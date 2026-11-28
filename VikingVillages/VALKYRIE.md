@@ -114,6 +114,7 @@ Any valkyrie in a village roosts on its roofs rather than standing about on the 
 - Coming down with no rider in a village - after a fight, say - she flies to the nearest roof she can stand on, within 30 meters and the village, and lands there instead of coming straight down. On the ground in a village once she's had nothing to fight for 4 seconds after a fight, she flies up to one too. She looks again every 15 seconds when there's none
 - A roof she can stand on is part of a building, at least 2.5 meters above the ground, sloping 30 degrees at most - a gentle roof or a flat top - with roof all around her 1.2 meters out at much the same height, and 5 meters clear above. Steep roofs and small huts are passed over, and she comes down on the ground as she would anywhere else when there's no roof for her
 - On a roof, she stands where she is rather than wandering off it, still watching for enemies - one comes her way and she's off the roof to fight it, and back up on one once it's done
+- She likes to face the village's fire as she roosts: she turns to it as she settles, then looks again every 8-20 seconds - back at the fire 70% of the time, and out some other way otherwise
 - Riding her, you land her where you like - she only roosts on her own, and getting off her in a village leaves her where you got off
 
 ## Fighting

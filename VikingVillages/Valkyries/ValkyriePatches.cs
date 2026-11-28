@@ -112,8 +112,9 @@ namespace VikingVillages
 	internal static class ValkyrieAIFlightPatch
 	{
 		/// <summary>
-		/// Stops a roosting valkyrie wherever her AI would have walked her - its update still looks for enemies, which
-		/// take her up off the roof to fight
+		/// Stops a roosting valkyrie wherever her AI would have walked her, turning her mostly toward the village's fire
+		/// (see ValkyrieFlight.UpdateRoostGaze) - its update still looks for enemies, which take her up off the roof to
+		/// fight
 		/// </summary>
 		/// <param name="__instance">The AI</param>
 		private static void Postfix(MonsterAI __instance)
@@ -122,10 +123,12 @@ namespace VikingVillages
 			{
 				return;
 			}
-			if (flight.Roosted(__instance))
+			bool roosted = flight.Roosted(__instance);
+			if (roosted)
 			{
 				__instance.StopMoving();
 			}
+			flight.UpdateRoostGaze(__instance, roosted);
 		}
 
 		/// <summary>

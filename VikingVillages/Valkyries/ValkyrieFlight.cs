@@ -78,6 +78,23 @@ namespace VikingVillages
 		private const float RoofBelow = 1.5f;
 
 		/// <summary>
+		/// How long she looks one way as she roosts before looking again, at least and at most, in seconds, and how likely
+		/// each look is to be toward the village's fire rather than out some other way
+		/// </summary>
+		private const float GazeMin = 8f;
+		private const float GazeMax = 20f;
+		private const float FireGazeChance = 0.7f;
+
+		/// <summary>
+		/// Which way she looks as she roosts - whether she has looked since she last settled, when she next looks again,
+		/// the fire she looks toward, or null when she looks out some other way, and that way
+		/// </summary>
+		private bool gazing;
+		private float nextGaze;
+		private Fireplace gazeFire;
+		private Vector3 gazeOut;
+
+		/// <summary>
 		/// The way she faces while flown by code (see FlyToward), and when that was last set, by the game's time - it holds
 		/// for FacingLife seconds after, in seconds
 		/// </summary>
@@ -292,6 +309,38 @@ namespace VikingVillages
 		public bool Roosted(MonsterAI ai)
 		{
 			return(!character.IsFlying() && !Ridden() && ai.GetTargetCreature() == null && ai.m_targetStatic == null && OnRoof());
+		}
+
+		/// <summary>
+		/// Turns her as she roosts - toward the village's fire as she settles, then every GazeMin to GazeMax seconds,
+		/// toward it again FireGazeChance of the time and out some other way otherwise - on the client that owns her,
+		/// after her AI's update. Each time she isn't roosting, the next roost starts facing the fire again
+		/// </summary>
+		/// <param name="ai">Her AI</param>
+		/// <param name="roosted">Whether she's roosting (see Roosted)</param>
+		public void UpdateRoostGaze(MonsterAI ai, bool roosted)
+		{
+			if (!roosted)
+			{
+				gazing = false;
+				return;
+			}
+			if (!gazing || Time.time >= nextGaze)
+			{
+				bool fire = (!gazing || Random.value < FireGazeChance);
+				gazing = true;
+				nextGaze = Time.time + Random.Range(GazeMin, GazeMax);
+				Village village = (fire ? Village.Find(transform.position) : null);
+				gazeFire = ((village != null) ? village.Fire() : null);
+				Vector2 away = Random.insideUnitCircle.normalized;
+				gazeOut = new Vector3(away.x, 0f, away.y);
+			}
+			Vector3 toward = ((gazeFire != null) ? gazeFire.transform.position - transform.position : gazeOut);
+			toward.y = 0f;
+			if (toward.sqrMagnitude > 0.01f)
+			{
+				ai.LookTowards(toward.normalized);
+			}
 		}
 
 		/// <summary>
