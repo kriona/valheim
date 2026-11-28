@@ -1,0 +1,372 @@
+# Viking Villages - Wandering Merchants
+
+What a wandering merchant trades, and for how much. [EVENTS.md](EVENTS.md#wandering-merchant) has the visit itself, and [JOBS.md](JOBS.md) how the village trades with them.
+
+## How Trading Works
+
+- Talk to the merchant (E) and they open their wares - every item they trade at the village, in alphabetical order, with a Buy button on its left, a Sell button on its right, how many they have and what a set costs
+- Each Buy or Sell trades one set: one of anything that doesn't stack, a trophy or treasure, 20 fishing bait, and otherwise a whole stack - or what the merchant starts with, when that's less than a stack
+- A set costs the same whether you buy or sell it, so you can buy back what you've just sold, or sell back what you've just bought, for what you got for it
+- Selling takes the set from your inventory however it lies, across several stacks, leaving out what you have equipped - only items that haven't been upgraded, the most worn first
+- Buying takes the coins from your inventory, and needs room for the set. The merchant never runs out of coins, and keeps no coins in their stock
+- What a merchant has in stock is all there is to buy - buying takes it out, and selling puts it in, with no limit to how much they buy. What they only buy starts with none in stock
+- Sell Treasure, at the bottom left, sells all of your treasure at once - amber, amber pearls, rubies, silver necklaces, ancient coins and the ancient gems Grimvarn, Solryth, Veydris and Draumyx - at what it's worth, as Haldor pays
+- A row they have none of shows dimmed with 0 in stock. One you can't afford shows its price in red, and one you have no room for has its Buy button off. Pointing at a button that's off says why
+- What a merchant trades goes by the village's biome, not their own. A village gets the list for every biome, its own biome's list, and every "and harder" list of its biome or an easier one
+
+## Maps
+
+A map marks places on your own map, and is only for sale while it has something you haven't found yet - a place still under your fog. The places are the ones nearest the village. Each player buys their own, and buying one marks them and takes it off sale for you.
+
+| Map | Village biomes | Marks | Price |
+| --- | --- | --- | --- |
+| Map: Haldor | Every biome | The nearest of Haldor's camps, while you haven't found it | 50 |
+| Map: Hildir | Every biome | The nearest of Hildir's camps, while you haven't found it | 50 |
+| Map: Bog Witch | Every biome | The nearest of the Bog Witch's camps, while you haven't found it | 50 |
+| Map: Eikthyr | Meadows | His altar, with the boss pin, while you haven't found the nearest | 30 |
+| Map: The Elder | Black Forest | His altar, as above | 60 |
+| Map: Bonemass | Swamp | His altar, as above | 100 |
+| Map: Moder | Mountains | Her altar, as above | 150 |
+| Map: Yagluth | Plains | His altar, as above | 200 |
+| Map: The Queen | Mistlands | The Infested Citadel, as above | 250 |
+| Map: Fader | Ashlands | His altar, as above | 300 |
+| Map: The Prison | Deep North | Kall Fimbulbringer's prison, as above | 350 |
+| Map: Black Forest | Meadows | The nearest of the next biome, a small dot you can remove | 20 |
+| Map: Swamp | Black Forest | As above | 40 |
+| Map: Mountains | Swamp | As above | 60 |
+| Map: Plains | Mountains | As above | 80 |
+| Map: Mistlands | Plains | As above | 100 |
+| Map: Burial Chambers | Black Forest | The 3 nearest you haven't found | 60 |
+| Map: Troll Cave | Black Forest | The nearest you haven't found | 40 |
+| Map: Sunken Crypts | Swamp | The 3 nearest you haven't found | 80 |
+| Map: Leviathan | Swamp | The nearest leviathan that hasn't sunk, where you haven't been | 60 |
+| Map: Frost Caves | Mountains | The 2 nearest you haven't found | 80 |
+| Map: Fuling Villages | Plains | The 2 nearest you haven't found | 80 |
+| Map: Tar Pits | Plains | The 2 nearest you haven't found | 60 |
+| Map: Dvergr Outpost | Mistlands | The nearest you haven't found | 100 |
+| Map: Infested Mine | Mistlands | The nearest you haven't found | 120 |
+| Map: Putrid Hole | Ashlands | The nearest you haven't found | 120 |
+| Map: Charred Fortress | Ashlands | The nearest you haven't found | 150 |
+| Map: Lava Leviathan | Ashlands | The nearest you haven't found | 100 |
+| Map: Tomb of Lord Reto | Ashlands | The tomb, while you haven't found it | 200 |
+| Map: Abandoned Village | Deep North | The nearest you haven't found | 150 |
+| Map: Mörkhalla | Deep North | The nearest you haven't found | 200 |
+
+Every pin but a boss's is the small dot, named after the place, and like any pin you can remove it.
+
+## What They Trade
+
+"Starts with" is what a merchant has when they arrive, "Set" how many one trade is for, and "Each" what one costs, which a set's price is worked out from.
+
+### Every Biome
+
+| Item | Starts with | Set | Price a set | Each |
+| --- | --- | --- | --- | --- |
+| Amber | 10 | 1 | 5 | 5 |
+| Amber Pearl | 10 | 1 | 10 | 10 |
+| Ancient Coin | None - only buys | 1 | 10 | 10 |
+| Bukeperries | 1 stack (50) | 50 | 50 | 1 |
+| Coal | 1 stack (50) | 50 | 100 | 2 |
+| Draumyx | None - only buys | 1 | 175 | 175 |
+| Feathers | 1 stack (50) | 50 | 100 | 2 |
+| Grimvarn | None - only buys | 1 | 55 | 55 |
+| Leather Scraps | 1 stack (50) | 50 | 100 | 2 |
+| Queen Bee | 5 | 5 | 200 | 40 |
+| Resin | 2 stacks (100) | 50 | 100 | 2 |
+| Ruby | 10 | 1 | 20 | 20 |
+| Silver Necklace | 10 | 1 | 30 | 30 |
+| Solryth | None - only buys | 1 | 95 | 95 |
+| Stone | 2 stacks (100) | 50 | 50 | 1 |
+| Torch | 5 | 1 | 10 | 10 |
+| Veydris | None - only buys | 1 | 135 | 135 |
+| Wood | 2 stacks (100) | 50 | 50 | 1 |
+
+### Meadows
+
+| Item | Starts with | Set | Price a set | Each |
+| --- | --- | --- | --- | --- |
+| Acorns | 3 | 3 | 30 | 10 |
+| Beech Seeds | 10 | 10 | 20 | 2 |
+| Birch Seeds | 10 | 10 | 30 | 3 |
+| Boar Trophy | None - only buys | 1 | 5 | 5 |
+| Cooked Boar Meat | 1 stack (20) | 20 | 100 | 5 |
+| Cooked Deer Meat | None - only buys | 20 | 120 | 6 |
+| Deer Hide | 1 stack (50) | 50 | 150 | 3 |
+| Deer Trophy | None - only buys | 1 | 5 | 5 |
+| Fire Arrow | 2 stacks (200) | 100 | 200 | 2 |
+| Flint Knife | 1 | 1 | 20 | 20 |
+| Flinthead Arrow | 2 stacks (200) | 100 | 200 | 2 |
+| Grilled Neck Tail | None - only buys | 20 | 80 | 4 |
+| Hard Antler | None - only buys | 50 | 1500 | 30 |
+| Honey | None - only buys | 50 | 150 | 3 |
+| Mushroom | 1 stack (50) | 50 | 100 | 2 |
+| Neck Trophy | None - only buys | 1 | 5 | 5 |
+| Raspberries | 1 stack (50) | 50 | 100 | 2 |
+| Stone Axe | 3 | 1 | 20 | 20 |
+| Wood Arrow | 2 stacks (200) | 100 | 100 | 1 |
+
+### Black Forest
+
+| Item | Starts with | Set | Price a set | Each |
+| --- | --- | --- | --- | --- |
+| Ancient Seed | None - only buys | 50 | 750 | 15 |
+| Bear Hide | None - only buys | 50 | 400 | 8 |
+| Bear Paw | None - only buys | 50 | 300 | 6 |
+| Bear Trophy | None - only buys | 1 | 25 | 25 |
+| Blueberries | 1 stack (50) | 50 | 100 | 2 |
+| Bronzehead Arrow | 2 stacks (200) | 100 | 300 | 3 |
+| Carrot | 1 stack (50) | 50 | 200 | 4 |
+| Carrot Seeds | 10 | 10 | 50 | 5 |
+| Cooked Bear Meat | None - only buys | 20 | 200 | 10 |
+| Copper | 10 | 10 | 100 | 10 |
+| Copper Knife | 1 | 1 | 60 | 60 |
+| Fir Cone | 10 | 10 | 30 | 3 |
+| Fire Arrow | 2 stacks (200) | 100 | 200 | 2 |
+| Flinthead Arrow | 2 stacks (200) | 100 | 200 | 2 |
+| Ghost Trophy | None - only buys | 1 | 30 | 30 |
+| Greydwarf Brute Trophy | None - only buys | 1 | 15 | 15 |
+| Greydwarf Shaman Trophy | None - only buys | 1 | 10 | 10 |
+| Greydwarf Trophy | None - only buys | 1 | 5 | 5 |
+| Minced Meat Sauce | 1 stack (10) | 10 | 120 | 12 |
+| Pine Cone | 10 | 10 | 30 | 3 |
+| Rancid Remains Trophy | None - only buys | 1 | 40 | 40 |
+| Skeleton Trophy | None - only buys | 1 | 10 | 10 |
+| Thistle | 1 stack (50) | 50 | 150 | 3 |
+| Tin | 10 | 10 | 80 | 8 |
+| Troll Hide | None - only buys | 20 | 200 | 10 |
+| Troll Trophy | None - only buys | 1 | 40 | 40 |
+| Yellow Mushroom | None - only buys | 50 | 200 | 4 |
+
+### Black Forest and Harder
+
+| Item | Starts with | Set | Price a set | Each |
+| --- | --- | --- | --- | --- |
+| Bronze Axe | 2 | 1 | 150 | 150 |
+| Corewood | 1 stack (50) | 50 | 100 | 2 |
+| Dverger Circlet | 1 | 1 | 620 | 620 |
+| Finewood | 1 stack (50) | 50 | 100 | 2 |
+| Fishing Bait | 40 | 20 | 10 | 0.5 |
+| Fishing Rod | 1 | 1 | 350 | 350 |
+| Greydwarf Eye | 1 stack (50) | 50 | 100 | 2 |
+| Megingjord | 1 | 1 | 950 | 950 |
+| Surtling Core | 5 | 5 | 75 | 15 |
+
+### Swamp
+
+| Item | Starts with | Set | Price a set | Each |
+| --- | --- | --- | --- | --- |
+| Abomination Trophy | None - only buys | 1 | 60 | 60 |
+| Ancient Bark | 1 stack (50) | 50 | 150 | 3 |
+| Blob Trophy | None - only buys | 1 | 10 | 10 |
+| Draugr Elite Trophy | None - only buys | 1 | 25 | 25 |
+| Draugr Trophy | None - only buys | 1 | 15 | 15 |
+| Fir Cone | 10 | 10 | 30 | 3 |
+| Iron | 10 | 10 | 200 | 20 |
+| Ironhead Arrow | 2 stacks (200) | 100 | 500 | 5 |
+| Ivy Seeds | 10 | 10 | 217 | 21.67 |
+| Leech Trophy | None - only buys | 1 | 10 | 10 |
+| Poison Arrow | 2 stacks (200) | 100 | 500 | 5 |
+| Root | None - only buys | 50 | 500 | 10 |
+| Sausages | 1 stack (20) | 20 | 300 | 15 |
+| Skeleton Trophy | None - only buys | 1 | 10 | 10 |
+| Surtling Trophy | None - only buys | 1 | 15 | 15 |
+| Swamp Key | None - only buys | 1 | 50 | 50 |
+| Turnip | 1 stack (50) | 50 | 250 | 5 |
+| Turnip Seeds | 10 | 10 | 60 | 6 |
+| Turnip Stew | 1 stack (10) | 10 | 150 | 15 |
+| Withered Bone | None - only buys | 30 | 600 | 20 |
+| Wraith Trophy | None - only buys | 1 | 40 | 40 |
+| Writhan Trophy | None - only buys | 1 | 30 | 30 |
+
+### Swamp and Harder
+
+| Item | Starts with | Set | Price a set | Each |
+| --- | --- | --- | --- | --- |
+| Chain | 10 | 10 | 250 | 25 |
+
+### Mountains
+
+| Item | Starts with | Set | Price a set | Each |
+| --- | --- | --- | --- | --- |
+| Cultist Trophy | None - only buys | 1 | 40 | 40 |
+| Dragon Egg | None - only buys | 1 | 100 | 100 |
+| Drake Trophy | None - only buys | 1 | 20 | 20 |
+| Fenring Trophy | None - only buys | 1 | 30 | 30 |
+| Fenris Claw | None - only buys | 20 | 300 | 15 |
+| Fenris Hair | None - only buys | 50 | 500 | 10 |
+| Fir Cone | 10 | 10 | 30 | 3 |
+| Freeze Gland | None - only buys | 50 | 250 | 5 |
+| Frost Arrow | 2 stacks (200) | 100 | 600 | 6 |
+| Obsidian | 1 stack (50) | 50 | 150 | 3 |
+| Obsidian Arrow | 2 stacks (200) | 100 | 500 | 5 |
+| Onion | 1 stack (50) | 50 | 300 | 6 |
+| Onion Seeds | 10 | 10 | 70 | 7 |
+| Onion Soup | 1 stack (10) | 10 | 180 | 18 |
+| Silver | 10 | 10 | 300 | 30 |
+| Silver Arrow | 2 stacks (200) | 100 | 600 | 6 |
+| Stone Golem Trophy | None - only buys | 1 | 50 | 50 |
+| Ulv Trophy | None - only buys | 1 | 30 | 30 |
+| Wishbone | None - only buys | 1 | 300 | 300 |
+| Wolf Fang | None - only buys | 50 | 200 | 4 |
+| Wolf Pelt | None - only buys | 50 | 300 | 6 |
+| Wolf Skewer | 1 stack (20) | 20 | 400 | 20 |
+| Wolf Trophy | None - only buys | 1 | 15 | 15 |
+
+### Mountains and Harder
+
+| Item | Starts with | Set | Price a set | Each |
+| --- | --- | --- | --- | --- |
+| Crystal | 1 stack (50) | 50 | 300 | 6 |
+| Iron | 20 | 20 | 400 | 20 |
+| Red Jute | 1 stack (50) | 50 | 750 | 15 |
+
+### Plains
+
+| Item | Starts with | Set | Price a set | Each |
+| --- | --- | --- | --- | --- |
+| Barley | 10 | 10 | 60 | 6 |
+| Birch Seeds | 10 | 10 | 30 | 3 |
+| Black Metal | 10 | 10 | 400 | 40 |
+| Bread | 1 stack (20) | 20 | 500 | 25 |
+| Cloudberries | 1 stack (50) | 50 | 250 | 5 |
+| Cooked Chicken Meat | None - only buys | 20 | 400 | 20 |
+| Cooked Lox Meat | 1 stack (20) | 20 | 400 | 20 |
+| Deathsquito Trophy | None - only buys | 1 | 20 | 20 |
+| Flax | 10 | 10 | 60 | 6 |
+| Fuling Berserker Trophy | None - only buys | 1 | 40 | 40 |
+| Fuling Shaman Trophy | None - only buys | 1 | 30 | 30 |
+| Fuling Totem | None - only buys | 30 | 900 | 30 |
+| Fuling Trophy | None - only buys | 1 | 15 | 15 |
+| Growth Trophy | None - only buys | 1 | 25 | 25 |
+| Linen Thread | 1 stack (50) | 50 | 600 | 12 |
+| Lox Pelt | None - only buys | 50 | 400 | 8 |
+| Lox Trophy | None - only buys | 1 | 30 | 30 |
+| Needle | None - only buys | 50 | 150 | 3 |
+| Needle Arrow | 2 stacks (200) | 100 | 700 | 7 |
+| Silver Arrow | 2 stacks (200) | 100 | 600 | 6 |
+| Vile Trophy | None - only buys | 1 | 40 | 40 |
+
+### Plains and Harder
+
+| Item | Starts with | Set | Price a set | Each |
+| --- | --- | --- | --- | --- |
+| Tar | 1 stack (50) | 50 | 150 | 3 |
+
+### Mistlands
+
+| Item | Starts with | Set | Price a set | Each |
+| --- | --- | --- | --- | --- |
+| Black Metal Bolt | 2 stacks (200) | 100 | 800 | 8 |
+| Carapace | None - only buys | 50 | 400 | 8 |
+| Carapace Arrow | 2 stacks (200) | 100 | 800 | 8 |
+| Carapace Bolt | 2 stacks (200) | 100 | 800 | 8 |
+| Cooked Hare Meat | 1 stack (20) | 20 | 400 | 20 |
+| Cooked Seeker Meat | None - only buys | 20 | 500 | 25 |
+| Gjall Trophy | None - only buys | 1 | 60 | 60 |
+| Hare Trophy | None - only buys | 1 | 20 | 20 |
+| Jotun Puffs | 1 stack (50) | 50 | 400 | 8 |
+| Magecap | None - only buys | 50 | 400 | 8 |
+| Majestic Carapace | None - only buys | 30 | 3000 | 100 |
+| Mandible | None - only buys | 50 | 500 | 10 |
+| Misthare Supreme | 1 stack (10) | 10 | 400 | 40 |
+| Royal Jelly | None - only buys | 50 | 300 | 6 |
+| Salad | 1 stack (10) | 10 | 250 | 25 |
+| Sap | 1 stack (50) | 50 | 400 | 8 |
+| Scale Hide | 1 stack (50) | 50 | 400 | 8 |
+| Sealbreaker | None - only buys | 1 | 200 | 200 |
+| Seeker Aspic | 1 stack (10) | 10 | 350 | 35 |
+| Seeker Soldier Trophy | None - only buys | 1 | 50 | 50 |
+| Seeker Trophy | None - only buys | 1 | 20 | 20 |
+| Soft Tissue | 1 stack (40) | 40 | 240 | 6 |
+| Tick Trophy | None - only buys | 1 | 30 | 30 |
+| Torn Spirit | None - only buys | 30 | 3000 | 100 |
+| Wisp | None - only buys | 50 | 1250 | 25 |
+| Yggdrasil Wood | 1 stack (50) | 50 | 200 | 4 |
+
+### Mistlands and Harder
+
+| Item | Starts with | Set | Price a set | Each |
+| --- | --- | --- | --- | --- |
+| Black Marble | 1 stack (50) | 50 | 400 | 8 |
+
+### Ashlands
+
+| Item | Starts with | Set | Price a set | Each |
+| --- | --- | --- | --- | --- |
+| Ashwood | 1 stack (50) | 50 | 250 | 5 |
+| Asksvin Hide | None - only buys | 50 | 500 | 10 |
+| Asksvin Trophy | None - only buys | 1 | 25 | 25 |
+| Bell | None - only buys | 9 | 1800 | 200 |
+| Bloodstone | None - only buys | 50 | 2000 | 40 |
+| Bonemaw Trophy | None - only buys | 1 | 80 | 80 |
+| Carapace Bolt | 2 stacks (200) | 100 | 800 | 8 |
+| Celestial Feather | None - only buys | 50 | 750 | 15 |
+| Ceramic Plate | None - only buys | 30 | 360 | 12 |
+| Charcoal Resin | None - only buys | 50 | 300 | 6 |
+| Charred Arrow | 2 stacks (200) | 100 | 1000 | 10 |
+| Charred Bolt | 2 stacks (200) | 100 | 1000 | 10 |
+| Charred Bone | None - only buys | 50 | 200 | 4 |
+| Cooked Asksvin Tail | 1 stack (20) | 20 | 500 | 25 |
+| Cooked Volture Meat | None - only buys | 20 | 500 | 25 |
+| Fallen Valkyrie Trophy | None - only buys | 1 | 80 | 80 |
+| Fiddlehead | None - only buys | 50 | 400 | 8 |
+| Fiery Svinstew | 1 stack (10) | 10 | 450 | 45 |
+| Flametal | 10 | 10 | 600 | 60 |
+| Iolite | None - only buys | 50 | 2000 | 40 |
+| Jade | None - only buys | 50 | 2000 | 40 |
+| Lava Blob Trophy | None - only buys | 1 | 25 | 25 |
+| Marksman Trophy | None - only buys | 1 | 60 | 60 |
+| Morgen Trophy | None - only buys | 1 | 80 | 80 |
+| Proustite Powder | None - only buys | 50 | 500 | 10 |
+| Scorching Medley | 1 stack (10) | 10 | 450 | 45 |
+| Smoke Puff | None - only buys | 50 | 400 | 8 |
+| Spicy Marmalade | 1 stack (10) | 10 | 400 | 40 |
+| Sulfur | None - only buys | 50 | 300 | 6 |
+| Vineberry Cluster | 1 stack (50) | 50 | 400 | 8 |
+| Vineberry Seeds | 10 | 10 | 100 | 10 |
+| Volture Trophy | None - only buys | 1 | 25 | 25 |
+| Warlock Trophy | None - only buys | 1 | 60 | 60 |
+| Warrior Trophy | None - only buys | 1 | 60 | 60 |
+
+### Ashlands and Harder
+
+| Item | Starts with | Set | Price a set | Each |
+| --- | --- | --- | --- | --- |
+| Grausten | 1 stack (50) | 50 | 150 | 3 |
+
+### Deep North
+
+| Item | Starts with | Set | Price a set | Each |
+| --- | --- | --- | --- | --- |
+| Barka Trophy | None - only buys | 1 | 40 | 40 |
+| Bloodgold | 10 | 10 | 800 | 80 |
+| Bloodgold Arrow | 2 stacks (200) | 100 | 1200 | 12 |
+| Bloodgold Bolt | 2 stacks (200) | 100 | 1200 | 12 |
+| Cooked Seal Blubber | 1 stack (20) | 20 | 600 | 30 |
+| Dead Pulp | None - only buys | 50 | 500 | 10 |
+| Elaking Hair Bundle | None - only buys | 50 | 600 | 12 |
+| Elaking Trophy | None - only buys | 1 | 80 | 80 |
+| Eyeless One Trophy | None - only buys | 1 | 60 | 60 |
+| Frozen Branch | None - only buys | 50 | 400 | 8 |
+| Hexen Trophy | None - only buys | 1 | 80 | 80 |
+| Intricate Key | None - only buys | 1 | 300 | 300 |
+| Kale Seeds | 10 | 10 | 120 | 12 |
+| Krigen Trophy | None - only buys | 1 | 80 | 80 |
+| Lingonberries | 1 stack (50) | 50 | 500 | 10 |
+| Lingonberry Juice | 1 stack (10) | 10 | 400 | 40 |
+| Long Claws | None - only buys | 50 | 600 | 12 |
+| Meat In Bread | 1 stack (10) | 10 | 500 | 50 |
+| Moose Hide | None - only buys | 50 | 600 | 12 |
+| Moose Sinew | None - only buys | 50 | 500 | 10 |
+| Moose Trophy | None - only buys | 1 | 40 | 40 |
+| Nornathread | None - only buys | 50 | 750 | 15 |
+| Oat Seeds | 10 | 10 | 120 | 12 |
+| Pulp Trophy | None - only buys | 1 | 50 | 50 |
+| Seal Meat Soup | 1 stack (10) | 10 | 500 | 50 |
+| Seal Pelt | None - only buys | 50 | 500 | 10 |
+| Seal Trophy | None - only buys | 1 | 30 | 30 |
+| Seed Poteitr | 10 | 10 | 120 | 12 |
+| Smoked Moose Meat | 1 stack (10) | 10 | 350 | 35 |
+| Timberwood | 1 stack (50) | 50 | 300 | 6 |
+| Timberwood Cone | 10 | 10 | 120 | 12 |
+| Troll Trophy | None - only buys | 1 | 60 | 60 |

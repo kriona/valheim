@@ -1,0 +1,362 @@
+using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
+using UnityEngine;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// What a wandering merchant trades - the lists of what it sells and buys by the village's biome, how many it
+	/// starts with, the set each trade is made in and what a set costs, the same both ways (see TRADER.md)
+	/// </summary>
+	/// <remarks>
+	/// A village gets the list for every biome, its own biome's list, and each "and harder" list from an easier biome
+	/// or its own - so a Swamp merchant doesn't sell the Meadows' raspberries. What a merchant only buys starts with
+	/// none in stock, and once sold to it can be bought back like the rest
+	/// </remarks>
+	internal static class TraderStock
+	{
+		/// <summary>
+		/// The biomes by their indexes in VikingGear's tables, easiest first
+		/// </summary>
+		internal const int Meadows = 0;
+		internal const int BlackForest = 1;
+		internal const int Swamp = 2;
+		internal const int Mountains = 3;
+		internal const int Plains = 4;
+		internal const int Mistlands = 5;
+		internal const int Ashlands = 6;
+		internal const int DeepNorth = 7;
+
+		/// <summary>
+		/// How many of fishing bait a set holds, as Haldor sells it
+		/// </summary>
+		internal const int BaitSet = 20;
+
+		/// <summary>
+		/// Which biomes a list is for - every biome, one alone, or one and every harder biome
+		/// </summary>
+		internal enum Reach
+		{
+			Every,
+			Only,
+			AndHarder
+		}
+
+		/// <summary>
+		/// One thing a merchant trades - the item's prefab, how much of it the merchant starts with, in whole stacks or
+		/// in items, whether it only buys it, and what one of it costs in coins
+		/// </summary>
+		internal class Line
+		{
+			public string Prefab;
+			public int Stacks;
+			public int Count;
+			public bool BuyOnly;
+			public float Price;
+
+			/// <summary>
+			/// Copies the line
+			/// </summary>
+			/// <returns>The copy</returns>
+			public Line Copy()
+			{
+				return(new Line { Prefab = Prefab, Stacks = Stacks, Count = Count, BuyOnly = BuyOnly, Price = Price });
+			}
+		}
+
+		/// <summary>
+		/// A list of what a merchant trades, and the biomes it's for
+		/// </summary>
+		internal class StockList
+		{
+			public Reach Reach;
+			public int Biome;
+			public Line[] Lines;
+		}
+
+		/// <summary>
+		/// Makes a line the merchant starts with whole stacks of
+		/// </summary>
+		/// <param name="prefab">The item's prefab</param>
+		/// <param name="stacks">How many stacks</param>
+		/// <param name="price">What one of it costs</param>
+		/// <returns>The line</returns>
+		private static Line Stack(string prefab, int stacks, float price)
+		{
+			return(new Line { Prefab = prefab, Stacks = stacks, Price = price });
+		}
+
+		/// <summary>
+		/// Makes a line the merchant starts with a number of
+		/// </summary>
+		/// <param name="prefab">The item's prefab</param>
+		/// <param name="count">How many</param>
+		/// <param name="price">What one of it costs</param>
+		/// <returns>The line</returns>
+		private static Line Count(string prefab, int count, float price)
+		{
+			return(new Line { Prefab = prefab, Count = count, Price = price });
+		}
+
+		/// <summary>
+		/// Makes a line the merchant only buys - traded in whole stacks, or one at a time for what goes in sets of one
+		/// </summary>
+		/// <param name="prefab">The item's prefab</param>
+		/// <param name="price">What one of it costs</param>
+		/// <returns>The line</returns>
+		private static Line Buys(string prefab, float price)
+		{
+			return(new Line { Prefab = prefab, BuyOnly = true, Price = price });
+		}
+
+		/// <summary>
+		/// Makes a list of what a merchant trades
+		/// </summary>
+		/// <param name="reach">Which biomes it's for</param>
+		/// <param name="biome">The biome, unless it's for every biome</param>
+		/// <param name="lines">What's on it</param>
+		/// <returns>The list</returns>
+		private static StockList For(Reach reach, int biome, params Line[] lines)
+		{
+			return(new StockList { Reach = reach, Biome = biome, Lines = lines });
+		}
+
+		/// <summary>
+		/// Treasure, which "Sell Treasure" sells, and what it's worth - what the game says it is, as Haldor pays
+		/// </summary>
+		internal static readonly Dictionary<string, int> Treasure = new Dictionary<string, int>
+		{
+			{ "Amber", 5 },
+			{ "AmberPearl", 10 },
+			{ "Ruby", 20 },
+			{ "SilverNecklace", 30 },
+			{ "AncientCoin", 10 },
+			{ "AncientGemstoneGreen", 55 },
+			{ "AncientGemstoneOrange", 95 },
+			{ "AncientGemstonePurple", 135 },
+			{ "AncientGemstoneBlack", 175 }
+		};
+
+		/// <summary>
+		/// Every list of what a merchant trades
+		/// </summary>
+		internal static readonly StockList[] Lists = new StockList[]
+		{
+			For(Reach.Every, Meadows,
+				Stack("Stone", 2, 1f), Stack("Wood", 2, 1f), Stack("Resin", 2, 2f), Stack("Feathers", 1, 2f), Count("Torch", 5, 10f), Stack("Pukeberries", 1, 1f),
+				Count("Ruby", 10, 20f), Count("Amber", 10, 5f), Count("AmberPearl", 10, 10f), Count("SilverNecklace", 10, 30f), Count("QueenBee", 5, 40f), Stack("LeatherScraps", 1, 2f), Stack("Coal", 1, 2f),
+				Buys("AncientCoin", 10f), Buys("AncientGemstoneGreen", 55f), Buys("AncientGemstoneOrange", 95f), Buys("AncientGemstonePurple", 135f), Buys("AncientGemstoneBlack", 175f)),
+			For(Reach.Only, Meadows,
+				Count("AxeStone", 3, 20f), Count("KnifeFlint", 1, 20f), Stack("DeerHide", 1, 3f), Stack("ArrowWood", 2, 1f), Stack("ArrowFire", 2, 2f), Stack("ArrowFlint", 2, 2f),
+				Stack("Raspberry", 1, 2f), Stack("Mushroom", 1, 2f), Stack("CookedMeat", 1, 5f), Count("Acorn", 3, 10f), Count("BeechSeeds", 10, 2f), Count("BirchSeeds", 10, 3f),
+				Buys("Honey", 3f), Buys("NeckTailGrilled", 4f), Buys("CookedDeerMeat", 6f), Buys("TrophyBoar", 5f), Buys("TrophyDeer", 5f), Buys("TrophyNeck", 5f), Buys("HardAntler", 30f)),
+			For(Reach.Only, BlackForest,
+				Count("Copper", 10, 10f), Count("Tin", 10, 8f), Count("KnifeCopper", 1, 60f), Stack("ArrowFlint", 2, 2f), Stack("ArrowFire", 2, 2f), Stack("ArrowBronze", 2, 3f),
+				Stack("Blueberries", 1, 2f), Stack("Carrot", 1, 4f), Stack("MinceMeatSauce", 1, 12f), Count("FirCone", 10, 3f), Count("PineCone", 10, 3f), Count("CarrotSeeds", 10, 5f), Stack("Thistle", 1, 3f),
+				Buys("MushroomYellow", 4f), Buys("CookedBjornMeat", 10f), Buys("TrophyGreydwarf", 5f), Buys("TrophyGreydwarfBrute", 15f), Buys("TrophyGreydwarfShaman", 10f), Buys("TrophyForestTroll", 40f),
+				Buys("TrophyBjorn", 25f), Buys("TrophySkeleton", 10f), Buys("TrophySkeletonPoison", 40f), Buys("TrophyGhost", 30f), Buys("BjornHide", 8f), Buys("BjornPaw", 6f), Buys("AncientSeed", 15f), Buys("TrollHide", 10f)),
+			For(Reach.AndHarder, BlackForest,
+				Count("HelmetDverger", 1, 620f), Count("BeltStrength", 1, 950f), Count("FishingRod", 1, 350f), Count("FishingBait", 2 * BaitSet, 0.5f), Count("AxeBronze", 2, 150f),
+				Stack("GreydwarfEye", 1, 2f), Stack("RoundLog", 1, 2f), Stack("FineWood", 1, 2f), Count("SurtlingCore", 5, 15f)),
+			For(Reach.Only, Swamp,
+				Count("Iron", 10, 20f), Stack("ArrowIron", 2, 5f), Stack("ArrowPoison", 2, 5f), Stack("Turnip", 1, 5f), Stack("TurnipStew", 1, 15f), Stack("Sausages", 1, 15f),
+				Count("FirCone", 10, 3f), Count("TurnipSeeds", 10, 6f), Stack("ElderBark", 1, 3f), Count("VineGreenSeeds", 10, 65f / 3f),
+				Buys("TrophyAbomination", 60f), Buys("TrophyBlob", 10f), Buys("TrophyDraugr", 15f), Buys("TrophyDraugrElite", 25f), Buys("TrophyLeech", 10f), Buys("TrophySurtling", 15f),
+				Buys("TrophyWraith", 40f), Buys("TrophySkeleton", 10f), Buys("TrophyWrithan", 30f), Buys("Root", 10f), Buys("WitheredBone", 20f), Buys("CryptKey", 50f)),
+			For(Reach.AndHarder, Swamp,
+				Count("Chain", 10, 25f)),
+			For(Reach.Only, Mountains,
+				Count("Silver", 10, 30f), Stack("ArrowObsidian", 2, 5f), Stack("ArrowFrost", 2, 6f), Stack("ArrowSilver", 2, 6f), Stack("Onion", 1, 6f), Stack("OnionSoup", 1, 18f), Stack("WolfMeatSkewer", 1, 20f),
+				Count("FirCone", 10, 3f), Count("OnionSeeds", 10, 7f), Stack("Obsidian", 1, 3f),
+				Buys("TrophyCultist", 40f), Buys("TrophyHatchling", 20f), Buys("TrophyFenring", 30f), Buys("TrophySGolem", 50f), Buys("TrophyUlv", 30f), Buys("TrophyWolf", 15f),
+				Buys("WolfClaw", 15f), Buys("WolfHairBundle", 10f), Buys("FreezeGland", 5f), Buys("WolfFang", 4f), Buys("WolfPelt", 6f), Buys("DragonEgg", 100f), Buys("Wishbone", 300f)),
+			For(Reach.AndHarder, Mountains,
+				Count("Iron", 20, 20f), Stack("Crystal", 1, 6f), Stack("JuteRed", 1, 15f)),
+			For(Reach.Only, Plains,
+				Count("BlackMetal", 10, 40f), Stack("ArrowNeedle", 2, 7f), Stack("ArrowSilver", 2, 6f), Stack("Cloudberry", 1, 5f), Stack("Bread", 1, 25f), Stack("CookedLoxMeat", 1, 20f),
+				Count("BirchSeeds", 10, 3f), Count("Barley", 10, 6f), Count("Flax", 10, 6f), Stack("LinenThread", 1, 12f),
+				Buys("CookedChickenMeat", 20f), Buys("TrophyDeathsquito", 20f), Buys("TrophyGoblin", 15f), Buys("TrophyGoblinBrute", 40f), Buys("TrophyGoblinShaman", 30f), Buys("TrophyGrowth", 25f),
+				Buys("TrophyLox", 30f), Buys("TrophyBjornUndead", 40f), Buys("LoxPelt", 8f), Buys("Needle", 3f), Buys("GoblinTotem", 30f)),
+			For(Reach.AndHarder, Plains,
+				Stack("Tar", 1, 3f)),
+			For(Reach.Only, Mistlands,
+				Stack("YggdrasilWood", 1, 4f), Stack("Sap", 1, 8f), Stack("Softtissue", 1, 6f), Stack("ScaleHide", 1, 8f), Stack("ArrowCarapace", 2, 8f), Stack("BoltCarapace", 2, 8f), Stack("BoltBlackmetal", 2, 8f),
+				Stack("CookedHareMeat", 1, 20f), Stack("Salad", 1, 25f), Stack("MushroomJotunPuffs", 1, 8f), Stack("SeekerAspic", 1, 35f), Stack("MisthareSupreme", 1, 40f),
+				Buys("CookedBugMeat", 25f), Buys("TrophyHare", 20f), Buys("TrophyGjall", 60f), Buys("TrophySeeker", 20f), Buys("TrophySeekerBrute", 50f), Buys("TrophyTick", 30f),
+				Buys("DvergrKey", 200f), Buys("YagluthDrop", 100f), Buys("QueenDrop", 100f), Buys("Carapace", 8f), Buys("Mandible", 10f), Buys("RoyalJelly", 6f), Buys("MushroomMagecap", 8f), Buys("Wisp", 25f)),
+			For(Reach.AndHarder, Mistlands,
+				Stack("BlackMarble", 1, 8f)),
+			For(Reach.Only, Ashlands,
+				Count("FlametalNew", 10, 60f), Stack("Blackwood", 1, 5f), Stack("ArrowCharred", 2, 10f), Stack("BoltCharred", 2, 10f), Stack("BoltCarapace", 2, 8f), Stack("Vineberry", 1, 8f),
+				Stack("CookedAsksvinMeat", 1, 25f), Stack("SpicyMarmalade", 1, 40f), Stack("FierySvinstew", 1, 45f), Stack("ScorchingMedley", 1, 45f), Count("VineberrySeeds", 10, 10f),
+				Buys("CookedVoltureMeat", 25f), Buys("TrophyAsksvin", 25f), Buys("TrophyBonemawSerpent", 80f), Buys("TrophyFallenValkyrie", 80f), Buys("TrophyCharredArcher", 60f), Buys("TrophyMorgen", 80f),
+				Buys("TrophyVolture", 25f), Buys("TrophyCharredMage", 60f), Buys("TrophyCharredMelee", 60f), Buys("Bell", 200f), Buys("AskHide", 10f), Buys("CharredBone", 4f), Buys("CelestialFeather", 15f),
+				Buys("SulfurStone", 6f), Buys("ProustitePowder", 10f), Buys("CharcoalResin", 6f), Buys("CeramicPlate", 12f), Buys("Fiddleheadfern", 8f), Buys("MushroomSmokePuff", 8f),
+				Buys("GemstoneBlue", 40f), Buys("GemstoneGreen", 40f), Buys("GemstoneRed", 40f), Buys("TrophyBlob_Lava", 25f)),
+			For(Reach.AndHarder, Ashlands,
+				Stack("Grausten", 1, 3f)),
+			For(Reach.Only, DeepNorth,
+				Count("Gold", 10, 80f), Stack("ArrowBloodGold", 2, 12f), Stack("BoltBloodGold", 2, 12f), Stack("SmokedMooseMeat", 1, 35f), Stack("Lingonberry", 1, 10f), Stack("Lingondricka", 1, 40f),
+				Stack("SealSoup", 1, 50f), Stack("MooseKebab", 1, 50f), Stack("Frostwood", 1, 6f), Count("FirConeFrost", 10, 12f), Count("KaleSeeds", 10, 12f), Count("OatSeeds", 10, 12f), Count("PoteitrSeeds", 10, 12f),
+				Stack("CookedSealBlubber", 1, 30f),
+				Buys("TrophyBarka", 40f), Buys("TrophyElaking", 80f), Buys("TrophyMole", 60f), Buys("TrophyJotunWarrior", 80f), Buys("TrophyJotunWitch", 80f), Buys("TrophyMoose", 40f), Buys("TrophySeal", 30f),
+				Buys("TrophyBlob_Morkhalla", 50f), Buys("TrophyFrostTroll", 60f), Buys("BarkaBranch", 8f), Buys("ElakingHairBundle", 12f), Buys("MoleClaws", 12f), Buys("OozeMork", 10f), Buys("NornThread", 15f),
+				Buys("MooseHide", 12f), Buys("MooseSinew", 10f), Buys("SealHide", 10f), Buys("BloodGoldKey", 300f))
+		};
+
+		/// <summary>
+		/// Checks whether a list is for a village's biome
+		/// </summary>
+		/// <param name="list">The list</param>
+		/// <param name="biome">The village's biome</param>
+		/// <returns>True when it is</returns>
+		internal static bool Applies(StockList list, int biome)
+		{
+			switch (list.Reach)
+			{
+				case Reach.Every:
+					return(true);
+				case Reach.Only:
+					return(list.Biome == biome);
+				default:
+					return(list.Biome <= biome);
+			}
+		}
+
+		/// <summary>
+		/// Gathers what a merchant at a village of a biome trades, from every list for it - an item on more than one keeps
+		/// the most the merchant starts with, and is sold whenever any of them sells it
+		/// </summary>
+		/// <param name="biome">The village's biome</param>
+		/// <returns>The lines, in the order the lists give them</returns>
+		internal static List<Line> LinesFor(int biome)
+		{
+			List<Line> lines = new List<Line>();
+			Dictionary<string, Line> byPrefab = new Dictionary<string, Line>();
+			foreach (StockList list in Lists)
+			{
+				if (!Applies(list, biome))
+				{
+					continue;
+				}
+				foreach (Line line in list.Lines)
+				{
+					if (!byPrefab.TryGetValue(line.Prefab, out Line kept))
+					{
+						kept = line.Copy();
+						byPrefab[line.Prefab] = kept;
+						lines.Add(kept);
+						continue;
+					}
+					// An item on two lists keeps whichever starts with more, counting a stack as more than any count of
+					// less than one
+					if (line.Stacks > kept.Stacks || (line.Stacks == kept.Stacks && line.Count > kept.Count))
+					{
+						kept.Stacks = line.Stacks;
+						kept.Count = line.Count;
+						kept.Price = line.Price;
+					}
+					kept.BuyOnly = (kept.BuyOnly && line.BuyOnly);
+				}
+			}
+			return(lines);
+		}
+
+		/// <summary>
+		/// Works out how many of an item one trade is for - one for something that doesn't stack, a trophy or treasure,
+		/// BaitSet for fishing bait, and otherwise a whole stack, or what the merchant starts with when that's less
+		/// </summary>
+		/// <param name="line">The line</param>
+		/// <param name="maxStack">How many of it a stack holds</param>
+		/// <param name="single">Whether it's traded one at a time - it doesn't stack, or it's a trophy or treasure</param>
+		/// <param name="bait">Whether it's fishing bait</param>
+		/// <returns>How many</returns>
+		internal static int SetSize(Line line, int maxStack, bool single, bool bait)
+		{
+			maxStack = Mathf.Max(1, maxStack);
+			if (single || maxStack == 1)
+			{
+				return(1);
+			}
+			if (bait)
+			{
+				return(Mathf.Min(BaitSet, maxStack));
+			}
+			if (line.Stacks <= 0 && line.Count > 0)
+			{
+				return(Mathf.Min(line.Count, maxStack));
+			}
+			return(maxStack);
+		}
+
+		/// <summary>
+		/// Works out how many of an item a merchant starts with - none of what it only buys
+		/// </summary>
+		/// <param name="line">The line</param>
+		/// <param name="maxStack">How many of it a stack holds</param>
+		/// <returns>How many</returns>
+		internal static int StartCount(Line line, int maxStack)
+		{
+			if (line.BuyOnly)
+			{
+				return(0);
+			}
+			return((line.Stacks > 0) ? line.Stacks * Mathf.Max(1, maxStack) : Mathf.Max(0, line.Count));
+		}
+
+		/// <summary>
+		/// Works out what one trade of an item costs, in coins - what one costs times the set, rounded, and at least one
+		/// </summary>
+		/// <param name="line">The line</param>
+		/// <param name="setSize">How many one trade is for</param>
+		/// <returns>The coins</returns>
+		internal static int SetPrice(Line line, int setSize)
+		{
+			return(Mathf.Max(1, Mathf.RoundToInt(line.Price * Mathf.Max(1, setSize))));
+		}
+
+		/// <summary>
+		/// Writes a merchant's stock as text, for its ZDO - "Prefab=count" a line
+		/// </summary>
+		/// <param name="stock">How many of each item it holds, by prefab</param>
+		/// <returns>The text</returns>
+		internal static string Write(Dictionary<string, int> stock)
+		{
+			StringBuilder text = new StringBuilder();
+			foreach (KeyValuePair<string, int> pair in stock)
+			{
+				if (pair.Key.Length == 0)
+				{
+					continue;
+				}
+				text.Append(pair.Key).Append('=').Append(Mathf.Max(0, pair.Value).ToString(CultureInfo.InvariantCulture)).Append('\n');
+			}
+			return(text.ToString());
+		}
+
+		/// <summary>
+		/// Reads a merchant's stock written by Write, leaving out lines it can't read
+		/// </summary>
+		/// <param name="text">The text</param>
+		/// <returns>How many of each item it holds, by prefab</returns>
+		internal static Dictionary<string, int> Read(string text)
+		{
+			Dictionary<string, int> stock = new Dictionary<string, int>();
+			foreach (string raw in (text ?? "").Split('\n'))
+			{
+				string line = raw.Trim();
+				int split = line.IndexOf('=');
+				if (split <= 0)
+				{
+					continue;
+				}
+				if (int.TryParse(line.Substring(split + 1), NumberStyles.Integer, CultureInfo.InvariantCulture, out int count))
+				{
+					stock[line.Substring(0, split)] = Mathf.Max(0, count);
+				}
+			}
+			return(stock);
+		}
+	}
+}

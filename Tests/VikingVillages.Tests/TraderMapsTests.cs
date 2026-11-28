@@ -1,0 +1,83 @@
+using System.Collections.Generic;
+using Xunit;
+
+namespace VikingVillages.Tests
+{
+	/// <summary>
+	/// Tests which maps a wandering merchant sells in each biome and which places a map marks for a player
+	/// </summary>
+	public class TraderMapsTests
+	{
+		/// <summary>
+		/// Checks that the traders' maps are sold everywhere, and a boss's map only in its own biome
+		/// </summary>
+		[Fact]
+		public void MapsFollowTheVillagesBiome()
+		{
+			for (int biome = TraderStock.Meadows; biome <= TraderStock.DeepNorth; biome++)
+			{
+				Assert.NotNull(TraderMaps.Find(biome, "haldor"));
+				Assert.NotNull(TraderMaps.Find(biome, "bogwitch"));
+			}
+			Assert.NotNull(TraderMaps.Find(TraderStock.Mountains, "boss.mountains"));
+			Assert.Null(TraderMaps.Find(TraderStock.Plains, "boss.mountains"));
+			Assert.NotNull(TraderMaps.Find(TraderStock.DeepNorth, "boss.deepnorth"));
+		}
+
+		/// <summary>
+		/// Checks that a map of the next biome is named after it and isn't sold from the Mistlands on
+		/// </summary>
+		[Fact]
+		public void TheNextBiomesMapStopsAtTheMistlands()
+		{
+			TraderMaps.Offer swamp = TraderMaps.Find(TraderStock.BlackForest, "nextbiome");
+			Assert.Equal("Map: Swamp", swamp.Title);
+			Assert.Equal(40, swamp.Price);
+			Assert.NotNull(TraderMaps.Find(TraderStock.Plains, "nextbiome"));
+			Assert.Null(TraderMaps.Find(TraderStock.Mistlands, "nextbiome"));
+		}
+
+		/// <summary>
+		/// Checks that every map has a name starting "Map: ", an ID of its own in each biome, and a price
+		/// </summary>
+		[Fact]
+		public void MapsAreTidy()
+		{
+			for (int biome = TraderStock.Meadows; biome <= TraderStock.DeepNorth; biome++)
+			{
+				HashSet<string> ids = new HashSet<string>();
+				foreach (TraderMaps.Offer offer in TraderMaps.For(biome))
+				{
+					Assert.StartsWith("Map: ", offer.Title);
+					Assert.True(ids.Add(offer.Id));
+					Assert.True(offer.Price > 0);
+				}
+			}
+		}
+
+		/// <summary>
+		/// Checks that a map marks the nearest places still under the player's fog, as many as it marks
+		/// </summary>
+		[Fact]
+		public void MarksTheNearestHiddenPlaces()
+		{
+			List<float> distances = new List<float> { 500f, 100f, 300f, 200f, 50f };
+			List<bool> hidden = new List<bool> { true, true, true, true, false };
+			Assert.Equal(new List<int> { 1, 3, 2 }, TraderMaps.Pick(distances, hidden, 3, false));
+			Assert.Empty(TraderMaps.Pick(distances, new List<bool> { false, false, false, false, false }, 3, false));
+		}
+
+		/// <summary>
+		/// Checks that a boss's map is only sold while the nearest boss place is unknown, even when a farther one is too
+		/// </summary>
+		[Fact]
+		public void ABossMapOnlyMarksTheNearest()
+		{
+			List<float> distances = new List<float> { 900f, 400f };
+			Assert.Equal(new List<int> { 1 }, TraderMaps.Pick(distances, new List<bool> { false, true }, 1, true));
+			Assert.Empty(TraderMaps.Pick(distances, new List<bool> { true, false }, 1, true));
+			Assert.True(TraderMaps.NearestOnly(TraderMaps.Find(TraderStock.Swamp, "boss.swamp")));
+			Assert.False(TraderMaps.NearestOnly(TraderMaps.Find(TraderStock.Swamp, "sunkencrypts")));
+		}
+	}
+}

@@ -1,0 +1,175 @@
+using System.Collections.Generic;
+using Xunit;
+
+namespace VikingVillages.Tests
+{
+	/// <summary>
+	/// Tests which lists a wandering merchant's stock comes from, how its items are merged, the sets they're traded in,
+	/// what a set costs and how the stock is saved
+	/// </summary>
+	public class TraderStockTests
+	{
+		/// <summary>
+		/// Finds an item's line in what a merchant at a village of a biome trades
+		/// </summary>
+		/// <param name="biome">The village's biome</param>
+		/// <param name="prefab">The item's prefab</param>
+		/// <returns>The line, or null</returns>
+		private static TraderStock.Line Find(int biome, string prefab)
+		{
+			return(TraderStock.LinesFor(biome).Find((TraderStock.Line line) => line.Prefab == prefab));
+		}
+
+		/// <summary>
+		/// Checks that every village gets the list for every biome
+		/// </summary>
+		[Fact]
+		public void EveryBiomeGetsTheEverydayList()
+		{
+			for (int biome = TraderStock.Meadows; biome <= TraderStock.DeepNorth; biome++)
+			{
+				Assert.NotNull(Find(biome, "Stone"));
+				Assert.NotNull(Find(biome, "Ruby"));
+			}
+		}
+
+		/// <summary>
+		/// Checks that a biome's own list is only for that biome, so a Swamp merchant doesn't sell the Meadows' raspberries
+		/// </summary>
+		[Fact]
+		public void ABiomesOwnListIsOnlyForIt()
+		{
+			Assert.NotNull(Find(TraderStock.Meadows, "Raspberry"));
+			Assert.Null(Find(TraderStock.Swamp, "Raspberry"));
+			Assert.Null(Find(TraderStock.BlackForest, "TrophyDeer"));
+		}
+
+		/// <summary>
+		/// Checks that an "and harder" list is for its own biome and every harder one, never an easier one
+		/// </summary>
+		[Fact]
+		public void AndHarderListsReachUp()
+		{
+			Assert.Null(Find(TraderStock.Meadows, "HelmetDverger"));
+			Assert.NotNull(Find(TraderStock.BlackForest, "HelmetDverger"));
+			Assert.NotNull(Find(TraderStock.DeepNorth, "HelmetDverger"));
+			Assert.Null(Find(TraderStock.Plains, "BlackMarble"));
+			Assert.NotNull(Find(TraderStock.Mistlands, "BlackMarble"));
+		}
+
+		/// <summary>
+		/// Checks that an item on two lists for the same village keeps the larger amount - the Mountains' 20 iron
+		/// </summary>
+		[Fact]
+		public void TwoListsKeepTheLargerAmount()
+		{
+			Assert.Equal(10, Find(TraderStock.Swamp, "Iron").Count);
+			Assert.Equal(20, Find(TraderStock.Mountains, "Iron").Count);
+			Assert.Equal(20, Find(TraderStock.DeepNorth, "Iron").Count);
+		}
+
+		/// <summary>
+		/// Checks that thistle is sold in the Black Forest, where it grows, and not the Swamp
+		/// </summary>
+		[Fact]
+		public void ThistleIsBlackForestStock()
+		{
+			Assert.NotNull(Find(TraderStock.BlackForest, "Thistle"));
+			Assert.Null(Find(TraderStock.Swamp, "Thistle"));
+		}
+
+		/// <summary>
+		/// Checks that no list names an item twice, and every price is above nothing
+		/// </summary>
+		[Fact]
+		public void ListsAreTidy()
+		{
+			foreach (TraderStock.StockList list in TraderStock.Lists)
+			{
+				HashSet<string> seen = new HashSet<string>();
+				foreach (TraderStock.Line line in list.Lines)
+				{
+					Assert.True(seen.Add(line.Prefab), line.Prefab + " is on a list twice");
+					Assert.True(line.Price > 0f, line.Prefab + " has no price");
+					Assert.True(line.BuyOnly || line.Stacks > 0 || line.Count > 0, line.Prefab + " sells none");
+				}
+			}
+		}
+
+		/// <summary>
+		/// Checks that what's only bought starts with none in stock, and the rest with its stacks or count
+		/// </summary>
+		[Fact]
+		public void StockStartsFromTheLists()
+		{
+			Assert.Equal(0, TraderStock.StartCount(Find(TraderStock.Meadows, "TrophyDeer"), 20));
+			Assert.Equal(100, TraderStock.StartCount(Find(TraderStock.Meadows, "Stone"), 50));
+			Assert.Equal(10, TraderStock.StartCount(Find(TraderStock.Meadows, "Ruby"), 20));
+			Assert.Equal(40, TraderStock.StartCount(Find(TraderStock.BlackForest, "FishingBait"), 100));
+		}
+
+		/// <summary>
+		/// Checks the sets things are traded in - one for gear, trophies and treasure, 20 for bait, the count when it's less
+		/// than a stack, and otherwise a stack
+		/// </summary>
+		[Fact]
+		public void SetsFollowWhatTheItemIs()
+		{
+			Assert.Equal(1, TraderStock.SetSize(Find(TraderStock.Meadows, "AxeStone"), 1, false, false));
+			Assert.Equal(1, TraderStock.SetSize(Find(TraderStock.Meadows, "TrophyDeer"), 20, true, false));
+			Assert.Equal(1, TraderStock.SetSize(Find(TraderStock.Meadows, "Ruby"), 20, true, false));
+			Assert.Equal(20, TraderStock.SetSize(Find(TraderStock.BlackForest, "FishingBait"), 100, false, true));
+			Assert.Equal(10, TraderStock.SetSize(Find(TraderStock.BlackForest, "Copper"), 30, false, false));
+			Assert.Equal(50, TraderStock.SetSize(Find(TraderStock.Meadows, "Stone"), 50, false, false));
+			Assert.Equal(50, TraderStock.SetSize(Find(TraderStock.Meadows, "Honey"), 50, false, false));
+		}
+
+		/// <summary>
+		/// Checks that a set costs what one does times the set, rounded, and never less than a coin
+		/// </summary>
+		[Fact]
+		public void SetPricesRound()
+		{
+			Assert.Equal(10, TraderStock.SetPrice(Find(TraderStock.BlackForest, "FishingBait"), 20));
+			Assert.Equal(217, TraderStock.SetPrice(Find(TraderStock.Swamp, "VineGreenSeeds"), 10));
+			Assert.Equal(1, TraderStock.SetPrice(new TraderStock.Line { Price = 0.1f }, 1));
+		}
+
+		/// <summary>
+		/// Checks that Haldor's prices are kept for what he sells too
+		/// </summary>
+		[Fact]
+		public void HaldorsPricesAreKept()
+		{
+			Assert.Equal(620f, Find(TraderStock.BlackForest, "HelmetDverger").Price);
+			Assert.Equal(950f, Find(TraderStock.BlackForest, "BeltStrength").Price);
+			Assert.Equal(350f, Find(TraderStock.BlackForest, "FishingRod").Price);
+		}
+
+		/// <summary>
+		/// Checks that treasure is priced at what the game says it's worth wherever it's on a list
+		/// </summary>
+		[Fact]
+		public void TreasureGoesAtItsWorth()
+		{
+			foreach (KeyValuePair<string, int> treasure in TraderStock.Treasure)
+			{
+				TraderStock.Line line = Find(TraderStock.Meadows, treasure.Key);
+				Assert.NotNull(line);
+				Assert.Equal((float)treasure.Value, line.Price);
+			}
+		}
+
+		/// <summary>
+		/// Checks that the stock reads back the way it was written, leaving out lines it can't read
+		/// </summary>
+		[Fact]
+		public void StockRoundTrips()
+		{
+			Dictionary<string, int> stock = new Dictionary<string, int> { { "Stone", 100 }, { "TrophyDeer", 0 }, { "Ruby", 7 } };
+			Dictionary<string, int> read = TraderStock.Read(TraderStock.Write(stock));
+			Assert.Equal(stock, read);
+			Assert.Single(TraderStock.Read("Wood=5\nbad line\n=3\nResin=x\n"));
+		}
+	}
+}
