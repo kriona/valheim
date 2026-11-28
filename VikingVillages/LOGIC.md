@@ -436,7 +436,7 @@ A Viking is of their village's biome (see [Farms](#farms)), which sets their hea
 #### Mountains
 
 - Every Viking starts with both a melee weapon and a bow or crossbow, always wears their set's helmet and a cape, and every cape of the Mountains resists frost
-- In freezing weather, a Viking whose gear doesn't resist frost leaves their work to warm up by the fire (see [Weather](#weather)) - and the night watch keeps watch from the fire's warmth rather than patrolling. In freezing weather, a drop into deep water is only safe when their gear resists frost
+- In freezing weather, a Viking whose gear doesn't resist frost leaves their work to warm up by the fire (see [Weather](#weather)) - and the night watch keeps watch from the fire's warmth rather than patrolling, and through a raid they keep guard within it (see [Keep Guard](JOBS.md#keep-guard) in JOBS.md). In freezing weather, a drop into deep water is only safe when their gear resists frost
 - Keeping the frost off comes first when they take up gear: while nothing else they wear resists frost, they take up armor that does whatever its armor, and never swap a piece that does for one that doesn't
 - 50% start with a Dverger circlet, 60% with a strength belt and 20% with wider pockets, and the village can go on a quest to buy wider pockets from Haldor once a week
 - Wolves are prey, and drakes for an archer, but a wolf only with no other monster within 50 meters of it, its own pack included

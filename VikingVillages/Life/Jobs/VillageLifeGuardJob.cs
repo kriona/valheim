@@ -8,11 +8,51 @@ namespace VikingVillages
 	internal partial class VillageLife
 	{
 		/// <summary>
+		/// How far inside where a fire's warmth ends a viking keeps guard while the weather would freeze it, in meters
+		/// </summary>
+		private const float GuardHeatMargin = 0.5f;
+
+		/// <summary>
+		/// Works out the ring a viking keeps guard in around a fire - an archer in the ring the village gathers in, and
+		/// one fighting hand to hand GuardRingGap farther out. While the weather would freeze it, it keeps guard in the
+		/// gathering ring whatever it fights with, and no farther out than GuardHeatMargin inside where the fire's
+		/// warmth ends - at the ring's inside, when the warmth doesn't reach past it
+		/// </summary>
+		/// <param name="gatherInner">The inside of the ring the village gathers in, from the fire's middle, in meters</param>
+		/// <param name="gatherOuter">The outside of it, in meters</param>
+		/// <param name="archer">Whether the viking is an archer</param>
+		/// <param name="freezing">Whether the weather would freeze it (see VikingWeather.FreezingFor)</param>
+		/// <param name="heat">How far the fire's warmth reaches, in meters, or 0 when it has none</param>
+		/// <param name="inner">Set to the inside of its ring, in meters</param>
+		/// <param name="outer">Set to the outside of it, in meters</param>
+		internal static void GuardRing(float gatherInner, float gatherOuter, bool archer, bool freezing, float heat, out float inner, out float outer)
+		{
+			inner = gatherInner;
+			outer = gatherOuter;
+			if (freezing)
+			{
+				if (heat > 0f)
+				{
+					outer = Mathf.Max(gatherInner, Mathf.Min(gatherOuter, heat - GuardHeatMargin));
+				}
+				return;
+			}
+			if (!archer)
+			{
+				float width = gatherOuter - gatherInner;
+				inner = gatherOuter + GuardRingGap;
+				outer = inner + width;
+			}
+		}
+
+		/// <summary>
 		/// Keeping guard through a raid on the village - standing in a ring around the fire it gathers at (see
 		/// ChooseGatherFire) with its weapon drawn (see IsWary), facing out and looking around: an archer in the ring the
 		/// village gathers in at dusk (see FireRing), and one fighting hand to hand GuardRingGap farther out, in front of
 		/// the archers - each viking on its own side of the fire, shifting a little along it every GuardTimeMin to
-		/// GuardTimeMax, until the raid is over. With no fire to gather at, it keeps guard at an open spot in the core
+		/// GuardTimeMax, until the raid is over. While the weather would freeze it, it keeps guard within the fire's
+		/// warmth (see GuardRing), and the cold never pulls it off guard (see FreezesAtWork). With no fire to gather at,
+		/// it keeps guard at an open spot in the core, cold or not
 		/// </summary>
 		private class GuardJob : Job
 		{
@@ -42,14 +82,10 @@ namespace VikingVillages
 				if (fire != null)
 				{
 					middle = fire.transform.position;
-					float inner = FireRing(fire, 0f);
-					float outer = FireRing(fire, 1f);
-					if (life.viking == null || !life.viking.IsArcher())
-					{
-						float width = outer - inner;
-						inner = outer + GuardRingGap;
-						outer = inner + width;
-					}
+					bool archer = (life.viking != null && life.viking.IsArcher());
+					bool freezing = VikingWeather.FreezingFor(life.humanoid);
+					float heat = (freezing ? AreaReach(fire, EffectArea.Type.Heat) : 0f);
+					GuardRing(FireRing(fire, 0f), FireRing(fire, 1f), archer, freezing, heat, out float inner, out float outer);
 					aroundFire = RingPost(inner, outer);
 					hasPost = aroundFire;
 				}

@@ -284,6 +284,7 @@ They stand around the fire they gather at, weapon drawn, facing out and looking 
 
 - Archers in the evening's ring - 4-5.5 meters from a bonfire, 2.5-3.5 from any other fire
 - Those fighting hand to hand 3 meters beyond them - 8.5-10 meters from a bonfire, 6.5-7.5 from any other fire
+- In freezing weather, a Viking whose gear doesn't resist frost keeps guard in the evening's ring whatever they fight with, within the fire's warmth - no farther out than half a meter inside where it ends. The cold never pulls them off guard to warm up, even with no fire, when they keep guard in the cold
 
 Each Viking keeps to a side of the fire of their own, give or take 10°, trying up to 12 spots fanned out from it - out of the water, houses and pens. With no fire, or no spot found, they stand anywhere open in the core. Every 20-40 seconds they move to a new spot.
 
