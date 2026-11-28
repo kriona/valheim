@@ -103,11 +103,6 @@ namespace Kriona.Vikings
 		private const int AmmoStack = 100;
 
 		/// <summary>
-		/// The weapon Deep North vikings never carry, though it's in the Ashlands gear they draw from
-		/// </summary>
-		internal const string DeepNorthBanned = "SwordDyrnwyn";
-
-		/// <summary>
 		/// Skin tones from palest to darkest, and hair colors, as the player's customization stores them
 		/// </summary>
 		private static readonly Vector3 PaleSkin = new Vector3(1f, 1f, 1f);
@@ -465,9 +460,8 @@ namespace Kriona.Vikings
 		{
 			bool worn = !repaired;
 			Inventory inventory = new Inventory(VikingCore.ZombiePrefabName, null, data.Width, data.Height);
-			bool deepNorth = (Get(index).Biome == Heightmap.Biome.DeepNorth);
 			int quality = (VikingSettings.Get(VikingSettings.ZombieStarsUpgradeGear, true) ? level : 1);
-			System.Predicate<string> allowed = (string name) => !(deepNorth && name == DeepNorthBanned) && IsAllowed(name);
+			System.Predicate<string> allowed = IsAllowed;
 			// A PC viking from the Mountains on always wears its set's helmet, which every set there has, and every
 			// viking from there on wears a cape
 			bool helmeted = (armed && AlwaysHelmeted(index));

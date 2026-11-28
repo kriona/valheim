@@ -121,7 +121,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - Has just eaten cooked moose meat, cooked seal blubber and smoked moose meat, and carries 5-6 more of them
 - Melee weapons and fists hit as hard as yours
 - Knows every power, as in the Ashlands - Kall Fimbulbringer, the Deep North's boss, has no power to give
-- Always both a melee weapon and a bow or crossbow - never Dyrnwyn - always their set's helmet and a cape that resists frost, and 40% a shield
+- Always both a melee weapon and a bow or crossbow, always their set's helmet and a cape that resists frost, and 40% a shield
 - Always a Dverger circlet
 - Always a strength belt, worn
 - Always wider pockets, and 60% deeper pockets as well

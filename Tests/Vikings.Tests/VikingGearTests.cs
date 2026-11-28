@@ -196,16 +196,6 @@ namespace Kriona.Vikings.Tests
 		}
 
 		/// <summary>
-		/// Checks that the weapon kept out of the Deep North is one the Ash Lands hand out, so the rule still has
-		/// something to keep out
-		/// </summary>
-		[Fact]
-		public void DeepNorthBanIsAnAshLandsWeapon()
-		{
-			Assert.Contains(VikingGear.DeepNorthBanned, VikingGear.Get(VikingGear.IndexOf(Heightmap.Biome.AshLands)).Weapons);
-		}
-
-		/// <summary>
 		/// Checks that every PC viking from the Mountains on has both a bow and a melee weapon, marked or not
 		/// </summary>
 		[Fact]
