@@ -69,8 +69,8 @@ namespace VikingVillages
 		/// with the prey treated as an enemy (see Hunts). From the Plains on, wild prey that isn't only for archers is
 		/// hunted by a party, each of them with a job of its own (see HuntParty and PartyHunt). When any other enemy
 		/// comes near or goes for it, or it's below HuntRetreatShare of its health, it gives up and runs home (see
-		/// UpdateFlee). An NPC viking slaughters with the village's butcher knife when a chest holds it, and with its own
-		/// knife otherwise (see ButcherKnifeRun and VikingCore.SlaughterWeapon)
+		/// UpdateFlee). A viking slaughters with the village's butcher knife when a chest holds it, and with its own
+		/// weapons otherwise (see ButcherKnifeRun and VikingCore.SlaughterWeapon)
 		/// </remarks>
 		private class HuntJob : Job
 		{
@@ -206,15 +206,15 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Notes that the viking is hunting, so no other viking of the village starts to, and has an NPC viking about
-			/// to slaughter get the village's butcher knife first (see ButcherKnifeRun)
+			/// Notes that the viking is hunting, so no other viking of the village starts to, and has a viking about to
+			/// slaughter get the village's butcher knife first (see ButcherKnifeRun)
 			/// </summary>
 			public override void Begin()
 			{
 				life.SetDoing(HuntingKey, true);
 				nextRenew = Time.time + ClaimRenew;
 				giveUpAt = Time.time + HuntTime;
-				if (livestock && life.Peaceful())
+				if (livestock)
 				{
 					knifeRun = life.ButcherKnifeRun();
 				}
@@ -883,8 +883,8 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Stops hunting - letting go of its prey and what it was gathering, standing up from stalking, putting an NPC
-			/// viking's butcher knife away (see PutButcherKnifeAway), and noting it's no longer hunting
+			/// Stops hunting - letting go of its prey and what it was gathering, standing up from stalking, putting the
+			/// village's butcher knife away (see PutButcherKnifeAway), and noting it's no longer hunting
 			/// </summary>
 			public override void End()
 			{
@@ -901,7 +901,7 @@ namespace VikingVillages
 					knifeRun.Release();
 					knifeRun = null;
 				}
-				if (livestock && life.Peaceful())
+				if (livestock)
 				{
 					life.PutButcherKnifeAway();
 				}

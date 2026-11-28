@@ -3,7 +3,7 @@ using Kriona.Vikings;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The butcher knife a village from the Mountains on keeps in its chests for its NPC vikings to slaughter its
+	/// The butcher knife a village from the Mountains on keeps in its chests for its vikings to slaughter its
 	/// livestock with - taken out for each slaughter and put back after, repaired at the forge first when it's worn,
 	/// and crafted again as the village's goal when it's lost (see LookAtGoal) - and the critical hit a viking's blow
 	/// on its own village's livestock always lands as
@@ -67,7 +67,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets the village's butcher knife for an NPC viking to slaughter with - one it carries for a chest becomes its
+		/// Gets the village's butcher knife for the viking to slaughter with - one it carries for a chest becomes its
 		/// own again, and otherwise it takes one from the nearest chest holding one
 		/// </summary>
 		/// <returns>Its run to the chest, or null when it has one already or no chest holds one</returns>

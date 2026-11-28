@@ -509,7 +509,7 @@ The village's chests start with 10 each of two foods and 2 pickaxes, and from th
 | Ashlands | 3 axes, 4 pickaxes, an axe that cuts fine wood and a butcher knife | No |
 | Deep North | 3 axes, 4 pickaxes, an axe that cuts fine wood and a butcher knife | Yes |
 
-The butcher knife is for the village's NPC Vikings to slaughter its livestock with (see [Slaughter](JOBS.md#slaughter)), and a village that loses it makes another, mining tin for it when it has to (see [Work Toward the Goal](JOBS.md#work-toward-the-goal)).
+The butcher knife is for the village's Vikings to slaughter its livestock with (see [Slaughter](JOBS.md#slaughter)), and a village that loses it makes another, mining tin for it when it has to (see [Work Toward the Goal](JOBS.md#work-toward-the-goal)).
 
 ### Ground, Bridges, Lights and Portals
 

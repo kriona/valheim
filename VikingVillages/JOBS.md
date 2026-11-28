@@ -479,7 +479,7 @@ In the Deep North, a piece in the village's rings - those you built included - w
 
 ### Repair Their Gear
 
-A piece of their gear below three quarters of its durability that the village's workbench or forge can repair - under a roof, and lit when it needs fire - sends them to that station, where they repair every worn piece it can, most worn first, 1.5 seconds each, raising their crafting skill. The village's butcher knife counts while an NPC Viking keeps it to repair (see [Slaughter](#slaughter)), and goes back in a chest once they're done.
+A piece of their gear below three quarters of its durability that the village's workbench or forge can repair - under a roof, and lit when it needs fire - sends them to that station, where they repair every worn piece it can, most worn first, 1.5 seconds each, raising their crafting skill. The village's butcher knife counts while a Viking keeps it to repair (see [Slaughter](#slaughter)), and goes back in a chest once they're done.
 
 ### Rebuild the Fire
 
@@ -683,7 +683,7 @@ Short of food, with no wild prey about that drops any - counting the prey only a
 
 A Viking's every blow on their own village's livestock is a critical hit, doing double damage, whatever they strike it with.
 
-A village from the Mountains on keeps a butcher knife in its chests, which only hurts tame animals. An NPC Viking about to slaughter takes it out of the nearest chest holding it, or picks it back up when they're already carrying it to a chest, and strikes the animal with it, then puts it back in a chest. With the knife below three quarters of its durability and a forge that can repair it, they keep it until they've [repaired it](#repair-their-gear) instead. With no chest holding the knife - another Viking has it, or it's lost - they slaughter with their own knife. A village that loses its butcher knife makes a new one as its [goal](#work-toward-the-goal).
+A village from the Mountains on keeps a butcher knife in its chests, which only hurts tame animals. A PC or NPC Viking about to slaughter takes it out of the nearest chest holding it, or picks it back up when they're already carrying it to a chest, and strikes the animal with it, then puts it back in a chest. With the knife below three quarters of its durability and a forge that can repair it, they keep it until they've [repaired it](#repair-their-gear) instead. With no chest holding the knife - another Viking has it, or it's lost - they slaughter with their own weapon, an NPC Viking's being their knife. A village that loses its butcher knife makes a new one as its [goal](#work-toward-the-goal).
 
 ### Get Rested Again
 
