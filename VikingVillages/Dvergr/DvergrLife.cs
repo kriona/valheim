@@ -325,7 +325,7 @@ namespace VikingVillages
 			nextGreetCheck = Time.time + GreetCheckInterval;
 			foreach (Player player in Player.GetAllPlayers())
 			{
-				if (player == null || player.IsDead() || BaseAI.IsEnemy(body, player) || Vector3.Distance(player.transform.position, transform.position) > GreetRange)
+				if (player == null || player.IsDead() || GhostPlayers.Ghost(player) || BaseAI.IsEnemy(body, player) || Vector3.Distance(player.transform.position, transform.position) > GreetRange)
 				{
 					continue;
 				}

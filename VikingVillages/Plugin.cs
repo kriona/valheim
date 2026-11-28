@@ -89,6 +89,7 @@ namespace VikingVillages
 			TraderMapSearch.UpdateShownCamps();
 			TraderWindow.Prefetch();
 			VikingSpeech.UpdateHelpCalls();
+			GhostPlayers.Update();
 			FiresideSpeech.Update();
 			VikingInventory.Update();
 			ValkyriePackWindow.Update();

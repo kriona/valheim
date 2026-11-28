@@ -291,7 +291,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether an object is loot the viking puts away - an item at rest that has lain on the ground for
-		/// DropSettle, or LootSettle for one a player dropped, so what a player just put down is left a while, and not a
+		/// DropSettle, or LootSettle for one a player dropped outside ghost mode, so what a player just put down is left a
+		/// while, and not a
 		/// fish, ammo, which
 		/// the viking would shoot, food set out as a piece, or one a viking dropped outside the village because the
 		/// chests hold enough of it
@@ -321,8 +322,10 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			// A player's drop no longer picks itself up, which tells it from what drops from a kill
-			return(drop.GetTimeSinceSpawned() >= (drop.m_autoPickup ? DropSettle : LootSettle) && ItemOf(drop) != null);
+			// A player's drop no longer picks itself up, which tells it from what drops from a kill - but what a player in
+			// ghost mode drops is taken like a kill's
+			bool playerDrop = (!drop.m_autoPickup && !view.GetZDO().GetBool(GhostPlayers.GhostDropKey));
+			return(drop.GetTimeSinceSpawned() >= (playerDrop ? LootSettle : DropSettle) && ItemOf(drop) != null);
 		}
 
 		/// <summary>

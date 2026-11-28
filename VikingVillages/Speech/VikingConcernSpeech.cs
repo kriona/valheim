@@ -222,7 +222,7 @@ namespace VikingVillages
 			}
 			nextCheck = Time.time + CheckInterval;
 			Player player = Player.m_localPlayer;
-			if (player == null || player.IsDead() || player.GetSEMan() == null || !ServerCheck.Active)
+			if (player == null || player.IsDead() || player.GetSEMan() == null || !ServerCheck.Active || GhostPlayers.Ghost(player))
 			{
 				return;
 			}

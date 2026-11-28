@@ -859,7 +859,7 @@ namespace VikingVillages
 		{
 			foreach (Player player in Player.GetAllPlayers())
 			{
-				if (player == null || player.IsDead() || BaseAI.IsEnemy(humanoid, player))
+				if (player == null || player.IsDead() || GhostPlayers.Ghost(player) || BaseAI.IsEnemy(humanoid, player))
 				{
 					continue;
 				}
@@ -2038,7 +2038,7 @@ namespace VikingVillages
 			VillageTravel.Clear(nview.GetZDO());
 			ai.StopMoving();
 			Player near = Player.GetClosestPlayer(transform.position, GoodbyeRange);
-			if (near != null)
+			if (near != null && !GhostPlayers.Ghost(near))
 			{
 				VikingSpeech.Say(humanoid, VikingSpeech.TurnBack(near, VillageNames.Get(Village.Of(nview.GetZDO()))), VikingSpeech.TalkTime, VikingSpeech.TalkCull);
 			}
@@ -2381,7 +2381,8 @@ namespace VikingVillages
 			nextGreetCheck = Time.time + GreetCheckInterval;
 			foreach (Player player in Player.GetAllPlayers())
 			{
-				if (player == null || player.IsDead() || BaseAI.IsEnemy(humanoid, player) || Vector3.Distance(player.transform.position, transform.position) > GreetRange)
+				// A player in ghost mode goes unnoticed - only answered when they talk to the viking
+				if (player == null || player.IsDead() || GhostPlayers.Ghost(player) || BaseAI.IsEnemy(humanoid, player) || Vector3.Distance(player.transform.position, transform.position) > GreetRange)
 				{
 					continue;
 				}

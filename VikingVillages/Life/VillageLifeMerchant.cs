@@ -401,7 +401,7 @@ namespace VikingVillages
 			float nearestDistance = IntroduceReach;
 			foreach (Player player in Player.GetAllPlayers())
 			{
-				if (!CanTalkTo(player))
+				if (!CanTalkTo(player) || GhostPlayers.Ghost(player))
 				{
 					continue;
 				}
