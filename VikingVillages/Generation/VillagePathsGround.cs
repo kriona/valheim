@@ -57,7 +57,9 @@ namespace VikingVillages
 				if (changed)
 				{
 					terrain.Save();
-					map.Poke(1, false);
+					// Rebuilt at once, since a level operation works out its change from the heightmap's heights - those for
+					// the fire, the portal and the wisps, placed later this frame, would otherwise add the reshaping a second time
+					map.Poke(0, false);
 				}
 			}
 			if (ClutterSystem.instance != null)
