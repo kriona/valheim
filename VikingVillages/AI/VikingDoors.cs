@@ -1322,7 +1322,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Closes a door to the vikings, shutting it when it's open, or opens it to them again - for a player using it with
-		/// the alternate use key (see DoorVikingsInteractPatch)
+		/// the alternate use key (see DoorVikingsInteractPatch) - playing the ward's sounds the way a chest closed to them
+		/// does (see VillageChestUse.PlayWardSound)
 		/// </summary>
 		/// <param name="door">The door</param>
 		/// <param name="user">The player</param>
@@ -1339,6 +1340,7 @@ namespace VikingVillages
 			{
 				SetDoor(door, 0);
 			}
+			VillageChestUse.PlayWardSound(closing, door.transform.position, door.transform.rotation);
 			if (user != null)
 			{
 				user.Message(MessageHud.MessageType.TopLeft, (closing ? "Closed to Vikings" : "Open to Vikings"));

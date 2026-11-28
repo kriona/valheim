@@ -5,8 +5,8 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Keeps a village's vikings out of one of its chests, or lets them use it again, with the alternate use key, shift
-	/// and the use key - any chest in the village they'd use, whoever built it - playing the ward's activate sound as
+	/// Keeps a village's vikings out of one of its chests, or lets them use it again, with the alternate use key (see
+	/// AltKey) and the use key - any chest in the village they'd use, whoever built it - playing the ward's activate sound as
 	/// it's closed to them and its deactivate sound as it's opened. A ward keeps players it doesn't permit from changing
 	/// it. Every chest the vikings may use is one of the village's own: they stock it and take from it, count its room
 	/// before building another, and empty it when the village is disbanded (see NoteDisbandChests)
@@ -122,11 +122,7 @@ namespace VikingVillages
 			}
 			bool keepOut = !KeptOut(chest);
 			ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.Everybody, KeptOutRpc, chest.m_nview.GetZDO().m_uid, keepOut);
-			EffectList sound = Sound(keepOut);
-			if (sound != null)
-			{
-				sound.Create(position, chest.transform.rotation);
-			}
+			PlayWardSound(keepOut, position, chest.transform.rotation);
 			player.Message(MessageHud.MessageType.Center, (keepOut ? "The Vikings won't use this chest" : "The Vikings will use this chest"));
 		}
 
@@ -153,6 +149,22 @@ namespace VikingVillages
 				zdo.SetOwner(ZDOMan.GetSessionID());
 			}
 			zdo.Set(KeptOutKey, keptOut);
+		}
+
+		/// <summary>
+		/// Plays the ward's activate sound as something is closed to the vikings, or its deactivate sound as it's opened to
+		/// them again - a chest here, or a door (see VikingDoors.ToggleVikings)
+		/// </summary>
+		/// <param name="closing">True as it's closed to them</param>
+		/// <param name="position">Where it plays</param>
+		/// <param name="rotation">Which way it faces</param>
+		internal static void PlayWardSound(bool closing, Vector3 position, Quaternion rotation)
+		{
+			EffectList sound = Sound(closing);
+			if (sound != null)
+			{
+				sound.Create(position, rotation);
+			}
 		}
 
 		/// <summary>
