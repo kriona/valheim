@@ -516,13 +516,14 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Describes the job for the debug hover text - gathering at the fire at dusk, resting by it by day, or keeping
-			/// warm by it or inside in freezing weather
+			/// Describes the job for the debug hover text - gathering at the fire at dusk, resting by it by day or, for a
+			/// traveler up all night, at night, or keeping warm by it or inside in freezing weather
 			/// </summary>
 			/// <returns>What it's doing, and whether it's sitting yet</returns>
 			public override string Describe()
 			{
-				string name = (warming ? "Warm up" : (healing ? "Rest" : (Lingering() ? "Sit" : "Gather"))) + (indoors ? " inside" : " by fire");
+				// A traveler up all night by the fire has no one gathered with it once the village is in bed
+				string name = (warming ? "Warm up" : (healing ? "Rest" : (Lingering() ? "Sit" : ((allNight && IsNight()) ? "Rest the night" : "Gather")))) + (indoors ? " inside" : " by fire");
 				return(name + (seated ? ", on a seat" : (sitting ? ", sitting" : (settled ? ", standing" : ", on the way"))));
 			}
 

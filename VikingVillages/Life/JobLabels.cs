@@ -27,7 +27,7 @@ namespace VikingVillages
 			{ "EatJob", "eat" },
 			{ "ForageJob", "forage" },
 			{ "FuelJob", "tend fire" },
-			{ "GatherJob", "gather" },
+			{ "GatherJob", "gather at fire" },
 			{ "GearJob", "repair gear" },
 			{ "GearUpgradeJob", "upgrade gear" },
 			{ "GuardJob", "guard" },
@@ -70,8 +70,9 @@ namespace VikingVillages
 		};
 
 		/// <summary>
-		/// Gets a job's short name - by its class, but for sitting at the fire to warm up, rest or linger, slaughtering
-		/// livestock rather than hunting, and a merchant standing at its spot to trade, which its description tells apart
+		/// Gets a job's short name - by its class, but for sitting at the fire to warm up, rest or linger, a traveler
+		/// resting the night there, gathering indoors rather than at the fire, slaughtering livestock rather than hunting, and a merchant standing at its spot
+		/// to trade, which its description tells apart
 		/// </summary>
 		/// <param name="job">The name of the job's class</param>
 		/// <param name="description">The job's description for debug mode (see VillageLife.DebugJob)</param>
@@ -90,6 +91,10 @@ namespace VikingVillages
 				{
 					return("warm up");
 				}
+				if (description.StartsWith("Rest the night"))
+				{
+					return("rest by fire");
+				}
 				if (description.StartsWith("Rest"))
 				{
 					return("rest");
@@ -98,6 +103,8 @@ namespace VikingVillages
 				{
 					return("sit by fire");
 				}
+				// Said with where, so it doesn't read as gathering wood or stone
+				return((description.StartsWith("Gather inside") ? "gather indoors" : "gather at fire"));
 			}
 			if (job == "HuntJob" && description.StartsWith("Slaughter"))
 			{
