@@ -1289,17 +1289,23 @@ namespace VikingVillages
 		/// viking can walk to the rest of the village from
 		/// </summary>
 		/// <param name="spot">The spot</param>
+		/// <param name="misses">Why points tried weren't open, added to, or null</param>
 		/// <returns>False when none was found</returns>
-		public bool SpawnSpot(out Vector3 spot)
+		public bool SpawnSpot(out Vector3 spot, OpenMisses misses = null)
 		{
 			if (CoreHouses.Count == 0)
 			{
-				return(RandomOpenSpot(out spot));
+				return(RandomOpenSpot(out spot, misses));
 			}
 			bool hasAnchor = Anchor(out Vector3 anchor);
+			if (misses != null)
+			{
+				misses.Anchor = (hasAnchor ? anchor.ToString("F0") : "none");
+				misses.Core = "beside the " + CoreHouses.Count + " houses of the core around " + CoreMiddle.ToString("F0");
+			}
 			for (int i = 0; i < SpotTries; i++)
 			{
-				if (OpenSpotAt(PointNearHouse(CoreHouses, HouseClearance), hasAnchor, anchor, out spot))
+				if (OpenSpotAt(PointNearHouse(CoreHouses, HouseClearance), hasAnchor, anchor, out spot, misses))
 				{
 					return(true);
 				}

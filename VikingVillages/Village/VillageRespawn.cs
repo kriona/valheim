@@ -194,6 +194,13 @@ namespace VikingVillages
 		private static readonly Dictionary<ZDOID, Mismatch> mismatches = new Dictionary<ZDOID, Mismatch>();
 
 		/// <summary>
+		/// How often a village still waiting for the vikings it starts with logs why, in seconds, and when each last did,
+		/// by its generator's ZDO, by Time.time on this client
+		/// </summary>
+		private const float UnpopulatedLogInterval = 30f;
+		private static readonly Dictionary<ZDOID, float> unpopulatedLogged = new Dictionary<ZDOID, float>();
+
+		/// <summary>
 		/// Notes which zones around the loaded villages are loaded every ZoneInterval seconds, and looks after the
 		/// villages this client owns every CheckInterval seconds, or SetupInterval while one is still being set up or
 		/// moved into - noting their houses, records and head counts, putting
@@ -340,6 +347,7 @@ namespace VikingVillages
 			int heads = zdo.GetInt(HeadCountKey);
 			if (vikings.Count < heads && VillageRecords.StandingCore(village).Count == 0)
 			{
+				LogUnpopulated(village, vikings.Count, heads, "none of the " + village.CoreHouses.Count + " houses of its core stands");
 				return(false);
 			}
 			if (vikings.Count < heads)
@@ -348,19 +356,42 @@ namespace VikingVillages
 			}
 			while (vikings.Count < heads)
 			{
-				if (!village.SpawnSpot(out Vector3 spot))
+				Village.OpenMisses misses = new Village.OpenMisses();
+				if (!village.SpawnSpot(out Vector3 spot, misses))
 				{
+					LogUnpopulated(village, vikings.Count, heads, "no open spot was found for the next one, " + misses.Describe());
 					return(false);
 				}
 				ZDO spawned = SpawnVillager(village, vikings, spot, null);
 				if (spawned == null)
 				{
+					LogUnpopulated(village, vikings.Count, heads, "the next one couldn't be spawned at " + spot.ToString("F1") + ", as its prefab wasn't found");
 					return(false);
 				}
 				vikings.Add(spawned);
 			}
 			zdo.Set(PopulatedKey, true);
+			unpopulatedLogged.Remove(zdo.m_uid);
 			return(true);
+		}
+
+		/// <summary>
+		/// Logs why a village is still waiting for the vikings it starts with, the first time and then at most every
+		/// UnpopulatedLogInterval seconds, so a village that never gets them says why
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="count">How many vikings it has</param>
+		/// <param name="heads">Its head count</param>
+		/// <param name="reason">Why the next one hasn't come</param>
+		private static void LogUnpopulated(Village village, int count, int heads, string reason)
+		{
+			ZDOID id = village.Zdo.m_uid;
+			if (unpopulatedLogged.TryGetValue(id, out float last) && Time.time - last < UnpopulatedLogInterval)
+			{
+				return;
+			}
+			unpopulatedLogged[id] = Time.time;
+			Plugin.Log.LogInfo("The village at " + village.Farm.ToString("F0") + " has " + count + " of the " + heads + " vikings it starts with, as " + reason);
 		}
 
 		/// <summary>
