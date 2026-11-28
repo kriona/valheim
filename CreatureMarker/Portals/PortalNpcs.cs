@@ -338,8 +338,8 @@ namespace CreatureMarker
 		}
 
 		/// <summary>
-		/// Fills the list with the recorded traders and pets on the far side of the portals showing a view, within Max
-		/// Distance of the player and on screen
+		/// Fills the list with the recorded traders and pets on the far side of the portals showing a view, within
+		/// Passive Max Distance of the player and on screen
 		/// </summary>
 		/// <remarks>
 		/// PortalPreview draws its views just before the camera renders, after the markers are placed, so a view drawn
@@ -347,7 +347,7 @@ namespace CreatureMarker
 		/// outside it
 		/// </remarks>
 		/// <param name="playerPosition">The local player's position</param>
-		/// <param name="maxDistanceSquared">Max Distance squared</param>
+		/// <param name="maxDistanceSquared">Passive Max Distance squared</param>
 		/// <param name="seen">The list to fill, cleared first</param>
 		public static void GetSeen(Vector3 playerPosition, float maxDistanceSquared, List<PortalNpc> seen)
 		{

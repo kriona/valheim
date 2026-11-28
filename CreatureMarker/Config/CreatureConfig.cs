@@ -146,7 +146,7 @@ namespace CreatureMarker
 		private static readonly string showNameNote = "Show the creature's name with its marker, default false";
 		private static readonly string showLevelNote = "Show stars after a creature's name and the level after a fish's name, like Perch[3], for those above the lowest level, default false";
 		private static readonly string showDistanceNote = "Show the creature's distance in meters with its marker, after the name when Show Name is on, default false";
-		private static readonly string maxDistanceNote = "Meters, from " + MinMaxDistance + " to " + MaxMaxDistance + ", default " + DefaultMaxDistance;
+		private static readonly string maxDistanceNote = "Meters, for every switch whose own Max Distance is 0, from " + MinMaxDistance + " to " + MaxMaxDistance + ", default " + DefaultMaxDistance;
 		private static readonly string farDistanceNote = "Meters beyond which a marker is drawn at Far Scale, from " + MinMaxDistance + " to " + MaxMaxDistance + ", default " + DefaultFarDistance;
 		private static readonly string farScaleNote = "Size of a marker beyond Far Distance, from " + MinFarScale.ToString(CultureInfo.InvariantCulture) + " to 1 (no shrinking), default " + DefaultFarScale.ToString(CultureInfo.InvariantCulture);
 		private static readonly string itemGroupDistanceNote = "Meters beyond which items of the same kind lying within " + ItemGroups.Reach.ToString(CultureInfo.InvariantCulture) + " meters of each other share one marker, like Wood (x5), from 0 (never grouped) to " + MaxMaxDistance + ", default " + DefaultItemGroupDistance;
@@ -363,6 +363,77 @@ namespace CreatureMarker
 		/// Lowest level a fish needs to get a marker
 		/// </summary>
 		private static int minFishLevel = DefaultMinFishLevel;
+
+		/// <summary>
+		/// A switch's own Max Distance, which what the switch covers is marked within, or 0 to follow Max Distance
+		/// </summary>
+		private class SwitchDistance
+		{
+			/// <summary>
+			/// The setting's key, like "Passive Max Distance"
+			/// </summary>
+			public readonly string key;
+
+			/// <summary>
+			/// The comment after the setting in the file and its description in Configuration Manager
+			/// </summary>
+			public readonly string note;
+
+			/// <summary>
+			/// The distance in meters, 0 to follow Max Distance
+			/// </summary>
+			public float value;
+			public ConfigEntry<float> entry;
+
+			/// <summary>
+			/// Sets up a switch's distance, following Max Distance until the file gives it one
+			/// </summary>
+			/// <param name="key">The setting's key</param>
+			/// <param name="covers">What the switch marks, like "creatures that won't attack you"</param>
+			public SwitchDistance(string key, string covers)
+			{
+				this.key = key;
+				note = "Meters away " + covers + " can be and still get a marker, from 0 (uses Max Distance) to " + MaxMaxDistance + ", default 0";
+			}
+
+			/// <summary>
+			/// The distance in use, squared to compare with squared distances
+			/// </summary>
+			/// <returns>The distance, or Max Distance when it is 0, squared</returns>
+			public float GetSquared()
+			{
+				float distance = ((value > 0f) ? value : MaxDistance);
+				return(distance * distance);
+			}
+		}
+
+		private static readonly SwitchDistance passiveDistance = new SwitchDistance("Passive Max Distance", "creatures that won't attack you, including traders and their pets,");
+		private static readonly SwitchDistance hostileDistance = new SwitchDistance("Hostile Max Distance", "creatures that will attack you, and spawners,");
+		private static readonly SwitchDistance fishDistance = new SwitchDistance("Fish Max Distance", "fish");
+		private static readonly SwitchDistance birdDistance = new SwitchDistance("Bird Max Distance", "birds");
+		private static readonly SwitchDistance leviathanDistance = new SwitchDistance("Leviathan Max Distance", "leviathans");
+		private static readonly SwitchDistance playerDistance = new SwitchDistance("Player Max Distance", "other players");
+		private static readonly SwitchDistance itemDistance = new SwitchDistance("Item Max Distance", "items on the ground");
+		private static readonly SwitchDistance portalDistance = new SwitchDistance("Portal Max Distance", "portals");
+		private static readonly SwitchDistance tombstoneDistance = new SwitchDistance("Tombstone Max Distance", "tombstones");
+		private static readonly SwitchDistance dungeonDistance = new SwitchDistance("Dungeon Max Distance", "dungeon entrances and exits");
+
+		/// <summary>
+		/// Every switch's distance, for reading, writing and syncing them all alike
+		/// </summary>
+		private static readonly SwitchDistance[] switchDistances =
+		{
+			passiveDistance,
+			hostileDistance,
+			fishDistance,
+			birdDistance,
+			leviathanDistance,
+			playerDistance,
+			itemDistance,
+			portalDistance,
+			tombstoneDistance,
+			dungeonDistance,
+		};
 
 		/// <summary>
 		/// Reused for the traders and pets seen through portals each frame
@@ -622,16 +693,26 @@ namespace CreatureMarker
 			tombstoneColorEntry = BindSetting(ColorsSection, TombstoneColorKey, ParseColor(DefaultTombstoneColor, Color.gray), tombstoneColorNote, null, order--);
 			dungeonColorEntry = BindSetting(ColorsSection, DungeonColorKey, ParseColor(DefaultDungeonColor, Color.yellow), dungeonColorNote, null, order--);
 			allPassiveEntry = BindSetting(CreaturesSection, AllPassiveKey, false, "Mark every creature that won't attack you, including traders and their pets", null, order--);
+			BindDistance(passiveDistance, order--);
 			allHostileEntry = BindSetting(CreaturesSection, AllHostileKey, true, "Mark every creature that will attack you, and the spawners that bring them out, like greydwarf nests and body piles", null, order--);
+			BindDistance(hostileDistance, order--);
 			allFishEntry = BindSetting(CreaturesSection, AllFishKey, false, "Mark every fish", null, order--);
+			BindDistance(fishDistance, order--);
 			allBirdsEntry = BindSetting(CreaturesSection, AllBirdsKey, false, "Mark every bird", null, order--);
+			BindDistance(birdDistance, order--);
 			allLeviathansEntry = BindSetting(CreaturesSection, AllLeviathansKey, true, "Mark every leviathan", null, order--);
+			BindDistance(leviathanDistance, order--);
 			allPlayersEntry = BindSetting(CreaturesSection, AllPlayersKey, true, "Mark every other player who is sharing their position on the map and isn't sneaking", null, order--);
+			BindDistance(playerDistance, order--);
 			itemsOnGroundEntry = BindSetting(CreaturesSection, ItemsOnGroundKey, false, "Mark every item lying on the ground", null, order--);
+			BindDistance(itemDistance, order--);
 			itemGroupDistanceEntry = BindSetting(CreaturesSection, ItemGroupDistanceKey, DefaultItemGroupDistance, itemGroupDistanceNote, new AcceptableValueRange<float>(0f, MaxMaxDistance), order--);
 			allPortalsEntry = BindSetting(CreaturesSection, AllPortalsKey, false, "Mark every portal", null, order--);
+			BindDistance(portalDistance, order--);
 			allTombstonesEntry = BindSetting(CreaturesSection, AllTombstonesKey, true, "Mark every tombstone", null, order--);
+			BindDistance(tombstoneDistance, order--);
 			allDungeonsEntry = BindSetting(CreaturesSection, AllDungeonsKey, true, "Mark every dungeon's entrance, and its exit while you are inside", null, order--);
+			BindDistance(dungeonDistance, order--);
 			minCreatureLevelEntry = BindSetting(CreaturesSection, MinCreatureLevelKey, DefaultMinCreatureLevel, minCreatureLevelNote, new AcceptableValueRange<int>(0, MaxMinCreatureLevel), order--);
 			minFishLevelEntry = BindSetting(CreaturesSection, MinFishLevelKey, DefaultMinFishLevel, minFishLevelNote, new AcceptableValueRange<int>(1, MaxMinFishLevel), order--);
 		}
@@ -649,6 +730,16 @@ namespace CreatureMarker
 		private static ConfigEntry<T> BindSetting<T>(string section, string key, T defaultValue, string description, AcceptableValueBase range, int order)
 		{
 			return(mirror.Bind(section, key, defaultValue, description, range, order, null));
+		}
+
+		/// <summary>
+		/// Binds a switch's Max Distance entry
+		/// </summary>
+		/// <param name="distance">The switch's distance</param>
+		/// <param name="order">Position in its category, higher first</param>
+		private static void BindDistance(SwitchDistance distance, int order)
+		{
+			distance.entry = BindSetting(CreaturesSection, distance.key, 0f, distance.note, new AcceptableValueRange<float>(0f, MaxMaxDistance), order);
 		}
 
 		/// <summary>
@@ -699,6 +790,10 @@ namespace CreatureMarker
 				allDungeonsEntry.Value = allDungeons;
 				minCreatureLevelEntry.Value = minCreatureLevel;
 				minFishLevelEntry.Value = minFishLevel;
+				foreach (SwitchDistance distance in switchDistances)
+				{
+					distance.entry.Value = distance.value;
+				}
 				foreach (KeyValuePair<string, string> name in names)
 				{
 					creatureEntries.Set(CreaturesSection, name.Key, name.Value, states[name.Key]);
@@ -747,6 +842,10 @@ namespace CreatureMarker
 			allDungeons = allDungeonsEntry.Value;
 			minCreatureLevel = minCreatureLevelEntry.Value;
 			minFishLevel = minFishLevelEntry.Value;
+			foreach (SwitchDistance distance in switchDistances)
+			{
+				distance.value = distance.entry.Value;
+			}
 			Dictionary<string, bool?> states = BuildStates((string key) => (creatureEntries.TryGetState(key, out bool? state) ? state : null));
 			Write(FilePath, names, states);
 			Plugin.Watcher?.Remember();
@@ -778,7 +877,8 @@ namespace CreatureMarker
 		/// traders and pets seen through PortalPreview's portal views, the marked fish and birds, the marked leviathans
 		/// that haven't started diving, the marked spawners, the items lying on the ground when Items On Ground is on, the
 		/// portals when All Portals is on, the tombstones when All Tombstones is on and the dungeon entrances and exits when
-		/// All Dungeons is on, within Max Distance of the player, and the map pings and shouts the game shows in the world
+		/// All Dungeons is on, each within its switch's Max Distance of the player, and the map pings and shouts the game
+		/// shows in the world
 		/// </summary>
 		/// <param name="player">The local player</param>
 		/// <param name="marked">The list to fill, cleared first</param>
@@ -786,11 +886,16 @@ namespace CreatureMarker
 		{
 			marked.Clear();
 			Vector3 playerPosition = player.transform.position;
-			float maxDistanceSquared = MaxDistance * MaxDistance;
+			float passiveSquared = passiveDistance.GetSquared();
+			float hostileSquared = hostileDistance.GetSquared();
+			float playerSquared = playerDistance.GetSquared();
+			// Rules out the characters too far away for any of their distances before working out which applies
+			float characterSquared = Mathf.Max(passiveSquared, Mathf.Max(hostileSquared, playerSquared));
 			foreach (Character character in Character.GetAllCharacters())
 			{
 				Vector3 position = character.transform.position;
-				if (Vector3.SqrMagnitude(position - playerPosition) > maxDistanceSquared)
+				float distanceSquared = Vector3.SqrMagnitude(position - playerPosition);
+				if (distanceSquared > characterSquared)
 				{
 					continue;
 				}
@@ -800,7 +905,7 @@ namespace CreatureMarker
 				}
 				if (character is Player other)
 				{
-					if (allPlayers && other != player && !other.IsCrouching() && IsSharingPosition(other))
+					if (allPlayers && other != player && distanceSquared <= playerSquared && !other.IsCrouching() && IsSharingPosition(other))
 					{
 						Target playerTarget = new Target();
 						playerTarget.source = other;
@@ -820,6 +925,10 @@ namespace CreatureMarker
 					continue;
 				}
 				bool hostile = IsHostile(character, player);
+				if (distanceSquared > (hostile ? hostileSquared : passiveSquared))
+				{
+					continue;
+				}
 				if (!IsMarked(character.m_nview, (hostile ? allHostile : allPassive)))
 				{
 					continue;
@@ -835,14 +944,15 @@ namespace CreatureMarker
 				marked.Add(target);
 			}
 			Color merchantColor = (traderColor ?? passiveColor);
+			float leviathanSquared = leviathanDistance.GetSquared();
 			foreach (NPC npc in NpcList.Get())
 			{
 				Vector3 position = npc.source.transform.position;
-				if (Vector3.SqrMagnitude(position - playerPosition) > maxDistanceSquared)
+				Leviathan leviathan = npc.source as Leviathan;
+				if (Vector3.SqrMagnitude(position - playerPosition) > ((leviathan != null) ? leviathanSquared : passiveSquared))
 				{
 					continue;
 				}
-				Leviathan leviathan = npc.source as Leviathan;
 				if (!IsMarked(npc.hash, ((leviathan != null) ? allLeviathans : allPassive)))
 				{
 					continue;
@@ -876,7 +986,7 @@ namespace CreatureMarker
 				}
 				marked.Add(target);
 			}
-			PortalNpcs.GetSeen(playerPosition, maxDistanceSquared, portalNpcs);
+			PortalNpcs.GetSeen(playerPosition, passiveSquared, portalNpcs);
 			foreach (PortalNpc npc in portalNpcs)
 			{
 				if (!IsMarked(npc.hash, allPassive))
@@ -893,6 +1003,7 @@ namespace CreatureMarker
 				target.color = (npc.trader ? merchantColor : passiveColor);
 				marked.Add(target);
 			}
+			float fishSquared = fishDistance.GetSquared();
 			foreach (IMonoUpdater updater in Fish.Instances)
 			{
 				Fish fish = updater as Fish;
@@ -901,7 +1012,7 @@ namespace CreatureMarker
 					continue;
 				}
 				Vector3 position = fish.transform.position;
-				if (Vector3.SqrMagnitude(position - playerPosition) > maxDistanceSquared)
+				if (Vector3.SqrMagnitude(position - playerPosition) > fishSquared)
 				{
 					continue;
 				}
@@ -920,6 +1031,7 @@ namespace CreatureMarker
 				target.color = fishColor;
 				marked.Add(target);
 			}
+			float birdSquared = birdDistance.GetSquared();
 			foreach (IMonoUpdater updater in RandomFlyingBird.Instances)
 			{
 				RandomFlyingBird bird = updater as RandomFlyingBird;
@@ -928,7 +1040,7 @@ namespace CreatureMarker
 					continue;
 				}
 				Vector3 position = bird.transform.position;
-				if (Vector3.SqrMagnitude(position - playerPosition) > maxDistanceSquared)
+				if (Vector3.SqrMagnitude(position - playerPosition) > birdSquared)
 				{
 					continue;
 				}
@@ -946,22 +1058,22 @@ namespace CreatureMarker
 				target.color = passiveColor;
 				marked.Add(target);
 			}
-			GetMarkedSpawners(playerPosition, maxDistanceSquared, marked);
+			GetMarkedSpawners(playerPosition, hostileSquared, marked);
 			if (itemsOnGround)
 			{
-				GetMarkedItems(playerPosition, maxDistanceSquared, marked);
+				GetMarkedItems(playerPosition, itemDistance.GetSquared(), marked);
 			}
 			if (allPortals)
 			{
-				GetMarkedPortals(playerPosition, maxDistanceSquared, marked);
+				GetMarkedPortals(playerPosition, portalDistance.GetSquared(), marked);
 			}
 			if (allTombstones)
 			{
-				GetMarkedTombstones(playerPosition, maxDistanceSquared, marked);
+				GetMarkedTombstones(playerPosition, tombstoneDistance.GetSquared(), marked);
 			}
 			if (allDungeons)
 			{
-				GetMarkedDungeons(playerPosition, maxDistanceSquared, marked);
+				GetMarkedDungeons(playerPosition, dungeonDistance.GetSquared(), marked);
 			}
 			GetMarkedChatTexts(marked);
 		}
@@ -1001,11 +1113,11 @@ namespace CreatureMarker
 		}
 
 		/// <summary>
-		/// Adds the marked spawners within Max Distance of the player to the list, like greydwarf nests and body piles,
-		/// which follow All Hostile Creatures and have Hostile Color since they bring out monsters
+		/// Adds the marked spawners within reach of the player to the list, like greydwarf nests and body piles, which
+		/// follow All Hostile Creatures and Hostile Max Distance and have Hostile Color since they bring out monsters
 		/// </summary>
 		/// <param name="playerPosition">The local player's position</param>
-		/// <param name="maxDistanceSquared">Max Distance squared</param>
+		/// <param name="maxDistanceSquared">Hostile Max Distance squared</param>
 		/// <param name="marked">The list to add to</param>
 		private static void GetMarkedSpawners(Vector3 playerPosition, float maxDistanceSquared, List<Target> marked)
 		{
@@ -1037,10 +1149,10 @@ namespace CreatureMarker
 		}
 
 		/// <summary>
-		/// Adds the tombstones within Max Distance of the player to the list, named by their owners
+		/// Adds the tombstones within Tombstone Max Distance of the player to the list, named by their owners
 		/// </summary>
 		/// <param name="playerPosition">The local player's position</param>
-		/// <param name="maxDistanceSquared">Max Distance squared</param>
+		/// <param name="maxDistanceSquared">Tombstone Max Distance squared</param>
 		/// <param name="marked">The list to add to</param>
 		private static void GetMarkedTombstones(Vector3 playerPosition, float maxDistanceSquared, List<Target> marked)
 		{
@@ -1068,15 +1180,15 @@ namespace CreatureMarker
 		}
 
 		/// <summary>
-		/// Adds the dungeon entrances and exits within Max Distance of the player to the list, an entrance named by its
-		/// dungeon and an exit by its hover text
+		/// Adds the dungeon entrances and exits within Dungeon Max Distance of the player to the list, an entrance named by
+		/// its dungeon and an exit by its hover text
 		/// </summary>
 		/// <remarks>
 		/// A dungeon's exit sits in its interior, thousands of meters above its entrance, so only a player inside is ever
 		/// close enough to have it marked
 		/// </remarks>
 		/// <param name="playerPosition">The local player's position</param>
-		/// <param name="maxDistanceSquared">Max Distance squared</param>
+		/// <param name="maxDistanceSquared">Dungeon Max Distance squared</param>
 		/// <param name="marked">The list to add to</param>
 		private static void GetMarkedDungeons(Vector3 playerPosition, float maxDistanceSquared, List<Target> marked)
 		{
@@ -1104,10 +1216,10 @@ namespace CreatureMarker
 		}
 
 		/// <summary>
-		/// Adds the portals within Max Distance of the player to the list, named by their tags
+		/// Adds the portals within Portal Max Distance of the player to the list, named by their tags
 		/// </summary>
 		/// <param name="playerPosition">The local player's position</param>
-		/// <param name="maxDistanceSquared">Max Distance squared</param>
+		/// <param name="maxDistanceSquared">Portal Max Distance squared</param>
 		/// <param name="marked">The list to add to</param>
 		private static void GetMarkedPortals(Vector3 playerPosition, float maxDistanceSquared, List<Target> marked)
 		{
@@ -1135,13 +1247,13 @@ namespace CreatureMarker
 		}
 
 		/// <summary>
-		/// Adds the items lying on the ground within Max Distance of the player to the list
+		/// Adds the items lying on the ground within Item Max Distance of the player to the list
 		/// </summary>
 		/// <remarks>
 		/// Food placed as a piece, like on a table, is left out, and so are fish, which have markers of their own
 		/// </remarks>
 		/// <param name="playerPosition">The local player's position</param>
-		/// <param name="maxDistanceSquared">Max Distance squared</param>
+		/// <param name="maxDistanceSquared">Item Max Distance squared</param>
 		/// <param name="marked">The list to add to</param>
 		private static void GetMarkedItems(Vector3 playerPosition, float maxDistanceSquared, List<Target> marked)
 		{
@@ -1515,6 +1627,10 @@ namespace CreatureMarker
 			}
 			minCreatureLevel = TakeInt(values, MinCreatureLevelKey, DefaultMinCreatureLevel, 0, MaxMinCreatureLevel);
 			minFishLevel = TakeInt(values, MinFishLevelKey, DefaultMinFishLevel, 1, MaxMinFishLevel);
+			foreach (SwitchDistance distance in switchDistances)
+			{
+				distance.value = TakeFloat(values, distance.key, 0f, 0f, MaxMaxDistance);
+			}
 			ShowName = (ParseState(TakeValue(values, ShowNameKey)) ?? false);
 			ShowDistance = (ParseState(TakeValue(values, ShowDistanceKey)) ?? false);
 			ShowLevel = (ParseState(TakeValue(values, ShowLevelKey)) ?? false);
@@ -1744,29 +1860,39 @@ namespace CreatureMarker
 			AppendLine(builder, PlayerColorKey, playerColorText, playerColorNote);
 			AppendLines(builder, creatureHeader);
 			AppendLine(builder, AllPassiveKey, StateEntries.Format(allPassive), "");
+			AppendDistance(builder, passiveDistance);
 			AppendLine(builder, AllHostileKey, StateEntries.Format(allHostile), "");
+			AppendDistance(builder, hostileDistance);
 			AppendLine(builder, AllFishKey, StateEntries.Format(allFish), "");
+			AppendDistance(builder, fishDistance);
 			AppendLine(builder, AllBirdsKey, StateEntries.Format(allBirds), "");
+			AppendDistance(builder, birdDistance);
 			AppendLine(builder, AllLeviathansKey, StateEntries.Format(allLeviathans), "");
+			AppendDistance(builder, leviathanDistance);
 			AppendLine(builder, AllPlayersKey, StateEntries.Format(allPlayers), "");
+			AppendDistance(builder, playerDistance);
 			AppendLine(builder, MinCreatureLevelKey, minCreatureLevel.ToString(CultureInfo.InvariantCulture), minCreatureLevelNote);
 			AppendLine(builder, MinFishLevelKey, minFishLevel.ToString(CultureInfo.InvariantCulture), minFishLevelNote);
 			builder.Append("\r\n");
 			builder.Append("## Items On Ground marks every item lying on the ground\r\n");
 			AppendLine(builder, ItemsOnGroundKey, StateEntries.Format(itemsOnGround), "");
+			AppendDistance(builder, itemDistance);
 			AppendLine(builder, ItemGroupDistanceKey, itemGroupDistance.ToString(CultureInfo.InvariantCulture), itemGroupDistanceNote);
 			AppendLine(builder, ItemColorKey, itemColorText, itemColorNote);
 			builder.Append("\r\n");
 			builder.Append("## All Portals marks every portal, with its tag as its name\r\n");
 			AppendLine(builder, AllPortalsKey, StateEntries.Format(allPortals), "");
+			AppendDistance(builder, portalDistance);
 			AppendLine(builder, PortalColorKey, portalColorText, portalColorNote);
 			builder.Append("\r\n");
 			builder.Append("## All Tombstones marks every tombstone, with its owner's name as its name\r\n");
 			AppendLine(builder, AllTombstonesKey, StateEntries.Format(allTombstones), "");
+			AppendDistance(builder, tombstoneDistance);
 			AppendLine(builder, TombstoneColorKey, tombstoneColorText, tombstoneColorNote);
 			builder.Append("\r\n");
 			builder.Append("## All Dungeons marks every dungeon's entrance, like a burial chamber's or a troll cave's, with the dungeon's name, and its exit while you are inside\r\n");
 			AppendLine(builder, AllDungeonsKey, StateEntries.Format(allDungeons), "");
+			AppendDistance(builder, dungeonDistance);
 			AppendLine(builder, DungeonColorKey, dungeonColorText, dungeonColorNote);
 			AppendLines(builder, creatureLinesHeader);
 			foreach (KeyValuePair<string, string> name in names)
@@ -1799,6 +1925,16 @@ namespace CreatureMarker
 			{
 				builder.Append(line).Append("\r\n");
 			}
+		}
+
+		/// <summary>
+		/// Appends a switch's Max Distance line
+		/// </summary>
+		/// <param name="builder">The file contents being built</param>
+		/// <param name="distance">The switch's distance</param>
+		private static void AppendDistance(StringBuilder builder, SwitchDistance distance)
+		{
+			AppendLine(builder, distance.key, distance.value.ToString(CultureInfo.InvariantCulture), distance.note);
 		}
 
 		/// <summary>

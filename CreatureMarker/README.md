@@ -47,7 +47,7 @@ Support for Portal Preview ([Nexus](https://www.nexusmods.com/valheim/mods/3977)
 | --- | --- | --- |
 | Show On Screen | true | Shows an arrow above each marked creature, pinned to the screen edge when it is off-screen |
 | Show On Map | true | Shows a dot on the minimap and the large map for each marked creature, except while you are in a dungeon |
-| Max Distance | 50 | How far away, in meters, a creature can be and still get a marker (5 - 500) |
+| Max Distance | 50 | How far away, in meters, a creature can be and still get a marker (5 - 500), unless its switch has a Max Distance of its own |
 | Far Distance | 50 | How far away, in meters, a creature has to be for its marker to be drawn at Far Scale (5 - 500) |
 | Far Scale | 0.66 | Size of the arrow and label of a creature beyond Far Distance (0.2 - 1). 1 keeps every marker full size |
 | Bob Height | 0 | How far, in pixels, an on-screen arrow bobs up and down (0 - 30). 0 disables bobbing |
@@ -78,6 +78,7 @@ Support for Portal Preview ([Nexus](https://www.nexusmods.com/valheim/mods/3977)
 | All Portals | false | Marks every portal. Its name is the portal's tag, or the kind of portal when it has no tag |
 | All Tombstones | true | Marks every tombstone, yours and other players'. Its name is the name of the player who died there |
 | All Dungeons | true | Marks the entrance of every dungeon, like a burial chamber, troll cave or sunken crypt, named after the dungeon, and its exit while you're inside |
+| Passive, Hostile, Fish, Bird, Leviathan, Player, Item, Portal, Tombstone and Dungeon Max Distance | 0 | How far away, in meters, what each switch marks can be and still get a marker (0 - 500), each listed under its switch - Hostile Max Distance covers spawners and Passive Max Distance covers traders and their pets. 0 uses Max Distance. Map pings and shouts show however far away they are |
 | Min Creature Level | 0 | Lowest level a creature needs to get a marker, which is its number of stars (0 - 9). 0 marks every creature, and 1 marks only creatures with stars. Traders, their pets, leviathans and spawners aren't affected |
 | Min Fish Level | 1 | Lowest level a fish needs to get a marker (1 - 5). 1 marks fish of every level |
 
