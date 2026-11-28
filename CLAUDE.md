@@ -34,11 +34,12 @@ After making a new mod, end by telling the user these steps for releasing it. It
 
 1. Run `.\build-release.ps1 <Name>` without `-Publish` to write `release\packages\<Name>-<Version>.zip` - it needs the mod's `icon.png`, so the user's icon has to be in place first
 2. Create the mod's page on Nexus Mods by hand, uploading that zip as its main file with the version from `Plugin.cs` and that version's `CHANGELOG.md` section. Releases add a version to the mod's one active file, so `-Publish` fails on a page with no file
-3. Once the user gives the mod ID, add `[Mod <ID>](https://www.nexusmods.com/valheim/mods/<ID>)` to the mod's row in the root `README.md` table and a Nexus Mods link to the Installation section of the mod's `README.md`
-4. Merge the branch into main - `-Publish` and `-GitHubOnly` fail until the release commit is on main, and the branch shouldn't be merged before it has its Nexus Mods link, which is why the Nexus Mods page comes first
-5. Run `.\build-release.ps1 <Name> -Publish`. It creates the GitHub release, creates the Thunderstore package with its first upload (at `https://thunderstore.io/c/valheim/p/Kriona/<Name>/`), skips the Nexus Mods upload since that version is already there, and pushes every mod's Nexus Mods summary and description, which adds the new mod to their "Other Mods By Me" lists
+3. Create a `Mod: <Name>` label for the mod's issues at https://github.com/kriona/valheim/labels - `build-release.ps1` warns at the end of every run until it exists
+4. Once the user gives the mod ID, add `[Mod <ID>](https://www.nexusmods.com/valheim/mods/<ID>)` to the mod's row in the root `README.md` table and a Nexus Mods link to the Installation section of the mod's `README.md`
+5. Merge the branch into main - `-Publish` and `-GitHubOnly` fail until the release commit is on main, and the branch shouldn't be merged before it has its Nexus Mods link, which is why the Nexus Mods page comes first
+6. Run `.\build-release.ps1 <Name> -Publish`. It creates the GitHub release, creates the Thunderstore package with its first upload (at `https://thunderstore.io/c/valheim/p/Kriona/<Name>/`), skips the Nexus Mods upload since that version is already there, and pushes every mod's Nexus Mods summary and description, which adds the new mod to their "Other Mods By Me" lists
 
-Images in a mod's `README.md` only show on Nexus Mods and Thunderstore once the code is merged into main, since the scripts point them at the files on GitHub's main branch. A Nexus Mods description pasted in by hand before then shows broken images until step 5 pushes it again
+Images in a mod's `README.md` only show on Nexus Mods and Thunderstore once the code is merged into main, since the scripts point them at the files on GitHub's main branch. A Nexus Mods description pasted in by hand before then shows broken images until step 6 pushes it again
 
 ## Line Endings
 - All files use LF, set by `.gitattributes` and `.editorconfig`

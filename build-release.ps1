@@ -12,6 +12,7 @@ zips:
   CHANGELOG.md at its root. The README's images and links point at GitHub, and the manifest's description is the mod's
   description in the root README's table
 
+At the end it warns when GitHub has no "Mod: <Mod>" issue label for the mod, linking to the page where labels are made.
 It also runs build-bbcode.ps1 to write release\bbcode\<Mod>.bbcode for every mod. When a Thunderstore token is
 available, the manifest and icon are checked with Thunderstore's validators, unless Thunderstore already has the version.
 
@@ -68,6 +69,8 @@ $bepInExPack = 'denikson-BepInExPack_Valheim-5.4.2360'
 # Added to every mod's own categories - when a new game update comes out, change the update's category here and on the
 # packages already uploaded under "Manage Package"
 $sharedCategories = @('deep-north-update', 'ai-generated')
+# Where each mod's "Mod: <Mod>" issue label is created
+$gitHubLabelsUrl = 'https://github.com/kriona/valheim/labels'
 
 . (Join-Path $PSScriptRoot 'release-common.ps1')
 . (Join-Path $PSScriptRoot 'release-thunderstore.ps1')
@@ -216,7 +219,43 @@ function Test-GitHubRelease([string]$tag)
 	}
 }
 
-$onlyCount = @($gitHubOnly, $thunderstoreOnly, $nexusOnly | Where-Object { $_ }).Count
+<#
+.SYNOPSIS
+Reminds the user to create the mod's "Mod: <Mod>" label on GitHub, used to sort its issues, when the repo doesn't have it
+
+.PARAMETER mod
+The mod's folder name
+#>
+function Show-GitHubLabelReminder([string]$mod)
+{
+	$label = 'Mod: ' + $mod
+	$previousPreference = $ErrorActionPreference
+	$ErrorActionPreference = 'Continue'
+	try
+	{
+		$labels = gh label list --limit 1000 --json name --jq '.[].name' 2>$null
+		$found = ($LASTEXITCODE -eq 0)
+	}
+	catch
+	{
+		$found = $false
+	}
+	finally
+	{
+		$ErrorActionPreference = $previousPreference
+	}
+	if (-not $found)
+	{
+		Write-Warning ('Could not read the GitHub labels - make sure "' + $label + '" exists at ' + $gitHubLabelsUrl)
+		return
+	}
+	if (@($labels) -notcontains $label)
+	{
+		Write-Warning ('GitHub has no "' + $label + '" label yet - create it at ' + $gitHubLabelsUrl)
+	}
+}
+
+$onlyCount =@($gitHubOnly, $thunderstoreOnly, $nexusOnly | Where-Object { $_ }).Count
 if ($onlyCount -gt 1)
 {
 	throw '-GitHubOnly, -ThunderstoreOnly and -NexusOnly can''t be used together - use -Publish for every site'
@@ -379,6 +418,7 @@ if ($thunderstoreToken -ne '')
 
 if (-not ($toGitHub -or $toThunderstore -or $toNexus))
 {
+	Show-GitHubLabelReminder $mod
 	return
 }
 
@@ -466,3 +506,5 @@ if ($toNexus)
 	}
 	Publish-NexusDescriptions $nexusApiKey $modList (Join-Path $root 'release\bbcode')
 }
+
+Show-GitHubLabelReminder $mod
