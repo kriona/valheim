@@ -32,6 +32,12 @@ namespace CreatureMarker
 		private const int GameHudSortingOrder = 455;
 
 		/// <summary>
+		/// The enemy HUD's while the big map or the black loading screen shows, just below the game's HUD (400), whose
+		/// canvas holds both, so the names and health bars are covered by them
+		/// </summary>
+		private const int GameHudCoveredOrder = 399;
+
+		/// <summary>
 		/// The hammer's build menu's, above the markers' and Viking Villages' speech, and below the top left messages
 		/// </summary>
 		private const int BuildMenuSortingOrder = 470;
@@ -172,9 +178,11 @@ namespace CreatureMarker
 		private bool reparented;
 
 		/// <summary>
-		/// The canvas given to the enemy HUD root, or null when the root had one of its own
+		/// The canvas given to the enemy HUD root, or null when the root had one of its own, and the root's canvas sorted
+		/// above the markers either way
 		/// </summary>
 		private Canvas gameHudCanvas;
+		private Canvas raisedGameHud;
 
 		/// <summary>
 		/// The HUD whose build menu was sorted above the markers, and the canvases and raycasters given to it
@@ -214,7 +222,9 @@ namespace CreatureMarker
 			shown.Clear();
 			shownKeys.Clear();
 			bool largeMap = (Minimap.instance != null && Minimap.instance.m_mode == Minimap.MapMode.Large);
-			if (CreatureConfig.ShowOnScreen && !largeMap && !IsLoadingScreenShown())
+			bool loading = IsLoadingScreenShown();
+			SortGameHud(largeMap || loading);
+			if (CreatureConfig.ShowOnScreen && !largeMap && !loading)
 			{
 				bool showName = CreatureConfig.ShowName;
 				bool showDistance = CreatureConfig.ShowDistance;
@@ -480,6 +490,21 @@ namespace CreatureMarker
 			}
 			canvas.overrideSorting = true;
 			canvas.sortingOrder = GameHudSortingOrder;
+			raisedGameHud = canvas;
+		}
+
+		/// <summary>
+		/// Sorts the enemy HUD above the markers, or while the big map or the loading screen shows, just behind them, so
+		/// the game's names and health bars don't show over the map
+		/// </summary>
+		/// <param name="covered">Whether the big map or the loading screen shows</param>
+		private void SortGameHud(bool covered)
+		{
+			int wanted = (covered ? GameHudCoveredOrder : GameHudSortingOrder);
+			if (raisedGameHud != null && raisedGameHud.sortingOrder != wanted)
+			{
+				raisedGameHud.sortingOrder = wanted;
+			}
 		}
 
 		/// <summary>
@@ -538,6 +563,7 @@ namespace CreatureMarker
 				Object.Destroy(gameHudCanvas);
 				gameHudCanvas = null;
 			}
+			raisedGameHud = null;
 			// Each raycaster goes before its canvas, which it needs, so the canvas can be removed
 			for (int i = buildMenuParts.Count - 1; i >= 0; i--)
 			{
