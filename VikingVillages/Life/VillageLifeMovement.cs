@@ -687,7 +687,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Has the viking step aside for another walking past, when it's only standing about, strolling, talking,
 		/// petting a boar or standing in the ring at the fire - out to the side of the other's way, to the side it's on
-		/// already, onto open ground
+		/// already, onto open ground FlameClear clear of any flames
 		/// </summary>
 		/// <param name="from">Where the other viking is</param>
 		/// <param name="heading">The way the other is walking</param>
@@ -716,14 +716,23 @@ namespace VikingVillages
 			}
 			// To its own side of the other's way first, then the other side, then on ahead out of the way
 			Vector3[] tries = new[] { transform.position + side * MakeWayStep, transform.position - side * MakeWayStep, transform.position + heading * MakeWayStep * 1.5f };
+			Vector3 center = humanoid.GetCenterPoint() - transform.position;
+			float flameRadius = humanoid.GetRadius() + FlameClear;
 			foreach (Vector3 point in tries)
 			{
-				if (NavmeshPoints.FindValidPoint(out Vector3 spot, point, 1f, Pathfinding.AgentType.Humanoid) && Utils.DistanceXZ(spot, from) > Utils.DistanceXZ(transform.position, from) - 0.5f)
+				if (!NavmeshPoints.FindValidPoint(out Vector3 spot, point, 1f, Pathfinding.AgentType.Humanoid) || Utils.DistanceXZ(spot, from) <= Utils.DistanceXZ(transform.position, from) - 0.5f)
 				{
-					makeWaySpot = spot;
-					makeWayUntil = Time.time + MakeWayTime;
-					return;
+					continue;
 				}
+				// The navmesh runs right up to a bonfire's flames, nearer than a viking keeps clear of them (see
+				// UpdateFlames), so a spot there would have it run straight out again
+				if (FireSafety.FlamesNear(spot + center, flameRadius, out Vector3 _, out float _))
+				{
+					continue;
+				}
+				makeWaySpot = spot;
+				makeWayUntil = Time.time + MakeWayTime;
+				return;
 			}
 		}
 
