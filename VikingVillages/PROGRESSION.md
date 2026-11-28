@@ -371,7 +371,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - A level 2 workbench and a level 1 forge
 - Starts with 10 cooked boar meat and 10 raspberries, and no pickaxes
 - Wooden cooking stations, no cauldron and no cart
-- Lit with standing wood torches along its paths, fueled with resin
+- Lit with standing wood torches by its doors and along its paths, fueled with resin
 - A raft by the water
 - Never goes mining
 - 10% chance a day of a traveling Viking, and 10% of a wandering merchant (see [Events](#events))
@@ -382,7 +382,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Starts with 10 cooked deer meat, 10 blueberries and 2 antler pickaxes
 - Wooden cooking stations, a cauldron with no extensions, and a cart
 - Keeps 4 pickaxes and an axe that cuts fine wood in storage
-- Lit with standing wood torches along its paths, fueled with resin
+- Lit with standing wood torches by its doors and along its paths, fueled with resin
 - A karve by the water
 - 10% chance a day of a traveling Viking
 
@@ -393,7 +393,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Iron cooking stations, a cauldron with a spice rack, and a cart
 - Keeps 4 pickaxes and an axe that cuts fine wood
 - Its ground is raised out of the swamp water
-- Lit with standing wood torches along its paths, fueled with resin
+- Lit with standing wood torches by its doors and along its paths, fueled with resin
 - A karve by the water
 - 10% chance a day of a traveling Viking
 
@@ -403,7 +403,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Starts with 10 sausages, 10 onion soup and 2 iron pickaxes
 - Iron cooking stations, a cauldron with 2 extensions, and a cart
 - Keeps 4 pickaxes and an axe that cuts fine wood
-- Lit with standing wood torches along its paths, fueled with resin
+- Lit with standing wood torches by its doors and along its paths, fueled with resin
 - A longship by the water
 - 10% chance a day of a traveling Viking
 
@@ -414,7 +414,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Iron cooking stations, a cauldron with 3 extensions, and a cart
 - Keeps 4 pickaxes and an axe that cuts fine wood
 - Its ground is raised out of any water it stands in
-- Lit with standing wood torches along its paths, fueled with resin
+- Lit with standing wood torches by its doors and along its paths, fueled with resin
 - A longship by the water
 - 10% chance a day of a traveling Viking
 
@@ -436,7 +436,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Iron cooking stations, a cauldron with 5 extensions, and no cart
 - Keeps 4 pickaxes and an axe that cuts fine wood
 - Grausten bridges, its paths going around the lava and the boiling sea
-- Lit with standing iron torches along its paths, fueled with resin
+- Lit with standing iron torches by its doors and along its paths, fueled with resin
 - A stone portal home to an easier village
 - A drakkar by the water
 - 10% chance a day of a wandering merchant (see [Events](#events))
@@ -448,7 +448,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Iron cooking stations, a cauldron with all 6 extensions, and a cart
 - Keeps 4 pickaxes and an axe that cuts fine wood
 - Grausten bridges
-- Lit with standing iron torches along its paths, fueled with resin
+- Lit with standing iron torches by its doors and along its paths, fueled with resin
 - A stone portal home to an easier village
 - Its Vikings clear the heavy snow off its pieces and the deep snow off its ground
 - A drakkar by the water
@@ -514,8 +514,8 @@ The village's chests start with 10 each of two foods and 2 pickaxes.
 | --- | --- |
 | Ground raised out of the water | Swamp, Plains |
 | Grausten bridges | Ashlands, Deep North |
-| Standing wood torches along the paths, fueled with resin | Meadows, Black Forest, Swamp, Mountains, Plains |
-| Standing iron torches along the paths, fueled with resin | Ashlands, Deep North |
+| Standing wood torches by the doors and along the paths, fueled with resin | Meadows, Black Forest, Swamp, Mountains, Plains |
+| Standing iron torches by the doors and along the paths, fueled with resin | Ashlands, Deep North |
 | Wisp torches and a wisp fountain | Mistlands |
 | A stone portal home to an easier village, which gets a wood portal back | Ashlands, Deep North - to a village of the Meadows to the Plains |
 | Clearing heavy and deep snow | Deep North - only the Deep North's own ground and the pieces on it get any |

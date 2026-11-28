@@ -81,6 +81,39 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a door's torch stands outside the house, out from the wall and to either side of the doorway,
+		/// whichever way the door faces
+		/// </summary>
+		[Fact]
+		public void DoorTorchStandsBesideTheDoorway()
+		{
+			Vector3 house = new Vector3(0f, 0f, 0f);
+			Vector3 door = new Vector3(5f, 0f, 0f);
+			foreach (Vector3 facing in new[] { Vector3.right, Vector3.left })
+			{
+				Vector3[] sides = VillageLighting.DoorSides(door, facing, house);
+				Assert.Equal(2, sides.Length);
+				foreach (Vector3 side in sides)
+				{
+					Assert.True(side.x > door.x, "a torch at " + side + " stands inside the house");
+					Assert.True(Mathf.Abs(side.z) > VikingDoors.DoorwayHalfWidth, "a torch at " + side + " stands in the doorway");
+				}
+				Assert.Equal(-sides[0].z, sides[1].z, 3);
+			}
+		}
+
+		/// <summary>
+		/// Checks that torches already going up, like those by the doors, light the paths near them
+		/// </summary>
+		[Fact]
+		public void DoorTorchesLightThePathNearThem()
+		{
+			List<Vector3> leg = new List<Vector3> { new Vector3(15f, 1f, 20f), new Vector3(25f, 1f, 20f) };
+			List<Vector3> torches = VillageLighting.Plan(new List<List<Vector3>> { leg }, new Vector3(-100f, 1f, -100f), new Vector3(20f, 0f, 20f), 50f, (Vector3 wanted) => wanted, new List<Vector3> { new Vector3(20f, 1f, 21f) });
+			Assert.Empty(torches);
+		}
+
+		/// <summary>
 		/// Checks that spots in the same 4 meter square share a key, and spots in others don't
 		/// </summary>
 		[Fact]

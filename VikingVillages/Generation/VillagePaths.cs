@@ -633,14 +633,16 @@ namespace VikingVillages
 			{
 				wisps = VillageWisps.Find(grid, (hasFire ? standingFire : fireSpot), farm, zdo.GetFloat(VillageFarmhouses.FenceKey, VillageFarmhouses.FenceRadiusMax), legs);
 			}
-			// Any other village lights its paths with torches, within its core, leaving out the outposts and the paths that
-			// run out of it
+			// Any other village lights the doors of its houses and its paths with torches, within its core, leaving out
+			// the outposts and the paths that run out of it
 			string torchPrefab = VillageLighting.TorchPrefab(biome);
 			List<Vector3> torches = null;
 			if (torchPrefab != null)
 			{
-				Village.Reach(Village.Core(farmhouses, houses), farm, out Vector3 coreMiddle, out float coreRadius);
-				torches = VillageLighting.Find(grid, legs, (hasFire ? standingFire : fireSpot), coreMiddle, coreRadius);
+				List<House> core = Village.Core(farmhouses, houses);
+				Village.Reach(core, farm, out Vector3 coreMiddle, out float coreRadius);
+				torches = VillageLighting.FindAtDoors(grid, core, blockers);
+				torches.AddRange(VillageLighting.Find(grid, legs, (hasFire ? standingFire : fireSpot), coreMiddle, coreRadius, torches));
 			}
 			Reshape(grid, min, max);
 			// Before the paths, so their paint goes on over the cleared ground

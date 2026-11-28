@@ -46,6 +46,19 @@ namespace VikingVillages
 		private const float TorchFlatness = 0.5f;
 
 		/// <summary>
+		/// Where a torch stands by a house's door - how far out from the wall and how far to the side of the doorway's
+		/// middle, in meters, so it lights the way in without standing in it - and how far from there it's looked for
+		/// </summary>
+		private const float DoorOut = 1f;
+		private const float DoorSide = 1.8f;
+		private const float DoorSearch = 0.5f;
+
+		/// <summary>
+		/// How far from a house's walls a door can stand and still be its door, in meters - as far as its paths look
+		/// </summary>
+		private const float DoorReach = 3f;
+
+		/// <summary>
 		/// How far down from full a light burns before it's fueled, as a share of what it holds
 		/// </summary>
 		private const float FuelShare = 0.5f;
@@ -117,15 +130,101 @@ namespace VikingVillages
 		/// <returns>Where they go</returns>
 		public static List<Vector3> Find(VillagePaths.Grid grid, List<List<Vector3>> legs, Vector3 fire, Vector3 coreMiddle, float coreRadius)
 		{
-			return(Plan(legs, fire, coreMiddle, coreRadius, (Vector3 wanted) =>
+			return(Find(grid, legs, fire, coreMiddle, coreRadius, new List<Vector3>()));
+		}
+
+		/// <summary>
+		/// Works out where a village's torches go along its paths (see Find), with some lit already, like the torches by
+		/// its doors
+		/// </summary>
+		/// <param name="grid">The village's ground, with its paths marked</param>
+		/// <param name="legs">The village's paths, each as its points</param>
+		/// <param name="fire">Where the village's fire stands or goes</param>
+		/// <param name="coreMiddle">The middle of the village's core, its houses less its outposts</param>
+		/// <param name="coreRadius">How far from it the core reaches, in meters</param>
+		/// <param name="lit">The torches already going up, which light the paths near them</param>
+		/// <returns>Where they go</returns>
+		public static List<Vector3> Find(VillagePaths.Grid grid, List<List<Vector3>> legs, Vector3 fire, Vector3 coreMiddle, float coreRadius, List<Vector3> lit)
+		{
+			return(Plan(legs, fire, coreMiddle, coreRadius, (Vector3 wanted) => OpenSpot(grid, wanted, TorchSearch), lit));
+		}
+
+		/// <summary>
+		/// Finds the open ground for a torch nearest where it's wanted, within a search radius, keeping the ground around
+		/// it clear of the next
+		/// </summary>
+		/// <param name="grid">The village's ground</param>
+		/// <param name="wanted">Where it's wanted</param>
+		/// <param name="search">How far from there it's looked for, in meters</param>
+		/// <returns>The spot, or null when there's no room near</returns>
+		private static Vector3? OpenSpot(VillagePaths.Grid grid, Vector3 wanted, float search)
+		{
+			if (!grid.FindOpenSpot(wanted, TorchRoom, 0f, search, TorchFlatness, out Vector3 spot, out float _))
 			{
-				if (!grid.FindOpenSpot(wanted, TorchRoom, 0f, TorchSearch, TorchFlatness, out Vector3 spot, out float _))
+				return(null);
+			}
+			grid.Mark(new List<VillagePaths.Blocker> { new VillagePaths.Blocker { Center = spot, Radius = TorchRoom, Kind = VillagePaths.Kind.Avoid } });
+			return(spot);
+		}
+
+		/// <summary>
+		/// Works out where the torches by the doors of a village's houses go - one by each door of a house of its core
+		/// that opens to the outside, beside the doorway rather than in front of it (see DoorSides), on whichever side has
+		/// open ground. A door whose sides are both indoors, between two rooms, gets none
+		/// </summary>
+		/// <param name="grid">The village's ground, with its buildings marked</param>
+		/// <param name="core">The houses of the village's core</param>
+		/// <param name="blockers">The objects around the village, its doors among them</param>
+		/// <returns>Where they go</returns>
+		public static List<Vector3> FindAtDoors(VillagePaths.Grid grid, List<VillagePaths.House> core, List<VillagePaths.Blocker> blockers)
+		{
+			List<Vector3> torches = new List<Vector3>();
+			foreach (VillagePaths.Blocker blocker in blockers)
+			{
+				Door door = ((blocker.View != null) ? blocker.View.GetComponent<Door>() : null);
+				if (door == null)
 				{
-					return(null);
+					continue;
 				}
-				grid.Mark(new List<VillagePaths.Blocker> { new VillagePaths.Blocker { Center = spot, Radius = TorchRoom, Kind = VillagePaths.Kind.Avoid } });
-				return(spot);
-			}));
+				Vector3 at = door.transform.position;
+				int house = core.FindIndex((VillagePaths.House each) => Utils.DistanceXZ(at, each.Center) <= each.HalfSize + DoorReach);
+				if (house < 0)
+				{
+					continue;
+				}
+				foreach (Vector3 side in DoorSides(at, door.transform.forward, core[house].Center))
+				{
+					Vector3? spot = OpenSpot(grid, side, DoorSearch);
+					if (spot.HasValue)
+					{
+						torches.Add(spot.Value);
+						break;
+					}
+				}
+			}
+			return(torches);
+		}
+
+		/// <summary>
+		/// Works out the two spots a torch could stand by a door, outside the house - DoorOut out from the wall and
+		/// DoorSide to either side of the doorway's middle, clear of the way in
+		/// </summary>
+		/// <param name="door">Where the door stands</param>
+		/// <param name="forward">Which way it faces, either way through it</param>
+		/// <param name="house">The middle of the house it's a door of</param>
+		/// <returns>The spots, on the door's height</returns>
+		internal static Vector3[] DoorSides(Vector3 door, Vector3 forward, Vector3 house)
+		{
+			Vector3 outward = new Vector3(forward.x, 0f, forward.z);
+			outward = ((outward.sqrMagnitude > 0.0001f) ? outward.normalized : Vector3.forward);
+			Vector3 away = new Vector3(door.x - house.x, 0f, door.z - house.z);
+			if (Vector3.Dot(outward, away) < 0f)
+			{
+				outward = -outward;
+			}
+			Vector3 along = new Vector3(-outward.z, 0f, outward.x);
+			Vector3 front = door + outward * DoorOut;
+			return(new[] { front + along * DoorSide, front - along * DoorSide });
 		}
 
 		/// <summary>
@@ -137,11 +236,16 @@ namespace VikingVillages
 		/// <param name="coreRadius">How far from it the core reaches, in meters</param>
 		/// <param name="spotFor">Finds the spot for a torch wanted at a point, keeping it clear of the next, or null when
 		/// there's no room near it</param>
-		/// <returns>Where they go</returns>
-		internal static List<Vector3> Plan(List<List<Vector3>> legs, Vector3 fire, Vector3 coreMiddle, float coreRadius, System.Func<Vector3, Vector3?> spotFor)
+		/// <param name="already">Torches already going up, which light the paths near them, or null</param>
+		/// <returns>Where they go, leaving out those already going up</returns>
+		internal static List<Vector3> Plan(List<List<Vector3>> legs, Vector3 fire, Vector3 coreMiddle, float coreRadius, System.Func<Vector3, Vector3?> spotFor, List<Vector3> already = null)
 		{
 			List<Vector3> torches = new List<Vector3>();
 			List<Vector3> lit = new List<Vector3> { fire };
+			if (already != null)
+			{
+				lit.AddRange(already);
+			}
 			foreach (List<Vector3> leg in legs)
 			{
 				foreach (Vector3 point in VillageWisps.Along(leg, PathStep))
