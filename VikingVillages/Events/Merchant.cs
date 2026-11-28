@@ -180,7 +180,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gives a merchant its wares for the village's biome - all its lists start with, by the game's stack sizes
+		/// Gives a merchant its wares for the village's biome - all its lists start with, by the game's stack sizes - and
+		/// one copy of each dungeon map it sells there (see TraderMaps.IsDungeon)
 		/// </summary>
 		/// <param name="zdo">The merchant's ZDO</param>
 		/// <param name="biome">The village's biome</param>
@@ -195,6 +196,13 @@ namespace VikingVillages
 					continue;
 				}
 				stock[line.Prefab] = TraderStock.StartCount(line, item.m_shared.m_maxStackSize);
+			}
+			foreach (TraderMaps.Offer map in TraderMaps.For(biome))
+			{
+				if (TraderMaps.IsDungeon(map))
+				{
+					stock[TraderMaps.StockKey(map)] = 1;
+				}
 			}
 			zdo.Set(WaresBiomeKey, biome);
 			zdo.Set(StockKey, TraderStock.Write(stock));

@@ -71,6 +71,37 @@ namespace VikingVillages
 		internal const string Prefix = "Map: ";
 
 		/// <summary>
+		/// The maps of dungeons, entered into an area of their own, which a merchant carries one copy of a visit - the
+		/// first player to buy it has it, and it's sold out for everyone else
+		/// </summary>
+		private static readonly HashSet<string> Dungeons = new HashSet<string> { "burialchambers", "trollcave", "sunkencrypts", "frostcaves", "infestedmine", "putridhole", "morkhalla", "tomb" };
+
+		/// <summary>
+		/// What a map's copies are kept under in a merchant's stock, beside its wares, which no item's name looks like
+		/// </summary>
+		private const string StockPrefix = "map:";
+
+		/// <summary>
+		/// Checks whether a map is of a dungeon, which a merchant carries one copy of a visit (see Dungeons)
+		/// </summary>
+		/// <param name="offer">The map</param>
+		/// <returns>True when it is</returns>
+		internal static bool IsDungeon(Offer offer)
+		{
+			return(offer != null && Dungeons.Contains(offer.Id));
+		}
+
+		/// <summary>
+		/// Gets what a map's copies are kept under in a merchant's stock
+		/// </summary>
+		/// <param name="offer">The map</param>
+		/// <returns>The key</returns>
+		internal static string StockKey(Offer offer)
+		{
+			return(StockPrefix + offer.Id);
+		}
+
+		/// <summary>
 		/// Makes a map of places - the nearest few of some locations - sold in one village biome or a range of them
 		/// </summary>
 		/// <param name="id">Its ID</param>

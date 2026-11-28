@@ -81,6 +81,24 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the dungeons' maps are the ones a merchant carries one copy of, each kept under its own stock key
+		/// that no item shares, and that other maps aren't
+		/// </summary>
+		[Fact]
+		public void DungeonMapsAreOneCopy()
+		{
+			string[] dungeons = { "burialchambers", "trollcave", "sunkencrypts", "frostcaves", "infestedmine", "putridhole", "morkhalla", "tomb" };
+			HashSet<string> keys = new HashSet<string>();
+			foreach (TraderMaps.Offer offer in TraderMaps.All)
+			{
+				bool dungeon = System.Array.IndexOf(dungeons, offer.Id) >= 0;
+				Assert.Equal(dungeon, TraderMaps.IsDungeon(offer));
+				Assert.True(keys.Add(TraderMaps.StockKey(offer)));
+				Assert.StartsWith("map:", TraderMaps.StockKey(offer));
+			}
+		}
+
+		/// <summary>
 		/// Checks that the traders' maps mark only the nearest camp, with its icon
 		/// </summary>
 		[Fact]

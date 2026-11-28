@@ -81,6 +81,11 @@ namespace VikingVillages
 		private static readonly HashSet<string> settling = new HashSet<string>();
 
 		/// <summary>
+		/// The dungeon maps bought and waiting on the merchant's answer, with the places each marks, by the buy's number
+		/// </summary>
+		private static readonly Dictionary<int, KeyValuePair<TraderMaps.Offer, List<Vector3>>> pendingMaps = new Dictionary<int, KeyValuePair<TraderMaps.Offer, List<Vector3>>>();
+
+		/// <summary>
 		/// A buy waiting on the merchant's answer - what it's for, and what was paid
 		/// </summary>
 		private class Pending
@@ -126,6 +131,11 @@ namespace VikingVillages
 		private string titleText = "";
 		private float noticeUntil;
 		private TMP_Text coinText;
+
+		/// <summary>
+		/// The line in the middle of the window while it's waiting on the server's map places (see Show)
+		/// </summary>
+		private TMP_Text loading;
 		private Button treasure;
 		private UITooltip treasureTip;
 		private GameObject buttonTemplate;
@@ -147,6 +157,29 @@ namespace VikingVillages
 		private readonly List<Row> rows = new List<Row>();
 		private Dictionary<string, List<Vector3>> mapPlaces;
 		private int mapAsk;
+
+		/// <summary>
+		/// Since when the window has been waiting on the server's map places to open, or -1 when it isn't (see Show)
+		/// </summary>
+		private float waitingSince = -1f;
+
+		/// <summary>
+		/// How long the places of a merchant's maps the server sent are kept, how near a merchant the player has to be for
+		/// them to be asked for ahead, how often that's looked at, and the longest the window says it's loading before it
+		/// shows the wares without them, in seconds and meters
+		/// </summary>
+		private const float PlacesKeep = 300f;
+		private const float PrefetchReach = 20f;
+		private const float PrefetchInterval = 1f;
+		private const float OpenWait = 3f;
+
+		/// <summary>
+		/// The places of each merchant's maps the server sent and when, what's waiting on those asked for, by the
+		/// merchant's ZDO, and when merchants near the player are next looked at
+		/// </summary>
+		private static readonly Dictionary<ZDOID, KeyValuePair<float, Dictionary<string, List<Vector3>>>> placesCache = new Dictionary<ZDOID, KeyValuePair<float, Dictionary<string, List<Vector3>>>>();
+		private static readonly Dictionary<ZDOID, List<System.Action<Dictionary<string, List<Vector3>>>>> placesWaiting = new Dictionary<ZDOID, List<System.Action<Dictionary<string, List<Vector3>>>>>();
+		private static float nextPrefetch;
 
 		/// <summary>
 		/// When it's next updated, and when the coins' sound is still to be played, in Time.time seconds
@@ -299,6 +332,10 @@ namespace VikingVillages
 				scroll.verticalScrollbar = scrollbar;
 				scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.Permanent;
 			}
+			loading = MakeText(panel.transform, nameTemplate, TextAlignmentOptions.Center);
+			Fill((RectTransform)loading.transform, 24f, 76f, 48f, 60f);
+			loading.text = "Loading inventory...";
+			loading.gameObject.SetActive(false);
 		}
 
 		/// <summary>
@@ -377,7 +414,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Opens the window on a merchant's wares, and asks the server where its maps lead (see TraderMapSearch)
+		/// Opens the window on a merchant's wares, with the places its maps lead to - at once when they were asked for ahead
+		/// (see Prefetch), or else saying it's loading until the server has answered, for up to OpenWait seconds
 		/// </summary>
 		/// <param name="life">The merchant's life</param>
 		private void Show(VillageLife life)
@@ -394,20 +432,141 @@ namespace VikingVillages
 			{
 				title.text = titleText;
 			}
+			ZInput.ResetButtonStatus("Use");
+			// The rows are only built once the map places are in, so adding the maps doesn't move the wares about - until
+			// then the window says it's loading
+			if (CachedPlaces(merchantZdo.m_uid, out Dictionary<string, List<Vector3>> cached))
+			{
+				Reveal(cached);
+				return;
+			}
+			int ask = ++mapAsk;
+			waitingSince = Time.time;
+			mapPlaces = null;
+			ClearRows();
+			if (loading != null)
+			{
+				loading.gameObject.SetActive(true);
+			}
 			panel.SetActive(true);
 			hiddenFrames = 0;
-			ZInput.ResetButtonStatus("Use");
-			mapPlaces = null;
-			BuildRows();
-			int ask = ++mapAsk;
-			TraderMapSearch.Ask(middle, TraderMaps.For(biome), (Dictionary<string, List<Vector3>> places) =>
+			AskPlaces(life, (Dictionary<string, List<Vector3>> places) =>
 			{
-				if (ask == mapAsk && panel.activeSelf)
+				if (ask != mapAsk || merchant != life)
+				{
+					return;
+				}
+				if (waitingSince >= 0f)
+				{
+					Reveal(places);
+				}
+				else if (panel.activeSelf && mapPlaces == null)
 				{
 					mapPlaces = places;
 					BuildRows();
 				}
 			});
+		}
+
+		/// <summary>
+		/// Shows the window's rows, with the maps' places, or none yet, in place of its loading line
+		/// </summary>
+		/// <param name="places">The places the server sent, by map ID, or null when they're not in yet</param>
+		private void Reveal(Dictionary<string, List<Vector3>> places)
+		{
+			waitingSince = -1f;
+			if (loading != null)
+			{
+				loading.gameObject.SetActive(false);
+			}
+			mapPlaces = places;
+			panel.SetActive(true);
+			hiddenFrames = 0;
+			BuildRows();
+		}
+
+		/// <summary>
+		/// Gets the places of a merchant's maps the server sent within PlacesKeep seconds
+		/// </summary>
+		/// <param name="id">The merchant's ZDO</param>
+		/// <param name="places">Set to the places, by map ID</param>
+		/// <returns>False when there are none that recent</returns>
+		private static bool CachedPlaces(ZDOID id, out Dictionary<string, List<Vector3>> places)
+		{
+			places = null;
+			if (!placesCache.TryGetValue(id, out KeyValuePair<float, Dictionary<string, List<Vector3>>> kept) || Time.time - kept.Key > PlacesKeep)
+			{
+				return(false);
+			}
+			places = kept.Value;
+			return(true);
+		}
+
+		/// <summary>
+		/// Asks the server for the places of a merchant's maps for its village (see TraderMapSearch.Ask), keeping the
+		/// answer for PlacesKeep seconds - once at a time for each merchant
+		/// </summary>
+		/// <param name="life">The merchant's life</param>
+		/// <param name="answered">What's done with the places once they're in, or null</param>
+		private static void AskPlaces(VillageLife life, System.Action<Dictionary<string, List<Vector3>>> answered)
+		{
+			ZDO zdo = life.GetComponent<ZNetView>().GetZDO();
+			ZDOID id = zdo.m_uid;
+			if (!placesWaiting.TryGetValue(id, out List<System.Action<Dictionary<string, List<Vector3>>>> waiting))
+			{
+				waiting = new List<System.Action<Dictionary<string, List<Vector3>>>>();
+				placesWaiting[id] = waiting;
+				int biome = zdo.GetInt(Merchant.WaresBiomeKey, 0);
+				Village village = Village.ForFarm(Traveler.HostOf(zdo));
+				Vector3 middle = ((village != null) ? village.Middle : life.transform.position);
+				TraderMapSearch.Ask(middle, TraderMaps.For(biome), (Dictionary<string, List<Vector3>> places) =>
+				{
+					placesCache[id] = new KeyValuePair<float, Dictionary<string, List<Vector3>>>(Time.time, places);
+					if (placesWaiting.TryGetValue(id, out List<System.Action<Dictionary<string, List<Vector3>>>> callbacks))
+					{
+						placesWaiting.Remove(id);
+						foreach (System.Action<Dictionary<string, List<Vector3>>> callback in callbacks)
+						{
+							callback(places);
+						}
+					}
+				});
+			}
+			if (answered != null)
+			{
+				waiting.Add(answered);
+			}
+		}
+
+		/// <summary>
+		/// Asks ahead for the places of the maps of a merchant trading within PrefetchReach of the local player, so its
+		/// window opens with them in - every PrefetchInterval seconds, call it from the plugin's Update
+		/// </summary>
+		public static void Prefetch()
+		{
+			if (Time.time < nextPrefetch)
+			{
+				return;
+			}
+			nextPrefetch = Time.time + PrefetchInterval;
+			Player player = Player.m_localPlayer;
+			if (player == null)
+			{
+				return;
+			}
+			foreach (Character character in Character.GetAllCharacters())
+			{
+				if (!Merchant.IsMerchant(character) || character.IsDead() || Vector3.Distance(character.transform.position, player.transform.position) > PrefetchReach)
+				{
+					continue;
+				}
+				VillageLife life = character.GetComponent<VillageLife>();
+				ZDOID id = character.m_nview.GetZDO().m_uid;
+				if (life != null && life.TradesNow() && !CachedPlaces(id, out Dictionary<string, List<Vector3>> _) && !placesWaiting.ContainsKey(id))
+				{
+					AskPlaces(life, null);
+				}
+			}
 		}
 
 		/// <summary>
@@ -417,7 +576,20 @@ namespace VikingVillages
 		{
 			panel.SetActive(false);
 			merchant = null;
+			waitingSince = -1f;
 			UITooltip.HideTooltip();
+		}
+
+		/// <summary>
+		/// Takes the window's rows away
+		/// </summary>
+		private void ClearRows()
+		{
+			foreach (Row row in rows)
+			{
+				Object.Destroy(row.Cell);
+			}
+			rows.Clear();
 		}
 
 		/// <summary>
@@ -426,11 +598,7 @@ namespace VikingVillages
 		/// </summary>
 		private void BuildRows()
 		{
-			foreach (Row row in rows)
-			{
-				Object.Destroy(row.Cell);
-			}
-			rows.Clear();
+			ClearRows();
 			foreach (TraderTrade.Ware ware in TraderTrade.Wares(biome))
 			{
 				string name = Localization.instance.Localize(ware.Item.m_shared.m_name) + ((ware.Set > 1) ? " x" + ware.Set : "");
@@ -557,7 +725,7 @@ namespace VikingVillages
 				text.color = template.color;
 			}
 			text.alignment = alignment;
-			text.enableWordWrapping = false;
+			text.textWrappingMode = TextWrappingModes.NoWrap;
 			text.overflowMode = TextOverflowModes.Ellipsis;
 			text.raycastTarget = false;
 			text.richText = true;
@@ -595,11 +763,16 @@ namespace VikingVillages
 				{
 					bool canPay = (coins >= row.Map.Price);
 					bool waiting = settling.Contains(row.Map.Id);
-					row.Label.text = row.Name + "\n<size=75%><color=" + NoteColor + ">Marks " + row.Places.Count + ((row.Places.Count == 1) ? " place" : " places") + "</color>";
-					SetButton(row.Buy, row.BuyTip, canPay && !waiting, (waiting ? "Marking your map" : "Not enough coins"));
-					row.Price.color = ((canPay || waiting) ? PriceColor() : TooDear);
+					// A dungeon's map is one copy a visit, sold out once anyone has bought it
+					bool dungeon = TraderMaps.IsDungeon(row.Map);
+					bool soldOut = (dungeon && !waiting && (!stock.TryGetValue(TraderMaps.StockKey(row.Map), out int copies) || copies <= 0));
+					string copy = (dungeon ? (soldOut ? ", sold out" : ", 1 copy") : "");
+					row.Label.text = row.Name + "\n<size=75%><color=" + NoteColor + ">Marks " + row.Places.Count + ((row.Places.Count == 1) ? " place" : " places") + copy + "</color>";
+					bool canBuyMap = (canPay && !waiting && !soldOut);
+					SetButton(row.Buy, row.BuyTip, canBuyMap, (waiting ? "Marking your map" : (soldOut ? "Sold out" : "Not enough coins")));
+					row.Price.color = ((canPay || waiting || soldOut) ? PriceColor() : TooDear);
 					row.Body.alpha = 1f;
-					row.Whole.alpha = ((canPay && !waiting) ? 1f : NoTradeAlpha);
+					row.Whole.alpha = (canBuyMap ? 1f : NoTradeAlpha);
 					continue;
 				}
 				TraderTrade.Ware ware = row.Ware;
@@ -668,6 +841,16 @@ namespace VikingVillages
 			{
 				if (settling.Contains(row.Map.Id) || !TraderTrade.Pay(inventory, row.Map.Price))
 				{
+					return;
+				}
+				// A dungeon's map is the merchant's one copy, which its owner hands over to the first to ask (see Traded)
+				if (TraderMaps.IsDungeon(row.Map))
+				{
+					int asked = nextRequest++;
+					pendingMaps[asked] = new KeyValuePair<TraderMaps.Offer, List<Vector3>>(row.Map, row.Places);
+					settling.Add(row.Map.Id);
+					merchant.AskTrade(asked, TraderMaps.StockKey(row.Map), -1);
+					Refresh();
 					return;
 				}
 				if (row.Map.Pin == TraderMaps.Pin.Trader && row.Places.Count > 0)
@@ -782,13 +965,46 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Takes the merchant's answer to a dungeon map's buy - marking the map's places when the player got its copy, or
+		/// giving them their coins back when someone else bought it first
+		/// </summary>
+		/// <param name="map">The map</param>
+		/// <param name="places">The places it marks</param>
+		/// <param name="done">Whether the merchant still had its copy</param>
+		private static void MapTraded(TraderMaps.Offer map, List<Vector3> places, bool done)
+		{
+			settling.Remove(map.Id);
+			if (done)
+			{
+				BoughtMap(map, places);
+				return;
+			}
+			Player player = Player.m_localPlayer;
+			if (player != null)
+			{
+				TraderTrade.Give(player.GetInventory(), TraderTrade.CoinPrefab, map.Price, player.transform.position);
+				Notice("Sold out");
+			}
+			if (IsOpen())
+			{
+				instance.BuildRows();
+			}
+		}
+
+		/// <summary>
 		/// Takes the merchant's answer to a buy - giving the player the set, or their coins back when the merchant had run
-		/// out
+		/// out - or to a dungeon map's (see MapTraded)
 		/// </summary>
 		/// <param name="request">The buy's number</param>
 		/// <param name="done">Whether the merchant had the set</param>
 		public static void Traded(int request, bool done)
 		{
+			if (pendingMaps.TryGetValue(request, out KeyValuePair<TraderMaps.Offer, List<Vector3>> map))
+			{
+				pendingMaps.Remove(request);
+				MapTraded(map.Key, map.Value, done);
+				return;
+			}
 			if (!pending.TryGetValue(request, out Pending buy))
 			{
 				return;
@@ -956,6 +1172,11 @@ namespace VikingVillages
 			}
 			hiddenFrames = 0;
 			EndNotice();
+			// Waiting on the map places, the wares show once OpenWait has passed, and the maps are added when they come in
+			if (waitingSince >= 0f && Time.time - waitingSince >= OpenWait)
+			{
+				Reveal(null);
+			}
 			Player player = Player.m_localPlayer;
 			if (player == null || player.IsDead() || player.InCutscene() || merchant == null || merchant.GetComponent<Character>().IsDead() || Vector3.Distance(merchant.transform.position, player.transform.position) > HideDistance || InventoryGui.IsVisible() || Minimap.IsOpen())
 			{
