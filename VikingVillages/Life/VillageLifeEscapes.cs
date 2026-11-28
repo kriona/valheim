@@ -10,7 +10,9 @@ namespace VikingVillages
 	{
 		/// <summary>
 		/// Gets the viking out of a pen it finds itself in with no danger near and nothing to do there - not foraging
-		/// or petting a boar - by walking for the village's rally point, which jumps the fence when there's no way out
+		/// or petting a boar - by walking for the village's rally point, which jumps the fence when there's no way out,
+		/// until it's there, gives up, or is no longer in a pen (see Penned), which it checks every PenCheckInterval
+		/// seconds since it looks for a whole path
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <returns>True while it's getting out, so the AI's own update is skipped</returns>
@@ -37,7 +39,7 @@ namespace VikingVillages
 					return(false);
 				}
 				nextPenCheck = Time.time + PenCheckInterval;
-				if (!Village.FencedIn(transform.position))
+				if (!Penned())
 				{
 					return(false);
 				}
@@ -46,14 +48,36 @@ namespace VikingVillages
 				gettingOutOfPen = true;
 				ResetStuck();
 			}
-			Go(dt, village.RallyPoint(), 1f, false);
-			if (moveFailed || !Village.FencedIn(transform.position))
+			bool done = Go(dt, village.RallyPoint(), 1f, false);
+			if (!done && Time.time >= nextPenCheck)
+			{
+				nextPenCheck = Time.time + PenCheckInterval;
+				done = !Penned();
+			}
+			if (done)
 			{
 				moveFailed = false;
 				gettingOutOfPen = false;
 				return(false);
 			}
 			return(true);
+		}
+
+		/// <summary>
+		/// Checks whether the viking stands in a pen - in its village, open to the sky and on its navmesh (see
+		/// OffItsNavmesh) with no whole path to the village's open ground (see Village.RallyPoint), which tells a pen too
+		/// big to see as fenced in from its far side as well as a small one, and out of it, fenced in (see
+		/// Village.FencedIn)
+		/// </summary>
+		/// <returns>True when it does</returns>
+		private bool Penned()
+		{
+			Vector3 feet = transform.position;
+			if (village == null || Pathfinding.instance == null || !village.Contains(feet))
+			{
+				return(Village.FencedIn(feet));
+			}
+			return(!Village.Roofed(feet) && !OffItsNavmesh() && !WayToOpenGround(feet, village.RallyPoint()));
 		}
 
 		/// <summary>

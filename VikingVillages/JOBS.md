@@ -241,7 +241,7 @@ Out of a fight - with no enemy as their target, not waiting for the dead, not ai
 
 ### Get Out of a Pen
 
-With no danger near, checked every 2 seconds, a Viking in a pen leaves it for the rally point, jumping the fence when there's no other way out - unless they're in it to forage, pet a boar, pick up loot or wood, stack a fire or slaughter.
+With no danger near, checked every 2 seconds, a Viking in a pen leaves it for the rally point, jumping the fence when there's no other way out - unless they're in it to forage, pet a boar, pick up loot or wood, stack a fire or slaughter. In the village, a pen is anywhere open to the sky with no way to the village's open ground, so a big pen's far side counts as well as a small one, and they keep heading out until they're at the rally point, give up, or have a way there, checked every 2 seconds.
 
 ### Get Out of the Water
 
