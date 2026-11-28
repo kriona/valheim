@@ -221,7 +221,7 @@ namespace VikingVillages
 				lines += "\n" + Prompt(VillageStock.StockKey.ToString(), "Village stock");
 				if (Player.m_debugMode)
 				{
-					lines += "\n" + Prompt(VillageDebugPanel.PanelKey.ToString(), (VillageDebugPanel.IsOn() ? "Hide debug sidebar" : "Show debug info in sidebar"));
+					lines += "\n" + Prompt(VillageDebugPanel.PanelKey.ToString(), (VillageDebugPanel.IsOn() ? "Hide debug sidebar" : "Show debug info in sidebar")) + "  " + DebugCopy.Prompt("Copy debug info");
 				}
 				return(village.IsFounded() ? lines + "\n" + Prompt(DisbandKeys(), "Disband village") : lines);
 			}

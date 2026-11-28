@@ -1,0 +1,94 @@
+using Kriona.Vikings;
+using UnityEngine;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// Copies what debug mode shows of a village's bonfire or a viking the player looks at to the clipboard, as plain
+	/// text, with CopyKey - the village's summary (see VillageDebug), or the viking's name, where it is and its summary
+	/// (see VikingCore.DebugSummary)
+	/// </summary>
+	internal static class DebugCopy
+	{
+		/// <summary>
+		/// The key that copies it - one the game leaves free
+		/// </summary>
+		public const KeyCode CopyKey = KeyCode.P;
+
+		/// <summary>
+		/// Copies what debug mode shows of the bonfire or viking the player looks at when the key is pressed, saying so at
+		/// the top left of the screen - call it from the plugin's Update
+		/// </summary>
+		public static void Update()
+		{
+			Player player = Player.m_localPlayer;
+			if (!Player.m_debugMode || player == null || !ZInput.GetKeyDown(CopyKey, false) || !player.TakeInput())
+			{
+				return;
+			}
+			string text = Describe(player, out string what);
+			if (text == null)
+			{
+				return;
+			}
+			GUIUtility.systemCopyBuffer = text;
+			player.Message(MessageHud.MessageType.TopLeft, "Copied the debug info of " + what);
+		}
+
+		/// <summary>
+		/// The line the hover text of a viking shows for the key, in debug mode
+		/// </summary>
+		/// <returns>The line, starting with a line break, or "" out of debug mode</returns>
+		public static string HoverLine()
+		{
+			return(Player.m_debugMode ? "\n" + Prompt("Copy debug info") : "");
+		}
+
+		/// <summary>
+		/// Formats the key and what it does the way the game's hover text does
+		/// </summary>
+		/// <param name="action">What it does</param>
+		/// <returns>The prompt</returns>
+		public static string Prompt(string action)
+		{
+			return("[<color=yellow><b>" + CopyKey + "</b></color>] " + action);
+		}
+
+		/// <summary>
+		/// Describes the village whose bonfire the player looks at, or else the viking they look at
+		/// </summary>
+		/// <param name="player">The player</param>
+		/// <param name="what">What's described, for the message</param>
+		/// <returns>The plain text, or null when they look at neither</returns>
+		private static string Describe(Player player, out string what)
+		{
+			GameObject hover = player.GetHoverObject();
+			Fireplace fire = ((hover != null) ? hover.GetComponentInParent<Fireplace>() : null);
+			Village village = ((fire != null) ? VillageDebug.Of(fire) : null);
+			if (village != null)
+			{
+				string name = VillageNames.Get(village);
+				what = ((name.Length > 0) ? name : "the village");
+				return(((name.Length > 0) ? name + "\n" : "") + VillageDebug.Describe(village).TrimEnd('\n'));
+			}
+			Character character = player.GetHoverCreature();
+			if (character == null && hover != null)
+			{
+				character = hover.GetComponentInParent<Character>();
+			}
+			VikingCore core = ((character != null) ? character.GetComponent<VikingCore>() : null);
+			if (core == null)
+			{
+				what = null;
+				return(null);
+			}
+			string shown = DebugText.Plain(character.GetHoverName());
+			// In debug mode the name can have the viking's job on a line under it
+			what = shown.Split('\n')[0];
+			ZNetView view = character.m_nview;
+			string run = ((view != null && view.IsValid()) ? ", " + view.GetZDO().m_uid + ", run by " + (view.IsOwner() ? "this client" : "another client") : "");
+			string header = shown + " - " + Utils.GetPrefabName(character.gameObject) + " at " + character.transform.position.ToString("F1") + run;
+			return(header + "\n" + DebugText.Plain(core.DebugSummary()).TrimEnd('\n'));
+		}
+	}
+}

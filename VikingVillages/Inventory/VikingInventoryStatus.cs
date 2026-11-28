@@ -19,7 +19,12 @@ namespace VikingVillages
 		/// <summary>
 		/// The space between an inventory and the icons under it, in the window's units
 		/// </summary>
-		private const float Gap = 8f;
+		private const float Gap = 18f;
+
+		/// <summary>
+		/// How many icons a row holds at least, standing closer together than the HUD's spacing when that's what it takes
+		/// </summary>
+		internal const int MinPerRow = 6;
 
 		/// <summary>
 		/// A row of icons under an inventory - what holds them, and the icons in it
@@ -105,9 +110,29 @@ namespace VikingVillages
 				return(0f);
 			}
 			float spacing = Hud.instance.m_statusEffectSpacing;
-			int perRow = Mathf.Max(1, Mathf.FloorToInt(vikingRow.Holder.rect.width / spacing));
+			int perRow = PerRow(vikingRow.Holder.rect.width, spacing, out float _);
 			int lines = (vikingRow.Icons.Count + perRow - 1) / perRow;
 			return(Gap + lines * spacing);
+		}
+
+		/// <summary>
+		/// Works out how many icons fit across a row and how far apart they stand - as many as fit at the HUD's spacing,
+		/// or MinPerRow closer together when fewer than that would
+		/// </summary>
+		/// <param name="width">How wide the row is</param>
+		/// <param name="spacing">The HUD's spacing between its icons</param>
+		/// <param name="step">How far apart the icons stand across the row</param>
+		/// <returns>How many fit across it, at least 1</returns>
+		internal static int PerRow(float width, float spacing, out float step)
+		{
+			step = spacing;
+			int fit = ((spacing > 0f) ? Mathf.Max(1, Mathf.FloorToInt(width / spacing)) : 1);
+			if (fit >= MinPerRow || width <= 0f)
+			{
+				return(fit);
+			}
+			step = width / MinPerRow;
+			return(MinPerRow);
 		}
 
 		/// <summary>
@@ -204,7 +229,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Makes an icon on a row for each effect shown, in rows from the inventory's left edge, as many to a row as fit
-		/// across it at the HUD's spacing
+		/// across it at the HUD's spacing, and MinPerRow at least (see PerRow)
 		/// </summary>
 		/// <param name="row">The row</param>
 		private static void MakeIcons(Row row)
@@ -223,7 +248,7 @@ namespace VikingVillages
 				return;
 			}
 			float spacing = hud.m_statusEffectSpacing;
-			int perRow = Mathf.Max(1, Mathf.FloorToInt(row.Holder.rect.width / spacing));
+			int perRow = PerRow(row.Holder.rect.width, spacing, out float step);
 			for (int i = 0; i < shown.Count; i++)
 			{
 				RectTransform icon = Object.Instantiate(hud.m_statusEffectTemplate, row.Holder);
@@ -234,7 +259,7 @@ namespace VikingVillages
 				Vector2 size = icon.rect.size;
 				int line = i / perRow;
 				int column = i - line * perRow;
-				icon.anchoredPosition = new Vector2(column * spacing + size.x * icon.pivot.x, -line * spacing - size.y * (1f - icon.pivot.y));
+				icon.anchoredPosition = new Vector2(column * step + size.x * icon.pivot.x, -line * spacing - size.y * (1f - icon.pivot.y));
 				// It only shows the effect, so it lets the pointer through
 				foreach (Graphic graphic in icon.GetComponentsInChildren<Graphic>(true))
 				{

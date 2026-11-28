@@ -45,5 +45,26 @@ namespace Kriona.Vikings.Tests
 		{
 			Assert.Equal("<color=#C0C0C0><color=#8C8C8C>Owner:</color> Astrid</color>", DebugText.Gray("Owner: Astrid"));
 		}
+
+		/// <summary>
+		/// Checks that plain text loses the gray's tags and any other rich text tags, giving back what was grayed
+		/// </summary>
+		[Fact]
+		public void PlainTakesOutTheTags()
+		{
+			Assert.Equal("Owner: Astrid\nJob: Cook", DebugText.Plain(DebugText.Gray("Owner: Astrid\nJob: Cook")));
+			Assert.Equal("Hallveig (NPC) 80%", DebugText.Plain("<b>Hallveig</b> <color=#ADD8E6>(NPC)</color> <size=80%>80%</size>"));
+		}
+
+		/// <summary>
+		/// Checks that angle brackets that aren't tags, like a comparison, are left in, and nothing gives back nothing
+		/// </summary>
+		[Fact]
+		public void PlainLeavesOtherBracketsAlone()
+		{
+			Assert.Equal("health < 50% and stamina > 10", DebugText.Plain("health < 50% and stamina > 10"));
+			Assert.Equal("<bed>", DebugText.Plain("<bed>"));
+			Assert.Equal("", DebugText.Plain(null));
+		}
 	}
 }

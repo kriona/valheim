@@ -425,27 +425,42 @@ namespace VikingVillages
 		/// <summary>
 		/// Puts the viking's name and the keys to talk to it, name it and open its inventory ahead of the game's hover
 		/// text, when the local player isn't its enemy - only the key to talk to a traveler, which can't be named and
-		/// keeps its pack to itself
+		/// keeps its pack to itself. In debug mode, the key to open its inventory shows whatever it thinks of the player
+		/// (see VikingInventory.MayOpen)
 		/// </summary>
 		/// <param name="text">The game's hover text</param>
 		/// <returns>The hover text</returns>
 		protected override string HoverText(string text)
 		{
 			VillageLife own = Life();
-			if (own == null || !own.CanTalkTo(Player.m_localPlayer))
+			if (own == null)
 			{
 				return(text);
 			}
-			string talk = GetHoverName() + "\n" + Localization.instance.Localize("[<color=yellow><b>$KEY_Use</b></color>] Talk");
-			if (!own.IsTraveler())
+			string inventory = VikingInventory.Prompt(this, Player.m_localPlayer);
+			string lines;
+			if (own.CanTalkTo(Player.m_localPlayer))
 			{
-				if (VikingNames.CanName())
+				lines = GetHoverName() + "\n" + Localization.instance.Localize("[<color=yellow><b>$KEY_Use</b></color>] Talk");
+				if (!own.IsTraveler() && VikingNames.CanName())
 				{
-					talk += "\n" + VillageArea.AltUsePrompt("Name");
+					lines += "\n" + VillageArea.AltUsePrompt("Name");
 				}
-				talk += "\n[<color=yellow><b>" + VikingInventory.InventoryKey + "</b></color>] Inventory";
 			}
-			return(string.IsNullOrEmpty(text) ? talk : talk + "\n" + text);
+			else if (inventory.Length > 0)
+			{
+				lines = GetHoverName();
+			}
+			else
+			{
+				return(text);
+			}
+			if (inventory.Length > 0)
+			{
+				lines += "\n" + inventory;
+			}
+			lines += DebugCopy.HoverLine();
+			return(string.IsNullOrEmpty(text) ? lines : lines + "\n" + text);
 		}
 	}
 }

@@ -15,8 +15,9 @@ namespace VikingVillages
 	/// The viking's card is a copy of the player's, showing its name, with only its skills button left, which shows the
 	/// viking's skills in the game's skills dialog. Its armor and weight show in tabs on the left of its inventory, the
 	/// way the player's show on the right of theirs (see PlaceTabs), with a health tab added for each of them, marked
-	/// with a heart (see PlaceHealth). In debug mode, the viking's debug hover text shows under its inventory, below its
-	/// status effects (see VikingInventoryDebug). The panels are placed by where they stand within
+	/// with a heart (see PlaceHealth). In debug mode, the viking's debug hover text shows between the two inventories
+	/// when there's room, or else under the viking's, below its status effects (see VikingInventoryDebug). The panels are
+	/// placed by where they stand within
 	/// the window, measured as they are, so it works whatever the game's own layout
 	/// </remarks>
 	internal static class VikingInventoryLayout
@@ -144,7 +145,7 @@ namespace VikingVillages
 			Hold();
 			PlaceTabs(gui);
 			VikingInventoryStatus.Show(gui.m_container, gui.m_player);
-			VikingInventoryDebug.Show(gui.m_container, gui.m_containerName);
+			VikingInventoryDebug.Show(gui.m_container, gui.m_player);
 			// The card above the viking's inventory shows its name, so the inventory's own title is left out
 			if (gui.m_containerName != null && gui.m_containerName.gameObject.activeSelf)
 			{

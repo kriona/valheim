@@ -23,7 +23,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Puts the viking's name and the key to talk to it ahead of the game's hover text, when the local player isn't
-		/// its enemy
+		/// its enemy, and in debug mode the key to open its inventory (see VikingInventory.MayOpen)
 		/// </summary>
 		/// <param name="text">The game's hover text</param>
 		/// <returns>The hover text</returns>
@@ -33,12 +33,14 @@ namespace VikingVillages
 			{
 				life = GetComponent<DvergrLife>();
 			}
-			if (life == null || !life.CanTalkTo(Player.m_localPlayer))
+			bool talks = (life != null && life.CanTalkTo(Player.m_localPlayer));
+			string inventory = VikingInventory.Prompt(this, Player.m_localPlayer);
+			if (!talks && inventory.Length == 0)
 			{
 				return(text);
 			}
-			string talk = GetHoverName() + "\n" + Localization.instance.Localize("[<color=yellow><b>$KEY_Use</b></color>] Talk");
-			return(string.IsNullOrEmpty(text) ? talk : talk + "\n" + text);
+			string lines = GetHoverName() + (talks ? "\n" + Localization.instance.Localize("[<color=yellow><b>$KEY_Use</b></color>] Talk") : "") + ((inventory.Length > 0) ? "\n" + inventory : "") + DebugCopy.HoverLine();
+			return(string.IsNullOrEmpty(text) ? lines : lines + "\n" + text);
 		}
 	}
 }

@@ -34,7 +34,8 @@ namespace VikingVillages
 
 	/// <summary>
 	/// Shows a valkyrie's seat as the prompts to ride her and open her inventory, by her name as the local player knows
-	/// her and whether she's hungry, and nothing while she can't be ridden by them
+	/// her and whether she's hungry, and nothing while she can't be ridden by them - but in debug mode, the prompt to open
+	/// her inventory
 	/// </summary>
 	[HarmonyPatch(typeof(Sadle), nameof(Sadle.GetHoverText))]
 	internal static class ValkyrieSeatHoverPatch
@@ -54,16 +55,14 @@ namespace VikingVillages
 			{
 				return;
 			}
+			string pack = ValkyriePackWindow.Prompt(__instance.m_character, Player.m_localPlayer);
 			if (!ValkyrieSeat.CanMount(__instance.m_character, Player.m_localPlayer))
 			{
-				__result = "";
+				// In debug mode, her pack opens from behind her as well
+				__result = ((pack.Length > 0) ? talk.NameWithHunger() + pack : "");
 				return;
 			}
-			__result = talk.NameWithHunger() + "\n" + Localization.instance.Localize("[<color=yellow><b>$KEY_Use</b></color>] Ride");
-			if (ValkyriePackWindow.CanOpen(__instance.m_character, Player.m_localPlayer))
-			{
-				__result += ValkyriePackWindow.Prompt();
-			}
+			__result = talk.NameWithHunger() + "\n" + Localization.instance.Localize("[<color=yellow><b>$KEY_Use</b></color>] Ride") + pack;
 		}
 	}
 }

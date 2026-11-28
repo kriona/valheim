@@ -31,6 +31,22 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
+		/// The rich text tags the game's text shows, opening or closing, with or without a value - like
+		/// &lt;color=#C0C0C0&gt;, &lt;/b&gt; or &lt;size=80%&gt;
+		/// </summary>
+		private static readonly Regex TagPattern = new Regex("</?(color|b|i|u|s|size|alpha|mark|sup|sub|noparse|align|font|voffset|line-height|nobr|lowercase|uppercase|smallcaps)(=[^<>]*)?>", RegexOptions.IgnoreCase);
+
+		/// <summary>
+		/// Takes the rich text tags out of text, for copying it as plain text (see TagPattern)
+		/// </summary>
+		/// <param name="text">The text</param>
+		/// <returns>The text without them</returns>
+		public static string Plain(string text)
+		{
+			return(string.IsNullOrEmpty(text) ? "" : TagPattern.Replace(text, ""));
+		}
+
+		/// <summary>
 		/// Shows lines in TextColor, with their headers in HeaderColor
 		/// </summary>
 		/// <param name="text">The lines</param>

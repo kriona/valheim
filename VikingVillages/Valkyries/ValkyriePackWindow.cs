@@ -10,7 +10,7 @@ namespace VikingVillages
 	/// The game's inventory window shows a chest's inventory, so her pack is handed to it through a chest that's never
 	/// woken, the way a viking's inventory is (see VikingInventory). This client takes her over while it's open, so her
 	/// pack's changes are written to her ZDO. A traveler's valkyrie is the traveler's, so her pack isn't opened, and it
-	/// closes like a chest's when she gets too far away
+	/// closes like a chest's when she gets too far away. In debug mode, any living valkyrie's pack opens (see MayOpen)
 	/// </remarks>
 	internal static class ValkyriePackWindow
 	{
@@ -42,19 +42,42 @@ namespace VikingVillages
 			{
 				hovered = player.GetHoverObject().GetComponentInParent<Character>();
 			}
-			if (CanOpen(hovered, player))
+			if (MayOpen(hovered, player))
 			{
 				Open(hovered);
 			}
 		}
 
 		/// <summary>
-		/// The prompt to open her pack, shown on its own line - "Inventory", as a viking's is
+		/// The prompt to open her pack, shown on its own line - "Inventory", as a viking's is, marked as there only for
+		/// debug mode when the player couldn't open it otherwise
 		/// </summary>
-		/// <returns>The prompt</returns>
-		public static string Prompt()
+		/// <param name="target">The valkyrie</param>
+		/// <param name="player">The player</param>
+		/// <returns>The prompt, or "" when they can't open it</returns>
+		public static string Prompt(Character target, Player player)
 		{
-			return("\n[<color=yellow><b>" + VikingInventory.InventoryKey + "</b></color>] Inventory");
+			if (!MayOpen(target, player))
+			{
+				return("");
+			}
+			return("\n" + VikingInventory.Prompt(!CanOpen(target, player)));
+		}
+
+		/// <summary>
+		/// Checks whether a player can open a valkyrie's pack, as a rule or in debug mode, where any living valkyrie's
+		/// opens
+		/// </summary>
+		/// <param name="target">The creature</param>
+		/// <param name="player">The player</param>
+		/// <returns>True when they can</returns>
+		public static bool MayOpen(Character target, Player player)
+		{
+			if (CanOpen(target, player))
+			{
+				return(true);
+			}
+			return(Player.m_debugMode && player != null && target != null && !target.IsDead() && target.GetComponent<ValkyriePack>() != null);
 		}
 
 		/// <summary>
@@ -111,7 +134,7 @@ namespace VikingVillages
 		{
 			InventoryGui gui = InventoryGui.instance;
 			bool showing = (gui != null && InventoryGui.IsVisible() && gui.m_currentContainer == proxy);
-			bool valid = (valkyrie != null && valkyrie.m_nview != null && valkyrie.m_nview.IsValid() && valkyrie.m_nview.IsOwner() && CanOpen(valkyrie, Player.m_localPlayer));
+			bool valid = (valkyrie != null && valkyrie.m_nview != null && valkyrie.m_nview.IsValid() && valkyrie.m_nview.IsOwner() && MayOpen(valkyrie, Player.m_localPlayer));
 			if (showing && ZInput.GetKeyDown(VikingInventory.InventoryKey, false))
 			{
 				gui.Hide();

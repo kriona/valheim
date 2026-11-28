@@ -13,7 +13,8 @@ namespace VikingVillages
 	/// never woken - its own saving and networking never run, and the viking saves its inventory as it changes the way
 	/// it always does. This client takes the viking over while it's open, so its changes are the viking's own. The
 	/// viking stands facing the player and leaves its gear as it is until the window closes, which it does like a
-	/// chest's when the viking gets too far away - called away to a fight, say
+	/// chest's when the viking gets too far away - called away to a fight, say. In debug mode, any living viking's opens
+	/// (see MayOpen)
 	/// </remarks>
 	internal static class VikingInventory
 	{
@@ -70,12 +71,65 @@ namespace VikingVillages
 				return;
 			}
 			Character hovered = player.GetHoverCreature();
-			// A traveler's pack is its own
-			if (hovered != null && hovered is Humanoid humanoid && hovered.TryGetComponent(out VillageLife found) && found.CanTalkTo(player) && !found.IsTraveler())
+			if (hovered is Humanoid humanoid && MayOpen(humanoid, player))
 			{
 				RestoreLayout();
-				Open(humanoid, found);
+				Open(humanoid, hovered.GetComponent<VillageLife>());
 			}
+		}
+
+		/// <summary>
+		/// Checks whether a player can open a viking's inventory as a rule - a PC or NPC viking they can talk to, and not
+		/// a traveler, whose pack is its own
+		/// </summary>
+		/// <param name="target">The viking</param>
+		/// <param name="player">The player</param>
+		/// <returns>True when they can</returns>
+		private static bool CanOpen(Humanoid target, Player player)
+		{
+			return(target != null && target.TryGetComponent(out VillageLife found) && found.CanTalkTo(player) && !found.IsTraveler());
+		}
+
+		/// <summary>
+		/// Checks whether a player can open a viking's inventory, as a rule or in debug mode, where any living viking's
+		/// opens - an angry one's, a traveler's or a dvergr viking's
+		/// </summary>
+		/// <param name="target">The viking</param>
+		/// <param name="player">The player</param>
+		/// <returns>True when they can</returns>
+		public static bool MayOpen(Humanoid target, Player player)
+		{
+			if (CanOpen(target, player))
+			{
+				return(true);
+			}
+			return(Player.m_debugMode && player != null && target != null && !target.IsDead() && target.GetComponent<VikingCore>() != null);
+		}
+
+		/// <summary>
+		/// Gets the prompt to open a viking's inventory, marked as there only for debug mode when the player couldn't open
+		/// it otherwise
+		/// </summary>
+		/// <param name="target">The viking</param>
+		/// <param name="player">The player</param>
+		/// <returns>The prompt, or "" when they can't open it</returns>
+		public static string Prompt(Humanoid target, Player player)
+		{
+			if (!MayOpen(target, player))
+			{
+				return("");
+			}
+			return(Prompt(!CanOpen(target, player)));
+		}
+
+		/// <summary>
+		/// Formats the prompt to open an inventory - a viking's or a valkyrie's - the way the game's hover text does
+		/// </summary>
+		/// <param name="debug">Whether it opens only in debug mode, which the prompt then says</param>
+		/// <returns>The prompt</returns>
+		public static string Prompt(bool debug)
+		{
+			return("[<color=yellow><b>" + InventoryKey + "</b></color>] Inventory" + (debug ? " (Debug)" : ""));
 		}
 
 		/// <summary>
@@ -189,7 +243,7 @@ namespace VikingVillages
 		/// <returns>The body, or null when no viking's is open</returns>
 		private static PlayerLikeVikingBody OpenBody()
 		{
-			return((life != null) ? viking as PlayerLikeVikingBody : null);
+			return((proxy != null) ? viking as PlayerLikeVikingBody : null);
 		}
 
 		/// <summary>
@@ -206,7 +260,7 @@ namespace VikingVillages
 		/// Takes the viking over, so its inventory changes are its own, and shows its inventory beside the player's
 		/// </summary>
 		/// <param name="target">The viking</param>
-		/// <param name="targetLife">Its life</param>
+		/// <param name="targetLife">Its life, or null for a dvergr viking's, which only opens in debug mode</param>
 		private static void Open(Humanoid target, VillageLife targetLife)
 		{
 			ZNetView view = target.m_nview;
@@ -221,7 +275,10 @@ namespace VikingVillages
 			viking = target;
 			life = targetLife;
 			// A viking that doesn't know the player greets them, now that this client runs it
-			life.GreetIfStranger(Player.m_localPlayer);
+			if (life != null)
+			{
+				life.GreetIfStranger(Player.m_localPlayer);
+			}
 			Inventory inventory = target.GetInventory();
 			// A prop it holds for show, like a hammer, isn't its own to hand over
 			VikingItems.RemoveProps(inventory);
@@ -237,7 +294,10 @@ namespace VikingVillages
 			proxy.m_name = inventory.m_name;
 			proxy.m_nview = view;
 			proxy.m_inventory = inventory;
-			life.HoldForInventory(Player.m_localPlayer);
+			if (life != null)
+			{
+				life.HoldForInventory(Player.m_localPlayer);
+			}
 			InventoryGui.instance.Show(proxy, 1);
 			VikingInventoryLayout.Apply(InventoryGui.instance, target, inventory.m_name);
 		}
@@ -251,7 +311,7 @@ namespace VikingVillages
 		{
 			InventoryGui gui = InventoryGui.instance;
 			bool showing = (gui != null && InventoryGui.IsVisible() && gui.m_currentContainer == proxy);
-			bool valid = (viking != null && !viking.IsDead() && viking.m_nview != null && viking.m_nview.IsValid() && viking.m_nview.IsOwner() && life != null);
+			bool valid = (viking != null && !viking.IsDead() && viking.m_nview != null && viking.m_nview.IsValid() && viking.m_nview.IsOwner());
 			// The key closes the window again
 			if (showing && ZInput.GetKeyDown(InventoryKey, false))
 			{
@@ -267,7 +327,10 @@ namespace VikingVillages
 				Close();
 				return;
 			}
-			life.HoldForInventory(Player.m_localPlayer);
+			if (life != null)
+			{
+				life.HoldForInventory(Player.m_localPlayer);
+			}
 			TakeOffMissing();
 			FollowMainWeapon();
 			VikingInventoryLayout.Update(viking);
