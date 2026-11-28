@@ -183,8 +183,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out the powers a viking of a biome knows from the start - the power of its own biome's boss and of every
-		/// biome's before it, Eikthyr's in the Meadows, and every power from the Ashlands on, the Deep North having no
-		/// boss of its own
+		/// biome's before it, Eikthyr's in the Meadows, and every power from the Ashlands on, since Kall Fimbulbringer,
+		/// the Deep North's boss, has no power to give
 		/// </summary>
 		/// <param name="biome">The biome's index in VikingGear.Biomes</param>
 		/// <returns>The powers, one bit for each in the order of Names</returns>
