@@ -69,16 +69,25 @@ namespace VikingVillages
 		/// </summary>
 		private const float DryHeight = 0.5f;
 
+		/// <summary>
+		/// How far a log keeps from where a viking stands to cook at a station or cauldron over the fire, so there's room
+		/// to stand there and walk up to it, and how far from the fire's middle a station or cauldron counts as the
+		/// fire's, in meters
+		/// </summary>
+		private const float CookRoom = 2f;
+		private const float CookReach = 3.5f;
+
 		private static int roomMask;
 
 		/// <summary>
-		/// Gives a village its sitting logs around its fire, once, when the fire is loaded - as many as it gets, less those
-		/// already standing around it
+		/// Gives a village its sitting logs around its fire, once, when the fire is loaded and its cooking stations and
+		/// cauldron have been placed over it, so the logs keep out of the cooks' way (see CookSpots) - as many as it gets,
+		/// less those already standing around it
 		/// </summary>
 		/// <param name="village">The village, whose generator this client owns, with everything across it loaded</param>
 		public static void TryPlace(Village village)
 		{
-			if (village.Zdo.GetBool(SeatsKey) || ZNetScene.instance == null)
+			if (village.Zdo.GetBool(SeatsKey) || ZNetScene.instance == null || !village.Zdo.GetBool(VillageCooking.CookingKey))
 			{
 				return;
 			}
@@ -140,7 +149,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds spots for sitting logs around a fire where there's room, each with its seat in the ring and facing the
-		/// fire, and spread around it - starting from a side picked by the fire, so it's the same each time
+		/// fire, spread around it and out of the way of the spots its cooking stations and cauldron are worked from (see
+		/// CrowdsCook) - starting from a side picked by the fire, so it's the same each time
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="fire">The fire</param>
@@ -178,7 +188,8 @@ namespace VikingVillages
 			float halfLength = Mathf.Max(size.extents.x, size.extents.z);
 			float distance = SeatDistance(VillageLife.FireRing(fire, 0.5f), warmth, flames, halfLength);
 			float apart = halfLength * 2f + SeatGap;
-			Plugin.Log.LogInfo("Sitting logs go " + distance.ToString("F1") + "m from the fire at " + middle.ToString("F0") + ", its warmth reaching " + warmth.ToString("F1") + "m and its flames " + flames.ToString("F1") + "m");
+			List<Vector3> cooks = CookSpots(middle, flames);
+			Plugin.Log.LogInfo("Sitting logs go " + distance.ToString("F1") + "m from the fire at " + middle.ToString("F0") + ", its warmth reaching " + warmth.ToString("F1") + "m and its flames " + flames.ToString("F1") + "m, keeping " + CookRoom.ToString("F1") + "m from the " + cooks.Count + " spots its stations and cauldron are worked from");
 			float start = StartAngle(middle);
 			for (float step = 0f; step < 360f && built.Count < count; step += AngleStep)
 			{
@@ -189,6 +200,10 @@ namespace VikingVillages
 				}
 				Quaternion rotation = Quaternion.LookRotation(-outward) * turn;
 				Vector3 spot = middle + outward * distance - rotation * seat;
+				if (cooks.Exists((Vector3 cook) => CrowdsCook(spot, rotation, size, cook)))
+				{
+					continue;
+				}
 				if (!HasRoom(village, spot, rotation, size, out float ground))
 				{
 					continue;
@@ -251,6 +266,54 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds where vikings stand to work the cooking stations and cauldron loaded over a fire (see
+		/// FireSafety.SpotAround) - leaving out one right over the fire's middle, which is worked from whichever side the
+		/// viking comes from
+		/// </summary>
+		/// <param name="middle">Where the fire stands</param>
+		/// <param name="flames">How far its flames reach from its middle, in meters</param>
+		/// <returns>The spots</returns>
+		private static List<Vector3> CookSpots(Vector3 middle, float flames)
+		{
+			List<Vector3> spots = new List<Vector3>();
+			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
+			{
+				int prefab = instance.Key.GetPrefab();
+				if (!VillageCooking.IsStation(prefab) && prefab != VillageCooking.CauldronHash)
+				{
+					continue;
+				}
+				Vector3 position = instance.Key.GetPosition();
+				float offset = Utils.DistanceXZ(position, middle);
+				if (offset > CookReach || offset < 0.1f)
+				{
+					continue;
+				}
+				spots.Add(FireSafety.SpotAround(position, position, middle, flames));
+			}
+			return(spots);
+		}
+
+		/// <summary>
+		/// Checks whether a sitting log at a spot would stand in the way of where a viking stands to cook - its footprint,
+		/// seen from above, nearer that than CookRoom
+		/// </summary>
+		/// <param name="spot">Where the log's origin would be</param>
+		/// <param name="rotation">Which way it would face, turned only about the up axis</param>
+		/// <param name="size">Its size, around its origin</param>
+		/// <param name="cook">Where the viking stands to cook</param>
+		/// <returns>True when it would</returns>
+		internal static bool CrowdsCook(Vector3 spot, Quaternion rotation, Bounds size, Vector3 cook)
+		{
+			Vector3 offset = cook - (spot + rotation * size.center);
+			Vector3 right = rotation * Vector3.right;
+			Vector3 forward = rotation * Vector3.forward;
+			float across = Mathf.Max(0f, Mathf.Abs(offset.x * right.x + offset.z * right.z) - size.extents.x);
+			float deep = Mathf.Max(0f, Mathf.Abs(offset.x * forward.x + offset.z * forward.z) - size.extents.z);
+			return(new Vector2(across, deep).magnitude < CookRoom);
+		}
+
+		/// <summary>
 		/// Has a village's vikings move its sitting logs to the fire it took up in place of its destroyed one (see
 		/// TryMove)
 		/// </summary>
@@ -266,10 +329,10 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Moves a village's sitting logs to the fire it took up in place of its destroyed one, once that fire is loaded
-		/// - each log it was given around the old fire is noted at a spot around the new one instead, for its vikings to
-		/// build there, and the log still standing at the old spot is left for them to take down. A log already around
-		/// the new fire stays, and when a player has built a log around it, the village's logs stay where they are.
-		/// Then forgets the logs to take down that no longer stand
+		/// and its cooking stations have moved over it - each log it was given around the old fire is noted at a spot
+		/// around the new one instead, for its vikings to build there, and the log still standing at the old spot is left
+		/// for them to take down. A log already around the new fire stays, and when a player has built a log around it,
+		/// the village's logs stay where they are. Then forgets the logs to take down that no longer stand
 		/// </summary>
 		/// <param name="village">The village, whose generator this client owns, with everything across it loaded</param>
 		public static void TryMove(Village village)
@@ -279,7 +342,8 @@ namespace VikingVillages
 				return;
 			}
 			Vector3 oldFire = village.Zdo.GetVec3(OldFireKey, Vector3.zero);
-			Fireplace fire = ((oldFire != Vector3.zero) ? village.Fire() : null);
+			// Like the first logs, they wait for the cooking stations to move over the new fire, to keep out of the cooks' way
+			Fireplace fire = ((oldFire != Vector3.zero && village.Zdo.GetBool(VillageCooking.CookingKey)) ? village.Fire() : null);
 			if (fire != null)
 			{
 				village.Zdo.Set(OldFireKey, Vector3.zero);

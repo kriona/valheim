@@ -111,5 +111,49 @@ namespace VikingVillages.Tests
 			Assert.True(VillageSeats.Crowds(log, middle, Vector3.forward, 1f, 2f));
 			Assert.False(VillageSeats.Crowds(log, middle, Vector3.forward, 1f, 1f));
 		}
+
+		/// <summary>
+		/// The sitting log's footprint around its origin - its collider, 2.39m long and 0.45m deep - in meters
+		/// </summary>
+		private static readonly Bounds LogSize = new Bounds(new Vector3(0f, 0.2f, 0f), new Vector3(2.39f, 0.45f, 0.45f));
+
+		/// <summary>
+		/// Checks that a log 4.8m out from a bonfire, facing it, is in the way of a cook standing 3.55m out - where the
+		/// cook spot of a station over a bonfire is - in front of it or past its end by less than the room a cook gets,
+		/// and not once the cook stands far enough past its end
+		/// </summary>
+		/// <param name="along">How far along the log from its middle the cook stands, in meters</param>
+		/// <param name="expected">Whether the log is in the way</param>
+		[Theory]
+		[InlineData(0f, true)]
+		[InlineData(1f, true)]
+		[InlineData(-2.5f, true)]
+		[InlineData(3.3f, false)]
+		[InlineData(-4f, false)]
+		public void LogInFrontOfACookSpotCrowdsIt(float along, bool expected)
+		{
+			Vector3 log = new Vector3(10f, 2f, 4.8f);
+			Vector3 cook = new Vector3(10f + along, 2.5f, 3.55f);
+			Assert.Equal(expected, VillageSeats.CrowdsCook(log, Quaternion.identity, LogSize, cook));
+		}
+
+		/// <summary>
+		/// Checks that the footprint turns with the log - turned a quarter about the up axis, it runs along the world's
+		/// forward axis, and its size's offset from its origin turns with it
+		/// </summary>
+		[Fact]
+		public void TurnedLogCrowdsAlongItsLength()
+		{
+			// A quarter turn about the up axis takes the log's length from the right axis onto the back
+			Quaternion turned = new Quaternion(0f, 0.7071068f, 0f, 0.7071068f);
+			Vector3 log = new Vector3(4.8f, 0f, 0f);
+			Assert.True(VillageSeats.CrowdsCook(log, turned, LogSize, new Vector3(3.55f, 0f, 0.5f)));
+			Assert.False(VillageSeats.CrowdsCook(log, turned, LogSize, new Vector3(3.55f, 0f, 4f)));
+			Assert.False(VillageSeats.CrowdsCook(log, turned, LogSize, new Vector3(1f, 0f, 0f)));
+			// Its middle 1m to its right, which the turn puts 1m back toward -z
+			Bounds shifted = new Bounds(new Vector3(1f, 0.2f, 0f), LogSize.size);
+			Assert.True(VillageSeats.CrowdsCook(log, turned, shifted, new Vector3(3.55f, 0f, -3.5f)));
+			Assert.False(VillageSeats.CrowdsCook(log, turned, LogSize, new Vector3(3.55f, 0f, -3.5f)));
+		}
 	}
 }

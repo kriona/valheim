@@ -58,6 +58,20 @@ namespace VikingVillages
 		/// </summary>
 		private class CookJob : Job
 		{
+			/// <summary>
+			/// For the log of a cook giving up on getting to where it cooks at a station (see LogGiveUp) - how near the spot
+			/// counts as stopping short of it, how far from it the navmesh is looked for and how far from it what stands
+			/// beside it is listed, in meters
+			/// </summary>
+			private const float GiveUpNear = 3f;
+			private const float GiveUpMeshRange = 3f;
+			private const float GiveUpBeside = 1.5f;
+
+			/// <summary>
+			/// The layers what stands beside a cook's spot is looked for on (see LogGiveUp)
+			/// </summary>
+			private static int besideMask;
+
 			private readonly List<CookingStation> stations = new List<CookingStation>();
 			private Container chest;
 			private CookingStation fetchFor;
@@ -204,10 +218,7 @@ namespace VikingVillages
 						// The station is left alone for a while, so raw food the viking carries goes to a chest instead of it
 						// setting out for the same station again (see FindLootWork)
 						life.moveFailed = false;
-						if (TestLog.On || Player.m_debugMode)
-						{
-							Plugin.Log.LogInfo("Cook: " + TestLog.Name(life.humanoid, "F1") + " (" + Describe() + ") leaves " + Utils.GetPrefabName(target.gameObject) + " at " + target.transform.position.ToString("F1") + " alone for " + AvoidTime.ToString("F0") + "s - it got no nearer on its way there");
-						}
+						LogGiveUp(target, spot);
 						life.Avoid(target.m_nview);
 						return(true);
 					}
@@ -298,6 +309,47 @@ namespace VikingVillages
 					chestTried = false;
 				}
 				return(false);
+			}
+
+			/// <summary>
+			/// Counts the viking giving up on getting to where it cooks at a station, by whether it got within GiveUpNear of
+			/// the spot, and in a test run or debug mode writes it - where the spot is and how far off the viking stopped,
+			/// the navmesh point nearest the spot and how far that is from it, and what stands within GiveUpBeside of the
+			/// spot, each with how far its bounds are from it
+			/// </summary>
+			/// <param name="target">The station</param>
+			/// <param name="spot">Where it cooks at the station from (see FireSafety.CookSpot)</param>
+			private void LogGiveUp(CookingStation target, Vector3 spot)
+			{
+				float off = Utils.DistanceXZ(spot, life.transform.position);
+				TestLog.Count("Cook spots given up on, by how near the cook got", ((off <= GiveUpNear) ? "within " + GiveUpNear.ToString("F0") + "m" : "farther"));
+				if (!TestLog.On && !Player.m_debugMode)
+				{
+					return;
+				}
+				string mesh = "no navmesh within " + GiveUpMeshRange.ToString("F0") + "m of it";
+				if (NavmeshPoints.FindValidPoint(out Vector3 point, spot, GiveUpMeshRange, Pathfinding.AgentType.Humanoid))
+				{
+					mesh = "the navmesh nearest it at " + point.ToString("F1") + ", " + Utils.DistanceXZ(point, spot).ToString("F2") + "m from it";
+				}
+				Vector3 center = spot + (life.humanoid.GetCenterPoint() - life.transform.position);
+				if (besideMask == 0)
+				{
+					besideMask = LayerMask.GetMask("Default", "static_solid", "Default_small", "piece", "piece_nonsolid", "blocker", "vehicle", "character", "character_net");
+				}
+				List<string> beside = new List<string>();
+				foreach (Collider collider in Physics.OverlapSphere(center, GiveUpBeside, besideMask, QueryTriggerInteraction.Ignore))
+				{
+					ZNetView view = collider.GetComponentInParent<ZNetView>();
+					if (view != null && view == life.nview)
+					{
+						continue;
+					}
+					string name = ((view != null) ? Utils.GetPrefabName(view.gameObject) : collider.gameObject.name) + " (" + collider.gameObject.name + ")";
+					beside.Add(name + " " + Utils.DistanceXZ(collider.bounds.ClosestPoint(center), center).ToString("F2") + "m");
+				}
+				string around = ((beside.Count > 0) ? "beside it " + string.Join(", ", beside) : "nothing within " + GiveUpBeside.ToString("F1") + "m of it");
+				Plugin.Log.LogInfo("Cook: " + TestLog.Name(life.humanoid, "F1") + " (" + Describe() + ") leaves " + Utils.GetPrefabName(target.gameObject) + " at " + target.transform.position.ToString("F1") + " alone for " + AvoidTime.ToString("F0") + "s - it got no nearer on its way there, stopping " + off.ToString("F2") + "m from where it cooks from at " + spot.ToString("F1") + ", " + mesh + ", " + around);
 			}
 
 			/// <summary>
