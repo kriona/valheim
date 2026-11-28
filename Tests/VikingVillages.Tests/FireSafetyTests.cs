@@ -26,6 +26,13 @@ namespace VikingVillages.Tests
 		private const float Flames = 2f;
 
 		/// <summary>
+		/// How far from a bonfire's middle a viking's path keeps - its flames, a body's radius and FireSafety's
+		/// PathMargin - and how far out the navmesh's corners around it stand, in meters
+		/// </summary>
+		private const float PathClear = BonfireFlames + 0.49f + 1f;
+		private const float NavmeshEdge = 2.8f;
+
+		/// <summary>
 		/// How far apart the spots VillageCooking tries for a cauldron are, in meters - its OffsetStep
 		/// </summary>
 		private const float OffsetStep = 0.1f;
@@ -226,6 +233,98 @@ namespace VikingVillages.Tests
 			for (int i = 0; i < corners.Count; i++)
 			{
 				Assert.Equal(i + 1f, corners[i].y, 4);
+			}
+		}
+
+		/// <summary>
+		/// Checks that a leg ending just past the distance, nearer than the bend's corners stand, goes round to the end's
+		/// side and steps straight in, at the end's height, keeping clear all along
+		/// </summary>
+		[Fact]
+		public void LegEndingJustClearStepsIn()
+		{
+			Vector3 start = new Vector3(-10f, 0f, 0f);
+			Vector3 end = new Vector3(0f, 2f, 5.01f);
+			List<Vector3> corners = FireSafety.Bend(start, end, Vector3.zero, 5f, Flames);
+			Assert.NotNull(corners);
+			Vector3 last = corners[corners.Count - 1];
+			Assert.Equal(0f, last.x, 4);
+			Assert.True(last.z > end.z);
+			Assert.Equal(end.y, last.y, 4);
+			AssertKeepsClear(start, corners, end, Vector3.zero, 5f);
+		}
+
+		/// <summary>
+		/// Checks that a corner between a bonfire's flames and the distance its path keeps is pushed straight out from
+		/// the fire's middle to just past that distance, at its own height
+		/// </summary>
+		[Fact]
+		public void CornerNearTheFlamesIsPushedOut()
+		{
+			Vector3 middle = new Vector3(100f, 20f, -50f);
+			Vector3 corner = middle + new Vector3(0f, 3f, -2.8f);
+			Vector3 pushed = FireSafety.PushOut(corner, middle, PathClear, BonfireFlames);
+			Assert.Equal(middle.x, pushed.x, 4);
+			Assert.True(pushed.z < middle.z);
+			Assert.Equal(corner.y, pushed.y, 4);
+			Assert.InRange(Utils.DistanceXZ(pushed, middle), PathClear, PathClear + 0.02f);
+		}
+
+		/// <summary>
+		/// Checks that a corner as far from the fire as its path keeps, or in its flames, stays where it is
+		/// </summary>
+		/// <param name="distance">How far the corner stands from the fire's middle, in meters</param>
+		[Theory]
+		[InlineData(4f)]
+		[InlineData(PathClear)]
+		[InlineData(1f)]
+		[InlineData(0f)]
+		public void CornerClearOrInTheFlamesStays(float distance)
+		{
+			Vector3 corner = new Vector3(distance, 1f, 0f);
+			Assert.Equal(corner, FireSafety.PushOut(corner, Vector3.zero, PathClear, BonfireFlames));
+		}
+
+		/// <summary>
+		/// Checks that a path around a bonfire through corners hugging its flames, the way the navmesh's corners around
+		/// one stand, keeps the distance all along once it's bent, from where the viking stands to where it ends
+		/// </summary>
+		[Fact]
+		public void PathHuggingTheFlamesKeepsClear()
+		{
+			Vector3 middle = new Vector3(100f, 20f, -50f);
+			Vector3 start = middle + new Vector3(-8f, 0f, 0f);
+			Vector3 end = middle + new Vector3(8f, 0f, 0f);
+			List<Vector3> path = new List<Vector3>();
+			foreach (float angle in new[] { 150f, 90f, 30f })
+			{
+				path.Add(middle + new Vector3(Mathf.Cos(angle * Mathf.Deg2Rad), 0f, Mathf.Sin(angle * Mathf.Deg2Rad)) * NavmeshEdge);
+			}
+			path.Add(end);
+			FireSafety.BendAround(start, path, middle, PathClear, BonfireFlames);
+			Assert.Equal(end, path[path.Count - 1]);
+			for (int i = 0; i + 1 < path.Count; i++)
+			{
+				Assert.True(Utils.DistanceXZ(path[i], middle) >= PathClear - Tolerance);
+			}
+			AssertKeepsClear(start, path.GetRange(0, path.Count - 1), end, middle, PathClear);
+		}
+
+		/// <summary>
+		/// Checks that a path ending nearer the fire than the distance it keeps still ends there, with the corners before
+		/// it pushed out
+		/// </summary>
+		[Fact]
+		public void PathEndingNearTheFlamesKeepsItsEnd()
+		{
+			Vector3 start = new Vector3(-8f, 0f, 2f);
+			Vector3 end = new Vector3(NavmeshEdge, 0f, 0f);
+			List<Vector3> path = new List<Vector3> { new Vector3(0f, 0f, NavmeshEdge), end };
+			FireSafety.BendAround(start, path, Vector3.zero, PathClear, BonfireFlames);
+			Assert.Equal(end, path[path.Count - 1]);
+			for (int i = 0; i + 1 < path.Count; i++)
+			{
+				Assert.True(Utils.DistanceXZ(path[i], Vector3.zero) >= PathClear - Tolerance);
 			}
 		}
 

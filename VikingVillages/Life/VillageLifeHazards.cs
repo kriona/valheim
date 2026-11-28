@@ -128,7 +128,7 @@ namespace VikingVillages
 			}
 			nextFlameCheck = Time.time + FlameCheckInterval;
 			float radius = humanoid.GetRadius() + (escapingFlames ? FlameClear : FlameStep);
-			if (!FireSafety.FlamesNear(humanoid.GetCenterPoint(), radius, out Vector3 middle, out float _))
+			if (!FireSafety.FlamesNear(humanoid.GetCenterPoint(), radius, out Vector3 middle, out float reach))
 			{
 				escapingFlames = false;
 				return(false);
@@ -138,6 +138,10 @@ namespace VikingVillages
 			if (away.sqrMagnitude < 0.01f)
 			{
 				away = -transform.forward;
+			}
+			if (!escapingFlames)
+			{
+				LogFlames(middle, reach);
 			}
 			escapingFlames = true;
 			Interrupt("flames");

@@ -460,6 +460,31 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Writes the viking starting to run out of flames (see UpdateFlames), in test or debug mode, and counts it by
+		/// its job and what moved it - how far it stands from the flames' middle and how far they reach, whether it was
+		/// making way for another, and its path's next corner, how far that stands from their middle and how long ago
+		/// the path was found
+		/// </summary>
+		/// <param name="middle">The middle of the fire the flames are part of (see FireSafety.FlamesNear)</param>
+		/// <param name="reach">How far the flames reach from it, in meters</param>
+		private void LogFlames(Vector3 middle, float reach)
+		{
+			string moved = ((Time.time < makeWayUntil) ? "making way, " : "") + mover;
+			TestLog.Count("Ran from the flames, by job and what moved it", LogJobName() + " - " + moved);
+			if (!(TestLog.On || Player.m_debugMode))
+			{
+				return;
+			}
+			string corner = "no path corner left";
+			if (ai.m_path.Count > 0)
+			{
+				Vector3 next = ai.m_path[0];
+				corner = "its path's next corner at " + next.ToString("F1") + ", " + Utils.DistanceXZ(next, middle).ToString("F2") + "m from their middle, the path found " + (Time.time - ai.m_lastFindPathTime).ToString("F1") + "s ago";
+			}
+			Plugin.Log.LogInfo("Flames: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") runs from the flames around " + middle.ToString("F1") + ", standing " + Utils.DistanceXZ(transform.position, middle).ToString("F2") + "m from their middle with them reaching " + reach.ToString("F1") + "m, moved by " + moved + ", " + corner);
+		}
+
+		/// <summary>
 		/// Writes fire hurting the viking - a fire's flames hitting it or its burning ticking - once for each burn, the
 		/// first time and again only after LogBurnGap seconds without, in test or debug mode. It says how far it stands
 		/// from the nearest fire's middle and how far that fire's flames reach, whether the look for flames that has it

@@ -38,6 +38,12 @@ namespace VikingVillages
 		private const float BendStep = 30f;
 
 		/// <summary>
+		/// How far past the distance a path keeps from a fire a corner pushed out to it stands, in meters, so the legs to
+		/// and from it count as keeping that distance despite float rounding (see PushOut)
+		/// </summary>
+		private const float PushSlack = 0.01f;
+
+		/// <summary>
 		/// The fires loaded on this client, and how far each one's flames reach from its middle, in meters
 		/// </summary>
 		private static readonly List<KeyValuePair<Fireplace, float>> fires = new List<KeyValuePair<Fireplace, float>>();
@@ -57,10 +63,10 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Bends a PC viking's path around every lit fire whose flames it would pass within PathMargin of, going round
-		/// the fire on the shorter side - stepping straight out from the fire first when a leg starts that near the
-		/// flames, and leaving a leg that ends that near them as it is, since the viking is headed for a spot by the
-		/// fire that's clear of them, or one that starts in the flames, which the viking runs out of (see
-		/// VillageLife.UpdateFlames)
+		/// the fire on the shorter side (see BendAround) - stepping straight out from the fire first when the viking
+		/// starts that near the flames, and leaving the path's end where it is when that's that near them, since the
+		/// viking is headed for a spot by the fire that's clear of them, or when it starts in the flames, which the
+		/// viking runs out of (see VillageLife.UpdateFlames)
 		/// </summary>
 		/// <param name="viking">The viking</param>
 		/// <param name="path">Its path's corners, from where it stands, bent in place</param>
@@ -79,25 +85,65 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				float clear = entry.Value + body + PathMargin;
-				Vector3 middle = fire.transform.position;
-				Vector3 from = viking.transform.position;
-				for (int i = 0; i < path.Count; i++)
+				BendAround(viking.transform.position, path, fire.transform.position, entry.Value + body + PathMargin, entry.Value);
+			}
+		}
+
+		/// <summary>
+		/// Bends a path around one fire, keeping a distance from its middle - pushing every corner but the last that
+		/// stands nearer than that out to it first (see PushOut), since the navmesh's corners around a fire hug its
+		/// flames, then bending each leg around the fire (see Bend). The last corner is where the viking is headed, a
+		/// spot by the fire that's clear of the flames, so it stays where it is
+		/// </summary>
+		/// <param name="from">Where the viking stands</param>
+		/// <param name="path">Its path's corners, bent in place</param>
+		/// <param name="middle">The fire's middle</param>
+		/// <param name="clear">How far from the fire's middle the path keeps, in meters</param>
+		/// <param name="flames">How far the fire's flames reach from its middle, in meters</param>
+		internal static void BendAround(Vector3 from, List<Vector3> path, Vector3 middle, float clear, float flames)
+		{
+			for (int i = 0; i + 1 < path.Count; i++)
+			{
+				path[i] = PushOut(path[i], middle, clear, flames);
+			}
+			for (int i = 0; i < path.Count; i++)
+			{
+				List<Vector3> bend = Bend(from, path[i], middle, clear, flames);
+				from = path[i];
+				if (bend != null)
 				{
-					List<Vector3> bend = Bend(from, path[i], middle, clear, entry.Value);
-					from = path[i];
-					if (bend != null)
-					{
-						path.InsertRange(i, bend);
-						i += bend.Count;
-					}
+					path.InsertRange(i, bend);
+					i += bend.Count;
 				}
 			}
 		}
 
 		/// <summary>
+		/// Moves a path's corner that stands nearer a fire's middle than a distance, outside its flames, straight out
+		/// from the middle to PushSlack past that distance, at the same height
+		/// </summary>
+		/// <param name="corner">The corner</param>
+		/// <param name="middle">The fire's middle</param>
+		/// <param name="clear">How far from the fire's middle the path keeps, in meters</param>
+		/// <param name="flames">How far the fire's flames reach from its middle, in meters</param>
+		/// <returns>The corner moved out, or as it is when it stands that far out already or in the flames</returns>
+		internal static Vector3 PushOut(Vector3 corner, Vector3 middle, float clear, float flames)
+		{
+			Vector2 offset = new Vector2(corner.x - middle.x, corner.z - middle.z);
+			float distance = offset.magnitude;
+			if (distance >= clear || distance < flames || distance < 0.0001f)
+			{
+				return(corner);
+			}
+			Vector2 pushed = offset / distance * (clear + PushSlack);
+			return(new Vector3(middle.x + pushed.x, corner.y, middle.z + pushed.y));
+		}
+
+		/// <summary>
 		/// Works out the corners that take a leg of a path around a fire, keeping a distance from its middle - a leg that
-		/// starts nearer the fire than its corners stand, outside the flames, steps straight out to them first
+		/// starts nearer the fire than its corners stand, outside the flames, steps straight out to them first, and one
+		/// that ends nearer than them, though no nearer than the distance, goes round to the end's side and steps
+		/// straight in
 		/// </summary>
 		/// <param name="start">Where the leg starts</param>
 		/// <param name="end">Where it ends</param>
@@ -153,6 +199,13 @@ namespace VikingVillages
 				float angle = (from + turn * i / steps) * Mathf.Deg2Rad;
 				Vector3 corner = new Vector3(middle.x + Mathf.Cos(angle) * radius, Mathf.Lerp(start.y, end.y, (float)i / steps), middle.z + Mathf.Sin(angle) * radius);
 				corners.Add(corner);
+			}
+			// Ending inside that, the way from the last corner would cut in toward the fire, so it goes round to the end's
+			// side first and steps straight in
+			if (b.magnitude < radius)
+			{
+				float angle = (from + turn) * Mathf.Deg2Rad;
+				corners.Add(new Vector3(middle.x + Mathf.Cos(angle) * radius, end.y, middle.z + Mathf.Sin(angle) * radius));
 			}
 			return(corners);
 		}
