@@ -840,6 +840,6 @@ The valkyries you can befriend and ride (see [VALKYRIE.md](VALKYRIE.md)) say lit
 | She's befriended - shown to the player nearest her, within 30 m, in the middle of the screen in place of the game's "has been tamed", rather than said by her - and that player knows her name from then on | Middle of the screen | "{name} has been befriended" | - |
 | She catches you as you get off her in the air over a dangerous fall - a call that has to be seen, which nothing she says covers while it shows | 40 m, 8 s | "Got you."<br>"I have you."<br>"Hold still."<br>"Careful." | Valkyrie |
 | You have her spin where it would hit buildings, riding her, and she won't | 20 m, 3 s | "Not here."<br>"Too close."<br>"Not near the halls." | Valkyrie |
-| You wave to her, befriended | 20 m, 6 s | "Friend."<br>"I see you."<br>"Hail, friend." | Valkyrie |
+| You wave to her, befriended - waving back with the wing on your side while she stands | 20 m, 6 s | "Friend."<br>"I see you."<br>"Hail, friend." | Valkyrie |
 | You wave her over, befriended, and she flies to you | 20 m, 6 s | "Coming."<br>"On my way."<br>"I'm coming, friend." | Valkyrie |
 | You point out an enemy to her, befriended, and she goes after it | 20 m, 6 s | "I see it."<br>"Leave it to me."<br>"Mine." | Valkyrie |

@@ -1,10 +1,11 @@
 using System.Collections.Generic;
+using Kriona.Vikings;
 using UnityEngine;
 
 namespace VikingVillages
 {
 	/// <summary>
-	/// How a tamed valkyrie answers a player's emotes (see PlayerEmotes) - a word to a wave, flying over to land by a
+	/// How a tamed valkyrie answers a player's emotes (see PlayerEmotes) - a word and a wave of one wing to a wave, flying over to land by a
 	/// player who waves her over, and going after an enemy a player points out, the way she answers a call for help
 	/// (see ValkyrieHelp) - on the client that owns her
 	/// </summary>
@@ -17,6 +18,13 @@ namespace VikingVillages
 		private const float EmoteGap = 10f;
 		private const float ComeTime = 20f;
 		private const float ComeReach = 4f;
+
+		/// <summary>
+		/// On a valkyrie, when she last waved back, in ZNet time ticks, and whether it was with her left wing - the one on
+		/// the player's side - so every client has her wave it (see ValkyrieModel)
+		/// </summary>
+		internal static readonly int WaveAtKey = "kri_vv_valkyrie_waveAt".GetStableHashCode();
+		internal static readonly int WaveLeftKey = "kri_vv_valkyrie_waveLeft".GetStableHashCode();
 
 		/// <summary>
 		/// When she last answered each emote, in Time.time seconds
@@ -52,7 +60,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Answers a wave with a word, flies over to a player waving her over when she's free to (see ValkyrieFlight.Free),
+		/// Answers a wave with a word and, standing, a wave of the wing on the player's side, flies over to a player waving her over when she's free to (see ValkyrieFlight.Free),
 		/// and goes after an enemy a player points out when she's free and has nothing to fight already
 		/// </summary>
 		/// <param name="player">The player</param>
@@ -64,6 +72,9 @@ namespace VikingVillages
 			switch (emote)
 			{
 				case "wave":
+					ZDO zdo = nview.GetZDO();
+					zdo.Set(WaveLeftKey, Vector3.Dot(player.transform.position - transform.position, transform.right) < 0f);
+					zdo.Set(WaveAtKey, NetTime.Now());
 					SayEmote(ValkyrieLines.WaveLines);
 					return;
 				case "comehere":

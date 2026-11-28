@@ -146,6 +146,71 @@ namespace VikingVillages.Tests
 			Assert.Equal(0f, ValkyrieMotion.StretchShare(-1f));
 		}
 
+		/// <summary>
+		/// Checks that a wave waits out its delay, then puts the wing out, holds it out and folds it again
+		/// </summary>
+		[Fact]
+		public void AWaveWaitsThenOpensHoldsAndCloses()
+		{
+			float delay = ValkyrieMotion.WaveDelay;
+			float open = ValkyrieMotion.WaveOpen;
+			float hold = ValkyrieMotion.WaveHold;
+			float close = ValkyrieMotion.WaveClose;
+			Assert.Equal(0f, ValkyrieMotion.WaveShare(-1f));
+			Assert.Equal(0f, ValkyrieMotion.WaveShare(delay / 2f));
+			Assert.Equal(0.5f, ValkyrieMotion.WaveShare(delay + open / 2f), 4);
+			Assert.Equal(1f, ValkyrieMotion.WaveShare(delay + open + hold / 2f));
+			Assert.Equal(0.5f, ValkyrieMotion.WaveShare(delay + open + hold + close / 2f), 4);
+			Assert.Equal(0f, ValkyrieMotion.WaveShare(delay + open + hold + close));
+		}
+
+		/// <summary>
+		/// Checks that a waving wing beats wider and quicker than a stretched one, its tip widest, and not at all folded
+		/// </summary>
+		[Fact]
+		public void AWavingWingBeatsWide()
+		{
+			float quarterBeat = ValkyrieMotion.WaveDelay + ValkyrieMotion.WaveOpen + 0.25f / ValkyrieMotion.WaveBeat;
+			Assert.Equal(ValkyrieMotion.WaveLift, ValkyrieMotion.WaveFlap(quarterBeat, 1f, false), 3);
+			Assert.Equal(0f, ValkyrieMotion.WaveFlap(quarterBeat, 0f, false));
+			Assert.True(ValkyrieMotion.WaveLift > ValkyrieMotion.StretchLift);
+			Assert.True(ValkyrieMotion.WaveBeat > ValkyrieMotion.StretchBeat);
+			Assert.True(ValkyrieMotion.WaveOuter > 1f);
+			Assert.True(Mathf.Abs(ValkyrieMotion.WaveFlap(quarterBeat, 1f, true)) <= ValkyrieMotion.WaveLift * ValkyrieMotion.WaveOuter + 0.001f);
+		}
+
+		/// <summary>
+		/// Checks that both parts of the waving wing beat exactly WaveFlaps times, all while it's held out, and are still
+		/// while it eases out and back in
+		/// </summary>
+		[Fact]
+		public void AWavingWingFlapsTwiceWhileHeldOut()
+		{
+			float heldFrom = ValkyrieMotion.WaveDelay + ValkyrieMotion.WaveOpen;
+			float heldTo = heldFrom + ValkyrieMotion.WaveHold;
+			foreach (bool outer in new[] { false, true })
+			{
+				int peaks = 0;
+				float last = 0f;
+				bool rising = false;
+				for (float t = 0f; t < heldTo + ValkyrieMotion.WaveClose + 1f; t += 0.002f)
+				{
+					float lift = ValkyrieMotion.WaveFlap(t, 1f, outer);
+					if ((t < heldFrom || t > heldTo + 0.001f) && lift != 0f)
+					{
+						Assert.Fail("The wing beats outside its hold at " + t);
+					}
+					if (rising && lift < last && last > 0f)
+					{
+						peaks++;
+					}
+					rising = (lift > last);
+					last = lift;
+				}
+				Assert.Equal(ValkyrieMotion.WaveFlaps, peaks);
+			}
+		}
+
 		[Fact]
 		public void ATurnRoundsToTheNearestQuarter()
 		{

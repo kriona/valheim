@@ -1,4 +1,5 @@
 using System.Linq;
+using Kriona.Vikings;
 using UnityEngine;
 using UnityEngine.Animations;
 using UnityEngine.Playables;
@@ -6,7 +7,8 @@ using UnityEngine.Playables;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Poses a valkyrie's model on every client - flying, gliding, taking off, landing, standing and waddling - leans her
+	/// Poses a valkyrie's model on every client - flying, gliding, taking off, landing, standing, waddling and waving a
+	/// wing - leans her
 	/// as she climbs, dives and turns in the air, keeps her saddle on her back and her rider sitting upright
 	/// </summary>
 	/// <remarks>
@@ -105,6 +107,11 @@ namespace VikingVillages
 		private Quaternion[] spreadWings = new Quaternion[0];
 		private float stretchStart = -100f;
 		private float nextStretch;
+
+		/// <summary>
+		/// Whether she was waving a wing when last posed, so she doesn't start a stretch through it (see Wave)
+		/// </summary>
+		private bool waving;
 		private Animator animator;
 		private Transform pelvis;
 		private Transform leftLeg;
@@ -261,7 +268,7 @@ namespace VikingVillages
 			catchShare = Mathf.MoveTowards(catchShare, (catching ? 1f : 0f), Time.deltaTime / (catching ? CatchSpread : ValkyrieMotion.StretchClose));
 			float elapsed = Time.time - stretchStart;
 			bool stretching = elapsed < ValkyrieMotion.StretchOpen + ValkyrieMotion.StretchHold + ValkyrieMotion.StretchClose;
-			bool idle = groundShare >= 1f && ground < 0.2f && attackShare <= 0f;
+			bool idle = groundShare >= 1f && ground < 0.2f && attackShare <= 0f && !waving;
 			if (!stretching && idle && Time.time >= nextStretch)
 			{
 				stretchStart = Time.time;
@@ -282,14 +289,59 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Waves one wing while she stands, as her ZDO says she waved back to a player (see ValkyrieTalk.WaveAtKey) - the
+		/// one on their side, put out the way her wings spread gliding while the other stays folded, and beaten up and
+		/// down in a quick, wide wave (see ValkyrieMotion.WaveFlap)
+		/// </summary>
+		private void Wave()
+		{
+			waving = false;
+			ZDO zdo = ((character != null && character.m_nview != null && character.m_nview.IsValid()) ? character.m_nview.GetZDO() : null);
+			long at = ((zdo != null) ? zdo.GetLong(ValkyrieTalk.WaveAtKey) : 0L);
+			if (at == 0L || spreadWings.Length != wings.Length)
+			{
+				return;
+			}
+			float elapsed = (float)(NetTime.Now() - at) / NetTime.Ticks(1f);
+			float share = ValkyrieMotion.WaveShare(elapsed) * groundShare;
+			if (share <= 0f)
+			{
+				return;
+			}
+			waving = true;
+			bool left = zdo.GetBool(ValkyrieTalk.WaveLeftKey);
+			string side = (left ? "l_" : "r_");
+			for (int i = 0; i < wings.Length; i++)
+			{
+				if (wings[i].name.StartsWith(side))
+				{
+					wings[i].localRotation = Quaternion.Slerp(wings[i].localRotation, spreadWings[i], share);
+				}
+			}
+			LiftWing((left ? leftArm : rightArm), (left ? leftForearm : rightForearm), ValkyrieMotion.WaveFlap(elapsed, share, false), ValkyrieMotion.WaveFlap(elapsed, share, true));
+		}
+
+		/// <summary>
 		/// Lifts and drops a spread wing in a slow, gentle beat, at the shoulder and a little behind further out, by how
-		/// wide it's spread (see ValkyrieMotion.StretchFlap) - up being found from where the wing points, so both wings
-		/// rise together
+		/// wide it's spread (see ValkyrieMotion.StretchFlap)
 		/// </summary>
 		/// <param name="arm">The wing's bone at the shoulder</param>
 		/// <param name="forearm">The wing's bone further out</param>
 		/// <param name="share">How wide her wings are spread, from 0 to 1</param>
 		private void FlapWing(Transform arm, Transform forearm, float share)
+		{
+			LiftWing(arm, forearm, ValkyrieMotion.StretchFlap(Time.time, share, false), ValkyrieMotion.StretchFlap(Time.time, share, true));
+		}
+
+		/// <summary>
+		/// Lifts a spread wing, at the shoulder and further out - up being found from where the wing points, so either
+		/// wing rises by the same lift
+		/// </summary>
+		/// <param name="arm">The wing's bone at the shoulder</param>
+		/// <param name="forearm">The wing's bone further out</param>
+		/// <param name="armLift">How far to lift it at the shoulder, in degrees, below 0 dropped</param>
+		/// <param name="forearmLift">How far to lift it further out</param>
+		private static void LiftWing(Transform arm, Transform forearm, float armLift, float forearmLift)
 		{
 			if (arm == null || forearm == null)
 			{
@@ -307,8 +359,8 @@ namespace VikingVillages
 			{
 				axis = -axis;
 			}
-			arm.Rotate(axis, ValkyrieMotion.StretchFlap(Time.time, share, false), Space.World);
-			forearm.Rotate(axis, ValkyrieMotion.StretchFlap(Time.time, share, true), Space.World);
+			arm.Rotate(axis, armLift, Space.World);
+			forearm.Rotate(axis, forearmLift, Space.World);
 		}
 
 		/// <summary>
@@ -365,7 +417,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Places her saddle again when her size changes (see PlaceSaddle), then holds her pelvis while the landing clip shows, stretches her wings now and then as she stands about (see Stretch), rocks her body and swings her legs as she waddles, blends her
+		/// Places her saddle again when her size changes (see PlaceSaddle), then holds her pelvis while the landing clip shows, stretches her wings now and then as she stands about (see Stretch), waves a wing back to a player (see Wave), rocks her body and swings her legs as she waddles, blends her
 		/// into an attack's pose while the game has her attack (see ValkyrieAttackPose) and keeps her rider sitting
 		/// upright, after her clips have posed her
 		/// </summary>
@@ -381,6 +433,7 @@ namespace VikingVillages
 				pelvis.localPosition = Vector3.Lerp(pelvis.localPosition, held, landingShare);
 			}
 			Stretch(new Vector2(velocity.x, velocity.z).magnitude);
+			Wave();
 			if (waddleStrength > 0.001f)
 			{
 				Waddle();

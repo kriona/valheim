@@ -242,7 +242,7 @@ PC and NPC Vikings answer your emotes - what they say is in [DIALOG.md](DIALOG.m
 - **Sit:** a free Viking sits down on the floor beside you, facing the way you face. They get up once you do, after 5 seconds at least and 3 minutes at most, or when you go more than 6 meters off.
 - **Rest or relax at a fire:** within 8 meters of one of the village's gathering fires, the 2 Vikings nearest within 25 meters, when they're free, come and sit by the fire beside you, on either side. The village talks by the fire for the next 2 minutes, as it does in the evening, starting with a talk once they've sat down.
 - **Dvergr Vikings** answer every emote with words of their own and the same emote back for some. They greet you for a wave as the others do, never leave their post and never dance.
-- **Tamed valkyries** answer a wave and fly over to land beside you when you wave them over, if no one is riding them. When you point out an enemy, they go after it (see [VALKYRIE.md](VALKYRIE.md)).
+- **Tamed valkyries** answer a wave, waving back with one wing while they stand, and fly over to land beside you when you wave them over, if no one is riding them. When you point out an enemy, they go after it (see [VALKYRIE.md](VALKYRIE.md)).
 
 ### Their Inventory
 

@@ -185,19 +185,83 @@ namespace VikingVillages
 		/// <returns>How far they're spread, from 0 folded to 1 wide</returns>
 		public static float StretchShare(float elapsed)
 		{
-			if (elapsed <= 0f || elapsed >= StretchOpen + StretchHold + StretchClose)
+			return(OpenHoldClose(elapsed, StretchOpen, StretchHold, StretchClose));
+		}
+
+		/// <summary>
+		/// How many beats a second her waving wing makes, how many it makes in a wave, how far it lifts and drops at the
+		/// shoulder at most, in degrees, and how far behind and how much more the outer wing moves, so its tip sweeps
+		/// widest
+		/// </summary>
+		public const float WaveBeat = 1.2f;
+		public const int WaveFlaps = 2;
+		public const float WaveLift = 22f;
+		public const float WaveLag = 0.9f;
+		public const float WaveOuter = 1.3f;
+
+		/// <summary>
+		/// How long after a player's wave she waves back, how long she takes to put one wing out, how long she holds it
+		/// out - long enough for the outer wing to finish its last beat too - and how long she takes to fold it again,
+		/// in seconds
+		/// </summary>
+		public const float WaveDelay = 0.4f;
+		public const float WaveOpen = 0.6f;
+		public const float WaveHold = (WaveFlaps + WaveLag / (Mathf.PI * 2f)) / WaveBeat;
+		public const float WaveClose = 0.7f;
+
+		/// <summary>
+		/// How far her waving wing is out a while after the player waved - folded through WaveDelay, then easing out,
+		/// held out as it beats, then easing back in
+		/// </summary>
+		/// <param name="elapsed">Seconds since the wave began, the delay included</param>
+		/// <returns>How far it's out, from 0 folded to 1 spread</returns>
+		public static float WaveShare(float elapsed)
+		{
+			return(OpenHoldClose(elapsed - WaveDelay, WaveOpen, WaveHold, WaveClose));
+		}
+
+		/// <summary>
+		/// How far her waving wing is lifted at a moment, by how far it's out - WaveFlaps quick, wide beats once it's all
+		/// the way out, the outer wing following behind, each part still before and after its beats
+		/// </summary>
+		/// <param name="elapsed">Seconds since the wave began, the delay included</param>
+		/// <param name="share">How far the wing is out, from 0 to 1</param>
+		/// <param name="outer">Whether it's the outer wing rather than the wing at the shoulder</param>
+		/// <returns>The lift, in degrees, below 0 dropped</returns>
+		public static float WaveFlap(float elapsed, float share, bool outer)
+		{
+			float phase = (elapsed - WaveDelay - WaveOpen) * WaveBeat * Mathf.PI * 2f - (outer ? WaveLag : 0f);
+			if (phase <= 0f || phase >= WaveFlaps * Mathf.PI * 2f)
 			{
 				return(0f);
 			}
-			if (elapsed < StretchOpen)
+			return(Mathf.Sin(phase) * WaveLift * (outer ? WaveOuter : 1f) * Mathf.Clamp01(share));
+		}
+
+		/// <summary>
+		/// How far a pose is taken a while after it began - easing in, held, then easing out
+		/// </summary>
+		/// <param name="elapsed">Seconds since it began</param>
+		/// <param name="open">Seconds it takes to ease in</param>
+		/// <param name="hold">Seconds it's held</param>
+		/// <param name="close">Seconds it takes to ease out</param>
+		/// <returns>How far it's taken, from 0 to 1</returns>
+		private static float OpenHoldClose(float elapsed, float open, float hold, float close)
+		{
+			if (elapsed <= 0f || elapsed >= open + hold + close)
 			{
-				return(Mathf.SmoothStep(0f, 1f, elapsed / StretchOpen));
+				return(0f);
 			}
-			if (elapsed < StretchOpen + StretchHold)
+			if (elapsed < open)
+			{
+				return(Mathf.SmoothStep(0f, 1f, elapsed / open));
+			}
+			if (elapsed < open + hold)
 			{
 				return(1f);
 			}
-			return(Mathf.SmoothStep(1f, 0f, (elapsed - StretchOpen - StretchHold) / StretchClose));
+			// Rounding can leave the last moment a hair past folded
+			return(Mathf.Clamp01(Mathf.SmoothStep(1f, 0f, (elapsed - open - hold) / close)));
 		}
 
 		/// <summary>
