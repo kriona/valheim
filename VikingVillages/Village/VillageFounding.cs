@@ -8,7 +8,7 @@ namespace VikingVillages
 	/// The villages players start - pressing VillageArea.AreaKey while looking at a bonfire a player built, away from
 	/// every other village and farm, and saying yes when asked, makes it the fire of a new village with no houses and
 	/// no vikings, which the beds players put up around it bring vikings to (see VillageBeds) - shown with the game's
-	/// banner and sting for finding a biome, and Hugin's tip about beds. Shift and the same key at its fire, and saying
+	/// banner and sting for finding a biome, and Hugin's tip about beds. The alt key (see AltKey) and the same key at its fire, and saying
 	/// yes again, disbands it, and its vikings say goodbye and run off
 	/// </summary>
 	/// <remarks>
@@ -73,7 +73,7 @@ namespace VikingVillages
 		/// What the popups ask before a village is started or disbanded
 		/// </summary>
 		private const string StartHeader = "Start a village?";
-		private const string StartText = "This bonfire becomes the heart of a new village. Vikings come to live in the beds you build around it, gather at the fire and look after the village. You can disband it again with Shift+V at the fire.";
+		private const string StartText = "This bonfire becomes the heart of a new village. Vikings come to live in the beds you build around it, gather at the fire and look after the village. You can disband it again with {0} at the fire.";
 		private const string DisbandHeader = "Disband this village?";
 
 		/// <summary>
@@ -172,7 +172,7 @@ namespace VikingVillages
 			{
 				return;
 			}
-			Confirm(StartHeader, StartText, () =>
+			Confirm(StartHeader, string.Format(StartText, VillageArea.DisbandKeys()), () =>
 			{
 				// The bonfire, or what's around it, may have changed while the player made up their mind
 				int returning = 0;

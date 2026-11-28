@@ -98,7 +98,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Turns a village's ring on or off when the key is pressed while looking at its fire - or with shift held,
+		/// Turns a village's ring on or off when the key is pressed while looking at its fire - or with the alt key held (see AltKey),
 		/// disbands a village a player started - makes another fire in a village a gathering fire or an ordinary one, or
 		/// starts a village at a bonfire a player built, opens the box to name a village when the naming key is pressed
 		/// at its fire, and keeps the rings shown around their villages - call it from the plugin's Update
@@ -108,7 +108,7 @@ namespace VikingVillages
 			Player player = Player.m_localPlayer;
 			if (KeyTarget(player, out Fireplace fire, out Village village, out Village around))
 			{
-				if (village != null && Shifted() && village.IsFounded())
+				if (village != null && AltKey.Held() && village.IsFounded())
 				{
 					VillageFounding.TryDisband(player, village);
 				}
@@ -223,7 +223,7 @@ namespace VikingVillages
 				{
 					lines += "\n" + Prompt(VillageDebugPanel.PanelKey.ToString(), (VillageDebugPanel.IsOn() ? "Hide debug sidebar" : "Show debug info in sidebar"));
 				}
-				return(village.IsFounded() ? lines + "\n" + Prompt("Shift+" + AreaKey, "Disband village") : lines);
+				return(village.IsFounded() ? lines + "\n" + Prompt(DisbandKeys(), "Disband village") : lines);
 			}
 			if (GatherVillage(fire, out Village _))
 			{
@@ -254,25 +254,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Formats what the alternate use of something does - shift and the use key, or the gamepad's - the way the game's
-		/// hover text does for a tamed animal's
+		/// Gets the keys that disband a village at its fire, as they show - the alt key (see AltKey) and AreaKey
+		/// </summary>
+		/// <returns>The keys, like "Shift+V"</returns>
+		public static string DisbandKeys()
+		{
+			return(Localization.instance.Localize(AltKey.KeyLabel()) + "+" + AreaKey);
+		}
+
+		/// <summary>
+		/// Formats what the alternate use of something does - the alt key and the use key, or the gamepad's (see AltKey)
+		/// - the way the game's hover text does for a tamed animal's
 		/// </summary>
 		/// <param name="action">What it does</param>
 		/// <returns>The line</returns>
 		public static string AltUsePrompt(string action)
 		{
-			string keys = ((ZInput.IsNonClassicFunctionality() && ZInput.IsGamepadActive()) ? "$KEY_AltKeys + $KEY_Use" : "$KEY_AltPlace + $KEY_Use");
-			return(Localization.instance.Localize("[<color=yellow><b>" + keys + "</b></color>] ") + action);
-		}
-
-		/// <summary>
-		/// Checks whether either shift key is held, which has the key disband a village a player started rather than show
-		/// its area
-		/// </summary>
-		/// <returns>True when one is</returns>
-		private static bool Shifted()
-		{
-			return(ZInput.GetKey(KeyCode.LeftShift, false) || ZInput.GetKey(KeyCode.RightShift, false));
+			return(Localization.instance.Localize("[<color=yellow><b>" + AltKey.UseLabel() + " + $KEY_Use</b></color>] ") + action);
 		}
 
 		/// <summary>

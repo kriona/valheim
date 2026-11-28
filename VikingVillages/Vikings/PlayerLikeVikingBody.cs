@@ -441,8 +441,7 @@ namespace VikingVillages
 			{
 				if (VikingNames.CanName())
 				{
-					string alt = ((ZInput.IsNonClassicFunctionality() && ZInput.IsGamepadActive()) ? "$KEY_AltKeys" : "$KEY_AltPlace");
-					talk += "\n" + Localization.instance.Localize("[<color=yellow><b>" + alt + " + $KEY_Use</b></color>] Name");
+					talk += "\n" + VillageArea.AltUsePrompt("Name");
 				}
 				talk += "\n[<color=yellow><b>" + VikingInventory.InventoryKey + "</b></color>] Inventory";
 			}

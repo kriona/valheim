@@ -55,8 +55,7 @@ namespace VikingVillages
 			__result = string.Join("\n", lines);
 			if (__instance.IsMine())
 			{
-				string alt = ((!ZInput.IsNonClassicFunctionality() || !ZInput.IsGamepadActive()) ? "$KEY_AltPlace" : "$KEY_AltKeys");
-				__result += Localization.instance.Localize("\n[<color=yellow><b>" + alt + " + $KEY_Use</b></color>] ") + "Unclaim";
+				__result += "\n" + VillageArea.AltUsePrompt("Unclaim");
 			}
 		}
 
@@ -102,7 +101,7 @@ namespace VikingVillages
 		/// <returns>False when it was unclaimed, skipping the game's own use</returns>
 		private static bool Prefix(Bed __instance, Humanoid human, bool repeat, bool alt, ref bool __result)
 		{
-			if (!alt || repeat || __instance.m_nview == null || __instance.m_nview.GetZDO() == null || !__instance.IsMine())
+			if (!AltKey.Use(alt) || repeat || __instance.m_nview == null || __instance.m_nview.GetZDO() == null || !__instance.IsMine())
 			{
 				return(true);
 			}

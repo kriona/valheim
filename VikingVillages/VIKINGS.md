@@ -13,7 +13,7 @@ PC and NPC Vikings live in villages the way you live in the world. PC Vikings fi
 | Can be starred | No | No | Yes - one star, as often as the game stars the Mistlands' creatures | Yes - up to 1 by day and 2 at night, each star upgrading their gear a level |
 | Named | Yes | Yes | Yes | Only a risen PC, NPC or Dvergr Viking, who keeps their name, and a tombstone zombie, who has yours |
 | Shows as "Viking (?)" until they know you | Yes | Yes | Yes | No - a risen Viking shows their name to the players they knew, like Zombie Ragnar, and is plain Zombie Viking to anyone else |
-| Can be renamed (Shift + E) | Yes, but not a traveler | Yes | No | No |
+| Can be renamed (Shift+E, or the `AltKey` setting + E) | Yes, but not a traveler | Yes | No | No |
 | Can be talked to (E) | Yes | Yes | Yes | No |
 | Greets you and passes on your news | Yes | Yes | Yes | No |
 | Inventory can be opened (I) | Yes, but not a traveler's | Yes | No | No |

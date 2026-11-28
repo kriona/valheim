@@ -49,7 +49,7 @@ namespace VikingVillages
 		/// <returns>False to skip the game's use</returns>
 		private static bool Prefix(Container __instance, Humanoid character, bool hold, bool alt, ref bool __result)
 		{
-			if (!alt || hold || !(character is Player player) || !VillageChestUse.AltUse(player, __instance))
+			if (!AltKey.Use(alt) || hold || !(character is Player player) || !VillageChestUse.AltUse(player, __instance))
 			{
 				return(true);
 			}

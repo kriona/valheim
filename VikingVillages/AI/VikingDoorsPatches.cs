@@ -64,7 +64,7 @@ namespace VikingVillages
 		/// <returns>False to skip the game's use</returns>
 		private static bool Prefix(Door __instance, Humanoid character, bool hold, bool alt, ref bool __result)
 		{
-			if (!alt || !ServerCheck.Active || !(character is Player) || __instance.m_nview == null || !__instance.m_nview.IsValid() || !__instance.CanInteract())
+			if (!AltKey.Use(alt) || !ServerCheck.Active || !(character is Player) || __instance.m_nview == null || !__instance.m_nview.IsValid() || !__instance.CanInteract())
 			{
 				return(true);
 			}

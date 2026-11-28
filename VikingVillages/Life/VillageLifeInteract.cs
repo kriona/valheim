@@ -24,7 +24,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			if (alt)
+			if (AltKey.Use(alt))
 			{
 				if (VikingNames.CanName() && TextInput.instance != null && !IsTraveler())
 				{

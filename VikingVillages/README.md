@@ -81,6 +81,8 @@ This page gives a short tour of each feature. Every detail of how it works is in
 | Shift+V | The bonfire of a village you started | Disband the village |
 | Shift+E | Your own bed | Unclaim it |
 
+Shift in these is the `AltKey` setting, which each player can change (see [Configuration](#configuration)).
+
 ## Vikings With No Village
 
 A Viking with no village - one you spawn in the wild, or one leaving a village you disbanded - sets out for the village they can reach soonest, on foot, through portals and across the sea in boats they build, which you can ride along on (see [Vikings With No Village](LOGIC.md#vikings-with-no-village)).
@@ -110,6 +112,10 @@ With [Zombie Apocalypse](https://thunderstore.io/c/valheim/p/Kriona/ZombieApocal
 `BepInEx\config\kriona.VikingVillages.cfg` is created on first run, and changes take effect as soon as the file is saved. You do not need to restart Valheim or rejoin the world.
 
 In multiplayer, every player uses the server's settings while connected to it, and gets its changes as soon as they're saved. A player's own settings come back when they leave the server.
+
+Controls - each player's own, never replaced by the server's:
+
+- `AltKey` - the key to hold while pressing the use key to rename a Viking, close a door to the Vikings, keep them out of a chest or unclaim your bed, and while pressing V at a village's fire to disband it, e.g. `LeftControl` or `LeftAlt` - either side of Ctrl, Shift, Alt and Command counts, and `None` uses the game's Alt Place key. A gamepad always uses the game's own alternate button (default `LeftShift`)
 
 Viking Gear:
 

@@ -24,7 +24,7 @@ namespace VikingVillages
 		private const string Topic = "Living Vikings";
 		private const string Text = "Not every Viking here has turned. The living ones keep to their villages, and your blows won't land on them while your PvP is off. If you truly mean them harm, turn PvP on in your inventory - but their village won't forget it soon.";
 		private const string KillText = "The living Vikings still stand. Your power to strike down everything around you passes over those who bear you no anger. If you wish to slay the living Vikings as well, turn PvP on in your inventory first.";
-		private const string FoundingText = "A fire is a start, but a village needs Vikings, and Vikings need somewhere to sleep. Build a bed within 30 meters of the village, under a roof with walls enough that you could sleep there yourself, and leave it unclaimed - each such bed brings a Viking from the wilds, who calls the building it stands in home. More beds, more Vikings, and the village grows to take in each new building. Give them chests and a workbench too, and they'll keep the fire stacked, repair what you build and stand together when danger comes. Claim a bed for yourself, and no one comes back in its place when its Viking falls. At the fire, press N to give your village a name, V to see how far it reaches, or Shift+V to disband it.";
+		private const string FoundingText = "A fire is a start, but a village needs Vikings, and Vikings need somewhere to sleep. Build a bed within 30 meters of the village, under a roof with walls enough that you could sleep there yourself, and leave it unclaimed - each such bed brings a Viking from the wilds, who calls the building it stands in home. More beds, more Vikings, and the village grows to take in each new building. Give them chests and a workbench too, and they'll keep the fire stacked, repair what you build and stand together when danger comes. Claim a bed for yourself, and no one comes back in its place when its Viking falls. At the fire, press N to give your village a name, V to see how far it reaches, or {0} to disband it.";
 
 		/// <summary>
 		/// Has Hugin show the PvP tip to the local player, unless they've seen it
@@ -50,7 +50,7 @@ namespace VikingVillages
 		/// <param name="player">The player who started a village</param>
 		public static void ShowFounding(Player player)
 		{
-			Show(player, FoundingName, FoundingText);
+			Show(player, FoundingName, string.Format(FoundingText, VillageArea.DisbandKeys()));
 		}
 
 		/// <summary>
