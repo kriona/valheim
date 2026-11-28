@@ -36,6 +36,11 @@ namespace VikingVillages
 				return(false);
 			}
 			nview.InvokeRPC(TalkRpc, user.GetZDOID());
+			// A merchant opens their wares as they answer, once they've come to the village's middle and until they leave
+			if (IsMerchant() && user == Player.m_localPlayer && TradesNow())
+			{
+				TraderWindow.Open(this);
+			}
 			return(false);
 		}
 

@@ -93,11 +93,81 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the merchant trades now - it has come to the village's middle, its time to leave hasn't come and
+		/// the other of its party lives
+		/// </summary>
+		/// <returns>True when it does</returns>
+		public bool TradesNow()
+		{
+			if (!IsMerchant())
+			{
+				return(false);
+			}
+			ZDO zdo = nview.GetZDO();
+			return(zdo.GetBool(Merchant.ArrivedKey) && NetTime.Now() < zdo.GetLong(Traveler.LeaveAtKey, 0L) && zdo.GetVec3(Merchant.PartnerDiedKey, Vector3.zero) == Vector3.zero);
+		}
+
+		/// <summary>
 		/// Registers the RPCs of a merchant's party
 		/// </summary>
 		private void RegisterMerchantRpcs()
 		{
 			nview.Register<Vector3, string>(Merchant.PartnerDiedRpc, RPC_PartnerDied);
+			nview.Register<int, string, int>(TradeRpc, RPC_Trade);
+			nview.Register<int, bool>(TradedRpc, RPC_Traded);
+		}
+
+		/// <summary>
+		/// The RPCs a merchant's stock is changed by, on its owner, and a buyer is told whether its buy went through by
+		/// </summary>
+		private const string TradeRpc = "kri_vv_MerchantTrade";
+		private const string TradedRpc = "kri_vv_MerchantTraded";
+
+		/// <summary>
+		/// Asks the merchant's owner to change its stock - taking a set out for a buy, which it answers (see
+		/// TraderWindow.Traded), or putting one in for a sale
+		/// </summary>
+		/// <param name="request">The buy's number, for its answer, or 0 for a sale</param>
+		/// <param name="prefab">The item's prefab</param>
+		/// <param name="change">How many it gains, or loses when below zero</param>
+		public void AskTrade(int request, string prefab, int change)
+		{
+			nview.InvokeRPC(TradeRpc, request, prefab, change);
+		}
+
+		/// <summary>
+		/// Changes the merchant's stock, on its owner, answering a buy with whether it had enough
+		/// </summary>
+		/// <param name="sender">The client that sent it</param>
+		/// <param name="request">The buy's number, or 0 for a sale</param>
+		/// <param name="prefab">The item's prefab</param>
+		/// <param name="change">How many it gains, or loses when below zero</param>
+		private void RPC_Trade(long sender, int request, string prefab, int change)
+		{
+			if (!nview.IsOwner() || !IsMerchant())
+			{
+				return;
+			}
+			bool done = TraderTrade.ChangeStock(nview.GetZDO(), prefab, change);
+			if (TestLog.On)
+			{
+				Plugin.Log.LogInfo(LogName() + ((change < 0) ? " sold " + (-change) : " bought " + change) + " " + prefab + (done ? "" : " - but had too few"));
+			}
+			if (request != 0)
+			{
+				nview.InvokeRPC(sender, TradedRpc, request, done);
+			}
+		}
+
+		/// <summary>
+		/// Takes the merchant's answer to a buy, on the buyer's client
+		/// </summary>
+		/// <param name="sender">The client that sent it</param>
+		/// <param name="request">The buy's number</param>
+		/// <param name="done">Whether it went through</param>
+		private void RPC_Traded(long sender, int request, bool done)
+		{
+			TraderWindow.Traded(request, done);
 		}
 
 		/// <summary>

@@ -4,7 +4,7 @@ What a wandering merchant trades, and for how much. [EVENTS.md](EVENTS.md#wander
 
 ## How Trading Works
 
-- Talk to the merchant (E) and they open their wares - every item they trade at the village, in alphabetical order, with a Buy button on its left, a Sell button on its right, how many they have and what a set costs
+- Talk to the merchant (E) once they've come to the village's middle, until they set off, and they answer you and open their wares - every item they trade at the village, in alphabetical order across three columns, with a Buy button on its left, a Sell button on its right, how many they have and what a set costs. Point at an item to see what it is. It closes when you press Escape or E again, open your inventory or map, or walk more than 5 meters from the merchant
 - Each Buy or Sell trades one set: one of anything that doesn't stack, a trophy or treasure, 20 fishing bait, and otherwise a whole stack - or what the merchant starts with, when that's less than a stack
 - A set costs the same whether you buy or sell it, so you can buy back what you've just sold, or sell back what you've just bought, for what you got for it
 - Selling takes the set from your inventory however it lies, across several stacks, leaving out what you have equipped - only items that haven't been upgraded, the most worn first

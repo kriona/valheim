@@ -95,6 +95,7 @@ namespace VikingVillages
 			VillageNameList.Register();
 			VillagePlannedNames.Register();
 			TravelerPlaces.Register();
+			TraderMapSearch.Register();
 			VillageArea.Register();
 			VillageChestUse.Register();
 			VillagePaths.Register();
