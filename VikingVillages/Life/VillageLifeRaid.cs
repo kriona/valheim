@@ -77,8 +77,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Picks what the viking does through a raid on its village - keeping watch at night when it's the watch, taking
-		/// done food off a cooking station, eating, or resting by the fire, while it's wounded, or else keeping guard. An
-		/// NPC viking shelters instead (see ShelterRaidJob)
+		/// done food off a cooking station, eating, or resting by the fire by day, while it's wounded, or else keeping
+		/// guard. Resting by the fire ends at dusk (see GatherJob), so after dark a wounded viking keeps guard. An NPC
+		/// viking shelters instead (see ShelterRaidJob)
 		/// </summary>
 		/// <returns>The job</returns>
 		private Job RaidJob()
@@ -104,7 +105,7 @@ namespace VikingVillages
 				{
 					return(new EatJob(this, pantry, false));
 				}
-				if (!body.Rest.IsRested() && Time.time >= restAgainAt && village.GatherFires().Count > 0)
+				if (!IsNight() && !IsDusk() && !body.Rest.IsRested() && Time.time >= restAgainAt && village.GatherFires().Count > 0)
 				{
 					return(new GatherJob(this, true));
 				}

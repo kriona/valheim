@@ -273,8 +273,8 @@ Until the raid is over, a Viking only:
 
 - Lightens their load
 - Keeps watch, at night, for the watch
-- Eats, when below three quarters of their health with food they can eat in a chest - or else rests by the fire
-- Keeps guard - everyone else
+- Eats, when below three quarters of their health with food they can eat in a chest - or else rests by the fire, by day
+- Keeps guard - everyone else, the wounded too at dusk and night
 
 No loot is picked up, nothing put away, no one taught a power, no quest leaves, and no one mourns.
 
