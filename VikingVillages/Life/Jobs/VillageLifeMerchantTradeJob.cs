@@ -313,9 +313,10 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lists what the village wants from the merchant, in what it has in stock, most wanted first - what its goal's
-		/// next step is after (see CurrentGoalStep), arrows while the chests hold fewer than TraderVillage.ArrowsLow and a
-		/// viking has a bow, food while it's short (see FoodLow), then a Dverger circlet and a strength belt for each of
-		/// its vikings who lacks one (see VillageQuests.Lacks), which it hands out once it's back
+		/// next step is after (see CurrentGoalStep), what the trinkets its PC vikings without one prefer take (see
+		/// TrinketWants), arrows while the chests hold fewer than TraderVillage.ArrowsLow and a viking has a bow, food
+		/// while it's short (see FoodLow), then a Dverger circlet and a strength belt for each of its vikings who lacks
+		/// one (see VillageQuests.Lacks), which it hands out once it's back
 		/// </summary>
 		/// <param name="chests">The village's chests the viking may use</param>
 		/// <param name="wares">What the merchant trades, by prefab</param>
@@ -328,6 +329,10 @@ namespace VikingVillages
 			if (step != null && (step.Kind == StepKind.Gather || step.Kind == StepKind.Smelt || step.Kind == StepKind.Quest) && !string.IsNullOrEmpty(step.Item))
 			{
 				AddWant(wants, wares, stock, step.Item, Mathf.Max(1, step.Amount));
+			}
+			foreach (KeyValuePair<string, int> want in TrinketWants(village))
+			{
+				AddWant(wants, wares, stock, want.Key, want.Value);
 			}
 			bool archer = village.Vikings().Exists((Character viking) => HasBow(viking));
 			if (archer && ChestArrows(chests) < TraderVillage.ArrowsLow)
@@ -366,6 +371,86 @@ namespace VikingVillages
 				}
 			}
 			return(wants);
+		}
+
+		/// <summary>
+		/// Works out what the trinkets a village's PC vikings without one prefer take, past what the village has - each
+		/// recipe's items, and for one it smelts or crafts, like refined eitr, what that takes in turn, so the merchant can
+		/// sell whichever of them it has
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>How many of each item, by prefab, the trinkets take that the village doesn't have</returns>
+		private static Dictionary<string, int> TrinketWants(Village village)
+		{
+			Dictionary<string, int> needs = new Dictionary<string, int>();
+			ResourceBook book = ResourceBookGame.Get();
+			if (book == null)
+			{
+				return(needs);
+			}
+			foreach (Character character in village.Vikings())
+			{
+				VikingCore core = ((character != null) ? character.GetComponent<VikingCore>() : null);
+				if (core == null || !(character is Humanoid fellow) || fellow.m_trinketItem != null || !VikingCore.IsPCViking(fellow))
+				{
+					continue;
+				}
+				string preferred = core.PreferredTrinket();
+				GoalCandidate trinket = ((preferred != null) ? GoalNeeds(preferred, 1) : null);
+				if (trinket == null)
+				{
+					continue;
+				}
+				foreach (KeyValuePair<string, int> need in trinket.Needs)
+				{
+					AddNeed(needs, need.Key, need.Value);
+					foreach (ResourceSource source in book.SourcesOf(need.Key))
+					{
+						if (source.Kind == SourceKind.Smelt && source.From != null)
+						{
+							AddNeed(needs, source.From, need.Value);
+							if (source.Fuel != null)
+							{
+								AddNeed(needs, source.Fuel, need.Value * source.FuelPer);
+							}
+						}
+						else if (source.Kind == SourceKind.Craft)
+						{
+							int crafts = Mathf.CeilToInt(need.Value / (float)Mathf.Max(1, source.Amount));
+							foreach (KeyValuePair<string, int> ingredient in source.Ingredients)
+							{
+								AddNeed(needs, ingredient.Key, ingredient.Value * crafts);
+							}
+						}
+					}
+				}
+			}
+			VillageHoldings holdings = HoldingsOf(village);
+			Dictionary<string, int> lacking = new Dictionary<string, int>();
+			foreach (KeyValuePair<string, int> need in needs)
+			{
+				int missing = need.Value - holdings.Count(need.Key);
+				if (missing > 0)
+				{
+					lacking[need.Key] = missing;
+				}
+			}
+			return(lacking);
+		}
+
+		/// <summary>
+		/// Adds a number of an item to what's needed
+		/// </summary>
+		/// <param name="needs">How many of each item is needed, by prefab</param>
+		/// <param name="prefab">The item's prefab, or a station need (see StationNeed), which is left out</param>
+		/// <param name="count">How many</param>
+		private static void AddNeed(Dictionary<string, int> needs, string prefab, int count)
+		{
+			if (count <= 0 || prefab.StartsWith("station:"))
+			{
+				return;
+			}
+			needs[prefab] = (needs.TryGetValue(prefab, out int had) ? had : 0) + count;
 		}
 
 		/// <summary>

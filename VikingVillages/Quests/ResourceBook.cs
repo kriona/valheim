@@ -28,7 +28,15 @@ namespace VikingVillages
 		BuyWiderPockets,
 		BuyDeeperPockets,
 		HuntGreylings,
-		HuntGreydwarfs
+		HuntGreydwarfs,
+		RaidGreydwarfNests,
+		HuntFenrings,
+		HuntGolems,
+		HuntSeekers,
+		RaidPutridHoles,
+		HuntLavaBlobs,
+		HuntJotnar,
+		HuntMoles
 	}
 
 	/// <summary>
@@ -402,6 +410,16 @@ namespace VikingVillages
 			// Getting resin for the village's torches - greylings in the Meadows, greydwarfs from the Black Forest on
 			Rule(QuestKind.HuntGreylings, Meadows, 2, 2, 2, false, new string[0]);
 			Rule(QuestKind.HuntGreydwarfs, BlackForest, 2, 3, 3, false, new string[0]);
+			// Getting what the trinkets vikings wear take (see AdrenalineTrinkets) - ancient seeds from greydwarf nests,
+			// and the trophies and parts of each biome's monsters
+			Rule(QuestKind.RaidGreydwarfNests, BlackForest, 2, 3, 3, false, new string[0]);
+			Rule(QuestKind.HuntFenrings, Mountain, 2, 3, 3, false, new string[0]);
+			Rule(QuestKind.HuntGolems, Mountain, 3, 3, 4, false, new string[0]);
+			Rule(QuestKind.HuntSeekers, Mistlands, 3, 3, 4, false, new string[0]);
+			Rule(QuestKind.RaidPutridHoles, AshLands, 3, 3, 4, true, new string[0]);
+			Rule(QuestKind.HuntLavaBlobs, AshLands, 2, 3, 3, false, new string[0]);
+			Rule(QuestKind.HuntJotnar, DeepNorth, 3, 3, 4, false, new string[0]);
+			Rule(QuestKind.HuntMoles, DeepNorth, 2, 3, 3, false, new string[0]);
 			Brings("RawMeat", QuestKind.Hunt, Meadows);
 			Brings("LeatherScraps", QuestKind.Hunt, Meadows);
 			Brings("DeerHide", QuestKind.Hunt, Meadows);
@@ -452,6 +470,24 @@ namespace VikingVillages
 			Brings("WolfFang", QuestKind.RaidFrostCaves, Mountain);
 			Brings("TrophyUlv", QuestKind.RaidFrostCaves, Mountain);
 			Brings("TrophyCultist", QuestKind.RaidFrostCaves, Mountain);
+			// What the trinkets take that a hunt brings home - the prey that drops it is already hunted
+			Brings("TrophyLeech", QuestKind.Hunt, Swamp);
+			Brings("WolfFang", QuestKind.Hunt, Mountain);
+			Brings("TrophyLox", QuestKind.Hunt, Plains);
+			Brings("ScaleHide", QuestKind.Hunt, Mistlands);
+			Brings("TrophyMoose", QuestKind.Hunt, DeepNorth);
+			Brings("AncientSeed", QuestKind.RaidGreydwarfNests, BlackForest);
+			Brings("TrophyGreydwarfShaman", QuestKind.RaidGreydwarfNests, BlackForest);
+			Brings("TrophyFenring", QuestKind.HuntFenrings, Mountain);
+			Brings("TrophySGolem", QuestKind.HuntGolems, Mountain);
+			Brings("Mandible", QuestKind.HuntSeekers, Mistlands);
+			Brings("TrophySeeker", QuestKind.HuntSeekers, Mistlands);
+			Brings("MoltenCore", QuestKind.RaidPutridHoles, AshLands);
+			Brings("TrophyMorgen", QuestKind.RaidPutridHoles, AshLands);
+			Brings("SulfurStone", QuestKind.HuntLavaBlobs, AshLands);
+			Brings("NornThread", QuestKind.HuntJotnar, DeepNorth);
+			Brings("TrophyJotunWitch", QuestKind.HuntJotnar, DeepNorth);
+			Brings("MoleClaws", QuestKind.HuntMoles, DeepNorth);
 			Add("Honey", new ResourceSource { Kind = SourceKind.Gather });
 		}
 

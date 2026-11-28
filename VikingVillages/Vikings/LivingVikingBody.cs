@@ -5,7 +5,8 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// The body of a viking that's alive - a PC, NPC or dvergr viking - which moves, swims, falls and shows its name the
-	/// way a player does, knows the forsaken powers it was given and can be immune to frost by its name
+	/// way a player does, knows the forsaken powers it was given, fills with adrenaline like a player and can be immune
+	/// to frost by its name
 	/// </summary>
 	internal abstract class LivingVikingBody : VikingBody
 	{
@@ -48,6 +49,11 @@ namespace VikingVillages
 		public VikingPowers Powers { get; private set; }
 
 		/// <summary>
+		/// The viking's adrenaline, which fills while it wears a trinket that holds it
+		/// </summary>
+		public VikingAdrenaline Adrenaline { get; private set; }
+
+		/// <summary>
 		/// The viking's own frost modifier from its prefab, the name it was last checked for frost immunity by and
 		/// whether that name makes it immune (see FrostImmune)
 		/// </summary>
@@ -68,6 +74,51 @@ namespace VikingVillages
 			}
 			ownFrost = m_damageModifiers.m_frost;
 			Powers = new VikingPowers(this);
+			Adrenaline = new VikingAdrenaline(this);
+		}
+
+		/// <summary>
+		/// Adds up the adrenaline the gear the viking wears holds, the way the game adds up a player's - each equipped
+		/// piece's max adrenaline, which only trinkets have
+		/// </summary>
+		/// <returns>The adrenaline</returns>
+		public override float GetEquipmentMaxAdrenaline()
+		{
+			return(MaxAdrenaline(m_rightItem) + MaxAdrenaline(m_leftItem) + MaxAdrenaline(m_chestItem) + MaxAdrenaline(m_legItem) + MaxAdrenaline(m_helmetItem) + MaxAdrenaline(m_shoulderItem) + MaxAdrenaline(m_utilityItem) + MaxAdrenaline(m_trinketItem));
+		}
+
+		/// <summary>
+		/// Gets the adrenaline an equipped piece holds
+		/// </summary>
+		/// <param name="item">The piece, or null for an empty slot</param>
+		/// <returns>Its max adrenaline, or 0 for an empty slot</returns>
+		private static float MaxAdrenaline(ItemDrop.ItemData item)
+		{
+			return((item != null) ? item.m_shared.m_maxAdrenaline : 0f);
+		}
+
+		/// <summary>
+		/// Gets the most adrenaline the viking can have, the way a player's is worked out (see VikingAdrenaline.Max)
+		/// </summary>
+		/// <returns>The adrenaline</returns>
+		public override float GetMaxAdrenaline()
+		{
+			return(VikingAdrenaline.Max(GetEquipmentMaxAdrenaline()));
+		}
+
+		/// <summary>
+		/// Adds adrenaline to the viking or takes it away, the way the game does a player's (see VikingAdrenaline.Add) -
+		/// the game calls it as a creature lands a hit or blocks one, and VikingAdrenalinePatches for what it only does
+		/// for a player
+		/// </summary>
+		/// <param name="v">The adrenaline to add, negative to take away</param>
+		public override void AddAdrenaline(float v)
+		{
+			VikingMissPatch.NoteGain(this);
+			if (Adrenaline != null)
+			{
+				Adrenaline.Add(v);
+			}
 		}
 
 		/// <summary>
@@ -165,6 +216,7 @@ namespace VikingVillages
 			else if (m_nview != null && m_nview.IsValid())
 			{
 				RegainStamina(fixedDeltaTime);
+				Adrenaline.Update(fixedDeltaTime);
 			}
 		}
 

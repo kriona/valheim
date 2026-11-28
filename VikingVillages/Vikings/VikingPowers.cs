@@ -439,8 +439,7 @@ namespace VikingVillages
 		/// the same one, or, when it isn't teaching, it's under the power already and fewer than UnpoweredNeeded vikings
 		/// near it aren't. It says which power it uses, plays the player's animation for it and gives it to itself, the
 		/// creatures of its faction and the players it isn't hostile to around it (see VikingCore.StartPower), and its
-		/// cooldown starts, as long as the
-		/// power's own, the same as a player's
+		/// cooldown starts, as long as the power's own, and its adrenaline rises, the same as a player's
 		/// </summary>
 		/// <param name="power">The power's index in Names</param>
 		/// <param name="pupil">The viking it's teaching the power to, or null</param>
@@ -467,6 +466,12 @@ namespace VikingVillages
 			zdo.Set(ReadyKey, now + NetTime.Ticks((effect.m_cooldown > 0f) ? effect.m_cooldown : FallbackCooldown));
 			zdo.Set(UsingKey, power + 1);
 			zdo.Set(UsingUntilKey, now + NetTime.Ticks(UseTime));
+			// Using a power fills its adrenaline as much as it fills a player's
+			Player source = VikingAdrenaline.Source();
+			if (source != null && source.m_adrenalineGuardianPower != 0f)
+			{
+				viking.AddAdrenaline(source.m_adrenalineGuardianPower);
+			}
 			string name = Localization.instance.Localize(effect.m_name);
 			string line;
 			if (pupil != null)

@@ -187,6 +187,7 @@ namespace VikingVillages
 				case QuestKind.RaidBurialChambers:
 				case QuestKind.HuntGhosts:
 				case QuestKind.RaidFrostCaves:
+				case QuestKind.RaidPutridHoles:
 					return(true);
 				default:
 					return(false);

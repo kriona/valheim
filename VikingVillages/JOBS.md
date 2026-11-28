@@ -417,7 +417,7 @@ While a wandering merchant is trading in the village (see [EVENTS.md](EVENTS.md#
 1. **Selling treasure** - all the amber, amber pearls, rubies, silver necklaces, ancient coins and ancient gems in the chests
 2. **Selling what there's too much of** - whatever the merchant buys past what the village keeps: 2 full stacks of anything, and of trophies only 2 deer trophies, for summoning Eikthyr. Only in whole sets, and as much as they can carry without being slowed
 3. **Selling the dump pile** - what lies on the village's pile, within 60 meters past its edge, that the merchant buys, a whole set at least of each, as much as they can carry
-4. **Buying what the village needs** - with the coins in the chests, as many sets as the coins pay for, the merchant has and they can carry, in this order: what the next step toward the village's goal is after (see [Work Toward the Goal](#work-toward-the-goal)), a set of arrows while the chests hold fewer than 100 and a Viking has a bow, 2 sets of the cheapest food while the village is short of food, then a Dverger circlet and a strength belt for each Viking who lacks one, which they hand out once they're back, PC Vikings first, the way a trip to Haldor's does
+4. **Buying what the village needs** - with the coins in the chests, as many sets as the coins pay for, the merchant has and they can carry, in this order: what the next step toward the village's goal is after (see [Work Toward the Goal](#work-toward-the-goal)), what the preferred trinket of each PC Viking without one takes, past what the village has - its recipe's items, and for one the village smelts or crafts, like refined eitr, what that takes, so they buy the sap and soft tissue when the merchant has no refined eitr - a set of arrows while the chests hold fewer than 100 and a Viking has a bow, 2 sets of the cheapest food while the village is short of food, then a Dverger circlet and a strength belt for each Viking who lacks one, which they hand out once they're back, PC Vikings first, the way a trip to Haldor's does
 
 They never sell gear or anything else that doesn't stack, a circlet or belt, or upgraded items. What they bought, the coins left and anything the merchant wouldn't take they put away like loot. While a merchant has a circlet or belt in stock, the village buys it from them rather than going to Haldor for it (see [QUESTS.md](QUESTS.md)). They only trade with a merchant whose game runs the village too.
 
@@ -458,6 +458,7 @@ A chest holding gear better than their own - never broken - they put on, carryin
 - A weapon that does more damage than their best of its kind, melee or ranged
 - A utility item with a worn effect, for an empty utility slot
 - A Dverger circlet, when they have none
+- The trinket they prefer, by their gear and skills as they are now, when they don't wear it already (see [Trinkets and Adrenaline](LOGIC.md#trinkets-and-adrenaline)) - their old one going in a chest for whoever prefers it
 
 ### Fill Their Quiver
 
@@ -571,7 +572,7 @@ One Viking at a time:
 
 ### Craft Better Gear
 
-Every 15 seconds, while no other Viking is arming themselves, they look for the best weapon, shield and armor better than their own that the village's stations, upgraded far enough, and chests can make, wood included. They craft the first of a melee weapon, a bow, a shield, then chest, legs, head and shoulder armor, and put it on, carrying what it replaces to a chest. They don't go out for anything for it.
+Every 15 seconds, while no other Viking is arming themselves, they look for the best weapon, shield and armor better than their own, and while they wear no trinket the one they prefer, that the village's stations, upgraded far enough, and chests can make, wood included. They craft the first of a melee weapon, a bow, a shield, chest, legs, head and shoulder armor, then the trinket, and put it on, carrying what it replaces to a chest. They don't go out for anything for it.
 
 ### Upgrade Their Gear
 
@@ -579,7 +580,7 @@ A piece of theirs below its top quality, lowest quality first, whose station is 
 
 ### Work Toward the Goal
 
-The village picks a goal every minute - from the Mountains on, a new butcher knife when it has none left in its chests, on its Vikings or lying in the village and can get one, ahead of any gear; otherwise the next piece of gear for its weakest Viking: an upgrade of what they wear, lowest quality first, else the least valuable thing they'd take up of each kind, else with Zombie Apocalypse a silver lining for a weapon. A butcher knife takes 4 tin and 2 wood at the forge, so a village with no tin smelts its tin ore, or goes on a quest to mine tin, and once it has the tin, a Viking crafts the knife and puts it in a chest. The Vikings never build or upgrade stations themselves, so a goal that needs a station the village doesn't have is passed over. The steps toward it that are quests go out as [quests](QUESTS.md), and what can be gathered is gathered by the jobs that do. The rest is done here, checked every 15 seconds:
+The village picks a goal every minute - from the Mountains on, a new butcher knife when it has none left in its chests, on its Vikings or lying in the village and can get one, ahead of any gear; otherwise the next piece of gear for its weakest Viking: an upgrade of what they wear, lowest quality first, else the least valuable thing they'd take up of each kind, else with Zombie Apocalypse a silver lining for a weapon - and only once no Viking has any of these the village can get, the preferred trinket of its weakest PC Viking without one (see [Trinkets and Adrenaline](LOGIC.md#trinkets-and-adrenaline)). A butcher knife takes 4 tin and 2 wood at the forge, so a village with no tin smelts its tin ore, or goes on a quest to mine tin, and once it has the tin, a Viking crafts the knife and puts it in a chest. The Vikings never build or upgrade stations themselves, so a goal that needs a station the village doesn't have is passed over. The steps toward it that are quests go out as [quests](QUESTS.md), and what can be gathered is gathered by the jobs that do. The rest is done here, checked every 15 seconds:
 
 1. **Fuel:** a smelter with ore in it and too little fuel for it is topped up from the chests
 2. **Smelting:** the ore the goal needs goes in the nearest smelter or kiln of its kind - usable the way it is for you - with the fuel for all of it, a piece every 0.6 seconds, fuel first - or with Quick Fill installed, all the fuel at once, then all the ore. A kiln's wood keeps 20 back for the village. The bars it drops are picked up as loot

@@ -23,6 +23,7 @@ This page gives a short tour of each feature. Every detail of how it works is in
 ## PC Vikings (Player Character)
 
 - Each is a Viking of their village's biome - from the Meadows' rags and flint up to the Deep North's best gear, the harder the biome the likelier a strength belt and Haldor's wider and deeper pockets - and their skills rise as they use them, the way yours do (see [Who They Are](LOGIC.md#who-they-are), [Skills](LOGIC.md#skills), [Gear](LOGIC.md#gear) and [PROGRESSION.md](PROGRESSION.md))
+- They wear the game's adrenaline trinkets, each the one that suits their gear and skills best, filling with adrenaline as they fight the way yours does, shown under their health bar - more of them start with one the harder their biome, and the rest get theirs from their village (see [Trinkets and Adrenaline](LOGIC.md#trinkets-and-adrenaline))
 - They have Norse names of their own, each village has a leader, and you can rename them (see [Names](LOGIC.md#names))
 - They greet you as you arrive, talk to you and each other, remember you, and become old friends over time (see [Meeting and Talking](LOGIC.md#meeting-and-talking) and [DIALOG.md](DIALOG.md))
 - They answer your emotes - waving back, coming when you wave them over, going after an enemy you point out, sitting with you, joining your dance, toasting a won raid at the fire and more, and tamed valkyries answer a few too (see [Emotes](LOGIC.md#emotes))
@@ -55,8 +56,8 @@ This page gives a short tour of each feature. Every detail of how it works is in
 - They pick up loot and keep their chests tidy (see [Loot and Chests](LOGIC.md#loot-and-chests))
 - They cook what they hunt, and make meals at the cauldron (see [Cooking](LOGIC.md#cooking))
 - They stalk and hunt prey, forage and keep bees (see [Hunting](LOGIC.md#hunting) and [Foraging and Bees](LOGIC.md#foraging-and-bees))
-- They craft arrows, torches, tools, weapons and armor, repair and upgrade their gear, and smelt ore toward the next piece of gear the village needs (see [Crafting and Gear](LOGIC.md#crafting-and-gear) and [The Village's Goal](LOGIC.md#the-villages-goal))
-- What they can't get at home, they go out on quests for, out of sight - hunting, mining, raiding crypts and caves, killing Eikthyr and trading with Haldor for circlets, strength belts and pockets - coming home hurt, or sometimes not at all (see [Quests](LOGIC.md#quests) and [QUESTS.md](QUESTS.md))
+- They craft arrows, torches, tools, weapons, armor and trinkets, repair and upgrade their gear, and smelt ore toward the next piece of gear the village needs (see [Crafting and Gear](LOGIC.md#crafting-and-gear) and [The Village's Goal](LOGIC.md#the-villages-goal))
+- What they can't get at home, they go out on quests for, out of sight - hunting, mining, raiding crypts, caves and putrid holes, hunting the monsters whose trophies their trinkets take, killing Eikthyr and trading with Haldor for circlets, strength belts and pockets - coming home hurt, or sometimes not at all (see [Quests](LOGIC.md#quests) and [QUESTS.md](QUESTS.md))
 
 ## Growing a Village
 

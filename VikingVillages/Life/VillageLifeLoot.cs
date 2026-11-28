@@ -400,8 +400,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Has the viking take up gear among the loot it carries that's better than its own - armor, a shield or a
-		/// weapon - so it wears or wields it rather than putting it in a chest, putting it on in the piece's equip time
+		/// Has the viking take up gear among the loot it carries that's better than its own - armor, a shield, the
+		/// trinket it prefers or a weapon - so it wears or wields it rather than putting it in a chest, putting it on in the piece's equip time
 		/// the way a player does (see FoundGearDone)
 		/// </summary>
 		private void TakeUpGear()
@@ -514,14 +514,14 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether an item is gear a viking could take up - armor, a shield, a utility item like a strength belt,
-		/// or a weapon other than a torch
+		/// a trinket, or a weapon other than a torch
 		/// </summary>
 		/// <param name="item">The item</param>
 		/// <returns>True when it is</returns>
 		private static bool IsGear(ItemDrop.ItemData item)
 		{
 			ItemDrop.ItemData.ItemType type = item.m_shared.m_itemType;
-			bool armor = (type == ItemDrop.ItemData.ItemType.Helmet || type == ItemDrop.ItemData.ItemType.Chest || type == ItemDrop.ItemData.ItemType.Legs || type == ItemDrop.ItemData.ItemType.Shoulder || type == ItemDrop.ItemData.ItemType.Shield || type == ItemDrop.ItemData.ItemType.Utility);
+			bool armor = (type == ItemDrop.ItemData.ItemType.Helmet || type == ItemDrop.ItemData.ItemType.Chest || type == ItemDrop.ItemData.ItemType.Legs || type == ItemDrop.ItemData.ItemType.Shoulder || type == ItemDrop.ItemData.ItemType.Shield || type == ItemDrop.ItemData.ItemType.Utility || type == ItemDrop.ItemData.ItemType.Trinket);
 			return(armor || (item.IsWeapon() && type != ItemDrop.ItemData.ItemType.Torch));
 		}
 

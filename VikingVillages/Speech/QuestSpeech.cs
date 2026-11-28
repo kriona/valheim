@@ -66,6 +66,14 @@ namespace VikingVillages
 			{ QuestKind.RaidFrostCaves, new[] { new[] { "{with} and I go up to the frost caves in the morning.", "Take a torch. And your warmest cloak." } } },
 			{ QuestKind.HuntGreylings, new[] { new[] { "{with} and I go after greylings in the morning.", "Those little things? What for?", "Resin. The torches won't burn on wishes." } } },
 			{ QuestKind.HuntGreydwarfs, new[] { new[] { "{with} and I go into the forest after greydwarfs in the morning.", "Watch for their stones.", "And their shamans." } } },
+			{ QuestKind.RaidGreydwarfNests, new[] { new[] { "{with} and I go to break greydwarf nests in the morning.", "Then the forest will be a little quieter." } } },
+			{ QuestKind.HuntFenrings, new[] { new[] { "{with} and I go up the mountain after fenrings in the morning.", "Fenrings? They only come out under the moon.", "Then we'll wait for it." } } },
+			{ QuestKind.HuntGolems, new[] { new[] { "{with} and I go after a stone golem in the morning.", "Take a mace. Swords won't do much against stone." } } },
+			{ QuestKind.HuntSeekers, new[] { new[] { "{with} and I go into the mist after seekers in the morning.", "Keep a wisp close. You won't see them coming." } } },
+			{ QuestKind.RaidPutridHoles, new[] { new[] { "{with} and I go down a putrid hole in the morning.", "Where the Morgen sleep? Don't wake them.", "We mean to." } } },
+			{ QuestKind.HuntLavaBlobs, new[] { new[] { "{with} and I go after lava blobs in the morning.", "Keep your boots off the lava." } } },
+			{ QuestKind.HuntJotnar, new[] { new[] { "{with} and I go after the jotnar in the morning.", "The Hexen too?", "The Hexen most of all." } } },
+			{ QuestKind.HuntMoles, new[] { new[] { "{with} and I go after the eyeless ones in the morning.", "They hear you before you see them." } } },
 			{ QuestKind.None, new[] { new[] { "{with} and I set out at first light.", "Then get some sleep while you can." }, new[] { "I'm off in the morning, {name}.", "Mind you come back in one piece." } } }
 		};
 
@@ -93,6 +101,14 @@ namespace VikingVillages
 			{ QuestKind.RaidFrostCaves, new[] { new[] { "The frost caves tomorrow, {name}.", "Cultists, wolves and bats. I can hardly wait." } } },
 			{ QuestKind.HuntGreylings, new[] { new[] { "Greylings tomorrow, {name}. Mind they don't steal your boots.", "They can have the boots. We want their resin." } } },
 			{ QuestKind.HuntGreydwarfs, new[] { new[] { "Greydwarfs tomorrow, {name}. They throw stones.", "Then we'll keep our shields up." } } },
+			{ QuestKind.RaidGreydwarfNests, new[] { new[] { "Nests tomorrow, {name}. Break them fast or they keep coming.", "Then we'll swing first." } } },
+			{ QuestKind.HuntFenrings, new[] { new[] { "Fenrings tomorrow night, {name}. Have you heard them howl?", "I'd rather not hear it up close." } } },
+			{ QuestKind.HuntGolems, new[] { new[] { "A stone golem tomorrow, {name}.", "Hit it until it stops moving. That's the plan." } } },
+			{ QuestKind.HuntSeekers, new[] { new[] { "Seekers tomorrow, {name}. Have you a wisp?", "And a strong stomach for those mandibles." } } },
+			{ QuestKind.RaidPutridHoles, new[] { new[] { "The putrid hole tomorrow, {name}. Can you stand the stench?", "I'll breathe through my mouth." } } },
+			{ QuestKind.HuntLavaBlobs, new[] { new[] { "Lava blobs tomorrow, {name}. Don't let one burst on you.", "Then I'll hit it from as far off as I can." } } },
+			{ QuestKind.HuntJotnar, new[] { new[] { "The jotnar tomorrow, {name}. Giants, every one.", "The bigger they are, the more there is to hit." } } },
+			{ QuestKind.HuntMoles, new[] { new[] { "Eyeless ones tomorrow, {name}. Tread lightly.", "They'll hear my knees creak anyway." } } },
 			{ QuestKind.None, new[] { new[] { "Ready for the morning, {name}?", "As ready as I'll ever be." }, new[] { "Have you packed for the morning, {name}?", "Food, a torch and a sharp edge.", "That'll do." } } }
 		};
 
@@ -120,6 +136,14 @@ namespace VikingVillages
 			{ QuestKind.RaidFrostCaves, new[] { new[] { "Up to the frost caves in the morning, {name}?", "Past the snow line, at first light." } } },
 			{ QuestKind.HuntGreylings, new[] { new[] { "Off after greylings in the morning, {name}?", "The torches are thirsty for resin." } } },
 			{ QuestKind.HuntGreydwarfs, new[] { new[] { "Into the forest after greydwarfs tomorrow, {name}?", "Their resin keeps our torches burning." } } },
+			{ QuestKind.RaidGreydwarfNests, new[] { new[] { "Breaking nests in the morning, {name}?", "Their ancient seeds are what we're after." } } },
+			{ QuestKind.HuntFenrings, new[] { new[] { "Fenrings, {name}? Up the mountain at night?", "Their trophy won't come any other way." } } },
+			{ QuestKind.HuntGolems, new[] { new[] { "A stone golem, {name}? You're sure?", "Its trophy is for a trinket. And its crystals for luck." } } },
+			{ QuestKind.HuntSeekers, new[] { new[] { "Into the mist after seekers in the morning, {name}?", "Their mandibles are wanted at the forge." } } },
+			{ QuestKind.RaidPutridHoles, new[] { new[] { "A putrid hole in the morning, {name}?", "There are molten cores down there, if the Morgen let us take them." } } },
+			{ QuestKind.HuntLavaBlobs, new[] { new[] { "Off after lava blobs in the morning, {name}?", "We need their sulfur." } } },
+			{ QuestKind.HuntJotnar, new[] { new[] { "The jotnar in the morning, {name}?", "The Hexen spin Nornathread. We need it." } } },
+			{ QuestKind.HuntMoles, new[] { new[] { "Eyeless ones in the morning, {name}?", "Their claws are long, and we need them." } } },
 			{ QuestKind.None, new[] { new[] { "Off at first light, {name}?", "At first light." }, new[] { "Come back to us, {name}.", "I mean to." } } }
 		};
 
@@ -147,6 +171,14 @@ namespace VikingVillages
 			{ QuestKind.RaidFrostCaves, new[] { new[] { "{away} will go up into the frost caves come morning.", "Colder than the mountain itself, they say." } } },
 			{ QuestKind.HuntGreylings, new[] { new[] { "{away} will go after greylings come morning.", "Good. The torches are burning low." } } },
 			{ QuestKind.HuntGreydwarfs, new[] { new[] { "{away} will go after greydwarfs come morning.", "The forest is full of them. They won't have to look far." } } },
+			{ QuestKind.RaidGreydwarfNests, new[] { new[] { "{away} will break greydwarf nests come morning.", "Good. Fewer greydwarfs at the fence." } } },
+			{ QuestKind.HuntFenrings, new[] { new[] { "{away} will go after fenrings come morning.", "And stay out until the moon's up. I don't like it." } } },
+			{ QuestKind.HuntGolems, new[] { new[] { "{away} will hunt a stone golem come morning.", "A mountain that walks. And they want to fight it." } } },
+			{ QuestKind.HuntSeekers, new[] { new[] { "{away} will go into the mist after seekers come morning.", "I hope they come back with all their limbs." } } },
+			{ QuestKind.RaidPutridHoles, new[] { new[] { "{away} will go down a putrid hole come morning.", "We'll smell them before we see them when they're back." } } },
+			{ QuestKind.HuntLavaBlobs, new[] { new[] { "{away} will hunt lava blobs come morning.", "I'll have water ready for the burns." } } },
+			{ QuestKind.HuntJotnar, new[] { new[] { "{away} will go after the jotnar come morning.", "Giants. As if the cold weren't enough." } } },
+			{ QuestKind.HuntMoles, new[] { new[] { "{away} will hunt eyeless ones come morning.", "Better them than me. Those claws." } } },
 			{ QuestKind.None, new[] { new[] { "{away} will be off at first light.", "Then we'll have their work to do as well." }, new[] { "Come morning, {away} will be gone, {name}.", "Let's give them a good meal tonight." } } }
 		};
 
@@ -174,6 +206,14 @@ namespace VikingVillages
 			{ QuestKind.RaidFrostCaves, new[] { "I'm off to raid the frost caves at first light, {player}." } },
 			{ QuestKind.HuntGreylings, new[] { "I'm off to hunt greylings for resin at first light, {player}. The torches need it." } },
 			{ QuestKind.HuntGreydwarfs, new[] { "I'm off into the forest after greydwarfs at first light, {player}. We need their resin." } },
+			{ QuestKind.RaidGreydwarfNests, new[] { "I'm off to break greydwarf nests at first light, {player}. We need their ancient seeds." } },
+			{ QuestKind.HuntFenrings, new[] { "I'm off up the mountain after fenrings in the morning, {player}." } },
+			{ QuestKind.HuntGolems, new[] { "I'm going after a stone golem at first light, {player}. Wish me a strong arm." } },
+			{ QuestKind.HuntSeekers, new[] { "I'm off into the mist after seekers in the morning, {player}." } },
+			{ QuestKind.RaidPutridHoles, new[] { "I'm going down a putrid hole for molten cores at first light, {player}." } },
+			{ QuestKind.HuntLavaBlobs, new[] { "I'm off to hunt lava blobs for sulfur in the morning, {player}." } },
+			{ QuestKind.HuntJotnar, new[] { "I'm going after the jotnar at first light, {player}. The Hexen first." } },
+			{ QuestKind.HuntMoles, new[] { "I'm off to hunt eyeless ones for their claws in the morning, {player}." } },
 			{ QuestKind.None, new[] { "I'm off at first light, {player}.", "{with} and I set out in the morning, {player}." } }
 		};
 
@@ -201,6 +241,14 @@ namespace VikingVillages
 			{ QuestKind.RaidFrostCaves, new[] { "{away} will raid the frost caves in the morning, {player}." } },
 			{ QuestKind.HuntGreylings, new[] { "{away} will hunt greylings for resin in the morning, {player}." } },
 			{ QuestKind.HuntGreydwarfs, new[] { "{away} will hunt greydwarfs for resin in the morning, {player}." } },
+			{ QuestKind.RaidGreydwarfNests, new[] { "{away} will break greydwarf nests in the morning, {player}." } },
+			{ QuestKind.HuntFenrings, new[] { "{away} will go up the mountain after fenrings in the morning, {player}." } },
+			{ QuestKind.HuntGolems, new[] { "{away} will hunt a stone golem in the morning, {player}." } },
+			{ QuestKind.HuntSeekers, new[] { "{away} will go into the mist after seekers in the morning, {player}." } },
+			{ QuestKind.RaidPutridHoles, new[] { "{away} will go down a putrid hole in the morning, {player}." } },
+			{ QuestKind.HuntLavaBlobs, new[] { "{away} will hunt lava blobs for sulfur in the morning, {player}." } },
+			{ QuestKind.HuntJotnar, new[] { "{away} will go after the jotnar in the morning, {player}." } },
+			{ QuestKind.HuntMoles, new[] { "{away} will hunt eyeless ones in the morning, {player}." } },
 			{ QuestKind.None, new[] { "{away} will be off at first light, {player}.", "{away} will be away on a quest come morning, {player}." } }
 		};
 
@@ -240,6 +288,14 @@ namespace VikingVillages
 			{ QuestKind.RaidFrostCaves, new[] { new[] { "{away} went up into the frost caves.", "Cultists and wolves in the dark. I hope they took a torch." }, new[] { "The frost caves are colder than the mountain itself, {name}.", "Then let's hope {away} wrapped up warm." } } },
 			{ QuestKind.HuntGreylings, new[] { new[] { "{away} went after greylings for resin.", "Better than sitting in the dark." }, new[] { "How much trouble can a greyling be, {name}?", "Ask {away} when they're back." } } },
 			{ QuestKind.HuntGreydwarfs, new[] { new[] { "{away} went into the forest after greydwarfs.", "For resin, they said. And their eyes." }, new[] { "Greydwarfs never come alone, {name}.", "Neither did {away}." } } },
+			{ QuestKind.RaidGreydwarfNests, new[] { new[] { "{away} went to break greydwarf nests.", "For ancient seeds, they said." }, new[] { "A nest keeps spitting greydwarfs until it's broken, {name}.", "Then I hope {away} swings hard." } } },
+			{ QuestKind.HuntFenrings, new[] { new[] { "{away} went up the mountain after fenrings.", "At night? Under the moon?", "That's when they come out." }, new[] { "Hear that howling, {name}?", "I hope it's the fenrings and not {away}." } } },
+			{ QuestKind.HuntGolems, new[] { new[] { "{away} went after a stone golem.", "A golem? With what, a hammer?", "A big one, I hope." }, new[] { "The mountain shook just now, {name}.", "That'll be {away} and the golem." } } },
+			{ QuestKind.HuntSeekers, new[] { new[] { "{away} went into the mist after seekers.", "Those things with too many legs?", "And mandibles, they said." }, new[] { "Can you see anything in that mist, {name}?", "No. I hope {away} can." } } },
+			{ QuestKind.RaidPutridHoles, new[] { new[] { "{away} went down a putrid hole.", "With a Morgen in it?", "For molten cores, they said." }, new[] { "I can smell the Ashlands from here, {name}.", "Wait until {away} gets back." } } },
+			{ QuestKind.HuntLavaBlobs, new[] { new[] { "{away} went after lava blobs for sulfur.", "They burst, you know.", "They know." }, new[] { "Sulfur stinks, {name}.", "Then the chests will stink when {away} is back." } } },
+			{ QuestKind.HuntJotnar, new[] { new[] { "{away} went after the jotnar.", "The giants of the north?", "And their witches, the Hexen." }, new[] { "Nornathread, {name}. Spun by the Hexen themselves.", "And {away} means to take it from them." } } },
+			{ QuestKind.HuntMoles, new[] { new[] { "{away} went after the eyeless ones.", "For their claws, they said." }, new[] { "How does something with no eyes find you, {name}?", "Ask {away}. They'll know by now." } } },
 			{ QuestKind.None, new[] { new[] { "Any word from {away}?", "Not yet. They'll be back {when}." }, new[] { "It's quiet without {away}, {name}.", "Too quiet. I'll be glad when they're back." } } }
 		};
 
@@ -267,6 +323,14 @@ namespace VikingVillages
 			{ QuestKind.RaidFrostCaves, new[] { "{away} went raiding the frost caves, {player}. Up past the snow line." } },
 			{ QuestKind.HuntGreylings, new[] { "{away} went hunting greylings for resin, {player}. For the torches." } },
 			{ QuestKind.HuntGreydwarfs, new[] { "{away} went into the forest after greydwarfs, {player}. The torches need their resin." } },
+			{ QuestKind.RaidGreydwarfNests, new[] { "{away} went to break greydwarf nests, {player}. For their ancient seeds." } },
+			{ QuestKind.HuntFenrings, new[] { "{away} went up the mountain after fenrings, {player}." } },
+			{ QuestKind.HuntGolems, new[] { "{away} went after a stone golem, {player}. A walking mountain." } },
+			{ QuestKind.HuntSeekers, new[] { "{away} went into the mist after seekers, {player}." } },
+			{ QuestKind.RaidPutridHoles, new[] { "{away} went down a putrid hole for molten cores, {player}." } },
+			{ QuestKind.HuntLavaBlobs, new[] { "{away} went hunting lava blobs for sulfur, {player}." } },
+			{ QuestKind.HuntJotnar, new[] { "{away} went after the jotnar, {player}. For the Hexen's Nornathread." } },
+			{ QuestKind.HuntMoles, new[] { "{away} went hunting eyeless ones, {player}. For their long claws." } },
 			{ QuestKind.None, new[] { "{away} went out on a quest, {player}. Back {when}, they said.", "We're short-handed until {away} gets back, {player}." } }
 		};
 
@@ -294,6 +358,14 @@ namespace VikingVillages
 			{ QuestKind.RaidFrostCaves, new[] { new[] { "The frost caves were full of cultists, {name}. {with} took on the worst of them.", "Was it worth it?", "Red jute, crystals and a chill I can't shake." }, new[] { "Bats everywhere in those caves, {name}.", "Better bats than fenrings.", "There were those too." } } },
 			{ QuestKind.HuntGreylings, new[] { new[] { "Greylings everywhere, {name}. {with} kept count.", "And the resin?", "Enough to keep the torches lit." }, new[] { "Those little things bite, {name}.", "Then I hope the resin was worth it." } } },
 			{ QuestKind.HuntGreydwarfs, new[] { new[] { "We broke a whole pack of greydwarfs, {name}. {with} took down the shaman.", "Any resin?", "Plenty." }, new[] { "Stones bounced off my shield all day, {name}.", "But the torches will burn tonight." } } },
+			{ QuestKind.RaidGreydwarfNests, new[] { new[] { "We broke the nests, {name}. {with} smashed the last one.", "And the seeds?", "Ancient ones. Every nest had one." }, new[] { "Greydwarfs kept crawling out until the nest fell, {name}.", "Then it's good you broke it." } } },
+			{ QuestKind.HuntFenrings, new[] { new[] { "Fenrings, {name}! {with} and I fought them under the moon.", "And you're still in one piece?", "Mostly." }, new[] { "I'll hear that howling in my sleep, {name}.", "At least you're home to sleep." } } },
+			{ QuestKind.HuntGolems, new[] { new[] { "We broke a stone golem, {name}. {with} hit it until it crumbled.", "And it didn't crush you?", "Not quite." }, new[] { "My arms are still ringing from that golem, {name}.", "Stone doesn't bruise. You do." } } },
+			{ QuestKind.HuntSeekers, new[] { new[] { "Seekers everywhere in that mist, {name}. {with} kept them off my back.", "Did you get the mandibles?", "Still twitching." }, new[] { "I keep hearing clicking, {name}.", "That's just the fire.", "I hope so." } } },
+			{ QuestKind.RaidPutridHoles, new[] { new[] { "We went down a putrid hole, {name}. {with} faced the Morgen.", "And the molten cores?", "Still warm." }, new[] { "I'll never get that smell out of my clothes, {name}.", "Then sleep downwind." } } },
+			{ QuestKind.HuntLavaBlobs, new[] { new[] { "The lava blobs burst all over us, {name}. {with} got the worst of it.", "But you got the sulfur?", "And the burns." }, new[] { "Everything smells of sulfur, {name}.", "Then it was a good hunt." } } },
+			{ QuestKind.HuntJotnar, new[] { new[] { "We fought the jotnar, {name}. {with} brought down a Hexen.", "And her thread?", "Nornathread, as much as she had." }, new[] { "The jotnar are bigger up close, {name}.", "They always are." } } },
+			{ QuestKind.HuntMoles, new[] { new[] { "The eyeless ones came up out of the snow, {name}. {with} was ready.", "And their claws?", "Long enough to dig a cellar." }, new[] { "They knew where we were the whole time, {name}.", "But you came home anyway." } } },
 			{ QuestKind.None, new[] { new[] { "We made it back, {name}.", "In one piece?", "Mostly." }, new[] { "{with} and I are home.", "And not empty-handed, I see." } } }
 		};
 
@@ -321,6 +393,14 @@ namespace VikingVillages
 			{ QuestKind.RaidFrostCaves, new[] { "We raided a frost cave, {player}! {with} and I brought back red jute and crystals." } },
 			{ QuestKind.HuntGreylings, new[] { "We brought back resin from the greylings, {player}. {with} got more of them than I did." } },
 			{ QuestKind.HuntGreydwarfs, new[] { "We hunted greydwarfs in the forest, {player}. {with} and I brought back resin for the torches." } },
+			{ QuestKind.RaidGreydwarfNests, new[] { "We broke greydwarf nests, {player}. {with} and I brought back their ancient seeds." } },
+			{ QuestKind.HuntFenrings, new[] { "We hunted fenrings under the moon, {player}! {with} and I made it back." } },
+			{ QuestKind.HuntGolems, new[] { "We brought down a stone golem, {player}! {with} struck the last blow." } },
+			{ QuestKind.HuntSeekers, new[] { "We hunted seekers in the mist, {player}. {with} and I brought back their mandibles." } },
+			{ QuestKind.RaidPutridHoles, new[] { "We raided a putrid hole, {player}. {with} and I brought back molten cores." } },
+			{ QuestKind.HuntLavaBlobs, new[] { "We hunted lava blobs, {player}. {with} and I brought back sulfur, and burns to show for it." } },
+			{ QuestKind.HuntJotnar, new[] { "We fought the jotnar, {player}! {with} and I brought back Nornathread." } },
+			{ QuestKind.HuntMoles, new[] { "We hunted the eyeless ones, {player}. {with} and I brought back their long claws." } },
 			{ QuestKind.None, new[] { "We're back, {player}! {with} and I didn't come home empty-handed.", "Home again, {player}. It was a long trip." } }
 		};
 

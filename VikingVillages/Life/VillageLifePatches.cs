@@ -242,6 +242,23 @@ namespace VikingVillages
 	}
 
 	/// <summary>
+	/// Shows a viking's adrenaline under its health bar (see VikingAdrenalineBar)
+	/// </summary>
+	[HarmonyPatch(typeof(EnemyHud), nameof(EnemyHud.UpdateHuds))]
+	public static class VikingAdrenalineBarPatch
+	{
+		/// <summary>
+		/// Shows the adrenaline once the game has updated its health bars
+		/// </summary>
+		/// <param name="__instance">The game's health bars</param>
+		/// <param name="dt">Seconds since the last update</param>
+		private static void Postfix(EnemyHud __instance, float dt)
+		{
+			VikingAdrenalineBar.AfterUpdate(__instance, dt);
+		}
+	}
+
+	/// <summary>
 	/// Notes the local player in the world as they spawn, so no viking takes their name
 	/// </summary>
 	[HarmonyPatch(typeof(Player), nameof(Player.OnSpawned))]

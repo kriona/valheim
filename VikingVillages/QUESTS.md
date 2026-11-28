@@ -43,6 +43,14 @@ Vikings is how many go - the second number from the Plains on - and up to how ma
 | Hunt goblins | Plains | 3 PC, up to 5 | A blast furnace and a kiln | The nearest fuling villages | 20 min | 16 h | A fight - see [Fights](#fights) | See [Fulings](#fulings) |
 | Hunt greylings | Meadows | 2 PC | | Ground of the Meadows, at least 150 m away when it's the village's own | 10 min | 8 h | A fight - see [Fights](#fights) | See [Greylings](#greylings) |
 | Hunt greydwarfs | Black Forest | 2 PC, 3 PC from the Plains | | Ground of the Black Forest, at least 150 m away when it's the village's own | 10 min | 8 h | A fight - see [Fights](#fights) | See [Greydwarfs](#greydwarfs) |
+| Raid greydwarf nests | Black Forest | 2 PC, 3 PC from the Plains | | Ground of the Black Forest, at least 150 m away when it's the village's own | 10 min | 8 h | A fight - see [Fights](#fights) | See [Greydwarf nests](#greydwarf-nests) |
+| Hunt fenrings | Mountains | 2 PC, 3 PC from the Plains | | Ground of the Mountains, at least 150 m away when it's the village's own | 15 min | 12 h | A fight - see [Fights](#fights) | See [Fenrings](#fenrings) |
+| Hunt stone golems | Mountains | 3 PC, up to 4 | | Ground of the Mountains, at least 150 m away when it's the village's own | 15 min | 12 h | A fight - see [Fights](#fights) | See [Stone golems](#stone-golems) |
+| Hunt seekers | Mistlands | 3 PC, up to 4 | | Ground of the Mistlands, at least 150 m away when it's the village's own | 15 min | 12 h | A fight - see [Fights](#fights) | See [Seekers](#seekers) |
+| Raid putrid holes | Ashlands | 3 PC, up to 4 | A torch or circlet | The nearest putrid holes | 20 min | 16 h | A fight - see [Fights](#fights) | See [Putrid holes](#putrid-holes) |
+| Hunt lava blobs | Ashlands | 2 PC, 3 PC from the Plains | | Ground of the Ashlands, at least 150 m away when it's the village's own | 10 min | 8 h | A fight - see [Fights](#fights) | See [Lava blobs](#lava-blobs) |
+| Hunt the jotnar | Deep North | 3 PC, up to 4 | | Ground of the Deep North, at least 150 m away when it's the village's own | 20 min | 16 h | A fight - see [Fights](#fights) | See [The jotnar](#the-jotnar) |
+| Hunt eyeless ones | Deep North | 2 PC, 3 PC from the Plains | | Ground of the Deep North, at least 150 m away when it's the village's own | 15 min | 12 h | A fight - see [Fights](#fights) | See [Eyeless ones](#eyeless-ones) |
 | Kill Eikthyr | Meadows | 2 PC | 2 deer trophies, which they leave on his altar to summon him - hunted for first when the village has fewer | Eikthyr's altar | 5 min, or as long as the fight takes when that's longer | 4 h | A fight - see [Fights](#fights) | See [Eikthyr](#eikthyr) |
 | Find bees | Meadows | 1 - NPC first, then PC | Fewer than 6 beehives in the village | Ground of the Meadows | 10 min | 8 h | 15% | See [Bees](#bees) |
 | Sell treasure | Meadows | 2 - 1 PC and 1 NPC, or 2 PC when the village has no NPC to spare, and never 2 NPC | | Whichever trader they get to soonest of those the village can sell to - Hildir from the Meadows on, Haldor from the Black Forest on and the Bog Witch from the Swamp on | 2 min | 1 h 36 min | 5% | See [Traders](#traders) |
@@ -120,6 +128,12 @@ A hunt for an item the village's next gear needs, like deer hide, takes only the
   - Feathers - 24 in the Meadows, the Black Forest and the Plains, and about 17 in the Ashlands, with volture meat, eggs and trophies besides
 - Wolf pelts, from the Mountains on - 8 wolves, as for food above
 - Lox pelts, from the Plains on - 3 lox, as for food above
+- What the trinkets their Vikings wear take (see [Trinkets and Adrenaline](LOGIC.md#trinkets-and-adrenaline)), each trophy as often as it drops for you, so a village after one may hunt again and again:
+  - Leech trophies, from the Swamp on - 8 leeches, shot from the bank: 0.8 leech trophies and 8 bloodbags
+  - Wolf fangs, from the Mountains on - 8 wolves, as for food above
+  - Lox trophies, from the Plains on - 3 lox, as for food above: 0.3 lox trophies
+  - Scale hide, from the Mistlands on - 8 hares, as for food above
+  - Moose trophies, from the Deep North on - 4 moose: 0.4 moose trophies, with 20 moose meat and 10 moose hide and sinew
 
 ### Foraging
 
@@ -292,6 +306,76 @@ Selling treasure, the first of them takes along the village's amber, amber pearl
 - Buying circlets and belts - the first of them, an NPC Viking when one went, takes along every coin and piece of treasure in the chests and buys as many as it pays for of what the trip is for, circlets first, then belts. Home again, they hand them out - one each to the Vikings of the village who lack them, PC Vikings first, themselves among them when they lack one too - and bring home the coins left over. One with no one to give it to goes in a chest, where a Viking who lacks it takes it up. A Viking who gets a circlet wears it in place of a torch, and one who gets a belt puts it on, or carries it in their pack in the Mistlands, where their wisp light takes its slot
 - Buying wider or deeper pockets - each Viking it buys them for takes along a share of the coins and treasure in the chests that pays for theirs - coins first, with treasure making up what's short, a piece never split - and comes home with a row more in their inventory, wider pockets the 5th row and deeper pockets the 6th, and the coins left over. Deeper pockets only go on top of wider ones, so a Viking without wider pockets gets those first
 
+### Greydwarf Nests
+
+What 2 greydwarf nests, 3 greydwarfs, a greydwarf shaman and half a greydwarf brute for each of them drop, at least 1 brute - every creature fought (see [Fights](#fights)), and each nest broken for the ancient seed it drops, which Heart of the Forest takes 5 of. The numbers are for 2 Vikings, with 4 nests, 6 greydwarfs, 2 shamans and a brute.
+
+- Ancient seeds - 4
+- Greydwarf shaman trophy - 0.2
+- And what the greydwarfs drop, as for [Greydwarfs](#greydwarfs)
+
+### Fenrings
+
+What a fenring for each of them drops - every one fought (see [Fights](#fights)). The numbers are for 2 Vikings, with 2 fenrings.
+
+- Wolf fangs - 3
+- Fenring trophy - 0.2
+
+### Stone Golems
+
+What a third of a stone golem for each of them drops, at least 1 golem - fought (see [Fights](#fights)). The numbers are for 3 Vikings, with 1 golem.
+
+- Crystals - 10
+- Stone - 7.5
+- Stone golem trophy - 1 in 20
+
+### Seekers
+
+What 2 seekers and half a seeker soldier for each of them drop, at least 1 soldier - every one fought (see [Fights](#fights)). The numbers are for 3 Vikings, with 6 seekers and 1.5 soldiers.
+
+- Carapace - 13.5
+- Bug meat - 11
+- Mandibles - 2.3
+- Seeker trophy - 0.3
+- Seeker soldier trophy - 1 in 13
+
+### Putrid Holes
+
+What a third of a Morgen for each of them drops, at least 1 - fought (see [Fights](#fights)) - and a molten core stand each, picked for its core. The numbers are for 3 Vikings, with 1 Morgen and 3 stands.
+
+- Molten cores - 3
+- Morgen sinew - 1.5
+- Morgen heart - 0.8
+- Morgen trophy - 1 in 20
+
+### Lava Blobs
+
+What 4 lava blobs for each of them drop - every one fought (see [Fights](#fights)). The numbers are for 2 Vikings, with 8 blobs.
+
+- Sulfur - 12
+- Proustite powder - 12
+- Lava blob trophy - 0.8
+
+### The Jotnar
+
+What a Hexen and half a Krigen for each of them drop, at least 1 Krigen - every one fought (see [Fights](#fights)). The numbers are for 3 Vikings, with 3 Hexen and 1.5 Krigen.
+
+- Nornathread - 6
+- Leather straps - 3
+- Hexen trophy - 0.3
+- Bloodgold keys - 0.3
+- Memorial coal - 0.3
+- Krigen trophy - 0.15
+- And now and then a mold of Hexen or Krigen armor
+
+### Eyeless Ones
+
+What 2 eyeless ones for each of them drop - every one fought (see [Fights](#fights)). The numbers are for 2 Vikings, with 4 eyeless ones.
+
+- Long claws - 6
+- Mold keys - 2
+- Eyeless one trophy - 0.4
+
 ## How Hurt They Come Home
 
 The quests that kill creatures are worked out as fights, by the Vikings' own gear - see [Fights](#fights). Each of the other tables goes by the biome a Viking's gear comes from - the quest's own biome and the two after it - and for the fewest and the most of them that go, like "2:" and "3:", gives the harm a Viking takes, how much of their health is still missing when they get home ("hurt after"), and their chance of dying out there. A Viking's harm doubles for each biome the quest is harder than their gear and halves for each easier, and goes down with more of them along - rounded down to a whole percent, so far easier quests do none. The tables are for Vikings at their least max health (see [LOGIC.md](LOGIC.md#eating)), or in a fight at the health shown - the harm is health they lose, so a Viking fed better than that loses a smaller share of their health. Their harm is spread over their time at the work, and their food heals them through it and on the way home the way it does at home - its healing every 10 seconds, while they're below their max health - so a Viking with good food comes home with little of it left and one who went hungry with all of it. The "hurt after" columns are for a Viking who heals 70% of it on the way home. One who falls below a quarter of their health drinks a healing potion if they took one. Harm past what they have leaves them at 10% of their health. The hunts are for a full day's hunting - 8 prey's time - and go by the biome they hunt in, for the fewest and most hunters a village of that biome sends.
@@ -300,12 +384,13 @@ A Viking can die on a quest, though it's rare: 7.5% for the square of the share 
 
 ### Fights
 
-A quest that kills creatures - raiding sunken crypts, burial chambers and frost caves, hunting ghosts, trolls, fulings, greylings and greydwarfs, and killing Eikthyr - works out the fight as it sets out. They fight every creature they bring home the drops of, as many as [What They Bring Back](#what-they-bring-back) lists for each of them - like 3 draugr, half a draugr elite and a blob each in a sunken crypt. The fight goes by each creature's own health, resistances and attacks and each Viking's weapons, skills, armor, shield and health:
+A quest that kills creatures - raiding sunken crypts, burial chambers, frost caves, greydwarf nests and putrid holes, hunting ghosts, trolls, fulings, greylings, greydwarfs, fenrings, stone golems, seekers, lava blobs, the jotnar and eyeless ones, and killing Eikthyr - works out the fight as it sets out. They fight every creature they bring home the drops of, as many as [What They Bring Back](#what-they-bring-back) lists for each of them - like 3 draugr, half a draugr elite and a blob each in a sunken crypt. The fight goes by each creature's own health, resistances and attacks and each Viking's weapons, skills, armor, shield and health:
 
-- The creatures come at them a few at a time, one of each kind in turn: the dead of a crypt or burial chamber and greylings in twos, a frost cave's beasts and cultists, fulings and greydwarfs in threes, and trolls and Eikthyr alone. The Vikings bring down one at a time while the rest keep attacking
+- The creatures come at them a few at a time, one of each kind in turn: the dead of a crypt or burial chamber, greylings, lava blobs, the jotnar and eyeless ones in twos, a frost cave's beasts and cultists, fulings, greydwarfs, at their nests too, and seekers in threes, and trolls, fenrings, stone golems, Morgen and Eikthyr alone. The Vikings bring down one at a time while the rest keep attacking
 - Each Viking swings every 1.6 seconds with whatever hits the creature hardest through its resistances - their best melee weapon, their bow at 60% of its damage since it shoots more slowly, or their fists when they have neither - scaled by their skill with it the way yours is, as hard as yours would hit, and 75% of their swings land
 - Each creature uses each of its attacks as often as its own interval between them lets it, never more than once every 2 seconds, and 60% of them land. A creature that spawns with one of a few weapons, like a draugr's axe or bow, is weighed by the chance it has each. An attack that strikes all around, like Eikthyr's stomp or a blob's, hits every Viking, and the rest go to the strongest more - each Viking draws them by the square of how many of its hits they could take, their health over what a hit deals them through their shield and armor, so the strongest steps in front, losing a bigger share of their health to spare the rest: a Viking who could take twice as many hits draws 4 times as many, so one from a harder biome than the village's keeps the others on the quest safer. Alike Vikings share them evenly, and one a hit can't hurt at all draws every one of them. Poison, fire and spirit damage harm over time, and a new dose only takes the place of the last, so each attack's lands once at most
 - A Viking with a shield blocks half the hits that land, which go through its block power first, the way a block does for you - and every hit then goes through their armor, the way yours does. The world's player and enemy damage rates scale both sides' hits, and every creature counts as one with no stars
+- A Viking's trinket counts for the share of the fight its effect would be running, filling at about one adrenaline a second - a hit landed or blocked each second - so Iron Brooch, with 30 seconds of effect for 65 adrenaline, runs about a third of it: its 50 heal counts once, as 50 more health, and its 20 armor, a resistance's share of damage taken off and a damage or skill bonus for the weapon they fight with count for that share (see [Trinkets and Adrenaline](LOGIC.md#trinkets-and-adrenaline))
 - The work there takes as long as the fight when that's longer than the quest's own, and a fight that would never end stops at half an hour. What it harms them by comes home the same as any quest's harm, and their chance of dying out there goes by it the same way - as a share of their max health on the quest, from the food they eat out there
 
 The numbers below are for Vikings alike, at the middle of their biome's skills - 10 in the Meadows, 19 in the Black Forest, 31 in the Swamp, 44 in the Mountains and 56 in the Plains - blocking at the same skill. Fight is how long it takes in all.

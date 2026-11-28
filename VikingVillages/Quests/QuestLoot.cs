@@ -178,6 +178,22 @@ namespace VikingVillages
 					return(new List<LootSource> { new LootSource("Greyling", 8f, 8, true) });
 				case QuestKind.HuntGreydwarfs:
 					return(new List<LootSource> { new LootSource("Greydwarf", 4f, 4, true), new LootSource("Greydwarf_Shaman", 1f, 1, true), new LootSource("Greydwarf_Elite", 0.5f, 1, true) });
+				case QuestKind.RaidGreydwarfNests:
+					return(new List<LootSource> { new LootSource("Spawner_GreydwarfNest", 2f, 2, false), new LootSource("Greydwarf", 3f, 3, true), new LootSource("Greydwarf_Shaman", 1f, 1, true), new LootSource("Greydwarf_Elite", 0.5f, 1, true) });
+				case QuestKind.HuntFenrings:
+					return(new List<LootSource> { new LootSource("Fenring", 1f, 1, true) });
+				case QuestKind.HuntGolems:
+					return(new List<LootSource> { new LootSource("StoneGolem", 0.34f, 1, true) });
+				case QuestKind.HuntSeekers:
+					return(new List<LootSource> { new LootSource("Seeker", 2f, 2, true), new LootSource("SeekerBrute", 0.5f, 1, true) });
+				case QuestKind.RaidPutridHoles:
+					return(new List<LootSource> { new LootSource("Morgen", 0.34f, 1, true), new LootSource("Pickable_MoltenCoreStand", 1f, 1, false) });
+				case QuestKind.HuntLavaBlobs:
+					return(new List<LootSource> { new LootSource("BlobLava", 4f, 4, true) });
+				case QuestKind.HuntJotnar:
+					return(new List<LootSource> { new LootSource("JotunWitch", 1f, 1, true), new LootSource("JotunWarrior", 0.5f, 1, true) });
+				case QuestKind.HuntMoles:
+					return(new List<LootSource> { new LootSource("ElakingMole", 2f, 2, true) });
 				default:
 					return(new List<LootSource>());
 			}

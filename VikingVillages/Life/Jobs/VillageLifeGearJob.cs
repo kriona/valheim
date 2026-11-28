@@ -79,16 +79,22 @@ namespace VikingVillages
 
 		/// <summary>
 		/// The kinds of gear a viking crafts for itself, in the order it crafts them - a melee weapon, a bow or crossbow, a
-		/// shield, then armor for its chest, legs, head and shoulders
+		/// shield, armor for its chest, legs, head and shoulders, then the trinket it prefers (see TrinketKind)
 		/// </summary>
-		private static readonly string[] CraftedGearKinds = { "melee", "ranged", "Shield", "Chest", "Legs", "Helmet", "Shoulder" };
+		private static readonly string[] CraftedGearKinds = { "melee", "ranged", "Shield", "Chest", "Legs", "Helmet", "Shoulder", TrinketKind };
 
 		/// <summary>
-		/// Finds a weapon, armor or a shield for the viking to craft - any the game has a recipe for that it would take up
-		/// over its own (see VikingCore.WouldTakeUp), when the village has a station of the recipe's level and its chests
-		/// hold everything it takes, wood included, so it never goes out gathering for it - the best of each kind it can
-		/// make, in the order of CraftedGearKinds, one viking of the village arming itself at a time. It takes the piece
-		/// up once it's crafted
+		/// The kind of gear a trinket is - one a viking crafts only while it wears none, and that its village works
+		/// toward only once no viking has other gear to work toward (see PickGoal)
+		/// </summary>
+		private const string TrinketKind = "Trinket";
+
+		/// <summary>
+		/// Finds a weapon, armor, a shield or a trinket for the viking to craft - any the game has a recipe for that it
+		/// would take up over its own (see VikingCore.WouldTakeUp), a trinket only while it wears none, when the village
+		/// has a station of the recipe's level and its chests hold everything it takes, wood included, so it never goes
+		/// out gathering for it - the best of each kind it can make, in the order of CraftedGearKinds, one viking of the
+		/// village arming itself at a time. It takes the piece up once it's crafted
 		/// </summary>
 		/// <remarks>
 		/// A village seldom has what better gear takes unless players put it in its chests
@@ -111,7 +117,7 @@ namespace VikingVillages
 				}
 				ItemDrop.ItemData item = ItemOf(recipe.m_item);
 				string kind = ((item != null) ? CraftedGearKind(item) : null);
-				if (kind == null || !viking.WouldTakeUp(item))
+				if (kind == null || (kind == TrinketKind && humanoid.m_trinketItem != null) || !viking.WouldTakeUp(item))
 				{
 					continue;
 				}
@@ -147,13 +153,18 @@ namespace VikingVillages
 		/// Finds which kind of gear a viking crafts for itself an item is (see CraftedGearKinds)
 		/// </summary>
 		/// <param name="item">The item</param>
-		/// <returns>Its kind, or null when it isn't a weapon other than a torch or a pickaxe, armor or a shield</returns>
+		/// <returns>Its kind, or null when it isn't a weapon other than a torch or a pickaxe, armor, a shield or one of
+		/// the trinkets vikings wear (see AdrenalineTrinkets)</returns>
 		private static string CraftedGearKind(ItemDrop.ItemData item)
 		{
 			ItemDrop.ItemData.ItemType type = item.m_shared.m_itemType;
 			if (type == ItemDrop.ItemData.ItemType.Shield || type == ItemDrop.ItemData.ItemType.Chest || type == ItemDrop.ItemData.ItemType.Legs || type == ItemDrop.ItemData.ItemType.Helmet || type == ItemDrop.ItemData.ItemType.Shoulder)
 			{
 				return(type.ToString());
+			}
+			if (type == ItemDrop.ItemData.ItemType.Trinket)
+			{
+				return((item.m_dropPrefab != null && AdrenalineTrinkets.IsTrinket(item.m_dropPrefab.name)) ? TrinketKind : null);
 			}
 			if (!item.IsWeapon() || type == ItemDrop.ItemData.ItemType.Torch || item.m_shared.m_damages.m_pickaxe > 0f)
 			{

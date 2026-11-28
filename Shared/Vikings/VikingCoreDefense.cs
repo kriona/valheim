@@ -55,6 +55,32 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
+		/// Works out how likely a viking's block is a parry, by its Blocking skill - from ParryChanceMin with none to
+		/// ParryChanceMax at full skill
+		/// </summary>
+		/// <param name="level">Its Blocking skill, from 0 to 100</param>
+		/// <returns>The chance, from 0 to 1</returns>
+		internal static float ParryChance(float level)
+		{
+			return(Mathf.Lerp(ParryChanceMin, ParryChanceMax, Mathf.Clamp01(level / 100f)));
+		}
+
+		/// <summary>
+		/// Times a block the viking is about to make inside the game's parry window or outside it, by its chance of a
+		/// parry (see ParryChance) - so the game's own parry follows, with its stagger, bonus and adrenaline, rather than
+		/// a parry going by how late the shield went up
+		/// </summary>
+		/// <param name="body">The viking's body, blocking</param>
+		public void TimeBlock(Humanoid body)
+		{
+			if (body.m_blockTimer < 0f)
+			{
+				return;
+			}
+			body.m_blockTimer = ((Random.value < ParryChance(SkillLevel(Skills.SkillType.Blocking))) ? 0f : ParryWindow);
+		}
+
+		/// <summary>
 		/// Works out how near an enemy's attack has to start for the viking to raise its shield
 		/// </summary>
 		/// <param name="enemy">The enemy</param>

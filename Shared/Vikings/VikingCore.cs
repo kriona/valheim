@@ -199,6 +199,14 @@ namespace Kriona.Vikings
 		private const float BlockHoldMax = 1.1f;
 
 		/// <summary>
+		/// How likely a viking's block is a parry, from no Blocking skill to full skill, and how soon after the shield goes
+		/// up a block has to land for the game to count it as a parry, in seconds (see Humanoid.BlockAttack)
+		/// </summary>
+		internal const float ParryChanceMin = 0.1f;
+		internal const float ParryChanceMax = 0.5f;
+		internal const float ParryWindow = 0.25f;
+
+		/// <summary>
 		/// Seconds into the forsaken power animation the power takes hold
 		/// </summary>
 		private const float PowerDelay = 1f;

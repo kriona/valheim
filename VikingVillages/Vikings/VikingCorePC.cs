@@ -111,7 +111,8 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
-		/// Rolls a new PC viking's look, health, skill, power, gear and food (see VikingStartFood) for its village's biome (see
+		/// Rolls a new PC viking's look, health, skill, power, gear, trinket (see AdrenalineTrinkets.Give) and food (see
+		/// VikingStartFood) for its village's biome (see
 		/// VillageCooking.BiomeAt), or a traveler's for the biome it comes from (see Traveler), with a name no viking of
 		/// the village it visits goes by, wherever around the village it appears - or out in the wild with no village, the
 		/// biome where it stands worked out the same way, or the biome kri_vv_spawnviking spawned it for (see
@@ -154,6 +155,8 @@ namespace Kriona.Vikings
 			// With Zombie Apocalypse, from the Mountains on, its weapons may be silver-lined and its bow come with silver
 			// arrows
 			VikingSilver.Arm(gear, index);
+			// With its skills and gear rolled, it may wear the trinket it prefers by them, more often the harder its biome
+			AdrenalineTrinkets.Give(gear, rolled, index);
 			// It starts with a torch of its own for the night, or a dverger circlet, more often the harder its biome
 			gear.AddItem((VikingGear.PCCirclet(index, Random.value) ? VikingGear.CircletPrefab : TorchPrefab), 1, 1, 0, 0L, "", false);
 			// A viking of the Mistlands wears a wisp light against the mist

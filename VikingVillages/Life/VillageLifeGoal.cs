@@ -202,7 +202,8 @@ namespace VikingVillages
 					}
 					continue;
 				}
-				if (quality <= 1 && core.WouldTakeUp(item))
+				// A trinket is only worked toward for a viking that wears none
+				if (quality <= 1 && core.WouldTakeUp(item) && (item.m_shared.m_itemType != ItemDrop.ItemData.ItemType.Trinket || humanoid.m_trinketItem == null))
 				{
 					return(true);
 				}
@@ -217,7 +218,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Picks a village's goal - for the viking with the weakest gear, the first it can get of an upgrade of a piece it
 		/// wears, its lowest quality first, then the least of a step up of each kind of gear in the order of
-		/// CraftedGearKinds, going on to the next weakest viking when the village can get none of them
+		/// CraftedGearKinds, going on to the next weakest viking when the village can get none of them. Only once no
+		/// viking has gear the village can get does it work toward a trinket, for the weakest viking without one first
 		/// </summary>
 		/// <param name="vikings">The village's vikings</param>
 		/// <param name="book">Every way to get each item</param>
@@ -237,15 +239,18 @@ namespace VikingVillages
 				}
 			}
 			ranked.Sort((KeyValuePair<float, Humanoid> a, KeyValuePair<float, Humanoid> b) => a.Key.CompareTo(b.Key));
-			foreach (KeyValuePair<float, Humanoid> entry in ranked)
+			foreach (bool trinkets in new[] { false, true })
 			{
-				foreach (GoalCandidate candidate in Candidates(entry.Value))
+				foreach (KeyValuePair<float, Humanoid> entry in ranked)
 				{
-					PlanStep planned = ResourcePlanner.Next(book, holdings, candidate.Needs);
-					if (planned.Kind != StepKind.Impossible)
+					foreach (GoalCandidate candidate in Candidates(entry.Value, trinkets))
 					{
-						step = planned;
-						return(candidate);
+						PlanStep planned = ResourcePlanner.Next(book, holdings, candidate.Needs);
+						if (planned.Kind != StepKind.Impossible)
+						{
+							step = planned;
+							return(candidate);
+						}
 					}
 				}
 			}
@@ -276,14 +281,26 @@ namespace VikingVillages
 		/// <summary>
 		/// Lists what a viking could work toward, in the order it's wanted - upgrades of the pieces it wears, lowest
 		/// quality first, then of each kind of gear in the order of CraftedGearKinds, the craftable pieces it would take
-		/// up over its own, least worth first, and last, with Zombie Apocalypse, lining the weapons it keeps with silver
+		/// up over its own, least worth first, and last, with Zombie Apocalypse, lining the weapons it keeps with silver -
+		/// or in place of all of them, the trinket it prefers, while it wears none
 		/// </summary>
 		/// <param name="humanoid">The viking</param>
+		/// <param name="trinkets">True for only its trinket, false for everything but</param>
 		/// <returns>The candidates</returns>
-		private static List<GoalCandidate> Candidates(Humanoid humanoid)
+		private static List<GoalCandidate> Candidates(Humanoid humanoid, bool trinkets)
 		{
 			List<GoalCandidate> candidates = new List<GoalCandidate>();
 			VikingCore core = humanoid.GetComponent<VikingCore>();
+			if (trinkets)
+			{
+				string preferred = ((humanoid.m_trinketItem == null && VikingCore.IsPCViking(humanoid)) ? core.PreferredTrinket() : null);
+				GoalCandidate trinket = ((preferred != null) ? GoalNeeds(preferred, 1) : null);
+				if (trinket != null)
+				{
+					candidates.Add(trinket);
+				}
+				return(candidates);
+			}
 			List<ItemDrop.ItemData> worn = humanoid.GetInventory().GetAllItems().FindAll((ItemDrop.ItemData item) => item.m_equipped && item.m_dropPrefab != null && CraftedGearKind(item) != null && item.m_quality < item.m_shared.m_maxQuality);
 			worn.Sort((ItemDrop.ItemData a, ItemDrop.ItemData b) => a.m_quality.CompareTo(b.m_quality));
 			foreach (ItemDrop.ItemData item in worn)
@@ -300,6 +317,10 @@ namespace VikingVillages
 			}
 			foreach (string kind in CraftedGearKinds)
 			{
+				if (kind == TrinketKind)
+				{
+					continue;
+				}
 				List<KeyValuePair<float, string>> pieces = new List<KeyValuePair<float, string>>();
 				foreach (Recipe recipe in ObjectDB.instance.m_recipes)
 				{

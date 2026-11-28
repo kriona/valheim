@@ -161,12 +161,13 @@ namespace Kriona.Vikings
 		/// <summary>
 		/// Has a PC viking take up gear it picked up when it's better than its own - armor for a slot it has nothing
 		/// in or more armor than what it wears there, a shield that blocks better, a utility item like a strength belt
-		/// for an empty utility slot, or a weapon that deals more damage, counting its ammo, than its best of the same
+		/// for an empty utility slot, the trinket it prefers in place of the one it wears (see WantsTrinket), or a
+		/// weapon that deals more damage, counting its ammo, than its best of the same
 		/// kind - melee, or a bow or crossbow - since every PC viking carries one of each and picks between them as
 		/// it fights (see ChooseWeapon). A dverger circlet, when it has none, it keeps for when it wants light
 		/// </summary>
 		/// <remarks>
-		/// Armor, a shield and a weapon it takes up replace what it had of the kind, which it no longer wants. With no
+		/// Armor, a shield, a trinket and a weapon it takes up replace what it had of the kind, which it no longer wants. With no
 		/// danger near, gear it wields goes on its back
 		/// </remarks>
 		/// <param name="item">The item, already in its inventory</param>
@@ -195,6 +196,14 @@ namespace Kriona.Vikings
 			}
 			if (item.m_shared.m_itemType == ItemDrop.ItemData.ItemType.Utility)
 			{
+				humanoid.EquipItem(item, false);
+				SaveInventory();
+				return(true);
+			}
+			// A trinket it prefers takes the place of the one it wears, which it no longer wants
+			if (item.m_shared.m_itemType == ItemDrop.ItemData.ItemType.Trinket)
+			{
+				replaced = humanoid.m_trinketItem;
 				humanoid.EquipItem(item, false);
 				SaveInventory();
 				return(true);
@@ -243,7 +252,7 @@ namespace Kriona.Vikings
 			}
 			ItemDrop.ItemData.ItemType type = item.m_shared.m_itemType;
 			WornIn(type, out bool armor);
-			if (armor || type == ItemDrop.ItemData.ItemType.Utility)
+			if (armor || type == ItemDrop.ItemData.ItemType.Utility || type == ItemDrop.ItemData.ItemType.Trinket)
 			{
 				humanoid.EquipItem(item, true);
 				SaveInventory();
@@ -347,7 +356,8 @@ namespace Kriona.Vikings
 		/// <summary>
 		/// Checks whether the viking would take up a piece of gear it doesn't have yet, by the same rules as TakeUpGear -
 		/// armor for a slot it has nothing in or more armor than what it wears there, a shield that blocks better, a
-		/// utility item for an empty utility slot, or a weapon better than its best of the same kind. In a biome whose
+		/// utility item for an empty utility slot, the trinket it prefers when it doesn't wear it (see WantsTrinket), or a
+		/// weapon better than its best of the same kind. In a biome whose
 		/// weather freezes, armor that resists frost comes first while nothing else it wears does, whatever its armor. A
 		/// dverger circlet it would take up only when it has none, for its light. An NPC viking keeps to the clothes it
 		/// was rolled with (see Viking Villages' NPCVikings.Outfit), taking up only a circlet, a utility item like a
@@ -395,6 +405,14 @@ namespace Kriona.Vikings
 			{
 				return(humanoid.m_utilityItem == null && item.m_shared.m_equipStatusEffect != null);
 			}
+			// A trinket it takes up only when it's the one it prefers and it doesn't wear it already, which only Viking
+			// Villages decides
+			if (type == ItemDrop.ItemData.ItemType.Trinket)
+			{
+				bool wants = false;
+				WantsTrinket(item, ref wants);
+				return(wants);
+			}
 			if (!item.IsWeapon() || type == ItemDrop.ItemData.ItemType.Torch)
 			{
 				return(false);
@@ -407,6 +425,14 @@ namespace Kriona.Vikings
 			ItemDrop.ItemData best = BestOfKind(IsRanged(item), item);
 			return(best == null || Damage(item) > Damage(best));
 		}
+
+		/// <summary>
+		/// Checks whether the viking would take up a trinket - one it prefers and doesn't wear already, which only Viking
+		/// Villages decides, so without it a viking takes up none
+		/// </summary>
+		/// <param name="item">The trinket</param>
+		/// <param name="wants">Set to true when it would</param>
+		partial void WantsTrinket(ItemDrop.ItemData item, ref bool wants);
 
 		/// <summary>
 		/// Checks whether the viking would take up a piece of armor over what it wears in that slot - one with more armor,

@@ -480,5 +480,17 @@ namespace Kriona.Vikings.Tests
 			Assert.False(VikingCore.IsClimbStep(new Vector3(-0.1736482f, 0.9848078f, 0f), up, true));
 			Assert.False(VikingCore.IsClimbStep(SlopeUpX, up, false));
 		}
+
+		/// <summary>
+		/// Checks that a viking's chance of a parry rises with its Blocking skill, from a tenth to a half
+		/// </summary>
+		[Fact]
+		public void ParryChanceRisesWithBlocking()
+		{
+			Assert.Equal(0.1f, VikingCore.ParryChance(0f), 4);
+			Assert.Equal(0.3f, VikingCore.ParryChance(50f), 4);
+			Assert.Equal(0.5f, VikingCore.ParryChance(100f), 4);
+			Assert.Equal(0.5f, VikingCore.ParryChance(150f), 4);
+		}
 	}
 }

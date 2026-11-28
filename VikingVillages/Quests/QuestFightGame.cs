@@ -19,8 +19,8 @@ namespace VikingVillages
 	{
 		/// <summary>
 		/// How many of a quest's enemies come at the vikings at once, for those where it's more than one - a crypt's or
-		/// burial chamber's dead and greylings in twos, and a frost cave's beasts and cultists, a fuling village's and
-		/// greydwarfs in threes
+		/// burial chamber's dead, greylings, lava blobs, the jotnar and eyeless ones in twos, and a frost cave's beasts and
+		/// cultists, a fuling village's, greydwarfs, at their nests too, and seekers in threes
 		/// </summary>
 		private static readonly Dictionary<QuestKind, int> Packs = new Dictionary<QuestKind, int>
 		{
@@ -30,7 +30,12 @@ namespace VikingVillages
 			{ QuestKind.HuntGoblins, 3 },
 			{ QuestKind.RaidFrostCaves, 3 },
 			{ QuestKind.HuntGreylings, 2 },
-			{ QuestKind.HuntGreydwarfs, 3 }
+			{ QuestKind.HuntGreydwarfs, 3 },
+			{ QuestKind.RaidGreydwarfNests, 3 },
+			{ QuestKind.HuntSeekers, 3 },
+			{ QuestKind.HuntLavaBlobs, 2 },
+			{ QuestKind.HuntJotnar, 2 },
+			{ QuestKind.HuntMoles, 2 }
 		};
 
 		/// <summary>
@@ -169,7 +174,40 @@ namespace VikingVillages
 				}
 				fighter.Blows.Add(blows);
 			}
+			AddTrinket(fighter, humanoid, core);
 			return(fighter);
+		}
+
+		/// <summary>
+		/// Adds what the trinket a viking wears does for it in the fight, for the share of it the trinket's effect runs
+		/// (see AdrenalineTrinkets.FightBonus) - harder swings, more armor, less damage taken and a heal
+		/// </summary>
+		/// <param name="fighter">The viking's side of the fight, changed here</param>
+		/// <param name="humanoid">The viking</param>
+		/// <param name="core">Its core, or null</param>
+		private static void AddTrinket(Fighter fighter, Humanoid humanoid, VikingCore core)
+		{
+			ItemDrop.ItemData worn = humanoid.m_trinketItem;
+			if (core == null || worn == null || worn.m_dropPrefab == null || !AdrenalineTrinkets.EffectOf(worn.m_dropPrefab.name, out TrinketEffect effect))
+			{
+				return;
+			}
+			ItemDrop.ItemData main = core.MainWeaponItem();
+			TrinketWeapon weapon = ((main != null) ? AdrenalineTrinkets.WeaponOf(main, core.SkillLevel, 1f) : new TrinketWeapon());
+			AdrenalineTrinkets.FightBonus(effect, weapon, out float swing, out float armor, out float harm, out float health);
+			fighter.Health += health;
+			fighter.Armor += armor;
+			for (int i = 0; i < fighter.Swings.Count; i++)
+			{
+				fighter.Swings[i] *= swing;
+			}
+			foreach (List<Blow> blows in fighter.Blows)
+			{
+				foreach (Blow blow in blows)
+				{
+					blow.Direct *= harm;
+				}
+			}
 		}
 
 		/// <summary>

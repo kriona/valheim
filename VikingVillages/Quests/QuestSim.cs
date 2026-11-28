@@ -166,7 +166,15 @@ namespace VikingVillages
 			{ QuestKind.HuntGhosts, 0.5f },
 			{ QuestKind.RaidFrostCaves, 0.6f },
 			{ QuestKind.HuntGreylings, 0.1f },
-			{ QuestKind.HuntGreydwarfs, 0.3f }
+			{ QuestKind.HuntGreydwarfs, 0.3f },
+			{ QuestKind.RaidGreydwarfNests, 0.3f },
+			{ QuestKind.HuntFenrings, 0.6f },
+			{ QuestKind.HuntGolems, 0.8f },
+			{ QuestKind.HuntSeekers, 0.8f },
+			{ QuestKind.RaidPutridHoles, 0.9f },
+			{ QuestKind.HuntLavaBlobs, 0.5f },
+			{ QuestKind.HuntJotnar, 0.9f },
+			{ QuestKind.HuntMoles, 0.7f }
 		};
 
 		/// <summary>

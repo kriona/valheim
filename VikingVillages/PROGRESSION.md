@@ -30,6 +30,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - 50% a helmet, 50% a cape, 40% a shield
 - A torch - never a Dverger circlet
 - No strength belt, wider pockets or deeper pockets
+- No trinket - none is of the Meadows
 - Hunts boar, necks and deer (archers only), only on Meadows ground
 - NPC Vikings wear the simple undyed dress or tunic, 50% with the simple red or purple cap or the headband, and no cape, carrying a flint knife
 
@@ -43,6 +44,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - 50% a helmet, 50% a cape, 40% a shield
 - 10% a Dverger circlet in place of a torch
 - 20% a strength belt
+- 20% a trinket - Heart of the Forest, the only one they can prefer
 - Adds greylings to the Meadows' prey, on ground no harder than the Black Forest
 - NPC Vikings wear a plain brown, blue or yellow dress or a plain blue, red or yellow tunic, or a harvest tunic or dress with the straw hat, 50% with the blue tied headscarf or brown fur cap otherwise, and no cape, carrying a copper knife
 
@@ -56,6 +58,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - 50% a helmet, 50% a cape, 40% a shield
 - 30% a Dverger circlet in place of a torch
 - 40% a strength belt
+- 40% a trinket - the one they prefer of the Black Forest's and the Swamp's
 - Adds draugr and leeches (archers only) to their prey
 - NPC Vikings wear the Black Forest's clothes and carry its copper knife, since the Swamp has none of its own
 
@@ -68,6 +71,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - Always both a melee weapon and a bow, always their set's helmet and a cape that resists frost, and 40% a shield
 - 50% a Dverger circlet in place of a torch
 - 60% a strength belt
+- 60% a trinket - the one they prefer of those up to the Mountains'
 - 20% wider pockets
 - With Zombie Apocalypse, 25% silver-lined weapons
 - Adds wolves and drakes (archers only) to their prey
@@ -82,6 +86,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - Always both a melee weapon and a bow - the Mountains' Draugr Fang, since the Plains have none - always their set's helmet and a cape, and 40% a shield
 - 70% a Dverger circlet in place of a torch
 - 80% a strength belt
+- 80% a trinket - the one they prefer of those up to the Plains'
 - 40% wider pockets
 - With Zombie Apocalypse, 50% silver-lined weapons
 - Adds lox and deathsquitos (archers only) to their prey, and hunts as a party of 3-4 for anything an archer doesn't hunt alone
@@ -96,6 +101,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - Always both a melee weapon and a bow or crossbow, always their set's helmet and a cape, and 40% a shield
 - Always a Dverger circlet, and a wisp light worn on their belt against the mist
 - Always a strength belt, carried in their pack, since the wisp light takes its slot - worn for a quest outside the Mistlands
+- Always a trinket - the one they prefer of those up to the Mistlands'
 - 60% wider pockets, and 20% deeper pockets as well
 - With Zombie Apocalypse, 75% silver-lined weapons
 - Adds hares to their prey, hunting as a party
@@ -110,6 +116,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - Always both a melee weapon and a bow or crossbow, always their set's helmet and a cape, and 40% a shield
 - Always a Dverger circlet
 - Always a strength belt, worn
+- Always a trinket - the one they prefer of those up to the Ashlands'
 - 80% wider pockets, and 40% deeper pockets as well
 - With Zombie Apocalypse, always silver-lined weapons
 - Adds Asksvin and voltures (archers only) to their prey, hunting as a party
@@ -124,6 +131,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - Always both a melee weapon and a bow or crossbow, always their set's helmet and a cape that resists frost, and 40% a shield
 - Always a Dverger circlet
 - Always a strength belt, worn
+- Always a trinket - the one they prefer of them all
 - Always wider pockets, and 60% deeper pockets as well
 - With Zombie Apocalypse, always silver-lined weapons
 - Adds moose and seals to their prey, hunting as a party
@@ -140,7 +148,7 @@ One in every five of a village's Vikings is an NPC Viking - a peaceful villager,
 
 ### Dvergr Vikings
 
-Always rolled as Mistlands Vikings - the Mistlands' skills and gear, both weapons, always a Dverger circlet and a wisp light, 0-2 of the Mistlands' starting food, which they never eat, and 75% silver-lined weapons with Zombie Apocalypse - but with a Mistlands zombie Viking's health of 650 times their stars, and no strength belt or pockets. Like a living Mistlands Viking, they know every power up to the Queen's.
+Always rolled as Mistlands Vikings - the Mistlands' skills and gear, both weapons, always a Dverger circlet and a wisp light, 0-2 of the Mistlands' starting food, which they never eat, and 75% silver-lined weapons with Zombie Apocalypse - but with a Mistlands zombie Viking's health of 650 times their stars, and no strength belt or pockets. Like a living Mistlands Viking, they know every power up to the Queen's, and always wear the trinket they prefer of those up to the Mistlands' (see [Trinkets](#trinkets)).
 
 ## Viking Features
 
@@ -298,6 +306,36 @@ A strength belt (Megingjord) raises how much a Viking carries from 300 to 450, t
 | Mistlands | Always, carried |
 | Ashlands | Always |
 | Deep North | Always |
+
+### Trinkets
+
+A PC Viking of each biome starts with a trinket by these odds, and every Dvergr Viking, of the Mistlands, has one - the one they prefer of their biome's and every easier one's, which fills with adrenaline as they fight (see [Trinkets and Adrenaline](LOGIC.md#trinkets-and-adrenaline)). NPC Vikings never wear one. A PC Viking without one gets theirs as their village's goal, once no Viking has gear the village can get.
+
+| Biome | Starts with one | Trinkets of the biome | Their full-adrenaline effect |
+| --- | --- | --- | --- |
+| Meadows | Never | | |
+| Black Forest | 20% | Heart of the Forest | Health regen 25% faster for 60 seconds |
+| Swamp | 40% | Iron Brooch | Heals 50, and 20 armor for 30 seconds |
+| Mountains | 60% | Wolf Sight, Crystal Heart | Bows and Spears 20 higher and pierce damage 10% more for 30 seconds; slightly resistant to blunt, slash and pierce for 50 seconds |
+| Plains | 80% | Bracelets of the Brave, Evasion Mantle | Heals 100, Clubs 20 higher and blunt damage 10% more for 60 seconds; parries half again as strong, blocks taking half the stamina and Dodge 20 higher for 120 seconds |
+| Mistlands | Always | Resounding Shackle | 100 stamina, and slash damage 10% more for 60 seconds |
+| Ashlands | Always | Brimstone | Heals 100 and gives 100 stamina |
+| Deep North | Always | Witch Crown, Neckstabber | 50 stamina and eitr, and health, stamina and eitr regen 10% faster for 30 seconds; heals 100, 20 armor, health regen 20% faster, and running and attacks taking 10% less stamina for 30 seconds |
+
+Which one a Viking prefers goes by how much each would help them in a fight, by these weights:
+
+| Part of the effect | Counts for |
+| --- | --- |
+| A heal | The share of their max health it heals |
+| Faster health regen | Half of each whole extra - 25% faster counts 0.125 |
+| Armor | Half the share of their armor it would make up |
+| Resistance | 0.8 times the share of blunt, slash and pierce it takes off |
+| A damage bonus | The bonus times the share of that kind of damage in their weapon |
+| A skill bonus | How much more damage their weapon of that skill deals, the way damage rises with skill |
+| A stronger parry | Half of each whole extra, times their chance of a parry, with a shield |
+| A bow or crossbow beside their melee weapon | Half as much as the melee weapon |
+
+All but the heal count for as long as the effect lasts, up to 30 seconds - about a fight's length - and the whole of it as often as the trinket fills, against one that fills at 50 adrenaline. A trinket gets 10% more for each biome it's harder than the Meadows, so of two that help about as much, a Viking prefers the harder biome's - Wolf Sight for a spear or bow fighter, Iron Brooch for a sword fighter, Bracelets of the Brave for a mace fighter. Stamina, eitr and Dodge count for nothing, since a Viking never runs out of stamina in a fight, uses no magic and never dodges.
 
 ### Wider Pockets
 
@@ -569,11 +607,13 @@ A village goes on a quest only from the quest's biome on, by the village's biome
 | Biome from | Quests |
 | --- | --- |
 | Meadows | Hunt, forage, cut trees, sell treasure, kill Eikthyr, find bees, hunt greylings for resin |
-| Black Forest | Mine copper and tin, raid burial chambers, hunt ghosts, hunt trolls, hunt greydwarfs for resin in place of greylings, buy a Dverger circlet, buy a strength belt |
-| Swamp | Raid sunken crypts |
-| Mountains | Mine silver, raid frost caves, buy wider pockets |
-| Plains | Hunt goblins |
-| Mistlands | Cut Yggdrasil shoots for Yggdrasil wood, buy deeper pockets |
+| Black Forest | Mine copper and tin, raid burial chambers, hunt ghosts, hunt trolls, hunt greydwarfs for resin in place of greylings, raid greydwarf nests, buy a Dverger circlet, buy a strength belt |
+| Swamp | Raid sunken crypts, hunt leeches for their trophy |
+| Mountains | Mine silver, raid frost caves, hunt fenrings, hunt stone golems, hunt wolves for their fangs, buy wider pockets |
+| Plains | Hunt goblins, hunt lox for their trophy |
+| Mistlands | Cut Yggdrasil shoots for Yggdrasil wood, hunt seekers, hunt hares for scale hide, buy deeper pockets |
+| Ashlands | Raid putrid holes, hunt lava blobs |
+| Deep North | Hunt the jotnar, hunt eyeless ones, hunt moose for their trophy |
 
 ### Buying From Haldor
 

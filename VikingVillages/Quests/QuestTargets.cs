@@ -149,6 +149,8 @@ namespace VikingVillages
 					return("goblincamp");
 				case QuestKind.RaidFrostCaves:
 					return("mountaincave");
+				case QuestKind.RaidPutridHoles:
+					return("morgenhole");
 				case QuestKind.BuyCirclet:
 				case QuestKind.BuyBelt:
 				case QuestKind.BuyWiderPockets:
@@ -179,6 +181,7 @@ namespace VikingVillages
 				case QuestKind.HuntGhosts:
 				case QuestKind.HuntTrolls:
 				case QuestKind.HuntGreydwarfs:
+				case QuestKind.RaidGreydwarfNests:
 				case QuestKind.BuyCirclet:
 				case QuestKind.BuyBelt:
 				case QuestKind.BuyWiderPockets:
@@ -189,7 +192,17 @@ namespace VikingVillages
 					return(TraderBiomes[System.Math.Max(0, TradersFor(villageBiome).Count - 1)]);
 				case QuestKind.MineSilver:
 				case QuestKind.RaidFrostCaves:
+				case QuestKind.HuntFenrings:
+				case QuestKind.HuntGolems:
 					return(ResourceBook.Mountain);
+				case QuestKind.HuntSeekers:
+					return(ResourceBook.Mistlands);
+				case QuestKind.RaidPutridHoles:
+				case QuestKind.HuntLavaBlobs:
+					return(ResourceBook.AshLands);
+				case QuestKind.HuntJotnar:
+				case QuestKind.HuntMoles:
+					return(ResourceBook.DeepNorth);
 				case QuestKind.RaidCrypts:
 					return(ResourceBook.Swamp);
 				case QuestKind.HuntGoblins:
