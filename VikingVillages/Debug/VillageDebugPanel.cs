@@ -21,9 +21,10 @@ namespace VikingVillages
 	internal static class VillageDebugPanel
 	{
 		/// <summary>
-		/// The key that turns the sidebar on and off, while looking at a village's fire with debug mode on
+		/// The key that turns the sidebar on and off, while looking at a village's fire with debug mode on - one the game
+		/// leaves free, rather than a movement key
 		/// </summary>
-		public const KeyCode PanelKey = KeyCode.D;
+		public const KeyCode PanelKey = KeyCode.H;
 
 		/// <summary>
 		/// How often the village the player is in is looked for again and its summary shown again, in seconds - the
