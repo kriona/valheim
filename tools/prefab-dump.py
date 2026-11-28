@@ -90,6 +90,8 @@ def readManifests(softRefPath):
 				bundles[line[len('path in bundle: '):]] = bundle
 	dependencies = {}
 	current = None
+	# The manifest also lists assets missing from manifest_extended, like the locations
+	bundle = None
 	with open(os.path.join(softRefPath, 'manifest'), encoding='utf-8') as file:
 		for line in file:
 			if line.startswith('- bundle: '):
@@ -97,6 +99,10 @@ def readManifests(softRefPath):
 				dependencies[current] = []
 			elif current is not None and line.startswith('  - '):
 				dependencies[current].append(line[len('  - '):].strip())
+			elif line.startswith('  bundle: '):
+				bundle = line[len('  bundle: '):].strip()
+			elif line.startswith('  path in bundle: '):
+				bundles.setdefault(line[len('  path in bundle: '):].strip(), bundle)
 	return(bundles, dependencies)
 
 

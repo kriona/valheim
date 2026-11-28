@@ -1,13 +1,14 @@
 # Changelog
 
 ## 1.12.0
+- Mark dungeon entrances, like burial chambers, troll caves, sunken crypts, frost caves and infested mines, with the All Dungeons switch, on by default, and the Dungeon Color setting, default #C49A6C (tan). The name is the dungeon's, and inside a dungeon its exit is marked too
+- Mark tombstones, with the All Tombstones switch, on by default, and the Tombstone Color setting, default 
+- Mark map pings in the game's ping color, and shouts like the "I have arrived!" a player sends when they join in the game's yellow, for as long as the game shows them, whatever Max Distance is. The arrow sits above the game's own text, which moves behind the arrow when it's pinned to the screen edge, and the label leaves out the name since that text shows who sent it#BBB (light gray). The name is the player who died there
+- A creature that leaves you alone until provoked, like the Dvergr, gets a red ! after its name once it's been provoked, or beside its arrow while its label shows nothing
 - Markers are drawn behind the hammer's build menu, which they showed through
 - With Zombie Apocalypse installed, zombie animals like deer and hares are now marked as hostile creatures, and turn to Angry Color when they're after you
-- Mark tombstones, with the All Tombstones switch, on by default, and the Tombstone Color setting, default #BBB (light gray). The name is the player who died there
-- Mark map pings in the game's ping color, and shouts like the "I have arrived!" a player sends when they join in the game's yellow, for as long as the game shows them, whatever Max Distance is. The arrow sits above the game's own text, which moves behind the arrow when it's pinned to the screen edge, and the label leaves out the name since that text shows who sent it
 - With PortalPreview installed, a portal showing a preview hides the markers of creatures and things behind it
 - A dedicated server sharing the game's config folder no longer has the config file rewritten and reloaded over and over - reading the file after it's saved doesn't write it back, and a line for a creature this game hasn't seen keeps its name
-- A creature that leaves you alone until provoked, like the Dvergr, gets a red ! after its name once it's been provoked, or beside its arrow while its label shows nothing
 - A creature whose name runs to more than one line, like a Viking Villages Viking's with its job under it, has its level and distance after the first line, and its label shows only the first line while the creature is off-screen
 - A creature whose speech bubble already names it, like a talking Viking Villages Viking or a trader, has its label leave the name out, so it isn't shown twice
 - A Viking Villages traveling Viking's animal, like their wolf or valkyrie, is marked in Passive Color rather than Pet Color, since it's the Viking's rather than yours - or Hostile or Angry Color once its Viking turns on you. Once its Viking dies and it stays on with the village, it's yours, in Pet Color

@@ -1,6 +1,6 @@
 # Creature Marker
 
-Puts a colored arrow above nearby creatures, traders, fish, birds, leviathans, other players, items on the ground, portals, tombstones and map pings. Creatures that are off-screen get an arrow pinned to the edge of the screen, pointing toward them, and only creatures higher up than you get one in the top half of the screen.
+Puts a colored arrow above nearby creatures, traders, fish, birds, leviathans, other players, items on the ground, portals, tombstones, dungeon entrances and map pings. Creatures that are off-screen get an arrow pinned to the edge of the screen, pointing toward them, and only creatures higher up than you get one in the top half of the screen.
 
 - Separate colors for passive creatures, hostile creatures, creatures that are targeting you, bosses, fish, traders, leviathans and your tamed pets
 - A red ! after the name of a creature that leaves you alone until provoked, or beside its arrow when it has no label, like the Dvergr, once it's been provoked - including other mods' friendly creatures that the game provokes the same way, like Viking Villages' PC Vikings
@@ -10,6 +10,7 @@ Puts a colored arrow above nearby creatures, traders, fish, birds, leviathans, o
 - Can mark every item lying on the ground, so dropped loot is easy to spot, with items of the same kind lying together farther off sharing one marker, like "Wood (x5)"
 - Can mark every portal, labeled with its tag, so you can find your way back to the one you came through
 - Marks tombstones, labeled with whose they are, so you can find your way back to your things after dying
+- Marks dungeon entrances, like burial chambers, troll caves, sunken crypts, frost caves and infested mines, labeled with the dungeon's name, and the way out while you're inside
 - Marks map pings in the game's ping color, and shouts like a player's "I have arrived!" when they join in yellow, while the game shows them, however far away they are. When one is off-screen, the game's text moves behind its arrow at the screen edge
 - Optional name, level and distance label on each marker, leaving out the name and level while the game shows its own above the creature, and the name while the creature's speech bubble names it, like a trader's or a talking Viking Villages Viking's
 - Overlapping markers are drawn nearest on top, with a talking creature's over the rest, and under the game's own names, health bars and alert icons and the hammer's build menu
@@ -64,6 +65,7 @@ Support for Portal Preview ([Nexus](https://www.nexusmods.com/valheim/mods/3977)
 | Item Color | #FF66CC | Marker color for items lying on the ground |
 | Portal Color | #B08EFF | Marker color for portals |
 | Tombstone Color | #BBB | Marker color for tombstones |
+| Dungeon Color | #C49A6C | Marker color for dungeon entrances and exits |
 | All Passive Creatures | false | Marks every creature that won't attack you, including traders and their pets |
 | All Hostile Creatures | true | Marks every creature that will attack you |
 | All Fish | false | Marks every fish |
@@ -74,6 +76,7 @@ Support for Portal Preview ([Nexus](https://www.nexusmods.com/valheim/mods/3977)
 | Item Group Distance | 15 | How far away, in meters, items on the ground have to be for those of the same kind lying within 3 meters of each other to share one marker at their middle, named with how many there are, like "Wood (x5)" (0 - 500). 0 never groups them |
 | All Portals | false | Marks every portal. Its name is the portal's tag, or the kind of portal when it has no tag |
 | All Tombstones | true | Marks every tombstone, yours and other players'. Its name is the name of the player who died there |
+| All Dungeons | true | Marks the entrance of every dungeon, like a burial chamber, troll cave or sunken crypt, named after the dungeon, and its exit while you're inside |
 | Min Creature Level | 0 | Lowest level a creature needs to get a marker, which is its number of stars (0 - 9). 0 marks every creature, and 1 marks only creatures with stars. Traders, their pets and leviathans aren't affected |
 | Min Fish Level | 1 | Lowest level a fish needs to get a marker (1 - 5). 1 marks fish of every level |
 
