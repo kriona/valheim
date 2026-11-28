@@ -55,6 +55,7 @@ namespace CreatureMarker
 		private const string PortalColorKey = "Portal Color";
 		private const string TombstoneColorKey = "Tombstone Color";
 		private const string DungeonColorKey = "Dungeon Color";
+		private const string PickableColorKey = "Pickable Color";
 		private const string AllPassiveKey = "All Passive Creatures";
 
 		/// <summary>
@@ -72,6 +73,7 @@ namespace CreatureMarker
 		private const string AllPortalsKey = "All Portals";
 		private const string AllTombstonesKey = "All Tombstones";
 		private const string AllDungeonsKey = "All Dungeons";
+		private const string AllPickablesKey = "All Pickables";
 		private const string MinCreatureLevelKey = "Min Creature Level";
 		private const string MinFishLevelKey = "Min Fish Level";
 
@@ -108,6 +110,12 @@ namespace CreatureMarker
 		private const string DefaultPortalColor = "#B08EFF";
 		private const string DefaultTombstoneColor = "#BBB";
 		private const string DefaultDungeonColor = "#C49A6C";
+		private const string DefaultPickableColor = "#C49A6C";
+
+		/// <summary>
+		/// The start of most pickables' prefab names, left out of a name made from the prefab name
+		/// </summary>
+		private const string PickablePrefix = "Pickable_";
 		private const int DefaultMinCreatureLevel = 0;
 		private const int MaxMinCreatureLevel = 9;
 		private const int DefaultMinFishLevel = 1;
@@ -136,7 +144,7 @@ namespace CreatureMarker
 		private static readonly string[] creatureLinesHeader =
 		{
 			"",
-			"## Each creature, trader, pet, fish, bird, leviathan and spawner line is: Prefab = inherit/true/false ## Name in game",
+			"## Each creature, trader, pet, fish, bird, leviathan, spawner and pickable line is: Prefab = inherit/true/false ## Name in game",
 			"## inherit follows the All switches, while true or false always shows or hides that one's marker",
 			"",
 		};
@@ -164,6 +172,7 @@ namespace CreatureMarker
 		private static readonly string portalColorNote = "Portals, default " + DefaultPortalColor;
 		private static readonly string tombstoneColorNote = "Tombstones, default " + DefaultTombstoneColor;
 		private static readonly string dungeonColorNote = "Dungeon entrances and exits, default " + DefaultDungeonColor;
+		private static readonly string pickableColorNote = "Things you can pick, like berry bushes, flint and mushrooms, default " + DefaultPickableColor;
 		private static readonly string minCreatureLevelNote = "Lowest level a creature needs to get a marker, which is its number of stars, from 0 (every creature) to " + MaxMinCreatureLevel + ", default " + DefaultMinCreatureLevel + ", traders, their pets, birds, leviathans and spawners aren't affected";
 		private static readonly string minFishLevelNote ="Lowest level a fish needs to get a marker, even when its own line is true, from 1 (every fish) to " + MaxMinFishLevel + ", default " + DefaultMinFishLevel;
 
@@ -203,6 +212,7 @@ namespace CreatureMarker
 		private static ConfigEntry<Color> portalColorEntry;
 		private static ConfigEntry<Color> tombstoneColorEntry;
 		private static ConfigEntry<Color> dungeonColorEntry;
+		private static ConfigEntry<Color> pickableColorEntry;
 		private static ConfigEntry<bool> allPassiveEntry;
 		private static ConfigEntry<bool> allHostileEntry;
 		private static ConfigEntry<bool> allFishEntry;
@@ -214,6 +224,7 @@ namespace CreatureMarker
 		private static ConfigEntry<bool> allPortalsEntry;
 		private static ConfigEntry<bool> allTombstonesEntry;
 		private static ConfigEntry<bool> allDungeonsEntry;
+		private static ConfigEntry<bool> allPickablesEntry;
 		private static ConfigEntry<int> minCreatureLevelEntry;
 		private static ConfigEntry<int> minFishLevelEntry;
 
@@ -320,6 +331,8 @@ namespace CreatureMarker
 		private static Color tombstoneColor = ParseColor(DefaultTombstoneColor, Color.gray);
 		private static string dungeonColorText = DefaultDungeonColor;
 		private static Color dungeonColor = ParseColor(DefaultDungeonColor, Color.yellow);
+		private static string pickableColorText = DefaultPickableColor;
+		private static Color pickableColor = ParseColor(DefaultPickableColor, Color.yellow);
 
 		/// <summary>
 		/// The marker color of Oden, the hooded figure who watches the player from a distance, his ravens, Hugin and
@@ -353,6 +366,7 @@ namespace CreatureMarker
 		private static bool allPortals;
 		private static bool allTombstones = true;
 		private static bool allDungeons = true;
+		private static bool allPickables;
 
 		/// <summary>
 		/// Lowest number of stars a creature needs to get a marker
@@ -417,6 +431,7 @@ namespace CreatureMarker
 		private static readonly SwitchDistance portalDistance = new SwitchDistance("Portal Max Distance", "portals");
 		private static readonly SwitchDistance tombstoneDistance = new SwitchDistance("Tombstone Max Distance", "tombstones");
 		private static readonly SwitchDistance dungeonDistance = new SwitchDistance("Dungeon Max Distance", "dungeon entrances and exits");
+		private static readonly SwitchDistance pickableDistance = new SwitchDistance("Pickable Max Distance", "things you can pick");
 
 		/// <summary>
 		/// Every switch's distance, for reading, writing and syncing them all alike
@@ -433,6 +448,7 @@ namespace CreatureMarker
 			portalDistance,
 			tombstoneDistance,
 			dungeonDistance,
+			pickableDistance,
 		};
 
 		/// <summary>
@@ -527,8 +543,8 @@ namespace CreatureMarker
 
 		/// <summary>
 		/// Reads the config file, adds any prefabs with a Character component other than the player, a Trader, a
-		/// Petable, a Fish, a RandomFlyingBird, a Leviathan, an Odin, a Valkyrie or a SpawnArea component, and the
-		/// traders and pets seen in the world, and writes it back
+		/// Petable, a Fish, a RandomFlyingBird, a Leviathan, an Odin, a Valkyrie, a SpawnArea, a Pickable or a
+		/// PickableItem component, and the traders and pets seen in the world, and writes it back
 		/// </summary>
 		/// <param name="scene">The scene holding the prefab list</param>
 		public static void Load(ZNetScene scene)
@@ -589,6 +605,18 @@ namespace CreatureMarker
 				if (prefab.GetComponent<SpawnArea>() != null)
 				{
 					names[prefab.name] = GetDisplayName(GetSpawnerNameToken(prefab));
+					continue;
+				}
+				Pickable pickable = prefab.GetComponent<Pickable>();
+				if (pickable != null)
+				{
+					names[prefab.name] = GetDisplayName(GetPickableNameToken(pickable));
+					continue;
+				}
+				PickableItem pickableItem = prefab.GetComponent<PickableItem>();
+				if (pickableItem != null)
+				{
+					names[prefab.name] = GetDisplayName(GetPickableNameToken(pickableItem));
 				}
 			}
 			foreach (KeyValuePair<string, string> npc in npcNames)
@@ -692,6 +720,7 @@ namespace CreatureMarker
 			portalColorEntry = BindSetting(ColorsSection, PortalColorKey, ParseColor(DefaultPortalColor, Color.cyan), portalColorNote, null, order--);
 			tombstoneColorEntry = BindSetting(ColorsSection, TombstoneColorKey, ParseColor(DefaultTombstoneColor, Color.gray), tombstoneColorNote, null, order--);
 			dungeonColorEntry = BindSetting(ColorsSection, DungeonColorKey, ParseColor(DefaultDungeonColor, Color.yellow), dungeonColorNote, null, order--);
+			pickableColorEntry = BindSetting(ColorsSection, PickableColorKey, ParseColor(DefaultPickableColor, Color.yellow), pickableColorNote, null, order--);
 			allPassiveEntry = BindSetting(CreaturesSection, AllPassiveKey, false, "Mark every creature that won't attack you, including traders and their pets", null, order--);
 			BindDistance(passiveDistance, order--);
 			allHostileEntry = BindSetting(CreaturesSection, AllHostileKey, true, "Mark every creature that will attack you, and the spawners that bring them out, like greydwarf nests and body piles", null, order--);
@@ -713,6 +742,8 @@ namespace CreatureMarker
 			BindDistance(tombstoneDistance, order--);
 			allDungeonsEntry = BindSetting(CreaturesSection, AllDungeonsKey, true, "Mark every dungeon's entrance, and its exit while you are inside", null, order--);
 			BindDistance(dungeonDistance, order--);
+			allPickablesEntry = BindSetting(CreaturesSection, AllPickablesKey, false, "Mark everything you can pick while it can be picked, like berry bushes, flint, mushrooms and crops", null, order--);
+			BindDistance(pickableDistance, order--);
 			minCreatureLevelEntry = BindSetting(CreaturesSection, MinCreatureLevelKey, DefaultMinCreatureLevel, minCreatureLevelNote, new AcceptableValueRange<int>(0, MaxMinCreatureLevel), order--);
 			minFishLevelEntry = BindSetting(CreaturesSection, MinFishLevelKey, DefaultMinFishLevel, minFishLevelNote, new AcceptableValueRange<int>(1, MaxMinFishLevel), order--);
 		}
@@ -777,6 +808,7 @@ namespace CreatureMarker
 				portalColorEntry.Value = portalColor;
 				tombstoneColorEntry.Value = tombstoneColor;
 				dungeonColorEntry.Value = dungeonColor;
+				pickableColorEntry.Value = pickableColor;
 				allPassiveEntry.Value = allPassive;
 				allHostileEntry.Value = allHostile;
 				allFishEntry.Value = allFish;
@@ -788,6 +820,7 @@ namespace CreatureMarker
 				allPortalsEntry.Value = allPortals;
 				allTombstonesEntry.Value = allTombstones;
 				allDungeonsEntry.Value = allDungeons;
+				allPickablesEntry.Value = allPickables;
 				minCreatureLevelEntry.Value = minCreatureLevel;
 				minFishLevelEntry.Value = minFishLevel;
 				foreach (SwitchDistance distance in switchDistances)
@@ -829,6 +862,7 @@ namespace CreatureMarker
 			portalColorText = TakeEntryColor(portalColorEntry, portalColorText, ref portalColor);
 			tombstoneColorText = TakeEntryColor(tombstoneColorEntry, tombstoneColorText, ref tombstoneColor);
 			dungeonColorText = TakeEntryColor(dungeonColorEntry, dungeonColorText, ref dungeonColor);
+			pickableColorText = TakeEntryColor(pickableColorEntry, pickableColorText, ref pickableColor);
 			allPassive = allPassiveEntry.Value;
 			allHostile = allHostileEntry.Value;
 			allFish = allFishEntry.Value;
@@ -840,6 +874,7 @@ namespace CreatureMarker
 			allPortals = allPortalsEntry.Value;
 			allTombstones = allTombstonesEntry.Value;
 			allDungeons = allDungeonsEntry.Value;
+			allPickables = allPickablesEntry.Value;
 			minCreatureLevel = minCreatureLevelEntry.Value;
 			minFishLevel = minFishLevelEntry.Value;
 			foreach (SwitchDistance distance in switchDistances)
@@ -876,9 +911,9 @@ namespace CreatureMarker
 		/// sneaking, the marked traders, pets, Oden and Valkyries, the marked ravens while they are landed, the marked
 		/// traders and pets seen through PortalPreview's portal views, the marked fish and birds, the marked leviathans
 		/// that haven't started diving, the marked spawners, the items lying on the ground when Items On Ground is on, the
-		/// portals when All Portals is on, the tombstones when All Tombstones is on and the dungeon entrances and exits when
-		/// All Dungeons is on, each within its switch's Max Distance of the player, and the map pings and shouts the game
-		/// shows in the world
+		/// portals when All Portals is on, the tombstones when All Tombstones is on, the dungeon entrances and exits when
+		/// All Dungeons is on and the marked pickables that can be picked, each within its switch's Max Distance of the
+		/// player, and the map pings and shouts the game shows in the world
 		/// </summary>
 		/// <param name="player">The local player</param>
 		/// <param name="marked">The list to fill, cleared first</param>
@@ -1075,6 +1110,7 @@ namespace CreatureMarker
 			{
 				GetMarkedDungeons(playerPosition, dungeonDistance.GetSquared(), marked);
 			}
+			GetMarkedPickables(playerPosition, pickableDistance.GetSquared(), marked);
 			GetMarkedChatTexts(marked);
 		}
 
@@ -1144,6 +1180,56 @@ namespace CreatureMarker
 				target.nameToken = spawner.GetNameToken();
 				target.level = 1;
 				target.color = hostileColor;
+				marked.Add(target);
+			}
+		}
+
+		/// <summary>
+		/// Adds the marked pickables within Pickable Max Distance of the player that can be picked to the list, like berry
+		/// bushes, flint and mushrooms, a pickable item's stack size shown like an item's
+		/// </summary>
+		/// <param name="playerPosition">The local player's position</param>
+		/// <param name="maxDistanceSquared">Pickable Max Distance squared</param>
+		/// <param name="marked">The list to add to</param>
+		private static void GetMarkedPickables(Vector3 playerPosition, float maxDistanceSquared, List<Target> marked)
+		{
+			foreach (WorldPickable pickable in PickableList.Get())
+			{
+				Component component = pickable.GetComponent();
+				Vector3 position = component.transform.position;
+				if (Vector3.SqrMagnitude(position - playerPosition) > maxDistanceSquared)
+				{
+					continue;
+				}
+				ZNetView nview = ((pickable.source != null) ? pickable.source.m_nview : pickable.item.m_nview);
+				if (nview == null || !nview.IsValid() || !IsMarked(nview.GetZDO().GetPrefab(), allPickables))
+				{
+					continue;
+				}
+				Target target = new Target();
+				if (pickable.source != null)
+				{
+					if (!pickable.source.CanBePicked())
+					{
+						continue;
+					}
+					target.nameToken = GetPickableNameToken(pickable.source);
+				}
+				else
+				{
+					PickableItem item = pickable.item;
+					if (item.m_picked || item.m_itemPrefab == null)
+					{
+						continue;
+					}
+					target.nameToken = item.m_itemPrefab.m_itemData.m_shared.m_name;
+					target.count = item.GetStackSize();
+				}
+				target.source = component;
+				target.position = position;
+				target.top = position + Vector3.up * pickable.GetHeight();
+				target.level = 1;
+				target.color = pickableColor;
 				marked.Add(target);
 			}
 		}
@@ -1375,6 +1461,56 @@ namespace CreatureMarker
 		}
 
 		/// <summary>
+		/// The name token of a pickable, as the game names it when hovering over it - its own name, like a bush's, or the
+		/// item it gives
+		/// </summary>
+		/// <param name="pickable">The pickable's prefab or object in the world</param>
+		/// <returns>The name token, or the prefab name split into words when it gives no item</returns>
+		public static string GetPickableNameToken(Pickable pickable)
+		{
+			if (!string.IsNullOrEmpty(pickable.m_overrideName))
+			{
+				return(pickable.m_overrideName);
+			}
+			ItemDrop item = ((pickable.m_itemPrefab != null) ? pickable.m_itemPrefab.GetComponent<ItemDrop>() : null);
+			if (item != null)
+			{
+				return(item.m_itemData.m_shared.m_name);
+			}
+			return(GetPickablePrefabNameToken(pickable.gameObject));
+		}
+
+		/// <summary>
+		/// The name token of a pickable item's prefab - the item it gives, or for one that gives a random item, like the
+		/// treasure in a Dvergr ruin, its prefab name split into words
+		/// </summary>
+		/// <param name="pickable">The pickable item's prefab</param>
+		/// <returns>The name token</returns>
+		public static string GetPickableNameToken(PickableItem pickable)
+		{
+			if (pickable.m_itemPrefab != null)
+			{
+				return(pickable.m_itemPrefab.m_itemData.m_shared.m_name);
+			}
+			return(GetPickablePrefabNameToken(pickable.gameObject));
+		}
+
+		/// <summary>
+		/// A pickable's prefab name split into words, without the Pickable_ most of them start with
+		/// </summary>
+		/// <param name="pickable">The pickable's prefab or object in the world</param>
+		/// <returns>The name, like Dvergr Mine Treasure</returns>
+		private static string GetPickablePrefabNameToken(GameObject pickable)
+		{
+			string prefabName = Utils.GetPrefabName(pickable);
+			if (prefabName.StartsWith(PickablePrefix, StringComparison.OrdinalIgnoreCase) && prefabName.Length > PickablePrefix.Length)
+			{
+				prefabName = prefabName.Substring(PickablePrefix.Length);
+			}
+			return(GetPrefabNameToken(prefabName));
+		}
+
+		/// <summary>
 		/// Whether a creature or fish should get a marker, from its own line when that is true or false, or else from
 		/// what the All switches give it
 		/// </summary>
@@ -1600,6 +1736,7 @@ namespace CreatureMarker
 			portalColorText = TakeColor(values, PortalColorKey, DefaultPortalColor, out portalColor);
 			tombstoneColorText = TakeColor(values, TombstoneColorKey, DefaultTombstoneColor, out tombstoneColor);
 			dungeonColorText = TakeColor(values, DungeonColorKey, DefaultDungeonColor, out dungeonColor);
+			pickableColorText = TakeColor(values, PickableColorKey, DefaultPickableColor, out pickableColor);
 			allLeviathans = (ParseState(TakeValue(values, AllLeviathansKey)) ?? true);
 			allPlayers = (ParseState(TakeValue(values, AllPlayersKey)) ?? true);
 			itemsOnGround = (ParseState(TakeValue(values, ItemsOnGroundKey)) ?? false);
@@ -1607,6 +1744,7 @@ namespace CreatureMarker
 			allPortals = (ParseState(TakeValue(values, AllPortalsKey)) ?? false);
 			allTombstones = (ParseState(TakeValue(values, AllTombstonesKey)) ?? true);
 			allDungeons = (ParseState(TakeValue(values, AllDungeonsKey)) ?? true);
+			allPickables = (ParseState(TakeValue(values, AllPickablesKey)) ?? false);
 			string oldAllCreaturesText = TakeValue(values, OldAllCreaturesKey);
 			string allPassiveText = TakeValue(values, AllPassiveKey);
 			string allBirdsText = TakeValue(values, AllBirdsKey);
@@ -1894,6 +2032,11 @@ namespace CreatureMarker
 			AppendLine(builder, AllDungeonsKey, StateEntries.Format(allDungeons), "");
 			AppendDistance(builder, dungeonDistance);
 			AppendLine(builder, DungeonColorKey, dungeonColorText, dungeonColorNote);
+			builder.Append("\r\n");
+			builder.Append("## All Pickables marks everything you can pick while it can be picked, like berry bushes, flint, mushrooms and crops, each of which also has its own line below\r\n");
+			AppendLine(builder, AllPickablesKey, StateEntries.Format(allPickables), "");
+			AppendDistance(builder, pickableDistance);
+			AppendLine(builder, PickableColorKey, pickableColorText, pickableColorNote);
 			AppendLines(builder, creatureLinesHeader);
 			foreach (KeyValuePair<string, string> name in names)
 			{

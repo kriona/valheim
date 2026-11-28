@@ -3,15 +3,16 @@ using UnityEngine;
 namespace CreatureMarker
 {
 	/// <summary>
-	/// A marked creature, fish, bird, spawner, item, portal, tombstone or dungeon door, with what the arrow and map dot
-	/// need to show it
+	/// A marked creature, fish, bird, spawner, pickable, item, portal, tombstone or dungeon door, with what the arrow and
+	/// map dot need to show it
 	/// </summary>
 	public struct Target
 	{
 		/// <summary>
-		/// The Character, Trader, Petable, Fish, RandomFlyingBird, Leviathan, Odin, Raven, Valkyrie, SpawnArea, ItemDrop,
-		/// TeleportWorld, TombStone or dungeon door's Teleport being marked, the portal a trader or pet is seen through, or
-		/// the game's text above a map ping or shout, so a marker can tell when it is given a different one
+		/// The Character, Trader, Petable, Fish, RandomFlyingBird, Leviathan, Odin, Raven, Valkyrie, SpawnArea, Pickable,
+		/// PickableItem, ItemDrop, TeleportWorld, TombStone or dungeon door's Teleport being marked, the portal a trader or
+		/// pet is seen through, or the game's text above a map ping or shout, so a marker can tell when it is given a
+		/// different one
 		/// </summary>
 		public Object source;
 
@@ -33,8 +34,9 @@ namespace CreatureMarker
 		public Vector3 position;
 
 		/// <summary>
-		/// The world point the arrow sits above - the top of a creature's head, a spawner, a portal's frame, a tombstone or
-		/// a dungeon's door, a fish's, bird's or item's position, or where the game puts a ping's or shout's text
+		/// The world point the arrow sits above - the top of a creature's head, a spawner, a pickable, a portal's frame, a
+		/// tombstone or a dungeon's door, a fish's, bird's or item's position, or where the game puts a ping's or shout's
+		/// text
 		/// </summary>
 		public Vector3 top;
 
@@ -44,7 +46,7 @@ namespace CreatureMarker
 		public string nameToken;
 
 		/// <summary>
-		/// How many items are in an item's stack, shown after its name when it is more than 1 - 0 for targets that
+		/// How many items are in an item's or pickable item's stack, shown after its name when it is more than 1 - 0 for targets that
 		/// aren't items
 		/// </summary>
 		public int count;

@@ -1,7 +1,8 @@
 # Changelog
 
 ## 1.12.0
-- Each switch has a Max Distance of its own, listed under it - Passive, Hostile, Fish, Bird, Leviathan, Player, Item, Portal, Tombstone and Dungeon Max Distance - so hostile creatures can be marked from farther away than passive ones, say. 0, the default, uses Max Distance
+- Mark things you can pick, like berry bushes, flint, mushrooms, thistle and crops, while there's something to pick, with the All Pickables switch, off by default, and the Pickable Color setting, default #C49A6C (tan). Each kind has a line of its own, so you can mark only some of them
+- Each switch has a Max Distance of its own, listed under it - Passive, Hostile, Fish, Bird, Leviathan, Player, Item, Portal, Tombstone, Dungeon and Pickable Max Distance - so hostile creatures can be marked from farther away than passive ones, say. 0, the default, uses Max Distance
 - Mark dungeon entrances, like burial chambers, troll caves, sunken crypts, frost caves and infested mines, with the All Dungeons switch, on by default, and the Dungeon Color setting, default #C49A6C (tan). The name is the dungeon's, and inside a dungeon its exit is marked too
 - Mark spawners that keep bringing out monsters, like greydwarf nests, body piles and bone piles, in Hostile Color along with the hostile creatures, following All Hostile Creatures, with a line of their own for each kind. The name is the one the game shows when you hover over it
 - Mark tombstones, with the All Tombstones switch, on by default, and the Tombstone Color setting, default #BBB (light gray). The name is the player who died there
