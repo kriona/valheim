@@ -39,32 +39,33 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Keep warm](#keep-warm) | Day 4 | Sit by a fire or go inside in freezing weather | Yes |
 | [Put away loot](#put-away-loot) | Day 5 | Put what they carry in the chests | Yes |
 | [Pick up loot](#pick-up-loot) | Day 6 | Gather items lying around the village | First |
-| [Cook](#cook) | Day 7 | Cook raw meat at the cooking stations | First |
-| [Cook a meal](#cook-a-meal) | Day 8 | Make a meal at the cauldron | First |
-| [Take up better gear](#take-up-better-gear) | Day 9 | Put on better gear from the chests | Only a circlet or strength belt no PC Viking wants |
-| [Fill their quiver](#fill-their-quiver) | Day 10 | Take arrows from the chests | No |
-| [Get food](#get-food) | Day 11 | Short of food, hunt prey that drops it or slaughter livestock | First, slaughtering only, with their knife |
-| [Make paths](#make-paths) | Day 12 | Hoe paths to new buildings, bridging water | First |
-| [Repair the village](#repair-the-village) | Day 13 | Fix damaged pieces | First |
-| [Clear snow](#clear-snow) | Day 14 | In the Deep North, knock heavy snow off pieces and the ground | First |
-| [Repair their gear](#repair-their-gear) | Day 15 | Fix worn gear at the workbench or forge | Yes - their clothes and knife |
-| [Rebuild the fire](#rebuild-the-fire) | Day 16 | Build back the village's fire | First |
-| [Take down a sitting log](#take-down-a-sitting-log) | Day 17 | Take down the logs by an old fire for their wood | First |
-| [Look after the cart](#look-after-the-cart) | Day 18 | Unload, take down, fetch back or build the village's cart | First |
-| [Build more chests](#build-more-chests) | Day 19 | Build a chest when the chests run low on room | First |
-| [Cut trees](#cut-trees) | Day 20 | Fell brush trees when the village is out of wood | No |
-| [Rebuild the village](#rebuild-the-village) | Day 21 | Build back destroyed pieces | First |
-| [Stack the fire](#stack-the-fire) | Day 22 | Put wood on the fire | First |
-| [Craft arrows](#craft-arrows) | Day 23 | Make the best arrows the village can | No |
-| [Craft a torch](#craft-a-torch) | Day 24 | Make a torch when theirs is missing or worn | Yes |
-| [Craft a second weapon](#craft-a-second-weapon) | Day 25 | Make a crude bow, or an axe or club | No |
-| [Craft better gear](#craft-better-gear) | Day 26 | Make a weapon, shield or armor better than their own | No |
-| [Upgrade their gear](#upgrade-their-gear) | Day 27 | Raise a piece of their gear one quality | No |
-| [Work toward the goal](#work-toward-the-goal) | Day 28 | Fuel and fill smelters, and craft materials for the village's goal | First |
-| [Stock tools](#stock-tools) | Day 29 | Make axes and pickaxes for the chests | First |
-| [Line a weapon with silver](#line-a-weapon-with-silver) | Day 30 | With Zombie Apocalypse, line a weapon with silver | No |
-| [Silver arrows](#silver-arrows) | Day 31 | With Zombie Apocalypse, take or craft silver arrows | No |
-| [Build a beehive](#build-a-beehive) | Day 32 | Build a hive with a queen bee | First |
+| [Trade with the merchant](#trade-with-the-merchant) | Day 7 | While a wandering merchant is there, sell them treasure, surplus and the dump pile, and buy what the village needs | First |
+| [Cook](#cook) | Day 8 | Cook raw meat at the cooking stations | First |
+| [Cook a meal](#cook-a-meal) | Day 9 | Make a meal at the cauldron | First |
+| [Take up better gear](#take-up-better-gear) | Day 10 | Put on better gear from the chests | Only a circlet or strength belt no PC Viking wants |
+| [Fill their quiver](#fill-their-quiver) | Day 11 | Take arrows from the chests | No |
+| [Get food](#get-food) | Day 12 | Short of food, hunt prey that drops it or slaughter livestock | First, slaughtering only, with their knife |
+| [Make paths](#make-paths) | Day 13 | Hoe paths to new buildings, bridging water | First |
+| [Repair the village](#repair-the-village) | Day 14 | Fix damaged pieces | First |
+| [Clear snow](#clear-snow) | Day 15 | In the Deep North, knock heavy snow off pieces and the ground | First |
+| [Repair their gear](#repair-their-gear) | Day 16 | Fix worn gear at the workbench or forge | Yes - their clothes and knife |
+| [Rebuild the fire](#rebuild-the-fire) | Day 17 | Build back the village's fire | First |
+| [Take down a sitting log](#take-down-a-sitting-log) | Day 18 | Take down the logs by an old fire for their wood | First |
+| [Look after the cart](#look-after-the-cart) | Day 19 | Unload, take down, fetch back or build the village's cart | First |
+| [Build more chests](#build-more-chests) | Day 20 | Build a chest when the chests run low on room | First |
+| [Cut trees](#cut-trees) | Day 21 | Fell brush trees when the village is out of wood | No |
+| [Rebuild the village](#rebuild-the-village) | Day 22 | Build back destroyed pieces | First |
+| [Stack the fire](#stack-the-fire) | Day 23 | Put wood on the fire | First |
+| [Craft arrows](#craft-arrows) | Day 24 | Make the best arrows the village can | No |
+| [Craft a torch](#craft-a-torch) | Day 25 | Make a torch when theirs is missing or worn | Yes |
+| [Craft a second weapon](#craft-a-second-weapon) | Day 26 | Make a crude bow, or an axe or club | No |
+| [Craft better gear](#craft-better-gear) | Day 27 | Make a weapon, shield or armor better than their own | No |
+| [Upgrade their gear](#upgrade-their-gear) | Day 28 | Raise a piece of their gear one quality | No |
+| [Work toward the goal](#work-toward-the-goal) | Day 29 | Fuel and fill smelters, and craft materials for the village's goal | First |
+| [Stock tools](#stock-tools) | Day 30 | Make axes and pickaxes for the chests | First |
+| [Line a weapon with silver](#line-a-weapon-with-silver) | Day 31 | With Zombie Apocalypse, line a weapon with silver | No |
+| [Silver arrows](#silver-arrows) | Day 32 | With Zombie Apocalypse, take or craft silver arrows | No |
+| [Build a beehive](#build-a-beehive) | Day 33 | Build a hive with a queen bee | First |
 | [Talk](#talk) | Day, weight 25 | Chat with another Viking | Yes |
 | [Pet a boar](#pet-a-boar) | Day, weight 10 | Pet one of the village's livestock | Yes |
 | [Stock the chests with wood](#stock-the-chests-with-wood) | Day, weight 15 | Gather wood from the ground into the chests | First |
@@ -391,6 +392,17 @@ For 2 minutes after a fight, picking up loot also comes before standing about, s
 
 Whatever their job, a Viking also grabs loot they go by - within 2 meters of them, the reach of your own autopickup, lying within 10 meters past the village's edge, that they'd pick up and have room for and no other Viking is after - looking every half second. It goes in their pack at once, and they put it away later, the way they put away any loot they carry. Not while there's danger near, they're seated, in bed or swimming, or they're lightening their load.
 
+### Trade With the Merchant
+
+While a wandering merchant is trading in the village (see [EVENTS.md](EVENTS.md#wandering-merchant)), one Viking at a time - once they've put away the loot they carry - fetches what to trade from the village's chests, walks up to the merchant and trades with them, at the merchant's prices (see [TRADER.md](TRADER.md)). They look for a trip every 20 seconds, and each trip is one of these, the first there's anything for:
+
+1. **Selling treasure** - all the amber, amber pearls, rubies, silver necklaces, ancient coins and ancient gems in the chests
+2. **Selling what there's too much of** - whatever the merchant buys past what the village keeps: 2 full stacks of anything, and of trophies only 2 deer trophies, for summoning Eikthyr. Only in whole sets, and as much as they can carry without being slowed
+3. **Selling the dump pile** - what lies on the village's pile, within 60 meters past its edge, that the merchant buys, a whole set at least of each, as much as they can carry
+4. **Buying what the village needs** - with the coins in the chests, as many sets as the coins pay for, the merchant has and they can carry, in this order: what the next step toward the village's goal is after (see [Work Toward the Goal](#work-toward-the-goal)), a set of arrows while the chests hold fewer than 100 and a Viking has a bow, 2 sets of the cheapest food while the village is short of food, then a Dverger circlet and a strength belt for each Viking who lacks one, which they hand out once they're back, PC Vikings first, the way a trip to Haldor's does
+
+They never sell gear or anything else that doesn't stack, a circlet or belt, or upgraded items. What they bought, the coins left and anything the merchant wouldn't take they put away like loot. While a merchant has a circlet or belt in stock, the village buys it from them rather than going to Haldor for it (see [QUESTS.md](QUESTS.md)). They only trade with a merchant whose game runs the village too.
+
 ### Cook
 
 They cook at the village's cooking stations - within 12 meters past its edge or inside a house - nearest first, one Viking at a station and the other stations within 4 meters of it, the same fire:
@@ -667,7 +679,7 @@ One in every five of a village's Vikings is an NPC Viking, a peaceful villager w
 
 ### Leaving Chores to NPC Vikings
 
-The village's chores - picking up loot, cooking and cauldron meals, making paths, repairing, clearing snow, rebuilding and stacking the fire and the village, taking down sitting logs, the cart, more chests, fueling and filling smelters and crafting for the village's goal, stocking tools, building beehives, stocking the chests with wood, foraging and slaughtering livestock - are done by NPC Vikings first. An NPC Viking is free for one by day while they're at home in the village and not wounded, standing about, strolling, petting a boar or talking, noted on them every 5 seconds, so it holds on any client. A PC Viking who finds a chore while one of the village's NPC Vikings is free leaves it - letting go of what they claimed - and does the next thing they would. Free NPC Vikings look for work every 5 seconds, so they take it on.
+The village's chores - picking up loot, trading with a wandering merchant, cooking and cauldron meals, making paths, repairing, clearing snow, rebuilding and stacking the fire and the village, taking down sitting logs, the cart, more chests, fueling and filling smelters and crafting for the village's goal, stocking tools, building beehives, stocking the chests with wood, foraging and slaughtering livestock - are done by NPC Vikings first. An NPC Viking is free for one by day while they're at home in the village and not wounded, standing about, strolling, petting a boar or talking, noted on them every 5 seconds, so it holds on any client. A PC Viking who finds a chore while one of the village's NPC Vikings is free leaves it - letting go of what they claimed - and does the next thing they would. Free NPC Vikings look for work every 5 seconds, so they take it on.
 
 A PC Viking leaves a chore for up to 15 seconds from when they first found it waiting, then takes it on themselves, so a chore no NPC Viking can get to still gets done. A chore that went unseen for 10 seconds starts its wait over. Loot a PC Viking already carries they put away themselves.
 
@@ -698,3 +710,15 @@ A traveling Viking visiting the village (see [EVENTS.md](EVENTS.md#traveling-vik
 A traveler who came on a lox, asksvin or moose arrives riding it, sitting in its saddle while it carries them in, and gets off once it's inside the village - or to fight, with an enemy within 15 meters. One who came with a valkyrie arrives on her back as she flies them in from farther out, and gets off once she's landed with them just outside the village's edge - or, with an enemy within 15 meters, once she's landed where she is, to fight. While they ride, they do nothing else.
 
 Whatever their job, with nothing to fight they take up whatever their animal is fighting, however far off.
+
+## Wandering Merchants
+
+A wandering merchant and their guard (see [EVENTS.md](EVENTS.md#wandering-merchant)) are travelers too - an NPC Viking and a PC Viking who do none of the village's work - with a day of their own, the first of these that fits:
+
+1. **Shelter or keep by the merchant**, through a raid - the merchant standing inside the standing house of the village's core nearest them, clear of its doors, and the guard keeping within 2.5 meters of them, fighting off what comes
+2. **Mourn the other**, once one of them has died - walking to where they fell and grieving there for 15-25 seconds, with a word of farewell
+3. **Leave**, once it's the afternoon or the other has died: they say goodbye, the guard hooks up the cart and pulls it 25 meters past the village's edge before heading off out of your sight, and the merchant keeps within 3 meters of them, or walks out alone without one. They're gone once no player is within 40 meters
+4. **Arrive**, until they've come to the village's middle: the guard pulls the cart in to 3 meters inside the village's edge and sets it down, the merchant keeping within 3 meters of them, then both walk to the merchant's spot 5 meters from the gathering fire and introduce themselves
+5. By day, otherwise - the merchant stands at their spot, walking back to it when they've left it, and talks with any of the village's Vikings who come up to them. The guard picks one of these at random, by weight: **talking**, 100, as a traveler does, **going back to the merchant** to stand by them for 30-60 seconds, 50, **strolling**, 40, **standing about**, 25, and **petting** the village's animals, 10
+
+The village's Vikings come up to greet them, one at a time, in the 10 minutes after they reach the middle, talking with whichever of the two is standing or strolling about - far more likely than any other talk, once for each Viking.

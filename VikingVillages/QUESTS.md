@@ -14,7 +14,7 @@ It picks the first of these that it can go on:
 4. Cutting trees for 50 wood when it's out of wood and finds none to gather - or as soon as it runs low when the village can't be left
 5. Selling treasure to the nearest trader once its amber, pearls, rubies and silver necklaces are worth 100 coins
 6. Buying from Haldor, each thing at most once every 7 game days, when the coins and treasure will pay for it - in this order:
-   1. Dverger circlets and strength belts (Megingjord), from the Black Forest on, on one trip: a circlet for every Viking still using torches and a belt for every Viking with none of their own, less the spare belts in the chests - circlets first, then belts, as many as the coins and treasure pay for
+   1. Dverger circlets and strength belts (Megingjord), from the Black Forest on, on one trip: a circlet for every Viking still using torches and a belt for every Viking with none of their own, less the spare belts in the chests - circlets first, then belts, as many as the coins and treasure pay for. While a wandering merchant in the village has circlets or belts in stock, the village buys those from them instead (see [Trade With the Merchant](JOBS.md#trade-with-the-merchant) in JOBS.md)
    2. Wider pockets, from the Mountains on, for every Viking with none that the coins and treasure pay for
    3. Deeper pockets, from the Mistlands on, for every Viking with wider pockets but no deeper ones that the coins and treasure pay for
 

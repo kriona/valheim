@@ -641,6 +641,11 @@ namespace VikingVillages
 			List<Purchase> wanted = new List<Purchase>();
 			foreach (QuestKind kind in new[] { QuestKind.BuyCirclet, QuestKind.BuyBelt })
 			{
+				// A wandering merchant in the village who has it is bought from instead (see VillageLife.MerchantStocks)
+				if (VillageLife.MerchantStocks(village, ResourceBook.Bought(kind)))
+				{
+					continue;
+				}
 				int count = Wanting(village, book, holdings, kind);
 				if (count > 0)
 				{

@@ -337,6 +337,12 @@ namespace VikingVillages
 			{
 				return(lootWork);
 			}
+			// A merchant is only in the village until the afternoon, so trading with them comes before the other chores
+			Job trade = NPCFirst(FindMerchantTradeWork(), "Trade");
+			if (trade != null)
+			{
+				return(trade);
+			}
 			Job cook = NPCFirst(FindCookWork(), "Cook");
 			if (cook != null)
 			{

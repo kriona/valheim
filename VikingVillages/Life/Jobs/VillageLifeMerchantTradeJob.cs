@@ -1,0 +1,741 @@
+using System.Collections.Generic;
+using Kriona.Vikings;
+using UnityEngine;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// Trading with a wandering merchant while it's in the village (see MerchantTradeJob) - selling the village's
+	/// treasure, what it has too much of, and what lies on its dump pile, and buying what it needs
+	/// </summary>
+	internal partial class VillageLife
+	{
+		/// <summary>
+		/// What a viking carries to the merchant to sell or pay with, apart from loot, so it isn't put away on the way
+		/// </summary>
+		private const string CarryTrade = "trade";
+
+		/// <summary>
+		/// How often a viking looks for trading to do, in seconds, and how far past the village's edge it looks for its
+		/// dump pile, in meters
+		/// </summary>
+		private const float TradeLookInterval = 20f;
+		private const float TradePileReach = 60f;
+
+		/// <summary>
+		/// How near the merchant a viking stands to trade, in meters
+		/// </summary>
+		private const float TradeReach = 2.5f;
+
+		/// <summary>
+		/// When the viking next looks for trading to do, in Time.time seconds
+		/// </summary>
+		private float nextTradeLook;
+
+		/// <summary>
+		/// One thing a viking fetches for a trade - a number of an item from a chest, or an item lying on the dump pile
+		/// </summary>
+		private class Fetch
+		{
+			public Container Chest;
+			public ItemDrop Drop;
+			public string Prefab;
+			public int Count;
+		}
+
+		/// <summary>
+		/// Finds the merchant trading in the viking's village, run by this client
+		/// </summary>
+		/// <returns>The merchant's life, or null when there's none</returns>
+		private VillageLife TradingMerchant()
+		{
+			foreach (VillageLife other in All)
+			{
+				if (other.village == village && other.nview != null && other.nview.IsValid() && other.nview.IsOwner() && other.TradesNow())
+				{
+					return(other);
+				}
+			}
+			return(null);
+		}
+
+		/// <summary>
+		/// Finds trading to do with a merchant in the village - one viking at a time, once it has put away the loot it
+		/// carries - in this order, one kind a trip: selling the village's treasure, selling what the chests hold past what
+		/// the village keeps (see TraderVillage.Kept), selling what lies on the village's dump pile, and buying what it
+		/// needs (see TradeWants) with the coins in its chests. Only what the merchant trades, and never gear, a circlet
+		/// or belt, or coins
+		/// </summary>
+		/// <returns>The job, or null when there's nothing to trade</returns>
+		private Job FindMerchantTradeWork()
+		{
+			if (IsTraveler() || village == null || Time.time < nextTradeLook || CarriedLoot() != null)
+			{
+				return(null);
+			}
+			nextTradeLook = Time.time + TradeLookInterval;
+			VillageLife merchant = TradingMerchant();
+			if (merchant == null || OtherTrading())
+			{
+				return(null);
+			}
+			int biome = merchant.nview.GetZDO().GetInt(Merchant.WaresBiomeKey, 0);
+			Dictionary<string, TraderTrade.Ware> wares = new Dictionary<string, TraderTrade.Ware>();
+			foreach (TraderTrade.Ware ware in TraderTrade.Wares(biome))
+			{
+				wares[ware.Prefab] = ware;
+			}
+			List<Container> chests = UsableChests();
+			List<Fetch> fetches = TreasureFetches(chests, wares);
+			if (fetches.Count == 0)
+			{
+				fetches = SurplusFetches(chests, wares);
+			}
+			if (fetches.Count == 0)
+			{
+				fetches = PileFetches(wares);
+			}
+			if (fetches.Count > 0)
+			{
+				return(new MerchantTradeJob(this, merchant, fetches, null));
+			}
+			List<KeyValuePair<string, int>> buys = TradeBuys(chests, wares, merchant, out int price);
+			if (buys.Count == 0)
+			{
+				return(null);
+			}
+			return(new MerchantTradeJob(this, merchant, CoinFetches(chests, price), buys));
+		}
+
+		/// <summary>
+		/// Checks whether a merchant trading in a village has an item in stock, for the village to buy from them rather
+		/// than send for it
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="prefab">The item's prefab</param>
+		/// <returns>True when one has</returns>
+		internal static bool MerchantStocks(Village village, string prefab)
+		{
+			foreach (VillageLife other in All)
+			{
+				if (other.village != village || !other.TradesNow())
+				{
+					continue;
+				}
+				if (TraderTrade.StockOf(other.nview.GetZDO()).TryGetValue(prefab, out int count) && count > 0)
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Checks whether another of the village's vikings on this client is trading with the merchant
+		/// </summary>
+		/// <returns>True when one is</returns>
+		private bool OtherTrading()
+		{
+			foreach (VillageLife other in All)
+			{
+				if (other != this && other.village == village && other.job is MerchantTradeJob)
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Lists the treasure in the chests for the viking to fetch and sell
+		/// </summary>
+		/// <param name="chests">The village's chests the viking may use</param>
+		/// <param name="wares">What the merchant trades, by prefab</param>
+		/// <returns>What it fetches</returns>
+		private static List<Fetch> TreasureFetches(List<Container> chests, Dictionary<string, TraderTrade.Ware> wares)
+		{
+			List<Fetch> fetches = new List<Fetch>();
+			foreach (Container chest in chests)
+			{
+				foreach (ItemDrop.ItemData item in chest.GetInventory().GetAllItems())
+				{
+					string prefab = ((item.m_dropPrefab != null) ? item.m_dropPrefab.name : "");
+					if (TraderStock.Treasure.ContainsKey(prefab) && wares.ContainsKey(prefab))
+					{
+						fetches.Add(new Fetch { Chest = chest, Prefab = prefab, Count = item.m_stack });
+					}
+				}
+			}
+			return(fetches);
+		}
+
+		/// <summary>
+		/// Checks whether the village never sells an item to a merchant - gear and anything else that doesn't stack, a
+		/// circlet or belt, which go to its vikings, treasure, sold on its own trip, and coins
+		/// </summary>
+		/// <param name="ware">The item</param>
+		/// <returns>True when it never sells it</returns>
+		private static bool KeepsAlways(TraderTrade.Ware ware)
+		{
+			return(ware.Item.m_shared.m_maxStackSize <= 1 || TraderStock.Treasure.ContainsKey(ware.Prefab) || ware.Prefab == TraderTrade.CoinPrefab || ware.Prefab == VikingGear.CircletPrefab || ware.Prefab == VikingUpgrades.BeltPrefab);
+		}
+
+		/// <summary>
+		/// Lists what the chests hold past what the village keeps of it, in whole sets, for the viking to fetch and sell -
+		/// as much as it can carry
+		/// </summary>
+		/// <param name="chests">The village's chests the viking may use</param>
+		/// <param name="wares">What the merchant trades, by prefab</param>
+		/// <returns>What it fetches</returns>
+		private List<Fetch> SurplusFetches(List<Container> chests, Dictionary<string, TraderTrade.Ware> wares)
+		{
+			Dictionary<string, int> held = new Dictionary<string, int>();
+			foreach (Container chest in chests)
+			{
+				foreach (ItemDrop.ItemData item in chest.GetInventory().GetAllItems())
+				{
+					string prefab = ((item.m_dropPrefab != null) ? item.m_dropPrefab.name : "");
+					if (wares.TryGetValue(prefab, out TraderTrade.Ware ware) && !KeepsAlways(ware) && item.m_quality <= 1)
+					{
+						held[prefab] = (held.TryGetValue(prefab, out int count) ? count : 0) + item.m_stack;
+					}
+				}
+			}
+			List<Fetch> fetches = new List<Fetch>();
+			float room = body.GetMaxCarryWeight() - humanoid.GetInventory().GetTotalWeight();
+			foreach (KeyValuePair<string, int> pair in held)
+			{
+				TraderTrade.Ware ware = wares[pair.Key];
+				bool trophy = (ware.Item.m_shared.m_itemType == ItemDrop.ItemData.ItemType.Trophy);
+				int sets = TraderVillage.SurplusSets(pair.Value, TraderVillage.Kept(pair.Key, trophy, ware.Item.m_shared.m_maxStackSize), ware.Set);
+				float setWeight = ware.Set * ware.Item.m_shared.m_weight;
+				if (setWeight > 0f)
+				{
+					sets = Mathf.Min(sets, Mathf.FloorToInt(room / setWeight));
+				}
+				if (sets <= 0)
+				{
+					continue;
+				}
+				room -= sets * setWeight;
+				int wanted = sets * ware.Set;
+				foreach (Container chest in chests)
+				{
+					int here = 0;
+					foreach (ItemDrop.ItemData item in chest.GetInventory().GetAllItems())
+					{
+						if (item.m_dropPrefab != null && item.m_dropPrefab.name == pair.Key && item.m_quality <= 1)
+						{
+							here += item.m_stack;
+						}
+					}
+					int take = Mathf.Min(here, wanted);
+					if (take > 0)
+					{
+						fetches.Add(new Fetch { Chest = chest, Prefab = pair.Key, Count = take });
+						wanted -= take;
+					}
+					if (wanted <= 0)
+					{
+						break;
+					}
+				}
+			}
+			return(fetches);
+		}
+
+		/// <summary>
+		/// Lists what lies on the village's dump pile that the merchant buys, for the viking to pick up and sell - as much
+		/// as it can carry
+		/// </summary>
+		/// <param name="wares">What the merchant trades, by prefab</param>
+		/// <returns>What it fetches</returns>
+		private List<Fetch> PileFetches(Dictionary<string, TraderTrade.Ware> wares)
+		{
+			List<Fetch> fetches = new List<Fetch>();
+			float room = body.GetMaxCarryWeight() - humanoid.GetInventory().GetTotalWeight();
+			foreach (ItemDrop drop in LoadedDrops())
+			{
+				ZNetView view = ((drop != null) ? drop.m_nview : null);
+				if (view == null || !view.IsValid() || !view.GetZDO().GetBool(DiscardKey) || village.DistanceOutside(drop.transform.position) > TradePileReach)
+				{
+					continue;
+				}
+				string prefab = Utils.GetPrefabName(drop.gameObject);
+				if (!wares.TryGetValue(prefab, out TraderTrade.Ware ware) || KeepsAlways(ware) || drop.m_itemData.m_stack < ware.Set)
+				{
+					continue;
+				}
+				float weight = drop.m_itemData.m_stack * drop.m_itemData.m_shared.m_weight;
+				if (weight > room)
+				{
+					continue;
+				}
+				room -= weight;
+				fetches.Add(new Fetch { Drop = drop, Prefab = prefab, Count = drop.m_itemData.m_stack });
+			}
+			return(fetches);
+		}
+
+		/// <summary>
+		/// Works out what the village buys from the merchant with the coins in its chests (see TradeWants), as much as the
+		/// viking can carry
+		/// </summary>
+		/// <param name="chests">The village's chests the viking may use</param>
+		/// <param name="wares">What the merchant trades, by prefab</param>
+		/// <param name="merchant">The merchant</param>
+		/// <param name="price">Set to what it all costs</param>
+		/// <returns>How many sets of each it buys, by prefab</returns>
+		private List<KeyValuePair<string, int>> TradeBuys(List<Container> chests, Dictionary<string, TraderTrade.Ware> wares, VillageLife merchant, out int price)
+		{
+			price = 0;
+			int coins = 0;
+			ItemDrop.ItemData coin = ItemOf(TraderTrade.CoinPrefab);
+			foreach (Container chest in chests)
+			{
+				coins += ((coin != null) ? chest.GetInventory().CountItems(coin.m_shared.m_name) : 0);
+			}
+			if (coins <= 0)
+			{
+				return(new List<KeyValuePair<string, int>>());
+			}
+			Dictionary<string, int> stock = TraderTrade.StockOf(merchant.nview.GetZDO());
+			List<TraderVillage.Want> wants = TradeWants(chests, wares, stock);
+			// The coins it fetches weigh something too
+			float room = body.GetMaxCarryWeight() - humanoid.GetInventory().GetTotalWeight() - ((coin != null) ? coins * coin.m_shared.m_weight : 0f);
+			List<KeyValuePair<string, int>> buys = TraderVillage.Shop(wants, coins, room);
+			foreach (KeyValuePair<string, int> buy in buys)
+			{
+				price += buy.Value * wares[buy.Key].Price;
+			}
+			return(buys);
+		}
+
+		/// <summary>
+		/// Lists what the village wants from the merchant, in what it has in stock, most wanted first - what its goal's
+		/// next step is after (see CurrentGoalStep), arrows while the chests hold fewer than TraderVillage.ArrowsLow and a
+		/// viking has a bow, food while it's short (see FoodLow), then a Dverger circlet and a strength belt for each of
+		/// its vikings who lacks one (see VillageQuests.Lacks), which it hands out once it's back
+		/// </summary>
+		/// <param name="chests">The village's chests the viking may use</param>
+		/// <param name="wares">What the merchant trades, by prefab</param>
+		/// <param name="stock">What the merchant has, by prefab</param>
+		/// <returns>The wants</returns>
+		private List<TraderVillage.Want> TradeWants(List<Container> chests, Dictionary<string, TraderTrade.Ware> wares, Dictionary<string, int> stock)
+		{
+			List<TraderVillage.Want> wants = new List<TraderVillage.Want>();
+			PlanStep step = CurrentGoalStep(village);
+			if (step != null && (step.Kind == StepKind.Gather || step.Kind == StepKind.Smelt || step.Kind == StepKind.Quest) && !string.IsNullOrEmpty(step.Item))
+			{
+				AddWant(wants, wares, stock, step.Item, Mathf.Max(1, step.Amount));
+			}
+			bool archer = village.Vikings().Exists((Character viking) => HasBow(viking));
+			if (archer && ChestArrows(chests) < TraderVillage.ArrowsLow)
+			{
+				foreach (TraderTrade.Ware ware in wares.Values)
+				{
+					if (ware.Prefab.StartsWith("Arrow") && AddWant(wants, wares, stock, ware.Prefab, ware.Set))
+					{
+						break;
+					}
+				}
+			}
+			if (FoodLow(village))
+			{
+				List<TraderTrade.Ware> foods = new List<TraderTrade.Ware>(wares.Values).FindAll((TraderTrade.Ware ware) => VikingFood.IsFood(ware.Item));
+				foods.Sort((TraderTrade.Ware a, TraderTrade.Ware b) => a.Price.CompareTo(b.Price));
+				int added = 0;
+				foreach (TraderTrade.Ware food in foods)
+				{
+					if (added >= TraderVillage.FoodSets)
+					{
+						break;
+					}
+					if (AddWant(wants, wares, stock, food.Prefab, food.Set))
+					{
+						added++;
+					}
+				}
+			}
+			foreach (QuestKind kind in new[] { QuestKind.BuyCirclet, QuestKind.BuyBelt })
+			{
+				int lacking = village.Vikings().FindAll((Character viking) => viking is Humanoid fellow && VillageQuests.Lacks(kind, fellow)).Count;
+				if (lacking > 0)
+				{
+					AddWant(wants, wares, stock, ResourceBook.Bought(kind), lacking);
+				}
+			}
+			return(wants);
+		}
+
+		/// <summary>
+		/// Adds something the village wants to buy, when the merchant sells it and has a set of it - as many sets as it
+		/// takes for a number of it, and the merchant has
+		/// </summary>
+		/// <param name="wants">The wants</param>
+		/// <param name="wares">What the merchant trades, by prefab</param>
+		/// <param name="stock">What the merchant has, by prefab</param>
+		/// <param name="prefab">The item's prefab</param>
+		/// <param name="count">How many of it the village wants</param>
+		/// <returns>True when it was added</returns>
+		private static bool AddWant(List<TraderVillage.Want> wants, Dictionary<string, TraderTrade.Ware> wares, Dictionary<string, int> stock, string prefab, int count)
+		{
+			if (!wares.TryGetValue(prefab, out TraderTrade.Ware ware) || wants.Exists((TraderVillage.Want want) => want.Prefab == prefab))
+			{
+				return(false);
+			}
+			int has = (stock.TryGetValue(prefab, out int held) ? held : 0);
+			int sets = Mathf.Min(Mathf.CeilToInt(count / (float)ware.Set), has / ware.Set);
+			if (sets <= 0)
+			{
+				return(false);
+			}
+			wants.Add(new TraderVillage.Want { Prefab = prefab, Set = ware.Set, Price = ware.Price, Weight = ware.Set * ware.Item.m_shared.m_weight, Sets = sets });
+			return(true);
+		}
+
+		/// <summary>
+		/// Counts the arrows in the chests
+		/// </summary>
+		/// <param name="chests">The village's chests the viking may use</param>
+		/// <returns>How many</returns>
+		private static int ChestArrows(List<Container> chests)
+		{
+			int arrows = 0;
+			foreach (Container chest in chests)
+			{
+				foreach (ItemDrop.ItemData item in chest.GetInventory().GetAllItems())
+				{
+					if (item.m_shared.m_itemType == ItemDrop.ItemData.ItemType.Ammo && item.m_dropPrefab != null && item.m_dropPrefab.name.StartsWith("Arrow"))
+					{
+						arrows += item.m_stack;
+					}
+				}
+			}
+			return(arrows);
+		}
+
+		/// <summary>
+		/// Lists the coins in the chests for the viking to fetch and pay with, up to a price
+		/// </summary>
+		/// <param name="chests">The village's chests the viking may use</param>
+		/// <param name="price">How many it needs</param>
+		/// <returns>What it fetches</returns>
+		private static List<Fetch> CoinFetches(List<Container> chests, int price)
+		{
+			List<Fetch> fetches = new List<Fetch>();
+			ItemDrop.ItemData coin = ItemOf(TraderTrade.CoinPrefab);
+			int wanted = price;
+			foreach (Container chest in chests)
+			{
+				int here = ((coin != null) ? chest.GetInventory().CountItems(coin.m_shared.m_name) : 0);
+				int take = Mathf.Min(here, wanted);
+				if (take > 0)
+				{
+					fetches.Add(new Fetch { Chest = chest, Prefab = TraderTrade.CoinPrefab, Count = take });
+					wanted -= take;
+				}
+				if (wanted <= 0)
+				{
+					break;
+				}
+			}
+			return(fetches);
+		}
+
+		/// <summary>
+		/// Takes a number of an item out of a chest the viking has reached, as carried for a trade
+		/// </summary>
+		/// <param name="chest">The chest</param>
+		/// <param name="prefab">The item's prefab</param>
+		/// <param name="count">How many</param>
+		private void TakeForTrade(Container chest, string prefab, int count)
+		{
+			if (!OpenChest(chest))
+			{
+				return;
+			}
+			Inventory store = chest.GetInventory();
+			foreach (ItemDrop.ItemData item in store.GetAllItems().FindAll((ItemDrop.ItemData stored) => stored.m_dropPrefab != null && stored.m_dropPrefab.name == prefab && stored.m_quality <= 1))
+			{
+				if (count <= 0)
+				{
+					break;
+				}
+				int taken = Carry(item, Mathf.Min(count, item.m_stack), CarryTrade);
+				if (taken <= 0)
+				{
+					break;
+				}
+				store.RemoveItem(item, taken);
+				count -= taken;
+			}
+			chest.m_closeEffects.Create(chest.transform.position, chest.transform.rotation);
+		}
+
+		/// <summary>
+		/// Trades with the merchant what the viking carries for it, on this client, which runs the merchant too - selling
+		/// every whole set it carries that the merchant buys, then buying what it came for, as much as its coins pay for,
+		/// the merchant has and it can carry, as loot it puts away, and handing out any circlets and belts it bought (see
+		/// HandOutBought). The coins left, and whatever it couldn't sell, it puts away too
+		/// </summary>
+		/// <param name="merchant">The merchant</param>
+		/// <param name="buys">How many sets of each thing it buys, by prefab, or null for a trip that only sells</param>
+		private void TradeWith(VillageLife merchant, List<KeyValuePair<string, int>> buys)
+		{
+			ZDO merchantZdo = merchant.nview.GetZDO();
+			int biome = merchantZdo.GetInt(Merchant.WaresBiomeKey, 0);
+			Inventory inventory = humanoid.GetInventory();
+			int earned = 0;
+			int sold = 0;
+			foreach (ItemDrop.ItemData item in inventory.GetAllItems().FindAll((ItemDrop.ItemData carried) => IsCarriedFor(carried, CarryTrade) && carried.m_dropPrefab != null && carried.m_dropPrefab.name != TraderTrade.CoinPrefab))
+			{
+				string prefab = item.m_dropPrefab.name;
+				TraderTrade.Ware ware = TraderTrade.WareOf(biome, prefab);
+				int count = ((ware != null) ? (item.m_stack / ware.Set) * ware.Set : 0);
+				if (count <= 0)
+				{
+					continue;
+				}
+				TraderTrade.ChangeStock(merchantZdo, prefab, count);
+				earned += count / ware.Set * ware.Price;
+				sold += count;
+				inventory.RemoveItem(item, count);
+				TestLog.Count("Sold to merchants", TestLog.ItemName(item), count);
+			}
+			ItemDrop.ItemData coin = ItemOf(TraderTrade.CoinPrefab);
+			int purse = earned;
+			foreach (ItemDrop.ItemData item in inventory.GetAllItems().FindAll((ItemDrop.ItemData carried) => IsCarriedFor(carried, CarryTrade) && carried.m_dropPrefab != null && carried.m_dropPrefab.name == TraderTrade.CoinPrefab))
+			{
+				purse += item.m_stack;
+				inventory.RemoveItem(item);
+			}
+			bool trinkets = false;
+			int bought = 0;
+			if (buys != null)
+			{
+				foreach (KeyValuePair<string, int> buy in buys)
+				{
+					TraderTrade.Ware ware = TraderTrade.WareOf(biome, buy.Key);
+					if (ware == null)
+					{
+						continue;
+					}
+					int sets = Mathf.Min(buy.Value, purse / Mathf.Max(1, ware.Price));
+					int room = CarryRoom(ware.Item, CarryLoot);
+					sets = Mathf.Min(sets, room / ware.Set);
+					if (sets <= 0 || !TraderTrade.ChangeStock(merchantZdo, buy.Key, -sets * ware.Set))
+					{
+						continue;
+					}
+					purse -= sets * ware.Price;
+					int carried = Carry(ware.Item, sets * ware.Set, CarryLoot);
+					bought += carried;
+					trinkets = (trinkets || buy.Key == VikingGear.CircletPrefab || buy.Key == VikingUpgrades.BeltPrefab);
+					TestLog.Count("Bought from merchants", TestLog.ItemName(ware.Item), carried);
+				}
+			}
+			if (purse > 0 && coin != null)
+			{
+				int kept = Carry(coin, purse, CarryLoot);
+				if (kept < purse)
+				{
+					ItemDrop.DropItem(coin.Clone(), purse - kept, transform.position + transform.forward * 0.6f + Vector3.up * 0.5f, Quaternion.identity);
+				}
+			}
+			FinishTrade();
+			if (trinkets)
+			{
+				HandOutBought();
+			}
+			if (bought > 0)
+			{
+				ForgetGoalStep(village);
+			}
+			if ((sold > 0 || bought > 0) && StoreGui.instance != null && Player.GetClosestPlayer(transform.position, VikingSpeech.TalkCull) != null)
+			{
+				(bought > 0 ? StoreGui.instance.m_buyEffects : StoreGui.instance.m_sellEffects).Create(merchant.transform.position, Quaternion.identity);
+			}
+			Plugin.Log.LogInfo(LogName() + " traded with the merchant at " + VillageNames.Get(village) + " - sold " + sold + " for " + earned + " coins, bought " + bought);
+		}
+
+		/// <summary>
+		/// Puts back as loot whatever the viking still carries for a trade, so it's put away
+		/// </summary>
+		private void FinishTrade()
+		{
+			foreach (ItemDrop.ItemData item in humanoid.GetInventory().GetAllItems())
+			{
+				if (IsCarriedFor(item, CarryTrade))
+				{
+					item.m_customData[VikingItems.CarryKey] = CarryLoot;
+				}
+			}
+		}
+
+		/// <summary>
+		/// A trip to the merchant - fetching what to sell or pay with from the village's chests or its dump pile, walking up
+		/// to the merchant and trading (see TradeWith)
+		/// </summary>
+		private class MerchantTradeJob : Job
+		{
+			private readonly VillageLife merchant;
+			private readonly List<Fetch> fetches;
+			private readonly List<KeyValuePair<string, int>> buys;
+			private int next;
+			private float actAt = -1f;
+			private bool atMerchant;
+
+			/// <summary>
+			/// Makes the job
+			/// </summary>
+			/// <param name="owner">The viking's life</param>
+			/// <param name="trader">The merchant</param>
+			/// <param name="fetched">What it fetches</param>
+			/// <param name="bought">What it buys, or null for a trip that only sells</param>
+			public MerchantTradeJob(VillageLife owner, VillageLife trader, List<Fetch> fetched, List<KeyValuePair<string, int>> bought) : base(owner)
+			{
+				merchant = trader;
+				fetches = fetched;
+				buys = bought;
+			}
+
+			/// <summary>
+			/// Fetches each thing in turn, then walks to the merchant and trades - ending without trading once the merchant
+			/// stops trading
+			/// </summary>
+			/// <param name="dt">Seconds since the AI's last update</param>
+			/// <returns>True once it has traded, or can't</returns>
+			public override bool Tick(float dt)
+			{
+				if (merchant == null || !merchant.TradesNow() || !merchant.nview.IsOwner())
+				{
+					return(true);
+				}
+				if (next < fetches.Count)
+				{
+					FetchNext(dt);
+					return(false);
+				}
+				if (!atMerchant)
+				{
+					if (Vector3.Distance(life.transform.position, merchant.transform.position) > TradeReach + 0.5f)
+					{
+						life.Go(dt, merchant.transform.position, TradeReach, false);
+						if (life.moveFailed)
+						{
+							life.moveFailed = false;
+							return(true);
+						}
+						return(false);
+					}
+					atMerchant = true;
+					life.ai.StopMoving();
+					life.Face(merchant.transform.position);
+					VikingPoses.Interact(life.humanoid);
+					actAt = Time.time + ReachTime;
+					return(false);
+				}
+				if (Time.time < actAt)
+				{
+					return(false);
+				}
+				life.TradeWith(merchant, buys);
+				return(true);
+			}
+
+			/// <summary>
+			/// Walks to the next thing to fetch and takes it - from a chest, reaching in as a player opens it, or off the
+			/// ground - moving on to the one after when it's gone or can't be got to
+			/// </summary>
+			/// <param name="dt">Seconds since the AI's last update</param>
+			private void FetchNext(float dt)
+			{
+				Fetch fetch = fetches[next];
+				if (fetch.Drop != null || fetch.Chest == null)
+				{
+					ItemDrop drop = fetch.Drop;
+					if (drop == null || drop.m_nview == null || !drop.m_nview.IsValid())
+					{
+						next++;
+						return;
+					}
+					if (Utils.DistanceXZ(life.transform.position, drop.transform.position) > 1.5f)
+					{
+						life.Go(dt, drop.transform.position, 1f, false);
+						if (life.moveFailed)
+						{
+							life.moveFailed = false;
+							next++;
+						}
+						return;
+					}
+					int taken = life.Carry(drop.m_itemData, drop.m_itemData.m_stack, CarryTrade);
+					if (taken >= drop.m_itemData.m_stack)
+					{
+						if (!drop.m_nview.IsOwner())
+						{
+							drop.m_nview.ClaimOwnership();
+						}
+						drop.m_nview.Destroy();
+					}
+					else if (taken > 0)
+					{
+						drop.m_itemData.m_stack -= taken;
+						drop.Save();
+					}
+					next++;
+					return;
+				}
+				if (!life.Usable(fetch.Chest))
+				{
+					next++;
+					actAt = -1f;
+					return;
+				}
+				if (actAt < 0f)
+				{
+					if (!life.AtChest(fetch.Chest))
+					{
+						life.GoToChest(dt, fetch.Chest);
+						if (life.moveFailed)
+						{
+							life.moveFailed = false;
+							next++;
+						}
+						return;
+					}
+					life.Face(fetch.Chest.transform.position);
+					VikingPoses.Interact(life.humanoid);
+					fetch.Chest.m_openEffects.Create(fetch.Chest.transform.position, fetch.Chest.transform.rotation);
+					actAt = Time.time + ReachTime;
+					return;
+				}
+				if (Time.time < actAt)
+				{
+					return;
+				}
+				life.TakeForTrade(fetch.Chest, fetch.Prefab, fetch.Count);
+				actAt = -1f;
+				next++;
+			}
+
+			/// <summary>
+			/// Puts back as loot whatever the viking still carries for the trade
+			/// </summary>
+			public override void End()
+			{
+				life.FinishTrade();
+			}
+
+			/// <summary>
+			/// Describes the job for the debug hover text
+			/// </summary>
+			/// <returns>What it's doing</returns>
+			public override string Describe()
+			{
+				return("Trade with the merchant" + ((buys != null) ? ", buying" : ", selling") + ((next < fetches.Count) ? ", fetching " + (next + 1) + " of " + fetches.Count : ", taking it over"));
+			}
+		}
+	}
+}
