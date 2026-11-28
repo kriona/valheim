@@ -794,7 +794,7 @@ namespace VikingVillages
 				if (!hopRefusedLogged)
 				{
 					hopRefusedLogged = true;
-					LogHopRefused(target);
+					LogHopRefused(target, true);
 				}
 			}
 			if (Time.time - stuckSince < StuckTime)
