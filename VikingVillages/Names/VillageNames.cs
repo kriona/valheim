@@ -188,6 +188,27 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a village can be given a name - one with something to it once its markup is taken out, that
+		/// isn't markup, a legend's or a place's name, just Village, or a name another village goes by
+		/// </summary>
+		/// <param name="name">The name</param>
+		/// <param name="plain">Set to the name as the village would go by it, cut to MaxLength</param>
+		/// <returns>Why it can't be, or null when it can</returns>
+		internal static string NameTrouble(string name, out string plain)
+		{
+			plain = VikingNames.Clip(VikingNames.Plain(name ?? ""), MaxLength);
+			if (plain.Length == 0 || VikingNames.IsMarkup(name) || VikingNames.IsLegend(plain) || VikingNames.IsPlace(plain) || IsGeneric(plain))
+			{
+				return("A village can't be called " + name);
+			}
+			if (TakenNames(null).Contains(plain.ToLowerInvariant()))
+			{
+				return("Another village is already called " + plain);
+			}
+			return(null);
+		}
+
+		/// <summary>
 		/// Names a village, noted as given by no player
 		/// </summary>
 		/// <param name="zdo">Its generator's or anchor's ZDO, owned by this client</param>

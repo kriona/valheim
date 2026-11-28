@@ -24,7 +24,7 @@ namespace VikingVillages
 		/// </summary>
 		public static void Register()
 		{
-			new Terminal.ConsoleCommand(Command, "[start [spawn [farm]]|stop] - starts a test run of the village you're in, or of the next one set up near you, or stops it - start spawn also spawns a village where you stand for the run (devcommands, single player or host) - each run is saved to a file named after its biome", Run, optionsFetcher: () => new List<string> { "start", "stop" });
+			new Terminal.ConsoleCommand(Command, "[start [spawn [name]]|stop] - starts a test run of the village you're in, or of the next one set up near you, or stops it - start spawn also spawns a village where you stand for the run, called the name given (devcommands, single player or host) - each run is saved to a file named after its biome", Run, optionsFetcher: () => new List<string> { "start", "stop" });
 		}
 
 		/// <summary>
@@ -40,11 +40,11 @@ namespace VikingVillages
 			}
 			else if (action == "start" && args.Length > 2 && !string.Equals(args[2], SpawnOption, System.StringComparison.OrdinalIgnoreCase))
 			{
-				args.Context.AddString("Use " + Command + " start, or " + Command + " start " + SpawnOption + " [farm] to spawn a village for the run");
+				args.Context.AddString("Use " + Command + " start, or " + Command + " start " + SpawnOption + " [name] to spawn a village for the run");
 			}
 			else if (action == "start")
 			{
-				Start(args.Context, (args.Length > 2), ((args.Length > 3) ? args[3] : ""));
+				Start(args.Context, (args.Length > 2), ((args.Length > 3) ? string.Join(" ", args.Args, 3, args.Length - 3) : ""));
 			}
 			else if (action == "stop")
 			{
@@ -69,8 +69,8 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="context">The console</param>
 		/// <param name="spawn">Whether to spawn a village for the run</param>
-		/// <param name="farm">The farm location to spawn, or "" for one at random</param>
-		private static void Start(Terminal context, bool spawn, string farm)
+		/// <param name="name">What to call the village spawned, or "" to have it named the usual way</param>
+		private static void Start(Terminal context, bool spawn, string name)
 		{
 			Player player = Player.m_localPlayer;
 			if (player == null || ZNet.instance == null)
@@ -86,7 +86,7 @@ namespace VikingVillages
 			Village village = Village.Find(player.transform.position);
 			if (spawn)
 			{
-				string trouble = SpawnTrouble(context, village, player.transform.position, farm);
+				string trouble = SpawnTrouble(context, village, player.transform.position, name);
 				if (trouble != null)
 				{
 					context.AddString(trouble);
@@ -106,21 +106,21 @@ namespace VikingVillages
 			}
 			if (spawn)
 			{
-				context.TryRunCommand(VillageSpawnCommand.Command + ((farm.Length > 0) ? " " + farm : ""));
+				context.TryRunCommand(VillageSpawnCommand.Command + ((name.Length > 0) ? " " + name : ""));
 			}
 		}
 
 		/// <summary>
 		/// Checks whether a village can be spawned where the player stands for a run, before the run starts - with
 		/// devcommands on, in single player or as the host, with no village near for the run to take up in its place,
-		/// away from the world's start, and with a farm location of the name given, when one is
+		/// away from the world's start, with a farm location to spawn, and a name the village can go by, when one is given
 		/// </summary>
 		/// <param name="context">The console</param>
 		/// <param name="village">The village the player is in or near, or null</param>
 		/// <param name="position">Where the player stands</param>
-		/// <param name="farm">The farm location to spawn, or "" for one at random</param>
+		/// <param name="name">What to call the village spawned, or ""</param>
 		/// <returns>Why it can't be, or null when it can</returns>
-		private static string SpawnTrouble(Terminal context, Village village, UnityEngine.Vector3 position, string farm)
+		private static string SpawnTrouble(Terminal context, Village village, UnityEngine.Vector3 position, string name)
 		{
 			if (!context.IsCheatsEnabled())
 			{
@@ -134,12 +134,11 @@ namespace VikingVillages
 			{
 				return("Too close to the world's start location - move farther away to spawn a village");
 			}
-			List<string> farms = VillageSpawnCommand.Farms();
-			if (farms.Count == 0 || (farm.Length > 0 && !farms.Exists((string name) => string.Equals(name, farm, System.StringComparison.OrdinalIgnoreCase))))
+			if (VillageSpawnCommand.FarmLocations().Count == 0)
 			{
-				return("Found no farm location" + ((farm.Length > 0) ? " called " + farm : "") + " - try one of: " + string.Join(", ", farms));
+				return("Found no farm location to spawn");
 			}
-			return(null);
+			return((name.Length > 0) ? VillageNames.NameTrouble(name, out string _) : null);
 		}
 	}
 }

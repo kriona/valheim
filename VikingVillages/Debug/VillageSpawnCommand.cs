@@ -4,8 +4,9 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The kri_vv_spawnvillage console command, which spawns an abandoned farm centered where the player stands, for its
-	/// village to be built and set up the way one found in the world is - leaving the player where they are as it goes
+	/// The kri_vv_spawnvillage console command, which spawns an abandoned farm picked at random centered where the player
+	/// stands, its village called the name given when one is, for it to be built and set up the way one found in the
+	/// world is - leaving the player where they are as it goes
 	/// up, and moving them to the open ground nearest them only when they're caught in it: inside something built, by
 	/// the bonfire's flames, under the farm's ground or fenced in a pen
 	/// </summary>
@@ -89,6 +90,11 @@ namespace VikingVillages
 			/// When to look for the village again while it isn't among the loaded ones
 			/// </summary>
 			public float NextFind;
+
+			/// <summary>
+			/// The name the village is still to be given, once its farm's generator is found, or ""
+			/// </summary>
+			public string Name = "";
 		}
 
 		/// <summary>
@@ -101,7 +107,7 @@ namespace VikingVillages
 		/// </summary>
 		public static void Register()
 		{
-			new Terminal.ConsoleCommand(Command, "[farm] - spawns a village where you stand, moving you a little only if it's built on you (single player or host)", Run, isCheat: true, optionsFetcher: Farms);
+			new Terminal.ConsoleCommand(Command, "[name] - spawns a village where you stand, called the name given, moving you a little only if it's built on you (single player or host)", Run, isCheat: true);
 		}
 
 		/// <summary>
@@ -126,6 +132,11 @@ namespace VikingVillages
 			if (village == null)
 			{
 				return;
+			}
+			if (watch.Name.Length > 0 && village.Zdo != null && village.Zdo.IsOwner())
+			{
+				GiveName(village.Zdo, watch.Farm, watch.Name);
+				watch.Name = "";
 			}
 			if (!watch.Noted && VillageRecords.IsNoted(village))
 			{
@@ -237,7 +248,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Runs the command - spawning the farm named, or one picked at random
+		/// Runs the command - spawning a farm picked at random, its village called the name given, when one is - the
+		/// rest of the command line, spaces and all
 		/// </summary>
 		/// <param name="args">The command line</param>
 		private static void Run(Terminal.ConsoleEventArgs args)
@@ -253,14 +265,20 @@ namespace VikingVillages
 				args.Context.AddString("Only the server can place a village - use it in single player or as the host");
 				return;
 			}
-			List<ZoneSystem.ZoneLocation> farms = FarmLocations();
+			string name = "";
 			if (args.Length > 1)
 			{
-				farms = farms.FindAll((ZoneSystem.ZoneLocation farm) => string.Equals(Name(farm), args[1], System.StringComparison.OrdinalIgnoreCase));
+				string trouble = VillageNames.NameTrouble(string.Join(" ", args.Args, 1, args.Length - 1), out name);
+				if (trouble != null)
+				{
+					args.Context.AddString(trouble);
+					return;
+				}
 			}
+			List<ZoneSystem.ZoneLocation> farms = FarmLocations();
 			if (farms.Count == 0)
 			{
-				args.Context.AddString("Found no farm location" + ((args.Length > 1) ? " called " + args[1] : "") + " - try one of: " + string.Join(", ", Farms()));
+				args.Context.AddString("Found no farm location to spawn");
 				return;
 			}
 			ZoneSystem.ZoneLocation location = farms[Random.Range(0, farms.Count)];
@@ -272,8 +290,15 @@ namespace VikingVillages
 			}
 			center.y = ZoneSystem.instance.GetGroundHeight(center);
 			Quaternion rotation = Quaternion.Euler(0f, Random.Range(0, 16) * 22.5f, 0f);
-			watch = new Watch { Farm = center, Until = Time.time + WatchMax };
+			watch = new Watch { Farm = center, Until = Time.time + WatchMax, Name = name };
 			ZoneSystem.instance.SpawnLocation(location, Random.Range(0, 99999), center, rotation, ZoneSystem.SpawnMode.Full, new List<GameObject>(), false);
+			// Named before it's ever loaded, so it never takes the name it would otherwise be given
+			ZDO generator = ((name.Length > 0) ? VillageRespawn.FindGenerator(center) : null);
+			if (generator != null && generator.IsOwner())
+			{
+				GiveName(generator, center, name);
+				watch.Name = "";
+			}
 			Vector2s zone = ZoneSystem.GetZone(center);
 			bool planned = !ZoneSystem.instance.m_locationInstances.ContainsKey(zone);
 			if (planned)
@@ -281,8 +306,22 @@ namespace VikingVillages
 				ZoneSystem.instance.RegisterLocation(location, center, true);
 			}
 			string where = center.ToString("F0");
-			args.Context.AddString("Spawned " + Name(location) + " at " + where + (planned ? "" : ", not added to the world's plan since its zone already has a location") + " - its village is set up over the next few seconds, and you're moved a little if it's built on you");
+			args.Context.AddString("Spawned " + Name(location) + " at " + where + ((name.Length > 0) ? ", called " + name : "") + (planned ? "" : ", not added to the world's plan since its zone already has a location") + " - its village is set up over the next few seconds, and you're moved a little if it's built on you");
 			Plugin.Log.LogInfo("Spawned the farm " + Name(location) + " at " + where + " with " + Command + (planned ? ", adding it to the world's plan" : ", leaving it out of the world's plan, whose zone already has a location"));
+		}
+
+		/// <summary>
+		/// Names a spawned village, unless it already has a name
+		/// </summary>
+		/// <param name="generator">Its farm's generator, owned by this client</param>
+		/// <param name="farm">Where its farm stands</param>
+		/// <param name="name">The name</param>
+		private static void GiveName(ZDO generator, Vector3 farm, string name)
+		{
+			if (!VillageNames.EverNamed(generator))
+			{
+				VillageNames.Give(generator, farm, name);
+			}
 		}
 
 		/// <summary>
@@ -304,23 +343,6 @@ namespace VikingVillages
 				}
 			}
 			return(farms);
-		}
-
-		/// <summary>
-		/// Lists the names of the game's farm locations, for the console to complete
-		/// </summary>
-		/// <returns>The names</returns>
-		internal static List<string> Farms()
-		{
-			List<string> names = new List<string>();
-			foreach (ZoneSystem.ZoneLocation location in FarmLocations())
-			{
-				if (!names.Contains(Name(location)))
-				{
-					names.Add(Name(location));
-				}
-			}
-			return(names);
 		}
 
 		/// <summary>
