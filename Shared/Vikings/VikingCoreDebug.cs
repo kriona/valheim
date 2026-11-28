@@ -99,7 +99,9 @@ namespace Kriona.Vikings
 		{
 			System.Text.StringBuilder text = new System.Text.StringBuilder();
 			string kind = (IsPCViking(humanoid) ? "PC viking" : (IsNPCViking(humanoid) ? "NPC viking" : (IsDvergrViking(humanoid) ? "Dvergr viking" : ((GetData() != null && data.Tombstone) ? "Tombstone zombie viking" : "Zombie viking"))));
-			text.Append(kind + ", " + VikingGear.BiomeName(BiomeIndex()) + ", " + Mathf.CeilToInt(humanoid.GetHealth()) + "/" + Mathf.CeilToInt(humanoid.GetMaxHealth()) + " health\n");
+			text.Append(kind + ", " + VikingGear.BiomeName(BiomeIndex()) + ", " + Mathf.CeilToInt(humanoid.GetHealth()) + "/" + Mathf.CeilToInt(humanoid.GetMaxHealth()) + " health");
+			AddDebugAdrenaline(text);
+			text.Append("\n");
 			text.Append("Owner: " + owner + "\n");
 			AddDebugLines(text);
 			if (ai != null)
@@ -149,6 +151,12 @@ namespace Kriona.Vikings
 		/// </summary>
 		/// <param name="text">The summary so far</param>
 		partial void AddDebugLines(System.Text.StringBuilder text);
+
+		/// <summary>
+		/// Adds the viking's adrenaline to its debug summary, after its health, for a kind that has it
+		/// </summary>
+		/// <param name="text">The summary so far</param>
+		partial void AddDebugAdrenaline(System.Text.StringBuilder text);
 
 		/// <summary>
 		/// Names the viking for the log the way its kind knows it, for a kind whose name isn't the one in its data

@@ -44,5 +44,35 @@ namespace Kriona.Vikings
 			float tie = (nview.GetZDO().m_uid.ID % 1000) / 1000f;
 			return(AdrenalineTrinkets.PreferredFor(System.Math.Max(0, data.Biome), wearer, tie));
 		}
+
+		/// <summary>
+		/// Adds the viking's adrenaline and max adrenaline to its debug summary, after its health, while it has room for
+		/// any - from its own count on its owner, or from its ZDO on another client
+		/// </summary>
+		/// <param name="text">The summary so far</param>
+		partial void AddDebugAdrenaline(System.Text.StringBuilder text)
+		{
+			LivingVikingBody body = humanoid as LivingVikingBody;
+			if (body == null || nview == null || !nview.IsValid())
+			{
+				return;
+			}
+			float max;
+			float adrenaline;
+			if (nview.IsOwner())
+			{
+				max = body.GetMaxAdrenaline();
+				adrenaline = body.Adrenaline.Get();
+			}
+			else
+			{
+				adrenaline = VikingAdrenaline.Read(nview.GetZDO(), out max);
+			}
+			if (max <= 0f)
+			{
+				return;
+			}
+			text.Append(", " + UnityEngine.Mathf.FloorToInt(adrenaline) + "/" + UnityEngine.Mathf.CeilToInt(max) + " adrenaline");
+		}
 	}
 }
