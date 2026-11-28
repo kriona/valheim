@@ -9,7 +9,8 @@ namespace VikingVillages
 	internal static class JobLabels
 	{
 		/// <summary>
-		/// The short name of each job, by its class's name - a job that goes by more than one is worked out by For
+		/// The short name of each job, by its class's name, "" for standing about, which shows nothing - a job that goes by
+		/// more than one is worked out by For
 		/// </summary>
 		internal static readonly Dictionary<string, string> Names = new Dictionary<string, string>
 		{
@@ -30,7 +31,7 @@ namespace VikingVillages
 			{ "GuardJob", "guard" },
 			{ "HiveJob", "build beehive" },
 			{ "HuntJob", "hunt" },
-			{ "IdleJob", "idle" },
+			{ "IdleJob", "" },
 			{ "KeepByJob", "guard merchant" },
 			{ "LeaveJob", "leave" },
 			{ "LightBuildJob", "add lighting" },

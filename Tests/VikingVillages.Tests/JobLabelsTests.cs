@@ -48,7 +48,7 @@ namespace VikingVillages.Tests
 			Assert.Equal("slaughter", JobLabels.For("HuntJob", "Slaughter (food)", false));
 			Assert.Equal("hunt", JobLabels.For("HuntJob", "Group hunt (DeerHide)", false));
 			Assert.Equal("trade", JobLabels.For("IdleJob", "Idle", true));
-			Assert.Equal("idle", JobLabels.For("IdleJob", "Idle", false));
+			Assert.Equal("", JobLabels.For("IdleJob", "Idle", false));
 			Assert.Equal("guard merchant", JobLabels.For("KeepByJob", "Keep by the merchant", false));
 		}
 
