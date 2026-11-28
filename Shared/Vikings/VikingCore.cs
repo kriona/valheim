@@ -206,7 +206,7 @@ namespace Kriona.Vikings
 		/// <summary>
 		/// How the AI uses a bow, crossbow or other ranged weapon, since the player's weapons are set up for melee range
 		/// </summary>
-		private const float RangedAttackRange = 20f;
+		internal const float RangedAttackRange = 20f;
 		private const float RangedAttackAngle = 10f;
 		private const float RangedAttackInterval = 2.5f;
 		private const float ReloadAttackInterval = 4f;

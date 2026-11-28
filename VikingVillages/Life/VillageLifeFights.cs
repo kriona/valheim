@@ -149,15 +149,88 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether an enemy is out in water too deep for the viking to fight it hand to hand - swimming, or below
-		/// the water level where the ground is more than WadeDepth under it - so it stays on dry land rather than swim
-		/// after it. An archer still shoots at it from the shore
+		/// How long a viking that had to swim ashore from a fight leaves the enemy it was after alone, in seconds, and how
+		/// near that enemy has to come for it to fight back hand to hand all the same, in meters (see UpdateSwimAshore)
+		/// </summary>
+		private const float WaterHoldTime = 30f;
+		private const float WaterHeldReach = 4f;
+
+		/// <summary>
+		/// The enemy the viking swam ashore from, and until when in Time.time seconds it leaves it alone
+		/// </summary>
+		private Character waterHeld;
+		private float waterHeldUntil;
+
+		/// <summary>
+		/// Whether the viking is swimming ashore from a fight, and the dry ground it's making for
+		/// </summary>
+		private bool swimmingAshore;
+		private Vector3 swimAshoreTo;
+
+		/// <summary>
+		/// Checks whether an enemy is out of the viking's reach, so it stays on dry land rather than swim after it - out
+		/// in water too deep to fight it in hand to hand (swimming, or below the water level where the ground is more
+		/// than WadeDepth under it), which an archer still shoots at from the shore while it's within bowshot, or the
+		/// enemy the viking swam ashore from, until it comes within WaterHeldReach, or bowshot for an archer
 		/// </summary>
 		/// <param name="enemy">The enemy</param>
 		/// <returns>True when it is</returns>
 		public bool OutOfReach(Character enemy)
 		{
-			return(!HasBow(humanoid) && InDeepWater(enemy));
+			if (enemy == null)
+			{
+				return(false);
+			}
+			bool archer = HasBow(humanoid);
+			float distance = Vector3.Distance(transform.position, enemy.transform.position);
+			if (InDeepWater(enemy) && (!archer || distance > VikingCore.RangedAttackRange))
+			{
+				return(true);
+			}
+			return(enemy == waterHeld && Time.time < waterHeldUntil && distance > (archer ? VikingCore.RangedAttackRange : WaterHeldReach));
+		}
+
+		/// <summary>
+		/// Gets the viking out of the water when it finds itself swimming in a fight, where it can't attack (see
+		/// WaterTools) - leaving its enemy alone for WaterHoldTime seconds (see OutOfReach) and swimming for the nearest
+		/// dry ground, from where an archer shoots it once it's within bowshot. Away from dry ground, it only leaves the
+		/// enemy alone, and gets out of the water the way it would anyway (see UpdateOutOfWater)
+		/// </summary>
+		/// <param name="dt">Seconds since the AI's last update</param>
+		/// <param name="target">The enemy it's after, or null</param>
+		/// <returns>True while it swims ashore, so the AI's own update is skipped</returns>
+		private bool UpdateSwimAshore(float dt, Character target)
+		{
+			if (WaterTools.MayUseGear(humanoid))
+			{
+				swimmingAshore = false;
+				return(false);
+			}
+			if (target != null)
+			{
+				waterHeld = target;
+				waterHeldUntil = Time.time + WaterHoldTime;
+				ai.m_targetCreature = null;
+			}
+			if (!swimmingAshore)
+			{
+				if (target == null || !FindDryGround(out swimAshoreTo))
+				{
+					return(false);
+				}
+				Plugin.Log.LogInfo("Water: " + LogName() + " can't fight " + TestLog.Name(target) + " while swimming, so it swims ashore to " + swimAshoreTo.ToString("F0"));
+				Interrupt("swimming in a fight");
+				swimmingAshore = true;
+				ResetStuck();
+			}
+			mover = "swimming ashore from a fight";
+			if (Go(dt, swimAshoreTo, 0.5f, false))
+			{
+				swimmingAshore = false;
+				moveFailed = false;
+				return(false);
+			}
+			return(true);
 		}
 
 		/// <summary>

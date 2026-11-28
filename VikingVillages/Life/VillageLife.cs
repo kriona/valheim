@@ -2114,7 +2114,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Runs before the viking's AI on its owner - has one leaving a disbanded village say goodbye and run off (see
 		/// UpdateLeaving), keeps a traveler riding its animal in the saddle (see UpdateRiding), stops what it's doing when a fight starts, keeps it from chasing far
-		/// out of the village, brings it back when it has strayed, has the night watch raise the alarm, uses a forsaken
+		/// out of the village or into the water (see UpdateSwimAshore), brings it back when it has strayed, has the night watch raise the alarm, uses a forsaken
 		/// power for a fight worth one (see VikingPowers.UpdateFight), and dulls its senses while it rests
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
@@ -2169,6 +2169,10 @@ namespace VikingVillages
 				return(true);
 			}
 			LeashTarget();
+			if (UpdateSwimAshore(dt, ai.m_targetCreature))
+			{
+				return(true);
+			}
 			Character target = ai.m_targetCreature;
 			// Held back by its load, it can't run or fight well, so it drops what it can do without first
 			if (body.IsEncumbered() && (target != null || fleeing))
