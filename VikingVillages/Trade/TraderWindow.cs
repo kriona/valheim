@@ -28,6 +28,16 @@ namespace VikingVillages
 		private const float Gap = 8f;
 
 		/// <summary>
+		/// How many rows a notch of the mouse wheel scrolls
+		/// </summary>
+		private const int ScrollRows = 2;
+
+		/// <summary>
+		/// How long a notice shows in place of the window's title, in seconds (see Notice)
+		/// </summary>
+		private const float NoticeTime = 3f;
+
+		/// <summary>
 		/// How far the player can get from the merchant before the window closes, in meters, and how often it's updated,
 		/// in seconds
 		/// </summary>
@@ -41,12 +51,16 @@ namespace VikingVillages
 		private const float SoundGap = 0.15f;
 
 		/// <summary>
-		/// How dim a row the merchant has none of is, and the colors of a price the player can't afford and of a row's
-		/// second line
+		/// How dim a row the merchant has none of is - its item, not its buttons - and how dim a whole row is, buttons
+		/// and all, when the player can neither buy nor sell it, and the colors of a price the player can't afford, of a
+		/// row's second line and of a row's background, which tints the store's light row sprite dark so its text stands
+		/// out
 		/// </summary>
-		private const float OutOfStockAlpha = 0.4f;
+		private const float OutOfStockAlpha = 0.5f;
+		private const float NoTradeAlpha = 0.25f;
 		private static readonly Color TooDear = new Color(1f, 0.3f, 0.3f);
 		private const string NoteColor = "#B0B0B0";
+		private static readonly Color RowColor = new Color(0.16f, 0.13f, 0.1f, 0.9f);
 
 		/// <summary>
 		/// The window, once it's built, and how many frames it has been closed
@@ -59,6 +73,12 @@ namespace VikingVillages
 		/// </summary>
 		private static readonly Dictionary<int, Pending> pending = new Dictionary<int, Pending>();
 		private static int nextRequest = 1;
+
+		/// <summary>
+		/// The traders' maps bought and waiting on the server to settle their camp, by ID, which can't be bought again
+		/// meanwhile
+		/// </summary>
+		private static readonly HashSet<string> settling = new HashSet<string>();
 
 		/// <summary>
 		/// A buy waiting on the merchant's answer - what it's for, and what was paid
@@ -87,6 +107,7 @@ namespace VikingVillages
 			public TMP_Text Label;
 			public TMP_Text Price;
 			public CanvasGroup Body;
+			public CanvasGroup Whole;
 		}
 
 		/// <summary>
@@ -97,6 +118,13 @@ namespace VikingVillages
 		private RectTransform content;
 		private GridLayoutGroup grid;
 		private TMP_Text title;
+
+		/// <summary>
+		/// The window's title - the merchant's name - and until when a notice shows in its place, or 0 while none does
+		/// (see Notice)
+		/// </summary>
+		private string titleText = "";
+		private float noticeUntil;
 		private TMP_Text coinText;
 		private Button treasure;
 		private UITooltip treasureTip;
@@ -221,7 +249,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Builds the scrolling area the rows go in - masked, scrolled by the mouse wheel and a copy of the store's
-		/// scrollbar, with a grid that grows with its rows
+		/// scrollbar, with a grid that grows with its rows and fills each column top to bottom before the next
 		/// </summary>
 		/// <param name="store">Haldor's store</param>
 		private void BuildWares(StoreGui store)
@@ -237,7 +265,7 @@ namespace VikingVillages
 			scroll.horizontal = false;
 			scroll.vertical = true;
 			scroll.movementType = ScrollRect.MovementType.Clamped;
-			scroll.scrollSensitivity = 40f;
+			scroll.scrollSensitivity = 0f;
 			scroll.viewport = wares;
 			GameObject list = new GameObject("Content", typeof(RectTransform));
 			list.transform.SetParent(area.transform, false);
@@ -252,6 +280,7 @@ namespace VikingVillages
 			grid.padding = new RectOffset(6, 6, 6, 6);
 			grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
 			grid.constraintCount = Columns;
+			grid.startAxis = GridLayoutGroup.Axis.Vertical;
 			grid.cellSize = new Vector2(300f, RowHeight);
 			ContentSizeFitter fitter = list.AddComponent<ContentSizeFitter>();
 			fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
@@ -358,10 +387,12 @@ namespace VikingVillages
 			biome = merchantZdo.GetInt(Merchant.WaresBiomeKey, 0);
 			Village village = Village.ForFarm(Traveler.HostOf(merchantZdo));
 			middle = ((village != null) ? village.Middle : life.transform.position);
+			string name = VikingNames.Get(merchantZdo);
+			titleText = ((name.Length > 0) ? name + " - " : "") + "Merchant";
+			noticeUntil = 0f;
 			if (title != null)
 			{
-				string name = VikingNames.Get(merchantZdo);
-				title.text = ((name.Length > 0) ? name + " - " : "") + "Merchant";
+				title.text = titleText;
 			}
 			panel.SetActive(true);
 			hiddenFrames = 0;
@@ -425,24 +456,20 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out which places a map marks for the player
+		/// Works out which places a map marks for the player, from those the server sent - for the next biome's, the spot
+		/// the village's vikings get to soonest, while it's still under the player's fog
 		/// </summary>
 		/// <param name="offer">The map</param>
 		/// <returns>The places - none when it has nothing they haven't found</returns>
 		private List<Vector3> MapPlaces(TraderMaps.Offer offer)
 		{
-			if (offer.Kind == TraderMaps.Kind.NextBiome)
-			{
-				List<Vector3> spot = new List<Vector3>();
-				if (TraderMapSearch.NextBiomeSpot(middle, biome, out Vector3 found) && TraderMapSearch.Hidden(found))
-				{
-					spot.Add(found);
-				}
-				return(spot);
-			}
 			if (!mapPlaces.TryGetValue(offer.Id, out List<Vector3> places))
 			{
 				return(new List<Vector3>());
+			}
+			if (offer.Kind == TraderMaps.Kind.NextBiome)
+			{
+				return(places.FindAll((Vector3 place) => TraderMapSearch.Hidden(place)));
 			}
 			return(TraderMapSearch.Marks(offer, middle, places));
 		}
@@ -457,13 +484,14 @@ namespace VikingVillages
 			GameObject cell = new GameObject("Ware", typeof(RectTransform));
 			cell.transform.SetParent(content, false);
 			row.Cell = cell;
+			row.Whole = cell.AddComponent<CanvasGroup>();
 			Image background = cell.AddComponent<Image>();
 			if (backgroundTemplate != null)
 			{
 				background.sprite = backgroundTemplate.sprite;
 				background.type = backgroundTemplate.type;
-				background.color = backgroundTemplate.color;
 			}
+			background.color = RowColor;
 			row.Buy = MakeButton(cell.transform, "Buy");
 			Place((RectTransform)row.Buy.transform, new Vector2(0f, 0.5f), new Vector2(6f, 0f), new Vector2(ButtonWidth, RowHeight - 16f));
 			row.Buy.onClick.AddListener(() => Buy(row));
@@ -495,7 +523,7 @@ namespace VikingVillages
 			Image icon = iconPart.AddComponent<Image>();
 			icon.preserveAspect = true;
 			icon.raycastTarget = false;
-			icon.sprite = ((row.Map != null) ? ((Minimap.instance != null) ? Minimap.instance.GetSprite((row.Map.Pin == TraderMaps.Pin.Boss) ? Minimap.PinType.Boss : Minimap.PinType.Icon3) : null) : row.Ware.Item.GetIcon());
+			icon.sprite = ((row.Map != null) ? TraderMapSearch.Marker(row.Map) : row.Ware.Item.GetIcon());
 			row.Label = MakeText(body.transform, nameTemplate, TextAlignmentOptions.MidlineLeft);
 			Fill((RectTransform)row.Label.transform, RowHeight - 12f, 0f, 70f, 0f);
 			GameObject coinPart = new GameObject("Coin", typeof(RectTransform));
@@ -566,10 +594,12 @@ namespace VikingVillages
 				if (row.Map != null)
 				{
 					bool canPay = (coins >= row.Map.Price);
+					bool waiting = settling.Contains(row.Map.Id);
 					row.Label.text = row.Name + "\n<size=75%><color=" + NoteColor + ">Marks " + row.Places.Count + ((row.Places.Count == 1) ? " place" : " places") + "</color>";
-					SetButton(row.Buy, row.BuyTip, canPay, "Not enough coins");
-					row.Price.color = (canPay ? PriceColor() : TooDear);
+					SetButton(row.Buy, row.BuyTip, canPay && !waiting, (waiting ? "Marking your map" : "Not enough coins"));
+					row.Price.color = ((canPay || waiting) ? PriceColor() : TooDear);
 					row.Body.alpha = 1f;
+					row.Whole.alpha = ((canPay && !waiting) ? 1f : NoTradeAlpha);
 					continue;
 				}
 				TraderTrade.Ware ware = row.Ware;
@@ -577,12 +607,16 @@ namespace VikingVillages
 				bool inStock = (has >= ware.Set);
 				bool afford = (coins >= ware.Price);
 				bool room = TraderTrade.HasRoom(inventory, ware.Prefab, ware.Set);
-				SetButton(row.Buy, row.BuyTip, inStock && afford && room, (!inStock ? "Out of stock" : (!afford ? "Not enough coins" : "No room in your inventory")));
+				bool canBuy = (inStock && afford && room);
+				SetButton(row.Buy, row.BuyTip, canBuy, (!inStock ? "Out of stock" : (!afford ? "Not enough coins" : "No room in your inventory")));
 				int held = TraderTrade.Sellable(inventory, ware.Prefab);
-				SetButton(row.Sell, row.SellTip, held >= ware.Set, ((held > 0) ? "You have fewer than " + ware.Set + " to sell" : "You have none to sell"));
+				bool canSell = (held >= ware.Set);
+				SetButton(row.Sell, row.SellTip, canSell, ((held > 0) ? "You have fewer than " + ware.Set + " to sell" : "You have none to sell"));
 				row.Label.text = row.Name + "\n<size=75%><color=" + NoteColor + ">" + has + " in stock</color>";
-				row.Price.color = (afford ? PriceColor() : TooDear);
-				row.Body.alpha = (inStock ? 1f : OutOfStockAlpha);
+				row.Price.color = ((afford || !inStock) ? PriceColor() : TooDear);
+				bool noTrade = (!canBuy && !canSell);
+				row.Body.alpha = ((inStock || noTrade) ? 1f : OutOfStockAlpha);
+				row.Whole.alpha = (noTrade ? NoTradeAlpha : 1f);
 				if (held > 0 && TraderStock.Treasure.ContainsKey(ware.Prefab))
 				{
 					anyTreasure = true;
@@ -632,14 +666,20 @@ namespace VikingVillages
 			Inventory inventory = player.GetInventory();
 			if (row.Map != null)
 			{
-				if (!TraderTrade.Pay(inventory, row.Map.Price))
+				if (settling.Contains(row.Map.Id) || !TraderTrade.Pay(inventory, row.Map.Price))
 				{
 					return;
 				}
-				TraderMapSearch.Pin(row.Map, row.Places);
-				PlayBuy();
-				player.Message(MessageHud.MessageType.Center, "Bought " + row.Map.Title + " - " + row.Places.Count + ((row.Places.Count == 1) ? " place marks your map" : " places mark your map"));
-				BuildRows();
+				if (row.Map.Pin == TraderMaps.Pin.Trader && row.Places.Count > 0)
+				{
+					TraderMaps.Offer map = row.Map;
+					List<Vector3> places = row.Places;
+					settling.Add(map.Id);
+					TraderMapSearch.PlaceCamp(map.Locations[0], places[0], (bool placed) => CampSettled(map, places, placed));
+					Refresh();
+					return;
+				}
+				BoughtMap(row.Map, row.Places);
 				return;
 			}
 			TraderTrade.Ware ware = row.Ware;
@@ -651,6 +691,94 @@ namespace VikingVillages
 			pending[request] = new Pending { Prefab = ware.Prefab, Count = ware.Set, Price = ware.Price };
 			merchant.AskTrade(request, ware.Prefab, -ware.Set);
 			Refresh();
+		}
+
+		/// <summary>
+		/// Marks a bought map's places on the player's map, tells them and takes it off sale for them
+		/// </summary>
+		/// <param name="map">The map</param>
+		/// <param name="places">The places it marks</param>
+		private static void BoughtMap(TraderMaps.Offer map, List<Vector3> places)
+		{
+			TraderMapSearch.Pin(map, places);
+			Notice("Bought " + map.Title);
+			if (IsOpen())
+			{
+				instance.PlayBuy();
+				instance.BuildRows();
+			}
+		}
+
+		/// <summary>
+		/// Checks whether the window is built and open
+		/// </summary>
+		/// <returns>True when it is</returns>
+		private static bool IsOpen()
+		{
+			return(instance != null && instance.panel != null && instance.panel.activeSelf);
+		}
+
+		/// <summary>
+		/// Tells the player how a buy went - in place of the window's title for NoticeTime, over the merchant's name and
+		/// clear of the wares, or in the middle of the screen once they've closed it
+		/// </summary>
+		/// <param name="text">What to tell them</param>
+		private static void Notice(string text)
+		{
+			if (IsOpen() && instance.title != null)
+			{
+				instance.title.text = text;
+				instance.noticeUntil = Time.time + NoticeTime;
+				return;
+			}
+			Player player = Player.m_localPlayer;
+			if (player != null)
+			{
+				player.Message(MessageHud.MessageType.Center, text);
+			}
+		}
+
+		/// <summary>
+		/// Puts the merchant's name back in the window's title once a notice has shown for NoticeTime
+		/// </summary>
+		private void EndNotice()
+		{
+			if (noticeUntil > 0f && Time.time >= noticeUntil)
+			{
+				noticeUntil = 0f;
+				if (title != null)
+				{
+					title.text = titleText;
+				}
+			}
+		}
+
+		/// <summary>
+		/// Takes the server's answer to settling the trader's camp a map marks (see TraderMapSearch.PlaceCamp) - marking
+		/// it once it's placed for good, or giving the player their coins back when it can't be, as when another of the
+		/// trader's camps was placed first
+		/// </summary>
+		/// <param name="map">The trader's map</param>
+		/// <param name="places">The camp it marks</param>
+		/// <param name="placed">Whether the camp is there for good</param>
+		private static void CampSettled(TraderMaps.Offer map, List<Vector3> places, bool placed)
+		{
+			settling.Remove(map.Id);
+			if (placed)
+			{
+				BoughtMap(map, places);
+				return;
+			}
+			Player player = Player.m_localPlayer;
+			if (player != null)
+			{
+				TraderTrade.Give(player.GetInventory(), TraderTrade.CoinPrefab, map.Price, player.transform.position);
+				Notice("That map is out of date");
+			}
+			if (IsOpen())
+			{
+				instance.BuildRows();
+			}
 		}
 
 		/// <summary>
@@ -675,7 +803,7 @@ namespace VikingVillages
 			if (!done)
 			{
 				TraderTrade.Give(inventory, TraderTrade.CoinPrefab, buy.Price, player.transform.position);
-				player.Message(MessageHud.MessageType.Center, "Sold out");
+				Notice("Sold out");
 			}
 			else
 			{
@@ -684,6 +812,8 @@ namespace VikingVillages
 				if (item != null)
 				{
 					player.ShowPickupMessage(item, buy.Count);
+					string name = Localization.instance.Localize(item.m_shared.m_name);
+					Notice("Bought " + name + ((buy.Count > 1) ? " x" + buy.Count : ""));
 				}
 				if (instance != null)
 				{
@@ -792,9 +922,30 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Scrolls the wares ScrollRows rows for each frame the mouse wheel turns, up or down by which way it turned -
+		/// the game's wheel input comes a notch a frame, in amounts too small for the ScrollRect's own scrolling
+		/// </summary>
+		/// <param name="wheel">How far the wheel turned this frame, from the game's input</param>
+		private void Scroll(float wheel)
+		{
+			if (wheel == 0f || content == null || wares == null)
+			{
+				return;
+			}
+			float step = ScrollRows * (RowHeight + grid.spacing.y);
+			float most = Mathf.Max(0f, content.rect.height - wares.rect.height);
+			Vector2 at = content.anchoredPosition;
+			at.y = Mathf.Clamp(at.y - Mathf.Sign(wheel) * step, 0f, most);
+			content.anchoredPosition = at;
+		}
+
+		/// <summary>
 		/// Counts the frames it's been closed, and while it's open, closes it once the player dies, walks away from the
 		/// merchant, opens their inventory or map, or presses Escape, the use key or the gamepad's back button - and
-		/// plays the coins' sounds selling treasure queued, and updates the rows every RefreshInterval
+		/// puts the title back after a notice, scrolls the wares by the mouse wheel, plays the coins' sounds selling
+		/// treasure queued, and every RefreshInterval closes it once the merchant's in danger (see VillageLife.InDanger),
+		/// or else tells the merchant the player is still trading, so it holds still (see VillageLife.Browse), and updates
+		/// the rows
 		/// </summary>
 		private void Update()
 		{
@@ -804,6 +955,7 @@ namespace VikingVillages
 				return;
 			}
 			hiddenFrames = 0;
+			EndNotice();
 			Player player = Player.m_localPlayer;
 			if (player == null || player.IsDead() || player.InCutscene() || merchant == null || merchant.GetComponent<Character>().IsDead() || Vector3.Distance(merchant.transform.position, player.transform.position) > HideDistance || InventoryGui.IsVisible() || Minimap.IsOpen())
 			{
@@ -817,6 +969,10 @@ namespace VikingVillages
 				Hide();
 				return;
 			}
+			if ((Chat.instance == null || !Chat.instance.HasFocus()) && !Console.IsVisible() && !Menu.IsVisible())
+			{
+				Scroll(ZInput.GetMouseScrollWheel());
+			}
 			for (int i = sounds.Count - 1; i >= 0; i--)
 			{
 				if (Time.time >= sounds[i])
@@ -828,6 +984,13 @@ namespace VikingVillages
 			if (Time.time >= nextRefresh)
 			{
 				nextRefresh = Time.time + RefreshInterval;
+				if (merchant.InDanger())
+				{
+					Hide();
+					player.Message(MessageHud.MessageType.Center, "The merchant won't trade with danger about");
+					return;
+				}
+				merchant.Browse();
 				Refresh();
 			}
 		}

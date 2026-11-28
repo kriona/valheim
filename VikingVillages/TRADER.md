@@ -4,26 +4,29 @@ What a wandering merchant trades, and for how much. [EVENTS.md](EVENTS.md#wander
 
 ## How Trading Works
 
-- Talk to the merchant (E) once they've come to the village's middle, until they set off, and they answer you and open their wares - every item they trade at the village, in alphabetical order across three columns, with a Buy button on its left, a Sell button on its right, how many they have and what a set costs. Point at an item to see what it is. It closes when you press Escape or E again, open your inventory or map, or walk more than 5 meters from the merchant
+- Talk to the merchant (E) once they've come to the village's middle, until they set off, and they answer you and open their wares - every item they trade at the village, in alphabetical order down three columns, the first column then the second and third, with a Buy button on its left, a Sell button on its right, how many they have and what a set costs. Point at an item to see what it is. It closes when you press Escape or E again, open your inventory or map, or walk more than 5 meters from the merchant
+- While you have their wares open, the merchant stands still facing you, even once it's time for them to leave - but not through a raid, which they still hide from, nor once their guard has died
+- The merchant doesn't trade while they're in danger - a raid on the village, they're alerted, or an enemy is within 20 meters of them. Talk to them then and they put you off, and their wares close if they're open. The village's Vikings don't trade with them then either
 - Each Buy or Sell trades one set: one of anything that doesn't stack, a trophy or treasure, 20 fishing bait, and otherwise a whole stack - or what the merchant starts with, when that's less than a stack
 - A set costs the same whether you buy or sell it, so you can buy back what you've just sold, or sell back what you've just bought, for what you got for it
 - Selling takes the set from your inventory however it lies, across several stacks, leaving out what you have equipped - only items that haven't been upgraded, the most worn first
 - Buying takes the coins from your inventory, and needs room for the set. The merchant never runs out of coins, and keeps no coins in their stock
+- What you bought - like "Bought Coal x50" or "Bought Map: Swamp" - shows for 3 seconds at the top of the window in place of the merchant's name, as does "Sold out" when another player bought the last set first. Once you've closed the window, it shows in the middle of the screen instead
 - What a merchant has in stock is all there is to buy - buying takes it out, and selling puts it in, with no limit to how much they buy. What they only buy starts with none in stock
 - Sell Treasure, at the bottom left, sells all of your treasure at once - amber, amber pearls, rubies, silver necklaces, ancient coins and the ancient gems Grimvarn, Solryth, Veydris and Draumyx - at what it's worth, as Haldor pays
-- A row they have none of shows dimmed with 0 in stock. One you can't afford shows its price in red, and one you have no room for has its Buy button off. Pointing at a button that's off says why
+- A row they have none of shows its item half see-through with 0 in stock. One they have but you can't afford shows its price in red, and one you have no room for has its Buy button off. A row you can neither buy nor sell - a map you can't afford too - shows only a quarter as strong, buttons and all. Pointing at a button that's off says why
 - What a merchant trades goes by the village's biome, not their own. A village gets the list for every biome, its own biome's list, and every "and harder" list of its biome or an easier one
 
 ## Maps
 
-A map marks places on your own map, and is only for sale while it has something you haven't found yet - a place still under your fog. The places are the ones nearest the village. Each player buys their own, and buying one marks them and takes it off sale for you.
+A map marks places on your own map, and is only for sale while it has something you haven't found yet - a place still under your fog, with no pin of yours within 30 meters of it. A trader's or boss's map goes by its marker alone, whether you've been there or not: it's for sale while the nearest has no marker of its kind on your map within 30 meters - the trader's camp icon, which the game shows for everyone once anyone has come near the camp, or the boss pin, as from a Vegvisir. The places are the ones nearest the village. Each player buys their own, and buying one marks them and takes it off sale for you.
 
 | Map | Village biomes | Marks | Price |
 | --- | --- | --- | --- |
-| Map: Haldor | Every biome | The nearest of Haldor's camps, while you haven't found it | 50 |
-| Map: Hildir | Every biome | The nearest of Hildir's camps, while you haven't found it | 50 |
-| Map: Bog Witch | Every biome | The nearest of the Bog Witch's camps, while you haven't found it | 50 |
-| Map: Eikthyr | Meadows | His altar, with the boss pin, while you haven't found the nearest | 30 |
+| Map: Haldor | Every biome | The nearest of Haldor's camps, with the icon of his camp, while it has none | 250 |
+| Map: Hildir | Every biome | The nearest of Hildir's camps, as above | 250 |
+| Map: Bog Witch | Every biome | The nearest of the Bog Witch's camps, as above | 250 |
+| Map: Eikthyr | Meadows | His altar, with the boss pin, while the nearest has none | 30 |
 | Map: The Elder | Black Forest | His altar, as above | 60 |
 | Map: Bonemass | Swamp | His altar, as above | 100 |
 | Map: Moder | Mountains | Her altar, as above | 150 |
@@ -31,7 +34,7 @@ A map marks places on your own map, and is only for sale while it has something 
 | Map: The Queen | Mistlands | The Infested Citadel, as above | 250 |
 | Map: Fader | Ashlands | His altar, as above | 300 |
 | Map: The Prison | Deep North | Kall Fimbulbringer's prison, as above | 350 |
-| Map: Black Forest | Meadows | The nearest of the next biome, a small dot you can remove | 20 |
+| Map: Black Forest | Meadows | The next biome where the village's Vikings would get to it soonest - over their own land rather than across the sea, where they can - while it's under your fog, a small dot you can remove | 20 |
 | Map: Swamp | Black Forest | As above | 40 |
 | Map: Mountains | Swamp | As above | 60 |
 | Map: Plains | Mountains | As above | 80 |
@@ -52,7 +55,9 @@ A map marks places on your own map, and is only for sale while it has something 
 | Map: Abandoned Village | Deep North | The nearest you haven't found | 150 |
 | Map: Mörkhalla | Deep North | The nearest you haven't found | 200 |
 
-Every pin but a boss's is the small dot, named after the place, and like any pin you can remove it.
+The game plans several camps for each trader and keeps only the first one that's placed - laid out as a player comes near it - taking away the rest. So buying a trader's map has the server lay out the ground around the camp it marks, out of anyone's sight, the way it does around every player, which places that camp for good. The game then shows its icon to every player, the way it does once a camp's found - with no name, and not one you can remove. When another of the trader's camps was placed first, you get your coins back and the map's off sale.
+
+Every other pin is the small dot but a boss's, named after the place, and like any pin you can remove it.
 
 ## What They Trade
 
@@ -99,6 +104,8 @@ Every pin but a boss's is the small dot, named after the place, and like any pin
 | Grilled Neck Tail | None - only buys | 20 | 80 | 4 |
 | Hard Antler | None - only buys | 50 | 1500 | 30 |
 | Honey | None - only buys | 50 | 150 | 3 |
+| Minor Healing Mead | 5 | 5 | 60 | 12 |
+| Minor Stamina Mead | 5 | 5 | 60 | 12 |
 | Mushroom | 1 stack (50) | 50 | 100 | 2 |
 | Neck Trophy | None - only buys | 1 | 5 | 5 |
 | Raspberries | 1 stack (50) | 50 | 100 | 2 |
@@ -128,6 +135,8 @@ Every pin but a boss's is the small dot, named after the place, and like any pin
 | Greydwarf Shaman Trophy | None - only buys | 1 | 10 | 10 |
 | Greydwarf Trophy | None - only buys | 1 | 5 | 5 |
 | Minced Meat Sauce | 1 stack (10) | 10 | 120 | 12 |
+| Minor Healing Mead | 5 | 5 | 60 | 12 |
+| Minor Stamina Mead | 5 | 5 | 60 | 12 |
 | Pine Cone | 10 | 10 | 30 | 3 |
 | Rancid Remains Trophy | None - only buys | 1 | 40 | 40 |
 | Skeleton Trophy | None - only buys | 1 | 10 | 10 |
@@ -165,7 +174,10 @@ Every pin but a boss's is the small dot, named after the place, and like any pin
 | Ironhead Arrow | 2 stacks (200) | 100 | 500 | 5 |
 | Ivy Seeds | 10 | 10 | 217 | 21.67 |
 | Leech Trophy | None - only buys | 1 | 10 | 10 |
+| Medium Healing Mead | 5 | 5 | 125 | 25 |
+| Minor Stamina Mead | 5 | 5 | 60 | 12 |
 | Poison Arrow | 2 stacks (200) | 100 | 500 | 5 |
+| Poison Resistance Mead | 5 | 5 | 100 | 20 |
 | Root | None - only buys | 50 | 500 | 10 |
 | Sausages | 1 stack (20) | 20 | 300 | 15 |
 | Skeleton Trophy | None - only buys | 1 | 10 | 10 |
@@ -197,6 +209,9 @@ Every pin but a boss's is the small dot, named after the place, and like any pin
 | Fir Cone | 10 | 10 | 30 | 3 |
 | Freeze Gland | None - only buys | 50 | 250 | 5 |
 | Frost Arrow | 2 stacks (200) | 100 | 600 | 6 |
+| Frost Resistance Mead | 5 | 5 | 125 | 25 |
+| Medium Healing Mead | 5 | 5 | 125 | 25 |
+| Minor Stamina Mead | 5 | 5 | 60 | 12 |
 | Obsidian | 1 stack (50) | 50 | 150 | 3 |
 | Obsidian Arrow | 2 stacks (200) | 100 | 500 | 5 |
 | Onion | 1 stack (50) | 50 | 300 | 6 |
@@ -241,6 +256,7 @@ Every pin but a boss's is the small dot, named after the place, and like any pin
 | Linen Thread | 1 stack (50) | 50 | 600 | 12 |
 | Lox Pelt | None - only buys | 50 | 400 | 8 |
 | Lox Trophy | None - only buys | 1 | 30 | 30 |
+| Medium Healing Mead | 5 | 5 | 125 | 25 |
 | Needle | None - only buys | 50 | 150 | 3 |
 | Needle Arrow | 2 stacks (200) | 100 | 700 | 7 |
 | Silver Arrow | 2 stacks (200) | 100 | 600 | 6 |
@@ -250,6 +266,7 @@ Every pin but a boss's is the small dot, named after the place, and like any pin
 
 | Item | Starts with | Set | Price a set | Each |
 | --- | --- | --- | --- | --- |
+| Medium Stamina Mead | 5 | 5 | 125 | 25 |
 | Tar | 1 stack (50) | 50 | 150 | 3 |
 
 ### Mistlands
@@ -268,6 +285,7 @@ Every pin but a boss's is the small dot, named after the place, and like any pin
 | Magecap | None - only buys | 50 | 400 | 8 |
 | Majestic Carapace | None - only buys | 30 | 3000 | 100 |
 | Mandible | None - only buys | 50 | 500 | 10 |
+| Minor Eitr Mead | 5 | 5 | 175 | 35 |
 | Misthare Supreme | 1 stack (10) | 10 | 400 | 40 |
 | Royal Jelly | None - only buys | 50 | 300 | 6 |
 | Salad | 1 stack (10) | 10 | 250 | 25 |
@@ -288,6 +306,7 @@ Every pin but a boss's is the small dot, named after the place, and like any pin
 | Item | Starts with | Set | Price a set | Each |
 | --- | --- | --- | --- | --- |
 | Black Marble | 1 stack (50) | 50 | 400 | 8 |
+| Major Healing Mead | 5 | 5 | 225 | 45 |
 
 ### Ashlands
 
@@ -311,6 +330,7 @@ Every pin but a boss's is the small dot, named after the place, and like any pin
 | Fallen Valkyrie Trophy | None - only buys | 1 | 80 | 80 |
 | Fiddlehead | None - only buys | 50 | 400 | 8 |
 | Fiery Svinstew | 1 stack (10) | 10 | 450 | 45 |
+| Fire Resistance Barley Wine | 5 | 5 | 150 | 30 |
 | Flametal | 10 | 10 | 600 | 60 |
 | Iolite | None - only buys | 50 | 2000 | 40 |
 | Jade | None - only buys | 50 | 2000 | 40 |
@@ -347,6 +367,7 @@ Every pin but a boss's is the small dot, named after the place, and like any pin
 | Elaking Hair Bundle | None - only buys | 50 | 600 | 12 |
 | Elaking Trophy | None - only buys | 1 | 80 | 80 |
 | Eyeless One Trophy | None - only buys | 1 | 60 | 60 |
+| Frost Resistance Mead | 5 | 5 | 125 | 25 |
 | Frozen Branch | None - only buys | 50 | 400 | 8 |
 | Hexen Trophy | None - only buys | 1 | 80 | 80 |
 | Intricate Key | None - only buys | 1 | 300 | 300 |

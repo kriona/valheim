@@ -68,6 +68,15 @@ namespace VikingVillages
 		};
 
 		/// <summary>
+		/// What the merchant says to a player talking to it while it's in danger, in place of opening its wares
+		/// </summary>
+		internal static readonly string[] MerchantDangerAnswers =
+		{
+			"Not now, {player}! Trade can wait until it's safe.",
+			"Later, {player}! I'm not opening my wares with danger about."
+		};
+
+		/// <summary>
 		/// What the merchant says to a player it knows talking to it - about its travels, its trade, Haldor, Hildir and the
 		/// Bog Witch
 		/// </summary>

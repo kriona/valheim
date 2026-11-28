@@ -85,6 +85,8 @@ namespace VikingVillages
 			VillageQuests.Update();
 			VillageEvents.Update();
 			Merchant.Update();
+			TraderMapSearch.Update();
+			TraderMapSearch.UpdateShownCamps();
 			VikingInventory.Update();
 			ValkyriePackWindow.Update();
 			VikingConcernSpeech.Update();

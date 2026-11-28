@@ -33,7 +33,15 @@ namespace VikingVillages
 			public Func<Player, string> Detail;
 
 			/// <summary>
-			/// Every line the viking might call out about it, wherever the player is
+			/// What a wandering merchant or their guard calls out about it in place of the lines above, the same way -
+			/// none when they say the same as anyone
+			/// </summary>
+			public string[] MerchantLines = new string[0];
+			public string[] MerchantColdLines = new string[0];
+			public string[] MerchantHotLines = new string[0];
+
+			/// <summary>
+			/// Every line the viking might call out about it, wherever the player is and whoever calls it out
 			/// </summary>
 			public IEnumerable<string> EveryLine
 			{
@@ -42,8 +50,26 @@ namespace VikingVillages
 					List<string> lines = new List<string>(Lines);
 					lines.AddRange(ColdLines);
 					lines.AddRange(HotLines);
+					lines.AddRange(MerchantLines);
+					lines.AddRange(MerchantColdLines);
+					lines.AddRange(MerchantHotLines);
 					return(lines);
 				}
+			}
+
+			/// <summary>
+			/// Gathers the lines a viking calls out about it where a player is (see Pool)
+			/// </summary>
+			/// <param name="merchant">Whether the viking is a wandering merchant or their guard</param>
+			/// <param name="ashlands">Whether the player is in the Ashlands</param>
+			/// <returns>The lines</returns>
+			public string[] For(bool merchant, bool ashlands)
+			{
+				if (merchant && MerchantLines.Length > 0)
+				{
+					return(Pool(MerchantLines, MerchantColdLines, MerchantHotLines, ashlands));
+				}
+				return(Pool(Lines, ColdLines, HotLines, ashlands));
 			}
 		}
 
@@ -154,7 +180,10 @@ namespace VikingVillages
 				Has = VikingClothesSpeech.Unclothed,
 				Lines = VikingClothesSpeech.CallLines,
 				ColdLines = VikingClothesSpeech.ColdCallLines,
-				HotLines = VikingClothesSpeech.HotCallLines
+				HotLines = VikingClothesSpeech.HotCallLines,
+				MerchantLines = VikingClothesSpeech.MerchantCallLines,
+				MerchantColdLines = VikingClothesSpeech.ColdMerchantCallLines,
+				MerchantHotLines = VikingClothesSpeech.HotMerchantCallLines
 			},
 			new Concern
 			{
@@ -221,7 +250,7 @@ namespace VikingVillages
 				}
 				calledOut.Add(concern.Name);
 				nextAllowed[concern.Name] = Time.time + Cooldown;
-				string[] lines = Spoken(speaker, Pool(concern.Lines, concern.ColdLines, concern.HotLines, InAshlands(player)));
+				string[] lines = Spoken(speaker, concern.For(Merchant.InParty(speaker), InAshlands(player)));
 				if (lines.Length == 0)
 				{
 					continue;

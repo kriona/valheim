@@ -22,6 +22,11 @@ namespace VikingVillages
 		private const float GuardBeside = 2.5f;
 
 		/// <summary>
+		/// How near an enemy has to be to the merchant for it to stop trading, in meters
+		/// </summary>
+		private const float DangerReach = 20f;
+
+		/// <summary>
 		/// How far inside the village's edge the guard sets the cart down, and how far within the middle the party
 		/// introduces itself to players, in meters
 		/// </summary>
@@ -93,8 +98,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether the merchant trades now - it has come to the village's middle, its time to leave hasn't come and
-		/// the other of its party lives
+		/// Checks whether the merchant trades now - it has come to the village's middle, its time to leave hasn't come,
+		/// the other of its party lives and it isn't in danger (see InDanger)
 		/// </summary>
 		/// <returns>True when it does</returns>
 		public bool TradesNow()
@@ -104,7 +109,28 @@ namespace VikingVillages
 				return(false);
 			}
 			ZDO zdo = nview.GetZDO();
-			return(zdo.GetBool(Merchant.ArrivedKey) && NetTime.Now() < zdo.GetLong(Traveler.LeaveAtKey, 0L) && zdo.GetVec3(Merchant.PartnerDiedKey, Vector3.zero) == Vector3.zero);
+			return(zdo.GetBool(Merchant.ArrivedKey) && NetTime.Now() < zdo.GetLong(Traveler.LeaveAtKey, 0L) && zdo.GetVec3(Merchant.PartnerDiedKey, Vector3.zero) == Vector3.zero && !InDanger());
+		}
+
+		/// <summary>
+		/// Checks whether the merchant is in danger, so it doesn't trade - a raid on the village, it's alerted, which
+		/// every client sees, or a creature or viking that's its enemy is within DangerReach of it
+		/// </summary>
+		/// <returns>True when it is</returns>
+		public bool InDanger()
+		{
+			if (InRaid() || (ai != null && ai.IsAlerted()))
+			{
+				return(true);
+			}
+			foreach (Character character in Character.GetAllCharacters())
+			{
+				if (!(character is Player) && !character.IsDead() && BaseAI.IsEnemy(humanoid, character) && Utils.DistanceXZ(character.transform.position, transform.position) < DangerReach)
+				{
+					return(true);
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>
@@ -115,6 +141,7 @@ namespace VikingVillages
 			nview.Register<Vector3, string>(Merchant.PartnerDiedRpc, RPC_PartnerDied);
 			nview.Register<int, string, int>(TradeRpc, RPC_Trade);
 			nview.Register<int, bool>(TradedRpc, RPC_Traded);
+			nview.Register<ZDOID>(BrowseRpc, RPC_Browse);
 		}
 
 		/// <summary>
@@ -122,6 +149,54 @@ namespace VikingVillages
 		/// </summary>
 		private const string TradeRpc = "kri_vv_MerchantTrade";
 		private const string TradedRpc = "kri_vv_MerchantTraded";
+
+		/// <summary>
+		/// The RPC a player with the merchant's wares open tells its owner they're still trading by, every half second
+		/// or so (see TraderWindow), and how long the merchant holds still for each, in seconds
+		/// </summary>
+		private const string BrowseRpc = "kri_vv_MerchantBrowse";
+		private const float BrowseHold = 1.5f;
+
+		/// <summary>
+		/// Tells the merchant's owner the local player has its wares open, so it holds still facing them (see
+		/// RPC_Browse)
+		/// </summary>
+		public void Browse()
+		{
+			Player player = Player.m_localPlayer;
+			if (player != null && nview.IsValid())
+			{
+				nview.InvokeRPC(BrowseRpc, player.GetZDOID());
+			}
+		}
+
+		/// <summary>
+		/// Has the merchant stand still facing a player who has its wares open, on its owner, for BrowseHold seconds -
+		/// held the way it faces a player who talks to it, so it doesn't walk off, even once its time to leave has come,
+		/// until they close them. Not in danger (see InDanger), nor once the other of its party has died
+		/// </summary>
+		/// <param name="sender">The client that sent it</param>
+		/// <param name="browser">The player's ZDO</param>
+		private void RPC_Browse(long sender, ZDOID browser)
+		{
+			if (!nview.IsOwner() || !IsMerchant())
+			{
+				return;
+			}
+			ZDO zdo = nview.GetZDO();
+			if (!zdo.GetBool(Merchant.ArrivedKey) || zdo.GetVec3(Merchant.PartnerDiedKey, Vector3.zero) != Vector3.zero || InDanger() || RaidReady())
+			{
+				return;
+			}
+			GameObject found = ZNetScene.instance.FindInstance(browser);
+			Player player = ((found != null) ? found.GetComponent<Player>() : null);
+			if (player == null)
+			{
+				return;
+			}
+			greeting = player;
+			greetUntil = Mathf.Max(greetUntil, Time.time + BrowseHold);
+		}
 
 		/// <summary>
 		/// Asks the merchant's owner to change its stock - taking a set out for a buy, which it answers (see
@@ -420,13 +495,19 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks what the merchant or the guard says when a player it knows talks to it
+		/// Picks what the merchant or the guard says when a player it knows talks to it - the merchant putting them off
+		/// while it's in danger and won't trade, and otherwise now and then offering to sell them something to wear when
+		/// they have no clothes on (see VikingClothesSpeech)
 		/// </summary>
 		/// <param name="player">The player</param>
 		/// <returns>The line</returns>
 		private string MerchantAnswer(Player player)
 		{
-			return(MerchantSpeech.Pick(IsMerchant() ? MerchantSpeech.MerchantAnswers : MerchantSpeech.GuardAnswers, MerchantValues(player.GetPlayerName())) ?? VikingSpeech.Answer(player, IsNight(), ""));
+			if (IsMerchant() && InDanger())
+			{
+				return(MerchantSpeech.Pick(MerchantSpeech.MerchantDangerAnswers, MerchantValues(player.GetPlayerName())) ?? VikingSpeech.Answer(player, IsNight(), ""));
+			}
+			return(VikingClothesSpeech.Chat(player, true) ?? MerchantSpeech.Pick(IsMerchant() ? MerchantSpeech.MerchantAnswers : MerchantSpeech.GuardAnswers, MerchantValues(player.GetPlayerName())) ?? VikingSpeech.Answer(player, IsNight(), ""));
 		}
 
 		/// <summary>

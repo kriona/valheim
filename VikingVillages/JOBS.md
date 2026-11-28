@@ -394,7 +394,7 @@ Whatever their job, a Viking also grabs loot they go by - within 2 meters of the
 
 ### Trade With the Merchant
 
-While a wandering merchant is trading in the village (see [EVENTS.md](EVENTS.md#wandering-merchant)), one Viking at a time - once they've put away the loot they carry - fetches what to trade from the village's chests, walks up to the merchant and trades with them, at the merchant's prices (see [TRADER.md](TRADER.md)). They look for a trip every 20 seconds, and each trip is one of these, the first there's anything for:
+While a wandering merchant is trading in the village (see [EVENTS.md](EVENTS.md#wandering-merchant)), one Viking at a time - once they've put away the loot they carry - fetches what to trade from the village's chests, walks up to the merchant and trades with them, at the merchant's prices (see [TRADER.md](TRADER.md)) - but not while the merchant's in danger, with a raid on, alerted or an enemy within 20 meters of them. They look for a trip every 20 seconds, and each trip is one of these, the first there's anything for:
 
 1. **Selling treasure** - all the amber, amber pearls, rubies, silver necklaces, ancient coins and ancient gems in the chests
 2. **Selling what there's too much of** - whatever the merchant buys past what the village keeps: 2 full stacks of anything, and of trophies only 2 deer trophies, for summoning Eikthyr. Only in whole sets, and as much as they can carry without being slowed

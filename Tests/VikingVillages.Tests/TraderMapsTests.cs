@@ -79,5 +79,19 @@ namespace VikingVillages.Tests
 			Assert.True(TraderMaps.NearestOnly(TraderMaps.Find(TraderStock.Swamp, "boss.swamp")));
 			Assert.False(TraderMaps.NearestOnly(TraderMaps.Find(TraderStock.Swamp, "sunkencrypts")));
 		}
+
+		/// <summary>
+		/// Checks that the traders' maps mark only the nearest camp, with its icon
+		/// </summary>
+		[Fact]
+		public void TraderMapsUseTheTradersIcons()
+		{
+			foreach (string id in new string[] { "haldor", "hildir", "bogwitch" })
+			{
+				TraderMaps.Offer offer = TraderMaps.Find(TraderStock.Meadows, id);
+				Assert.Equal(TraderMaps.Pin.Trader, offer.Pin);
+				Assert.True(TraderMaps.NearestOnly(offer));
+			}
+		}
 	}
 }

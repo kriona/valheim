@@ -312,7 +312,7 @@ namespace CreatureMarker
 						int distance = (showDistance ? Mathf.RoundToInt(Mathf.Sqrt(distanceSquared)) : -1);
 						// A speech bubble that already names the creature, like a Viking Villages Viking's, leaves the name out too
 						bool named = (dialog.HasValue && BubbleNames(target.source, marker.name));
-						string name = ((showName && !underGameHud && !named) ? marker.name : null);
+						string name = ((showName && !underGameHud && !named) ? (onScreen ? marker.name : FirstLine(marker.name)) : null);
 						int level = ((showLevel && !underGameHud) ? target.level : 0);
 						SetLabelText(marker, name, level, target.fish, target.color, distance);
 						marker.label.color = target.color;
@@ -776,6 +776,18 @@ namespace CreatureMarker
 			graphics.Clear();
 			bounds = (found ? Rect.MinMaxRect(min.x, min.y, max.x, max.y) : default(Rect));
 			return(found);
+		}
+
+		/// <summary>
+		/// Gets the first line of a name, for the label of a creature off-screen, which leaves out what another mod shows
+		/// under its name, like a Viking Villages Viking's job
+		/// </summary>
+		/// <param name="name">The name</param>
+		/// <returns>Its first line</returns>
+		internal static string FirstLine(string name)
+		{
+			int end = name.IndexOf('\n');
+			return((end < 0) ? name : name.Substring(0, end));
 		}
 
 		/// <summary>

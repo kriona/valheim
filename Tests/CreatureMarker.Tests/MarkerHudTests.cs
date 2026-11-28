@@ -111,5 +111,17 @@ namespace CreatureMarker.Tests
 			MarkerHud.DrawOrder(new List<float>(), order);
 			Assert.Empty(order);
 		}
+
+		/// <summary>
+		/// Checks that an off-screen label keeps only a name's first line, with its color tags, and a name of one line
+		/// whole
+		/// </summary>
+		[Fact]
+		public void OffScreenNameKeepsItsFirstLine()
+		{
+			Assert.Equal("Astrid <color=#FFD700>(Merchant)</color>", MarkerHud.FirstLine("Astrid <color=#FFD700>(Merchant)</color>\n<color=#C0C0C0>trade</color>"));
+			Assert.Equal("Greydwarf", MarkerHud.FirstLine("Greydwarf"));
+			Assert.Equal("", MarkerHud.FirstLine(""));
+		}
 	}
 }

@@ -1,0 +1,103 @@
+using System.Collections.Generic;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// The short name of each job a viking can be doing, shown under its name once it knows the player (see
+	/// VillageLife.JobLabel) - just what it's doing, like "cook", with none of the detail debug mode shows
+	/// </summary>
+	internal static class JobLabels
+	{
+		/// <summary>
+		/// The short name of each job, by its class's name - a job that goes by more than one is worked out by For
+		/// </summary>
+		internal static readonly Dictionary<string, string> Names = new Dictionary<string, string>
+		{
+			{ "AmmoJob", "fill quiver" },
+			{ "ArrowJob", "make arrows" },
+			{ "CartBuildJob", "build cart" },
+			{ "CartFetchJob", "fetch cart" },
+			{ "CartTakeDownJob", "take down cart" },
+			{ "CartUnloadJob", "unload cart" },
+			{ "ChestBuildJob", "build chest" },
+			{ "CookJob", "cook" },
+			{ "EatJob", "eat" },
+			{ "ForageJob", "forage" },
+			{ "FuelJob", "tend fire" },
+			{ "GatherJob", "gather" },
+			{ "GearJob", "repair gear" },
+			{ "GearUpgradeJob", "upgrade gear" },
+			{ "GuardJob", "guard" },
+			{ "HiveJob", "build beehive" },
+			{ "HuntJob", "hunt" },
+			{ "IdleJob", "idle" },
+			{ "KeepByJob", "guard merchant" },
+			{ "LeaveJob", "leave" },
+			{ "LootJob", "put away loot" },
+			{ "LumberJob", "chop trees" },
+			{ "MealJob", "cook meal" },
+			{ "MerchantTradeJob", "trade with merchant" },
+			{ "MournJob", "mourn" },
+			{ "PartnerMournJob", "mourn" },
+			{ "PartyArriveJob", "arrive" },
+			{ "PartyLeaveJob", "leave" },
+			{ "PathJob", "make paths" },
+			{ "PetJob", "pet animal" },
+			{ "QuestLeaveJob", "leave on quest" },
+			{ "RebuildJob", "rebuild" },
+			{ "RepairJob", "repair" },
+			{ "RestJob", "sleep" },
+			{ "SmeltJob", "smelt" },
+			{ "SnowGroundJob", "clear snow" },
+			{ "SnowJob", "clear snow" },
+			{ "StockJob", "gather wood" },
+			{ "StrollJob", "stroll" },
+			{ "TakeDownJob", "take down log" },
+			{ "TalkJob", "talk" },
+			{ "TeachJob", "teach power" },
+			{ "TorchJob", "make torch" },
+			{ "TradeJob", "trade food" },
+			{ "UnburdenJob", "lighten load" },
+			{ "UpgradeJob", "gear up" },
+			{ "WatchJob", "keep watch" },
+			{ "WeaponJob", "make weapon" }
+		};
+
+		/// <summary>
+		/// Gets a job's short name - by its class, but for sitting at the fire to warm up, rest or linger, slaughtering
+		/// livestock rather than hunting, and a merchant standing at its spot to trade, which its description tells apart
+		/// </summary>
+		/// <param name="job">The name of the job's class</param>
+		/// <param name="description">The job's description for debug mode (see VillageLife.DebugJob)</param>
+		/// <param name="trading">Whether the viking is a merchant trading now</param>
+		/// <returns>The short name, or "" for a job it has none for</returns>
+		internal static string For(string job, string description, bool trading)
+		{
+			description = (description ?? "");
+			if (trading && (job == "IdleJob" || job == "KeepByJob"))
+			{
+				return("trade");
+			}
+			if (job == "GatherJob")
+			{
+				if (description.StartsWith("Warm up"))
+				{
+					return("warm up");
+				}
+				if (description.StartsWith("Rest"))
+				{
+					return("rest");
+				}
+				if (description.StartsWith("Sit"))
+				{
+					return("sit by fire");
+				}
+			}
+			if (job == "HuntJob" && description.StartsWith("Slaughter"))
+			{
+				return("slaughter");
+			}
+			return(Names.TryGetValue(job, out string name) ? name : "");
+		}
+	}
+}

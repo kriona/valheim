@@ -243,6 +243,17 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
+		/// Gets a biome's name as the game shows it, like "Black Forest"
+		/// </summary>
+		/// <param name="index">The index into Biomes, where an unknown index counts as Meadows</param>
+		/// <returns>The name</returns>
+		public static string BiomeName(int index)
+		{
+			string[] names = { "Meadows", "Black Forest", "Swamp", "Mountains", "Plains", "Mistlands", "Ashlands", "Deep North" };
+			return(names[Mathf.Clamp(index, 0, names.Length - 1)]);
+		}
+
+		/// <summary>
 		/// Gets the gear of a biome, clamping an unknown index to Meadows
 		/// </summary>
 		/// <param name="index">The index into Biomes</param>

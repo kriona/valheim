@@ -25,12 +25,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The pin a map puts on the buyer's map - the boss's for a boss, the small dot for anything else
+		/// The pin a map puts on the buyer's map - the boss's for a boss, the game's own icon of a trader's camp for a
+		/// trader, the small dot for anything else
 		/// </summary>
 		internal enum Pin
 		{
 			Dot,
-			Boss
+			Boss,
+			Trader
 		}
 
 		/// <summary>
@@ -91,9 +93,9 @@ namespace VikingVillages
 		/// </summary>
 		internal static readonly Offer[] All = new Offer[]
 		{
-			Places("haldor", "Haldor", "Haldor", 1, TraderStock.Meadows, TraderStock.DeepNorth, Pin.Dot, 50, "Vendor_BlackForest"),
-			Places("hildir", "Hildir", "Hildir", 1, TraderStock.Meadows, TraderStock.DeepNorth, Pin.Dot, 50, "Hildir_camp"),
-			Places("bogwitch", "Bog Witch", "Bog Witch", 1, TraderStock.Meadows, TraderStock.DeepNorth, Pin.Dot, 50, "BogWitch_Camp"),
+			Places("haldor", "Haldor", "Haldor", 1, TraderStock.Meadows, TraderStock.DeepNorth, Pin.Trader, 250, "Vendor_BlackForest"),
+			Places("hildir", "Hildir", "Hildir", 1, TraderStock.Meadows, TraderStock.DeepNorth, Pin.Trader, 250, "Hildir_camp"),
+			Places("bogwitch", "Bog Witch", "Bog Witch", 1, TraderStock.Meadows, TraderStock.DeepNorth, Pin.Trader, 250, "BogWitch_Camp"),
 			Places("boss.meadows", "Eikthyr", "Eikthyr", 1, TraderStock.Meadows, TraderStock.Meadows, Pin.Boss, 30, "Eikthyrnir"),
 			Places("boss.blackforest", "The Elder", "The Elder", 1, TraderStock.BlackForest, TraderStock.BlackForest, Pin.Boss, 60, "GDKing"),
 			Places("boss.swamp", "Bonemass", "Bonemass", 1, TraderStock.Swamp, TraderStock.Swamp, Pin.Boss, 100, "Bonemass"),
@@ -171,23 +173,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a map only marks the nearest of its places, and is only sold while that one is still under the
-		/// buyer's fog - a map of a trader or a boss, so a player who has found the nearest has no use for it, and one who
-		/// knows of a farther one still does
+		/// Checks whether a map only marks the nearest of its places, and is only sold while that one has no marker of
+		/// its kind on the buyer's map - a map of a trader or a boss, so a player who has it marked has no use for it, and
+		/// one who has a farther one marked still does
 		/// </summary>
 		/// <param name="offer">The map</param>
 		/// <returns>True when it does</returns>
 		internal static bool NearestOnly(Offer offer)
 		{
-			return(offer.Kind == Kind.Places && (offer.Pin == Pin.Boss || offer.Id == "haldor" || offer.Id == "hildir" || offer.Id == "bogwitch"));
+			return(offer.Kind == Kind.Places && (offer.Pin == Pin.Boss || offer.Pin == Pin.Trader));
 		}
 
 		/// <summary>
-		/// Picks which of a map's places a player gets - the nearest of those still under their fog, as many as the map
-		/// marks, or for a map that marks only the nearest (see NearestOnly), that one while it's still under their fog
+		/// Picks which of a map's places a player gets - the nearest of those still to be found, as many as the map
+		/// marks, or for a map that marks only the nearest (see NearestOnly), that one while it's still to be found
 		/// </summary>
 		/// <param name="distances">How far each place is from the village</param>
-		/// <param name="hidden">Whether each place is still under the player's fog</param>
+		/// <param name="hidden">Whether each place is still to be found by the player</param>
 		/// <param name="count">How many the map marks</param>
 		/// <param name="nearestOnly">Whether it only marks the nearest place</param>
 		/// <returns>The indexes of the places picked, nearest first - none when there's nothing left to find</returns>

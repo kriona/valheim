@@ -1,0 +1,43 @@
+using System.Text.RegularExpressions;
+
+namespace Kriona.Vikings
+{
+	/// <summary>
+	/// How debug mode's text about vikings and villages looks - gray, with each line's header, like "Owner:", in a
+	/// darker gray so it stands apart from what the line says
+	/// </summary>
+	internal static class DebugText
+	{
+		/// <summary>
+		/// The gray the text shows in, and the darker gray of each line's header
+		/// </summary>
+		public const string TextColor = "#C0C0C0";
+		public const string HeaderColor = "#8C8C8C";
+
+		/// <summary>
+		/// A line's header - a label at its start, indented or not, of letters and the like but no comma, ending in a
+		/// colon before a space or the line's end
+		/// </summary>
+		private static readonly Regex HeaderPattern = new Regex("^([ \\t]*)([A-Za-z][A-Za-z0-9 '()/-]*:)(?= |$)", RegexOptions.Multiline);
+
+		/// <summary>
+		/// Shows each line's header in HeaderColor (see HeaderPattern)
+		/// </summary>
+		/// <param name="text">The lines</param>
+		/// <returns>The lines, their headers wrapped in color tags</returns>
+		public static string GrayHeaders(string text)
+		{
+			return(HeaderPattern.Replace(text, "$1<color=" + HeaderColor + ">$2</color>"));
+		}
+
+		/// <summary>
+		/// Shows lines in TextColor, with their headers in HeaderColor
+		/// </summary>
+		/// <param name="text">The lines</param>
+		/// <returns>The lines, wrapped in color tags</returns>
+		public static string Gray(string text)
+		{
+			return("<color=" + TextColor + ">" + GrayHeaders(text) + "</color>");
+		}
+	}
+}

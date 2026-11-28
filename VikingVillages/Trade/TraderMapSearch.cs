@@ -7,8 +7,9 @@ namespace VikingVillages
 	/// <summary>
 	/// Finds the places a wandering merchant's maps mark for a player - the server lists the nearest of each map's
 	/// locations to the village, or the leviathans that haven't sunk, since only it knows them all, and the player's own
-	/// game keeps those still under their fog with no pin of theirs (see TraderMaps.Pick). The next biome's nearest spot
-	/// is found on the player's own game, from the world's shape
+	/// game keeps those still to be found (see TraderMaps.Pick). The next biome's nearest spot is found on the player's
+	/// own game, from the world's shape. Buying a trader's map has the server place the camp it marks first (see
+	/// PlaceCamp), so it's the one camp of theirs the world keeps
 	/// </summary>
 	internal static class TraderMapSearch
 	{
@@ -30,11 +31,47 @@ namespace VikingVillages
 		internal const float PinnedReach = 30f;
 
 		/// <summary>
-		/// How far apart the spots looked at for the next biome are, and how far from the village it's looked for, in
-		/// meters
+		/// The routed RPCs a player asks the server to settle where a trader's camp is by, and it answers by
 		/// </summary>
-		private const float BiomeStep = 64f;
+		private const string PlaceRpc = "kri_vv_TraderCampPlace";
+		private const string PlacedRpc = "kri_vv_TraderCampPlaced";
+
+		/// <summary>
+		/// How long the server keeps trying to lay out a camp's zone before it gives up, in seconds
+		/// </summary>
+		private const float PlaceTimeout = 30f;
+
+		/// <summary>
+		/// A trader's camp the server is laying out the zone of for a player who bought its map (see OnPlace)
+		/// </summary>
+		private class Placing
+		{
+			public long Sender;
+			public int Id;
+			public string Name;
+			public Vector3 Place;
+			public float Until;
+		}
+
+		/// <summary>
+		/// The camps the server is laying out, and on the player's game, what's done with each answer, by the number it
+		/// was asked with
+		/// </summary>
+		private static readonly List<Placing> placing = new List<Placing>();
+		private static readonly Dictionary<int, System.Action<bool>> waitingPlaced = new Dictionary<int, System.Action<bool>>();
+
+		/// <summary>
+		/// The camps shown on the local player's map until the game shows its own icon there (see AddTraderPin)
+		/// </summary>
+		private static readonly List<Minimap.PinData> shownCamps = new List<Minimap.PinData>();
+
+		/// <summary>
+		/// How far apart the spots looked at for the next biome are, how far from the village it's looked for, and how
+		/// wide a square of the map one spot is kept for, for the road planner to reach (see NextBiomeSpots), in meters
+		/// </summary>
+		private const float BiomeStep = 128f;
 		private const float BiomeReach = 8000f;
+		private const float BiomeSpacing = 256f;
 
 		/// <summary>
 		/// What's done with each answer, by the number it was asked with
@@ -49,7 +86,123 @@ namespace VikingVillages
 		{
 			ZRoutedRpc.instance.Register<ZPackage>(AskRpc, OnAsk);
 			ZRoutedRpc.instance.Register<ZPackage>(AnswerRpc, OnAnswer);
+			ZRoutedRpc.instance.Register<int, string, Vector3>(PlaceRpc, OnPlace);
+			ZRoutedRpc.instance.Register<int, bool>(PlacedRpc, OnPlaced);
 			waiting.Clear();
+			placing.Clear();
+			waitingPlaced.Clear();
+		}
+
+		/// <summary>
+		/// Asks the server to settle a trader's camp where a map the player is buying marks it - since only one of each
+		/// trader's camps the world plans is ever placed, the rest taken away once one is, a camp that hasn't been placed
+		/// yet is placed then, so the map never marks a camp that goes away
+		/// </summary>
+		/// <param name="location">The game's name of the camp's location</param>
+		/// <param name="place">Where the map marks it</param>
+		/// <param name="answered">What's done with the answer - whether the camp is there for good</param>
+		public static void PlaceCamp(string location, Vector3 place, System.Action<bool> answered)
+		{
+			if (ZRoutedRpc.instance == null)
+			{
+				answered(false);
+				return;
+			}
+			int id = nextAsk++;
+			waitingPlaced[id] = answered;
+			ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.instance.GetServerPeerID(), PlaceRpc, id, location, place);
+		}
+
+		/// <summary>
+		/// Takes a player's ask to settle a trader's camp, on the server, to work on each frame (see Update)
+		/// </summary>
+		/// <param name="sender">The player's peer</param>
+		/// <param name="id">The number it was asked with</param>
+		/// <param name="location">The game's name of the camp's location</param>
+		/// <param name="place">Where the map marks it</param>
+		private static void OnPlace(long sender, int id, string location, Vector3 place)
+		{
+			if (ZNet.instance == null || !ZNet.instance.IsServer() || ZoneSystem.instance == null)
+			{
+				return;
+			}
+			placing.Add(new Placing { Sender = sender, Id = id, Name = location, Place = place, Until = Time.time + PlaceTimeout });
+		}
+
+		/// <summary>
+		/// Works on the camps players asked to settle, on the server - answering each once it's placed, or once it can't
+		/// be: taken away for another of its trader's camps, or its zone not laid out within PlaceTimeout
+		/// </summary>
+		public static void Update()
+		{
+			for (int i = placing.Count - 1; i >= 0; i--)
+			{
+				Placing camp = placing[i];
+				bool? placed = TryPlace(camp);
+				if (placed == null && Time.time < camp.Until)
+				{
+					continue;
+				}
+				placing.RemoveAt(i);
+				if (placed != true)
+				{
+					Plugin.Log.LogWarning("Merchant: " + camp.Name + " at " + camp.Place.ToString("F0") + " couldn't be placed for a bought map" + ((placed == null) ? ", as its zone wasn't laid out in time" : ", as it's no longer in the world's plan"));
+				}
+				if (ZRoutedRpc.instance != null)
+				{
+					ZRoutedRpc.instance.InvokeRoutedRPC(camp.Sender, PlacedRpc, camp.Id, placed == true);
+				}
+			}
+		}
+
+		/// <summary>
+		/// Lays out a camp's zone the way the server does those around a player out of their sight - its terrain and
+		/// what's built and grows there, without loading it - which places the camp, and takes away the trader's other
+		/// planned camps
+		/// </summary>
+		/// <param name="camp">The camp</param>
+		/// <returns>True once it's placed, false when it never will be, and null while the zone can't be laid out
+		/// yet - its terrain or the camp still loading</returns>
+		private static bool? TryPlace(Placing camp)
+		{
+			ZoneSystem zones = ZoneSystem.instance;
+			if (zones == null)
+			{
+				return(false);
+			}
+			Vector2s zone = ZoneSystem.GetZone(camp.Place);
+			if (!zones.m_locationInstances.TryGetValue(zone, out ZoneSystem.LocationInstance location) || location.m_location == null || location.m_location.m_name != camp.Name || Utils.DistanceXZ(location.m_position, camp.Place) > 1f)
+			{
+				return(false);
+			}
+			if (location.m_placed)
+			{
+				return(true);
+			}
+			if (zones.IsZoneGenerated(zone))
+			{
+				return(false);
+			}
+			if (!zones.SpawnZone(zone, ZoneSystem.SpawnMode.Ghost, out GameObject _))
+			{
+				return(null);
+			}
+			return(zones.m_locationInstances.TryGetValue(zone, out location) && location.m_placed);
+		}
+
+		/// <summary>
+		/// Takes the server's answer to settling a camp, on the player's game
+		/// </summary>
+		/// <param name="sender">The server's peer</param>
+		/// <param name="id">The number it was asked with</param>
+		/// <param name="placed">Whether the camp is there for good</param>
+		private static void OnPlaced(long sender, int id, bool placed)
+		{
+			if (waitingPlaced.TryGetValue(id, out System.Action<bool> answered))
+			{
+				waitingPlaced.Remove(id);
+				answered(placed);
+			}
 		}
 
 		/// <summary>
@@ -77,11 +230,15 @@ namespace VikingVillages
 				package.Write((offer.Kind == TraderMaps.Kind.Leviathan) ? 1 : 0);
 				package.Write(string.Join(",", offer.Locations));
 			}
+			TraderMaps.Offer next = offers.Find((TraderMaps.Offer offer) => offer.Kind == TraderMaps.Kind.NextBiome);
+			package.Write((next != null) ? next.Id : "");
+			package.Write((next != null) ? next.EasiestBiome : -1);
 			ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.instance.GetServerPeerID(), AskRpc, package);
 		}
 
 		/// <summary>
-		/// Answers a player asking for the places of some maps, on the server
+		/// Answers a player asking for the places of some maps, on the server - once the road to the next biome is planned,
+		/// when they asked for its map (see NextBiomePlace)
 		/// </summary>
 		/// <param name="sender">The player's peer</param>
 		/// <param name="package">What they asked</param>
@@ -94,9 +251,7 @@ namespace VikingVillages
 			int id = package.ReadInt();
 			Vector3 village = package.ReadVector3();
 			int count = package.ReadInt();
-			ZPackage answer = new ZPackage();
-			answer.Write(id);
-			answer.Write(count);
+			List<KeyValuePair<string, List<Vector3>>> found = new List<KeyValuePair<string, List<Vector3>>>();
 			for (int i = 0; i < count; i++)
 			{
 				string offer = package.ReadString();
@@ -108,9 +263,38 @@ namespace VikingVillages
 				{
 					places.RemoveRange(PlacesSent, places.Count - PlacesSent);
 				}
-				answer.Write(offer);
-				answer.Write(places.Count);
-				foreach (Vector3 place in places)
+				found.Add(new KeyValuePair<string, List<Vector3>>(offer, places));
+			}
+			string next = package.ReadString();
+			int biome = package.ReadInt();
+			if (next.Length == 0)
+			{
+				SendAnswer(sender, id, found);
+				return;
+			}
+			NextBiomePlace(village, biome, (List<Vector3> place) =>
+			{
+				found.Add(new KeyValuePair<string, List<Vector3>>(next, place));
+				SendAnswer(sender, id, found);
+			});
+		}
+
+		/// <summary>
+		/// Sends a player the places of the maps they asked for, on the server
+		/// </summary>
+		/// <param name="sender">The player's peer</param>
+		/// <param name="id">The number they asked with</param>
+		/// <param name="found">Each map's places, nearest the village first, by its ID</param>
+		private static void SendAnswer(long sender, int id, List<KeyValuePair<string, List<Vector3>>> found)
+		{
+			ZPackage answer = new ZPackage();
+			answer.Write(id);
+			answer.Write(found.Count);
+			foreach (KeyValuePair<string, List<Vector3>> map in found)
+			{
+				answer.Write(map.Key);
+				answer.Write(map.Value.Count);
+				foreach (Vector3 place in map.Value)
 				{
 					answer.Write(place);
 				}
@@ -119,8 +303,74 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists the world's locations by their names - the name the location list gives them, or the name of the prefab
-		/// it notes for them
+		/// Finds the spot of the biome after a village's that its vikings get to soonest, on the server - of the spots of
+		/// that biome around it (see NextBiomeSpots), the one the road planner reaches first on foot, swimming, by the
+		/// village biome's boat and through portals, keeping out of harder biomes where it can (see TravelPlanner.PlanTo),
+		/// so the biome across the village's own land is picked over one nearer across the sea. When no road reaches any,
+		/// the nearest in a straight line
+		/// </summary>
+		/// <param name="village">The village's middle</param>
+		/// <param name="biome">The village's biome, by VikingGear's order</param>
+		/// <param name="done">What's done with the spot - in a list of one, or empty when there's none within BiomeReach</param>
+		private static void NextBiomePlace(Vector3 village, int biome, System.Action<List<Vector3>> done)
+		{
+			List<Vector3> spots = NextBiomeSpots(village, biome);
+			if (spots.Count == 0)
+			{
+				done(spots);
+				return;
+			}
+			string label = "a merchant's map to the " + VikingGear.BiomeName(biome + 1);
+			TravelPlanner.PlanTo(village, TravelParty.Of(biome), spots, label, (TravelPlanner.Answer answer) =>
+			{
+				done(new List<Vector3> { (answer.Found ? answer.Destination : spots[0]) });
+			});
+		}
+
+		/// <summary>
+		/// Lists spots of the biome after a village's around it, on dry land, nearest first - in rings BiomeStep apart out
+		/// to BiomeReach, keeping one in each square BiomeSpacing wide, so the road planner has the edge of each stretch
+		/// of the biome to reach without thousands of spots
+		/// </summary>
+		/// <param name="village">The village's middle</param>
+		/// <param name="biome">The village's biome, by VikingGear's order</param>
+		/// <returns>The spots</returns>
+		private static List<Vector3> NextBiomeSpots(Vector3 village, int biome)
+		{
+			List<Vector3> spots = new List<Vector3>();
+			if (WorldGenerator.instance == null || biome < 0 || biome + 1 >= VikingGear.Biomes.Length)
+			{
+				return(spots);
+			}
+			Heightmap.Biome wanted = VikingGear.Biomes[biome + 1].Biome;
+			float water = ((ZoneSystem.instance != null) ? ZoneSystem.instance.m_waterLevel : 30f);
+			HashSet<long> kept = new HashSet<long>();
+			for (float radius = BiomeStep; radius <= BiomeReach; radius += BiomeStep)
+			{
+				int steps = Mathf.Max(8, Mathf.CeilToInt(2f * Mathf.PI * radius / BiomeStep));
+				for (int i = 0; i < steps; i++)
+				{
+					float angle = 2f * Mathf.PI * i / steps;
+					float x = village.x + Mathf.Cos(angle) * radius;
+					float z = village.z + Mathf.Sin(angle) * radius;
+					if (WorldGenerator.instance.GetBiome(x, z) != wanted)
+					{
+						continue;
+					}
+					long square = ((long)Mathf.FloorToInt(x / BiomeSpacing) << 32) ^ (uint)Mathf.FloorToInt(z / BiomeSpacing);
+					float height = WorldGenerator.instance.GetHeight(x, z);
+					if (height > water && kept.Add(square))
+					{
+						spots.Add(new Vector3(x, height, z));
+					}
+				}
+			}
+			return(spots);
+		}
+
+		/// <summary>
+		/// Lists the world's locations by the names the location list gives them - not the names of the prefabs it notes
+		/// for them, since the Bog Witch's camps note Hildir's
 		/// </summary>
 		/// <param name="names">The names</param>
 		/// <returns>Where they are</returns>
@@ -133,7 +383,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				if (names.Contains(location.m_location.m_name) || names.Contains(location.m_location.m_prefabName))
+				if (names.Contains(location.m_location.m_name))
 				{
 					places.Add(location.m_position);
 				}
@@ -208,7 +458,115 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks the places a map marks for the local player from those the server sent (see TraderMaps.Pick)
+		/// Checks whether a place is still unmarked on the local player's map - with no pin near it that has the icon of
+		/// the map's own pins, whether the player has been there or not. A trader's camp counts as marked once the game
+		/// shows its icon there
+		/// </summary>
+		/// <param name="offer">The map</param>
+		/// <param name="place">The place</param>
+		/// <returns>True when it is</returns>
+		public static bool Unmarked(TraderMaps.Offer offer, Vector3 place)
+		{
+			Minimap map = Minimap.instance;
+			if (map == null)
+			{
+				return(false);
+			}
+			Sprite icon = Marker(offer);
+			foreach (Minimap.PinData pin in map.m_pins)
+			{
+				if (!pin.m_shouldDelete && pin.m_icon == icon && Utils.DistanceXZ(pin.m_pos, place) < PinnedReach)
+				{
+					return(false);
+				}
+			}
+			return(!(offer.Pin == TraderMaps.Pin.Trader && GameShowsCamp(place)));
+		}
+
+		/// <summary>
+		/// Checks whether the game shows a location's own icon at a place - as it does a trader's camp once it's placed
+		/// </summary>
+		/// <param name="place">The place</param>
+		/// <returns>True when it does</returns>
+		private static bool GameShowsCamp(Vector3 place)
+		{
+			foreach (Vector3 shown in Minimap.instance.m_locationPins.Keys)
+			{
+				if (Utils.DistanceXZ(shown, place) < PinnedReach)
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Gets the icon a map's pins have - the game's boss pin, the game's icon of the trader's camp, or the small dot
+		/// </summary>
+		/// <param name="offer">The map</param>
+		/// <returns>The icon, or null without a map</returns>
+		public static Sprite Marker(TraderMaps.Offer offer)
+		{
+			Minimap map = Minimap.instance;
+			if (map == null)
+			{
+				return(null);
+			}
+			if (offer.Pin == TraderMaps.Pin.Trader && offer.Locations.Length > 0)
+			{
+				Sprite icon = map.GetLocationIcon(offer.Locations[0]);
+				if (icon != null)
+				{
+					return(icon);
+				}
+			}
+			return(map.GetSprite((offer.Pin == TraderMaps.Pin.Boss) ? Minimap.PinType.Boss : Minimap.PinType.Icon3));
+		}
+
+		/// <summary>
+		/// Shows a trader's camp on the local player's map until the game shows its own icon there, which it does for
+		/// every player once the server says the camp is placed - the camp's icon at double size, with no name, and not
+		/// saved with their map, like the game's own
+		/// </summary>
+		/// <param name="location">The game's name of the camp's location</param>
+		/// <param name="place">Where it is</param>
+		private static void AddTraderPin(string location, Vector3 place)
+		{
+			Sprite icon = Minimap.instance.GetLocationIcon(location);
+			Minimap.PinData pin = Minimap.instance.AddPin(place, Minimap.PinType.None, "", false, false, 0L);
+			if (icon != null)
+			{
+				pin.m_icon = icon;
+			}
+			pin.m_doubleSize = true;
+			shownCamps.Add(pin);
+		}
+
+		/// <summary>
+		/// Takes the camps shown by AddTraderPin off the local player's map once the game shows its own icon there, so
+		/// the two don't sit on top of each other
+		/// </summary>
+		public static void UpdateShownCamps()
+		{
+			Minimap map = Minimap.instance;
+			for (int i = shownCamps.Count - 1; i >= 0; i--)
+			{
+				Minimap.PinData pin = shownCamps[i];
+				if (map == null || !map.m_pins.Contains(pin))
+				{
+					shownCamps.RemoveAt(i);
+				}
+				else if (GameShowsCamp(pin.m_pos))
+				{
+					map.RemovePin(pin);
+					shownCamps.RemoveAt(i);
+				}
+			}
+		}
+
+		/// <summary>
+		/// Picks the places a map marks for the local player from those the server sent (see TraderMaps.Pick) - for a
+		/// trader or boss, the nearest while it's unmarked, and for anything else, those still hidden
 		/// </summary>
 		/// <param name="offer">The map</param>
 		/// <param name="village">The village's middle</param>
@@ -217,45 +575,14 @@ namespace VikingVillages
 		public static List<Vector3> Marks(TraderMaps.Offer offer, Vector3 village, List<Vector3> places)
 		{
 			List<float> distances = places.ConvertAll((Vector3 place) => Utils.DistanceXZ(place, village));
-			List<bool> hidden = places.ConvertAll((Vector3 place) => Hidden(place));
-			return(TraderMaps.Pick(distances, hidden, offer.Count, TraderMaps.NearestOnly(offer)).ConvertAll((int index) => places[index]));
+			bool nearestOnly = TraderMaps.NearestOnly(offer);
+			List<bool> hidden = places.ConvertAll((Vector3 place) => (nearestOnly ? Unmarked(offer, place) : Hidden(place)));
+			return(TraderMaps.Pick(distances, hidden, offer.Count, nearestOnly).ConvertAll((int index) => places[index]));
 		}
 
 		/// <summary>
-		/// Finds the nearest spot of the biome after a village's, rings of spots BiomeStep apart around it at a time
-		/// </summary>
-		/// <param name="village">The village's middle</param>
-		/// <param name="biome">The village's biome, by its index in VikingGear's tables</param>
-		/// <param name="spot">The spot</param>
-		/// <returns>False when there's none within BiomeReach</returns>
-		public static bool NextBiomeSpot(Vector3 village, int biome, out Vector3 spot)
-		{
-			spot = Vector3.zero;
-			if (WorldGenerator.instance == null || biome + 1 >= VikingGear.Biomes.Length)
-			{
-				return(false);
-			}
-			Heightmap.Biome wanted = VikingGear.Biomes[biome + 1].Biome;
-			for (float radius = BiomeStep; radius <= BiomeReach; radius += BiomeStep)
-			{
-				int steps = Mathf.Max(8, Mathf.CeilToInt(2f * Mathf.PI * radius / BiomeStep));
-				for (int i = 0; i < steps; i++)
-				{
-					float angle = 2f * Mathf.PI * i / steps;
-					float x = village.x + Mathf.Cos(angle) * radius;
-					float z = village.z + Mathf.Sin(angle) * radius;
-					if (WorldGenerator.instance.GetBiome(x, z) == wanted)
-					{
-						spot = new Vector3(x, WorldGenerator.instance.GetHeight(x, z), z);
-						return(true);
-					}
-				}
-			}
-			return(false);
-		}
-
-		/// <summary>
-		/// Puts a map's places on the local player's map, as pins of their own
+		/// Puts a map's places on the local player's map, as pins of their own - a trader's camp, once the server has
+		/// placed it (see PlaceCamp), until the game shows its own icon there (see AddTraderPin)
 		/// </summary>
 		/// <param name="offer">The map</param>
 		/// <param name="places">The places</param>
@@ -263,6 +590,14 @@ namespace VikingVillages
 		{
 			if (Minimap.instance == null)
 			{
+				return;
+			}
+			if (offer.Pin == TraderMaps.Pin.Trader)
+			{
+				foreach (Vector3 place in places)
+				{
+					AddTraderPin(offer.Locations[0], place);
+				}
 				return;
 			}
 			Minimap.PinType type = ((offer.Pin == TraderMaps.Pin.Boss) ? Minimap.PinType.Boss : Minimap.PinType.Icon3);

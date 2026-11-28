@@ -99,7 +99,7 @@ namespace Kriona.Vikings
 		{
 			System.Text.StringBuilder text = new System.Text.StringBuilder();
 			string kind = (IsPCViking(humanoid) ? "PC viking" : (IsNPCViking(humanoid) ? "NPC viking" : (IsDvergrViking(humanoid) ? "Dvergr viking" : ((GetData() != null && data.Tombstone) ? "Tombstone zombie viking" : "Zombie viking"))));
-			text.Append(kind + ", " + Mathf.CeilToInt(humanoid.GetHealth()) + "/" + Mathf.CeilToInt(humanoid.GetMaxHealth()) + " health\n");
+			text.Append(kind + ", " + VikingGear.BiomeName(BiomeIndex()) + ", " + Mathf.CeilToInt(humanoid.GetHealth()) + "/" + Mathf.CeilToInt(humanoid.GetMaxHealth()) + " health\n");
 			text.Append("Owner: " + owner + "\n");
 			AddDebugLines(text);
 			if (ai != null)
@@ -141,7 +141,7 @@ namespace Kriona.Vikings
 			{
 				text.Append(life.DebugSummary());
 			}
-			return("<color=#C0C0C0>" + text.ToString().TrimEnd('\n') + "</color>");
+			return(DebugText.Gray(text.ToString().TrimEnd('\n')));
 		}
 
 		/// <summary>

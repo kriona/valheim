@@ -999,6 +999,12 @@ namespace VikingVillages
 		private const float SwitchAwayTime = 300f;
 
 		/// <summary>
+		/// How far outside a village's edge a viking a console command spawned can be for it to go straight to the
+		/// village, rather than getting lost and setting out on the road, in meters (see FindVillage)
+		/// </summary>
+		private const float SpawnSightReach = 150f;
+
+		/// <summary>
 		/// How the viking weighs up a fight - how far it counts vikings with it and enemies on it, in meters, how many
 		/// enemies outnumber it, the least share of its health below which it's badly hurt, the share a healthy viking
 		/// has, how long after it was hurt it counts as attacked, and seconds between looks
@@ -2411,6 +2417,7 @@ namespace VikingVillages
 				return;
 			}
 			body.Powers.Update();
+			UpdateJobLabel();
 			// The game's AI wanders an idle creature about, which a viking on a seat doesn't do
 			if (attachPoint != null)
 			{
@@ -2802,7 +2809,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds the village the viking belongs to, or the one it stands in when it hasn't noted one - one spawned or
-		/// brought in from outside any village - noting it as the village's, at home in the house nearest it. A viking
+		/// brought in from outside any village - noting it as the village's, at home in the house nearest it. One a
+		/// console command just spawned joins the village it's in or within SpawnSightReach of, walking in from outside
+		/// it, even one still being set up, rather than getting lost and setting out on the road. A viking
 		/// away from its own village for SwitchAwayTime joins the village it's in the same way. A traveler's is the
 		/// village it visits (see Traveler)
 		/// </summary>
@@ -2844,6 +2853,20 @@ namespace VikingVillages
 				Plugin.Log.LogInfo(LogName() + " was away from its village long enough, and joined the village at " + here.Farm.ToString("F0"));
 				return(here);
 			}
+			// One a console command just spawned in a village or within sight of one goes straight to it, whatever state
+			// the village is in, rather than getting lost and setting out on the road
+			if (zdo.GetBool(VillageTravel.ConfusedKey) && VikingBoat.BoardOf(zdo) != Crossing.Aboard)
+			{
+				Village seen = VillageInSight();
+				if (seen != null && seen.NearestCoreHouse(transform.position, out VillagePaths.House seenHome))
+				{
+					bool outside = !seen.Contains(transform.position);
+					seen.Adopt(zdo, seenHome);
+					zdo.Set(ArrivingKey, outside);
+					Plugin.Log.LogInfo(LogName() + " was spawned " + (outside ? Utils.DistanceXZ(transform.position, seen.Middle).ToString("F0") + "m from" : "in") + " the village at " + seen.Farm.ToString("F0") + " and joined it" + (outside ? ", walking in" : ""));
+					return(seen);
+				}
+			}
 			// One on the road joins only the village it's going to, none joins one while sitting on a boat, and none joins
 			// a village before it has every viking it starts with, so it doesn't take a new viking's place
 			if (here != null && VikingBoat.BoardOf(zdo) != Crossing.Aboard && VillageTravel.Bound(zdo, here) && VillageTravel.Takes(here) && here.NearestCoreHouse(transform.position, out VillagePaths.House house))
@@ -2852,6 +2875,26 @@ namespace VikingVillages
 				return(here);
 			}
 			return(null);
+		}
+
+		/// <summary>
+		/// Finds the loaded village the viking is in or within SpawnSightReach of the edge of, the nearest
+		/// </summary>
+		/// <returns>The village, or null</returns>
+		private Village VillageInSight()
+		{
+			Village nearest = null;
+			float nearestOutside = SpawnSightReach;
+			foreach (Village village in Village.Loaded())
+			{
+				float outside = village.DistanceOutside(transform.position);
+				if (outside <= nearestOutside)
+				{
+					nearest = village;
+					nearestOutside = outside;
+				}
+			}
+			return(nearest);
 		}
 
 		/// <summary>
