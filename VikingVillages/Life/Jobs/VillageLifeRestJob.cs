@@ -43,7 +43,7 @@ namespace VikingVillages
 			/// <returns>The description</returns>
 			public override string Describe()
 			{
-				string where = ((bed != null) ? "bed" : ((chair != null) ? "chair" : (hasSpot ? "floor" : "nowhere")));
+				string where = ((bed != null) ? "bed" : ((chair != null) ? "chair" : (!hasSpot ? "nowhere" : (hasHouse ? "floor" : "the ground by the fire"))));
 				return("Rest on " + where + (settled ? ", settled" : ", on the way") + ((wakeAt >= 0f) ? ", waking" : ""));
 			}
 
@@ -296,7 +296,24 @@ namespace VikingVillages
 				else
 				{
 					VikingPoses.SetSitting(life.humanoid, true);
+					Plugin.Log.LogInfo("Rest: " + life.LogName() + " sits down for the night " + DescribeFloor(life.transform.position));
 				}
+			}
+
+			/// <summary>
+			/// Describes where the viking sits down on the floor for the log - how far in from its home's walls, with the
+			/// house's size and which way it's turned, or out by the fire with no house standing
+			/// </summary>
+			/// <param name="position">Where it sits</param>
+			/// <returns>The description</returns>
+			private string DescribeFloor(Vector3 position)
+			{
+				if (!hasHouse)
+				{
+					return("out by the fire, with no house of the village standing");
+				}
+				Vector2 half = Village.HouseHalf(house);
+				return("on the floor of its home at " + house.Center.ToString("F0") + ", " + Village.HouseDepth(house, position).ToString("F1") + "m in from its walls - " + (half.x * 2f).ToString("F1") + " by " + (half.y * 2f).ToString("F1") + "m, turned " + house.Yaw.ToString("F0") + " degrees" + (NavmeshRoofs.OnRoof(position) ? ", on its roof" : "") + ", after " + floorTries + " tries to get in");
 			}
 
 			/// <summary>
@@ -399,13 +416,15 @@ namespace VikingVillages
 			/// Finds a free bed in the village's core, or one a player put up that brought a viking (see VillageBeds) -
 			/// one no player has claimed, no other viking holds tonight and no other viking of the village calls its own
 			/// - its own bed first, then one in its home, then the nearest, and notes it as the viking's own. The
-			/// outposts are left out otherwise, so no one sleeps out there
+			/// outposts are left out otherwise, so no one sleeps out there. Passing over the bed it calls its own is logged,
+			/// with why
 			/// </summary>
 			/// <returns>The bed, or null</returns>
 			private Bed FindBed()
 			{
 				life.Home(out VillagePaths.House home);
 				ZDO self = life.nview.GetZDO();
+				ZDOID own = self.GetZDOID(VillageBeds.BedKey);
 				Bed best = null;
 				float bestScore = float.MaxValue;
 				foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
@@ -432,12 +451,67 @@ namespace VikingVillages
 						bestScore = score;
 					}
 				}
-				if (best == null || !life.ClaimObject(best.GetComponent<ZNetView>()))
+				if (best != null && !life.ClaimObject(best.GetComponent<ZNetView>()))
+				{
+					best = null;
+				}
+				if (own != ZDOID.None && (best == null || best.GetComponent<ZNetView>().GetZDO().m_uid != own))
+				{
+					Plugin.Log.LogInfo("Rest: " + life.LogName() + " passes over its own bed - " + OwnBedMiss(own, self) + ((best != null) ? ", and takes the one at " + best.transform.position.ToString("F0") : ", and has no bed tonight"));
+				}
+				if (best == null)
 				{
 					return(null);
 				}
 				VillageBeds.Hold(self, best.GetComponent<ZNetView>());
 				return(best);
+			}
+
+			/// <summary>
+			/// Works out why the viking passes over the bed it calls its own, for the log - the first of the reasons
+			/// FindBed leaves a bed out that holds for it
+			/// </summary>
+			/// <param name="own">Its bed's ZDO</param>
+			/// <param name="self">The viking's ZDO</param>
+			/// <returns>The reason</returns>
+			private string OwnBedMiss(ZDOID own, ZDO self)
+			{
+				ZDO zdo = ZDOMan.instance.GetZDO(own);
+				if (zdo == null)
+				{
+					return("it's gone");
+				}
+				ZNetView view = ZNetScene.instance.FindInstance(zdo);
+				if (view == null || !view.IsValid())
+				{
+					return("the one at " + zdo.GetPosition().ToString("F0") + " isn't loaded");
+				}
+				Vector3 position = view.transform.position;
+				string where = "the one at " + position.ToString("F0");
+				if (!life.village.InCoreHouse(position, 0.5f) && !zdo.GetBool(VillageBeds.BroughtKey))
+				{
+					string near = (life.village.NearestCoreHouse(position, out VillagePaths.House core) ? ", " + (-Village.HouseDepth(core, position)).ToString("F1") + "m past the walls of the nearest, at " + core.Center.ToString("F0") : "");
+					return(where + " isn't in a house of the village's core" + near);
+				}
+				Bed candidate = view.GetComponent<Bed>();
+				if (candidate == null || candidate.m_spawnPoint == null)
+				{
+					return(where + " has nowhere to lie");
+				}
+				if (candidate.GetOwner() != 0L)
+				{
+					return(where + " was claimed by a player");
+				}
+				if (!life.IsFree(view))
+				{
+					return(where + " is held tonight by another viking");
+				}
+				ZDO holder = VillageBeds.Holder(zdo, life.village);
+				if (holder != null && holder != self)
+				{
+					return(where + " is noted as another viking's");
+				}
+				return(where + " was free, but another won out");
 			}
 
 			/// <summary>

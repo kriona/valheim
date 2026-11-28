@@ -275,7 +275,7 @@ namespace VikingVillages
 			{
 				if (room != null && IsFarmhouse(room))
 				{
-					farmhouseList.Add(new VillagePaths.House { Center = room.transform.position, HalfSize = Mathf.Max(room.m_size.x, room.m_size.z) / 2f });
+					farmhouseList.Add(new VillagePaths.House { Center = room.transform.position, HalfSize = Mathf.Max(room.m_size.x, room.m_size.z) / 2f, Half = new Vector2(room.m_size.x / 2f, room.m_size.z / 2f), Yaw = room.transform.rotation.eulerAngles.y });
 				}
 			}
 			farmhouseList.AddRange(FarmLayout.BlueprintHouses());

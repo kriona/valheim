@@ -71,6 +71,18 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a turned house reads back with half its width and depth and which way it's turned
+		/// </summary>
+		[Fact]
+		public void ReadsBackATurnedHouse()
+		{
+			List<VillagePaths.House> read = RoundTrip(new List<VillagePaths.House> { new VillagePaths.House { Center = new Vector3(1f, 2f, 3f), HalfSize = 6f, Half = new Vector2(3.5f, 6f), Yaw = 137.5f } });
+			Assert.Single(read);
+			Assert.Equal(new Vector2(3.5f, 6f), read[0].Half);
+			Assert.Equal(137.5f, read[0].Yaw);
+		}
+
+		/// <summary>
 		/// Checks that three houses read back in the order they were written, each with its own middle and half size
 		/// </summary>
 		[Fact]
@@ -226,6 +238,60 @@ namespace VikingVillages.Tests
 			Assert.True(Village.InHouse(house, new Vector3(-5f, 0f, 5f), 1f));
 			Assert.False(Village.InHouse(house, new Vector3(5.5f, 0f, 0f), 1f));
 			Assert.False(Village.InHouse(house, new Vector3(0f, 0f, -4.5f), 0f));
+		}
+
+		/// <summary>
+		/// Checks that a long, narrow house lined up with the world holds points only within its own width, not out
+		/// past its long walls as far as its length
+		/// </summary>
+		[Fact]
+		public void NarrowHouseEndsAtItsLongWalls()
+		{
+			VillagePaths.House house = new VillagePaths.House { Center = Vector3.zero, HalfSize = 6f, Half = new Vector2(3f, 6f) };
+			Assert.True(Village.InHouse(house, new Vector3(2.5f, 0f, 5.5f), 0f));
+			Assert.False(Village.InHouse(house, new Vector3(4f, 0f, 0f), -0.5f));
+			Assert.False(Village.InHouse(house, new Vector3(5f, 0f, 0f), 1f));
+			Assert.True(Village.InHouse(house, new Vector3(0f, 0f, 6.5f), 1f));
+		}
+
+		/// <summary>
+		/// Checks that a turned house holds points along its own length, out at its turned ends, and not the corners
+		/// of a square lined up with the world that reach past its walls
+		/// </summary>
+		[Fact]
+		public void TurnedHouseFollowsItsWalls()
+		{
+			// Turned 90 degrees, its length runs east and west
+			VillagePaths.House across = new VillagePaths.House { Center = new Vector3(10f, 0f, 10f), HalfSize = 6f, Half = new Vector2(3f, 6f), Yaw = 90f };
+			Assert.True(Village.InHouse(across, new Vector3(15.5f, 0f, 10f), 0f));
+			Assert.False(Village.InHouse(across, new Vector3(10f, 0f, 14f), 0f));
+			// Turned 45 degrees, a point straight east of its middle is past its side wall
+			VillagePaths.House slanted = new VillagePaths.House { Center = Vector3.zero, HalfSize = 6f, Half = new Vector2(3f, 6f), Yaw = 45f };
+			Assert.False(Village.InHouse(slanted, new Vector3(5f, 0f, 0f), -0.5f));
+			Assert.True(Village.InHouse(slanted, new Vector3(3.5f, 0f, 3.5f), 0f));
+			Assert.False(Village.InHouse(slanted, new Vector3(-3.5f, 0f, 3.5f), 0f));
+		}
+
+		/// <summary>
+		/// Checks how far in from a turned house's nearest wall a point is, and how far out past one
+		/// </summary>
+		[Fact]
+		public void HouseDepthMeasuresToTheWalls()
+		{
+			VillagePaths.House house = new VillagePaths.House { Center = Vector3.zero, HalfSize = 6f, Half = new Vector2(3f, 6f), Yaw = 90f };
+			Assert.Equal(3f, Village.HouseDepth(house, Vector3.zero), 3);
+			Assert.Equal(1f, Village.HouseDepth(house, new Vector3(5f, 0f, 0f)), 3);
+			Assert.Equal(-1.5f, Village.HouseDepth(house, new Vector3(0f, 0f, 4.5f)), 3);
+		}
+
+		/// <summary>
+		/// Checks that a house noted with no width and depth of its own is a square of its half size
+		/// </summary>
+		[Fact]
+		public void HouseWithNoWidthIsSquare()
+		{
+			Assert.Equal(new Vector2(4f, 4f), Village.HouseHalf(House(0f, 0f, 4f)));
+			Assert.Equal(new Vector2(2f, 5f), Village.HouseHalf(new VillagePaths.House { HalfSize = 5f, Half = new Vector2(2f, 5f) }));
 		}
 
 		/// <summary>

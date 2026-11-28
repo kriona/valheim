@@ -72,12 +72,24 @@ namespace VikingVillages
 		private const float HiveClearance = 2f;
 
 		/// <summary>
-		/// A farmhouse of the farm being placed - where its middle stands and how far its walls reach from it
+		/// A farmhouse of the farm being placed - where its middle stands, how far its walls reach from it, at most and
+		/// across and along it, and which way it's turned (see VillagePaths.House)
 		/// </summary>
 		internal struct Farmhouse
 		{
 			public Vector3 Center;
 			public float HalfSize;
+			public Vector2 Half;
+			public float Yaw;
+
+			/// <summary>
+			/// Gets the farmhouse as a house of the village
+			/// </summary>
+			/// <returns>The house</returns>
+			public VillagePaths.House ToHouse()
+			{
+				return(new VillagePaths.House { Center = Center, HalfSize = HalfSize, Half = Half, Yaw = Yaw });
+			}
 		}
 
 		/// <summary>
@@ -517,8 +529,9 @@ namespace VikingVillages
 		/// in
 		/// </summary>
 		/// <param name="center">Where the house's middle stands</param>
-		/// <param name="halfSize">Half its size, in meters</param>
-		public static void AddFarmhouse(Vector3 center, float halfSize)
+		/// <param name="half">Half its width and depth, in meters, before it's turned</param>
+		/// <param name="yaw">Which way it's turned, in degrees</param>
+		public static void AddFarmhouse(Vector3 center, Vector2 half, float yaw)
 		{
 			if (clientDepth > 0)
 			{
@@ -526,7 +539,9 @@ namespace VikingVillages
 			}
 			Farmhouse house = new Farmhouse();
 			house.Center = center;
-			house.HalfSize = halfSize;
+			house.HalfSize = Mathf.Max(half.x, half.y);
+			house.Half = half;
+			house.Yaw = yaw;
 			farmhouses.Add(house);
 		}
 
@@ -547,6 +562,8 @@ namespace VikingVillages
 					Farmhouse house = new Farmhouse();
 					house.Center = room.transform.position;
 					house.HalfSize = Mathf.Max(room.m_size.x, room.m_size.z) / 2f;
+					house.Half = new Vector2(room.m_size.x / 2f, room.m_size.z / 2f);
+					house.Yaw = room.transform.rotation.eulerAngles.y;
 					farmhouses.Add(house);
 				}
 			}
@@ -592,7 +609,7 @@ namespace VikingVillages
 				return;
 			}
 			string name = (!string.IsNullOrEmpty(location.m_prefabName) ? location.m_prefabName : location.m_name);
-			List<VillagePaths.House> villageHouses = houses.Select((Farmhouse house) => new VillagePaths.House { Center = house.Center, HalfSize = house.HalfSize }).ToList();
+			List<VillagePaths.House> villageHouses = houses.Select((Farmhouse house) => house.ToHouse()).ToList();
 			foreach (Vector3 hive in hiveSpots)
 			{
 				PlaceHive(hive, houses, mode, ghosts);

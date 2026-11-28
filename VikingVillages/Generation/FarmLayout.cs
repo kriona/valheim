@@ -352,7 +352,7 @@ namespace VikingVillages
 			List<VillagePaths.House> houses = new List<VillagePaths.House>();
 			foreach (Footprint house in blueprintHouses)
 			{
-				houses.Add(new VillagePaths.House { Center = house.Center, HalfSize = Mathf.Max(house.Half.x, house.Half.y) });
+				houses.Add(new VillagePaths.House { Center = house.Center, HalfSize = Mathf.Max(house.Half.x, house.Half.y), Half = house.Half, Yaw = house.Rotation.eulerAngles.y });
 			}
 			return(houses);
 		}
@@ -408,7 +408,7 @@ namespace VikingVillages
 				footprint.Center = point;
 				VillageBlueprints.Build(design, point, rotation, mode);
 				VillageBlueprints.RecordHouse(generator, point);
-				FarmSpawns.AddFarmhouse(point, Mathf.Max(design.Half.x, design.Half.y));
+				FarmSpawns.AddFarmhouse(point, design.Half, rotation.eulerAngles.y);
 				blueprintHouses.Add(footprint);
 				Plugin.Log.LogInfo("Built the house blueprint " + design.Name + " at " + point.ToString("F0"));
 				return(true);

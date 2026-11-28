@@ -335,7 +335,22 @@ namespace VikingVillages
 		public struct House
 		{
 			public Vector3 Center;
+
+			/// <summary>
+			/// How far its farthest walls reach from its middle, in meters
+			/// </summary>
 			public float HalfSize;
+
+			/// <summary>
+			/// How far its walls reach from its middle across it and along it, in meters, before it's turned by Yaw - or
+			/// zero for a square reaching HalfSize each way, lined up with the world (see Village.HouseHalf)
+			/// </summary>
+			public Vector2 Half;
+
+			/// <summary>
+			/// Which way the house is turned, in degrees about the vertical, the way Unity measures it
+			/// </summary>
+			public float Yaw;
 
 			/// <summary>
 			/// Where the house's doors stand, or null before they're found
@@ -797,10 +812,11 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// How many bytes a list of noted houses' count takes, and each house - its middle and half size
+		/// How many bytes a list of noted houses' count takes, and each house - its middle, half size, half its width and
+		/// depth, and which way it's turned
 		/// </summary>
 		private const int HouseCountBytes = 4;
-		private const int HouseBytes = 16;
+		private const int HouseBytes = 28;
 
 		/// <summary>
 		/// Reads the farmhouses noted in a farm's generator, as Village.WriteHouses writes them - none from nothing, and
@@ -822,6 +838,8 @@ namespace VikingVillages
 				House house = new House();
 				house.Center = pkg.ReadVector3();
 				house.HalfSize = pkg.ReadSingle();
+				house.Half = new Vector2(pkg.ReadSingle(), pkg.ReadSingle());
+				house.Yaw = pkg.ReadSingle();
 				houses.Add(house);
 			}
 			return(houses);

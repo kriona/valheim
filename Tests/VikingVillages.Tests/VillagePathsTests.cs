@@ -222,8 +222,8 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that houses written by hand - a count, then each one's middle and half size - read back in order,
-		/// with their doors not found yet
+		/// Checks that houses written by hand - a count, then each one's middle, half size, half its width and depth and
+		/// which way it's turned - read back in order, with their doors not found yet
 		/// </summary>
 		[Fact]
 		public void ReadsNotedHouses()
@@ -232,15 +232,39 @@ namespace VikingVillages.Tests
 			pkg.Write(2);
 			pkg.Write(new Vector3(1f, 2f, 3f));
 			pkg.Write(4f);
+			pkg.Write(3f);
+			pkg.Write(4f);
+			pkg.Write(30f);
 			pkg.Write(new Vector3(-5f, 0f, 7.5f));
 			pkg.Write(6.5f);
+			pkg.Write(0f);
+			pkg.Write(0f);
+			pkg.Write(0f);
 			List<VillagePaths.House> houses = VillagePaths.ReadHouses(pkg.GetArray());
 			Assert.Equal(2, houses.Count);
 			Assert.Equal(new Vector3(1f, 2f, 3f), houses[0].Center);
 			Assert.Equal(4f, houses[0].HalfSize);
+			Assert.Equal(new Vector2(3f, 4f), houses[0].Half);
+			Assert.Equal(30f, houses[0].Yaw);
 			Assert.Equal(new Vector3(-5f, 0f, 7.5f), houses[1].Center);
 			Assert.Equal(6.5f, houses[1].HalfSize);
+			Assert.Equal(Vector2.zero, houses[1].Half);
 			Assert.Null(houses[0].Doors);
+		}
+
+		/// <summary>
+		/// Writes a house by hand the way Village.WriteHouses does
+		/// </summary>
+		/// <param name="pkg">The package to write it to</param>
+		/// <param name="center">Its middle</param>
+		/// <param name="halfSize">Its half size</param>
+		private static void WriteHouse(ZPackage pkg, Vector3 center, float halfSize)
+		{
+			pkg.Write(center);
+			pkg.Write(halfSize);
+			pkg.Write(halfSize);
+			pkg.Write(halfSize);
+			pkg.Write(0f);
 		}
 
 		/// <summary>
@@ -251,16 +275,15 @@ namespace VikingVillages.Tests
 		{
 			ZPackage pkg = new ZPackage();
 			pkg.Write(3);
-			pkg.Write(new Vector3(1f, 2f, 3f));
-			pkg.Write(4f);
+			WriteHouse(pkg, new Vector3(1f, 2f, 3f), 4f);
 			pkg.Write(new Vector3(9f, 9f, 9f));
+			pkg.Write(4f);
 			List<VillagePaths.House> houses = VillagePaths.ReadHouses(pkg.GetArray());
 			Assert.Single(houses);
 			Assert.Equal(new Vector3(1f, 2f, 3f), houses[0].Center);
 			ZPackage negative = new ZPackage();
 			negative.Write(-1);
-			negative.Write(new Vector3(1f, 2f, 3f));
-			negative.Write(4f);
+			WriteHouse(negative, new Vector3(1f, 2f, 3f), 4f);
 			Assert.Empty(VillagePaths.ReadHouses(negative.GetArray()));
 		}
 

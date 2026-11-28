@@ -387,8 +387,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Writes a list of houses the way a generator notes them - how many there are, then each one's middle and half
-		/// size - which VillagePaths.ReadHouses reads back
+		/// Writes a list of houses the way a generator notes them - how many there are, then each one's middle, half
+		/// size, half its width and depth, and which way it's turned - which VillagePaths.ReadHouses reads back
 		/// </summary>
 		/// <param name="houses">The houses</param>
 		/// <returns>The houses, written</returns>
@@ -400,6 +400,9 @@ namespace VikingVillages
 			{
 				pkg.Write(house.Center);
 				pkg.Write(house.HalfSize);
+				pkg.Write(house.Half.x);
+				pkg.Write(house.Half.y);
+				pkg.Write(house.Yaw);
 			}
 			return(pkg.GetArray());
 		}
@@ -946,7 +949,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a point is inside a house's walls
+		/// Checks whether a point is inside a house's walls, as they're turned (see HouseDepth)
 		/// </summary>
 		/// <param name="house">The house</param>
 		/// <param name="point">The point</param>
@@ -954,8 +957,48 @@ namespace VikingVillages
 		/// <returns>True when it is</returns>
 		public static bool InHouse(VillagePaths.House house, Vector3 point, float padding)
 		{
-			float reach = house.HalfSize + padding;
-			return(Mathf.Abs(point.x - house.Center.x) <= reach && Mathf.Abs(point.z - house.Center.z) <= reach);
+			return(HouseDepth(house, point) >= -padding);
+		}
+
+		/// <summary>
+		/// Works out how far inside a house's walls a point is, seen from above and turned the way the house is - in
+		/// from the nearest wall, or as a negative, out past the wall it's farthest outside of
+		/// </summary>
+		/// <param name="house">The house</param>
+		/// <param name="point">The point</param>
+		/// <returns>The distance, in meters</returns>
+		internal static float HouseDepth(VillagePaths.House house, Vector3 point)
+		{
+			Vector2 half = HouseHalf(house);
+			Vector2 local = HouseLocal(house, point);
+			return(Mathf.Min(half.x - Mathf.Abs(local.x), half.y - Mathf.Abs(local.y)));
+		}
+
+		/// <summary>
+		/// Gets how far a house's walls reach from its middle across it and along it - a square of its half size for a
+		/// house noted with no width and depth of its own
+		/// </summary>
+		/// <param name="house">The house</param>
+		/// <returns>Half its width and depth, in meters</returns>
+		internal static Vector2 HouseHalf(VillagePaths.House house)
+		{
+			return((house.Half.x > 0f && house.Half.y > 0f) ? house.Half : new Vector2(house.HalfSize, house.HalfSize));
+		}
+
+		/// <summary>
+		/// Works out where a point lies seen from a house's middle, across it and along it, as the house is turned
+		/// </summary>
+		/// <param name="house">The house</param>
+		/// <param name="point">The point</param>
+		/// <returns>How far the point is across the house (x) and along it (y), in meters</returns>
+		internal static Vector2 HouseLocal(VillagePaths.House house, Vector3 point)
+		{
+			float dx = point.x - house.Center.x;
+			float dz = point.z - house.Center.z;
+			float yaw = house.Yaw * Mathf.Deg2Rad;
+			float cos = Mathf.Cos(yaw);
+			float sin = Mathf.Sin(yaw);
+			return(new Vector2(dx * cos - dz * sin, dx * sin + dz * cos));
 		}
 
 		/// <summary>
