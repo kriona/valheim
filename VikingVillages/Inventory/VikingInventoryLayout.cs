@@ -15,7 +15,8 @@ namespace VikingVillages
 	/// The viking's card is a copy of the player's, showing its name, with only its skills button left, which shows the
 	/// viking's skills in the game's skills dialog. Its armor and weight show in tabs on the left of its inventory, the
 	/// way the player's show on the right of theirs (see PlaceTabs), with a health tab added for each of them, marked
-	/// with a heart (see PlaceHealth). In debug mode, the viking's debug hover text shows between the two inventories
+	/// with a heart (see PlaceHealth). Its inventory grows down to show the rows its pockets add without scrolling (see
+	/// FitRows). In debug mode, the viking's debug hover text shows between the two inventories
 	/// when there's room, or else under the viking's, below its status effects (see VikingInventoryDebug). The panels are
 	/// placed by where they stand within
 	/// the window, measured as they are, so it works whatever the game's own layout
@@ -42,6 +43,16 @@ namespace VikingVillages
 		private static RectTransform container;
 		private static readonly List<KeyValuePair<Transform, Transform>> tabs = new List<KeyValuePair<Transform, Transform>>();
 		private static TMP_Text vikingArmor;
+
+		/// <summary>
+		/// The viking's inventory grid, the sizes it and its panel had before the panel grew to show every row (see
+		/// FitRows), how tall the grid stood then, and how much the panel has grown
+		/// </summary>
+		private static InventoryGrid grid;
+		private static Vector2 containerSize;
+		private static Vector2 gridSize;
+		private static float gridHeight;
+		private static float grownBy;
 
 		/// <summary>
 		/// The title of the viking's inventory, hidden while its card above shows its name, or null
@@ -117,6 +128,16 @@ namespace VikingVillages
 			PlanPlaces(info, player, crafting, out Vector2 infoAt, out Vector2 playerAt, out Vector2 cardAt, out Vector2 containerAt);
 			craftingShown = gui.m_crafting.gameObject.activeSelf;
 			gui.m_crafting.gameObject.SetActive(false);
+			container = gui.m_container;
+			containerSize = container.sizeDelta;
+			grid = gui.m_containerGrid;
+			RectTransform gridRect = ((grid != null) ? grid.transform as RectTransform : null);
+			if (gridRect != null)
+			{
+				gridSize = gridRect.sizeDelta;
+				gridHeight = gridRect.rect.height;
+			}
+			grownBy = 0f;
 			foreach (RectTransform panel in new[] { gui.m_info, gui.m_player, gui.m_container })
 			{
 				moved[panel] = panel.localPosition;
@@ -192,7 +213,6 @@ namespace VikingVillages
 		private static void PlaceTabs(InventoryGui gui)
 		{
 			player = gui.m_player;
-			container = gui.m_container;
 			RectTransform playerArmor = PanelChild(gui.m_player, gui.m_armor);
 			RectTransform playerWeight = PanelChild(gui.m_player, gui.m_weight);
 			if (playerArmor != null)
@@ -563,6 +583,7 @@ namespace VikingVillages
 			{
 				return;
 			}
+			FitRows();
 			// Placed twice, since one panel may hold another and move it along
 			for (int pass = 0; pass < 2; pass++)
 			{
@@ -582,6 +603,37 @@ namespace VikingVillages
 				skillsButton.position += root.TransformVector(new Vector3(bounds.center.x - button.center.x, 0f, 0f));
 			}
 			MirrorTabs();
+		}
+
+		/// <summary>
+		/// Grows the viking's inventory panel down by however much its rows - a fifth and sixth with wider and deeper
+		/// pockets - stand taller than the grid shows, the way the game grows the player's for theirs (see
+		/// InventoryGui.SetInventorySize), so they show without scrolling. The grid grows with the panel, and is grown
+		/// along with it when it doesn't
+		/// </summary>
+		private static void FitRows()
+		{
+			RectTransform view = ((grid != null) ? grid.transform as RectTransform : null);
+			if (container == null || view == null || grid.m_gridRoot == null)
+			{
+				return;
+			}
+			float rows = grid.m_gridRoot.rect.height;
+			float growth = Mathf.Max(0f, rows - gridHeight);
+			if (Mathf.Approximately(growth, grownBy))
+			{
+				return;
+			}
+			grownBy = growth;
+			container.sizeDelta = containerSize + new Vector2(0f, growth);
+			view.sizeDelta = gridSize;
+			float shortBy = rows - view.rect.height;
+			if (shortBy > 0.01f)
+			{
+				view.sizeDelta = gridSize + new Vector2(0f, shortBy);
+			}
+			// Centered in the grid once they all fit, rather than scrolled to the top
+			grid.ResetView();
 		}
 
 		/// <summary>
@@ -661,6 +713,18 @@ namespace VikingVillages
 			{
 				gui.m_crafting.gameObject.SetActive(true);
 			}
+			if (container != null && grownBy > 0f)
+			{
+				container.sizeDelta = containerSize;
+				RectTransform view = ((grid != null) ? grid.transform as RectTransform : null);
+				if (view != null)
+				{
+					view.sizeDelta = gridSize;
+					grid.ResetView();
+				}
+			}
+			grid = null;
+			grownBy = 0f;
 			if (card != null)
 			{
 				Object.Destroy(card);
