@@ -465,6 +465,18 @@ namespace VikingVillages
 					return(wooden);
 				}
 			}
+			// The village's lights are fueled and added along new paths, and the resin they burn hunted for when there's
+			// none, which an NPC viking leaves to the PC vikings
+			Job lights = NPCFirst(FindLightWork(out string _), "Lights");
+			if (lights != null)
+			{
+				return(lights);
+			}
+			Job lightSupplies = (peaceful ? null : FindLightSupplyWork());
+			if (lightSupplies != null)
+			{
+				return(lightSupplies);
+			}
 			Job arrows = (peaceful ? null : FindArrowWork());
 			if (arrows != null)
 			{

@@ -19,7 +19,8 @@ namespace VikingVillages
 	{
 		/// <summary>
 		/// How many of a quest's enemies come at the vikings at once, for those where it's more than one - a crypt's or
-		/// burial chamber's dead in twos, and a frost cave's beasts and cultists and a fuling village's in threes
+		/// burial chamber's dead and greylings in twos, and a frost cave's beasts and cultists, a fuling village's and
+		/// greydwarfs in threes
 		/// </summary>
 		private static readonly Dictionary<QuestKind, int> Packs = new Dictionary<QuestKind, int>
 		{
@@ -27,7 +28,9 @@ namespace VikingVillages
 			{ QuestKind.RaidBurialChambers, 2 },
 			{ QuestKind.HuntGhosts, 2 },
 			{ QuestKind.HuntGoblins, 3 },
-			{ QuestKind.RaidFrostCaves, 3 }
+			{ QuestKind.RaidFrostCaves, 3 },
+			{ QuestKind.HuntGreylings, 2 },
+			{ QuestKind.HuntGreydwarfs, 3 }
 		};
 
 		/// <summary>

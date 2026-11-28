@@ -64,6 +64,8 @@ namespace VikingVillages
 			{ QuestKind.FindBees, new[] { new[] { "{with} and I go looking for wild bees in the morning.", "Wrap up well. Bees sting." } } },
 			{ QuestKind.HuntGhosts, new[] { new[] { "{with} and I go hunting ghosts in the morning.", "Rather you than me." } } },
 			{ QuestKind.RaidFrostCaves, new[] { new[] { "{with} and I go up to the frost caves in the morning.", "Take a torch. And your warmest cloak." } } },
+			{ QuestKind.HuntGreylings, new[] { new[] { "{with} and I go after greylings in the morning.", "Those little things? What for?", "Resin. The torches won't burn on wishes." } } },
+			{ QuestKind.HuntGreydwarfs, new[] { new[] { "{with} and I go into the forest after greydwarfs in the morning.", "Watch for their stones.", "And their shamans." } } },
 			{ QuestKind.None, new[] { new[] { "{with} and I set out at first light.", "Then get some sleep while you can." }, new[] { "I'm off in the morning, {name}.", "Mind you come back in one piece." } } }
 		};
 
@@ -89,6 +91,8 @@ namespace VikingVillages
 			{ QuestKind.FindBees, new[] { new[] { "Wild bees tomorrow, {name}. Follow the buzzing.", "And run from it after." } } },
 			{ QuestKind.HuntGhosts, new[] { new[] { "Ghosts tomorrow, {name}. Bring something silver.", "And a torch. Lots of torches." } } },
 			{ QuestKind.RaidFrostCaves, new[] { new[] { "The frost caves tomorrow, {name}.", "Cultists, wolves and bats. I can hardly wait." } } },
+			{ QuestKind.HuntGreylings, new[] { new[] { "Greylings tomorrow, {name}. Mind they don't steal your boots.", "They can have the boots. We want their resin." } } },
+			{ QuestKind.HuntGreydwarfs, new[] { new[] { "Greydwarfs tomorrow, {name}. They throw stones.", "Then we'll keep our shields up." } } },
 			{ QuestKind.None, new[] { new[] { "Ready for the morning, {name}?", "As ready as I'll ever be." }, new[] { "Have you packed for the morning, {name}?", "Food, a torch and a sharp edge.", "That'll do." } } }
 		};
 
@@ -114,6 +118,8 @@ namespace VikingVillages
 			{ QuestKind.FindBees, new[] { new[] { "Off after wild bees in the morning, {name}?", "Honey doesn't come from nowhere." } } },
 			{ QuestKind.HuntGhosts, new[] { new[] { "Ghost hunting in the morning, {name}?", "We need their ectoplasm." } } },
 			{ QuestKind.RaidFrostCaves, new[] { new[] { "Up to the frost caves in the morning, {name}?", "Past the snow line, at first light." } } },
+			{ QuestKind.HuntGreylings, new[] { new[] { "Off after greylings in the morning, {name}?", "The torches are thirsty for resin." } } },
+			{ QuestKind.HuntGreydwarfs, new[] { new[] { "Into the forest after greydwarfs tomorrow, {name}?", "Their resin keeps our torches burning." } } },
 			{ QuestKind.None, new[] { new[] { "Off at first light, {name}?", "At first light." }, new[] { "Come back to us, {name}.", "I mean to." } } }
 		};
 
@@ -139,6 +145,8 @@ namespace VikingVillages
 			{ QuestKind.FindBees, new[] { new[] { "{away} will go looking for wild bees come morning.", "Then we'll have mead by winter." } } },
 			{ QuestKind.HuntGhosts, new[] { new[] { "{away} will go into the burial chambers after ghosts come morning.", "I won't sleep easy until they're back." } } },
 			{ QuestKind.RaidFrostCaves, new[] { new[] { "{away} will go up into the frost caves come morning.", "Colder than the mountain itself, they say." } } },
+			{ QuestKind.HuntGreylings, new[] { new[] { "{away} will go after greylings come morning.", "Good. The torches are burning low." } } },
+			{ QuestKind.HuntGreydwarfs, new[] { new[] { "{away} will go after greydwarfs come morning.", "The forest is full of them. They won't have to look far." } } },
 			{ QuestKind.None, new[] { new[] { "{away} will be off at first light.", "Then we'll have their work to do as well." }, new[] { "Come morning, {away} will be gone, {name}.", "Let's give them a good meal tonight." } } }
 		};
 
@@ -164,6 +172,8 @@ namespace VikingVillages
 			{ QuestKind.FindBees, new[] { "I'm off to find wild bees in the morning, {player}." } },
 			{ QuestKind.HuntGhosts, new[] { "I'm going after ghosts in the burial chambers at first light, {player}." } },
 			{ QuestKind.RaidFrostCaves, new[] { "I'm off to raid the frost caves at first light, {player}." } },
+			{ QuestKind.HuntGreylings, new[] { "I'm off to hunt greylings for resin at first light, {player}. The torches need it." } },
+			{ QuestKind.HuntGreydwarfs, new[] { "I'm off into the forest after greydwarfs at first light, {player}. We need their resin." } },
 			{ QuestKind.None, new[] { "I'm off at first light, {player}.", "{with} and I set out in the morning, {player}." } }
 		};
 
@@ -189,6 +199,8 @@ namespace VikingVillages
 			{ QuestKind.FindBees, new[] { "{away} will go looking for wild bees in the morning, {player}." } },
 			{ QuestKind.HuntGhosts, new[] { "{away} will hunt ghosts in the burial chambers in the morning, {player}." } },
 			{ QuestKind.RaidFrostCaves, new[] { "{away} will raid the frost caves in the morning, {player}." } },
+			{ QuestKind.HuntGreylings, new[] { "{away} will hunt greylings for resin in the morning, {player}." } },
+			{ QuestKind.HuntGreydwarfs, new[] { "{away} will hunt greydwarfs for resin in the morning, {player}." } },
 			{ QuestKind.None, new[] { "{away} will be off at first light, {player}.", "{away} will be away on a quest come morning, {player}." } }
 		};
 
@@ -226,6 +238,8 @@ namespace VikingVillages
 			{ QuestKind.FindBees, new[] { new[] { "{away} went looking for wild bees.", "I hope they bring back more honey than stings." }, new[] { "Wild hives are hard to find, {name}.", "Follow the buzzing, they said." } } },
 			{ QuestKind.HuntGhosts, new[] { new[] { "{away} went into a burial chamber after ghosts.", "On purpose?", "Ectoplasm, they said. For silvering blades." }, new[] { "How do you kill something that's already dead, {name}?", "Ask {away} when they get back." } } },
 			{ QuestKind.RaidFrostCaves, new[] { new[] { "{away} went up into the frost caves.", "Cultists and wolves in the dark. I hope they took a torch." }, new[] { "The frost caves are colder than the mountain itself, {name}.", "Then let's hope {away} wrapped up warm." } } },
+			{ QuestKind.HuntGreylings, new[] { new[] { "{away} went after greylings for resin.", "Better than sitting in the dark." }, new[] { "How much trouble can a greyling be, {name}?", "Ask {away} when they're back." } } },
+			{ QuestKind.HuntGreydwarfs, new[] { new[] { "{away} went into the forest after greydwarfs.", "For resin, they said. And their eyes." }, new[] { "Greydwarfs never come alone, {name}.", "Neither did {away}." } } },
 			{ QuestKind.None, new[] { new[] { "Any word from {away}?", "Not yet. They'll be back {when}." }, new[] { "It's quiet without {away}, {name}.", "Too quiet. I'll be glad when they're back." } } }
 		};
 
@@ -251,6 +265,8 @@ namespace VikingVillages
 			{ QuestKind.FindBees, new[] { "{away} went looking for wild bees, {player}." } },
 			{ QuestKind.HuntGhosts, new[] { "{away} went hunting ghosts in the burial chambers, {player}. We need their ectoplasm." } },
 			{ QuestKind.RaidFrostCaves, new[] { "{away} went raiding the frost caves, {player}. Up past the snow line." } },
+			{ QuestKind.HuntGreylings, new[] { "{away} went hunting greylings for resin, {player}. For the torches." } },
+			{ QuestKind.HuntGreydwarfs, new[] { "{away} went into the forest after greydwarfs, {player}. The torches need their resin." } },
 			{ QuestKind.None, new[] { "{away} went out on a quest, {player}. Back {when}, they said.", "We're short-handed until {away} gets back, {player}." } }
 		};
 
@@ -276,6 +292,8 @@ namespace VikingVillages
 			{ QuestKind.FindBees, new[] { new[] { "We found wild bees, {name}.", "And the stings to prove it, I see." }, new[] { "Honey, {name}! Straight from a wild hive.", "Save some for the rest of us." } } },
 			{ QuestKind.HuntGhosts, new[] { new[] { "Ghosts are cold, {name}. Colder than the grave. {with} felt it too.", "But you got the ectoplasm?", "Enough to line a blade or two." }, new[] { "I keep hearing wailing, {name}.", "That's just the wind.", "I hope so." } } },
 			{ QuestKind.RaidFrostCaves, new[] { new[] { "The frost caves were full of cultists, {name}. {with} took on the worst of them.", "Was it worth it?", "Red jute, crystals and a chill I can't shake." }, new[] { "Bats everywhere in those caves, {name}.", "Better bats than fenrings.", "There were those too." } } },
+			{ QuestKind.HuntGreylings, new[] { new[] { "Greylings everywhere, {name}. {with} kept count.", "And the resin?", "Enough to keep the torches lit." }, new[] { "Those little things bite, {name}.", "Then I hope the resin was worth it." } } },
+			{ QuestKind.HuntGreydwarfs, new[] { new[] { "We broke a whole pack of greydwarfs, {name}. {with} took down the shaman.", "Any resin?", "Plenty." }, new[] { "Stones bounced off my shield all day, {name}.", "But the torches will burn tonight." } } },
 			{ QuestKind.None, new[] { new[] { "We made it back, {name}.", "In one piece?", "Mostly." }, new[] { "{with} and I are home.", "And not empty-handed, I see." } } }
 		};
 
@@ -301,6 +319,8 @@ namespace VikingVillages
 			{ QuestKind.FindBees, new[] { "I found wild bees, {player}. They found me too." } },
 			{ QuestKind.HuntGhosts, new[] { "We hunted ghosts in a burial chamber, {player}. {with} and I brought back their ectoplasm." } },
 			{ QuestKind.RaidFrostCaves, new[] { "We raided a frost cave, {player}! {with} and I brought back red jute and crystals." } },
+			{ QuestKind.HuntGreylings, new[] { "We brought back resin from the greylings, {player}. {with} got more of them than I did." } },
+			{ QuestKind.HuntGreydwarfs, new[] { "We hunted greydwarfs in the forest, {player}. {with} and I brought back resin for the torches." } },
 			{ QuestKind.None, new[] { "We're back, {player}! {with} and I didn't come home empty-handed.", "Home again, {player}. It was a long trip." } }
 		};
 

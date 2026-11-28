@@ -492,6 +492,7 @@ namespace VikingVillages
 			ZDO zdo = view.GetZDO();
 			Vector3 farm = view.transform.position;
 			List<House> houses = ReadHouses(zdo.GetByteArray(HousesKey));
+			List<House> farmhouses = new List<House>(houses);
 			Vector3 middle = Middle(houses);
 			if (!VillageLocations.FindOutposts(zdo, farm, houses))
 			{
@@ -632,6 +633,15 @@ namespace VikingVillages
 			{
 				wisps = VillageWisps.Find(grid, (hasFire ? standingFire : fireSpot), farm, zdo.GetFloat(VillageFarmhouses.FenceKey, VillageFarmhouses.FenceRadiusMax), legs);
 			}
+			// Any other village lights its paths with torches, within its core, leaving out the outposts and the paths that
+			// run out of it
+			string torchPrefab = VillageLighting.TorchPrefab(biome);
+			List<Vector3> torches = null;
+			if (torchPrefab != null)
+			{
+				Village.Reach(Village.Core(farmhouses, houses), farm, out Vector3 coreMiddle, out float coreRadius);
+				torches = VillageLighting.Find(grid, legs, (hasFire ? standingFire : fireSpot), coreMiddle, coreRadius);
+			}
 			Reshape(grid, min, max);
 			// Before the paths, so their paint goes on over the cleared ground
 			int snow = ClearSnow(zdo, farm, houses, min, max);
@@ -657,6 +667,10 @@ namespace VikingVillages
 			if (wisps != null)
 			{
 				VillageWisps.Build(wisps, farm);
+			}
+			if (torches != null)
+			{
+				VillageLighting.Build(torchPrefab, torches, farm);
 			}
 			zdo.Set(PathsLaidKey, true);
 			zdo.Set(BridgedKey, true);

@@ -82,6 +82,8 @@ namespace VikingVillages
 			{ QuestKind.BuyDeeperPockets, "trading with Haldor" },
 			{ QuestKind.KillEikthyr, "facing Eikthyr" },
 			{ QuestKind.FindBees, "looking for bees" },
+			{ QuestKind.HuntGreylings, "hunting greylings" },
+			{ QuestKind.HuntGreydwarfs, "hunting greydwarfs" },
 			{ QuestKind.ChopTrees, "a timber run" },
 			{ QuestKind.Forage, "foraging" },
 			{ QuestKind.Hunt, "a hunt" }

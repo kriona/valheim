@@ -178,6 +178,7 @@ namespace VikingVillages
 				case QuestKind.RaidBurialChambers:
 				case QuestKind.HuntGhosts:
 				case QuestKind.HuntTrolls:
+				case QuestKind.HuntGreydwarfs:
 				case QuestKind.BuyCirclet:
 				case QuestKind.BuyBelt:
 				case QuestKind.BuyWiderPockets:
@@ -195,6 +196,7 @@ namespace VikingVillages
 					return(ResourceBook.Plains);
 				case QuestKind.KillEikthyr:
 				case QuestKind.FindBees:
+				case QuestKind.HuntGreylings:
 					return(ResourceBook.Meadows);
 				case QuestKind.ChopTrees:
 					return(TreeBiome(item, villageBiome));

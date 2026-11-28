@@ -174,6 +174,10 @@ namespace VikingVillages
 					return(new List<LootSource> { new LootSource("Eikthyr", 0f, 1, true) });
 				case QuestKind.HuntGhosts:
 					return(new List<LootSource> { new LootSource("Ghost", 2f, 2, true), new LootSource("Skeleton", 3f, 3, true), new LootSource("Skeleton_Poison", 1f, 1, true) });
+				case QuestKind.HuntGreylings:
+					return(new List<LootSource> { new LootSource("Greyling", 8f, 8, true) });
+				case QuestKind.HuntGreydwarfs:
+					return(new List<LootSource> { new LootSource("Greydwarf", 4f, 4, true), new LootSource("Greydwarf_Shaman", 1f, 1, true), new LootSource("Greydwarf_Elite", 0.5f, 1, true) });
 				default:
 					return(new List<LootSource>());
 			}

@@ -26,7 +26,9 @@ namespace VikingVillages
 		RaidFrostCaves,
 		BuyBelt,
 		BuyWiderPockets,
-		BuyDeeperPockets
+		BuyDeeperPockets,
+		HuntGreylings,
+		HuntGreydwarfs
 	}
 
 	/// <summary>
@@ -397,6 +399,9 @@ namespace VikingVillages
 			Rule(QuestKind.FindBees, Meadows, 1, 1, 1, false, new string[0]).HivesBelow = HivesWanted;
 			Rule(QuestKind.HuntGhosts, BlackForest, 2, 2, 2, true, new string[0]);
 			Rule(QuestKind.RaidFrostCaves, Mountain, 3, 3, 3, true, new string[0]);
+			// Getting resin for the village's torches - greylings in the Meadows, greydwarfs from the Black Forest on
+			Rule(QuestKind.HuntGreylings, Meadows, 2, 2, 2, false, new string[0]);
+			Rule(QuestKind.HuntGreydwarfs, BlackForest, 2, 3, 3, false, new string[0]);
 			Brings("RawMeat", QuestKind.Hunt, Meadows);
 			Brings("LeatherScraps", QuestKind.Hunt, Meadows);
 			Brings("DeerHide", QuestKind.Hunt, Meadows);
@@ -431,6 +436,9 @@ namespace VikingVillages
 			Brings(Coins, QuestKind.RaidBurialChambers, BlackForest);
 			Brings("MushroomYellow", QuestKind.RaidBurialChambers, BlackForest);
 			Brings("TrollHide", QuestKind.HuntTrolls, BlackForest);
+			Brings("Resin", QuestKind.HuntGreylings, Meadows);
+			Brings("Resin", QuestKind.HuntGreydwarfs, BlackForest);
+			Brings("GreydwarfEye", QuestKind.HuntGreydwarfs, BlackForest);
 			Brings("BlackMetalScrap", QuestKind.HuntGoblins, Plains);
 			Brings(Circlet, QuestKind.BuyCirclet, BlackForest);
 			Brings(Belt, QuestKind.BuyBelt, BlackForest);

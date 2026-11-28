@@ -401,11 +401,14 @@ namespace VikingVillages
 
 		/// <summary>
 		/// What the treasure in a village's chests has to be worth before it's taken to Haldor to sell, in coins, how many
-		/// game days apart the village buys each thing from him, and how much wood a quest cutting trees is after
+		/// game days apart the village buys each thing from him, how much wood a quest cutting trees is after, and how
+		/// much resin a quest for the village's torches is after (see ResinChoice)
 		/// </summary>
 		public const int SellAt = 100;
 		private const float BuyDays = 7f;
 		private const int WoodWanted = 50;
+		private const string ResinItem = "Resin";
+		private const int ResinWanted = 20;
 
 		/// <summary>
 		/// How many of its item a quest started with the kri_vv_quest command is after
@@ -432,8 +435,8 @@ namespace VikingVillages
 		/// Picks a quest for a village once it has rested long enough since its last and no enemy is near - the first it
 		/// can go on and spare the vikings for, of hunting or foraging when its chests hold less than a food for each of
 		/// its vikings, the next step of its goal, hunting or foraging when its chests are low on food and it has found
-		/// none around it for a while or it's trapped, cutting trees when it's out of wood,
-		/// selling its treasure to Haldor, and buying from him, each at most once a week, a Dverger circlet for a viking
+		/// none around it for a while or it's trapped, cutting trees when it's out of wood, going for resin when its
+		/// torches need it (see ResinChoice), selling its treasure to Haldor, and buying from him, each at most once a week, a Dverger circlet for a viking
 		/// still using torches, a strength belt for one without, or wider or deeper pockets for one without (see
 		/// PurchaseChoice) - setting out at once by day, or waiting for the morning
 		/// </summary>
@@ -505,6 +508,38 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds a quest for resin for a village whose torches need it (see VillageLighting.WantsResin) - the one
+		/// ResinQuest picks, or hunting greylings when the village can't go on that
+		/// </summary>
+		/// <param name="book">Every way to get each item</param>
+		/// <param name="holdings">What the village has</param>
+		/// <param name="woodLow">Whether the village's chests are low on wood</param>
+		/// <returns>The quest, or null when it can go on none</returns>
+		private static Choice ResinChoice(ResourceBook book, VillageHoldings holdings, bool woodLow)
+		{
+			QuestKind kind = ResinQuest(holdings.Biome, woodLow);
+			Choice choice = ((kind == QuestKind.ChopTrees) ? Possible(book, holdings, kind, "Wood", WoodWanted) : Possible(book, holdings, kind, ResinItem, ResinWanted));
+			return(choice ?? Possible(book, holdings, QuestKind.HuntGreylings, ResinItem, ResinWanted));
+		}
+
+		/// <summary>
+		/// Picks the quest a village goes on for resin - cutting trees when it's low on wood too, as the trees it cuts
+		/// bring resin home with the wood, and otherwise hunting greydwarfs from the Black Forest on, or greylings in the
+		/// Meadows
+		/// </summary>
+		/// <param name="villageBiome">The village's biome, by VikingGear's order</param>
+		/// <param name="woodLow">Whether the village's chests are low on wood</param>
+		/// <returns>The quest</returns>
+		internal static QuestKind ResinQuest(int villageBiome, bool woodLow)
+		{
+			if (woodLow)
+			{
+				return(QuestKind.ChopTrees);
+			}
+			return((villageBiome >= ResourceBook.BlackForest) ? QuestKind.HuntGreydwarfs : QuestKind.HuntGreylings);
+		}
+
+		/// <summary>
 		/// Finds the first quest a village could go on now (see Pick)
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
@@ -548,6 +583,14 @@ namespace VikingVillages
 				if (wood != null)
 				{
 					return(wood);
+				}
+			}
+			if (VillageLighting.WantsResin(village))
+			{
+				Choice resin = ResinChoice(book, holdings, woodLow);
+				if (resin != null)
+				{
+					return(resin);
 				}
 			}
 			if (TreasureValue(holdings) >= SellAt)

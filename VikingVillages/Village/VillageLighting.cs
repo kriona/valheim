@@ -1,0 +1,535 @@
+using System.Collections.Generic;
+using Kriona.Vikings;
+using UnityEngine;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// The standing torches along a village's paths, from the Meadows to the Plains and in the Ashlands and the Deep
+	/// North, which its vikings keep fueled - a village of the Mistlands has its wisp torches instead (see VillageWisps).
+	/// They stand only within the village's core, never along a path running out of it or at an outpost
+	/// </summary>
+	/// <remarks>
+	/// The torches a village is generated with are worked out with its paths, on its ground with the paths marked, and
+	/// put up once the ground has been reshaped, each one of the village's own pieces, which its vikings build back.
+	/// Along a path made later, like one to a house added for a player's bed, a viking adds them (see FindUnlitSpot)
+	/// </remarks>
+	internal static class VillageLighting
+	{
+		/// <summary>
+		/// The standing wood torch, the standing iron torch, and resin, which both burn
+		/// </summary>
+		public const string WoodTorchPrefab = "piece_groundtorch_wood";
+		public const string IronTorchPrefab = "piece_groundtorch";
+		public const string ResinPrefab = "Resin";
+
+		/// <summary>
+		/// Every light a village keeps lit, or counts as lighting its paths - the standing torches, the wisp torch, and
+		/// the game's other torches, sconce and braziers a player may have built in the village
+		/// </summary>
+		private static readonly string[] LightPrefabs = { WoodTorchPrefab, IronTorchPrefab, VillageWisps.TorchPrefab, "piece_groundtorch_green", "piece_groundtorch_blue", "piece_walltorch", "piece_brazierfloor01", "piece_brazierfloor02", "piece_brazierceiling01" };
+		private static readonly HashSet<int> LightHashes = Hashes(LightPrefabs);
+
+		/// <summary>
+		/// How far along a path runs from every light before it gets a torch, and how often along it that's looked at,
+		/// in meters - the same as the wisp torches
+		/// </summary>
+		private const float PathGap = 10f;
+		private const float PathStep = 2f;
+
+		/// <summary>
+		/// How much room a torch needs around it, how far from where it's wanted it's looked for, and the most the ground
+		/// under it can rise and fall, in meters
+		/// </summary>
+		private const float TorchRoom = 0.5f;
+		private const float TorchSearch = 2.5f;
+		private const float TorchFlatness = 0.5f;
+
+		/// <summary>
+		/// How far down from full a light burns before it's fueled, as a share of what it holds
+		/// </summary>
+		private const float FuelShare = 0.5f;
+
+		/// <summary>
+		/// For a torch added along a path - how far from the spot along the path's line its paint is looked for, and how
+		/// far beside the paint the torch stands, the nearest and farthest, in meters
+		/// </summary>
+		private const float PaintSearch = 4f;
+		private const float BesideMin = 1.5f;
+		private const float BesideMax = 2.5f;
+
+		/// <summary>
+		/// How long a spot along a path that had no room for a torch is left before it's looked at again, how long a
+		/// village's lights are kept before they're looked for again, and how long its spot for a new torch is, in
+		/// seconds
+		/// </summary>
+		private const float NoRoomWait = 600f;
+		private const float LightsInterval = 5f;
+		private const float UnlitInterval = 30f;
+
+		/// <summary>
+		/// Each village's lights and when they were looked for, its spot for a new torch, or none, and when it was looked
+		/// for, and the spots along its paths that had no room for one, until when, by its generator's ZDO
+		/// </summary>
+		private static readonly Dictionary<ZDOID, KeyValuePair<float, List<ZNetView>>> lights = new Dictionary<ZDOID, KeyValuePair<float, List<ZNetView>>>();
+		private static readonly Dictionary<ZDOID, KeyValuePair<float, Vector3?>> unlit = new Dictionary<ZDOID, KeyValuePair<float, Vector3?>>();
+		private static readonly Dictionary<long, float> noRoom = new Dictionary<long, float>();
+
+		/// <summary>
+		/// Gets the hashes of some prefabs
+		/// </summary>
+		/// <param name="names">The prefabs' names</param>
+		/// <returns>Their hashes</returns>
+		private static HashSet<int> Hashes(string[] names)
+		{
+			HashSet<int> hashes = new HashSet<int>();
+			foreach (string name in names)
+			{
+				hashes.Add(name.GetStableHashCode());
+			}
+			return(hashes);
+		}
+
+		/// <summary>
+		/// Gets the torch a village of a biome lights its paths with - the standing iron torch in the Ashlands and the
+		/// Deep North, none in the Mistlands, which has its wisp torches, and the standing wood torch everywhere else
+		/// </summary>
+		/// <param name="biome">The village's biome (see VillageCooking.GameBiomeAt)</param>
+		/// <returns>The torch's prefab, or null for none</returns>
+		public static string TorchPrefab(Heightmap.Biome biome)
+		{
+			if (biome == Heightmap.Biome.Mistlands)
+			{
+				return(null);
+			}
+			return((biome == Heightmap.Biome.AshLands || biome == Heightmap.Biome.DeepNorth) ? IronTorchPrefab : WoodTorchPrefab);
+		}
+
+		/// <summary>
+		/// Works out where a village's torches go - along its paths wherever they run more than PathGap from every light
+		/// within its core, on the open ground nearest each spot, kept apart from the next
+		/// </summary>
+		/// <param name="grid">The village's ground, with its paths marked</param>
+		/// <param name="legs">The village's paths, each as its points</param>
+		/// <param name="fire">Where the village's fire stands or goes</param>
+		/// <param name="coreMiddle">The middle of the village's core, its houses less its outposts</param>
+		/// <param name="coreRadius">How far from it the core reaches, in meters</param>
+		/// <returns>Where they go</returns>
+		public static List<Vector3> Find(VillagePaths.Grid grid, List<List<Vector3>> legs, Vector3 fire, Vector3 coreMiddle, float coreRadius)
+		{
+			return(Plan(legs, fire, coreMiddle, coreRadius, (Vector3 wanted) =>
+			{
+				if (!grid.FindOpenSpot(wanted, TorchRoom, 0f, TorchSearch, TorchFlatness, out Vector3 spot, out float _))
+				{
+					return(null);
+				}
+				grid.Mark(new List<VillagePaths.Blocker> { new VillagePaths.Blocker { Center = spot, Radius = TorchRoom, Kind = VillagePaths.Kind.Avoid } });
+				return(spot);
+			}));
+		}
+
+		/// <summary>
+		/// Works out where a village's torches go along its paths (see Find), with what finds the spot for each
+		/// </summary>
+		/// <param name="legs">The village's paths, each as its points</param>
+		/// <param name="fire">Where the village's fire stands or goes</param>
+		/// <param name="coreMiddle">The middle of the village's core</param>
+		/// <param name="coreRadius">How far from it the core reaches, in meters</param>
+		/// <param name="spotFor">Finds the spot for a torch wanted at a point, keeping it clear of the next, or null when
+		/// there's no room near it</param>
+		/// <returns>Where they go</returns>
+		internal static List<Vector3> Plan(List<List<Vector3>> legs, Vector3 fire, Vector3 coreMiddle, float coreRadius, System.Func<Vector3, Vector3?> spotFor)
+		{
+			List<Vector3> torches = new List<Vector3>();
+			List<Vector3> lit = new List<Vector3> { fire };
+			foreach (List<Vector3> leg in legs)
+			{
+				foreach (Vector3 point in VillageWisps.Along(leg, PathStep))
+				{
+					if (Utils.DistanceXZ(point, coreMiddle) > coreRadius || !VillageWisps.NeedsLight(point, lit, PathGap))
+					{
+						continue;
+					}
+					Vector3? spot = spotFor(point);
+					if (spot.HasValue)
+					{
+						torches.Add(spot.Value);
+						lit.Add(spot.Value);
+					}
+				}
+			}
+			return(torches);
+		}
+
+		/// <summary>
+		/// Puts a village's torches up where they go, on the ground as it ends up, and notes those within the village among
+		/// its pieces, for its vikings to build back
+		/// </summary>
+		/// <param name="prefab">The torch</param>
+		/// <param name="spots">Where they go</param>
+		/// <param name="farm">Where the farm's generator stands</param>
+		public static void Build(string prefab, List<Vector3> spots, Vector3 farm)
+		{
+			List<PieceRecord> placed = new List<PieceRecord>();
+			foreach (Vector3 spot in spots)
+			{
+				Vector3 at = spot;
+				at.y = ZoneSystem.instance.GetGroundHeight(spot);
+				VillageWisps.Place(prefab, at, placed);
+			}
+			Village village = Village.ForFarm(farm);
+			if (village != null)
+			{
+				VillageRecords.Add(village, placed.FindAll((PieceRecord piece) => village.OwnsPiece(piece.Position)));
+			}
+			Plugin.Log.LogInfo("Put up " + placed.Count + " " + prefab + " along the paths of the village at " + farm.ToString("F0"));
+		}
+
+		/// <summary>
+		/// Checks whether a point is in a village's core - one of its own, within the reach of its houses less its
+		/// outposts
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="point">The point</param>
+		/// <returns>True when it is</returns>
+		private static bool InCore(Village village, Vector3 point)
+		{
+			return(village.OwnsPiece(point) && Utils.DistanceXZ(point, village.CoreMiddle) <= village.CoreRadius);
+		}
+
+		/// <summary>
+		/// Lists the loaded lights in a village's core, kept for LightsInterval seconds
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>The lights</returns>
+		public static List<ZNetView> Lights(Village village)
+		{
+			ZDOID id = village.Zdo.m_uid;
+			if (lights.TryGetValue(id, out KeyValuePair<float, List<ZNetView>> kept) && Time.time - kept.Key < LightsInterval)
+			{
+				kept.Value.RemoveAll((ZNetView view) => view == null || !view.IsValid());
+				return(kept.Value);
+			}
+			List<ZNetView> found = new List<ZNetView>();
+			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
+			{
+				if (LightHashes.Contains(instance.Key.GetPrefab()) && instance.Value != null && instance.Value.IsValid() && InCore(village, instance.Key.GetPosition()))
+				{
+					found.Add(instance.Value);
+				}
+			}
+			lights[id] = new KeyValuePair<float, List<ZNetView>>(Time.time, found);
+			return(found);
+		}
+
+		/// <summary>
+		/// Gets the fuel a light burns
+		/// </summary>
+		/// <param name="light">The light</param>
+		/// <returns>The fuel's prefab, or null for a light that burns none</returns>
+		public static string FuelOf(Fireplace light)
+		{
+			return((light != null && !light.m_infiniteFuel && light.m_fuelItem != null) ? light.m_fuelItem.gameObject.name : null);
+		}
+
+		/// <summary>
+		/// Works out how much fuel a light takes to fill
+		/// </summary>
+		/// <param name="light">The light</param>
+		/// <returns>The fuel, or 0 when it's full, burns none or isn't loaded</returns>
+		public static int FuelWanted(Fireplace light)
+		{
+			if (FuelOf(light) == null || light.m_nview == null || !light.m_nview.IsValid())
+			{
+				return(0);
+			}
+			return(Mathf.Max(0, Mathf.FloorToInt(light.m_maxFuel - Mathf.Ceil(light.m_nview.GetZDO().GetFloat(ZDOVars.s_fuel)))));
+		}
+
+		/// <summary>
+		/// Checks whether a light has burnt down far enough to be fueled - to FuelShare of what it holds
+		/// </summary>
+		/// <param name="light">The light</param>
+		/// <returns>True when it has</returns>
+		public static bool Low(Fireplace light)
+		{
+			if (FuelOf(light) == null || light.m_nview == null || !light.m_nview.IsValid())
+			{
+				return(false);
+			}
+			return(light.m_nview.GetZDO().GetFloat(ZDOVars.s_fuel) <= light.m_maxFuel * FuelShare);
+		}
+
+		/// <summary>
+		/// Lists the lights in a village's core that have burnt down far enough to be fueled (see Low)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>The lights</returns>
+		public static List<Fireplace> NeedingFuel(Village village)
+		{
+			List<Fireplace> low = new List<Fireplace>();
+			foreach (ZNetView view in Lights(village))
+			{
+				Fireplace light = view.GetComponent<Fireplace>();
+				if (Low(light))
+				{
+					low.Add(light);
+				}
+			}
+			return(low);
+		}
+
+		/// <summary>
+		/// Checks whether a village needs resin for its torches - it has torches to keep fueled and no resin in its chests
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>True when it does</returns>
+		public static bool WantsResin(Village village)
+		{
+			if (village == null || !NeedingFuel(village).Exists((Fireplace light) => FuelOf(light) == ResinPrefab))
+			{
+				return(false);
+			}
+			foreach (Container chest in VillageLife.VillageChests(village))
+			{
+				if (chest.GetInventory().GetAllItems().Exists((ItemDrop.ItemData item) => item.m_dropPrefab != null && item.m_dropPrefab.name == ResinPrefab && !VikingItems.IsCarried(item)))
+				{
+					return(false);
+				}
+			}
+			return(true);
+		}
+
+		/// <summary>
+		/// Works out what a torch takes to build - its wood, and the rest of what it takes by prefab
+		/// </summary>
+		/// <param name="prefab">The torch</param>
+		/// <param name="wood">Set to the wood it takes</param>
+		/// <param name="others">Set to the rest it takes</param>
+		/// <returns>False when the torch can't be found</returns>
+		public static bool Cost(string prefab, out int wood, out List<KeyValuePair<string, int>> others)
+		{
+			wood = 0;
+			others = new List<KeyValuePair<string, int>>();
+			GameObject found = ((ZNetScene.instance != null && prefab != null) ? ZNetScene.instance.GetPrefab(prefab) : null);
+			Piece piece = ((found != null) ? found.GetComponent<Piece>() : null);
+			if (piece == null)
+			{
+				return(false);
+			}
+			foreach (Piece.Requirement requirement in piece.m_resources)
+			{
+				if (requirement.m_resItem == null || requirement.m_amount <= 0)
+				{
+					continue;
+				}
+				string name = requirement.m_resItem.gameObject.name;
+				if (name == "Wood")
+				{
+					wood += requirement.m_amount;
+				}
+				else
+				{
+					others.Add(new KeyValuePair<string, int>(name, requirement.m_amount));
+				}
+			}
+			return(true);
+		}
+
+		/// <summary>
+		/// Finds a spot for a new torch along a village's paths, looked for again every UnlitInterval seconds - along the
+		/// lines its paths run between its houses (see VillagePaths.PathLines), within its core, where one runs more than
+		/// PathGap from every light, the lights that were destroyed and are still to be built back included, beside the
+		/// path's paint there. Spots that had no room are left for NoRoomWait
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="spot">Set to where the torch would stand, on the ground</param>
+		/// <returns>False when no path needs one, or a village of its biome has none</returns>
+		public static bool FindUnlitSpot(Village village, out Vector3 spot)
+		{
+			spot = Vector3.zero;
+			ZDOID id = village.Zdo.m_uid;
+			if (unlit.TryGetValue(id, out KeyValuePair<float, Vector3?> kept) && Time.time - kept.Key < UnlitInterval)
+			{
+				spot = kept.Value ?? Vector3.zero;
+				return(kept.Value.HasValue);
+			}
+			Vector3? found = LookForUnlitSpot(village);
+			unlit[id] = new KeyValuePair<float, Vector3?>(Time.time, found);
+			spot = found ?? Vector3.zero;
+			return(found.HasValue);
+		}
+
+		/// <summary>
+		/// Looks along a village's paths for a spot for a new torch (see FindUnlitSpot)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>The spot, or null when there's none</returns>
+		private static Vector3? LookForUnlitSpot(Village village)
+		{
+			if (TorchPrefab(VillageCooking.GameBiomeAt(village.Farm)) == null || !VillagePaths.Laid(village.Zdo))
+			{
+				return(null);
+			}
+			List<Vector3> lit = new List<Vector3>();
+			foreach (ZNetView view in Lights(village))
+			{
+				lit.Add(view.transform.position);
+			}
+			foreach (Fireplace fire in village.GatherFires())
+			{
+				lit.Add(fire.transform.position);
+			}
+			foreach (PieceRecord record in VillageRecords.Find(village, (PieceRecord piece) => LightHashes.Contains(piece.Prefab)))
+			{
+				lit.Add(record.Position);
+			}
+			foreach (KeyValuePair<Vector3, Vector3> line in VillagePaths.PathLines(village))
+			{
+				foreach (Vector3 point in VillageWisps.Along(new List<Vector3> { line.Key, line.Value }, PathStep))
+				{
+					if (!InCore(village, point) || village.InHouse(point, 1f) || !VillageWisps.NeedsLight(point, lit, PathGap))
+					{
+						continue;
+					}
+					long key = SpotKey(point);
+					if (noRoom.TryGetValue(key, out float until) && Time.time < until)
+					{
+						continue;
+					}
+					if (SpotBeside(village, point, out Vector3 spot))
+					{
+						return(spot);
+					}
+					noRoom[key] = Time.time + NoRoomWait;
+				}
+			}
+			return(null);
+		}
+
+		/// <summary>
+		/// Gets the key a spot along a path is left alone by, its 4 meter square of the ground
+		/// </summary>
+		/// <param name="point">The spot</param>
+		/// <returns>The key</returns>
+		internal static long SpotKey(Vector3 point)
+		{
+			return(((long)Mathf.FloorToInt(point.x / 4f) << 32) ^ (uint)Mathf.FloorToInt(point.z / 4f));
+		}
+
+		/// <summary>
+		/// Finds a spot for a torch beside a path near a point on the line it runs along - the path's paint nearest the
+		/// point within PaintSearch, then open, level ground off the path BesideMin to BesideMax from it
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="point">The point</param>
+		/// <param name="spot">Set to the torch's spot, on the ground</param>
+		/// <returns>False when there's no paint near or no room beside it</returns>
+		private static bool SpotBeside(Village village, Vector3 point, out Vector3 spot)
+		{
+			spot = Vector3.zero;
+			Vector3 paint = Vector3.zero;
+			float nearest = float.MaxValue;
+			for (float x = -PaintSearch; x <= PaintSearch; x += 1f)
+			{
+				for (float z = -PaintSearch; z <= PaintSearch; z += 1f)
+				{
+					Vector3 cell = point + new Vector3(x, 0f, z);
+					float distance = x * x + z * z;
+					if (distance < nearest && VillageGroundPaths.IsPath(cell))
+					{
+						nearest = distance;
+						paint = cell;
+					}
+				}
+			}
+			if (nearest == float.MaxValue)
+			{
+				return(false);
+			}
+			for (float beside = BesideMin; beside <= BesideMax; beside += 0.5f)
+			{
+				for (int i = 0; i < 8; i++)
+				{
+					float angle = i * Mathf.PI / 4f;
+					Vector3 at = paint + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * beside;
+					at.y = ZoneSystem.instance.GetGroundHeight(at);
+					if (HasRoom(village, at))
+					{
+						spot = at;
+						return(true);
+					}
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Checks whether a torch has room at a spot - in the village's core, off its paths and out of its houses, out of
+		/// the water, on level ground, with nothing standing there
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="at">The spot, on the ground</param>
+		/// <returns>True when it has</returns>
+		public static bool HasRoom(Village village, Vector3 at)
+		{
+			if (!InCore(village, at) || village.InHouse(at, 1f) || VillageGroundPaths.IsPath(at))
+			{
+				return(false);
+			}
+			if (ZoneSystem.instance == null || at.y <= ZoneSystem.instance.m_waterLevel)
+			{
+				return(false);
+			}
+			float lowest = at.y;
+			float highest = at.y;
+			for (int corner = 0; corner < 4; corner++)
+			{
+				Vector3 side = at + new Vector3(((corner & 1) != 0) ? TorchRoom : -TorchRoom, 0f, ((corner & 2) != 0) ? TorchRoom : -TorchRoom);
+				float height = ZoneSystem.instance.GetGroundHeight(side);
+				lowest = Mathf.Min(lowest, height);
+				highest = Mathf.Max(highest, height);
+			}
+			if (highest - lowest > TorchFlatness)
+			{
+				return(false);
+			}
+			int mask = LayerMask.GetMask("Default", "static_solid", "Default_small", "piece", "piece_nonsolid", "vehicle");
+			return(!Physics.CheckSphere(at + Vector3.up * 0.8f, TorchRoom, mask));
+		}
+
+		/// <summary>
+		/// Builds a torch a viking put up in a village, noting it among the village's pieces for its vikings to build back,
+		/// and forgets the village's spot for a new one
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="prefabName">The torch</param>
+		/// <param name="at">Where it stands, on the ground</param>
+		public static void BuildTorch(Village village, string prefabName, Vector3 at)
+		{
+			GameObject prefab = ZNetScene.instance.GetPrefab(prefabName);
+			if (prefab == null)
+			{
+				return;
+			}
+			Quaternion rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
+			GameObject instance = Object.Instantiate(prefab, at, rotation);
+			VillageRecords.MarkBuilt(instance);
+			WearNTear wear = instance.GetComponent<WearNTear>();
+			if (wear != null)
+			{
+				wear.OnPlaced();
+			}
+			Piece piece = instance.GetComponent<Piece>();
+			if (piece != null)
+			{
+				piece.m_placeEffect.Create(at, rotation, instance.transform);
+			}
+			int hash = prefabName.GetStableHashCode();
+			VillageRecords.Add(village, new List<PieceRecord> { new PieceRecord { Prefab = hash, Position = at, Rotation = rotation, Wood = VillageRecords.WoodCost(hash) } });
+			unlit.Remove(village.Zdo.m_uid);
+			lights.Remove(village.Zdo.m_uid);
+			Plugin.Log.LogInfo("A viking added a " + prefabName + " at " + at.ToString("F1") + " along a path of the village at " + village.Farm.ToString("F0"));
+		}
+	}
+}

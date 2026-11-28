@@ -204,17 +204,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Puts a piece up, turned any way, as one no player built
+		/// Puts a piece up, turned any way, as one no player built - a village's wisp lights, and its torches (see
+		/// VillageLighting)
 		/// </summary>
 		/// <param name="prefabName">The piece's prefab</param>
 		/// <param name="at">Where it stands</param>
 		/// <param name="placed">The pieces put up, added to</param>
-		private static void Place(string prefabName, Vector3 at, List<PieceRecord> placed)
+		internal static void Place(string prefabName, Vector3 at, List<PieceRecord> placed)
 		{
 			GameObject prefab = ZNetScene.instance.GetPrefab(prefabName);
 			if (prefab == null)
 			{
-				Plugin.Log.LogWarning("Couldn't find the " + prefabName + " prefab for a village's wisp lights");
+				Plugin.Log.LogWarning("Couldn't find the " + prefabName + " prefab for a village's lights");
 				return;
 			}
 			Quaternion rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);

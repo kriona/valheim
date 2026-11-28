@@ -90,7 +90,15 @@ Everything Viking Villages does, in full. The [README](README.md) has the short 
 - Each portal and its sign are the village's own, like the pieces it was generated with: they break into what they're built of, and the Vikings build them back, linked to the same village, with that village's name on the sign as it goes by now - though only while that village is still there and wasn't abandoned for want of room for its bonfire, and the sign only once its portal stands
 - The Vikings of both villages talk about the village through their portal and its biome, among themselves and now and then to you
 
-### Lights Against the Mist
+### Lighting
+
+- A village is lit along its paths, put up with them: standing wood torches from the Meadows to the Plains, standing iron torches in the Ashlands and the Deep North, and in the Mistlands wisp torches (below). Torches go wherever a path within the village's core runs more than 10 meters from any light - its fire or another torch - each on open, level ground beside the path. A path running out of the village, to an outpost or a neighboring village, gets none past the core, and an outpost none of its own
+- The torches burn day and night, and the Vikings keep them fueled with resin, topping each up once it's burnt down to half (see [Fuel the Lights](JOBS.md#fuel-the-lights) in JOBS.md) - the iron torch takes iron to build, but burns resin like the wood torch. They fuel any sconce, brazier or other torch you build in the village's core too, with whatever it burns
+- Out of resin, the Vikings hunt greylings or greydwarfs near the village for it, and the village goes on a quest for it - cutting trees when it's low on wood too, since trees drop resin as they fall (see [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked) in QUESTS.md)
+- A path made later, like one to a house added for a player's bed, gets its torches from the Vikings, one at a time, beside its paint (see [Add Lighting](JOBS.md#add-lighting) in JOBS.md)
+- The torches are the village's own, like the pieces it was generated with: they break into what they're built of, and the Vikings build them back
+
+#### Lights Against the Mist
 
 - A village of the Mistlands is lit against the mist, put up with its paths: a wisp fountain, drawing wisps you can pick, on open ground at least 8 meters from its fire, and wisp torches - standing torches that push back the mist - 4 around the fire 8 meters out, one every 14 meters around the inside of its fence, and more along its paths wherever a path runs more than 10 meters from any light, each on open ground beside the path. They're the village's own, like the pieces it was generated with: they break into what they're built of, and the Vikings build back those within the village
 

@@ -12,8 +12,9 @@ It picks the first of these that it can go on:
 2. The next step of the village's goal, when that step is a quest - ore for bronze or iron, core wood, an antler from Eikthyr, with Zombie Apocalypse ectoplasm for lining a weapon with silver, and so on
 3. Hunting or foraging, taking turns, when the chests hold fewer than three foods for each Viking - leaving out the food in chests out of reach (see [JOBS.md](JOBS.md#get-food)) - and no food's been found around the village for half a day - no food or honey picked, and no prey gone for that drops meat or food, so hunting greylings for resin or picking flint doesn't count - or as soon as it runs low when the village can't be left
 4. Cutting trees for 50 wood when it's out of wood and finds none to gather - or as soon as it runs low when the village can't be left
-5. Selling treasure to the nearest trader once its amber, pearls, rubies and silver necklaces are worth 100 coins
-6. Buying from Haldor, each thing at most once every 7 game days, when the coins and treasure will pay for it - in this order:
+5. Getting resin for its torches when they need it - lights to fuel and none in its chests (see [Lighting](LOGIC.md#lighting) in LOGIC.md) - cutting trees for 50 wood when its wood is low too, since the trees bring resin home with the wood, and otherwise hunting greylings in the Meadows, or greydwarfs from the Black Forest on, for 20 resin. A village that can't hunt greydwarfs hunts greylings
+6. Selling treasure to the nearest trader once its amber, pearls, rubies and silver necklaces are worth 100 coins
+7. Buying from Haldor, each thing at most once every 7 game days, when the coins and treasure will pay for it - in this order:
    1. Dverger circlets and strength belts (Megingjord), from the Black Forest on, on one trip: a circlet for every Viking still using torches and a belt for every Viking with none of their own, less the spare belts in the chests - circlets first, then belts, as many as the coins and treasure pay for. While a wandering merchant in the village has circlets or belts in stock, the village buys those from them instead (see [Trade With the Merchant](JOBS.md#trade-with-the-merchant) in JOBS.md)
    2. Wider pockets, from the Mountains on, for every Viking with none that the coins and treasure pay for
    3. Deeper pockets, from the Mistlands on, for every Viking with wider pockets but no deeper ones that the coins and treasure pay for
@@ -40,6 +41,8 @@ Vikings is how many go - the second number from the Plains on - and up to how ma
 | Raid frost caves | Mountains | 3 PC | A torch or circlet | The nearest frost caves | 15 min | 12 h | A fight - see [Fights](#fights) | See [Frost caves](#frost-caves) |
 | Hunt trolls | Black Forest | 3 PC | A torch or circlet | The nearest troll caves | 15 min | 12 h | A fight - see [Fights](#fights) | See [Trolls](#trolls) |
 | Hunt goblins | Plains | 3 PC, up to 5 | A blast furnace and a kiln | The nearest fuling villages | 20 min | 16 h | A fight - see [Fights](#fights) | See [Fulings](#fulings) |
+| Hunt greylings | Meadows | 2 PC | | Ground of the Meadows, at least 150 m away when it's the village's own | 10 min | 8 h | A fight - see [Fights](#fights) | See [Greylings](#greylings) |
+| Hunt greydwarfs | Black Forest | 2 PC, 3 PC from the Plains | | Ground of the Black Forest, at least 150 m away when it's the village's own | 10 min | 8 h | A fight - see [Fights](#fights) | See [Greydwarfs](#greydwarfs) |
 | Kill Eikthyr | Meadows | 2 PC | 2 deer trophies, which they leave on his altar to summon him - hunted for first when the village has fewer | Eikthyr's altar | 5 min, or as long as the fight takes when that's longer | 4 h | A fight - see [Fights](#fights) | See [Eikthyr](#eikthyr) |
 | Find bees | Meadows | 1 - NPC first, then PC | Fewer than 6 beehives in the village | Ground of the Meadows | 10 min | 8 h | 15% | See [Bees](#bees) |
 | Sell treasure | Meadows | 2 - 1 PC and 1 NPC, or 2 PC when the village has no NPC to spare, and never 2 NPC | | Whichever trader they get to soonest of those the village can sell to - Hildir from the Meadows on, Haldor from the Black Forest on and the Bog Witch from the Swamp on | 2 min | 1 h 36 min | 5% | See [Traders](#traders) |
@@ -237,6 +240,27 @@ What half a troll for each of them drops, at least 1 troll. The numbers are for 
 - Troll hide - 10
 - Troll trophy - 1
 
+### Greylings
+
+What 8 greylings for each of them drop - every one fought (see [Fights](#fights)). The numbers are for the 2 Vikings it takes, with 16 greylings.
+
+- Resin - 16
+
+### Greydwarfs
+
+What 4 greydwarfs, a greydwarf shaman and half a greydwarf brute for each of them drop, at least 1 brute - every one fought (see [Fights](#fights)). The numbers are for 2 Vikings, with 8 greydwarfs, 2 shamans and a brute - 3 from the Plains on take on 12, 3 and 2, and bring home about half as much again.
+
+- Wood - 14
+- Resin - 11
+- Stone - 10
+- Greydwarf eyes - 6
+- Pukeberries - 3
+- Dandelions - 1
+- Greydwarf trophy - 0.4
+- Ancient seeds - 0.3
+- Greydwarf shaman trophy - 0.2
+- Greydwarf brute trophy - 0.1
+
 ### Fulings
 
 What 2 fulings, 1 fuling archer and a third of a fuling berserker for each of them drop, at least 2, 1 and 1. The numbers are for 3 Vikings, with 6 fulings, 3 archers and 1 berserker - 5 Vikings take on 10, 5 and 2, and bring home about 1.7 times as much.
@@ -276,9 +300,9 @@ A Viking can die on a quest, though it's rare: 7.5% for the square of the share 
 
 ### Fights
 
-A quest that kills creatures - raiding sunken crypts, burial chambers and frost caves, hunting ghosts, trolls and fulings, and killing Eikthyr - works out the fight as it sets out. They fight every creature they bring home the drops of, as many as [What They Bring Back](#what-they-bring-back) lists for each of them - like 3 draugr, half a draugr elite and a blob each in a sunken crypt. The fight goes by each creature's own health, resistances and attacks and each Viking's weapons, skills, armor, shield and health:
+A quest that kills creatures - raiding sunken crypts, burial chambers and frost caves, hunting ghosts, trolls, fulings, greylings and greydwarfs, and killing Eikthyr - works out the fight as it sets out. They fight every creature they bring home the drops of, as many as [What They Bring Back](#what-they-bring-back) lists for each of them - like 3 draugr, half a draugr elite and a blob each in a sunken crypt. The fight goes by each creature's own health, resistances and attacks and each Viking's weapons, skills, armor, shield and health:
 
-- The creatures come at them a few at a time, one of each kind in turn: the dead of a crypt or burial chamber in twos, a frost cave's beasts and cultists and fulings in threes, and trolls and Eikthyr alone. The Vikings bring down one at a time while the rest keep attacking
+- The creatures come at them a few at a time, one of each kind in turn: the dead of a crypt or burial chamber and greylings in twos, a frost cave's beasts and cultists, fulings and greydwarfs in threes, and trolls and Eikthyr alone. The Vikings bring down one at a time while the rest keep attacking
 - Each Viking swings every 1.6 seconds with whatever hits the creature hardest through its resistances - their best melee weapon, their bow at 60% of its damage since it shoots more slowly, or their fists when they have neither - scaled by their skill with it the way yours is, as hard as yours would hit, and 75% of their swings land
 - Each creature uses each of its attacks as often as its own interval between them lets it, never more than once every 2 seconds, and 60% of them land. A creature that spawns with one of a few weapons, like a draugr's axe or bow, is weighed by the chance it has each. An attack that strikes all around, like Eikthyr's stomp or a blob's, hits every Viking, and the rest go to the strongest more - each Viking draws them by the square of how many of its hits they could take, their health over what a hit deals them through their shield and armor, so the strongest steps in front, losing a bigger share of their health to spare the rest: a Viking who could take twice as many hits draws 4 times as many, so one from a harder biome than the village's keeps the others on the quest safer. Alike Vikings share them evenly, and one a hit can't hurt at all draws every one of them. Poison, fire and spirit damage harm over time, and a new dose only takes the place of the last, so each attack's lands once at most
 - A Viking with a shield blocks half the hits that land, which go through its block power first, the way a block does for you - and every hit then goes through their armor, the way yours does. The world's player and enemy damage rates scale both sides' hits, and every creature counts as one with no stars
@@ -355,6 +379,10 @@ The Plains - 2 fulings, a fuling archer and a third of a berserker each. Fulings
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Plains lox armor, black metal sword and black metal shield, 195 health | 19 s | 39% | 11.7% | 1.1% | 21 s | 26% | 7.8% | - |
 | Plains padded armor, black metal sword and black metal shield, 195 health | 19 s | 25% | 7.5% | - | 21 s | 17% | 5.1% | - |
+
+### Hunt Greylings and Greydwarfs
+
+The Meadows' greylings, 8 for each of them, and the Black Forest's greydwarfs - 4 greydwarfs, a shaman and half a brute each - fought by the same rules as the rest.
 
 ### Hunt in the Meadows
 
@@ -452,7 +480,7 @@ The quest command, which needs `devcommands` - every other command is in [COMMAN
 
 - `kri_vv_quest` - standing in a village, shows everything behind its quests - its goal and the next thing it does toward it, the quest it's on, what each Viking on it takes, works with and brings home, whether its food and wood are running out, its treasure, whether it's trapped, the roads to quests it knows and when its last quest came back
 - `kri_vv_quest <kind> [item]` - starts a quest of that kind at once, whatever the village wants, however long since its last and whatever the time of day - as long as its biome isn't too easy for the quest, it has the stations and coins the quest needs and it can spare the Vikings. Only the player whose game runs the village can start its quests - in single player, always you
-  - The kinds are `Hunt`, `Forage`, `ChopTrees`, `MineCopper`, `MineTin`, `MineSilver`, `RaidCrypts`, `RaidBurialChambers`, `RaidFrostCaves`, `HuntGhosts`, `HuntTrolls`, `HuntGoblins`, `KillEikthyr`, `FindBees`, `SellTreasure`, `BuyCirclet`, `BuyBelt`, `BuyWiderPockets` and `BuyDeeperPockets`, in any case - and a kind that isn't one lists them
+  - The kinds are `Hunt`, `Forage`, `ChopTrees`, `MineCopper`, `MineTin`, `MineSilver`, `RaidCrypts`, `RaidBurialChambers`, `RaidFrostCaves`, `HuntGhosts`, `HuntTrolls`, `HuntGoblins`, `HuntGreylings`, `HuntGreydwarfs`, `KillEikthyr`, `FindBees`, `SellTreasure`, `BuyCirclet`, `BuyBelt`, `BuyWiderPockets` and `BuyDeeperPockets`, in any case - and a kind that isn't one lists them
   - `item` is what it's for, by its prefab name in any case, and the quest is after 20 of it - `kri_vv_quest ChopTrees FineWood` or `kri_vv_quest Hunt DeerHide`, say. With none, it goes for the first thing the quest brings back that the village can go for. An item the quest doesn't bring back lists the ones it does
   - The first time for a quest, the village asks the server for the road, and the quest starts on its own as soon as the server answers, saying so in the console and at the top left of the screen - or is given up on after 30 seconds
 - `kri_vv_quest due` - brings the village's quest home now, once its Vikings have left - only in single player or for the host, whose game keeps them

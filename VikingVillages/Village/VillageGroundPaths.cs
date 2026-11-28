@@ -108,7 +108,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="spot">The spot - only where it is across the ground counts</param>
 		/// <returns>True when it is, false too when the ground there isn't loaded</returns>
-		private static bool IsPath(Vector3 spot)
+		internal static bool IsPath(Vector3 spot)
 		{
 			if (lastHeightmap == null || !lastHeightmap.IsPointInside(spot))
 			{

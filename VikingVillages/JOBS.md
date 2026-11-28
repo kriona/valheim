@@ -56,16 +56,19 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Cut trees](#cut-trees) | Day 21 | Fell brush trees when the village is out of wood | No |
 | [Rebuild the village](#rebuild-the-village) | Day 22 | Build back destroyed pieces | First |
 | [Stack the fire](#stack-the-fire) | Day 23 | Put wood on the fire | First |
-| [Craft arrows](#craft-arrows) | Day 24 | Make the best arrows the village can | No |
-| [Craft a torch](#craft-a-torch) | Day 25 | Make a torch when theirs is missing or worn | Yes |
-| [Craft a second weapon](#craft-a-second-weapon) | Day 26 | Make a crude bow, or an axe or club | No |
-| [Craft better gear](#craft-better-gear) | Day 27 | Make a weapon, shield or armor better than their own | No |
-| [Upgrade their gear](#upgrade-their-gear) | Day 28 | Raise a piece of their gear one quality | No |
-| [Work toward the goal](#work-toward-the-goal) | Day 29 | Fuel and fill smelters, and craft materials for the village's goal | First |
-| [Stock tools](#stock-tools) | Day 30 | Make axes and pickaxes for the chests | First |
-| [Line a weapon with silver](#line-a-weapon-with-silver) | Day 31 | With Zombie Apocalypse, line a weapon with silver | No |
-| [Silver arrows](#silver-arrows) | Day 32 | With Zombie Apocalypse, take or craft silver arrows | No |
-| [Build a beehive](#build-a-beehive) | Day 33 | Build a hive with a queen bee | First |
+| [Fuel the lights](#fuel-the-lights) | Day 24 | Put resin in the village's torches as they burn down | First |
+| [Add lighting](#add-lighting) | Day 25 | Build a torch along a path that has none | First |
+| [Get resin for the lights](#get-resin-for-the-lights) | Day 26 | Out of resin, hunt greylings or greydwarfs near the village for it | No |
+| [Craft arrows](#craft-arrows) | Day 27 | Make the best arrows the village can | No |
+| [Craft a torch](#craft-a-torch) | Day 28 | Make a torch when theirs is missing or worn | Yes |
+| [Craft a second weapon](#craft-a-second-weapon) | Day 29 | Make a crude bow, or an axe or club | No |
+| [Craft better gear](#craft-better-gear) | Day 30 | Make a weapon, shield or armor better than their own | No |
+| [Upgrade their gear](#upgrade-their-gear) | Day 31 | Raise a piece of their gear one quality | No |
+| [Work toward the goal](#work-toward-the-goal) | Day 32 | Fuel and fill smelters, and craft materials for the village's goal | First |
+| [Stock tools](#stock-tools) | Day 33 | Make axes and pickaxes for the chests | First |
+| [Line a weapon with silver](#line-a-weapon-with-silver) | Day 34 | With Zombie Apocalypse, line a weapon with silver | No |
+| [Silver arrows](#silver-arrows) | Day 35 | With Zombie Apocalypse, take or craft silver arrows | No |
+| [Build a beehive](#build-a-beehive) | Day 36 | Build a hive with a queen bee | First |
 | [Talk](#talk) | Day, weight 25 | Chat with another Viking | Yes |
 | [Pet a boar](#pet-a-boar) | Day, weight 10 | Pet one of the village's livestock | Yes |
 | [Stock the chests with wood](#stock-the-chests-with-wood) | Day, weight 15 | Gather wood from the ground into the chests | First |
@@ -517,6 +520,18 @@ A piece of the village that was destroyed is built back, the lowest first, and a
 ### Stack the Fire
 
 The village's fire, or a gathering fire, that isn't full and has no other Viking at it, they stack with up to 12 wood in one go, a piece every 0.8 seconds, from outside its flames.
+
+### Fuel the Lights
+
+The village's lights (see [Lighting](LOGIC.md#lighting) in LOGIC.md) burn day and night. Once one in the village's core has burnt down to half - a standing torch, or a sconce, brazier or other torch a player built there - one Viking at a time takes its fuel from the village's chests, as much as the burnt-down lights take up to 20, and walks to each, nearest first, filling it a piece every 0.8 seconds, up to 40 pieces in one go. What they have left they put back in a chest. The wisp torches of the Mistlands burn nothing.
+
+### Add Lighting
+
+Every 30 seconds the village looks along the lines its paths run between its houses for a stretch in its core more than 10 meters from every light - its fire, gathering fires, torches and wisp torches, and the torches still to be built back after they were destroyed. That's a new path, like one to a house added for a player's bed. One Viking at a time takes the torch's resin, and the iron of an iron torch, from the village's chests and gets its wood, then builds the village's torch (see [Lighting](LOGIC.md#lighting)) on open, level ground 1.5-2.5 meters beside the path's paint, off the path, out of the houses and the water, with one swing. A spot with no room for a torch is left for 10 minutes. The torch is one of the village's own pieces from then on, built back when it's destroyed.
+
+### Get Resin for the Lights
+
+With lights to fuel or a torch to add and no resin in the chests, a PC Viking [gathers it](#craft-a-torch) the way they do for a torch of their own - hunting greylings or greydwarfs near the village, which drop it. The village also sends a quest for resin (see [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked) in QUESTS.md).
 
 ### Craft Arrows
 

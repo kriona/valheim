@@ -33,6 +33,8 @@ namespace VikingVillages
 			{ "IdleJob", "idle" },
 			{ "KeepByJob", "guard merchant" },
 			{ "LeaveJob", "leave" },
+			{ "LightBuildJob", "add lighting" },
+			{ "LightFuelJob", "fuel lights" },
 			{ "LootJob", "put away loot" },
 			{ "LumberJob", "chop trees" },
 			{ "MealJob", "cook meal" },

@@ -216,7 +216,9 @@ namespace VikingVillages
 			{ QuestKind.KillEikthyr, 300f },
 			{ QuestKind.FindBees, 600f },
 			{ QuestKind.HuntGhosts, 900f },
-			{ QuestKind.RaidFrostCaves, 900f }
+			{ QuestKind.RaidFrostCaves, 900f },
+			{ QuestKind.HuntGreylings, 600f },
+			{ QuestKind.HuntGreydwarfs, 600f }
 		};
 
 		/// <summary>
