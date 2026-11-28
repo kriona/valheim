@@ -10,8 +10,8 @@ namespace VikingVillages
 	/// (see ValkyrieSightSpeech)
 	/// </summary>
 	/// <remarks>
-	/// Runs on the client that owns her, which says the line for every client nearby. Her own traveler, and vikings
-	/// asleep, fighting or at odds with her, say nothing
+	/// Runs on the client that owns her, which says the line for every client nearby. Her own traveler, any traveler
+	/// from the Mistlands, and vikings asleep, fighting or at odds with her, say nothing
 	/// </remarks>
 	internal class ValkyrieSighting : MonoBehaviour
 	{
@@ -106,7 +106,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds a living viking below her who'd shout at her - awake, not fighting, not at odds with her, not her own
-		/// traveler, and not shouted lately
+		/// traveler nor any traveler from the Mistlands, and not shouted lately
 		/// </summary>
 		/// <param name="now">The time now</param>
 		/// <returns>The viking, or null when there's none</returns>
@@ -123,7 +123,7 @@ namespace VikingVillages
 					continue;
 				}
 				ZDOID id = other.GetZDOID();
-				if (id == owner || (nextShout.TryGetValue(id, out float until) && now < until))
+				if (id == owner || (nextShout.TryGetValue(id, out float until) && now < until) || MistlandsTraveler(other))
 				{
 					continue;
 				}
@@ -135,6 +135,22 @@ namespace VikingVillages
 				return(other);
 			}
 			return(null);
+		}
+
+		/// <summary>
+		/// Checks whether a viking is a traveler from the Mistlands, where travelers fly in on valkyries (see
+		/// TravelerPets), so one flying over is nothing to shout about
+		/// </summary>
+		/// <param name="viking">The viking</param>
+		/// <returns>True when it is</returns>
+		private static bool MistlandsTraveler(Character viking)
+		{
+			if (!Traveler.Is(viking))
+			{
+				return(false);
+			}
+			VikingCore core = viking.GetComponent<VikingCore>();
+			return(core != null && core.BiomeIndex() == VikingGear.IndexOf(Heightmap.Biome.Mistlands));
 		}
 
 		/// <summary>
