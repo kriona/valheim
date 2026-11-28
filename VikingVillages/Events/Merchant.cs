@@ -246,6 +246,32 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out why a guard's cart can't be found (see CartOf), for the log
+		/// </summary>
+		/// <param name="zdo">The guard's ZDO</param>
+		/// <param name="from">Where the guard stands</param>
+		/// <returns>Why</returns>
+		public static string NoCartReason(ZDO zdo, Vector3 from)
+		{
+			ZDOID id = zdo.GetZDOID(CartKey);
+			if (id.IsNone())
+			{
+				return("it was given none");
+			}
+			ZDO cart = ((ZDOMan.instance != null) ? ZDOMan.instance.GetZDO(id) : null);
+			if (cart == null)
+			{
+				return("it was destroyed");
+			}
+			GameObject found = ((ZNetScene.instance != null) ? ZNetScene.instance.FindInstance(id) : null);
+			if (found == null)
+			{
+				return("it isn't loaded, " + Vector3.Distance(cart.GetPosition(), from).ToString("F0") + "m away at " + cart.GetPosition().ToString("F0"));
+			}
+			return("a player took it, at " + found.transform.position.ToString("F0"));
+		}
+
+		/// <summary>
 		/// Checks whether a cart is a merchant's
 		/// </summary>
 		/// <param name="cart">The cart</param>

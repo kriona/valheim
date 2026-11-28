@@ -645,6 +645,7 @@ namespace VikingVillages
 				Vagon cart = Merchant.CartOf(zdo);
 				if (cart == null)
 				{
+					Plugin.Log.LogWarning(life.LogName() + " comes into " + VillageNames.Get(life.village) + " without the merchant's cart - " + Merchant.NoCartReason(zdo, life.transform.position));
 					zdo.Set(Merchant.CartSpotKey, life.transform.position);
 					return(false);
 				}
