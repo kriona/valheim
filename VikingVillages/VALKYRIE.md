@@ -104,7 +104,7 @@ She's somewhere between a mount and a monster - a whole creature with her own mi
 - She stands like the valkyrie at the end of the game, her feet on the ground, and waddles slowly, even running
 - With nothing to do, she mostly stands where she is, taking a step or two every half minute or so
 - Standing about, she stretches her wings wide every 20 to 45 seconds, spreading them out to her sides as she does gliding, beating them slowly and gently a moment and folding them again
-- She calls out now and then while she's idle - half the time every 10 seconds
+- She calls out now and then while she's idle - half the time every 20 seconds, half as often as the Fallen Valkyrie, and never at night, so she doesn't screech over a sleeping village
 - She never slides down a slope she stands on, ridden or not - standing still, she holds her footing on slopes up to about 72 degrees
 
 ## Roosting

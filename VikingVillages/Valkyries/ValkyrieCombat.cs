@@ -124,9 +124,11 @@ namespace VikingVillages
 		private const float AlertRange = 15f;
 
 		/// <summary>
-		/// How loud her idle calls are, as a share of the Fallen Valkyrie's
+		/// How loud her idle calls are, as a share of the Fallen Valkyrie's, and how many times longer she waits between
+		/// her chances to make one
 		/// </summary>
 		private const float IdleVolume = 0.5f;
+		private const float IdleIntervalScale = 2f;
 
 		/// <summary>
 		/// The least height above the ground her AI flies at, in meters, so her strikes from the air reach what's on it -
@@ -188,7 +190,9 @@ namespace VikingVillages
 		/// Gives her the Fallen Valkyrie's AI, keeping how the Asksvin finds its way, never taking off on her own, mostly
 		/// standing still with nothing to do rather than roaming, and only taking up enemies near her (see SightRange). She
 		/// picks no food up off the ground the way other tame creatures do - she eats from her pack (see ValkyriePack). Her
-		/// idle calls are half as loud as the Fallen Valkyrie's (see QuietIdleSound)
+		/// idle calls are half as loud as the Fallen Valkyrie's (see QuietIdleSound) and have twice as long between
+		/// chances at one, and never come at night
+		/// (see ValkyrieNightQuietPatch)
 		/// </summary>
 		/// <param name="ai">Her AI, still the Asksvin's</param>
 		/// <param name="fallen">The Fallen Valkyrie's AI</param>
@@ -213,6 +217,7 @@ namespace VikingVillages
 			// beneath a big flyer like Moder, out of reach, rather than hovering by it ready to strike again
 			ai.m_circulateWhileChargingFlying = false;
 			ai.m_idleSound = QuietIdleSound(fallen.m_idleSound, holder);
+			ai.m_idleSoundInterval = fallen.m_idleSoundInterval * IdleIntervalScale;
 		}
 
 		/// <summary>

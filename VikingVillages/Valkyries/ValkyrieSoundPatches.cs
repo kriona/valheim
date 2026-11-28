@@ -37,4 +37,21 @@ namespace VikingVillages
 			return(flight.TryGetComponent(out Humanoid body) && body.InAttack());
 		}
 	}
+
+	/// <summary>
+	/// Keeps a valkyrie from making her idle calls at night, so she doesn't screech over a sleeping village
+	/// </summary>
+	[HarmonyPatch(typeof(BaseAI), nameof(BaseAI.DoIdleSound))]
+	internal static class ValkyrieNightQuietPatch
+	{
+		/// <summary>
+		/// Skips a valkyrie's idle call at night
+		/// </summary>
+		/// <param name="__instance">The AI</param>
+		/// <returns>False to skip the call</returns>
+		private static bool Prefix(BaseAI __instance)
+		{
+			return(!EnvMan.IsNight() || __instance.GetComponent<ValkyrieFlight>() == null);
+		}
+	}
 }
