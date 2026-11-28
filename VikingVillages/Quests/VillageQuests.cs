@@ -1828,22 +1828,28 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Describes what a viking does on a quest - the tool it takes from a chest, and once the quest has set out, the
-		/// tool it works with, the enemies it kills, the health the quest's fight harms it by, what it brings home, what
-		/// the village's cart it pulls brings home, and what it spends
+		/// Describes what a viking does on a quest - the tool it takes from a chest, and once the quest has set out and its
+		/// share is worked out, the tool it works with, the enemies it kills, the health the quest's fight harms it by,
+		/// what it brings home, what the village's cart it pulls brings home, and what it spends
 		/// </summary>
 		/// <param name="record">The quest</param>
 		/// <param name="index">The viking's index among its members</param>
 		/// <returns>The line</returns>
 		internal static string MemberLine(QuestRecord record, int index)
 		{
-			MemberPlan plan = ((index < record.Plans.Count) ? record.Plans[index] : new MemberPlan());
 			string name = ((index < record.Names.Count && record.Names[index].Length > 0) ? record.Names[index] : record.Members[index]);
 			string tool = ((index < record.Tools.Count) ? record.Tools[index] : "");
+			string taking = ((tool.Length > 0) ? ", taking " + tool + " from a chest" : "");
+			// Before the quest sets out, nothing it does there is worked out yet
+			if (index >= record.Plans.Count)
+			{
+				return(name + taking);
+			}
+			MemberPlan plan = record.Plans[index];
 			string loot = string.Join(", ", plan.Loot.ConvertAll((KeyValuePair<string, int> entry) => entry.Value + " " + entry.Key));
 			string spend = string.Join(", ", plan.Spend.ConvertAll((KeyValuePair<string, int> entry) => entry.Value + " " + entry.Key));
 			string cart = string.Join(", ", plan.CartLoot.ConvertAll((KeyValuePair<string, int> entry) => entry.Value + " " + entry.Key));
-			return(name + ((tool.Length > 0) ? ", taking " + tool + " from a chest" : "") + ((plan.Tool.Length > 0) ? ", working with " + plan.Tool + " (" + plan.Hits + " hits, " + plan.ToolLeft.ToString("F0") + " durability left)" : "") + ((plan.Kills > 0) ? ", " + plan.Kills + " kills" : "") + ((plan.FightHarm >= 0f) ? ", harmed by " + plan.FightHarm.ToString("F0") + " health in the fight" : "") + ", bringing home " + ((loot.Length > 0) ? loot : "nothing") + ((cart.Length > 0) ? ", and pulling the village's cart home with " + cart : "") + ((spend.Length > 0) ? ", spending " + spend : ""));
+			return(name + taking +((plan.Tool.Length > 0) ? ", working with " + plan.Tool + " (" + plan.Hits + " hits, " + plan.ToolLeft.ToString("F0") + " durability left)" : "") + ((plan.Kills > 0) ? ", " + plan.Kills + " kills" : "") + ((plan.FightHarm >= 0f) ? ", harmed by " + plan.FightHarm.ToString("F0") + " health in the fight" : "") + ", bringing home " + ((loot.Length > 0) ? loot : "nothing") + ((cart.Length > 0) ? ", and pulling the village's cart home with " + cart : "") + ((spend.Length > 0) ? ", spending " + spend : ""));
 		}
 
 		/// <summary>

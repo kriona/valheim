@@ -233,7 +233,20 @@ namespace VikingVillages.Tests
 			record.Members.Add("guid-1");
 			record.Names.Add("");
 			record.Tools.Add("");
-			Assert.Equal("guid-1, bringing home nothing", VillageQuests.MemberLine(record, 0));
+			Assert.Equal("guid-1", VillageQuests.MemberLine(record, 0));
+		}
+
+		/// <summary>
+		/// Checks that before a quest sets out, a viking's line has the tool it takes but nothing of what it brings home
+		/// </summary>
+		[Fact]
+		public void MemberLineLeavesOutWhatsNotWorkedOutYet()
+		{
+			QuestRecord record = new QuestRecord { Kind = QuestKind.MineCopper };
+			record.Members.Add("guid-1");
+			record.Names.Add("Astrid");
+			record.Tools.Add("PickaxeBronze");
+			Assert.Equal("Astrid, taking PickaxeBronze from a chest", VillageQuests.MemberLine(record, 0));
 		}
 	}
 }
