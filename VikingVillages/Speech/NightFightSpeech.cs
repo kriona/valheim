@@ -86,7 +86,7 @@ namespace VikingVillages
 		/// <returns>The line, still with "{name}" for the viking it wakes</returns>
 		internal static string Wake(string enemy)
 		{
-			return(Fill(WakeLines[Random.Range(0, WakeLines.Length)], enemy));
+			return(Fill(LineMemory.Choose(WakeLines), enemy));
 		}
 
 		/// <summary>

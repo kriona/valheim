@@ -104,7 +104,7 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			string[] picked = fitting[UnityEngine.Random.Range(0, fitting.Count)];
+			string[] picked = LineMemory.Choose(fitting, VikingSpeech.FirstLine);
 			return(System.Array.ConvertAll(picked, (string line) => Fill(line, story, own, "", biomeName)));
 		}
 

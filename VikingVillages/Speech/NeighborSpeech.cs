@@ -114,7 +114,7 @@ namespace VikingVillages
 			{
 				spoken = new List<string>(lines);
 			}
-			return((spoken.Count > 0) ? spoken[UnityEngine.Random.Range(0, spoken.Count)] : "");
+			return((spoken.Count > 0) ? LineMemory.Choose(spoken) : "");
 		}
 
 		/// <summary>

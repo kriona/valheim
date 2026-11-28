@@ -295,7 +295,7 @@ namespace VikingVillages
 		internal static string Pick(string[] lines, Dictionary<string, string> values)
 		{
 			List<string> fitting = new List<string>(lines).FindAll((string line) => Fits(line, values));
-			return((fitting.Count > 0) ? Fill(fitting[Random.Range(0, fitting.Count)], values) : null);
+			return((fitting.Count > 0) ? Fill(LineMemory.Choose(fitting), values) : null);
 		}
 
 		/// <summary>
@@ -314,7 +314,7 @@ namespace VikingVillages
 					fitting.Add(System.Array.ConvertAll(talk, (string line) => Fill(line, values)));
 				}
 			}
-			return((fitting.Count > 0) ? fitting[Random.Range(0, fitting.Count)] : null);
+			return((fitting.Count > 0) ? LineMemory.Choose(fitting, VikingSpeech.FirstLine) : null);
 		}
 
 		/// <summary>

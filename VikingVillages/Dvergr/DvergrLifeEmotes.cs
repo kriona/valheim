@@ -41,7 +41,17 @@ namespace VikingVillages
 			{
 				return;
 			}
-			ReactToEmote(player, emote, EmoteContext.Read(data));
+			// What it says is picked for it, so it doesn't say the same as last time (see LineMemory)
+			Character before = VikingSpeech.Speaker;
+			VikingSpeech.Speaker = body;
+			try
+			{
+				ReactToEmote(player, emote, EmoteContext.Read(data));
+			}
+			finally
+			{
+				VikingSpeech.Speaker = before;
+			}
 		}
 
 		/// <summary>
@@ -132,14 +142,25 @@ namespace VikingVillages
 				yield break;
 			}
 			playerLastNear[player.GetZDOID()] = Time.time;
-			if (!VikingSpeech.Knows(body, player.GetPlayerID()))
+			Character before = VikingSpeech.Speaker;
+			VikingSpeech.Speaker = body;
+			try
 			{
-				Greet(player, GreetFaceTime, false);
-				yield break;
+				if (!VikingSpeech.Knows(body, player.GetPlayerID()))
+				{
+					Greet(player, GreetFaceTime, false);
+				}
+				else
+				{
+					Face(player, EmoteFaceTime);
+					VikingPoses.Wave(body);
+					VikingSpeech.Say(body, EmoteSpeech.Pick(EmoteSpeech.Dvergr["wave"], true, player.GetPlayerName()), VikingSpeech.TalkTime, VikingSpeech.TalkCull);
+				}
 			}
-			Face(player, EmoteFaceTime);
-			VikingPoses.Wave(body);
-			VikingSpeech.Say(body, EmoteSpeech.Pick(EmoteSpeech.Dvergr["wave"], true, player.GetPlayerName()), VikingSpeech.TalkTime, VikingSpeech.TalkCull);
+			finally
+			{
+				VikingSpeech.Speaker = before;
+			}
 		}
 
 		/// <summary>

@@ -121,7 +121,7 @@ namespace VikingVillages
 			}
 			bool ashlands = VikingConcernSpeech.InAshlands(player);
 			string[] lines = (merchant ? VikingConcernSpeech.Pool(MerchantChatLines, ColdMerchantChatLines, HotMerchantChatLines, ashlands) : VikingConcernSpeech.Pool(ChatLines, ColdChatLines, HotChatLines, ashlands));
-			return(string.Format(lines[Random.Range(0, lines.Length)], player.GetPlayerName()));
+			return(string.Format(LineMemory.Choose(lines), player.GetPlayerName()));
 		}
 	}
 }

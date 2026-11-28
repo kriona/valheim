@@ -125,7 +125,7 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			return(string.Format(lines[Random.Range(0, lines.Length)], player.GetPlayerName(), SkillOf(player)));
+			return(string.Format(LineMemory.Choose(lines), player.GetPlayerName(), SkillOf(player)));
 		}
 
 		/// <summary>

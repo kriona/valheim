@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace VikingVillages
@@ -158,14 +159,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks one of a list by a roll
+		/// Picks one of a list by a roll, leaving out the viking's last line when there are others (see LineMemory)
 		/// </summary>
 		/// <param name="lines">The list</param>
 		/// <param name="roll">A random number from 0 to 1</param>
 		/// <returns>The one picked</returns>
 		private static string Pick(string[] lines, float roll)
 		{
-			return(lines[Mathf.Clamp(Mathf.FloorToInt(roll * lines.Length), 0, lines.Length - 1)]);
+			List<string> fresh = LineMemory.Unrepeated(lines, (string line) => line, LineMemory.Last(VikingSpeech.Speaker));
+			string picked = fresh[Mathf.Clamp(Mathf.FloorToInt(roll * fresh.Count), 0, fresh.Count - 1)];
+			LineMemory.Picked(VikingSpeech.Speaker, picked);
+			return(picked);
 		}
 	}
 }

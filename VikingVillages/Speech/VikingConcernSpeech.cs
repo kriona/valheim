@@ -255,7 +255,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				string line = lines[UnityEngine.Random.Range(0, lines.Length)];
+				string line = LineMemory.ChooseFor(speaker, lines);
 				string detail = ((concern.Detail != null) ? concern.Detail(player) : "");
 				VikingSpeech.Say(speaker, Said(line, player.GetPlayerName(), VikingSpeech.Knows(speaker, player.GetPlayerID()), detail), VikingSpeech.QuickTime, VikingSpeech.TalkCull);
 				return;

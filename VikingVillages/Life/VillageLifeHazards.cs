@@ -102,7 +102,7 @@ namespace VikingVillages
 				}
 			}
 			string[] lines = ((archer != null) ? ArcherCalls : RootWarnings);
-			VikingSpeech.Chatter(humanoid, lines[Random.Range(0, lines.Length)], VikingSpeech.TalkTime);
+			VikingSpeech.Chatter(humanoid, LineMemory.Choose(lines), VikingSpeech.TalkTime);
 			if (archer != null && archer.ai.m_targetCreature != root)
 			{
 				archer.ai.m_targetCreature = root;

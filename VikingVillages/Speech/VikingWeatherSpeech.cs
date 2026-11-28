@@ -247,7 +247,7 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			return(string.Format(lines[Random.Range(0, lines.Length)], player.GetPlayerName()));
+			return(string.Format(LineMemory.Choose(lines), player.GetPlayerName()));
 		}
 
 		/// <summary>
@@ -256,7 +256,7 @@ namespace VikingVillages
 		/// <returns>The line</returns>
 		public static string WetRemark()
 		{
-			return(WetRemarks[Random.Range(0, WetRemarks.Length)]);
+			return(LineMemory.Choose(WetRemarks));
 		}
 
 		/// <summary>
@@ -265,7 +265,7 @@ namespace VikingVillages
 		/// <returns>The line</returns>
 		public static string FreezingRemark()
 		{
-			return(FreezingRemarks[Random.Range(0, FreezingRemarks.Length)]);
+			return(LineMemory.Choose(FreezingRemarks));
 		}
 
 		/// <summary>
@@ -274,7 +274,7 @@ namespace VikingVillages
 		/// <returns>The line</returns>
 		public static string WarmedRemark()
 		{
-			return(WarmedRemarks[Random.Range(0, WarmedRemarks.Length)]);
+			return(LineMemory.Choose(WarmedRemarks));
 		}
 
 		/// <summary>
@@ -289,7 +289,7 @@ namespace VikingVillages
 			{
 				lines.AddRange(BeardWatchRemarks);
 			}
-			return(lines[Random.Range(0, lines.Count)]);
+			return(LineMemory.Choose(lines));
 		}
 	}
 }

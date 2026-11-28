@@ -150,6 +150,24 @@ namespace VikingVillages
 		/// <param name="playerId">The player's ZDO</param>
 		private void RPC_Talk(long sender, ZDOID playerId)
 		{
+			Character before = VikingSpeech.Speaker;
+			VikingSpeech.Speaker = body;
+			try
+			{
+				AnswerTalk(playerId);
+			}
+			finally
+			{
+				VikingSpeech.Speaker = before;
+			}
+		}
+
+		/// <summary>
+		/// Answers a player talking to the viking (see RPC_Talk)
+		/// </summary>
+		/// <param name="playerId">The player's ZDO</param>
+		private void AnswerTalk(ZDOID playerId)
+		{
 			if (!nview.IsOwner() || Time.time < nextAnswer)
 			{
 				return;
@@ -251,9 +269,27 @@ namespace VikingVillages
 		/// <summary>
 		/// Notes which powers the viking is under, has it use one for the fight it's in or for being hurt, calls out the
 		/// enemy it goes after, shouts for help when it's badly hurt and greets a player arriving, on its owner while
-		/// the server has the mod
+		/// the server has the mod - with it noted as the one lines are picked for (see VikingSpeech.Speaker)
 		/// </summary>
 		private void Update()
+		{
+			// What it says is picked for it, so it doesn't say the same as last time (see LineMemory)
+			Character before = VikingSpeech.Speaker;
+			VikingSpeech.Speaker = body;
+			try
+			{
+				UpdateLife();
+			}
+			finally
+			{
+				VikingSpeech.Speaker = before;
+			}
+		}
+
+		/// <summary>
+		/// Runs the viking's life on its owner (see Update)
+		/// </summary>
+		private void UpdateLife()
 		{
 			if (body == null || nview == null || !nview.IsValid() || !nview.IsOwner() || body.IsDead() || !ServerCheck.Active)
 			{

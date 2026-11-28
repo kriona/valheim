@@ -137,7 +137,7 @@ namespace VikingVillages
 				return(null);
 			}
 			List<string> lines = ChatFor(biome);
-			return(Fill(lines[Random.Range(0, lines.Count)], player, linked, BiomeName(biome)));
+			return(Fill(LineMemory.Choose(lines), player, linked, BiomeName(biome)));
 		}
 
 		/// <summary>

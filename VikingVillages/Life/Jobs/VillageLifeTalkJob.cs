@@ -249,13 +249,14 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Picks one of a list of talks at random
+			/// Picks one of a list of talks at random, leaving out the one the viking starting it had last when there are
+			/// others (see LineMemory)
 			/// </summary>
 			/// <param name="talks">The talks</param>
 			/// <returns>One of them, or null when there are none</returns>
 			private static string[] PickTalk(List<string[]> talks)
 			{
-				return((talks.Count > 0) ? talks[Random.Range(0, talks.Count)] : null);
+				return((talks.Count > 0) ? LineMemory.Choose(talks, VikingSpeech.FirstLine) : null);
 			}
 
 			/// <summary>

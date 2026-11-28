@@ -100,8 +100,18 @@ namespace VikingVillages
 			nextAny = now + ShoutGap;
 			bool ridden = Rider(out Player player);
 			string rider = ((player != null && VikingSpeech.Knows(viking, player.GetPlayerID())) ? player.GetPlayerName() : "");
-			string line = ValkyrieSightSpeech.Shout(VikingCore.IsDvergrViking(viking), ridden, rider, Random.value);
-			VikingSpeech.Say(viking, line, VikingSpeech.CallTime, VikingSpeech.CallCull);
+			// The line is picked for the viking shouting, so it doesn't shout the same as last time (see LineMemory)
+			Character before = VikingSpeech.Speaker;
+			VikingSpeech.Speaker = viking;
+			try
+			{
+				string line = ValkyrieSightSpeech.Shout(VikingCore.IsDvergrViking(viking), ridden, rider, Random.value);
+				VikingSpeech.Say(viking, line, VikingSpeech.CallTime, VikingSpeech.CallCull);
+			}
+			finally
+			{
+				VikingSpeech.Speaker = before;
+			}
 		}
 
 		/// <summary>

@@ -711,7 +711,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Has a viking say something to another viking, shown under its health bar on every client - so it's only
-		/// seen close by, the way a creature's health bar is - unless it's asleep
+		/// seen close by, the way a creature's health bar is - unless it's asleep, noting it as the last line it said (see
+		/// LineMemory)
 		/// </summary>
 		/// <param name="viking">The viking</param>
 		/// <param name="text">What it says</param>
@@ -723,6 +724,7 @@ namespace VikingVillages
 			{
 				return;
 			}
+			LineMemory.Said(viking, text);
 			ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.Everybody, ChatterRpc, viking.GetZDOID(), text, time);
 		}
 
@@ -767,7 +769,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Has a viking say something, shown over its head on every client nearby, unless it's asleep
+		/// Has a viking say something, shown over its head on every client nearby, unless it's asleep, noting it as the
+		/// last line it said (see LineMemory)
 		/// </summary>
 		/// <param name="viking">The viking</param>
 		/// <param name="text">What it says</param>
@@ -785,6 +788,7 @@ namespace VikingVillages
 			{
 				return;
 			}
+			LineMemory.Said(viking, text);
 			ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.Everybody, SayRpc, viking.GetZDOID(), text, time, cull);
 		}
 
@@ -1520,7 +1524,7 @@ namespace VikingVillages
 			List<string[]> remembered = Spoken(FallenTalks).FindAll((string[] lines) => named || !Names(lines));
 			if (fallen && remembered.Count > 0)
 			{
-				return(remembered[Random.Range(0, remembered.Count)]);
+				return(LineMemory.Choose(remembered, FirstLine));
 			}
 			string[] talk = PickTalk(night, wet, fought, hurt, other, bearded, named, linked);
 			while ((!material && System.Array.Exists(talk, (string line) => line.Contains("{item}"))) || (!named && Names(talk)))
@@ -1557,7 +1561,7 @@ namespace VikingVillages
 			List<string[]> others = Spoken(OtherTalks);
 			if (other && others.Count > 0 && Random.value < OtherChance)
 			{
-				return(others[Random.Range(0, others.Count)]);
+				return(LineMemory.Choose(others, FirstLine));
 			}
 			List<string[]> context = new List<string[]>();
 			if (night)
@@ -1579,7 +1583,7 @@ namespace VikingVillages
 			}
 			if (context.Count > 0 && Random.value < ContextChance)
 			{
-				return(context[Random.Range(0, context.Count)]);
+				return(LineMemory.Choose(context, FirstLine));
 			}
 			List<string[]> talks = Spoken(Talks);
 			if (named)
@@ -1590,7 +1594,17 @@ namespace VikingVillages
 			{
 				talks.AddRange(Spoken(linked));
 			}
-			return(talks[Random.Range(0, talks.Count)]);
+			return(LineMemory.Choose(talks, FirstLine));
+		}
+
+		/// <summary>
+		/// Gets the line a talk starts with, which it's remembered by (see LineMemory)
+		/// </summary>
+		/// <param name="talk">The talk's lines</param>
+		/// <returns>Its first line, or ""</returns>
+		internal static string FirstLine(string[] talk)
+		{
+			return(((talk != null && talk.Length > 0) ? talk[0] : ""));
 		}
 
 		/// <summary>
@@ -1665,7 +1679,7 @@ namespace VikingVillages
 			{
 				return("");
 			}
-			return(WithVillage(spoken[Random.Range(0, spoken.Count)], village));
+			return(WithVillage(LineMemory.Choose(spoken), village));
 		}
 
 		/// <summary>

@@ -96,7 +96,7 @@ namespace VikingVillages
 		/// <returns>The line</returns>
 		private static string Fill(string[] lines, string player)
 		{
-			return(string.Format(lines[Random.Range(0, lines.Length)], player));
+			return(string.Format(LineMemory.Choose(lines), player));
 		}
 	}
 }

@@ -489,7 +489,7 @@ namespace VikingVillages
 		{
 			string names = JoinNames(away);
 			List<string> lines = Lines(AwayAnswers, kind, names.Length > 0, AwayToken);
-			return((lines.Count > 0) ? Fill(lines[Random.Range(0, lines.Count)], when, names, "", player) : null);
+			return((lines.Count > 0) ? Fill(LineMemory.Choose(lines), when, names, "", player) : null);
 		}
 
 		/// <summary>
@@ -529,7 +529,7 @@ namespace VikingVillages
 		{
 			string names = JoinNames(companions);
 			List<string> lines = Lines(BackAnswers, kind, names.Length > 0, WithToken);
-			return((lines.Count > 0) ? Fill(lines[Random.Range(0, lines.Count)], "", "", names, player) : null);
+			return((lines.Count > 0) ? Fill(LineMemory.Choose(lines), "", "", names, player) : null);
 		}
 
 		/// <summary>
@@ -737,13 +737,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks one of a set of lines at random
+		/// Picks one of a set of lines at random, leaving out the viking's last when there are others (see LineMemory)
 		/// </summary>
 		/// <param name="lines">The lines</param>
 		/// <returns>One of them</returns>
 		private static string Pick(string[] lines)
 		{
-			return(lines[Random.Range(0, lines.Length)]);
+			return(LineMemory.Choose(lines));
 		}
 	}
 }

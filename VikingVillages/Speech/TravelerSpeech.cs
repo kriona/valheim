@@ -247,7 +247,7 @@ namespace VikingVillages
 		internal static string Pick(string[] lines, Dictionary<string, string> values)
 		{
 			List<string> fitting = FittingLines(lines, values);
-			return((fitting.Count > 0) ? fitting[Random.Range(0, fitting.Count)] : null);
+			return((fitting.Count > 0) ? LineMemory.Choose(fitting) : null);
 		}
 
 		/// <summary>
@@ -290,7 +290,7 @@ namespace VikingVillages
 		internal static string[] PickTalk(string[][] talks, Dictionary<string, string> values)
 		{
 			List<string[]> fitting = Fitting(talks, values);
-			return((fitting.Count > 0) ? fitting[Random.Range(0, fitting.Count)] : null);
+			return((fitting.Count > 0) ? LineMemory.Choose(fitting, VikingSpeech.FirstLine) : null);
 		}
 
 		/// <summary>

@@ -247,13 +247,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks a line at random
+		/// Picks a line at random, leaving out the viking's last when there are others (see LineMemory)
 		/// </summary>
 		/// <param name="lines">The lines</param>
 		/// <returns>The line</returns>
 		private static string Pick(string[] lines)
 		{
-			return(lines[Random.Range(0, lines.Length)]);
+			return(LineMemory.Choose(lines));
 		}
 	}
 }

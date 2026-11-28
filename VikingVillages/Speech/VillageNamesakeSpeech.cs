@@ -146,7 +146,7 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			return(talks[Random.Range(0, talks.Length)]);
+			return(LineMemory.Choose(talks, VikingSpeech.FirstLine));
 		}
 
 		/// <summary>

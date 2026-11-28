@@ -264,7 +264,7 @@ namespace VikingVillages
 			}
 			if (partner != null && (opening || Random.value < TalkChance))
 			{
-				QueueTalk(id, speaker, partner, Talks[Random.Range(0, Talks.Length)], villageName, gathered);
+				QueueTalk(id, speaker, partner, LineMemory.ChooseFor(speaker, Talks, VikingSpeech.FirstLine), villageName, gathered);
 				return;
 			}
 			List<string> lines = new List<string>(RingLines);
@@ -272,7 +272,7 @@ namespace VikingVillages
 			{
 				lines.RemoveAll((string line) => line.Contains(VikingSpeech.VillageToken));
 			}
-			VikingSpeech.Chatter(speaker, VikingSpeech.Address(lines[Random.Range(0, lines.Count)], "", "", "", "", villageName), VikingSpeech.TalkTime);
+			VikingSpeech.Chatter(speaker, VikingSpeech.Address(LineMemory.ChooseFor(speaker, lines), "", "", "", "", villageName), VikingSpeech.TalkTime);
 		}
 
 		/// <summary>
