@@ -31,7 +31,8 @@ namespace CreatureMarker
 
 		private const string MarkersSection = "1 - Markers";
 		private const string ColorsSection = "2 - Colors";
-		private const string CreaturesSection = "3 - Creatures and Fish";
+		private const string DistancesSection = "3 - Max Distances";
+		private const string CreaturesSection = "4 - Creatures and Fish";
 
 		private const string ShowOnScreenKey = "Show On Screen";
 		private const string ShowOnMapKey = "Show On Map";
@@ -138,6 +139,10 @@ namespace CreatureMarker
 			"## All Birds marks every bird",
 			"## All Leviathans marks every leviathan",
 			"## All Players marks every other player who is sharing their position on the map and isn't sneaking",
+			"## All Portals marks every portal, with its tag as its name",
+			"## All Tombstones marks every tombstone, with its owner's name as its name",
+			"## All Dungeons marks every dungeon's entrance, like a burial chamber's or a troll cave's, with the dungeon's name, and its exit while you are inside",
+			"## All Pickables marks everything you can pick while it can be picked, like berry bushes, flint, mushrooms and crops",
 			"",
 		};
 
@@ -721,29 +726,22 @@ namespace CreatureMarker
 			tombstoneColorEntry = BindSetting(ColorsSection, TombstoneColorKey, ParseColor(DefaultTombstoneColor, Color.gray), tombstoneColorNote, null, order--);
 			dungeonColorEntry = BindSetting(ColorsSection, DungeonColorKey, ParseColor(DefaultDungeonColor, Color.yellow), dungeonColorNote, null, order--);
 			pickableColorEntry = BindSetting(ColorsSection, PickableColorKey, ParseColor(DefaultPickableColor, Color.yellow), pickableColorNote, null, order--);
+			foreach (SwitchDistance distance in switchDistances)
+			{
+				distance.entry = BindSetting(DistancesSection, distance.key, 0f, distance.note, new AcceptableValueRange<float>(0f, MaxMaxDistance), order--);
+			}
 			allPassiveEntry = BindSetting(CreaturesSection, AllPassiveKey, false, "Mark every creature that won't attack you, including traders and their pets", null, order--);
-			BindDistance(passiveDistance, order--);
 			allHostileEntry = BindSetting(CreaturesSection, AllHostileKey, true, "Mark every creature that will attack you, and the spawners that bring them out, like greydwarf nests and body piles", null, order--);
-			BindDistance(hostileDistance, order--);
 			allFishEntry = BindSetting(CreaturesSection, AllFishKey, false, "Mark every fish", null, order--);
-			BindDistance(fishDistance, order--);
 			allBirdsEntry = BindSetting(CreaturesSection, AllBirdsKey, false, "Mark every bird", null, order--);
-			BindDistance(birdDistance, order--);
 			allLeviathansEntry = BindSetting(CreaturesSection, AllLeviathansKey, true, "Mark every leviathan", null, order--);
-			BindDistance(leviathanDistance, order--);
 			allPlayersEntry = BindSetting(CreaturesSection, AllPlayersKey, true, "Mark every other player who is sharing their position on the map and isn't sneaking", null, order--);
-			BindDistance(playerDistance, order--);
 			itemsOnGroundEntry = BindSetting(CreaturesSection, ItemsOnGroundKey, false, "Mark every item lying on the ground", null, order--);
-			BindDistance(itemDistance, order--);
 			itemGroupDistanceEntry = BindSetting(CreaturesSection, ItemGroupDistanceKey, DefaultItemGroupDistance, itemGroupDistanceNote, new AcceptableValueRange<float>(0f, MaxMaxDistance), order--);
 			allPortalsEntry = BindSetting(CreaturesSection, AllPortalsKey, false, "Mark every portal", null, order--);
-			BindDistance(portalDistance, order--);
 			allTombstonesEntry = BindSetting(CreaturesSection, AllTombstonesKey, true, "Mark every tombstone", null, order--);
-			BindDistance(tombstoneDistance, order--);
 			allDungeonsEntry = BindSetting(CreaturesSection, AllDungeonsKey, true, "Mark every dungeon's entrance, and its exit while you are inside", null, order--);
-			BindDistance(dungeonDistance, order--);
 			allPickablesEntry = BindSetting(CreaturesSection, AllPickablesKey, false, "Mark everything you can pick while it can be picked, like berry bushes, flint, mushrooms and crops", null, order--);
-			BindDistance(pickableDistance, order--);
 			minCreatureLevelEntry = BindSetting(CreaturesSection, MinCreatureLevelKey, DefaultMinCreatureLevel, minCreatureLevelNote, new AcceptableValueRange<int>(0, MaxMinCreatureLevel), order--);
 			minFishLevelEntry = BindSetting(CreaturesSection, MinFishLevelKey, DefaultMinFishLevel, minFishLevelNote, new AcceptableValueRange<int>(1, MaxMinFishLevel), order--);
 		}
@@ -761,16 +759,6 @@ namespace CreatureMarker
 		private static ConfigEntry<T> BindSetting<T>(string section, string key, T defaultValue, string description, AcceptableValueBase range, int order)
 		{
 			return(mirror.Bind(section, key, defaultValue, description, range, order, null));
-		}
-
-		/// <summary>
-		/// Binds a switch's Max Distance entry
-		/// </summary>
-		/// <param name="distance">The switch's distance</param>
-		/// <param name="order">Position in its category, higher first</param>
-		private static void BindDistance(SwitchDistance distance, int order)
-		{
-			distance.entry = BindSetting(CreaturesSection, distance.key, 0f, distance.note, new AcceptableValueRange<float>(0f, MaxMaxDistance), order);
 		}
 
 		/// <summary>
@@ -1996,47 +1984,34 @@ namespace CreatureMarker
 			AppendLine(builder, TraderColorKey, traderColorText, traderColorNote);
 			AppendLine(builder, LeviathanColorKey, leviathanColorText, leviathanColorNote);
 			AppendLine(builder, PlayerColorKey, playerColorText, playerColorNote);
+			AppendLine(builder, PortalColorKey, portalColorText, portalColorNote);
+			AppendLine(builder, TombstoneColorKey, tombstoneColorText, tombstoneColorNote);
+			AppendLine(builder, DungeonColorKey, dungeonColorText, dungeonColorNote);
+			AppendLine(builder, PickableColorKey, pickableColorText, pickableColorNote);
 			AppendLines(builder, creatureHeader);
 			AppendLine(builder, AllPassiveKey, StateEntries.Format(allPassive), "");
-			AppendDistance(builder, passiveDistance);
 			AppendLine(builder, AllHostileKey, StateEntries.Format(allHostile), "");
-			AppendDistance(builder, hostileDistance);
 			AppendLine(builder, AllFishKey, StateEntries.Format(allFish), "");
-			AppendDistance(builder, fishDistance);
 			AppendLine(builder, AllBirdsKey, StateEntries.Format(allBirds), "");
-			AppendDistance(builder, birdDistance);
 			AppendLine(builder, AllLeviathansKey, StateEntries.Format(allLeviathans), "");
-			AppendDistance(builder, leviathanDistance);
 			AppendLine(builder, AllPlayersKey, StateEntries.Format(allPlayers), "");
-			AppendDistance(builder, playerDistance);
+			AppendLine(builder, AllPortalsKey, StateEntries.Format(allPortals), "");
+			AppendLine(builder, AllTombstonesKey, StateEntries.Format(allTombstones), "");
+			AppendLine(builder, AllDungeonsKey, StateEntries.Format(allDungeons), "");
+			AppendLine(builder, AllPickablesKey, StateEntries.Format(allPickables), "");
 			AppendLine(builder, MinCreatureLevelKey, minCreatureLevel.ToString(CultureInfo.InvariantCulture), minCreatureLevelNote);
 			AppendLine(builder, MinFishLevelKey, minFishLevel.ToString(CultureInfo.InvariantCulture), minFishLevelNote);
 			builder.Append("\r\n");
 			builder.Append("## Items On Ground marks every item lying on the ground\r\n");
 			AppendLine(builder, ItemsOnGroundKey, StateEntries.Format(itemsOnGround), "");
-			AppendDistance(builder, itemDistance);
 			AppendLine(builder, ItemGroupDistanceKey, itemGroupDistance.ToString(CultureInfo.InvariantCulture), itemGroupDistanceNote);
 			AppendLine(builder, ItemColorKey, itemColorText, itemColorNote);
 			builder.Append("\r\n");
-			builder.Append("## All Portals marks every portal, with its tag as its name\r\n");
-			AppendLine(builder, AllPortalsKey, StateEntries.Format(allPortals), "");
-			AppendDistance(builder, portalDistance);
-			AppendLine(builder, PortalColorKey, portalColorText, portalColorNote);
-			builder.Append("\r\n");
-			builder.Append("## All Tombstones marks every tombstone, with its owner's name as its name\r\n");
-			AppendLine(builder, AllTombstonesKey, StateEntries.Format(allTombstones), "");
-			AppendDistance(builder, tombstoneDistance);
-			AppendLine(builder, TombstoneColorKey, tombstoneColorText, tombstoneColorNote);
-			builder.Append("\r\n");
-			builder.Append("## All Dungeons marks every dungeon's entrance, like a burial chamber's or a troll cave's, with the dungeon's name, and its exit while you are inside\r\n");
-			AppendLine(builder, AllDungeonsKey, StateEntries.Format(allDungeons), "");
-			AppendDistance(builder, dungeonDistance);
-			AppendLine(builder, DungeonColorKey, dungeonColorText, dungeonColorNote);
-			builder.Append("\r\n");
-			builder.Append("## All Pickables marks everything you can pick while it can be picked, like berry bushes, flint, mushrooms and crops, each of which also has its own line below\r\n");
-			AppendLine(builder, AllPickablesKey, StateEntries.Format(allPickables), "");
-			AppendDistance(builder, pickableDistance);
-			AppendLine(builder, PickableColorKey, pickableColorText, pickableColorNote);
+			builder.Append("## Each switch's Max Distance is how far away what it marks can be and still get a marker, 0 to use Max Distance\r\n");
+			foreach (SwitchDistance distance in switchDistances)
+			{
+				AppendLine(builder, distance.key, distance.value.ToString(CultureInfo.InvariantCulture), distance.note);
+			}
 			AppendLines(builder, creatureLinesHeader);
 			foreach (KeyValuePair<string, string> name in names)
 			{
@@ -2068,16 +2043,6 @@ namespace CreatureMarker
 			{
 				builder.Append(line).Append("\r\n");
 			}
-		}
-
-		/// <summary>
-		/// Appends a switch's Max Distance line
-		/// </summary>
-		/// <param name="builder">The file contents being built</param>
-		/// <param name="distance">The switch's distance</param>
-		private static void AppendDistance(StringBuilder builder, SwitchDistance distance)
-		{
-			AppendLine(builder, distance.key, distance.value.ToString(CultureInfo.InvariantCulture), distance.note);
 		}
 
 		/// <summary>
