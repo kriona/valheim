@@ -224,18 +224,128 @@ namespace VikingVillages
 			{
 				return(false);
 			}
+			ClimbOver(outside, obstacle, "after " + (PenHopTries + 1) + " jumps out", "jumped and fell back");
+			return(true);
+		}
+
+		/// <summary>
+		/// Puts the viking down on the far side of the fence of a pen it's shut in, climbing over it, and writes why to the
+		/// log, counting it - starting its count of jumps out over (see PenHopDue)
+		/// </summary>
+		/// <param name="outside">Where it's put down, on the navmesh past the fence</param>
+		/// <param name="obstacle">The fence it climbs</param>
+		/// <param name="why">Why it climbs rather than jumps, for the log</param>
+		/// <param name="kind">Why it climbs, for the count</param>
+		private void ClimbOver(Vector3 outside, RaycastHit obstacle, string why, string kind)
+		{
+			penHops = 0;
 			Vector3 over = outside + Vector3.up * 0.1f;
 			transform.position = over;
 			humanoid.m_body.position = over;
 			humanoid.m_body.linearVelocity = Vector3.zero;
 			ai.StopMoving();
 			TestLog.Count("Troubles", "climbed out of a pen");
+			TestLog.Count("Pen climbs, by why", kind);
 			if (TestLog.On || Player.m_debugMode)
 			{
 				WearNTear piece = obstacle.collider.GetComponentInParent<WearNTear>();
-				Plugin.Log.LogInfo("Climb: " + TestLog.Name(humanoid, "F1") + " couldn't jump the " + ((piece != null) ? Utils.GetPrefabName(piece.gameObject) : "fence") + " at " + obstacle.point.ToString("F1") + " out of a pen, so it climbs over to " + over.ToString("F1"));
+				Plugin.Log.LogInfo("Climb: " + TestLog.Name(humanoid, "F1") + " couldn't jump the " + ((piece != null) ? Utils.GetPrefabName(piece.gameObject) : "fence") + " at " + obstacle.point.ToString("F1") + " out of a pen, " + why + ", so it climbs over to " + over.ToString("F1"));
 			}
+		}
+
+		/// <summary>
+		/// Looks around a viking that can't jump the way it's going for a side of the pen it's shut in that leads out -
+		/// casting PenWayRays level rays from its knees, and keeping each section it jumps (see Hoppable) within HopReach
+		/// whose far side lies open to the sky with a way to the village's open ground (see LeadsOut) - the lowest of
+		/// them across the viking's width (see PostsTop and PickWayOut)
+		/// </summary>
+		/// <param name="feet">Where it stands</param>
+		/// <param name="section">Set to where the ray met the section found</param>
+		/// <param name="direction">Set to the way to it, level</param>
+		/// <param name="outside">Set to where it would be put down past it, when it climbs it</param>
+		/// <returns>True when it found one</returns>
+		private bool FindPenWayOut(Vector3 feet, out RaycastHit section, out Vector3 direction, out Vector3 outside)
+		{
+			section = new RaycastHit();
+			direction = Vector3.zero;
+			outside = feet;
+			EnsureHopMask();
+			List<RaycastHit> hits = new List<RaycastHit>();
+			List<Vector3> directions = new List<Vector3>();
+			List<Vector3> landings = new List<Vector3>();
+			List<float> tops = new List<float>();
+			List<bool> leadsOut = new List<bool>();
+			for (int i = 0; i < PenWayRays; i++)
+			{
+				Vector3 way = Quaternion.Euler(0f, i * 360f / PenWayRays, 0f) * Vector3.forward;
+				if (!Physics.Raycast(feet + Vector3.up * 0.4f, way, out RaycastHit hit, HopReach, hopMask, QueryTriggerInteraction.Ignore) || !Hoppable(hit.collider))
+				{
+					continue;
+				}
+				Vector3 landing = hit.point + way * HopLanding;
+				landing.y = ZoneSystem.instance.GetSolidHeight(landing);
+				bool leads = (LeadsOut(feet, landing, out Vector3 ground) && !Village.Roofed(ground));
+				hits.Add(hit);
+				directions.Add(way);
+				landings.Add(ground);
+				tops.Add(PostsTop(hit.point, way, feet.y + HopHeight + 1f, HopHeight + 1f, feet.y + HopHeight + 1f));
+				leadsOut.Add(leads);
+			}
+			int pick = PickWayOut(tops, leadsOut);
+			if (pick < 0)
+			{
+				return(false);
+			}
+			section = hits[pick];
+			direction = directions[pick];
+			outside = landings[pick];
 			return(true);
+		}
+
+		/// <summary>
+		/// Picks the side of a pen's fence a viking shut in it goes over - the lowest of those that lead out
+		/// </summary>
+		/// <param name="tops">How high each side's top stands</param>
+		/// <param name="leadsOut">Whether each side has a way to the village's open ground past it</param>
+		/// <returns>The side's index, or -1 when none leads out</returns>
+		internal static int PickWayOut(IList<float> tops, IList<bool> leadsOut)
+		{
+			int pick = -1;
+			for (int i = 0; i < tops.Count; i++)
+			{
+				if (leadsOut[i] && (pick < 0 || tops[i] < tops[pick]))
+				{
+					pick = i;
+				}
+			}
+			return(pick);
+		}
+
+		/// <summary>
+		/// Finds the highest a fence's top stands anywhere across a viking's width as it crosses it - looking down from
+		/// above just inside its face, in the middle and at either side of the viking's body, so a post standing up above
+		/// the rails beside it counts
+		/// </summary>
+		/// <param name="face">Where the fence's face was found</param>
+		/// <param name="direction">The way the viking crosses it, level</param>
+		/// <param name="from">How high to look down from</param>
+		/// <param name="reach">How far down to look</param>
+		/// <param name="none">What to give when nothing is found</param>
+		/// <returns>How high the top stands</returns>
+		private float PostsTop(Vector3 face, Vector3 direction, float from, float reach, float none)
+		{
+			Vector3 side = Vector3.Cross(Vector3.up, direction) * humanoid.GetRadius();
+			float highest = float.MinValue;
+			for (int i = -1; i <= 1; i++)
+			{
+				Vector3 probe = face + direction * 0.1f + side * i;
+				probe.y = from;
+				if (Physics.Raycast(probe, Vector3.down, out RaycastHit top, reach, hopMask, QueryTriggerInteraction.Ignore))
+				{
+					highest = Mathf.Max(highest, top.point.y);
+				}
+			}
+			return((highest > float.MinValue) ? highest : none);
 		}
 
 		/// <summary>
@@ -276,16 +386,42 @@ namespace VikingVillages
 		private bool ShutIn(Vector3 feet, Vector3 landing, out Vector3 outside)
 		{
 			outside = landing;
+			return(NoWayOut(feet) && LeadsOut(feet, landing, out outside));
+		}
+
+		/// <summary>
+		/// Checks whether the viking has no way out of where it stands - in its village, no whole path to the village's
+		/// open ground (see Village.RallyPoint), and out of it, standing fenced in (see Village.FencedIn)
+		/// </summary>
+		/// <param name="feet">Where it stands</param>
+		/// <returns>True when it has none</returns>
+		private bool NoWayOut(Vector3 feet)
+		{
 			if (village == null || Pathfinding.instance == null || !village.Contains(feet))
 			{
-				return(Village.FencedIn(feet) && !Village.FencedIn(landing));
+				return(Village.FencedIn(feet));
 			}
-			Vector3 open = village.RallyPoint();
-			if (WayToOpenGround(feet, open))
+			return(!WayToOpenGround(feet, village.RallyPoint()));
+		}
+
+		/// <summary>
+		/// Checks whether a jump that lands on a spot takes a viking out of the pen it's shut in - in its village, when
+		/// the navmesh near the spot has a whole path to the village's open ground (see Village.RallyPoint), and out of
+		/// it, when the spot isn't fenced in (see Village.FencedIn)
+		/// </summary>
+		/// <param name="feet">Where it stands, which tells whether it's in its village</param>
+		/// <param name="landing">Where its jump would land, past the fence, on the ground</param>
+		/// <param name="outside">Where it would be put down out of the pen - on the navmesh near the landing, when there's
+		/// that</param>
+		/// <returns>True when it does</returns>
+		private bool LeadsOut(Vector3 feet, Vector3 landing, out Vector3 outside)
+		{
+			outside = landing;
+			if (village == null || Pathfinding.instance == null || !village.Contains(feet))
 			{
-				return(false);
+				return(!Village.FencedIn(landing));
 			}
-			if (!NavmeshPoints.FindValidPoint(out Vector3 ground, landing, HopLanding, Pathfinding.AgentType.Humanoid) || !WayToOpenGround(ground, open))
+			if (!NavmeshPoints.FindValidPoint(out Vector3 ground, landing, HopLanding, Pathfinding.AgentType.Humanoid) || !WayToOpenGround(ground, village.RallyPoint()))
 			{
 				return(false);
 			}
@@ -357,10 +493,10 @@ namespace VikingVillages
 				{
 					return(false);
 				}
-				penWayFound = FindPenWayIn(target, out penWaySpot, out string why);
+				penWayFound = FindPenWayIn(target, out penWaySpot, out bool backOut, out string why);
 				if (newTarget || penWayFound != wasFound || (penWayFound && Utils.DistanceXZ(penWaySpot, wasSpot) > 0.5f))
 				{
-					TestLog.Count("Ways into pens", (penWayFound ? "found" : "none found"));
+					TestLog.Count("Ways into pens", (penWayFound ? (backOut ? "found" : "found, too high to jump back out") : "none found"));
 					if (TestLog.On || Player.m_debugMode)
 					{
 						Plugin.Log.LogInfo("Pen: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") has no whole path to " + target.ToString("F1") + " in a pen, so it " + why);
@@ -375,19 +511,24 @@ namespace VikingVillages
 		/// Looks for a spot outside a pen's fence the viking can jump into the pen from, toward something in it - casting
 		/// PenWayRays level rays out from it to the fence, and keeping each spot on the navmesh just past a section it
 		/// jumps (see Hoppable) where its feet would be below the section's bottom at its knees and within reach of its top
-		/// (see HopFrom), it hasn't tried yet, and it has a whole path to - the nearest of them
+		/// (see HopFrom), it hasn't tried yet, and it has a whole path to - the nearest of them, putting those whose top
+		/// it could jump back out over from the ground just inside first (see CompareWaysIn), since a pen sunk in a
+		/// hollow can have a fence low from outside and too high from inside
 		/// </summary>
 		/// <param name="target">What it's after, in the pen</param>
 		/// <param name="spot">Set to the spot, when there's one</param>
+		/// <param name="backOut">Set to whether it could jump back out over the side it found</param>
 		/// <param name="why">What the viking does, for the log</param>
 		/// <returns>True when it found one</returns>
-		private bool FindPenWayIn(Vector3 target, out Vector3 spot, out string why)
+		private bool FindPenWayIn(Vector3 target, out Vector3 spot, out bool backOut, out string why)
 		{
 			spot = target;
+			backOut = false;
 			EnsureHopMask();
 			Vector3 origin = target + Vector3.up * PenWayHeight;
 			List<KeyValuePair<float, Vector3>> spots = new List<KeyValuePair<float, Vector3>>();
 			Dictionary<Vector3, string> fences = new Dictionary<Vector3, string>();
+			Dictionary<Vector3, bool> backOuts = new Dictionary<Vector3, bool>();
 			int sections = 0;
 			int high = 0;
 			for (int i = 0; i < PenWayRays; i++)
@@ -418,10 +559,13 @@ namespace VikingVillages
 					high++;
 					continue;
 				}
+				// The ground just inside, which it would jump back out from
+				bool hasInside = NavmeshPoints.FindValidPoint(out Vector3 inside, fence.point - direction * PenWayOut, HopLanding, Pathfinding.AgentType.Humanoid);
 				spots.Add(new KeyValuePair<float, Vector3>(Utils.DistanceXZ(outside, transform.position), outside));
-				fences[outside] = Utils.GetPrefabName(fence.collider.GetComponentInParent<WearNTear>().gameObject) + " at " + fence.point.ToString("F1") + ", its top " + (top.point.y - outside.y).ToString("F2") + "m above the ground there";
+				backOuts[outside] = (hasInside && HopFrom(inside.y, top.point.y));
+				fences[outside] = Utils.GetPrefabName(fence.collider.GetComponentInParent<WearNTear>().gameObject) + " at " + fence.point.ToString("F1") + ", its top " + (top.point.y - outside.y).ToString("F2") + "m above the ground there and " + (hasInside ? (top.point.y - inside.y).ToString("F2") + "m above the ground inside, " + (backOuts[outside] ? "low enough" : "too high") + " to jump back out" : "no ground found inside");
 			}
-			spots.Sort((KeyValuePair<float, Vector3> a, KeyValuePair<float, Vector3> b) => a.Key.CompareTo(b.Key));
+			spots.Sort((KeyValuePair<float, Vector3> a, KeyValuePair<float, Vector3> b) => CompareWaysIn(backOuts[a.Value], a.Key, backOuts[b.Value], b.Key));
 			int noPath = 0;
 			foreach (KeyValuePair<float, Vector3> entry in spots)
 			{
@@ -431,6 +575,7 @@ namespace VikingVillages
 					continue;
 				}
 				spot = entry.Value;
+				backOut = backOuts[spot];
 				why = "walks to " + spot.ToString("F1") + " to jump into it over the " + fences[spot] + ", " + entry.Key.ToString("F1") + "m from the viking";
 				return(true);
 			}
@@ -485,6 +630,24 @@ namespace VikingVillages
 		internal static bool HopFrom(float ground, float top)
 		{
 			return(top - ground <= HopHeight - PenWayMargin);
+		}
+
+		/// <summary>
+		/// Orders two sides of a pen's fence a viking could jump into the pen over (see FindPenWayIn) - one it could jump
+		/// back out over first, and otherwise the nearer
+		/// </summary>
+		/// <param name="backOutA">Whether it could jump back out over the first</param>
+		/// <param name="distanceA">How far the first's spot outside is from the viking</param>
+		/// <param name="backOutB">Whether it could jump back out over the second</param>
+		/// <param name="distanceB">How far the second's spot outside is from the viking</param>
+		/// <returns>Less than 0 when the first comes first, more than 0 when the second does, and 0 when they're even</returns>
+		internal static int CompareWaysIn(bool backOutA, float distanceA, bool backOutB, float distanceB)
+		{
+			if (backOutA != backOutB)
+			{
+				return(backOutA ? -1 : 1);
+			}
+			return(distanceA.CompareTo(distanceB));
 		}
 
 		/// <summary>
@@ -556,9 +719,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether something stands in a viking's way at the height it can jump, within reach of a jump
+		/// </summary>
+		/// <param name="feet">Where it stands</param>
+		/// <param name="direction">The way it would jump, level</param>
+		/// <returns>True when something does</returns>
+		private static bool TooHigh(Vector3 feet, Vector3 direction)
+		{
+			return(Physics.Raycast(feet + Vector3.up * HopHeight, direction, HopReach + 0.5f, hopMask, QueryTriggerInteraction.Ignore));
+		}
+
+		/// <summary>
 		/// Starts the viking's jump over something low right in front of it on its way to a spot, like a fence, when
 		/// there's no way around it - backing up and running at it, then jumping with its own jump (see UpdateHop) - or
-		/// climbs out of a pen it can't jump out of (see ClimbOutOfPen)
+		/// climbs out of a pen it can't jump out of (see ClimbOutOfPen). One shut in a pen open to the sky that can't
+		/// jump the way it's going looks around it for the lowest side that leads out, at most every
+		/// PenWayOutInterval seconds (see FindPenWayOut), jumping that instead, or climbing it at once when it's too high
+		/// to jump and no more than PenClimbHeight above its feet
 		/// </summary>
 		/// <param name="toward">Where it's going</param>
 		/// <param name="fighting">True when it's going over a pen's fence to an enemy, which it jumps into the pen for,
@@ -586,22 +763,45 @@ namespace VikingVillages
 				return(false);
 			}
 			direction.Normalize();
-			hopRefusedDirection = direction;
 			EnsureHopMask();
 			Vector3 feet = transform.position;
 			// Only a building piece like a fence is jumped - a rock is walked around, never climbed onto
 			bool kneeHit = Physics.Raycast(feet + Vector3.up * 0.4f, direction, out RaycastHit obstacle, HopReach, hopMask, QueryTriggerInteraction.Ignore);
+			bool jumps = (kneeHit && Hoppable(obstacle.collider));
+			bool high = (jumps && TooHigh(feet, direction));
+			// One shut in a pen open to the sky that can't jump the way it's going goes over the lowest side around it
+			// that leads out, climbing it when even that is too high to jump but low enough to climb
+			if (!fighting && (!jumps || high) && Time.time >= nextPenWayOut)
+			{
+				nextPenWayOut = Time.time + PenWayOutInterval;
+				if (NoWayOut(feet) && !Village.Roofed(feet) && FindPenWayOut(feet, out RaycastHit section, out Vector3 outward, out Vector3 outside))
+				{
+					obstacle = section;
+					direction = outward;
+					kneeHit = true;
+					jumps = true;
+					high = TooHigh(feet, direction);
+					float over = PostsTop(obstacle.point, direction, feet.y + PenClimbHeight + 1f, PenClimbHeight + 1f, feet.y + PenClimbHeight + 1f) - feet.y;
+					if (high && over <= PenClimbHeight)
+					{
+						hopRefused = null;
+						ClimbOver(outside, obstacle, "its top " + over.ToString("F2") + "m above its feet", "too high to jump");
+						return(true);
+					}
+				}
+			}
+			hopRefusedDirection = direction;
 			if (kneeHit)
 			{
 				hopRefusedThing = obstacle.collider;
 				hopRefusedPoint = obstacle.point;
 			}
-			if (!kneeHit || !Hoppable(obstacle.collider))
+			if (!jumps)
 			{
 				hopRefused = HopRefusedKnees;
 				return(false);
 			}
-			if (Physics.Raycast(feet + Vector3.up * HopHeight, direction, HopReach + 0.5f, hopMask, QueryTriggerInteraction.Ignore))
+			if (high)
 			{
 				hopRefused = HopRefusedHigh;
 				return(false);
@@ -631,8 +831,10 @@ namespace VikingVillages
 			hopPoint = obstacle.point;
 			hopTop = top;
 			hopLeftGround = false;
+			hopGroundSince = -1f;
 			hopPiece = Utils.GetPrefabName(obstacle.collider.GetComponentInParent<WearNTear>().gameObject);
 			hopFenceTop = feet.y + top;
+			hopPostsTop = PostsTop(obstacle.point, direction, feet.y + HopHeight + 1f, HopHeight + 1f, hopFenceTop);
 			hopFrom = feet.y;
 			// It only backs up for a run-up with no fire's flames within reach behind it, since it backs up without looking,
 			// and on ground that doesn't fall away behind it, which it would slide down - beside a fire or above a slope it
@@ -651,7 +853,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Carries on the viking's jump over a fence (see TryHop) - backing up to RunUpDistance from it, running at it,
 		/// jumping when it's as far from it as it needs to be to clear it (see JumpDistance), and keeping on over it
-		/// until it lands - giving up on a step that takes too long
+		/// until it lands past it or stays down short of it (see HopSettled) - giving up on a step that takes too long
 		/// </summary>
 		/// <returns>True while it's jumping, so the AI's own update is skipped</returns>
 		private bool UpdateHop()
@@ -702,11 +904,27 @@ namespace VikingVillages
 			mover = "jumping a fence";
 			ai.MoveTowards(hopDirection, true);
 			hopPeak = Mathf.Max(hopPeak, transform.position.y);
-			if (!humanoid.IsOnGround())
+			bool onGround = humanoid.IsOnGround();
+			if (!onGround)
 			{
 				hopLeftGround = true;
+				hopGroundSince = -1f;
+				return(true);
 			}
-			else if (hopLeftGround)
+			if (!hopLeftGround)
+			{
+				return(true);
+			}
+			// Touching down short of the fence, it keeps on over it for HopSettleTime, since a post's top brushed in
+			// the air counts as ground for a moment
+			if (hopGroundSince < 0f)
+			{
+				hopGroundSince = Time.time;
+				hopPhaseUntil = Mathf.Max(hopPhaseUntil, Time.time + HopSettleTime + 0.1f);
+			}
+			Vector3 offset = transform.position - hopPoint;
+			offset.y = 0f;
+			if (HopSettled(onGround, Time.time - hopGroundSince, Vector3.Dot(offset, hopDirection)))
 			{
 				LogHopEnd(null);
 				hopPhase = HopPhase.None;
@@ -715,9 +933,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a viking's jump over a fence is over - on the ground, either HopOverPast past the fence's face
+		/// or having stayed on the ground for HopSettleTime
+		/// </summary>
+		/// <param name="onGround">Whether it's on the ground</param>
+		/// <param name="groundFor">How long it has been on the ground since it last left it, in seconds</param>
+		/// <param name="past">How far past the fence's face it is the way it jumped, in meters, less than 0 short of it</param>
+		/// <returns>True when it's over</returns>
+		internal static bool HopSettled(bool onGround, float groundFor, float past)
+		{
+			return(onGround && (past >= HopOverPast || groundFor >= HopSettleTime));
+		}
+
+		/// <summary>
 		/// Writes to the log, in test or debug mode, how the viking's jump over a fence ended - where it landed, whether
 		/// that's past the fence, around it, on top of it or back where it jumped from (see HopResult), how high its feet got
-		/// against the fence's top and how far in front of the fence it left the ground - or that its run-up ran out
+		/// against the fence's top, how much higher the fence stands anywhere across its width, like at a post (see
+		/// PostsTop), and how far in front of the fence it left the ground - or that its run-up ran out
 		/// before it jumped, counting each outcome
 		/// </summary>
 		/// <param name="note">What to add about how the jump ended, like still being in the air, or null</param>
@@ -742,7 +974,9 @@ namespace VikingVillages
 			if (TestLog.On || Player.m_debugMode)
 			{
 				float clearance = hopPeak - hopFenceTop;
-				Plugin.Log.LogInfo("Hop: " + TestLog.Name(humanoid, "F1") + " jumped the " + hopPiece + " at " + hopPoint.ToString("F1") + " and " + how + " - its feet rose " + (hopPeak - hopTakeoff.y).ToString("F2") + "m from " + hopTakeoff.ToString("F1") + ", " + Mathf.Abs(clearance).ToString("F2") + "m " + ((clearance >= 0f) ? "over" : "short of") + " the fence's top at " + hopFenceTop.ToString("F2") + ", leaving the ground " + hopTakeoffAhead.ToString("F2") + "m in front of it" + note);
+				float posts = hopPostsTop - hopFenceTop;
+				string across = ((posts > 0.05f) ? ", posts up to " + posts.ToString("F2") + "m above that across its width" : ", nothing higher across its width");
+				Plugin.Log.LogInfo("Hop: " + TestLog.Name(humanoid, "F1") + " jumped the " + hopPiece + " at " + hopPoint.ToString("F1") + " and " + how + " - its feet rose " + (hopPeak - hopTakeoff.y).ToString("F2") + "m from " + hopTakeoff.ToString("F1") + ", " + Mathf.Abs(clearance).ToString("F2") + "m " + ((clearance >= 0f) ? "over" : "short of") + " the fence's top at " + hopFenceTop.ToString("F2") + across + ", leaving the ground " + hopTakeoffAhead.ToString("F2") + "m in front of it" + note);
 			}
 		}
 

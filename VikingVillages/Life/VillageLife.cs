@@ -951,6 +951,18 @@ namespace VikingVillages
 		private const float PenWayRemember = 10f;
 
 		/// <summary>
+		/// How often a viking held up on its way somewhere, unable to jump the way it's going, looks around it for a side
+		/// of the pen it's shut in that leads out (see FindPenWayOut), in seconds
+		/// </summary>
+		private const float PenWayOutInterval = 1f;
+
+		/// <summary>
+		/// The highest a pen's fence's top can stand above the feet of a viking shut in the pen for it to climb over it
+		/// at once when it's too high to jump, in meters - high enough for a sunken pen's fence, posts and all
+		/// </summary>
+		private const float PenClimbHeight = 2.5f;
+
+		/// <summary>
 		/// How a viking fighting hand to hand goes over a pen's fence between it and its enemy rather than swinging
 		/// through it - how often it looks for the fence, how far off the enemy can be, and how long it keeps trying
 		/// before it fights as it would, in seconds and meters
@@ -1683,14 +1695,27 @@ namespace VikingVillages
 		private readonly List<Vector3> penWayTried = new List<Vector3>();
 
 		/// <summary>
+		/// When the viking next looks around it for a side of the pen it's shut in that leads out (see FindPenWayOut)
+		/// </summary>
+		private float nextPenWayOut;
+
+		/// <summary>
 		/// For the log of how the viking's jump over a fence ended (see LogHopEnd) - the piece it jumps, how high its top
-		/// stands, where the viking left the ground and how far in front of the fence, and the highest its feet got
+		/// stands, the highest it stands anywhere across the viking's width, like its posts, where the viking left the
+		/// ground and how far in front of the fence, and the highest its feet got
 		/// </summary>
 		private string hopPiece;
 		private float hopFenceTop;
+		private float hopPostsTop;
 		private Vector3 hopTakeoff;
 		private float hopTakeoffAhead;
 		private float hopPeak;
+
+		/// <summary>
+		/// When the viking's feet last touched down after leaving the ground in its jump over a fence, or less than 0 while
+		/// it's in the air (see HopSettled)
+		/// </summary>
+		private float hopGroundSince = -1f;
 
 		/// <summary>
 		/// For the log of why the viking's last try at a jump wasn't made (see LogHopRefused) - why, or null when it was
@@ -1711,6 +1736,13 @@ namespace VikingVillages
 		/// </summary>
 		private const float HopOverPast = 0.4f;
 		private const float HopOnTopDrop = 0.3f;
+
+		/// <summary>
+		/// How long the viking's feet have to stay on the ground short of HopOverPast past the fence for its jump to be
+		/// over, in seconds - longer than the game keeps a creature counted on the ground after a touch, so brushing the
+		/// top of a fence's post in the air doesn't end it
+		/// </summary>
+		private const float HopSettleTime = 0.4f;
 
 		/// <summary>
 		/// What the viking is doing to jump a fence - nothing, backing up for its run-up, running at the fence, or in

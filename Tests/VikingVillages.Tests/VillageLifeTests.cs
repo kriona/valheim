@@ -484,6 +484,59 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking shut in a pen goes over the lowest side around it that leads out, and over none when no
+		/// side does
+		/// </summary>
+		[Fact]
+		public void GoesOutOfAPenOverItsLowestSideThatLeadsOut()
+		{
+			Assert.Equal(1, VillageLife.PickWayOut(new List<float> { 32.83f, 32.65f, 33.38f }, new List<bool> { true, true, true }));
+			Assert.Equal(0, VillageLife.PickWayOut(new List<float> { 32.83f, 32.65f, 33.38f }, new List<bool> { true, false, true }));
+			Assert.Equal(2, VillageLife.PickWayOut(new List<float> { 32.83f, 32.65f, 33.38f }, new List<bool> { false, false, true }));
+			Assert.Equal(-1, VillageLife.PickWayOut(new List<float> { 32.83f, 32.65f }, new List<bool> { false, false }));
+			Assert.Equal(-1, VillageLife.PickWayOut(new List<float>(), new List<bool>()));
+		}
+
+		/// <summary>
+		/// Checks that a side of a pen's fence the viking could jump back out over comes before one it couldn't, however
+		/// much nearer that one is, and that the nearer comes first otherwise
+		/// </summary>
+		[Fact]
+		public void GoesIntoAPenOverASideItCanJumpBackOutOf()
+		{
+			Assert.True(VillageLife.CompareWaysIn(true, 30f, false, 5f) < 0);
+			Assert.True(VillageLife.CompareWaysIn(false, 5f, true, 30f) > 0);
+			Assert.True(VillageLife.CompareWaysIn(true, 5f, true, 30f) < 0);
+			Assert.True(VillageLife.CompareWaysIn(false, 30f, false, 5f) > 0);
+			Assert.Equal(0, VillageLife.CompareWaysIn(true, 5f, true, 5f));
+		}
+
+		/// <summary>
+		/// Checks the sunken pen's fence, its top at 32.62 - jumped into from the bank outside at 31.6, but too high to
+		/// jump back out of from the pen's floor at 31.3
+		/// </summary>
+		[Fact]
+		public void SunkenPensFenceIsTooHighFromInside()
+		{
+			Assert.True(VillageLife.HopFrom(31.6f, 32.62f));
+			Assert.False(VillageLife.HopFrom(31.3f, 32.62f));
+		}
+
+		/// <summary>
+		/// Checks that a jump over a fence is over once the viking is down 0.4 meters past its face, or has stayed down
+		/// short of it for 0.4 seconds - not while it's in the air, or touching a post's top for a moment on the way
+		/// </summary>
+		[Fact]
+		public void JumpsEndOnceSettled()
+		{
+			Assert.True(VillageLife.HopSettled(true, 0f, 0.4f));
+			Assert.True(VillageLife.HopSettled(true, 0.4f, -0.5f));
+			Assert.False(VillageLife.HopSettled(true, 0.1f, -0.5f));
+			Assert.False(VillageLife.HopSettled(true, 0.39f, 0.3f));
+			Assert.False(VillageLife.HopSettled(false, 1f, 1f));
+		}
+
+		/// <summary>
 		/// Checks that a jump east over a fence whose face is at x 10 and whose top is 1.3 meters up counts as over once
 		/// the viking is 0.4 meters past the face, whatever the ground's height there, when its feet rose to within 0.3
 		/// meters of the top
