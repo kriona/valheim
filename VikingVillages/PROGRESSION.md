@@ -234,7 +234,7 @@ Every piece comes from the Viking's own biome, or the nearest biome below with o
 | Ashlands | `AxeBerzerkr`, `MaceEldner`, `SwordDyrnwyn`, `SpearSplitner`, `CrossbowRipper` | `ArrowCharred`, `BoltBlackmetal`, `BoltCarapace`, `BoltCharred` | `ShieldFlametal` | Ashlands medium (Asksvin cloak), flametal (ash cape) |
 | Deep North | `AxeGold`, `BattleaxeGold`, `MaceGold`, `SledgeGold`, `AtgeirGold`, `SpearGold`, `SwordGold`, `THSwordGold`, `KnifeGold`, `FistGold`, `BowGold`, `CrossbowGold` - and never Dyrnwyn | `ArrowBloodGold`, `BoltBloodGold` | `ShieldGold`, `ShieldGoldBuckler` | Deep North medium, Deep North heavy (moose hide cape) |
 
-An NPC Viking carries their biome's knife, or the nearest biome's below it with one, for slaughtering livestock and fighting back when they're caught, and never another weapon or a shield. They wear a dress, a tunic or a harvest outfit of their biome's clothes, or the nearest biome's below it with some - so the Swamp's wear the Black Forest's, and every biome's from the Mistlands on the Plains' - picked at random, with rag or leather trousers under a tunic, the harvest tunic included. A harvest outfit always comes with the straw hat, and otherwise they wear one of the biome's hats half the time. Where the weather freezes, and from the Plains on, they wear a cape too. Their clothes and knife start fully repaired, and they keep to the clothes, never taking up armor - but take up a better knife they're given or find.
+An NPC Viking carries their biome's knife, or the nearest biome's below it with one, for slaughtering livestock and fighting back when they're caught, and never another weapon or a shield. From the Mountains on, they slaughter with the village's butcher knife instead while a chest holds it (see [Tools and Cart](#tools-and-cart)). They wear a dress, a tunic or a harvest outfit of their biome's clothes, or the nearest biome's below it with some - so the Swamp's wear the Black Forest's, and every biome's from the Mistlands on the Plains' - picked at random, with rag or leather trousers under a tunic, the harvest tunic included. A harvest outfit always comes with the straw hat, and otherwise they wear one of the biome's hats half the time. Where the weather freezes, and from the Plains on, they wear a cape too. Their clothes and knife start fully repaired, and they keep to the clothes, never taking up armor - but take up a better knife they're given or find.
 
 | Biome | Chest | Hats | Cape | Knife |
 | --- | --- | --- | --- | --- |
@@ -400,9 +400,9 @@ What a village of each biome is built and stocked with. Every village has a work
 ### Mountains Village
 
 - A level 3 workbench and a level 3 forge
-- Starts with 10 sausages, 10 onion soup and 2 iron pickaxes
+- Starts with 10 sausages, 10 onion soup, 2 iron pickaxes and a butcher knife
 - Iron cooking stations, a cauldron with 2 extensions, and a cart
-- Keeps 4 pickaxes and an axe that cuts fine wood
+- Keeps 4 pickaxes, an axe that cuts fine wood and a butcher knife
 - Lit with standing wood torches by its doors and along its paths, fueled with resin
 - A longship by the water
 - 10% chance a day of a traveling Viking
@@ -410,9 +410,9 @@ What a village of each biome is built and stocked with. Every village has a work
 ### Plains Village
 
 - A level 3 workbench and a level 4 forge
-- Starts with 10 cooked lox meat, 10 bread and 2 iron pickaxes
+- Starts with 10 cooked lox meat, 10 bread, 2 iron pickaxes and a butcher knife
 - Iron cooking stations, a cauldron with 3 extensions, and a cart
-- Keeps 4 pickaxes and an axe that cuts fine wood
+- Keeps 4 pickaxes, an axe that cuts fine wood and a butcher knife
 - Its ground is raised out of any water it stands in
 - Lit with standing wood torches by its doors and along its paths, fueled with resin
 - A longship by the water
@@ -421,9 +421,9 @@ What a village of each biome is built and stocked with. Every village has a work
 ### Mistlands Village
 
 - A level 3 workbench and a level 4 forge
-- Starts with 10 cooked hare meat, 10 cooked bug meat and 2 black metal pickaxes
+- Starts with 10 cooked hare meat, 10 cooked bug meat, 2 black metal pickaxes and a butcher knife
 - Iron cooking stations, a cauldron with 4 extensions, and a cart
-- Keeps 4 pickaxes and an axe that cuts fine wood
+- Keeps 4 pickaxes, an axe that cuts fine wood and a butcher knife
 - Cuts Yggdrasil shoots for the Yggdrasil wood its goal needs, with a black metal axe or Jotun Bane
 - Lit with wisp torches and a wisp fountain against the mist
 - A longship by the water
@@ -432,9 +432,9 @@ What a village of each biome is built and stocked with. Every village has a work
 ### Ashlands Village
 
 - A level 3 workbench, a level 4 forge, and any black forge or galdr table its houses came with upgraded to level 4 and level 2
-- Starts with 10 cooked Asksvin meat, 10 cooked volture meat and 2 black metal pickaxes
+- Starts with 10 cooked Asksvin meat, 10 cooked volture meat, 2 black metal pickaxes and a butcher knife
 - Iron cooking stations, a cauldron with 5 extensions, and no cart
-- Keeps 4 pickaxes and an axe that cuts fine wood
+- Keeps 4 pickaxes, an axe that cuts fine wood and a butcher knife
 - Grausten bridges, its paths going around the lava and the boiling sea
 - Lit with standing iron torches by its doors and along its paths, fueled with resin
 - A stone portal home to an easier village
@@ -444,9 +444,9 @@ What a village of each biome is built and stocked with. Every village has a work
 ### Deep North Village
 
 - A level 3 workbench, a level 4 forge, and any black forge or galdr table its houses came with upgraded to level 4
-- Starts with 10 cooked moose meat, 10 cooked seal blubber and 2 black metal pickaxes
+- Starts with 10 cooked moose meat, 10 cooked seal blubber, 2 black metal pickaxes and a butcher knife
 - Iron cooking stations, a cauldron with all 6 extensions, and a cart
-- Keeps 4 pickaxes and an axe that cuts fine wood
+- Keeps 4 pickaxes, an axe that cuts fine wood and a butcher knife
 - Grausten bridges
 - Lit with standing iron torches by its doors and along its paths, fueled with resin
 - A stone portal home to an easier village
@@ -473,18 +473,18 @@ Upgraded far enough to repair the gear of the village's biome and every biome be
 
 ### Starter Food and Pickaxes
 
-The village's chests start with 10 each of two foods and 2 pickaxes.
+The village's chests start with 10 each of two foods and 2 pickaxes, and from the Mountains on the butcher knife the village keeps (see [Tools and Cart](#tools-and-cart)).
 
-| Biome | Foods | Pickaxes |
-| --- | --- | --- |
-| Meadows | Cooked boar meat, raspberries | None |
-| Black Forest | Cooked deer meat, blueberries | Antler |
-| Swamp | Deer stew, cooked fish | Bronze |
-| Mountains | Sausages, onion soup | Iron |
-| Plains | Cooked lox meat, bread | Iron |
-| Mistlands | Cooked hare meat, cooked bug meat | Black metal |
-| Ashlands | Cooked Asksvin meat, cooked volture meat | Black metal |
-| Deep North | Cooked moose meat, cooked seal blubber | Black metal |
+| Biome | Foods | Pickaxes | Butcher knife |
+| --- | --- | --- | --- |
+| Meadows | Cooked boar meat, raspberries | None | No |
+| Black Forest | Cooked deer meat, blueberries | Antler | No |
+| Swamp | Deer stew, cooked fish | Bronze | No |
+| Mountains | Sausages, onion soup | Iron | Yes |
+| Plains | Cooked lox meat, bread | Iron | Yes |
+| Mistlands | Cooked hare meat, cooked bug meat | Black metal | Yes |
+| Ashlands | Cooked Asksvin meat, cooked volture meat | Black metal | Yes |
+| Deep North | Cooked moose meat, cooked seal blubber | Black metal | Yes |
 
 ### Cooking
 
@@ -504,9 +504,12 @@ The village's chests start with 10 each of two foods and 2 pickaxes.
 | Biome | Kept in storage | Cart |
 | --- | --- | --- |
 | Meadows | 3 axes | No |
-| Black Forest to the Mistlands | 3 axes, 4 pickaxes and an axe that cuts fine wood | Yes |
-| Ashlands | 3 axes, 4 pickaxes and an axe that cuts fine wood | No |
-| Deep North | 3 axes, 4 pickaxes and an axe that cuts fine wood | Yes |
+| Black Forest, Swamp | 3 axes, 4 pickaxes and an axe that cuts fine wood | Yes |
+| Mountains to the Mistlands | 3 axes, 4 pickaxes, an axe that cuts fine wood and a butcher knife | Yes |
+| Ashlands | 3 axes, 4 pickaxes, an axe that cuts fine wood and a butcher knife | No |
+| Deep North | 3 axes, 4 pickaxes, an axe that cuts fine wood and a butcher knife | Yes |
+
+The butcher knife is for the village's NPC Vikings to slaughter its livestock with (see [Slaughter](JOBS.md#slaughter)), and a village that loses it makes another, mining tin for it when it has to (see [Work Toward the Goal](JOBS.md#work-toward-the-goal)).
 
 ### Ground, Bridges, Lights and Portals
 

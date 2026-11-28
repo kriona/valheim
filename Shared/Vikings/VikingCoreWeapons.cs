@@ -90,7 +90,8 @@ namespace Kriona.Vikings
 
 		/// <summary>
 		/// Picks the weapon the viking should wield. A zombie viking wields the one the player was wielding while it
-		/// still works, or else the one that deals the most damage. A PC viking with both a melee weapon and a bow
+		/// still works, or else the one that deals the most damage, and an NPC viking its knife, or the village's butcher
+		/// knife against livestock it's slaughtering (see SlaughterWeapon). A PC viking with both a melee weapon and a bow
 		/// or crossbow with ammo picks between them for the fight in front of it (see ChooseForFight), and the bow or
 		/// crossbow while it aims at a bird or at prey from afar (see VillageLife.AimingBow). Against a deathsquito diving
 		/// at it, it picks a one-handed weapon to go beside its shield, or a two-handed one (see DiveWeapon)
@@ -100,6 +101,12 @@ namespace Kriona.Vikings
 		{
 			if (!IsPCViking(humanoid))
 			{
+				ItemDrop.ItemData butcher = null;
+				SlaughterWeapon(ref butcher);
+				if (butcher != null)
+				{
+					return(butcher);
+				}
 				if (data.WeaponSlot.x >= 0)
 				{
 					ItemDrop.ItemData held = humanoid.GetInventory().GetItemAt(data.WeaponSlot.x, data.WeaponSlot.y);
@@ -136,6 +143,12 @@ namespace Kriona.Vikings
 			}
 			return(ChooseForFight(melee, ranged, target));
 		}
+
+		/// <summary>
+		/// Sets the weapon an NPC viking slaughters livestock with, when it has one for the animal its AI is after
+		/// </summary>
+		/// <param name="weapon">The weapon, set here, or left null</param>
+		partial void SlaughterWeapon(ref ItemDrop.ItemData weapon);
 
 		/// <summary>
 		/// Picks between a PC viking's melee weapon and its bow for the fight in front of it - the bow against a

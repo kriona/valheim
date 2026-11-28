@@ -28,6 +28,7 @@ PC and NPC Vikings live in villages the way you live in the world. PC Vikings fi
 | Gear | Always armor and a weapon, fully repaired | Their biome's clothes - a dress, tunic or harvest outfit, maybe a hat, and a cape where it's cold - and their biome's knife, but never another weapon or a shield, fully repaired | The Mistlands' gear, fully repaired | 65% armor and 85% a weapon, worn to 50-95% |
 | How fast they swing | As fast as you, stringing combos | As fast as you, with their knife | With a pause between swings | Every 2 seconds, as monsters do |
 | How hard they hit | Weapons and fists as hard as yours at their skill | Knife and fists as hard as yours at their skill | Weapons as hard as yours at their skill, and fists by their biome | Melee weapons harder than yours, by their biome - up to 1.8 times in the Swamp - bows as yours, and fists by their biome |
+| Hits on their village's livestock | Always critical, double damage | Always critical, double damage, slaughtering with the village's butcher knife from the Mountains on | No village of their own | No village of their own |
 | Light at night | A torch or Dverger circlet, and a wisp light in the Mistlands | A torch or Dverger circlet, and a wisp light in the Mistlands | A Dverger circlet and a wisp light | None |
 | Strength belt and Haldor's pockets | By their biome's odds, bought from Haldor for those without | By their biome's odds, but a village's PC Vikings have them first | None | None |
 | Sees 10 meters in the Mistlands' mist | Yes | Yes | Yes | Yes |

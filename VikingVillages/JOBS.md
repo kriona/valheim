@@ -45,7 +45,7 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Cook a meal](#cook-a-meal) | Day 9 | Make a meal at the cauldron | First |
 | [Take up better gear](#take-up-better-gear) | Day 10 | Put on better gear from the chests | Only a circlet or strength belt no PC Viking wants |
 | [Fill their quiver](#fill-their-quiver) | Day 11 | Take arrows from the chests | No |
-| [Get food](#get-food) | Day 12 | Short of food, hunt prey that drops it or slaughter livestock | First, slaughtering only, with their knife |
+| [Get food](#get-food) | Day 12 | Short of food, hunt prey that drops it or slaughter livestock | First, slaughtering only, with the village's butcher knife or their own knife |
 | [Make paths](#make-paths) | Day 13 | Hoe paths to new buildings, bridging water | First |
 | [Repair the village](#repair-the-village) | Day 14 | Fix damaged pieces | First |
 | [Clear snow](#clear-snow) | Day 15 | In the Deep North, knock heavy snow off pieces and the ground | First |
@@ -479,7 +479,7 @@ In the Deep North, a piece in the village's rings - those you built included - w
 
 ### Repair Their Gear
 
-A piece of their gear below three quarters of its durability that the village's workbench or forge can repair - under a roof, and lit when it needs fire - sends them to that station, where they repair every worn piece it can, most worn first, 1.5 seconds each, raising their crafting skill.
+A piece of their gear below three quarters of its durability that the village's workbench or forge can repair - under a roof, and lit when it needs fire - sends them to that station, where they repair every worn piece it can, most worn first, 1.5 seconds each, raising their crafting skill. The village's butcher knife counts while an NPC Viking keeps it to repair (see [Slaughter](#slaughter)), and goes back in a chest once they're done.
 
 ### Rebuild the Fire
 
@@ -565,7 +565,7 @@ A piece of theirs below its top quality, lowest quality first, whose station is 
 
 ### Work Toward the Goal
 
-The village picks a goal every minute - the next piece of gear for its weakest Viking: an upgrade of what they wear, lowest quality first, else the least valuable thing they'd take up of each kind, else with Zombie Apocalypse a silver lining for a weapon. The Vikings never build or upgrade stations themselves, so a goal that needs a station the village doesn't have is passed over. The steps toward it that are quests go out as [quests](QUESTS.md), and what can be gathered is gathered by the jobs that do. The rest is done here, checked every 15 seconds:
+The village picks a goal every minute - from the Mountains on, a new butcher knife when it has none left in its chests, on its Vikings or lying in the village and can get one, ahead of any gear; otherwise the next piece of gear for its weakest Viking: an upgrade of what they wear, lowest quality first, else the least valuable thing they'd take up of each kind, else with Zombie Apocalypse a silver lining for a weapon. A butcher knife takes 4 tin and 2 wood at the forge, so a village with no tin smelts its tin ore, or goes on a quest to mine tin, and once it has the tin, a Viking crafts the knife and puts it in a chest. The Vikings never build or upgrade stations themselves, so a goal that needs a station the village doesn't have is passed over. The steps toward it that are quests go out as [quests](QUESTS.md), and what can be gathered is gathered by the jobs that do. The rest is done here, checked every 15 seconds:
 
 1. **Fuel:** a smelter with ore in it and too little fuel for it is topped up from the chests
 2. **Smelting:** the ore the goal needs goes in the nearest smelter or kiln of its kind - usable the way it is for you - with the fuel for all of it, a piece every 0.6 seconds, fuel first. A kiln's wood keeps 20 back for the village. The bars it drops are picked up as loot
@@ -681,6 +681,10 @@ The party breaks up below 3 before the fight, or when the prey gets away, and wi
 
 Short of food, with no wild prey about that drops any - counting the prey only archers hunt when the village has an archer - they slaughter one of the village's livestock, the nearest, the way they hunt it, and cook its meat. It's part of [getting food](#get-food), ahead of the village's upkeep, and among the rolled jobs for a Viking with no work. Its pen brings another back once its spawner's wait is up (see [LOGIC.md](LOGIC.md#livestock)), so a farm with pens always has some meat.
 
+A Viking's every blow on their own village's livestock is a critical hit, doing double damage, whatever they strike it with.
+
+A village from the Mountains on keeps a butcher knife in its chests, which only hurts tame animals. An NPC Viking about to slaughter takes it out of the nearest chest holding it, or picks it back up when they're already carrying it to a chest, and strikes the animal with it, then puts it back in a chest. With the knife below three quarters of its durability and a forge that can repair it, they keep it until they've [repaired it](#repair-their-gear) instead. With no chest holding the knife - another Viking has it, or it's lost - they slaughter with their own knife. A village that loses its butcher knife makes a new one as its [goal](#work-toward-the-goal).
+
 ### Get Rested Again
 
 Not rested, before 0.6 of the day, with no rain at all - the Swamp's own included - and a gathering fire in the village, they sit in its warmth the way they [rest by the fire](#rest-by-the-fire), a free seat first, until they're rested. Rain catching them out in the open, or dusk, ends it, and with nowhere warm to sit, or not resting after a minute sitting, they give up for a minute.
@@ -703,7 +707,7 @@ The village's chores - picking up loot, trading with a wandering merchant, cooki
 
 A PC Viking leaves a chore for up to 15 seconds from when they first found it waiting, then takes it on themselves, so a chore no NPC Viking can get to still gets done. A chore that went unseen for 10 seconds starts its wait over. Loot a PC Viking already carries they put away themselves.
 
-An NPC Viking never hunts wild prey, but slaughters the village's livestock with their knife.
+An NPC Viking never hunts wild prey, but slaughters the village's livestock - with the village's butcher knife from the Mountains on, when a chest holds it, and with their own knife otherwise (see [Slaughter](#slaughter)).
 
 ### Shelter
 

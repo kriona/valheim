@@ -5,9 +5,9 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The one piece of gear a village is working toward at a time - the next step up for the viking with the weakest
-	/// gear - and the next thing the village does toward it (see ResourcePlanner), which is what sends its vikings to
-	/// smelt and on quests
+	/// The one piece of gear a village is working toward at a time - a butcher knife when it's short of the one it keeps,
+	/// or else the next step up for the viking with the weakest gear - and the next thing the village does toward it (see
+	/// ResourcePlanner), which is what sends its vikings to smelt and on quests
 	/// </summary>
 	/// <remarks>
 	/// The client that runs a village picks its goal every GoalInterval seconds and notes it on the village's ZDO, so it
@@ -109,8 +109,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Keeps a village's goal while some viking would still take it up and it can still be got, or else picks
-		/// another, noting it and its next step on the village's ZDO
+		/// Works toward a butcher knife ahead of any gear while the village is short of the one it keeps and can get one
+		/// (see ButcherKnifeStep), and otherwise keeps a village's goal while some viking would still take it up and it
+		/// can still be got, or else picks another, noting it and its next step on the village's ZDO
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
 		/// <param name="book">Every way to get each item</param>
@@ -120,17 +121,25 @@ namespace VikingVillages
 			List<Character> vikings = village.Vikings();
 			string prefab = village.Zdo.GetString(GoalKey, "");
 			int quality = village.Zdo.GetInt(GoalQualityKey, 1);
-			PlanStep step = null;
-			if (prefab.Length > 0 && StillWanted(vikings, prefab, quality))
+			PlanStep step = ButcherKnifeStep(book, holdings);
+			if (step != null)
 			{
-				GoalCandidate kept = GoalNeeds(prefab, quality);
-				step = ((kept != null) ? ResourcePlanner.Next(book, holdings, kept.Needs) : null);
+				prefab = ButcherKnifePrefab;
+				quality = 1;
 			}
-			if (step == null || step.Kind == StepKind.Impossible)
+			else
 			{
-				GoalCandidate picked = PickGoal(vikings, book, holdings, out step);
-				prefab = ((picked != null) ? picked.Prefab : "");
-				quality = ((picked != null) ? picked.Quality : 1);
+				if (prefab.Length > 0 && prefab != ButcherKnifePrefab && StillWanted(vikings, prefab, quality))
+				{
+					GoalCandidate kept = GoalNeeds(prefab, quality);
+					step = ((kept != null) ? ResourcePlanner.Next(book, holdings, kept.Needs) : null);
+				}
+				if (step == null || step.Kind == StepKind.Impossible)
+				{
+					GoalCandidate picked = PickGoal(vikings, book, holdings, out step);
+					prefab = ((picked != null) ? picked.Prefab : "");
+					quality = ((picked != null) ? picked.Quality : 1);
+				}
 			}
 			string said = ((step != null) ? step.Describe() : "");
 			if (prefab != village.Zdo.GetString(GoalKey, "") || quality != village.Zdo.GetInt(GoalQualityKey, 1))
@@ -140,6 +149,24 @@ namespace VikingVillages
 			village.Zdo.Set(GoalKey, prefab);
 			village.Zdo.Set(GoalQualityKey, quality);
 			village.Zdo.Set(GoalStepKey, said);
+		}
+
+		/// <summary>
+		/// Works out the next step toward a butcher knife for a village short of the one it keeps (see
+		/// WantsButcherKnife) - crafting it at the forge, or before that smelting or going on a quest for the tin it takes
+		/// </summary>
+		/// <param name="book">Every way to get each item</param>
+		/// <param name="holdings">What the village has</param>
+		/// <returns>The step, or null when the village has its knife or can't get one</returns>
+		private static PlanStep ButcherKnifeStep(ResourceBook book, VillageHoldings holdings)
+		{
+			if (!WantsButcherKnife(holdings.Biome, holdings.Count(ButcherKnifePrefab)))
+			{
+				return(null);
+			}
+			GoalCandidate knife = GoalNeeds(ButcherKnifePrefab, 1);
+			PlanStep step = ((knife != null) ? ResourcePlanner.Next(book, holdings, knife.Needs) : null);
+			return((step != null && step.Kind != StepKind.Impossible) ? step : null);
 		}
 
 		/// <summary>
@@ -310,7 +337,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out what a piece at a quality takes, from the game's recipe for it - what crafting it new or upgrading it
 		/// to that quality takes (see CraftAmount), and its station, at the level that quality needs, which the planner
-		/// counts as one more thing the village needs
+		/// counts as one more thing the village needs. The village's butcher knife needs only itself, so the planner
+		/// works back through its recipe to a craft of it, which a viking puts away in a chest (see FindGoalWork)
 		/// </summary>
 		/// <param name="prefab">The piece's prefab name, or LiningGoalPrefix and a weapon's for lining it with silver (see
 		/// LiningNeeds)</param>
@@ -321,6 +349,12 @@ namespace VikingVillages
 			if (prefab.StartsWith(LiningGoalPrefix))
 			{
 				return(LiningNeeds(prefab));
+			}
+			if (prefab == ButcherKnifePrefab)
+			{
+				GoalCandidate knife = new GoalCandidate { Prefab = prefab, Quality = 1 };
+				knife.Needs.Add(new KeyValuePair<string, int>(prefab, 1));
+				return(knife);
 			}
 			Recipe recipe = ((ObjectDB.instance != null) ? ObjectDB.instance.m_recipes.Find((Recipe candidate) => Crafts(candidate) && candidate.m_item.gameObject.name == prefab) : null);
 			if (recipe == null)

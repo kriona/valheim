@@ -69,7 +69,8 @@ namespace VikingVillages
 		/// with the prey treated as an enemy (see Hunts). From the Plains on, wild prey that isn't only for archers is
 		/// hunted by a party, each of them with a job of its own (see HuntParty and PartyHunt). When any other enemy
 		/// comes near or goes for it, or it's below HuntRetreatShare of its health, it gives up and runs home (see
-		/// UpdateFlee)
+		/// UpdateFlee). An NPC viking slaughters with the village's butcher knife when a chest holds it, and with its own
+		/// knife otherwise (see ButcherKnifeRun and VikingCore.SlaughterWeapon)
 		/// </remarks>
 		private class HuntJob : Job
 		{
@@ -113,6 +114,11 @@ namespace VikingVillages
 			/// </summary>
 			private bool penApart;
 			private float nextPenCheck;
+
+			/// <summary>
+			/// An NPC viking's run to a chest for the village's butcher knife before it slaughters, or null
+			/// </summary>
+			private ItemRun knifeRun;
 
 			/// <summary>
 			/// The bird an archer is shooting for its feathers, where it last saw it, when it took off, or below 0 while
@@ -200,13 +206,18 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Notes that the viking is hunting, so no other viking of the village starts to
+			/// Notes that the viking is hunting, so no other viking of the village starts to, and has an NPC viking about
+			/// to slaughter get the village's butcher knife first (see ButcherKnifeRun)
 			/// </summary>
 			public override void Begin()
 			{
 				life.SetDoing(HuntingKey, true);
 				nextRenew = Time.time + ClaimRenew;
 				giveUpAt = Time.time + HuntTime;
+				if (livestock && life.Peaceful())
+				{
+					knifeRun = life.ButcherKnifeRun();
+				}
 			}
 
 			/// <summary>
@@ -295,7 +306,8 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Finds prey, closes in on it and goes for it, then gathers what drops from the kill
+			/// Takes the village's butcher knife from its chest first when the viking is fetching it, then finds prey,
+			/// closes in on it and goes for it, then gathers what drops from the kill
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once it's gathered what dropped, there's no prey, it's hunted for HuntTime, or it's dusk</returns>
@@ -309,6 +321,15 @@ namespace VikingVillages
 				{
 					life.SetDoing(HuntingKey, true);
 					nextRenew = Time.time + ClaimRenew;
+				}
+				if (knifeRun != null)
+				{
+					if (!knifeRun.Tick(dt, out ItemDrop.ItemData _))
+					{
+						return(false);
+					}
+					knifeRun.Release();
+					knifeRun = null;
 				}
 				if (collecting)
 				{
@@ -862,8 +883,8 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Stops hunting - letting go of its prey and what it was gathering, standing up from stalking, and noting it's
-			/// no longer hunting
+			/// Stops hunting - letting go of its prey and what it was gathering, standing up from stalking, putting an NPC
+			/// viking's butcher knife away (see PutButcherKnifeAway), and noting it's no longer hunting
 			/// </summary>
 			public override void End()
 			{
@@ -874,6 +895,15 @@ namespace VikingVillages
 				if (prey != null && life.ai.m_targetCreature == prey)
 				{
 					life.ai.m_targetCreature = null;
+				}
+				if (knifeRun != null)
+				{
+					knifeRun.Release();
+					knifeRun = null;
+				}
+				if (livestock && life.Peaceful())
+				{
+					life.PutButcherKnifeAway();
 				}
 				life.SetDoing(HuntingKey, false);
 			}

@@ -5,8 +5,8 @@ using VikingVillages;
 namespace Kriona.Vikings
 {
 	/// <summary>
-	/// What only an NPC viking's core does - its prefab, and how it's rolled up: a peaceful villager's clothes, knife
-	/// and skills in place of a PC viking's armor and weapons
+	/// What only an NPC viking's core does - its prefab, how it's rolled up: a peaceful villager's clothes, knife and
+	/// skills in place of a PC viking's armor and weapons, and the butcher knife it slaughters livestock with
 	/// </summary>
 	internal partial class VikingCore
 	{
@@ -101,6 +101,26 @@ namespace Kriona.Vikings
 			if (TestLog.On)
 			{
 				Plugin.Log.LogInfo("New NPC viking: " + TestLog.Name(humanoid) + ", rolled up for the " + VikingGear.Biomes[index].Biome);
+			}
+		}
+
+		/// <summary>
+		/// Has an NPC viking wield the village's butcher knife it took from a chest against the livestock it's
+		/// slaughtering, while the knife has durability left (see VillageLife.ButcherKnifeRun)
+		/// </summary>
+		/// <param name="weapon">Set to the knife, or left as it is</param>
+		partial void SlaughterWeapon(ref ItemDrop.ItemData weapon)
+		{
+			VillageLife own = life as VillageLife;
+			Character target = ((ai != null) ? ai.GetTargetCreature() : null);
+			if (!IsNPCViking(humanoid) || own == null || !own.Slaughtering(target))
+			{
+				return;
+			}
+			ItemDrop.ItemData knife = own.OwnButcherKnife(true);
+			if (knife != null)
+			{
+				weapon = knife;
 			}
 		}
 	}

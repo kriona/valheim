@@ -304,10 +304,10 @@ namespace VikingVillages
 		internal const int StarterPickaxeCount = 2;
 
 		/// <summary>
-		/// Puts a full stack of each of Stock, StarterFood of each of its biome's StarterFoods and StarterPickaxeCount of
-		/// its biome's StarterPickaxes when it has one, each stack in one of a village's own chests, picked at random among
-		/// those with room - the chests it was furnished or built with, not ones a player built or the game's treasure
-		/// chests
+		/// Puts a full stack of each of Stock, StarterFood of each of its biome's StarterFoods, StarterPickaxeCount of
+		/// its biome's StarterPickaxes when it has one and a butcher knife when it keeps one (see
+		/// VillageLife.KeepsButcherKnife), each stack in one of a village's own chests, picked at random among those with
+		/// room - the chests it was furnished or built with, not ones a player built or the game's treasure chests
 		/// </summary>
 		/// <param name="village">The village, whose generator this client owns</param>
 		private static void StockChests(Village village)
@@ -347,6 +347,10 @@ namespace VikingVillages
 			for (int i = 0; pickaxe != null && i < StarterPickaxeCount; i++)
 			{
 				stock.Add(new KeyValuePair<string, int>(pickaxe, 1));
+			}
+			if (VillageLife.KeepsButcherKnife(biome))
+			{
+				stock.Add(new KeyValuePair<string, int>(VillageLife.ButcherKnifePrefab, 1));
 			}
 			foreach (KeyValuePair<string, int> entry in stock)
 			{

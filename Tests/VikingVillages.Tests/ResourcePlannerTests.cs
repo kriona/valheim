@@ -30,6 +30,7 @@ namespace VikingVillages.Tests
 			Craft(book, "PickaxeAntler", "piece_workbench", 1, 1, ("Wood", 10), ("HardAntler", 1));
 			Craft(book, "PickaxeIron", "forge", 2, 1, ("Wood", 3), ("Iron", 20));
 			Craft(book, "Torch", null, 0, 1, ("Wood", 1), ("Resin", 1));
+			Craft(book, "KnifeButcher", "forge", 1, 1, ("Wood", 2), ("Tin", 4));
 			Smelt(book, "Copper", "CopperOre");
 			Smelt(book, "Tin", "TinOre");
 			Smelt(book, "Iron", "IronScrap");
@@ -148,6 +149,33 @@ namespace VikingVillages.Tests
 			holdings.Put("Copper", 2);
 			PlanStep step = ResourcePlanner.Next(MakeBook(), holdings, "Bronze", 1);
 			Assert.Equal(QuestKind.MineTin, step.Quest);
+		}
+
+		[Fact]
+		public void ALostButcherKnifeSendsVikingsMiningTin()
+		{
+			VillageHoldings holdings = MakeHoldings();
+			holdings.Biome = ResourceBook.Mountain;
+			holdings.Put("PickaxeAntler", 1);
+			holdings.Put("Wood", 10);
+			holdings.Put("Coal", 4);
+			PlanStep step = ResourcePlanner.Next(MakeBook(), holdings, "KnifeButcher", 1);
+			Assert.Equal(StepKind.Quest, step.Kind);
+			Assert.Equal(QuestKind.MineTin, step.Quest);
+			Assert.Equal("TinOre", step.Item);
+			Assert.Equal(4, step.Amount);
+		}
+
+		[Fact]
+		public void TheButcherKnifeIsCraftedOnceThereIsTin()
+		{
+			VillageHoldings holdings = MakeHoldings();
+			holdings.Biome = ResourceBook.Mountain;
+			holdings.Put("Tin", 4);
+			holdings.Put("Wood", 10);
+			PlanStep step = ResourcePlanner.Next(MakeBook(), holdings, "KnifeButcher", 1);
+			Assert.Equal(StepKind.Craft, step.Kind);
+			Assert.Equal("KnifeButcher", step.Item);
 		}
 
 		[Fact]

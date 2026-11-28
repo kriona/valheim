@@ -235,7 +235,8 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Stops working at the workbench and lets go of it
+			/// Stops working at the workbench and lets go of it, putting away the village's butcher knife when the viking
+			/// kept it for repairing (see PutButcherKnifeAway)
 			/// </summary>
 			public override void End()
 			{
@@ -244,6 +245,7 @@ namespace VikingVillages
 				{
 					life.ReleaseObject(bench.GetComponent<ZNetView>());
 				}
+				life.PutButcherKnifeAway();
 			}
 		}
 	}

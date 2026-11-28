@@ -537,21 +537,24 @@ namespace VikingVillages
 	}
 
 	/// <summary>
-	/// Keeps a PC or NPC viking from taking a critical hit while staggered, the same as a player - the game doubles the
-	/// damage to any staggered character but a player. A dvergr viking takes one like any other creature
+	/// Decides which hits land as critical hits, doubling the damage - the game's own, a hit on any staggered character
+	/// but a player, except that a PC or NPC viking never takes one, the same as a player, while a dvergr viking takes
+	/// one like any other creature. A viking's blow on its own village's livestock is always one (see
+	/// VillageLife.IsOwnLivestockHit)
 	/// </summary>
 	[HarmonyPatch(typeof(Character), nameof(Character.RPC_Damage))]
-	public static class VikingNoCriticalPatch
+	public static class CriticalHitPatch
 	{
 		/// <summary>
-		/// Swaps the damage's Character.IsStaggering call for Crits, leaving the method as it is when the call isn't there
+		/// Swaps the damage's Character.IsStaggering call for Crits, handing it the hit too, leaving the method as it is
+		/// when the call isn't there
 		/// </summary>
 		/// <param name="instructions">The method's instructions</param>
 		/// <returns>The instructions with the call swapped</returns>
 		private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
 		{
 			MethodInfo staggering = AccessTools.Method(typeof(Character), nameof(Character.IsStaggering));
-			MethodInfo crits = AccessTools.Method(typeof(VikingNoCriticalPatch), nameof(Crits));
+			MethodInfo crits = AccessTools.Method(typeof(CriticalHitPatch), nameof(Crits));
 			List<CodeInstruction> result = new List<CodeInstruction>(instructions);
 			int found = 0;
 			foreach (CodeInstruction instruction in result)
@@ -563,29 +566,37 @@ namespace VikingVillages
 			}
 			if (found != 1)
 			{
-				Plugin.Log.LogWarning("Expected one Character.IsStaggering call in Character.RPC_Damage but found " + found + " - PC vikings will take critical hits while staggered");
+				Plugin.Log.LogWarning("Expected one Character.IsStaggering call in Character.RPC_Damage but found " + found + " - PC vikings will take critical hits while staggered, and hits on livestock won't always be critical");
 				return(result);
 			}
-			foreach (CodeInstruction instruction in result)
+			for (int i = 0; i < result.Count; i++)
 			{
-				if (instruction.Calls(staggering))
+				if (!result[i].Calls(staggering))
 				{
-					instruction.opcode = OpCodes.Call;
-					instruction.operand = crits;
+					continue;
 				}
+				// The character is on the stack already, and RPC_Damage(long sender, HitData hit) has the hit as its
+				// second argument after the instance. A branch to the call lands on the hit's load instead
+				CodeInstruction hit = new CodeInstruction(OpCodes.Ldarg_2);
+				result[i].MoveLabelsTo(hit);
+				result[i].opcode = OpCodes.Call;
+				result[i].operand = crits;
+				result.Insert(i, hit);
+				break;
 			}
 			return(result);
 		}
 
 		/// <summary>
-		/// Checks whether a hit on a character is a critical hit for its staggering - never on a PC or NPC viking,
-		/// though on a dvergr viking as on any other creature
+		/// Checks whether a hit on a character is a critical hit - for its staggering, never on a PC or NPC viking though
+		/// on a dvergr viking as on any other creature, or a viking's blow on its own village's livestock
 		/// </summary>
 		/// <param name="character">The character hit</param>
-		/// <returns>True when it's staggering and isn't a PC or NPC viking</returns>
-		public static bool Crits(Character character)
+		/// <param name="hit">The hit</param>
+		/// <returns>True when it's a critical hit</returns>
+		public static bool Crits(Character character, HitData hit)
 		{
-			return(character.IsStaggering() && !(character is PlayerLikeVikingBody));
+			return((character.IsStaggering() && !(character is PlayerLikeVikingBody)) || VillageLife.IsOwnLivestockHit(character, hit));
 		}
 	}
 
