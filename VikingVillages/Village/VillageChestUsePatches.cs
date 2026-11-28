@@ -29,4 +29,32 @@ namespace VikingVillages
 			__result = (string.IsNullOrEmpty(__result) ? line : __result + "\n" + line);
 		}
 	}
+
+	/// <summary>
+	/// Keeps the vikings out of a chest in their village, or lets them use it again (see VillageChestUse), when a player
+	/// uses it with the alternate use key - the game's chest opens the same with either key, so the alternate use is
+	/// free. A chest out of any village opens as usual
+	/// </summary>
+	[HarmonyPatch(typeof(Container), nameof(Container.Interact))]
+	public static class VillageChestUseInteractPatch
+	{
+		/// <summary>
+		/// Takes the alternate use for keeping the vikings out, in place of opening the chest
+		/// </summary>
+		/// <param name="__instance">The chest</param>
+		/// <param name="character">Who uses it</param>
+		/// <param name="hold">Whether the key is held</param>
+		/// <param name="alt">Whether it's the alternate use</param>
+		/// <param name="__result">Whether the use was handled</param>
+		/// <returns>False to skip the game's use</returns>
+		private static bool Prefix(Container __instance, Humanoid character, bool hold, bool alt, ref bool __result)
+		{
+			if (!alt || hold || !(character is Player player) || !VillageChestUse.AltUse(player, __instance))
+			{
+				return(true);
+			}
+			__result = true;
+			return(false);
+		}
+	}
 }

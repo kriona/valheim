@@ -254,6 +254,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Formats what the alternate use of something does - shift and the use key, or the gamepad's - the way the game's
+		/// hover text does for a tamed animal's
+		/// </summary>
+		/// <param name="action">What it does</param>
+		/// <returns>The line</returns>
+		public static string AltUsePrompt(string action)
+		{
+			string keys = ((ZInput.IsNonClassicFunctionality() && ZInput.IsGamepadActive()) ? "$KEY_AltKeys + $KEY_Use" : "$KEY_AltPlace + $KEY_Use");
+			return(Localization.instance.Localize("[<color=yellow><b>" + keys + "</b></color>] ") + action);
+		}
+
+		/// <summary>
 		/// Checks whether either shift key is held, which has the key disband a village a player started rather than show
 		/// its area
 		/// </summary>

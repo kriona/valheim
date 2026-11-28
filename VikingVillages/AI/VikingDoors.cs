@@ -1292,12 +1292,67 @@ namespace VikingVillages
 					Forget(door);
 					continue;
 				}
+				// A door a player closed to the vikings is a wall to them - they never open it or route through it
+				if (ClosedToVikings(door))
+				{
+					continue;
+				}
 				Vector3 position = door.transform.position;
 				if (Utils.DistanceXZ(point, position) <= range && Mathf.Abs(point.y - position.y) <= range)
 				{
 					nearby.Add(door);
 				}
 			}
+		}
+
+		/// <summary>
+		/// On a door, that a player closed it to the vikings (see ToggleVikings)
+		/// </summary>
+		private static readonly int ClosedKey = "kriona.VikingVillages.doorClosedToVikings".GetStableHashCode();
+
+		/// <summary>
+		/// Checks whether a player closed a door to the vikings, so they treat it as a wall
+		/// </summary>
+		/// <param name="door">The door</param>
+		/// <returns>True when they did</returns>
+		public static bool ClosedToVikings(Door door)
+		{
+			return(door != null && door.m_nview != null && door.m_nview.IsValid() && door.m_nview.GetZDO().GetBool(ClosedKey));
+		}
+
+		/// <summary>
+		/// Closes a door to the vikings, shutting it when it's open, or opens it to them again - for a player using it with
+		/// the alternate use key (see DoorVikingsInteractPatch)
+		/// </summary>
+		/// <param name="door">The door</param>
+		/// <param name="user">The player</param>
+		public static void ToggleVikings(Door door, Humanoid user)
+		{
+			if (door.m_nview == null || !door.m_nview.IsValid())
+			{
+				return;
+			}
+			bool closing = !ClosedToVikings(door);
+			door.m_nview.ClaimOwnership();
+			door.m_nview.GetZDO().Set(ClosedKey, closing);
+			if (closing && door.m_nview.GetZDO().GetInt(ZDOVars.s_state) != 0)
+			{
+				SetDoor(door, 0);
+			}
+			if (user != null)
+			{
+				user.Message(MessageHud.MessageType.TopLeft, (closing ? "Closed to Vikings" : "Open to Vikings"));
+			}
+		}
+
+		/// <summary>
+		/// Gets what a door's hover text adds about closing it to the vikings, with the key it's done with
+		/// </summary>
+		/// <param name="door">The door</param>
+		/// <returns>The line, starting with a line break</returns>
+		public static string VikingsHover(Door door)
+		{
+			return("\n" + VillageArea.AltUsePrompt(ClosedToVikings(door) ? "Open for Vikings" : "Close for Vikings"));
 		}
 
 		/// <summary>

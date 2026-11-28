@@ -92,7 +92,6 @@ namespace VikingVillages
 			ValkyriePackWindow.Update();
 			VikingConcernSpeech.Update();
 			VillageArea.Update();
-			VillageChestUse.Update();
 			VillageMapPins.Update();
 			VillageNameList.Update();
 			VillagePlannedNames.Update();

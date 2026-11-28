@@ -74,7 +74,8 @@ This page gives a short tour of each feature. Every detail of how it works is in
 | N | A village's bonfire or campfire | Rename the village |
 | V | A village's bonfire or campfire | Show or hide the village's rings |
 | V | Another fire in a village | Make it a gathering fire, or an ordinary fire again |
-| V | A chest in a village | Keep the Vikings out of it, or let them use it again |
+| Shift+E | A chest in a village | Keep the Vikings out of it, or let them use it again |
+| Shift+E | A door | Close it to the Vikings, who treat it as a wall, or open it to them again |
 | V | A bonfire you built | Start a village |
 | Shift+V | The bonfire of a village you started | Disband the village |
 | Shift+E | Your own bed | Unclaim it |

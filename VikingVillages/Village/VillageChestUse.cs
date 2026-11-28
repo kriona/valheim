@@ -5,8 +5,8 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Keeps a village's vikings out of one of its chests, or lets them use it again, with VillageArea.AreaKey while a
-	/// player looks at it - any chest in the village they'd use, whoever built it - playing the ward's activate sound as
+	/// Keeps a village's vikings out of one of its chests, or lets them use it again, with the alternate use key, shift
+	/// and the use key - any chest in the village they'd use, whoever built it - playing the ward's activate sound as
 	/// it's closed to them and its deactivate sound as it's opened. A ward keeps players it doesn't permit from changing
 	/// it. Every chest the vikings may use is one of the village's own: they stock it and take from it, count its room
 	/// before building another, and empty it when the village is disbanded (see NoteDisbandChests)
@@ -55,46 +55,20 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Keeps the vikings out of the chest the player looks at, or lets them in again, when the key is pressed - call
-		/// it from the plugin's Update
+		/// Keeps the vikings out of a chest a player uses with the alternate use key, or lets them in again, when it's a
+		/// chest in a village (see VillageChestUseInteractPatch)
 		/// </summary>
-		public static void Update()
+		/// <param name="player">The player</param>
+		/// <param name="chest">The chest</param>
+		/// <returns>True when the use was taken for it, false for a chest out of any village, which opens as usual</returns>
+		public static bool AltUse(Player player, Container chest)
 		{
-			Player player = Player.m_localPlayer;
-			if (KeyTarget(player, out Container chest))
-			{
-				Toggle(player, chest);
-			}
-		}
-
-		/// <summary>
-		/// Checks whether the key does something this frame - it was just pressed while the player takes input and looks
-		/// at a chest in a village - so the game's own use of the key, toggling auto-pickup, is left out (see
-		/// VillageAreaKeyPatch)
-		/// </summary>
-		/// <returns>True when it does</returns>
-		public static bool KeyTaken()
-		{
-			return(KeyTarget(Player.m_localPlayer, out Container _));
-		}
-
-		/// <summary>
-		/// Finds the chest the key keeps the vikings out of or lets them into this frame - nothing unless it was just
-		/// pressed while the player takes input and looks at a chest in a village
-		/// </summary>
-		/// <param name="player">The local player, or null</param>
-		/// <param name="chest">Set to the chest looked at</param>
-		/// <returns>True when the key does something</returns>
-		private static bool KeyTarget(Player player, out Container chest)
-		{
-			chest = null;
-			if (player == null || !ZInput.GetKeyDown(VillageArea.AreaKey, false) || !player.TakeInput())
+			if (player == null || chest == null || !InVillage(chest))
 			{
 				return(false);
 			}
-			GameObject hover = player.GetHoverObject();
-			chest = ((hover != null) ? hover.GetComponentInParent<Container>() : null);
-			return(chest != null && InVillage(chest));
+			Toggle(player, chest);
+			return(true);
 		}
 
 		/// <summary>
@@ -120,7 +94,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The line a chest in a village adds to its hover text for the key
+		/// The line a chest in a village adds to its hover text for the alternate use key
 		/// </summary>
 		/// <param name="chest">The chest</param>
 		/// <returns>The line, or null when the key does nothing there</returns>
@@ -130,7 +104,7 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			return("[<color=yellow><b>" + VillageArea.AreaKey + "</b></color>] " + (KeptOut(chest) ? "Let the Vikings use this chest" : "Keep the Vikings out of this chest"));
+			return(VillageArea.AltUsePrompt(KeptOut(chest) ? "Let the Vikings use this chest" : "Keep the Vikings out of this chest"));
 		}
 
 		/// <summary>
