@@ -94,6 +94,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gets how far down the icons under the viking's inventory reach from its bottom, with the gap above them, for
+		/// what's placed under them (see VikingInventoryDebug)
+		/// </summary>
+		/// <returns>How far, in the window's units, or 0 while it shows none</returns>
+		public static float VikingRowsHeight()
+		{
+			if (vikingRow == null || vikingRow.Holder == null || vikingRow.Icons.Count == 0 || Hud.instance == null)
+			{
+				return(0f);
+			}
+			float spacing = Hud.instance.m_statusEffectSpacing;
+			int perRow = Mathf.Max(1, Mathf.FloorToInt(vikingRow.Holder.rect.width / spacing));
+			int lines = (vikingRow.Icons.Count + perRow - 1) / perRow;
+			return(Gap + lines * spacing);
+		}
+
+		/// <summary>
 		/// Takes the icons away
 		/// </summary>
 		public static void Hide()

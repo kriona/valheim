@@ -436,5 +436,15 @@ namespace VikingVillages
 		{
 			return(Stranger() ? "" : VikingNames.Get(this));
 		}
+
+		/// <summary>
+		/// Leaves the debug summary off the hover text while the viking's inventory is open, which shows it beside it (see
+		/// VikingInventoryDebug), so it isn't shown twice
+		/// </summary>
+		/// <returns>True when the hover text shows it</returns>
+		protected override bool HoverShowsSummary()
+		{
+			return(VikingInventory.OpenViking() != this);
+		}
 	}
 }

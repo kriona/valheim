@@ -227,13 +227,13 @@ namespace Kriona.Vikings
 
 		/// <summary>
 		/// Gets the viking's hover text, with what it shows a player looking at it, and a summary of its state and AI
-		/// after it in debug mode
+		/// after it in debug mode, unless it's shown somewhere else (see HoverShowsSummary)
 		/// </summary>
 		/// <returns>The hover text</returns>
 		public override string GetHoverText()
 		{
 			string text = HoverText(base.GetHoverText());
-			if (!Player.m_debugMode || viking == null)
+			if (!Player.m_debugMode || viking == null || !HoverShowsSummary())
 			{
 				return(text);
 			}
@@ -249,6 +249,16 @@ namespace Kriona.Vikings
 		protected virtual string HoverText(string text)
 		{
 			return(text);
+		}
+
+		/// <summary>
+		/// Checks whether the hover text shows the debug summary in debug mode - always, unless a mod shows it somewhere
+		/// else for a while
+		/// </summary>
+		/// <returns>True when it does</returns>
+		protected virtual bool HoverShowsSummary()
+		{
+			return(true);
 		}
 	}
 }
