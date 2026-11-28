@@ -86,7 +86,7 @@ namespace Kriona.Vikings
 
 		/// <summary>
 		/// The forsaken power a zombie viking of the biome can use - its own boss's, like Eikthyr's in the Meadows, and
-		/// in the Deep North, which has no boss, Fader's - or null
+		/// in the Deep North, whose boss has no power to give, Fader's - or null
 		/// </summary>
 		public string Power;
 	}

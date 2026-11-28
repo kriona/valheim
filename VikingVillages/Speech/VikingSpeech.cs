@@ -30,6 +30,24 @@ namespace VikingVillages
 		public const string ChatterRpc = Plugin.PluginGuid + ".VikingChatter";
 
 		/// <summary>
+		/// The routed RPC that takes down a line a viking is saying before its time is up, with the viking and the line, so
+		/// a line it has said since is left up
+		/// </summary>
+		public const string UnsayRpc = Plugin.PluginGuid + ".VikingUnsay";
+
+		/// <summary>
+		/// Each viking this client owns that's calling for help, with the enemy it calls about, the line and until when it
+		/// shows, in Time.time seconds - taken down as soon as the enemy dies (see UpdateHelpCalls)
+		/// </summary>
+		private class HelpCall
+		{
+			public Character Enemy;
+			public string Line;
+			public float Until;
+		}
+		private static readonly Dictionary<Character, HelpCall> helpCalls = new Dictionary<Character, HelpCall>();
+
+		/// <summary>
 		/// What each viking on this client is saying to another viking, and until when in Time.time seconds
 		/// </summary>
 		private static readonly Dictionary<Character, KeyValuePair<string, float>> chatter = new Dictionary<Character, KeyValuePair<string, float>>();
@@ -624,7 +642,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Where a village's name goes in a line
 		/// </summary>
-		private const string VillageToken = "{village}";
+		internal const string VillageToken = "{village}";
 
 		/// <summary>
 		/// The lines about the dead walking, and the talks about it by their first line, each with what makes it true of
@@ -666,6 +684,8 @@ namespace VikingVillages
 		{
 			ZRoutedRpc.instance.Register<ZDOID, string, float, float>(SayRpc, OnSay);
 			ZRoutedRpc.instance.Register<ZDOID, string, float>(ChatterRpc, OnChatter);
+			ZRoutedRpc.instance.Register<ZDOID, string>(UnsayRpc, OnUnsay);
+			helpCalls.Clear();
 			chatter.Clear();
 		}
 
@@ -780,8 +800,86 @@ namespace VikingVillages
 		public static void SayFirst(Character viking, string text, float time, float cull)
 		{
 			heldUntil.Remove(viking);
+			helpCalls.Remove(viking);
 			Say(viking, text, time, cull);
 			heldUntil[viking] = Time.time + time;
+		}
+
+		/// <summary>
+		/// Has a viking call for help against an enemy, the way it says a line that has to be seen (see SayFirst) - taken
+		/// down on every client as soon as the enemy dies (see UpdateHelpCalls)
+		/// </summary>
+		/// <param name="viking">The viking, owned by this client</param>
+		/// <param name="text">What it calls</param>
+		/// <param name="enemy">The enemy it calls about, or null when there's none to watch</param>
+		public static void CallForHelp(Character viking, string text, Character enemy)
+		{
+			SayFirst(viking, text, CallTime, CallCull);
+			if (viking != null && enemy != null && !enemy.IsDead())
+			{
+				helpCalls[viking] = new HelpCall { Enemy = enemy, Line = text, Until = Time.time + CallTime };
+			}
+		}
+
+		/// <summary>
+		/// Takes down each call for help on every client as soon as the enemy it calls about is dead or gone, while it's
+		/// still showing - call it from the plugin's Update
+		/// </summary>
+		public static void UpdateHelpCalls()
+		{
+			if (helpCalls.Count == 0)
+			{
+				return;
+			}
+			List<Character> done = new List<Character>();
+			foreach (KeyValuePair<Character, HelpCall> entry in helpCalls)
+			{
+				HelpCall call = entry.Value;
+				if (entry.Key == null || Time.time >= call.Until)
+				{
+					done.Add(entry.Key);
+					continue;
+				}
+				if (call.Enemy == null || call.Enemy.IsDead())
+				{
+					done.Add(entry.Key);
+					Unsay(entry.Key, call.Line);
+				}
+			}
+			foreach (Character viking in done)
+			{
+				helpCalls.Remove(viking);
+			}
+		}
+
+		/// <summary>
+		/// Takes down a line a viking is saying on every client, when it's still that line, and lets it say others again
+		/// </summary>
+		/// <param name="viking">The viking</param>
+		/// <param name="text">The line</param>
+		private static void Unsay(Character viking, string text)
+		{
+			heldUntil.Remove(viking);
+			if (ZRoutedRpc.instance != null && viking != null)
+			{
+				ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.Everybody, UnsayRpc, viking.GetZDOID(), text);
+			}
+		}
+
+		/// <summary>
+		/// Takes down a line a viking is saying, when this client has it loaded and it's still saying that line
+		/// </summary>
+		/// <param name="sender">The client that sent it</param>
+		/// <param name="id">The viking's ZDO</param>
+		/// <param name="text">The line</param>
+		private static void OnUnsay(long sender, ZDOID id, string text)
+		{
+			GameObject found = ((ZNetScene.instance != null) ? ZNetScene.instance.FindInstance(id) : null);
+			Character viking = ((found != null) ? found.GetComponent<Character>() : null);
+			if (viking != null)
+			{
+				VikingBubbles.Hide(viking, text);
+			}
 		}
 
 		/// <summary>

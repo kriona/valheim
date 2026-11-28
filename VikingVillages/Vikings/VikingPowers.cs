@@ -471,7 +471,7 @@ namespace VikingVillages
 			string line;
 			if (pupil != null)
 			{
-				line = VikingSpeech.PowerTaught(name, VikingNames.Get(pupil));
+				line = VikingSpeech.PowerTaught(name, VikingNames.CallName(pupil));
 			}
 			else if (VikingCore.IsDvergrViking(viking))
 			{

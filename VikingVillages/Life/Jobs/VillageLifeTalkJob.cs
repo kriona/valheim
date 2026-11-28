@@ -243,7 +243,7 @@ namespace VikingVillages
 					return(null);
 				}
 				Character talkedAbout = others[Random.Range(0, others.Count)];
-				newcomer = VikingNames.Get(talkedAbout);
+				newcomer = VikingNames.CallName(talkedAbout);
 				from = VillageNewcomers.From(talkedAbout.m_nview.GetZDO());
 				return(PickTalk(VillageNewcomers.Candidates(VillageNewcomers.AboutTalks, VillageNewcomers.AboutFromTalks, from.Length > 0, named)));
 			}
@@ -279,13 +279,13 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Has the viking whose turn it is say the talk's next line, while it has lines left - calling the one it speaks
-			/// to by name when it has one
+			/// to by its first name when it has one (see VikingNames.CallName)
 			/// </summary>
 			public void SpeakTurn()
 			{
 				if (Said < Lines.Length && Speaker != null)
 				{
-					string listener = VikingNames.Get(Other(Speaker).humanoid);
+					string listener = VikingNames.CallName(Other(Speaker).humanoid);
 					VikingSpeech.Chatter(Speaker.humanoid, VikingSpeech.Address(Lines[Said], listener, OtherName, ItemName, FallenName, VillageName, LinkedName, LinkedBiome, NewcomerName, NewcomerFrom), VikingSpeech.TalkTime);
 					Said++;
 				}
@@ -304,7 +304,7 @@ namespace VikingVillages
 				{
 					foreach (Character fellow in leader.village.Vikings())
 					{
-						string name = ((fellow != leader.humanoid && fellow != partner.humanoid) ? VikingNames.Get(fellow) : "");
+						string name = ((fellow != leader.humanoid && fellow != partner.humanoid) ? VikingNames.CallName(fellow) : "");
 						if (name.Length > 0)
 						{
 							names.Add(name);

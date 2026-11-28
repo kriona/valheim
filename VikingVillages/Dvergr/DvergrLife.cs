@@ -309,7 +309,7 @@ namespace VikingVillages
 				return;
 			}
 			nextHelp = Time.time + HelpInterval;
-			VikingSpeech.SayFirst(body, DvergrSpeech.Help(), VikingSpeech.CallTime, VikingSpeech.CallCull);
+			VikingSpeech.CallForHelp(body, DvergrSpeech.Help(), ai.GetTargetCreature());
 		}
 
 		/// <summary>

@@ -594,13 +594,22 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Joins names the way they're said - "Ragna", "Ragna and Ulf", "Ragna, Ulf and Sigrid"
+		/// Joins names the way they're said - "Ragna", "Ragna and Ulf", "Ragna, Ulf and Sigrid" - each by its first name,
+		/// without its byname, unless two of them share it (see VikingNames.CallName)
 		/// </summary>
 		/// <param name="names">The names</param>
 		/// <returns>The names joined, or "" for none</returns>
 		internal static string JoinNames(List<string> names)
 		{
-			List<string> named = names.FindAll((string name) => !string.IsNullOrEmpty(name));
+			List<string> whole = names.FindAll((string name) => !string.IsNullOrEmpty(name));
+			List<string> firsts = whole.ConvertAll((string name) => VikingNames.CallName(name));
+			List<string> named = new List<string>();
+			for (int i = 0; i < whole.Count; i++)
+			{
+				string first = firsts[i];
+				bool shared = (firsts.FindAll((string other) => string.Equals(other, first, System.StringComparison.OrdinalIgnoreCase)).Count > 1);
+				named.Add(shared ? whole[i] : first);
+			}
 			if (named.Count <= 1)
 			{
 				return((named.Count == 1) ? named[0] : "");

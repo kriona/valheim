@@ -528,15 +528,21 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks a talk with or about a merchant's party - one the merchant or guard starts, one a viking of the village
-		/// starts with either, or now and then one two of the village's vikings have about the merchant visiting, or that
-		/// visited lately (see MerchantSpeech.VillageTalkChance)
+		/// Picks a talk with or about a merchant's party - one the merchant and guard have with each other, one either
+		/// starts with a viking of the village, one a viking of the village starts with either, or now and then one two of
+		/// the village's vikings have about the merchant visiting, or that visited lately (see
+		/// MerchantSpeech.VillageTalkChance)
 		/// </summary>
 		/// <param name="leader">The viking that started the talk</param>
 		/// <param name="partner">The viking it talks to</param>
 		/// <returns>The talk's lines, or null for a talk about anything else</returns>
 		private static string[] MerchantTalk(VillageLife leader, VillageLife partner)
 		{
+			// The merchant and the guard came the whole way together, so with each other they talk about the day, not the road
+			if (leader.InMerchantParty() && partner.InMerchantParty())
+			{
+				return(MerchantSpeech.PickTalk(leader.IsMerchant() ? MerchantSpeech.MerchantPartyTalks : MerchantSpeech.GuardPartyTalks, leader.MerchantValues("")));
+			}
 			if (leader.InMerchantParty())
 			{
 				return(MerchantSpeech.PickTalk(leader.IsMerchant() ? MerchantSpeech.MerchantTalks : MerchantSpeech.GuardTalks, leader.MerchantValues("")));

@@ -382,7 +382,7 @@ namespace VikingVillages
 					// Having fought on its watch, it says so, rather than that it's been quiet
 					string fought = life.NightFight();
 					string wake = ((fought.Length > 0) ? NightFightSpeech.Wake(fought) : VikingSpeech.WakeRelief());
-					VikingSpeech.Chatter(life.humanoid, VikingSpeech.Address(wake, VikingNames.Get(relief), "", "", "", ""), VikingSpeech.TalkTime);
+					VikingSpeech.Chatter(life.humanoid, VikingSpeech.Address(wake, VikingNames.CallName(relief), "", "", "", ""), VikingSpeech.TalkTime);
 					wakeAt = Time.time + WakeTime;
 					return(true);
 				}

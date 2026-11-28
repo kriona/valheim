@@ -551,6 +551,50 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gets what other vikings call a viking in passing - its first name, without its byname, unless another viking
+		/// of its village loaded here goes by the same first name, when the byname tells them apart. Introductions,
+		/// greetings and farewells keep the whole name (see Get)
+		/// </summary>
+		/// <param name="viking">The viking</param>
+		/// <returns>The name, or "" when it has none</returns>
+		public static string CallName(Character viking)
+		{
+			string name = Get(viking);
+			string first = WithoutByname(name);
+			if (first == name)
+			{
+				return(name);
+			}
+			Village village = Village.Of(viking.m_nview.GetZDO());
+			if (village != null && village.Vikings().Exists((Character other) => other != viking && FirstNameOf(Get(other)) == first.ToLowerInvariant()))
+			{
+				return(name);
+			}
+			return(first);
+		}
+
+		/// <summary>
+		/// Gets what vikings call someone in passing from their whole name - its first name, without its byname (see
+		/// CallName)
+		/// </summary>
+		/// <param name="name">The whole name, like "Rolf the Red"</param>
+		/// <returns>The name, like "Rolf"</returns>
+		public static string CallName(string name)
+		{
+			return(WithoutByname(name ?? ""));
+		}
+
+		/// <summary>
+		/// Gets a name's first name, in lowercase, for telling apart vikings who share it
+		/// </summary>
+		/// <param name="name">The whole name</param>
+		/// <returns>The first name, lowercase</returns>
+		private static string FirstNameOf(string name)
+		{
+			return(WithoutByname(name).ToLowerInvariant());
+		}
+
+		/// <summary>
 		/// Takes the byname off the end of a name given to a viking (see LeaderBynames and Bynames), if it has one
 		/// </summary>
 		/// <param name="name">The name, like "Rolf the Red"</param>

@@ -3110,7 +3110,7 @@ namespace VikingVillages
 		/// Checks whether it's dusk - the end of the day, before night falls
 		/// </summary>
 		/// <returns>True when it is</returns>
-		private static bool IsDusk()
+		internal static bool IsDusk()
 		{
 			return(EnvMan.instance != null && !EnvMan.IsNight() && EnvMan.instance.GetDayFraction() >= DuskStart);
 		}

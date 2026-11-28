@@ -246,7 +246,7 @@ namespace VikingVillages
 				return;
 			}
 			ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.Everybody, DistressRpc, viking.transform.position, enemy.GetZDOID());
-			VikingSpeech.SayFirst(viking, VikingSpeech.Help(), VikingSpeech.CallTime, VikingSpeech.CallCull);
+			VikingSpeech.CallForHelp(viking, VikingSpeech.Help(), enemy);
 		}
 
 		/// <summary>

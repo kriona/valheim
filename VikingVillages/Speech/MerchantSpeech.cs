@@ -133,6 +133,25 @@ namespace VikingVillages
 		};
 
 		/// <summary>
+		/// The talks the merchant and the guard have with each other, who came the whole way together, a line each in turn,
+		/// the one who starts it first - the merchant's, then the guard's
+		/// </summary>
+		internal static readonly string[][] MerchantPartyTalks =
+		{
+			new[] { "Keep an eye on the cart, {name}.", "I always do." },
+			new[] { "Good village, this {village}. Don't you think, {name}?", "Fewer trolls than the last one." },
+			new[] { "Stay close, {name}. These folk have a hungry look for a bargain.", "I'll keep them honest." },
+			new[] { "Did you see how they eyed my wares, {name}?", "I saw how they eyed the cart. I'm watching them." }
+		};
+		internal static readonly string[][] GuardPartyTalks =
+		{
+			new[] { "Selling much today, {name}?", "Enough to pay you.", "That's all I ask." },
+			new[] { "My arms still ache from that cart, {name}.", "You'll have the whole road back to stretch them." },
+			new[] { "Where to after {village}, {name}?", "Wherever the coin is.", "So, somewhere far." },
+			new[] { "Glad we made it here before dark, {name}.", "So am I. I don't like that road at night." }
+		};
+
+		/// <summary>
 		/// The talks one of the village's vikings starts with the merchant and with the guard, a line each in turn, the
 		/// village's viking first
 		/// </summary>

@@ -123,6 +123,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Takes down a viking's bubble before its time is up, when it's still saying a line - its arrow goes with it the
+		/// next time the bubbles are placed
+		/// </summary>
+		/// <param name="viking">The viking</param>
+		/// <param name="text">The line</param>
+		public static void Hide(Character viking, string text)
+		{
+			Chat chat = Chat.instance;
+			if (chat == null || viking == null || !bubbles.TryGetValue(viking.gameObject, out Bubble bubble) || bubble.Line != Localization.instance.Localize(text))
+			{
+				return;
+			}
+			chat.ClearNpcText(viking.gameObject);
+			Place();
+		}
+
+		/// <summary>
 		/// Checks whether a viking's bubble is showing, so its name over its health bar is drawn with it
 		/// </summary>
 		/// <param name="viking">The viking</param>

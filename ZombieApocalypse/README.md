@@ -76,13 +76,21 @@ Zombie Vikings can raid your base:
 
 ## Forsaken Power
 
-Zombie Viking have a chance to use their biome's boss's forsaken power the first time it spots an enemy - Eikthyr's in the Meadows, the Elder's in the Black Forest and so on up to Fader's in the Ashlands, and Fader's in the Deep North, which has no boss of its own. A tombstone zombie Viking a 50% chance to use your last selected power when a player first comes near. Once a zombie Viking uses its forsaken power, there is a global 30 second cooldown.
+Zombie Viking have a chance to use their biome's boss's forsaken power the first time it spots an enemy - Eikthyr's in the Meadows, the Elder's in the Black Forest and so on up to Fader's in the Ashlands, and Fader's in the Deep North, since its boss, Kall Fimbulbringer, has no power to give. A tombstone zombie Viking a 50% chance to use your last selected power when a player first comes near. Once a zombie Viking uses its forsaken power, there is a global 30 second cooldown.
 
 ## Dvergr Mages
 
 Every living dvergr mage can cast a powerful white bolt of spirit damage that deals a lot of damage to undead, and a white nova of spirit damage that bursts out around them when the undead get close. When fighting the undead, these are their preferred spells.
 
 Note that zombies don't cast healing spells, so a zombie greydwarf shaman or dvergr healer can't heal its allies.
+
+## What People Say
+
+Haldor, Hildir and the Dvergr have a few lines about the dead rising, mixed in with their own - when they greet you and now and then as you stand near:
+
+- Haldor: "The dead walk at night now. Keep your silver close.", "I don't sell to the dead. They never have any coins.", "Something dead shambled past my camp last night. I stayed very, very still." and, greeting you, "Still breathing? Good. You'd be surprised how many aren't.", "Hold there - let me see your face. Ah, good, a living one." or "Welcome, welcome! You didn't bring any of the dead with you, I hope?"
+- Hildir: "A zombie tried on one of my dresses once. I had to burn it.", "The dead have no taste. Rags and rot, every one of them.", "Burn your dead, dear, or they'll come back for you." and, greeting you, "Oh good, you're alive. Come in, come in."
+- The Dvergr: "Even in the mist, the dead get back up. We burn them.", "We lost three at the outpost last week. They came back the same night. We burned them too.", "The dead don't fear our lanterns. Fire, though..."
 
 ## Silver-Lined Weapons and Shields
 
