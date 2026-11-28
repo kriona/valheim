@@ -399,7 +399,7 @@ namespace VikingVillages
 		/// One piece of a tree as it's cut down - the standing tree or one of its logs - with the health it takes to
 		/// break and what it drops when it does
 		/// </summary>
-		private class TreePiece
+		internal class TreePiece
 		{
 			public float Health;
 			public DropTable Drops;
@@ -412,7 +412,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="prefab">The standing tree's prefab</param>
 		/// <returns>The pieces, none when it isn't a tree</returns>
-		private static List<TreePiece> TreePieces(GameObject prefab)
+		internal static List<TreePiece> TreePieces(GameObject prefab)
 		{
 			List<TreePiece> pieces = new List<TreePiece>();
 			TreeBase tree = prefab.GetComponent<TreeBase>();

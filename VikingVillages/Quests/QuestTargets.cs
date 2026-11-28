@@ -209,12 +209,54 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets the biome the trees a kind of wood comes from grow in
+		/// Gets the biome a quest cuts the trees a kind of wood comes from in - the village's own when trees there give
+		/// it, by the game's vegetation (see TreeGrowth), or else the hardest biome easier than the village's that has
+		/// them, or else where that wood usually grows (see UsualTreeBiome)
 		/// </summary>
 		/// <param name="item">The wood's prefab name</param>
-		/// <param name="villageBiome">The village's biome, for plain wood, which grows everywhere</param>
+		/// <param name="villageBiome">The village's biome</param>
 		/// <returns>The biome, by VikingGear's order</returns>
 		internal static int TreeBiome(string item, int villageBiome)
+		{
+			return(TreeBiome(item, villageBiome, TreeGrowth.Grows));
+		}
+
+		/// <summary>
+		/// Gets the biome a quest cuts the trees a kind of wood comes from in (see TreeBiome), by which biomes grow them
+		/// </summary>
+		/// <param name="item">The wood's prefab name</param>
+		/// <param name="villageBiome">The village's biome</param>
+		/// <param name="grows">Whether a biome, by VikingGear's order, grows trees that give an item, or null when that
+		/// isn't known</param>
+		/// <returns>The biome, by VikingGear's order</returns>
+		internal static int TreeBiome(string item, int villageBiome, System.Func<string, int, bool?> grows)
+		{
+			bool? own = grows(item, villageBiome);
+			if (own == null)
+			{
+				return(UsualTreeBiome(item, villageBiome));
+			}
+			if (own.Value)
+			{
+				return(villageBiome);
+			}
+			for (int biome = villageBiome - 1; biome >= 0; biome--)
+			{
+				if (grows(item, biome) == true)
+				{
+					return(biome);
+				}
+			}
+			return(UsualTreeBiome(item, villageBiome));
+		}
+
+		/// <summary>
+		/// Gets the biome the trees a kind of wood comes from usually grow in, for when the game's vegetation can't say
+		/// </summary>
+		/// <param name="item">The wood's prefab name</param>
+		/// <param name="villageBiome">The village's biome, for plain wood, which grows nearly everywhere</param>
+		/// <returns>The biome, by VikingGear's order</returns>
+		internal static int UsualTreeBiome(string item, int villageBiome)
 		{
 			switch (item)
 			{
