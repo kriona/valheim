@@ -30,6 +30,20 @@ namespace VikingVillages
 			public readonly float StartedAt;
 
 			/// <summary>
+			/// When the viking last did a piece of the job's work where it stands, like putting food on a cooking station,
+			/// so standing still to do it isn't taken for being stuck (see LogIfStuck) - below 0 before it has
+			/// </summary>
+			public float WorkedAt { get; private set; } = -1f;
+
+			/// <summary>
+			/// Notes that the viking just did a piece of the job's work where it stands (see WorkedAt)
+			/// </summary>
+			protected void Worked()
+			{
+				WorkedAt = Time.time;
+			}
+
+			/// <summary>
 			/// Starts the job
 			/// </summary>
 			public virtual void Begin()

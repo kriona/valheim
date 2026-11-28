@@ -96,6 +96,12 @@ namespace VikingVillages
 			private string doing = "starting";
 
 			/// <summary>
+			/// How many pieces it has put on its stations and taken off them in this job, for the debug hover text
+			/// </summary>
+			private int putOn;
+			private int takenOff;
+
+			/// <summary>
 			/// Whether it only takes off done food before it burns, and leaves cooking more to others - for a viking pulled
 			/// off other work, or keeping guard through a raid
 			/// </summary>
@@ -246,8 +252,7 @@ namespace VikingVillages
 				actAt = -1f;
 				if (done != null)
 				{
-					LogBurnt(done, life.TakeCooked(done));
-					chestTried = false;
+					TakeOff(done);
 				}
 				else
 				{
@@ -255,22 +260,39 @@ namespace VikingVillages
 					TestLog.Count("Put on to cook", TestLog.ItemName(raw));
 					life.UseCarried(raw, 1);
 					life.RaiseSkill(StationSkill(roomy.m_skill), CookAddSkill);
+					putOn++;
+					Worked();
 				}
 				return(false);
 			}
 
 			/// <summary>
+			/// Takes what's done off a station and carries it (see TakeCooked), counting the pieces and writing what burnt
+			/// to the log
+			/// </summary>
+			/// <param name="done">The station, with done food on it</param>
+			private void TakeOff(CookingStation done)
+			{
+				int freeBefore = VillageCooking.FreeSlots(done);
+				LogBurnt(done, life.TakeCooked(done));
+				takenOff += VillageCooking.FreeSlots(done) - freeBefore;
+				chestTried = false;
+				Worked();
+			}
+
+			/// <summary>
 			/// Describes the job for the debug hover text - fetching raw food from a chest, or what it's doing at its
-			/// stations and how many it has
+			/// stations and how many it has - with how many pieces it has put on and taken off
 			/// </summary>
 			/// <returns>The description</returns>
 			public override string Describe()
 			{
+				string counts = ", " + putOn + " put on, " + takenOff + " taken off";
 				if (chest != null)
 				{
-					return("Cook, fetching raw food from a chest " + Utils.DistanceXZ(chest.transform.position, life.transform.position).ToString("F1") + "m off");
+					return("Cook, fetching raw food from a chest " + Utils.DistanceXZ(chest.transform.position, life.transform.position).ToString("F1") + "m off" + counts);
 				}
-				return("Cook, " + doing + ", at " + stations.Count + ((stations.Count == 1) ? " station" : " stations"));
+				return("Cook, " + doing + ", at " + stations.Count + ((stations.Count == 1) ? " station" : " stations") + counts);
 			}
 
 			/// <summary>
@@ -305,8 +327,7 @@ namespace VikingVillages
 				{
 					nextHeldTake = Time.time + ReachTime;
 					VikingPoses.Interact(life.humanoid);
-					LogBurnt(done, life.TakeCooked(done));
-					chestTried = false;
+					TakeOff(done);
 				}
 				return(false);
 			}
