@@ -491,7 +491,7 @@ The village took up a new fire, and one of the sitting logs it built by the old 
 
 ### Look After the Cart
 
-Every village from the Black Forest on keeps a cart, which only Vikings pull or open, but not in the Ashlands (see [The Cart](LOGIC.md#the-cart) in LOGIC.md). One Viking at a time, each looking every 10 seconds:
+Every village from the Black Forest on keeps a cart, which you can open but not pull while a Viking is within 100 meters, but not in the Ashlands (see [The Cart](LOGIC.md#the-cart) and [Taking the Vikings' Carts and Boats](LOGIC.md#taking-the-vikings-carts-and-boats) in LOGIC.md). One Viking at a time, each looking every 10 seconds:
 
 1. Takes what a cart brought home from a quest out of it, as much as they can carry, reaching in the way you open one, and puts it away in the chests like any loot. With no room to carry anything, they leave the cart alone for a while
 2. Takes down an old cart of the village's that turned up again after it built another, within 40 meters of the village's edge - one swing, dropping whatever it held for the Vikings to put away, but nothing it's made of

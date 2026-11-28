@@ -278,6 +278,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the vikings build a noted piece of a prefab back once it's gone - a building piece (see
+		/// WoodCost), but not a pile of wood (see IsWoodPile)
+		/// </summary>
+		/// <param name="prefab">The prefab's hash</param>
+		/// <returns>True when they do</returns>
+		private static bool BuiltBack(int prefab)
+		{
+			return(!IsWoodPile(prefab) && WoodCost(prefab) >= 0);
+		}
+
+		/// <summary>
 		/// Checks whether a prefab is a pile of wood - one the vikings leave gone once it's taken down or burned, rather
 		/// than building it back from wood they gather for free
 		/// </summary>
@@ -325,7 +336,7 @@ namespace VikingVillages
 			List<VillagePaths.House> ruins = Ruins(village, records, standing);
 			foreach (PieceRecord record in records)
 			{
-				if (!IsWoodPile(record.Prefab) && VillageRespawn.ZoneSettled(record.Position) && !Stands(standing, record) && !ruins.Exists((VillagePaths.House house) => Village.InHouse(house, record.Position, HousePieceReach)))
+				if (BuiltBack(record.Prefab) && VillageRespawn.ZoneSettled(record.Position) && !Stands(standing, record) && !ruins.Exists((VillagePaths.House house) => Village.InHouse(house, record.Position, HousePieceReach)))
 				{
 					missing.Add(record);
 				}
@@ -355,7 +366,7 @@ namespace VikingVillages
 			List<VillagePaths.House> ruins = Ruins(village, records, Standing(village));
 			foreach (PieceRecord record in records)
 			{
-				if (!IsWoodPile(record.Prefab) && ruins.Exists((VillagePaths.House house) => Village.InHouse(house, record.Position, HousePieceReach)))
+				if (BuiltBack(record.Prefab) && ruins.Exists((VillagePaths.House house) => Village.InHouse(house, record.Position, HousePieceReach)))
 				{
 					missing.Add(record);
 				}
@@ -648,7 +659,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out how much wood a prefab takes to build - all of its resources, at least 1
+		/// Works out how much wood a prefab takes to build - all of its resources, at least 1. A cart or a ship isn't a
+		/// building piece, since it moves - a village's are kept track of on their own (see VillageCarts and
+		/// VillageShoreBoat)
 		/// </summary>
 		/// <param name="prefab">The prefab's hash</param>
 		/// <returns>The wood, or -1 when it isn't a building piece</returns>
@@ -660,7 +673,7 @@ namespace VikingVillages
 			}
 			GameObject asset = ((ZNetScene.instance != null) ? ZNetScene.instance.GetPrefab(prefab) : null);
 			wood = -1;
-			if (asset != null && asset.GetComponent<WearNTear>() != null)
+			if (asset != null && asset.GetComponent<WearNTear>() != null && asset.GetComponent<Vagon>() == null && asset.GetComponent<Ship>() == null)
 			{
 				wood = 0;
 				Piece piece = asset.GetComponent<Piece>();

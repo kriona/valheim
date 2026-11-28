@@ -233,7 +233,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the cart a guard pulls, when it's loaded
+		/// Finds the cart a guard pulls, when it's loaded and still the vikings' (see VillageCarts.Claim)
 		/// </summary>
 		/// <param name="zdo">The guard's ZDO</param>
 		/// <returns>The cart, or null</returns>
@@ -241,7 +241,8 @@ namespace VikingVillages
 		{
 			ZDOID id = zdo.GetZDOID(CartKey);
 			GameObject found = ((!id.IsNone() && ZNetScene.instance != null) ? ZNetScene.instance.FindInstance(id) : null);
-			return((found != null) ? found.GetComponent<Vagon>() : null);
+			Vagon cart = ((found != null) ? found.GetComponent<Vagon>() : null);
+			return(VillageCarts.IsVikingCart(cart) ? cart : null);
 		}
 
 		/// <summary>

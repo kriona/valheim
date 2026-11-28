@@ -64,7 +64,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds the job pulling the village's cart into the village, for a viking that came home from a quest or the road
-		/// pulling it - until the cart stands in the village, or is gone
+		/// pulling it - until the cart stands in the village, is gone or a player took it
 		/// </summary>
 		/// <returns>The job, or null when it brought no cart home or the cart is home</returns>
 		private Job FindQuestCartWork()
@@ -91,7 +91,7 @@ namespace VikingVillages
 			ZNetView view = ((cartZdo != null && ZNetScene.instance != null) ? ZNetScene.instance.FindInstance(cartZdo) : null);
 			Vagon cart = ((view != null) ? view.GetComponent<Vagon>() : null);
 			bool home = (cart != null && village != null && (village.Contains(cart.transform.position) || village.InHouse(cart.transform.position, 0.5f)) && !CartHitch.IsHitched(cart, humanoid));
-			if (cart == null || village == null || home)
+			if (cart == null || village == null || home || !VillageCarts.IsVikingCart(cart))
 			{
 				zdo.Set(QuestCartKey, ZDOID.None);
 				return(null);

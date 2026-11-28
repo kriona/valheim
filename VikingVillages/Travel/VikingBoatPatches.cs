@@ -171,30 +171,47 @@ namespace VikingVillages
 	}
 
 	/// <summary>
-	/// Keeps a player from taking the helm of a vikings' boat - they ride along as a passenger
+	/// Keeps a player from taking the helm of a vikings' boat while a viking is near - they ride along as a passenger -
+	/// and makes it theirs when they take it with none near (see VikingVehicles)
 	/// </summary>
 	[HarmonyPatch(typeof(ShipControlls), nameof(ShipControlls.Interact))]
 	public static class VikingBoatHelmPatch
 	{
 		/// <summary>
-		/// Turns the player away from the helm of a vikings' boat
+		/// Turns the player away from the helm of a vikings' boat with a viking near, or gives it to them with none
 		/// </summary>
 		/// <param name="__instance">The helm</param>
 		/// <param name="character">Who's using it</param>
+		/// <param name="repeat">Whether the use key is held down</param>
 		/// <param name="__result">Whether it was used</param>
-		/// <returns>False to skip the game's own for a vikings' boat</returns>
-		private static bool Prefix(ShipControlls __instance, Humanoid character, ref bool __result)
+		/// <returns>False to skip the game's own while a viking is near</returns>
+		private static bool Prefix(ShipControlls __instance, Humanoid character, bool repeat, ref bool __result)
 		{
-			if (VikingBoat.Of(__instance.m_ship) == null)
+			Ship ship = __instance.m_ship;
+			Player player = character as Player;
+			if (repeat || player == null || !VikingVehicles.IsVikingShip(ship) || player.GetStandingOnShip() != ship || !__instance.InUseDistance(player))
 			{
 				return(true);
 			}
-			if (character != null)
+			if (VikingVehicles.Guarded(ship.m_nview))
 			{
-				character.Message(MessageHud.MessageType.Center, "A Viking has the helm");
+				player.Message(MessageHud.MessageType.Center, VikingVehicles.BoatRefusal);
+				__result = false;
+				return(false);
 			}
-			__result = false;
-			return(false);
+			VikingBoat boat = VikingBoat.Of(ship);
+			if (boat != null)
+			{
+				boat.Claim(player);
+			}
+			else
+			{
+				ship.m_nview.ClaimOwnership();
+				Plugin.Log.LogInfo("Boat: " + player.GetPlayerName() + " took a Vikings' ship at " + ship.transform.position.ToString("F0"));
+			}
+			VikingVehicles.SetCreator(ship.GetComponent<Piece>(), player);
+			VikingVehicles.Forget(ship.m_nview);
+			return(true);
 		}
 	}
 }

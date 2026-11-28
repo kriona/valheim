@@ -44,7 +44,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// On a cart, that the vikings put it up - from nothing, like their boats, so it drops nothing it's built from
-		/// when it breaks, and only vikings pull it or reach into it (see VikingCartDropPatch)
+		/// when it breaks (see VikingCartDropPatch), and a player only pulls it with no viking near enough to see, which
+		/// makes it theirs (see Claim)
 		/// </summary>
 		private static readonly int VikingKey = "kriona.VikingVillages.vikingCart".GetStableHashCode();
 
@@ -232,6 +233,29 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Makes a cart of the vikings' a player's, as they take it with no viking near (see VikingVehicles) - a cart like
+		/// any they built from then on, no village's, which the vikings leave alone, and which drops what it's built of
+		/// when it breaks. Its village, once it sees the cart isn't its own, builds another (see Check)
+		/// </summary>
+		/// <param name="cart">The cart</param>
+		/// <param name="player">Who takes it</param>
+		public static void Claim(Vagon cart, Player player)
+		{
+			ZNetView view = cart.m_nview;
+			if (view == null || !view.IsValid())
+			{
+				return;
+			}
+			view.ClaimOwnership();
+			ZDO zdo = view.GetZDO();
+			zdo.Set(VikingKey, false);
+			zdo.Set(VillageKey, Vector3.zero);
+			zdo.Set(UnloadKey, false);
+			VikingVehicles.SetCreator(cart.GetComponent<Piece>(), player);
+			Plugin.Log.LogInfo("Cart: " + player.GetPlayerName() + " took a Vikings' cart at " + cart.transform.position.ToString("F0"));
+		}
+
+		/// <summary>
 		/// Checks whether a cart belongs to a village
 		/// </summary>
 		/// <param name="cart">The cart's ZDO</param>
@@ -261,6 +285,14 @@ namespace VikingVillages
 			bool owner = village.IsOwner();
 			ZDOID id = village.Zdo.GetZDOID(CartKey);
 			bool recorded = !id.IsNone();
+			ZDO noted = (recorded ? ZDOMan.instance.GetZDO(id) : null);
+			if (owner && noted != null && !IsVillageCart(noted, village))
+			{
+				Plugin.Log.LogInfo("Cart: the cart of the village at " + village.Farm.ToString("F0") + " was taken by a player");
+				Forget(village);
+				id = ZDOID.None;
+				recorded = false;
+			}
 			foreach (Vagon cart in Vagon.m_instances)
 			{
 				ZDO zdo = ((cart != null && cart.m_nview != null && cart.m_nview.IsValid()) ? cart.m_nview.GetZDO() : null);

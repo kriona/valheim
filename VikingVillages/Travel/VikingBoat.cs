@@ -1080,10 +1080,16 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Sails the boat on the client that owns it - waiting for its crew and any player near, steering along its road,
-		/// and letting its crew off and breaking up at the far shore
+		/// and letting its crew off and breaking up at the far shore - and on every client, drops this once the boat is a
+		/// ship like any other
 		/// </summary>
 		private void Update()
 		{
+			if (Valid() && nview.GetZDO().GetString(GroupKey, "").Length == 0)
+			{
+				Destroy(this);
+				return;
+			}
 			if (!Valid() || !nview.IsOwner() || Ship == null || (Game.instance != null && Game.instance.IsShuttingDown()))
 			{
 				return;
@@ -1865,15 +1871,41 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Leaves the boat for the village its crew came to, once they're all off it - a ship like any other from then on,
-		/// as the village's own moored one is (see VillageShoreBoat): its sail down where it came in, no longer the
-		/// vikings', so a player can take the helm, and dropping what it's built from when it breaks
+		/// Leaves the boat for the village its crew came to, once they're all off it - a ship like the village's own moored
+		/// one from then on (see VillageShoreBoat): its sail down where it came in, no longer sailed by its crew, dropping
+		/// what it's built from when it breaks, and a player's once they take its helm with no viking near (see
+		/// VikingVehicles)
 		/// </summary>
 		private void LeaveBehind()
 		{
-			Hold();
 			Plugin.Log.LogInfo("Boat: " + Key + " was left at " + transform.position.ToString("F0") + " for the village its crew came to");
 			TestLog.Count("Boats", "left for a village");
+			Unmark();
+		}
+
+		/// <summary>
+		/// Gives the boat up to a player taking its helm with none of its vikings near (see VikingVehicles) - a ship like
+		/// any other from then on, the player's
+		/// </summary>
+		/// <param name="player">Who takes it</param>
+		public void Claim(Player player)
+		{
+			if (!Valid())
+			{
+				return;
+			}
+			nview.ClaimOwnership();
+			Plugin.Log.LogInfo("Boat: " + player.GetPlayerName() + " took " + Key + " at " + transform.position.ToString("F0"));
+			Unmark();
+		}
+
+		/// <summary>
+		/// Makes the boat a ship like any other, on its owner - its sail down, no longer the vikings' - and drops this
+		/// from it, which every other client drops too once it sees the boat has no group (see Update)
+		/// </summary>
+		private void Unmark()
+		{
+			Hold();
 			ZDO zdo = nview.GetZDO();
 			zdo.Set(GroupKey, "");
 			zdo.Set(CrewKey, "");

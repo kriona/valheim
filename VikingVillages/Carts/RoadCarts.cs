@@ -42,10 +42,11 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the cart a viking takes along on the road, when it's loaded
+		/// Finds the cart a viking takes along on the road, when it's loaded and still the vikings' (see
+		/// VillageCarts.Claim)
 		/// </summary>
 		/// <param name="viking">The viking's ZDO</param>
-		/// <returns>The cart, or null when it has none or it isn't loaded</returns>
+		/// <returns>The cart, or null when it has none, it isn't loaded or a player took it</returns>
 		public static Vagon Of(ZDO viking)
 		{
 			ZDOID id = viking.GetZDOID(CartKey);
@@ -55,7 +56,8 @@ namespace VikingVillages
 			}
 			ZDO cart = ZDOMan.instance.GetZDO(id);
 			ZNetView view = ((cart != null) ? ZNetScene.instance.FindInstance(cart) : null);
-			return((view != null) ? view.GetComponent<Vagon>() : null);
+			Vagon found = ((view != null) ? view.GetComponent<Vagon>() : null);
+			return(VillageCarts.IsVikingCart(found) ? found : null);
 		}
 
 		/// <summary>

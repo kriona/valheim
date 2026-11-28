@@ -1,0 +1,130 @@
+using System.Collections.Generic;
+using Kriona.Vikings;
+using Splatform;
+using UnityEngine;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// Keeps players from taking the vikings' carts and boats while a viking is near enough to see - a player can reach
+	/// into a vikings' cart any time, but only pulls it or takes a vikings' boat's helm with no PC or NPC viking within
+	/// GuardReach, and then it's theirs, the vikings' no longer (see VillageCarts.Claim and VikingBoat.Claim)
+	/// </summary>
+	/// <remarks>
+	/// A vikings' boat is one sailing with its crew (see VikingBoat), or any ship no player built, like a village's
+	/// own moored one (see VillageShoreBoat) - a player's ship always notes who built it
+	/// </remarks>
+	internal static class VikingVehicles
+	{
+		/// <summary>
+		/// How near a PC or NPC viking keeps a player from taking a vikings' cart or boat, in meters
+		/// </summary>
+		internal const float GuardReach = 100f;
+
+		/// <summary>
+		/// How long whether a viking is near a cart or boat is kept before it's looked at again, in seconds, since its
+		/// hover text asks every frame
+		/// </summary>
+		private const float LookInterval = 1f;
+
+		/// <summary>
+		/// What's shown to a player turned away
+		/// </summary>
+		internal const string CartRefusal = "The Vikings would see you take their cart";
+		internal const string BoatRefusal = "The Vikings would see you take their boat";
+
+		/// <summary>
+		/// Whether a viking was near each cart or boat as last looked at, and until when that's kept, in Time.time
+		/// seconds, by its ZDO
+		/// </summary>
+		private static readonly Dictionary<ZDOID, KeyValuePair<float, bool>> looks = new Dictionary<ZDOID, KeyValuePair<float, bool>>();
+
+		/// <summary>
+		/// Checks whether a PC or NPC viking stands within GuardReach of a cart or boat, looking again at most every
+		/// LookInterval seconds
+		/// </summary>
+		/// <param name="view">The cart's or boat's view</param>
+		/// <returns>True when one does</returns>
+		public static bool Guarded(ZNetView view)
+		{
+			if (view == null || !view.IsValid())
+			{
+				return(false);
+			}
+			ZDOID id = view.GetZDO().m_uid;
+			if (looks.TryGetValue(id, out KeyValuePair<float, bool> look) && Time.time < look.Key)
+			{
+				return(look.Value);
+			}
+			if (looks.Count > 64)
+			{
+				looks.Clear();
+			}
+			bool near = VikingNear(view.transform.position);
+			looks[id] = new KeyValuePair<float, bool>(Time.time + LookInterval, near);
+			return(near);
+		}
+
+		/// <summary>
+		/// Checks whether a PC or NPC viking stands within GuardReach of a point, among the vikings this client knows of
+		/// </summary>
+		/// <param name="position">The point</param>
+		/// <returns>True when one does</returns>
+		private static bool VikingNear(Vector3 position)
+		{
+			List<ZDO> zdos = new List<ZDO>();
+			VillageRespawn.ZdosNear(position, GuardReach, zdos);
+			foreach (ZDO zdo in zdos)
+			{
+				if (zdo != null && VikingCore.IsPlayerLikePrefab(zdo.GetPrefab()) && Vector3.Distance(zdo.GetPosition(), position) <= GuardReach)
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Forgets whether a viking is near a cart or boat once it's taken, so its hover text shows it as the player's
+		/// at once
+		/// </summary>
+		/// <param name="view">The cart's or boat's view</param>
+		public static void Forget(ZNetView view)
+		{
+			if (view != null && view.IsValid())
+			{
+				looks.Remove(view.GetZDO().m_uid);
+			}
+		}
+
+		/// <summary>
+		/// Checks whether a ship is the vikings' - one sailing with its crew, or one no player built
+		/// </summary>
+		/// <param name="ship">The ship</param>
+		/// <returns>True when it is</returns>
+		public static bool IsVikingShip(Ship ship)
+		{
+			ZNetView view = ((ship != null) ? ship.m_nview : null);
+			if (view == null || !view.IsValid())
+			{
+				return(false);
+			}
+			ZDO zdo = view.GetZDO();
+			return(zdo.GetString(VikingBoat.GroupKey, "").Length > 0 || zdo.GetLong(ZDOVars.s_creator, 0L) == 0L);
+		}
+
+		/// <summary>
+		/// Notes a player as who built a cart or boat they took, the way the game notes who places a piece (see
+		/// Player.PlacePiece) - so it drops what it's built of when it breaks, and no village counts it as its own
+		/// </summary>
+		/// <param name="piece">The cart's or boat's piece, owned by this client</param>
+		/// <param name="player">The player</param>
+		public static void SetCreator(Piece piece, Player player)
+		{
+			if (piece != null && player != null)
+			{
+				piece.SetCreator(player.GetPlayerID(), PlatformManager.DistributionPlatform.LocalUser.PlatformUserID);
+			}
+		}
+	}
+}

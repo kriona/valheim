@@ -9,9 +9,10 @@ namespace VikingVillages
 	/// sea - put there once, the first time the village is set up, where VillageBoatSite finds room for it
 	/// </summary>
 	/// <remarks>
-	/// It's a ship like any other, no player's and not one of the village's pieces, so the vikings neither sail it nor
-	/// build it back, and it drops what it's built from when it breaks - a third of it, as the game drops from any piece
-	/// no player built (see Piece.DropResources). The ground is read from the loaded terrain where it's loaded, so the
+	/// It's no player's and not one of the village's pieces, so the vikings don't build it back, and it drops what it's
+	/// built from when it breaks - a third of it, as the game drops from any piece no player built (see
+	/// Piece.DropResources). A player takes its helm only with no viking near, which makes it theirs (see
+	/// VikingVehicles). The ground is read from the loaded terrain where it's loaded, so the
 	/// ground a village raised out of the water counts, and from the world's plan past that. Its spot can be past the
 	/// village's edge, so once the zone the spot is in has loaded, the spot is looked for again with that zone's terrain,
 	/// and the boat is put there when its zone is loaded too
