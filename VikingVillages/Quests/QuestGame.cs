@@ -320,7 +320,8 @@ namespace VikingVillages
 				record.Plans[i].Tool = tool.m_dropPrefab.name;
 			}
 			int units = QuestSim.CarryUnits(spaces, WeightOf(record.Item), StackOf(record.Item));
-			float unitHealth = HealthPerUnit(source.ToolTarget, record.Item);
+			string target = TargetOf(record, source);
+			float unitHealth = HealthPerUnit(target, record.Item);
 			GatherResult result = QuestSim.Gather(units, unitHealth, tools, QuestSim.SwingSeconds, Game.m_durabilityRate);
 			if (result.Seconds > most && result.Units > 1)
 			{
@@ -335,8 +336,28 @@ namespace VikingVillages
 				plan.Hits = result.Hits[t];
 			}
 			QuestSim.Add(found, record.Item, Scale(record.Item, result.Units));
-			AddTreeLoot(source.ToolTarget, record, result.Units, found);
+			AddTreeLoot(target, record, result.Units, found);
 			return(result.Seconds);
+		}
+
+		/// <summary>
+		/// Gets the rock or tree a quest mines or cuts for its item - for cutting trees, the commonest tree growing in the
+		/// quest's biome that drops the item and that the quest's axes cut (see TreeGrowth.TreeFor), so what the trees
+		/// give besides it is theirs, like a fir's resin; otherwise, or when the game's trees aren't known, the one its
+		/// way of getting the item names
+		/// </summary>
+		/// <param name="record">The quest, its biome filled in</param>
+		/// <param name="source">The way the quest gets its item</param>
+		/// <returns>The rock's or tree's prefab name, or null</returns>
+		private static string TargetOf(QuestRecord record, ResourceSource source)
+		{
+			if (record.Kind != QuestKind.ChopTrees)
+			{
+				return(source.ToolTarget);
+			}
+			string tree = TreeGrowth.TreeFor(record.Item, record.QuestBiome, source.ToolTier) ?? source.ToolTarget;
+			Plugin.Log.LogInfo("Quest: " + record.Kind + " for " + record.Item + " cuts " + tree + " in " + VikingGear.Get(record.QuestBiome).Biome);
+			return(tree);
 		}
 
 		/// <summary>
