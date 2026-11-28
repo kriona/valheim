@@ -139,8 +139,8 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Walks to where it rests and lies or sits down, keeps its bed claimed through the night, and gets up once
-			/// the night is over - sitting on its home's floor only once it's inside, and going back to its spot when
-			/// it's pushed off it
+			/// the night is over - sitting on its home's floor only once it's inside, or by the fire with no house of the
+			/// village standing, and going back to its spot when it's pushed off it
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once it's up in the morning</returns>
@@ -221,9 +221,10 @@ namespace VikingVillages
 						}
 						bed = null;
 						chair = null;
+						// With no house of the village standing, it rests out by the fire instead
 						if (!hasHouse)
 						{
-							hasSpot = false;
+							spot = life.village.RallyPoint();
 							return(false);
 						}
 						if (!Inside())
@@ -232,7 +233,8 @@ namespace VikingVillages
 							return(false);
 						}
 					}
-					if (bed == null && chair == null && !Inside())
+					// One resting out by the fire, with no house standing, settles wherever it got to
+					if (bed == null && chair == null && hasHouse && !Inside())
 					{
 						// Its way in was blocked, or its spot is just past a wall from where it stands
 						floorTries++;
