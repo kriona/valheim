@@ -100,7 +100,7 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Crafts the item - getting what it takes besides wood from the village's chests and its wood, then working
-			/// at the station
+			/// at the station - as many as its recipe makes
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <param name="got">Set to the item once it's crafted, or null</param>
@@ -132,7 +132,8 @@ namespace VikingVillages
 						return(true);
 					}
 					life.UseWood(craft.Wood);
-					got = ((craft.Upgrade != null) ? life.UpgradeGear(craft) : life.humanoid.GetInventory().AddItem(craft.Prefab, 1, 1, 0, 0L, "", false));
+					// A recipe that makes several, like nails, gives them all, the way it does a player
+					got = ((craft.Upgrade != null) ? life.UpgradeGear(craft) : life.humanoid.GetInventory().AddItem(craft.Prefab, Mathf.Max(1, craft.Batch), 1, 0, 0L, "", false));
 					if (got != null && craft.Upgrade == null)
 					{
 						TestLog.Count("Crafted", TestLog.ItemName(got));
