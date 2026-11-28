@@ -218,6 +218,7 @@ namespace CreatureMarker
 			{
 				RaiseBuildMenu(Hud.instance);
 			}
+			SortBuildMenu();
 			int used = 0;
 			shown.Clear();
 			shownKeys.Clear();
@@ -535,6 +536,31 @@ namespace CreatureMarker
 		}
 
 		/// <summary>
+		/// Sorts each open window of the build menu above the markers again when its canvas has lost its sorting
+		/// </summary>
+		/// <remarks>
+		/// The windows are closed when their canvases are added, and Unity drops the override sorting a nested canvas
+		/// was given while inactive once it is shown, which leaves the window sorted with the HUD, below the markers. A
+		/// value set while the canvas is shown keeps
+		/// </remarks>
+		private void SortBuildMenu()
+		{
+			foreach (Component part in buildMenuParts)
+			{
+				Canvas canvas = part as Canvas;
+				if (canvas == null || !canvas.isActiveAndEnabled)
+				{
+					continue;
+				}
+				if (!canvas.overrideSorting || canvas.sortingOrder != BuildMenuSortingOrder)
+				{
+					canvas.overrideSorting = true;
+					canvas.sortingOrder = BuildMenuSortingOrder;
+				}
+			}
+		}
+
+		/// <summary>
 		/// Whether the game's black loading screen is shown, as it is while teleporting, sleeping or dead
 		/// </summary>
 		/// <remarks>
@@ -657,7 +683,7 @@ namespace CreatureMarker
 		/// the top of the screen
 		/// </remarks>
 		/// <param name="enemyHud">The enemy HUD</param>
-		/// <param name="source">The marked Character, Trader, Petable, Fish, RandomFlyingBird, Leviathan, Odin, Raven, Valkyrie, ItemDrop, TeleportWorld, TombStone or Teleport</param>
+		/// <param name="source">The marked Character, Trader, Petable, Fish, RandomFlyingBird, Leviathan, Odin, Raven, Valkyrie, SpawnArea, ItemDrop, TeleportWorld, TombStone or Teleport</param>
 		/// <returns>The height, or -1 when the game isn't showing a name above the target</returns>
 		private float GetGameHudHeight(EnemyHud enemyHud, Object source)
 		{
@@ -698,7 +724,7 @@ namespace CreatureMarker
 		/// The screen rectangle of the speech bubble the game shows over a target that is talking, like a trader
 		/// greeting the player
 		/// </summary>
-		/// <param name="source">The marked Character, Trader, Petable, Fish, RandomFlyingBird, Leviathan, Odin, Raven, Valkyrie, ItemDrop, TeleportWorld, TombStone or Teleport</param>
+		/// <param name="source">The marked Character, Trader, Petable, Fish, RandomFlyingBird, Leviathan, Odin, Raven, Valkyrie, SpawnArea, ItemDrop, TeleportWorld, TombStone or Teleport</param>
 		/// <returns>The bubble's rectangle in screen pixels, or null when the target has no bubble showing</returns>
 		private Rect? GetDialogRect(Object source)
 		{

@@ -1,12 +1,13 @@
 # Creature Marker
 
-Puts a colored arrow above nearby creatures, traders, fish, birds, leviathans, other players, items on the ground, portals, tombstones, dungeon entrances and map pings. Creatures that are off-screen get an arrow pinned to the edge of the screen, pointing toward them, and only creatures higher up than you get one in the top half of the screen.
+Puts a colored arrow above nearby creatures, traders, fish, birds, leviathans, other players, monster spawners, items on the ground, portals, tombstones, dungeon entrances and map pings. Creatures that are off-screen get an arrow pinned to the edge of the screen, pointing toward them, and only creatures higher up than you get one in the top half of the screen.
 
 - Separate colors for passive creatures, hostile creatures, creatures that are targeting you, bosses, fish, traders, leviathans and your tamed pets
 - A red ! after the name of a creature that leaves you alone until provoked, or beside its arrow when it has no label, like the Dvergr, once it's been provoked - including other mods' friendly creatures that the game provokes the same way, like Viking Villages' PC Vikings
 - Marks traders like Haldor, Hildir and the Bog Witch, and their pets like Halstein, including through portals with [PortalPreview](#portalpreview)
 - Marks leviathans and lava leviathans, so they're easy to find when you want their chitin or flametal ore
 - Marks other players who are sharing their position on the map, unless they're sneaking
+- Marks the spawners that keep bringing out monsters, like greydwarf nests, body piles and bone piles, along with the hostile creatures, so you can find them and destroy them
 - Can mark every item lying on the ground, so dropped loot is easy to spot, with items of the same kind lying together farther off sharing one marker, like "Wood (x5)"
 - Can mark every portal, labeled with its tag, so you can find your way back to the one you came through
 - Marks tombstones, labeled with whose they are, so you can find your way back to your things after dying
@@ -54,7 +55,7 @@ Support for Portal Preview ([Nexus](https://www.nexusmods.com/valheim/mods/3977)
 | Show Distance | false | Shows the creature's distance with its marker |
 | Show Level | false | Shows a ⭐ for each of a creature's stars, and a fish's level like Perch[3], after the name. Creatures without stars and level 1 fish show nothing |
 | Passive Color | #40D940 | Marker color for creatures that won't attack you, including birds |
-| Hostile Color | #FFD91A | Marker color for creatures that will |
+| Hostile Color | #FFD91A | Marker color for creatures that will, and for spawners like greydwarf nests and body piles |
 | Angry Color | #FF801A | Marker color for hostile creatures that are targeting you - see [Multiplayer](#multiplayer) |
 | Boss Color | #FF3333 | Marker color for bosses |
 | Fish Color | #33CCFF | Marker color for fish |
@@ -67,7 +68,7 @@ Support for Portal Preview ([Nexus](https://www.nexusmods.com/valheim/mods/3977)
 | Tombstone Color | #BBB | Marker color for tombstones |
 | Dungeon Color | #C49A6C | Marker color for dungeon entrances and exits |
 | All Passive Creatures | false | Marks every creature that won't attack you, including traders and their pets |
-| All Hostile Creatures | true | Marks every creature that will attack you |
+| All Hostile Creatures | true | Marks every creature that will attack you, and every spawner that brings them out, like a greydwarf nest, body pile or bone pile, named as the game names it when you hover over it |
 | All Fish | false | Marks every fish |
 | All Birds | false | Marks every bird |
 | All Leviathans | true | Marks every leviathan and lava leviathan. A leviathan's marker goes away once it starts diving after being hit |
@@ -77,10 +78,10 @@ Support for Portal Preview ([Nexus](https://www.nexusmods.com/valheim/mods/3977)
 | All Portals | false | Marks every portal. Its name is the portal's tag, or the kind of portal when it has no tag |
 | All Tombstones | true | Marks every tombstone, yours and other players'. Its name is the name of the player who died there |
 | All Dungeons | true | Marks the entrance of every dungeon, like a burial chamber, troll cave or sunken crypt, named after the dungeon, and its exit while you're inside |
-| Min Creature Level | 0 | Lowest level a creature needs to get a marker, which is its number of stars (0 - 9). 0 marks every creature, and 1 marks only creatures with stars. Traders, their pets and leviathans aren't affected |
+| Min Creature Level | 0 | Lowest level a creature needs to get a marker, which is its number of stars (0 - 9). 0 marks every creature, and 1 marks only creatures with stars. Traders, their pets, leviathans and spawners aren't affected |
 | Min Fish Level | 1 | Lowest level a fish needs to get a marker (1 - 5). 1 marks fish of every level |
 
-Every creature, trader, fish, bird and leviathan also gets its own line, `Prefab = inherit/true/false ## Name`. `inherit` follows the All switches, while `true` or `false` always shows or hides that one's marker. A trader's pet, like Halstein, gets its line the first time you come near it.
+Every creature, trader, fish, bird, leviathan and spawner also gets its own line, `Prefab = inherit/true/false ## Name`. `inherit` follows the All switches, while `true` or `false` always shows or hides that one's marker. A trader's pet, like Halstein, gets its line the first time you come near it.
 
 Colors can be `#RRGGBB` or a color name like `red`, `yellow`, `green`, `cyan` or `magenta`.
 

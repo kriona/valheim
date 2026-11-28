@@ -2,8 +2,9 @@
 
 ## 1.12.0
 - Mark dungeon entrances, like burial chambers, troll caves, sunken crypts, frost caves and infested mines, with the All Dungeons switch, on by default, and the Dungeon Color setting, default #C49A6C (tan). The name is the dungeon's, and inside a dungeon its exit is marked too
-- Mark tombstones, with the All Tombstones switch, on by default, and the Tombstone Color setting, default 
-- Mark map pings in the game's ping color, and shouts like the "I have arrived!" a player sends when they join in the game's yellow, for as long as the game shows them, whatever Max Distance is. The arrow sits above the game's own text, which moves behind the arrow when it's pinned to the screen edge, and the label leaves out the name since that text shows who sent it#BBB (light gray). The name is the player who died there
+- Mark spawners that keep bringing out monsters, like greydwarf nests, body piles and bone piles, in Hostile Color along with the hostile creatures, following All Hostile Creatures, with a line of their own for each kind. The name is the one the game shows when you hover over it
+- Mark tombstones, with the All Tombstones switch, on by default, and the Tombstone Color setting, default #BBB (light gray). The name is the player who died there
+- Mark map pings in the game's ping color, and shouts like the "I have arrived!" a player sends when they join in the game's yellow, for as long as the game shows them, whatever Max Distance is. The arrow sits above the game's own text, which moves behind the arrow when it's pinned to the screen edge, and the label leaves out the name since that text shows who sent it
 - A creature that leaves you alone until provoked, like the Dvergr, gets a red ! after its name once it's been provoked, or beside its arrow while its label shows nothing
 - Markers are drawn behind the hammer's build menu, which they showed through
 - With Zombie Apocalypse installed, zombie animals like deer and hares are now marked as hostile creatures, and turn to Angry Color when they're after you

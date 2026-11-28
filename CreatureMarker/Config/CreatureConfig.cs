@@ -125,7 +125,7 @@ namespace CreatureMarker
 		{
 			"",
 			"## All Passive Creatures marks every creature that won't attack you, including traders and their pets",
-			"## All Hostile Creatures marks every creature that will attack you",
+			"## All Hostile Creatures marks every creature that will attack you, and the spawners that bring them out, like greydwarf nests and body piles",
 			"## All Fish marks every fish",
 			"## All Birds marks every bird",
 			"## All Leviathans marks every leviathan",
@@ -136,7 +136,7 @@ namespace CreatureMarker
 		private static readonly string[] creatureLinesHeader =
 		{
 			"",
-			"## Each creature, trader, pet, fish, bird and leviathan line is: Prefab = inherit/true/false ## Name in game",
+			"## Each creature, trader, pet, fish, bird, leviathan and spawner line is: Prefab = inherit/true/false ## Name in game",
 			"## inherit follows the All switches, while true or false always shows or hides that one's marker",
 			"",
 		};
@@ -152,7 +152,7 @@ namespace CreatureMarker
 		private static readonly string itemGroupDistanceNote = "Meters beyond which items of the same kind lying within " + ItemGroups.Reach.ToString(CultureInfo.InvariantCulture) + " meters of each other share one marker, like Wood (x5), from 0 (never grouped) to " + MaxMaxDistance + ", default " + DefaultItemGroupDistance;
 		private static readonly string bobHeightNote ="Pixels an on-screen arrow bobs up and down, from 0 (disables bobbing) to " + MaxBobHeight + ", default " + DefaultBobHeight;
 		private static readonly string passiveColorNote = "Creatures that won't attack you, including birds, default " + DefaultPassiveColor;
-		private static readonly string hostileColorNote = "Creatures that will attack you, default " + DefaultHostileColor;
+		private static readonly string hostileColorNote = "Creatures that will attack you, and spawners like greydwarf nests and body piles, default " + DefaultHostileColor;
 		private static readonly string angryColorNote = "Hostile creatures that are after you right now, default " + DefaultAngryColor;
 		private static readonly string bossColorNote = "Bosses, default " + DefaultBossColor;
 		private static readonly string fishColorNote = "Fish, default " + DefaultFishColor;
@@ -164,7 +164,7 @@ namespace CreatureMarker
 		private static readonly string portalColorNote = "Portals, default " + DefaultPortalColor;
 		private static readonly string tombstoneColorNote = "Tombstones, default " + DefaultTombstoneColor;
 		private static readonly string dungeonColorNote = "Dungeon entrances and exits, default " + DefaultDungeonColor;
-		private static readonly string minCreatureLevelNote = "Lowest level a creature needs to get a marker, which is its number of stars, from 0 (every creature) to " + MaxMinCreatureLevel + ", default " + DefaultMinCreatureLevel + ", traders, their pets, birds and leviathans aren't affected";
+		private static readonly string minCreatureLevelNote = "Lowest level a creature needs to get a marker, which is its number of stars, from 0 (every creature) to " + MaxMinCreatureLevel + ", default " + DefaultMinCreatureLevel + ", traders, their pets, birds, leviathans and spawners aren't affected";
 		private static readonly string minFishLevelNote ="Lowest level a fish needs to get a marker, even when its own line is true, from 1 (every fish) to " + MaxMinFishLevel + ", default " + DefaultMinFishLevel;
 
 		/// <summary>
@@ -456,8 +456,8 @@ namespace CreatureMarker
 
 		/// <summary>
 		/// Reads the config file, adds any prefabs with a Character component other than the player, a Trader, a
-		/// Petable, a Fish, a RandomFlyingBird, a Leviathan, an Odin or a Valkyrie component, and the traders and pets
-		/// seen in the world, and writes it back
+		/// Petable, a Fish, a RandomFlyingBird, a Leviathan, an Odin, a Valkyrie or a SpawnArea component, and the
+		/// traders and pets seen in the world, and writes it back
 		/// </summary>
 		/// <param name="scene">The scene holding the prefab list</param>
 		public static void Load(ZNetScene scene)
@@ -513,6 +513,11 @@ namespace CreatureMarker
 				if (prefab.GetComponent<RandomFlyingBird>() != null || prefab.GetComponent<Leviathan>() != null || prefab.GetComponent<Odin>() != null || prefab.GetComponent<Valkyrie>() != null)
 				{
 					names[prefab.name] = GetDisplayName(GetPrefabNameToken(prefab.name));
+					continue;
+				}
+				if (prefab.GetComponent<SpawnArea>() != null)
+				{
+					names[prefab.name] = GetDisplayName(GetSpawnerNameToken(prefab));
 				}
 			}
 			foreach (KeyValuePair<string, string> npc in npcNames)
@@ -617,7 +622,7 @@ namespace CreatureMarker
 			tombstoneColorEntry = BindSetting(ColorsSection, TombstoneColorKey, ParseColor(DefaultTombstoneColor, Color.gray), tombstoneColorNote, null, order--);
 			dungeonColorEntry = BindSetting(ColorsSection, DungeonColorKey, ParseColor(DefaultDungeonColor, Color.yellow), dungeonColorNote, null, order--);
 			allPassiveEntry = BindSetting(CreaturesSection, AllPassiveKey, false, "Mark every creature that won't attack you, including traders and their pets", null, order--);
-			allHostileEntry = BindSetting(CreaturesSection, AllHostileKey, true, "Mark every creature that will attack you", null, order--);
+			allHostileEntry = BindSetting(CreaturesSection, AllHostileKey, true, "Mark every creature that will attack you, and the spawners that bring them out, like greydwarf nests and body piles", null, order--);
 			allFishEntry = BindSetting(CreaturesSection, AllFishKey, false, "Mark every fish", null, order--);
 			allBirdsEntry = BindSetting(CreaturesSection, AllBirdsKey, false, "Mark every bird", null, order--);
 			allLeviathansEntry = BindSetting(CreaturesSection, AllLeviathansKey, true, "Mark every leviathan", null, order--);
@@ -771,9 +776,9 @@ namespace CreatureMarker
 		/// Fills the list with the living marked creatures, the other players sharing their position who aren't
 		/// sneaking, the marked traders, pets, Oden and Valkyries, the marked ravens while they are landed, the marked
 		/// traders and pets seen through PortalPreview's portal views, the marked fish and birds, the marked leviathans
-		/// that haven't started diving, the items lying on the ground when Items On Ground is on, the portals when All
-		/// Portals is on, the tombstones when All Tombstones is on and the dungeon entrances and exits when All Dungeons is
-		/// on, within Max Distance of the player, and the map pings and shouts the game shows in the world
+		/// that haven't started diving, the marked spawners, the items lying on the ground when Items On Ground is on, the
+		/// portals when All Portals is on, the tombstones when All Tombstones is on and the dungeon entrances and exits when
+		/// All Dungeons is on, within Max Distance of the player, and the map pings and shouts the game shows in the world
 		/// </summary>
 		/// <param name="player">The local player</param>
 		/// <param name="marked">The list to fill, cleared first</param>
@@ -941,6 +946,7 @@ namespace CreatureMarker
 				target.color = passiveColor;
 				marked.Add(target);
 			}
+			GetMarkedSpawners(playerPosition, maxDistanceSquared, marked);
 			if (itemsOnGround)
 			{
 				GetMarkedItems(playerPosition, maxDistanceSquared, marked);
@@ -990,6 +996,42 @@ namespace CreatureMarker
 				target.nameToken = text.m_name;
 				target.level = 1;
 				target.color = ((text.m_type == Talker.Type.Ping) ? pingColor : shoutColor);
+				marked.Add(target);
+			}
+		}
+
+		/// <summary>
+		/// Adds the marked spawners within Max Distance of the player to the list, like greydwarf nests and body piles,
+		/// which follow All Hostile Creatures and have Hostile Color since they bring out monsters
+		/// </summary>
+		/// <param name="playerPosition">The local player's position</param>
+		/// <param name="maxDistanceSquared">Max Distance squared</param>
+		/// <param name="marked">The list to add to</param>
+		private static void GetMarkedSpawners(Vector3 playerPosition, float maxDistanceSquared, List<Target> marked)
+		{
+			foreach (WorldSpawner spawner in SpawnerList.Get())
+			{
+				SpawnArea source = spawner.source;
+				if (source.m_nview == null || !source.m_nview.IsValid())
+				{
+					continue;
+				}
+				Vector3 position = source.transform.position;
+				if (Vector3.SqrMagnitude(position - playerPosition) > maxDistanceSquared)
+				{
+					continue;
+				}
+				if (!IsMarked(source.m_nview, allHostile))
+				{
+					continue;
+				}
+				Target target = new Target();
+				target.source = source;
+				target.position = position;
+				target.top = position + Vector3.up * spawner.GetHeight();
+				target.nameToken = spawner.GetNameToken();
+				target.level = 1;
+				target.color = hostileColor;
 				marked.Add(target);
 			}
 		}
@@ -1203,6 +1245,21 @@ namespace CreatureMarker
 				builder.Append(c);
 			}
 			return(builder.ToString().Trim());
+		}
+
+		/// <summary>
+		/// The name token of a spawner, from the hover text the game shows over it, like "$enemy_draugrspawner"
+		/// </summary>
+		/// <param name="spawner">The spawner's prefab or object in the world</param>
+		/// <returns>The name token, or the prefab name split into words when it has no hover text</returns>
+		public static string GetSpawnerNameToken(GameObject spawner)
+		{
+			HoverText hoverText = spawner.GetComponentInParent<HoverText>();
+			if (hoverText != null && !string.IsNullOrEmpty(hoverText.m_text))
+			{
+				return(hoverText.m_text);
+			}
+			return(GetPrefabNameToken(Utils.GetPrefabName(spawner)));
 		}
 
 		/// <summary>
