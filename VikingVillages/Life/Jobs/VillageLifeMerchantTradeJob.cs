@@ -521,18 +521,24 @@ namespace VikingVillages
 					{
 						continue;
 					}
+					// The game's own copy of an item has no prefab set, which carrying it needs (see ItemOf)
+					ItemDrop.ItemData template = ItemOf(buy.Key);
+					if (template == null)
+					{
+						continue;
+					}
 					int sets = Mathf.Min(buy.Value, purse / Mathf.Max(1, ware.Price));
-					int room = CarryRoom(ware.Item, CarryLoot);
+					int room = CarryRoom(template, CarryLoot);
 					sets = Mathf.Min(sets, room / ware.Set);
 					if (sets <= 0 || !TraderTrade.ChangeStock(merchantZdo, buy.Key, -sets * ware.Set))
 					{
 						continue;
 					}
 					purse -= sets * ware.Price;
-					int carried = Carry(ware.Item, sets * ware.Set, CarryLoot);
+					int carried = Carry(template, sets * ware.Set, CarryLoot);
 					bought += carried;
 					trinkets = (trinkets || buy.Key == VikingGear.CircletPrefab || buy.Key == VikingUpgrades.BeltPrefab);
-					TestLog.Count("Bought from merchants", TestLog.ItemName(ware.Item), carried);
+					TestLog.Count("Bought from merchants", TestLog.ItemName(template), carried);
 				}
 			}
 			if (purse > 0 && coin != null)
