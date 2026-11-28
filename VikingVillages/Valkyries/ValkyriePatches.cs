@@ -273,8 +273,9 @@ namespace VikingVillages
 	}
 
 	/// <summary>
-	/// Puts a valkyrie's top at her head rather than at the top of her body's capsule, which reaches far above her, so
-	/// her health bar and other mods' markers sit just over her head (see ValkyrieFlight.TopPoint)
+	/// Puts a valkyrie's top at her head rather than at the top of her body's capsule, which stands straight up over
+	/// where the game puts her while her head reaches out ahead of it as she flies, so her health bar, other mods'
+	/// markers and what monsters look at to strike her go just over her head (see ValkyrieFlight.TopPoint)
 	/// </summary>
 	[HarmonyPatch(typeof(Character), nameof(Character.GetTopPoint))]
 	internal static class ValkyrieTopPointPatch

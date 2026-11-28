@@ -418,8 +418,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Places her saddle again when her size changes (see PlaceSaddle), then holds her pelvis while the landing clip shows, stretches her wings now and then as she stands about (see Stretch), waves a wing back to a player (see Wave), rocks her body and swings her legs as she waddles, blends her
-		/// into an attack's pose while the game has her attack (see ValkyrieAttackPose) and keeps her rider sitting
-		/// upright, after her clips have posed her
+		/// into an attack's pose while the game has her attack (see ValkyrieAttackPose), stands her on the ground, fits her
+		/// body's capsule to her pose (see ValkyrieFlight.FitBody) and keeps her rider sitting upright, after her clips
+		/// have posed her
 		/// </summary>
 		private void LateUpdate()
 		{
@@ -449,6 +450,7 @@ namespace VikingVillages
 				attackPose.Apply(attackShare);
 			}
 			StandOnGround();
+			flight.FitBody();
 			if (seat != null)
 			{
 				Vector3 forward = character.transform.forward;

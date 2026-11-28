@@ -231,6 +231,16 @@ namespace VikingVillages.Tests
 		}
 
 		[Fact]
+		public void HerBodyReachesTheTopOfHerHead()
+		{
+			Assert.Equal(6.4f, ValkyrieMotion.BodyHeight(6.4f, 1.414f, 8.5f), 4);
+			// Never shorter than it's wide, nor taller than her prefab made it
+			Assert.Equal(2.828f, ValkyrieMotion.BodyHeight(1f, 1.414f, 8.5f), 4);
+			Assert.Equal(8.5f, ValkyrieMotion.BodyHeight(12f, 1.414f, 8.5f), 4);
+			Assert.Equal(2.828f, ValkyrieMotion.BodyHeight(5f, 1.414f, 2f), 4);
+		}
+
+		[Fact]
 		public void StandingStillShesNeitherRockedNorSwung()
 		{
 			Assert.Equal(0f, ValkyrieMotion.Roll(1f, 0f));

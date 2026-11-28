@@ -130,6 +130,14 @@ namespace VikingVillages
 		private const float HeadTop = 0.6f;
 
 		/// <summary>
+		/// Her body's capsule, the height her prefab made it, and how much the height she fits has to change by before the
+		/// capsule's made that tall, in meters at size 1 (see FitBody)
+		/// </summary>
+		private CapsuleCollider body;
+		private float fullHeight;
+		private const float FitTolerance = 0.05f;
+
+		/// <summary>
 		/// Finds her parts
 		/// </summary>
 		private void Awake()
@@ -144,6 +152,8 @@ namespace VikingVillages
 			// The hidden Fallen Valkyrie skeleton has a head bone too, so it's looked for under her own model
 			ValkyrieModel model = GetComponentInChildren<ValkyrieModel>(true);
 			head = ((model != null) ? Utils.FindChild(model.transform, "head") : null);
+			body = GetComponent<CapsuleCollider>();
+			fullHeight = ((body != null) ? body.height : 0f);
 		}
 
 		/// <summary>
@@ -156,8 +166,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The top of her head as she's posed, where the game's health bar and other mods' markers go - her body's capsule
-		/// reaches far above it
+		/// The top of her head as she's posed, where the game's health bar and other mods' markers go and what monsters
+		/// look at to strike her
 		/// </summary>
 		/// <param name="capsuleTop">The top of her body's capsule, used when her head bone is missing</param>
 		/// <returns>The point just above her head</returns>
@@ -168,6 +178,33 @@ namespace VikingVillages
 				return(capsuleTop);
 			}
 			return(head.position + Vector3.up * (HeadTop * transform.lossyScale.y));
+		}
+
+		/// <summary>
+		/// Fits her body's capsule to her as she's posed, from where the game puts her up to the top of her head (see
+		/// ValkyrieMotion.BodyHeight), so what's struck at the air above her head misses her, with her eyes near its top -
+		/// call it each frame once her model is posed, on every client, since each poses her and checks its own hits
+		/// </summary>
+		public void FitBody()
+		{
+			if (head == null || body == null)
+			{
+				return;
+			}
+			float headTop = transform.InverseTransformPoint(TopPoint(head.position)).y;
+			float height = ValkyrieMotion.BodyHeight(headTop, body.radius, fullHeight);
+			if (Mathf.Abs(height - body.height) < FitTolerance)
+			{
+				return;
+			}
+			body.height = height;
+			body.center = new Vector3(body.center.x, height / 2f, body.center.z);
+			if (character.m_eye != null)
+			{
+				Vector3 eye = character.m_eye.localPosition;
+				eye.y = height * ValkyrieMotion.EyeShare;
+				character.m_eye.localPosition = eye;
+			}
 		}
 
 		/// <summary>

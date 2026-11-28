@@ -287,6 +287,25 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How far up her eyes sit in her body's capsule, as a share of its height
+		/// </summary>
+		public const float EyeShare = 0.9f;
+
+		/// <summary>
+		/// How tall her body's capsule is made to fit her as she's posed - up to the top of her head, but never shorter
+		/// than it's wide, nor taller than her prefab made it
+		/// </summary>
+		/// <param name="headTop">How far above where the game puts her the top of her head is, in her body's space</param>
+		/// <param name="radius">The capsule's radius</param>
+		/// <param name="most">The capsule's height as her prefab made it</param>
+		/// <returns>Its height</returns>
+		public static float BodyHeight(float headTop, float radius, float most)
+		{
+			float least = radius * 2f;
+			return(Mathf.Clamp(headTop, least, Mathf.Max(least, most)));
+		}
+
+		/// <summary>
 		/// The landing clip's time her landing shows, a while after it began
 		/// </summary>
 		/// <param name="elapsed">Seconds since she landed</param>

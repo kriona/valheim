@@ -130,6 +130,7 @@ Any valkyrie in a village roosts on its roofs rather than standing about on the 
 - Striking with her claws on the ground, she keeps her feet planted and rears back only a little
 - She goes after the enemies that can strike her in the air first - the nearest she can see, within her 15 meters, with an attack that throws or shoots, like an archer or a fuling shaman, or a player holding a bow, crossbow, staff or spear - and only then the nearest of the rest. Greydwarves' thrown stones hurt her too little to count
 - She's immune to spirit damage and never staggers, resists lightning, and takes fire and poison like any other damage. Chopping and mining don't hurt her
+- Blows and shots only land on her up to the top of her head, however she stands or flies - what strikes at the air over her head misses her
 - She dies with a cry and falls limp from where she was. Her body lies 5 seconds, then vanishes in a burst of smoke, dropping 2-4 Celestial Feathers
 - With [Zombie Apocalypse](https://thunderstore.io/c/valheim/p/Kriona/ZombieApocalypse/), a valkyrie who rises from her body comes back as a Zombie Valkyrie - a zombie Fallen Valkyrie, with its body, its fighting and its attacks - by Zombie Apocalypse's rules for any slain creature. Her body stays until she's up, never vanishing in smoke, and a tamed valkyrie rises only with its `TamedCreaturesRise` on
 

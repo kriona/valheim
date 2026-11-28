@@ -469,7 +469,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Sizes her body's capsule to the end credits valkyrie's, as wide and reaching as high, but standing on the
 		/// ground where the game puts her - that capsule reaches below her feet into the stone she stands on - with her
-		/// eyes near its top
+		/// eyes near its top. That's the tallest it's ever made, since once she's posed it's fitted down to the top of her
+		/// head (see ValkyrieFlight.FitBody)
 		/// </summary>
 		/// <param name="valkyrie">The prefab</param>
 		/// <param name="endAnimator">The end credits valkyrie's animator, whose capsule fits her standing</param>
@@ -489,7 +490,7 @@ namespace VikingVillages
 			Transform eye = valkyrie.transform.Find("EyePos");
 			if (eye != null)
 			{
-				eye.localPosition = new Vector3(0f, capsule.height * 0.9f, endCapsule.radius * 0.5f);
+				eye.localPosition = new Vector3(0f, capsule.height * ValkyrieMotion.EyeShare, endCapsule.radius * 0.5f);
 			}
 		}
 
