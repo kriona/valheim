@@ -326,12 +326,16 @@ namespace VikingVillages
 						return(false);
 					}
 					addAt = -1f;
-					if (light.m_nview != null && light.m_nview.IsValid() && life.UseCarriedCraft(fuel, 1))
+					int adding = QuickFill.PerReach(life.CarriedCraft(fuel), Mathf.Min(VillageLighting.FuelWanted(light), LightFuelMax - added), QuickFill.Installed());
+					if (adding > 0 && light.m_nview != null && light.m_nview.IsValid() && life.UseCarriedCraft(fuel, adding))
 					{
-						light.m_nview.InvokeRPC("RPC_AddFuel");
-						added++;
+						for (int i = 0; i < adding; i++)
+						{
+							light.m_nview.InvokeRPC("RPC_AddFuel");
+						}
+						added += adding;
 						Worked();
-						TestLog.Count("Work done", "fuel put on lights");
+						TestLog.Count("Work done", "fuel put on lights", adding);
 					}
 					return(false);
 				}

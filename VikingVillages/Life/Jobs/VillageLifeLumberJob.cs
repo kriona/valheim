@@ -387,6 +387,14 @@ namespace VikingVillages
 					}
 					return(false);
 				}
+				// Swimming there, when it may not swing a tool in water, it can't get to the tree (see WaterTools)
+				if (!WaterTools.MayUseGear(life.humanoid))
+				{
+					life.Avoid(tree.m_nview);
+					Release();
+					swings = 0;
+					return(false);
+				}
 				life.Face(spot);
 				ItemDrop.ItemData axe = life.OwnAxe();
 				ItemDrop.ItemData held = null;

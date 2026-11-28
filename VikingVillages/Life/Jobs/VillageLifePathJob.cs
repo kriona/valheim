@@ -294,6 +294,12 @@ namespace VikingVillages
 					}
 					return(false);
 				}
+				// Swimming there, when it may not swing a tool in water, it can't get to the spot (see WaterTools)
+				if (!WaterTools.MayUseGear(life.humanoid))
+				{
+					Advance();
+					return(false);
+				}
 				life.Face(spot);
 				if (!life.humanoid.IsItemEquiped(hoe))
 				{

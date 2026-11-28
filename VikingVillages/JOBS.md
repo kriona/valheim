@@ -520,7 +520,7 @@ A piece of the village that was destroyed is built back, the lowest first, and a
 
 ### Stack the Fire
 
-The village's fire, or a gathering fire, that isn't full and has no other Viking at it, they stack with up to 12 wood in one go, a piece every 0.8 seconds, from outside its flames.
+The village's fire, or a gathering fire, that isn't full and has no other Viking at it, they stack with up to 12 wood in one go, a piece every 0.8 seconds, from outside its flames - or with [Quick Fill](https://thunderstore.io/c/valheim/p/Kriona/QuickFill/) installed, all they carry that fits at once, the way it lets you.
 
 ### See to a Fire That's Out
 
@@ -528,7 +528,7 @@ The village's own fire gone or burnt out comes ahead of everything but a fight. 
 
 ### Fuel the Lights
 
-The village's lights (see [Lighting](LOGIC.md#lighting) in LOGIC.md) burn day and night. Once one in the village's core has burnt down to half - a standing torch, or a sconce, brazier or other torch a player built there - one Viking at a time takes its fuel from the village's chests, as much as the burnt-down lights take up to 20, and walks to each, nearest first, filling it a piece every 0.8 seconds, up to 40 pieces in one go. What they have left they put back in a chest. The wisp torches of the Mistlands burn nothing.
+The village's lights (see [Lighting](LOGIC.md#lighting) in LOGIC.md) burn day and night. Once one in the village's core has burnt down to half - a standing torch, or a sconce, brazier or other torch a player built there - one Viking at a time takes its fuel from the village's chests, as much as the burnt-down lights take up to 20, and walks to each, nearest first, filling it a piece every 0.8 seconds, or all that fits at once with Quick Fill installed, up to 40 pieces in one go. What they have left they put back in a chest. The wisp torches of the Mistlands burn nothing.
 
 ### Add Lighting
 
@@ -568,7 +568,7 @@ A piece of theirs below its top quality, lowest quality first, whose station is 
 The village picks a goal every minute - from the Mountains on, a new butcher knife when it has none left in its chests, on its Vikings or lying in the village and can get one, ahead of any gear; otherwise the next piece of gear for its weakest Viking: an upgrade of what they wear, lowest quality first, else the least valuable thing they'd take up of each kind, else with Zombie Apocalypse a silver lining for a weapon. A butcher knife takes 4 tin and 2 wood at the forge, so a village with no tin smelts its tin ore, or goes on a quest to mine tin, and once it has the tin, a Viking crafts the knife and puts it in a chest. The Vikings never build or upgrade stations themselves, so a goal that needs a station the village doesn't have is passed over. The steps toward it that are quests go out as [quests](QUESTS.md), and what can be gathered is gathered by the jobs that do. The rest is done here, checked every 15 seconds:
 
 1. **Fuel:** a smelter with ore in it and too little fuel for it is topped up from the chests
-2. **Smelting:** the ore the goal needs goes in the nearest smelter or kiln of its kind - usable the way it is for you - with the fuel for all of it, a piece every 0.6 seconds, fuel first. A kiln's wood keeps 20 back for the village. The bars it drops are picked up as loot
+2. **Smelting:** the ore the goal needs goes in the nearest smelter or kiln of its kind - usable the way it is for you - with the fuel for all of it, a piece every 0.6 seconds, fuel first - or with Quick Fill installed, all the fuel at once, then all the ore. A kiln's wood keeps 20 back for the village. The bars it drops are picked up as loot
 3. **Crafting:** what the goal's gear is made from, like bronze, is crafted and put in a chest - going out for what it's short of
 
 The gear itself is then made by [crafting better gear](#craft-better-gear) or [upgrading](#upgrade-their-gear). One Viking at a time smelts.

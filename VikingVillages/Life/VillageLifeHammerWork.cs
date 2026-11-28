@@ -175,7 +175,9 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Walks toward a spot until it's within reach of the piece, then faces the piece and swings the hammer
+			/// Walks toward a spot until it's within reach of the piece, then faces the piece and swings the hammer - or,
+			/// swimming there when it may not swing a tool in water (see WaterTools), gives up as though it couldn't get
+			/// there, setting moveFailed
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <param name="point">The part of the piece it works on</param>
@@ -187,6 +189,13 @@ namespace VikingVillages
 				if (swings == 0 && !InWorkReach(Utils.DistanceXZ(point, at), Utils.DistanceXZ(stand, at)))
 				{
 					life.Go(dt, stand, StandReach(Utils.DistanceXZ(stand, point)), false);
+					return(false);
+				}
+				if (!WaterTools.MayUseGear(life.humanoid))
+				{
+					Plugin.Log.LogInfo("Hammer: " + TestLog.Name(life.humanoid, "F0") + " can't swing its hammer at " + point.ToString("F0") + " while swimming, so it leaves it");
+					life.HoldHammer(false);
+					life.moveFailed = true;
 					return(false);
 				}
 				life.Face(point);

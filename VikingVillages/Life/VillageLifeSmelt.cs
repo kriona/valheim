@@ -347,18 +347,32 @@ namespace VikingVillages
 				}
 				feedAt = Time.time + FeedInterval;
 				VikingPoses.Interact(life.humanoid);
-				// Fuel goes in first, so the ore starts smelting as soon as it's in
-				if (fuelLeft && life.UseOneCraft(fuel))
+				// Fuel goes in first, so the ore starts smelting as soon as it's in - with Quick Fill, all of it in one reach
+				// and then all the ore in the next, as a player fills each through its own opening (see QuickFill)
+				bool quickFill = QuickFill.Installed();
+				if (fuelLeft)
 				{
-					smelter.m_nview.InvokeRPC("RPC_AddFuel");
-					fuelAdded++;
-					TestLog.Count("Work done", "fuel put in smelters");
+					int adding = QuickFill.PerReach(life.CarriedCraft(fuel), Mathf.Min(fuelCount - fuelAdded, Mathf.FloorToInt(smelter.m_maxFuel - smelter.GetFuel())), quickFill);
+					int added = 0;
+					while (added < Mathf.Max(1, adding) && life.UseOneCraft(fuel))
+					{
+						smelter.m_nview.InvokeRPC("RPC_AddFuel");
+						added++;
+					}
+					fuelAdded += added;
+					TestLog.Count("Work done", "fuel put in smelters", added);
 				}
-				else if (oreLeft && life.UseOneCraft(ore))
+				else if (oreLeft)
 				{
-					smelter.m_nview.InvokeRPC("RPC_AddOre", ore, false);
-					oreAdded++;
-					TestLog.Count("Work done", "ore put in smelters");
+					int adding = QuickFill.PerReach(life.CarriedCraft(ore), Mathf.Min(oreCount - oreAdded, smelter.m_maxOre - smelter.GetQueueSize()), quickFill);
+					int added = 0;
+					while (added < Mathf.Max(1, adding) && life.UseOneCraft(ore))
+					{
+						smelter.m_nview.InvokeRPC("RPC_AddOre", ore, false);
+						added++;
+					}
+					oreAdded += added;
+					TestLog.Count("Work done", "ore put in smelters", added);
 				}
 				return(false);
 			}

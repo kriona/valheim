@@ -234,6 +234,22 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Keeps the viking from attacking while it swims with nothing under its feet, as players are kept from it,
+		/// unless a mod lets players use their gear in water (see WaterTools)
+		/// </summary>
+		/// <param name="target">What it attacks, or null</param>
+		/// <param name="secondaryAttack">Whether it's the weapon's secondary attack</param>
+		/// <returns>Whether the attack started</returns>
+		public override bool StartAttack(Character target, bool secondaryAttack)
+		{
+			if (!WaterTools.MayUseGear(this))
+			{
+				return(false);
+			}
+			return(base.StartAttack(target, secondaryAttack));
+		}
+
+		/// <summary>
 		/// Uses the viking's stamina as it swims and drowns it once it has none left, the way the game does a player's
 		/// (see Player.OnSwimming) - stamina drains only while it swims somewhere, by its Swim skill and effects at the
 		/// world's stamina rate, and with none left it loses a share of its max health every second (see

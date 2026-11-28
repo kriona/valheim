@@ -275,7 +275,8 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Gathers wood when it has none and adds it to the fire a piece at a time
+			/// Gathers wood when it has none and adds it to the fire a piece at a time, or all that fits at once with Quick
+			/// Fill (see QuickFill)
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once the fire is full, there's no wood left to gather, or it has added enough</returns>
@@ -309,14 +310,18 @@ namespace VikingVillages
 						return(false);
 					}
 					ZNetView view = fire.GetComponent<ZNetView>();
+					int adding = QuickFill.PerReach(life.CarriedWood(), Mathf.Min(FuelNeeded(fire), FuelTripsMax - trips), QuickFill.Installed());
 					if (view != null && view.IsValid())
 					{
-						view.InvokeRPC("RPC_AddFuel");
-						life.UseWood(1);
-						TestLog.Count("Work done", "wood put on fires");
+						for (int i = 0; i < adding; i++)
+						{
+							view.InvokeRPC("RPC_AddFuel");
+						}
+						life.UseWood(adding);
+						TestLog.Count("Work done", "wood put on fires", adding);
 					}
 					addAt = -1f;
-					trips++;
+					trips += Mathf.Max(1, adding);
 					return(false);
 				}
 				// Fuel goes on from outside the flames and the fire's no-walk zone
