@@ -32,6 +32,12 @@ namespace VikingVillages
 			private readonly bool[] onPath;
 
 			/// <summary>
+			/// The cells under something blocked by its reach rather than its shape - a portal's site, the ground kept
+			/// around the fire, a torch, or an object with nothing solid to measure
+			/// </summary>
+			private readonly bool[] kept;
+
+			/// <summary>
 			/// How far the ground at each cell was moved by flattening, in meters
 			/// </summary>
 			private readonly float[] changes;
@@ -90,6 +96,7 @@ namespace VikingVillages
 				bridged = new bool[width * depth];
 				extra = new float[width * depth];
 				onPath = new bool[width * depth];
+				kept = new bool[width * depth];
 				changes = new float[width * depth];
 				for (int z = 0; z < depth; z++)
 				{
@@ -140,6 +147,7 @@ namespace VikingVillages
 							{
 								blocked[index] = true;
 								solid[index] = true;
+								kept[index] = true;
 							}
 							else
 							{
@@ -615,6 +623,79 @@ namespace VikingVillages
 				}
 				level = (low + high) / 2f;
 				return(high - low <= flatness);
+			}
+
+			/// <summary>
+			/// Checks whether something small, like a torch by a door, can stand right at a point beside a building -
+			/// out of the water, on ground that rises and falls no more than a limit across the cells around it, clear
+			/// of what was kept free by its reach, and a room's width from the solid shapes of what paths steer around,
+			/// measured from the point itself. Unlike FindOpenSpot, it leaves out the room paths keep from buildings and
+			/// the cells marked under their shapes, which reach a cell's width past them, so it can stand a meter from a
+			/// wall
+			/// </summary>
+			/// <param name="point">The point</param>
+			/// <param name="room">How much room it needs around it, in meters</param>
+			/// <param name="flatness">The most the ground can rise and fall, in meters</param>
+			/// <param name="blockers">The objects around the village</param>
+			/// <param name="height">Set to the ground's height at the point</param>
+			/// <returns>True when it can</returns>
+			public bool HasRoomAt(Vector3 point, float room, float flatness, List<Blocker> blockers, out float height)
+			{
+				height = point.y;
+				int center = Cell(point);
+				if (center < 0)
+				{
+					return(false);
+				}
+				int reach = Mathf.CeilToInt(room / CellSize);
+				int cx = center % width;
+				int cz = center / width;
+				if (cx < reach || cz < reach || cx >= width - reach || cz >= depth - reach)
+				{
+					return(false);
+				}
+				float low = float.MaxValue;
+				float high = float.MinValue;
+				for (int z = cz - reach; z <= cz + reach; z++)
+				{
+					for (int x = cx - reach; x <= cx + reach; x++)
+					{
+						if ((x - cx) * (x - cx) + (z - cz) * (z - cz) > reach * reach)
+						{
+							continue;
+						}
+						int index = z * width + x;
+						if (wet[index] || kept[index])
+						{
+							return(false);
+						}
+						low = Mathf.Min(low, heights[index]);
+						high = Mathf.Max(high, heights[index]);
+					}
+				}
+				if (high - low > flatness)
+				{
+					return(false);
+				}
+				foreach (Blocker blocker in blockers)
+				{
+					if (blocker.Kind != Kind.Avoid || blocker.Colliders == null || blocker.Colliders.Count == 0)
+					{
+						continue;
+					}
+					// The square its shape is measured across, as MarkShape does
+					float across = blocker.Radius + room;
+					if (Mathf.Abs(point.x - blocker.Center.x) > across || Mathf.Abs(point.z - blocker.Center.z) > across)
+					{
+						continue;
+					}
+					if (Gap(point, blocker.Colliders) <= room)
+					{
+						return(false);
+					}
+				}
+				height = heights[center];
+				return(true);
 			}
 
 			/// <summary>

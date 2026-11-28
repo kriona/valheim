@@ -47,11 +47,12 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Where a torch stands by a house's door - how far out from the wall and how far to the side of the doorway's
-		/// middle, in meters, so it lights the way in without standing in it - and how far from there it's looked for
+		/// middle, in meters, so it lights the way in without standing in it - and how far from the line a path runs
+		/// along it stands at the least, so a path leaving the door to the side doesn't run through it
 		/// </summary>
 		private const float DoorOut = 1f;
 		private const float DoorSide = 1.8f;
-		private const float DoorSearch = 0.5f;
+		private const float DoorPathRoom = 1.5f;
 
 		/// <summary>
 		/// How far from a house's walls a door can stand and still be its door, in meters - as far as its paths look
@@ -170,13 +171,16 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out where the torches by the doors of a village's houses go - one by each door of a house of its core
 		/// that opens to the outside, beside the doorway rather than in front of it (see DoorSides), on whichever side has
-		/// open ground. A door whose sides are both indoors, between two rooms, gets none
+		/// room for it right there, off the line its paths run along. The room is measured from the spot itself rather
+		/// than the grid's open ground, which keeps a path's width from every wall and path. A door whose sides are both
+		/// indoors, between two rooms, gets none, since the floor under them leaves no room
 		/// </summary>
-		/// <param name="grid">The village's ground, with its buildings marked</param>
+		/// <param name="grid">The village's ground, with its buildings and paths marked</param>
 		/// <param name="core">The houses of the village's core</param>
 		/// <param name="blockers">The objects around the village, its doors among them</param>
+		/// <param name="legs">The village's paths, each as its points</param>
 		/// <returns>Where they go</returns>
-		public static List<Vector3> FindAtDoors(VillagePaths.Grid grid, List<VillagePaths.House> core, List<VillagePaths.Blocker> blockers)
+		public static List<Vector3> FindAtDoors(VillagePaths.Grid grid, List<VillagePaths.House> core, List<VillagePaths.Blocker> blockers, List<List<Vector3>> legs)
 		{
 			List<Vector3> torches = new List<Vector3>();
 			foreach (VillagePaths.Blocker blocker in blockers)
@@ -194,15 +198,41 @@ namespace VikingVillages
 				}
 				foreach (Vector3 side in DoorSides(at, door.transform.forward, core[house].Center))
 				{
-					Vector3? spot = OpenSpot(grid, side, DoorSearch);
-					if (spot.HasValue)
+					if (PathDistance(side, legs) < DoorPathRoom || !grid.HasRoomAt(side, TorchRoom, TorchFlatness, blockers, out float height))
 					{
-						torches.Add(spot.Value);
-						break;
+						continue;
 					}
+					Vector3 spot = new Vector3(side.x, height, side.z);
+					grid.Mark(new List<VillagePaths.Blocker> { new VillagePaths.Blocker { Center = spot, Radius = TorchRoom, Kind = VillagePaths.Kind.Avoid } });
+					torches.Add(spot);
+					break;
 				}
 			}
 			return(torches);
+		}
+
+		/// <summary>
+		/// Measures how far a point is across the ground from the nearest line some paths run along
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <param name="legs">The paths, each as its points</param>
+		/// <returns>The distance, in meters, or float.MaxValue when there are no paths</returns>
+		internal static float PathDistance(Vector3 point, List<List<Vector3>> legs)
+		{
+			Vector2 at = new Vector2(point.x, point.z);
+			float nearest = float.MaxValue;
+			foreach (List<Vector3> leg in legs)
+			{
+				for (int i = 0; i < leg.Count; i++)
+				{
+					Vector2 from = new Vector2(leg[i].x, leg[i].z);
+					Vector2 to = ((i + 1 < leg.Count) ? new Vector2(leg[i + 1].x, leg[i + 1].z) : from);
+					Vector2 line = to - from;
+					float share = ((line.sqrMagnitude > 0.0001f) ? Mathf.Clamp01(Vector2.Dot(at - from, line) / line.sqrMagnitude) : 0f);
+					nearest = Mathf.Min(nearest, Vector2.Distance(at, from + line * share));
+				}
+			}
+			return(nearest);
 		}
 
 		/// <summary>
@@ -286,7 +316,7 @@ namespace VikingVillages
 			{
 				VillageRecords.Add(village, placed.FindAll((PieceRecord piece) => village.OwnsPiece(piece.Position)));
 			}
-			Plugin.Log.LogInfo("Put up " + placed.Count + " " + prefab + " along the paths of the village at " + farm.ToString("F0"));
+			Plugin.Log.LogInfo("Put up " + placed.Count + " " + prefab + " by the doors and along the paths of the village at " + farm.ToString("F0"));
 		}
 
 		/// <summary>

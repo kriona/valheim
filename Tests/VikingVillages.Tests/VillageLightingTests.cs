@@ -123,5 +123,44 @@ namespace VikingVillages.Tests
 			Assert.NotEqual(VillageLighting.SpotKey(new Vector3(1f, 0f, 1f)), VillageLighting.SpotKey(new Vector3(4.1f, 0f, 1f)));
 			Assert.NotEqual(VillageLighting.SpotKey(new Vector3(-1f, 0f, 1f)), VillageLighting.SpotKey(new Vector3(1f, 0f, 1f)));
 		}
+
+		/// <summary>
+		/// Checks that a point's distance from the paths is measured to the nearest line between their points, across the
+		/// ground, and to a path's only point when it has one
+		/// </summary>
+		[Fact]
+		public void PathDistanceMeasuresToTheNearestLine()
+		{
+			List<List<Vector3>> legs = new List<List<Vector3>>
+			{
+				new List<Vector3> { new Vector3(0f, 0f, 0f), new Vector3(10f, 0f, 0f), new Vector3(10f, 0f, 10f) },
+				new List<Vector3> { new Vector3(30f, 0f, 30f) }
+			};
+			Assert.Equal(2f, VillageLighting.PathDistance(new Vector3(5f, 7f, 2f), legs), 3);
+			Assert.Equal(3f, VillageLighting.PathDistance(new Vector3(13f, 0f, 5f), legs), 3);
+			Assert.Equal(5f, VillageLighting.PathDistance(new Vector3(-3f, 0f, 4f), legs), 3);
+			Assert.Equal(1f, VillageLighting.PathDistance(new Vector3(31f, 0f, 30f), legs), 3);
+			Assert.Equal(float.MaxValue, VillageLighting.PathDistance(Vector3.zero, new List<List<Vector3>>()));
+		}
+
+		/// <summary>
+		/// Checks that a torch beside a door leaving straight out stands clear of its path, and one with the path turning
+		/// along the wall past it doesn't
+		/// </summary>
+		[Fact]
+		public void DoorTorchStandsClearOfAStraightPath()
+		{
+			Vector3 door = new Vector3(5f, 0f, 0f);
+			Vector3 house = Vector3.zero;
+			Vector3[] sides = VillageLighting.DoorSides(door, Vector3.right, house);
+			List<List<Vector3>> straight = new List<List<Vector3>> { new List<Vector3> { door, new Vector3(15f, 0f, 0f) } };
+			List<List<Vector3>> along = new List<List<Vector3>> { new List<Vector3> { door, new Vector3(6f, 0f, 0f), new Vector3(6f, 0f, 10f) } };
+			foreach (Vector3 side in sides)
+			{
+				Assert.True(VillageLighting.PathDistance(side, straight) >= 1.5f, "a torch at " + side + " stands on the path out");
+			}
+			Assert.Contains(sides, (Vector3 side) => VillageLighting.PathDistance(side, along) < 1.5f);
+			Assert.Contains(sides, (Vector3 side) => VillageLighting.PathDistance(side, along) >= 1.5f);
+		}
 	}
 }

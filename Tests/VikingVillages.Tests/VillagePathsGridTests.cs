@@ -521,5 +521,48 @@ namespace VikingVillages.Tests
 			Assert.Single(grid.WaterRuns(path));
 			Assert.Empty(grid.FindBridges(path));
 		}
+
+		/// <summary>
+		/// Checks that something small has room right at a point of open, flat, dry ground, even between cells and
+		/// beside a path, giving the ground's height there
+		/// </summary>
+		[Fact]
+		public void HasRoomOnOpenGround()
+		{
+			VillagePaths.Grid grid = Flat(10);
+			grid.MarkPath(Row((float x, float z) => Dry, 0, 10, 5f));
+			Assert.True(grid.HasRoomAt(new Vector3(4.3f, 0f, 6.7f), 0.5f, 0.5f, new List<VillagePaths.Blocker>(), out float height));
+			Assert.Equal(Dry, height, 3);
+		}
+
+		/// <summary>
+		/// Checks that there's no room in or beside the water, or on ground that rises and falls too much
+		/// </summary>
+		[Fact]
+		public void HasNoRoomByWaterOrOnSlopes()
+		{
+			List<VillagePaths.Blocker> none = new List<VillagePaths.Blocker>();
+			VillagePaths.Grid river = Ground(10, River(4f, 6f));
+			Assert.False(river.HasRoomAt(new Vector3(5f, 0f, 5f), 0.5f, 0.5f, none, out float _));
+			Assert.False(river.HasRoomAt(new Vector3(3f, 0f, 5f), 0.5f, 0.5f, none, out float _));
+			Assert.True(river.HasRoomAt(new Vector3(2f, 0f, 5f), 0.5f, 0.5f, none, out float _));
+			VillagePaths.Grid slope = Ground(10, (float x, float z) => Dry + x);
+			Assert.False(slope.HasRoomAt(new Vector3(5f, 0f, 5f), 0.5f, 0.5f, none, out float _));
+			Assert.True(slope.HasRoomAt(new Vector3(5f, 0f, 5f), 0.5f, 3f, none, out float _));
+		}
+
+		/// <summary>
+		/// Checks that there's no room on ground kept free by something's reach, like a torch already going up, and
+		/// room again past it
+		/// </summary>
+		[Fact]
+		public void HasNoRoomWhereKept()
+		{
+			VillagePaths.Grid grid = Flat(10);
+			grid.Mark(new List<VillagePaths.Blocker> { Post(5f, 5f) });
+			Assert.False(grid.HasRoomAt(new Vector3(5f, 0f, 5f), 0.5f, 0.5f, new List<VillagePaths.Blocker>(), out float _));
+			Assert.False(grid.HasRoomAt(new Vector3(6f, 0f, 5f), 0.5f, 0.5f, new List<VillagePaths.Blocker>(), out float _));
+			Assert.True(grid.HasRoomAt(new Vector3(7f, 0f, 5f), 0.5f, 0.5f, new List<VillagePaths.Blocker>(), out float _));
+		}
 	}
 }
