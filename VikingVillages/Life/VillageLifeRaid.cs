@@ -1,3 +1,4 @@
+using Kriona.Vikings;
 using UnityEngine;
 
 namespace VikingVillages
@@ -31,12 +32,18 @@ namespace VikingVillages
 		/// Has the viking notice a raid on its village, once it's awake - dropping what it's doing unless it's something
 		/// that can't wait (see RaidCritical), so it keeps guard instead (see ChooseJob), with the night watch roaring
 		/// the alarm that wakes the village at night, and a viking calling it out by day, at most every
-		/// RaidCallInterval for each village - and forget it once the raid is over
+		/// RaidCallInterval for each village - and forget it once the raid is over, noting when it started and ended (see
+		/// raidStartedAt)
 		/// </summary>
 		private void UpdateRaid()
 		{
 			if (!VillageRaids.On(village))
 			{
+				// A viking still standing as a raid it fought through ends has come through it, which it cheers and toasts
+				if (raidNoticed)
+				{
+					raidEndedAt = Time.time;
+				}
 				raidNoticed = false;
 				return;
 			}
@@ -50,6 +57,7 @@ namespace VikingVillages
 				return;
 			}
 			raidNoticed = true;
+			raidStartedAt = NetTime.Now();
 			string name = VillageNames.Get(village);
 			if (Peaceful())
 			{

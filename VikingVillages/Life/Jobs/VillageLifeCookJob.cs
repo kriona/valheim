@@ -278,6 +278,7 @@ namespace VikingVillages
 				takenOff += VillageCooking.FreeSlots(done) - freeBefore;
 				chestTried = false;
 				Worked();
+				life.NoteWorkDone(EmoteSpeech.CookWork);
 			}
 
 			/// <summary>

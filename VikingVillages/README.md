@@ -25,6 +25,7 @@ This page gives a short tour of each feature. Every detail of how it works is in
 - Each is a Viking of their village's biome - from the Meadows' rags and flint up to the Deep North's best gear, the harder the biome the likelier a strength belt and Haldor's wider and deeper pockets - and their skills rise as they use them, the way yours do (see [Who They Are](LOGIC.md#who-they-are), [Skills](LOGIC.md#skills), [Gear](LOGIC.md#gear) and [PROGRESSION.md](PROGRESSION.md))
 - They have Norse names of their own, each village has a leader, and you can rename them (see [Names](LOGIC.md#names))
 - They greet you as you arrive, talk to you and each other, remember you, and become old friends over time (see [Meeting and Talking](LOGIC.md#meeting-and-talking) and [DIALOG.md](DIALOG.md))
+- They answer your emotes - waving back, coming when you wave them over, going after an enemy you point out, sitting with you, joining your dance, toasting a won raid at the fire and more, and tamed valkyries answer a few too (see [Emotes](LOGIC.md#emotes))
 - Open a Viking's inventory to hand them gear, take it back, and see their skills, health and status effects (see [Their Inventory](LOGIC.md#their-inventory))
 - A stray hit with PvP off doesn't turn the village on you, and a Viking you angered forgives you once they've slept on it (see [Hurting a Viking](LOGIC.md#hurting-a-viking))
 - A Viking who dies comes back in time, so a village wiped out fills up again (see [Coming Back and Joining](LOGIC.md#coming-back-and-joining))

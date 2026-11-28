@@ -801,6 +801,11 @@ namespace VikingVillages
 			private float speakAt = -1f;
 
 			/// <summary>
+			/// Whether it has grieved yet, kneeling the first time
+			/// </summary>
+			private bool grieved;
+
+			/// <summary>
 			/// Makes the job
 			/// </summary>
 			/// <param name="owner">The viking's life</param>
@@ -836,7 +841,9 @@ namespace VikingVillages
 				life.ai.StopMoving();
 				if (Time.time >= nextGrieve)
 				{
-					VikingPoses.Grieve(life.humanoid);
+					// It kneels where the other died first, then grieves however it's moved to
+					VikingPoses.Grieve(life.humanoid, !grieved);
+					grieved = true;
 					nextGrieve = Time.time + Random.Range(GrieveIntervalMin, GrieveIntervalMax);
 				}
 				if (speakAt >= 0f && Time.time >= speakAt)

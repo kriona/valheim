@@ -73,7 +73,32 @@ namespace VikingVillages
 			"Did we get them all?",
 			"My arm still aches from that last fight.",
 			"I'm not as quick as I used to be.",
-			"Do you ever go through to {linked}, {name}?"
+			"Do you ever go through to {linked}, {name}?",
+			"I see it!",
+			"On it, {0}!",
+			"Leave {1} to me!",
+			"I'll take {1}!",
+			"Behind me!",
+			"Stay back, {0} - I've got this!",
+			"I'm coming, {0}!",
+			"Stay back - I've got this!",
+			"We showed them!",
+			"And stay away!",
+			"Ha! Run, you cowards!",
+			"To {village}! We held!",
+			"To everyone who stood today!",
+			"Ha! Is that all you've got, {0}?",
+			"Raaah!",
+			"Save some for the trolls, {0}!",
+			"Is that all you've got?",
+			"Save it for the trolls, {0}.",
+			"Ha! Another time, {0}.",
+			"Easy, traveler. I'm no enemy of yours.",
+			"Save it for the trolls, traveler.",
+			"I've seen bigger.",
+			"Ha! Come back when you've grown, {0}.",
+			"Teach me that someday.",
+			"Those arms have seen some fighting, {0}."
 		};
 
 		/// <summary>

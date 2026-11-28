@@ -89,6 +89,7 @@ namespace VikingVillages
 			ZRoutedRpc.instance.Register<Vector3>(AlarmRpc, OnAlarm);
 			ZRoutedRpc.instance.Register<int, ZDOID>(EffectRpc, OnEffect);
 			VikingSpeech.Register();
+			FiresideSpeech.Register();
 			VillageWatch.Register();
 			VillageFallen.Register();
 			VillageNames.Register();

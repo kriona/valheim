@@ -78,6 +78,28 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Has the watch hear a player loud enough to go and look - one roaring in the night - the way it looks into a
+			/// noise it heard itself (see Investigate), unless it's already looking into one
+			/// </summary>
+			/// <param name="player">The player</param>
+			/// <returns>True when it goes to look</returns>
+			public bool Hear(Player player)
+			{
+				if (player == null || investigateUntil >= 0f)
+				{
+					return(false);
+				}
+				investigated[player.GetZDOID()] = Time.time;
+				heard = player;
+				noiseAt = player.transform.position;
+				investigateUntil = Time.time + InvestigateTime;
+				lookUntil = -1f;
+				life.ai.LookAt(noiseAt + Vector3.up);
+				VikingSpeech.Say(life.humanoid, VikingSpeech.HeardNoise(), VikingSpeech.QuickTime, VikingSpeech.TalkCull);
+				return(true);
+			}
+
+			/// <summary>
 			/// Lays out the patrol - the doorsteps of each house of the village's core and the fire, leaving out the
 			/// outposts, too far out to watch alone at night - starting from the stop nearest the viking
 			/// </summary>

@@ -7,7 +7,7 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// A PC viking's everyday body language - a morning stretch, the head moving as it speaks or listens, the
-	/// player's conversational emotes and emotes of grief, sitting on the floor, lying in bed, sitting in a chair, a roar with a shout, a
+	/// player's conversational emotes and emotes of grief, any of the player's emotes in answer to theirs, sitting on the floor, lying in bed, sitting in a chair, a roar with a shout, a
 	/// hammer swing and the player's short reach to use something
 	/// </summary>
 	/// <remarks>
@@ -98,6 +98,13 @@ namespace VikingVillages
 		/// The player's emotes a viking mourns with - kneeling, crying, despairing and bowing its head
 		/// </summary>
 		private static readonly string[] Griefs = new string[] { "kneel", "cry", "despair", "bow" };
+		private const string KneelEmote = "kneel";
+
+		/// <summary>
+		/// The player's emotes whose animation goes on until it's ended, which a viking keeps up until it moves or the
+		/// emote is ended (see Hold)
+		/// </summary>
+		internal static readonly HashSet<string> HeldEmotes = new HashSet<string> { "dance", "headbang", "vibe", "relax", "rest" };
 		private const string EmotePrefix = "emote_";
 		private const string EmoteStop = "emote_stop";
 
@@ -405,11 +412,12 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Plays one of the player's emotes of grief at random - kneel, cry, despair or bow - unless the viking is
-		/// sitting, lying or in a chair
+		/// Plays one of the player's emotes of grief - kneeling, or else one of kneel, cry, despair or bow at random -
+		/// unless the viking is sitting, lying or in a chair
 		/// </summary>
 		/// <param name="viking">The PC viking, owned by this client</param>
-		public static void Grieve(Character viking)
+		/// <param name="kneel">True to kneel, as a viking does first when it mourns</param>
+		public static void Grieve(Character viking, bool kneel = false)
 		{
 			VikingPoses poses = Owned(viking);
 			if (poses == null || poses.IsPosed())
@@ -417,7 +425,50 @@ namespace VikingVillages
 				return;
 			}
 			poses.EndStretch();
-			poses.SetEmote(Griefs[Random.Range(0, Griefs.Length)], true);
+			poses.SetEmote((kneel ? KneelEmote : Griefs[Random.Range(0, Griefs.Length)]), true);
+		}
+
+		/// <summary>
+		/// Plays one of the player's emotes once, like their wave, cheer or flex - or, for one of the HeldEmotes, keeps it
+		/// up until the viking moves or it's ended (see EndEmote) - unless the viking is sitting, lying or in a chair
+		/// </summary>
+		/// <param name="viking">The viking, owned by this client</param>
+		/// <param name="emote">The emote's name, as the player's emotes go by, like "thumbsup"</param>
+		public static void Emote(Character viking, string emote)
+		{
+			VikingPoses poses = Owned(viking);
+			if (poses == null || poses.IsPosed() || string.IsNullOrEmpty(emote) || emote == SitEmote)
+			{
+				return;
+			}
+			poses.EndStretch();
+			poses.SetEmote(emote, true);
+		}
+
+		/// <summary>
+		/// Ends one of the HeldEmotes the viking keeps up, when it's the one it has on
+		/// </summary>
+		/// <param name="viking">The viking, owned by this client</param>
+		/// <param name="emote">The emote</param>
+		public static void EndEmote(Character viking, string emote)
+		{
+			VikingPoses poses = Owned(viking);
+			if (poses != null && poses.nview.GetZDO().GetString(EmoteKey) == emote)
+			{
+				poses.SetEmote("", false);
+			}
+		}
+
+		/// <summary>
+		/// Gets the emote a viking last started, as every client sees it - which, for one of the HeldEmotes or the floor
+		/// sit, it's still doing
+		/// </summary>
+		/// <param name="viking">The viking</param>
+		/// <returns>The emote's name, or "" for none</returns>
+		public static string CurrentEmote(Character viking)
+		{
+			ZDO zdo = ((viking != null && viking.m_nview != null && viking.m_nview.IsValid()) ? viking.m_nview.GetZDO() : null);
+			return((zdo != null) ? zdo.GetString(EmoteKey) : "");
 		}
 
 		/// <summary>
@@ -824,6 +875,11 @@ namespace VikingVillages
 			if (humanoid.m_moveDir.sqrMagnitude > 0.01f)
 			{
 				EndSitting();
+				// A dance or the like goes on until it's ended, as the player's does until they move
+				if (HeldEmotes.Contains(nview.GetZDO().GetString(EmoteKey)))
+				{
+					SetEmote("", false);
+				}
 			}
 			if (humanoid.InAttack() || humanoid.IsStaggering())
 			{

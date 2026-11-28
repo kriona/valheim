@@ -80,6 +80,7 @@ namespace VikingVillages
 				if (built)
 				{
 					life.UseWood(record.Wood);
+					life.NoteWorkDone(EmoteSpeech.BuildWork);
 				}
 				return(true);
 			}

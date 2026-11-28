@@ -313,7 +313,7 @@ namespace VikingVillages
 		/// Checks whether she has her rider on her and near, who steers her rather than her AI (see ValkyrieSeat)
 		/// </summary>
 		/// <returns>True when she's ridden</returns>
-		private bool Ridden()
+		internal bool Ridden()
 		{
 			Sadle saddle = ((tameable != null) ? tameable.m_saddle : null);
 			return(saddle != null && saddle.isActiveAndEnabled && saddle.HaveValidUser());

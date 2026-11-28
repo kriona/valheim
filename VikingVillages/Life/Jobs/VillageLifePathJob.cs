@@ -380,6 +380,7 @@ namespace VikingVillages
 					VillagePaths.Pathed(life.village, plan.House);
 					pathProgress.Remove(life.village.Zdo.m_uid);
 					finishing = true;
+					life.NoteWorkDone(EmoteSpeech.PathWork);
 					ItemDrop.ItemData hoe = life.OwnTool(HoePrefab);
 					if (hoe != null && life.humanoid.IsItemEquiped(hoe))
 					{

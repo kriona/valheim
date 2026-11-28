@@ -93,6 +93,7 @@ namespace VikingVillages
 				{
 					VillageSignals.SendEffect(VillageSignals.RepairEffect, pieceId);
 					TestLog.Count("Work done", "pieces repaired");
+					life.NoteWorkDone(EmoteSpeech.RepairWork);
 				}
 				return(true);
 			}

@@ -85,6 +85,11 @@ namespace VikingVillages
 			private float speakAt = -1f;
 
 			/// <summary>
+			/// Whether it has grieved by the corpse yet, kneeling the first time
+			/// </summary>
+			private bool grieved;
+
+			/// <summary>
 			/// Where the corpse lay when the viking last saw it, so it can pick up the gear the dead dropped there once it
 			/// has mourned, even when the corpse is gone by then
 			/// </summary>
@@ -166,7 +171,9 @@ namespace VikingVillages
 				life.Face(body);
 				if (Time.time >= nextGrieve)
 				{
-					VikingPoses.Grieve(life.humanoid);
+					// It kneels by the dead first, then grieves however it's moved to
+					VikingPoses.Grieve(life.humanoid, !grieved);
+					grieved = true;
 					nextGrieve = Time.time + Random.Range(GrieveIntervalMin, GrieveIntervalMax);
 				}
 				if (speakAt >= 0f && Time.time >= speakAt)

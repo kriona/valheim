@@ -58,6 +58,10 @@ She's somewhere between a mount and a monster - a whole creature with her own mi
 - Befriending her counts as her telling you her name: in place of the game's "Valkyrie has been tamed", the player nearest her, within 30 meters, is told "{name} has been befriended" and knows her by it from then on
 - She says little. Wild, she's terse and neutral - "{name}.", "I am {name}.", "{name}. Remember it." when she tells you her name, then "Yes?", "Speak.", "What is it?", "Hm." or "I am listening." Tamed, she's terse but friendly - "I am {name}. Well met.", "{name}. Good to know you.", "Call me {name}.", then "Yes, friend?", "I'm here.", "Ready when you are.", "Good to see you." or "Shall we fly?"
 - Hungry and befriended, she answers you about it in place of anything else, once she's told you her name - "I'm hungry, friend." or "Food, soon?" Wild, she keeps her hunger to herself
+- Befriended, she answers some of your emotes (see [Emotes](LOGIC.md#emotes) in LOGIC.md), once every 10 seconds at most for each:
+  - **Wave:** she says a word back.
+  - **Come here:** she flies over and lands beside you, unless someone is riding her or she's already flying somewhere. She gives up after 20 seconds.
+  - **Point out an enemy:** she goes after it, the way she answers a call for help, when she's free to and has nothing to fight already.
 
 ## Feeding
 

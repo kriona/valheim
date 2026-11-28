@@ -259,9 +259,22 @@ More than 75 meters past the village's edge with nothing to fight, they run back
 
 Every 2 seconds, a Viking with nothing to fight looks for the body of a Viking of their village that stays dead, within 25 meters, with no hostile creature within 20 meters of it. Not while keeping watch, asleep, hunting, cooking, lightening their load or during a raid, and only once for each body.
 
-Up to 5 mourn each body. Each walks to 1.8 meters from it, 72° around from the last - or mourns from where they are when they can't get there but are within 6 meters - and stands by it for 15-25 seconds, kneeling, crying, despairing or bowing their head every 5-9 seconds. The first says goodbye with the dead Viking's name, and each after them does half the time.
+Up to 5 mourn each body. Each walks to 1.8 meters from it, 72° around from the last - or mourns from where they are when they can't get there but are within 6 meters - and stands by it for 15-25 seconds, kneeling first, then kneeling, crying, despairing or bowing their head every 5-9 seconds. The first says goodbye with the dead Viking's name, and each after them does half the time.
 
 Afterwards, they pick up what the dead Viking dropped, the way they [pick up kill loot](#pick-up-kill-loot), and put it away.
+
+### Answer an Emote
+
+A Viking in their free time drops it to answer some of your emotes (see [Emotes](LOGIC.md#emotes) in LOGIC.md). Free time means strolling, standing about, petting an animal, talking, at the fire without needing its warmth, or already answering one:
+
+- **Come over** when you wave them over by day: they walk, or run from more than 10 meters off, to 1.8 meters from you and stay facing you for 10 seconds. They give up after 20 seconds of trying, or when you get more than 40 meters away. The same happens when you cry or despair, with them comforting you.
+- **Sit with you** when you sit on the floor: they sit 1.1 meters to the side of you, facing your way. They give up after 20 seconds of trying to get there, sit where they got to when that's within 3 meters, and stay down until you get up, for 5 seconds to 3 minutes.
+- **Sit at the fire** when you rest or relax within 8 meters of a gathering fire: the 2 nearest within 25 meters come, sitting on the ring you're on, a step to either side of you, the same way.
+- **Dance** when you dance, headbang or vibe: they dance on the spot, facing you, until within 1.5 seconds of you stopping, or for 3 minutes at most.
+- **Repair a piece you point out**, at once - or, while they're at work, as the next thing they do.
+- **Mourn a body you kneel at**, as they [mourn the dead](#mourn-the-dead): every Viking of the village within 40 meters, even at work. They don't when they wouldn't mourn on their own - keeping watch, hunting, cooking, lightening their load or during a raid - or when they're mourning already.
+
+Telling a Viking at work no has them drop that job, and every time they'd pick that kind of job in the next 5 minutes, they stroll instead.
 
 ## Raids
 

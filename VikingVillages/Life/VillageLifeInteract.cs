@@ -401,6 +401,9 @@ namespace VikingVillages
 				greeting = player;
 				greetUntil = Time.time + TalkFaceTime;
 				VikingIdentity.Answered(nview, player.GetPlayerID(), true);
+				// A player who shrugs just after gets some gossip (see ShrugBack)
+				answeredPlayer = player.GetZDOID();
+				answeredAt = Time.time;
 				return;
 			}
 			Greet(player, TalkFaceTime, true);

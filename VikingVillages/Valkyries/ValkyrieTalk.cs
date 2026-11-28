@@ -12,7 +12,7 @@ namespace VikingVillages
 	/// Her name and the players who know it are in her ZDO, so every client shows her name to the players who know it.
 	/// Only the client that owns her writes it, so a player talking to her on another client asks that one to note them
 	/// </remarks>
-	internal class ValkyrieTalk : MonoBehaviour
+	internal partial class ValkyrieTalk : MonoBehaviour
 	{
 		/// <summary>
 		/// The ZDO keys holding her name and the players who know it
@@ -40,8 +40,8 @@ namespace VikingVillages
 		private float lastTalk = -100f;
 
 		/// <summary>
-		/// Finds her parts, listens for players who've talked to her, and on the client that owns her, names her when
-		/// she has no name yet
+		/// Finds her parts, listens for players who've talked to her and for their emotes, and on the client that owns
+		/// her, names her when she has no name yet
 		/// </summary>
 		private void Awake()
 		{
@@ -52,6 +52,7 @@ namespace VikingVillages
 				return;
 			}
 			nview.Register<long>(MeetRPC, RPC_Meet);
+			nview.Register<ZDOID, string, ZPackage>(PlayerEmotes.EmoteRpc, RPC_Emote);
 			ZDO zdo = nview.GetZDO();
 			if (nview.IsOwner() && zdo.GetString(NameKey).Length == 0)
 			{
@@ -242,6 +243,25 @@ namespace VikingVillages
 		/// What she says when her rider has her spin where it would hit buildings, which she won't (see ValkyrieSpinGuard)
 		/// </summary>
 		internal static readonly string[] NotHereLines = { "Not here.", "Too close.", "Not near the halls." };
+
+		/// <summary>
+		/// What she says, tamed, as a player waves to her, waves her over, and points out an enemy to her (see
+		/// ValkyrieTalk.ReactToEmote)
+		/// </summary>
+		internal static readonly string[] WaveLines = { "Friend.", "I see you.", "Hail, friend." };
+		internal static readonly string[] ComeLines = { "Coming.", "On my way.", "I'm coming, friend." };
+		internal static readonly string[] PointLines = { "I see it.", "Leave it to me.", "Mine." };
+
+		/// <summary>
+		/// Picks what she says to a player's emote
+		/// </summary>
+		/// <param name="lines">The lines for the emote</param>
+		/// <param name="roll">A random number from 0 to 1</param>
+		/// <returns>The line</returns>
+		internal static string Emote(string[] lines, float roll)
+		{
+			return(Pick(lines, roll));
+		}
 
 		/// <summary>
 		/// Picks one of the valkyries' names

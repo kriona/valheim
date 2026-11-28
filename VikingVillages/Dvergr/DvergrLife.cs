@@ -10,7 +10,7 @@ namespace VikingVillages
 	/// when it's badly hurt, and using the forsaken powers it knows in a fight and when it's hurt, the way a PC
 	/// viking does - on its owner
 	/// </summary>
-	internal class DvergrLife : MonoBehaviour, Interactable
+	internal partial class DvergrLife : MonoBehaviour, Interactable
 	{
 		/// <summary>
 		/// The RPC that asks the viking's owner to answer a player talking to it, with the player
@@ -84,7 +84,7 @@ namespace VikingVillages
 		private Character lastTarget;
 
 		/// <summary>
-		/// Finds the viking's parts and listens for players talking to it
+		/// Finds the viking's parts and listens for players talking to it and their emotes
 		/// </summary>
 		private void Awake()
 		{
@@ -95,6 +95,7 @@ namespace VikingVillages
 			if (nview != null && nview.GetZDO() != null)
 			{
 				nview.Register<ZDOID>(TalkRpc, RPC_Talk);
+				nview.Register<ZDOID, string, ZPackage>(PlayerEmotes.EmoteRpc, RPC_Emote);
 			}
 		}
 

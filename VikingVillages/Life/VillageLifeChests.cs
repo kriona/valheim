@@ -209,6 +209,7 @@ namespace VikingVillages
 				int hash = prefab.name.GetStableHashCode();
 				VillageRecords.Add(life.village, new List<PieceRecord> { new PieceRecord { Prefab = hash, Position = spot, Rotation = rotation, Wood = wood } });
 				TestLog.Count("Work done", "chests built");
+				life.NoteWorkDone(EmoteSpeech.ChestWork);
 				Plugin.Log.LogInfo("Chests: " + TestLog.Name(life.humanoid, "F0") + " built a chest at " + spot.ToString("F1") + " in the village at " + life.village.Farm.ToString("F0"));
 				return(true);
 			}

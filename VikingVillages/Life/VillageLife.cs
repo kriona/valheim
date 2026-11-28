@@ -1886,6 +1886,7 @@ namespace VikingVillages
 				nview.Register<ZDOID>(TalkRpc, RPC_Talk);
 				nview.Register<string, string>(NameRpc, RPC_Name);
 				nview.Register<ZDOID, bool>(NamingRpc, RPC_Naming);
+				nview.Register<ZDOID, string, ZPackage>(PlayerEmotes.EmoteRpc, RPC_Emote);
 				RegisterMerchantRpcs();
 			}
 			All.Add(this);
@@ -2364,6 +2365,13 @@ namespace VikingVillages
 		private bool UpdateGreeting()
 		{
 			bool swimming = humanoid.IsSwimming();
+			// It looks where a player pointed for a moment (see LookWherePointed)
+			if (Time.time < pointLookUntil && !swimming)
+			{
+				mover = "looking where a player pointed";
+				Face(pointLookAt);
+				return(true);
+			}
 			if (greeting != null && Time.time < greetUntil && !swimming)
 			{
 				// A cook doesn't let its food burn while it faces a player - it takes done food off where it stands, or
@@ -2529,6 +2537,7 @@ namespace VikingVillages
 			{
 				return(RoadIdle(dt));
 			}
+			UpdateEmotes();
 			// A traveler does none of the village's work, mourns none of its dead and goes on none of its quests
 			bool traveler = IsTraveler();
 			if (traveler && UpdateTraveler())
@@ -2624,9 +2633,10 @@ namespace VikingVillages
 			}
 			if (job == null)
 			{
-				job = (traveler ? ChooseTravelerJob() : ChooseJob());
+				job = (traveler ? ChooseTravelerJob() : (PointedRepair() ?? ChooseJob()));
 				job.Begin();
 			}
+			RefuseJob();
 			UpdateFree();
 			LogJobTick();
 			UpdateJobPower();

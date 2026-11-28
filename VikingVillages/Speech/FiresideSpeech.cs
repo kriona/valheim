@@ -4,12 +4,78 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The talk around a village's fire as its vikings gather at dusk and into the night - one viking at a time saying
-	/// something to the ring, now and then answered by one beside it, under their health bars like their other talk.
-	/// Run by whoever runs the village, so the vikings on every client take turns. The lines are in DIALOG.md too
+	/// The talk around a village's fire as its vikings gather at dusk and into the night, or by day while a player rests
+	/// there (see SendRest) - one viking at a time saying something to the ring, now and then answered by one beside it,
+	/// or telling one beside it about a player who praised its work that day, under their health bars like their other
+	/// talk. Run by whoever runs the village, so the vikings on every client take turns. The lines are in DIALOG.md too
 	/// </summary>
 	internal static class FiresideSpeech
 	{
+		/// <summary>
+		/// The routed RPC a player resting at a village's fire sends every client, with the village's generator ZDO, so
+		/// the village talks there by day for RestTalkTime
+		/// </summary>
+		private const string RestRpc = Plugin.PluginGuid + ".FiresideRest";
+
+		/// <summary>
+		/// How long a village talks by its fire by day once a player rests there, in seconds, and how long after the
+		/// first talk starts, for those joining the player to sit down
+		/// </summary>
+		private const float RestTalkTime = 120f;
+		private const float RestTalkDelay = 10f;
+
+		/// <summary>
+		/// How likely a viking praised that day talks about it when it's its turn at the fire
+		/// </summary>
+		private const float PraiseChance = 0.5f;
+
+		/// <summary>
+		/// Until when each village talks by its fire by day, by its generator's ZDO, in Time.time seconds, those that start
+		/// with a talk rather than a line to the ring, and the praise each viking has already talked about, by when it
+		/// was praised
+		/// </summary>
+		private static readonly Dictionary<ZDOID, float> restUntil = new Dictionary<ZDOID, float>();
+		private static readonly HashSet<ZDOID> restTalk = new HashSet<ZDOID>();
+		private static readonly HashSet<long> praiseTold = new HashSet<long>();
+
+		/// <summary>
+		/// Registers the RPC with a world's routed RPC
+		/// </summary>
+		public static void Register()
+		{
+			ZRoutedRpc.instance.Register<ZDOID>(RestRpc, OnRest);
+			restUntil.Clear();
+			restTalk.Clear();
+		}
+
+		/// <summary>
+		/// Tells every client a player is resting at a village's fire, so the village talks there though it's day
+		/// </summary>
+		/// <param name="village">The village</param>
+		public static void SendRest(Village village)
+		{
+			if (ZRoutedRpc.instance != null && village != null && village.Zdo != null)
+			{
+				ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.Everybody, RestRpc, village.Zdo.m_uid);
+			}
+		}
+
+		/// <summary>
+		/// Has a village talk by its fire for RestTalkTime, starting with a talk once those joining the player have sat
+		/// down
+		/// </summary>
+		/// <param name="sender">The client that sent it</param>
+		/// <param name="id">The village's generator ZDO</param>
+		private static void OnRest(long sender, ZDOID id)
+		{
+			bool talking = (restUntil.TryGetValue(id, out float until) && Time.time < until);
+			restUntil[id] = Time.time + RestTalkTime;
+			if (!talking)
+			{
+				restTalk.Add(id);
+				nextLineAt[id] = Time.time + RestTalkDelay;
+			}
+		}
 		/// <summary>
 		/// How near one of the village's fires a viking has to be to be gathered at it, in meters, and the fewest gathered
 		/// for any of them to speak
@@ -115,7 +181,8 @@ namespace VikingVillages
 					continue;
 				}
 				ZDOID id = village.Zdo.m_uid;
-				if (!evening || VillageRaids.On(village))
+				bool resting = (restUntil.TryGetValue(id, out float until) && Time.time < until);
+				if ((!evening && !resting) || VillageRaids.On(village))
 				{
 					turns.Remove(id);
 					continue;
@@ -168,7 +235,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Has one of the vikings gathered at a village's fire say something to the ring, or start a talk with the one
-		/// nearest it - never the one who spoke last
+		/// nearest it - now and then about a player who praised its work that day (see VillageLife.Praised), once for
+		/// each time it was praised, and always a talk first when a player has come to rest at the fire by day - never the
+		/// one who spoke last
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="id">Its generator's ZDO</param>
@@ -185,18 +254,17 @@ namespace VikingVillages
 			lastSpeaker[id] = speaker;
 			string villageName = VillageNames.Get(village);
 			Character partner = Nearest(speaker, gathered);
-			if (partner != null && Random.value < TalkChance)
+			// A rest a player starts at the fire by day opens with a talk
+			bool opening = restTalk.Remove(id);
+			if (partner != null && VillageLife.Praised(speaker, out string player, out string work, out long praisedAt) && !praiseTold.Contains(praisedAt) && Random.value < PraiseChance)
 			{
-				string[] talk = Talks[Random.Range(0, Talks.Length)];
-				Queue<Turn> queue = new Queue<Turn>();
-				for (int i = 0; i < talk.Length; i++)
-				{
-					Character says = (((i % 2) == 0) ? speaker : partner);
-					Character to = (((i % 2) == 0) ? partner : speaker);
-					queue.Enqueue(new Turn { Speaker = says, Line = VikingSpeech.Address(talk[i], VikingNames.CallName(to), "", "", "", villageName), At = Time.time + i * TurnGap });
-				}
-				turns[id] = queue;
-				SayNextTurn(id, gathered);
+				praiseTold.Add(praisedAt);
+				QueueTalk(id, speaker, partner, EmoteSpeech.PraiseTalk(player, work, Random.value), villageName, gathered);
+				return;
+			}
+			if (partner != null && (opening || Random.value < TalkChance))
+			{
+				QueueTalk(id, speaker, partner, Talks[Random.Range(0, Talks.Length)], villageName, gathered);
 				return;
 			}
 			List<string> lines = new List<string>(RingLines);
@@ -205,6 +273,28 @@ namespace VikingVillages
 				lines.RemoveAll((string line) => line.Contains(VikingSpeech.VillageToken));
 			}
 			VikingSpeech.Chatter(speaker, VikingSpeech.Address(lines[Random.Range(0, lines.Count)], "", "", "", "", villageName), VikingSpeech.TalkTime);
+		}
+
+		/// <summary>
+		/// Starts a talk at a village's fire between the viking speaking and the one nearest it, a line a turn
+		/// </summary>
+		/// <param name="id">The village's generator's ZDO</param>
+		/// <param name="speaker">The viking speaking first</param>
+		/// <param name="partner">The one it talks to</param>
+		/// <param name="talk">The talk's lines, with "{name}" for the one spoken to</param>
+		/// <param name="villageName">The village's name, or ""</param>
+		/// <param name="gathered">The vikings gathered at its fire</param>
+		private static void QueueTalk(ZDOID id, Character speaker, Character partner, string[] talk, string villageName, List<Character> gathered)
+		{
+			Queue<Turn> queue = new Queue<Turn>();
+			for (int i = 0; i < talk.Length; i++)
+			{
+				Character says = (((i % 2) == 0) ? speaker : partner);
+				Character to = (((i % 2) == 0) ? partner : speaker);
+				queue.Enqueue(new Turn { Speaker = says, Line = VikingSpeech.Address(talk[i], VikingNames.CallName(to), "", "", "", villageName), At = Time.time + i * TurnGap });
+			}
+			turns[id] = queue;
+			SayNextTurn(id, gathered);
 		}
 
 		/// <summary>
