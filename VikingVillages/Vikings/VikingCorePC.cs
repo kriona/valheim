@@ -175,10 +175,12 @@ namespace Kriona.Vikings
 			// It's named for whether it's a woman or a man - model 1 is a woman's - before its looks are saved, since some
 			// names come with looks of their own
 			ZDO zdo = nview.GetZDO();
-			// It has eaten before it comes, and carries more for later - a traveler enough for its long road
+			// It has eaten before it comes, and carries more for later - a traveler enough for its long road, and a
+			// merchant's guard, who stays only the day, as much as any viking
 			if (traveler)
 			{
-				VikingStartFood.Give(zdo, gear, index, Traveler.FoodMin, Traveler.FoodMax);
+				bool party = Merchant.InParty(zdo);
+				VikingStartFood.Give(zdo, gear, index, (party ? VikingStartFood.CarriedMin : Traveler.FoodMin), (party ? VikingStartFood.CarriedMax : Traveler.FoodMax));
 				VikingNames.GiveTravelerName(zdo, rolled, Traveler.HostOf(zdo));
 			}
 			else

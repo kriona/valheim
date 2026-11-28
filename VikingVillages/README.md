@@ -87,6 +87,10 @@ A Viking with no village - one you spawn in the wild, or one leaving a village y
 
 Now and then a Viking from a far harder biome stops for the night at a village of the Meadows through the Plains. They gather at the fire, talk of their travels at sea and the villages they've been to, sit up by the fire all night and help defend the village, then trade some of their food for the village's and set off in the morning. Half of them bring a tamed animal of their biome that fights beside them and that you can pet - a wolf at their heels, or a lox, asksvin or moose they ride in on, or a valkyrie who flies them in, that waits at the village's edge (see [EVENTS.md](EVENTS.md)).
 
+## Wandering Merchants
+
+Now and then a merchant comes to a village in the morning with a guard who pulls their cart of wares. The guard sets the cart down at the village's edge, and the merchant trades from beside the fire until the afternoon - buying and selling what the village's biome has to offer, treasure included, and maps to places you haven't found yet (see [EVENTS.md](EVENTS.md#wandering-merchant) and [TRADER.md](TRADER.md)).
+
 ## News
 
 Word of what you do gets around - the bosses you kill, your deaths, your firsts and achievements - and the Vikings of every village pass it on, while the villages hear about each other too (see [News](LOGIC.md#news) and [DIALOG.md](DIALOG.md)).

@@ -21,7 +21,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Every event a village can have, in the order a roll goes through their chances
 		/// </summary>
-		public static readonly List<VillageEvent> All = new List<VillageEvent> { TravelerEvent.Event };
+		public static readonly List<VillageEvent> All = new List<VillageEvent> { TravelerEvent.Event, MerchantEvent.Event };
 
 		/// <summary>
 		/// How often the villages this client runs are checked, in seconds
@@ -273,6 +273,11 @@ namespace VikingVillages
 			if (visit != null)
 			{
 				text.Append("Traveler: " + visit.Name + " of " + visit.Home + ", from " + visit.From + " to " + visit.To + (visit.Here ? ", visiting" : ", left - talked about for a while yet") + "\n");
+			}
+			Merchant.Visit merchant = Merchant.VisitOf(village);
+			if (merchant != null)
+			{
+				text.Append("Merchant: " + merchant.Name + " of " + merchant.Home + ((merchant.Guard.Length > 0) ? ", guarded by " + merchant.Guard : "") + (merchant.Here ? ", trading" : ", left - talked about for a while yet") + "\n");
 			}
 			return(text.ToString());
 		}

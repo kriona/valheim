@@ -373,7 +373,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Wooden cooking stations, no cauldron and no cart
 - A raft by the water
 - Never goes mining
-- 10% chance a day of a traveling Viking (see [Events](#events))
+- 10% chance a day of a traveling Viking, and 10% of a wandering merchant (see [Events](#events))
 
 ### Black Forest Village
 
@@ -422,7 +422,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Cuts Yggdrasil shoots for the Yggdrasil wood its goal needs, with a black metal axe or Jotun Bane
 - Lit with wisp torches and a wisp fountain against the mist
 - A longship by the water
-- No events
+- 10% chance a day of a wandering merchant (see [Events](#events))
 
 ### Ashlands Village
 
@@ -433,7 +433,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Grausten bridges, its paths going around the lava and the boiling sea
 - A stone portal home to an easier village
 - A drakkar by the water
-- No events
+- 10% chance a day of a wandering merchant (see [Events](#events))
 
 ### Deep North Village
 
@@ -445,7 +445,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - A stone portal home to an easier village
 - Its Vikings clear the heavy snow off its pieces and the deep snow off its ground
 - A drakkar by the water
-- No events
+- 10% chance a day of a wandering merchant (see [Events](#events))
 
 ## Village Features
 
@@ -528,8 +528,16 @@ The events a village can have by its biome (see [EVENTS.md](EVENTS.md)).
 
 | Biome | Events |
 | --- | --- |
-| Meadows to the Plains | Traveling Viking - 10% a day, then not again for 6 days, from a biome 3 or more harder than the village's |
-| Mistlands to the Deep North | None |
+| Meadows to the Plains | Traveling Viking - 10% a day, then not again for 6 days, from a biome 3 or more harder than the village's<br>Wandering Merchant - 10% a day, then not again for 6 days, from the village's biome or 1-2 harder |
+| Mistlands to the Deep North | Wandering Merchant - 10% a day, then not again for 6 days, from the village's biome or 1-2 harder, but no harder than the Deep North |
+
+What a merchant trades goes by the village's biome - see [TRADER.md](TRADER.md) for each biome's lists.
+
+| Village's biome | Merchant's biome |
+| --- | --- |
+| Meadows to the Mistlands | The village's own 50%, one harder 25%, two harder 25% |
+| Ashlands | Ashlands 50%, Deep North 50% |
+| Deep North | Deep North |
 
 Half the travelers from a biome with an animal bring one, with 0-2 stars (see [Their Animals](EVENTS.md#their-animals)):
 

@@ -1,0 +1,401 @@
+using System.Collections.Generic;
+using Kriona.Vikings;
+using UnityEngine;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// A wandering merchant's party - an NPC viking merchant and the PC viking who guards them and pulls their cart of
+	/// wares - that comes to a village in the morning, sets the cart down at its edge, trades from its middle and leaves
+	/// in the afternoon (see MerchantEvent, EVENTS.md and TRADER.md)
+	/// </summary>
+	/// <remarks>
+	/// Both are travelers (see Traveler), marked with the village they visit, so they're never the village's own - no bed,
+	/// watch, quests or chores, no forsaken powers, renaming or inventory - with a role on top that gives them their own
+	/// day. The merchant keeps its wares on its ZDO, apart from its inventory, so they weigh nothing and never drop
+	/// </remarks>
+	internal static class Merchant
+	{
+		/// <summary>
+		/// What a traveler is to its party - a plain traveler, the guard or the merchant
+		/// </summary>
+		internal const int TravelerRole = 0;
+		internal const int GuardRole = 1;
+		internal const int MerchantRole = 2;
+
+		/// <summary>
+		/// On a traveler, its role in a merchant's party, and the other of the two
+		/// </summary>
+		public static readonly int RoleKey = "kriona.VikingVillages.merchantRole".GetStableHashCode();
+		public static readonly KeyValuePair<int, int> PartnerKey = ZDO.GetHashZDOID("kriona.VikingVillages.merchantPartner");
+
+		/// <summary>
+		/// On the guard, the cart it pulls and where it set the cart down, and on the cart, the guard who pulls it
+		/// </summary>
+		public static readonly KeyValuePair<int, int> CartKey = ZDO.GetHashZDOID("kriona.VikingVillages.merchantCart");
+		public static readonly int CartSpotKey = "kriona.VikingVillages.merchantCartSpot".GetStableHashCode();
+		public static readonly KeyValuePair<int, int> CartGuardKey = ZDO.GetHashZDOID("kriona.VikingVillages.merchantCartGuard");
+
+		/// <summary>
+		/// On the merchant, what it has in stock (see TraderStock.Write) and the village's biome, which its wares go by
+		/// </summary>
+		public static readonly int StockKey = "kriona.VikingVillages.merchantStock".GetStableHashCode();
+		public static readonly int WaresBiomeKey = "kriona.VikingVillages.merchantWaresBiome".GetStableHashCode();
+
+		/// <summary>
+		/// On either, whether it has come to the village's middle and introduced itself, where the other died, or zero
+		/// while it lives, and whether it has mourned it
+		/// </summary>
+		public static readonly int ArrivedKey = "kriona.VikingVillages.merchantArrived".GetStableHashCode();
+		public static readonly int PartnerDiedKey = "kriona.VikingVillages.merchantPartnerDied".GetStableHashCode();
+		public static readonly int MournedKey = "kriona.VikingVillages.merchantMourned".GetStableHashCode();
+
+		/// <summary>
+		/// On a farm's generator, the last merchant to visit and its guard, by name, the biome they came from, and until
+		/// when in ZNet time ticks the village talks about them
+		/// </summary>
+		public static readonly KeyValuePair<int, int> VisitKey = ZDO.GetHashZDOID("kriona.VikingVillages.merchantVisit");
+		public static readonly int VisitNameKey = "kriona.VikingVillages.merchantVisitName".GetStableHashCode();
+		public static readonly int VisitGuardKey = "kriona.VikingVillages.merchantVisitGuard".GetStableHashCode();
+		public static readonly int VisitOriginKey = "kriona.VikingVillages.merchantVisitOrigin".GetStableHashCode();
+		public static readonly int VisitUntilKey = "kriona.VikingVillages.merchantVisitUntil".GetStableHashCode();
+
+		/// <summary>
+		/// How likely a merchant is to be from the village's own biome, one harder or two harder - none harder than the
+		/// Deep North, where the two harder ones are counted as the hardest there is
+		/// </summary>
+		internal const float SameBiomeChance = 0.5f;
+		internal const float OneHarderChance = 0.25f;
+
+		/// <summary>
+		/// The time of day the party sets off again, and how many game hours it stays at least, for one sent late in the
+		/// day from the console
+		/// </summary>
+		internal const float LeaveFraction = 0.65f;
+		internal const float StayAtLeastHours = 3f;
+
+		/// <summary>
+		/// How many game days after the party leaves the village still talks about it
+		/// </summary>
+		internal const float TalkDays = 2f;
+
+		/// <summary>
+		/// How far from players a cart left without its guard has to be before it's taken away, in meters, and how often
+		/// carts are checked, in seconds
+		/// </summary>
+		internal const float CartGoneReach = 40f;
+		private const float CartCheckInterval = 2f;
+
+		/// <summary>
+		/// When the carts are next checked, in Time.time seconds
+		/// </summary>
+		private static float nextCartCheck;
+
+		/// <summary>
+		/// Checks whether a viking is of a merchant's party
+		/// </summary>
+		/// <param name="zdo">The viking's ZDO, or null</param>
+		/// <returns>True when it is</returns>
+		public static bool InParty(ZDO zdo)
+		{
+			return(Traveler.Is(zdo) && zdo.GetInt(RoleKey, TravelerRole) != TravelerRole);
+		}
+
+		/// <summary>
+		/// Checks whether a character is of a merchant's party
+		/// </summary>
+		/// <param name="character">The character, or null</param>
+		/// <returns>True when it is</returns>
+		public static bool InParty(Character character)
+		{
+			return(character != null && character.m_nview != null && character.m_nview.IsValid() && InParty(character.m_nview.GetZDO()));
+		}
+
+		/// <summary>
+		/// Checks whether a viking is a merchant
+		/// </summary>
+		/// <param name="zdo">The viking's ZDO, or null</param>
+		/// <returns>True when it is</returns>
+		public static bool IsMerchant(ZDO zdo)
+		{
+			return(Traveler.Is(zdo) && zdo.GetInt(RoleKey, TravelerRole) == MerchantRole);
+		}
+
+		/// <summary>
+		/// Checks whether a character is a merchant
+		/// </summary>
+		/// <param name="character">The character, or null</param>
+		/// <returns>True when it is</returns>
+		public static bool IsMerchant(Character character)
+		{
+			return(character != null && character.m_nview != null && character.m_nview.IsValid() && IsMerchant(character.m_nview.GetZDO()));
+		}
+
+		/// <summary>
+		/// Picks the biome a merchant and its guard come from for a village - the village's own half the time, one harder a
+		/// quarter and two harder a quarter, never past the hardest
+		/// </summary>
+		/// <param name="village">The village's biome</param>
+		/// <param name="hardest">The hardest biome's index</param>
+		/// <param name="roll">A random number from 0 to 1</param>
+		/// <returns>The biome</returns>
+		internal static int PickBiome(int village, int hardest, float roll)
+		{
+			int harder = ((roll < SameBiomeChance) ? 0 : ((roll < SameBiomeChance + OneHarderChance) ? 1 : 2));
+			return(Mathf.Clamp(village + harder, 0, Mathf.Max(0, hardest)));
+		}
+
+		/// <summary>
+		/// Works out when a party arriving at a time leaves - at LeaveFraction of the day it arrives, or StayAtLeastHours
+		/// after it arrives when that's later
+		/// </summary>
+		/// <param name="now">When it arrives, in world seconds</param>
+		/// <param name="dayLength">How long a game day is, in seconds</param>
+		/// <returns>When it leaves, in world seconds</returns>
+		internal static double LeaveAt(double now, long dayLength)
+		{
+			if (dayLength <= 0)
+			{
+				return(now);
+			}
+			double leave = (System.Math.Floor(now / dayLength) + LeaveFraction) * dayLength;
+			return(System.Math.Max(leave, now + StayAtLeastHours / 24.0 * dayLength));
+		}
+
+		/// <summary>
+		/// Works out where the guard sets the cart down - at the village's edge, on the way it came in, a little inside the
+		/// fence
+		/// </summary>
+		/// <param name="middle">The village's middle</param>
+		/// <param name="radius">The village's radius</param>
+		/// <param name="from">Where the party came from</param>
+		/// <param name="inside">How far inside the edge, in meters</param>
+		/// <returns>The spot, at the middle's height</returns>
+		internal static Vector3 EdgeSpot(Vector3 middle, float radius, Vector3 from, float inside)
+		{
+			Vector3 way = from - middle;
+			way.y = 0f;
+			way = ((way.sqrMagnitude > 0.01f) ? way.normalized : Vector3.forward);
+			return(middle + way * Mathf.Max(0f, radius - inside));
+		}
+
+		/// <summary>
+		/// Gives a merchant its wares for the village's biome - all its lists start with, by the game's stack sizes
+		/// </summary>
+		/// <param name="zdo">The merchant's ZDO</param>
+		/// <param name="biome">The village's biome</param>
+		public static void Stock(ZDO zdo, int biome)
+		{
+			Dictionary<string, int> stock = new Dictionary<string, int>();
+			foreach (TraderStock.Line line in TraderStock.LinesFor(biome))
+			{
+				ItemDrop.ItemData item = ItemData(line.Prefab);
+				if (item == null)
+				{
+					continue;
+				}
+				stock[line.Prefab] = TraderStock.StartCount(line, item.m_shared.m_maxStackSize);
+			}
+			zdo.Set(WaresBiomeKey, biome);
+			zdo.Set(StockKey, TraderStock.Write(stock));
+		}
+
+		/// <summary>
+		/// Gets an item's data by its prefab
+		/// </summary>
+		/// <param name="prefab">The prefab's name</param>
+		/// <returns>The item's data, or null when the game has no such item</returns>
+		public static ItemDrop.ItemData ItemData(string prefab)
+		{
+			GameObject found = ((ObjectDB.instance != null) ? ObjectDB.instance.GetItemPrefab(prefab) : null);
+			ItemDrop drop = ((found != null) ? found.GetComponent<ItemDrop>() : null);
+			return((drop != null) ? drop.m_itemData : null);
+		}
+
+		/// <summary>
+		/// Finds a viking's partner in its party, when it's loaded
+		/// </summary>
+		/// <param name="zdo">The viking's ZDO</param>
+		/// <returns>The partner, or null</returns>
+		public static Character PartnerOf(ZDO zdo)
+		{
+			ZDOID id = zdo.GetZDOID(PartnerKey);
+			GameObject found = ((!id.IsNone() && ZNetScene.instance != null) ? ZNetScene.instance.FindInstance(id) : null);
+			return((found != null) ? found.GetComponent<Character>() : null);
+		}
+
+		/// <summary>
+		/// Finds the cart a guard pulls, when it's loaded
+		/// </summary>
+		/// <param name="zdo">The guard's ZDO</param>
+		/// <returns>The cart, or null</returns>
+		public static Vagon CartOf(ZDO zdo)
+		{
+			ZDOID id = zdo.GetZDOID(CartKey);
+			GameObject found = ((!id.IsNone() && ZNetScene.instance != null) ? ZNetScene.instance.FindInstance(id) : null);
+			return((found != null) ? found.GetComponent<Vagon>() : null);
+		}
+
+		/// <summary>
+		/// Checks whether a cart is a merchant's
+		/// </summary>
+		/// <param name="cart">The cart</param>
+		/// <returns>True when it is</returns>
+		public static bool IsMerchantCart(Vagon cart)
+		{
+			return(cart != null && cart.m_nview != null && cart.m_nview.IsValid() && !cart.m_nview.GetZDO().GetZDOID(CartGuardKey).IsNone());
+		}
+
+		/// <summary>
+		/// Takes a guard's cart away with it, on this client, whether or not the cart is loaded
+		/// </summary>
+		/// <param name="zdo">The guard's ZDO</param>
+		public static void TakeCart(ZDO zdo)
+		{
+			ZDOID id = zdo.GetZDOID(CartKey);
+			if (id.IsNone() || ZDOMan.instance == null)
+			{
+				return;
+			}
+			Vagon cart = CartOf(zdo);
+			if (cart != null)
+			{
+				if (!cart.m_nview.IsOwner())
+				{
+					cart.m_nview.ClaimOwnership();
+				}
+				cart.m_nview.Destroy();
+				return;
+			}
+			ZDO cartZdo = ZDOMan.instance.GetZDO(id);
+			if (cartZdo != null)
+			{
+				cartZdo.SetOwner(ZDOMan.GetSessionID());
+				ZDOMan.instance.DestroyZDO(cartZdo);
+			}
+		}
+
+		/// <summary>
+		/// Takes away the merchants' carts this client owns that have lost their guard, once no player is within
+		/// CartGoneReach - call it from the plugin's Update
+		/// </summary>
+		public static void Update()
+		{
+			if (Time.time < nextCartCheck || ZDOMan.instance == null)
+			{
+				return;
+			}
+			nextCartCheck = Time.time + CartCheckInterval;
+			foreach (Vagon cart in new List<Vagon>(Vagon.m_instances))
+			{
+				if (!IsMerchantCart(cart) || !cart.m_nview.IsOwner())
+				{
+					continue;
+				}
+				ZDO guard = ZDOMan.instance.GetZDO(cart.m_nview.GetZDO().GetZDOID(CartGuardKey));
+				if (guard != null || Player.GetClosestPlayer(cart.transform.position, CartGoneReach) != null)
+				{
+					continue;
+				}
+				Plugin.Log.LogInfo("A merchant's cart with no guard left to pull it was taken away at " + cart.transform.position.ToString("F0"));
+				cart.m_nview.Destroy();
+			}
+		}
+
+		/// <summary>
+		/// Notes a merchant's party on the village it visits, for the village to talk about it while it's there and for
+		/// TalkDays after it leaves, on the client that owns the village
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="merchant">The merchant's ZDO</param>
+		public static void NoteVisit(Village village, ZDO merchant)
+		{
+			if (village == null || village.Zdo == null || !village.IsOwner() || EnvMan.instance == null)
+			{
+				return;
+			}
+			ZDO guard = ((ZDOMan.instance != null) ? ZDOMan.instance.GetZDO(merchant.GetZDOID(PartnerKey)) : null);
+			village.Zdo.Set(VisitKey, merchant.m_uid);
+			village.Zdo.Set(VisitNameKey, VikingNames.Get(merchant));
+			village.Zdo.Set(VisitGuardKey, ((guard != null) ? VikingNames.Get(guard) : ""));
+			village.Zdo.Set(VisitOriginKey, merchant.GetInt(Traveler.OriginKey, -1));
+			village.Zdo.Set(VisitUntilKey, merchant.GetLong(Traveler.LeaveAtKey, 0L) + NetTime.Ticks(TalkDays * EnvMan.instance.m_dayLengthSec));
+		}
+
+		/// <summary>
+		/// What a village remembers of the last merchant to visit it
+		/// </summary>
+		public class Visit
+		{
+			public string Name;
+			public string Guard;
+			public string Home;
+			public bool Here;
+		}
+
+		/// <summary>
+		/// Reads the last merchant to visit a village, while the village still talks about it
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>The visit, or null when there's none to talk about</returns>
+		public static Visit VisitOf(Village village)
+		{
+			if (village == null || village.Zdo == null)
+			{
+				return(null);
+			}
+			string name = village.Zdo.GetString(VisitNameKey);
+			if (name.Length == 0 || NetTime.Now() >= village.Zdo.GetLong(VisitUntilKey, 0L))
+			{
+				return(null);
+			}
+			Visit visit = new Visit();
+			visit.Name = name;
+			visit.Guard = village.Zdo.GetString(VisitGuardKey);
+			visit.Home = Traveler.HomeName(village.Zdo.GetInt(VisitOriginKey, -1));
+			ZDOID id = village.Zdo.GetZDOID(VisitKey);
+			GameObject found = ((ZNetScene.instance != null && !id.IsNone()) ? ZNetScene.instance.FindInstance(id) : null);
+			Character here = ((found != null) ? found.GetComponent<Character>() : null);
+			visit.Here = (here != null && !here.IsDead());
+			return(visit);
+		}
+
+		/// <summary>
+		/// Tells the other of a party that one of them died, on the client that owns it, so it mourns and leaves (see
+		/// VillageLife.ChooseMerchantJob) - and has the village stop talking about a merchant that died
+		/// </summary>
+		/// <param name="character">The viking that died</param>
+		public static void OnDeath(Character character)
+		{
+			if (!InParty(character))
+			{
+				return;
+			}
+			ZDO zdo = character.m_nview.GetZDO();
+			ZDO partner = ((ZDOMan.instance != null) ? ZDOMan.instance.GetZDO(zdo.GetZDOID(PartnerKey)) : null);
+			if (partner != null)
+			{
+				Character loaded = PartnerOf(zdo);
+				if (loaded != null && loaded.m_nview != null && loaded.m_nview.IsValid())
+				{
+					loaded.m_nview.InvokeRPC(PartnerDiedRpc, character.transform.position, VikingNames.Get(zdo));
+				}
+			}
+			Plugin.Log.LogInfo("A " + ((zdo.GetInt(RoleKey, 0) == MerchantRole) ? "merchant" : "merchant's guard") + " died at " + character.transform.position.ToString("F0"));
+			if (!IsMerchant(zdo))
+			{
+				return;
+			}
+			Village village = Village.ForFarm(Traveler.HostOf(zdo));
+			if (village != null && village.Zdo != null && village.IsOwner() && village.Zdo.GetZDOID(VisitKey) == character.GetZDOID())
+			{
+				village.Zdo.Set(VisitUntilKey, 0L);
+			}
+		}
+
+		/// <summary>
+		/// The RPC a party's viking is told by that its partner died, with where and its name
+		/// </summary>
+		public const string PartnerDiedRpc = "kri_vv_MerchantPartnerDied";
+	}
+}

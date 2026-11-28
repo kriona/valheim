@@ -1,0 +1,75 @@
+using UnityEngine;
+using Xunit;
+
+namespace VikingVillages.Tests
+{
+	/// <summary>
+	/// Tests the biome a wandering merchant's party comes from, when it leaves, and where its cart is set down
+	/// </summary>
+	public class MerchantRulesTests
+	{
+		/// <summary>
+		/// A game day's length, in seconds
+		/// </summary>
+		private const long Day = 1800;
+
+		/// <summary>
+		/// Checks that half the rolls give the village's own biome, a quarter one harder and a quarter two harder
+		/// </summary>
+		[Fact]
+		public void HalfAreOfTheVillagesOwnBiome()
+		{
+			Assert.Equal(TraderStock.Swamp, Merchant.PickBiome(TraderStock.Swamp, TraderStock.DeepNorth, 0.1f));
+			Assert.Equal(TraderStock.Swamp, Merchant.PickBiome(TraderStock.Swamp, TraderStock.DeepNorth, 0.49f));
+			Assert.Equal(TraderStock.Mountains, Merchant.PickBiome(TraderStock.Swamp, TraderStock.DeepNorth, 0.5f));
+			Assert.Equal(TraderStock.Mountains, Merchant.PickBiome(TraderStock.Swamp, TraderStock.DeepNorth, 0.74f));
+			Assert.Equal(TraderStock.Plains, Merchant.PickBiome(TraderStock.Swamp, TraderStock.DeepNorth, 0.75f));
+			Assert.Equal(TraderStock.Plains, Merchant.PickBiome(TraderStock.Swamp, TraderStock.DeepNorth, 1f));
+		}
+
+		/// <summary>
+		/// Checks that no merchant comes from past the hardest biome - an Ashlands village gets Ashlands or Deep North
+		/// merchants, half and half, and a Deep North village only its own
+		/// </summary>
+		[Fact]
+		public void NoneComesFromPastTheDeepNorth()
+		{
+			Assert.Equal(TraderStock.Ashlands, Merchant.PickBiome(TraderStock.Ashlands, TraderStock.DeepNorth, 0.2f));
+			Assert.Equal(TraderStock.DeepNorth, Merchant.PickBiome(TraderStock.Ashlands, TraderStock.DeepNorth, 0.6f));
+			Assert.Equal(TraderStock.DeepNorth, Merchant.PickBiome(TraderStock.Ashlands, TraderStock.DeepNorth, 0.9f));
+			Assert.Equal(TraderStock.DeepNorth, Merchant.PickBiome(TraderStock.DeepNorth, TraderStock.DeepNorth, 0.9f));
+		}
+
+		/// <summary>
+		/// Checks that a party arriving in the morning leaves in the afternoon of the same day
+		/// </summary>
+		[Fact]
+		public void LeavesTheSameAfternoon()
+		{
+			double morning = 10 * Day + 0.3 * Day;
+			Assert.Equal(10 * Day + 0.65 * Day, Merchant.LeaveAt(morning, Day), 3);
+		}
+
+		/// <summary>
+		/// Checks that a party sent late in the day stays a few game hours anyway
+		/// </summary>
+		[Fact]
+		public void StaysAWhileWhenSentLate()
+		{
+			double evening = 10 * Day + 0.7 * Day;
+			Assert.Equal(evening + 3.0 / 24.0 * Day, Merchant.LeaveAt(evening, Day), 3);
+		}
+
+		/// <summary>
+		/// Checks that the cart is set down inside the village's edge, on the way the party came in from
+		/// </summary>
+		[Fact]
+		public void TheCartStopsInsideTheEdgeOnTheWayIn()
+		{
+			Vector3 spot = Merchant.EdgeSpot(new Vector3(100f, 5f, 100f), 30f, new Vector3(160f, 0f, 100f), 3f);
+			Assert.Equal(127f, spot.x, 3);
+			Assert.Equal(100f, spot.z, 3);
+			Assert.Equal(5f, spot.y, 3);
+		}
+	}
+}

@@ -266,13 +266,19 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Has the village a traveler visits stop talking about it as it dies, on the client that owns the village, and
-		/// leaves its animal to the village (see TravelerPets.Orphan)
+		/// leaves its animal to the village (see TravelerPets.Orphan) - or for one of a merchant's party, tells the other
+		/// of the two (see Merchant.OnDeath)
 		/// </summary>
 		/// <param name="character">The creature that died</param>
 		public static void OnDeath(Character character)
 		{
 			if (!Is(character))
 			{
+				return;
+			}
+			if (Merchant.InParty(character))
+			{
+				Merchant.OnDeath(character);
 				return;
 			}
 			TravelerPets.Orphan(character.m_nview.GetZDO());

@@ -542,6 +542,28 @@ namespace VikingVillages
 		/// <returns>The cart, or null when the game has none</returns>
 		public static Vagon Spawn(Village village, Vector3 spot, Quaternion rotation)
 		{
+			Vagon made = SpawnFree(spot, rotation);
+			if (made == null)
+			{
+				return(null);
+			}
+			ZNetView view = made.m_nview;
+			view.GetZDO().Set(VillageKey, village.Farm);
+			Record(village, view.GetZDO());
+			Plugin.Log.LogInfo("Cart: put up the cart of the village at " + village.Farm.ToString("F0") + " at " + spot.ToString("F1"));
+			Refresh(village);
+			return(made);
+		}
+
+		/// <summary>
+		/// Puts up a cart the vikings built (see VikingKey) that no village owns - for a village, or a merchant's guard to
+		/// pull (see Merchant)
+		/// </summary>
+		/// <param name="spot">Where it stands, on the ground</param>
+		/// <param name="rotation">Which way it faces</param>
+		/// <returns>The cart, or null when the game has none</returns>
+		public static Vagon SpawnFree(Vector3 spot, Quaternion rotation)
+		{
 			GameObject prefab = ((ZNetScene.instance != null) ? ZNetScene.instance.GetPrefab(CartPrefab) : null);
 			if (prefab == null)
 			{
@@ -554,17 +576,12 @@ namespace VikingVillages
 				return(null);
 			}
 			MarkViking(view.GetZDO());
-			view.GetZDO().Set(VillageKey, village.Farm);
 			WearNTear wear = made.GetComponent<WearNTear>();
 			if (wear != null)
 			{
 				wear.OnPlaced();
 			}
-			Record(village, view.GetZDO());
-			Plugin.Log.LogInfo("Cart: put up the cart of the village at " + village.Farm.ToString("F0") + " at " + spot.ToString("F1"));
-			Vagon cart = made.GetComponent<Vagon>();
-			Refresh(village);
-			return(cart);
+			return(made.GetComponent<Vagon>());
 		}
 
 		/// <summary>

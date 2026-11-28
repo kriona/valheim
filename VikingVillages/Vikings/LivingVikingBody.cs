@@ -33,6 +33,14 @@ namespace VikingVillages
 		private const string TravelerColor = "#FF66CC";
 
 		/// <summary>
+		/// What shows after the name of a merchant or its guard once it knows the local player, or always in debug mode,
+		/// and its color, and what a merchant that doesn't know the local player yet is called in place of plain Viking
+		/// </summary>
+		private const string MerchantMark = "(Merchant)";
+		private const string MerchantColor = "#FFD700";
+		private const string MerchantStranger = "Merchant";
+
+		/// <summary>
 		/// The forsaken powers the viking knows and uses
 		/// </summary>
 		public VikingPowers Powers { get; private set; }
@@ -343,8 +351,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Gets the viking's name as the local player knows it - the name a player gave it once it knows them, or else
 		/// plain Viking with "(?)" after it while it doesn't, until it greets them or they talk to it - with "(Traveler)"
-		/// after a traveler's in TravelerColor once it knows them, and in debug mode, "(NPC)" after an NPC viking's name in
-		/// NPCColor, "(Traveler)" after a traveler's whether it knows them or not, and what it's doing on a line under it,
+		/// after a traveler's in TravelerColor, or "(Merchant)" after a merchant's or its guard's in MerchantColor, once it
+		/// knows them, and in debug mode, "(NPC)" after an NPC viking's name in NPCColor, the traveler's or merchant's mark
+		/// whether it knows them or not, and what it's doing on a line under it,
 		/// wherever its name shows: its hover text, the health bar over it (see VikingHudName), and other mods' markers
 		/// that read its name
 		/// </summary>
@@ -359,7 +368,8 @@ namespace VikingVillages
 			}
 			if (Traveler.Is(this) && (debug || !Stranger()))
 			{
-				name += " <color=" + TravelerColor + ">" + TravelerMark + "</color>";
+				bool party = Merchant.InParty(this);
+				name += " <color=" + (party ? MerchantColor : TravelerColor) + ">" + (party ? MerchantMark : TravelerMark) + "</color>";
 			}
 			if (!debug)
 			{
@@ -371,8 +381,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Gets the viking's name as the local player knows it - the name a player gave it once it knows them, or else
-		/// plain Viking with "(?)" after it while it doesn't - without what it's doing, which shows under it in debug mode
-		/// (see GetHoverName)
+		/// plain Viking, or Merchant for a merchant, with "(?)" after it while it doesn't - without what it's doing, which
+		/// shows under it in debug mode (see GetHoverName)
 		/// </summary>
 		/// <returns>Its name</returns>
 		public string KnownName()
@@ -382,7 +392,7 @@ namespace VikingVillages
 			{
 				return(given);
 			}
-			string name = base.GetHoverName();
+			string name = (Merchant.IsMerchant(this) ? MerchantStranger : base.GetHoverName());
 			return(Stranger() ? name + " <color=" + JobColor + ">" + StrangerMark + "</color>" : name);
 		}
 

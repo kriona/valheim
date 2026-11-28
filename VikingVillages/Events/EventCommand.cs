@@ -27,7 +27,7 @@ namespace VikingVillages
 		{
 			List<string> options = VillageEvents.All.ConvertAll((VillageEvent happening) => happening.Id);
 			options.Add(NoneWord);
-			new Terminal.ConsoleCommand(Command, "[" + string.Join("|", options) + "] [biome] [pet] - says what the village you're in has for its event today, or starts an event there at once, or sets it to have none today - a traveler from the biome given, or one picked at random, always bringing their biome's animal with pet", Run, isCheat: true, optionsFetcher: () => options);
+			new Terminal.ConsoleCommand(Command, "[" + string.Join("|", options) + "] [biome] [pet] - says what the village you're in has for its event today, or starts an event there at once, or sets it to have none today - a traveler or merchant's party from the biome given, or one picked at random, a traveler always bringing their biome's animal with pet", Run, isCheat: true, optionsFetcher: () => options);
 		}
 
 		/// <summary>
@@ -125,6 +125,18 @@ namespace VikingVillages
 				{
 					from += ((origin >= 0) ? " with their animal" : " with their biome's animal, if it has one");
 				}
+			}
+			if (happening == MerchantEvent.Event && args.Length >= 3)
+			{
+				string typed = string.Join(" ", args.Args, 2, args.Args.Length - 2);
+				int origin = BiomeNamed(typed);
+				if (origin < 0)
+				{
+					args.Context.AddString("No biome called " + typed + " - try Meadows, BlackForest, Swamp, Mountains, Plains, Mistlands, Ashlands or DeepNorth");
+					return;
+				}
+				from = " from " + Traveler.HomeName(origin);
+				starter = (Village at) => MerchantEvent.Send(at, origin);
 			}
 			VillageEvents.Force(village, happening, starter);
 			args.Context.AddString(happening.Name + from + " starts at " + VillageNames.Get(village) + " as soon as it can");

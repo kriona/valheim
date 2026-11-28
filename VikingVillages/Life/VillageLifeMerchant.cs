@@ -1,0 +1,868 @@
+using System.Collections.Generic;
+using Kriona.Vikings;
+using UnityEngine;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// A wandering merchant's party's day in the village it visits (see Merchant) - the guard pulling the cart in and
+	/// setting it down at the village's edge, both walking to the middle and introducing themselves, the merchant
+	/// standing at its spot by the fire to trade while the guard strolls about, talks and comes back to it, the
+	/// merchant hiding and the guard keeping by it through a raid, either mourning the other, and both leaving in the
+	/// afternoon, the guard pulling the cart away
+	/// </summary>
+	internal partial class VillageLife
+	{
+		/// <summary>
+		/// How far from the fire the merchant trades, how near its spot it has to be, and how far beside it the guard
+		/// stands, in meters
+		/// </summary>
+		private const float StallFromFire = 5f;
+		private const float StallReach = 1.5f;
+		private const float GuardBeside = 2.5f;
+
+		/// <summary>
+		/// How far inside the village's edge the guard sets the cart down, and how far within the middle the party
+		/// introduces itself to players, in meters
+		/// </summary>
+		private const float CartInside = 3f;
+		private const float IntroduceReach = 20f;
+
+		/// <summary>
+		/// How likely the guard is to go back to the merchant when it picks what to do by day, and how long it stands by
+		/// it once it's there, in seconds
+		/// </summary>
+		private const float GuardReturnWeight = 50f;
+		private const float GuardStayMin = 30f;
+		private const float GuardStayMax = 60f;
+
+		/// <summary>
+		/// How long the merchant stands at its spot before looking again, in seconds
+		/// </summary>
+		private const float StallStandMin = 20f;
+		private const float StallStandMax = 40f;
+
+		/// <summary>
+		/// How far past the village's edge a leaving guard pulls the cart before heading off out of sight, and how near the
+		/// merchant keeps to the guard as they leave, in meters
+		/// </summary>
+		private const float CartLeaveReach = 25f;
+		private const float FollowReach = 3f;
+
+		/// <summary>
+		/// How likely a viking of the village is to go and greet a merchant's party when it picks what to do by day with
+		/// one to greet, and how long after the party comes to the middle the village's vikings come to greet it, in
+		/// seconds
+		/// </summary>
+		private const float GreetTalkWeight = 400f;
+		private const float GreetWindow = 600f;
+
+		/// <summary>
+		/// The merchant's spot by the fire, once it's picked, and until when the guard stands by the merchant
+		/// </summary>
+		private Vector3 stallSpot;
+		private bool hasStall;
+		private float guardStayUntil;
+
+		/// <summary>
+		/// The merchants' parties this viking of the village has greeted, by ZDO
+		/// </summary>
+		private readonly HashSet<ZDOID> greetedVisitors = new HashSet<ZDOID>();
+
+		/// <summary>
+		/// The name of the other of the party, given as it dies, for mourning it
+		/// </summary>
+		private string partnerName = "";
+
+		/// <summary>
+		/// Checks whether the viking is of a merchant's party
+		/// </summary>
+		/// <returns>True when it is</returns>
+		public bool InMerchantParty()
+		{
+			return(nview != null && nview.IsValid() && Merchant.InParty(nview.GetZDO()));
+		}
+
+		/// <summary>
+		/// Checks whether the viking is a merchant
+		/// </summary>
+		/// <returns>True when it is</returns>
+		public bool IsMerchant()
+		{
+			return(nview != null && nview.IsValid() && Merchant.IsMerchant(nview.GetZDO()));
+		}
+
+		/// <summary>
+		/// Registers the RPCs of a merchant's party
+		/// </summary>
+		private void RegisterMerchantRpcs()
+		{
+			nview.Register<Vector3, string>(Merchant.PartnerDiedRpc, RPC_PartnerDied);
+		}
+
+		/// <summary>
+		/// Notes that the other of the viking's party died, and where, on its owner, so it mourns it and leaves
+		/// </summary>
+		/// <param name="sender">The client that sent it</param>
+		/// <param name="at">Where it died</param>
+		/// <param name="name">Its name</param>
+		private void RPC_PartnerDied(long sender, Vector3 at, string name)
+		{
+			if (!nview.IsOwner())
+			{
+				return;
+			}
+			nview.GetZDO().Set(Merchant.PartnerDiedKey, at);
+			partnerName = name ?? "";
+			if (ai.m_targetCreature == null)
+			{
+				Interrupt("the other of its party died");
+			}
+		}
+
+		/// <summary>
+		/// Picks what a merchant's party does next - through a raid the merchant hiding and the guard keeping by it, mourning
+		/// the other of the two once it has died, then leaving, leaving too once the afternoon comes, and until it has
+		/// come to the village's middle, arriving - and by day the merchant standing at its spot by the fire to trade, and
+		/// the guard strolling about, standing about, talking, petting the village's animals and going back to stand by
+		/// the merchant now and then
+		/// </summary>
+		/// <returns>The job</returns>
+		private Job ChooseMerchantJob()
+		{
+			ZDO zdo = nview.GetZDO();
+			bool merchant = IsMerchant();
+			Vector3 died = zdo.GetVec3(Merchant.PartnerDiedKey, Vector3.zero);
+			if (RaidReady())
+			{
+				return(merchant ? ShelterRaidJob() : new KeepByJob(this, Random.Range(GuardStayMin, GuardStayMax)));
+			}
+			if (died != Vector3.zero && !zdo.GetBool(Merchant.MournedKey))
+			{
+				return(new PartnerMournJob(this, died));
+			}
+			if (NetTime.Now() >= zdo.GetLong(Traveler.LeaveAtKey, 0L) || died != Vector3.zero)
+			{
+				return(new PartyLeaveJob(this));
+			}
+			if (!zdo.GetBool(Merchant.ArrivedKey))
+			{
+				return(new PartyArriveJob(this));
+			}
+			if (merchant)
+			{
+				if (Utils.DistanceXZ(transform.position, StallSpot()) > StallReach + 1f)
+				{
+					return(new KeepByJob(this, 0f));
+				}
+				return(new IdleJob(this, Random.Range(StallStandMin, StallStandMax)));
+			}
+			Character partner = Merchant.PartnerOf(zdo);
+			if (partner != null && Time.time < guardStayUntil)
+			{
+				if (Vector3.Distance(transform.position, partner.transform.position) > GuardBeside + 2f)
+				{
+					return(new KeepByJob(this, 0f));
+				}
+				return(new IdleJob(this, Mathf.Max(IdleTimeMin, guardStayUntil - Time.time)));
+			}
+			bool raining = VikingWeather.KeepsIndoors(transform.position);
+			VillageLife talker = FindPartner();
+			Character animal = ((raining || OtherDoing(PettingKey)) ? null : FindBoar());
+			float back = ((partner != null) ? GuardReturnWeight : 0f);
+			float talk = ((talker != null) ? TravelerTalkWeight : 0f);
+			float pet = ((animal != null) ? PetWeight : 0f);
+			float stroll = (raining ? 0f : StrollWeight);
+			float roll = Random.value * (back + talk + pet + stroll + IdleWeight);
+			if (roll < back)
+			{
+				guardStayUntil = Time.time + Random.Range(GuardStayMin, GuardStayMax);
+				return(new KeepByJob(this, 0f));
+			}
+			roll -= back;
+			if (roll < talk)
+			{
+				TalkSession session = new TalkSession(this, talker, Random.Range(TalkTimeMin, TalkTimeMax));
+				talker.JoinTalk(session);
+				return(new TalkJob(this, session));
+			}
+			roll -= talk;
+			if (roll < pet)
+			{
+				return(new PetJob(this, animal));
+			}
+			roll -= pet;
+			if (roll < stroll)
+			{
+				return(new StrollJob(this));
+			}
+			return(new IdleJob(this, Random.Range(IdleTimeMin, IdleTimeMax), raining));
+		}
+
+		/// <summary>
+		/// Gets the merchant's spot by the fire - StallFromFire from the village's gathering fire, toward where the cart was
+		/// set down, on ground a viking can stand on - or else the village's middle. For the guard, the spot beside the
+		/// merchant's
+		/// </summary>
+		/// <returns>The spot</returns>
+		private Vector3 StallSpot()
+		{
+			if (!hasStall)
+			{
+				Fireplace fire = village.Fire();
+				Vector3 center = ((fire != null) ? fire.transform.position : village.Middle);
+				Vector3 cart = PartyCartSpot();
+				Vector3 way = ((cart != Vector3.zero) ? cart - center : transform.position - center);
+				way.y = 0f;
+				way = ((way.sqrMagnitude > 0.01f) ? way.normalized : Vector3.forward);
+				Vector3 spot = center + way * ((fire != null) ? StallFromFire : 0f);
+				if (Pathfinding.instance != null && NavmeshPoints.FindValidPoint(out Vector3 valid, spot, 3f, Pathfinding.AgentType.Humanoid))
+				{
+					spot = valid;
+				}
+				if (!IsMerchant())
+				{
+					spot += Vector3.Cross(Vector3.up, way) * GuardBeside;
+				}
+				stallSpot = spot;
+				hasStall = true;
+			}
+			return(stallSpot);
+		}
+
+		/// <summary>
+		/// Gets where the party's cart was set down - noted on the guard
+		/// </summary>
+		/// <returns>The spot, or zero when it hasn't been</returns>
+		private Vector3 PartyCartSpot()
+		{
+			ZDO zdo = nview.GetZDO();
+			if (!IsMerchant())
+			{
+				return(zdo.GetVec3(Merchant.CartSpotKey, Vector3.zero));
+			}
+			ZDO guard = ((ZDOMan.instance != null) ? ZDOMan.instance.GetZDO(zdo.GetZDOID(Merchant.PartnerKey)) : null);
+			return((guard != null) ? guard.GetVec3(Merchant.CartSpotKey, Vector3.zero) : Vector3.zero);
+		}
+
+		/// <summary>
+		/// Introduces the viking to the players near the village's middle as the party gets there - greeting the nearest,
+		/// with a wave and its name, and getting to know the rest, who hear it too - and notes that it has arrived
+		/// </summary>
+		private void Introduce()
+		{
+			nview.GetZDO().Set(Merchant.ArrivedKey, true);
+			Player nearest = null;
+			float nearestDistance = IntroduceReach;
+			foreach (Player player in Player.GetAllPlayers())
+			{
+				if (!CanTalkTo(player))
+				{
+					continue;
+				}
+				float distance = Vector3.Distance(player.transform.position, transform.position);
+				if (distance > IntroduceReach)
+				{
+					continue;
+				}
+				if (distance <= nearestDistance)
+				{
+					nearest = player;
+					nearestDistance = distance;
+				}
+				VikingSpeech.Meet(humanoid, player.GetPlayerID());
+				VikingIdentity.Answered(nview, player.GetPlayerID(), false);
+			}
+			if (nearest != null)
+			{
+				Greet(nearest, GreetFaceTime, false);
+			}
+			Plugin.Log.LogInfo(LogName() + " came to the middle of " + VillageNames.Get(village) + (IsMerchant() ? " to trade" : " to guard the merchant"));
+		}
+
+		/// <summary>
+		/// Finds a merchant's party for a viking of the village to greet - one that came to the village's middle within
+		/// GreetWindow, standing or strolling about, that it hasn't greeted yet - noting it as greeted
+		/// </summary>
+		/// <returns>The merchant or guard, or null when there's none to greet</returns>
+		private VillageLife FindVisitorToGreet()
+		{
+			if (IsTraveler() || Time.time < nextVisitorGreetCheck)
+			{
+				return(null);
+			}
+			nextVisitorGreetCheck = Time.time + 10f;
+			foreach (VillageLife other in All)
+			{
+				if (other == this || other.village != village || !other.InMerchantParty() || other.ai.m_targetCreature != null || !other.nview.GetZDO().GetBool(Merchant.ArrivedKey))
+				{
+					continue;
+				}
+				if (other.job != null && !(other.job is IdleJob) && !(other.job is StrollJob))
+				{
+					continue;
+				}
+				ZDOID id = other.nview.GetZDO().m_uid;
+				if (greetedVisitors.Contains(id) || other.arrivedAt < 0f || Time.time - other.arrivedAt > GreetWindow)
+				{
+					continue;
+				}
+				greetedVisitors.Add(id);
+				return(other);
+			}
+			return(null);
+		}
+
+		/// <summary>
+		/// When this viking of the village next looks for a merchant's party to greet, in Time.time seconds
+		/// </summary>
+		private float nextVisitorGreetCheck;
+
+		/// <summary>
+		/// When a merchant's party's viking came to the middle, in Time.time seconds, or -1 when it hasn't on this client
+		/// </summary>
+		private float arrivedAt = -1f;
+
+		/// <summary>
+		/// Gathers what the party's lines are filled in with (see MerchantSpeech)
+		/// </summary>
+		/// <param name="player">The name of the player it speaks to, or ""</param>
+		/// <returns>The values, by token</returns>
+		private Dictionary<string, string> MerchantValues(string player)
+		{
+			ZDO zdo = nview.GetZDO();
+			ZDO partner = ((ZDOMan.instance != null) ? ZDOMan.instance.GetZDO(zdo.GetZDOID(Merchant.PartnerKey)) : null);
+			string own = VikingNames.Get(humanoid);
+			string other = ((partner != null) ? VikingNames.Get(partner) : partnerName);
+			bool merchant = IsMerchant();
+			return(MerchantSpeech.Values(player, VillageNames.Get(village), (merchant ? own : other), (merchant ? other : own), other, Traveler.HomeName(zdo.GetInt(Traveler.OriginKey, -1))));
+		}
+
+		/// <summary>
+		/// Picks a greeting of the merchant's or the guard's for a player (see MerchantSpeech.Greeting)
+		/// </summary>
+		/// <param name="player">The player</param>
+		/// <param name="known">Whether it knows them</param>
+		/// <returns>The line</returns>
+		private string MerchantGreeting(Player player, bool known)
+		{
+			return(MerchantSpeech.Greeting(IsMerchant(), known, VikingNames.Get(humanoid), MerchantValues(player.GetPlayerName())));
+		}
+
+		/// <summary>
+		/// Picks what the merchant or the guard says when a player it knows talks to it
+		/// </summary>
+		/// <param name="player">The player</param>
+		/// <returns>The line</returns>
+		private string MerchantAnswer(Player player)
+		{
+			return(MerchantSpeech.Pick(IsMerchant() ? MerchantSpeech.MerchantAnswers : MerchantSpeech.GuardAnswers, MerchantValues(player.GetPlayerName())) ?? VikingSpeech.Answer(player, IsNight(), ""));
+		}
+
+		/// <summary>
+		/// Picks what one of the village's vikings says to a player about the merchant visiting, or that visited lately,
+		/// now and then (see MerchantSpeech.VillageAnswerChance)
+		/// </summary>
+		/// <param name="player">The player</param>
+		/// <returns>The line, or null for anything else</returns>
+		private string MerchantVisitAnswer(Player player)
+		{
+			Merchant.Visit visit = ((Random.value < MerchantSpeech.VillageAnswerChance) ? Merchant.VisitOf(village) : null);
+			if (visit == null)
+			{
+				return(null);
+			}
+			Dictionary<string, string> values = MerchantSpeech.Values(player.GetPlayerName(), VillageNames.Get(village), visit.Name, visit.Guard, "", visit.Home);
+			return(MerchantSpeech.Pick(visit.Here ? MerchantSpeech.VisitingAnswers : MerchantSpeech.VisitedAnswers, values));
+		}
+
+		/// <summary>
+		/// Picks a talk with or about a merchant's party - one the merchant or guard starts, one a viking of the village
+		/// starts with either, or now and then one two of the village's vikings have about the merchant visiting, or that
+		/// visited lately (see MerchantSpeech.VillageTalkChance)
+		/// </summary>
+		/// <param name="leader">The viking that started the talk</param>
+		/// <param name="partner">The viking it talks to</param>
+		/// <returns>The talk's lines, or null for a talk about anything else</returns>
+		private static string[] MerchantTalk(VillageLife leader, VillageLife partner)
+		{
+			if (leader.InMerchantParty())
+			{
+				return(MerchantSpeech.PickTalk(leader.IsMerchant() ? MerchantSpeech.MerchantTalks : MerchantSpeech.GuardTalks, leader.MerchantValues("")));
+			}
+			if (partner.InMerchantParty())
+			{
+				return(MerchantSpeech.PickTalk(partner.IsMerchant() ? MerchantSpeech.VillagerMerchantTalks : MerchantSpeech.VillagerGuardTalks, partner.MerchantValues("")));
+			}
+			Merchant.Visit visit = ((Random.value < MerchantSpeech.VillageTalkChance) ? Merchant.VisitOf(leader.village) : null);
+			if (visit == null)
+			{
+				return(null);
+			}
+			Dictionary<string, string> values = MerchantSpeech.Values("", VillageNames.Get(leader.village), visit.Name, visit.Guard, "", visit.Home);
+			return(MerchantSpeech.PickTalk(visit.Here ? MerchantSpeech.VisitingTalks : MerchantSpeech.VisitedTalks, values));
+		}
+
+		/// <summary>
+		/// Runs a merchant's party's own part of a traveler's life each update - noting its visit on the village once the
+		/// merchant has a name
+		/// </summary>
+		private void UpdateMerchantParty()
+		{
+			if (!travelerNoted && IsMerchant() && VikingNames.Get(humanoid).Length > 0)
+			{
+				travelerNoted = true;
+				Merchant.NoteVisit(village, nview.GetZDO());
+			}
+		}
+
+		/// <summary>
+		/// The party's arrival - the guard pulling the cart in from where they came to the village's edge and setting it
+		/// down there, then both walking to the merchant's spot by the fire (see StallSpot) and introducing themselves
+		/// (see Introduce). The merchant keeps by the guard while it pulls the cart in, and walks in alone without one
+		/// </summary>
+		private class PartyArriveJob : Job
+		{
+			private CartPull pull;
+			private Vector3 edge;
+			private bool hasEdge;
+
+			/// <summary>
+			/// Makes the job
+			/// </summary>
+			/// <param name="owner">The viking's life</param>
+			public PartyArriveJob(VillageLife owner) : base(owner)
+			{
+			}
+
+			/// <summary>
+			/// Walks in, the guard pulling the cart to the village's edge first
+			/// </summary>
+			/// <param name="dt">Seconds since the AI's last update</param>
+			/// <returns>True once it has come to the middle, or can't get there</returns>
+			public override bool Tick(float dt)
+			{
+				ZDO zdo = life.nview.GetZDO();
+				if (!life.IsMerchant() && zdo.GetVec3(Merchant.CartSpotKey, Vector3.zero) == Vector3.zero)
+				{
+					return(PullIn(dt, zdo));
+				}
+				if (life.IsMerchant())
+				{
+					ZDO guard = ((ZDOMan.instance != null) ? ZDOMan.instance.GetZDO(zdo.GetZDOID(Merchant.PartnerKey)) : null);
+					Character partner = Merchant.PartnerOf(zdo);
+					if (guard != null && partner != null && guard.GetVec3(Merchant.CartSpotKey, Vector3.zero) == Vector3.zero)
+					{
+						life.mover = "keeping by its guard as it pulls the cart in";
+						if (Vector3.Distance(life.transform.position, partner.transform.position) > FollowReach)
+						{
+							life.Go(dt, partner.transform.position, FollowReach - 0.5f, false);
+							life.moveFailed = false;
+						}
+						return(false);
+					}
+				}
+				Vector3 spot = life.StallSpot();
+				if (Utils.DistanceXZ(life.transform.position, spot) > StallReach)
+				{
+					life.Go(dt, spot, StallReach * 0.8f, false);
+					if (!life.moveFailed)
+					{
+						return(false);
+					}
+					life.moveFailed = false;
+				}
+				life.arrivedAt = Time.time;
+				life.Introduce();
+				return(true);
+			}
+
+			/// <summary>
+			/// Pulls the cart to the village's edge on the way the party came in, and sets it down there, noting where
+			/// </summary>
+			/// <param name="dt">Seconds since the AI's last update</param>
+			/// <param name="zdo">The guard's ZDO</param>
+			/// <returns>False - it goes on walking to the middle once the cart is down</returns>
+			private bool PullIn(float dt, ZDO zdo)
+			{
+				Vagon cart = Merchant.CartOf(zdo);
+				if (cart == null)
+				{
+					zdo.Set(Merchant.CartSpotKey, life.transform.position);
+					return(false);
+				}
+				if (!hasEdge)
+				{
+					edge = Merchant.EdgeSpot(life.village.Middle, life.village.Radius, life.transform.position, CartInside);
+					if (Pathfinding.instance != null && NavmeshPoints.FindValidPoint(out Vector3 valid, edge, 4f, Pathfinding.AgentType.Humanoid))
+					{
+						edge = valid;
+					}
+					hasEdge = true;
+					pull = new CartPull(life, cart);
+				}
+				if (!pull.Tick(dt, edge, 1.5f))
+				{
+					return(false);
+				}
+				life.moveFailed = false;
+				pull.Release();
+				zdo.Set(Merchant.CartSpotKey, cart.transform.position);
+				Plugin.Log.LogInfo(life.LogName() + " set the merchant's cart down at the edge of " + VillageNames.Get(life.village) + (pull.Failed ? ", where it got to" : ""));
+				return(false);
+			}
+
+			/// <summary>
+			/// Lets go of the cart
+			/// </summary>
+			public override void End()
+			{
+				if (pull != null)
+				{
+					pull.Release();
+				}
+			}
+
+			/// <summary>
+			/// Describes the job for the debug hover text
+			/// </summary>
+			/// <returns>What it's doing</returns>
+			public override string Describe()
+			{
+				return("Arrive" + ((pull != null && pull.Hitched()) ? ", pulling the cart in" : ", walking to the middle"));
+			}
+		}
+
+		/// <summary>
+		/// Walking back to the merchant's spot by the fire - the merchant to trade there, the guard to stand beside it - and
+		/// standing there a while, facing out, through a raid for the guard
+		/// </summary>
+		private class KeepByJob : Job
+		{
+			private readonly float stay;
+			private float until = -1f;
+
+			/// <summary>
+			/// Makes the job
+			/// </summary>
+			/// <param name="owner">The viking's life</param>
+			/// <param name="stayFor">How long it stands there once it's there, in seconds - none to end on getting there</param>
+			public KeepByJob(VillageLife owner, float stayFor) : base(owner)
+			{
+				stay = stayFor;
+			}
+
+			/// <summary>
+			/// Walks to its spot by the merchant, then stands there
+			/// </summary>
+			/// <param name="dt">Seconds since the AI's last update</param>
+			/// <returns>True once it has stood there long enough, or can't get there</returns>
+			public override bool Tick(float dt)
+			{
+				Character merchant = (life.IsMerchant() ? null : Merchant.PartnerOf(life.nview.GetZDO()));
+				Vector3 spot = ((merchant != null && !life.InRaid()) ? life.StallSpot() : ((merchant != null) ? merchant.transform.position : life.StallSpot()));
+				float reach = ((merchant != null && life.InRaid()) ? GuardBeside : StallReach);
+				if (until < 0f)
+				{
+					if (Utils.DistanceXZ(life.transform.position, spot) > reach)
+					{
+						life.Go(dt, spot, reach * 0.8f, false);
+						if (!life.moveFailed)
+						{
+							return(false);
+						}
+						life.moveFailed = false;
+					}
+					until = Time.time + stay;
+				}
+				if (merchant != null && life.InRaid() && Utils.DistanceXZ(life.transform.position, merchant.transform.position) > GuardBeside + 2f)
+				{
+					until = -1f;
+					return(false);
+				}
+				life.ai.StopMoving();
+				return(Time.time >= until);
+			}
+
+			/// <summary>
+			/// Describes the job for the debug hover text
+			/// </summary>
+			/// <returns>What it's doing</returns>
+			public override string Describe()
+			{
+				return(life.IsMerchant() ? "Go back to trading" : "Keep by the merchant");
+			}
+		}
+
+		/// <summary>
+		/// Finds the house a merchant shelters in, from a raid or the rain - the standing house of the village's core
+		/// nearest it, having none of its own
+		/// </summary>
+		/// <param name="house">The house</param>
+		/// <returns>False when the viking isn't a merchant, or none of the core stands</returns>
+		private bool NearestShelter(out VillagePaths.House house)
+		{
+			house = default(VillagePaths.House);
+			if (!IsMerchant() || village == null)
+			{
+				return(false);
+			}
+			float nearest = float.MaxValue;
+			bool found = false;
+			foreach (VillagePaths.House standing in VillageRecords.StandingCore(village))
+			{
+				float distance = Utils.DistanceXZ(standing.Center, transform.position);
+				if (distance < nearest)
+				{
+					nearest = distance;
+					house = standing;
+					found = true;
+				}
+			}
+			return(found);
+		}
+
+		/// <summary>
+		/// Checks whether there's a raid on the village
+		/// </summary>
+		/// <returns>True when there is</returns>
+		private bool InRaid()
+		{
+			return(village != null && VillageRaids.On(village));
+		}
+
+		/// <summary>
+		/// Mourning the other of the party where it died - standing there facing it, grieving now and then and saying a
+		/// word of farewell - then noting it has, so the viking leaves
+		/// </summary>
+		private class PartnerMournJob : Job
+		{
+			private readonly Vector3 at;
+			private float until = -1f;
+			private float nextGrieve;
+			private float speakAt = -1f;
+
+			/// <summary>
+			/// Makes the job
+			/// </summary>
+			/// <param name="owner">The viking's life</param>
+			/// <param name="died">Where the other died</param>
+			public PartnerMournJob(VillageLife owner, Vector3 died) : base(owner)
+			{
+				at = died;
+			}
+
+			/// <summary>
+			/// Walks to where the other died, then mourns it there
+			/// </summary>
+			/// <param name="dt">Seconds since the AI's last update</param>
+			/// <returns>True once it has mourned long enough</returns>
+			public override bool Tick(float dt)
+			{
+				if (until < 0f)
+				{
+					if (Utils.DistanceXZ(life.transform.position, at) > MournDistance + 0.5f)
+					{
+						life.Go(dt, at, MournDistance, false);
+						if (!life.moveFailed)
+						{
+							return(false);
+						}
+						life.moveFailed = false;
+					}
+					until = Time.time + Random.Range(MournTimeMin, MournTimeMax);
+					nextGrieve = Time.time + Random.Range(0.5f, 1.5f);
+					speakAt = Time.time + Random.Range(MournSpeakDelayMin, MournSpeakDelayMax);
+				}
+				life.Face(at);
+				life.ai.StopMoving();
+				if (Time.time >= nextGrieve)
+				{
+					VikingPoses.Grieve(life.humanoid);
+					nextGrieve = Time.time + Random.Range(GrieveIntervalMin, GrieveIntervalMax);
+				}
+				if (speakAt >= 0f && Time.time >= speakAt)
+				{
+					speakAt = -1f;
+					string line = MerchantSpeech.Pick(life.IsMerchant() ? MerchantSpeech.MerchantMourning : MerchantSpeech.GuardMourning, life.MerchantValues(""));
+					if (!string.IsNullOrEmpty(line))
+					{
+						VikingSpeech.Chatter(life.humanoid, line, VikingSpeech.TalkTime);
+					}
+				}
+				if (Time.time < until)
+				{
+					return(false);
+				}
+				life.nview.GetZDO().Set(Merchant.MournedKey, true);
+				return(true);
+			}
+
+			/// <summary>
+			/// Describes the job for the debug hover text
+			/// </summary>
+			/// <returns>What it's doing</returns>
+			public override string Describe()
+			{
+				return((until < 0f) ? "Mourn the other of its party, walking there" : "Mourn the other of its party, " + Mathf.Max(0f, until - Time.time).ToString("F0") + "s left");
+			}
+		}
+
+		/// <summary>
+		/// The party setting off - saying goodbye, the guard walking to the cart, hooking it up and pulling it out past the
+		/// village's edge, away from the middle, and the merchant keeping by the guard, or walking out alone without one,
+		/// then heading off out of every player's sight, the way the game's night monsters leave at dawn, until no player
+		/// is within VillageDeparted.GoneReach and it's gone, with its cart
+		/// </summary>
+		private class PartyLeaveJob : Job
+		{
+			private CartPull pull;
+			private Vector3 away;
+			private bool hasAway;
+			private bool outside;
+
+			/// <summary>
+			/// Makes the job
+			/// </summary>
+			/// <param name="owner">The viking's life</param>
+			public PartyLeaveJob(VillageLife owner) : base(owner)
+			{
+			}
+
+			/// <summary>
+			/// Says goodbye and picks where it heads out to
+			/// </summary>
+			public override void Begin()
+			{
+				string line = MerchantSpeech.Pick(life.IsMerchant() ? MerchantSpeech.MerchantFarewells : MerchantSpeech.GuardFarewells, life.MerchantValues(""));
+				if (!string.IsNullOrEmpty(line))
+				{
+					VikingSpeech.Say(life.humanoid, line, VikingSpeech.TalkTime, VikingSpeech.TalkCull);
+				}
+				Vector3 cart = life.PartyCartSpot();
+				Vector3 from = ((cart != Vector3.zero) ? cart : life.transform.position);
+				away = Merchant.EdgeSpot(life.village.Middle, life.village.Radius + CartLeaveReach, from, 0f);
+				hasAway = (Pathfinding.instance != null && NavmeshPoints.FindValidPoint(out away, away, 6f, Pathfinding.AgentType.Humanoid));
+				if (!hasAway)
+				{
+					hasAway = life.village.ArrivalSpot(out away);
+				}
+				Plugin.Log.LogInfo(life.LogName() + " is setting off from " + VillageNames.Get(life.village));
+			}
+
+			/// <summary>
+			/// Pulls the cart out, or keeps by the guard, or walks out alone, and is taken away once no player is near
+			/// </summary>
+			/// <param name="dt">Seconds since the AI's last update</param>
+			/// <returns>False - it goes on until the viking is gone</returns>
+			public override bool Tick(float dt)
+			{
+				ZDO zdo = life.nview.GetZDO();
+				if (Player.GetClosestPlayer(life.transform.position, VillageDeparted.GoneReach) == null)
+				{
+					if (!life.IsMerchant())
+					{
+						Merchant.TakeCart(zdo);
+					}
+					life.travelerOut = true;
+					life.ai.StopMoving();
+					return(false);
+				}
+				if (!life.IsMerchant())
+				{
+					return(LeaveWithCart(dt, zdo));
+				}
+				Character guard = Merchant.PartnerOf(zdo);
+				if (guard != null && !guard.IsDead())
+				{
+					life.mover = "keeping by its guard as they leave";
+					if (Vector3.Distance(life.transform.position, guard.transform.position) > FollowReach)
+					{
+						life.Go(dt, guard.transform.position, FollowReach - 0.5f, false);
+						life.moveFailed = false;
+					}
+					return(false);
+				}
+				return(WalkOut(dt));
+			}
+
+			/// <summary>
+			/// Walks to the cart, hooks it up and pulls it out, or walks out without it once it's gone or can't be got to
+			/// </summary>
+			/// <param name="dt">Seconds since the AI's last update</param>
+			/// <param name="zdo">The guard's ZDO</param>
+			/// <returns>False - it goes on until the viking is gone</returns>
+			private bool LeaveWithCart(float dt, ZDO zdo)
+			{
+				Vagon cart = Merchant.CartOf(zdo);
+				if (cart == null || (pull != null && pull.Failed))
+				{
+					return(WalkOut(dt));
+				}
+				if (pull == null)
+				{
+					pull = new CartPull(life, cart);
+				}
+				if (!outside && hasAway)
+				{
+					if (pull.Tick(dt, away, 2f))
+					{
+						life.moveFailed = false;
+						outside = !pull.Failed;
+					}
+					return(false);
+				}
+				if (!pull.Hitched())
+				{
+					pull.Tick(dt, life.transform.position, 100f);
+					return(false);
+				}
+				life.mover = "pulling the merchant's cart away";
+				life.ai.MoveAwayAndDespawn(dt, false);
+				return(false);
+			}
+
+			/// <summary>
+			/// Walks out past the village's edge, then heads off out of every player's sight
+			/// </summary>
+			/// <param name="dt">Seconds since the AI's last update</param>
+			/// <returns>False - it goes on until the viking is gone</returns>
+			private bool WalkOut(float dt)
+			{
+				if (!outside && hasAway)
+				{
+					life.Go(dt, away, 2f, false);
+					if (life.moveFailed || life.village.DistanceOutside(life.transform.position) > TravelerLeaveReach || Utils.DistanceXZ(life.transform.position, away) < 2.5f)
+					{
+						life.moveFailed = false;
+						outside = true;
+					}
+					return(false);
+				}
+				life.mover = "leaving the village it visited";
+				life.ai.MoveAwayAndDespawn(dt, false);
+				return(false);
+			}
+
+			/// <summary>
+			/// Lets go of the cart
+			/// </summary>
+			public override void End()
+			{
+				if (pull != null)
+				{
+					pull.Release();
+				}
+			}
+
+			/// <summary>
+			/// Describes the job for the debug hover text
+			/// </summary>
+			/// <returns>What it's doing</returns>
+			public override string Describe()
+			{
+				return("Leave" + ((pull != null && pull.Hitched()) ? ", pulling the cart" : (outside ? ", heading off" : ", walking out")));
+			}
+		}
+	}
+}

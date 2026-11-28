@@ -225,6 +225,8 @@ namespace VikingVillages
 				{
 					TradeAt(FindTradeChest());
 				}
+				// A merchant's guard takes its cart along
+				Merchant.TakeCart(zdo);
 				Plugin.Log.LogInfo(LogName() + " left " + VillageNames.Get(village) + " while no player was near");
 				nview.Destroy();
 				return(true);
@@ -234,7 +236,11 @@ namespace VikingVillages
 				nextTravelerSeen = Time.time + Traveler.SeenInterval;
 				zdo.Set(Traveler.SeenKey, now);
 			}
-			if (!travelerNoted && VikingNames.Get(humanoid).Length > 0)
+			if (InMerchantParty())
+			{
+				UpdateMerchantParty();
+			}
+			else if (!travelerNoted && VikingNames.Get(humanoid).Length > 0)
 			{
 				travelerNoted = true;
 				Traveler.NoteVisit(village, zdo);
@@ -279,6 +285,11 @@ namespace VikingVillages
 		/// <returns>The job</returns>
 		private Job ChooseTravelerJob()
 		{
+			// A merchant's party has a day of its own
+			if (InMerchantParty())
+			{
+				return(ChooseMerchantJob());
+			}
 			if (RaidReady())
 			{
 				return(new GuardJob(this));
@@ -488,6 +499,10 @@ namespace VikingVillages
 		/// <returns>The line</returns>
 		private string TravelerGreeting(Player player, bool known)
 		{
+			if (InMerchantParty())
+			{
+				return(MerchantGreeting(player, known));
+			}
 			return(TravelerSpeech.Greeting(IsNight(), known, VikingNames.Get(humanoid), TravelerValues(player.GetPlayerName())));
 		}
 
@@ -499,6 +514,10 @@ namespace VikingVillages
 		/// <returns>The line</returns>
 		private string TravelerAnswer(Player player)
 		{
+			if (InMerchantParty())
+			{
+				return(MerchantAnswer(player));
+			}
 			return(TravelerSpeech.Pick(IsNight() ? TravelerSpeech.NightAnswers : TravelerSpeech.DayAnswers, TravelerValues(player.GetPlayerName())) ?? VikingSpeech.Answer(player, IsNight(), ""));
 		}
 
@@ -510,7 +529,12 @@ namespace VikingVillages
 		/// <returns>The line, or null for anything else</returns>
 		private string VisitAnswer(Player player)
 		{
-			Traveler.Visit visit = ((Random.value < TravelerSpeech.VillageAnswerChance) ? Traveler.VisitOf(village) : null);
+			string merchant = MerchantVisitAnswer(player);
+			if (merchant != null)
+			{
+				return(merchant);
+			}
+			Traveler.Visit visit =((Random.value < TravelerSpeech.VillageAnswerChance) ? Traveler.VisitOf(village) : null);
 			if (visit == null)
 			{
 				return(null);
@@ -529,6 +553,16 @@ namespace VikingVillages
 		/// <returns>The talk's lines, or null for a talk about anything else</returns>
 		private static string[] TravelerTalk(VillageLife leader, VillageLife partner)
 		{
+			// A talk with a merchant's party, or about one, is its own (see MerchantTalk)
+			if (leader.InMerchantParty() || partner.InMerchantParty())
+			{
+				return(MerchantTalk(leader, partner));
+			}
+			string[] merchantTalk = MerchantTalk(leader, partner);
+			if (merchantTalk != null)
+			{
+				return(merchantTalk);
+			}
 			if (leader.IsTraveler())
 			{
 				return(TravelerSpeech.PickTalk(TravelerSpeech.TravelerTalks, leader.TravelerValues("")));

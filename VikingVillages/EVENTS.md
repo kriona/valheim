@@ -73,3 +73,33 @@ Half the travelers from a biome with an animal bring one along, tamed, with 0-2 
 **When you leave**
 
 A traveler waits where they are while no player is near, like the village's own Vikings. Come back before they were due to leave and the visit goes on. Come back after it, and they've traded their food at a chest and gone, a few seconds after the village loads.
+
+### Wandering Merchant
+
+| Chance a day | Cooldown | Village biomes | Arrives | Leaves |
+| --- | --- | --- | --- | --- |
+| 10% | 6 days | Every biome | Between just after dawn (0.27) and about 8 in the morning (0.33) | In the afternoon (0.65), or 3 game hours after arriving when that's later |
+
+An NPC Viking merchant comes to trade, with a PC Viking who guards them and pulls their cart of wares. They don't come while a raid is on the village or an enemy holds back its newcomers, and come from outside the fence, out of your sight, walking in the way a newcomer does. What they trade, and for how much, is in [TRADER.md](TRADER.md).
+
+**Who they are**
+
+- Both are from the same biome - the village's own half the time, one harder a quarter of the time and two harder a quarter, but never past the Deep North, so an Ashlands village's are from the Ashlands or the Deep North, each as likely, and a Deep North village's always from the Deep North
+- Each is rolled up as a Viking of that biome, the merchant as an NPC Viking and the guard as a PC Viking, never the archer, with a name no Viking of the village goes by and no byname. They arrive having eaten three of their biome's foods, and carrying 5-6 more
+- They're only visiting, so they're never the village's own - no bed, watch, quests or chores, and they don't count toward its Vikings. One who dies isn't brought back, and with Zombie Apocalypse rises as a zombie like any PC or NPC Viking
+- They never learn, use or teach a forsaken power, and you can't rename them or open their inventory. The merchant's wares are kept apart from their inventory, so they weigh nothing and never drop
+- Until they know you, the merchant shows as Merchant (?) and the guard as Viking (?). Once they do, both have "(Merchant)" after their name in yellow, and with `debugmode` on, always
+
+**Their visit**
+
+- The guard pulls the cart in toward the middle of the village and sets it down 3 meters inside its edge, on the side they came in from, full of crates. You can't open it or pull it, like the Vikings' own carts. The merchant keeps by the guard as they come in
+- Then they walk to the village's middle, the merchant to a spot 5 meters from its gathering fire, on the cart's side, and the guard beside them. Each introduces themselves as they get there - greeting the nearest player within 20 meters and getting to know every player that near - and the village's Vikings come up to greet them, one at a time, in the 10 minutes after they get there
+- The merchant stays at their spot to trade, talking with any of the village's Vikings who come up to them. The guard strolls about, stands about, talks with the village's Vikings and pets the village's animals, and every so often goes back to stand by the merchant for 30-60 seconds
+- Through a raid, the merchant hides in the standing house of the village's core nearest them, the way the village's NPC Vikings do, and the guard keeps by them, fighting off anything that comes near. They go back to their day once it's over, and leave only once it's over
+- When one of them dies, the other walks to where they fell, mourns them and leaves at once - the guard pulling the cart away, or the merchant walking out alone. A cart whose guard died is taken away once no player is within 40 meters of it
+- In the afternoon they say goodbye. The guard walks to the cart, hooks it up and pulls it out past the village's edge, 25 meters out on the side they came in from, then heads off out of your sight, and the merchant keeps by them. They're gone, cart and all, once no player is within 40 meters of them
+- The village talks about them while they're there and for 2 game days after they were due to leave, but stops once the merchant dies (see [Wandering Merchants](DIALOG.md#wandering-merchants))
+
+**When you leave**
+
+They wait where they are while no player is near, like the village's own Vikings. Come back before they were due to leave and the visit goes on. Come back after it, and they're gone with their cart, a few seconds after the village loads.

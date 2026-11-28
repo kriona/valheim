@@ -40,12 +40,15 @@ namespace Kriona.Vikings
 		/// Farming, Cooking, Crafting and Fishing (see NPCVikings.Skill) - dressed in its biome's clothes and cape (see NPCVikings.Outfit),
 		/// with its biome's knife (see NPCVikings.KnifeFor) and no other weapon or shield, and with a torch or dverger circlet, a wisp light in the Mistlands, a strength belt and
 		/// pockets by the same odds as a PC viking's, fed and carrying food like a PC viking (see VikingStartFood), and
-		/// names it, with the looks its name comes with
+		/// names it, with the looks its name comes with. A merchant is of the biome it comes from, with a name no viking of
+		/// the village it visits has, the way a traveler is named (see Merchant)
 		/// </summary>
 		private void GenerateNPC()
 		{
+			bool traveler = Traveler.Is(nview.GetZDO());
+			int home = (traveler ? Mathf.Clamp(nview.GetZDO().GetInt(Traveler.OriginKey, 0), 0, VikingGear.Biomes.Length - 1) : VillageCooking.BiomeAt(VillageFarm()));
 			// One spawned with kri_vv_spawnviking is of the biome it was spawned for
-			int index = VikingSpawnCommand.BiomeFor(nview.GetZDO(), VillageCooking.BiomeAt(VillageFarm()));
+			int index = VikingSpawnCommand.BiomeFor(nview.GetZDO(), home);
 			VikingData rolled = VikingGear.RollData(index);
 			int model = VikingNames.PresetModel(nview.GetZDO());
 			if (model >= 0 && model != rolled.Model)
@@ -85,7 +88,14 @@ namespace Kriona.Vikings
 			}
 			ZDO zdo = nview.GetZDO();
 			VikingStartFood.Give(zdo, gear, index, VikingStartFood.CarriedMin, VikingStartFood.CarriedMax);
-			VikingNames.GiveName(zdo, rolled, false);
+			if (traveler)
+			{
+				VikingNames.GiveTravelerName(zdo, rolled, Traveler.HostOf(zdo));
+			}
+			else
+			{
+				VikingNames.GiveName(zdo, rolled, false);
+			}
 			StyleAfterName(zdo, rolled);
 			SaveGenerated(rolled, gear);
 			if (TestLog.On)

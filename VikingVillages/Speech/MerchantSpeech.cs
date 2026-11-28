@@ -1,0 +1,310 @@
+using System.Collections.Generic;
+using System.Text.RegularExpressions;
+using UnityEngine;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// What a wandering merchant and its guard say, apart from what a village's own vikings say - greeting and answering
+	/// players about their travels, the merchant's trade, Haldor, Hildir and the Bog Witch, talking with the village's
+	/// vikings, mourning one another and saying goodbye - and what the village's vikings say about them, to each other
+	/// and to players, while they're there and for a while after (see Merchant)
+	/// </summary>
+	/// <remarks>
+	/// Every line here is listed in the mod's DIALOG.md, which changes along with them. "{merchant}" is the merchant's
+	/// name, "{guard}" its guard's, "{partner}" the other of the two, "{home}" the biome they come from, "{village}" the
+	/// village they visit and "{player}" the player spoken to - a line with one of them that has nothing to fill it in
+	/// is left out. "{name}" in a talk is the viking spoken to (see VikingSpeech.Address)
+	/// </remarks>
+	internal static class MerchantSpeech
+	{
+		/// <summary>
+		/// The tokens a line is filled in at
+		/// </summary>
+		internal const string MerchantToken = "{merchant}";
+		internal const string GuardToken = "{guard}";
+		internal const string PartnerToken = "{partner}";
+		internal const string HomeToken = "{home}";
+		internal const string VillageToken = "{village}";
+		internal const string PlayerToken = "{player}";
+
+		/// <summary>
+		/// How likely a talk two of the village's vikings have is about the merchant, and what a viking of the village
+		/// says to a player talking to it
+		/// </summary>
+		internal const float VillageTalkChance = 0.4f;
+		internal const float VillageAnswerChance = 0.3f;
+
+		/// <summary>
+		/// What the merchant says greeting a player it doesn't know yet, and one it knows
+		/// </summary>
+		internal static readonly string[] MerchantFirstGreetings =
+		{
+			"Hail! Wares from far and wide - come and have a look.",
+			"Well met, stranger! A merchant never forgets a new face.",
+			"Hail, traveler. If you need it, I might just have it.",
+			"Welcome! Coins or treasure, I trade for either."
+		};
+		internal static readonly string[] MerchantGreetings =
+		{
+			"Back again, {player}? I kept the best for you.",
+			"Hail, {player}! Come and see what's new.",
+			"{player}! My favorite customer. Don't tell the others."
+		};
+
+		/// <summary>
+		/// What the guard says greeting a player it doesn't know yet, and one it knows
+		/// </summary>
+		internal static readonly string[] GuardFirstGreetings =
+		{
+			"Hail. I guard the merchant - mind your manners and we'll get along.",
+			"Well met. The trading's done over there - I only keep the wolves off the wares.",
+			"Hail, stranger. {merchant} does the talking. I do the rest."
+		};
+		internal static readonly string[] GuardGreetings =
+		{
+			"Hail, {player}. All quiet so far.",
+			"{player}. Good to see a friendly face on the road."
+		};
+
+		/// <summary>
+		/// What the merchant says to a player it knows talking to it - about its travels, its trade, Haldor, Hildir and the
+		/// Bog Witch
+		/// </summary>
+		internal static readonly string[] MerchantAnswers =
+		{
+			"I've come all the way from {home} with that cart. My back remembers every stone of the road.",
+			"A merchant's life is the road, {player}. Every village a new market.",
+			"Buy low, sell high, and never trade with a troll.",
+			"Everything's priced fair, {player} - I pay what I ask, whichever way it goes.",
+			"Treasure? I'll take it at its worth. No haggling.",
+			"From {home} to {village} - a long way to come with a cart full of crates.",
+			"{guard} keeps the wolves off the cart. And the customers who haggle.",
+			"Haldor has fine wares, but he keeps them all to himself in that forest of his.",
+			"Haldor and I go back a long way. He still owes me for a barrel of mead.",
+			"Hildir sells the finest clothes in the land. I'd carry them myself if they didn't crease so.",
+			"If you're ever by Hildir's camp, ask her about her lost chests. She'll talk your ear off.",
+			"The Bog Witch? Strange woman. Stranger spices. Fair prices, though.",
+			"I traded with the Bog Witch once. I'm still not sure what I bought."
+		};
+
+		/// <summary>
+		/// What the guard says to a player it knows talking to it - about the road, the cart, the merchant it guards,
+		/// Haldor, Hildir and the Bog Witch
+		/// </summary>
+		internal static readonly string[] GuardAnswers =
+		{
+			"I've pulled that cart all the way from {home}. My arms will never be the same.",
+			"{merchant} pays me in coins and stories. Mostly stories.",
+			"Bandits, trolls, wolves - I've seen them all off. The cart's still in one piece.",
+			"Keep your hands off the cart, friend. The crates are counted.",
+			"We'll be off by the afternoon. A merchant waits for no one.",
+			"Haldor's camp is a good place to rest. Nobody fights near Haldor.",
+			"We stopped at Hildir's camp once. {merchant} bought half her hats.",
+			"The Bog Witch gave me a look I won't forget. Next time I'm guarding from farther off."
+		};
+
+		/// <summary>
+		/// The talks the merchant and the guard start with one of the village's vikings, a line each in turn, the
+		/// merchant's party first
+		/// </summary>
+		internal static readonly string[][] MerchantTalks =
+		{
+			new[] { "Need anything, {name}? I have it, or I can get it.", "What have you got?", "Come and see." },
+			new[] { "My prices are the same both ways, {name}.", "That's fair.", "Fair keeps customers." },
+			new[] { "Hildir sends her greetings, {name}.", "Hildir? The one with all the clothes?", "The very same." },
+			new[] { "Ever been to {home}, {name}?", "Never.", "Then you haven't seen half of what I sell." },
+			new[] { "I came by Haldor's camp on the way, {name}.", "Did he have anything good?", "Nothing he'd sell cheap." }
+		};
+		internal static readonly string[][] GuardTalks =
+		{
+			new[] { "Quiet village you have here, {name}.", "Mostly. Until the trolls come.", "Then I'll earn my pay." },
+			new[] { "That cart weighs more than a troll, {name}.", "What's in it?", "Ask {merchant}. I only pull it." },
+			new[] { "Any trouble on the road here, {name}?", "Not that I've heard.", "Good. I'd like one easy day." }
+		};
+
+		/// <summary>
+		/// The talks one of the village's vikings starts with the merchant and with the guard, a line each in turn, the
+		/// village's viking first
+		/// </summary>
+		internal static readonly string[][] VillagerMerchantTalks =
+		{
+			new[] { "Welcome to {village}, {name}!", "Thank you! I'm here until the afternoon." },
+			new[] { "What do you sell, {name}?", "A bit of everything. Come and look." },
+			new[] { "Where are you headed next, {name}?", "Wherever there's trade." },
+			new[] { "Do you buy treasure, {name}?", "At its worth, and gladly." }
+		};
+		internal static readonly string[][] VillagerGuardTalks =
+		{
+			new[] { "Welcome to {village}, {name}.", "Thanks. Keep an eye out for me, would you?" },
+			new[] { "Long road, {name}?", "Long enough. The cart doesn't pull itself." }
+		};
+
+		/// <summary>
+		/// The talks two of the village's vikings have about the merchant while it's there, and once it has left
+		/// </summary>
+		internal static readonly string[][] VisitingTalks =
+		{
+			new[] { "A merchant has come to {village}!", "I saw. {merchant}, from {home}." },
+			new[] { "Have you seen {merchant}'s wares?", "I have. Fair prices, too." },
+			new[] { "{guard} watches that cart like a dragon over its gold.", "Best not get too close, then." },
+			new[] { "Did you sell anything to {merchant}?", "Some old trophies. Got good coins for them." }
+		};
+		internal static readonly string[][] VisitedTalks =
+		{
+			new[] { "I wonder where {merchant} went next.", "Wherever there's coin to be made." },
+			new[] { "We could use another visit from {merchant}.", "I spent all my coins last time." }
+		};
+
+		/// <summary>
+		/// What one of the village's vikings says to a player talking to it about the merchant while it's there, and once
+		/// it has left
+		/// </summary>
+		internal static readonly string[] VisitingAnswers =
+		{
+			"A merchant's here, {player} - {merchant}, in the middle of the village.",
+			"{merchant} buys and sells, {player}. Go and see.",
+			"Have you met {merchant}, {player}? They came all the way from {home}."
+		};
+		internal static readonly string[] VisitedAnswers =
+		{
+			"{merchant} left in the afternoon, {player}. You just missed them.",
+			"{merchant} was here a day or two ago, {player}. Good trading."
+		};
+
+		/// <summary>
+		/// What the merchant and the guard say as they set off
+		/// </summary>
+		internal static readonly string[] MerchantFarewells =
+		{
+			"That's all for today! Safe roads, {village}!",
+			"Time to pack up. Until next time!",
+			"The road calls, and so does the next market. Farewell!"
+		};
+		internal static readonly string[] GuardFarewells =
+		{
+			"Cart's hooked up. We're off.",
+			"Farewell, {village}. Keep your fires burning."
+		};
+
+		/// <summary>
+		/// What the merchant says mourning its guard, and the guard mourning its merchant
+		/// </summary>
+		internal static readonly string[] MerchantMourning =
+		{
+			"Rest now, {partner}. The road was ours.",
+			"You kept me safe all these years, {partner}."
+		};
+		internal static readonly string[] GuardMourning =
+		{
+			"I was meant to keep you safe, {partner}.",
+			"Farewell, {partner}. Your last trade is done."
+		};
+
+		/// <summary>
+		/// The tokens a line can have, for finding those it holds
+		/// </summary>
+		private static readonly Regex Tokens = new Regex("\\{(?:merchant|guard|partner|home|village|player)\\}");
+
+		/// <summary>
+		/// Gathers what the lines are filled in with
+		/// </summary>
+		/// <param name="player">The player's name, or ""</param>
+		/// <param name="village">The village's name, or ""</param>
+		/// <param name="merchant">The merchant's name, or ""</param>
+		/// <param name="guard">The guard's name, or ""</param>
+		/// <param name="partner">The other of the two's name, or ""</param>
+		/// <param name="home">The biome they come from, as a viking says it, or ""</param>
+		/// <returns>The values, by token</returns>
+		internal static Dictionary<string, string> Values(string player, string village, string merchant, string guard, string partner, string home)
+		{
+			return(new Dictionary<string, string>
+			{
+				{ PlayerToken, player ?? "" },
+				{ VillageToken, village ?? "" },
+				{ MerchantToken, merchant ?? "" },
+				{ GuardToken, guard ?? "" },
+				{ PartnerToken, partner ?? "" },
+				{ HomeToken, home ?? "" }
+			});
+		}
+
+		/// <summary>
+		/// Checks whether every token a line holds has something to fill it in
+		/// </summary>
+		/// <param name="line">The line</param>
+		/// <param name="values">The values, by token</param>
+		/// <returns>True when it does</returns>
+		internal static bool Fits(string line, Dictionary<string, string> values)
+		{
+			foreach (Match token in Tokens.Matches(line))
+			{
+				if (!values.TryGetValue(token.Value, out string value) || value.Length == 0)
+				{
+					return(false);
+				}
+			}
+			return(true);
+		}
+
+		/// <summary>
+		/// Fills in a line's tokens in one pass, so a name that reads like a token is said as it was given
+		/// </summary>
+		/// <param name="line">The line</param>
+		/// <param name="values">The values, by token</param>
+		/// <returns>The line</returns>
+		internal static string Fill(string line, Dictionary<string, string> values)
+		{
+			return(Tokens.Replace(line, (Match token) => (values.TryGetValue(token.Value, out string value) ? value : token.Value)));
+		}
+
+		/// <summary>
+		/// Picks one of the lines that fit at random and fills it in
+		/// </summary>
+		/// <param name="lines">The lines</param>
+		/// <param name="values">The values, by token</param>
+		/// <returns>The line, or null when none fits</returns>
+		internal static string Pick(string[] lines, Dictionary<string, string> values)
+		{
+			List<string> fitting = new List<string>(lines).FindAll((string line) => Fits(line, values));
+			return((fitting.Count > 0) ? Fill(fitting[Random.Range(0, fitting.Count)], values) : null);
+		}
+
+		/// <summary>
+		/// Picks one of the talks every line of which fits at random, filled in
+		/// </summary>
+		/// <param name="talks">The talks</param>
+		/// <param name="values">The values, by token</param>
+		/// <returns>The talk, or null when none fits</returns>
+		internal static string[] PickTalk(string[][] talks, Dictionary<string, string> values)
+		{
+			List<string[]> fitting = new List<string[]>();
+			foreach (string[] talk in talks)
+			{
+				if (System.Array.TrueForAll(talk, (string line) => Fits(line, values)))
+				{
+					fitting.Add(System.Array.ConvertAll(talk, (string line) => Fill(line, values)));
+				}
+			}
+			return((fitting.Count > 0) ? fitting[Random.Range(0, fitting.Count)] : null);
+		}
+
+		/// <summary>
+		/// Picks a greeting of the merchant's or the guard's for a player - by name for one it knows, and as a stranger
+		/// otherwise, giving its own name (see VikingSpeech.Introduce)
+		/// </summary>
+		/// <param name="merchant">Whether it's the merchant, rather than the guard</param>
+		/// <param name="known">Whether it knows the player</param>
+		/// <param name="self">Its own name, or ""</param>
+		/// <param name="values">The values, by token</param>
+		/// <returns>The line</returns>
+		internal static string Greeting(bool merchant, bool known, string self, Dictionary<string, string> values)
+		{
+			if (known)
+			{
+				return(Pick(merchant ? MerchantGreetings : GuardGreetings, values) ?? "");
+			}
+			return(VikingSpeech.Introduce(Pick(merchant ? MerchantFirstGreetings : GuardFirstGreetings, values) ?? "", self));
+		}
+	}
+}

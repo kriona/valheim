@@ -97,7 +97,9 @@ namespace VikingVillages
 			// In the rain it doesn't stroll about or pet the boars - it stands about out of the rain instead. The Swamp's
 			// own drizzle, which hardly lets up, doesn't keep it in
 			bool raining = VikingWeather.KeepsIndoors(transform.position);
-			VillageLife partner = FindPartner();
+			// A merchant's party that has just come to the middle is greeted first (see FindVisitorToGreet)
+			VillageLife visitor = FindVisitorToGreet();
+			VillageLife partner = visitor ?? FindPartner();
 			Character boar = ((raining || OtherDoing(PettingKey)) ? null : FindBoar());
 			Container store = ((Time.time >= noWoodUntil && !OtherDoing(StockingKey)) ? FindStockChest() : null);
 			bool forage = (!OtherDoing(ForagingKey) && (FindHive() != null || FindForage() != null));
@@ -119,7 +121,7 @@ namespace VikingVillages
 			// From the Plains on, wild prey that isn't only for archers is hunted by a party (see HuntParty)
 			bool party = (mayHunt && !Peaceful() && CanLeadParty(null));
 			bool hunt = (solo || party);
-			float talk = ((partner != null) ? TalkWeight : 0f);
+			float talk = ((visitor != null) ? GreetTalkWeight : ((partner != null) ? TalkWeight : 0f));
 			float pet = ((boar != null) ? PetWeight : 0f);
 			float strong = (OutclassesVillage() ? StrongOutingBoost : 1f);
 			float stock = ((store != null) ? StockWeight * strong : 0f);

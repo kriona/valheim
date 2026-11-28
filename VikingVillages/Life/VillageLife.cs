@@ -1848,6 +1848,7 @@ namespace VikingVillages
 				nview.Register<ZDOID>(TalkRpc, RPC_Talk);
 				nview.Register<string, string>(NameRpc, RPC_Name);
 				nview.Register<ZDOID, bool>(NamingRpc, RPC_Naming);
+				RegisterMerchantRpcs();
 			}
 			All.Add(this);
 		}
@@ -2831,13 +2832,13 @@ namespace VikingVillages
 		/// back there once it's rebuilt
 		/// </remarks>
 		/// <param name="house">The house</param>
-		/// <returns>False when its village has no house standing, or for a traveler, which has none</returns>
+		/// <returns>False when its village has no house standing, or for a traveler, which has none - but a merchant, which
+		/// shelters in the standing house nearest it (see NearestShelter)</returns>
 		private bool Home(out VillagePaths.House house)
 		{
 			if (IsTraveler())
 			{
-				house = default(VillagePaths.House);
-				return(false);
+				return(NearestShelter(out house));
 			}
 			Vector3 center = nview.GetZDO().GetVec3(Village.HomeKey, transform.position);
 			if (!village.NearestHouse(center, out house))

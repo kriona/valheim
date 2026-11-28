@@ -1,0 +1,151 @@
+using Kriona.Vikings;
+using UnityEngine;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// The Wandering Merchant event - an NPC viking merchant and the PC viking who guards them and pulls their cart come
+	/// to a village in the morning, trade from its middle and leave in the afternoon (see Merchant, EVENTS.md and
+	/// TRADER.md)
+	/// </summary>
+	internal static class MerchantEvent
+	{
+		/// <summary>
+		/// The event's ID, for the console
+		/// </summary>
+		internal const string Id = "merchant";
+
+		/// <summary>
+		/// The chance it happens on a day, and how many days its cooldown lasts
+		/// </summary>
+		internal const float Chance = 0.1f;
+		internal const int CooldownDays = 6;
+
+		/// <summary>
+		/// The time of day the party arrives within - from just after dawn to about 8 in the morning
+		/// </summary>
+		internal const float ArriveFrom = 0.27f;
+		internal const float ArriveUntil = 0.33f;
+
+		/// <summary>
+		/// How far beside the guard the merchant starts, in meters
+		/// </summary>
+		private const float MerchantBeside = 2f;
+
+		/// <summary>
+		/// The event, for villages of every biome
+		/// </summary>
+		public static readonly VillageEvent Event = new VillageEvent(Id, "Wandering Merchant", Chance, CooldownDays, VikingGear.IndexOf(Heightmap.Biome.Meadows), VikingGear.IndexOf(Heightmap.Biome.DeepNorth), ArriveFrom, ArriveUntil, CanStart, Start);
+
+		/// <summary>
+		/// Checks whether a merchant can come to a village now - not while a raid is on it
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>True when it can</returns>
+		private static bool CanStart(Village village)
+		{
+			return(!VillageRaids.On(village));
+		}
+
+		/// <summary>
+		/// Sends a merchant's party to a village, from a biome picked for it (see Merchant.PickBiome)
+		/// </summary>
+		/// <param name="village">The village, run by this client</param>
+		/// <returns>False when none could come yet</returns>
+		private static bool Start(Village village)
+		{
+			return(Send(village, -1));
+		}
+
+		/// <summary>
+		/// Sends a merchant's party to a village - spawning its guard, a PC viking, outside the farm's fence out of every
+		/// player's sight the way a newcomer comes (see VillageRespawn.ReadyToArrive), pulling a cart set down behind it,
+		/// and its merchant, an NPC viking, beside it, both marked as travelers visiting the village with their roles - of
+		/// the biome given, or one picked for the village. The merchant gets its wares by the village's biome (see
+		/// Merchant.Stock), and they leave in the afternoon (see Merchant.LeaveAt)
+		/// </summary>
+		/// <param name="village">The village, run by this client</param>
+		/// <param name="origin">The biome they come from, by its index in VikingGear's tables, or -1 to pick one</param>
+		/// <returns>False when none could come yet - with an enemy near or no spot to come from</returns>
+		internal static bool Send(Village village, int origin)
+		{
+			int biome = VillageCooking.BiomeAt(village.Farm);
+			if (origin < 0)
+			{
+				origin = Merchant.PickBiome(biome, VikingGear.Biomes.Length - 1, Random.value);
+			}
+			if (ZNetScene.instance == null || ZNet.instance == null || EnvMan.instance == null)
+			{
+				return(false);
+			}
+			if (!VillageRespawn.ReadyToArrive(village, out Vector3 spot, out bool _, out string why))
+			{
+				if (TestLog.On)
+				{
+					Plugin.Log.LogInfo("A merchant can't come to " + VillageNames.Get(village) + " yet - " + why);
+				}
+				return(false);
+			}
+			GameObject guardPrefab = ZNetScene.instance.GetPrefab(VikingCore.PCPrefabHash);
+			GameObject merchantPrefab = ZNetScene.instance.GetPrefab(VikingCore.NPCPrefabName);
+			if (guardPrefab == null || merchantPrefab == null)
+			{
+				return(false);
+			}
+			Vector3 inward = village.Middle - spot;
+			inward.y = 0f;
+			inward = ((inward.sqrMagnitude > 0.01f) ? inward.normalized : Vector3.forward);
+			Quaternion facing = Quaternion.LookRotation(inward);
+			long leaveAt = (long)(Merchant.LeaveAt(ZNet.instance.GetTimeSeconds(), EnvMan.instance.m_dayLengthSec) * System.TimeSpan.TicksPerSecond);
+			Vector3 beside = spot + Vector3.Cross(Vector3.up, inward) * MerchantBeside;
+			if (Pathfinding.instance != null && NavmeshPoints.FindValidPoint(out Vector3 valid, beside, 2f, Pathfinding.AgentType.Humanoid))
+			{
+				beside = valid;
+			}
+			ZDO merchant = Spawn(merchantPrefab, beside, facing, village, origin, Merchant.MerchantRole, leaveAt);
+			ZDO guard = Spawn(guardPrefab, spot, facing, village, origin, Merchant.GuardRole, leaveAt);
+			merchant.Set(Merchant.PartnerKey, guard.m_uid);
+			guard.Set(Merchant.PartnerKey, merchant.m_uid);
+			Merchant.Stock(merchant, biome);
+			Vagon cart = VillageCarts.SpawnFree(spot - inward * 2.5f, facing);
+			if (cart != null)
+			{
+				ZDO cartZdo = cart.m_nview.GetZDO();
+				cartZdo.Set(Merchant.CartGuardKey, guard.m_uid);
+				guard.Set(Merchant.CartKey, cartZdo.m_uid);
+			}
+			TestLog.Count("Events", "Wandering Merchant");
+			Plugin.Log.LogInfo("A merchant's party from " + Traveler.HomeName(origin) + " came to " + VillageNames.Get(village) + " at " + spot.ToString("F0") + ((cart != null) ? ", pulling a cart" : ""));
+			return(true);
+		}
+
+		/// <summary>
+		/// Spawns one of a merchant's party, marked as a traveler visiting the village with its role, of its biome, and
+		/// leaving when the party does - with its food already traded, since it trades no food
+		/// </summary>
+		/// <param name="prefab">The viking's prefab</param>
+		/// <param name="at">Where it starts</param>
+		/// <param name="facing">Which way it faces</param>
+		/// <param name="village">The village</param>
+		/// <param name="origin">The biome it comes from</param>
+		/// <param name="role">Its role (see Merchant.GuardRole and MerchantRole)</param>
+		/// <param name="leaveAt">When it leaves, in ZNet time ticks</param>
+		/// <returns>Its ZDO</returns>
+		private static ZDO Spawn(GameObject prefab, Vector3 at, Quaternion facing, Village village, int origin, int role, long leaveAt)
+		{
+			GameObject instance = Object.Instantiate(prefab, at, facing);
+			BaseAI ai = instance.GetComponent<BaseAI>();
+			if (ai != null)
+			{
+				ai.SetPatrolPoint();
+			}
+			ZDO zdo = instance.GetComponent<ZNetView>().GetZDO();
+			zdo.Set(Traveler.HostKey, village.Farm);
+			zdo.Set(Traveler.OriginKey, origin);
+			zdo.Set(Traveler.LeaveAtKey, leaveAt);
+			zdo.Set(Traveler.TradedKey, true);
+			zdo.Set(Merchant.RoleKey, role);
+			return(zdo);
+		}
+	}
+}
