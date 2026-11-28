@@ -2196,6 +2196,7 @@ namespace VikingVillages
 			// A badly hurt viking about to strike from behind has just picked the enemy it strikes
 			target = ai.m_targetCreature;
 			NoteFought(target);
+			NoteNightFight(target);
 			if (target != null)
 			{
 				lastFightAt = Time.time;
@@ -2418,6 +2419,7 @@ namespace VikingVillages
 			}
 			body.Powers.Update();
 			UpdateJobLabel();
+			UpdateNightFight();
 			// The game's AI wanders an idle creature about, which a viking on a seat doesn't do
 			if (attachPoint != null)
 			{
