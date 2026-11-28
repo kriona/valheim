@@ -27,6 +27,7 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Lighten the load](#lighten-the-load) | Day or night, first | Put away or drop what they can't carry | Yes |
 | [Pick up kill loot](#pick-up-kill-loot) | Day or night, next | Pick up what an enemy they fought dropped | Yes |
 | [Put away what a quest brought home](#put-away-what-a-quest-brought-home) | Day or night, next | Store what a quest brought back | Yes |
+| [See to a fire that's out](#see-to-a-fire-thats-out) | Day or night, awake, ahead of all other work | Build back the village's fire when it's destroyed, or stack it when it has burnt out | Yes |
 | [Keep watch](#keep-watch) | Night | Patrol the village with a torch and wake it to danger | No |
 | [Sleep](#sleep) | Night | Go to bed, a chair or their house's floor | Yes - but a raid or the night watch's alarm wakes them (see [Shelter](#shelter)) |
 | [Torches](#torches) | Dusk and night | Hold a torch, and craft one when short | Yes |
@@ -520,6 +521,10 @@ A piece of the village that was destroyed is built back, the lowest first, and a
 ### Stack the Fire
 
 The village's fire, or a gathering fire, that isn't full and has no other Viking at it, they stack with up to 12 wood in one go, a piece every 0.8 seconds, from outside its flames.
+
+### See to a Fire That's Out
+
+The village's own fire gone or burnt out comes ahead of everything but a fight. Every 3 seconds each Viking who's awake looks at it, and the first free to do so drops whatever they're doing - but keeping watch, guarding through a raid, eating, resting by the fire while wounded or lightening their load - to see to it, one Viking at a time: a destroyed fire they build back with nothing, the way they [rebuild the fire](#rebuild-the-fire), unless a ward keeps them from building there, and one that has burnt out to no fuel at all they [stack](#stack-the-fire) with wood, while there's wood in the chests or around the village to get. A fire that has only burnt low is stacked in the usual turn.
 
 ### Fuel the Lights
 

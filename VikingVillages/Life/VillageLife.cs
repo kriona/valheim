@@ -2559,6 +2559,13 @@ namespace VikingVillages
 					job.Begin();
 				}
 			}
+			// The village's fire gone or burnt out comes before anything else but a fight
+			Job fireOut = (traveler ? null : FindFireOutWork());
+			if (fireOut != null)
+			{
+				job = fireOut;
+				job.Begin();
+			}
 			if (Time.time >= nextWorkCheck && FreezesAtWork())
 			{
 				// Freezing out in the cold, it drops what it's doing to warm up
