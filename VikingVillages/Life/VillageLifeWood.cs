@@ -11,8 +11,8 @@ namespace VikingVillages
 	internal partial class VillageLife
 	{
 		/// <summary>
-		/// Finds work that takes wood - the lowest missing piece, then the village's fire or one of its gathering fires
-		/// to stack
+		/// Finds work that takes wood - the lowest missing piece whose other needs are at hand (see HasRebuildNeeds), then
+		/// the village's fire or one of its gathering fires to stack
 		/// </summary>
 		/// <returns>The job, or null when nothing needs it</returns>
 		private Job FindWoodWork()
@@ -27,7 +27,7 @@ namespace VikingVillages
 			int carried = CarriedWood();
 			foreach (PieceRecord record in missing)
 			{
-				if ((moreWood || carried >= Mathf.Min(record.Wood, CarryMax)) && !Warded(record.Position) && ClaimWork(RecordKey(record)))
+				if ((moreWood || carried >= Mathf.Min(record.Wood, CarryMax)) && HasRebuildNeeds(record) && !Warded(record.Position) && ClaimWork(RecordKey(record)))
 				{
 					return(new RebuildJob(this, record, false));
 				}
@@ -38,7 +38,7 @@ namespace VikingVillages
 			ruins.Sort((PieceRecord a, PieceRecord b) => a.Position.y.CompareTo(b.Position.y));
 			foreach (PieceRecord record in ruins)
 			{
-				if ((moreWood || carried >= Mathf.Min(record.Wood, CarryMax)) && !Warded(record.Position) && ClaimWork(RecordKey(record)))
+				if ((moreWood || carried >= Mathf.Min(record.Wood, CarryMax)) && HasRebuildNeeds(record) && !Warded(record.Position) && ClaimWork(RecordKey(record)))
 				{
 					return(new RebuildJob(this, record, false));
 				}
@@ -51,6 +51,25 @@ namespace VikingVillages
 				}
 			}
 			return(null);
+		}
+
+		/// <summary>
+		/// Checks whether what a missing piece takes to build back besides its wood, like a barrel's hoop (see
+		/// VillageBarrels.RebuildNeeds), is carried by the viking or in the village's chests - a village with none buys more
+		/// (see VillageQuests.HoopsChoice)
+		/// </summary>
+		/// <param name="record">The piece</param>
+		/// <returns>True when it is, or the piece takes nothing besides wood</returns>
+		private bool HasRebuildNeeds(PieceRecord record)
+		{
+			foreach (KeyValuePair<string, int> need in VillageBarrels.RebuildNeeds(record.Prefab))
+			{
+				if (CarriedCraft(need.Key) < need.Value && ChestWithCraft(need.Key) == null)
+				{
+					return(false);
+				}
+			}
+			return(true);
 		}
 
 		/// <summary>

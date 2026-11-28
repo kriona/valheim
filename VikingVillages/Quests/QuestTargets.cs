@@ -155,6 +155,7 @@ namespace VikingVillages
 				case QuestKind.BuyBelt:
 				case QuestKind.BuyWiderPockets:
 				case QuestKind.BuyDeeperPockets:
+				case QuestKind.BuyBarrelHoops:
 					return("vendor_blackforest");
 				case QuestKind.KillEikthyr:
 					return("eikthyrnir");
@@ -186,6 +187,7 @@ namespace VikingVillages
 				case QuestKind.BuyBelt:
 				case QuestKind.BuyWiderPockets:
 				case QuestKind.BuyDeeperPockets:
+				case QuestKind.BuyBarrelHoops:
 					return(ResourceBook.BlackForest);
 				case QuestKind.SellTreasure:
 					// The hardest biome with a trader the village can sell to, when the world has none of their camps

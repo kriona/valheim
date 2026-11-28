@@ -531,7 +531,7 @@ They swing every 1.2 seconds, raising their woodcutting skill, leaving a tree fo
 
 ### Rebuild the Village
 
-A piece of the village that was destroyed is built back, the lowest first, and a house with nothing left standing last, each with one swing - taking as much wood as the piece took to build, whatever it's made of, up to the 20 they carry.
+A piece of the village that was destroyed is built back, the lowest first, and a house with nothing left standing last, each with one swing - taking as much wood as the piece took to build, whatever it's made of, up to the 20 they carry. A barrel takes a barrel hoop as well, which they take from the chests first, and stays down while the village has none (see [Barrels](LOGIC.md#barrels) in LOGIC.md).
 
 ### Stack the Fire
 

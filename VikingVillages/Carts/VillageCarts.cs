@@ -765,7 +765,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>The points</returns>
-		private static List<Vector2> DoorPoints(Village village)
+		internal static List<Vector2> DoorPoints(Village village)
 		{
 			List<Vector2> points = new List<Vector2>();
 			foreach (VillagePaths.House house in village.Houses)

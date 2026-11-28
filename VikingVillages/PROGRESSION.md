@@ -418,6 +418,7 @@ What a village of each biome is built and stocked with. Every village has a work
 
 - A level 3 workbench and a level 1 forge
 - Starts with 10 cooked deer meat, 10 blueberries and 2 antler pickaxes
+- Barrels outside its houses, holding its wood, stone and resin
 - Wooden cooking stations, a cauldron with no extensions, and a cart
 - Keeps 4 pickaxes and an axe that cuts fine wood in storage
 - Lit with standing wood torches by its doors and along its paths, fueled with resin
@@ -428,6 +429,7 @@ What a village of each biome is built and stocked with. Every village has a work
 
 - A level 3 workbench and a level 2 forge
 - Starts with 10 deer stew, 10 cooked fish and 2 bronze pickaxes
+- Barrels outside its houses, holding its wood, stone and resin
 - Iron cooking stations, a cauldron with a spice rack, and a cart
 - Keeps 4 pickaxes and an axe that cuts fine wood
 - Its ground is raised out of the swamp water
@@ -439,6 +441,7 @@ What a village of each biome is built and stocked with. Every village has a work
 
 - A level 3 workbench and a level 3 forge
 - Starts with 10 sausages, 10 onion soup, 2 iron pickaxes and a butcher knife
+- Barrels outside its houses, holding its wood, stone and resin
 - Iron cooking stations, a cauldron with 2 extensions, and a cart
 - Keeps 4 pickaxes, an axe that cuts fine wood and a butcher knife
 - Lit with standing wood torches by its doors and along its paths, fueled with resin
@@ -449,6 +452,7 @@ What a village of each biome is built and stocked with. Every village has a work
 
 - A level 3 workbench and a level 4 forge
 - Starts with 10 cooked lox meat, 10 bread, 2 iron pickaxes and a butcher knife
+- Barrels outside its houses, holding its wood, stone and resin
 - Iron cooking stations, a cauldron with 3 extensions, and a cart
 - Keeps 4 pickaxes, an axe that cuts fine wood and a butcher knife
 - Its ground is raised out of any water it stands in
@@ -460,6 +464,7 @@ What a village of each biome is built and stocked with. Every village has a work
 
 - A level 3 workbench and a level 4 forge
 - Starts with 10 cooked hare meat, 10 cooked bug meat, 2 black metal pickaxes and a butcher knife
+- Barrels outside its houses, holding its wood, stone and resin
 - Iron cooking stations, a cauldron with 4 extensions, and a cart
 - Keeps 4 pickaxes, an axe that cuts fine wood and a butcher knife
 - Cuts Yggdrasil shoots for the Yggdrasil wood its goal needs, with a black metal axe or Jotun Bane
@@ -471,6 +476,7 @@ What a village of each biome is built and stocked with. Every village has a work
 
 - A level 3 workbench, a level 4 forge, and any black forge or galdr table its houses came with upgraded to level 4 and level 2
 - Starts with 10 cooked Asksvin meat, 10 cooked volture meat, 2 black metal pickaxes and a butcher knife
+- Barrels outside its houses, holding its wood, stone and resin
 - Iron cooking stations, a cauldron with 5 extensions, and no cart
 - Keeps 4 pickaxes, an axe that cuts fine wood and a butcher knife
 - Grausten bridges, its paths going around the lava and the boiling sea
@@ -483,6 +489,7 @@ What a village of each biome is built and stocked with. Every village has a work
 
 - A level 3 workbench, a level 4 forge, and any black forge or galdr table its houses came with upgraded to level 4
 - Starts with 10 cooked moose meat, 10 cooked seal blubber, 2 black metal pickaxes and a butcher knife
+- Barrels outside its houses, holding its wood, stone and resin
 - Iron cooking stations, a cauldron with all 6 extensions, and a cart
 - Keeps 4 pickaxes, an axe that cuts fine wood and a butcher knife
 - Grausten bridges
@@ -549,7 +556,7 @@ The village's chests start with 10 each of two foods and 2 pickaxes, and from th
 
 The butcher knife is for the village's Vikings to slaughter its livestock with (see [Slaughter](JOBS.md#slaughter)), and a village that loses it makes another, mining tin for it when it has to (see [Work Toward the Goal](JOBS.md#work-toward-the-goal)).
 
-### Ground, Bridges, Lights and Portals
+### Ground, Bridges, Lights, Barrels and Portals
 
 | Feature | Biomes |
 | --- | --- |
@@ -557,6 +564,7 @@ The butcher knife is for the village's Vikings to slaughter its livestock with (
 | Grausten bridges | Ashlands, Deep North |
 | Standing wood torches by the doors and along the paths, fueled with resin | Meadows, Black Forest, Swamp, Mountains, Plains |
 | Standing iron torches by the doors and along the paths, fueled with resin | Ashlands, Deep North |
+| Barrels outside the houses, holding the wood, stone and resin, built back with barrel hoops from Haldor | Black Forest on |
 | Wisp torches and a wisp fountain | Mistlands |
 | A stone portal home to an easier village, which gets a wood portal back | Ashlands, Deep North - to a village of the Meadows to the Plains |
 | Clearing heavy and deep snow | Deep North - only the Deep North's own ground and the pieces on it get any |
@@ -607,7 +615,7 @@ A village goes on a quest only from the quest's biome on, by the village's biome
 | Biome from | Quests |
 | --- | --- |
 | Meadows | Hunt, forage, cut trees, sell treasure, kill Eikthyr, find bees, hunt greylings for resin |
-| Black Forest | Mine copper and tin, raid burial chambers, hunt ghosts, hunt trolls, hunt greydwarfs for resin in place of greylings, raid greydwarf nests, buy a Dverger circlet, buy a strength belt |
+| Black Forest | Mine copper and tin, raid burial chambers, hunt ghosts, hunt trolls, hunt greydwarfs for resin in place of greylings, raid greydwarf nests, buy a Dverger circlet, buy a strength belt, buy barrel hoops |
 | Swamp | Raid sunken crypts, hunt leeches for their trophy |
 | Mountains | Mine silver, raid frost caves, hunt fenrings, hunt stone golems, hunt wolves for their fangs, buy wider pockets |
 | Plains | Hunt goblins, hunt lox for their trophy |
@@ -617,7 +625,7 @@ A village goes on a quest only from the quest's biome on, by the village's biome
 
 ### Buying From Haldor
 
-Each at most once every 7 game days, as many as the village's coins and treasure will pay for - Haldor's own price, read from his list. One trip buys circlets and belts for every Viking who lacks them, circlets first, and hands them out at home, PC Vikings first, so an NPC Viking only gets one once every PC Viking has one. Pockets are sewn in at Haldor's, so every Viking they're bought for goes along, as many as the village can spare. Unlike you, they don't need to have beaten Moder for wider pockets or the Queen for deeper ones.
+Each at most once every 7 game days, but barrel hoops whenever destroyed barrels need them, as many as the village's coins and treasure will pay for - Haldor's own price, read from his list. One trip buys circlets and belts for every Viking who lacks them, circlets first, and hands them out at home, PC Vikings first, so an NPC Viking only gets one once every PC Viking has one. Pockets are sewn in at Haldor's, so every Viking they're bought for goes along, as many as the village can spare. Unlike you, they don't need to have beaten Moder for wider pockets or the Queen for deeper ones.
 
 | Purchase | Biome from | Price | For a Viking with |
 | --- | --- | --- | --- |
@@ -625,3 +633,4 @@ Each at most once every 7 game days, as many as the village's coins and treasure
 | Strength belt | Black Forest | 950 | No strength belt, for each one the chests hold no spare for |
 | Wider pockets | Mountains | 1000 | No pockets |
 | Deeper pockets | Mistlands | 2000 | Wider pockets only |
+| 3 barrel hoops | Black Forest | 100 | For the village, one for each destroyed barrel - going for coins first when it can't pay |

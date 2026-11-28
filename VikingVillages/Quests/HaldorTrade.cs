@@ -3,13 +3,15 @@ using System.Collections.Generic;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Something a trip to Haldor buys - what it is, how many and what each costs
+	/// Something a trip to Haldor buys - what it is, how many times it's bought, what each costs, and how many of it each
+	/// brings, as he sells it (see QuestRule.Stack)
 	/// </summary>
 	internal class Purchase
 	{
 		public string Item;
 		public int Count;
 		public int Price;
+		public int Stack = 1;
 	}
 
 	/// <summary>
@@ -55,7 +57,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				bought.Add(new Purchase { Item = want.Item, Count = count, Price = want.Price });
+				bought.Add(new Purchase { Item = want.Item, Count = count, Price = want.Price, Stack = want.Stack });
 				left -= count * want.Price;
 			}
 			return(bought);
@@ -63,7 +65,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out what a viking trading with Haldor brings home for what it took along - as much of what it's to buy
-		/// as that pays for, in order (see Shopping), and the coins left over - or nothing at all when it pays for none
+		/// as that pays for, in order (see Shopping), each purchase bringing its stack, and the coins left over - or
+		/// nothing at all when it pays for none
 		/// </summary>
 		/// <param name="wanted">What it's to buy, first first</param>
 		/// <param name="purse">What its coins and treasure are worth, in coins</param>
@@ -81,7 +84,7 @@ namespace VikingVillages
 			int left = purse;
 			foreach (Purchase purchase in bought)
 			{
-				loot.Add(new KeyValuePair<string, int>(purchase.Item, purchase.Count));
+				loot.Add(new KeyValuePair<string, int>(purchase.Item, purchase.Count * System.Math.Max(1, purchase.Stack)));
 				left -= purchase.Count * purchase.Price;
 			}
 			if (left > 0)

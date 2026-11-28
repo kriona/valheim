@@ -8,12 +8,17 @@ Viking Villages works on its own, and with [Zombie Apocalypse](https://thunderst
 
 This page gives a short tour of each feature. Every detail of how it works is in [LOGIC.md](LOGIC.md), and every job the Vikings do, in the order they pick them, is in [JOBS.md](JOBS.md). How PC Vikings (Player Character), NPC Vikings (Non-Player Character), Dvergr Vikings and Zombie Apocalypse's zombie Vikings compare is in [VIKINGS.md](VIKINGS.md), and everything about the valkyries you can befriend and ride is in [VALKYRIE.md](VALKYRIE.md).
 
+## Bugs
+
+This mod is BEEFY, so I expect there to be bugs. If you have a GitHub account, please write up issues on [GitHub](https://github.com/kriona/valheim/issues?q=is%3Aissue+state%3Aopen+label%3A%22Mod%3A+VikingVillages%22).
+
 ## Villages
 
 - Every farm in the Meadows becomes a village, home to 2 Vikings for each farmhouse - PC Vikings, and an NPC Viking in every five. Farms come in a range of sizes, bigger near harder biomes, and are built around their oaks rather than clearing them (see [Farms](LOGIC.md#farms))
 - Its houses are fixed up and furnished - beds, chests stocked with food and supplies, tables, and a workbench and forge upgraded for the village's biome - and the abandoned houses nearby are taken in, as homes or as outposts. Half the farmhouses can be built from your own PlanBuild blueprints (see [Houses, Core and Outposts](LOGIC.md#houses-core-and-outposts) and [Furnishing](LOGIC.md#furnishing))
 - The ground is flattened and dirt paths join the houses, crossing rivers on bridges, and run on to any village close by (see [Ground, Paths and Bridges](LOGIC.md#ground-paths-and-bridges))
 - A bonfire burns in the middle of the village, with cooking stations, a cauldron and sitting logs around it, pushing back the fog (see [The Fire](LOGIC.md#the-fire))
+- A village from the Black Forest on has clusters of barrels outside its houses, holding its wood, stone and resin - built back with barrel hoops its Vikings buy from Haldor, going for the coins first when they're short (see [Barrels](LOGIC.md#barrels))
 - A village from the Black Forest on keeps a cart that only its Vikings pull, parked beside a house - fetched home when it's left outside, and built again when it's lost (see [The Cart](LOGIC.md#the-cart))
 - A village by the sea has a boat moored, yours to take - like the Vikings' carts - once no Viking is near enough to see, a village in the Ashlands or the Deep North has a portal home to an easier one, and a village's paths are lit by torches its Vikings keep fueled - wisp torches against the mist in the Mistlands (see [Boats](LOGIC.md#boats), [Portals Home](LOGIC.md#portals-home) and [Lighting](LOGIC.md#lighting))
 - The boars in its pens are the Vikings' tame livestock, which help defend the village (see [Livestock](LOGIC.md#livestock))

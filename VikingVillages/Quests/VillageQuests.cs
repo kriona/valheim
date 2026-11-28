@@ -436,7 +436,8 @@ namespace VikingVillages
 		/// can go on and spare the vikings for, of hunting or foraging when its chests hold less than a food for each of
 		/// its vikings, the next step of its goal, hunting or foraging when its chests are low on food and it has found
 		/// none around it for a while or it's trapped, cutting trees when it's out of wood, going for resin when its
-		/// torches need it (see ResinChoice), selling its treasure to Haldor, and buying from him, each at most once a week, a Dverger circlet for a viking
+		/// torches need it (see ResinChoice), buying barrel hoops for its destroyed barrels or going for the coins to pay
+		/// for them (see HoopsChoice), selling its treasure to Haldor, and buying from him, each at most once a week, a Dverger circlet for a viking
 		/// still using torches, a strength belt for one without, or wider or deeper pockets for one without (see
 		/// PurchaseChoice) - setting out at once by day, or waiting for the morning
 		/// </summary>
@@ -523,6 +524,66 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds a quest for the barrel hoops a village's destroyed barrels are built back with (see
+		/// VillageBarrels.HoopsWanted) - a trip to Haldor for as many as it wants that its coins and treasure pay for, when
+		/// they pay for one purchase, or else a quest for coins (see CoinChoice)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="book">Every way to get each item</param>
+		/// <param name="holdings">What the village has</param>
+		/// <returns>The quest, or null when it wants no hoops or can go on neither</returns>
+		private static Choice HoopsChoice(Village village, ResourceBook book, VillageHoldings holdings)
+		{
+			int wanted = VillageBarrels.HoopsWanted(village, holdings);
+			QuestRule rule = book.RuleOf(QuestKind.BuyBarrelHoops);
+			int price = PriceOf(book, QuestKind.BuyBarrelHoops);
+			if (wanted <= 0 || rule == null || price <= 0 || holdings.Biome < rule.MinBiome)
+			{
+				return(null);
+			}
+			int paid = Mathf.Min(VillageBarrels.PurchasesFor(wanted, rule.Stack), holdings.Coins / price);
+			if (paid <= 0)
+			{
+				return(CoinChoice(village, book, holdings));
+			}
+			Choice choice = Possible(book, holdings, QuestKind.BuyBarrelHoops, ResourceBook.BarrelHoops, paid * Mathf.Max(1, rule.Stack));
+			if (choice != null)
+			{
+				choice.Buys = new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>(ResourceBook.BarrelHoops, paid) };
+			}
+			return(choice);
+		}
+
+		/// <summary>
+		/// Finds the quest for coins a village goes on when it's short of them for what it has to buy - the first of
+		/// ResourceBook.CoinQuests, which bring the most coins home on average first, that it can go on and has the
+		/// vikings for, with a torch or circlet when the quest goes underground
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="book">Every way to get each item</param>
+		/// <param name="holdings">What the village has</param>
+		/// <returns>The quest, or null when it can go on none</returns>
+		private static Choice CoinChoice(Village village, ResourceBook book, VillageHoldings holdings)
+		{
+			foreach (QuestKind kind in ResourceBook.CoinQuests)
+			{
+				Choice choice = Possible(book, holdings, kind, ResourceBook.Coins, 0);
+				QuestRule rule = book.RuleOf(kind);
+				if (choice == null || (rule.NeedsLight && holdings.Count(ResourceBook.Torch) <= 0 && holdings.Count(ResourceBook.Circlet) <= 0))
+				{
+					continue;
+				}
+				// The quest the village can't spare the vikings for, or whose vikings would all be expected to die, is
+				// passed over for the next
+				if (Plan(village, kind, ResourceBook.Coins, 0, choice.Source) != null)
+				{
+					return(choice);
+				}
+			}
+			return(null);
+		}
+
+		/// <summary>
 		/// Picks the quest a village goes on for resin - cutting trees when it's low on wood too, as the trees it cuts
 		/// bring resin home with the wood, and otherwise hunting greydwarfs from the Black Forest on, or greylings in the
 		/// Meadows
@@ -592,6 +653,11 @@ namespace VikingVillages
 				{
 					return(resin);
 				}
+			}
+			Choice hoops = HoopsChoice(village, book, holdings);
+			if (hoops != null)
+			{
+				return(hoops);
 			}
 			if (TreasureValue(holdings) >= SellAt)
 			{

@@ -64,6 +64,20 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that each purchase of something Haldor sells several at a time, like barrel hoops, brings its whole stack
+		/// home
+		/// </summary>
+		[Fact]
+		public void EachPurchaseBringsItsStack()
+		{
+			List<Purchase> wanted = new List<Purchase> { new Purchase { Item = ResourceBook.BarrelHoops, Count = 2, Price = 100, Stack = 3 } };
+			List<KeyValuePair<string, int>> loot = HaldorTrade.Buy(wanted, 250, out bool spends);
+			Assert.True(spends);
+			Assert.Equal(new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>(ResourceBook.BarrelHoops, 6), new KeyValuePair<string, int>(ResourceBook.Coins, 50) }, loot);
+			Assert.Equal(3, HaldorTrade.Shopping(wanted, 150)[0].Stack);
+		}
+
+		/// <summary>
 		/// Checks that the purse is shared out coins first, each buyer taking enough for their own, and a buyer whose share
 		/// wouldn't pay for theirs taking nothing
 		/// </summary>

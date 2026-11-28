@@ -195,10 +195,17 @@ namespace VikingVillages
 		private static readonly Dictionary<string, Bounds> footprints = new Dictionary<string, Bounds>();
 
 		/// <summary>
+		/// On a farm's generator, that its village's chests have been stocked (see StockChests), which happens once, after
+		/// its barrels are put up
+		/// </summary>
+		private static readonly int StockedKey = "kriona.VikingVillages.villageStocked".GetStableHashCode();
+
+		/// <summary>
 		/// Furnishes a village's houses the first time everything across it has loaded, giving it each crafting station
 		/// it doesn't have in one of them - then, once, gives it each station it's still missing (see AddStations), so
 		/// every village has them and none appears later on, and once more, upgrades its stations for its biome (see
-		/// AddUpgrades) - then parks its cart beside a house, once (see VillageCarts.PlaceGenerated)
+		/// AddUpgrades) - then parks its cart beside a house, once (see VillageCarts.PlaceGenerated), puts up its barrels
+		/// by the houses' other walls, once (see VillageBarrels.PlaceGenerated), and stocks its chests and barrels, once
 		/// </summary>
 		/// <param name="village">The village, whose generator this client owns, with everything across it loaded</param>
 		public static void TryFurnish(Village village)
@@ -212,7 +219,6 @@ namespace VikingVillages
 			{
 				village.Zdo.Set(FurnishedKey, true);
 				Furnish(village);
-				StockChests(village);
 			}
 			if (!village.Zdo.GetBool(StationsDoneKey))
 			{
@@ -225,12 +231,18 @@ namespace VikingVillages
 				AddUpgrades(village);
 			}
 			VillageCarts.PlaceGenerated(village);
+			VillageBarrels.PlaceGenerated(village);
+			if (!village.Zdo.GetBool(StockedKey))
+			{
+				village.Zdo.Set(StockedKey, true);
+				StockChests(village);
+			}
 		}
 
 		/// <summary>
-		/// Notes a village a player started as furnished and given its crafting stations, their upgrades and its cart, so
-		/// nothing is put in the buildings players put up for it - the vikings use the beds, chests and stations players
-		/// build, and build their cart themselves
+		/// Notes a village a player started as furnished and given its crafting stations, their upgrades, its cart, its
+		/// barrels and its stock, so nothing is put in or beside the buildings players put up for it - the vikings use the
+		/// beds, chests and stations players build, and build their cart themselves
 		/// </summary>
 		/// <param name="anchor">The village's anchor's ZDO, owned by this client</param>
 		public static void MarkFurnished(ZDO anchor)
@@ -239,11 +251,13 @@ namespace VikingVillages
 			anchor.Set(StationsDoneKey, true);
 			anchor.Set(UpgradesDoneKey, true);
 			anchor.Set(VillageCarts.PlacedKey, true);
+			anchor.Set(VillageBarrels.PlacedKey, true);
+			anchor.Set(StockedKey, true);
 		}
 
 		/// <summary>
-		/// What a newly furnished village's chests start out with, by prefab name - a full stack of each, in a chest picked
-		/// at random
+		/// What a newly furnished village's chests start out with, by prefab name - a full stack of each, in a barrel picked
+		/// at random when the village has barrels, or else a chest
 		/// </summary>
 		private static readonly string[] Stock = { "Wood", "Stone", "Resin" };
 
@@ -307,7 +321,8 @@ namespace VikingVillages
 		/// Puts a full stack of each of Stock, StarterFood of each of its biome's StarterFoods, StarterPickaxeCount of
 		/// its biome's StarterPickaxes when it has one and a butcher knife when it keeps one (see
 		/// VillageLife.KeepsButcherKnife), each stack in one of a village's own chests, picked at random among those with
-		/// room - the chests it was furnished or built with, not ones a player built or the game's treasure chests
+		/// room - the chests it was furnished or built with, not ones a player built or the game's treasure chests. The
+		/// stacks of Stock go in its barrels (see VillageBarrels) and the rest in its other chests, while they have room
 		/// </summary>
 		/// <param name="village">The village, whose generator this client owns</param>
 		private static void StockChests(Village village)
@@ -363,6 +378,12 @@ namespace VikingVillages
 				}
 				int stack = Mathf.Clamp(entry.Value, 1, Mathf.Max(1, drop.m_itemData.m_shared.m_maxStackSize));
 				List<Container> room = chests.FindAll((Container chest) => chest.GetInventory().CanAddItem(drop.m_itemData, stack));
+				bool bulk = (System.Array.IndexOf(Stock, name) >= 0);
+				List<Container> preferred = room.FindAll((Container chest) => VillageBarrels.IsBarrel(Utils.GetPrefabName(chest.gameObject).GetStableHashCode()) == bulk);
+				if (preferred.Count > 0)
+				{
+					room = preferred;
+				}
 				if (room.Count == 0)
 				{
 					continue;

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace VikingVillages
@@ -38,13 +39,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Rebuilding a piece of the village that was destroyed - getting wood from the village's chests or the ground
-		/// until it carries the piece's wood, then swinging at where it stood and putting it back
+		/// Rebuilding a piece of the village that was destroyed - getting what it takes besides wood, like a barrel's hoop
+		/// (see VillageBarrels.RebuildNeeds), from the village's chests, then wood from the village's chests or the ground
+		/// until it carries the piece's wood, then swinging at where it stood and putting it back, using them up
 		/// </summary>
 		private class RebuildJob : Job
 		{
 			private readonly PieceRecord record;
 			private readonly bool isFire;
+			private readonly List<KeyValuePair<string, int>> needs;
+			private readonly CraftFetch fetch;
 			private WoodRun run;
 			private HammerWork work;
 
@@ -58,16 +62,27 @@ namespace VikingVillages
 			{
 				record = missing;
 				isFire = fire;
+				needs = VillageBarrels.RebuildNeeds(missing.Prefab);
+				fetch = new CraftFetch(owner);
 				work = new HammerWork(owner, RebuildSwings);
 			}
 
 			/// <summary>
-			/// Gathers the wood, then builds the piece
+			/// Gets what the piece takes besides wood, gathers the wood, then builds the piece
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
-			/// <returns>True once it's built, there's no more wood to gather, or it can't get there</returns>
+			/// <returns>True once it's built, what it takes besides wood is gone, there's no more wood to gather, or it
+			/// can't get there</returns>
 			public override bool Tick(float dt)
 			{
+				foreach (KeyValuePair<string, int> need in needs)
+				{
+					int shortBy = need.Value - life.CarriedCraft(need.Key);
+					if (shortBy > 0)
+					{
+						return(fetch.Tick(dt, need.Key, shortBy));
+					}
+				}
 				if (!life.HaveWood(record.Wood, ref run, dt, out bool done))
 				{
 					return(done);
@@ -76,9 +91,17 @@ namespace VikingVillages
 				{
 					return(life.moveFailed);
 				}
+				if (needs.Exists((KeyValuePair<string, int> need) => life.CarriedCraft(need.Key) < need.Value))
+				{
+					return(true);
+				}
 				bool built = (isFire ? life.village.RebuildFire(record) : VillageRecords.Rebuild(life.village, record));
 				if (built)
 				{
+					foreach (KeyValuePair<string, int> need in needs)
+					{
+						life.UseCarriedCraft(need.Key, need.Value);
+					}
 					life.UseWood(record.Wood);
 					life.NoteWorkDone(EmoteSpeech.BuildWork);
 				}
@@ -95,7 +118,8 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Lets go of the piece and the wood it was after
+			/// Lets go of the piece and the wood it was after, and carries what it has left of what the piece takes besides
+			/// wood back to a chest
 			/// </summary>
 			public override void End()
 			{
@@ -104,6 +128,10 @@ namespace VikingVillages
 					run.Release();
 				}
 				life.ReleaseWork(RecordKey(record));
+				if (needs.Count > 0)
+				{
+					life.ReturnCraft();
+				}
 			}
 		}
 	}

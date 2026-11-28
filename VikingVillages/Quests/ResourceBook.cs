@@ -36,7 +36,8 @@ namespace VikingVillages
 		RaidPutridHoles,
 		HuntLavaBlobs,
 		HuntJotnar,
-		HuntMoles
+		HuntMoles,
+		BuyBarrelHoops
 	}
 
 	/// <summary>
@@ -118,6 +119,12 @@ namespace VikingVillages
 		public bool NeedsLight;
 		public string[] Stations = new string[0];
 		public int Coins;
+
+		/// <summary>
+		/// For a quest that buys something from Haldor, how many of it each purchase at Coins brings, as he sells it - 3
+		/// barrel hoops at once, and 1 of everything else
+		/// </summary>
+		public int Stack = 1;
 		public int Vikings = 1;
 		public int PlainsVikings = 1;
 		public int MaxVikings = 1;
@@ -213,9 +220,21 @@ namespace VikingVillages
 		public const string DeeperPockets = "invslot2";
 
 		/// <summary>
-		/// The quests that buy something from Haldor, in the order a village picks them
+		/// The barrel hoops a village's barrels are built back with (see VillageBarrels), which Haldor sells
 		/// </summary>
-		public static readonly QuestKind[] Purchases = { QuestKind.BuyCirclet, QuestKind.BuyBelt, QuestKind.BuyWiderPockets, QuestKind.BuyDeeperPockets };
+		public const string BarrelHoops = "BarrelRings";
+
+		/// <summary>
+		/// The quests that buy something from Haldor
+		/// </summary>
+		public static readonly QuestKind[] Purchases = { QuestKind.BuyCirclet, QuestKind.BuyBelt, QuestKind.BuyWiderPockets, QuestKind.BuyDeeperPockets, QuestKind.BuyBarrelHoops };
+
+		/// <summary>
+		/// The quests that bring coins home, the most on average first (see QUESTS.md) - frost caves 121, sunken crypts
+		/// 52, trolls 50, burial chambers 44 and fulings 29 - which a village short of the coins for what it has to buy
+		/// goes on, the first of them it can
+		/// </summary>
+		public static readonly QuestKind[] CoinQuests = { QuestKind.RaidFrostCaves, QuestKind.RaidCrypts, QuestKind.HuntTrolls, QuestKind.RaidBurialChambers, QuestKind.HuntGoblins };
 
 		/// <summary>
 		/// Gets what a quest to Haldor buys - an item's prefab name or the key of the pockets (see WiderPockets)
@@ -234,6 +253,8 @@ namespace VikingVillages
 					return(WiderPockets);
 				case QuestKind.BuyDeeperPockets:
 					return(DeeperPockets);
+				case QuestKind.BuyBarrelHoops:
+					return(BarrelHoops);
 				default:
 					return(null);
 			}
@@ -400,6 +421,7 @@ namespace VikingVillages
 			Rule(QuestKind.BuyBelt, BlackForest, 2, 2, 2, false, new string[0]);
 			Rule(QuestKind.BuyWiderPockets, Mountain, 2, 2, 2, false, new string[0]);
 			Rule(QuestKind.BuyDeeperPockets, Mistlands, 2, 2, 2, false, new string[0]);
+			Rule(QuestKind.BuyBarrelHoops, BlackForest, 2, 2, 2, false, new string[0]);
 			// Eikthyr's altar takes 2 deer trophies to summon him, as the game's offeraltar_deer has it
 			QuestRule eikthyr = Rule(QuestKind.KillEikthyr, Meadows, 2, 2, 2, false, new string[0]);
 			eikthyr.Offering = "TrophyDeer";
@@ -452,6 +474,10 @@ namespace VikingVillages
 			Brings("AmberPearl", QuestKind.RaidBurialChambers, BlackForest);
 			Brings("Ruby", QuestKind.RaidBurialChambers, BlackForest);
 			Brings(Coins, QuestKind.RaidBurialChambers, BlackForest);
+			Brings(Coins, QuestKind.RaidFrostCaves, Mountain);
+			Brings(Coins, QuestKind.RaidCrypts, Swamp);
+			Brings(Coins, QuestKind.HuntTrolls, BlackForest);
+			Brings(Coins, QuestKind.HuntGoblins, Plains);
 			Brings("MushroomYellow", QuestKind.RaidBurialChambers, BlackForest);
 			Brings("TrollHide", QuestKind.HuntTrolls, BlackForest);
 			Brings("Resin", QuestKind.HuntGreylings, Meadows);
@@ -460,6 +486,7 @@ namespace VikingVillages
 			Brings("BlackMetalScrap", QuestKind.HuntGoblins, Plains);
 			Brings(Circlet, QuestKind.BuyCirclet, BlackForest);
 			Brings(Belt, QuestKind.BuyBelt, BlackForest);
+			Brings(BarrelHoops, QuestKind.BuyBarrelHoops, BlackForest);
 			Brings("HardAntler", QuestKind.KillEikthyr, Meadows);
 			Brings("QueenBee", QuestKind.FindBees, Meadows);
 			Brings("Honey", QuestKind.FindBees, Meadows);

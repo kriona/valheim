@@ -226,7 +226,8 @@ namespace VikingVillages
 			{ QuestKind.RaidPutridHoles, 1200f },
 			{ QuestKind.HuntLavaBlobs, 600f },
 			{ QuestKind.HuntJotnar, 1200f },
-			{ QuestKind.HuntMoles, 900f }
+			{ QuestKind.HuntMoles, 900f },
+			{ QuestKind.BuyBarrelHoops, 120f }
 		};
 
 		/// <summary>

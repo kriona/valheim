@@ -30,21 +30,21 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a quest buys something from Haldor for the viking who lacks it
+		/// Checks whether a quest buys something from Haldor
 		/// </summary>
 		/// <param name="kind">The quest</param>
 		/// <returns>True when it does</returns>
 		internal static bool Buys(QuestKind kind)
 		{
-			return(kind == QuestKind.BuyCirclet || kind == QuestKind.BuyBelt || kind == QuestKind.BuyWiderPockets || kind == QuestKind.BuyDeeperPockets);
+			return(ResourceBook.IsPurchase(kind));
 		}
 
 		/// <summary>
 		/// Picks the vikings who go on a quest, from those fit to go in the order they'd go (see VillageQuests.Plan):
 		/// - On a trip to Haldor for pockets, every viking who lacks them, PC vikings first, up to how many go, since
 		///   they're sewn into the buyer's own clothes
-		/// - On one for circlets and belts, an NPC viking first when one can go, who carries the purse and hands out what
-		///   it buys once it's home
+		/// - On one for circlets and belts or barrel hoops, an NPC viking first when one can go, who carries the purse and
+		///   hands out or puts away what it buys once it's home
 		/// - On any trip to a trader one PC viking - in place of the last of those who lack pockets when none of them is
 		///   one and there's no room left - with NPC vikings in every other place while there are any, and never without a
 		///   PC viking

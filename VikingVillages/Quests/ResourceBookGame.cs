@@ -208,8 +208,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Reads what the trader who sells each thing a quest buys - Haldor - asks for it into that quest's rule, finding
-		/// an item by its prefab and the pockets by the key he sells them under (see ResourceBook.Bought)
+		/// Reads what the trader who sells each thing a quest buys - Haldor - asks for it and how many each purchase brings
+		/// into that quest's rule, finding an item by its prefab and the pockets by the key he sells them under (see
+		/// ResourceBook.Bought)
 		/// </summary>
 		/// <param name="made">The book</param>
 		private static void ReadPrices(ResourceBook made)
@@ -222,6 +223,7 @@ namespace VikingVillages
 				if (item != null)
 				{
 					rule.Coins = item.m_price;
+					rule.Stack = Mathf.Max(1, item.m_stack);
 				}
 				else if (rule != null)
 				{

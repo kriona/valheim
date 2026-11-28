@@ -212,13 +212,25 @@ namespace VikingVillages
 		/// <param name="placed">The pieces put up, added to</param>
 		internal static void Place(string prefabName, Vector3 at, List<PieceRecord> placed)
 		{
+			Place(prefabName, at, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), placed);
+		}
+
+		/// <summary>
+		/// Puts a piece up, turned a given way, as one no player built - a village's wisp lights and torches, and its
+		/// barrels (see VillageBarrels)
+		/// </summary>
+		/// <param name="prefabName">The piece's prefab</param>
+		/// <param name="at">Where it stands</param>
+		/// <param name="rotation">Which way it's turned</param>
+		/// <param name="placed">The pieces put up, added to</param>
+		internal static void Place(string prefabName, Vector3 at, Quaternion rotation, List<PieceRecord> placed)
+		{
 			GameObject prefab = ZNetScene.instance.GetPrefab(prefabName);
 			if (prefab == null)
 			{
-				Plugin.Log.LogWarning("Couldn't find the " + prefabName + " prefab for a village's lights");
+				Plugin.Log.LogWarning("Couldn't find the " + prefabName + " prefab for a village");
 				return;
 			}
-			Quaternion rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
 			GameObject instance = Object.Instantiate(prefab, at, rotation);
 			WearNTear wear = instance.GetComponent<WearNTear>();
 			if (wear != null)
