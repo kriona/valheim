@@ -666,7 +666,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="standing">Where the pieces found stand, by prefab</param>
 		/// <param name="record">The piece</param>
-		/// <returns>True when one of its prefab stands where it stood</returns>
+		/// <returns>True when one of its prefab stands where it stood (see Matches)</returns>
 		internal static bool Stands(Dictionary<int, List<Vector3>> standing, PieceRecord record)
 		{
 			if (!standing.TryGetValue(record.Prefab, out List<Vector3> positions))
@@ -675,7 +675,7 @@ namespace VikingVillages
 			}
 			foreach (Vector3 position in positions)
 			{
-				if (Vector3.Distance(position, record.Position) <= MatchReach)
+				if (Matches(record.Position, position))
 				{
 					return(true);
 				}
@@ -687,19 +687,42 @@ namespace VikingVillages
 		/// Checks whether a noted piece stands, from the ZDOs around where it stood
 		/// </summary>
 		/// <param name="record">The piece</param>
-		/// <returns>True when one of its prefab stands where it stood</returns>
+		/// <returns>True when one of its prefab stands where it stood (see Matches)</returns>
 		public static bool StandsAt(PieceRecord record)
 		{
 			List<ZDO> zdos = new List<ZDO>();
 			VillageRespawn.ZdosNear(record.Position, MatchReach, zdos);
 			foreach (ZDO zdo in zdos)
 			{
-				if (zdo.GetPrefab() == record.Prefab && Vector3.Distance(zdo.GetPosition(), record.Position) <= MatchReach)
+				if (zdo.GetPrefab() == record.Prefab && Matches(record.Position, zdo.GetPosition()))
 				{
 					return(true);
 				}
 			}
 			return(false);
+		}
+
+		/// <summary>
+		/// How far below where it was noted a piece can stand and still be the one noted, in meters - as far as a fence
+		/// section is lowered onto the ground (see FarmSupport.Lower), with some to spare
+		/// </summary>
+		internal const float LoweredMost = 2.5f;
+
+		/// <summary>
+		/// Checks whether a piece standing somewhere is the one noted at a spot - within MatchReach of it, or straight below
+		/// it by no more than LoweredMost, the way a fence section noted before it was lowered onto the ground stands
+		/// </summary>
+		/// <param name="noted">Where the piece was noted</param>
+		/// <param name="standing">Where a piece of the same kind stands</param>
+		/// <returns>True when it's the one</returns>
+		internal static bool Matches(Vector3 noted, Vector3 standing)
+		{
+			if (Vector3.Distance(noted, standing) <= MatchReach)
+			{
+				return(true);
+			}
+			float drop = noted.y - standing.y;
+			return(Utils.DistanceXZ(noted, standing) <= MatchReach && drop > 0f && drop <= LoweredMost);
 		}
 
 		/// <summary>

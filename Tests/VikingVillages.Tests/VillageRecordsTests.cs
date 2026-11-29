@@ -200,6 +200,29 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a noted piece stands when one of its prefab stands straight below where it was noted, by no more
+		/// than a fence section is lowered onto the ground, but not above it, too far below, or off to the side
+		/// </summary>
+		/// <param name="x">How far east of where the noted piece stood it stands, in meters</param>
+		/// <param name="down">How far below where the noted piece stood it stands, in meters</param>
+		/// <param name="expected">Whether the noted piece stands</param>
+		[Theory]
+		[InlineData(0f, 1.6f, true)]
+		[InlineData(0.3f, 2.4f, true)]
+		[InlineData(0f, 2.6f, false)]
+		[InlineData(0f, -1.6f, false)]
+		[InlineData(1f, 1.6f, false)]
+		public void StandsWhenLoweredOntoTheGround(float x, float down, bool expected)
+		{
+			Dictionary<int, List<Vector3>> standing = new Dictionary<int, List<Vector3>>
+			{
+				{ 111, new List<Vector3> { new Vector3(10f + x, 2f - down, 10f) } }
+			};
+			PieceRecord record = new PieceRecord { Prefab = 111, Position = new Vector3(10f, 2f, 10f) };
+			Assert.Equal(expected, VillageRecords.Stands(standing, record));
+		}
+
+		/// <summary>
 		/// Checks that a noted piece doesn't stand when nothing of its prefab was found
 		/// </summary>
 		[Fact]
