@@ -42,7 +42,7 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Pick up loot](#pick-up-loot) | Day 6 | Gather items lying around the village | First |
 | [Trade with the merchant](#trade-with-the-merchant) | Day 7 | While a wandering merchant is there, sell them treasure, surplus and the dump pile, and buy what the village needs | First |
 | [Cook](#cook) | Day 8 | Cook raw meat at the cooking stations | First |
-| [Cook a meal](#cook-a-meal) | Day 9 | Make a meal at the cauldron | First |
+| [Cook a meal](#cook-a-meal) | Day 9 | Make a meal at the cauldron or food preparation table | First |
 | [Take up better gear](#take-up-better-gear) | Day 10 | Put on better gear from the chests | Only a circlet or strength belt no PC Viking wants |
 | [Fill their quiver](#fill-their-quiver) | Day 11 | Take arrows from the chests | No |
 | [Get food](#get-food) | Day 12 | Short of food, hunt prey that drops it or slaughter livestock | First, slaughtering only, with the village's butcher knife or their own knife |
@@ -393,7 +393,7 @@ Below half their health with nothing to fight, they use the Elder's power, when 
 
 ### Keep Their Foods Up
 
-While the chests hold three foods for each Viking or more, they keep their foods up for the health they add - with less, the food is left for the wounded. They eat a food once one of their three places is free, or one of theirs has a tenth of it left. Of all the chests' food they can eat, they eat the weakest that still raises them above their least max health (see [LOGIC.md](LOGIC.md#eating)). An NPC Viking, who doesn't fight, eats stamina food first - the one in the nearest chest giving the most stamina - leaving the health food for those who do - a food adding more than a third of what that holds over the base 25 - from the nearest chest that has it, so the strongest food is left for the wounded and for fights. With none that does, they eat the strongest of the rest. They only eat a food that does them good: one that raises their max health by a point or more, counting what they've eaten already, or any food while they're below their max health, to heal. At full health, food too weak to lift them past their least max health is left in the chests.
+While the chests hold three foods for each Viking or more, they keep their foods up for the health they add - with less, the food is left for the wounded. They eat a food once one of their three places is free, or one of theirs has a tenth of it left. Of all the chests' food they can eat, they eat the weakest - and of two alike, the one that heals slower - from the nearest chest that has it, so the strongest food is left for the wounded and for fights (see [LOGIC.md](LOGIC.md#eating)). An NPC Viking, who doesn't fight, eats stamina food first - the one in the nearest chest giving the most stamina - leaving the health food for those who do. They only eat a food that does them good: one that raises their max health by a point or more, counting what they've eaten already, or any food while they're below their max health, to heal.
 
 ### Keep Warm
 
@@ -443,7 +443,7 @@ From dusk, they finish what's on the stations without fetching more - see [How a
 
 ### Cook a Meal
 
-Every 15 seconds, by day, they look at the village's cauldron - usable the way it is for you, under a roof - for the meal it can make from what the chests hold that adds the most health and stamina, among those the chests hold fewer than 10 of - or of a stamina food, one giving more stamina than health, fewer than one for each Viking of the village, so there's never too much of it. With an oven, the dough it bakes into a meal counts too, by the meal - bread dough by the bread - with the dough already made counted alongside it. They fetch what it takes, work at the cauldron for 3 seconds from outside the fire's flames, and put the meal away. What the meals need of the raw food in the chests - one cauldron's worth for each - is kept back from the cooking stations.
+Every 15 seconds, by day, they look at the village's cauldron - usable the way it is for you, under a roof - and from the Plains on its food preparation table, one Viking at each at a time, for the meal one of them can make from what the chests hold that adds the most health and stamina, among those the chests hold fewer than 10 of - or of a stamina food, one giving more stamina than health, fewer than one for each Viking of the village, so there's never too much of it. With an oven, the dough and uncooked pies it bakes into a meal count too, by the meal - bread dough by the bread, an unbaked lox pie by the lox meat pie - with what's already made counted alongside it. They fetch what it takes, work at the station for 3 seconds - from outside the fire's flames at the cauldron - and put the meal away, and the dough and pies go in the oven to bake like any raw food. What the meals need of the raw food in the chests - one meal's worth for each, like the raw lox meat a lox pie takes - is kept back from the cooking stations.
 
 ### Pick Up Kill Loot
 

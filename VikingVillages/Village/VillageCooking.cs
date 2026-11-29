@@ -40,6 +40,24 @@ namespace VikingVillages
 		/// </summary>
 		public const string CauldronPrefab = "piece_cauldron";
 		public static readonly int CauldronHash = CauldronPrefab.GetStableHashCode();
+
+		/// <summary>
+		/// The food preparation table a village from the Plains on makes its bread dough and uncooked pies at, for its
+		/// oven to bake
+		/// </summary>
+		public const string PrepTablePrefab = "piece_preptable";
+		public static readonly int PrepTableHash = PrepTablePrefab.GetStableHashCode();
+
+		/// <summary>
+		/// Checks whether a crafting station is one a village makes its meals at - its cauldron, or its food preparation
+		/// table
+		/// </summary>
+		/// <param name="station">The station's prefab name</param>
+		/// <returns>True when it is</returns>
+		public static bool IsMealStation(string station)
+		{
+			return(station == CauldronPrefab || station == PrepTablePrefab);
+		}
 		private static readonly string[] CauldronExtensions =
 		{
 			"cauldron_ext1_spice", "cauldron_ext3_butchertable", "cauldron_ext4_pots", "cauldron_ext5_mortarandpestle",

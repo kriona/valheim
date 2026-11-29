@@ -35,7 +35,7 @@ namespace VikingVillages
 			int eaten = 0;
 			for (int i = 0; i < entry.Vikings.Count; i++)
 			{
-				byte[] fed = Feed(entry.Vikings[i], ((i < found.Length) ? found[i] : new List<string>()), entry.Unloaded, seconds, now, entry.Biome, ref eaten);
+				byte[] fed = Feed(entry.Vikings[i], ((i < found.Length) ? found[i] : new List<string>()), entry.Unloaded, seconds, now, ref eaten);
 				if (fed != null)
 				{
 					entry.Vikings[i] = fed;
@@ -57,10 +57,9 @@ namespace VikingVillages
 		/// <param name="unloaded">When it left every player's reach, in ZNet time ticks</param>
 		/// <param name="seconds">How long it was on the road out of reach, in seconds</param>
 		/// <param name="now">The time it arrives, in ticks</param>
-		/// <param name="fallbackBiome">Its biome when its values don't say, by VikingGear's order</param>
 		/// <param name="eaten">How many foods the group ate, added to</param>
 		/// <returns>The viking's values once fed, or null when they couldn't be read</returns>
-		private static byte[] Feed(byte[] snapshot, List<string> found, long unloaded, float seconds, long now, int fallbackBiome, ref int eaten)
+		private static byte[] Feed(byte[] snapshot, List<string> found, long unloaded, float seconds, long now, ref int eaten)
 		{
 			VillageDeparted.VikingValues values = VillageDeparted.Decode(snapshot);
 			if (values == null)
@@ -73,7 +72,6 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			float floor = VikingFood.HealthFloor((data.Biome >= 0) ? data.Biome : fallbackBiome);
 			Inventory inventory = new Inventory("trip", null, data.Width, data.Height);
 			byte[] held = Get(values.Bytes, VikingCore.InventoryKey, null);
 			if (held != null)
@@ -81,9 +79,9 @@ namespace VikingVillages
 				inventory.Load(new ZPackage(held));
 			}
 			List<QuestFood> foods = Foods(inventory.GetAllItems(), found, seconds);
-			QuestSim.Rank(foods, false, floor);
+			QuestSim.Rank(foods, false);
 			List<QuestMeal> eating = VikingFood.Eating(VikingFood.Decode(Get(values.Bytes, VikingFood.MealsKey, null)), unloaded);
-			QuestMeals meals = QuestSim.Eat(eating, foods, seconds, floor);
+			QuestMeals meals = QuestSim.Eat(eating, foods, seconds);
 			foreach (KeyValuePair<string, int> meal in meals.Eaten)
 			{
 				Remove(inventory, meal.Key, meal.Value);
@@ -91,7 +89,7 @@ namespace VikingVillages
 				eaten += meal.Value;
 			}
 			float start = Get(values.Floats, ZDOVars.s_health, float.MaxValue);
-			float health = QuestSim.Health(meals, floor, start, 0f, 0f, 0f, seconds, 0, 0f, out int _);
+			float health = QuestSim.Health(meals, start, 0f, 0f, 0f, seconds, 0, 0f, out int _);
 			ZPackage pkg = new ZPackage();
 			inventory.Save(pkg);
 			Set(values.Bytes, VikingCore.InventoryKey, pkg.GetArray());

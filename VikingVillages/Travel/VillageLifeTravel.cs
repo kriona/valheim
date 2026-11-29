@@ -1423,7 +1423,6 @@ namespace VikingVillages
 				return(false);
 			}
 			bool topUp = !Wounded();
-			float floor = body.Food.Floor();
 			ItemDrop.ItemData best = null;
 			foreach (ItemDrop.ItemData item in humanoid.GetInventory().GetAllItems())
 			{
@@ -1431,7 +1430,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				if (best == null || (topUp ? EatsBefore(item, best, floor) : item.m_shared.m_foodRegen > best.m_shared.m_foodRegen))
+				if (best == null || (topUp ? EatsBefore(item, best) : item.m_shared.m_foodRegen > best.m_shared.m_foodRegen))
 				{
 					best = item;
 				}

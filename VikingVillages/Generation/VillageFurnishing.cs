@@ -35,11 +35,11 @@ namespace VikingVillages
 
 		/// <summary>
 		/// The crafting stations every village has, by prefab - in a house of its core when there's room, or else out on
-		/// its open ground - and those a village from the Plains on has too: an oven to bake its bread and pies, and a
-		/// spinning wheel to spin its flax into linen thread
+		/// its open ground - and those a village from the Plains on has too: a food preparation table to make its bread
+		/// dough and uncooked pies, an oven to bake them, and a spinning wheel to spin its flax into linen thread
 		/// </summary>
 		private static readonly string[] StationPrefabs = new[] { WorkbenchPrefab, ForgePrefab };
-		private static readonly string[] PlainsStationPrefabs = new[] { CropUse.OvenPrefab, VillageLife.SpinningWheelPrefab };
+		private static readonly string[] PlainsStationPrefabs = new[] { VillageCooking.PrepTablePrefab, CropUse.OvenPrefab, VillageLife.SpinningWheelPrefab };
 
 		/// <summary>
 		/// Lists the crafting stations a village has, by its biome

@@ -178,87 +178,29 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that every biome vikings come from has a health floor
+		/// Checks that keeping its foods up, a viking eats the weakest food first, and of two alike the one that heals
+		/// slower, leaving the strongest for the wounded
 		/// </summary>
 		[Fact]
-		public void EveryBiomeHasAHealthFloor()
+		public void TopsUpOnTheWeakestFoodFirst()
 		{
-			Assert.Equal(VikingGear.Biomes.Length, VikingFood.HealthFloors.Length);
+			Assert.True(VikingFood.TopUpOrder(35f, 1f, 45f, 1f) < 0);
+			Assert.True(VikingFood.TopUpOrder(45f, 1f, 25f, 1f) > 0);
+			Assert.True(VikingFood.TopUpOrder(8f, 1f, 25f, 1f) < 0);
+			Assert.True(VikingFood.TopUpOrder(35f, 1f, 35f, 3f) < 0);
+			Assert.Equal(0, VikingFood.TopUpOrder(35f, 2f, 35f, 2f));
 		}
 
 		/// <summary>
-		/// Checks each biome's health floor - the base health and the previous biome's three best foods
-		/// </summary>
-		/// <param name="biome">The biome</param>
-		/// <param name="expected">Its floor</param>
-		[Theory]
-		[InlineData(Heightmap.Biome.Meadows, 50f)]
-		[InlineData(Heightmap.Biome.BlackForest, 115f)]
-		[InlineData(Heightmap.Biome.Swamp, 155f)]
-		[InlineData(Heightmap.Biome.Mountain, 175f)]
-		[InlineData(Heightmap.Biome.Plains, 195f)]
-		[InlineData(Heightmap.Biome.Mistlands, 235f)]
-		[InlineData(Heightmap.Biome.AshLands, 270f)]
-		[InlineData(Heightmap.Biome.DeepNorth, 325f)]
-		public void HealthFloorFollowsThePreviousBiomesFood(Heightmap.Biome biome, float expected)
-		{
-			Assert.Equal(expected, VikingFood.HealthFloor(VikingGear.IndexOf(biome)));
-		}
-
-		/// <summary>
-		/// Checks that a biome index out of the table's range gets the nearest biome's floor
+		/// Checks that any food raises a viking's max health by what it adds, a weak one too, as long as it adds a point
 		/// </summary>
 		[Fact]
-		public void HealthFloorKeepsWithinTheTable()
+		public void EveryFoodRaisesMaxHealth()
 		{
-			Assert.Equal(50f, VikingFood.HealthFloor(-1));
-			Assert.Equal(325f, VikingFood.HealthFloor(99));
-		}
-
-		/// <summary>
-		/// Checks that a food raises a viking above its floor when a full set like it would add more than the floor
-		/// holds over the base - for a Black Forest floor of 115, more than 30
-		/// </summary>
-		/// <param name="health">The food's health</param>
-		/// <param name="expected">Whether it raises the viking above its floor</param>
-		[Theory]
-		[InlineData(25f, false)]
-		[InlineData(30f, false)]
-		[InlineData(35f, true)]
-		public void FoodBeatsTheFloorByAThirdOfItOverTheBase(float health, bool expected)
-		{
-			Assert.Equal(expected, VikingFood.BeatsFloor(health, 115f));
-		}
-
-		/// <summary>
-		/// Checks that keeping its foods up, a viking eats the weakest food that raises it above its floor before a
-		/// stronger one, either of them before one that doesn't, and of those that don't the strongest first
-		/// </summary>
-		[Fact]
-		public void TopsUpOnTheWeakestFoodAboveTheFloor()
-		{
-			Assert.True(VikingFood.TopUpOrder(35f, 1f, 45f, 1f, 115f) < 0);
-			Assert.True(VikingFood.TopUpOrder(45f, 1f, 25f, 1f, 115f) < 0);
-			Assert.True(VikingFood.TopUpOrder(25f, 1f, 8f, 1f, 115f) < 0);
-			Assert.True(VikingFood.TopUpOrder(35f, 1f, 35f, 3f, 115f) < 0);
-			Assert.Equal(0, VikingFood.TopUpOrder(35f, 2f, 35f, 2f, 115f));
-		}
-
-		/// <summary>
-		/// Checks that a food raises a viking's max health only when what it adds lifts it past its floor, by at least a
-		/// point - a Mountains viking at a floor of 175, eating 110 already, gains from a wolf meat of 45 only past 150
-		/// </summary>
-		[Fact]
-		public void FoodRaisesMaxHealthOnlyPastTheFloor()
-		{
-			// 25 + 110 + 45 = 180, above 175
-			Assert.True(VikingFood.RaisesMaxHealth(175f, 110f, 0f, 45f));
-			// 25 + 90 + 45 = 160, still below the floor
-			Assert.False(VikingFood.RaisesMaxHealth(175f, 90f, 0f, 45f));
-			// 25 + 105.5 + 45 = 175.5, under a point above the floor
-			Assert.False(VikingFood.RaisesMaxHealth(175f, 105.5f, 0f, 45f));
-			// With no floor in the way, any food raises it
-			Assert.True(VikingFood.RaisesMaxHealth(50f, 60f, 0f, 8f));
+			Assert.True(VikingFood.RaisesMaxHealth(110f, 0f, 45f));
+			Assert.True(VikingFood.RaisesMaxHealth(60f, 0f, 8f));
+			Assert.True(VikingFood.RaisesMaxHealth(0f, 0f, 1f));
+			Assert.False(VikingFood.RaisesMaxHealth(60f, 0f, 0.5f));
 		}
 
 		/// <summary>
@@ -268,9 +210,9 @@ namespace VikingVillages.Tests
 		public void EatingAFoodAgainRaisesOnlyWhatsWornOff()
 		{
 			// 25 + 100 + 30 = 155 now; eaten again, its 30 left becomes 35, 160
-			Assert.True(VikingFood.RaisesMaxHealth(50f, 130f, 30f, 35f));
+			Assert.True(VikingFood.RaisesMaxHealth(130f, 30f, 35f));
 			// What's left of it is all of it, so eating it again adds nothing
-			Assert.False(VikingFood.RaisesMaxHealth(50f, 130f, 35f, 35f));
+			Assert.False(VikingFood.RaisesMaxHealth(130f, 35f, 35f));
 		}
 
 		/// <summary>
@@ -330,19 +272,17 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a viking's max health is the base and its food when that's above its floor, and the floor when
-		/// it isn't
+		/// Checks that a viking's max health is the base health and what its food adds, the way a player's is
 		/// </summary>
 		/// <param name="foodHealth">What its food adds</param>
 		/// <param name="expected">Its max health</param>
 		[Theory]
-		[InlineData(0f, 325f)]
-		[InlineData(250f, 325f)]
-		[InlineData(300f, 325f)]
+		[InlineData(0f, 25f)]
+		[InlineData(90f, 115f)]
 		[InlineData(325f, 350f)]
-		public void MaxHealthIsFoodOrTheFloor(float foodHealth, float expected)
+		public void MaxHealthIsTheBaseAndFood(float foodHealth, float expected)
 		{
-			Assert.Equal(expected, VikingFood.MaxHealth(325f, foodHealth), 3);
+			Assert.Equal(expected, VikingFood.MaxHealth(foodHealth), 3);
 		}
 
 		/// <summary>

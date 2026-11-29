@@ -10,10 +10,10 @@ namespace VikingVillages
 	/// </summary>
 	/// <remarks>
 	/// A crop, or what an animal drops, does the vikings good when it - or what the village makes of it on its cooking
-	/// stations or at its cauldron, and from the Plains on grinds at its windmill or bakes in its oven - is a food that
-	/// raises a viking of the village's biome above its least max health (see VikingFood.BeatsFloor), or a stamina food
-	/// of its biome (see OwnStamina), made at the cauldron level the village has. Each answer is remembered for the
-	/// world, since the game's recipes don't change in it
+	/// stations or at its cauldron, and from the Plains on at its food preparation table, windmill and oven - is one of the
+	/// best foods the village can make (see IsBestFood), or a stamina food of its biome (see OwnStamina), made at the
+	/// cauldron level the village has. Each answer is remembered for the world, since the game's recipes don't change
+	/// in it
 	/// </remarks>
 	internal static class CropUse
 	{
@@ -24,9 +24,20 @@ namespace VikingVillages
 		internal const string OvenPrefab = "piece_oven";
 
 		/// <summary>
+		/// How many of the strongest foods a village can make count as its best - as many as a viking eats at once
+		/// </summary>
+		internal const int BestFoods = 3;
+
+		/// <summary>
 		/// Whether each item is of use to a village of each biome, by the item's prefab name and the biome
 		/// </summary>
 		private static readonly Dictionary<KeyValuePair<string, int>, bool> useful = new Dictionary<KeyValuePair<string, int>, bool>();
+
+		/// <summary>
+		/// The health a food of a village of each biome has to give to be one of its best (see BestFoodsLine), by the
+		/// biome
+		/// </summary>
+		private static readonly Dictionary<int, float> bestLines = new Dictionary<int, float>();
 
 		/// <summary>
 		/// Forgets what was worked out when leaving a world
@@ -34,6 +45,102 @@ namespace VikingVillages
 		public static void Forget()
 		{
 			useful.Clear();
+			bestLines.Clear();
+		}
+
+		/// <summary>
+		/// Checks whether a food is one of the best a village of a biome can make - giving at least as much health as the
+		/// weakest of the BestFoods strongest foods its cooking stations, cauldron, windmill and oven make (see
+		/// BestFoodsLine), so the village goes for the foods that bring its vikings to their biome's strength
+		/// </summary>
+		/// <param name="health">The food's health</param>
+		/// <param name="biome">The village's biome, by VikingGear's order</param>
+		/// <returns>True when it is</returns>
+		public static bool IsBestFood(float health, int biome)
+		{
+			return(health > 0f && health >= BestFoodsLine(biome));
+		}
+
+		/// <summary>
+		/// Works out the health a food of a village of a biome has to give to be one of its best (see IsBestFood),
+		/// remembering it for the world
+		/// </summary>
+		/// <param name="biome">The village's biome, by VikingGear's order</param>
+		/// <returns>The health, or 0 when the game's objects aren't loaded</returns>
+		private static float BestFoodsLine(int biome)
+		{
+			if (bestLines.TryGetValue(biome, out float known))
+			{
+				return(known);
+			}
+			if (ObjectDB.instance == null || ZNetScene.instance == null)
+			{
+				return(0f);
+			}
+			float line = Line(MadeFoods(biome).Values);
+			bestLines[biome] = line;
+			return(line);
+		}
+
+		/// <summary>
+		/// Works out the health a food has to give to be among the strongest BestFoods of a set - the health of the
+		/// weakest of them, or of the weakest of all when there are fewer
+		/// </summary>
+		/// <param name="healths">The foods' health</param>
+		/// <returns>The health, or 0 for no foods</returns>
+		internal static float Line(IEnumerable<float> healths)
+		{
+			List<float> sorted = healths.Where((float health) => health > 0f).OrderByDescending((float health) => health).ToList();
+			if (sorted.Count == 0)
+			{
+				return(0f);
+			}
+			return(sorted[Mathf.Min(BestFoods, sorted.Count) - 1]);
+		}
+
+		/// <summary>
+		/// Lists every food a village of a biome can make, with its health - what its cooking stations cook, what its
+		/// cauldron makes up to the level its biome gives it, and from the Plains on what its oven bakes
+		/// </summary>
+		/// <param name="biome">The village's biome, by VikingGear's order</param>
+		/// <returns>The foods' health, by prefab name</returns>
+		private static Dictionary<string, float> MadeFoods(int biome)
+		{
+			Dictionary<string, float> foods = new Dictionary<string, float>();
+			int level = VillageCooking.CauldronLevel(biome);
+			string station = ((biome >= ResourceBook.Swamp) ? VillageCooking.IronStationPrefab : VillageCooking.StationPrefab);
+			List<string> stations = new List<string> { station };
+			if (biome >= ResourceBook.Plains)
+			{
+				stations.Add(OvenPrefab);
+			}
+			foreach (string name in stations)
+			{
+				GameObject prefab = ZNetScene.instance.GetPrefab(name);
+				CookingStation cooks = ((prefab != null) ? prefab.GetComponent<CookingStation>() : null);
+				if (cooks == null)
+				{
+					continue;
+				}
+				foreach (CookingStation.ItemConversion conversion in cooks.m_conversion)
+				{
+					if (conversion.m_to != null && conversion.m_to.m_itemData.m_shared.m_food > 0f)
+					{
+						foods[conversion.m_to.gameObject.name] = conversion.m_to.m_itemData.m_shared.m_food;
+					}
+				}
+			}
+			if (level > 0)
+			{
+				foreach (Recipe recipe in ObjectDB.instance.m_recipes)
+				{
+					if (recipe != null && recipe.m_item != null && recipe.m_craftingStation != null && recipe.m_craftingStation.gameObject.name == VillageCooking.CauldronPrefab && recipe.m_minStationLevel <= level && recipe.m_item.m_itemData.m_shared.m_food > 0f)
+					{
+						foods[recipe.m_item.gameObject.name] = recipe.m_item.m_itemData.m_shared.m_food;
+					}
+				}
+			}
+			return(foods);
 		}
 
 		/// <summary>
@@ -79,8 +186,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether an item is of use to a village of a biome - itself, or what the village makes of it, a food that
-		/// raises a viking of the biome above its least max health
+		/// Checks whether an item is of use to a village of a biome - itself, or what the village makes of it, one of the
+		/// best foods the village can make or a stamina food of its biome (see Feeds)
 		/// </summary>
 		/// <param name="item">The item's prefab name</param>
 		/// <param name="biome">The village's biome, by VikingGear's order</param>
@@ -102,15 +209,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Follows what a village makes of an item, from it on, looking for a food that raises a viking of the village's
-		/// biome above its least max health
+		/// Follows what a village makes of an item, from it on, looking for one of the best foods the village can make
+		/// (see IsBestFood) or a stamina food of its biome
 		/// </summary>
 		/// <param name="item">The item's prefab name</param>
 		/// <param name="biome">The village's biome, by VikingGear's order</param>
 		/// <returns>True when it finds one</returns>
 		private static bool Feeds(string item, int biome)
 		{
-			float floor = VikingFood.HealthFloor(biome);
 			int level = VillageCooking.CauldronLevel(biome);
 			bool bakes = (biome >= ResourceBook.Plains);
 			string station = ((biome >= ResourceBook.Swamp) ? VillageCooking.IronStationPrefab : VillageCooking.StationPrefab);
@@ -123,7 +229,7 @@ namespace VikingVillages
 				GameObject prefab = ObjectDB.instance.GetItemPrefab(name);
 				ItemDrop drop = ((prefab != null) ? prefab.GetComponent<ItemDrop>() : null);
 				ItemDrop.ItemData.SharedData food = ((drop != null) ? drop.m_itemData.m_shared : null);
-				if (food != null && food.m_itemType == ItemDrop.ItemData.ItemType.Consumable && food.m_food > 0f && (VikingFood.BeatsFloor(food.m_food, floor) || OwnStamina(name, food, level)))
+				if (food != null && food.m_itemType == ItemDrop.ItemData.ItemType.Consumable && food.m_food > 0f && (IsBestFood(food.m_food, biome) || OwnStamina(name, food, level)))
 				{
 					return(true);
 				}
@@ -157,11 +263,11 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lists what a village makes of an item - what its cooking stations cook it into, the cauldron's recipes taking
-		/// it, up to the cauldron's level, and with a windmill and oven what they make of it
+		/// it, up to the cauldron's level, and with a food preparation table, windmill and oven what they make of it
 		/// </summary>
 		/// <param name="item">The item's prefab name</param>
 		/// <param name="level">The village's cauldron level, or 0 with none</param>
-		/// <param name="bakes">Whether the village has a windmill and an oven</param>
+		/// <param name="bakes">Whether the village has a food preparation table, a windmill and an oven</param>
 		/// <param name="station">The prefab name of the cooking stations over its fire</param>
 		/// <returns>The prefab names of what it makes</returns>
 		private static List<string> MadeFrom(string item, int level, bool bakes, string station)
@@ -173,18 +279,15 @@ namespace VikingVillages
 			{
 				made.AddRange(Cooked(cooks, item));
 			}
-			if (level > 0)
+			foreach (Recipe recipe in ObjectDB.instance.m_recipes)
 			{
-				foreach (Recipe recipe in ObjectDB.instance.m_recipes)
+				if (recipe == null || recipe.m_item == null || recipe.m_craftingStation == null || !MakesAt(recipe, level, bakes))
 				{
-					if (recipe == null || recipe.m_item == null || recipe.m_craftingStation == null || recipe.m_craftingStation.gameObject.name != VillageCooking.CauldronPrefab || recipe.m_minStationLevel > level)
-					{
-						continue;
-					}
-					if (recipe.m_resources.Any((Piece.Requirement requirement) => requirement.m_resItem != null && requirement.m_resItem.gameObject.name == item))
-					{
-						made.Add(recipe.m_item.gameObject.name);
-					}
+					continue;
+				}
+				if (recipe.m_resources.Any((Piece.Requirement requirement) => requirement.m_resItem != null && requirement.m_resItem.gameObject.name == item))
+				{
+					made.Add(recipe.m_item.gameObject.name);
 				}
 			}
 			if (bakes && ZNetScene.instance != null)
@@ -203,6 +306,24 @@ namespace VikingVillages
 				}
 			}
 			return(made);
+		}
+
+		/// <summary>
+		/// Checks whether a village makes a recipe at one of its meal stations - its cauldron, at the level it has, or
+		/// from the Plains on its food preparation table
+		/// </summary>
+		/// <param name="recipe">The recipe, at a crafting station</param>
+		/// <param name="level">The village's cauldron level, or 0 with none</param>
+		/// <param name="bakes">Whether the village has a food preparation table, a windmill and an oven</param>
+		/// <returns>True when it does</returns>
+		private static bool MakesAt(Recipe recipe, int level, bool bakes)
+		{
+			string station = recipe.m_craftingStation.gameObject.name;
+			if (station == VillageCooking.CauldronPrefab)
+			{
+				return(level > 0 && recipe.m_minStationLevel <= level);
+			}
+			return(bakes && station == VillageCooking.PrepTablePrefab);
 		}
 
 		/// <summary>

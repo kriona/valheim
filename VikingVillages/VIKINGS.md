@@ -66,7 +66,7 @@ A village can't make every food you can, so their max health never drops below w
 By day, with no work more urgent, a Viking eats in one of two cases:
 
 1. **When they're hurt** - below three quarters of their health. They go to the nearest chest with food and eat whatever heals fastest. They eat one food at a time while they still need to, up to three, and eat each again once half of it has worn off. When they find nothing they can eat, they look again a minute later (see [Eat](JOBS.md#eat)).
-2. **To keep their foods up** - only while the village's chests hold at least three foods for every Viking, so a short village saves its food for the wounded. They eat once a food place is free or a food is down to a tenth of its time. They pick the weakest food that still lifts them above their least max health, which leaves the strong food for the wounded and for fights. With none that weak, they eat the strongest of the rest. At full health they only eat food that raises their max health, so they don't waste it (see [Keep Their Foods Up](JOBS.md#keep-their-foods-up)).
+2. **To keep their foods up** - only while the village's chests hold at least three foods for every Viking, so a short village saves its food for the wounded. They eat once a food place is free or a food is down to a tenth of its time. They pick the weakest food, which leaves the strong food for the wounded and for fights. At full health they only eat food that raises their max health, so they don't waste it (see [Keep Their Foods Up](JOBS.md#keep-their-foods-up)).
 
 Through a raid, they only eat when they're hurt.
 

@@ -367,16 +367,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists the meals of a village's biome - the cauldron's, at the level its biome gives the cauldron, that raise a
-		/// viking of the biome above its least max health
+		/// Lists the meals of a village's biome - the cauldron's, at the level its biome gives the cauldron, that are among
+		/// the best foods the village can make (see CropUse.IsBestFood)
 		/// </summary>
 		/// <param name="biome">The village's biome, by VikingGear's order</param>
 		/// <returns>The meals' recipes</returns>
 		private static List<Recipe> MealsOf(int biome)
 		{
 			int level = VillageCooking.CauldronLevel(biome);
-			float floor = VikingFood.HealthFloor(biome);
-			return(ObjectDB.instance.m_recipes.Where((Recipe recipe) => recipe != null && recipe.m_item != null && recipe.m_craftingStation != null && recipe.m_craftingStation.gameObject.name == VillageCooking.CauldronPrefab && recipe.m_minStationLevel <= Mathf.Max(1, level) && recipe.m_item.m_itemData.m_shared.m_food > 0f && VikingFood.BeatsFloor(recipe.m_item.m_itemData.m_shared.m_food, floor)).ToList());
+			return(ObjectDB.instance.m_recipes.Where((Recipe recipe) => recipe != null && recipe.m_item != null && recipe.m_craftingStation != null && recipe.m_craftingStation.gameObject.name == VillageCooking.CauldronPrefab && recipe.m_minStationLevel <= Mathf.Max(1, level) && recipe.m_item.m_itemData.m_shared.m_food > 0f && CropUse.IsBestFood(recipe.m_item.m_itemData.m_shared.m_food, biome)).ToList());
 		}
 
 		/// <summary>

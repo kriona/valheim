@@ -4,7 +4,8 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Making a meal at the village's cauldron (see MealJob), and the meals the village keeps in reserve
+	/// Making a meal at the village's cauldron or food preparation table (see MealJob), and the meals the village keeps
+	/// in reserve
 	/// </summary>
 	internal partial class VillageLife
 	{
@@ -47,13 +48,15 @@ namespace VikingVillages
 		private float nextMealCheck;
 
 		/// <summary>
-		/// Finds a meal for the viking to make at the village's cauldron by day (see VillageCooking.TryPlaceCauldron) -
-		/// the one that feeds best, by its health and stamina, among the cauldron's foods whose recipe its level allows -
-		/// counting the dough an oven of the village's bakes by the food it bakes into, like bread dough by the bread -
-		/// the chests hold what it takes without what the fields hold back (see TakesFromFields), and the chests hold
-		/// fewer than the village keeps of (see MealKeepFor) - claiming the cauldron, so one viking cooks at it at a time
+		/// Finds a meal for the viking to make by day at one of the village's meal stations - its cauldron (see
+		/// VillageCooking.TryPlaceCauldron), or from the Plains on its food preparation table - the one that feeds best,
+		/// by its health and stamina, among the foods whose recipe the station's level allows - counting the dough or
+		/// uncooked pie an oven of the village's bakes by the food it bakes into, like bread dough by the bread - the
+		/// chests hold what it takes without what the fields hold back (see TakesFromFields), and the chests hold fewer
+		/// than the village keeps of (see MealKeepFor) - claiming the station, so one viking cooks at each at a time
 		/// </summary>
-		/// <returns>The job, or null when there's no cauldron, nothing it can make, or someone else is at it</returns>
+		/// <returns>The job, or null when there's no free meal station, nothing it can make, or someone else is at
+		/// it</returns>
 		private Job FindMealWork()
 		{
 			if (Time.time < nextMealCheck || IsNight() || IsDusk() || ObjectDB.instance == null)
@@ -61,9 +64,17 @@ namespace VikingVillages
 				return(null);
 			}
 			nextMealCheck = Time.time + MealCheckInterval;
-			CraftingStation cauldron = FindStation(VillageCooking.CauldronHash);
-			ZNetView view = ((cauldron != null) ? cauldron.GetComponent<ZNetView>() : null);
-			if (view == null || !IsFree(view))
+			List<CraftingStation> stations = new List<CraftingStation>();
+			foreach (int hash in new[] { VillageCooking.CauldronHash, VillageCooking.PrepTableHash })
+			{
+				CraftingStation station = FindStation(hash);
+				ZNetView stationView = ((station != null) ? station.GetComponent<ZNetView>() : null);
+				if (stationView != null && IsFree(stationView))
+				{
+					stations.Add(station);
+				}
+			}
+			if (stations.Count == 0)
 			{
 				return(null);
 			}
@@ -88,13 +99,13 @@ namespace VikingVillages
 					continue;
 				}
 				ArrowPlan plan = PlanCraft(prefab, out string _);
-				if (plan != null && plan.Station == cauldron && plan.Wood <= 0)
+				if (plan != null && plan.Station != null && stations.Contains(plan.Station) && plan.Wood <= 0)
 				{
 					best = plan;
 					bestFood = feeds;
 				}
 			}
-			if (best == null || !ClaimObject(view))
+			if (best == null || !ClaimObject(best.Station.GetComponent<ZNetView>()))
 			{
 				return(null);
 			}
@@ -102,7 +113,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the village's oven, from the Plains on, which bakes the dough its cauldron makes
+		/// Finds the village's oven, from the Plains on, which bakes the dough and uncooked pies its food preparation table
+		/// makes
 		/// </summary>
 		/// <returns>The oven, or null when it has none loaded</returns>
 		private CookingStation VillageOven()
@@ -122,14 +134,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the food an oven bakes what a cauldron recipe makes into, like bread from bread dough
+		/// Finds the food an oven bakes what a meal station's recipe makes into, like bread from bread dough
 		/// </summary>
 		/// <param name="recipe">The recipe</param>
 		/// <param name="oven">The oven</param>
-		/// <returns>The food, or null when the recipe isn't the cauldron's or the oven bakes nothing to eat from it</returns>
+		/// <returns>The food, or null when the recipe isn't a meal station's or the oven bakes nothing to eat from
+		/// it</returns>
 		private static ItemDrop BakedFrom(Recipe recipe, CookingStation oven)
 		{
-			if (!Crafts(recipe) || recipe.m_craftingStation == null || recipe.m_craftingStation.gameObject.name != VillageCooking.CauldronPrefab)
+			if (!Crafts(recipe) || recipe.m_craftingStation == null || !VillageCooking.IsMealStation(recipe.m_craftingStation.gameObject.name))
 			{
 				return(null);
 			}
@@ -170,14 +183,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a recipe makes a meal at the cauldron that the vikings eat - not what's cooked further
+		/// Checks whether a recipe makes a meal at a meal station that the vikings eat - not what's cooked further
 		/// elsewhere, like bread dough
 		/// </summary>
 		/// <param name="recipe">The recipe</param>
 		/// <returns>True when it does</returns>
 		private static bool IsMeal(Recipe recipe)
 		{
-			if (!Crafts(recipe) || recipe.m_craftingStation == null || recipe.m_craftingStation.gameObject.name != VillageCooking.CauldronPrefab)
+			if (!Crafts(recipe) || recipe.m_craftingStation == null || !VillageCooking.IsMealStation(recipe.m_craftingStation.gameObject.name))
 			{
 				return(false);
 			}
@@ -237,7 +250,7 @@ namespace VikingVillages
 		private const float MealReserveInterval = 10f;
 
 		/// <summary>
-		/// The raw food the village's chests hold back for meals at its cauldron, and how much of each they held, by
+		/// The raw food the village's chests hold back for meals at its cauldron and food preparation table, and how much of each they held, by
 		/// prefab name, as last worked out (see UpdateMealReserve), and when to work it out again
 		/// </summary>
 		private readonly Dictionary<string, int> mealReserve = new Dictionary<string, int>();
@@ -246,9 +259,10 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out how much raw food the village's chests hold back from its cooking stations for meals at its
-		/// cauldron, every MealReserveInterval seconds - for each meal the cauldron's level allows and the chests hold
-		/// fewer than the village keeps of (see MealKeepFor), as much of each raw food its recipe takes, like the raw meat sausages take, so cooking
-		/// leaves enough in the chests for one of each
+		/// cauldron and food preparation table, every MealReserveInterval seconds - for each meal the station's level
+		/// allows, the dough and uncooked pies its oven bakes among them, and the chests hold fewer than the village keeps
+		/// of (see MealKeepFor), as much of each raw food its recipe takes, like the raw meat sausages take or the raw lox
+		/// meat a lox pie does, so cooking leaves enough in the chests for one of each
 		/// </summary>
 		private void UpdateMealReserve()
 		{
@@ -259,16 +273,34 @@ namespace VikingVillages
 			nextMealReserve = Time.time + MealReserveInterval;
 			mealReserve.Clear();
 			mealReserveStored.Clear();
-			CraftingStation cauldron = ((ObjectDB.instance != null) ? FindStation(VillageCooking.CauldronHash) : null);
-			if (cauldron == null)
+			if (ObjectDB.instance == null)
 			{
 				return;
 			}
-			int level = cauldron.GetLevel();
+			Dictionary<string, int> levels = new Dictionary<string, int>();
+			foreach (string prefab in new[] { VillageCooking.CauldronPrefab, VillageCooking.PrepTablePrefab })
+			{
+				CraftingStation station = FindStation(prefab.GetStableHashCode());
+				if (station != null)
+				{
+					levels[prefab] = station.GetLevel();
+				}
+			}
+			if (levels.Count == 0)
+			{
+				return;
+			}
+			CookingStation oven = VillageOven();
 			List<Container> chests = UsableChests();
 			foreach (Recipe recipe in ObjectDB.instance.m_recipes)
 			{
-				if (!IsMeal(recipe) || recipe.m_minStationLevel > level || Stored(recipe.m_item.gameObject.name, chests) >= MealKeepFor(village, recipe.m_item.m_itemData.m_shared))
+				ItemDrop baked = ((oven != null && !IsMeal(recipe)) ? BakedFrom(recipe, oven) : null);
+				if (!IsMeal(recipe) && baked == null)
+				{
+					continue;
+				}
+				ItemDrop.ItemData.SharedData food = ((baked != null) ? baked.m_itemData.m_shared : recipe.m_item.m_itemData.m_shared);
+				if (!levels.TryGetValue(recipe.m_craftingStation.gameObject.name, out int level) || recipe.m_minStationLevel > level || Stored(recipe.m_item.gameObject.name, chests) >= MealKeepFor(village, food))
 				{
 					continue;
 				}
@@ -336,10 +368,11 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Making a meal at the village's cauldron (see FindMealWork) - getting what it takes from the village's chests,
-		/// walking to the cauldron and working at it with the player's crafting animation and the cauldron's sounds,
-		/// then trading what it carries for the meal, carried as loot to put away in a chest - raising the viking's
-		/// Cooking skill. The game's crafting isn't run. What it carries for cooking goes back to a chest when it's done
+		/// Making a meal at one of the village's meal stations, its cauldron or food preparation table (see FindMealWork)
+		/// - getting what it takes from the village's chests, walking to the station and working at it with the player's
+		/// crafting animation and the station's sounds, then trading what it carries for the meal, carried as loot to put
+		/// away in a chest - raising the viking's Cooking skill. The game's crafting isn't run. What it carries for
+		/// cooking goes back to a chest when it's done
 		/// </summary>
 		private class MealJob : Job
 		{

@@ -786,10 +786,9 @@ namespace VikingVillages
 			List<ItemDrop.ItemData> potions = carried.FindAll((ItemDrop.ItemData item) => IsPotion(item));
 			int gearBiome = ((core != null) ? core.BiomeIndex() : 0);
 			PlayerLikeVikingBody body = humanoid as PlayerLikeVikingBody;
-			float floor = ((body != null) ? body.Food.Floor() : VikingFood.HealthFloor(gearBiome));
 			List<QuestFood> foods = FoodsOf(carried, (ItemDrop.ItemData item) => item.m_stack);
-			QuestSim.Rank(foods, QuestLoot.Fights(record.Kind), floor);
-			QuestMeals meals = QuestSim.Eat(((body != null) ? body.Food.Eating() : new List<QuestMeal>()), foods, seconds, floor);
+			QuestSim.Rank(foods, QuestLoot.Fights(record.Kind));
+			QuestMeals meals = QuestSim.Eat(((body != null) ? body.Food.Eating() : new List<QuestMeal>()), foods, seconds);
 			foreach (KeyValuePair<string, int> eaten in meals.Eaten)
 			{
 				outcome.Used.Add(eaten);
@@ -805,10 +804,11 @@ namespace VikingVillages
 			// Its food sets its health while it's out, and the foods it still has eaten its health as it comes home
 			float max = meals.MaxHealth;
 			float endMax = meals.EndMaxHealth;
-			float harm = ((plan.FightHarm >= 0f) ? plan.FightHarm : QuestSim.Harm(record.Kind, record.QuestBiome, gearBiome, record.Members.Count, record.Wanted, record.ActiveSeconds, floor));
+			// The quest's danger harms it by a share of the max health its food gives it out there
+			float harm = ((plan.FightHarm >= 0f) ? plan.FightHarm : QuestSim.Harm(record.Kind, record.QuestBiome, gearBiome, record.Members.Count, record.Wanted, record.ActiveSeconds, max));
 			// The work is between the road there and back, taken as alike
 			float workFrom = Mathf.Max(0f, (seconds - record.ActiveSeconds) / 2f);
-			float health = QuestSim.Health(meals, floor, humanoid.GetHealth(), harm, workFrom, workFrom + record.ActiveSeconds, seconds, potionCount, heal, out int drunk);
+			float health = QuestSim.Health(meals, humanoid.GetHealth(), harm, workFrom, workFrom + record.ActiveSeconds, seconds, potionCount, heal, out int drunk);
 			UseUp(potions, drunk, outcome.Used);
 			outcome.HealthShare = ((endMax > 0f) ? health / endMax : 1f);
 			// The worse a quest harms it, the likelier it dies there, which leaves it out when the others come home

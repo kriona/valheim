@@ -169,18 +169,18 @@ Each skill is rolled on its own within the range, and rises with use from there 
 
 ### Health
 
-A PC or NPC Viking's max health is what their food gives them, the way yours is, but never below their biome's least (see [Eating](LOGIC.md#eating)).
+A PC or NPC Viking's max health is what their food gives them, the way yours is - a base of 25 and what they've eaten, and nothing more (see [Eating](LOGIC.md#eating)).
 
-| Biome | Least max health | Fully fed on their own biome's best 3 foods |
-| --- | --- | --- |
-| Meadows | 50 | 115 |
-| Black Forest | 115 | 155 |
-| Swamp | 155 | 175 |
-| Mountains | 175 | 195 |
-| Plains | 195 | 235 |
-| Mistlands | 235 | 270 |
-| Ashlands | 270 | 325 |
-| Deep North | 325 | 350 |
+| Biome | Fully fed on their own biome's best 3 foods |
+| --- | --- |
+| Meadows | 115 |
+| Black Forest | 155 |
+| Swamp | 175 |
+| Mountains | 195 |
+| Plains | 235 |
+| Mistlands | 270 |
+| Ashlands | 325 |
+| Deep North | 350 |
 
 ### Starting Food
 
@@ -463,7 +463,7 @@ What a village of each biome is built and stocked with. Every village has a work
 
 ### Plains Village
 
-- A level 3 workbench and a level 4 forge, and a windmill on a stone base, an oven and a spinning wheel, which every village has from here on
+- A level 3 workbench and a level 4 forge, and a windmill on a stone base, a food preparation table, an oven and a spinning wheel, which every village has from here on
 - Starts with 10 cooked lox meat, 10 bread, 2 iron pickaxes and a butcher knife
 - Grows barley and flax in stone-fenced fields, and the easier biomes' crops its meals need, starting with a cultivator and 10 of what each is planted with
 - Keeps lox in a big stone-fenced pen and hens in a roundpole pen, and the easier biomes' animals its meals need
@@ -545,7 +545,7 @@ Upgraded far enough to repair the gear of the village's biome and every biome be
 | Ashlands | 3 | 4 | 4 | 2 |
 | Deep North | 3 | 4 | 4 | 4 |
 
-From the Plains on, a village also gets a windmill on a stone base, out on its ground, which grinds its barley into flour, and an oven and a spinning wheel - in a house or under a shelter like the workbench and forge - which bake its bread and pies and spin its flax into linen thread (see [The Plains' Stations](LOGIC.md#the-plains-stations)).
+From the Plains on, a village also gets a windmill on a stone base, out on its ground, which grinds its barley into flour, and a food preparation table, an oven and a spinning wheel - in a house or under a shelter like the workbench and forge - which make its bread dough and uncooked pies, bake them, and spin its flax into linen thread (see [The Plains' Stations](LOGIC.md#the-plains-stations)).
 
 ### Starter Food and Pickaxes
 
@@ -589,7 +589,7 @@ The butcher knife is for the village's Vikings to slaughter its livestock with (
 
 ### Fields
 
-A village grows every crop of its own biome, and an easier biome's crop only when it goes into food that raises its Vikings above their least max health, each on ground it grows on (see [Fields](LOGIC.md#fields)):
+A village grows every crop of its own biome, and an easier biome's crop only when it goes into one of the best foods the village can make, each on ground it grows on (see [Fields](LOGIC.md#fields)):
 
 | Biome | Its own crops | Planted with |
 | --- | --- | --- |
@@ -604,7 +604,7 @@ A village grows every crop of its own biome, and an easier biome's crop only whe
 
 ### Livestock
 
-A village keeps a pen for every animal of its own biome, and an easier biome's only when what it drops goes into food that raises its Vikings above their least max health - or the hardest easier biome's, when it would keep none (see [Livestock](LOGIC.md#livestock)). Deer, hares and seals, which you can't tame, are only kept while the `UntameableLivestock` setting is on, as it is at first, and seals only by the water:
+A village keeps a pen for every animal of its own biome, and an easier biome's only when what it drops goes into one of the best foods the village can make - or the hardest easier biome's, when it would keep none (see [Livestock](LOGIC.md#livestock)). Deer, hares and seals, which you can't tame, are only kept while the `UntameableLivestock` setting is on, as it is at first, and seals only by the water:
 
 | Biome | Its own animals | Pen |
 | --- | --- | --- |

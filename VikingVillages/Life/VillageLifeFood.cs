@@ -311,8 +311,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds the food in a chest the viking eats now - wounded, the one that heals it fastest, and keeping its foods
-		/// up, the weakest that raises it above its floor, or with none, the strongest of the rest (see
-		/// VikingFood.TopUpOrder), so the strongest food is left for the wounded - leaving the food the village's fields
+		/// up, the weakest (see VikingFood.TopUpOrder), so the strongest food is left for the wounded - leaving the food the village's fields
 		/// are planted with, like the carrots its seed plants grow from, while its fields need all the chests hold (see
 		/// FieldsNeed)
 		/// </summary>
@@ -330,7 +329,6 @@ namespace VikingVillages
 				return(stamina);
 			}
 			ItemDrop.ItemData best = null;
-			float floor = body.Food.Floor();
 			foreach (ItemDrop.ItemData item in chest.GetInventory().GetAllItems())
 			{
 				if (!(topUp ? body.Food.CanTopUp(item) : body.Food.CanEat(item)))
@@ -341,7 +339,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				if (best == null || (topUp ? EatsBefore(item, best, floor) : (item.m_shared.m_foodRegen > best.m_shared.m_foodRegen || (item.m_shared.m_foodRegen == best.m_shared.m_foodRegen && item.m_shared.m_food > best.m_shared.m_food))))
+				if (best == null || (topUp ? EatsBefore(item, best) : (item.m_shared.m_foodRegen > best.m_shared.m_foodRegen || (item.m_shared.m_foodRegen == best.m_shared.m_foodRegen && item.m_shared.m_food > best.m_shared.m_food))))
 				{
 					best = item;
 				}
@@ -383,11 +381,10 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="item">The food</param>
 		/// <param name="other">The other food</param>
-		/// <param name="floor">The viking's floor</param>
 		/// <returns>True when it eats the first first</returns>
-		private static bool EatsBefore(ItemDrop.ItemData item, ItemDrop.ItemData other, float floor)
+		private static bool EatsBefore(ItemDrop.ItemData item, ItemDrop.ItemData other)
 		{
-			return(VikingFood.TopUpOrder(item.m_shared.m_food, item.m_shared.m_foodRegen, other.m_shared.m_food, other.m_shared.m_foodRegen, floor) < 0);
+			return(VikingFood.TopUpOrder(item.m_shared.m_food, item.m_shared.m_foodRegen, other.m_shared.m_food, other.m_shared.m_foodRegen) < 0);
 		}
 
 		/// <summary>
@@ -442,17 +439,16 @@ namespace VikingVillages
 			{
 				return(Nearest(stamina));
 			}
-			float floor = body.Food.Floor();
 			ItemDrop.ItemData first = null;
 			foreach (Container chest in pantries)
 			{
 				ItemDrop.ItemData food = FoodIn(chest, true);
-				if (first == null || EatsBefore(food, first, floor))
+				if (first == null || EatsBefore(food, first))
 				{
 					first = food;
 				}
 			}
-			return(Nearest(pantries.FindAll((Container chest) => !EatsBefore(first, FoodIn(chest, true), floor))));
+			return(Nearest(pantries.FindAll((Container chest) => !EatsBefore(first, FoodIn(chest, true)))));
 		}
 
 		/// <summary>

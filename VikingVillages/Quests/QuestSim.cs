@@ -489,8 +489,8 @@ namespace VikingVillages
 		/// Works out the harm a viking takes on a quest - the quest's danger for as long as it's at it, twice as much for
 		/// each biome the quest is harder than the one its gear comes from and half for each easier, however many, and
 		/// less with more of them than the quest takes, more with fewer - rounded down to a whole share in hundredths, so
-		/// a quest far easier than its gear does it no harm, of the viking's floor, the least max health its biome gives
-		/// it. A viking fed better than its floor takes a smaller share of its health
+		/// a quest far easier than its gear does it no harm, of the viking's max health on the quest, what its food gives
+		/// it there (see Eat)
 		/// </summary>
 		/// <param name="kind">The quest</param>
 		/// <param name="questBiome">The quest's biome, by VikingGear's order</param>
@@ -498,11 +498,11 @@ namespace VikingVillages
 		/// <param name="group">How many went</param>
 		/// <param name="wanted">How many the quest takes</param>
 		/// <param name="activeSeconds">How long they were at it, in seconds</param>
-		/// <param name="floor">The viking's floor (see VikingFood.HealthFloor)</param>
+		/// <param name="maxHealth">The viking's max health on the quest (see QuestMeals.MaxHealth)</param>
 		/// <returns>The harm, in health</returns>
-		public static float Harm(QuestKind kind, int questBiome, int gearBiome, int group, int wanted, float activeSeconds, float floor)
+		public static float Harm(QuestKind kind, int questBiome, int gearBiome, int group, int wanted, float activeSeconds, float maxHealth)
 		{
-			return(floor * HarmShare(Danger(kind), questBiome - gearBiome, group, wanted, activeSeconds));
+			return(maxHealth * HarmShare(Danger(kind), questBiome - gearBiome, group, wanted, activeSeconds));
 		}
 
 		/// <summary>
@@ -553,17 +553,16 @@ namespace VikingVillages
 		/// <summary>
 		/// Puts foods in the order a viking wants them on a quest - for a fight, the strongest first (see
 		/// VikingFood.StrongestOrder), and otherwise the way it keeps its foods up at home (see VikingFood.TopUpOrder), so
-		/// it travels on the weakest food that still does it good and leaves the strongest for the wounded - with foods
+		/// it travels on the weakest food and leaves the strongest for the wounded - with foods
 		/// alike in order of their names
 		/// </summary>
 		/// <param name="foods">The foods, sorted</param>
 		/// <param name="fight">Whether the quest fights (see QuestLoot.Fights)</param>
-		/// <param name="floor">The viking's floor (see VikingFood.HealthFloor)</param>
-		public static void Rank(List<QuestFood> foods, bool fight, float floor)
+		public static void Rank(List<QuestFood> foods, bool fight)
 		{
 			foods.Sort((QuestFood a, QuestFood b) =>
 			{
-				int order = (fight ? VikingFood.StrongestOrder(a.Health, a.Regen, b.Health, b.Regen) : VikingFood.TopUpOrder(a.Health, a.Regen, b.Health, b.Regen, floor));
+				int order = (fight ? VikingFood.StrongestOrder(a.Health, a.Regen, b.Health, b.Regen) : VikingFood.TopUpOrder(a.Health, a.Regen, b.Health, b.Regen));
 				return((order != 0) ? order : string.CompareOrdinal(a.Item, b.Item));
 			});
 		}
@@ -583,7 +582,7 @@ namespace VikingVillages
 		public static Dictionary<string, int> Pack(List<QuestMeal> eating, List<QuestFood> ranked, float seconds, int most, Dictionary<string, int> carried)
 		{
 			Dictionary<string, int> picks = new Dictionary<string, int>();
-			foreach (KeyValuePair<string, int> eaten in Eat(eating, ranked, seconds, 0f, most).Eaten)
+			foreach (KeyValuePair<string, int> eaten in Eat(eating, ranked, seconds, most).Eaten)
 			{
 				int more = eaten.Value - (carried.TryGetValue(eaten.Key, out int held) ? held : 0);
 				if (more > 0)
@@ -603,10 +602,9 @@ namespace VikingVillages
 		/// <param name="eating">The foods it has eaten as it sets out, with the time each has left</param>
 		/// <param name="carried">The foods it carries, in the order it eats them, left as they are</param>
 		/// <param name="seconds">How long it's gone, in seconds</param>
-		/// <param name="floor">The viking's floor (see VikingFood.HealthFloor)</param>
 		/// <param name="most">The most foods it eats of what it carries</param>
 		/// <returns>What it eats</returns>
-		public static QuestMeals Eat(List<QuestMeal> eating, List<QuestFood> carried, float seconds, float floor, int most = int.MaxValue)
+		public static QuestMeals Eat(List<QuestMeal> eating, List<QuestFood> carried, float seconds, int most = int.MaxValue)
 		{
 			QuestMeals result = new QuestMeals();
 			float length = System.Math.Max(0f, seconds);
@@ -668,7 +666,7 @@ namespace VikingVillages
 				}
 				now = next;
 			}
-			result.EndMaxHealth = MaxHealthAt(bites, length, floor);
+			result.EndMaxHealth = MaxHealthAt(bites, length);
 			if (length <= 0f)
 			{
 				result.MaxHealth = result.EndMaxHealth;
@@ -679,7 +677,7 @@ namespace VikingVillages
 				float total = 0f;
 				for (int i = 0; i < samples; i++)
 				{
-					total += MaxHealthAt(bites, (i + 0.5f) * length / samples, floor);
+					total += MaxHealthAt(bites, (i + 0.5f) * length / samples);
 				}
 				result.MaxHealth = total / samples;
 			}
@@ -721,9 +719,8 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="bites">The foods it eats</param>
 		/// <param name="at">The moment, in seconds from when it set out</param>
-		/// <param name="floor">The viking's floor (see VikingFood.HealthFloor)</param>
 		/// <returns>The max health</returns>
-		internal static float MaxHealthAt(List<QuestBite> bites, float at, float floor)
+		internal static float MaxHealthAt(List<QuestBite> bites, float at)
 		{
 			float food = 0f;
 			foreach (QuestBite bite in bites)
@@ -733,7 +730,7 @@ namespace VikingVillages
 					food += bite.Health * VikingFood.HealthShare(bite.End - at, bite.Burn);
 				}
 			}
-			return(VikingFood.MaxHealth(floor, food));
+			return(VikingFood.MaxHealth(food));
 		}
 
 		/// <summary>
@@ -763,7 +760,6 @@ namespace VikingVillages
 		/// potion whenever that leaves it below PotionAt of its max health, and never below HealthFloor of it
 		/// </summary>
 		/// <param name="meals">What it eats (see Eat)</param>
-		/// <param name="floor">The viking's floor (see VikingFood.HealthFloor)</param>
 		/// <param name="start">Its health as it set out</param>
 		/// <param name="harm">The harm it takes, in health</param>
 		/// <param name="harmFrom">When its work starts, in seconds from when it set out</param>
@@ -773,11 +769,11 @@ namespace VikingVillages
 		/// <param name="potionHeal">How much one heals</param>
 		/// <param name="drunk">Set to how many it drinks</param>
 		/// <returns>Its health as it gets there</returns>
-		public static float Health(QuestMeals meals, float floor, float start, float harm, float harmFrom, float harmTo, float seconds, int potions, float potionHeal, out int drunk)
+		public static float Health(QuestMeals meals, float start, float harm, float harmFrom, float harmTo, float seconds, int potions, float potionHeal, out int drunk)
 		{
 			drunk = 0;
 			float length = System.Math.Max(0f, seconds);
-			float health = System.Math.Min(start, MaxHealthAt(meals.Bites, 0f, floor));
+			float health = System.Math.Min(start, MaxHealthAt(meals.Bites, 0f));
 			float from = System.Math.Max(0f, System.Math.Min(harmFrom, length));
 			float to = System.Math.Max(from, System.Math.Min(harmTo, length));
 			float prev = 0f;
@@ -785,7 +781,7 @@ namespace VikingVillages
 			while (true)
 			{
 				float at = System.Math.Min(prev + TickSeconds, length);
-				float max = MaxHealthAt(meals.Bites, at, floor);
+				float max = MaxHealthAt(meals.Bites, at);
 				health = System.Math.Min(health, max);
 				float dealt = 0f;
 				if (!harmed && to > from)

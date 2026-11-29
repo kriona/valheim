@@ -13,8 +13,8 @@ namespace VikingVillages
 	/// </summary>
 	/// <remarks>
 	/// The meals are noted in the viking's ZDO, so they carry over to whichever client owns it next. The food adds to
-	/// a base of 25, the same as a player's, but the viking's max health never falls below the floor for its biome
-	/// (see HealthFloors), since a village can't make every food its biome's players eat. Only its food heals it
+	/// a base of 25, the same as a player's, so its max health is only ever what it has eaten - what its village grows,
+	/// keeps, hunts and cooks. Only its food heals it
 	/// </remarks>
 	internal class VikingFood
 	{
@@ -74,32 +74,6 @@ namespace VikingVillages
 		/// The health a viking's food adds to - the same as a player's base health (Player.m_baseHP)
 		/// </summary>
 		internal const float BaseHealth = 25f;
-
-		/// <summary>
-		/// The least a viking's max health can be, by the index of the biome its gear comes from (see VikingGear) - the
-		/// base health and the health of the previous biome's three best foods, so a village eats at least as well as
-		/// the land before its own, and its own biome's food brings it to full strength. A Meadows viking's is 25 above
-		/// the base, so it doesn't start out at a bare 25 before its first meal
-		/// </summary>
-		internal static readonly float[] HealthFloors =
-		{
-			// Meadows
-			50f,
-			// Black Forest - Cooked Deer Meat 35, Cooked Boar Meat 30, Grilled Neck Tail 25
-			115f,
-			// Swamp - Deer Stew 45, Cooked Fish 45, Minced Meat Sauce 40
-			155f,
-			// Mountains - Sausages 55, Black Soup 50, Deer Stew 45
-			175f,
-			// Plains - Wolf Skewer 65, Sausages 55, Black Soup 50
-			195f,
-			// Mistlands - Lox Meat Pie 75, Fish Wraps 70, Wolf Skewer 65
-			235f,
-			// Ashlands - Misthare Supreme 85, Meat Platter 80, Honey Glazed Chicken 80
-			270f,
-			// Deep North - Piquant Pie 105, Mashed Meat 100, Fiery Svinstew 95
-			325f
-		};
 
 		/// <summary>
 		/// The viking whose food this is
@@ -219,8 +193,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether the viking eats a food to keep its foods up when it isn't wounded - a food it hasn't eaten that
 		/// fits beside the others, or one it has eaten that has nearly run out (see TopUpShare) - when it does the viking
-		/// good: raising its max health, or healing it while it's below its max health. A food that does neither, like
-		/// one too weak to lift it above its floor at full health, is left for the wounded
+		/// good: raising its max health, or healing it while it's below its max health. A food that does neither is left
+		/// for the wounded
 		/// </summary>
 		/// <param name="item">The food</param>
 		/// <returns>True when it does</returns>
@@ -252,7 +226,7 @@ namespace VikingVillages
 					replaced = food.m_shared.m_food * HealthShare((float)(meal.Until - now) / System.TimeSpan.TicksPerSecond, BurnTime(food));
 				}
 			}
-			return(RaisesMaxHealth(Floor(), FoodHealth(), replaced, item.m_shared.m_food));
+			return(RaisesMaxHealth(FoodHealth(), replaced, item.m_shared.m_food));
 		}
 
 		/// <summary>
@@ -260,14 +234,13 @@ namespace VikingVillages
 		/// food's health on top of what its foods add, less what's left of the same food eaten already, against its max
 		/// health now (see MaxHealth)
 		/// </summary>
-		/// <param name="floor">The viking's floor (see HealthFloor)</param>
 		/// <param name="foodHealth">What its foods add now (see FoodHealth)</param>
 		/// <param name="replaced">What's left of the same food eaten already, which the food takes the place of</param>
 		/// <param name="added">The food's health</param>
 		/// <returns>True when it does</returns>
-		internal static bool RaisesMaxHealth(float floor, float foodHealth, float replaced, float added)
+		internal static bool RaisesMaxHealth(float foodHealth, float replaced, float added)
 		{
-			return(MaxHealth(floor, foodHealth - replaced + added) >= MaxHealth(floor, foodHealth) + RaiseLeast);
+			return(MaxHealth(foodHealth - replaced + added) >= MaxHealth(foodHealth) + RaiseLeast);
 		}
 
 		/// <summary>
@@ -310,37 +283,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a food raises a viking's max health above its floor - one adding more than a third of what the
-		/// floor holds over the base health, so a full set of foods like it would add more than the floor gives
-		/// </summary>
-		/// <param name="health">The food's health</param>
-		/// <param name="floor">The viking's floor (see HealthFloor)</param>
-		/// <returns>True when it does</returns>
-		internal static bool BeatsFloor(float health, float floor)
-		{
-			return(health > (floor - BaseHealth) / MaxMeals);
-		}
-
-		/// <summary>
-		/// Orders foods for a viking keeping its foods up, or packing for a trip - those that raise it above its floor
-		/// before those that don't (see BeatsFloor), the weakest of the first first, so the strongest food is left for the
-		/// wounded and fights, and the strongest of the rest first - by health, then by how fast it heals
+		/// Orders foods for a viking keeping its foods up, or packing for a trip - the weakest first, by health, then the
+		/// slowest to heal, so the strongest food is left for the wounded and fights. Every food raises its max health, so
+		/// any of them keeps its foods up
 		/// </summary>
 		/// <param name="healthA">The first food's health</param>
 		/// <param name="regenA">How much the first food heals every TickTime seconds</param>
 		/// <param name="healthB">The second food's health</param>
 		/// <param name="regenB">How much the second food heals every TickTime seconds</param>
-		/// <param name="floor">The viking's floor (see HealthFloor)</param>
 		/// <returns>Less than 0 when the first comes first, more than 0 when the second does, and 0 when they're alike</returns>
-		internal static int TopUpOrder(float healthA, float regenA, float healthB, float regenB, float floor)
+		internal static int TopUpOrder(float healthA, float regenA, float healthB, float regenB)
 		{
-			bool beatsA = BeatsFloor(healthA, floor);
-			bool beatsB = BeatsFloor(healthB, floor);
-			if (beatsA != beatsB)
-			{
-				return(beatsA ? -1 : 1);
-			}
-			return(beatsA ? -StrongestOrder(healthA, regenA, healthB, regenB) : StrongestOrder(healthA, regenA, healthB, regenB));
+			return(-StrongestOrder(healthA, regenA, healthB, regenB));
 		}
 
 		/// <summary>
@@ -502,26 +456,6 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets the least a viking's max health can be for the biome its gear comes from
-		/// </summary>
-		/// <param name="biome">The biome's index in VikingGear's tables, kept within HealthFloors</param>
-		/// <returns>The floor</returns>
-		internal static float HealthFloor(int biome)
-		{
-			return(HealthFloors[Mathf.Clamp(biome, 0, HealthFloors.Length - 1)]);
-		}
-
-		/// <summary>
-		/// Gets the viking's floor, by the biome its gear comes from (see HealthFloor)
-		/// </summary>
-		/// <returns>The floor, or the first biome's before its data is read</returns>
-		public float Floor()
-		{
-			VikingCore core = viking.GetComponent<VikingCore>();
-			return(HealthFloor((core != null && core.GetData() != null) ? core.BiomeIndex() : 0));
-		}
-
-		/// <summary>
 		/// Lists the foods the viking has eaten that still last, with their health, how long each lasts and how long it
 		/// has left, for working out what it eats on a quest (see QuestSim.Eat)
 		/// </summary>
@@ -596,19 +530,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out a viking's max health - the base health and what its food adds, the way a player's is, or its
-		/// biome's floor when that's more
+		/// Works out a viking's max health - the base health and what its food adds, the way a player's is
 		/// </summary>
-		/// <param name="floor">Its biome's floor (see HealthFloor)</param>
 		/// <param name="foodHealth">What its food adds (see FoodHealth)</param>
 		/// <returns>The max health</returns>
-		internal static float MaxHealth(float floor, float foodHealth)
+		internal static float MaxHealth(float foodHealth)
 		{
-			return(Mathf.Max(floor, BaseHealth + foodHealth));
+			return(BaseHealth + foodHealth);
 		}
 
 		/// <summary>
-		/// Works out the viking's max health from its biome and what it has eaten (see MaxHealth)
+		/// Works out the viking's max health from what it has eaten (see MaxHealth)
 		/// </summary>
 		/// <returns>The max health, or 0 before its data is read</returns>
 		public float MaxHealth()
@@ -618,11 +550,11 @@ namespace VikingVillages
 			{
 				return(0f);
 			}
-			return(MaxHealth(HealthFloor(core.BiomeIndex()), FoodHealth()));
+			return(MaxHealth(FoodHealth()));
 		}
 
 		/// <summary>
-		/// Sets the viking's max health from its biome and food, the way a player's follows its food - its health drops
+		/// Sets the viking's max health from its food, the way a player's follows its food - its health drops
 		/// with the max as food wears off, while a higher max fills in as it heals - on its owner
 		/// </summary>
 		public void UpdateMaxHealth()
@@ -694,7 +626,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Describes what the viking has eaten for the debug hover text - each food that still lasts and how long it has
-		/// left, the health they add over the base, the viking's floor (see HealthFloor), and how much they heal it
+		/// left, the health they add over the base, and how much they heal it
 		/// together every TickTime seconds
 		/// </summary>
 		/// <returns>The description</returns>
@@ -722,9 +654,7 @@ namespace VikingVillages
 				}
 				foods.Add(name + " (" + Duration((float)(meal.Until - now) / System.TimeSpan.TicksPerSecond) + " left)");
 			}
-			VikingCore core = viking.GetComponent<VikingCore>();
-			string floor = ((core != null) ? ", floor " + HealthFloor(core.BiomeIndex()).ToString("0") : "");
-			return(string.Join(", ", foods) + " - +" + FoodHealth().ToString("0") + " health over the base " + BaseHealth.ToString("0") + floor + ", heals " + regen.ToString("0.#") + " every " + TickTime.ToString("0") + "s");
+			return(string.Join(", ", foods) + " - +" + FoodHealth().ToString("0") + " health over the base " + BaseHealth.ToString("0") + ", heals " + regen.ToString("0.#") + " every " + TickTime.ToString("0") + "s");
 		}
 
 		/// <summary>

@@ -127,7 +127,7 @@ Everything Viking Villages does, in full. The [README](README.md) has the short 
 
 ### Fields
 
-- A farm's village from the Black Forest on grows crops in fields of its own, planned as the farm is generated - once its farmhouses are placed, before its other rooms, which keep clear of them - and laid along with its paths. It grows every crop of its biome, and a crop of an easier biome only when it goes into food that does its Vikings good: what the crop gives, or what the village makes of it - at its cauldron, at the level its biome gives the cauldron, and from the Plains on at its windmill and oven - is a food that raises a Viking of its biome above their least max health (see [Eating](#eating)), or a stamina food its cauldron makes at its own level or the one before. So a Swamp village grows turnips and carrots, but a Plains village leaves out the carrots none of its meals need:
+- A farm's village from the Black Forest on grows crops in fields of its own, planned as the farm is generated - once its farmhouses are placed, before its other rooms, which keep clear of them - and laid along with its paths. It grows every crop of its biome, and a crop of an easier biome only when it goes into food that does its Vikings good: what the crop gives, or what the village makes of it - at its cauldron, at the level its biome gives the cauldron, and from the Plains on at its windmill and oven - is one of the best foods the village can make - at least as strong as the weakest of the three strongest foods its cooking stations, cauldron and oven make (see [Eating](#eating)) - or a stamina food its cauldron makes at its own level or the one before. So a Swamp village grows turnips and carrots, but a Plains village leaves out the carrots none of its meals need:
 
   | Biome | Its own crops |
   |---|---|
@@ -147,7 +147,7 @@ Everything Viking Villages does, in full. The [README](README.md) has the short 
 
 ### The Plains' Stations
 
-- A village from the Plains on gets a windmill, an oven and a spinning wheel. The windmill's spot is planned as its farm is generated, out on open ground among its fields and pens, and it's built along with its paths, on a stone base of four 2 by 2 meter floors sunk into the leveled ground, their tops just above it, so the windmill's base reaches the ground that holds it up. The oven and spinning wheel are put in when its houses are furnished, the way its workbench and forge are - in a house with room, or else under a shelter of its own (see [Furnishing](#furnishing)) - since the spinning wheel only works under a roof. All three are the village's own, which the Vikings repair and rebuild
+- A village from the Plains on gets a windmill, a food preparation table, an oven and a spinning wheel. The windmill's spot is planned as its farm is generated, out on open ground among its fields and pens, and it's built along with its paths, on a stone base of four 2 by 2 meter floors sunk into the leveled ground, their tops just above it, so the windmill's base reaches the ground that holds it up. The food preparation table, oven and spinning wheel are put in when its houses are furnished, the way its workbench and forge are - in a house with room, or else under a shelter of its own (see [Furnishing](#furnishing)) - since the spinning wheel only works under a roof. At the food preparation table the Vikings make bread dough and the uncooked pies and platters of the Plains and after - lox meat pie, misthare supreme, meat platter and the rest - the way they make meals at the cauldron, and bake them in the oven (see [Cook a Meal](JOBS.md#cook-a-meal) in JOBS.md). All four are the village's own, which the Vikings repair and rebuild
 - The Vikings grind barley at the windmill and spin flax at the spinning wheel the way they smelt ore, putting it in a piece at a time - while the chests hold fewer than 20 of the flour or linen thread they make, and more barley or flax than the fields hold back for planting - and pick up what they make as loot (see [Grind and Spin](JOBS.md#grind-and-spin) in JOBS.md). They keep the oven fueled with wood, topping it up once it's down to half, and the cauldron makes dough when it bakes into a meal - bread, pies - counted by what it bakes into. The dough is baked in the oven the way meat is cooked on the cooking stations (see [Cooking](#cooking))
 
 ### Livestock
@@ -455,18 +455,18 @@ How PC Vikings see, fight, get around and look after themselves. What they do wi
 
 ### Eating
 
-- They eat like you do: a Viking below 75% health first goes to a chest with food in it and eats the food that heals fastest, eating each again once half of it has worn off - and with a place free and no stamina food eaten, a stamina food first, one giving more stamina than health like carrot soup or turnip stew, for the healing every food gives, alongside their health food. While the village's chests hold at least three foods for every Viking, the others keep their food up too - otherwise it's left for the wounded - eating a food once a place for one is free or one of theirs has nearly run out, with a tenth of it left, so the village's food lasts. Keeping their food up, they eat the weakest food in the chests that still raises them above their least max health below, so the strong food is left for the wounded and for fights - and with none that does, the strongest of the rest - but only food that does them good: food that raises their max health, or any while they're below it, to heal. At full health they leave food too weak to lift them past their least max health in the chests. An NPC Viking, who doesn't fight, keeps their food up on stamina food first, the one giving the most stamina, leaving the health food for the PC Vikings. They eat up to three different foods at once, each lasting as long as it lasts you - the night skipped when you sleep doesn't count, for their food or their rest, just as it doesn't for yours, and neither does the time a Viking spends out of every player's reach, when they do nothing, so you come back to a village fed as you left it. Their max health works like yours - a base of 25 with each food's health on top, fading as it wears off - and their food heals them as it heals you, every 10 seconds, boosted by resting and being rested, so a Viking who hasn't eaten doesn't heal. A village can't make every food you can, so a Viking's max health never drops below what the food of the biome before theirs would give them:
+- They eat like you do: a Viking below 75% health first goes to a chest with food in it and eats the food that heals fastest, eating each again once half of it has worn off - and with a place free and no stamina food eaten, a stamina food first, one giving more stamina than health like carrot soup or turnip stew, for the healing every food gives, alongside their health food. While the village's chests hold at least three foods for every Viking, the others keep their food up too - otherwise it's left for the wounded - eating a food once a place for one is free or one of theirs has nearly run out, with a tenth of it left, so the village's food lasts. Keeping their food up, they eat the weakest food in the chests, so the strong food is left for the wounded and for fights - but only food that does them good: food that raises their max health, or any while they're below it, to heal. An NPC Viking, who doesn't fight, keeps their food up on stamina food first, the one giving the most stamina, leaving the health food for the PC Vikings. They eat up to three different foods at once, each lasting as long as it lasts you - the night skipped when you sleep doesn't count, for their food or their rest, just as it doesn't for yours, and neither does the time a Viking spends out of every player's reach, when they do nothing, so you come back to a village fed as you left it. Their max health works like yours - a base of 25 with each food's health on top, fading as it wears off - and their food heals them as it heals you, every 10 seconds, boosted by resting and being rested, so a Viking who hasn't eaten doesn't heal. Their max health is only ever what they've eaten, so a village is as strong as the food it grows, keeps, hunts and cooks - its fields and pens are what let it make its biome's best foods (see [Fields](#fields) and [Livestock](#livestock)):
 
-  | Biome | Least max health | Fully fed on their own biome's best 3 foods |
-  |---|---|---|
-  | Meadows | 50 | 115 |
-  | Black Forest | 115 | 155 |
-  | Swamp | 155 | 175 |
-  | Mountains | 175 | 195 |
-  | Plains | 195 | 235 |
-  | Mistlands | 235 | 270 |
-  | Ashlands | 270 | 325 |
-  | Deep North | 325 | 350 |
+  | Biome | Fully fed on their own biome's best 3 foods |
+  |---|---|
+  | Meadows | 115 |
+  | Black Forest | 155 |
+  | Swamp | 175 |
+  | Mountains | 195 |
+  | Plains | 235 |
+  | Mistlands | 270 |
+  | Ashlands | 325 |
+  | Deep North | 350 |
 
   Food better than their own biome's - something you leave in their chests, say - raises them further, for as long as it lasts
 - A new Viking - one of a village's first, a newcomer, or one spawned in the wild - arrives having just eaten their biome's three foods, each with 60-100% of its time left so they don't all wear off at once, and carrying 5-6 more of them (see [Starting Food](PROGRESSION.md#starting-food)). A Dvergr Viking carries 0-2 of the Mistlands' foods, but never eats
