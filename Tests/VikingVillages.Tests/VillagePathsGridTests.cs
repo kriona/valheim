@@ -607,5 +607,23 @@ namespace VikingVillages.Tests
 				}
 			}
 		}
+
+		/// <summary>
+		/// Checks that the hollow a tar pit lay in is filled up to the ground at the edge of the tar's square, a deep one
+		/// only as far as the game lets ground move, and that the ground around it is left as it is
+		/// </summary>
+		[Fact]
+		public void TarHollowsAreFilledToTheirRim()
+		{
+			VillagePaths.Grid grid = Ground(60, (float x, float z) => (Vector2.Distance(new Vector2(x, z), new Vector2(30f, 30f)) < 4f) ? ((Vector2.Distance(new Vector2(x, z), new Vector2(30f, 30f)) < 2f) ? -10f : 7f) : 10f);
+			int filled = grid.FillHollows(new List<VillagePaths.Hollow> { new VillagePaths.Hollow { Center = new Vector3(30f, 0f, 30f), Half = 8f } });
+			Assert.True(filled > 0);
+			Assert.True(grid.TryGetChange(new Vector3(33f, 0f, 30f), out float shallow));
+			Assert.Equal(3f, shallow, 3);
+			Assert.True(grid.TryGetChange(new Vector3(30f, 0f, 30f), out float deep));
+			Assert.Equal(8f, deep, 3);
+			Assert.True(grid.TryGetChange(new Vector3(30f, 0f, 45f), out float outside));
+			Assert.Equal(0f, outside, 3);
+		}
 	}
 }

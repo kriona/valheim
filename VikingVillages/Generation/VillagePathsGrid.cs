@@ -266,6 +266,56 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Fills the hollows left where tar was cleared from a village's ground (see ClearTar) - every cell inside the
+			/// square the tar covered is raised to the lowest ground at the square's edge, though no cell moves more than
+			/// TerrainChangeMost from where the world made it, so a hollow deeper than that is left shallower
+			/// </summary>
+			/// <param name="hollows">Where the tar lay</param>
+			/// <returns>How many cells were raised</returns>
+			public int FillHollows(List<Hollow> hollows)
+			{
+				int filled = 0;
+				foreach (Hollow hollow in hollows)
+				{
+					int x0 = Mathf.Max(0, Mathf.FloorToInt((hollow.Center.x - hollow.Half - origin.x) / CellSize));
+					int x1 = Mathf.Min(width - 1, Mathf.CeilToInt((hollow.Center.x + hollow.Half - origin.x) / CellSize));
+					int z0 = Mathf.Max(0, Mathf.FloorToInt((hollow.Center.z - hollow.Half - origin.z) / CellSize));
+					int z1 = Mathf.Min(depth - 1, Mathf.CeilToInt((hollow.Center.z + hollow.Half - origin.z) / CellSize));
+					if (x1 - x0 < 2 || z1 - z0 < 2)
+					{
+						continue;
+					}
+					float rim = float.MaxValue;
+					for (int z = z0; z <= z1; z++)
+					{
+						for (int x = x0; x <= x1; x++)
+						{
+							if (x == x0 || x == x1 || z == z0 || z == z1)
+							{
+								rim = Mathf.Min(rim, heights[z * width + x]);
+							}
+						}
+					}
+					for (int z = z0 + 1; z < z1; z++)
+					{
+						for (int x = x0 + 1; x < x1; x++)
+						{
+							int index = z * width + x;
+							float change = Mathf.Min(rim - heights[index], TerrainChangeMost - changes[index]);
+							if (change <= 0f)
+							{
+								continue;
+							}
+							changes[index] += change;
+							heights[index] += change;
+							filled++;
+						}
+					}
+				}
+				return(filled);
+			}
+
+			/// <summary>
 			/// Fills the pockets of water the raising cut off - each patch of ground still below WaterClearance above the
 			/// water, joined only to itself, that reaches no edge of the grid and that the raising reached part of - up to the
 			/// lowest ground around it, though no cell moves more than TerrainChangeMost from where the world made it, as

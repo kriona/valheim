@@ -323,6 +323,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Where tar lay in a village's ground before it was cleared (see ClearTar) - its middle, and half the width of
+		/// the square it covered, in meters
+		/// </summary>
+		internal struct Hollow
+		{
+			public Vector3 Center;
+			public float Half;
+		}
+
+		/// <summary>
 		/// An object near a village's paths, with how far it reaches from its middle
 		/// </summary>
 		internal struct Blocker
@@ -590,6 +600,7 @@ namespace VikingVillages
 			}
 			int wilds = ClearWilds(farm, clearRadius);
 			int creatures = ClearCreatures(farm, clearRadius);
+			List<Hollow> tar = ClearTar(farm, clearRadius);
 			Grid grid = new Grid(min, max, farm);
 			List<Blocker> blockers = FindBlockers(min, max);
 			VillagePortals.LeaveOut(blockers, portal);
@@ -601,6 +612,12 @@ namespace VikingVillages
 			if (raised > 0)
 			{
 				Plugin.Log.LogInfo("Raised " + raised + " cells of the ground of the village at " + farm.ToString("F0") + " in the " + biome + " out of the water");
+			}
+			// Tar cleared out of the village, like a tar pit's, leaves the hollow it lay in, which is filled in
+			if (tar.Count > 0)
+			{
+				int filled = grid.FillHollows(tar);
+				Plugin.Log.LogInfo("Cleared " + tar.Count + " pools of tar from the ground of the village at " + farm.ToString("F0") + ", raising " + filled + " cells of the hollows they lay in");
 			}
 			grid.Mark(blockers);
 			// The fields, pens and windmill planned as the farm was generated are kept clear of the paths and what's put up

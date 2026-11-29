@@ -431,6 +431,58 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Removes the tar lying within a distance of a farm's middle, like a tar pit's - any of it reaching that far in -
+		/// along with the creature spawners standing in it, which bring its tar growths back, noting where each lay so its
+		/// hollow can be filled (see Grid.FillHollows). The village's own livestock spawners stay
+		/// </summary>
+		/// <param name="farm">The farm's middle</param>
+		/// <param name="radius">How far from its middle to clear, in meters</param>
+		/// <returns>Where the tar lay</returns>
+		private static List<Hollow> ClearTar(Vector3 farm, float radius)
+		{
+			List<Hollow> hollows = new List<Hollow>();
+			List<ZNetView> found = new List<ZNetView>();
+			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
+			{
+				ZNetView view = instance.Value;
+				LiquidVolume liquid = ((view != null && view.IsValid()) ? view.GetComponent<LiquidVolume>() : null);
+				if (liquid == null || liquid.m_liquidType != LiquidType.Tar)
+				{
+					continue;
+				}
+				float half = liquid.m_width * liquid.m_scale / 2f;
+				if (Utils.DistanceXZ(view.transform.position, farm) > radius + half)
+				{
+					continue;
+				}
+				hollows.Add(new Hollow { Center = view.transform.position, Half = half });
+				found.Add(view);
+			}
+			if (hollows.Count > 0)
+			{
+				foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
+				{
+					ZNetView view = instance.Value;
+					if (view == null || !view.IsValid() || view.GetComponent<CreatureSpawner>() == null || instance.Key.GetString(Livestock.KindKey).Length > 0)
+					{
+						continue;
+					}
+					Vector3 at = view.transform.position;
+					if (hollows.Exists((Hollow hollow) => Mathf.Abs(at.x - hollow.Center.x) <= hollow.Half && Mathf.Abs(at.z - hollow.Center.z) <= hollow.Half))
+					{
+						found.Add(view);
+					}
+				}
+			}
+			foreach (ZNetView view in found)
+			{
+				view.ClaimOwnership();
+				ZNetScene.instance.Destroy(view.gameObject);
+			}
+			return(hollows);
+		}
+
+		/// <summary>
 		/// Removes the wild creatures standing within a distance of a farm's middle as its village is laid - enemies and
 		/// animals the world spawned there before it went up, which would otherwise be inside its pens and fields or
 		/// fighting its vikings from the start. Players, vikings, valkyries and tamed creatures are left alone
