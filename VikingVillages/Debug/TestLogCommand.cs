@@ -24,7 +24,8 @@ namespace VikingVillages
 		/// </summary>
 		public static void Register()
 		{
-			new Terminal.ConsoleCommand(Command, "[start [spawn [name]]|stop] - starts a test run of the village you're in, or of the next one set up near you, or stops it - start spawn also spawns a village where you stand for the run, called the name given (devcommands, single player or host) - each run is saved to a file named after its biome", Run, optionsFetcher: () => new List<string> { "start", "stop" });
+			// The parameters are written one to a bracket, the way Server Devcommands reads them to count what's given
+			new Terminal.ConsoleCommand(Command, "[start/stop] [spawn] [name] - starts a test run of the village you're in, or of the next one set up near you, or stops it - start spawn also spawns a village where you stand for the run, called the name given (devcommands, single player or host) - each run is saved to a file named after its biome", Run, optionsFetcher: () => new List<string> { "start", "stop" });
 		}
 
 		/// <summary>

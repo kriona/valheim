@@ -59,7 +59,8 @@ namespace VikingVillages
 		/// </summary>
 		public static void Register()
 		{
-			new Terminal.ConsoleCommand(Command, "[kind [item]|due] - shows everything behind the quests of the village you're in, or starts a quest of a kind at once, whatever the village wants or the time of day, for the item given or the first it can go for - due brings the quest it's on home now", Run, isCheat: true, optionsFetcher: Options);
+			// The parameters are written one to a bracket, the way Server Devcommands reads them to count what's given
+			new Terminal.ConsoleCommand(Command, "[kind/due] [item] - shows everything behind the quests of the village you're in, or starts a quest of a kind at once, whatever the village wants or the time of day, for the item given or the first it can go for - due brings the quest it's on home now", Run, isCheat: true, optionsFetcher: Options);
 		}
 
 		/// <summary>
