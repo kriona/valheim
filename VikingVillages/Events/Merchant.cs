@@ -24,17 +24,18 @@ namespace VikingVillages
 		internal const int MerchantRole = 2;
 
 		/// <summary>
-		/// On a traveler, its role in a merchant's party, and the other of the two
+		/// On a traveler, its role in a merchant's party, and the link to the other of the two (see ZdoLink)
 		/// </summary>
 		public static readonly int RoleKey = "kriona.VikingVillages.merchantRole".GetStableHashCode();
-		public static readonly KeyValuePair<int, int> PartnerKey = ZDO.GetHashZDOID("kriona.VikingVillages.merchantPartner");
+		public static readonly ZdoLink PartnerLink = new ZdoLink("kriona.VikingVillages.merchantPartner");
 
 		/// <summary>
-		/// On the guard, the cart it pulls and where it set the cart down, and on the cart, the guard who pulls it
+		/// On the guard, the link to the cart it pulls and where it set the cart down, and on the cart, the link to the
+		/// guard who pulls it
 		/// </summary>
-		public static readonly KeyValuePair<int, int> CartKey = ZDO.GetHashZDOID("kriona.VikingVillages.merchantCart");
+		public static readonly ZdoLink CartLink = new ZdoLink("kriona.VikingVillages.merchantCart");
 		public static readonly int CartSpotKey = "kriona.VikingVillages.merchantCartSpot".GetStableHashCode();
-		public static readonly KeyValuePair<int, int> CartGuardKey = ZDO.GetHashZDOID("kriona.VikingVillages.merchantCartGuard");
+		public static readonly ZdoLink CartGuardLink = new ZdoLink("kriona.VikingVillages.merchantCartGuard");
 
 		/// <summary>
 		/// On the merchant, what it has in stock (see TraderStock.Write) and the village's biome, which its wares go by
@@ -51,10 +52,10 @@ namespace VikingVillages
 		public static readonly int MournedKey = "kriona.VikingVillages.merchantMourned".GetStableHashCode();
 
 		/// <summary>
-		/// On a farm's generator, the last merchant to visit and its guard, by name, the biome they came from, and until
-		/// when in ZNet time ticks the village talks about them
+		/// On a farm's generator, the link to the last merchant to visit, it and its guard by name, the biome they came
+		/// from, and until when in ZNet time ticks the village talks about them
 		/// </summary>
-		public static readonly KeyValuePair<int, int> VisitKey = ZDO.GetHashZDOID("kriona.VikingVillages.merchantVisit");
+		public static readonly ZdoLink VisitLink = new ZdoLink("kriona.VikingVillages.merchantVisit");
 		public static readonly int VisitNameKey = "kriona.VikingVillages.merchantVisitName".GetStableHashCode();
 		public static readonly int VisitGuardKey = "kriona.VikingVillages.merchantVisitGuard".GetStableHashCode();
 		public static readonly int VisitOriginKey = "kriona.VikingVillages.merchantVisitOrigin".GetStableHashCode();
@@ -85,6 +86,17 @@ namespace VikingVillages
 		/// </summary>
 		internal const float CartGoneReach = 40f;
 		private const float CartCheckInterval = 2f;
+
+		/// <summary>
+		/// How far from where its guard set it down, or else from the guard, a guard's cart is looked for when the guard
+		/// doesn't know it by its ID, as after the world loads, in meters
+		/// </summary>
+		private const float CartFindReach = 60f;
+
+		/// <summary>
+		/// The cart's prefab, by its hash
+		/// </summary>
+		private static readonly int CartHash = VillageCarts.CartPrefab.GetStableHashCode();
 
 		/// <summary>
 		/// When the carts are next checked, in Time.time seconds
@@ -227,9 +239,20 @@ namespace VikingVillages
 		/// <returns>The partner, or null</returns>
 		public static Character PartnerOf(ZDO zdo)
 		{
-			ZDOID id = zdo.GetZDOID(PartnerKey);
-			GameObject found = ((!id.IsNone() && ZNetScene.instance != null) ? ZNetScene.instance.FindInstance(id) : null);
+			ZDO partner = PartnerZdoOf(zdo);
+			GameObject found = ((partner != null && ZNetScene.instance != null) ? ZNetScene.instance.FindInstance(partner.m_uid) : null);
 			return((found != null) ? found.GetComponent<Character>() : null);
+		}
+
+		/// <summary>
+		/// Finds the ZDO of a viking's partner in its party - the one it last found by its ID, loaded or not, or else
+		/// one loaded here
+		/// </summary>
+		/// <param name="zdo">The viking's ZDO</param>
+		/// <returns>The partner's ZDO, or null</returns>
+		public static ZDO PartnerZdoOf(ZDO zdo)
+		{
+			return(PartnerLink.Find(zdo, ZdoLink.LoadedCharacters()));
 		}
 
 		/// <summary>
@@ -239,10 +262,22 @@ namespace VikingVillages
 		/// <returns>The cart, or null</returns>
 		public static Vagon CartOf(ZDO zdo)
 		{
-			ZDOID id = zdo.GetZDOID(CartKey);
-			GameObject found = ((!id.IsNone() && ZNetScene.instance != null) ? ZNetScene.instance.FindInstance(id) : null);
+			ZDO cartZdo = CartLink.Find(zdo, VillageCarts.LoadedCarts());
+			GameObject found = ((cartZdo != null && ZNetScene.instance != null) ? ZNetScene.instance.FindInstance(cartZdo.m_uid) : null);
 			Vagon cart = ((found != null) ? found.GetComponent<Vagon>() : null);
 			return(VillageCarts.IsVikingCart(cart) ? cart : null);
+		}
+
+		/// <summary>
+		/// Finds the ZDO of the cart a guard pulls, loaded or not - looking within CartFindReach of where the guard set
+		/// it down, or else of the guard, when the guard doesn't know it by its ID
+		/// </summary>
+		/// <param name="zdo">The guard's ZDO</param>
+		/// <returns>The cart's ZDO, or null when it has none or it's nowhere near</returns>
+		private static ZDO CartZdoOf(ZDO zdo)
+		{
+			Vector3 spot = zdo.GetVec3(CartSpotKey, Vector3.zero);
+			return(CartLink.FindNear(zdo, ((spot != Vector3.zero) ? spot : zdo.GetPosition()), CartFindReach));
 		}
 
 		/// <summary>
@@ -253,17 +288,16 @@ namespace VikingVillages
 		/// <returns>Why</returns>
 		public static string NoCartReason(ZDO zdo, Vector3 from)
 		{
-			ZDOID id = zdo.GetZDOID(CartKey);
-			if (id.IsNone())
+			if (!CartLink.IsSet(zdo))
 			{
 				return("it was given none");
 			}
-			ZDO cart = ((ZDOMan.instance != null) ? ZDOMan.instance.GetZDO(id) : null);
+			ZDO cart = CartZdoOf(zdo);
 			if (cart == null)
 			{
-				return("it was destroyed");
+				return("it was destroyed, or is farther than " + CartFindReach.ToString("F0") + "m from where it was set down");
 			}
-			GameObject found = ((ZNetScene.instance != null) ? ZNetScene.instance.FindInstance(id) : null);
+			GameObject found = ((ZNetScene.instance != null) ? ZNetScene.instance.FindInstance(cart.m_uid) : null);
 			if (found == null)
 			{
 				return("it isn't loaded, " + Vector3.Distance(cart.GetPosition(), from).ToString("F0") + "m away at " + cart.GetPosition().ToString("F0"));
@@ -278,7 +312,7 @@ namespace VikingVillages
 		/// <returns>True when it is</returns>
 		public static bool IsMerchantCart(Vagon cart)
 		{
-			return(cart != null && cart.m_nview != null && cart.m_nview.IsValid() && !cart.m_nview.GetZDO().GetZDOID(CartGuardKey).IsNone());
+			return(cart != null && cart.m_nview != null && cart.m_nview.IsValid() && CartGuardLink.IsSet(cart.m_nview.GetZDO()));
 		}
 
 		/// <summary>
@@ -287,8 +321,7 @@ namespace VikingVillages
 		/// <param name="zdo">The guard's ZDO</param>
 		public static void TakeCart(ZDO zdo)
 		{
-			ZDOID id = zdo.GetZDOID(CartKey);
-			if (id.IsNone() || ZDOMan.instance == null)
+			if (!CartLink.IsSet(zdo) || ZDOMan.instance == null)
 			{
 				return;
 			}
@@ -302,8 +335,8 @@ namespace VikingVillages
 				cart.m_nview.Destroy();
 				return;
 			}
-			ZDO cartZdo = ZDOMan.instance.GetZDO(id);
-			if (cartZdo != null)
+			ZDO cartZdo = CartZdoOf(zdo);
+			if (cartZdo != null && cartZdo.GetPrefab() == CartHash)
 			{
 				cartZdo.SetOwner(ZDOMan.GetSessionID());
 				ZDOMan.instance.DestroyZDO(cartZdo);
@@ -312,7 +345,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Takes away the merchants' carts this client owns that have lost their guard, once no player is within
-		/// CartGoneReach - call it from the plugin's Update
+		/// CartGoneReach - a guard is lost when it isn't the one last found by its ID, isn't loaded here and isn't
+		/// within CartGoneReach of the cart, loaded or not. Call it from the plugin's Update
 		/// </summary>
 		public static void Update()
 		{
@@ -323,12 +357,13 @@ namespace VikingVillages
 			nextCartCheck = Time.time + CartCheckInterval;
 			foreach (Vagon cart in new List<Vagon>(Vagon.m_instances))
 			{
-				if (!IsMerchantCart(cart) || !cart.m_nview.IsOwner())
+				if (!IsMerchantCart(cart) || !cart.m_nview.IsOwner() || Player.GetClosestPlayer(cart.transform.position, CartGoneReach) != null)
 				{
 					continue;
 				}
-				ZDO guard = ZDOMan.instance.GetZDO(cart.m_nview.GetZDO().GetZDOID(CartGuardKey));
-				if (guard != null || Player.GetClosestPlayer(cart.transform.position, CartGoneReach) != null)
+				ZDO cartZdo = cart.m_nview.GetZDO();
+				ZDO guard = CartGuardLink.Find(cartZdo, ZdoLink.LoadedCharacters()) ?? CartGuardLink.FindNear(cartZdo, cart.transform.position, CartGoneReach);
+				if (guard != null)
 				{
 					continue;
 				}
@@ -349,8 +384,8 @@ namespace VikingVillages
 			{
 				return;
 			}
-			ZDO guard = ((ZDOMan.instance != null) ? ZDOMan.instance.GetZDO(merchant.GetZDOID(PartnerKey)) : null);
-			village.Zdo.Set(VisitKey, merchant.m_uid);
+			ZDO guard = PartnerZdoOf(merchant);
+			VisitLink.Set(village.Zdo, merchant);
 			village.Zdo.Set(VisitNameKey, VikingNames.Get(merchant));
 			village.Zdo.Set(VisitGuardKey, ((guard != null) ? VikingNames.Get(guard) : ""));
 			village.Zdo.Set(VisitOriginKey, merchant.GetInt(Traveler.OriginKey, -1));
@@ -388,8 +423,8 @@ namespace VikingVillages
 			visit.Name = name;
 			visit.Guard = village.Zdo.GetString(VisitGuardKey);
 			visit.Home = Traveler.HomeName(village.Zdo.GetInt(VisitOriginKey, -1));
-			ZDOID id = village.Zdo.GetZDOID(VisitKey);
-			GameObject found = ((ZNetScene.instance != null && !id.IsNone()) ? ZNetScene.instance.FindInstance(id) : null);
+			ZDO merchant = VisitLink.Find(village.Zdo, ZdoLink.LoadedCharacters());
+			GameObject found = ((ZNetScene.instance != null && merchant != null) ? ZNetScene.instance.FindInstance(merchant.m_uid) : null);
 			Character here = ((found != null) ? found.GetComponent<Character>() : null);
 			visit.Here = (here != null && !here.IsDead());
 			return(visit);
@@ -407,7 +442,7 @@ namespace VikingVillages
 				return;
 			}
 			ZDO zdo = character.m_nview.GetZDO();
-			ZDO partner = ((ZDOMan.instance != null) ? ZDOMan.instance.GetZDO(zdo.GetZDOID(PartnerKey)) : null);
+			ZDO partner = PartnerZdoOf(zdo);
 			if (partner != null)
 			{
 				Character loaded = PartnerOf(zdo);
@@ -422,7 +457,7 @@ namespace VikingVillages
 				return;
 			}
 			Village village = Village.ForFarm(Traveler.HostOf(zdo));
-			if (village != null && village.Zdo != null && village.IsOwner() && village.Zdo.GetZDOID(VisitKey) == character.GetZDOID())
+			if (village != null && village.Zdo != null && village.IsOwner() && VisitLink.Points(village.Zdo, zdo))
 			{
 				village.Zdo.Set(VisitUntilKey, 0L);
 			}

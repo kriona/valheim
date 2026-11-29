@@ -726,7 +726,7 @@ namespace VikingVillages
 				Vagon cart = VillageCarts.Return(village, humanoid, outcome.CartLoot);
 				if (cart != null)
 				{
-					zdo.Set(QuestCartKey, cart.m_nview.GetZDO().m_uid);
+					QuestCartLink.Set(zdo, cart.m_nview.GetZDO());
 				}
 			}
 			if (outcome != null)

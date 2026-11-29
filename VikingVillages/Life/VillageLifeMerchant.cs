@@ -386,7 +386,7 @@ namespace VikingVillages
 			{
 				return(zdo.GetVec3(Merchant.CartSpotKey, Vector3.zero));
 			}
-			ZDO guard = ((ZDOMan.instance != null) ? ZDOMan.instance.GetZDO(zdo.GetZDOID(Merchant.PartnerKey)) : null);
+			ZDO guard = Merchant.PartnerZdoOf(zdo);
 			return((guard != null) ? guard.GetVec3(Merchant.CartSpotKey, Vector3.zero) : Vector3.zero);
 		}
 
@@ -476,7 +476,7 @@ namespace VikingVillages
 		private Dictionary<string, string> MerchantValues(string player)
 		{
 			ZDO zdo = nview.GetZDO();
-			ZDO partner = ((ZDOMan.instance != null) ? ZDOMan.instance.GetZDO(zdo.GetZDOID(Merchant.PartnerKey)) : null);
+			ZDO partner = Merchant.PartnerZdoOf(zdo);
 			string own = VikingNames.Get(humanoid);
 			string other = ((partner != null) ? VikingNames.Get(partner) : partnerName);
 			bool merchant = IsMerchant();
@@ -606,7 +606,7 @@ namespace VikingVillages
 				}
 				if (life.IsMerchant())
 				{
-					ZDO guard = ((ZDOMan.instance != null) ? ZDOMan.instance.GetZDO(zdo.GetZDOID(Merchant.PartnerKey)) : null);
+					ZDO guard = Merchant.PartnerZdoOf(zdo);
 					Character partner = Merchant.PartnerOf(zdo);
 					if (guard != null && partner != null && guard.GetVec3(Merchant.CartSpotKey, Vector3.zero) == Vector3.zero)
 					{

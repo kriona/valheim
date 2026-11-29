@@ -104,15 +104,15 @@ namespace VikingVillages
 			}
 			ZDO merchant = Spawn(merchantPrefab, beside, facing, village, origin, Merchant.MerchantRole, leaveAt);
 			ZDO guard = Spawn(guardPrefab, spot, facing, village, origin, Merchant.GuardRole, leaveAt);
-			merchant.Set(Merchant.PartnerKey, guard.m_uid);
-			guard.Set(Merchant.PartnerKey, merchant.m_uid);
+			Merchant.PartnerLink.Set(merchant, guard);
+			Merchant.PartnerLink.Set(guard, merchant);
 			Merchant.Stock(merchant, biome);
 			Vagon cart = VillageCarts.SpawnFree(spot - inward * 2.5f, facing);
 			if (cart != null)
 			{
 				ZDO cartZdo = cart.m_nview.GetZDO();
-				cartZdo.Set(Merchant.CartGuardKey, guard.m_uid);
-				guard.Set(Merchant.CartKey, cartZdo.m_uid);
+				Merchant.CartGuardLink.Set(cartZdo, guard);
+				Merchant.CartLink.Set(guard, cartZdo);
 			}
 			TestLog.Count("Events", "Wandering Merchant");
 			Plugin.Log.LogInfo("A merchant's party from " + Traveler.HomeName(origin) + " came to " + VillageNames.Get(village) + " at " + spot.ToString("F0") + ((cart != null) ? ", pulling a cart" : ""));

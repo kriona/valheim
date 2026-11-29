@@ -45,10 +45,10 @@ namespace VikingVillages
 		private float nextCartCheck;
 
 		/// <summary>
-		/// On a PC viking, the village's cart it came home from a quest pulling, which it pulls into the village before
-		/// anything else, even at night
+		/// On a PC viking, the link to the village's cart it came home from a quest pulling (see ZdoLink), which it pulls
+		/// into the village before anything else, even at night
 		/// </summary>
-		private static readonly KeyValuePair<int, int> QuestCartKey = ZDO.GetHashZDOID("kriona.VikingVillages.vikingQuestCart");
+		private static readonly ZdoLink QuestCartLink = new ZdoLink("kriona.VikingVillages.vikingQuestCart");
 
 		/// <summary>
 		/// The village's cart the viking is pulling out of the village on a quest, which goes along with it as it leaves
@@ -78,25 +78,24 @@ namespace VikingVillages
 				if (kept != null)
 				{
 					VillageCarts.Adopt(village, kept);
-					zdo.Set(QuestCartKey, kept.m_nview.GetZDO().m_uid);
+					QuestCartLink.Set(zdo, kept.m_nview.GetZDO());
 					NoteChestCheck(village);
 				}
 			}
-			ZDOID id = zdo.GetZDOID(QuestCartKey);
-			if (id.IsNone())
+			if (!QuestCartLink.IsSet(zdo))
 			{
 				return(null);
 			}
-			ZDO cartZdo = ZDOMan.instance.GetZDO(id);
+			ZDO cartZdo = QuestCartLink.Find(zdo, VillageCarts.LoadedCarts());
 			ZNetView view = ((cartZdo != null && ZNetScene.instance != null) ? ZNetScene.instance.FindInstance(cartZdo) : null);
 			Vagon cart = ((view != null) ? view.GetComponent<Vagon>() : null);
 			bool home = (cart != null && village != null && (village.Contains(cart.transform.position) || village.InHouse(cart.transform.position, 0.5f)) && !CartHitch.IsHitched(cart, humanoid));
 			if (cart == null || village == null || home || !VillageCarts.IsVikingCart(cart))
 			{
-				zdo.Set(QuestCartKey, ZDOID.None);
+				QuestCartLink.Clear(zdo);
 				return(null);
 			}
-			return(ClaimWork(id) ? new CartFetchJob(this, cart, true) : null);
+			return(ClaimWork(cartZdo.m_uid) ? new CartFetchJob(this, cart, true) : null);
 		}
 
 		/// <summary>

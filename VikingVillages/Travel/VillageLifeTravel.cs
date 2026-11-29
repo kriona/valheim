@@ -885,7 +885,7 @@ namespace VikingVillages
 				Vagon brought = RoadCarts.Arrive(zdo, here);
 				if (brought != null)
 				{
-					zdo.Set(QuestCartKey, brought.m_nview.GetZDO().m_uid);
+					QuestCartLink.Set(zdo, brought.m_nview.GetZDO());
 				}
 				NoteChestCheck(here);
 				village = here;
