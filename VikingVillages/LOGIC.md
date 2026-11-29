@@ -74,6 +74,7 @@ Everything Viking Villages does, in full. The [README](README.md) has the short 
 - A quest that would bring home more than its Vikings can carry takes the cart along, the first of them pulling it out of the village and home again full, and the Vikings put away what it holds (see [Taking the Cart](QUESTS.md#taking-the-cart) in QUESTS.md)
 - When it ends up outside the village, a Viking walks out to it, hooks it up and pulls it home, parking it beside a house nearest where it stood, rather than where it was before
 - When it's destroyed, or has been out of reach for a game day, a Viking builds another beside a house with one swing of a hammer. Should the old one turn up again within 40 meters of the village, a Viking takes it down, which drops whatever it held for the Vikings to put away (see [Look After the Cart](JOBS.md#look-after-the-cart) in JOBS.md)
+- The Vikings find their way around any cart standing still - the village's, yours or anyone's - rather than walking into it, the way they go around a wall. A cart being pulled doesn't count until it has stood still a second, and every other creature goes around one too
 
 ### Barrels
 
