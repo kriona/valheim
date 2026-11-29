@@ -149,6 +149,12 @@ namespace VikingVillages
 		/// <returns>Where they are</returns>
 		public Place At(float elapsed, Vector3 fallback)
 		{
+			// Taking the legs off one at a time can leave a sliver of the total over, which would put a group that's done
+			// back on its last leg
+			if (elapsed >= TotalSeconds())
+			{
+				return(new Place { Stage = Stages.Count, Waypoint = 0, Position = End(fallback), Leg = TravelLeg.Foot });
+			}
 			Vector3 last = fallback;
 			float left = Mathf.Max(0f, elapsed);
 			for (int i = 0; i < Stages.Count; i++)

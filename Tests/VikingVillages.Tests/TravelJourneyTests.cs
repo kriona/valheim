@@ -78,6 +78,43 @@ namespace VikingVillages.Tests
 		}
 
 		[Fact]
+		public void GroupAtTheEndOfTheTripIsPastItsLastStage()
+		{
+			System.Random random = new System.Random(1);
+			for (int trip = 0; trip < 200; trip++)
+			{
+				TravelJourney journey = new TravelJourney { BoatSpeed = Boat };
+				journey.AddRoad(RandomRoad(random, Vector3.zero), false, false);
+				journey.AddStay(60f + (float)random.NextDouble() * 840f);
+				Vector3 there = journey.End(Vector3.zero);
+				journey.AddRoad(RandomRoad(random, there), true, true);
+				TravelJourney.Place place = journey.At(journey.TotalSeconds(), Vector3.zero);
+				Assert.Equal(journey.Stages.Count, place.Stage);
+				Assert.Equal(journey.End(Vector3.zero), place.Position);
+			}
+		}
+
+		/// <summary>
+		/// Makes a road on foot of 2 to 12 legs of uneven lengths, from 1 to 60 meters each
+		/// </summary>
+		/// <param name="random">Where the lengths come from</param>
+		/// <param name="start">Where the road starts</param>
+		/// <returns>The road</returns>
+		private static TravelRoad RandomRoad(System.Random random, Vector3 start)
+		{
+			TravelRoad road = new TravelRoad();
+			road.Add(start, TravelLeg.Foot);
+			Vector3 point = start;
+			int legs = random.Next(2, 13);
+			for (int i = 0; i < legs; i++)
+			{
+				point += new Vector3(1f + (float)random.NextDouble() * 59f, 0f, 0f);
+				road.Add(point, TravelLeg.Foot);
+			}
+			return(road);
+		}
+
+		[Fact]
 		public void GroupGoingThroughAPortalIsAtItsNearEnd()
 		{
 			TravelRoad road = Road(Vector3.zero, new Vector3(10f, 0f, 0f));
