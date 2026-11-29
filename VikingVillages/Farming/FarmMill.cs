@@ -23,12 +23,28 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Half the stone base, across and along, how far apart its floor pieces stand, how far the floors' middles stand
-		/// above the ground, and how far the windmill stands above it, on top of them, in meters
+		/// above the ground - sunk most of the way into it - and how far the windmill stands above it, on top of them, in
+		/// meters
 		/// </summary>
+		/// <remarks>
+		/// The windmill is stone, which loses most of the support a piece under it gives over the height to its middle, so
+		/// standing on the floors alone it wears away and falls. Like the game's own, it stands only while its base
+		/// reaches the ground, which holds it up fully (see WearNTear.UpdateSupport), so the floors are sunk to leave their
+		/// tops just above the ground and the windmill's base sits on them, near enough the ground to reach it
+		/// </remarks>
 		internal static readonly Vector2 BaseHalf = new Vector2(2f, 2f);
 		private const float FloorStep = 2f;
-		private const float FloorLift = 0.2f;
-		private const float MillLift = 0.7f;
+		internal const float FloorLift = -0.4f;
+		internal const float MillLift = 0.15f;
+
+		/// <summary>
+		/// Half the height of a stone floor, which stands at its middle, how far below the windmill's spot the bottom of
+		/// its base is, and how far past its pieces a piece looks for what holds it up, in meters (see
+		/// WearNTear.SetupColliders)
+		/// </summary>
+		internal const float FloorHalfHeight = 0.5f;
+		internal const float MillBaseBottom = -0.05f;
+		internal const float SupportReach = 0.15f;
 
 		/// <summary>
 		/// How many spots are tried for the windmill
@@ -161,8 +177,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Puts the windmill up on its stone base - once the physics knows of the base, since a windmill of stone that
-		/// looks for what holds it up before then finds nothing and falls
+		/// Puts the windmill up on its stone base, once the physics knows of the base
 		/// </summary>
 		/// <param name="mill">The windmill's prefab</param>
 		/// <param name="spot">Where it stands, at the height of the leveled ground</param>
