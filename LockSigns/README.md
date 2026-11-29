@@ -16,7 +16,7 @@ Press K while looking at a sign to lock it, so pressing the use key (E) on it no
 
 ## Installation
 
-With a mod manager, install Lock Signs from [Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/LockSigns/) using r2modman or the Thunderstore Mod Manager (which install BepInExPack for Valheim).
+With a mod manager, install Lock Signs from [Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/LockSigns/) using r2modman or the Thunderstore Mod Manager (which install BepInExPack for Valheim), or from [Nexus Mods](https://www.nexusmods.com/valheim/mods/5074) using Vortex.
 
 By hand:
 

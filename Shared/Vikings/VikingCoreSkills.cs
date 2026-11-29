@@ -110,6 +110,7 @@ namespace Kriona.Vikings
 			float raised = RaisedLevel(level, gain);
 			data.Skills[(int)skill] = raised;
 			nview.GetZDO().Set(DataKey, data.ToBytes());
+			OnSkillTrained(skill, raised);
 			if (!LeveledUp(level, raised))
 			{
 				return;
@@ -129,6 +130,13 @@ namespace Kriona.Vikings
 		/// <param name="skill">The skill</param>
 		/// <param name="multiplier">How much it rises, changed here</param>
 		partial void ModifySkillGain(Skills.SkillType skill, ref float multiplier);
+
+		/// <summary>
+		/// Notes that the viking trained a skill, the way its mod shows it
+		/// </summary>
+		/// <param name="skill">The skill</param>
+		/// <param name="raised">Its own level now, with how far it has come toward the next</param>
+		partial void OnSkillTrained(Skills.SkillType skill, float raised);
 
 		/// <summary>
 		/// Shows the viking reaching a new level in a skill, the way its kind does

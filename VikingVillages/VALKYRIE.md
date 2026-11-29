@@ -132,7 +132,7 @@ Any valkyrie in a village roosts on its roofs rather than standing about on the 
 - She's immune to spirit damage and never staggers, resists lightning, and takes fire and poison like any other damage. Chopping and mining don't hurt her
 - Blows and shots only land on her up to the top of her head, however she stands or flies - what strikes at the air over her head misses her
 - She dies with a cry and falls limp from where she was. Her body lies 5 seconds, then vanishes in a burst of smoke, dropping 2-4 Celestial Feathers
-- With [Zombie Apocalypse](https://thunderstore.io/c/valheim/p/Kriona/ZombieApocalypse/), a valkyrie who rises from her body comes back as a Zombie Valkyrie - a zombie Fallen Valkyrie, with its body, its fighting and its attacks - by Zombie Apocalypse's rules for any slain creature. Her body stays until she's up, never vanishing in smoke, and a tamed valkyrie rises only with its `TamedCreaturesRise` on
+- With Zombie Apocalypse ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/ZombieApocalypse/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5076)), a valkyrie who rises from her body comes back as a Zombie Valkyrie - a zombie Fallen Valkyrie, with its body, its fighting and its attacks - by Zombie Apocalypse's rules for any slain creature. Her body stays until she's up, never vanishing in smoke, and a tamed valkyrie rises only with its `TamedCreaturesRise` on
 
 ### In the Air
 

@@ -118,7 +118,7 @@ Creatures that do not turn into zombies:
 
 ## With Viking Villages
 
-With [Viking Villages](https://thunderstore.io/c/valheim/p/Kriona/VikingVillages/) installed too, the PC and NPC Vikings of its villages live through the apocalypse:
+With Viking Villages ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/VikingVillages/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5075)) installed too, the PC and NPC Vikings of its villages live through the apocalypse:
 
 - A PC Viking who dies rises as a zombie Viking with their looks, name, gear and skills - Zombie Ragnar to the players they knew, and plain Zombie Viking to anyone else - by the same rules as any slain creature - `RiseChance`, `FireStaysDead` and spirit damage - and drops coins like any zombie Viking when killed in turn, along with the wood and loot they carried for their village. So does an NPC Viking, one of the villages' peaceful villagers, rising in their clothes and fighting with their knife, and a Dvergr Viking, one of the Vikings the Dvergr hire in the Mistlands
 - They stand ready over corpses about to rise and keep clear of poison clouds
@@ -196,7 +196,7 @@ Forsaken Powers:
 
 ## Installation
 
-With a mod manager, install Zombie Apocalypse from [Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/ZombieApocalypse/) using r2modman or the Thunderstore Mod Manager (which install BepInExPack for Valheim).
+With a mod manager, install Zombie Apocalypse from [Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/ZombieApocalypse/) using r2modman or the Thunderstore Mod Manager (which install BepInExPack for Valheim), or from [Nexus Mods](https://www.nexusmods.com/valheim/mods/5076) using Vortex.
 
 By hand:
 

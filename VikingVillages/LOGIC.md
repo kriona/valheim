@@ -184,6 +184,7 @@ Everything Viking Villages does, in full. The [README](README.md) has the short 
 - Swim eases their stamina in the water the way it eases yours, and makes them swim up to 25% faster at full skill too. In the water they tire the way you do - they have your base stamina plus what their food gives, use it only to swim, get it back once they're out of the water, and drown the way you would once it's gone
 - The higher a skill, the harder they hit and the better they block, the same as you - their weapons and bare fists hit as hard as yours would at their skill (see [Melee Damage](PROGRESSION.md#melee-damage)), while a zombie Viking's melee weapons hit harder than yours in the easier biomes
 - When one of their skills reaches a new level, they glow and chime around their head like you do, which every player nearby sees and hears - the chime at half your own level-up's volume, coming from them and fading with distance, so you don't take it for yours - and say how proud they are, at most every 30 seconds, in a line nothing else they say covers up while it shows - always within 10 meters of a player, and less often the farther they are from the nearest one, down to never at 40 meters, where nobody would see it
+- With Skill Progress ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/SkillProgress/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/4935)) installed, a Viking who knows you shows a thin bar under their health bar - under their adrenaline bar while that shows - for each skill they're training, filled as far as they've come toward the next level, with the skill's icon to its left and no name or percent. Each stays for 3 seconds after they last trained it, then fades out over half a second, the way Skill Progress shows yours, and goes once the skill reaches 100. Every player with Skill Progress installed sees it, and the `ShowVikingSkillBars` setting turns it off (see [Configuration](README.md#configuration))
 - A Viking who comes back after dying starts over, while one who rises as a zombie with Zombie Apocalypse keeps their skills
 
 ### Gear
@@ -749,7 +750,7 @@ Some Vikings have taken work with the Dvergr in the Mistlands. A Dvergr Viking i
 
 ## With Zombie Apocalypse
 
-With [Zombie Apocalypse](https://thunderstore.io/c/valheim/p/Kriona/ZombieApocalypse/) installed too, the PC Vikings live through its apocalypse:
+With Zombie Apocalypse ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/ZombieApocalypse/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5076)) installed too, the PC Vikings live through its apocalypse:
 
 - A PC or Dvergr Viking who dies rises as a zombie Viking with their looks, name, gear and skills, as any slain creature does under Zombie Apocalypse's rules - their name showing after the zombie word to the players they knew, like Zombie Ragnar, and plain Zombie Viking to anyone else - and drops coins like any zombie Viking when killed in turn - along with the wood and loot they carried for their village
 - They stand ready over the corpses about to rise, fight the zombie once it's up rather than a corpse that can't be hurt, and keep clear of the poison clouds zombies' corpses leave (see [The Dead](#the-dead))

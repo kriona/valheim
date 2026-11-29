@@ -35,7 +35,7 @@ namespace VikingVillages
 		/// The name of the adrenaline bar's object, and of the parts of the health bar it doesn't copy - the bar for a
 		/// friend and the health text a mount shows
 		/// </summary>
-		private const string BarName = "kriona_adrenaline";
+		internal const string BarName = "kriona_adrenaline";
 		private static readonly string[] Unused = { "health_fast_friendly", "HealthText" };
 
 		/// <summary>

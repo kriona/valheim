@@ -18,6 +18,7 @@ namespace VikingVillages
 		private const string VikingGearSection = "Viking Gear";
 		private const string DvergrVikingsSection = "Dvergr Vikings";
 		private const string ControlsSection = "Controls";
+		private const string DisplaySection = "Display";
 
 		/// <summary>
 		/// The plugin's log, with the time in front of each line while a test run is going (see TestLog)
@@ -47,9 +48,10 @@ namespace VikingVillages
 			DvergrGearDropChance = Config.Bind(DvergrVikingsSection, "GearDropChance", 5f, new ConfigDescription("Percent chance that a dvergr viking drops each piece of its gear when it dies", new AcceptableValueRange<float>(0f, 100f)));
 			DvergrGearDropMax = Config.Bind(DvergrVikingsSection, "GearDropMax", 2, new ConfigDescription("Most pieces of gear a dvergr viking drops", new AcceptableValueRange<int>(0, 10)));
 			AltKey.Key = Config.Bind(ControlsSection, AltKey.SettingName, new KeyboardShortcut(KeyCode.LeftShift), "Key to hold while pressing the use key to rename a Viking, close a door to the Vikings, keep them out of a chest or unclaim your bed, and while pressing V at a village's fire to disband it - a Unity KeyCode name, e.g. LeftShift, LeftControl or LeftAlt. Either side of Ctrl, Shift, Alt and Command counts, and None uses the game's Alt Place key");
+			VikingSkillBars.Enabled = Config.Bind(DisplaySection, VikingSkillBars.SettingName, true, "With Skill Progress installed, shows a bar with the skill's icon under the health bar of a Viking you know while they train a skill");
 			watcher = new ConfigWatcher(Config, Logger, PluginName);
-			// Each player's keys are their own, so a server's don't replace them
-			ConfigSync.Init(Config, AltKey.SettingName);
+			// Each player's keys and what they see are their own, so a server's don't replace them
+			ConfigSync.Init(Config, AltKey.SettingName, VikingSkillBars.SettingName);
 			harmony = new Harmony(PluginGuid);
 			harmony.PatchAll();
 			Logger.LogInfo(PluginName + " " + PluginVersion + " loaded");

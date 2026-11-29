@@ -4,7 +4,7 @@ NOTE: this mod has not been released, there are no existing villages, and breaki
 
 The Meadows' abandoned farms aren't abandoned anymore. Vikings move in, keep their village in repair, go about their lives, fight off whatever comes for them and come back after they die.
 
-Viking Villages works on its own, and with [Zombie Apocalypse](https://thunderstore.io/c/valheim/p/Kriona/ZombieApocalypse/) the two know about each other - see With Zombie Apocalypse below.
+Viking Villages works on its own, and with Zombie Apocalypse ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/ZombieApocalypse/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5076)) the two know about each other - see With Zombie Apocalypse below.
 
 This page gives a short tour of each feature. Every detail of how it works is in [LOGIC.md](LOGIC.md), and every job the Vikings do, in the order they pick them, is in [JOBS.md](JOBS.md). How PC Vikings (Player Character), NPC Vikings (Non-Player Character), Dvergr Vikings and Zombie Apocalypse's zombie Vikings compare is in [VIKINGS.md](VIKINGS.md), and everything about the valkyries you can befriend and ride is in [VALKYRIE.md](VALKYRIE.md).
 
@@ -112,7 +112,9 @@ Some Vikings have taken work with the Dvergr in the Mistlands, keeping to their 
 
 ## With Zombie Apocalypse
 
-With [Zombie Apocalypse](https://thunderstore.io/c/valheim/p/Kriona/ZombieApocalypse/) installed too, a Viking who dies rises as a zombie with their name, gear and skills, and the Vikings know it - they stand ready over the dead, keep clear of poison clouds, talk of the dead walking, and line their weapons with silver (see [With Zombie Apocalypse](LOGIC.md#with-zombie-apocalypse)). Any version of Viking Villages works with any version of Zombie Apocalypse.
+With Zombie Apocalypse ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/ZombieApocalypse/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5076)) installed too, a Viking who dies rises as a zombie with their name, gear and skills, and the Vikings know it - they stand ready over the dead, keep clear of poison clouds, talk of the dead walking, and line their weapons with silver (see [With Zombie Apocalypse](LOGIC.md#with-zombie-apocalypse)). Any version of Viking Villages works with any version of Zombie Apocalypse.
+
+With Skill Progress ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/SkillProgress/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/4935)) installed too, a Viking you know shows a small bar under their health bar for each skill they're training, with the skill's icon, the way Skill Progress shows yours (see [Skills](LOGIC.md#skills)).
 
 ## Configuration
 
@@ -123,6 +125,10 @@ In multiplayer, every player uses the server's settings while connected to it, a
 Controls - each player's own, never replaced by the server's:
 
 - `AltKey` - the key to hold while pressing the use key to rename a Viking, close a door to the Vikings, keep them out of a chest or unclaim your bed, and while pressing V at a village's fire to disband it, e.g. `LeftControl` or `LeftAlt` - either side of Ctrl, Shift, Alt and Command counts, and `None` uses the game's Alt Place key. A gamepad always uses the game's own alternate button (default `LeftShift`)
+
+Display - each player's own, never replaced by the server's:
+
+- `ShowVikingSkillBars` - with Skill Progress ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/SkillProgress/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/4935)) installed, shows a bar with the skill's icon under the health bar of a Viking you know while they train a skill (default `true`)
 
 Viking Gear:
 
@@ -143,7 +149,7 @@ Viking Villages adds console commands for trying it out and testing it - spawnin
 
 ## Installation
 
-With a mod manager, install Viking Villages from [Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/VikingVillages/) using r2modman or the Thunderstore Mod Manager (which install BepInExPack for Valheim).
+With a mod manager, install Viking Villages from [Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/VikingVillages/) using r2modman or the Thunderstore Mod Manager (which install BepInExPack for Valheim), or from [Nexus Mods](https://www.nexusmods.com/valheim/mods/5075) using Vortex.
 
 By hand:
 
