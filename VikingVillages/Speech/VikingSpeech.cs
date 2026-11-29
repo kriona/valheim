@@ -494,7 +494,6 @@ namespace VikingVillages
 			new[] { "A dead deer came at me in the meadow today.", "Dead? You're sure?", "It had no eyes left, {name}. It ran at me anyway." },
 			new[] { "I heard the dead came raiding at a farm up the coast.", "The dead don't raid.", "These ones carried shields, {name}. They remembered how." },
 			new[] { "The newcomers who fall to the dead get back up as one of them.", "With all their gear, too.", "Then pray it's not one of the strong ones, {name}." },
-			new[] { "Odin's ravens were circling the meadow today.", "A good sign, or a warning?", "With Odin, it's always both." },
 			new[] { "My axe needs a new edge.", "The workbench is free, {name}. Don't use up all the {item} this time." },
 			new[] { "The boars are fat this season.", "Good. Fat boars mean full bellies." },
 			new[] { "I miss the old days, {name}, before the dead walked.", "There were no old days. Only the ones we lived through." },
@@ -528,6 +527,46 @@ namespace VikingVillages
 		{
 			new[] { "My arm still aches from that last fight.", "Eat something and rest by the fire, {name}. You'll mend." },
 			new[] { "I'm not as quick as I used to be.", "None of us are. Stay behind the shields next time." }
+		};
+
+		/// <summary>
+		/// The talks two vikings have about the land around their village, by its biome in VikingGear's order, among
+		/// those they might have any time
+		/// </summary>
+		private static readonly string[][][] BiomeTalks =
+		{
+			new[]
+			{
+				new[] { "Odin's ravens were circling the meadow today.", "A good sign, or a warning?", "With Odin, it's always both." }
+			},
+			new[]
+			{
+				new[] { "Odin's ravens were circling over the treetops today.", "A good sign, or a warning?", "With Odin, it's always both." }
+			},
+			new[]
+			{
+				new[] { "Odin's ravens were circling over the swamp today.", "A good sign, or a warning?", "With Odin, it's always both." }
+			},
+			new[]
+			{
+				new[] { "Odin's ravens were circling the peaks today.", "A good sign, or a warning?", "With Odin, it's always both." }
+			},
+			new[]
+			{
+				new[] { "Odin's ravens were circling over the fields today.", "A good sign, or a warning?", "With Odin, it's always both." }
+			},
+			new[]
+			{
+				new[] { "Odin's ravens were circling above the mist today.", "A good sign, or a warning?", "With Odin, it's always both." }
+			},
+			new[]
+			{
+				new[] { "Odin's ravens were circling high over the smoke today.", "A good sign, or a warning?", "With Odin, it's always both." }
+			},
+			new[]
+			{
+				new[] { "Odin's ravens were circling over the ice today.", "A good sign, or a warning?", "With Odin, it's always both." }
+			}
 		};
 
 		/// <summary>
@@ -1518,18 +1557,20 @@ namespace VikingVillages
 		/// which the talks about it are among those they might have</param>
 		/// <param name="linked">The talks about the village on the other side of the village's portal, among those they
 		/// might have, or null when there's none to talk about (see VillagePortalSpeech)</param>
+		/// <param name="biome">The village's biome, by VikingGear's order, whose talks are among those they might have
+		/// (see BiomeTalks), or -1 for none</param>
 		/// <returns>The talk's lines, in turn, to fill in (see Address)</returns>
-		public static string[] Talk(bool night, bool wet, bool fought, bool hurt, bool other, bool material, bool fallen, bool bearded, bool named, string[][] linked)
+		public static string[] Talk(bool night, bool wet, bool fought, bool hurt, bool other, bool material, bool fallen, bool bearded, bool named, string[][] linked, int biome)
 		{
 			List<string[]> remembered = Spoken(FallenTalks).FindAll((string[] lines) => named || !Names(lines));
 			if (fallen && remembered.Count > 0)
 			{
 				return(LineMemory.Choose(remembered, FirstLine));
 			}
-			string[] talk = PickTalk(night, wet, fought, hurt, other, bearded, named, linked);
+			string[] talk = PickTalk(night, wet, fought, hurt, other, bearded, named, linked, biome);
 			while ((!material && System.Array.Exists(talk, (string line) => line.Contains("{item}"))) || (!named && Names(talk)))
 			{
-				talk = PickTalk(night, wet, fought, hurt, other, bearded, named, linked);
+				talk = PickTalk(night, wet, fought, hurt, other, bearded, named, linked, biome);
 			}
 			return(talk);
 		}
@@ -1555,8 +1596,9 @@ namespace VikingVillages
 		/// <param name="bearded">Whether the viking starting it has a beard</param>
 		/// <param name="named">Whether the village has a name, so the talks about it are among those they might have</param>
 		/// <param name="linked">The talks about the village on the other side of the village's portal, or null</param>
+		/// <param name="biome">The village's biome, by VikingGear's order, or -1 for none</param>
 		/// <returns>The talk's lines, in turn</returns>
-		private static string[] PickTalk(bool night, bool wet, bool fought, bool hurt, bool other, bool bearded, bool named, string[][] linked)
+		private static string[] PickTalk(bool night, bool wet, bool fought, bool hurt, bool other, bool bearded, bool named, string[][] linked, int biome)
 		{
 			List<string[]> others = Spoken(OtherTalks);
 			if (other && others.Count > 0 && Random.value < OtherChance)
@@ -1593,6 +1635,10 @@ namespace VikingVillages
 			if (linked != null)
 			{
 				talks.AddRange(Spoken(linked));
+			}
+			if (biome >= 0 && biome < BiomeTalks.Length)
+			{
+				talks.AddRange(Spoken(BiomeTalks[biome]));
 			}
 			return(LineMemory.Choose(talks, FirstLine));
 		}

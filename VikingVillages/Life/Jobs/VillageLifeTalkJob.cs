@@ -204,7 +204,7 @@ namespace VikingVillages
 					// The day after a fight in the night, the viking that fought talks about it now and then
 					string[] nightTalk = ((travelerTalk == null && newcomerTalk == null && questTalk == null && !IsNight() && !IsDusk()) ? NightFightSpeech.Talk(leader.NightFight(), leader.NightWoken(), Random.value, Random.value) : null);
 					string[] namesakeTalk = ((travelerTalk == null && newcomerTalk == null && questTalk == null && nightTalk == null) ? VillageNamesakeSpeech.Talk(VikingNames.Get(leader.humanoid), VikingNames.Get(partner.humanoid), VillageName) : null);
-					Lines = (travelerTalk ?? newcomerTalk ?? questTalk ?? nightTalk ?? namesakeTalk ??VikingSpeech.Talk(IsNight() || IsDusk(), EnvMan.IsWet(), Time.time - leader.lastFightAt < FightTalkTime, leader.Wounded(), OtherName.Length > 0, ItemName.Length > 0, FallenName.Length > 0, leader.body.HasBeard(), VillageName.Length > 0, linkedTalks));
+					Lines = (travelerTalk ?? newcomerTalk ?? questTalk ?? nightTalk ?? namesakeTalk ??VikingSpeech.Talk(IsNight() || IsDusk(), EnvMan.IsWet(), Time.time - leader.lastFightAt < FightTalkTime, leader.Wounded(), OtherName.Length > 0, ItemName.Length > 0, FallenName.Length > 0, leader.body.HasBeard(), VillageName.Length > 0, linkedTalks, ((leader.village != null) ? VillageCooking.VillageBiome(leader.village) : -1)));
 				}
 				finally
 				{
