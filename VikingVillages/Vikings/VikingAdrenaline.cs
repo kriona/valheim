@@ -83,6 +83,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a change to a viking's adrenaline counts - any loss does, and a gain unless what it's fighting
+		/// is tamed, since striking a tamed animal, like the livestock it slaughters, is no fight
+		/// </summary>
+		/// <param name="v">The adrenaline added, negative for taken away</param>
+		/// <param name="targetTamed">Whether what the viking is fighting is tamed</param>
+		/// <returns>True when it counts</returns>
+		internal static bool Gains(float v, bool targetTamed)
+		{
+			return(v <= 0f || !targetTamed);
+		}
+
+		/// <summary>
 		/// Adds adrenaline to the viking or takes it away, the way the game does a player's (see Player.AddAdrenaline) -
 		/// a gain only while it has room for it, slowed as it fills and put off draining for a while, and once full, each
 		/// worn trinket's effect started and the adrenaline emptied

@@ -251,5 +251,19 @@ namespace VikingVillages.Tests
 			Assert.Equal(50f, health);
 			Assert.Equal(20f * AdrenalineTrinkets.RunningShare(IronBrooch), armor, 4);
 		}
+
+		/// <summary>
+		/// Checks that a viking gains no adrenaline fighting a tamed animal, like livestock it slaughters, but still
+		/// loses it, and gains it as usual fighting anything else
+		/// </summary>
+		[Theory]
+		[InlineData(5f, false, true)]
+		[InlineData(5f, true, false)]
+		[InlineData(-5f, true, true)]
+		[InlineData(-5f, false, true)]
+		public void NoAdrenalineFromTamedAnimals(float change, bool targetTamed, bool expected)
+		{
+			Assert.Equal(expected, VikingAdrenaline.Gains(change, targetTamed));
+		}
 	}
 }

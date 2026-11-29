@@ -109,13 +109,16 @@ namespace VikingVillages
 		/// <summary>
 		/// Adds adrenaline to the viking or takes it away, the way the game does a player's (see VikingAdrenaline.Add) -
 		/// the game calls it as a creature lands a hit or blocks one, and VikingAdrenalinePatches for what it only does
-		/// for a player
+		/// for a player. Nothing is gained while what it's fighting is tamed, like livestock it slaughters (see
+		/// VikingAdrenaline.Gains)
 		/// </summary>
 		/// <param name="v">The adrenaline to add, negative to take away</param>
 		public override void AddAdrenaline(float v)
 		{
 			VikingMissPatch.NoteGain(this);
-			if (Adrenaline != null)
+			BaseAI ai = GetBaseAI();
+			Character target = ((ai != null) ? ai.GetTargetCreature() : null);
+			if (Adrenaline != null && VikingAdrenaline.Gains(v, target != null && target.IsTamed()))
 			{
 				Adrenaline.Add(v);
 			}
