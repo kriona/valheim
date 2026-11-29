@@ -99,6 +99,7 @@ namespace VikingVillages
 			TraderMapSearch.Register();
 			VillageArea.Register();
 			VillageChestUse.Register();
+			IntroduceCommand.RegisterRpc();
 			VillagePaths.Register();
 			VillageLocations.Register();
 			VillagePortals.Register();
