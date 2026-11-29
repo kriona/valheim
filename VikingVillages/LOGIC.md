@@ -820,7 +820,7 @@ Any version of Viking Villages works with any version of Zombie Apocalypse - wha
 
 ## With Flight of the Valkyrie
 
-With Flight of the Valkyrie ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/FlightOfTheValkyrie/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5080)) installed too, its valkyries - the ones you befriend and ride (see its [README](../FlightOfTheValkyrie/README.md)) - fly in with the travelers and roost in the villages:
+Viking Villages comes with Flight of the Valkyrie ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/FlightOfTheValkyrie/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5080)) - its DLL in the Nexus Mods and GitHub zip beside Viking Villages' own, and a dependency of its Thunderstore package. With both installed on their own as well, BepInEx runs only the newer copy. Its valkyries - the ones you befriend and ride (see its [README](../FlightOfTheValkyrie/README.md)) - fly in with the travelers and roost in the villages:
 
 - A traveling Viking from the Mistlands sometimes brings a valkyrie, who flies them in, roosts on a roof while they stay, and stays on with the village once her traveler dies (see [Their Animals](EVENTS.md#their-animals) in EVENTS.md). Without Flight of the Valkyrie, those travelers come without one
 - A traveler's valkyrie is still theirs to ride, not yours, and her inventory is theirs too, until she stays on with the village

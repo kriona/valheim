@@ -12,6 +12,11 @@ zips:
   CHANGELOG.md at its root. The README's images and links point at GitHub, and the manifest's description is the mod's
   description in the root README's table
 
+The mods named in <Mod>\bundled-mods.txt, one folder name a line, ship with it: each is built and tested too, its DLL
+goes in the first zip beside the mod's own, and the Thunderstore package depends on its version in its Plugin.cs, which
+has to be on Thunderstore before -Publish or -ThunderstoreOnly goes ahead. A player who installs one on its own as well
+gets two copies, and BepInEx loads only the newer
+
 At the end it warns when GitHub has no "Mod: <Mod>" issue label for the mod, linking to the page where labels are made.
 It also runs build-bbcode.ps1 to write release\bbcode\<Mod>.bbcode for every mod. When a Thunderstore token is
 available, the manifest and icon are checked with Thunderstore's validators, unless Thunderstore already has the version.
@@ -195,6 +200,60 @@ function Add-ZipBlueprints([System.IO.Compression.ZipArchive]$zip, [string]$modD
 
 <#
 .SYNOPSIS
+Reads the other mods a mod ships with, from its bundled-mods.txt - one mod's folder name a line, leaving out blank lines
+and those starting with #
+
+.PARAMETER modDir
+The mod's folder
+
+.OUTPUTS
+The folder names, none when it has no bundled-mods.txt
+#>
+function Get-BundledMods([string]$modDir)
+{
+	$file = Join-Path $modDir 'bundled-mods.txt'
+	if (-not (Test-Path $file))
+	{
+		return(@())
+	}
+	return(@(Get-Content $file | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne '' -and -not $_.StartsWith('#') }))
+}
+
+<#
+.SYNOPSIS
+Builds a mod in Release and runs its tests in Tests\<Mod>.Tests when it has any, stopping on a failure
+
+.PARAMETER root
+The repository's root folder
+
+.PARAMETER name
+The mod's folder name
+#>
+function Invoke-ModBuild([string]$root, [string]$name)
+{
+	$project = Join-Path $root ($name + '\' + $name + '.csproj')
+	if (-not (Test-Path $project))
+	{
+		throw ('No project found at ' + $project)
+	}
+	dotnet build $project -c Release
+	if ($LASTEXITCODE -ne 0)
+	{
+		throw ('Build failed for ' + $name)
+	}
+	$testProject = Join-Path $root ('Tests\' + $name + '.Tests\' + $name + '.Tests.csproj')
+	if (Test-Path $testProject)
+	{
+		dotnet test --project $testProject -c Release
+		if ($LASTEXITCODE -ne 0)
+		{
+			throw ('Tests failed for ' + $name)
+		}
+	}
+}
+
+<#
+.SYNOPSIS
 Checks whether a GitHub release exists for a tag
 
 .PARAMETER tag
@@ -324,20 +383,23 @@ if ($toThunderstore)
 	$categories = Get-ThunderstoreCategories (Join-Path $modDir 'thunderstore-categories.txt') $sharedCategories $thunderstoreCommunity
 }
 
-dotnet build $project -c Release
-if ($LASTEXITCODE -ne 0)
+# The mods it ships with go in its zip beside its DLL, and are dependencies of its Thunderstore package, which needs
+# their versions on Thunderstore first
+$bundled = @()
+foreach ($name in (Get-BundledMods $modDir))
 {
-	throw ('Build failed for ' + $mod)
+	$bundledVersion = Get-PluginConstant (Join-Path $root ($name + '\Plugin.cs')) 'PluginVersion'
+	if ($toThunderstore -and -not (Test-ThunderstoreVersion $thunderstoreTeam $name $bundledVersion))
+	{
+		throw ($mod + ' ships with ' + $name + ' ' + $bundledVersion + ', which isn''t on Thunderstore yet - publish it first')
+	}
+	$bundled += [PSCustomObject]@{ Name = $name; Version = $bundledVersion }
 }
 
-$testProject = Join-Path $root ('Tests\' + $mod + '.Tests\' + $mod + '.Tests.csproj')
-if (Test-Path $testProject)
+Invoke-ModBuild $root $mod
+foreach ($other in $bundled)
 {
-	dotnet test --project $testProject -c Release
-	if ($LASTEXITCODE -ne 0)
-	{
-		throw ('Tests failed for ' + $mod)
-	}
+	Invoke-ModBuild $root $other.Name
 }
 
 $dll = Join-Path $modDir ('bin\Release\netstandard2.1\' + $mod + '.dll')
@@ -358,6 +420,12 @@ try
 {
 	[System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $dll, $dllEntry) | Out-Null
 	Add-ZipBlueprints $zip $modDir $mod
+	# A player who also installs a bundled mod on its own gets two copies of it, and BepInEx loads only the newer one
+	foreach ($other in $bundled)
+	{
+		$otherDll = Join-Path $root ($other.Name + '\bin\Release\netstandard2.1\' + $other.Name + '.dll')
+		[System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $otherDll, 'BepInEx/plugins/' + $mod + '/' + $other.Name + '.dll') | Out-Null
+	}
 }
 finally
 {
@@ -370,7 +438,8 @@ Write-Host ('Packaged ' + $zipPath)
 $rawUrl = 'https://raw.githubusercontent.com/' + $gitHub.Owner + '/' + $gitHub.Repo + '/main/' + $mod
 $treeUrl = 'https://github.com/' + $gitHub.Owner + '/' + $gitHub.Repo + '/tree/main/' + $mod
 $teamUrl = 'https://thunderstore.io/c/' + $thunderstoreCommunity + '/p/' + $thunderstoreTeam + '/'
-$manifest = New-ThunderstoreManifest $mod $version $treeUrl $modEntry.Description @($bepInExPack)
+$dependencies = @($bepInExPack) + @($bundled | ForEach-Object { $thunderstoreTeam + '-' + $_.Name + '-' + $_.Version })
+$manifest = New-ThunderstoreManifest $mod $version $treeUrl $modEntry.Description $dependencies
 $readme = Convert-ThunderstoreReadme (Join-Path $modDir 'README.md') $rawUrl $treeUrl $teamUrl
 $thunderstoreDir = Join-Path $root 'release\thunderstore'
 New-Item -ItemType Directory -Force $thunderstoreDir | Out-Null

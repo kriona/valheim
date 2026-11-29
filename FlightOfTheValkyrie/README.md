@@ -230,7 +230,7 @@ Brynhildr, Sigrún, Sigrdrífa, Göndul, Gunnr, Skuld
 
 With Viking Villages ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/VikingVillages/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5075)) installed too, travelers from the Mistlands sometimes fly in on a valkyrie, and she roosts on its villages' roofs, answers its Vikings' calls for help, and has them shout as she flies over. Viking Villages' [LOGIC.md](../VikingVillages/LOGIC.md#with-flight-of-the-valkyrie) has the details.
 
-Any version of Flight of the Valkyrie works with any version of Viking Villages - what one has that the other doesn't know about yet is left out.
+Viking Villages comes with Flight of the Valkyrie, so there's no need to install it as well. With both installed anyway, only the newer copy of Flight of the Valkyrie runs, and any version of Flight of the Valkyrie works with any version of Viking Villages - what one has that the other doesn't know about yet is left out.
 
 ## With Zombie Apocalypse
 

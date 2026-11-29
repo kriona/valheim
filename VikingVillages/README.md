@@ -92,27 +92,23 @@ This mod is BEEFY, so I expect there to be bugs. If you have a GitHub account, p
 
 Shift in these is the `AltKey` setting, which each player can change (see [Configuration](#configuration)).
 
-## Vikings With No Village
-
-A Viking with no village - one you spawn in the wild, or one leaving a village you disbanded - sets out for the village they can reach soonest, on foot, through portals and across the sea in boats they build, which you can ride along on (see [Vikings With No Village](LOGIC.md#vikings-with-no-village)).
-
 ## Events
 
 Each day a village you're near may have one event, rolled from its biome's events that aren't on cooldown, and starting at a random time of day within that event's window (see [How an Event Is Picked](EVENTS.md#how-an-event-is-picked)).
 
-### Traveling Vikings
-
-Now and then a Viking from a far harder biome stops for the night at a village of the Meadows through the Plains. They gather at the fire, talk of their travels at sea and the villages they've been to, sit up by the fire all night and help defend the village, then trade some of their food for the village's and set off in the morning. Half of them bring a tamed animal of their biome that fights beside them and that you can pet - a wolf at their heels, or a lox, asksvin or moose they ride in on, or a valkyrie who flies them in, that waits at the village's edge (see [EVENTS.md](EVENTS.md)).
-
-### Wandering Merchants
-
-Now and then a merchant comes to a village in the morning with a guard who pulls their cart of wares. The guard sets the cart down at the village's edge, and the merchant trades from beside the fire until the afternoon - buying and selling what the village's biome has to offer, treasure included, and maps to places you haven't found yet (see [EVENTS.md](EVENTS.md#wandering-merchant) and [TRADER.md](TRADER.md)).
+- **Traveling Vikings** - now and then a Viking from a far harder biome stops for the night at a village of the Meadows through the Plains. They gather at the fire, talk of their travels at sea and the villages they've been to, sit up by the fire all night and help defend the village, then trade some of their food for the village's and set off in the morning (see [EVENTS.md](EVENTS.md)).
+- **Wandering Merchants** - now and then a merchant comes to a village in the morning with a guard who pulls their cart of wares. The merchant trades from beside the village fire - buying and selling what the village's biome has to offer, and selling maps to places you haven't found yet (see [EVENTS.md](EVENTS.md#wandering-merchant) and [TRADER.md](TRADER.md)).
 
 ## Other Mechanics
 
 - **Emotes** - added yawn and stretch emotes (see [Emotes](LOGIC.md#emotes)).
 - **News** - word of what you do gets around - the bosses you kill, your deaths, your firsts and achievements - and the Vikings of every village pass it on, while the villages hear about each other too (see [News](LOGIC.md#news) and [DIALOG.md](DIALOG.md)).
 - **Dvergr Vikings** - some Vikings have taken work with the Dvergr in the Mistlands, keeping to their outposts and patrols (see [Dvergr Vikings](LOGIC.md#dvergr-vikings)).
+- **Vikings With No Village** - a Viking with no village sets out for another village, on foot, through portals and across the sea in boats they build (see [Vikings With No Village](LOGIC.md#vikings-with-no-village)).
+
+## Valkyries
+
+Viking Villages comes with Flight of the Valkyrie ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/FlightOfTheValkyrie/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5080)), so you can befriend valkyries, ride them through the skies and have them fight beside you. Travelers from the Mistlands sometimes fly in on one, who roosts on the village's roofs and stays on with the village once her traveler dies, and the Vikings shout as one flies over them (see [With Flight of the Valkyrie](LOGIC.md#with-flight-of-the-valkyrie)). Flight of the Valkyrie is also its own mod, for anyone who wants the valkyries without the villages - with both installed, the newer copy is the one that runs.
 
 ## With Other Mods
 
@@ -121,7 +117,6 @@ Viking Villages works on its own, and knows about these mods when they're instal
 - **Chest Peek** ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/ChestPeek/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/4341)) - a village's stock, opened at its fire, has a list beside it of how much of each item its chests hold, the way Chest Peek lists a chest's (see [Village Stock](LOGIC.md#village-stock))
 - **Clock Mod** ([Nexus Mods](https://www.nexusmods.com/valheim/mods/85)) - the name of the village you're in takes the clock's spot at the top of the screen, and the clock moves down under it until you leave (see [Village Names](LOGIC.md#village-names))
 - **Creature Marker** ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/CreatureMarker/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/4342)) - it knows about the Vikings: their markers show the job under their name, leave the name out while a Viking's speech bubble shows it, and color a traveling Viking's animal as theirs rather than yours
-- **Flight of the Valkyrie** ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/FlightOfTheValkyrie/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5080)) - travelers from the Mistlands sometimes fly in on a valkyrie, who roosts on the village's roofs and stays on with the village once her traveler dies, and the Vikings shout as one flies over them (see [With Flight of the Valkyrie](LOGIC.md#with-flight-of-the-valkyrie))
 - **PlanBuild** ([Nexus Mods](https://www.nexusmods.com/valheim/mods/1125)) - the `.blueprint` files they save can go in the mod's `Blueprints` folder, and some village buildings are built from them (see [Houses, Core and Outposts](LOGIC.md#houses-core-and-outposts))
 - **Quick Fill** ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/QuickFill/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/4343)) - the Vikings fill fires, lights and smelters in one go, the way it lets you, rather than a piece at a time (see [Stack the Fire](JOBS.md#stack-the-fire))
 - **Skill Progress** ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/SkillProgress/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/4935)) - a Viking you know shows a small bar under their health bar for each skill they're training, with the skill's icon, the way Skill Progress shows yours (see [Skills](LOGIC.md#skills))
@@ -165,12 +160,12 @@ Viking Villages adds console commands for trying it out and testing it - spawnin
 
 ## Installation
 
-With a mod manager, install Viking Villages from [Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/VikingVillages/) using r2modman or the Thunderstore Mod Manager (which install BepInExPack for Valheim), or from [Nexus Mods](https://www.nexusmods.com/valheim/mods/5075) using Vortex.
+With a mod manager, install Viking Villages from [Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/VikingVillages/) using r2modman or the Thunderstore Mod Manager (which install BepInExPack for Valheim and Flight of the Valkyrie with it), or from [Nexus Mods](https://www.nexusmods.com/valheim/mods/5075) using Vortex.
 
 By hand:
 
 1. Install BepInExPack for Valheim from [Thunderstore](https://thunderstore.io/c/valheim/p/denikson/BepInExPack_Valheim/) or [Nexus Mods](https://www.nexusmods.com/valheim/mods/3605)
-2. Extract the zip into your Valheim folder, or copy `VikingVillages.dll` and its `Blueprints` folder into `BepInEx\plugins\VikingVillages`
+2. Extract the zip into your Valheim folder, or copy `VikingVillages.dll`, `FlightOfTheValkyrie.dll` and the `Blueprints` folder into `BepInEx\plugins\VikingVillages`
 
 ## Multiplayer
 
