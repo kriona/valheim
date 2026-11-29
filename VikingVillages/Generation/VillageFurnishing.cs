@@ -63,6 +63,24 @@ namespace VikingVillages
 		private static readonly int StationsDoneKey = "kriona.VikingVillages.villageStationsDone".GetStableHashCode();
 
 		/// <summary>
+		/// On a farm's generator, how many more times its village has tried to put up the stations that found no room the
+		/// first time - which can be for the ground's navmesh not being built yet just after the farm was generated, when
+		/// nearly every spot looks like one no viking could walk to
+		/// </summary>
+		private static readonly int StationRetriesKey = "kriona.VikingVillages.villageStationRetries".GetStableHashCode();
+
+		/// <summary>
+		/// How many more times a village tries its missing stations, and how long it waits between tries, in seconds
+		/// </summary>
+		private const int StationRetriesMax = 5;
+		private const float StationRetryDelay = 30f;
+
+		/// <summary>
+		/// When each village, by its generator, next tries its missing stations, in Time.time
+		/// </summary>
+		private static readonly Dictionary<ZDOID, float> stationRetryAt = new Dictionary<ZDOID, float>();
+
+		/// <summary>
 		/// On a farm's generator, that its village's crafting stations have been upgraded for its biome (see
 		/// AddUpgrades), which happens once, after it's been given its stations
 		/// </summary>
@@ -219,8 +237,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Furnishes a village's houses the first time everything across it has loaded, giving it each crafting station
-		/// it doesn't have in one of them - then, once, gives it each station it's still missing (see AddStations), so
-		/// every village has them and none appears later on, and once more, upgrades its stations for its biome (see
+		/// it doesn't have in one of them - then gives it each station it's still missing (see AddStations), so every
+		/// village has them, trying again for those that found no room a few times over the next minutes (see
+		/// RetryStations), and once more, upgrades its stations for its biome (see
 		/// AddUpgrades) - then parks its cart beside a house, once (see VillageCarts.PlaceGenerated), puts up its barrels
 		/// by the houses' other walls, once (see VillageBarrels.PlaceGenerated), puts its windmill back on its base when it
 		/// fell before the village's pieces were noted, once (see FarmMill.EnsureBuilt), and stocks its chests and
@@ -243,6 +262,11 @@ namespace VikingVillages
 			{
 				village.Zdo.Set(StationsDoneKey, true);
 				AddStations(village);
+				stationRetryAt[village.Zdo.m_uid] = Time.time + StationRetryDelay;
+			}
+			else
+			{
+				RetryStations(village);
 			}
 			if (!village.Zdo.GetBool(UpgradesDoneKey))
 			{
@@ -637,6 +661,32 @@ namespace VikingVillages
 				}
 			}
 			VillageRecords.Add(village, built);
+		}
+
+		/// <summary>
+		/// Tries again to put up the crafting stations a village is still missing (see AddStations) every
+		/// StationRetryDelay seconds, up to StationRetriesMax times - so a station that found no room as the farm was
+		/// generated, before the navmesh across its ground was built, gets put up once it is
+		/// </summary>
+		/// <param name="village">The village, whose generator this client owns, with everything across it loaded</param>
+		private static void RetryStations(Village village)
+		{
+			ZDO zdo = village.Zdo;
+			int tried = zdo.GetInt(StationRetriesKey);
+			if (tried >= StationRetriesMax || (stationRetryAt.TryGetValue(zdo.m_uid, out float at) && Time.time < at))
+			{
+				return;
+			}
+			stationRetryAt[zdo.m_uid] = Time.time + StationRetryDelay;
+			Prepare();
+			if (MissingStations(village).Count == 0)
+			{
+				zdo.Set(StationRetriesKey, StationRetriesMax);
+				return;
+			}
+			zdo.Set(StationRetriesKey, tried + 1);
+			Plugin.Log.LogInfo("Trying again to put up the stations the village at " + village.Farm.ToString("F0") + " is missing, try " + (tried + 1) + " of " + StationRetriesMax + ": " + string.Join(", ", MissingStations(village)));
+			AddStations(village);
 		}
 
 		/// <summary>
