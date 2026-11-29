@@ -723,5 +723,56 @@ namespace VikingVillages.Tests
 			Assert.False(VillageFurnishing.CountsAsWall(true, Piece.PieceCategory.BuildingWorkbench, false, 0.4f));
 			Assert.True(VillageFurnishing.CountsAsWall(true, Piece.PieceCategory.BuildingWorkbench, false, 1f));
 		}
+
+		/// <summary>
+		/// Checks that a ray out of a house's middle through its doorway stops at the door's plane - straight at it, with
+		/// the door facing either way, and from above the floor
+		/// </summary>
+		/// <param name="facingX">Which way the door faces along x</param>
+		/// <param name="fromY">How high the ray starts</param>
+		[Theory]
+		[InlineData(1f, 1f)]
+		[InlineData(-1f, 1f)]
+		[InlineData(1f, 0f)]
+		public void RayThroughDoorwayStopsAtDoor(float facingX, float fromY)
+		{
+			bool crosses = VillageFurnishing.DoorwayDistance(new Vector3(0f, fromY, 0f), new Vector3(1f, 0f, 0f), new Vector3(4f, 0.9f, 0f), new Vector3(facingX, 0f, 0f), 1f, 8f, out float distance);
+			Assert.True(crosses);
+			Assert.Equal(4f, distance, 4);
+		}
+
+		/// <summary>
+		/// Checks that a ray crossing a door's plane at a slant is measured along the ray, and crosses the doorway while
+		/// it's within the half width of the door's middle
+		/// </summary>
+		[Fact]
+		public void SlantedRayCrossesDoorwayAlongTheRay()
+		{
+			Vector3 direction = new Vector3(1f, 0f, 0.2f).normalized;
+			bool crosses = VillageFurnishing.DoorwayDistance(Vector3.zero, direction, new Vector3(4f, 0f, 0f), Vector3.right, 1f, 8f, out float distance);
+			Assert.True(crosses);
+			Assert.Equal(4f / direction.x, distance, 4);
+		}
+
+		/// <summary>
+		/// Checks that a ray passing the door's plane farther from its middle than the half width doesn't cross the
+		/// doorway
+		/// </summary>
+		[Fact]
+		public void RayPastTheDoorwayDoesNotCrossIt()
+		{
+			Assert.False(VillageFurnishing.DoorwayDistance(new Vector3(0f, 0f, 1.5f), Vector3.right, new Vector3(4f, 0f, 0f), Vector3.right, 1f, 8f, out float _));
+		}
+
+		/// <summary>
+		/// Checks that a door behind the ray, one beyond its reach and one whose plane the ray runs along never stop it
+		/// </summary>
+		[Fact]
+		public void DoorBehindOutOfReachOrAlongTheRayDoesNotStopIt()
+		{
+			Assert.False(VillageFurnishing.DoorwayDistance(Vector3.zero, Vector3.right, new Vector3(-4f, 0f, 0f), Vector3.right, 1f, 8f, out float _));
+			Assert.False(VillageFurnishing.DoorwayDistance(Vector3.zero, Vector3.right, new Vector3(9f, 0f, 0f), Vector3.right, 1f, 8f, out float _));
+			Assert.False(VillageFurnishing.DoorwayDistance(Vector3.zero, Vector3.right, new Vector3(4f, 0f, 0f), Vector3.forward, 1f, 8f, out float _));
+		}
 	}
 }

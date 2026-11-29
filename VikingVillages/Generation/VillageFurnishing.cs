@@ -214,6 +214,13 @@ namespace VikingVillages
 		private const float WallMinWidth = 1f;
 
 		/// <summary>
+		/// How far to either side of a door's middle its doorway is taken to reach when the house's walls are measured,
+		/// in meters - a wood door is about 1.2 meters wide, and reaching a little past it onto the wall around it does no harm,
+		/// since that's where the wall stands too
+		/// </summary>
+		private const float DoorLeafHalfWidth = 1f;
+
+		/// <summary>
 		/// On a farm's generator, that its village has been furnished
 		/// </summary>
 		public static readonly int FurnishedKey = "kriona.VikingVillages.villageFurnished".GetStableHashCode();
@@ -1776,9 +1783,11 @@ namespace VikingVillages
 			private FloorGrid grid;
 
 			/// <summary>
-			/// Where the house's doors stand
+			/// Where the house's doors stand, and which way each faces, level - the way its frame faces, which doesn't swing
+			/// as the door opens
 			/// </summary>
 			private readonly List<Vector3> doors = new List<Vector3>();
+			private readonly List<Vector3> doorFacings = new List<Vector3>();
 
 			/// <summary>
 			/// The cells kept clear in front of each crafting station, to use it from (see KeepFront)
@@ -1916,12 +1925,32 @@ namespace VikingVillages
 				Layout layout = new Layout();
 				layout.House = house;
 				layout.origin = middle;
+				// The doors are found first, so an open one's doorway is measured as the wall it stands in
+				layout.FindDoors();
 				if (!layout.FindWalls())
 				{
 					return(null);
 				}
 				layout.MarkCells();
 				return((layout.grid.FreeAtStart > 0) ? layout : null);
+			}
+
+			/// <summary>
+			/// Finds the house's doors - where each stands and which way it faces
+			/// </summary>
+			private void FindDoors()
+			{
+				foreach (Collider collider in Physics.OverlapSphere(House.Center, House.HalfSize + 2f, solidMask, QueryTriggerInteraction.Collide))
+				{
+					Door door = collider.GetComponentInParent<Door>();
+					if (door != null && !doors.Contains(door.transform.position))
+					{
+						doors.Add(door.transform.position);
+						Vector3 facing = door.transform.forward;
+						facing.y = 0f;
+						doorFacings.Add(facing.normalized);
+					}
+				}
 			}
 
 			/// <summary>
@@ -2018,6 +2047,15 @@ namespace VikingVillages
 						found = wall.distance;
 					}
 				}
+				// A door counts as shut, so with it swung open the grid stops at its doorway rather than reaching out of the
+				// house onto the ground in front of it
+				for (int i = 0; i < doors.Count; i++)
+				{
+					if (DoorwayDistance(from, direction, doors[i], doorFacings[i], DoorLeafHalfWidth, reach, out float distance) && distance < found)
+					{
+						found = distance;
+					}
+				}
 				return((found < float.MaxValue) ? Mathf.Max(0f, found - FitSlack) : House.HalfSize);
 			}
 
@@ -2042,14 +2080,6 @@ namespace VikingVillages
 			{
 				Dictionary<Bed, List<Vector2Int>> beds = new Dictionary<Bed, List<Vector2Int>>();
 				Dictionary<Container, List<Vector2Int>> chests = new Dictionary<Container, List<Vector2Int>>();
-				foreach (Collider collider in Physics.OverlapSphere(House.Center, House.HalfSize + 2f, solidMask, QueryTriggerInteraction.Collide))
-				{
-					Door door = collider.GetComponentInParent<Door>();
-					if (door != null && !doors.Contains(door.transform.position))
-					{
-						doors.Add(door.transform.position);
-					}
-				}
 				Vector3 halfCell = new Vector3(Cell * 0.4f, (CellCheckHeight - FloorClearance) / 2f, Cell * 0.4f);
 				for (int column = 0; column < grid.Columns; column++)
 				{
@@ -2700,6 +2730,39 @@ namespace VikingVillages
 		internal static bool CountsAsWall(bool isPiece, Piece.PieceCategory category, bool isContainer, float width)
 		{
 			return(width >= WallMinWidth && !IsFurnishing(isPiece, category, isContainer));
+		}
+
+		/// <summary>
+		/// Works out how far along a level ray it crosses a doorway - the plane a door stands in as it's shut, within a
+		/// half width of its middle - whether the door stands open or not
+		/// </summary>
+		/// <param name="from">Where the ray starts</param>
+		/// <param name="direction">Which way it goes</param>
+		/// <param name="door">Where the door's middle stands</param>
+		/// <param name="facing">Which way the door faces as it's shut</param>
+		/// <param name="halfWidth">How far to either side of the door's middle the doorway reaches, in meters</param>
+		/// <param name="reach">How far the ray reaches, in meters</param>
+		/// <param name="distance">How far along the ray it crosses the doorway, in meters</param>
+		/// <returns>False when it doesn't cross it within its reach</returns>
+		internal static bool DoorwayDistance(Vector3 from, Vector3 direction, Vector3 door, Vector3 facing, float halfWidth, float reach, out float distance)
+		{
+			distance = 0f;
+			Vector3 heading = new Vector3(direction.x, 0f, direction.z).normalized;
+			Vector3 normal = new Vector3(facing.x, 0f, facing.z).normalized;
+			float toward = Vector3.Dot(heading, normal);
+			if (Mathf.Abs(toward) < 0.0001f)
+			{
+				return(false);
+			}
+			Vector3 offset = new Vector3(door.x - from.x, 0f, door.z - from.z);
+			distance = Vector3.Dot(offset, normal) / toward;
+			if (distance <= 0f || distance > reach)
+			{
+				return(false);
+			}
+			Vector3 crossing = heading * distance - offset;
+			Vector3 along = Vector3.Cross(Vector3.up, normal);
+			return(Mathf.Abs(Vector3.Dot(crossing, along)) <= halfWidth);
 		}
 
 		/// <summary>
