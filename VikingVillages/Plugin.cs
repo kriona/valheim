@@ -104,6 +104,7 @@ namespace VikingVillages
 			VillageJoker.Update();
 			PortalArrivals.Update();
 			VikingInventory.Update();
+			VillageTradeWindow.UpdateKey();
 			ValkyrieSighting.Update();
 			VikingConcernSpeech.Update();
 			VillageArea.Update();

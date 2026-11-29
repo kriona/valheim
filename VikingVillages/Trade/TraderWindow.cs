@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using static VikingVillages.TradeWindowParts;
 
 namespace VikingVillages
 {
@@ -339,78 +340,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Stretches a part over its parent, with margins
-		/// </summary>
-		/// <param name="rect">The part</param>
-		/// <param name="left">The left margin</param>
-		/// <param name="bottom">The bottom margin</param>
-		/// <param name="right">The right margin</param>
-		/// <param name="top">The top margin</param>
-		private static void Fill(RectTransform rect, float left, float bottom, float right, float top)
-		{
-			rect.anchorMin = Vector2.zero;
-			rect.anchorMax = Vector2.one;
-			rect.pivot = new Vector2(0.5f, 0.5f);
-			rect.offsetMin = new Vector2(left, bottom);
-			rect.offsetMax = new Vector2(-right, -top);
-		}
-
-		/// <summary>
-		/// Pins a part to a point of its parent, at an offset and a size
-		/// </summary>
-		/// <param name="rect">The part</param>
-		/// <param name="point">The point, as a share of the parent's size, which is also the part's own pivot</param>
-		/// <param name="offset">How far from the point</param>
-		/// <param name="size">Its size</param>
-		private static void Place(RectTransform rect, Vector2 point, Vector2 offset, Vector2 size)
-		{
-			rect.anchorMin = point;
-			rect.anchorMax = point;
-			rect.pivot = point;
-			rect.anchoredPosition = offset;
-			rect.sizeDelta = size;
-		}
-
-		/// <summary>
-		/// Finds a component on a part of a hierarchy by the part's name
-		/// </summary>
-		/// <typeparam name="T">The component's type</typeparam>
-		/// <param name="root">The hierarchy</param>
-		/// <param name="name">The part's name</param>
-		/// <returns>The component, or null</returns>
-		private static T Child<T>(Transform root, string name) where T : Component
-		{
-			Transform found = Utils.FindChild(root, name);
-			return((found != null) ? found.GetComponent<T>() : null);
-		}
-
-		/// <summary>
-		/// Makes a button from a copy of the store's buy button - its gamepad binding and the store's own action taken off
+		/// Makes a button from a copy of the store's buy button (see TradeWindowParts.MakeButton)
 		/// </summary>
 		/// <param name="parent">Where it goes</param>
 		/// <param name="label">What it says</param>
 		/// <returns>The button</returns>
 		private Button MakeButton(Transform parent, string label)
 		{
-			GameObject made = Object.Instantiate(buttonTemplate, parent);
-			made.SetActive(true);
-			foreach (UIGamePad pad in made.GetComponentsInChildren<UIGamePad>(true))
-			{
-				Object.Destroy(pad);
-			}
-			Transform hint = Utils.FindChild(made.transform, "gamepad_hint");
-			if (hint != null)
-			{
-				Object.Destroy(hint.gameObject);
-			}
-			TMP_Text text = Child<TMP_Text>(made.transform, "Text");
-			if (text != null)
-			{
-				text.text = label;
-			}
-			Button button = made.GetComponent<Button>();
-			button.onClick = new Button.ButtonClickedEvent();
-			return(button);
+			return(TradeWindowParts.MakeButton(buttonTemplate, parent, label));
 		}
 
 		/// <summary>
@@ -704,32 +641,6 @@ namespace VikingVillages
 			row.Price = MakeText(body.transform, priceTemplate, TextAlignmentOptions.MidlineRight);
 			Place((RectTransform)row.Price.transform, new Vector2(1f, 0.5f), new Vector2(-26f, 0f), new Vector2(48f, RowHeight - 16f));
 			row.Price.text = ((row.Map != null) ? row.Map.Price : row.Ware.Price).ToString();
-		}
-
-		/// <summary>
-		/// Makes a text part like one of the store's
-		/// </summary>
-		/// <param name="parent">Where it goes</param>
-		/// <param name="template">The store's text it looks like, or null</param>
-		/// <param name="alignment">How it's aligned</param>
-		/// <returns>The text</returns>
-		private static TMP_Text MakeText(Transform parent, TMP_Text template, TextAlignmentOptions alignment)
-		{
-			GameObject part = new GameObject("Text", typeof(RectTransform));
-			part.transform.SetParent(parent, false);
-			TextMeshProUGUI text = part.AddComponent<TextMeshProUGUI>();
-			if (template != null)
-			{
-				text.font = template.font;
-				text.fontSize = template.fontSize;
-				text.color = template.color;
-			}
-			text.alignment = alignment;
-			text.textWrappingMode = TextWrappingModes.NoWrap;
-			text.overflowMode = TextOverflowModes.Ellipsis;
-			text.raycastTarget = false;
-			text.richText = true;
-			return(text);
 		}
 
 		/// <summary>

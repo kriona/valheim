@@ -40,6 +40,7 @@ This mod is BEEFY, so I expect there to be bugs. If you have a GitHub account, p
 
 - One in every five of a village's Vikings is a peaceful villager, dressed in their biome's tunics, dresses and hats rather than armor, who carries only a knife and is better at farming, cooking, crafting and fishing than the rest (see [NPC Vikings](LOGIC.md#npc-vikings) and [PROGRESSION.md](PROGRESSION.md#npc-vikings))
 - They see to the village's chores first - cooking, repairs, loot, paths, wood and the smelters - leaving the PC Vikings free to fight, keep watch and adventure (see [Leaving Chores to NPC Vikings](JOBS.md#leaving-chores-to-npc-vikings))
+- Trade with them for their village - buy what it has to spare, and sell it what it needs, as far as its coins go (see [Trading With NPC Vikings](LOGIC.md#trading-with-npc-vikings))
 - They run inside from danger, only fighting back with their knife when they're caught, and a raid or the night watch's alarm gets them up to shelter indoors until it has passed (see [Shelter](JOBS.md#shelter))
 - They go foraging, find bees and trade with the traders, and the PC Vikings get the village's circlets, strength belts and pockets first (see [QUESTS.md](QUESTS.md))
 
@@ -78,6 +79,7 @@ This mod is BEEFY, so I expect there to be bugs. If you have a GitHub account, p
 | E | A PC or NPC Viking | Talk to them |
 | Shift+E | A PC or NPC Viking | Rename them |
 | I | A PC or NPC Viking | Open their inventory |
+| T | An NPC Viking | Trade with them for their village |
 | I | A village's bonfire or campfire | Show the village's stock |
 | N | A village's bonfire or campfire | Rename the village |
 | V | A village's bonfire or campfire | Show or hide the village's rings |

@@ -856,6 +856,17 @@ Their talks, under the health bar for 6 s a line, each speaking in turn:
 | Two of the village's Vikings, while a merchant is there - 40% of their talks | "A merchant has come to {village}!"<br>"I saw. {merchant}, from {home}."<br><br>"Have you seen {merchant}'s wares?"<br>"I have. Fair prices, too."<br><br>"{guard} watches that cart like a dragon over its gold."<br>"Best not get too close, then."<br><br>"Did you sell anything to {merchant}?"<br>"Some old trophies. Got good coins for them." | PC, NPC |
 | Two of the village's Vikings, in the 2 game days after a merchant left - 40% of their talks | "I wonder where {merchant} went next."<br>"Wherever there's coin to be made."<br><br>"We could use another visit from {merchant}."<br>"I spent all my coins last time." | PC, NPC |
 
+## Trading With NPC Vikings
+
+When you press T at an NPC Viking to trade with them for their village (see [Trading With NPC Vikings](LOGIC.md#trading-with-npc-vikings)), they say a word as the trade opens, or tell you why they won't trade. A stranger greets you as a stranger in place of the word. In a fight, swimming or asleep, they answer the way they do when you talk to them, and at a story by the fire they hush you.
+
+| When | Seen within | Lines | Who |
+|---|---|---|---|
+| The trade opens, knowing you | 20 m, 6 s | "Have a look - it's what the village can spare."<br>"We've a few things to trade, and a few we need."<br>"Coins are welcome here. So is a fair trade."<br>"Trade's a fine thing between neighbors. What'll it be?" | NPC |
+| The village has nothing for sale and wants nothing it can pay for | 20 m, 6 s | "We've nothing to spare, and nothing we need just now."<br>"Nothing to trade today, I'm afraid. Come back another time."<br>"The village has all it needs, and nothing more to sell."<br>"Our chests are only just full enough for us. Try again another day." | NPC |
+| There's danger about - a raid on the village, they're alerted, or an enemy within 20 m of them | 20 m, 6 s | "Not now! There's danger about."<br>"Trade can wait until it's safe!" | NPC |
+| They have no village to trade for - on the road, or their village disbanded | 20 m, 6 s | "I've no village to trade for."<br>"Trade? All I have is what I carry, and I need every bit of it." | NPC |
+
 ## Haldor, Hildir and the Dvergr
 
 The game's own traders and the Dvergr have a few lines about the Vikings and their villages, mixed in with their own - said in their own speech bubbles, when they greet you and now and then as you stand near. A Dvergr Viking doesn't say the Dvergr's.

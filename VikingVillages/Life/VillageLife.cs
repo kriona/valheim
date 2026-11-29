@@ -1918,6 +1918,7 @@ namespace VikingVillages
 				nview.Register<ZDOID, bool>(NamingRpc, RPC_Naming);
 				nview.Register<ZDOID, string, ZPackage>(PlayerEmotes.EmoteRpc, RPC_Emote);
 				RegisterMerchantRpcs();
+				RegisterPlayerTradeRpcs();
 			}
 			All.Add(this);
 		}

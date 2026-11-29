@@ -189,23 +189,15 @@ namespace VikingVillages
 		/// <returns>What it fetches</returns>
 		private List<Fetch> SurplusFetches(List<Container> chests, Dictionary<string, TraderTrade.Ware> wares)
 		{
-			Dictionary<string, int> held = new Dictionary<string, int>();
-			foreach (Container chest in chests)
-			{
-				foreach (ItemDrop.ItemData item in chest.GetInventory().GetAllItems())
-				{
-					string prefab = ((item.m_dropPrefab != null) ? item.m_dropPrefab.name : "");
-					if (wares.TryGetValue(prefab, out TraderTrade.Ware ware) && !KeepsAlways(ware) && item.m_quality <= 1)
-					{
-						held[prefab] = (held.TryGetValue(prefab, out int count) ? count : 0) + item.m_stack;
-					}
-				}
-			}
 			List<Fetch> fetches = new List<Fetch>();
 			float room = body.GetMaxCarryWeight() - humanoid.GetInventory().GetTotalWeight();
-			foreach (KeyValuePair<string, int> pair in held)
+			foreach (KeyValuePair<string, int> pair in HeldWares(chests, wares))
 			{
 				TraderTrade.Ware ware = wares[pair.Key];
+				if (KeepsAlways(ware))
+				{
+					continue;
+				}
 				bool trophy = (ware.Item.m_shared.m_itemType == ItemDrop.ItemData.ItemType.Trophy);
 				int sets = TraderVillage.SurplusSets(pair.Value, TraderVillage.Kept(pair.Key, trophy, ware.Item.m_shared.m_maxStackSize), ware.Set);
 				float setWeight = ware.Set * ware.Item.m_shared.m_weight;
@@ -320,7 +312,8 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="chests">The village's chests the viking may use</param>
 		/// <param name="wares">What the merchant trades, by prefab</param>
-		/// <param name="stock">What the merchant has, by prefab</param>
+		/// <param name="stock">What the merchant has, by prefab, or null to want as much as the village needs, for a player
+		/// to sell it (see PlayerTradeOffer)</param>
 		/// <returns>The wants</returns>
 		private List<TraderVillage.Want> TradeWants(List<Container> chests, Dictionary<string, TraderTrade.Ware> wares, Dictionary<string, int> stock)
 		{
@@ -459,7 +452,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="wants">The wants</param>
 		/// <param name="wares">What the merchant trades, by prefab</param>
-		/// <param name="stock">What the merchant has, by prefab</param>
+		/// <param name="stock">What the merchant has, by prefab, or null for as many sets as it takes</param>
 		/// <param name="prefab">The item's prefab</param>
 		/// <param name="count">How many of it the village wants</param>
 		/// <returns>True when it was added</returns>
@@ -469,8 +462,12 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			int has = (stock.TryGetValue(prefab, out int held) ? held : 0);
-			int sets = Mathf.Min(Mathf.CeilToInt(count / (float)ware.Set), has / ware.Set);
+			int sets = Mathf.CeilToInt(count / (float)ware.Set);
+			if (stock != null)
+			{
+				int has = (stock.TryGetValue(prefab, out int held) ? held : 0);
+				sets = Mathf.Min(sets, has / ware.Set);
+			}
 			if (sets <= 0)
 			{
 				return(false);

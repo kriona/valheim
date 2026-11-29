@@ -423,9 +423,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Puts the viking's name and the keys to talk to it, name it and open its inventory ahead of the game's hover
-		/// text, when the local player isn't its enemy - only the key to talk to a traveler, which can't be named and
-		/// keeps its pack to itself. In debug mode, the key to open its inventory shows whatever it thinks of the player
+		/// Puts the viking's name and the keys to talk to it, name it, trade with it, for an NPC viking (see
+		/// VillageTradeWindow), and open its inventory ahead of the game's hover text, when the local player isn't its
+		/// enemy - only the key to talk to a traveler, which can't be named and keeps its pack to itself. In debug mode, the key to open its inventory shows whatever it thinks of the player
 		/// (see VikingInventory.MayOpen)
 		/// </summary>
 		/// <param name="text">The game's hover text</param>
@@ -445,6 +445,11 @@ namespace VikingVillages
 				if (!own.IsTraveler() && VikingNames.CanName())
 				{
 					lines += "\n" + VillageArea.AltUsePrompt("Name");
+				}
+				string trade = VillageTradeWindow.Prompt(own);
+				if (trade.Length > 0)
+				{
+					lines += "\n" + trade;
 				}
 			}
 			else if (inventory.Length > 0)
