@@ -623,7 +623,7 @@ With no work, a Viking picks one of these at random, by weight among those they 
 | Get rested again | 15 | Not rested, before 0.6 of the day, no rain at all, and the village has a gathering fire |
 | Hunt | 15, or 60 while the chests hold fewer than three foods for each Viking | Not below three quarters of their health, prey to hunt, and fewer hunting than one for every 5 Vikings |
 | [Slaughter](#slaughter) | 60 | The chests hold fewer than three foods for each Viking, no wild prey about that drops food for the village's hunters, livestock that does, not below three quarters of their health, and fewer hunting than one for every 5 Vikings |
-| Train | 15 | A PC Viking of the village, not a visitor, the village's training dummy standing, it isn't raining, not below three quarters of their health, they haven't trained in the last 10 minutes, and no other Viking is training |
+| Train | 15 | A PC Viking of the village, not a visitor, with a melee weapon, the village's training dummy standing, it isn't raining, not below three quarters of their health, they haven't trained in the last 10 minutes, and no other Viking is training |
 | Stroll | 40 | It isn't raining |
 | Stand about | 25 | Always |
 
@@ -709,7 +709,7 @@ Not rested, before 0.6 of the day, with no rain at all - the Swamp's own include
 
 ### Train
 
-In a village with a training circle (see [Training](LOGIC.md#training) in LOGIC.md), a PC Viking walks to 1.5 meters in front of its dummy and spars with it for 3 minutes, their weapon drawn - the best melee weapon they'd fight it with, beside their shield. They swing at it whenever their last swing is done, 0.4-1.5 seconds apart, each hit raising that weapon's skill the way yours rises, and the dummy swings back with its feeble blows, which they raise their shield against the way they do an enemy's, each block raising their Blocking. Its blows don't count as a fight - nobody comes to help, and they keep training. Knocked more than 2.5 meters from it, they walk back in front of it. They stop at dusk, below three quarters of their health, or when the dummy is destroyed, and don't train again for 10 minutes.
+In a village with a training circle (see [Training](LOGIC.md#training) in LOGIC.md), a PC Viking with a melee weapon - not only a bow - walks to 1.5 meters in front of its dummy and spars with it for 3 minutes, their weapon drawn - the best melee weapon they'd fight it with, beside their shield. They swing at it whenever their last swing is done, 0.4-1.5 seconds apart, each hit raising that weapon's skill the way yours rises, and the dummy swings back with its feeble blows, which they raise their shield against the way they do an enemy's, each block raising their Blocking. Its blows don't count as a fight - nobody comes to help, and they keep training. Knocked more than 2.5 meters from it, they walk back in front of it. They stop at dusk, below three quarters of their health, or when the dummy is destroyed, and don't train again for 10 minutes.
 
 ### Stroll
 

@@ -188,12 +188,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Has the viking train on the village's training dummy, however lately it last trained
+		/// Has the viking train on the village's training dummy, however lately it last trained, when it has a melee weapon
+		/// to train with
 		/// </summary>
-		/// <returns>The job, or null when the village has no dummy standing</returns>
+		/// <returns>The job, or null when the village has no dummy standing or the viking has no melee weapon</returns>
 		private Job ForcedTrain()
 		{
-			Character dummy = VillageTraining.DummyOf(village);
+			Character dummy = ((viking != null && viking.HasSparringWeapon()) ? VillageTraining.DummyOf(village) : null);
 			return((dummy != null) ? new TrainJob(this, dummy) : null);
 		}
 	}

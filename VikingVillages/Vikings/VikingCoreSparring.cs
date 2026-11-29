@@ -27,6 +27,16 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
+		/// Checks whether the viking has a melee weapon to spar with a training dummy - one with only a bow, or none, has
+		/// nothing to train hand to hand
+		/// </summary>
+		/// <returns>True when it has</returns>
+		public bool HasSparringWeapon()
+		{
+			return(GetData() != null && BestWeapon(true) != null);
+		}
+
+		/// <summary>
 		/// Has a PC viking sparring with a training dummy watch it for its blows to block
 		/// </summary>
 		/// <param name="target">Set to the dummy, or left as it is when it isn't sparring</param>
