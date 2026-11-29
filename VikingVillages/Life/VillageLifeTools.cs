@@ -64,19 +64,21 @@ namespace VikingVillages
 		private static int KeptStacks(ItemDrop.ItemData item)
 		{
 			bool trophy = (item.m_shared.m_itemType == ItemDrop.ItemData.ItemType.Trophy);
-			return(StacksKeptFor(trophy, !trophy && IsPickaxe(item), !trophy && IsAxe(item)));
+			return(StacksKeptFor(trophy, !trophy && IsPickaxe(item), !trophy && IsAxe(item), !trophy && IsGear(item)));
 		}
 
 		/// <summary>
 		/// Works out how many stacks the village's chests keep of something the vikings don't use themselves - TrophyStacks
-		/// of a trophy, as many axes and pickaxes as the village keeps, each its own stack, and VillageStacksMax of
-		/// anything else
+		/// of a trophy, as many axes and pickaxes as the village keeps, each its own stack, every piece of other gear -
+		/// armor, a shield, a weapon, a trinket or a utility item like a strength belt - while the chests have room, for
+		/// a viking who takes it up later, and VillageStacksMax of anything else
 		/// </summary>
 		/// <param name="trophy">Whether it's a trophy</param>
 		/// <param name="pickaxe">Whether it's a pickaxe</param>
 		/// <param name="axe">Whether it's an axe</param>
+		/// <param name="gear">Whether it's gear a viking could take up (see IsGear)</param>
 		/// <returns>How many stacks</returns>
-		internal static int StacksKeptFor(bool trophy, bool pickaxe, bool axe)
+		internal static int StacksKeptFor(bool trophy, bool pickaxe, bool axe, bool gear)
 		{
 			if (trophy)
 			{
@@ -86,7 +88,11 @@ namespace VikingVillages
 			{
 				return(PickaxesWanted);
 			}
-			return(axe ? AxesWanted : VillageStacksMax);
+			if (axe)
+			{
+				return(AxesWanted);
+			}
+			return(gear ? int.MaxValue : VillageStacksMax);
 		}
 
 		/// <summary>
@@ -124,7 +130,9 @@ namespace VikingVillages
 		/// <returns>How many more, never less than none</returns>
 		internal static int KeepRoomFor(int held, int stacksKept, int maxStack)
 		{
-			return(Mathf.Max(0, stacksKept * Mathf.Max(1, maxStack) - held));
+			// Gear is kept without limit, as int.MaxValue stacks, which would overflow multiplied out
+			long room = (long)stacksKept * Mathf.Max(1, maxStack) - held;
+			return((int)System.Math.Min(int.MaxValue, System.Math.Max(0L, room)));
 		}
 
 		/// <summary>

@@ -170,7 +170,8 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Walks to the nearest chest with room for what it carries, opens it and puts it in - leaving a chest it
-			/// can't get to alone and trying another. Something the vikings don't use that no chest takes, because the
+			/// can't get to alone and trying another. Ammo no chest takes goes to the village's archers whose bows shoot
+			/// it, as spares (see GiveSpareAmmo). Something the vikings don't use that no chest takes, because the
 			/// chests hold enough of it, it carries out of the village and drops on the village's pile there instead (see
 			/// FindDumpSpot) - holding on to it while there's nowhere to drop it, for DumpGiveUpTime seconds before it
 			/// puts it down where it stands - and anything else no chest has room for it puts down where it stands
@@ -198,6 +199,11 @@ namespace VikingVillages
 						if (KindOf(carried) != StoreKind.Other)
 						{
 							life.PutDownLoot(false, "no chest has room for it");
+							return(life.CarriedLoot() == null);
+						}
+						// Ammo the village's archers shoot they carry as spares, and only what's past that is thrown away
+						if (life.GiveSpareAmmo(carried))
+						{
 							return(life.CarriedLoot() == null);
 						}
 						if (!life.MayLeave())

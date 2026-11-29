@@ -299,10 +299,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether an object is loot the viking puts away - an item at rest that has lain on the ground for
 		/// DropSettle, or LootSettle for one a player dropped outside ghost mode, so what a player just put down is left a
-		/// while, and not a
-		/// fish, ammo, which
-		/// the viking would shoot, food set out as a piece, one a viking dropped outside the village because the chests
-		/// hold enough of it, or feed a viking put down for the village's hens (see FeedJob)
+		/// while, and not a fish, food set out as a piece, one a viking dropped outside the village because the chests
+		/// hold enough of it, or feed a viking put down for the village's hens (see FeedJob). Arrows and bolts that
+		/// dropped where they landed are loot like the rest, put away for the village's archers
 		/// </summary>
 		/// <param name="view">The object</param>
 		/// <returns>True when it is</returns>
@@ -314,11 +313,6 @@ namespace VikingVillages
 			}
 			ItemDrop drop = view.GetComponent<ItemDrop>();
 			if (drop == null || drop.m_itemData == null || drop.m_itemData.m_shared == null || drop.IsPiece() || view.GetComponent<Fish>() != null)
-			{
-				return(false);
-			}
-			ItemDrop.ItemData.ItemType type = drop.m_itemData.m_shared.m_itemType;
-			if (type == ItemDrop.ItemData.ItemType.Ammo || type == ItemDrop.ItemData.ItemType.AmmoNonEquipable)
 			{
 				return(false);
 			}
@@ -517,6 +511,165 @@ namespace VikingVillages
 			chest.GetInventory().RemoveItem(item);
 			TakeUpGear();
 			return(true);
+		}
+
+		/// <summary>
+		/// How many full stacks of ammo for its bow a viking carries at most, counting the spares it takes when no chest
+		/// has room for them (see GiveSpareAmmo)
+		/// </summary>
+		private const int SpareAmmoStacks = 3;
+
+		/// <summary>
+		/// Hands ammo the viking carries as loot, when no chest has room for it, to the village's vikings whose bows shoot
+		/// it, so it isn't thrown away - the viking itself first, then the others this client runs, those with the least
+		/// ammo for their bows first - each carrying it as its own up to SpareAmmoStacks full stacks of its bow's ammo in
+		/// all, as far as its inventory and the weight it can carry go, and readying its best arrows
+		/// </summary>
+		/// <param name="loot">The ammo, carried as loot</param>
+		/// <returns>True when any of it was handed out</returns>
+		private bool GiveSpareAmmo(ItemDrop.ItemData loot)
+		{
+			ItemDrop.ItemData.ItemType type = loot.m_shared.m_itemType;
+			if (village == null || (type != ItemDrop.ItemData.ItemType.Ammo && type != ItemDrop.ItemData.ItemType.AmmoNonEquipable) || string.IsNullOrEmpty(loot.m_shared.m_ammoType))
+			{
+				return(false);
+			}
+			string ammoType = loot.m_shared.m_ammoType;
+			List<VillageLife> archers = new List<VillageLife>();
+			foreach (VillageLife other in All)
+			{
+				if (other.village == village && other.nview != null && other.nview.IsValid() && other.nview.IsOwner() && other.humanoid != null && !other.humanoid.IsDead() && !other.IsTraveler() && other.BowAmmo() == ammoType)
+				{
+					archers.Add(other);
+				}
+			}
+			archers.Sort((VillageLife a, VillageLife b) => ((a == this) != (b == this)) ? ((a == this) ? -1 : 1) : a.OwnAmmo(ammoType).CompareTo(b.OwnAmmo(ammoType)));
+			int maxStack = Mathf.Max(1, loot.m_shared.m_maxStackSize);
+			int given = 0;
+			foreach (VillageLife archer in archers)
+			{
+				if (loot.m_stack <= 0)
+				{
+					break;
+				}
+				int amount = Mathf.Min(loot.m_stack, SpareAmmoStacks * maxStack - archer.OwnAmmo(ammoType));
+				// What the viking keeps for itself it already carries, so only another's load is weighed
+				if (archer != this)
+				{
+					amount = Mathf.Min(amount, archer.WeightRoom(loot));
+				}
+				// Keeping all of it, the viking's carried stack becomes its own where it lies
+				if (archer == this && amount >= loot.m_stack)
+				{
+					loot.m_customData.Remove(VikingItems.CarryKey);
+					NoteSpareAmmo(archer, loot, loot.m_stack);
+					humanoid.GetInventory().Changed();
+					return(true);
+				}
+				int placed = archer.TakeAsOwn(loot, amount);
+				if (placed <= 0)
+				{
+					continue;
+				}
+				loot.m_stack -= placed;
+				given += placed;
+				NoteSpareAmmo(archer, loot, placed);
+			}
+			if (given <= 0)
+			{
+				return(false);
+			}
+			Inventory inventory = humanoid.GetInventory();
+			if (loot.m_stack <= 0)
+			{
+				inventory.RemoveItem(loot);
+			}
+			inventory.Changed();
+			return(true);
+		}
+
+		/// <summary>
+		/// Has an archer ready its best arrows once it has taken spare ammo, and logs it
+		/// </summary>
+		/// <param name="archer">The archer</param>
+		/// <param name="ammo">The ammo</param>
+		/// <param name="count">How many it took</param>
+		private void NoteSpareAmmo(VillageLife archer, ItemDrop.ItemData ammo, int count)
+		{
+			archer.ReadyBestArrows();
+			TestLog.Count("Spare ammo carried", TestLog.ItemName(ammo), count);
+			Plugin.Log.LogInfo(archer.LogName() + " carries " + count + " " + Localization.instance.Localize(ammo.m_shared.m_name) + " as spares" + ((archer != this) ? ", from " + LogName() : "") + " - no chest has room for them");
+		}
+
+		/// <summary>
+		/// Counts the ammo of a type the viking carries as its own - not as loot or a prop - silver arrows included
+		/// </summary>
+		/// <param name="ammoType">The ammo type</param>
+		/// <returns>How many</returns>
+		private int OwnAmmo(string ammoType)
+		{
+			int count = 0;
+			foreach (ItemDrop.ItemData item in humanoid.GetInventory().GetAllItems())
+			{
+				ItemDrop.ItemData.ItemType type = item.m_shared.m_itemType;
+				if ((type == ItemDrop.ItemData.ItemType.Ammo || type == ItemDrop.ItemData.ItemType.AmmoNonEquipable) && item.m_shared.m_ammoType == ammoType && !VikingItems.IsCarried(item) && !VikingItems.IsProp(item))
+				{
+					count += item.m_stack;
+				}
+			}
+			return(count);
+		}
+
+		/// <summary>
+		/// Puts items in the viking's inventory as its own - onto its own stacks of the item first, then into empty slots,
+		/// never onto what it carries as loot or wood
+		/// </summary>
+		/// <param name="template">The item, whose stack is ignored</param>
+		/// <param name="amount">How many</param>
+		/// <returns>How many it had room for</returns>
+		private int TakeAsOwn(ItemDrop.ItemData template, int amount)
+		{
+			if (amount <= 0)
+			{
+				return(0);
+			}
+			Inventory inventory = humanoid.GetInventory();
+			int maxStack = Mathf.Max(1, template.m_shared.m_maxStackSize);
+			int placed = 0;
+			foreach (ItemDrop.ItemData item in inventory.GetAllItems())
+			{
+				if (placed >= amount)
+				{
+					break;
+				}
+				bool same = (!VikingItems.IsCarried(item) && !VikingItems.IsProp(item) && item.m_shared.m_name == template.m_shared.m_name && item.m_quality == template.m_quality && item.m_variant == template.m_variant && item.m_worldLevel == template.m_worldLevel);
+				if (same && item.m_stack < maxStack)
+				{
+					int added = Mathf.Min(amount - placed, maxStack - item.m_stack);
+					item.m_stack += added;
+					placed += added;
+				}
+			}
+			while (placed < amount)
+			{
+				Vector2i slot = inventory.FindEmptySlot(false);
+				if (slot.x < 0)
+				{
+					break;
+				}
+				ItemDrop.ItemData copy = template.Clone();
+				copy.m_stack = Mathf.Min(amount - placed, maxStack);
+				copy.m_gridPos = slot;
+				copy.m_equipped = false;
+				copy.m_customData.Remove(VikingItems.CarryKey);
+				inventory.m_inventory.Add(copy);
+				placed += copy.m_stack;
+			}
+			if (placed > 0)
+			{
+				inventory.Changed();
+			}
+			return(placed);
 		}
 
 		/// <summary>

@@ -141,7 +141,7 @@ They keep their chests tidy:
 
 - Each chest keeps a slot free for wood until it holds some, and one for food until it holds some
 - Wood fills at most half of a chest's slots
-- Anything else only tops up its stacks, or goes in as a new stack when the chest has none of it and the village's chests hold fewer than 2 stacks of it. They keep 3 axes and 4 pickaxes
+- Anything else only tops up its stacks, or goes in as a new stack when the chest has none of it and the village's chests hold fewer than 2 stacks of it. They keep 3 axes and 4 pickaxes, and every piece of other gear - armor, shields, weapons, trinkets and belts - while the chests have room, for a Viking who takes it up later
 - What doesn't fit anywhere is dropped outside the village to despawn, on the village's pile - see [Put away loot](#put-away-loot)
 
 ### Wood
@@ -412,6 +412,7 @@ In freezing weather, unless their gear resists frost, they sit in the warmth of 
 Loot they carry goes to the chest that takes it best - one whose part-stacks take all of it, then one with a part-stack, then one that has some, then the nearest. With no chest with room:
 
 - Wood or food is put down where they stand
+- Arrows or bolts go to the village's Vikings whose bow or crossbow shoots them, as spares - the Viking carrying them first, then those with the least ammo for their bow - each carrying up to 3 full stacks of their bow's ammo in all, as far as their pack and the weight they can carry go, and readying their best. Only what's left over once every one of them has 3 stacks is carried out of the village, as below
 - Anything else is carried out of the village and dropped there to despawn, marked so no Viking puts it away again - on the village's pile, beside what its Vikings dropped outside before while any of it is still there, or else 3-50 meters past its edge. Either way it's at least 3 meters from any of your bases, with no enemy within 50 meters. In a village they can't leave yet, or with nowhere to drop it - an enemy by the pile, say - they hold on to it and try again 15 seconds later, and after 3 minutes with nowhere to drop it, put it down where they stand
 
 Better gear among it is put on at once.
@@ -420,7 +421,7 @@ Loot comes ahead of cooking, so it doesn't lie about while the cooks are busy. D
 
 ### Pick Up Loot
 
-An item that's come to rest within 10 meters past the village's edge - and lain there 2 seconds, or 30 for one a player dropped - is picked up when a chest has room for it, or it's something the Vikings don't use and they can carry it out. Not arrows, bolts, fish, food set out as a piece, or what a Viking dropped outside. They take as much as they can carry, then the next within 15 meters, then put it away.
+An item that's come to rest within 10 meters past the village's edge - and lain there 2 seconds, or 30 for one a player dropped - is picked up when a chest has room for it, or it's something the Vikings don't use and they can carry it out. Arrows and bolts that dropped where they landed are picked up too, and put away for the village's archers - not fish, food set out as a piece, or what a Viking dropped outside. They take as much as they can carry, then the next within 15 meters, then put it away.
 
 For 2 minutes after a fight, picking up loot also comes before standing about, strolling, petting a boar, talking, gathering at the fire and resting for the night - and before repairing, rebuilding, stacking the fire, stocking wood, crafting arrows and repairing gear, which the Viking drops for it - going on through dusk and night. Not for a Viking below three quarters of their health or keeping watch.
 

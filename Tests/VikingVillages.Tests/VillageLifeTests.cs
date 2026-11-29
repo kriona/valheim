@@ -1232,16 +1232,27 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that the village keeps one stack of each trophy, as many axes and pickaxes as it wants, and two stacks
-		/// of anything else its vikings don't use
+		/// Checks that the village keeps one stack of each trophy, as many axes and pickaxes as it wants, every piece of
+		/// other gear, and two stacks of anything else its vikings don't use
 		/// </summary>
 		[Fact]
 		public void KeepsOneStackOfATrophy()
 		{
-			Assert.Equal(1, VillageLife.StacksKeptFor(true, false, false));
-			Assert.Equal(VillageLife.PickaxesWanted, VillageLife.StacksKeptFor(false, true, false));
-			Assert.Equal(VillageLife.AxesWanted, VillageLife.StacksKeptFor(false, false, true));
-			Assert.Equal(2, VillageLife.StacksKeptFor(false, false, false));
+			Assert.Equal(1, VillageLife.StacksKeptFor(true, false, false, false));
+			Assert.Equal(VillageLife.PickaxesWanted, VillageLife.StacksKeptFor(false, true, false, true));
+			Assert.Equal(VillageLife.AxesWanted, VillageLife.StacksKeptFor(false, false, true, true));
+			Assert.Equal(int.MaxValue, VillageLife.StacksKeptFor(false, false, false, true));
+			Assert.Equal(2, VillageLife.StacksKeptFor(false, false, false, false));
+		}
+
+		/// <summary>
+		/// Checks that gear, kept without limit, leaves room for as much more as could come
+		/// </summary>
+		[Fact]
+		public void KeepsRoomForAnyGear()
+		{
+			Assert.Equal(int.MaxValue - 5, VillageLife.KeepRoomFor(5, int.MaxValue, 1));
+			Assert.Equal(int.MaxValue, VillageLife.KeepRoomFor(5, int.MaxValue, 50));
 		}
 
 		/// <summary>
