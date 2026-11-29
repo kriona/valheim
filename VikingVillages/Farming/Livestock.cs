@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using BepInEx.Configuration;
 using UnityEngine;
 
 namespace VikingVillages
@@ -10,11 +11,22 @@ namespace VikingVillages
 	/// good, the way its crops are picked (see CropUse)
 	/// </summary>
 	/// <remarks>
-	/// Only animals the game can tame are kept. Lox and Asksvin are penned in with stone, and bigger pens hold them and
-	/// moose
+	/// Lox and Asksvin are penned in with stone, and bigger pens hold them and moose. Deer, hares and seals can't be
+	/// tamed the way the rest can, so they're kept calm instead (see Settle and VikingCalmLivestockPatch), and only while
+	/// the UntameableLivestock setting is on, and seals are only kept by the water
 	/// </remarks>
 	internal static class Livestock
 	{
+		/// <summary>
+		/// The setting for whether villages keep the animals the game can't tame
+		/// </summary>
+		public static ConfigEntry<bool> Untameable;
+
+		/// <summary>
+		/// How far a calm animal wanders from where it spawned, and how often it moves, in meters and seconds
+		/// </summary>
+		private const float CalmRange = 3f;
+		private const float CalmInterval = 10f;
 		/// <summary>
 		/// On a pen's spawner the mod built, the prefab name of the animal it spawns
 		/// </summary>
@@ -27,7 +39,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// An animal a village can keep - its prefab, the biome it comes from by VikingGear's order, whether it takes a
-		/// big pen, whether it's penned in with stone, and how many a pen keeps
+		/// big pen, whether it's penned in with stone, how many a pen keeps, whether it's kept calm since the game can't
+		/// tame it, and whether it's only kept by the water
 		/// </summary>
 		internal sealed class Animal
 		{
@@ -36,6 +49,8 @@ namespace VikingVillages
 			public bool Big;
 			public bool Stone;
 			public int Count = 2;
+			public bool Calm;
+			public bool ByWater;
 		}
 
 		/// <summary>
@@ -44,11 +59,14 @@ namespace VikingVillages
 		internal static readonly Animal[] All =
 		{
 			new Animal { Prefab = "Boar", Biome = ResourceBook.Meadows },
+			new Animal { Prefab = "Deer", Biome = ResourceBook.Meadows, Calm = true },
 			new Animal { Prefab = "Wolf", Biome = ResourceBook.Mountain },
 			new Animal { Prefab = "Lox", Biome = ResourceBook.Plains, Big = true, Stone = true },
 			new Animal { Prefab = "Hen", Biome = ResourceBook.Plains, Count = 4 },
+			new Animal { Prefab = "Hare", Biome = ResourceBook.Mistlands, Calm = true },
 			new Animal { Prefab = "Asksvin", Biome = ResourceBook.AshLands, Big = true, Stone = true },
-			new Animal { Prefab = "Moose", Biome = ResourceBook.DeepNorth, Big = true }
+			new Animal { Prefab = "Moose", Biome = ResourceBook.DeepNorth, Big = true },
+			new Animal { Prefab = "Seal", Biome = ResourceBook.DeepNorth, Calm = true, ByWater = true }
 		};
 
 		/// <summary>
@@ -68,13 +86,14 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lists the animals a village of a biome keeps, its own biome's first, then the easier biomes' whose drops do it
-		/// good, hardest first
+		/// good, hardest first - leaving out the calm ones while the UntameableLivestock setting is off
 		/// </summary>
 		/// <param name="biome">The village's biome, by VikingGear's order</param>
 		/// <returns>The animals</returns>
 		public static List<Animal> Wanted(int biome)
 		{
-			return(Wanted(biome, All, (Animal animal) => Drops(animal.Prefab).Any((string drop) => CropUse.Useful(drop, biome))));
+			bool calm = (Untameable == null || Untameable.Value);
+			return(Wanted(biome, All.Where((Animal animal) => calm || !animal.Calm), (Animal animal) => Drops(animal.Prefab).Any((string drop) => CropUse.Useful(drop, biome))));
 		}
 
 		/// <summary>
@@ -152,6 +171,54 @@ namespace VikingVillages
 		public static bool LaysEggs(Procreation breeding)
 		{
 			return(Utils.GetPrefabName(breeding.gameObject) == HenPrefab);
+		}
+
+		/// <summary>
+		/// Checks whether an animal a farm's pen spawned can be its village's livestock - one the game tames, or one the
+		/// village keeps calm instead
+		/// </summary>
+		/// <param name="animal">The animal</param>
+		/// <returns>True when it can</returns>
+		public static bool Keepable(Character animal)
+		{
+			return(animal != null && (animal.GetComponent<Tameable>() != null || IsCalm(Utils.GetPrefabName(animal.gameObject))));
+		}
+
+		/// <summary>
+		/// Checks whether a spawner's animal can be a village's livestock (see Keepable), by its prefab
+		/// </summary>
+		/// <param name="prefab">The animal's prefab, or null</param>
+		/// <returns>True when it can</returns>
+		public static bool Keepable(GameObject prefab)
+		{
+			return(prefab != null && (prefab.GetComponent<Tameable>() != null || IsCalm(prefab.name)));
+		}
+
+		/// <summary>
+		/// Checks whether an animal is one the village keeps calm, since the game can't tame it
+		/// </summary>
+		/// <param name="prefab">The animal's prefab name</param>
+		/// <returns>True when it is</returns>
+		private static bool IsCalm(string prefab)
+		{
+			Animal kind = Find(prefab);
+			return(kind != null && kind.Calm);
+		}
+
+		/// <summary>
+		/// Keeps a calm animal of a village's - a deer, hare or seal - close to where it spawned, wandering a few meters
+		/// now and then rather than its own way
+		/// </summary>
+		/// <param name="animal">The livestock</param>
+		public static void Settle(Character animal)
+		{
+			AnimalAI ai = animal.GetBaseAI() as AnimalAI;
+			if (ai == null)
+			{
+				return;
+			}
+			ai.m_randomMoveRange = Mathf.Min(ai.m_randomMoveRange, CalmRange);
+			ai.m_randomMoveInterval = Mathf.Max(ai.m_randomMoveInterval, CalmInterval);
 		}
 	}
 }

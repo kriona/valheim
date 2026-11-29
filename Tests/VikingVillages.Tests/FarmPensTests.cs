@@ -27,7 +27,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void VillagesKeepTheirOwnAnimalsFirst()
 		{
-			Assert.Equal(new List<string> { "Boar" }, Names(Livestock.Wanted(ResourceBook.Meadows, Livestock.All, (Livestock.Animal animal) => false)));
+			Assert.Equal(new List<string> { "Boar", "Deer" }, Names(Livestock.Wanted(ResourceBook.Meadows, Livestock.All, (Livestock.Animal animal) => false)));
 			Assert.Equal(new List<string> { "Lox", "Hen", "Wolf" }, Names(Livestock.Wanted(ResourceBook.Plains, Livestock.All, (Livestock.Animal animal) => animal.Prefab == "Wolf")));
 		}
 
@@ -74,14 +74,30 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that villages only keep animals the game can tame - no deer, hares or seals
+		/// Checks that deer, hares and seals, which the game can't tame, are kept calm instead, and only seals by the water
 		/// </summary>
 		[Fact]
-		public void OnlyTameableAnimalsAreKept()
+		public void UntameableAnimalsAreKeptCalm()
 		{
-			Assert.Null(Livestock.Find("Deer"));
-			Assert.Null(Livestock.Find("Hare"));
-			Assert.Null(Livestock.Find("Seal"));
+			Assert.True(Livestock.Find("Deer").Calm);
+			Assert.True(Livestock.Find("Hare").Calm);
+			Assert.True(Livestock.Find("Seal").Calm);
+			Assert.True(Livestock.Find("Seal").ByWater);
+			Assert.False(Livestock.Find("Deer").ByWater);
+			Assert.False(Livestock.Find("Boar").Calm);
+		}
+
+		/// <summary>
+		/// Checks that with the calm animals left out, a village keeps only those the game can tame - the Meadows only
+		/// boars, and the Mistlands only hens
+		/// </summary>
+		[Fact]
+		public void CalmAnimalsCanBeLeftOut()
+		{
+			IEnumerable<Livestock.Animal> tameable = Livestock.All.Where((Livestock.Animal animal) => !animal.Calm);
+			Assert.Equal(new List<string> { "Boar" }, Names(Livestock.Wanted(ResourceBook.Meadows, tameable, (Livestock.Animal animal) => false)));
+			Assert.Equal(new List<string> { "Hen" }, Names(Livestock.Wanted(ResourceBook.Mistlands, tameable, (Livestock.Animal animal) => false)));
+			Assert.Contains("Hare", Names(Livestock.Wanted(ResourceBook.Mistlands, Livestock.All, (Livestock.Animal animal) => false)));
 		}
 
 		/// <summary>

@@ -409,7 +409,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - A level 2 workbench and a level 1 forge
 - Starts with 10 cooked boar meat and 10 raspberries, and no pickaxes
 - No fields
-- Keeps boars in a roundpole pen
+- Keeps boars in a roundpole pen, and deer in another while the `UntameableLivestock` setting is on
 - Wooden cooking stations, no cauldron and no cart
 - Lit with standing wood torches by its doors and along its paths, fueled with resin
 - A raft by the water
@@ -479,7 +479,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - A level 3 workbench and a level 4 forge
 - Starts with 10 cooked hare meat, 10 cooked bug meat, 2 black metal pickaxes and a butcher knife
 - Grows jotun puffs and magecaps in stone-fenced fields, and the easier biomes' crops its meals need, starting with a cultivator and 10 of what each is planted with
-- Keeps hens in a roundpole pen, for their eggs and meat, and the easier biomes' animals its meals need
+- Keeps hens in a roundpole pen, for their eggs and meat, hares in another while the `UntameableLivestock` setting is on, and the easier biomes' animals its meals need
 - Barrels outside its houses, holding its wood, stone and resin
 - Half the time, a training circle with a training dummy
 - Iron cooking stations, a cauldron with 4 extensions, and a cart
@@ -510,7 +510,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - A level 3 workbench, a level 4 forge, and any black forge or galdr table its houses came with upgraded to level 4
 - Starts with 10 cooked moose meat, 10 cooked seal blubber, 2 black metal pickaxes and a butcher knife
 - Grows kale, oats and poteitr in stone-fenced fields, and the easier biomes' crops its meals need, starting with a cultivator and 10 of what each is planted with
-- Keeps moose in a big roundpole pen and hens in a roundpole pen, and the easier biomes' animals its meals need
+- Keeps moose in a big roundpole pen and hens in a roundpole pen, seals in a pen by the water while the `UntameableLivestock` setting is on, and the easier biomes' animals its meals need
 - Barrels outside its houses, holding its wood, stone and resin
 - Half the time, a training circle with a training dummy
 - Iron cooking stations, a cauldron with all 6 extensions, and a cart
@@ -598,17 +598,17 @@ A village grows every crop of its own biome, and an easier biome's crop only whe
 
 ### Livestock
 
-A village keeps a pen for every animal of its own biome the game lets you tame, and an easier biome's only when what it drops goes into food that raises its Vikings above their least max health - or the hardest easier biome's, when it would keep none (see [Livestock](LOGIC.md#livestock)):
+A village keeps a pen for every animal of its own biome, and an easier biome's only when what it drops goes into food that raises its Vikings above their least max health - or the hardest easier biome's, when it would keep none (see [Livestock](LOGIC.md#livestock)). Deer, hares and seals, which you can't tame, are only kept while the `UntameableLivestock` setting is on, as it is at first, and seals only by the water:
 
 | Biome | Its own animals | Pen |
 | --- | --- | --- |
-| Meadows | Boars | Roundpole, 8 meters square |
+| Meadows | Boars and deer | Roundpole, 8 meters square |
 | Black Forest, Swamp | None - boars instead | Roundpole, 8 meters square |
 | Mountains | Wolves | Roundpole, 8 meters square |
 | Plains | Lox and hens | Stone, 12 meters square, for the lox, and roundpole, 8 meters square, for the hens |
-| Mistlands | None - hens, always kept from here on | Roundpole, 8 meters square |
+| Mistlands | Hares, and hens, always kept from here on | Roundpole, 8 meters square |
 | Ashlands | Asksvin | Stone, 12 meters square |
-| Deep North | Moose | Roundpole, 12 meters square |
+| Deep North | Moose and seals | Roundpole, 12 meters square for the moose, and 8 meters square for the seals |
 
 ### Ground, Bridges, Lights, Barrels, Training and Portals
 

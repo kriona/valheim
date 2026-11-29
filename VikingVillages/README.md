@@ -23,7 +23,7 @@ This mod is BEEFY, so I expect there to be bugs. If you have a GitHub account, p
 - A village from the Black Forest on keeps a cart that only its Vikings pull, parked beside a house - fetched home when it's left outside, and built again when it's lost (see [The Cart](LOGIC.md#the-cart))
 - A village by the sea has a boat moored, yours to take - like the Vikings' carts - once no Viking is near enough to see, a village in the Ashlands or the Deep North has a portal home to an easier one, and a village's paths are lit by torches its Vikings keep fueled - wisp torches against the mist in the Mistlands (see [Boats](LOGIC.md#boats), [Portals Home](LOGIC.md#portals-home) and [Lighting](LOGIC.md#lighting))
 - A village from the Black Forest on grows its biome's crops in stone-fenced fields - carrots, turnips, onions, barley and flax, jotun puffs and magecaps, vineberries, and kale, oats and poteitr in the Deep North - and the easier biomes' crops its meals need, and from the Plains on grinds, bakes and spins them at a windmill on a stone base, an oven and a spinning wheel (see [Fields](LOGIC.md#fields) and [The Plains' Stations](LOGIC.md#the-plains-stations))
-- Its pens keep its biome's livestock - boars, wolves, lox and hens, Asksvin or moose, and the easier biomes' animals its meals need - tame, helping defend the village, with hens the Vikings feed for their eggs (see [Livestock](LOGIC.md#livestock))
+- Its pens keep its biome's livestock - boars and deer, wolves, lox and hens, hares, Asksvin or moose and seals, and the easier biomes' animals its meals need - tame, helping defend the village, with hens the Vikings feed for their eggs (see [Livestock](LOGIC.md#livestock))
 - Each village has a Norse name of its own, pinned on your map and shown as you walk in, and you can rename it (see [Village Names](LOGIC.md#village-names))
 - A village counts as a player base - no random spawns inside it, and nothing dropped there despawns - and you can show how far it reaches as rings on the ground (see [Village Rings](LOGIC.md#village-rings))
 
@@ -136,6 +136,10 @@ Viking Gear:
 - `HelmetChance` - percent chance that a PC Viking also wears their armor set's helmet - from the Mountains on, every one wears one (default `50`)
 - `CapeChance` - percent chance that a PC Viking also wears their armor set's cape - from the Mountains on, every one wears one (default `50`)
 - `ShieldChance` - percent chance that a PC Viking carries a shield, unless their weapon takes both hands (default `40`)
+
+Livestock:
+
+- `UntameableLivestock` - villages keep deer, hares and seals in their pens too - animals you can't tame, kept calm so they stay put (default `true`)
 
 Dvergr Vikings:
 

@@ -19,6 +19,7 @@ namespace VikingVillages
 		private const string DvergrVikingsSection = "Dvergr Vikings";
 		private const string ControlsSection = "Controls";
 		private const string DisplaySection = "Display";
+		private const string LivestockSection = "Livestock";
 
 		/// <summary>
 		/// The plugin's log, with the time in front of each line while a test run is going (see TestLog)
@@ -47,6 +48,7 @@ namespace VikingVillages
 			VikingSettings.ShieldChance = Config.Bind(VikingGearSection, "ShieldChance", 40, new ConfigDescription("Percent chance that a PC viking carries a shield, unless its weapon takes both hands", new AcceptableValueRange<int>(0, 100)));
 			DvergrGearDropChance = Config.Bind(DvergrVikingsSection, "GearDropChance", 5f, new ConfigDescription("Percent chance that a dvergr viking drops each piece of its gear when it dies", new AcceptableValueRange<float>(0f, 100f)));
 			DvergrGearDropMax = Config.Bind(DvergrVikingsSection, "GearDropMax", 2, new ConfigDescription("Most pieces of gear a dvergr viking drops", new AcceptableValueRange<int>(0, 10)));
+			Livestock.Untameable = Config.Bind(LivestockSection, "UntameableLivestock", true, "Villages keep deer, hares and seals in their pens too - animals you can't tame, kept calm so they stay put");
 			AltKey.Key = Config.Bind(ControlsSection, AltKey.SettingName, new KeyboardShortcut(KeyCode.LeftShift), "Key to hold while pressing the use key to rename a Viking, close a door to the Vikings, keep them out of a chest or unclaim your bed, and while pressing V at a village's fire to disband it - a Unity KeyCode name, e.g. LeftShift, LeftControl or LeftAlt. Either side of Ctrl, Shift, Alt and Command counts, and None uses the game's Alt Place key");
 			VikingSkillBars.Enabled = Config.Bind(DisplaySection, VikingSkillBars.SettingName, true, "With Skill Progress installed, shows a bar with the skill's icon under the health bar of a Viking you know while they train a skill");
 			watcher = new ConfigWatcher(Config, Logger, PluginName);

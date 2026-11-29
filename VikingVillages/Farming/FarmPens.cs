@@ -37,9 +37,12 @@ namespace VikingVillages
 		private const float PenShare = 0.65f;
 
 		/// <summary>
-		/// How many spots are tried for each pen
+		/// How many spots are tried for each pen, how far past its fence water has to be for a pen kept by the water, and
+		/// how far apart the spots looked at for it are, in meters
 		/// </summary>
 		private const int TriesPerPen = 60;
+		private const float WaterReach = 9f;
+		private const float WaterStep = 3f;
 
 		/// <summary>
 		/// A pen - where its middle stands, which way it's turned in degrees about the vertical, and the prefab name of
@@ -175,8 +178,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Plans the pens of a village's farm being generated, once its other rooms are placed - one for each animal it
-		/// keeps, out past PenShare of its reach, on open ground clear of everything else, even enough to level and dry -
-		/// noting them on the generator
+		/// keeps, out past PenShare of its reach, on open ground clear of everything else, even enough to level and dry,
+		/// one kept by the water only where there's water just past its fence - noting them on the generator
 		/// </summary>
 		/// <param name="generator">The farm's generator</param>
 		/// <param name="middle">The farm's middle</param>
@@ -226,7 +229,7 @@ namespace VikingVillages
 				Vector3 point = middle + Quaternion.Euler(0f, Random.Range(0, 360), 0f) * Vector3.forward * Random.Range(from, Mathf.Max(from, reach));
 				point.y = FarmLayout.GroundHeight(point);
 				float yaw = FarmPlots.YawToward(point, middle);
-				if (!FarmPlots.Fits(generator, point, yaw, half, middle, reach, plazaRadius))
+				if (!FarmPlots.Fits(generator, point, yaw, half, middle, reach, plazaRadius) || (animal.ByWater && !WaterBeside(point, yaw, half)))
 				{
 					continue;
 				}
@@ -234,6 +237,32 @@ namespace VikingVillages
 				return(new Pen { Center = point, Yaw = yaw, Animal = animal.Prefab });
 			}
 			return(null);
+		}
+
+		/// <summary>
+		/// Checks whether there's water within WaterReach past the ground a pen keeps, on any side, for a pen kept by the
+		/// water
+		/// </summary>
+		/// <param name="center">The pen's middle</param>
+		/// <param name="yaw">Which way it's turned, in degrees</param>
+		/// <param name="half">Half the ground it keeps, across and along it, in meters</param>
+		/// <returns>True when there is</returns>
+		private static bool WaterBeside(Vector3 center, float yaw, Vector2 half)
+		{
+			float water = ((ZoneSystem.instance != null) ? ZoneSystem.instance.m_waterLevel : 0f);
+			for (float beyond = WaterStep; beyond <= WaterReach; beyond += WaterStep)
+			{
+				for (int side = 0; side < 8; side++)
+				{
+					float angle = side * Mathf.PI / 4f;
+					Vector3 local = new Vector3(Mathf.Cos(angle) * (half.x + beyond), 0f, Mathf.Sin(angle) * (half.y + beyond));
+					if (FarmLayout.GroundHeight(center + FarmPlots.Turn(local, yaw)) < water)
+					{
+						return(true);
+					}
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>

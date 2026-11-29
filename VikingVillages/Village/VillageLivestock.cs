@@ -151,7 +151,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Tames an animal a farm's pen spawned when it's wild, alive, not a zombie, and owned by this client, and sets up
-		/// livestock to fight off enemies (see Guard)
+		/// livestock to fight off enemies (see Guard), or a calm animal to keep close to where it spawned (see
+		/// Livestock.Settle)
 		/// </summary>
 		/// <param name="spawned">The animal's ZDO, or ZDOID.None when the spawner has none</param>
 		private static void Tame(ZDOID spawned)
@@ -162,7 +163,7 @@ namespace VikingVillages
 			}
 			GameObject found = ZNetScene.instance.FindInstance(spawned);
 			Character animal = ((found != null) ? found.GetComponent<Character>() : null);
-			if (animal == null || animal.IsDead() || animal.GetComponent<Tameable>() == null || ZombieState.IsZombie(animal))
+			if (animal == null || animal.IsDead() || !Livestock.Keepable(animal) || ZombieState.IsZombie(animal))
 			{
 				return;
 			}
@@ -171,6 +172,7 @@ namespace VikingVillages
 				if (FarmSpawns.IsLivestock(animal))
 				{
 					Guard(animal);
+					Livestock.Settle(animal);
 				}
 				return;
 			}
@@ -181,6 +183,7 @@ namespace VikingVillages
 			animal.m_nview.GetZDO().Set(FarmSpawns.LivestockKey, true);
 			animal.SetTamed(true);
 			Guard(animal);
+			Livestock.Settle(animal);
 			Plugin.Log.LogInfo("Tamed the " + animal.GetHoverName() + " at " + animal.transform.position.ToString("F0") + " as a farm's livestock");
 		}
 

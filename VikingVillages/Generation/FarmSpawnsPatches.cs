@@ -30,10 +30,11 @@ namespace VikingVillages
 				return;
 			}
 			Character animal = __result.GetComponent<Character>();
-			if (animal != null && animal.GetComponent<Tameable>() != null && !ZombieState.IsZombie(animal))
+			if (animal != null && Livestock.Keepable(animal) && !ZombieState.IsZombie(animal))
 			{
 				__result.GetZDO().Set(FarmSpawns.LivestockKey, true);
 				animal.SetTamed(true);
+				Livestock.Settle(animal);
 				Plugin.Log.LogInfo("Tamed the " + animal.GetHoverName() + " at " + animal.transform.position.ToString("F0") + " as a farm's livestock");
 			}
 		}
@@ -61,7 +62,7 @@ namespace VikingVillages
 		private static void Prefix(CreatureSpawner __instance)
 		{
 			Livestock.ApplyKind(__instance);
-			if ((__instance.m_spawnInPlayerBase && __instance.m_respawnTimeMinuts > 0f) || __instance.m_creaturePrefab == null || __instance.m_creaturePrefab.GetComponent<Tameable>() == null)
+			if ((__instance.m_spawnInPlayerBase && __instance.m_respawnTimeMinuts > 0f) || !Livestock.Keepable(__instance.m_creaturePrefab))
 			{
 				return;
 			}
