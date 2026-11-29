@@ -688,7 +688,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Writes to the log, in test or debug mode, why the viking's last try at a jump wasn't made (see TryHop) - with
 		/// what was in front of its knees, how high the fence's top stood above its feet, or the door its way goes through
-		/// when it has a whole path, and how long it had been held up on its walk, when it was - counting each reason
+		/// when it has a whole path (with the sight lines into the rooms near it, when that way leaves a house's room - see
+		/// VikingDoors.RouteNote), and how long it had been held up on its walk, when it was - counting each reason
 		/// </summary>
 		/// <param name="toward">Where it was going</param>
 		/// <param name="heldUp">True when it tried the jump after being held up on its walk (see CheckStuck), rather than

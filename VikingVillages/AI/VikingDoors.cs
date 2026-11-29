@@ -648,7 +648,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Describes for the log the door a viking's way goes through, when it has one - the one it's crossing, or the one
-		/// it's heading for and the side it comes from, which tells a viking walking to a door from one held up on its way
+		/// it's heading for and the side it comes from, which tells a viking walking to a door from one held up on its way.
+		/// Coming from a house's room, it adds how the viking stands toward each room near it (see DescribeTargetRooms),
+		/// so a viking counted as inside a house it stands outside of shows which sight line reached it
 		/// </summary>
 		/// <param name="viking">The viking</param>
 		/// <returns>The words, like ", its way going through the door at (...) from side -1", or nothing when its way goes
@@ -667,7 +669,20 @@ namespace VikingVillages
 			{
 				return("");
 			}
-			return(", its way going through " + DoorName(state.RouteDoor) + " from side " + state.RouteSide + (IsPenSide(GetInfo(state.RouteDoor), state.RouteSide) ? ", from the pen inside it" : ""));
+			DoorInfo info = GetInfo(state.RouteDoor);
+			string note = ", its way going through " + DoorName(state.RouteDoor) + " from side " + state.RouteSide;
+			if (IsPenSide(info, state.RouteSide))
+			{
+				return(note + ", from the pen inside it");
+			}
+			// A way that sets out from a side that's a room leaves that room, as a way into one comes from the side
+			// outside it
+			bool fromRoom = ((state.RouteSide > 0) ? info.FrontRoom : info.BackRoom);
+			if (!fromRoom)
+			{
+				return(note);
+			}
+			return(note + ", out of the room on that side - the viking against the rooms' doors: " + DescribeTargetRooms(viking.transform.position));
 		}
 
 		/// <summary>
