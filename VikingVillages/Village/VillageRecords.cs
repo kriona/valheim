@@ -106,12 +106,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Notes a village's own building pieces in its generator, when they haven't been yet
+		/// Notes a village's own building pieces in its generator, when they haven't been yet - once its farm's pieces have
+		/// been put right (see FarmSupport.TrySupport), which lowers fences, takes some away and stacks stone under
+		/// others, so what's noted is where they stand after, and none moved is taken for one gone
 		/// </summary>
 		/// <param name="village">The village, whose generator this client owns, with everything across it loaded</param>
 		public static void TrySnapshot(Village village)
 		{
-			if (IsNoted(village))
+			if (IsNoted(village) || !FarmSupport.Done(village.Zdo))
 			{
 				return;
 			}

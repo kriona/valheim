@@ -113,6 +113,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a village's pieces are done being put right - its farm's have been (see TrySupport), or it has
+		/// no farm to put right, like a village a player started
+		/// </summary>
+		/// <param name="generator">The village's generator, or its anchor for a village a player started</param>
+		/// <returns>True when they are</returns>
+		public static bool Done(ZDO generator)
+		{
+			return(generator == null || generator.GetPrefab() != VillagePaths.GeneratorHash || generator.GetBool(SupportedKey));
+		}
+
+		/// <summary>
 		/// Notes that a village's paths were just laid, so its pieces are put right SupportDelay seconds later
 		/// </summary>
 		/// <param name="generator">The farm's generator</param>
