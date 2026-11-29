@@ -872,6 +872,7 @@ namespace VikingVillages
 			TravelPlanner.Answer answer = new TravelPlanner.Answer { Found = true, Destination = entry.Destination, Name = entry.Name, Road = rest };
 			TravelParty party = new TravelParty { Easiest = entry.Biome, Hardest = entry.BoatBiome, Unteleportable = entry.Unteleportable };
 			string group = ((entry.Vikings.Count > 1) ? "portal" + NetTime.Now() : "");
+			List<ZDOID> through = new List<ZDOID>();
 			foreach (byte[] snapshot in entry.Vikings)
 			{
 				Vector3 spot = road.Points[1] + Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Vector3.forward * Random.Range(0.5f, 2f);
@@ -887,7 +888,9 @@ namespace VikingVillages
 				SetOut(zdo, answer, group, party);
 				zdo.Set(FromNameKey, entry.FromName);
 				VillageDeparted.NoteFirePosition(zdo, entry.OriginFire);
+				through.Add(zdo.m_uid);
 			}
+			PortalArrivals.ExpectVikings(road.Points[1], through);
 			Plugin.Log.LogInfo("Travel: " + entry.Vikings.Count + " vikings came out of the portal at " + road.Points[1].ToString("F0") + " on their way to the village at " + entry.Destination.ToString("F0"));
 		}
 

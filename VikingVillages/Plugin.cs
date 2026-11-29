@@ -99,6 +99,7 @@ namespace VikingVillages
 			VikingSpeech.UpdateHelpCalls();
 			GhostPlayers.Update();
 			FiresideSpeech.Update();
+			PortalArrivals.Update();
 			VikingInventory.Update();
 			ValkyriePackWindow.Update();
 			VikingConcernSpeech.Update();
