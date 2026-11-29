@@ -4,8 +4,6 @@ NOTE: this mod has not been released, there are no existing villages, and breaki
 
 The Meadows' abandoned farms aren't abandoned anymore. Vikings move in, keep their village in repair, go about their lives, fight off whatever comes for them and come back after they die.
 
-Viking Villages works on its own, and with Zombie Apocalypse ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/ZombieApocalypse/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5076)) the two know about each other - see With Zombie Apocalypse below.
-
 This page gives a short tour of each feature. Every detail of how it works is in [LOGIC.md](LOGIC.md), and every job the Vikings do, in the order they pick them, is in [JOBS.md](JOBS.md). How PC Vikings (Player Character), NPC Vikings (Non-Player Character), Dvergr Vikings and Zombie Apocalypse's zombie Vikings compare is in [VIKINGS.md](VIKINGS.md), and everything about the valkyries you can befriend and ride is in [VALKYRIE.md](VALKYRIE.md).
 
 ## Bugs
@@ -95,11 +93,15 @@ Shift in these is the `AltKey` setting, which each player can change (see [Confi
 
 A Viking with no village - one you spawn in the wild, or one leaving a village you disbanded - sets out for the village they can reach soonest, on foot, through portals and across the sea in boats they build, which you can ride along on (see [Vikings With No Village](LOGIC.md#vikings-with-no-village)).
 
-## Traveling Vikings
+## Events
+
+Each day a village you're near may have one event, rolled from its biome's events that aren't on cooldown, and starting at a random time of day within that event's window (see [How an Event Is Picked](EVENTS.md#how-an-event-is-picked)).
+
+### Traveling Vikings
 
 Now and then a Viking from a far harder biome stops for the night at a village of the Meadows through the Plains. They gather at the fire, talk of their travels at sea and the villages they've been to, sit up by the fire all night and help defend the village, then trade some of their food for the village's and set off in the morning. Half of them bring a tamed animal of their biome that fights beside them and that you can pet - a wolf at their heels, or a lox, asksvin or moose they ride in on, or a valkyrie who flies them in, that waits at the village's edge (see [EVENTS.md](EVENTS.md)).
 
-## Wandering Merchants
+### Wandering Merchants
 
 Now and then a merchant comes to a village in the morning with a guard who pulls their cart of wares. The guard sets the cart down at the village's edge, and the merchant trades from beside the fire until the afternoon - buying and selling what the village's biome has to offer, treasure included, and maps to places you haven't found yet (see [EVENTS.md](EVENTS.md#wandering-merchant) and [TRADER.md](TRADER.md)).
 
@@ -111,11 +113,17 @@ Word of what you do gets around - the bosses you kill, your deaths, your firsts 
 
 Some Vikings have taken work with the Dvergr in the Mistlands, keeping to their outposts and patrols (see [Dvergr Vikings](LOGIC.md#dvergr-vikings)).
 
-## With Zombie Apocalypse
+## With Other Mods
 
-With Zombie Apocalypse ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/ZombieApocalypse/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5076)) installed too, a Viking who dies rises as a zombie with their name, gear and skills, and the Vikings know it - they stand ready over the dead, keep clear of poison clouds, talk of the dead walking, and line their weapons with silver (see [With Zombie Apocalypse](LOGIC.md#with-zombie-apocalypse)). Any version of Viking Villages works with any version of Zombie Apocalypse.
+Viking Villages works on its own, and knows about these mods when they're installed:
 
-With Skill Progress ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/SkillProgress/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/4935)) installed too, a Viking you know shows a small bar under their health bar for each skill they're training, with the skill's icon, the way Skill Progress shows yours (see [Skills](LOGIC.md#skills)).
+- **Zombie Apocalypse** ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/ZombieApocalypse/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5076)) - a Viking who dies rises as a zombie with their name, gear and skills, and the Vikings know it - they stand ready over the dead, keep clear of poison clouds, talk of the dead walking, and line their weapons with silver (see [With Zombie Apocalypse](LOGIC.md#with-zombie-apocalypse))
+- **Skill Progress** ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/SkillProgress/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/4935)) - a Viking you know shows a small bar under their health bar for each skill they're training, with the skill's icon, the way Skill Progress shows yours (see [Skills](LOGIC.md#skills))
+- **Quick Fill** ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/QuickFill/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/4343)) - the Vikings fill fires, lights and smelters in one go, the way it lets you, rather than a piece at a time (see [Stack the Fire](JOBS.md#stack-the-fire))
+- **Creature Marker** ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/CreatureMarker/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/4342)) - it knows about the Vikings: their markers show the job under their name, leave the name out while a Viking's speech bubble shows it, and color a traveling Viking's animal as theirs rather than yours
+- **Water Tools** ([Nexus Mods](https://www.nexusmods.com/valheim/mods/3771)) - while they let you use your gear in water, the Vikings can use theirs too, rather than swimming ashore from a fight (see [Weapons](LOGIC.md#weapons))
+- **Clock Mod** ([Nexus Mods](https://www.nexusmods.com/valheim/mods/85)) - the name of the village you're in takes the clock's spot at the top of the screen, and the clock moves down under it until you leave (see [Village Names](LOGIC.md#village-names))
+- **PlanBuild** ([Nexus Mods](https://www.nexusmods.com/valheim/mods/1125)) - the `.blueprint` files they save can go in the mod's `Blueprints` folder, and some village buildings are built from them (see [Houses, Core and Outposts](LOGIC.md#houses-core-and-outposts))
 
 ## Configuration
 
@@ -164,13 +172,3 @@ By hand:
 ## Multiplayer
 
 In multiplayer, the server and every player need the same version of the mod. A server with it turns away a player without it, or with another version, and says why. On a server without it, the mod stays off and the player can still join - and its console commands don't work there, and its Vikings and village anchors can't be spawned there, since no one else would have them.
-
-## TODO
-
-- make it so not every village is a Viking village
-- dodge skill
-- trading interface? instead of "you can do everything with my inventory"
-- hiring guards?
-- take over cleared draugr villages?
-- build new houses
-- chieftains
