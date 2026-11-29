@@ -132,12 +132,14 @@ namespace VikingVillages
 		/// time - an axe while the village has fewer than AxesWanted, the best it has what it takes for, or else a stone
 		/// axe, gathering the stone for it; from the Black Forest on, an axe good enough for fine wood when it has none,
 		/// and a pickaxe while it has fewer than PickaxesWanted, each only when the village has what it takes; and a
-		/// cultivator for a village with fields that has none, gathering what it's short of for one
+		/// cultivator for a village with fields that has none, gathering what it's short of for one - not while the
+		/// village is still loading, when its chests may not all be there yet (see VillageRespawn.Settled)
 		/// </summary>
-		/// <returns>The job, or null when the village has the tools it keeps, or can't make the ones it's short of</returns>
+		/// <returns>The job, or null when the village has the tools it keeps, can't make the ones it's short of, or is
+		/// still loading</returns>
 		private Job FindToolStockWork()
 		{
-			if (viking == null || Time.time < nextToolCheck || OtherDoing(ArmingKey))
+			if (viking == null || Time.time < nextToolCheck || OtherDoing(ArmingKey) || !VillageRespawn.Settled(village))
 			{
 				return(null);
 			}

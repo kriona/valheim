@@ -474,7 +474,7 @@ An archer missing at least a batch of their 100 arrows - 20 for wood arrows - wi
 
 ### Get Food
 
-While the chests hold fewer than three foods for each Viking, getting more comes ahead of making paths and the village's upkeep, so a village kept busy repairing after attacks still gets meat. The food in a chest a Viking couldn't get to in the last 10 minutes doesn't count until one opens it, so a village whose food is out of reach still goes for more. Not below three quarters of their health, and with fewer hunting than one for every 5 Vikings:
+While the chests hold fewer than three foods for each Viking, getting more comes ahead of making paths and the village's upkeep, so a village kept busy repairing after attacks still gets meat. The food in a chest a Viking couldn't get to in the last 10 minutes doesn't count until one opens it, so a village whose food is out of reach still goes for more. Until the whole village has been loaded around you for 15 seconds, its food counts as enough, since its chests may not all be there yet. Not below three quarters of their health, and with fewer hunting than one for every 5 Vikings:
 
 1. They [hunt](#hunt) the nearest wild prey that drops food and that they hunt themselves - leaving alone prey that drops none, like a draugr or a leech, and birds
 2. With no wild prey about that drops food for any of the village's hunters, they [slaughter](#slaughter) one of the village's livestock
@@ -607,7 +607,7 @@ The dough the cauldron makes is baked in the oven by whoever cooks, the way meat
 
 ### Stock Tools
 
-Every 20 seconds, while no other Viking is arming themselves, they count the village's axes and pickaxes - in the chests and on every Viking - and craft for a chest:
+Every 20 seconds, while no other Viking is arming themselves and once the whole village has been loaded around you for 15 seconds, so its chests are all there, they count the village's axes and pickaxes - in the chests and on every Viking - and craft for a chest:
 
 1. With fewer than 3 axes, the best axe the village can make, never a battleaxe - or a stone axe, going out for its stone
 2. From the Black Forest on, with no axe that cuts fine wood, the best that does

@@ -745,7 +745,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>True when they all have</returns>
-		private static bool Settled(Village village)
+		internal static bool Settled(Village village)
 		{
 			foreach (Vector2s zone in Zones(village))
 			{

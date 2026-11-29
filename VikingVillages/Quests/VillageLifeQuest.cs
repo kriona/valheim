@@ -86,13 +86,28 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a village's chests hold too little food for its vikings to keep their foods up (see
-		/// FoodEnough), counting only the food in chests within reach (see ChestFoodWithinReach)
+		/// FoodShort), counting only the food in chests within reach (see ChestFoodWithinReach)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>True when they do</returns>
 		internal static bool FoodLow(Village village)
 		{
-			return(!FoodEnough(ChestFoodWithinReach(village, out int _), village.Vikings().Count));
+			return(FoodShort(ChestFoodWithinReach(village, out int _), village.Vikings().Count, VillageRespawn.Settled(village)));
+		}
+
+		/// <summary>
+		/// Checks whether a village is short of food - its chests holding too little for its vikings to keep their foods
+		/// up (see FoodEnough), once it has settled. While it's still loading its chests may not all be there yet, so
+		/// its food counts as enough
+		/// </summary>
+		/// <param name="food">How much food the chests within reach hold</param>
+		/// <param name="vikings">How many vikings the village has loaded</param>
+		/// <param name="settled">Whether every zone the village reaches across has settled (see
+		/// VillageRespawn.Settled)</param>
+		/// <returns>True when it's short</returns>
+		internal static bool FoodShort(int food, int vikings, bool settled)
+		{
+			return(settled && !FoodEnough(food, vikings));
 		}
 
 		/// <summary>

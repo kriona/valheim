@@ -1067,11 +1067,12 @@ namespace VikingVillages
 				}
 			}
 			bool? wildFood = ((looker != null) ? looker.WildFoodNear() : (bool?)null);
-			return(DescribeFoodFor(food, outOfReach, village.Vikings().Count, raw, livestock, wildFood) + "\n");
+			return(DescribeFoodFor(food, outOfReach, village.Vikings().Count, raw, livestock, wildFood, VillageRespawn.Settled(village)) + "\n");
 		}
 
 		/// <summary>
-		/// Describes a village's food for the snapshot from what's been counted (see DescribeFood)
+		/// Describes a village's food for the snapshot from what's been counted (see DescribeFood) - food short while
+		/// the village is still loading counts as enough (see FoodShort)
 		/// </summary>
 		/// <param name="food">How much food the chests within reach hold</param>
 		/// <param name="outOfReach">How much food the chests out of reach hold, left out of it</param>
@@ -1079,11 +1080,14 @@ namespace VikingVillages
 		/// <param name="raw">How much raw food the chests hold</param>
 		/// <param name="livestock">How many of its livestock are alive</param>
 		/// <param name="wildFood">Whether wild prey that drops food is near, or null with no viking loaded to look</param>
+		/// <param name="settled">Whether every zone the village reaches across has settled (see
+		/// VillageRespawn.Settled)</param>
 		/// <returns>The description, on one line</returns>
-		internal static string DescribeFoodFor(int food, int outOfReach, int vikings, int raw, int livestock, bool? wildFood)
+		internal static string DescribeFoodFor(int food, int outOfReach, int vikings, int raw, int livestock, bool? wildFood, bool settled)
 		{
 			int needed = Mathf.Max(1, vikings) * SpareMeals;
-			string enough = (FoodEnough(food, vikings) ? "enough" : "low, " + (needed - food) + " short of " + needed);
+			string shortBy = (needed - food) + " short of " + needed;
+			string enough = (FoodEnough(food, vikings) ? "enough" : (FoodShort(food, vikings, settled) ? "low, " + shortBy : "counted as enough while the village loads, " + shortBy));
 			string wild = ((wildFood == null) ? "no viking loaded to look for wild prey" : (wildFood.Value ? "wild prey that drops food near" : "no wild prey that drops food near"));
 			string leftOut = ((outOfReach > 0) ? " (" + outOfReach + " more left out, in chests a viking couldn't get to lately)" : "");
 			return("Food: " + food + " in the chests" + leftOut + " for " + vikings + " vikings loaded, " + enough + ", " + raw + " raw, " + livestock + " livestock, " + wild);
