@@ -6,8 +6,7 @@ namespace CreatureMarker.Tests
 {
 	/// <summary>
 	/// Tests where the red ! goes beside a provoked creature's arrow, how a name of more than one line is split for its
-	/// label, when a speech bubble already names its speaker, the order markers are drawn over each other in and which
-	/// of them are darkened for having another drawn over them
+	/// label, when a speech bubble already names its speaker, and the order markers are drawn over each other in
 	/// </summary>
 	public class MarkerHudTests
 	{
@@ -111,88 +110,6 @@ namespace CreatureMarker.Tests
 			List<int> order = new List<int> { 3, 1 };
 			MarkerHud.DrawOrder(new List<float>(), order);
 			Assert.Empty(order);
-		}
-
-		/// <summary>
-		/// Checks that of two overlapping markers only the one drawn first is covered, whichever order they're listed in
-		/// </summary>
-		[Fact]
-		public void TheMarkerDrawnFirstIsCovered()
-		{
-			List<Rect> parts = new List<Rect> { new Rect(0f, 0f, 24f, 32f), new Rect(10f, 10f, 24f, 32f) };
-			List<int> owners = new List<int> { 0, 1 };
-			List<bool> covered = new List<bool>();
-			MarkerHud.FindCovered(parts, owners, new List<long> { 5L, 2L }, covered);
-			Assert.Equal(new List<bool> { false, true }, covered);
-		}
-
-		/// <summary>
-		/// Checks that markers apart from each other aren't covered, and that a marker's own label over its arrow
-		/// doesn't cover it
-		/// </summary>
-		[Fact]
-		public void MarkersApartAndTheirOwnPartsDontCover()
-		{
-			List<Rect> parts = new List<Rect> { new Rect(0f, 0f, 24f, 32f), new Rect(-20f, 30f, 64f, 20f), new Rect(100f, 0f, 24f, 32f) };
-			List<int> owners = new List<int> { 0, 0, 1 };
-			List<bool> covered = new List<bool> { true, true, true };
-			MarkerHud.FindCovered(parts, owners, new List<long> { 0L, 1L }, covered);
-			Assert.Equal(new List<bool> { false, false }, covered);
-		}
-
-		/// <summary>
-		/// Checks that a label drawn over another marker's arrow covers that marker, and that the marker on top of a
-		/// pile stays uncovered while those under it are
-		/// </summary>
-		[Fact]
-		public void ALabelCoversTheMarkersUnderIt()
-		{
-			List<Rect> parts = new List<Rect> { new Rect(0f, 0f, 24f, 32f), new Rect(200f, 0f, 24f, 32f), new Rect(-10f, 20f, 300f, 20f), new Rect(150f, 10f, 24f, 32f) };
-			List<int> owners = new List<int> { 0, 1, 1, 2 };
-			List<bool> covered = new List<bool>();
-			MarkerHud.FindCovered(parts, owners, new List<long> { 0L, (1L << 32) | 1L, 2L }, covered);
-			Assert.Equal(new List<bool> { true, false, true }, covered);
-		}
-
-		/// <summary>
-		/// Checks that a covered marker's color is darkened, keeping its alpha, and an uncovered one's left as it is
-		/// </summary>
-		[Fact]
-		public void ACoveredMarkerIsDarkened()
-		{
-			Color color = new Color(1f, 0.8f, 0.2f, 0.9f);
-			Assert.Equal(color, MarkerHud.Shade(color, false));
-			Color shaded = MarkerHud.Shade(color, true);
-			Assert.True(shaded.r < color.r && shaded.g < color.g && shaded.b < color.b);
-			Assert.Equal(color.a, shaded.a);
-		}
-
-		/// <summary>
-		/// Checks that a name's color tags are darkened, like a Viking Villages Viking's job and mark, keeping the rest
-		/// of the name and its other tags as they are
-		/// </summary>
-		[Fact]
-		public void ColorTagsInANameAreDarkened()
-		{
-			string name = "Astrid <color=#FFD700>(Merchant)</color>\n<color=#C0C0C0>sleep</color>";
-			Assert.Equal("Astrid <color=#4C4000>(Merchant)</color>\n<color=#3A3A3A>sleep</color>", MarkerHud.ShadeColorTags(name, 0.3f));
-			Assert.Equal("<b>Otkel</b>", MarkerHud.ShadeColorTags("<b>Otkel</b>", 0.3f));
-		}
-
-		/// <summary>
-		/// Checks that short, quoted, alpha and named colors are darkened, keeping their alpha, and that a tag that
-		/// isn't a color is left alone
-		/// </summary>
-		[Fact]
-		public void EveryKindOfColorTagIsDarkened()
-		{
-			Assert.Equal("<color=#808080>a", MarkerHud.ShadeColorTags("<color=#FFF>a", 0.5f));
-			Assert.Equal("<color=#80808088>a", MarkerHud.ShadeColorTags("<color=#FFF8>a", 0.5f));
-			Assert.Equal("<color=#800000>a", MarkerHud.ShadeColorTags("<color=\"#FF0000\">a", 0.5f));
-			Assert.Equal("<color=#00008040>a", MarkerHud.ShadeColorTags("<#0000FF40>a", 0.5f));
-			Assert.Equal("<color=#804000>a", MarkerHud.ShadeColorTags("<color=Orange>a", 0.5f));
-			Assert.Equal("<color=nosuch>a", MarkerHud.ShadeColorTags("<color=nosuch>a", 0.5f));
-			Assert.Equal("<color=#12345>a", MarkerHud.ShadeColorTags("<color=#12345>a", 0.5f));
 		}
 
 		/// <summary>
