@@ -4,7 +4,7 @@ NOTE: this mod has not been released, there are no existing villages, and breaki
 
 The Meadows' abandoned farms aren't abandoned anymore. Vikings move in, keep their village in repair, go about their lives, fight off whatever comes for them and come back after they die.
 
-This page gives a short tour of each feature. Every detail of how it works is in [LOGIC.md](LOGIC.md), and every job the Vikings do, in the order they pick them, is in [JOBS.md](JOBS.md). How PC Vikings (Player Character), NPC Vikings (Non-Player Character), Dvergr Vikings and Zombie Apocalypse's zombie Vikings compare is in [VIKINGS.md](VIKINGS.md), and everything about the valkyries you can befriend and ride is in [VALKYRIE.md](VALKYRIE.md).
+This page gives a short tour of each feature. Every detail of how it works is in [LOGIC.md](LOGIC.md), and every job the Vikings do, in the order they pick them, is in [JOBS.md](JOBS.md). How PC Vikings (Player Character), NPC Vikings (Non-Player Character), Dvergr Vikings and Zombie Apocalypse's zombie Vikings compare is in [VIKINGS.md](VIKINGS.md).
 
 ## Bugs
 
@@ -31,7 +31,7 @@ This mod is BEEFY, so I expect there to be bugs. If you have a GitHub account, p
 - They wear the game's adrenaline trinkets, each the one that suits their gear and skills best, filling with adrenaline as they fight the way yours does, shown under their health bar - more of them start with one the harder their biome, and the rest get theirs from their village (see [Trinkets and Adrenaline](LOGIC.md#trinkets-and-adrenaline))
 - They have Norse names of their own, each village has a leader, and you can rename them (see [Names](LOGIC.md#names))
 - They greet you as you arrive, talk to you and each other, remember you, and become old friends over time (see [Meeting and Talking](LOGIC.md#meeting-and-talking) and [DIALOG.md](DIALOG.md))
-- They answer your emotes - waving back, coming when you wave them over, going after an enemy you point out, sitting with you, joining your dance, toasting a won raid at the fire and more, and tamed valkyries answer a few too (see [Emotes](LOGIC.md#emotes))
+- They answer your emotes - waving back, coming when you wave them over, going after an enemy you point out, sitting with you, joining your dance, toasting a won raid at the fire and more (see [Emotes](LOGIC.md#emotes))
 - Open a Viking's inventory to hand them gear, take it back, and see their skills, health and status effects (see [Their Inventory](LOGIC.md#their-inventory))
 - A stray hit with PvP off doesn't turn the village on you, and a Viking you angered forgives you once they've slept on it (see [Hurting a Viking](LOGIC.md#hurting-a-viking))
 - A Viking who dies comes back in time, so a village wiped out fills up again (see [Coming Back and Joining](LOGIC.md#coming-back-and-joining))
@@ -117,13 +117,14 @@ Some Vikings have taken work with the Dvergr in the Mistlands, keeping to their 
 
 Viking Villages works on its own, and knows about these mods when they're installed:
 
-- **Zombie Apocalypse** ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/ZombieApocalypse/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5076)) - a Viking who dies rises as a zombie with their name, gear and skills, and the Vikings know it - they stand ready over the dead, keep clear of poison clouds, talk of the dead walking, and line their weapons with silver (see [With Zombie Apocalypse](LOGIC.md#with-zombie-apocalypse))
-- **Skill Progress** ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/SkillProgress/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/4935)) - a Viking you know shows a small bar under their health bar for each skill they're training, with the skill's icon, the way Skill Progress shows yours (see [Skills](LOGIC.md#skills))
-- **Quick Fill** ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/QuickFill/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/4343)) - the Vikings fill fires, lights and smelters in one go, the way it lets you, rather than a piece at a time (see [Stack the Fire](JOBS.md#stack-the-fire))
-- **Creature Marker** ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/CreatureMarker/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/4342)) - it knows about the Vikings: their markers show the job under their name, leave the name out while a Viking's speech bubble shows it, and color a traveling Viking's animal as theirs rather than yours
-- **Water Tools** ([Nexus Mods](https://www.nexusmods.com/valheim/mods/3771)) - while they let you use your gear in water, the Vikings can use theirs too, rather than swimming ashore from a fight (see [Weapons](LOGIC.md#weapons))
 - **Clock Mod** ([Nexus Mods](https://www.nexusmods.com/valheim/mods/85)) - the name of the village you're in takes the clock's spot at the top of the screen, and the clock moves down under it until you leave (see [Village Names](LOGIC.md#village-names))
+- **Creature Marker** ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/CreatureMarker/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/4342)) - it knows about the Vikings: their markers show the job under their name, leave the name out while a Viking's speech bubble shows it, and color a traveling Viking's animal as theirs rather than yours
+- **Flight of the Valkyrie** ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/FlightOfTheValkyrie/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5080)) - travelers from the Mistlands sometimes fly in on a valkyrie, who roosts on the village's roofs and stays on with the village once her traveler dies, and the Vikings shout as one flies over them (see [With Flight of the Valkyrie](LOGIC.md#with-flight-of-the-valkyrie))
 - **PlanBuild** ([Nexus Mods](https://www.nexusmods.com/valheim/mods/1125)) - the `.blueprint` files they save can go in the mod's `Blueprints` folder, and some village buildings are built from them (see [Houses, Core and Outposts](LOGIC.md#houses-core-and-outposts))
+- **Quick Fill** ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/QuickFill/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/4343)) - the Vikings fill fires, lights and smelters in one go, the way it lets you, rather than a piece at a time (see [Stack the Fire](JOBS.md#stack-the-fire))
+- **Skill Progress** ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/SkillProgress/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/4935)) - a Viking you know shows a small bar under their health bar for each skill they're training, with the skill's icon, the way Skill Progress shows yours (see [Skills](LOGIC.md#skills))
+- **Water Tools** ([Nexus Mods](https://www.nexusmods.com/valheim/mods/3771)) - while they let you use your gear in water, the Vikings can use theirs too, rather than swimming ashore from a fight (see [Weapons](LOGIC.md#weapons))
+- **Zombie Apocalypse** ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/ZombieApocalypse/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5076)) - a Viking who dies rises as a zombie with their name, gear and skills, and the Vikings know it - they stand ready over the dead, keep clear of poison clouds, talk of the dead walking, and line their weapons with silver (see [With Zombie Apocalypse](LOGIC.md#with-zombie-apocalypse))
 
 ## Configuration
 

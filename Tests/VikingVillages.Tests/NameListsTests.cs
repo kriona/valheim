@@ -107,12 +107,13 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that no viking goes by a valkyrie's name, nor another spelling of one
+		/// Checks that no viking goes by the name of one of Flight of the Valkyrie's valkyries (its ValkyrieLines.Names),
+		/// nor another spelling of one
 		/// </summary>
 		[Fact]
 		public void NoVikingHasAValkyriesName()
 		{
-			List<string> valkyries = new List<string>(TravelerPets.ValkyrieNames) { "Sigrun", "Brünnhilde", "Brynhild" };
+			List<string> valkyries = new List<string> { "Brynhildr", "Sigrún", "Sigrdrífa", "Göndul", "Gunnr", "Skuld", "Sigrun", "Brünnhilde", "Brynhild" };
 			foreach (string name in valkyries)
 			{
 				Assert.DoesNotContain(name, VikingNames.FemaleNames);

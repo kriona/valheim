@@ -25,7 +25,6 @@ namespace VikingVillages
 			BoatSpawnCommand.Register();
 			BoatDestroyCommand.Register();
 			VikingSpawnCommand.Register();
-			ValkyrieSpawnCommand.Register();
 			CartCommand.Register();
 			EventCommand.Register();
 			YuleHats.Register();

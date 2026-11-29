@@ -57,11 +57,6 @@ namespace Kriona.Vikings
 			List<string> commandPrefixes = new List<string>();
 			List<string> prefabs = new List<string>();
 			List<string> raids = new List<string>();
-			string own = VikingCore.OwnPrefabName();
-			if (own.Length > 0)
-			{
-				prefabs.Add(own);
-			}
 			AddOwned(commandPrefixes, prefabs, raids);
 			Use use = Classify(command, argument, commandPrefixes, prefabs, raids);
 			why = Refusal(use, VikingMod.Name);

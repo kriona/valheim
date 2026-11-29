@@ -61,12 +61,12 @@ namespace VikingVillages
 		private const float DismountGap = 0.5f;
 
 		/// <summary>
-		/// The animal the traveler rides, and the saddle it sits in, while it does - and for a valkyrie, her flying and
-		/// whether she has flown with it on since it got on
+		/// The animal the traveler rides, and the saddle it sits in, while it does - and whether it's a valkyrie, who flies
+		/// (see ValkyrieLink), and has flown with it on since it got on
 		/// </summary>
 		private Character ridden;
 		private Sadle riddenSaddle;
-		private ValkyrieFlight riddenFlight;
+		private bool riddenFlies;
 		private bool riddenFlew;
 
 		/// <summary>
@@ -108,15 +108,15 @@ namespace VikingVillages
 				return(false);
 			}
 			bool leaving = zdo.GetBool(TravelerPets.LeavingKey);
-			if (leaving && Player.GetClosestPlayer(transform.position, ((riddenFlight != null) ? TravelerPets.FlownGoneReach : VillageDeparted.GoneReach)) == null)
+			if (leaving && Player.GetClosestPlayer(transform.position, (riddenFlies ? TravelerPets.FlownGoneReach : VillageDeparted.GoneReach)) == null)
 			{
-				Plugin.Log.LogInfo(LogName() + ((riddenFlight != null) ? " flew off from " : " rode off from ") + VillageNames.Get(village) + " for " + zdo.GetString(Traveler.ToKey));
+				Plugin.Log.LogInfo(LogName() + (riddenFlies ? " flew off from " : " rode off from ") + VillageNames.Get(village) + " for " + zdo.GetString(Traveler.ToKey));
 				nview.Destroy();
 				return(true);
 			}
-			bool aloft = (riddenFlight != null && riddenFlight.IsFlying());
+			bool aloft = (riddenFlies && ValkyrieLink.IsFlying(ridden));
 			riddenFlew = (riddenFlew || aloft);
-			bool arrived = (!leaving && ((riddenFlight != null) ? (riddenFlew && !aloft) : village.Contains(ridden.transform.position)));
+			bool arrived = (!leaving && (riddenFlies ? (riddenFlew && !aloft) : village.Contains(ridden.transform.position)));
 			if (arrived || (!aloft && Village.FindEnemyNear(transform.position, DismountThreat) != null))
 			{
 				Dismount();
@@ -144,7 +144,7 @@ namespace VikingVillages
 			VikingPoses.SetRidePose(humanoid, saddle.m_attachAnimation, true);
 			ridden = mount;
 			riddenSaddle = saddle;
-			riddenFlight = mount.GetComponent<ValkyrieFlight>();
+			riddenFlies = ValkyrieLink.IsValkyrie(mount);
 			riddenFlew = false;
 			nview.GetZDO().Set(TravelerPets.RidingKey, true);
 			return(true);
@@ -167,7 +167,7 @@ namespace VikingVillages
 			}
 			ridden = null;
 			riddenSaddle = null;
-			riddenFlight = null;
+			riddenFlies = false;
 			riddenFlew = false;
 			if (nview != null && nview.IsValid())
 			{
@@ -710,15 +710,14 @@ namespace VikingVillages
 				if (mount != null && pet != null && !pet.Orphaned() && !mount.IsDead() && TravelerPets.IsRidden(mount))
 				{
 					// A valkyrie is called down by name from her roof, and waited for until she's landed near
-					ValkyrieFlight flight = mount.GetComponent<ValkyrieFlight>();
-					if (flight != null)
+					if (ValkyrieLink.IsValkyrie(mount))
 					{
 						if (!called && Time.time - begunAt >= CallDelay)
 						{
 							called = true;
 							life.nview.GetZDO().Set(TravelerPet.CalledKey, true);
-							string name = (mount.TryGetComponent(out ValkyrieTalk talk) ? talk.Name() : "");
-							VikingSpeech.SayFirst(life.humanoid, ValkyrieSightSpeech.Call(((name.Length > 0) ? name : ValkyriePrefab.DisplayName), Random.value), VikingSpeech.CallTime, VikingSpeech.CallCull);
+							string name = ValkyrieLink.Name(mount);
+							VikingSpeech.SayFirst(life.humanoid, ValkyrieSightSpeech.Call(((name.Length > 0) ? name : ValkyrieSightSpeech.DisplayName), Random.value), VikingSpeech.CallTime, VikingSpeech.CallCull);
 						}
 						if (Time.time - begunAt > CallWait)
 						{

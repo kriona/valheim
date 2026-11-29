@@ -338,13 +338,64 @@ namespace VikingVillages
 			List<VillagePaths.House> ruins = Ruins(village, records, standing);
 			foreach (PieceRecord record in records)
 			{
-				if (BuiltBack(record.Prefab) && VillageRespawn.ZoneSettled(record.Position) && !Stands(standing, record) && !ruins.Exists((VillagePaths.House house) => Village.InHouse(house, record.Position, HousePieceReach)))
+				if (!BuiltBack(record.Prefab) || !VillageRespawn.ZoneSettled(record.Position))
+				{
+					continue;
+				}
+				if (Stands(standing, record))
+				{
+					if (reportedMissing.Count > 0)
+					{
+						reportedMissing.Remove(MissingKey(record));
+					}
+					continue;
+				}
+				if (!ruins.Exists((VillagePaths.House house) => Village.InHouse(house, record.Position, HousePieceReach)))
 				{
 					missing.Add(record);
+					ReportMissing(village, record);
 				}
 			}
 			VillagePortals.HoldBack(village, missing);
 			return(missing);
+		}
+
+		/// <summary>
+		/// The noted pieces written to the log as missing, by prefab and where they were noted to the decimeter, until
+		/// they stand again
+		/// </summary>
+		private static readonly HashSet<(int, Vector3Int)> reportedMissing = new HashSet<(int, Vector3Int)>();
+
+		/// <summary>
+		/// Tells a noted piece apart from the rest, for the noted pieces written to the log as missing
+		/// </summary>
+		/// <param name="record">The piece</param>
+		/// <returns>Its prefab and where it was noted, to the decimeter</returns>
+		private static (int, Vector3Int) MissingKey(PieceRecord record)
+		{
+			return((record.Prefab, Vector3Int.RoundToInt(record.Position * 10f)));
+		}
+
+		/// <summary>
+		/// Writes to the log, in test or debug mode, a noted piece found missing the first time it's found so - its prefab,
+		/// where it was noted and how high that is above the ground - counting it by prefab
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="record">The piece</param>
+		private static void ReportMissing(Village village, PieceRecord record)
+		{
+			if (!reportedMissing.Add(MissingKey(record)))
+			{
+				return;
+			}
+			GameObject prefab = ((ZNetScene.instance != null) ? ZNetScene.instance.GetPrefab(record.Prefab) : null);
+			string name = ((prefab != null) ? prefab.name : "an unknown piece " + record.Prefab);
+			TestLog.Count("Noted pieces found missing", name);
+			if ((TestLog.On || Player.m_debugMode) && ZoneSystem.instance != null)
+			{
+				float above = record.Position.y - ZoneSystem.instance.GetGroundHeight(record.Position);
+				Plugin.Log.LogInfo("Missing: the village at " + village.Farm.ToString("F0") + " has lost its " + name + " noted at " + record.Position.ToString("F1") + ", " + above.ToString("F2") + "m above the ground there");
+			}
 		}
 
 		/// <summary>
@@ -522,12 +573,15 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Builds a village's missing piece back where it stood, as a piece no player built, with its place effect - a
-		/// sign with a name on it, and the village's portal and its sign as they were (see VillagePortals.Restore)
+		/// sign with a name on it, and the village's portal and its sign as they were (see VillagePortals.Restore). A fence
+		/// section nothing holds up where it stood is lowered onto the ground the way a farm's are as it's put right (see
+		/// FarmSupport.SettleBuiltBack), and one over ground more than FenceDropMax down isn't built back, and is
+		/// forgotten among the village's pieces by the client that owns its generator (see LeaveOut)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="record">The piece</param>
 		/// <returns>False when it couldn't be - its prefab is unknown, its zone hasn't finished loading, it already
-		/// stands or an active ward covers it</returns>
+		/// stands, an active ward covers it or it's a fence section over ground too far down</returns>
 		public static bool Rebuild(Village village, PieceRecord record)
 		{
 			if (village == null || ZNetScene.instance == null)
@@ -541,8 +595,14 @@ namespace VikingVillages
 				return(false);
 			}
 			GameObject instance = Object.Instantiate(prefab, record.Position, record.Rotation);
-			MarkBuilt(instance);
 			WearNTear wear = instance.GetComponent<WearNTear>();
+			if (wear != null && FarmSupport.IsFence(prefab.name) && !FarmSupport.SettleBuiltBack(wear, out float drop))
+			{
+				ZNetScene.instance.Destroy(instance);
+				LeaveOut(village, record, prefab.name, drop);
+				return(false);
+			}
+			MarkBuilt(instance);
 			if (wear != null)
 			{
 				wear.OnPlaced();
@@ -550,13 +610,32 @@ namespace VikingVillages
 			Piece piece = instance.GetComponent<Piece>();
 			if (piece != null)
 			{
-				piece.m_placeEffect.Create(record.Position, record.Rotation, instance.transform);
+				piece.m_placeEffect.Create(instance.transform.position, record.Rotation, instance.transform);
 			}
 			if (!VillagePortals.Restore(instance, village))
 			{
 				VillageSigns.Name(instance, village);
 			}
 			return(true);
+		}
+
+		/// <summary>
+		/// Leaves a fence section over ground too far down to lower it onto out of the village's pieces, the way a farm's
+		/// is taken away as it's put right, so the vikings stop building it back - forgetting it when this client owns the
+		/// village's generator, which keeps its noted pieces - and writes it to the log, counting it
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="record">The fence section</param>
+		/// <param name="name">Its prefab's name</param>
+		/// <param name="drop">How far down the ground under it is</param>
+		private static void LeaveOut(Village village, PieceRecord record, string name, float drop)
+		{
+			bool forgotten = (village.Zdo != null && village.Zdo.IsOwner() && Remove(village, (PieceRecord noted) => noted.Prefab == record.Prefab && Vector3.Distance(noted.Position, record.Position) <= MatchReach) > 0);
+			TestLog.Count("Pieces not built back, by why", "fence over ground too far down");
+			if (TestLog.On || Player.m_debugMode)
+			{
+				Plugin.Log.LogInfo("Rebuild: the village at " + village.Farm.ToString("F0") + " doesn't build back its " + name + " at " + record.Position.ToString("F1") + ", nothing holding it up there and the ground " + drop.ToString("F2") + "m below its bottom, farther than a fence section is lowered, " + (forgotten ? "so it's forgotten among its pieces" : "and it's left noted, as this client doesn't own the village"));
+			}
 		}
 
 		/// <summary>

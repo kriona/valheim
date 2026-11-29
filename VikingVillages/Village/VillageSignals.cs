@@ -332,8 +332,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Hands a call for help to the PC vikings this client owns near where it came from, and the valkyries (see
-		/// ValkyrieHelp)
+		/// Hands a call for help to the PC vikings this client owns near where it came from, and to Flight of the
+		/// Valkyrie's valkyries (see ValkyrieLink.AnswerHelp)
 		/// </summary>
 		/// <param name="sender">The client that sent it</param>
 		/// <param name="where">Where the victim was</param>
@@ -351,7 +351,7 @@ namespace VikingVillages
 			{
 				life.OnDistress(where, attacker);
 			}
-			ValkyrieHelp.Answer(where, attacker);
+			ValkyrieLink.AnswerHelp(where, attacker);
 		}
 
 		/// <summary>

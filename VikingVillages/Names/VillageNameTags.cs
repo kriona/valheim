@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Talk;
 using Kriona.Vikings;
 using TMPro;
 using UnityEngine;

@@ -8,16 +8,15 @@ using BepInEx.Bootstrap;
 namespace Kriona.Vikings
 {
 	/// <summary>
-	/// Reaches the other mod of the pair - Zombie Apocalypse from Viking Villages, and Viking Villages from Zombie
-	/// Apocalypse - through the public static methods of its Link class, so neither needs the other installed (see
-	/// ZombieLink and VillageLink)
+	/// Reaches another of the mods - Viking Villages, Zombie Apocalypse or Flight of the Valkyrie - through the public
+	/// static methods of its Link class, so none needs another installed (see VillageLink, ZombieLink and ValkyrieLink)
 	/// </summary>
 	/// <remarks>
 	/// Each method is found by its name and parameter types the first time it's asked for, and one the other mod doesn't
 	/// have - because it isn't installed, or because it's an older version than the call was written for - gives the
-	/// caller's fallback instead, so any versions of the two mods work together. A new version can add Link methods, but
-	/// never remove one or change its name, parameters or return type, since older versions of the other mod still call
-	/// it
+	/// caller's fallback instead, so any versions of the mods work together. A new version can add Link methods, but
+	/// never remove one or change its name, parameters or return type, since older versions of the other mods still
+	/// call it
 	/// </remarks>
 	internal class ModLink
 	{

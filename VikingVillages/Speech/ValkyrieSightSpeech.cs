@@ -14,6 +14,11 @@ namespace VikingVillages
 	internal static class ValkyrieSightSpeech
 	{
 		/// <summary>
+		/// What a traveler calls their valkyrie when she has no name of her own
+		/// </summary>
+		internal const string DisplayName = "Valkyrie";
+
+		/// <summary>
 		/// What a PC or NPC viking shouts at a valkyrie with no rider, at one carrying a stranger, and at one carrying a
 		/// player they know - {0} is the player's name
 		/// </summary>

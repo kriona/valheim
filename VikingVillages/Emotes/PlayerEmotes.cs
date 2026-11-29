@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Talk;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -6,15 +7,14 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// Sends the local player's emotes to the vikings that see them, from the player's own client - to the viking
-	/// they're facing (see EmoteRules.Faced), to those around for an emote a crowd answers, like a cheer, a toast or a
-	/// dance, and for a point, to what they point at - each viking's owner answering it (see VillageLife.ReactToEmote,
-	/// DvergrLife.ReactToEmote and ValkyrieTalk.ReactToEmote)
+	/// they're facing (see EmoteAim.Faced), to those around for an emote a crowd answers, like a cheer, a toast or a
+	/// dance, and for a point, to what they point at - each viking's owner answering it (see VillageLife.ReactToEmote
+	/// and DvergrLife.ReactToEmote). Flight of the Valkyrie's valkyries answer emotes of their own
 	/// </summary>
 	internal static class PlayerEmotes
 	{
 		/// <summary>
-		/// The RPC a viking or tamed valkyrie is sent an emote with, with the player's ZDO, the emote and its
-		/// EmoteContext
+		/// The RPC a viking is sent an emote with, with the player's ZDO, the emote and its EmoteContext
 		/// </summary>
 		public const string EmoteRpc = Plugin.PluginGuid + ".PlayerEmote";
 
@@ -66,7 +66,8 @@ namespace VikingVillages
 		private static readonly HashSet<string> CrowdEmotes = new HashSet<string> { "cheer", "toast", "dance", "headbang", "vibe" };
 
 		/// <summary>
-		/// The emotes a tamed valkyrie answers when it's the one aimed at
+		/// The emotes a tamed valkyrie answers when she's the one aimed at - Flight of the Valkyrie answers them, and she
+		/// counts among those an emote can be aimed at, so a viking beside her doesn't answer one meant for her
 		/// </summary>
 		private static readonly HashSet<string> ValkyrieEmotes = new HashSet<string> { "wave", "comehere" };
 
@@ -138,7 +139,7 @@ namespace VikingVillages
 			}
 			List<Character> faceable = (ValkyrieEmotes.Contains(emote) ? Listeners(player, true) : vikings);
 			Character faced = Faced(player, faceable);
-			if (faced != null)
+			if (faced != null && !ValkyrieLink.IsValkyrie(faced))
 			{
 				Send(faced, player, emote, context.For(EmoteRole.Faced, 0, ZDOID.None));
 			}
@@ -151,7 +152,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Sends a point at a viking, an enemy, a damaged piece or nothing - a viking pointed at that's nearest the
 		/// player asks what they did, and one pointed at past another has that other name it and come to say hello
-		/// (see VillageLife.Introduced); an enemy is set on by the vikings that fight and tamed valkyries nearby; a
+		/// (see VillageLife.Introduced); an enemy is set on by the vikings that fight nearby; a
 		/// damaged piece of a village goes to the nearest viking to repair; and with nothing, the viking nearest looks
 		/// that way
 		/// </summary>
@@ -164,18 +165,18 @@ namespace VikingVillages
 			Vector3 direction = player.GetLookDir();
 			context.Point = eye + direction.normalized * LookAhead;
 			List<Character> near = new List<Character>();
-			Character.GetCharactersInRange(player.transform.position, EmoteRules.PointRange, near);
+			Character.GetCharactersInRange(player.transform.position, EmoteAim.PointRange, near);
 			near.RemoveAll((Character other) => other == null || other == player || other.IsDead() || other.IsPlayer());
 			List<Vector3> centers = near.ConvertAll((Character other) => other.GetCenterPoint());
-			int index = EmoteRules.Pointed(eye, direction, centers, EmoteRules.PointRange, EmoteRules.PointWidth, EmoteRules.PointWidthGrowth);
+			int index = EmoteAim.Pointed(eye, direction, centers, EmoteAim.PointRange, EmoteAim.PointWidth, EmoteAim.PointWidthGrowth);
 			Character pointed = ((index >= 0) ? near[index] : null);
 			if (pointed != null && vikings.Contains(pointed))
 			{
-				Character witness = Nearest(player.transform.position, vikings, EmoteRules.FaceRange, pointed);
+				Character witness = Nearest(player.transform.position, vikings, EmoteAim.FaceRange, pointed);
 				float pointedDistance = Utils.DistanceXZ(pointed.transform.position, player.transform.position);
 				if (witness == null || pointedDistance <= Utils.DistanceXZ(witness.transform.position, player.transform.position))
 				{
-					if (pointedDistance <= EmoteRules.FaceRange * 2f)
+					if (pointedDistance <= EmoteAim.FaceRange * 2f)
 					{
 						Send(pointed, player, "point", context.For(EmoteRole.Faced, 0, pointed.GetZDOID()));
 					}
@@ -187,7 +188,7 @@ namespace VikingVillages
 			}
 			if (pointed != null && IsFoe(player, pointed))
 			{
-				SendHelp(player, "point", context, pointed, true);
+				SendHelp(player, "point", context, pointed);
 				return;
 			}
 			WearNTear piece = PointedPiece(eye, direction);
@@ -200,7 +201,7 @@ namespace VikingVillages
 					return;
 				}
 			}
-			Character looker = Nearest(player.transform.position, vikings, EmoteRules.FaceRange, null);
+			Character looker = Nearest(player.transform.position, vikings, EmoteAim.FaceRange, null);
 			if (looker != null)
 			{
 				Send(looker, player, "point", context.For(EmoteRole.Faced, 0, ZDOID.None));
@@ -216,7 +217,7 @@ namespace VikingVillages
 		private static WearNTear PointedPiece(Vector3 eye, Vector3 direction)
 		{
 			int mask = LayerMask.GetMask("piece", "piece_nonsolid", "Default", "static_solid", "terrain", "vehicle");
-			if (!Physics.Raycast(eye, direction, out RaycastHit hit, EmoteRules.PointRange, mask) || hit.collider == null)
+			if (!Physics.Raycast(eye, direction, out RaycastHit hit, EmoteAim.PointRange, mask) || hit.collider == null)
 			{
 				return(null);
 			}
@@ -267,7 +268,7 @@ namespace VikingVillages
 			Character enemy = NearestFoe(player);
 			if (enemy != null)
 			{
-				SendHelp(player, "cower", context, enemy, false);
+				SendHelp(player, "cower", context, enemy);
 			}
 		}
 
@@ -300,17 +301,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Sends an emote calling for help against an enemy to the vikings around that fight, nearest first, and for a
-		/// point, to the tamed valkyries around too
+		/// Sends an emote calling for help against an enemy to the vikings around that fight, nearest first
 		/// </summary>
 		/// <param name="player">The local player</param>
 		/// <param name="emote">The emote</param>
 		/// <param name="context">What's known about the emote</param>
 		/// <param name="enemy">The enemy</param>
-		/// <param name="valkyries">Whether tamed valkyries answer it too</param>
-		private static void SendHelp(Player player, string emote, EmoteContext context, Character enemy, bool valkyries)
+		private static void SendHelp(Player player, string emote, EmoteContext context, Character enemy)
 		{
-			List<Character> fighters = ByDistance(player.transform.position, Listeners(player, valkyries).FindAll((Character viking) => VikingCore.IsPCViking(viking) || VikingCore.IsDvergrViking(viking) || viking.GetComponent<ValkyrieTalk>() != null), HelpRange);
+			List<Character> fighters = ByDistance(player.transform.position, Listeners(player, false).FindAll((Character viking) => VikingCore.IsPCViking(viking) || VikingCore.IsDvergrViking(viking)), HelpRange);
 			for (int i = 0; i < fighters.Count; i++)
 			{
 				Send(fighters[i], player, emote, context.For(EmoteRole.Crowd, i, enemy.GetZDOID()));
@@ -338,7 +337,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Sends an emote to a viking or valkyrie, for its owner to answer
+		/// Sends an emote to a viking, for its owner to answer
 		/// </summary>
 		/// <param name="viking">The viking</param>
 		/// <param name="player">The local player</param>
@@ -353,7 +352,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists the living vikings loaded near a player that aren't against them, and the tamed valkyries too when asked
+		/// Lists the living vikings loaded near a player that aren't against them, and the tamed valkyries too when asked,
+		/// for an emote that could be aimed at one (see ValkyrieEmotes)
 		/// </summary>
 		/// <param name="player">The player</param>
 		/// <param name="valkyries">Whether tamed valkyries are listed</param>
@@ -367,11 +367,11 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				if (Utils.DistanceXZ(character.transform.position, player.transform.position) > EmoteRules.PointRange)
+				if (Utils.DistanceXZ(character.transform.position, player.transform.position) > EmoteAim.PointRange)
 				{
 					continue;
 				}
-				if (VikingCore.IsLivingViking(character) || (valkyries && character.IsTamed() && character.GetComponent<ValkyrieTalk>() != null))
+				if (VikingCore.IsLivingViking(character) || (valkyries && character.IsTamed() && ValkyrieLink.IsValkyrie(character)))
 				{
 					found.Add(character);
 				}
@@ -380,7 +380,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the viking a player's emote is aimed at (see EmoteRules.Faced)
+		/// Finds the viking a player's emote is aimed at (see EmoteAim.Faced)
 		/// </summary>
 		/// <param name="player">The player</param>
 		/// <param name="vikings">The vikings that could see it</param>
@@ -388,7 +388,7 @@ namespace VikingVillages
 		private static Character Faced(Player player, List<Character> vikings)
 		{
 			List<Vector3> spots = vikings.ConvertAll((Character viking) => viking.transform.position);
-			int index = EmoteRules.Faced(player.transform.position, player.GetLookDir(), spots, EmoteRules.FaceRange, EmoteRules.FaceCone);
+			int index = EmoteAim.Faced(player.transform.position, player.GetLookDir(), spots, EmoteAim.FaceRange, EmoteAim.FaceCone);
 			return(((index >= 0) ? vikings[index] : null));
 		}
 

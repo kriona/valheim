@@ -159,10 +159,6 @@ namespace VikingVillages
 				return;
 			}
 			zdo.Set(SupportedKey, true);
-			if (solidMask == 0)
-			{
-				solidMask = LayerMask.GetMask("piece", "Default", "static_solid", "Default_small", "terrain");
-			}
 			GameObject column = ZNetScene.instance.GetPrefab(ColumnPiece);
 			float fence = zdo.GetFloat(VillageFarmhouses.FenceKey, VillageFarmhouses.FenceRadiusMax) + FenceMargin;
 			List<WearNTear> pieces = new List<WearNTear>();
@@ -199,7 +195,7 @@ namespace VikingVillages
 					continue;
 				}
 				string name = Utils.GetPrefabName(piece.gameObject).ToLowerInvariant();
-				if (name.Contains("fence"))
+				if (IsFence(name))
 				{
 					if (Lower(piece, bounds))
 					{
@@ -361,6 +357,10 @@ namespace VikingVillages
 		/// <returns>True when something does</returns>
 		private static bool Underneath(WearNTear piece, Bounds bounds)
 		{
+			if (solidMask == 0)
+			{
+				solidMask = LayerMask.GetMask("piece", "Default", "static_solid", "Default_small", "terrain");
+			}
 			Vector3 center = new Vector3(bounds.center.x, bounds.min.y - UnderDepth / 2f, bounds.center.z);
 			Vector3 half = new Vector3(Mathf.Max(0.05f, bounds.extents.x * 0.9f), UnderDepth, Mathf.Max(0.05f, bounds.extents.z * 0.9f));
 			foreach (Collider hit in Physics.OverlapBox(center, half, Quaternion.identity, solidMask, QueryTriggerInteraction.Ignore))
@@ -374,21 +374,89 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lowers a fence section left floating onto the ground - until the highest ground under it meets its bottom - so
-		/// it touches it, unless that's more than FenceDropMax down
+		/// Checks whether a piece is a fence section, which is lowered onto the ground when it's left floating rather than
+		/// held up by a column
+		/// </summary>
+		/// <param name="name">Its prefab name</param>
+		/// <returns>True when it is</returns>
+		internal static bool IsFence(string name)
+		{
+			return(name.ToLowerInvariant().Contains("fence"));
+		}
+
+		/// <summary>
+		/// Works out how far a fence section is lowered to touch the ground - until the highest ground under it meets its
+		/// bottom, sinking it a little into it
+		/// </summary>
+		/// <param name="bottom">How high its bottom is</param>
+		/// <param name="ground">How high the highest ground under it is</param>
+		/// <returns>How far down it goes, in meters</returns>
+		internal static float DropOnto(float bottom, float ground)
+		{
+			return(bottom - ground + 0.05f);
+		}
+
+		/// <summary>
+		/// Checks whether a fence section is lowered that far, rather than taken away - no more than FenceDropMax
+		/// </summary>
+		/// <param name="drop">How far down it would go, in meters</param>
+		/// <returns>True when it's lowered</returns>
+		internal static bool Lowers(float drop)
+		{
+			return(drop <= FenceDropMax);
+		}
+
+		/// <summary>
+		/// Puts a fence section just built back onto the ground when nothing holds it up where it was noted (see
+		/// Underneath), lowering it the way a farm's are as it's put right (see Lower)
 		/// </summary>
 		/// <param name="piece">The fence section</param>
+		/// <param name="drop">Set to how far down it would have to go to touch the ground, or 0 when it's held up where it
+		/// stands</param>
+		/// <returns>False when the ground is more than FenceDropMax down, so it isn't built back there</returns>
+		internal static bool SettleBuiltBack(WearNTear piece, out float drop)
+		{
+			drop = 0f;
+			Physics.SyncTransforms();
+			if (!Bounds(piece, out Bounds bounds) || Underneath(piece, bounds))
+			{
+				return(true);
+			}
+			drop = DropOnto(bounds.min.y, GroundUnder(bounds));
+			if (!Lower(piece, bounds))
+			{
+				return(false);
+			}
+			Physics.SyncTransforms();
+			return(true);
+		}
+
+		/// <summary>
+		/// Finds the highest ground under a piece - at its middle and its four corners
+		/// </summary>
 		/// <param name="bounds">The space it takes</param>
-		/// <returns>False when it would have to go too far down, so it's taken away instead</returns>
-		private static bool Lower(WearNTear piece, Bounds bounds)
+		/// <returns>How high the ground is</returns>
+		private static float GroundUnder(Bounds bounds)
 		{
 			float ground = float.MinValue;
 			foreach (Vector3 point in new[] { bounds.center, new Vector3(bounds.min.x, 0f, bounds.min.z), new Vector3(bounds.min.x, 0f, bounds.max.z), new Vector3(bounds.max.x, 0f, bounds.min.z), new Vector3(bounds.max.x, 0f, bounds.max.z) })
 			{
 				ground = Mathf.Max(ground, ZoneSystem.instance.GetGroundHeight(point));
 			}
-			float drop = bounds.min.y - ground + 0.05f;
-			if (drop > FenceDropMax)
+			return(ground);
+		}
+
+		/// <summary>
+		/// Lowers a fence section left floating onto the ground - until the highest ground under it meets its bottom - so
+		/// it touches it, unless that's more than FenceDropMax down
+		/// </summary>
+		/// <param name="piece">The fence section</param>
+		/// <param name="bounds">The space it takes</param>
+		/// <returns>False when it would have to go too far down, so it's taken away instead</returns>
+		internal static bool Lower(WearNTear piece, Bounds bounds)
+		{
+			float drop = DropOnto(bounds.min.y, GroundUnder(bounds));
+			if (!Lowers(drop))
 			{
 				return(false);
 			}

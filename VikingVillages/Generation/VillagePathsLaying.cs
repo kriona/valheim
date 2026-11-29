@@ -616,7 +616,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				if (Kriona.Vikings.VikingCore.IsLivingViking(character) || Kriona.Vikings.VikingCore.IsZombieViking(character) || Utils.GetPrefabName(character.gameObject) == ValkyriePrefab.PrefabName)
+				if (Kriona.Vikings.VikingCore.IsLivingViking(character) || Kriona.Vikings.VikingCore.IsZombieViking(character) || Kriona.Vikings.ValkyrieLink.IsValkyrie(character))
 				{
 					continue;
 				}

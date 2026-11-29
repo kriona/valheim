@@ -99,14 +99,6 @@ namespace VikingVillages
 		};
 
 		/// <summary>
-		/// The names a valkyrie is given, which no viking goes by (see VikingNames.FemaleNames)
-		/// </summary>
-		internal static readonly string[] ValkyrieNames =
-		{
-			"Brynhildr", "Sigrún", "Sigrdrífa", "Göndul", "Gunnr", "Skuld"
-		};
-
-		/// <summary>
 		/// The names an asksvin is given
 		/// </summary>
 		internal static readonly string[] AsksvinNames =
@@ -123,14 +115,15 @@ namespace VikingVillages
 		};
 
 		/// <summary>
-		/// The animal a traveler from each biome may bring. The valkyrie is Viking Villages' own tamed valkyrie (see
-		/// ValkyriePrefab), who flies her traveler in and out (see ValkyrieFlight.Pilot)
+		/// The animal a traveler from each biome may bring. The valkyrie is Flight of the Valkyrie's, who flies her
+		/// traveler in and out (see ValkyrieLink.Pilot) and has a name of her own, so a traveler from the Mistlands brings
+		/// none without that mod (see KindFor)
 		/// </summary>
 		internal static readonly Dictionary<Heightmap.Biome, Kind> Kinds = new Dictionary<Heightmap.Biome, Kind>
 		{
 			{ Heightmap.Biome.Mountain, new Kind { Prefab = "Wolf", Saddled = false, Ridden = false, Flies = false, Follows = true, Names = WolfNames } },
 			{ Heightmap.Biome.Plains, new Kind { Prefab = "Lox", Saddled = true, Ridden = true, Flies = false, Follows = false, Names = LoxNames } },
-			{ Heightmap.Biome.Mistlands, new Kind { Prefab = ValkyriePrefab.PrefabName, Saddled = true, Ridden = true, Flies = true, Follows = false, Names = ValkyrieNames } },
+			{ Heightmap.Biome.Mistlands, new Kind { Prefab = ValkyrieLink.PrefabName, Saddled = true, Ridden = true, Flies = true, Follows = false, Names = new string[0] } },
 			{ Heightmap.Biome.AshLands, new Kind { Prefab = "Asksvin", Saddled = true, Ridden = true, Flies = false, Follows = false, Names = AsksvinNames } },
 			{ Heightmap.Biome.DeepNorth, new Kind { Prefab = "Moose", Saddled = true, Ridden = true, Flies = false, Follows = false, Names = MooseNames } }
 		};
@@ -254,17 +247,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the kind of animal a traveler from a biome may bring
+		/// Finds the kind of animal a traveler from a biome may bring - none when the world has no such creature, like a
+		/// valkyrie without Flight of the Valkyrie
 		/// </summary>
 		/// <param name="origin">The biome, by its index in VikingGear's tables</param>
 		/// <returns>The kind, or null for a biome that has none</returns>
 		internal static Kind KindFor(int origin)
 		{
-			if (origin < 0 || origin >= VikingGear.Biomes.Length)
+			if (origin < 0 || origin >= VikingGear.Biomes.Length || !Kinds.TryGetValue(VikingGear.Biomes[origin].Biome, out Kind kind))
 			{
 				return(null);
 			}
-			return(Kinds.TryGetValue(VikingGear.Biomes[origin].Biome, out Kind kind) ? kind : null);
+			return((ZNetScene.instance == null || ZNetScene.instance.GetPrefab(kind.Prefab) != null) ? kind : null);
 		}
 
 		/// <summary>
@@ -339,14 +333,14 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether a creature is an animal a traveler brought to a village, or left to it, that the village's
 		/// vikings and travelers pet - alive and tamed, in the village or within PetReach past its edge. A valkyrie isn't
-		/// petted by anyone, being a creature of her own mind (see ValkyrieTalk)
+		/// petted by anyone, being a creature of her own mind
 		/// </summary>
 		/// <param name="character">The creature</param>
 		/// <param name="village">The village</param>
 		/// <returns>True when it is</returns>
 		public static bool PettableIn(Character character, Village village)
 		{
-			if (character == null || character.IsDead() || !character.IsTamed() || character.m_nview == null || !character.m_nview.IsValid() || character.GetComponent<ValkyrieFlight>() != null)
+			if (character == null || character.IsDead() || !character.IsTamed() || character.m_nview == null || !character.m_nview.IsValid() || ValkyrieLink.IsValkyrie(character))
 			{
 				return(false);
 			}

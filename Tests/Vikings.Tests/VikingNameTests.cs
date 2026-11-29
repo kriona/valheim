@@ -16,7 +16,7 @@ namespace Kriona.Vikings.Tests
 		public void KnownReadsBackInOrder()
 		{
 			List<long> known = new List<long> { 1234567890123L, -42L, 7L };
-			Assert.Equal(known, VikingName.ReadKnown(VikingName.WriteKnown(known)));
+			Assert.Equal(known, KnownPlayers.Read(KnownPlayers.Write(known)));
 		}
 
 		/// <summary>
@@ -25,8 +25,8 @@ namespace Kriona.Vikings.Tests
 		[Fact]
 		public void NothingNotedKnowsNoOne()
 		{
-			Assert.Empty(VikingName.ReadKnown(null));
-			Assert.Empty(VikingName.ReadKnown(VikingName.WriteKnown(new List<long>())));
+			Assert.Empty(KnownPlayers.Read(null));
+			Assert.Empty(KnownPlayers.Read(KnownPlayers.Write(new List<long>())));
 		}
 
 		/// <summary>

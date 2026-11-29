@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Talk;
 using UnityEngine;
 
 namespace VikingVillages
@@ -73,7 +74,7 @@ namespace VikingVillages
 				}
 				return;
 			}
-			if (ai.GetTargetCreature() != null || body.IsSwimming() || !EmoteRules.Ready(emoteAnsweredAt, emote + context.Role, Time.time, EmoteGap))
+			if (ai.GetTargetCreature() != null || body.IsSwimming() || !EmoteAim.Ready(emoteAnsweredAt, emote + context.Role, Time.time, EmoteGap))
 			{
 				return;
 			}

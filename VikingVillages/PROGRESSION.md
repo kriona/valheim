@@ -666,7 +666,7 @@ Half the travelers from a biome with an animal bring one, with 0-2 stars (see [T
 | Meadows to the Swamp | None - no traveler comes from them |
 | Mountains | Wolf |
 | Plains | Saddled lox |
-| Mistlands | Saddled valkyrie |
+| Mistlands | Saddled valkyrie, with Flight of the Valkyrie |
 | Ashlands | Saddled asksvin |
 | Deep North | Saddled moose |
 

@@ -65,44 +65,7 @@ namespace Kriona.Vikings
 		/// <returns>The name, or "" when it has none or doesn't know them</returns>
 		public static string ShownTo(ZDO zdo, long playerId)
 		{
-			return(ReadKnown(zdo.GetByteArray(KnownKey)).Contains(playerId) ? Shown(zdo) : "");
-		}
-
-		/// <summary>
-		/// Reads the players a viking knows
-		/// </summary>
-		/// <param name="bytes">What's under KnownKey, or null</param>
-		/// <returns>Their IDs, the one it met longest ago first</returns>
-		internal static List<long> ReadKnown(byte[] bytes)
-		{
-			List<long> known = new List<long>();
-			if (bytes == null)
-			{
-				return(known);
-			}
-			ZPackage pkg = new ZPackage(bytes);
-			int count = pkg.ReadInt();
-			for (int i = 0; i < count; i++)
-			{
-				known.Add(pkg.ReadLong());
-			}
-			return(known);
-		}
-
-		/// <summary>
-		/// Writes the players a viking knows, for KnownKey
-		/// </summary>
-		/// <param name="known">Their IDs, the one it met longest ago first</param>
-		/// <returns>The bytes</returns>
-		internal static byte[] WriteKnown(List<long> known)
-		{
-			ZPackage pkg = new ZPackage();
-			pkg.Write(known.Count);
-			foreach (long id in known)
-			{
-				pkg.Write(id);
-			}
-			return(pkg.GetArray());
+			return(KnownPlayers.Read(zdo.GetByteArray(KnownKey)).Contains(playerId) ? Shown(zdo) : "");
 		}
 
 		/// <summary>

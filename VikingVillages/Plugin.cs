@@ -2,6 +2,7 @@ using BepInEx;
 using BepInEx.Configuration;
 using HarmonyLib;
 using Kriona.Shared;
+using Kriona.Talk;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -51,6 +52,7 @@ namespace VikingVillages
 			Livestock.Untameable = Config.Bind(LivestockSection, "UntameableLivestock", true, "Villages keep deer, hares and seals in their pens too - animals you can't tame, kept calm so they stay put");
 			AltKey.Key = Config.Bind(ControlsSection, AltKey.SettingName, new KeyboardShortcut(KeyCode.LeftShift), "Key to hold while pressing the use key to rename a Viking, close a door to the Vikings, keep them out of a chest or unclaim your bed, and while pressing V at a village's fire to disband it - a Unity KeyCode name, e.g. LeftShift, LeftControl or LeftAlt. Either side of Ctrl, Shift, Alt and Command counts, and None uses the game's Alt Place key");
 			VikingSkillBars.Enabled = Config.Bind(DisplaySection, VikingSkillBars.SettingName, true, "With Skill Progress installed, shows a bar with the skill's icon under the health bar of a Viking you know while they train a skill");
+			SpeechBubbles.NameOf = VikingSpeech.BubbleName;
 			watcher = new ConfigWatcher(Config, Logger, PluginName);
 			// Each player's keys and what they see are their own, so a server's don't replace them
 			ConfigSync.Init(Config, AltKey.SettingName, VikingSkillBars.SettingName);
@@ -101,7 +103,7 @@ namespace VikingVillages
 			FiresideSpeech.Update();
 			PortalArrivals.Update();
 			VikingInventory.Update();
-			ValkyriePackWindow.Update();
+			ValkyrieSighting.Update();
 			VikingConcernSpeech.Update();
 			VillageArea.Update();
 			VillageMapPins.Update();

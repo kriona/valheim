@@ -58,4 +58,9 @@
 		<InternalsVisibleTo Include="Vikings.Tests" />
 	</ItemGroup>
 
+	<!-- The speech bubbles and emote aiming Flight of the Valkyrie shares, so its valkyries speak as the vikings do -->
+	<ItemGroup>
+		<Compile Include="$(MSBuildThisFileDirectory)..\Shared\Talk\*.cs" Link="Shared\Talk\%(Filename)%(Extension)" />
+	</ItemGroup>
+
 </Project>

@@ -42,8 +42,8 @@ namespace VikingVillages
 		private static bool Prefix(Tameable __instance, Humanoid user, bool hold, bool alt, ref bool __result)
 		{
 			TravelerPet pet = TravelerPet.Of(__instance.m_character);
-			// A valkyrie is talked to rather than petted (see ValkyrieTalkPatch)
-			if (pet == null || pet.Orphaned() || __instance.GetComponent<ValkyrieTalk>() != null)
+			// A valkyrie is talked to rather than petted, which Flight of the Valkyrie sees to
+			if (pet == null || pet.Orphaned() || ValkyrieLink.IsValkyrie(__instance.m_character))
 			{
 				return(true);
 			}
@@ -75,8 +75,8 @@ namespace VikingVillages
 		private static void Postfix(Tameable __instance, ref string __result)
 		{
 			TravelerPet pet = TravelerPet.Of(__instance.m_character);
-			// A valkyrie shows her own hover text (see ValkyrieHoverPatch)
-			if (pet == null || pet.Orphaned() || !__instance.IsTamed() || __instance.GetComponent<ValkyrieTalk>() != null)
+			// A valkyrie shows her own hover text, from Flight of the Valkyrie
+			if (pet == null || pet.Orphaned() || !__instance.IsTamed() || ValkyrieLink.IsValkyrie(__instance.m_character))
 			{
 				return;
 			}

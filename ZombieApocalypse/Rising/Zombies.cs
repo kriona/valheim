@@ -129,14 +129,14 @@ namespace ZombieApocalypse
 		}
 
 		/// <summary>
-		/// The prefab a dying creature that isn't a viking rises as - its own, unless Viking Villages names another for
-		/// one of its creatures, like a Fallen Valkyrie for its valkyrie
+		/// The prefab a dying creature that isn't a viking rises as - its own, unless Flight of the Valkyrie names another
+		/// for one of its creatures, like a Fallen Valkyrie for its valkyrie
 		/// </summary>
 		/// <param name="character">The dying creature</param>
 		/// <returns>The prefab's hash</returns>
 		private static int RisesAs(Character character)
 		{
-			string other = VillageLink.RisesAs(Utils.GetPrefabName(character.gameObject));
+			string other = ValkyrieLink.RisesAs(Utils.GetPrefabName(character.gameObject));
 			if (!string.IsNullOrEmpty(other) && ZNetScene.instance != null && ZNetScene.instance.GetPrefab(other) != null)
 			{
 				return(other.GetStableHashCode());

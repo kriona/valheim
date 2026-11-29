@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
+using Kriona.Talk;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -949,7 +950,7 @@ namespace VikingVillages
 			Character viking = ((found != null) ? found.GetComponent<Character>() : null);
 			if (viking != null)
 			{
-				VikingBubbles.Hide(viking, text);
+				SpeechBubbles.Hide(viking, text);
 			}
 		}
 
@@ -1017,7 +1018,18 @@ namespace VikingVillages
 			{
 				return;
 			}
-			VikingBubbles.Show(viking, text, time, cull);
+			SpeechBubbles.Show(viking, text, time, cull);
+		}
+
+		/// <summary>
+		/// Gets a viking's name for its speech bubble, as the local player knows it, without what it's doing in debug
+		/// mode (see SpeechBubbles.NameOf)
+		/// </summary>
+		/// <param name="viking">The viking</param>
+		/// <returns>The name</returns>
+		public static string BubbleName(Character viking)
+		{
+			return((viking is LivingVikingBody pc) ? pc.KnownName() : viking.GetHoverName());
 		}
 
 		/// <summary>
@@ -1554,7 +1566,7 @@ namespace VikingVillages
 			{
 				known.RemoveAt(0);
 			}
-			zdo.Set(KnownKey, VikingName.WriteKnown(known));
+			zdo.Set(KnownKey, KnownPlayers.Write(known));
 		}
 
 		/// <summary>
@@ -1564,7 +1576,7 @@ namespace VikingVillages
 		/// <returns>Their IDs, the one it met longest ago first</returns>
 		private static List<long> Known(ZDO zdo)
 		{
-			return(VikingName.ReadKnown(zdo.GetByteArray(KnownKey)));
+			return(KnownPlayers.Read(zdo.GetByteArray(KnownKey)));
 		}
 
 		/// <summary>

@@ -1,6 +1,6 @@
 # Viking Villages - What Vikings Say
 
-Every line the PC and NPC Vikings of [Viking Villages](README.md) say, and when they say it - to you, to each other, and as they pass on the news of what you've done - and the few words of its valkyries (see [Valkyries](#valkyries)).
+Every line the PC and NPC Vikings of [Viking Villages](README.md) say, and when they say it - to you, to each other, and as they pass on the news of what you've done. What the valkyries say is in [Flight of the Valkyrie](../FlightOfTheValkyrie/README.md#what-she-says)'s README.
 
 ## Speech
 
@@ -144,7 +144,7 @@ What they say to you, and what they shout about danger, shows over their heads f
 | You name them after a biome or a place from the lore | 20 m, 6 s | "{name}? I'm a Viking, not a place on a map!"<br>"{name}? Then travelers would come looking for me."<br>"{name}? That's somewhere you go, not someone you are."<br>"Call me {name}? The others would never let me hear the end of it." | PC, NPC |
 | You name them after a player or another Viking of their village | 20 m, 6 s | "{name}? That'd be too confusing."<br>"There's already a {name} around here - pick another!"<br>"We can't have two of {name}. Who'd come when you called?"<br>"{name}? Then we'd both turn around every time someone shouts it." | PC, NPC |
 | You name them or their village with a text tag like `<color=red>` in it, {name} being what you typed, tag and all | 20 m, 6 s | "{name} doesn't sound like a name." | PC, NPC |
-| A valkyrie with no rider flies over them - 3-40 m above them and within 15 m to the side, one Viking at a time every 5 seconds, each at most every 2 minutes, and never her own traveler, a Traveling Viking from the Mistlands or one asleep or fighting (see [VALKYRIE.md](VALKYRIE.md#flying)) | 40 m, 8 s | "By Odin - a valkyrie!"<br>"Look up! A valkyrie!"<br>"A valkyrie, here? Is someone about to die?"<br>"Did you see that? A valkyrie!"<br>"A valkyrie! Is it my time already?" | PC, NPC |
+| A valkyrie with no rider flies over them, with [Flight of the Valkyrie](LOGIC.md#with-flight-of-the-valkyrie) - 3-40 m above them and within 15 m to the side, one Viking at a time every 5 seconds, each at most every 2 minutes, and never her own traveler, a Traveling Viking from the Mistlands or one asleep or fighting | 40 m, 8 s | "By Odin - a valkyrie!"<br>"Look up! A valkyrie!"<br>"A valkyrie, here? Is someone about to die?"<br>"Did you see that? A valkyrie!"<br>"A valkyrie! Is it my time already?" | PC, NPC |
 | You fly over them on a valkyrie, the same way, before they know you | 40 m, 8 s | "Someone's riding a valkyrie!"<br>"Look! There's a rider on that valkyrie!"<br>"Who in Midgard rides a valkyrie?"<br>"A rider on a valkyrie... I've seen everything now." | PC, NPC |
 | You fly over them on a valkyrie, knowing you | 40 m, 8 s | "Is that {player} up there? On a valkyrie?!"<br>"{player}! Riding a valkyrie! Nobody will believe this."<br>"Hey, {player}! Bring her down, I want a closer look!"<br>"{player} rides with the valkyries now? Show-off." | PC, NPC |
 | A traveler flies in on their valkyrie - once she's within 60 m of the village's edge and before she's in it, the Viking of the village nearest her who's awake and not fighting, once for each arrival, {direction} being the way she comes from: the north, the northeast, the east, the southeast, the south, the southwest, the west or the northwest, from the village's middle | 40 m, 8 s | "A valkyrie, coming in from {direction}!"<br>"Rider on a valkyrie - from {direction}!"<br>"Look to {direction} - someone's flying in on a valkyrie!"<br>"Wings in the sky, from {direction}! A visitor on a valkyrie!" | PC, NPC |
@@ -506,7 +506,7 @@ When two Vikings talk, they take turns saying the lines of one talk, starting wi
 
 ## Emotes
 
-What Vikings say back to your emotes (see [Emotes](LOGIC.md#emotes) in LOGIC.md), over their heads like what they say to you. A Viking who doesn't know you says the line for a stranger where there's one, and otherwise the same line with traveler for {player}. {viking} is another Viking, {enemy} the enemy you point out or cower from, like "a greydwarf", {fallen} one of the village's dead and {village} the village's name, leaving out the lines with it when it has none. Dvergr Vikings have [their own](#dvergr-vikings-and-emotes), and tamed valkyries a few lines in [theirs](#valkyries).
+What Vikings say back to your emotes (see [Emotes](LOGIC.md#emotes) in LOGIC.md), over their heads like what they say to you. A Viking who doesn't know you says the line for a stranger where there's one, and otherwise the same line with traveler for {player}. {viking} is another Viking, {enemy} the enemy you point out or cower from, like "a greydwarf", {fallen} one of the village's dead and {village} the village's name, leaving out the lines with it when it has none. Dvergr Vikings have [their own](#dvergr-vikings-and-emotes).
 
 | When | Seen within | Lines | Who |
 |---|---|---|---|
@@ -941,21 +941,3 @@ They pass on your news the way the PC Vikings do, in place of their greeting or 
 | You died some other way | "Back on your feet, {player}? Good. Dying is bad for business."<br>"I heard you died, {player}. Welcome back."<br>"Dead and back again? The Dvergr would call that poor planning, {player}."<br>"You're looking well for someone who died, {player}." | Dvergr |
 | After a line about a boss beyond the Mistlands | "I'm glad they hired me for the mist and not for that."<br>"The Dvergr couldn't pay me enough to face that."<br>"Not even the Dvergr would take that job."<br>"And here I thought guarding the Dvergr was dangerous." | Dvergr |
 | After a line about a biome beyond the Mistlands | "Even the Dvergr don't go that far."<br>"That's beyond anything I've been paid to see."<br>"The Dvergr don't even have maps of that."<br>"I'll stay in the mist, thanks." | Dvergr |
-
-## Valkyries
-
-The valkyries you can befriend and ride (see [VALKYRIE.md](VALKYRIE.md)) say little, and never speak first - only when you talk to her, catch you, won't do as you ask or, befriended, answer your wave, wave her over or point out an enemy (see [Emotes](LOGIC.md#emotes) in LOGIC.md). There's no talking to one angry with you. Wild, she's terse and neutral, and befriended, terse but friendly. She says it over her head the way the Vikings do. {name} is her name, which she keeps to herself until she tells you it - each player learns it for themselves. What the Vikings shout as a valkyrie flies over them is under [Speech](#speech) and [Dvergr Vikings](#dvergr-vikings).
-
-| When | Seen within | Lines | Who |
-|---|---|---|---|
-| You talk to her for the first time, wild - she tells you her name, and you know her by it from then on | 20 m, 6 s | "{name}."<br>"I am {name}."<br>"{name}. Remember it." | Valkyrie |
-| You talk to her for the first time, befriended | 20 m, 6 s | "I am {name}. Well met."<br>"{name}. Good to know you."<br>"Call me {name}." | Valkyrie |
-| You talk to her again, wild | 20 m, 6 s | "Yes?"<br>"Speak."<br>"What is it?"<br>"Hm."<br>"I am listening." | Valkyrie |
-| You talk to her again, befriended | 20 m, 6 s | "Yes, friend?"<br>"I'm here."<br>"Ready when you are."<br>"Good to see you."<br>"Shall we fly?" | Valkyrie |
-| You talk to her again, befriended and hungry - in place of the lines above | 20 m, 6 s | "I'm hungry, friend."<br>"Food, soon?" | Valkyrie |
-| She's befriended - shown to the player nearest her, within 30 m, in the middle of the screen in place of the game's "has been tamed", rather than said by her - and that player knows her name from then on | Middle of the screen | "{name} has been befriended" | - |
-| She catches you as you get off her in the air over a dangerous fall - a call that has to be seen, which nothing she says covers while it shows | 40 m, 8 s | "Got you."<br>"I have you."<br>"Hold still."<br>"Careful." | Valkyrie |
-| You have her spin where it would hit buildings, riding her, and she won't | 20 m, 3 s | "Not here."<br>"Too close."<br>"Not near the halls." | Valkyrie |
-| You wave to her, befriended - waving back with the wing on your side while she stands | 20 m, 6 s | "Friend."<br>"I see you."<br>"Hail, friend." | Valkyrie |
-| You wave her over, befriended, and she flies to you | 20 m, 6 s | "Coming."<br>"On my way."<br>"I'm coming, friend." | Valkyrie |
-| You point out an enemy to her, befriended, and she goes after it | 20 m, 6 s | "I see it."<br>"Leave it to me."<br>"Mine." | Valkyrie |

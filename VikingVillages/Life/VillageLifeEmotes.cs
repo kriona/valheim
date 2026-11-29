@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Kriona.Talk;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -196,7 +197,7 @@ namespace VikingVillages
 			}
 			// A point is a word to do something, which a player may well give again soon after
 			float gap = ((emote == "point") ? PointGap : EmoteGap);
-			if (ai.m_targetCreature != null || !EmoteRules.Ready(emoteAnsweredAt, emote + context.Role, Time.time, gap))
+			if (ai.m_targetCreature != null || !EmoteAim.Ready(emoteAnsweredAt, emote + context.Role, Time.time, gap))
 			{
 				return;
 			}
@@ -955,7 +956,7 @@ namespace VikingVillages
 		/// <param name="context">What the player's client knew about it</param>
 		private void HelpPlayer(Player player, string emote, EmoteContext context)
 		{
-			if (!active || Peaceful() || ai.m_targetCreature != null || !EmoteRules.Ready(emoteAnsweredAt, "help", Time.time, 5f))
+			if (!active || Peaceful() || ai.m_targetCreature != null || !EmoteAim.Ready(emoteAnsweredAt, "help", Time.time, 5f))
 			{
 				return;
 			}

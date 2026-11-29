@@ -1,0 +1,75 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<ItemGroup>
+		<Reference Include="UnityEngine.AIModule">
+			<HintPath>$(ManagedPath)\UnityEngine.AIModule.dll</HintPath>
+			<Private>false</Private>
+		</Reference>
+		<Reference Include="UnityEngine.AnimationModule">
+			<HintPath>$(ManagedPath)\UnityEngine.AnimationModule.dll</HintPath>
+			<Private>false</Private>
+		</Reference>
+		<Reference Include="UnityEngine.AudioModule">
+			<HintPath>$(ManagedPath)\UnityEngine.AudioModule.dll</HintPath>
+			<Private>false</Private>
+		</Reference>
+		<Reference Include="UnityEngine.ClothModule">
+			<HintPath>$(ManagedPath)\UnityEngine.ClothModule.dll</HintPath>
+			<Private>false</Private>
+		</Reference>
+		<Reference Include="UnityEngine.ParticleSystemModule">
+			<HintPath>$(ManagedPath)\UnityEngine.ParticleSystemModule.dll</HintPath>
+			<Private>false</Private>
+		</Reference>
+		<Reference Include="UnityEngine.PhysicsModule">
+			<HintPath>$(ManagedPath)\UnityEngine.PhysicsModule.dll</HintPath>
+			<Private>false</Private>
+		</Reference>
+		<Reference Include="SoftReferenceableAssets">
+			<HintPath>$(ManagedPath)\SoftReferenceableAssets.dll</HintPath>
+			<Private>false</Private>
+		</Reference>
+		<Reference Include="UnityEngine.UI">
+			<HintPath>$(ManagedPath)\UnityEngine.UI.dll</HintPath>
+			<Private>false</Private>
+		</Reference>
+		<Reference Include="UnityEngine.UIModule">
+			<HintPath>$(ManagedPath)\UnityEngine.UIModule.dll</HintPath>
+			<Private>false</Private>
+		</Reference>
+		<Reference Include="UnityEngine.IMGUIModule">
+			<HintPath>$(ManagedPath)\UnityEngine.IMGUIModule.dll</HintPath>
+			<Private>false</Private>
+		</Reference>
+		<Reference Include="Unity.TextMeshPro">
+			<HintPath>$(ManagedPath)\Unity.TextMeshPro.dll</HintPath>
+			<Private>false</Private>
+		</Reference>
+		<Reference Include="Splatform">
+			<HintPath>$(ManagedPath)\Splatform.dll</HintPath>
+			<Private>false</Private>
+		</Reference>
+	</ItemGroup>
+
+	<!-- The parts of the shared viking code that aren't about vikings - reaching the other mods, the server check, the
+	server's settings, holding back console commands, the network time, Zombie Apocalypse's marks, the spirit effects'
+	whitening and the players something knows - compiled in so none of the other mods is needed -->
+	<ItemGroup>
+		<Compile Include="$(MSBuildThisFileDirectory)..\Shared\Vikings\CommandGuard.cs" Link="Shared\Vikings\CommandGuard.cs" />
+		<Compile Include="$(MSBuildThisFileDirectory)..\Shared\Vikings\ConfigSync.cs" Link="Shared\Vikings\ConfigSync.cs" />
+		<Compile Include="$(MSBuildThisFileDirectory)..\Shared\Vikings\KnownPlayers.cs" Link="Shared\Vikings\KnownPlayers.cs" />
+		<Compile Include="$(MSBuildThisFileDirectory)..\Shared\Vikings\ModLink.cs" Link="Shared\Vikings\ModLink.cs" />
+		<Compile Include="$(MSBuildThisFileDirectory)..\Shared\Vikings\NetTime.cs" Link="Shared\Vikings\NetTime.cs" />
+		<Compile Include="$(MSBuildThisFileDirectory)..\Shared\Vikings\ServerCheck.cs" Link="Shared\Vikings\ServerCheck.cs" />
+		<Compile Include="$(MSBuildThisFileDirectory)..\Shared\Vikings\SpiritWhite.cs" Link="Shared\Vikings\SpiritWhite.cs" />
+		<Compile Include="$(MSBuildThisFileDirectory)..\Shared\Vikings\VikingMod.cs" Link="Shared\Vikings\VikingMod.cs" />
+		<Compile Include="$(MSBuildThisFileDirectory)..\Shared\Vikings\VillageLink.cs" Link="Shared\Vikings\VillageLink.cs" />
+		<Compile Include="$(MSBuildThisFileDirectory)..\Shared\Vikings\ZombieState.cs" Link="Shared\Vikings\ZombieState.cs" />
+	</ItemGroup>
+
+	<!-- The speech bubbles and emote aiming Viking Villages shares, so a valkyrie speaks as its vikings do -->
+	<ItemGroup>
+		<Compile Include="$(MSBuildThisFileDirectory)..\Shared\Talk\*.cs" Link="Shared\Talk\%(Filename)%(Extension)" />
+	</ItemGroup>
+
+</Project>

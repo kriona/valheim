@@ -1,0 +1,24 @@
+using System.Collections.Generic;
+using FlightOfTheValkyrie;
+
+namespace Kriona.Vikings
+{
+	/// <summary>
+	/// What Flight of the Valkyrie adds that's held back in a world whose server doesn't have it
+	/// </summary>
+	internal static partial class CommandGuard
+	{
+		/// <summary>
+		/// Names its console command, starting "kri_fv_", and the valkyrie and her corpse - it has no raids
+		/// </summary>
+		/// <param name="commandPrefixes">The starts of its commands' names, added to</param>
+		/// <param name="prefabs">Its prefabs and items, added to</param>
+		/// <param name="raids">Its raids, added to</param>
+		static partial void AddOwned(List<string> commandPrefixes, List<string> prefabs, List<string> raids)
+		{
+			commandPrefixes.Add(ValkyrieSpawnCommand.CommandPrefix);
+			prefabs.Add(ValkyriePrefab.PrefabName);
+			prefabs.Add(ValkyrieCorpse.PrefabName);
+		}
+	}
+}

@@ -63,9 +63,10 @@ namespace VikingVillages
 		private bool carryLands;
 
 		/// <summary>
-		/// A valkyrie's flying, which flies her traveler in and out, or null for an animal that walks
+		/// Whether the animal is a valkyrie, who flies her traveler in and out (see ValkyrieLink), rather than an animal
+		/// that walks
 		/// </summary>
-		private ValkyrieFlight flight;
+		private bool flies;
 
 		/// <summary>
 		/// For a valkyrie - the open ground near the village's middle she lands her traveler on as they arrive, once it's
@@ -117,7 +118,7 @@ namespace VikingVillages
 			animal = GetComponent<Character>();
 			nview = GetComponent<ZNetView>();
 			ai = GetComponent<MonsterAI>();
-			flight = GetComponent<ValkyrieFlight>();
+			flies = (Utils.GetPrefabName(gameObject) == ValkyrieLink.PrefabName);
 			if (animal != null)
 			{
 				pets[animal] = this;
@@ -176,11 +177,11 @@ namespace VikingVillages
 		/// <returns>False for an animal that walks</returns>
 		public bool FlyTo(Vector3 to)
 		{
-			if (flight == null)
+			if (!flies)
 			{
 				return(false);
 			}
-			flight.Pilot(to, carryLands);
+			ValkyrieLink.Pilot(animal, to, carryLands);
 			return(true);
 		}
 
@@ -193,7 +194,7 @@ namespace VikingVillages
 		public bool Answering(out Vector3 to)
 		{
 			to = answerTo;
-			return(answering && !carrying && !departing && flight != null && ai != null && ai.m_targetCreature == null);
+			return(answering && !carrying && !departing && flies && ai != null && ai.m_targetCreature == null);
 		}
 
 		/// <summary>
@@ -203,9 +204,9 @@ namespace VikingVillages
 		/// <param name="to">Where she lands</param>
 		public void FlyDown(Vector3 to)
 		{
-			if (flight != null)
+			if (flies)
 			{
-				flight.Pilot(to, true);
+				ValkyrieLink.Pilot(animal, to, true);
 			}
 		}
 
@@ -217,17 +218,17 @@ namespace VikingVillages
 		/// <returns>True when she has, or for an animal that walks</returns>
 		public bool Answered(Character traveler)
 		{
-			if (flight == null)
+			if (!flies)
 			{
 				return(true);
 			}
-			if (flight.IsFlying())
+			if (ValkyrieLink.IsFlying(animal))
 			{
 				return(false);
 			}
 			if (answering)
 			{
-				return(Utils.DistanceXZ(transform.position, answerTo) <= ValkyrieMotion.ArriveRadius + 1f);
+				return(Utils.DistanceXZ(transform.position, answerTo) <= ValkyrieLink.ArriveRadius() + 1f);
 			}
 			return(traveler != null && Utils.DistanceXZ(transform.position, traveler.transform.position) <= AnswerNear && Mathf.Abs(transform.position.y - traveler.transform.position.y) <= AnswerLevel);
 		}
@@ -239,7 +240,7 @@ namespace VikingVillages
 		/// <returns>False for an animal that walks</returns>
 		public bool FlyOff()
 		{
-			if (flight == null)
+			if (!flies)
 			{
 				return(false);
 			}
@@ -249,7 +250,7 @@ namespace VikingVillages
 				nview.Destroy();
 				return(true);
 			}
-			flight.Pilot(AwayPoint(FlyStep), false);
+			ValkyrieLink.Pilot(animal, AwayPoint(FlyStep), false);
 			return(true);
 		}
 
@@ -371,12 +372,12 @@ namespace VikingVillages
 				return(false);
 			}
 			bool leaving = owner.m_nview.GetZDO().GetBool(TravelerPets.LeavingKey);
-			if (flight != null && Village.FindEnemyNear(owner.transform.position, VillageLife.DismountThreat) != null)
+			if (flies && Village.FindEnemyNear(owner.transform.position, VillageLife.DismountThreat) != null)
 			{
 				carryTo = transform.position;
 				carryLands = true;
 			}
-			else if (flight != null)
+			else if (flies)
 			{
 				carryTo = (leaving ? AwayPoint(FlyStep) : Landing(village, zdo));
 				carryLands = !leaving;
@@ -390,7 +391,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds where a valkyrie lands her traveler as they arrive - open ground near the village's middle, clear of its
-		/// buildings, trees and rocks (see ValkyrieRoost.FindOpenGround) - or her spot at the village's edge when there's
+		/// buildings, trees and rocks (see ValkyrieLink.FindOpenGround) - or her spot at the village's edge when there's
 		/// none, found once
 		/// </summary>
 		/// <param name="village">The village they visit</param>
@@ -401,7 +402,7 @@ namespace VikingVillages
 			if (!hasLanding)
 			{
 				hasLanding = true;
-				if (!ValkyrieRoost.FindOpenGround(village.Middle, out landing))
+				if (!ValkyrieLink.FindOpenGround(village.Middle, out landing))
 				{
 					landing = zdo.GetVec3(TravelerPets.SpotKey, transform.position);
 				}
@@ -417,7 +418,7 @@ namespace VikingVillages
 		/// <param name="zdo">Her ZDO, owned by this client</param>
 		private void Herald(ZDO zdo)
 		{
-			if (flight == null || zdo.GetBool(HeraldedKey) || !flight.IsFlying() || owner == null || owner.m_nview.GetZDO().GetBool(TravelerPets.LeavingKey))
+			if (!flies || zdo.GetBool(HeraldedKey) || !ValkyrieLink.IsFlying(animal) || owner == null || owner.m_nview.GetZDO().GetBool(TravelerPets.LeavingKey))
 			{
 				return;
 			}
@@ -497,7 +498,7 @@ namespace VikingVillages
 			}
 			answering = true;
 			answerFrom = owner.transform.position;
-			if (!ValkyrieRoost.FindOpenGround(answerFrom, out answerTo))
+			if (!ValkyrieLink.FindOpenGround(answerFrom, out answerTo))
 			{
 				answerTo = answerFrom;
 			}
@@ -510,8 +511,8 @@ namespace VikingVillages
 		/// <param name="zdo">The animal's ZDO, owned by this client</param>
 		private void GiveName(ZDO zdo)
 		{
-			// A valkyrie has a name of her own from the start, which she tells players herself (see ValkyrieTalk)
-			if (zdo.GetString(ZDOVars.s_tamedName).Length > 0 || GetComponent<ValkyrieTalk>() != null)
+			// A valkyrie has a name of her own from the start, which she tells players herself
+			if (zdo.GetString(ZDOVars.s_tamedName).Length > 0 || flies)
 			{
 				return;
 			}
@@ -565,7 +566,7 @@ namespace VikingVillages
 		/// Keeps the animal where it belongs while its traveler is in the village and isn't riding it - with the traveler
 		/// as they leave, or for one they ride, waiting at its spot for them to get on, and with them as they walk in,
 		/// then a wolf keeping by them outdoors and waiting at the door of a house they go into, and any other kind
-		/// waiting at its spot at the village's edge. A valkyrie roosts on a roof instead (see ValkyrieFlight.RoostSoon),
+		/// waiting at its spot at the village's edge. A valkyrie roosts on a roof instead (see ValkyrieLink.RoostSoon),
 		/// flying down to defend the village and back up after, and comes down to her traveler when they call her as they
 		/// leave (see Answer)
 		/// </summary>
@@ -574,7 +575,7 @@ namespace VikingVillages
 		{
 			ZDO ownerZdo = owner.m_nview.GetZDO();
 			Village village = Village.ForFarm(zdo.GetVec3(TravelerPets.HostKey, Vector3.zero));
-			if (flight != null && village != null)
+			if (flies && village != null)
 			{
 				zdo.Set(TravelerPets.SettledKey, true);
 				if (ai.GetFollowTarget() != null)
@@ -596,7 +597,7 @@ namespace VikingVillages
 				else
 				{
 					answering = false;
-					flight.RoostSoon();
+					ValkyrieLink.RoostSoon(animal);
 				}
 				return;
 			}
@@ -613,7 +614,7 @@ namespace VikingVillages
 			if (!zdo.GetBool(TravelerPets.SettledKey))
 			{
 				// A valkyrie goes straight to her spot rather than coming in beside her traveler
-				if (flight == null && !village.Contains(owner.transform.position))
+				if (!flies && !village.Contains(owner.transform.position))
 				{
 					Follow();
 					return;

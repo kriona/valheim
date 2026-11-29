@@ -1,0 +1,103 @@
+using UnityEngine;
+
+namespace FlightOfTheValkyrie
+{
+	/// <summary>
+	/// What Flight of the Valkyrie tells Viking Villages and Zombie Apocalypse about its valkyries (see ValkyrieLink
+	/// there) - Viking Villages' travelers from the Mistlands fly in on them, and Zombie Apocalypse raises them
+	/// </summary>
+	/// <remarks>
+	/// The other mods find these methods by name and parameters, so each is kept for as long as the mod is released - a
+	/// new version can add methods, but never remove one or change its name, parameters or return type, since an older
+	/// version of another mod still calls it
+	/// </remarks>
+	public static class Link
+	{
+		/// <summary>
+		/// The prefab one of the mod's creatures rises as when it dies and comes back as a zombie - a valkyrie rises as a
+		/// Fallen Valkyrie
+		/// </summary>
+		/// <param name="prefabName">The dying creature's prefab name</param>
+		/// <returns>The prefab name it rises as, or null when it rises as itself</returns>
+		public static string RisesAs(string prefabName)
+		{
+			return(((prefabName == ValkyriePrefab.PrefabName) ? ValkyrieCombat.FallenPrefab : null));
+		}
+
+		/// <summary>
+		/// Flies a valkyrie toward a destination, for code steering her (see ValkyrieFlight.Pilot)
+		/// </summary>
+		/// <param name="valkyrie">The valkyrie</param>
+		/// <param name="destination">Where she flies to</param>
+		/// <param name="land">Whether she lands once she's over it</param>
+		public static void Pilot(Character valkyrie, Vector3 destination, bool land)
+		{
+			if (valkyrie != null && valkyrie.TryGetComponent(out ValkyrieFlight flight))
+			{
+				flight.Pilot(destination, land);
+			}
+		}
+
+		/// <summary>
+		/// Checks whether a valkyrie is in the air, on every client (see ValkyrieFlight.IsFlying)
+		/// </summary>
+		/// <param name="valkyrie">The valkyrie</param>
+		/// <returns>True when she is</returns>
+		public static bool IsFlying(Character valkyrie)
+		{
+			return(valkyrie != null && valkyrie.TryGetComponent(out ValkyrieFlight flight) && flight.IsFlying());
+		}
+
+		/// <summary>
+		/// Has a valkyrie fly up to a roof to roost on soon (see ValkyrieFlight.RoostSoon)
+		/// </summary>
+		/// <param name="valkyrie">The valkyrie</param>
+		public static void RoostSoon(Character valkyrie)
+		{
+			if (valkyrie != null && valkyrie.TryGetComponent(out ValkyrieFlight flight))
+			{
+				flight.RoostSoon();
+			}
+		}
+
+		/// <summary>
+		/// Finds the nearest open ground to a point that a valkyrie can land on (see ValkyrieRoost.FindOpenGround)
+		/// </summary>
+		/// <param name="near">The point</param>
+		/// <param name="spot">Set to the spot, or the point when there's none</param>
+		/// <returns>True when there's one</returns>
+		public static bool FindOpenGround(Vector3 near, out Vector3 spot)
+		{
+			return(ValkyrieRoost.FindOpenGround(near, out spot));
+		}
+
+		/// <summary>
+		/// How near a destination a valkyrie flown there comes down, across the ground, in meters
+		/// </summary>
+		/// <returns>The distance</returns>
+		public static float ArriveRadius()
+		{
+			return(ValkyrieMotion.ArriveRadius);
+		}
+
+		/// <summary>
+		/// A valkyrie's own name, whoever knows it (see ValkyrieTalk.Name)
+		/// </summary>
+		/// <param name="valkyrie">The valkyrie</param>
+		/// <returns>The name, or "" when she has none</returns>
+		public static string Name(Character valkyrie)
+		{
+			return(((valkyrie != null && valkyrie.TryGetComponent(out ValkyrieTalk talk)) ? talk.Name() : ""));
+		}
+
+		/// <summary>
+		/// Has the valkyries this client runs near a call for help take up the attacker (see ValkyrieHelp.Answer)
+		/// </summary>
+		/// <param name="where">Where the call came from</param>
+		/// <param name="attacker">Who it's for help against</param>
+		public static void AnswerHelp(Vector3 where, Character attacker)
+		{
+			ValkyrieHelp.Answer(where, attacker);
+		}
+	}
+}

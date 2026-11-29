@@ -53,13 +53,19 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that every kind has names, none of them twice
+		/// Checks that every kind has names, none of them twice - but the valkyrie, who has a name of her own from Flight
+		/// of the Valkyrie
 		/// </summary>
 		[Fact]
 		public void EveryKindHasNamesOnce()
 		{
 			foreach (TravelerPets.Kind kind in TravelerPets.Kinds.Values)
 			{
+				if (kind.Prefab == Kriona.Vikings.ValkyrieLink.PrefabName)
+				{
+					Assert.Empty(kind.Names);
+					continue;
+				}
 				Assert.NotEmpty(kind.Names);
 				Assert.Equal(kind.Names.Length, new HashSet<string>(kind.Names).Count);
 			}

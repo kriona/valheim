@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Talk;
 using TMPro;
 using UnityEngine;
 
@@ -66,7 +67,7 @@ namespace VikingVillages
 					continue;
 				}
 				bool speaking = VikingSpeech.Chattering(entry.Key, out string text);
-				SpeechLayer.Set(((data.m_name != null) ? data.m_name.gameObject : null), (speaking || VikingBubbles.Showing(entry.Key)));
+				SpeechLayer.Set(((data.m_name != null) ? data.m_name.gameObject : null), (speaking || SpeechBubbles.Showing(entry.Key)));
 				labels.TryGetValue(data.m_gui, out TextMeshProUGUI label);
 				if (!speaking || !data.m_gui.activeSelf)
 				{

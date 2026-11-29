@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/Tests/">
     <Project Path="Tests/CreatureMarker.Tests/CreatureMarker.Tests.csproj" />
+    <Project Path="Tests/FlightOfTheValkyrie.Tests/FlightOfTheValkyrie.Tests.csproj" />
     <Project Path="Tests/LockSigns.Tests/LockSigns.Tests.csproj" />
     <Project Path="Tests/Vikings.Tests/Vikings.Tests.csproj" />
     <Project Path="Tests/VikingVillages.Tests/VikingVillages.Tests.csproj" />
@@ -9,6 +10,7 @@
   <Project Path="ChestPeek/ChestPeek.csproj" />
   <Project Path="CraftMore/CraftMore.csproj" />
   <Project Path="CreatureMarker/CreatureMarker.csproj" />
+  <Project Path="FlightOfTheValkyrie/FlightOfTheValkyrie.csproj" />
   <Project Path="LightColor/LightColor.csproj" />
   <Project Path="LockSigns/LockSigns.csproj" />
   <Project Path="QuickFill/QuickFill.csproj" />

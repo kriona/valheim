@@ -4,8 +4,8 @@ using UnityEngine;
 namespace Kriona.Vikings
 {
 	/// <summary>
-	/// What Zombie Apocalypse asks Viking Villages about the world's villages, through Viking Villages' Link class -
-	/// with the mod missing, there are none
+	/// What Zombie Apocalypse and Flight of the Valkyrie ask Viking Villages about the world's villages, through Viking
+	/// Villages' Link class - with the mod missing, there are none
 	/// </summary>
 	/// <remarks>
 	/// Each method names a Link method that Viking Villages keeps for as long as it's released (see ModLink), and answers
@@ -33,15 +33,48 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
-		/// The prefab one of Viking Villages' creatures rises as when it comes back as a zombie, like a valkyrie as a
-		/// Fallen Valkyrie
+		/// Checks whether a point is within one of the villages loaded here
 		/// </summary>
-		/// <param name="prefabName">The dying creature's prefab name</param>
-		/// <returns>The prefab name it rises as, or null when it rises as itself</returns>
-		public static string RisesAs(string prefabName)
+		/// <param name="point">The point</param>
+		/// <returns>True when it is</returns>
+		public static bool InVillage(Vector3 point)
 		{
-			Func<string, string> risesAs = link.Get<Func<string, string>>("RisesAs");
-			return(((risesAs != null) ? risesAs(prefabName) : null));
+			Func<Vector3, bool> inVillage = link.Get<Func<Vector3, bool>>("InVillage");
+			return(inVillage != null && inVillage(point));
+		}
+
+		/// <summary>
+		/// Finds the fire of the village a point is in
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <returns>The fire, or null when the point isn't in a village or its fire isn't loaded</returns>
+		public static Fireplace Fire(Vector3 point)
+		{
+			Func<Vector3, Fireplace> fire = link.Get<Func<Vector3, Fireplace>>("Fire");
+			return(((fire != null) ? fire(point) : null));
+		}
+
+		/// <summary>
+		/// Checks whether a creature is one of Viking Villages' living vikings, who answer players' emotes
+		/// </summary>
+		/// <param name="character">The creature</param>
+		/// <returns>True when it is</returns>
+		public static bool IsViking(Character character)
+		{
+			Func<Character, bool> viking = link.Get<Func<Character, bool>>("IsViking");
+			return(viking != null && viking(character));
+		}
+
+		/// <summary>
+		/// Checks whether a creature is still a traveling viking's animal, and not yet the village's to look after - its
+		/// traveler alive and still with it
+		/// </summary>
+		/// <param name="animal">The creature</param>
+		/// <returns>True when it is</returns>
+		public static bool TravelersAnimal(Character animal)
+		{
+			Func<Character, bool> travelers = link.Get<Func<Character, bool>>("TravelersAnimal");
+			return(travelers != null && travelers(animal));
 		}
 	}
 }

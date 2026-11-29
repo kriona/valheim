@@ -3,8 +3,9 @@ using BepInEx.Logging;
 namespace Kriona.Vikings
 {
 	/// <summary>
-	/// The mod the shared viking code is compiled into - Viking Villages or Zombie Apocalypse - which sets itself here
-	/// first thing as it loads, so the shared code logs to its log and names its messages after it
+	/// The mod the shared viking code is compiled into - Viking Villages, Zombie Apocalypse, or Flight of the Valkyrie
+	/// for the parts it shares - which sets itself here first thing as it loads, so the shared code logs to its log and
+	/// names its messages after it
 	/// </summary>
 	internal static class VikingMod
 	{
