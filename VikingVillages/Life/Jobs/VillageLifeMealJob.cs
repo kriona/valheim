@@ -82,6 +82,8 @@ namespace VikingVillages
 			CookingStation oven = VillageOven();
 			ArrowPlan best = null;
 			float bestFood = 0f;
+			string lacking = null;
+			float lackingFood = 0f;
 			foreach (Recipe recipe in ObjectDB.instance.m_recipes)
 			{
 				ItemDrop baked = ((oven != null && !IsMeal(recipe)) ? BakedFrom(recipe, oven) : null);
@@ -98,12 +100,22 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				ArrowPlan plan = PlanCraft(prefab, out string _);
+				ArrowPlan plan = PlanCraft(prefab, out string missing);
 				if (plan != null && plan.Station != null && stations.Contains(plan.Station) && plan.Wood <= 0)
 				{
 					best = plan;
 					bestFood = feeds;
 				}
+				else if (plan == null && missing != null && feeds > lackingFood)
+				{
+					lacking = prefab + " (no " + missing + ")";
+					lackingFood = feeds;
+				}
+			}
+			// For the test log, the meal that would have fed better than what was made, had the chests held what it takes
+			if (lacking != null && lackingFood > bestFood)
+			{
+				TestLog.Count("Better meals not made, by what they lacked", lacking);
 			}
 			if (best == null || !ClaimObject(best.Station.GetComponent<ZNetView>()))
 			{
@@ -536,7 +548,7 @@ namespace VikingVillages
 			}
 			ItemDrop.ItemData meal = drop.m_itemData.Clone();
 			meal.m_dropPrefab = item;
-			TestLog.Count("Made at the cauldron", TestLog.ItemName(meal), amount);
+			TestLog.Count("Made at the cauldron and food preparation table", TestLog.ItemName(meal), amount);
 			int carried = Carry(meal, amount, CarryLoot);
 			if (carried < amount)
 			{
