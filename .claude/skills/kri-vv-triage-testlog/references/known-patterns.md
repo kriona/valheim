@@ -38,6 +38,12 @@ What test runs show that's been looked into and isn't a bug. Triage leaves these
 - **Why it's fine:** cooking needs raw food in the chests and every cauldron meal the chests could make needs something they don't hold, so a village whose pen is empty has nothing to cook. The snapshot's `Food:` part shows the raw food, livestock and wild prey behind it
 - **An issue when:** the `Food:` part shows raw food in the chests, livestock in the pens or wild prey that drops food near while food is low, and no `Hunt (food)`, `Slaughter` or `Cook` jobs follow
 
+## Loot despawning outside the village with a monster near it
+
+- **Looks like:** `Despawned:` warnings ending "it lies outside the village with a monster near it", often Coins and Entrails a few meters past the village's edge after night spawns or a raid's creatures were killed there, and the totals' `Loot despawned, by why it was left` mostly "monster near it"
+- **Why it's fine:** outside the village's rings the game despawns items after an hour, and the vikings leave loot outside alone while a hostile creature is near it, on purpose, so they don't walk out into a fight for a few coins
+- **An issue when:** the item is inside the village, nothing hostile is near it in the lines around then, or it's a fallen viking's gear - the "vikings busy" reason for gear is the loot order, not this
+
 ## Quest groups long overdue at a village no one is near
 
 - **Looks like:** `Snapshot of travel:` lines for a group of another village, `due 2792s ago`, at about a spot 50-60 meters from that village's middle - often as a run starts, after a world load or moving away from an earlier village
