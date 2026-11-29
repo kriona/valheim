@@ -89,6 +89,27 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How many game days past when it was due a quest that hasn't come back is given up on, and how long its village
+		/// has to have been run by the same client by then, in seconds - long enough for a group the server kept out of
+		/// the world while no one was near the village to be handed over and walk in
+		/// </summary>
+		public const float LostDays = 2f;
+		public const float LostGrace = 120f;
+
+		/// <summary>
+		/// Whether a village gives up on a quest that's away - once it's LostDays past when it was due, and the village has
+		/// been run by this client for LostGrace or longer
+		/// </summary>
+		/// <param name="pastDue">How long past when it was due the quest is, in seconds</param>
+		/// <param name="dayLength">How long a game day is, in seconds</param>
+		/// <param name="runFor">How long this client has run the village without a break, in seconds</param>
+		/// <returns>Whether to give up on it</returns>
+		public static bool GiveUpOnQuest(double pastDue, float dayLength, float runFor)
+		{
+			return(pastDue > dayLength * LostDays && runFor >= LostGrace);
+		}
+
+		/// <summary>
 		/// How foraging goes - the fewest and most plants each forager picks and how long each takes, in seconds - and the
 		/// least time cutting trees is worth going for, past finding them, in seconds
 		/// </summary>

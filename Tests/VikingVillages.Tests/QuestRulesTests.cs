@@ -44,6 +44,26 @@ namespace VikingVillages.Tests
 			Assert.Equal(expected, QuestRules.AskForRoute(fresh, asked, askedAt, 1000f));
 		}
 
+		/// <summary>
+		/// Checks that a village gives up on a quest only once it's more than LostDays of 1200-second days past due and
+		/// the village has been run here for LostGrace or longer, so a group kept out of the world while it was unloaded
+		/// can still walk in
+		/// </summary>
+		/// <param name="pastDue">How long past due the quest is, in seconds</param>
+		/// <param name="runFor">How long the village has been run here, in seconds</param>
+		/// <param name="expected">Whether it gives up</param>
+		[Theory]
+		[InlineData(-100.0, 1000f, false)]
+		[InlineData(2400.0, 1000f, false)]
+		[InlineData(2401.0, 1000f, true)]
+		[InlineData(2792.0, 0f, false)]
+		[InlineData(2792.0, QuestRules.LostGrace - 1f, false)]
+		[InlineData(2792.0, QuestRules.LostGrace, true)]
+		public void QuestsAreGivenUpOnLongPastDueOnceTheVillageHasRunAWhile(double pastDue, float runFor, bool expected)
+		{
+			Assert.Equal(expected, QuestRules.GiveUpOnQuest(pastDue, 1200f, runFor));
+		}
+
 		[Fact]
 		public void DurationIsThereAndBackAndTheWork()
 		{

@@ -51,11 +51,6 @@ namespace VikingVillages
 		private const float LookInterval = 10f;
 
 		/// <summary>
-		/// How many game days past when it was due a quest that hasn't come back is given up on
-		/// </summary>
-		private const float LostDays = 2f;
-
-		/// <summary>
 		/// How long whether a village is trapped is kept before it's looked at again, in seconds, and how many spots
 		/// outside it are tried
 		/// </summary>
@@ -76,6 +71,11 @@ namespace VikingVillages
 		/// When this client next looks at each village's quest, by its ZDO, in Time.time seconds
 		/// </summary>
 		private static readonly Dictionary<ZDOID, float> nextLook = new Dictionary<ZDOID, float>();
+
+		/// <summary>
+		/// Since when this client has run each village without a break, by its ZDO, in Time.time seconds
+		/// </summary>
+		private static readonly Dictionary<ZDOID, float> runSince = new Dictionary<ZDOID, float>();
 
 		/// <summary>
 		/// A question this client asked the server about a quest's road - its ID (see TravelPlanner.AskQuestRoute) and when
@@ -310,12 +310,18 @@ namespace VikingVillages
 					continue;
 				}
 				ZDOID id = village.Zdo.m_uid;
-				if (nextLook.TryGetValue(id, out float next) && Time.time < next)
+				bool looked = nextLook.TryGetValue(id, out float next);
+				if (looked && Time.time < next)
 				{
 					continue;
 				}
+				// A look missed by a whole interval means the village wasn't loaded or run here in between
+				if (!looked || Time.time - next > LookInterval || !runSince.ContainsKey(id))
+				{
+					runSince[id] = Time.time;
+				}
 				nextLook[id] = Time.time + LookInterval;
-				Look(village);
+				Look(village, Time.time - runSince[id]);
 			}
 		}
 
@@ -325,6 +331,7 @@ namespace VikingVillages
 		public static void Forget()
 		{
 			nextLook.Clear();
+			runSince.Clear();
 			exits.Clear();
 			routesAsked.Clear();
 			VillageLife.ForgetFood();
@@ -332,10 +339,11 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Moves a village's quest along - setting out one waiting for the morning, noting it gone once its vikings have
-		/// all left, giving up on one long overdue - or picks one when it has none
+		/// all left, giving up on one long overdue (see QuestRules.GiveUpOnQuest) - or picks one when it has none
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
-		private static void Look(Village village)
+		/// <param name="runFor">How long this client has run the village without a break, in seconds</param>
+		private static void Look(Village village, float runFor)
 		{
 			QuestRecord record = Read(village);
 			long now = NetTime.Now();
@@ -361,7 +369,7 @@ namespace VikingVillages
 					}
 					break;
 				case QuestPhase.Away:
-					if (EnvMan.instance != null && now > record.Due + NetTime.Ticks(EnvMan.instance.m_dayLengthSec * LostDays))
+					if (EnvMan.instance != null && QuestRules.GiveUpOnQuest((now - record.Due) / (double)NetTime.Ticks(1f), EnvMan.instance.m_dayLengthSec, runFor))
 					{
 						Plugin.Log.LogWarning("Quest: " + record.Kind + " from the village at " + village.Farm.ToString("F0") + " never came back, so the village no longer waits for it");
 						TestLog.Count("Quests", record.Kind + " never came back");
