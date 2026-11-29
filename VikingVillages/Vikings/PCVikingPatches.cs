@@ -161,7 +161,8 @@ namespace VikingVillages
 
 	/// <summary>
 	/// Spares a PC viking from the console's kill commands, and the debug mode's kill key (K) that runs them, unless
-	/// it's angry at players or the local player has PvP on, counting the vikings spared for VikingKillReportPatch
+	/// it's angry at players or the local player has PvP on, and a village's training dummy unless the local player has
+	/// PvP on (see VillageTraining), counting the vikings and dummies spared for VikingKillReportPatch
 	/// </summary>
 	/// <remarks>
 	/// The commands all ask the same check, a function local to the one that sets the console's commands up, which is
@@ -171,9 +172,10 @@ namespace VikingVillages
 	public static class VikingKillAllPatch
 	{
 		/// <summary>
-		/// How many PC vikings the command being run has spared
+		/// How many PC vikings and village training dummies the command being run has spared
 		/// </summary>
 		public static int Spared;
+		public static int SparedDummies;
 
 		/// <summary>
 		/// Skips the patch when the game has no such check, so the other patches still go in
@@ -201,7 +203,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Turns the commands down for a PC viking they spare (see Spares)
+		/// Turns the commands down for a PC viking or training dummy they spare (see Spares)
 		/// </summary>
 		/// <param name="__0">The creature the commands would kill</param>
 		/// <param name="__result">Whether they kill it</param>
@@ -210,32 +212,56 @@ namespace VikingVillages
 			if (__result && Spares(__0))
 			{
 				__result = false;
-				Spared++;
+				NoteSpared(__0);
 			}
 		}
 
 		/// <summary>
-		/// Checks whether a kill command spares a creature - a PC viking that isn't angry at players, while the local
-		/// player's PvP is off
+		/// Checks whether a kill command spares a creature, while the local player's PvP is off - a PC viking that isn't
+		/// angry at players, or a village's training dummy
 		/// </summary>
 		/// <param name="character">The creature</param>
 		/// <returns>True when it spares it</returns>
 		public static bool Spares(Character character)
 		{
-			if (character == null || !VikingCore.IsPlayerLikeViking(character))
+			Player player = Player.m_localPlayer;
+			if (character == null || (player != null && player.IsPVPEnabled()))
+			{
+				return(false);
+			}
+			if (VillageTraining.IsDummy(character))
+			{
+				return(true);
+			}
+			if (!VikingCore.IsPlayerLikeViking(character))
 			{
 				return(false);
 			}
 			BaseAI ai = character.GetBaseAI();
-			Player player = Player.m_localPlayer;
-			return((ai == null || !ai.IsAggravated()) && (player == null || !player.IsPVPEnabled()));
+			return(ai == null || !ai.IsAggravated());
+		}
+
+		/// <summary>
+		/// Counts a creature a kill command spared, as a training dummy or a viking, for VikingKillReportPatch
+		/// </summary>
+		/// <param name="character">The creature</param>
+		public static void NoteSpared(Character character)
+		{
+			if (VillageTraining.IsDummy(character))
+			{
+				SparedDummies++;
+			}
+			else
+			{
+				Spared++;
+			}
 		}
 	}
 
 	/// <summary>
-	/// Spares a PC viking from the deadly hit a kill command deals, for kill commands other mods put in place of the
-	/// game's that don't ask its check (see VikingKillAllPatch) - a hit from no one, of at least KillDamage, while a
-	/// command with "kill" in it runs (see VikingKillReportPatch)
+	/// Spares a PC viking or village training dummy from the deadly hit a kill command deals, for kill commands other
+	/// mods put in place of the game's that don't ask its check (see VikingKillAllPatch) - a hit from no one, of at
+	/// least KillDamage, while a command with "kill" in it runs (see VikingKillReportPatch)
 	/// </summary>
 	[HarmonyPatch(typeof(Character), nameof(Character.Damage))]
 	public static class VikingKillHitPatch
@@ -246,7 +272,7 @@ namespace VikingVillages
 		private const float KillDamage = 1E+9f;
 
 		/// <summary>
-		/// Skips the hit for a PC viking the command spares
+		/// Skips the hit for a PC viking or training dummy the command spares
 		/// </summary>
 		/// <param name="__instance">The creature hit</param>
 		/// <param name="hit">The hit</param>
@@ -257,7 +283,7 @@ namespace VikingVillages
 			{
 				return(true);
 			}
-			VikingKillAllPatch.Spared++;
+			VikingKillAllPatch.NoteSpared(__instance);
 			return(false);
 		}
 	}
@@ -287,6 +313,7 @@ namespace VikingVillages
 			if (depth == 0)
 			{
 				VikingKillAllPatch.Spared = 0;
+				VikingKillAllPatch.SparedDummies = 0;
 				Killing = false;
 			}
 			depth++;
@@ -297,8 +324,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Tells the player about the vikings the commands spared once the first one has run, if they spared any - even
-		/// when a command failed
+		/// Tells the player about the vikings and training dummies the commands spared once the first one has run, if
+		/// they spared any - even when a command failed
 		/// </summary>
 		private static void Finalizer()
 		{
@@ -309,14 +336,40 @@ namespace VikingVillages
 			}
 			Killing = false;
 			int spared = VikingKillAllPatch.Spared;
+			int dummies = VikingKillAllPatch.SparedDummies;
 			VikingKillAllPatch.Spared = 0;
+			VikingKillAllPatch.SparedDummies = 0;
 			Player player = Player.m_localPlayer;
-			if (spared == 0 || player == null)
+			if ((spared == 0 && dummies == 0) || player == null)
 			{
 				return;
 			}
-			player.Message(MessageHud.MessageType.TopLeft, "Spared " + spared + " " + ((spared == 1) ? "Viking" : "Vikings"));
-			VikingPvpTip.ShowKill(player);
+			player.Message(MessageHud.MessageType.TopLeft, SparedMessage(spared, dummies));
+			// Hugin's tip tells of the vikings, so it waits for a command that spares one
+			if (spared > 0)
+			{
+				VikingPvpTip.ShowKill(player);
+			}
+		}
+
+		/// <summary>
+		/// Words what the commands spared, like "Spared 3 Vikings and 1 training dummy"
+		/// </summary>
+		/// <param name="vikings">How many vikings they spared</param>
+		/// <param name="dummies">How many training dummies they spared</param>
+		/// <returns>The message</returns>
+		internal static string SparedMessage(int vikings, int dummies)
+		{
+			List<string> parts = new List<string>();
+			if (vikings > 0)
+			{
+				parts.Add(vikings + " " + ((vikings == 1) ? "Viking" : "Vikings"));
+			}
+			if (dummies > 0)
+			{
+				parts.Add(dummies + " " + ((dummies == 1) ? "training dummy" : "training dummies"));
+			}
+			return("Spared " + string.Join(" and ", parts));
 		}
 	}
 

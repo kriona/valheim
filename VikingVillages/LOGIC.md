@@ -87,6 +87,7 @@ Everything Viking Villages does, in full. The [README](README.md) has the short 
 - The dummy only spars with whoever hit it in the last 10 seconds, swinging and throwing back at them with its feeble blows - you included - and heals itself fully in 30 seconds, as the one you build does. You can always hit it, but no Viking or monster takes it for an enemy, nobody comes running when it hits back, and it never keeps the village from setting out on a quest or counts toward a raid
 - PC Vikings train on it in their free time, one at a time, raising the skill of the weapon they fight with and their Blocking - hand to hand, or shooting wooden arrows they craft for it at the workbench, taking turns when they have both a melee weapon and a bow (see [Train](JOBS.md#train) in JOBS.md)
 - Destroyed, it's built back where it stood like the village's pieces, for 10 wood (see [Rebuild the Village](JOBS.md#rebuild-the-village) in JOBS.md)
+- The console's kill commands, and the K key in `debugmode`, leave it standing while your PvP is off, counting it among what they spared, and kill it with PvP on
 
 ### Taking the Vikings' Carts and Boats
 
