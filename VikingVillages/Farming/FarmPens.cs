@@ -6,8 +6,9 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// A village's pens for its livestock - one for each animal it keeps (see Livestock.Wanted), fenced with roundpole
-	/// fence, or with stone for lox and Asksvin, around a gate facing the farm's middle (see FarmFields.BuildFence), with two spawners
-	/// inside that bring the animals back the way the game's pens bring back their boars. They take the place of the
+	/// fence, or with stone for lox and Asksvin, around a gate facing the farm's middle (see FarmFields.BuildFence), with
+	/// two spawners inside, or four for the small hens, that bring the animals back the way the game's pens bring back
+	/// their boars. They take the place of the
 	/// game's own pens, planned as the farm is generated, out toward its fence, and built along with its paths
 	/// </summary>
 	internal static class FarmPens
@@ -63,7 +64,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets where a pen's two spawners stand in its frame - toward the side away from its gate
+		/// How far apart the two rows of spawners stand across a pen that has four, in meters
+		/// </summary>
+		private const float SpawnerRowGap = 1.5f;
+
+		/// <summary>
+		/// Gets where a pen's spawners stand in its frame, toward the side away from its gate - two, or four in two rows
+		/// for an animal kept four to a pen, like the small hens
 		/// </summary>
 		/// <param name="animal">The animal's prefab name</param>
 		/// <returns>The spots</returns>
@@ -72,7 +79,14 @@ namespace VikingVillages
 			Vector2 half = Half(animal);
 			float across = -half.x / 2f;
 			float along = half.y / 2f - 0.5f;
-			return(new List<Vector2> { new Vector2(across, -along), new Vector2(across, along) });
+			List<Vector2> spots = new List<Vector2> { new Vector2(across, -along), new Vector2(across, along) };
+			Livestock.Animal kind = Livestock.Find(animal);
+			if (kind != null && kind.Count >= 4)
+			{
+				spots.Add(new Vector2(across + SpawnerRowGap, -along));
+				spots.Add(new Vector2(across + SpawnerRowGap, along));
+			}
+			return(spots);
 		}
 
 		/// <summary>

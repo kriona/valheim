@@ -27,7 +27,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// An animal a village can keep - its prefab, the biome it comes from by VikingGear's order, whether it takes a
-		/// big pen, and whether it's penned in with stone
+		/// big pen, whether it's penned in with stone, and how many a pen keeps
 		/// </summary>
 		internal sealed class Animal
 		{
@@ -35,6 +35,7 @@ namespace VikingVillages
 			public int Biome;
 			public bool Big;
 			public bool Stone;
+			public int Count = 2;
 		}
 
 		/// <summary>
@@ -45,7 +46,7 @@ namespace VikingVillages
 			new Animal { Prefab = "Boar", Biome = ResourceBook.Meadows },
 			new Animal { Prefab = "Wolf", Biome = ResourceBook.Mountain },
 			new Animal { Prefab = "Lox", Biome = ResourceBook.Plains, Big = true, Stone = true },
-			new Animal { Prefab = "Hen", Biome = ResourceBook.Plains },
+			new Animal { Prefab = "Hen", Biome = ResourceBook.Plains, Count = 4 },
 			new Animal { Prefab = "Asksvin", Biome = ResourceBook.AshLands, Big = true, Stone = true },
 			new Animal { Prefab = "Moose", Biome = ResourceBook.DeepNorth, Big = true }
 		};

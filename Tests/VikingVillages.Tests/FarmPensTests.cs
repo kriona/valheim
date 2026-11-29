@@ -106,6 +106,31 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a hen pen has four spawners, since hens are small, inside its fence, away from its gate and from
+		/// each other
+		/// </summary>
+		[Fact]
+		public void HenPensHaveFourSpawners()
+		{
+			Vector2 half = FarmPens.Half("Hen");
+			List<Vector2> spots = FarmPens.SpawnerSpots("Hen");
+			Assert.Equal(4, spots.Count);
+			foreach (Vector2 spot in spots)
+			{
+				Assert.True(Mathf.Abs(spot.x) < half.x - FarmPlots.FenceReach);
+				Assert.True(Mathf.Abs(spot.y) < half.y - FarmPlots.FenceReach);
+				Assert.True(spot.x < 0f);
+				foreach (Vector2 other in spots)
+				{
+					if (other != spot)
+					{
+						Assert.True(Vector2.Distance(spot, other) >= 1.5f);
+					}
+				}
+			}
+		}
+
+		/// <summary>
 		/// Checks that a big pen's fence closes it in with one gate, a section every 2 meters of each side
 		/// </summary>
 		[Fact]
