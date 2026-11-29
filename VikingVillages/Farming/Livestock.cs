@@ -11,9 +11,10 @@ namespace VikingVillages
 	/// good, the way its crops are picked (see CropUse)
 	/// </summary>
 	/// <remarks>
-	/// Lox and Asksvin are penned in with stone, and bigger pens hold them and moose. Deer, hares and seals can't be
-	/// tamed the way the rest can, so they're kept calm instead (see Settle and VikingCalmLivestockPatch), and only while
-	/// the UntameableLivestock setting is on, and seals are only kept by the water
+	/// Lox are penned in with stone walls two meters high and Asksvin with stone fences, and bigger pens hold them and
+	/// moose. Deer, hares and seals can't be tamed the way the rest can, so they're kept calm instead (see Settle and
+	/// VikingCalmLivestockPatch), and only while the UntameableLivestock setting is on, and seals are only kept by the
+	/// water
 	/// </remarks>
 	internal static class Livestock
 	{
@@ -39,8 +40,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// An animal a village can keep - its prefab, the biome it comes from by VikingGear's order, whether it takes a
-		/// big pen, whether it's penned in with stone, how many a pen keeps, whether it's kept calm since the game can't
-		/// tame it, and whether it's only kept by the water
+		/// big pen, whether it's penned in with a stone fence, or with a stone wall two meters high it can't step over,
+		/// how many a pen keeps, whether it's kept calm since the game can't tame it, and whether it's only kept by the
+		/// water
 		/// </summary>
 		internal sealed class Animal
 		{
@@ -48,6 +50,7 @@ namespace VikingVillages
 			public int Biome;
 			public bool Big;
 			public bool Stone;
+			public bool Walled;
 			public int Count = 2;
 			public bool Calm;
 			public bool ByWater;
@@ -61,7 +64,7 @@ namespace VikingVillages
 			new Animal { Prefab = "Boar", Biome = ResourceBook.Meadows },
 			new Animal { Prefab = "Deer", Biome = ResourceBook.Meadows, Calm = true },
 			new Animal { Prefab = "Wolf", Biome = ResourceBook.Mountain },
-			new Animal { Prefab = "Lox", Biome = ResourceBook.Plains, Big = true, Stone = true },
+			new Animal { Prefab = "Lox", Biome = ResourceBook.Plains, Big = true, Stone = true, Walled = true },
 			new Animal { Prefab = "Hen", Biome = ResourceBook.Plains, Count = 4 },
 			new Animal { Prefab = "Hare", Biome = ResourceBook.Mistlands, Calm = true },
 			new Animal { Prefab = "Asksvin", Biome = ResourceBook.AshLands, Big = true, Stone = true },

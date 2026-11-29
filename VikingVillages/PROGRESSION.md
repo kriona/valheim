@@ -466,7 +466,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - A level 3 workbench and a level 4 forge, and a windmill on a stone base, a food preparation table, an oven and a spinning wheel, which every village has from here on
 - Starts with 10 cooked lox meat, 10 bread, 2 iron pickaxes and a butcher knife
 - Grows barley and flax in stone-fenced fields, and the easier biomes' crops its meals need, starting with a cultivator and 10 of what each is planted with
-- Keeps lox in a big stone-fenced pen and hens in a roundpole pen, and the easier biomes' animals its meals need
+- Keeps lox in a big pen walled in with stone two meters high and hens in a roundpole pen, and the easier biomes' animals its meals need
 - No woodpiles on its farm, leaving the room to its fields and pens
 - Barrels outside its houses, holding its wood, stone and resin
 - Half the time, a training circle with a training dummy
@@ -611,7 +611,7 @@ A village keeps a pen for every animal of its own biome, and an easier biome's o
 | Meadows | Boars and deer | Roundpole, 8 meters square |
 | Black Forest, Swamp | None - boars instead | Roundpole, 8 meters square |
 | Mountains | Wolves | Roundpole, 8 meters square |
-| Plains | Lox and hens | Stone, 12 meters square, for the lox, and roundpole, 8 meters square, for the hens |
+| Plains | Lox and hens | Stone wall two meters high, 12 meters square, for the lox, and roundpole, 8 meters square, for the hens |
 | Mistlands | Hares, and hens, always kept from here on | Roundpole, 8 meters square |
 | Ashlands | Asksvin | Stone, 12 meters square |
 | Deep North | Moose and seals | Roundpole, 12 meters square for the moose, and 8 meters square for the seals |

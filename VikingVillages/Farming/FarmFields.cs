@@ -31,6 +31,23 @@ namespace VikingVillages
 		private const float GateShift = 0.2f;
 
 		/// <summary>
+		/// The wall a pen for big animals that would step over a fence is built with - the 4x2 stone wall, two meters high,
+		/// with the 2x1 stone wall stacked two high for a section half as long - and the wooden gate in it, three meters
+		/// high, or the iron gate in the Ashlands
+		/// </summary>
+		internal const string WallPrefab = "stone_wall_4x2";
+		internal const string ShortWallPrefab = "stone_wall_2x1";
+		internal const string WallGatePrefab = "wood_gate";
+
+		/// <summary>
+		/// How far above the ground the middle of the 4x2 wall and of each 2x1 wall stands, in meters - each stands on its
+		/// middle, the 2x1 walls one on the other - and of the wooden gate, which stands centered
+		/// </summary>
+		private const float WallLift = 1f;
+		private static readonly float[] ShortWallLifts = { 0.5f, 1.5f };
+		private const float WallGateLift = 1f;
+
+		/// <summary>
 		/// The names of the terrain operations that till a field's leveled ground, and till a spot of it
 		/// </summary>
 		private const string WideTillOpName = "kriona_VikingVillages_fieldTillWide";
@@ -362,6 +379,55 @@ namespace VikingVillages
 				}
 				VillageRecords.MarkBuilt(instance);
 				built++;
+			}
+			return(built);
+		}
+
+		/// <summary>
+		/// Puts up the wall of a pen, with its gate on the side facing the farm's middle - a 4x2 stone wall for each
+		/// section of it, two 2x1 stone walls one on the other for a short one, and the wooden gate, or the iron gate in
+		/// the Ashlands (see FarmPlots.Walls)
+		/// </summary>
+		/// <param name="center">Its middle, at the height it's leveled at</param>
+		/// <param name="yaw">Which way it's turned, in degrees</param>
+		/// <param name="half">Half its size inside its wall, across and along it, in meters</param>
+		/// <param name="biome">The village's biome, by VikingGear's order, which picks its gate</param>
+		/// <returns>How many pieces it put up</returns>
+		internal static int BuildWall(Vector3 center, float yaw, Vector2 half, int biome)
+		{
+			GameObject wall = ZNetScene.instance.GetPrefab(WallPrefab);
+			GameObject shortWall = ZNetScene.instance.GetPrefab(ShortWallPrefab);
+			bool ashlands = (biome == ResourceBook.AshLands);
+			GameObject gate = ZNetScene.instance.GetPrefab(ashlands ? AshlandsGatePrefab : WallGatePrefab);
+			float gateLift = (ashlands ? 0f : WallGateLift);
+			if (wall == null || shortWall == null)
+			{
+				Plugin.Log.LogWarning("Couldn't find the " + WallPrefab + " or " + ShortWallPrefab + " prefab to wall a village's pen");
+				return(0);
+			}
+			int built = 0;
+			foreach (FarmPlots.Section section in FarmPlots.Walls(half))
+			{
+				Quaternion facing = Quaternion.Euler(0f, yaw + (section.Along ? 90f : 0f), 0f);
+				Vector3 at = center + FarmPlots.Turn(new Vector3(section.Local.x, 0f, section.Local.y), yaw);
+				if (section.Gate && gate != null)
+				{
+					VillageRecords.MarkBuilt(Object.Instantiate(gate, at + Vector3.up * gateLift, facing));
+					built++;
+				}
+				else if (section.Long)
+				{
+					VillageRecords.MarkBuilt(Object.Instantiate(wall, at + Vector3.up * WallLift, facing));
+					built++;
+				}
+				else
+				{
+					foreach (float lift in ShortWallLifts)
+					{
+						VillageRecords.MarkBuilt(Object.Instantiate(shortWall, at + Vector3.up * lift, facing));
+						built++;
+					}
+				}
 			}
 			return(built);
 		}

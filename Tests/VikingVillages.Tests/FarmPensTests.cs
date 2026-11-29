@@ -158,6 +158,36 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a big pen's wall closes it in with one gate, each side as long as the fence's, in 4 meter sections
+		/// but for the one left over beside the gate
+		/// </summary>
+		[Fact]
+		public void BigPensAreWalledWithOneGate()
+		{
+			List<FarmPlots.Section> walls = FarmPlots.Walls(FarmPens.BigHalf);
+			Assert.Single(walls, (FarmPlots.Section section) => section.Gate);
+			Assert.Equal(11, walls.Count((FarmPlots.Section section) => section.Long));
+			Assert.Single(walls, (FarmPlots.Section section) => !section.Long && !section.Gate);
+			// Every side is covered end to end, the gate at the same spot as the fence's
+			float covered = walls.Sum((FarmPlots.Section section) => (section.Long ? FarmPlots.WallLength : FarmPlots.SegmentLength));
+			Assert.Equal(FarmPens.BigHalf.x * 4f + FarmPens.BigHalf.y * 4f, covered);
+			Assert.Equal(FarmPlots.Fence(FarmPens.BigHalf).Single((FarmPlots.Section section) => section.Gate).Local, walls.Single((FarmPlots.Section section) => section.Gate).Local);
+			FarmPlots.Section filler = walls.Single((FarmPlots.Section section) => !section.Long && !section.Gate);
+			Assert.Equal(new Vector2(FarmPens.BigHalf.x, -1f), filler.Local);
+			Assert.Contains(walls, (FarmPlots.Section section) => section.Long && section.Along && section.Local == new Vector2(FarmPens.BigHalf.x, -4f));
+			Assert.Contains(walls, (FarmPlots.Section section) => section.Long && section.Along && section.Local == new Vector2(FarmPens.BigHalf.x, 4f));
+		}
+
+		/// <summary>
+		/// Checks that only the lox are walled in
+		/// </summary>
+		[Fact]
+		public void OnlyLoxAreWalledIn()
+		{
+			Assert.Equal(new[] { "Lox" }, Livestock.All.Where((Livestock.Animal animal) => animal.Walled).Select((Livestock.Animal animal) => animal.Prefab).ToArray());
+		}
+
+		/// <summary>
 		/// Checks that pens written down read back the same, and nothing reads as no pens
 		/// </summary>
 		[Fact]

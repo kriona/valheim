@@ -105,23 +105,23 @@ Each day a village you're near may have one event, rolled from its biome's event
 - **News** - word of what you do gets around - the bosses you kill, your deaths, your firsts and achievements - and the Vikings of every village pass it on, while the villages hear about each other too (see [News](LOGIC.md#news) and [DIALOG.md](DIALOG.md)).
 - **Dvergr Vikings** - some Vikings have taken work with the Dvergr in the Mistlands, keeping to their outposts and patrols (see [Dvergr Vikings](LOGIC.md#dvergr-vikings)).
 - **Vikings With No Village** - a Viking with no village sets out for another village, on foot, through portals and across the sea in boats they build (see [Vikings With No Village](LOGIC.md#vikings-with-no-village)).
-
-## Valkyries
-
-Viking Villages comes with Flight of the Valkyrie ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/FlightOfTheValkyrie/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5080)), so you can befriend valkyries, ride them through the skies and have them fight beside you. Travelers from the Mistlands sometimes fly in on one, who roosts on the village's roofs and stays on with the village once her traveler dies, and the Vikings shout as one flies over them (see [With Flight of the Valkyrie](LOGIC.md#with-flight-of-the-valkyrie)). Flight of the Valkyrie is also its own mod, for anyone who wants the valkyries without the villages - with both installed, the newer copy is the one that runs.
+- **Valkyries** - this mod comes with Flight of the Valkyrie ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/FlightOfTheValkyrie/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5080)) installed. Travelers from the Mistlands sometimes fly in on one, who roosts on the village's roofs (see [With Flight of the Valkyrie](LOGIC.md#with-flight-of-the-valkyrie)). Flight of the Valkyrie is also its own mod, for anyone who wants the Valkyries without the villages.
 
 ## With Other Mods
 
-Viking Villages works on its own, and knows about these mods when they're installed:
+Viking Villages works on its own, and interacts with these mods when they're installed:
 
 - **Chest Peek** ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/ChestPeek/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/4341)) - a village's stock, opened at its fire, has a list beside it of how much of each item its chests hold, the way Chest Peek lists a chest's (see [Village Stock](LOGIC.md#village-stock))
 - **Clock Mod** ([Nexus Mods](https://www.nexusmods.com/valheim/mods/85)) - the name of the village you're in takes the clock's spot at the top of the screen, and the clock moves down under it until you leave (see [Village Names](LOGIC.md#village-names))
 - **Creature Marker** ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/CreatureMarker/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/4342)) - it knows about the Vikings: their markers show the job under their name, leave the name out while a Viking's speech bubble shows it, and color a traveling Viking's animal as theirs rather than yours
-- **PlanBuild** ([Nexus Mods](https://www.nexusmods.com/valheim/mods/1125)) - the `.blueprint` files they save can go in the mod's `Blueprints` folder, and some village buildings are built from them (see [Houses, Core and Outposts](LOGIC.md#houses-core-and-outposts))
+- **Flight of the Valkyrie** ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/FlightOfTheValkyrie/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5080)) comes installed with this mod. Uninstalling it removes Valkyries from the game
 - **Quick Fill** ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/QuickFill/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/4343)) - the Vikings fill fires, lights and smelters in one go, the way it lets you, rather than a piece at a time (see [Stack the Fire](JOBS.md#stack-the-fire))
 - **Skill Progress** ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/SkillProgress/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/4935)) - a Viking you know shows a small bar under their health bar for each skill they're training, with the skill's icon, the way Skill Progress shows yours (see [Skills](LOGIC.md#skills))
 - **Water Tools** ([Nexus Mods](https://www.nexusmods.com/valheim/mods/3771)) - while they let you use your gear in water, the Vikings can use theirs too, rather than swimming ashore from a fight (see [Weapons](LOGIC.md#weapons))
 - **Zombie Apocalypse** ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/ZombieApocalypse/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5076)) - a Viking who dies rises as a zombie with their name, gear and skills, and the Vikings know it - they stand ready over the dead, keep clear of poison clouds, talk of the dead walking, and line their weapons with silver (see [With Zombie Apocalypse](LOGIC.md#with-zombie-apocalypse))
+
+Used in creating this mod:
+- **PlanBuild** ([Nexus Mods](https://www.nexusmods.com/valheim/mods/1125)) - the `.blueprint` files they save can go in the mod's `Blueprints` folder, and some village buildings are built from them (see [Houses, Core and Outposts](LOGIC.md#houses-core-and-outposts))
 
 ## Configuration
 

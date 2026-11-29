@@ -302,7 +302,14 @@ namespace VikingVillages
 				pen.Center.y = FarmFields.LevelHeight(pen.Center, pen.Yaw, half);
 				FarmFields.Level(pen.Center, pen.Yaw, half, false);
 				Livestock.Animal animal = Livestock.Find(pen.Animal);
-				FarmFields.BuildFence(pen.Center, pen.Yaw, half, (animal != null && animal.Stone) ? FarmFields.FencePrefab : WoodFencePrefab, (animal != null && animal.Stone) ? 0f : WoodFenceShift, biome);
+				if (animal != null && animal.Walled)
+				{
+					FarmFields.BuildWall(pen.Center, pen.Yaw, half, biome);
+				}
+				else
+				{
+					FarmFields.BuildFence(pen.Center, pen.Yaw, half, (animal != null && animal.Stone) ? FarmFields.FencePrefab : WoodFencePrefab, (animal != null && animal.Stone) ? 0f : WoodFenceShift, biome);
+				}
 				if (spawner == null)
 				{
 					continue;

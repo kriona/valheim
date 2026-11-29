@@ -92,14 +92,21 @@ namespace VikingVillages
 
 		/// <summary>
 		/// A section of a field's fence - where its middle stands in the plot's frame, whether it runs along the plot
-		/// rather than across it, and whether it's the gate
+		/// rather than across it, whether it's the gate, and for a pen's wall, whether it's WallLength long rather than
+		/// SegmentLength
 		/// </summary>
 		internal struct Section
 		{
 			public Vector2 Local;
 			public bool Along;
 			public bool Gate;
+			public bool Long;
 		}
+
+		/// <summary>
+		/// How long a section of a pen's wall is, in meters
+		/// </summary>
+		internal const float WallLength = 4f;
 
 		/// <summary>
 		/// The plots planned for the farm being generated, as footprints, so its rooms placed after them keep clear
@@ -184,6 +191,67 @@ namespace VikingVillages
 				sections.Add(new Section { Local = new Vector2(x, -half.y) });
 			}
 			return(sections);
+		}
+
+		/// <summary>
+		/// Lays out the sections of a wall around a rectangle, the way its fence is laid out (see Fence) but with each
+		/// two of a side's SegmentLength sections in a row made one WallLength section - a section left over beside the
+		/// gate or at a side's end staying SegmentLength
+		/// </summary>
+		/// <param name="half">Half the size inside the wall, across and along, in meters - each a whole number of fence
+		/// sections</param>
+		/// <returns>The sections</returns>
+		internal static List<Section> Walls(Vector2 half)
+		{
+			List<Section> fence = Fence(half);
+			List<Section> walls = new List<Section>();
+			foreach (List<Section> side in Sides(fence))
+			{
+				Section? pending = null;
+				foreach (Section section in side)
+				{
+					if (section.Gate)
+					{
+						if (pending != null)
+						{
+							walls.Add(pending.Value);
+							pending = null;
+						}
+						walls.Add(section);
+						continue;
+					}
+					if (pending == null)
+					{
+						pending = section;
+						continue;
+					}
+					Section joined = pending.Value;
+					joined.Local = (joined.Local + section.Local) / 2f;
+					joined.Long = true;
+					walls.Add(joined);
+					pending = null;
+				}
+				if (pending != null)
+				{
+					walls.Add(pending.Value);
+				}
+			}
+			return(walls);
+		}
+
+		/// <summary>
+		/// Splits a fence's sections into its four sides, each in order along it
+		/// </summary>
+		/// <param name="fence">The sections (see Fence)</param>
+		/// <returns>The sides</returns>
+		private static List<List<Section>> Sides(List<Section> fence)
+		{
+			List<List<Section>> sides = new List<List<Section>>();
+			foreach (IGrouping<string, Section> side in fence.GroupBy((Section section) => (section.Along ? "along " + section.Local.x : "across " + section.Local.y)))
+			{
+				sides.Add(side.OrderBy((Section section) => (section.Along ? section.Local.y : section.Local.x)).ToList());
+			}
+			return(sides);
 		}
 
 		/// <summary>
