@@ -462,8 +462,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds where the viking walks to for something in one of its village's pens it has no whole path to, when its
 		/// job takes it into pens - a spot outside the pen's fence it can jump in from (see FindPenWayIn) rather than the nearest it can
-		/// get to, which on a slope can stand at the foot of a bank below the fence, out of reach of its top. The answer
-		/// is kept for PenWayRemember seconds, and looked for again after each spot it walks to
+		/// get to, which on a slope can stand at the foot of a bank below the fence, out of reach of its top. A pen with a
+		/// gate it can use it goes in through instead (see VikingDoors.GateInto). The answer is kept for PenWayRemember
+		/// seconds, and looked for again after each spot it walks to
 		/// </summary>
 		/// <param name="target">Where the viking is walking</param>
 		/// <param name="spot">Set to the spot outside the fence, when there's one</param>
@@ -491,6 +492,16 @@ namespace VikingVillages
 				penWayFound = false;
 				if (!village.Contains(target) || !Village.FencedIn(target) || Pathfinding.instance.HavePath(transform.position, target, Pathfinding.AgentType.Humanoid))
 				{
+					return(false);
+				}
+				// A pen with a gate it can use it goes in through, opening the gate the way it does a house's door (see
+				// VikingDoors.Steer), rather than jumping the fence
+				if (VikingDoors.GateInto(target))
+				{
+					if (newTarget && (TestLog.On || Player.m_debugMode))
+					{
+						Plugin.Log.LogInfo("Pen: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") goes through the gate into the pen to " + target.ToString("F1"));
+					}
 					return(false);
 				}
 				penWayFound = FindPenWayIn(target, out penWaySpot, out bool backOut, out string why);

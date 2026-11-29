@@ -145,6 +145,12 @@ namespace VikingVillages
 			public bool BackRoom;
 
 			/// <summary>
+			/// Whether the door is a pen's gate - one side of it fenced in and open to the sky (see Village.FencedIn),
+			/// which counts as a room, so the vikings go through the gate rather than jumping the fence
+			/// </summary>
+			public bool Gate;
+
+			/// <summary>
 			/// When this was worked out, in Time.time seconds
 			/// </summary>
 			public float Time;
@@ -891,6 +897,19 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a point in a pen can be reached through the pen's gate - it's in sight of the inside of a gate
+		/// the vikings may use (see DoorInfo.Gate)
+		/// </summary>
+		/// <param name="target">The point</param>
+		/// <returns>True when it can</returns>
+		public static bool GateInto(Vector3 target)
+		{
+			FindDoors(target, DoorRange);
+			FindRooms(target, targetRooms);
+			return(targetRooms.Exists((Room room) => room.Info.Gate));
+		}
+
+		/// <summary>
 		/// Checks whether the viking and its target are in one of the same rooms
 		/// </summary>
 		/// <returns>True when they are</returns>
@@ -1382,12 +1401,22 @@ namespace VikingVillages
 			info.Facing = ((facing.sqrMagnitude > 0.0001f) ? facing.normalized : Vector3.forward);
 			info.FrontRoom = false;
 			info.BackRoom = false;
+			info.Gate = false;
 			if (upright)
 			{
 				int front = SideScore(info, 1);
 				int back = SideScore(info, -1);
 				info.FrontRoom = DoorGeometry.IsRoom(front, back);
 				info.BackRoom = DoorGeometry.IsRoom(back, front);
+				// A pen's fence is too low to score as walls, so the pen inside a gate is told by its being fenced in
+				bool frontPen = Village.FencedIn(DoorGeometry.SidePoint(info, 1));
+				bool backPen = Village.FencedIn(DoorGeometry.SidePoint(info, -1));
+				if (frontPen != backPen)
+				{
+					info.Gate = true;
+					info.FrontRoom |= frontPen;
+					info.BackRoom |= backPen;
+				}
 			}
 			return(info);
 		}
