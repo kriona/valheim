@@ -19,13 +19,15 @@ namespace VikingVillages
 		/// <summary>
 		/// How far in front of the dummy the viking stands to train hand to hand, how near that spot it starts, how far
 		/// from the dummy it can be and still swing at it, in meters, how long it steps toward the spot once walking has
-		/// got it near before it starts from where it is, and the least and most it waits between one swing ending and
-		/// the next, in seconds
+		/// got it near before it starts from where it is, in seconds, how much farther than where it got to it can be
+		/// knocked before it walks back, in meters, and the least and most it waits between one swing ending and the
+		/// next, in seconds
 		/// </summary>
 		private const float TrainStand = 1.5f;
 		private const float TrainFront = 0.6f;
 		private const float TrainReach = 2.5f;
 		private const float TrainCloseIn = 3f;
+		private const float TrainKnockSlack = 1f;
 		private const float SwingGapMin = 0.4f;
 		private const float SwingGapMax = 1.5f;
 
@@ -332,7 +334,7 @@ namespace VikingVillages
 		///   TrainBowStand in front of the dummy and shoots only wooden arrows at it, every TrainShotInterval, until the
 		///   time's up or they run out. Those left over it puts away for the next archer, unless it has no better arrows
 		/// Each hit raises the weapon's skill and each block its Blocking. Knocked from its spot, it walks back in front of
-		/// the dummy, which never turns. One viking trains at a time, by day, stopping at dusk, once it's wounded or when
+		/// the dummy, which never turns, or as near as it gets in TrainCloseIn (see Approach). One viking trains at a time, by day, stopping at dusk, once it's wounded or when
 		/// the dummy is gone
 		/// </summary>
 		private class TrainJob : Job
@@ -347,6 +349,8 @@ namespace VikingVillages
 			private bool chestsDone;
 			private float until = -1f;
 			private float closingSince = -1f;
+			private float closingFrom;
+			private float holdReach = TrainReach;
 			private float nextSwing;
 			private float nextRenew;
 			private float nextTalk;
@@ -429,8 +433,8 @@ namespace VikingVillages
 				float stand = (bow ? TrainBowStand : TrainStand);
 				Vector3 front = at + dummy.transform.forward * stand;
 				float distance = Utils.DistanceXZ(at, life.transform.position);
-				bool away = ((until < 0f) || (bow ? Mathf.Abs(distance - stand) > TrainBowSlack : distance > TrainReach));
-				if (away && !Approach(dt, front))
+				bool away = ((until < 0f) || (bow ? Mathf.Abs(distance - stand) > TrainBowSlack : distance > holdReach));
+				if (away && !Approach(dt, front, at))
 				{
 					return(life.moveFailed && Stop("it couldn't get in front of the dummy"));
 				}
@@ -687,21 +691,26 @@ namespace VikingVillages
 			/// <summary>
 			/// Walks the viking to its spot in front of the dummy - along its path until it's as near as walking gets it,
 			/// then stepping straight onto the spot, within TrainFront, for up to TrainCloseIn seconds, and starting from
-			/// wherever it got to then
+			/// wherever it got to then. Sparring hand to hand from short of the spot, it walks back only once it's knocked
+			/// TrainKnockSlack farther from the dummy than that, so it doesn't keep stepping and stopping at the edge of
+			/// its reach
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <param name="front">The spot</param>
+			/// <param name="at">Where the dummy stands</param>
 			/// <returns>True once it's there</returns>
-			private bool Approach(float dt, Vector3 front)
+			private bool Approach(float dt, Vector3 front, Vector3 at)
 			{
 				float off = Utils.DistanceXZ(front, life.transform.position);
 				if (off <= TrainFront)
 				{
 					closingSince = -1f;
+					holdReach = TrainReach;
 					return(true);
 				}
-				// Walking counts as there within ArriveReach of the spot, farther than it stands to spar
-				if (off > ArriveReach)
+				// Walking counts as there within ArriveReach of the spot, farther than it stands to spar - and once it's
+				// stepping onto the spot, it keeps stepping unless it's knocked well away
+				if (off > ArriveReach + ((closingSince < 0f) ? 0f : TrainKnockSlack))
 				{
 					closingSince = -1f;
 					life.mover = "walking to the training dummy";
@@ -711,10 +720,15 @@ namespace VikingVillages
 				if (closingSince < 0f)
 				{
 					closingSince = Time.time;
+					closingFrom = off;
 				}
 				if (Time.time - closingSince >= TrainCloseIn)
 				{
 					closingSince = -1f;
+					float distance = Utils.DistanceXZ(at, life.transform.position);
+					holdReach = Mathf.Max(TrainReach, distance + TrainKnockSlack);
+					Humanoid body = life.humanoid;
+					Plugin.Log.LogInfo("Training: " + life.LogName() + " stepped toward its spot in front of the dummy for " + TrainCloseIn.ToString("F0") + "s, from " + closingFrom.ToString("F2") + "m off it to " + off.ToString("F2") + "m, so it trains from " + distance.ToString("F2") + "m from the dummy until it's knocked past " + holdReach.ToString("F2") + "m - " + (body.InAttack() ? "in a swing" : "not swinging") + ", " + (body.IsBlocking() ? "blocking" : "not blocking") + (body.IsStaggering() ? ", staggered" : "") + (body.IsKnockedBack() ? ", knocked back" : ""));
 					return(true);
 				}
 				life.mover = "stepping in front of the training dummy";
