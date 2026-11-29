@@ -23,12 +23,8 @@ namespace VikingVillages
 		private static readonly KeyValuePair<int, int> StoryTellerKey = ZDO.GetHashZDOID("kriona.VikingVillages.storyTeller");
 
 		/// <summary>
-		/// How likely a viking whose turn it is at the fire tells a story when the village can have one, how long after a
-		/// story starts before the village can have another, in seconds - about once an evening, a game day being 30
-		/// minutes - and the fewest others at the teller's fire to tell one to
+		/// The fewest others at the teller's fire to tell a story to
 		/// </summary>
-		private const float StoryChance = 0.3f;
-		private const float StoryGap = 1200f;
 		private const int StoryListenersLeast = 2;
 
 		/// <summary>
@@ -49,11 +45,12 @@ namespace VikingVillages
 		private const float HushSlack = 1f;
 
 		/// <summary>
-		/// For each village, by its generator's ZDO, when it can next have a story, in Time.time seconds, the first lines
-		/// of the stories told there lately, latest last, and those with a story going on now
+		/// For each village, by its generator's ZDO, the first lines of the stories told there lately, latest last, the
+		/// villages that have had their story while they've been talking by the fire, which is one an evening and one
+		/// each time a player rests there by day, and those with a story going on now
 		/// </summary>
-		private static readonly Dictionary<ZDOID, float> nextStoryAt = new Dictionary<ZDOID, float>();
 		private static readonly Dictionary<ZDOID, List<string>> toldLately = new Dictionary<ZDOID, List<string>>();
+		private static readonly HashSet<ZDOID> storyHad = new HashSet<ZDOID>();
 		private static readonly HashSet<ZDOID> telling = new HashSet<ZDOID>();
 
 		/// <summary>
@@ -104,8 +101,8 @@ namespace VikingVillages
 			restUntil.Clear();
 			restTalk.Clear();
 			goodnights.Clear();
-			nextStoryAt.Clear();
 			toldLately.Clear();
+			storyHad.Clear();
 			telling.Clear();
 		}
 
@@ -263,6 +260,10 @@ namespace VikingVillages
 				}
 				ZDOID id = village.Zdo.m_uid;
 				bool resting = (restUntil.TryGetValue(id, out float until) && Time.time < until);
+				if (!evening && !resting)
+				{
+					storyHad.Remove(id);
+				}
 				if ((!evening && !resting) || VillageRaids.On(village))
 				{
 					EndTurns(village, true);
@@ -275,6 +276,10 @@ namespace VikingVillages
 					EndTurns(village, true);
 				}
 				if (SayNextTurn(village, gathered) || gathered.Count < GatheredLeast || gathered.Exists((Character viking) => VikingSpeech.Chattering(viking, out string _)))
+				{
+					continue;
+				}
+				if (TryStory(village, gathered))
 				{
 					continue;
 				}
@@ -383,10 +388,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Has one of the vikings gathered at a village's fire say something to the ring, start a talk with the one
-		/// nearest it, or tell a story (see TryStory) - now and then about a player who praised its work that day (see
-		/// VillageLife.Praised), once for each time it was praised, and always a talk first when a player has come to rest
-		/// at the fire by day - never the one who spoke last
+		/// Has one of the vikings gathered at a village's fire say something to the ring, or start a talk with the one
+		/// nearest it - now and then about a player who praised its work that day (see VillageLife.Praised), once for
+		/// each time it was praised, and always a talk first when a player has come to rest at the fire by day - never the
+		/// one who spoke last
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="id">Its generator's ZDO</param>
@@ -409,10 +414,6 @@ namespace VikingVillages
 			{
 				praiseTold.Add(praisedAt);
 				QueueTalk(village, speaker, partner, EmoteSpeech.PraiseTalk(player, work, Random.value), villageName, gathered);
-				return;
-			}
-			if (!opening && TryStory(village, speaker, villageName, gathered))
-			{
 				return;
 			}
 			if (partner != null && (opening || Random.value < TalkChance))
@@ -452,34 +453,47 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Has the viking whose turn it is at a village's fire tell a story to the others at the fire nearest it, now and
-		/// then, when the village hasn't had one for StoryGap seconds and at least StoryListenersLeast others are there -
-		/// a story the village hasn't heard lately (see FiresideStories.Tellable), a line at a time, then a comment each
-		/// from one to three of those listening, the fire hushed from its first line until the last comment stops showing
+		/// Has one of the vikings at a village's fire tell a story to the others there as soon as StoryListenersLeast
+		/// others are with it - once an evening, and once each time a player rests there by day, after the talk that
+		/// starts it - a story the village hasn't heard lately (see FiresideStories.Tellable), a line at a time, then a
+		/// comment each from one to three of those listening, the fire hushed from its first line until the last comment
+		/// stops showing, with the next line at the fire said a while after that
 		/// </summary>
 		/// <param name="village">The village</param>
-		/// <param name="teller">The viking whose turn it is</param>
-		/// <param name="villageName">The village's name, or ""</param>
 		/// <param name="gathered">The vikings gathered at its fires</param>
-		/// <returns>True when it tells one</returns>
-		private static bool TryStory(Village village, Character teller, string villageName, List<Character> gathered)
+		/// <returns>True when one starts</returns>
+		private static bool TryStory(Village village, List<Character> gathered)
 		{
 			ZDOID id = village.Zdo.m_uid;
-			if (Random.value >= StoryChance || (nextStoryAt.TryGetValue(id, out float next) && Time.time < next))
+			if (storyHad.Contains(id) || restTalk.Contains(id))
 			{
 				return(false);
 			}
-			Fireplace fire = NearestFire(village, teller);
-			if (fire == null)
+			List<Character> listeners = null;
+			Vector3 at = Vector3.zero;
+			foreach (Fireplace fire in village.GatherFires())
+			{
+				if (fire == null)
+				{
+					continue;
+				}
+				Vector3 spot = fire.transform.position;
+				List<Character> there = gathered.FindAll((Character viking) => Utils.DistanceXZ(spot, viking.transform.position) <= GatherReach);
+				if (there.Count > StoryListenersLeast)
+				{
+					listeners = there;
+					at = spot;
+					break;
+				}
+			}
+			if (listeners == null)
 			{
 				return(false);
 			}
-			Vector3 at = fire.transform.position;
-			List<Character> listeners = gathered.FindAll((Character viking) => viking != teller && Utils.DistanceXZ(at, viking.transform.position) <= GatherReach);
-			if (listeners.Count < StoryListenersLeast)
-			{
-				return(false);
-			}
+			int tellerAt = Random.Range(0, listeners.Count);
+			Character teller = listeners[tellerAt];
+			listeners.RemoveAt(tellerAt);
+			string villageName = VillageNames.Get(village);
 			if (!toldLately.TryGetValue(id, out List<string> lately))
 			{
 				lately = new List<string>();
@@ -492,7 +506,8 @@ namespace VikingVillages
 			}
 			FiresideStories.Story story = tellable[Random.Range(0, tellable.Count)];
 			FiresideStories.Told(lately, story);
-			nextStoryAt[id] = Time.time + StoryGap;
+			storyHad.Add(id);
+			lastSpeaker[id] = teller;
 			bool swamp = (WorldGenerator.instance != null && WorldGenerator.instance.GetBiome(at) == Heightmap.Biome.Swamp);
 			Queue<Turn> queue = new Queue<Turn>();
 			float when = Time.time;
@@ -523,6 +538,7 @@ namespace VikingVillages
 			}
 			turns[id] = queue;
 			telling.Add(id);
+			nextLineAt[id] = ends + HushSlack + Random.Range(LineGapMin, LineGapMax) / 2f;
 			village.Zdo.Set(StoryUntilKey, NetTime.Now() + NetTime.Ticks(ends + HushSlack - Time.time));
 			village.Zdo.Set(StoryFireKey, at);
 			village.Zdo.Set(StoryTellerKey, teller.GetZDOID());
@@ -594,29 +610,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the village's gathering fire nearest a viking
+		/// Checks whether a viking is at a story told at its village's fire - within GatherReach of the fire while it goes
+		/// on, on whichever client runs it - so it puts off going to bed until the story's over
 		/// </summary>
-		/// <param name="village">The village</param>
 		/// <param name="viking">The viking</param>
-		/// <returns>The fire, or null when the village has none</returns>
-		private static Fireplace NearestFire(Village village, Character viking)
+		/// <returns>True when it is</returns>
+		public static bool AtStory(Character viking)
 		{
-			Fireplace nearest = null;
-			float nearestDistance = float.MaxValue;
-			foreach (Fireplace fire in village.GatherFires())
-			{
-				if (fire == null)
-				{
-					continue;
-				}
-				float distance = Utils.DistanceXZ(fire.transform.position, viking.transform.position);
-				if (distance < nearestDistance)
-				{
-					nearest = fire;
-					nearestDistance = distance;
-				}
-			}
-			return(nearest);
+			return(HushedAt(viking, out Village _));
 		}
 
 		/// <summary>

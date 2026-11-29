@@ -315,7 +315,7 @@ They fight the raid together. A Viking keeping guard goes to any fight one of th
 
 ### Gather at the Fire
 
-From dusk until their bedtime - not exactly at nightfall - they stand in a ring around the fire, facing it. One at a time they talk around it, every 12-25 seconds - a line to the ring, a few words with the one beside them, or now and then a story (see [Tell a Story](#tell-a-story) and [Talks](DIALOG.md#talks) in DIALOG.md).
+From dusk until their bedtime - not exactly at nightfall - they stand in a ring around the fire, facing it. One at a time they talk around it, every 12-25 seconds - a line to the ring or a few words with the one beside them, after the story one of them tells each evening (see [Tell a Story](#tell-a-story) and [Talks](DIALOG.md#talks) in DIALOG.md).
 
 They go to the gathering fire nearest their home with room - the village's own fire, or one you made a gathering fire, not fenced into a pen - or with none with room, the one least crowded for its size. A bonfire has room for 17, any other fire 10, standing 1.75 meters apart, and when more come, the ring widens. With no fire at all, they stand at their house's doorstep.
 
@@ -325,11 +325,11 @@ In a thunderstorm, they gather inside their house instead, standing on its floor
 
 ### Tell a Story
 
-When it's a Viking's turn to talk at the fire, 30% of the time they tell a story instead - once at least 2 others of the village are within 10 meters of the fire nearest them, and no more than once every 20 minutes in a village, which comes to about once an evening. It's a Norse myth or a tale of their own, never one of the last 12 told in the village, and an NPC Viking never tells the 3 about adventuring, which only PC Vikings tell (see [Fireside Stories](DIALOG.md#fireside-stories) in DIALOG.md). It's told the same way by day, for 2 minutes after you rest or relax at the fire, after the talk that starts it.
+Each evening, as soon as 3 of the village are within 10 meters of one of its gathering fires, one of them, picked at random, tells the others a story, before anything else is said there. It's a Norse myth or a tale of their own, never one of the last 12 told in the village, and an NPC Viking never tells the 3 about adventuring, which only PC Vikings tell (see [Fireside Stories](DIALOG.md#fireside-stories) in DIALOG.md). They tell one the same way each time you rest or relax at the fire by day, after the talk that starts the 2 minutes of talk there. The talk at the fire goes on 7-13.5 seconds after the last comment stops showing.
 
 They tell it a line at a time, each line showing for 7 seconds, 7.5 seconds apart. Once it's over, 1 to 3 of those listening each say what they made of it, 6.5 seconds apart, a different Viking for each - laughing or cheering along with some of them, when they're standing.
 
-From the first line until the last comment stops showing, the Vikings of the village within 10 meters of that fire say nothing else - no talk at the fire, no goodnights as they head to bed, nothing about the weather, and nothing to you. Talk to one of them and they hush you instead: the teller asks you to sit and listen, and the rest ask you to keep quiet. They still wave at you when you come, and a Viking who notices danger speaks up, which ends the story for all of them. A raid or the end of the evening ends it too. When the teller leaves the fire partway through, they say they'll finish it another time and the story ends, while one listening who leaves just doesn't comment.
+From the first line until the last comment stops showing, the Vikings of the village within 10 meters of that fire say nothing else - no talk at the fire, no goodnights as they head to bed, nothing about the weather, and nothing to you. Talk to one of them and they hush you instead: the teller asks you to sit and listen, and the rest ask you to keep quiet. They still wave at you when you come, and a Viking who notices danger speaks up, which ends the story for all of them. A raid or the morning ends it too, while bedtime doesn't - those within 10 meters of the fire stay up until the story's over, then head to bed as they would have. When the teller leaves the fire partway through, they say they'll finish it another time and the story ends, while one listening who leaves just doesn't comment.
 
 ### Teach a Forsaken Power
 
@@ -359,7 +359,7 @@ The watch ends at dawn.
 
 ### Sleep
 
-Every Viking but the watch goes to bed at a bedtime of their own, 0-60 seconds after nightfall - most within about 15 seconds. One woken in the night goes straight back.
+Every Viking but the watch goes to bed at a bedtime of their own, 0-60 seconds after nightfall - most within about 15 seconds - or once the story at their fire is over, when one is still being told (see [Tell a Story](#tell-a-story)). One woken in the night goes straight back.
 
 They take their own bed first, then a bed in their own house, then the nearest - any bed in a house of the village's core, or a bed that brought a Viking anywhere in the village, that no player has claimed and no other Viking holds. The bed they take becomes their own. With no bed, they sit on a free chair in their own house, or lie on its floor at least 2 meters from its doors. With no house of the village standing, they sit out by the fire instead, where they got to on the way.
 

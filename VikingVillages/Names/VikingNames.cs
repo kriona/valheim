@@ -89,7 +89,7 @@ namespace VikingVillages
 		{
 			"Åke", "Alrik", "Arne", "Asger", "Birger", "Bo", "Bram", "Brand", "Knud", "Dag", "Egil", "Einar", "Erik",
 			"Erling", "Eyvind", "Frode", "Gorm", "Gunnar", "Håkon", "Halfdan", "Halvar", "Harald", "Hjalmar",
-			"Ivar", "Jarl", "Kari", "Kjell", "Leif", "Magnus", "Nils", "Olaf", "Orm", "Ove", "Ragnar", "Rolf", "Sigurd",
+			"Ivar", "Jarl", "Kari", "Kjell", "Leif", "Magnus", "Nils", "Olaf", "Orm", "Ove", "Ragnar", "Rolf",
 			"Sindre", "Snorri", "Sten", "Stig", "Sven", "Torsten", "Trygve", "Ulf", "Ulfric", "Valdemar", "Viggo",
 			"Grettir", "Njal", "Gisli", "Thorfinn", "Ketil", "Hallvard", "Ragnvald", "Torvald", "Asmund", "Ottar", "Ulfar",
 			"Steinar", "Geir", "Grim", "Hauk", "Orvar", "Svein", "Bard", "Toke", "Skarde",

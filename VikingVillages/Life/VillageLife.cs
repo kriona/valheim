@@ -3156,7 +3156,8 @@ namespace VikingVillages
 		/// Checks whether it's time for the viking to go to bed - once it's night and its own delay has passed, picked
 		/// the first time it's asked each night (see SpreadDelay), so the village doesn't all head to bed at once. The
 		/// pick is forgotten as the viking picks its jobs by day (see ChooseJob). Once the players have slept through the
-		/// night, it never is until the next night, so no viking goes to bed in the morning they woke to (see SleepSkip)
+		/// night, it never is until the next night, so no viking goes to bed in the morning they woke to (see SleepSkip),
+		/// and a viking at a story being told at the fire stays up until it's over (see FiresideSpeech.AtStory)
 		/// </summary>
 		/// <returns>True when it is</returns>
 		private bool Bedtime()
@@ -3169,7 +3170,7 @@ namespace VikingVillages
 			{
 				bedAt = Time.time + SpreadDelay();
 			}
-			return(Time.time >= bedAt);
+			return(Time.time >= bedAt && !FiresideSpeech.AtStory(humanoid));
 		}
 
 		/// <summary>
