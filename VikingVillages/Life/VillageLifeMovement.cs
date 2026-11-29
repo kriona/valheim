@@ -110,10 +110,17 @@ namespace VikingVillages
 		/// (see FreeSpot), rather than leaving it there to go hungry. When the spot it stands on has a way there already,
 		/// what holds it is something the navmesh doesn't show, which the spots around it share, so it's put on the
 		/// open ground itself, at a spot no one else stands on (see OpenLanding) - or, standing within FreeOpenNear of it
-		/// already, where there's nowhere better to put it, it drops its job where it stands to pick another
+		/// already, where there's nowhere better to put it, it drops its job where it stands to pick another. The time it
+		/// tried counts only since it last rested, sat or lay down, so a night spent where it was held up isn't added
+		/// to the tries either side of it
 		/// </summary>
 		private void FreeIfTrapped()
 		{
+			if (attachPoint != null || inBed || (job != null && (job.Resting() || job.Sitting())))
+			{
+				walkingStill = 0f;
+				return;
+			}
 			if (walkingStill < FreeAfter)
 			{
 				return;
@@ -199,8 +206,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Describes what a viking about to be freed was doing, for the log - the spot it stands on, the path its AI
-		/// follows, whether it was trying to move and how fast it went, how many of its moves stopped short of a ledge
-		/// or dangerous ground, and its last moves
+		/// follows, the door its way goes through and whether it's waiting there for the doorway to clear (see
+		/// VikingDoors.DebugLine), whether it was trying to move and how fast it went, how many of its moves stopped
+		/// short of a ledge or dangerous ground, and its last moves
 		/// </summary>
 		/// <param name="own">What WayToOpenGround found for the spot it stands on</param>
 		/// <returns>The report's lines</returns>
@@ -209,6 +217,8 @@ namespace VikingVillages
 			System.Text.StringBuilder text = new System.Text.StringBuilder();
 			text.Append("  Own spot: " + own + "\n");
 			text.Append("  Path: " + PathText() + ", the last search " + ((ai != null && ai.m_lastFindPathResult) ? "found a way" : "found none") + "\n");
+			string door = VikingDoors.DebugLine(humanoid).Trim();
+			text.Append("  " + ((door.Length > 0) ? door : "Door: none on its way") + ", " + (VikingDoors.IsWaiting(humanoid) ? "waiting for the doorway to clear" : "not waiting at a door") + "\n");
 			Vector3 move = humanoid.GetMoveDir();
 			Vector3 velocity = humanoid.m_body.linearVelocity;
 			text.Append("  Moving: " + ((new Vector3(move.x, 0f, move.z).sqrMagnitude > 0.01f) ? "trying to" : "not trying to") + ", at " + new Vector3(velocity.x, 0f, velocity.z).magnitude.ToString("F2") + "m/s\n");
