@@ -5,7 +5,8 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// Shows what a village's field or pen is up to when the player looks at a piece of its fence with debug mode on -
-	/// after the gate's own hover text, or on its own for a fence piece, which has none (see FarmDebug)
+	/// after the gate's own hover text, or on its own for a fence piece, which has none (see FarmDebug) - with the key
+	/// that copies it (see DebugCopy)
 	/// </summary>
 	[HarmonyPatch(typeof(Hud), nameof(Hud.UpdateCrosshair))]
 	public static class FarmDebugHoverPatch
@@ -33,6 +34,7 @@ namespace VikingVillages
 				return;
 			}
 			string own = __instance.m_hoverName.text;
+			text += DebugCopy.HoverLine();
 			__instance.m_hoverName.text = (string.IsNullOrEmpty(own) ? text : own + "\n" + text);
 			__instance.m_crosshair.color = Color.yellow;
 		}

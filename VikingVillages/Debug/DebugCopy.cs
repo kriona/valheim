@@ -4,9 +4,9 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Copies what debug mode shows of a village's bonfire or a viking the player looks at to the clipboard, as plain
-	/// text, with CopyKey - the village's summary (see VillageDebug), or the viking's name, where it is and its summary
-	/// (see VikingCore.DebugSummary)
+	/// Copies what debug mode shows of a village's bonfire, a field's or pen's fence or a viking the player looks at to
+	/// the clipboard, as plain text, with CopyKey - the village's summary (see VillageDebug), the field or pen (see
+	/// FarmDebug), or the viking's name, where it is and its summary (see VikingCore.DebugSummary)
 	/// </summary>
 	internal static class DebugCopy
 	{
@@ -55,11 +55,12 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Describes the village whose bonfire the player looks at, or else the viking they look at
+		/// Describes the village whose bonfire the player looks at, or else the field or pen whose fence they look at, or
+		/// else the viking they look at
 		/// </summary>
 		/// <param name="player">The player</param>
 		/// <param name="what">What's described, for the message</param>
-		/// <returns>The plain text, or null when they look at neither</returns>
+		/// <returns>The plain text, or null when they look at none of them</returns>
 		private static string Describe(Player player, out string what)
 		{
 			GameObject hover = player.GetHoverObject();
@@ -70,6 +71,13 @@ namespace VikingVillages
 				string name = VillageNames.Get(village);
 				what = ((name.Length > 0) ? name : "the village");
 				return(((name.Length > 0) ? name + "\n" : "") + VillageDebug.Describe(village).TrimEnd('\n'));
+			}
+			Piece piece = ((hover != null) ? hover.GetComponentInParent<Piece>() : null);
+			string farm = ((piece != null) ? DebugText.Plain(FarmDebug.Describe(piece)) : "");
+			if (farm.Length > 0)
+			{
+				what = (farm.StartsWith("Field") ? "the field" : "the pen");
+				return(farm);
 			}
 			Character character = player.GetHoverCreature();
 			if (character == null && hover != null)
