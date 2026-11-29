@@ -16,7 +16,8 @@ namespace CreatureMarker
 	/// but sort above the HUD canvas so an arrow pinned to the screen edge isn't hidden behind the minimap. The enemy
 	/// HUD root is given a canvas sorted just above the markers', so the game's own names, health bars and alert icons
 	/// draw over them, and so is the hammer's build menu. Markers drawn over each other go by how far their creatures
-	/// are from the camera, the nearest on top, with a talking creature's counted as nearest of all
+	/// are from the camera, the nearest on top, with a talking creature's counted as nearest of all, and a marker with
+	/// another drawn over part of it is darkened so the one on top is easy to read
 	/// </remarks>
 	public class MarkerHud
 	{
@@ -65,6 +66,11 @@ namespace CreatureMarker
 		private static readonly Vector2 AlarmSize = new Vector2(12f, 30f);
 		private const float AlarmGap = 2f;
 		private static readonly Color AlarmColor = new Color(1f, 0.15f, 0.15f, 1f);
+
+		/// <summary>
+		/// How bright a marker is drawn while another marker is drawn over part of it, so the one on top is easy to read
+		/// </summary>
+		private const float CoveredShade = 0.5f;
 
 		/// <summary>
 		/// One creature's, fish's or bird's arrow and name label
@@ -121,6 +127,12 @@ namespace CreatureMarker
 			/// time it is measured
 			/// </summary>
 			public Vector2 labelSize;
+
+			/// <summary>
+			/// The marker color, and whether another marker is drawn over part of this one, which darkens it
+			/// </summary>
+			public Color color;
+			public bool covered;
 		}
 
 		private readonly List<Marker> markers = new List<Marker>();
@@ -171,6 +183,15 @@ namespace CreatureMarker
 		private readonly List<float> shownKeys = new List<float>();
 		private readonly List<int> order = new List<int>();
 		private readonly List<Marker> drawn = new List<Marker>();
+
+		/// <summary>
+		/// Reused for the screen space each drawn marker's arrow, label and ! take, the marker each belongs to by its
+		/// index in the drawn markers, how late each drawn marker is drawn and whether each is covered (see FindCovered)
+		/// </summary>
+		private readonly List<Rect> coverParts = new List<Rect>();
+		private readonly List<int> coverOwners = new List<int>();
+		private readonly List<long> coverRanks = new List<long>();
+		private readonly List<bool> coverFound = new List<bool>();
 
 		/// <summary>
 		/// Whether a marker has moved to another parent since the markers were last put in order, which puts it last
@@ -272,7 +293,11 @@ namespace CreatureMarker
 					marker.label.rectTransform.localScale = scale;
 					marker.alarm.rectTransform.localScale = scale;
 					SetActive(marker.alarm.gameObject, target.provoked);
-					marker.arrow.color = target.color;
+					// Whether it's covered is checked again once every marker is placed, and only changes its colors
+					marker.color = target.color;
+					Color shade = Shade(target.color, marker.covered);
+					marker.arrow.color = shade;
+					marker.alarm.color = Shade(AlarmColor, marker.covered);
 					// While the game's HUD shows the name and level above an on-screen creature, the arrow sits above it and
 					// the label leaves them out - an arrow pinned to the screen edge is away from the HUD, so it keeps them
 					GameObject chatText = (target.chatText ? target.source as GameObject : null);
@@ -325,8 +350,8 @@ namespace CreatureMarker
 						bool named = (dialog.HasValue && BubbleNames(target.source, marker.name));
 						string name = ((showName && !underGameHud && !named) ? (onScreen ? marker.name : FirstLine(marker.name)) : null);
 						int level = ((showLevel && !underGameHud) ? target.level : 0);
-						SetLabelText(marker, name, level, target.fish, target.color, distance);
-						marker.label.color = target.color;
+						SetLabelText(marker, name, level, target.fish, shade, distance);
+						marker.label.color = shade;
 						PlaceLabel(marker, pointing, textBehind);
 					}
 					if (marker.alarm.gameObject.activeSelf)
@@ -336,6 +361,7 @@ namespace CreatureMarker
 				}
 			}
 			PutInOrder();
+			ShadeCovered();
 			for (int i = used; i < markers.Count; i++)
 			{
 				markers[i].source = null;
@@ -474,6 +500,111 @@ namespace CreatureMarker
 				int byKey = keys[b].CompareTo(keys[a]);
 				return((byKey != 0) ? byKey : a.CompareTo(b));
 			});
+		}
+
+		/// <summary>
+		/// Darkens each marker drawn this frame that has another marker drawn over part of it, and brings back the colors
+		/// of one that no longer has
+		/// </summary>
+		/// <remarks>
+		/// Runs once the markers are put in order, since markers seen through a portal draw under the rest, in the order
+		/// of their portals' masks
+		/// </remarks>
+		private void ShadeCovered()
+		{
+			coverParts.Clear();
+			coverOwners.Clear();
+			coverRanks.Clear();
+			for (int i = 0; i < drawn.Count; i++)
+			{
+				Marker marker = drawn[i];
+				Transform parent = marker.arrow.transform.parent;
+				long group = ((parent == layer) ? int.MaxValue : parent.GetSiblingIndex());
+				coverRanks.Add((group << 32) | (uint)i);
+				coverParts.Add(ArrowSpace(marker));
+				coverOwners.Add(i);
+				if (HasLabel(marker))
+				{
+					coverParts.Add(LabelSpace(marker));
+					coverOwners.Add(i);
+				}
+				if (marker.alarm.gameObject.activeSelf)
+				{
+					coverParts.Add(AlarmSpace(marker));
+					coverOwners.Add(i);
+				}
+			}
+			FindCovered(coverParts, coverOwners, coverRanks, coverFound);
+			for (int i = 0; i < drawn.Count; i++)
+			{
+				Marker marker = drawn[i];
+				if (marker.covered == coverFound[i])
+				{
+					continue;
+				}
+				marker.covered = coverFound[i];
+				Color shade = Shade(marker.color, marker.covered);
+				marker.arrow.color = shade;
+				marker.label.color = shade;
+				marker.alarm.color = Shade(AlarmColor, marker.covered);
+				if (marker.label.gameObject.activeSelf)
+				{
+					// The stars are filled in the marker color through the text itself
+					SetLabelText(marker, marker.shownName, marker.shownLevel, marker.shownFish, shade, marker.shownDistance);
+				}
+			}
+		}
+
+		/// <summary>
+		/// Works out which markers have another drawn over part of them - one whose arrow, label or ! overlaps any of
+		/// theirs and is drawn later
+		/// </summary>
+		/// <param name="parts">The screen space of each marker's arrow, label and !, in screen pixels</param>
+		/// <param name="owners">The marker each part belongs to, by its index in ranks</param>
+		/// <param name="ranks">How late each marker is drawn, higher for later</param>
+		/// <param name="covered">Set to whether each marker in ranks is covered</param>
+		internal static void FindCovered(List<Rect> parts, List<int> owners, List<long> ranks, List<bool> covered)
+		{
+			covered.Clear();
+			for (int i = 0; i < ranks.Count; i++)
+			{
+				covered.Add(false);
+			}
+			for (int a = 0; a < parts.Count; a++)
+			{
+				for (int b = a + 1; b < parts.Count; b++)
+				{
+					int ownerA = owners[a];
+					int ownerB = owners[b];
+					if (ownerA == ownerB || !parts[a].Overlaps(parts[b]))
+					{
+						continue;
+					}
+					if (ranks[ownerA] < ranks[ownerB])
+					{
+						covered[ownerA] = true;
+					}
+					else
+					{
+						covered[ownerB] = true;
+					}
+				}
+			}
+		}
+
+		/// <summary>
+		/// A marker color as it's drawn, darkened while another marker is drawn over the marker
+		/// </summary>
+		/// <param name="color">The color</param>
+		/// <param name="covered">Whether the marker is covered</param>
+		/// <returns>The color to draw</returns>
+		internal static Color Shade(Color color, bool covered)
+		{
+			if (!covered)
+			{
+				return(color);
+			}
+			return(new Color(color.r * CoveredShade, color.g * CoveredShade, color.b * CoveredShade, color.a));
 		}
 
 		/// <summary>
@@ -1087,18 +1218,41 @@ namespace CreatureMarker
 			}
 			else
 			{
-				arrow.GetWorldCorners(corners);
-				Vector2 min = corners[0];
-				Vector2 max = corners[0];
-				for (int i = 1; i < corners.Length; i++)
-				{
-					min = Vector2.Min(min, corners[i]);
-					max = Vector2.Max(max, corners[i]);
-				}
-				beside = Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+				beside = ArrowSpace(marker);
 			}
 			Vector2 spot = AlarmSpot(beside, AlarmSize * scale * 0.5f, AlarmGap * scale, Screen.width);
 			marker.alarm.rectTransform.position = new Vector3(spot.x, spot.y, 0f);
+		}
+
+		/// <summary>
+		/// Measures the screen space a marker's arrow takes, however it's turned
+		/// </summary>
+		/// <param name="marker">The marker, its arrow placed</param>
+		/// <returns>The box around the arrow, in screen pixels</returns>
+		private Rect ArrowSpace(Marker marker)
+		{
+			marker.arrow.rectTransform.GetWorldCorners(corners);
+			Vector2 min = corners[0];
+			Vector2 max = corners[0];
+			for (int i = 1; i < corners.Length; i++)
+			{
+				min = Vector2.Min(min, corners[i]);
+				max = Vector2.Max(max, corners[i]);
+			}
+			return(Rect.MinMaxRect(min.x, min.y, max.x, max.y));
+		}
+
+		/// <summary>
+		/// Measures the screen space a marker's ! takes
+		/// </summary>
+		/// <param name="marker">The marker, its ! placed</param>
+		/// <returns>The !'s box, in screen pixels</returns>
+		private static Rect AlarmSpace(Marker marker)
+		{
+			RectTransform alarm = marker.alarm.rectTransform;
+			Vector2 size = AlarmSize * alarm.lossyScale.x;
+			Vector3 center = alarm.position;
+			return(new Rect(center.x - size.x * 0.5f, center.y - size.y * 0.5f, size.x, size.y));
 		}
 
 		/// <summary>

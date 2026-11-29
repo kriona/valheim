@@ -16,7 +16,7 @@
 - A creature whose speech bubble already names it, like a talking Viking Villages Viking or a trader, has its label leave the name out, so it isn't shown twice
 - A Viking Villages traveling Viking's animal, like their wolf or valkyrie, is marked in Passive Color rather than Pet Color, since it's the Viking's rather than yours - or Hostile or Angry Color once its Viking turns on you. Once its Viking dies and it stays on with the village, it's yours, in Pet Color
 - With Items On Ground, items of the same kind lying within 3 meters of each other share one marker once they're farther away than the new Item Group Distance setting, default 15 meters, named like "Wood (x5)". 0 never groups them
-- Markers that overlap are drawn nearest on top, with a talking creature's marker over the rest, and the game's own names, health bars and alert icons and the hammer's build menu are drawn over the markers - though the names and health bars go behind the large map and the loading screen while either shows
+- Markers that overlap are drawn nearest on top, with a talking creature's marker over the rest and the markers underneath darkened so the one on top is easy to read, and the game's own names, health bars and alert icons and the hammer's build menu are drawn over the markers - though the names and health bars go behind the large map and the loading screen while either shows
 
 ## 1.11.0
 - Support portals, with the All Portals switch, off by default, and the Portal Color setting, default #B08EFF (lavendar). Still not changing the mod name
