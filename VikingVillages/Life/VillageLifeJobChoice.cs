@@ -390,19 +390,10 @@ namespace VikingVillages
 					return(paths);
 				}
 			}
-			List<WearNTear> damaged = VillageRecords.Damaged(village);
-			if (damaged.Count > 0 && LeavesToNPC("Repair"))
+			Job repair = FindRepairWork(true);
+			if (repair != null)
 			{
-				damaged.Clear();
-			}
-			damaged.Sort((WearNTear a, WearNTear b) => Vector3.Distance(a.transform.position, transform.position).CompareTo(Vector3.Distance(b.transform.position, transform.position)));
-			foreach (WearNTear piece in damaged)
-			{
-				ZNetView view = piece.GetComponent<ZNetView>();
-				if (view != null && view.IsValid() && !HammerAvoided(view.GetZDO().m_uid) && ClaimWork(view.GetZDO().m_uid))
-				{
-					return(new RepairJob(this, piece, view.GetZDO().m_uid));
-				}
+				return(repair);
 			}
 			// In the Deep North, heavy snow on a piece wears it down, so it's cleared off once it builds up
 			bool snowLeft = false;
@@ -542,6 +533,31 @@ namespace VikingVillages
 			if (hive != null)
 			{
 				return(hive);
+			}
+			return(null);
+		}
+
+		/// <summary>
+		/// Finds a damaged piece of the village for the viking to repair, the nearest first, that it hasn't given up on
+		/// reaching and no other viking is repairing
+		/// </summary>
+		/// <param name="npcFirst">True to leave the repairs to an NPC viking with nothing better to do (see LeavesToNPC)</param>
+		/// <returns>The job, or null when there's nothing to repair</returns>
+		private Job FindRepairWork(bool npcFirst)
+		{
+			List<WearNTear> damaged = VillageRecords.Damaged(village);
+			if (damaged.Count == 0 || (npcFirst && LeavesToNPC("Repair")))
+			{
+				return(null);
+			}
+			damaged.Sort((WearNTear a, WearNTear b) => Vector3.Distance(a.transform.position, transform.position).CompareTo(Vector3.Distance(b.transform.position, transform.position)));
+			foreach (WearNTear piece in damaged)
+			{
+				ZNetView view = piece.GetComponent<ZNetView>();
+				if (view != null && view.IsValid() && !HammerAvoided(view.GetZDO().m_uid) && ClaimWork(view.GetZDO().m_uid))
+				{
+					return(new RepairJob(this, piece, view.GetZDO().m_uid));
+				}
 			}
 			return(null);
 		}

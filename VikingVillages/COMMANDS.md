@@ -29,6 +29,14 @@ Each needs `devcommands` and works standing in a village. Only the player whose 
   - The first time for a quest, the village asks the server for the road, and the quest starts on its own as soon as the server answers, saying so in the console and at the top left of the screen - or is given up on after 30 seconds
 - `kri_vv_quest due` - brings the village's quest home now, once its Vikings have left - only in single player or for the host, whose game keeps them
 
+## Jobs
+
+- `kri_vv_job [job]` - needs `devcommands`. Has the PC or NPC Viking you're looking at drop what they're doing and take up a job at once, whatever comes first and whatever the time of day, as long as there's that work for them now - found the way they find it themselves, so it's the work they'd pick for that job, like the nearest damaged piece to repair (see [JOBS.md](JOBS.md)). With no work for it, they say so and go on picking their jobs as usual. Only a Viking whose village your game runs can be given a job - in single player, always
+  - The jobs are `eat`, `loot`, `trade`, `cook`, `meal`, `food`, `paths`, `repair`, `fire`, `gear`, `cart`, `chests`, `lumber`, `rebuild`, `lights`, `resin`, `arrows`, `torch`, `sidearm`, `craftgear`, `upgrade`, `goal`, `tools`, `lining`, `silverarrows`, `hive`, `teach`, `talk`, `pet`, `stock`, `forage`, `hunt`, `slaughter`, `train`, `rest`, `gather`, `sleep`, `watch`, `stroll` and `idle`, in any case. NPC Vikings won't take up those only PC Vikings do: `lumber`, `resin`, `arrows`, `sidearm`, `craftgear`, `upgrade`, `lining`, `silverarrows`, `hunt`, `train` and `watch`
+  - `train` sends them to the training dummy however lately they last trained, and `rebuild` builds back what's destroyed, the training dummy included, or else stacks a fire
+  - A job they'd only take up at its time of day, like `sleep` or `watch`, they take up anyway, and one that ends at dusk or by night ends at once then. A Viking strolling or standing about still drops it for work within 5 seconds, as usual
+  - With no job, or one that isn't one of them, it says what they're doing now and lists the jobs
+
 ## Travel and Boats
 
 - `kri_vv_travel <village name|random> [count] [sim]` - needs `devcommands`. Sends the PC Viking you're looking at, or else `count` Vikings of the village you're in (1 by default, nearest you first), off to the village named - any village whose name holds what you typed, whatever its biome - or one picked at random, as a group. They leave their village and travel the way any group on the road does, in the world while you're near, so you can follow them, or straight off the world with `sim`
