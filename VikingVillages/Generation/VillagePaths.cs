@@ -352,6 +352,12 @@ namespace VikingVillages
 			/// Whether it's a building piece or an oak, which the ground around isn't flattened under
 			/// </summary>
 			public bool Structure;
+
+			/// <summary>
+			/// Whether it's one of a small group of building pieces standing on their own, like a signpost, which the
+			/// ground under is flattened like the rest, and which rises and falls with it (see LooseGroups)
+			/// </summary>
+			public bool Rides;
 		}
 
 		/// <summary>
@@ -604,6 +610,8 @@ namespace VikingVillages
 			Grid grid = new Grid(min, max, farm);
 			List<Blocker> blockers = FindBlockers(min, max);
 			VillagePortals.LeaveOut(blockers, portal);
+			// A small group of pieces on its own, like a signpost, rides the ground rather than keeping a patch of its own
+			LooseRiders(blockers);
 			grid.Flatten(farm, houses, blockers);
 			// A village of the Swamp, or the Plains by the sea, can stand in the water, so its ground is raised out of it
 			// before the paths are found - ground that's already dry is left as it is
@@ -721,7 +729,7 @@ namespace VikingVillages
 				torches = VillageLighting.FindAtDoors(grid, core, blockers, legs);
 				torches.AddRange(VillageLighting.Find(grid, legs, (hasFire ? standingFire : fireSpot), coreMiddle, coreRadius, torches));
 			}
-			Reshape(grid, min, max);
+			Reshape(grid, min, max, blockers);
 			// Before the paths, so their paint goes on over the cleared ground
 			int snow = ClearSnow(zdo, farm, houses, min, max);
 			foreach (List<Vector3> leg in legs)

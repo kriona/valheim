@@ -15,12 +15,15 @@ namespace VikingVillages
 		/// </summary>
 		/// <remarks>
 		/// Each zone's terrain is changed through its own terrain compiler, which this client takes over so it can save
-		/// the change for everyone. Building pieces stand where the ground isn't changed, so they're left alone
+		/// the change for everyone. Building pieces stand where the ground isn't changed, so they're left alone - all but
+		/// those in small groups on their own, like a signpost, whose ground is changed with the rest and which move with
+		/// it (see LooseRiders)
 		/// </remarks>
 		/// <param name="grid">The village's ground, flattened</param>
 		/// <param name="min">The area's lowest corner</param>
 		/// <param name="max">The area's highest corner</param>
-		private static void Reshape(Grid grid, Vector3 min, Vector3 max)
+		/// <param name="blockers">The objects around the village</param>
+		private static void Reshape(Grid grid, Vector3 min, Vector3 max, List<Blocker> blockers)
 		{
 			Vector3 center = (min + max) / 2f;
 			float radius = Utils.DistanceXZ(min, max) / 2f;
@@ -66,18 +69,27 @@ namespace VikingVillages
 			{
 				ClutterSystem.instance.ResetGrass(center, radius);
 			}
-			MoveObjects(grid, min, max);
+			HashSet<ZNetView> riders = new HashSet<ZNetView>();
+			foreach (Blocker blocker in blockers)
+			{
+				if (blocker.Rides && blocker.View != null)
+				{
+					riders.Add(blocker.View);
+				}
+			}
+			MoveObjects(grid, min, max, riders);
 		}
 
 		/// <summary>
 		/// Moves the objects standing on the ground around a village up or down with the ground under them, leaving
-		/// building pieces, which stand where it isn't changed, and creatures and dropped items, which find the ground
-		/// on their own
+		/// building pieces, which stand where it isn't changed - but for those that ride the ground (see LooseRiders) -
+		/// and creatures and dropped items, which find the ground on their own
 		/// </summary>
 		/// <param name="grid">The village's ground, flattened</param>
 		/// <param name="min">The area's lowest corner</param>
 		/// <param name="max">The area's highest corner</param>
-		private static void MoveObjects(Grid grid, Vector3 min, Vector3 max)
+		/// <param name="riders">The building pieces that ride the ground</param>
+		private static void MoveObjects(Grid grid, Vector3 min, Vector3 max, HashSet<ZNetView> riders)
 		{
 			List<ZNetView> moving = new List<ZNetView>();
 			foreach (ZNetView view in ZNetScene.instance.m_instances.Values)
@@ -92,7 +104,7 @@ namespace VikingVillages
 					continue;
 				}
 				GameObject target = view.gameObject;
-				if (target.GetComponent<WearNTear>() != null || target.GetComponent<Character>() != null || target.GetComponent<ItemDrop>() != null || target.GetComponent<Ragdoll>() != null || target.GetComponent<TerrainComp>() != null || target.GetComponent<DungeonGenerator>() != null || target.GetComponent<LocationProxy>() != null)
+				if ((target.GetComponent<WearNTear>() != null && !riders.Contains(view)) || target.GetComponent<Character>() != null || target.GetComponent<ItemDrop>() != null || target.GetComponent<Ragdoll>() != null || target.GetComponent<TerrainComp>() != null || target.GetComponent<DungeonGenerator>() != null || target.GetComponent<LocationProxy>() != null)
 				{
 					continue;
 				}

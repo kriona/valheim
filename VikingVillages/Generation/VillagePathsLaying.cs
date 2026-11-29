@@ -174,6 +174,123 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How near each other two building pieces have to stand, past their edges, to count as one group, and how far
+		/// from its middle a group can reach and still be small enough to ride the ground (see LooseGroups), in meters
+		/// </summary>
+		internal const float LooseLink = 0.5f;
+		internal const float LooseReach = 1.5f;
+
+		/// <summary>
+		/// Picks out the building pieces no player built that stand in small groups on their own, like a signpost on its
+		/// post, so the ground under them is flattened with the rest and they rise and fall with it (see Blocker.Rides),
+		/// rather than keeping their own ground and ending up in a dip or on a mound
+		/// </summary>
+		/// <param name="blockers">The objects around the village, marked as they're picked out</param>
+		private static void LooseRiders(List<Blocker> blockers)
+		{
+			List<int> pieces = new List<int>();
+			for (int i = 0; i < blockers.Count; i++)
+			{
+				Blocker blocker = blockers[i];
+				if (blocker.Structure && blocker.View != null && blocker.View.GetComponent<WearNTear>() != null && blocker.View.IsValid() && blocker.View.GetZDO().GetLong(ZDOVars.s_creator, 0L) == 0L)
+				{
+					pieces.Add(i);
+				}
+			}
+			List<Vector3> centers = pieces.ConvertAll((int i) => blockers[i].Center);
+			List<float> radii = pieces.ConvertAll((int i) => blockers[i].Radius);
+			List<bool> loose = LooseGroups(centers, radii, LooseLink, LooseReach);
+			for (int i = 0; i < pieces.Count; i++)
+			{
+				if (loose[i])
+				{
+					Blocker blocker = blockers[pieces[i]];
+					blocker.Structure = false;
+					blocker.Rides = true;
+					blockers[pieces[i]] = blocker;
+				}
+			}
+		}
+
+		/// <summary>
+		/// Works out which pieces stand in small groups on their own - grouping pieces whose edges come within a distance
+		/// of each other, seen from above, and taking a group whose pieces all reach no farther than a distance from its
+		/// middle as small
+		/// </summary>
+		/// <param name="centers">Each piece's middle</param>
+		/// <param name="radii">How far each piece reaches from its middle</param>
+		/// <param name="link">How near two pieces' edges have to come to be one group, in meters</param>
+		/// <param name="reach">How far from its middle a small group reaches at most, in meters</param>
+		/// <returns>Whether each piece is in a small group</returns>
+		internal static List<bool> LooseGroups(List<Vector3> centers, List<float> radii, float link, float reach)
+		{
+			int count = centers.Count;
+			int[] group = new int[count];
+			for (int i = 0; i < count; i++)
+			{
+				group[i] = i;
+			}
+			for (int i = 0; i < count; i++)
+			{
+				for (int j = i + 1; j < count; j++)
+				{
+					if (Utils.DistanceXZ(centers[i], centers[j]) <= radii[i] + radii[j] + link)
+					{
+						int a = Root(group, i);
+						int b = Root(group, j);
+						if (a != b)
+						{
+							group[b] = a;
+						}
+					}
+				}
+			}
+			Dictionary<int, List<int>> members = new Dictionary<int, List<int>>();
+			for (int i = 0; i < count; i++)
+			{
+				int root = Root(group, i);
+				if (!members.TryGetValue(root, out List<int> list))
+				{
+					list = new List<int>();
+					members[root] = list;
+				}
+				list.Add(i);
+			}
+			List<bool> loose = new List<bool>(new bool[count]);
+			foreach (List<int> list in members.Values)
+			{
+				Vector3 middle = Vector3.zero;
+				foreach (int i in list)
+				{
+					middle += centers[i];
+				}
+				middle /= list.Count;
+				bool small = list.TrueForAll((int i) => Utils.DistanceXZ(centers[i], middle) + radii[i] <= reach);
+				foreach (int i in list)
+				{
+					loose[i] = small;
+				}
+			}
+			return(loose);
+		}
+
+		/// <summary>
+		/// Finds the group a piece is in, for LooseGroups
+		/// </summary>
+		/// <param name="group">Each piece's link toward its group's first piece</param>
+		/// <param name="i">The piece</param>
+		/// <returns>The group's first piece</returns>
+		private static int Root(int[] group, int i)
+		{
+			while (group[i] != i)
+			{
+				group[i] = group[group[i]];
+				i = group[i];
+			}
+			return(i);
+		}
+
+		/// <summary>
 		/// Measures an object by its solid colliders, or by what's drawn of it when it has none
 		/// </summary>
 		/// <param name="target">The object</param>
