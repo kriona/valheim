@@ -183,9 +183,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Arrows, a torch or a hoe a viking can craft, or a piece of its gear it can upgrade - what it crafts, how many a
 		/// craft makes, the wood it takes, what else it takes and how much, the station it's crafted at, or null for one
-		/// crafted anywhere, how much an arrow deals, whether they're silver arrows (see FindSilverArrowWork), and for an
-		/// upgrade, the piece and the quality it's raised to, or for a weapon lined with silver (see FindLiningWork), the
-		/// weapon at its own quality
+		/// crafted anywhere, how much an arrow deals, whether they're silver arrows (see FindSilverArrowWork) or wooden
+		/// arrows to train with (see TrainingArrowPlan), and for an upgrade, the piece and the quality it's raised to, or
+		/// for a weapon lined with silver (see FindLiningWork), the weapon at its own quality
 		/// </summary>
 		private class ArrowPlan
 		{
@@ -196,6 +196,7 @@ namespace VikingVillages
 			public CraftingStation Station;
 			public float Damage;
 			public bool Silver;
+			public bool Training;
 			public ItemDrop.ItemData Upgrade;
 			public int Quality;
 			public bool Lines;

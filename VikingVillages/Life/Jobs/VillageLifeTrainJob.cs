@@ -1,3 +1,4 @@
+using Kriona.Vikings;
 using UnityEngine;
 
 namespace VikingVillages
@@ -16,10 +17,10 @@ namespace VikingVillages
 		private const float TrainRest = 600f;
 
 		/// <summary>
-		/// How far in front of the dummy the viking stands to train, how near that spot it starts, how far from the dummy
-		/// it can be and still swing at it, in meters, how long it steps toward the spot once walking has got it near
-		/// before it starts from where it is, and the least and most it waits between one swing ending and the next, in
-		/// seconds
+		/// How far in front of the dummy the viking stands to train hand to hand, how near that spot it starts, how far
+		/// from the dummy it can be and still swing at it, in meters, how long it steps toward the spot once walking has
+		/// got it near before it starts from where it is, and the least and most it waits between one swing ending and
+		/// the next, in seconds
 		/// </summary>
 		private const float TrainStand = 1.5f;
 		private const float TrainFront = 0.6f;
@@ -29,18 +30,32 @@ namespace VikingVillages
 		private const float SwingGapMax = 1.5f;
 
 		/// <summary>
-		/// The training dummy the viking spars with while it trains, or null
+		/// Training its archery - how far in front of the dummy the viking stands, how much farther or nearer it can be
+		/// knocked before it walks back, in meters, how often it shoots, in seconds, and how many wooden arrows it crafts
+		/// to train with, at the least - a batch
+		/// </summary>
+		private const float TrainBowStand = 8f;
+		private const float TrainBowSlack = 3f;
+		private const float TrainShotInterval = 2.5f;
+		internal const int TrainArrows = 20;
+
+		/// <summary>
+		/// The training dummy the viking spars with while it trains, or null, and whether it shoots at it with its bow
+		/// rather than fighting it hand to hand
 		/// </summary>
 		private Character sparring;
+		private bool sparringBow;
 
 		/// <summary>
-		/// When the viking may next train, in Time.time
+		/// When the viking may next train, in Time.time, and whether a viking with both a bow and a melee weapon trains
+		/// its archery next, so it takes turns between them
 		/// </summary>
 		private float trainAgainAt;
+		private bool trainBowNext;
 
 		/// <summary>
-		/// Gets the training dummy the viking spars with, which it wields its melee weapon against and blocks the blows of
-		/// (see VikingCore.SparringWeapon)
+		/// Gets the training dummy the viking spars with, which it wields its melee weapon or bow against and blocks the
+		/// blows of (see VikingCore.SparringWeapon)
 		/// </summary>
 		/// <returns>The dummy, or null while it isn't training</returns>
 		public Character SparringPartner()
@@ -49,9 +64,19 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the viking is shooting at a training dummy with its bow, training its archery
+		/// </summary>
+		/// <returns>True while it is</returns>
+		public bool SparringWithBow()
+		{
+			return(sparringBow && SparringPartner() != null);
+		}
+
+		/// <summary>
 		/// Finds the village's training dummy for a PC viking to train on in its free time - when it isn't a peaceful
-		/// NPC viking or a visitor, isn't wounded, has a melee weapon to train with (see VikingCore.HasSparringWeapon),
-		/// hasn't trained in the last TrainRest seconds and no other viking of the village is training
+		/// NPC viking or a visitor, isn't wounded, has a melee weapon or a bow to train with (see
+		/// VikingCore.HasSparringWeapon), hasn't trained in the last TrainRest seconds and no other viking of the village
+		/// is training
 		/// </summary>
 		/// <returns>The dummy, or null when it doesn't train now</returns>
 		private Character FindTrainingDummy()
@@ -64,36 +89,107 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Training on the village's training dummy - walking to the spot TrainStand in front of it, then sparring with it
-		/// for TrainSeconds with the melee weapon it would fight it with, walking back in front of it should it be knocked
-		/// past TrainReach, swinging whenever it's within TrainReach and its
-		/// last swing is done, and raising its shield against the dummy's blows, as each swing raises the weapon's skill and
-		/// each block its Blocking. One viking trains at a time, by day, stopping at dusk, once it's wounded or when the
-		/// dummy is gone
+		/// Counts the wooden arrows the viking has of its own, which it trains its archery with
+		/// </summary>
+		/// <returns>How many</returns>
+		internal int TrainingArrows()
+		{
+			int count = 0;
+			foreach (ItemDrop.ItemData item in humanoid.GetInventory().GetAllItems())
+			{
+				if (IsTrainingArrow(item))
+				{
+					count += item.m_stack;
+				}
+			}
+			return(count);
+		}
+
+		/// <summary>
+		/// Finds a stack of the viking's own wooden arrows, to ready as it trains its archery
+		/// </summary>
+		/// <returns>The stack, or null when it has none</returns>
+		private ItemDrop.ItemData TrainingArrowStack()
+		{
+			return(humanoid.GetInventory().GetAllItems().Find(IsTrainingArrow));
+		}
+
+		/// <summary>
+		/// Checks whether an item is one of the viking's own wooden arrows - not carried for a chest or held for show
+		/// </summary>
+		/// <param name="item">The item</param>
+		/// <returns>True when it is</returns>
+		private static bool IsTrainingArrow(ItemDrop.ItemData item)
+		{
+			return(item.m_dropPrefab != null && item.m_dropPrefab.name == ArrowPrefab && !VikingItems.IsCarried(item) && !VikingItems.IsProp(item));
+		}
+
+		/// <summary>
+		/// Works out how the viking crafts wooden arrows to train with - at the station their recipe takes, when the
+		/// village has one of its level, for the recipe's wood
+		/// </summary>
+		/// <returns>The plan, or null when the village has no station for them</returns>
+		private ArrowPlan TrainingArrowPlan()
+		{
+			ItemDrop.ItemData arrow = ItemOf(ArrowPrefab);
+			Recipe recipe = ((arrow != null && ObjectDB.instance != null) ? ObjectDB.instance.GetRecipe(arrow) : null);
+			if (recipe == null || recipe.m_craftingStation == null)
+			{
+				return(null);
+			}
+			CraftingStation station = FindStation(recipe.m_craftingStation.gameObject.name.GetStableHashCode());
+			if (station == null || station.GetLevel() < recipe.m_minStationLevel)
+			{
+				return(null);
+			}
+			ArrowRecipe(out int batch, out int wood);
+			return(new ArrowPlan { Prefab = ArrowPrefab, Batch = batch, Wood = wood, Station = station, Damage = AmmoDamage(arrow), Training = true });
+		}
+
+		/// <summary>
+		/// Training on the village's training dummy, in turns between hand to hand and archery for a viking with both a
+		/// melee weapon and a bow:
+		/// - Hand to hand, it walks to the spot TrainStand in front of the dummy and spars with it for TrainSeconds with
+		///   the melee weapon it would fight it with, swinging whenever it's within TrainReach and its last swing is done,
+		///   and raising its shield against the dummy's blows
+		/// - Training its archery, it first crafts wooden arrows at the workbench until it has TrainArrows of them, the
+		///   way it crafts any arrows, then stands TrainBowStand in front of the dummy and shoots only wooden arrows at it,
+		///   every TrainShotInterval, until the time's up or they run out
+		/// Each hit raises the weapon's skill and each block its Blocking. Knocked from its spot, it walks back in front of
+		/// the dummy, which never turns. One viking trains at a time, by day, stopping at dusk, once it's wounded or when
+		/// the dummy is gone
 		/// </summary>
 		private class TrainJob : Job
 		{
 			private readonly Character dummy;
+			private readonly bool bow;
+			private readonly bool both;
+			private ArrowJob craft;
+			private bool crafted;
 			private float until = -1f;
 			private float closingSince = -1f;
 			private float nextSwing;
 			private float nextRenew;
 
 			/// <summary>
-			/// How many swings it tried and how many started, and why it stopped, for the log
+			/// How many swings or shots it tried and how many started, and why it stopped, for the log
 			/// </summary>
 			private int tried;
 			private int swung;
 			private string stopped = "it was interrupted";
 
 			/// <summary>
-			/// Makes the job
+			/// Makes the job, training archery when the viking has only a bow, or its turn has come round with both
 			/// </summary>
 			/// <param name="owner">The viking's life</param>
 			/// <param name="target">The village's dummy</param>
 			public TrainJob(VillageLife owner, Character target) : base(owner)
 			{
 				dummy = target;
+				bool hasBow = (owner.viking != null && owner.viking.TrainingBow() != null);
+				bool hasMelee = (owner.viking != null && owner.viking.HasMeleeWeapon());
+				both = (hasBow && hasMelee);
+				bow = (hasBow && (!hasMelee || owner.trainBowNext));
 			}
 
 			/// <summary>
@@ -111,12 +207,17 @@ namespace VikingVillages
 			/// <returns>What it's doing</returns>
 			public override string Describe()
 			{
+				if (craft != null)
+				{
+					return("Train with a bow, crafting wooden arrows (" + life.TrainingArrows() + " of " + TrainArrows + ")");
+				}
 				string left = ((until >= 0f) ? ", " + Mathf.Max(0f, until - Time.time).ToString("F0") + "s left" : "");
-				return("Train on the dummy at " + ((dummy != null) ? dummy.transform.position.ToString("F0") : "nowhere") + left);
+				return("Train " + (bow ? "with a bow" : "hand to hand") + " on the dummy at " + ((dummy != null) ? dummy.transform.position.ToString("F0") : "nowhere") + left);
 			}
 
 			/// <summary>
-			/// Walks to the dummy, then spars with it until the time's up
+			/// Crafts wooden arrows first when it trains its archery and has too few, walks to its spot in front of the
+			/// dummy, then spars with it until the time's up
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once it's done, or it stops</returns>
@@ -139,24 +240,23 @@ namespace VikingVillages
 					life.SetDoing(TrainingKey, true);
 					nextRenew = Time.time + ClaimRenew;
 				}
+				if (bow && until < 0f && !crafted && !CraftArrows(dt, out bool gaveUp))
+				{
+					return(gaveUp);
+				}
 				// The dummy never turns, so the viking spars from in front of it, where its blows land
 				Vector3 at = dummy.transform.position;
-				Vector3 front = at + dummy.transform.forward * TrainStand;
-				bool away = ((until < 0f) || Utils.DistanceXZ(at, life.transform.position) > TrainReach);
+				float stand = (bow ? TrainBowStand : TrainStand);
+				Vector3 front = at + dummy.transform.forward * stand;
+				float distance = Utils.DistanceXZ(at, life.transform.position);
+				bool away = ((until < 0f) || (bow ? Mathf.Abs(distance - stand) > TrainBowSlack : distance > TrainReach));
 				if (away && !Approach(dt, front))
 				{
 					return(life.moveFailed && Stop("it couldn't get in front of the dummy"));
 				}
 				if (until < 0f)
 				{
-					until = Time.time + TrainSeconds;
-					nextSwing = Time.time + SwingGapMax;
-					life.sparring = dummy;
-					if (life.viking != null)
-					{
-						life.viking.EquipWeapon();
-					}
-					Plugin.Log.LogInfo("Training: " + life.LogName() + " starts sparring with the dummy at " + at.ToString("F1") + ", " + Utils.DistanceXZ(at, life.transform.position).ToString("F1") + "m from it, wielding " + Wielding());
+					Start(at);
 				}
 				if (Time.time >= until)
 				{
@@ -166,6 +266,83 @@ namespace VikingVillages
 				life.mover = "sparring with the training dummy";
 				life.ai.StopMoving();
 				life.Face(at);
+				return(bow ? Shoot() : Swing());
+			}
+
+			/// <summary>
+			/// Crafts wooden arrows at their station until the viking has TrainArrows of them, the way it crafts any
+			/// arrows (see ArrowJob) - starting once the station is free
+			/// </summary>
+			/// <param name="dt">Seconds since the AI's last update</param>
+			/// <param name="gaveUp">Set to true when it gives up training for want of arrows</param>
+			/// <returns>True once it has enough arrows</returns>
+			private bool CraftArrows(float dt, out bool gaveUp)
+			{
+				gaveUp = false;
+				if (craft == null)
+				{
+					if (life.TrainingArrows() >= TrainArrows)
+					{
+						crafted = true;
+						return(true);
+					}
+					ArrowPlan plan = life.TrainingArrowPlan();
+					if (plan == null)
+					{
+						gaveUp = Stop("the village has no workbench to craft wooden arrows at");
+						return(false);
+					}
+					if (!life.ClaimObject(plan.Station.GetComponent<ZNetView>()))
+					{
+						gaveUp = Stop("another viking is at the workbench");
+						return(false);
+					}
+					craft = new ArrowJob(life, plan);
+					craft.Begin();
+				}
+				if (!craft.Tick(dt))
+				{
+					return(false);
+				}
+				craft.End();
+				craft = null;
+				crafted = true;
+				if (life.TrainingArrows() <= 0)
+				{
+					gaveUp = Stop("it couldn't craft wooden arrows");
+					return(false);
+				}
+				return(true);
+			}
+
+			/// <summary>
+			/// Starts sparring - noting the dummy as the one it spars with, so it draws the weapon or bow it trains with
+			/// </summary>
+			/// <param name="at">Where the dummy stands</param>
+			private void Start(Vector3 at)
+			{
+				until = Time.time + TrainSeconds;
+				nextSwing = Time.time + SwingGapMax;
+				life.sparring = dummy;
+				life.sparringBow = bow;
+				if (bow)
+				{
+					VillageTraining.NoteArcher(life.humanoid, true);
+					ReadyArrows();
+				}
+				if (life.viking != null)
+				{
+					life.viking.EquipWeapon();
+				}
+				Plugin.Log.LogInfo("Training: " + life.LogName() + " starts sparring with the dummy at " + at.ToString("F1") + ", " + Utils.DistanceXZ(at, life.transform.position).ToString("F1") + "m from it, wielding " + Wielding() + (bow ? " with " + life.TrainingArrows() + " wooden arrows" : ""));
+			}
+
+			/// <summary>
+			/// Swings at the dummy whenever its last swing is done and SwingGapMin to SwingGapMax has passed
+			/// </summary>
+			/// <returns>False, as it keeps sparring</returns>
+			private bool Swing()
+			{
 				life.ai.LookAt(dummy.GetCenterPoint());
 				if (Time.time >= nextSwing && !life.humanoid.InAttack())
 				{
@@ -180,6 +357,49 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Shoots a wooden arrow at the dummy every TrainShotInterval, aiming over it for the arrow's drop
+			/// </summary>
+			/// <returns>True once its wooden arrows have run out</returns>
+			private bool Shoot()
+			{
+				if (!ReadyArrows())
+				{
+					return(Stop("its wooden arrows ran out"));
+				}
+				life.aimingBow = true;
+				Vector3 aim = life.BirdAim(dummy.GetCenterPoint(), Vector3.zero);
+				life.ai.LookAt(aim);
+				if (Time.time >= nextSwing && !life.humanoid.InAttack())
+				{
+					tried++;
+					if (life.ReadyToShoot(aim) && life.humanoid.StartAttack(null, false))
+					{
+						swung++;
+						nextSwing = Time.time + TrainShotInterval;
+					}
+				}
+				return(false);
+			}
+
+			/// <summary>
+			/// Readies the viking's wooden arrows, in place of any better ones, so they're all it shoots at the dummy
+			/// </summary>
+			/// <returns>False when it has none left</returns>
+			private bool ReadyArrows()
+			{
+				ItemDrop.ItemData arrows = life.TrainingArrowStack();
+				if (arrows == null)
+				{
+					return(false);
+				}
+				if (life.humanoid.GetAmmoItem() != arrows)
+				{
+					life.humanoid.EquipItem(arrows, false);
+				}
+				return(true);
+			}
+
+			/// <summary>
 			/// Notes why the viking stops training, for the log
 			/// </summary>
 			/// <param name="why">Why</param>
@@ -191,13 +411,13 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Names what the viking holds in its right hand, for the log
+			/// Names the weapon the viking holds, for the log
 			/// </summary>
-			/// <returns>The item's prefab name, or "nothing"</returns>
+			/// <returns>The weapon's prefab name, or "nothing"</returns>
 			private string Wielding()
 			{
-				ItemDrop.ItemData right = life.humanoid.m_rightItem;
-				return((right != null && right.m_dropPrefab != null) ? right.m_dropPrefab.name : "nothing");
+				ItemDrop.ItemData weapon = life.humanoid.GetCurrentWeapon();
+				return((weapon != null && weapon.m_dropPrefab != null) ? weapon.m_dropPrefab.name : "nothing");
 			}
 
 			/// <summary>
@@ -240,22 +460,51 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Stops sparring, so the viking sheathes its weapon again, lets go of its mark as the one training and waits
-			/// TrainRest before it trains again
+			/// Checks whether the wood it's after for its arrows lies outside the village
+			/// </summary>
+			/// <returns>True when it does</returns>
+			public override bool Outing()
+			{
+				return(craft != null && craft.Outing());
+			}
+
+			/// <summary>
+			/// Stops crafting and sparring, so the viking sheathes its weapon again and readies its best arrows, lets go of
+			/// its mark as the one training, takes the other turn next time when it has both a bow and a melee weapon, and
+			/// waits TrainRest before it trains again
 			/// </summary>
 			public override void End()
 			{
+				if (craft != null)
+				{
+					craft.End();
+					craft = null;
+				}
 				if (until >= 0f)
 				{
-					Plugin.Log.LogInfo("Training: " + life.LogName() + " stops sparring because " + stopped + ", after " + swung + " swings of " + tried + " tried, wielding " + Wielding());
+					Plugin.Log.LogInfo("Training: " + life.LogName() + " stops sparring because " + stopped + ", after " + swung + (bow ? " shots" : " swings") + " of " + tried + " tried, wielding " + Wielding());
+					if (both)
+					{
+						life.trainBowNext = !bow;
+					}
 				}
 				else
 				{
 					Plugin.Log.LogInfo("Training: " + life.LogName() + " stops training before it got to the dummy, because " + stopped + ", at " + life.transform.position.ToString("F1") + ((dummy != null) ? ", " + Utils.DistanceXZ(dummy.transform.position, life.transform.position).ToString("F1") + "m from the dummy" : ""));
 				}
+				if (bow)
+				{
+					VillageTraining.NoteArcher(life.humanoid, false);
+					life.aimingBow = false;
+				}
 				life.sparring = null;
+				life.sparringBow = false;
 				life.SetDoing(TrainingKey, false);
 				life.trainAgainAt = Time.time + TrainRest;
+				if (bow)
+				{
+					life.ReadyBestArrows();
+				}
 			}
 		}
 	}

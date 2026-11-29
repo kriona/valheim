@@ -310,8 +310,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether someone can hit a village's dummy - any player, and a viking training on it while its swing is
-		/// landing (see Striking)
+		/// Checks whether someone can hit a village's dummy - any player, a viking training on it while its swing is
+		/// landing (see Striking), and one shooting at it as it trains its archery, whose arrows land after the shot
 		/// </summary>
 		/// <param name="dummy">The dummy</param>
 		/// <param name="attacker">Who'd hit it</param>
@@ -326,7 +326,37 @@ namespace VikingVillages
 			{
 				return(true);
 			}
-			return(attacker == Striking && attacker.TryGetComponent(out VillageLife life) && life.SparringPartner() == dummy);
+			if (attacker != Striking && !archers.Contains(attacker))
+			{
+				return(false);
+			}
+			return(attacker.TryGetComponent(out VillageLife life) && life.SparringPartner() == dummy && (attacker == Striking || life.SparringWithBow()));
+		}
+
+		/// <summary>
+		/// The vikings shooting at a dummy as they train their archery, whose arrows can hit it (see Hittable)
+		/// </summary>
+		private static readonly HashSet<Character> archers = new HashSet<Character>();
+
+		/// <summary>
+		/// Notes a viking starting or stopping shooting at a dummy as it trains its archery
+		/// </summary>
+		/// <param name="viking">The viking</param>
+		/// <param name="shooting">True as it starts, false as it stops</param>
+		public static void NoteArcher(Character viking, bool shooting)
+		{
+			if (viking == null)
+			{
+				return;
+			}
+			if (shooting)
+			{
+				archers.Add(viking);
+			}
+			else
+			{
+				archers.Remove(viking);
+			}
 		}
 
 		/// <summary>
@@ -413,6 +443,7 @@ namespace VikingVillages
 		{
 			known.Clear();
 			hits.Clear();
+			archers.Clear();
 			Striking = null;
 		}
 	}

@@ -420,6 +420,11 @@ namespace VikingVillages
 		/// </summary>
 		private void ReadyBestArrows()
 		{
+			// Shooting at the training dummy, it keeps its wooden arrows readied (see TrainJob)
+			if (SparringWithBow())
+			{
+				return;
+			}
 			string ammoType = (GearHeld() ? null : BowAmmo());
 			if (ammoType == null)
 			{
@@ -481,7 +486,8 @@ namespace VikingVillages
 		/// what they take besides wood from the village's chests, getting a batch's wood when it carries too little,
 		/// walking to the station and working at it with the player's crafting animation and the station's sounds, then
 		/// trading what it carries for the arrows, a batch at a time until its quiver is nearly full - the game's
-		/// crafting isn't run. Once it's done, what it carries for crafting goes back to a chest
+		/// crafting isn't run. Once it's done, what it carries for crafting goes back to a chest. Wooden arrows to train
+		/// with (see TrainingArrowPlan) are crafted the same way, until the viking has TrainArrows of them
 		/// </summary>
 		private class ArrowJob : Job
 		{
@@ -548,6 +554,11 @@ namespace VikingVillages
 						TestLog.Count("Crafted", TestLog.ItemName(ItemOf(plan.Prefab)), made);
 						VillageSignals.SendEffect(VillageSignals.CraftDoneEffect, bench.GetComponent<ZNetView>().GetZDO().m_uid);
 					}
+					// Wooden arrows to train with are crafted until there are enough, and nothing better after them
+					if (plan.Training)
+					{
+						return(life.TrainingArrows() >= TrainArrows);
+					}
 					// The next batch is the best the village can make now, at this station
 					ArrowPlan next = (plan.Silver ? life.PlanSilverArrows() : life.PlanArrows());
 					if (next == null || next.Station != bench)
@@ -557,7 +568,7 @@ namespace VikingVillages
 					plan = next;
 					return(false);
 				}
-				if (!(plan.Silver ? life.MissingSilverArrows(plan.Batch) : life.MissingArrows(plan.Batch, plan.Wood)))
+				if (plan.Training ? life.TrainingArrows() >= TrainArrows : !(plan.Silver ? life.MissingSilverArrows(plan.Batch) : life.MissingArrows(plan.Batch, plan.Wood)))
 				{
 					return(true);
 				}
