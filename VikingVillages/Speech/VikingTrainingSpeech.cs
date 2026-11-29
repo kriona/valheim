@@ -33,7 +33,8 @@ namespace VikingVillages
 			{ Skills.SkillType.Clubs, "club work" },
 			{ Skills.SkillType.Knives, "knife work" },
 			{ Skills.SkillType.Spears, "spear work" },
-			{ Skills.SkillType.Polearms, "polearm work" }
+			{ Skills.SkillType.Polearms, "polearm work" },
+			{ Skills.SkillType.Bows, "archery" }
 		};
 
 		/// <summary>

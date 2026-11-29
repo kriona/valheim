@@ -410,7 +410,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks what a viking at home says when a player it knows talks to it - now and then about the player wearing no
+		/// Picks what a viking at home says when a player it knows talks to it - about its training while it trains on the
+		/// village's dummy (see TrainingAnswer), and now and then about the player wearing no
 		/// clothes (see VikingClothesSpeech), the training weapon in their hand (see VikingTrainingSpeech), a quest of its
 		/// village's (see QuestAnswer), a traveler visiting (see VisitAnswer), its village going by its name (see VillageNamesakeSpeech), the village on the
 		/// other side of its village's portal (see VillagePortalSpeech), being old friends or how the player is doing (see
@@ -425,7 +426,7 @@ namespace VikingVillages
 			bool friends = VikingIdentity.OldFriends(nview, player.GetPlayerID());
 			string own = VikingNames.Get(humanoid);
 			string villageName = VillageNames.Get(village);
-			return(VikingClothesSpeech.Chat(player) ?? VikingTrainingSpeech.Chat(player) ?? QuestAnswer(player) ?? VisitAnswer(player) ?? VillageNamesakeSpeech.Chat(own, villageName, name) ?? VillagePortalSpeech.Chat(village, name) ?? VikingFriendSpeech.Chat(friends, name) ?? VikingFrozenSpeech.Chat(name, own) ?? VikingLoreSpeech.Chat(transform.position, name, own) ?? VikingSpeech.Answer(player, IsNight(), villageName));
+			return(TrainingAnswer(name) ?? VikingClothesSpeech.Chat(player) ?? VikingTrainingSpeech.Chat(player) ?? QuestAnswer(player) ?? VisitAnswer(player) ?? VillageNamesakeSpeech.Chat(own, villageName, name) ?? VillagePortalSpeech.Chat(village, name) ?? VikingFriendSpeech.Chat(friends, name) ?? VikingFrozenSpeech.Chat(name, own) ?? VikingLoreSpeech.Chat(transform.position, name, own) ?? VikingSpeech.Answer(player, IsNight(), villageName));
 		}
 
 		/// <summary>

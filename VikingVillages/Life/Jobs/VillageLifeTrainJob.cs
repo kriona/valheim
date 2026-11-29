@@ -54,6 +54,76 @@ namespace VikingVillages
 		private bool trainBowNext;
 
 		/// <summary>
+		/// When one of the viking's skills last reached a new level, in Time.time
+		/// </summary>
+		private float leveledAt = float.MinValue;
+
+		/// <summary>
+		/// Notes that one of the viking's skills just reached a new level, so it holds its tongue as it trains for a
+		/// while (see DummyTrainingSpeech.HoldsTongue)
+		/// </summary>
+		public void NoteLevelUp()
+		{
+			leveledAt = Time.time;
+		}
+
+		/// <summary>
+		/// Checks whether the viking holds its tongue as it trains - the skill it trains, or its Blocking, is about to
+		/// reach a new level, or one of its skills just did (see DummyTrainingSpeech.HoldsTongue)
+		/// </summary>
+		/// <param name="skill">The skill it trains</param>
+		/// <returns>True when it does</returns>
+		private bool TrainingHushed(Skills.SkillType skill)
+		{
+			float progress = Mathf.Max(SkillProgress(skill), SkillProgress(Skills.SkillType.Blocking));
+			return(DummyTrainingSpeech.HoldsTongue(progress, Time.time - leveledAt));
+		}
+
+		/// <summary>
+		/// Works out how far a skill of the viking's has come toward its next level
+		/// </summary>
+		/// <param name="skill">The skill</param>
+		/// <returns>The share, from 0 to 1 - 0 for one at its top level, or a viking with no skills yet</returns>
+		private float SkillProgress(Skills.SkillType skill)
+		{
+			float level = ((viking != null && skill != Skills.SkillType.None) ? viking.ExactSkillLevel(skill) : -1f);
+			return((level < 0f || level >= 100f) ? 0f : level - Mathf.Floor(level));
+		}
+
+		/// <summary>
+		/// Has the viking say a line as it trains now and then, unless it holds its tongue (see TrainingHushed)
+		/// </summary>
+		/// <param name="lines">The lines (see DummyTrainingSpeech)</param>
+		/// <param name="skill">The skill it trains</param>
+		private void TrainingTalk(string[] lines, Skills.SkillType skill)
+		{
+			if (TrainingHushed(skill))
+			{
+				return;
+			}
+			string line = DummyTrainingSpeech.Talk(lines);
+			if (line != null)
+			{
+				VikingSpeech.Say(humanoid, line, VikingSpeech.TalkTime, VikingSpeech.TalkCull);
+			}
+		}
+
+		/// <summary>
+		/// Picks what the viking says to a player who talks to it as it trains, unless it holds its tongue (see
+		/// TrainingHushed)
+		/// </summary>
+		/// <param name="player">The player's name</param>
+		/// <returns>The line, or null when it isn't training or says something else</returns>
+		private string TrainingAnswer(string player)
+		{
+			if (!(job is TrainJob training) || TrainingHushed(training.Skill()))
+			{
+				return(null);
+			}
+			return(DummyTrainingSpeech.Answer(player, training.Skill()));
+		}
+
+		/// <summary>
 		/// Gets the training dummy the viking spars with, which it wields its melee weapon or bow against and blocks the
 		/// blows of (see VikingCore.SparringWeapon)
 		/// </summary>
@@ -170,6 +240,7 @@ namespace VikingVillages
 			private float closingSince = -1f;
 			private float nextSwing;
 			private float nextRenew;
+			private float nextTalk;
 
 			/// <summary>
 			/// How many swings or shots it tried and how many started, and why it stopped, for the log
@@ -266,7 +337,26 @@ namespace VikingVillages
 				life.mover = "sparring with the training dummy";
 				life.ai.StopMoving();
 				life.Face(at);
+				if (Time.time >= nextTalk)
+				{
+					nextTalk = Time.time + Random.Range(DummyTrainingSpeech.TalkGapMin, DummyTrainingSpeech.TalkGapMax);
+					life.TrainingTalk((bow ? DummyTrainingSpeech.ShootLines : DummyTrainingSpeech.SparLines), Skill());
+				}
 				return(bow ? Shoot() : Swing());
+			}
+
+			/// <summary>
+			/// Gets the skill the viking trains - Bows with its bow, or else the skill of the weapon in its hand
+			/// </summary>
+			/// <returns>The skill, or None with nothing in its hand yet</returns>
+			public Skills.SkillType Skill()
+			{
+				if (bow)
+				{
+					return(Skills.SkillType.Bows);
+				}
+				ItemDrop.ItemData weapon = life.humanoid.GetCurrentWeapon();
+				return((weapon != null) ? weapon.m_shared.m_skillType : Skills.SkillType.None);
 			}
 
 			/// <summary>
@@ -299,6 +389,7 @@ namespace VikingVillages
 					}
 					craft = new ArrowJob(life, plan);
 					craft.Begin();
+					life.TrainingTalk(DummyTrainingSpeech.CraftLines, Skills.SkillType.Bows);
 				}
 				if (!craft.Tick(dt))
 				{
@@ -323,6 +414,7 @@ namespace VikingVillages
 			{
 				until = Time.time + TrainSeconds;
 				nextSwing = Time.time + SwingGapMax;
+				nextTalk = Time.time + Random.Range(DummyTrainingSpeech.TalkGapMin / 2f, DummyTrainingSpeech.TalkGapMax);
 				life.sparring = dummy;
 				life.sparringBow = bow;
 				if (bow)

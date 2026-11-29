@@ -136,7 +136,7 @@ namespace VikingVillages
 		/// <returns>True when it is</returns>
 		internal static bool PCOnly(string line)
 		{
-			return(PCOnlyLines.Contains(line));
+			return(PCOnlyLines.Contains(line) || DummyTrainingSpeech.Has(line));
 		}
 	}
 }

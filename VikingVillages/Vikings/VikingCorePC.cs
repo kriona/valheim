@@ -252,7 +252,7 @@ namespace Kriona.Vikings
 
 		/// <summary>
 		/// Glows around the PC viking's head on every client as it reaches a new level, the way a player does, and
-		/// has it say so
+		/// has it say so, noting when for its village life (see VillageLife.NoteLevelUp)
 		/// </summary>
 		/// <param name="skill">The skill</param>
 		/// <param name="raised">Its new level</param>
@@ -260,6 +260,10 @@ namespace Kriona.Vikings
 		{
 			VillageSignals.SendEffect(VillageSignals.LevelUpEffect, humanoid.GetZDOID());
 			VikingSpeech.Proud(humanoid, skill, Mathf.FloorToInt(raised));
+			if (life is VillageLife own)
+			{
+				own.NoteLevelUp();
+			}
 		}
 
 		/// <summary>
