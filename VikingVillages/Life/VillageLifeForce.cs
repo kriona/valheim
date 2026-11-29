@@ -79,13 +79,15 @@ namespace VikingVillages
 		/// <summary>
 		/// Has the viking drop what it's doing and take up a job at once, whatever comes first and whatever its turn - as
 		/// long as there's that work for it to do now, found the way it finds it for itself, so the job claims what it
-		/// works on as usual. A job only PC vikings do isn't given to an NPC viking. Should there be no work for it, it
-		/// picks its next job as usual
+		/// works on as usual. A job only PC vikings do isn't given to an NPC viking. The work is looked for once it has
+		/// stopped, so what its old job held is free for it - should there be none, it picks its next job as usual - or,
+		/// keeping its job until the work is found, looked for first, so a viking with none for it carries on as it was
 		/// </summary>
 		/// <param name="name">The job's name (see ForcedJobNames), in any case</param>
 		/// <param name="result">Set to what it took up, or why it didn't</param>
+		/// <param name="keepUntilFound">True to keep its job until the work is found</param>
 		/// <returns>True when it took the job up</returns>
-		public bool Force(string name, out string result)
+		public bool Force(string name, out string result, bool keepUntilFound = false)
 		{
 			ForcedJob forced = ForcedJobs.Find((ForcedJob each) => string.Equals(each.Name, name, System.StringComparison.OrdinalIgnoreCase));
 			if (forced == null)
@@ -104,12 +106,19 @@ namespace VikingVillages
 				return(false);
 			}
 			// Stopped first, so what it held for its old job is let go before the new one claims its work
-			Interrupt("a console command");
+			if (!keepUntilFound)
+			{
+				Interrupt("a console command");
+			}
 			Job found = forced.Find(this);
 			if (found == null)
 			{
 				result = "found nothing to " + forced.What + " now";
 				return(false);
+			}
+			if (keepUntilFound)
+			{
+				Interrupt("a console command");
 			}
 			refusedJobs.Remove(JobName(found));
 			job = found;
