@@ -291,4 +291,60 @@ namespace VikingVillages
 			}
 		}
 	}
+
+	/// <summary>
+	/// Counts for the test log what a village's smelters, kilns, windmill and spinning wheel make, by the item
+	/// </summary>
+	[HarmonyPatch(typeof(Smelter), nameof(Smelter.Spawn))]
+	public static class TestLogSmeltedPatch
+	{
+		/// <summary>
+		/// Counts what was made, when the station stands in a village
+		/// </summary>
+		/// <param name="__instance">The station</param>
+		/// <param name="ore">What went in</param>
+		/// <param name="stack">How many came out</param>
+		private static void Postfix(Smelter __instance, string ore, int stack)
+		{
+			if (!TestLog.On || Village.Find(__instance.transform.position) == null)
+			{
+				return;
+			}
+			Smelter.ItemConversion conversion = __instance.GetItemConversion(ore);
+			if (conversion != null && conversion.m_to != null)
+			{
+				TestLog.Count("Made at the villages' smelters, mills and wheels", TestLog.ItemName(conversion.m_to.m_itemData), stack);
+			}
+		}
+	}
+
+	/// <summary>
+	/// Counts for the test log the young born to and the eggs laid by a village's livestock, by the animal
+	/// </summary>
+	[HarmonyPatch(typeof(Procreation), nameof(Procreation.Procreate))]
+	public static class TestLogBornPatch
+	{
+		/// <summary>
+		/// Notes whether the animal is due to give birth or lay
+		/// </summary>
+		/// <param name="__instance">The animal's Procreation</param>
+		/// <param name="__state">Set to whether it's due</param>
+		private static void Prefix(Procreation __instance, out bool __state)
+		{
+			__state = (TestLog.On && __instance.m_nview != null && __instance.m_nview.IsValid() && __instance.m_nview.IsOwner() && __instance.IsPregnant() && __instance.IsDue());
+		}
+
+		/// <summary>
+		/// Counts the birth or egg once the animal that was due no longer carries young, when it's livestock
+		/// </summary>
+		/// <param name="__instance">The animal's Procreation</param>
+		/// <param name="__state">Whether it was due</param>
+		private static void Postfix(Procreation __instance, bool __state)
+		{
+			if (__state && !__instance.IsPregnant() && FarmSpawns.IsLivestock(__instance))
+			{
+				TestLog.Count("Born or laid in the pens", Utils.GetPrefabName(__instance.gameObject));
+			}
+		}
+	}
 }

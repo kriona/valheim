@@ -959,13 +959,15 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Describes a village for the snapshot - its debug summary, the raid, its food, the items lying around it and its
-		/// pieces
+		/// pieces - and then each of its fields and pens on a line of its own (see FarmDebug.DescribeFarm)
 		/// </summary>
 		/// <param name="village">The village</param>
-		/// <returns>The description, on one line</returns>
+		/// <returns>The description, on one line, then a line for each field and pen</returns>
 		private static string DescribeVillage(Village village)
 		{
-			return(Flatten(VillageDebug.Describe(village) + VillageRaids.Describe(village) + VillageLife.DescribeFood(village) + VillageLife.DescribeLyingLoot(village) + PiecesIn(village)));
+			string farm = FarmDebug.DescribeFarm(village).TrimEnd('\n');
+			string summary = Flatten(VillageDebug.Describe(village) + VillageRaids.Describe(village) + VillageLife.DescribeFood(village) + VillageLife.DescribeLyingLoot(village) + PiecesIn(village));
+			return(summary + ((farm.Length > 0) ? "\n  " + farm.Replace("\n", "\n  ") : ""));
 		}
 
 		/// <summary>

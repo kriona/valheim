@@ -80,6 +80,29 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Describes every field and pen of a village, for the test log's snapshot (see TestLog.Snapshot)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>A line for each, or "" for a village with none</returns>
+		public static string DescribeFarm(Village village)
+		{
+			if (village == null || village.Zdo == null)
+			{
+				return("");
+			}
+			StringBuilder text = new StringBuilder();
+			foreach (FarmPlots.Plot plot in FarmPlots.Of(village.Zdo))
+			{
+				text.Append(DebugText.Plain(Field(plot)).Replace("\n", " - ") + "\n");
+			}
+			foreach (FarmPens.Pen pen in FarmPens.Of(village.Zdo))
+			{
+				text.Append(DebugText.Plain(Pen(pen)).Replace("\n", " - ") + "\n");
+			}
+			return(text.ToString());
+		}
+
+		/// <summary>
 		/// Works out the text for a piece (see Describe)
 		/// </summary>
 		/// <param name="piece">The piece</param>

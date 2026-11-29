@@ -128,6 +128,12 @@ namespace VikingVillages
 			private readonly List<ZDOID> heldDrops = new List<ZDOID>();
 
 			/// <summary>
+			/// The prey whose name was last noted, and its prefab name, for counting the kill (see CountKill)
+			/// </summary>
+			private Character namedPrey;
+			private string preyName = "";
+
+			/// <summary>
 			/// The bird an archer is shooting for its feathers, where it last saw it, when it took off, or below 0 while
 			/// it's landed, and how many arrows it has loosed at it and when it can loose the next
 			/// </summary>
@@ -372,6 +378,7 @@ namespace VikingVillages
 						collecting = true;
 						collectUntil = Time.time + CollectTime;
 						hunts.Remove(life.humanoid);
+						CountKill();
 						return(false);
 					}
 					prey = life.FindPrey(archer, wanted, livestock, false, foodOnly);
@@ -395,6 +402,7 @@ namespace VikingVillages
 					life.UpdateOuting(Outing());
 				}
 				kill = prey.transform.position;
+				NamePrey(prey);
 				// Prey that runs off too far, or onto ground harder than the hunter's own biome, is let go
 				if (life.village.DistanceOutside(kill) > HuntReach + HuntChase || (!livestock && life.TooHardToHunt(kill)))
 				{
@@ -471,6 +479,7 @@ namespace VikingVillages
 						collecting = true;
 						collectUntil = Time.time + CollectTime;
 						hunts.Remove(life.humanoid);
+						CountKill();
 						return(false);
 					}
 					return(true);
@@ -485,6 +494,7 @@ namespace VikingVillages
 				}
 				prey = target;
 				kill = prey.transform.position;
+				NamePrey(prey);
 				hunts[life.humanoid] = prey;
 				if (life.village.DistanceOutside(kill) > HuntReach + HuntChase)
 				{
@@ -882,6 +892,31 @@ namespace VikingVillages
 				}
 				life.ai.StopMoving();
 				return(Time.time >= collectUntil);
+			}
+
+			/// <summary>
+			/// Notes the prefab name of the prey it's after, for counting the kill once the prey may be gone (see
+			/// CountKill)
+			/// </summary>
+			/// <param name="creature">The prey</param>
+			private void NamePrey(Character creature)
+			{
+				if (creature != namedPrey)
+				{
+					namedPrey = creature;
+					preyName = Utils.GetPrefabName(creature.gameObject);
+				}
+			}
+
+			/// <summary>
+			/// Counts the kill for the test log - livestock slaughtered, or wild prey hunted, by what it was
+			/// </summary>
+			private void CountKill()
+			{
+				if (preyName.Length > 0)
+				{
+					TestLog.Count(livestock ? "Slaughtered" : "Hunted", preyName);
+				}
 			}
 
 			/// <summary>

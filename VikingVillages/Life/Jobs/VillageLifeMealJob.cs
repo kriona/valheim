@@ -503,6 +503,7 @@ namespace VikingVillages
 			}
 			ItemDrop.ItemData meal = drop.m_itemData.Clone();
 			meal.m_dropPrefab = item;
+			TestLog.Count("Made at the cauldron", TestLog.ItemName(meal), amount);
 			int carried = Carry(meal, amount, CarryLoot);
 			if (carried < amount)
 			{

@@ -394,6 +394,10 @@ namespace VikingVillages
 					}
 					ItemDrop.ItemData gives = ItemOf(harvest.m_itemPrefab.name);
 					int got = ((gives != null) ? life.Pick(harvest, gives) : 0);
+					if (got > 0)
+					{
+						TestLog.Count("Harvested from the fields", TestLog.ItemName(gives), got);
+					}
 					if (got > 0 && VikingFood.IsFood(gives))
 					{
 						life.NoteFoodFound();
@@ -534,6 +538,7 @@ namespace VikingVillages
 				if (!FarmFields.Tilled(spot.Position))
 				{
 					FarmFields.Till(spot.Position);
+					TestLog.Count("Field spots tilled again", spot.Crop);
 					// What already grows there grows once its ground is tilled
 					if (FarmFields.Growing(spot))
 					{
@@ -545,6 +550,7 @@ namespace VikingVillages
 				if (life.UseCarried(cost, amount) && FarmFields.Plant(spot) != null)
 				{
 					life.RaiseSkill(Skills.SkillType.Farming, PlantSkill);
+					TestLog.Count("Planted in the fields", spot.Crop + (spot.Seed ? " (for seeds)" : ""));
 					done++;
 				}
 				NextSpot();
