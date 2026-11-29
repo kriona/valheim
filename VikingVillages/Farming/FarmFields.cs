@@ -31,11 +31,10 @@ namespace VikingVillages
 		private const float GateShift = 0.2f;
 
 		/// <summary>
-		/// The names of the terrain operations that level and till a field's ground, and till a spot of it again
+		/// The names of the terrain operations that till a field's leveled ground, and till a spot of it
 		/// </summary>
-		private const string LevelOpName = "kriona_VikingVillages_fieldLevel";
+		private const string WideTillOpName = "kriona_VikingVillages_fieldTillWide";
 		private const string TillOpName = "kriona_VikingVillages_fieldTill";
-		private const string PenLevelOpName = "kriona_VikingVillages_penLevel";
 
 		/// <summary>
 		/// The hoe's path the operations are copied from
@@ -43,13 +42,14 @@ namespace VikingVillages
 		private const string PathPiece = "path_v2";
 
 		/// <summary>
-		/// How far each leveling operation levels, how far it tills, how far apart they're laid across a plot, and how
-		/// far tilling a spot reaches, in meters - the tilling reaching well past the spots between them, since the ground
-		/// only counts as tilled where it's painted more than halfway (see Heightmap.IsCultivated)
+		/// How far past a fence's reach the ground is leveled, how far each of the tilling operations laid across a field
+		/// reaches, how far apart they're laid, and how far tilling a spot reaches, in meters - the tilling reaching well
+		/// past the spots between them, since the ground only counts as tilled where it's painted more than halfway (see
+		/// Heightmap.IsCultivated)
 		/// </summary>
-		private const float LevelRadius = 1f;
-		private const float LevelPaintRadius = 2f;
-		private const float LevelStep = 1.5f;
+		private const float LevelMargin = 0.5f;
+		private const float WideTillRadius = 2f;
+		private const float TillStep = 1.5f;
 		private const float TillRadius = 1.25f;
 
 		/// <summary>
@@ -70,13 +70,11 @@ namespace VikingVillages
 		/// The mod's terrain operations, held inactive
 		/// </summary>
 		private static GameObject opHolder;
-		private static GameObject levelOp;
+		private static GameObject wideTillOp;
 		private static GameObject tillOp;
-		private static GameObject penLevelOp;
 
 		/// <summary>
-		/// Adds the terrain operations that level and till a field, and level a pen, to the game's, building them the
-		/// first time
+		/// Adds the terrain operations that till a field to the game's, building them the first time
 		/// </summary>
 		/// <param name="db">The ObjectDB, as it wakes</param>
 		public static void RegisterOps(ObjectDB db)
@@ -88,50 +86,38 @@ namespace VikingVillages
 			}
 			// The paint is centered on each operation, rather than half a meter off it the way the game's own snap to its
 			// grid, and has no curve, so it fades only at its very edge
-			if (levelOp == null)
+			if (wideTillOp == null)
 			{
-				levelOp = CopyOp(path, LevelOpName);
-				TerrainOp.Settings settings = new TerrainOp.Settings();
-				settings.m_level = true;
-				settings.m_levelRadius = LevelRadius;
-				settings.m_square = true;
-				settings.m_smooth = false;
-				settings.m_paintCleared = true;
-				settings.m_paintType = TerrainModifier.PaintType.Cultivate;
-				settings.m_paintRadius = LevelPaintRadius;
-				settings.m_paintCurve = null;
-				settings.m_halfOffset = false;
-				levelOp.GetComponent<TerrainOp>().m_settings = settings;
+				wideTillOp = CopyOp(path, WideTillOpName);
+				wideTillOp.GetComponent<TerrainOp>().m_settings = TillSettings(WideTillRadius);
 			}
 			if (tillOp == null)
 			{
 				tillOp = CopyOp(path, TillOpName);
-				TerrainOp.Settings settings = new TerrainOp.Settings();
-				settings.m_level = false;
-				settings.m_raise = false;
-				settings.m_smooth = false;
-				settings.m_paintCleared = true;
-				settings.m_paintType = TerrainModifier.PaintType.Cultivate;
-				settings.m_paintRadius = TillRadius;
-				settings.m_paintCurve = null;
-				settings.m_halfOffset = false;
-				tillOp.GetComponent<TerrainOp>().m_settings = settings;
+				tillOp.GetComponent<TerrainOp>().m_settings = TillSettings(TillRadius);
 			}
-			if (penLevelOp == null)
-			{
-				penLevelOp = CopyOp(path, PenLevelOpName);
-				TerrainOp.Settings settings = new TerrainOp.Settings();
-				settings.m_level = true;
-				settings.m_levelRadius = LevelRadius;
-				settings.m_square = true;
-				settings.m_smooth = false;
-				settings.m_paintCleared = false;
-				settings.m_halfOffset = false;
-				penLevelOp.GetComponent<TerrainOp>().m_settings = settings;
-			}
-			Register(db, levelOp, LevelOpName);
+			Register(db, wideTillOp, WideTillOpName);
 			Register(db, tillOp, TillOpName);
-			Register(db, penLevelOp, PenLevelOpName);
+		}
+
+		/// <summary>
+		/// Makes the settings of a terrain operation that only tills, painting the ground cultivated without changing its
+		/// height
+		/// </summary>
+		/// <param name="radius">How far it reaches, in meters</param>
+		/// <returns>The settings</returns>
+		private static TerrainOp.Settings TillSettings(float radius)
+		{
+			TerrainOp.Settings settings = new TerrainOp.Settings();
+			settings.m_level = false;
+			settings.m_raise = false;
+			settings.m_smooth = false;
+			settings.m_paintCleared = true;
+			settings.m_paintType = TerrainModifier.PaintType.Cultivate;
+			settings.m_paintRadius = radius;
+			settings.m_paintCurve = null;
+			settings.m_halfOffset = false;
+			return(settings);
 		}
 
 		/// <summary>
@@ -257,25 +243,81 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Levels a fenced field's or pen's ground out past its fence, tilling it for a field
+		/// Levels a fenced field's or pen's ground out past its fence perfectly flat, tilling it for a field
 		/// </summary>
+		/// <remarks>
+		/// The ground is set to the height straight on the terrain, the way the village's ground is reshaped (see
+		/// VillagePaths.Reshape), rather than with level operations - each of those works out its change from the ground's
+		/// height as last built, so overlapping ones laid in the same frame would each add the change again, raising or
+		/// sinking the ground where they overlap. The tilling is painted with operations that only paint, which don't
+		/// depend on the ground's height
+		/// </remarks>
 		/// <param name="center">Its middle, at the height to level to</param>
 		/// <param name="yaw">Which way it's turned, in degrees</param>
 		/// <param name="half">Half its size inside its fence, across and along it, in meters</param>
-		/// <param name="till">True to till the ground as it's leveled</param>
+		/// <param name="till">True to till the ground once it's leveled</param>
 		internal static void Level(Vector3 center, float yaw, Vector2 half, bool till)
 		{
-			GameObject op = (till ? levelOp : penLevelOp);
-			if (op == null)
+			Vector2 reach = half + new Vector2(FarmPlots.FenceReach + LevelMargin, FarmPlots.FenceReach + LevelMargin);
+			SetHeight(center, yaw, reach, center.y);
+			if (!till || wideTillOp == null)
 			{
 				return;
 			}
-			Vector2 reach = half + new Vector2(FarmPlots.FenceReach, FarmPlots.FenceReach);
-			for (float x = -reach.x; x <= reach.x + 0.01f; x += LevelStep)
+			for (float x = -reach.x; x <= reach.x + 0.01f; x += TillStep)
 			{
-				for (float z = -reach.y; z <= reach.y + 0.01f; z += LevelStep)
+				for (float z = -reach.y; z <= reach.y + 0.01f; z += TillStep)
 				{
-					Object.Instantiate(op, center + FarmPlots.Turn(new Vector3(x, 0f, z), yaw), Quaternion.Euler(0f, yaw, 0f));
+					Object.Instantiate(wideTillOp, center + FarmPlots.Turn(new Vector3(x, 0f, z), yaw), Quaternion.identity);
+				}
+			}
+		}
+
+		/// <summary>
+		/// Sets the ground across a turned rectangle to a height, on every heightmap it reaches, and rebuilds them at once
+		/// </summary>
+		/// <param name="center">The rectangle's middle</param>
+		/// <param name="yaw">Which way it's turned, in degrees</param>
+		/// <param name="reach">Half its size across and along it, in meters</param>
+		/// <param name="height">The height</param>
+		private static void SetHeight(Vector3 center, float yaw, Vector2 reach, float height)
+		{
+			List<Heightmap> maps = new List<Heightmap>();
+			Heightmap.FindHeightmap(center, reach.magnitude + 1f, maps);
+			foreach (Heightmap map in maps)
+			{
+				TerrainComp terrain = map.GetAndCreateTerrainCompiler();
+				if (terrain == null || !terrain.m_initialized || terrain.m_nview == null || !terrain.m_nview.IsValid())
+				{
+					continue;
+				}
+				terrain.m_nview.ClaimOwnership();
+				int size = terrain.m_width + 1;
+				int middle = map.m_width / 2;
+				bool changed = false;
+				for (int i = 0; i < size; i++)
+				{
+					for (int j = 0; j < size; j++)
+					{
+						Vector3 vertex = map.transform.position + new Vector3((j - middle) * map.m_scale, 0f, (i - middle) * map.m_scale);
+						Vector3 local = FarmPlots.Turn(vertex - center, -yaw);
+						if (Mathf.Abs(local.x) > reach.x || Mathf.Abs(local.z) > reach.y)
+						{
+							continue;
+						}
+						int index = i * size + j;
+						float change = height - map.GetHeight(j, i);
+						terrain.m_levelDelta[index] = Mathf.Clamp(terrain.m_levelDelta[index] + change + terrain.m_smoothDelta[index], -8f, 8f);
+						terrain.m_smoothDelta[index] = 0f;
+						terrain.m_modifiedHeight[index] = true;
+						changed = true;
+					}
+				}
+				if (changed)
+				{
+					terrain.Save();
+					// Rebuilt at once, so what's leveled after this frame starts from the ground as it now stands
+					map.Poke(0, false);
 				}
 			}
 		}
