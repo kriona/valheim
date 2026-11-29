@@ -124,6 +124,13 @@ namespace VikingVillages
 		private static readonly float[] SightHeights = { 1.0f, 1.6f };
 
 		/// <summary>
+		/// The heights above the floor a pen inside its gate is looked across at, in meters - low, in the middle and high
+		/// on a fence, all below its top, so a spot past the pen's fence is never seen as in the pen and the gaps between
+		/// its rails don't hide it
+		/// </summary>
+		internal static readonly float[] PenSightHeights = { 0.25f, 0.5f, 0.8f };
+
+		/// <summary>
 		/// What's either side of a door
 		/// </summary>
 		internal class DoorInfo
@@ -149,6 +156,12 @@ namespace VikingVillages
 			/// which counts as a room, so the vikings go through the gate rather than jumping the fence
 			/// </summary>
 			public bool Gate;
+
+			/// <summary>
+			/// For a pen's gate, whether the pen is on the side the gate faces, and whether it's on the side behind it
+			/// </summary>
+			public bool FrontPen;
+			public bool BackPen;
 
 			/// <summary>
 			/// When this was worked out, in Time.time seconds
@@ -634,6 +647,30 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Describes for the log the door a viking's way goes through, when it has one - the one it's crossing, or the one
+		/// it's heading for and the side it comes from, which tells a viking walking to a door from one held up on its way
+		/// </summary>
+		/// <param name="viking">The viking</param>
+		/// <returns>The words, like ", its way going through the door at (...) from side -1", or nothing when its way goes
+		/// through no door</returns>
+		public static string RouteNote(Character viking)
+		{
+			if (viking == null || !states.TryGetValue(viking, out VikingState state))
+			{
+				return("");
+			}
+			if (state.CrossDoor != null)
+			{
+				return(", crossing " + DoorName(state.CrossDoor));
+			}
+			if (state.RouteDoor == null)
+			{
+				return("");
+			}
+			return(", its way going through " + DoorName(state.RouteDoor) + " from side " + state.RouteSide + (IsPenSide(GetInfo(state.RouteDoor), state.RouteSide) ? ", from the pen inside it" : ""));
+		}
+
+		/// <summary>
 		/// Counts a viking's crossing of a door among the crossings it's made of that door toward the same side, and
 		/// notes in the log the LoopCrossings-th within LoopWindow - a viking going back and forth through a door, with
 		/// where it was heading each time, how its target stands toward the rooms around it, what blocks the sight lines
@@ -681,7 +718,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Describes for the log how a point stands toward each room beside the usable doors within RoomReach of it, the
 		/// way FindRooms tells whether it's in one - how far into the room it is, and whether it can see the point just
-		/// inside the door at each of the SightHeights, naming the piece in the way when it can't
+		/// inside the door at each of the SightHeights, or the PenSightHeights for a gate's pen, which it has to see it
+		/// at every one of, naming the piece in the way when it can't
 		/// </summary>
 		/// <param name="point">The point</param>
 		/// <returns>The description, like "the door at (...) side -1: 2.1m in, at 1.0m blocked by bed at (...), at 1.6m
@@ -710,11 +748,12 @@ namespace VikingVillages
 						continue;
 					}
 					Vector3 inside = DoorGeometry.SidePoint(info, side);
-					string part = DoorName(door) + " side " + side + ": " + DoorGeometry.Along(info, side, point).ToString("F1") + "m in, " + distance.ToString("F1") + "m from the doorway";
-					foreach (float height in SightHeights)
+					bool pen = IsPenSide(info, side);
+					string part = DoorName(door) + " side " + side + (pen ? ", a pen" : "") + ": " + DoorGeometry.Along(info, side, point).ToString("F1") + "m in, " + distance.ToString("F1") + "m from the doorway";
+					foreach (float height in (pen ? PenSightHeights : SightHeights))
 					{
 						Collider block = FirstBlock(inside + Vector3.up * height, point + Vector3.up * height, door, out Vector3 hit);
-						part += ", at " + height.ToString("F1") + "m " + ((block == null) ? "clear" : "blocked by " + BlockName(block) + " at " + hit.ToString("F1"));
+						part += ", at " + height.ToString(pen ? "F2" : "F1") + "m " + ((block == null) ? "clear" : "blocked by " + BlockName(block) + " at " + hit.ToString("F1"));
 					}
 					parts.Add(part);
 				}
@@ -977,7 +1016,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds the rooms a point is in among the doors found near it - each side of a door that's a room, that the
-		/// point is on and can see the point just inside the door from
+		/// point is on and can see the point just inside the door from. A gate's pen is only seen into below its fence's
+		/// top (see InPenSight), since over it the ground outside the pen's far and side fences is in sight too
 		/// </summary>
 		/// <param name="point">The point</param>
 		/// <param name="rooms">Given the rooms, cleared first</param>
@@ -998,12 +1038,49 @@ namespace VikingVillages
 				for (int side = -1; side <= 1; side += 2)
 				{
 					bool room = ((side > 0) ? info.FrontRoom : info.BackRoom);
-					if (room && DoorGeometry.Along(info, side, point) > 0.3f && InSight(DoorGeometry.SidePoint(info, side), point, door))
+					if (!room || DoorGeometry.Along(info, side, point) <= 0.3f)
+					{
+						continue;
+					}
+					Vector3 inside = DoorGeometry.SidePoint(info, side);
+					if (IsPenSide(info, side) ? InPenSight(inside, point, door) : InSight(inside, point, door))
 					{
 						rooms.Add(new Room { Door = door, Info = info, Side = side });
 					}
 				}
 			}
+		}
+
+		/// <summary>
+		/// Checks whether a side of a door is the pen inside a pen's gate
+		/// </summary>
+		/// <param name="info">The door</param>
+		/// <param name="side">1 for the side the door faces or -1 for behind it</param>
+		/// <returns>True when it is</returns>
+		private static bool IsPenSide(DoorInfo info, int side)
+		{
+			return((side > 0) ? info.FrontPen : info.BackPen);
+		}
+
+		/// <summary>
+		/// Checks whether a point stands in the pen inside a gate - the line to it from just inside the gate clear of
+		/// building pieces other than the gate's own at every one of the PenSightHeights, below the fence's top, so the
+		/// pen's own fence stands in the way of anywhere outside it
+		/// </summary>
+		/// <param name="inside">The point just inside the gate</param>
+		/// <param name="point">The point</param>
+		/// <param name="door">The gate</param>
+		/// <returns>True when nothing blocks the line at any of the heights</returns>
+		private static bool InPenSight(Vector3 inside, Vector3 point, Door door)
+		{
+			foreach (float height in PenSightHeights)
+			{
+				if (!IsClear(inside + Vector3.up * height, point + Vector3.up * height, door))
+				{
+					return(false);
+				}
+			}
+			return(true);
 		}
 
 		/// <summary>
@@ -1414,6 +1491,8 @@ namespace VikingVillages
 			info.FrontRoom = false;
 			info.BackRoom = false;
 			info.Gate = false;
+			info.FrontPen = false;
+			info.BackPen = false;
 			if (upright)
 			{
 				int front = SideScore(info, 1);
@@ -1426,6 +1505,8 @@ namespace VikingVillages
 				if (frontPen != backPen)
 				{
 					info.Gate = true;
+					info.FrontPen = frontPen;
+					info.BackPen = backPen;
 					info.FrontRoom |= frontPen;
 					info.BackRoom |= backPen;
 				}

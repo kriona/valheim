@@ -440,5 +440,20 @@ namespace VikingVillages.Tests
 			DoorGeometry.CountCrossing(ref count, ref since, true, 80f);
 			Assert.True(DoorGeometry.CountCrossing(ref count, ref since, true, 90f));
 		}
+
+		/// <summary>
+		/// Checks that a gate's pen is looked across at several heights, all above the ground and below the top of the
+		/// lowest fence a pen or field is built with - a stone fence, a meter high - so the pen's fence always stands in
+		/// the way of a spot outside it
+		/// </summary>
+		[Fact]
+		public void PenSightStaysBelowTheFenceTop()
+		{
+			Assert.True(VikingDoors.PenSightHeights.Length >= 2);
+			foreach (float height in VikingDoors.PenSightHeights)
+			{
+				Assert.InRange(height, 0.1f, 0.9f);
+			}
+		}
 	}
 }

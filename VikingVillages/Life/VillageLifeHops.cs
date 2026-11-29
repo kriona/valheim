@@ -687,8 +687,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Writes to the log, in test or debug mode, why the viking's last try at a jump wasn't made (see TryHop) - with
-		/// what was in front of its knees, or how high the fence's top stood above its feet, and how long it had been held
-		/// up on its walk, when it was - counting each reason
+		/// what was in front of its knees, how high the fence's top stood above its feet, or the door its way goes through
+		/// when it has a whole path, and how long it had been held up on its walk, when it was - counting each reason
 		/// </summary>
 		/// <param name="toward">Where it was going</param>
 		/// <param name="heldUp">True when it tried the jump after being held up on its walk (see CheckStuck), rather than
@@ -717,6 +717,10 @@ namespace VikingVillages
 				probe.y = hopRefusedFeet.y + HopHeight + 3f;
 				bool found = Physics.Raycast(probe, Vector3.down, out RaycastHit top, HopHeight + 4f, hopMask, QueryTriggerInteraction.Ignore);
 				detail = " - the " + ColliderName(hopRefusedThing) + " at " + hopRefusedPoint.ToString("F1") + (found ? ", its top " + (top.point.y - hopRefusedFeet.y).ToString("F2") + "m above its feet" : ", something more than " + HopHeight.ToString("F1") + "m above its feet in its way");
+			}
+			else if (hopRefused == HopRefusedPath)
+			{
+				detail = VikingDoors.RouteNote(humanoid);
 			}
 			string held = (heldUp ? ", held up for " + (Time.time - stuckSince).ToString("F0") + "s" : "");
 			Plugin.Log.LogInfo("Hop: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") doesn't jump toward " + toward.ToString("F1") + held + " - " + hopRefused + detail);
