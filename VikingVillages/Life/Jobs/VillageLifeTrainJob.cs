@@ -31,13 +31,13 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Training its archery - how far in front of the dummy the viking stands, how much farther or nearer it can be
-		/// knocked before it walks back, in meters, how often it shoots, in seconds, and how many wooden arrows it crafts
-		/// to train with, at the least - a batch
+		/// knocked before it walks back, in meters, how often it shoots, in seconds, and how many wooden arrows it gets
+		/// to train with first, from the chests or crafting them - enough for a whole session
 		/// </summary>
 		private const float TrainBowStand = 8f;
 		private const float TrainBowSlack = 3f;
 		private const float TrainShotInterval = 2.5f;
-		internal const int TrainArrows = 20;
+		internal static readonly int TrainArrows = Mathf.CeilToInt(TrainSeconds / TrainShotInterval);
 
 		/// <summary>
 		/// The training dummy the viking spars with while it trains, or null, and whether it shoots at it with its bow
@@ -195,6 +195,111 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds the nearest of the village's chests with wooden arrows in it that the viking hasn't given up on
+		/// </summary>
+		/// <returns>The chest, or null when there's none</returns>
+		private Container FindTrainingArrowChest()
+		{
+			return(Nearest(UsableChests().FindAll((Container chest) => !Avoided(chest.m_nview.GetZDO().m_uid) && chest.GetInventory().GetAllItems().Exists(IsStoredTrainingArrow))));
+		}
+
+		/// <summary>
+		/// Checks whether an item in a chest is wooden arrows
+		/// </summary>
+		/// <param name="item">The item</param>
+		/// <returns>True when it is</returns>
+		private static bool IsStoredTrainingArrow(ItemDrop.ItemData item)
+		{
+			return(item.m_dropPrefab != null && item.m_dropPrefab.name == ArrowPrefab);
+		}
+
+		/// <summary>
+		/// Takes wooden arrows from a chest the viking has reached as its own, as many as it's short of and has room for
+		/// </summary>
+		/// <param name="chest">The chest</param>
+		/// <param name="wanted">How many it's short of</param>
+		/// <returns>How many it took</returns>
+		private int TakeTrainingArrows(Container chest, int wanted)
+		{
+			if (wanted <= 0 || !OpenChest(chest))
+			{
+				return(0);
+			}
+			Inventory own = humanoid.GetInventory();
+			Inventory store = chest.GetInventory();
+			int taken = 0;
+			foreach (ItemDrop.ItemData item in store.m_inventory.FindAll(IsStoredTrainingArrow))
+			{
+				if (taken >= wanted)
+				{
+					break;
+				}
+				int count = Mathf.Min(item.m_stack, wanted - taken);
+				ItemDrop.ItemData copy = item.Clone();
+				copy.m_stack = count;
+				copy.m_equipped = false;
+				copy.m_customData.Remove(VikingItems.CarryKey);
+				if (!own.CanAddItem(copy) || !own.AddItem(copy))
+				{
+					break;
+				}
+				store.RemoveItem(item, count);
+				taken += count;
+			}
+			if (taken > 0)
+			{
+				own.Changed();
+				Plugin.Log.LogInfo("Training: " + LogName() + " took " + taken + " wooden arrows from a chest to train with");
+			}
+			return(taken);
+		}
+
+		/// <summary>
+		/// Checks whether the viking would rather shoot wooden arrows than any other it has - it has no arrows of its own
+		/// for its bow that hit harder
+		/// </summary>
+		/// <returns>True when it would</returns>
+		private bool PrefersTrainingArrows()
+		{
+			string ammoType = BowAmmo();
+			ItemDrop.ItemData wooden = ItemOf(ArrowPrefab);
+			if (ammoType == null || wooden == null)
+			{
+				return(true);
+			}
+			float woodDamage = AmmoDamage(wooden);
+			return(!humanoid.GetInventory().GetAllItems().Exists((ItemDrop.ItemData item) => IsAmmoOf(item, ammoType) && !IsTrainingArrow(item) && !VikingItems.IsCarried(item) && AmmoDamage(item) > woodDamage));
+		}
+
+		/// <summary>
+		/// Puts the viking's wooden arrows left over from training away, carrying them to a chest as loot for the next
+		/// archer to train with, unless it would rather shoot them than any other it has (see PrefersTrainingArrows)
+		/// </summary>
+		private void StoreTrainingArrows()
+		{
+			if (PrefersTrainingArrows())
+			{
+				return;
+			}
+			int stored = 0;
+			foreach (ItemDrop.ItemData item in humanoid.GetInventory().GetAllItems().FindAll(IsTrainingArrow))
+			{
+				if (humanoid.GetAmmoItem() == item)
+				{
+					humanoid.UnequipItem(item, false);
+				}
+				item.m_customData[VikingItems.CarryKey] = CarryLoot;
+				stored += item.m_stack;
+			}
+			if (stored > 0)
+			{
+				humanoid.GetInventory().Changed();
+				ReadyBestArrows();
+				Plugin.Log.LogInfo("Training: " + LogName() + " puts away " + stored + " wooden arrows left over from training");
+			}
+		}
+
+		/// <summary>
 		/// Works out how the viking crafts wooden arrows to train with - at the station their recipe takes, when the
 		/// village has one of its level, for the recipe's wood
 		/// </summary>
@@ -222,9 +327,10 @@ namespace VikingVillages
 		/// - Hand to hand, it walks to the spot TrainStand in front of the dummy and spars with it for TrainSeconds with
 		///   the melee weapon it would fight it with, swinging whenever it's within TrainReach and its last swing is done,
 		///   and raising its shield against the dummy's blows
-		/// - Training its archery, it first crafts wooden arrows at the workbench until it has TrainArrows of them, the
-		///   way it crafts any arrows, then stands TrainBowStand in front of the dummy and shoots only wooden arrows at it,
-		///   every TrainShotInterval, until the time's up or they run out
+		/// - Training its archery, it first gets TrainArrows wooden arrows, enough for the whole session - those in the
+		///   village's chests, then crafting the rest at the workbench the way it crafts any arrows - then stands
+		///   TrainBowStand in front of the dummy and shoots only wooden arrows at it, every TrainShotInterval, until the
+		///   time's up or they run out. Those left over it puts away for the next archer, unless it has no better arrows
 		/// Each hit raises the weapon's skill and each block its Blocking. Knocked from its spot, it walks back in front of
 		/// the dummy, which never turns. One viking trains at a time, by day, stopping at dusk, once it's wounded or when
 		/// the dummy is gone
@@ -236,6 +342,9 @@ namespace VikingVillages
 			private readonly bool both;
 			private ArrowJob craft;
 			private bool crafted;
+			private Container arrowChest;
+			private float takeAt = -1f;
+			private bool chestsDone;
 			private float until = -1f;
 			private float closingSince = -1f;
 			private float nextSwing;
@@ -360,8 +469,9 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Crafts wooden arrows at their station until the viking has TrainArrows of them, the way it crafts any
-			/// arrows (see ArrowJob) - starting once the station is free
+			/// Gets the wooden arrows the viking trains with until it has TrainArrows of them - first those in the
+			/// village's chests, nearest chest first, then crafting the rest at their station, the way it crafts any
+			/// arrows (see ArrowJob), once the station is free
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <param name="gaveUp">Set to true when it gives up training for want of arrows</param>
@@ -371,6 +481,15 @@ namespace VikingVillages
 				gaveUp = false;
 				if (craft == null)
 				{
+					if (life.TrainingArrows() >= TrainArrows)
+					{
+						crafted = true;
+						return(true);
+					}
+					if (!chestsDone && !FetchArrows(dt))
+					{
+						return(false);
+					}
 					if (life.TrainingArrows() >= TrainArrows)
 					{
 						crafted = true;
@@ -404,6 +523,59 @@ namespace VikingVillages
 					return(false);
 				}
 				return(true);
+			}
+
+			/// <summary>
+			/// Walks to the nearest of the village's chests with wooden arrows in it and takes as many as the viking is
+			/// short of, then the next, until it has enough or no chest holds any - leaving a chest it can't get to
+			/// alone for a while
+			/// </summary>
+			/// <param name="dt">Seconds since the AI's last update</param>
+			/// <returns>True once it's done with the chests</returns>
+			private bool FetchArrows(float dt)
+			{
+				if (arrowChest == null || !life.Usable(arrowChest))
+				{
+					arrowChest = life.FindTrainingArrowChest();
+					takeAt = -1f;
+					if (arrowChest == null)
+					{
+						chestsDone = true;
+						return(true);
+					}
+				}
+				if (!life.AtChest(arrowChest))
+				{
+					life.mover = "getting wooden arrows to train with";
+					life.GoToChest(dt, arrowChest);
+					if (life.moveFailed)
+					{
+						life.moveFailed = false;
+						life.Avoid(arrowChest.m_nview);
+						arrowChest = null;
+					}
+					return(false);
+				}
+				if (takeAt < 0f)
+				{
+					life.Face(arrowChest.transform.position);
+					VikingPoses.Interact(life.humanoid);
+					life.ShowChestOpen(arrowChest);
+					takeAt = Time.time + ReachTime;
+					return(false);
+				}
+				if (Time.time < takeAt)
+				{
+					return(false);
+				}
+				// A chest it took none from - no room to carry them, say - is left alone for a while
+				if (life.TakeTrainingArrows(arrowChest, TrainArrows - life.TrainingArrows()) <= 0)
+				{
+					life.Avoid(arrowChest.m_nview);
+				}
+				arrowChest = null;
+				takeAt = -1f;
+				return(life.TrainingArrows() >= TrainArrows);
 			}
 
 			/// <summary>
@@ -561,9 +733,10 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Stops crafting and sparring, so the viking sheathes its weapon again and readies its best arrows, lets go of
-			/// its mark as the one training, takes the other turn next time when it has both a bow and a melee weapon, and
-			/// waits TrainRest before it trains again
+			/// Stops crafting and sparring, so the viking sheathes its weapon again and readies its best arrows, putting
+			/// away its wooden ones left over when it has better (see StoreTrainingArrows), lets go of its mark as the one
+			/// training, takes the other turn next time when it has both a bow and a melee weapon, and waits TrainRest
+			/// before it trains again
 			/// </summary>
 			public override void End()
 			{
@@ -605,6 +778,7 @@ namespace VikingVillages
 				if (bow)
 				{
 					life.ReadyBestArrows();
+					life.StoreTrainingArrows();
 				}
 			}
 		}

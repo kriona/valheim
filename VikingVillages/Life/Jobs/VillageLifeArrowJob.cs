@@ -261,7 +261,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds the nearest of the village's chests with arrows for an archer - any of its bow's ammo type while it's
-		/// missing at least a batch from its quiver, or ones better than its best otherwise
+		/// missing at least a batch from its quiver, or ones better than its best otherwise. Wooden arrows are left for
+		/// training (see TrainJob) to an archer with better arrows
 		/// </summary>
 		/// <returns>The chest, or null when there's none, or the viking isn't an archer</returns>
 		private Container FindArrowChest()
@@ -274,13 +275,14 @@ namespace VikingVillages
 			ArrowRecipe(out int batch, out int _);
 			int count = OwnArrows(ammoType, out float best);
 			bool missing = (count <= QuiverFull - batch);
-			return(Nearest(UsableChests().FindAll((Container chest) => !Avoided(chest.m_nview.GetZDO().m_uid) && chest.GetInventory().GetAllItems().Exists((ItemDrop.ItemData item) => IsAmmoOf(item, ammoType) && (missing || AmmoDamage(item) > best)))));
+			bool wooden = PrefersTrainingArrows();
+			return(Nearest(UsableChests().FindAll((Container chest) => !Avoided(chest.m_nview.GetZDO().m_uid) && chest.GetInventory().GetAllItems().Exists((ItemDrop.ItemData item) => IsAmmoOf(item, ammoType) && (wooden || !IsStoredTrainingArrow(item)) && (missing || AmmoDamage(item) > best)))));
 		}
 
 		/// <summary>
 		/// Fills an archer's quiver from a chest it has reached with the best arrows among its own and the chest's, up
 		/// to QuiverFull, putting back in the chest its own that don't make the cut while the chest has room, then
-		/// readies its best
+		/// readies its best - leaving the chest's wooden arrows for training when it has better
 		/// </summary>
 		/// <param name="chest">The chest</param>
 		/// <returns>False when it took and put back nothing, or the chest couldn't be used</returns>
@@ -298,7 +300,8 @@ namespace VikingVillages
 			{
 				pool.Add(new ArrowStack(item, AmmoDamage(item), true, item.m_stack));
 			}
-			foreach (ItemDrop.ItemData item in store.m_inventory.FindAll((ItemDrop.ItemData stored) => IsAmmoOf(stored, ammoType)))
+			bool wooden = PrefersTrainingArrows();
+			foreach (ItemDrop.ItemData item in store.m_inventory.FindAll((ItemDrop.ItemData stored) => IsAmmoOf(stored, ammoType) && (wooden || !IsStoredTrainingArrow(stored))))
 			{
 				pool.Add(new ArrowStack(item, AmmoDamage(item), false, item.m_stack));
 			}

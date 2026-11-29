@@ -50,6 +50,15 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that an archer gets enough wooden arrows for a whole session - one every 2.5 seconds for 3 minutes
+		/// </summary>
+		[Fact]
+		public void ArchersGetArrowsForAWholeSession()
+		{
+			Assert.Equal(72, VillageLife.TrainArrows);
+		}
+
+		/// <summary>
 		/// Checks that every line of a viking training is one only PC vikings say, since NPC vikings never train
 		/// </summary>
 		[Fact]
