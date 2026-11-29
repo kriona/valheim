@@ -182,6 +182,12 @@ namespace VikingVillages
 		private const float RaisedSlack = 0.01f;
 
 		/// <summary>
+		/// The most the game lets terrain move from where the world made it, up or down, in meters (see
+		/// TerrainComp.LevelTerrain)
+		/// </summary>
+		private const float TerrainChangeMost = 8f;
+
+		/// <summary>
 		/// The ground within StructureKeep of a building piece is left as it is, so nothing built is left floating or
 		/// buried, blending into the flattened ground over StructureFade, in meters
 		/// </summary>

@@ -221,7 +221,8 @@ namespace VikingVillages
 			/// WaterClearance above the water is raised to it, fully near the farm's middle and its houses and fading out
 			/// away from them, so the raised ground slopes back down into the water, left alone right around building pieces
 			/// the way flattening is, and by no more than MaxFlatten. A cell raised out of the water is no longer water for the paths, so they cross
-			/// it rather than bridge it
+			/// it rather than bridge it. A pocket of water the raising cuts off from the rest - like the end of a river the
+			/// raised ground has dammed - is then filled up to the ground around it (see FillPockets)
 			/// </summary>
 			/// <param name="farm">The farm's middle</param>
 			/// <param name="houses">The village's houses</param>
@@ -230,6 +231,7 @@ namespace VikingVillages
 			public int RaiseOutOfWater(Vector3 farm, List<House> houses, List<Blocker> blockers)
 			{
 				float[] near = StructureDistance(blockers);
+				bool[] reached = new bool[heights.Length];
 				int raised = 0;
 				for (int z = 0; z < depth; z++)
 				{
@@ -244,6 +246,7 @@ namespace VikingVillages
 						}
 						float edge = Mathf.Min(Mathf.Min(x, width - 1 - x), Mathf.Min(z, depth - 1 - z)) * CellSize;
 						w *= Mathf.Clamp01(edge / EdgeFade) * Mathf.Clamp01((near[index] - StructureKeep) / StructureFade);
+						reached[index] = (w > 0f);
 						float change = RaisedOutOfWater(heights[index], w, waterLevel);
 						if (change <= 0f)
 						{
@@ -259,7 +262,85 @@ namespace VikingVillages
 						}
 					}
 				}
-				return(raised);
+				return(raised + FillPockets(reached));
+			}
+
+			/// <summary>
+			/// Fills the pockets of water the raising cut off - each patch of ground still below WaterClearance above the
+			/// water, joined only to itself, that reaches no edge of the grid and that the raising reached part of - up to the
+			/// lowest ground around it, though no cell moves more than TerrainChangeMost from where the world made it, as
+			/// far as the game lets terrain move, so a pocket deeper than that is left shallower rather than filled
+			/// </summary>
+			/// <param name="reached">Whether the raising reached each cell</param>
+			/// <returns>How many cells were filled</returns>
+			private int FillPockets(bool[] reached)
+			{
+				float low = waterLevel + WaterClearance;
+				bool[] seen = new bool[heights.Length];
+				int filled = 0;
+				for (int start = 0; start < heights.Length; start++)
+				{
+					if (seen[start] || heights[start] >= low)
+					{
+						continue;
+					}
+					List<int> pocket = new List<int>();
+					Queue<int> next = new Queue<int>();
+					next.Enqueue(start);
+					seen[start] = true;
+					bool open = false;
+					bool touched = false;
+					float rim = float.MaxValue;
+					while (next.Count > 0)
+					{
+						int index = next.Dequeue();
+						pocket.Add(index);
+						touched |= reached[index];
+						int x = index % width;
+						int z = index / width;
+						if (x == 0 || z == 0 || x == width - 1 || z == depth - 1)
+						{
+							open = true;
+						}
+						foreach (int neighbor in new[] { (x > 0) ? index - 1 : -1, (x < width - 1) ? index + 1 : -1, (z > 0) ? index - width : -1, (z < depth - 1) ? index + width : -1 })
+						{
+							if (neighbor < 0)
+							{
+								continue;
+							}
+							if (heights[neighbor] >= low)
+							{
+								rim = Mathf.Min(rim, heights[neighbor]);
+							}
+							else if (!seen[neighbor])
+							{
+								seen[neighbor] = true;
+								next.Enqueue(neighbor);
+							}
+						}
+					}
+					if (open || !touched || rim == float.MaxValue)
+					{
+						continue;
+					}
+					foreach (int index in pocket)
+					{
+						float change = Mathf.Min(rim - heights[index], TerrainChangeMost - changes[index]);
+						if (change <= 0f)
+						{
+							continue;
+						}
+						changes[index] += change;
+						heights[index] += change;
+						filled++;
+						if (heights[index] >= waterLevel + WetHeight - RaisedSlack)
+						{
+							wet[index] = false;
+							blocked[index] = false;
+						}
+					}
+				}
+				return(filled);
 			}
 
 			/// <summary>

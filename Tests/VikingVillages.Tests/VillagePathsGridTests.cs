@@ -564,5 +564,48 @@ namespace VikingVillages.Tests
 			Assert.False(grid.HasRoomAt(new Vector3(6f, 0f, 5f), 0.5f, 0.5f, new List<VillagePaths.Blocker>(), out float _));
 			Assert.True(grid.HasRoomAt(new Vector3(7f, 0f, 5f), 0.5f, 0.5f, new List<VillagePaths.Blocker>(), out float _));
 		}
+
+		/// <summary>
+		/// Checks that a deep pit of water cut off in the middle of a village's raised ground is filled toward the ground
+		/// around it, as far as the game lets terrain move - 8 meters in all, past the 3 the raising alone goes
+		/// </summary>
+		[Fact]
+		public void CutOffPocketsAreFilledAsFarAsTheGameAllows()
+		{
+			VillagePaths.Grid grid = Ground(60, (float x, float z) => (Vector2.Distance(new Vector2(x, z), new Vector2(30f, 30f)) < 3f) ? -14f : 10f);
+			grid.RaiseOutOfWater(new Vector3(30f, 0f, 30f), new List<VillagePaths.House>(), new List<VillagePaths.Blocker>());
+			Assert.True(grid.TryGetChange(new Vector3(30f, 0f, 30f), out float change));
+			Assert.Equal(8f, change, 3);
+		}
+
+		/// <summary>
+		/// Checks that a shallow pocket cut off in a village's raised ground is filled right up to the ground around it
+		/// </summary>
+		[Fact]
+		public void ShallowPocketsAreFilledLevel()
+		{
+			VillagePaths.Grid grid = Ground(60, (float x, float z) => (Vector2.Distance(new Vector2(x, z), new Vector2(30f, 30f)) < 3f) ? -4f : 2f);
+			grid.RaiseOutOfWater(new Vector3(30f, 0f, 30f), new List<VillagePaths.House>(), new List<VillagePaths.Blocker>());
+			Assert.True(grid.TryGetChange(new Vector3(30f, 0f, 30f), out float change));
+			Assert.Equal(6f, change, 3);
+		}
+
+		/// <summary>
+		/// Checks that water reaching the grid's edge, still joined to a river or sea beyond, isn't filled past what the
+		/// raising does
+		/// </summary>
+		[Fact]
+		public void WaterReachingTheEdgeIsNotFilled()
+		{
+			VillagePaths.Grid grid = Ground(60, (float x, float z) => (z < 4f) ? -14f : 10f);
+			grid.RaiseOutOfWater(new Vector3(30f, 0f, 30f), new List<VillagePaths.House>(), new List<VillagePaths.Blocker>());
+			for (float z = 0f; z < 4f; z += 1f)
+			{
+				if (grid.TryGetChange(new Vector3(30f, 0f, z), out float change))
+				{
+					Assert.True(change <= 3f + 0.001f);
+				}
+			}
+		}
 	}
 }
