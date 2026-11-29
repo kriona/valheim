@@ -679,5 +679,49 @@ namespace VikingVillages.Tests
 		{
 			Assert.Equal(expected, VillageFurnishing.SlideRoom(cells, size), 4);
 		}
+
+		/// <summary>
+		/// Checks that wide wall and roof pieces count as a house's wall, and so does wide ground or anything else that
+		/// isn't a piece
+		/// </summary>
+		/// <param name="isPiece">Whether it's a building piece</param>
+		/// <param name="category">Its piece's category</param>
+		[Theory]
+		[InlineData(true, Piece.PieceCategory.BuildingWorkbench)]
+		[InlineData(true, Piece.PieceCategory.BuildingStonecutter)]
+		[InlineData(false, Piece.PieceCategory.Misc)]
+		public void WideBuildingCountsAsWall(bool isPiece, Piece.PieceCategory category)
+		{
+			Assert.True(VillageFurnishing.CountsAsWall(isPiece, category, false, 2f));
+		}
+
+		/// <summary>
+		/// Checks that what stands in a house against its wall - a workbench or its upgrade, a bed or table, or a chest
+		/// even when it isn't a piece - never counts as the wall, however wide
+		/// </summary>
+		/// <param name="isPiece">Whether it's a building piece</param>
+		/// <param name="category">Its piece's category</param>
+		/// <param name="isContainer">Whether it's a container</param>
+		[Theory]
+		[InlineData(true, Piece.PieceCategory.Crafting, false)]
+		[InlineData(true, Piece.PieceCategory.Furniture, false)]
+		[InlineData(true, Piece.PieceCategory.Furniture, true)]
+		[InlineData(false, Piece.PieceCategory.Misc, true)]
+		public void FurnishingNeverCountsAsWall(bool isPiece, Piece.PieceCategory category, bool isContainer)
+		{
+			Assert.True(VillageFurnishing.IsFurnishing(isPiece, category, isContainer));
+			Assert.False(VillageFurnishing.CountsAsWall(isPiece, category, isContainer, 3f));
+		}
+
+		/// <summary>
+		/// Checks that something narrower than a meter across the ray, like a post, isn't a wall even when it's a wall
+		/// piece
+		/// </summary>
+		[Fact]
+		public void NarrowPieceIsNotAWall()
+		{
+			Assert.False(VillageFurnishing.CountsAsWall(true, Piece.PieceCategory.BuildingWorkbench, false, 0.4f));
+			Assert.True(VillageFurnishing.CountsAsWall(true, Piece.PieceCategory.BuildingWorkbench, false, 1f));
+		}
 	}
 }

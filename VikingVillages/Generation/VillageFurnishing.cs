@@ -1937,7 +1937,7 @@ namespace VikingVillages
 				for (int i = 0; i < WallRays; i++)
 				{
 					Vector3 direction = Quaternion.Euler(0f, i * 360f / WallRays, 0f) * Vector3.forward;
-					if (!Physics.Raycast(rayOrigin, direction, out RaycastHit wall, reach, solidMask, QueryTriggerInteraction.Ignore) || wall.distance < House.HalfSize * 0.5f)
+					if (!NearestWall(rayOrigin, direction, reach, out RaycastHit wall) || wall.distance < House.HalfSize * 0.5f)
 					{
 						continue;
 					}
@@ -1967,6 +1967,30 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Finds the nearest thing a level ray hits that's part of the house rather than standing in it (see
+			/// IsFurnishing), so the way a chest or workbench faces doesn't count toward which way the walls run
+			/// </summary>
+			/// <param name="from">Where the ray starts</param>
+			/// <param name="direction">Which way it goes</param>
+			/// <param name="reach">How far it reaches</param>
+			/// <param name="wall">The nearest hit</param>
+			/// <returns>False when it hits nothing of the house</returns>
+			private static bool NearestWall(Vector3 from, Vector3 direction, float reach, out RaycastHit wall)
+			{
+				wall = new RaycastHit();
+				bool found = false;
+				foreach (RaycastHit hit in Physics.RaycastAll(from, direction, reach, solidMask, QueryTriggerInteraction.Ignore))
+				{
+					if ((!found || hit.distance < wall.distance) && !Furnishing(hit.collider))
+					{
+						wall = hit;
+						found = true;
+					}
+				}
+				return(found);
+			}
+
+			/// <summary>
 			/// Finds how far a wall is from a point along a direction
 			/// </summary>
 			/// <param name="from">The point</param>
@@ -1975,15 +1999,21 @@ namespace VikingVillages
 			/// <returns>The distance, or the house's half size when nothing's that close</returns>
 			private float WallDistance(Vector3 from, Vector3 direction, float reach)
 			{
-				// A post or something else narrow in the way isn't the wall, so the grid reaches past it to the wall
-				// behind - what stands in the house is marked on its cells
+				// A post or something else narrow in the way isn't the wall, nor is a chest, bed or station standing against
+				// it, so the grid reaches past them to the wall behind - what stands in the house is marked on its cells
 				Vector3 across = Vector3.Cross(Vector3.up, direction);
 				float found = float.MaxValue;
 				foreach (RaycastHit wall in Physics.RaycastAll(from, direction, reach, solidMask, QueryTriggerInteraction.Ignore))
 				{
+					if (wall.distance >= found)
+					{
+						continue;
+					}
 					Vector3 extent = wall.collider.bounds.size;
 					float width = Mathf.Abs(extent.x * across.x) + Mathf.Abs(extent.z * across.z);
-					if (width >= WallMinWidth && wall.distance < found)
+					Piece piece = wall.collider.GetComponentInParent<Piece>();
+					bool isContainer = (wall.collider.GetComponentInParent<Container>() != null);
+					if (CountsAsWall(piece != null, ((piece != null) ? piece.m_category : Piece.PieceCategory.Misc), isContainer, width))
 					{
 						found = wall.distance;
 					}
@@ -2642,6 +2672,47 @@ namespace VikingVillages
 		internal static float SlideRoom(int cells, float size)
 		{
 			return(Mathf.Max(0f, (cells * Cell - size) / 2f));
+		}
+
+		/// <summary>
+		/// Checks whether something a level ray hits stands in a house rather than being part of it - a chest or other
+		/// container, or a piece of furniture or a crafting station or its upgrade, like a bed, a table or a workbench
+		/// </summary>
+		/// <param name="isPiece">Whether it's a building piece</param>
+		/// <param name="category">Its piece's category, when it's a piece</param>
+		/// <param name="isContainer">Whether it's a container</param>
+		/// <returns>True when it stands in the house</returns>
+		internal static bool IsFurnishing(bool isPiece, Piece.PieceCategory category, bool isContainer)
+		{
+			return(isContainer || (isPiece && (category == Piece.PieceCategory.Furniture || category == Piece.PieceCategory.Crafting)));
+		}
+
+		/// <summary>
+		/// Checks whether something a level ray hits is a house's wall - wide enough not to be a post, and not something
+		/// standing in the house (see IsFurnishing), so the floor reaches past a workbench or chest against a wall to the
+		/// wall behind it
+		/// </summary>
+		/// <param name="isPiece">Whether it's a building piece</param>
+		/// <param name="category">Its piece's category, when it's a piece</param>
+		/// <param name="isContainer">Whether it's a container</param>
+		/// <param name="width">How wide it is across the ray, in meters</param>
+		/// <returns>True when it's a wall</returns>
+		internal static bool CountsAsWall(bool isPiece, Piece.PieceCategory category, bool isContainer, float width)
+		{
+			return(width >= WallMinWidth && !IsFurnishing(isPiece, category, isContainer));
+		}
+
+		/// <summary>
+		/// Checks whether a collider belongs to something standing in a house rather than to the house (see
+		/// IsFurnishing)
+		/// </summary>
+		/// <param name="collider">The collider</param>
+		/// <returns>True when it stands in the house</returns>
+		private static bool Furnishing(Collider collider)
+		{
+			Piece piece = collider.GetComponentInParent<Piece>();
+			bool isContainer = (collider.GetComponentInParent<Container>() != null);
+			return(IsFurnishing(piece != null, ((piece != null) ? piece.m_category : Piece.PieceCategory.Misc), isContainer));
 		}
 
 		/// <summary>
