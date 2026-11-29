@@ -44,7 +44,7 @@ namespace VikingVillages
 				{
 					picks.Add(FlintAxePrefab);
 				}
-				if (CraftStock(StonePrefab, chests) > 0 || FindForage(StonePrefab) != null)
+				if (CraftStock(StonePrefab, chests) > 0 || FindForage(StonePrefab, out Vector3 _) != null)
 				{
 					picks.Add(StoneAxePrefab);
 				}

@@ -27,6 +27,11 @@ namespace VikingVillages
 			private Vector3 dumpSpot;
 
 			/// <summary>
+			/// How near the viking has to get to the loot to pick it up, in meters (see ReachFromStand)
+			/// </summary>
+			private float reach;
+
+			/// <summary>
 			/// Makes the job, with the loot already claimed
 			/// </summary>
 			/// <param name="owner">The viking's life</param>
@@ -38,13 +43,16 @@ namespace VikingVillages
 			/// <param name="cook">True to leave raw food it carries for a cooking station with room by day (see
 			/// FindWork), false when no cooking work could be had for it, so the job doesn't end only to be picked
 			/// again</param>
-			public LootJob(VillageLife owner, ZNetView target, bool fight, bool outside = false, bool cook = true) : base(owner)
+			/// <param name="lootReach">How near the viking has to get to the loot to pick it up, in meters - more than
+			/// ItemReach for loot tucked away from where it can stand (see ReachFromStand)</param>
+			public LootJob(VillageLife owner, ZNetView target, bool fight, bool outside = false, bool cook = true, float lootReach = ItemReach) : base(owner)
 			{
 				loot = target;
 				lootId = ((target != null) ? target.GetZDO().m_uid : ZDOID.None);
 				afterFight = fight;
 				takeOutside = outside;
 				cookFirst = cook;
+				reach = lootReach;
 			}
 
 			/// <summary>
@@ -80,13 +88,14 @@ namespace VikingVillages
 			/// </summary>
 			private void PickNext()
 			{
-				ZNetView next = life.FindLoot();
+				ZNetView next = life.FindLoot(out Vector3 stand);
 				if (next == null || Utils.DistanceXZ(next.transform.position, life.transform.position) > LootBatchReach || !life.ClaimWork(next.GetZDO().m_uid))
 				{
 					return;
 				}
 				loot = next;
 				lootId = next.GetZDO().m_uid;
+				reach = ReachFromStand(Utils.DistanceXZ(stand, next.transform.position));
 				life.UpdateOuting(Outing());
 			}
 
@@ -126,7 +135,7 @@ namespace VikingVillages
 					life.Flee(FleeReason.Forage);
 					return(life.CarriedLoot() == null);
 				}
-				bool reached = (Utils.DistanceXZ(loot.transform.position, life.transform.position) <= ItemReach);
+				bool reached = (Utils.DistanceXZ(loot.transform.position, life.transform.position) <= reach);
 				if (reached || Time.time >= nextRoomCheck)
 				{
 					nextRoomCheck = Time.time + RoomCheckInterval;
@@ -140,7 +149,7 @@ namespace VikingVillages
 				}
 				if (!reached)
 				{
-					life.Go(dt, loot.transform.position, ItemReach, false);
+					life.Go(dt, loot.transform.position, reach, false);
 					if (life.moveFailed)
 					{
 						life.moveFailed = false;

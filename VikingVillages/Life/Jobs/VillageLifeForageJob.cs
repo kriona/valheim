@@ -131,9 +131,11 @@ namespace VikingVillages
 		/// like thistle, only by a village with a cauldron
 		/// </summary>
 		/// <param name="only">The prefab name of the one thing the viking is after, or null for any food or flint</param>
+		/// <param name="stand">Given where the viking can stand to reach the pickable - its own spot for one in a pen</param>
 		/// <returns>The pickable, or null when there's none</returns>
-		private Pickable FindForage(string only = null)
+		private Pickable FindForage(string only, out Vector3 stand)
 		{
+			stand = Vector3.zero;
 			List<Container> chests = UsableChests();
 			if (chests.Count == 0)
 			{
@@ -192,7 +194,8 @@ namespace VikingVillages
 				}
 				// Food it can't get within reach of is left alone for a while - except in a pen, which has no way in but
 				// over its fence, which a forager jumps
-				if (!InPen(pickable.m_nview.GetZDO().m_uid, pickable.transform.position) && !CanReach(pickable.transform.position, out Vector3 _))
+				stand = pickable.transform.position;
+				if (!InPen(pickable.m_nview.GetZDO().m_uid, pickable.transform.position) && !CanReach(pickable.transform.position, out stand))
 				{
 					Avoid(pickable.m_nview);
 					unreachable++;
@@ -320,6 +323,11 @@ namespace VikingVillages
 			private float nextRenew;
 
 			/// <summary>
+			/// How near the viking has to get to the food it's after to pick it, in meters (see ReachFromStand)
+			/// </summary>
+			private float reach = ItemReach;
+
+			/// <summary>
 			/// The prefab name of the one thing the viking gathers, like stone for a hoe, or null for any food or flint
 			/// </summary>
 			private readonly string only;
@@ -400,11 +408,12 @@ namespace VikingVillages
 						pickAt = -1f;
 						return(false);
 					}
-					target = life.FindForage(only);
+					target = life.FindForage(only, out Vector3 stand);
 					if (target == null)
 					{
 						return(true);
 					}
+					reach = ReachFromStand(Utils.DistanceXZ(stand, target.transform.position));
 					targetId = target.m_nview.GetZDO().m_uid;
 					life.ClaimWork(targetId);
 					life.UpdateOuting(Outing());
@@ -427,9 +436,9 @@ namespace VikingVillages
 					target = null;
 					return(false);
 				}
-				if (Utils.DistanceXZ(target.transform.position, life.transform.position) > ItemReach)
+				if (Utils.DistanceXZ(target.transform.position, life.transform.position) > reach)
 				{
-					life.Go(dt, target.transform.position, ItemReach, false);
+					life.Go(dt, target.transform.position, reach, false);
 					if (life.moveFailed)
 					{
 						life.moveFailed = false;

@@ -184,7 +184,7 @@ namespace VikingVillages
 		/// <returns>The job, or null when there's nothing to forage</returns>
 		private Job ForcedForage()
 		{
-			return((FindHive() != null || FindForage() != null) ? new ForageJob(this) : null);
+			return((FindHive() != null || FindForage(null, out Vector3 _) != null) ? new ForageJob(this) : null);
 		}
 
 		/// <summary>

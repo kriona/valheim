@@ -102,7 +102,7 @@ namespace VikingVillages
 			VillageLife partner = visitor ?? FindPartner();
 			Character boar = ((raining || OtherDoing(PettingKey)) ? null : FindBoar());
 			Container store = ((Time.time >= noWoodUntil && !OtherDoing(StockingKey)) ? FindStockChest() : null);
-			bool forage = (!OtherDoing(ForagingKey) && (FindHive() != null || FindForage() != null));
+			bool forage = (!OtherDoing(ForagingKey) && (FindHive() != null || FindForage(null, out Vector3 _) != null));
 			// A PC viking leaves stocking the chests with wood and foraging to an NPC viking with nothing better to do
 			if (store != null && LeavesToNPC("Stock"))
 			{

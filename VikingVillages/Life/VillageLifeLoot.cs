@@ -101,11 +101,11 @@ namespace VikingVillages
 				return((Time.time >= dumpAgainAt) ? new LootJob(this, null, fight, false, false) : null);
 			}
 			dumpNowhereSince = -1f;
-			ZNetView loot = FindLoot();
+			ZNetView loot = FindLoot(out Vector3 stand);
 			if (loot != null && ClaimWork(loot.GetZDO().m_uid))
 			{
 				UpdateOuting(!village.Contains(loot.transform.position));
-				return(new LootJob(this, loot, fight));
+				return(new LootJob(this, loot, fight, false, true, ReachFromStand(Utils.DistanceXZ(stand, loot.transform.position))));
 			}
 			return(null);
 		}
@@ -229,9 +229,11 @@ namespace VikingVillages
 		/// one of the village's chests has room for it, or it's something the vikings don't use to drop outside the
 		/// village (see WantsLoot) - only in the village while the viking may not leave it (see MayLeave)
 		/// </summary>
+		/// <param name="stand">Given where the viking can stand to reach the loot - its own spot for loot in a pen</param>
 		/// <returns>The loot, or null when there's none</returns>
-		private ZNetView FindLoot()
+		private ZNetView FindLoot(out Vector3 stand)
 		{
+			stand = Vector3.zero;
 			List<Container> chests = UsableChests();
 			if (chests.Count == 0)
 			{
@@ -275,7 +277,12 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				if (InPen(entry.Value.GetZDO().m_uid, entry.Value.transform.position) || CanReach(entry.Value.transform.position, out Vector3 stand, out string why, out bool noPath) || (noPath && (Village.FencedIn(stand) || PennedByPaths(stand))))
+				if (InPen(entry.Value.GetZDO().m_uid, entry.Value.transform.position))
+				{
+					stand = entry.Value.transform.position;
+					return(entry.Value);
+				}
+				if (CanReach(entry.Value.transform.position, out stand, out string why, out bool noPath) || (noPath && (Village.FencedIn(stand) || PennedByPaths(stand))))
 				{
 					return(entry.Value);
 				}

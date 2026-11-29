@@ -1365,5 +1365,38 @@ namespace VikingVillages.Tests
 		{
 			Assert.Equal(expected, VillageLife.ForageBonus(skill, skillFactor, 0.25f, bonusYieldAmount, roll));
 		}
+
+		/// <summary>
+		/// Checks that a viking gets as near something on open ground as it always does, and reaches something tucked
+		/// away from where it can stand - like a bush under a house's roof 1.6m from the floor, or one behind a windmill
+		/// 1.97m from the nearest spot - from that spot, never further than the most a stand spot is let lie from it
+		/// </summary>
+		/// <param name="standOff">How far the spot it can stand at is from the thing</param>
+		/// <param name="expected">How near it has to get</param>
+		[Theory]
+		[InlineData(0f, 1.2f)]
+		[InlineData(0.5f, 1.2f)]
+		[InlineData(1f, 1.3f)]
+		[InlineData(1.6f, 1.9f)]
+		[InlineData(1.97f, 2.27f)]
+		[InlineData(2f, 2.3f)]
+		[InlineData(5f, 2.3f)]
+		public void ReachesFromWhereItCanStand(float standOff, float expected)
+		{
+			Assert.Equal(expected, VillageLife.ReachFromStand(standOff), 3);
+		}
+
+		/// <summary>
+		/// Checks that a stand spot is always within reach, so a viking that gets to it never stops short of what it's
+		/// after
+		/// </summary>
+		[Fact]
+		public void StandSpotIsAlwaysWithinReach()
+		{
+			for (float standOff = 0f; standOff <= 2f; standOff += 0.05f)
+			{
+				Assert.True(VillageLife.ReachFromStand(standOff) > standOff);
+			}
+		}
 	}
 }

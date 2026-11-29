@@ -29,7 +29,7 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			if (!OtherDoing(ForagingKey) && FindForage(item) != null)
+			if (!OtherDoing(ForagingKey) && FindForage(item, out Vector3 _) != null)
 			{
 				return(new ForageJob(this, item));
 			}

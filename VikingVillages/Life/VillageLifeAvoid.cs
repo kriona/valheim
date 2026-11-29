@@ -200,6 +200,24 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How far past the spot CanReach found to stand at the viking reaches, in meters, so it reaches from wherever
+		/// on that spot its walk ends
+		/// </summary>
+		private const float StandSlack = 0.3f;
+
+		/// <summary>
+		/// Works out how near the viking has to get to something lying on the ground to reach it - ItemReach for
+		/// something on open ground, and just past the spot it can stand at for something tucked against a wall or a
+		/// piece, which CanReach lets lie up to PickReach from that spot
+		/// </summary>
+		/// <param name="standOff">How far the spot it can stand at is from the thing, in meters</param>
+		/// <returns>The distance, in meters</returns>
+		internal static float ReachFromStand(float standOff)
+		{
+			return(Mathf.Max(ItemReach, Mathf.Min(standOff, PickReach) + StandSlack));
+		}
+
+		/// <summary>
 		/// Notes in the log, in debug mode, that the viking leaves loot alone for AvoidTime and why
 		/// </summary>
 		/// <param name="view">The loot</param>
