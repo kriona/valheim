@@ -192,12 +192,39 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether the weather is foggy, like the Meadows' mist
+		/// Checks whether the weather is foggy (see FoggyWeather)
 		/// </summary>
 		/// <returns>True when it is</returns>
 		public static bool Foggy()
 		{
-			return(EnvironmentIs("mist", "fog"));
+			return(FoggyWeather(EnvironmentName()));
+		}
+
+		/// <summary>
+		/// Checks whether a weather is foggy by its name - the game's Misty weather, the Ashlands' misty weather, and any
+		/// weather in the Mistlands, whose mist never lifts. The Black Forest's everyday weather, DeepForest Mist, has
+		/// hardly more fog than a clear night, so a name with "mist" in it isn't enough
+		/// </summary>
+		/// <param name="name">The weather's name, or null when there's none</param>
+		/// <returns>True when it is</returns>
+		internal static bool FoggyWeather(string name)
+		{
+			if (string.IsNullOrEmpty(name))
+			{
+				return(false);
+			}
+			string lower = name.ToLowerInvariant();
+			return(lower.Contains("misty") || lower.StartsWith("mistlands"));
+		}
+
+		/// <summary>
+		/// Gets the name of the weather where the local player is
+		/// </summary>
+		/// <returns>The name, or null when there's no weather yet</returns>
+		private static string EnvironmentName()
+		{
+			EnvSetup environment = ((EnvMan.instance != null) ? EnvMan.instance.GetCurrentEnvironment() : null);
+			return(environment?.m_name);
 		}
 
 		/// <summary>
@@ -207,12 +234,12 @@ namespace VikingVillages
 		/// <returns>True when it does</returns>
 		private static bool EnvironmentIs(params string[] words)
 		{
-			EnvSetup environment = ((EnvMan.instance != null) ? EnvMan.instance.GetCurrentEnvironment() : null);
-			if (environment == null || string.IsNullOrEmpty(environment.m_name))
+			string name = EnvironmentName();
+			if (string.IsNullOrEmpty(name))
 			{
 				return(false);
 			}
-			string name = environment.m_name.ToLowerInvariant();
+			name = name.ToLowerInvariant();
 			foreach (string word in words)
 			{
 				if (name.Contains(word))
