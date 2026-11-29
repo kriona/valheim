@@ -539,7 +539,7 @@ They swing every 1.2 seconds, raising their woodcutting skill, leaving a tree fo
 
 ### Rebuild the Village
 
-A piece of the village that was destroyed is built back, the lowest first, and a house with nothing left standing last, each with one swing - taking as much wood as the piece took to build, whatever it's made of, up to the 20 they carry. A barrel takes a barrel hoop as well, which they take from the chests first, and stays down while the village has none (see [Barrels](LOGIC.md#barrels) in LOGIC.md). The village's training dummy, destroyed, is built back after the pieces that aren't in ruins, where it stood and facing the way it did, for 10 wood (see [Training](LOGIC.md#training) in LOGIC.md).
+A piece of the village that was destroyed is built back, the lowest first, and a house with nothing left standing last, each with one swing - taking as much wood as the piece took to build, whatever it's made of, up to the 20 they carry. A barrel takes a barrel hoop as well, which they take from the chests first, and stays down while the village has none (see [Barrels](LOGIC.md#barrels) in LOGIC.md). A fence section with nothing to hold it up where it stood goes onto the ground under it, the way a farm's are as it's laid out, and one over ground more than 2 meters down isn't built back at all. The village's training dummy, destroyed, is built back after the pieces that aren't in ruins, where it stood and facing the way it did, for 10 wood (see [Training](LOGIC.md#training) in LOGIC.md).
 
 ### Stack the Fire
 

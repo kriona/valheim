@@ -694,12 +694,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Forgets the pieces and standing houses read in the world being left
+		/// Forgets the pieces and standing houses read in the world being left, and the missing pieces written to the log
 		/// </summary>
 		public static void Forget()
 		{
 			cache.Clear();
 			standingCache.Clear();
+			reportedMissing.Clear();
 		}
 
 		/// <summary>
