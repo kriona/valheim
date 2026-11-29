@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using Kriona.Shared;
 using TMPro;
 using UnityEngine;
@@ -70,7 +71,30 @@ namespace CreatureMarker
 		/// <summary>
 		/// How bright a marker is drawn while another marker is drawn over part of it, so the one on top is easy to read
 		/// </summary>
-		private const float CoveredShade = 0.5f;
+		private const float CoveredShade = 0.3f;
+
+		/// <summary>
+		/// A rich text color tag - &lt;color=#RGB&gt;, #RGBA, #RRGGBB or #RRGGBBAA, its value quoted or not, one of
+		/// TextMesh Pro's named colors like &lt;color=red&gt;, or the short &lt;#RRGGBB&gt;
+		/// </summary>
+		private static readonly Regex ColorTag = new Regex("<color=(\"?)(#[0-9A-Fa-f]{3,8}|[A-Za-z]+)\\1>|<(#[0-9A-Fa-f]{3,8})>");
+
+		/// <summary>
+		/// TextMesh Pro's named colors, as #RRGGBB
+		/// </summary>
+		private static readonly Dictionary<string, string> NamedColors = new Dictionary<string, string>
+		{
+			{ "red", "#FF0000" },
+			{ "lightblue", "#ADD8E6" },
+			{ "blue", "#0000FF" },
+			{ "grey", "#808080" },
+			{ "black", "#000000" },
+			{ "green", "#00FF00" },
+			{ "white", "#FFFFFF" },
+			{ "orange", "#FF8000" },
+			{ "purple", "#A020F0" },
+			{ "yellow", "#FFEB04" }
+		};
 
 		/// <summary>
 		/// One creature's, fish's or bird's arrow and name label
@@ -121,6 +145,7 @@ namespace CreatureMarker
 			public bool shownFish;
 			public Color shownColor;
 			public int shownDistance = -2;
+			public bool shownCovered;
 
 			/// <summary>
 			/// The label's text measured in canvas units, when the text is set, since TMP lays the text out again each
@@ -608,6 +633,63 @@ namespace CreatureMarker
 		}
 
 		/// <summary>
+		/// Darkens every color set by a rich text color tag in a text, keeping each color's alpha - the tags take over
+		/// from the label's own color, so darkening the label leaves them as they were
+		/// </summary>
+		/// <param name="text">The text</param>
+		/// <param name="shade">How bright to leave the colors, from 0 to 1</param>
+		/// <returns>The text with each color tag's color darkened, as &lt;color=#RRGGBB&gt; or #RRGGBBAA, and any tag
+		/// it can't read left as it is</returns>
+		internal static string ShadeColorTags(string text, float shade)
+		{
+			if (string.IsNullOrEmpty(text) || text.IndexOf('<') < 0)
+			{
+				return(text);
+			}
+			return(ColorTag.Replace(text, (Match match) =>
+			{
+				string value = (match.Groups[2].Success ? match.Groups[2].Value : match.Groups[3].Value);
+				if (!value.StartsWith("#") && !NamedColors.TryGetValue(value.ToLowerInvariant(), out value))
+				{
+					return(match.Value);
+				}
+				string shaded = ShadeHex(value, shade);
+				return((shaded == null) ? match.Value : "<color=" + shaded + ">");
+			}));
+		}
+
+		/// <summary>
+		/// Darkens a hex color - #RGB, #RGBA, #RRGGBB or #RRGGBBAA - keeping its alpha
+		/// </summary>
+		/// <param name="hex">The color, starting with #</param>
+		/// <param name="shade">How bright to leave the color, from 0 to 1</param>
+		/// <returns>The darkened color as #RRGGBB, or #RRGGBBAA when it had an alpha, or null when it isn't a hex color</returns>
+		private static string ShadeHex(string hex, float shade)
+		{
+			string digits = hex.Substring(1);
+			if (digits.Length == 3 || digits.Length == 4)
+			{
+				string doubled = "";
+				foreach (char digit in digits)
+				{
+					doubled += new string(digit, 2);
+				}
+				digits = doubled;
+			}
+			if (digits.Length != 6 && digits.Length != 8)
+			{
+				return(null);
+			}
+			string result = "#";
+			for (int i = 0; i < 6; i += 2)
+			{
+				int channel = System.Convert.ToInt32(digits.Substring(i, 2), 16);
+				result += Mathf.RoundToInt(channel * shade).ToString("X2");
+			}
+			return(result + digits.Substring(6));
+		}
+
+		/// <summary>
 		/// Sorts the enemy HUD root above the markers' canvas, giving it a canvas of its own, so the game's names, health
 		/// bars and alert icons draw over the markers
 		/// </summary>
@@ -977,7 +1059,7 @@ namespace CreatureMarker
 		/// Sets the label to the name, then the level, then the distance in brackets when there is text before it -
 		/// like "Greydwarf ⭐⭐ (5m)", "Perch[3]" or "5m" - rebuilding the text only when one of them has changed. A name
 		/// of more than one line, like a creature's from another mod with more under its name, gets the level and the
-		/// distance after its first line
+		/// distance after its first line, and the colors in a covered marker's name are darkened along with the marker
 		/// </summary>
 		/// <param name="marker">The marker whose label to set</param>
 		/// <param name="name">The name to show, or null to leave it out</param>
@@ -987,7 +1069,7 @@ namespace CreatureMarker
 		/// <param name="distance">The distance in meters to show, or -1 to leave it out</param>
 		private void SetLabelText(Marker marker, string name, int level, bool fish, Color color, int distance)
 		{
-			if (name == marker.shownName && level == marker.shownLevel && fish == marker.shownFish && color == marker.shownColor && distance == marker.shownDistance)
+			if (name == marker.shownName && level == marker.shownLevel && fish == marker.shownFish && color == marker.shownColor && distance == marker.shownDistance && marker.covered == marker.shownCovered)
 			{
 				return;
 			}
@@ -996,7 +1078,10 @@ namespace CreatureMarker
 			marker.shownFish = fish;
 			marker.shownColor = color;
 			marker.shownDistance = distance;
-			string text = FirstLine(name ?? "", out string rest);
+			marker.shownCovered = marker.covered;
+			// A name's own colors, like a Viking Villages Viking's job under it, are darkened along with the marker
+			string shownName = ((marker.covered && name != null) ? ShadeColorTags(name, CoveredShade) : name);
+			string text = FirstLine(shownName ?? "", out string rest);
 			if (level > 1)
 			{
 				if (fish)

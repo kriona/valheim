@@ -168,6 +168,34 @@ namespace CreatureMarker.Tests
 		}
 
 		/// <summary>
+		/// Checks that a name's color tags are darkened, like a Viking Villages Viking's job and mark, keeping the rest
+		/// of the name and its other tags as they are
+		/// </summary>
+		[Fact]
+		public void ColorTagsInANameAreDarkened()
+		{
+			string name = "Astrid <color=#FFD700>(Merchant)</color>\n<color=#C0C0C0>sleep</color>";
+			Assert.Equal("Astrid <color=#4C4000>(Merchant)</color>\n<color=#3A3A3A>sleep</color>", MarkerHud.ShadeColorTags(name, 0.3f));
+			Assert.Equal("<b>Otkel</b>", MarkerHud.ShadeColorTags("<b>Otkel</b>", 0.3f));
+		}
+
+		/// <summary>
+		/// Checks that short, quoted, alpha and named colors are darkened, keeping their alpha, and that a tag that
+		/// isn't a color is left alone
+		/// </summary>
+		[Fact]
+		public void EveryKindOfColorTagIsDarkened()
+		{
+			Assert.Equal("<color=#808080>a", MarkerHud.ShadeColorTags("<color=#FFF>a", 0.5f));
+			Assert.Equal("<color=#80808088>a", MarkerHud.ShadeColorTags("<color=#FFF8>a", 0.5f));
+			Assert.Equal("<color=#800000>a", MarkerHud.ShadeColorTags("<color=\"#FF0000\">a", 0.5f));
+			Assert.Equal("<color=#00008040>a", MarkerHud.ShadeColorTags("<#0000FF40>a", 0.5f));
+			Assert.Equal("<color=#804000>a", MarkerHud.ShadeColorTags("<color=Orange>a", 0.5f));
+			Assert.Equal("<color=nosuch>a", MarkerHud.ShadeColorTags("<color=nosuch>a", 0.5f));
+			Assert.Equal("<color=#12345>a", MarkerHud.ShadeColorTags("<color=#12345>a", 0.5f));
+		}
+
+		/// <summary>
 		/// Checks that an off-screen label keeps only a name's first line, with its color tags, and a name of one line
 		/// whole
 		/// </summary>
