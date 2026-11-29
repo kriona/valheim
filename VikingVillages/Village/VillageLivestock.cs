@@ -72,11 +72,16 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether the farm at a point is a village still waiting for the vikings it starts with (see Awaiting)
 		/// </summary>
+		/// <remarks>
+		/// The generator stands at the farm's middle, which a pen out toward its fence is too far from to be looked up
+		/// from, so it's found from the farm the point is in
+		/// </remarks>
 		/// <param name="position">The point, like where a pen's spawner stands</param>
 		/// <returns>True when it is</returns>
 		public static bool AwaitsVikings(Vector3 position)
 		{
-			return(Awaiting(VillageRespawn.FindGenerator(position)));
+			Location farm = FarmSpawns.FindFarm(position);
+			return(farm != null && Awaiting(VillageRespawn.FindGenerator(farm.transform.position)));
 		}
 
 		/// <summary>
@@ -154,6 +159,10 @@ namespace VikingVillages
 		/// livestock to fight off enemies (see Guard), or a calm animal to keep close to where it spawned (see
 		/// Livestock.Settle)
 		/// </summary>
+		/// <remarks>
+		/// A hen comes out of its spawner already tame (see Livestock.StartsTamed), so one that isn't livestock yet is
+		/// taken in the same as a wild one, while an animal a player tamed is left theirs
+		/// </remarks>
 		/// <param name="spawned">The animal's ZDO, or ZDOID.None when the spawner has none</param>
 		private static void Tame(ZDOID spawned)
 		{
@@ -167,7 +176,7 @@ namespace VikingVillages
 			{
 				return;
 			}
-			if (animal.IsTamed())
+			if (animal.IsTamed() && (FarmSpawns.IsLivestock(animal) || !Livestock.StartsTamed(animal)))
 			{
 				if (FarmSpawns.IsLivestock(animal))
 				{

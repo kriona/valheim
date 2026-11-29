@@ -195,6 +195,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the game tames an animal as it spawns, the way it does hens
+		/// </summary>
+		/// <param name="animal">The animal</param>
+		/// <returns>True when it does</returns>
+		public static bool StartsTamed(Character animal)
+		{
+			Tameable tameable = animal.GetComponent<Tameable>();
+			return(tameable != null && tameable.m_startsTamed);
+		}
+
+		/// <summary>
 		/// Checks whether an animal is one the village keeps calm, since the game can't tame it
 		/// </summary>
 		/// <param name="prefab">The animal's prefab name</param>

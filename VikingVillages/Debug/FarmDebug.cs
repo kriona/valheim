@@ -169,7 +169,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Describes a pen - its animal, where it stands, its size, its spawners standing out of those it was built with,
-		/// and the animals of its kind inside it, tamed or not
+		/// and the animals of its kind inside it, how many are tamed and how many are the village's livestock
 		/// </summary>
 		/// <param name="pen">The pen</param>
 		/// <returns>The text</returns>
@@ -188,6 +188,7 @@ namespace VikingVillages
 			}
 			int animals = 0;
 			int tamed = 0;
+			int livestock = 0;
 			foreach (Character character in Character.GetAllCharacters())
 			{
 				if (character == null || character.IsDead() || Utils.GetPrefabName(character.gameObject) != pen.Animal || !Inside(character.transform.position, pen, half))
@@ -199,12 +200,16 @@ namespace VikingVillages
 				{
 					tamed++;
 				}
+				if (FarmSpawns.IsLivestock(character))
+				{
+					livestock++;
+				}
 			}
 			StringBuilder text = new StringBuilder();
 			text.Append("Pen: " + pen.Animal + ((kind != null && kind.Calm) ? " (calm, kept while UntameableLivestock is on)" : ""));
 			text.Append("\nAt: " + pen.Center.ToString("F1") + ", turned " + pen.Yaw.ToString("F0") + ", " + (half.x * 2f).ToString("F0") + "x" + (half.y * 2f).ToString("F0") + "m inside its fence");
 			text.Append("\nSpawners: " + spawners + " of " + FarmPens.SpawnerSpots(pen.Animal).Count);
-			text.Append("\nAnimals inside: " + animals + ", " + tamed + " tamed");
+			text.Append("\nAnimals inside: " + animals + ", " + tamed + " tamed, " + livestock + " the village's livestock");
 			return(DebugText.Gray(text.ToString()));
 		}
 

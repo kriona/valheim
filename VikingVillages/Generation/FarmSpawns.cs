@@ -158,6 +158,17 @@ namespace VikingVillages
 		/// <returns>True when it is</returns>
 		public static bool InFarm(Vector3 point)
 		{
+			return(FindFarm(point) != null);
+		}
+
+		/// <summary>
+		/// Finds the abandoned farm a point is inside - within its location's radius, or within its widened fence, which
+		/// reaches past that radius
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <returns>The farm's location, which stands at its middle, or null when the point is in none</returns>
+		internal static Location FindFarm(Vector3 point)
+		{
 			foreach (Location location in Location.s_allLocations)
 			{
 				if (location == null || !Utils.GetPrefabName(location.gameObject).StartsWith(FarmPrefix, System.StringComparison.OrdinalIgnoreCase))
@@ -167,10 +178,10 @@ namespace VikingVillages
 				float radius = Mathf.Max(location.GetMaxRadius(), VillageFarmhouses.FenceRadiusGrown + FenceMargin);
 				if (Utils.DistanceXZ(location.transform.position, point) < radius)
 				{
-					return(true);
+					return(location);
 				}
 			}
-			return(false);
+			return(null);
 		}
 
 		/// <summary>
