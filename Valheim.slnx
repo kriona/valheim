@@ -3,6 +3,7 @@
     <Project Path="Tests/CreatureMarker.Tests/CreatureMarker.Tests.csproj" />
     <Project Path="Tests/FlightOfTheValkyrie.Tests/FlightOfTheValkyrie.Tests.csproj" />
     <Project Path="Tests/LockSigns.Tests/LockSigns.Tests.csproj" />
+    <Project Path="Tests/TorchChores.Tests/TorchChores.Tests.csproj" />
     <Project Path="Tests/Vikings.Tests/Vikings.Tests.csproj" />
     <Project Path="Tests/VikingVillages.Tests/VikingVillages.Tests.csproj" />
     <Project Path="Tests/ZombieApocalypse.Tests/ZombieApocalypse.Tests.csproj" />
@@ -19,6 +20,7 @@
   <Project Path="SnapPoints/SnapPoints.csproj" />
   <Project Path="SwapGear/SwapGear.csproj" />
   <Project Path="TooLow/TooLow.csproj" />
+  <Project Path="TorchChores/TorchChores.csproj" />
   <Project Path="TweakStats/TweakStats.csproj" />
   <Project Path="VikingVillages/VikingVillages.csproj" />
   <Project Path="WeightDisplay/WeightDisplay.csproj" />

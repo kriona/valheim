@@ -1,0 +1,486 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using BepInEx;
+using BepInEx.Configuration;
+using Kriona.Shared;
+using UnityEngine;
+
+namespace TorchChores.Config
+{
+	/// <summary>
+	/// The mod's config file - the fuel chest key, the interval and the range, then one "Prefab = true/false ## Name"
+	/// line for each kind of fire that takes fuel, saying whether fuel chests fill it
+	/// </summary>
+	/// <remarks>
+	/// BepInEx's config format can't hold a line per prefab with its name after it, so the mod keeps its own file. The
+	/// file is read when the plugin starts, read and written back when a world's ZNetScene starts, adding every kind of
+	/// fire the game knows about, including ones other mods add, and read again whenever it is saved. Lines for fires
+	/// that aren't loaded are kept, with the name the file gives them, so their values survive a mod being removed
+	/// for a while
+	///
+	/// Every setting and fire line is also mirrored as an entry in the plugin's BepInEx config, so Configuration
+	/// Manager can list and change them, and a change made there is written to this file
+	/// </remarks>
+	internal static class FuelConfig
+	{
+		private const string FileName = Plugin.PluginGuid + ".cfg";
+		private const string GeneralSection = "1 - General";
+		private const string FiresSection = "2 - Fires";
+
+		private const string FuelChestKeyKey = "Fuel Chest Key";
+		private const string IntervalKey = "Interval";
+		private const string RangeKey = "Range";
+
+		private const KeyCode DefaultFuelChestKey = KeyCode.U;
+		private const float DefaultInterval = 10f;
+		private const float MinInterval = 1f;
+		private const float MaxInterval = 600f;
+		private const float DefaultRange = 0f;
+		private const float MaxRange = 1000f;
+
+		private static readonly string[] header =
+		{
+			"## " + Plugin.PluginName,
+			"## Changes take effect as soon as this file is saved; you don't need to restart Valheim or rejoin the world",
+			"",
+		};
+
+		private static readonly string[] fireHeader =
+		{
+			"",
+			"## Each fire line is: Prefab = true/false ## Name in game",
+			"## true lets fuel chests fill that kind of fire, and false leaves it alone",
+			"",
+		};
+
+		private static readonly string fuelChestKeyNote = "Key to press while looking at a chest to make it a fuel chest or stop it being one, a Unity KeyCode name with any modifiers before it like LeftControl + U, None to turn the key off, default " + DefaultFuelChestKey;
+		private static readonly string intervalNote = "Seconds between each round of filling, from " + MinInterval + " to " + MaxInterval + ", default " + DefaultInterval;
+		private static readonly string rangeNote = "Meters from a fuel chest the fires it fills can be, from 0 (every fire loaded around you) to " + MaxRange + ", default " + DefaultRange;
+
+		/// <summary>
+		/// The key that makes a chest a fuel chest or stops it being one, KeyCode.None for none
+		/// </summary>
+		public static KeyCode FuelChestMainKey { get; private set; } = DefaultFuelChestKey;
+
+		/// <summary>
+		/// The keys held with FuelChestMainKey
+		/// </summary>
+		public static KeyCode[] FuelChestModifiers { get; private set; } = new KeyCode[0];
+
+		/// <summary>
+		/// Seconds between each round of filling
+		/// </summary>
+		public static float Interval { get; private set; } = DefaultInterval;
+
+		/// <summary>
+		/// Meters from a fuel chest the fires it fills can be, 0 for every loaded fire
+		/// </summary>
+		public static float Range { get; private set; } = DefaultRange;
+
+		/// <summary>
+		/// Each fire line's value, by the hash of its prefab name as a fire's ZDO keeps it
+		/// </summary>
+		private static readonly Dictionary<int, bool> fireStates = new Dictionary<int, bool>();
+
+		/// <summary>
+		/// Display name by prefab name for every fire line, as last read
+		/// </summary>
+		private static SortedDictionary<string, string> fireNames = new SortedDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+		/// <summary>
+		/// Each fire line's value by prefab name, as last read
+		/// </summary>
+		private static Dictionary<string, bool> fireLines = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+
+		private static ConfigMirror mirror;
+		private static ConfigEntry<KeyboardShortcut> fuelChestKeyEntry;
+		private static ConfigEntry<float> intervalEntry;
+		private static ConfigEntry<float> rangeEntry;
+
+		/// <summary>
+		/// The entry of each fire line, by prefab name
+		/// </summary>
+		private static readonly Dictionary<string, ConfigEntry<bool>> fireEntries = new Dictionary<string, ConfigEntry<bool>>(StringComparer.OrdinalIgnoreCase);
+
+		/// <summary>
+		/// The config file's full path
+		/// </summary>
+		public static string FilePath => Path.Combine(Paths.ConfigPath, FileName);
+
+		/// <summary>
+		/// The fuel chest key as Configuration Manager and the hover text show it
+		/// </summary>
+		public static KeyboardShortcut FuelChestKey => new KeyboardShortcut(FuelChestMainKey, FuelChestModifiers);
+
+		/// <summary>
+		/// Starts mirroring the file as entries in the plugin's BepInEx config and reads it, without writing it - it's
+		/// written once a world loads and the fires are known
+		/// </summary>
+		/// <param name="file">The plugin's BepInEx config</param>
+		public static void Init(ConfigFile file)
+		{
+			mirror = new ConfigMirror(file, OnEntryChanged);
+			int order = 100;
+			fuelChestKeyEntry = mirror.Bind(GeneralSection, FuelChestKeyKey, new KeyboardShortcut(DefaultFuelChestKey), fuelChestKeyNote, null, order--, null);
+			intervalEntry = mirror.Bind(GeneralSection, IntervalKey, DefaultInterval, intervalNote, new AcceptableValueRange<float>(MinInterval, MaxInterval), order--, null);
+			rangeEntry = mirror.Bind(GeneralSection, RangeKey, DefaultRange, rangeNote, new AcceptableValueRange<float>(0f, MaxRange), order--, null);
+			Reload();
+		}
+
+		/// <summary>
+		/// Whether fuel chests fill a kind of fire
+		/// </summary>
+		/// <param name="prefabHash">The hash of the fire's prefab name, as its ZDO keeps it</param>
+		/// <returns>The kind's line, or true when the file has no line for it</returns>
+		public static bool ShouldFill(int prefabHash)
+		{
+			return(!fireStates.TryGetValue(prefabHash, out bool state) || state);
+		}
+
+		/// <summary>
+		/// Reads the config file again once it has been saved, without writing it back
+		/// </summary>
+		/// <remarks>
+		/// The file can be shared - by a dedicated server and the game whose config folder it links to, say - and a
+		/// reload that wrote its own version back could have the other copy read it and write its own in turn, over and
+		/// over. The file gets any new fires the next time a world loads
+		/// </remarks>
+		public static void Reload()
+		{
+			if (ZNetScene.instance != null)
+			{
+				Load(ZNetScene.instance, false);
+			}
+			else
+			{
+				Load(null, false);
+			}
+		}
+
+		/// <summary>
+		/// Reads the config file, adds a line for every kind of fire the scene's prefabs have that it doesn't list yet
+		/// and writes it back
+		/// </summary>
+		/// <param name="scene">The scene holding the prefab list</param>
+		public static void Load(ZNetScene scene)
+		{
+			Load(scene, true);
+		}
+
+		/// <summary>
+		/// Reads the config file and the kinds of fire in the scene's prefabs, writing it back when asked
+		/// </summary>
+		/// <param name="scene">The scene holding the prefab list, or null to take the fire lines from the file alone</param>
+		/// <param name="write">Whether to write the file back with what was added</param>
+		private static void Load(ZNetScene scene, bool write)
+		{
+			Dictionary<string, string> values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+			Dictionary<string, string> notes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+			string path = FilePath;
+			try
+			{
+				if (File.Exists(path))
+				{
+					ConfigText.Read(File.ReadAllLines(path), values, notes);
+				}
+			}
+			catch (IOException e)
+			{
+				Plugin.Log.LogWarning("Couldn't read " + path + ": " + e.Message);
+				return;
+			}
+			LoadSettings(values);
+			SortedDictionary<string, string> names = new SortedDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+			if (scene != null)
+			{
+				foreach (GameObject prefab in scene.m_prefabs)
+				{
+					string name = GetFireName(prefab);
+					if (name != null)
+					{
+						names[prefab.name] = name;
+					}
+				}
+			}
+			foreach (string key in values.Keys)
+			{
+				if (!IsSettingKey(key) && !names.ContainsKey(key))
+				{
+					names[key] = (notes.TryGetValue(key, out string note) ? note : "");
+				}
+			}
+			Dictionary<string, bool> lines = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+			foreach (string key in names.Keys)
+			{
+				lines[key] = GetFireLine(values, key);
+			}
+			SetFires(names, lines);
+			if (write)
+			{
+				Write();
+			}
+			SyncEntries();
+		}
+
+		/// <summary>
+		/// Takes the fuel chest key, the interval and the range from the file, keeping the default of any that's
+		/// missing or can't be read
+		/// </summary>
+		/// <param name="values">Value text by key, as read from the file</param>
+		private static void LoadSettings(Dictionary<string, string> values)
+		{
+			KeyCode mainKey = DefaultFuelChestKey;
+			KeyCode[] modifiers = new KeyCode[0];
+			if (values.TryGetValue(FuelChestKeyKey, out string keyText) && !ConfigText.TryParseKey(keyText, out mainKey, out modifiers))
+			{
+				Plugin.Log.LogWarning("Couldn't read " + FuelChestKeyKey + " = " + keyText + ", using " + DefaultFuelChestKey);
+				mainKey = DefaultFuelChestKey;
+				modifiers = new KeyCode[0];
+			}
+			FuelChestMainKey = mainKey;
+			FuelChestModifiers = modifiers;
+			Interval = ReadFloat(values, IntervalKey, DefaultInterval, MinInterval, MaxInterval);
+			Range = ReadFloat(values, RangeKey, DefaultRange, 0f, MaxRange);
+		}
+
+		/// <summary>
+		/// Reads a number setting, keeping it within its range
+		/// </summary>
+		/// <param name="values">Value text by key, as read from the file</param>
+		/// <param name="key">The setting's key</param>
+		/// <param name="defaultValue">The setting's default, used when it's missing or can't be read</param>
+		/// <param name="min">The lowest it can be</param>
+		/// <param name="max">The highest it can be</param>
+		/// <returns>The setting's value</returns>
+		private static float ReadFloat(Dictionary<string, string> values, string key, float defaultValue, float min, float max)
+		{
+			if (!values.TryGetValue(key, out string text))
+			{
+				return(defaultValue);
+			}
+			if (!ConfigText.TryParseFloat(text, min, max, out float value))
+			{
+				Plugin.Log.LogWarning("Couldn't read " + key + " = " + text + ", using " + ConfigText.FormatFloat(defaultValue));
+				return(defaultValue);
+			}
+			return(value);
+		}
+
+		/// <summary>
+		/// The value of a fire's line, or true when the file has no line for it
+		/// </summary>
+		/// <param name="values">Value text by key, as read from the file</param>
+		/// <param name="key">The fire's prefab name</param>
+		/// <returns>Whether fuel chests fill it</returns>
+		private static bool GetFireLine(Dictionary<string, string> values, string key)
+		{
+			if (!values.TryGetValue(key, out string text))
+			{
+				return(true);
+			}
+			if (!ConfigText.TryParseBool(text, out bool value))
+			{
+				Plugin.Log.LogWarning("Couldn't read " + key + " = " + text + ", using true");
+				return(true);
+			}
+			return(value);
+		}
+
+		/// <summary>
+		/// Whether a key in the file is one of the settings rather than a fire line
+		/// </summary>
+		/// <param name="key">The key</param>
+		/// <returns>True for a setting's key</returns>
+		private static bool IsSettingKey(string key)
+		{
+			return(key.Equals(FuelChestKeyKey, StringComparison.OrdinalIgnoreCase) || key.Equals(IntervalKey, StringComparison.OrdinalIgnoreCase) || key.Equals(RangeKey, StringComparison.OrdinalIgnoreCase));
+		}
+
+		/// <summary>
+		/// The name in game of the fire on a prefab, when it's a fire that takes fuel
+		/// </summary>
+		/// <param name="prefab">A prefab from the scene</param>
+		/// <returns>The name, or null when the prefab has no fire that takes fuel</returns>
+		private static string GetFireName(GameObject prefab)
+		{
+			if (prefab == null)
+			{
+				return(null);
+			}
+			Fireplace fire = prefab.GetComponentInChildren<Fireplace>(true);
+			if (fire == null || !Fuel.Refuel.TakesFuel(fire))
+			{
+				return(null);
+			}
+			Piece piece = prefab.GetComponent<Piece>();
+			string token = ((piece != null) ? piece.m_name : fire.m_name);
+			return(ConfigText.Clean((Localization.instance != null) ? Localization.instance.Localize(token) : token));
+		}
+
+		/// <summary>
+		/// Takes the fire lines into the values used for filling
+		/// </summary>
+		/// <param name="names">Display name by prefab name</param>
+		/// <param name="lines">Value by prefab name</param>
+		private static void SetFires(SortedDictionary<string, string> names, Dictionary<string, bool> lines)
+		{
+			fireNames = names;
+			fireLines = lines;
+			fireStates.Clear();
+			foreach (KeyValuePair<string, bool> line in lines)
+			{
+				fireStates[line.Key.GetStableHashCode()] = line.Value;
+			}
+		}
+
+		/// <summary>
+		/// Gives the entries the values just read, binding entries for new fire lines and removing those of lines that
+		/// are gone, without writing the file
+		/// </summary>
+		private static void SyncEntries()
+		{
+			if (mirror == null)
+			{
+				return;
+			}
+			mirror.Sync(() =>
+			{
+				fuelChestKeyEntry.Value = FuelChestKey;
+				intervalEntry.Value = Interval;
+				rangeEntry.Value = Range;
+				HashSet<string> listed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+				foreach (KeyValuePair<string, string> fire in fireNames)
+				{
+					if (SetFireEntry(fire.Key, fire.Value, fireLines[fire.Key]))
+					{
+						listed.Add(fire.Key);
+					}
+				}
+				List<string> gone = new List<string>();
+				foreach (KeyValuePair<string, ConfigEntry<bool>> entry in fireEntries)
+				{
+					if (!listed.Contains(entry.Key))
+					{
+						mirror.Remove(entry.Value);
+						gone.Add(entry.Key);
+					}
+				}
+				foreach (string key in gone)
+				{
+					fireEntries.Remove(key);
+				}
+			});
+		}
+
+		/// <summary>
+		/// Gives a fire line's entry its value and name, binding it the first time
+		/// </summary>
+		/// <param name="key">The fire's prefab name</param>
+		/// <param name="displayName">The name in game, or blank when it isn't known</param>
+		/// <param name="value">The line's value</param>
+		/// <returns>Whether the line has an entry</returns>
+		private static bool SetFireEntry(string key, string displayName, bool value)
+		{
+			string entryName = StateEntries.GetEntryName(key, displayName);
+			if (!fireEntries.TryGetValue(key, out ConfigEntry<bool> entry))
+			{
+				try
+				{
+					entry = mirror.Bind(FiresSection, key, true, "Prefab " + key + " - true lets fuel chests fill it, and false leaves it alone", null, null, entryName);
+				}
+				catch (ArgumentException)
+				{
+					// A modded prefab's name might hold a character BepInEx doesn't allow in a key
+					return(false);
+				}
+				fireEntries[key] = entry;
+			}
+			else
+			{
+				ConfigMirror.SetDisplayName(entry, entryName);
+			}
+			entry.Value = value;
+			return(true);
+		}
+
+		/// <summary>
+		/// Takes the values of the entries after one is changed in Configuration Manager and writes them to the file
+		/// </summary>
+		private static void OnEntryChanged()
+		{
+			KeyboardShortcut shortcut = fuelChestKeyEntry.Value;
+			FuelChestMainKey = shortcut.MainKey;
+			FuelChestModifiers = new List<KeyCode>(shortcut.Modifiers).ToArray();
+			Interval = Mathf.Clamp(intervalEntry.Value, MinInterval, MaxInterval);
+			Range = Mathf.Clamp(rangeEntry.Value, 0f, MaxRange);
+			Dictionary<string, bool> lines = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+			foreach (string key in fireNames.Keys)
+			{
+				lines[key] = (fireEntries.TryGetValue(key, out ConfigEntry<bool> entry) ? entry.Value : fireLines[key]);
+			}
+			SetFires(fireNames, lines);
+			Write();
+			Plugin.Watcher?.Remember();
+		}
+
+		/// <summary>
+		/// Writes the settings and one line per fire, leaving the file untouched when nothing has changed
+		/// </summary>
+		private static void Write()
+		{
+			string path = FilePath;
+			string contents = Build(ConfigText.FormatKey(FuelChestMainKey, FuelChestModifiers), Interval, Range, fireNames, fireLines);
+			try
+			{
+				if (File.Exists(path) && File.ReadAllText(path) == contents)
+				{
+					return;
+				}
+				File.WriteAllText(path, contents);
+			}
+			catch (IOException e)
+			{
+				Plugin.Log.LogWarning("Couldn't write " + path + ": " + e.Message);
+			}
+		}
+
+		/// <summary>
+		/// Builds the file's contents
+		/// </summary>
+		/// <param name="keyText">The fuel chest key as the file writes it</param>
+		/// <param name="interval">Seconds between each round of filling</param>
+		/// <param name="range">Meters from a fuel chest the fires it fills can be</param>
+		/// <param name="names">Display name by prefab name, blank for a fire with no known name</param>
+		/// <param name="lines">Value by prefab name</param>
+		/// <returns>The contents, with CRLF line endings</returns>
+		internal static string Build(string keyText, float interval, float range, SortedDictionary<string, string> names, Dictionary<string, bool> lines)
+		{
+			StringBuilder builder = new StringBuilder();
+			AppendLines(builder, header);
+			ConfigText.AppendLine(builder, FuelChestKeyKey, keyText, fuelChestKeyNote);
+			ConfigText.AppendLine(builder, IntervalKey, ConfigText.FormatFloat(interval), intervalNote);
+			ConfigText.AppendLine(builder, RangeKey, ConfigText.FormatFloat(range), rangeNote);
+			AppendLines(builder, fireHeader);
+			foreach (KeyValuePair<string, string> fire in names)
+			{
+				ConfigText.AppendLine(builder, fire.Key, (lines[fire.Key] ? "true" : "false"), fire.Value);
+			}
+			return(builder.ToString());
+		}
+
+		/// <summary>
+		/// Appends each line followed by CRLF
+		/// </summary>
+		/// <param name="builder">The file contents being built</param>
+		/// <param name="lines">The lines to append</param>
+		private static void AppendLines(StringBuilder builder, string[] lines)
+		{
+			foreach (string line in lines)
+			{
+				builder.Append(line).Append("\r\n");
+			}
+		}
+	}
+}
