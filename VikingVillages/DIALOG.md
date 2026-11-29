@@ -504,6 +504,28 @@ When two Vikings talk, they take turns saying the lines of one talk, starting wi
 | Hunting eyeless ones, by a Viking who went | "The eyeless ones came up out of the snow, {name}. {with} was ready."<br>"And their claws?"<br>"Long enough to dig a cellar." | PC, NPC |
 | Hunting eyeless ones, by a Viking who went | "They knew where we were the whole time, {name}."<br>"But you came home anyway." | PC, NPC |
 
+## Puns
+
+Each village's joker - one of its Vikings, never an Elsa or an Anna (see [Talk](JOBS.md#talk) in JOBS.md) - makes half the talks they start one of these, unless the talk is about a newcomer, a quest, a fight in the night or the village sharing a name with one of them. Like other talks, the two take turns, each line under the speaker's health bar for 6 seconds, {name} being the Viking spoken to, left out with the comma beside it when they have none.
+
+| Lines, in turn | Who |
+|---|---|
+| "Why don't skeletons fight in the Black Forest, {name}?"<br>"Why?"<br>"They haven't got the guts."<br>"I walked right into that." | PC, NPC |
+| "I tried to catch some fog this morning, {name}."<br>"And?"<br>"Mist."<br>"Go to bed." | PC, NPC |
+| "What's a draugr's least favorite room, {name}?"<br>"Go on."<br>"The living room."<br>"...I'll allow it." | PC, NPC |
+| "What do you call a boar that's been to the Ashlands, {name}?"<br>"What?"<br>"Bacon."<br>"Now I'm hungry and annoyed." | PC, NPC |
+| "Why do seekers make terrible friends, {name}?"<br>"Why?"<br>"They're always bugging you."<br>"So are you." | PC, NPC |
+| "What did the wolf say when it stubbed its toe, {name}?"<br>"What?"<br>"Owwwooo."<br>"Never do that again." | PC, NPC |
+| "Why is Moder never stressed, {name}?"<br>"Why?"<br>"She just chills."<br>"Ice joke. Terrible, but ice." | PC, NPC |
+| "What do you call a Dvergr who's lost their lantern, {name}?"<br>"What?"<br>"Mist-placed."<br>"Don't let the Dvergr hear that." | PC, NPC |
+| "How do Vikings send secret messages, {name}?"<br>"How?"<br>"Norse code."<br>"That's the worst one yet." | PC, NPC |
+| "Why did copper and tin get married, {name}?"<br>"Why?"<br>"They made the perfect alloy."<br>"Ally. I get it. I wish I didn't." | PC, NPC |
+| "Why was the torch so sad, {name}?"<br>"Why?"<br>"It was feeling put out."<br>"Go put yourself out." | PC, NPC |
+| "Why did someone climb onto the roof of the mead hall, {name}?"<br>"Why?"<br>"Heard the drinks were on the house."<br>"Get down from there." | PC, NPC |
+| "Why did the smith get thrown out of the forge, {name}?"<br>"Why?"<br>"Kept making forge-ries."<br>"Get out of my sight." | PC, NPC |
+| "Why can't you trust a Viking with a map, {name}?"<br>"Why?"<br>"They always head Norse."<br>"Not even close." | PC, NPC |
+| "Time flies like an arrow. Fruit flies like a banana."<br>"...like a banana?"<br>"Yeah. A fruit fly loves a banana."<br>"Ugh. I'm going to need more mead." | PC, NPC |
+
 ## Fireside Stories
 
 Each evening, and each time you rest at the fire by day, a Viking tells a story to the others at the fire once 3 of them are there (see [Tell a Story](JOBS.md#tell-a-story) in JOBS.md) - a line at a time under their health bar, each showing for 7 seconds, 7.5 seconds apart. Once it's over, 1 to 3 of those listening each say a comment, 6.5 seconds apart and 6 seconds each - 75% of the time one of the story's own and otherwise one said after any story, never one already said on it. {village} is the village's name, or "this village" when it has none. A comment marked * is only said by PC Vikings.

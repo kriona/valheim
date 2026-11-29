@@ -676,6 +676,8 @@ A Viking from a harder biome than the village's, by the gear they came with, is 
 
 They pick a Viking at random within 30 meters who's strolling or standing about, who stops to talk, and both walk to within 1.8 meters for 10-30 seconds - counting from when they set out. They take turns of 3-6 seconds, each with a line, gesturing at three in ten of them, about a newcomer, a quest one of them came back from or is out, or anything else - the time of day, the weather, a fight in the last 5 minutes, being hurt, their beards, the village and its dead, what's in the chests, the village their portal leads to. See [DIALOG.md](DIALOG.md).
 
+Each village has one joker, picked at random from its Vikings by the client running the village - never one named Elsa or Anna. Half the talks the joker starts, when they aren't about a newcomer, a quest, a fight in the night or the village sharing a name with one of them, are one of their bad puns (see [Puns](DIALOG.md#puns) in DIALOG.md). The joker stays the joker through world loads, renames and trips away, and the village picks another once they die or join another village.
+
 In the rain, they look for one standing under a roof first, or else take the other inside their own house to talk, clear of its doors, with 30 seconds to get there. With no house, they don't talk in the rain.
 
 ### Pet a Boar

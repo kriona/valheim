@@ -336,19 +336,21 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Notes a PC viking as belonging to a village, calling one of its houses home - one joining it is off the road
-		/// and no longer leaving the village it left, and is new to the village unless it's one of those the village
-		/// starts with, which all come at once as it's set up (see VillageNewcomers)
+		/// Notes a PC viking as belonging to a village, calling one of its houses home - one joining it is off the road,
+		/// no longer leaving the village it left nor that village's joker (see VillageJoker), and is new to the village
+		/// unless it's one of those the village starts with, which all come at once as it's set up (see VillageNewcomers)
 		/// </summary>
 		/// <param name="viking">The viking's ZDO, owned by this client</param>
 		/// <param name="house">The house it calls home</param>
 		public void Adopt(ZDO viking, VillagePaths.House house)
 		{
-			bool joining = (Utils.DistanceXZ(viking.GetVec3(VillageKey, Vector3.zero), Farm) > FarmReach);
+			Vector3 from = viking.GetVec3(VillageKey, Vector3.zero);
+			bool joining = (Utils.DistanceXZ(from, Farm) > FarmReach);
 			viking.Set(VillageKey, Farm);
 			viking.Set(HomeKey, house.Center);
 			if (joining)
 			{
+				VillageJoker.Joining(viking, from);
 				VillageTravel.Clear(viking);
 				if (viking.GetBool(VillageFounding.LeavingKey))
 				{
