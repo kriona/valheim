@@ -5,7 +5,7 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// Lays a village's fields as its paths are laid - leveling and tilling each plot's ground, fencing it with stone
-	/// around a roundpole gate facing the farm's middle and planting every spot of its beds - and tells the vikings what
+	/// around a gate facing the farm's middle and planting every spot of its beds - and tells the vikings what
 	/// stands at each spot as they tend them (see VillageLife.FarmJob) - and levels and fences its pens the same way
 	/// (see FarmPens)
 	/// </summary>
@@ -16,14 +16,16 @@ namespace VikingVillages
 	internal static class FarmFields
 	{
 		/// <summary>
-		/// The fence and gate a field is built with
+		/// The fence a field is built with, and the gate of a field or pen - the roundpole gate, or the iron gate in the
+		/// Ashlands
 		/// </summary>
 		internal const string FencePrefab = "stone_fence";
 		internal const string GatePrefab = "wood_fence_gate";
+		internal const string AshlandsGatePrefab = "stave_gate";
 
 		/// <summary>
-		/// How far above the ground a gate's middle stands, and how far its middle is off its hinge side, in meters, so
-		/// it sits in its section of fence
+		/// How far above the ground the roundpole gate's middle stands, and how far its middle is off its hinge side, in
+		/// meters, so it sits in its section of fence - the iron gate stands on the ground, centered
 		/// </summary>
 		private const float GateLift = 1f;
 		private const float GateShift = 0.2f;
@@ -207,12 +209,13 @@ namespace VikingVillages
 			}
 			int planted = 0;
 			int sections = 0;
+			int biome = VillageCooking.BiomeAt(farm);
 			foreach (FarmPlots.Plot plot in plots)
 			{
 				Vector2 half = FarmPlots.FenceHalf(plot.Beds.Count);
 				plot.Center.y = LevelHeight(plot.Center, plot.Yaw, half);
 				Level(plot.Center, plot.Yaw, half, true);
-				sections += BuildFence(plot.Center, plot.Yaw, half, FencePrefab, 0f);
+				sections += BuildFence(plot.Center, plot.Yaw, half, FencePrefab, 0f, biome);
 				foreach (FarmPlots.Spot spot in FarmPlots.Spots(plot))
 				{
 					if (Plant(spot) != null)
@@ -272,18 +275,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Puts up the fence of a field or pen, with its roundpole gate on the side facing the farm's middle
+		/// Puts up the fence of a field or pen, with its gate on the side facing the farm's middle - a roundpole gate, or
+		/// an iron gate in the Ashlands
 		/// </summary>
 		/// <param name="center">Its middle, at the height it's leveled at</param>
 		/// <param name="yaw">Which way it's turned, in degrees</param>
 		/// <param name="half">Half its size inside its fence, across and along it, in meters</param>
 		/// <param name="fencePrefab">The fence it's built with</param>
 		/// <param name="shift">How far the fence's middle is off the middle of its length, in meters</param>
+		/// <param name="biome">The village's biome, by VikingGear's order, which picks its gate</param>
 		/// <returns>How many sections it put up</returns>
-		internal static int BuildFence(Vector3 center, float yaw, Vector2 half, string fencePrefab, float shift)
+		internal static int BuildFence(Vector3 center, float yaw, Vector2 half, string fencePrefab, float shift, int biome)
 		{
 			GameObject fence = ZNetScene.instance.GetPrefab(fencePrefab);
-			GameObject gate = ZNetScene.instance.GetPrefab(GatePrefab);
+			bool ashlands = (biome == ResourceBook.AshLands);
+			GameObject gate = ZNetScene.instance.GetPrefab(ashlands ? AshlandsGatePrefab : GatePrefab);
+			float gateShift = (ashlands ? 0f : GateShift);
+			float gateLift = (ashlands ? 0f : GateLift);
 			if (fence == null)
 			{
 				Plugin.Log.LogWarning("Couldn't find the " + fencePrefab + " prefab to fence a village's field or pen");
@@ -297,7 +305,7 @@ namespace VikingVillages
 				GameObject instance;
 				if (section.Gate && gate != null)
 				{
-					instance = Object.Instantiate(gate, at + facing * Vector3.right * GateShift + Vector3.up * GateLift, facing);
+					instance = Object.Instantiate(gate, at + facing * Vector3.right * gateShift + Vector3.up * gateLift, facing);
 				}
 				else
 				{

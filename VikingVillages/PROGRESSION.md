@@ -494,7 +494,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - A level 3 workbench, a level 4 forge, and any black forge or galdr table its houses came with upgraded to level 4 and level 2
 - Starts with 10 cooked Asksvin meat, 10 cooked volture meat, 2 black metal pickaxes and a butcher knife
 - Grows vineberries on a stone-fenced field, and the easier biomes' crops its meals need, starting with a cultivator and 10 of what each is planted with
-- Keeps Asksvin in a big stone-fenced pen and hens in a roundpole pen, and the easier biomes' animals its meals need
+- Keeps Asksvin in a big stone-fenced pen and hens in a roundpole pen, and the easier biomes' animals its meals need - its fields and pens closed with iron gates rather than roundpole ones
 - Barrels outside its houses, holding its wood, stone and resin
 - Half the time, a training circle with a training dummy
 - Iron cooking stations, a cauldron with 5 extensions, and no cart

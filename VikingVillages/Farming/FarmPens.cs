@@ -6,7 +6,7 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// A village's pens for its livestock - one for each animal it keeps (see Livestock.Wanted), fenced with roundpole
-	/// fence, or with stone for lox and Asksvin, around a roundpole gate facing the farm's middle, with two spawners
+	/// fence, or with stone for lox and Asksvin, around a gate facing the farm's middle (see FarmFields.BuildFence), with two spawners
 	/// inside that bring the animals back the way the game's pens bring back their boars. They take the place of the
 	/// game's own pens, planned as the farm is generated, out toward its fence, and built along with its paths
 	/// </summary>
@@ -252,13 +252,14 @@ namespace VikingVillages
 				return;
 			}
 			GameObject spawner = ZNetScene.instance.GetPrefab(Livestock.SpawnerPrefab);
+			int biome = VillageCooking.BiomeAt(farm);
 			foreach (Pen pen in pens)
 			{
 				Vector2 half = Half(pen.Animal);
 				pen.Center.y = FarmFields.LevelHeight(pen.Center, pen.Yaw, half);
 				FarmFields.Level(pen.Center, pen.Yaw, half, false);
 				Livestock.Animal animal = Livestock.Find(pen.Animal);
-				FarmFields.BuildFence(pen.Center, pen.Yaw, half, (animal != null && animal.Stone) ? FarmFields.FencePrefab : WoodFencePrefab, (animal != null && animal.Stone) ? 0f : WoodFenceShift);
+				FarmFields.BuildFence(pen.Center, pen.Yaw, half, (animal != null && animal.Stone) ? FarmFields.FencePrefab : WoodFencePrefab, (animal != null && animal.Stone) ? 0f : WoodFenceShift, biome);
 				if (spawner == null)
 				{
 					continue;
