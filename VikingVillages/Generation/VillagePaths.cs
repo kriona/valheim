@@ -172,7 +172,18 @@ namespace VikingVillages
 		private const float FlatBlur = 10f;
 		private const float FlatMeanPull = 0.4f;
 		private const float FlatStrength = 0.85f;
-		private const float MaxFlatten = 3f;
+		internal const float MaxFlatten = 3f;
+
+		/// <summary>
+		/// Checks whether a village of a biome has its ground raised out of the water as it's laid (see
+		/// Grid.RaiseOutOfWater) - one of the Swamp, or the Plains, which can stand by the sea
+		/// </summary>
+		/// <param name="biome">The village's biome</param>
+		/// <returns>True when it does</returns>
+		internal static bool RaisesGround(Heightmap.Biome biome)
+		{
+			return(biome == Heightmap.Biome.Swamp || biome == Heightmap.Biome.Plains);
+		}
 
 		/// <summary>
 		/// How far above the water flattening leaves the ground it lowers, and raises a swamp village's ground to, so it
@@ -585,7 +596,7 @@ namespace VikingVillages
 			// A village of the Swamp, or the Plains by the sea, can stand in the water, so its ground is raised out of it
 			// before the paths are found - ground that's already dry is left as it is
 			Heightmap.Biome biome = VillageCooking.GameBiomeAt(farm);
-			int raised = ((biome == Heightmap.Biome.Swamp || biome == Heightmap.Biome.Plains) ? grid.RaiseOutOfWater(farm, houses, blockers) : 0);
+			int raised = (RaisesGround(biome) ? grid.RaiseOutOfWater(farm, houses, blockers) : 0);
 			if (raised > 0)
 			{
 				Plugin.Log.LogInfo("Raised " + raised + " cells of the ground of the village at " + farm.ToString("F0") + " in the " + biome + " out of the water");

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Kriona.Vikings;
 using UnityEngine;
 
 namespace VikingVillages.Tests
@@ -273,6 +274,20 @@ namespace VikingVillages.Tests
 			FarmLayout.Footprint a = Footprint(0f, 0f, 6f, 3f, 20f);
 			FarmLayout.Footprint b = Footprint(4f, 2f, 3f, 5f, 75f);
 			Assert.Equal(FarmLayout.Overlaps(a, b), FarmLayout.Overlaps(b, a));
+		}
+
+		/// <summary>
+		/// Checks that farms of the Meadows and Black Forest keep their woodpiles, and those of the Swamp and after leave
+		/// them out
+		/// </summary>
+		[Fact]
+		public void WoodpilesAreLeftOutFromTheSwampOn()
+		{
+			Assert.False(FarmLayout.LeavesOutWoodpiles(VikingGear.IndexOf(Heightmap.Biome.Meadows)));
+			Assert.False(FarmLayout.LeavesOutWoodpiles(VikingGear.IndexOf(Heightmap.Biome.BlackForest)));
+			Assert.True(FarmLayout.LeavesOutWoodpiles(VikingGear.IndexOf(Heightmap.Biome.Swamp)));
+			Assert.True(FarmLayout.LeavesOutWoodpiles(VikingGear.IndexOf(Heightmap.Biome.Plains)));
+			Assert.True(FarmLayout.LeavesOutWoodpiles(VikingGear.IndexOf(Heightmap.Biome.AshLands)));
 		}
 	}
 }

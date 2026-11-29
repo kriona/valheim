@@ -436,6 +436,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Starts with 10 deer stew, 10 cooked fish and 2 bronze pickaxes
 - Grows turnips in stone-fenced fields, and the carrots its meals need, starting with a cultivator and 10 of what each is planted with
 - Keeps boars in a roundpole pen, having no animals of its own
+- No woodpiles on its farm, leaving the room to its fields and pens
 - Barrels outside its houses, holding its wood, stone and resin
 - Half the time, a training circle with a training dummy
 - Iron cooking stations, a cauldron with a spice rack, and a cart
@@ -451,6 +452,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Starts with 10 sausages, 10 onion soup, 2 iron pickaxes and a butcher knife
 - Grows onions in stone-fenced fields, and the easier biomes' crops its meals need, starting with a cultivator and 10 of what each is planted with
 - Keeps wolves in a roundpole pen, and the easier biomes' animals its meals need
+- No woodpiles on its farm, leaving the room to its fields and pens
 - Barrels outside its houses, holding its wood, stone and resin
 - Half the time, a training circle with a training dummy
 - Iron cooking stations, a cauldron with 2 extensions, and a cart
@@ -465,6 +467,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Starts with 10 cooked lox meat, 10 bread, 2 iron pickaxes and a butcher knife
 - Grows barley and flax in stone-fenced fields, and the easier biomes' crops its meals need, starting with a cultivator and 10 of what each is planted with
 - Keeps lox in a big stone-fenced pen and hens in a roundpole pen, and the easier biomes' animals its meals need
+- No woodpiles on its farm, leaving the room to its fields and pens
 - Barrels outside its houses, holding its wood, stone and resin
 - Half the time, a training circle with a training dummy
 - Iron cooking stations, a cauldron with 3 extensions, and a cart
@@ -480,6 +483,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Starts with 10 cooked hare meat, 10 cooked bug meat, 2 black metal pickaxes and a butcher knife
 - Grows jotun puffs and magecaps in stone-fenced fields, and the easier biomes' crops its meals need, starting with a cultivator and 10 of what each is planted with
 - Keeps hens in a roundpole pen, for their eggs and meat, hares in another while the `UntameableLivestock` setting is on, and the easier biomes' animals its meals need
+- No woodpiles on its farm, leaving the room to its fields and pens
 - Barrels outside its houses, holding its wood, stone and resin
 - Half the time, a training circle with a training dummy
 - Iron cooking stations, a cauldron with 4 extensions, and a cart
@@ -495,6 +499,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Starts with 10 cooked Asksvin meat, 10 cooked volture meat, 2 black metal pickaxes and a butcher knife
 - Grows vineberries on a stone-fenced field, and the easier biomes' crops its meals need, starting with a cultivator and 10 of what each is planted with
 - Keeps Asksvin in a big stone-fenced pen and hens in a roundpole pen, and the easier biomes' animals its meals need - its fields and pens closed with iron gates rather than roundpole ones
+- No woodpiles on its farm, leaving the room to its fields and pens
 - Barrels outside its houses, holding its wood, stone and resin
 - Half the time, a training circle with a training dummy
 - Iron cooking stations, a cauldron with 5 extensions, and no cart
@@ -511,6 +516,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Starts with 10 cooked moose meat, 10 cooked seal blubber, 2 black metal pickaxes and a butcher knife
 - Grows kale, oats and poteitr in stone-fenced fields, and the easier biomes' crops its meals need, starting with a cultivator and 10 of what each is planted with
 - Keeps moose in a big roundpole pen and hens in a roundpole pen, seals in a pen by the water while the `UntameableLivestock` setting is on, and the easier biomes' animals its meals need
+- No woodpiles on its farm, leaving the room to its fields and pens
 - Barrels outside its houses, holding its wood, stone and resin
 - Half the time, a training circle with a training dummy
 - Iron cooking stations, a cauldron with all 6 extensions, and a cart
@@ -614,7 +620,8 @@ A village keeps a pen for every animal of its own biome, and an easier biome's o
 
 | Feature | Biomes |
 | --- | --- |
-| Ground raised out of the water | Swamp, Plains |
+| Ground raised out of the water, with fields and pens taking ground as much as 3 meters under it | Swamp, Plains |
+| No woodpiles, leaving their room to the fields and pens | Swamp on |
 | Grausten bridges | Ashlands, Deep North |
 | Standing wood torches by the doors and along the paths, fueled with resin | Meadows, Black Forest, Swamp, Mountains, Plains |
 | Standing iron torches by the doors and along the paths, fueled with resin | Ashlands, Deep North |

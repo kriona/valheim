@@ -240,5 +240,16 @@ namespace VikingVillages.Tests
 			Assert.Null(FarmFields.PlotAt(plots, FarmPlots.ToWorld(plot, new Vector2(5f, 0f))));
 			Assert.Null(FarmFields.PlotAt(plots, FarmPlots.ToWorld(plot, new Vector2(0f, 9f))));
 		}
+
+		/// <summary>
+		/// Checks that a field's ground has to stand clear of the water, unless its village's ground is raised out of the
+		/// water, when it can be as far under it as the raising lifts it
+		/// </summary>
+		[Fact]
+		public void RaisedVillagesTakeFieldsByTheWater()
+		{
+			Assert.Equal(30f + FarmPlots.WaterClearance, FarmPlots.LowestGround(30f, false), 4);
+			Assert.Equal(30f + FarmPlots.WaterClearance - VillagePaths.MaxFlatten, FarmPlots.LowestGround(30f, true), 4);
+		}
 	}
 }

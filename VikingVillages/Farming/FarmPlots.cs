@@ -56,7 +56,7 @@ namespace VikingVillages
 		/// </summary>
 		private const int TriesPerPlot = 60;
 		private const float PlazaMargin = 6f;
-		private const float MaxUnevenness = 1.5f;
+		private const float MaxUnevenness = 3f;
 
 		/// <summary>
 		/// How much more ground a farm takes in for its plots than they cover, for the room to place them among its rooms
@@ -64,9 +64,10 @@ namespace VikingVillages
 		internal const float AreaSlack = 1.3f;
 
 		/// <summary>
-		/// How far above the water a plot's ground has to be, in meters
+		/// How far above the water a plot's ground has to be, in meters, and the least it's leveled to - in a village whose
+		/// ground is raised out of the water, its ground can be as far below that as the raising lifts it
 		/// </summary>
-		private const float WaterClearance = 0.3f;
+		internal const float WaterClearance = 0.3f;
 
 		/// <summary>
 		/// A field - where its middle stands, which way it's turned in degrees about the vertical, and the crop of each
@@ -548,8 +549,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a field or pen fits where it stands - all of it inside the farm's reach, clear of its plaza, the
-		/// rooms and houses placed, the other fields and pens and the oaks, on ground even enough to level, above the water
-		/// and not ground that burns
+		/// rooms and houses placed, the other fields and pens and the oaks, on ground even enough to level, high enough
+		/// above the water (see LowestGround) and not ground that burns
 		/// </summary>
 		/// <param name="generator">The farm's generator</param>
 		/// <param name="center">Its middle</param>
@@ -587,7 +588,20 @@ namespace VikingVillages
 				}
 			}
 			float water = ((ZoneSystem.instance != null) ? ZoneSystem.instance.m_waterLevel : 0f);
-			return(high - low <= MaxUnevenness && low > water + WaterClearance);
+			return(high - low <= MaxUnevenness && low > LowestGround(water, VillagePaths.RaisesGround(VillageCooking.GameBiomeAt(middle))));
+		}
+
+		/// <summary>
+		/// Works out how low a field's or pen's ground can be and still have it placed - WaterClearance above the water,
+		/// or as far below that as the raising lifts it in a village whose ground is raised out of the water, since it's
+		/// leveled no lower than WaterClearance above the water (see FarmFields.LevelHeight)
+		/// </summary>
+		/// <param name="water">The water's height</param>
+		/// <param name="raised">True when the village's ground is raised out of the water</param>
+		/// <returns>The height its lowest ground has to be above</returns>
+		internal static float LowestGround(float water, bool raised)
+		{
+			return(water + WaterClearance - (raised ? VillagePaths.MaxFlatten : 0f));
 		}
 
 		/// <summary>

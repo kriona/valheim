@@ -222,7 +222,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out the height a fenced field or pen is leveled at - the middle of the ground under it, so as little is
-		/// moved as can be
+		/// moved as can be, though no lower than FarmPlots.WaterClearance above the water, so one by the water is raised
+		/// out of it
 		/// </summary>
 		/// <param name="center">Its middle</param>
 		/// <param name="yaw">Which way it's turned, in degrees</param>
@@ -239,7 +240,7 @@ namespace VikingVillages
 				}
 			}
 			heights.Sort();
-			return(heights[heights.Count / 2]);
+			return(Mathf.Max(heights[heights.Count / 2], ZoneSystem.instance.m_waterLevel + FarmPlots.WaterClearance));
 		}
 
 		/// <summary>

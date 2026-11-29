@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Vikings;
 using UnityEngine;
 
 namespace VikingVillages
@@ -149,8 +150,10 @@ namespace VikingVillages
 			float steepest = Mathf.Cos(Mathf.Deg2Rad * generator.m_maxTilt);
 			int wanted = Random.Range(generator.m_minRooms, generator.m_maxRooms);
 			// The rooms are picked first and placed farmhouses first, so the fields don't take the middle before them. The
-			// game's pens are left out, since the village builds pens of its own for the animals it keeps (see FarmPens)
-			List<DungeonDB.RoomData> rooms = PickRooms<DungeonDB.RoomData>(wanted, VillageFarmhouses.RoomScale, () => generator.GetRandomWeightedRoom(false), (DungeonDB.RoomData room) => room.RoomInPrefab != null && !IsPen(room), IsFarmhouse);
+			// game's pens are left out, since the village builds pens of its own for the animals it keeps (see FarmPens),
+			// and from the Swamp on so are its woodpiles, leaving the room to the fields and pens
+			bool woodpiles = !LeavesOutWoodpiles(VillageCooking.BiomeAt(generator.transform.position));
+			List<DungeonDB.RoomData> rooms = PickRooms<DungeonDB.RoomData>(wanted, VillageFarmhouses.RoomScale, () => generator.GetRandomWeightedRoom(false), (DungeonDB.RoomData room) => room.RoomInPrefab != null && !IsPen(room) && (woodpiles || !IsWoodpile(room)), IsFarmhouse);
 			int[] picked = new int[kindNames.Length];
 			int[] placed = new int[kindNames.Length];
 			float[] nearest = new float[kindNames.Length];
@@ -568,6 +571,32 @@ namespace VikingVillages
 		private static bool IsFarmhouse(DungeonDB.RoomData room)
 		{
 			return(room.RoomInPrefab.gameObject.name.StartsWith(FarmSpawns.FarmhousePrefix, System.StringComparison.OrdinalIgnoreCase));
+		}
+
+		/// <summary>
+		/// The name of the farm's woodpile room
+		/// </summary>
+		private const string WoodpileRoom = "woodfarm_woodpile";
+
+		/// <summary>
+		/// Checks whether a room is the farm's woodpile
+		/// </summary>
+		/// <param name="room">The room</param>
+		/// <returns>True when it is</returns>
+		private static bool IsWoodpile(DungeonDB.RoomData room)
+		{
+			return(room.RoomInPrefab.gameObject.name.StartsWith(WoodpileRoom, System.StringComparison.OrdinalIgnoreCase));
+		}
+
+		/// <summary>
+		/// Checks whether a village of a biome leaves the woodpiles out of its farm, as one of the Swamp or after does, so
+		/// its fields and pens have the room
+		/// </summary>
+		/// <param name="biome">The village's biome, from 0 for the Meadows</param>
+		/// <returns>True when it does</returns>
+		internal static bool LeavesOutWoodpiles(int biome)
+		{
+			return(biome >= VikingGear.IndexOf(Heightmap.Biome.Swamp));
 		}
 
 		/// <summary>
