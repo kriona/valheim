@@ -164,7 +164,7 @@ These come before any job, in this order, and drop the job they're on.
 
 ### Run Out of Flames
 
-Within half a meter of a fire's flames, checked 5 times a second, they get up and run straight away from the fire's middle - even in a fight - until they're a meter clear. Not while sitting or lying.
+Within half a meter of a fire's flames, checked 5 times a second, they get up and run straight away from the fire's middle - even in a fight - until they're a meter clear. Not while sitting or lying. When something in their way - like the cauldron's extensions - keeps them from getting a quarter meter farther for 1.5 seconds, they stop there if they're past half a meter of the flames. Nearer than that, they turn along the flames' edge, 45, 90 or 135 degrees to either side, nearest straight out first, the first way with open ground 1.5 meters along it that's past half a meter of them. When that's blocked too, or there's no such way, they give up on the flames for 5 seconds so they can walk out another way.
 
 ### Step Away From Poison
 

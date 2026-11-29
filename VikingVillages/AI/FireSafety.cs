@@ -44,6 +44,12 @@ namespace VikingVillages
 		private const float PushSlack = 0.01f;
 
 		/// <summary>
+		/// The turns from straight out of a fire's flames a viking blocked running out of them tries, in degrees, nearest
+		/// straight out first, to either side
+		/// </summary>
+		private static readonly float[] EscapeTurns = { 45f, -45f, 90f, -90f, 135f, -135f };
+
+		/// <summary>
 		/// The fires loaded on this client, and how far each one's flames reach from its middle, in meters
 		/// </summary>
 		private static readonly List<KeyValuePair<Fireplace, float>> fires = new List<KeyValuePair<Fireplace, float>>();
@@ -278,6 +284,31 @@ namespace VikingVillages
 			Collider collider = area.GetComponent<Collider>();
 			reach = ((collider != null) ? Mathf.Max(collider.bounds.extents.x, collider.bounds.extents.z) : 0f);
 			return(true);
+		}
+
+		/// <summary>
+		/// Works out the ways a viking blocked running straight out of a fire's flames tries instead - turned 45, 90 and
+		/// then 135 degrees from straight out, to either side, on the ground (see VillageLife.StalledInFlames)
+		/// </summary>
+		/// <param name="away">Straight out from the fire's middle</param>
+		/// <returns>The ways, flat and a meter long, nearest straight out first - none when away points straight up or
+		/// down</returns>
+		internal static Vector3[] EscapeHeadings(Vector3 away)
+		{
+			Vector2 flat = new Vector2(away.x, away.z);
+			if (flat.sqrMagnitude < 0.0001f)
+			{
+				return(new Vector3[0]);
+			}
+			flat.Normalize();
+			Vector3[] headings = new Vector3[EscapeTurns.Length];
+			for (int i = 0; i < EscapeTurns.Length; i++)
+			{
+				float cos = Mathf.Cos(EscapeTurns[i] * Mathf.Deg2Rad);
+				float sin = Mathf.Sin(EscapeTurns[i] * Mathf.Deg2Rad);
+				headings[i] = new Vector3(flat.x * cos - flat.y * sin, 0f, flat.x * sin + flat.y * cos);
+			}
+			return(headings);
 		}
 
 		/// <summary>

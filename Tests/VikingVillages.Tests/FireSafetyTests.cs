@@ -415,5 +415,41 @@ namespace VikingVillages.Tests
 			Vector3 spot = FireSafety.SpotAround(Vector3.zero, new Vector3(-10f, 0f, 3f), Vector3.zero, BonfireFlames);
 			Assert.True(Vector3.Distance(spot, Vector3.zero) > CauldronUseDistance);
 		}
+
+		/// <summary>
+		/// Checks that a viking blocked running out of flames tries six flat ways a meter long, turned 45, 90 and then 135
+		/// degrees from straight out, to one side and then the other, ignoring how far up or down straight out leans
+		/// </summary>
+		[Fact]
+		public void EscapeHeadingsTurnBothWaysNearestFirst()
+		{
+			Vector3 away = new Vector3(3f, 5f, 4f);
+			Vector2 flat = new Vector2(0.6f, 0.8f);
+			Vector3[] headings = FireSafety.EscapeHeadings(away);
+			float[] turns = { 45f, 45f, 90f, 90f, 135f, 135f };
+			Assert.Equal(turns.Length, headings.Length);
+			for (int i = 0; i < headings.Length; i++)
+			{
+				Vector2 heading = new Vector2(headings[i].x, headings[i].z);
+				Assert.Equal(0f, headings[i].y, 4);
+				Assert.Equal(1f, heading.magnitude, 4);
+				Assert.Equal(turns[i], Mathf.Acos(Mathf.Clamp(Vector2.Dot(flat, heading), -1f, 1f)) * Mathf.Rad2Deg, 2);
+			}
+			for (int i = 0; i < headings.Length; i += 2)
+			{
+				float side = flat.x * headings[i].z - flat.y * headings[i].x;
+				float other = flat.x * headings[i + 1].z - flat.y * headings[i + 1].x;
+				Assert.True(side * other < 0f);
+			}
+		}
+
+		/// <summary>
+		/// Checks that there's no way to turn from straight out when it points straight up
+		/// </summary>
+		[Fact]
+		public void EscapeHeadingsStraightUpHaveNone()
+		{
+			Assert.Empty(FireSafety.EscapeHeadings(new Vector3(0f, 2f, 0f)));
+		}
 	}
 }

@@ -112,8 +112,38 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How far a viking running out of flames has to move to count as getting anywhere, in meters, and how long it
+		/// goes without before it counts as blocked, in seconds
+		/// </summary>
+		private const float FlameStallMove = 0.25f;
+		private const float FlameStallTime = 1.5f;
+
+		/// <summary>
+		/// How far along a way out of the flames a blocked viking looks for open ground, and how far from there the
+		/// navmesh can be, in meters
+		/// </summary>
+		private const float FlameTurnStep = 1.5f;
+		private const float FlameTurnSnap = 0.5f;
+
+		/// <summary>
+		/// How long a viking that has no way out of the flames goes without looking for them again, in seconds, so its
+		/// job's own walk gets it out of where it's stuck
+		/// </summary>
+		private const float FlameRetry = 5f;
+
+		/// <summary>
+		/// The way a blocked viking runs out of the flames instead of straight out, or zero while it runs straight out,
+		/// when it started running, and where and when it last got anywhere
+		/// </summary>
+		private Vector3 flameHeading;
+		private float flameEscapeSince;
+		private Vector3 flameMoveFrom;
+		private float flameMoveAt;
+
+		/// <summary>
 		/// Has the viking run out of a fire's flames when its body gets within FlameStep of them, straight away from the
-		/// fire's middle, even in a fight, until it's FlameClear clear of them
+		/// fire's middle, even in a fight, until it's FlameClear clear of them - or, when it gets no farther for
+		/// FlameStallTime seconds, deals with being blocked (see StalledInFlames)
 		/// </summary>
 		/// <returns>True while it's running out, so the AI's own update is skipped</returns>
 		private bool UpdateFlames()
@@ -128,8 +158,9 @@ namespace VikingVillages
 				return(false);
 			}
 			nextFlameCheck = Time.time + FlameCheckInterval;
+			Vector3 center = humanoid.GetCenterPoint();
 			float radius = humanoid.GetRadius() + (escapingFlames ? FlameClear : FlameStep);
-			if (!FireSafety.FlamesNear(humanoid.GetCenterPoint(), radius, out Vector3 middle, out float reach))
+			if (!FireSafety.FlamesNear(center, radius, out Vector3 middle, out float reach))
 			{
 				escapingFlames = false;
 				return(false);
@@ -143,12 +174,71 @@ namespace VikingVillages
 			if (!escapingFlames)
 			{
 				LogFlames(middle, reach);
+				escapingFlames = true;
+				flameHeading = Vector3.zero;
+				flameEscapeSince = Time.time;
+				flameMoveFrom = transform.position;
+				flameMoveAt = Time.time;
 			}
-			escapingFlames = true;
+			else if (Utils.DistanceXZ(transform.position, flameMoveFrom) >= FlameStallMove)
+			{
+				flameMoveFrom = transform.position;
+				flameMoveAt = Time.time;
+			}
+			else if (Time.time - flameMoveAt >= FlameStallTime && !StalledInFlames(center, away, middle))
+			{
+				return(false);
+			}
 			Interrupt("flames");
 			mover = "running out of the flames";
-			ai.MoveTowards(away.normalized, true);
+			ai.MoveTowards(((flameHeading != Vector3.zero) ? flameHeading : away.normalized), true);
 			return(true);
+		}
+
+		/// <summary>
+		/// Deals with a viking getting no farther running out of a fire's flames - something solid in its way, like a
+		/// cauldron's extensions. Past FlameStep of them, it stops there. Nearer, it turns along their edge the first time,
+		/// the first way of FireSafety.EscapeHeadings with open ground FlameTurnStep along it that's past FlameStep of
+		/// them, and when that's blocked too, or there's no such way, it gives up for FlameRetry seconds
+		/// </summary>
+		/// <param name="center">The viking's middle</param>
+		/// <param name="away">Straight out from the fire's middle, on the ground</param>
+		/// <param name="middle">The fire's middle</param>
+		/// <returns>True when it keeps running, along its edge</returns>
+		private bool StalledInFlames(Vector3 center, Vector3 away, Vector3 middle)
+		{
+			float stepRadius = humanoid.GetRadius() + FlameStep;
+			if (!FireSafety.FlamesNear(center, stepRadius, out Vector3 _, out float _))
+			{
+				escapingFlames = false;
+				LogFlamesStalled(middle, "stopped past the half meter", "past half a meter of them, so it stops there");
+				return(false);
+			}
+			if (flameHeading == Vector3.zero)
+			{
+				Vector3 lift = center - transform.position;
+				foreach (Vector3 heading in FireSafety.EscapeHeadings(away))
+				{
+					if (!NavmeshPoints.FindValidPoint(out Vector3 spot, transform.position + heading * FlameTurnStep, FlameTurnSnap, Pathfinding.AgentType.Humanoid))
+					{
+						continue;
+					}
+					// The navmesh point nearest a spot behind whatever blocks the viking can be right where it stands
+					if (Vector3.Dot(spot - transform.position, heading) < FlameTurnStep / 2f || FireSafety.FlamesNear(spot + lift, stepRadius, out Vector3 _, out float _))
+					{
+						continue;
+					}
+					LogFlamesStalled(middle, "turned along the edge", "so it turns along their edge toward " + spot.ToString("F1"));
+					flameHeading = heading;
+					flameMoveFrom = transform.position;
+					flameMoveAt = Time.time;
+					return(true);
+				}
+			}
+			escapingFlames = false;
+			nextFlameCheck = Time.time + FlameRetry;
+			LogFlamesStalled(middle, "gave up", "with no way out along their edge, so it gives up on them for " + FlameRetry.ToString("F0") + "s");
+			return(false);
 		}
 
 		/// <summary>

@@ -485,6 +485,24 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Writes the viking getting no farther running out of flames (see StalledInFlames), in test or debug mode, and
+		/// counts it by what it does about it - how far it stands from the flames' middle, how long it has been running
+		/// and what it does
+		/// </summary>
+		/// <param name="middle">The middle of the fire the flames are part of (see FireSafety.FlamesNear)</param>
+		/// <param name="outcome">What it does, counted, like "turned along the edge"</param>
+		/// <param name="what">What it does, written, like "so it turns along their edge toward (5280.0, 33.5, 1642.0)"</param>
+		private void LogFlamesStalled(Vector3 middle, string outcome, string what)
+		{
+			TestLog.Count("Flame escapes blocked, by outcome", outcome);
+			if (!(TestLog.On || Player.m_debugMode))
+			{
+				return;
+			}
+			Plugin.Log.LogInfo("Flames: " + TestLog.Name(humanoid, "F1") + " is blocked running from the flames around " + middle.ToString("F1") + ", standing " + Utils.DistanceXZ(transform.position, middle).ToString("F2") + "m from their middle after running " + (Time.time - flameEscapeSince).ToString("F1") + "s, getting no farther for " + (Time.time - flameMoveAt).ToString("F1") + "s, " + what);
+		}
+
+		/// <summary>
 		/// Writes fire hurting the viking - a fire's flames hitting it or its burning ticking - once for each burn, the
 		/// first time and again only after LogBurnGap seconds without, in test or debug mode. It says how far it stands
 		/// from the nearest fire's middle and how far that fire's flames reach, whether the look for flames that has it
