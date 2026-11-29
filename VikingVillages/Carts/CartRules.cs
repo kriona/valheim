@@ -336,24 +336,6 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Makes a new tag a village and its cart both note (see VillageCarts.CartTagKey) - a random number, never 0,
-		/// which stands for no cart noted
-		/// </summary>
-		/// <param name="random">Where the number comes from</param>
-		/// <returns>The tag</returns>
-		internal static long NewTag(System.Random random)
-		{
-			byte[] bytes = new byte[8];
-			long tag = 0L;
-			while (tag == 0L)
-			{
-				random.NextBytes(bytes);
-				tag = System.BitConverter.ToInt64(bytes, 0);
-			}
-			return(tag);
-		}
-
-		/// <summary>
 		/// Lists the sides of a house a cart is parked beside, in the order they're tried - the side opposite its door
 		/// first, then the sides to its left and right, never the side its door is on. A house with no door found has
 		/// all four sides tried, starting with its back

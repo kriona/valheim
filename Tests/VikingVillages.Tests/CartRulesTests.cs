@@ -88,33 +88,6 @@ namespace VikingVillages.Tests
 		}
 
 		[Fact]
-		public void ACartsTagIsNeverZero()
-		{
-			for (int seed = 0; seed < 1000; seed++)
-			{
-				Assert.NotEqual(0L, CartRules.NewTag(new System.Random(seed)));
-			}
-		}
-
-		[Fact]
-		public void ACartsTagIsDrawnAgainWhenItComesOutZero()
-		{
-			Assert.Equal(0x0101010101010101L, CartRules.NewTag(new ZeroFirstRandom()));
-		}
-
-		[Fact]
-		public void CartsTagsDiffer()
-		{
-			System.Random random = new System.Random(7);
-			HashSet<long> tags = new HashSet<long>();
-			for (int i = 0; i < 1000; i++)
-			{
-				tags.Add(CartRules.NewTag(random));
-			}
-			Assert.Equal(1000, tags.Count);
-		}
-
-		[Fact]
 		public void TheBackOfTheHouseComesFirstThenItsSides()
 		{
 			List<Vector2> sides = CartRules.Sides(new Vector2(0f, 3f), true);
@@ -289,27 +262,6 @@ namespace VikingVillages.Tests
 		private static void AssertNear(Vector2 expected, Vector2 actual)
 		{
 			Assert.True((expected - actual).magnitude < 0.001f, "Expected " + expected + " but got " + actual);
-		}
-
-		/// <summary>
-		/// Gives all zero bytes the first time it's asked, and all ones after
-		/// </summary>
-		private class ZeroFirstRandom : System.Random
-		{
-			private bool asked;
-
-			/// <summary>
-			/// Fills the bytes with zeros the first time, and with ones after
-			/// </summary>
-			/// <param name="buffer">The bytes to fill</param>
-			public override void NextBytes(byte[] buffer)
-			{
-				for (int i = 0; i < buffer.Length; i++)
-				{
-					buffer[i] = (byte)(asked ? 1 : 0);
-				}
-				asked = true;
-			}
 		}
 	}
 }

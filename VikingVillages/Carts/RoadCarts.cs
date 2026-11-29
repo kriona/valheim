@@ -14,11 +14,22 @@ namespace VikingVillages
 	internal static class RoadCarts
 	{
 		/// <summary>
-		/// On a PC viking, the cart it takes along on the road, and while it's off the road, what that cart holds, as
-		/// the game's container writes it - empty while it has no cart kept
+		/// On a PC viking, the link to the cart it takes along on the road (see ZdoLink), and while it's off the road,
+		/// what that cart holds, as the game's container writes it - empty while it has no cart kept
 		/// </summary>
-		public static readonly KeyValuePair<int, int> CartKey = ZDO.GetHashZDOID("kriona.VikingVillages.vikingRoadCart");
+		public static readonly ZdoLink CartLink = new ZdoLink("kriona.VikingVillages.vikingRoadCart");
 		public static readonly int LoadKey = "kriona.VikingVillages.vikingRoadCartLoad".GetStableHashCode();
+
+		/// <summary>
+		/// How far behind a viking its cart can be before the viking loses track of it, and how far from the viking its
+		/// cart is looked for when the viking doesn't know it by its ID, as after the world loads, in meters
+		/// </summary>
+		internal const float LostReach = 80f;
+
+		/// <summary>
+		/// The cart's prefab, by its hash
+		/// </summary>
+		private static readonly int CartHash = VillageCarts.CartPrefab.GetStableHashCode();
 
 		/// <summary>
 		/// On a PC viking, whether it has a cart kept while it's off the road, which may hold nothing
@@ -38,7 +49,7 @@ namespace VikingVillages
 		/// <param name="cart">The cart</param>
 		public static void Take(ZDO viking, Vagon cart)
 		{
-			viking.Set(CartKey, cart.m_nview.GetZDO().m_uid);
+			CartLink.Set(viking, cart.m_nview.GetZDO());
 		}
 
 		/// <summary>
@@ -49,12 +60,11 @@ namespace VikingVillages
 		/// <returns>The cart, or null when it has none, it isn't loaded or a player took it</returns>
 		public static Vagon Of(ZDO viking)
 		{
-			ZDOID id = viking.GetZDOID(CartKey);
-			if (id.IsNone() || ZDOMan.instance == null || ZNetScene.instance == null)
+			if (ZNetScene.instance == null)
 			{
 				return(null);
 			}
-			ZDO cart = ZDOMan.instance.GetZDO(id);
+			ZDO cart = CartLink.Find(viking, VillageCarts.LoadedCarts());
 			ZNetView view = ((cart != null) ? ZNetScene.instance.FindInstance(cart) : null);
 			Vagon found = ((view != null) ? view.GetComponent<Vagon>() : null);
 			return(VillageCarts.IsVikingCart(found) ? found : null);
@@ -67,7 +77,18 @@ namespace VikingVillages
 		/// <returns>True when it has</returns>
 		public static bool Has(ZDO viking)
 		{
-			return(!viking.GetZDOID(CartKey).IsNone() || viking.GetBool(KeptKey));
+			return(CartLink.IsSet(viking) || viking.GetBool(KeptKey));
+		}
+
+		/// <summary>
+		/// Finds the ZDO of the cart a viking takes along on the road, loaded or not - looking within LostReach of the
+		/// viking when it doesn't know the cart by its ID, as after the world loads
+		/// </summary>
+		/// <param name="viking">The viking's ZDO</param>
+		/// <returns>The cart's ZDO, or null when it has none in the world or it's nowhere near</returns>
+		public static ZDO Find(ZDO viking)
+		{
+			return(CartLink.FindNear(viking, viking.GetPosition(), LostReach));
 		}
 
 		/// <summary>
@@ -76,26 +97,26 @@ namespace VikingVillages
 		/// <param name="viking">The viking's ZDO</param>
 		public static void Forget(ZDO viking)
 		{
-			viking.Set(CartKey, ZDOID.None);
+			CartLink.Clear(viking);
 			viking.Set(KeptKey, false);
 			viking.Set(LoadKey, new byte[0]);
 		}
 
 		/// <summary>
 		/// Takes the cart a viking takes along out of the world with it, as the server takes it off the road - keeping
-		/// what the cart holds on the viking, so its cart comes back with it holding the same (see PutBack)
+		/// what the cart holds on the viking, so its cart comes back with it holding the same (see PutBack). Only a cart
+		/// carrying the link's tag is taken
 		/// </summary>
 		/// <param name="viking">The viking's ZDO, on the server</param>
 		public static void Stow(ZDO viking)
 		{
-			ZDOID id = viking.GetZDOID(CartKey);
-			if (id.IsNone() || ZDOMan.instance == null)
+			if (!CartLink.IsSet(viking) || ZDOMan.instance == null)
 			{
 				return;
 			}
-			ZDO cart = ZDOMan.instance.GetZDO(id);
-			viking.Set(CartKey, ZDOID.None);
-			if (cart == null)
+			ZDO cart = Find(viking);
+			CartLink.Clear(viking);
+			if (cart == null || cart.GetPrefab() != CartHash)
 			{
 				// Its cart was destroyed or lost on the way, so it goes on without one
 				return;
@@ -120,7 +141,7 @@ namespace VikingVillages
 			cart.m_container.GetInventory().Save(items);
 			viking.Set(LoadKey, items.GetArray());
 			viking.Set(KeptKey, true);
-			viking.Set(CartKey, ZDOID.None);
+			CartLink.Clear(viking);
 			// It's taken down whole, so nothing drops - it goes along with the viking
 			cart.m_nview.ClaimOwnership();
 			cart.m_nview.Destroy();
@@ -256,7 +277,7 @@ namespace VikingVillages
 		public static Vagon Arrive(ZDO viking, Village village)
 		{
 			Vagon cart = Of(viking);
-			viking.Set(CartKey, ZDOID.None);
+			CartLink.Clear(viking);
 			if (cart == null)
 			{
 				return(null);

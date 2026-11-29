@@ -25,7 +25,7 @@ namespace VikingVillages
 		/// </summary>
 		private const float DisbandLootReach = 60f;
 		private const float SpillReach = 5f;
-		private const float CartLostReach = 80f;
+		private const float CartLostReach = RoadCarts.LostReach;
 		private const float DisbandCartReach = 7f;
 		private const float LoadReach = 2.5f;
 
@@ -180,12 +180,12 @@ namespace VikingVillages
 				RoadCarts.PutBack(humanoid, null);
 				return(false);
 			}
-			ZDOID id = zdo.GetZDOID(RoadCarts.CartKey);
-			if (id.IsNone())
+			if (!RoadCarts.CartLink.IsSet(zdo))
 			{
 				return(false);
 			}
-			ZDO cart = ZDOMan.instance.GetZDO(id);
+			// Until it has seen its cart, it may not know it by its ID, as after the world loads, so it looks around for it
+			ZDO cart = (roadCartSeenSet ? RoadCarts.CartLink.Find(zdo, null) : RoadCarts.Find(zdo));
 			if (cart != null)
 			{
 				if (RoadCarts.Of(zdo) == null && Utils.DistanceXZ(cart.GetPosition(), transform.position) > CartLostReach)
