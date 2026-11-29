@@ -12,9 +12,9 @@ namespace VikingVillages
 	internal static class TravelerPets
 	{
 		/// <summary>
-		/// On a traveler, its animal
+		/// On a traveler, the link to its animal (see ZdoLink)
 		/// </summary>
-		public static readonly KeyValuePair<int, int> PetKey = ZDO.GetHashZDOID("kriona.VikingVillages.travelerPet");
+		public static readonly ZdoLink PetLink = new ZdoLink("kriona.VikingVillages.travelerPet");
 
 		/// <summary>
 		/// On a traveler, that it's setting off from the village, so its animal goes with it
@@ -29,13 +29,13 @@ namespace VikingVillages
 		public static readonly int RidingKey = "kriona.VikingVillages.travelerRiding".GetStableHashCode();
 
 		/// <summary>
-		/// On a traveler's animal, the traveler, the farm of the village they visit, the spot at the village's edge it
+		/// On a traveler's animal, the link to the traveler, the farm of the village they visit, the spot at the village's edge it
 		/// keeps to while there, when the traveler leaves in ZNet time ticks, whether it keeps by the traveler rather than
 		/// at its spot, whether the traveler has walked into the village, and whether the traveler died, leaving it to the
 		/// village. Creature Marker reads HostKey and OrphanKey to mark a traveler's animal as theirs rather than a
 		/// player's, so those two can never change
 		/// </summary>
-		public static readonly KeyValuePair<int, int> OwnerKey = ZDO.GetHashZDOID("kriona.VikingVillages.petOwner");
+		public static readonly ZdoLink OwnerLink = new ZdoLink("kriona.VikingVillages.petOwner");
 		public static readonly int HostKey = "kriona.VikingVillages.petHost".GetStableHashCode();
 		public static readonly int SpotKey = "kriona.VikingVillages.petSpot".GetStableHashCode();
 		public static readonly int LeaveAtKey = "kriona.VikingVillages.petLeaveAt".GetStableHashCode();
@@ -177,7 +177,7 @@ namespace VikingVillages
 			if (Traveler.Is(zdo))
 			{
 				Kind kind = KindFor(zdo.GetInt(Traveler.OriginKey, -1));
-				return(kind != null && kind.Flies && !zdo.GetZDOID(PetKey).IsNone());
+				return(kind != null && kind.Flies && PetLink.IsSet(zdo));
 			}
 			Kind own = KindOf(character);
 			return(own != null && own.Flies && IsPet(zdo) && !zdo.GetBool(OrphanKey));
@@ -295,7 +295,7 @@ namespace VikingVillages
 			ZDO zdo = view.GetZDO();
 			animal.SetLevel(1 + VikingStartFood.CountFor(Random.value, 0, MaxStars));
 			animal.SetTamed(true);
-			zdo.Set(OwnerKey, traveler.m_uid);
+			OwnerLink.Set(zdo, traveler);
 			zdo.Set(HostKey, village.Farm);
 			zdo.Set(SpotKey, spot);
 			zdo.Set(LeaveAtKey, traveler.GetLong(Traveler.LeaveAtKey, 0L));
@@ -311,7 +311,7 @@ namespace VikingVillages
 					traveler.Set(RideInKey, true);
 				}
 			}
-			traveler.Set(PetKey, zdo.m_uid);
+			PetLink.Set(traveler, zdo);
 			if (instance.GetComponent<TravelerPet>() == null)
 			{
 				instance.AddComponent<TravelerPet>();
@@ -355,8 +355,8 @@ namespace VikingVillages
 		/// <returns>The animal, or null</returns>
 		public static Character PetOf(ZDO traveler)
 		{
-			ZDOID id = traveler.GetZDOID(PetKey);
-			GameObject found = ((ZNetScene.instance != null && !id.IsNone()) ? ZNetScene.instance.FindInstance(id) : null);
+			ZDO pet = PetLink.Find(traveler, ZdoLink.LoadedCharacters());
+			GameObject found = ((ZNetScene.instance != null && pet != null) ? ZNetScene.instance.FindInstance(pet.m_uid) : null);
 			return((found != null) ? found.GetComponent<Character>() : null);
 		}
 

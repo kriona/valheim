@@ -289,8 +289,8 @@ namespace VikingVillages
 		/// <returns>The traveler, or null</returns>
 		private Character FindOwner()
 		{
-			ZDOID id = nview.GetZDO().GetZDOID(TravelerPets.OwnerKey);
-			GameObject found = ((ZNetScene.instance != null && !id.IsNone()) ? ZNetScene.instance.FindInstance(id) : null);
+			ZDO traveler = TravelerPets.OwnerLink.Find(nview.GetZDO(), ZdoLink.LoadedCharacters());
+			GameObject found = ((ZNetScene.instance != null && traveler != null) ? ZNetScene.instance.FindInstance(traveler.m_uid) : null);
 			Character character = ((found != null) ? found.GetComponent<Character>() : null);
 			return((character != null && !character.IsDead()) ? character : null);
 		}
@@ -516,7 +516,7 @@ namespace VikingVillages
 			{
 				return;
 			}
-			ZDO ownerZdo = ((ZDOMan.instance != null) ? ZDOMan.instance.GetZDO(zdo.GetZDOID(TravelerPets.OwnerKey)) : null);
+			ZDO ownerZdo = TravelerPets.OwnerLink.Find(zdo, ZdoLink.LoadedCharacters());
 			string ownerName = ((ownerZdo != null) ? VikingNames.Get(ownerZdo) : "");
 			TravelerPets.Kind kind = null;
 			foreach (TravelerPets.Kind each in TravelerPets.Kinds.Values)

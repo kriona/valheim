@@ -41,10 +41,11 @@ namespace VikingVillages
 		public static readonly int TradedKey = "kriona.VikingVillages.travelerTraded".GetStableHashCode();
 
 		/// <summary>
-		/// On a farm's generator, the last traveler to visit - its ZDO, name, the biome it came from, the villages it came
-		/// from and goes to - and until when in ZNet time ticks the village talks about it, or 0 once it died there
+		/// On a farm's generator, the last traveler to visit - the link to it (see ZdoLink), its name, the biome it came
+		/// from, the villages it came from and goes to - and until when in ZNet time ticks the village talks about it, or
+		/// 0 once it died there
 		/// </summary>
-		public static readonly KeyValuePair<int, int> VisitorKey = ZDO.GetHashZDOID("kriona.VikingVillages.visitor");
+		public static readonly ZdoLink VisitorLink = new ZdoLink("kriona.VikingVillages.visitor");
 		public static readonly int VisitorNameKey = "kriona.VikingVillages.visitorName".GetStableHashCode();
 		public static readonly int VisitorOriginKey = "kriona.VikingVillages.visitorOrigin".GetStableHashCode();
 		public static readonly int VisitorFromKey = "kriona.VikingVillages.visitorFrom".GetStableHashCode();
@@ -215,7 +216,7 @@ namespace VikingVillages
 			{
 				return;
 			}
-			village.Zdo.Set(VisitorKey, zdo.m_uid);
+			VisitorLink.Set(village.Zdo, zdo);
 			village.Zdo.Set(VisitorNameKey, VikingNames.Get(zdo));
 			village.Zdo.Set(VisitorOriginKey, zdo.GetInt(OriginKey, -1));
 			village.Zdo.Set(VisitorFromKey, zdo.GetString(FromKey));
@@ -257,8 +258,8 @@ namespace VikingVillages
 			visit.Home = HomeName(village.Zdo.GetInt(VisitorOriginKey, -1));
 			visit.From = village.Zdo.GetString(VisitorFromKey);
 			visit.To = village.Zdo.GetString(VisitorToKey);
-			ZDOID id = village.Zdo.GetZDOID(VisitorKey);
-			GameObject found = ((ZNetScene.instance != null && !id.IsNone()) ? ZNetScene.instance.FindInstance(id) : null);
+			ZDO visitor = VisitorLink.Find(village.Zdo, ZdoLink.LoadedCharacters());
+			GameObject found = ((ZNetScene.instance != null && visitor != null) ? ZNetScene.instance.FindInstance(visitor.m_uid) : null);
 			Character here = ((found != null) ? found.GetComponent<Character>() : null);
 			visit.Here = (here != null && !here.IsDead());
 			return(visit);
@@ -283,7 +284,7 @@ namespace VikingVillages
 			}
 			TravelerPets.Orphan(character.m_nview.GetZDO());
 			Village village = Village.ForFarm(HostOf(character.m_nview.GetZDO()));
-			if (village != null && village.Zdo != null && village.IsOwner() && village.Zdo.GetZDOID(VisitorKey) == character.GetZDOID())
+			if (village != null && village.Zdo != null && village.IsOwner() && VisitorLink.Points(village.Zdo, character.m_nview.GetZDO()))
 			{
 				village.Zdo.Set(VisitorUntilKey, 0L);
 			}

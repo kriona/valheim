@@ -141,7 +141,7 @@ namespace VikingVillages
 		private static Character Viewer(Character valkyrie, float now)
 		{
 			Vector3 at = valkyrie.transform.position;
-			ZDOID owner = valkyrie.m_nview.GetZDO().GetZDOID(TravelerPets.OwnerKey);
+			ZDO valkyrieZdo = valkyrie.m_nview.GetZDO();
 			List<Character> near = new List<Character>();
 			Character.GetCharactersInRange(at, MaxHeight + Radius, near);
 			foreach (Character other in near)
@@ -151,7 +151,7 @@ namespace VikingVillages
 					continue;
 				}
 				ZDOID id = other.GetZDOID();
-				if (id == owner || (nextShout.TryGetValue(id, out float until) && now < until) || MistlandsTraveler(other))
+				if (TravelerPets.OwnerLink.Points(valkyrieZdo, other.m_nview.GetZDO()) || (nextShout.TryGetValue(id, out float until) && now < until) || MistlandsTraveler(other))
 				{
 					continue;
 				}
