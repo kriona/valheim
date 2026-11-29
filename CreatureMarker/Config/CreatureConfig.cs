@@ -142,7 +142,7 @@ namespace CreatureMarker
 			"## All Portals marks every portal, with its tag as its name",
 			"## All Tombstones marks every tombstone, with its owner's name as its name",
 			"## All Dungeons marks every dungeon's entrance, like a burial chamber's or a troll cave's, with the dungeon's name, and its exit while you are inside",
-			"## All Pickables marks everything you can pick while it can be picked, like berry bushes, flint, mushrooms and crops",
+			"## All Pickables marks everything you can pick while it can be picked, like berry bushes, flint, mushrooms and crops, or with Treasure only the treasure, like the coins, amber, pearls, rubies, necklaces and surtling cores in dungeons",
 			"",
 		};
 
@@ -229,7 +229,7 @@ namespace CreatureMarker
 		private static ConfigEntry<bool> allPortalsEntry;
 		private static ConfigEntry<bool> allTombstonesEntry;
 		private static ConfigEntry<bool> allDungeonsEntry;
-		private static ConfigEntry<bool> allPickablesEntry;
+		private static ConfigEntry<string> allPickablesEntry;
 		private static ConfigEntry<int> minCreatureLevelEntry;
 		private static ConfigEntry<int> minFishLevelEntry;
 
@@ -371,7 +371,7 @@ namespace CreatureMarker
 		private static bool allPortals;
 		private static bool allTombstones = true;
 		private static bool allDungeons = true;
-		private static bool allPickables;
+		private static PickableMode allPickables = PickableMode.Off;
 
 		/// <summary>
 		/// Lowest number of stars a creature needs to get a marker
@@ -741,7 +741,7 @@ namespace CreatureMarker
 			allPortalsEntry = BindSetting(CreaturesSection, AllPortalsKey, false, "Mark every portal", null, order--);
 			allTombstonesEntry = BindSetting(CreaturesSection, AllTombstonesKey, true, "Mark every tombstone", null, order--);
 			allDungeonsEntry = BindSetting(CreaturesSection, AllDungeonsKey, true, "Mark every dungeon's entrance, and its exit while you are inside", null, order--);
-			allPickablesEntry = BindSetting(CreaturesSection, AllPickablesKey, false, "Mark everything you can pick while it can be picked, like berry bushes, flint, mushrooms and crops", null, order--);
+			allPickablesEntry = BindSetting(CreaturesSection, AllPickablesKey, PickableModes.Format(PickableMode.Off), "Mark everything you can pick while it can be picked, like berry bushes, flint, mushrooms and crops, or with Treasure only the treasure, like the coins, amber, pearls, rubies, necklaces and surtling cores in dungeons", new AcceptableValueList<string>("true", "false", PickableModes.TreasureText), order--);
 			minCreatureLevelEntry = BindSetting(CreaturesSection, MinCreatureLevelKey, DefaultMinCreatureLevel, minCreatureLevelNote, new AcceptableValueRange<int>(0, MaxMinCreatureLevel), order--);
 			minFishLevelEntry = BindSetting(CreaturesSection, MinFishLevelKey, DefaultMinFishLevel, minFishLevelNote, new AcceptableValueRange<int>(1, MaxMinFishLevel), order--);
 		}
@@ -808,7 +808,7 @@ namespace CreatureMarker
 				allPortalsEntry.Value = allPortals;
 				allTombstonesEntry.Value = allTombstones;
 				allDungeonsEntry.Value = allDungeons;
-				allPickablesEntry.Value = allPickables;
+				allPickablesEntry.Value = PickableModes.Format(allPickables);
 				minCreatureLevelEntry.Value = minCreatureLevel;
 				minFishLevelEntry.Value = minFishLevel;
 				foreach (SwitchDistance distance in switchDistances)
@@ -862,7 +862,7 @@ namespace CreatureMarker
 			allPortals = allPortalsEntry.Value;
 			allTombstones = allTombstonesEntry.Value;
 			allDungeons = allDungeonsEntry.Value;
-			allPickables = allPickablesEntry.Value;
+			allPickables = (PickableModes.Parse(allPickablesEntry.Value) ?? PickableMode.Off);
 			minCreatureLevel = minCreatureLevelEntry.Value;
 			minFishLevel = minFishLevelEntry.Value;
 			foreach (SwitchDistance distance in switchDistances)
@@ -1190,7 +1190,7 @@ namespace CreatureMarker
 					continue;
 				}
 				ZNetView nview = ((pickable.source != null) ? pickable.source.m_nview : pickable.item.m_nview);
-				if (nview == null || !nview.IsValid() || !IsMarked(nview.GetZDO().GetPrefab(), allPickables))
+				if (nview == null || !nview.IsValid() || !IsMarked(nview.GetZDO().GetPrefab(), IsSwitchedOn(pickable)))
 				{
 					continue;
 				}
@@ -1220,6 +1220,20 @@ namespace CreatureMarker
 				target.color = pickableColor;
 				marked.Add(target);
 			}
+		}
+
+		/// <summary>
+		/// Whether All Pickables marks a pickable - every one when it is true, and only treasure when it is Treasure
+		/// </summary>
+		/// <param name="pickable">The pickable</param>
+		/// <returns>True when All Pickables marks it</returns>
+		private static bool IsSwitchedOn(WorldPickable pickable)
+		{
+			if (allPickables == PickableMode.Treasure)
+			{
+				return(pickable.IsTreasure());
+			}
+			return(allPickables == PickableMode.All);
 		}
 
 		/// <summary>
@@ -1732,7 +1746,7 @@ namespace CreatureMarker
 			allPortals = (ParseState(TakeValue(values, AllPortalsKey)) ?? false);
 			allTombstones = (ParseState(TakeValue(values, AllTombstonesKey)) ?? true);
 			allDungeons = (ParseState(TakeValue(values, AllDungeonsKey)) ?? true);
-			allPickables = (ParseState(TakeValue(values, AllPickablesKey)) ?? false);
+			allPickables = TakePickableMode(values);
 			string oldAllCreaturesText = TakeValue(values, OldAllCreaturesKey);
 			string allPassiveText = TakeValue(values, AllPassiveKey);
 			string allBirdsText = TakeValue(values, AllBirdsKey);
@@ -1810,6 +1824,26 @@ namespace CreatureMarker
 				return(defaultValue);
 			}
 			return(Mathf.Clamp(value, min, max));
+		}
+
+		/// <summary>
+		/// Takes All Pickables out of the file values
+		/// </summary>
+		/// <param name="values">Value text by key, as read from the file</param>
+		/// <returns>The mode, Off when it is missing or doesn't parse</returns>
+		private static PickableMode TakePickableMode(Dictionary<string, string> values)
+		{
+			string text = TakeValue(values, AllPickablesKey);
+			PickableMode? mode = PickableModes.Parse(text);
+			if (mode.HasValue)
+			{
+				return(mode.Value);
+			}
+			if (text != null)
+			{
+				Warn(AllPickablesKey, text);
+			}
+			return(PickableMode.Off);
 		}
 
 		/// <summary>
@@ -1998,7 +2032,7 @@ namespace CreatureMarker
 			AppendLine(builder, AllPortalsKey, StateEntries.Format(allPortals), "");
 			AppendLine(builder, AllTombstonesKey, StateEntries.Format(allTombstones), "");
 			AppendLine(builder, AllDungeonsKey, StateEntries.Format(allDungeons), "");
-			AppendLine(builder, AllPickablesKey, StateEntries.Format(allPickables), "");
+			AppendLine(builder, AllPickablesKey, PickableModes.Format(allPickables), "true, false or " + PickableModes.TreasureText);
 			AppendLine(builder, MinCreatureLevelKey, minCreatureLevel.ToString(CultureInfo.InvariantCulture), minCreatureLevelNote);
 			AppendLine(builder, MinFishLevelKey, minFishLevel.ToString(CultureInfo.InvariantCulture), minFishLevelNote);
 			builder.Append("\r\n");

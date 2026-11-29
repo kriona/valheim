@@ -22,6 +22,78 @@ namespace CreatureMarker
 		private float height = -1f;
 
 		/// <summary>
+		/// Whether the pickable is treasure, or null until it has been worked out
+		/// </summary>
+		private bool? treasure;
+
+		/// <summary>
+		/// Whether the pickable is treasure, like coins, amber, pearls, rubies, necklaces, gemstones or a surtling core
+		/// - a Pickable when it can give one, whether picking it always does or only sometimes, like a frost cave's
+		/// buried remains, and a PickableItem when the item it holds is one
+		/// </summary>
+		/// <remarks>
+		/// A PickableItem whose random item its owner hasn't chosen yet holds none, and isn't treasure until it does
+		/// </remarks>
+		/// <returns>True for treasure</returns>
+		public bool IsTreasure()
+		{
+			if (treasure.HasValue)
+			{
+				return(treasure.Value);
+			}
+			if (source != null)
+			{
+				treasure = IsTreasure(source);
+				return(treasure.Value);
+			}
+			if (item == null || item.m_itemPrefab == null)
+			{
+				return(false);
+			}
+			treasure = IsTreasure(item.m_itemPrefab);
+			return(treasure.Value);
+		}
+
+		/// <summary>
+		/// Whether picking a Pickable can give treasure, as its item or one of its extra drops
+		/// </summary>
+		/// <param name="pickable">The pickable</param>
+		/// <returns>True when it can</returns>
+		private static bool IsTreasure(Pickable pickable)
+		{
+			if (pickable.m_itemPrefab != null && IsTreasure(pickable.m_itemPrefab.GetComponent<ItemDrop>()))
+			{
+				return(true);
+			}
+			if (pickable.m_extraDrops == null)
+			{
+				return(false);
+			}
+			foreach (DropTable.DropData drop in pickable.m_extraDrops.m_drops)
+			{
+				if (drop.m_item != null && IsTreasure(drop.m_item.GetComponent<ItemDrop>()))
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Whether an item is treasure
+		/// </summary>
+		/// <param name="drop">The item's prefab, or null</param>
+		/// <returns>True for treasure</returns>
+		private static bool IsTreasure(ItemDrop drop)
+		{
+			if (drop == null)
+			{
+				return(false);
+			}
+			return(PickableModes.IsTreasureItem(drop.name, drop.m_itemData.m_shared.m_value));
+		}
+
+		/// <summary>
 		/// The pickable's component, whichever kind it is
 		/// </summary>
 		/// <returns>The Pickable or PickableItem, or null once it has been destroyed</returns>
