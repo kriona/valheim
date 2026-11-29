@@ -11,9 +11,11 @@ namespace VikingVillages
 	/// or missing - destroyed, or gone a game day - to build again. A Meadows or Ashlands village keeps none
 	/// </summary>
 	/// <remarks>
-	/// Each cart notes its village's farm, so a cart of the village's that isn't the one it notes - an old one that
-	/// turned up again after the village built another - is taken down. A cart this client doesn't know, where it was
-	/// last seen is loaded, was destroyed; one where it isn't loaded is only out of reach
+	/// Each cart notes its village's farm, and the village and its own cart note the same tag, so a cart of the
+	/// village's that doesn't carry its tag - an old one that turned up again after the village built another - is
+	/// taken down. The tag finds the cart again after the world loads, when the game gives every ZDO a new ID. A cart
+	/// this client doesn't know, where it was last seen is loaded, was destroyed; one where it isn't loaded is only out
+	/// of reach
 	/// </remarks>
 	internal static class VillageCarts
 	{
@@ -23,9 +25,12 @@ namespace VikingVillages
 		internal const string CartPrefab = "Cart";
 
 		/// <summary>
-		/// On a farm's generator, its village's cart, where it was last seen, and since when in ZNet time ticks it has
-		/// been out of reach, or 0 while it isn't
+		/// On a farm's generator, the tag of its village's cart (see TagKey), or 0 while it notes none, the cart's ZDO as
+		/// last found - only trusted while that ZDO carries the tag, since the game gives every ZDO a new ID each time
+		/// the world loads - where it was last seen, and since when in ZNet time ticks it has been out of reach, or 0
+		/// while it isn't
 		/// </summary>
+		private static readonly int CartTagKey = "kriona.VikingVillages.villageCartTag".GetStableHashCode();
 		private static readonly KeyValuePair<int, int> CartKey = ZDO.GetHashZDOID("kriona.VikingVillages.villageCart");
 		private static readonly int SeenKey = "kriona.VikingVillages.villageCartSeen".GetStableHashCode();
 		private static readonly int AwaySinceKey = "kriona.VikingVillages.villageCartAwaySince".GetStableHashCode();
@@ -41,6 +46,16 @@ namespace VikingVillages
 		/// </summary>
 		internal static readonly int VillageKey = "kriona.VikingVillages.cartVillage".GetStableHashCode();
 		internal static readonly int UnloadKey = "kriona.VikingVillages.cartUnload".GetStableHashCode();
+
+		/// <summary>
+		/// On a cart, the tag its village noted it by when it became the village's own (see CartTagKey)
+		/// </summary>
+		private static readonly int TagKey = "kriona.VikingVillages.cartTag".GetStableHashCode();
+
+		/// <summary>
+		/// Makes the carts' tags (see CartRules.NewTag)
+		/// </summary>
+		private static readonly System.Random tagRandom = new System.Random(System.Guid.NewGuid().GetHashCode());
 
 		/// <summary>
 		/// On a cart, that the vikings put it up - from nothing, like their boats, so it drops nothing it's built from
@@ -272,9 +287,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out what a village's cart is up to - adopting a cart of its own loaded here when it has none noted, and
-		/// on the client that keeps track of the village, noting where its cart was last seen and since when it has
-		/// been out of reach, and forgetting it once it counts as missing
+		/// Works out what a village's cart is up to - finding its cart by its tag, adopting a cart of its own loaded here
+		/// when it has none noted, and on the client that keeps track of the village, noting where its cart was last
+		/// seen and since when it has been out of reach, and forgetting it once it counts as missing
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>What it's up to</returns>
@@ -283,15 +298,17 @@ namespace VikingVillages
 			Status status = new Status();
 			bool allowed = Allowed(village);
 			bool owner = village.IsOwner();
-			ZDOID id = village.Zdo.GetZDOID(CartKey);
-			bool recorded = !id.IsNone();
-			ZDO noted = (recorded ? ZDOMan.instance.GetZDO(id) : null);
+			long tag = village.Zdo.GetLong(CartTagKey, 0L);
+			bool recorded = (tag != 0L);
+			ZDO noted = FindTagged(village, tag, owner);
+			ZDOID id = ((noted != null) ? noted.m_uid : ZDOID.None);
 			if (owner && noted != null && !IsVillageCart(noted, village))
 			{
 				Plugin.Log.LogInfo("Cart: the cart of the village at " + village.Farm.ToString("F0") + " was taken by a player");
 				Forget(village);
 				id = ZDOID.None;
 				recorded = false;
+				noted = null;
 			}
 			foreach (Vagon cart in Vagon.m_instances)
 			{
@@ -321,6 +338,7 @@ namespace VikingVillages
 				{
 					Record(village, zdo);
 					id = zdo.m_uid;
+					noted = zdo;
 					recorded = true;
 					status.Cart = cart;
 					continue;
@@ -332,7 +350,7 @@ namespace VikingVillages
 				}
 			}
 			status.Id = id;
-			ZDO known = (recorded ? ZDOMan.instance.GetZDO(id) : null);
+			ZDO known = (recorded ? noted : null);
 			Vector3 seen = village.Zdo.GetVec3(SeenKey, Vector3.zero);
 			bool settled = (loadedSince.TryGetValue(village.Zdo.m_uid, out float since) && Time.time - since >= SettleTime);
 			bool lastSeenLoaded = (settled && recorded && known == null && ZoneSystem.instance != null && ZoneSystem.instance.IsZoneLoaded(seen));
@@ -378,12 +396,63 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Notes a cart as a village's own
+		/// Finds the ZDO of a village's cart - the one it last found while that still carries the cart's tag, or else a
+		/// loaded cart carrying it, as after the world loads, which the client that keeps track of the village notes as
+		/// the one it last found
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="tag">The tag of its cart (see CartTagKey), or 0 when it notes none</param>
+		/// <param name="owner">Whether this client keeps track of the village</param>
+		/// <returns>The cart's ZDO, or null when this client doesn't know it</returns>
+		private static ZDO FindTagged(Village village, long tag, bool owner)
+		{
+			if (tag == 0L)
+			{
+				return(null);
+			}
+			ZDOID id = village.Zdo.GetZDOID(CartKey);
+			ZDO last = ((!id.IsNone()) ? ZDOMan.instance.GetZDO(id) : null);
+			if (last != null && last.GetLong(TagKey, 0L) == tag)
+			{
+				return(last);
+			}
+			foreach (Vagon cart in Vagon.m_instances)
+			{
+				ZDO zdo = ((cart != null && cart.m_nview != null && cart.m_nview.IsValid()) ? cart.m_nview.GetZDO() : null);
+				if (zdo != null && zdo.GetLong(TagKey, 0L) == tag)
+				{
+					if (owner)
+					{
+						village.Zdo.Set(CartKey, zdo.m_uid);
+					}
+					return(zdo);
+				}
+			}
+			return(null);
+		}
+
+		/// <summary>
+		/// Checks whether a cart is the one a village notes as its own, by its tag
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="cart">The cart's ZDO</param>
+		/// <returns>True when it is</returns>
+		private static bool IsNotedCart(Village village, ZDO cart)
+		{
+			long tag = village.Zdo.GetLong(CartTagKey, 0L);
+			return(tag != 0L && cart.GetLong(TagKey, 0L) == tag);
+		}
+
+		/// <summary>
+		/// Notes a cart as a village's own, giving the village and the cart a new tag
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="cart">The cart's ZDO</param>
 		private static void Record(Village village, ZDO cart)
 		{
+			long tag = CartRules.NewTag(tagRandom);
+			cart.Set(TagKey, tag);
+			village.Zdo.Set(CartTagKey, tag);
 			village.Zdo.Set(CartKey, cart.m_uid);
 			village.Zdo.Set(SeenKey, cart.GetPosition());
 			village.Zdo.Set(AwaySinceKey, 0L);
@@ -396,6 +465,7 @@ namespace VikingVillages
 		/// <param name="village">The village</param>
 		private static void Forget(Village village)
 		{
+			village.Zdo.Set(CartTagKey, 0L);
 			village.Zdo.Set(CartKey, ZDOID.None);
 			village.Zdo.Set(AwaySinceKey, 0L);
 		}
@@ -444,7 +514,7 @@ namespace VikingVillages
 		public static void LeaveWithQuest(Village village, Vagon cart, long due)
 		{
 			village.Zdo.Set(OnQuestUntilKey, due + NetTime.Ticks(QuestGrace));
-			if (cart.m_nview != null && cart.m_nview.IsValid() && cart.m_nview.GetZDO().m_uid == village.Zdo.GetZDOID(CartKey))
+			if (cart.m_nview != null && cart.m_nview.IsValid() && IsNotedCart(village, cart.m_nview.GetZDO()))
 			{
 				Forget(village);
 			}
@@ -513,7 +583,7 @@ namespace VikingVillages
 				}
 			}
 			village.Zdo.Set(OnQuestUntilKey, 0L);
-			if (village.Zdo.GetZDOID(CartKey).IsNone() && Allowed(village))
+			if (village.Zdo.GetLong(CartTagKey, 0L) == 0L && Allowed(village))
 			{
 				Record(village, view.GetZDO());
 			}
@@ -534,7 +604,7 @@ namespace VikingVillages
 			ZDO zdo = cart.m_nview.GetZDO();
 			zdo.Set(VillageKey, village.Farm);
 			zdo.Set(UnloadKey, HoldsAnything(cart));
-			if (village.Zdo.GetZDOID(CartKey).IsNone() && village.Zdo.GetLong(OnQuestUntilKey, 0L) == 0L && Allowed(village))
+			if (village.Zdo.GetLong(CartTagKey, 0L) == 0L && village.Zdo.GetLong(OnQuestUntilKey, 0L) == 0L && Allowed(village))
 			{
 				Record(village, zdo);
 			}
