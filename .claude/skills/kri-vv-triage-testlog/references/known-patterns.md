@@ -37,3 +37,9 @@ What test runs show that's been looked into and isn't a bug. Triage leaves these
 - **Looks like:** no `Cook` or `Meal` jobs in the totals and `Eaten` no higher than the food the village was stocked with, in a biome whose wild prey drops no food - like the Swamp, whose leeches and draugr drop bloodbags and entrails
 - **Why it's fine:** cooking needs raw food in the chests and every cauldron meal the chests could make needs something they don't hold, so a village whose pen is empty has nothing to cook. The snapshot's `Food:` part shows the raw food, livestock and wild prey behind it
 - **An issue when:** the `Food:` part shows raw food in the chests, livestock in the pens or wild prey that drops food near while food is low, and no `Hunt (food)`, `Slaughter` or `Cook` jobs follow
+
+## Quest groups long overdue at a village no one is near
+
+- **Looks like:** `Snapshot of travel:` lines for a group of another village, `due 2792s ago`, at about a spot 50-60 meters from that village's middle - often as a run starts, after a world load or moving away from an earlier village
+- **Why it's fine:** a group that's done stands where it left the village and waits there until the village is loaded and owned by a client, then walks in (VillageTravel.Deliver; LOGIC.md's Arriving). The spot is the village's exit, so it's home, not still on the road. The village waits for it too, giving up only once it has been run here for 2 minutes (QuestRules.GiveUpOnQuest)
+- **An issue when:** the group's own village is loaded - a player in it, or it's the run's village - and the group still doesn't walk in, or the village writes "never came back" for a group that then arrives
