@@ -40,8 +40,9 @@ namespace VikingVillages
 		private float nextFarmCheck;
 
 		/// <summary>
-		/// What was last seen of a village's fields - its plots, the spots with nothing growing, how many of each thing
-		/// its spots are planted with take between them (see FieldHeld), and when it was looked at, by Time.time
+		/// What was last seen of a village's fields - its plots, the spots with nothing growing or something growing on
+		/// ground that isn't tilled, which won't grow until it is, how many of each thing its spots are planted with take
+		/// between them (see FieldHeld), and when it was looked at, by Time.time
 		/// </summary>
 		private class FieldLook
 		{
@@ -79,7 +80,7 @@ namespace VikingVillages
 						look.Held.TryGetValue(cost, out int held);
 						look.Held[cost] = held + amount;
 					}
-					if (loaded && !FarmFields.Growing(spot))
+					if (loaded && (!FarmFields.Growing(spot) || !FarmFields.Tilled(spot.Position)))
 					{
 						look.Empty.Add(spot);
 					}
@@ -149,7 +150,8 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				if (CarriedCraft(cost) > 0 || ChestWithCraft(cost) != null)
+				// A plant on ground that isn't tilled only needs its ground tilled again
+				if (FarmFields.Growing(spot) || CarriedCraft(cost) > 0 || ChestWithCraft(cost) != null)
 				{
 					return(new FarmJob(this));
 				}
@@ -342,7 +344,7 @@ namespace VikingVillages
 					string cost = PlantCost(spot, out int _);
 					Vector3Int key = SpotKey(spot);
 					float distance = Utils.DistanceXZ(spot.Position, life.transform.position);
-					if (cost == null || distance >= nearest || (life.CarriedCraft(cost) <= 0 && life.ChestWithCraft(cost) == null))
+					if (cost == null || distance >= nearest || (!FarmFields.Growing(spot) && life.CarriedCraft(cost) <= 0 && life.ChestWithCraft(cost) == null))
 					{
 						continue;
 					}
@@ -463,12 +465,14 @@ namespace VikingVillages
 					return(true);
 				}
 				string cost = PlantCost(spot, out int amount);
-				if (cost == null || FarmFields.Growing(spot))
+				// Something growing on ground that isn't tilled only has its ground tilled again, which takes nothing
+				bool tillOnly = FarmFields.Growing(spot);
+				if (cost == null || (tillOnly && FarmFields.Tilled(spot.Position)))
 				{
 					NextSpot();
 					return(false);
 				}
-				if (life.CarriedCraft(cost) < amount)
+				if (!tillOnly && life.CarriedCraft(cost) < amount)
 				{
 					if (Fetch(dt, cost, amount - life.CarriedCraft(cost)))
 					{
@@ -514,8 +518,8 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Finishes a swing of the cultivator at a spot - tilling its ground when it has lost its tilling, so the next
-			/// swing plants it, or else planting it, using up what it's planted with - wearing the cultivator down either
-			/// way, the way a player's does
+			/// swing plants it, or for a spot with something growing there already, that's all it needs; or else planting
+			/// it, using up what it's planted with - wearing the cultivator down either way, the way a player's does
 			/// </summary>
 			/// <param name="spot">The spot</param>
 			/// <param name="cultivator">The cultivator</param>
@@ -530,6 +534,12 @@ namespace VikingVillages
 				if (!FarmFields.Tilled(spot.Position))
 				{
 					FarmFields.Till(spot.Position);
+					// What already grows there grows once its ground is tilled
+					if (FarmFields.Growing(spot))
+					{
+						done++;
+						NextSpot();
+					}
 					return;
 				}
 				if (life.UseCarried(cost, amount) && FarmFields.Plant(spot) != null)

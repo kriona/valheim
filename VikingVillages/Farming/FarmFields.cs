@@ -38,19 +38,19 @@ namespace VikingVillages
 		private const string PenLevelOpName = "kriona_VikingVillages_penLevel";
 
 		/// <summary>
-		/// The hoe's path the operations are copied from, and the cultivator's tilling, whose paint they take
+		/// The hoe's path the operations are copied from
 		/// </summary>
 		private const string PathPiece = "path_v2";
-		private const string CultivatePiece = "cultivate_v2";
 
 		/// <summary>
 		/// How far each leveling operation levels, how far it tills, how far apart they're laid across a plot, and how
-		/// far tilling a spot again reaches, in meters
+		/// far tilling a spot reaches, in meters - the tilling reaching well past the spots between them, since the ground
+		/// only counts as tilled where it's painted more than halfway (see Heightmap.IsCultivated)
 		/// </summary>
 		private const float LevelRadius = 1f;
-		private const float LevelPaintRadius = 1.2f;
+		private const float LevelPaintRadius = 2f;
 		private const float LevelStep = 1.5f;
-		private const float TillRadius = 0.75f;
+		private const float TillRadius = 1.25f;
 
 		/// <summary>
 		/// How far from a spot a plant counts as growing there, and how far a vine reaches from its spot and still counts,
@@ -86,8 +86,8 @@ namespace VikingVillages
 			{
 				return;
 			}
-			TerrainOp cultivate = db.m_terrainOps.Find((TerrainOp op) => op != null && op.name == CultivatePiece);
-			AnimationCurve curve = ((cultivate != null) ? cultivate.m_settings.m_paintCurve : path.m_settings.m_paintCurve);
+			// The paint is centered on each operation, rather than half a meter off it the way the game's own snap to its
+			// grid, and has no curve, so it fades only at its very edge
 			if (levelOp == null)
 			{
 				levelOp = CopyOp(path, LevelOpName);
@@ -99,7 +99,8 @@ namespace VikingVillages
 				settings.m_paintCleared = true;
 				settings.m_paintType = TerrainModifier.PaintType.Cultivate;
 				settings.m_paintRadius = LevelPaintRadius;
-				settings.m_paintCurve = curve;
+				settings.m_paintCurve = null;
+				settings.m_halfOffset = false;
 				levelOp.GetComponent<TerrainOp>().m_settings = settings;
 			}
 			if (tillOp == null)
@@ -112,7 +113,8 @@ namespace VikingVillages
 				settings.m_paintCleared = true;
 				settings.m_paintType = TerrainModifier.PaintType.Cultivate;
 				settings.m_paintRadius = TillRadius;
-				settings.m_paintCurve = curve;
+				settings.m_paintCurve = null;
+				settings.m_halfOffset = false;
 				tillOp.GetComponent<TerrainOp>().m_settings = settings;
 			}
 			if (penLevelOp == null)
@@ -124,6 +126,7 @@ namespace VikingVillages
 				settings.m_square = true;
 				settings.m_smooth = false;
 				settings.m_paintCleared = false;
+				settings.m_halfOffset = false;
 				penLevelOp.GetComponent<TerrainOp>().m_settings = settings;
 			}
 			Register(db, levelOp, LevelOpName);
@@ -216,8 +219,11 @@ namespace VikingVillages
 				plot.Center.y = LevelHeight(plot.Center, plot.Yaw, half);
 				Level(plot.Center, plot.Yaw, half, true);
 				sections += BuildFence(plot.Center, plot.Yaw, half, FencePrefab, 0f, biome);
+				// Each spot is tilled on its own as well, so the ground right under every plant is tilled however the
+				// leveling's paint fell
 				foreach (FarmPlots.Spot spot in FarmPlots.Spots(plot))
 				{
+					Till(spot.Position);
 					if (Plant(spot) != null)
 					{
 						planted++;
@@ -347,8 +353,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Tills a spot of a field again, the way the cultivator does, when its ground has lost its tilling - painted
-		/// over by a path, say
+		/// Tills a spot of a field, the way the cultivator does - as it's laid, and again when its ground has lost its
+		/// tilling, painted over by a path, say
 		/// </summary>
 		/// <param name="spot">The spot</param>
 		public static void Till(Vector3 spot)
