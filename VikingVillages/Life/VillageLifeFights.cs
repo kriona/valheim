@@ -13,7 +13,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds the nearest enemy within EnemyRange the viking can hurt - not a zombie still getting up
 		/// </summary>
-		/// <param name="fightingBack">True to leave out prey that only runs, like a deer (see FightsBack)</param>
+		/// <param name="fightingBack">True to leave out prey that runs from people, like a deer (see FightsBack)</param>
 		/// <returns>The enemy, or null when there's none</returns>
 		private Character NearestHurtableEnemy(bool fightingBack = false)
 		{
@@ -317,7 +317,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Wakes the viking when its village's watch raises the alarm, and sends it after the enemy nearest the village
+		/// Wakes the viking when its village's watch raises the alarm, and sends it after the enemy nearest the village it
+		/// would fight (see NearestEnemy)
 		/// </summary>
 		/// <param name="farm">The village's farm</param>
 		public void OnAlarm(Vector3 farm)
@@ -386,7 +387,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the nearest enemy of the viking within a distance of its village's edge
+		/// Finds the nearest enemy of the viking within a distance of its village's edge that it would fight - not an
+		/// animal that runs from people, like a deer, or a boar that isn't alerted (see FightsBack), or a leech that
+		/// hasn't hurt anyone (see QuietMonsters)
 		/// </summary>
 		/// <param name="reach">How far past the edge to look, in meters</param>
 		/// <returns>The enemy, or null</returns>
@@ -396,7 +399,7 @@ namespace VikingVillages
 			float nearestDistance = float.MaxValue;
 			foreach (Character character in Character.GetAllCharacters())
 			{
-				if (character == null || character == humanoid || character.IsDead() || !BaseAI.IsEnemy(humanoid, character) || character.IsPlayer())
+				if (character == null || character == humanoid || character.IsDead() || !BaseAI.IsEnemy(humanoid, character) || character.IsPlayer() || !FightsBack(character) || QuietMonsters.LeftAlone(character))
 				{
 					continue;
 				}
@@ -481,8 +484,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether a monster is a threat a PC viking goes after (see CountsAsThreat). A living animal that only
 		/// ever runs, like a deer or a hare, is never one, even alerted as it runs from a hunter's arrows - only the prey
-		/// the viking is hunting itself, or a zombie one, which comes after people instead. Neither is a leech that
-		/// hasn't hurt anyone (see QuietMonsters)
+		/// the viking is hunting itself, or a zombie one, which comes after people instead. Nor is one that runs from
+		/// people until it's alerted, like a boar or a hen, while it isn't (see FightsBack), or a leech that hasn't hurt
+		/// anyone (see QuietMonsters)
 		/// </summary>
 		/// <param name="monster">The monster</param>
 		/// <returns>True when it is</returns>
@@ -533,14 +537,34 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a creature fights back - anything but a living animal that only ever runs, like a deer, a hare
-		/// or a bird, whose AI never attacks. A zombie one does, since it comes after people instead
+		/// Checks whether a creature fights back (see Fights)
 		/// </summary>
 		/// <param name="creature">The creature</param>
 		/// <returns>True when it does</returns>
 		private static bool FightsBack(Character creature)
 		{
-			return(!(creature.GetBaseAI() is AnimalAI) || ZombieState.IsZombie(creature));
+			BaseAI ai = creature.GetBaseAI();
+			MonsterAI monster = ai as MonsterAI;
+			return(Fights(ai is AnimalAI, monster != null && monster.m_fleeIfNotAlerted, ai != null && ai.IsAlerted(), ZombieState.IsZombie(creature)));
+		}
+
+		/// <summary>
+		/// Works out whether a creature fights back - anything but a living animal that only ever runs, like a deer, a
+		/// hare or a bird, whose AI never attacks, or one that runs from people until it's alerted, like a boar or a hen,
+		/// while it isn't. A zombie one does, since it comes after people instead
+		/// </summary>
+		/// <param name="onlyRuns">Whether its AI only ever runs</param>
+		/// <param name="runsUnlessAlerted">Whether its AI runs from people until it's alerted</param>
+		/// <param name="alerted">Whether it's alerted</param>
+		/// <param name="zombie">Whether it's a zombie</param>
+		/// <returns>True when it does</returns>
+		internal static bool Fights(bool onlyRuns, bool runsUnlessAlerted, bool alerted, bool zombie)
+		{
+			if (zombie)
+			{
+				return(true);
+			}
+			return(!onlyRuns && (!runsUnlessAlerted || alerted));
 		}
 
 		/// <summary>

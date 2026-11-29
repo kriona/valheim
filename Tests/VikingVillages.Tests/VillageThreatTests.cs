@@ -46,5 +46,27 @@ namespace VikingVillages.Tests
 		{
 			Assert.Equal(expected, VillageLife.CountsAsThreat(true, inVillage, near, alerted, after, afterVillage));
 		}
+
+		/// <summary>
+		/// Checks that a creature that only runs never fights back, alerted or not, one that runs until it's alerted
+		/// only fights back once it is, any other always does, and a zombie always does
+		/// </summary>
+		/// <param name="onlyRuns">Whether its AI only ever runs</param>
+		/// <param name="runsUnlessAlerted">Whether its AI runs from people until it's alerted</param>
+		/// <param name="alerted">Whether it's alerted</param>
+		/// <param name="zombie">Whether it's a zombie</param>
+		/// <param name="expected">True when it fights back</param>
+		[Theory]
+		[InlineData(true, false, false, false, false)]
+		[InlineData(true, false, true, false, false)]
+		[InlineData(false, true, false, false, false)]
+		[InlineData(false, true, true, false, true)]
+		[InlineData(false, false, false, false, true)]
+		[InlineData(true, false, false, true, true)]
+		[InlineData(false, true, false, true, true)]
+		public void FightsBack(bool onlyRuns, bool runsUnlessAlerted, bool alerted, bool zombie, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.Fights(onlyRuns, runsUnlessAlerted, alerted, zombie));
+		}
 	}
 }

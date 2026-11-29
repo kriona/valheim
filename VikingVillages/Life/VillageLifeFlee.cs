@@ -262,7 +262,8 @@ namespace VikingVillages
 		/// Has a viking shout for help every ShoutInterval seconds while there's an enemy near that fights back (see
 		/// FightsBack) - badly hurt and hanging back, running home from a fight, or fighting a monster too tough for it
 		/// (see Tough) - words over its head on every client, and a call that brings the vikings within DefendRange of
-		/// it to help against the enemy. Prey that only runs, like a deer, is no reason to shout
+		/// it to help against the enemy. Prey that runs from people, like a deer, or a boar that isn't alerted, is no
+		/// reason to shout
 		/// </summary>
 		/// <param name="enemy">The enemy it's shouting about, or null for the nearest one it can hurt that fights back</param>
 		private void ShoutForHelp(Character enemy)

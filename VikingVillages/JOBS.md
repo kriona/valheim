@@ -200,6 +200,7 @@ They go after an enemy when it's a threat: inside the village, within 10 meters,
 
 - Animals that only run, like deer, hares and birds - unless it's the prey they're hunting, or a zombie
 - Leeches that haven't hurt a player or Viking yet
+- Animals that run from people until they're alerted, like boars and hens, until they are - unless it's the prey they're hunting, or a zombie
 - Sleeping monsters, and for one fighting hand to hand, those swimming or in water more than a meter deep
 - The village's livestock, unless they're slaughtering it
 
