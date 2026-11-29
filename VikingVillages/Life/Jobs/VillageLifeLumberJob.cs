@@ -98,7 +98,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				bool idle = (other.job == null || other.job is IdleJob || other.job is StrollJob || other.job is TalkJob || other.job is PetJob);
+				bool idle = (other.job == null || other.job is IdleJob || other.job is StrollJob || other.job is TalkJob || other.job is PetJob || other.job is LookoutJob);
 				if (idle && !other.Wounded() && other.OwnAxe() != null)
 				{
 					return(other);

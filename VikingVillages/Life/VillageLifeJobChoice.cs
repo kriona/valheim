@@ -138,8 +138,10 @@ namespace VikingVillages
 			// A PC viking trains on the village's dummy now and then, while it has one standing
 			Character dummy = (raining ? null : FindTrainingDummy());
 			float train = ((dummy != null) ? TrainWeight : 0f);
+			// One viking at a time climbs one of the village's towers to look out from it a while
+			float lookout = (FindLookout(raining, out Vector3 lookoutSpot) ? LookoutWeight : 0f);
 			float stroll = (raining ? 0f : StrollWeight);
-			float roll = Random.value * (talk + pet + stock + gather + rest + hunting + butcher + train + stroll + IdleWeight);
+			float roll = Random.value * (talk + pet + stock + gather + rest + hunting + butcher + train + lookout + stroll + IdleWeight);
 			if (roll < talk)
 			{
 				TalkSession session = new TalkSession(this, partner, Random.Range(TalkTimeMin, TalkTimeMax));
@@ -183,6 +185,11 @@ namespace VikingVillages
 				return(new TrainJob(this, dummy));
 			}
 			roll -= train;
+			if (roll < lookout)
+			{
+				return(new LookoutJob(this, lookoutSpot));
+			}
+			roll -= lookout;
 			if (raining)
 			{
 				return(new IdleJob(this, Random.Range(IdleTimeMin, IdleTimeMax), true));

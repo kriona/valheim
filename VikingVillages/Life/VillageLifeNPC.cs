@@ -105,7 +105,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Notes on an NPC viking whether it's free to take on a chore - by day, at home in its village and not wounded,
-		/// standing about, strolling, petting a boar or talking - renewed every FreeRenew seconds while it is, on its owner
+		/// standing about, strolling, petting a boar, keeping a lookout or talking - renewed every FreeRenew seconds while it
+		/// is, on its owner
 		/// </summary>
 		private void UpdateFree()
 		{
@@ -113,7 +114,7 @@ namespace VikingVillages
 			{
 				return;
 			}
-			bool idle = (job is IdleJob || job is StrollJob || job is PetJob || job is TalkJob);
+			bool idle = (job is IdleJob || job is StrollJob || job is PetJob || job is LookoutJob || job is TalkJob);
 			bool free = (idle && !IsNight() && !IsDusk() && village != null && village.Contains(transform.position) && !Wounded() && !sheltering);
 			if (free == notedFree && (!free || Time.time < nextFreeNote))
 			{

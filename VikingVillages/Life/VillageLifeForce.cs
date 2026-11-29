@@ -62,6 +62,7 @@ namespace VikingVillages
 			new ForcedJob { Name = "hunt", What = "hunt", PCOnly = true, Find = (VillageLife life) => life.ForcedHunt() },
 			new ForcedJob { Name = "slaughter", What = "slaughter livestock", Find = (VillageLife life) => new HuntJob(life, HasBow(life.humanoid), null, true) },
 			new ForcedJob { Name = "train", What = "train on the training dummy", PCOnly = true, Find = (VillageLife life) => life.ForcedTrain() },
+			new ForcedJob { Name = "lookout", What = "keep a lookout from the tower", Find = (VillageLife life) => life.ForcedLookout() },
 			new ForcedJob { Name = "rest", What = "get rested again by the fire", Find = (VillageLife life) => new GatherJob(life, true) },
 			new ForcedJob { Name = "gather", What = "gather at the fire", Find = (VillageLife life) => new GatherJob(life, false) },
 			new ForcedJob { Name = "sleep", What = "sleep", Find = (VillageLife life) => new RestJob(life) },
@@ -208,6 +209,15 @@ namespace VikingVillages
 		{
 			Character dummy = ((viking != null && viking.HasSparringWeapon()) ? VillageTraining.DummyOf(village) : null);
 			return((dummy != null) ? new TrainJob(this, dummy) : null);
+		}
+
+		/// <summary>
+		/// Has the viking keep a lookout from one of the village's towers, however lately it last kept one
+		/// </summary>
+		/// <returns>The job, or null when the village has no tower standing</returns>
+		private Job ForcedLookout()
+		{
+			return(VillageLookout.Pick(village, out Vector3 spot) ? new LookoutJob(this, spot) : null);
 		}
 	}
 }

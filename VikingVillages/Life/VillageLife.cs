@@ -2618,7 +2618,7 @@ namespace VikingVillages
 				Job work = null;
 				// Done food burns before long, so it's taken off ahead of loot, even partway through putting loot away - and
 				// by a viking at most other work, which only takes it off and goes back to its work
-				if ((job is LootJob || job is IdleJob || job is StrollJob || job is PetJob) && !IsNight())
+				if ((job is LootJob || job is IdleJob || job is StrollJob || job is PetJob || job is LookoutJob) && !IsNight())
 				{
 					nextWorkCheck = Time.time + WorkCheckInterval;
 					work = FindTendWork(true);
@@ -2639,7 +2639,7 @@ namespace VikingVillages
 					nextWorkCheck = Time.time + WorkCheckInterval;
 					work = FindLootWork(true);
 				}
-				if (work == null && (job is IdleJob || job is StrollJob || job is PetJob) && !IsNight() && !IsDusk())
+				if (work == null && (job is IdleJob || job is StrollJob || job is PetJob || job is LookoutJob) && !IsNight() && !IsDusk())
 				{
 					nextWorkCheck = Time.time + WorkCheckInterval;
 					work = FindWork();

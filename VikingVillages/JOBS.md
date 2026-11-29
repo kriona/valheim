@@ -80,6 +80,7 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Hunt](#hunt) | Day, weight 15, or 60 short of food | Hunt prey near the village, from the Plains on in parties | No |
 | [Get rested again](#get-rested-again) | Day, weight 15 | Sit by the fire until rested | Yes |
 | [Train](#train) | Day, weight 15 | Spar with the village's training dummy | No |
+| [Keep a lookout](#keep-a-lookout) | Day, weight 10 | Stand a while up the village's tower, saying what they see | Yes |
 | [Stroll](#stroll) | Day, weight 40 | Walk to an open spot in the village | Yes |
 | [Stand about](#stand-about) | Day, weight 25 | Stand and look around | Yes |
 
@@ -101,7 +102,7 @@ On top of all of this come the things they do [whatever their job](#whatever-the
 They look again while they're at a job:
 
 - Every 2 seconds, for a body of the village's to [mourn](#mourn-the-dead)
-- Every 5 seconds, by day, a Viking standing about, strolling or petting a boar looks for work, and drops what they're doing for it - a Viking talking isn't pulled away for work. By day, one standing about, strolling, petting or picking up loot also drops it to take done food off a cooking station before it burns
+- Every 5 seconds, by day, a Viking standing about, strolling, petting a boar or keeping a lookout looks for work, and drops what they're doing for it - a Viking talking isn't pulled away for work. By day, one standing about, strolling, petting, keeping a lookout or picking up loot also drops it to take done food off a cooking station before it burns
 - Every 5 seconds, by day, a Viking who's freezing at any job but eating, resting, keeping watch or lightening their load drops it to [keep warm](#keep-warm)
 - Every 5 seconds, for loot after a fight - see [Pick up kill loot](#pick-up-kill-loot) and [Pick up loot](#pick-up-loot)
 - Every 5 seconds at dusk, a Viking gathered at the fire looks for someone to [teach a forsaken power](#teach-a-forsaken-power)
@@ -272,7 +273,7 @@ Afterwards, they pick up what the dead Viking dropped, the way they [pick up kil
 
 ### Answer an Emote
 
-A Viking in their free time drops it to answer some of your emotes (see [Emotes](LOGIC.md#emotes) in LOGIC.md). Free time means strolling, standing about, petting an animal, talking, at the fire without needing its warmth, or already answering one:
+A Viking in their free time drops it to answer some of your emotes (see [Emotes](LOGIC.md#emotes) in LOGIC.md). Free time means strolling, standing about, petting an animal, keeping a lookout, talking, at the fire without needing its warmth, or already answering one:
 
 - **Come over** when you wave them over by day: they walk, or run from more than 10 meters off, to 1.8 meters from you and stay facing you for 10 seconds. They give up after 20 seconds of trying, or when you get more than 40 meters away. The same happens when you cry or despair, with them comforting you.
 - **Sit with you** when you sit on the floor: they sit 1.1 meters to the side of you, facing your way. They give up after 20 seconds of trying to get there, sit where they got to when that's within 3 meters, and stay down until you get up, for 5 seconds to 3 minutes.
@@ -655,6 +656,7 @@ With no work, a Viking picks one of these at random, by weight among those they 
 | Hunt | 15, or 60 while the chests hold fewer than three foods for each Viking | Not below three quarters of their health, prey to hunt, and fewer hunting than one for every 5 Vikings |
 | [Slaughter](#slaughter) | 60 | The chests hold fewer than three foods for each Viking, no wild prey about that drops food for the village's hunters, livestock that does, not below three quarters of their health, and fewer hunting than one for every 5 Vikings |
 | Train | 15 | A PC Viking of the village, not a visitor, with a melee weapon or a bow, the village's training dummy standing, it isn't raining, not below three quarters of their health, they haven't trained in the last 10 minutes, and no other Viking is training |
+| Keep a lookout | 10 | The village's farm has a lookout tower standing, with its stepladders, it isn't raining, no other Viking is up it, and they haven't kept a lookout in the last 10 minutes |
 | Stroll | 40 | It isn't raining |
 | Stand about | 25 | Always |
 
@@ -746,6 +748,10 @@ In a village with a training circle (see [Training](LOGIC.md#training) in LOGIC.
 - **With their bow**, they first get 72 wooden arrows, enough to shoot the whole 3 minutes - taking those in the village's chests, the nearest chest first, then crafting the rest at the workbench in batches of 20 for 8 wood, the way they [craft arrows](#craft-arrows), getting the wood from the chests or the ground. Then they stand 8 meters in front of the dummy and shoot only wooden arrows at it, readied in place of any better ones, every 2.5 seconds, aiming over it for the arrow's drop, until the time's up or the wooden arrows run out. Knocked more than 3 meters nearer or farther, they walk back to their spot. Once they stop, they ready their best arrows again, and put the wooden ones left over in a chest for the next archer to train with - unless wooden arrows are the best they have, when they keep them. An archer with better arrows never takes wooden ones from the chests to fill their quiver
 
 Each hit raises that weapon's skill the way yours rises - Bows for an arrow - and the dummy swings or throws back with its feeble blows, which they raise their shield against the way they do an enemy's, each block raising their Blocking. Its blows don't count as a fight - nobody comes to help, and they keep training - and it stops swinging at them the moment they stop. Now and then they say something as they train, but not while a skill they train is about to reach a new level or just after one did, so their bragging about it isn't crowded (see [DIALOG.md](DIALOG.md)). They stop at dusk, below three quarters of their health, or when the dummy is destroyed, and don't train again for 10 minutes.
+
+### Keep a Lookout
+
+A farm can have the game's lookout tower among its rooms, a wooden floor up on poles reached by two stepladders - while its floor and a stepladder still stand, one Viking at a time climbs it, giving up if they aren't up within 45 seconds. Up there they stand for 40-75 seconds, looking out away from the village's middle and turning every 4-8 seconds, and say what they see: their first line a few seconds after reaching the top, then more now and then - an enemy out past the village within 60 meters, a wild animal, the light going late in the day, or just the view (see [DIALOG.md](DIALOG.md)). Talking to them gets an answer about keeping watch. A village you started has no tower, since its farm has no rooms.
 
 ### Stroll
 

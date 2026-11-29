@@ -419,7 +419,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			return(job == null || job is IdleJob || job is StrollJob || job is PetJob || job is TalkJob || job is ComeJob || job is SitJob || job is DanceJob || (job is GatherJob gather && !gather.Heals() && !gather.Warms()));
+			return(job == null || job is IdleJob || job is StrollJob || job is PetJob || job is LookoutJob || job is TalkJob || job is ComeJob || job is SitJob || job is DanceJob || (job is GatherJob gather && !gather.Heals() && !gather.Warms()));
 		}
 
 		/// <summary>
@@ -708,7 +708,7 @@ namespace VikingVillages
 		/// <returns>True when it is</returns>
 		private static bool Refusable(Job work)
 		{
-			return(!(work is WatchJob || work is GuardJob || work is MournJob || work is PartnerMournJob || work is EatJob || work is RestJob || work is GatherJob || work is TalkJob || work is IdleJob || work is StrollJob || work is PetJob || work is TeachJob || work is QuestLeaveJob || work is TradeJob || work is LeaveJob || work is MerchantTradeJob || work is KeepByJob || work is PartyArriveJob || work is PartyLeaveJob || work is UnburdenJob || work is ComeJob || work is SitJob || work is DanceJob));
+			return(!(work is WatchJob || work is GuardJob || work is MournJob || work is PartnerMournJob || work is EatJob || work is RestJob || work is GatherJob || work is TalkJob || work is IdleJob || work is StrollJob || work is PetJob || work is LookoutJob || work is TeachJob || work is QuestLeaveJob || work is TradeJob || work is LeaveJob || work is MerchantTradeJob || work is KeepByJob || work is PartyArriveJob || work is PartyLeaveJob || work is UnburdenJob || work is ComeJob || work is SitJob || work is DanceJob));
 		}
 
 		/// <summary>

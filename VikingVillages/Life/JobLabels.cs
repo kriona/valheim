@@ -41,6 +41,7 @@ namespace VikingVillages
 			{ "LeaveJob", "leave" },
 			{ "LightBuildJob", "add lighting" },
 			{ "LightFuelJob", "fuel lights" },
+			{ "LookoutJob", "keep lookout" },
 			{ "LootJob", "put away loot" },
 			{ "LumberJob", "chop trees" },
 			{ "MealJob", "cook meal" },
