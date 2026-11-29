@@ -243,8 +243,9 @@ namespace VikingVillages
 		/// Tending the village's fields by day - harvesting what's grown the way a player picks it, the bonus from Farming
 		/// included, and planting each spot with nothing growing the way a player's cultivator does: taking a cultivator
 		/// from a chest and what the spot is planted with, then swinging it at the spot - tilling it first when its
-		/// ground has lost its tilling - which uses up what it's planted with and wears the cultivator down. What it
-		/// harvests is put away as loot, and the cultivator and what's left go back in a chest
+		/// ground has lost its tilling - which uses up what it's planted with and wears the cultivator down. A cultivator
+		/// that breaks is repaired at the workbench before it plants on. What it harvests is put away as loot, and once
+		/// it's done it repairs the cultivator at the workbench, then puts it and what's left back in a chest
 		/// </summary>
 		private class FarmJob : Job
 		{
@@ -254,6 +255,8 @@ namespace VikingVillages
 			private Vector3Int plantingKey;
 			private Container chest;
 			private ItemRun cultivatorRun;
+			private readonly ToolRepair repair;
+			private bool finishing;
 			private int done;
 			private float actAt = -1f;
 			private float hitAt = -1f;
@@ -266,6 +269,7 @@ namespace VikingVillages
 			/// <param name="owner">The viking's life</param>
 			public FarmJob(VillageLife owner) : base(owner)
 			{
+				repair = new ToolRepair(owner);
 			}
 
 			/// <summary>
@@ -291,14 +295,14 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Harvests what's grown, then plants the spots with nothing growing, until it has done FarmLoad of them or
-			/// there's nothing left to do
+			/// Harvests what's grown, then plants the spots with nothing growing, until it has done FarmLoad of them,
+			/// there's nothing left to do or it's dusk - then repairs the cultivator at the workbench when it's worn
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
-			/// <returns>True once it's done, or it's dusk</returns>
+			/// <returns>True once it's done and the cultivator repaired, the cultivator can't be repaired, or it's night</returns>
 			public override bool Tick(float dt)
 			{
-				if (IsNight() || IsDusk() || done >= FarmLoad)
+				if (IsNight())
 				{
 					return(true);
 				}
@@ -310,12 +314,35 @@ namespace VikingVillages
 					{
 						cultivatorRun.Renew();
 					}
+					repair.Renew();
 				}
-				if (harvest == null && planting == null && !PickNext())
+				if (!finishing && (IsDusk() || done >= FarmLoad || (harvest == null && planting == null && !PickNext())))
+				{
+					finishing = true;
+					ReleaseHarvest();
+					NextSpot();
+				}
+				if (finishing)
+				{
+					return(Finish(dt));
+				}
+				return((harvest != null) ? Harvest(dt) : Plant(dt));
+			}
+
+			/// <summary>
+			/// Repairs the cultivator at the workbench once the work is done, when it's worn, so it goes back in a chest
+			/// whole
+			/// </summary>
+			/// <param name="dt">Seconds since the AI's last update</param>
+			/// <returns>True once it's repaired, needs no repair, or can't be repaired</returns>
+			private bool Finish(float dt)
+			{
+				ItemDrop.ItemData cultivator = life.OwnTool(CultivatorPrefab);
+				if (cultivator == null || !cultivator.m_shared.m_useDurability || cultivator.m_durability >= cultivator.GetMaxDurability())
 				{
 					return(true);
 				}
-				return((harvest != null) ? Harvest(dt) : Plant(dt));
+				return(repair.Tick(dt, cultivator, out bool gaveUp) || gaveUp);
 			}
 
 			/// <summary>
@@ -438,11 +465,12 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Plants the spot it picked - getting a cultivator and what the spot is planted with first, then walking to
-			/// the spot and swinging the cultivator at it, tilling it first when it has lost its tilling
+			/// Plants the spot it picked - getting a cultivator and what the spot is planted with first, repairing the
+			/// cultivator at the workbench when it's broken, then walking to the spot and swinging the cultivator at it,
+			/// tilling it first when it has lost its tilling
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
-			/// <returns>True when it can't get a cultivator, so the job ends</returns>
+			/// <returns>True when it can't get a cultivator, or can't repair a broken one, so the job ends</returns>
 			private bool Plant(float dt)
 			{
 				FarmPlots.Spot spot = planting.Value;
@@ -466,7 +494,8 @@ namespace VikingVillages
 				}
 				if (cultivator.m_shared.m_useDurability && cultivator.m_durability <= 0f)
 				{
-					return(true);
+					// A broken cultivator is repaired at the workbench before it plants on
+					return(!repair.Tick(dt, cultivator, out bool gaveUp) && gaveUp);
 				}
 				string cost = PlantCost(spot, out int amount);
 				// Something growing on ground that isn't tilled only has its ground tilled again, which takes nothing
@@ -659,6 +688,7 @@ namespace VikingVillages
 				{
 					cultivatorRun.Release();
 				}
+				repair.Release();
 				life.PutToolAway(CultivatorPrefab);
 				life.ReturnCraft();
 				life.SetDoing(FarmingKey, false);

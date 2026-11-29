@@ -158,7 +158,7 @@ namespace VikingVillages
 			private readonly PathProgress progress;
 			private readonly VillagePaths.HousePath plan;
 			private readonly ItemRun hoeRun;
-			private CraftingStation repairBench;
+			private readonly ToolRepair repair;
 
 			/// <summary>
 			/// The wood it's getting for the path's next bridge, and its hammering at it
@@ -166,7 +166,6 @@ namespace VikingVillages
 			private WoodRun bridgeRun;
 			private HammerWork bridgeWork;
 			private bool finishing;
-			private float repairUntil = -1f;
 			private float hitAt = -1f;
 			private float nextSwing;
 			private float nextRenew;
@@ -183,6 +182,7 @@ namespace VikingVillages
 				progress = path;
 				plan = path.Plan;
 				hoeRun = new ItemRun(owner, fromChest, (ItemDrop.ItemData item) => item.m_dropPrefab != null && item.m_dropPrefab.name == HoePrefab, HoePrefab, hoe);
+				repair = new ToolRepair(owner);
 			}
 
 			/// <summary>
@@ -230,10 +230,7 @@ namespace VikingVillages
 					nextRenew = Time.time + ClaimRenew;
 					life.SetDoing(PathingKey, true);
 					hoeRun.Renew();
-					if (repairBench != null)
-					{
-						life.ClaimObject(repairBench.GetComponent<ZNetView>());
-					}
+					repair.Renew();
 				}
 				ItemDrop.ItemData hoe = life.OwnTool(HoePrefab);
 				if (hoe == null)
@@ -244,7 +241,7 @@ namespace VikingVillages
 				if (finishing || broken)
 				{
 					bool worn = (hoe.m_shared.m_useDurability && hoe.m_durability < hoe.GetMaxDurability());
-					if (worn && !Repair(dt, hoe, out bool gaveUp))
+					if (worn && !repair.Tick(dt, hoe, out bool gaveUp))
 					{
 						return(gaveUp);
 					}
@@ -390,55 +387,6 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Repairs the hoe at the village's workbench, working at it with the player's crafting animation
-			/// </summary>
-			/// <param name="dt">Seconds since the AI's last update</param>
-			/// <param name="hoe">The hoe</param>
-			/// <param name="gaveUp">Set to true when there's no workbench that can repair it, or it can't get there</param>
-			/// <returns>True once it's repaired</returns>
-			private bool Repair(float dt, ItemDrop.ItemData hoe, out bool gaveUp)
-			{
-				gaveUp = false;
-				if (repairBench == null)
-				{
-					repairBench = life.FindStation(WorkbenchHash);
-					if (repairBench == null || !CanRepairAt(hoe, repairBench) || !life.ClaimObject(repairBench.GetComponent<ZNetView>()))
-					{
-						repairBench = null;
-						gaveUp = true;
-						return(false);
-					}
-				}
-				if (repairUntil >= 0f)
-				{
-					life.Face(repairBench.transform.position);
-					if (Time.time < repairUntil)
-					{
-						return(false);
-					}
-					repairUntil = -1f;
-					life.SetCrafting(0);
-					float max = hoe.GetMaxDurability();
-					life.RaiseSkill(Skills.SkillType.Crafting, ((max > 0f) ? 1f - hoe.m_durability / max : 0f));
-					hoe.m_durability = max;
-					VillageSignals.SendEffect(VillageSignals.GearRepairEffect, repairBench.GetComponent<ZNetView>().GetZDO().m_uid);
-					life.ReleaseObject(repairBench.GetComponent<ZNetView>());
-					repairBench = null;
-					return(true);
-				}
-				if (Utils.DistanceXZ(repairBench.transform.position, life.transform.position) > CraftReach)
-				{
-					life.Go(dt, repairBench.transform.position, CraftReach, false);
-					gaveUp = life.moveFailed;
-					return(false);
-				}
-				life.Face(repairBench.transform.position);
-				life.SetCrafting(Mathf.Max(1, repairBench.m_useAnimation));
-				repairUntil = Time.time + GearRepairTime;
-				return(false);
-			}
-
-			/// <summary>
 			/// Stops working, lets go of the stations and the wood it was after, carries what it carries for crafting
 			/// back to a chest, puts the hoe away in a chest and notes it's no longer making paths
 			/// </summary>
@@ -449,10 +397,7 @@ namespace VikingVillages
 				{
 					bridgeRun.Release();
 				}
-				if (repairBench != null)
-				{
-					life.ReleaseObject(repairBench.GetComponent<ZNetView>());
-				}
+				repair.Release();
 				life.PutToolAway(HoePrefab);
 				life.SetDoing(PathingKey, false);
 			}
