@@ -296,12 +296,6 @@ namespace VikingVillages
 			if (view != null && view.GetZDO() != null)
 			{
 				view.GetZDO().Set(BonfireKey, true);
-				// The vikings stack it with as much wood as it holds
-				Fireplace fire = instance.GetComponent<Fireplace>();
-				if (fire != null)
-				{
-					view.GetZDO().Set(ZDOVars.s_fuel, fire.m_maxFuel);
-				}
 			}
 			Plugin.Log.LogInfo("Built a " + BonfirePrefab + " at " + spot.ToString("F1") + (flatten ? " on ground flattened for it" : ""));
 		}

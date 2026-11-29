@@ -558,7 +558,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Marks a piece the mod just placed or built back, so it breaks into nothing (see VillagePieceDropPatch)
+		/// Marks a piece the mod just placed or built back, so it breaks into nothing (see VillagePieceDropPatch), and
+		/// fills it with all the fuel it holds when it burns any (see Fill)
 		/// </summary>
 		/// <param name="instance">The piece</param>
 		public static void MarkBuilt(GameObject instance)
@@ -567,7 +568,48 @@ namespace VikingVillages
 			if (view != null && view.GetZDO() != null)
 			{
 				view.GetZDO().Set(BuiltKey, true);
+				Fill(instance, view.GetZDO());
 			}
+		}
+
+		/// <summary>
+		/// Fills a piece the mod just placed or built back with as much fuel as it holds - a fire or light that burns
+		/// out, a smelter or kiln that burns fuel, or a cooking station with a fire of its own, like the oven
+		/// </summary>
+		/// <param name="instance">The piece</param>
+		/// <param name="zdo">Its ZDO</param>
+		private static void Fill(GameObject instance, ZDO zdo)
+		{
+			float most = FuelHeld(instance);
+			if (most > 0f)
+			{
+				zdo.Set(ZDOVars.s_fuel, most);
+			}
+		}
+
+		/// <summary>
+		/// Finds how much fuel a piece holds, when it burns any
+		/// </summary>
+		/// <param name="instance">The piece</param>
+		/// <returns>The most fuel it holds, or 0 for one that burns none</returns>
+		private static float FuelHeld(GameObject instance)
+		{
+			Fireplace fire = instance.GetComponent<Fireplace>();
+			if (fire != null)
+			{
+				return(fire.m_infiniteFuel ? 0f : fire.m_maxFuel);
+			}
+			Smelter smelter = instance.GetComponent<Smelter>();
+			if (smelter != null)
+			{
+				return((smelter.m_fuelItem != null) ? smelter.m_maxFuel : 0f);
+			}
+			CookingStation station = instance.GetComponent<CookingStation>();
+			if (station != null)
+			{
+				return(station.m_useFuel ? station.m_maxFuel : 0f);
+			}
+			return(0f);
 		}
 
 		/// <summary>
