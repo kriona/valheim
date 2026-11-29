@@ -9,8 +9,9 @@ namespace VikingVillages
 	/// food that does the village's vikings good, so a Plains village leaves out the carrots none of its meals need
 	/// </summary>
 	/// <remarks>
-	/// A crop does the vikings good when what it gives - or what the village makes of it at its cauldron, and from the
-	/// Plains on grinds at its windmill or bakes in its oven - is a food that raises a viking of the village's biome
+	/// A crop, or what an animal drops, does the vikings good when it - or what the village makes of it on its cooking
+	/// stations or at its cauldron, and from the Plains on grinds at its windmill or bakes in its oven - is a food that
+	/// raises a viking of the village's biome
 	/// above its least max health (see VikingFood.BeatsFloor), made at the cauldron level the village has. Each answer is
 	/// remembered for the world, since the game's recipes don't change in it
 	/// </remarks>
@@ -112,6 +113,7 @@ namespace VikingVillages
 			float floor = VikingFood.HealthFloor(biome);
 			int level = VillageCooking.CauldronLevel(biome);
 			bool bakes = (biome >= ResourceBook.Plains);
+			string station = ((biome >= ResourceBook.Swamp) ? VillageCooking.IronStationPrefab : VillageCooking.StationPrefab);
 			HashSet<string> seen = new HashSet<string> { item };
 			Queue<string> next = new Queue<string>();
 			next.Enqueue(item);
@@ -124,7 +126,7 @@ namespace VikingVillages
 				{
 					return(true);
 				}
-				foreach (string made in MadeFrom(name, level, bakes))
+				foreach (string made in MadeFrom(name, level, bakes, station))
 				{
 					if (seen.Add(made))
 					{
@@ -136,16 +138,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists what a village makes of an item - the cauldron's recipes taking it, up to the cauldron's level, and with
-		/// a windmill and oven what they make of it
+		/// Lists what a village makes of an item - what its cooking stations cook it into, the cauldron's recipes taking
+		/// it, up to the cauldron's level, and with a windmill and oven what they make of it
 		/// </summary>
 		/// <param name="item">The item's prefab name</param>
 		/// <param name="level">The village's cauldron level, or 0 with none</param>
 		/// <param name="bakes">Whether the village has a windmill and an oven</param>
+		/// <param name="station">The prefab name of the cooking stations over its fire</param>
 		/// <returns>The prefab names of what it makes</returns>
-		private static List<string> MadeFrom(string item, int level, bool bakes)
+		private static List<string> MadeFrom(string item, int level, bool bakes, string station)
 		{
 			List<string> made = new List<string>();
+			GameObject stationPrefab = ((ZNetScene.instance != null) ? ZNetScene.instance.GetPrefab(station) : null);
+			CookingStation cooks = ((stationPrefab != null) ? stationPrefab.GetComponent<CookingStation>() : null);
+			if (cooks != null)
+			{
+				made.AddRange(Cooked(cooks, item));
+			}
 			if (level > 0)
 			{
 				foreach (Recipe recipe in ObjectDB.instance.m_recipes)
@@ -172,10 +181,21 @@ namespace VikingVillages
 				CookingStation oven = ((ovenPrefab != null) ? ovenPrefab.GetComponent<CookingStation>() : null);
 				if (oven != null)
 				{
-					made.AddRange(oven.m_conversion.Where((CookingStation.ItemConversion conversion) => conversion.m_from != null && conversion.m_to != null && conversion.m_from.gameObject.name == item).Select((CookingStation.ItemConversion conversion) => conversion.m_to.gameObject.name));
+					made.AddRange(Cooked(oven, item));
 				}
 			}
 			return(made);
+		}
+
+		/// <summary>
+		/// Lists what a cooking station or oven cooks an item into
+		/// </summary>
+		/// <param name="station">The station</param>
+		/// <param name="item">The item's prefab name</param>
+		/// <returns>The prefab names</returns>
+		private static IEnumerable<string> Cooked(CookingStation station, string item)
+		{
+			return(station.m_conversion.Where((CookingStation.ItemConversion conversion) => conversion.m_from != null && conversion.m_to != null && conversion.m_from.gameObject.name == item).Select((CookingStation.ItemConversion conversion) => conversion.m_to.gameObject.name));
 		}
 	}
 }

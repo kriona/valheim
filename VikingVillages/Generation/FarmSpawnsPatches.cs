@@ -43,7 +43,8 @@ namespace VikingVillages
 	/// Keeps an abandoned farm's animal spawners refilling their pens, so the livestock the vikings slaughter comes back
 	/// (see VillageLife.GatherFor) - letting them spawn inside the village's player base areas, its fire's and its
 	/// beds', which the game keeps spawners out of, and giving one that only ever spawns once a respawn time of
-	/// LivestockRespawnMinutes
+	/// LivestockRespawnMinutes - and has a spawner of a pen the village built spawn the animal it keeps (see
+	/// Livestock.ApplyKind)
 	/// </summary>
 	[HarmonyPatch(typeof(CreatureSpawner), nameof(CreatureSpawner.UpdateSpawner))]
 	public static class VikingFarmRespawnPatch
@@ -59,6 +60,7 @@ namespace VikingVillages
 		/// <param name="__instance">The spawner</param>
 		private static void Prefix(CreatureSpawner __instance)
 		{
+			Livestock.ApplyKind(__instance);
 			if ((__instance.m_spawnInPlayerBase && __instance.m_respawnTimeMinuts > 0f) || __instance.m_creaturePrefab == null || __instance.m_creaturePrefab.GetComponent<Tameable>() == null)
 			{
 				return;
@@ -118,19 +120,20 @@ namespace VikingVillages
 	}
 
 	/// <summary>
-	/// Keeps a farm's livestock from breeding, so players can't feed it for tamed young of their own
+	/// Keeps a farm's livestock from breeding, so players can't feed it for tamed young of their own - all but its hens,
+	/// which lay eggs rather than having young, for the vikings to gather (see VillageLife.FeedJob)
 	/// </summary>
 	[HarmonyPatch(typeof(Procreation), nameof(Procreation.Procreate))]
 	public static class VikingLivestockBreedPatch
 	{
 		/// <summary>
-		/// Skips breeding for the vikings' livestock
+		/// Skips breeding for the vikings' livestock, but for their hens
 		/// </summary>
 		/// <param name="__instance">The animal's Procreation</param>
-		/// <returns>False for livestock, to skip breeding</returns>
+		/// <returns>False for livestock that doesn't lay eggs, to skip breeding</returns>
 		private static bool Prefix(Procreation __instance)
 		{
-			return(!FarmSpawns.IsLivestock(__instance));
+			return(!FarmSpawns.IsLivestock(__instance) || Livestock.LaysEggs(__instance));
 		}
 	}
 

@@ -294,14 +294,14 @@ namespace VikingVillages
 		/// DropSettle, or LootSettle for one a player dropped outside ghost mode, so what a player just put down is left a
 		/// while, and not a
 		/// fish, ammo, which
-		/// the viking would shoot, food set out as a piece, or one a viking dropped outside the village because the
-		/// chests hold enough of it
+		/// the viking would shoot, food set out as a piece, one a viking dropped outside the village because the chests
+		/// hold enough of it, or feed a viking put down for the village's hens (see FeedJob)
 		/// </summary>
 		/// <param name="view">The object</param>
 		/// <returns>True when it is</returns>
 		private static bool IsLoot(ZNetView view)
 		{
-			if (!view.IsValid() || view.GetZDO().GetBool(DiscardKey))
+			if (!view.IsValid() || view.GetZDO().GetBool(DiscardKey) || view.GetZDO().GetBool(FeedKey))
 			{
 				return(false);
 			}

@@ -6,7 +6,8 @@ namespace VikingVillages
 	/// <summary>
 	/// Lays a village's fields as its paths are laid - leveling and tilling each plot's ground, fencing it with stone
 	/// around a roundpole gate facing the farm's middle and planting every spot of its beds - and tells the vikings what
-	/// stands at each spot as they tend them (see VillageLife.FarmJob)
+	/// stands at each spot as they tend them (see VillageLife.FarmJob) - and levels and fences its pens the same way
+	/// (see FarmPens)
 	/// </summary>
 	/// <remarks>
 	/// The ground is leveled and tilled with terrain operations of the mod's own, known on every client like the ones
@@ -32,6 +33,7 @@ namespace VikingVillages
 		/// </summary>
 		private const string LevelOpName = "kriona_VikingVillages_fieldLevel";
 		private const string TillOpName = "kriona_VikingVillages_fieldTill";
+		private const string PenLevelOpName = "kriona_VikingVillages_penLevel";
 
 		/// <summary>
 		/// The hoe's path the operations are copied from, and the cultivator's tilling, whose paint they take
@@ -68,9 +70,11 @@ namespace VikingVillages
 		private static GameObject opHolder;
 		private static GameObject levelOp;
 		private static GameObject tillOp;
+		private static GameObject penLevelOp;
 
 		/// <summary>
-		/// Adds the terrain operations that level and till a field to the game's, building them the first time
+		/// Adds the terrain operations that level and till a field, and level a pen, to the game's, building them the
+		/// first time
 		/// </summary>
 		/// <param name="db">The ObjectDB, as it wakes</param>
 		public static void RegisterOps(ObjectDB db)
@@ -109,8 +113,20 @@ namespace VikingVillages
 				settings.m_paintCurve = curve;
 				tillOp.GetComponent<TerrainOp>().m_settings = settings;
 			}
+			if (penLevelOp == null)
+			{
+				penLevelOp = CopyOp(path, PenLevelOpName);
+				TerrainOp.Settings settings = new TerrainOp.Settings();
+				settings.m_level = true;
+				settings.m_levelRadius = LevelRadius;
+				settings.m_square = true;
+				settings.m_smooth = false;
+				settings.m_paintCleared = false;
+				penLevelOp.GetComponent<TerrainOp>().m_settings = settings;
+			}
 			Register(db, levelOp, LevelOpName);
 			Register(db, tillOp, TillOpName);
+			Register(db, penLevelOp, PenLevelOpName);
 		}
 
 		/// <summary>
@@ -193,9 +209,10 @@ namespace VikingVillages
 			int sections = 0;
 			foreach (FarmPlots.Plot plot in plots)
 			{
-				plot.Center.y = LevelHeight(plot);
-				Level(plot);
-				sections += BuildFence(plot);
+				Vector2 half = FarmPlots.FenceHalf(plot.Beds.Count);
+				plot.Center.y = LevelHeight(plot.Center, plot.Yaw, half);
+				Level(plot.Center, plot.Yaw, half, true);
+				sections += BuildFence(plot.Center, plot.Yaw, half, FencePrefab, 0f);
 				foreach (FarmPlots.Spot spot in FarmPlots.Spots(plot))
 				{
 					if (Plant(spot) != null)
@@ -209,20 +226,21 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out the height a plot is leveled at - the middle of the ground under its beds, so as little is moved as
-		/// can be
+		/// Works out the height a fenced field or pen is leveled at - the middle of the ground under it, so as little is
+		/// moved as can be
 		/// </summary>
-		/// <param name="plot">The plot</param>
+		/// <param name="center">Its middle</param>
+		/// <param name="yaw">Which way it's turned, in degrees</param>
+		/// <param name="half">Half its size inside its fence, across and along it, in meters</param>
 		/// <returns>The height</returns>
-		private static float LevelHeight(FarmPlots.Plot plot)
+		internal static float LevelHeight(Vector3 center, float yaw, Vector2 half)
 		{
-			Vector2 half = FarmPlots.FenceHalf(plot.Beds.Count);
 			List<float> heights = new List<float>();
 			for (int x = -1; x <= 1; x++)
 			{
 				for (int z = -1; z <= 1; z++)
 				{
-					heights.Add(ZoneSystem.instance.GetGroundHeight(FarmPlots.ToWorld(plot, new Vector2(x * half.x, z * half.y))));
+					heights.Add(ZoneSystem.instance.GetGroundHeight(center + FarmPlots.Turn(new Vector3(x * half.x, 0f, z * half.y), yaw)));
 				}
 			}
 			heights.Sort();
@@ -230,44 +248,52 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Levels and tills a plot's ground out past its fence
+		/// Levels a fenced field's or pen's ground out past its fence, tilling it for a field
 		/// </summary>
-		/// <param name="plot">The plot, at the height to level to</param>
-		private static void Level(FarmPlots.Plot plot)
+		/// <param name="center">Its middle, at the height to level to</param>
+		/// <param name="yaw">Which way it's turned, in degrees</param>
+		/// <param name="half">Half its size inside its fence, across and along it, in meters</param>
+		/// <param name="till">True to till the ground as it's leveled</param>
+		internal static void Level(Vector3 center, float yaw, Vector2 half, bool till)
 		{
-			if (levelOp == null)
+			GameObject op = (till ? levelOp : penLevelOp);
+			if (op == null)
 			{
 				return;
 			}
-			Vector2 half = FarmPlots.FenceHalf(plot.Beds.Count) + new Vector2(FarmPlots.FenceReach, FarmPlots.FenceReach);
-			for (float x = -half.x; x <= half.x + 0.01f; x += LevelStep)
+			Vector2 reach = half + new Vector2(FarmPlots.FenceReach, FarmPlots.FenceReach);
+			for (float x = -reach.x; x <= reach.x + 0.01f; x += LevelStep)
 			{
-				for (float z = -half.y; z <= half.y + 0.01f; z += LevelStep)
+				for (float z = -reach.y; z <= reach.y + 0.01f; z += LevelStep)
 				{
-					Object.Instantiate(levelOp, FarmPlots.ToWorld(plot, new Vector2(x, z)), Quaternion.Euler(0f, plot.Yaw, 0f));
+					Object.Instantiate(op, center + FarmPlots.Turn(new Vector3(x, 0f, z), yaw), Quaternion.Euler(0f, yaw, 0f));
 				}
 			}
 		}
 
 		/// <summary>
-		/// Puts up a plot's stone fence, with its roundpole gate on the side facing the farm's middle
+		/// Puts up the fence of a field or pen, with its roundpole gate on the side facing the farm's middle
 		/// </summary>
-		/// <param name="plot">The plot, at the height it's leveled at</param>
+		/// <param name="center">Its middle, at the height it's leveled at</param>
+		/// <param name="yaw">Which way it's turned, in degrees</param>
+		/// <param name="half">Half its size inside its fence, across and along it, in meters</param>
+		/// <param name="fencePrefab">The fence it's built with</param>
+		/// <param name="shift">How far the fence's middle is off the middle of its length, in meters</param>
 		/// <returns>How many sections it put up</returns>
-		private static int BuildFence(FarmPlots.Plot plot)
+		internal static int BuildFence(Vector3 center, float yaw, Vector2 half, string fencePrefab, float shift)
 		{
-			GameObject fence = ZNetScene.instance.GetPrefab(FencePrefab);
+			GameObject fence = ZNetScene.instance.GetPrefab(fencePrefab);
 			GameObject gate = ZNetScene.instance.GetPrefab(GatePrefab);
 			if (fence == null)
 			{
-				Plugin.Log.LogWarning("Couldn't find the " + FencePrefab + " prefab to fence a village's field");
+				Plugin.Log.LogWarning("Couldn't find the " + fencePrefab + " prefab to fence a village's field or pen");
 				return(0);
 			}
 			int built = 0;
-			foreach (FarmPlots.Section section in FarmPlots.Fence(plot.Beds.Count))
+			foreach (FarmPlots.Section section in FarmPlots.Fence(half))
 			{
-				Quaternion facing = Quaternion.Euler(0f, plot.Yaw + (section.Along ? 90f : 0f), 0f);
-				Vector3 at = FarmPlots.ToWorld(plot, section.Local);
+				Quaternion facing = Quaternion.Euler(0f, yaw + (section.Along ? 90f : 0f), 0f);
+				Vector3 at = center + FarmPlots.Turn(new Vector3(section.Local.x, 0f, section.Local.y), yaw);
 				GameObject instance;
 				if (section.Gate && gate != null)
 				{
@@ -275,7 +301,7 @@ namespace VikingVillages
 				}
 				else
 				{
-					instance = Object.Instantiate(fence, at, facing);
+					instance = Object.Instantiate(fence, at + facing * Vector3.right * shift, facing);
 				}
 				VillageRecords.MarkBuilt(instance);
 				built++;

@@ -70,7 +70,8 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Line a weapon with silver](#line-a-weapon-with-silver) | Day 34 | With Zombie Apocalypse, line a weapon with silver | No |
 | [Silver arrows](#silver-arrows) | Day 35 | With Zombie Apocalypse, take or craft silver arrows | No |
 | [Tend the fields](#tend-the-fields) | Day 36 | Harvest the village's crops and plant the empty spots | First |
-| [Build a beehive](#build-a-beehive) | Day 37 | Build a hive with a queen bee | First |
+| [Feed the hens](#feed-the-hens) | Day 37 | Put down feed for the village's hungry hens, so they lay eggs | First |
+| [Build a beehive](#build-a-beehive) | Day 38 | Build a hive with a queen bee | First |
 | [Talk](#talk) | Day, weight 25 | Chat with another Viking | Yes |
 | [Pet a boar](#pet-a-boar) | Day, weight 10 | Pet one of the village's livestock | Yes |
 | [Stock the chests with wood](#stock-the-chests-with-wood) | Day, weight 15 | Gather wood from the ground into the chests | First |
@@ -104,7 +105,7 @@ They look again while they're at a job:
 - Every 5 seconds, for loot after a fight - see [Pick up kill loot](#pick-up-kill-loot) and [Pick up loot](#pick-up-loot)
 - Every 5 seconds at dusk, a Viking gathered at the fire looks for someone to [teach a forsaken power](#teach-a-forsaken-power)
 
-Dusk ends most of the day's work: hunting, foraging, tending the fields, stocking wood, picking up loot (but not after a fight), cutting trees, crafting weapons and gear, upgrading, smelting, silver-lining, making paths and building beehives stop as dusk comes. Repairing, rebuilding, stacking the fire, cooking, crafting arrows and talking are finished first.
+Dusk ends most of the day's work: hunting, foraging, tending the fields, feeding the hens, stocking wood, picking up loot (but not after a fight), cutting trees, crafting weapons and gear, upgrading, smelting, silver-lining, making paths and building beehives stop as dusk comes. Repairing, rebuilding, stacking the fire, cooking, crafting arrows and talking are finished first.
 
 ### A Few at Once
 
@@ -117,7 +118,7 @@ Some jobs only a few Vikings of a village do at once, counted across every playe
 | Tend the fields | 1 for every 4 Vikings, or part of 4 |
 | Hunt | 1 for every 5 Vikings, or part of 5 - a hunting party's members aside, who are never NPC Vikings |
 | Pet a boar | 1 for every 6 Vikings, or part of 6 |
-| Build a beehive, make paths, cut trees, smelt, train | 1 |
+| Build a beehive, make paths, feed the hens, cut trees, smelt, train | 1 |
 | Craft a second weapon, craft better gear, craft for the goal, stock tools | 1 between them |
 | Upgrade gear, line a weapon with silver | 1 between them |
 
@@ -621,6 +622,10 @@ They stop after 40 harvests and plantings, at dusk, or when there's nothing left
 
 What the fields are planted with is held back in the chests: no Viking eats, or cooks a meal with, the last of a crop the fields' spots are planted with - as many as those spots take, like the carrots of a carrot bed's seed plants.
 
+### Feed the Hens
+
+Every 20 seconds, one Viking at a time looks for the village's hungry hens. With one hungry and something it eats in the chests - barley, dandelions, beech or birch seeds, or carrot, onion or turnip seeds - beyond what the fields hold back for planting (see [Tend the Fields](#tend-the-fields)), they take one for each hungry hen, then walk up to each, jumping into its pen, and put one down at its feet, where the hen eats it. What they put down is the hens', and no Viking picks it up as loot. A fed hen lays eggs, which the Vikings pick up as loot and put away. They stop at dusk, or once every hen is fed or they have nothing left to feed them.
+
 ### Build a Beehive
 
 With fewer than 6 beehives in the village, a queen bee carried or in a chest, the wood for one, and no thunderstorm, one Viking at a time builds one: they take the queen, get 10 wood, and build it in the open, on flat ground in the village's core that its bees take to, off the paths, out of houses and pens and at least 5 meters from any other hive. The village repairs and rebuilds it like its other pieces.
@@ -745,7 +750,7 @@ One in every five of a village's Vikings is an NPC Viking, a peaceful villager w
 
 ### Leaving Chores to NPC Vikings
 
-The village's chores - picking up loot, trading with a wandering merchant, cooking and cauldron meals, making paths, repairing, clearing snow, rebuilding and stacking the fire and the village, taking down sitting logs, the cart, more chests, fueling and filling smelters and crafting for the village's goal, stocking tools, tending the fields, building beehives, stocking the chests with wood, foraging and slaughtering livestock - are done by NPC Vikings first. An NPC Viking is free for one by day while they're at home in the village and not wounded, standing about, strolling, petting a boar or talking, noted on them every 5 seconds, so it holds on any client. A PC Viking who finds a chore while one of the village's NPC Vikings is free leaves it - letting go of what they claimed - and does the next thing they would. Free NPC Vikings look for work every 5 seconds, so they take it on.
+The village's chores - picking up loot, trading with a wandering merchant, cooking and cauldron meals, making paths, repairing, clearing snow, rebuilding and stacking the fire and the village, taking down sitting logs, the cart, more chests, fueling and filling smelters and crafting for the village's goal, stocking tools, tending the fields, feeding the hens, building beehives, stocking the chests with wood, foraging and slaughtering livestock - are done by NPC Vikings first. An NPC Viking is free for one by day while they're at home in the village and not wounded, standing about, strolling, petting a boar or talking, noted on them every 5 seconds, so it holds on any client. A PC Viking who finds a chore while one of the village's NPC Vikings is free leaves it - letting go of what they claimed - and does the next thing they would. Free NPC Vikings look for work every 5 seconds, so they take it on.
 
 A PC Viking leaves a chore for up to 15 seconds from when they first found it waiting, then takes it on themselves, so a chore no NPC Viking can get to still gets done. A chore that went unseen for 10 seconds starts its wait over. Loot a PC Viking already carries they put away themselves.
 

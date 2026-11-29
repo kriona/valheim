@@ -1,0 +1,153 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+namespace VikingVillages.Tests
+{
+	/// <summary>
+	/// Tests the animals villages keep and the pens they keep them in - which animals a village of each biome keeps, how
+	/// big each pen is, where its spawners stand and how pens are written down
+	/// </summary>
+	public class FarmPensTests
+	{
+		/// <summary>
+		/// Gets the prefab names of some animals
+		/// </summary>
+		/// <param name="animals">The animals</param>
+		/// <returns>Their prefab names, in order</returns>
+		private static List<string> Names(List<Livestock.Animal> animals)
+		{
+			return(animals.Select((Livestock.Animal animal) => animal.Prefab).ToList());
+		}
+
+		/// <summary>
+		/// Checks that a village keeps every animal of its own biome first, then the easier biomes' that do it good,
+		/// hardest first, and none of the harder biomes'
+		/// </summary>
+		[Fact]
+		public void VillagesKeepTheirOwnAnimalsFirst()
+		{
+			Assert.Equal(new List<string> { "Boar" }, Names(Livestock.Wanted(ResourceBook.Meadows, Livestock.All, (Livestock.Animal animal) => false)));
+			Assert.Equal(new List<string> { "Lox", "Hen", "Wolf" }, Names(Livestock.Wanted(ResourceBook.Plains, Livestock.All, (Livestock.Animal animal) => animal.Prefab == "Wolf")));
+		}
+
+		/// <summary>
+		/// Checks that a village with no animals of its own biome, none of the easier ones doing it good, still keeps the
+		/// hardest of the easier biomes'
+		/// </summary>
+		[Fact]
+		public void VillagesKeepAtLeastOneAnimal()
+		{
+			Assert.Equal(new List<string> { "Boar" }, Names(Livestock.Wanted(ResourceBook.BlackForest, Livestock.All, (Livestock.Animal animal) => false)));
+			Assert.Equal(new List<string> { "Boar" }, Names(Livestock.Wanted(ResourceBook.Swamp, Livestock.All, (Livestock.Animal animal) => false)));
+			Assert.Equal(new List<string> { "Wolf" }, Names(Livestock.Wanted(ResourceBook.Mountain, Livestock.All, (Livestock.Animal animal) => false)));
+		}
+
+		/// <summary>
+		/// Checks that a village from the Mistlands on always keeps hens, for their eggs, whether or not their meat does it
+		/// good
+		/// </summary>
+		/// <param name="biome">The village's biome</param>
+		[Theory]
+		[InlineData(ResourceBook.Mistlands)]
+		[InlineData(ResourceBook.AshLands)]
+		[InlineData(ResourceBook.DeepNorth)]
+		public void HardVillagesAlwaysKeepHens(int biome)
+		{
+			Assert.Contains("Hen", Names(Livestock.Wanted(biome, Livestock.All, (Livestock.Animal animal) => false)));
+		}
+
+		/// <summary>
+		/// Checks that lox, Asksvin and moose get big pens, and the rest small ones
+		/// </summary>
+		[Fact]
+		public void BigAnimalsGetBigPens()
+		{
+			Assert.Equal(FarmPens.BigHalf, FarmPens.Half("Lox"));
+			Assert.Equal(FarmPens.BigHalf, FarmPens.Half("Asksvin"));
+			Assert.Equal(FarmPens.BigHalf, FarmPens.Half("Moose"));
+			Assert.Equal(FarmPens.SmallHalf, FarmPens.Half("Boar"));
+			Assert.Equal(FarmPens.SmallHalf, FarmPens.Half("Hen"));
+			Assert.True(Livestock.Find("Lox").Stone);
+			Assert.True(Livestock.Find("Asksvin").Stone);
+			Assert.False(Livestock.Find("Moose").Stone);
+		}
+
+		/// <summary>
+		/// Checks that villages only keep animals the game can tame - no deer, hares or seals
+		/// </summary>
+		[Fact]
+		public void OnlyTameableAnimalsAreKept()
+		{
+			Assert.Null(Livestock.Find("Deer"));
+			Assert.Null(Livestock.Find("Hare"));
+			Assert.Null(Livestock.Find("Seal"));
+		}
+
+		/// <summary>
+		/// Checks that a pen's spawners stand inside its fence, away from its gate and from each other
+		/// </summary>
+		/// <param name="animal">The animal the pen keeps</param>
+		[Theory]
+		[InlineData("Boar")]
+		[InlineData("Lox")]
+		public void SpawnersStandInsideThePen(string animal)
+		{
+			Vector2 half = FarmPens.Half(animal);
+			List<Vector2> spots = FarmPens.SpawnerSpots(animal);
+			Assert.Equal(2, spots.Count);
+			foreach (Vector2 spot in spots)
+			{
+				Assert.True(Mathf.Abs(spot.x) < half.x - FarmPlots.FenceReach);
+				Assert.True(Mathf.Abs(spot.y) < half.y - FarmPlots.FenceReach);
+				Assert.True(spot.x < 0f);
+			}
+			Assert.True(Vector2.Distance(spots[0], spots[1]) >= 2f);
+		}
+
+		/// <summary>
+		/// Checks that a big pen's fence closes it in with one gate, a section every 2 meters of each side
+		/// </summary>
+		[Fact]
+		public void BigPensAreFencedWithOneGate()
+		{
+			List<FarmPlots.Section> fence = FarmPlots.Fence(FarmPens.BigHalf);
+			Assert.Equal(24, fence.Count);
+			Assert.Single(fence, (FarmPlots.Section section) => section.Gate);
+		}
+
+		/// <summary>
+		/// Checks that pens written down read back the same, and nothing reads as no pens
+		/// </summary>
+		[Fact]
+		public void PensReadBackAsWritten()
+		{
+			List<FarmPens.Pen> pens = new List<FarmPens.Pen>
+			{
+				new FarmPens.Pen { Center = new Vector3(4f, 30f, -12f), Yaw = 15f, Animal = "Lox" },
+				new FarmPens.Pen { Center = new Vector3(-8f, 31f, 20f), Yaw = -90f, Animal = "Hen" }
+			};
+			List<FarmPens.Pen> read = FarmPens.Read(FarmPens.Write(pens));
+			Assert.Equal(2, read.Count);
+			for (int i = 0; i < pens.Count; i++)
+			{
+				Assert.Equal(pens[i].Center, read[i].Center);
+				Assert.Equal(pens[i].Yaw, read[i].Yaw);
+				Assert.Equal(pens[i].Animal, read[i].Animal);
+			}
+			Assert.Empty(FarmPens.Read(null));
+		}
+
+		/// <summary>
+		/// Checks that a farm takes in more ground for a big animal's pen than a small one's
+		/// </summary>
+		[Fact]
+		public void BigPensTakeMoreGround()
+		{
+			float big = FarmPens.ExtraArea(new List<Livestock.Animal> { Livestock.Find("Lox") });
+			float small = FarmPens.ExtraArea(new List<Livestock.Animal> { Livestock.Find("Boar") });
+			Assert.True(big > small);
+			Assert.True(small > 0f);
+		}
+	}
+}

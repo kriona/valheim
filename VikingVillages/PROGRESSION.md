@@ -409,6 +409,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - A level 2 workbench and a level 1 forge
 - Starts with 10 cooked boar meat and 10 raspberries, and no pickaxes
 - No fields
+- Keeps boars in a roundpole pen
 - Wooden cooking stations, no cauldron and no cart
 - Lit with standing wood torches by its doors and along its paths, fueled with resin
 - A raft by the water
@@ -420,6 +421,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - A level 3 workbench and a level 1 forge
 - Starts with 10 cooked deer meat, 10 blueberries and 2 antler pickaxes
 - Grows carrots in a stone-fenced field, starting with a cultivator, 10 carrot seeds and 10 carrots
+- Keeps boars in a roundpole pen, having no animals of its own
 - Barrels outside its houses, holding its wood, stone and resin
 - Half the time, a training circle with a training dummy
 - Wooden cooking stations, a cauldron with no extensions, and a cart
@@ -433,6 +435,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - A level 3 workbench and a level 2 forge
 - Starts with 10 deer stew, 10 cooked fish and 2 bronze pickaxes
 - Grows turnips in stone-fenced fields, and the carrots its meals need, starting with a cultivator and 10 of what each is planted with
+- Keeps boars in a roundpole pen, having no animals of its own
 - Barrels outside its houses, holding its wood, stone and resin
 - Half the time, a training circle with a training dummy
 - Iron cooking stations, a cauldron with a spice rack, and a cart
@@ -447,6 +450,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - A level 3 workbench and a level 3 forge
 - Starts with 10 sausages, 10 onion soup, 2 iron pickaxes and a butcher knife
 - Grows onions in stone-fenced fields, and the easier biomes' crops its meals need, starting with a cultivator and 10 of what each is planted with
+- Keeps wolves in a roundpole pen, and the easier biomes' animals its meals need
 - Barrels outside its houses, holding its wood, stone and resin
 - Half the time, a training circle with a training dummy
 - Iron cooking stations, a cauldron with 2 extensions, and a cart
@@ -460,6 +464,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - A level 3 workbench and a level 4 forge
 - Starts with 10 cooked lox meat, 10 bread, 2 iron pickaxes and a butcher knife
 - Grows barley and flax in stone-fenced fields, and the easier biomes' crops its meals need, starting with a cultivator and 10 of what each is planted with
+- Keeps lox in a big stone-fenced pen and hens in a roundpole pen, and the easier biomes' animals its meals need
 - Barrels outside its houses, holding its wood, stone and resin
 - Half the time, a training circle with a training dummy
 - Iron cooking stations, a cauldron with 3 extensions, and a cart
@@ -474,6 +479,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - A level 3 workbench and a level 4 forge
 - Starts with 10 cooked hare meat, 10 cooked bug meat, 2 black metal pickaxes and a butcher knife
 - Grows jotun puffs and magecaps in stone-fenced fields, and the easier biomes' crops its meals need, starting with a cultivator and 10 of what each is planted with
+- Keeps hens in a roundpole pen, for their eggs and meat, and the easier biomes' animals its meals need
 - Barrels outside its houses, holding its wood, stone and resin
 - Half the time, a training circle with a training dummy
 - Iron cooking stations, a cauldron with 4 extensions, and a cart
@@ -488,6 +494,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - A level 3 workbench, a level 4 forge, and any black forge or galdr table its houses came with upgraded to level 4 and level 2
 - Starts with 10 cooked Asksvin meat, 10 cooked volture meat, 2 black metal pickaxes and a butcher knife
 - Grows vineberries on a stone-fenced field, and the easier biomes' crops its meals need, starting with a cultivator and 10 of what each is planted with
+- Keeps Asksvin in a big stone-fenced pen and hens in a roundpole pen, and the easier biomes' animals its meals need
 - Barrels outside its houses, holding its wood, stone and resin
 - Half the time, a training circle with a training dummy
 - Iron cooking stations, a cauldron with 5 extensions, and no cart
@@ -503,6 +510,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - A level 3 workbench, a level 4 forge, and any black forge or galdr table its houses came with upgraded to level 4
 - Starts with 10 cooked moose meat, 10 cooked seal blubber, 2 black metal pickaxes and a butcher knife
 - Grows kale, oats and poteitr in stone-fenced fields, and the easier biomes' crops its meals need, starting with a cultivator and 10 of what each is planted with
+- Keeps moose in a big roundpole pen and hens in a roundpole pen, and the easier biomes' animals its meals need
 - Barrels outside its houses, holding its wood, stone and resin
 - Half the time, a training circle with a training dummy
 - Iron cooking stations, a cauldron with all 6 extensions, and a cart
@@ -585,6 +593,20 @@ A village grows every crop of its own biome, and an easier biome's crop only whe
 | Mistlands | Jotun puffs and magecaps | Jotun puffs and magecaps |
 | Ashlands | Vineberries | Vineberry seeds |
 | Deep North | Kale, oats and poteitr | Kale seeds and kale for the seed plants, oats and poteitr |
+
+### Livestock
+
+A village keeps a pen for every animal of its own biome the game lets you tame, and an easier biome's only when what it drops goes into food that raises its Vikings above their least max health - or the hardest easier biome's, when it would keep none (see [Livestock](LOGIC.md#livestock)):
+
+| Biome | Its own animals | Pen |
+| --- | --- | --- |
+| Meadows | Boars | Roundpole, 8 meters square |
+| Black Forest, Swamp | None - boars instead | Roundpole, 8 meters square |
+| Mountains | Wolves | Roundpole, 8 meters square |
+| Plains | Lox and hens | Stone, 12 meters square, for the lox, and roundpole, 8 meters square, for the hens |
+| Mistlands | None - hens, always kept from here on | Roundpole, 8 meters square |
+| Ashlands | Asksvin | Stone, 12 meters square |
+| Deep North | Moose | Roundpole, 12 meters square |
 
 ### Ground, Bridges, Lights, Barrels, Training and Portals
 

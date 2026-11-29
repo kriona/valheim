@@ -214,14 +214,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether the viking's job takes it into pens - foraging, tending the fields, petting a boar, slaughtering
-		/// one, putting loot away, feeding a fire that stands in one, or getting wood lying in one, the only things it goes
-		/// into one for
+		/// Checks whether the viking's job takes it into pens - foraging, tending the fields, feeding the hens, petting a
+		/// boar, slaughtering one, putting loot away, feeding a fire that stands in one, or getting wood lying in one, the
+		/// only things it goes into one for
 		/// </summary>
 		/// <returns>True when it does</returns>
 		private bool GoesIntoPens()
 		{
-			return(job is ForageJob || job is FarmJob || job is PetJob || job is LootJob || job is FuelJob || (job is HuntJob hunt && hunt.Slaughters()) || (job != null && inPenForWood));
+			return(job is ForageJob || job is FarmJob || job is FeedJob || job is PetJob || job is LootJob || job is FuelJob || (job is HuntJob hunt && hunt.Slaughters()) || (job != null && inPenForWood));
 		}
 
 		/// <summary>

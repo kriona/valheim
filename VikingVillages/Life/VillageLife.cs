@@ -125,10 +125,11 @@ namespace VikingVillages
 			{ FarmingKey, 4 },
 			{ HuntingKey, 5 },
 			{ PettingKey, 6 },
-			// One viking builds a beehive at a time, one makes paths, one arms itself, one cuts brush trees, one
-			// upgrades its gear and one smelts, however big the village
+			// One viking builds a beehive at a time, one makes paths, one feeds the hens, one arms itself, one cuts
+			// brush trees, one upgrades its gear and one smelts, however big the village
 			{ HiveKey, int.MaxValue },
 			{ PathingKey, int.MaxValue },
+			{ FeedingKey, int.MaxValue },
 			{ ArmingKey, int.MaxValue },
 			{ LumberKey, int.MaxValue },
 			{ UpgradingKey, int.MaxValue },

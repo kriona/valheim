@@ -148,8 +148,9 @@ namespace VikingVillages
 			float reach = Mathf.Max(0f, radius - generator.m_perimeterBuffer);
 			float steepest = Mathf.Cos(Mathf.Deg2Rad * generator.m_maxTilt);
 			int wanted = Random.Range(generator.m_minRooms, generator.m_maxRooms);
-			// The rooms are picked first and placed farmhouses first, so the fields don't take the middle before them
-			List<DungeonDB.RoomData> rooms = PickRooms<DungeonDB.RoomData>(wanted, VillageFarmhouses.RoomScale, () => generator.GetRandomWeightedRoom(false), (DungeonDB.RoomData room) => room.RoomInPrefab != null, IsFarmhouse);
+			// The rooms are picked first and placed farmhouses first, so the fields don't take the middle before them. The
+			// game's pens are left out, since the village builds pens of its own for the animals it keeps (see FarmPens)
+			List<DungeonDB.RoomData> rooms = PickRooms<DungeonDB.RoomData>(wanted, VillageFarmhouses.RoomScale, () => generator.GetRandomWeightedRoom(false), (DungeonDB.RoomData room) => room.RoomInPrefab != null && !IsPen(room), IsFarmhouse);
 			int[] picked = new int[kindNames.Length];
 			int[] placed = new int[kindNames.Length];
 			float[] nearest = new float[kindNames.Length];
@@ -164,10 +165,15 @@ namespace VikingVillages
 			int blueprintsBuilt = 0;
 			for (int kind = FarmhouseKind; kind <= PenKind; kind++)
 			{
-				// The fields are planned once the farmhouses stand, ahead of the rest, which keep clear of them
+				// The fields are planned once the farmhouses stand, ahead of the rest, which keep clear of them, and the
+				// village's own pens, which take the place of the game's, once the rest stand
 				if (kind == OtherKind)
 				{
 					FarmPlots.Plan(generator, middle, reach, PlazaRadius);
+				}
+				else if (kind == PenKind)
+				{
+					FarmPens.Plan(generator, middle, reach, PlazaRadius);
 				}
 				float near = ((kind == PenKind) ? reach * PenShare : 0f);
 				float far = ((kind == FarmhouseKind) ? HouseReach(reach) : reach);

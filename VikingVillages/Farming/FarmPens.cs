@@ -1,0 +1,287 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// A village's pens for its livestock - one for each animal it keeps (see Livestock.Wanted), fenced with roundpole
+	/// fence, or with stone for lox and Asksvin, around a roundpole gate facing the farm's middle, with two spawners
+	/// inside that bring the animals back the way the game's pens bring back their boars. They take the place of the
+	/// game's own pens, planned as the farm is generated, out toward its fence, and built along with its paths
+	/// </summary>
+	internal static class FarmPens
+	{
+		/// <summary>
+		/// On a farm's generator, its village's pens (see Write)
+		/// </summary>
+		public static readonly int PensKey = "kriona.VikingVillages.villagePens".GetStableHashCode();
+
+		/// <summary>
+		/// Half the size inside the fence of a pen and of a big one, for lox, Asksvin and moose, in meters
+		/// </summary>
+		internal static readonly Vector2 SmallHalf = new Vector2(4f, 4f);
+		internal static readonly Vector2 BigHalf = new Vector2(6f, 6f);
+
+		/// <summary>
+		/// The roundpole fence a pen is built with, and how far its middle is off the middle of its length, in meters
+		/// </summary>
+		internal const string WoodFencePrefab = "wood_fence";
+		private const float WoodFenceShift = 0.1f;
+
+		/// <summary>
+		/// How far out from the farm's middle a pen stands at the least, as a share of how far its rooms reach, the way
+		/// the game's pens stand out toward its fence (see FarmLayout.PenShare)
+		/// </summary>
+		private const float PenShare = 0.65f;
+
+		/// <summary>
+		/// How many spots are tried for each pen
+		/// </summary>
+		private const int TriesPerPen = 60;
+
+		/// <summary>
+		/// A pen - where its middle stands, which way it's turned in degrees about the vertical, and the prefab name of
+		/// the animal it keeps
+		/// </summary>
+		internal sealed class Pen
+		{
+			public Vector3 Center;
+			public float Yaw;
+			public string Animal;
+		}
+
+		/// <summary>
+		/// Gets half the size inside the fence of a pen for an animal
+		/// </summary>
+		/// <param name="animal">The animal's prefab name</param>
+		/// <returns>Half its size across and along it, in meters</returns>
+		internal static Vector2 Half(string animal)
+		{
+			Livestock.Animal kind = Livestock.Find(animal);
+			return((kind != null && kind.Big) ? BigHalf : SmallHalf);
+		}
+
+		/// <summary>
+		/// Gets where a pen's two spawners stand in its frame - toward the side away from its gate
+		/// </summary>
+		/// <param name="animal">The animal's prefab name</param>
+		/// <returns>The spots</returns>
+		internal static List<Vector2> SpawnerSpots(string animal)
+		{
+			Vector2 half = Half(animal);
+			float across = -half.x / 2f;
+			float along = half.y / 2f - 0.5f;
+			return(new List<Vector2> { new Vector2(across, -along), new Vector2(across, along) });
+		}
+
+		/// <summary>
+		/// Gets where a point in a pen's frame stands in the world, at the height of its middle
+		/// </summary>
+		/// <param name="pen">The pen</param>
+		/// <param name="local">The point, across and along it</param>
+		/// <returns>The point in the world</returns>
+		internal static Vector3 ToWorld(Pen pen, Vector2 local)
+		{
+			return(pen.Center + FarmPlots.Turn(new Vector3(local.x, 0f, local.y), pen.Yaw));
+		}
+
+		/// <summary>
+		/// Writes a village's pens for its generator's ZDO
+		/// </summary>
+		/// <param name="pens">The pens</param>
+		/// <returns>The bytes</returns>
+		internal static byte[] Write(List<Pen> pens)
+		{
+			ZPackage pkg = new ZPackage();
+			pkg.Write(pens.Count);
+			foreach (Pen pen in pens)
+			{
+				pkg.Write(pen.Center);
+				pkg.Write(pen.Yaw);
+				pkg.Write(pen.Animal);
+			}
+			return(pkg.GetArray());
+		}
+
+		/// <summary>
+		/// Reads a village's pens written by Write
+		/// </summary>
+		/// <param name="bytes">The bytes, or null</param>
+		/// <returns>The pens, none for null or bytes that can't be read</returns>
+		internal static List<Pen> Read(byte[] bytes)
+		{
+			List<Pen> pens = new List<Pen>();
+			if (bytes == null || bytes.Length == 0)
+			{
+				return(pens);
+			}
+			try
+			{
+				ZPackage pkg = new ZPackage(bytes);
+				int count = pkg.ReadInt();
+				for (int i = 0; i < count; i++)
+				{
+					pens.Add(new Pen { Center = pkg.ReadVector3(), Yaw = pkg.ReadSingle(), Animal = pkg.ReadString() });
+				}
+			}
+			catch (System.Exception e)
+			{
+				Plugin.Log.LogWarning("Couldn't read a village's pens: " + e.Message);
+			}
+			return(pens);
+		}
+
+		/// <summary>
+		/// Gets the pens noted on a farm's generator
+		/// </summary>
+		/// <param name="generator">The generator's ZDO, or null</param>
+		/// <returns>The pens, none for a village without them</returns>
+		public static List<Pen> Of(ZDO generator)
+		{
+			return(Read((generator != null) ? generator.GetByteArray(PensKey) : null));
+		}
+
+		/// <summary>
+		/// Works out how much more ground a farm takes in for the pens of its animals - the ground each keeps, with some to
+		/// spare for placing them
+		/// </summary>
+		/// <param name="animals">The animals it keeps</param>
+		/// <returns>The ground, in square meters</returns>
+		internal static float ExtraArea(List<Livestock.Animal> animals)
+		{
+			float area = 0f;
+			foreach (Livestock.Animal animal in animals)
+			{
+				Vector2 half = FarmPlots.ReservedHalf(animal.Big ? BigHalf : SmallHalf);
+				area += 4f * half.x * half.y;
+			}
+			return(area * FarmPlots.AreaSlack);
+		}
+
+		/// <summary>
+		/// Plans the pens of a village's farm being generated, once its other rooms are placed - one for each animal it
+		/// keeps, out past PenShare of its reach, on open ground clear of everything else, even enough to level and dry -
+		/// noting them on the generator
+		/// </summary>
+		/// <param name="generator">The farm's generator</param>
+		/// <param name="middle">The farm's middle</param>
+		/// <param name="reach">How far from its middle its rooms can stand, in meters</param>
+		/// <param name="plazaRadius">How far from its middle the plaza reaches, in meters</param>
+		public static void Plan(DungeonGenerator generator, Vector3 middle, float reach, float plazaRadius)
+		{
+			int biome = VillageCooking.BiomeAt(middle);
+			List<Livestock.Animal> wanted = Livestock.Wanted(biome);
+			List<Pen> pens = new List<Pen>();
+			foreach (Livestock.Animal animal in wanted)
+			{
+				Pen pen = PlaceOne(generator, middle, reach, plazaRadius, animal);
+				if (pen != null)
+				{
+					pens.Add(pen);
+				}
+			}
+			ZDO zdo = ((generator.m_nview != null) ? generator.m_nview.GetZDO() : null);
+			if (zdo != null && pens.Count > 0)
+			{
+				zdo.Set(PensKey, Write(pens));
+			}
+			if (wanted.Count > 0)
+			{
+				Plugin.Log.LogInfo("Planned " + pens.Count + " pens in the farm at " + middle.ToString("F0") + " for its " + wanted.Count + " animals: " + ((pens.Count > 0) ? string.Join(", ", pens.Select((Pen pen) => pen.Animal)) : "no room for any"));
+			}
+		}
+
+		/// <summary>
+		/// Places a pen for an animal at a random spot out toward the farm's fence, facing its middle
+		/// </summary>
+		/// <param name="generator">The farm's generator</param>
+		/// <param name="middle">The farm's middle</param>
+		/// <param name="reach">How far from its middle its rooms can stand, in meters</param>
+		/// <param name="plazaRadius">How far from its middle the plaza reaches, in meters</param>
+		/// <param name="animal">The animal</param>
+		/// <returns>The pen, or null when no spot had room for it</returns>
+		private static Pen PlaceOne(DungeonGenerator generator, Vector3 middle, float reach, float plazaRadius, Livestock.Animal animal)
+		{
+			Vector2 half = FarmPlots.ReservedHalf(animal.Big ? BigHalf : SmallHalf);
+			float near = Mathf.Max(plazaRadius, reach * PenShare);
+			for (int tries = 0; tries < TriesPerPen; tries++)
+			{
+				// Half the tries go anywhere in the farm, for a farm whose outer ground has no room left
+				float from = ((tries < TriesPerPen / 2) ? near : plazaRadius);
+				Vector3 point = middle + Quaternion.Euler(0f, Random.Range(0, 360), 0f) * Vector3.forward * Random.Range(from, Mathf.Max(from, reach));
+				point.y = FarmLayout.GroundHeight(point);
+				float yaw = FarmPlots.YawToward(point, middle);
+				if (!FarmPlots.Fits(generator, point, yaw, half, middle, reach, plazaRadius))
+				{
+					continue;
+				}
+				FarmPlots.Reserve(FarmPlots.Footprint(point, yaw, half));
+				return(new Pen { Center = point, Yaw = yaw, Animal = animal.Prefab });
+			}
+			return(null);
+		}
+
+		/// <summary>
+		/// Keeps a village's paths, and what's put up along them, off its pens
+		/// </summary>
+		/// <param name="grid">The village's ground</param>
+		/// <param name="pens">Its pens</param>
+		public static void Keep(VillagePaths.Grid grid, List<Pen> pens)
+		{
+			List<VillagePaths.Blocker> blockers = new List<VillagePaths.Blocker>();
+			foreach (Pen pen in pens)
+			{
+				Vector2 half = Half(pen.Animal);
+				blockers.Add(new VillagePaths.Blocker { Center = pen.Center, Radius = half.magnitude + FarmPlots.FenceReach + 0.7f, Kind = VillagePaths.Kind.Avoid });
+			}
+			grid.Mark(blockers);
+		}
+
+		/// <summary>
+		/// Builds a village's pens once its ground is reshaped - each leveled, fenced, its gate put up, and its two
+		/// spawners set to the animal it keeps
+		/// </summary>
+		/// <param name="pens">The village's pens</param>
+		/// <param name="generator">The farm's generator, owned by this client</param>
+		/// <param name="farm">Where the generator stands</param>
+		public static void Build(List<Pen> pens, ZDO generator, Vector3 farm)
+		{
+			if (pens.Count == 0 || ZNetScene.instance == null)
+			{
+				return;
+			}
+			GameObject spawner = ZNetScene.instance.GetPrefab(Livestock.SpawnerPrefab);
+			foreach (Pen pen in pens)
+			{
+				Vector2 half = Half(pen.Animal);
+				pen.Center.y = FarmFields.LevelHeight(pen.Center, pen.Yaw, half);
+				FarmFields.Level(pen.Center, pen.Yaw, half, false);
+				Livestock.Animal animal = Livestock.Find(pen.Animal);
+				FarmFields.BuildFence(pen.Center, pen.Yaw, half, (animal != null && animal.Stone) ? FarmFields.FencePrefab : WoodFencePrefab, (animal != null && animal.Stone) ? 0f : WoodFenceShift);
+				if (spawner == null)
+				{
+					continue;
+				}
+				foreach (Vector2 spot in SpawnerSpots(pen.Animal))
+				{
+					Vector3 at = ToWorld(pen, spot);
+					at.y = pen.Center.y;
+					GameObject made = Object.Instantiate(spawner, at, Quaternion.Euler(0f, pen.Yaw, 0f));
+					ZNetView view = made.GetComponent<ZNetView>();
+					if (view != null && view.GetZDO() != null)
+					{
+						view.GetZDO().Set(Livestock.KindKey, pen.Animal);
+					}
+					CreatureSpawner creatureSpawner = made.GetComponent<CreatureSpawner>();
+					if (creatureSpawner != null)
+					{
+						Livestock.ApplyKind(creatureSpawner);
+					}
+				}
+			}
+			generator.Set(PensKey, Write(pens));
+			Plugin.Log.LogInfo("Built " + pens.Count + " pens in the village at " + farm.ToString("F0") + ": " + string.Join(", ", pens.Select((Pen pen) => pen.Animal)));
+		}
+	}
+}

@@ -169,7 +169,9 @@ namespace VikingVillages
 			own.Sections = generator.m_perimeterSections;
 			own.ZoneSize = generator.m_zoneSize;
 			FarmSize size = Size(generator.GetSeed(), NearHarderBiome(generator.transform.position), own.RadiusMin, own.RadiusMax, own.Sections);
-			size = Grow(size, FarmPlots.ExtraArea(CropUse.Wanted(VillageCooking.BiomeAt(generator.transform.position))), own.RadiusMin, own.RadiusMax, own.Sections);
+			int biome = VillageCooking.BiomeAt(generator.transform.position);
+			float extra = FarmPlots.ExtraArea(CropUse.Wanted(biome)) + FarmPens.ExtraArea(Livestock.Wanted(biome));
+			size = Grow(size, extra, own.RadiusMin, own.RadiusMax, own.Sections);
 			generator.m_campRadiusMin = size.RadiusMin;
 			generator.m_campRadiusMax = size.RadiusMax;
 			generator.m_perimeterSections = size.Sections;

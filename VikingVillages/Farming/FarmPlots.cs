@@ -61,7 +61,7 @@ namespace VikingVillages
 		/// <summary>
 		/// How much more ground a farm takes in for its plots than they cover, for the room to place them among its rooms
 		/// </summary>
-		private const float AreaSlack = 1.3f;
+		internal const float AreaSlack = 1.3f;
 
 		/// <summary>
 		/// How far above the water a plot's ground has to be, in meters
@@ -123,8 +123,18 @@ namespace VikingVillages
 		/// <returns>Half its size across and along it, in meters</returns>
 		internal static Vector2 ReservedHalf(int beds)
 		{
-			Vector2 half = FenceHalf(beds);
-			return(new Vector2(half.x + FenceReach + WalkMargin, half.y + FenceReach + WalkMargin));
+			return(ReservedHalf(FenceHalf(beds)));
+		}
+
+		/// <summary>
+		/// Gets half the ground a fenced field or pen keeps for itself - inside its fence, the fence and the open ground
+		/// around it
+		/// </summary>
+		/// <param name="fenceHalf">Half its size inside its fence, across and along it, in meters</param>
+		/// <returns>Half its size across and along it, in meters</returns>
+		internal static Vector2 ReservedHalf(Vector2 fenceHalf)
+		{
+			return(new Vector2(fenceHalf.x + FenceReach + WalkMargin, fenceHalf.y + FenceReach + WalkMargin));
 		}
 
 		/// <summary>
@@ -149,7 +159,18 @@ namespace VikingVillages
 		/// <returns>The sections</returns>
 		internal static List<Section> Fence(int beds)
 		{
-			Vector2 half = FenceHalf(beds);
+			return(Fence(FenceHalf(beds)));
+		}
+
+		/// <summary>
+		/// Lays out the sections of a fence around a rectangle, SegmentLength each, along its four sides - its gate one of
+		/// those on the side across its frame's x, GateAlong from the middle of that side
+		/// </summary>
+		/// <param name="half">Half the size inside the fence, across and along, in meters - each a whole number of
+		/// sections</param>
+		/// <returns>The sections</returns>
+		internal static List<Section> Fence(Vector2 half)
+		{
 			List<Section> sections = new List<Section>();
 			for (float z = -half.y + SegmentLength / 2f; z < half.y; z += SegmentLength)
 			{
@@ -477,7 +498,7 @@ namespace VikingVillages
 				for (int beds = (pairs ? 2 : 1); beds >= 1; beds--)
 				{
 					Plot plot = new Plot { Center = point, Yaw = yaw };
-					if (!Fits(generator, plot, beds, middle, reach, plazaRadius))
+					if (!Fits(generator, point, yaw, ReservedHalf(beds), middle, reach, plazaRadius))
 					{
 						continue;
 					}
@@ -496,7 +517,7 @@ namespace VikingVillages
 						}
 						plot.Beds.Add(partner.Key);
 					}
-					planned.Add(Footprint(plot, beds));
+					Reserve(Footprint(point, yaw, ReservedHalf(beds)));
 					return(plot);
 				}
 			}
@@ -504,31 +525,43 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets the ground a plot keeps for itself, as a footprint
+		/// Notes the ground a field or pen of the farm being generated keeps for itself, so what's placed after keeps
+		/// clear of it
 		/// </summary>
-		/// <param name="plot">The plot</param>
-		/// <param name="beds">How many beds it has</param>
-		/// <returns>The footprint</returns>
-		private static FarmLayout.Footprint Footprint(Plot plot, int beds)
+		/// <param name="footprint">The ground it keeps</param>
+		internal static void Reserve(FarmLayout.Footprint footprint)
 		{
-			return(new FarmLayout.Footprint { Center = plot.Center, Rotation = Quaternion.Euler(0f, plot.Yaw, 0f), Half = ReservedHalf(beds) });
+			planned.Add(footprint);
 		}
 
 		/// <summary>
-		/// Checks whether a plot fits where it stands - all of it inside the farm's reach, clear of its plaza, the rooms
-		/// and houses placed, the other plots and the oaks, on ground even enough to level, above the water and not
-		/// ground that burns
+		/// Gets the ground a field or pen keeps for itself, as a footprint
+		/// </summary>
+		/// <param name="center">Its middle</param>
+		/// <param name="yaw">Which way it's turned, in degrees</param>
+		/// <param name="half">Half the ground it keeps, across and along it, in meters</param>
+		/// <returns>The footprint</returns>
+		internal static FarmLayout.Footprint Footprint(Vector3 center, float yaw, Vector2 half)
+		{
+			return(new FarmLayout.Footprint { Center = center, Rotation = Quaternion.Euler(0f, yaw, 0f), Half = half });
+		}
+
+		/// <summary>
+		/// Checks whether a field or pen fits where it stands - all of it inside the farm's reach, clear of its plaza, the
+		/// rooms and houses placed, the other fields and pens and the oaks, on ground even enough to level, above the water
+		/// and not ground that burns
 		/// </summary>
 		/// <param name="generator">The farm's generator</param>
-		/// <param name="plot">The plot</param>
-		/// <param name="beds">How many beds it would have</param>
+		/// <param name="center">Its middle</param>
+		/// <param name="yaw">Which way it's turned, in degrees</param>
+		/// <param name="half">Half the ground it keeps, across and along it, in meters</param>
 		/// <param name="middle">The farm's middle</param>
 		/// <param name="reach">How far from its middle its rooms can stand, in meters</param>
 		/// <param name="plazaRadius">How far from its middle the plaza reaches, in meters</param>
 		/// <returns>True when it fits</returns>
-		private static bool Fits(DungeonGenerator generator, Plot plot, int beds, Vector3 middle, float reach, float plazaRadius)
+		internal static bool Fits(DungeonGenerator generator, Vector3 center, float yaw, Vector2 half, Vector3 middle, float reach, float plazaRadius)
 		{
-			FarmLayout.Footprint footprint = Footprint(plot, beds);
+			FarmLayout.Footprint footprint = Footprint(center, yaw, half);
 			if (FarmLayout.Within(footprint, middle, plazaRadius) || OverlapsPlanned(footprint) || FarmLayout.OverlapsHouse(footprint) || VillageOaks.CrowdsField(footprint))
 			{
 				return(false);
@@ -539,12 +572,11 @@ namespace VikingVillages
 			}
 			float low = float.MaxValue;
 			float high = float.MinValue;
-			Vector2 half = ReservedHalf(beds);
 			for (int x = -1; x <= 1; x++)
 			{
 				for (int z = -1; z <= 1; z++)
 				{
-					Vector3 point = ToWorld(plot, new Vector2(x * half.x, z * half.y));
+					Vector3 point = center + Turn(new Vector3(x * half.x, 0f, z * half.y), yaw);
 					if (Utils.DistanceXZ(point, middle) > reach || DangerousGround.IsDangerous(point))
 					{
 						return(false);
