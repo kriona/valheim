@@ -81,7 +81,7 @@ namespace VikingVillages.Tests
 		/// <summary>
 		/// The tokens a talk's lines are filled in at (see VikingSpeech.Address)
 		/// </summary>
-		private static readonly string[] TalkTokens = { "{name}", "{other}", "{item}", "{fallen}", "{village}" };
+		private static readonly string[] TalkTokens = { "{name}", "{other}", "{item}", "{fallen}", "{village}", "{forage}" };
 
 		/// <summary>
 		/// Finds a token's braces in a line - "{" and "}" and what's between them
@@ -369,7 +369,7 @@ namespace VikingVillages.Tests
 			lines.AddRange(Table<string[]>("WakeLines"));
 			foreach (string line in lines)
 			{
-				string said = VikingSpeech.Address(line, "", "Asta", "wood", "Gorm", "Ashvale");
+				string said = VikingSpeech.Address(line.Replace(VikingSpeech.ForageToken, "raspberries"), "", "Asta", "wood", "Gorm", "Ashvale");
 				Assert.False(said.Contains("{") || said.Contains("  ") || said.StartsWith(" "), "\"" + line + "\" reads \"" + said + "\"");
 				Assert.False(said.Contains(" .") || said.Contains(" ,") || said.Contains(" ?") || said.Contains(" !") || said.Contains(",."), "\"" + line + "\" reads \"" + said + "\"");
 				Assert.False(char.IsLower(said[0]), "\"" + line + "\" reads \"" + said + "\"");
@@ -412,6 +412,48 @@ namespace VikingVillages.Tests
 			{
 				Assert.True(said.Contains(line), "\"" + line + "\" is in EasyBiomeTalks but isn't a biome's talk");
 			}
+		}
+
+		/// <summary>
+		/// Checks that every food foraging picks has a name the vikings say, so no biome's food is left out of the talks
+		/// </summary>
+		[Fact]
+		public void EveryForageFoodHasAName()
+		{
+			for (int biome = ResourceBook.Meadows; biome <= ResourceBook.DeepNorth; biome++)
+			{
+				foreach (string plant in QuestLoot.PlantsFor(biome, ""))
+				{
+					Assert.True(VikingSpeech.ForageNames.ContainsKey(plant), plant + " has no name in VikingSpeech.ForageNames");
+				}
+			}
+		}
+
+		/// <summary>
+		/// Checks that the food talked about is one that grows in the village's biome, and there's none where nothing
+		/// does
+		/// </summary>
+		[Fact]
+		public void ForageFoodGrowsInTheBiome()
+		{
+			Assert.Equal("raspberries", VikingSpeech.ForageFood(ResourceBook.Meadows, (int count) => 0));
+			Assert.Equal("mushrooms", VikingSpeech.ForageFood(ResourceBook.Meadows, (int count) => count - 1));
+			Assert.Equal("blueberries", VikingSpeech.ForageFood(ResourceBook.BlackForest, (int count) => 0));
+			Assert.Equal("cloudberries", VikingSpeech.ForageFood(ResourceBook.Plains, (int count) => 0));
+			Assert.Equal("", VikingSpeech.ForageFood(ResourceBook.Swamp, (int count) => 0));
+			Assert.Equal("", VikingSpeech.ForageFood(ResourceBook.DeepNorth, (int count) => 0));
+			Assert.Equal("", VikingSpeech.ForageFood(-1, (int count) => 0));
+		}
+
+		/// <summary>
+		/// Checks that the food is filled in at every "{forage}" in a talk, and a talk naming none is left as it is
+		/// </summary>
+		[Fact]
+		public void ForageIsFilledIn()
+		{
+			Assert.Equal(new[] { "I found blueberries down by the river.", "Did you save any?" }, VikingSpeech.WithForage(new[] { "I found {forage} down by the river.", "Did you save any?" }, "blueberries"));
+			string[] plain = { "The boars are fat this season." };
+			Assert.Same(plain, VikingSpeech.WithForage(plain, "blueberries"));
 		}
 
 		/// <summary>

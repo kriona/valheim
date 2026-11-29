@@ -499,7 +499,7 @@ namespace VikingVillages
 			new[] { "I miss the old days, {name}, before the dead walked.", "There were no old days. Only the ones we lived through." },
 			new[] { "Someone keeps leaving the gate open.", "Wasn't me.", "It's never anyone." },
 			new[] { "Do you think the gods can see us here?", "I think they're watching to see who earns Valhalla." },
-			new[] { "I found raspberries down by the river.", "Did you save any for the rest of us?", "...Some." },
+			new[] { "I found {forage} down by the river.", "Did you save any for the rest of us?", "...Some." },
 			new[] { "When I fall, burn me. Don't let me rise.", "Don't talk like that.", "Promise me, {name}." },
 			new[] { "The meat's nearly done on the fire.", "Don't let it burn this time, {name}.", "That was one time!" },
 			new[] { "Have you seen the raven that follows the newcomers around?", "Hugin? He talks too much.", "He's usually right, though." },
@@ -567,6 +567,20 @@ namespace VikingVillages
 			{
 				new[] { "Odin's ravens were circling over the ice today.", "A good sign, or a warning?", "With Odin, it's always both." }
 			}
+		};
+
+		/// <summary>
+		/// Where a talk names food that grows wild in the village's biome, filled in as the talk is picked (see Talk),
+		/// and how the vikings name each, by its prefab name (see QuestLoot.PlantsFor)
+		/// </summary>
+		internal const string ForageToken = "{forage}";
+		internal static readonly Dictionary<string, string> ForageNames = new Dictionary<string, string>
+		{
+			{ "Raspberry", "raspberries" },
+			{ "Mushroom", "mushrooms" },
+			{ "Blueberries", "blueberries" },
+			{ "MushroomYellow", "yellow mushrooms" },
+			{ "Cloudberry", "cloudberries" }
 		};
 
 		/// <summary>
@@ -1575,7 +1589,8 @@ namespace VikingVillages
 		/// (see BiomeTalks), or -1 for none</param>
 		/// <param name="vikingBiome">The hardest biome either of the two vikings comes from, by VikingGear's order,
 		/// past which the talks only vikings from easier biomes have are left out (see EasyBiomeTalks)</param>
-		/// <returns>The talk's lines, in turn, to fill in (see Address)</returns>
+		/// <returns>The talk's lines, in turn, to fill in (see Address), with the food at "{forage}" already filled in
+		/// - a talk naming one is left out where none grows</returns>
 		public static string[] Talk(bool night, bool wet, bool fought, bool hurt, bool other, bool material, bool fallen, bool bearded, bool named, string[][] linked, int biome, int vikingBiome)
 		{
 			List<string[]> remembered = Spoken(FallenTalks).FindAll((string[] lines) => named || !Names(lines));
@@ -1583,12 +1598,59 @@ namespace VikingVillages
 			{
 				return(LineMemory.Choose(remembered, FirstLine));
 			}
+			string forage = ForageFood(biome, (int count) => Random.Range(0, count));
 			string[] talk = PickTalk(night, wet, fought, hurt, other, bearded, named, linked, biome, vikingBiome);
-			while ((!material && System.Array.Exists(talk, (string line) => line.Contains("{item}"))) || (!named && Names(talk)))
+			while ((!material && System.Array.Exists(talk, (string line) => line.Contains("{item}"))) || (!named && Names(talk)) || (forage.Length == 0 && Forages(talk)))
 			{
 				talk = PickTalk(night, wet, fought, hurt, other, bearded, named, linked, biome, vikingBiome);
 			}
-			return(talk);
+			return(WithForage(talk, forage));
+		}
+
+		/// <summary>
+		/// Checks whether a talk names food that grows wild in the village's biome
+		/// </summary>
+		/// <param name="talk">The talk's lines</param>
+		/// <returns>True when one of them does</returns>
+		private static bool Forages(string[] talk)
+		{
+			return(System.Array.Exists(talk, (string line) => line.Contains(ForageToken)));
+		}
+
+		/// <summary>
+		/// Picks a food that grows wild in a biome - one foraging for food picks there (see QuestLoot.PlantsFor) - as the
+		/// vikings name it
+		/// </summary>
+		/// <param name="biome">The biome, by VikingGear's order, or -1 for none</param>
+		/// <param name="pick">Picks an index below the count it's given</param>
+		/// <returns>Its name, like "raspberries", or "" when none grows there</returns>
+		internal static string ForageFood(int biome, System.Func<int, int> pick)
+		{
+			List<string> names = new List<string>();
+			foreach (string plant in QuestLoot.PlantsFor(biome, ""))
+			{
+				if (ForageNames.TryGetValue(plant, out string name))
+				{
+					names.Add(name);
+				}
+			}
+			return((names.Count > 0) ? names[pick(names.Count)] : "");
+		}
+
+		/// <summary>
+		/// Fills in the food that grows wild in the village's biome in a talk's lines, leaving the talk as it is when it
+		/// names none
+		/// </summary>
+		/// <param name="talk">The talk's lines</param>
+		/// <param name="forage">The food's name (see ForageFood)</param>
+		/// <returns>The lines, filled in</returns>
+		internal static string[] WithForage(string[] talk, string forage)
+		{
+			if (!Forages(talk))
+			{
+				return(talk);
+			}
+			return(System.Array.ConvertAll(talk, (string line) => line.Replace(ForageToken, forage)));
 		}
 
 		/// <summary>
