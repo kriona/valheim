@@ -230,6 +230,67 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the ground in front of a door is moved no farther than climbs or drops to the doorstep at 0.3
+		/// meters a meter, that a change toward the doorstep is kept, and that ground flattening doesn't move stays
+		/// where it is
+		/// </summary>
+		/// <param name="height">The cell's height before flattening</param>
+		/// <param name="change">How far flattening moves it</param>
+		/// <param name="doorstep">The height of the ground at the door</param>
+		/// <param name="distance">How far the cell is from the door</param>
+		/// <param name="expected">How far it's moved</param>
+		[Theory]
+		[InlineData(0f, 3f, 0f, 5f, 1.5f)]
+		[InlineData(3f, -3f, 3f, 2f, -0.6f)]
+		[InlineData(0f, 0.5f, 2f, 1f, 0.5f)]
+		[InlineData(2f, 0f, 0f, 1f, 0f)]
+		[InlineData(5f, -2f, 0f, 4f, -2f)]
+		[InlineData(0f, 1f, 0f, 10f, 1f)]
+		public void EasesTheGroundToADoor(float height, float change, float doorstep, float distance, float expected)
+		{
+			Assert.Equal(expected, VillagePaths.Grid.EasedToDoor(height, change, doorstep, distance), 4);
+		}
+
+		/// <summary>
+		/// Checks that flattening the ground around a house standing in a hollow leaves the ground in front of its door
+		/// climbing no steeper than DoorSlope, where it would climb steeper with no door
+		/// </summary>
+		[Fact]
+		public void EasesAHollowHousesDoorway()
+		{
+			Assert.True(HollowDoorwaySteepest(true) <= VillagePaths.DoorSlope + 0.0001f, "Too steep in front of the door");
+			Assert.True(HollowDoorwaySteepest(false) > VillagePaths.DoorSlope, "Not steep enough with no door to show the easing");
+		}
+
+		/// <summary>
+		/// Flattens the ground around a house standing at the bottom of a hollow 12 meters across and 6 deep, its door
+		/// 4 meters east of its middle, and finds the steepest the ground climbs from the doorstep to the cells east of
+		/// the door in the hollow
+		/// </summary>
+		/// <param name="door">True for the house to have its door</param>
+		/// <returns>The steepest climb, as meters of rise for each meter out from the door</returns>
+		private static float HollowDoorwaySteepest(bool door)
+		{
+			Vector3 middle = new Vector3(30f, 0f, 30f);
+			System.Func<float, float, float> height = (float x, float z) => ((Utils.DistanceXZ(new Vector3(x, 0f, z), middle) <= 12f) ? 10f : 16f);
+			VillagePaths.Grid grid = Ground(60, height);
+			VillagePaths.House house = new VillagePaths.House { Center = new Vector3(30f, 10f, 30f), HalfSize = 4f, Doors = new List<Vector3>() };
+			if (door)
+			{
+				house.Doors.Add(new Vector3(34f, 11f, 30f));
+			}
+			List<VillagePaths.Blocker> blockers = new List<VillagePaths.Blocker> { new VillagePaths.Blocker { Center = house.Center, Radius = 4f, Kind = VillagePaths.Kind.Avoid, Structure = true } };
+			grid.Flatten(middle, new List<VillagePaths.House> { house }, blockers);
+			float steepest = 0f;
+			for (int x = 35; x <= 41; x++)
+			{
+				Assert.True(grid.TryGetChange(new Vector3(x, 0f, 30f), out float change));
+				steepest = Mathf.Max(steepest, change / (x - 34f));
+			}
+			return(steepest);
+		}
+
+		/// <summary>
 		/// Checks that the flattening only ever weakens farther out
 		/// </summary>
 		[Fact]

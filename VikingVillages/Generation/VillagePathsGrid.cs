@@ -161,10 +161,11 @@ namespace VikingVillages
 			/// <summary>
 			/// Works out flatter ground for the village - each cell moved toward the blurred ground around it, pulled
 			/// part of the way toward the village's average height, fully near the farm's middle and its houses and
-			/// fading out away from them, and left alone right around building pieces and under water
+			/// fading out away from them, and left alone right around building pieces and under water. In front of a
+			/// house's doors it climbs or drops to the ground at the door no steeper than DoorSlope (see EasedToDoor)
 			/// </summary>
 			/// <param name="farm">The farm's middle</param>
-			/// <param name="houses">The village's houses</param>
+			/// <param name="houses">The village's houses, their doors found</param>
 			/// <param name="blockers">The objects around the village</param>
 			public void Flatten(Vector3 farm, List<House> houses, List<Blocker> blockers)
 			{
@@ -201,6 +202,24 @@ namespace VikingVillages
 				float mean = (float)(sum / total);
 				float[] blurred = Blur(heights, Mathf.RoundToInt(FlatBlur / CellSize));
 				float[] near = StructureDistance(blockers);
+				// Each door with the ground under it as it stands, which is never flattened since a door is a building piece
+				List<Vector3> doorsteps = new List<Vector3>();
+				foreach (House house in houses)
+				{
+					if (house.Doors == null)
+					{
+						continue;
+					}
+					foreach (Vector3 door in house.Doors)
+					{
+						int cell = Cell(door);
+						if (cell >= 0)
+						{
+							doorsteps.Add(new Vector3(door.x, heights[cell], door.z));
+						}
+					}
+				}
+				float doorReach = MaxFlatten / DoorSlope + StructureKeep;
 				for (int i = 0; i < count; i++)
 				{
 					float keep = Mathf.Clamp01((near[i] - StructureKeep) / StructureFade);
@@ -211,6 +230,15 @@ namespace VikingVillages
 					}
 					float target = Mathf.Lerp(blurred[i], mean, FlatMeanPull);
 					float change = AboveWater(heights[i], Mathf.Clamp((target - heights[i]) * strength, -MaxFlatten, MaxFlatten), waterLevel);
+					Vector3 point = Position(i % width, i / width, 0f);
+					foreach (Vector3 doorstep in doorsteps)
+					{
+						float distance = Utils.DistanceXZ(point, doorstep);
+						if (distance < doorReach)
+						{
+							change = EasedToDoor(heights[i], change, doorstep.y, distance);
+						}
+					}
 					changes[i] = change;
 					heights[i] += change;
 				}
@@ -440,6 +468,22 @@ namespace VikingVillages
 				int cell = Cell(point);
 				change = ((cell >= 0) ? changes[cell] : 0f);
 				return(cell >= 0);
+			}
+
+			/// <summary>
+			/// Eases how far flattening moves a cell of ground near a door, so the ground in front of the door climbs or
+			/// drops to the ground at the door no steeper than DoorSlope - it only ever takes back part of the change,
+			/// never moving the ground past where it stood or farther than flattening would
+			/// </summary>
+			/// <param name="height">The cell's height before flattening</param>
+			/// <param name="change">How far flattening moves it, in meters</param>
+			/// <param name="doorstep">The height of the ground at the door</param>
+			/// <param name="distance">How far the cell is from the door across the ground, in meters</param>
+			/// <returns>How far it's moved, in meters</returns>
+			internal static float EasedToDoor(float height, float change, float doorstep, float distance)
+			{
+				float rise = DoorSlope * distance;
+				return(Mathf.Clamp(change, Mathf.Min(0f, doorstep - rise - height), Mathf.Max(0f, doorstep + rise - height)));
 			}
 
 			/// <summary>

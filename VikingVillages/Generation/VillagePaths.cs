@@ -206,6 +206,13 @@ namespace VikingVillages
 		private const float StructureFade = 5f;
 
 		/// <summary>
+		/// The steepest the flattened ground in front of a house's door climbs or drops to the ground at the door, as
+		/// meters of rise for each meter out from it, so a house standing lower or higher than the ground around it
+		/// isn't left in a hollow or behind a bank
+		/// </summary>
+		internal const float DoorSlope = 0.3f;
+
+		/// <summary>
 		/// The least a spot moves for the ground there to be changed and what stands on it moved with it, in meters
 		/// </summary>
 		private const float MinFlatten = 0.02f;
@@ -612,6 +619,9 @@ namespace VikingVillages
 			VillagePortals.LeaveOut(blockers, portal);
 			// A small group of pieces on its own, like a signpost, rides the ground rather than keeping a patch of its own
 			LooseRiders(blockers);
+			// The doors are found first, since the ground in front of them is eased to their doorsteps as it's flattened
+			FindDoors(houses, blockers);
+			FindDoors(neighborHouses, blockers);
 			grid.Flatten(farm, houses, blockers);
 			// A village of the Swamp, or the Plains by the sea, can stand in the water, so its ground is raised out of it
 			// before the paths are found - ground that's already dry is left as it is
@@ -636,8 +646,6 @@ namespace VikingVillages
 			FarmPens.Keep(grid, pens);
 			FarmMill.Keep(grid, zdo);
 			grid.MarkBridgeable();
-			FindDoors(houses, blockers);
-			FindDoors(neighborHouses, blockers);
 			// The paths and the bonfire's spot are worked out before the ground is reshaped or anything is built or
 			// painted, so a farm with no room for its bonfire gets none of it
 			List<List<Vector3>> legs = new List<List<Vector3>>();
