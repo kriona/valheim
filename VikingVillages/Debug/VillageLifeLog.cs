@@ -1313,7 +1313,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Describes, for the line written when the viking couldn't reach a bed, the spot it walked to (see DescribeMiss)
-		/// - and counts what was wrong
+		/// and how far it stood from the bed's nearest edge against the reach it lies down from (see BedEdgeReach) - and
+		/// counts what was wrong
 		/// </summary>
 		/// <param name="bed">The bed</param>
 		/// <param name="spot">Where it walked to lie down in it</param>
@@ -1326,7 +1327,15 @@ namespace VikingVillages
 			}
 			string detail = DescribeMiss(spot, bed.transform.position, out string trouble);
 			TestLog.Count("Beds out of reach, by what's wrong", trouble);
-			return(" - it walked to " + spot.ToString("F1") + ", " + Utils.DistanceXZ(spot, bed.transform.position).ToString("F1") + "m from the bed, which is " + detail);
+			WearNTear piece = bed.GetComponent<WearNTear>();
+			string edge = "";
+			if (piece != null)
+			{
+				Vector3 feet = transform.position;
+				Vector3 nearest = NearestPoint(piece, feet + Vector3.up * BedEdgeKnee);
+				edge = ", and the bed's nearest edge " + Utils.DistanceXZ(nearest, feet).ToString("F1") + "m from the viking, which lies down within " + BedEdgeReach.ToString("F1") + "m of it";
+			}
+			return(" - it walked to " + spot.ToString("F1") + ", " + Utils.DistanceXZ(spot, bed.transform.position).ToString("F1") + "m from the bed, which is " + detail + edge);
 		}
 
 		/// <summary>

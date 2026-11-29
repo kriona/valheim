@@ -351,9 +351,11 @@ namespace VikingVillages
 		/// <summary>
 		/// How near the edge of its bed a viking has to stand, seen from above, to lie down in it from there - its foot
 		/// included, which is too far from the bed's middle when its long sides are blocked - how far above or below the
-		/// bed it can stand, and how high the check that nothing stands between them looks, in meters
+		/// bed it can stand, and how high the check that nothing stands between them looks, in meters. The navmesh ends
+		/// the agent's radius (0.4m) from the bed and the game's MoveTo stops walking within 0.5m of a path's end, so a
+		/// viking at the end of its way to a bed it can only reach from the foot or head stands about 0.9m from it
 		/// </summary>
-		private const float BedEdgeReach = 0.8f;
+		private const float BedEdgeReach = 1.2f;
 		private const float BedEdgeHeight = 1f;
 		private const float BedEdgeKnee = 0.3f;
 
