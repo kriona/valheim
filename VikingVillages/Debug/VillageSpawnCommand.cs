@@ -112,7 +112,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Watches the player who spawned a village while it goes up, and moves them to the open ground nearest them (see
-		/// Village.OpenSpotNear) whenever they're caught in it (see Trouble) - until WatchAfter after its pieces are all
+		/// Village.OpenSpotNear) whenever they're caught in it (see Trouble), putting them out when it was the bonfire - until WatchAfter after its pieces are all
 		/// placed and noted (see VillageRecords.IsNoted), WatchMax at most, or until they go more than WatchReach from it
 		/// - call it from the plugin's Update
 		/// </summary>
@@ -156,6 +156,11 @@ namespace VikingVillages
 				return;
 			}
 			Nudge(player, spot);
+			// Moved out of the bonfire, they're put out too, rather than burning on where nothing burns them
+			if (trouble == FireTrouble)
+			{
+				player.GetSEMan().RemoveStatusEffect(SEMan.s_statusEffectBurning, true);
+			}
 			Plugin.Log.LogInfo("Moved the player " + Utils.DistanceXZ(spot, from).ToString("F1") + "m from " + from.ToString("F1") + " to " + spot.ToString("F1") + " in the village at " + watch.Farm.ToString("F0") + ", as they were " + trouble);
 		}
 
@@ -177,6 +182,11 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// What the player is caught in when the village's bonfire went up on them, for the log
+		/// </summary>
+		private const string FireTrouble = "by the fire";
+
+		/// <summary>
 		/// Checks whether the player would be caught at a spot in the village going up around them - by the flames of
 		/// its bonfire, under its ground, inside something built or placed, or fenced in a pen
 		/// </summary>
@@ -187,7 +197,7 @@ namespace VikingVillages
 		{
 			if (Village.NearFlames(feet))
 			{
-				return("by the fire");
+				return(FireTrouble);
 			}
 			if (feet.y < ZoneSystem.instance.GetGroundHeight(feet) - BuriedDepth)
 			{
