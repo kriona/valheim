@@ -116,9 +116,11 @@ namespace VikingVillages
 			private float nextPenCheck;
 
 			/// <summary>
-			/// An NPC viking's run to a chest for the village's butcher knife before it slaughters, or null
+			/// A viking's run to a chest for the village's butcher knife before it slaughters, or null, and whether it's
+			/// been checked for slaughtering without the knife once the run is over (see LogSlaughterWithoutKnife)
 			/// </summary>
 			private ItemRun knifeRun;
+			private bool knifeChecked;
 
 			/// <summary>
 			/// The bird an archer is shooting for its feathers, where it last saw it, when it took off, or below 0 while
@@ -330,6 +332,11 @@ namespace VikingVillages
 					}
 					knifeRun.Release();
 					knifeRun = null;
+				}
+				if (livestock && !knifeChecked)
+				{
+					knifeChecked = true;
+					life.LogSlaughterWithoutKnife();
 				}
 				if (collecting)
 				{

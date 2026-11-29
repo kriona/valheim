@@ -1225,6 +1225,71 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Writes to the log why a PC viking of a village that keeps a butcher knife sets about slaughtering without it -
+		/// its knife worn out, another viking holding it, no chest holding one, the chest holding it being avoided or in
+		/// use, or no slot or weight to spare for it - and what it wields instead
+		/// </summary>
+		private void LogSlaughterWithoutKnife()
+		{
+			if (!(TestLog.On || Player.m_debugMode) || Peaceful() || OwnButcherKnife(true) != null || !KeepsButcherKnife(VillageCooking.BiomeAt(village.Farm)))
+			{
+				return;
+			}
+			Container chest = null;
+			ItemDrop.ItemData knife = null;
+			foreach (Container each in LoadedChests())
+			{
+				if (each == null || !IsVillageChest(village, each))
+				{
+					continue;
+				}
+				knife = each.GetInventory().GetAllItems().Find((ItemDrop.ItemData item) => IsButcherKnife(item) && !VikingItems.IsCarried(item));
+				if (knife != null)
+				{
+					chest = each;
+					break;
+				}
+			}
+			string why;
+			if (OwnButcherKnife(false) != null)
+			{
+				why = "the knife it holds is worn out";
+			}
+			else if (chest == null)
+			{
+				Character holder = village.Vikings().Find((Character other) => other != humanoid && other is Humanoid held && held.GetInventory().GetAllItems().Exists(IsButcherKnife));
+				why = ((holder != null) ? TestLog.Name(holder, "F1") + " holds the village's knife" : "no chest of the village holds a knife and none of its vikings carries one");
+			}
+			else
+			{
+				string where = Utils.GetPrefabName(chest.gameObject) + " at " + chest.transform.position.ToString("F1");
+				if (Avoided(chest.m_nview.GetZDO().m_uid))
+				{
+					why = "it's leaving the " + where + " that holds the knife alone a while, having failed to use it";
+				}
+				else if (!Usable(chest))
+				{
+					why = "the " + where + " that holds the knife is in use or kept from the vikings";
+				}
+				else if (humanoid.GetInventory().FindEmptySlot(false).x < 0)
+				{
+					why = "it has no empty slot for the knife from the " + where;
+				}
+				else if (WeightRoom(knife) < 1)
+				{
+					why = "it can't carry the weight of the knife from the " + where;
+				}
+				else
+				{
+					why = "it didn't take the knife from the " + where;
+				}
+			}
+			ItemDrop.ItemData weapon = humanoid.GetCurrentWeapon();
+			string wields = ((weapon != null && weapon.m_dropPrefab != null) ? weapon.m_dropPrefab.name : "its fists");
+			Plugin.Log.LogInfo("Butcher: " + TestLog.Name(humanoid, "F1") + " slaughters without the village's butcher knife - " + why + " - holding " + wields);
+		}
+
+		/// <summary>
 		/// Describes, for the line written when the viking couldn't reach a bed, the spot it walked to (see DescribeMiss)
 		/// - and counts what was wrong
 		/// </summary>
