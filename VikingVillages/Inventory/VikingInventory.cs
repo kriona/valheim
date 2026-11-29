@@ -80,14 +80,15 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a player can open a viking's inventory as a rule - a PC or NPC viking they can talk to, and not
-		/// a traveler, whose pack is its own
+		/// a traveler, whose pack is its own, or one shown at a quest's trader (see QuestVisits), whose pack is still out
+		/// on the quest
 		/// </summary>
 		/// <param name="target">The viking</param>
 		/// <param name="player">The player</param>
 		/// <returns>True when they can</returns>
 		private static bool CanOpen(Humanoid target, Player player)
 		{
-			return(target != null && target.TryGetComponent(out VillageLife found) && found.CanTalkTo(player) && !found.IsTraveler());
+			return(target != null && target.TryGetComponent(out VillageLife found) && found.CanTalkTo(player) && !found.IsTraveler() && !QuestVisits.Is(target));
 		}
 
 		/// <summary>

@@ -185,6 +185,7 @@ namespace VikingVillages
 			ZRoutedRpc.instance.Register<ZPackage>(QuestsDisbandedRpc, OnQuestsDisbanded);
 			ZRoutedRpc.instance.Register<ZPackage>(EmergeRpc, OnEmerge);
 			ZRoutedRpc.instance.Register<Vector3, string, long>(QuestDueRpc, OnQuestDue);
+			QuestVisits.Register();
 			TravelPlanner.Register();
 			VillageArrivals.Register();
 			TravelMapPins.Register();
@@ -539,6 +540,7 @@ namespace VikingVillages
 			}
 			TravelPlanner.Update();
 			UpdateSweep();
+			QuestVisits.Update(queue);
 		}
 
 		/// <summary>
@@ -826,7 +828,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="point">The point</param>
 		/// <returns>The client's peer ID - this one's when its own player is - or 0 when it's in no one's reach</returns>
-		private static long PeerNear(Vector3 point)
+		internal static long PeerNear(Vector3 point)
 		{
 			if (!ZNet.instance.IsDedicated() && ZNetScene.InActiveArea(point, ZNet.instance.GetReferencePosition()))
 			{

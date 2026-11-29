@@ -2138,6 +2138,11 @@ namespace VikingVillages
 		/// <returns>True to skip the AI's own update</returns>
 		public bool BeforeAI(float dt)
 		{
+			// A stand-in for a viking out trading only walks in, trades and walks off again (see QuestVisits)
+			if (nview != null && nview.IsValid() && QuestVisits.Is(nview.GetZDO()))
+			{
+				return(UpdateVisit(dt));
+			}
 			// One leaving a village that was disbanded belongs to no village again, even one started where it stood
 			if (nview != null && nview.IsValid() && nview.GetZDO().GetBool(VillageFounding.LeavingKey))
 			{
@@ -2869,6 +2874,11 @@ namespace VikingVillages
 		private Village FindVillage()
 		{
 			ZDO zdo = nview.GetZDO();
+			// A stand-in for a viking out trading belongs to no village, even the one it trades with
+			if (QuestVisits.Is(zdo))
+			{
+				return(null);
+			}
 			// A traveler lives in the village it visits without ever being noted as one of its own
 			if (Traveler.Is(zdo))
 			{

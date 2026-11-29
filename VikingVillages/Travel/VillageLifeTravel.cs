@@ -369,7 +369,7 @@ namespace VikingVillages
 		/// <returns>True when it runs</returns>
 		private bool RoadRuns()
 		{
-			if (!ServerCheck.Active || nview == null || !nview.IsValid() || !nview.IsOwner() || ai == null || humanoid.IsDead())
+			if (!ServerCheck.Active || nview == null || !nview.IsValid() || !nview.IsOwner() || ai == null || humanoid.IsDead() || QuestVisits.Is(nview.GetZDO()))
 			{
 				return(false);
 			}

@@ -602,6 +602,28 @@ The villages hear of each other too (see [News](LOGIC.md#news) in LOGIC.md) - 20
 | A Viking died | "they lost {who}. Odin keep them."<br>"{who} fell. They're mourning."<br>"they buried {who}." | "Hard news."<br>"May they feast in Valhalla." | PC, NPC |
 | A newcomer arrived | "{who} has moved in."<br>"they've taken in {who}."<br>"a newcomer called {who} turned up." | "Hope they pull their weight."<br>"More hands for the work." | PC, NPC |
 
+### Where They Trade
+
+What the Vikings of a trading trip say where they trade while you're there (see [Where They Go and How Long They're Gone](QUESTS.md#where-they-go-and-how-long-theyre-gone)) - each as they get there, then one every 15-35 seconds while they stay. {trader} is the trader they face, or the village they trade for food with, left out with the comma before it when it isn't known. The trader greets them with one of its own greetings once, as the first of them gets there.
+
+| When | Lines | Who |
+|---|---|---|
+| Getting there to sell treasure | "Greetings, {trader}. We've brought treasure to sell."<br>"We have amber for you, {trader}, and we know what it's worth." | PC, NPC |
+| Getting there to buy a circlet | "We've come for a Dverger circlet, Haldor."<br>"Haldor! We have the coins for a circlet." | PC, NPC |
+| Getting there to buy a strength belt | "We've come for a strength belt, Haldor."<br>"Haldor! Show us Megingjord." | PC, NPC |
+| Getting there to buy wider pockets | "We've come about pockets, Haldor. Wider ones."<br>"Haldor! We need more room in our packs." | PC, NPC |
+| Getting there to buy deeper pockets | "We've come about pockets again, Haldor. Deeper this time."<br>"Haldor! Our packs could be deeper still." | PC, NPC |
+| Getting there to buy barrel hoops | "We've come for barrel hoops, Haldor."<br>"Haldor! Our barrels need hoops." | PC, NPC |
+| Getting there to trade for food | "Hail, {trader}! We've come to trade for food."<br>"We've goods to trade for food, {trader}, if you have any to spare." | PC, NPC |
+| Staying to sell treasure | "That's a fair price. Don't let them talk you down."<br>"Count the coins twice."<br>"This amber came a long way." | PC, NPC |
+| Staying to buy a circlet | "Will it keep the dark off, do you think?"<br>"That's a lot of coins for a ring of metal." | PC, NPC |
+| Staying to buy a strength belt | "Try it on before we pay."<br>"With that, I could carry a troll." | PC, NPC |
+| Staying to buy wider pockets | "How do pockets cost so much?"<br>"No more leaving loot behind." | PC, NPC |
+| Staying to buy deeper pockets | "Deeper pockets. What will he sell us next?"<br>"Our packs will never be full again." | PC, NPC |
+| Staying to buy barrel hoops | "Three hoops for a barrel. That's how it goes."<br>"Mind they're not bent." | PC, NPC |
+| Staying to trade for food | "Their fields are bigger than ours."<br>"That's good bread. Let's take some."<br>"Don't give away all the iron." | PC, NPC |
+| Staying to trade for food, half the time | "I'll carry the food home."<br>"Look at all they have."<br>"We'll eat well tonight." | NPC |
+
 ## Travelers
 
 A traveling Viking (see [EVENTS.md](EVENTS.md#traveling-viking)) has lines of their own in place of the village's - when they greet you, when you talk to them and in their talks with the village's Vikings - and the village talks about them while they're there and for 2 game days after they leave. A traveler is a PC Viking, and says the PC Vikings' lines about danger, fights and the dead like the rest. {player} is your name, {from} the village they came from and {to} the one they're going to, {fromfolk} and {tofolk} a Viking of each they know, {home} the biome they come from, like "the Mountains", {traveler} their name, {village} the village they visit and {name} the Viking spoken to. A line with something it has nothing to fill in with is left out - a Viking of {from} only when that village has Vikings, say.

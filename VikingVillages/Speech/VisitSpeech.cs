@@ -1,0 +1,106 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// What a stand-in for a viking out trading says where it trades (see QuestVisits) - as it gets there, and now and then
+	/// while it stays, by what the quest trades - {trader} being the trader it faces, or the village it trades for food
+	/// with
+	/// </summary>
+	internal static class VisitSpeech
+	{
+		/// <summary>
+		/// What a stand-in says as it gets where it trades, by the quest - selling treasure, buying from Haldor, or trading
+		/// for food
+		/// </summary>
+		internal static readonly Dictionary<QuestKind, string[]> ArrivalLines = new Dictionary<QuestKind, string[]>
+		{
+			{ QuestKind.SellTreasure, new[] { "Greetings, {trader}. We've brought treasure to sell.", "We have amber for you, {trader}, and we know what it's worth." } },
+			{ QuestKind.BuyCirclet, new[] { "We've come for a Dverger circlet, Haldor.", "Haldor! We have the coins for a circlet." } },
+			{ QuestKind.BuyBelt, new[] { "We've come for a strength belt, Haldor.", "Haldor! Show us Megingjord." } },
+			{ QuestKind.BuyWiderPockets, new[] { "We've come about pockets, Haldor. Wider ones.", "Haldor! We need more room in our packs." } },
+			{ QuestKind.BuyDeeperPockets, new[] { "We've come about pockets again, Haldor. Deeper this time.", "Haldor! Our packs could be deeper still." } },
+			{ QuestKind.BuyBarrelHoops, new[] { "We've come for barrel hoops, Haldor.", "Haldor! Our barrels need hoops." } },
+			{ QuestKind.TradeFood, new[] { "Hail, {trader}! We've come to trade for food.", "We've goods to trade for food, {trader}, if you have any to spare." } }
+		};
+
+		/// <summary>
+		/// What a stand-in says now and then while it stays where it trades, by the quest
+		/// </summary>
+		internal static readonly Dictionary<QuestKind, string[]> StayLines = new Dictionary<QuestKind, string[]>
+		{
+			{ QuestKind.SellTreasure, new[] { "That's a fair price. Don't let them talk you down.", "Count the coins twice.", "This amber came a long way." } },
+			{ QuestKind.BuyCirclet, new[] { "Will it keep the dark off, do you think?", "That's a lot of coins for a ring of metal." } },
+			{ QuestKind.BuyBelt, new[] { "Try it on before we pay.", "With that, I could carry a troll." } },
+			{ QuestKind.BuyWiderPockets, new[] { "How do pockets cost so much?", "No more leaving loot behind." } },
+			{ QuestKind.BuyDeeperPockets, new[] { "Deeper pockets. What will he sell us next?", "Our packs will never be full again." } },
+			{ QuestKind.BuyBarrelHoops, new[] { "Three hoops for a barrel. That's how it goes.", "Mind they're not bent." } },
+			{ QuestKind.TradeFood, new[] { "Their fields are bigger than ours.", "That's good bread. Let's take some.", "Don't give away all the iron." } }
+		};
+
+		/// <summary>
+		/// What an NPC stand-in says now and then while it stays where it trades - lines about the goods, since it doesn't
+		/// fight
+		/// </summary>
+		internal static readonly string[] NPCStayLines = { "I'll carry the food home.", "Look at all they have.", "We'll eat well tonight." };
+
+		/// <summary>
+		/// Picks what a stand-in says as it gets where it trades
+		/// </summary>
+		/// <param name="kind">The quest</param>
+		/// <param name="place">The name of the trader or village it trades with</param>
+		/// <returns>The line</returns>
+		public static string Arrival(QuestKind kind, string place)
+		{
+			return(Named(Pick(ArrivalLines, kind), place));
+		}
+
+		/// <summary>
+		/// Picks what a stand-in says while it stays where it trades
+		/// </summary>
+		/// <param name="kind">The quest</param>
+		/// <param name="npc">Whether it's an NPC viking's stand-in</param>
+		/// <param name="place">The name of the trader or village it trades with</param>
+		/// <returns>The line</returns>
+		public static string Line(QuestKind kind, bool npc, string place)
+		{
+			if (npc && kind == QuestKind.TradeFood && Random.value < 0.5f)
+			{
+				return(NPCStayLines[Random.Range(0, NPCStayLines.Length)]);
+			}
+			return(Named(Pick(StayLines, kind), place));
+		}
+
+		/// <summary>
+		/// Picks one of the lines for a quest, or for selling treasure for a quest that has none
+		/// </summary>
+		/// <param name="lines">The lines by quest</param>
+		/// <param name="kind">The quest</param>
+		/// <returns>The line</returns>
+		private static string Pick(Dictionary<QuestKind, string[]> lines, QuestKind kind)
+		{
+			if (!lines.TryGetValue(kind, out string[] options))
+			{
+				options = lines[QuestKind.SellTreasure];
+			}
+			return(options[Random.Range(0, options.Length)]);
+		}
+
+		/// <summary>
+		/// Fills in the name of the trader or village in a line, or leaves it and the comma before it out when it isn't
+		/// known
+		/// </summary>
+		/// <param name="line">The line</param>
+		/// <param name="place">The name, or ""</param>
+		/// <returns>The line</returns>
+		internal static string Named(string line, string place)
+		{
+			if (string.IsNullOrEmpty(place))
+			{
+				return(line.Replace(", {trader}", "").Replace(" {trader}", ""));
+			}
+			return(line.Replace("{trader}", place));
+		}
+	}
+}
