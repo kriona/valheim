@@ -277,6 +277,12 @@ namespace VikingVillages
 		private const float GatherSpacing = 1.75f;
 
 		/// <summary>
+		/// How far a viking's place in the ring around a fire keeps from another's - its seat, or where it stands - so
+		/// the two don't push each other off them, in meters
+		/// </summary>
+		private const float GatherClearance = 1.25f;
+
+		/// <summary>
 		/// The chance a viking sits down at the fire rather than standing, and the part of the day the sitters sit down
 		/// between, after the torches are out
 		/// </summary>

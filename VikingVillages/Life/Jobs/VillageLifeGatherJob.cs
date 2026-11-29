@@ -145,6 +145,42 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out how far a point is from the nearest of some places, across the ground
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <param name="places">The places</param>
+		/// <returns>The distance, in meters, or float.MaxValue when there are none</returns>
+		internal static float Clearance(Vector3 point, List<Vector3> places)
+		{
+			float nearest = float.MaxValue;
+			foreach (Vector3 place in places)
+			{
+				nearest = Mathf.Min(nearest, Utils.DistanceXZ(point, place));
+			}
+			return(nearest);
+		}
+
+		/// <summary>
+		/// Gets the places the other loaded vikings of the village have taken in the ring around a fire (see
+		/// GatherJob.Place)
+		/// </summary>
+		/// <param name="fire">The fire</param>
+		/// <param name="standingOnly">True for only those not on a seat</param>
+		/// <returns>The places</returns>
+		private List<Vector3> GatherPlaces(Fireplace fire, bool standingOnly)
+		{
+			List<Vector3> places = new List<Vector3>();
+			foreach (VillageLife other in All)
+			{
+				if (other != this && other != null && other.village == village && other.job is GatherJob gather && gather.Fire() == fire && gather.Place(out Vector3 place, out bool onSeat) && !(standingOnly && onSeat))
+				{
+					places.Add(place);
+				}
+			}
+			return(places);
+		}
+
+		/// <summary>
 		/// Narrows a ring around a fire to within its warmth, less WarmthMargin, and clear of its flames by
 		/// WarmthMargin, keeping the ring at least a meter deep where the warmth leaves room and its inside never past
 		/// its outside
@@ -273,6 +309,39 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Gets the viking's place in the ring around the fire - its seat, where it settled, or the place it's on its
+			/// way to
+			/// </summary>
+			/// <param name="place">The place</param>
+			/// <param name="onSeat">Whether it's a seat</param>
+			/// <returns>False when it has none - inside, or heading for the fire itself with no place found</returns>
+			public bool Place(out Vector3 place, out bool onSeat)
+			{
+				onSeat = (seat != null && seat.m_attachPoint != null);
+				place = Vector3.zero;
+				if (onSeat)
+				{
+					place = seat.m_attachPoint.position;
+					return(true);
+				}
+				if (indoors || fire == null)
+				{
+					return(false);
+				}
+				if (settled)
+				{
+					place = settledAt;
+					return(true);
+				}
+				if (hasSpot && !towardFire)
+				{
+					place = spot;
+					return(true);
+				}
+				return(false);
+			}
+
+			/// <summary>
 			/// Checks whether this is the village's gathering at the end of the day, rather than resting or keeping warm
 			/// </summary>
 			/// <returns>True when it is</returns>
@@ -371,12 +440,16 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Picks the next place in the ring that's on the navmesh and outside the houses, or once GatherTries
-			/// places have failed, the fire itself to get as near to as it can
+			/// Picks the next place in the ring that's on the navmesh, outside the houses and GatherClearance from the
+			/// other vikings' places - or, once GatherTries places have failed, the one of them on the navmesh and outside
+			/// the houses farthest from the others', or else the fire itself to get as near to as it can
 			/// </summary>
 			/// <returns>False when there's nowhere left to try</returns>
 			private bool PickSpot()
 			{
+				List<Vector3> others = life.GatherPlaces(fire, false);
+				Vector3 roomiest = Vector3.zero;
+				float mostRoom = -1f;
 				while (tries < GatherTries)
 				{
 					tries++;
@@ -397,7 +470,22 @@ namespace VikingVillages
 					{
 						continue;
 					}
+					float room = Clearance(valid, others);
+					if (room < GatherClearance)
+					{
+						if (room > mostRoom)
+						{
+							roomiest = valid;
+							mostRoom = room;
+						}
+						continue;
+					}
 					spot = valid;
+					return(true);
+				}
+				if (mostRoom >= 0f)
+				{
+					spot = roomiest;
 					return(true);
 				}
 				if (towardFire)
@@ -412,13 +500,15 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Finds the free seat by the fire nearest the viking and claims it - a sitting log, bench or chair outside the
-			/// houses, its seat clear of the flames and no farther from the fire than the ring, with no player on it
+			/// houses, its seat clear of the flames, no farther from the fire than the ring and GatherClearance from where
+			/// the vikings standing in the ring stand, with no player on it
 			/// </summary>
 			/// <returns>False when there's none</returns>
 			private bool FindSeat()
 			{
 				Vector3 middle = fire.transform.position;
 				float flames = AreaReach(fire, EffectArea.Type.Burning);
+				List<Vector3> standing = life.GatherPlaces(fire, true);
 				Chair best = null;
 				ZNetView bestView = null;
 				float bestDistance = float.MaxValue;
@@ -436,7 +526,7 @@ namespace VikingVillages
 					}
 					Vector3 point = candidate.m_attachPoint.position;
 					float fromFire = Utils.DistanceXZ(point, middle);
-					if (fromFire > ringMax + GatherSeatSlack || fromFire < flames || life.village.InHouse(point, 0.5f) || PlayerOn(candidate) || !life.IsFree(view))
+					if (fromFire > ringMax + GatherSeatSlack || fromFire < flames || life.village.InHouse(point, 0.5f) || PlayerOn(candidate) || Clearance(point, standing) < GatherClearance || !life.IsFree(view))
 					{
 						continue;
 					}

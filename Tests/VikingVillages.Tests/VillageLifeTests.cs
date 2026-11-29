@@ -347,6 +347,19 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a point's clearance is its distance across the ground to the nearest place, and unlimited with no
+		/// places
+		/// </summary>
+		[Fact]
+		public void MeasuresClearanceToTheNearestPlace()
+		{
+			List<Vector3> places = new List<Vector3> { new Vector3(3f, 0f, 0f), new Vector3(0f, 5f, 1f), new Vector3(-2f, 0f, -2f) };
+			// The second place is 1 meter away across the ground, however far above
+			Assert.Equal(1f, VillageLife.Clearance(Vector3.zero, places), 4);
+			Assert.Equal(float.MaxValue, VillageLife.Clearance(Vector3.zero, new List<Vector3>()));
+		}
+
+		/// <summary>
 		/// Checks that a ring around a fire narrows to within its warmth and clear of its flames, each by half a meter
 		/// </summary>
 		/// <param name="warmth">How far the warmth reaches</param>
