@@ -111,6 +111,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether another viking at work holds a claim the viking would need (see ClaimWork)
+		/// </summary>
+		/// <param name="key">What's claimed</param>
+		/// <returns>True when another holds it</returns>
+		private bool ClaimedByOther(object key)
+		{
+			return(workClaims.TryGetValue(key, out VillageLife holder) && holder != null && holder != this && holder.job != null);
+		}
+
+		/// <summary>
 		/// Lets go of a piece or branch the viking claimed
 		/// </summary>
 		/// <param name="key">The piece's or branch's ZDO, or where a missing piece stood</param>

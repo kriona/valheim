@@ -527,7 +527,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds the nearest item lying within CollectRadius of a hunter's kill - its meat, hide and the rest, dropped as
-		/// it or its zombie died
+		/// it or its zombie died - leaving out what another viking has claimed to pick up
 		/// </summary>
 		/// <param name="kill">Where the kill was made</param>
 		/// <returns>The item, or null when there's none</returns>
@@ -535,6 +535,45 @@ namespace VikingVillages
 		{
 			ZNetView nearest = null;
 			float nearestDistance = float.MaxValue;
+			foreach (ZNetView view in KillDrops(kill))
+			{
+				float distance = Vector3.Distance(view.transform.position, transform.position);
+				if (distance < nearestDistance)
+				{
+					nearest = view;
+					nearestDistance = distance;
+				}
+			}
+			return(nearest);
+		}
+
+		/// <summary>
+		/// Claims every item lying around a hunter's kill that it can gather (see KillDrops), so the village's other
+		/// vikings leave them to it rather than going for the same items as it gathers them
+		/// </summary>
+		/// <param name="kill">Where the kill was made</param>
+		/// <param name="held">The items it holds claims on, added to</param>
+		private void ClaimKillDrops(Vector3 kill, List<ZDOID> held)
+		{
+			foreach (ZNetView view in KillDrops(kill))
+			{
+				ZDOID id = view.GetZDO().m_uid;
+				if (!held.Contains(id) && ClaimWork(id))
+				{
+					held.Add(id);
+				}
+			}
+		}
+
+		/// <summary>
+		/// Lists the items lying within CollectRadius of a hunter's kill that it can gather - ones it has room for, isn't
+		/// leaving alone and no other viking has claimed
+		/// </summary>
+		/// <param name="kill">Where the kill was made</param>
+		/// <returns>The items</returns>
+		private List<ZNetView> KillDrops(Vector3 kill)
+		{
+			List<ZNetView> found = new List<ZNetView>();
 			foreach (ItemDrop drop in LoadedDrops())
 			{
 				ZNetView view = ((drop != null) ? drop.m_nview : null);
@@ -542,15 +581,13 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				ItemDrop.ItemData item = drop.m_itemData;
-				float distance = Vector3.Distance(view.transform.position, transform.position);
-				if (distance < nearestDistance && CarryRoom(item, CarryLoot) > 0 && !Avoided(view.GetZDO().m_uid))
+				ZDOID id = view.GetZDO().m_uid;
+				if (CarryRoom(drop.m_itemData, CarryLoot) > 0 && !Avoided(id) && !ClaimedByOther(id))
 				{
-					nearest = view;
-					nearestDistance = distance;
+					found.Add(view);
 				}
 			}
-			return(nearest);
+			return(found);
 		}
 
 		/// <summary>

@@ -123,6 +123,11 @@ namespace VikingVillages
 			private bool knifeChecked;
 
 			/// <summary>
+			/// The items around the kill it holds claims on while it gathers them (see VillageLife.ClaimKillDrops)
+			/// </summary>
+			private readonly List<ZDOID> heldDrops = new List<ZDOID>();
+
+			/// <summary>
 			/// The bird an archer is shooting for its feathers, where it last saw it, when it took off, or below 0 while
 			/// it's landed, and how many arrows it has loosed at it and when it can loose the next
 			/// </summary>
@@ -842,6 +847,9 @@ namespace VikingVillages
 				if (drop == null || !drop.IsValid())
 				{
 					ReleaseDrop();
+					// Everything around the kill is claimed as it's gathered, so the other vikings don't go for the same
+					// items and leave it turning from one to the next as they're picked up
+					life.ClaimKillDrops(kill, heldDrops);
 					drop = life.FindDrop(kill);
 					if (drop != null)
 					{
@@ -884,19 +892,33 @@ namespace VikingVillages
 				if (dropId != ZDOID.None)
 				{
 					life.ReleaseWork(dropId);
+					heldDrops.Remove(dropId);
 					dropId = ZDOID.None;
 				}
 				drop = null;
 			}
 
 			/// <summary>
-			/// Stops hunting - letting go of its prey and what it was gathering, standing up from stalking, putting the
+			/// Lets go of every item around the kill it claimed to gather (see VillageLife.ClaimKillDrops)
+			/// </summary>
+			private void ReleaseKillDrops()
+			{
+				foreach (ZDOID id in heldDrops)
+				{
+					life.ReleaseWork(id);
+				}
+				heldDrops.Clear();
+			}
+
+			/// <summary>
+			/// Stops hunting - letting go of its prey and what it was gathering or had claimed, standing up from stalking, putting the
 			/// village's butcher knife away (see PutButcherKnifeAway), and noting it's no longer hunting
 			/// </summary>
 			public override void End()
 			{
 				life.body.SetStalking(false);
 				ReleaseDrop();
+				ReleaseKillDrops();
 				ReleaseBird();
 				hunts.Remove(life.humanoid);
 				if (prey != null && life.ai.m_targetCreature == prey)

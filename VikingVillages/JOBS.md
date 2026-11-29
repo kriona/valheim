@@ -713,7 +713,7 @@ Zombie prey counts too, young ones never, and archers also hunt birds. They take
 2. Fighting hand to hand, they take it on from 8 meters
 3. An archer stops as far off as their arrows fly true - 15-50 meters - and shoots every 2.5 seconds, aiming ahead of it and over it for the drop, until it comes within 10 meters or after 8 arrows, then closes in
 4. A bird they shoot at from 20 meters, every 2.5 seconds, for up to 6 arrows, and pick up its feathers
-5. Once it's dead, they pick up what it dropped within 8 meters, for 20 seconds and as long as they keep finding more, fighting it if it rises
+5. Once it's dead, they pick up what it dropped within 8 meters, for 20 seconds and as long as they keep finding more, fighting it if it rises. They claim everything it dropped as they gather it, so the village's other Vikings leave it to them, and they leave alone what another Viking was already on the way to pick up
 
 Prey that gets more than 80 meters past the village's edge, or onto harder ground, they leave for a minute, and look for more. They fight any greyling on the way, run from any other enemy within 50 meters, and run home below half their health. They give up after 3 minutes - but not while picking up the kill's drops - and at dusk. With Eikthyr's power, they use it as they leave the village.
 
