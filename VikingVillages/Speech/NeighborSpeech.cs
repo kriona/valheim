@@ -120,10 +120,6 @@ namespace VikingVillages
 		private static string Pick(string[] lines)
 		{
 			List<string> spoken = new List<string>(lines).FindAll((string line) => VikingSpeech.Says(line));
-			if (spoken.Count == 0)
-			{
-				spoken = new List<string>(lines);
-			}
 			return((spoken.Count > 0) ? LineMemory.Choose(spoken) : "");
 		}
 

@@ -847,11 +847,15 @@ namespace VikingVillages
 		/// to be seen takes its place
 		/// </summary>
 		/// <param name="viking">The viking</param>
-		/// <param name="text">What it says</param>
+		/// <param name="text">What it says, or "" when it has nothing to say, which leaves what it's saying as it is</param>
 		/// <param name="time">How long it shows, in seconds</param>
 		/// <param name="cull">How far away it can be seen, in meters</param>
 		public static void SayFirst(Character viking, string text, float time, float cull)
 		{
+			if (string.IsNullOrEmpty(text))
+			{
+				return;
+			}
 			heldUntil.Remove(viking);
 			helpCalls.Remove(viking);
 			Say(viking, text, time, cull);
@@ -1172,12 +1176,12 @@ namespace VikingVillages
 		/// <summary>
 		/// Adds a viking's name after what it says to a player it has never met, when it has one
 		/// </summary>
-		/// <param name="first">What it says first</param>
+		/// <param name="first">What it says first, or "" when it says nothing</param>
 		/// <param name="self">Its name, or ""</param>
-		/// <returns>The line</returns>
+		/// <returns>The line, or "" when it says nothing first</returns>
 		internal static string Introduce(string first, string self)
 		{
-			return((self.Length > 0) ? first + " " + string.Format(Pick(Introductions), self) : first);
+			return((first.Length > 0 && self.Length > 0) ? first + " " + string.Format(Pick(Introductions), self) : first);
 		}
 
 		/// <summary>
@@ -1743,10 +1747,6 @@ namespace VikingVillages
 		internal static string Pick(string[] lines, string village)
 		{
 			List<string> spoken = new List<string>(lines).FindAll((string line) => Says(line) && (village.Length > 0 || !line.Contains(VillageToken)));
-			if (spoken.Count == 0)
-			{
-				spoken = new List<string>(lines).FindAll((string line) => !line.Contains(VillageToken));
-			}
 			if (spoken.Count == 0)
 			{
 				return("");

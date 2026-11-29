@@ -430,6 +430,20 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that without zombies, in a village with no name, every table still has a line the vikings can say,
+		/// since a line about the dead walking is never said in its place
+		/// </summary>
+		[Fact]
+		public void NoZombiesStillLeavesALine()
+		{
+			Dictionary<string, System.Func<bool>> zombieLines = Table<Dictionary<string, System.Func<bool>>>("ZombieLines");
+			foreach (string name in FormatTables.Keys.Concat(PlainTables.Keys))
+			{
+				Assert.True(System.Array.Exists(Table<string[]>(name), (string line) => !zombieLines.ContainsKey(line) && !line.Contains("{village}")), name + " has only lines about the dead walking or naming the village");
+			}
+		}
+
+		/// <summary>
 		/// Checks that without zombies, in a village with no name and no materials, there's still a talk the vikings can
 		/// have, so picking one again until it fits always ends
 		/// </summary>
