@@ -24,7 +24,7 @@ namespace VikingVillages
 		/// </summary>
 		internal static readonly string[] Lines =
 		{
-			"By Odin - a valkyrie!",
+			"By Oden - a valkyrie!",
 			"Look up! A valkyrie!",
 			"A valkyrie, here? Is someone about to die?",
 			"Did you see that? A valkyrie!",

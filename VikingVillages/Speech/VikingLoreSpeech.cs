@@ -192,7 +192,7 @@ namespace VikingVillages
 					"Ulf the Brave carved a stone up here, {0}. It says he hid in a bush while the drake flew over. Brave Ulf.",
 					"There's a stone about Otho and Bjorn fighting over who had the finest beard. Otho won, it says.",
 					"One of the stones says to wear thick furs and keep a bow at hand. Whoever carved it was freezing, {0}.",
-					"Astrid carved a stone saying Odin's words froze to pebbles in the cold. I believe it, up here.",
+					"Astrid carved a stone saying Oden's words froze to pebbles in the cold. I believe it, up here.",
 					"'Slow to stalk, quick to bite,' says the fenring stone. I sleep with my axe, {0}.",
 					"A stone up here says the wolves can be friends again, if you bring them meat. Moon-singers, it calls them.",
 					"Ulf left a stone saying he was off to the sunny plains. He'll regret it, {0}."
@@ -206,7 +206,7 @@ namespace VikingVillages
 					"Harald carved his whole life on a stone out there. An eye, a hand and a leg, and still he kept going.",
 					"The stones say the lox can be taught to love the hand of man again. I'd like to see you try, {0}.",
 					"A stone tells of a star falling into the sand. Sword-flesh, it calls it. Find me some, {0}?",
-					"The fulings had cities once, a stone says, until Odin trampled them. Now they're just angry."
+					"The fulings had cities once, a stone says, until Oden trampled them. Now they're just angry."
 				}
 			},
 			{

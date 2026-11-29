@@ -202,11 +202,11 @@ namespace VikingVillages
 				"A volture! Swooping down from the sky like that... you never had a fair chance."
 			} },
 			{ "death/valkyrie", new[] {
-				"A fallen valkyrie, {player}? Once Odin's own, now turned against us.",
+				"A fallen valkyrie, {player}? Once Oden's own, now turned against us.",
 				"I heard a fallen valkyrie took you. Even Valhalla's lost daughters fight fiercely.",
 				"Glad you're back. Keep your bow ready when the sky fills with wings.",
 				"A valkyrie! Strange - they're meant to carry warriors to Valhalla, not cut them down.",
-				"A fallen valkyrie? Pray to Odin she finds her way home one day."
+				"A fallen valkyrie? Pray to Oden she finds her way home one day."
 			} },
 			{ "death/serpent", new[] {
 				"A serpent, {player}? Out on the open sea there's nowhere to run.",
@@ -319,7 +319,7 @@ namespace VikingVillages
 				"I heard you took a bad fall, {player}. The ground always wins in the end.",
 				"A fall? Watch your footing on the cliffs - they're steeper than they look.",
 				"Glad you're back. Next time, take the long way down.",
-				"Even Odin's ravens would have thought twice about that drop, {player}."
+				"Even Oden's ravens would have thought twice about that drop, {player}."
 			} },
 			{ "death/hit/Drowning", new[] {
 				"You drowned, {player}? Keep an eye on your stamina when you swim.",
@@ -359,7 +359,7 @@ namespace VikingVillages
 			} },
 			{ "death/hit/Impact", new[] {
 				"Something heavy came down on you, {player}? Watch out for loose rocks on the slopes.",
-				"I heard you were flattened. Odin's beard, I'm glad you're back in one piece.",
+				"I heard you were flattened. Oden's beard, I'm glad you're back in one piece.",
 				"Glad you're back. Never stand downhill from a rolling boulder.",
 				"Crushed by a rock? That's bad luck, {player} - nothing more."
 			} },
@@ -454,7 +454,7 @@ namespace VikingVillages
 				"I heard you went where no one else dared. The skalds will sing of it.",
 				"The edge of the world! What was it like out there, {player}?",
 				"Sailing to the edge of the world? You're braver than any of us.",
-				"Odin himself must have watched you sail out that far.",
+				"Oden himself must have watched you sail out that far.",
 				"To the end of the map and beyond! I'll raise my mead to that, {player}."
 			} }
 		};

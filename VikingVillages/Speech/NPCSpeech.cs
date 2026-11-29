@@ -98,7 +98,12 @@ namespace VikingVillages
 			"I've seen bigger.",
 			"Ha! Come back when you've grown, {0}.",
 			"Teach me that someday.",
-			"Those arms have seen some fighting, {0}."
+			"Those arms have seen some fighting, {0}.",
+			"On my first voyage, the water went still. Too still.",
+			"Astrid went up the mountain alone to bring back silver.",
+			"I went to the Bog Witch once, for something to help me sleep.",
+			"Cut the line? I'd have cut the serpent.",
+			"Then we'd better get to it."
 		};
 
 		/// <summary>

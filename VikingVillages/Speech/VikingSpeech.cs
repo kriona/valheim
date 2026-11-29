@@ -75,7 +75,7 @@ namespace VikingVillages
 		{
 			"Ha! I'm getting better with {0}!",
 			"Did you see that? My {0} is improving!",
-			"Odin smiles on my {0} today.",
+			"Oden smiles on my {0} today.",
 			"Level {1} in {0}! Not bad at all.",
 			"I'm finally getting the hang of {0}!",
 			"The skalds will sing of my {0} one day."
@@ -537,36 +537,36 @@ namespace VikingVillages
 		{
 			new[]
 			{
-				new[] { "Odin's ravens were circling the meadow today.", "A good sign, or a warning?", "With Odin, it's always both." },
+				new[] { "Oden's ravens were circling the meadow today.", "A good sign, or a warning?", "With Oden, it's always both." },
 				new[] { "Have you been to the Black Forest?", "Once. Never again. The trees there have eyes.", "Greydwarves?", "Worse. Greydwarves that won't stay dead." }
 			},
 			new[]
 			{
-				new[] { "Odin's ravens were circling over the treetops today.", "A good sign, or a warning?", "With Odin, it's always both." }
+				new[] { "Oden's ravens were circling over the treetops today.", "A good sign, or a warning?", "With Oden, it's always both." }
 			},
 			new[]
 			{
-				new[] { "Odin's ravens were circling over the swamp today.", "A good sign, or a warning?", "With Odin, it's always both." }
+				new[] { "Oden's ravens were circling over the swamp today.", "A good sign, or a warning?", "With Oden, it's always both." }
 			},
 			new[]
 			{
-				new[] { "Odin's ravens were circling the peaks today.", "A good sign, or a warning?", "With Odin, it's always both." }
+				new[] { "Oden's ravens were circling the peaks today.", "A good sign, or a warning?", "With Oden, it's always both." }
 			},
 			new[]
 			{
-				new[] { "Odin's ravens were circling over the fields today.", "A good sign, or a warning?", "With Odin, it's always both." }
+				new[] { "Oden's ravens were circling over the fields today.", "A good sign, or a warning?", "With Oden, it's always both." }
 			},
 			new[]
 			{
-				new[] { "Odin's ravens were circling above the mist today.", "A good sign, or a warning?", "With Odin, it's always both." }
+				new[] { "Oden's ravens were circling above the mist today.", "A good sign, or a warning?", "With Oden, it's always both." }
 			},
 			new[]
 			{
-				new[] { "Odin's ravens were circling high over the smoke today.", "A good sign, or a warning?", "With Odin, it's always both." }
+				new[] { "Oden's ravens were circling high over the smoke today.", "A good sign, or a warning?", "With Oden, it's always both." }
 			},
 			new[]
 			{
-				new[] { "Odin's ravens were circling over the ice today.", "A good sign, or a warning?", "With Odin, it's always both." }
+				new[] { "Oden's ravens were circling over the ice today.", "A good sign, or a warning?", "With Oden, it's always both." }
 			}
 		};
 
@@ -601,7 +601,7 @@ namespace VikingVillages
 		{
 			new[] { "Have you seen {other} today?", "Out by the river, last I saw.", "Always wandering off, that one." },
 			new[] { "{other} snores like a troll.", "I know. The whole village knows." },
-			new[] { "{other} fought like a berserker last time.", "Odin himself would have been proud." },
+			new[] { "{other} fought like a berserker last time.", "Oden himself would have been proud." },
 			new[] { "Don't tell {other}, but I took the last of the honey.", "Your secret is safe with me, {name}... for a price." },
 			new[] { "{other} says the dead are getting smarter.", "{other} says a lot of things." },
 			new[] { "Is {other} still angry about the boar?", "Ask {other} yourself. I'm staying out of it." }
@@ -633,7 +633,7 @@ namespace VikingVillages
 			"Not you, {fallen}... not you.",
 			"The Valkyries will carry you home, {fallen}.",
 			"We'll remember you, {fallen}.",
-			"Go to Odin's hall, {fallen}. You've earned it."
+			"Go to Oden's hall, {fallen}. You've earned it."
 		};
 		private static readonly string[] NamelessMournLines =
 		{
@@ -642,7 +642,7 @@ namespace VikingVillages
 			"Another one gone...",
 			"The Valkyries will carry you home.",
 			"We'll remember you, friend.",
-			"Go to Odin's hall. You've earned it."
+			"Go to Oden's hall. You've earned it."
 		};
 
 		/// <summary>
@@ -669,7 +669,7 @@ namespace VikingVillages
 		/// </summary>
 		private static readonly string[] LeavingLines =
 		{
-			"Farewell, {0}. May Odin watch over you.",
+			"Farewell, {0}. May Oden watch over you.",
 			"So this is goodbye. Stay safe, {0}.",
 			"We'll find another fire somewhere. Farewell!",
 			"Thank you for the beds, {0}. Farewell.",
@@ -775,8 +775,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Has a viking say something to another viking, shown under its health bar on every client - so it's only
-		/// seen close by, the way a creature's health bar is - unless it's asleep, noting it as the last line it said (see
-		/// LineMemory)
+		/// seen close by, the way a creature's health bar is - unless it's asleep or keeping quiet for a story at the fire
+		/// (see FiresideSpeech.Hushed), noting it as the last line it said (see LineMemory)
 		/// </summary>
 		/// <param name="viking">The viking</param>
 		/// <param name="text">What it says</param>
@@ -784,7 +784,7 @@ namespace VikingVillages
 		/// <param name="evenAsleep">True for a line it says in its sleep or as it's woken</param>
 		public static void Chatter(Character viking, string text, float time, bool evenAsleep = false)
 		{
-			if (ZRoutedRpc.instance == null || viking == null || string.IsNullOrEmpty(text) || (!evenAsleep && Asleep(viking)))
+			if (ZRoutedRpc.instance == null || viking == null || string.IsNullOrEmpty(text) || (!evenAsleep && (Asleep(viking) || FiresideSpeech.Hushed(viking))))
 			{
 				return;
 			}
@@ -833,8 +833,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Has a viking say something, shown over its head on every client nearby, unless it's asleep, noting it as the
-		/// last line it said (see LineMemory)
+		/// Has a viking say something, shown over its head on every client nearby, unless it's asleep or keeping quiet for
+		/// a story at the fire (see FiresideSpeech.Hushed), noting it as the last line it said (see LineMemory)
 		/// </summary>
 		/// <param name="viking">The viking</param>
 		/// <param name="text">What it says</param>
@@ -843,7 +843,7 @@ namespace VikingVillages
 		/// <param name="evenAsleep">True for a line it says in its sleep or as it's woken</param>
 		public static void Say(Character viking, string text, float time, float cull, bool evenAsleep = false)
 		{
-			if (ZRoutedRpc.instance == null || viking == null || string.IsNullOrEmpty(text) || (!evenAsleep && Asleep(viking)))
+			if (ZRoutedRpc.instance == null || viking == null || string.IsNullOrEmpty(text) || (!evenAsleep && (Asleep(viking) || FiresideSpeech.Hushed(viking))))
 			{
 				return;
 			}

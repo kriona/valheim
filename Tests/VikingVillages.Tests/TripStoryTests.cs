@@ -152,7 +152,7 @@ namespace VikingVillages.Tests
 			NeighborEvent gone = new NeighborEvent { Kind = NeighborEvent.Disbanded };
 			Assert.Equal("Before I left the next village over, they've left their homes, and the fire's gone cold.", NeighborSpeech.Line(gone, true, false, (string item) => item, first));
 			NeighborEvent death = new NeighborEvent { Kind = NeighborEvent.Death, Village = "Eikvik", Detail = "Ragnar" };
-			Assert.Equal("A raven brought word from Eikvik: they lost Ragnar. Odin keep them.", NeighborSpeech.Line(death, false, false, (string item) => item, first));
+			Assert.Equal("A raven brought word from Eikvik: they lost Ragnar. Oden keep them.", NeighborSpeech.Line(death, false, false, (string item) => item, first));
 			// Every kind of thing has its lines, with nothing left unfilled
 			foreach (string kind in new[] { NeighborEvent.Disbanded, NeighborEvent.Started, NeighborEvent.QuestBack, NeighborEvent.Death, NeighborEvent.Newcomer })
 			{

@@ -63,6 +63,9 @@ namespace VikingVillages
 			"Fulla", "Snotra", "Hlin", "Jord", "Sol", "Mani", "Nott",
 			"Fenrir", "Jormungandr", "Sleipnir", "Surt", "Surtr", "Surtur", "Aegir", "Ran", "Angrboda", "Nidhogg",
 			"Nidhögg", "Ratatoskr", "Urd", "Verdandi", "Skuld",
+			"Hymir", "Thrym", "Thjazi", "Hrungnir", "Suttung", "Gunnlod", "Groa", "Thrud", "Alviss", "Andvari", "Fafnir",
+			"Skoll", "Hati", "Lif", "Lifthrasir", "Svadilfari", "Hrimfaxi", "Skinfaxi", "Dagr", "Skirnir", "Thjalfi",
+			"Roskva", "Naglfar", "Mjolnir", "Ragnarok",
 			"Dyrnwyn", "Himminafl"
 		};
 
@@ -74,7 +77,7 @@ namespace VikingVillages
 		{
 			"Meadows", "Black Forest", "Swamp", "Mountain", "Mountains", "Plains", "Ocean", "Mistlands", "Ashlands",
 			"Deep North", "Valhalla", "Asgard", "Midgard", "Helheim", "Jotunheim", "Niflheim", "Muspelheim", "Alfheim",
-			"Vanaheim", "Svartalfheim", "Bifrost", "Yggdrasil", "Valheim"
+			"Vanaheim", "Svartalfheim", "Bifrost", "Yggdrasil", "Valheim", "Utgard"
 		};
 
 		/// <summary>

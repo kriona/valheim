@@ -162,7 +162,7 @@ namespace VikingVillages
 			"Can't feel my nose.",
 			"Should've brought another cape.",
 			"Even the wolves are hiding from this cold.",
-			"Odin's beard, it's cold.",
+			"Oden's beard, it's cold.",
 			"Whoever picked me for the watch owes me a mead."
 		};
 		private static readonly string[] BeardWatchRemarks = { "My breath's freezing in my beard." };

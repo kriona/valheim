@@ -21,7 +21,7 @@ namespace VikingVillages
 			"Am I in Valhalla?",
 			"This isn't my bed...",
 			"The last thing I remember is the mead hall...",
-			"Odin's beard... what is this place?",
+			"Oden's beard... what is this place?",
 			"Which way is home?"
 		};
 
@@ -166,7 +166,7 @@ namespace VikingVillages
 			"Time to find a {0}.",
 			"From here it's a {0} across the water.",
 			"The rest of the way is by sea.",
-			"I'll take a {0} from here. Odin grant us a fair wind."
+			"I'll take a {0} from here. Oden grant us a fair wind."
 		};
 
 		/// <summary>

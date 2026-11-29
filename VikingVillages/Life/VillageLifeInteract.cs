@@ -338,7 +338,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Answers a player talking to the viking, on its owner - in a fight or swimming it's busy and asleep it's sleepy, it greets
+		/// Answers a player talking to the viking, on its owner - in a fight or swimming it's busy, asleep it's sleepy and at
+		/// a story by the fire it hushes them (see FiresideSpeech.Shush), it greets
 		/// a player it has never met as a stranger with a wave and remembers them, and chats with one it knows (see
 		/// VillageAnswer) or tells them its news of them (see VikingNewsStore), turning to them for TalkFaceTime seconds
 		/// either way, and noting the talk once it has said its piece (see VikingIdentity.Answered)
@@ -390,6 +391,10 @@ namespace VikingVillages
 			if (inBed)
 			{
 				VikingSpeech.Say(humanoid, VikingSpeech.Sleepy(), VikingSpeech.TalkTime, VikingSpeech.TalkCull, true);
+				return;
+			}
+			if (FiresideSpeech.Shush(humanoid))
+			{
 				return;
 			}
 			playerLastNear[player.GetZDOID()] = Time.time;

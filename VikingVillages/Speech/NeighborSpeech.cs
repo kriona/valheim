@@ -45,7 +45,7 @@ namespace VikingVillages
 			{ NeighborEvent.Disbanded, new[] { "they've left their homes, and the fire's gone cold.", "everyone packed up and walked off.", "the village is no more - they've all gone their own ways." } },
 			{ NeighborEvent.Started, new[] { "someone lit a new fire and started a village.", "a new village has taken root.", "there are folk living around a new bonfire." } },
 			{ NeighborEvent.QuestBack, new[] { "their folk came home from {quest} with {item}.", "they're back from {quest}, arms full of {item}.", "{quest} went well for them - plenty of {item}." } },
-			{ NeighborEvent.Death, new[] { "they lost {who}. Odin keep them.", "{who} fell. They're mourning.", "they buried {who}." } },
+			{ NeighborEvent.Death, new[] { "they lost {who}. Oden keep them.", "{who} fell. They're mourning.", "they buried {who}." } },
 			{ NeighborEvent.Newcomer, new[] { "{who} has moved in.", "they've taken in {who}.", "a newcomer called {who} turned up." } }
 		};
 

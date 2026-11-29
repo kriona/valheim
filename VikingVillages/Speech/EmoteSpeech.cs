@@ -299,8 +299,8 @@ namespace VikingVillages
 
 		internal static readonly Lines RoarStartled = new Lines
 		{
-			Known = new[] { "By Odin, you scared me!", "Gah! Don't do that!", "My heart nearly stopped, {0}!" },
-			Stranger = new[] { "By Odin, you scared me!", "Gah! Don't do that!" }
+			Known = new[] { "By Oden, you scared me!", "Gah! Don't do that!", "My heart nearly stopped, {0}!" },
+			Stranger = new[] { "By Oden, you scared me!", "Gah! Don't do that!" }
 		};
 
 		/// <summary>
