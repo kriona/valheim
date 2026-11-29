@@ -276,6 +276,76 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// The RPC that has the client owning a dummy stop sparring with a viking that's done training on it
+		/// </summary>
+		private const string StopRpc = "kriona.VikingVillages.DummyStopSparring";
+
+		/// <summary>
+		/// Registers the RPC that stops a dummy sparring (see StopSparring) - call it as the world's RPCs are set up
+		/// </summary>
+		public static void Register()
+		{
+			ZRoutedRpc.instance.Register<ZDOID, ZDOID>(StopRpc, OnStopSparring);
+		}
+
+		/// <summary>
+		/// Has a village's dummy stop sparring with a viking at once, as the viking stops training on it - forgetting
+		/// that the viking hit it and dropping it as the dummy's target, so its next blow or throw can't land on it (see
+		/// Spars). It's done on the client that owns the dummy, where its AI runs, asking that client when it's another
+		/// </summary>
+		/// <param name="dummy">The dummy</param>
+		/// <param name="viking">The viking</param>
+		public static void StopSparring(Character dummy, Character viking)
+		{
+			if (dummy == null || viking == null || dummy.m_nview == null || !dummy.m_nview.IsValid())
+			{
+				return;
+			}
+			if (dummy.m_nview.IsOwner())
+			{
+				Forget(dummy, viking.GetZDOID());
+			}
+			else if (ZRoutedRpc.instance != null)
+			{
+				ZRoutedRpc.instance.InvokeRoutedRPC(dummy.m_nview.GetZDO().GetOwner(), StopRpc, dummy.GetZDOID(), viking.GetZDOID());
+			}
+		}
+
+		/// <summary>
+		/// Stops a dummy this client owns sparring with a viking, when another client asks (see StopSparring)
+		/// </summary>
+		/// <param name="sender">The client that asked</param>
+		/// <param name="dummyId">The dummy's ZDO</param>
+		/// <param name="vikingId">The viking's ZDO</param>
+		private static void OnStopSparring(long sender, ZDOID dummyId, ZDOID vikingId)
+		{
+			GameObject found = ((ZNetScene.instance != null) ? ZNetScene.instance.FindInstance(dummyId) : null);
+			Character dummy = ((found != null) ? found.GetComponent<Character>() : null);
+			if (dummy != null && dummy.m_nview != null && dummy.m_nview.IsOwner())
+			{
+				Forget(dummy, vikingId);
+			}
+		}
+
+		/// <summary>
+		/// Forgets a viking as one a dummy spars with, and drops it as the dummy's target
+		/// </summary>
+		/// <param name="dummy">The dummy, owned by this client</param>
+		/// <param name="viking">The viking's ZDO</param>
+		private static void Forget(Character dummy, ZDOID viking)
+		{
+			if (hits.TryGetValue(dummy.GetZDOID(), out Dictionary<ZDOID, float> partners))
+			{
+				partners.Remove(viking);
+			}
+			MonsterAI ai = dummy.GetBaseAI() as MonsterAI;
+			if (ai != null && ai.m_targetCreature != null && ai.m_targetCreature.GetZDOID() == viking)
+			{
+				ai.m_targetCreature = null;
+			}
+		}
+
+		/// <summary>
 		/// Notes who hit a village's dummy, on the client that owns it, so it spars with them (see Spars)
 		/// </summary>
 		/// <param name="dummy">The character hit</param>

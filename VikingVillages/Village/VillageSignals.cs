@@ -102,6 +102,7 @@ namespace VikingVillages
 			VillagePaths.Register();
 			VillageLocations.Register();
 			VillagePortals.Register();
+			VillageTraining.Register();
 			VillageFounding.RegisterRpc();
 			VillageTravel.Register();
 			VikingNewsStore.Register();

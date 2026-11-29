@@ -734,9 +734,9 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Stops crafting and sparring, so the viking sheathes its weapon again and readies its best arrows, putting
-			/// away its wooden ones left over when it has better (see StoreTrainingArrows), lets go of its mark as the one
-			/// training, takes the other turn next time when it has both a bow and a melee weapon, and waits TrainRest
-			/// before it trains again
+			/// away its wooden ones left over when it has better (see StoreTrainingArrows), has the dummy stop sparring
+			/// with it (see VillageTraining.StopSparring), lets go of its mark as the one training, takes the other turn
+			/// next time when it has both a bow and a melee weapon, and waits TrainRest before it trains again
 			/// </summary>
 			public override void End()
 			{
@@ -771,6 +771,8 @@ namespace VikingVillages
 					VillageTraining.NoteArcher(life.humanoid, false);
 					life.aimingBow = false;
 				}
+				// The dummy stops swinging at it the moment it's done, rather than for SparTime after its last hit
+				VillageTraining.StopSparring(dummy, life.humanoid);
 				life.sparring = null;
 				life.sparringBow = false;
 				life.SetDoing(TrainingKey, false);
