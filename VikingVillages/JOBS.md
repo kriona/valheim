@@ -315,7 +315,7 @@ They fight the raid together. A Viking keeping guard goes to any fight one of th
 
 ### Gather at the Fire
 
-From dusk until their bedtime - not exactly at nightfall - they stand in a ring around the fire, facing it. One at a time they talk around it, every 12-25 seconds - a line to the ring or a few words with the one beside them, after the story one of them tells each evening (see [Tell a Story](#tell-a-story) and [Talks](DIALOG.md#talks) in DIALOG.md).
+From dusk until their bedtime - not exactly at nightfall - they stand in a ring around the fire, facing it. One at a time they talk around it, every 12-25 seconds - a line to the ring or a few words with the one beside them, after the story one of them tells each evening (see [Tell a Story](#tell-a-story) and [Talks](DIALOG.md#talks) in DIALOG.md). While no one there is speaking, one of them yawns or stretches every 15-40 seconds, or every 9-24 at night - a yawn 70% of the time, and always one for a Viking sitting down. No one keeping quiet for a story does either.
 
 They go to the gathering fire nearest their home with room - the village's own fire, or one you made a gathering fire, not fenced into a pen - or with none with room, the one least crowded for its size. A bonfire has room for 17, any other fire 10, standing 1.75 meters apart, and when more come, the ring widens. With no fire at all, they stand at their house's doorstep.
 

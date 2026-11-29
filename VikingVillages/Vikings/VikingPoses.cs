@@ -6,7 +6,7 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// A PC viking's everyday body language - a morning stretch, the head moving as it speaks or listens, the
+	/// A PC viking's everyday body language - a morning stretch, a yawn, the head moving as it speaks or listens, the
 	/// player's conversational emotes and emotes of grief, any of the player's emotes in answer to theirs, sitting on the floor, lying in bed, sitting in a chair, a roar with a shout, a
 	/// hammer swing and the player's short reach to use something
 	/// </summary>
@@ -15,9 +15,9 @@ namespace VikingVillages
 	/// viking's ZDO so every client plays it, including one that loads the viking later. The emotes are driven the way
 	/// the player's are - each client watches an emote counter in the ZDO and sets the emote's trigger or bool on its own
 	/// animator - while the bed and chair poses are the animator bools the player's ZSyncAnimation already syncs. The
-	/// stretch and the talking head are bent onto the bones on every client once the animator has run, and put back at
-	/// the end of the frame like ZombieLurch's. A client that becomes the viking's owner starts it standing, since its AI
-	/// starts afresh
+	/// stretch, the yawn and the talking head are bent onto the bones (see PoseBones) on every client once the animator
+	/// has run, and put back at the end of the frame like ZombieLurch's. A client that becomes the viking's owner starts
+	/// it standing, since its AI starts afresh
 	/// </remarks>
 	[DefaultExecutionOrder(10000)]
 	internal class VikingPoses : MonoBehaviour
@@ -41,6 +41,11 @@ namespace VikingVillages
 		/// On a PC viking, when its stretch started in ZNet time ticks, or 0
 		/// </summary>
 		private static readonly int StretchKey = "kriona.VikingVillages.vikingStretch".GetStableHashCode();
+
+		/// <summary>
+		/// On a PC viking, when its yawn started in ZNet time ticks, or 0
+		/// </summary>
+		private static readonly int YawnKey = "kriona.VikingVillages.vikingYawn".GetStableHashCode();
 
 		/// <summary>
 		/// On a PC viking, its TalkMode
@@ -184,11 +189,6 @@ namespace VikingVillages
 		private const float StretchShrug = 0.3f;
 
 		/// <summary>
-		/// How much of a turn of the head the neck takes
-		/// </summary>
-		private const float NeckShare = 0.35f;
-
-		/// <summary>
 		/// Seconds the talking head takes to fade in and out
 		/// </summary>
 		private const float TalkFadeTime = 0.4f;
@@ -258,29 +258,14 @@ namespace VikingVillages
 		private bool claimed;
 
 		/// <summary>
-		/// The bones from the hips up - null where the skeleton has none, with the arm bones left then right
+		/// The bones the poses bend, or null where the viking isn't drawn or its skeleton has no spine
 		/// </summary>
-		private Transform hips;
-		private Transform leftFoot;
-		private Transform rightFoot;
-		private Transform[] spine;
-		private Transform neck;
-		private Transform head;
-		private Transform[] shoulders = new Transform[2];
-		private Transform[] arms = new Transform[2];
-		private Transform[] foreArms = new Transform[2];
-		private Transform[] hands = new Transform[2];
+		private PoseBones bones;
 
 		/// <summary>
-		/// Every bone the poses turn, and its local rotation before they turned it this frame
+		/// The yawn this client is playing
 		/// </summary>
-		private Transform[] touched;
-		private Quaternion[] savedRotations;
-
-		/// <summary>
-		/// Whether the bones were turned this frame and need putting back
-		/// </summary>
-		private bool applied;
+		private readonly YawnPose yawn = new YawnPose();
 
 		/// <summary>
 		/// The emote counter this client has played up to, whether it has read it yet, and the looping emote it has on
@@ -362,8 +347,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Starts a morning stretch - the arms reach overhead, the back arches and the head tilts back - once the viking
-		/// is standing
+		/// Starts a stretch, as in the morning or by the fire - the arms reach overhead, the back arches and the head
+		/// tilts back - once the viking is standing
 		/// </summary>
 		/// <param name="viking">The PC viking, owned by this client</param>
 		public static void Stretch(Character viking)
@@ -374,6 +359,27 @@ namespace VikingVillages
 				return;
 			}
 			poses.nview.GetZDO().Set(StretchKey, NetTime.Now());
+		}
+
+		/// <summary>
+		/// Has the viking yawn, covering its mouth (see YawnPose) - standing, sitting or in a chair, but not lying in
+		/// bed, in a dance or the like, or while it's still finishing a yawn
+		/// </summary>
+		/// <param name="viking">The PC viking, owned by this client</param>
+		public static void Yawn(Character viking)
+		{
+			VikingPoses poses = Owned(viking);
+			if (poses == null)
+			{
+				return;
+			}
+			ZDO zdo = poses.nview.GetZDO();
+			if (zdo.GetInt(AnimationSalt + BedHash) != 0 || HeldEmotes.Contains(zdo.GetString(EmoteKey)) || YawnPose.Going(zdo.GetLong(YawnKey), NetTime.Now()))
+			{
+				return;
+			}
+			poses.EndStretch();
+			zdo.Set(YawnKey, NetTime.Now());
 		}
 
 		/// <summary>
@@ -815,8 +821,8 @@ namespace VikingVillages
 			{
 				return;
 			}
-			FindBones();
-			if (touched != null)
+			bones = PoseBones.Find(animator, transform);
+			if (bones != null)
 			{
 				StartCoroutine(PutBack());
 			}
@@ -824,7 +830,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// On the owner, clears what an earlier owner left and stands the viking up when it moves, attacks or is
-		/// staggered, and on every client, plays the emotes and starts the stretches in the ZDO
+		/// staggered, and on every client, plays the emotes and starts the stretches and yawns in the ZDO
 		/// </summary>
 		private void Update()
 		{
@@ -844,6 +850,7 @@ namespace VikingVillages
 			}
 			UpdateEmote(zdo);
 			UpdateStretchStart(zdo);
+			yawn.Notice(zdo.GetLong(YawnKey));
 			talkMode = (TalkMode)zdo.GetInt(TalkKey);
 		}
 
@@ -890,7 +897,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Ends every pose, emote, talk and stretch, writing only what isn't already cleared
+		/// Ends every pose, emote, talk, stretch and yawn, writing only what isn't already cleared
 		/// </summary>
 		private void ClearAll()
 		{
@@ -902,6 +909,10 @@ namespace VikingVillages
 			if (zdo.GetInt(TalkKey) != 0)
 			{
 				zdo.Set(TalkKey, 0);
+			}
+			if (zdo.GetLong(YawnKey) != 0L)
+			{
+				zdo.Set(YawnKey, 0L);
 			}
 			EndStretch();
 			ClearAttachPoses();
@@ -1068,7 +1079,7 @@ namespace VikingVillages
 		/// <returns>True when it can, and always false on a client that doesn't draw the viking</returns>
 		private bool CanStretch()
 		{
-			if (touched == null || !IsFree() || humanoid.IsSwimming() || emoteState != "")
+			if (bones == null || !IsFree() || humanoid.IsSwimming() || emoteState != "")
 			{
 				return(false);
 			}
@@ -1080,7 +1091,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			return(IsStanding());
+			return(bones.IsStanding());
 		}
 
 		/// <summary>
@@ -1090,20 +1101,6 @@ namespace VikingVillages
 		private bool IsFree()
 		{
 			return(!humanoid.IsDead() && !humanoid.InAttack() && !humanoid.IsStaggering());
-		}
-
-		/// <summary>
-		/// Checks whether the viking's animated pose has it up on its feet, from how high its hips are above its lower
-		/// foot
-		/// </summary>
-		/// <returns>True when it's standing, or when the skeleton has no hips and feet to tell by</returns>
-		private bool IsStanding()
-		{
-			if (hips == null || leftFoot == null || rightFoot == null)
-			{
-				return(true);
-			}
-			return(PoseCurves.IsStanding(hips.position, leftFoot.position, rightFoot.position, transform.up, transform.lossyScale.y));
 		}
 
 		/// <summary>
@@ -1148,18 +1145,19 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Bends the stretch and the talking head onto the bones, on top of the pose the animator gave them this frame
+		/// Bends the stretch, the talking head and the yawn onto the bones, on top of the pose the animator gave them this
+		/// frame - the yawn last, so its hand finds the mouth wherever the head has turned
 		/// </summary>
 		private void LateUpdate()
 		{
-			if (touched == null)
+			if (bones == null)
 			{
 				return;
 			}
 			float dt = Time.deltaTime;
 			bool free = IsFree();
 			float stretchTime = ((stretchStart >= 0f) ? Time.time - stretchStart : -1f);
-			if (stretchStart >= 0f && (stretchTime >= StretchDuration || !free || humanoid.IsSwimming() || animator.GetFloat(ForwardSpeedHash) > StretchMaxSpeed || !IsStanding()))
+			if (stretchStart >= 0f && (stretchTime >= StretchDuration || !free || humanoid.IsSwimming() || animator.GetFloat(ForwardSpeedHash) > StretchMaxSpeed || !bones.IsStanding()))
 			{
 				stretchStart = -1f;
 			}
@@ -1173,15 +1171,12 @@ namespace VikingVillages
 			}
 			UpdateTalkShape();
 			talkWeight = Mathf.MoveTowards(talkWeight, ((free && talkMode != TalkMode.None) ? 1f : 0f), dt / TalkFadeTime);
-			if (stretchWeight <= 0f && talkWeight <= 0f)
+			bool yawning = yawn.Advance(free && !humanoid.IsSwimming() && !animator.GetBool(BedHash), dt);
+			if (stretchWeight <= 0f && talkWeight <= 0f && !yawning)
 			{
 				return;
 			}
-			for (int i = 0; i < touched.Length; i++)
-			{
-				savedRotations[i] = touched[i].localRotation;
-			}
-			applied = true;
+			bones.Save();
 			if (stretchWeight > 0f)
 			{
 				BendStretch(stretchWeight, Mathf.Max(stretchTime, 0f));
@@ -1189,6 +1184,10 @@ namespace VikingVillages
 			if (talkWeight > 0f)
 			{
 				TurnTalkingHead(talkWeight);
+			}
+			if (yawning)
+			{
+				yawn.Bend(bones);
 			}
 		}
 
@@ -1205,38 +1204,34 @@ namespace VikingVillages
 			Vector3 forward = transform.forward;
 			float reach = 0.85f + 0.15f * Mathf.Sin(Mathf.PI * Mathf.Clamp01(time / StretchDuration));
 			float arch = StretchArchAngle * weight * reach;
-			if (spine.Length > 0)
-			{
-				// Turning about the right axis by a negative angle tips a bone's top backward
-				Quaternion bend = Quaternion.AngleAxis(-arch / spine.Length, right);
-				foreach (Transform bone in spine)
-				{
-					bone.rotation = bend * bone.rotation;
-				}
-			}
+			bones.ArchBack(arch);
 			Vector3 bodyUp = Quaternion.AngleAxis(-arch, right) * up;
 			for (int i = 0; i < 2; i++)
 			{
-				if (arms[i] == null || foreArms[i] == null)
+				Transform arm = bones.Arms[i];
+				Transform foreArm = bones.ForeArms[i];
+				if (arm == null || foreArm == null)
 				{
 					continue;
 				}
 				float side = ((i == 0) ? -1f : 1f);
-				if (shoulders[i] != null)
+				Transform shoulder = bones.Shoulders[i];
+				if (shoulder != null)
 				{
-					Vector3 toArm = arms[i].position - shoulders[i].position;
-					Turn(shoulders[i], toArm, toArm.normalized + bodyUp * StretchShrug, weight);
+					Vector3 toArm = arm.position - shoulder.position;
+					PoseBones.Turn(shoulder, toArm, toArm.normalized + bodyUp * StretchShrug, weight);
 				}
 				Vector3 upper = bodyUp + right * (side * StretchArmOutward) - forward * StretchArmBack;
-				Turn(arms[i], foreArms[i].position - arms[i].position, upper, weight);
-				if (hands[i] != null)
+				PoseBones.Turn(arm, foreArm.position - arm.position, upper, weight);
+				Transform hand = bones.Hands[i];
+				if (hand != null)
 				{
 					Vector3 lower = bodyUp - right * (side * StretchForearmInward) - forward * StretchArmBack;
-					Turn(foreArms[i], hands[i].position - foreArms[i].position, lower, weight);
+					PoseBones.Turn(foreArm, hand.position - foreArm.position, lower, weight);
 				}
 			}
 			float tilt = StretchHeadAngle * weight * reach;
-			TurnHead(-tilt, 0f, 0f);
+			bones.TurnHead(-tilt, 0f, 0f);
 		}
 
 		/// <summary>
@@ -1287,7 +1282,7 @@ namespace VikingVillages
 			float beat = PoseCurves.BeatShape(now, beatStart, beatTime, beatDouble);
 			pitch += beatPitch * beat;
 			roll += beatRoll * beat;
-			TurnHead(pitch * weight, yaw * weight, roll * weight);
+			bones.TurnHead(pitch * weight, yaw * weight, roll * weight);
 		}
 
 		/// <summary>
@@ -1333,101 +1328,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Nods, turns and tilts the head, shared between the neck and the head
-		/// </summary>
-		/// <param name="pitch">Degrees forward</param>
-		/// <param name="yaw">Degrees to the right</param>
-		/// <param name="roll">Degrees tilted to the right</param>
-		private void TurnHead(float pitch, float yaw, float roll)
-		{
-			Vector3 up = transform.up;
-			Vector3 right = transform.right;
-			Vector3 forward = transform.forward;
-			if (neck != null)
-			{
-				neck.rotation = TurnAbout(pitch * NeckShare, yaw * NeckShare, roll * NeckShare, up, right, forward) * neck.rotation;
-			}
-			if (head != null)
-			{
-				float share = ((neck != null) ? 1f - NeckShare : 1f);
-				head.rotation = TurnAbout(pitch * share, yaw * share, roll * share, up, right, forward) * head.rotation;
-			}
-		}
-
-		/// <summary>
-		/// Builds a turn about the viking's own axes
-		/// </summary>
-		/// <param name="pitch">Degrees forward, about its right</param>
-		/// <param name="yaw">Degrees to the right, about its up</param>
-		/// <param name="roll">Degrees tilted to the right, about its forward</param>
-		/// <param name="up">Its up</param>
-		/// <param name="right">Its right</param>
-		/// <param name="forward">Its forward</param>
-		/// <returns>The turn, in world space</returns>
-		private static Quaternion TurnAbout(float pitch, float yaw, float roll, Vector3 up, Vector3 right, Vector3 forward)
-		{
-			// Turning about the forward axis by a negative angle tips a bone's top to the right
-			return(Quaternion.AngleAxis(yaw, up) * Quaternion.AngleAxis(pitch, right) * Quaternion.AngleAxis(-roll, forward));
-		}
-
-		/// <summary>
-		/// Turns a bone part of the way so a direction from it points another way
-		/// </summary>
-		/// <param name="bone">The bone</param>
-		/// <param name="from">The direction as it points now, in world space</param>
-		/// <param name="to">The direction to point it, in world space</param>
-		/// <param name="t">How far to turn it, from 0 to 1</param>
-		private static void Turn(Transform bone, Vector3 from, Vector3 to, float t)
-		{
-			if (from.sqrMagnitude < 1e-6f || to.sqrMagnitude < 1e-6f)
-			{
-				return;
-			}
-			bone.rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(from, to), t) * bone.rotation;
-		}
-
-		/// <summary>
-		/// Finds the player skeleton's hips, feet, spine, neck, head and arms by their names, leaving the poses off when
-		/// there's no spine
-		/// </summary>
-		private void FindBones()
-		{
-			hips = Utils.FindChild(animator.transform, "Hips");
-			Transform lowSpine = ((hips != null) ? hips.Find("Spine") : null);
-			Transform midSpine = ((lowSpine != null) ? lowSpine.Find("Spine1") : null);
-			Transform chest = ((midSpine != null) ? midSpine.Find("Spine2") : null);
-			if (chest == null)
-			{
-				return;
-			}
-			spine = new Transform[] { lowSpine, midSpine, chest };
-			leftFoot = Utils.FindChild(hips, "LeftFoot");
-			rightFoot = Utils.FindChild(hips, "RightFoot");
-			neck = chest.Find("Neck");
-			head = ((neck != null) ? neck.Find("Head") : chest.Find("Head"));
-			string[] sides = new string[] { "Left", "Right" };
-			for (int i = 0; i < 2; i++)
-			{
-				shoulders[i] = chest.Find(sides[i] + "Shoulder");
-				arms[i] = ((shoulders[i] != null) ? shoulders[i].Find(sides[i] + "Arm") : null);
-				foreArms[i] = ((arms[i] != null) ? arms[i].Find(sides[i] + "ForeArm") : null);
-				hands[i] = ((foreArms[i] != null) ? foreArms[i].Find(sides[i] + "Hand") : null);
-			}
-			List<Transform> bones = new List<Transform>(spine);
-			foreach (Transform bone in new Transform[] { neck, head, shoulders[0], arms[0], foreArms[0], shoulders[1], arms[1], foreArms[1] })
-			{
-				if (bone != null)
-				{
-					bones.Add(bone);
-				}
-			}
-			touched = bones.ToArray();
-			savedRotations = new Quaternion[touched.Length];
-		}
-
-		/// <summary>
-		/// Puts back each bone the poses turned at the end of every frame, once it's been drawn, so a frame the animator
-		/// skips doesn't turn them twice
+		/// Puts back each bone the poses turned at the end of every frame, once it's been drawn
 		/// </summary>
 		/// <returns>The coroutine</returns>
 		private IEnumerator PutBack()
@@ -1436,17 +1337,7 @@ namespace VikingVillages
 			while (true)
 			{
 				yield return wait;
-				if (applied)
-				{
-					applied = false;
-					for (int i = 0; i < touched.Length; i++)
-					{
-						if (touched[i] != null)
-						{
-							touched[i].localRotation = savedRotations[i];
-						}
-					}
-				}
+				bones.PutBack();
 			}
 		}
 	}

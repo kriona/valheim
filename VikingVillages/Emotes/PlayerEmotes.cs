@@ -60,10 +60,10 @@ namespace VikingVillages
 		private const float LookAhead = 20f;
 
 		/// <summary>
-		/// The emotes a crowd of vikings answers besides the one aimed at - cheering after a raid, toasting at the fire
-		/// and dancing
+		/// The emotes a crowd of vikings answers besides the one aimed at - cheering after a raid, toasting at the fire,
+		/// dancing and catching a yawn (see PlayerYawn)
 		/// </summary>
-		private static readonly HashSet<string> CrowdEmotes = new HashSet<string> { "cheer", "toast", "dance", "headbang", "vibe" };
+		private static readonly HashSet<string> CrowdEmotes = new HashSet<string> { "cheer", "toast", "dance", "headbang", "vibe", PlayerYawn.Command };
 
 		/// <summary>
 		/// The emotes a tamed valkyrie answers when she's the one aimed at - Flight of the Valkyrie answers them, and she

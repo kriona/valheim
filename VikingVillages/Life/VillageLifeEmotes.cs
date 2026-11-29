@@ -74,6 +74,14 @@ namespace VikingVillages
 		private const float DancerReach = 10f;
 
 		/// <summary>
+		/// How long after a player's yawn a viking catching it yawns, in seconds, and how much later for each nearer one
+		/// catching it among those around
+		/// </summary>
+		private const float YawnCatchDelayMin = 1f;
+		private const float YawnCatchDelayMax = 2.5f;
+		private const float YawnCatchStagger = 0.6f;
+
+		/// <summary>
 		/// The emotes that are dances, which a viking joins in with
 		/// </summary>
 		private static readonly HashSet<string> Dances = new HashSet<string> { "dance", "headbang", "vibe" };
@@ -306,6 +314,9 @@ namespace VikingVillages
 						SayTo(EmoteSpeech.Pick(EmoteSpeech.DanceBusy, known, name));
 					}
 					return;
+				case PlayerYawn.Command:
+					CatchYawn(player, true, 0);
+					return;
 				case "sit":
 					if (free)
 					{
@@ -363,7 +374,27 @@ namespace VikingVillages
 				case "roar":
 					HearRoar(player);
 					return;
+				case PlayerYawn.Command:
+					CatchYawn(player, false, context.Rank);
+					return;
 			}
+		}
+
+		/// <summary>
+		/// Yawns a moment after seeing a player yawn, now and then - the likelier the nearer it is, and likeliest when
+		/// the player faces it (see EmoteRules.YawnChance) - those around catching it one after another
+		/// </summary>
+		/// <param name="player">The player</param>
+		/// <param name="faced">Whether the player faces it</param>
+		/// <param name="rank">Where it comes among those around, nearest first</param>
+		private void CatchYawn(Player player, bool faced, int rank)
+		{
+			float distance = Utils.DistanceXZ(player.transform.position, transform.position);
+			if (UnityEngine.Random.value >= EmoteRules.YawnChance(faced, distance))
+			{
+				return;
+			}
+			Later(UnityEngine.Random.Range(YawnCatchDelayMin, YawnCatchDelayMax) + rank * YawnCatchStagger, () => VikingPoses.Yawn(humanoid));
 		}
 
 		/// <summary>

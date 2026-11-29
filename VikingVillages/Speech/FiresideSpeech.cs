@@ -9,8 +9,8 @@ namespace VikingVillages
 	/// there (see SendRest) - one viking at a time saying something to the ring, now and then answered by one beside it,
 	/// telling one beside it about a player who praised its work that day, or telling a story to those at its fire, which
 	/// they hush for (see Hushed) and say what they made of once it's over (see FiresideStories) - under their health
-	/// bars like their other talk. Run by whoever runs the village, so the vikings on every client take turns. The lines
-	/// are in DIALOG.md too
+	/// bars like their other talk - with one yawning or stretching now and then while it's quiet (see QuietMoment). Run
+	/// by whoever runs the village, so the vikings on every client take turns. The lines are in DIALOG.md too
 	/// </summary>
 	internal static class FiresideSpeech
 	{
@@ -151,6 +151,16 @@ namespace VikingVillages
 		private const float TalkChance = 0.35f;
 
 		/// <summary>
+		/// The least and most time between one viking at the fire yawning or stretching while no one there is speaking
+		/// and the next, in seconds, the share of that time it is at night, when they're sleepier, and how likely one
+		/// standing is to stretch rather than yawn
+		/// </summary>
+		private const float QuietGapMin = 15f;
+		private const float QuietGapMax = 40f;
+		private const float NightQuietShare = 0.6f;
+		private const float QuietStretchChance = 0.3f;
+
+		/// <summary>
 		/// How long after one line of a talk the next is said, in seconds - just past the time a line shows
 		/// </summary>
 		private const float TurnGap = VikingSpeech.TalkTime + 0.5f;
@@ -236,6 +246,12 @@ namespace VikingVillages
 		private static readonly Dictionary<ZDOID, Character> lastSpeaker = new Dictionary<ZDOID, Character>();
 
 		/// <summary>
+		/// For each village, by its generator's ZDO, when one of those at its fire next yawns or stretches while it's
+		/// quiet there, in Time.time seconds
+		/// </summary>
+		private static readonly Dictionary<ZDOID, float> nextQuietAt = new Dictionary<ZDOID, float>();
+
+		/// <summary>
 		/// When the villages are next looked at, in Time.time seconds
 		/// </summary>
 		private static float nextCheck;
@@ -263,6 +279,7 @@ namespace VikingVillages
 				if (!evening && !resting)
 				{
 					storyHad.Remove(id);
+					nextQuietAt.Remove(id);
 				}
 				if ((!evening && !resting) || VillageRaids.On(village))
 				{
@@ -275,7 +292,13 @@ namespace VikingVillages
 				{
 					EndTurns(village, true);
 				}
-				if (SayNextTurn(village, gathered) || gathered.Count < GatheredLeast || gathered.Exists((Character viking) => VikingSpeech.Chattering(viking, out string _)))
+				bool turnGoing = SayNextTurn(village, gathered);
+				bool chattering = gathered.Exists((Character viking) => VikingSpeech.Chattering(viking, out string _));
+				if (!turnGoing && !chattering)
+				{
+					QuietMoment(id, gathered);
+				}
+				if (turnGoing || gathered.Count < GatheredLeast || chattering)
 				{
 					continue;
 				}
@@ -339,6 +362,44 @@ namespace VikingVillages
 				}
 			}
 			return(true);
+		}
+
+		/// <summary>
+		/// Has one of the vikings at a village's fire yawn or stretch now and then while no one there is speaking - more
+		/// often at night - never one keeping quiet for a story or one that has noticed danger. One sitting down always
+		/// yawns, since a stretch needs it standing
+		/// </summary>
+		/// <param name="id">The village's generator ZDO</param>
+		/// <param name="gathered">The vikings gathered at its fire</param>
+		private static void QuietMoment(ZDOID id, List<Character> gathered)
+		{
+			if (gathered.Count == 0)
+			{
+				return;
+			}
+			float gap = Random.Range(QuietGapMin, QuietGapMax) * (EnvMan.IsNight() ? NightQuietShare : 1f);
+			if (!nextQuietAt.TryGetValue(id, out float at))
+			{
+				nextQuietAt[id] = Time.time + gap;
+				return;
+			}
+			if (Time.time < at)
+			{
+				return;
+			}
+			nextQuietAt[id] = Time.time + gap;
+			List<Character> quiet = gathered.FindAll((Character viking) => !Hushed(viking) && !Alerted(viking));
+			if (quiet.Count == 0)
+			{
+				return;
+			}
+			Character chosen = quiet[Random.Range(0, quiet.Count)];
+			if (Random.value < QuietStretchChance && !VikingPoses.SettledDown(chosen, out bool _))
+			{
+				VikingPoses.Stretch(chosen);
+				return;
+			}
+			VikingPoses.Yawn(chosen);
 		}
 
 		/// <summary>

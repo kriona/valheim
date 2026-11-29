@@ -31,7 +31,7 @@ This mod is BEEFY, so I expect there to be bugs. If you have a GitHub account, p
 - They wear the game's adrenaline trinkets, each the one that suits their gear and skills best, filling with adrenaline as they fight the way yours does, shown under their health bar - more of them start with one the harder their biome, and the rest get theirs from their village (see [Trinkets and Adrenaline](LOGIC.md#trinkets-and-adrenaline))
 - They have Norse names of their own, each village has a leader, and you can rename them (see [Names](LOGIC.md#names))
 - They greet you as you arrive, talk to you and each other, remember you, and become old friends over time (see [Meeting and Talking](LOGIC.md#meeting-and-talking) and [DIALOG.md](DIALOG.md))
-- They answer your emotes - waving back, coming when you wave them over, going after an enemy you point out, sitting with you, joining your dance, toasting a won raid at the fire and more (see [Emotes](LOGIC.md#emotes))
+- They answer your emotes - waving back, coming when you wave them over, going after an enemy you point out, sitting with you, joining your dance, toasting a won raid at the fire and more - and catch the yawn the mod adds, typed as `/yawn`, as they yawn at the fire themselves (see [Emotes](LOGIC.md#emotes))
 - Open a Viking's inventory to hand them gear, take it back, and see their skills, health and status effects (see [Their Inventory](LOGIC.md#their-inventory))
 - A stray hit with PvP off doesn't turn the village on you, and a Viking you angered forgives you once they've slept on it (see [Hurting a Viking](LOGIC.md#hurting-a-viking))
 - A Viking who dies comes back in time, so a village wiped out fills up again (see [Coming Back and Joining](LOGIC.md#coming-back-and-joining))
@@ -106,13 +106,11 @@ Now and then a Viking from a far harder biome stops for the night at a village o
 
 Now and then a merchant comes to a village in the morning with a guard who pulls their cart of wares. The guard sets the cart down at the village's edge, and the merchant trades from beside the fire until the afternoon - buying and selling what the village's biome has to offer, treasure included, and maps to places you haven't found yet (see [EVENTS.md](EVENTS.md#wandering-merchant) and [TRADER.md](TRADER.md)).
 
-## News
+## Other Mechanics
 
-Word of what you do gets around - the bosses you kill, your deaths, your firsts and achievements - and the Vikings of every village pass it on, while the villages hear about each other too (see [News](LOGIC.md#news) and [DIALOG.md](DIALOG.md)).
-
-## Dvergr Vikings
-
-Some Vikings have taken work with the Dvergr in the Mistlands, keeping to their outposts and patrols (see [Dvergr Vikings](LOGIC.md#dvergr-vikings)).
+- **Yawn** - added a yawn emote.
+- **News** - word of what you do gets around - the bosses you kill, your deaths, your firsts and achievements - and the Vikings of every village pass it on, while the villages hear about each other too (see [News](LOGIC.md#news) and [DIALOG.md](DIALOG.md)).
+- **Dvergr Vikings** - some Vikings have taken work with the Dvergr in the Mistlands, keeping to their outposts and patrols (see [Dvergr Vikings](LOGIC.md#dvergr-vikings)).
 
 ## With Other Mods
 

@@ -4,7 +4,7 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// The rules for how the vikings answer a player's emote - when something happened lately enough to count, who's
-	/// stronger, how a dance spreads and where they sit at a fire - kept apart from the game so they can be tested. Who
+	/// stronger, how a dance and a yawn spread and where they sit at a fire - kept apart from the game so they can be tested. Who
 	/// an emote is aimed at, and how often the same one is answered, is in EmoteAim
 	/// </summary>
 	internal static class EmoteRules
@@ -16,6 +16,16 @@ namespace VikingVillages
 		internal const float DanceChanceBase = 0.3f;
 		internal const float DanceChancePerDancer = 0.2f;
 		internal const float DanceChanceMax = 0.9f;
+
+		/// <summary>
+		/// How likely a viking that sees a player yawn yawns too - the one they face, and one among those around at the
+		/// nearest and the farthest it can catch it from, in meters, fading in between
+		/// </summary>
+		internal const float YawnFacedChance = 0.6f;
+		internal const float YawnNearChance = 0.35f;
+		internal const float YawnFarChance = 0.1f;
+		internal const float YawnNear = 4f;
+		internal const float YawnFar = 20f;
 
 		/// <summary>
 		/// Checks whether something happened in the last few seconds
@@ -61,6 +71,21 @@ namespace VikingVillages
 		internal static float DanceChance(int dancers)
 		{
 			return(Mathf.Min(DanceChanceMax, DanceChanceBase + DanceChancePerDancer * Mathf.Max(0, dancers)));
+		}
+
+		/// <summary>
+		/// Works out how likely a viking that sees a player yawn is to catch it
+		/// </summary>
+		/// <param name="faced">Whether the player faces it</param>
+		/// <param name="distance">How far it is from the player, in meters</param>
+		/// <returns>The chance, 0 to 1</returns>
+		internal static float YawnChance(bool faced, float distance)
+		{
+			if (faced)
+			{
+				return(YawnFacedChance);
+			}
+			return(Mathf.Lerp(YawnNearChance, YawnFarChance, Mathf.InverseLerp(YawnNear, YawnFar, distance)));
 		}
 
 		/// <summary>
