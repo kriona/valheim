@@ -336,6 +336,12 @@ namespace VikingVillages
 		private const int RestFloorSamples = 6;
 
 		/// <summary>
+		/// How far above or below a house's middle, which stands on its floor, a spot picked on its floor can be, in
+		/// meters (see FloorSpot)
+		/// </summary>
+		private const float FloorSpotHeight = 1f;
+
+		/// <summary>
 		/// How far from a house's doors a viking stands or rests inside it, so it isn't in the way of the doorway, in
 		/// meters
 		/// </summary>

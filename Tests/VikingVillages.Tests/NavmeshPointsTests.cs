@@ -2,7 +2,8 @@ namespace VikingVillages.Tests
 {
 	/// <summary>
 	/// Tests how the navmesh tiles over an area are told apart for the log - which tile a coordinate falls in, and
-	/// whether a tile has caught up with what's been built since a time
+	/// whether a tile has caught up with what's been built since a time - and which points on the navmesh lie under
+	/// the ground
 	/// </summary>
 	public class NavmeshPointsTests
 	{
@@ -60,6 +61,24 @@ namespace VikingVillages.Tests
 			Assert.Equal(NavmeshPoints.TileState.Stale, NavmeshPoints.TileStateOf(true, 9.9f, false, 10f));
 			Assert.Equal(NavmeshPoints.TileState.Current, NavmeshPoints.TileStateOf(true, 10f, false, 10f));
 			Assert.Equal(NavmeshPoints.TileState.Current, NavmeshPoints.TileStateOf(true, 30f, false, 10f));
+		}
+
+		/// <summary>
+		/// Checks that a point counts as under the ground only more than a meter under the terrain, like the water's
+		/// surface under a house standing above the sea - and not the water's surface over a sea floor below it
+		/// </summary>
+		/// <param name="height">The point's height</param>
+		/// <param name="ground">The terrain's height there</param>
+		/// <param name="expected">Whether it's under the ground</param>
+		[Theory]
+		[InlineData(30f, 35.5f, true)]
+		[InlineData(30f, 31.1f, true)]
+		[InlineData(30f, 31f, false)]
+		[InlineData(36.2f, 36f, false)]
+		[InlineData(30f, 22f, false)]
+		public void UnderGroundOnlyPastAMeter(float height, float ground, bool expected)
+		{
+			Assert.Equal(expected, NavmeshPoints.UnderGround(height, ground));
 		}
 	}
 }

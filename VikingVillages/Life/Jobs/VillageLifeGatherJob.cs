@@ -43,10 +43,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks a spot on a house's floor, on the navmesh at least a meter inside the walls, not on the roof and
-		/// DoorClearance from its doors, so the viking isn't in the way of anyone coming in or out - or, when it finds
-		/// none in twice RestFloorSamples tries, the first such spot it found however near a door, or else the middle of
-		/// the house
+		/// Picks a spot on a house's floor, on the navmesh at least a meter inside the walls, within FloorSpotHeight of
+		/// the floor's height, not on the roof and DoorClearance from its doors, so the viking isn't in the way of anyone
+		/// coming in or out - or, when it finds none in twice RestFloorSamples tries, the first such spot it found however
+		/// near a door, or else the middle of the house
 		/// </summary>
 		/// <param name="house">The house</param>
 		/// <returns>The spot</returns>
@@ -60,7 +60,7 @@ namespace VikingVillages
 				Vector2 offset = Random.insideUnitCircle * Mathf.Max(0.5f, house.HalfSize - 1.5f);
 				Vector3 point = house.Center + new Vector3(offset.x, 0f, offset.y);
 				Vector3 valid = point;
-				if (Pathfinding.instance != null && (!NavmeshPoints.FindValidPoint(out valid, point, house.HalfSize, Pathfinding.AgentType.Humanoid) || !Village.InHouse(house, valid, -1f) || NavmeshRoofs.OnRoof(valid)))
+				if (Pathfinding.instance != null && (!NavmeshPoints.FindValidPoint(out valid, point, house.HalfSize, Pathfinding.AgentType.Humanoid) || !Village.InHouse(house, valid, -1f) || !OnHouseFloor(valid.y, house.Center.y) || NavmeshRoofs.OnRoof(valid)))
 				{
 					continue;
 				}
@@ -75,6 +75,17 @@ namespace VikingVillages
 				}
 			}
 			return(nearDoor);
+		}
+
+		/// <summary>
+		/// Checks whether a spot's height is within FloorSpotHeight of a house's floor
+		/// </summary>
+		/// <param name="height">The spot's height</param>
+		/// <param name="floor">The floor's height - the house's middle</param>
+		/// <returns>True when it is</returns>
+		internal static bool OnHouseFloor(float height, float floor)
+		{
+			return(Mathf.Abs(height - floor) <= FloorSpotHeight);
 		}
 
 		/// <summary>
