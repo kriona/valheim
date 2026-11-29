@@ -589,6 +589,7 @@ namespace VikingVillages
 				return;
 			}
 			int wilds = ClearWilds(farm, clearRadius);
+			int creatures = ClearCreatures(farm, clearRadius);
 			Grid grid = new Grid(min, max, farm);
 			List<Blocker> blockers = FindBlockers(min, max);
 			VillagePortals.LeaveOut(blockers, portal);
@@ -744,7 +745,7 @@ namespace VikingVillages
 			zdo.Set(BridgedKey, true);
 			// Its pieces are put right on the ground the paths reshaped, once it's in place (see FarmSupport)
 			FarmSupport.NoteLaid(zdo);
-			Plugin.Log.LogInfo("Laid " + laid + " paths between " + houses.Count + " houses of the village at " + farm.ToString("F0") + ", building " + built + " bridges over the water, clearing " + cleared + " things off them and painting under " + floors + " floor pieces, after clearing " + wilds + " trees, bushes, rocks and logs around the farm" + ((snow > 0) ? " and the deep snow at " + snow + " spots" : ""));
+			Plugin.Log.LogInfo("Laid " + laid + " paths between " + houses.Count + " houses of the village at " + farm.ToString("F0") + ", building " + built + " bridges over the water, clearing " + cleared + " things off them and painting under " + floors + " floor pieces, after clearing " + wilds + " trees, bushes, rocks and logs and " + creatures + " wild creatures around the farm" + ((snow > 0) ? " and the deep snow at " + snow + " spots" : ""));
 		}
 
 		/// <summary>

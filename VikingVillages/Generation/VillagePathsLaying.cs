@@ -431,6 +431,40 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Removes the wild creatures standing within a distance of a farm's middle as its village is laid - enemies and
+		/// animals the world spawned there before it went up, which would otherwise be inside its pens and fields or
+		/// fighting its vikings from the start. Players, vikings, valkyries and tamed creatures are left alone
+		/// </summary>
+		/// <param name="farm">The farm's middle</param>
+		/// <param name="radius">How far from its middle to clear, in meters</param>
+		/// <returns>How many creatures were removed</returns>
+		private static int ClearCreatures(Vector3 farm, float radius)
+		{
+			List<Character> found = new List<Character>();
+			foreach (Character character in Character.GetAllCharacters())
+			{
+				if (character == null || character.IsPlayer() || character.IsTamed() || character.GetComponent<BaseAI>() == null || character.m_nview == null || !character.m_nview.IsValid())
+				{
+					continue;
+				}
+				if (Kriona.Vikings.VikingCore.IsLivingViking(character) || Kriona.Vikings.VikingCore.IsZombieViking(character) || Utils.GetPrefabName(character.gameObject) == ValkyriePrefab.PrefabName)
+				{
+					continue;
+				}
+				if (Utils.DistanceXZ(character.transform.position, farm) <= radius)
+				{
+					found.Add(character);
+				}
+			}
+			foreach (Character character in found)
+			{
+				character.m_nview.ClaimOwnership();
+				ZNetScene.instance.Destroy(character.gameObject);
+			}
+			return(found.Count);
+		}
+
+		/// <summary>
 		/// Removes the clutter lying on the paths - branches, stones, small trees and small rocks
 		/// </summary>
 		/// <param name="blockers">The objects around the village</param>
