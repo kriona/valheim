@@ -66,12 +66,13 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Craft better gear](#craft-better-gear) | Day 30 | Make a weapon, shield or armor better than their own | No |
 | [Upgrade their gear](#upgrade-their-gear) | Day 31 | Raise a piece of their gear one quality | No |
 | [Work toward the goal](#work-toward-the-goal) | Day 32 | Fuel and fill smelters, and craft materials for the village's goal | First |
-| [Stock tools](#stock-tools) | Day 33 | Make axes and pickaxes for the chests | First |
-| [Line a weapon with silver](#line-a-weapon-with-silver) | Day 34 | With Zombie Apocalypse, line a weapon with silver | No |
-| [Silver arrows](#silver-arrows) | Day 35 | With Zombie Apocalypse, take or craft silver arrows | No |
-| [Tend the fields](#tend-the-fields) | Day 36 | Harvest the village's crops and plant the empty spots | First |
-| [Feed the hens](#feed-the-hens) | Day 37 | Put down feed for the village's hungry hens, so they lay eggs | First |
-| [Build a beehive](#build-a-beehive) | Day 38 | Build a hive with a queen bee | First |
+| [Grind and spin](#grind-and-spin) | Day 33 | From the Plains on, fuel the oven, grind barley and spin flax | First |
+| [Stock tools](#stock-tools) | Day 34 | Make axes, pickaxes and a cultivator for the chests | First |
+| [Line a weapon with silver](#line-a-weapon-with-silver) | Day 35 | With Zombie Apocalypse, line a weapon with silver | No |
+| [Silver arrows](#silver-arrows) | Day 36 | With Zombie Apocalypse, take or craft silver arrows | No |
+| [Tend the fields](#tend-the-fields) | Day 37 | Harvest the village's crops and plant the empty spots | First |
+| [Feed the hens](#feed-the-hens) | Day 38 | Put down feed for the village's hungry hens, so they lay eggs | First |
+| [Build a beehive](#build-a-beehive) | Day 39 | Build a hive with a queen bee | First |
 | [Talk](#talk) | Day, weight 25 | Chat with another Viking | Yes |
 | [Pet a boar](#pet-a-boar) | Day, weight 10 | Pet one of the village's livestock | Yes |
 | [Stock the chests with wood](#stock-the-chests-with-wood) | Day, weight 15 | Gather wood from the ground into the chests | First |
@@ -118,7 +119,8 @@ Some jobs only a few Vikings of a village do at once, counted across every playe
 | Tend the fields | 1 for every 4 Vikings, or part of 4 |
 | Hunt | 1 for every 5 Vikings, or part of 5 - a hunting party's members aside, who are never NPC Vikings |
 | Pet a boar | 1 for every 6 Vikings, or part of 6 |
-| Build a beehive, make paths, feed the hens, cut trees, smelt, train | 1 |
+| Build a beehive, make paths, feed the hens, cut trees, train | 1 |
+| Smelt, grind and spin, fuel the oven | 1 between them |
 | Craft a second weapon, craft better gear, craft for the goal, stock tools | 1 between them |
 | Upgrade gear, line a weapon with silver | 1 between them |
 
@@ -428,7 +430,7 @@ They never sell gear or anything else that doesn't stack, a circlet or belt, or 
 
 ### Cook
 
-They cook at the village's cooking stations - within 12 meters past its edge or inside a house - nearest first, one Viking at a station and the other stations within 4 meters of it, the same fire:
+They cook at the village's cooking stations, and bake at its oven from the Plains on - within 12 meters past its edge or inside a house - nearest first, one Viking at a station and the other stations within 4 meters of it, the same fire:
 
 1. A station with done food on it, lit or not
 2. A lit station with raw food on it
@@ -440,7 +442,7 @@ From dusk, they finish what's on the stations without fetching more - see [How a
 
 ### Cook a Meal
 
-Every 15 seconds, by day, they look at the village's cauldron - usable the way it is for you, under a roof - for the meal it can make from what the chests hold that adds the most health and stamina, among those the chests hold fewer than 10 of - or of a stamina food, one giving more stamina than health, fewer than one for each Viking of the village, so there's never too much of it. They fetch what it takes, work at the cauldron for 3 seconds from outside the fire's flames, and put the meal away. What the meals need of the raw food in the chests - one cauldron's worth for each - is kept back from the cooking stations.
+Every 15 seconds, by day, they look at the village's cauldron - usable the way it is for you, under a roof - for the meal it can make from what the chests hold that adds the most health and stamina, among those the chests hold fewer than 10 of - or of a stamina food, one giving more stamina than health, fewer than one for each Viking of the village, so there's never too much of it. With an oven, the dough it bakes into a meal counts too, by the meal - bread dough by the bread - with the dough already made counted alongside it. They fetch what it takes, work at the cauldron for 3 seconds from outside the fire's flames, and put the meal away. What the meals need of the raw food in the chests - one cauldron's worth for each - is kept back from the cooking stations.
 
 ### Pick Up Kill Loot
 
@@ -592,6 +594,15 @@ The village picks a goal every minute - from the Mountains on, a new butcher kni
 3. **Crafting:** what the goal's gear is made from, like bronze, is crafted and put in a chest - going out for what it's short of
 
 The gear itself is then made by [crafting better gear](#craft-better-gear) or [upgrading](#upgrade-their-gear). One Viking at a time smelts.
+
+### Grind and Spin
+
+From the Plains on, every 20 seconds by day, sharing the village's smelters one Viking at a time:
+
+1. With the oven down to half its fuel and its fuel - wood - in the chests, they take as much as tops it up and put it in a piece at a time
+2. With fewer than 20 flour, or linen thread, in the chests, and more barley, or flax, than the fields hold back for planting (see [Tend the Fields](#tend-the-fields)), they take enough to make up the 20, as much as the windmill or spinning wheel holds, and put it in a piece at a time, the way they smelt. What it makes is picked up as loot
+
+The dough the cauldron makes is baked in the oven by whoever cooks, the way meat is cooked on the cooking stations (see [Cook](#cook) and [Cook a Meal](#cook-a-meal)).
 
 ### Stock Tools
 
@@ -750,7 +761,7 @@ One in every five of a village's Vikings is an NPC Viking, a peaceful villager w
 
 ### Leaving Chores to NPC Vikings
 
-The village's chores - picking up loot, trading with a wandering merchant, cooking and cauldron meals, making paths, repairing, clearing snow, rebuilding and stacking the fire and the village, taking down sitting logs, the cart, more chests, fueling and filling smelters and crafting for the village's goal, stocking tools, tending the fields, feeding the hens, building beehives, stocking the chests with wood, foraging and slaughtering livestock - are done by NPC Vikings first. An NPC Viking is free for one by day while they're at home in the village and not wounded, standing about, strolling, petting a boar or talking, noted on them every 5 seconds, so it holds on any client. A PC Viking who finds a chore while one of the village's NPC Vikings is free leaves it - letting go of what they claimed - and does the next thing they would. Free NPC Vikings look for work every 5 seconds, so they take it on.
+The village's chores - picking up loot, trading with a wandering merchant, cooking and cauldron meals, making paths, repairing, clearing snow, rebuilding and stacking the fire and the village, taking down sitting logs, the cart, more chests, fueling and filling smelters and crafting for the village's goal, grinding, spinning and fueling the oven, stocking tools, tending the fields, feeding the hens, building beehives, stocking the chests with wood, foraging and slaughtering livestock - are done by NPC Vikings first. An NPC Viking is free for one by day while they're at home in the village and not wounded, standing about, strolling, petting a boar or talking, noted on them every 5 seconds, so it holds on any client. A PC Viking who finds a chore while one of the village's NPC Vikings is free leaves it - letting go of what they claimed - and does the next thing they would. Free NPC Vikings look for work every 5 seconds, so they take it on.
 
 A PC Viking leaves a chore for up to 15 seconds from when they first found it waiting, then takes it on themselves, so a chore no NPC Viking can get to still gets done. A chore that went unseen for 10 seconds starts its wait over. Loot a PC Viking already carries they put away themselves.
 

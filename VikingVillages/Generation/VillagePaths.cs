@@ -585,11 +585,13 @@ namespace VikingVillages
 				Plugin.Log.LogInfo("Raised " + raised + " cells of the ground of the village at " + farm.ToString("F0") + " in the " + biome + " out of the water");
 			}
 			grid.Mark(blockers);
-			// The fields and pens planned as the farm was generated are kept clear of the paths and what's put up along them
+			// The fields, pens and windmill planned as the farm was generated are kept clear of the paths and what's put up
+			// along them
 			List<FarmPlots.Plot> plots = FarmPlots.Of(zdo);
 			FarmFields.Keep(grid, plots);
 			List<FarmPens.Pen> pens = FarmPens.Of(zdo);
 			FarmPens.Keep(grid, pens);
+			FarmMill.Keep(grid, zdo);
 			grid.MarkBridgeable();
 			FindDoors(houses, blockers);
 			FindDoors(neighborHouses, blockers);
@@ -720,6 +722,7 @@ namespace VikingVillages
 			}
 			FarmFields.Build(plots, zdo, farm);
 			FarmPens.Build(pens, zdo, farm);
+			FarmMill.Build(zdo, farm);
 			zdo.Set(PathsLaidKey, true);
 			zdo.Set(BridgedKey, true);
 			// Its pieces are put right on the ground the paths reshaped, once it's in place (see FarmSupport)

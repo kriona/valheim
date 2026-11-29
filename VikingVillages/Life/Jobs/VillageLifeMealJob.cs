@@ -48,7 +48,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds a meal for the viking to make at the village's cauldron by day (see VillageCooking.TryPlaceCauldron) -
-		/// the one that feeds best, by its health and stamina, among the cauldron's foods whose recipe its level allows,
+		/// the one that feeds best, by its health and stamina, among the cauldron's foods whose recipe its level allows -
+		/// counting the dough an oven of the village's bakes by the food it bakes into, like bread dough by the bread -
 		/// the chests hold what it takes without what the fields hold back (see TakesFromFields), and the chests hold
 		/// fewer than the village keeps of (see MealKeepFor) - claiming the cauldron, so one viking cooks at it at a time
 		/// </summary>
@@ -67,18 +68,22 @@ namespace VikingVillages
 				return(null);
 			}
 			List<Container> chests = UsableChests();
+			CookingStation oven = VillageOven();
 			ArrowPlan best = null;
 			float bestFood = 0f;
 			foreach (Recipe recipe in ObjectDB.instance.m_recipes)
 			{
-				if (!IsMeal(recipe))
+				ItemDrop baked = ((oven != null && !IsMeal(recipe)) ? BakedFrom(recipe, oven) : null);
+				if (!IsMeal(recipe) && baked == null)
 				{
 					continue;
 				}
-				ItemDrop.ItemData.SharedData food = recipe.m_item.m_itemData.m_shared;
+				// Dough counts by the food the oven bakes it into, along with the dough already made
+				ItemDrop.ItemData.SharedData food = ((baked != null) ? baked.m_itemData.m_shared : recipe.m_item.m_itemData.m_shared);
 				float feeds = food.m_food + food.m_foodStamina;
 				string prefab = recipe.m_item.gameObject.name;
-				if (feeds <= bestFood || Stored(prefab, chests) >= MealKeepFor(village, food) || TakesFromFields(recipe, chests))
+				int stored = Stored(prefab, chests) + ((baked != null) ? Stored(baked.gameObject.name, chests) : 0);
+				if (feeds <= bestFood || stored >= MealKeepFor(village, food) || TakesFromFields(recipe, chests))
 				{
 					continue;
 				}
@@ -94,6 +99,49 @@ namespace VikingVillages
 				return(null);
 			}
 			return(new MealJob(this, best));
+		}
+
+		/// <summary>
+		/// Finds the village's oven, from the Plains on, which bakes the dough its cauldron makes
+		/// </summary>
+		/// <returns>The oven, or null when it has none loaded</returns>
+		private CookingStation VillageOven()
+		{
+			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
+			{
+				if (instance.Key.GetPrefab() == VillageCooking.OvenHash && instance.Value != null && instance.Value.IsValid() && village.OwnsPiece(instance.Value.transform.position))
+				{
+					CookingStation oven = instance.Value.GetComponent<CookingStation>();
+					if (oven != null)
+					{
+						return(oven);
+					}
+				}
+			}
+			return(null);
+		}
+
+		/// <summary>
+		/// Finds the food an oven bakes what a cauldron recipe makes into, like bread from bread dough
+		/// </summary>
+		/// <param name="recipe">The recipe</param>
+		/// <param name="oven">The oven</param>
+		/// <returns>The food, or null when the recipe isn't the cauldron's or the oven bakes nothing to eat from it</returns>
+		private static ItemDrop BakedFrom(Recipe recipe, CookingStation oven)
+		{
+			if (!Crafts(recipe) || recipe.m_craftingStation == null || recipe.m_craftingStation.gameObject.name != VillageCooking.CauldronPrefab)
+			{
+				return(null);
+			}
+			string made = recipe.m_item.gameObject.name;
+			foreach (CookingStation.ItemConversion conversion in oven.m_conversion)
+			{
+				if (conversion.m_from != null && conversion.m_to != null && conversion.m_from.gameObject.name == made && conversion.m_to.m_itemData.m_shared.m_food > 0f)
+				{
+					return(conversion.m_to);
+				}
+			}
+			return(null);
 		}
 
 		/// <summary>

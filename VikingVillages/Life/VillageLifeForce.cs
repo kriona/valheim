@@ -47,6 +47,7 @@ namespace VikingVillages
 			new ForcedJob { Name = "craftgear", What = "craft better gear", PCOnly = true, Find = (VillageLife life) => life.FindGearCraftWork() },
 			new ForcedJob { Name = "upgrade", What = "upgrade gear", PCOnly = true, Find = (VillageLife life) => life.FindUpgradeWork() },
 			new ForcedJob { Name = "goal", What = "work toward the village's goal", Find = (VillageLife life) => life.FindGoalWork() },
+			new ForcedJob { Name = "mill", What = "fuel the oven, grind barley or spin flax", Find = (VillageLife life) => life.ForcedMill() },
 			new ForcedJob { Name = "tools", What = "stock tools", Find = (VillageLife life) => life.FindToolStockWork() },
 			new ForcedJob { Name = "lining", What = "line a weapon with silver", PCOnly = true, Find = (VillageLife life) => life.FindLiningWork() },
 			new ForcedJob { Name = "silverarrows", What = "take or craft silver arrows", PCOnly = true, Find = (VillageLife life) => life.FindSilverArrowWork() },

@@ -27,6 +27,12 @@ namespace VikingVillages
 		public static readonly int IronStationHash = IronStationPrefab.GetStableHashCode();
 
 		/// <summary>
+		/// The oven a village from the Plains on bakes its dough in, which the vikings cook at like a cooking station,
+		/// keeping it fueled themselves since it burns its own fuel
+		/// </summary>
+		public static readonly int OvenHash = CropUse.OvenPrefab.GetStableHashCode();
+
+		/// <summary>
 		/// The cauldron a village of the Black Forest or a harder biome gets over its fire, and the extensions next to it
 		/// that raise its level, one more for each biome after the Black Forest, in the order they're given - the spice
 		/// rack for the Swamp, then the butcher's table, the pots and pans, the mortar and pestle, the rolling pins and
@@ -844,7 +850,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists a village's loaded cooking stations, nearest a point first
+		/// Lists a village's loaded cooking stations and ovens, nearest a point first
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="near">The point</param>
@@ -854,7 +860,8 @@ namespace VikingVillages
 			List<CookingStation> stations = new List<CookingStation>();
 			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
 			{
-				if (!IsStation(instance.Key.GetPrefab()) || instance.Value == null || !instance.Value.IsValid() || !village.OwnsPiece(instance.Value.transform.position))
+				int prefab = instance.Key.GetPrefab();
+				if (!(IsStation(prefab) || prefab == OvenHash) || instance.Value == null || !instance.Value.IsValid() || !village.OwnsPiece(instance.Value.transform.position))
 				{
 					continue;
 				}
@@ -879,13 +886,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether an item is raw food the cooking station cooks, like raw meat, by its prefab name
+		/// Checks whether an item is raw food the cooking station or oven cooks, like raw meat or bread dough, by its
+		/// prefab name
 		/// </summary>
 		/// <param name="name">The item's prefab name</param>
 		/// <returns>True when it is</returns>
 		public static bool IsRaw(string name)
 		{
-			// What either station cooks - the iron one cooks the wooden one's and more
+			// What either station cooks - the iron one cooks the wooden one's and more - and what the oven bakes
 			if (raws == null)
 			{
 				if (ZNetScene.instance == null)
@@ -893,7 +901,7 @@ namespace VikingVillages
 					return(false);
 				}
 				raws = new HashSet<string>();
-				foreach (string stationPrefab in new[] { StationPrefab, IronStationPrefab })
+				foreach (string stationPrefab in new[] { StationPrefab, IronStationPrefab, CropUse.OvenPrefab })
 				{
 					GameObject prefab = ZNetScene.instance.GetPrefab(stationPrefab);
 					CookingStation station = ((prefab != null) ? prefab.GetComponent<CookingStation>() : null);

@@ -27,6 +27,7 @@ namespace VikingVillages
 			{ "EatJob", "eat" },
 			{ "FarmJob", "tend fields" },
 			{ "FeedJob", "feed hens" },
+			{ "OvenFuelJob", "fuel oven" },
 			{ "ForageJob", "forage" },
 			{ "FuelJob", "tend fire" },
 			{ "GatherJob", "gather at fire" },

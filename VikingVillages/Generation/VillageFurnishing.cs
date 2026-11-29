@@ -35,9 +35,26 @@ namespace VikingVillages
 
 		/// <summary>
 		/// The crafting stations every village has, by prefab - in a house of its core when there's room, or else out on
-		/// its open ground
+		/// its open ground - and those a village from the Plains on has too: an oven to bake its bread and pies, and a
+		/// spinning wheel to spin its flax into linen thread
 		/// </summary>
 		private static readonly string[] StationPrefabs = new[] { WorkbenchPrefab, ForgePrefab };
+		private static readonly string[] PlainsStationPrefabs = new[] { CropUse.OvenPrefab, VillageLife.SpinningWheelPrefab };
+
+		/// <summary>
+		/// Lists the crafting stations a village has, by its biome
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>The stations' prefabs</returns>
+		private static List<string> StationsFor(Village village)
+		{
+			List<string> stations = new List<string>(StationPrefabs);
+			if (VillageCooking.VillageBiome(village) >= ResourceBook.Plains)
+			{
+				stations.AddRange(PlainsStationPrefabs);
+			}
+			return(stations);
+		}
 
 		/// <summary>
 		/// On a farm's generator, that its village has been given the crafting stations it was missing, which happens
@@ -484,14 +501,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists the crafting stations of StationPrefabs that stand nowhere in a village - in its houses or out on its
-		/// ground, built by anyone
+		/// Lists the crafting stations a village has (see StationsFor) that stand nowhere in it - in its houses or out on
+		/// its ground, built by anyone
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>The stations' prefabs</returns>
 		private static List<string> MissingStations(Village village)
 		{
-			List<string> missing = new List<string>(StationPrefabs);
+			List<string> missing = StationsFor(village);
 			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
 			{
 				if (instance.Value == null)

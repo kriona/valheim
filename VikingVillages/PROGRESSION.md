@@ -461,7 +461,7 @@ What a village of each biome is built and stocked with. Every village has a work
 
 ### Plains Village
 
-- A level 3 workbench and a level 4 forge
+- A level 3 workbench and a level 4 forge, and a windmill on a stone base, an oven and a spinning wheel, which every village has from here on
 - Starts with 10 cooked lox meat, 10 bread, 2 iron pickaxes and a butcher knife
 - Grows barley and flax in stone-fenced fields, and the easier biomes' crops its meals need, starting with a cultivator and 10 of what each is planted with
 - Keeps lox in a big stone-fenced pen and hens in a roundpole pen, and the easier biomes' animals its meals need
@@ -538,6 +538,8 @@ Upgraded far enough to repair the gear of the village's biome and every biome be
 | Mistlands | 3 | 4 | 1 | 1 |
 | Ashlands | 3 | 4 | 4 | 2 |
 | Deep North | 3 | 4 | 4 | 4 |
+
+From the Plains on, a village also gets a windmill on a stone base, out on its ground, which grinds its barley into flour, and an oven and a spinning wheel - in a house or under a shelter like the workbench and forge - which bake its bread and pies and spin its flax into linen thread (see [The Plains' Stations](LOGIC.md#the-plains-stations)).
 
 ### Starter Food and Pickaxes
 

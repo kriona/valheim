@@ -174,6 +174,7 @@ namespace VikingVillages
 				else if (kind == PenKind)
 				{
 					FarmPens.Plan(generator, middle, reach, PlazaRadius);
+					FarmMill.Plan(generator, middle, reach, PlazaRadius);
 				}
 				float near = ((kind == PenKind) ? reach * PenShare : 0f);
 				float far = ((kind == FarmhouseKind) ? HouseReach(reach) : reach);

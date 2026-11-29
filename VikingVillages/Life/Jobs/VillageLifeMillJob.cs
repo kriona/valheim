@@ -1,0 +1,266 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// The Plains' stations of a village - grinding its barley into flour at its windmill and spinning its flax into
+	/// linen thread at its spinning wheel, the way a smelter is filled (see SmeltJob), and keeping its oven fueled (see
+	/// OvenFuelJob), which bakes like a cooking station (see CookJob)
+	/// </summary>
+	internal partial class VillageLife
+	{
+		/// <summary>
+		/// The spinning wheel a village from the Plains on spins its flax at
+		/// </summary>
+		internal const string SpinningWheelPrefab = "piece_spinningwheel";
+
+		/// <summary>
+		/// How many of what its windmill and spinning wheel make a village keeps in its chests before it stops making more,
+		/// and how often a viking looks at them, in seconds
+		/// </summary>
+		internal const int MillKeep = 20;
+		private const float MillCheckInterval = 20f;
+
+		/// <summary>
+		/// When the viking next looks at the village's windmill, spinning wheel and oven, by Time.time
+		/// </summary>
+		private float nextMillCheck;
+
+		/// <summary>
+		/// Finds work at the village's Plains stations by day, one viking at a time along with smelting - fuel for an oven
+		/// running low, then barley to grind or flax to spin while the chests hold fewer than MillKeep of what they make
+		/// and more of it than the fields hold back for planting (see FieldHeld)
+		/// </summary>
+		/// <returns>The job, or null when there's nothing to do at them</returns>
+		private Job FindMillWork()
+		{
+			if (Time.time < nextMillCheck || IsNight() || IsDusk() || OtherDoing(SmeltingKey))
+			{
+				return(null);
+			}
+			nextMillCheck = Time.time + MillCheckInterval;
+			Job fuel = FindOvenFuelWork();
+			if (fuel != null)
+			{
+				return(fuel);
+			}
+			List<Container> chests = UsableChests();
+			List<Smelter> mills = VillageSmelters(CropUse.WindmillPrefab);
+			mills.AddRange(VillageSmelters(SpinningWheelPrefab));
+			foreach (Smelter mill in mills)
+			{
+				foreach (Smelter.ItemConversion conversion in mill.m_conversion)
+				{
+					if (conversion.m_from == null || conversion.m_to == null)
+					{
+						continue;
+					}
+					string from = conversion.m_from.gameObject.name;
+					int wanted = MillKeep - Stored(conversion.m_to.gameObject.name, chests) - mill.GetQueueSize();
+					int spare = Stored(from, chests) - FieldHeld(village, from);
+					int load = Mathf.Min(Mathf.Min(wanted, spare), mill.m_maxOre - mill.GetQueueSize());
+					if (load > 0 && ClaimObject(mill.m_nview))
+					{
+						return(new SmeltJob(this, mill, from, load, null, 0));
+					}
+				}
+			}
+			return(null);
+		}
+
+		/// <summary>
+		/// Finds work at the village's Plains stations for the kri_vv_job console command, without waiting out
+		/// MillCheckInterval
+		/// </summary>
+		/// <returns>The job, or null when there's nothing to do at them</returns>
+		private Job ForcedMill()
+		{
+			nextMillCheck = 0f;
+			return(FindMillWork());
+		}
+
+		/// <summary>
+		/// Finds the village's oven to fuel - one with less than half its fuel left, when the chests hold its fuel
+		/// </summary>
+		/// <returns>The job, or null when no oven needs fuel the village has</returns>
+		private Job FindOvenFuelWork()
+		{
+			CookingStation oven = VillageOven();
+			if (oven == null || !oven.m_useFuel || oven.m_fuelItem == null || oven.GetFuel() > oven.m_maxFuel / 2f)
+			{
+				return(null);
+			}
+			string fuel = oven.m_fuelItem.gameObject.name;
+			int adding = Mathf.Min(Mathf.FloorToInt(oven.m_maxFuel - oven.GetFuel()), CraftStock(fuel, UsableChests()));
+			if (adding <= 0 || !ClaimObject(oven.m_nview))
+			{
+				return(null);
+			}
+			return(new OvenFuelJob(this, oven, fuel, adding));
+		}
+
+		/// <summary>
+		/// Fueling the village's oven by day - taking its fuel from the chests, walking to the oven, which it has claimed,
+		/// and putting it in a piece at a time, the way a player does. What it doesn't put in goes back in a chest
+		/// </summary>
+		private class OvenFuelJob : Job
+		{
+			private readonly CookingStation oven;
+			private readonly string fuel;
+			private readonly int fuelCount;
+			private Container chest;
+			private bool fetching = true;
+			private int added;
+			private float actAt = -1f;
+			private float feedAt;
+			private float nextRenew;
+
+			/// <summary>
+			/// Makes the job, with the oven already claimed
+			/// </summary>
+			/// <param name="owner">The viking's life</param>
+			/// <param name="target">The oven</param>
+			/// <param name="fuelPrefab">The fuel it puts in</param>
+			/// <param name="count">How much</param>
+			public OvenFuelJob(VillageLife owner, CookingStation target, string fuelPrefab, int count) : base(owner)
+			{
+				oven = target;
+				fuel = fuelPrefab;
+				fuelCount = count;
+			}
+
+			/// <summary>
+			/// Notes that the viking is at the village's stations, so no other viking smelts or fuels at once
+			/// </summary>
+			public override void Begin()
+			{
+				life.SetDoing(SmeltingKey, true);
+				nextRenew = Time.time + ClaimRenew;
+			}
+
+			/// <summary>
+			/// Describes the job for the debug hover text
+			/// </summary>
+			/// <returns>Its name, and how much it has put in</returns>
+			public override string Describe()
+			{
+				return("Fueling the oven (" + added + "/" + fuelCount + " " + fuel + ")");
+			}
+
+			/// <summary>
+			/// Fetches the fuel, then walks to the oven and puts it in
+			/// </summary>
+			/// <param name="dt">Seconds since the AI's last update</param>
+			/// <returns>True once it has put in all it carries, can't get to the oven, or it's dusk</returns>
+			public override bool Tick(float dt)
+			{
+				if (IsNight() || IsDusk() || oven == null || oven.m_nview == null || !oven.m_nview.IsValid())
+				{
+					return(true);
+				}
+				if (Time.time >= nextRenew)
+				{
+					nextRenew = Time.time + ClaimRenew;
+					life.SetDoing(SmeltingKey, true);
+					life.ClaimObject(oven.m_nview);
+				}
+				if (fetching)
+				{
+					int needed = fuelCount - life.CarriedCraft(fuel);
+					if (needed > 0)
+					{
+						Fetch(dt, needed);
+						return(false);
+					}
+					fetching = false;
+				}
+				if (added >= fuelCount || life.CarriedCraft(fuel) <= 0 || oven.GetFuel() >= oven.m_maxFuel - 0.5f)
+				{
+					return(true);
+				}
+				Vector3 spot = ((oven.m_addFuelSwitch != null) ? oven.m_addFuelSwitch.transform.position : oven.transform.position);
+				if (Utils.DistanceXZ(spot, life.transform.position) > SmelterReach)
+				{
+					life.Go(dt, spot, SmelterReach, false);
+					return(life.moveFailed);
+				}
+				life.Face(spot);
+				if (Time.time < feedAt)
+				{
+					return(false);
+				}
+				feedAt = Time.time + FeedInterval;
+				VikingPoses.Interact(life.humanoid);
+				if (life.UseOneCraft(fuel))
+				{
+					oven.m_nview.InvokeRPC("RPC_AddFuel");
+					added++;
+				}
+				return(false);
+			}
+
+			/// <summary>
+			/// Walks to the nearest chest holding the fuel and takes what it needs - fueling with what it has once no chest
+			/// holds any more, or it can carry no more
+			/// </summary>
+			/// <param name="dt">Seconds since the AI's last update</param>
+			/// <param name="needed">How many more it needs</param>
+			private void Fetch(float dt, int needed)
+			{
+				if (chest == null || !life.Usable(chest))
+				{
+					chest = life.ChestWithCraft(fuel);
+					actAt = -1f;
+					if (chest == null)
+					{
+						fetching = false;
+						return;
+					}
+				}
+				if (!life.AtChest(chest))
+				{
+					life.GoToChest(dt, chest);
+					if (life.moveFailed)
+					{
+						life.moveFailed = false;
+						life.Avoid(chest.m_nview);
+						chest = null;
+					}
+					return;
+				}
+				if (actAt < 0f)
+				{
+					life.Face(chest.transform.position);
+					VikingPoses.Interact(life.humanoid);
+					life.ShowChestOpen(chest);
+					actAt = Time.time + ReachTime;
+					return;
+				}
+				if (Time.time < actAt)
+				{
+					return;
+				}
+				actAt = -1f;
+				if (life.TakeCraft(chest, fuel, needed) <= 0)
+				{
+					fetching = false;
+				}
+				chest = null;
+			}
+
+			/// <summary>
+			/// Lets go of the oven, carries what it didn't put in back to a chest and notes it's no longer at the stations
+			/// </summary>
+			public override void End()
+			{
+				if (oven != null && oven.m_nview != null)
+				{
+					life.ReleaseObject(oven.m_nview);
+				}
+				life.ReturnCraft();
+				life.SetDoing(SmeltingKey, false);
+			}
+		}
+	}
+}
