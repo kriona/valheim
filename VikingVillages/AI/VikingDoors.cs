@@ -686,6 +686,67 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Describes for the log the usable door nearest a held-up viking, within UnstickReach of it on its floor, the
+		/// way Unstick picks one - whether it's shut or which side it's swung open toward, which side the viking stands
+		/// on and how far out, which side is a pen, and who else stands in its doorway or is crossing it - so a viking
+		/// held up by a door's own swung-open leaf, or by another in a gateway, can be told
+		/// </summary>
+		/// <param name="viking">The viking</param>
+		/// <returns>The words, like "; beside the door at (...), open toward side 1, the pen's side -1, the viking 0.8m
+		/// out on side -1 and 0.9m from its doorway, Orvar at (...) in the doorway", or nothing with no door near</returns>
+		public static string BesideNote(Character viking)
+		{
+			if (viking == null)
+			{
+				return("");
+			}
+			Vector3 position = viking.transform.position;
+			FindDoors(position, UnstickReach);
+			Door nearest = null;
+			float best = float.MaxValue;
+			foreach (Door door in nearby)
+			{
+				if (!IsUsable(door))
+				{
+					continue;
+				}
+				DoorInfo info = GetInfo(door);
+				float distance = Utils.DistanceXZ(position, info.Floor);
+				if (Mathf.Abs(position.y - info.Floor.y) <= FloorReach && distance <= UnstickReach && distance < best)
+				{
+					nearest = door;
+					best = distance;
+				}
+			}
+			if (nearest == null)
+			{
+				return("");
+			}
+			DoorInfo near = GetInfo(nearest);
+			// Opened from behind, a door swings away toward the side it faces, and opened from in front, toward behind it
+			int open = nearest.m_nview.GetZDO().GetInt(ZDOVars.s_state);
+			int side = DoorGeometry.OpenedSide(near, position);
+			string note = "; beside " + DoorName(nearest) + ((open == 0) ? ", shut" : ", open toward side " + ((open > 0) ? 1 : -1));
+			if (near.FrontPen || near.BackPen)
+			{
+				note += ", the pen's side " + (near.FrontPen ? 1 : -1);
+			}
+			note += ", the viking " + DoorGeometry.Along(near, side, position).ToString("F1") + "m out on side " + side + " and " + best.ToString("F1") + "m from its doorway";
+			foreach (Character character in Character.GetAllCharacters())
+			{
+				if (character != null && character != viking && !character.IsDead() && Utils.DistanceXZ(character.transform.position, near.Floor) < DoorwayRadius && Mathf.Abs(character.transform.position.y - near.Floor.y) < 2f)
+				{
+					note += ", " + DebugName(character) + " in the doorway";
+				}
+			}
+			if (CrossedByOther(nearest, viking, out KeyValuePair<Character, float> crossing))
+			{
+				note += ", " + DebugName(crossing.Key) + " crossing it";
+			}
+			return(note);
+		}
+
+		/// <summary>
 		/// Counts a viking's crossing of a door among the crossings it's made of that door toward the same side, and
 		/// notes in the log the LoopCrossings-th within LoopWindow - a viking going back and forth through a door, with
 		/// where it was heading each time, how its target stands toward the rooms around it, what blocks the sight lines

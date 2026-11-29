@@ -689,7 +689,8 @@ namespace VikingVillages
 		/// Writes to the log, in test or debug mode, why the viking's last try at a jump wasn't made (see TryHop) - with
 		/// what was in front of its knees, how high the fence's top stood above its feet, or the door its way goes through
 		/// when it has a whole path (with the sight lines into the rooms near it, when that way leaves a house's room - see
-		/// VikingDoors.RouteNote), and how long it had been held up on its walk, when it was - counting each reason
+		/// VikingDoors.RouteNote), and how long it had been held up on its walk, when it was, with what stands in front of
+		/// it at its knees and its body and the door beside it (see InFrontNote) - counting each reason
 		/// </summary>
 		/// <param name="toward">Where it was going</param>
 		/// <param name="heldUp">True when it tried the jump after being held up on its walk (see CheckStuck), rather than
@@ -724,7 +725,78 @@ namespace VikingVillages
 				detail = VikingDoors.RouteNote(humanoid);
 			}
 			string held = (heldUp ? ", held up for " + (Time.time - stuckSince).ToString("F0") + "s" : "");
-			Plugin.Log.LogInfo("Hop: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") doesn't jump toward " + toward.ToString("F1") + held + " - " + hopRefused + detail);
+			Plugin.Log.LogInfo("Hop: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") doesn't jump toward " + toward.ToString("F1") + held + " - " + hopRefused + detail + (heldUp ? InFrontNote(toward) : ""));
+		}
+
+		/// <summary>
+		/// The height above a viking's feet its knees and its body are looked across at for what holds it up, in meters
+		/// (see InFrontNote) - the knees as TryHop looks for what it jumps
+		/// </summary>
+		private const float KneeProbeHeight = 0.4f;
+		private const float BodyProbeHeight = 1.2f;
+
+		/// <summary>
+		/// The layers looked across for what holds a viking up - what it jumps at, and creatures - and the hits found
+		/// </summary>
+		private static int blockMask;
+		private static readonly RaycastHit[] blockHits = new RaycastHit[16];
+
+		/// <summary>
+		/// Describes for the log what stands in front of a held-up viking the way its walk goes next - toward its path's
+		/// next corner, or toward where it's going when it has none - at its knees and at its body, a creature included,
+		/// and the door beside it, when there's one (see VikingDoors.BesideNote)
+		/// </summary>
+		/// <param name="toward">Where it's going</param>
+		/// <returns>The words, like " - in front of it toward (...): at its knees nothing within 1.5m, at its body Orvar
+		/// at (...), 0.6m off; beside the door at (...), open toward side 1"</returns>
+		private string InFrontNote(Vector3 toward)
+		{
+			Vector3 next = ((ai != null && ai.m_path != null && ai.m_path.Count > 0) ? ai.m_path[0] : toward);
+			Vector3 way = next - transform.position;
+			way.y = 0f;
+			if (way.sqrMagnitude < 0.01f)
+			{
+				way = transform.forward;
+				way.y = 0f;
+			}
+			if (way.sqrMagnitude < 0.0001f)
+			{
+				return(VikingDoors.BesideNote(humanoid));
+			}
+			way.Normalize();
+			return(" - in front of it toward " + next.ToString("F1") + ": at its knees " + FirstInFront(KneeProbeHeight, way) + ", at its body " + FirstInFront(BodyProbeHeight, way) + VikingDoors.BesideNote(humanoid));
+		}
+
+		/// <summary>
+		/// Names the nearest thing in front of the viking at a height above its feet, within HopReach - a building
+		/// piece, a rock or a creature, not the viking itself
+		/// </summary>
+		/// <param name="height">How far above its feet to look, in meters</param>
+		/// <param name="way">The way to look, level and of length 1</param>
+		/// <returns>The words, like "the wood_gate at (...), 0.4m off", or that there's nothing within HopReach</returns>
+		private string FirstInFront(float height, Vector3 way)
+		{
+			if (blockMask == 0)
+			{
+				blockMask = LayerMask.GetMask("Default", "static_solid", "Default_small", "piece", "vehicle", "character", "character_net", "character_noenv");
+			}
+			int count = Physics.RaycastNonAlloc(transform.position + Vector3.up * height, way, blockHits, HopReach, blockMask, QueryTriggerInteraction.Ignore);
+			int nearest = -1;
+			for (int i = 0; i < count; i++)
+			{
+				if (!blockHits[i].collider.transform.IsChildOf(transform) && (nearest < 0 || blockHits[i].distance < blockHits[nearest].distance))
+				{
+					nearest = i;
+				}
+			}
+			if (nearest < 0)
+			{
+				return("nothing within " + HopReach.ToString("F1") + "m");
+			}
+			RaycastHit hit = blockHits[nearest];
+			Character character = hit.collider.GetComponentInParent<Character>();
+			string name = ((character != null) ? TestLog.Name(character, "F1") : "the " + ColliderName(hit.collider) + " at " + hit.point.ToString("F1"));
+			return(name + ", " + hit.distance.ToString("F1") + "m off");
 		}
 
 		/// <summary>
