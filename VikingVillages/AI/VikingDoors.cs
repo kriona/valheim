@@ -333,6 +333,12 @@ namespace VikingVillages
 		private static readonly Dictionary<Door, float> waits = new Dictionary<Door, float>();
 
 		/// <summary>
+		/// Who last opened each door, for the log, and when, in Time.time seconds - noted in test or debug mode (see
+		/// NoteOpener)
+		/// </summary>
+		private static readonly Dictionary<Door, KeyValuePair<string, float>> openers = new Dictionary<Door, KeyValuePair<string, float>>();
+
+		/// <summary>
 		/// What each viking is doing with doors
 		/// </summary>
 		private static readonly ConditionalWeakTable<Character, VikingState> states = new ConditionalWeakTable<Character, VikingState>();
@@ -385,6 +391,64 @@ namespace VikingVillages
 			infos.Remove(door);
 			waits.Remove(door);
 			crossings.Remove(door);
+			openers.Remove(door);
+		}
+
+		/// <summary>
+		/// Notes who opened a door, for the log, in test or debug mode
+		/// </summary>
+		/// <param name="door">The door</param>
+		/// <param name="who">Who opened it, as the log names them</param>
+		public static void NoteOpener(Door door, string who)
+		{
+			if (door == null || (!TestLog.On && !Player.m_debugMode))
+			{
+				return;
+			}
+			openers[door] = new KeyValuePair<string, float>(who, Time.time);
+		}
+
+		/// <summary>
+		/// Describes for the log a pen's gate nearest a point where one of its animals got out - whether it's shut or
+		/// which side it's swung open toward, which side is the pen, how far it is from the point, and who opened it
+		/// last and how long ago
+		/// </summary>
+		/// <param name="center">The pen's middle</param>
+		/// <param name="reach">How far from the middle its gates stand at most, in meters</param>
+		/// <param name="point">Where the animal got out</param>
+		/// <returns>The words, like "the gate at (...), open toward side 1, the pen's side -1, 2.1m from it, opened last by
+		/// Kol the Lucky at (...) 14s ago", or that no gate of the pen was found</returns>
+		public static string PenGateNote(Vector3 center, float reach, Vector3 point)
+		{
+			FindDoors(center, reach);
+			Door gate = null;
+			float best = float.MaxValue;
+			foreach (Door door in nearby)
+			{
+				if (!door || door.m_nview == null || !door.m_nview.IsValid() || !GetInfo(door).Gate)
+				{
+					continue;
+				}
+				float distance = Utils.DistanceXZ(point, door.transform.position);
+				if (distance < best)
+				{
+					gate = door;
+					best = distance;
+				}
+			}
+			if (gate == null)
+			{
+				return("no gate of the pen found");
+			}
+			DoorInfo info = GetInfo(gate);
+			int open = gate.m_nview.GetZDO().GetInt(ZDOVars.s_state);
+			// Opened from behind, a door swings away toward the side it faces, and opened from in front, toward behind it
+			string note = "the gate at " + gate.transform.position.ToString("F1") + ((open == 0) ? ", shut" : ", open toward side " + ((open > 0) ? 1 : -1)) + ", the pen's side " + (info.FrontPen ? 1 : -1) + ", " + best.ToString("F1") + "m from it";
+			if (!openers.TryGetValue(gate, out KeyValuePair<string, float> opener))
+			{
+				return(note + ", opened by no one seen this run");
+			}
+			return(note + ", opened last by " + opener.Key + " " + (Time.time - opener.Value).ToString("F0") + "s ago");
 		}
 
 		/// <summary>
@@ -956,7 +1020,7 @@ namespace VikingVillages
 				{
 					if (IsClosed(door) && DoorGeometry.IsAhead(GetInfo(door), position, heading))
 					{
-						Open(door, position, state);
+						Open(door, viking, position, state);
 					}
 				}
 			}
@@ -1226,14 +1290,17 @@ namespace VikingVillages
 		/// <summary>
 		/// Asks a door's owner to open it away from a viking, the way the game opens it for a player, and remembers it
 		/// for closing, with the side the viking opened it from - kept up to date when the door is still remembered, as
-		/// it is when a player closed it and the viking opens it again, maybe from the other side
+		/// it is when a player closed it and the viking opens it again, maybe from the other side - noting for the log
+		/// that the viking opened it (see NoteOpener)
 		/// </summary>
 		/// <param name="door">The door, closed</param>
+		/// <param name="viking">The viking</param>
 		/// <param name="position">Where the viking stands</param>
 		/// <param name="state">The viking's state, given the door</param>
-		private static void Open(Door door, Vector3 position, VikingState state)
+		private static void Open(Door door, Character viking, Vector3 position, VikingState state)
 		{
 			AskDoor(door, DoorGeometry.OpenState(door.transform.forward, door.transform.position, position));
+			NoteOpener(door, DebugName(viking));
 			int side = DoorGeometry.OpenedSide(GetInfo(door), position);
 			foreach (OpenedDoor opened in state.Opened)
 			{
@@ -1368,7 +1435,7 @@ namespace VikingVillages
 			}
 			else
 			{
-				Open(nearest, position, state);
+				Open(nearest, viking, position, state);
 			}
 			if (Player.m_debugMode)
 			{

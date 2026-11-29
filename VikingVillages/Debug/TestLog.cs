@@ -206,6 +206,7 @@ namespace VikingVillages
 			exceptionRepeats.Clear();
 			raids.Clear();
 			zombiesSeen.Clear();
+			PenWatch.Clear();
 			nextTick = 0f;
 			nextSnapshot = Time.time + SnapshotInterval;
 			foreach (VillageLife life in VillageLife.All)
@@ -455,8 +456,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Times the frame, ends the run as the world is left, and every TickInterval takes up a village for a run that
-		/// has none yet and checks on the raids, the zombie vikings coming near villages and the vikings this client
-		/// runs, and every SnapshotInterval writes a snapshot
+		/// has none yet and checks on the raids, the zombie vikings coming near villages, the livestock getting out of
+		/// their pens (see PenWatch) and the vikings this client runs, and every SnapshotInterval writes a snapshot
 		/// </summary>
 		public static void Update()
 		{
@@ -481,6 +482,7 @@ namespace VikingVillages
 			}
 			CheckRaids();
 			CheckZombies();
+			PenWatch.Check();
 			foreach (VillageLife life in new List<VillageLife>(VillageLife.All))
 			{
 				if (life != null)

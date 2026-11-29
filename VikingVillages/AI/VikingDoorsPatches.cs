@@ -25,6 +25,38 @@ namespace VikingVillages
 	}
 
 	/// <summary>
+	/// Notes for the log who opens a door through the game's own use of it - a player, on the door's owner, where the
+	/// use lands (see VikingDoors.NoteOpener)
+	/// </summary>
+	[HarmonyPatch(typeof(Door), nameof(Door.RPC_UseDoor))]
+	public static class DoorOpenerPatch
+	{
+		/// <summary>
+		/// Notes the player whose use opens a shut door, named by their player when it's this client's or by their peer
+		/// </summary>
+		/// <param name="__instance">The door</param>
+		/// <param name="uid">Whose use it is</param>
+		private static void Prefix(Door __instance, long uid)
+		{
+			if ((!TestLog.On && !Player.m_debugMode) || __instance.m_nview == null || !__instance.m_nview.IsValid() || !__instance.CanInteract() || __instance.m_nview.GetZDO().GetInt(ZDOVars.s_state) != 0)
+			{
+				return;
+			}
+			string who;
+			if (Player.m_localPlayer != null && uid == ZDOMan.GetSessionID())
+			{
+				who = TestLog.Name(Player.m_localPlayer, "F1");
+			}
+			else
+			{
+				ZNetPeer peer = ((ZNet.instance != null) ? ZNet.instance.GetPeer(uid) : null);
+				who = ((peer != null) ? "the player " + peer.m_playerName : "a player");
+			}
+			VikingDoors.NoteOpener(__instance, who);
+		}
+	}
+
+	/// <summary>
 	/// Shows on a door a player can use how to close it to the vikings, or open it to them again (see
 	/// VikingDoors.ToggleVikings)
 	/// </summary>
