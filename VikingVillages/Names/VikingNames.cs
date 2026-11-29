@@ -65,7 +65,7 @@ namespace VikingVillages
 			"Nidhögg", "Ratatoskr", "Urd", "Verdandi", "Skuld",
 			"Hymir", "Thrym", "Thjazi", "Hrungnir", "Suttung", "Gunnlod", "Groa", "Thrud", "Alviss", "Andvari", "Fafnir",
 			"Skoll", "Hati", "Lif", "Lifthrasir", "Svadilfari", "Hrimfaxi", "Skinfaxi", "Dagr", "Skirnir", "Thjalfi",
-			"Roskva", "Naglfar", "Mjolnir", "Ragnarok", "Gylfi", "Gna", "Hugi", "Vanir",
+			"Roskva", "Naglfar", "Mjolnir", "Ragnarok", "Gylfi", "Gna", "Hugi", "Vanir", "Volund",
 			"Dyrnwyn", "Himminafl"
 		};
 

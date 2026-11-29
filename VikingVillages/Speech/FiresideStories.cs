@@ -838,6 +838,74 @@ namespace VikingVillages
 			}, new[] { "Frigg with a sword? Who told you that one?", "A burning ship. That's how I want to go.", "Even Loki had someone he loved." }),
 			new Story(new[]
 			{
+				"Have you ever wondered what valkyrie means? Chooser of the slain.",
+				"Oden sends them riding to every battle, to choose who dies there.",
+				"They decide who wins, too.",
+				"The ones they choose go to Valhalla.",
+				"And there the valkyries pour the mead, and wait on the fallen at Oden's table."
+			}, new[] { "I'd want to be chosen. Eventually.", "Pouring mead forever. Doesn't sound fair to them.", "So they pick the winners as well? No wonder everyone's nice to them." }),
+			new Story(new[]
+			{
+				"There was once a valkyrie who disobeyed Oden, and gave the victory to the wrong king.",
+				"Oden pricked her with a sleep thorn. When she woke, she'd have to marry.",
+				"So she swore she'd only ever marry a man who knew no fear.",
+				"Years later, Sigurd found her on a mountain, behind a wall of shields.",
+				"He cut her armor open with his sword. She woke, gave him a drink, and taught him runes.",
+				"Some folk wake up hungry. She woke up wise."
+			}, new[] { "Cut her armor open? Rude way to wake someone.", "I could use a sleep thorn after the night watch.", "Knew no fear. That rules me out." }),
+			new Story(new[]
+			{
+				"Three brothers once found three women by a lake, with swan cloaks lying beside them.",
+				"They were valkyries, who'd flown in from the south.",
+				"Each brother married one, and for seven winters they were happy.",
+				"In the eighth the valkyries grew restless, and in the ninth they flew away.",
+				"Two of the brothers went after them. The third, Volund, stayed home to wait for his wife.",
+				"He forged rings for her while he waited. She never came back."
+			}, new[] { "Seven winters is a good run.", "Never marry anyone with wings.", "Poor Volund. All those rings." }),
+			new Story(new[]
+			{
+				"On the morning of a great battle, a man saw twelve riders go into a hut, and peeked in.",
+				"Valkyries, at a loom. Its weights were heads, and its threads weren't wool.",
+				"Swords for beaters, arrows for shuttles. They were weaving the battle.",
+				"They sang as they wove, of who would fall and who would win.",
+				"Then they tore the cloth to pieces and rode off, six to the north and six to the south.",
+				"That's why I never weave before a fight."
+			}, new[] { "I'll never look at a loom the same way.", "What were the threads, then? No, don't tell me.", "Peeking at valkyries. He's lucky they didn't choose him." }),
+			new Story(new[]
+			{
+				"Not every valkyrie makes it home.",
+				"Out in the burning lands, there are valkyries who fell, and something warped them.",
+				"Once they were fierce and noble. Now they hunt anyone they see.",
+				"All that's left of who they were is a feather from the heavens.",
+				"I hope someone carries them home one day, the way they carried us."
+			}, new[] { "Even valkyries can lose their way.", "A feather from the heavens. I'd keep one.", "Let's not go to the burning lands." }),
+			new Story(new[]
+			{
+				"Do you know how you leave Valheim?",
+				"Finish the Forsaken. Every last one of them.",
+				"Then a valkyrie comes for you, like the one who brought you here.",
+				"Only this time, she carries you up to Valhalla.",
+				"And they say you can still come back here, if you miss it.",
+				"I think I would. Miss it, I mean."
+			}, new[] { "Every last one? That's a lot of Forsaken.", "I'd come back for the mead.", "Valhalla can wait. Pass me the bread." }),
+			new Story(new[]
+			{
+				"Up on the highest peaks, the air's so thin you can hear other worlds.",
+				"The ring of battle in Midgard. A feast roaring in Valhalla.",
+				"And sometimes, the shriek of a valkyrie as she crosses between the worlds.",
+				"I heard it once. I've never forgotten it.",
+				"Mind you, it might have been a drake."
+			}, new[] { "It was a drake.", "I'd climb up there just to hear the feast.", "What did it sound like?" }),
+			new Story(new[]
+			{
+				"They say the valkyries once rode out together, a whole host of them, to stop Hel.",
+				"Hel cut them all down. All but one.",
+				"That last one fled far away, and drank to forget.",
+				"Years later, when Hel came back, she put down her cup and picked up her sword.",
+				"Long after that, she became a king herself."
+			}, new[] { "A valkyrie who drinks to forget? That's not how the skalds tell it.", "Good for her.", "The last one standing always has the best stories.", "Hel fighting in a battle? She never leaves her own hall." }),
+			new Story(new[]
+			{
 				"Long ago, the queen and king of Arendelle had two daughters, Elsa and Anna.",
 				"Elsa was born with ice in her hands. She could make snow fall indoors.",
 				"One night, playing, she slipped, and struck Anna with her ice.",
@@ -1119,6 +1187,8 @@ namespace VikingVillages
 			{ "Poor guards.", "laugh" },
 			{ "Good riddance to Hans.", "cheer" },
 			{ "Good for Olaf.", "cheer" },
+			{ "Good for her.", "cheer" },
+			{ "It was a drake.", "laugh" },
 			{ DifferentHans, "nonono" },
 			{ DifferentOlaf, "shrug" }
 		};
