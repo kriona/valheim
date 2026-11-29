@@ -970,13 +970,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a cooking station's fire is lit, so it cooks
+		/// Checks whether a cooking station cooks now, the way the game works it out (see CookingStation.UpdateCooking) -
+		/// one over a fire with the fire lit, or one that burns its own fuel, like the oven, with fuel in it
 		/// </summary>
 		/// <param name="station">The station</param>
-		/// <returns>True when it is</returns>
+		/// <returns>True when it does</returns>
 		public static bool IsLit(CookingStation station)
 		{
-			return(station != null && station.m_nview != null && station.m_nview.IsValid() && station.IsFireLit());
+			if (station == null || station.m_nview == null || !station.m_nview.IsValid())
+			{
+				return(false);
+			}
+			return((station.m_requireFire && station.IsFireLit()) || (station.m_useFuel && station.GetFuel() > 0f));
 		}
 
 		/// <summary>

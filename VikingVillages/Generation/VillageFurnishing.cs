@@ -222,7 +222,9 @@ namespace VikingVillages
 		/// it doesn't have in one of them - then, once, gives it each station it's still missing (see AddStations), so
 		/// every village has them and none appears later on, and once more, upgrades its stations for its biome (see
 		/// AddUpgrades) - then parks its cart beside a house, once (see VillageCarts.PlaceGenerated), puts up its barrels
-		/// by the houses' other walls, once (see VillageBarrels.PlaceGenerated), and stocks its chests and barrels, once
+		/// by the houses' other walls, once (see VillageBarrels.PlaceGenerated), puts its windmill back on its base when it
+		/// fell before the village's pieces were noted, once (see FarmMill.EnsureBuilt), and stocks its chests and
+		/// barrels, once
 		/// </summary>
 		/// <param name="village">The village, whose generator this client owns, with everything across it loaded</param>
 		public static void TryFurnish(Village village)
@@ -249,6 +251,7 @@ namespace VikingVillages
 			}
 			VillageCarts.PlaceGenerated(village);
 			VillageBarrels.PlaceGenerated(village);
+			FarmMill.EnsureBuilt(village);
 			if (!village.Zdo.GetBool(StockedKey))
 			{
 				village.Zdo.Set(StockedKey, true);

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace VikingVillages
@@ -107,7 +108,7 @@ namespace VikingVillages
 			{
 				return;
 			}
-			grid.Mark(new System.Collections.Generic.List<VillagePaths.Blocker> { new VillagePaths.Blocker { Center = spot, Radius = BaseHalf.magnitude + 1f, Kind = VillagePaths.Kind.Avoid } });
+			grid.Mark(new List<VillagePaths.Blocker> { new VillagePaths.Blocker { Center = spot, Radius = BaseHalf.magnitude + 1f, Kind = VillagePaths.Kind.Avoid } });
 		}
 
 		/// <summary>
@@ -154,9 +155,72 @@ namespace VikingVillages
 					VillageRecords.MarkBuilt(Object.Instantiate(floor, at, facing));
 				}
 			}
-			VillageRecords.MarkBuilt(Object.Instantiate(mill, spot + Vector3.up * MillLift, facing));
+			PutUp(mill, spot, yaw);
 			generator.Set(SpotKey, spot);
 			Plugin.Log.LogInfo("Built a windmill on a stone base at " + spot.ToString("F1") + " in the village at " + farm.ToString("F0"));
+		}
+
+		/// <summary>
+		/// Puts the windmill up on its stone base - once the physics knows of the base, since a windmill of stone that
+		/// looks for what holds it up before then finds nothing and falls
+		/// </summary>
+		/// <param name="mill">The windmill's prefab</param>
+		/// <param name="spot">Where it stands, at the height of the leveled ground</param>
+		/// <param name="yaw">Which way it's turned, in degrees</param>
+		/// <returns>The windmill</returns>
+		private static GameObject PutUp(GameObject mill, Vector3 spot, float yaw)
+		{
+			Physics.SyncTransforms();
+			GameObject made = Object.Instantiate(mill, spot + Vector3.up * MillLift, Quaternion.Euler(0f, yaw, 0f));
+			VillageRecords.MarkBuilt(made);
+			return(made);
+		}
+
+		/// <summary>
+		/// On a farm's generator, that its windmill has been looked for once its village's pieces were noted, and put back
+		/// when it had fallen off its base before then
+		/// </summary>
+		private static readonly int CheckedKey = "kriona.VikingVillages.villageMillChecked".GetStableHashCode();
+
+		/// <summary>
+		/// How far from its spot a windmill can stand and still be the village's, in meters
+		/// </summary>
+		private const float MillMatch = 1.5f;
+
+		/// <summary>
+		/// Puts a village's windmill back on its stone base once its pieces are noted, when it's neither standing there nor
+		/// among them - noting it so its vikings build it back after. One among them that's gone its vikings build back
+		/// themselves
+		/// </summary>
+		/// <param name="village">The village, whose generator this client owns, with everything across it loaded</param>
+		public static void EnsureBuilt(Village village)
+		{
+			ZDO generator = village.Zdo;
+			if (generator.GetBool(CheckedKey) || !VillageRecords.IsNoted(village) || !Planned(generator, out Vector3 spot, out float yaw) || ZNetScene.instance == null)
+			{
+				return;
+			}
+			generator.Set(CheckedKey, true);
+			int hash = CropUse.WindmillPrefab.GetStableHashCode();
+			if (VillageRecords.Find(village, (PieceRecord record) => record.Prefab == hash && Utils.DistanceXZ(record.Position, spot) <= MillMatch).Count > 0)
+			{
+				return;
+			}
+			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
+			{
+				if (instance.Key.GetPrefab() == hash && Utils.DistanceXZ(instance.Key.GetPosition(), spot) <= MillMatch)
+				{
+					return;
+				}
+			}
+			GameObject mill = ZNetScene.instance.GetPrefab(CropUse.WindmillPrefab);
+			if (mill == null)
+			{
+				return;
+			}
+			GameObject made = PutUp(mill, spot, yaw);
+			VillageRecords.Add(village, new List<PieceRecord> { new PieceRecord { Prefab = hash, Position = made.transform.position, Rotation = made.transform.rotation, Wood = VillageRecords.WoodCost(hash) } });
+			Plugin.Log.LogInfo("Put the windmill back on its stone base at " + spot.ToString("F1") + " in the village at " + village.Farm.ToString("F0"));
 		}
 	}
 }
