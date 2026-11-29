@@ -76,6 +76,7 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Forage](#forage) | Day, weight 15, or 60 short of food | Pick honey, berries, mushrooms and flint | First |
 | [Hunt](#hunt) | Day, weight 15, or 60 short of food | Hunt prey near the village, from the Plains on in parties | No |
 | [Get rested again](#get-rested-again) | Day, weight 15 | Sit by the fire until rested | Yes |
+| [Train](#train) | Day, weight 15 | Spar with the village's training dummy | No |
 | [Stroll](#stroll) | Day, weight 40 | Walk to an open spot in the village | Yes |
 | [Stand about](#stand-about) | Day, weight 25 | Stand and look around | Yes |
 
@@ -114,7 +115,7 @@ Some jobs only a few Vikings of a village do at once, counted across every playe
 | Forage | 1 for every 4 Vikings, or part of 4 |
 | Hunt | 1 for every 5 Vikings, or part of 5 - a hunting party's members aside, who are never NPC Vikings |
 | Pet a boar | 1 for every 6 Vikings, or part of 6 |
-| Build a beehive, make paths, cut trees, smelt | 1 |
+| Build a beehive, make paths, cut trees, smelt, train | 1 |
 | Craft a second weapon, craft better gear, craft for the goal, stock tools | 1 between them |
 | Upgrade gear, line a weapon with silver | 1 between them |
 
@@ -199,8 +200,8 @@ They run without fighting to the village's rally point - 4 meters from the fire,
 They go after an enemy when it's a threat: inside the village, within 10 meters, alerted, after someone, or attacking a building. At night, only one inside the village, or after them or someone or something in the village, is a threat - the night's monsters outside that leave the village alone are left alone, unless they attack a Viking or the Vikings are called to help. They leave alone:
 
 - Animals that only run, like deer, hares and birds - unless it's the prey they're hunting, or a zombie
-- Leeches that haven't hurt a player or Viking yet
 - Animals that run from people until they're alerted, like boars and hens, until they are - unless it's the prey they're hunting, or a zombie
+- Leeches that haven't hurt a player or Viking yet
 - Sleeping monsters, and for one fighting hand to hand, those swimming or in water more than a meter deep
 - The village's livestock, unless they're slaughtering it
 
@@ -532,7 +533,7 @@ They swing every 1.2 seconds, raising their woodcutting skill, leaving a tree fo
 
 ### Rebuild the Village
 
-A piece of the village that was destroyed is built back, the lowest first, and a house with nothing left standing last, each with one swing - taking as much wood as the piece took to build, whatever it's made of, up to the 20 they carry. A barrel takes a barrel hoop as well, which they take from the chests first, and stays down while the village has none (see [Barrels](LOGIC.md#barrels) in LOGIC.md).
+A piece of the village that was destroyed is built back, the lowest first, and a house with nothing left standing last, each with one swing - taking as much wood as the piece took to build, whatever it's made of, up to the 20 they carry. A barrel takes a barrel hoop as well, which they take from the chests first, and stays down while the village has none (see [Barrels](LOGIC.md#barrels) in LOGIC.md). The village's training dummy, destroyed, is built back after the pieces that aren't in ruins, where it stood and facing the way it did, for 10 wood (see [Training](LOGIC.md#training) in LOGIC.md).
 
 ### Stack the Fire
 
@@ -622,6 +623,7 @@ With no work, a Viking picks one of these at random, by weight among those they 
 | Get rested again | 15 | Not rested, before 0.6 of the day, no rain at all, and the village has a gathering fire |
 | Hunt | 15, or 60 while the chests hold fewer than three foods for each Viking | Not below three quarters of their health, prey to hunt, and fewer hunting than one for every 5 Vikings |
 | [Slaughter](#slaughter) | 60 | The chests hold fewer than three foods for each Viking, no wild prey about that drops food for the village's hunters, livestock that does, not below three quarters of their health, and fewer hunting than one for every 5 Vikings |
+| Train | 15 | A PC Viking of the village, not a visitor, the village's training dummy standing, it isn't raining, not below three quarters of their health, they haven't trained in the last 10 minutes, and no other Viking is training |
 | Stroll | 40 | It isn't raining |
 | Stand about | 25 | Always |
 
@@ -704,6 +706,10 @@ A village from the Mountains on keeps a butcher knife in its chests, which only 
 ### Get Rested Again
 
 Not rested, before 0.6 of the day, with no rain at all - the Swamp's own included - and a gathering fire in the village, they sit in its warmth the way they [rest by the fire](#rest-by-the-fire), a free seat first, until they're rested. Rain catching them out in the open, or dusk, ends it, and with nowhere warm to sit, or not resting after a minute sitting, they give up for a minute.
+
+### Train
+
+In a village with a training circle (see [Training](LOGIC.md#training) in LOGIC.md), a PC Viking walks to 1.5 meters in front of its dummy and spars with it for 3 minutes, their weapon drawn - the best melee weapon they'd fight it with, beside their shield. They swing at it whenever their last swing is done, 0.4-1.5 seconds apart, each hit raising that weapon's skill the way yours rises, and the dummy swings back with its feeble blows, which they raise their shield against the way they do an enemy's, each block raising their Blocking. Its blows don't count as a fight - nobody comes to help, and they keep training. Knocked more than 2.5 meters from it, they walk back in front of it. They stop at dusk, below three quarters of their health, or when the dummy is destroyed, and don't train again for 10 minutes.
 
 ### Stroll
 

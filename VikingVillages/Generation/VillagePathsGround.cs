@@ -256,6 +256,22 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Paints the ground out to FlattenReach of a spot the way the hoe's path does, for a village's training circle
+		/// (see VillageTraining)
+		/// </summary>
+		/// <param name="spot">The circle's middle, on the ground</param>
+		/// <returns>False when the terrain operation isn't set up</returns>
+		public static bool PaintCircle(Vector3 spot)
+		{
+			if (circleOp == null)
+			{
+				return(false);
+			}
+			Object.Instantiate(circleOp, spot, Quaternion.identity);
+			return(true);
+		}
+
+		/// <summary>
 		/// Builds a village's bonfire at the spot found for it, flattening the ground there first when it needs it
 		/// </summary>
 		/// <param name="spot">Where it goes (see FindFireSpot)</param>
@@ -354,9 +370,25 @@ namespace VikingVillages
 				snow.m_settings = settings;
 				snow.m_spawnOnPlaced = null;
 			}
+			if (circleOp == null && path != null)
+			{
+				circleOp = CopyOp(path, CircleOpName);
+				TerrainOp circle = circleOp.GetComponent<TerrainOp>();
+				TerrainOp.Settings settings = new TerrainOp.Settings();
+				settings.m_level = false;
+				settings.m_raise = false;
+				settings.m_smooth = false;
+				settings.m_paintCleared = true;
+				settings.m_paintType = path.m_settings.m_paintType;
+				settings.m_paintRadius = LevelRadius;
+				settings.m_paintCurve = path.m_settings.m_paintCurve;
+				circle.m_settings = settings;
+				circle.m_spawnOnPlaced = null;
+			}
 			Register(db, levelOp, LevelOpName);
 			Register(db, floorOp, FloorOpName);
 			Register(db, snowOp, SnowOpName);
+			Register(db, circleOp, CircleOpName);
 		}
 
 		/// <summary>

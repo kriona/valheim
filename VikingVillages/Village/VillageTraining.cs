@@ -1,0 +1,419 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// The training circle of a village from the Black Forest on - half of them get one as their paths are laid, a small
+	/// circle of flattened ground painted as path, joined to the village's paths, with the game's training dummy on its
+	/// far side facing in. PC vikings train their fighting on it (see VillageLife.TrainJob), and build it back when
+	/// it's destroyed
+	/// </summary>
+	/// <remarks>
+	/// The game's dummy is a monster that stands still and swings back with feeble blows. A village's dummy spars only
+	/// with whoever hit it in the last SparTime seconds (see Spars), and only a player, or a viking training on it in the
+	/// middle of its swing, can hit it (see Hittable) - so no viking or monster ever takes it for an enemy, and the
+	/// village never takes it for a threat (see VillageTrainingPatches)
+	/// </remarks>
+	internal static class VillageTraining
+	{
+		/// <summary>
+		/// The game's training dummy
+		/// </summary>
+		public const string DummyPrefab = "TrainingDummy";
+		private static readonly int DummyHash = DummyPrefab.GetStableHashCode();
+
+		/// <summary>
+		/// On a farm's generator, where its training dummy stands and which way it faces, in degrees about the vertical -
+		/// noted once its circle is laid, and never on a village without one
+		/// </summary>
+		public static readonly int SpotKey = "kriona.VikingVillages.villageTrainingSpot".GetStableHashCode();
+		public static readonly int YawKey = "kriona.VikingVillages.villageTrainingYaw".GetStableHashCode();
+
+		/// <summary>
+		/// On a training dummy, the farm of the village it belongs to
+		/// </summary>
+		public static readonly int VillageKey = "kriona.VikingVillages.trainingDummyVillage".GetStableHashCode();
+
+		/// <summary>
+		/// The chance a village from the Black Forest on gets a training circle
+		/// </summary>
+		public const float CircleChance = 0.5f;
+
+		/// <summary>
+		/// The circle's radius, the same as the ground flattened for it (see VillagePaths.Flatten), how far from the farm's
+		/// middle it stands at the least and is looked for at the most, how far it keeps from the village's new fire, and
+		/// how far in from the circle's edge the dummy stands, in meters
+		/// </summary>
+		public const float CircleRadius = VillagePaths.FlattenReach;
+		private const float CircleLeast = 12f;
+		private const float CircleSearch = 40f;
+		private const float FireKeep = 5f;
+		private const float DummyInset = 0.8f;
+
+		/// <summary>
+		/// How far above the ground a dummy is put up, so it settles onto it, and how far from where it was put up a
+		/// village's dummy can be knocked and still be it, in meters
+		/// </summary>
+		private const float DummyLift = 0.1f;
+		private const float DummyReach = 4f;
+
+		/// <summary>
+		/// The wood a destroyed dummy takes to build back
+		/// </summary>
+		public const int DummyWood = 10;
+
+		/// <summary>
+		/// How long after someone last hit it a dummy spars with them, in seconds
+		/// </summary>
+		public const float SparTime = 10f;
+
+		/// <summary>
+		/// Where a village's training circle goes - its middle, whether its ground is flattened first, where the dummy
+		/// stands and which way it faces, in degrees about the vertical, and the path joining it to the village's paths,
+		/// or null when none was found
+		/// </summary>
+		internal class Site
+		{
+			public Vector3 Center;
+			public Vector3 Dummy;
+			public float Yaw;
+			public List<Vector3> Leg;
+		}
+
+		/// <summary>
+		/// Each loaded dummy, by whether it belongs to a village, as worked out the first time it was looked at
+		/// </summary>
+		private static readonly Dictionary<Character, bool> known = new Dictionary<Character, bool>();
+
+		/// <summary>
+		/// Each village dummy's sparring partners, by the dummy's ZDO - who last hit it and when, in Time.time
+		/// </summary>
+		private static readonly Dictionary<ZDOID, Dictionary<ZDOID, float>> hits = new Dictionary<ZDOID, Dictionary<ZDOID, float>>();
+
+		/// <summary>
+		/// The character whose melee swing is landing, while it lands, so a viking training on a dummy hits it (see
+		/// Hittable and AttackHitPatch)
+		/// </summary>
+		public static Character Striking;
+
+		/// <summary>
+		/// Checks whether a village of a biome can have a training circle - from the Black Forest on
+		/// </summary>
+		/// <param name="biome">The village's biome, by VikingGear's order</param>
+		/// <returns>True when it can</returns>
+		internal static bool GetsCircle(int biome)
+		{
+			return(biome >= ResourceBook.BlackForest);
+		}
+
+		/// <summary>
+		/// Works out where a training circle's dummy stands - on the far side of the circle from where its path comes in,
+		/// DummyInset in from the edge, facing the circle's middle
+		/// </summary>
+		/// <param name="center">The circle's middle</param>
+		/// <param name="toward">Where its path comes in from</param>
+		/// <param name="yaw">Set to which way the dummy faces, in degrees about the vertical, the way Unity measures it</param>
+		/// <returns>Where the dummy stands, at the middle's height</returns>
+		internal static Vector3 DummySpot(Vector3 center, Vector3 toward, out float yaw)
+		{
+			Vector3 inward = Inward(center, toward);
+			yaw = Mathf.Atan2(inward.x, inward.z) * Mathf.Rad2Deg;
+			return(center - inward * (CircleRadius - DummyInset));
+		}
+
+		/// <summary>
+		/// Gets which way across the ground a circle's path comes in from, seen from its middle
+		/// </summary>
+		/// <param name="center">The circle's middle</param>
+		/// <param name="toward">Where its path comes in from</param>
+		/// <returns>The way, flat, north when the point is the middle</returns>
+		private static Vector3 Inward(Vector3 center, Vector3 toward)
+		{
+			Vector3 inward = new Vector3(toward.x - center.x, 0f, toward.z - center.z);
+			return((inward.sqrMagnitude > 0.0001f) ? inward.normalized : Vector3.forward);
+		}
+
+		/// <summary>
+		/// Checks whether someone who hit a dummy still spars with it, SparTime seconds after their last hit
+		/// </summary>
+		/// <param name="hitAt">When they last hit it</param>
+		/// <param name="now">The time now</param>
+		/// <returns>True while they do</returns>
+		internal static bool StillSparring(float hitAt, float now)
+		{
+			return(now - hitAt <= SparTime);
+		}
+
+		/// <summary>
+		/// Finds where a village's training circle goes as its paths are laid - the open, level ground nearest the farm's
+		/// middle, CircleLeast to CircleSearch from it, with room for the whole circle, kept clear of its fire - and its
+		/// path from the circle's edge to the nearest of the village's paths, or its fire when it has none, steering
+		/// around what the village's paths steer around. The circle is kept clear of everything put up after it
+		/// </summary>
+		/// <param name="grid">The village's ground, with its paths marked</param>
+		/// <param name="farm">Where the farm's generator stands</param>
+		/// <param name="fire">Where the village's fire stands or goes</param>
+		/// <param name="path">The points of every path the village is laid with</param>
+		/// <returns>The site, or null when there's no open ground for it</returns>
+		public static Site FindSite(VillagePaths.Grid grid, Vector3 farm, Vector3 fire, List<Vector3> path)
+		{
+			grid.Mark(new List<VillagePaths.Blocker> { new VillagePaths.Blocker { Center = fire, Radius = FireKeep, Kind = VillagePaths.Kind.Avoid } });
+			if (!VillagePaths.FindLevelSpot(grid, farm, CircleRadius, CircleLeast, CircleSearch, out Vector3 spot, out bool _))
+			{
+				return(null);
+			}
+			Vector3 toward = fire;
+			float nearest = float.MaxValue;
+			foreach (Vector3 point in path)
+			{
+				float distance = Utils.DistanceXZ(point, spot);
+				if (distance < nearest)
+				{
+					nearest = distance;
+					toward = point;
+				}
+			}
+			Site site = new Site { Center = spot };
+			site.Dummy = DummySpot(spot, toward, out site.Yaw);
+			grid.Mark(new List<VillagePaths.Blocker> { new VillagePaths.Blocker { Center = spot, Radius = CircleRadius, Kind = VillagePaths.Kind.Avoid } });
+			Vector3 inward = Inward(spot, toward);
+			VillagePaths.House from = new VillagePaths.House { Center = spot, HalfSize = CircleRadius, Doors = new List<Vector3> { spot + inward * CircleRadius } };
+			site.Leg = grid.FindPath(from, new VillagePaths.House { Center = toward });
+			if (site.Leg == null)
+			{
+				Plugin.Log.LogWarning("Couldn't find a path from the training circle at " + spot.ToString("F0") + " to the rest of the village at " + farm.ToString("F0"));
+			}
+			return(site);
+		}
+
+		/// <summary>
+		/// Lays a village's training circle where it goes, once the ground is reshaped - flattening its ground and painting
+		/// it as path, then putting up its dummy and noting where on the farm's generator
+		/// </summary>
+		/// <param name="site">Where it goes</param>
+		/// <param name="generator">The farm's generator, owned by this client</param>
+		/// <param name="farm">Where the generator stands</param>
+		public static void Build(Site site, ZDO generator, Vector3 farm)
+		{
+			VillagePaths.Flatten(site.Center);
+			VillagePaths.PaintCircle(site.Center);
+			Vector3 at = new Vector3(site.Dummy.x, site.Center.y, site.Dummy.z);
+			generator.Set(SpotKey, at);
+			generator.Set(YawKey, site.Yaw);
+			Character dummy = SpawnDummy(farm, at, site.Yaw);
+			Plugin.Log.LogInfo("Laid a training circle at " + site.Center.ToString("F1") + " in the village at " + farm.ToString("F0") + ((dummy != null) ? ", with its training dummy" : ", but couldn't put up its dummy") + ((site.Leg != null) ? " and a path to the village's paths" : ""));
+		}
+
+		/// <summary>
+		/// Puts up a village's training dummy, noting the village on it
+		/// </summary>
+		/// <param name="farm">The village's farm</param>
+		/// <param name="at">Where it stands, on the ground</param>
+		/// <param name="yaw">Which way it faces, in degrees about the vertical</param>
+		/// <returns>The dummy, or null when the game has none</returns>
+		private static Character SpawnDummy(Vector3 farm, Vector3 at, float yaw)
+		{
+			GameObject prefab = ((ZNetScene.instance != null) ? ZNetScene.instance.GetPrefab(DummyPrefab) : null);
+			if (prefab == null)
+			{
+				Plugin.Log.LogWarning("Couldn't find the " + DummyPrefab + " prefab for a village's training circle");
+				return(null);
+			}
+			GameObject made = Object.Instantiate(prefab, at + Vector3.up * DummyLift, Quaternion.Euler(0f, yaw, 0f));
+			ZNetView view = made.GetComponent<ZNetView>();
+			Character dummy = made.GetComponent<Character>();
+			if (view == null || view.GetZDO() == null || dummy == null)
+			{
+				return(null);
+			}
+			view.GetZDO().Set(VillageKey, farm);
+			known[dummy] = true;
+			return(dummy);
+		}
+
+		/// <summary>
+		/// Checks whether a character is a village's training dummy - the game's dummy with a village noted on it. A
+		/// dummy a player spawned stays the game's own
+		/// </summary>
+		/// <param name="character">The character, or null</param>
+		/// <returns>True when it is</returns>
+		public static bool IsDummy(Character character)
+		{
+			if (character == null || character.m_name != DummyPrefab)
+			{
+				return(false);
+			}
+			if (known.TryGetValue(character, out bool own))
+			{
+				return(own);
+			}
+			ZDO zdo = ((character.m_nview != null) ? character.m_nview.GetZDO() : null);
+			if (zdo == null)
+			{
+				return(false);
+			}
+			if (known.Count > 64)
+			{
+				List<Character> gone = new List<Character>();
+				foreach (Character other in known.Keys)
+				{
+					if (other == null)
+					{
+						gone.Add(other);
+					}
+				}
+				foreach (Character other in gone)
+				{
+					known.Remove(other);
+				}
+			}
+			own = (zdo.GetPrefab() == DummyHash && zdo.GetVec3(VillageKey, Vector3.zero) != Vector3.zero);
+			known[character] = own;
+			return(own);
+		}
+
+		/// <summary>
+		/// Notes who hit a village's dummy, on the client that owns it, so it spars with them (see Spars)
+		/// </summary>
+		/// <param name="dummy">The character hit</param>
+		/// <param name="attacker">Who hit it, or null</param>
+		public static void NoteHit(Character dummy, Character attacker)
+		{
+			if (attacker == null || !IsDummy(dummy))
+			{
+				return;
+			}
+			ZDOID id = dummy.GetZDOID();
+			if (!hits.TryGetValue(id, out Dictionary<ZDOID, float> partners))
+			{
+				partners = new Dictionary<ZDOID, float>();
+				hits[id] = partners;
+			}
+			partners[attacker.GetZDOID()] = Time.time;
+		}
+
+		/// <summary>
+		/// Checks whether a village's dummy spars with someone - they hit it in the last SparTime seconds - which makes
+		/// them its enemy, to swing back at
+		/// </summary>
+		/// <param name="dummy">The dummy</param>
+		/// <param name="other">Who it might spar with</param>
+		/// <returns>True when it does</returns>
+		public static bool Spars(Character dummy, Character other)
+		{
+			if (other == null || other.IsDead() || !hits.TryGetValue(dummy.GetZDOID(), out Dictionary<ZDOID, float> partners))
+			{
+				return(false);
+			}
+			return(partners.TryGetValue(other.GetZDOID(), out float hitAt) && StillSparring(hitAt, Time.time));
+		}
+
+		/// <summary>
+		/// Checks whether someone can hit a village's dummy - any player, and a viking training on it while its swing is
+		/// landing (see Striking)
+		/// </summary>
+		/// <param name="dummy">The dummy</param>
+		/// <param name="attacker">Who'd hit it</param>
+		/// <returns>True when they can</returns>
+		public static bool Hittable(Character dummy, Character attacker)
+		{
+			if (attacker == null)
+			{
+				return(false);
+			}
+			if (attacker.IsPlayer())
+			{
+				return(true);
+			}
+			return(attacker == Striking && attacker.TryGetComponent(out VillageLife life) && life.SparringPartner() == dummy);
+		}
+
+		/// <summary>
+		/// Finds a village's training dummy, standing - the loaded one with the village noted on it nearest where it was
+		/// put up, within DummyReach
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>The dummy, or null when the village has none standing</returns>
+		public static Character DummyOf(Village village)
+		{
+			if (village == null || village.Zdo == null)
+			{
+				return(null);
+			}
+			Vector3 spot = village.Zdo.GetVec3(SpotKey, Vector3.zero);
+			if (spot == Vector3.zero)
+			{
+				return(null);
+			}
+			foreach (Character character in Character.GetAllCharacters())
+			{
+				if (IsDummy(character) && !character.IsDead() && Utils.DistanceXZ(character.transform.position, spot) <= DummyReach && Utils.DistanceXZ(character.m_nview.GetZDO().GetVec3(VillageKey, Vector3.zero), village.Farm) < 1f)
+				{
+					return(character);
+				}
+			}
+			return(null);
+		}
+
+		/// <summary>
+		/// Checks whether a village's training dummy is gone and needs building back - it has a circle, the ground
+		/// there has finished loading and no dummy of its own stands there
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="record">Set to the dummy as a piece to build back, taking DummyWood</param>
+		/// <returns>True when it does</returns>
+		public static bool Missing(Village village, out PieceRecord record)
+		{
+			record = default(PieceRecord);
+			Vector3 spot = ((village != null && village.Zdo != null) ? village.Zdo.GetVec3(SpotKey, Vector3.zero) : Vector3.zero);
+			if (spot == Vector3.zero || !VillageRespawn.ZoneSettled(spot) || DummyOf(village) != null)
+			{
+				return(false);
+			}
+			record = new PieceRecord { Prefab = DummyHash, Position = spot, Rotation = Quaternion.Euler(0f, village.Zdo.GetFloat(YawKey), 0f), Wood = DummyWood };
+			return(true);
+		}
+
+		/// <summary>
+		/// Checks whether a piece to build back is a village's training dummy (see Missing)
+		/// </summary>
+		/// <param name="record">The piece</param>
+		/// <returns>True when it is</returns>
+		public static bool IsDummyRecord(PieceRecord record)
+		{
+			return(record.Prefab == DummyHash);
+		}
+
+		/// <summary>
+		/// Builds a village's training dummy back where it was put up, facing the way it did
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="record">The dummy (see Missing)</param>
+		/// <returns>False when it couldn't be - one stands there already, its ground hasn't finished loading or a ward
+		/// covers it</returns>
+		public static bool Rebuild(Village village, PieceRecord record)
+		{
+			if (village == null || DummyOf(village) != null || !VillageRespawn.ZoneSettled(record.Position) || VillageLife.Warded(record.Position))
+			{
+				return(false);
+			}
+			Character dummy = SpawnDummy(village.Farm, record.Position, village.Zdo.GetFloat(YawKey));
+			if (dummy != null)
+			{
+				Plugin.Log.LogInfo("A viking built back the training dummy of the village at " + village.Farm.ToString("F0"));
+			}
+			return(dummy != null);
+		}
+
+		/// <summary>
+		/// Forgets the dummies and sparring partners of the world being left
+		/// </summary>
+		public static void Forget()
+		{
+			known.Clear();
+			hits.Clear();
+			Striking = null;
+		}
+	}
+}

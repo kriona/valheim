@@ -135,8 +135,11 @@ namespace VikingVillages
 			// village's livestock, which its pen brings back
 			bool slaughter = (foodLow && mayHunt && !WildFoodNear() && FindPrey(HasBow(humanoid), null, true, false, true) != null && !LeavesToNPC("Slaughter"));
 			float butcher = (slaughter ? HuntWeight * need : 0f);
+			// A PC viking trains on the village's dummy now and then, while it has one standing
+			Character dummy = (raining ? null : FindTrainingDummy());
+			float train = ((dummy != null) ? TrainWeight : 0f);
 			float stroll = (raining ? 0f : StrollWeight);
-			float roll = Random.value * (talk + pet + stock + gather + rest + hunting + butcher + stroll + IdleWeight);
+			float roll = Random.value * (talk + pet + stock + gather + rest + hunting + butcher + train + stroll + IdleWeight);
 			if (roll < talk)
 			{
 				TalkSession session = new TalkSession(this, partner, Random.Range(TalkTimeMin, TalkTimeMax));
@@ -175,6 +178,11 @@ namespace VikingVillages
 				return(new HuntJob(this, HasBow(humanoid), null, true));
 			}
 			roll -= butcher;
+			if (roll < train)
+			{
+				return(new TrainJob(this, dummy));
+			}
+			roll -= train;
 			if (raining)
 			{
 				return(new IdleJob(this, Random.Range(IdleTimeMin, IdleTimeMax), true));

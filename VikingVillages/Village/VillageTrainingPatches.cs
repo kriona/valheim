@@ -1,0 +1,101 @@
+using HarmonyLib;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// Makes a village's training dummy an enemy only to those it spars with - it swings back at whoever hit it lately
+	/// (see VillageTraining.Spars), and only a player, or a viking training on it while its swing lands, can hit it (see
+	/// VillageTraining.Hittable) - so no viking or monster takes it for an enemy
+	/// </summary>
+	[HarmonyPatch(typeof(BaseAI), nameof(BaseAI.IsEnemy), typeof(Character), typeof(Character))]
+	public static class TrainingDummyEnemyPatch
+	{
+		/// <summary>
+		/// Decides whether a village's dummy and someone are enemies, leaving everyone else as the game has them
+		/// </summary>
+		/// <param name="a">The one whose enemy is asked about</param>
+		/// <param name="b">The one who might be its enemy</param>
+		/// <param name="__result">Whether they're enemies, set here for a dummy</param>
+		private static void Postfix(Character a, Character b, ref bool __result)
+		{
+			if (VillageTraining.IsDummy(a))
+			{
+				__result = (a != b && VillageTraining.Spars(a, b));
+			}
+			else if (VillageTraining.IsDummy(b))
+			{
+				__result = VillageTraining.Hittable(b, a);
+			}
+		}
+	}
+
+	/// <summary>
+	/// Notes whose melee swing is landing while the game works out what it hits, so a viking training on a village's
+	/// dummy hits it (see VillageTraining.Striking)
+	/// </summary>
+	[HarmonyPatch(typeof(Attack), nameof(Attack.DoMeleeAttack))]
+	public static class TrainingMeleeHitPatch
+	{
+		/// <summary>
+		/// Notes the attacker
+		/// </summary>
+		/// <param name="__instance">The attack</param>
+		private static void Prefix(Attack __instance)
+		{
+			VillageTraining.Striking = __instance.m_character;
+		}
+
+		/// <summary>
+		/// Forgets the attacker, however the swing ended
+		/// </summary>
+		private static void Finalizer()
+		{
+			VillageTraining.Striking = null;
+		}
+	}
+
+	/// <summary>
+	/// Notes whose area attack is landing, the way TrainingMeleeHitPatch does a melee swing
+	/// </summary>
+	[HarmonyPatch(typeof(Attack), nameof(Attack.DoAreaAttack))]
+	public static class TrainingAreaHitPatch
+	{
+		/// <summary>
+		/// Notes the attacker
+		/// </summary>
+		/// <param name="__instance">The attack</param>
+		private static void Prefix(Attack __instance)
+		{
+			VillageTraining.Striking = __instance.m_character;
+		}
+
+		/// <summary>
+		/// Forgets the attacker, however the attack ended
+		/// </summary>
+		private static void Finalizer()
+		{
+			VillageTraining.Striking = null;
+		}
+	}
+
+	/// <summary>
+	/// Notes who hit a village's dummy as the hit reaches the client that owns it, so the dummy spars with them (see
+	/// VillageTraining.NoteHit)
+	/// </summary>
+	[HarmonyPatch(typeof(Character), nameof(Character.RPC_Damage))]
+	public static class TrainingDummyHitPatch
+	{
+		/// <summary>
+		/// Notes the attacker
+		/// </summary>
+		/// <param name="__instance">The character hit</param>
+		/// <param name="hit">The hit</param>
+		private static void Prefix(Character __instance, HitData hit)
+		{
+			if (hit != null && __instance.m_nview != null && __instance.m_nview.IsOwner())
+			{
+				VillageTraining.NoteHit(__instance, hit.GetAttacker());
+			}
+		}
+	}
+}

@@ -419,6 +419,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - A level 3 workbench and a level 1 forge
 - Starts with 10 cooked deer meat, 10 blueberries and 2 antler pickaxes
 - Barrels outside its houses, holding its wood, stone and resin
+- Half the time, a training circle with a training dummy
 - Wooden cooking stations, a cauldron with no extensions, and a cart
 - Keeps 4 pickaxes and an axe that cuts fine wood in storage
 - Lit with standing wood torches by its doors and along its paths, fueled with resin
@@ -430,6 +431,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - A level 3 workbench and a level 2 forge
 - Starts with 10 deer stew, 10 cooked fish and 2 bronze pickaxes
 - Barrels outside its houses, holding its wood, stone and resin
+- Half the time, a training circle with a training dummy
 - Iron cooking stations, a cauldron with a spice rack, and a cart
 - Keeps 4 pickaxes and an axe that cuts fine wood
 - Its ground is raised out of the swamp water
@@ -442,6 +444,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - A level 3 workbench and a level 3 forge
 - Starts with 10 sausages, 10 onion soup, 2 iron pickaxes and a butcher knife
 - Barrels outside its houses, holding its wood, stone and resin
+- Half the time, a training circle with a training dummy
 - Iron cooking stations, a cauldron with 2 extensions, and a cart
 - Keeps 4 pickaxes, an axe that cuts fine wood and a butcher knife
 - Lit with standing wood torches by its doors and along its paths, fueled with resin
@@ -453,6 +456,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - A level 3 workbench and a level 4 forge
 - Starts with 10 cooked lox meat, 10 bread, 2 iron pickaxes and a butcher knife
 - Barrels outside its houses, holding its wood, stone and resin
+- Half the time, a training circle with a training dummy
 - Iron cooking stations, a cauldron with 3 extensions, and a cart
 - Keeps 4 pickaxes, an axe that cuts fine wood and a butcher knife
 - Its ground is raised out of any water it stands in
@@ -465,6 +469,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - A level 3 workbench and a level 4 forge
 - Starts with 10 cooked hare meat, 10 cooked bug meat, 2 black metal pickaxes and a butcher knife
 - Barrels outside its houses, holding its wood, stone and resin
+- Half the time, a training circle with a training dummy
 - Iron cooking stations, a cauldron with 4 extensions, and a cart
 - Keeps 4 pickaxes, an axe that cuts fine wood and a butcher knife
 - Cuts Yggdrasil shoots for the Yggdrasil wood its goal needs, with a black metal axe or Jotun Bane
@@ -477,6 +482,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - A level 3 workbench, a level 4 forge, and any black forge or galdr table its houses came with upgraded to level 4 and level 2
 - Starts with 10 cooked Asksvin meat, 10 cooked volture meat, 2 black metal pickaxes and a butcher knife
 - Barrels outside its houses, holding its wood, stone and resin
+- Half the time, a training circle with a training dummy
 - Iron cooking stations, a cauldron with 5 extensions, and no cart
 - Keeps 4 pickaxes, an axe that cuts fine wood and a butcher knife
 - Grausten bridges, its paths going around the lava and the boiling sea
@@ -490,6 +496,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - A level 3 workbench, a level 4 forge, and any black forge or galdr table its houses came with upgraded to level 4
 - Starts with 10 cooked moose meat, 10 cooked seal blubber, 2 black metal pickaxes and a butcher knife
 - Barrels outside its houses, holding its wood, stone and resin
+- Half the time, a training circle with a training dummy
 - Iron cooking stations, a cauldron with all 6 extensions, and a cart
 - Keeps 4 pickaxes, an axe that cuts fine wood and a butcher knife
 - Grausten bridges
@@ -556,7 +563,7 @@ The village's chests start with 10 each of two foods and 2 pickaxes, and from th
 
 The butcher knife is for the village's Vikings to slaughter its livestock with (see [Slaughter](JOBS.md#slaughter)), and a village that loses it makes another, mining tin for it when it has to (see [Work Toward the Goal](JOBS.md#work-toward-the-goal)).
 
-### Ground, Bridges, Lights, Barrels and Portals
+### Ground, Bridges, Lights, Barrels, Training and Portals
 
 | Feature | Biomes |
 | --- | --- |
@@ -565,6 +572,7 @@ The butcher knife is for the village's Vikings to slaughter its livestock with (
 | Standing wood torches by the doors and along the paths, fueled with resin | Meadows, Black Forest, Swamp, Mountains, Plains |
 | Standing iron torches by the doors and along the paths, fueled with resin | Ashlands, Deep North |
 | Barrels outside the houses, holding the wood, stone and resin, built back with barrel hoops from Haldor | Black Forest on |
+| A training circle with a training dummy, half the time | Black Forest on |
 | Wisp torches and a wisp fountain | Mistlands |
 | A stone portal home to an easier village, which gets a wood portal back | Ashlands, Deep North - to a village of the Meadows to the Plains |
 | Clearing heavy and deep snow | Deep North - only the Deep North's own ground and the pieces on it get any |

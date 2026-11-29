@@ -95,7 +95,19 @@ namespace VikingVillages
 				{
 					return(true);
 				}
-				bool built = (isFire ? life.village.RebuildFire(record) : VillageRecords.Rebuild(life.village, record));
+				bool built;
+				if (isFire)
+				{
+					built = life.village.RebuildFire(record);
+				}
+				else if (VillageTraining.IsDummyRecord(record))
+				{
+					built = VillageTraining.Rebuild(life.village, record);
+				}
+				else
+				{
+					built = VillageRecords.Rebuild(life.village, record);
+				}
 				if (built)
 				{
 					foreach (KeyValuePair<string, int> need in needs)

@@ -50,7 +50,8 @@ namespace Kriona.Vikings
 	{
 		/// <summary>
 		/// Forgets what was noted in the world - the villages' timers, what was read from them and the server's answers
-		/// about them, which are by the world's ZDOs, and the dvergr outposts players were near
+		/// about them, which are by the world's ZDOs, the training dummies and who spars with them, and the dvergr outposts
+		/// players were near
 		/// </summary>
 		static partial void OnLeave()
 		{
@@ -58,6 +59,7 @@ namespace Kriona.Vikings
 			VillageRecords.Forget();
 			VillageLocations.Forget();
 			VillagePortals.Forget();
+			VillageTraining.Forget();
 			VillageDisband.Forget();
 			FarmLayout.Forget();
 			ResourceBookGame.Forget();

@@ -62,6 +62,7 @@ namespace VikingVillages
 			{ "TalkJob", "talk" },
 			{ "TeachJob", "teach power" },
 			{ "TorchJob", "make torch" },
+			{ "TrainJob", "train" },
 			{ "TradeJob", "trade food" },
 			{ "UnburdenJob", "lighten load" },
 			{ "UpgradeJob", "gear up" },

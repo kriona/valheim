@@ -100,9 +100,16 @@ namespace VikingVillages
 		private const float SnowFenceMargin = 8f;
 		private const float SnowHouseMargin = 8f;
 
+		/// <summary>
+		/// The terrain operation that paints a village's training circle the way the hoe's path does, out to the same
+		/// radius the ground is flattened to (see VillageTraining), without moving the ground
+		/// </summary>
+		private const string CircleOpName = "kriona_VikingVillages_villageCircle";
+
 		private static GameObject levelOp;
 		private static GameObject floorOp;
 		private static GameObject snowOp;
+		private static GameObject circleOp;
 		private static GameObject opHolder;
 
 		/// <summary>
@@ -642,6 +649,19 @@ namespace VikingVillages
 					path.AddRange(portalSite.Leg);
 				}
 			}
+			// Half the villages from the Black Forest on get a training circle, with a path of its own, before the lights
+			// are found so they light its path too
+			VillageTraining.Site training = null;
+			if (VillageTraining.GetsCircle(VillageCooking.BiomeAt(farm)) && Random.value < VillageTraining.CircleChance)
+			{
+				training = VillageTraining.FindSite(grid, farm, (hasFire ? standingFire : fireSpot), path);
+				if (training != null && training.Leg != null)
+				{
+					bridges.AddRange(grid.FindBridges(training.Leg));
+					legs.Add(training.Leg);
+					path.AddRange(training.Leg);
+				}
+			}
 			// A village of the Mistlands lights its ground with wisps, found once the portal's path is in
 			VillageWisps.Plan wisps = null;
 			if (VillageWisps.GetsWisps(biome))
@@ -680,6 +700,10 @@ namespace VikingVillages
 			if (!hasFire)
 			{
 				PlaceBonfire(fireSpot, flatten);
+			}
+			if (training != null)
+			{
+				VillageTraining.Build(training, zdo, farm);
 			}
 			if (wisps != null)
 			{

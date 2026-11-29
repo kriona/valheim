@@ -11,8 +11,8 @@ namespace VikingVillages
 	internal partial class VillageLife
 	{
 		/// <summary>
-		/// Finds work that takes wood - the lowest missing piece whose other needs are at hand (see HasRebuildNeeds), then
-		/// the village's fire or one of its gathering fires to stack
+		/// Finds work that takes wood - the lowest missing piece whose other needs are at hand (see HasRebuildNeeds), the
+		/// village's training dummy when it's destroyed, then the village's fire or one of its gathering fires to stack
 		/// </summary>
 		/// <returns>The job, or null when nothing needs it</returns>
 		private Job FindWoodWork()
@@ -31,6 +31,11 @@ namespace VikingVillages
 				{
 					return(new RebuildJob(this, record, false));
 				}
+			}
+			// The village's training dummy, destroyed, is built back like its pieces (see VillageTraining)
+			if (VillageTraining.Missing(village, out PieceRecord dummy) && (moreWood || carried >= Mathf.Min(dummy.Wood, CarryMax)) && !Warded(dummy.Position) && ClaimWork(RecordKey(dummy)))
+			{
+				return(new RebuildJob(this, dummy, false));
 			}
 			// A house razed to the ground goes back up once the rest of the village is whole, lowest pieces first - once
 			// one of its pieces stands it's no longer in ruins, and the rest of it is built back with the others

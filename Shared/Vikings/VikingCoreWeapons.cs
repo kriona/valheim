@@ -94,7 +94,8 @@ namespace Kriona.Vikings
 		/// while it still works, or else the one that deals the most damage, and an NPC viking its knife. A PC viking
 		/// with both a melee weapon and a bow or crossbow with ammo picks between them for the fight in front of it (see ChooseForFight), and the bow or
 		/// crossbow while it aims at a bird or at prey from afar (see VillageLife.AimingBow). Against a deathsquito diving
-		/// at it, it picks a one-handed weapon to go beside its shield, or a two-handed one (see DiveWeapon)
+		/// at it, it picks a one-handed weapon to go beside its shield, or a two-handed one (see DiveWeapon), and sparring
+		/// with a training dummy, the melee weapon it would fight it with (see SparringWeapon)
 		/// </summary>
 		/// <returns>The weapon, or null for fists</returns>
 		private ItemDrop.ItemData ChooseWeapon()
@@ -127,6 +128,12 @@ namespace Kriona.Vikings
 					return(diveWeapon);
 				}
 			}
+			ItemDrop.ItemData sparring = null;
+			SparringWeapon(ref sparring);
+			if (sparring != null)
+			{
+				return(sparring);
+			}
 			// Each weapon is weighed against the enemy in front of it, through its resistances
 			Character target = ((ai != null) ? ai.GetTargetCreature() : null);
 			HitData.DamageModifiers? resistances = Resistances(target);
@@ -149,6 +156,12 @@ namespace Kriona.Vikings
 		/// </summary>
 		/// <param name="weapon">The weapon, set here, or left null</param>
 		partial void SlaughterWeapon(ref ItemDrop.ItemData weapon);
+
+		/// <summary>
+		/// Sets the weapon a PC viking trains with while it spars with a training dummy, when it has one
+		/// </summary>
+		/// <param name="weapon">The weapon, set here, or left null</param>
+		partial void SparringWeapon(ref ItemDrop.ItemData weapon);
 
 		/// <summary>
 		/// Picks between a PC viking's melee weapon and its bow for the fight in front of it - the bow against a

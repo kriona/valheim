@@ -10,8 +10,16 @@ namespace Kriona.Vikings
 	internal partial class VikingCore
 	{
 		/// <summary>
-		/// Raises the viking's shield against an enemy's attack it sees starting - more often and closer to the moment of
-		/// the hit the more skilled it is, but never every time or perfectly - and lowers it again after a moment
+		/// Sets the training dummy a PC viking spars with, whose blows it blocks the way it does an enemy's, when it has
+		/// no enemy
+		/// </summary>
+		/// <param name="target">The dummy, set here, or left null</param>
+		partial void SparringTarget(ref Character target);
+
+		/// <summary>
+		/// Raises the viking's shield against an enemy's attack it sees starting - or a training dummy's it spars with
+		/// (see SparringTarget) - more often and closer to the moment of the hit the more skilled it is, but never every
+		/// time or perfectly - and lowers it again after a moment
 		/// </summary>
 		private void UpdateBlock()
 		{
@@ -41,6 +49,10 @@ namespace Kriona.Vikings
 				StopBlocking();
 			}
 			Character enemy = ai.m_targetCreature;
+			if (enemy == null)
+			{
+				SparringTarget(ref enemy);
+			}
 			bool attacking = (enemy != null && enemy.InAttack() && Vector3.Distance(enemy.transform.position, transform.position) <= ReactRange(enemy));
 			if (attacking && !enemyWasAttacking && blockAt < 0f && blockUntil < 0f && !humanoid.InAttack())
 			{

@@ -10,13 +10,13 @@ namespace VikingVillages
 	internal partial class VillageLife
 	{
 		/// <summary>
-		/// Checks whether the viking is waiting for a corpse to rise, aiming at a bird or prey, or ready for a raid on its
-		/// village, which keeps its weapon drawn
+		/// Checks whether the viking is waiting for a corpse to rise, aiming at a bird or prey, ready for a raid on its
+		/// village or sparring with a training dummy, which keeps its weapon drawn
 		/// </summary>
 		/// <returns>True while it is</returns>
 		public bool IsWary()
 		{
-			return(waitingFor != ZDOID.None || aimingBow || RaidReady());
+			return(waitingFor != ZDOID.None || aimingBow || RaidReady() || sparring != null);
 		}
 
 		/// <summary>

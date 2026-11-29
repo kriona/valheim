@@ -121,7 +121,8 @@ namespace VikingVillages
 		/// <param name="attacker">Who hurt them, or null</param>
 		public static void OnHurt(Character victim, Character attacker)
 		{
-			if (victim == null || attacker == null || ZRoutedRpc.instance == null || !ServerCheck.Active)
+			// A training dummy swinging back at whoever spars with it calls nobody
+			if (victim == null || attacker == null || ZRoutedRpc.instance == null || !ServerCheck.Active || VillageTraining.IsDummy(attacker))
 			{
 				return;
 			}
@@ -145,7 +146,7 @@ namespace VikingVillages
 		/// <param name="attacker">Who hit it, or null</param>
 		public static void OnPieceHit(WearNTear piece, Character attacker)
 		{
-			if (piece == null || attacker == null || attacker.IsDead() || ZRoutedRpc.instance == null || !ServerCheck.Active)
+			if (piece == null || attacker == null || attacker.IsDead() || ZRoutedRpc.instance == null || !ServerCheck.Active || VillageTraining.IsDummy(attacker))
 			{
 				return;
 			}

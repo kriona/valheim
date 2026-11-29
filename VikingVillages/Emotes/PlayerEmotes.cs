@@ -423,14 +423,14 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a creature is one the vikings would fight for a player - against them, not a player, a tamed
-		/// creature or a viking
+		/// creature, a viking or a village's training dummy, which players can hit but the vikings only spar with
 		/// </summary>
 		/// <param name="player">The player</param>
 		/// <param name="other">The creature</param>
 		/// <returns>True when it is</returns>
 		private static bool IsFoe(Player player, Character other)
 		{
-			return(other != null && !other.IsDead() && !other.IsPlayer() && !other.IsTamed() && !VikingCore.IsLivingViking(other) && BaseAI.IsEnemy(player, other));
+			return(other != null && !other.IsDead() && !other.IsPlayer() && !other.IsTamed() && !VikingCore.IsLivingViking(other) && !VillageTraining.IsDummy(other) && BaseAI.IsEnemy(player, other));
 		}
 
 		/// <summary>

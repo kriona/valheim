@@ -109,6 +109,12 @@ namespace VikingVillages
 		private static readonly int SmeltingKey = "kriona.VikingVillages.vikingSmelting".GetStableHashCode();
 
 		/// <summary>
+		/// On a PC viking, until when in ZNet time ticks it's training on the village's dummy, so only one viking trains
+		/// at a time (see TrainJob)
+		/// </summary>
+		private static readonly int TrainingKey = "kriona.VikingVillages.vikingTraining".GetStableHashCode();
+
+		/// <summary>
 		/// For each job only a few vikings do at once, how many of the village's vikings it takes for one more to do it
 		/// - a village of 4 or fewer has one stocking the chests, one of 5-8 two, and so on
 		/// </summary>
@@ -125,7 +131,9 @@ namespace VikingVillages
 			{ ArmingKey, int.MaxValue },
 			{ LumberKey, int.MaxValue },
 			{ UpgradingKey, int.MaxValue },
-			{ SmeltingKey, int.MaxValue }
+			{ SmeltingKey, int.MaxValue },
+			// One trains on the village's dummy at a time
+			{ TrainingKey, int.MaxValue }
 		};
 
 		/// <summary>
@@ -2170,6 +2178,11 @@ namespace VikingVillages
 				return(true);
 			}
 			LeashTarget();
+			// A training dummy is only ever sparred with on the job (see TrainJob), never fought
+			if (VillageTraining.IsDummy(ai.m_targetCreature))
+			{
+				ai.m_targetCreature = null;
+			}
 			if (UpdateSwimAshore(dt, ai.m_targetCreature))
 			{
 				return(true);

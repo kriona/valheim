@@ -81,6 +81,13 @@ Everything Viking Villages does, in full. The [README](README.md) has the short 
 - The barrels are village chests like any other, and the village's starting stack each of wood, stone and resin goes in them, leaving its food and tools in the chests in its houses (see [Furnishing](#furnishing))
 - Each barrel is one of the village's own pieces, but it takes a barrel hoop to build back as well as its wood. A Viking takes the hoop from the chests before building one back, and a destroyed barrel stays down while the village has none. Short of hoops, the village buys them from Haldor, 3 at a time - going for coins first, on the quest that brings the most home that it can go on, when it can't pay for them (see [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked) in QUESTS.md)
 
+### Training
+
+- Half the villages from the Black Forest on are laid out with a training circle as their paths are laid: a circle 3.5 meters in radius, on open ground 12 to 40 meters from the farm's middle and clear of the fire, flattened and painted as path, with a path of its own joining it to the village's paths. The game's training dummy stands on the far side of it from where its path comes in, facing in. A village you started gets none
+- The dummy only spars with whoever hit it in the last 10 seconds, swinging back at them with its feeble blows - you included. You can always hit it, but no Viking or monster takes it for an enemy, nobody comes running when it hits back, and it never keeps the village from setting out on a quest or counts toward a raid
+- PC Vikings train on it in their free time, one at a time, raising the skill of the weapon they fight with and their Blocking (see [Train](JOBS.md#train) in JOBS.md)
+- Destroyed, it's built back where it stood like the village's pieces, for 10 wood (see [Rebuild the Village](JOBS.md#rebuild-the-village) in JOBS.md)
+
 ### Taking the Vikings' Carts and Boats
 
 - The Vikings' carts and boats are a village's cart, a merchant's cart, a traveling Viking's cart, the boats Vikings sail across the sea, a village's moored boat and any boat Vikings leave for a village - any ship no player built

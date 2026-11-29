@@ -1755,14 +1755,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a creature is hostile to a village - alive, and not a player, tamed, an animal, a PC viking
-		/// or one of the dvergr
+		/// Checks whether a creature is hostile to a village - alive, and not a player, tamed, an animal, a PC viking,
+		/// one of the dvergr or a village's training dummy (see VillageTraining)
 		/// </summary>
 		/// <param name="character">The creature</param>
 		/// <returns>True when it is</returns>
 		private static bool IsHostile(Character character)
 		{
-			if (character == null || character.IsDead() || character.IsPlayer() || character.IsTamed())
+			if (character == null || character.IsDead() || character.IsPlayer() || character.IsTamed() || VillageTraining.IsDummy(character))
 			{
 				return(false);
 			}
