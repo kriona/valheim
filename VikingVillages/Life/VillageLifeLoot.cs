@@ -23,6 +23,79 @@ namespace VikingVillages
 		private float nextGrab;
 
 		/// <summary>
+		/// How long after a kill a viking picks up the loot it comes near the way a player's autopickup does, in seconds,
+		/// and, the same as Player.AutoPickup, how fast it pulls an item in, in meters a second, and how near the item has
+		/// to come before it's picked up, in meters
+		/// </summary>
+		internal const float KillPickupTime = 10f;
+		private const float PullSpeed = 15f;
+		private const float PickupNear = 0.3f;
+
+		/// <summary>
+		/// For KillPickupTime after a kill, has the viking pick up loot within GrabRange of it the way Player.AutoPickup
+		/// does for a player - pulling each item it wants and has room for toward its middle at PullSpeed and picking it
+		/// up once it's within PickupNear, as loot it carries, which it puts away later (see FindLootWork) - fighting or
+		/// not, anywhere, on its owner. An item another viking is after, set out as a piece, a fish, one a viking dropped
+		/// outside the village, feed for the hens, one stuck in tar or one that doesn't pick itself up for a player is
+		/// left alone, and another game's item is asked for and pulled in once it's this client's
+		/// </summary>
+		/// <param name="dt">Seconds since the AI's last update</param>
+		private void UpdateKillPickup(float dt)
+		{
+			if (killAt < 0f || Time.time - killAt >= KillPickupTime || nview == null || !nview.IsValid() || !nview.IsOwner() || village == null)
+			{
+				return;
+			}
+			if (attachPoint != null || inBed || body.IsEncumbered())
+			{
+				return;
+			}
+			Vector3 middle = transform.position + Vector3.up;
+			List<Container> chests = null;
+			foreach (ItemDrop drop in LoadedDrops())
+			{
+				ZNetView view = ((drop != null) ? drop.m_nview : null);
+				// What's still flying or settling is taken too, as a player's autopickup takes it, unlike loot lying about (see
+				// IsLoot)
+				if (view == null || !view.IsValid() || Vector3.Distance(drop.transform.position, middle) > GrabRange || !drop.m_autoPickup || !IsKillDrop(view) || view.GetZDO().GetBool(FeedKey))
+				{
+					continue;
+				}
+				ZDOID id = view.GetZDO().m_uid;
+				if (workClaims.TryGetValue(id, out VillageLife holder) && holder != this && holder != null && holder.job != null)
+				{
+					continue;
+				}
+				if (chests == null)
+				{
+					chests = UsableChests();
+				}
+				if (CarryRoom(drop.m_itemData, CarryLoot) <= 0 || !WantsLoot(drop.m_itemData, chests, true))
+				{
+					continue;
+				}
+				if (!OwnItem(view))
+				{
+					RequestItem(view);
+					continue;
+				}
+				if (drop.InTar())
+				{
+					continue;
+				}
+				if (Vector3.Distance(drop.transform.position, middle) < PickupNear)
+				{
+					if (PickUpDrop(view))
+					{
+						TakeUpGear();
+					}
+					continue;
+				}
+				drop.transform.position += Vector3.Normalize(middle - drop.transform.position) * PullSpeed * dt;
+			}
+		}
+
+		/// <summary>
 		/// Has a viking going about its job grab loot it passes - within GrabRange of it, lying in or near the village,
 		/// that no other viking is after and that it wants and has room for (see WantsLoot) - picking it up at once as
 		/// loot it carries, which it puts away later (see FindLootWork), every GrabInterval seconds on its owner. Not

@@ -2243,6 +2243,7 @@ namespace VikingVillages
 			target = ai.m_targetCreature;
 			NoteFought(target);
 			NoteNightFight(target);
+			UpdateKillPickup(dt);
 			if (target != null)
 			{
 				lastFightAt = Time.time;

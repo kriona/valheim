@@ -458,6 +458,8 @@ Every 15 seconds, by day, they look at the village's cauldron - usable the way i
 
 For 45 seconds after an enemy they fought dies, a Viking who isn't below three quarters of their health or carrying more than they can picks up what it dropped within 8 meters of where it died - however far from the village - when the village has a chest for it and no enemy is within 50 meters, then whatever else they can carry within 15 meters. This comes first, before any job, the night watch included, and goes on through dusk and night.
 
+For the first 10 seconds after a kill, they also pick up loot the way your autopickup does - anything within 2 meters of them that drops from a kill and picks itself up for you, that they'd pick up and have room for and no other Viking is after, pulled in toward them and taken once it reaches them, still fighting or not, anywhere. Not while they're seated, in bed or carrying more than they can.
+
 ### Put Away What a Quest Brought Home
 
 Back from a quest, they put away what they found, the food and potions they didn't use and the tool they took, before anything else - even at night. By day, raw meat goes to a lit cooking station with room first. A Dverger circlet they brought home for themselves, they wear.
