@@ -12,7 +12,8 @@ namespace VikingVillages
 	/// the game's inventory window beside the player's, the way a chest opens - with a cell for every slot of every
 	/// chest, each stack in a cell of its own just as it lies in its chest, followed by the empty slots, and an arrow
 	/// over the chest that holds the stack the player points at, pinned to the screen's edge for a chest that's off
-	/// screen. It's to look at only - nothing can be taken out or put in (see VillageStockPatches)
+	/// screen, and with Chest Peek installed, a list of what it holds beside it (see VillageStockSummary). It's to look
+	/// at only - nothing can be taken out or put in (see VillageStockPatches)
 	/// </summary>
 	/// <remarks>
 	/// The window shows a chest's inventory, so the stock is handed to it through a chest that's never woken, holding
@@ -209,6 +210,7 @@ namespace VikingVillages
 				stock.m_inventory.Add(items[i]);
 			}
 			stock.Changed();
+			VillageStockSummary.Show(stock, InventoryGui.instance);
 		}
 
 		/// <summary>
@@ -362,6 +364,7 @@ namespace VikingVillages
 				Gather();
 			}
 			HideWeight(gui, true);
+			VillageStockSummary.Place(gui);
 			PointAt(Hovered(gui), gui);
 		}
 
@@ -637,12 +640,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Hides the arrows, shows the window's weight tab and hidden cells again and takes the chest and its stock away
+		/// Hides the arrows and the list beside the window, shows the window's weight tab and hidden cells again and takes
+		/// the chest and its stock away
 		/// </summary>
 		private static void Close()
 		{
 			PointAt(null, null);
 			HideWeight(null, false);
+			VillageStockSummary.Hide();
 			ShowExtraCells();
 			if (proxy != null)
 			{

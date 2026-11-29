@@ -118,6 +118,7 @@ Now and then a merchant comes to a village in the morning with a guard who pulls
 
 Viking Villages works on its own, and knows about these mods when they're installed:
 
+- **Chest Peek** ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/ChestPeek/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/4341)) - a village's stock, opened at its fire, has a list beside it of how much of each item its chests hold, the way Chest Peek lists a chest's (see [Village Stock](LOGIC.md#village-stock))
 - **Clock Mod** ([Nexus Mods](https://www.nexusmods.com/valheim/mods/85)) - the name of the village you're in takes the clock's spot at the top of the screen, and the clock moves down under it until you leave (see [Village Names](LOGIC.md#village-names))
 - **Creature Marker** ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/CreatureMarker/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/4342)) - it knows about the Vikings: their markers show the job under their name, leave the name out while a Viking's speech bubble shows it, and color a traveling Viking's animal as theirs rather than yours
 - **Flight of the Valkyrie** ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/FlightOfTheValkyrie/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5080)) - travelers from the Mistlands sometimes fly in on a valkyrie, who roosts on the village's roofs and stays on with the village once her traveler dies, and the Vikings shout as one flies over them (see [With Flight of the Valkyrie](LOGIC.md#with-flight-of-the-valkyrie))

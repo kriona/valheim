@@ -187,6 +187,7 @@ Everything Viking Villages does, in full. The [README](README.md) has the short 
 ### Village Stock
 
 - Press I while looking at a village's bonfire or campfire to see the village's stock - everything in its chests, the ones its Vikings use, in one place beside your inventory, the way a chest opens - a slot for every slot of every chest, each stack as it lies in its chest, sorted by kind, with the empty slots after them, so you can see how much room the village has left. It's to look at only: nothing can be taken out or put in, and it shows no weight. Point at a stack and a gold arrow shows over the chest it's in, with the item's name and how many of it that chest holds over the arrow - pinned to the edge of the stock's window, pointing in, for a chest the window hides, and to the edge of the screen for one that's out of sight. It keeps up as the Vikings move things about, and closes when you press I again or walk away from the fire
+- With Chest Peek installed, a list stands to the right of the stock's window, its top level with the window's, the way Chest Peek lists a chest's contents: a line for each item with how many the chests hold between them, stacks of the same item added together, sorted by name, in the font of the game's hover text, on a see-through black panel. It runs down to just above the key hints at the bottom of the screen, then on in more columns to the right, and only once there's no room for another column does its last line say how many more items there are
 
 ### Village Chests
 
