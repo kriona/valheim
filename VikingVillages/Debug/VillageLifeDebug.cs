@@ -11,7 +11,7 @@ namespace VikingVillages
 	{
 		/// <summary>
 		/// Describes the viking's village life for the debug hover text - its village and home, what it's doing, its
-		/// bedtime at night once it's picked, what has it on edge, and the loot lying around the village
+		/// bedtime at night once it's picked, its personality, what has it on edge, and the loot lying around the village
 		/// </summary>
 		/// <remarks>
 		/// Its job is only known on the client that owns it, which runs its life
@@ -57,6 +57,7 @@ namespace VikingVillages
 			text.Append("Eaten: " + body.Food.Describe() + "\n");
 			text.Append("Rest: " + body.Rest.Describe() + "\n");
 			text.Append("Powers: " + body.Powers.Describe() + "\n");
+			text.Append("Personality: " + DescribePersonality() + "\n");
 			List<string> flags = new List<string>();
 			if (IsWatch())
 			{
@@ -108,6 +109,21 @@ namespace VikingVillages
 			}
 			text.Append(DebugLoot());
 			return(text.ToString());
+		}
+
+		/// <summary>
+		/// Describes what sets the viking apart from the rest of its village, for the debug hover text - whether it's the
+		/// village's joker (see VillageJoker)
+		/// </summary>
+		/// <returns>Its traits, or "none"</returns>
+		private string DescribePersonality()
+		{
+			List<string> traits = new List<string>();
+			if (VillageJoker.IsJoker(humanoid))
+			{
+				traits.Add("the village's joker, telling puns in half the talks it starts");
+			}
+			return(((traits.Count > 0) ? string.Join(", ", traits) : "none"));
 		}
 
 		/// <summary>

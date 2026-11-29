@@ -136,11 +136,17 @@ namespace VikingVillages
 	public static class VikingInventoryButtonsPatch
 	{
 		/// <summary>
-		/// Hides or shows the buttons as the window shows a viking's inventory or the village's stock or not
+		/// Hides or shows the buttons as the window shows a viking's inventory or the village's stock or not - leaving
+		/// them as they are while it shows no container, since the game lets go of the container as the window closes
+		/// but keeps its panel showing while it fades out
 		/// </summary>
 		/// <param name="__instance">The game's inventory window</param>
 		private static void Postfix(InventoryGui __instance)
 		{
+			if (__instance.m_currentContainer == null)
+			{
+				return;
+			}
 			bool shown = !(VikingInventory.Showing(__instance) || VillageStock.Showing(__instance));
 			Show(__instance.m_takeAllButton, shown);
 			Show(__instance.m_stackAllButton, shown);
