@@ -51,7 +51,7 @@ This mod is BEEFY, so I expect there to be bugs. If you have a GitHub account, p
 - They gang up on monsters too tough for one of them, luring and shooting them until enough have gathered to charge, and leave roots to the archers (see [Tough Monsters and Roots](LOGIC.md#tough-monsters-and-roots))
 - They keep out of flames and off deadly drops, open doors, jump fences, keep off roofs and get themselves unstuck (see [Hazards](LOGIC.md#hazards) and [Getting Around](LOGIC.md#getting-around))
 - They carry torches at night, get wet and cold like you, eat and rest to heal, gather at the fire at dusk, sleep in their beds and keep a night watch (see [Torches and Circlets](LOGIC.md#torches-and-circlets), [Weather](LOGIC.md#weather), [Eating](LOGIC.md#eating) and [Dusk and Night](LOGIC.md#dusk-and-night))
-- Around the fire each evening, one of them tells a story - a Norse myth or a tale of their own - while the rest hush to listen, and then say what they made of it (see [Tell a Story](JOBS.md#tell-a-story))
+- Around the fire each evening, one of them tells a story - a Norse myth, a tale of the game's world or one of their own - while the rest hush to listen, and then say what they made of it (see [Tell a Story](JOBS.md#tell-a-story))
 - They form up around the fire when a raid comes, and mourn their dead (see [Raids](LOGIC.md#raids) and [The Dead](LOGIC.md#the-dead))
 - They use the forsaken powers they know, get yours when you use one near them, and teach them to each other (see [Forsaken Powers](LOGIC.md#forsaken-powers))
 - Each biome changes how they get by - they keep off the Ashlands' lava, see only a little way in the Mistlands' mist, warm up by the fire in the Mountains' frost and hunt in parties from the Plains on (see [By Biome](LOGIC.md#by-biome))

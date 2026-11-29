@@ -1,12 +1,14 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
 namespace VikingVillages
 {
 	/// <summary>
-	/// The stories a viking tells at its village's fire - Norse myths, the game's own lore and tales of its own - each a
-	/// few lines it says in turn, with the comments those listening say once it's over, and the lines said around one
-	/// (see FiresideSpeech.TryStory). A story about the teller's own adventures, and a comment about fighting, is in
+	/// The stories a viking tells at its village's fire - Norse myths, the game's own lore, tales of its own, a few nods
+	/// to the films' Thor and Loki and, in a village named Arendelle, the tales of Frozen - each a few lines it says in
+	/// turn, with the comments those listening say once it's over, and the lines said around one (see
+	/// FiresideSpeech.TryStory). A story about the teller's own adventures, and a comment about fighting, is in
 	/// NPCSpeech.PCOnlyLines by its first line, so NPC vikings never tell or say it
 	/// </summary>
 	/// <remarks>
@@ -15,26 +17,57 @@ namespace VikingVillages
 	internal static class FiresideStories
 	{
 		/// <summary>
-		/// A story - its lines, said in turn by the one telling it, the comments of its own those listening say once it's
-		/// over, and those said in their place at a fire in the swamp, by the comment each replaces, or null
+		/// One way of telling a story - its lines, said in turn by the one telling it, the comments of its own those
+		/// listening say once it's over, and whether the GeneralComments fit it, which they don't for one told by the
+		/// one it happened to
+		/// </summary>
+		internal sealed class Telling
+		{
+			public readonly string[] Lines;
+			public readonly string[] Comments;
+			public readonly bool General;
+
+			/// <summary>
+			/// Makes a telling
+			/// </summary>
+			/// <param name="lines">Its lines, in turn</param>
+			/// <param name="comments">The comments of its own</param>
+			/// <param name="general">Whether the GeneralComments fit it</param>
+			public Telling(string[] lines, string[] comments, bool general)
+			{
+				Lines = lines;
+				Comments = comments;
+				General = general;
+			}
+		}
+
+		/// <summary>
+		/// A story - its lines and comments as anyone tells it, and optionally the village it's only told in, the first
+		/// names of the vikings named after those in it, who tell it only in their own words and comment on it only as
+		/// themselves (see InvolvedComments), those own words by first name, a comment one of them always says, by first
+		/// name, and the comments said in place of the story's own at a fire in the swamp, by the comment each replaces
 		/// </summary>
 		internal sealed class Story
 		{
 			public readonly string[] Lines;
 			public readonly string[] Comments;
-			public readonly Dictionary<string, string> InSwamp;
+			public readonly Telling Told;
+			public string Village;
+			public string[] Involved = NoNames;
+			public Dictionary<string, Telling> Tellings;
+			public Dictionary<string, string> Namesakes;
+			public Dictionary<string, string> InSwamp;
 
 			/// <summary>
 			/// Makes a story
 			/// </summary>
-			/// <param name="lines">Its lines, in turn</param>
+			/// <param name="lines">Its lines, in turn, as anyone tells it</param>
 			/// <param name="comments">The comments of its own</param>
-			/// <param name="inSwamp">The comments said in their place in the swamp, by the comment each replaces, or null</param>
-			public Story(string[] lines, string[] comments, Dictionary<string, string> inSwamp = null)
+			public Story(string[] lines, string[] comments)
 			{
 				Lines = lines;
 				Comments = comments;
-				InSwamp = inSwamp;
+				Told = new Telling(lines, comments, true);
 			}
 		}
 
@@ -53,6 +86,27 @@ namespace VikingVillages
 		/// </summary>
 		private const string VillageToken = "{village}";
 		private const string NoVillageName = "this village";
+
+		/// <summary>
+		/// The village the Frozen stories are told in, and the first names of the vikings named after its folk
+		/// </summary>
+		private const string Arendelle = "Arendelle";
+		private const string Elsa = "Elsa";
+		private const string Anna = "Anna";
+		private const string Kristoff = "Kristoff";
+		private const string Olaf = "Olaf";
+		private const string Hans = "Hans";
+
+		/// <summary>
+		/// What a viking named Hans or Olaf always says once a Frozen story about the one they share a name with is over
+		/// </summary>
+		private const string DifferentHans = "That wasn't me, that was a different Hans.";
+		private const string DifferentOlaf = "Must be a different Olaf.";
+
+		/// <summary>
+		/// No names, or comments
+		/// </summary>
+		private static readonly string[] NoNames = new string[0];
 
 		/// <summary>
 		/// Every story
@@ -107,8 +161,10 @@ namespace VikingVillages
 				"Her brother opened it. There she stood, green and dripping.",
 				"'I found the iron,' she said, and held out a rusty scrap.",
 				"Then she walked back into the fog. In the morning the scrap was still wet."
-			}, new[] { "Why would you tell that one at night?", "I'm not going near the swamp again.", "Did anyone check if the iron was any good?" },
-			new Dictionary<string, string> { { "I'm not going near the swamp again.", "And here we are, living right in the middle of it." } }),
+			}, new[] { "Why would you tell that one at night?", "I'm not going near the swamp again.", "Did anyone check if the iron was any good?" })
+			{
+				InSwamp = new Dictionary<string, string> { { "I'm not going near the swamp again.", "And here we are, living right in the middle of it." } }
+			},
 			new Story(new[]
 			{
 				"Have you ever wondered where Haldor gets his wares?",
@@ -116,7 +172,7 @@ namespace VikingVillages
 				"And then he just sat there. All night.",
 				"In the morning his sacks were full, and he hadn't moved.",
 				"I asked him how. He sold me a fishing rod and wouldn't say."
-			}, new[] { "I bought that same rod.", "He never blinks, either. Have you noticed?", "Some things are better left unknown." }),
+			}, new[] { "I bought that same rod.", "He never blinks, either. Have you noticed?", "Some things are better left unknown.", "Ask his lox, Halstein. It sees everything." }),
 			new Story(new[]
 			{
 				"Fine. I'll tell the one about the boar.",
@@ -241,17 +297,17 @@ namespace VikingVillages
 			}, new[] { "Poor Tyr.", "I'd have let someone else volunteer.", "A ribbon? I'd have laughed at it." }),
 			new Story(new[]
 			{
-				"Two dwarves once brewed a mead from honey and the blood of the wisest man who ever lived.",
+				"Two dwarves once brewed mead from honey and the blood of Kvasir, the wisest of men.",
 				"One sip made you a poet. A giant named Suttung took it from them and hid it in a mountain.",
 				"Oden had a hole bored through the rock and slithered in as a snake.",
-				"Three nights he charmed the giant's daughter, and got three sips. He drank every drop.",
+				"Three nights he charmed the giant's daughter Gunnlod for three sips. He drank every drop.",
 				"He flew home as an eagle with Suttung right behind, and spat it all into the gods' jars.",
 				"A little came out the other end on the way. That's where bad poets get theirs."
 			}, new[] { "That explains a lot of the songs I've heard.", "Which end did yours come from?", "Three sips, every drop. What a mouth." }),
 			new Story(new[]
 			{
 				"A builder offered to wall Asgard in one winter. His price? Freyja, the sun and the moon.",
-				"Loki talked the gods into it, sure he'd fail. But his stallion hauled twice the stone he did.",
+				"Loki talked the gods into it. But the builder's stallion Svadilfari did twice his work.",
 				"Three days before summer it was nearly done, and the gods told Loki to fix it, or else.",
 				"So Loki became a mare and pranced past the stallion. It chased him all night.",
 				"No horse, no wall. And months later, Loki gave birth to a foal with eight legs.",
@@ -346,7 +402,7 @@ namespace VikingVillages
 			{
 				"Freyr once sat in Oden's high seat, which sees all worlds, and spotted the giantess Gerd.",
 				"He fell so hard he couldn't eat, drink or sleep.",
-				"His servant offered to win her, but asked for Freyr's sword, which fights on its own.",
+				"His servant Skirnir offered to win her, but asked for Freyr's sword, which fights on its own.",
 				"Freyr handed it over without a thought. And he got Gerd.",
 				"Later he had to kill a giant with an antler, for want of that sword.",
 				"And at the end of the world, he'll face the fire giant Surtr without it."
@@ -383,11 +439,583 @@ namespace VikingVillages
 				"I drank it and slept like a stone.",
 				"I woke up three days later, in the wrong village.",
 				"Still don't know how I got there. Best sleep of my life, though."
-			}, new[] { "Which village?", "Do you have any left?", "Wet boots. I believe it." })
+			}, new[] { "Which village?", "Do you have any left?", "Wet boots. I believe it." }),
+			new Story(new[]
+			{
+				"Out on the open sea, we found an island no map had on it.",
+				"No trees, no sand. Just rock, covered in barnacles as big as shields.",
+				"We tied up the boat and set to with picks for the chitin.",
+				"Then the island sighed. A long, deep sigh, right under our feet.",
+				"It was a leviathan, and it was sinking. We barely made it back to the boat.",
+				"So if you find an island that breathes, pick fast."
+			}, new[] { "An island that breathes. I'd have jumped.", "Did you at least get the chitin?", "Poor thing just wanted a nap." }),
+			new Story(new[]
+			{
+				"Do you remember how you got here? I do.",
+				"I died back in the old world, and everything went dark.",
+				"Then I woke up flying, carried by a valkyrie high over the trees.",
+				"She flew me all the way here and dropped me on a ring of standing stones.",
+				"No welcome from her, no farewell. The only welcome I got was from a raven."
+			}, new[] { "Mine dropped me face first.", "I don't remember a thing. Lucky me.", "Hugin means well.", "Why did a valkyrie take us to Valheim? Why not the Bifrost?" }),
+			new Story(new[]
+			{
+				"Have you met Hildir? She sells the finest clothes in the land.",
+				"Once she had three chests full of her best things. Thieves took every one.",
+				"One went into a burning tomb in the Black Forest, one into a cave in the mountains.",
+				"And the last went into a tower out on the Plains.",
+				"Her two lox keep her company while she waits for someone to bring her chests home."
+			}, new[] { "I'd fetch them for a new hat.", "Who steals clothes?", "I hope she's got them back by now." }),
+			new Story(new[]
+			{
+				"The Bog Witch doesn't keep a dog or a cat. She keeps a broom.",
+				"Its name is Kvastur, and it gets about all on its own.",
+				"It glows blue in the dark, like a marsh light with bristles.",
+				"I watched it once from behind a tree. I swear it was sweeping her doorstep.",
+				"Then it stopped, turned, and looked right at me. A broom. Looked at me.",
+				"I left. Some friends are best left to their witch."
+			}, new[] { "A broom that walks. I'm never sweeping again.", "Brooms don't have eyes. How did it look at you?", "A witch's best friend, they call it." }),
+			new Story(new[]
+			{
+				"In the Black Forest lives a tree older than all the others.",
+				"They call it the Elder, the Old Man of the Forest. The greydwarfs serve it.",
+				"Get too close, and its roots tear up out of the ground at you.",
+				"They say it only wakes when someone offers ancient seeds at its altar.",
+				"Me, I leave the old trees alone. You never know which ones are listening."
+			}, new[] { "I'll never sit under a fir tree again.", "Greydwarfs serve it? That explains a lot.", "Trees that listen. I don't like that." }),
+			new Story(new[]
+			{
+				"Deep in the swamp, where the water's thickest, something big lives.",
+				"Bonemass. A great heap of black muck and old bones, all moving as one.",
+				"It breathes poison, and calls things up out of the muck to fight for it.",
+				"Swords and arrows barely touch it. You need a club.",
+				"So if you go, take a club and a strong stomach."
+			}, new[] { "And something for your nose.", "I'll stay right here, thanks.", "Rotten things. Of course it's the swamp." }),
+			new Story(new[]
+			{
+				"Up on the highest peaks lives the mother of all drakes.",
+				"Moder, they call her. It means mother, and her breath is pure frost.",
+				"They say every drake in the mountains is one of her children.",
+				"She only comes down when someone lays her stolen eggs on her altar.",
+				"Can you blame her for being angry? I would be."
+			}, new[] { "I'd be angry too.", "Who steals a dragon's eggs?", "Remind me never to go egg hunting." }),
+			new Story(new[]
+			{
+				"Out on the Plains lies what's left of a king called Yagluth.",
+				"He was the great sorcerer of the fulings, the only one who wouldn't bend to Oden.",
+				"So Oden tore him in half and threw him here. His crown's long gone.",
+				"They say his soul was split up among the fulings, and it's in their totems still.",
+				"Lay their totems on his altar, and the top half of him comes crawling back.",
+				"Some kings should stay buried."
+			}, new[] { "Half a king is still too much king.", "No legs, no crown, and still angry.", "The fulings can keep him." }),
+			new Story(new[]
+			{
+				"Deep under the Mistlands, in an old Dvergr fortress, the seekers have a queen.",
+				"They say she's the mother of them all.",
+				"The Dvergr shut her in behind a great door, and scattered the key.",
+				"And they left a warning: leave her be.",
+				"Me, I'd leave that door shut."
+			}, new[] { "A door that's sealed is sealed for a reason.", "Seekers have mothers? I didn't want to know that.", "I'd like a look, just a small one." }),
+			new Story(new[]
+			{
+				"Far to the south, in the burning lands, lives a great green dragon.",
+				"Fader, they call him. It means father.",
+				"They say he was noble and proud once, until madness took him.",
+				"Now he breathes fire, and calls burning rocks down out of the sky.",
+				"He can't stand the sound of bells. Ring them at his altar, and he comes.",
+				"Moder on the mountain is scary enough. I'm not meeting the father."
+			}, new[] { "I'd rather meet Moder, and I don't want to meet Moder.", "Remind me never to ring a bell down there.", "Even dragons have fathers." }),
+			new Story(new[]
+			{
+				"There's a sword in the old songs called Dyrnwyn.",
+				"It was broken into three pieces and lost in the burning lands.",
+				"Find all three and bring them to a forge, and it's whole again.",
+				"They say its flames are fed by the memories of old warriors.",
+				"I'd settle for a sword that doesn't rust."
+			}, new[] { "A sword that burns. Don't sheathe it in anything you like.", "Three pieces. Someone wanted it lost.", "Mine rusts if I look at it wrong." }),
+			new Story(new[]
+			{
+				"Have you seen a Himminafl? An atgeir from the Mistlands.",
+				"The name means the strength of heaven.",
+				"Every blow crackles with lightning, like a little piece of Thor.",
+				"I held one once. My hair stood on end.",
+				"I'd hate to hold it in a storm."
+			}, new[] { "Your hair always stands on end.", "Thor wouldn't share.", "Lightning on a stick. What could go wrong?" }),
+			new Story(new[]
+			{
+				"Not everyone who falls in battle goes to Valhalla, you know.",
+				"Freyja chooses half of the fallen. Only the other half go to Oden.",
+				"She takes hers to Fólkvangr, the field of the host, where her great hall stands.",
+				"In Valhalla they fight every day. Nobody says what they do in Fólkvangr.",
+				"I like to think it's quieter. So if you fall, don't be surprised if it's Freyja who comes."
+			}, new[] { "Quieter sounds good to me.", "Does she pour better mead than Oden?", "I'd go wherever there's a seat by the fire." }),
+			new Story(new[]
+			{
+				"Heimdall keeps watch at the end of the rainbow bridge into Asgard.",
+				"He needs less sleep than a bird, and sees a hundred leagues, by night as well as day.",
+				"He can hear the grass grow, and the wool growing on a sheep's back.",
+				"When the end of the world comes, he'll blow his horn, and every god will hear it.",
+				"So mind what you whisper. Somebody's always listening."
+			}, new[] { "Imagine hearing the grass grow. I'd never sleep.", "Then he's heard everything I've said about him.", "Sounds like the night watch, only better at it.", "Why did a valkyrie take us to Valheim? Why not the Bifrost?" }),
+			new Story(new[]
+			{
+				"Every morning, Oden sends his two ravens out over the whole world.",
+				"Hugin is thought, and Munin is memory. They come back and tell him everything.",
+				"Oden worries that one day Hugin won't come home.",
+				"But he says he worries more for Munin.",
+				"You can lose a thought and get by. Lose your memories, and what's left of you?"
+			}, new[] { "That explains Hugin's advice, then. He's all thought.", "I lose thoughts all the time.", "Thought I can spare. Memory, not so much." }),
+			new Story(new[]
+			{
+				"At the end of the world, the wolf Fenrir will swallow Oden whole.",
+				"Then his son Vidar, the silent god, will avenge him.",
+				"He'll plant one foot on the wolf's lower jaw, grab the upper, and tear them apart.",
+				"His shoe is made of all the leather scraps folk have ever trimmed off.",
+				"So when you trim leather for new shoes, throw the scraps away. They go to Vidar."
+			}, new[] { "I've been keeping mine for patches.", "The quiet ones are always the strongest.", "Good thing he's got thick soles." }),
+			new Story(new[]
+			{
+				"Oden's son Baldr was killed by his blind brother Hod, who never meant to do it.",
+				"So Oden had another son, Vali, just to avenge him.",
+				"He wouldn't wash his hands or comb his hair until it was done.",
+				"He was one night old when he killed Hod and avenged his brother.",
+				"And I can't get my nephew out of bed before noon."
+			}, new[] { "Poor Hod. It wasn't even his fault.", "One night old? I believe it of a god.", "Not washing his hands, though." }),
+			new Story(new[]
+			{
+				"Do you know where the first people came from?",
+				"Oden and his brothers, Vili and Ve, found two pieces of driftwood by the sea.",
+				"The first gave them breath and life. The second gave them wits and movement.",
+				"And the third gave them faces, speech, hearing and sight.",
+				"They named the woman Embla and the man Ask. Every one of us comes from them.",
+				"So be kind to driftwood. It might be family."
+			}, new[] { "That explains my uncle. Pure driftwood.", "I'll never burn driftwood again.", "Which of us got the most wits, I wonder." }),
+			new Story(new[]
+			{
+				"When the gods made peace with the Vanir, another family of gods, they traded hostages.",
+				"The gods sent tall, handsome Hoenir, with wise Mimir to give him advice.",
+				"The Vanir made Hoenir a chief. Without Mimir, all he'd say was, 'Let others decide.'",
+				"The Vanir felt cheated. So they cut off Mimir's head and sent it back.",
+				"Oden kept the head alive with herbs and spells, and it still gives him advice."
+			}, new[] { "Let others decide. I know a few like that.", "A talking head. Handy, I suppose.", "Poor Mimir did all the work." }),
+			new Story(new[]
+			{
+				"When two families of gods made peace, they all spat into one big bowl.",
+				"From that spit, they made a man named Kvasir, so wise he could answer any question.",
+				"He wandered the world, teaching everyone he met.",
+				"Then two dwarves killed him, and brewed his blood with honey into a mead.",
+				"Whoever drinks it becomes a poet. So every poem is a little bit of Kvasir. And spit."
+			}, new[] { "Spit? That's how you make a wise man?", "I'm never sharing a cup with you again.", "Explains why poets drool." }),
+			new Story(new[]
+			{
+				"Bragi is the god of poetry, and they say runes are carved on his tongue.",
+				"He's married to Idunn, who keeps the apples that keep the gods young.",
+				"At a feast, folk would stand, raise Bragi's cup, and make a promise in front of everyone.",
+				"Whatever you swear over Bragi's cup, you have to keep.",
+				"So be careful what you promise after your third mead."
+			}, new[] { "Too late. I promised to fix the fence.", "I swore I'd never drink again. Once.", "What did you promise last winter?" }),
+			new Story(new[]
+			{
+				"When Oden's son Baldr died, they laid him on his ship to burn.",
+				"His wife Nanna saw it, and her heart broke. She died right there on the shore.",
+				"So they laid her beside him, and the fire took them both.",
+				"Their son Forseti grew up to be the best judge among gods and men.",
+				"Everyone who brings a quarrel to his hall of gold and silver leaves at peace.",
+				"I wish he'd come and settle who gets the warm side of this fire."
+			}, new[] { "Poor Nanna.", "There's no warm side. It's a fire.", "I'd bring him the one about who drank the last mead." }),
+			new Story(new[]
+			{
+				"When the snow's deep, pray to Ull.",
+				"He's a hunting god, the best archer there is, and nobody's faster on skis.",
+				"His mother is Sif, Thor's wife, which makes Thor his stepfather.",
+				"Folk used to swear their oaths on his ring.",
+				"Me, I'd just ask him to teach me to stay upright on skis."
+			}, new[] { "I'd ask him for snow that isn't so wet.", "Thor for a stepfather? Loud house.", "Skis. Planks that throw you down a hill." }),
+			new Story(new[]
+			{
+				"Frigg, Oden's wife, never works alone. She has goddesses to help her.",
+				"Fulla wears a band of gold in her hair, keeps Frigg's box and knows all her secrets.",
+				"Hlin guards anyone Frigg wants kept safe.",
+				"And Gna runs her errands, on a horse that rides through the air and over the sea.",
+				"So if you need help, ask for it. Even a goddess does."
+			}, new[] { "I'd like a horse like Gna's.", "Who keeps your secrets, then?", "Goddesses with helpers. And I can't get anyone to fetch water." }),
+			new Story(new[]
+			{
+				"If you're ever badly hurt, pray to Eir. She's the best healer among the gods.",
+				"And if you need good sense, pray to Snotra, the wisest and gentlest of the goddesses.",
+				"They say that's why a wise woman or man is called snotr, after her.",
+				"With a cut on your arm and a fool's idea in your head, you'd want them both."
+			}, new[] { "I'd want Eir after a day in the swamp.", "Snotr. I'll start calling you that.", "I could use Snotra most days." }),
+			new Story(new[]
+			{
+				"Oden has a favorite place to drink, and it isn't Valhalla.",
+				"It's Sokkvabekk, where cool waves flow all around.",
+				"There he and the goddess Saga drink from golden cups, every single day.",
+				"Nobody knows what they talk about.",
+				"My guess? They tell each other stories. Like we're doing."
+			}, new[] { "Every day? I'd like that job.", "Golden cups. Ours are wooden.", "Then I'll drink to Saga." }),
+			new Story(new[]
+			{
+				"A traveling woman once pleased King Gylfi so well, he made her a promise.",
+				"She could have as much land as four oxen could plow in a day and a night.",
+				"But she was the goddess Gefjon, and her four oxen were her own sons, by a giant.",
+				"They plowed so deep they cut a whole piece of land free, and dragged it out to sea.",
+				"That's how a whole island was made. And the hole they left filled up into a lake.",
+				"So before you promise a stranger anything, ask who her children are."
+			}, new[] { "Her sons were oxen? I have questions.", "That's what I call a hard day's plowing.", "Gylfi should have thought that through." }),
+			new Story(new[]
+			{
+				"Nott, the Night, had three children. You know two of them.",
+				"Her daughter is Jord, the Earth herself, and her son Dagr is the Day.",
+				"And Jord is Thor's mother.",
+				"So Thor's grandmother is the Night.",
+				"Next time the dark scares you, remember whose family it is."
+			}, new[] { "So the dark is Thor's granny. That helps, actually.", "I'm still not going out at night.", "Big family." }),
+			new Story(new[]
+			{
+				"There was once a man so proud of his children he named them after the sun and the moon.",
+				"His daughter he called Sol, the sun, and his son Mani, the moon.",
+				"The gods didn't like that one bit.",
+				"So they took the two of them up to the sky, to drive the real sun and moon.",
+				"They've been at it ever since, with the wolves right behind them.",
+				"So be careful what you name your children."
+			}, new[] { "I named my goat after Thor. Should I worry?", "Proud fathers. Some things never change.", "At least they got a good view." }),
+			new Story(new[]
+			{
+				"Aegir, the giant of the sea, once threw a feast for all the gods in his hall.",
+				"No fires in there. The hall was lit by shining gold.",
+				"Loki killed one of Aegir's servants and was thrown out. He came back anyway.",
+				"He insulted every god at the table, one by one, and nobody could shut him up.",
+				"Until Thor showed up. Then Loki left in a hurry.",
+				"So if you're going to insult everyone, do it before Thor gets back."
+			}, new[] { "Sounds like my last family feast.", "Gold for light? I'd pocket a piece.", "Loki always knows when to run." }),
+			new Story(new[]
+			{
+				"Never sail without a bit of gold on you.",
+				"Aegir's wife, Ran, casts her net under the waves and gathers up the drowned.",
+				"Her nine daughters are the waves themselves.",
+				"She takes the drowned home to her hall at the bottom of the sea.",
+				"Folk say those who come with gold get a warmer welcome."
+			}, new[] { "I'll keep a coin in my boot.", "Her daughters are the waves? No wonder they're rough.", "I'd rather keep my gold and my breath." }),
+			new Story(new[]
+			{
+				"Loki had three children with a giantess named Angrboda.",
+				"A wolf, a serpent, and a girl, half of her living flesh and half dark as a corpse.",
+				"The gods heard those three would bring them grief, so Oden had them brought to him.",
+				"He threw the serpent into the sea, where it grew until it circled the world.",
+				"He sent the girl, Hel, down to rule the dead. The wolf, Fenrir, the gods raised at home.",
+				"Nobody ever asks what Angrboda thought of all that."
+			}, new[] { "Poor Angrboda.", "So that's where the world serpent came from.", "Three children, and not one easy." }),
+			new Story(new[]
+			{
+				"At the foot of the world tree, beside the well of fate, live three women.",
+				"Urd, Verdandi and Skuld. The Norns.",
+				"Every day they pour water and white clay from the well over the tree, so it doesn't rot.",
+				"And they carve the fate of every child born.",
+				"Some say Urd is what was, Verdandi what is, and Skuld what will be.",
+				"So whatever happens tomorrow, it's already carved. Might as well sleep well."
+			}, new[] { "I'd like a look at mine.", "Then my bad luck isn't my fault.", "I hope they spelled my name right." }),
+			new Story(new[]
+			{
+				"Have you ever noticed how short the handle on Thor's hammer is?",
+				"Two dwarf brothers made it, while Loki, who'd bet his head they'd fail, watched.",
+				"Loki turned into a fly and bit the brother working the bellows, right on the eyelid.",
+				"Blood ran into his eyes, and he let go of the bellows for a moment.",
+				"Just that moment was enough. Mjolnir came out a little short in the handle.",
+				"Thor didn't mind. It still hits just as hard."
+			}, new[] { "A fly. Of course it was Loki.", "I'd have kept pumping.", "Short handle, short temper." }),
+			new Story(new[]
+			{
+				"Thor has two servants, a sister and brother named Roskva and Thjalfi.",
+				"Thjalfi is the fastest runner among men.",
+				"At Utgard, the giant king's hall, he raced a young man named Hugi.",
+				"Three times they ran, and three times Hugi left him far behind.",
+				"Later the giant king told the truth. Hugi was his own thought.",
+				"Nobody outruns a thought. Not even Thjalfi."
+			}, new[] { "I can't even outrun my own thoughts at night.", "I'd like a rematch.", "And what did Roskva do?" }),
+			new Story(new[]
+			{
+				"Loki's died more times than I can count.",
+				"Thor has wept over him, and sworn revenge for him.",
+				"And every time, sooner or later, Loki turns up again, grinning.",
+				"So if anyone tells you Loki's dead, don't start crying just yet."
+			}, new[] { "I'd have stopped crying by the second time.", "Has anyone checked on him lately?", "Sounds like my cousin." }),
+			new Story(new[]
+			{
+				"They say Oden once grew so angry with Thor that he threw him down to the world of men.",
+				"He took Thor's hammer too, and put a spell on it.",
+				"Only someone worthy could ever lift it again.",
+				"Thor found it and pulled with all his might. It wouldn't budge.",
+				"Then he gave up his life to save the folk around him, and the hammer flew back to his hand.",
+				"Being strong never made him worthy. Caring did."
+			}, new[] { "I can barely lift my own hammer.", "Worthy. I'll have to work on that.", "Oden's a hard father." }),
+			new Story(new[]
+			{
+				"When Thor and Loki were boys, Thor loved snakes.",
+				"So one day Loki turned himself into a snake.",
+				"Thor picked him up, delighted.",
+				"Then Loki turned back into himself and stabbed him.",
+				"That's brothers for you."
+			}, new[] { "Was Thor all right?", "My sister did something like that once. With a frog.", "I've never trusted snakes. Now I know why." }),
+			new Story(new[]
+			{
+				"Thor and Loki had a trick for getting past guards.",
+				"Loki would go limp, and Thor would carry him and shout for help.",
+				"When the guards came running, Thor threw Loki straight at them.",
+				"Loki hated it. Said it was beneath him.",
+				"They did it anyway. It worked, too."
+			}, new[] { "I want to try that.", "Who would you throw?", "Poor guards." }),
+			new Story(new[]
+			{
+				"Thor once lost his hammer. Smashed to pieces right in front of him.",
+				"He thought all his strength had gone with it.",
+				"Then, in the middle of a fight, lightning came pouring out of him.",
+				"The hammer never made the thunder. It only helped him aim.",
+				"So when you lose something you lean on, don't give up. You might not need it."
+			}, new[] { "I'd still want the hammer.", "So my axe isn't why I'm good at chopping?", "Lightning pouring out of him. I'd like to see that." }),
+			new Story(new[]
+			{
+				"Thor came to the world of men once, and his new friends took him to a little inn.",
+				"He'd never had their drink before. He tried a cup, and loved it.",
+				"So he smashed the cup on the floor and called for more.",
+				"Everyone stared. His friends had to explain that folk here don't do that.",
+				"Thor meant it as praise. Gods have strange manners."
+			}, new[] { "Don't try that with my cups.", "I'd smash a cup for good mead.", "Did he pay for the cup?" }),
+			new Story(new[]
+			{
+				"Long ago, the queen and king of Arendelle had two daughters, Elsa and Anna.",
+				"Elsa was born with ice in her hands. She could make snow fall indoors.",
+				"One night, playing, she slipped, and struck Anna with her ice.",
+				"The rock trolls saved Anna, but took away her memory of the magic.",
+				"After that, Elsa hid behind a shut door for years, afraid of hurting anyone.",
+				"Anna kept knocking on that door anyway."
+			}, new[] { "I'd have kept knocking too.", "Rock trolls helping? Not like ours.", "Sisters always find their way back." })
+			{
+				Village = Arendelle,
+				Involved = new[] { Elsa, Anna },
+				Tellings = new Dictionary<string, Telling>(StringComparer.OrdinalIgnoreCase)
+				{
+					{
+						Elsa, new Telling(new[]
+						{
+							"When I was little, I could make snow fall indoors. Anna loved it.",
+							"One night we were playing, and I slipped. My ice struck her.",
+							"The rock trolls saved her, but they took away her memory of my magic.",
+							"After that, I hid behind a shut door for years, afraid I'd hurt someone.",
+							"And Anna kept knocking on it anyway."
+						}, new[] { "I'm glad she kept knocking.", "You were only a child, Elsa.", "Sisters always find their way back." }, false)
+					},
+					{
+						Anna, new Telling(new[]
+						{
+							"When we were little, Elsa could make snow fall indoors. It was the best.",
+							"One night we were playing, and she slipped. Her ice hit me.",
+							"The rock trolls saved me, but they made me forget she had magic at all.",
+							"Then she shut herself away behind a door for years. I never knew why.",
+							"I kept knocking anyway. That's what sisters do."
+						}, new[] { "I'd have kept knocking too.", "Years? That's a long time to knock.", "Good thing you're stubborn, Anna." }, false)
+					}
+				}
+			},
+			new Story(new[]
+			{
+				"When Elsa was crowned queen of Arendelle, the whole kingdom came to see.",
+				"But she quarreled with Anna, and her power burst out in front of everyone.",
+				"She fled up the North Mountain and built herself a palace of ice.",
+				"Behind her, summer turned to deep winter, all over Arendelle.",
+				"And she didn't even know she'd done it."
+			}, new[] { "Snow in summer. I'd have fled too.", "A palace of ice. Our builders would weep.", "How do you not notice a whole winter?" })
+			{
+				Village = Arendelle,
+				Involved = new[] { Elsa, Anna },
+				Tellings = new Dictionary<string, Telling>(StringComparer.OrdinalIgnoreCase)
+				{
+					{
+						Elsa, new Telling(new[]
+						{
+							"When I was crowned queen, the whole kingdom came to see.",
+							"Then Anna and I quarreled, and my power burst out in front of everyone.",
+							"I ran up the North Mountain and built myself a palace of ice.",
+							"Behind me, summer turned to deep winter, all over Arendelle.",
+							"And I didn't even know I'd done it."
+						}, new[] { "A palace of ice. Our builders would weep.", "How do you not notice a whole winter?", "I'd have run too." }, false)
+					}
+				}
+			},
+			new Story(new[]
+			{
+				"Anna went up the mountain after her sister Elsa, all alone, dressed for summer.",
+				"She talked an ice seller named Kristoff and his reindeer Sven into taking her.",
+				"On the way they met a snowman who walked and talked. His name was Olaf.",
+				"Elsa had made him, just like the snowman the sisters built as little girls.",
+				"And all he dreamed of was summer.",
+				"A snowman who wants summer. Think about that one."
+			}, new[] { "Does he know what happens to snow in summer?", "I'd take a reindeer over a horse.", "Somebody should tell him." })
+			{
+				Village = Arendelle,
+				Involved = new[] { Anna, Elsa, Kristoff, Olaf },
+				Namesakes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { { Olaf, DifferentOlaf } },
+				Tellings = new Dictionary<string, Telling>(StringComparer.OrdinalIgnoreCase)
+				{
+					{
+						Anna, new Telling(new[]
+						{
+							"When Elsa ran off, I went up the mountain after her, dressed for summer.",
+							"I talked an ice seller named Kristoff and his reindeer Sven into taking me.",
+							"On the way we met a snowman who walked and talked. His name was Olaf.",
+							"Elsa had made him, just like the snowman we built as little girls.",
+							"And all he dreamed of was summer. A snowman. Summer."
+						}, new[] { "Does he know what happens to snow in summer?", "Dressed for summer, up a mountain. Of course you were.", "I'd take a reindeer over a horse." }, false)
+					},
+					{
+						Kristoff, new Telling(new[]
+						{
+							"At a trading post, a girl dressed for summer asked me to take her up the mountain.",
+							"Her sister had frozen the whole kingdom. Bad for selling ice, I can tell you.",
+							"So Sven and I took her. Sven's my reindeer. He's the sensible one.",
+							"On the way we met a snowman who walked and talked. Olaf.",
+							"All he dreamed of was summer. Nobody had the heart to tell him."
+						}, new[] { "Bad for selling ice. Ha!", "The reindeer's the sensible one? I believe it.", "Somebody should tell him." }, false)
+					}
+				}
+			},
+			new Story(new[]
+			{
+				"A prince named Hans came from the Southern Isles for Elsa's crowning.",
+				"He had twelve older brothers, and no hope of a throne at home.",
+				"He won Anna's heart in one evening, and asked her to marry him.",
+				"But when she lay freezing, he left her to die and tried to take Arendelle for himself.",
+				"So before you say yes to anyone, give it longer than a day."
+			}, new[] { "Twelve brothers. I'd want a throne too.", "I knew there was something off about him.", "She should have asked around first." })
+			{
+				Village = Arendelle,
+				Involved = new[] { Anna, Elsa, Hans },
+				Namesakes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { { Hans, DifferentHans } },
+				Tellings = new Dictionary<string, Telling>(StringComparer.OrdinalIgnoreCase)
+				{
+					{
+						Anna, new Telling(new[]
+						{
+							"A prince named Hans came from the Southern Isles for Elsa's crowning.",
+							"He had twelve older brothers, and no hope of a throne at home.",
+							"He won my heart in one evening, and asked me to marry him. I said yes.",
+							"But when I lay freezing, he left me to die and tried to take Arendelle for himself.",
+							"So before you say yes to anyone, give it longer than a day. Trust me."
+						}, new[] { "I'd have punched him.", "Twelve brothers. Should have been a warning.", "One evening, Anna?" }, false)
+					}
+				}
+			},
+			new Story(new[]
+			{
+				"Elsa's ice struck her sister Anna in the heart, and Anna began to freeze.",
+				"The trolls said only true love could save her. Everyone thought that meant a kiss.",
+				"Then Hans, the prince who'd betrayed her, swung his sword at Elsa.",
+				"Anna threw herself in the way, and froze solid.",
+				"Her own love saved her. She thawed, and then Elsa thawed all of Arendelle.",
+				"The best love isn't the kissing kind. It's the kind that steps in front of a sword."
+			}, new[] { "I'd step in front of a sword for my sister.", "Not a kiss? I'm almost disappointed.", "Good riddance to Hans." })
+			{
+				Village = Arendelle,
+				Involved = new[] { Anna, Elsa, Hans },
+				Namesakes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { { Hans, DifferentHans } },
+				Tellings = new Dictionary<string, Telling>(StringComparer.OrdinalIgnoreCase)
+				{
+					{
+						Anna, new Telling(new[]
+						{
+							"Elsa's ice struck me in the heart, and I began to freeze.",
+							"The trolls said only true love could save me. Everyone thought that meant a kiss.",
+							"Then Hans, the prince who'd betrayed me, swung his sword at Elsa.",
+							"I threw myself in the way, and froze solid.",
+							"My own love saved me. I thawed, and then Elsa thawed all of Arendelle.",
+							"The best love isn't the kissing kind. It's the kind that steps in front of a sword."
+						}, new[] { "I'd step in front of a sword for my sister too.", "Not a kiss? I'm almost disappointed.", "Good riddance to Hans." }, false)
+					}
+				}
+			},
+			new Story(new[]
+			{
+				"Olaf the snowman wanted to see summer more than anything.",
+				"Everyone knew what would happen to him if he did.",
+				"So Elsa, who'd made him, gave him a little snow cloud of his own, to follow him around.",
+				"Now he gets his summer, and stays cold the whole time.",
+				"That's what family does."
+			}, new[] { "I want a cloud like that in the Ashlands.", "A cloud that follows you. Sounds like my luck.", "Good for Olaf." })
+			{
+				Village = Arendelle,
+				Involved = new[] { Elsa, Olaf },
+				Namesakes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { { Olaf, DifferentOlaf } },
+				Tellings = new Dictionary<string, Telling>(StringComparer.OrdinalIgnoreCase)
+				{
+					{
+						Elsa, new Telling(new[]
+						{
+							"Olaf wanted to see summer more than anything.",
+							"Everyone knew what would happen to a snowman if he did.",
+							"So I gave him a little snow cloud of his own, to follow him around.",
+							"Now he gets his summer, and stays cold the whole time.",
+							"That's what family does."
+						}, new[] { "Good for Olaf.", "Could you make me one for the Ashlands?", "A cloud that follows you. Sounds like my luck." }, false)
+					}
+				}
+			},
+			new Story(new[]
+			{
+				"Years after she was crowned, Queen Elsa began to hear a voice calling from the far north.",
+				"She followed it to an enchanted forest, shut in by mist for over thirty years.",
+				"The spirits there ran wild. The wind spirit tossed everyone about like leaves.",
+				"And the fire spirit turned out to be a little lizard.",
+				"Elsa tamed a horse made of water to cross the dark sea.",
+				"At the end, she found a glacier where the past is kept, frozen in the ice."
+			}, new[] { "Ice that keeps the past. I'd ask it where I left my axe.", "A fire spirit that's a lizard? I'd keep it.", "Following voices never ends well. Except that once." })
+			{
+				Village = Arendelle,
+				Involved = new[] { Elsa },
+				Tellings = new Dictionary<string, Telling>(StringComparer.OrdinalIgnoreCase)
+				{
+					{
+						Elsa, new Telling(new[]
+						{
+							"Years after I was crowned, I began to hear a voice calling me from the far north.",
+							"I followed it to an enchanted forest, shut in by mist for over thirty years.",
+							"The spirits there ran wild. The wind spirit tossed us about like leaves.",
+							"And the fire spirit turned out to be a little lizard.",
+							"I tamed a horse made of water to cross the dark sea.",
+							"At the end, I found a glacier where the past is kept, frozen in the ice."
+						}, new[] { "A water horse. Could you tame me one?", "A fire spirit that's a lizard? I'd keep it.", "Following voices never ends well. Except for you." }, false)
+					}
+				}
+			},
+			new Story(new[]
+			{
+				"Elsa and Anna's grandfather, the old king, built a great dam for the forest folk.",
+				"He called it a gift of friendship. But it was a trick, meant to weaken them.",
+				"Then he started a war, and the forest was shut away in mist for years.",
+				"Long after, Anna woke the earth giants and led them to smash the dam.",
+				"The flood rushed at Arendelle, and Elsa held it back with ice.",
+				"Some gifts are better broken."
+			}, new[] { "Lucky Elsa was there.", "Never trust a gift that big.", "Giants smashing a dam. I'd like to have seen that." })
+			{
+				Village = Arendelle,
+				Involved = new[] { Anna, Elsa },
+				Tellings = new Dictionary<string, Telling>(StringComparer.OrdinalIgnoreCase)
+				{
+					{
+						Anna, new Telling(new[]
+						{
+							"Our grandfather, the old king, built a great dam for the forest folk.",
+							"He called it a gift of friendship. But it was a trick, meant to weaken them.",
+							"Then he started a war, and the forest was shut away in mist for years.",
+							"Long after, I woke the earth giants and led them to smash the dam.",
+							"The flood rushed at Arendelle, and Elsa held it back with ice.",
+							"Some gifts are better broken."
+						}, new[] { "Lucky Elsa was there.", "You woke giants on purpose? Brave.", "Never trust a gift that big." }, false)
+					}
+				}
+			}
 		};
 
 		/// <summary>
-		/// The comments said once any story is over
+		/// The comments said once any story but one told by the one it happened to is over
 		/// </summary>
 		internal static readonly string[] GeneralComments =
 		{
@@ -398,6 +1026,17 @@ namespace VikingVillages
 			"That's not how my father told it.",
 			"Where did you hear that?",
 			"I'll be thinking about that all night."
+		};
+
+		/// <summary>
+		/// What a viking named after one of Frozen's folk says, as themselves, once a story they're in is over, when
+		/// someone else told it, by first name - one with no lines here says nothing
+		/// </summary>
+		internal static readonly Dictionary<string, string[]> InvolvedComments = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+		{
+			{ Elsa, new[] { "That's close enough to how it happened.", "You tell it better than I would." } },
+			{ Anna, new[] { "That's exactly how it happened. More or less.", "I'd do it all again." } },
+			{ Kristoff, new[] { "Sven remembers it differently.", "I was there. It was even colder than that." } }
 		};
 
 		/// <summary>
@@ -418,7 +1057,13 @@ namespace VikingVillages
 			{ "Loki gave birth? To a horse?", "laugh" },
 			{ "I'll drink to what comes after.", "toast" },
 			{ "Run, sun, run.", "cheer" },
-			{ "Isn't Nidhögg a sword?", "shrug" }
+			{ "Isn't Nidhögg a sword?", "shrug" },
+			{ "Then I'll drink to Saga.", "toast" },
+			{ "Poor guards.", "laugh" },
+			{ "Good riddance to Hans.", "cheer" },
+			{ "Good for Olaf.", "cheer" },
+			{ DifferentHans, "nonono" },
+			{ DifferentOlaf, "shrug" }
 		};
 
 		/// <summary>
@@ -453,21 +1098,113 @@ namespace VikingVillages
 		};
 
 		/// <summary>
-		/// Lists the stories a viking can tell - those it would tell, leaving out those told in the village lately, or
-		/// every one it would tell when they all were
+		/// Lists the stories that could be told at a fire - those of the village, or of every village, that one of the
+		/// vikings there would tell (see Tellers), leaving out those told in the village lately, or every one they would
+		/// tell when they all were
 		/// </summary>
 		/// <param name="lately">The first lines of the stories told in the village lately</param>
-		/// <param name="npc">Whether the viking is an NPC viking, who doesn't tell a story only PC vikings tell</param>
+		/// <param name="village">The village's name, or ""</param>
+		/// <param name="names">The first names of the vikings at the fire</param>
+		/// <param name="npcs">Whether each of them is an NPC viking</param>
 		/// <returns>The stories</returns>
-		internal static List<Story> Tellable(ICollection<string> lately, bool npc)
+		internal static List<Story> Tellable(ICollection<string> lately, string village, IList<string> names, IList<bool> npcs)
 		{
-			List<Story> would = new List<Story>(All);
-			if (npc)
-			{
-				would.RemoveAll((Story story) => NPCSpeech.PCOnly(story.Lines[0]));
-			}
+			List<Story> would = new List<Story>(All).FindAll((Story story) => (story.Village == null || string.Equals(story.Village, village, StringComparison.OrdinalIgnoreCase)) && Tellers(story, names, npcs).Count > 0);
 			List<Story> fresh = would.FindAll((Story story) => !lately.Contains(story.Lines[0]));
 			return(((fresh.Count > 0) ? fresh : would));
+		}
+
+		/// <summary>
+		/// Lists those at a fire who would tell a story - one named after someone in it who has a telling of their own
+		/// first, and otherwise anyone not named after someone in it, leaving out NPC vikings for one only PC vikings tell
+		/// </summary>
+		/// <param name="story">The story</param>
+		/// <param name="names">The first names of the vikings at the fire</param>
+		/// <param name="npcs">Whether each of them is an NPC viking</param>
+		/// <returns>Their places in the lists</returns>
+		internal static List<int> Tellers(Story story, IList<string> names, IList<bool> npcs)
+		{
+			List<int> own = new List<int>();
+			List<int> others = new List<int>();
+			bool pcOnly = NPCSpeech.PCOnly(story.Lines[0]);
+			for (int i = 0; i < names.Count; i++)
+			{
+				if (npcs[i] && pcOnly)
+				{
+					continue;
+				}
+				if (story.Tellings != null && story.Tellings.ContainsKey(names[i]))
+				{
+					own.Add(i);
+				}
+				else if (!Involves(story, names[i]))
+				{
+					others.Add(i);
+				}
+			}
+			return(((own.Count > 0) ? own : others));
+		}
+
+		/// <summary>
+		/// Gets how a viking tells a story - in their own words, when it's about the one they're named after, or as
+		/// anyone tells it
+		/// </summary>
+		/// <param name="story">The story</param>
+		/// <param name="name">The viking's first name</param>
+		/// <returns>The telling</returns>
+		internal static Telling TellingFor(Story story, string name)
+		{
+			return(((story.Tellings != null && story.Tellings.TryGetValue(name, out Telling own)) ? own : story.Told));
+		}
+
+		/// <summary>
+		/// Gets the comment a viking at a fire always says once a story is over, as one sharing a name with someone in it
+		/// </summary>
+		/// <param name="story">The story</param>
+		/// <param name="name">The viking's first name</param>
+		/// <returns>The comment, or null when there's none</returns>
+		internal static string Namesake(Story story, string name)
+		{
+			return(((story.Namesakes != null && story.Namesakes.TryGetValue(name, out string line)) ? line : null));
+		}
+
+		/// <summary>
+		/// Picks what a viking listening says once a story is over - the comment a namesake always says, what one named
+		/// after someone in it says as themselves, or otherwise one of the telling's own comments or the general ones
+		/// (see PickComment), for the swamp at a fire there and leaving out those only PC vikings say for an NPC viking
+		/// </summary>
+		/// <param name="story">The story</param>
+		/// <param name="telling">How it was told</param>
+		/// <param name="name">The viking's first name</param>
+		/// <param name="npc">Whether the viking is an NPC viking</param>
+		/// <param name="swamp">Whether the fire is in the swamp</param>
+		/// <param name="used">The comments already said on it</param>
+		/// <param name="roll">A random number from 0 to 1, for whether it's one of the telling's own</param>
+		/// <param name="pick">A random number from 0 to 1, for which</param>
+		/// <returns>The comment, or null when the viking has none to say</returns>
+		internal static string CommentFor(Story story, Telling telling, string name, bool npc, bool swamp, ICollection<string> used, float roll, float pick)
+		{
+			string namesake = Namesake(story, name);
+			if (namesake != null)
+			{
+				return((used.Contains(namesake) ? null : namesake));
+			}
+			if (Involves(story, name))
+			{
+				return((InvolvedComments.TryGetValue(name, out string[] own) ? PickComment(own, NoNames, used, 0f, pick) : null));
+			}
+			return(PickComment(OwnComments(story, telling, swamp, npc), (telling.General ? GeneralComments : NoNames), used, roll, pick));
+		}
+
+		/// <summary>
+		/// Checks whether a story has someone in it a viking is named after
+		/// </summary>
+		/// <param name="story">The story</param>
+		/// <param name="name">The viking's first name</param>
+		/// <returns>True when it does</returns>
+		internal static bool Involves(Story story, string name)
+		{
+			return(Array.Exists(story.Involved, (string involved) => string.Equals(involved, name, StringComparison.OrdinalIgnoreCase)));
 		}
 
 		/// <summary>
@@ -486,17 +1223,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists a story's own comments a viking would say - those for the swamp in place of those they replace at a fire
-		/// there, and leaving out those only PC vikings say for an NPC viking
+		/// Lists a telling's own comments a viking would say - the story's swamp ones in place of those they replace at a
+		/// fire there, and leaving out those only PC vikings say for an NPC viking
 		/// </summary>
 		/// <param name="story">The story</param>
+		/// <param name="telling">How it was told</param>
 		/// <param name="swamp">Whether the fire is in the swamp</param>
 		/// <param name="npc">Whether the viking is an NPC viking</param>
 		/// <returns>The comments</returns>
-		internal static List<string> OwnComments(Story story, bool swamp, bool npc)
+		internal static List<string> OwnComments(Story story, Telling telling, bool swamp, bool npc)
 		{
 			List<string> comments = new List<string>();
-			foreach (string comment in story.Comments)
+			foreach (string comment in telling.Comments)
 			{
 				string said = ((swamp && story.InSwamp != null && story.InSwamp.TryGetValue(comment, out string instead)) ? instead : comment);
 				if (!npc || !NPCSpeech.PCOnly(said))

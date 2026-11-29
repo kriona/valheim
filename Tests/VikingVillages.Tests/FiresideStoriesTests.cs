@@ -4,23 +4,53 @@ using System.Text.RegularExpressions;
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests the stories told by a village's fire and the comments said once they're over
+	/// Tests the stories told by a village's fire, who tells them and the comments said once they're over
 	/// </summary>
 	public class FiresideStoriesTests
 	{
 		/// <summary>
-		/// Checks that every story has 4 to 6 lines and comments of its own, and that every line and comment reads with
+		/// Finds a story by how it starts as anyone tells it
+		/// </summary>
+		/// <param name="start">The start of its first line</param>
+		/// <returns>The story</returns>
+		private static FiresideStories.Story Find(string start)
+		{
+			FiresideStories.Story story = System.Array.Find(FiresideStories.All, (FiresideStories.Story each) => each.Lines[0].StartsWith(start));
+			Assert.NotNull(story);
+			return(story);
+		}
+
+		/// <summary>
+		/// Lists every telling of every story - as anyone tells it, and in the words of each one it's about
+		/// </summary>
+		/// <returns>The tellings</returns>
+		private static List<FiresideStories.Telling> AllTellings()
+		{
+			List<FiresideStories.Telling> tellings = new List<FiresideStories.Telling>();
+			foreach (FiresideStories.Story story in FiresideStories.All)
+			{
+				tellings.Add(story.Told);
+				if (story.Tellings != null)
+				{
+					tellings.AddRange(story.Tellings.Values);
+				}
+			}
+			return(tellings);
+		}
+
+		/// <summary>
+		/// Checks that every telling has 4 to 6 lines and comments of its own, and that every line and comment reads with
 		/// nothing left to fill in but the village, which some fill in with or without a name
 		/// </summary>
 		[Fact]
 		public void StoriesReadWithNothingLeftToFillIn()
 		{
 			Assert.NotEmpty(FiresideStories.All);
-			foreach (FiresideStories.Story story in FiresideStories.All)
+			foreach (FiresideStories.Telling telling in AllTellings())
 			{
-				Assert.InRange(story.Lines.Length, 4, 6);
-				Assert.True(story.Comments.Length >= 3, story.Lines[0]);
-				foreach (string line in story.Lines)
+				Assert.InRange(telling.Lines.Length, 4, 6);
+				Assert.True(telling.Comments.Length >= 3, telling.Lines[0]);
+				foreach (string line in telling.Lines)
 				{
 					foreach (Match token in Regex.Matches(line, "\\{[a-z]+\\}"))
 					{
@@ -29,7 +59,7 @@ namespace VikingVillages.Tests
 					Assert.DoesNotContain("{", FiresideStories.Fill(line, "Eikvik"));
 					Assert.DoesNotContain("{", FiresideStories.Fill(line, ""));
 				}
-				foreach (string comment in story.Comments)
+				foreach (string comment in telling.Comments)
 				{
 					Assert.DoesNotContain("{", comment);
 				}
@@ -49,13 +79,24 @@ namespace VikingVillages.Tests
 			all.AddRange(FiresideStories.TellerShushes);
 			all.AddRange(FiresideStories.ListenerShushes);
 			all.AddRange(FiresideStories.PartingLines);
+			foreach (string[] comments in FiresideStories.InvolvedComments.Values)
+			{
+				all.AddRange(comments);
+			}
+			foreach (FiresideStories.Telling telling in AllTellings())
+			{
+				all.AddRange(telling.Lines);
+				all.AddRange(telling.Comments);
+			}
 			foreach (FiresideStories.Story story in FiresideStories.All)
 			{
-				all.AddRange(story.Lines);
-				all.AddRange(story.Comments);
 				if (story.InSwamp != null)
 				{
 					all.AddRange(story.InSwamp.Values);
+				}
+				if (story.Namesakes != null)
+				{
+					all.AddRange(story.Namesakes.Values);
 				}
 			}
 			foreach (string line in all)
@@ -82,24 +123,26 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks that the stories told lately are left out until every other has been told, that they're forgotten past
-		/// LatelyMost, and that an NPC viking never tells one only PC vikings tell
+		/// LatelyMost, and that a fire of NPC vikings never hears one only PC vikings tell
 		/// </summary>
 		[Fact]
 		public void StoriesToldLatelyWait()
 		{
+			List<string> names = new List<string> { "Rolf", "Astrid", "Ulf" };
+			List<bool> pcs = new List<bool> { false, false, false };
 			List<string> lately = new List<string>();
-			List<FiresideStories.Story> pc = FiresideStories.Tellable(lately, false);
-			Assert.Equal(FiresideStories.All.Length, pc.Count);
+			List<FiresideStories.Story> pc = FiresideStories.Tellable(lately, "Eikvik", names, pcs);
+			Assert.NotEmpty(pc);
 			FiresideStories.Told(lately, pc[0]);
-			Assert.DoesNotContain(pc[0], FiresideStories.Tellable(lately, false));
+			Assert.DoesNotContain(pc[0], FiresideStories.Tellable(lately, "Eikvik", names, pcs));
 			for (int i = 1; i <= FiresideStories.LatelyMost; i++)
 			{
 				FiresideStories.Told(lately, pc[i]);
 			}
 			Assert.Equal(FiresideStories.LatelyMost, lately.Count);
-			Assert.Contains(pc[0], FiresideStories.Tellable(lately, false));
-			Assert.DoesNotContain(pc[1], FiresideStories.Tellable(lately, false));
-			List<FiresideStories.Story> npc = FiresideStories.Tellable(new List<string>(), true);
+			Assert.Contains(pc[0], FiresideStories.Tellable(lately, "Eikvik", names, pcs));
+			Assert.DoesNotContain(pc[1], FiresideStories.Tellable(lately, "Eikvik", names, pcs));
+			List<FiresideStories.Story> npc = FiresideStories.Tellable(new List<string>(), "Eikvik", names, new List<bool> { true, true, true });
 			Assert.NotEmpty(npc);
 			Assert.True(npc.Count < pc.Count);
 			Assert.DoesNotContain(npc, (FiresideStories.Story story) => NPCSpeech.PCOnly(story.Lines[0]));
@@ -111,12 +154,91 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void StoriesToldLatelyComeBackWhenNoneAreLeft()
 		{
+			List<string> names = new List<string> { "Rolf", "Astrid", "Ulf" };
+			List<bool> pcs = new List<bool> { false, false, false };
 			List<string> lately = new List<string>();
 			foreach (FiresideStories.Story story in FiresideStories.All)
 			{
 				lately.Add(story.Lines[0]);
 			}
-			Assert.Equal(FiresideStories.All.Length, FiresideStories.Tellable(lately, false).Count);
+			Assert.Equal(FiresideStories.Tellable(new List<string>(), "Eikvik", names, pcs).Count, FiresideStories.Tellable(lately, "Eikvik", names, pcs).Count);
+		}
+
+		/// <summary>
+		/// Checks that the Frozen stories are only told in a village named Arendelle, whatever its case, alongside the rest
+		/// </summary>
+		[Fact]
+		public void FrozenStoriesStayInArendelle()
+		{
+			List<string> names = new List<string> { "Rolf", "Astrid", "Ulf" };
+			List<bool> pcs = new List<bool> { false, false, false };
+			List<FiresideStories.Story> elsewhere = FiresideStories.Tellable(new List<string>(), "Eikvik", names, pcs);
+			List<FiresideStories.Story> arendelle = FiresideStories.Tellable(new List<string>(), "arendelle", names, pcs);
+			Assert.DoesNotContain(elsewhere, (FiresideStories.Story story) => story.Village != null);
+			Assert.Contains(arendelle, (FiresideStories.Story story) => story.Village == "Arendelle");
+			Assert.Contains(arendelle, (FiresideStories.Story story) => story.Village == null);
+			Assert.True(arendelle.Count > elsewhere.Count);
+		}
+
+		/// <summary>
+		/// Checks that one named after someone in a story tells it in their own words when they're at the fire, that
+		/// someone else tells it as anyone does otherwise, and that a namesake of someone in it never tells it in place of
+		/// them - Hans never tells of Hans, nor Olaf of Olaf
+		/// </summary>
+		[Fact]
+		public void TheOneItHappenedToTellsIt()
+		{
+			FiresideStories.Story sisters = Find("Long ago, the queen and king of Arendelle");
+			List<bool> pcs = new List<bool> { false, false, false };
+			Assert.Equal(new List<int> { 1 }, FiresideStories.Tellers(sisters, new List<string> { "Rolf", "Elsa", "Astrid" }, pcs));
+			Assert.Equal(new List<int> { 0, 1, 2 }, FiresideStories.Tellers(sisters, new List<string> { "Rolf", "Ulf", "Astrid" }, pcs));			Assert.Same(sisters.Tellings["Elsa"], FiresideStories.TellingFor(sisters, "elsa"));
+			Assert.Same(sisters.Told, FiresideStories.TellingFor(sisters, "Rolf"));
+			FiresideStories.Story winter = Find("When Elsa was crowned queen");
+			Assert.Equal(new List<int> { 1, 2 }, FiresideStories.Tellers(winter, new List<string> { "Anna", "Rolf", "Astrid" }, pcs));
+			FiresideStories.Story prince = Find("A prince named Hans");
+			Assert.Equal(new List<int> { 1, 2 }, FiresideStories.Tellers(prince, new List<string> { "Hans", "Rolf", "Astrid" }, pcs));
+			Assert.Equal(new List<int> { 2 }, FiresideStories.Tellers(prince, new List<string> { "Hans", "Rolf", "Anna" }, pcs));
+			FiresideStories.Story cloud = Find("Olaf the snowman");
+			Assert.Equal(new List<int> { 1, 2 }, FiresideStories.Tellers(cloud, new List<string> { "Olaf", "Rolf", "Astrid" }, pcs));
+		}
+
+		/// <summary>
+		/// Checks that a Hans or Olaf at the fire always says it was someone else, that one named after someone in a story
+		/// comments only as themselves, and that a story told by the one it happened to has only its own comments
+		/// </summary>
+		[Fact]
+		public void CommentsFitWhoIsListening()
+		{
+			HashSet<string> used = new HashSet<string>();
+			FiresideStories.Story prince = Find("A prince named Hans");
+			FiresideStories.Story heart = Find("Elsa's ice struck her sister");
+			FiresideStories.Story cloud = Find("Olaf the snowman");
+			FiresideStories.Story journey = Find("Anna went up the mountain");
+			Assert.Equal("That wasn't me, that was a different Hans.", FiresideStories.CommentFor(prince, prince.Told, "Hans", false, false, used, 0f, 0f));
+			Assert.Equal("That wasn't me, that was a different Hans.", FiresideStories.CommentFor(heart, heart.Told, "hans", false, false, used, 0f, 0f));
+			Assert.Equal("Must be a different Olaf.", FiresideStories.CommentFor(cloud, cloud.Told, "Olaf", false, false, used, 0f, 0f));
+			Assert.Equal("Must be a different Olaf.", FiresideStories.CommentFor(journey, journey.Told, "Olaf", false, false, used, 0f, 0f));
+			FiresideStories.Telling annas = prince.Tellings["Anna"];
+			Assert.Contains(FiresideStories.CommentFor(prince, annas, "Elsa", false, false, used, 0f, 0f), FiresideStories.InvolvedComments["Elsa"]);
+			Assert.Contains(FiresideStories.CommentFor(journey, journey.Told, "Kristoff", false, false, used, 0f, 0f), FiresideStories.InvolvedComments["Kristoff"]);
+			for (int i = 0; i < 3; i++)
+			{
+				string comment = FiresideStories.CommentFor(prince, annas, "Rolf", false, false, used, 0.99f, 0f);
+				Assert.Contains(comment, annas.Comments);
+				used.Add(comment);
+			}
+			Assert.Null(FiresideStories.CommentFor(prince, annas, "Rolf", false, false, used, 0.99f, 0f));
+			Assert.Contains(FiresideStories.CommentFor(prince, prince.Told, "Rolf", false, false, new HashSet<string>(), 0.99f, 0f), FiresideStories.GeneralComments);
+		}
+
+		/// <summary>
+		/// Checks that a Hans listening to a Frozen story that isn't about Hans comments like anyone else
+		/// </summary>
+		[Fact]
+		public void OtherNamesCommentLikeAnyone()
+		{
+			FiresideStories.Story sisters = Find("Long ago, the queen and king of Arendelle");
+			Assert.Contains(FiresideStories.CommentFor(sisters, sisters.Told, "Hans", false, false, new HashSet<string>(), 0f, 0f), sisters.Comments);
 		}
 
 		/// <summary>
@@ -128,15 +250,15 @@ namespace VikingVillages.Tests
 		{
 			foreach (FiresideStories.Story story in FiresideStories.All)
 			{
-				List<string> npc = FiresideStories.OwnComments(story, false, true);
+				List<string> npc = FiresideStories.OwnComments(story, story.Told, false, true);
 				Assert.DoesNotContain(npc, (string comment) => NPCSpeech.PCOnly(comment));
 				Assert.NotEmpty(npc);
 				if (story.InSwamp == null)
 				{
 					continue;
 				}
-				List<string> away = FiresideStories.OwnComments(story, false, false);
-				List<string> swamp = FiresideStories.OwnComments(story, true, false);
+				List<string> away = FiresideStories.OwnComments(story, story.Told, false, false);
+				List<string> swamp = FiresideStories.OwnComments(story, story.Told, true, false);
 				foreach (KeyValuePair<string, string> swap in story.InSwamp)
 				{
 					Assert.Contains(swap.Key, away);
@@ -170,8 +292,8 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that every story name listed as a legend or place is one a viking won't be named after, so a viking
-		/// never shares a name with someone from a story told at its fire
+		/// Checks that story names listed as legends or places are ones a viking won't be named after, so a viking never
+		/// shares a name with someone from a story told at its fire
 		/// </summary>
 		[Theory]
 		[InlineData("Jormungandr")]
@@ -181,6 +303,11 @@ namespace VikingVillages.Tests
 		[InlineData("Andvari")]
 		[InlineData("Thjazi")]
 		[InlineData("Utgard")]
+		[InlineData("Kvastur")]
+		[InlineData("Gylfi")]
+		[InlineData("Hugi")]
+		[InlineData("Fólkvangr")]
+		[InlineData("Sokkvabekk")]
 		public void StoryNamesAreLegends(string name)
 		{
 			Assert.True(VikingNames.IsLegend(name) || VikingNames.IsPlace(name), name);

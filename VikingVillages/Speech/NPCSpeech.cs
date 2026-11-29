@@ -102,6 +102,9 @@ namespace VikingVillages
 			"On my first voyage, the water went still. Too still.",
 			"Astrid went up the mountain alone to bring back silver.",
 			"I went to the Bog Witch once, for something to help me sleep.",
+			"Out on the open sea, we found an island no map had on it.",
+			"Deep in the swamp, where the water's thickest, something big lives.",
+			"Have you seen a Himminafl? An atgeir from the Mistlands.",
 			"Cut the line? I'd have cut the serpent.",
 			"Then we'd better get to it."
 		};

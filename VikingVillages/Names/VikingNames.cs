@@ -56,7 +56,7 @@ namespace VikingVillages
 		private static readonly string[] Legends =
 		{
 			"Odin", "Oden", "Thor", "Loki", "Freya", "Freyja", "Frigg", "Baldr", "Baldur", "Balder", "Heimdall", "Tyr",
-			"Hel", "Ymir", "Hugin", "Munin", "Valkyrie", "Haldor", "Hildir", "Halstein", "Bog Witch", "Eikthyr",
+			"Hel", "Ymir", "Hugin", "Munin", "Valkyrie", "Haldor", "Hildir", "Halstein", "Bog Witch", "Kvastur", "Eikthyr",
 			"The Elder", "Elder", "Bonemass", "Moder", "Yagluth", "The Queen", "Queen", "Fader",
 			"Vidar", "Sif", "Nanna", "Gerd", "Eira", "Frey", "Freyr", "Njord", "Bragi", "Idun", "Idunn", "Hod", "Hodr",
 			"Forseti", "Ull", "Ullr", "Vali", "Vili", "Ve", "Hoenir", "Mimir", "Kvasir", "Skadi", "Sigyn", "Gefjon", "Saga",
@@ -65,7 +65,7 @@ namespace VikingVillages
 			"Nidhögg", "Ratatoskr", "Urd", "Verdandi", "Skuld",
 			"Hymir", "Thrym", "Thjazi", "Hrungnir", "Suttung", "Gunnlod", "Groa", "Thrud", "Alviss", "Andvari", "Fafnir",
 			"Skoll", "Hati", "Lif", "Lifthrasir", "Svadilfari", "Hrimfaxi", "Skinfaxi", "Dagr", "Skirnir", "Thjalfi",
-			"Roskva", "Naglfar", "Mjolnir", "Ragnarok",
+			"Roskva", "Naglfar", "Mjolnir", "Ragnarok", "Gylfi", "Gna", "Hugi", "Vanir",
 			"Dyrnwyn", "Himminafl"
 		};
 
@@ -77,7 +77,7 @@ namespace VikingVillages
 		{
 			"Meadows", "Black Forest", "Swamp", "Mountain", "Mountains", "Plains", "Ocean", "Mistlands", "Ashlands",
 			"Deep North", "Valhalla", "Asgard", "Midgard", "Helheim", "Jotunheim", "Niflheim", "Muspelheim", "Alfheim",
-			"Vanaheim", "Svartalfheim", "Bifrost", "Yggdrasil", "Valheim", "Utgard"
+			"Vanaheim", "Svartalfheim", "Bifrost", "Yggdrasil", "Valheim", "Utgard", "Fólkvangr", "Folkvangr", "Sokkvabekk"
 		};
 
 		/// <summary>

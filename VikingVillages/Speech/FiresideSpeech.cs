@@ -455,9 +455,10 @@ namespace VikingVillages
 		/// <summary>
 		/// Has one of the vikings at a village's fire tell a story to the others there as soon as StoryListenersLeast
 		/// others are with it - once an evening, and once each time a player rests there by day, after the talk that
-		/// starts it - a story the village hasn't heard lately (see FiresideStories.Tellable), a line at a time, then a
-		/// comment each from one to three of those listening, the fire hushed from its first line until the last comment
-		/// stops showing, with the next line at the fire said a while after that
+		/// starts it - a story the village hasn't heard lately (see FiresideStories.Tellable), told by the one it's about
+		/// in their own words when they're there (see FiresideStories.Tellers), a line at a time, then a comment each
+		/// from one to three of those listening, and from every namesake who always comments on it, the fire hushed from
+		/// its first line until the last comment stops showing, with the next line at the fire said a while after that
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="gathered">The vikings gathered at its fires</param>
@@ -469,7 +470,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			List<Character> listeners = null;
+			List<Character> there = null;
 			Vector3 at = Vector3.zero;
 			foreach (Fireplace fire in village.GatherFires())
 			{
@@ -478,33 +479,36 @@ namespace VikingVillages
 					continue;
 				}
 				Vector3 spot = fire.transform.position;
-				List<Character> there = gathered.FindAll((Character viking) => Utils.DistanceXZ(spot, viking.transform.position) <= GatherReach);
-				if (there.Count > StoryListenersLeast)
+				List<Character> near = gathered.FindAll((Character viking) => Utils.DistanceXZ(spot, viking.transform.position) <= GatherReach);
+				if (near.Count > StoryListenersLeast)
 				{
-					listeners = there;
+					there = near;
 					at = spot;
 					break;
 				}
 			}
-			if (listeners == null)
+			if (there == null)
 			{
 				return(false);
 			}
-			int tellerAt = Random.Range(0, listeners.Count);
-			Character teller = listeners[tellerAt];
-			listeners.RemoveAt(tellerAt);
+			List<string> names = there.ConvertAll((Character viking) => VikingNames.CallName(VikingNames.Get(viking)));
+			List<bool> npcs = there.ConvertAll((Character viking) => VikingCore.IsNPCViking(viking));
 			string villageName = VillageNames.Get(village);
 			if (!toldLately.TryGetValue(id, out List<string> lately))
 			{
 				lately = new List<string>();
 				toldLately[id] = lately;
 			}
-			List<FiresideStories.Story> tellable = FiresideStories.Tellable(lately, VikingCore.IsNPCViking(teller));
+			List<FiresideStories.Story> tellable = FiresideStories.Tellable(lately, villageName, names, npcs);
 			if (tellable.Count == 0)
 			{
 				return(false);
 			}
 			FiresideStories.Story story = tellable[Random.Range(0, tellable.Count)];
+			List<int> tellers = FiresideStories.Tellers(story, names, npcs);
+			int tellerAt = tellers[Random.Range(0, tellers.Count)];
+			Character teller = there[tellerAt];
+			FiresideStories.Telling told = FiresideStories.TellingFor(story, names[tellerAt]);
 			FiresideStories.Told(lately, story);
 			storyHad.Add(id);
 			lastSpeaker[id] = teller;
@@ -512,27 +516,29 @@ namespace VikingVillages
 			Queue<Turn> queue = new Queue<Turn>();
 			float when = Time.time;
 			float ends = when;
-			foreach (string line in story.Lines)
+			foreach (string line in told.Lines)
 			{
 				queue.Enqueue(new Turn { Speaker = teller, Line = FiresideStories.Fill(line, villageName), At = when, ShowTime = StoryLineTime, StoryLine = true });
 				ends = when + StoryLineTime;
 				when += StoryTurnGap;
 			}
-			int comments = Mathf.Min(Random.Range(CommentsLeast, CommentsMost + 1), listeners.Count);
+			List<int> order = CommentOrder(story, names, tellerAt);
+			int namesakes = order.FindAll((int i) => FiresideStories.Namesake(story, names[i]) != null).Count;
+			int comments = Mathf.Max(namesakes, Mathf.Min(Random.Range(CommentsLeast, CommentsMost + 1), order.Count));
 			HashSet<string> used = new HashSet<string>();
-			for (int i = 0; i < comments; i++)
+			foreach (int i in order)
 			{
-				int pick = Random.Range(i, listeners.Count);
-				Character listener = listeners[pick];
-				listeners[pick] = listeners[i];
-				listeners[i] = listener;
-				string comment = FiresideStories.PickComment(FiresideStories.OwnComments(story, swamp, VikingCore.IsNPCViking(listener)), FiresideStories.GeneralComments, used, Random.value, Random.value);
+				if (used.Count >= comments)
+				{
+					break;
+				}
+				string comment = FiresideStories.CommentFor(story, told, names[i], npcs[i], swamp, used, Random.value, Random.value);
 				if (comment == null)
 				{
 					continue;
 				}
 				used.Add(comment);
-				queue.Enqueue(new Turn { Speaker = listener, Line = comment, At = when, Comment = true, Emote = FiresideStories.EmoteFor(comment) });
+				queue.Enqueue(new Turn { Speaker = there[i], Line = comment, At = when, Comment = true, Emote = FiresideStories.EmoteFor(comment) });
 				ends = when + VikingSpeech.TalkTime;
 				when += TurnGap;
 			}
@@ -544,6 +550,44 @@ namespace VikingVillages
 			village.Zdo.Set(StoryTellerKey, teller.GetZDOID());
 			SayNextTurn(village, gathered);
 			return(true);
+		}
+
+		/// <summary>
+		/// Puts those listening to a story in the order they comment on it - the namesakes who always comment first (see
+		/// FiresideStories.Namesake), then the rest at random
+		/// </summary>
+		/// <param name="story">The story</param>
+		/// <param name="names">The first names of the vikings at the fire</param>
+		/// <param name="tellerAt">The teller's place in the list, left out</param>
+		/// <returns>The listeners' places in the list</returns>
+		private static List<int> CommentOrder(FiresideStories.Story story, List<string> names, int tellerAt)
+		{
+			List<int> first = new List<int>();
+			List<int> rest = new List<int>();
+			for (int i = 0; i < names.Count; i++)
+			{
+				if (i == tellerAt)
+				{
+					continue;
+				}
+				if (FiresideStories.Namesake(story, names[i]) != null)
+				{
+					first.Add(i);
+				}
+				else
+				{
+					rest.Add(i);
+				}
+			}
+			for (int i = 0; i < rest.Count; i++)
+			{
+				int pick = Random.Range(i, rest.Count);
+				int swap = rest[pick];
+				rest[pick] = rest[i];
+				rest[i] = swap;
+			}
+			first.AddRange(rest);
+			return(first);
 		}
 
 		/// <summary>
