@@ -21,7 +21,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// How far past a fire's flames a viking stands to cook over it or add fuel, in meters - past where its path
-		/// bends around them
+		/// bends around them and where one running out of them stops (see Body), PathMargin and VillageLife's FlameClear
+		/// past its body's 0.49 meters
 		/// </summary>
 		private const float CookMargin = 1.75f;
 
@@ -68,6 +69,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out how far a viking's body reaches out from its middle, which the margins it keeps from flames are
+		/// measured past - its collider's radius, since the game's GetRadius scales a creature that isn't a player's by
+		/// the length of its scale, the square root of 3 times wider for a viking at its full size
+		/// </summary>
+		/// <param name="viking">The viking</param>
+		/// <returns>The radius, in meters</returns>
+		public static float Body(Character viking)
+		{
+			return((viking.m_collider != null) ? viking.m_collider.radius : viking.GetRadius());
+		}
+
+		/// <summary>
 		/// Bends a PC viking's path around every lit fire whose flames it would pass within PathMargin of, going round
 		/// the fire on the shorter side (see BendAround) - stepping straight out from the fire first when the viking
 		/// starts that near the flames, and leaving the path's end where it is when that's that near them, since the
@@ -82,7 +95,7 @@ namespace VikingVillages
 			{
 				return;
 			}
-			float body = viking.GetRadius();
+			float body = Body(viking);
 			fires.RemoveAll((KeyValuePair<Fireplace, float> entry) => entry.Key == null);
 			foreach (KeyValuePair<Fireplace, float> entry in fires)
 			{

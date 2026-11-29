@@ -521,7 +521,7 @@ namespace VikingVillages
 				return;
 			}
 			Vector3 center = humanoid.GetCenterPoint();
-			float radius = humanoid.GetRadius() + (escapingFlames ? FlameClear : FlameStep);
+			float radius = FireSafety.Body(humanoid) + (escapingFlames ? FlameClear : FlameStep);
 			bool found = FireSafety.FlamesNear(center, radius, out Vector3 flamesAt, out float _);
 			TestLog.Count("Burns, by the look for flames", (found ? "found them" : "found none"));
 			string fire = "no fire loaded";

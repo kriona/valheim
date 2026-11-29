@@ -159,7 +159,7 @@ namespace VikingVillages
 			}
 			nextFlameCheck = Time.time + FlameCheckInterval;
 			Vector3 center = humanoid.GetCenterPoint();
-			float radius = humanoid.GetRadius() + (escapingFlames ? FlameClear : FlameStep);
+			float radius = FireSafety.Body(humanoid) + (escapingFlames ? FlameClear : FlameStep);
 			if (!FireSafety.FlamesNear(center, radius, out Vector3 middle, out float reach))
 			{
 				escapingFlames = false;
@@ -207,7 +207,7 @@ namespace VikingVillages
 		/// <returns>True when it keeps running, along its edge</returns>
 		private bool StalledInFlames(Vector3 center, Vector3 away, Vector3 middle)
 		{
-			float stepRadius = humanoid.GetRadius() + FlameStep;
+			float stepRadius = FireSafety.Body(humanoid) + FlameStep;
 			if (!FireSafety.FlamesNear(center, stepRadius, out Vector3 _, out float _))
 			{
 				escapingFlames = false;

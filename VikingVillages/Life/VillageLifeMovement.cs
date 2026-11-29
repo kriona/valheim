@@ -718,7 +718,7 @@ namespace VikingVillages
 			// To its own side of the other's way first, then the other side, then on ahead out of the way
 			Vector3[] tries = new[] { transform.position + side * MakeWayStep, transform.position - side * MakeWayStep, transform.position + heading * MakeWayStep * 1.5f };
 			Vector3 center = humanoid.GetCenterPoint() - transform.position;
-			float flameRadius = humanoid.GetRadius() + FlameClear;
+			float flameRadius = FireSafety.Body(humanoid) + FlameClear;
 			foreach (Vector3 point in tries)
 			{
 				if (!NavmeshPoints.FindValidPoint(out Vector3 spot, point, 1f, Pathfinding.AgentType.Humanoid) || Utils.DistanceXZ(spot, from) <= Utils.DistanceXZ(transform.position, from) - 0.5f)

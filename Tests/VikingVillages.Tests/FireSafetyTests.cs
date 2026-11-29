@@ -360,6 +360,17 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the spot to cook over a bonfire from stands past where a viking's path keeps from its flames, which
+		/// is also where one running out of them stops, so a viking walking to the spot or standing at it keeps clear
+		/// </summary>
+		[Fact]
+		public void CookSpotIsPastWherePathsKeep()
+		{
+			Vector3 spot = FireSafety.SpotAround(new Vector3(1.9f, 0f, 0f), new Vector3(10f, 0f, 0f), Vector3.zero, BonfireFlames);
+			Assert.True(Utils.DistanceXZ(spot, Vector3.zero) > PathClear);
+		}
+
+		/// <summary>
 		/// Checks that a station right over the fire's middle has the viking stand on its own side, ignoring how high it
 		/// stands
 		/// </summary>
