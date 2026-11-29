@@ -424,7 +424,7 @@ namespace VikingVillages
 			{
 				life.Home(out VillagePaths.House home);
 				ZDO self = life.nview.GetZDO();
-				ZDOID own = self.GetZDOID(VillageBeds.BedKey);
+				bool hasOwn = VillageBeds.BedLink.IsSet(self);
 				Bed best = null;
 				float bestScore = float.MaxValue;
 				foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
@@ -455,9 +455,9 @@ namespace VikingVillages
 				{
 					best = null;
 				}
-				if (own != ZDOID.None && (best == null || best.GetComponent<ZNetView>().GetZDO().m_uid != own))
+				if (hasOwn && (best == null || !VillageBeds.BedLink.Points(self, best.GetComponent<ZNetView>().GetZDO())))
 				{
-					Plugin.Log.LogInfo("Rest: " + life.LogName() + " passes over its own bed - " + OwnBedMiss(own, self) + ((best != null) ? ", and takes the one at " + best.transform.position.ToString("F0") : ", and has no bed tonight"));
+					Plugin.Log.LogInfo("Rest: " + life.LogName() + " passes over its own bed - " + OwnBedMiss(self) +((best != null) ? ", and takes the one at " + best.transform.position.ToString("F0") : ", and has no bed tonight"));
 				}
 				if (best == null)
 				{
@@ -471,15 +471,14 @@ namespace VikingVillages
 			/// Works out why the viking passes over the bed it calls its own, for the log - the first of the reasons
 			/// FindBed leaves a bed out that holds for it
 			/// </summary>
-			/// <param name="own">Its bed's ZDO</param>
 			/// <param name="self">The viking's ZDO</param>
 			/// <returns>The reason</returns>
-			private string OwnBedMiss(ZDOID own, ZDO self)
+			private string OwnBedMiss(ZDO self)
 			{
-				ZDO zdo = ZDOMan.instance.GetZDO(own);
+				ZDO zdo = VillageBeds.BedLink.Find(self, VillageBeds.LoadedBeds());
 				if (zdo == null)
 				{
-					return("it's gone");
+					return("it's gone, or not loaded");
 				}
 				ZNetView view = ZNetScene.instance.FindInstance(zdo);
 				if (view == null || !view.IsValid())

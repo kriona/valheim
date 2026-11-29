@@ -33,11 +33,12 @@ namespace VikingVillages
 		private static readonly int BedsKey = "kriona.VikingVillages.villageBeds".GetStableHashCode();
 
 		/// <summary>
-		/// On a bed, the PC viking that sleeps in it, and on a PC viking, the bed it sleeps in - a bed is the
-		/// viking's while both note each other and the viking still belongs to the bed's village
+		/// On a bed, the link to the PC viking that sleeps in it, and on a PC viking, the link to the bed it sleeps in
+		/// (see ZdoLink) - a bed is the viking's while both point at each other and the viking still belongs to the
+		/// bed's village
 		/// </summary>
-		public static readonly KeyValuePair<int, int> VikingKey = ZDO.GetHashZDOID("kriona.VikingVillages.bedViking");
-		public static readonly KeyValuePair<int, int> BedKey = ZDO.GetHashZDOID("kriona.VikingVillages.vikingBed");
+		public static readonly ZdoLink VikingLink = new ZdoLink("kriona.VikingVillages.bedViking");
+		public static readonly ZdoLink BedLink = new ZdoLink("kriona.VikingVillages.vikingBed");
 
 		/// <summary>
 		/// How near a prop bed a bed has to stand for the prop to be one left behind by the bed put up in its place, in
@@ -351,13 +352,12 @@ namespace VikingVillages
 		/// <returns>The viking's ZDO, or null when no viking holds it</returns>
 		public static ZDO Holder(ZDO bed, Village village)
 		{
-			ZDOID id = bed.GetZDOID(VikingKey);
-			if (id == ZDOID.None || ZDOMan.instance == null)
+			if (!VikingLink.IsSet(bed))
 			{
 				return(null);
 			}
-			ZDO viking = ZDOMan.instance.GetZDO(id);
-			if (viking == null || viking.GetZDOID(BedKey) != bed.m_uid)
+			ZDO viking = VikingLink.Find(bed, ZdoLink.LoadedCharacters());
+			if (viking == null || !BedLink.Points(viking, bed))
 			{
 				return(null);
 			}
@@ -421,8 +421,7 @@ namespace VikingVillages
 		public static string DescribeFor(ZDO viking, Village village)
 		{
 			string own = "none of its own";
-			ZDOID id = viking.GetZDOID(BedKey);
-			ZDO mine = ((id != ZDOID.None) ? ZDOMan.instance.GetZDO(id) : null);
+			ZDO mine = BedLink.Find(viking, LoadedBeds());
 			if (mine != null)
 			{
 				bool held = HasBed(viking, village);
@@ -470,9 +469,27 @@ namespace VikingVillages
 		/// <returns>True when it has</returns>
 		private static bool HasBed(ZDO viking, Village village)
 		{
-			ZDOID id = viking.GetZDOID(BedKey);
-			ZDO bed = ((id != ZDOID.None) ? ZDOMan.instance.GetZDO(id) : null);
-			return(bed != null && bed.GetZDOID(VikingKey) == viking.m_uid && bed.GetLong(ZDOVars.s_owner, 0L) == 0L && village.Contains(bed.GetPosition()));
+			ZDO bed = BedLink.Find(viking, LoadedBeds());
+			return(bed != null && VikingLink.Points(bed, viking) && bed.GetLong(ZDOVars.s_owner, 0L) == 0L && village.Contains(bed.GetPosition()));
+		}
+
+		/// <summary>
+		/// Lists the ZDOs of the beds loaded here, for the links to beds to look through (see ZdoLink.Find)
+		/// </summary>
+		/// <returns>The ZDOs</returns>
+		internal static IEnumerable<ZDO> LoadedBeds()
+		{
+			if (ZNetScene.instance == null)
+			{
+				yield break;
+			}
+			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
+			{
+				if (instance.Value != null && IsBedPrefab(instance.Key.GetPrefab()))
+				{
+					yield return(instance.Key);
+				}
+			}
 		}
 
 		/// <summary>
@@ -518,14 +535,14 @@ namespace VikingVillages
 				return;
 			}
 			ZDO zdo = bed.GetZDO();
-			if (zdo.GetZDOID(VikingKey) != viking.m_uid)
+			if (!VikingLink.Points(zdo, viking))
 			{
 				bed.ClaimOwnership();
-				zdo.Set(VikingKey, viking.m_uid);
+				VikingLink.Set(zdo, viking);
 			}
-			if (viking.GetZDOID(BedKey) != zdo.m_uid)
+			if (!BedLink.Points(viking, zdo))
 			{
-				viking.Set(BedKey, zdo.m_uid);
+				BedLink.Set(viking, zdo);
 			}
 		}
 
@@ -552,7 +569,7 @@ namespace VikingVillages
 					zdo.SetOwner(ZDOMan.GetSessionID());
 				}
 				zdo.Set(BroughtKey, false);
-				zdo.Set(VikingKey, ZDOID.None);
+				VikingLink.Clear(zdo);
 			}
 		}
 

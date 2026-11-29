@@ -21,6 +21,11 @@ namespace VikingVillages
 		private static readonly System.Random tagRandom = new System.Random(System.Guid.NewGuid().GetHashCode());
 
 		/// <summary>
+		/// The RPC the client that owns a ZDO is asked by to give it a tag, with the ZDO and the tag
+		/// </summary>
+		private const string TagRpc = Plugin.PluginGuid + ".LinkTag";
+
+		/// <summary>
 		/// On the ZDO the link is noted on, the ID of the ZDO it points at as last found, and that ZDO's tag
 		/// </summary>
 		private readonly KeyValuePair<int, int> idKey;
@@ -37,19 +42,87 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets the tag a ZDO carries for links to point at it by, giving it one when it has none
+		/// The keys of the ID the link was last found by, on the ZDO it's noted on
+		/// </summary>
+		public KeyValuePair<int, int> IdKey
+		{
+			get
+			{
+				return(idKey);
+			}
+		}
+
+		/// <summary>
+		/// The key of the tag the link notes, on the ZDO it's noted on
+		/// </summary>
+		public int TagKeyOnLink
+		{
+			get
+			{
+				return(tagKey);
+			}
+		}
+
+		/// <summary>
+		/// Registers the RPC with a world's routed RPC
+		/// </summary>
+		public static void Register()
+		{
+			ZRoutedRpc.instance.Register<ZDOID, long>(TagRpc, OnTag);
+		}
+
+		/// <summary>
+		/// Gets the tag a ZDO carries for links to point at it by, giving it one when it has none. A ZDO another client
+		/// owns is given it here at once, and the owner is asked to give it the same, since the owner's next change
+		/// to the ZDO would otherwise write over it with the ZDO as the owner has it
 		/// </summary>
 		/// <param name="target">The ZDO</param>
 		/// <returns>Its tag</returns>
 		public static long TagOf(ZDO target)
 		{
 			long tag = target.GetLong(TagKey, 0L);
-			if (tag == 0L)
+			if (tag != 0L)
 			{
-				tag = ZdoLinkRules.NewTag(tagRandom);
-				target.Set(TagKey, tag);
+				return(tag);
+			}
+			tag = ZdoLinkRules.NewTag(tagRandom);
+			target.Set(TagKey, tag);
+			long owner = target.GetOwner();
+			if (owner != 0L && !target.IsOwner() && ZRoutedRpc.instance != null)
+			{
+				ZRoutedRpc.instance.InvokeRoutedRPC(owner, TagRpc, target.m_uid, tag);
 			}
 			return(tag);
+		}
+
+		/// <summary>
+		/// Gives a ZDO this client owns the tag another client gave it, unless it already has one
+		/// </summary>
+		/// <param name="sender">Who sent it</param>
+		/// <param name="id">The ZDO</param>
+		/// <param name="tag">The tag</param>
+		private static void OnTag(long sender, ZDOID id, long tag)
+		{
+			ZDO zdo = ((ZDOMan.instance != null) ? ZDOMan.instance.GetZDO(id) : null);
+			if (zdo != null && zdo.IsOwner() && zdo.GetLong(TagKey, 0L) == 0L)
+			{
+				zdo.Set(TagKey, tag);
+			}
+		}
+
+		/// <summary>
+		/// Lists the ZDOs of the characters loaded here, for links to characters to look through (see Find)
+		/// </summary>
+		/// <returns>The ZDOs</returns>
+		public static IEnumerable<ZDO> LoadedCharacters()
+		{
+			foreach (Character character in Character.GetAllCharacters())
+			{
+				if (character != null && character.m_nview != null && character.m_nview.IsValid())
+				{
+					yield return(character.m_nview.GetZDO());
+				}
+			}
 		}
 
 		/// <summary>

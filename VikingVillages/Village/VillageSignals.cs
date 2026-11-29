@@ -100,6 +100,7 @@ namespace VikingVillages
 			VillageArea.Register();
 			VillageChestUse.Register();
 			IntroduceCommand.RegisterRpc();
+			ZdoLink.Register();
 			VillagePaths.Register();
 			VillageLocations.Register();
 			VillagePortals.Register();
