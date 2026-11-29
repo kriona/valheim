@@ -88,6 +88,13 @@ namespace VikingVillages
 			private bool collecting;
 
 			/// <summary>
+			/// Whether the viking has prey it's after, so the prey dying is its kill whoever struck it down - the job
+			/// doesn't run while the viking's AI fights, so the AI can kill prey it took on as a threat before the viking
+			/// closed in (see VillageLife.IsThreat)
+			/// </summary>
+			private bool chasing;
+
+			/// <summary>
 			/// Whether an archer's AI has taken over the fight with its prey from shooting it from afar (see Snipe), and
 			/// how many arrows it has loosed at it from afar
 			/// </summary>
@@ -264,6 +271,17 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Checks whether the viking is still on its way to the livestock it's slaughtering, which its AI leaves to it
+			/// until it's close enough to go for it, so it gets into the pen first rather than striking through the fence
+			/// </summary>
+			/// <param name="creature">The creature</param>
+			/// <returns>True when it is</returns>
+			public bool ClosesInOn(Character creature)
+			{
+				return(creature != null && creature == prey && livestock && !engaged && life.ai.m_targetCreature != creature);
+			}
+
+			/// <summary>
 			/// Checks whether the viking is slaughtering one of the village's livestock rather than hunting wild prey
 			/// </summary>
 			/// <returns>True when it is</returns>
@@ -373,7 +391,7 @@ namespace VikingVillages
 				}
 				if (prey == null || prey.IsDead())
 				{
-					if (engaged)
+					if (engaged || chasing)
 					{
 						collecting = true;
 						collectUntil = Time.time + CollectTime;
@@ -397,6 +415,7 @@ namespace VikingVillages
 					}
 					NoteFood(prey);
 					hunts[life.humanoid] = prey;
+					chasing = true;
 					handedOver = false;
 					snipeShots = 0;
 					life.UpdateOuting(Outing());
@@ -474,7 +493,7 @@ namespace VikingVillages
 				if (target == null || target.IsDead())
 				{
 					// The kill is where the prey was last seen
-					if (engaged && life == party.Leader)
+					if ((engaged || chasing) && life == party.Leader)
 					{
 						collecting = true;
 						collectUntil = Time.time + CollectTime;
@@ -496,6 +515,7 @@ namespace VikingVillages
 				kill = prey.transform.position;
 				NamePrey(prey);
 				hunts[life.humanoid] = prey;
+				chasing = true;
 				if (life.village.DistanceOutside(kill) > HuntReach + HuntChase)
 				{
 					party.Prey = null;
@@ -828,6 +848,7 @@ namespace VikingVillages
 				}
 				hunts.Remove(life.humanoid);
 				prey = null;
+				chasing = false;
 				engaged = false;
 				handedOver = false;
 				snipeShots = 0;

@@ -492,10 +492,11 @@ namespace VikingVillages
 		/// <returns>True when it is</returns>
 		public bool IsThreat(Character monster)
 		{
-			// Prey an archer shoots from afar is left to its hunt until the AI takes the fight over
+			// Prey an archer shoots from afar is left to its hunt until the AI takes the fight over, and livestock to
+			// slaughter until the viking has closed in on it
 			if (job is HuntJob hunt && hunt.Allows(monster))
 			{
-				return(!hunt.Snipes(monster));
+				return(!hunt.Snipes(monster) && !hunt.ClosesInOn(monster));
 			}
 			if (!FightsBack(monster) || QuietMonsters.LeftAlone(monster))
 			{
