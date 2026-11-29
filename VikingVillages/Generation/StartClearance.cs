@@ -40,7 +40,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				float reach = VillageFarmhouses.FenceRadiusMax + Gap + Mathf.Max(location.m_exteriorRadius, location.m_interiorRadius);
+				float reach = VillageFarmhouses.FenceRadiusGrown + Gap + Mathf.Max(location.m_exteriorRadius, location.m_interiorRadius);
 				if (Utils.DistanceXZ(instance.m_position, spot) < reach)
 				{
 					return(true);

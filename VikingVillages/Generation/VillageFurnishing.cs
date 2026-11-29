@@ -318,9 +318,45 @@ namespace VikingVillages
 		internal const int StarterPickaxeCount = 2;
 
 		/// <summary>
+		/// How many of what each of its crops is planted with a newly furnished village with fields starts out with
+		/// </summary>
+		internal const int StarterSeeds = 10;
+
+		/// <summary>
+		/// Lists what a village's crops are planted with - each crop's seeds, and for a crop grown from seeds the crop
+		/// its seed plants grow from too
+		/// </summary>
+		/// <param name="plots">The village's plots</param>
+		/// <returns>The prefab names, each once</returns>
+		private static List<string> StarterSeedsFor(List<FarmPlots.Plot> plots)
+		{
+			List<string> seeds = new List<string>();
+			foreach (FarmPlots.Plot plot in plots)
+			{
+				foreach (string bed in plot.Beds)
+				{
+					Crops.Growth growth = Crops.GrowthOf(Crops.Find(bed));
+					if (growth == null)
+					{
+						continue;
+					}
+					foreach (string seed in new[] { growth.Cost, growth.SeedCost })
+					{
+						if (seed != null && !seeds.Contains(seed))
+						{
+							seeds.Add(seed);
+						}
+					}
+				}
+			}
+			return(seeds);
+		}
+
+		/// <summary>
 		/// Puts a full stack of each of Stock, StarterFood of each of its biome's StarterFoods, StarterPickaxeCount of
-		/// its biome's StarterPickaxes when it has one and a butcher knife when it keeps one (see
-		/// VillageLife.KeepsButcherKnife), each stack in one of a village's own chests, picked at random among those with
+		/// its biome's StarterPickaxes when it has one, a butcher knife when it keeps one (see
+		/// VillageLife.KeepsButcherKnife), and for a village with fields a cultivator and StarterSeeds of what each of its
+		/// crops is planted with, each stack in one of a village's own chests, picked at random among those with
 		/// room - the chests it was furnished or built with, not ones a player built or the game's treasure chests. The
 		/// stacks of Stock go in its barrels (see VillageBarrels) and the rest in its other chests, while they have room
 		/// </summary>
@@ -366,6 +402,16 @@ namespace VikingVillages
 			if (VillageLife.KeepsButcherKnife(biome))
 			{
 				stock.Add(new KeyValuePair<string, int>(VillageLife.ButcherKnifePrefab, 1));
+			}
+			// A village with fields gets a cultivator to plant them with, and StarterSeeds of what each crop is planted with
+			List<FarmPlots.Plot> plots = FarmPlots.Of(village.Zdo);
+			if (plots.Count > 0)
+			{
+				stock.Add(new KeyValuePair<string, int>(VillageLife.CultivatorPrefab, 1));
+				foreach (string seed in StarterSeedsFor(plots))
+				{
+					stock.Add(new KeyValuePair<string, int>(seed, StarterSeeds));
+				}
 			}
 			foreach (KeyValuePair<string, int> entry in stock)
 			{

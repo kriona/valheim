@@ -164,7 +164,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				float radius = Mathf.Max(location.GetMaxRadius(), VillageFarmhouses.FenceRadiusMax + FenceMargin);
+				float radius = Mathf.Max(location.GetMaxRadius(), VillageFarmhouses.FenceRadiusGrown + FenceMargin);
 				if (Utils.DistanceXZ(location.transform.position, point) < radius)
 				{
 					return(true);

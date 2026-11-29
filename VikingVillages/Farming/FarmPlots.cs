@@ -1,0 +1,589 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// A village's fields - each a plot fenced with stone, holding one or two square beds of crops, its gate facing the
+	/// farm's middle. They're planned as the farm is generated, among its rooms, and noted on the farm's generator, then
+	/// laid along with the village's paths (see FarmFields)
+	/// </summary>
+	/// <remarks>
+	/// A plot is laid out in its own frame - across it along x, along it along z - and turned about the vertical by its
+	/// yaw, the way Unity turns things. A plot of one bed is 8 meters square inside its fence and a plot of two is 8 by
+	/// 16, its beds BedOffset either side of its middle, so two crops share one fence. A crop's bed only goes on ground
+	/// it grows on, so a village whose biome's crops have nowhere to grow gets the best crops that grow on its ground
+	/// instead
+	/// </remarks>
+	internal static class FarmPlots
+	{
+		/// <summary>
+		/// On a farm's generator, its village's fields (see Write)
+		/// </summary>
+		public static readonly int PlotsKey = "kriona.VikingVillages.villageFields".GetStableHashCode();
+
+		/// <summary>
+		/// How far across a bed is, how long a section of fence is, and how far a two-bed plot's beds stand from its
+		/// middle along it, in meters
+		/// </summary>
+		internal const float BedSize = 6f;
+		internal const float SegmentLength = 2f;
+		internal const float BedOffset = 3.5f;
+
+		/// <summary>
+		/// Half the size inside the fence of a plot of one bed and of two, across and along it, in meters - its fence
+		/// stands on that line
+		/// </summary>
+		internal static readonly Vector2 SingleHalf = new Vector2(4f, 4f);
+		internal static readonly Vector2 DoubleHalf = new Vector2(4f, 8f);
+
+		/// <summary>
+		/// How far a stone fence reaches either side of its line, and how much open ground a plot keeps around its fence
+		/// for the vikings to walk around it, in meters
+		/// </summary>
+		internal const float FenceReach = 0.5f;
+		private const float WalkMargin = 1f;
+
+		/// <summary>
+		/// Where along the side facing the farm's middle the plot's gate stands, in meters from the plot's middle
+		/// </summary>
+		internal const float GateAlong = 1f;
+
+		/// <summary>
+		/// How many spots are tried for each plot, how far from the farm's middle it keeps at the least past the plaza,
+		/// and how much the ground can rise and fall under it before it's leveled, in meters
+		/// </summary>
+		private const int TriesPerPlot = 60;
+		private const float PlazaMargin = 6f;
+		private const float MaxUnevenness = 1.5f;
+
+		/// <summary>
+		/// How much more ground a farm takes in for its plots than they cover, for the room to place them among its rooms
+		/// </summary>
+		private const float AreaSlack = 1.3f;
+
+		/// <summary>
+		/// How far above the water a plot's ground has to be, in meters
+		/// </summary>
+		private const float WaterClearance = 0.3f;
+
+		/// <summary>
+		/// A field - where its middle stands, which way it's turned in degrees about the vertical, and the crop of each
+		/// of its beds by key
+		/// </summary>
+		internal sealed class Plot
+		{
+			public Vector3 Center;
+			public float Yaw;
+			public List<string> Beds = new List<string>();
+		}
+
+		/// <summary>
+		/// A spot in a field where a plant grows - where it stands, its crop's key, and whether it grows the crop's seeds
+		/// </summary>
+		internal struct Spot
+		{
+			public Vector3 Position;
+			public string Crop;
+			public bool Seed;
+		}
+
+		/// <summary>
+		/// A section of a field's fence - where its middle stands in the plot's frame, whether it runs along the plot
+		/// rather than across it, and whether it's the gate
+		/// </summary>
+		internal struct Section
+		{
+			public Vector2 Local;
+			public bool Along;
+			public bool Gate;
+		}
+
+		/// <summary>
+		/// The plots planned for the farm being generated, as footprints, so its rooms placed after them keep clear
+		/// </summary>
+		private static readonly List<FarmLayout.Footprint> planned = new List<FarmLayout.Footprint>();
+
+		/// <summary>
+		/// Gets half the size inside the fence of a plot with a number of beds
+		/// </summary>
+		/// <param name="beds">How many beds it has, 1 or 2</param>
+		/// <returns>Half its size across and along it, in meters</returns>
+		internal static Vector2 FenceHalf(int beds)
+		{
+			return((beds >= 2) ? DoubleHalf : SingleHalf);
+		}
+
+		/// <summary>
+		/// Gets half the ground a plot with a number of beds keeps for itself - inside its fence, the fence and the open
+		/// ground around it
+		/// </summary>
+		/// <param name="beds">How many beds it has</param>
+		/// <returns>Half its size across and along it, in meters</returns>
+		internal static Vector2 ReservedHalf(int beds)
+		{
+			Vector2 half = FenceHalf(beds);
+			return(new Vector2(half.x + FenceReach + WalkMargin, half.y + FenceReach + WalkMargin));
+		}
+
+		/// <summary>
+		/// Gets where the middle of each bed of a plot stands in its frame
+		/// </summary>
+		/// <param name="beds">How many beds it has</param>
+		/// <returns>The middles, in the order of its beds</returns>
+		internal static List<Vector2> BedCenters(int beds)
+		{
+			if (beds >= 2)
+			{
+				return(new List<Vector2> { new Vector2(0f, -BedOffset), new Vector2(0f, BedOffset) });
+			}
+			return(new List<Vector2> { Vector2.zero });
+		}
+
+		/// <summary>
+		/// Lays out the sections of a plot's stone fence, SegmentLength each, along its four sides - its gate one of those
+		/// on the side across its frame's x, which faces the farm's middle, GateAlong from the middle of that side
+		/// </summary>
+		/// <param name="beds">How many beds it has</param>
+		/// <returns>The sections</returns>
+		internal static List<Section> Fence(int beds)
+		{
+			Vector2 half = FenceHalf(beds);
+			List<Section> sections = new List<Section>();
+			for (float z = -half.y + SegmentLength / 2f; z < half.y; z += SegmentLength)
+			{
+				sections.Add(new Section { Local = new Vector2(half.x, z), Along = true, Gate = Mathf.Abs(z - GateAlong) < 0.01f });
+				sections.Add(new Section { Local = new Vector2(-half.x, z), Along = true });
+			}
+			for (float x = -half.x + SegmentLength / 2f; x < half.x; x += SegmentLength)
+			{
+				sections.Add(new Section { Local = new Vector2(x, half.y) });
+				sections.Add(new Section { Local = new Vector2(x, -half.y) });
+			}
+			return(sections);
+		}
+
+		/// <summary>
+		/// Turns a point in a plot's frame by its yaw, the way Unity turns about the vertical
+		/// </summary>
+		/// <param name="local">The point, across along x and along along z</param>
+		/// <param name="yaw">The turn, in degrees</param>
+		/// <returns>The turned point</returns>
+		internal static Vector3 Turn(Vector3 local, float yaw)
+		{
+			float radians = yaw * Mathf.Deg2Rad;
+			float cos = Mathf.Cos(radians);
+			float sin = Mathf.Sin(radians);
+			return(new Vector3(local.x * cos + local.z * sin, local.y, -local.x * sin + local.z * cos));
+		}
+
+		/// <summary>
+		/// Gets where a point in a plot's frame stands in the world, at the height of its middle
+		/// </summary>
+		/// <param name="plot">The plot</param>
+		/// <param name="local">The point, across and along it</param>
+		/// <returns>The point in the world</returns>
+		internal static Vector3 ToWorld(Plot plot, Vector2 local)
+		{
+			return(plot.Center + Turn(new Vector3(local.x, 0f, local.y), plot.Yaw));
+		}
+
+		/// <summary>
+		/// Works out the yaw that turns a plot's frame so its gate side faces a point
+		/// </summary>
+		/// <param name="center">The plot's middle</param>
+		/// <param name="toward">The point</param>
+		/// <returns>The yaw, in degrees</returns>
+		internal static float YawToward(Vector3 center, Vector3 toward)
+		{
+			Vector3 way = toward - center;
+			if (way.x * way.x + way.z * way.z < 0.0001f)
+			{
+				return(0f);
+			}
+			return(Mathf.Atan2(-way.z, way.x) * Mathf.Rad2Deg);
+		}
+
+		/// <summary>
+		/// Lists every spot a plant grows in a plot's beds - rows a crop's spacing apart, one in four growing its seeds
+		/// for a crop grown from seeds, or the vine spots along the fence for a vine
+		/// </summary>
+		/// <param name="plot">The plot</param>
+		/// <returns>The spots, none for a bed whose crop isn't known</returns>
+		public static List<Spot> Spots(Plot plot)
+		{
+			return(Spots(plot, (string key) => Crops.GrowthOf(Crops.Find(key))));
+		}
+
+		/// <summary>
+		/// Lists every spot a plant grows in a plot's beds, with how each crop grows given
+		/// </summary>
+		/// <param name="plot">The plot</param>
+		/// <param name="growthOf">How a crop grows by its key, or null when it isn't known</param>
+		/// <returns>The spots</returns>
+		internal static List<Spot> Spots(Plot plot, System.Func<string, Crops.Growth> growthOf)
+		{
+			List<Spot> spots = new List<Spot>();
+			List<Vector2> centers = BedCenters(plot.Beds.Count);
+			for (int bed = 0; bed < plot.Beds.Count && bed < centers.Count; bed++)
+			{
+				Crops.Growth growth = growthOf(plot.Beds[bed]);
+				if (growth == null)
+				{
+					continue;
+				}
+				if (growth.Crop.Vine)
+				{
+					foreach (Vector2 vine in Crops.VineSpots)
+					{
+						spots.Add(new Spot { Position = ToWorld(plot, centers[bed] + vine), Crop = growth.Crop.Key });
+					}
+					continue;
+				}
+				bool seeds = (growth.SeedCost != null);
+				foreach (KeyValuePair<Vector2, Vector2Int> spot in Crops.RowSpots(BedSize, growth.Spacing))
+				{
+					spots.Add(new Spot { Position = ToWorld(plot, centers[bed] + spot.Key), Crop = growth.Crop.Key, Seed = seeds && Crops.IsSeedSpot(spot.Value.x, spot.Value.y) });
+				}
+			}
+			return(spots);
+		}
+
+		/// <summary>
+		/// Writes a village's plots for its generator's ZDO
+		/// </summary>
+		/// <param name="plots">The plots</param>
+		/// <returns>The bytes</returns>
+		internal static byte[] Write(List<Plot> plots)
+		{
+			ZPackage pkg = new ZPackage();
+			pkg.Write(plots.Count);
+			foreach (Plot plot in plots)
+			{
+				pkg.Write(plot.Center);
+				pkg.Write(plot.Yaw);
+				pkg.Write(plot.Beds.Count);
+				foreach (string bed in plot.Beds)
+				{
+					pkg.Write(bed);
+				}
+			}
+			return(pkg.GetArray());
+		}
+
+		/// <summary>
+		/// Reads a village's plots written by Write
+		/// </summary>
+		/// <param name="bytes">The bytes, or null</param>
+		/// <returns>The plots, none for null or bytes that can't be read</returns>
+		internal static List<Plot> Read(byte[] bytes)
+		{
+			List<Plot> plots = new List<Plot>();
+			if (bytes == null || bytes.Length == 0)
+			{
+				return(plots);
+			}
+			try
+			{
+				ZPackage pkg = new ZPackage(bytes);
+				int count = pkg.ReadInt();
+				for (int i = 0; i < count; i++)
+				{
+					Plot plot = new Plot();
+					plot.Center = pkg.ReadVector3();
+					plot.Yaw = pkg.ReadSingle();
+					int beds = pkg.ReadInt();
+					for (int bed = 0; bed < beds; bed++)
+					{
+						plot.Beds.Add(pkg.ReadString());
+					}
+					plots.Add(plot);
+				}
+			}
+			catch (System.Exception e)
+			{
+				Plugin.Log.LogWarning("Couldn't read a village's fields: " + e.Message);
+			}
+			return(plots);
+		}
+
+		/// <summary>
+		/// Gets the plots noted on a farm's generator
+		/// </summary>
+		/// <param name="generator">The generator's ZDO, or null</param>
+		/// <returns>The plots, none for a village without fields</returns>
+		public static List<Plot> Of(ZDO generator)
+		{
+			return(Read((generator != null) ? generator.GetByteArray(PlotsKey) : null));
+		}
+
+		/// <summary>
+		/// Works out how many beds a village's plots take for its crops, paired two to a plot except for vines, which
+		/// take a plot of their own
+		/// </summary>
+		/// <param name="crops">The crops</param>
+		/// <returns>How many beds each plot has, one entry a plot</returns>
+		internal static List<int> PlotSizes(List<Crops.Crop> crops)
+		{
+			List<int> sizes = new List<int>();
+			int rows = crops.Count((Crops.Crop crop) => !crop.Vine);
+			int vines = crops.Count((Crops.Crop crop) => crop.Vine);
+			for (int i = 0; i < rows / 2; i++)
+			{
+				sizes.Add(2);
+			}
+			if (rows % 2 == 1)
+			{
+				sizes.Add(1);
+			}
+			for (int i = 0; i < vines; i++)
+			{
+				sizes.Add(1);
+			}
+			return(sizes);
+		}
+
+		/// <summary>
+		/// Works out how much more ground a farm takes in for the plots of its crops - the ground each keeps, with
+		/// AreaSlack to spare
+		/// </summary>
+		/// <param name="crops">The crops it grows</param>
+		/// <returns>The ground, in square meters</returns>
+		internal static float ExtraArea(List<Crops.Crop> crops)
+		{
+			float area = 0f;
+			foreach (int beds in PlotSizes(crops))
+			{
+				Vector2 half = ReservedHalf(beds);
+				area += 4f * half.x * half.y;
+			}
+			return(area * AreaSlack);
+		}
+
+		/// <summary>
+		/// Forgets the plots planned for the last farm, as the next is laid out
+		/// </summary>
+		public static void StartFarm()
+		{
+			planned.Clear();
+		}
+
+		/// <summary>
+		/// Checks whether a footprint overlaps a plot planned for the farm being generated
+		/// </summary>
+		/// <param name="footprint">The footprint</param>
+		/// <returns>True when it does</returns>
+		public static bool OverlapsPlanned(FarmLayout.Footprint footprint)
+		{
+			return(planned.Exists((FarmLayout.Footprint plot) => FarmLayout.Overlaps(footprint, plot)));
+		}
+
+		/// <summary>
+		/// Plans the fields of a village's farm being generated, once its farmhouses are placed and before its other
+		/// rooms - a plot for each two of the crops its biome grows (see CropUse.Wanted), on open ground inside the
+		/// fence, clear of its rooms, houses, plaza and oaks, the ground even enough to level, dry and growing the crops
+		/// of each of its beds - noting them on the generator. A crop of the village's own biome with no ground to grow
+		/// on is made up for by the best crop that grows on the farm's ground (see CropUse.StandIns)
+		/// </summary>
+		/// <param name="generator">The farm's generator</param>
+		/// <param name="middle">The farm's middle</param>
+		/// <param name="reach">How far from its middle its rooms can stand, in meters</param>
+		/// <param name="plazaRadius">How far from its middle the plaza reaches, in meters</param>
+		public static void Plan(DungeonGenerator generator, Vector3 middle, float reach, float plazaRadius)
+		{
+			int biome = VillageCooking.BiomeAt(middle);
+			List<Crops.Crop> wanted = CropUse.Wanted(biome);
+			if (wanted.Count == 0)
+			{
+				return;
+			}
+			List<Plot> plots = new List<Plot>();
+			List<Crops.Crop> left = new List<Crops.Crop>(wanted);
+			PlaceAll(generator, middle, reach, plazaRadius, left, int.MaxValue, plots);
+			HashSet<string> placed = new HashSet<string>(plots.SelectMany((Plot plot) => plot.Beds));
+			int missing = wanted.Count((Crops.Crop crop) => crop.Biome == biome && !placed.Contains(crop.Key));
+			if (missing > 0)
+			{
+				List<Crops.Crop> standIns = CropUse.StandIns(biome, wanted.Select((Crops.Crop crop) => crop.Key).ToList());
+				PlaceAll(generator, middle, reach, plazaRadius, standIns, missing, plots);
+			}
+			ZDO zdo = ((generator.m_nview != null) ? generator.m_nview.GetZDO() : null);
+			if (zdo != null && plots.Count > 0)
+			{
+				zdo.Set(PlotsKey, Write(plots));
+			}
+			string crops = string.Join(", ", plots.Select((Plot plot) => string.Join(" and ", plot.Beds)));
+			Plugin.Log.LogInfo("Planned " + plots.Count + " fields in the farm at " + middle.ToString("F0") + " for its " + wanted.Count + " crops: " + ((plots.Count > 0) ? crops : "no room for any"));
+		}
+
+		/// <summary>
+		/// Places plots for crops in order, two to a plot where a second crop grows on the ground beside the first, until
+		/// a number of beds are placed - giving up on a crop with no room or ground for it
+		/// </summary>
+		/// <param name="generator">The farm's generator</param>
+		/// <param name="middle">The farm's middle</param>
+		/// <param name="reach">How far from its middle its rooms can stand, in meters</param>
+		/// <param name="plazaRadius">How far from its middle the plaza reaches, in meters</param>
+		/// <param name="left">The crops still to place, the first first, taken off as they're placed or given up on</param>
+		/// <param name="limit">The most beds to place</param>
+		/// <param name="plots">The plots placed, added to</param>
+		private static void PlaceAll(DungeonGenerator generator, Vector3 middle, float reach, float plazaRadius, List<Crops.Crop> left, int limit, List<Plot> plots)
+		{
+			int beds = 0;
+			while (left.Count > 0 && beds < limit)
+			{
+				Plot plot = PlaceOne(generator, middle, reach, plazaRadius, left, limit - beds);
+				if (plot == null)
+				{
+					left.RemoveAt(0);
+					continue;
+				}
+				foreach (string bed in plot.Beds)
+				{
+					left.RemoveAll((Crops.Crop crop) => crop.Key == bed);
+				}
+				beds += plot.Beds.Count;
+				plots.Add(plot);
+			}
+		}
+
+		/// <summary>
+		/// Places a plot for the first crop left, at a random spot inside the fence, facing the farm's middle - with a
+		/// second bed for the next crop left that grows on the ground there, when it isn't a vine and there's room for it
+		/// </summary>
+		/// <param name="generator">The farm's generator</param>
+		/// <param name="middle">The farm's middle</param>
+		/// <param name="reach">How far from its middle its rooms can stand, in meters</param>
+		/// <param name="plazaRadius">How far from its middle the plaza reaches, in meters</param>
+		/// <param name="left">The crops still to place</param>
+		/// <param name="room">The most beds it may have</param>
+		/// <returns>The plot, or null when no spot had room or ground for the first crop</returns>
+		private static Plot PlaceOne(DungeonGenerator generator, Vector3 middle, float reach, float plazaRadius, List<Crops.Crop> left, int room)
+		{
+			Crops.Crop first = left[0];
+			Crops.Growth firstGrowth = Crops.GrowthOf(first);
+			if (firstGrowth == null)
+			{
+				return(null);
+			}
+			bool pairs = (!first.Vine && room >= 2 && left.Skip(1).Any((Crops.Crop crop) => !crop.Vine));
+			float near = plazaRadius + PlazaMargin;
+			for (int tries = 0; tries < TriesPerPlot; tries++)
+			{
+				Vector3 point = middle + Quaternion.Euler(0f, Random.Range(0, 360), 0f) * Vector3.forward * Random.Range(near, Mathf.Max(near, reach));
+				point.y = FarmLayout.GroundHeight(point);
+				float yaw = YawToward(point, middle);
+				for (int beds = (pairs ? 2 : 1); beds >= 1; beds--)
+				{
+					Plot plot = new Plot { Center = point, Yaw = yaw };
+					if (!Fits(generator, plot, beds, middle, reach, plazaRadius))
+					{
+						continue;
+					}
+					List<Vector2> centers = BedCenters(beds);
+					if (!GrowsAt(firstGrowth, plot, centers[0]))
+					{
+						continue;
+					}
+					plot.Beds.Add(first.Key);
+					if (beds == 2)
+					{
+						Crops.Crop partner = left.Skip(1).FirstOrDefault((Crops.Crop crop) => !crop.Vine && GrowsAt(Crops.GrowthOf(crop), plot, centers[1]));
+						if (partner == null)
+						{
+							continue;
+						}
+						plot.Beds.Add(partner.Key);
+					}
+					planned.Add(Footprint(plot, beds));
+					return(plot);
+				}
+			}
+			return(null);
+		}
+
+		/// <summary>
+		/// Gets the ground a plot keeps for itself, as a footprint
+		/// </summary>
+		/// <param name="plot">The plot</param>
+		/// <param name="beds">How many beds it has</param>
+		/// <returns>The footprint</returns>
+		private static FarmLayout.Footprint Footprint(Plot plot, int beds)
+		{
+			return(new FarmLayout.Footprint { Center = plot.Center, Rotation = Quaternion.Euler(0f, plot.Yaw, 0f), Half = ReservedHalf(beds) });
+		}
+
+		/// <summary>
+		/// Checks whether a plot fits where it stands - all of it inside the farm's reach, clear of its plaza, the rooms
+		/// and houses placed, the other plots and the oaks, on ground even enough to level, above the water and not
+		/// ground that burns
+		/// </summary>
+		/// <param name="generator">The farm's generator</param>
+		/// <param name="plot">The plot</param>
+		/// <param name="beds">How many beds it would have</param>
+		/// <param name="middle">The farm's middle</param>
+		/// <param name="reach">How far from its middle its rooms can stand, in meters</param>
+		/// <param name="plazaRadius">How far from its middle the plaza reaches, in meters</param>
+		/// <returns>True when it fits</returns>
+		private static bool Fits(DungeonGenerator generator, Plot plot, int beds, Vector3 middle, float reach, float plazaRadius)
+		{
+			FarmLayout.Footprint footprint = Footprint(plot, beds);
+			if (FarmLayout.Within(footprint, middle, plazaRadius) || OverlapsPlanned(footprint) || FarmLayout.OverlapsHouse(footprint) || VillageOaks.CrowdsField(footprint))
+			{
+				return(false);
+			}
+			if (DungeonGenerator.m_placedRooms.Exists((Room room) => room != null && FarmLayout.Overlaps(footprint, FarmLayout.RoomFootprint(room, room.transform.position, room.transform.rotation))))
+			{
+				return(false);
+			}
+			float low = float.MaxValue;
+			float high = float.MinValue;
+			Vector2 half = ReservedHalf(beds);
+			for (int x = -1; x <= 1; x++)
+			{
+				for (int z = -1; z <= 1; z++)
+				{
+					Vector3 point = ToWorld(plot, new Vector2(x * half.x, z * half.y));
+					if (Utils.DistanceXZ(point, middle) > reach || DangerousGround.IsDangerous(point))
+					{
+						return(false);
+					}
+					float height = FarmLayout.GroundHeight(point);
+					low = Mathf.Min(low, height);
+					high = Mathf.Max(high, height);
+				}
+			}
+			float water = ((ZoneSystem.instance != null) ? ZoneSystem.instance.m_waterLevel : 0f);
+			return(high - low <= MaxUnevenness && low > water + WaterClearance);
+		}
+
+		/// <summary>
+		/// Checks whether a crop grows on all the ground of a bed of a plot - its middle and corners
+		/// </summary>
+		/// <param name="growth">How the crop grows, or null</param>
+		/// <param name="plot">The plot</param>
+		/// <param name="bed">The bed's middle in the plot's frame</param>
+		/// <returns>True when it does</returns>
+		private static bool GrowsAt(Crops.Growth growth, Plot plot, Vector2 bed)
+		{
+			if (growth == null || WorldGenerator.instance == null)
+			{
+				return(false);
+			}
+			float half = BedSize / 2f;
+			for (int x = -1; x <= 1; x++)
+			{
+				for (int z = -1; z <= 1; z++)
+				{
+					Vector3 point = ToWorld(plot, bed + new Vector2(x * half, z * half));
+					if (!Crops.GrowsOn(growth.Grows, growth.Heat, growth.Cold, WorldGenerator.instance.GetBiome(point)))
+					{
+						return(false);
+					}
+				}
+			}
+			return(true);
+		}
+	}
+}

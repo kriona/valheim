@@ -189,6 +189,22 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out the level of the cauldron a village of a biome gets (see TryPlaceCauldron) - 1 in the Black Forest,
+		/// and one more for each of its extensions after that
+		/// </summary>
+		/// <param name="biome">The village's biome, by VikingGear's order</param>
+		/// <returns>The level, or 0 for a village with no cauldron</returns>
+		internal static int CauldronLevel(int biome)
+		{
+			int forest = ResourceBook.BlackForest;
+			if (biome < forest)
+			{
+				return(0);
+			}
+			return(1 + Mathf.Min(biome - forest, CauldronExtensions.Length));
+		}
+
+		/// <summary>
 		/// Works out the biome of the village whose farm stands at a spot (see VillageBiome) - for working one out before
 		/// the village is loaded, like a farm a portal could lead to, or while its ground is laid
 		/// </summary>

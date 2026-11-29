@@ -159,10 +159,16 @@ namespace VikingVillages
 			}
 			Vector3 middle = generator.transform.position;
 			blueprintHouses.Clear();
+			FarmPlots.StartFarm();
 			List<VillageBlueprints.Design> designs = VillageBlueprints.Usable();
 			int blueprintsBuilt = 0;
 			for (int kind = FarmhouseKind; kind <= PenKind; kind++)
 			{
+				// The fields are planned once the farmhouses stand, ahead of the rest, which keep clear of them
+				if (kind == OtherKind)
+				{
+					FarmPlots.Plan(generator, middle, reach, PlazaRadius);
+				}
 				float near = ((kind == PenKind) ? reach * PenShare : 0f);
 				float far = ((kind == FarmhouseKind) ? HouseReach(reach) : reach);
 				foreach (DungeonDB.RoomData room in rooms)
@@ -192,7 +198,7 @@ namespace VikingVillages
 							continue;
 						}
 						Quaternion rotation = generator.GetCampRoomRotation(room, point);
-						if (CoversPlaza(RoomFootprint(room.RoomInPrefab, point, rotation), middle) || OverlapsBlueprint(room.RoomInPrefab, point, rotation) || generator.TestCollision(room.RoomInPrefab, point, rotation))
+						if (CoversPlaza(RoomFootprint(room.RoomInPrefab, point, rotation), middle) || OverlapsReserved(room.RoomInPrefab, point, rotation) || generator.TestCollision(room.RoomInPrefab, point, rotation))
 						{
 							continue;
 						}
@@ -358,16 +364,26 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a room placed at a spot would overlap a house built from a blueprint in the farm being
-		/// generated
+		/// Checks whether a room placed at a spot would overlap a house built from a blueprint or a field planned in the
+		/// farm being generated
 		/// </summary>
 		/// <param name="room">The room</param>
 		/// <param name="point">Where its middle would go</param>
 		/// <param name="rotation">Which way it would face</param>
 		/// <returns>True when it would</returns>
-		public static bool OverlapsBlueprint(Room room, Vector3 point, Quaternion rotation)
+		public static bool OverlapsReserved(Room room, Vector3 point, Quaternion rotation)
 		{
 			Footprint footprint = RoomFootprint(room, point, rotation);
+			return(OverlapsHouse(footprint) || FarmPlots.OverlapsPlanned(footprint));
+		}
+
+		/// <summary>
+		/// Checks whether a footprint would overlap a house built from a blueprint in the farm being generated
+		/// </summary>
+		/// <param name="footprint">The footprint</param>
+		/// <returns>True when it would</returns>
+		public static bool OverlapsHouse(Footprint footprint)
+		{
 			return(blueprintHouses.Exists((Footprint house) => Overlaps(footprint, house)));
 		}
 

@@ -46,6 +46,13 @@ namespace VikingVillages
 		public const float FenceRadiusMax = 44f;
 
 		/// <summary>
+		/// The farthest a farm's fence is moved out past its size for the ground its fields take (see Grow), and the
+		/// farthest its fence can stand from its middle with that, in meters
+		/// </summary>
+		public const float FenceGrowthMax = 8f;
+		public const float FenceRadiusGrown = FenceRadiusMax + FenceGrowthMax;
+
+		/// <summary>
 		/// How far either side of a farm's picked size its generator may put its fence, in meters
 		/// </summary>
 		private const float FenceSpread = 2f;
@@ -142,9 +149,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Sizes a farm about to be generated, so its fence stands at a size picked between FenceRadiusMin and
 		/// FenceRadiusMax from its middle - picked from the farm's own seed, so it's the same each time the farm is
-		/// generated - with as many more fence sections as it's longer than the game's, as many more rooms as it takes
-		/// in more ground, its rooms allowed past its own zone, and the oaks around it noted so its rooms are kept clear
-		/// of them (see VillageOaks)
+		/// generated - and grown for the ground its fields take (see Grow), with as many more fence sections as it's
+		/// longer than the game's, as many more rooms as it takes in more ground, its rooms allowed past its own zone, and
+		/// the oaks around it noted so its rooms are kept clear of them (see VillageOaks)
 		/// </summary>
 		/// <param name="generator">The farm's generator, about to place its rooms</param>
 		/// <param name="mode">How the farm is being placed</param>
@@ -162,6 +169,7 @@ namespace VikingVillages
 			own.Sections = generator.m_perimeterSections;
 			own.ZoneSize = generator.m_zoneSize;
 			FarmSize size = Size(generator.GetSeed(), NearHarderBiome(generator.transform.position), own.RadiusMin, own.RadiusMax, own.Sections);
+			size = Grow(size, FarmPlots.ExtraArea(CropUse.Wanted(VillageCooking.BiomeAt(generator.transform.position))), own.RadiusMin, own.RadiusMax, own.Sections);
 			generator.m_campRadiusMin = size.RadiusMin;
 			generator.m_campRadiusMax = size.RadiusMax;
 			generator.m_perimeterSections = size.Sections;
@@ -213,6 +221,34 @@ namespace VikingVillages
 			size.Sections = Mathf.CeilToInt(ownSections * longer);
 			size.RoomScale = Mathf.Clamp(longer * longer, 1f, RoomScaleMax);
 			return(size);
+		}
+
+		/// <summary>
+		/// Grows a widened farm to take in more ground for its fields - its fence moved out as far as takes in that much
+		/// more ground, by FenceGrowthMax at the most, with as many more fence sections as it's then longer than the
+		/// game's. It gets no more rooms for it, since the ground is the fields'
+		/// </summary>
+		/// <param name="size">The farm's size</param>
+		/// <param name="extraArea">The ground its fields take, in square meters</param>
+		/// <param name="ownRadiusMin">The least distance the game's own fence stands from the middle, in meters</param>
+		/// <param name="ownRadiusMax">The most distance the game's own fence stands from the middle, in meters</param>
+		/// <param name="ownSections">The game's own number of fence sections</param>
+		/// <returns>The grown size</returns>
+		internal static FarmSize Grow(FarmSize size, float extraArea, float ownRadiusMin, float ownRadiusMax, int ownSections)
+		{
+			if (extraArea <= 0f)
+			{
+				return(size);
+			}
+			float radius = (size.RadiusMin + size.RadiusMax) / 2f;
+			float grown = Mathf.Sqrt(radius * radius + extraArea / Mathf.PI);
+			float by = Mathf.Min(grown - radius, FenceGrowthMax);
+			FarmSize result = size;
+			result.RadiusMin = size.RadiusMin + by;
+			result.RadiusMax = size.RadiusMax + by;
+			float longer = (result.RadiusMin + result.RadiusMax) / Mathf.Max(1f, ownRadiusMin + ownRadiusMax);
+			result.Sections = Mathf.CeilToInt(ownSections * longer);
+			return(result);
 		}
 
 		/// <summary>
@@ -369,7 +405,7 @@ namespace VikingVillages
 					continue;
 				}
 				Quaternion rotation = generator.GetCampRoomRotation(room, point);
-				if (!FarmLayout.OverlapsBlueprint(room.RoomInPrefab, point, rotation) && !generator.TestCollision(room.RoomInPrefab, point, rotation))
+				if (!FarmLayout.OverlapsReserved(room.RoomInPrefab, point, rotation) && !generator.TestCollision(room.RoomInPrefab, point, rotation))
 				{
 					generator.PlaceRoom(room, point, rotation, null, mode);
 					return(true);

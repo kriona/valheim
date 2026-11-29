@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using UnityEngine;
 
 namespace VikingVillages.Tests
 {
@@ -122,6 +123,27 @@ namespace VikingVillages.Tests
 				// Between 50 / 50 and 86 / 50 times as long
 				Assert.InRange(VillageFarmhouses.Size(seed, false, OwnRadiusMin, OwnRadiusMax, OwnSections).Sections, 10, 18);
 			}
+		}
+
+		/// <summary>
+		/// Checks that a farm grown for its fields takes in that much more ground, its fence moved out by no more than
+		/// the most it's grown, with as many more sections as it's longer and no more rooms
+		/// </summary>
+		[Fact]
+		public void FieldsGrowTheFarm()
+		{
+			VillageFarmhouses.FarmSize size = VillageFarmhouses.Size(7, true, OwnRadiusMin, OwnRadiusMax, OwnSections);
+			Assert.Equal(size.RadiusMin, VillageFarmhouses.Grow(size, 0f, OwnRadiusMin, OwnRadiusMax, OwnSections).RadiusMin);
+			VillageFarmhouses.FarmSize grown = VillageFarmhouses.Grow(size, 500f, OwnRadiusMin, OwnRadiusMax, OwnSections);
+			float radius = (size.RadiusMin + size.RadiusMax) / 2f;
+			float grownRadius = (grown.RadiusMin + grown.RadiusMax) / 2f;
+			Assert.Equal(500f, Mathf.PI * (grownRadius * grownRadius - radius * radius), 1);
+			Assert.Equal(size.RadiusMax - size.RadiusMin, grown.RadiusMax - grown.RadiusMin, 3);
+			Assert.True(grown.Sections >= size.Sections);
+			Assert.Equal(size.RoomScale, grown.RoomScale);
+			VillageFarmhouses.FarmSize capped = VillageFarmhouses.Grow(size, 1000000f, OwnRadiusMin, OwnRadiusMax, OwnSections);
+			Assert.Equal(size.RadiusMax + VillageFarmhouses.FenceGrowthMax, capped.RadiusMax, 3);
+			Assert.True(capped.RadiusMax <= VillageFarmhouses.FenceRadiusGrown);
 		}
 	}
 }

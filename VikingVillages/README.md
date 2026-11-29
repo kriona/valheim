@@ -22,6 +22,7 @@ This mod is BEEFY, so I expect there to be bugs. If you have a GitHub account, p
 - Half the villages from the Black Forest on have a training circle, where the Vikings spar with a training dummy in their free time to sharpen their weapon skills and blocking - and so can you (see [Training](LOGIC.md#training))
 - A village from the Black Forest on keeps a cart that only its Vikings pull, parked beside a house - fetched home when it's left outside, and built again when it's lost (see [The Cart](LOGIC.md#the-cart))
 - A village by the sea has a boat moored, yours to take - like the Vikings' carts - once no Viking is near enough to see, a village in the Ashlands or the Deep North has a portal home to an easier one, and a village's paths are lit by torches its Vikings keep fueled - wisp torches against the mist in the Mistlands (see [Boats](LOGIC.md#boats), [Portals Home](LOGIC.md#portals-home) and [Lighting](LOGIC.md#lighting))
+- A village from the Black Forest on grows its biome's crops in stone-fenced fields - carrots, turnips, onions, barley and flax, jotun puffs and magecaps, vineberries, and kale, oats and poteitr in the Deep North - and the easier biomes' crops its meals need (see [Fields](LOGIC.md#fields))
 - The boars in its pens are the Vikings' tame livestock, which help defend the village (see [Livestock](LOGIC.md#livestock))
 - Each village has a Norse name of its own, pinned on your map and shown as you walk in, and you can rename it (see [Village Names](LOGIC.md#village-names))
 - A village counts as a player base - no random spawns inside it, and nothing dropped there despawns - and you can show how far it reaches as rings on the ground (see [Village Rings](LOGIC.md#village-rings))
@@ -61,7 +62,7 @@ This mod is BEEFY, so I expect there to be bugs. If you have a GitHub account, p
 - They repair and rebuild their village, gathering wood and cutting trees for it (see [Repairing and Rebuilding](LOGIC.md#repairing-and-rebuilding) and [Wood](LOGIC.md#wood))
 - They pick up loot and keep their chests tidy (see [Loot and Chests](LOGIC.md#loot-and-chests))
 - They cook what they hunt, and make meals at the cauldron (see [Cooking](LOGIC.md#cooking))
-- They stalk and hunt prey, forage and keep bees (see [Hunting](LOGIC.md#hunting) and [Foraging and Bees](LOGIC.md#foraging-and-bees))
+- They stalk and hunt prey, forage and keep bees (see [Hunting](LOGIC.md#hunting) and [Foraging and Bees](LOGIC.md#foraging-and-bees)), and harvest and replant their fields with a cultivator (see [Tend the Fields](JOBS.md#tend-the-fields))
 - They craft arrows, torches, tools, weapons, armor and trinkets, repair and upgrade their gear, and smelt ore toward the next piece of gear the village needs (see [Crafting and Gear](LOGIC.md#crafting-and-gear) and [The Village's Goal](LOGIC.md#the-villages-goal))
 - What they can't get at home, they go out on quests for, out of sight - hunting, mining, raiding crypts, caves and putrid holes, hunting the monsters whose trophies their trinkets take, killing Eikthyr and trading with Haldor for circlets, strength belts and pockets - coming home hurt, or sometimes not at all (see [Quests](LOGIC.md#quests) and [QUESTS.md](QUESTS.md))
 

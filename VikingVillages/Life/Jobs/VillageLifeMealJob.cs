@@ -55,7 +55,7 @@ namespace VikingVillages
 				ItemDrop.ItemData.SharedData food = recipe.m_item.m_itemData.m_shared;
 				float feeds = food.m_food + food.m_foodStamina;
 				string prefab = recipe.m_item.gameObject.name;
-				if (feeds <= bestFood || Stored(prefab, chests) >= MealKeep)
+				if (feeds <= bestFood || Stored(prefab, chests) >= MealKeep || TakesFromFields(recipe, chests))
 				{
 					continue;
 				}
@@ -71,6 +71,31 @@ namespace VikingVillages
 				return(null);
 			}
 			return(new MealJob(this, best));
+		}
+
+		/// <summary>
+		/// Checks whether making a meal would take what the village holds back to plant its fields with - its chests
+		/// holding no more of an ingredient than it takes and its fields hold back (see FieldHeld)
+		/// </summary>
+		/// <param name="recipe">The meal's recipe</param>
+		/// <param name="chests">The village's chests</param>
+		/// <returns>True when it would</returns>
+		private bool TakesFromFields(Recipe recipe, List<Container> chests)
+		{
+			foreach (Piece.Requirement requirement in recipe.m_resources)
+			{
+				if (requirement.m_resItem == null)
+				{
+					continue;
+				}
+				string name = requirement.m_resItem.gameObject.name;
+				int held = FieldHeld(village, name);
+				if (held > 0 && Stored(name, chests) - CraftAmount(requirement, 1) < held)
+				{
+					return(true);
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>

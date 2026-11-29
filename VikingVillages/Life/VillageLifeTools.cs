@@ -5,9 +5,10 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The tools a village keeps for its vikings to cut trees and mine with, and for its quests - AxesWanted axes, the
-	/// ones its vikings carry counted, and from the Black Forest on PickaxesWanted pickaxes and an axe good enough for
-	/// fine wood - crafted one at a time, the best the village has what it takes for, and put away in its chests
+	/// The tools a village keeps for its vikings to cut trees, mine and plant with, and for its quests - AxesWanted axes,
+	/// the ones its vikings carry counted, from the Black Forest on PickaxesWanted pickaxes and an axe good enough for
+	/// fine wood, and a cultivator for a village with fields - crafted one at a time, the best the village has what it
+	/// takes for, and put away in its chests
 	/// </summary>
 	internal partial class VillageLife
 	{
@@ -130,7 +131,8 @@ namespace VikingVillages
 		/// Finds a tool for the viking to craft for the village's chests, one viking arming itself or the village at a
 		/// time - an axe while the village has fewer than AxesWanted, the best it has what it takes for, or else a stone
 		/// axe, gathering the stone for it; from the Black Forest on, an axe good enough for fine wood when it has none,
-		/// and a pickaxe while it has fewer than PickaxesWanted, each only when the village has what it takes
+		/// and a pickaxe while it has fewer than PickaxesWanted, each only when the village has what it takes; and a
+		/// cultivator for a village with fields that has none, gathering what it's short of for one
 		/// </summary>
 		/// <returns>The job, or null when the village has the tools it keeps, or can't make the ones it's short of</returns>
 		private Job FindToolStockWork()
@@ -159,9 +161,43 @@ namespace VikingVillages
 			}
 			if (pickaxes < ToolsWanted(ToolKind.Pickaxe, biome))
 			{
-				return(ToolCraftWork(book, ToolKind.Pickaxe, 0, "Crafting a pickaxe for the chests"));
+				Job pickaxe = ToolCraftWork(book, ToolKind.Pickaxe, 0, "Crafting a pickaxe for the chests");
+				if (pickaxe != null)
+				{
+					return(pickaxe);
+				}
+			}
+			// A village with fields keeps a cultivator to plant them with
+			if (FarmPlots.Of(village.Zdo).Count > 0 && !HasTool(CultivatorPrefab))
+			{
+				return(CraftWeaponWork(CultivatorPrefab, "Crafting a cultivator for the chests", true));
 			}
 			return(null);
+		}
+
+		/// <summary>
+		/// Checks whether the village has a tool - in its chests or carried by one of its vikings
+		/// </summary>
+		/// <param name="prefab">The tool's prefab name</param>
+		/// <returns>True when it has one</returns>
+		private bool HasTool(string prefab)
+		{
+			foreach (Container chest in UsableChests())
+			{
+				if (chest.GetInventory().GetAllItems().Exists((ItemDrop.ItemData item) => item.m_dropPrefab != null && item.m_dropPrefab.name == prefab))
+				{
+					return(true);
+				}
+			}
+			foreach (Character character in village.Vikings())
+			{
+				Humanoid other = character as Humanoid;
+				if (other != null && other.GetInventory().GetAllItems().Exists((ItemDrop.ItemData item) => item.m_dropPrefab != null && item.m_dropPrefab.name == prefab))
+				{
+					return(true);
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>

@@ -3,19 +3,20 @@ using HarmonyLib;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Adds the terrain operation that flattens the ground for a village's fire to the game's terrain operations
-	/// whenever ObjectDB lists them - as it wakes, and as it copies another's
+	/// Adds the terrain operations that flatten the ground for a village's fire and level and till its fields to the
+	/// game's terrain operations whenever ObjectDB lists them - as it wakes, and as it copies another's
 	/// </summary>
 	[HarmonyPatch(typeof(ObjectDB), nameof(ObjectDB.UpdateRegisters))]
 	public static class VillageLevelOpPatch
 	{
 		/// <summary>
-		/// Adds the operation once ObjectDB has listed its own
+		/// Adds the operations once ObjectDB has listed its own
 		/// </summary>
 		/// <param name="__instance">The ObjectDB</param>
 		private static void Postfix(ObjectDB __instance)
 		{
 			VillagePaths.RegisterLevelOp(__instance);
+			FarmFields.RegisterOps(__instance);
 		}
 	}
 

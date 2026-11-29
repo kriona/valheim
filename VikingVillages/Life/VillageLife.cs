@@ -122,6 +122,7 @@ namespace VikingVillages
 		{
 			{ StockingKey, 4 },
 			{ ForagingKey, 4 },
+			{ FarmingKey, 4 },
 			{ HuntingKey, 5 },
 			{ PettingKey, 6 },
 			// One viking builds a beehive at a time, one makes paths, one arms itself, one cuts brush trees, one

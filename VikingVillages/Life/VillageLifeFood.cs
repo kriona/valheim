@@ -312,7 +312,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds the food in a chest the viking eats now - wounded, the one that heals it fastest, and keeping its foods
 		/// up, the weakest that raises it above its floor, or with none, the strongest of the rest (see
-		/// VikingFood.TopUpOrder), so the strongest food is left for the wounded
+		/// VikingFood.TopUpOrder), so the strongest food is left for the wounded - leaving the food the village's fields
+		/// are planted with, like the carrots its seed plants grow from, while its fields need all the chests hold (see
+		/// FieldsNeed)
 		/// </summary>
 		/// <param name="chest">The chest</param>
 		/// <param name="topUp">True when it's keeping its foods up rather than eating for its wounds</param>
@@ -324,6 +326,10 @@ namespace VikingVillages
 			foreach (ItemDrop.ItemData item in chest.GetInventory().GetAllItems())
 			{
 				if (!(topUp ? body.Food.CanTopUp(item) : body.Food.CanEat(item)))
+				{
+					continue;
+				}
+				if (item.m_dropPrefab != null && FieldsNeed(item.m_dropPrefab.name))
 				{
 					continue;
 				}

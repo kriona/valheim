@@ -1378,7 +1378,7 @@ namespace VikingVillages
 				mover = "picking food on the road";
 				if (Go(dt, roadForage.transform.position, ChestReach, false))
 				{
-					if (!moveFailed && PickForage(roadForage) > 0)
+					if (!moveFailed && PickForage(roadForage, null) > 0)
 					{
 						EatCarried();
 					}

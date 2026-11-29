@@ -67,6 +67,45 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a pickable is a wild plant of one thing the viking is after that doesn't grow back once picked,
+		/// like the carrot seeds growing wild in the Black Forest that a village's fields need - not a crop someone
+		/// planted, which grows on tilled ground
+		/// </summary>
+		/// <param name="pickable">The pickable</param>
+		/// <param name="only">The prefab name of the one thing the viking is after, or null</param>
+		/// <returns>True when it is</returns>
+		private static bool IsWildCrop(Pickable pickable, string only)
+		{
+			if (only == null || pickable == null || pickable.m_nview == null || !pickable.m_nview.IsValid() || pickable.m_itemPrefab == null || pickable.m_itemPrefab.name != only)
+			{
+				return(false);
+			}
+			return(pickable.m_respawnTimeMinutes <= 0f && pickable.CanBePicked() && !FarmFields.Tilled(pickable.transform.position));
+		}
+
+		/// <summary>
+		/// Checks whether a pickable is something the viking can forage now - what it forages for anything (see
+		/// IsForage), or a wild plant of the one thing it's after (see IsWildCrop)
+		/// </summary>
+		/// <param name="pickable">The pickable</param>
+		/// <param name="only">The prefab name of the one thing the viking is after, or null</param>
+		/// <returns>True when it is</returns>
+		private static bool Forageable(Pickable pickable, string only)
+		{
+			return(IsForage(pickable) || IsWildCrop(pickable, only));
+		}
+
+		/// <summary>
+		/// Gets what picking a pickable the viking forages gives
+		/// </summary>
+		/// <param name="pickable">The pickable</param>
+		/// <returns>The item, or null when the game has none of that name</returns>
+		private static ItemDrop.ItemData ForageItem(Pickable pickable)
+		{
+			return(ForageFood(pickable) ?? ((pickable.m_itemPrefab != null) ? ItemOf(pickable.m_itemPrefab.name) : null));
+		}
+
+		/// <summary>
 		/// Counts how many of an item the viking carries for a chest
 		/// </summary>
 		/// <param name="item">The item</param>
@@ -111,7 +150,7 @@ namespace VikingVillages
 					continue;
 				}
 				ZDOID id = view.GetZDO().m_uid;
-				if (Avoided(id) || !IsForage(pickable))
+				if (Avoided(id) || !Forageable(pickable, only))
 				{
 					continue;
 				}
@@ -120,7 +159,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				if (!cauldron && !ForageMaterials.Contains(gives) && !VikingFood.IsFood(ForageFood(pickable)))
+				if (!cauldron && only == null && !ForageMaterials.Contains(gives) && !VikingFood.IsFood(ForageFood(pickable)))
 				{
 					continue;
 				}
@@ -135,7 +174,12 @@ namespace VikingVillages
 			foreach (KeyValuePair<float, Pickable> entry in found)
 			{
 				Pickable pickable = entry.Value;
-				ItemDrop.ItemData food = ForageFood(pickable).Clone();
+				ItemDrop.ItemData gives = ForageItem(pickable);
+				if (gives == null)
+				{
+					continue;
+				}
+				ItemDrop.ItemData food = gives.Clone();
 				int amount = ForageAmount(pickable);
 				food.m_stack = CarriedLootOf(food) + amount;
 				if (CarryRoom(food, CarryLoot) < amount || !chests.Exists((Container chest) => HasRoom(chest, food, chests)))
@@ -175,14 +219,27 @@ namespace VikingVillages
 		/// viking with the pickable's bonus sound, and the skill rises for each pick, the same as a player's
 		/// </remarks>
 		/// <param name="pickable">The pickable</param>
+		/// <param name="only">The prefab name of the one thing the viking is after, or null</param>
 		/// <returns>How many it picked</returns>
-		private int PickForage(Pickable pickable)
+		private int PickForage(Pickable pickable, string only)
 		{
-			if (!IsForage(pickable))
+			if (!Forageable(pickable, only))
 			{
 				return(0);
 			}
-			ItemDrop.ItemData food = ForageFood(pickable);
+			ItemDrop.ItemData food = ForageItem(pickable);
+			return((food != null) ? Pick(pickable, food) : 0);
+		}
+
+		/// <summary>
+		/// Picks a pickable the viking has reached, the same as a player picking it, carrying what it gives for a chest
+		/// (see PickForage)
+		/// </summary>
+		/// <param name="pickable">The pickable, which can be picked</param>
+		/// <param name="food">What it gives</param>
+		/// <returns>How many it picked</returns>
+		private int Pick(Pickable pickable, ItemDrop.ItemData food)
+		{
 			int amount = ForageAmount(pickable);
 			Skills.SkillType skill = pickable.m_pickRaiseSkill;
 			float skillFactor = ((skill != Skills.SkillType.None) ? humanoid.GetSkillFactor(skill) : 0f);
@@ -331,7 +388,7 @@ namespace VikingVillages
 				{
 					return(Harvest(dt));
 				}
-				if (target == null || !IsForage(target))
+				if (target == null || !Forageable(target, only))
 				{
 					Release();
 					// The village's beehives come first, since they're close by
@@ -359,7 +416,7 @@ namespace VikingVillages
 					{
 						return(false);
 					}
-					int got = life.PickForage(target);
+					int got = life.PickForage(target, only);
 					// Only food picked counts as food found around the village, not flint, stone or what the cauldron takes
 					if (got > 0 && VikingFood.IsFood(ForageFood(target)))
 					{

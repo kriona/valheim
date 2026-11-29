@@ -179,6 +179,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a field of the farm being generated would come within RoomClearance of one of its oaks
+		/// </summary>
+		/// <param name="footprint">The field's footprint</param>
+		/// <returns>True when it would</returns>
+		public static bool CrowdsField(FarmLayout.Footprint footprint)
+		{
+			return(Crowds(footprint, RoomClearance, farmOaks));
+		}
+
+		/// <summary>
 		/// Checks whether a footprint comes within a clearance of any of some oaks, each clearance grown with its oak
 		/// </summary>
 		/// <param name="footprint">The footprint</param>

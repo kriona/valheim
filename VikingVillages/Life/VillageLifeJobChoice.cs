@@ -285,7 +285,7 @@ namespace VikingVillages
 		/// everything it takes (see FindUpgradeWork), then the next step toward the village's goal - smelting or crafting
 		/// what it takes (see FindGoalWork) - then tools for the chests (see FindToolStockWork), then with Zombie
 		/// Apocalypse a weapon of its own to line with silver (see FindLiningWork) and silver arrows to restock (see
-		/// FindSilverArrowWork), then beehives -
+		/// FindSilverArrowWork), then the village's fields to tend (see FindFarmWork), then beehives -
 		/// leaving out work that needs wood for a while after it found none to gather, unless there's wood in the
 		/// village's chests
 		/// </summary>
@@ -523,6 +523,11 @@ namespace VikingVillages
 			if (silverArrows != null)
 			{
 				return(silverArrows);
+			}
+			Job farm = NPCFirst(FindFarmWork(), "Farm");
+			if (farm != null)
+			{
+				return(farm);
 			}
 			// Beehives wait out a thunderstorm, while light rain doesn't put them off
 			if (VikingWeather.Storming())
