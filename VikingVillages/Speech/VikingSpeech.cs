@@ -497,7 +497,6 @@ namespace VikingVillages
 			new[] { "My axe needs a new edge.", "The workbench is free, {name}. Don't use up all the {item} this time." },
 			new[] { "The boars are fat this season.", "Good. Fat boars mean full bellies." },
 			new[] { "I miss the old days, {name}, before the dead walked.", "There were no old days. Only the ones we lived through." },
-			new[] { "Have you been to the Black Forest?", "Once. Never again. The trees there have eyes.", "Greydwarves?", "Worse. Greydwarves that won't stay dead." },
 			new[] { "Someone keeps leaving the gate open.", "Wasn't me.", "It's never anyone." },
 			new[] { "Do you think the gods can see us here?", "I think they're watching to see who earns Valhalla." },
 			new[] { "I found raspberries down by the river.", "Did you save any for the rest of us?", "...Some." },
@@ -537,7 +536,8 @@ namespace VikingVillages
 		{
 			new[]
 			{
-				new[] { "Odin's ravens were circling the meadow today.", "A good sign, or a warning?", "With Odin, it's always both." }
+				new[] { "Odin's ravens were circling the meadow today.", "A good sign, or a warning?", "With Odin, it's always both." },
+				new[] { "Have you been to the Black Forest?", "Once. Never again. The trees there have eyes.", "Greydwarves?", "Worse. Greydwarves that won't stay dead." }
 			},
 			new[]
 			{
@@ -567,6 +567,16 @@ namespace VikingVillages
 			{
 				new[] { "Odin's ravens were circling over the ice today.", "A good sign, or a warning?", "With Odin, it's always both." }
 			}
+		};
+
+		/// <summary>
+		/// The talks only vikings from the easier biomes have, by their first line, each with the hardest biome, by
+		/// VikingGear's order, either of the two can come from - fears that vikings who grew up somewhere harder got
+		/// over long ago
+		/// </summary>
+		private static readonly Dictionary<string, int> EasyBiomeTalks = new Dictionary<string, int>
+		{
+			{ "Have you been to the Black Forest?", ResourceBook.BlackForest }
 		};
 
 		/// <summary>
@@ -1559,18 +1569,20 @@ namespace VikingVillages
 		/// might have, or null when there's none to talk about (see VillagePortalSpeech)</param>
 		/// <param name="biome">The village's biome, by VikingGear's order, whose talks are among those they might have
 		/// (see BiomeTalks), or -1 for none</param>
+		/// <param name="vikingBiome">The hardest biome either of the two vikings comes from, by VikingGear's order,
+		/// past which the talks only vikings from easier biomes have are left out (see EasyBiomeTalks)</param>
 		/// <returns>The talk's lines, in turn, to fill in (see Address)</returns>
-		public static string[] Talk(bool night, bool wet, bool fought, bool hurt, bool other, bool material, bool fallen, bool bearded, bool named, string[][] linked, int biome)
+		public static string[] Talk(bool night, bool wet, bool fought, bool hurt, bool other, bool material, bool fallen, bool bearded, bool named, string[][] linked, int biome, int vikingBiome)
 		{
 			List<string[]> remembered = Spoken(FallenTalks).FindAll((string[] lines) => named || !Names(lines));
 			if (fallen && remembered.Count > 0)
 			{
 				return(LineMemory.Choose(remembered, FirstLine));
 			}
-			string[] talk = PickTalk(night, wet, fought, hurt, other, bearded, named, linked, biome);
+			string[] talk = PickTalk(night, wet, fought, hurt, other, bearded, named, linked, biome, vikingBiome);
 			while ((!material && System.Array.Exists(talk, (string line) => line.Contains("{item}"))) || (!named && Names(talk)))
 			{
-				talk = PickTalk(night, wet, fought, hurt, other, bearded, named, linked, biome);
+				talk = PickTalk(night, wet, fought, hurt, other, bearded, named, linked, biome, vikingBiome);
 			}
 			return(talk);
 		}
@@ -1597,8 +1609,9 @@ namespace VikingVillages
 		/// <param name="named">Whether the village has a name, so the talks about it are among those they might have</param>
 		/// <param name="linked">The talks about the village on the other side of the village's portal, or null</param>
 		/// <param name="biome">The village's biome, by VikingGear's order, or -1 for none</param>
+		/// <param name="vikingBiome">The hardest biome either of the two vikings comes from, by VikingGear's order</param>
 		/// <returns>The talk's lines, in turn</returns>
-		private static string[] PickTalk(bool night, bool wet, bool fought, bool hurt, bool other, bool bearded, bool named, string[][] linked, int biome)
+		private static string[] PickTalk(bool night, bool wet, bool fought, bool hurt, bool other, bool bearded, bool named, string[][] linked, int biome, int vikingBiome)
 		{
 			List<string[]> others = Spoken(OtherTalks);
 			if (other && others.Count > 0 && Random.value < OtherChance)
@@ -1640,7 +1653,20 @@ namespace VikingVillages
 			{
 				talks.AddRange(Spoken(BiomeTalks[biome]));
 			}
+			talks.RemoveAll((string[] talk) => !EasyEnough(talk, vikingBiome));
 			return(LineMemory.Choose(talks, FirstLine));
+		}
+
+		/// <summary>
+		/// Checks whether vikings from a biome have a talk - any talk, but one only vikings from the easier biomes have
+		/// (see EasyBiomeTalks) only when they come from no harder a biome than it allows
+		/// </summary>
+		/// <param name="talk">The talk's lines</param>
+		/// <param name="vikingBiome">The hardest biome either of the two vikings comes from, by VikingGear's order</param>
+		/// <returns>True when they have it</returns>
+		internal static bool EasyEnough(string[] talk, int vikingBiome)
+		{
+			return(!EasyBiomeTalks.TryGetValue(FirstLine(talk), out int hardest) || vikingBiome <= hardest);
 		}
 
 		/// <summary>

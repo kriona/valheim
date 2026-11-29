@@ -120,13 +120,28 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Lists VikingSpeech's tables of talks, by their field names - each biome's talks as "BiomeTalks[biome]"
+		/// </summary>
+		/// <returns>The tables</returns>
+		private static Dictionary<string, string[][]> TalkTables()
+		{
+			Dictionary<string, string[][]> tables = Tables<string[][]>();
+			string[][][] biomes = Table<string[][][]>("BiomeTalks");
+			for (int biome = 0; biome < biomes.Length; biome++)
+			{
+				tables["BiomeTalks[" + biome + "]"] = biomes[biome];
+			}
+			return(tables);
+		}
+
+		/// <summary>
 		/// Lists every talk vikings have with each other - VikingSpeech's and the weather's
 		/// </summary>
 		/// <returns>The talks</returns>
 		private static List<string[]> AllTalks()
 		{
 			List<string[]> talks = new List<string[]>();
-			foreach (string[][] table in Tables<string[][]>().Values)
+			foreach (string[][] table in TalkTables().Values)
 			{
 				talks.AddRange(table);
 			}
@@ -312,7 +327,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void TalksUseOnlyTalkTokens()
 		{
-			foreach (KeyValuePair<string, string[][]> table in Tables<string[][]>())
+			foreach (KeyValuePair<string, string[][]> table in TalkTables())
 			{
 				Assert.NotEmpty(table.Value);
 				foreach (string[] talk in table.Value)
@@ -330,7 +345,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void TalksNameWhatTheyreAbout()
 		{
-			foreach (KeyValuePair<string, string[][]> table in Tables<string[][]>())
+			foreach (KeyValuePair<string, string[][]> table in TalkTables())
 			{
 				foreach (string[] talk in table.Value)
 				{
@@ -373,7 +388,7 @@ namespace VikingVillages.Tests
 			{
 				said.UnionWith(table);
 			}
-			foreach (string[][] table in Tables<string[][]>().Values)
+			foreach (string[][] table in TalkTables().Values)
 			{
 				said.UnionWith(table.Select((string[] talk) => talk[0]));
 			}
@@ -381,6 +396,37 @@ namespace VikingVillages.Tests
 			{
 				Assert.True(said.Contains(line), "\"" + line + "\" is in ZombieLines but isn't said");
 			}
+		}
+
+		/// <summary>
+		/// Checks that every biome has talks of its own, and every talk only vikings from the easier biomes have is
+		/// one of them
+		/// </summary>
+		[Fact]
+		public void EveryBiomeHasTalks()
+		{
+			string[][][] biomes = Table<string[][][]>("BiomeTalks");
+			Assert.Equal(ResourceBook.DeepNorth + 1, biomes.Length);
+			HashSet<string> said = new HashSet<string>(biomes.SelectMany((string[][] table) => table.Select((string[] talk) => talk[0])));
+			foreach (string line in Table<Dictionary<string, int>>("EasyBiomeTalks").Keys)
+			{
+				Assert.True(said.Contains(line), "\"" + line + "\" is in EasyBiomeTalks but isn't a biome's talk");
+			}
+		}
+
+		/// <summary>
+		/// Checks that vikings from the Swamp or harder never ask about the Black Forest, those from easier biomes do,
+		/// and any other talk is had whatever biome they come from
+		/// </summary>
+		[Fact]
+		public void HarderVikingsDontFearTheBlackForest()
+		{
+			string[] forest = { "Have you been to the Black Forest?" };
+			Assert.True(VikingSpeech.EasyEnough(forest, ResourceBook.Meadows));
+			Assert.True(VikingSpeech.EasyEnough(forest, ResourceBook.BlackForest));
+			Assert.False(VikingSpeech.EasyEnough(forest, ResourceBook.Swamp));
+			Assert.False(VikingSpeech.EasyEnough(forest, ResourceBook.DeepNorth));
+			Assert.True(VikingSpeech.EasyEnough(new[] { "The boars are fat this season." }, ResourceBook.DeepNorth));
 		}
 
 		/// <summary>

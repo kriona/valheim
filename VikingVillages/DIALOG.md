@@ -165,7 +165,7 @@ When two Vikings talk, they take turns saying the lines of one talk, starting wi
 | Anything | "My axe needs a new edge."<br>"The workbench is free, {name}. Don't use up all the {item} this time." | PC |
 | Anything | "The boars are fat this season."<br>"Good. Fat boars mean full bellies." | PC, NPC |
 | Anything * | "I miss the old days, {name}, before the dead walked."<br>"There were no old days. Only the ones we lived through." | PC, NPC |
-| Anything * | "Have you been to the Black Forest?"<br>"Once. Never again. The trees there have eyes."<br>"Greydwarves?"<br>"Worse. Greydwarves that won't stay dead." | PC, NPC |
+| Anything *, in a Meadows village, when neither Viking comes from the Swamp or a harder biome | "Have you been to the Black Forest?"<br>"Once. Never again. The trees there have eyes."<br>"Greydwarves?"<br>"Worse. Greydwarves that won't stay dead." | PC, NPC |
 | Anything | "Someone keeps leaving the gate open."<br>"Wasn't me."<br>"It's never anyone." | PC, NPC |
 | Anything | "Do you think the gods can see us here?"<br>"I think they're watching to see who earns Valhalla." | PC, NPC |
 | Anything | "I found raspberries down by the river."<br>"Did you save any for the rest of us?"<br>"...Some." | PC, NPC |
