@@ -55,6 +55,12 @@ namespace VikingVillages
 		private const float DoorPathRoom = 1.5f;
 
 		/// <summary>
+		/// How near a house's door a light has to stand for the door to count as lit, in meters - far enough to take in a
+		/// torch on either side of it
+		/// </summary>
+		private const float DoorLitReach = 3f;
+
+		/// <summary>
 		/// How far from a house's walls a door can stand and still be its door, in meters - as far as its paths look
 		/// </summary>
 		private const float DoorReach = 3f;
@@ -471,10 +477,12 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds a spot for a new torch along a village's paths, looked for again every UnlitInterval seconds - along the
-		/// lines its paths run between its houses (see VillagePaths.PathLines), within its core, where one runs more than
-		/// PathGap from every light, the lights that were destroyed and are still to be built back included, beside the
-		/// path's paint there. Spots that had no room are left for NoRoomWait
+		/// Finds a spot for a new torch, looked for again every UnlitInterval seconds - first by the door of a house of the
+		/// village's core with no light within DoorLitReach, beside the doorway the way the torches by its doors go up as
+		/// it's laid out (see FindAtDoors), then along the lines its paths run between its houses (see
+		/// VillagePaths.PathLines), within its core, where one runs more than PathGap from every light, beside the path's
+		/// paint there. The lights that were destroyed and are still to be built back count as lights. Spots that had no
+		/// room are left for NoRoomWait
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="spot">Set to where the torch would stand, on the ground</param>
@@ -518,7 +526,13 @@ namespace VikingVillages
 			{
 				lit.Add(record.Position);
 			}
-			foreach (KeyValuePair<Vector3, Vector3> line in VillagePaths.PathLines(village))
+			List<KeyValuePair<Vector3, Vector3>> lines = VillagePaths.PathLines(village);
+			Vector3? atDoor = UnlitDoorSpot(village, lit, lines);
+			if (atDoor.HasValue)
+			{
+				return(atDoor);
+			}
+			foreach (KeyValuePair<Vector3, Vector3> line in lines)
 			{
 				foreach (Vector3 point in VillageWisps.Along(new List<Vector3> { line.Key, line.Value }, PathStep))
 				{
@@ -536,6 +550,50 @@ namespace VikingVillages
 						return(spot);
 					}
 					noRoom[key] = Time.time + NoRoomWait;
+				}
+			}
+			return(null);
+		}
+
+		/// <summary>
+		/// Finds a spot for a torch by the door of a house of a village's core that no light stands near - beside the
+		/// doorway, on whichever side has room (see DoorSides and HasRoom), off the lines its paths run along
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="lit">Where its lights stand</param>
+		/// <param name="lines">The lines its paths run along</param>
+		/// <returns>The spot, on the ground, or null when every door with room for a torch has a light</returns>
+		private static Vector3? UnlitDoorSpot(Village village, List<Vector3> lit, List<KeyValuePair<Vector3, Vector3>> lines)
+		{
+			List<List<Vector3>> legs = lines.ConvertAll((KeyValuePair<Vector3, Vector3> line) => new List<Vector3> { line.Key, line.Value });
+			foreach (VillagePaths.House house in village.Houses)
+			{
+				if (!InCore(village, house.Center))
+				{
+					continue;
+				}
+				foreach (ZNetView door in Village.DoorPieces(house))
+				{
+					Vector3 at = door.transform.position;
+					if (lit.Exists((Vector3 light) => Utils.DistanceXZ(light, at) <= DoorLitReach))
+					{
+						continue;
+					}
+					foreach (Vector3 side in DoorSides(at, door.transform.forward, house.Center))
+					{
+						long key = SpotKey(side);
+						if ((noRoom.TryGetValue(key, out float until) && Time.time < until) || PathDistance(side, legs) < DoorPathRoom)
+						{
+							continue;
+						}
+						Vector3 spot = side;
+						spot.y = ZoneSystem.instance.GetGroundHeight(side);
+						if (HasRoom(village, spot))
+						{
+							return(spot);
+						}
+						noRoom[key] = Time.time + NoRoomWait;
+					}
 				}
 			}
 			return(null);
@@ -663,7 +721,7 @@ namespace VikingVillages
 			VillageRecords.Add(village, new List<PieceRecord> { new PieceRecord { Prefab = hash, Position = at, Rotation = rotation, Wood = VillageRecords.WoodCost(hash) } });
 			unlit.Remove(village.Zdo.m_uid);
 			lights.Remove(village.Zdo.m_uid);
-			Plugin.Log.LogInfo("A viking added a " + prefabName + " at " + at.ToString("F1") + " along a path of the village at " + village.Farm.ToString("F0"));
+			Plugin.Log.LogInfo("A viking added a " + prefabName + " at " + at.ToString("F1") + " by a door or along a path of the village at " + village.Farm.ToString("F0"));
 		}
 	}
 }

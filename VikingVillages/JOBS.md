@@ -58,7 +58,7 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Rebuild the village](#rebuild-the-village) | Day 22 | Build back destroyed pieces | First |
 | [Stack the fire](#stack-the-fire) | Day 23 | Put wood on the fire | First |
 | [Fuel the lights](#fuel-the-lights) | Day 24 | Put resin in the village's torches as they burn down | First |
-| [Add lighting](#add-lighting) | Day 25 | Build a torch along a path that has none | First |
+| [Add lighting](#add-lighting) | Day 25 | Build a torch by a door or along a path that has none | First |
 | [Get resin for the lights](#get-resin-for-the-lights) | Day 26 | Out of resin, hunt greylings or greydwarfs near the village for it | No |
 | [Craft arrows](#craft-arrows) | Day 27 | Make the best arrows the village can | No |
 | [Craft a torch](#craft-a-torch) | Day 28 | Make a torch when theirs is missing or worn | Yes |
@@ -566,7 +566,7 @@ The village's lights (see [Lighting](LOGIC.md#lighting) in LOGIC.md) burn day an
 
 ### Add Lighting
 
-Every 30 seconds the village looks along the lines its paths run between its houses for a stretch in its core more than 10 meters from every light - its fire, gathering fires, torches and wisp torches, and the torches still to be built back after they were destroyed. That's a new path, like one to a house added for a player's bed. One Viking at a time takes the torch's resin, and the iron of an iron torch, from the village's chests and gets its wood, then builds the village's torch (see [Lighting](LOGIC.md#lighting)) on open, level ground 1.5-2.5 meters beside the path's paint, off the path, out of the houses and the water, with one swing. A spot with no room for a torch is left for 10 minutes. The torch is one of the village's own pieces from then on, built back when it's destroyed.
+Every 30 seconds the village looks first for a door of a house in its core with no light within 3 meters - its fire, gathering fires, torches and wisp torches, and the torches still to be built back after they were destroyed - and then along the lines its paths run between its houses for a stretch in its core more than 10 meters from every light. That's a new house or path, like one added for a player's bed. One Viking at a time takes the torch's resin, and the iron of an iron torch, from the village's chests and gets its wood, then builds the village's torch (see [Lighting](LOGIC.md#lighting)) with one swing - by a door, 1 meter out from the wall and 1.8 meters to the side of the doorway, on whichever side has room, off the lines its paths run along, the way the torches by its doors go up as it's laid out, or along a path, on open, level ground 1.5-2.5 meters beside the path's paint, off the path, out of the houses and the water. A spot with no room for a torch is left for 10 minutes. The torch is one of the village's own pieces from then on, built back when it's destroyed.
 
 ### Get Resin for the Lights
 

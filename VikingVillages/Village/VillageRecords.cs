@@ -654,6 +654,27 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Fills a piece the village starts with that the game put there, like a torch in one of its farm's houses, with
+		/// as much fuel as it holds, the way the pieces the mod places start out (see MarkBuilt)
+		/// </summary>
+		/// <param name="instance">The piece, which this client takes over when it burns fuel, so its fuel stays set</param>
+		/// <returns>True when it burns fuel, so it was filled</returns>
+		public static bool StartFull(GameObject instance)
+		{
+			ZNetView view = ((instance != null) ? instance.GetComponent<ZNetView>() : null);
+			if (view == null || !view.IsValid() || FuelHeld(instance) <= 0f)
+			{
+				return(false);
+			}
+			if (!view.IsOwner())
+			{
+				view.ClaimOwnership();
+			}
+			Fill(instance, view.GetZDO());
+			return(true);
+		}
+
+		/// <summary>
 		/// Fills a piece the mod just placed or built back with as much fuel as it holds - a fire or light that burns
 		/// out, a smelter or kiln that burns fuel, or a cooking station with a fire of its own, like the oven
 		/// </summary>

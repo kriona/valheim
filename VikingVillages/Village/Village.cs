@@ -1668,7 +1668,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="house">The house</param>
 		/// <returns>The doors' pieces</returns>
-		private static List<ZNetView> DoorPieces(VillagePaths.House house)
+		internal static List<ZNetView> DoorPieces(VillagePaths.House house)
 		{
 			List<ZNetView> doors = new List<ZNetView>();
 			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)

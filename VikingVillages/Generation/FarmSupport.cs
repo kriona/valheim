@@ -7,7 +7,8 @@ namespace VikingVillages
 	/// Keeps a farm's pieces from breaking for want of support where they were generated over uneven ground - a fence
 	/// section left floating is lowered onto the ground, or taken away when the ground falls away too far under it, and
 	/// a house's floor, wall, stair or pole that reaches neither the ground nor a piece under it gets a column of stone
-	/// under it, down into the ground
+	/// under it, down into the ground - and a piece of the farm's that burns fuel, like a torch in one of its houses,
+	/// starts out full of it, the way the mod's own pieces do (see VillageRecords.StartFull)
 	/// </summary>
 	/// <remarks>
 	/// A piece is held up when it touches the ground or rests on one that is, and breaks within seconds when it isn't.
@@ -181,11 +182,17 @@ namespace VikingVillages
 			int columns = 0;
 			int columned = 0;
 			int unsnowed = 0;
+			int filled = 0;
 			foreach (WearNTear piece in pieces)
 			{
 				if (piece != null && ClearSnow(piece))
 				{
 					unsnowed++;
+				}
+				// The game's torches, fires and the like start out as full as the ones the mod puts up
+				if (piece != null && VillageRecords.StartFull(piece.gameObject))
+				{
+					filled++;
 				}
 			}
 			foreach (WearNTear piece in pieces)
@@ -222,7 +229,7 @@ namespace VikingVillages
 			Physics.SyncTransforms();
 			// The stone blocks are noted among the village's pieces with the rest as it's set up, so they're built back too
 			Release(village.Farm);
-			Plugin.Log.LogInfo("Supported the pieces of the village at " + village.Farm.ToString("F0") + ": " + pieces.Count + " looked at, " + lowered + " fence sections lowered onto the ground, " + removed + " taken away over ground that falls too far, " + columns + " stone blocks under " + columned + " house pieces, and the snow cleared off " + unsnowed + " pieces in the Deep North");
+			Plugin.Log.LogInfo("Supported the pieces of the village at " + village.Farm.ToString("F0") + ": " + pieces.Count + " looked at, " + lowered + " fence sections lowered onto the ground, " + removed + " taken away over ground that falls too far, " + columns + " stone blocks under " + columned + " house pieces, " + filled + " pieces that burn fuel filled, and the snow cleared off " + unsnowed + " pieces in the Deep North");
 		}
 
 		/// <summary>
