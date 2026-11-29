@@ -11,7 +11,7 @@ namespace ChestPeek
 	{
 		public const string PluginGuid = "kriona.ChestPeek";
 		public const string PluginName = "Chest Peek";
-		public const string PluginVersion = "1.1.0";
+		public const string PluginVersion = "1.1.1";
 
 		public static ConfigEntry<string> EmptyColor;
 		public static ConfigEntry<string> FullColor;

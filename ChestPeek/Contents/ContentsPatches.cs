@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -17,7 +18,7 @@ namespace ChestPeek
 		private const int MaxLines = 12;
 
 		/// <summary>
-		/// Appends one line per item with its total count, largest first
+		/// Appends one line per item with its total count, sorted by name
 		/// </summary>
 		/// <param name="__instance">The container being hovered</param>
 		/// <param name="__result">The hover text built by the game</param>
@@ -37,7 +38,7 @@ namespace ChestPeek
 			{
 				return;
 			}
-			List<KeyValuePair<string, int>> sorted = totals.OrderByDescending(pair => pair.Value).ThenBy(pair => pair.Key).ToList();
+			List<KeyValuePair<string, int>> sorted = totals.OrderBy(pair => pair.Key, StringComparer.CurrentCultureIgnoreCase).ToList();
 			int shown = ((sorted.Count > MaxLines) ? MaxLines - 1 : sorted.Count);
 			StringBuilder text = new StringBuilder("\n");
 			for (int i = 0; i < shown; i++)

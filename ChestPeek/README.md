@@ -3,7 +3,7 @@
 Hover over a chest to see what's inside without opening it, and spot full or empty chests at a glance.
 
 - Lists the contents below the normal hover text, with stacks of the same item added together
-- Sorted by count, largest first, showing up to 12 lines
+- Sorted alphabetically, showing up to 12 lines
 - Respects wards - chests you don't have access to stay hidden
 - Recolors a container when it's completely full - every slot holding a full stack - and optionally when it's empty
 - Works on wood chests (the rope rings and the circle on the front), reinforced chests, personal chests, barrels, blackmetal chests, grausten chests and wardrobes
