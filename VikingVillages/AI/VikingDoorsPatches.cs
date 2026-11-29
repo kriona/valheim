@@ -38,7 +38,7 @@ namespace VikingVillages
 		/// <param name="__result">The door's hover text</param>
 		private static void Postfix(Door __instance, ref string __result)
 		{
-			if (!ServerCheck.Active || string.IsNullOrEmpty(__result) || __instance.m_nview == null || !__instance.m_nview.IsValid() || !__instance.CanInteract() || (__instance.m_checkGuardStone && !PrivateArea.CheckAccess(__instance.transform.position, 0f, false)))
+			if (!ServerCheck.Active || string.IsNullOrEmpty(__result) || !VikingDoors.CanCloseToVikings(__instance) || !__instance.CanInteract() || (__instance.m_checkGuardStone && !PrivateArea.CheckAccess(__instance.transform.position, 0f, false)))
 			{
 				return;
 			}
@@ -64,7 +64,7 @@ namespace VikingVillages
 		/// <returns>False to skip the game's use</returns>
 		private static bool Prefix(Door __instance, Humanoid character, bool hold, bool alt, ref bool __result)
 		{
-			if (!AltKey.Use(alt) || !ServerCheck.Active || !(character is Player) || __instance.m_nview == null || !__instance.m_nview.IsValid() || !__instance.CanInteract())
+			if (!AltKey.Use(alt) || !ServerCheck.Active || !(character is Player) || !VikingDoors.CanCloseToVikings(__instance) || !__instance.CanInteract())
 			{
 				return(true);
 			}

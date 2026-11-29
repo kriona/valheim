@@ -6,7 +6,8 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// Keeps a village's vikings out of one of its chests, or lets them use it again, with the alternate use key (see
-	/// AltKey) and the use key - any chest in the village they'd use, whoever built it - playing the ward's activate sound as
+	/// AltKey) and the use key - any chest in the village they'd use that a player built, never one the village had
+	/// generated (see PlayerBuilt) - playing the ward's activate sound as
 	/// it's closed to them and its deactivate sound as it's opened. A ward keeps players it doesn't permit from changing
 	/// it. Every chest the vikings may use is one of the village's own: they stock it and take from it, count its room
 	/// before building another, and empty it when the village is disbanded (see NoteDisbandChests)
@@ -63,7 +64,7 @@ namespace VikingVillages
 		/// <returns>True when the use was taken for it, false for a chest out of any village, which opens as usual</returns>
 		public static bool AltUse(Player player, Container chest)
 		{
-			if (player == null || chest == null || !InVillage(chest))
+			if (player == null || chest == null || !InVillage(chest) || !PlayerBuilt(chest.m_nview))
 			{
 				return(false);
 			}
@@ -83,24 +84,37 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a player keeps the vikings out of a chest
+		/// Checks whether a player built a piece, rather than the village it stands in having it generated - its farm's
+		/// rooms or what the village put up, which have no one who built them. Only a piece a player built can be closed
+		/// to the vikings, so a village always has the use of its own doors and chests
+		/// </summary>
+		/// <param name="view">The piece</param>
+		/// <returns>True when a player built it</returns>
+		public static bool PlayerBuilt(ZNetView view)
+		{
+			return(view != null && view.IsValid() && view.GetZDO().GetLong(ZDOVars.s_creator, 0L) != 0L);
+		}
+
+		/// <summary>
+		/// Checks whether a player keeps the vikings out of a chest - only ever one a player built (see PlayerBuilt)
 		/// </summary>
 		/// <param name="chest">The chest</param>
 		/// <returns>True when they do</returns>
 		public static bool KeptOut(Container chest)
 		{
 			ZNetView view = chest.m_nview;
-			return(view != null && view.IsValid() && view.GetZDO().GetBool(KeptOutKey));
+			return(PlayerBuilt(view) && view.GetZDO().GetBool(KeptOutKey));
 		}
 
 		/// <summary>
-		/// The line a chest in a village adds to its hover text for the alternate use key
+		/// The line a chest in a village adds to its hover text for the alternate use key - a chest a player built (see
+		/// PlayerBuilt)
 		/// </summary>
 		/// <param name="chest">The chest</param>
 		/// <returns>The line, or null when the key does nothing there</returns>
 		public static string HoverLine(Container chest)
 		{
-			if (chest == null || !InVillage(chest))
+			if (chest == null || !InVillage(chest) || !PlayerBuilt(chest.m_nview))
 			{
 				return(null);
 			}

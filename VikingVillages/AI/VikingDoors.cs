@@ -1330,13 +1330,25 @@ namespace VikingVillages
 		private static readonly int ClosedKey = "kriona.VikingVillages.doorClosedToVikings".GetStableHashCode();
 
 		/// <summary>
-		/// Checks whether a player closed a door to the vikings, so they treat it as a wall
+		/// Checks whether a player closed a door to the vikings, so they treat it as a wall - only ever one a player built
+		/// (see VillageChestUse.PlayerBuilt)
 		/// </summary>
 		/// <param name="door">The door</param>
 		/// <returns>True when they did</returns>
 		public static bool ClosedToVikings(Door door)
 		{
-			return(door != null && door.m_nview != null && door.m_nview.IsValid() && door.m_nview.GetZDO().GetBool(ClosedKey));
+			return(door != null && VillageChestUse.PlayerBuilt(door.m_nview) && door.m_nview.GetZDO().GetBool(ClosedKey));
+		}
+
+		/// <summary>
+		/// Checks whether a door can be closed to the vikings - one a player built, never one a village had generated (see
+		/// VillageChestUse.PlayerBuilt)
+		/// </summary>
+		/// <param name="door">The door</param>
+		/// <returns>True when it can</returns>
+		public static bool CanCloseToVikings(Door door)
+		{
+			return(door != null && VillageChestUse.PlayerBuilt(door.m_nview));
 		}
 
 		/// <summary>
