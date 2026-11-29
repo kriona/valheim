@@ -282,7 +282,8 @@ namespace VikingVillages
 	/// <summary>
 	/// Keeps a PC viking fighting hand to hand from taking a root, or any other monster that can't move, as an
 	/// enemy, so its AI never walks into the root's reach to strike it - it keeps clear and calls an archer instead
-	/// (see VillageLife.UpdateRoots). The root still takes the viking as an enemy, and an archer shoots it
+	/// (see VillageLife.UpdateRoots). The root still takes the viking as an enemy, and an archer shoots it. A village's
+	/// training dummy, which can't move either, is left to TrainingDummyEnemyPatch
 	/// </summary>
 	[HarmonyPatch(typeof(BaseAI), nameof(BaseAI.IsEnemy), typeof(Character), typeof(Character))]
 	public static class RootEnemyPatch
@@ -295,7 +296,7 @@ namespace VikingVillages
 		/// <param name="__result">Whether a takes b as an enemy</param>
 		private static void Postfix(Character a, Character b, ref bool __result)
 		{
-			if (__result && MonsterThreat.IsRoot(b) && VikingCore.IsPlayerLikeViking(a) && !VillageLife.HasBow(a))
+			if (__result && MonsterThreat.IsRoot(b) && VikingCore.IsPlayerLikeViking(a) && !VillageLife.HasBow(a) && !VillageTraining.IsDummy(b))
 			{
 				__result = false;
 			}

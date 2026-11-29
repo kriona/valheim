@@ -176,7 +176,7 @@ namespace VikingVillages
 			/// </summary>
 			private int tried;
 			private int swung;
-			private string stopped = "it was interrupted";
+			private string stopped;
 
 			/// <summary>
 			/// Makes the job, training archery when the viking has only a bow, or its turn has come round with both
@@ -479,6 +479,15 @@ namespace VikingVillages
 				{
 					craft.End();
 					craft = null;
+				}
+				if (stopped == null)
+				{
+					stopped = ((life.stoppingFor != null) ? "it was interrupted by " + life.stoppingFor : "it was stopped for no reason it noted");
+					Character target = life.ai.m_targetCreature;
+					if (target != null)
+					{
+						stopped += ", its target " + Utils.GetPrefabName(target.gameObject) + " " + Utils.DistanceXZ(target.transform.position, life.transform.position).ToString("F1") + "m off";
+					}
 				}
 				if (until >= 0f)
 				{

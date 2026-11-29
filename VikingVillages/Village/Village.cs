@@ -1756,7 +1756,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a creature is hostile to a village - alive, and not a player, tamed, an animal, a PC viking,
-		/// one of the dvergr or a village's training dummy (see VillageTraining)
+		/// one of the dvergr or a training dummy, the village's own (see VillageTraining) or one a player built
 		/// </summary>
 		/// <param name="character">The creature</param>
 		/// <returns>True when it is</returns>
@@ -1767,7 +1767,7 @@ namespace VikingVillages
 				return(false);
 			}
 			Character.Faction faction = character.GetFaction();
-			return(faction != Character.Faction.Dverger && faction != Character.Faction.AnimalsVeg && faction != Character.Faction.PlayerSpawned);
+			return(faction != Character.Faction.Dverger && faction != Character.Faction.AnimalsVeg && faction != Character.Faction.PlayerSpawned && faction != Character.Faction.TrainingDummy);
 		}
 
 		/// <summary>

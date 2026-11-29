@@ -60,7 +60,8 @@ namespace VikingVillages
 			float best = float.MaxValue;
 			foreach (Character other in near)
 			{
-				if (other == humanoid || other.IsDead() || !MonsterThreat.IsRoot(other) || !BaseAI.IsEnemy(other, humanoid))
+				// A village's training dummy never moves either, but it only spars with whoever trains on it
+				if (other == humanoid || other.IsDead() || !MonsterThreat.IsRoot(other) || VillageTraining.IsDummy(other) || !BaseAI.IsEnemy(other, humanoid))
 				{
 					continue;
 				}

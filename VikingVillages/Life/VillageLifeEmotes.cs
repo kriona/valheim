@@ -735,7 +735,7 @@ namespace VikingVillages
 			}
 			if (refusedJobs.ContainsKey(JobName(job)))
 			{
-				StopJob();
+				StopJobFor("a player telling it no");
 				job = new StrollJob(this);
 				job.Begin();
 			}

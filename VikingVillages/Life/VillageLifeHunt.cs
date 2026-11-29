@@ -139,7 +139,7 @@ namespace VikingVillages
 			{
 				VillageLife member = free[i];
 				party.Members.Add(member);
-				member.StopJob();
+				member.StopJobFor("joining a hunting party");
 				member.job = new HuntJob(member, HasBow(member.humanoid), wanted, false, party);
 				member.job.Begin();
 			}

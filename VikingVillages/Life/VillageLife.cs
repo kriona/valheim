@@ -2639,7 +2639,7 @@ namespace VikingVillages
 				}
 				if (work != null)
 				{
-					StopJob();
+					StopJobFor("work that comes first, " + JobName(work));
 					job = work;
 					job.Begin();
 				}
@@ -3078,8 +3078,30 @@ namespace VikingVillages
 			if (job != null || attachPoint != null)
 			{
 				LogInterrupt(why);
-				StopJob();
+				StopJobFor(why);
 				VikingPoses.StopAll(humanoid);
+			}
+		}
+
+		/// <summary>
+		/// Why the viking's job is being stopped, while it stops, for a job that logs why it ended, or null
+		/// </summary>
+		private string stoppingFor;
+
+		/// <summary>
+		/// Ends the viking's job for something that comes first, noting why while it ends (see stoppingFor)
+		/// </summary>
+		/// <param name="why">Why, like "a fight"</param>
+		private void StopJobFor(string why)
+		{
+			stoppingFor = why;
+			try
+			{
+				StopJob();
+			}
+			finally
+			{
+				stoppingFor = null;
 			}
 		}
 

@@ -5,22 +5,24 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// The training circle of a village from the Black Forest on - half of them get one as their paths are laid, a small
-	/// circle of flattened ground painted as path, joined to the village's paths, with the game's training dummy on its
-	/// far side facing in. PC vikings train their fighting on it (see VillageLife.TrainJob), and build it back when
-	/// it's destroyed
+	/// circle of flattened ground painted as path, joined to the village's paths, with the game's training dummy,
+	/// T.W.I.G., on its far side facing in. PC vikings train their fighting on it (see VillageLife.TrainJob), and build
+	/// it back when it's destroyed
 	/// </summary>
 	/// <remarks>
-	/// The game's dummy is a monster that stands still and swings back with feeble blows. A village's dummy spars only
-	/// with whoever hit it in the last SparTime seconds (see Spars), and only a player, or a viking training on it in the
-	/// middle of its swing, can hit it (see Hittable) - so no viking or monster ever takes it for an enemy, and the
-	/// village never takes it for a threat (see VillageTrainingPatches)
+	/// T.W.I.G. is a piece players build that stands still, swings back with feeble blows and heals itself fully in 30
+	/// seconds. A village's dummy spars only with whoever hit it in the last SparTime seconds (see Spars), and only a
+	/// player, or a viking training on it in the middle of its swing or shooting at it, can hit it (see Hittable) - so no
+	/// viking or monster ever takes it for an enemy, and the village never takes it for a threat (see
+	/// VillageTrainingPatches)
 	/// </remarks>
 	internal static class VillageTraining
 	{
 		/// <summary>
-		/// The game's training dummy
+		/// The game's training dummy, T.W.I.G., and the name its character goes by
 		/// </summary>
-		public const string DummyPrefab = "TrainingDummy";
+		public const string DummyPrefab = "piece_TrainingDummy";
+		private const string DummyName = "$piece_trainingdummy";
 		private static readonly int DummyHash = DummyPrefab.GetStableHashCode();
 
 		/// <summary>
@@ -233,14 +235,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a character is a village's training dummy - the game's dummy with a village noted on it. A
-		/// dummy a player spawned stays the game's own
+		/// Checks whether a character is a village's training dummy - a T.W.I.G. with a village noted on it. One a player
+		/// built stays the game's own
 		/// </summary>
 		/// <param name="character">The character, or null</param>
 		/// <returns>True when it is</returns>
 		public static bool IsDummy(Character character)
 		{
-			if (character == null || character.m_name != DummyPrefab)
+			if (character == null || character.m_name != DummyName)
 			{
 				return(false);
 			}
@@ -416,7 +418,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Builds a village's training dummy back where it was put up, facing the way it did
+		/// Builds a village's training dummy back where it was put up, facing the way it did, with the place effect a
+		/// player building one sees
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="record">The dummy (see Missing)</param>
@@ -429,11 +432,17 @@ namespace VikingVillages
 				return(false);
 			}
 			Character dummy = SpawnDummy(village.Farm, record.Position, village.Zdo.GetFloat(YawKey));
-			if (dummy != null)
+			if (dummy == null)
 			{
-				Plugin.Log.LogInfo("A viking built back the training dummy of the village at " + village.Farm.ToString("F0"));
+				return(false);
 			}
-			return(dummy != null);
+			Piece piece = dummy.GetComponent<Piece>();
+			if (piece != null)
+			{
+				piece.m_placeEffect.Create(dummy.transform.position, dummy.transform.rotation, dummy.transform);
+			}
+			Plugin.Log.LogInfo("A viking built back the training dummy of the village at " + village.Farm.ToString("F0"));
+			return(true);
 		}
 
 		/// <summary>

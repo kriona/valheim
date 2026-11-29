@@ -108,7 +108,7 @@ namespace VikingVillages
 		/// <param name="session">The talk</param>
 		private void JoinTalk(TalkSession session)
 		{
-			StopJob();
+			StopJobFor("another viking coming to talk");
 			job = new TalkJob(this, session);
 			job.Begin();
 		}
