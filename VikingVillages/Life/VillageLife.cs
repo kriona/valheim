@@ -839,7 +839,7 @@ namespace VikingVillages
 		private const float WakeDelayMin = 1f;
 		private const float SleepSpread = 60f;
 		private const float StretchChance = 0.5f;
-		private const float StretchTime = VikingPoses.StretchDuration + 0.5f;
+		private const float StretchTime = StretchPose.Duration + 0.5f;
 
 		/// <summary>
 		/// How long the watch stops at each spot of its patrol, in seconds

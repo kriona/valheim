@@ -15,8 +15,8 @@ namespace VikingVillages
 	/// viking's ZDO so every client plays it, including one that loads the viking later. The emotes are driven the way
 	/// the player's are - each client watches an emote counter in the ZDO and sets the emote's trigger or bool on its own
 	/// animator - while the bed and chair poses are the animator bools the player's ZSyncAnimation already syncs. The
-	/// stretch, the yawn and the talking head are bent onto the bones (see PoseBones) on every client once the animator
-	/// has run, and put back at the end of the frame like ZombieLurch's. A client that becomes the viking's owner starts
+	/// stretch (see StretchPose), the yawn (see YawnPose) and the talking head are bent onto the bones (see PoseBones) on
+	/// every client once the animator has run, and put back at the end of the frame like ZombieLurch's. A client that becomes the viking's owner starts
 	/// it standing, since its AI starts afresh
 	/// </remarks>
 	[DefaultExecutionOrder(10000)]
@@ -31,11 +31,6 @@ namespace VikingVillages
 			Speaking,
 			Listening
 		}
-
-		/// <summary>
-		/// How long the stretch lasts once the viking is standing, in seconds
-		/// </summary>
-		public const float StretchDuration = 2.4f;
 
 		/// <summary>
 		/// On a PC viking, when its stretch started in ZNet time ticks, or 0
@@ -155,38 +150,9 @@ namespace VikingVillages
 		internal const float LateLimit = 3f;
 
 		/// <summary>
-		/// How long a stretch waits for the viking to get up from a bed, chair or the floor before it's dropped, in
-		/// seconds, and how high its hips have to be above its lower foot for it to count as standing, in meters
+		/// How high a character's hips have to be above its lower foot for it to count as standing, in meters
 		/// </summary>
-		private const float StretchWaitMax = 2f;
 		internal const float StandingHipHeight = 0.7f;
-
-		/// <summary>
-		/// Seconds the stretch takes to ease in and out, and to fade away when it's cut short
-		/// </summary>
-		internal const float StretchIn = 0.7f;
-		internal const float StretchOut = 0.8f;
-		private const float StretchCancelTime = 0.3f;
-
-		/// <summary>
-		/// How fast the viking can walk forward before a stretch fades away, in meters a second
-		/// </summary>
-		private const float StretchMaxSpeed = 0.5f;
-
-		/// <summary>
-		/// Degrees the back arches and the head tilts back at the height of the stretch
-		/// </summary>
-		private const float StretchArchAngle = 16f;
-		private const float StretchHeadAngle = 22f;
-
-		/// <summary>
-		/// How the arms reach overhead - how far out to the side and back the upper arms point and how far in the
-		/// forearms lean, against straight up, and how far the shoulders lift
-		/// </summary>
-		private const float StretchArmOutward = 0.2f;
-		private const float StretchArmBack = 0.1f;
-		private const float StretchForearmInward = 0.08f;
-		private const float StretchShrug = 0.3f;
 
 		/// <summary>
 		/// Seconds the talking head takes to fade in and out
@@ -275,18 +241,9 @@ namespace VikingVillages
 		private string emoteState = "";
 
 		/// <summary>
-		/// The stretch start this client has seen, whether it's waiting for the viking to stand, since when, and when it
-		/// started on this client, or a negative number while it isn't stretching
+		/// The stretch this client is playing
 		/// </summary>
-		private long stretchSeen;
-		private bool stretchPending;
-		private float stretchWaitStart;
-		private float stretchStart = -1f;
-
-		/// <summary>
-		/// How much of the stretch is shown, from 0 to 1
-		/// </summary>
-		private float stretchWeight;
+		private readonly StretchPose stretch = new StretchPose();
 
 		/// <summary>
 		/// The talk mode in the ZDO, the last one other than None, which the head keeps moving with as it fades out,
@@ -380,6 +337,21 @@ namespace VikingVillages
 			}
 			poses.EndStretch();
 			zdo.Set(YawnKey, NetTime.Now());
+		}
+
+		/// <summary>
+		/// Ends the viking's yawn and stretch, when it has either, fading them away on every client
+		/// </summary>
+		/// <param name="viking">The PC viking, owned by this client</param>
+		public static void EndYawnAndStretch(Character viking)
+		{
+			VikingPoses poses = Owned(viking);
+			if (poses == null)
+			{
+				return;
+			}
+			poses.EndStretch();
+			poses.EndYawn();
 		}
 
 		/// <summary>
@@ -849,7 +821,7 @@ namespace VikingVillages
 				claimed = false;
 			}
 			UpdateEmote(zdo);
-			UpdateStretchStart(zdo);
+			stretch.Notice(zdo.GetLong(StretchKey));
 			yawn.Notice(zdo.GetLong(YawnKey));
 			talkMode = (TalkMode)zdo.GetInt(TalkKey);
 		}
@@ -910,10 +882,7 @@ namespace VikingVillages
 			{
 				zdo.Set(TalkKey, 0);
 			}
-			if (zdo.GetLong(YawnKey) != 0L)
-			{
-				zdo.Set(YawnKey, 0L);
-			}
+			EndYawn();
 			EndStretch();
 			ClearAttachPoses();
 		}
@@ -945,6 +914,18 @@ namespace VikingVillages
 			if (IsSitting())
 			{
 				SetEmote("", false);
+			}
+		}
+
+		/// <summary>
+		/// Ends the viking's yawn when it has one
+		/// </summary>
+		private void EndYawn()
+		{
+			ZDO zdo = nview.GetZDO();
+			if (zdo.GetLong(YawnKey) != 0L)
+			{
+				zdo.Set(YawnKey, 0L);
 			}
 		}
 
@@ -1044,37 +1025,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Notices a new stretch in the ZDO, which waits for the viking to stand when it's fresh enough to play, and
-		/// starts a waiting one once the viking is up, or drops it when it waits too long
-		/// </summary>
-		/// <param name="zdo">The viking's ZDO</param>
-		private void UpdateStretchStart(ZDO zdo)
-		{
-			long started = zdo.GetLong(StretchKey);
-			if (started != stretchSeen)
-			{
-				stretchSeen = started;
-				stretchStart = -1f;
-				stretchPending = PoseCurves.StretchFresh(started, NetTime.Now());
-				stretchWaitStart = Time.time;
-			}
-			if (!stretchPending)
-			{
-				return;
-			}
-			if (CanStretch())
-			{
-				stretchPending = false;
-				stretchStart = Time.time;
-			}
-			else if (Time.time - stretchWaitStart > StretchWaitMax)
-			{
-				stretchPending = false;
-			}
-		}
-
-		/// <summary>
-		/// Checks whether the viking can stretch - alive, standing still on its feet and doing nothing else
+		/// Checks whether the viking can start stretching - alive, standing still on its feet and doing nothing else
 		/// </summary>
 		/// <returns>True when it can, and always false on a client that doesn't draw the viking</returns>
 		private bool CanStretch()
@@ -1087,7 +1038,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			if (animator.GetFloat(ForwardSpeedHash) > StretchMaxSpeed)
+			if (animator.GetFloat(ForwardSpeedHash) > StretchPose.MaxSpeed)
 			{
 				return(false);
 			}
@@ -1156,30 +1107,20 @@ namespace VikingVillages
 			}
 			float dt = Time.deltaTime;
 			bool free = IsFree();
-			float stretchTime = ((stretchStart >= 0f) ? Time.time - stretchStart : -1f);
-			if (stretchStart >= 0f && (stretchTime >= StretchDuration || !free || humanoid.IsSwimming() || animator.GetFloat(ForwardSpeedHash) > StretchMaxSpeed || !bones.IsStanding()))
-			{
-				stretchStart = -1f;
-			}
-			if (stretchStart >= 0f)
-			{
-				stretchWeight = PoseCurves.StretchCurve(stretchTime);
-			}
-			else
-			{
-				stretchWeight = Mathf.MoveTowards(stretchWeight, 0f, dt / StretchCancelTime);
-			}
+			bool canStart = (stretch.Waiting && CanStretch());
+			bool canGoOn = (stretch.Playing && free && !humanoid.IsSwimming() && animator.GetFloat(ForwardSpeedHash) <= StretchPose.MaxSpeed && bones.IsStanding());
+			bool stretching = stretch.Advance(canStart, canGoOn, dt);
 			UpdateTalkShape();
 			talkWeight = Mathf.MoveTowards(talkWeight, ((free && talkMode != TalkMode.None) ? 1f : 0f), dt / TalkFadeTime);
 			bool yawning = yawn.Advance(free && !humanoid.IsSwimming() && !animator.GetBool(BedHash), dt);
-			if (stretchWeight <= 0f && talkWeight <= 0f && !yawning)
+			if (!stretching && talkWeight <= 0f && !yawning)
 			{
 				return;
 			}
 			bones.Save();
-			if (stretchWeight > 0f)
+			if (stretching)
 			{
-				BendStretch(stretchWeight, Mathf.Max(stretchTime, 0f));
+				stretch.Bend(bones);
 			}
 			if (talkWeight > 0f)
 			{
@@ -1189,49 +1130,6 @@ namespace VikingVillages
 			{
 				yawn.Bend(bones);
 			}
-		}
-
-		/// <summary>
-		/// Arches the back, tilts the head back and reaches the arms overhead, reaching a little further through the
-		/// middle of the stretch
-		/// </summary>
-		/// <param name="weight">How much of the stretch is shown, from 0 to 1</param>
-		/// <param name="time">Seconds since it started</param>
-		private void BendStretch(float weight, float time)
-		{
-			Vector3 up = transform.up;
-			Vector3 right = transform.right;
-			Vector3 forward = transform.forward;
-			float reach = 0.85f + 0.15f * Mathf.Sin(Mathf.PI * Mathf.Clamp01(time / StretchDuration));
-			float arch = StretchArchAngle * weight * reach;
-			bones.ArchBack(arch);
-			Vector3 bodyUp = Quaternion.AngleAxis(-arch, right) * up;
-			for (int i = 0; i < 2; i++)
-			{
-				Transform arm = bones.Arms[i];
-				Transform foreArm = bones.ForeArms[i];
-				if (arm == null || foreArm == null)
-				{
-					continue;
-				}
-				float side = ((i == 0) ? -1f : 1f);
-				Transform shoulder = bones.Shoulders[i];
-				if (shoulder != null)
-				{
-					Vector3 toArm = arm.position - shoulder.position;
-					PoseBones.Turn(shoulder, toArm, toArm.normalized + bodyUp * StretchShrug, weight);
-				}
-				Vector3 upper = bodyUp + right * (side * StretchArmOutward) - forward * StretchArmBack;
-				PoseBones.Turn(arm, foreArm.position - arm.position, upper, weight);
-				Transform hand = bones.Hands[i];
-				if (hand != null)
-				{
-					Vector3 lower = bodyUp - right * (side * StretchForearmInward) - forward * StretchArmBack;
-					PoseBones.Turn(foreArm, hand.position - foreArm.position, lower, weight);
-				}
-			}
-			float tilt = StretchHeadAngle * weight * reach;
-			bones.TurnHead(-tilt, 0f, 0f);
 		}
 
 		/// <summary>
@@ -1343,7 +1241,7 @@ namespace VikingVillages
 	}
 
 	/// <summary>
-	/// The timing and shape of a PC viking's poses - how its stretch eases in and out, how its head nods, what a
+	/// The timing and shape of a PC viking's poses - how its stretch reaches up and eases out, how its head nods, what a
 	/// client does with the emote in the ZDO, when a stretch is fresh enough to play, and when it's on its feet
 	/// </summary>
 	internal static class PoseCurves
@@ -1375,15 +1273,36 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out how much of the stretch is shown at a moment in it, easing in and out
+		/// Works out how much of the stretch is shown at a moment in it - reaching StretchPose.ReachAtHalf of it half
+		/// way through the reach up and creeping through the rest over the other half, then easing out
 		/// </summary>
 		/// <param name="time">Seconds since it started</param>
 		/// <returns>The weight, from 0 to 1</returns>
 		internal static float StretchCurve(float time)
 		{
-			float easeIn = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(time / VikingPoses.StretchIn));
-			float easeOut = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((VikingPoses.StretchDuration - time) / VikingPoses.StretchOut));
-			return(Mathf.Min(easeIn, easeOut));
+			if (time <= 0f || time >= StretchPose.Duration)
+			{
+				return(0f);
+			}
+			float rise = StretchPose.Duration - StretchPose.EaseOut;
+			if (time < rise)
+			{
+				float exponent = Mathf.Log(1f - StretchPose.ReachAtHalf) / Mathf.Log(0.5f);
+				return(1f - Mathf.Pow(1f - time / rise, exponent));
+			}
+			return(Mathf.SmoothStep(0f, 1f, (StretchPose.Duration - time) / StretchPose.EaseOut));
+		}
+
+		/// <summary>
+		/// Works out how far the arms have swung from reaching up in front of the head to pointing straight up, which
+		/// they do over the second half of the reach up and keep through easing out
+		/// </summary>
+		/// <param name="time">Seconds since the stretch started</param>
+		/// <returns>From 0 in front to 1 straight up</returns>
+		internal static float StretchArmsUp(float time)
+		{
+			float half = (StretchPose.Duration - StretchPose.EaseOut) / 2f;
+			return(Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((time - half) / half)));
 		}
 
 		/// <summary>

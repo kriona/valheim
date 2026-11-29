@@ -5,7 +5,7 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// The bones of the player's skeleton from the hips up that a pose bends on top of what the animator gave them
-	/// each frame - on a PC viking (see VikingPoses) or a player (see PlayerYawn) - with their local rotations saved
+	/// each frame - on a PC viking (see VikingPoses) or a player (see PlayerPoses) - with their local rotations saved
 	/// before the bend so they can be put back at the end of the frame
 	/// </summary>
 	internal class PoseBones

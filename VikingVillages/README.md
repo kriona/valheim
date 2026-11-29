@@ -108,7 +108,7 @@ Now and then a merchant comes to a village in the morning with a guard who pulls
 
 ## Other Mechanics
 
-- **Yawn** - added a yawn emote.
+- **Emotes** - added yawn and stretch emotes (see [Emotes](LOGIC.md#emotes)).
 - **News** - word of what you do gets around - the bosses you kill, your deaths, your firsts and achievements - and the Vikings of every village pass it on, while the villages hear about each other too (see [News](LOGIC.md#news) and [DIALOG.md](DIALOG.md)).
 - **Dvergr Vikings** - some Vikings have taken work with the Dvergr in the Mistlands, keeping to their outposts and patrols (see [Dvergr Vikings](LOGIC.md#dvergr-vikings)).
 

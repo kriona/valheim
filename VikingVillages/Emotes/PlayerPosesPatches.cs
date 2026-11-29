@@ -7,61 +7,62 @@ using Valheim.UI;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Gives every player the yawn (see PlayerYawn) - the local player and the others this client draws
+	/// Gives every player the yawn and the stretch (see PlayerPoses) - the local player and the others this client
+	/// draws
 	/// </summary>
 	[HarmonyPatch(typeof(Player), nameof(Player.Awake))]
-	internal static class PlayerYawnAddPatch
+	internal static class PlayerPosesAddPatch
 	{
 		/// <summary>
-		/// Adds the yawn once the player has woken
+		/// Adds the poses once the player has woken
 		/// </summary>
 		/// <param name="__instance">The player</param>
 		private static void Postfix(Player __instance)
 		{
-			if (__instance.GetComponent<PlayerYawn>() == null)
+			if (__instance.GetComponent<PlayerPoses>() == null)
 			{
-				__instance.gameObject.AddComponent<PlayerYawn>();
+				__instance.gameObject.AddComponent<PlayerPoses>();
 			}
 		}
 	}
 
 	/// <summary>
-	/// Lists the yawn with the game's emotes in the chat (see PlayerYawn.AddToEmoteList)
+	/// Lists the yawn and the stretch with the game's emotes in the chat (see PlayerPoses.AddToEmoteList)
 	/// </summary>
 	[HarmonyPatch(typeof(Chat), nameof(Chat.Awake))]
-	internal static class PlayerYawnChatListPatch
+	internal static class PlayerPosesChatListPatch
 	{
 		/// <summary>
-		/// Adds the yawn once the chat has listed the game's emotes
+		/// Adds them once the chat has listed the game's emotes
 		/// </summary>
 		/// <param name="__instance">The chat</param>
 		private static void Postfix(Chat __instance)
 		{
-			PlayerYawn.AddToEmoteList(__instance);
+			PlayerPoses.AddToEmoteList(__instance);
 		}
 	}
 
 	/// <summary>
-	/// Adds the yawn to the emote wheel (see PlayerYawn.AddToWheel)
+	/// Adds the yawn and the stretch to the emote wheel (see PlayerPoses.AddToWheel)
 	/// </summary>
 	[HarmonyPatch(typeof(EmoteGroupConfig), nameof(EmoteGroupConfig.InitRadialConfig))]
-	internal static class PlayerYawnWheelPatch
+	internal static class PlayerPosesWheelPatch
 	{
 		/// <summary>
-		/// Passes the wheel's emotes through PlayerYawn.AddToWheel just before the wheel is built from them, leaving
+		/// Passes the wheel's emotes through PlayerPoses.AddToWheel just before the wheel is built from them, leaving
 		/// the method as it is when the call that builds it isn't there
 		/// </summary>
 		/// <param name="instructions">The method's instructions</param>
-		/// <returns>The instructions with the yawn added</returns>
+		/// <returns>The instructions with the emotes added</returns>
 		private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
 		{
 			MethodInfo construct = AccessTools.Method(typeof(RadialBase), nameof(RadialBase.ConstructRadial));
-			MethodInfo add = AccessTools.Method(typeof(PlayerYawn), nameof(PlayerYawn.AddToWheel));
+			MethodInfo add = AccessTools.Method(typeof(PlayerPoses), nameof(PlayerPoses.AddToWheel));
 			List<CodeInstruction> result = new List<CodeInstruction>(instructions);
 			int found = result.FindAll((CodeInstruction instruction) => construct != null && instruction.Calls(construct)).Count;
 			if (found != 1)
 			{
-				Plugin.Log.LogWarning("Expected one RadialBase.ConstructRadial call in EmoteGroupConfig.InitRadialConfig but found " + found + " - the yawn isn't on the emote wheel");
+				Plugin.Log.LogWarning("Expected one RadialBase.ConstructRadial call in EmoteGroupConfig.InitRadialConfig but found " + found + " - the yawn and stretch aren't on the emote wheel");
 				return(result);
 			}
 			int at = result.FindIndex((CodeInstruction instruction) => instruction.Calls(construct));

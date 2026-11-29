@@ -82,6 +82,18 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a stretch holds off another while it lasts, and that no stretch holds off nothing
+		/// </summary>
+		[Fact]
+		public void StretchGoingLastsTheStretch()
+		{
+			Assert.True(StretchPose.Going(Now, Now));
+			Assert.True(StretchPose.Going(Now - NetTime.Ticks(StretchPose.Duration - 0.1f), Now));
+			Assert.False(StretchPose.Going(Now - NetTime.Ticks(StretchPose.Duration), Now));
+			Assert.False(StretchPose.Going(0L, Now));
+		}
+
+		/// <summary>
 		/// Checks that the elbow keeps both arm bones their lengths for a point in reach, and bends toward the pole
 		/// </summary>
 		[Fact]

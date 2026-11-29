@@ -9,8 +9,9 @@ namespace VikingVillages
 	/// there (see SendRest) - one viking at a time saying something to the ring, now and then answered by one beside it,
 	/// telling one beside it about a player who praised its work that day, or telling a story to those at its fire, which
 	/// they hush for (see Hushed) and say what they made of once it's over (see FiresideStories) - under their health
-	/// bars like their other talk - with one yawning or stretching now and then while it's quiet (see QuietMoment). Run
-	/// by whoever runs the village, so the vikings on every client take turns. The lines are in DIALOG.md too
+	/// bars like their other talk - with one yawning or stretching now and then while it's quiet or a story goes on
+	/// (see QuietMoment). Run by whoever runs the village, so the vikings on every client take turns. The lines are in
+	/// DIALOG.md too
 	/// </summary>
 	internal static class FiresideSpeech
 	{
@@ -293,13 +294,20 @@ namespace VikingVillages
 					EndTurns(village, true);
 				}
 				bool turnGoing = SayNextTurn(village, gathered);
-				bool chattering = gathered.Exists((Character viking) => VikingSpeech.Chattering(viking, out string _));
-				if (!turnGoing && !chattering)
+				if (telling.Contains(id))
 				{
-					QuietMoment(id, gathered);
+					QuietMoment(village, gathered);
+					continue;
 				}
-				if (turnGoing || gathered.Count < GatheredLeast || chattering)
+				if (turnGoing || gathered.Exists((Character viking) => VikingSpeech.Chattering(viking, out string _)))
 				{
+					continue;
+				}
+				// Out of a story, a quiet moment comes only once nothing is started instead, so a teller isn't picked to yawn
+				// as their story starts
+				if (gathered.Count < GatheredLeast)
+				{
+					QuietMoment(village, gathered);
 					continue;
 				}
 				if (TryStory(village, gathered))
@@ -309,10 +317,12 @@ namespace VikingVillages
 				if (!nextLineAt.TryGetValue(id, out float at))
 				{
 					nextLineAt[id] = Time.time + Random.Range(LineGapMin, LineGapMax) / 2f;
+					QuietMoment(village, gathered);
 					continue;
 				}
 				if (Time.time < at)
 				{
+					QuietMoment(village, gathered);
 					continue;
 				}
 				nextLineAt[id] = Time.time + Random.Range(LineGapMin, LineGapMax);
@@ -365,18 +375,19 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Has one of the vikings at a village's fire yawn or stretch now and then while no one there is speaking - more
-		/// often at night - never one keeping quiet for a story or one that has noticed danger. One sitting down always
-		/// yawns, since a stretch needs it standing
+		/// Has one of the vikings at a village's fire yawn or stretch now and then - more often at night - while no one
+		/// there is speaking, or through a story, by those listening to it. Never the story's teller, one saying
+		/// something or one that has noticed danger. One sitting down always yawns, since a stretch needs it standing
 		/// </summary>
-		/// <param name="id">The village's generator ZDO</param>
+		/// <param name="village">The village</param>
 		/// <param name="gathered">The vikings gathered at its fire</param>
-		private static void QuietMoment(ZDOID id, List<Character> gathered)
+		private static void QuietMoment(Village village, List<Character> gathered)
 		{
 			if (gathered.Count == 0)
 			{
 				return;
 			}
+			ZDOID id = village.Zdo.m_uid;
 			float gap = Random.Range(QuietGapMin, QuietGapMax) * (EnvMan.IsNight() ? NightQuietShare : 1f);
 			if (!nextQuietAt.TryGetValue(id, out float at))
 			{
@@ -388,7 +399,8 @@ namespace VikingVillages
 				return;
 			}
 			nextQuietAt[id] = Time.time + gap;
-			List<Character> quiet = gathered.FindAll((Character viking) => !Hushed(viking) && !Alerted(viking));
+			ZDOID teller = (telling.Contains(id) ? village.Zdo.GetZDOID(StoryTellerKey) : ZDOID.None);
+			List<Character> quiet = gathered.FindAll((Character viking) => viking.GetZDOID() != teller && !VikingSpeech.Chattering(viking, out string _) && !Alerted(viking));
 			if (quiet.Count == 0)
 			{
 				return;
@@ -609,6 +621,7 @@ namespace VikingVillages
 			village.Zdo.Set(StoryUntilKey, NetTime.Now() + NetTime.Ticks(ends + HushSlack - Time.time));
 			village.Zdo.Set(StoryFireKey, at);
 			village.Zdo.Set(StoryTellerKey, teller.GetZDOID());
+			VikingPoses.EndYawnAndStretch(teller);
 			SayNextTurn(village, gathered);
 			return(true);
 		}

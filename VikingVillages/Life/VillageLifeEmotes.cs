@@ -314,7 +314,7 @@ namespace VikingVillages
 						SayTo(EmoteSpeech.Pick(EmoteSpeech.DanceBusy, known, name));
 					}
 					return;
-				case PlayerYawn.Command:
+				case PlayerPoses.YawnCommand:
 					CatchYawn(player, true, 0);
 					return;
 				case "sit":
@@ -374,7 +374,7 @@ namespace VikingVillages
 				case "roar":
 					HearRoar(player);
 					return;
-				case PlayerYawn.Command:
+				case PlayerPoses.YawnCommand:
 					CatchYawn(player, false, context.Rank);
 					return;
 			}

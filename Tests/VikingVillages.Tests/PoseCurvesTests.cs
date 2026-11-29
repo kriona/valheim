@@ -28,28 +28,54 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that the stretch is shown in full between easing in for 0.7 seconds and easing out over the last 0.8
+		/// Checks that the stretch reaches 95% of the way half way through its 1.6 seconds of reaching up, and all of it
+		/// at their end, as it starts to ease out
 		/// </summary>
-		/// <param name="time">Seconds since it started</param>
-		[Theory]
-		[InlineData(0.7f)]
-		[InlineData(1.2f)]
-		[InlineData(1.6f)]
-		public void StretchCurveHoldsItsPlateau(float time)
+		[Fact]
+		public void StretchCurveReachesMostOfItInHalfTheTime()
 		{
-			Assert.Equal(1f, PoseCurves.StretchCurve(time), 4);
+			Assert.Equal(StretchPose.ReachAtHalf, PoseCurves.StretchCurve(0.8f), 3);
+			Assert.True(PoseCurves.StretchCurve(0.4f) < StretchPose.ReachAtHalf);
+			Assert.True(PoseCurves.StretchCurve(1.2f) > StretchPose.ReachAtHalf);
+			Assert.Equal(1f, PoseCurves.StretchCurve(1.6f), 3);
 		}
 
 		/// <summary>
-		/// Checks that the stretch is shown half way at the middle of easing in and of easing out
+		/// Checks that the stretch only ever grows as it reaches up
 		/// </summary>
-		/// <param name="time">Seconds since it started</param>
-		[Theory]
-		[InlineData(0.35f)]
-		[InlineData(2f)]
-		public void StretchCurveIsHalfWayThroughEachEase(float time)
+		[Fact]
+		public void StretchCurveGrowsAsItReachesUp()
 		{
-			Assert.Equal(0.5f, PoseCurves.StretchCurve(time), 3);
+			float last = 0f;
+			for (float time = 0.05f; time < 1.6f; time += 0.05f)
+			{
+				float weight = PoseCurves.StretchCurve(time);
+				Assert.True(weight >= last);
+				last = weight;
+			}
+		}
+
+		/// <summary>
+		/// Checks that the stretch is shown half way at the middle of easing out
+		/// </summary>
+		[Fact]
+		public void StretchCurveIsHalfWayThroughEasingOut()
+		{
+			Assert.Equal(0.5f, PoseCurves.StretchCurve(2f), 3);
+		}
+
+		/// <summary>
+		/// Checks that the arms stay in front of the head for the first half of reaching up, swing straight up over the
+		/// second and stay there easing out
+		/// </summary>
+		[Fact]
+		public void StretchArmsSwingUpInTheSecondHalf()
+		{
+			Assert.Equal(0f, PoseCurves.StretchArmsUp(0f), 4);
+			Assert.Equal(0f, PoseCurves.StretchArmsUp(0.8f), 4);
+			Assert.Equal(0.5f, PoseCurves.StretchArmsUp(1.2f), 3);
+			Assert.Equal(1f, PoseCurves.StretchArmsUp(1.6f), 4);
+			Assert.Equal(1f, PoseCurves.StretchArmsUp(2.2f), 4);
 		}
 
 		/// <summary>

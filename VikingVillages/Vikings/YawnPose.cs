@@ -6,8 +6,9 @@ namespace VikingVillages
 	/// <summary>
 	/// A yawn bent onto the bones - the upper body leans back, the head tips back further, the jaw drops open, the
 	/// shoulders lift and one hand comes up to cover the mouth - played by a PC viking (see VikingPoses.Yawn) and by a
-	/// player with the yawn command (see PlayerYawn). Its owner writes when it started to the character's ZDO, and every client that sees it while it's
-	/// fresh plays it, fading it out early when the character attacks, staggers, swims, dies or lies down
+	/// player with the yawn command (see PlayerPoses). Its owner writes when it started to the character's ZDO, and
+	/// every client that sees it while it's fresh plays it, fading it out early when the character attacks, staggers,
+	/// swims, dies or lies down
 	/// </summary>
 	internal class YawnPose
 	{
@@ -106,7 +107,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Notices a new yawn in the ZDO and starts it when it's fresh enough to play - with the hand that covers the
-		/// mouth picked from when it started, so every client uses the same one
+		/// mouth picked from when it started, so every client uses the same one - or fades the one playing away when
+		/// the yawn in the ZDO is ended
 		/// </summary>
 		/// <param name="started">When the yawn in the ZDO started, in ZNet time ticks, or 0 for none</param>
 		public void Notice(long started)
@@ -118,6 +120,7 @@ namespace VikingVillages
 			seen = started;
 			if (!PoseCurves.StretchFresh(started, NetTime.Now()))
 			{
+				start = -1f;
 				return;
 			}
 			start = Time.time;
