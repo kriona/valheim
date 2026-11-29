@@ -154,6 +154,22 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gets what the vikings call the place a quest of a village's trades at - the village it trades for food with
+		/// (see FoodTrade.PartnerName), or for any other the trader it sells its treasure to
+		/// </summary>
+		/// <param name="village">The village, or null</param>
+		/// <param name="kind">The quest</param>
+		/// <returns>The name, like "Hildir" or "Eikvik"</returns>
+		internal static string TraderOf(Village village, QuestKind kind)
+		{
+			if (kind == QuestKind.TradeFood && village != null)
+			{
+				return(FoodTrade.PartnerName(village));
+			}
+			return(TraderOf(village));
+		}
+
+		/// <summary>
 		/// Gets what the vikings call the trader a village sells its treasure to - the one whose camp its road goes to
 		/// </summary>
 		/// <param name="village">The village, or null</param>
@@ -390,6 +406,12 @@ namespace VikingVillages
 		public static readonly int LastHuntKey = "kriona.VikingVillages.villageLastHunt".GetStableHashCode();
 
 		/// <summary>
+		/// On a village's ZDO, whether its last quest was a hunt or forage, so trading for food takes its turn next while
+		/// its food is still short
+		/// </summary>
+		public static readonly int TradeTurnKey = "kriona.VikingVillages.villageTradeTurn".GetStableHashCode();
+
+		/// <summary>
 		/// Gets the key on a village's ZDO of when it last sent vikings to buy something from Haldor, in ZNet time ticks
 		/// </summary>
 		/// <param name="kind">The quest that buys it</param>
@@ -473,6 +495,8 @@ namespace VikingVillages
 			{
 				village.Zdo.Set(LastHuntKey, choice.Kind == QuestKind.Hunt);
 			}
+			// Trading for food takes its turn after a hunt or forage, while the food stays short
+			village.Zdo.Set(TradeTurnKey, choice.Kind == QuestKind.Hunt || choice.Kind == QuestKind.Forage);
 			// Each thing the trip buys waits BuyDays before it's bought again
 			foreach (KeyValuePair<string, int> bought in record.Buys)
 			{
@@ -521,6 +545,31 @@ namespace VikingVillages
 			QuestKind kind = ResinQuest(holdings.Biome, woodLow);
 			Choice choice = ((kind == QuestKind.ChopTrees) ? Possible(book, holdings, kind, "Wood", WoodWanted) : Possible(book, holdings, kind, ResinItem, ResinWanted));
 			return(choice ?? Possible(book, holdings, QuestKind.HuntGreylings, ResinItem, ResinWanted));
+		}
+
+		/// <summary>
+		/// Finds a quest trading for food at another village of the same biome - for as much food as it takes to bring
+		/// the chests back up to SpareMeals for each viking, that its coins and treasure, or its goods to spare, pay for
+		/// (see FoodTrade.Basket)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="book">Every way to get each item</param>
+		/// <param name="holdings">What the village has</param>
+		/// <returns>The quest, or null when it can't pay for any food or go on it</returns>
+		private static Choice TradeChoice(Village village, ResourceBook book, VillageHoldings holdings)
+		{
+			List<KeyValuePair<string, int>> basket = FoodTrade.BasketFor(village);
+			if (basket.Count == 0)
+			{
+				return(null);
+			}
+			Choice trade = Possible(book, holdings, QuestKind.TradeFood, "", 0);
+			if (trade != null)
+			{
+				trade.Buys = basket;
+				trade.Amount = FoodTrade.Count(basket);
+			}
+			return(trade);
 		}
 
 		/// <summary>
@@ -632,6 +681,15 @@ namespace VikingVillages
 			bool trapped = ((foodLow || woodLow) && IsTrapped(village));
 			if (foodLow && (trapped || VillageLife.FoodGone(village)))
 			{
+				// Once a hunt or forage has come home and the food is still short, it takes its turn trading for food
+				if (!trapped && village.Zdo.GetBool(TradeTurnKey))
+				{
+					Choice trade = TradeChoice(village, book, holdings);
+					if (trade != null)
+					{
+						return(trade);
+					}
+				}
 				Choice food = FoodChoice(village, book, holdings);
 				if (food != null)
 				{
@@ -1005,6 +1063,10 @@ namespace VikingVillages
 			else if (ResourceBook.IsPurchase(kind))
 			{
 				record.Buys = (((buys != null) && (buys.Count > 0)) ? new List<KeyValuePair<string, int>>(buys) : new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>(ResourceBook.Bought(kind), 1) });
+			}
+			else if (kind == QuestKind.TradeFood)
+			{
+				record.Buys = ((buys != null) ? new List<KeyValuePair<string, int>>(buys) : new List<KeyValuePair<string, int>>());
 			}
 			foreach (Humanoid member in going)
 			{

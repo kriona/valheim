@@ -37,7 +37,8 @@ namespace VikingVillages
 		HuntLavaBlobs,
 		HuntJotnar,
 		HuntMoles,
-		BuyBarrelHoops
+		BuyBarrelHoops,
+		TradeFood
 	}
 
 	/// <summary>
@@ -299,13 +300,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a quest trades with Haldor - selling treasure, or buying something
+		/// Checks whether a quest trades - selling treasure to a trader, buying something from Haldor, or trading for
+		/// food at another village
 		/// </summary>
 		/// <param name="kind">The quest</param>
 		/// <returns>True when it does</returns>
 		public static bool IsTrade(QuestKind kind)
 		{
-			return(kind == QuestKind.SellTreasure || IsPurchase(kind));
+			return(kind == QuestKind.SellTreasure || kind == QuestKind.TradeFood || IsPurchase(kind));
 		}
 
 		/// <summary>
@@ -422,6 +424,7 @@ namespace VikingVillages
 			Rule(QuestKind.BuyWiderPockets, Mountain, 2, 2, 2, false, new string[0]);
 			Rule(QuestKind.BuyDeeperPockets, Mistlands, 2, 2, 2, false, new string[0]);
 			Rule(QuestKind.BuyBarrelHoops, BlackForest, 2, 2, 2, false, new string[0]);
+			Rule(QuestKind.TradeFood, Meadows, 2, 2, 2, false, new string[0]);
 			// Eikthyr's altar takes 2 deer trophies to summon him, as the game's offeraltar_deer has it
 			QuestRule eikthyr = Rule(QuestKind.KillEikthyr, Meadows, 2, 2, 2, false, new string[0]);
 			eikthyr.Offering = "TrophyDeer";

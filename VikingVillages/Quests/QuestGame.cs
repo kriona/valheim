@@ -90,6 +90,8 @@ namespace VikingVillages
 					return(QuestLoot.WorksIn(kind, item, villageBiome, roadBiome));
 				case QuestKind.ChopTrees:
 					return(QuestTargets.BiomeOf(kind, item, villageBiome));
+				case QuestKind.TradeFood:
+					return(villageBiome);
 				case QuestKind.SellTreasure:
 				case QuestKind.BuyCirclet:
 				case QuestKind.BuyBelt:
@@ -877,7 +879,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out what a viking trading with Haldor brings home for what it took along - coins for the treasure sold
-		/// (see QuestLoot.Trade), or as much of what the trip buys as that pays for (see TradeFor)
+		/// (see QuestLoot.Trade), or as much of what the trip buys as that pays for (see TradeFor) - or trading for food,
+		/// as much of the food it went for as its purse pays for (see FoodTrade.Buy)
 		/// </summary>
 		/// <param name="record">The quest - selling treasure or buying something</param>
 		/// <param name="coins">The coins it took along</param>
@@ -886,6 +889,10 @@ namespace VikingVillages
 		/// <returns>What it brings home, each item and how many</returns>
 		private static List<KeyValuePair<string, int>> TradeFor(QuestRecord record, int coins, int value, out bool spends)
 		{
+			if (record.Kind == QuestKind.TradeFood)
+			{
+				return(FoodTrade.Buy(record.Buys, coins + value, out spends));
+			}
 			if (!ResourceBook.IsPurchase(record.Kind))
 			{
 				return(QuestLoot.Trade(record.Kind, coins, value, PriceOf(record.Kind), out spends));
@@ -947,6 +954,12 @@ namespace VikingVillages
 					value += item.m_stack * item.m_shared.m_value;
 					purse.Add(item);
 				}
+				else if (record.Kind == QuestKind.TradeFood && FoodTrade.GoodsPrice(name) > 0 && record.Plans.Exists((MemberPlan plan) => plan.Spend.Exists((KeyValuePair<string, int> spend) => spend.Key == name)))
+				{
+					// Goods it took along to trade, rather than its food and tools
+					value += item.m_stack * FoodTrade.GoodsPrice(name);
+					purse.Add(item);
+				}
 			}
 			outcome.Loot = TradeFor(record, coins, value, out bool spends);
 			if (!spends)
@@ -980,6 +993,10 @@ namespace VikingVillages
 				{
 					ItemDrop.ItemData data = ItemData(entry.Key);
 					value += ((data != null) ? entry.Value * data.m_shared.m_value : 0);
+				}
+				else if (record.Kind == QuestKind.TradeFood)
+				{
+					value += entry.Value * FoodTrade.GoodsPrice(entry.Key);
 				}
 			}
 			return(TradeFor(record, coins, value, out bool _));

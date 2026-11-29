@@ -806,7 +806,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Has a quest trading with Haldor take along what it spends - the first of them every piece of treasure in the
 		/// village's chests to sell, and to buy circlets and belts, the coins too, or on a trip for pockets, each of them
-		/// who lacks them a share of the coins and treasure that pays for theirs (see HaldorTrade.SplitPurse)
+		/// who lacks them a share of the coins and treasure that pays for theirs (see HaldorTrade.SplitPurse) - or trading
+		/// for food, the coins and treasure, and the goods to spare that make up what they don't pay for
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="record">The quest, its plans made</param>
@@ -824,11 +825,19 @@ namespace VikingVillages
 				{
 					string name = ((item.m_dropPrefab != null && !VikingItems.IsCarried(item)) ? item.m_dropPrefab.name : null);
 					bool treasure = (name != null && System.Array.IndexOf(ResourceBook.Treasure, name) >= 0);
-					bool coins = (name == ResourceBook.Coins && ResourceBook.IsPurchase(record.Kind));
+					bool coins = (name == ResourceBook.Coins && (ResourceBook.IsPurchase(record.Kind) || record.Kind == QuestKind.TradeFood));
 					if (treasure || coins)
 					{
 						QuestSim.Add(spend, name, item.m_stack);
 					}
+				}
+			}
+			// Trading for food, its goods to spare make up what its coins and treasure don't pay for
+			if (record.Kind == QuestKind.TradeFood)
+			{
+				foreach (KeyValuePair<string, int> goods in FoodTrade.GoodsToSpend(village, FoodTrade.Cost(record.Buys) - FoodTrade.PurseValue(spend)))
+				{
+					QuestSim.Add(spend, goods.Key, goods.Value);
 				}
 			}
 			if (!ResourceBook.BuysPockets(record.Kind))

@@ -441,12 +441,12 @@ namespace VikingVillages
 			QuestOutcome story = leader.RecentStory();
 			if (story != null && Random.value < QuestSpeech.BackTalkChance)
 			{
-				return(QuestSpeech.NameTrader(QuestSpeech.BackTalk(story.Kind, story.Companions), VillageQuests.TraderOf(leader.village)));
+				return(QuestSpeech.NameTrader(QuestSpeech.BackTalk(story.Kind, story.Companions), VillageQuests.TraderOf(leader.village, story.Kind)));
 			}
 			QuestRecord record = leader.QuestOut();
 			if (record != null && Random.value < QuestSpeech.AwayTalkChance)
 			{
-				return(QuestSpeech.NameTrader(QuestSpeech.AwayTalk(record.Kind, record.Names, VillageQuests.DuePhrase(record)), VillageQuests.TraderOf(leader.village)));
+				return(QuestSpeech.NameTrader(QuestSpeech.AwayTalk(record.Kind, record.Names, VillageQuests.DuePhrase(record)), VillageQuests.TraderOf(leader.village, record.Kind)));
 			}
 			QuestRecord soon = leader.QuestSoon();
 			if (soon != null && Random.value < QuestSpeech.SoonTalkChance)
@@ -454,7 +454,7 @@ namespace VikingVillages
 				string leaderId = VikingIdentity.Get(leader.nview.GetZDO());
 				string partnerId = VikingIdentity.Get(partner.nview.GetZDO());
 				string[] talk = QuestSpeech.SoonTalk(soon.Kind, soon.NamesBut(leaderId, partnerId), soon.Members.Contains(leaderId), soon.Members.Contains(partnerId));
-				return(QuestSpeech.NameTrader(talk, VillageQuests.TraderOf(leader.village)));
+				return(QuestSpeech.NameTrader(talk, VillageQuests.TraderOf(leader.village, soon.Kind)));
 			}
 			return(null);
 		}
@@ -489,19 +489,19 @@ namespace VikingVillages
 			QuestOutcome story = RecentStory();
 			if (story != null && Random.value < QuestSpeech.BackAnswerChance)
 			{
-				return(QuestSpeech.NameTrader(QuestSpeech.BackAnswer(story.Kind, story.Companions, player.GetPlayerName()), VillageQuests.TraderOf(village)));
+				return(QuestSpeech.NameTrader(QuestSpeech.BackAnswer(story.Kind, story.Companions, player.GetPlayerName()), VillageQuests.TraderOf(village, story.Kind)));
 			}
 			QuestRecord record = QuestOut();
 			if (record != null && Random.value < QuestSpeech.AwayAnswerChance)
 			{
-				return(QuestSpeech.NameTrader(QuestSpeech.AwayAnswer(record.Kind, record.Names, VillageQuests.DuePhrase(record), player.GetPlayerName()), VillageQuests.TraderOf(village)));
+				return(QuestSpeech.NameTrader(QuestSpeech.AwayAnswer(record.Kind, record.Names, VillageQuests.DuePhrase(record), player.GetPlayerName()), VillageQuests.TraderOf(village, record.Kind)));
 			}
 			QuestRecord soon = QuestSoon();
 			if (soon != null && Random.value < QuestSpeech.SoonAnswerChance)
 			{
 				string ownId = VikingIdentity.Get(nview.GetZDO());
 				string line = QuestSpeech.SoonAnswer(soon.Kind, soon.NamesBut(ownId), soon.Members.Contains(ownId), player.GetPlayerName());
-				return(QuestSpeech.NameTrader(line, VillageQuests.TraderOf(village)));
+				return(QuestSpeech.NameTrader(line, VillageQuests.TraderOf(village, soon.Kind)));
 			}
 			return(null);
 		}

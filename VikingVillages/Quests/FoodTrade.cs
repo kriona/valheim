@@ -1,0 +1,509 @@
+using System.Collections.Generic;
+using System.Linq;
+using Kriona.Vikings;
+using UnityEngine;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// Trading for food at another village of the same biome - which villages there are to go to, what the food and
+	/// the goods paid for it cost, what a village goes for and what it brings home for its purse
+	/// </summary>
+	/// <remarks>
+	/// The village they go to gives nothing up - none of its chests are touched, and its name is what the vikings talk
+	/// about. What they bring home is meals of their biome first, those the village can't make itself ahead of the rest,
+	/// and the ingredients its own cauldron makes them from. It's paid for with coins and treasure, and with the goods
+	/// the village has to spare when those don't pay for it all
+	/// </remarks>
+	internal static class FoodTrade
+	{
+		/// <summary>
+		/// How many of the villages near it a trading trip looks among, how far from a village another has to be to be one
+		/// to go to, in meters, and how much of each meal and ingredient a trip goes for at the most
+		/// </summary>
+		private const int VillageChoices = 6;
+		private const float OwnFarmReach = 100f;
+		private const int EachMost = 10;
+
+		/// <summary>
+		/// How much food a coin buys - a food's health and stamina together for each coin it costs
+		/// </summary>
+		private const float FoodPerCoin = 5f;
+
+		/// <summary>
+		/// The share of the food a trip goes for that's meals, the rest the ingredients the village's cauldron makes them
+		/// from, and how many meals of its biome it goes for at the most
+		/// </summary>
+		private const float MealShare = 0.67f;
+		private const int MealKinds = 3;
+
+		/// <summary>
+		/// What the goods a village pays with are worth, in coins each - by what they cost to get
+		/// </summary>
+		internal static readonly Dictionary<string, int> GoodsPrices = new Dictionary<string, int>
+		{
+			{ "Wood", 1 },
+			{ "Stone", 1 },
+			{ "Flint", 1 },
+			{ "Resin", 1 },
+			{ "Feathers", 1 },
+			{ "Coal", 1 },
+			{ "FineWood", 2 },
+			{ "RoundLog", 2 },
+			{ "LeatherScraps", 2 },
+			{ "GreydwarfEye", 2 },
+			{ "DeerHide", 3 },
+			{ "BoneFragments", 1 },
+			{ "Copper", 4 },
+			{ "Tin", 4 },
+			{ "Bronze", 8 },
+			{ "Iron", 10 },
+			{ "Silver", 15 },
+			{ "BlackMetal", 20 },
+			{ "WolfPelt", 6 },
+			{ "LoxPelt", 10 },
+			{ "TrollHide", 8 },
+			{ "Flax", 2 },
+			{ "LinenThread", 4 },
+			{ "Barley", 2 },
+			{ "BarleyFlour", 3 }
+		};
+
+		/// <summary>
+		/// Gets what a good is worth in a trade for food
+		/// </summary>
+		/// <param name="item">The good's prefab name</param>
+		/// <returns>The coins, or 0 for something the village doesn't trade</returns>
+		internal static int GoodsPrice(string item)
+		{
+			return((item != null && GoodsPrices.TryGetValue(item, out int price)) ? price : 0);
+		}
+
+		/// <summary>
+		/// Works out what a food costs - a coin for every FoodPerCoin of its health and stamina, and always a coin
+		/// </summary>
+		/// <param name="health">The food's health</param>
+		/// <param name="stamina">Its stamina</param>
+		/// <returns>The coins</returns>
+		internal static int FoodPrice(float health, float stamina)
+		{
+			return(Mathf.Max(1, Mathf.RoundToInt((health + stamina) / FoodPerCoin)));
+		}
+
+		/// <summary>
+		/// Gets what something a trip brings home costs - a food by what it feeds, anything else by its price as goods,
+		/// or a coin
+		/// </summary>
+		/// <param name="item">Its prefab name</param>
+		/// <returns>The coins</returns>
+		internal static int PriceOf(string item)
+		{
+			ItemDrop.ItemData.SharedData shared = SharedOf(item);
+			if (shared != null && shared.m_itemType == ItemDrop.ItemData.ItemType.Consumable && shared.m_food > 0f)
+			{
+				return(FoodPrice(shared.m_food, shared.m_foodStamina));
+			}
+			return(Mathf.Max(1, GoodsPrice(item)));
+		}
+
+		/// <summary>
+		/// Gets an item's shared data
+		/// </summary>
+		/// <param name="item">Its prefab name</param>
+		/// <returns>The data, or null when the game has no such item</returns>
+		private static ItemDrop.ItemData.SharedData SharedOf(string item)
+		{
+			GameObject prefab = ((ObjectDB.instance != null && item != null) ? ObjectDB.instance.GetItemPrefab(item) : null);
+			ItemDrop drop = ((prefab != null) ? prefab.GetComponent<ItemDrop>() : null);
+			return((drop != null) ? drop.m_itemData.m_shared : null);
+		}
+
+		/// <summary>
+		/// Counts how many things a trip goes for
+		/// </summary>
+		/// <param name="basket">What it goes for, each item and how many</param>
+		/// <returns>How many</returns>
+		internal static int Count(List<KeyValuePair<string, int>> basket)
+		{
+			return(basket.Sum((KeyValuePair<string, int> entry) => entry.Value));
+		}
+
+		/// <summary>
+		/// Works out what what a trip goes for costs
+		/// </summary>
+		/// <param name="basket">What it goes for, each item and how many</param>
+		/// <returns>The coins</returns>
+		internal static int Cost(List<KeyValuePair<string, int>> basket)
+		{
+			return(basket.Sum((KeyValuePair<string, int> entry) => entry.Value * PriceOf(entry.Key)));
+		}
+
+		/// <summary>
+		/// Works out what a purse is worth - its coins, its treasure as it sells and its goods by their price
+		/// </summary>
+		/// <param name="purse">The purse, each item and how many</param>
+		/// <returns>The coins</returns>
+		internal static int PurseValue(Dictionary<string, int> purse)
+		{
+			int value = 0;
+			foreach (KeyValuePair<string, int> entry in purse)
+			{
+				if (entry.Key == ResourceBook.Coins)
+				{
+					value += entry.Value;
+				}
+				else if (System.Array.IndexOf(ResourceBook.Treasure, entry.Key) >= 0)
+				{
+					ItemDrop.ItemData.SharedData shared = SharedOf(entry.Key);
+					value += ((shared != null) ? entry.Value * shared.m_value : 0);
+				}
+				else
+				{
+					value += entry.Value * GoodsPrice(entry.Key);
+				}
+			}
+			return(value);
+		}
+
+		/// <summary>
+		/// Works out what a trip brings home for its purse - what it went for, in order, as much of each as is left to
+		/// pay for, and the coins left over
+		/// </summary>
+		/// <param name="basket">What it went for, each item and how many</param>
+		/// <param name="purse">What its purse is worth, in coins</param>
+		/// <param name="spends">Set to whether it bought anything, spending its purse</param>
+		/// <returns>What it brings home, each item and how many</returns>
+		public static List<KeyValuePair<string, int>> Buy(List<KeyValuePair<string, int>> basket, int purse, out bool spends)
+		{
+			return(Buy(basket, purse, PriceOf, out spends));
+		}
+
+		/// <summary>
+		/// Works out what a trip brings home for its purse (see Buy), with what each thing costs given
+		/// </summary>
+		/// <param name="basket">What it went for, each item and how many</param>
+		/// <param name="purse">What its purse is worth, in coins</param>
+		/// <param name="price">What each thing costs, by its prefab name</param>
+		/// <param name="spends">Set to whether it bought anything, spending its purse</param>
+		/// <returns>What it brings home, each item and how many</returns>
+		internal static List<KeyValuePair<string, int>> Buy(List<KeyValuePair<string, int>> basket, int purse, System.Func<string, int> price, out bool spends)
+		{
+			List<KeyValuePair<string, int>> bought = new List<KeyValuePair<string, int>>();
+			int left = purse;
+			foreach (KeyValuePair<string, int> entry in basket)
+			{
+				int each = Mathf.Max(1, price(entry.Key));
+				int count = Mathf.Min(entry.Value, left / each);
+				if (count <= 0)
+				{
+					continue;
+				}
+				bought.Add(new KeyValuePair<string, int>(entry.Key, count));
+				left -= count * each;
+			}
+			spends = (bought.Count > 0);
+			if (spends && left > 0)
+			{
+				bought.Add(new KeyValuePair<string, int>(ResourceBook.Coins, left));
+			}
+			return(bought);
+		}
+
+		/// <summary>
+		/// Works out what a village trading for food goes for - enough to bring its chests up to SpareMeals foods for each
+		/// viking, meals of its biome first, those it can't make itself ahead of the rest, then the ingredients its own
+		/// cauldron makes them from - as much as its coins, treasure and goods to spare pay for
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>What it goes for, each item and how many, none when it needs nothing or can't pay for any</returns>
+		public static List<KeyValuePair<string, int>> BasketFor(Village village)
+		{
+			List<KeyValuePair<string, int>> basket = new List<KeyValuePair<string, int>>();
+			if (ObjectDB.instance == null)
+			{
+				return(basket);
+			}
+			int vikings = Mathf.Max(1, village.Vikings().Count);
+			int wanted = VillageLife.SpareFoods * vikings - VillageLife.ChestFoodWithinReach(village, out int _);
+			if (wanted <= 0)
+			{
+				return(basket);
+			}
+			int biome = VillageCooking.VillageBiome(village);
+			HashSet<string> makes = Makes(village);
+			List<Recipe> meals = MealsOf(biome).OrderByDescending((Recipe recipe) => CantMake(recipe, makes) ? 1 : 0).ThenByDescending((Recipe recipe) => recipe.m_item.m_itemData.m_shared.m_food).Take(MealKinds).ToList();
+			if (meals.Count == 0)
+			{
+				return(basket);
+			}
+			int mealCount = Mathf.Max(1, Mathf.RoundToInt(wanted * MealShare));
+			Share(basket, meals.Select((Recipe recipe) => recipe.m_item.gameObject.name).ToList(), mealCount);
+			List<string> ingredients = meals.SelectMany((Recipe recipe) => recipe.m_resources).Where((Piece.Requirement requirement) => requirement.m_resItem != null && IsIngredient(requirement.m_resItem.gameObject.name, makes)).Select((Piece.Requirement requirement) => requirement.m_resItem.gameObject.name).Distinct().ToList();
+			Share(basket, ingredients, Mathf.Max(0, wanted - mealCount));
+			return(Affordable(basket, Purse(village)));
+		}
+
+		/// <summary>
+		/// Shares a number of things out evenly among some kinds, up to EachMost of each, and adds them to a basket
+		/// </summary>
+		/// <param name="basket">The basket, added to</param>
+		/// <param name="kinds">The kinds, the first getting what doesn't share out evenly</param>
+		/// <param name="count">How many in all</param>
+		internal static void Share(List<KeyValuePair<string, int>> basket, List<string> kinds, int count)
+		{
+			if (kinds.Count == 0 || count <= 0)
+			{
+				return;
+			}
+			for (int i = 0; i < kinds.Count; i++)
+			{
+				int each = Mathf.Min(EachMost, count / kinds.Count + ((i < count % kinds.Count) ? 1 : 0));
+				if (each > 0)
+				{
+					basket.Add(new KeyValuePair<string, int>(kinds[i], each));
+				}
+			}
+		}
+
+		/// <summary>
+		/// Trims what a trip goes for to what a purse pays for, in order
+		/// </summary>
+		/// <param name="basket">What it would go for, each item and how many</param>
+		/// <param name="purse">What its purse is worth, in coins</param>
+		/// <returns>What it goes for</returns>
+		private static List<KeyValuePair<string, int>> Affordable(List<KeyValuePair<string, int>> basket, int purse)
+		{
+			List<KeyValuePair<string, int>> bought = Buy(basket, purse, out bool _);
+			bought.RemoveAll((KeyValuePair<string, int> entry) => entry.Key == ResourceBook.Coins);
+			return(bought);
+		}
+
+		/// <summary>
+		/// Works out what a village's purse is worth - its coins and treasure, and its goods to spare (see GoodsToSpend)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>The coins</returns>
+		private static int Purse(Village village)
+		{
+			Dictionary<string, int> purse = new Dictionary<string, int>();
+			foreach (Container chest in VillageLife.VillageChests(village))
+			{
+				foreach (ItemDrop.ItemData item in chest.GetInventory().GetAllItems())
+				{
+					string name = ((item.m_dropPrefab != null && !VikingItems.IsCarried(item)) ? item.m_dropPrefab.name : null);
+					if (name == ResourceBook.Coins || (name != null && System.Array.IndexOf(ResourceBook.Treasure, name) >= 0))
+					{
+						QuestSim.Add(purse, name, item.m_stack);
+					}
+				}
+			}
+			foreach (KeyValuePair<string, int> goods in GoodsToSpend(village, int.MaxValue))
+			{
+				QuestSim.Add(purse, goods.Key, goods.Value);
+			}
+			return(PurseValue(purse));
+		}
+
+		/// <summary>
+		/// Lists the goods a village has to spare for a trade, up to a value - of each it trades, what its chests hold past
+		/// a full stack, which it keeps
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="value">How much they're to be worth, in coins</param>
+		/// <returns>The goods, each item and how many</returns>
+		public static List<KeyValuePair<string, int>> GoodsToSpend(Village village, int value)
+		{
+			List<KeyValuePair<string, int>> goods = new List<KeyValuePair<string, int>>();
+			if (value <= 0)
+			{
+				return(goods);
+			}
+			Dictionary<string, int> held = new Dictionary<string, int>();
+			Dictionary<string, int> stacks = new Dictionary<string, int>();
+			foreach (Container chest in VillageLife.VillageChests(village))
+			{
+				foreach (ItemDrop.ItemData item in chest.GetInventory().GetAllItems())
+				{
+					string name = ((item.m_dropPrefab != null && !VikingItems.IsCarried(item)) ? item.m_dropPrefab.name : null);
+					if (GoodsPrice(name) > 0)
+					{
+						QuestSim.Add(held, name, item.m_stack);
+						stacks[name] = item.m_shared.m_maxStackSize;
+					}
+				}
+			}
+			return(Spare(held, stacks, value));
+		}
+
+		/// <summary>
+		/// Picks goods to spare from what a village holds, the dearest first, up to a value - what it holds of each past a
+		/// full stack
+		/// </summary>
+		/// <param name="held">How many of each good it holds</param>
+		/// <param name="stacks">A full stack of each</param>
+		/// <param name="value">How much they're to be worth, in coins</param>
+		/// <returns>The goods, each item and how many</returns>
+		internal static List<KeyValuePair<string, int>> Spare(Dictionary<string, int> held, Dictionary<string, int> stacks, int value)
+		{
+			List<KeyValuePair<string, int>> goods = new List<KeyValuePair<string, int>>();
+			int left = value;
+			foreach (KeyValuePair<string, int> entry in held.OrderByDescending((KeyValuePair<string, int> pair) => GoodsPrice(pair.Key)))
+			{
+				if (left <= 0)
+				{
+					break;
+				}
+				int each = GoodsPrice(entry.Key);
+				int spare = entry.Value - (stacks.TryGetValue(entry.Key, out int stack) ? stack : 0);
+				int count = Mathf.Min(spare, Mathf.CeilToInt(left / (float)each));
+				if (count <= 0)
+				{
+					continue;
+				}
+				goods.Add(new KeyValuePair<string, int>(entry.Key, count));
+				left -= count * each;
+			}
+			return(goods);
+		}
+
+		/// <summary>
+		/// Lists the meals of a village's biome - the cauldron's, at the level its biome gives the cauldron, that raise a
+		/// viking of the biome above its least max health
+		/// </summary>
+		/// <param name="biome">The village's biome, by VikingGear's order</param>
+		/// <returns>The meals' recipes</returns>
+		private static List<Recipe> MealsOf(int biome)
+		{
+			int level = VillageCooking.CauldronLevel(biome);
+			float floor = VikingFood.HealthFloor(biome);
+			return(ObjectDB.instance.m_recipes.Where((Recipe recipe) => recipe != null && recipe.m_item != null && recipe.m_craftingStation != null && recipe.m_craftingStation.gameObject.name == VillageCooking.CauldronPrefab && recipe.m_minStationLevel <= Mathf.Max(1, level) && recipe.m_item.m_itemData.m_shared.m_food > 0f && VikingFood.BeatsFloor(recipe.m_item.m_itemData.m_shared.m_food, floor)).ToList());
+		}
+
+		/// <summary>
+		/// Lists what a village grows and keeps - its crops and what its livestock drops
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>The prefab names</returns>
+		private static HashSet<string> Makes(Village village)
+		{
+			HashSet<string> makes = new HashSet<string>();
+			foreach (FarmPlots.Plot plot in FarmPlots.Of(village.Zdo))
+			{
+				foreach (string bed in plot.Beds)
+				{
+					Crops.Growth growth = Crops.GrowthOf(Crops.Find(bed));
+					if (growth != null && growth.Yield != null)
+					{
+						makes.Add(growth.Yield);
+					}
+				}
+			}
+			foreach (FarmPens.Pen pen in FarmPens.Of(village.Zdo))
+			{
+				GameObject animal = ((ZNetScene.instance != null) ? ZNetScene.instance.GetPrefab(pen.Animal) : null);
+				CharacterDrop drops = ((animal != null) ? animal.GetComponent<CharacterDrop>() : null);
+				if (drops != null)
+				{
+					foreach (CharacterDrop.Drop drop in drops.m_drops)
+					{
+						if (drop != null && drop.m_prefab != null)
+						{
+							makes.Add(drop.m_prefab.name);
+						}
+					}
+				}
+			}
+			return(makes);
+		}
+
+		/// <summary>
+		/// Checks whether a meal takes something the village neither grows nor keeps
+		/// </summary>
+		/// <param name="recipe">The meal's recipe</param>
+		/// <param name="makes">What the village grows and keeps</param>
+		/// <returns>True when it does</returns>
+		private static bool CantMake(Recipe recipe, HashSet<string> makes)
+		{
+			return(recipe.m_resources.Any((Piece.Requirement requirement) => requirement.m_resItem != null && IsIngredient(requirement.m_resItem.gameObject.name, makes)));
+		}
+
+		/// <summary>
+		/// Checks whether an item is an ingredient a trip brings home - one the village neither grows nor keeps, that a
+		/// cauldron's meal takes
+		/// </summary>
+		/// <param name="item">The item's prefab name</param>
+		/// <param name="makes">What the village grows and keeps</param>
+		/// <returns>True when it is</returns>
+		private static bool IsIngredient(string item, HashSet<string> makes)
+		{
+			return(!makes.Contains(item) && VillageCooking.IsCauldronIngredient(item));
+		}
+
+		/// <summary>
+		/// Lists the villages a village of a biome trades for food with - those of the same biome there are, that have
+		/// fields or pens of their own, nearest first and the nearest VillageChoices of them - from the server's ZDOs, so
+		/// only on the server
+		/// </summary>
+		/// <param name="from">Where the trading village stands</param>
+		/// <param name="biome">Its biome, by VikingGear's order</param>
+		/// <returns>Where their farms stand, none when there are none, and the trip is to a village made up</returns>
+		public static List<Vector3> Villages(Vector3 from, int biome)
+		{
+			List<Vector3> found = new List<Vector3>();
+			if (ZDOMan.instance == null)
+			{
+				return(found);
+			}
+			List<ZDO> generators = new List<ZDO>();
+			int index = 0;
+			while (!ZDOMan.instance.GetAllZDOsWithPrefabIterative(VillagePaths.GeneratorPrefab, generators, ref index))
+			{
+			}
+			foreach (ZDO generator in generators)
+			{
+				Vector3 farm = generator.GetPosition();
+				if (Utils.DistanceXZ(farm, from) < OwnFarmReach || generator.GetBool(VillagePaths.AbandonedKey))
+				{
+					continue;
+				}
+				bool keeps = (generator.GetByteArray(FarmPlots.PlotsKey) != null || generator.GetByteArray(FarmPens.PensKey) != null);
+				if (keeps && VillageCooking.BiomeAt(farm) == biome)
+				{
+					found.Add(farm);
+				}
+			}
+			found.Sort((Vector3 a, Vector3 b) => Utils.DistanceXZ(from, a).CompareTo(Utils.DistanceXZ(from, b)));
+			return(found.Take(VillageChoices).ToList());
+		}
+
+		/// <summary>
+		/// Names the village a village trades for food with, for what its vikings say - the nearest farm of the same biome
+		/// whose name was settled in advance (see VillagePlannedNames), or else a name of the mod's own picked by where
+		/// the village stands, as the village made up for a trip with nowhere real to go
+		/// </summary>
+		/// <param name="village">The trading village</param>
+		/// <returns>The name</returns>
+		public static string PartnerName(Village village)
+		{
+			int biome = VillageCooking.VillageBiome(village);
+			string nearest = null;
+			float nearestDistance = float.MaxValue;
+			foreach (KeyValuePair<Vector3, string> planned in VillagePlannedNames.Planned())
+			{
+				float distance = Utils.DistanceXZ(planned.Key, village.Farm);
+				if (distance >= OwnFarmReach && distance < nearestDistance && VillageCooking.BiomeAt(planned.Key) == biome)
+				{
+					nearest = planned.Value;
+					nearestDistance = distance;
+				}
+			}
+			if (nearest != null)
+			{
+				return(nearest);
+			}
+			string[] names = VillageNames.AutoNames;
+			int pick = Mathf.Abs((Mathf.RoundToInt(village.Farm.x) * 31 + Mathf.RoundToInt(village.Farm.z)) % names.Length);
+			return(names[pick]);
+		}
+	}
+}

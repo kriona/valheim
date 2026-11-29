@@ -665,11 +665,11 @@ Half the travelers from a biome with an animal bring one, with 0-2 stars (see [T
 
 ## Quests by Biome
 
-A village goes on a quest only from the quest's biome on, by the village's biome (see [QUESTS.md](QUESTS.md)). From the Plains on, more Vikings go on some quests. NPC Vikings only go foraging, finding bees, selling treasure and buying from Haldor, whatever the village's biome.
+A village goes on a quest only from the quest's biome on, by the village's biome (see [QUESTS.md](QUESTS.md)). From the Plains on, more Vikings go on some quests. NPC Vikings only go foraging, finding bees, selling treasure, buying from Haldor and trading for food, whatever the village's biome.
 
 | Biome from | Quests |
 | --- | --- |
-| Meadows | Hunt, forage, cut trees, sell treasure, kill Eikthyr, find bees, hunt greylings for resin |
+| Meadows | Hunt, forage, cut trees, sell treasure, trade for food at a village of the same biome, kill Eikthyr, find bees, hunt greylings for resin |
 | Black Forest | Mine copper and tin, raid burial chambers, hunt ghosts, hunt trolls, hunt greydwarfs for resin in place of greylings, raid greydwarf nests, buy a Dverger circlet, buy a strength belt, buy barrel hoops |
 | Swamp | Raid sunken crypts, hunt leeches for their trophy |
 | Mountains | Mine silver, raid frost caves, hunt fenrings, hunt stone golems, hunt wolves for their fangs, buy wider pockets |

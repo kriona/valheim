@@ -35,7 +35,7 @@ PC and NPC Vikings live in villages the way you live in the world. PC Vikings fi
 | Takes fall damage | Yes | Yes | No | No, like the game's creatures |
 | Eats, rests and gets wet and cold | Yes | Yes | No | No |
 | Forsaken powers | Their biome's boss's and every earlier one's - Eikthyr's in the Meadows - learning and teaching others, used in fights and for work. A traveler knows, learns, uses and teaches none | None - they never learn, use or teach one, though one used beside them gives them its effect | Up to the Queen's, learning the ones they're given, used in fights and when badly hurt | 10% chance of their biome's boss's - Eikthyr's in the Meadows, Fader's in the Ashlands and the Deep North - the first time they spot an enemy - a tombstone zombie 50% of your last one - with a 30 second cooldown between zombies |
-| Quests | Every quest | Foraging, finding bees, selling treasure and buying from Haldor | None | None |
+| Quests | Every quest | Foraging, finding bees, selling treasure, buying from Haldor and trading for food | None | None |
 | Coins dropped on death | None | None | 100-140, multiplied by stars | By biome, multiplied by stars |
 | Gear dropped on death | Everything, where they fall | Everything, where they fall | Each piece 5%, at most 2 | Each piece 5%, at most 2 - a tombstone zombie drops everything |
 | Comes back after dying | No - a new Viking, with a new name and fresh skills, takes their place after a day, or three if a player killed them | No - the same as a PC Viking, the newcomer being whichever kind keeps one in five of the village's Vikings NPC Vikings | No - an outpost never hires again | No |

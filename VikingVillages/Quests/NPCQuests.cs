@@ -20,13 +20,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a quest is a trip to a trader - selling treasure or buying from Haldor
+		/// Checks whether a quest is a trading trip - selling treasure, buying from Haldor, or trading for food at another
+		/// village
 		/// </summary>
 		/// <param name="kind">The quest</param>
 		/// <returns>True when it is</returns>
 		internal static bool TradesWith(QuestKind kind)
 		{
-			return(kind == QuestKind.SellTreasure || Buys(kind));
+			return(kind == QuestKind.SellTreasure || kind == QuestKind.TradeFood || Buys(kind));
 		}
 
 		/// <summary>

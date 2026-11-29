@@ -157,6 +157,7 @@ namespace VikingVillages
 			{ QuestKind.HuntTrolls, 0.8f },
 			{ QuestKind.HuntGoblins, 0.8f },
 			{ QuestKind.SellTreasure, 0.05f },
+			{ QuestKind.TradeFood, 0.05f },
 			{ QuestKind.BuyCirclet, 0.05f },
 			{ QuestKind.BuyBelt, 0.05f },
 			{ QuestKind.BuyWiderPockets, 0.05f },

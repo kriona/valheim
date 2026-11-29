@@ -782,6 +782,12 @@ namespace VikingVillages
 		private const int SpareMeals = 3;
 
 		/// <summary>
+		/// How many foods for each viking a village's chests hold once they're full enough (see SpareMeals), for a trading
+		/// trip working out how much food to go for (see FoodTrade.BasketFor)
+		/// </summary>
+		internal const int SpareFoods = SpareMeals;
+
+		/// <summary>
 		/// The most of a chest's slots the vikings fill with wood
 		/// </summary>
 		private const float ChestWoodShare = 0.5f;

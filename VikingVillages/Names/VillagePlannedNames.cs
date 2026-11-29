@@ -124,6 +124,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Lists the world's farms whose names were settled in advance, with where each stands
+		/// </summary>
+		/// <returns>Each farm's planned spot and its name</returns>
+		public static List<KeyValuePair<Vector3, string>> Planned()
+		{
+			return(new List<KeyValuePair<Vector3, string>>(plan));
+		}
+
+		/// <summary>
 		/// Lists the names settled for the world's farms
 		/// </summary>
 		/// <returns>The names, in the order of the farms</returns>

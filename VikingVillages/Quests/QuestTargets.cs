@@ -90,6 +90,11 @@ namespace VikingVillages
 		/// <returns>The spots, nearest first, or none when there are none</returns>
 		public static List<Vector3> FindAll(QuestKind kind, string item, Vector3 from, int villageBiome)
 		{
+			// Trading for food goes only to villages there are, or else to one made up, with no place to go to
+			if (kind == QuestKind.TradeFood)
+			{
+				return(FoodTrade.Villages(from, villageBiome));
+			}
 			if (kind == QuestKind.SellTreasure)
 			{
 				// The camps of every trader the village can sell to, for the road search to pick the one it gets to soonest
