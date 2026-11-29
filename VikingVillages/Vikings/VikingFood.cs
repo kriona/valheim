@@ -140,6 +140,72 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether an item is stamina food - food that gives more stamina than health, like carrot soup
+		/// </summary>
+		/// <param name="item">The item</param>
+		/// <returns>True when it is</returns>
+		public static bool IsStaminaFood(ItemDrop.ItemData item)
+		{
+			return(IsFood(item) && IsStamina(item.m_shared.m_food, item.m_shared.m_foodStamina));
+		}
+
+		/// <summary>
+		/// Checks whether a food with a health and stamina is stamina food, giving more stamina than health
+		/// </summary>
+		/// <param name="health">The food's health</param>
+		/// <param name="stamina">Its stamina</param>
+		/// <returns>True when it is</returns>
+		internal static bool IsStamina(float health, float stamina)
+		{
+			return(stamina > health);
+		}
+
+		/// <summary>
+		/// Checks whether the viking is eating a stamina food now
+		/// </summary>
+		/// <returns>True when it is</returns>
+		public bool EatingStamina()
+		{
+			if (viking.m_nview == null || !viking.m_nview.IsValid() || ObjectDB.instance == null)
+			{
+				return(false);
+			}
+			long now = NetTime.Now();
+			return(Read(viking.m_nview.GetZDO()).Exists((Meal meal) =>
+			{
+				// A prefab's own item data has no drop prefab set, so it's judged by its health and stamina alone
+				ItemDrop.ItemData food = FoodOf(meal);
+				return(meal.Until > now && food != null && food.m_shared.m_food > 0f && IsStamina(food.m_shared.m_food, food.m_shared.m_foodStamina));
+			}));
+		}
+
+		/// <summary>
+		/// Checks whether the viking has a place free for another food, eating fewer than MaxMeals
+		/// </summary>
+		/// <returns>True when it has</returns>
+		public bool HasFreePlace()
+		{
+			if (viking.m_nview == null || !viking.m_nview.IsValid())
+			{
+				return(false);
+			}
+			long now = NetTime.Now();
+			return(Read(viking.m_nview.GetZDO()).FindAll((Meal meal) => meal.Until > now).Count < MaxMeals);
+		}
+
+		/// <summary>
+		/// Checks whether the viking eats a stamina food to keep its foods up - one that fits beside its others, eaten
+		/// again once it has nearly run out (see TopUpShare), whatever it does for its max health, the way an NPC viking
+		/// keeps its foods up (see VillageLife.FoodIn)
+		/// </summary>
+		/// <param name="item">The food</param>
+		/// <returns>True when it does</returns>
+		public bool CanTopUpStamina(ItemDrop.ItemData item)
+		{
+			return(IsStaminaFood(item) && Fits(item, TopUpShare));
+		}
+
+		/// <summary>
 		/// Checks whether the viking can eat a food now - a food it hasn't eaten that fits beside the others, or one it
 		/// has eaten that's half worn off
 		/// </summary>

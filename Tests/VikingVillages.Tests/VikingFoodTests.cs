@@ -344,5 +344,37 @@ namespace VikingVillages.Tests
 		{
 			Assert.Equal(expected, VikingFood.MaxHealth(325f, foodHealth), 3);
 		}
+
+		/// <summary>
+		/// Checks that a food is stamina food when it gives more stamina than health, like carrot soup or turnip stew, and
+		/// not otherwise, like cooked meat or deer stew
+		/// </summary>
+		/// <param name="health">The food's health</param>
+		/// <param name="stamina">Its stamina</param>
+		/// <param name="expected">Whether it's stamina food</param>
+		[Theory]
+		[InlineData(15f, 45f, true)]
+		[InlineData(18f, 55f, true)]
+		[InlineData(30f, 10f, false)]
+		[InlineData(45f, 15f, false)]
+		[InlineData(20f, 20f, false)]
+		public void StaminaFoodGivesMoreStaminaThanHealth(float health, float stamina, bool expected)
+		{
+			Assert.Equal(expected, VikingFood.IsStamina(health, stamina));
+		}
+
+		/// <summary>
+		/// Checks that a village keeps one stamina meal for each of its vikings, and always one
+		/// </summary>
+		/// <param name="vikings">How many vikings it has</param>
+		/// <param name="expected">How many it keeps</param>
+		[Theory]
+		[InlineData(0, 1)]
+		[InlineData(1, 1)]
+		[InlineData(12, 12)]
+		public void VillagesKeepAStaminaMealEach(int vikings, int expected)
+		{
+			Assert.Equal(expected, VillageLife.StaminaKeep(vikings));
+		}
 	}
 }

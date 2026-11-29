@@ -11,9 +11,9 @@ namespace VikingVillages
 	/// <remarks>
 	/// A crop, or what an animal drops, does the vikings good when it - or what the village makes of it on its cooking
 	/// stations or at its cauldron, and from the Plains on grinds at its windmill or bakes in its oven - is a food that
-	/// raises a viking of the village's biome
-	/// above its least max health (see VikingFood.BeatsFloor), made at the cauldron level the village has. Each answer is
-	/// remembered for the world, since the game's recipes don't change in it
+	/// raises a viking of the village's biome above its least max health (see VikingFood.BeatsFloor), or a stamina food
+	/// of its biome (see OwnStamina), made at the cauldron level the village has. Each answer is remembered for the
+	/// world, since the game's recipes don't change in it
 	/// </remarks>
 	internal static class CropUse
 	{
@@ -122,7 +122,8 @@ namespace VikingVillages
 				string name = next.Dequeue();
 				GameObject prefab = ObjectDB.instance.GetItemPrefab(name);
 				ItemDrop drop = ((prefab != null) ? prefab.GetComponent<ItemDrop>() : null);
-				if (drop != null && drop.m_itemData.m_shared.m_itemType == ItemDrop.ItemData.ItemType.Consumable && VikingFood.BeatsFloor(drop.m_itemData.m_shared.m_food, floor))
+				ItemDrop.ItemData.SharedData food = ((drop != null) ? drop.m_itemData.m_shared : null);
+				if (food != null && food.m_itemType == ItemDrop.ItemData.ItemType.Consumable && food.m_food > 0f && (VikingFood.BeatsFloor(food.m_food, floor) || OwnStamina(name, food, level)))
 				{
 					return(true);
 				}
@@ -135,6 +136,23 @@ namespace VikingVillages
 				}
 			}
 			return(false);
+		}
+
+		/// <summary>
+		/// Checks whether a food is stamina food of a village's biome - a stamina food its cauldron makes at the village's
+		/// own cauldron level or the one before it, so the stamina food of easier biomes doesn't count
+		/// </summary>
+		/// <param name="item">The food's prefab name</param>
+		/// <param name="food">The food</param>
+		/// <param name="level">The village's cauldron level, or 0 with none</param>
+		/// <returns>True when it is</returns>
+		private static bool OwnStamina(string item, ItemDrop.ItemData.SharedData food, int level)
+		{
+			if (level <= 0 || !VikingFood.IsStamina(food.m_food, food.m_foodStamina))
+			{
+				return(false);
+			}
+			return(ObjectDB.instance.m_recipes.Any((Recipe recipe) => recipe != null && recipe.m_item != null && recipe.m_item.gameObject.name == item && recipe.m_craftingStation != null && recipe.m_craftingStation.gameObject.name == VillageCooking.CauldronPrefab && recipe.m_minStationLevel <= level && recipe.m_minStationLevel >= level - 1));
 		}
 
 		/// <summary>

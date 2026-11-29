@@ -321,6 +321,14 @@ namespace VikingVillages
 		/// <returns>The food, or null when there's none</returns>
 		private ItemDrop.ItemData FoodIn(Container chest, bool topUp)
 		{
+			// An NPC viking, who doesn't fight, keeps its foods up on stamina food first, leaving the health food for those
+			// who do - and a wounded viking with a place free eats one too, for the healing every food gives, alongside
+			// its health food
+			ItemDrop.ItemData stamina = StaminaFoodIn(chest, topUp);
+			if (stamina != null)
+			{
+				return(stamina);
+			}
 			ItemDrop.ItemData best = null;
 			float floor = body.Food.Floor();
 			foreach (ItemDrop.ItemData item in chest.GetInventory().GetAllItems())
@@ -334,6 +342,35 @@ namespace VikingVillages
 					continue;
 				}
 				if (best == null || (topUp ? EatsBefore(item, best, floor) : (item.m_shared.m_foodRegen > best.m_shared.m_foodRegen || (item.m_shared.m_foodRegen == best.m_shared.m_foodRegen && item.m_shared.m_food > best.m_shared.m_food))))
+				{
+					best = item;
+				}
+			}
+			return(best);
+		}
+
+		/// <summary>
+		/// Finds the stamina food in a chest the viking eats now ahead of any other - keeping its foods up as an NPC
+		/// viking, the one giving the most stamina that fits beside its foods, or wounded with a place free and no stamina
+		/// food eaten yet, the one that heals fastest - leaving what the fields hold back (see FieldsNeed)
+		/// </summary>
+		/// <param name="chest">The chest</param>
+		/// <param name="topUp">True when it's keeping its foods up rather than eating for its wounds</param>
+		/// <returns>The food, or null when it eats no stamina food first or the chest has none</returns>
+		private ItemDrop.ItemData StaminaFoodIn(Container chest, bool topUp)
+		{
+			if (topUp ? !Peaceful() : (!body.Food.HasFreePlace() || body.Food.EatingStamina()))
+			{
+				return(null);
+			}
+			ItemDrop.ItemData best = null;
+			foreach (ItemDrop.ItemData item in chest.GetInventory().GetAllItems())
+			{
+				if (!VikingFood.IsStaminaFood(item) || !(topUp ? body.Food.CanTopUpStamina(item) : body.Food.CanEat(item)) || FieldsNeed(item.m_dropPrefab.name))
+				{
+					continue;
+				}
+				if (best == null || (topUp ? item.m_shared.m_foodStamina > best.m_shared.m_foodStamina : item.m_shared.m_foodRegen > best.m_shared.m_foodRegen))
 				{
 					best = item;
 				}
@@ -388,7 +425,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds the chest the viking eats from - wounded, the nearest of the village's chests it may use with food in it
 		/// it can eat now, and keeping its foods up, the one holding the food it eats first of all of them (see FoodIn),
-		/// the nearest of those alike
+		/// the nearest of those alike, or for an NPC viking the nearest with stamina food it eats (see StaminaFoodIn)
 		/// </summary>
 		/// <param name="topUp">True when it's keeping its foods up rather than eating for its wounds</param>
 		/// <returns>The chest, or null when there's none</returns>
@@ -398,6 +435,12 @@ namespace VikingVillages
 			if (!topUp || pantries.Count == 0)
 			{
 				return(Nearest(pantries));
+			}
+			// An NPC viking goes for the nearest stamina food, which it eats first (see StaminaFoodIn)
+			List<Container> stamina = pantries.FindAll((Container chest) => StaminaFoodIn(chest, true) != null);
+			if (stamina.Count > 0)
+			{
+				return(Nearest(stamina));
 			}
 			float floor = body.Food.Floor();
 			ItemDrop.ItemData first = null;

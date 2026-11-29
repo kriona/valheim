@@ -14,6 +14,29 @@ namespace VikingVillages
 		private const int MealKeep = 10;
 
 		/// <summary>
+		/// Works out how many of a meal the village keeps in its chests before its vikings stop making more of it - one
+		/// for each of its vikings of a stamina food (see VikingFood.IsStamina), so it doesn't make too much of what's
+		/// mostly for its NPC vikings and the wounded, and MealKeep of any other
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="food">The meal</param>
+		/// <returns>How many</returns>
+		private static int MealKeepFor(Village village, ItemDrop.ItemData.SharedData food)
+		{
+			return(VikingFood.IsStamina(food.m_food, food.m_foodStamina) ? StaminaKeep(village.Vikings().Count) : MealKeep);
+		}
+
+		/// <summary>
+		/// Works out how many of a stamina meal a village keeps - one for each of its vikings, and always one
+		/// </summary>
+		/// <param name="vikings">How many vikings the village has</param>
+		/// <returns>How many</returns>
+		internal static int StaminaKeep(int vikings)
+		{
+			return(Mathf.Max(1, vikings));
+		}
+
+		/// <summary>
 		/// How often a viking looks for a meal to make, in seconds, since it goes through every recipe and chest
 		/// </summary>
 		private const float MealCheckInterval = 15f;
@@ -26,8 +49,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds a meal for the viking to make at the village's cauldron by day (see VillageCooking.TryPlaceCauldron) -
 		/// the one that feeds best, by its health and stamina, among the cauldron's foods whose recipe its level allows,
-		/// the chests hold what it takes, and the chests hold fewer than MealKeep of - claiming the cauldron, so one
-		/// viking cooks at it at a time
+		/// the chests hold what it takes without what the fields hold back (see TakesFromFields), and the chests hold
+		/// fewer than the village keeps of (see MealKeepFor) - claiming the cauldron, so one viking cooks at it at a time
 		/// </summary>
 		/// <returns>The job, or null when there's no cauldron, nothing it can make, or someone else is at it</returns>
 		private Job FindMealWork()
@@ -55,7 +78,7 @@ namespace VikingVillages
 				ItemDrop.ItemData.SharedData food = recipe.m_item.m_itemData.m_shared;
 				float feeds = food.m_food + food.m_foodStamina;
 				string prefab = recipe.m_item.gameObject.name;
-				if (feeds <= bestFood || Stored(prefab, chests) >= MealKeep || TakesFromFields(recipe, chests))
+				if (feeds <= bestFood || Stored(prefab, chests) >= MealKeepFor(village, food) || TakesFromFields(recipe, chests))
 				{
 					continue;
 				}
@@ -116,7 +139,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a village's cauldron needs something for its meals - one of the meals its level allows takes
-		/// it, and the chests hold fewer than MealKeep of that meal and less of it than the meal takes - like thistle for
+		/// it, and the chests hold fewer than the village keeps of that meal (see MealKeepFor) and less of it than the meal takes - like thistle for
 		/// sausages, which foraging for food brings home then (see QuestLoot.PlantsFor)
 		/// </summary>
 		/// <param name="village">The village</param>
@@ -145,7 +168,7 @@ namespace VikingVillages
 			int stored = Stored(item, chests);
 			foreach (Recipe recipe in ObjectDB.instance.m_recipes)
 			{
-				if (!IsMeal(recipe) || recipe.m_minStationLevel > level || Stored(recipe.m_item.gameObject.name, chests) >= MealKeep)
+				if (!IsMeal(recipe) || recipe.m_minStationLevel > level || Stored(recipe.m_item.gameObject.name, chests) >= MealKeepFor(village, recipe.m_item.m_itemData.m_shared))
 				{
 					continue;
 				}
@@ -176,7 +199,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out how much raw food the village's chests hold back from its cooking stations for meals at its
 		/// cauldron, every MealReserveInterval seconds - for each meal the cauldron's level allows and the chests hold
-		/// fewer than MealKeep of, as much of each raw food its recipe takes, like the raw meat sausages take, so cooking
+		/// fewer than the village keeps of (see MealKeepFor), as much of each raw food its recipe takes, like the raw meat sausages take, so cooking
 		/// leaves enough in the chests for one of each
 		/// </summary>
 		private void UpdateMealReserve()
@@ -197,7 +220,7 @@ namespace VikingVillages
 			List<Container> chests = UsableChests();
 			foreach (Recipe recipe in ObjectDB.instance.m_recipes)
 			{
-				if (!IsMeal(recipe) || recipe.m_minStationLevel > level || Stored(recipe.m_item.gameObject.name, chests) >= MealKeep)
+				if (!IsMeal(recipe) || recipe.m_minStationLevel > level || Stored(recipe.m_item.gameObject.name, chests) >= MealKeepFor(village, recipe.m_item.m_itemData.m_shared))
 				{
 					continue;
 				}
