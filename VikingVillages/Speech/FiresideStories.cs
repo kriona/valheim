@@ -782,6 +782,62 @@ namespace VikingVillages
 			}, new[] { "Don't try that with my cups.", "I'd smash a cup for good mead.", "Did he pay for the cup?" }),
 			new Story(new[]
 			{
+				"Everyone knows Thor is Oden's son. Not many know he had a daughter first.",
+				"Hel, they say. She rode beside him when he conquered the nine worlds.",
+				"But she always wanted more than he did.",
+				"So he locked her away, and painted over every picture of her in his hall.",
+				"That's the thing about old paintings. There's always another one underneath."
+			}, new[] { "Hel, Oden's daughter? Are you sure that's what happened? I heard it different.", "I heard Hel was Loki's daughter.", "Paint over your mistakes. Sounds like Oden." }),
+			new Story(new[]
+			{
+				"When Oden's time came, his sons found him on a cliff by the sea, in the world of men.",
+				"He told them he loved them, and warned them their sister was coming.",
+				"Then he turned to light and drifted away on the wind.",
+				"No battle, no wolf. Just an old man by the sea, at peace.",
+				"I'd like to go like that, I think."
+			}, new[] { "No wolf? The way I heard it, the wolf got him.", "That's a gentle way to go.", "A cliff by the sea. Good view, at least." }),
+			new Story(new[]
+			{
+				"Once Oden was gone, Hel came home.",
+				"Thor threw his hammer at her. She caught it in one hand.",
+				"Then she squeezed, and it cracked to pieces.",
+				"She walked into Asgard like it was already hers. To her, it was.",
+				"Never throw your best weapon at someone who's smiling."
+			}, new[] { "She caught Thor's hammer? That's not how I heard it.", "Smiling. That's the worst kind.", "I'd have run." }),
+			new Story(new[]
+			{
+				"Hel had a wolf bigger than a house, and it fought at her side.",
+				"When Oden locked her away, the wolf was buried with her army.",
+				"The day she came back, she raised them all from their graves, wolf and all.",
+				"In the end, the wolf was knocked off the rainbow bridge into the sea below.",
+				"So when a wolf howls tonight, be glad it's only an ordinary one."
+			}, new[] { "I thought the big wolf was Loki's son. I heard it different.", "Bigger than a house? I'd stay indoors.", "Raised from the dead. We get enough of that around here." }),
+			new Story(new[]
+			{
+				"Hel couldn't be beaten in Asgard. The land itself made her stronger.",
+				"So Thor did what no king should ever do. He let it burn.",
+				"He woke the fire giant Surtr, and Asgard went down in flames, with Hel inside.",
+				"Thor got his folk onto a ship and sailed away.",
+				"A home isn't the hall. It's the folk around the fire."
+			}, new[] { "Thor woke Surtr? Are you sure? I heard Surtr comes on his own.", "I'd have saved the mead at least.", "The folk around the fire. I'll drink to that." }),
+			new Story(new[]
+			{
+				"After a war with the frost giants, Oden found a baby left alone in a cold temple.",
+				"Small, for a giant's child. His own father had abandoned him.",
+				"Oden took him home and raised him beside Thor, as a brother.",
+				"That baby was Loki. He didn't find out until he was grown.",
+				"It explains a lot, if you think about it."
+			}, new[] { "Loki, a foundling? That's not the version I know.", "Poor Loki. Nobody told him.", "Raised as a brother is still a brother." }),
+			new Story(new[]
+			{
+				"Frigg, Oden's wife, was as good with a blade as any warrior in Asgard.",
+				"When dark elves broke into the hall, she stood alone to guard a guest.",
+				"She held them off, and died doing it.",
+				"They sent her out to sea on a burning ship, with all Asgard loosing fire arrows after it.",
+				"Loki loved her best of all. She was the one who taught him his magic."
+			}, new[] { "Frigg with a sword? Who told you that one?", "A burning ship. That's how I want to go.", "Even Loki had someone he loved." }),
+			new Story(new[]
+			{
 				"Long ago, the queen and king of Arendelle had two daughters, Elsa and Anna.",
 				"Elsa was born with ice in her hands. She could make snow fall indoors.",
 				"One night, playing, she slipped, and struck Anna with her ice.",
@@ -1059,6 +1115,7 @@ namespace VikingVillages
 			{ "Run, sun, run.", "cheer" },
 			{ "Isn't Nidhögg a sword?", "shrug" },
 			{ "Then I'll drink to Saga.", "toast" },
+			{ "The folk around the fire. I'll drink to that.", "toast" },
 			{ "Poor guards.", "laugh" },
 			{ "Good riddance to Hans.", "cheer" },
 			{ "Good for Olaf.", "cheer" },
