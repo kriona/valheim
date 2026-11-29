@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Text.RegularExpressions;
 
 namespace VikingVillages.Tests
@@ -33,6 +34,40 @@ namespace VikingVillages.Tests
 					Assert.DoesNotContain("{", VikingSpeech.Address(line, "", "", "", "", ""));
 				}
 			}
+		}
+
+		/// <summary>
+		/// Checks that the goodnights fill in only the village, and some name none, for a village with no name
+		/// </summary>
+		[Fact]
+		public void GoodnightsFillInOnlyTheVillage()
+		{
+			Assert.NotEmpty(FiresideSpeech.GoodnightLines);
+			foreach (string line in FiresideSpeech.GoodnightLines)
+			{
+				foreach (Match token in Regex.Matches(line, "\\{[a-z]+\\}"))
+				{
+					Assert.Equal("{village}", token.Value);
+				}
+				Assert.DoesNotContain("{", VikingSpeech.Address(line, "", "", "", "", "Eikvik"));
+			}
+			Assert.Contains(FiresideSpeech.GoodnightLines, (string line) => !line.Contains("{village}"));
+		}
+
+		/// <summary>
+		/// Checks that no more than GoodnightMost goodnights show at once, and another can be said once one stops showing
+		/// </summary>
+		[Fact]
+		public void GoodnightsShowTwoAtOnce()
+		{
+			List<float> showing = new List<float>();
+			Assert.True(FiresideSpeech.HasGoodnightRoom(showing, 0f));
+			showing.Add(6f);
+			Assert.True(FiresideSpeech.HasGoodnightRoom(showing, 1f));
+			showing.Add(8f);
+			Assert.False(FiresideSpeech.HasGoodnightRoom(showing, 2f));
+			Assert.True(FiresideSpeech.HasGoodnightRoom(showing, 6f));
+			Assert.Equal(new List<float> { 8f }, showing);
 		}
 	}
 }

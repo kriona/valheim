@@ -558,6 +558,12 @@ namespace VikingVillages
 				}
 				else if (healing ? (IsNight() || IsDusk() || life.body.Rest.IsRested() || (indoors && (!life.Wounded() || !VikingWeather.RainsOn(life.transform.position)))) : (!IsDusk() && (!IsNight() || (!allNight && life.Bedtime()))))
 				{
+					// The evening's gathering ends at night only for bed - or the watch, which goes on its rounds instead - and
+					// one that made it to the fire says goodnight to it
+					if (!healing && IsNight() && fire != null && settled && !indoors && !life.IsWatch())
+					{
+						FiresideSpeech.Goodnight(life.humanoid, life.village);
+					}
 					return(true);
 				}
 				if (settled && !indoors && !warming && Time.time >= nextRainCheck)

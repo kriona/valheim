@@ -39,6 +39,13 @@ namespace VikingVillages
 		private static readonly HashSet<long> praiseTold = new HashSet<long>();
 
 		/// <summary>
+		/// The most vikings of a village saying goodnight as they leave the fire for bed at once (see Goodnight), and
+		/// until when each of those showing now shows, by the village's generator ZDO, in Time.time seconds
+		/// </summary>
+		internal const int GoodnightMost = 2;
+		private static readonly Dictionary<ZDOID, List<float>> goodnights = new Dictionary<ZDOID, List<float>>();
+
+		/// <summary>
 		/// Registers the RPC with a world's routed RPC
 		/// </summary>
 		public static void Register()
@@ -46,6 +53,7 @@ namespace VikingVillages
 			ZRoutedRpc.instance.Register<ZDOID>(RestRpc, OnRest);
 			restUntil.Clear();
 			restTalk.Clear();
+			goodnights.Clear();
 		}
 
 		/// <summary>
@@ -118,6 +126,21 @@ namespace VikingVillages
 			"A toast - to {village}, and everyone around this fire.",
 			"The nights are getting longer. Or I'm getting older.",
 			"I swear this fire burns brighter than any other village's."
+		};
+
+		/// <summary>
+		/// What a viking says to those still at the fire as it leaves for bed
+		/// </summary>
+		internal static readonly string[] GoodnightLines =
+		{
+			"I'm off to bed. Don't stay up too late.",
+			"That's me done for the night. Sleep well, all.",
+			"My bed's calling. Goodnight.",
+			"Bed for me. Keep the fire going without me.",
+			"I can barely keep my eyes open. Goodnight, everyone.",
+			"Goodnight. Save me some mead for tomorrow.",
+			"Time for bed. Odin keep you all tonight.",
+			"Early start tomorrow. Goodnight, {village}."
 		};
 
 		/// <summary>
@@ -295,6 +318,57 @@ namespace VikingVillages
 			}
 			turns[id] = queue;
 			SayNextTurn(id, gathered);
+		}
+
+		/// <summary>
+		/// Has a viking leaving the fire for bed say goodnight to those still gathered there, under its health bar - only
+		/// when another viking is still gathered, and no more than GoodnightMost of the village at once, so the vikings
+		/// heading to bed together don't all speak over each other
+		/// </summary>
+		/// <param name="viking">The viking</param>
+		/// <param name="village">Its village</param>
+		public static void Goodnight(Character viking, Village village)
+		{
+			if (viking == null || village == null || village.Zdo == null || VillageRaids.On(village))
+			{
+				return;
+			}
+			if (!Gathered(village).Exists((Character other) => other != viking))
+			{
+				return;
+			}
+			ZDOID id = village.Zdo.m_uid;
+			if (!goodnights.TryGetValue(id, out List<float> showing))
+			{
+				showing = new List<float>();
+				goodnights[id] = showing;
+			}
+			if (!HasGoodnightRoom(showing, Time.time))
+			{
+				return;
+			}
+			string villageName = VillageNames.Get(village);
+			List<string> lines = new List<string>(GoodnightLines);
+			if (villageName.Length == 0)
+			{
+				lines.RemoveAll((string line) => line.Contains(VikingSpeech.VillageToken));
+			}
+			showing.Add(Time.time + VikingSpeech.TalkTime);
+			VikingSpeech.Chatter(viking, VikingSpeech.Address(LineMemory.ChooseFor(viking, lines), "", "", "", "", villageName), VikingSpeech.TalkTime);
+		}
+
+		/// <summary>
+		/// Checks whether another viking of a village can say goodnight now, forgetting the goodnights that have stopped
+		/// showing
+		/// </summary>
+		/// <param name="showing">Until when each of the village's goodnights shows, in seconds, which those done showing
+		/// are taken out of</param>
+		/// <param name="now">The time now, in the same seconds</param>
+		/// <returns>True when fewer than GoodnightMost still show</returns>
+		internal static bool HasGoodnightRoom(List<float> showing, float now)
+		{
+			showing.RemoveAll((float until) => now >= until);
+			return(showing.Count < GoodnightMost);
 		}
 
 		/// <summary>
