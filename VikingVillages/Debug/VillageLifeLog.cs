@@ -1285,8 +1285,8 @@ namespace VikingVillages
 				}
 			}
 			ItemDrop.ItemData weapon = humanoid.GetCurrentWeapon();
-			string wields = ((weapon != null && weapon.m_dropPrefab != null) ? weapon.m_dropPrefab.name : "its fists");
-			Plugin.Log.LogInfo("Butcher: " + TestLog.Name(humanoid, "F1") + " slaughters without the village's butcher knife - " + why + " - holding " + wields);
+			string wields = ((weapon != null && weapon.m_dropPrefab != null) ? "holding " + weapon.m_dropPrefab.name : "nothing drawn yet");
+			Plugin.Log.LogInfo("Butcher: " + TestLog.Name(humanoid, "F1") + " slaughters without the village's butcher knife - " + why + " - " + wields);
 		}
 
 		/// <summary>

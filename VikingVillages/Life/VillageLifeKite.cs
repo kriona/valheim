@@ -331,13 +331,14 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a monster is too tough for the viking to bring down alone (see VikingCore.IsTough), weighed
-		/// again every ToughCheckInterval seconds
+		/// again every ToughCheckInterval seconds. One of the village's livestock the viking is slaughtering never is,
+		/// however big, since a tamed animal doesn't fight back
 		/// </summary>
 		/// <param name="monster">The monster</param>
 		/// <returns>True when it is</returns>
 		private bool Tough(Character monster)
 		{
-			if (monster == null || viking == null || MonsterThreat.IsRoot(monster) || monster.IsDead())
+			if (monster == null || viking == null || MonsterThreat.IsRoot(monster) || monster.IsDead() || Slaughtering(monster))
 			{
 				return(false);
 			}

@@ -206,17 +206,17 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Walks to a chest and reaches into it, the way a player opens one - leaving a chest it can't get to alone
-			/// for a while
+			/// Walks to the spot to stand at to use a chest (see GoToChest) and reaches into it, the way a player opens one
+			/// - leaving a chest it can't get to alone for a while
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <param name="target">The chest</param>
 			/// <returns>True once it has reached into it</returns>
 			private bool Reach(float dt, Container target)
 			{
-				if (Utils.DistanceXZ(target.transform.position, life.transform.position) > ChestReach)
+				if (!life.AtChest(target))
 				{
-					life.Go(dt, target.transform.position, ChestReach, false);
+					life.GoToChest(dt, target);
 					if (life.moveFailed)
 					{
 						life.moveFailed = false;
