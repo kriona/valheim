@@ -138,7 +138,7 @@ namespace FlightOfTheValkyrie
 			else
 			{
 				bool hungry = TryGetComponent(out ValkyriePack pack) && pack.Hungry();
-				line = ValkyrieLines.Answer(tamed, hungry, Random.value);
+				line = ValkyrieLines.Answer(tamed, hungry, tamed && VillageLink.TravelersAnimal(character), Random.value);
 			}
 			ValkyrieSpeech.Say(character, line, ValkyrieSpeech.TalkTime, ValkyrieSpeech.TalkCull);
 		}
@@ -232,10 +232,12 @@ namespace FlightOfTheValkyrie
 		internal static readonly string[] TamedIntroductions = { "I am {0}. Well met.", "{0}. Good to know you.", "Call me {0}." };
 
 		/// <summary>
-		/// What she answers a player who knows her name, wild or tamed
+		/// What she answers a player who knows her name - wild, tamed, or tamed by a Viking Villages traveler she's still
+		/// with, whom the player can't ride, so she never offers to fly
 		/// </summary>
 		internal static readonly string[] WildAnswers = { "Yes?", "Speak.", "What is it?", "Hm.", "I am listening." };
 		internal static readonly string[] TamedAnswers = { "Yes, friend?", "I'm here.", "Ready when you are.", "Good to see you.", "Shall we fly?" };
+		internal static readonly string[] TravelerAnswers = { "Yes, friend?", "I'm here.", "Good to see you.", "Fair skies, friend.", "Well met again." };
 
 		/// <summary>
 		/// What she answers while she's hungry and befriended, in place of her other answers
@@ -299,19 +301,24 @@ namespace FlightOfTheValkyrie
 
 		/// <summary>
 		/// Picks what she answers a player who already knows her name - about her hunger while she's hungry and
-		/// befriended
+		/// befriended, and never offering to fly while she's a traveler's
 		/// </summary>
 		/// <param name="tamed">Whether she's tamed</param>
 		/// <param name="hungry">Whether she's hungry</param>
+		/// <param name="travelers">Whether she's a Viking Villages traveler's, still with them</param>
 		/// <param name="roll">A random number from 0 to 1</param>
 		/// <returns>The line</returns>
-		internal static string Answer(bool tamed, bool hungry, float roll)
+		internal static string Answer(bool tamed, bool hungry, bool travelers, float roll)
 		{
 			if (hungry && tamed)
 			{
 				return(Pick(HungryAnswers, roll));
 			}
-			return(Pick((tamed ? TamedAnswers : WildAnswers), roll));
+			if (!tamed)
+			{
+				return(Pick(WildAnswers, roll));
+			}
+			return(Pick((travelers ? TravelerAnswers : TamedAnswers), roll));
 		}
 
 		/// <summary>

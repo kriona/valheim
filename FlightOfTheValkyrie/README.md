@@ -212,6 +212,7 @@ She says little, and never speaks first - only when you talk to her, catch you, 
 | You talk to her for the first time, befriended | 20 m, 6 s | "I am {name}. Well met."<br>"{name}. Good to know you."<br>"Call me {name}." |
 | You talk to her again, wild | 20 m, 6 s | "Yes?"<br>"Speak."<br>"What is it?"<br>"Hm."<br>"I am listening." |
 | You talk to her again, befriended | 20 m, 6 s | "Yes, friend?"<br>"I'm here."<br>"Ready when you are."<br>"Good to see you."<br>"Shall we fly?" |
+| You talk to her again, a Viking Villages traveler's valkyrie, still with her traveler, whom you can't ride - in place of the lines above | 20 m, 6 s | "Yes, friend?"<br>"I'm here."<br>"Good to see you."<br>"Fair skies, friend."<br>"Well met again." |
 | You talk to her again, befriended and hungry - in place of the lines above | 20 m, 6 s | "I'm hungry, friend."<br>"Food, soon?" |
 | She's befriended - shown to the player nearest her, within 30 m, in the middle of the screen in place of the game's "has been tamed", rather than said by her - and that player knows her name from then on | Middle of the screen | "{name} has been befriended" |
 | She catches you as you get off her in the air over a dangerous fall - a call that has to be seen, which nothing she says covers while it shows | 40 m, 8 s | "Got you."<br>"I have you."<br>"Hold still."<br>"Careful." |
