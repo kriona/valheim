@@ -60,7 +60,7 @@ Food works for a PC or NPC Viking the way it works for you:
 - Food is the only thing that heals them. It heals every 10 seconds, faster while they're resting or rested, so a Viking who hasn't eaten doesn't heal at all.
 - Food also gives them stamina on top of your base stamina, which they only use for swimming.
 
-A village can't make every food you can, so their max health never drops below what the best three foods of the biome before theirs would give (note - this will be removed when farms are implemented). That's 50 in the Meadows, rising to 325 in the Deep North. Their own biome's best food takes them past that, and better food you leave in their chests takes them further while it lasts (see [Eating](LOGIC.md#eating)).
+Their max health is only ever what they've eaten, so a village is as strong as the food it grows, keeps, hunts and cooks - its fields and pens are what let it make its biome's best foods, and better food you leave in their chests takes them further while it lasts (see [Eating](LOGIC.md#eating)).
 
 ### When they eat
 
