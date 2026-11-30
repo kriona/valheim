@@ -27,7 +27,7 @@ namespace VikingVillages
 			int carried = CarriedWood();
 			foreach (PieceRecord record in missing)
 			{
-				if ((moreWood || carried >= Mathf.Min(record.Wood, CarryMax)) && HasRebuildNeeds(record) && !Warded(record.Position) && ClaimWork(RecordKey(record)))
+				if (MayRebuild(record, moreWood, carried))
 				{
 					return(new RebuildJob(this, record, false));
 				}
@@ -43,7 +43,7 @@ namespace VikingVillages
 			ruins.Sort((PieceRecord a, PieceRecord b) => a.Position.y.CompareTo(b.Position.y));
 			foreach (PieceRecord record in ruins)
 			{
-				if ((moreWood || carried >= Mathf.Min(record.Wood, CarryMax)) && HasRebuildNeeds(record) && !Warded(record.Position) && ClaimWork(RecordKey(record)))
+				if (MayRebuild(record, moreWood, carried))
 				{
 					return(new RebuildJob(this, record, false));
 				}
@@ -56,6 +56,115 @@ namespace VikingVillages
 				}
 			}
 			return(null);
+		}
+
+		/// <summary>
+		/// How long a viking leaves a missing piece of a pen's fence out of the work it does first after its walk there
+		/// failed, in seconds - it's still built back in its turn with the rest of the missing pieces
+		/// </summary>
+		private const float PenFenceAvoidTime = 300f;
+
+		/// <summary>
+		/// The missing pieces of pens' fences the viking's walk to failed, by RecordKey, and until when it leaves them out
+		/// of the work it does first, in Time.time seconds (see FindPenFenceWork)
+		/// </summary>
+		private readonly Dictionary<Vector3Int, float> penFenceAvoided = new Dictionary<Vector3Int, float>();
+
+		/// <summary>
+		/// Finds a missing piece of one of the village's pens' fences, walls or gates to build back, ahead of the loot and
+		/// the rest of the chores, since the gap lets the pen's animals out - the lowest first, leaving out one whose walk
+		/// failed in the last PenFenceAvoidTime, the way the other missing pieces are taken on (see FindWoodWork), and left
+		/// to a free NPC viking first (see NPCFirst)
+		/// </summary>
+		/// <returns>The job, or null when no pen's fence is missing a piece the viking can build back, or it's left to an
+		/// NPC viking</returns>
+		private Job FindPenFenceWork()
+		{
+			if (village == null || village.Pens.Count == 0 || (Time.time < noWoodUntil && CarriedWood() <= 0 && FindWoodChest() == null))
+			{
+				return(null);
+			}
+			List<PieceRecord> missing = VillageRecords.Missing(village).FindAll((PieceRecord record) => PenOf(record) != null);
+			if (missing.Count == 0)
+			{
+				return(null);
+			}
+			missing.Sort((PieceRecord a, PieceRecord b) => a.Position.y.CompareTo(b.Position.y));
+			bool moreWood = (Time.time >= noWoodUntil || FindWoodChest() != null);
+			int carried = CarriedWood();
+			foreach (PieceRecord record in missing)
+			{
+				if (penFenceAvoided.TryGetValue(RecordKey(record), out float until) && Time.time < until)
+				{
+					continue;
+				}
+				if (!MayRebuild(record, moreWood, carried))
+				{
+					continue;
+				}
+				// Like the rest of the rebuilding, it's left to a free NPC viking first
+				Job job = NPCFirst(new RebuildJob(this, record, false), "Wood");
+				if (job != null && (TestLog.On || Player.m_debugMode))
+				{
+					Plugin.Log.LogInfo("Rebuild: " + TestLog.Name(humanoid, "F1") + " builds back the " + RecordName(record) + " at " + record.Position.ToString("F1") + " in the fence of the " + PenOf(record).Animal + " pen, ahead of its other work");
+				}
+				return(job);
+			}
+			return(null);
+		}
+
+		/// <summary>
+		/// Notes that the viking's walk to a missing piece it was building back failed, so a piece of a pen's fence is left
+		/// out of the work it does first for PenFenceAvoidTime (see FindPenFenceWork)
+		/// </summary>
+		/// <param name="record">The piece</param>
+		private void NoteRebuildStuck(PieceRecord record)
+		{
+			FarmPens.Pen pen = PenOf(record);
+			if (pen == null)
+			{
+				return;
+			}
+			penFenceAvoided[RecordKey(record)] = Time.time + PenFenceAvoidTime;
+			if (TestLog.On || Player.m_debugMode)
+			{
+				Plugin.Log.LogInfo("Rebuild: " + TestLog.Name(humanoid, "F1") + " couldn't get to the " + RecordName(record) + " at " + record.Position.ToString("F1") + " in the fence of the " + pen.Animal + " pen, leaving it to its turn with the other missing pieces for " + PenFenceAvoidTime.ToString("F0") + "s");
+			}
+		}
+
+		/// <summary>
+		/// Finds the village's pen whose fence, wall or gate a noted piece is part of (see FarmPens.OnFence)
+		/// </summary>
+		/// <param name="record">The piece</param>
+		/// <returns>The pen, or null when it's part of none</returns>
+		private FarmPens.Pen PenOf(PieceRecord record)
+		{
+			return(village.Pens.Find((FarmPens.Pen pen) => FarmPens.OnFence(pen, record.Position)));
+		}
+
+		/// <summary>
+		/// Names a noted piece's prefab, for the log
+		/// </summary>
+		/// <param name="record">The piece</param>
+		/// <returns>The prefab's name, or "piece" when it isn't known</returns>
+		private static string RecordName(PieceRecord record)
+		{
+			GameObject prefab = ((ZNetScene.instance != null) ? ZNetScene.instance.GetPrefab(record.Prefab) : null);
+			return((prefab != null) ? prefab.name : "piece");
+		}
+
+		/// <summary>
+		/// Checks whether the viking takes on building back a missing piece - with the wood for it to get, or enough
+		/// carried when there's none to get for now, what it takes besides wood at hand (see HasRebuildNeeds), outside
+		/// any ward, and claiming it from the other vikings
+		/// </summary>
+		/// <param name="record">The piece</param>
+		/// <param name="moreWood">Whether there's more wood to get</param>
+		/// <param name="carried">How much wood the viking carries</param>
+		/// <returns>True when it does, with the piece claimed</returns>
+		private bool MayRebuild(PieceRecord record, bool moreWood, int carried)
+		{
+			return((moreWood || carried >= Mathf.Min(record.Wood, CarryMax)) && HasRebuildNeeds(record) && !Warded(record.Position) && ClaimWork(RecordKey(record)));
 		}
 
 		/// <summary>

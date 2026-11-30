@@ -134,6 +134,36 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How far to either side of the line a pen's fence runs along a piece of it can stand, and how far above the
+		/// pen's middle, in meters - its gate and the 2x1 stone walls stacked two high included
+		/// </summary>
+		private const float FenceBand = 0.75f;
+		private const float FenceRise = 2.5f;
+
+		/// <summary>
+		/// Checks whether a point is where a piece of a pen's fence, wall or gate stands - on the line around the pen's
+		/// inside, within FenceBand of it, and no more than FenceBand below the pen's middle nor FenceRise above it
+		/// </summary>
+		/// <param name="pen">The pen</param>
+		/// <param name="point">The point</param>
+		/// <returns>True when it is</returns>
+		internal static bool OnFence(Pen pen, Vector3 point)
+		{
+			float rise = point.y - pen.Center.y;
+			if (rise < -FenceBand || rise > FenceRise)
+			{
+				return(false);
+			}
+			Vector2 half = Half(pen.Animal);
+			Vector3 local = FarmPlots.Turn(point - pen.Center, -pen.Yaw);
+			float across = Mathf.Abs(local.x);
+			float along = Mathf.Abs(local.z);
+			bool side = (Mathf.Abs(across - half.x) <= FenceBand && along <= half.y + FenceBand);
+			bool end = (Mathf.Abs(along - half.y) <= FenceBand && across <= half.x + FenceBand);
+			return(side || end);
+		}
+
+		/// <summary>
 		/// Writes a village's pens for its generator's ZDO
 		/// </summary>
 		/// <param name="pens">The pens</param>

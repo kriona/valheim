@@ -259,6 +259,44 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the pieces of a hen pen's fence - on its sides, its ends and its corners, and a stone wall stacked
+		/// over the line - are on its fence, while a spot inside it, past it, or well below or above it isn't
+		/// </summary>
+		/// <param name="x">How far across the pen the spot is from its middle, in meters</param>
+		/// <param name="y">How far above its middle</param>
+		/// <param name="z">How far along it</param>
+		/// <param name="expected">Whether it's on the fence</param>
+		[Theory]
+		[InlineData(4f, 0f, 1f, true)]
+		[InlineData(-4.1f, 0f, -3f, true)]
+		[InlineData(2f, 0f, 4f, true)]
+		[InlineData(4f, 0f, -4f, true)]
+		[InlineData(-4f, 1.5f, 0f, true)]
+		[InlineData(0f, 0f, 0f, false)]
+		[InlineData(3f, 0f, 2f, false)]
+		[InlineData(5f, 0f, 0f, false)]
+		[InlineData(4f, 0f, 5f, false)]
+		[InlineData(4f, -1f, 0f, false)]
+		[InlineData(4f, 3f, 0f, false)]
+		public void OnFenceFindsThePensFence(float x, float y, float z, bool expected)
+		{
+			FarmPens.Pen pen = new FarmPens.Pen { Center = new Vector3(10f, 30f, -20f), Yaw = 0f, Animal = "Hen" };
+			Assert.Equal(expected, FarmPens.OnFence(pen, pen.Center + new Vector3(x, y, z)));
+		}
+
+		/// <summary>
+		/// Checks that a turned pen's fence turns with it - a point on its turned side is on it, while the same distance
+		/// out along the world's axis isn't
+		/// </summary>
+		[Fact]
+		public void OnFenceFollowsThePensTurn()
+		{
+			FarmPens.Pen pen = new FarmPens.Pen { Center = Vector3.zero, Yaw = 30f, Animal = "Lox" };
+			Assert.True(FarmPens.OnFence(pen, FarmPens.ToWorld(pen, new Vector2(6f, 2f))));
+			Assert.False(FarmPens.OnFence(pen, new Vector3(6f, 0f, 2f)));
+		}
+
+		/// <summary>
 		/// Checks that a turned pen's footprint turns with it - a spot along its turned length is in it, while the same
 		/// distance along the world's axis past its corner is out
 		/// </summary>

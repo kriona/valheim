@@ -312,7 +312,8 @@ namespace VikingVillages
 		/// FindQuestWork), then when it's wounded, eating from a chest and then resting by the
 		/// fire until it's rested, then eating to keep its foods up while there's food enough to go around (see
 		/// FoodToSpare), then in freezing weather keeping warm by a lit fire, or inside its house when none is
-		/// burning, until the weather clears, then putting away loot it already carries, then loot lying around the
+		/// burning, until the weather clears, then a missing piece of a pen's fence to build back (see
+		/// FindPenFenceWork), then putting away loot it already carries, then loot lying around the
 		/// village to put in a chest, then cooking the raw food it carries or the chests hold at a cooking station, then a
 		/// meal at the cauldron (see FindMealWork), then gear in the
 		/// village's chests better than its own to take up, then for an archer arrows in a chest while it's missing a
@@ -377,6 +378,12 @@ namespace VikingVillages
 			if (VikingWeather.FreezingFor(humanoid))
 			{
 				return(new GatherJob(this, false, true));
+			}
+			// A gap in a pen's fence lets its animals out, so it's built back ahead of the loot and the other chores
+			Job penFence = FindPenFenceWork();
+			if (penFence != null)
+			{
+				return(penFence);
 			}
 			// Loot comes ahead of cooking, so it doesn't lie about while the cooks are busy - done food on a station is
 			// still taken off before it burns, by a viking at loot work too (see Idle), and raw meat picked up as loot goes

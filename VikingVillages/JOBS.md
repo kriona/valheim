@@ -55,7 +55,7 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Look after the cart](#look-after-the-cart) | Day 19 | Unload, take down, fetch back or build the village's cart | First |
 | [Build more chests](#build-more-chests) | Day 20 | Build a chest when the chests run low on room | First |
 | [Cut trees](#cut-trees) | Day 21 | Fell brush trees when the village is out of wood | No |
-| [Rebuild the village](#rebuild-the-village) | Day 22 | Build back destroyed pieces | First |
+| [Rebuild the village](#rebuild-the-village) | Day 22 - a pen's fence ahead of putting away loot | Build back destroyed pieces | First |
 | [Stack the fire](#stack-the-fire) | Day 23 | Put wood on the fire | First |
 | [Fuel the lights](#fuel-the-lights) | Day 24 | Put resin in the village's torches as they burn down | First |
 | [Add lighting](#add-lighting) | Day 25 | Build a torch by a door or along a path that has none | First |
@@ -552,7 +552,7 @@ They swing every 1.2 seconds, raising their woodcutting skill, leaving a tree fo
 
 ### Rebuild the Village
 
-A piece of the village that was destroyed is built back, the lowest first, and a house with nothing left standing last, each with one swing - taking as much wood as the piece took to build, whatever it's made of, up to the 20 they carry. A barrel takes a barrel hoop as well, which they take from the chests first, and stays down while the village has none (see [Barrels](LOGIC.md#barrels) in LOGIC.md). A fence section or beehive with nothing to hold it up where it stood goes onto the ground under it, the way a farm's are as it's laid out, and one over ground more than 2 meters down isn't built back at all. The village's training dummy, destroyed, is built back after the pieces that aren't in ruins, where it stood and facing the way it did, for 10 wood (see [Training](LOGIC.md#training) in LOGIC.md).
+A piece of the village that was destroyed is built back, the lowest first, and a house with nothing left standing last, each with one swing - taking as much wood as the piece took to build, whatever it's made of, up to the 20 they carry. A piece of a pen's fence, wall or gate comes first, ahead of putting away loot and everything after it, since the gap lets the pen's animals out - but one a Viking couldn't get to is left to its turn with the rest for 5 minutes. A barrel takes a barrel hoop as well, which they take from the chests first, and stays down while the village has none (see [Barrels](LOGIC.md#barrels) in LOGIC.md). A fence section or beehive with nothing to hold it up where it stood goes onto the ground under it, the way a farm's are as it's laid out, and one over ground more than 2 meters down isn't built back at all. The village's training dummy, destroyed, is built back after the pieces that aren't in ruins, where it stood and facing the way it did, for 10 wood (see [Training](LOGIC.md#training) in LOGIC.md).
 
 ### Stack the Fire
 

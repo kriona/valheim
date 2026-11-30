@@ -72,7 +72,7 @@ namespace VikingVillages
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once it's built, what it takes besides wood is gone, there's no more wood to gather, or it
-			/// can't get there</returns>
+			/// can't get there, which it notes for a piece of a pen's fence (see NoteRebuildStuck)</returns>
 			public override bool Tick(float dt)
 			{
 				foreach (KeyValuePair<string, int> need in needs)
@@ -89,6 +89,10 @@ namespace VikingVillages
 				}
 				if (!work.Tick(dt, record.Position))
 				{
+					if (life.moveFailed)
+					{
+						life.NoteRebuildStuck(record);
+					}
 					return(life.moveFailed);
 				}
 				if (needs.Exists((KeyValuePair<string, int> need) => life.CarriedCraft(need.Key) < need.Value))
