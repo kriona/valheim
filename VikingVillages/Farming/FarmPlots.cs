@@ -56,7 +56,7 @@ namespace VikingVillages
 		/// </summary>
 		private const int TriesPerPlot = 60;
 		private const float PlazaMargin = 6f;
-		private const float MaxUnevenness = 3f;
+		internal const float MaxUnevenness = 3f;
 
 		/// <summary>
 		/// How much more ground a farm takes in for its plots than they cover, for the room to place them among its rooms

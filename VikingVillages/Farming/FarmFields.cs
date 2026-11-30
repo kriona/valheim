@@ -64,10 +64,21 @@ namespace VikingVillages
 		/// past the spots between them, since the ground only counts as tilled where it's painted more than halfway (see
 		/// Heightmap.IsCultivated)
 		/// </summary>
-		private const float LevelMargin = 0.5f;
+		internal const float LevelMargin = 0.5f;
 		private const float WideTillRadius = 2f;
 		private const float TillStep = 1.5f;
 		private const float TillRadius = 1.25f;
+
+		/// <summary>
+		/// How steeply the ground in front of a field's or pen's gate climbs or drops to its leveled ground, as the rise
+		/// over the run, how far out past the leveled ground it's sloped - far enough for the most a plot's ground rises
+		/// or falls (see FarmPlots.MaxUnevenness) - and how far either side of the gate's middle, in meters, and how far
+		/// the ground it slopes keeps from building pieces, in meters
+		/// </summary>
+		internal const float GateWaySlope = 0.5f;
+		internal const float GateWayLength = FarmPlots.MaxUnevenness / GateWaySlope;
+		internal const float GateWayHalf = 1.5f;
+		private const float GateWayKeep = 0.75f;
 
 		/// <summary>
 		/// How far from a spot a plant counts as growing there, and how far a vine reaches from its spot and still counts,
@@ -201,8 +212,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lays a village's fields once its ground is reshaped - each leveled at the height of its ground, tilled, fenced
-		/// and planted - noting the height each was leveled at on the farm's generator
+		/// Lays a village's fields once its ground is reshaped - each leveled at the height of its ground, with the ground
+		/// in front of its gate sloped to it, tilled, fenced and planted - noting the height each was leveled at on the
+		/// farm's generator
 		/// </summary>
 		/// <param name="plots">The village's plots</param>
 		/// <param name="generator">The farm's generator, owned by this client</param>
@@ -221,7 +233,8 @@ namespace VikingVillages
 				Vector2 half = FarmPlots.FenceHalf(plot.Beds.Count);
 				plot.Center.y = LevelHeight(plot.Center, plot.Yaw, half);
 				Level(plot.Center, plot.Yaw, half, true);
-				sections += BuildFence(plot.Center, plot.Yaw, half, FencePrefab, 0f, biome);
+				LevelGateWay(plot.Center, plot.Yaw, half);
+				sections +=BuildFence(plot.Center, plot.Yaw, half, FencePrefab, 0f, biome);
 				// Each spot is tilled on its own as well, so the ground right under every plant is tilled however the
 				// leveling's paint fell
 				foreach (FarmPlots.Spot spot in FarmPlots.Spots(plot))
@@ -300,8 +313,104 @@ namespace VikingVillages
 		/// <param name="height">The height</param>
 		private static void SetHeight(Vector3 center, float yaw, Vector2 reach, float height)
 		{
+			ShapeGround(center, reach.magnitude + 1f, (Vector3 vertex, float ground) =>
+			{
+				Vector3 local = FarmPlots.Turn(vertex - center, -yaw);
+				return((Mathf.Abs(local.x) > reach.x || Mathf.Abs(local.z) > reach.y) ? (float?)null : height);
+			});
+		}
+
+		/// <summary>
+		/// Slopes the ground in front of a field's or pen's gate to its leveled ground, so the way in through the gate
+		/// climbs or drops no steeper than GateWaySlope rather than leaving a step at the leveled ground's edge - GateWayHalf
+		/// either side of the gate's middle and GateWayLength out, moving the ground only toward the level (see
+		/// GateWayHeight) and leaving it alone within GateWayKeep of a building piece
+		/// </summary>
+		/// <remarks>
+		/// Laid after the ground is leveled and before the fence is put up, so its own fence and gate aren't among the
+		/// pieces it keeps clear of
+		/// </remarks>
+		/// <param name="center">Its middle, at the height it's leveled at</param>
+		/// <param name="yaw">Which way it's turned, in degrees</param>
+		/// <param name="half">Half its size inside its fence, across and along it, in meters</param>
+		internal static void LevelGateWay(Vector3 center, float yaw, Vector2 half)
+		{
+			float start = GateWayStart(half);
+			int pieces = LayerMask.GetMask("piece");
+			float radius = new Vector2(start + GateWayLength, Mathf.Abs(FarmPlots.GateAlong) + GateWayHalf).magnitude + 1f;
+			ShapeGround(center, radius, (Vector3 vertex, float ground) =>
+			{
+				Vector3 local = FarmPlots.Turn(vertex - center, -yaw);
+				if (!InGateWay(local, half))
+				{
+					return(null);
+				}
+				float height = GateWayHeight(ground, center.y, local.x - start);
+				if (Mathf.Abs(height - ground) < 0.01f)
+				{
+					return(null);
+				}
+				Vector3 low = new Vector3(vertex.x, Mathf.Min(ground, height), vertex.z);
+				Vector3 high = new Vector3(vertex.x, Mathf.Max(ground, height) + GateWayKeep, vertex.z);
+				if (Physics.CheckCapsule(low, high, GateWayKeep, pieces, QueryTriggerInteraction.Ignore))
+				{
+					return(null);
+				}
+				return(height);
+			});
+		}
+
+		/// <summary>
+		/// Gets how far out from a field's or pen's middle, across it, its leveled ground ends on its gate's side - where
+		/// the ground in front of its gate starts to slope
+		/// </summary>
+		/// <param name="half">Half its size inside its fence, across and along it, in meters</param>
+		/// <returns>The distance, in meters</returns>
+		internal static float GateWayStart(Vector2 half)
+		{
+			return(half.x + FarmPlots.FenceReach + LevelMargin);
+		}
+
+		/// <summary>
+		/// Checks whether a point in a field's or pen's frame lies in the way in front of its gate that's sloped to its
+		/// leveled ground - past the leveled ground on the gate's side, no more than GateWayLength out, and within
+		/// GateWayHalf of the gate's middle along that side
+		/// </summary>
+		/// <param name="local">The point, across along x and along along z</param>
+		/// <param name="half">Half its size inside its fence, across and along it, in meters</param>
+		/// <returns>True when it does</returns>
+		internal static bool InGateWay(Vector3 local, Vector2 half)
+		{
+			float start = GateWayStart(half);
+			return(local.x > start && local.x <= start + GateWayLength && Mathf.Abs(local.z - FarmPlots.GateAlong) <= GateWayHalf);
+		}
+
+		/// <summary>
+		/// Works out the height of the ground in front of a gate, a distance out past the leveled ground - left where it
+		/// stands when it's within GateWaySlope of the level for that distance, or else moved toward the level until it is
+		/// </summary>
+		/// <param name="ground">The ground's height there</param>
+		/// <param name="level">The height the field or pen is leveled at</param>
+		/// <param name="distance">How far out past the leveled ground it is, in meters</param>
+		/// <returns>The height</returns>
+		internal static float GateWayHeight(float ground, float level, float distance)
+		{
+			float rise = GateWaySlope * Mathf.Max(0f, distance);
+			return(Mathf.Clamp(ground, level - rise, level + rise));
+		}
+
+		/// <summary>
+		/// Sets the ground on every heightmap within a distance of a point to the heights a function gives each of its
+		/// vertices, the way a level operation does, and rebuilds them at once
+		/// </summary>
+		/// <param name="center">The middle of the ground to set</param>
+		/// <param name="radius">How far from it the ground is set, in meters</param>
+		/// <param name="heightAt">The height for a vertex, given where it stands and the ground's height there now, or
+		/// null to leave it</param>
+		private static void ShapeGround(Vector3 center, float radius, System.Func<Vector3, float, float?> heightAt)
+		{
 			List<Heightmap> maps = new List<Heightmap>();
-			Heightmap.FindHeightmap(center, reach.magnitude + 1f, maps);
+			Heightmap.FindHeightmap(center, radius, maps);
 			foreach (Heightmap map in maps)
 			{
 				TerrainComp terrain = map.GetAndCreateTerrainCompiler();
@@ -318,13 +427,14 @@ namespace VikingVillages
 					for (int j = 0; j < size; j++)
 					{
 						Vector3 vertex = map.transform.position + new Vector3((j - middle) * map.m_scale, 0f, (i - middle) * map.m_scale);
-						Vector3 local = FarmPlots.Turn(vertex - center, -yaw);
-						if (Mathf.Abs(local.x) > reach.x || Mathf.Abs(local.z) > reach.y)
+						float ground = map.GetHeight(j, i);
+						float? height = heightAt(vertex, ground);
+						if (height == null)
 						{
 							continue;
 						}
 						int index = i * size + j;
-						float change = height - map.GetHeight(j, i);
+						float change = height.Value - ground;
 						terrain.m_levelDelta[index] = Mathf.Clamp(terrain.m_levelDelta[index] + change + terrain.m_smoothDelta[index], -8f, 8f);
 						terrain.m_smoothDelta[index] = 0f;
 						terrain.m_modifiedHeight[index] = true;

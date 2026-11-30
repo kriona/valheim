@@ -282,8 +282,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Builds a village's pens once its ground is reshaped - each leveled, fenced, its gate put up, and its two
-		/// spawners set to the animal it keeps
+		/// Builds a village's pens once its ground is reshaped - each leveled, with the ground in front of its gate sloped
+		/// to it, fenced, its gate put up, and its two spawners set to the animal it keeps
 		/// </summary>
 		/// <param name="pens">The village's pens</param>
 		/// <param name="generator">The farm's generator, owned by this client</param>
@@ -301,6 +301,7 @@ namespace VikingVillages
 				Vector2 half = Half(pen.Animal);
 				pen.Center.y = FarmFields.LevelHeight(pen.Center, pen.Yaw, half);
 				FarmFields.Level(pen.Center, pen.Yaw, half, false);
+				FarmFields.LevelGateWay(pen.Center, pen.Yaw, half);
 				Livestock.Animal animal = Livestock.Find(pen.Animal);
 				if (animal != null && animal.Walled)
 				{
