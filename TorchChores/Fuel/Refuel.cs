@@ -12,7 +12,8 @@ namespace TorchChores.Fuel
 	/// So that no fuel is ever lost or doubled in multiplayer, fuel is only taken from a chest the local player owns,
 	/// asking for the chest through ChestHandoff otherwise, and a fire is claimed through FireClaims before it's filled,
 	/// so only one player fills it at a time. The fuel is handed to the fire's owner in a single RPC_AddFuelAmount, the
-	/// way the game adds fuel for any player, which runs here and now when the local player owns the fire. What a fire
+	/// way the game adds fuel for any player, which runs here and now when the local player owns the fire - or straight
+	/// into the fire's ZDO when the local player owns it and the fill effects are turned off. What a fire
 	/// takes is measured from the local copy of its fuel, which only lags behind by what has burned since, so it never
 	/// takes more than fits
 	/// </remarks>
@@ -216,8 +217,51 @@ namespace TorchChores.Fuel
 			}
 			if (added > 0)
 			{
-				nview.InvokeRPC("RPC_AddFuelAmount", (float)added);
+				AddFuel(fire, added);
+				if (FuelConfig.FillMessages)
+				{
+					ShowMessage(fire, added);
+				}
 			}
+		}
+
+		/// <summary>
+		/// Hands fuel to a fire's owner through the game's RPC_AddFuelAmount, which plays the fire's fuel-added effects
+		/// for everyone nearby - or, when the local player owns the fire and the fill effects are turned off, adds it
+		/// the way Fireplace.RPC_AddFuelAmount does without them
+		/// </summary>
+		/// <param name="fire">The fire being filled</param>
+		/// <param name="amount">Pieces of fuel taken from the chests</param>
+		private static void AddFuel(Fireplace fire, int amount)
+		{
+			ZNetView nview = fire.m_nview;
+			if (FuelConfig.FillEffects || !nview.IsOwner())
+			{
+				nview.InvokeRPC("RPC_AddFuelAmount", (float)amount);
+				return;
+			}
+			ZDO zdo = nview.GetZDO();
+			zdo.Set(ZDOVars.s_fuel, Mathf.Clamp(zdo.GetFloat(ZDOVars.s_fuel) + amount, 0f, fire.m_maxFuel));
+			fire.UpdateState();
+		}
+
+		/// <summary>
+		/// Shows the local player a message in the top left naming the fire filled and the fuel it took, with the
+		/// fuel's icon - the game joins it with the one before when that named the same fire and fuel
+		/// </summary>
+		/// <param name="fire">The fire filled</param>
+		/// <param name="amount">Pieces of fuel added</param>
+		private static void ShowMessage(Fireplace fire, int amount)
+		{
+			Player player = Player.m_localPlayer;
+			if (player == null)
+			{
+				return;
+			}
+			Piece piece = fire.GetComponentInParent<Piece>();
+			string fireName = ((piece != null) ? piece.m_name : fire.m_name);
+			ItemDrop.ItemData fuel = fire.m_fuelItem.m_itemData;
+			player.Message(MessageHud.MessageType.TopLeft, "Filled " + fireName + " with " + fuel.m_shared.m_name, amount, fuel.GetIcon());
 		}
 	}
 }

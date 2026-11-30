@@ -7,6 +7,7 @@ Press U while looking at a chest to make it a fuel chest. Every 10 seconds, the 
 - The hover text shows whether a chest is a fuel chest and the key that changes it
 - Works on any chest you can open under the game's ward and privacy rules
 - Only fires near you, which the game has loaded, are filled
+- Each fire filled shows a message in the top left, like "Filled Sconce with Resin x3", and plays the sound and flare of fuel going in, the same as filling it by hand - either can be turned off
 
 ## Configuration
 
@@ -17,6 +18,8 @@ Press U while looking at a chest to make it a fuel chest. Every 10 seconds, the 
 | Fuel Chest Key | U | The key to press while looking at a chest, optionally with modifiers before it, e.g. `G` or `LeftControl + U`. `None` turns the key off while keeping fuel chests as they are. If you put it on the same key as your Forsaken Power, pressing it on a chest doesn't use the power |
 | Interval | 10 | Seconds between each round of filling (1 - 600) |
 | Range | 0 | How far from a fuel chest, in meters, the fires it fills can be (0 - 1000). 0 fills every fire the game has loaded around you |
+| Fill Messages | true | `true` shows a message in the top left each time a fire is filled from a fuel chest |
+| Fill Effects | true | `true` plays the sound and flare of fuel going into a fire at each fire filled from a fuel chest. In multiplayer, a fire another player's game runs still plays them, since the fuel goes in through their game |
 
 Every kind of fire that takes fuel also gets its own line at the end of the file, `Prefab = true/false ## Name`, so `fire_pit = false` stops fuel chests filling campfires. Every kind starts as `true`.
 
