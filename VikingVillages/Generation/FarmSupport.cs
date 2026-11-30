@@ -5,7 +5,8 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// Keeps a farm's pieces from breaking for want of support where they were generated over uneven ground - a fence
-	/// section left floating is lowered onto the ground, or taken away when the ground falls away too far under it, and
+	/// section or beehive left floating is lowered onto the ground, or taken away when the ground falls away too far
+	/// under it, and
 	/// a house's floor, wall, stair or pole that reaches neither the ground nor a piece under it gets a column of stone
 	/// under it, down into the ground - and a piece of the farm's that burns fuel, like a torch in one of its houses,
 	/// starts out full of it, the way the mod's own pieces do (see VillageRecords.StartFull)
@@ -49,8 +50,8 @@ namespace VikingVillages
 		private const float FenceMargin = 12f;
 
 		/// <summary>
-		/// How deep under a piece's bottom what holds it up is looked for, how far a fence section can be lowered before
-		/// it's taken away instead, how high a stone column can stand, and how far it's sunk into the ground, in meters
+		/// How deep under a piece's bottom what holds it up is looked for, how far a fence section or beehive can be
+		/// lowered before it's taken away instead, how high a stone column can stand, and how far it's sunk into the ground, in meters
 		/// </summary>
 		private const float UnderDepth = 0.15f;
 		private const float FenceDropMax = 2f;
@@ -178,6 +179,7 @@ namespace VikingVillages
 				}
 			}
 			int lowered = 0;
+			int hives = 0;
 			int removed = 0;
 			int columns = 0;
 			int columned = 0;
@@ -202,11 +204,18 @@ namespace VikingVillages
 					continue;
 				}
 				string name = Utils.GetPrefabName(piece.gameObject).ToLowerInvariant();
-				if (IsFence(name))
+				if (SettlesOnGround(name))
 				{
 					if (Lower(piece, bounds))
 					{
-						lowered++;
+						if (IsFence(name))
+						{
+							lowered++;
+						}
+						else
+						{
+							hives++;
+						}
 					}
 					else
 					{
@@ -229,7 +238,7 @@ namespace VikingVillages
 			Physics.SyncTransforms();
 			// The stone blocks are noted among the village's pieces with the rest as it's set up, so they're built back too
 			Release(village.Farm);
-			Plugin.Log.LogInfo("Supported the pieces of the village at " + village.Farm.ToString("F0") + ": " + pieces.Count + " looked at, " + lowered + " fence sections lowered onto the ground, " + removed + " taken away over ground that falls too far, " + columns + " stone blocks under " + columned + " house pieces, " + filled + " pieces that burn fuel filled, and the snow cleared off " + unsnowed + " pieces in the Deep North");
+			Plugin.Log.LogInfo("Supported the pieces of the village at " + village.Farm.ToString("F0") + ": " + pieces.Count + " looked at, " + lowered + " fence sections and " + hives + " beehives lowered onto the ground, " + removed + " taken away over ground that falls too far, " + columns + " stone blocks under " + columned + " house pieces, " + filled + " pieces that burn fuel filled, and the snow cleared off " + unsnowed + " pieces in the Deep North");
 		}
 
 		/// <summary>
@@ -392,7 +401,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out how far a fence section is lowered to touch the ground - until the highest ground under it meets its
+		/// Checks whether a piece stands on the ground on its own - a fence section or a beehive - so it's lowered onto the
+		/// ground when it's left floating, or taken away when the ground is more than FenceDropMax down (see Lower)
+		/// </summary>
+		/// <param name="name">Its prefab name</param>
+		/// <returns>True when it does</returns>
+		internal static bool SettlesOnGround(string name)
+		{
+			return(IsFence(name) || name.ToLowerInvariant() == VillageHives.HivePrefab);
+		}
+
+		/// <summary>
+		/// Works out how far a fence section or beehive is lowered to touch the ground - until the highest ground under it meets its
 		/// bottom, sinking it a little into it
 		/// </summary>
 		/// <param name="bottom">How high its bottom is</param>
@@ -404,7 +424,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a fence section is lowered that far, rather than taken away - no more than FenceDropMax
+		/// Checks whether a fence section or beehive is lowered that far, rather than taken away - no more than
+		/// FenceDropMax
 		/// </summary>
 		/// <param name="drop">How far down it would go, in meters</param>
 		/// <returns>True when it's lowered</returns>
@@ -414,10 +435,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Puts a fence section just built back onto the ground when nothing holds it up where it was noted (see
+		/// Puts a fence section or beehive just built back onto the ground when nothing holds it up where it was noted (see
 		/// Underneath), lowering it the way a farm's are as it's put right (see Lower)
 		/// </summary>
-		/// <param name="piece">The fence section</param>
+		/// <param name="piece">The fence section or beehive</param>
 		/// <param name="drop">Set to how far down it would have to go to touch the ground, or 0 when it's held up where it
 		/// stands</param>
 		/// <returns>False when the ground is more than FenceDropMax down, so it isn't built back there</returns>
@@ -454,10 +475,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lowers a fence section left floating onto the ground - until the highest ground under it meets its bottom - so
-		/// it touches it, unless that's more than FenceDropMax down
+		/// Lowers a fence section or beehive left floating onto the ground - until the highest ground under it meets its
+		/// bottom - so it touches it, unless that's more than FenceDropMax down
 		/// </summary>
-		/// <param name="piece">The fence section</param>
+		/// <param name="piece">The fence section or beehive</param>
 		/// <param name="bounds">The space it takes</param>
 		/// <returns>False when it would have to go too far down, so it's taken away instead</returns>
 		internal static bool Lower(WearNTear piece, Bounds bounds)

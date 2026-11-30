@@ -21,6 +21,21 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that fence sections, gates and beehives settle onto the ground, whatever their case, and other pieces
+		/// don't
+		/// </summary>
+		[Fact]
+		public void FencesAndHivesSettleOnTheGround()
+		{
+			Assert.True(FarmSupport.SettlesOnGround("wood_fence"));
+			Assert.True(FarmSupport.SettlesOnGround("wood_fence_gate"));
+			Assert.True(FarmSupport.SettlesOnGround("piece_beehive"));
+			Assert.True(FarmSupport.SettlesOnGround("Piece_Beehive"));
+			Assert.False(FarmSupport.SettlesOnGround("wood_wall_half"));
+			Assert.False(FarmSupport.SettlesOnGround("piece_chest_barrel"));
+		}
+
+		/// <summary>
 		/// Checks that a section is lowered until its bottom meets the ground, a little into it
 		/// </summary>
 		[Fact]

@@ -639,6 +639,11 @@ namespace VikingVillages
 		/// Puts a beehive piece on the ground outside the farmhouse a wild beehive would have hung in, past the wall it
 		/// hung by and facing away from the house
 		/// </summary>
+		/// <remarks>
+		/// The ground's height here is only a first guess - the farmhouses' own leveling of the ground hasn't reached the
+		/// heightmap yet as the farm is placed, and a ghost placement has no ground to find at all - so the hive is put
+		/// onto the ground with the farm's other pieces once its paths are laid (see FarmSupport.TrySupport)
+		/// </remarks>
 		/// <param name="hive">Where the wild beehive would have hung</param>
 		/// <param name="houses">The farm's farmhouses</param>
 		/// <param name="mode">How the farm was placed</param>
