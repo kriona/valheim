@@ -69,6 +69,8 @@ By day, with no work more urgent, a Viking eats in one of two cases:
 1. **When they're hurt** - below three quarters of their health. They go to the nearest chest with food and eat whatever heals fastest. They eat one food at a time while they still need to, up to three, and eat each again once half of it has worn off. When they find nothing they can eat, they look again a minute later (see [Eat](JOBS.md#eat)).
 2. **To keep their foods up** - only while the village's chests hold at least three foods for every Viking, so a short village saves its food for the wounded. They eat once a food place is free or a food is down to a tenth of its time. They pick the weakest food, which leaves the strong food for the wounded and for fights. At full health they only eat food that raises their max health, so they don't waste it (see [Keep Their Foods Up](JOBS.md#keep-their-foods-up)).
 
+At dusk and at night they eat in the same two cases whenever they're up and about - heading to bed, woken for the watch or after a fight - but they never get out of bed to eat. Keeping their foods up then, they eat a food again once what's left of it wouldn't last until dawn, no sooner than half worn off, so their foods see them through the night.
+
 Through a raid, they only eat when they're hurt.
 
 ### Running short

@@ -329,9 +329,10 @@ namespace VikingVillages
 				return(stamina);
 			}
 			ItemDrop.ItemData best = null;
+			float lastFor = TopUpFor();
 			foreach (ItemDrop.ItemData item in chest.GetInventory().GetAllItems())
 			{
-				if (!(topUp ? body.Food.CanTopUp(item) : body.Food.CanEat(item)))
+				if (!(topUp ? body.Food.CanTopUp(item, lastFor) : body.Food.CanEat(item)))
 				{
 					continue;
 				}
@@ -362,9 +363,10 @@ namespace VikingVillages
 				return(null);
 			}
 			ItemDrop.ItemData best = null;
+			float lastFor = TopUpFor();
 			foreach (ItemDrop.ItemData item in chest.GetInventory().GetAllItems())
 			{
-				if (!VikingFood.IsStaminaFood(item) || !(topUp ? body.Food.CanTopUpStamina(item) : body.Food.CanEat(item)) || FieldsNeed(item.m_dropPrefab.name))
+				if (!VikingFood.IsStaminaFood(item) || !(topUp ? body.Food.CanTopUpStamina(item, lastFor) : body.Food.CanEat(item)) || FieldsNeed(item.m_dropPrefab.name))
 				{
 					continue;
 				}
@@ -374,6 +376,21 @@ namespace VikingVillages
 				}
 			}
 			return(best);
+		}
+
+		/// <summary>
+		/// Works out how long a viking keeping its foods up needs them to last - until dawn at dusk and at night, so the
+		/// foods it goes to bed on or fights the night on don't run out before morning, and otherwise not at all, so by
+		/// day it eats a food again only once it has nearly run out (see VikingFood.AgainShare)
+		/// </summary>
+		/// <returns>How long, in seconds</returns>
+		private static float TopUpFor()
+		{
+			if (EnvMan.instance == null || !(IsDusk() || IsNight()))
+			{
+				return(0f);
+			}
+			return(VikingFood.SecondsToDawn(EnvMan.instance.GetDayFraction(), EnvMan.instance.m_dayLengthSec));
 		}
 
 		/// <summary>

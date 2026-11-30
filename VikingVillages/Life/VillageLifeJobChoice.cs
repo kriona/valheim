@@ -13,7 +13,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Picks what the viking does next - lightening its load first when it carries more than it can, then putting
 		/// away what it brought home from a quest, and otherwise by
-		/// the time of day: resting or keeping watch at night, getting up in the morning, gathering at the fire at dusk, and by day working whenever there's work, or else talking, petting,
+		/// the time of day: resting or keeping watch at night, getting up in the morning, gathering at the fire at dusk -
+		/// eating first at dusk and at night while it's wounded or its foods won't last until dawn - and by day working whenever there's work, or else talking, petting,
 		/// gathering wood or foraging food for a chest with room for it, getting rested again by the fire before late in
 		/// the day, hunting, strolling or standing about - in the rain leaving out strolling, petting and getting rested
 		/// again, and standing about inside its house
@@ -66,6 +67,13 @@ namespace VikingVillages
 				{
 					return(tend);
 				}
+				// Up and about - heading to bed, woken for the watch or after a fight - it eats while it's wounded or its
+				// foods won't last until dawn
+				Job eat = FindNightEatWork();
+				if (eat != null)
+				{
+					return(eat);
+				}
 				// A viking whose torches won't see it through the dark crafts one first - the watch, one to last its shift
 				Job torch = FindNightTorchWork();
 				if (torch != null)
@@ -84,10 +92,10 @@ namespace VikingVillages
 			if (IsDusk())
 			{
 				// Food left on a station is taken off before the village gathers, so it doesn't burn in the night, a viking
-				// whose torches won't see it through the dark crafts one, and one with a forsaken power another of the
-				// village doesn't know teaches it to them
+				// wounded or with foods that won't last until dawn eats, one whose torches won't see it through the dark
+				// crafts one, and one with a forsaken power another of the village doesn't know teaches it to them
 				Job tend = FindTendWork();
-				return(tend ?? FindNightTorchWork() ?? FindTeachWork() ?? new GatherJob(this, false));
+				return(tend ?? FindNightEatWork() ?? FindNightTorchWork() ?? FindTeachWork() ?? new GatherJob(this, false));
 			}
 			Job work = FindWork();
 			if (work != null)
@@ -264,6 +272,37 @@ namespace VikingVillages
 			if (work == FoodWork.Slaughter && !LeavesToNPC("Slaughter"))
 			{
 				return(new HuntJob(this, HasBow(humanoid), null, true));
+			}
+			return(null);
+		}
+
+		/// <summary>
+		/// Finds a chest for the viking to eat from at dusk or at night while it's up - wounded, as by day (see FindWork),
+		/// or with food enough in the chests to go around, keeping its foods up so they last until dawn (see TopUpFor).
+		/// It's only asked while the viking picks a job, never while it's in bed
+		/// </summary>
+		/// <returns>The job, or null when it doesn't eat now</returns>
+		private Job FindNightEatWork()
+		{
+			if (Time.time < eatAgainAt)
+			{
+				return(null);
+			}
+			if (Wounded())
+			{
+				Container pantry = FindFoodChest(false);
+				if (pantry != null)
+				{
+					return(new EatJob(this, pantry, false));
+				}
+			}
+			if (FoodToSpare())
+			{
+				Container pantry = FindFoodChest(true);
+				if (pantry != null)
+				{
+					return(new EatJob(this, pantry, true));
+				}
 			}
 			return(null);
 		}

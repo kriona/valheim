@@ -304,6 +304,44 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking keeping its foods up eats one again once it wouldn't last as long as it has to - once it
+		/// has nearly run out when it needn't last, and never before half of it has worn off
+		/// </summary>
+		/// <param name="lastFor">How long the food has to last, in seconds</param>
+		/// <param name="burnTime">How long the food lasts, in seconds</param>
+		/// <param name="expected">The share of it left at which it's eaten again</param>
+		[Theory]
+		[InlineData(0f, 900f, 0.1f)]
+		[InlineData(45f, 900f, 0.1f)]
+		[InlineData(270f, 900f, 0.3f)]
+		[InlineData(450f, 900f, 0.5f)]
+		[InlineData(650f, 900f, 0.5f)]
+		[InlineData(650f, 0f, 0.1f)]
+		public void FoodIsEatenAgainOnceItWouldntLast(float lastFor, float burnTime, float expected)
+		{
+			Assert.Equal(expected, VikingFood.AgainShare(lastFor, burnTime), 4);
+		}
+
+		/// <summary>
+		/// Checks how long it is until the next dawn, at a quarter through the day - through the night after midnight, at
+		/// dusk and in the evening, and by day
+		/// </summary>
+		/// <param name="dayFraction">How far through the day it is</param>
+		/// <param name="expected">How long until dawn, in seconds, in a 1200 second day</param>
+		[Theory]
+		[InlineData(0f, 300f)]
+		[InlineData(0.2f, 60f)]
+		[InlineData(0.25f, 0f)]
+		[InlineData(0.5f, 900f)]
+		[InlineData(0.71f, 648f)]
+		[InlineData(0.75f, 600f)]
+		[InlineData(0.9f, 420f)]
+		public void SecondsToDawnCountToTheNextDawn(float dayFraction, float expected)
+		{
+			Assert.Equal(expected, VikingFood.SecondsToDawn(dayFraction, 1200f), 2);
+		}
+
+		/// <summary>
 		/// Checks that a village keeps one stamina meal for each of its vikings, and always one
 		/// </summary>
 		/// <param name="vikings">How many vikings it has</param>

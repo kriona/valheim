@@ -34,9 +34,9 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Teach a forsaken power](#teach-a-forsaken-power) | Dusk | Use a power beside a Viking who doesn't know it | No - and they're never taught one |
 | [Gather at the fire](#gather-at-the-fire) | Dusk | Stand or sit in a ring around the fire | Yes |
 | [Leave on a quest](#leave-on-a-quest) | Day, first | Pack food, potions and a tool, then head out | Foraging, finding bees and trading only |
-| [Eat](#eat) | Day 1 | Eat from the chests when hurt | Yes |
+| [Eat](#eat) | Day 1, and dusk and night while awake | Eat from the chests when hurt | Yes |
 | [Rest by the fire](#rest-by-the-fire) | Day 2 | Sit by the fire when hurt until rested | Yes |
-| [Keep their foods up](#keep-their-foods-up) | Day 3 | Eat while there's food to spare | Yes |
+| [Keep their foods up](#keep-their-foods-up) | Day 3, and dusk and night while awake | Eat while there's food to spare | Yes |
 | [Keep warm](#keep-warm) | Day 4 | Sit by a fire or go inside in freezing weather | Yes |
 | [Put away loot](#put-away-loot) | Day 5 | Put what they carry in the chests | Yes |
 | [Pick up loot](#pick-up-loot) | Day 6 | Gather items lying around the village | First |
@@ -92,8 +92,8 @@ A Viking does one job at a time, and picks the next once it's done. What they pi
 2. [Keep guard](#keep-guard) while a raid is on the village
 3. [Pick up kill loot](#pick-up-kill-loot) for 45 seconds after an enemy they fought dies
 4. [Put away what a quest brought home](#put-away-what-a-quest-brought-home)
-5. At night: [craft a torch](#torches) when theirs won't see them through, then [keep watch](#keep-watch) for the watch, then [sleep](#sleep) once it's their bedtime, or else [gather at the fire](#gather-at-the-fire)
-6. At dusk: [take food off the cooking stations](#cook), [craft a torch](#torches), [teach a forsaken power](#teach-a-forsaken-power), then [gather at the fire](#gather-at-the-fire)
+5. At night: [eat](#eat) when hurt or [keep their foods up](#keep-their-foods-up) so they last until dawn, [craft a torch](#torches) when theirs won't see them through, then [keep watch](#keep-watch) for the watch, then [sleep](#sleep) once it's their bedtime, or else [gather at the fire](#gather-at-the-fire)
+6. At dusk: [take food off the cooking stations](#cook), [eat](#eat) when hurt or [keep their foods up](#keep-their-foods-up) so they last until dawn, [craft a torch](#torches), [teach a forsaken power](#teach-a-forsaken-power), then [gather at the fire](#gather-at-the-fire)
 7. By day: the first of the [day's work](#day-work) they can do, in order
 8. By day, with no work: one of the [rolled jobs](#rolled-jobs) at random, by weight
 
@@ -389,7 +389,7 @@ After 90 seconds they leave from wherever they are - 150 seconds for the one pul
 
 ### Eat
 
-Below three quarters of their health, with food they can eat in a chest, they eat. They eat the food in the nearest chest that heals fastest, or with two alike, the one that adds the most health - and with one of their three places free and no stamina food eaten yet, a stamina food first, one giving more stamina than health like carrot soup, the fastest healing of those, for the healing every food gives - one food each time, eating again as long as they still want to, up to three different foods, and each again once half worn off, the way you can. With none they can eat, they look again a minute later.
+Below three quarters of their health, with food they can eat in a chest, they eat. They eat the food in the nearest chest that heals fastest, or with two alike, the one that adds the most health - and with one of their three places free and no stamina food eaten yet, a stamina food first, one giving more stamina than health like carrot soup, the fastest healing of those, for the healing every food gives - one food each time, eating again as long as they still want to, up to three different foods, and each again once half worn off, the way you can. With none they can eat, they look again a minute later. They eat at dusk and at night too, whenever they're up and about - heading to bed, woken for the watch or after a fight - but never get out of bed to eat.
 
 ### Rest by the Fire
 
@@ -401,7 +401,7 @@ Below half their health with nothing to fight, they use the Elder's power, when 
 
 ### Keep Their Foods Up
 
-While the chests hold three foods for each Viking or more, they keep their foods up for the health they add - with less, the food is left for the wounded. They eat a food once one of their three places is free, or one of theirs has a tenth of it left. Of all the chests' food they can eat, they eat the weakest - and of two alike, the one that heals slower - from the nearest chest that has it, so the strongest food is left for the wounded and for fights (see [LOGIC.md](LOGIC.md#eating)). An NPC Viking, who doesn't fight, eats stamina food first - the one in the nearest chest giving the most stamina - leaving the health food for those who do. They only eat a food that does them good: one that raises their max health by a point or more, counting what they've eaten already, or any food while they're below their max health, to heal.
+While the chests hold three foods for each Viking or more, they keep their foods up for the health they add - with less, the food is left for the wounded. They eat a food once one of their three places is free, or one of theirs has a tenth of it left. At dusk and at night, whenever they're up and about, they eat one of theirs again sooner, once what's left of it wouldn't last until dawn - but never before half of it has worn off, the way you can - so they don't go to bed or fight the night on foods that run out before morning. Of all the chests' food they can eat, they eat the weakest - and of two alike, the one that heals slower - from the nearest chest that has it, so the strongest food is left for the wounded and for fights (see [LOGIC.md](LOGIC.md#eating)). An NPC Viking, who doesn't fight, eats stamina food first - the one in the nearest chest giving the most stamina - leaving the health food for those who do. They only eat a food that does them good: one that raises their max health by a point or more, counting what they've eaten already, or any food while they're below their max health, to heal.
 
 ### Keep Warm
 

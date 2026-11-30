@@ -51,6 +51,17 @@ namespace VikingVillages
 		internal const float TopUpShare = 0.1f;
 
 		/// <summary>
+		/// The share of a food's burn time left at which a viking can eat it again - once half of it has worn off, the
+		/// same as a player (see Player.Food.CanEatAgain)
+		/// </summary>
+		internal const float EatAgainShare = 0.5f;
+
+		/// <summary>
+		/// How far through the day dawn breaks, ending the night (see EnvMan.CalculateNight)
+		/// </summary>
+		internal const float DawnFraction = 0.25f;
+
+		/// <summary>
 		/// The least a food has to raise a viking's max health by for it to eat the food to keep its foods up at full
 		/// health (see CanTopUp)
 		/// </summary>
@@ -169,14 +180,16 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether the viking eats a stamina food to keep its foods up - one that fits beside its others, eaten
-		/// again once it has nearly run out (see TopUpShare), whatever it does for its max health, the way an NPC viking
-		/// keeps its foods up (see VillageLife.FoodIn)
+		/// again once it has nearly run out (see TopUpShare), or once it wouldn't last as long as it has to (see
+		/// AgainShare), whatever it does for its max health, the way an NPC viking keeps its foods up (see
+		/// VillageLife.FoodIn)
 		/// </summary>
 		/// <param name="item">The food</param>
+		/// <param name="lastFor">How long its foods have to last, in seconds - until dawn at dusk and at night, or 0</param>
 		/// <returns>True when it does</returns>
-		public bool CanTopUpStamina(ItemDrop.ItemData item)
+		public bool CanTopUpStamina(ItemDrop.ItemData item, float lastFor = 0f)
 		{
-			return(IsStaminaFood(item) && Fits(item, TopUpShare));
+			return(IsStaminaFood(item) && Fits(item, AgainShare(lastFor, BurnTime(item))));
 		}
 
 		/// <summary>
@@ -187,24 +200,54 @@ namespace VikingVillages
 		/// <returns>True when it can</returns>
 		public bool CanEat(ItemDrop.ItemData item)
 		{
-			return(Fits(item, 0.5f));
+			return(Fits(item, EatAgainShare));
 		}
 
 		/// <summary>
 		/// Checks whether the viking eats a food to keep its foods up when it isn't wounded - a food it hasn't eaten that
-		/// fits beside the others, or one it has eaten that has nearly run out (see TopUpShare) - when it does the viking
-		/// good: raising its max health, or healing it while it's below its max health. A food that does neither is left
-		/// for the wounded
+		/// fits beside the others, or one it has eaten that has nearly run out (see TopUpShare), or that wouldn't last as
+		/// long as it has to (see AgainShare) - when it does the viking good: raising its max health, or healing it while
+		/// it's below its max health. A food that does neither is left for the wounded
 		/// </summary>
 		/// <param name="item">The food</param>
+		/// <param name="lastFor">How long its foods have to last, in seconds - until dawn at dusk and at night, or 0</param>
 		/// <returns>True when it does</returns>
-		public bool CanTopUp(ItemDrop.ItemData item)
+		public bool CanTopUp(ItemDrop.ItemData item, float lastFor = 0f)
 		{
-			if (!Fits(item, TopUpShare))
+			if (!IsFood(item) || !Fits(item, AgainShare(lastFor, BurnTime(item))))
 			{
 				return(false);
 			}
 			return(viking.GetHealth() < viking.GetMaxHealth() || RaisesMaxHealth(item));
+		}
+
+		/// <summary>
+		/// Works out the share of a food's burn time left at which a viking keeping its foods up eats it again - once
+		/// what's left of it wouldn't last as long as it has to, but never before half of it has worn off (see
+		/// EatAgainShare), and once it has nearly run out (see TopUpShare) when it needn't last any longer
+		/// </summary>
+		/// <param name="lastFor">How long the food has to last, in seconds</param>
+		/// <param name="burnTime">How long the food lasts, in seconds</param>
+		/// <returns>The share, from TopUpShare to EatAgainShare</returns>
+		internal static float AgainShare(float lastFor, float burnTime)
+		{
+			if (burnTime <= 0f)
+			{
+				return(TopUpShare);
+			}
+			return(Mathf.Clamp(lastFor / burnTime, TopUpShare, EatAgainShare));
+		}
+
+		/// <summary>
+		/// Works out how long it is until the next dawn
+		/// </summary>
+		/// <param name="dayFraction">How far through the day it is, from 0 at midnight</param>
+		/// <param name="dayLength">How long a game day is, in seconds</param>
+		/// <returns>How long, in seconds, from 0 as dawn breaks</returns>
+		internal static float SecondsToDawn(float dayFraction, float dayLength)
+		{
+			float left = DawnFraction - dayFraction;
+			return((left - Mathf.Floor(left)) * dayLength);
 		}
 
 		/// <summary>
