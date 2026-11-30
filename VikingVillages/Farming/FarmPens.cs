@@ -104,6 +104,36 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How far past a pen's diagonal the rays that tell whether a spot in it is fenced in reach, and how far above or
+		/// below its middle a spot can be and still be in it, in meters
+		/// </summary>
+		private const float EnclosureSlack = 1f;
+		private const float EnclosureRise = 2f;
+
+		/// <summary>
+		/// Works out how far the level rays that tell whether a spot is fenced in have to reach for a pen's fence to stand
+		/// in the way of every one of them, from a spot inside it - its diagonal, the farthest its fence can be from
+		/// anywhere in it - so a big pen is fenced in all the way across (see Village.FencedIn)
+		/// </summary>
+		/// <param name="pen">The pen</param>
+		/// <param name="ground">The spot, on the ground</param>
+		/// <returns>The reach in meters, or 0 when the spot isn't inside the pen's fence</returns>
+		internal static float EnclosureReach(Pen pen, Vector3 ground)
+		{
+			if (Mathf.Abs(ground.y - pen.Center.y) > EnclosureRise)
+			{
+				return(0f);
+			}
+			Vector2 half = Half(pen.Animal);
+			Vector3 local = FarmPlots.Turn(ground - pen.Center, -pen.Yaw);
+			if (Mathf.Abs(local.x) > half.x || Mathf.Abs(local.z) > half.y)
+			{
+				return(0f);
+			}
+			return(2f * half.magnitude + EnclosureSlack);
+		}
+
+		/// <summary>
 		/// Writes a village's pens for its generator's ZDO
 		/// </summary>
 		/// <param name="pens">The pens</param>

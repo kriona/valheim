@@ -132,7 +132,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// How a spot is judged fenced in, like a pen - how many level rays are cast around it at what height, how far
-		/// they reach, in meters, and how many have to hit something
+		/// they reach outside a village's pens, in meters, and how many have to hit something
 		/// </summary>
 		private const int EnclosureRays = 8;
 		private const float EnclosureHeight = 0.5f;
@@ -175,6 +175,11 @@ namespace VikingVillages
 		/// The village's houses
 		/// </summary>
 		public List<VillagePaths.House> Houses = new List<VillagePaths.House>();
+
+		/// <summary>
+		/// The village's pens, as its farm planned them (see FarmPens.Of)
+		/// </summary>
+		public List<FarmPens.Pen> Pens = new List<FarmPens.Pen>();
 
 		/// <summary>
 		/// The middle of its houses, and how far from it the farthest of its zones reaches - a circle around every part of
@@ -480,8 +485,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Reads the village's houses from its generator when they've changed, and works out its zones, and its middle and
-		/// the reach around all of them
+		/// Reads the village's houses and pens from its generator when they've changed, and works out its zones, and its
+		/// middle and the reach around all of them
 		/// </summary>
 		private void Read()
 		{
@@ -495,6 +500,7 @@ namespace VikingVillages
 			byte[] bytes = Zdo.GetByteArray(AllHousesKey) ?? farmhouses;
 			Houses = VillagePaths.ReadHouses(bytes);
 			CoreHouses = Core(VillagePaths.ReadHouses(farmhouses), Houses);
+			Pens = FarmPens.Of(Zdo);
 			// A village a player started reaches over its fire, where its anchor stands, as well as its houses - which
 			// may stand off to one side of it, or not be built yet
 			List<VillagePaths.House> reached = new List<VillagePaths.House>(Houses);
@@ -1576,7 +1582,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a spot on the ground is fenced in on nearly every side, like a pen, by casting level rays
-		/// around it at knee height
+		/// around it at knee height - reaching EnclosureReach, or inside a loaded village's pen as far as it takes to
+		/// reach its fence from anywhere in it (see PenReach), so a big pen is fenced in all the way across without open
+		/// ground among houses counting as fenced in
 		/// </summary>
 		/// <remarks>
 		/// It uses the colliders that are there, so it works as a village is generated, before it has a navmesh
@@ -1584,6 +1592,18 @@ namespace VikingVillages
 		/// <param name="ground">The spot, on the ground</param>
 		/// <returns>True when it's fenced in</returns>
 		public static bool Enclosed(Vector3 ground)
+		{
+			return(Enclosed(ground, Mathf.Max(EnclosureReach, PenReach(ground))));
+		}
+
+		/// <summary>
+		/// Checks whether a spot on the ground is fenced in on nearly every side by casting level rays around it at knee
+		/// height that reach a given distance
+		/// </summary>
+		/// <param name="ground">The spot, on the ground</param>
+		/// <param name="reach">How far the rays reach, in meters</param>
+		/// <returns>True when it's fenced in</returns>
+		private static bool Enclosed(Vector3 ground, float reach)
 		{
 			if (enclosureMask == 0)
 			{
@@ -1594,7 +1614,7 @@ namespace VikingVillages
 			for (int i = 0; i < EnclosureRays; i++)
 			{
 				Vector3 direction = Quaternion.Euler(0f, i * 360f / EnclosureRays, 0f) * Vector3.forward;
-				if (Physics.Raycast(origin, direction, EnclosureReach, enclosureMask, QueryTriggerInteraction.Ignore))
+				if (Physics.Raycast(origin, direction, reach, enclosureMask, QueryTriggerInteraction.Ignore))
 				{
 					hits++;
 				}
@@ -1604,7 +1624,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a spot on the ground is in a fenced-in area open to the sky, like a pen - fenced in on nearly
-		/// every side with nothing overhead, which tells it from the inside of a house
+		/// every side (see Enclosed) with nothing overhead, which tells it from the inside of a house
 		/// </summary>
 		/// <param name="ground">The spot, on the ground</param>
 		/// <returns>True when it's in a pen</returns>
@@ -1615,6 +1635,25 @@ namespace VikingVillages
 				return(false);
 			}
 			return(!Roofed(ground));
+		}
+
+		/// <summary>
+		/// Works out how far the rays that tell whether a spot is fenced in reach inside the pen of a loaded village the
+		/// spot is in (see FarmPens.EnclosureReach)
+		/// </summary>
+		/// <param name="ground">The spot, on the ground</param>
+		/// <returns>The reach in meters, or 0 when the spot is in no pen</returns>
+		private static float PenReach(Vector3 ground)
+		{
+			float reach = 0f;
+			foreach (Village village in Loaded())
+			{
+				foreach (FarmPens.Pen pen in village.Pens)
+				{
+					reach = Mathf.Max(reach, FarmPens.EnclosureReach(pen, ground));
+				}
+			}
+			return(reach);
 		}
 
 		/// <summary>

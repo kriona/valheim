@@ -220,5 +220,55 @@ namespace VikingVillages.Tests
 			Assert.True(big > small);
 			Assert.True(small > 0f);
 		}
+
+		/// <summary>
+		/// Checks that a spot inside a pen's fence has its fenced-in rays reach past the pen's diagonal - 12x12 meters for
+		/// lox, 8x8 for hens - so they reach the fence from anywhere in it
+		/// </summary>
+		/// <param name="animal">The pen's animal</param>
+		[Theory]
+		[InlineData("Lox")]
+		[InlineData("Hen")]
+		public void EnclosureReachSpansThePen(string animal)
+		{
+			FarmPens.Pen pen = new FarmPens.Pen { Center = new Vector3(10f, 30f, -20f), Yaw = 0f, Animal = animal };
+			Vector2 half = FarmPens.Half(animal);
+			float diagonal = 2f * half.magnitude;
+			float middle = FarmPens.EnclosureReach(pen, pen.Center);
+			float corner = FarmPens.EnclosureReach(pen, pen.Center + new Vector3(half.x - 0.1f, 0f, -half.y + 0.1f));
+			Assert.True(middle > diagonal);
+			Assert.Equal(middle, corner);
+		}
+
+		/// <summary>
+		/// Checks that a spot outside a pen's fence, or well above or below its floor, isn't in the pen, so it keeps the
+		/// usual reach
+		/// </summary>
+		/// <param name="x">How far across the pen the spot is from its middle, in meters</param>
+		/// <param name="y">How far above its middle</param>
+		/// <param name="z">How far along it</param>
+		[Theory]
+		[InlineData(6.5f, 0f, 0f)]
+		[InlineData(0f, 0f, -6.5f)]
+		[InlineData(0f, 2.5f, 0f)]
+		[InlineData(0f, -2.5f, 0f)]
+		public void EnclosureReachLeavesOutSpotsOutOfThePen(float x, float y, float z)
+		{
+			FarmPens.Pen pen = new FarmPens.Pen { Center = new Vector3(10f, 30f, -20f), Yaw = 0f, Animal = "Lox" };
+			Assert.Equal(0f, FarmPens.EnclosureReach(pen, pen.Center + new Vector3(x, y, z)));
+		}
+
+		/// <summary>
+		/// Checks that a turned pen's footprint turns with it - a spot along its turned length is in it, while the same
+		/// distance along the world's axis past its corner is out
+		/// </summary>
+		[Fact]
+		public void EnclosureReachFollowsThePensTurn()
+		{
+			FarmPens.Pen pen = new FarmPens.Pen { Center = Vector3.zero, Yaw = 45f, Animal = "Hen" };
+			Vector3 along = FarmPens.ToWorld(pen, new Vector2(0f, 3.9f));
+			Assert.True(FarmPens.EnclosureReach(pen, along) > 0f);
+			Assert.Equal(0f, FarmPens.EnclosureReach(pen, new Vector3(3.9f, 0f, 3.9f)));
+		}
 	}
 }
