@@ -83,16 +83,29 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				if (Vector3.Distance(drop.transform.position, middle) < PickupNear)
+				if (PullItem(drop, middle, dt) && PickUpDrop(view))
 				{
-					if (PickUpDrop(view))
-					{
-						TakeUpGear();
-					}
-					continue;
+					TakeUpGear();
 				}
-				drop.transform.position += Vector3.Normalize(middle - drop.transform.position) * PullSpeed * dt;
 			}
+		}
+
+		/// <summary>
+		/// Pulls an item toward a viking's middle the way Player.AutoPickup does, at PullSpeed, until it's within
+		/// PickupNear to be picked up
+		/// </summary>
+		/// <param name="drop">The item</param>
+		/// <param name="middle">The viking's middle, a meter above its feet</param>
+		/// <param name="dt">Seconds since the AI's last update</param>
+		/// <returns>True once it's within PickupNear</returns>
+		private static bool PullItem(ItemDrop drop, Vector3 middle, float dt)
+		{
+			if (Vector3.Distance(drop.transform.position, middle) < PickupNear)
+			{
+				return(true);
+			}
+			drop.transform.position += Vector3.Normalize(middle - drop.transform.position) * PullSpeed * dt;
+			return(false);
 		}
 
 		/// <summary>
@@ -840,11 +853,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks up an item from a hunter's kill, as much of it as the viking has room for
+		/// Picks up an item from a hunter's kill, or one pulled in the way a player's autopickup pulls it, whether or not
+		/// it has come to rest - as much of it as the viking has room for
 		/// </summary>
 		/// <param name="view">The item</param>
+		/// <param name="countAs">The test log total it's counted in</param>
 		/// <returns>False when it was gone or there was no room</returns>
-		private bool PickUpDrop(ZNetView view)
+		private bool PickUpDrop(ZNetView view, string countAs = "Looted from kills")
 		{
 			if (view == null || !IsKillDrop(view))
 			{
@@ -871,7 +886,7 @@ namespace VikingVillages
 			{
 				drop.SetStack(stack - taken);
 			}
-			TestLog.Count("Looted from kills", TestLog.ItemName(item), taken);
+			TestLog.Count(countAs, TestLog.ItemName(item), taken);
 			return(true);
 		}
 	}

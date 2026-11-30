@@ -27,6 +27,11 @@ namespace VikingVillages
 			private Vector3 dumpSpot;
 
 			/// <summary>
+			/// Whether the viking pulls in the loot it couldn't walk up to, the way a player's autopickup does (see Pull)
+			/// </summary>
+			private bool pulling;
+
+			/// <summary>
 			/// How near the viking has to get to the loot to pick it up, in meters (see ReachFromStand)
 			/// </summary>
 			private float reach;
@@ -101,17 +106,20 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Walks to the loot and picks it up, while a chest still has room for it - checked every RoomCheckInterval
-			/// on the way and again once it's there - then goes for the next lying near it
+			/// on the way and again once it's there - then goes for the next lying near it. When its walk there gets
+			/// stuck within GrabRange of it, it pulls it in instead (see Pull)
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True when it's gone, there's no room for it, or there's no way to it, and it carries nothing to
 			/// put away</returns>
 			private bool PickUp(float dt)
 			{
-				if (loot == null || !IsLoot(loot))
+				// Loot being pulled in is on the move, so it isn't at rest the way loot lying about is (see IsLoot)
+				if (loot == null || (pulling ? !IsKillDrop(loot) : !IsLoot(loot)))
 				{
 					Release();
 					loot = null;
+					pulling = false;
 					return(life.CarriedLoot() == null);
 				}
 				if (actAt >= 0f)
@@ -144,8 +152,13 @@ namespace VikingVillages
 					{
 						Release();
 						loot = null;
+						pulling = false;
 						return(life.CarriedLoot() == null);
 					}
+				}
+				if (pulling)
+				{
+					return(Pull(dt));
 				}
 				if (!reached)
 				{
@@ -153,6 +166,17 @@ namespace VikingVillages
 					if (life.moveFailed)
 					{
 						life.moveFailed = false;
+						if (InPullRange())
+						{
+							pulling = true;
+							life.ai.StopMoving();
+							RequestItem(loot);
+							if (TestLog.On || Player.m_debugMode)
+							{
+								Plugin.Log.LogInfo("Loot: " + TestLog.Name(life.humanoid, "F1") + " (" + Describe() + ") pulls in " + Utils.GetPrefabName(loot.gameObject) + " at " + loot.transform.position.ToString("F1") + " the way a player's autopickup does - it got no nearer on its way there, " + Vector3.Distance(loot.transform.position, life.transform.position + Vector3.up).ToString("F1") + "m from its middle");
+							}
+							return(false);
+						}
 						life.DebugAvoid(loot, "it got no nearer on its way there, " + Utils.DistanceXZ(loot.transform.position, life.transform.position).ToString("F1") + "m from it");
 						life.Avoid(loot);
 						Release();
@@ -166,6 +190,57 @@ namespace VikingVillages
 				RequestItem(loot);
 				actAt = Time.time + ReachTime;
 				return(false);
+			}
+
+			/// <summary>
+			/// Checks whether the loot lies within GrabRange of the viking's middle, a meter above its feet, as the reach of
+			/// a player's autopickup is measured, and isn't stuck in tar
+			/// </summary>
+			/// <returns>True when it does</returns>
+			private bool InPullRange()
+			{
+				ItemDrop drop = loot.GetComponent<ItemDrop>();
+				return(drop != null && !drop.InTar() && Vector3.Distance(drop.transform.position, life.transform.position + Vector3.up) <= GrabRange);
+			}
+
+			/// <summary>
+			/// Pulls in the loot the viking couldn't walk up to, the way Player.AutoPickup does (see PullItem), standing
+			/// where it got to, and picks it up once it's there - asking another game that owns it to hand it over first -
+			/// then goes for the next lying near it. It's left alone when it ends up out of reach
+			/// </summary>
+			/// <param name="dt">Seconds since the AI's last update</param>
+			/// <returns>True when it's gone, or out of reach, and it carries nothing to put away</returns>
+			private bool Pull(float dt)
+			{
+				if (!InPullRange())
+				{
+					life.DebugAvoid(loot, "it got out of reach as it was pulled in, " + Vector3.Distance(loot.transform.position, life.transform.position + Vector3.up).ToString("F1") + "m from its middle");
+					life.Avoid(loot);
+					Release();
+					loot = null;
+					pulling = false;
+					return(life.CarriedLoot() == null);
+				}
+				if (!OwnItem(loot))
+				{
+					RequestItem(loot);
+					return(false);
+				}
+				life.ai.StopMoving();
+				life.Face(loot.transform.position);
+				if (!PullItem(loot.GetComponent<ItemDrop>(), life.transform.position + Vector3.up, dt))
+				{
+					return(false);
+				}
+				if (life.PickUpDrop(loot, "Looted"))
+				{
+					life.TakeUpGear();
+				}
+				Release();
+				loot = null;
+				pulling = false;
+				PickNext();
+				return(loot == null && life.CarriedLoot() == null);
 			}
 
 			/// <summary>
