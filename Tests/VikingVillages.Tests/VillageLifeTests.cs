@@ -99,6 +99,42 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a chest whose unfinished stacks take all of an item ranks first, then one with a stack to top up,
+		/// one holding some and any that takes all of it, then those taking only part of it in the same order, and one
+		/// taking none of it not at all
+		/// </summary>
+		/// <param name="room">How many the chest takes</param>
+		/// <param name="stackRoom">How many more its unfinished stacks take</param>
+		/// <param name="holdsItem">Whether it holds some</param>
+		/// <param name="expected">The rank</param>
+		[Theory]
+		[InlineData(100, 100, true, 0)]
+		[InlineData(140, 40, true, 1)]
+		[InlineData(100, 0, true, 2)]
+		[InlineData(100, 0, false, 3)]
+		[InlineData(40, 40, true, 5)]
+		[InlineData(40, 0, true, 6)]
+		[InlineData(40, 0, false, 7)]
+		[InlineData(0, 0, true, -1)]
+		public void RanksChestsForPuttingIn(int room, int stackRoom, bool holdsItem, int expected)
+		{
+			Assert.Equal(expected, VillageLife.ChestRankFor(room, stackRoom, holdsItem, 100));
+		}
+
+		/// <summary>
+		/// Checks that a chest taking all of an item always ranks before one taking only part of it, and that nothing
+		/// to put in ranks nowhere
+		/// </summary>
+		[Fact]
+		public void RanksWholeBeforePart()
+		{
+			int worstWhole = VillageLife.ChestRankFor(100, 0, false, 100);
+			int bestPart = VillageLife.ChestRankFor(99, 99, true, 100);
+			Assert.True(worstWhole < bestPart);
+			Assert.Equal(-1, VillageLife.ChestRankFor(50, 0, false, 0));
+		}
+
+		/// <summary>
 		/// Checks that a chest's slots free for loot are its empty ones less those kept for wood and food, never less
 		/// than none
 		/// </summary>

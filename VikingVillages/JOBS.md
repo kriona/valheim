@@ -409,7 +409,7 @@ In freezing weather, unless their gear resists frost, they sit in the warmth of 
 
 ### Put Away Loot
 
-Loot they carry goes to the chest that takes it best - one whose part-stacks take all of it, then one with a part-stack, then one that has some, then the nearest. With no chest with room:
+Loot they carry goes to the chest that takes it best - one whose part-stacks take all of it, then one with a part-stack, then one that has some, then the nearest. With no chest taking all of it, as much as fits goes in the chest that takes part of it best, the same way - topping up a part-stack first - and the rest goes on to the next. With no chest with room for any more of it:
 
 - Wood or food is put down where they stand
 - Arrows or bolts go to the village's Vikings whose bow or crossbow shoots them, as spares - the Viking carrying them first, then those with the least ammo for their bow - each carrying up to 3 full stacks of their bow's ammo in all, as far as their pack and the weight they can carry go, and readying their best. Only what's left over once every one of them has 3 stacks is carried out of the village, as below
@@ -421,7 +421,7 @@ Loot comes ahead of cooking, so it doesn't lie about while the cooks are busy. D
 
 ### Pick Up Loot
 
-An item that's come to rest within 10 meters past the village's edge - and lain there 2 seconds, or 30 for one a player dropped - is picked up when a chest has room for it, or it's something the Vikings don't use and they can carry it out. Arrows and bolts that dropped where they landed are picked up too, and put away for the village's archers - not fish, food set out as a piece, or what a Viking dropped outside. They take as much as they can carry, then the next within 15 meters, then put it away.
+An item that's come to rest within 10 meters past the village's edge - and lain there 2 seconds, or 30 for one a player dropped - is picked up when a chest has room for any of it, or it's something the Vikings don't use and they can carry it out. Arrows and bolts that dropped where they landed are picked up too, and put away for the village's archers - not fish, food set out as a piece, or what a Viking dropped outside. They take as much as they can carry, then the next within 15 meters, then put it away.
 
 When they can't get any nearer to an item they're after - up on a roof, behind a fence or tucked in a corner - and it's within 2 meters of them, they pull it in the way your autopickup does and take it once it reaches them. One further off they leave alone for a while and try the next.
 

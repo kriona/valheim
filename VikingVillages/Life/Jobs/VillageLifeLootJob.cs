@@ -251,13 +251,14 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Walks to the nearest chest with room for what it carries, opens it and puts it in - leaving a chest it
-			/// can't get to alone and trying another. Ammo no chest takes goes to the village's archers whose bows shoot
-			/// it, as spares (see GiveSpareAmmo). Something the vikings don't use that no chest takes - because the
-			/// chests hold enough of it, or have no slot left for it (see NoChestWhy) - it carries out of the village and
-			/// drops on the village's pile there instead (see FindDumpSpot), holding on to it while there's nowhere to
-			/// drop it, for DumpGiveUpTime seconds before it puts it down where it stands - and wood or food no chest has
-			/// room for it puts down where it stands
+			/// Walks to the best chest for what it carries (see FindChestFor), opens it and puts in as much as it takes,
+			/// going on to the next chest with the rest - leaving a chest it can't get to alone and trying another. Once no
+			/// chest takes any more of it, ammo goes to the village's archers whose bows shoot it, as spares (see
+			/// GiveSpareAmmo). Something the vikings don't use that no chest takes - because the chests hold enough of
+			/// it, or have no slot left for it (see NoChestWhy) - it carries out of the village and drops on the
+			/// village's pile there instead (see FindDumpSpot), holding on to it while there's nowhere to drop it, for
+			/// DumpGiveUpTime seconds before it puts it down where it stands - and wood or food no chest has room for it
+			/// puts down where it stands
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <param name="carried">The loot it carries</param>
@@ -271,10 +272,15 @@ namespace VikingVillages
 				if (chest == null || !life.Usable(chest) || Time.time >= nextRoomCheck)
 				{
 					nextRoomCheck = Time.time + RoomCheckInterval;
+					// A chest that takes only part of it stays the one it's at while it's still the best there is
 					if (chest == null || !life.Usable(chest) || !HasRoom(chest, carried, life.UsableChests()))
 					{
-						chest = life.FindChestFor(carried);
-						actAt = -1f;
+						Container found = life.FindChestFor(carried);
+						if (found != chest)
+						{
+							chest = found;
+							actAt = -1f;
+						}
 					}
 					if (chest == null)
 					{
@@ -318,7 +324,8 @@ namespace VikingVillages
 					actAt = -1f;
 					if (life.PutLoot(chest, carried))
 					{
-						// The rest it carries goes in the same chest when it fits
+						// What it still carries - the rest of a stack the chest took part of, or more loot - goes in the
+						// same chest when that takes all of it, or else in the best chest for it
 						nextRoomCheck = 0f;
 						return(life.CarriedLoot() == null);
 					}

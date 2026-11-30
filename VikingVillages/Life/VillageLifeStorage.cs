@@ -277,17 +277,69 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the chest to put an item in, among the village's chests the viking may use that have room for all of it
-		/// - the nearest whose unfinished stacks of the item take all of it, so no slot is used, or else the nearest with
-		/// an unfinished stack of it to fill before the rest goes in a slot beside it, or else the nearest that already
-		/// holds some, keeping the item together, or else the nearest at all
+		/// Finds the chest to put an item in, among the village's chests the viking may use - the nearest of those ranked
+		/// first (see ChestRankFor), so a chest that takes all of it comes before one that takes part, and a part goes to
+		/// top up an unfinished stack of it first
 		/// </summary>
 		/// <param name="item">The item</param>
-		/// <returns>The chest, or null when none has room</returns>
+		/// <returns>The chest, or null when none has room for any of it</returns>
 		private Container FindChestFor(ItemDrop.ItemData item)
 		{
 			List<Container> chests = UsableChests();
-			return(NearestStacking(chests.FindAll((Container chest) => HasRoom(chest, item, chests)), item, item.m_stack));
+			Container best = null;
+			int bestRank = int.MaxValue;
+			float bestDistance = float.MaxValue;
+			foreach (Container chest in chests)
+			{
+				bool holdsItem = chest.GetInventory().GetAllItems().Exists((ItemDrop.ItemData stored) => SameStack(stored, item));
+				int rank = ChestRankFor(ChestRoom(chest, item, chests), StackRoom(chest, item), holdsItem, item.m_stack);
+				if (rank < 0)
+				{
+					continue;
+				}
+				float distance = Vector3.Distance(chest.transform.position, transform.position);
+				if (rank < bestRank || (rank == bestRank && distance < bestDistance))
+				{
+					best = chest;
+					bestRank = rank;
+					bestDistance = distance;
+				}
+			}
+			return(best);
+		}
+
+		/// <summary>
+		/// Ranks a chest for putting in an amount of an item, the lowest first - one whose unfinished stacks of the item
+		/// take all of it, so no slot is used, then one with an unfinished stack of it to fill before the rest goes in a
+		/// slot beside it, then one that already holds some, keeping the item together, then any that takes all of it -
+		/// and after all of those, one that takes only part of it, ranked the same way, so the part tops up an unfinished
+		/// stack first
+		/// </summary>
+		/// <param name="room">How many of the item the chest takes (see ChestRoom)</param>
+		/// <param name="stackRoom">How many more its unfinished stacks of the item take</param>
+		/// <param name="holdsItem">Whether it holds any of the item</param>
+		/// <param name="amount">How many of the item go in</param>
+		/// <returns>The rank, from 0, or -1 when the chest takes none of it</returns>
+		internal static int ChestRankFor(int room, int stackRoom, bool holdsItem, int amount)
+		{
+			if (room <= 0 || amount <= 0)
+			{
+				return(-1);
+			}
+			int rank = 3;
+			if (stackRoom >= amount)
+			{
+				rank = 0;
+			}
+			else if (stackRoom > 0)
+			{
+				rank = 1;
+			}
+			else if (holdsItem)
+			{
+				rank = 2;
+			}
+			return((room >= amount) ? rank : rank + 4);
 		}
 
 		/// <summary>
@@ -360,8 +412,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a viking wants an item lying around the village - when a chest has room for it, or it's
-		/// something the vikings don't use, which it drops outside the village when no chest takes it and it may leave
+		/// Checks whether a viking wants an item lying around the village - when a chest has room for any of it, since
+		/// it puts in as much as fits (see PutLoot), or it's something the vikings don't use, which it drops outside the
+		/// village when no chest takes it and it may leave
 		/// </summary>
 		/// <param name="item">The item</param>
 		/// <param name="chests">The village's chests the viking may use</param>
@@ -369,7 +422,7 @@ namespace VikingVillages
 		/// <returns>True when it wants it</returns>
 		private static bool WantsLoot(ItemDrop.ItemData item, List<Container> chests, bool mayLeave)
 		{
-			return(chests.Exists((Container chest) => HasRoom(chest, item, chests)) || (mayLeave && KindOf(item) == StoreKind.Other));
+			return(chests.Exists((Container chest) => ChestRoom(chest, item, chests) > 0) || (mayLeave && KindOf(item) == StoreKind.Other));
 		}
 
 		/// <summary>
@@ -715,11 +768,12 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Puts the loot the viking carries in a chest it has reached, when the chest still has room for all of it
+		/// Puts the loot the viking carries in a chest it has reached, as much of it as the chest still takes, the rest
+		/// left carried for another chest
 		/// </summary>
 		/// <param name="chest">The chest</param>
 		/// <param name="loot">The loot, in the viking's inventory</param>
-		/// <returns>True when it put it in</returns>
+		/// <returns>True when it put any of it in</returns>
 		private bool PutLoot(Container chest, ItemDrop.ItemData loot)
 		{
 			if (!OpenChest(chest))
@@ -727,19 +781,21 @@ namespace VikingVillages
 				return(false);
 			}
 			Inventory store = chest.GetInventory();
-			if (!HasRoom(chest, loot, UsableChests()))
+			int amount = Mathf.Min(loot.m_stack, ChestRoom(chest, loot, UsableChests()));
+			if (amount <= 0)
 			{
 				return(false);
 			}
 			ItemDrop.ItemData item = loot.Clone();
 			item.m_customData.Remove(VikingItems.CarryKey);
 			item.m_equipped = false;
+			item.m_stack = amount;
 			if (!store.AddItem(item))
 			{
 				return(false);
 			}
-			TestLog.Count(LoggedCraftLeftover(loot) ? "Put back after crafting" : "Put in chests", TestLog.ItemName(item), item.m_stack);
-			humanoid.GetInventory().RemoveItem(loot);
+			TestLog.Count(LoggedCraftLeftover(loot) ? "Put back after crafting" : "Put in chests", TestLog.ItemName(item), amount);
+			humanoid.GetInventory().RemoveItem(loot, amount);
 			chest.m_closeEffects.Create(chest.transform.position, chest.transform.rotation);
 			return(true);
 		}
