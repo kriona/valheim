@@ -11,7 +11,7 @@ namespace TorchChores.Config
 {
 	/// <summary>
 	/// The mod's config file - whether the mod is on (see ModSwitch), the fuel chest key, the interval, the range and whether filling shows a message and plays
-	/// its effects, then one "Prefab = true/false ## Name" line for each kind of fire that takes fuel, saying whether
+	/// its effects, then one "Prefab = true/false ## Name" line for each kind of fire or oven that takes fuel, saying whether
 	/// fuel chests fill it
 	/// </summary>
 	/// <remarks>
@@ -56,7 +56,7 @@ namespace TorchChores.Config
 		{
 			"",
 			"## Each fire line is: Prefab = true/false ## Name in game",
-			"## true lets fuel chests fill that kind of fire, and false leaves it alone",
+			"## true lets fuel chests fill that kind of fire or oven, and false leaves it alone",
 			"",
 		};
 
@@ -356,23 +356,23 @@ namespace TorchChores.Config
 		}
 
 		/// <summary>
-		/// The name in game of the fire on a prefab, when it's a fire that takes fuel
+		/// The name in game of the fire or oven on a prefab, when it's one that takes fuel
 		/// </summary>
 		/// <param name="prefab">A prefab from the scene</param>
-		/// <returns>The name, or null when the prefab has no fire that takes fuel</returns>
+		/// <returns>The name, or null when the prefab has no fire or oven that takes fuel</returns>
 		private static string GetFireName(GameObject prefab)
 		{
 			if (prefab == null)
 			{
 				return(null);
 			}
-			Fireplace fire = prefab.GetComponentInChildren<Fireplace>(true);
-			if (fire == null || !Fuel.Refuel.TakesFuel(fire))
+			MonoBehaviour fire = Fuel.Burners.Find(prefab);
+			if (fire == null)
 			{
 				return(null);
 			}
 			Piece piece = prefab.GetComponent<Piece>();
-			string token = ((piece != null) ? piece.m_name : fire.m_name);
+			string token = ((piece != null) ? piece.m_name : Fuel.Burners.Name(fire));
 			return(ConfigText.Clean((Localization.instance != null) ? Localization.instance.Localize(token) : token));
 		}
 

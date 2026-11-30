@@ -44,6 +44,27 @@ namespace TorchChores.Fuel
 	}
 
 	/// <summary>
+	/// Keeps track of each cooking station as it loads, so the ovens among them that burn fuel can be filled without
+	/// searching the scene
+	/// </summary>
+	[HarmonyPatch(typeof(CookingStation), nameof(CookingStation.Awake))]
+	[KeepPatched]
+	public static class CookingStationAwakePatch
+	{
+		/// <summary>
+		/// Adds a cooking station that burns fuel and has a ZDO to the loaded fires
+		/// </summary>
+		/// <param name="__instance">The cooking station waking up</param>
+		private static void Postfix(CookingStation __instance)
+		{
+			if (__instance.m_useFuel && __instance.m_nview != null && __instance.m_nview.GetZDO() != null)
+			{
+				Refuel.Fires.Add(__instance);
+			}
+		}
+	}
+
+	/// <summary>
 	/// Shows whether a chest is a fuel chest, and the key that changes it, in the chest's hover text
 	/// </summary>
 	[HarmonyPatch(typeof(Container), nameof(Container.GetHoverText))]
