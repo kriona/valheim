@@ -10,8 +10,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Putting loot away - by day, or at any hour to clear up after a fight - picking up an item lying around the
 		/// village, when one of its chests has room for it, and carrying it to the nearest chest with room, or putting
-		/// away what it already carries - and carrying what the vikings don't use out of the village when the chests hold
-		/// enough of it
+		/// away what it already carries - and carrying what the vikings don't use out of the village when no chest takes
+		/// it
 		/// </summary>
 		private class LootJob : Job
 		{
@@ -25,6 +25,13 @@ namespace VikingVillages
 			private float nextRoomCheck;
 			private bool dumping;
 			private Vector3 dumpSpot;
+
+			/// <summary>
+			/// Why no chest takes what the viking is carrying out of the village, and the chests' description for the log,
+			/// as they were when it set out (see NoChestWhy)
+			/// </summary>
+			private string dumpWhy;
+			private string dumpDetail;
 
 			/// <summary>
 			/// Whether the viking pulls in the loot it couldn't walk up to, the way a player's autopickup does (see Pull)
@@ -42,9 +49,9 @@ namespace VikingVillages
 			/// <param name="owner">The viking's life</param>
 			/// <param name="target">The loot to pick up, or null to put away what it carries</param>
 			/// <param name="fight">True for clearing up after a fight, which goes on through dusk and night</param>
-			/// <param name="outside">True when the loot was picked as something the chests hold enough of to carry out of
-			/// the village, as what an enemy dropped is, so it's still wanted once the viking gets to it, whether or not
-			/// it may leave the village then</param>
+			/// <param name="outside">True when the loot was picked as something no chest takes to carry out of the
+			/// village, as what an enemy dropped is, so it's still wanted once the viking gets to it, whether or not it may
+			/// leave the village then</param>
 			/// <param name="cook">True to leave raw food it carries for a cooking station with room by day (see
 			/// FindWork), false when no cooking work could be had for it, so the job doesn't end only to be picked
 			/// again</param>
@@ -246,10 +253,11 @@ namespace VikingVillages
 			/// <summary>
 			/// Walks to the nearest chest with room for what it carries, opens it and puts it in - leaving a chest it
 			/// can't get to alone and trying another. Ammo no chest takes goes to the village's archers whose bows shoot
-			/// it, as spares (see GiveSpareAmmo). Something the vikings don't use that no chest takes, because the
-			/// chests hold enough of it, it carries out of the village and drops on the village's pile there instead (see
-			/// FindDumpSpot) - holding on to it while there's nowhere to drop it, for DumpGiveUpTime seconds before it
-			/// puts it down where it stands - and anything else no chest has room for it puts down where it stands
+			/// it, as spares (see GiveSpareAmmo). Something the vikings don't use that no chest takes - because the
+			/// chests hold enough of it, or have no slot left for it (see NoChestWhy) - it carries out of the village and
+			/// drops on the village's pile there instead (see FindDumpSpot), holding on to it while there's nowhere to
+			/// drop it, for DumpGiveUpTime seconds before it puts it down where it stands - and wood or food no chest has
+			/// room for it puts down where it stands
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <param name="carried">The loot it carries</param>
@@ -286,11 +294,12 @@ namespace VikingVillages
 							life.dumpAgainAt = Time.time + DumpRetryTime;
 							return(true);
 						}
+						dumpWhy = life.NoChestWhy(carried, out dumpDetail);
 						if (!life.FindDumpSpot(out dumpSpot))
 						{
 							if (!life.DumpLater())
 							{
-								life.PutDownLoot(true, "the chests hold enough of it, and there's been nowhere outside the village to drop it for " + DumpGiveUpTime.ToString("F0") + "s");
+								life.PutDownLoot(true, dumpWhy, dumpDetail + ", and there's been nowhere outside the village to drop it for " + DumpGiveUpTime.ToString("F0") + "s");
 							}
 							return(true);
 						}
@@ -347,8 +356,8 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Walks out of the village to where it drops what the chests hold enough of, and drops it there, marked so no
-			/// viking stores it again - dropping it where it got to when it can't get there
+			/// Walks out of the village to where it drops what no chest takes, and drops it there, marked so no viking
+			/// stores it again - dropping it where it got to when it can't get there
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once it's dropped it and carries nothing else to put away</returns>
@@ -361,15 +370,15 @@ namespace VikingVillages
 				life.moveFailed = false;
 				life.ai.StopMoving();
 				VikingPoses.Interact(life.humanoid);
-				life.PutDownLoot(true, "the chests hold enough of it");
+				life.PutDownLoot(true, dumpWhy, dumpDetail);
 				dumping = false;
 				chest = null;
 				return(life.CarriedLoot() == null);
 			}
 
 			/// <summary>
-			/// Checks whether the loot the viking is after lies outside the village, or it's taking what the chests hold
-			/// enough of out of the village
+			/// Checks whether the loot the viking is after lies outside the village, or it's taking what no chest takes
+			/// out of the village
 			/// </summary>
 			/// <returns>True when it does</returns>
 			public override bool Outing()

@@ -361,8 +361,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a viking wants an item lying around the village - when a chest has room for it, or it's
-		/// something the vikings don't use, which it drops outside the village when the chests hold enough of it and it
-		/// may leave
+		/// something the vikings don't use, which it drops outside the village when no chest takes it and it may leave
 		/// </summary>
 		/// <param name="item">The item</param>
 		/// <param name="chests">The village's chests the viking may use</param>
@@ -485,8 +484,7 @@ namespace VikingVillages
 		/// <returns>How many fit, never less than none</returns>
 		internal static int ChestRoomFor(StoreKind kind, int slots, int used, int woodSlots, bool holdsFood, bool holdsItem, int villageStacks, int stacksKept, int stackRoom, int maxStack)
 		{
-			int reserved = ((kind != StoreKind.Wood && woodSlots == 0) ? 1 : 0) + ((kind != StoreKind.Food && !holdsFood) ? 1 : 0);
-			int newSlots = slots - used - reserved;
+			int newSlots = slots - used - ReservedSlots(kind, woodSlots, holdsFood);
 			if (kind == StoreKind.Wood)
 			{
 				newSlots = Mathf.Min(newSlots, Mathf.FloorToInt(slots * ChestWoodShare) - woodSlots);
@@ -497,6 +495,100 @@ namespace VikingVillages
 				newSlots = (enough ? 0 : Mathf.Min(newSlots, 1));
 			}
 			return(stackRoom + Mathf.Max(0, newSlots) * maxStack);
+		}
+
+		/// <summary>
+		/// Works out how many of a chest's empty slots are kept from an item - one for wood until the chest holds some
+		/// wood and one for food until it holds some food, so loot never crowds out what the vikings gather - none of
+		/// them kept from the kind they're kept for
+		/// </summary>
+		/// <param name="kind">What kind of thing the item is</param>
+		/// <param name="woodSlots">How many of the chest's slots hold wood</param>
+		/// <param name="holdsFood">Whether the chest holds any food</param>
+		/// <returns>How many slots, from none to two</returns>
+		internal static int ReservedSlots(StoreKind kind, int woodSlots, bool holdsFood)
+		{
+			return(((kind != StoreKind.Wood && woodSlots == 0) ? 1 : 0) + ((kind != StoreKind.Food && !holdsFood) ? 1 : 0));
+		}
+
+		/// <summary>
+		/// Counts a chest's empty slots that loot of the kind the vikings don't use may go in - those not kept for wood
+		/// or food (see ReservedSlots)
+		/// </summary>
+		/// <param name="chest">The chest</param>
+		/// <returns>How many slots</returns>
+		private static int LootSlotsFree(Container chest)
+		{
+			Inventory store = chest.GetInventory();
+			int woodSlots = 0;
+			bool holdsFood = false;
+			foreach (ItemDrop.ItemData stored in store.GetAllItems())
+			{
+				StoreKind storedKind = KindOf(stored);
+				if (storedKind == StoreKind.Wood)
+				{
+					woodSlots++;
+				}
+				else if (storedKind == StoreKind.Food)
+				{
+					holdsFood = true;
+				}
+			}
+			return(LootSlotsFreeFor(store.m_width * store.m_height, store.m_inventory.Count, woodSlots, holdsFood));
+		}
+
+		/// <summary>
+		/// Works out how many of a chest's empty slots loot of the kind the vikings don't use may go in, from what the
+		/// chest holds - its empty slots less those kept for wood and food (see ReservedSlots)
+		/// </summary>
+		/// <param name="slots">How many slots the chest has</param>
+		/// <param name="used">How many of its slots hold something</param>
+		/// <param name="woodSlots">How many of its slots hold wood</param>
+		/// <param name="holdsFood">Whether it holds any food</param>
+		/// <returns>How many slots, never less than none</returns>
+		internal static int LootSlotsFreeFor(int slots, int used, int woodSlots, bool holdsFood)
+		{
+			return(Mathf.Max(0, slots - used - ReservedSlots(StoreKind.Other, woodSlots, holdsFood)));
+		}
+
+		/// <summary>
+		/// Why no chest takes something the vikings don't use, when the village keeps as many stacks of it as it does
+		/// (see KeptStacks), and when no chest has a slot left for it
+		/// </summary>
+		internal const string HoldEnoughWhy = "the chests hold enough of it";
+		internal const string NoRoomWhy = "no chest has room for it";
+
+		/// <summary>
+		/// Works out why no chest the viking may use takes all of something the vikings don't use (see NoChestWhyFor),
+		/// and describes the chests for the log - how many of the village's it may use, and how many of their slots are
+		/// free for loot
+		/// </summary>
+		/// <param name="item">The item</param>
+		/// <param name="detail">Set to the chests' description, starting " - "</param>
+		/// <returns>HoldEnoughWhy or NoRoomWhy</returns>
+		private string NoChestWhy(ItemDrop.ItemData item, out string detail)
+		{
+			List<Container> usable = UsableChests();
+			int free = 0;
+			foreach (Container chest in usable)
+			{
+				free += LootSlotsFree(chest);
+			}
+			detail = " - " + usable.Count + " of the village's " + VillageChests(village).Count + " chests usable, " + free + " slots free for loot";
+			return(NoChestWhyFor(StacksIn(item, usable), KeptStacks(item)));
+		}
+
+		/// <summary>
+		/// Works out why no chest takes all of something the vikings don't use - the chests hold enough of it once they
+		/// hold as many stacks of it as the village keeps, when no chest takes a new stack of it, and otherwise no chest
+		/// has a slot left for it. Gear, kept while the chests have room, only ever has no room
+		/// </summary>
+		/// <param name="villageStacks">How many stacks of it the chests the viking may use hold</param>
+		/// <param name="stacksKept">How many stacks of it the village keeps (see KeptStacks)</param>
+		/// <returns>HoldEnoughWhy or NoRoomWhy</returns>
+		internal static string NoChestWhyFor(int villageStacks, int stacksKept)
+		{
+			return((villageStacks >= stacksKept) ? HoldEnoughWhy : NoRoomWhy);
 		}
 
 		/// <summary>
@@ -654,11 +746,12 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Puts the loot the viking carries down on the ground in front of it - when there's no chest it can put it in,
-		/// or where it drops what the chests hold enough of, marked so no viking stores it again
+		/// or where it drops what no chest takes, marked so no viking stores it again
 		/// </summary>
 		/// <param name="discard">True to mark it as not to be stored</param>
-		/// <param name="reason">Why it's put down, for the log</param>
-		private void PutDownLoot(bool discard, string reason)
+		/// <param name="why">Why it's put down, for the log, and for the totals of what's dropped outside</param>
+		/// <param name="detail">More about why, for the log only</param>
+		private void PutDownLoot(bool discard, string why, string detail = "")
 		{
 			ItemDrop.ItemData loot = CarriedLoot();
 			if (loot == null)
@@ -667,8 +760,15 @@ namespace VikingVillages
 			}
 			humanoid.GetInventory().RemoveItem(loot);
 			loot.m_customData.Remove(VikingItems.CarryKey);
-			TestLog.Count(discard ? "Dropped outside, as the chests hold enough" : "Put down, with no chest for it", TestLog.ItemName(loot), loot.m_stack);
-			Plugin.Log.LogInfo(LogName() + " put down " + ((loot.m_stack > 1) ? loot.m_stack + " " : "") + Localization.instance.Localize(loot.m_shared.m_name) + " " + (village.Contains(transform.position) ? "in" : "outside") + " the village - " + reason);
+			if (discard)
+			{
+				TestLog.Count("Dropped outside, by why", why + " - " + TestLog.ItemName(loot), loot.m_stack);
+			}
+			else
+			{
+				TestLog.Count("Put down, with no chest for it", TestLog.ItemName(loot), loot.m_stack);
+			}
+			Plugin.Log.LogInfo(LogName() + " put down " + ((loot.m_stack > 1) ? loot.m_stack + " " : "") + Localization.instance.Localize(loot.m_shared.m_name) + " " + (village.Contains(transform.position) ? "in" : "outside") + " the village - " + why + detail);
 			ItemDrop dropped = ItemDrop.DropItem(loot, loot.m_stack, transform.position + transform.forward * 0.6f + Vector3.up * 0.5f, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
 			if (discard && dropped != null && dropped.m_nview != null && dropped.m_nview.IsValid())
 			{
@@ -677,7 +777,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds where to drop an item the chests hold enough of - beside what the village's vikings dropped outside it
+		/// Finds where to drop something the vikings don't use that no chest takes - beside what the village's vikings dropped outside it
 		/// before while any of it is still there (see FindDumpPile), so it all lies in one pile; or else outside the
 		/// village, in the direction the viking is from its middle where it can - on ground a viking can stand on, away
 		/// from enemies and far enough from every player's base that the item despawns as usual
@@ -729,7 +829,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the pile of what the village's vikings dropped outside it because the chests hold enough of it - the
+		/// Finds the pile of what the village's vikings dropped outside it because no chest takes it - the
 		/// dropped item nearest the village's middle that's still lying outside every player's base, within DumpReach of
 		/// the village's edge give or take DumpPileSlack - so every viking of the village drops on the same pile
 		/// </summary>
@@ -761,7 +861,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Notes the viking finding nowhere outside the village to drop an item the chests hold enough of, so it holds
+		/// Notes the viking finding nowhere outside the village to drop an item no chest takes, so it holds
 		/// on to it and tries again in DumpRetryTime seconds - for DumpGiveUpTime seconds in all
 		/// </summary>
 		/// <returns>True while it keeps trying, false once it has tried for long enough</returns>

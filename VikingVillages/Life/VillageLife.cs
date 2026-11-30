@@ -511,13 +511,12 @@ namespace VikingVillages
 		private const int TrophyStacks = 1;
 
 		/// <summary>
-		/// On an item a viking dropped outside the village because the chests hold enough of it, that no viking stores
-		/// it again
+		/// On an item a viking dropped outside the village because no chest takes it, that no viking stores it again
 		/// </summary>
 		private static readonly int DiscardKey = "kriona.VikingVillages.vikingDiscard".GetStableHashCode();
 
 		/// <summary>
-		/// Where a viking drops an item the chests hold enough of - how far past the village's edge it looks, how far
+		/// Where a viking drops an item no chest takes - how far past the village's edge it looks, how far
 		/// from a player's base it keeps, so the item despawns as usual, in meters, how many directions it tries, how
 		/// long it holds on to the item before trying again when it may not leave the village or finds nowhere to drop
 		/// it, and how long it keeps trying before it puts it down where it stands, in seconds
@@ -1517,7 +1516,7 @@ namespace VikingVillages
 		private float eatAgainAt;
 
 		/// <summary>
-		/// Until when the viking holds on to an item the chests hold enough of, when it may not leave the village to drop
+		/// Until when the viking holds on to an item no chest takes, when it may not leave the village to drop
 		/// it outside or found nowhere to drop it, and since when it has found nowhere, or a negative number while it
 		/// hasn't
 		/// </summary>

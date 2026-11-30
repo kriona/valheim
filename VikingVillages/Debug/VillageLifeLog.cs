@@ -1049,6 +1049,76 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How many kinds of item the snapshot names among what takes the most slots in a village's chests
+		/// </summary>
+		private const int ChestKindsNamed = 10;
+
+		/// <summary>
+		/// Describes a village's chests for the snapshot - how many there are, how many are out of reach lately and how
+		/// many one of its vikings loaded here may use, their slots used, empty, kept for wood or food (see
+		/// ReservedSlots) and free for loot, how many pieces of gear they hold, and what takes the most slots - so a run
+		/// shows what fills them when loot finds no room
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>The line, ending in a line break</returns>
+		public static string DescribeChests(Village village)
+		{
+			List<Container> chests = VillageChests(village);
+			int slots = 0;
+			int used = 0;
+			int lootFree = 0;
+			int outOfReach = 0;
+			int gear = 0;
+			Dictionary<string, int> kindSlots = new Dictionary<string, int>();
+			foreach (Container chest in chests)
+			{
+				Inventory store = chest.GetInventory();
+				slots += store.m_width * store.m_height;
+				used += store.m_inventory.Count;
+				lootFree += LootSlotsFree(chest);
+				outOfReach += (ChestOutOfReach(chest) ? 1 : 0);
+				foreach (ItemDrop.ItemData item in store.GetAllItems())
+				{
+					gear += (IsGear(item) ? 1 : 0);
+					string name = TestLog.ItemName(item);
+					kindSlots[name] = (kindSlots.TryGetValue(name, out int count) ? count : 0) + 1;
+				}
+			}
+			VillageLife looker = null;
+			foreach (VillageLife life in All)
+			{
+				if (life != null && life.active && life.village == village)
+				{
+					looker = life;
+					break;
+				}
+			}
+			string usable = ((looker != null) ? looker.UsableChests().Count + " usable to " + looker.LogName() : "no viking loaded to use them");
+			int empty = slots - used;
+			List<KeyValuePair<string, int>> kinds = new List<KeyValuePair<string, int>>(kindSlots);
+			kinds.Sort((KeyValuePair<string, int> a, KeyValuePair<string, int> b) => ((a.Value != b.Value) ? b.Value.CompareTo(a.Value) : string.CompareOrdinal(a.Key, b.Key)));
+			List<string> named = new List<string>();
+			int restSlots = 0;
+			for (int i = 0; i < kinds.Count; i++)
+			{
+				if (i < ChestKindsNamed)
+				{
+					named.Add(kinds[i].Key + " " + kinds[i].Value);
+				}
+				else
+				{
+					restSlots += kinds[i].Value;
+				}
+			}
+			if (kinds.Count > ChestKindsNamed)
+			{
+				named.Add((kinds.Count - ChestKindsNamed) + " more kinds in " + restSlots + " slots");
+			}
+			string most = ((named.Count > 0) ? ", most slots: " + string.Join(", ", named) : "");
+			return("Chests: " + chests.Count + ", " + outOfReach + " out of reach lately, " + usable + " - " + used + "/" + slots + " slots used, " + empty + " empty, " + Mathf.Max(0, empty - lootFree) + " of them kept for wood or food, " + lootFree + " free for loot - " + gear + " pieces of gear" + most + "\n");
+		}
+
+		/// <summary>
 		/// Describes a village's food for the snapshot - the food in its chests within reach against its vikings loaded
 		/// and whether it's low, and the food left out in chests out of reach (see FoodLow), the raw food in its chests,
 		/// its livestock alive and whether wild prey that drops food is near, as one of its loaded vikings sees it (see

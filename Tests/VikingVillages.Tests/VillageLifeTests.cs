@@ -76,6 +76,60 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a chest keeps a slot for wood until it holds wood and one for food until it holds food, neither
+		/// kept from the kind it's kept for
+		/// </summary>
+		/// <param name="kind">What kind of thing goes in, as a StoreKind's number, since a public test can't take the
+		/// internal enum</param>
+		/// <param name="woodSlots">How many of the chest's slots hold wood</param>
+		/// <param name="holdsFood">Whether the chest holds food</param>
+		/// <param name="expected">How many slots are kept from it</param>
+		[Theory]
+		[InlineData((int)VillageLife.StoreKind.Other, 0, false, 2)]
+		[InlineData((int)VillageLife.StoreKind.Other, 1, false, 1)]
+		[InlineData((int)VillageLife.StoreKind.Other, 0, true, 1)]
+		[InlineData((int)VillageLife.StoreKind.Other, 3, true, 0)]
+		[InlineData((int)VillageLife.StoreKind.Wood, 0, false, 1)]
+		[InlineData((int)VillageLife.StoreKind.Wood, 0, true, 0)]
+		[InlineData((int)VillageLife.StoreKind.Food, 0, false, 1)]
+		[InlineData((int)VillageLife.StoreKind.Food, 2, false, 0)]
+		public void KeepsSlotsByKind(int kind, int woodSlots, bool holdsFood, int expected)
+		{
+			Assert.Equal(expected, VillageLife.ReservedSlots((VillageLife.StoreKind)kind, woodSlots, holdsFood));
+		}
+
+		/// <summary>
+		/// Checks that a chest's slots free for loot are its empty ones less those kept for wood and food, never less
+		/// than none
+		/// </summary>
+		[Fact]
+		public void CountsSlotsFreeForLoot()
+		{
+			Assert.Equal(8, VillageLife.LootSlotsFreeFor(10, 0, 0, false));
+			Assert.Equal(1, VillageLife.LootSlotsFreeFor(10, 8, 1, false));
+			Assert.Equal(2, VillageLife.LootSlotsFreeFor(10, 8, 1, true));
+			// One empty slot, kept for food, leaves none for loot
+			Assert.Equal(0, VillageLife.LootSlotsFreeFor(10, 9, 1, false));
+			Assert.Equal(0, VillageLife.LootSlotsFreeFor(10, 10, 0, false));
+		}
+
+		/// <summary>
+		/// Checks that something no chest takes is said to be held enough of once the chests hold the stacks the
+		/// village keeps of it, and to have no room before then - and that gear, kept while the chests have room, only
+		/// ever has no room
+		/// </summary>
+		[Fact]
+		public void SaysWhyNoChestTakesLoot()
+		{
+			Assert.Equal(VillageLife.HoldEnoughWhy, VillageLife.NoChestWhyFor(2, 2));
+			Assert.Equal(VillageLife.HoldEnoughWhy, VillageLife.NoChestWhyFor(3, 2));
+			Assert.Equal(VillageLife.NoRoomWhy, VillageLife.NoChestWhyFor(1, 2));
+			Assert.Equal(VillageLife.NoRoomWhy, VillageLife.NoChestWhyFor(0, 2));
+			int gearKept = VillageLife.StacksKeptFor(false, false, false, true);
+			Assert.Equal(VillageLife.NoRoomWhy, VillageLife.NoChestWhyFor(40, gearKept));
+		}
+
+		/// <summary>
 		/// Checks that a full chest has no room, never less, and still takes what fits on its stacks
 		/// </summary>
 		[Fact]
