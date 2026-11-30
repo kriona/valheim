@@ -1696,6 +1696,12 @@ namespace VikingVillages
 		private float stuckSince;
 
 		/// <summary>
+		/// Whether the viking is getting anywhere on its walk over a longer while, so pacing back and forth on one spot
+		/// is given up on too (see CheckStuck)
+		/// </summary>
+		private readonly WalkProgress walkProgress = new WalkProgress();
+
+		/// <summary>
 		/// Whether the viking has opened or closed a door beside it since it last got anywhere (see CheckStuck), so a
 		/// door that didn't free it doesn't hold off giving up
 		/// </summary>

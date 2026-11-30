@@ -772,13 +772,27 @@ namespace VikingVillages
 		/// Notes whether the viking is getting anywhere on its way to a spot - nearer it, or at least moving, since the
 		/// way can lead away from the spot first, like around a house to its door - jumping whatever low thing is in its
 		/// way when it has stood still for HopAfter seconds and there's no way around - writing to the log why it doesn't
-		/// jump, once a walk (see LogHopRefused) - and giving up when it has for StuckTime seconds
+		/// jump, once a walk (see LogHopRefused) - and giving up when it has for StuckTime seconds, or when it has paced
+		/// about one spot for WalkProgress.GiveUpAfter seconds without getting any nearer (see WalkProgress)
 		/// </summary>
 		/// <param name="target">Where it's walking</param>
 		/// <returns>True when it gave up</returns>
 		private bool CheckStuck(Vector3 target)
 		{
 			float distance = Utils.DistanceXZ(transform.position, target);
+			if (walkProgress.Note(transform.position, target, distance, Time.time))
+			{
+				TestLog.Count("Troubles", "walk given up pacing about one spot");
+				if (TestLog.On || Player.m_debugMode)
+				{
+					Plugin.Log.LogInfo("Pacing: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") gives up its walk to " + target.ToString("F1") + ", " + distance.ToString("F1") + "m off - it has kept within " + WalkProgress.Reach.ToString("F0") + "m of " + walkProgress.From.ToString("F1") + " for " + (Time.time - walkProgress.Since).ToString("F0") + "s, never " + WalkProgress.Nearer.ToString("F1") + "m nearer than the " + walkProgress.Best.ToString("F1") + "m it was then, moved by " + mover);
+				}
+				ai.StopMoving();
+				moveFailed = true;
+				TestLog.Count("Walks given up, by job", LogJobName());
+				ResetStuck();
+				return(true);
+			}
 			if (Vector3.Distance(target, stuckTarget) > 0.5f)
 			{
 				hops = 0;
@@ -840,6 +854,7 @@ namespace VikingVillages
 			hops = 0;
 			doorTried = false;
 			hopRefusedLogged = false;
+			walkProgress.Reset();
 		}
 	}
 }

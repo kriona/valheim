@@ -92,6 +92,57 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a pen is looked across at a point on its own floor or lower only along the line that height above
+		/// the point
+		/// </summary>
+		[Fact]
+		public void PenSightToALowerPointFollowsIt()
+		{
+			Vector3[] ends = new Vector3[2];
+			Vector3 inside = new Vector3(0f, 10f, 0f);
+			Assert.Equal(1, DoorGeometry.PenSightEnds(inside, new Vector3(3f, 10f, 4f), 0.5f, ends));
+			AssertNear(new Vector3(3f, 10.5f, 4f), ends[0]);
+			Assert.Equal(1, DoorGeometry.PenSightEnds(inside, new Vector3(3f, 8f, 4f), 0.25f, ends));
+			AssertNear(new Vector3(3f, 8.25f, 4f), ends[0]);
+		}
+
+		/// <summary>
+		/// Checks that a pen is looked across at a point higher than the floor inside its gate both along the line that
+		/// height above the point and along the one that height above the gate's floor
+		/// </summary>
+		[Fact]
+		public void PenSightToAHigherPointAlsoRunsLevel()
+		{
+			Vector3[] ends = new Vector3[2];
+			Vector3 inside = new Vector3(0f, 10f, 0f);
+			Assert.Equal(2, DoorGeometry.PenSightEnds(inside, new Vector3(3f, 12f, 4f), 0.8f, ends));
+			AssertNear(new Vector3(3f, 12.8f, 4f), ends[0]);
+			AssertNear(new Vector3(3f, 10.8f, 4f), ends[1]);
+		}
+
+		/// <summary>
+		/// Checks, with a carrot field's numbers, that ground outside a field's 1 meter fence 1.8 meters above the
+		/// field's floor is seen over the fence along the line following the ground, and not along the level one, at
+		/// every one of the heights a pen is looked across at
+		/// </summary>
+		[Fact]
+		public void PenSightLevelLineMeetsAFenceTheGroundOutsideRisesOver()
+		{
+			Vector3[] ends = new Vector3[2];
+			Vector3 inside = new Vector3(2843.4f, 46.6f, 1463.3f);
+			Vector3 point = new Vector3(2851f, 48.4f, 1467f);
+			const float fenceAlong = 0.48f;
+			const float fenceTop = 47.56f;
+			foreach (float height in VikingDoors.PenSightHeights)
+			{
+				Vector3 from = inside + Vector3.up * height;
+				Assert.Equal(2, DoorGeometry.PenSightEnds(inside, point, height, ends));
+				Assert.True(Vector3.Lerp(from, ends[0], fenceAlong).y > fenceTop);
+				Assert.True(Vector3.Lerp(from, ends[1], fenceAlong).y < fenceTop);
+			}
+		}
+
+		/// <summary>
 		/// Checks that a viking waits 1.3 meters to the side of the point before the door, on the side of the doorway it
 		/// stands on already, and to the right when it stands in line with the middle
 		/// </summary>

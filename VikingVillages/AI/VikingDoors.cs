@@ -126,9 +126,14 @@ namespace VikingVillages
 		/// <summary>
 		/// The heights above the floor a pen inside its gate is looked across at, in meters - low, in the middle and high
 		/// on a fence, all below its top, so a spot past the pen's fence is never seen as in the pen and the gaps between
-		/// its rails don't hide it
+		/// its rails don't hide it (see DoorGeometry.PenSightEnds)
 		/// </summary>
 		internal static readonly float[] PenSightHeights = { 0.25f, 0.5f, 0.8f };
+
+		/// <summary>
+		/// The ends of the lines a pen is looked across at for one of the PenSightHeights (see DoorGeometry.PenSightEnds)
+		/// </summary>
+		private static readonly Vector3[] penEnds = new Vector3[2];
 
 		/// <summary>
 		/// What's either side of a door
@@ -875,7 +880,8 @@ namespace VikingVillages
 		/// Describes for the log how a point stands toward each room beside the usable doors within RoomReach of it, the
 		/// way FindRooms tells whether it's in one - how far into the room it is, and whether it can see the point just
 		/// inside the door at each of the SightHeights, or the PenSightHeights for a gate's pen, which it has to see it
-		/// at every one of, naming the piece in the way when it can't
+		/// at every one of, along every line there (see DoorGeometry.PenSightEnds), naming the piece in the way when it
+		/// can't
 		/// </summary>
 		/// <param name="point">The point</param>
 		/// <returns>The description, like "the door at (...) side -1: 2.1m in, at 1.0m blocked by bed at (...), at 1.6m
@@ -908,8 +914,18 @@ namespace VikingVillages
 					string part = DoorName(door) + " side " + side + (pen ? ", a pen" : "") + ": " + DoorGeometry.Along(info, side, point).ToString("F1") + "m in, " + distance.ToString("F1") + "m from the doorway";
 					foreach (float height in (pen ? PenSightHeights : SightHeights))
 					{
-						Collider block = FirstBlock(inside + Vector3.up * height, point + Vector3.up * height, door, out Vector3 hit);
-						part += ", at " + height.ToString(pen ? "F2" : "F1") + "m " + ((block == null) ? "clear" : "blocked by " + BlockName(block) + " at " + hit.ToString("F1"));
+						if (!pen)
+						{
+							Collider block = FirstBlock(inside + Vector3.up * height, point + Vector3.up * height, door, out Vector3 hit);
+							part += ", at " + height.ToString("F1") + "m " + ((block == null) ? "clear" : "blocked by " + BlockName(block) + " at " + hit.ToString("F1"));
+							continue;
+						}
+						int ends = DoorGeometry.PenSightEnds(inside, point, height, penEnds);
+						for (int i = 0; i < ends; i++)
+						{
+							Collider block = FirstBlock(inside + Vector3.up * height, penEnds[i], door, out Vector3 hit);
+							part += ", at " + height.ToString("F2") + "m" + ((i > 0) ? " level with the gate" : "") + " " + ((block == null) ? "clear" : "blocked by " + BlockName(block) + " at " + hit.ToString("F1"));
+						}
 					}
 					parts.Add(part);
 				}
@@ -1173,7 +1189,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds the rooms a point is in among the doors found near it - each side of a door that's a room, that the
 		/// point is on and can see the point just inside the door from. A gate's pen is only seen into below its fence's
-		/// top (see InPenSight), since over it the ground outside the pen's far and side fences is in sight too
+		/// top, measured from both floors (see InPenSight), since over it the ground outside the pen's far and side
+		/// fences is in sight too
 		/// </summary>
 		/// <param name="point">The point</param>
 		/// <param name="rooms">Given the rooms, cleared first</param>
@@ -1219,21 +1236,26 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a point stands in the pen inside a gate - the line to it from just inside the gate clear of
-		/// building pieces other than the gate's own at every one of the PenSightHeights, below the fence's top, so the
-		/// pen's own fence stands in the way of anywhere outside it
+		/// Checks whether a point stands in the pen inside a gate - the lines to it from just inside the gate clear of
+		/// building pieces other than the gate's own at every one of the PenSightHeights, below the fence's top, and to
+		/// each of the ends DoorGeometry.PenSightEnds gives, so the pen's own fence stands in the way of anywhere outside
+		/// it, the ground there higher than the pen's floor or lower
 		/// </summary>
 		/// <param name="inside">The point just inside the gate</param>
 		/// <param name="point">The point</param>
 		/// <param name="door">The gate</param>
-		/// <returns>True when nothing blocks the line at any of the heights</returns>
+		/// <returns>True when nothing blocks any of the lines at any of the heights</returns>
 		private static bool InPenSight(Vector3 inside, Vector3 point, Door door)
 		{
 			foreach (float height in PenSightHeights)
 			{
-				if (!IsClear(inside + Vector3.up * height, point + Vector3.up * height, door))
+				int ends = DoorGeometry.PenSightEnds(inside, point, height, penEnds);
+				for (int i = 0; i < ends; i++)
 				{
-					return(false);
+					if (!IsClear(inside + Vector3.up * height, penEnds[i], door))
+					{
+						return(false);
+					}
 				}
 			}
 			return(true);
@@ -1749,6 +1771,30 @@ namespace VikingVillages
 		internal static Vector3 SidePoint(VikingDoors.DoorInfo info, int side)
 		{
 			return(info.Floor + info.Facing * (side * VikingDoors.StepOut));
+		}
+
+		/// <summary>
+		/// Gives the ends of the lines a pen is looked across at from just inside its gate toward a point, at one of the
+		/// PenSightHeights - always the point that height above its own floor, and for a point higher than the floor
+		/// inside the gate, the point that height above the gate's floor too. A line that climbs with the ground outside
+		/// the fence passes over its top, which a level one runs into, while one level with the gate's floor runs under
+		/// a fence on ground lower than it, which the one following the point runs into - and the building pieces looked
+		/// for don't include the ground, so a point in a pen on a slope still sees the gate along both
+		/// </summary>
+		/// <param name="inside">The point on the floor just inside the gate</param>
+		/// <param name="point">The point on its floor</param>
+		/// <param name="height">How far above the floor the lines run, in meters</param>
+		/// <param name="ends">Given the ends, with room for 2</param>
+		/// <returns>How many ends were given</returns>
+		internal static int PenSightEnds(Vector3 inside, Vector3 point, float height, Vector3[] ends)
+		{
+			ends[0] = point + Vector3.up * height;
+			if (point.y <= inside.y)
+			{
+				return(1);
+			}
+			ends[1] = new Vector3(point.x, inside.y + height, point.z);
+			return(2);
 		}
 
 		/// <summary>
