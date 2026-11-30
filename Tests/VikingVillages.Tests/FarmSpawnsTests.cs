@@ -151,7 +151,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void LivestockIsShownAsItsVillages()
 		{
-			Assert.Equal("Boar (Oakhollow)", FarmSpawns.LivestockHover("Boar", "Oakhollow"));
+			Assert.Equal("Boar (Oakhollow livestock)", FarmSpawns.LivestockHover("Boar", "Oakhollow"));
 		}
 
 		[Fact]
