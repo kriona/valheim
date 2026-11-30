@@ -22,9 +22,9 @@ namespace VikingVillages
 		private const string StrangerMark = "(?)";
 
 		/// <summary>
-		/// What shows after an NPC viking's name in debug mode, and its color
+		/// What shows after an NPC viking's name, and its color
 		/// </summary>
-		private const string NPCMark = "(NPC)";
+		private const string NPCMark = "(Villager)";
 		private const string NPCColor = "#33CCFF";
 
 		/// <summary>
@@ -423,24 +423,25 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Gets the viking's name as the local player knows it - the name a player gave it once it knows them, or else
-		/// plain Viking with "(?)" after it while it doesn't, until it greets them or they talk to it - with "(Traveler)"
-		/// after a traveler's in TravelerColor, or "(Merchant)" after a merchant's and "(Guard)" after its guard's in
-		/// MerchantColor, once it knows them, and the short name of what it's doing on a line under it in JobColor, like
-		/// "cook", once it knows them (see VillageLife.JobLabel). In debug mode, "(NPC)" after an NPC viking's name in
-		/// NPCColor, the traveler's or merchant's mark whether it knows them or not, and in place of the short name, all
-		/// of what it's doing - wherever its name shows: its hover text, the health bar over it (see VikingHudName), and
-		/// other mods' markers that read its name
+		/// plain Viking with "(?)" after it while it doesn't, until it greets them or they talk to it - with "(Villager)"
+		/// after an NPC viking's that isn't traveling in NPCColor, "(Traveler)" after a traveler's in TravelerColor, or
+		/// "(Merchant)" after a merchant's and "(Guard)" after its guard's in MerchantColor, once it knows them, and the
+		/// short name of what it's doing on a line under it in JobColor, like "cook", once it knows them (see
+		/// VillageLife.JobLabel). In debug mode, the traveler's or merchant's mark whether it knows them or not, and in
+		/// place of the short name, all of what it's doing - wherever its name shows: its hover text, the health bar over
+		/// it (see VikingHudName), and other mods' markers that read its name
 		/// </summary>
 		/// <returns>Its name</returns>
 		public override string GetHoverName()
 		{
 			string name = KnownName();
 			bool debug = (Player.m_debugMode && viking != null);
-			if (debug && VikingCore.IsNPCViking(this))
+			bool traveler = Traveler.Is(this);
+			if (VikingCore.IsNPCViking(this) && !traveler)
 			{
 				name += " <color=" + NPCColor + ">" + NPCMark + "</color>";
 			}
-			if (Traveler.Is(this) && (debug || !Stranger()))
+			if (traveler && (debug || !Stranger()))
 			{
 				bool party = Merchant.InParty(this);
 				string mark = (party ? (Merchant.IsMerchant(this) ? MerchantMark : GuardMark) : TravelerMark);
