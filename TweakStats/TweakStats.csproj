@@ -1,7 +1,23 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
 	<ItemGroup>
+		<Reference Include="UnityEngine.UI">
+			<HintPath>$(ManagedPath)\UnityEngine.UI.dll</HintPath>
+			<Private>false</Private>
+		</Reference>
+		<Reference Include="Unity.TextMeshPro">
+			<HintPath>$(ManagedPath)\Unity.TextMeshPro.dll</HintPath>
+			<Private>false</Private>
+		</Reference>
+	</ItemGroup>
+
+	<ItemGroup>
 		<EmbeddedResource Include="DefaultConfig.cfg" LogicalName="DefaultConfig.cfg" />
+	</ItemGroup>
+
+	<!-- The question asked of a player joining a server that requires the mod while they have it turned off -->
+	<ItemGroup>
+		<Compile Include="$(MSBuildThisFileDirectory)..\Shared\Join\*.cs" Link="Shared\Join\%(Filename)%(Extension)" />
 	</ItemGroup>
 
 </Project>

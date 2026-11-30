@@ -57,6 +57,7 @@
 	<ItemGroup>
 		<Compile Include="$(MSBuildThisFileDirectory)..\Shared\Vikings\CommandGuard.cs" Link="Shared\Vikings\CommandGuard.cs" />
 		<Compile Include="$(MSBuildThisFileDirectory)..\Shared\Vikings\ConfigSync.cs" Link="Shared\Vikings\ConfigSync.cs" />
+		<Compile Include="$(MSBuildThisFileDirectory)..\Shared\Vikings\JoinSwitch.cs" Link="Shared\Vikings\JoinSwitch.cs" />
 		<Compile Include="$(MSBuildThisFileDirectory)..\Shared\Vikings\KnownPlayers.cs" Link="Shared\Vikings\KnownPlayers.cs" />
 		<Compile Include="$(MSBuildThisFileDirectory)..\Shared\Vikings\ModLink.cs" Link="Shared\Vikings\ModLink.cs" />
 		<Compile Include="$(MSBuildThisFileDirectory)..\Shared\Vikings\NetTime.cs" Link="Shared\Vikings\NetTime.cs" />
@@ -70,6 +71,11 @@
 	<!-- The speech bubbles and emote aiming Viking Villages shares, so a valkyrie speaks as its vikings do -->
 	<ItemGroup>
 		<Compile Include="$(MSBuildThisFileDirectory)..\Shared\Talk\*.cs" Link="Shared\Talk\%(Filename)%(Extension)" />
+	</ItemGroup>
+
+	<!-- The question asked of a player joining a server that requires the mod while they have it turned off -->
+	<ItemGroup>
+		<Compile Include="$(MSBuildThisFileDirectory)..\Shared\Join\*.cs" Link="Shared\Join\%(Filename)%(Extension)" />
 	</ItemGroup>
 
 </Project>

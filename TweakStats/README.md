@@ -105,6 +105,8 @@ Enabled = true
 
 `false` turns off everything the mod does - items, recipes, creatures, build pieces and status effects have the game's own values again, including the creatures, pieces and equipment already in the world, and the `tweakstats` console command is gone. A chest the config made bigger drops the items in the slots it loses on the ground beside it. `true` applies the file again.
 
+When you join a server that requires Tweak Stats with it turned off, you're asked whether to turn it on: **Yes** sets `Enabled = true` in your file, **Only For This Connection** turns it on until you leave the server and leaves your file as it is, and **No** goes back to the main menu. Turning it off while you're on that server takes you back to the main menu.
+
 All examples are commented out - remove the `#` from the start of a line to use it.
 
 Each `[section]` names what to change, and each line under it is `stat = value`. Lines starting with `#` are comments and are ignored.

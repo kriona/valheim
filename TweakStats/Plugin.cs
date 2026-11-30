@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using BepInEx;
 using BepInEx.Logging;
+using Kriona.Join;
 using Kriona.Shared;
 
 namespace TweakStats
@@ -42,17 +43,19 @@ namespace TweakStats
 			Tweaks.Load();
 			ModSwitch.Set(Tweaks.Enabled);
 			Watcher = new ConfigWatcher(ConfigPath, Tweaks.Reload, Logger, null);
+			JoinChoice.Init();
 			ModSwitch.Start(PluginGuid, Tweaks.Switched);
 			Logger.LogInfo(PluginName + " " + PluginVersion + " loaded");
 		}
 
 		/// <summary>
-		/// Reads the config file again once it has been saved, and while the mod is on, shows any message waiting for the
-		/// player
+		/// Reads the config file again once it has been saved, takes down the question asked as the player joined a
+		/// server once that connection has gone, and while the mod is on, shows any message waiting for the player
 		/// </summary>
 		private void Update()
 		{
 			Watcher.Update();
+			JoinPrompt.Update();
 			if (!ModSwitch.IsOn)
 			{
 				return;

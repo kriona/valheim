@@ -8,14 +8,17 @@ namespace TweakStats
 	/// when the server requires it
 	/// </summary>
 	/// <remarks>
-	/// A joining client sends its version as soon as it connects, which reaches the server before the client's
-	/// PeerInfo, so the server can check it before letting the player in. The server sends its config once the player
-	/// is in, and again whenever its config file changes
+	/// A joining client asks whether the server requires the mod and, while it's on, sends its version, as soon as it
+	/// connects and before the game's own handshake, so both reach the server before the client's PeerInfo and the
+	/// server's answer reaches the client before it sends it - a client with the mod off is asked whether to turn it on
+	/// (see JoinChoice). The server sends its config once the player is in, and again whenever its config file changes
 	/// </remarks>
 	public static class ServerSync
 	{
 		private const string VersionRpc = Plugin.PluginGuid + ".Version";
 		private const string ConfigRpc = Plugin.PluginGuid + ".Config";
+		private const string AskRpc = Plugin.PluginGuid + ".Ask";
+		private const string RequiresRpc = Plugin.PluginGuid + ".Requires";
 
 		/// <summary>
 		/// The version each connected client with the mod sent, by its connection
@@ -23,9 +26,9 @@ namespace TweakStats
 		private static readonly Dictionary<ZRpc, string> clientVersions = new Dictionary<ZRpc, string>();
 
 		/// <summary>
-		/// Sets up a new connection - a server listens for the client's version, and a client listens for the server's
-		/// config and, while the mod is on, sends its version, so a server that requires the mod turns away a player who
-		/// has it off
+		/// Sets up a new connection - a server listens for the client's question and version, and a client listens for
+		/// the server's answer and config, asks whether the server requires the mod and, while the mod is on, sends its
+		/// version
 		/// </summary>
 		/// <param name="peer">The other end of the connection</param>
 		public static void OnNewConnection(ZNetPeer peer)
@@ -33,12 +36,28 @@ namespace TweakStats
 			if (ZNet.instance.IsServer())
 			{
 				peer.m_rpc.Register<string>(VersionRpc, RPC_Version);
+				peer.m_rpc.Register(AskRpc, RPC_Ask);
 				return;
 			}
+			JoinChoice.OnConnect(peer.m_rpc);
 			peer.m_rpc.Register<ZPackage>(ConfigRpc, RPC_Config);
+			peer.m_rpc.Register<bool>(RequiresRpc, RPC_Requires);
+			peer.m_rpc.Invoke(AskRpc);
 			if (ModSwitch.IsOn)
 			{
-				peer.m_rpc.Invoke(VersionRpc, Plugin.PluginVersion);
+				SendVersion(peer.m_rpc);
+			}
+		}
+
+		/// <summary>
+		/// Sends the mod's version to the server, so it lets the player in when it requires the mod
+		/// </summary>
+		/// <param name="rpc">The server's connection, or null</param>
+		public static void SendVersion(ZRpc rpc)
+		{
+			if (rpc != null && rpc.IsConnected())
+			{
+				rpc.Invoke(VersionRpc, Plugin.PluginVersion);
 			}
 		}
 
@@ -109,6 +128,25 @@ namespace TweakStats
 		public static void Clear()
 		{
 			clientVersions.Clear();
+		}
+
+		/// <summary>
+		/// Tells a joining client whether the server requires the mod - while the mod is on and its config says so
+		/// </summary>
+		/// <param name="rpc">The client's connection</param>
+		private static void RPC_Ask(ZRpc rpc)
+		{
+			rpc.Invoke(RequiresRpc, Tweaks.RequireMod && ModSwitch.IsOn);
+		}
+
+		/// <summary>
+		/// Notes whether the server requires the mod, on a client
+		/// </summary>
+		/// <param name="rpc">The server's connection</param>
+		/// <param name="requires">True when it does</param>
+		private static void RPC_Requires(ZRpc rpc, bool requires)
+		{
+			JoinChoice.OnServerRequires(requires);
 		}
 
 		/// <summary>

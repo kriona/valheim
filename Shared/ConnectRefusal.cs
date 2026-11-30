@@ -16,9 +16,14 @@ namespace Kriona.Shared
 		private const string RefusedRpc = "kriona.Refused";
 
 		/// <summary>
-		/// Why the server this client last connected to refused it, or null when it wasn't refused
+		/// Why the server this client last connected to refused it, or why this game left it, or null for neither
 		/// </summary>
 		private static string reason;
+
+		/// <summary>
+		/// The connection error the reason is shown with
+		/// </summary>
+		private static ZNet.ConnectionStatus reasonStatus = ZNet.ConnectionStatus.ErrorVersion;
 
 		/// <summary>
 		/// Refuses a joining player with ErrorVersion, after sending them the reason, on the server
@@ -29,6 +34,20 @@ namespace Kriona.Shared
 		{
 			rpc.Invoke(RefusedRpc, text);
 			rpc.Invoke("Error", (int)ZNet.ConnectionStatus.ErrorVersion);
+		}
+
+		/// <summary>
+		/// Leaves the server this client is joining or playing on, the way the game does when it loses the connection,
+		/// with the reason shown below the main menu's connection error
+		/// </summary>
+		/// <param name="text">Why this game left</param>
+		/// <param name="status">The connection error shown, like ErrorVersion for a server this game can't join</param>
+		public static void Leave(string text, ZNet.ConnectionStatus status)
+		{
+			reason = text;
+			reasonStatus = status;
+			Debug.LogWarning("Leaving the server: " + text);
+			ZNet.m_connectionStatus = status;
 		}
 
 		/// <summary>
@@ -46,7 +65,8 @@ namespace Kriona.Shared
 		}
 
 		/// <summary>
-		/// Adds the server's reason below the game's "incompatible version" error, then forgets it
+		/// Adds the server's reason below the game's "incompatible version" error, or this game's reason for leaving
+		/// below the error it left with, then forgets it
 		/// </summary>
 		/// <param name="menu">The main menu</param>
 		/// <param name="status">The connection status the error is shown for</param>
@@ -58,7 +78,7 @@ namespace Kriona.Shared
 			}
 			string text = reason;
 			reason = null;
-			if (status != ZNet.ConnectionStatus.ErrorVersion)
+			if (status != reasonStatus)
 			{
 				return;
 			}
@@ -75,6 +95,7 @@ namespace Kriona.Shared
 		private static void RPC_Refused(ZRpc rpc, string text)
 		{
 			reason = text;
+			reasonStatus = ZNet.ConnectionStatus.ErrorVersion;
 			Debug.LogWarning("The server refused this game: " + text);
 		}
 	}

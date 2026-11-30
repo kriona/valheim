@@ -9,14 +9,14 @@ namespace Kriona.Vikings
 	/// out of a world whose server does
 	/// </summary>
 	/// <remarks>
-	/// A client with the mod says hello with its version as soon as it connects, which reaches the server before the
-	/// client's PeerInfo, and a server with the same version answers. The server refuses a joining player whose hello
+	/// A client with the mod says hello with its version as soon as it connects, before the game's own handshake, and
+	/// a server with the same version answers, so the answer reaches the client before it sends its PeerInfo. The server refuses a joining player whose hello
 	/// didn't come or came with another version, so everyone in its world plays the same version, whatever versions of
 	/// the other mods they have. A client only runs the mod once the answer arrives, so on a server without the mod it
 	/// stays out of the way and the player still joins. Single player, hosting and a dedicated server always count as
 	/// having the mod, since the game running them is the server. The check's patches stay while the mod is turned off
-	/// (see ModSwitch), so the server's settings, Enabled among them, still reach its clients, but a server lets anyone
-	/// in while it's off
+	/// (see ModSwitch), so a client with it off still says hello and gets the server's settings, and is asked whether
+	/// to turn it on when the server requires it (see JoinSwitch), but a server lets anyone in while it's off
 	/// </remarks>
 	internal static partial class ServerCheck
 	{
@@ -49,6 +49,18 @@ namespace Kriona.Vikings
 		private static readonly Dictionary<ZRpc, string> clientVersions = new Dictionary<ZRpc, string>();
 
 		/// <summary>
+		/// Whether the server this client is connected to requires the mod - it has the same version, which it answered
+		/// the hello with, and has it on
+		/// </summary>
+		public static bool ServerRequires
+		{
+			get
+			{
+				return(serverHasMod && ConfigSync.ServerEnabled);
+			}
+		}
+
+		/// <summary>
 		/// Whether the mod runs in the world being played
 		/// </summary>
 		public static bool Active
@@ -61,7 +73,8 @@ namespace Kriona.Vikings
 
 		/// <summary>
 		/// Sets up a new connection - a server listens for the client's hello, and a client listens for the server's
-		/// answer and its settings and says hello
+		/// answer and its settings and says hello, before the game's own handshake so they arrive before the join reaches
+		/// the PeerInfo that JoinSwitch may hold back to ask the player a question
 		/// </summary>
 		/// <param name="peer">The other end of the connection</param>
 		public static void OnNewConnection(ZNetPeer peer)
@@ -71,6 +84,7 @@ namespace Kriona.Vikings
 				peer.m_rpc.Register<string>(HelloRpc, RPC_Hello);
 				return;
 			}
+			JoinSwitch.OnConnect();
 			peer.m_rpc.Register<string>(WelcomeRpc, RPC_Welcome);
 			ConfigSync.Register(peer);
 			peer.m_rpc.Invoke(HelloRpc, VikingMod.Version);
@@ -113,6 +127,7 @@ namespace Kriona.Vikings
 		{
 			serverHasMod = false;
 			clientVersions.Clear();
+			JoinSwitch.Leave();
 			OnLeave();
 		}
 
@@ -183,10 +198,10 @@ namespace Kriona.Vikings
 	internal static class ServerCheckConnectionPatch
 	{
 		/// <summary>
-		/// Registers the check's messages after the game's own, and says hello from a client
+		/// Registers the check's messages, and says hello from a client, before the game sends its own handshake
 		/// </summary>
 		/// <param name="peer">The other end of the connection</param>
-		private static void Postfix(ZNetPeer peer)
+		private static void Prefix(ZNetPeer peer)
 		{
 			ServerCheck.OnNewConnection(peer);
 		}

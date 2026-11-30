@@ -43,18 +43,69 @@ namespace Kriona.Shared
 		private static Action<bool> changed;
 
 		/// <summary>
+		/// The Enabled setting bound in a BepInEx config file, or null for a mod with a config file of its own
+		/// </summary>
+		private static ConfigEntry<bool> enabledEntry;
+
+		/// <summary>
+		/// Set when a deferred Enabled setting changed and ApplyPending hasn't acted on it yet
+		/// </summary>
+		private static bool pending;
+
+		/// <summary>
 		/// Binds the Enabled setting in a BepInEx config file, in a section of its own that sorts first, turning the
-		/// mod on or off whenever it changes - when the file is read again or the setting is changed in Configuration
+		/// mod on or off as soon as it changes - when the file is read again or the setting is changed in Configuration
 		/// Manager
 		/// </summary>
 		/// <param name="config">The plugin's BepInEx config</param>
 		/// <returns>The setting's entry</returns>
 		public static ConfigEntry<bool> Bind(ConfigFile config)
 		{
+			return(Bind(config, false));
+		}
+
+		/// <summary>
+		/// Binds the Enabled setting in a BepInEx config file, in a section of its own that sorts first, turning the mod
+		/// on or off whenever it changes - straight away, or at the next ApplyPending when deferred
+		/// </summary>
+		/// <remarks>
+		/// A mod that uses a server's settings while connected to it defers, so reading its own file again, which sets
+		/// Enabled to the player's own value until the server's is put back in the same frame, doesn't turn it off and
+		/// on again in between
+		/// </remarks>
+		/// <param name="config">The plugin's BepInEx config</param>
+		/// <param name="deferred">Whether a change waits for ApplyPending</param>
+		/// <returns>The setting's entry</returns>
+		public static ConfigEntry<bool> Bind(ConfigFile config, bool deferred)
+		{
 			ConfigEntry<bool> entry = config.Bind(Section, Key, true, Description);
-			entry.SettingChanged += (sender, args) => Set(entry.Value);
+			enabledEntry = entry;
+			entry.SettingChanged += (sender, args) =>
+			{
+				if (deferred)
+				{
+					pending = true;
+				}
+				else
+				{
+					Set(entry.Value);
+				}
+			};
 			Set(entry.Value);
 			return(entry);
+		}
+
+		/// <summary>
+		/// Turns the mod on or off as a deferred Enabled setting now says, when it changed since the last call
+		/// </summary>
+		public static void ApplyPending()
+		{
+			if (!pending || enabledEntry == null)
+			{
+				return;
+			}
+			pending = false;
+			Set(enabledEntry.Value);
 		}
 
 		/// <summary>

@@ -42,7 +42,7 @@ namespace VikingVillages
 			Log = new StampedLog(Logger);
 			TestLog.Start(Logger);
 			VikingMod.Init(PluginGuid, PluginName, PluginVersion, Logger);
-			ModSwitch.Bind(Config);
+			ModSwitch.Bind(Config, true);
 			VikingSettings.HelmetChance = Config.Bind(VikingGearSection, "HelmetChance", 50, new ConfigDescription("Percent chance that a PC viking also wears its armor set's helmet - from the Mountains on, every one wears one", new AcceptableValueRange<int>(0, 100)));
 			VikingSettings.CapeChance = Config.Bind(VikingGearSection, "CapeChance", 50, new ConfigDescription("Percent chance that a PC viking also wears its armor set's cape - from the Mountains on, every one wears one", new AcceptableValueRange<int>(0, 100)));
 			VikingSettings.ShieldChance = Config.Bind(VikingGearSection, "ShieldChance", 40, new ConfigDescription("Percent chance that a PC viking carries a shield, unless its weapon takes both hands", new AcceptableValueRange<int>(0, 100)));

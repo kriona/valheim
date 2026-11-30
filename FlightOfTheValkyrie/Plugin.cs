@@ -28,7 +28,7 @@ namespace FlightOfTheValkyrie
 		{
 			Log = Logger;
 			VikingMod.Init(PluginGuid, PluginName, PluginVersion, Logger);
-			ModSwitch.Bind(Config);
+			ModSwitch.Bind(Config, true);
 			watcher = new ConfigWatcher(Config, Logger, PluginName);
 			ConfigSync.Init(Config);
 			ModSwitch.Start(PluginGuid, ValkyrieSwitch.Changed);

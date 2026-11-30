@@ -143,7 +143,7 @@ In multiplayer, every player uses the server's settings while connected to it, a
 
 Mod:
 
-- `Enabled` - `false` disables this mod and removes its zombies, zombie Vikings, rising corpses, zombies' corpses and poison clouds from the world. A tombstone zombie Viking, or your corpse waiting to rise as one, leaves the game's own tombstone of yours with your things in it. Silver-lined weapons and shields keep their lining, which does nothing while it's off, and a server with the mod turned off lets in players without it (default `true`)
+- `Enabled` - `false` disables this mod and removes its zombies, zombie Vikings, rising corpses, zombies' corpses and poison clouds from the world. A tombstone zombie Viking, or your corpse waiting to rise as one, leaves the game's own tombstone of yours with your things in it. Silver-lined weapons and shields keep their lining, which does nothing while it's off, and a server with the mod turned off lets in players without it. On a server, everyone uses the server's setting. Joining a server that has it on while you have it off asks whether to turn it on - **Yes** sets `Enabled = true` in your file, **Only For This Connection** turns it on until you leave the server and leaves your file as it is, and **No** goes back to the main menu - and turning it off while you're on that server takes you back to the main menu (default `true`)
 
 Rising:
 

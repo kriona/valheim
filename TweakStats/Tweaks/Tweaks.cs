@@ -105,7 +105,16 @@ namespace TweakStats
 			{
 				Report(Path.GetFileName(Plugin.ConfigPath) + " " + problem);
 			}
-			mirror?.Sync(() => enabledEntry.Value = localFile.Enabled);
+			SyncEnabledEntry();
+		}
+
+		/// <summary>
+		/// Shows in Configuration Manager whether the mod is to be on - as the config file says, or on for this
+		/// connection (see JoinChoice)
+		/// </summary>
+		public static void SyncEnabledEntry()
+		{
+			mirror?.Sync(() => enabledEntry.Value = JoinChoice.WantsOn(localFile.Enabled));
 		}
 
 		/// <summary>
@@ -114,7 +123,9 @@ namespace TweakStats
 		/// </summary>
 		public static void Reload()
 		{
+			bool wasEnabled = localFile.Enabled;
 			Load();
+			JoinChoice.CheckFileChanged(wasEnabled, localFile.Enabled);
 			Refresh();
 			Plugin.Log.LogInfo("Reloaded " + Path.GetFileName(Plugin.ConfigPath));
 			string message = Plugin.PluginName + ": config reloaded";
@@ -134,8 +145,8 @@ namespace TweakStats
 		}
 
 		/// <summary>
-		/// Sends the config file just read to the players on this game's world, and turns the mod on or off as it says,
-		/// applying it when the mod is on
+		/// Sends the config file just read to the players on this game's world, and turns the mod on or off as it says -
+		/// or on while it's on only for this connection (see JoinChoice) - applying it when the mod is on
 		/// </summary>
 		/// <remarks>
 		/// The config is sent while the mod is off too, so the players already on the world stop using a config it sent
@@ -147,9 +158,10 @@ namespace TweakStats
 			{
 				ServerSync.SendConfigToAll();
 			}
-			if (ModSwitch.IsOn != localFile.Enabled)
+			bool on = JoinChoice.WantsOn(localFile.Enabled);
+			if (ModSwitch.IsOn != on)
 			{
-				ModSwitch.Set(localFile.Enabled);
+				ModSwitch.Set(on);
 			}
 			else if (ModSwitch.IsOn)
 			{
@@ -158,16 +170,26 @@ namespace TweakStats
 		}
 
 		/// <summary>
-		/// Writes Enabled to the config file when it's changed in Configuration Manager, then reads the file again and
-		/// applies it
+		/// Writes Enabled to the config file when it's changed in Configuration Manager, leaving a server that requires
+		/// the mod when it was turned off (see JoinChoice), then reads the file again and applies it
 		/// </summary>
 		private static void OnEnabledEntryChanged()
+		{
+			JoinChoice.CheckEntryChanged(enabledEntry.Value);
+			SetEnabled(enabledEntry.Value);
+		}
+
+		/// <summary>
+		/// Writes Enabled to the config file, then reads the file again and applies it
+		/// </summary>
+		/// <param name="on">Whether the mod is to be on</param>
+		public static void SetEnabled(bool on)
 		{
 			string path = Plugin.ConfigPath;
 			try
 			{
 				string text = (File.Exists(path) ? File.ReadAllText(path) : "");
-				string updated = TweakFile.SetEnabled(text, enabledEntry.Value);
+				string updated = TweakFile.SetEnabled(text, on);
 				if (updated != text)
 				{
 					File.WriteAllText(path, updated);

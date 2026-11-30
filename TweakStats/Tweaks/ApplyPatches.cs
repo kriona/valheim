@@ -102,13 +102,15 @@ namespace TweakStats
 	public static class ZNetOnDestroyPatch
 	{
 		/// <summary>
-		/// Forgets the world and any server's config, and while the mod is on, applies the tweaks that apply everywhere
+		/// Forgets the world, any server's config and the player's choice for that server's connection, and while the
+		/// mod is on, applies the tweaks that apply everywhere
 		/// </summary>
 		private static void Postfix()
 		{
 			Tweaks.CurrentWorld = null;
 			Tweaks.ClearServerConfig();
 			ServerSync.Clear();
+			JoinChoice.Leave();
 			if (ModSwitch.IsOn)
 			{
 				Tweaks.Apply();

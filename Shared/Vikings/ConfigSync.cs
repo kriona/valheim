@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using BepInEx.Configuration;
+using Kriona.Join;
+using Kriona.Shared;
 
 namespace Kriona.Vikings
 {
@@ -12,7 +14,8 @@ namespace Kriona.Vikings
 	/// to all of them whenever a setting changes, from its config file or Configuration Manager. A client sets its own
 	/// entries to the server's values without saving them, puts them back whenever its own file or Configuration
 	/// Manager changes one, and reads its own file again when it leaves the world. Settings in LocalSettings only
-	/// affect the player's own game, so each player keeps their own
+	/// affect the player's own game, so each player keeps their own. The server's Enabled is taken only once the player
+	/// has the mod on or chose to turn it on as they joined (see JoinSwitch)
 	/// </remarks>
 	internal static class ConfigSync
 	{
@@ -60,6 +63,43 @@ namespace Kriona.Vikings
 		private static bool changed;
 
 		/// <summary>
+		/// Set when the client's own config file was read again, unless the sync read it, until Update has checked it
+		/// </summary>
+		private static bool reloaded;
+
+		/// <summary>
+		/// The Enabled setting's place in the file (see ModSwitch)
+		/// </summary>
+		private static readonly ConfigDefinition EnabledDefinition = new ConfigDefinition(ModSwitch.Section, ModSwitch.Key);
+
+		/// <summary>
+		/// The plugin's config file's full path, or null before Init
+		/// </summary>
+		public static string FilePath
+		{
+			get
+			{
+				return(config?.ConfigFilePath);
+			}
+		}
+
+		/// <summary>
+		/// Whether the server this client is connected to has the mod on, by the settings it sent - true until they
+		/// arrive, and for a server that doesn't send Enabled
+		/// </summary>
+		public static bool ServerEnabled
+		{
+			get
+			{
+				if (serverValues == null || !serverValues.TryGetValue(EnabledDefinition, out string value))
+				{
+					return(true);
+				}
+				return(!string.Equals(value.Trim(), "false", StringComparison.OrdinalIgnoreCase));
+			}
+		}
+
+		/// <summary>
 		/// Starts listening for changes to the plugin's settings
 		/// </summary>
 		/// <param name="pluginConfig">The plugin's BepInEx config</param>
@@ -70,14 +110,40 @@ namespace Kriona.Vikings
 			LocalSettings.UnionWith(localSettings);
 			config.SettingChanged += OnSettingChanged;
 			config.ConfigReloaded += OnConfigReloaded;
+			JoinSwitch.Init();
 		}
 
 		/// <summary>
-		/// Sends the server's settings again, or puts the server's back on a client, after a setting changed - call it
-		/// from the plugin's Update
+		/// Sends the server's settings again, or puts the server's back on a client, after a setting changed - leaving a
+		/// server that requires the mod when the player turned it off (see JoinSwitch) - then turns the mod on or off as
+		/// its Enabled now says (see ModSwitch.ApplyPending). Call it from the plugin's Update, also while the mod is off
 		/// </summary>
 		public static void Update()
 		{
+			JoinPrompt.Update();
+			UpdateChanged();
+			ModSwitch.ApplyPending();
+		}
+
+		/// <summary>
+		/// Puts the server's settings on the client again after the player answered the question asked as they joined
+		/// (see JoinSwitch), now taking its Enabled too
+		/// </summary>
+		public static void TakeServerValues()
+		{
+			if (serverValues != null)
+			{
+				Apply();
+			}
+		}
+
+		/// <summary>
+		/// Sends the server's settings again, or puts the server's back on a client, after a setting changed
+		/// </summary>
+		private static void UpdateChanged()
+		{
+			bool wasReloaded = reloaded;
+			reloaded = false;
 			if (!changed)
 			{
 				return;
@@ -90,12 +156,18 @@ namespace Kriona.Vikings
 			if (ZNet.instance.IsServer())
 			{
 				SendToAll();
+				return;
 			}
-			else if (serverValues != null)
+			if (serverValues == null)
 			{
-				Apply();
-				MessageHud.instance?.ShowMessage(MessageHud.MessageType.TopLeft, VikingMod.Name + ": using the server's settings");
+				return;
 			}
+			if (config.TryGetEntry(EnabledDefinition, out ConfigEntry<bool> enabled) && JoinSwitch.CheckTurnedOff(enabled.Value, wasReloaded))
+			{
+				return;
+			}
+			Apply();
+			MessageHud.instance?.ShowMessage(MessageHud.MessageType.TopLeft, VikingMod.Name + ": using the server's settings");
 		}
 
 		/// <summary>
@@ -209,6 +281,7 @@ namespace Kriona.Vikings
 			if (!applying)
 			{
 				changed = true;
+				reloaded = true;
 			}
 		}
 
@@ -280,7 +353,8 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
-		/// Sets the client's entries to the server's values, skipping any this version doesn't have
+		/// Sets the client's entries to the server's values, skipping any this version doesn't have, and the server's
+		/// Enabled while the player has the mod off and hasn't chosen to turn it on (see JoinSwitch)
 		/// </summary>
 		private static void Apply()
 		{
@@ -289,6 +363,10 @@ namespace Kriona.Vikings
 			{
 				foreach (KeyValuePair<ConfigDefinition, string> value in serverValues)
 				{
+					if (value.Key.Equals(EnabledDefinition) && !JoinSwitch.TakesServerEnabled)
+					{
+						continue;
+					}
 					if (config.ContainsKey(value.Key))
 					{
 						config[value.Key].SetSerializedValue(value.Value);

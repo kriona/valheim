@@ -15,10 +15,11 @@ namespace TweakStats
 	public static class ZNetNewConnectionPatch
 	{
 		/// <summary>
-		/// Registers the messages after the game's own, and sends the client's version
+		/// Registers the messages, and asks the server whether it requires the mod and sends the client's version,
+		/// before the game sends its own handshake
 		/// </summary>
 		/// <param name="peer">The other end of the connection</param>
-		private static void Postfix(ZNetPeer peer)
+		private static void Prefix(ZNetPeer peer)
 		{
 			ServerSync.OnNewConnection(peer);
 		}

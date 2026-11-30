@@ -131,7 +131,7 @@ In multiplayer, every player uses the server's settings while connected to it, a
 
 Mod:
 
-- `Enabled` - `false` disables this mod. Vikings and village data are kept in the world hidden until the until the mod is re-enabled. Village buildings, Viking boats, and Viking carts remain in the world (default `true`)
+- `Enabled` - `false` disables this mod. Vikings and village data are kept in the world hidden until the mod is re-enabled. Village buildings, Viking boats, and Viking carts remain in the world. On a server, everyone uses the server's setting. Joining a server that has it on while you have it off asks whether to turn it on - **Yes** sets `Enabled = true` in your file, **Only For This Connection** turns it on until you leave the server and leaves your file as it is, and **No** goes back to the main menu - and turning it off while you're on that server takes you back to the main menu (default `true`)
 
 Controls - each player's own, never replaced by the server's:
 
