@@ -142,7 +142,7 @@ namespace CreatureMarker
 			"## All Portals marks every portal, with its tag as its name",
 			"## All Tombstones marks every tombstone, with its owner's name as its name",
 			"## All Dungeons marks every dungeon's entrance, like a burial chamber's or a troll cave's, with the dungeon's name, and its exit while you are inside",
-			"## All Pickables marks everything you can pick while it can be picked, like berry bushes, flint, mushrooms and crops, or with Treasure only the treasure, like the coins, amber, pearls, rubies, necklaces and surtling cores in dungeons",
+			"## All Pickables marks everything you can pick while it can be picked, like berry bushes, flint, mushrooms and crops, or with treasure only the treasure, like the coins, amber, pearls, rubies, necklaces and surtling cores in dungeons",
 			"",
 		};
 
@@ -750,7 +750,7 @@ namespace CreatureMarker
 			allPortalsEntry = BindSetting(CreaturesSection, AllPortalsKey, false, "Mark every portal", null, order--);
 			allTombstonesEntry = BindSetting(CreaturesSection, AllTombstonesKey, true, "Mark every tombstone", null, order--);
 			allDungeonsEntry = BindSetting(CreaturesSection, AllDungeonsKey, true, "Mark every dungeon's entrance, and its exit while you are inside", null, order--);
-			allPickablesEntry = BindSetting(CreaturesSection, AllPickablesKey, PickableModes.Format(PickableMode.Off), "Mark everything you can pick while it can be picked, like berry bushes, flint, mushrooms and crops, or with Treasure only the treasure, like the coins, amber, pearls, rubies, necklaces and surtling cores in dungeons", new AcceptableValueList<string>("true", "false", PickableModes.TreasureText), order--);
+			allPickablesEntry = BindSetting(CreaturesSection, AllPickablesKey, PickableModes.Format(PickableMode.Off), "Mark everything you can pick while it can be picked, like berry bushes, flint, mushrooms and crops, or with treasure only the treasure, like the coins, amber, pearls, rubies, necklaces and surtling cores in dungeons", new AcceptableValueList<string>("true", "false", PickableModes.TreasureText), order--);
 			minCreatureLevelEntry = BindSetting(CreaturesSection, MinCreatureLevelKey, DefaultMinCreatureLevel, minCreatureLevelNote, new AcceptableValueRange<int>(0, MaxMinCreatureLevel), order--);
 			minFishLevelEntry = BindSetting(CreaturesSection, MinFishLevelKey, DefaultMinFishLevel, minFishLevelNote, new AcceptableValueRange<int>(1, MaxMinFishLevel), order--);
 		}
@@ -1235,7 +1235,7 @@ namespace CreatureMarker
 		}
 
 		/// <summary>
-		/// Whether All Pickables marks a pickable - every one when it is true, and only treasure when it is Treasure
+		/// Whether All Pickables marks a pickable - every one when it is true, and only treasure when it is treasure
 		/// </summary>
 		/// <param name="pickable">The pickable</param>
 		/// <returns>True when All Pickables marks it</returns>

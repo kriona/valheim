@@ -4,7 +4,7 @@ using Xunit;
 namespace CreatureMarker.Tests
 {
 	/// <summary>
-	/// Tests All Pickables' true/false/Treasure value and which items count as treasure
+	/// Tests All Pickables' true/false/treasure value and which items count as treasure
 	/// </summary>
 	public class PickableModeTests
 	{
@@ -42,7 +42,7 @@ namespace CreatureMarker.Tests
 		{
 			Assert.Equal("true", PickableModes.Format(PickableMode.All));
 			Assert.Equal("false", PickableModes.Format(PickableMode.Off));
-			Assert.Equal("Treasure", PickableModes.Format(PickableMode.Treasure));
+			Assert.Equal("treasure", PickableModes.Format(PickableMode.Treasure));
 		}
 
 		[Theory]

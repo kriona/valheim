@@ -14,12 +14,12 @@ namespace CreatureMarker
 	}
 
 	/// <summary>
-	/// Reads and writes All Pickables' true/false/Treasure value, and tells treasure from the other things that can be
+	/// Reads and writes All Pickables' true/false/treasure value, and tells treasure from the other things that can be
 	/// picked
 	/// </summary>
 	internal static class PickableModes
 	{
-		public const string TreasureText = "Treasure";
+		public const string TreasureText = "treasure";
 
 		/// <summary>
 		/// The prefab names of the cores that sit on stands in dungeons, which can't be sold but are found like treasure
@@ -35,7 +35,7 @@ namespace CreatureMarker
 		/// <summary>
 		/// Parses an All Pickables value, ignoring case
 		/// </summary>
-		/// <param name="text">true, false or Treasure, or null</param>
+		/// <param name="text">true, false or treasure, or null</param>
 		/// <returns>The mode, or null for a missing value or one that doesn't parse</returns>
 		public static PickableMode? Parse(string text)
 		{
@@ -59,7 +59,7 @@ namespace CreatureMarker
 		/// The text a mode is written as
 		/// </summary>
 		/// <param name="mode">The mode</param>
-		/// <returns>true, false or Treasure</returns>
+		/// <returns>true, false or treasure</returns>
 		public static string Format(PickableMode mode)
 		{
 			if (mode == PickableMode.Treasure)

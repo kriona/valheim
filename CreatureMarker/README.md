@@ -2,6 +2,8 @@
 
 Puts a colored arrow above nearby creatures, traders, fish, birds, leviathans, other players, monster spawners, things to pick, items on the ground, portals, tombstones, dungeon entrances and map pings. Creatures that are off-screen get an arrow pinned to the edge of the screen, pointing toward them, and only creatures higher up than you get one in the top half of the screen.
 
+Note: this mod can help a lot if you have anxiety while playing the game, as monsters will no longer be able to sneak up on you.
+
 - Separate colors for passive creatures, hostile creatures, creatures that are targeting you, bosses, fish, traders, leviathans and your tamed pets
 - A red ! after the name of a creature that leaves you alone until provoked, or beside its arrow when it has no label, like the Dvergr, once it's been provoked - including other mods' friendly creatures that the game provokes the same way, like Viking Villages' PC Vikings
 - Marks traders like Haldor, Hildir and the Bog Witch, and their pets like Halstein, including through portals with [PortalPreview](#portalpreview)
@@ -42,6 +44,26 @@ Support for Portal Preview ([Nexus](https://www.nexusmods.com/valheim/mods/3977)
 
 ## Configuration
 
+### My Setup
+
+These are the settings I have changed from the defaults when I play:
+
+| Setting | Value | Description |
+| --- | --- | --- |
+| Max Distance | 75 | This gives you 25m of slightly smaller bad guys - helps you judge distance |
+| Show Name | true | Ultimate anxiety-reducer |
+| Show Level | true | |
+| All Passive Creatures | true | It's nice to see them |
+| Items On Ground | true | I hate leaving loot behind 😭 |
+| Leviathan Max Distance | 500 | I want to see these guys anywhere |
+| Player Max Distance | 500 | Where are my friends??? |
+| Item Max Distance | 40 | I'm not going to go pick up loot that's really far away |
+| Dungeon Max Distance | 500 | When I'm searching for dungeons, I'm looking EVERYWHERE |
+| All Pickables | treasure | I don't want to miss any treasure, but I don't care about other pickables |
+| Pickable Max Distance | 5 | I only want to see treasure I might miss when looting a room - I don't care about treasure in other rooms |
+
+### Available Options
+
 `BepInEx\config\kriona.CreatureMarker.cfg` is created when you first load a world with the mod, and changes take effect as soon as the file is saved. You do not need to restart Valheim or rejoin the world.
 
 | Setting | Default | Description |
@@ -81,7 +103,7 @@ Support for Portal Preview ([Nexus](https://www.nexusmods.com/valheim/mods/3977)
 | All Portals | false | Marks every portal. Its name is the portal's tag, or the kind of portal when it has no tag |
 | All Tombstones | true | Marks every tombstone, yours and other players'. Its name is the name of the player who died there |
 | All Dungeons | true | Marks the entrance of every dungeon, like a burial chamber, troll cave or sunken crypt, named after the dungeon, and its exit while you're inside |
-| All Pickables | false | `true` marks everything you can pick, like berry bushes, flint, mushrooms, thistle, crops and the treasure in dungeons, while there's something to pick, named as the game names it when you hover over it. `Treasure` marks only the treasure - anything picking can give that sells to a trader, like coins, amber, pearls, rubies, necklaces and gemstones, and the cores on stands, like surtling cores |
+| All Pickables | false | `true` marks everything you can pick, like berry bushes, flint, mushrooms, thistle, crops and the treasure in dungeons, while there's something to pick, named as the game names it when you hover over it. `treasure` marks only the treasure - anything picking can give that sells to a trader, like coins, amber, pearls, rubies, necklaces and gemstones, and the cores on stands, like surtling cores |
 | Min Creature Level | 0 | Lowest level a creature needs to get a marker, which is its number of stars (0 - 9). 0 marks every creature, and 1 marks only creatures with stars. Traders, their pets, leviathans and spawners aren't affected |
 | Min Fish Level | 1 | Lowest level a fish needs to get a marker (1 - 5). 1 marks fish of every level |
 | Passive, Hostile, Fish, Bird, Leviathan, Player, Item, Portal, Tombstone, Dungeon and Pickable Max Distance | 0 | How far away, in meters, what each switch marks can be and still get a marker (0 - 500), listed together after the switches - Hostile Max Distance covers spawners and Passive Max Distance covers traders and their pets. 0 uses Max Distance. Map pings and shouts show however far away they are |
