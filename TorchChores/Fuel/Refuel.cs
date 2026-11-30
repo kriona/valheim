@@ -222,7 +222,48 @@ namespace TorchChores.Fuel
 				{
 					ShowMessage(fire, added);
 				}
+				if (!HasFuelLeft(fuelName))
+				{
+					ShowOutOfFuel(fire);
+				}
 			}
+		}
+
+		/// <summary>
+		/// Whether any of the chests FindChests listed still holds a fuel - those are every fuel chest in range of the
+		/// fire that had it, so once all of them are empty the fire's fuel is out
+		/// </summary>
+		/// <param name="fuelName">The fuel's item name</param>
+		/// <returns>True while one still holds some</returns>
+		private static bool HasFuelLeft(string fuelName)
+		{
+			foreach (Container chest in inRange)
+			{
+				if (chest != null && chest.GetInventory().CountItems(fuelName) > 0)
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Warns the local player in the middle of the screen that the fuel chests in range of a fire have run out of
+		/// its fuel
+		/// </summary>
+		/// <remarks>
+		/// It shows only for the fill that took the last piece - the fires after it find no chest with the fuel and
+		/// aren't filled, so the warning isn't repeated until a chest has the fuel again and runs out once more
+		/// </remarks>
+		/// <param name="fire">The fire filled</param>
+		private static void ShowOutOfFuel(Fireplace fire)
+		{
+			Player player = Player.m_localPlayer;
+			if (player == null)
+			{
+				return;
+			}
+			player.Message(MessageHud.MessageType.Center, "Fuel chests are out of " + fire.m_fuelItem.m_itemData.m_shared.m_name);
 		}
 
 		/// <summary>

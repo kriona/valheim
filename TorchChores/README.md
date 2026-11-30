@@ -8,6 +8,7 @@ Press U while looking at a chest to make it a fuel chest. Every 10 seconds, the 
 - Works on any chest you can open under the game's ward and privacy rules
 - Only fires near you, which the game has loaded, are filled
 - Each fire filled shows a message in the top left, like "Filled Sconce with Resin x3", and plays the sound and flare of fuel going in, the same as filling it by hand - either can be turned off
+- When a fire takes the last of its fuel from the fuel chests in range of it, a warning in the middle of the screen says they're out of it, like "Fuel chests are out of Resin"
 
 ## Configuration
 
