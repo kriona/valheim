@@ -68,6 +68,14 @@ namespace CreatureMarker
 		}
 
 		/// <summary>
+		/// Empties the list, for when the mod is turned off
+		/// </summary>
+		public static void Clear()
+		{
+			portals.Clear();
+		}
+
+		/// <summary>
 		/// Adds a portal, removing the destroyed ones so the list stays as long as the portals loaded even while
 		/// portals aren't marked
 		/// </summary>

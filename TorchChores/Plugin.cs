@@ -1,6 +1,5 @@
 using BepInEx;
 using BepInEx.Logging;
-using HarmonyLib;
 using Kriona.Shared;
 using TorchChores.Config;
 using TorchChores.Fuel;
@@ -25,8 +24,6 @@ namespace TorchChores
 		/// </summary>
 		internal static ConfigWatcher Watcher;
 
-		private Harmony harmony;
-
 		/// <summary>
 		/// Reads the config file and mirrors it for Configuration Manager, watches it for changes and applies the patches
 		/// </summary>
@@ -35,18 +32,33 @@ namespace TorchChores
 			Log = Logger;
 			FuelConfig.Init(Config);
 			Watcher = new ConfigWatcher(FuelConfig.FilePath, FuelConfig.Reload, Logger, PluginName);
-			harmony = new Harmony(PluginGuid);
-			harmony.PatchAll();
+			ModSwitch.Start(PluginGuid, OnSwitched);
 			Logger.LogInfo(PluginName + " " + PluginVersion + " loaded");
 		}
 
 		/// <summary>
-		/// Reads the config file again once it has been saved, makes the chest being looked at a fuel chest or stops it
-		/// being one when the key is pressed, and fills lights from fuel chests
+		/// Drops the chests waiting to be handed over when the mod is turned off, so none is changed once it's back on
+		/// </summary>
+		/// <param name="on">Whether the mod is on</param>
+		private static void OnSwitched(bool on)
+		{
+			if (!on)
+			{
+				ChestHandoff.Stop();
+			}
+		}
+
+		/// <summary>
+		/// Reads the config file again once it has been saved, and while the mod is on, makes the chest being looked at
+		/// a fuel chest or stops it being one when the key is pressed, and fills lights from fuel chests
 		/// </summary>
 		private void Update()
 		{
 			Watcher.Update();
+			if (!ModSwitch.IsOn)
+			{
+				return;
+			}
 			if (IsFuelChestKeyDown())
 			{
 				Player player = Player.m_localPlayer;
@@ -91,7 +103,7 @@ namespace TorchChores
 		private void OnDestroy()
 		{
 			Watcher?.Dispose();
-			harmony?.UnpatchSelf();
+			ModSwitch.Stop();
 		}
 	}
 }

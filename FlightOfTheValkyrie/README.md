@@ -13,7 +13,7 @@ A valkyrie is the one who brings you to the world, and once you've befriended he
 - [Fighting](#fighting), with what she does [in the air](#in-the-air), [hit and run](#hit-and-run), [her banish](#banish) and [her grab](#the-grab)
 - [What She Says](#what-she-says) and [her names](#names)
 - [With Viking Villages](#with-viking-villages) and [with Zombie Apocalypse](#with-zombie-apocalypse)
-- [Console Commands](#console-commands), [Installation](#installation) and [Multiplayer](#multiplayer)
+- [Console Commands](#console-commands), [Configuration](#configuration), [Installation](#installation) and [Multiplayer](#multiplayer)
 
 ## Bugs
 
@@ -244,6 +244,12 @@ Any version of Flight of the Valkyrie works with any version of Zombie Apocalyps
 - `kri_fv_spawnvalkyrie [color] [amount]` - needs `devcommands`. Spawns a valkyrie 6 meters in front of you - or as many as given, up to 10, side by side - of the color named: `red`, `white`, `yellow`, `skyblue`, `pink`, `black`, `purple` or `orange`, in any case. With no color, or `random`, each picks her own at random, as with the game's `spawn VikingValkyrie`
 - `spawn VikingValkyrie` spawns a valkyrie in a random color, standing, and `tame` befriends her, so she can be ridden
 
+## Configuration
+
+`BepInEx\config\kriona.FlightOfTheValkyrie.cfg` is created on first run. In multiplayer, every player uses the server's settings while connected to it.
+
+- `Enabled` - `false` disables this mod. The valkyries are kept hidden in the world until the mod is re-enabled (default `true`)
+
 ## Installation
 
 With a mod manager, install Flight of the Valkyrie from [Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/FlightOfTheValkyrie/) using r2modman or the Thunderstore Mod Manager (which install BepInExPack for Valheim), or from [Nexus Mods](https://www.nexusmods.com/valheim/mods/5080) using Vortex.
@@ -255,4 +261,4 @@ By hand:
 
 ## Multiplayer
 
-In multiplayer, the server and every player need the same version of the mod. A server with it turns away a player without it, or with another version, and says why. On a server without it, the player can still join - but its console command doesn't work there, and valkyries can't be spawned there, since no one else would have them.
+In multiplayer, the server and every player need the same version of the mod. A server with it turns away a player without it, or with another version, and says why. On a server without it, the player can still join - but its console command doesn't work there, and valkyries can't be spawned there, since no one else would have them. While it's turned off on the server (see [Configuration](#configuration)), the server lets in players without it.

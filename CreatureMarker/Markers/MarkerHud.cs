@@ -185,6 +185,12 @@ namespace CreatureMarker
 		private Canvas raisedGameHud;
 
 		/// <summary>
+		/// The sorting the root's own canvas had before it was sorted above the markers, put back when they're removed
+		/// </summary>
+		private bool gameHudOverrideSorting;
+		private int gameHudSortingOrder;
+
+		/// <summary>
 		/// The HUD whose build menu was sorted above the markers, and the canvases and raycasters given to it
 		/// </summary>
 		private Hud raisedHud;
@@ -489,6 +495,11 @@ namespace CreatureMarker
 				canvas = root.AddComponent<Canvas>();
 				gameHudCanvas = canvas;
 			}
+			else
+			{
+				gameHudOverrideSorting = canvas.overrideSorting;
+				gameHudSortingOrder = canvas.sortingOrder;
+			}
 			canvas.overrideSorting = true;
 			canvas.sortingOrder = GameHudSortingOrder;
 			raisedGameHud = canvas;
@@ -588,6 +599,11 @@ namespace CreatureMarker
 			{
 				Object.Destroy(gameHudCanvas);
 				gameHudCanvas = null;
+			}
+			else if (raisedGameHud != null)
+			{
+				raisedGameHud.overrideSorting = gameHudOverrideSorting;
+				raisedGameHud.sortingOrder = gameHudSortingOrder;
 			}
 			raisedGameHud = null;
 			// Each raycaster goes before its canvas, which it needs, so the canvas can be removed

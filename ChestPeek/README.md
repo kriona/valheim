@@ -22,6 +22,7 @@ Hover over a chest to see what's inside without opening it, and spot full or emp
 
 `BepInEx\config\kriona.ChestPeek.cfg` is created on first run, and changes take effect as soon as the file is saved. You do not need to restart Valheim or rejoin the world.
 
+- `Enabled` - `false` disables this mod (default `true`)
 - `EmptyColor` - color of the fittings on an empty chest, as a hex color like `#00FF00` or a name like `green`, or blank to leave them unchanged (default blank)
 - `FullColor` - color of the fittings on a completely full chest, or blank to leave them unchanged (default `#FFFF00`, yellow)
 

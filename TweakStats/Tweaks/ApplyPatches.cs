@@ -1,4 +1,5 @@
 using HarmonyLib;
+using Kriona.Shared;
 
 namespace TweakStats
 {
@@ -93,18 +94,25 @@ namespace TweakStats
 	/// <summary>
 	/// Puts back the tweaks for no world when leaving a world
 	/// </summary>
+	/// <remarks>
+	/// Kept while the mod is off, so a server's config and the world left while it was off aren't used once it's back on
+	/// </remarks>
+	[KeepPatched]
 	[HarmonyPatch(typeof(ZNet), nameof(ZNet.OnDestroy))]
 	public static class ZNetOnDestroyPatch
 	{
 		/// <summary>
-		/// Forgets the world and any server's config, and applies the tweaks that apply everywhere
+		/// Forgets the world and any server's config, and while the mod is on, applies the tweaks that apply everywhere
 		/// </summary>
 		private static void Postfix()
 		{
 			Tweaks.CurrentWorld = null;
 			Tweaks.ClearServerConfig();
 			ServerSync.Clear();
-			Tweaks.Apply();
+			if (ModSwitch.IsOn)
+			{
+				Tweaks.Apply();
+			}
 		}
 	}
 }

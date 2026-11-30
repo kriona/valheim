@@ -94,6 +94,22 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gives up on the answers this client is waiting for, for when the mod is turned off and they'd be dropped -
+		/// each camp still being settled answered as not placed, so its map's coins go back to the player (see
+		/// TraderWindow.CampSettled)
+		/// </summary>
+		public static void CancelWaiting()
+		{
+			List<System.Action<bool>> unanswered = new List<System.Action<bool>>(waitingPlaced.Values);
+			waitingPlaced.Clear();
+			waiting.Clear();
+			foreach (System.Action<bool> answered in unanswered)
+			{
+				answered(false);
+			}
+		}
+
+		/// <summary>
 		/// Asks the server to settle a trader's camp where a map the player is buying marks it - since only one of each
 		/// trader's camps the world plans is ever placed, the rest taken away once one is, a camp that hasn't been placed
 		/// yet is placed then, so the map never marks a camp that goes away
@@ -540,6 +556,23 @@ namespace VikingVillages
 			}
 			pin.m_doubleSize = true;
 			shownCamps.Add(pin);
+		}
+
+		/// <summary>
+		/// Takes every camp shown by AddTraderPin off the local player's map, for when the mod is turned off - the game
+		/// shows its own icon there once the camp is placed
+		/// </summary>
+		public static void RemoveShownCamps()
+		{
+			Minimap map = Minimap.instance;
+			if (map != null)
+			{
+				foreach (Minimap.PinData pin in shownCamps)
+				{
+					map.RemovePin(pin);
+				}
+			}
+			shownCamps.Clear();
 		}
 
 		/// <summary>

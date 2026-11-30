@@ -35,5 +35,26 @@ namespace ZombieApocalypse.Tests
 			NpcDialog.Add(said, TraderTalk.HaldorTalk);
 			Assert.Equal(1 + TraderTalk.HaldorTalk.Length, said.Count);
 		}
+
+		/// <summary>
+		/// Checks that taking the lines out leaves the game's own and any other mod's lines as they were
+		/// </summary>
+		[Fact]
+		public void RemovingLeavesOtherLines()
+		{
+			List<string> said = new List<string> { "$npc_haldor_random_talk1", "Another mod's line" };
+			NpcDialog.Add(said, TraderTalk.HaldorTalk);
+			TraderTalk.Remove(said, TraderTalk.HaldorTalk, TraderTalk.HildirTalk);
+			Assert.Equal(new List<string> { "$npc_haldor_random_talk1", "Another mod's line" }, said);
+		}
+
+		/// <summary>
+		/// Checks that taking the lines out of a trader without a list of them does nothing
+		/// </summary>
+		[Fact]
+		public void RemovingFromNoListDoesNothing()
+		{
+			TraderTalk.Remove(null, TraderTalk.DvergrTalk);
+		}
 	}
 }

@@ -1,4 +1,5 @@
 using System.Linq;
+using Kriona.Shared;
 using SoftReferenceableAssets;
 using UnityEngine;
 
@@ -119,12 +120,13 @@ namespace FlightOfTheValkyrie
 		}
 
 		/// <summary>
-		/// Adds a prefab to a world's prefabs, unless it's in already
+		/// Adds a prefab to a world's prefabs, unless it's in already, with its objects hidden while the mod is off
 		/// </summary>
 		/// <param name="scene">The world's ZNetScene</param>
 		/// <param name="built">The prefab</param>
 		private static void AddToScene(ZNetScene scene, GameObject built)
 		{
+			HiddenPrefabs.Hide(Plugin.PluginGuid, built.name);
 			int hash = built.name.GetStableHashCode();
 			if (!scene.m_namedPrefabs.ContainsKey(hash))
 			{

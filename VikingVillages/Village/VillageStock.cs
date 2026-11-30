@@ -640,6 +640,20 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Closes the stock's window when it's open, for when the mod is turned off, so its copies of the items can't be
+		/// taken once the patches keeping them in place are gone
+		/// </summary>
+		public static void Shut()
+		{
+			InventoryGui gui = InventoryGui.instance;
+			if (proxy != null && gui != null && gui.m_currentContainer == proxy)
+			{
+				gui.Hide();
+			}
+			Close();
+		}
+
+		/// <summary>
 		/// Hides the arrows and the list beside the window, shows the window's weight tab and hidden cells again and takes
 		/// the chest and its stock away
 		/// </summary>

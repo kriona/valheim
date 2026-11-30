@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -86,7 +87,8 @@ namespace VikingVillages
 		private static GameObject prefabHolder;
 
 		/// <summary>
-		/// Adds the anchor's prefab to a world's prefabs, building it the first time
+		/// Adds the anchor's prefab to a world's prefabs, building it the first time, with its anchors kept out of the
+		/// world while the mod is turned off (see HiddenPrefabs)
 		/// </summary>
 		/// <param name="scene">The world's ZNetScene, as it wakes</param>
 		public static void Register(ZNetScene scene)
@@ -98,6 +100,7 @@ namespace VikingVillages
 			GameObject built = BuildPrefab();
 			scene.m_prefabs.Add(built);
 			scene.m_namedPrefabs.Add(AnchorHash, built);
+			HiddenPrefabs.Hide(Plugin.PluginGuid, PrefabName);
 		}
 
 		/// <summary>
@@ -283,8 +286,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Shows the game's yes or no popup, doing something when the player says yes - or does it straight away when the
-		/// popup can't be shown
+		/// Shows the game's yes or no popup, doing something when the player says yes while the mod is still on - or does
+		/// it straight away when the popup can't be shown
 		/// </summary>
 		/// <param name="header">The popup's title</param>
 		/// <param name="text">What it asks</param>
@@ -299,7 +302,10 @@ namespace VikingVillages
 			UnifiedPopup.Push(new YesNoPopup(header, text, () =>
 			{
 				UnifiedPopup.Pop();
-				yes();
+				if (ModSwitch.IsOn)
+				{
+					yes();
+				}
 			}, () =>
 			{
 				UnifiedPopup.Pop();

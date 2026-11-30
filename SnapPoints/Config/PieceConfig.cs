@@ -10,18 +10,18 @@ using UnityEngine;
 namespace SnapPoints
 {
 	/// <summary>
-	/// The mod's config file - one "Prefab = true/false/inherit ## Name" line per build piece, grouped by the tool that
-	/// builds it, deciding which pieces get snap points
+	/// The mod's config file - whether the mod is on (see ModSwitch), then one "Prefab = true/false/inherit ## Name"
+	/// line per build piece, grouped by the tool that builds it, deciding which pieces get snap points
 	/// </summary>
 	/// <remarks>
 	/// BepInEx's config format spends several lines on every entry, so the mod keeps its own file. The file is read
 	/// and rewritten when a world's ZNetScene starts, which adds every build piece the game knows about, including ones
-	/// added by other mods, while keeping the values already set, and read again whenever it is saved while a world is
-	/// loaded. Lines for pieces that are no longer loaded are kept so their values survive a mod being removed for a
-	/// while
+	/// added by other mods, while keeping the values already set, and read again whenever it is saved. Lines for
+	/// pieces that are no longer loaded are kept so their values survive a mod being removed for a while
 	///
-	/// Every piece line is also mirrored as an entry in the plugin's BepInEx config once a world loads, under its
-	/// tool's name, so Configuration Manager can list and change them, and a change made there is written to this file
+	/// The Enabled line is mirrored as an entry in the plugin's BepInEx config from the start, and every piece line
+	/// once a world loads, under its tool's name, so Configuration Manager can list and change them, and a change made
+	/// there is written to this file
 	/// </remarks>
 	internal static class PieceConfig
 	{
@@ -72,9 +72,20 @@ namespace SnapPoints
 		private static readonly Dictionary<int, bool> statesByHash = new Dictionary<int, bool>();
 
 		/// <summary>
-		/// Mirrors the piece lines as entries for Configuration Manager
+		/// Mirrors the Enabled line and the piece lines as entries for Configuration Manager
 		/// </summary>
 		private static ConfigMirror mirror;
+
+		/// <summary>
+		/// The entry of the Enabled line
+		/// </summary>
+		private static ConfigEntry<bool> enabledEntry;
+
+		/// <summary>
+		/// The scene the build piece list was last read from, so turning the mod on in a world that loaded while it was
+		/// off reads the list for that world
+		/// </summary>
+		private static ZNetScene loadedScene;
 
 		/// <summary>
 		/// The entries of the piece lines
@@ -102,14 +113,26 @@ namespace SnapPoints
 		public static string FilePath => Path.Combine(Paths.ConfigPath, FileName);
 
 		/// <summary>
-		/// Starts mirroring the piece lines as entries in the plugin's BepInEx config for Configuration Manager - the
-		/// entries are bound once a world loads and the pieces are known
+		/// Starts mirroring the file as entries in the plugin's BepInEx config for Configuration Manager and reads its
+		/// Enabled line - the piece entries are bound once a world loads and the pieces are known
 		/// </summary>
 		/// <param name="file">The plugin's BepInEx config</param>
 		public static void Init(ConfigFile file)
 		{
 			mirror = new ConfigMirror(file, OnEntryChanged);
+			enabledEntry = mirror.Bind(ModSwitch.Section, ModSwitch.Key, true, ModSwitch.Description, null, null, null);
 			pieceEntries = new StateEntries(mirror, "true adds a snap point at each corner, false takes away all of its snap points, inherit leaves them as the game has them");
+			LoadEnabled();
+		}
+
+		/// <summary>
+		/// Whether the build piece list was read from a scene
+		/// </summary>
+		/// <param name="scene">The scene</param>
+		/// <returns>True when the piece lines were last read with that scene's prefabs</returns>
+		public static bool IsLoaded(ZNetScene scene)
+		{
+			return(loadedScene != null && loadedScene == scene);
 		}
 
 		/// <summary>
@@ -142,7 +165,8 @@ namespace SnapPoints
 
 		/// <summary>
 		/// Reads the config file again once it has been saved and updates the snap points when a world is loaded,
-		/// without writing it back - without a world, the file is read when the next world loads
+		/// without writing it back - without a world, only the Enabled line is read, and the piece lines are read when
+		/// the next world loads
 		/// </summary>
 		/// <remarks>
 		/// The file can be shared - by a dedicated server and the game whose config folder it links to, say - and each
@@ -151,11 +175,61 @@ namespace SnapPoints
 		/// </remarks>
 		public static void Reload()
 		{
-			if (ZNetScene.instance != null)
+			if (ZNetScene.instance == null)
 			{
-				Load(ZNetScene.instance, false);
-				Snapping.ApplyAll();
+				LoadEnabled();
+				return;
 			}
+			Load(ZNetScene.instance, false);
+			Snapping.ApplyAll();
+		}
+
+		/// <summary>
+		/// Reads the file's Enabled line alone, turning the mod on or off to match
+		/// </summary>
+		private static void LoadEnabled()
+		{
+			string path = FilePath;
+			Dictionary<string, string> values;
+			try
+			{
+				values = Read(path);
+			}
+			catch (IOException e)
+			{
+				Plugin.Log.LogWarning("Couldn't read " + path + ": " + e.Message);
+				return;
+			}
+			SetEnabled(ReadEnabled(values));
+		}
+
+		/// <summary>
+		/// Gives the Enabled entry a value read from the file and turns the mod on or off to match
+		/// </summary>
+		/// <param name="on">Whether the mod is to be on</param>
+		private static void SetEnabled(bool on)
+		{
+			mirror?.Sync(() => enabledEntry.Value = on);
+			ModSwitch.Set(on);
+		}
+
+		/// <summary>
+		/// The value of the Enabled line, or true when the file has none or it can't be read
+		/// </summary>
+		/// <param name="values">Value text by key, as read from the file</param>
+		/// <returns>Whether the mod is to be on</returns>
+		internal static bool ReadEnabled(Dictionary<string, string> values)
+		{
+			if (!values.TryGetValue(ModSwitch.Key, out string text))
+			{
+				return(true);
+			}
+			if (bool.TryParse(text, out bool value))
+			{
+				return(value);
+			}
+			Plugin.Log.LogWarning("Couldn't read " + ModSwitch.Key + " = " + text + ", using true");
+			return(true);
 		}
 
 		/// <summary>
@@ -168,7 +242,8 @@ namespace SnapPoints
 		}
 
 		/// <summary>
-		/// Reads the config file and adds any build pieces it doesn't list yet, writing it back when asked
+		/// Reads the config file and adds any build pieces it doesn't list yet, writing it back when asked, then turns
+		/// the mod on or off to match its Enabled line
 		/// </summary>
 		/// <param name="scene">The scene holding the prefab list</param>
 		/// <param name="write">Whether to write the file back with what was added</param>
@@ -194,11 +269,12 @@ namespace SnapPoints
 			SortedDictionary<string, string> notLoaded = new SortedDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 			foreach (string key in values.Keys)
 			{
-				if (!listed.Contains(key))
+				if (!listed.Contains(key) && !key.Equals(ModSwitch.Key, StringComparison.OrdinalIgnoreCase))
 				{
 					notLoaded[key] = "";
 				}
 			}
+			bool on = ReadEnabled(values);
 			Dictionary<string, bool?> lineStates = new Dictionary<string, bool?>(StringComparer.OrdinalIgnoreCase);
 			foreach (SortedDictionary<string, string> group in groups.Values)
 			{
@@ -214,11 +290,13 @@ namespace SnapPoints
 			SetStates(lineStates);
 			lastGroups = groups;
 			lastNotLoaded = notLoaded;
+			loadedScene = scene;
 			if (write)
 			{
-				Write(path, groups, notLoaded, lineStates);
+				Write(path, on, groups, notLoaded, lineStates);
 			}
 			SyncEntries(lineStates);
+			SetEnabled(on);
 		}
 
 		/// <summary>
@@ -269,13 +347,20 @@ namespace SnapPoints
 		}
 
 		/// <summary>
-		/// Takes the values of the entries after one is changed in Configuration Manager, writes them to the file and
-		/// updates the snap points
+		/// Takes the values of the entries after one is changed in Configuration Manager, writes them to the file, turns
+		/// the mod on or off and updates the snap points
 		/// </summary>
+		/// <remarks>
+		/// Before a world has loaded the piece list isn't known, so only the file's Enabled line is changed
+		/// </remarks>
 		private static void OnEntryChanged()
 		{
+			bool on = enabledEntry.Value;
 			if (lastGroups == null)
 			{
+				WriteEnabled(FilePath, on);
+				Plugin.Watcher?.Remember();
+				ModSwitch.Set(on);
 				return;
 			}
 			Dictionary<string, bool?> lineStates = new Dictionary<string, bool?>(StringComparer.OrdinalIgnoreCase);
@@ -291,8 +376,9 @@ namespace SnapPoints
 				lineStates[key] = GetEntryState(key);
 			}
 			SetStates(lineStates);
-			Write(FilePath, lastGroups, lastNotLoaded, lineStates);
+			Write(FilePath, on, lastGroups, lastNotLoaded, lineStates);
 			Plugin.Watcher?.Remember();
+			ModSwitch.Set(on);
 			Snapping.ApplyAll();
 		}
 
@@ -386,63 +472,106 @@ namespace SnapPoints
 		}
 
 		/// <summary>
-		/// Reads the key and value text of every "Key = value" line, ignoring blank lines and anything after ##
+		/// Reads the key and value text of every "Key = value" line of the file
 		/// </summary>
 		/// <param name="path">Path of the config file</param>
 		/// <returns>Value text by key, empty when the file doesn't exist</returns>
 		private static Dictionary<string, string> Read(string path)
 		{
-			Dictionary<string, string> values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 			if (!File.Exists(path))
 			{
-				return(values);
+				return(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase));
 			}
-			foreach (string line in File.ReadAllLines(path))
+			return(ReadLines(File.ReadAllLines(path)));
+		}
+
+		/// <summary>
+		/// Reads the key and value text of every "Key = value" line, ignoring blank lines and anything after ##
+		/// </summary>
+		/// <param name="lines">The file's lines</param>
+		/// <returns>Value text by key</returns>
+		internal static Dictionary<string, string> ReadLines(IEnumerable<string> lines)
+		{
+			Dictionary<string, string> values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+			foreach (string line in lines)
 			{
-				string text = line;
-				int comment = text.IndexOf(Comment, StringComparison.Ordinal);
-				if (comment >= 0)
+				if (TryParseLine(line, out string key, out string value))
 				{
-					text = text.Substring(0, comment);
-				}
-				int equals = text.IndexOf('=');
-				if (equals <= 0)
-				{
-					continue;
-				}
-				string key = text.Substring(0, equals).Trim();
-				if (key.Length > 0)
-				{
-					values[key] = text.Substring(equals + 1).Trim();
+					values[key] = value;
 				}
 			}
 			return(values);
 		}
 
 		/// <summary>
-		/// Writes the header and one line per piece under a heading for each tool, leaving the file untouched when
-		/// nothing has changed
+		/// Splits a "Key = value" line into its key and value, ignoring anything after ##
+		/// </summary>
+		/// <param name="line">A line of the file</param>
+		/// <param name="key">Set to the key</param>
+		/// <param name="value">Set to the value text</param>
+		/// <returns>False for a blank line, a comment or a line with no key</returns>
+		private static bool TryParseLine(string line, out string key, out string value)
+		{
+			key = null;
+			value = null;
+			string text = line;
+			int comment = text.IndexOf(Comment, StringComparison.Ordinal);
+			if (comment >= 0)
+			{
+				text = text.Substring(0, comment);
+			}
+			int equals = text.IndexOf('=');
+			if (equals <= 0)
+			{
+				return(false);
+			}
+			key = text.Substring(0, equals).Trim();
+			value = text.Substring(equals + 1).Trim();
+			return(key.Length > 0);
+		}
+
+		/// <summary>
+		/// Writes the header, the Enabled line and one line per piece under a heading for each tool, leaving the file
+		/// untouched when nothing has changed
 		/// </summary>
 		/// <param name="path">Path of the config file</param>
+		/// <param name="on">Whether the mod is on</param>
 		/// <param name="groups">Display name by prefab name, by tool name</param>
 		/// <param name="notLoaded">Prefab names in the file that no tool builds, each with a blank display name</param>
 		/// <param name="lineStates">Value by prefab name, null for inherit</param>
-		private static void Write(string path, SortedDictionary<string, SortedDictionary<string, string>> groups, SortedDictionary<string, string> notLoaded, Dictionary<string, bool?> lineStates)
+		private static void Write(string path, bool on, SortedDictionary<string, SortedDictionary<string, string>> groups, SortedDictionary<string, string> notLoaded, Dictionary<string, bool?> lineStates)
 		{
-			StringBuilder builder = new StringBuilder();
-			foreach (string line in header)
+			WriteContents(path, Build(on, groups, notLoaded, lineStates));
+		}
+
+		/// <summary>
+		/// Changes the Enabled line of the file as it is, adding the line when the file has none, for when the piece list
+		/// isn't known yet
+		/// </summary>
+		/// <param name="path">Path of the config file</param>
+		/// <param name="on">Whether the mod is on</param>
+		private static void WriteEnabled(string path, bool on)
+		{
+			string contents;
+			try
 			{
-				builder.Append(line).Append("\r\n");
+				contents = (File.Exists(path) ? File.ReadAllText(path) : "");
 			}
-			foreach (KeyValuePair<string, SortedDictionary<string, string>> group in groups)
+			catch (IOException e)
 			{
-				AppendGroup(builder, group.Key, group.Value, lineStates);
+				Plugin.Log.LogWarning("Couldn't read " + path + ": " + e.Message);
+				return;
 			}
-			if (notLoaded.Count > 0)
-			{
-				AppendGroup(builder, NotLoadedGroup, notLoaded, lineStates);
-			}
-			string contents = builder.ToString();
+			WriteContents(path, SetEnabledLine(contents, on));
+		}
+
+		/// <summary>
+		/// Writes the file, leaving it untouched when it already holds the contents
+		/// </summary>
+		/// <param name="path">Path of the config file</param>
+		/// <param name="contents">The file's contents</param>
+		private static void WriteContents(string path, string contents)
+		{
 			try
 			{
 				if (File.Exists(path) && File.ReadAllText(path) == contents)
@@ -455,6 +584,109 @@ namespace SnapPoints
 			{
 				Plugin.Log.LogWarning("Couldn't write " + path + ": " + e.Message);
 			}
+		}
+
+		/// <summary>
+		/// Builds the file's contents - the header, a blank line, the Enabled line, then the groups of piece lines
+		/// </summary>
+		/// <param name="on">Whether the mod is on</param>
+		/// <param name="groups">Display name by prefab name, by tool name</param>
+		/// <param name="notLoaded">Prefab names in the file that no tool builds, each with a blank display name</param>
+		/// <param name="lineStates">Value by prefab name, null for inherit</param>
+		/// <returns>The contents, with CRLF line endings</returns>
+		internal static string Build(bool on, SortedDictionary<string, SortedDictionary<string, string>> groups, SortedDictionary<string, string> notLoaded, Dictionary<string, bool?> lineStates)
+		{
+			StringBuilder builder = new StringBuilder();
+			foreach (string line in header)
+			{
+				builder.Append(line).Append("\r\n");
+			}
+			builder.Append("\r\n").Append(FormatEnabledLine(on)).Append("\r\n");
+			foreach (KeyValuePair<string, SortedDictionary<string, string>> group in groups)
+			{
+				AppendGroup(builder, group.Key, group.Value, lineStates);
+			}
+			if (notLoaded.Count > 0)
+			{
+				AppendGroup(builder, NotLoadedGroup, notLoaded, lineStates);
+			}
+			return(builder.ToString());
+		}
+
+		/// <summary>
+		/// Sets the Enabled line in a file's contents, keeping every other line as it is - a file with no Enabled line
+		/// gets one after the header, the way Build places it, and an empty file gets the header and the line
+		/// </summary>
+		/// <param name="contents">The file's contents</param>
+		/// <param name="on">Whether the mod is on</param>
+		/// <returns>The contents, with CRLF line endings</returns>
+		internal static string SetEnabledLine(string contents, bool on)
+		{
+			List<string> lines = new List<string>(contents.Replace("\r\n", "\n").Split('\n'));
+			if (lines[lines.Count - 1].Length == 0)
+			{
+				lines.RemoveAt(lines.Count - 1);
+			}
+			string enabledLine = FormatEnabledLine(on);
+			bool found = false;
+			for (int i = 0; i < lines.Count; i++)
+			{
+				if (TryParseLine(lines[i], out string key, out _) && key.Equals(ModSwitch.Key, StringComparison.OrdinalIgnoreCase))
+				{
+					lines[i] = enabledLine;
+					found = true;
+				}
+			}
+			if (!found)
+			{
+				if (lines.Count == 0)
+				{
+					lines.AddRange(header);
+				}
+				int at = (StartsWithHeader(lines) ? header.Length : 0);
+				lines.Insert(at, enabledLine);
+				if (at > 0)
+				{
+					lines.Insert(at, "");
+				}
+			}
+			StringBuilder builder = new StringBuilder();
+			foreach (string line in lines)
+			{
+				builder.Append(line).Append("\r\n");
+			}
+			return(builder.ToString());
+		}
+
+		/// <summary>
+		/// Whether a file's lines start with the header Build writes
+		/// </summary>
+		/// <param name="lines">The file's lines</param>
+		/// <returns>True when the first lines are the header's</returns>
+		private static bool StartsWithHeader(List<string> lines)
+		{
+			if (lines.Count < header.Length)
+			{
+				return(false);
+			}
+			for (int i = 0; i < header.Length; i++)
+			{
+				if (lines[i] != header[i])
+				{
+					return(false);
+				}
+			}
+			return(true);
+		}
+
+		/// <summary>
+		/// The Enabled line as the file writes it
+		/// </summary>
+		/// <param name="on">Whether the mod is on</param>
+		/// <returns>"Enabled = true/false ## " followed by what the setting does and its default</returns>
+		private static string FormatEnabledLine(bool on)
+		{
+			return(ModSwitch.Key + " = " + (on ? "true" : "false") + " " + Comment + " " + ModSwitch.Description + ", default true");
 		}
 
 		/// <summary>

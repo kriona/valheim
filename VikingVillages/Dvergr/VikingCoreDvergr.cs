@@ -1,3 +1,4 @@
+using Kriona.Shared;
 using UnityEngine;
 using VikingVillages;
 
@@ -24,7 +25,8 @@ namespace Kriona.Vikings
 		private static GameObject dvergrPrefab;
 
 		/// <summary>
-		/// Adds the dvergr viking's prefab to a world's prefabs, building it the first time
+		/// Adds the dvergr viking's prefab to a world's prefabs, building it the first time, with its vikings kept out of
+		/// the world while the mod is turned off (see HiddenPrefabs)
 		/// </summary>
 		/// <param name="scene">The world's ZNetScene, as it wakes</param>
 		public static void RegisterDvergr(ZNetScene scene)
@@ -39,6 +41,7 @@ namespace Kriona.Vikings
 				return;
 			}
 			AddToScene(scene, dvergrPrefab);
+			HiddenPrefabs.Hide(VikingMod.Guid, DvergrPrefabName);
 		}
 
 		/// <summary>

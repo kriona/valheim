@@ -16,16 +16,26 @@ namespace LightColor
 		/// <param name="__instance">The piece that just woke</param>
 		private static void Postfix(Piece __instance)
 		{
-			ZNetView nview = __instance.m_nview;
-			if (nview == null || !nview.IsValid() || __instance.GetComponent<LightTint>() != null)
+			AddTint(__instance);
+		}
+
+		/// <summary>
+		/// Adds a tint to a piece when it's a networked object with at least one light or sign, leaving out placement
+		/// ghosts and pieces that already have one
+		/// </summary>
+		/// <param name="piece">The piece</param>
+		internal static void AddTint(Piece piece)
+		{
+			ZNetView nview = piece.m_nview;
+			if (nview == null || !nview.IsValid() || piece.GetComponent<LightTint>() != null)
 			{
 				return;
 			}
-			if (!HasLight(__instance) && __instance.GetComponentInChildren<Sign>(true) == null)
+			if (!HasLight(piece) && piece.GetComponentInChildren<Sign>(true) == null)
 			{
 				return;
 			}
-			__instance.gameObject.AddComponent<LightTint>().Init(nview);
+			piece.gameObject.AddComponent<LightTint>().Init(nview);
 		}
 
 		/// <summary>
@@ -73,15 +83,27 @@ namespace LightColor
 		/// <param name="__state">The shown item before the call</param>
 		private static void Postfix(ItemStand __instance, GameObject __state)
 		{
-			ZNetView nview = __instance.m_nview;
-			if (__instance.m_visualItem == __state || nview == null || !nview.IsValid())
+			if (__instance.m_visualItem != __state)
+			{
+				TintShownItem(__instance);
+			}
+		}
+
+		/// <summary>
+		/// Adds a tint to a stand, or records the lights and colors of the item it shows now
+		/// </summary>
+		/// <param name="stand">The item stand</param>
+		internal static void TintShownItem(ItemStand stand)
+		{
+			ZNetView nview = stand.m_nview;
+			if (nview == null || !nview.IsValid())
 			{
 				return;
 			}
-			LightTint tint = __instance.GetComponent<LightTint>();
+			LightTint tint = stand.GetComponent<LightTint>();
 			if (tint == null)
 			{
-				__instance.gameObject.AddComponent<LightTint>().Init(nview);
+				stand.gameObject.AddComponent<LightTint>().Init(nview);
 			}
 			else
 			{

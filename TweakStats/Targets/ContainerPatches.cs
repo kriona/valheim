@@ -1,4 +1,5 @@
 using HarmonyLib;
+using Kriona.Shared;
 
 namespace TweakStats
 {
@@ -11,8 +12,10 @@ namespace TweakStats
 	/// hold them while it loads, then given its own width back. The game keeps items in rows past a chest's height by
 	/// adding rows to fit them, and that's undone only for chests the config resizes or has resized before, which carry
 	/// a mark in their world data. Graves rely on those added rows to hold everything a player carried, so they're never
-	/// changed
+	/// changed. It's kept while the mod is off, when chests have the game's own size, so a chest the config made wider
+	/// drops the items past its width rather than the game deleting them
 	/// </remarks>
+	[KeepPatched]
 	[HarmonyPatch(typeof(Container), nameof(Container.Load))]
 	public static class ContainerLoadPatch
 	{

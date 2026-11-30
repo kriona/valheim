@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Reflection;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace Kriona.Vikings
@@ -11,7 +12,8 @@ namespace Kriona.Vikings
 	internal partial class VikingCore
 	{
 		/// <summary>
-		/// Adds this mod's viking prefab to a world's prefabs, building it the first time (see BuildOwnPrefab)
+		/// Adds this mod's viking prefab to a world's prefabs, building it the first time (see BuildOwnPrefab), with its
+		/// vikings kept out of the world while the mod is turned off (see HiddenPrefabs)
 		/// </summary>
 		/// <param name="scene">The world's ZNetScene, as it wakes</param>
 		public static void Register(ZNetScene scene)
@@ -26,6 +28,7 @@ namespace Kriona.Vikings
 				return;
 			}
 			AddToScene(scene, prefab);
+			HiddenPrefabs.Hide(VikingMod.Guid, prefab.name);
 		}
 
 		/// <summary>

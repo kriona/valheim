@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using Kriona.Vikings;
+using UnityEngine;
 
 namespace VikingVillages
 {
@@ -82,6 +84,55 @@ namespace VikingVillages
 			if (ServerCheck.Active && NpcDialog.IsDvergr(talk))
 			{
 				NpcDialog.Add(talk.m_randomTalk, DvergrTalk);
+			}
+		}
+
+		/// <summary>
+		/// Adds the lines to every trader and Dvergr loaded, for when the mod is turned on, as those that spawned while it
+		/// was off don't have them
+		/// </summary>
+		public static void AddToLoaded()
+		{
+			foreach (Trader trader in Object.FindObjectsByType<Trader>(FindObjectsSortMode.None))
+			{
+				AddTo(trader);
+			}
+			foreach (NpcTalk talk in Object.FindObjectsByType<NpcTalk>(FindObjectsSortMode.None))
+			{
+				AddTo(talk);
+			}
+		}
+
+		/// <summary>
+		/// Takes the lines out of every trader's and Dvergr's loaded, for when the mod is turned off
+		/// </summary>
+		public static void RemoveFromLoaded()
+		{
+			foreach (Trader trader in Object.FindObjectsByType<Trader>(FindObjectsSortMode.None))
+			{
+				Remove(trader.m_randomTalk, HaldorTalk, HildirTalk);
+				Remove(trader.m_randomGreets, HaldorGreets, HildirGreets);
+			}
+			foreach (NpcTalk talk in Object.FindObjectsByType<NpcTalk>(FindObjectsSortMode.None))
+			{
+				Remove(talk.m_randomTalk, DvergrTalk);
+			}
+		}
+
+		/// <summary>
+		/// Takes the mod's lines out of one of a trader's or Dvergr's lists of what they say
+		/// </summary>
+		/// <param name="list">The list, or null</param>
+		/// <param name="lines">The mod's lines that may be in it</param>
+		private static void Remove(List<string> list, params string[][] lines)
+		{
+			if (list == null)
+			{
+				return;
+			}
+			foreach (string[] each in lines)
+			{
+				list.RemoveAll((string line) => System.Array.IndexOf(each, line) >= 0);
 			}
 		}
 	}

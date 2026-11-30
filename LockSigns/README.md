@@ -12,6 +12,7 @@ Press K while looking at a sign to lock it, so pressing the use key (E) on it no
 
 `BepInEx\config\kriona.LockSigns.cfg` is created on first run, and changes take effect as soon as the file is saved. You do not need to restart Valheim or rejoin the world.
 
+- `Enabled` - `false` disables this mod. Lock settings are kept until the mod is re-enabled (default `true`)
 - `LockKey` - the key to press while looking at a sign, optionally with modifiers, e.g. `L` or `LeftControl + K` - `None` turns the key off while keeping locked signs locked (default `K`)
 
 ## Installation

@@ -120,9 +120,11 @@ namespace TorchChores.Tests
 				{ "fire_pit", false },
 				{ "modded_fire", true },
 			};
-			string contents = FuelConfig.Build("LeftControl + U", 12.5f, 0f, false, true, names, lines);
+			string contents = FuelConfig.Build(false, "LeftControl + U", 12.5f, 0f, false, true, names, lines);
 			Assert.DoesNotContain("\n", contents.Replace("\r\n", ""));
 			Dictionary<string, string> values = Read(contents.Split(new[] { "\r\n" }, System.StringSplitOptions.None), out Dictionary<string, string> notes);
+			Assert.Equal("false", values["Enabled"]);
+			Assert.True(contents.IndexOf("Enabled =") < contents.IndexOf("Fuel Chest Key ="));
 			Assert.Equal("LeftControl + U", values["Fuel Chest Key"]);
 			Assert.Equal("12.5", values["Interval"]);
 			Assert.Equal("0", values["Range"]);

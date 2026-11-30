@@ -1,3 +1,4 @@
+using Kriona.Shared;
 using UnityEngine;
 
 namespace FlightOfTheValkyrie
@@ -9,7 +10,8 @@ namespace FlightOfTheValkyrie
 	/// <remarks>
 	/// The other mods find these methods by name and parameters, so each is kept for as long as the mod is released - a
 	/// new version can add methods, but never remove one or change its name, parameters or return type, since an older
-	/// version of another mod still calls it
+	/// version of another mod still calls it. While the mod is turned off (see ModSwitch), each answers as if there were
+	/// no valkyrie around
 	/// </remarks>
 	public static class Link
 	{
@@ -18,10 +20,10 @@ namespace FlightOfTheValkyrie
 		/// Fallen Valkyrie
 		/// </summary>
 		/// <param name="prefabName">The dying creature's prefab name</param>
-		/// <returns>The prefab name it rises as, or null when it rises as itself</returns>
+		/// <returns>The prefab name it rises as, or null when it rises as itself or the mod is off</returns>
 		public static string RisesAs(string prefabName)
 		{
-			return(((prefabName == ValkyriePrefab.PrefabName) ? ValkyrieCombat.FallenPrefab : null));
+			return(((ModSwitch.IsOn && prefabName == ValkyriePrefab.PrefabName) ? ValkyrieCombat.FallenPrefab : null));
 		}
 
 		/// <summary>
@@ -32,7 +34,7 @@ namespace FlightOfTheValkyrie
 		/// <param name="land">Whether she lands once she's over it</param>
 		public static void Pilot(Character valkyrie, Vector3 destination, bool land)
 		{
-			if (valkyrie != null && valkyrie.TryGetComponent(out ValkyrieFlight flight))
+			if (ModSwitch.IsOn && valkyrie != null && valkyrie.TryGetComponent(out ValkyrieFlight flight))
 			{
 				flight.Pilot(destination, land);
 			}
@@ -45,7 +47,7 @@ namespace FlightOfTheValkyrie
 		/// <returns>True when she is</returns>
 		public static bool IsFlying(Character valkyrie)
 		{
-			return(valkyrie != null && valkyrie.TryGetComponent(out ValkyrieFlight flight) && flight.IsFlying());
+			return(ModSwitch.IsOn && valkyrie != null && valkyrie.TryGetComponent(out ValkyrieFlight flight) && flight.IsFlying());
 		}
 
 		/// <summary>
@@ -54,7 +56,7 @@ namespace FlightOfTheValkyrie
 		/// <param name="valkyrie">The valkyrie</param>
 		public static void RoostSoon(Character valkyrie)
 		{
-			if (valkyrie != null && valkyrie.TryGetComponent(out ValkyrieFlight flight))
+			if (ModSwitch.IsOn && valkyrie != null && valkyrie.TryGetComponent(out ValkyrieFlight flight))
 			{
 				flight.RoostSoon();
 			}
@@ -64,10 +66,15 @@ namespace FlightOfTheValkyrie
 		/// Finds the nearest open ground to a point that a valkyrie can land on (see ValkyrieRoost.FindOpenGround)
 		/// </summary>
 		/// <param name="near">The point</param>
-		/// <param name="spot">Set to the spot, or the point when there's none</param>
+		/// <param name="spot">Set to the spot, or the point when there's none or the mod is off</param>
 		/// <returns>True when there's one</returns>
 		public static bool FindOpenGround(Vector3 near, out Vector3 spot)
 		{
+			if (!ModSwitch.IsOn)
+			{
+				spot = near;
+				return(false);
+			}
 			return(ValkyrieRoost.FindOpenGround(near, out spot));
 		}
 
@@ -84,10 +91,10 @@ namespace FlightOfTheValkyrie
 		/// A valkyrie's own name, whoever knows it (see ValkyrieTalk.Name)
 		/// </summary>
 		/// <param name="valkyrie">The valkyrie</param>
-		/// <returns>The name, or "" when she has none</returns>
+		/// <returns>The name, or "" when she has none or the mod is off</returns>
 		public static string Name(Character valkyrie)
 		{
-			return(((valkyrie != null && valkyrie.TryGetComponent(out ValkyrieTalk talk)) ? talk.Name() : ""));
+			return(((ModSwitch.IsOn && valkyrie != null && valkyrie.TryGetComponent(out ValkyrieTalk talk)) ? talk.Name() : ""));
 		}
 
 		/// <summary>
@@ -97,7 +104,10 @@ namespace FlightOfTheValkyrie
 		/// <param name="attacker">Who it's for help against</param>
 		public static void AnswerHelp(Vector3 where, Character attacker)
 		{
-			ValkyrieHelp.Answer(where, attacker);
+			if (ModSwitch.IsOn)
+			{
+				ValkyrieHelp.Answer(where, attacker);
+			}
 		}
 	}
 }

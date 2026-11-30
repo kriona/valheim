@@ -41,6 +41,19 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Takes the note off the local player, for when the mod is turned off and it's no longer kept up - Update notes
+		/// it again once it's on
+		/// </summary>
+		public static void Forget()
+		{
+			Player player = Player.m_localPlayer;
+			if (player != null && player.m_nview != null && player.m_nview.IsValid() && player.m_nview.IsOwner() && player.m_nview.GetZDO().GetBool(GhostKey))
+			{
+				player.m_nview.GetZDO().Set(GhostKey, false);
+			}
+		}
+
+		/// <summary>
 		/// Checks whether another client's player noted they're in ghost mode
 		/// </summary>
 		/// <param name="player">The player</param>

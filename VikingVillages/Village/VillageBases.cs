@@ -79,6 +79,19 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Takes away every village's areas, for when the mod is turned off - the next Update puts them back
+		/// </summary>
+		public static void RemoveAll()
+		{
+			foreach (List<EffectArea> list in areas.Values)
+			{
+				Match(list, new List<Village.Zone>());
+			}
+			areas.Clear();
+			nextCheck = 0f;
+		}
+
+		/// <summary>
 		/// Gives a village one area for each of its zones, standing on the zone and as wide as it - making the ones it
 		/// lacks and taking away the ones it has too many of, or that were destroyed with the world
 		/// </summary>

@@ -129,13 +129,17 @@ Used in creating this mod:
 
 In multiplayer, every player uses the server's settings while connected to it, and gets its changes as soon as they're saved. A player's own settings come back when they leave the server.
 
+Mod:
+
+- `Enabled` - `false` disables this mod. Vikings and village data are kept in the world hidden until the until the mod is re-enabled. Village buildings, Viking boats, and Viking carts remain in the world (default `true`)
+
 Controls - each player's own, never replaced by the server's:
 
 - `AltKey` - the key to hold while pressing the use key to rename a Viking, close a door to the Vikings, keep them out of a chest or unclaim your bed, and while pressing V at a village's fire to disband it, e.g. `LeftControl` or `LeftAlt` - either side of Ctrl, Shift, Alt and Command counts, and `None` uses the game's Alt Place key. A gamepad always uses the game's own alternate button (default `LeftShift`)
 
 Display - each player's own, never replaced by the server's:
 
-- `ShowVikingSkillBars` - with Skill Progress ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/SkillProgress/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/4935)) installed, shows a bar with the skill's icon under the health bar of a Viking you know while they train a skill (default `true`)
+- `ShowVikingSkillBars` - with Skill Progress ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/SkillProgress/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/4935)) installed and turned on, shows a bar with the skill's icon under the health bar of a Viking you know while they train a skill (default `true`)
 
 Viking Gear:
 

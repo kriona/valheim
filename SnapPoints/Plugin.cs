@@ -1,6 +1,5 @@
 using BepInEx;
 using BepInEx.Logging;
-using HarmonyLib;
 using Kriona.Shared;
 
 namespace SnapPoints
@@ -22,19 +21,37 @@ namespace SnapPoints
 		/// </summary>
 		internal static ConfigWatcher Watcher;
 
-		private Harmony harmony;
-
 		/// <summary>
-		/// Mirrors the config file for Configuration Manager, watches it for changes and applies the patches
+		/// Mirrors the config file for Configuration Manager and reads whether the mod is on, watches the file for
+		/// changes and applies the patches
 		/// </summary>
 		private void Awake()
 		{
 			Log = Logger;
 			PieceConfig.Init(Config);
 			Watcher = new ConfigWatcher(PieceConfig.FilePath, PieceConfig.Reload, Logger, PluginName);
-			harmony = new Harmony(PluginGuid);
-			harmony.PatchAll();
+			ModSwitch.Start(PluginGuid, OnSwitched);
 			Logger.LogInfo(PluginName + " " + PluginVersion + " loaded");
+		}
+
+		/// <summary>
+		/// Takes away every snap point the mod added when it's turned off, and gives them back when it's turned on -
+		/// reading the build piece list first when the world loaded while the mod was off
+		/// </summary>
+		/// <param name="on">Whether the mod is on</param>
+		private static void OnSwitched(bool on)
+		{
+			ZNetScene scene = ZNetScene.instance;
+			if (on && scene != null && !PieceConfig.IsLoaded(scene))
+			{
+				PieceConfig.Load(scene);
+				Watcher?.Remember();
+			}
+			if (!on)
+			{
+				PlayerFindClosestSnapPointsPatch.Clear();
+			}
+			Snapping.ApplyAll();
 		}
 
 		/// <summary>
@@ -51,7 +68,7 @@ namespace SnapPoints
 		private void OnDestroy()
 		{
 			Watcher?.Dispose();
-			harmony?.UnpatchSelf();
+			ModSwitch.Stop();
 		}
 	}
 }

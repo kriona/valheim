@@ -1,0 +1,132 @@
+using System;
+using BepInEx.Configuration;
+using HarmonyLib;
+
+namespace Kriona.Shared
+{
+	/// <summary>
+	/// The Enabled setting every mod has first in its config file, turning everything the mod does on or off as soon
+	/// as it changes
+	/// </summary>
+	/// <remarks>
+	/// The mod's Harmony patches are applied here in place of Harmony.PatchAll - the classes marked KeepPatched always,
+	/// and the rest only while the mod is on, so turning it off leaves the game as it is without the mod. The plugin's
+	/// Update skips its work while IsOn is false, but keeps reading the config file so the mod can be turned back on,
+	/// and the plugin's callback undoes what the mod changed outside its patches and finds again what loaded while it
+	/// was off. BepInEx writes a config file's sections in name order, so Section sorts first in it, and a mod with a
+	/// config file of its own writes Key on its first line
+	/// </remarks>
+	internal static class ModSwitch
+	{
+		public const string Section = "0 - Mod";
+		public const string Key = "Enabled";
+		public const string Description = "false turns off everything the mod does";
+
+		/// <summary>
+		/// Whether the mod is on
+		/// </summary>
+		public static bool IsOn { get; private set; } = true;
+
+		/// <summary>
+		/// Applies the patches that stay while the mod is off
+		/// </summary>
+		private static Harmony kept;
+
+		/// <summary>
+		/// Applies the patches that are only there while the mod is on, under the plugin's GUID
+		/// </summary>
+		private static Harmony switched;
+
+		/// <summary>
+		/// Called after the mod is turned on or off, given whether it's on
+		/// </summary>
+		private static Action<bool> changed;
+
+		/// <summary>
+		/// Binds the Enabled setting in a BepInEx config file, in a section of its own that sorts first, turning the
+		/// mod on or off whenever it changes - when the file is read again or the setting is changed in Configuration
+		/// Manager
+		/// </summary>
+		/// <param name="config">The plugin's BepInEx config</param>
+		/// <returns>The setting's entry</returns>
+		public static ConfigEntry<bool> Bind(ConfigFile config)
+		{
+			ConfigEntry<bool> entry = config.Bind(Section, Key, true, Description);
+			entry.SettingChanged += (sender, args) => Set(entry.Value);
+			Set(entry.Value);
+			return(entry);
+		}
+
+		/// <summary>
+		/// Applies the mod's patches - those marked KeepPatched, and the rest when the mod is on - and calls back
+		/// whenever the mod is turned on or off from here on
+		/// </summary>
+		/// <param name="guid">The plugin's GUID</param>
+		/// <param name="onChanged">Called after the mod is turned on or off, given whether it's on, or null when
+		/// the plugin has nothing more to do</param>
+		public static void Start(string guid, Action<bool> onChanged)
+		{
+			kept = new Harmony(guid + ".kept");
+			switched = new Harmony(guid);
+			changed = onChanged;
+			Patch(true);
+			if (IsOn)
+			{
+				Patch(false);
+			}
+		}
+
+		/// <summary>
+		/// Turns the mod on or off, applying or removing its patches and calling back, when it isn't that way already -
+		/// before Start, only noting which way it is
+		/// </summary>
+		/// <param name="on">Whether the mod is to be on</param>
+		public static void Set(bool on)
+		{
+			if (on == IsOn)
+			{
+				return;
+			}
+			IsOn = on;
+			if (switched == null)
+			{
+				return;
+			}
+			if (on)
+			{
+				Patch(false);
+			}
+			else
+			{
+				switched.UnpatchSelf();
+			}
+			changed?.Invoke(on);
+		}
+
+		/// <summary>
+		/// Removes every patch the mod applied, when the plugin unloads
+		/// </summary>
+		public static void Stop()
+		{
+			switched?.UnpatchSelf();
+			kept?.UnpatchSelf();
+		}
+
+		/// <summary>
+		/// Applies the patch classes of the plugin's assembly that are marked KeepPatched, or those that aren't, the way
+		/// Harmony.PatchAll applies all of them
+		/// </summary>
+		/// <param name="keptClasses">True for the KeepPatched classes, false for the rest</param>
+		private static void Patch(bool keptClasses)
+		{
+			Harmony harmony = (keptClasses ? kept : switched);
+			foreach (Type type in AccessTools.GetTypesFromAssembly(typeof(ModSwitch).Assembly))
+			{
+				if (type.IsDefined(typeof(KeepPatchedAttribute), false) == keptClasses)
+				{
+					harmony.CreateClassProcessor(type).Patch();
+				}
+			}
+		}
+	}
+}

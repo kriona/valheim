@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -185,6 +186,8 @@ namespace VikingVillages
 			ZRoutedRpc.instance.Register<ZPackage>(QuestsDisbandedRpc, OnQuestsDisbanded);
 			ZRoutedRpc.instance.Register<ZPackage>(EmergeRpc, OnEmerge);
 			ZRoutedRpc.instance.Register<Vector3, string, long>(QuestDueRpc, OnQuestDue);
+			// Each hands over the only copy of the vikings in it, so it's taken in while the mod is turned off too
+			SwitchRpcs.Keep(DeliverRpc, HandBackRpc, QueueRpc, EmergeRpc);
 			QuestVisits.Register();
 			TravelPlanner.Register();
 			VillageArrivals.Register();
@@ -846,14 +849,15 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Brings a group out of the far end of a portal on this client, each viking as it was, on the rest of its road
-		/// together - or hands the group back to the server to keep on the road when they can't be brought out
+		/// together - or hands the group back to the server to keep on the road when they can't be brought out, as
+		/// while the mod is turned off
 		/// </summary>
 		/// <param name="sender">The server</param>
 		/// <param name="pkg">The group</param>
 		private static void OnEmerge(long sender, ZPackage pkg)
 		{
 			TravelEntry entry = TravelEntry.Decode(pkg.GetArray());
-			GameObject prefab = ((ZNetScene.instance != null) ? ZNetScene.instance.GetPrefab(VikingCore.PCPrefabHash) : null);
+			GameObject prefab = ((ZNetScene.instance != null && ModSwitch.IsOn) ? ZNetScene.instance.GetPrefab(VikingCore.PCPrefabHash) : null);
 			TravelRoad road = ((entry != null && entry.Journey != null && entry.Journey.Stages.Count > 0) ? entry.Journey.Stages[0].Road : null);
 			if (entry == null || road == null || road.Count < 2)
 			{

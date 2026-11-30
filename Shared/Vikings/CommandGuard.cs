@@ -1,11 +1,12 @@
 using System.Collections.Generic;
 using HarmonyLib;
+using Kriona.Shared;
 
 namespace Kriona.Vikings
 {
 	/// <summary>
 	/// Keeps a player from using the mod's console commands, spawning what the mod adds or starting its raids in a world
-	/// whose server doesn't have the mod
+	/// whose server doesn't have the mod, or while the mod is turned off
 	/// </summary>
 	/// <remarks>
 	/// The mod adds its prefabs and raids on every client as the game loads, before the server answers (see
@@ -41,7 +42,8 @@ namespace Kriona.Vikings
 		static partial void AddOwned(List<string> commandPrefixes, List<string> prefabs, List<string> raids);
 
 		/// <summary>
-		/// Checks whether a console command is held back, as the server doesn't have the mod - saying why when it is
+		/// Checks whether a console command is held back, as the server doesn't have the mod or the mod is turned off
+		/// (see ModSwitch) - saying why when it is
 		/// </summary>
 		/// <param name="command">The command's name</param>
 		/// <param name="argument">Its first argument, or null</param>
@@ -50,7 +52,7 @@ namespace Kriona.Vikings
 		public static bool Refuses(string command, string argument, out string why)
 		{
 			why = null;
-			if (ZNet.instance == null || ServerCheck.Active)
+			if (ZNet.instance == null || (ServerCheck.Active && ModSwitch.IsOn))
 			{
 				return(false);
 			}
@@ -59,7 +61,7 @@ namespace Kriona.Vikings
 			List<string> raids = new List<string>();
 			AddOwned(commandPrefixes, prefabs, raids);
 			Use use = Classify(command, argument, commandPrefixes, prefabs, raids);
-			why = Refusal(use, VikingMod.Name);
+			why = (ModSwitch.IsOn ? Refusal(use, VikingMod.Name) : OffRefusal(use, VikingMod.Name));
 			return(use != Use.None);
 		}
 
@@ -124,13 +126,34 @@ namespace Kriona.Vikings
 			}
 			return(null);
 		}
+
+		/// <summary>
+		/// Says why a console command is held back while the mod is turned off
+		/// </summary>
+		/// <param name="use">What it would have used</param>
+		/// <param name="mod">The mod's name</param>
+		/// <returns>The message, or null when it isn't held back</returns>
+		internal static string OffRefusal(Use use, string mod)
+		{
+			switch (use)
+			{
+				case Use.Command:
+					return(mod + " is turned off, so its commands don't work");
+				case Use.Spawn:
+					return(mod + " is turned off, so what it adds can't be spawned");
+				case Use.Raid:
+					return(mod + " is turned off, so its raid can't be started");
+			}
+			return(null);
+		}
 	}
 
 	/// <summary>
 	/// Holds back a console command that would use something the mod adds in a world whose server doesn't have it,
-	/// telling the player why (see CommandGuard)
+	/// or while the mod is turned off, telling the player why (see CommandGuard)
 	/// </summary>
 	[HarmonyPatch(typeof(Terminal.ConsoleCommand), nameof(Terminal.ConsoleCommand.RunAction))]
+	[KeepPatched]
 	internal static class CommandGuardPatch
 	{
 		/// <summary>

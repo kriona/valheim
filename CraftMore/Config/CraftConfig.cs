@@ -46,11 +46,13 @@ namespace CraftMore
 	}
 
 	/// <summary>
-	/// The mod's config file - one "Key = Stack/All/number" line per key that crafts more than one at a time
+	/// The mod's config file - whether the mod is on (see ModSwitch), the settings, then one "Key = Stack/All/number"
+	/// line per key that crafts more than one at a time
 	/// </summary>
 	/// <remarks>
 	/// BepInEx's config format can't hold a list of keys, so the mod keeps its own file. It is written with the
-	/// default keys when it doesn't exist, and otherwise only read, so comments and the order of the lines are kept
+	/// default keys when it doesn't exist, and otherwise only read, so comments and the order of the lines are kept -
+	/// apart from a file with no Enabled line, which gets one as its first setting when the game starts
 	///
 	/// The settings and key lines are also mirrored as entries in the plugin's BepInEx config so Configuration Manager
 	/// can list and change them - a change made there rewrites only the settings' and keys' lines. Each key line gets a
@@ -74,10 +76,17 @@ namespace CraftMore
 		/// </summary>
 		public const int MaxCount = 10000;
 
-		private static readonly string[] defaultContents =
+		/// <summary>
+		/// The comment on the Enabled line
+		/// </summary>
+		private const string EnabledComment = Comment + " " + ModSwitch.Description + ", default true";
+
+		internal static readonly string[] defaultContents =
 		{
 			"## " + Plugin.PluginName,
 			"## Changes take effect as soon as this file is saved; you don't need to restart Valheim or rejoin the world",
+			"",
+			ModSwitch.Key + " = true " + EnabledComment,
 			"",
 			ShowHintsKey + " = true ## Lists the keys and how many each crafts under the Craft button, true or false",
 			"",
@@ -133,6 +142,7 @@ namespace CraftMore
 		/// </summary>
 		private static ConfigMirror mirror;
 
+		private static ConfigEntry<bool> enabledEntry;
 		private static ConfigEntry<bool> showHintsEntry;
 		private static ConfigEntry<bool> fullExperienceEntry;
 		private static ConfigEntry<bool> oneAtATimeEntry;
@@ -170,6 +180,7 @@ namespace CraftMore
 		public static void Init(ConfigFile file)
 		{
 			mirror = new ConfigMirror(file, OnEntryChanged);
+			enabledEntry = mirror.Bind(ModSwitch.Section, ModSwitch.Key, true, ModSwitch.Description, null, null, null);
 			showHintsEntry = mirror.Bind(SettingsSection, ShowHintsKey, true, "List the keys and how many each crafts under the Craft button", null, 3, null);
 			fullExperienceEntry = mirror.Bind(SettingsSection, FullExperienceKey, true, "A batch gives the experience of crafting each one separately, so it can raise the skill several levels", null, 2, null);
 			oneAtATimeEntry = mirror.Bind(SettingsSection, OneAtATimeKey, true, "A batch crafts its items one after another, each going into your inventory as it's done, instead of all of them at the end", null, 1, null);
@@ -187,6 +198,7 @@ namespace CraftMore
 			}
 			mirror.Sync(() =>
 			{
+				enabledEntry.Value = ModSwitch.IsOn;
 				showHintsEntry.Value = ShowHints;
 				fullExperienceEntry.Value = FullExperience;
 				oneAtATimeEntry.Value = OneAtATime;
@@ -227,10 +239,11 @@ namespace CraftMore
 		}
 
 		/// <summary>
-		/// Reads the config file, writing one with the default keys first when it doesn't exist - the default keys are
-		/// used when the file can't be read
+		/// Reads the config file when the game starts, writing one with the default keys first when it doesn't exist,
+		/// and writing an Enabled line in as the first setting of a file that has none - the default keys are used when
+		/// the file can't be read
 		/// </summary>
-		public static void Load()
+		public static void Start()
 		{
 			string path = FilePath;
 			string[] lines = defaultContents;
@@ -239,6 +252,12 @@ namespace CraftMore
 				if (File.Exists(path))
 				{
 					lines = File.ReadAllLines(path);
+					List<string> newLines = new List<string>(lines);
+					if (AddEnabledLine(newLines, true))
+					{
+						lines = newLines.ToArray();
+						File.WriteAllText(path, string.Join("\r\n", lines) + "\r\n");
+					}
 				}
 				else
 				{
@@ -251,6 +270,62 @@ namespace CraftMore
 			}
 			Parse(lines);
 			SyncEntries();
+		}
+
+		/// <summary>
+		/// Reads the config file again after it has been saved, without writing it - the default keys are used when the
+		/// file can't be read
+		/// </summary>
+		public static void Load()
+		{
+			string path = FilePath;
+			string[] lines = defaultContents;
+			try
+			{
+				if (File.Exists(path))
+				{
+					lines = File.ReadAllLines(path);
+				}
+			}
+			catch (IOException e)
+			{
+				Debug.LogWarning("[" + Plugin.PluginName + "] Couldn't read " + path + ", using the default keys: " + e.Message);
+			}
+			Parse(lines);
+			SyncEntries();
+		}
+
+		/// <summary>
+		/// Adds an Enabled line to a file that has none, as its first setting - after the comments the file starts with
+		/// and the blank line that ends them - with a blank line after it when a line follows
+		/// </summary>
+		/// <param name="lines">The file's lines</param>
+		/// <param name="on">Whether the line says the mod is on</param>
+		/// <returns>True when the line was added, false when the file already has one</returns>
+		internal static bool AddEnabledLine(List<string> lines, bool on)
+		{
+			foreach (string line in lines)
+			{
+				if (SplitLine(line, out string keyText, out _, out _) && string.Equals(keyText, ModSwitch.Key, StringComparison.OrdinalIgnoreCase))
+				{
+					return(false);
+				}
+			}
+			int index = 0;
+			while (index < lines.Count && lines[index].TrimStart().StartsWith(Comment, StringComparison.Ordinal))
+			{
+				index++;
+			}
+			if (index > 0 && index < lines.Count && lines[index].Trim().Length == 0)
+			{
+				index++;
+			}
+			lines.Insert(index, ModSwitch.Key + " = " + (on ? "true" : "false") + " " + EnabledComment);
+			if (index + 1 < lines.Count && lines[index + 1].Trim().Length > 0)
+			{
+				lines.Insert(index + 1, "");
+			}
+			return(true);
 		}
 
 		/// <summary>
@@ -268,6 +343,10 @@ namespace CraftMore
 					lines = File.ReadAllLines(path);
 				}
 				List<string> newLines = new List<string>(lines);
+				if (!AddEnabledLine(newLines, enabledEntry.Value))
+				{
+					SetLine(newLines, ModSwitch.Key, (enabledEntry.Value ? "true" : "false"));
+				}
 				SetLine(newLines, ShowHintsKey, (showHintsEntry.Value ? "true" : "false"));
 				SetLine(newLines, FullExperienceKey, (fullExperienceEntry.Value ? "true" : "false"));
 				SetLine(newLines, OneAtATimeKey, (oneAtATimeEntry.Value ? "true" : "false"));
@@ -382,14 +461,15 @@ namespace CraftMore
 		}
 
 		/// <summary>
-		/// Fills Keys and the key lines from every "Key = value" line, ignoring blank lines and anything after ## and
-		/// logging lines that can't be read
+		/// Turns the mod on or off and fills Keys and the key lines from every "Key = value" line, ignoring blank lines
+		/// and anything after ## and logging lines that can't be read
 		/// </summary>
 		/// <param name="lines">The file's lines</param>
-		private static void Parse(string[] lines)
+		internal static void Parse(string[] lines)
 		{
 			Keys.Clear();
 			keyLines.Clear();
+			bool on = true;
 			ShowHints = true;
 			FullExperience = true;
 			OneAtATime = true;
@@ -413,6 +493,11 @@ namespace CraftMore
 				}
 				string keyText = text.Substring(0, equals).Trim();
 				string valueText = text.Substring(equals + 1).Trim();
+				if (string.Equals(keyText, ModSwitch.Key, StringComparison.OrdinalIgnoreCase))
+				{
+					on = ParseBool(line, valueText, on);
+					continue;
+				}
 				if (string.Equals(keyText, ShowHintsKey, StringComparison.OrdinalIgnoreCase))
 				{
 					ShowHints = ParseBool(line, valueText, ShowHints);
@@ -451,6 +536,7 @@ namespace CraftMore
 					Warn(line);
 				}
 			}
+			ModSwitch.Set(on);
 		}
 
 		/// <summary>

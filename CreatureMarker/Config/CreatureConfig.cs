@@ -11,8 +11,8 @@ using UnityEngine;
 namespace CreatureMarker
 {
 	/// <summary>
-	/// The mod's config file - display settings, the All switches and one "Prefab = inherit/true/false ## Name" line
-	/// per creature, deciding which creatures get a marker and how it looks
+	/// The mod's config file - whether the mod is on (see ModSwitch), display settings, the All switches and one
+	/// "Prefab = inherit/true/false ## Name" line per creature, deciding which creatures get a marker and how it looks
 	/// </summary>
 	/// <remarks>
 	/// BepInEx's config format spends several lines on every entry, so the mod keeps its own file. The file is read
@@ -191,6 +191,7 @@ namespace CreatureMarker
 		/// </summary>
 		private static StateEntries creatureEntries;
 
+		private static ConfigEntry<bool> enabledEntry;
 		private static ConfigEntry<bool> showOnScreenEntry;
 		private static ConfigEntry<bool> showOnMapEntry;
 		private static ConfigEntry<bool> showNameEntry;
@@ -305,6 +306,11 @@ namespace CreatureMarker
 		/// Whether the creature's or fish's level is shown with its marker
 		/// </summary>
 		public static bool ShowLevel { get; private set; }
+
+		/// <summary>
+		/// Whether the file has the mod on (see ModSwitch)
+		/// </summary>
+		private static bool enabled = true;
 
 		private static string passiveColorText = DefaultPassiveColor;
 		private static string hostileColorText = DefaultHostileColor;
@@ -522,6 +528,7 @@ namespace CreatureMarker
 			}
 			names = fileNames;
 			SyncEntries(BuildStates((string key) => (values.TryGetValue(key, out string text) ? ParseState(text) : null)));
+			ModSwitch.Set(enabled);
 		}
 
 		/// <summary>
@@ -645,6 +652,7 @@ namespace CreatureMarker
 				Write(FilePath, names, states);
 			}
 			SyncEntries(states);
+			ModSwitch.Set(enabled);
 		}
 
 		/// <summary>
@@ -703,6 +711,7 @@ namespace CreatureMarker
 		private static void BindSettings()
 		{
 			int order = 100;
+			enabledEntry = mirror.Bind(ModSwitch.Section, ModSwitch.Key, true, ModSwitch.Description, null, null, null);
 			showOnScreenEntry = BindSetting(MarkersSection, ShowOnScreenKey, true, showOnScreenNote, null, order--);
 			showOnMapEntry = BindSetting(MarkersSection, ShowOnMapKey, true, showOnMapNote, null, order--);
 			showNameEntry = BindSetting(MarkersSection, ShowNameKey, false, showNameNote, null, order--);
@@ -774,6 +783,7 @@ namespace CreatureMarker
 			}
 			mirror.Sync(() =>
 			{
+				enabledEntry.Value = enabled;
 				showOnScreenEntry.Value = ShowOnScreen;
 				showOnMapEntry.Value = ShowOnMap;
 				showNameEntry.Value = ShowName;
@@ -828,6 +838,7 @@ namespace CreatureMarker
 		/// </summary>
 		private static void OnEntryChanged()
 		{
+			enabled = enabledEntry.Value;
 			ShowOnScreen = showOnScreenEntry.Value;
 			ShowOnMap = showOnMapEntry.Value;
 			ShowName = showNameEntry.Value;
@@ -872,6 +883,7 @@ namespace CreatureMarker
 			Dictionary<string, bool?> states = BuildStates((string key) => (creatureEntries.TryGetState(key, out bool? state) ? state : null));
 			Write(FilePath, names, states);
 			Plugin.Watcher?.Remember();
+			ModSwitch.Set(enabled);
 		}
 
 		/// <summary>
@@ -1721,7 +1733,8 @@ namespace CreatureMarker
 		/// <param name="values">Value text by key, as read from the file, left holding only the creature lines</param>
 		private static void LoadSettings(Dictionary<string, string> values)
 		{
-			MaxDistance = TakeFloat(values, MaxDistanceKey, DefaultMaxDistance, MinMaxDistance, MaxMaxDistance);
+			enabled = (ParseState(TakeValue(values, ModSwitch.Key)) ?? true);
+			MaxDistance =TakeFloat(values, MaxDistanceKey, DefaultMaxDistance, MinMaxDistance, MaxMaxDistance);
 			FarDistance = TakeFloat(values, FarDistanceKey, DefaultFarDistance, MinMaxDistance, MaxMaxDistance);
 			FarScale = TakeFloat(values, FarScaleKey, DefaultFarScale, MinFarScale, 1f);
 			BobHeight = TakeFloat(values, BobHeightKey, DefaultBobHeight, 0f, MaxBobHeight);
@@ -1997,6 +2010,8 @@ namespace CreatureMarker
 		{
 			StringBuilder builder = new StringBuilder();
 			AppendLines(builder, header);
+			AppendLine(builder, ModSwitch.Key, StateEntries.Format(enabled), ModSwitch.Description + ", default true");
+			builder.Append("\r\n");
 			AppendLine(builder, ShowOnScreenKey, StateEntries.Format(ShowOnScreen), showOnScreenNote);
 			AppendLine(builder, ShowOnMapKey, StateEntries.Format(ShowOnMap), showOnMapNote);
 			builder.Append("\r\n");

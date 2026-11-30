@@ -23,8 +23,9 @@ namespace TweakStats
 		private static readonly Dictionary<ZRpc, string> clientVersions = new Dictionary<ZRpc, string>();
 
 		/// <summary>
-		/// Sets up a new connection - a server listens for the client's version, and a client sends it and listens for
-		/// the server's config
+		/// Sets up a new connection - a server listens for the client's version, and a client listens for the server's
+		/// config and, while the mod is on, sends its version, so a server that requires the mod turns away a player who
+		/// has it off
 		/// </summary>
 		/// <param name="peer">The other end of the connection</param>
 		public static void OnNewConnection(ZNetPeer peer)
@@ -35,7 +36,10 @@ namespace TweakStats
 				return;
 			}
 			peer.m_rpc.Register<ZPackage>(ConfigRpc, RPC_Config);
-			peer.m_rpc.Invoke(VersionRpc, Plugin.PluginVersion);
+			if (ModSwitch.IsOn)
+			{
+				peer.m_rpc.Invoke(VersionRpc, Plugin.PluginVersion);
+			}
 		}
 
 		/// <summary>

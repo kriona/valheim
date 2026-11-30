@@ -1,6 +1,5 @@
 using BepInEx;
 using BepInEx.Configuration;
-using HarmonyLib;
 using Kriona.Shared;
 using UnityEngine;
 
@@ -11,7 +10,7 @@ namespace QuickFill
 	{
 		public const string PluginGuid = "kriona.QuickFill";
 		public const string PluginName = "Quick Fill";
-		public const string PluginVersion = "1.5.0";
+		public const string PluginVersion = "1.5.1";
 
 		/// <summary>
 		/// A KeyboardShortcut rather than a KeyCode so BepInEx doesn't write every KeyCode name into the config file
@@ -19,7 +18,6 @@ namespace QuickFill
 		/// </summary>
 		public static ConfigEntry<KeyboardShortcut> ModifierKey;
 
-		private Harmony harmony;
 		private ConfigWatcher watcher;
 
 		/// <summary>
@@ -27,10 +25,10 @@ namespace QuickFill
 		/// </summary>
 		private void Awake()
 		{
+			ModSwitch.Bind(Config);
 			ModifierKey = Config.Bind("General", "ModifierKey", new KeyboardShortcut(KeyCode.LeftShift),"Key to hold while pressing the use key to fill a station - a Unity KeyCode name, e.g. LeftShift, LeftControl or LeftAlt. Either side of Ctrl, Shift, Alt and Command counts, and None turns the fill off");
 			watcher = new ConfigWatcher(Config, Logger, PluginName);
-			harmony = new Harmony(PluginGuid);
-			harmony.PatchAll();
+			ModSwitch.Start(PluginGuid, null);
 			Logger.LogInfo(PluginName + " " + PluginVersion + " loaded");
 		}
 
@@ -48,7 +46,7 @@ namespace QuickFill
 		private void OnDestroy()
 		{
 			watcher?.Dispose();
-			harmony?.UnpatchSelf();
+			ModSwitch.Stop();
 		}
 	}
 }

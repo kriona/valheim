@@ -127,6 +127,37 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Takes this off every traveler's animal loaded, for when the mod is turned off, leaving each an ordinary tamed
+		/// animal
+		/// </summary>
+		public static void RemoveAll()
+		{
+			foreach (TravelerPet pet in new List<TravelerPet>(pets.Values))
+			{
+				if (pet != null)
+				{
+					Destroy(pet);
+				}
+			}
+		}
+
+		/// <summary>
+		/// Puts this on every traveler's animal loaded, for when the mod is turned on, as each lost it when the mod was
+		/// turned off, or loaded while it was
+		/// </summary>
+		public static void AddToLoaded()
+		{
+			foreach (Tameable tameable in Object.FindObjectsByType<Tameable>(FindObjectsSortMode.None))
+			{
+				ZNetView view = tameable.GetComponent<ZNetView>();
+				if (view != null && view.IsValid() && TravelerPets.IsPet(view.GetZDO()) && tameable.GetComponent<TravelerPet>() == null)
+				{
+					tameable.gameObject.AddComponent<TravelerPet>();
+				}
+			}
+		}
+
+		/// <summary>
 		/// Forgets the animal as it unloads
 		/// </summary>
 		private void OnDestroy()

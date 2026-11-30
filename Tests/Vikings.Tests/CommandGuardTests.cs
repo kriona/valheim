@@ -80,5 +80,12 @@ namespace Kriona.Vikings.Tests
 			Assert.Equal("Viking Villages isn't on this server, so what it adds can't be spawned here", CommandGuard.Refusal(CommandGuard.Use.Spawn, "Viking Villages"));
 			Assert.Null(CommandGuard.Refusal(CommandGuard.Use.None, "Viking Villages"));
 		}
+
+		[Fact]
+		public void OffRefusalSaysTheModIsOff()
+		{
+			Assert.Equal("Viking Villages is turned off, so its commands don't work", CommandGuard.OffRefusal(CommandGuard.Use.Command, "Viking Villages"));
+			Assert.Null(CommandGuard.OffRefusal(CommandGuard.Use.None, "Viking Villages"));
+		}
 	}
 }

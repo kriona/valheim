@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using HarmonyLib;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -102,6 +104,79 @@ namespace ZombieApocalypse
 				}
 			}
 			return(names);
+		}
+
+		/// <summary>
+		/// Lists the names of the projectiles and effects the spells use, which go in the world's prefabs, once they're
+		/// built
+		/// </summary>
+		/// <returns>The names</returns>
+		public static List<string> PrefabNames()
+		{
+			List<string> names = new List<string>();
+			foreach (GameObject built in prefabs)
+			{
+				if (built != null)
+				{
+					names.Add(built.name);
+				}
+			}
+			return(names);
+		}
+
+		/// <summary>
+		/// Takes the spells away from every mage loaded, as the mod is turned off
+		/// </summary>
+		public static void TakeFromMages()
+		{
+			foreach (Character character in Character.GetAllCharacters())
+			{
+				Humanoid humanoid = character as Humanoid;
+				if (humanoid == null || humanoid.GetInventory() == null)
+				{
+					continue;
+				}
+				foreach (ItemDrop.ItemData carried in humanoid.GetInventory().GetAllItems().ToList())
+				{
+					if (carried.m_dropPrefab != null && spells.Contains(carried.m_dropPrefab))
+					{
+						humanoid.UnequipItem(carried, false);
+						humanoid.GetInventory().RemoveItem(carried);
+					}
+				}
+			}
+		}
+
+		/// <summary>
+		/// Gives the spells to every living mage loaded that doesn't have them, as the mod is turned on
+		/// </summary>
+		public static void GiveToMages()
+		{
+			foreach (Character character in Character.GetAllCharacters())
+			{
+				Humanoid humanoid = character as Humanoid;
+				if (humanoid != null && humanoid.GetInventory() != null && !Carries(humanoid))
+				{
+					Give(humanoid);
+				}
+			}
+		}
+
+		/// <summary>
+		/// Checks whether a creature carries any of the spells
+		/// </summary>
+		/// <param name="humanoid">The creature</param>
+		/// <returns>True when it does</returns>
+		private static bool Carries(Humanoid humanoid)
+		{
+			foreach (ItemDrop.ItemData carried in humanoid.GetInventory().GetAllItems())
+			{
+				if (carried.m_dropPrefab != null && spells.Contains(carried.m_dropPrefab))
+				{
+					return(true);
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>
@@ -410,9 +485,11 @@ namespace ZombieApocalypse
 	}
 
 	/// <summary>
-	/// Adds the spirit spells to ObjectDB as it wakes, when they're already built
+	/// Adds the spirit spells to ObjectDB as it wakes, when they're already built - also while the mod is turned off, so
+	/// ObjectDB keeps every item the mod adds
 	/// </summary>
 	[HarmonyPatch(typeof(ObjectDB), nameof(ObjectDB.Awake))]
+	[KeepPatched]
 	public static class SpiritSpellsObjectDBPatch
 	{
 		/// <summary>

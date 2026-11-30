@@ -1,5 +1,4 @@
 using BepInEx;
-using HarmonyLib;
 using Kriona.Shared;
 
 namespace CraftMore
@@ -9,14 +8,12 @@ namespace CraftMore
 	{
 		public const string PluginGuid = "kriona.CraftMore";
 		public const string PluginName = "Craft More";
-		public const string PluginVersion = "1.0.1";
+		public const string PluginVersion = "1.0.2";
 
 		/// <summary>
 		/// Watches the config file, which Configuration Manager changes also write
 		/// </summary>
 		internal static ConfigWatcher Watcher;
-
-		private Harmony harmony;
 
 		/// <summary>
 		/// Mirrors the settings for Configuration Manager, reads the config file, watches it for changes and applies
@@ -25,11 +22,24 @@ namespace CraftMore
 		private void Awake()
 		{
 			CraftConfig.Init(Config);
-			CraftConfig.Load();
+			CraftConfig.Start();
 			Watcher = new ConfigWatcher(CraftConfig.FilePath, CraftConfig.Load, Logger, PluginName);
-			harmony = new Harmony(PluginGuid);
-			harmony.PatchAll();
+			ModSwitch.Start(PluginGuid, OnSwitched);
 			Logger.LogInfo(PluginName + " " + PluginVersion + " loaded");
+		}
+
+		/// <summary>
+		/// Takes the hints off the crafting panel and gives the game back its own multi-craft amount when the mod is
+		/// turned off
+		/// </summary>
+		/// <param name="on">Whether the mod is on</param>
+		private static void OnSwitched(bool on)
+		{
+			if (!on)
+			{
+				CraftHint.Remove();
+				Craft.Stop();
+			}
 		}
 
 		/// <summary>
@@ -46,7 +56,7 @@ namespace CraftMore
 		private void OnDestroy()
 		{
 			Watcher?.Dispose();
-			harmony?.UnpatchSelf();
+			ModSwitch.Stop();
 		}
 	}
 }

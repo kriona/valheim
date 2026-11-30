@@ -96,6 +96,15 @@ attack.attackRange = 100
 
 `BepInEx\config\kriona.TweakStats.cfg` is created when you first load a world with the mod, and changes take effect as soon as the file is saved. You do not need to restart Valheim or rejoin the world.
 
+The `[Settings]` section at the top holds `Enabled`, also listed in Configuration Manager:
+
+```ini
+[Settings]
+Enabled = true
+```
+
+`false` turns off everything the mod does - items, recipes, creatures, build pieces and status effects have the game's own values again, including the creatures, pieces and equipment already in the world, and the `tweakstats` console command is gone. A chest the config made bigger drops the items in the slots it loses on the ground beside it. `true` applies the file again.
+
 All examples are commented out - remove the `#` from the start of a line to use it.
 
 Each `[section]` names what to change, and each line under it is `stat = value`. Lines starting with `#` are comments and are ignored.
@@ -225,17 +234,18 @@ Press F5 to open the console.
 
 When the server has Tweak Stats, every player who joins uses the server's config file, and their own `kriona.TweakStats.cfg` is ignored while they're on it. When the server's config file changes, it's sent to everyone again. Hosting a world from the start menu counts as a server: your config is sent to the players who join you.
 
-When the server doesn't have Tweak Stats, each player uses their own config:
+When the server doesn't have Tweak Stats, or has it off, each player uses their own config:
 
 - Item, recipe and most status effect tweaks apply to you only, and other players see the game's own values. Your weapon's damage is worked out by your game, so a stronger weapon also hits harder in PvP
 - Creature and Piece sections, and Effect sections for effects that land on creatures like `Burning` and `Poison`, are skipped. A message says how many when you join, and the log lists them
 
 ### Requiring the Mod
 
-A server can refuse players who don't have Tweak Stats, or who have a different version - the first two numbers have to match, so 1.2.0 and 1.2.3 can play together. It's set in the server's config file:
+A server can refuse players who don't have Tweak Stats, have it off, or have a different version - the first two numbers have to match, so 1.2.0 and 1.2.3 can play together. It's set in the `[Settings]` section of the server's config file:
 
 ```ini
 [Settings]
+Enabled = true
 requireMod = auto
 ```
 

@@ -57,19 +57,7 @@ namespace Kriona.Vikings
 		/// </summary>
 		static partial void OnLeave()
 		{
-			Crops.Forget();
-			CropUse.Forget();
-			VillageRespawn.Forget();
-			VillageRecords.Forget();
-			VillageLocations.Forget();
-			VillagePortals.Forget();
-			VillageTraining.Forget();
-			VillageDisband.Forget();
-			FarmLayout.Forget();
-			ResourceBookGame.Forget();
-			VillageLife.ForgetGoals();
-			VillageQuests.Forget();
-			DvergrVikingSpawns.Forget();
+			VillageSwitch.ForgetNoted();
 		}
 	}
 }

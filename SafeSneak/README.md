@@ -16,6 +16,7 @@ A picture of me not falling... not very exciting. Sorry.
 
 `BepInEx\config\kriona.SafeSneak.cfg` is created on first run, and changes take effect as soon as the file is saved. You do not need to restart Valheim or rejoin the world.
 
+- `Enabled` - `false` disables this mod (default `true`)
 - `MaxDrop` - how far the ground can drop away in front of you, in meters, before sneaking stops you at the edge - lower stops you at smaller steps, higher lets you sneak down them (default `1`)
 
 ## Installation

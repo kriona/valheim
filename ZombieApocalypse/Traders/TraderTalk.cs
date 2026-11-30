@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using Kriona.Vikings;
+using UnityEngine;
 
 namespace ZombieApocalypse
 {
@@ -80,6 +82,54 @@ namespace ZombieApocalypse
 			if (ServerCheck.Active && NpcDialog.IsDvergr(talk))
 			{
 				NpcDialog.Add(talk.m_randomTalk, DvergrTalk);
+			}
+		}
+
+		/// <summary>
+		/// Adds the lines to the traders and Dvergr already loaded, as the mod is turned on
+		/// </summary>
+		public static void AddToLoaded()
+		{
+			foreach (Trader trader in Object.FindObjectsByType<Trader>(FindObjectsSortMode.None))
+			{
+				AddTo(trader);
+			}
+			foreach (NpcTalk talk in Object.FindObjectsByType<NpcTalk>(FindObjectsSortMode.None))
+			{
+				AddTo(talk);
+			}
+		}
+
+		/// <summary>
+		/// Takes the lines out of what the loaded traders and Dvergr say, as the mod is turned off
+		/// </summary>
+		public static void RemoveFromLoaded()
+		{
+			foreach (Trader trader in Object.FindObjectsByType<Trader>(FindObjectsSortMode.None))
+			{
+				Remove(trader.m_randomTalk, HaldorTalk, HildirTalk);
+				Remove(trader.m_randomGreets, HaldorGreets, HildirGreets);
+			}
+			foreach (NpcTalk talk in Object.FindObjectsByType<NpcTalk>(FindObjectsSortMode.None))
+			{
+				Remove(talk.m_randomTalk, DvergrTalk);
+			}
+		}
+
+		/// <summary>
+		/// Takes lines out of one of what someone says
+		/// </summary>
+		/// <param name="list">What they say, or null</param>
+		/// <param name="lines">The sets of lines to take out</param>
+		internal static void Remove(List<string> list, params string[][] lines)
+		{
+			if (list == null)
+			{
+				return;
+			}
+			foreach (string[] set in lines)
+			{
+				list.RemoveAll((string line) => System.Array.IndexOf(set, line) >= 0);
 			}
 		}
 	}

@@ -1,6 +1,5 @@
 using BepInEx;
 using BepInEx.Configuration;
-using HarmonyLib;
 using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
@@ -63,7 +62,6 @@ namespace ZombieApocalypse
 		/// </summary>
 		internal static BepInEx.Logging.ManualLogSource Log;
 
-		private Harmony harmony;
 		private ConfigWatcher watcher;
 
 		/// <summary>
@@ -73,6 +71,7 @@ namespace ZombieApocalypse
 		{
 			Log = Logger;
 			VikingMod.Init(PluginGuid, PluginName, PluginVersion, Logger);
+			ModSwitch.Bind(Config);
 			RiseChance = Config.Bind(RisingSection, "RiseChance", 100, new ConfigDescription("Percent chance that a slain creature rises as a zombie - with Viking Villages, PC vikings talk of the dead rising and stand ready over their village's dead while it's above 0", new AcceptableValueRange<int>(0, 100)));
 			FireStaysDead = Config.Bind(RisingSection, "FireStaysDead", 25, new ConfigDescription("A creature that took at least this percent of the damage that killed it as fire (e.g., burning, fire arrows or a fire staff) stays dead - 0 to let burned creatures rise too, and to keep Viking Villages' PC vikings from talking of burning the dead", new AcceptableValueRange<int>(0, 100)));
 			RiseDelay = Config.Bind(RisingSection, "RiseDelay", 5f, new ConfigDescription("Seconds a corpse lies on the ground before it starts to get up", new AcceptableValueRange<float>(0f, 120f)));
@@ -116,19 +115,83 @@ namespace ZombieApocalypse
 			PowerCooldown = Config.Bind(PowersSection, "PowerCooldown", 30f, new ConfigDescription("Seconds after any zombie viking uses a forsaken power before another can - a viking whose chance comes up during it loses its chance", new AcceptableValueRange<float>(0f, 3600f)));
 			watcher = new ConfigWatcher(Config, Logger, PluginName);
 			ConfigSync.Init(Config, "ZombieBuzzVolume", "ZombieHazeStrength");
-			harmony = new Harmony(PluginGuid);
-			harmony.PatchAll();
+			ModSwitch.Start(PluginGuid, OnSwitched);
 			Logger.LogInfo(PluginName + " " + PluginVersion + " loaded");
 		}
 
 		/// <summary>
+		/// Takes what the mod added out of the world and the game's data when it's turned off, and adds its spawns, raid
+		/// and lines to what's already loaded when it's turned on, as the patches would have as it loaded
+		/// </summary>
+		/// <param name="on">Whether the mod is on</param>
+		private static void OnSwitched(bool on)
+		{
+			if (on)
+			{
+				SwitchOn();
+			}
+			else
+			{
+				SwitchOff();
+			}
+			SilverLining.RefreshForge();
+		}
+
+		/// <summary>
+		/// Forgets the deaths and blocks under way, takes the vikings' spawns and Hugin's tip about silver out of the
+		/// game, has the server remove the zombies, and in a world, hides the zombies and their corpses until then and
+		/// takes the raid, the mages' spells and the traders' lines out of it
+		/// </summary>
+		private static void SwitchOff()
+		{
+			Dying.Reset();
+			VikingCore.Pending = null;
+			SilverShield.EndBlock();
+			FireKills.Forget();
+			SpiritKills.Forget();
+			VikingSpawns.RemoveFromBodyPiles();
+			VikingSpawns.RemoveFromSpawnLists();
+			SilverHint.Remove();
+			ZombieSweep.Request();
+			if (ZNet.instance == null)
+			{
+				return;
+			}
+			HiddenZombies.RemoveLoaded();
+			VikingRaid.Remove();
+			SpiritSpells.TakeFromMages();
+			TraderTalk.RemoveFromLoaded();
+		}
+
+		/// <summary>
+		/// Adds the vikings' spawns, the raid, the mages' spells and the traders' lines to the world already loaded -
+		/// outside a world, the patches add them as the next one loads
+		/// </summary>
+		private static void SwitchOn()
+		{
+			if (ZNet.instance == null || ZNetScene.instance == null)
+			{
+				return;
+			}
+			VikingSpawns.AddToBodyPiles(ZNetScene.instance);
+			VikingSpawns.AddToLoadedSpawnLists();
+			if (RandEventSystem.instance != null)
+			{
+				VikingRaid.Add(RandEventSystem.instance);
+			}
+			SpiritSpells.GiveToMages();
+			TraderTalk.AddToLoaded();
+		}
+
+		/// <summary>
 		/// Reads the config file again once it has been saved, and shares or puts back the server's settings after a
-		/// change
+		/// change, whether or not the mod is on, and sweeps the zombies out of the world once it's off
 		/// </summary>
 		private void Update()
 		{
 			watcher.Update();
 			ConfigSync.Update();
+			ZombieSweep.Update();
 		}
 
 		/// <summary>
@@ -137,7 +200,8 @@ namespace ZombieApocalypse
 		private void OnDestroy()
 		{
 			watcher?.Dispose();
-			harmony?.UnpatchSelf();
+			ModSwitch.Stop();
+			HiddenPrefabs.Stop();
 		}
 	}
 }

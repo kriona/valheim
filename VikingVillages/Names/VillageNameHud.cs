@@ -182,9 +182,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Hides the name and puts the clock back in its spot
+		/// Hides the name and puts the clock back in its spot - also as the mod is turned off
 		/// </summary>
-		private static void Hide()
+		public static void Hide()
 		{
 			ClockShift = 0f;
 			if (label != null && label.gameObject.activeSelf)

@@ -80,7 +80,7 @@ namespace WeightDisplay
 		}
 
 		/// <summary>
-		/// Removes the label
+		/// Removes the label, so the next update creates it again
 		/// </summary>
 		public void Destroy()
 		{
@@ -88,6 +88,8 @@ namespace WeightDisplay
 			{
 				Object.Destroy(text.gameObject);
 			}
+			text = null;
+			icon = null;
 		}
 
 		/// <summary>

@@ -200,6 +200,48 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Notes every ship loaded and takes up the vikings' boats among them again, for when the mod is turned on, as
+		/// those that woke while it was off weren't - turning back on the boats it turned off (see TurnOffAll)
+		/// </summary>
+		public static void TakeLoaded()
+		{
+			foreach (Ship ship in Object.FindObjectsByType<Ship>(FindObjectsSortMode.None))
+			{
+				NoteShip(ship);
+				VikingBoat boat = ship.GetComponent<VikingBoat>();
+				if (boat != null)
+				{
+					boat.enabled = true;
+				}
+				else
+				{
+					Take(ship);
+				}
+			}
+		}
+
+		/// <summary>
+		/// Turns off every vikings' boat loaded, for when the mod is turned off, leaving each an ordinary ship with its sail
+		/// down, as its crew is gone - kept rather than taken away, since the RPC it registers on its ship can't be
+		/// registered again
+		/// </summary>
+		public static void TurnOffAll()
+		{
+			foreach (VikingBoat boat in new List<VikingBoat>(All))
+			{
+				if (boat == null)
+				{
+					continue;
+				}
+				boat.enabled = false;
+				if (boat.Valid() && boat.nview.IsOwner() && boat.Ship != null)
+				{
+					boat.Ship.m_speed = Ship.Speed.Stop;
+				}
+			}
+		}
+
+		/// <summary>
 		/// Lists every ship loaded on this client, forgetting those gone since
 		/// </summary>
 		/// <returns>The ships</returns>
@@ -611,6 +653,7 @@ namespace VikingVillages
 			if (nview != null && nview.IsValid())
 			{
 				nview.Register(BreakRpc, RPC_Break);
+				SwitchRpcs.Note(BreakRpc);
 				if (CurrentPhase == Phase.Sailing)
 				{
 					settleUntil = Time.time + SettleTime;

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 using VikingVillages;
 
@@ -17,7 +18,7 @@ namespace Kriona.Vikings
 
 		/// <summary>
 		/// Adds the NPC viking's prefab to a world's prefabs, building it the first time - set up the same way as a PC
-		/// viking's (see FinishPC)
+		/// viking's (see FinishPC) - with its vikings kept out of the world while the mod is turned off (see HiddenPrefabs)
 		/// </summary>
 		/// <param name="scene">The world's ZNetScene, as it wakes</param>
 		public static void RegisterNPC(ZNetScene scene)
@@ -32,6 +33,7 @@ namespace Kriona.Vikings
 				return;
 			}
 			AddToScene(scene, npcPrefab);
+			HiddenPrefabs.Hide(VikingMod.Guid, NPCPrefabName);
 		}
 
 		/// <summary>

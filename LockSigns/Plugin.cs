@@ -1,6 +1,5 @@
 using BepInEx;
 using BepInEx.Configuration;
-using HarmonyLib;
 using Kriona.Shared;
 using LockSigns.Locking;
 using UnityEngine;
@@ -16,7 +15,6 @@ namespace LockSigns
 
 		public static ConfigEntry<KeyboardShortcut> LockKey;
 
-		private Harmony harmony;
 		private ConfigWatcher watcher;
 
 		/// <summary>
@@ -24,21 +22,21 @@ namespace LockSigns
 		/// </summary>
 		private void Awake()
 		{
+			ModSwitch.Bind(Config);
 			LockKey = Config.Bind("General", "LockKey", new KeyboardShortcut(KeyCode.K), "Key to press while looking at a sign to lock or unlock it - a Unity KeyCode name, optionally with modifiers, e.g. K or LeftControl + K, and None turns the key off while keeping locked signs locked");
 			watcher = new ConfigWatcher(Config, Logger, PluginName);
-			harmony = new Harmony(PluginGuid);
-			harmony.PatchAll();
+			ModSwitch.Start(PluginGuid, null);
 			Logger.LogInfo(PluginName + " " + PluginVersion + " loaded");
 		}
 
 		/// <summary>
-		/// Reads the config file again once it has been saved, and locks or unlocks the sign being looked at when the
-		/// key is pressed
+		/// Reads the config file again once it has been saved, and while the mod is on, locks or unlocks the sign being
+		/// looked at when the key is pressed
 		/// </summary>
 		private void Update()
 		{
 			watcher.Update();
-			if (!IsLockKeyDown())
+			if (!ModSwitch.IsOn || !IsLockKeyDown())
 			{
 				return;
 			}
@@ -86,7 +84,7 @@ namespace LockSigns
 		private void OnDestroy()
 		{
 			watcher?.Dispose();
-			harmony?.UnpatchSelf();
+			ModSwitch.Stop();
 		}
 	}
 }

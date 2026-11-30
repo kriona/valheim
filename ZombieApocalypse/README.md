@@ -141,6 +141,10 @@ Any version of Zombie Apocalypse works with any version of Flight of the Valkyri
 
 In multiplayer, every player uses the server's settings while connected to it, and gets its changes as soon as they're saved - except `ZombieBuzzVolume` and `ZombieHazeStrength`, which each player sets for themselves. A player's own settings come back when they leave the server.
 
+Mod:
+
+- `Enabled` - `false` disables this mod and removes its zombies, zombie Vikings, rising corpses, zombies' corpses and poison clouds from the world. A tombstone zombie Viking, or your corpse waiting to rise as one, leaves the game's own tombstone of yours with your things in it. Silver-lined weapons and shields keep their lining, which does nothing while it's off, and a server with the mod turned off lets in players without it (default `true`)
+
 Rising:
 
 - `RiseChance` - percent chance that a slain creature rises - with Viking Villages, the PC Vikings talk of the dead rising and stand ready over their village's dead while it's above 0 (default `100`)

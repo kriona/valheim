@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace VikingVillages
 {
 	/// <summary>
@@ -25,6 +27,48 @@ namespace VikingVillages
 		private const string Text = "Not every Viking here has turned. The living ones keep to their villages, and your blows won't land on them while your PvP is off. If you truly mean them harm, turn PvP on in your inventory - but their village won't forget it soon.";
 		private const string KillText = "The living Vikings still stand. Your power to strike down everything around you passes over those who bear you no anger. If you wish to slay the living Vikings as well, turn PvP on in your inventory first.";
 		private const string FoundingText = "A fire is a start, but a village needs Vikings, and Vikings need somewhere to sleep. Build a bed within 30 meters of the village, under a roof with walls enough that you could sleep there yourself, and leave it unclaimed - each such bed brings a Viking from the wilds, who calls the building it stands in home. More beds, more Vikings, and the village grows to take in each new building. Give them chests and a workbench too, and they'll keep the fire stacked, repair what you build and stand together when danger comes. Claim a bed for yourself, and no one comes back in its place when its Viking falls. At the fire, press N to give your village a name, V to see how far it reaches, or {0} to disband it.";
+
+		/// <summary>
+		/// The tips taken out of the game's tutorials as the mod was turned off, to put back once it's on again
+		/// </summary>
+		private static readonly List<Tutorial.TutorialText> removed = new List<Tutorial.TutorialText>();
+
+		/// <summary>
+		/// Takes the tips out of the game's tutorials, for when the mod is turned off
+		/// </summary>
+		public static void RemoveAll()
+		{
+			if (Tutorial.instance == null)
+			{
+				return;
+			}
+			foreach (Tutorial.TutorialText tutorial in Tutorial.instance.m_texts)
+			{
+				if (tutorial.m_name == Name || tutorial.m_name == KillName || tutorial.m_name == FoundingName)
+				{
+					removed.Add(tutorial);
+				}
+			}
+			Tutorial.instance.m_texts.RemoveAll((Tutorial.TutorialText tutorial) => removed.Contains(tutorial));
+		}
+
+		/// <summary>
+		/// Puts back the tips taken out as the mod was turned off, for when it's on again
+		/// </summary>
+		public static void PutBack()
+		{
+			if (Tutorial.instance != null)
+			{
+				foreach (Tutorial.TutorialText tutorial in removed)
+				{
+					if (!Tutorial.instance.m_texts.Exists((Tutorial.TutorialText each) => each.m_name == tutorial.m_name))
+					{
+						Tutorial.instance.m_texts.Add(tutorial);
+					}
+				}
+			}
+			removed.Clear();
+		}
 
 		/// <summary>
 		/// Has Hugin show the PvP tip to the local player, unless they've seen it

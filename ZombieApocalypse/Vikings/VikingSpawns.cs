@@ -70,8 +70,19 @@ namespace ZombieApocalypse
 		private static bool warnedNoTemplate;
 
 		/// <summary>
-		/// Adds the viking to the spawns of the body piles that spawn draugr, so vikings count toward the piles' caps
-		/// alongside the draugr
+		/// The body pile's prefab once the viking has been added to it, which it's taken out of again when the mod is
+		/// turned off, since the prefab is kept across worlds
+		/// </summary>
+		private static GameObject pilePrefab;
+
+		/// <summary>
+		/// The spawn lists the viking's spawns have been added to, which are kept across worlds
+		/// </summary>
+		private static readonly HashSet<List<SpawnSystem.SpawnData>> spawnLists = new HashSet<List<SpawnSystem.SpawnData>>();
+
+		/// <summary>
+		/// Adds the viking to the spawns of the body piles that spawn draugr - the prefab and the piles already loaded -
+		/// so vikings count toward the piles' caps alongside the draugr
 		/// </summary>
 		/// <param name="scene">The world's ZNetScene, with the viking registered</param>
 		public static void AddToBodyPiles(ZNetScene scene)
@@ -82,18 +93,89 @@ namespace ZombieApocalypse
 			{
 				return;
 			}
+			pilePrefab = pile;
 			foreach (SpawnArea area in pile.GetComponentsInChildren<SpawnArea>(true))
 			{
-				if (area.m_prefabs.Count == 0 || area.m_prefabs.Any((SpawnArea.SpawnData spawn) => spawn.m_prefab == viking))
+				AddToBodyPile(area, viking);
+			}
+			foreach (SpawnArea area in Object.FindObjectsByType<SpawnArea>(FindObjectsSortMode.None))
+			{
+				ZNetView nview = area.GetComponentInParent<ZNetView>();
+				if (nview != null && Utils.GetPrefabName(nview.gameObject) == BodyPile)
 				{
-					continue;
+					AddToBodyPile(area, viking);
 				}
-				SpawnArea.SpawnData added = new SpawnArea.SpawnData();
-				added.m_prefab = viking;
-				added.m_weight = area.m_prefabs.Average((SpawnArea.SpawnData spawn) => spawn.m_weight) * BodyPileWeightScale;
-				added.m_minLevel = 1;
-				added.m_maxLevel = area.m_prefabs.Max((SpawnArea.SpawnData spawn) => spawn.m_maxLevel);
-				area.m_prefabs.Add(added);
+			}
+		}
+
+		/// <summary>
+		/// Adds the viking to a body pile's spawns, when it spawns anything and doesn't have the viking already
+		/// </summary>
+		/// <param name="area">The body pile's spawn area</param>
+		/// <param name="viking">The viking prefab</param>
+		private static void AddToBodyPile(SpawnArea area, GameObject viking)
+		{
+			if (area.m_prefabs.Count == 0 || area.m_prefabs.Any((SpawnArea.SpawnData spawn) => spawn.m_prefab == viking))
+			{
+				return;
+			}
+			SpawnArea.SpawnData added = new SpawnArea.SpawnData();
+			added.m_prefab = viking;
+			added.m_weight = area.m_prefabs.Average((SpawnArea.SpawnData spawn) => spawn.m_weight) * BodyPileWeightScale;
+			added.m_minLevel = 1;
+			added.m_maxLevel = area.m_prefabs.Max((SpawnArea.SpawnData spawn) => spawn.m_maxLevel);
+			area.m_prefabs.Add(added);
+		}
+
+		/// <summary>
+		/// Takes the viking out of the body piles' spawns - the prefab's and every loaded spawn area's - as the mod is
+		/// turned off
+		/// </summary>
+		public static void RemoveFromBodyPiles()
+		{
+			if (pilePrefab != null)
+			{
+				foreach (SpawnArea area in pilePrefab.GetComponentsInChildren<SpawnArea>(true))
+				{
+					RemoveViking(area);
+				}
+			}
+			foreach (SpawnArea area in Object.FindObjectsByType<SpawnArea>(FindObjectsSortMode.None))
+			{
+				RemoveViking(area);
+			}
+		}
+
+		/// <summary>
+		/// Takes the viking out of a spawn area's spawns
+		/// </summary>
+		/// <param name="area">The spawn area</param>
+		private static void RemoveViking(SpawnArea area)
+		{
+			area.m_prefabs.RemoveAll((SpawnArea.SpawnData spawn) => IsVikingPrefab(spawn.m_prefab));
+		}
+
+		/// <summary>
+		/// Takes the viking's spawns out of the world's spawn lists and its alt biomes' lists, as the mod is turned off
+		/// </summary>
+		public static void RemoveFromSpawnLists()
+		{
+			foreach (List<SpawnSystem.SpawnData> spawns in spawnLists)
+			{
+				spawns.RemoveAll(IsVikingSpawn);
+			}
+			spawnLists.Clear();
+		}
+
+		/// <summary>
+		/// Adds the viking's spawns to the spawn lists of the spawn systems already awake, as the mod is turned on
+		/// </summary>
+		public static void AddToLoadedSpawnLists()
+		{
+			SpawnSystem system = SpawnSystem.m_instances.FirstOrDefault((SpawnSystem loaded) => loaded != null);
+			if (system != null)
+			{
+				AddToSpawnLists(system);
 			}
 		}
 
@@ -139,6 +221,7 @@ namespace ZombieApocalypse
 				first.m_spawners.Add(forest);
 				Heightmap.Biome later = Heightmap.Biome.Land & ~(Heightmap.Biome.Meadows | Heightmap.Biome.BlackForest);
 				first.m_spawners.Add(MakeNightSpawn(template, viking, "NightGroups", later, NightChanceScale, NightGroupMax, NightGroupMax));
+				spawnLists.Add(first.m_spawners);
 				Plugin.Log.LogInfo("Zombie viking spawns added - every " + template.m_spawnInterval + "s, by day at " + swamp.m_spawnChance + "%, and at night at " + meadows.m_spawnChance + "% in the Meadows (one at a time) and " + forest.m_spawnChance + "% elsewhere (up to " + BlackForestNightMax + " in the Black Forest, groups of 1-" + NightGroupMax + " from the Swamp on)");
 			}
 			foreach (AltBiome alt in AltBiomeList.m_altBiomes)
@@ -151,6 +234,7 @@ namespace ZombieApocalypse
 						spawn.m_spawnChance = template.m_spawnChance * DayChanceScale;
 					}
 					alt.m_spawn.Add(spawn);
+					spawnLists.Add(alt.m_spawn);
 					Plugin.Log.LogInfo("Zombie viking spawn added to " + alt.m_name + " at " + spawn.m_spawnChance + "%");
 				}
 			}
@@ -230,7 +314,17 @@ namespace ZombieApocalypse
 		/// <returns>True when it has</returns>
 		private static bool HasViking(List<SpawnSystem.SpawnData> spawns)
 		{
-			return(spawns.Any((SpawnSystem.SpawnData spawn) => spawn.m_name != null && spawn.m_name.StartsWith(SpawnPrefix)));
+			return(spawns.Any(IsVikingSpawn));
+		}
+
+		/// <summary>
+		/// Checks whether a spawn is one of the viking's, added here
+		/// </summary>
+		/// <param name="spawn">The spawn</param>
+		/// <returns>True when it is</returns>
+		private static bool IsVikingSpawn(SpawnSystem.SpawnData spawn)
+		{
+			return(spawn.m_name != null && spawn.m_name.StartsWith(SpawnPrefix));
 		}
 
 		/// <summary>

@@ -159,6 +159,7 @@ Typing one of these colors instead of `default` or blank gets you the same light
 
 `BepInEx\config\kriona.LightColor.cfg` is created on first run, and changes take effect as soon as the file is saved. You do not need to restart Valheim or rejoin the world.
 
+- `Enabled` - `false` disables this mod. Light settings are kept until the mod is re-enabled (default `true`)
 - `ColorKey` - the key to press while looking at a light, optionally with modifiers, e.g. `L` or `LeftControl + L` (default `L`)
 - `Helmet` - the color, brightness and range for the light on your equipped Dverger circlet. Seen by other players with this mod (default blank, which keeps the circlet's own light)
 - `AdminOnly` - on a server, or in the game of the player hosting the world, lets only admins change colors - see [Admin Only](#admin-only) (default `false`)

@@ -110,6 +110,18 @@ namespace CraftMore
 		}
 
 		/// <summary>
+		/// Destroys the text under the Craft button, for when the mod is turned off
+		/// </summary>
+		public static void Remove()
+		{
+			if (label != null)
+			{
+				Object.Destroy(label.gameObject);
+			}
+			label = null;
+		}
+
+		/// <summary>
 		/// Creates the text under the Craft button, styled from the button's own text
 		/// </summary>
 		/// <param name="gui">The inventory GUI</param>

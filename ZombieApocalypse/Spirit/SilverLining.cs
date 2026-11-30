@@ -221,6 +221,25 @@ namespace ZombieApocalypse
 		}
 
 		/// <summary>
+		/// Lists the open crafting panel again, so the lining entries on a forge's Upgrade tab come and go as the mod is
+		/// turned on and off - stopping a lining being crafted first, which would otherwise finish as the game's own
+		/// upgrade
+		/// </summary>
+		public static void RefreshForge()
+		{
+			InventoryGui gui = InventoryGui.instance;
+			if (gui == null || !InventoryGui.IsVisible() || Player.m_localPlayer == null)
+			{
+				return;
+			}
+			if (gui.m_craftTimer >= 0f && IsLiningRecipe(gui.m_craftRecipe))
+			{
+				gui.m_craftTimer = -1f;
+			}
+			gui.UpdateCraftingPanel(false);
+		}
+
+		/// <summary>
 		/// Finds the forge's crafting station
 		/// </summary>
 		/// <returns>The station, or null when it isn't loaded</returns>

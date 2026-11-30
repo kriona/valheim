@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using BepInEx.Configuration;
+using Kriona.Shared;
 
 namespace TweakStats
 {
@@ -54,6 +56,34 @@ namespace TweakStats
 		private static readonly HashSet<string> reported = new HashSet<string>();
 
 		/// <summary>
+		/// Lists Enabled in Configuration Manager
+		/// </summary>
+		private static ConfigMirror mirror;
+
+		private static ConfigEntry<bool> enabledEntry;
+
+		/// <summary>
+		/// Whether this game's config file has the mod on
+		/// </summary>
+		public static bool Enabled
+		{
+			get
+			{
+				return(localFile.Enabled);
+			}
+		}
+
+		/// <summary>
+		/// Lists Enabled in Configuration Manager, before the config file is first read
+		/// </summary>
+		/// <param name="config">The plugin's BepInEx config</param>
+		public static void Init(ConfigFile config)
+		{
+			mirror = new ConfigMirror(config, OnEnabledEntryChanged);
+			enabledEntry = mirror.Bind(ModSwitch.Section, ModSwitch.Key, true, ModSwitch.Description, null, null, null);
+		}
+
+		/// <summary>
 		/// Reads the config file and logs the lines that couldn't be read
 		/// </summary>
 		public static void Load()
@@ -75,6 +105,7 @@ namespace TweakStats
 			{
 				Report(Path.GetFileName(Plugin.ConfigPath) + " " + problem);
 			}
+			mirror?.Sync(() => enabledEntry.Value = localFile.Enabled);
 		}
 
 		/// <summary>
@@ -84,14 +115,10 @@ namespace TweakStats
 		public static void Reload()
 		{
 			Load();
-			if (RunsWorld)
-			{
-				ServerSync.SendConfigToAll();
-			}
-			Apply();
+			Refresh();
 			Plugin.Log.LogInfo("Reloaded " + Path.GetFileName(Plugin.ConfigPath));
 			string message = Plugin.PluginName + ": config reloaded";
-			if (UsingServerConfig)
+			if (ModSwitch.IsOn && UsingServerConfig)
 			{
 				message += ", but this server's config is used while you're on it";
 			}
@@ -100,19 +127,116 @@ namespace TweakStats
 				message += " with " + reported.Count + ((reported.Count == 1) ? " problem" : " problems") + " - see the BepInEx log";
 			}
 			MessageHud.instance?.ShowMessage(MessageHud.MessageType.TopLeft, message);
-			if (skippedNoticed)
+			if (ModSwitch.IsOn && skippedNoticed)
 			{
 				NoticeSkipped();
 			}
 		}
 
 		/// <summary>
-		/// Switches to the config a server sent, telling the player when their own config file is ignored because of it
+		/// Sends the config file just read to the players on this game's world, and turns the mod on or off as it says,
+		/// applying it when the mod is on
+		/// </summary>
+		/// <remarks>
+		/// The config is sent while the mod is off too, so the players already on the world stop using a config it sent
+		/// before
+		/// </remarks>
+		private static void Refresh()
+		{
+			if (RunsWorld)
+			{
+				ServerSync.SendConfigToAll();
+			}
+			if (ModSwitch.IsOn != localFile.Enabled)
+			{
+				ModSwitch.Set(localFile.Enabled);
+			}
+			else if (ModSwitch.IsOn)
+			{
+				Apply();
+			}
+		}
+
+		/// <summary>
+		/// Writes Enabled to the config file when it's changed in Configuration Manager, then reads the file again and
+		/// applies it
+		/// </summary>
+		private static void OnEnabledEntryChanged()
+		{
+			string path = Plugin.ConfigPath;
+			try
+			{
+				string text = (File.Exists(path) ? File.ReadAllText(path) : "");
+				string updated = TweakFile.SetEnabled(text, enabledEntry.Value);
+				if (updated != text)
+				{
+					File.WriteAllText(path, updated);
+				}
+			}
+			catch (Exception e)
+			{
+				Plugin.Log.LogError("Couldn't write " + path + ": " + e.Message);
+			}
+			Plugin.Watcher?.Remember();
+			Load();
+			Refresh();
+		}
+
+		/// <summary>
+		/// Puts back the game's own values when the mod is turned off, and applies the tweaks again when it's turned on,
+		/// adding or removing the tweakstats command
+		/// </summary>
+		/// <param name="on">Whether the mod is on</param>
+		public static void Switched(bool on)
+		{
+			if (on)
+			{
+				CurrentWorld = FindWorld();
+			}
+			Commands.SetRegistered(on);
+			Apply();
+		}
+
+		/// <summary>
+		/// The world being played, for when the mod is turned on in it
+		/// </summary>
+		/// <returns>The world this game runs, or the server's once it has sent it, or null at the main menu</returns>
+		private static World FindWorld()
+		{
+			if (ZNet.instance == null)
+			{
+				return(null);
+			}
+			if (ZNet.instance.IsServer() || ZNet.instance.GetServerPeer() != null)
+			{
+				return(ZNet.World);
+			}
+			return(null);
+		}
+
+		/// <summary>
+		/// Switches to the config a server sent, telling the player when their own config file is ignored because of it,
+		/// or goes back to this game's own config when the server has the mod off
 		/// </summary>
 		/// <param name="text">The server's config file</param>
 		public static void UseServerConfig(string text)
 		{
-			serverFile = TweakFile.Parse(text);
+			TweakFile file = TweakFile.Parse(text);
+			if (!file.Enabled)
+			{
+				if (serverFile != null)
+				{
+					Plugin.Log.LogInfo("The server has " + Plugin.PluginName + " off, so " + Path.GetFileName(Plugin.ConfigPath) + " is used");
+					serverFile = null;
+					pendingMessage = null;
+					if (ModSwitch.IsOn)
+					{
+						Apply();
+					}
+				}
+				return;
+			}
+			serverFile = file;
 			foreach (string problem in serverFile.Problems)
 			{
 				Report("the server's config " + problem);
@@ -123,7 +247,10 @@ namespace TweakStats
 				pendingMessage = Plugin.PluginName + ": this server has its own config, so your " + Path.GetFileName(Plugin.ConfigPath) + " is ignored while you're on it";
 				Plugin.Log.LogInfo(pendingMessage);
 			}
-			Apply();
+			if (ModSwitch.IsOn)
+			{
+				Apply();
+			}
 		}
 
 		/// <summary>
@@ -225,15 +352,15 @@ namespace TweakStats
 		}
 
 		/// <summary>
-		/// Puts back the game's own values and applies every section that applies in the current world, then updates the
-		/// creatures and pieces already in the world
+		/// Puts back the game's own values and, while the mod is on, applies every section that applies in the current
+		/// world, then updates the creatures, pieces and equipment already in the world
 		/// </summary>
 		public static void Apply()
 		{
 			Instances.StartApply();
 			Originals.Restore();
 			skippedNotes.Clear();
-			if (ObjectDB.instance != null)
+			if (ModSwitch.IsOn && ObjectDB.instance != null)
 			{
 				foreach (TweakSection section in (serverFile ?? localFile).Sections)
 				{

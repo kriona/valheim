@@ -15,6 +15,12 @@ Lists the other players on the server when you join in a popup and in chat.
 
 <img src="images/Alone.jpg" alt="When no one else is online" width="750">
 
+## Configuration
+
+`BepInEx\config\kriona.WhosOnline.cfg` is created on first run, and is read again as soon as it's saved.
+
+- `Enabled` - `false` disables this mod (default `true`)
+
 ## Installation
 
 With a mod manager, install Who's Online from [Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/WhosOnline/) using r2modman or the Thunderstore Mod Manager (which install BepInExPack for Valheim), or from [Nexus Mods](https://www.nexusmods.com/valheim/mods/4347) using Vortex.

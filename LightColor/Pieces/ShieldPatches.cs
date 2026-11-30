@@ -177,6 +177,19 @@ namespace LightColor
 		}
 
 		/// <summary>
+		/// Releases the dome buffers of the passes, for when the mod is turned off and the game draws every dome in its
+		/// own single pass
+		/// </summary>
+		internal static void ReleaseBuffers()
+		{
+			foreach (ComputeBuffer buffer in buffers)
+			{
+				buffer?.Release();
+			}
+			buffers.Clear();
+		}
+
+		/// <summary>
 		/// A copy of the dome gradient with every color shifted toward a color, made once per gradient and color
 		/// </summary>
 		/// <param name="original">The game's dome gradient</param>

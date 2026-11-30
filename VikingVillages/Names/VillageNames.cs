@@ -228,6 +228,16 @@ namespace VikingVillages
 		private const float SpeakRange = 30f;
 
 		/// <summary>
+		/// Checks whether what a text box sends its text to is the box to name a village
+		/// </summary>
+		/// <param name="receiver">What the box sends its text to, or null</param>
+		/// <returns>True when it is</returns>
+		public static bool IsNameBox(TextReceiver receiver)
+		{
+			return(receiver is NameBox);
+		}
+
+		/// <summary>
 		/// What the box to name a village reads its name from and sends the new one to
 		/// </summary>
 		private class NameBox : TextReceiver

@@ -1,7 +1,6 @@
 using BepInEx;
 using BepInEx.Configuration;
 using BepInEx.Logging;
-using HarmonyLib;
 using Kriona.Shared;
 
 namespace SafeSneak
@@ -11,7 +10,7 @@ namespace SafeSneak
 	{
 		public const string PluginGuid = "kriona.SafeSneak";
 		public const string PluginName = "Safe Sneak";
-		public const string PluginVersion = "1.0.0";
+		public const string PluginVersion = "1.0.1";
 
 		/// <summary>
 		/// How far the ground can drop away in front of the player, in meters, before sneaking stops them at the edge
@@ -20,7 +19,6 @@ namespace SafeSneak
 
 		public static ManualLogSource Log;
 
-		private Harmony harmony;
 		private ConfigWatcher watcher;
 
 		/// <summary>
@@ -29,10 +27,10 @@ namespace SafeSneak
 		private void Awake()
 		{
 			Log = Logger;
+			ModSwitch.Bind(Config);
 			MaxDrop = Config.Bind("General", "MaxDrop", 1f, new ConfigDescription("How far the ground can drop away in front of you, in meters, before sneaking stops you at the edge - lower stops you at smaller steps, higher lets you sneak down them", new AcceptableValueRange<float>(0.1f, 20f)));
 			watcher = new ConfigWatcher(Config, Logger, PluginName);
-			harmony = new Harmony(PluginGuid);
-			harmony.PatchAll();
+			ModSwitch.Start(PluginGuid, null);
 			Logger.LogInfo(PluginName + " " + PluginVersion + " loaded");
 		}
 
@@ -50,7 +48,7 @@ namespace SafeSneak
 		private void OnDestroy()
 		{
 			watcher?.Dispose();
-			harmony?.UnpatchSelf();
+			ModSwitch.Stop();
 		}
 	}
 }

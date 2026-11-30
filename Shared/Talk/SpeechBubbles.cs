@@ -218,6 +218,27 @@ namespace Kriona.Talk
 		}
 
 		/// <summary>
+		/// Takes down every bubble this mod showed and its arrow, and forgets them, for when the mod is turned off and
+		/// they're no longer placed
+		/// </summary>
+		public static void Clear()
+		{
+			Chat chat = Chat.instance;
+			foreach (KeyValuePair<GameObject, Bubble> entry in bubbles)
+			{
+				if (entry.Value.Arrow != null)
+				{
+					UnityEngine.Object.Destroy(entry.Value.Arrow.gameObject);
+				}
+				if (chat != null && entry.Key != null)
+				{
+					chat.ClearNpcText(entry.Key);
+				}
+			}
+			bubbles.Clear();
+		}
+
+		/// <summary>
 		/// Places every speaker's bubble - just above its health bar, or over its head while its health bar doesn't show,
 		/// kept on screen, and while the speaker is off screen, behind an arrow pinned to the screen's edge - forgetting
 		/// those that are over

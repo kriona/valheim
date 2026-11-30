@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using ZombieApocalypse;
 
 namespace Kriona.Vikings
@@ -7,6 +8,11 @@ namespace Kriona.Vikings
 	/// What Zombie Apocalypse adds to each world once its zombie viking prefab is in - its poison cloud and spirit spell
 	/// prefabs, the zombie viking in the draugr's body piles, and the message that a viking has used a forsaken power
 	/// </summary>
+	/// <remarks>
+	/// The prefabs go in whether or not the mod is on, so a server never drops their objects as unknown - while the mod
+	/// is off they're kept out of the world (see HiddenPrefabs) until the server removes them (see ZombieSweep). The
+	/// body piles only get the viking while the mod is on, and get it when it's turned on
+	/// </remarks>
 	internal static partial class VikingPrefabPatch
 	{
 		/// <summary>
@@ -17,7 +23,15 @@ namespace Kriona.Vikings
 		{
 			PoisonCloud.Register(scene);
 			SpiritSpells.Register(scene);
-			VikingSpawns.AddToBodyPiles(scene);
+			HiddenPrefabs.Hide(VikingMod.Guid, PoisonCloud.PrefabName);
+			foreach (string name in SpiritSpells.PrefabNames())
+			{
+				HiddenPrefabs.Hide(VikingMod.Guid, name);
+			}
+			if (ModSwitch.IsOn)
+			{
+				VikingSpawns.AddToBodyPiles(scene);
+			}
 			ZRoutedRpc.instance?.Register<long>(VikingCore.PowerRpc, VikingCore.OnPowerUsed);
 		}
 	}

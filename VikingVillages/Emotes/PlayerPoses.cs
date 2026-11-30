@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using TMPro;
 using UnityEngine;
@@ -95,17 +96,68 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Does an emote as the local player, when there is one
+		/// Does an emote as the local player, when there is one and the mod is on
 		/// </summary>
 		/// <param name="start">What starts it</param>
 		/// <returns>True, so the emote wheel takes it as used</returns>
 		private static bool Run(Func<Player, bool> start)
 		{
-			if (Player.m_localPlayer != null)
+			if (Player.m_localPlayer != null && ModSwitch.IsOn)
 			{
 				start(Player.m_localPlayer);
 			}
 			return(true);
+		}
+
+		/// <summary>
+		/// Gives every player loaded their poses and lists the emotes in the chat again, for when the mod is turned on, as
+		/// what loaded while it was off has neither
+		/// </summary>
+		public static void AddToLoaded()
+		{
+			foreach (Player player in Player.GetAllPlayers())
+			{
+				if (player != null && player.GetComponent<PlayerPoses>() == null)
+				{
+					player.gameObject.AddComponent<PlayerPoses>();
+				}
+			}
+			if (Chat.instance != null)
+			{
+				AddToEmoteList(Chat.instance);
+			}
+		}
+
+		/// <summary>
+		/// Takes the poses off every player loaded, stopping a yawn or stretch, and the emotes out of the chat's list, for
+		/// when the mod is turned off
+		/// </summary>
+		public static void RemoveFromLoaded()
+		{
+			foreach (Player player in Player.GetAllPlayers())
+			{
+				PlayerPoses poses = ((player != null) ? player.GetComponent<PlayerPoses>() : null);
+				if (poses != null)
+				{
+					Destroy(poses);
+				}
+			}
+			Chat chat = Chat.instance;
+			if (chat == null)
+			{
+				return;
+			}
+			string added = ", " + YawnCommand + ", " + StretchCommand;
+			List<string> lines = chat.m_chatBuffer;
+			for (int i = lines.Count - 1; i >= 0; i--)
+			{
+				if (lines[i].StartsWith(EmoteListStart) && lines[i].EndsWith(added))
+				{
+					lines[i] = lines[i].Substring(0, lines[i].Length - added.Length);
+					chat.UpdateChat();
+					return;
+				}
+			}
 		}
 
 		/// <summary>

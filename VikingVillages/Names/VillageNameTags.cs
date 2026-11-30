@@ -52,6 +52,21 @@ namespace VikingVillages
 		private static readonly HashSet<ZDOID> shown = new HashSet<ZDOID>();
 
 		/// <summary>
+		/// Takes away every village's name over its fire, for when the mod is turned off and they're no longer placed
+		/// </summary>
+		public static void RemoveAll()
+		{
+			foreach (Tag tag in tags.Values)
+			{
+				if (tag.Label != null)
+				{
+					Object.Destroy(tag.Label.gameObject);
+				}
+			}
+			tags.Clear();
+		}
+
+		/// <summary>
 		/// Shows each named village's name over its fire while the player is near and it's on screen, and hides the rest
 		/// - call it once the camera has moved for the frame
 		/// </summary>

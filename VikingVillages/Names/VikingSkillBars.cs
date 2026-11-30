@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using BepInEx.Configuration;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 using UnityEngine.UI;
@@ -61,6 +62,11 @@ namespace VikingVillages
 		/// Whether Skill Progress is installed, once looked up
 		/// </summary>
 		private static bool? installed;
+
+		/// <summary>
+		/// Skill Progress's Enabled setting, once looked up - null when it's not installed or is a version without one
+		/// </summary>
+		private static ConfigEntry<bool> skillProgressEnabled;
 
 		/// <summary>
 		/// The skills a viking was seen training, in the order their bars started showing, and when the last one the
@@ -183,7 +189,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether the bars show at all - Skill Progress is installed and the setting is on
+		/// Checks whether the bars show at all - Skill Progress is installed and turned on, and the setting is on
 		/// </summary>
 		/// <returns>True when they do</returns>
 		private static bool On()
@@ -194,9 +200,29 @@ namespace VikingVillages
 			}
 			if (!installed.HasValue)
 			{
-				installed = BepInEx.Bootstrap.Chainloader.PluginInfos.ContainsKey(SkillProgressGuid);
+				installed = BepInEx.Bootstrap.Chainloader.PluginInfos.TryGetValue(SkillProgressGuid, out BepInEx.PluginInfo info);
+				skillProgressEnabled = FindEnabled(info);
+			}
+			if (skillProgressEnabled != null && !skillProgressEnabled.Value)
+			{
+				return(false);
 			}
 			return(installed.Value && Player.m_localPlayer != null);
+		}
+
+		/// <summary>
+		/// Finds Skill Progress's Enabled setting in its config, without using any of its types
+		/// </summary>
+		/// <param name="info">Its plugin's info, or null when it's not installed</param>
+		/// <returns>The setting, or null when it's not installed or is a version without one, which counts as on</returns>
+		private static ConfigEntry<bool> FindEnabled(BepInEx.PluginInfo info)
+		{
+			if (info == null || info.Instance == null)
+			{
+				return(null);
+			}
+			ConfigDefinition definition = new ConfigDefinition(ModSwitch.Section, ModSwitch.Key);
+			return(info.Instance.Config.TryGetEntry(definition, out ConfigEntry<bool> entry) ? entry : null);
 		}
 
 		/// <summary>

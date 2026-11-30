@@ -114,6 +114,18 @@ namespace VikingVillages
 		private static float nextCheck;
 
 		/// <summary>
+		/// Forgets which villages were seen loaded and their carts as last looked at, so each village loaded is given
+		/// SettleTime again before its cart is counted missing - for when the mod is turned off, as the villages load and
+		/// unload unseen until it's back on
+		/// </summary>
+		public static void ForgetLoaded()
+		{
+			statuses.Clear();
+			loadedSince.Clear();
+			nextCheck = 0f;
+		}
+
+		/// <summary>
 		/// Until when each village, by its generator, isn't given a cart again after no room was found for one, in
 		/// Time.time seconds, and how long that lasts
 		/// </summary>

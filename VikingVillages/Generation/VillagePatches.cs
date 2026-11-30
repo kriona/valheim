@@ -1,12 +1,15 @@
 using HarmonyLib;
+using Kriona.Shared;
 
 namespace VikingVillages
 {
 	/// <summary>
 	/// Adds the terrain operations that flatten the ground for a village's fire and level and till its fields to the
-	/// game's terrain operations whenever ObjectDB lists them - as it wakes, and as it copies another's
+	/// game's terrain operations whenever ObjectDB lists them - as it wakes, and as it copies another's - also while
+	/// the mod is turned off, so they're there once it's back on and for an operation sent just before
 	/// </summary>
 	[HarmonyPatch(typeof(ObjectDB), nameof(ObjectDB.UpdateRegisters))]
+	[KeepPatched]
 	public static class VillageLevelOpPatch
 	{
 		/// <summary>

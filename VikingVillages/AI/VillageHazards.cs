@@ -126,6 +126,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Notes every corpse loaded again, for when the mod is turned on, as those that woke while it was off weren't
+		/// </summary>
+		public static void RegisterLoaded()
+		{
+			corpses.Clear();
+			corpses.AddRange(Object.FindObjectsByType<Ragdoll>(FindObjectsSortMode.None));
+		}
+
+		/// <summary>
 		/// Looks through the corpses and clouds for corpses about to rise, clouds and zombies' corpses that might leave
 		/// one, every RefreshInterval seconds
 		/// </summary>

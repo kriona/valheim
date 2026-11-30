@@ -3,14 +3,16 @@ using System.Collections.Generic;
 using System.Reflection;
 using System.Reflection.Emit;
 using HarmonyLib;
+using Kriona.Shared;
 
 namespace Kriona.Vikings
 {
 	/// <summary>
 	/// Adds the mod's viking prefab to each world's prefabs, so vikings can spawn and load, then whatever else the mod
-	/// adds with it (see AfterRegister)
+	/// adds with it (see AfterRegister) - also while the mod is turned off, so the world keeps its vikings
 	/// </summary>
 	[HarmonyPatch(typeof(ZNetScene), nameof(ZNetScene.Awake))]
+	[KeepPatched]
 	internal static partial class VikingPrefabPatch
 	{
 		/// <summary>

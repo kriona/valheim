@@ -46,6 +46,7 @@ Support for Portal Preview ([Nexus](https://www.nexusmods.com/valheim/mods/3977)
 
 | Setting | Default | Description |
 | --- | --- | --- |
+| Enabled | true | `false` turns off everything the mod does - no markers on screen or on the map, and the creatures your game runs stop sharing their targets. Your settings and creature lines are kept |
 | Show On Screen | true | Shows an arrow above each marked creature, pinned to the screen edge when it is off-screen |
 | Show On Map | true | Shows a dot on the minimap and the large map for each marked creature, except while you are in a dungeon |
 | Max Distance | 50 | How far away, in meters, a creature can be and still get a marker (5 - 500), unless its switch has a Max Distance of its own |

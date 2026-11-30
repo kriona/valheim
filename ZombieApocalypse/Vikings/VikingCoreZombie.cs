@@ -231,6 +231,64 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
+		/// Checks whether a tombstone viking, or the player's corpse it rises from, carries a player's things
+		/// </summary>
+		/// <param name="zdo">The viking's or corpse's ZDO</param>
+		/// <returns>True when it has an inventory and its data names a player, or can't be read, so a player's things
+		/// aren't taken for a viking of the world's</returns>
+		public static bool CarriesPlayerThings(ZDO zdo)
+		{
+			byte[] dataBytes = zdo.GetByteArray(DataKey);
+			if (dataBytes == null || zdo.GetByteArray(InventoryKey) == null)
+			{
+				return(false);
+			}
+			VikingData data = VikingData.FromBytes(dataBytes);
+			return(data == null || (data.Tombstone && data.PlayerId != 0L));
+		}
+
+		/// <summary>
+		/// Reads the things a tombstone viking, or the player's corpse it rises from, carries for the player - everything
+		/// but the copies of equipment the player kept and props held for show, unequipped and in the same slots, the
+		/// way SpawnGrave fills a tombstone, with the wood and loot it carried from a village kept in with them
+		/// </summary>
+		/// <param name="zdo">The viking's or corpse's ZDO</param>
+		/// <param name="data">The viking's data, naming the player, or null when it can't be read</param>
+		/// <param name="items">The items for the tombstone, or null when they can't all be read</param>
+		/// <returns>True when every item was read</returns>
+		public static bool ReadPlayerThings(ZDO zdo, out VikingData data, out Inventory items)
+		{
+			items = null;
+			data = VikingData.FromBytes(zdo.GetByteArray(DataKey));
+			byte[] inventoryBytes = zdo.GetByteArray(InventoryKey);
+			int saved = ZombieSweep.SavedItemCount(inventoryBytes);
+			if (data == null || saved < 0)
+			{
+				return(false);
+			}
+			Inventory carried = new Inventory(ZombiePrefabName, null, data.Width, data.Height);
+			carried.Load(new ZPackage(inventoryBytes));
+			// An item whose prefab is missing isn't loaded, so a count short of the saved one means one would be lost
+			if (carried.m_inventory.Count != saved)
+			{
+				return(false);
+			}
+			VikingItems.RemoveProps(carried);
+			items = new Inventory(ZombiePrefabName, null, data.Width, data.Height);
+			foreach (ItemDrop.ItemData item in carried.GetAllItems())
+			{
+				if (IsKept(item))
+				{
+					continue;
+				}
+				item.m_equipped = false;
+				item.m_customData.Remove(VikingItems.CarryKey);
+				items.m_inventory.Add(item);
+			}
+			return(true);
+		}
+
+		/// <summary>
 		/// Checks whether an item stays in the player's tombstone instead of going with their viking - food, silver
 		/// ore and ingots, and weapons and ammo that deal spirit damage and silver-lined shields, which the undead
 		/// can't bear

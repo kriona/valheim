@@ -63,6 +63,14 @@ namespace CreatureMarker
 		}
 
 		/// <summary>
+		/// Empties the list, for when the mod is turned off
+		/// </summary>
+		public static void Clear()
+		{
+			tombstones.Clear();
+		}
+
+		/// <summary>
 		/// Adds a tombstone, removing the destroyed ones so the list stays as long as the tombstones loaded even while
 		/// tombstones aren't marked
 		/// </summary>

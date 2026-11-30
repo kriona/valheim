@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -46,6 +47,41 @@ namespace VikingVillages
 			obstacle.carveOnlyStationary = true;
 			obstacle.carvingMoveThreshold = MoveThreshold;
 			obstacle.carvingTimeToStationary = TimeToStationary;
+			added.RemoveAll((NavMeshObstacle each) => each == null);
+			added.Add(obstacle);
+		}
+
+		/// <summary>
+		/// The obstacles given to carts, so they can be taken away again
+		/// </summary>
+		private static readonly List<NavMeshObstacle> added = new List<NavMeshObstacle>();
+
+		/// <summary>
+		/// Gives every cart loaded its obstacle, for when the mod is turned on, as those that woke while it was off, or
+		/// lost theirs as it was turned off, have none
+		/// </summary>
+		public static void AddToLoaded()
+		{
+			foreach (Vagon cart in new List<Vagon>(Vagon.m_instances))
+			{
+				Add(cart);
+			}
+		}
+
+		/// <summary>
+		/// Takes away every cart's obstacle, for when the mod is turned off, so creatures find their way as the game has
+		/// them
+		/// </summary>
+		public static void RemoveAll()
+		{
+			foreach (NavMeshObstacle obstacle in added)
+			{
+				if (obstacle != null)
+				{
+					Object.Destroy(obstacle);
+				}
+			}
+			added.Clear();
 		}
 
 		/// <summary>

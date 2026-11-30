@@ -1,6 +1,5 @@
 using BepInEx;
 using BepInEx.Configuration;
-using HarmonyLib;
 using Kriona.Shared;
 using Kriona.Talk;
 using Kriona.Vikings;
@@ -33,17 +32,17 @@ namespace VikingVillages
 		public static ConfigEntry<float> DvergrGearDropChance;
 		public static ConfigEntry<int> DvergrGearDropMax;
 
-		private Harmony harmony;
 		private ConfigWatcher watcher;
 
 		/// <summary>
-		/// Binds the settings, watches the config file for changes and applies the patches
+		/// Binds the settings, Enabled first, watches the config file for changes and applies the patches
 		/// </summary>
 		private void Awake()
 		{
 			Log = new StampedLog(Logger);
 			TestLog.Start(Logger);
 			VikingMod.Init(PluginGuid, PluginName, PluginVersion, Logger);
+			ModSwitch.Bind(Config);
 			VikingSettings.HelmetChance = Config.Bind(VikingGearSection, "HelmetChance", 50, new ConfigDescription("Percent chance that a PC viking also wears its armor set's helmet - from the Mountains on, every one wears one", new AcceptableValueRange<int>(0, 100)));
 			VikingSettings.CapeChance = Config.Bind(VikingGearSection, "CapeChance", 50, new ConfigDescription("Percent chance that a PC viking also wears its armor set's cape - from the Mountains on, every one wears one", new AcceptableValueRange<int>(0, 100)));
 			VikingSettings.ShieldChance = Config.Bind(VikingGearSection, "ShieldChance", 40, new ConfigDescription("Percent chance that a PC viking carries a shield, unless its weapon takes both hands", new AcceptableValueRange<int>(0, 100)));
@@ -51,19 +50,18 @@ namespace VikingVillages
 			DvergrGearDropMax = Config.Bind(DvergrVikingsSection, "GearDropMax", 2, new ConfigDescription("Most pieces of gear a dvergr viking drops", new AcceptableValueRange<int>(0, 10)));
 			Livestock.Untameable = Config.Bind(LivestockSection, "UntameableLivestock", true, "Villages keep deer, hares and seals in their pens too - animals you can't tame, kept calm so they stay put");
 			AltKey.Key = Config.Bind(ControlsSection, AltKey.SettingName, new KeyboardShortcut(KeyCode.LeftShift), "Key to hold while pressing the use key to rename a Viking, close a door to the Vikings, keep them out of a chest or unclaim your bed, and while pressing V at a village's fire to disband it - a Unity KeyCode name, e.g. LeftShift, LeftControl or LeftAlt. Either side of Ctrl, Shift, Alt and Command counts, and None uses the game's Alt Place key");
-			VikingSkillBars.Enabled = Config.Bind(DisplaySection, VikingSkillBars.SettingName, true, "With Skill Progress installed, shows a bar with the skill's icon under the health bar of a Viking you know while they train a skill");
+			VikingSkillBars.Enabled = Config.Bind(DisplaySection, VikingSkillBars.SettingName, true, "With Skill Progress installed and turned on, shows a bar with the skill's icon under the health bar of a Viking you know while they train a skill");
 			SpeechBubbles.NameOf = VikingSpeech.BubbleName;
 			watcher = new ConfigWatcher(Config, Logger, PluginName);
 			// Each player's keys and what they see are their own, so a server's don't replace them
 			ConfigSync.Init(Config, AltKey.SettingName, VikingSkillBars.SettingName);
-			harmony = new Harmony(PluginGuid);
-			harmony.PatchAll();
+			ModSwitch.Start(PluginGuid, VillageSwitch.OnSwitched);
 			Logger.LogInfo(PluginName + " " + PluginVersion + " loaded");
 		}
 
 		/// <summary>
-		/// Reads the config file again once it has been saved, shares or puts back the server's settings after a
-		/// change, lays the paths of villages as they load, keeps track of the villages this client looks after -
+		/// Reads the config file again once it has been saved and shares or puts back the server's settings after a
+		/// change, and while the mod is on, lays the paths of villages as they load, keeps track of the villages this client looks after -
 		/// their night watch, their records, the vikings they're missing, the gear they're working toward (see
 		/// VillageLife.UpdateGoals), their quests (see VillageQuests), their events (see VillageEvents) and their carts (see VillageCarts) - moves a player who spawned a village out of
 		/// anything built on them as it goes up (see VillageSpawnCommand), starts a quest from the console once the
@@ -80,6 +78,10 @@ namespace VikingVillages
 		{
 			watcher.Update();
 			ConfigSync.Update();
+			if (!ModSwitch.IsOn)
+			{
+				return;
+			}
 			VillagePaths.Update();
 			VillagePortals.Update();
 			VillageWatch.Update();
@@ -137,7 +139,8 @@ namespace VikingVillages
 		{
 			watcher?.Dispose();
 			TestLog.Stop();
-			harmony?.UnpatchSelf();
+			ModSwitch.Stop();
+			HiddenPrefabs.Stop();
 		}
 	}
 }

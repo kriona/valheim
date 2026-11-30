@@ -64,6 +64,14 @@ namespace CreatureMarker
 		}
 
 		/// <summary>
+		/// Empties the list, for when the mod is turned off
+		/// </summary>
+		public static void Clear()
+		{
+			doors.Clear();
+		}
+
+		/// <summary>
 		/// Adds a location's doors that lead somewhere, removing the destroyed ones so the list stays as long as the
 		/// doors loaded even while dungeons aren't marked
 		/// </summary>

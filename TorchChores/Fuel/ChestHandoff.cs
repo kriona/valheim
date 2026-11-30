@@ -94,6 +94,10 @@ namespace TorchChores.Fuel
 				return(false);
 			}
 			asked.Remove(chest);
+			if (Time.time - request.Time >= Timeout)
+			{
+				return(false);
+			}
 			if (yes)
 			{
 				request.Time = Time.time;
@@ -120,6 +124,15 @@ namespace TorchChores.Fuel
 			asked.Remove(chest);
 			request.Time = Time.time;
 			granted[chest] = request;
+		}
+
+		/// <summary>
+		/// Drops the chests handed over that haven't been changed yet, when the mod is turned off - the requests still
+		/// waiting for a reply are kept, so a reply that comes while it's off doesn't open the chest
+		/// </summary>
+		public static void Stop()
+		{
+			granted.Clear();
 		}
 
 		/// <summary>

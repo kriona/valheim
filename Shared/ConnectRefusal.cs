@@ -83,6 +83,7 @@ namespace Kriona.Shared
 	/// Listens for a server's reason for refusing this game on each new connection
 	/// </summary>
 	[HarmonyPatch(typeof(ZNet), nameof(ZNet.OnNewConnection))]
+	[KeepPatched]
 	internal static class ConnectRefusalConnectionPatch
 	{
 		/// <summary>
@@ -99,6 +100,7 @@ namespace Kriona.Shared
 	/// Shows a server's reason for refusing this game in the main menu's connection error
 	/// </summary>
 	[HarmonyPatch(typeof(FejdStartup), nameof(FejdStartup.ShowConnectError))]
+	[KeepPatched]
 	internal static class ConnectRefusalErrorPatch
 	{
 		/// <summary>

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Kriona.Shared;
 
 namespace TweakStats
 {
@@ -55,8 +56,25 @@ namespace TweakStats
 		/// </summary>
 		private static readonly Dictionary<string, string[]> settingValues = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
 		{
+			{ ModSwitch.Key, new string[] { "true", "false" } },
 			{ "requireMod", new string[] { "auto", "true", "false" } }
 		};
+
+		/// <summary>
+		/// The comment written after an Enabled line the plugin adds to the file
+		/// </summary>
+		internal const string EnabledNote = ModSwitch.Description + ", default true";
+
+		/// <summary>
+		/// Whether the file has the mod on - true unless its [Settings] section sets Enabled to false
+		/// </summary>
+		public bool Enabled
+		{
+			get
+			{
+				return(!Settings.TryGetValue(ModSwitch.Key, out string setting) || setting != "false");
+			}
+		}
 
 		/// <summary>
 		/// Lines that couldn't be read, as messages that start with the line number
@@ -184,6 +202,117 @@ namespace TweakStats
 				file.AddProblem(worldsLine, "[Worlds: ...] has no [/Worlds] to end it, so it runs to the end of the file");
 			}
 			return(file);
+		}
+
+		/// <summary>
+		/// Sets Enabled in the file's text, changing the value of each Enabled line in a [Settings] section, or adding the
+		/// line under the first [Settings] header, or a [Settings] section holding it after the comments at the top of the
+		/// file when there's no [Settings] section, leaving every other line as it is
+		/// </summary>
+		/// <param name="text">The file's contents</param>
+		/// <param name="on">Whether the mod is to be on</param>
+		/// <returns>The contents with the setting, in the file's own line endings</returns>
+		public static string SetEnabled(string text, bool on)
+		{
+			bool crlf = text.Contains("\r\n");
+			string value = (on ? "true" : "false");
+			List<string> lines = new List<string>(text.Split('\n'));
+			bool inSettings = false;
+			bool found = false;
+			int firstSettings = -1;
+			for (int i = 0; i < lines.Count; i++)
+			{
+				string line = StripComment(lines[i]).Trim();
+				if (line == "")
+				{
+					continue;
+				}
+				if (line.StartsWith("["))
+				{
+					inSettings = (line.EndsWith("]") && line.Substring(1, line.Length - 2).Trim().Equals("Settings", StringComparison.OrdinalIgnoreCase));
+					if (inSettings && firstSettings < 0)
+					{
+						firstSettings = i;
+					}
+					continue;
+				}
+				int equals = line.IndexOf('=');
+				if (inSettings && equals >= 0 && line.Substring(0, equals).Trim().Equals(ModSwitch.Key, StringComparison.OrdinalIgnoreCase))
+				{
+					lines[i] = ReplaceValue(lines[i], value);
+					found = true;
+				}
+			}
+			if (found)
+			{
+				return(string.Join("\n", lines));
+			}
+			string ending = (crlf ? "\r" : "");
+			string entry = ModSwitch.Key + " = " + value + "  # " + EnabledNote + ending;
+			if (firstSettings >= 0)
+			{
+				lines.Insert(firstSettings + 1, entry);
+				return(string.Join("\n", lines));
+			}
+			int at = 0;
+			while (at < lines.Count && IsCommentLine(lines[at]))
+			{
+				at++;
+			}
+			if (at == lines.Count)
+			{
+				lines[at - 1] += ending;
+				lines.Add("");
+			}
+			List<string> block = new List<string>();
+			if (at > 0)
+			{
+				block.Add(ending);
+			}
+			block.Add("[Settings]" + ending);
+			block.Add(entry);
+			if (lines[at].Trim() != "")
+			{
+				block.Add(ending);
+			}
+			lines.InsertRange(at, block);
+			return(string.Join("\n", lines));
+		}
+
+		/// <summary>
+		/// Puts a new value in a "name = value" line, keeping the spacing, any comment after it and its line ending
+		/// </summary>
+		/// <param name="line">The line, which has an =</param>
+		/// <param name="value">The new value</param>
+		/// <returns>The line with the new value</returns>
+		private static string ReplaceValue(string line, string value)
+		{
+			int start = line.IndexOf('=') + 1;
+			while (start < line.Length && (line[start] == ' ' || line[start] == '\t'))
+			{
+				start++;
+			}
+			int end = start;
+			while (end < line.Length && line[end] != '\r' && !(line[end] == '#' && char.IsWhiteSpace(line[end - 1])))
+			{
+				end++;
+			}
+			while (end > start && (line[end - 1] == ' ' || line[end - 1] == '\t'))
+			{
+				end--;
+			}
+			return(line.Substring(0, start) + value + line.Substring(end));
+		}
+
+		/// <summary>
+		/// Whether a line is a whole-line comment, starting with # or ;
+		/// </summary>
+		/// <param name="line">The line</param>
+		/// <returns>True for a comment line</returns>
+		private static bool IsCommentLine(string line)
+		{
+			string trimmed = line.TrimStart();
+			return(trimmed.StartsWith("#") || trimmed.StartsWith(";"));
 		}
 
 		/// <summary>

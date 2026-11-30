@@ -8,6 +8,12 @@ Shows a progress bar under the stamina bar while you train a skill (e.g., swimmi
 
 With Viking Villages ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/VikingVillages/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5075)) installed, a Viking who knows you shows a small bar under their health bar for each skill they're training, with the skill's icon. Each fades out a few seconds after they last trained it, the way yours do. Viking Villages' `ShowVikingSkillBars` setting turns it off.
 
+## Configuration
+
+`BepInEx\config\kriona.SkillProgress.cfg` is created on first run, and is read again as soon as it's saved.
+
+- `Enabled` - `false` disables this mod (default `true`)
+
 ## Installation
 
 With a mod manager, install Skill Progress from [Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/SkillProgress/) using r2modman or the Thunderstore Mod Manager (which install BepInExPack for Valheim), or from [Nexus Mods](https://www.nexusmods.com/valheim/mods/4935) using Vortex.

@@ -102,6 +102,28 @@ namespace ZombieApocalypse
 		}
 
 		/// <summary>
+		/// Takes the raid out of the game's raids as the mod is turned off, ending it first when it's underway
+		/// </summary>
+		/// <remarks>
+		/// Every game ends its own copy of a raid underway, the server telling its clients there's none - a client that
+		/// hears of the raid by name can't find it while it's out of the raids, so it doesn't start it again
+		/// </remarks>
+		public static void Remove()
+		{
+			RandEventSystem system = RandEventSystem.instance;
+			if (system == null)
+			{
+				return;
+			}
+			RandomEvent current = system.GetCurrentRandomEvent();
+			if (current != null && current.m_name == EventName && ZNet.instance != null)
+			{
+				system.ResetRandomEvent();
+			}
+			system.m_events.RemoveAll((RandomEvent existing) => existing.m_name == EventName);
+		}
+
+		/// <summary>
 		/// Finds the draugr raid, or else any raid that spawns draugr
 		/// </summary>
 		/// <param name="system">The raid system</param>

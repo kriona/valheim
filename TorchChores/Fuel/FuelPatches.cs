@@ -1,4 +1,5 @@
 using HarmonyLib;
+using Kriona.Shared;
 
 namespace TorchChores.Fuel
 {
@@ -6,6 +7,7 @@ namespace TorchChores.Fuel
 	/// Keeps track of each chest as it loads, so the fuel chests among them can be found without searching the scene
 	/// </summary>
 	[HarmonyPatch(typeof(Container), nameof(Container.Awake))]
+	[KeepPatched]
 	public static class ContainerAwakePatch
 	{
 		/// <summary>
@@ -25,6 +27,7 @@ namespace TorchChores.Fuel
 	/// Keeps track of each fire as it loads, so the fires to fill can be found without searching the scene
 	/// </summary>
 	[HarmonyPatch(typeof(Fireplace), nameof(Fireplace.Awake))]
+	[KeepPatched]
 	public static class FireplaceAwakePatch
 	{
 		/// <summary>
@@ -66,6 +69,7 @@ namespace TorchChores.Fuel
 	/// Listens for other players' fire claims in each world
 	/// </summary>
 	[HarmonyPatch(typeof(ZNetScene), nameof(ZNetScene.Awake))]
+	[KeepPatched]
 	public static class FireClaimsRegisterPatch
 	{
 		/// <summary>
@@ -78,9 +82,11 @@ namespace TorchChores.Fuel
 	}
 
 	/// <summary>
-	/// Keeps the reply to a request for a chest sent by ChestHandoff from opening the chest or saying it's in use
+	/// Keeps the reply to a request for a chest sent by ChestHandoff from opening the chest or saying it's in use -
+	/// also while the mod is off, for a reply to a request sent before
 	/// </summary>
 	[HarmonyPatch(typeof(Container), nameof(Container.RPC_OpenResponse))]
+	[KeepPatched]
 	public static class ContainerOpenResponsePatch
 	{
 		/// <summary>

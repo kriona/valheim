@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.3.2
+- Added an Enabled setting
+
 ## 1.3.1
 - The slot count only includes items in the inventory grid, so items in another mod's equipment slots (such as CDEV Equipment Slots) aren't counted (suggested by Tyrant1872)
 

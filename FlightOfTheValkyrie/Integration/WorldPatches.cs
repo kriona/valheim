@@ -1,11 +1,15 @@
 using HarmonyLib;
+using Kriona.Shared;
 
 namespace FlightOfTheValkyrie
 {
 	/// <summary>
-	/// Adds the valkyrie to each world's prefabs, and listens for her lines and for calls for help, as the world loads
+	/// Adds the valkyrie to each world's prefabs, and listens for her lines and for calls for help, as the world loads -
+	/// while the mod is off too, since a server destroys the objects of a prefab it doesn't have, and her lines and calls
+	/// for help are let be while it's off
 	/// </summary>
 	[HarmonyPatch(typeof(ZNetScene), nameof(ZNetScene.Awake))]
+	[KeepPatched]
 	internal static class ValkyrieWorldPatch
 	{
 		/// <summary>

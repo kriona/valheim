@@ -87,6 +87,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Has a client ask the server for the news again, for when the mod is turned off, as the server's changes go
+		/// unheard until it's back on
+		/// </summary>
+		public static void AskAgain()
+		{
+			requested = false;
+		}
+
+		/// <summary>
 		/// Loads the news on the server once the world has, and drops what's too old every ExpireInterval seconds, or has
 		/// a client ask the server for it once its player is in the world - call it from the plugin's Update
 		/// </summary>

@@ -50,6 +50,18 @@ namespace LightColor
 		}
 
 		/// <summary>
+		/// Puts back the helmet's own lights and removes the tint, for when the mod is turned off
+		/// </summary>
+		public void Remove()
+		{
+			if (helmet != null)
+			{
+				tintable?.Apply(LightSettings.Default);
+			}
+			Destroy(this);
+		}
+
+		/// <summary>
 		/// Records a newly equipped helmet and applies the stored settings when they or the helmet have changed
 		/// </summary>
 		private void Update()

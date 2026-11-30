@@ -43,6 +43,19 @@ namespace LightColor
 		}
 
 		/// <summary>
+		/// Gives a portal's frame its own glow texture back, for when the mod is turned off - the portal sets its own
+		/// glow color again every frame
+		/// </summary>
+		/// <param name="portal">The portal</param>
+		internal static void ResetGlowTexture(TeleportWorld portal)
+		{
+			if (portal.m_model != null)
+			{
+				SetGlowTexture(portal.m_model.material, false);
+			}
+		}
+
+		/// <summary>
 		/// Gives a stone portal's frame a gray copy of its glow texture while it has a color, so the runes take the
 		/// color rather than filtering it through red, and its own texture otherwise
 		/// </summary>

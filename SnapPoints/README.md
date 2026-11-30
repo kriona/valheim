@@ -35,9 +35,13 @@ When placing two chests, you **cannot** snap a chest by attempting to snap to th
 
 Build pieces only appear in Configuration Manager once a world is loaded.
 
-The file has one line per build piece, grouped by the tool that builds it, with the piece's name in game after `##`:
+The file starts with `Enabled` - `false` turns off everything the mod does, taking away the snap points it added and giving back the ones a piece set to `false` lost, while the file keeps every piece's value (default `true`).
+
+After it, the file has one line per build piece, grouped by the tool that builds it, with the piece's name in game after `##`:
 
 ```
+Enabled = true ## false turns off everything the mod does, default true
+
 piece_chest_wood = true ## Chest
 rug_wolf = inherit ## Wolf rug
 piece_chest_private = false ## Personal chest

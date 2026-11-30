@@ -16,6 +16,7 @@ Shows your current and maximum carry weight, followed by how many inventory slot
 
 | Setting | Default | Description |
 | --- | --- | --- |
+| Enabled | true | `false` turns off everything the mod does, so neither the weight nor the slot count shows |
 | ShowWeight | true | Show your current and maximum carry weight |
 | ShowSlots | true | Show how many inventory slots are in use |
 | FontSize | 18 | Size of the weight text |

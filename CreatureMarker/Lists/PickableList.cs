@@ -151,6 +151,15 @@ namespace CreatureMarker
 		}
 
 		/// <summary>
+		/// Empties the list, for when the mod is turned off
+		/// </summary>
+		public static void Clear()
+		{
+			pickables.Clear();
+			pruneCount = MinPruneCount;
+		}
+
+		/// <summary>
 		/// Adds a Pickable, like a berry bush, flint or a mushroom
 		/// </summary>
 		/// <param name="source">The pickable that was just created</param>

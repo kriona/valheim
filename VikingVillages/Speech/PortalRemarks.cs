@@ -71,6 +71,7 @@ namespace VikingVillages
 			if (nview != null && nview.IsValid())
 			{
 				nview.Register(RemarkedRpc, RPC_Remarked);
+				SwitchRpcs.Note(RemarkedRpc);
 			}
 			nextCheck = Time.time + Random.Range(0f, CheckInterval);
 			loaded.Add(this);
@@ -82,6 +83,43 @@ namespace VikingVillages
 		private void OnDestroy()
 		{
 			loaded.Remove(this);
+		}
+
+		/// <summary>
+		/// Stops looking at every portal loaded, for when the mod is turned off - kept rather than taken away, since the
+		/// RPC each registers on its portal can't be registered again
+		/// </summary>
+		public static void TurnOffAll()
+		{
+			foreach (PortalRemarks remarks in loaded)
+			{
+				if (remarks != null)
+				{
+					remarks.enabled = false;
+				}
+			}
+		}
+
+		/// <summary>
+		/// Looks at every portal loaded again, for when the mod is turned on, adding this to those that loaded while it
+		/// was off
+		/// </summary>
+		public static void AddToLoaded()
+		{
+			foreach (TeleportWorld portal in Object.FindObjectsByType<TeleportWorld>(FindObjectsSortMode.None))
+			{
+				PortalRemarks remarks = portal.GetComponent<PortalRemarks>();
+				if (remarks != null)
+				{
+					remarks.enabled = true;
+					continue;
+				}
+				ZNetView view = portal.GetComponent<ZNetView>();
+				if (view != null && view.IsValid())
+				{
+					portal.gameObject.AddComponent<PortalRemarks>();
+				}
+			}
 		}
 
 		/// <summary>

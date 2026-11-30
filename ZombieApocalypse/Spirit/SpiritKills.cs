@@ -16,7 +16,15 @@ namespace ZombieApocalypse
 		/// <summary>
 		/// The creatures whose last hit dealt spirit damage
 		/// </summary>
-		private static readonly ConditionalWeakTable<Character, object> spiritHit = new ConditionalWeakTable<Character, object>();
+		private static ConditionalWeakTable<Character, object> spiritHit = new ConditionalWeakTable<Character, object>();
+
+		/// <summary>
+		/// Forgets every creature's last hit, as the mod is turned off and stops noting them
+		/// </summary>
+		public static void Forget()
+		{
+			spiritHit = new ConditionalWeakTable<Character, object>();
+		}
 
 		/// <summary>
 		/// Records whether a creature's last hit dealt spirit damage

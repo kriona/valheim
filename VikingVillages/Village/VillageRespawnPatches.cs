@@ -1,4 +1,5 @@
 using HarmonyLib;
+using Kriona.Shared;
 
 namespace VikingVillages
 {
@@ -38,9 +39,11 @@ namespace VikingVillages
 	}
 
 	/// <summary>
-	/// Listens for PC vikings' deaths reported to the owners of their villages' generators, in each world
+	/// Listens for PC vikings' deaths reported to the owners of their villages' generators, in each world - also while
+	/// the mod is turned off, with those that come in meanwhile dropped (see SwitchRpcs)
 	/// </summary>
 	[HarmonyPatch(typeof(ZNetScene), nameof(ZNetScene.Awake))]
+	[KeepPatched]
 	public static class VillageDeathRpcPatch
 	{
 		/// <summary>
@@ -48,7 +51,7 @@ namespace VikingVillages
 		/// </summary>
 		private static void Postfix()
 		{
-			VillageRespawn.RegisterRpc();
+			SwitchRpcs.Track(VillageRespawn.RegisterRpc);
 		}
 	}
 

@@ -1,6 +1,7 @@
 # Changelog
 
 ## 1.12.0
+- Added an Enabled setting
 - Mark things you can pick, like berry bushes, flint, mushrooms, thistle and crops, while there's something to pick, with the All Pickables switch, off by default, and the Pickable Color setting, default #C49A6C (tan). Set All Pickables to Treasure to mark only the treasure, like the coins, amber, pearls, rubies, necklaces and surtling cores in dungeons. Each kind has a line of its own, so you can mark only some of them
 - Each switch has a Max Distance of its own, listed together in a section of their own - Passive, Hostile, Fish, Bird, Leviathan, Player, Item, Portal, Tombstone, Dungeon and Pickable Max Distance - so hostile creatures can be marked from farther away than passive ones, say. 0, the default, uses Max Distance
 - Mark dungeon entrances, like burial chambers, troll caves, sunken crypts, frost caves and infested mines, with the All Dungeons switch, on by default, and the Dungeon Color setting, default #C49A6C (tan). The name is the dungeon's, and inside a dungeon its exit is marked too

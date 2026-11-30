@@ -15,6 +15,7 @@ Look at an armor stand and press Y to swap what you're wearing with what's on th
 
 `BepInEx\config\kriona.SwapGear.cfg` is created on first run, and changes take effect as soon as the file is saved. You do not need to restart Valheim or rejoin the world.
 
+- `Enabled` - `false` disables this mod (default `true`)
 - `SwapKey` - the key that starts a swap, optionally with modifiers, e.g. `LeftControl + Y` (default `Y`)
 - `PickupTimeout` - seconds to wait for the stand's items to be picked up before giving up on equipping them (default `10`)
 - `InstantEquip` - unequip and equip gear instantly instead of taking the usual time (default `false`)

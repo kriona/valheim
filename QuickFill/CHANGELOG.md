@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.5.1
+- Added an Enabled setting
+
 ## 1.5.0
 - Add support for shield generators (suggested by sandyy96)
 

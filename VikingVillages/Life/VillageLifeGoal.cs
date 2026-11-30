@@ -52,12 +52,12 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Looks at the goal of each village this client runs, every GoalInterval seconds - call it from the plugin's
-		/// Update
+		/// Looks at the goal of each village this client runs, every GoalInterval seconds, once the vikings are back after
+		/// the mod is turned on (see VillageSwitch.Settling) - call it from the plugin's Update
 		/// </summary>
 		public static void UpdateGoals()
 		{
-			if (ZNet.instance == null || !ServerCheck.Active)
+			if (ZNet.instance == null || !ServerCheck.Active || VillageSwitch.Settling())
 			{
 				return;
 			}

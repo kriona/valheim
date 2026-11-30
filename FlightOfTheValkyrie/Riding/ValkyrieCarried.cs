@@ -121,6 +121,24 @@ namespace FlightOfTheValkyrie
 		}
 
 		/// <summary>
+		/// Sets down on the ground everything this client has held by a valkyrie or falling from her, whatever the fall,
+		/// and lets go of it, as the valkyries are hidden (see ValkyrieSwitch)
+		/// </summary>
+		public static void SetDownAll()
+		{
+			foreach (ValkyrieCarried carried in Object.FindObjectsByType<ValkyrieCarried>(FindObjectsSortMode.None))
+			{
+				// Turned off first, so it isn't held at her talon again before it's gone
+				carried.enabled = false;
+				if (carried.character != null && !carried.character.IsDead())
+				{
+					ValkyrieSwitch.SetDown(carried.character);
+				}
+				Destroy(carried);
+			}
+		}
+
+		/// <summary>
 		/// Finds its body
 		/// </summary>
 		private void Awake()

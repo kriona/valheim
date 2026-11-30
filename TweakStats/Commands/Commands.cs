@@ -24,11 +24,44 @@ namespace TweakStats
 		private const int MaxDumpNameLength = 100;
 
 		/// <summary>
+		/// The command's name, as typed in the console
+		/// </summary>
+		private const string CommandName = "tweakstats";
+
+		/// <summary>
 		/// Adds the tweakstats command to the console
 		/// </summary>
 		public static void Register()
 		{
-			new Terminal.ConsoleCommand("tweakstats", "find <text>, inventory, world, dump <section>, list or reload - Tweak Stats config tools", Run, optionsFetcher: () => new List<string> { "find", "inventory", "world", "dump", "list", "reload" });
+			new Terminal.ConsoleCommand(CommandName, "find <text>, inventory, world, dump <section>, list or reload - Tweak Stats config tools", Run, optionsFetcher: () => new List<string> { "find", "inventory", "world", "dump", "list", "reload" });
+		}
+
+		/// <summary>
+		/// Adds the tweakstats command to the console or takes it away, when the mod is turned on or off after the console
+		/// has set up its commands
+		/// </summary>
+		/// <param name="on">Whether the mod is on</param>
+		public static void SetRegistered(bool on)
+		{
+			if (!Terminal.m_terminalInitialized)
+			{
+				return;
+			}
+			if (on)
+			{
+				Register();
+			}
+			else
+			{
+				Terminal.commands.Remove(CommandName);
+			}
+			foreach (Terminal terminal in new Terminal[] { global::Console.instance, Chat.instance })
+			{
+				if (terminal != null)
+				{
+					terminal.m_commandList.Clear();
+				}
+			}
 		}
 
 		/// <summary>

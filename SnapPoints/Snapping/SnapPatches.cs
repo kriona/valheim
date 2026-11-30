@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using HarmonyLib;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace SnapPoints
@@ -98,11 +99,34 @@ namespace SnapPoints
 		private static readonly Dictionary<string, Vector3[]> lidByPrefab = new Dictionary<string, Vector3[]>();
 
 		/// <summary>
-		/// Adds or removes corner snap points on every piece prefab, the pieces already in the world and the placement
-		/// ghost so the pieces set to true in the config file have them
+		/// The piece prefabs this mod has added snap points to, so they can be taken away again when the mod is turned
+		/// off without a world loaded
 		/// </summary>
+		private static readonly HashSet<GameObject> prefabsWithPoints = new HashSet<GameObject>();
+
+		/// <summary>
+		/// Adds or removes corner snap points on every piece prefab, the pieces already in the world and the placement
+		/// ghost so the pieces set to true in the config file have them while the mod is on, and none has them while
+		/// it's off
+		/// </summary>
+		/// <remarks>
+		/// Piece prefabs outlive the world, so while the mod is off the prefabs given snap points in an earlier world
+		/// lose them too
+		/// </remarks>
 		public static void ApplyAll()
 		{
+			bool on = ModSwitch.IsOn;
+			if (!on)
+			{
+				foreach (GameObject prefab in new List<GameObject>(prefabsWithPoints))
+				{
+					if (prefab != null)
+					{
+						Apply(prefab.transform, prefab.name, false, true);
+					}
+				}
+				prefabsWithPoints.Clear();
+			}
 			if (ZNetScene.instance == null)
 			{
 				return;
@@ -111,7 +135,7 @@ namespace SnapPoints
 			{
 				if (prefab != null && prefab.GetComponent<Piece>() != null)
 				{
-					Apply(prefab.transform, prefab.name, (PieceConfig.GetState(prefab.name) == true), true);
+					Apply(prefab.transform, prefab.name, (on && PieceConfig.GetState(prefab.name) == true), true);
 				}
 			}
 			foreach (Piece piece in Piece.s_allPieces)
@@ -175,6 +199,10 @@ namespace SnapPoints
 						UnityEngine.Object.Destroy(child.gameObject);
 					}
 				}
+				if (isPrefab)
+				{
+					prefabsWithPoints.Remove(root.gameObject);
+				}
 				return;
 			}
 			if (!cornersByPrefab.TryGetValue(prefabName, out Vector3[] corners))
@@ -195,6 +223,10 @@ namespace SnapPoints
 				return;
 			}
 			AddSnapPoints(root, CornerNames, corners);
+			if (isPrefab)
+			{
+				prefabsWithPoints.Add(root.gameObject);
+			}
 			Vector3[] inner = innerByPrefab[prefabName];
 			if (inner != null)
 			{
@@ -770,6 +802,19 @@ namespace SnapPoints
 		private static void Finalizer()
 		{
 			SkipUnsupportedTops = false;
+		}
+
+		/// <summary>
+		/// Removes the object holding the stand-in snap point, for when the mod is turned off
+		/// </summary>
+		public static void Clear()
+		{
+			SkipUnsupportedTops = false;
+			if (surfacePoint != null)
+			{
+				UnityEngine.Object.Destroy(surfacePoint.parent.gameObject);
+			}
+			surfacePoint = null;
 		}
 	}
 

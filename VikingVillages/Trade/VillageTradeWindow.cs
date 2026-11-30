@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -470,6 +471,36 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Closes the window and gives the player back what they handed over for every trade still waiting on the
+		/// viking's answer - the coins of a buy, the items of a sale - for when the mod is turned off and the answers
+		/// would be dropped
+		/// </summary>
+		public static void TurnOff()
+		{
+			if (IsOpen())
+			{
+				instance.Hide();
+			}
+			Player player = Player.m_localPlayer;
+			if (player != null)
+			{
+				foreach (Pending trade in pending.Values)
+				{
+					if (trade.Selling)
+					{
+						TraderTrade.Give(player.GetInventory(), trade.Prefab, trade.Count, player.transform.position);
+					}
+					else
+					{
+						TraderTrade.Give(player.GetInventory(), TraderTrade.CoinPrefab, trade.Price, player.transform.position);
+					}
+				}
+			}
+			pending.Clear();
+			asking = null;
+		}
+
+		/// <summary>
 		/// Checks whether the window is built and open
 		/// </summary>
 		/// <returns>True when it is</returns>
@@ -897,8 +928,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Counts the frames it's been closed, and while it's open, closes it once the player dies, walks away from the
-		/// viking, opens their inventory or map, or presses Escape, the use key, TradeKey or the gamepad's back button -
+		/// While the mod is on, counts the frames it's been closed, and while it's open, closes it once the player dies,
+		/// walks away from the viking, opens their inventory or map, or presses Escape, the use key, TradeKey or the gamepad's back button -
 		/// and puts the title back after a notice, scrolls the halves by the mouse wheel, every RefreshInterval closes it
 		/// once the viking's in danger (see VillageLife.InDanger), or else tells the viking the player is still trading,
 		/// so it holds still (see VillageLife.HoldForTrade), and updates the rows, and every OfferInterval asks the
@@ -906,6 +937,10 @@ namespace VikingVillages
 		/// </summary>
 		private void Update()
 		{
+			if (!ModSwitch.IsOn)
+			{
+				return;
+			}
 			if (panel == null || !panel.activeSelf)
 			{
 				hiddenFrames++;

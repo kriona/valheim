@@ -95,7 +95,7 @@ namespace SkillProgress
 		}
 
 		/// <summary>
-		/// Removes the stack
+		/// Removes the stack and forgets the skills trained, so the next update starts a new stack with no rows
 		/// </summary>
 		public void Destroy()
 		{
@@ -103,6 +103,11 @@ namespace SkillProgress
 			{
 				Object.Destroy(root);
 			}
+			root = null;
+			rows.Clear();
+			shown.Clear();
+			trainedTimes.Clear();
+			trainedSkills = null;
 		}
 
 		/// <summary>

@@ -361,9 +361,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Hides the sidebar, so the fire's hover text shows the summary again
+		/// Hides the sidebar, so the fire's hover text shows the summary again - also as the mod is turned off
 		/// </summary>
-		private static void Hide()
+		public static void Hide()
 		{
 			shown = ZDOID.None;
 			if (panel != null && panel.activeSelf)

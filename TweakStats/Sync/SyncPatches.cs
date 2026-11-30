@@ -1,10 +1,16 @@
 using HarmonyLib;
+using Kriona.Shared;
 
 namespace TweakStats
 {
 	/// <summary>
 	/// Sets up Tweak Stats' messages on each new connection
 	/// </summary>
+	/// <remarks>
+	/// Kept while the mod is off, so a server knows which players have the mod and sends them its config once it's back
+	/// on
+	/// </remarks>
+	[KeepPatched]
 	[HarmonyPatch(typeof(ZNet), nameof(ZNet.OnNewConnection))]
 	public static class ZNetNewConnectionPatch
 	{

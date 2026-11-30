@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Talk;
 using UnityEngine;
 
@@ -85,7 +86,7 @@ namespace FlightOfTheValkyrie
 		}
 
 		/// <summary>
-		/// Shows what a valkyrie says, when this client has her loaded
+		/// Shows what a valkyrie says, when this client has her loaded and the mod is on
 		/// </summary>
 		/// <param name="sender">The client that sent it</param>
 		/// <param name="id">Her ZDO</param>
@@ -94,6 +95,10 @@ namespace FlightOfTheValkyrie
 		/// <param name="cull">How far away it can be seen, in meters</param>
 		private static void OnSay(long sender, ZDOID id, string text, float time, float cull)
 		{
+			if (!ModSwitch.IsOn)
+			{
+				return;
+			}
 			GameObject found = ((ZNetScene.instance != null) ? ZNetScene.instance.FindInstance(id) : null);
 			Character valkyrie = ((found != null) ? found.GetComponent<Character>() : null);
 			if (valkyrie != null)

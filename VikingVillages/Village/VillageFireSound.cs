@@ -84,6 +84,22 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Puts every fire quieted back to full, for when the mod is turned off - the next Update quiets them again
+		/// </summary>
+		public static void ReleaseAll()
+		{
+			foreach (Fireplace fire in quieted)
+			{
+				if (fire != null)
+				{
+					SetVolume(fire, 1f);
+				}
+			}
+			quieted.Clear();
+			nextCheck = 0f;
+		}
+
+		/// <summary>
 		/// Sets how loud a fire's sounds are, as a share of the game's loudness
 		/// </summary>
 		/// <param name="fire">The fire</param>

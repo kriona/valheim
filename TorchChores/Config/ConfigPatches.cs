@@ -1,4 +1,5 @@
 using HarmonyLib;
+using Kriona.Shared;
 
 namespace TorchChores.Config
 {
@@ -6,6 +7,7 @@ namespace TorchChores.Config
 	/// Lists every kind of fire in the config file once the game's prefabs are registered, after any other mod's
 	/// </summary>
 	[HarmonyPatch(typeof(ZNetScene), nameof(ZNetScene.Awake))]
+	[KeepPatched]
 	public static class ConfigScenePatch
 	{
 		/// <summary>

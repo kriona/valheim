@@ -1,10 +1,15 @@
 using HarmonyLib;
+using Kriona.Shared;
 
 namespace LightColor
 {
 	/// <summary>
 	/// Listens for the server's AdminOnly and AdminOnlyHelmet settings on each new connection
 	/// </summary>
+	/// <remarks>
+	/// Kept while the mod is off, so it knows the settings of the server it's on once it's back on
+	/// </remarks>
+	[KeepPatched]
 	[HarmonyPatch(typeof(ZNet), nameof(ZNet.OnNewConnection))]
 	public static class ZNetNewConnectionPatch
 	{
@@ -25,13 +30,14 @@ namespace LightColor
 	public static class ZNetPeerInfoPatch
 	{
 		/// <summary>
-		/// Sends the settings once the game has let the player in
+		/// Sends the settings once the game has let the player in, while the mod is on - a dedicated server applies this
+		/// patch whether it's on or off
 		/// </summary>
 		/// <param name="__instance">The network manager</param>
 		/// <param name="rpc">The player's connection</param>
 		private static void Postfix(ZNet __instance, ZRpc rpc)
 		{
-			if (!__instance.IsServer())
+			if (!__instance.IsServer() || !ModSwitch.IsOn)
 			{
 				return;
 			}

@@ -27,6 +27,21 @@ namespace VikingVillages
 		private static bool wide;
 
 		/// <summary>
+		/// Puts the hover text back as the game has it when it's widened, for when the mod is turned off
+		/// </summary>
+		public static void PutBack()
+		{
+			TextMeshProUGUI text = ((Hud.instance != null) ? Hud.instance.m_hoverName : null);
+			if (!wide || !saved || text == null)
+			{
+				return;
+			}
+			wide = false;
+			text.rectTransform.sizeDelta = size;
+			text.alignment = alignment;
+		}
+
+		/// <summary>
 		/// Widens and centers the hover text while it's long in debug mode, and puts it back otherwise
 		/// </summary>
 		/// <param name="__instance">The HUD</param>

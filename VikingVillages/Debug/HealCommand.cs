@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 
 namespace VikingVillages
 {
@@ -41,12 +42,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Runs the command - the game's own heal, then the creatures its word asks for
+		/// Runs the command - the game's own heal, then the creatures its word asks for, which are left out while the mod
+		/// is turned off
 		/// </summary>
 		/// <param name="args">The command line</param>
 		private static void Run(Terminal.ConsoleEventArgs args)
 		{
 			game?.action?.Invoke(args);
+			if (!ModSwitch.IsOn)
+			{
+				return;
+			}
 			string word = ((args.Length > 1) ? args[1].ToLowerInvariant() : "");
 			if (word.Length == 0)
 			{

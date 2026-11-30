@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace SwapGear
@@ -450,13 +451,13 @@ namespace SwapGear
 		}
 
 		/// <summary>
-		/// Whether Esc was pressed or the player is gone, showing a message when canceled by Esc
+		/// Whether Esc was pressed, the player is gone or the mod was turned off, showing a message when canceled by Esc
 		/// </summary>
 		/// <param name="player">The player running the swap</param>
 		/// <returns>True when the swap should stop</returns>
 		private static bool IsCanceled(Player player)
 		{
-			if (player == null || Player.m_localPlayer != player || player.IsDead())
+			if (!ModSwitch.IsOn || player == null || Player.m_localPlayer != player || player.IsDead())
 			{
 				return(true);
 			}

@@ -111,6 +111,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Notes every leviathan loaded, for when the mod is turned on, as those that woke while it was off weren't
+		/// </summary>
+		public static void AddLoadedLeviathans()
+		{
+			foreach (Leviathan leviathan in Object.FindObjectsByType<Leviathan>(FindObjectsSortMode.None))
+			{
+				AddLeviathan(leviathan);
+			}
+		}
+
+		/// <summary>
 		/// Checks whether a leviathan that hasn't dived yet is within a distance of a point - one the vikings on a boat
 		/// there can see
 		/// </summary>

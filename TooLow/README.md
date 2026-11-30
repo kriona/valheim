@@ -7,6 +7,12 @@ Shows a brief "Too low" message when your pickaxe hits ground that is already at
 
 <img src="images/TooLow.jpg" alt="The Too Low message being shown when digging too deep" width="750">
 
+## Configuration
+
+`BepInEx\config\kriona.TooLow.cfg` is created on first run, and is read again as soon as it's saved.
+
+- `Enabled` - `false` disables this mod (default `true`)
+
 ## Installation
 
 With a mod manager, install Too Low from [Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/TooLow/) using r2modman or the Thunderstore Mod Manager (which install BepInExPack for Valheim), or from [Nexus Mods](https://www.nexusmods.com/valheim/mods/4345) using Vortex.

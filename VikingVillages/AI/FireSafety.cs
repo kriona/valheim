@@ -69,6 +69,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Notes every fire loaded again, for when the mod is turned on, as those that woke while it was off weren't
+		/// </summary>
+		public static void RegisterLoaded()
+		{
+			fires.Clear();
+			foreach (Fireplace fire in Object.FindObjectsByType<Fireplace>(FindObjectsSortMode.None))
+			{
+				Register(fire);
+			}
+		}
+
+		/// <summary>
 		/// Works out how far a viking's body reaches out from its middle, which the margins it keeps from flames are
 		/// measured past - its collider's radius, since the game's GetRadius scales a creature that isn't a player's by
 		/// the length of its scale, the square root of 3 times wider for a viking at its full size

@@ -197,6 +197,56 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Puts the AI of every loaded livestock and the farms' animal spawners back as their prefabs have them, for when
+		/// the mod is turned off - Update and the spawners' patch set them up again once it's on
+		/// </summary>
+		public static void PutBackAll()
+		{
+			if (ZNetScene.instance == null)
+			{
+				return;
+			}
+			foreach (Character animal in Character.GetAllCharacters())
+			{
+				if (animal == null || !FarmSpawns.IsLivestock(animal))
+				{
+					continue;
+				}
+				GameObject prefab = ZNetScene.instance.GetPrefab(Utils.GetPrefabName(animal.gameObject));
+				BaseAI ai = animal.GetBaseAI();
+				BaseAI original = ((prefab != null) ? prefab.GetComponent<BaseAI>() : null);
+				if (ai == null || original == null)
+				{
+					continue;
+				}
+				ai.m_randomMoveRange = original.m_randomMoveRange;
+				ai.m_randomMoveInterval = original.m_randomMoveInterval;
+				if (ai is MonsterAI monster && original is MonsterAI originalMonster)
+				{
+					monster.m_fleeIfNotAlerted = originalMonster.m_fleeIfNotAlerted;
+					monster.m_afraidOfFire = originalMonster.m_afraidOfFire;
+					monster.m_avoidFire = originalMonster.m_avoidFire;
+					monster.m_alertRange = originalMonster.m_alertRange;
+				}
+			}
+			foreach (CreatureSpawner spawner in Object.FindObjectsByType<CreatureSpawner>(FindObjectsSortMode.None))
+			{
+				if (!FarmSpawns.InFarm(spawner.transform.position))
+				{
+					continue;
+				}
+				GameObject prefab = ZNetScene.instance.GetPrefab(Utils.GetPrefabName(spawner.gameObject));
+				CreatureSpawner original = ((prefab != null) ? prefab.GetComponent<CreatureSpawner>() : null);
+				if (original != null)
+				{
+					spawner.m_creaturePrefab = original.m_creaturePrefab;
+					spawner.m_spawnInPlayerBase = original.m_spawnInPlayerBase;
+					spawner.m_respawnTimeMinuts = original.m_respawnTimeMinuts;
+				}
+			}
+		}
+
+		/// <summary>
 		/// Sets livestock's AI up to fight the enemies that come near its pen rather than run from them - it no longer
 		/// runs from an enemy it isn't alerted to or lets go of one near a fire, though it still keeps out of the flames,
 		/// and goes for one within GuardRange of where it spawned

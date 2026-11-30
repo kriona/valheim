@@ -169,7 +169,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Takes the pins off the map
 		/// </summary>
-		private static void Clear()
+		public static void Clear()
 		{
 			if (pins.Count == 0)
 			{

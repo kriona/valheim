@@ -1,6 +1,6 @@
 using BepInEx;
 using BepInEx.Logging;
-using HarmonyLib;
+using Kriona.Shared;
 using Kriona.Talk;
 using Kriona.Vikings;
 
@@ -18,38 +18,46 @@ namespace FlightOfTheValkyrie
 		/// </summary>
 		internal static ManualLogSource Log;
 
-		private Harmony harmony;
+		private ConfigWatcher watcher;
 
 		/// <summary>
-		/// Sets up the shared code and the server's settings, and applies the patches
+		/// Sets up the shared code, binds the Enabled setting, watches the config file for changes, shares the server's
+		/// settings and applies the patches
 		/// </summary>
 		private void Awake()
 		{
 			Log = Logger;
 			VikingMod.Init(PluginGuid, PluginName, PluginVersion, Logger);
-			// The mod has no settings of its own, but a server with it still sends what it has to the clients it welcomes
+			ModSwitch.Bind(Config);
+			watcher = new ConfigWatcher(Config, Logger, PluginName);
 			ConfigSync.Init(Config);
-			harmony = new Harmony(PluginGuid);
-			harmony.PatchAll();
+			ModSwitch.Start(PluginGuid, ValkyrieSwitch.Changed);
 			Logger.LogInfo(PluginName + " " + PluginVersion + " loaded");
 		}
 
 		/// <summary>
-		/// Shares or puts back the server's settings after a change, and opens and keeps up a valkyrie's pack (see
-		/// ValkyriePackWindow)
+		/// Reads the config file again once it has been saved and shares or puts back the server's settings after a
+		/// change, and while the mod is on, opens and keeps up a valkyrie's pack (see ValkyriePackWindow)
 		/// </summary>
 		private void Update()
 		{
+			watcher.Update();
 			ConfigSync.Update();
+			if (!ModSwitch.IsOn)
+			{
+				return;
+			}
 			ValkyriePackWindow.Update();
 		}
 
 		/// <summary>
-		/// Removes the patches when the plugin unloads
+		/// Stops watching the config file and removes the patches when the plugin unloads
 		/// </summary>
 		private void OnDestroy()
 		{
-			harmony?.UnpatchSelf();
+			watcher?.Dispose();
+			ModSwitch.Stop();
+			HiddenPrefabs.Stop();
 		}
 	}
 }

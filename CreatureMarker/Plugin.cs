@@ -13,10 +13,14 @@ namespace CreatureMarker
 		public const string PluginName = "Creature Marker";
 		public const string PluginVersion = "1.12.0";
 
-		private readonly MarkerHud markers = new MarkerHud();
-		private readonly MapMarkers mapMarkers = new MapMarkers();
+		private MarkerHud markers = new MarkerHud();
+		private MapMarkers mapMarkers = new MapMarkers();
 		private readonly List<Target> marked = new List<Target>();
-		private Harmony harmony;
+
+		/// <summary>
+		/// Applies the hand-made patches into PortalPreview while the mod is on
+		/// </summary>
+		private Harmony portalPreviewHarmony;
 
 		/// <summary>
 		/// The loaded plugin, whose markers the camera patch places each frame
@@ -36,10 +40,37 @@ namespace CreatureMarker
 			instance = this;
 			CreatureConfig.Init(Config);
 			Watcher = new ConfigWatcher(CreatureConfig.FilePath, CreatureConfig.Reload, Logger, PluginName);
-			harmony = new Harmony(PluginGuid);
-			harmony.PatchAll();
-			PortalPreviewPatches.Apply(harmony);
+			portalPreviewHarmony = new Harmony(PluginGuid + ".portalpreview");
+			ModSwitch.Start(PluginGuid, OnSwitched);
+			if (ModSwitch.IsOn)
+			{
+				PortalPreviewPatches.Apply(portalPreviewHarmony);
+			}
 			Logger.LogInfo(PluginName + " " + PluginVersion + " loaded");
+		}
+
+		/// <summary>
+		/// Removes every marker on screen and on the map, empties the lists of what can be marked and clears the
+		/// targets stored on the monsters this game runs when the mod is turned off, and when it's turned on, fills
+		/// the lists with what's already loaded
+		/// </summary>
+		/// <param name="on">Whether the mod is on</param>
+		private void OnSwitched(bool on)
+		{
+			if (on)
+			{
+				PortalPreviewPatches.Apply(portalPreviewHarmony);
+				ListSwitch.FindAll();
+				return;
+			}
+			portalPreviewHarmony.UnpatchSelf();
+			markers.Destroy();
+			mapMarkers.Destroy();
+			markers = new MarkerHud();
+			mapMarkers = new MapMarkers();
+			marked.Clear();
+			ListSwitch.ClearAll();
+			MonsterTargetPatch.ClearAll();
 		}
 
 		/// <summary>
@@ -75,7 +106,8 @@ namespace CreatureMarker
 			markers.Destroy();
 			mapMarkers.Destroy();
 			Watcher?.Dispose();
-			harmony?.UnpatchSelf();
+			portalPreviewHarmony?.UnpatchSelf();
+			ModSwitch.Stop();
 		}
 	}
 }

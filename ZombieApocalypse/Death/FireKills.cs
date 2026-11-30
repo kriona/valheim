@@ -73,7 +73,15 @@ namespace ZombieApocalypse
 		/// <summary>
 		/// Each creature's damage so far
 		/// </summary>
-		private static readonly ConditionalWeakTable<Character, Tally> tallies = new ConditionalWeakTable<Character, Tally>();
+		private static ConditionalWeakTable<Character, Tally> tallies = new ConditionalWeakTable<Character, Tally>();
+
+		/// <summary>
+		/// Forgets every creature's damage, as the mod is turned off and stops counting it
+		/// </summary>
+		public static void Forget()
+		{
+			tallies = new ConditionalWeakTable<Character, Tally>();
+		}
 
 		/// <summary>
 		/// Counts a hit arriving at a creature

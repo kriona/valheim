@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace ChestPeek
@@ -99,17 +101,87 @@ namespace ChestPeek
 		private static readonly HashSet<Container> changed = new HashSet<Container>();
 
 		/// <summary>
-		/// Recolors a chest each time its contents change, which includes loading them when it first appears and
-		/// whenever another player changes them
+		/// The inventories of the chests Track listens to, so a chest found again when the mod is turned back on isn't
+		/// listened to twice
 		/// </summary>
-		/// <param name="container">A container that has just woken up</param>
+		private static readonly ConditionalWeakTable<Inventory, object> tracked = new ConditionalWeakTable<Inventory, object>();
+
+		/// <summary>
+		/// Recolors a chest each time its contents change while the mod is on, which includes loading them when it
+		/// first appears and whenever another player changes them
+		/// </summary>
+		/// <param name="container">A container that has woken up</param>
 		public static void Track(Container container)
 		{
-			if (container.m_inventory == null || !IsChest(container))
+			if (container.m_inventory == null || !IsChest(container) || tracked.TryGetValue(container.m_inventory, out object _))
 			{
 				return;
 			}
-			container.m_inventory.m_onChanged += () => changed.Add(container);
+			tracked.Add(container.m_inventory, null);
+			container.m_inventory.m_onChanged += () =>
+			{
+				if (ModSwitch.IsOn)
+				{
+					changed.Add(container);
+				}
+			};
+		}
+
+		/// <summary>
+		/// Listens to the chests that woke up while the mod was off and recolors every loaded chest by how full it is
+		/// </summary>
+		public static void Start()
+		{
+			foreach (Container container in Object.FindObjectsByType<Container>(FindObjectsSortMode.None))
+			{
+				Track(container);
+			}
+			Refresh();
+		}
+
+		/// <summary>
+		/// Gives every loaded chest back its own materials and destroys the tinted copies
+		/// </summary>
+		public static void Stop()
+		{
+			changed.Clear();
+			foreach (Container container in Object.FindObjectsByType<Container>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+			{
+				Restore(container);
+			}
+			foreach (Material copy in originals.Keys)
+			{
+				Object.Destroy(copy.mainTexture);
+				Object.Destroy(copy);
+			}
+			originals.Clear();
+			emptyMaterials.Clear();
+			fullMaterials.Clear();
+		}
+
+		/// <summary>
+		/// Swaps any tinted copy on a container's renderers for the material it was made from
+		/// </summary>
+		/// <param name="container">The container to give its own materials back</param>
+		private static void Restore(Container container)
+		{
+			foreach (Renderer renderer in container.GetComponentsInChildren<Renderer>(true))
+			{
+				Material[] materials = renderer.sharedMaterials;
+				bool swapped = false;
+				for (int i = 0; i < materials.Length; i++)
+				{
+					if (materials[i] != null && originals.TryGetValue(materials[i], out Material original))
+					{
+						materials[i] = original;
+						swapped = true;
+					}
+				}
+				if (swapped)
+				{
+					renderer.sharedMaterials = materials;
+				}
+			}
 		}
 
 		/// <summary>

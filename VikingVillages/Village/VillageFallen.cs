@@ -252,6 +252,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Notes every corpse loaded again, for when the mod is turned on, as those that woke while it was off weren't
+		/// </summary>
+		public static void NoteLoadedCorpses()
+		{
+			corpses.Clear();
+			corpses.AddRange(Object.FindObjectsByType<Ragdoll>(FindObjectsSortMode.None));
+		}
+
+		/// <summary>
 		/// Marks a PC viking's corpse with its village and its name, as its owner makes it
 		/// </summary>
 		/// <param name="viking">The viking that died</param>

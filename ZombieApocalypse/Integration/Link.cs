@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -17,12 +18,13 @@ namespace ZombieApocalypse
 	public static class Link
 	{
 		/// <summary>
-		/// Checks whether the mod is running in the world being played - the world's server has it too
+		/// Checks whether the mod is running in the world being played - it's turned on and the world's server has it
+		/// too
 		/// </summary>
 		/// <returns>True when it is</returns>
 		public static bool Active()
 		{
-			return(ServerCheck.Active);
+			return(ModSwitch.IsOn && ServerCheck.Active);
 		}
 
 		/// <summary>
@@ -144,10 +146,11 @@ namespace ZombieApocalypse
 		/// Works out how a zombie of a creature takes damage (see Zombies.UndeadModifiers)
 		/// </summary>
 		/// <param name="modifiers">The creature's resistances</param>
-		/// <returns>The zombie's, or the creature's own when zombies don't take damage like the undead</returns>
+		/// <returns>The zombie's, or the creature's own when zombies don't take damage like the undead or the mod is
+		/// turned off</returns>
 		public static HitData.DamageModifiers UndeadModifiers(HitData.DamageModifiers modifiers)
 		{
-			return(Plugin.UndeadWeaknesses.Value ? Zombies.UndeadModifiers(modifiers) : modifiers);
+			return((ModSwitch.IsOn && Plugin.UndeadWeaknesses.Value) ? Zombies.UndeadModifiers(modifiers) : modifiers);
 		}
 	}
 }

@@ -383,6 +383,22 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Adds every door loaded that isn't among the doors looked through, for when the mod is turned on, as those that
+		/// woke while it was off weren't
+		/// </summary>
+		public static void RegisterLoaded()
+		{
+			HashSet<Door> known = new HashSet<Door>(doors);
+			foreach (Door door in Object.FindObjectsByType<Door>(FindObjectsSortMode.None))
+			{
+				if (!known.Contains(door) && door.m_nview != null && door.m_nview.GetZDO() != null)
+				{
+					Register(door);
+				}
+			}
+		}
+
+		/// <summary>
 		/// Forgets what's noted about a door that's gone
 		/// </summary>
 		/// <param name="door">The door</param>

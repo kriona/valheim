@@ -507,6 +507,25 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Takes away every village's rings, for when the mod is turned off - those the player has shown come back once
+		/// it's on again
+		/// </summary>
+		public static void RemoveAll()
+		{
+			foreach (List<CircleProjector> list in rings.Values)
+			{
+				foreach (CircleProjector ring in list)
+				{
+					if (ring != null)
+					{
+						Object.Destroy(ring.gameObject);
+					}
+				}
+			}
+			rings.Clear();
+		}
+
+		/// <summary>
 		/// Shows a ring around each of a village's zones, making or taking away rings as its zones come and go
 		/// </summary>
 		/// <param name="id">The village's generator's or anchor's ZDO</param>

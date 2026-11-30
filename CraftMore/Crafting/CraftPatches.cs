@@ -112,6 +112,26 @@ namespace CraftMore
 		}
 
 		/// <summary>
+		/// Puts the game's own multi-craft amount and duration back, canceling a craft in progress that the mod made
+		/// larger or split up, for when the mod is turned off
+		/// </summary>
+		public static void Stop()
+		{
+			InventoryGui gui = InventoryGui.instance;
+			if (gui != null && defaultAmount >= 0)
+			{
+				if (gui.m_craftTimer >= 0f && gui.m_multiCrafting && (batchCrafts > 0 || dropExtra || gui.m_multiCraftAmount != defaultAmount))
+				{
+					gui.m_craftTimer = -1f;
+				}
+				gui.m_multiCraftAmount = defaultAmount;
+				gui.m_multiCraftDuration = defaultDuration;
+			}
+			StopBatch();
+			dropExtra = false;
+		}
+
+		/// <summary>
 		/// Fills the progress bar over the whole of a batch being crafted one at a time rather than each craft
 		/// </summary>
 		/// <remarks>

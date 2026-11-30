@@ -16,6 +16,7 @@ Press U while looking at a chest to make it a fuel chest. Every 10 seconds, the 
 
 | Setting | Default | Description |
 | --- | --- | --- |
+| Enabled | true | `false` turns off everything the mod does - fuel chests keep their mark, so they fill fires again once it's back on |
 | Fuel Chest Key | U | The key to press while looking at a chest, optionally with modifiers before it, e.g. `G` or `LeftControl + U`. `None` turns the key off while keeping fuel chests as they are. If you put it on the same key as your Forsaken Power, pressing it on a chest doesn't use the power |
 | Interval | 10 | Seconds between each round of filling (1 - 600) |
 | Range | 0 | How far from a fuel chest, in meters, the fires it fills can be (0 - 1000). 0 fills every fire the game has loaded around you |

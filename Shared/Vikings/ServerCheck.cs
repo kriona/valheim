@@ -14,7 +14,9 @@ namespace Kriona.Vikings
 	/// didn't come or came with another version, so everyone in its world plays the same version, whatever versions of
 	/// the other mods they have. A client only runs the mod once the answer arrives, so on a server without the mod it
 	/// stays out of the way and the player still joins. Single player, hosting and a dedicated server always count as
-	/// having the mod, since the game running them is the server
+	/// having the mod, since the game running them is the server. The check's patches stay while the mod is turned off
+	/// (see ModSwitch), so the server's settings, Enabled among them, still reach its clients, but a server lets anyone
+	/// in while it's off
 	/// </remarks>
 	internal static partial class ServerCheck
 	{
@@ -76,11 +78,16 @@ namespace Kriona.Vikings
 
 		/// <summary>
 		/// Checks a joining player before the server lets them in, refusing one without the server's version of the mod
+		/// while it's turned on
 		/// </summary>
 		/// <param name="rpc">The player's connection</param>
 		/// <returns>True to let them in</returns>
 		public static bool Allow(ZRpc rpc)
 		{
+			if (!ModSwitch.IsOn)
+			{
+				return(true);
+			}
 			string player = rpc.GetSocket().GetHostName();
 			string required = "This server requires " + VikingMod.Name + " " + VikingMod.Version;
 			if (!clientVersions.TryGetValue(rpc, out string version))
@@ -172,6 +179,7 @@ namespace Kriona.Vikings
 	/// Sets up the server check on each new connection
 	/// </summary>
 	[HarmonyPatch(typeof(ZNet), nameof(ZNet.OnNewConnection))]
+	[KeepPatched]
 	internal static class ServerCheckConnectionPatch
 	{
 		/// <summary>
@@ -188,6 +196,7 @@ namespace Kriona.Vikings
 	/// Refuses a joining player without the server's version of the mod
 	/// </summary>
 	[HarmonyPatch(typeof(ZNet), nameof(ZNet.RPC_PeerInfo))]
+	[KeepPatched]
 	internal static class ServerCheckPeerInfoPatch
 	{
 		/// <summary>
@@ -206,6 +215,7 @@ namespace Kriona.Vikings
 	/// Forgets the server, its settings and what was noted in its world when leaving a world
 	/// </summary>
 	[HarmonyPatch(typeof(ZNet), nameof(ZNet.OnDestroy))]
+	[KeepPatched]
 	internal static class ServerCheckLeavePatch
 	{
 		/// <summary>

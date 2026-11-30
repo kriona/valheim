@@ -93,5 +93,49 @@ namespace VikingVillages.Tests
 			Dictionary<string, int> pinned = VillageMapPins.Parse("a=b=7");
 			Assert.Equal(7, pinned["a=b"]);
 		}
+
+		/// <summary>
+		/// Checks that the pins taken off as the mod was turned off read back as they were written - exactly where each
+		/// stood, and its name with ";" and other marks in it
+		/// </summary>
+		[Fact]
+		public void HiddenRoundTrips()
+		{
+			List<KeyValuePair<Vector3, string>> pins = new List<KeyValuePair<Vector3, string>>
+			{
+				new KeyValuePair<Vector3, string>(new Vector3(-120.25f, 31.5f, 45.125f), "Hrafnsey"),
+				new KeyValuePair<Vector3, string>(new Vector3(0.1f, 0f, -0.3f), "A;B = C, D"),
+				new KeyValuePair<Vector3, string>(new Vector3(9876.543f, -2f, 1234.5678f), "Ymir's Ford")
+			};
+			Assert.Equal(pins, VillageMapPins.ParseHidden(VillageMapPins.FormatHidden(pins)));
+		}
+
+		/// <summary>
+		/// Checks that a line break in a name is written as a space, so the pin still reads back as one
+		/// </summary>
+		[Fact]
+		public void HiddenNameLosesLineBreaks()
+		{
+			List<KeyValuePair<Vector3, string>> pins = new List<KeyValuePair<Vector3, string>>
+			{
+				new KeyValuePair<Vector3, string>(Vector3.one, "Two\nLines\r")
+			};
+			List<KeyValuePair<Vector3, string>> read = VillageMapPins.ParseHidden(VillageMapPins.FormatHidden(pins));
+			Assert.Single(read);
+			Assert.Equal("Two Lines ", read[0].Value);
+		}
+
+		/// <summary>
+		/// Checks that lines that don't read - too few parts, a number that isn't one, or no name - are left out, and the
+		/// rest kept
+		/// </summary>
+		[Fact]
+		public void HiddenLeavesOutLinesThatDontRead()
+		{
+			List<KeyValuePair<Vector3, string>> read = VillageMapPins.ParseHidden("1;2;3;Kept\n1;2;Short\nx;2;3;Bad\n1;2;3;\n\n4;5;6;Also");
+			Assert.Equal(2, read.Count);
+			Assert.Equal("Kept", read[0].Value);
+			Assert.Equal(new Vector3(4f, 5f, 6f), read[1].Key);
+		}
 	}
 }

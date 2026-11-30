@@ -39,6 +39,16 @@ namespace VikingVillages
 		private static bool sleptThrough;
 
 		/// <summary>
+		/// Forgets the world's clock as last seen, for when the mod is turned off, so the time that passes until it's
+		/// back on isn't taken for a skip
+		/// </summary>
+		public static void Forget()
+		{
+			lastWorld = -1.0;
+			skipped = 0.0;
+		}
+
+		/// <summary>
 		/// Checks whether the players slept through the night that's still ending - from when the world's clock skipped
 		/// ahead until EnvMan.IsNight says it's over, some while after the morning the players woke to
 		/// </summary>

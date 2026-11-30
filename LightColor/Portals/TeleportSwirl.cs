@@ -111,6 +111,37 @@ namespace LightColor
 		}
 
 		/// <summary>
+		/// Puts back the swirl's own sprites and colors and removes the overlays and the swirl, for when the mod is
+		/// turned off
+		/// </summary>
+		public static void Remove()
+		{
+			Hud hud = Hud.instance;
+			if (hud == null || hud.m_teleportingProgress == null)
+			{
+				return;
+			}
+			TeleportSwirl swirl = hud.m_teleportingProgress.GetComponent<TeleportSwirl>();
+			if (swirl == null)
+			{
+				return;
+			}
+			foreach (Layer layer in swirl.layers)
+			{
+				if (layer.Image != null)
+				{
+					layer.Image.sprite = layer.Original;
+					layer.Image.color = layer.Color;
+				}
+				if (layer.Overlay != null)
+				{
+					Destroy(layer.Overlay.gameObject);
+				}
+			}
+			Destroy(swirl);
+		}
+
+		/// <summary>
 		/// Records the swirl's images in drawing order and gives each an overlay
 		/// </summary>
 		/// <remarks>

@@ -1,3 +1,5 @@
+using Kriona.Shared;
+
 namespace LightColor
 {
 	/// <summary>
@@ -69,19 +71,19 @@ namespace LightColor
 		}
 
 		/// <summary>
-		/// Sends the server's settings to one player
+		/// Sends the server's settings to one player - neither limited while the mod is off, as on a server without it
 		/// </summary>
 		/// <param name="rpc">The player's connection</param>
 		public static void Send(ZRpc rpc)
 		{
 			ZPackage package = new ZPackage();
-			package.Write(Plugin.AdminOnly.Value);
-			package.Write(Plugin.AdminOnlyHelmet.Value);
+			package.Write(ModSwitch.IsOn && Plugin.AdminOnly.Value);
+			package.Write(ModSwitch.IsOn && Plugin.AdminOnlyHelmet.Value);
 			rpc.Invoke(SettingsRpc, package);
 		}
 
 		/// <summary>
-		/// Sends the server's settings to every connected player, after one of them changes
+		/// Sends the server's settings to every connected player, after one of them changes or the mod is turned on or off
 		/// </summary>
 		public static void SendToAll()
 		{

@@ -97,6 +97,17 @@ namespace LightColor
 		}
 
 		/// <summary>
+		/// Puts back the colors of everything recorded and removes the tint, for when the mod is turned off, leaving
+		/// the stored settings in the ZDO
+		/// </summary>
+		public void Remove()
+		{
+			tintable?.Apply(LightSettings.Default);
+			Settings = LightSettings.Default;
+			Destroy(this);
+		}
+
+		/// <summary>
 		/// Picks up colors changed by other players every RefreshInterval seconds, and every frame until the ZDO has
 		/// been read once
 		/// </summary>

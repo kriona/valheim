@@ -16,6 +16,7 @@ You don't have to aim at the small ore and fuel openings either. Each half of a 
 
 `BepInEx\config\kriona.QuickFill.cfg` is created on first run, and changes take effect as soon as the file is saved. You do not need to restart Valheim or rejoin the world.
 
+- `Enabled` - `false` disables this mod (default `true`)
 - `ModifierKey` - the key to hold while pressing the use key, e.g. `LeftControl` or `LeftAlt` - either side of Ctrl, Shift and Alt counts, and `None` turns the fill off (default `LeftShift`)
 
 ## Installation

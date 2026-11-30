@@ -1,4 +1,5 @@
 using HarmonyLib;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 using UnityEngine.UI;
@@ -27,9 +28,12 @@ namespace VikingVillages
 	}
 
 	/// <summary>
-	/// Listens for the village's calls for help, alarms and effects in each world
+	/// Listens for the village's calls for help, alarms and effects in each world - also while the mod is turned off,
+	/// since an RPC can't be registered again once it's back on, with those that come in meanwhile dropped (see
+	/// SwitchRpcs)
 	/// </summary>
 	[HarmonyPatch(typeof(ZNetScene), nameof(ZNetScene.Awake))]
+	[KeepPatched]
 	public static class VillageSignalsPatch
 	{
 		/// <summary>
@@ -37,7 +41,7 @@ namespace VikingVillages
 		/// </summary>
 		private static void Postfix()
 		{
-			VillageSignals.Register();
+			SwitchRpcs.Track(VillageSignals.Register);
 		}
 	}
 

@@ -18,6 +18,9 @@ namespace LightColor
 		public static ConfigEntry<bool> AdminOnly;
 		public static ConfigEntry<bool> AdminOnlyHelmet;
 
+		/// <summary>
+		/// Applies the one patch a dedicated server needs, in place of ModSwitch's patches
+		/// </summary>
 		private Harmony harmony;
 
 		/// <summary>
@@ -53,6 +56,7 @@ namespace LightColor
 		/// </summary>
 		private void Awake()
 		{
+			ModSwitch.Bind(Config).SettingChanged += (sender, args) => AdminSync.SendToAll();
 			ColorKey = Config.Bind("General", "ColorKey", new KeyboardShortcut(KeyCode.L), "Key to press while looking at a light to type its color - a Unity KeyCode name, optionally with modifiers, e.g. L or LeftControl + L");
 			Helmet = Config.Bind("General", "Helmet", "", "Color, brightness and range for the light on your equipped helmet, like the Dverger circlet, typed the same way as on a light, e.g. blue 150% 20m - other players with the mod see it too, and blank keeps the helmet's own light");
 			Helmet.SettingChanged += (sender, args) => CheckHelmetText();
@@ -62,27 +66,51 @@ namespace LightColor
 			AdminOnlyHelmet = Config.Bind("Server", "AdminOnlyHelmet", false, "Only admins in the server's adminlist.txt can color their equipped helmet with the Helmet setting");
 			AdminOnlyHelmet.SettingChanged += (sender, args) => AdminSync.SendToAll();
 			watcher = new ConfigWatcher(Config, Logger, PluginName);
-			harmony = new Harmony(PluginGuid);
 			dedicated = Application.isBatchMode;
 			if (dedicated)
 			{
+				// A server only sends its settings, which the patch skips while the mod is off
+				harmony = new Harmony(PluginGuid);
 				harmony.CreateClassProcessor(typeof(ZNetPeerInfoPatch)).Patch();
 			}
 			else
 			{
-				harmony.PatchAll();
+				ModSwitch.Start(PluginGuid, OnSwitched);
 			}
 			Logger.LogInfo(PluginName + " " + PluginVersion + " loaded");
 		}
 
 		/// <summary>
-		/// Reads the config file again once it has been saved, stores the Helmet setting on the local player and opens
-		/// the color input for the light being looked at when the key is pressed
+		/// Puts back the game's own colors on everything the mod colored and blanks the Helmet setting stored on the
+		/// local player when the mod is turned off, and colors everything already loaded again when it's turned on
+		/// </summary>
+		/// <param name="on">Whether the mod is on</param>
+		private void OnSwitched(bool on)
+		{
+			if (on)
+			{
+				TintSwitch.AddAll();
+				return;
+			}
+			TintSwitch.RemoveAll();
+			Player player = Player.m_localPlayer;
+			if (player != null && player.m_nview != null && player.m_nview.IsValid() && !string.IsNullOrEmpty(storedText))
+			{
+				player.m_nview.GetZDO().Set(HelmetTint.SettingsHash, "");
+			}
+			storedPlayer = null;
+			storedText = null;
+			helmetDenied = false;
+		}
+
+		/// <summary>
+		/// Reads the config file again once it has been saved, and while the mod is on, stores the Helmet setting on the
+		/// local player and opens the color input for the light being looked at when the key is pressed
 		/// </summary>
 		private void Update()
 		{
 			watcher.Update();
-			if (dedicated)
+			if (dedicated || !ModSwitch.IsOn)
 			{
 				return;
 			}
@@ -199,6 +227,7 @@ namespace LightColor
 		{
 			watcher?.Dispose();
 			harmony?.UnpatchSelf();
+			ModSwitch.Stop();
 		}
 	}
 }

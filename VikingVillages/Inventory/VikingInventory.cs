@@ -392,6 +392,36 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Closes the viking's inventory when it's open and puts the window back as the game has it - its layout and its
+		/// take all and stack all buttons - for when the mod is turned off
+		/// </summary>
+		public static void Shut()
+		{
+			InventoryGui gui = InventoryGui.instance;
+			if (proxy != null)
+			{
+				if (Showing(gui))
+				{
+					gui.Hide();
+				}
+				Close();
+			}
+			restoreAt = -1f;
+			VikingInventoryLayout.Restore(gui);
+			if (gui != null)
+			{
+				if (gui.m_takeAllButton != null)
+				{
+					gui.m_takeAllButton.gameObject.SetActive(true);
+				}
+				if (gui.m_stackAllButton != null)
+				{
+					gui.m_stackAllButton.gameObject.SetActive(true);
+				}
+			}
+		}
+
+		/// <summary>
 		/// Lets the viking go back to what it was doing and look after its gear again, gives its inventory back its
 		/// name and takes the chest away - leaving the window's layout for the viking up for RestoreDelay seconds, while
 		/// the window animates closing

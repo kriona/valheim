@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -75,13 +76,17 @@ namespace FlightOfTheValkyrie
 		}
 
 		/// <summary>
-		/// Hands a call for help to the valkyries this client runs
+		/// Hands a call for help to the valkyries this client runs, while the mod is on
 		/// </summary>
 		/// <param name="sender">The client that sent it</param>
 		/// <param name="where">Where the player was</param>
 		/// <param name="attackerId">The attacker's ZDO</param>
 		private static void OnDistress(long sender, Vector3 where, ZDOID attackerId)
 		{
+			if (!ModSwitch.IsOn)
+			{
+				return;
+			}
 			GameObject found = ((ZNetScene.instance != null) ? ZNetScene.instance.FindInstance(attackerId) : null);
 			Answer(where, ((found != null) ? found.GetComponent<Character>() : null));
 		}

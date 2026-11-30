@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -504,6 +505,38 @@ namespace VikingVillages
 					AskPlaces(life, null);
 				}
 			}
+		}
+
+		/// <summary>
+		/// Closes the window and gives the player back the coins of every buy still waiting on an answer, for when the mod
+		/// is turned off and the answers would be dropped - a trader's map whose camp is being settled through
+		/// TraderMapSearch.CancelWaiting, which answers it
+		/// </summary>
+		public static void TurnOff()
+		{
+			if (IsOpen())
+			{
+				instance.Hide();
+			}
+			TraderMapSearch.CancelWaiting();
+			Player player = Player.m_localPlayer;
+			if (player != null)
+			{
+				int coins = 0;
+				foreach (Pending buy in pending.Values)
+				{
+					coins += buy.Price;
+				}
+				foreach (KeyValuePair<TraderMaps.Offer, List<Vector3>> map in pendingMaps.Values)
+				{
+					coins += map.Key.Price;
+				}
+				TraderTrade.Give(player.GetInventory(), TraderTrade.CoinPrefab, coins, player.transform.position);
+			}
+			pending.Clear();
+			pendingMaps.Clear();
+			settling.Clear();
+			placesWaiting.Clear();
 		}
 
 		/// <summary>
@@ -1067,7 +1100,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Counts the frames it's been closed, and while it's open, closes it once the player dies, walks away from the
+		/// While the mod is on, counts the frames it's been closed, and while it's open, closes it once the player dies, walks away from the
 		/// merchant, opens their inventory or map, or presses Escape, the use key or the gamepad's back button - and
 		/// puts the title back after a notice, scrolls the wares by the mouse wheel, plays the coins' sounds selling
 		/// treasure queued, and every RefreshInterval closes it once the merchant's in danger (see VillageLife.InDanger),
@@ -1076,6 +1109,10 @@ namespace VikingVillages
 		/// </summary>
 		private void Update()
 		{
+			if (!ModSwitch.IsOn)
+			{
+				return;
+			}
 			if (panel == null || !panel.activeSelf)
 			{
 				hiddenFrames++;

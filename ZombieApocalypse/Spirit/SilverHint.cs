@@ -51,6 +51,24 @@ namespace ZombieApocalypse
 		}
 
 		/// <summary>
+		/// Takes the tip out of Hugin's tutorials and what he has yet to say, as the mod is turned off - a player who has
+		/// read it keeps it as read
+		/// </summary>
+		public static void Remove()
+		{
+			if (Tutorial.instance != null)
+			{
+				Tutorial.instance.m_texts.RemoveAll((Tutorial.TutorialText text) => text.m_name == TutorialName);
+			}
+			Raven.m_tempTexts.RemoveAll((Raven.RavenText text) => text.m_key == TutorialName);
+			Raven raven = Raven.m_instance;
+			if (raven != null && raven.m_currentText != null && raven.m_currentText.m_key == TutorialName)
+			{
+				raven.m_currentText = null;
+			}
+		}
+
+		/// <summary>
 		/// Shows the tip when the local player first has silver bars, checking every CheckInterval seconds
 		/// </summary>
 		/// <param name="player">The player updating</param>

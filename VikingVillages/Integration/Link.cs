@@ -1,3 +1,4 @@
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -10,7 +11,8 @@ namespace VikingVillages
 	/// <remarks>
 	/// The other mods find these methods by name and parameters, so each is kept for as long as the mod is released -
 	/// a new version can add methods, but never remove one or change its name, parameters or return type, since an older
-	/// version of another mod still calls it
+	/// version of another mod still calls it. While the mod is turned off (see ModSwitch), each answers as if there
+	/// were no villages and no vikings
 	/// </remarks>
 	public static class Link
 	{
@@ -22,7 +24,7 @@ namespace VikingVillages
 		/// <returns>True when they do</returns>
 		public static bool ClaimsHouse(Vector3 position)
 		{
-			return(ZoneSystem.instance != null && FarmSpawns.FarmNear(position));
+			return(ModSwitch.IsOn && ZoneSystem.instance != null && FarmSpawns.FarmNear(position));
 		}
 
 		/// <summary>
@@ -32,7 +34,7 @@ namespace VikingVillages
 		/// <returns>True when it is</returns>
 		public static bool InVillage(Vector3 point)
 		{
-			Village village = Village.Find(point);
+			Village village = (ModSwitch.IsOn ? Village.Find(point) : null);
 			return(village != null && village.Contains(point));
 		}
 
@@ -43,7 +45,7 @@ namespace VikingVillages
 		/// <returns>The fire, or null when the point isn't in a village or its fire isn't loaded</returns>
 		public static Fireplace Fire(Vector3 point)
 		{
-			Village village = Village.Find(point);
+			Village village = (ModSwitch.IsOn ? Village.Find(point) : null);
 			return(((village != null && village.Contains(point)) ? village.Fire() : null));
 		}
 
@@ -55,7 +57,7 @@ namespace VikingVillages
 		/// <returns>True when it is</returns>
 		public static bool IsViking(Character character)
 		{
-			return(VikingCore.IsLivingViking(character));
+			return(ModSwitch.IsOn && VikingCore.IsLivingViking(character));
 		}
 
 		/// <summary>
@@ -66,7 +68,7 @@ namespace VikingVillages
 		/// <returns>True when it is</returns>
 		public static bool TravelersAnimal(Character animal)
 		{
-			TravelerPet pet = TravelerPet.Of(animal);
+			TravelerPet pet = (ModSwitch.IsOn ? TravelerPet.Of(animal) : null);
 			return(pet != null && !pet.Orphaned());
 		}
 	}

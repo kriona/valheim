@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -688,13 +689,15 @@ namespace FlightOfTheValkyrie
 		}
 
 		/// <summary>
-		/// Adds her attacks and her spin's white effect to a world's prefabs, unless they're in already
+		/// Adds her attacks and her spin's white effect to a world's prefabs, unless they're in already, with their
+		/// objects hidden while the mod is off
 		/// </summary>
 		/// <param name="scene">The world's ZNetScene</param>
 		public static void Register(ZNetScene scene)
 		{
 			foreach (GameObject prefab in built)
 			{
+				HiddenPrefabs.Hide(Plugin.PluginGuid, prefab.name);
 				int hash = prefab.name.GetStableHashCode();
 				if (!scene.m_namedPrefabs.ContainsKey(hash))
 				{

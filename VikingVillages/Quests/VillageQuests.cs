@@ -294,12 +294,12 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Looks at the quest of each village this client runs, every LookInterval seconds - call it from the plugin's
-		/// Update
+		/// Looks at the quest of each village this client runs, every LookInterval seconds, once the vikings are back
+		/// after the mod is turned on (see VillageSwitch.Settling) - call it from the plugin's Update
 		/// </summary>
 		public static void Update()
 		{
-			if (ZNet.instance == null || ZNetScene.instance == null || EnvMan.instance == null || !ServerCheck.Active)
+			if (ZNet.instance == null || ZNetScene.instance == null || EnvMan.instance == null || !ServerCheck.Active || VillageSwitch.Settling())
 			{
 				return;
 			}

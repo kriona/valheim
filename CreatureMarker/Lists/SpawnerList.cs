@@ -69,6 +69,14 @@ namespace CreatureMarker
 		}
 
 		/// <summary>
+		/// Empties the list, for when the mod is turned off
+		/// </summary>
+		public static void Clear()
+		{
+			spawners.Clear();
+		}
+
+		/// <summary>
 		/// Adds a spawner, removing the destroyed ones so the list stays as long as the spawners loaded even while
 		/// spawners aren't marked
 		/// </summary>

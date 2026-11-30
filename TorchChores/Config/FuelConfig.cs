@@ -10,7 +10,7 @@ using UnityEngine;
 namespace TorchChores.Config
 {
 	/// <summary>
-	/// The mod's config file - the fuel chest key, the interval, the range and whether filling shows a message and plays
+	/// The mod's config file - whether the mod is on (see ModSwitch), the fuel chest key, the interval, the range and whether filling shows a message and plays
 	/// its effects, then one "Prefab = true/false ## Name" line for each kind of fire that takes fuel, saying whether
 	/// fuel chests fill it
 	/// </summary>
@@ -112,6 +112,7 @@ namespace TorchChores.Config
 		private static Dictionary<string, bool> fireLines = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
 
 		private static ConfigMirror mirror;
+		private static ConfigEntry<bool> enabledEntry;
 		private static ConfigEntry<KeyboardShortcut> fuelChestKeyEntry;
 		private static ConfigEntry<float> intervalEntry;
 		private static ConfigEntry<float> rangeEntry;
@@ -142,6 +143,7 @@ namespace TorchChores.Config
 		{
 			mirror = new ConfigMirror(file, OnEntryChanged);
 			int order = 100;
+			enabledEntry = mirror.Bind(ModSwitch.Section, ModSwitch.Key, true, ModSwitch.Description, null, null, null);
 			fuelChestKeyEntry = mirror.Bind(GeneralSection, FuelChestKeyKey, new KeyboardShortcut(DefaultFuelChestKey), fuelChestKeyNote, null, order--, null);
 			intervalEntry = mirror.Bind(GeneralSection, IntervalKey, DefaultInterval, intervalNote, new AcceptableValueRange<float>(MinInterval, MaxInterval), order--, null);
 			rangeEntry = mirror.Bind(GeneralSection, RangeKey, DefaultRange, rangeNote, new AcceptableValueRange<float>(0f, MaxRange), order--, null);
@@ -240,13 +242,13 @@ namespace TorchChores.Config
 			SetFires(names, lines);
 			if (write)
 			{
-				Write();
+				Write(ModSwitch.IsOn);
 			}
 			SyncEntries();
 		}
 
 		/// <summary>
-		/// Takes the fuel chest key, the interval, the range and the message and effects settings from the file,
+		/// Takes whether the mod is on, the fuel chest key, the interval, the range and the message and effects settings from the file,
 		/// keeping the default of any that's missing or can't be read
 		/// </summary>
 		/// <param name="values">Value text by key, as read from the file</param>
@@ -254,6 +256,7 @@ namespace TorchChores.Config
 		{
 			KeyCode mainKey = DefaultFuelChestKey;
 			KeyCode[] modifiers = new KeyCode[0];
+			ModSwitch.Set(ReadBool(values, ModSwitch.Key, true));
 			if (values.TryGetValue(FuelChestKeyKey, out string keyText) && !ConfigText.TryParseKey(keyText, out mainKey, out modifiers))
 			{
 				Plugin.Log.LogWarning("Couldn't read " + FuelChestKeyKey + " = " + keyText + ", using " + DefaultFuelChestKey);
@@ -349,7 +352,7 @@ namespace TorchChores.Config
 		/// <returns>True for a setting's key</returns>
 		private static bool IsSettingKey(string key)
 		{
-			return(key.Equals(FuelChestKeyKey, StringComparison.OrdinalIgnoreCase) || key.Equals(IntervalKey, StringComparison.OrdinalIgnoreCase) || key.Equals(RangeKey, StringComparison.OrdinalIgnoreCase) || key.Equals(FillMessagesKey, StringComparison.OrdinalIgnoreCase) || key.Equals(FillEffectsKey, StringComparison.OrdinalIgnoreCase));
+			return(key.Equals(ModSwitch.Key, StringComparison.OrdinalIgnoreCase) || key.Equals(FuelChestKeyKey, StringComparison.OrdinalIgnoreCase) || key.Equals(IntervalKey, StringComparison.OrdinalIgnoreCase) || key.Equals(RangeKey, StringComparison.OrdinalIgnoreCase) || key.Equals(FillMessagesKey, StringComparison.OrdinalIgnoreCase) || key.Equals(FillEffectsKey, StringComparison.OrdinalIgnoreCase));
 		}
 
 		/// <summary>
@@ -401,6 +404,7 @@ namespace TorchChores.Config
 			}
 			mirror.Sync(() =>
 			{
+				enabledEntry.Value = ModSwitch.IsOn;
 				fuelChestKeyEntry.Value = FuelChestKey;
 				intervalEntry.Value = Interval;
 				rangeEntry.Value = Range;
@@ -479,17 +483,20 @@ namespace TorchChores.Config
 				lines[key] = (fireEntries.TryGetValue(key, out ConfigEntry<bool> entry) ? entry.Value : fireLines[key]);
 			}
 			SetFires(fireNames, lines);
-			Write();
+			bool on = enabledEntry.Value;
+			Write(on);
 			Plugin.Watcher?.Remember();
+			ModSwitch.Set(on);
 		}
 
 		/// <summary>
 		/// Writes the settings and one line per fire, leaving the file untouched when nothing has changed
 		/// </summary>
-		private static void Write()
+		/// <param name="on">Whether the mod is to be on</param>
+		private static void Write(bool on)
 		{
 			string path = FilePath;
-			string contents = Build(ConfigText.FormatKey(FuelChestMainKey, FuelChestModifiers), Interval, Range, FillMessages, FillEffects, fireNames, fireLines);
+			string contents = Build(on, ConfigText.FormatKey(FuelChestMainKey, FuelChestModifiers), Interval, Range, FillMessages, FillEffects, fireNames, fireLines);
 			try
 			{
 				if (File.Exists(path) && File.ReadAllText(path) == contents)
@@ -507,6 +514,7 @@ namespace TorchChores.Config
 		/// <summary>
 		/// Builds the file's contents
 		/// </summary>
+		/// <param name="on">Whether the mod is on</param>
 		/// <param name="keyText">The fuel chest key as the file writes it</param>
 		/// <param name="interval">Seconds between each round of filling</param>
 		/// <param name="range">Meters from a fuel chest the fires it fills can be</param>
@@ -515,10 +523,11 @@ namespace TorchChores.Config
 		/// <param name="names">Display name by prefab name, blank for a fire with no known name</param>
 		/// <param name="lines">Value by prefab name</param>
 		/// <returns>The contents, with CRLF line endings</returns>
-		internal static string Build(string keyText, float interval, float range, bool fillMessages, bool fillEffects, SortedDictionary<string, string> names, Dictionary<string, bool> lines)
+		internal static string Build(bool on, string keyText, float interval, float range, bool fillMessages, bool fillEffects, SortedDictionary<string, string> names, Dictionary<string, bool> lines)
 		{
 			StringBuilder builder = new StringBuilder();
 			AppendLines(builder, header);
+			ConfigText.AppendLine(builder, ModSwitch.Key, FormatBool(on), ModSwitch.Description + ", default true");
 			ConfigText.AppendLine(builder, FuelChestKeyKey, keyText, fuelChestKeyNote);
 			ConfigText.AppendLine(builder, IntervalKey, ConfigText.FormatFloat(interval), intervalNote);
 			ConfigText.AppendLine(builder, RangeKey, ConfigText.FormatFloat(range), rangeNote);

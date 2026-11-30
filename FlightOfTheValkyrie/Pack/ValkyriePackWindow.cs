@@ -151,6 +151,20 @@ namespace FlightOfTheValkyrie
 			{
 				return;
 			}
+			Close();
+		}
+
+		/// <summary>
+		/// Closes her pack's window, when it's open, and lets go of the chest that handed it to the window
+		/// </summary>
+		public static void Close()
+		{
+			// Compared as an object, since a chest gone with her is still the one the window may show
+			if ((object)proxy == null)
+			{
+				return;
+			}
+			InventoryGui gui = InventoryGui.instance;
 			if (gui != null && gui.m_currentContainer == proxy)
 			{
 				gui.Hide();

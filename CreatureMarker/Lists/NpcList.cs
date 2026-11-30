@@ -97,6 +97,14 @@ namespace CreatureMarker
 		}
 
 		/// <summary>
+		/// Empties the list, for when the mod is turned off
+		/// </summary>
+		public static void Clear()
+		{
+			npcs.Clear();
+		}
+
+		/// <summary>
 		/// Adds a trader, pet, leviathan, Oden, raven or Valkyrie, and gives it a line in the config file when it doesn't
 		/// have one yet
 		/// </summary>
