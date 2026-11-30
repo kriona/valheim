@@ -120,5 +120,17 @@ namespace VikingVillages.Tests
 			Assert.Equal(0.5f, TravelerPets.PetChance);
 			Assert.Equal(2, TravelerPets.MaxStars);
 		}
+
+		/// <summary>
+		/// Checks that in debug mode, the prompt to ride a traveler's valkyrie has "(Debug)" after it, and the rest of her
+		/// hover text is left as it is
+		/// </summary>
+		[Fact]
+		public void TheDebugRidePromptSaysSo()
+		{
+			string hover = "Skuld\n[<color=yellow><b>E</b></color>] Ride\n[<color=yellow><b>I</b></color>] Open";
+			Assert.Equal("Skuld\n[<color=yellow><b>E</b></color>] Ride (Debug)\n[<color=yellow><b>I</b></color>] Open", TravelerPetSaddleHoverPatch.DebugRidePrompt(hover));
+			Assert.Equal("Skuld", TravelerPetSaddleHoverPatch.DebugRidePrompt("Skuld"));
+		}
 	}
 }

@@ -148,6 +148,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a player may ride a traveler's valkyrie, in debug mode, though she's still her traveler's - while
+		/// she isn't carrying her traveler, coming down to them or heading off after them
+		/// </summary>
+		/// <returns>True when they may</returns>
+		public bool DebugRideable()
+		{
+			return(Player.m_debugMode && flies && !carrying && !answering && !departing);
+		}
+
+		/// <summary>
 		/// Checks whether the animal is heading off out of sight after its traveler, which the game's AI leaves to it (see
 		/// TravelerPetMovePatch)
 		/// </summary>

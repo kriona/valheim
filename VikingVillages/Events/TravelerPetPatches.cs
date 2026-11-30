@@ -85,8 +85,9 @@ namespace VikingVillages
 	}
 
 	/// <summary>
-	/// Keeps players from riding a traveler's saddled animal, since it's the traveler's - until it's left to the village.
-	/// Using its saddle does what using the animal does instead - petting it, or talking to a valkyrie
+	/// Keeps players from riding a traveler's saddled animal, since it's the traveler's - until it's left to the village,
+	/// or for a valkyrie in debug mode (see TravelerPet.DebugRideable). Using its saddle does what using the animal does
+	/// instead - petting it, or talking to a valkyrie
 	/// </summary>
 	[HarmonyPatch(typeof(Sadle), nameof(Sadle.Interact))]
 	public static class TravelerPetSaddlePatch
@@ -105,7 +106,7 @@ namespace VikingVillages
 		private static bool Prefix(Sadle __instance, Humanoid character, bool repeat, bool alt, ref bool __result)
 		{
 			TravelerPet pet = TravelerPet.Of(__instance.m_character);
-			if (pet == null || pet.Orphaned())
+			if (pet == null || pet.Orphaned() || (!alt && pet.DebugRideable()))
 			{
 				return(true);
 			}
@@ -117,11 +118,18 @@ namespace VikingVillages
 
 	/// <summary>
 	/// Shows a traveler's saddled animal's back with what its body shows - the prompt to pet it, or to talk to a
-	/// valkyrie - rather than the prompts to ride it or take its saddle off, until it's left to the village
+	/// valkyrie - rather than the prompts to ride it or take its saddle off, until it's left to the village. In debug
+	/// mode, a valkyrie keeps her prompt to ride her, with "(Debug)" after it (see TravelerPet.DebugRideable)
 	/// </summary>
 	[HarmonyPatch(typeof(Sadle), nameof(Sadle.GetHoverText))]
 	public static class TravelerPetSaddleHoverPatch
 	{
+		/// <summary>
+		/// The end of the prompt to ride a valkyrie, as Flight of the Valkyrie shows it after the key (see
+		/// ValkyrieSeatHoverPatch)
+		/// </summary>
+		private const string RidePrompt = "</color>] Ride";
+
 		/// <summary>
 		/// Replaces a traveler's animal's saddle prompts with its body's, after the valkyrie's own seat prompt (see
 		/// ValkyrieSeatHoverPatch)
@@ -136,8 +144,24 @@ namespace VikingVillages
 			{
 				return;
 			}
+			if (pet.DebugRideable() && __result != null && __result.Contains(RidePrompt))
+			{
+				__result = DebugRidePrompt(__result);
+				return;
+			}
 			Tameable tameable = __instance.m_character.GetComponent<Tameable>();
 			__result = ((tameable != null) ? tameable.GetHoverText() : "");
+		}
+
+		/// <summary>
+		/// Adds "(Debug)" after the prompt to ride a valkyrie in her hover text
+		/// </summary>
+		/// <param name="hover">The hover text, holding the prompt to ride her</param>
+		/// <returns>The hover text with "(Debug)" after the prompt</returns>
+		internal static string DebugRidePrompt(string hover)
+		{
+			int at = hover.IndexOf(RidePrompt);
+			return((at < 0) ? hover : hover.Insert(at + RidePrompt.Length, " (Debug)"));
 		}
 	}
 
