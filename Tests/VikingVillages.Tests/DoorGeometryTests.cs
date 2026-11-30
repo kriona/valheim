@@ -332,6 +332,69 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking is clear of a doorway 2.5 meters or more from its middle on either side, and to the side
+		/// of it, whichever side it opened the door from
+		/// </summary>
+		/// <param name="x">Where the viking stands, to the right</param>
+		/// <param name="z">Where it stands, toward the door's front</param>
+		/// <param name="expected">Whether it's clear</param>
+		[Theory]
+		[InlineData(0f, 2.5f, true)]
+		[InlineData(0f, -2.5f, true)]
+		[InlineData(0f, 2.4f, false)]
+		[InlineData(0f, -2.4f, false)]
+		[InlineData(1.5f, 2f, true)]
+		[InlineData(3f, 0f, true)]
+		[InlineData(1f, -1f, false)]
+		public void ClearOfDoorwayOnEitherSide(float x, float z, bool expected)
+		{
+			Assert.Equal(expected, DoorGeometry.ClearOfDoorway(NorthDoor(), new Vector3(x, 0f, z)));
+		}
+
+		/// <summary>
+		/// Checks that a point is in a doorway itself within 0.6 meters of the door's plane and 0.9 meters of its middle
+		/// </summary>
+		/// <param name="x">Where the point is, to the right</param>
+		/// <param name="z">Where it is, toward the door's front</param>
+		/// <param name="expected">Whether it's in the doorway</param>
+		[Theory]
+		[InlineData(0f, 0f, true)]
+		[InlineData(0.9f, 0.5f, true)]
+		[InlineData(-0.9f, -0.5f, true)]
+		[InlineData(0f, 0.6f, false)]
+		[InlineData(0f, -0.7f, false)]
+		[InlineData(1f, 0f, false)]
+		public void InDoorwayWithinItsDepthAndWidth(float x, float z, bool expected)
+		{
+			Assert.Equal(expected, DoorGeometry.InDoorway(NorthDoor(), new Vector3(x, 0f, z)));
+		}
+
+		/// <summary>
+		/// Checks that anyone within 1.5 meters of a house door's middle holds it open, and a person at a pen's gate
+		/// too, while an animal holds a gate open only in the gateway itself
+		/// </summary>
+		/// <param name="x">Where they stand, to the right</param>
+		/// <param name="z">Where they stand, toward the door's front</param>
+		/// <param name="gate">Whether the door is a pen's gate</param>
+		/// <param name="animal">Whether they're an animal</param>
+		/// <param name="expected">Whether they hold it open</param>
+		[Theory]
+		[InlineData(0f, 1.2f, false, true, true)]
+		[InlineData(0f, 1.2f, false, false, true)]
+		[InlineData(0f, 1.2f, true, false, true)]
+		[InlineData(0f, 1.2f, true, true, false)]
+		[InlineData(0f, -1.2f, true, true, false)]
+		[InlineData(0.5f, 0.3f, true, true, true)]
+		[InlineData(0f, 1.6f, false, false, false)]
+		[InlineData(0f, 1.6f, true, false, false)]
+		public void HoldsDoorwayLeavesAnimalsBesideAGateOut(float x, float z, bool gate, bool animal, bool expected)
+		{
+			VikingDoors.DoorInfo door = NorthDoor();
+			door.Gate = gate;
+			Assert.Equal(expected, DoorGeometry.HoldsDoorway(door, new Vector3(x, 0f, z), animal));
+		}
+
+		/// <summary>
 		/// Checks that a door opens to state -1 for someone in front of it or level with it and 1 for someone behind it,
 		/// as the game's Door.Open does
 		/// </summary>

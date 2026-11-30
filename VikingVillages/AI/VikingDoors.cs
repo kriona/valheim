@@ -42,7 +42,7 @@ namespace VikingVillages
 		/// doorway's middle to be standing in it, in meters
 		/// </summary>
 		internal const float CloseClearance = 2.5f;
-		private const float DoorwayRadius = 1.5f;
+		internal const float DoorwayRadius = 1.5f;
 
 		/// <summary>
 		/// How long a viking waits to get through a door they opened before closing it wherever they are, in seconds,
@@ -275,6 +275,14 @@ namespace VikingVillages
 			public int LoopCount;
 			public float LoopSince;
 			public readonly List<Vector3> LoopTargets = new List<Vector3>();
+
+			/// <summary>
+			/// The gate it went back and forth through, which its way to the target it was heading for doesn't go
+			/// through until when, in Time.time seconds, or null
+			/// </summary>
+			public Door SkipGate;
+			public Vector3 SkipTarget;
+			public float SkipUntil;
 		}
 
 		/// <summary>
@@ -288,7 +296,7 @@ namespace VikingVillages
 		/// long it waits before it goes through anyway, in seconds
 		/// </summary>
 		internal const float WaitAside = 1.3f;
-		private const float DoorwayDepth = 0.6f;
+		internal const float DoorwayDepth = 0.6f;
 		internal const float WaitMax = 8f;
 
 		/// <summary>
@@ -304,10 +312,17 @@ namespace VikingVillages
 
 		/// <summary>
 		/// How many times a viking crosses a door toward the same side within how long, in seconds, before the log notes
-		/// it going back and forth through the door
+		/// it going back and forth through the door - and for a gate, how long after that it no longer goes through the
+		/// gate to the target it was heading for
 		/// </summary>
 		internal const int LoopCrossings = 3;
 		internal const float LoopWindow = 60f;
+
+		/// <summary>
+		/// How far a target can be from the one a viking went back and forth through a gate for and still be that
+		/// target, in meters
+		/// </summary>
+		private const float LoopTargetMove = 1f;
 
 		/// <summary>
 		/// How far from a stuck viking a door can be for it to open or close it to get itself unstuck, in meters, and how
@@ -431,14 +446,15 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Describes for the log a pen's gate nearest a point where one of its animals got out - whether it's shut or
-		/// which side it's swung open toward, which side is the pen, how far it is from the point, and who opened it
-		/// last and how long ago
+		/// which side it's swung open toward, which side is the pen, how far it is from the point, who opened it last
+		/// and how long ago, and what keeps an open one from being closed (see HoldNote)
 		/// </summary>
 		/// <param name="center">The pen's middle</param>
 		/// <param name="reach">How far from the middle its gates stand at most, in meters</param>
 		/// <param name="point">Where the animal got out</param>
 		/// <returns>The words, like "the gate at (...), open toward side 1, the pen's side -1, 2.1m from it, opened last by
-		/// Kol the Lucky at (...) 14s ago", or that no gate of the pen was found</returns>
+		/// Kol the Lucky at (...) 14s ago, held open by Kol the Lucky at (...), 1.8m from its doorway in the pen; no one in
+		/// its doorway", or that no gate of the pen was found</returns>
 		public static string PenGateNote(Vector3 center, float reach, Vector3 point)
 		{
 			FindDoors(center, reach);
@@ -467,9 +483,50 @@ namespace VikingVillages
 			string note = "the gate at " + gate.transform.position.ToString("F1") + ((open == 0) ? ", shut" : ", open toward side " + ((open > 0) ? 1 : -1)) + ", the pen's side " + (info.FrontPen ? 1 : -1) + ", " + best.ToString("F1") + "m from it";
 			if (!openers.TryGetValue(gate, out KeyValuePair<string, float> opener))
 			{
-				return(note + ", opened by no one seen this run");
+				note += ", opened by no one seen this run";
 			}
-			return(note + ", opened last by " + opener.Key + " " + (Time.time - opener.Value).ToString("F0") + "s ago");
+			else
+			{
+				note += ", opened last by " + opener.Key + " " + (Time.time - opener.Value).ToString("F0") + "s ago";
+			}
+			return(note + ", " + HoldNote(gate, info, open != 0));
+		}
+
+		/// <summary>
+		/// Describes for the log what keeps a gate from being closed - for an open one, each viking loaded that opened it
+		/// and hasn't closed it yet, how far it stands from the doorway and on which side, and whether it's crossing the
+		/// gate or its way goes through it - and who stands in the doorway, and whether that's in the gateway itself (see
+		/// DoorGeometry.HoldsDoorway)
+		/// </summary>
+		/// <param name="gate">The gate</param>
+		/// <param name="info">What's either side of it</param>
+		/// <param name="open">Whether the gate stands open</param>
+		/// <returns>The words, like "held open by Kol the Lucky at (...), 1.8m from its doorway in the pen, crossing it;
+		/// in its doorway Hen (tamed) at (...) in the gateway"</returns>
+		private static string HoldNote(Door gate, DoorInfo info, bool open)
+		{
+			List<string> holders = new List<string>();
+			List<string> standing = new List<string>();
+			foreach (Character character in Character.GetAllCharacters())
+			{
+				if (character == null || character.IsDead())
+				{
+					continue;
+				}
+				Vector3 position = character.transform.position;
+				if (open && states.TryGetValue(character, out VikingState state) && state.Opened.Exists((OpenedDoor opened) => opened.Door == gate))
+				{
+					string side = (IsPenSide(info, DoorGeometry.OpenedSide(info, position)) ? " in the pen" : " outside the pen");
+					string way = ((state.CrossDoor == gate) ? ", crossing it" : ((state.RouteDoor == gate) ? ", its way going through it" : ""));
+					holders.Add(DebugName(character) + ", " + Utils.DistanceXZ(position, info.Floor).ToString("F1") + "m from its doorway" + side + way);
+				}
+				if (Utils.DistanceXZ(position, info.Floor) < DoorwayRadius && Mathf.Abs(position.y - info.Floor.y) < 2f)
+				{
+					standing.Add(DebugName(character) + (DoorGeometry.InDoorway(info, position) ? " in the gateway" : ""));
+				}
+			}
+			string note = (open ? ((holders.Count > 0) ? "held open by " + string.Join("; ", holders) : "held open by no viking") + "; " : "");
+			return(note + ((standing.Count > 0) ? "in its doorway " + string.Join(", ", standing) : "no one in its doorway"));
 		}
 
 		/// <summary>
@@ -643,7 +700,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a doorway is taken - another viking is crossing it, or someone else stands in it, other than a
-		/// viking waiting to go through it, which would leave them all waiting for each other
+		/// viking waiting to go through it, which would leave them all waiting for each other, or an animal in a pen's
+		/// gateway, which would only walk out while the gate stood open for the viking waiting
 		/// </summary>
 		/// <param name="door">The door</param>
 		/// <param name="info">What's either side of it</param>
@@ -666,12 +724,12 @@ namespace VikingVillages
 			}
 			foreach (Character character in Character.GetAllCharacters())
 			{
-				if (character == null || character == viking || character.IsDead() || IsWaiting(character))
+				if (character == null || character == viking || character.IsDead() || IsWaiting(character) || (info.Gate && !(character is Humanoid)))
 				{
 					continue;
 				}
 				Vector3 position = character.transform.position;
-				if (Mathf.Abs(DoorGeometry.Along(info, 1, position)) < DoorwayDepth && Mathf.Abs(DoorGeometry.Lateral(info, position)) <= DoorwayHalfWidth && Mathf.Abs(position.y - info.Floor.y) < 2f)
+				if (DoorGeometry.InDoorway(info, position) && Mathf.Abs(position.y - info.Floor.y) < 2f)
 				{
 					blocker = DebugName(character) + " standing in the doorway" + (IsCrossing(character) ? ", crossing" : "");
 					blockerKey = character.GetInstanceID() * 2 + 1;
@@ -835,7 +893,9 @@ namespace VikingVillages
 		/// Counts a viking's crossing of a door among the crossings it's made of that door toward the same side, and
 		/// notes in the log the LoopCrossings-th within LoopWindow - a viking going back and forth through a door, with
 		/// where it was heading each time, how its target stands toward the rooms around it, what blocks the sight lines
-		/// that tell whether the target is in a room, and the navmesh path from past the door to the target
+		/// that tell whether the target is in a room, and the navmesh path from past the door to the target. Going back
+		/// and forth through a pen's gate, which stands open all the while, its way to that target leaves the gate out
+		/// for LoopWindow (see FindRoute), following its path instead
 		/// </summary>
 		/// <param name="viking">The viking</param>
 		/// <param name="state">The viking's state, with the door it starts crossing</param>
@@ -859,6 +919,12 @@ namespace VikingVillages
 			{
 				return;
 			}
+			if (info.Gate)
+			{
+				state.SkipGate = state.CrossDoor;
+				state.SkipTarget = target;
+				state.SkipUntil = Time.time + LoopWindow;
+			}
 			TestLog.Count("Troubles", "back and forth through a door");
 			if (!TestLog.On && !Player.m_debugMode)
 			{
@@ -873,7 +939,7 @@ namespace VikingVillages
 				targets.Add(each.ToString("F1"));
 			}
 			Vector3 position = viking.transform.position;
-			Plugin.Log.LogInfo("Door: " + DebugName(viking) + " crosses " + DoorName(state.CrossDoor) + " " + way + " for the " + LoopCrossings + "rd time in " + (Time.time - state.LoopSince).ToString("F0") + "s, heading for " + target.ToString("F1") + " (each time: " + string.Join(", ", targets) + ") - the viking and its target " + DescribeRooms(position, target) + "; the target against the rooms' doors: " + DescribeTargetRooms(target) + "; " + DescribePath(state, info, target));
+			Plugin.Log.LogInfo("Door: " + DebugName(viking) + " crosses " + DoorName(state.CrossDoor) + " " + way + " for the " + LoopCrossings + "rd time in " + (Time.time - state.LoopSince).ToString("F0") + "s, heading for " + target.ToString("F1") + " (each time: " + string.Join(", ", targets) + ") - the viking and its target " + DescribeRooms(position, target) + "; the target against the rooms' doors: " + DescribeTargetRooms(target) + "; " + DescribePath(state, info, target) + (info.Gate ? " - so its way there leaves the gate out for " + LoopWindow.ToString("F0") + "s" : ""));
 		}
 
 		/// <summary>
@@ -1077,7 +1143,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out which door a viking's way to its target goes through next - out of the room it's in when the
-		/// target isn't in it, or else into the target's room - choosing the door that makes the shortest walk
+		/// target isn't in it, or else into the target's room - choosing the door that makes the shortest walk, other
+		/// than a gate it went back and forth through on its way to the same target (see NoteCrossing)
 		/// </summary>
 		/// <param name="state">The viking's state, given the door and the side it comes from, or no door</param>
 		/// <param name="position">Where the viking stands</param>
@@ -1099,6 +1166,11 @@ namespace VikingVillages
 			}
 			bool leaving = (vikingRooms.Count > 0);
 			List<Room> rooms = (leaving ? vikingRooms : targetRooms);
+			if (state.SkipGate != null && Time.time < state.SkipUntil && Vector3.Distance(target, state.SkipTarget) <= LoopTargetMove)
+			{
+				Door skip = state.SkipGate;
+				rooms.RemoveAll((Room room) => room.Door == skip);
+			}
 			int pick = DoorGeometry.PickRoute(rooms, position, target, leaving, out int routeSide);
 			if (pick >= 0)
 			{
@@ -1353,9 +1425,11 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Closes each door a viking opened with nobody in the doorway - once they're on the far side and CloseClearance
-		/// from the door, once the door is past its timeout and their way no longer goes through it, or at once when
-		/// they're dead - and forgets doors that are gone or closed already
+		/// Closes each door a viking opened with nobody in the doorway (see IsOccupied) - once they're on the far side and
+		/// CloseClearance from the door, or for a pen's gate CloseClearance from it on either side with their way no
+		/// longer going through it, so the animals don't walk out behind one that steps in and back out, once the door is
+		/// past its timeout and their way no longer goes through it, or at once when they're dead - and forgets doors that
+		/// are gone or closed already
 		/// </summary>
 		/// <param name="state">The viking's state</param>
 		/// <param name="position">Where the viking stands</param>
@@ -1381,8 +1455,9 @@ namespace VikingVillages
 					continue;
 				}
 				DoorInfo info = GetInfo(door);
-				bool through = DoorGeometry.IsThrough(info, opened.Side, position);
-				bool timedOut = (Time.time >= opened.Until && door != state.CrossDoor && door != state.RouteDoor);
+				bool ownWay = (door == state.CrossDoor || door == state.RouteDoor);
+				bool through = (info.Gate ? (!ownWay && DoorGeometry.ClearOfDoorway(info, position)) : DoorGeometry.IsThrough(info, opened.Side, position));
+				bool timedOut = (Time.time >= opened.Until && !ownWay);
 				if ((dead || through || timedOut) && door.m_animator != null && door.CanInteract() && !IsOccupied(info))
 				{
 					AskDoor(door, 0);
@@ -1483,7 +1558,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a character that's alive stands in a doorway
+		/// Checks whether a character that's alive stands in a doorway, so the door is left open (see
+		/// DoorGeometry.HoldsDoorway)
 		/// </summary>
 		/// <param name="info">The door</param>
 		/// <returns>True when one does</returns>
@@ -1493,7 +1569,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a character that's alive stands in a doorway, other than one left out
+		/// Checks whether a character that's alive stands in a doorway, other than one left out, so the door is left
+		/// open - anyone near the doorway's middle, or at a pen's gate, a person near it or an animal in the gateway
+		/// itself (see DoorGeometry.HoldsDoorway)
 		/// </summary>
 		/// <param name="info">The door</param>
 		/// <param name="except">The character left out, or null</param>
@@ -1505,7 +1583,7 @@ namespace VikingVillages
 				if (character != null && character != except && !character.IsDead())
 				{
 					Vector3 position = character.transform.position;
-					if (Utils.DistanceXZ(position, info.Floor) < DoorwayRadius && Mathf.Abs(position.y - info.Floor.y) < 2f)
+					if (DoorGeometry.HoldsDoorway(info, position, !(character is Humanoid)) && Mathf.Abs(position.y - info.Floor.y) < 2f)
 					{
 						return(true);
 					}
@@ -1945,6 +2023,49 @@ namespace VikingVillages
 		internal static bool IsThrough(VikingDoors.DoorInfo info, int side, Vector3 position)
 		{
 			return(Along(info, side, position) < 0f && Utils.DistanceXZ(position, info.Floor) >= VikingDoors.CloseClearance);
+		}
+
+		/// <summary>
+		/// Checks whether a viking is clear of a doorway - CloseClearance from its middle, on either side - which is
+		/// when it closes a pen's gate it opened, whichever side it ends up on
+		/// </summary>
+		/// <param name="info">The door</param>
+		/// <param name="position">Where the viking stands</param>
+		/// <returns>True when it's clear</returns>
+		internal static bool ClearOfDoorway(VikingDoors.DoorInfo info, Vector3 position)
+		{
+			return(Utils.DistanceXZ(position, info.Floor) >= VikingDoors.CloseClearance);
+		}
+
+		/// <summary>
+		/// Checks whether a point stands in a doorway itself - within DoorwayDepth of the door's plane and
+		/// DoorwayHalfWidth of the doorway's middle
+		/// </summary>
+		/// <param name="info">The door</param>
+		/// <param name="point">The point</param>
+		/// <returns>True when it does</returns>
+		internal static bool InDoorway(VikingDoors.DoorInfo info, Vector3 point)
+		{
+			return(Mathf.Abs(Along(info, 1, point)) < VikingDoors.DoorwayDepth && Mathf.Abs(Lateral(info, point)) <= VikingDoors.DoorwayHalfWidth);
+		}
+
+		/// <summary>
+		/// Checks whether someone standing at a point holds a door open - within DoorwayRadius of the doorway's middle,
+		/// or for an animal at a pen's gate, only in the gateway itself (see InDoorway). One beside a gate would only
+		/// walk out while it stood open, and one in the gateway is left be, since the gate swinging shut could shove it
+		/// either way
+		/// </summary>
+		/// <param name="info">The door</param>
+		/// <param name="point">Where they stand</param>
+		/// <param name="animal">Whether they're an animal rather than a person</param>
+		/// <returns>True when they hold it open</returns>
+		internal static bool HoldsDoorway(VikingDoors.DoorInfo info, Vector3 point, bool animal)
+		{
+			if (animal && info.Gate)
+			{
+				return(InDoorway(info, point));
+			}
+			return(Utils.DistanceXZ(point, info.Floor) < VikingDoors.DoorwayRadius);
 		}
 
 		/// <summary>
