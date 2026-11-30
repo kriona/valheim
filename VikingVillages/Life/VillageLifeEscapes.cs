@@ -158,7 +158,7 @@ namespace VikingVillages
 			TestLog.Count("Troubles", "climbed down off a roof");
 			if (TestLog.On || Player.m_debugMode)
 			{
-				Plugin.Log.LogInfo("Climb: " + TestLog.Name(humanoid, "F1") + " was on a roof " + (from.y - roofExit.y).ToString("F1") + "m above the ground found for it and " + why + ", so it climbs down to " + down.ToString("F1") + ", " + Utils.DistanceXZ(from, down).ToString("F1") + "m away, at its job: " + ((job != null) ? job.Describe() : "none"));
+				Plugin.Log.LogInfo("Climb: " + TestLog.Label(humanoid) + " at " + from.ToString("F1") + " was on a roof " + (from.y - roofExit.y).ToString("F1") + "m above the ground found for it and " + why + ", so it climbs down to " + down.ToString("F1") + ", " + Utils.DistanceXZ(from, down).ToString("F1") + "m away, at its job: " + ((job != null) ? job.Describe() : "none"));
 			}
 		}
 

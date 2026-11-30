@@ -239,6 +239,7 @@ namespace VikingVillages
 		private void ClimbOver(Vector3 outside, RaycastHit obstacle, string why, string kind)
 		{
 			penHops = 0;
+			Vector3 from = transform.position;
 			Vector3 over = outside + Vector3.up * 0.1f;
 			transform.position = over;
 			humanoid.m_body.position = over;
@@ -249,7 +250,7 @@ namespace VikingVillages
 			if (TestLog.On || Player.m_debugMode)
 			{
 				WearNTear piece = obstacle.collider.GetComponentInParent<WearNTear>();
-				Plugin.Log.LogInfo("Climb: " + TestLog.Name(humanoid, "F1") + " couldn't jump the " + ((piece != null) ? Utils.GetPrefabName(piece.gameObject) : "fence") + " at " + obstacle.point.ToString("F1") + " out of a pen, " + why + ", so it climbs over to " + over.ToString("F1"));
+				Plugin.Log.LogInfo("Climb: " + TestLog.Label(humanoid) + " at " + from.ToString("F1") + " couldn't jump the " + ((piece != null) ? Utils.GetPrefabName(piece.gameObject) : "fence") + " at " + obstacle.point.ToString("F1") + " out of a pen, " + why + ", so it climbs over to " + over.ToString("F1"));
 			}
 		}
 
