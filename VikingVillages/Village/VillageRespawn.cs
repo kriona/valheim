@@ -549,7 +549,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Notes a PC viking's death in its village's generator when this client owns it - or, on the server, when
+		/// Notes a PC or NPC viking's death in its village's generator when this client owns it - or, on the server, when
 		/// no one does, taking it over to note the death
 		/// </summary>
 		/// <param name="sender">The client the viking died on</param>
@@ -577,7 +577,7 @@ namespace VikingVillages
 			death.ByPlayer = byPlayer;
 			InsertByTime(deaths, death);
 			WriteDeaths(generator, deaths);
-			Plugin.Log.LogInfo("A PC viking of the village at " + farm.ToString("F0") + " died" + (byPlayer ? " by a player's hand" : "") + ", " + deaths.Count + " waiting to come back");
+			Plugin.Log.LogInfo("A viking of the village at " + farm.ToString("F0") + " died" + (byPlayer ? " by a player's hand" : "") + ", " + deaths.Count + " waiting to come back");
 		}
 
 		/// <summary>
