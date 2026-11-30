@@ -7,13 +7,13 @@ namespace Kriona.Vikings.Tests
 	/// </summary>
 	public class JoinSwitchTests
 	{
-		private const string File = "## Settings file was created by plugin Viking Villages v1.0.0\r\n\r\n[0 - Mod]\r\n\r\n## false turns off everything the mod does\r\n# Setting type: Boolean\r\n# Default value: true\r\nEnabled = false\r\n\r\n[Controls]\r\n\r\nEnabled = false\r\n";
+		private const string File = "## Settings file was created by plugin Viking Villages v1.0.0\r\n\r\n[0 - Mod]\r\n\r\n## false turns off the mod\r\n# Setting type: Boolean\r\n# Default value: true\r\nEnabled = false\r\n\r\n[Controls]\r\n\r\nEnabled = false\r\n";
 
 		[Fact]
 		public void ChangesOnlyTheSectionsLine()
 		{
 			string updated = JoinSwitch.SetValue(File, "0 - Mod", "Enabled", "true");
-			Assert.Equal(File.Replace("[0 - Mod]\r\n\r\n## false turns off everything the mod does\r\n# Setting type: Boolean\r\n# Default value: true\r\nEnabled = false", "[0 - Mod]\r\n\r\n## false turns off everything the mod does\r\n# Setting type: Boolean\r\n# Default value: true\r\nEnabled = true"), updated);
+			Assert.Equal(File.Replace("[0 - Mod]\r\n\r\n## false turns off the mod\r\n# Setting type: Boolean\r\n# Default value: true\r\nEnabled = false", "[0 - Mod]\r\n\r\n## false turns off the mod\r\n# Setting type: Boolean\r\n# Default value: true\r\nEnabled = true"), updated);
 			Assert.EndsWith("[Controls]\r\n\r\nEnabled = false\r\n", updated);
 		}
 

@@ -20,7 +20,7 @@ namespace Kriona.Shared
 	{
 		public const string Section = "0 - Mod";
 		public const string Key = "Enabled";
-		public const string Description = "false turns off everything the mod does";
+		public const string Description = "false turns off the mod";
 
 		/// <summary>
 		/// Whether the mod is on

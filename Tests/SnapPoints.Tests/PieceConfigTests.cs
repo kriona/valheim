@@ -54,7 +54,7 @@ namespace SnapPoints.Tests
 			Assert.Equal("inherit", values["rug_wolf"]);
 			Assert.Equal("false", values["modded_piece"]);
 			Assert.True(contents.IndexOf("Enabled =") < contents.IndexOf("## Hammer"));
-			Assert.Contains("\r\n\r\nEnabled = false ## false turns off everything the mod does, default true\r\n\r\n## Hammer\r\n", contents);
+			Assert.Contains("\r\n\r\nEnabled = false ## false turns off the mod, default true\r\n\r\n## Hammer\r\n", contents);
 		}
 
 		[Fact]
@@ -78,7 +78,7 @@ namespace SnapPoints.Tests
 		public void SetEnabledLineAddsTheLineAfterTheHeader()
 		{
 			string withLine = BuildSample(false);
-			string withoutLine = withLine.Replace("\r\nEnabled = false ## false turns off everything the mod does, default true\r\n", "");
+			string withoutLine = withLine.Replace("\r\nEnabled = false ## false turns off the mod, default true\r\n", "");
 			Assert.DoesNotContain("Enabled", withoutLine);
 			Assert.Equal(withLine, PieceConfig.SetEnabledLine(withoutLine, false));
 		}
@@ -96,7 +96,7 @@ namespace SnapPoints.Tests
 		public void SetEnabledLinePutsTheLineFirstInAFileWithoutTheHeader()
 		{
 			string contents = PieceConfig.SetEnabledLine("piece_chest_wood = true ## Chest\r\n", true);
-			Assert.Equal("Enabled = true ## false turns off everything the mod does, default true\r\npiece_chest_wood = true ## Chest\r\n", contents);
+			Assert.Equal("Enabled = true ## false turns off the mod, default true\r\npiece_chest_wood = true ## Chest\r\n", contents);
 		}
 	}
 }
