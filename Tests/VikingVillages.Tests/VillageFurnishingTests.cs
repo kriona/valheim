@@ -699,6 +699,46 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks how far a piece slides along a wall to meet a station beside it - the room between their footprints
+		/// from either side, nothing when they touch, and nothing when one stands too far out from the wall for them to
+		/// meet
+		/// </summary>
+		[Fact]
+		public void SlideToMeetIsTheRoomBetweenFootprints()
+		{
+			Vector2 half = new Vector2(0.88f, 0.8f);
+			Vector2 station = new Vector2(0f, 0.5f);
+			Vector2 stationHalf = new Vector2(0.9f, 0.5f);
+			Assert.Equal(0.22f, VillageFurnishing.SlideToMeet(new Vector2(2f, 1f), half, station, stationHalf), 4);
+			Assert.Equal(0.22f, VillageFurnishing.SlideToMeet(new Vector2(-2f, 1f), half, station, stationHalf), 4);
+			Assert.Equal(0f, VillageFurnishing.SlideToMeet(new Vector2(1.7f, 1f), half, station, stationHalf), 4);
+			Assert.Equal(0f, VillageFurnishing.SlideToMeet(new Vector2(1.5f, 1f), half, station, stationHalf), 4);
+			Assert.Equal(0f, VillageFurnishing.SlideToMeet(new Vector2(2f, 2f), half, station, stationHalf), 4);
+		}
+
+		/// <summary>
+		/// Checks that a forge's bellows laid out in the four cells beside it along the wall, a cell out from it, ends
+		/// within its 1.9 meters of the forge on either side once slid to meet the forge and backed up in its cells -
+		/// the bellows' footprint sitting 0.057 meters off its origin, toward its left
+		/// </summary>
+		/// <param name="side">1 for the bellows on the forge's right, -1 on its left</param>
+		[Theory]
+		[InlineData(1f)]
+		[InlineData(-1f)]
+		public void BellowsReachTheForgeFromEitherSide(float side)
+		{
+			// Along the wall and out from it, in meters from the grid's edge, the forge's 4x2 cells' middle at the origin
+			Vector2 forge = new Vector2(0f, 1f);
+			float offset = -0.0572f;
+			Vector2 cells = new Vector2(side * 2f, 1.5f);
+			Vector2 bellows = new Vector2(cells.x - offset, cells.y);
+			float meet = VillageFurnishing.SlideToMeet(cells, new Vector2(1.7606f / 2f, 1.5946f / 2f), forge, new Vector2(0.9f, 0.5f));
+			bellows.x -= side * Mathf.Min(meet, VillageFurnishing.SlideRoom(4, 1.7606f) + 0.5f);
+			bellows.y -= Mathf.Min(VillageFurnishing.SlideRoom(4, 1.5946f), bellows.y - forge.y);
+			Assert.InRange(Vector2.Distance(bellows, forge), 0f, 1.9f);
+		}
+
+		/// <summary>
 		/// Checks that wide wall and roof pieces count as a house's wall, and so does wide ground or anything else that
 		/// isn't a piece
 		/// </summary>

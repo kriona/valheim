@@ -140,6 +140,47 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Gets how far from its station an upgrade can go, as the game has it less the 0.1 meters furnishing keeps
+		/// inside it - the forge's bellows 1.9 meters and the rest 4.9
+		/// </summary>
+		/// <param name="upgrade">The upgrade's prefab</param>
+		/// <returns>The distance, in meters</returns>
+		private static float Reach(string upgrade)
+		{
+			return((upgrade == "forge_ext1") ? 1.9f : 4.9f);
+		}
+
+		/// <summary>
+		/// Checks that the forge goes first wherever it needs its bellows - from the Swamp on - and the workbench first
+		/// in the Meadows and the Black Forest, where the forge needs no upgrades
+		/// </summary>
+		/// <param name="biome">The village's biome's index into VikingGear.Biomes</param>
+		/// <param name="first">The station laid out first</param>
+		[Theory]
+		[InlineData(0, "piece_workbench")]
+		[InlineData(1, "piece_workbench")]
+		[InlineData(2, "forge")]
+		[InlineData(3, "forge")]
+		[InlineData(4, "forge")]
+		public void StationWithTheNearestUpgradeGoesFirst(int biome, string first)
+		{
+			List<string> order = StationUpgrades.LayOutOrder(new List<string> { "piece_workbench", "forge" }, biome, Reach);
+			Assert.Equal(first, order[0]);
+			Assert.Equal(2, order.Count);
+		}
+
+		/// <summary>
+		/// Checks that among stations whose upgrades reach as far, the one with more upgrades goes first, and that
+		/// stations with no upgrades keep their order after them
+		/// </summary>
+		[Fact]
+		public void MoreUpgradesFirstThenTheGivenOrder()
+		{
+			List<string> stations = new List<string> { "piece_preptable", "piece_workbench", "piece_oven", "piece_magetable" };
+			Assert.Equal(new List<string> { "piece_magetable", "piece_workbench", "piece_preptable", "piece_oven" }, StationUpgrades.LayOutOrder(stations, 7, Reach));
+		}
+
+		/// <summary>
 		/// Checks that a prefab that isn't one of the stations isn't found
 		/// </summary>
 		[Fact]

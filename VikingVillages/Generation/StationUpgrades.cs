@@ -1,5 +1,8 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using Kriona.Vikings;
+using UnityEngine;
 
 namespace VikingVillages
 {
@@ -141,6 +144,34 @@ namespace VikingVillages
 		internal static int Reached(ICollection<string> present, int placed)
 		{
 			return(1 + present.Count + placed);
+		}
+
+		/// <summary>
+		/// Orders the crafting stations a village is given for laying them out, since the first gets the pick of the
+		/// houses - the one whose upgrades for the biome have to stand nearest it first, like the forge with its bellows,
+		/// then among those alike the one with more upgrades to fit, keeping the order they came in otherwise, with
+		/// stations needing no upgrades last
+		/// </summary>
+		/// <param name="stations">The stations' prefabs, in the order they'd be laid out otherwise</param>
+		/// <param name="biome">The village's biome's index into VikingGear.Biomes</param>
+		/// <param name="reach">How far from its station each upgrade can go, by its prefab, in meters</param>
+		/// <returns>The stations' prefabs, in the order to lay them out</returns>
+		internal static List<string> LayOutOrder(IList<string> stations, int biome, Func<string, float> reach)
+		{
+			List<float> nearest = new List<float>();
+			List<int> counts = new List<int>();
+			foreach (string prefab in stations)
+			{
+				List<string> upgrades = (Find(prefab, out Station station) ? Missing(station, biome, new HashSet<string>()) : new List<string>());
+				float least = float.MaxValue;
+				foreach (string upgrade in upgrades)
+				{
+					least = Mathf.Min(least, reach(upgrade));
+				}
+				nearest.Add(least);
+				counts.Add(upgrades.Count);
+			}
+			return(Enumerable.Range(0, stations.Count).OrderBy((int i) => nearest[i]).ThenByDescending((int i) => counts[i]).Select((int i) => stations[i]).ToList());
 		}
 	}
 }

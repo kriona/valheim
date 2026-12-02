@@ -827,10 +827,11 @@ namespace VikingVillages
 				}
 			}
 			int placed = 0;
+			Placement standing = new Placement { Prefab = stationName, Position = position, Rotation = station.transform.rotation, Cells = new List<Vector2Int>() };
 			foreach (string extension in missing)
 			{
 				float reach = UpgradeReach(extension);
-				bool fits = ((layout != null) ? layout.PlaceNear(extension, position, reach) : PlaceOutsideNear(village, station, extension, reach, built));
+				bool fits = ((layout != null) ? layout.PlaceNear(extension, position, reach, standing) : PlaceOutsideNear(village, station, extension, reach, built));
 				if (fits)
 				{
 					placed++;
@@ -1490,7 +1491,7 @@ namespace VikingVillages
 			rotation = Quaternion.identity;
 			Prepare();
 			Layout layout = Layout.Measure(house);
-			if (layout == null || !layout.PlaceNear(ChestPrefab, near, ChestNearReach))
+			if (layout == null || !layout.PlaceNear(ChestPrefab, near, ChestNearReach, null))
 			{
 				return(false);
 			}
@@ -1563,9 +1564,10 @@ namespace VikingVillages
 		/// Places each of some crafting stations against a wall in the first house of a village's core with room for it
 		/// and every upgrade it needs for the village's biome beside it, or else where the most of them fit (see
 		/// Layout.BestStationSpot), spreading them across different houses while there are enough, and lays out its
-		/// upgrades as soon as it's in (see Layout.PlaceStationAt) - writing to the log, when asked to, why each house
-		/// tried had no room for a station none had room for, and in a test run or debug mode, each such house's
-		/// floor
+		/// upgrades as soon as it's in (see Layout.PlaceStationAt) - the station whose upgrades have to stand nearest
+		/// it first, so it gets the pick of the houses (see StationUpgrades.LayOutOrder) - writing to the log, when
+		/// asked to, why each house tried had no room for a station none had room for, and in a test run or debug
+		/// mode, each such house's floor
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="biome">The village's biome's index into VikingGear.Biomes (see VillageCooking.VillageBiome)</param>
@@ -1576,7 +1578,7 @@ namespace VikingVillages
 		private static void PlaceAnywhere(Village village, int biome, List<int> core, List<Layout> layouts, List<string> missing, bool log)
 		{
 			HashSet<int> used = new HashSet<int>();
-			foreach (string station in new List<string>(missing))
+			foreach (string station in StationUpgrades.LayOutOrder(missing, biome, UpgradeReach))
 			{
 				// Houses without a station come first, so each station gets a house of its own when it can
 				List<int> order = new List<int>(core);
@@ -2604,7 +2606,7 @@ namespace VikingVillages
 				foreach (string extension in upgrades)
 				{
 					float reach = UpgradeReach(extension);
-					if (PlaceNear(extension, station.Position, reach))
+					if (PlaceNear(extension, station.Position, reach, station))
 					{
 						fitted++;
 					}
@@ -2619,13 +2621,16 @@ namespace VikingVillages
 			/// <summary>
 			/// Places a piece against one of the house's walls within reach of a point, back to the wall and facing into
 			/// the house - right against a wall before a cell out from one, and the nearest the point first - sliding it
-			/// along the wall toward the point when its cells leave it out of reach (see SlideToward)
+			/// along the wall toward the point when its cells leave it out of reach (see SlideToward), and for a station's
+			/// upgrade a cell out from the wall, backing it up toward the wall when that's still not near enough (see
+			/// BackToward)
 			/// </summary>
 			/// <param name="prefabName">The piece</param>
 			/// <param name="point">The point, like the crafting station it's an upgrade of</param>
 			/// <param name="reach">How far from the point its origin can be, in meters</param>
+			/// <param name="station">The crafting station at the point it's an upgrade of, laid out or standing, or null</param>
 			/// <returns>False when it doesn't fit anywhere in reach</returns>
-			public bool PlaceNear(string prefabName, Vector3 point, float reach)
+			public bool PlaceNear(string prefabName, Vector3 point, float reach, Placement? station)
 			{
 				ResetMisses();
 				if (reach <= 0f || !Footprint(prefabName, out Bounds size))
@@ -2688,7 +2693,11 @@ namespace VikingVillages
 					}
 					if (Vector3.Distance(Placed[Placed.Count - 1].Position, point) > reach)
 					{
-						SlideToward(Placed.Count - 1, size, point, spot, width, depth);
+						SlideToward(Placed.Count - 1, size, point, spot, width, depth, station);
+					}
+					if (station.HasValue && spot.Gap == 1 && Vector3.Distance(Placed[Placed.Count - 1].Position, point) > reach)
+					{
+						BackToward(Placed.Count - 1, size, point, depth);
 					}
 					// Pushed back against the wall, or slid along it no farther than it could, it can end up out of reach
 					if (Vector3.Distance(Placed[Placed.Count - 1].Position, point) > reach)
@@ -2746,11 +2755,14 @@ namespace VikingVillages
 			/// Slides a piece laid out against a wall along it toward a point, until it meets something standing - like the
 			/// crafting station it's an upgrade of - so it stands as near the point as it can: no farther than the room
 			/// its cells leave beside it, or a cell more when the cells just past it are blocked by something standing,
-			/// which is the room between it and what stands there
+			/// which is the room between it and what stands there - or, beside the station it's an upgrade of, until it
+			/// meets the station's footprint (see SlideToMeet), up to a cell past its own
 			/// </summary>
 			/// <remarks>
 			/// A piece takes whole cells, so two pieces side by side stand apart by the room their cells leave - enough
-			/// to put a station's upgrade out of its reach
+			/// to put a station's upgrade out of its reach. A station only laid out isn't there for the box cast to
+			/// meet, and the cells past an upgrade deeper than its station run into the station's front, kept clear, so
+			/// its footprint is what the upgrade slides to
 			/// </remarks>
 			/// <param name="index">The piece's place among the pieces laid out</param>
 			/// <param name="size">Its size</param>
@@ -2758,7 +2770,8 @@ namespace VikingVillages
 			/// <param name="spot">The spot against the wall its cells are at</param>
 			/// <param name="width">How many cells it takes along the wall</param>
 			/// <param name="depth">How many cells it takes out from the wall</param>
-			private void SlideToward(int index, Bounds size, Vector3 point, WallSpot spot, int width, int depth)
+			/// <param name="station">The station it's an upgrade of, laid out or standing at the point, or null</param>
+			private void SlideToward(int index, Bounds size, Vector3 point, WallSpot spot, int width, int depth, Placement? station)
 			{
 				Placement placement = Placed[index];
 				// A higher offset along the wall is toward the piece's right
@@ -2775,6 +2788,10 @@ namespace VikingVillages
 				{
 					most += Cell;
 				}
+				if (station.HasValue && past.TrueForAll((Vector2Int cell) => BesideStation(cell, station.Value)))
+				{
+					most = Mathf.Max(most, Mathf.Min(MeetStation(placement, size, station.Value), SlideRoom(width, size.size.x) + Cell));
+				}
 				most = Mathf.Min(most, Mathf.Abs(toPoint));
 				PieceBox(size, placement.Position, placement.Rotation, out Vector3 center, out Vector3 half);
 				float slide = most;
@@ -2787,6 +2804,72 @@ namespace VikingVillages
 					return;
 				}
 				placement.Position += direction * slide;
+				Placed[index] = placement;
+			}
+
+			/// <summary>
+			/// Checks whether a cell just past a piece is the station's own - taken by it, laid out, or blocked by what
+			/// stands there, or kept clear in front of a station - so the piece can slide into it to meet the station
+			/// </summary>
+			/// <param name="cell">The cell</param>
+			/// <param name="station">The station, laid out or standing</param>
+			/// <returns>True when it is</returns>
+			private bool BesideStation(Vector2Int cell, Placement station)
+			{
+				if (!grid.Inside(cell))
+				{
+					return(false);
+				}
+				if (station.Cells.Contains(cell) || (grid.Cells[cell.x, cell.y] == FloorGrid.Blocked && !grid.Floorless[cell.x, cell.y]))
+				{
+					return(true);
+				}
+				return(stationFronts.Exists((List<Vector2Int> front) => front.Contains(cell)));
+			}
+
+			/// <summary>
+			/// Works out how far a piece laid out against a wall can slide along it before its footprint meets a station's
+			/// (see SlideToMeet)
+			/// </summary>
+			/// <param name="placement">The piece</param>
+			/// <param name="size">Its size</param>
+			/// <param name="station">The station, laid out or standing</param>
+			/// <returns>The room, in meters, or 0 when sliding along doesn't meet the station or its size can't be measured</returns>
+			private static float MeetStation(Placement placement, Bounds size, Placement station)
+			{
+				if (!Footprint(station.Prefab, out Bounds stationSize))
+				{
+					return(0f);
+				}
+				Vector3 along = placement.Rotation * Vector3.right;
+				Vector3 outward = placement.Rotation * Vector3.forward;
+				Vector3 pieceMiddle = placement.Position + placement.Rotation * size.center;
+				Vector3 stationMiddle = station.Position + station.Rotation * stationSize.center;
+				Vector3 stationRight = station.Rotation * Vector3.right;
+				Vector3 stationForward = station.Rotation * Vector3.forward;
+				Vector2 stationHalf = new Vector2(Mathf.Abs(Vector3.Dot(stationRight, along)) * stationSize.extents.x + Mathf.Abs(Vector3.Dot(stationForward, along)) * stationSize.extents.z, Mathf.Abs(Vector3.Dot(stationRight, outward)) * stationSize.extents.x + Mathf.Abs(Vector3.Dot(stationForward, outward)) * stationSize.extents.z);
+				return(SlideToMeet(new Vector2(Vector3.Dot(pieceMiddle, along), Vector3.Dot(pieceMiddle, outward)), new Vector2(size.extents.x, size.extents.z), new Vector2(Vector3.Dot(stationMiddle, along), Vector3.Dot(stationMiddle, outward)), stationHalf));
+			}
+
+			/// <summary>
+			/// Backs a piece laid out a cell out from a wall up toward the wall when a point stands nearer the wall than it
+			/// does, no farther than the room its cells leave behind it, so it stands as near the point as it can - like
+			/// an upgrade deeper than its station, which stands farther out from the wall in the middle of its cells
+			/// </summary>
+			/// <param name="index">The piece's place among the pieces laid out</param>
+			/// <param name="size">Its size</param>
+			/// <param name="point">The point</param>
+			/// <param name="depth">How many cells it takes out from the wall</param>
+			private void BackToward(int index, Bounds size, Vector3 point, int depth)
+			{
+				Placement placement = Placed[index];
+				Vector3 back = placement.Rotation * Vector3.back;
+				float room = Mathf.Min(SlideRoom(depth, size.size.z), Vector3.Dot(point - placement.Position, back));
+				if (room <= 0f)
+				{
+					return;
+				}
+				placement.Position += back * room;
 				Placed[index] = placement;
 			}
 
@@ -2994,6 +3077,25 @@ namespace VikingVillages
 		internal static float SlideRoom(int cells, float size)
 		{
 			return(Mathf.Max(0f, (cells * Cell - size) / 2f));
+		}
+
+		/// <summary>
+		/// Works out how far a piece against a wall can slide along it toward a station beside it before the two meet -
+		/// the room between their footprints along the wall, when their footprints overlap out from it, so sliding along
+		/// brings them together
+		/// </summary>
+		/// <param name="piece">The middle of the piece's footprint, along the wall and out from it, in meters</param>
+		/// <param name="pieceHalf">Half its footprint's size along the wall and out from it</param>
+		/// <param name="station">The middle of the station's footprint, the same way</param>
+		/// <param name="stationHalf">Half the station's footprint's size, the same way</param>
+		/// <returns>The room, in meters, or 0 when sliding along doesn't meet the station or they already touch</returns>
+		internal static float SlideToMeet(Vector2 piece, Vector2 pieceHalf, Vector2 station, Vector2 stationHalf)
+		{
+			if (Mathf.Abs(station.y - piece.y) >= pieceHalf.y + stationHalf.y)
+			{
+				return(0f);
+			}
+			return(Mathf.Max(0f, Mathf.Abs(station.x - piece.x) - pieceHalf.x - stationHalf.x));
 		}
 
 		/// <summary>
