@@ -226,7 +226,7 @@ They call an enemy out by name at most every 15 seconds each - 2 seconds apart f
 
 #### Tough Monsters
 
-A monster is tough when it would take more of a Viking's swings to bring it down than of its hardest hits to bring down the Viking, each through the other's armor - a swing with the weapon they'd fight with, a bow counted at 60% for shooting more slowly, and fists only with no weapon - and a monster's bow with the best arrows it carries, and a zombie Viking's hits by its skill and its biome's melee scaling, or by its biome's punch when it fights with its fists. It takes half again as many Vikings as those odds to fight it - rounded up. Until that many of the village who aren't badly hurt are near it, they keep clear, as long as enough are near enough to come or an archer can shoot it:
+A monster is tough when it would take more of a Viking's swings to bring it down than of its hardest hits to bring down the Viking, each through the other's armor - a swing with the weapon they'd fight with, a bow counted at 60% for shooting more slowly, and fists only with no weapon - and a monster's bow with the best arrows it carries, and a zombie Viking's hits by its skill and its biome's melee scaling, or by its biome's punch when it fights with its fists. It takes half again as many Vikings as those odds to fight it - rounded up - and those gathered against it all go by the most any of them works out. Until that many PC Vikings of the village who aren't badly hurt, in bed or resting are near it, they keep clear, as long as enough are near enough to come - within 30 meters, or taking cover from it - or an archer can shoot it:
 
 - The Viking it's after lures it, keeping 1.5-4 meters beyond its reach, backing off at a run and turning 70° aside when cornered
 - The rest keep 8 meters beyond its reach, or as far as the lure plus 3 meters, up to 22 - archers shooting, the others facing it
@@ -235,7 +235,7 @@ A monster is tough when it would take more of a Viking's swings to bring it down
 
 A monster that shoots or throws, or runs more than 5% faster than the Viking, isn't lured: with too few near enough to come, they take cover in their house instead, shouting for help and fighting back only when caught - and so do they against any tough monster that takes more Vikings than the village has loaded.
 
-Once enough have gathered, they all charge. With neither enough fellows nor an archer, against one they could lure, they fight it anyway.
+Once enough have gathered, they all charge, and keep on while they're no more than one short, unless they're badly hurt. With neither enough fellows nor an archer, against one they could lure, they fight it anyway.
 
 #### Hanging Back
 
