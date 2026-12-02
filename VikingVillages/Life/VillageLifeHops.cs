@@ -743,16 +743,25 @@ namespace VikingVillages
 		private static readonly RaycastHit[] blockHits = new RaycastHit[16];
 
 		/// <summary>
-		/// Describes for the log what stands in front of a held-up viking the way its walk goes next - toward its path's
-		/// next corner, or toward where it's going when it has none - at its knees and at its body, a creature included,
-		/// and the door beside it, when there's one (see VikingDoors.BesideNote)
+		/// Describes for the log what stands in front of a held-up viking the way its walk goes next - toward the point
+		/// it walks straight at through or up to a doorway (see StraightWaypoint), its path's next corner, or toward
+		/// where it's going when it has none - at its knees and at its body, a creature included, and the door beside it,
+		/// when there's one (see VikingDoors.BesideNote)
 		/// </summary>
 		/// <param name="toward">Where it's going</param>
 		/// <returns>The words, like " - in front of it toward (...): at its knees nothing within 1.5m, at its body Orvar
 		/// at (...), 0.6m off; beside the door at (...), open toward side 1"</returns>
 		private string InFrontNote(Vector3 toward)
 		{
-			Vector3 next = ((ai != null && ai.m_path != null && ai.m_path.Count > 0) ? ai.m_path[0] : toward);
+			Vector3 next = toward;
+			if (StraightWaypoint(out Vector3 straight))
+			{
+				next = straight;
+			}
+			else if (ai != null && ai.m_path != null && ai.m_path.Count > 0)
+			{
+				next = ai.m_path[0];
+			}
 			Vector3 way = next - transform.position;
 			way.y = 0f;
 			if (way.sqrMagnitude < 0.01f)

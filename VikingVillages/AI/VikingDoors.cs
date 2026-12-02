@@ -792,7 +792,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Describes what a viking is doing at doors, for the debug hover text - the door its route goes through, and
-		/// whether it's walking to it, crossing it or waiting for it, and what for, and where its way leads
+		/// whether it's walking to it, crossing it - lining up in front of it first, when it is (see Steer) - or waiting
+		/// for it, and what for, and where its way leads
 		/// </summary>
 		/// <param name="viking">The viking</param>
 		/// <returns>The line, ending in a line break, or nothing when it knows of no door or has none on its way</returns>
@@ -804,7 +805,8 @@ namespace VikingVillages
 			}
 			if (state.CrossDoor != null)
 			{
-				return("Door: crossing " + DoorName(state.CrossDoor) + " to " + state.CrossTo.ToString("F1") + ", " + (state.CrossUntil - Time.time).ToString("F0") + "s left, on its way to " + state.RouteTarget.ToString("F1") + "\n");
+				string lineUp = (state.LinedUp ? "" : ", lining up at " + DoorGeometry.SidePoint(GetInfo(state.CrossDoor), -state.CrossSide).ToString("F1") + " first");
+				return("Door: crossing " + DoorName(state.CrossDoor) + " to " + state.CrossTo.ToString("F1") + lineUp + ", " + (state.CrossUntil - Time.time).ToString("F0") + "s left, on its way to " + state.RouteTarget.ToString("F1") + "\n");
 			}
 			if (state.RouteDoor == null)
 			{

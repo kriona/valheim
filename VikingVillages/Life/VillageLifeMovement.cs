@@ -50,6 +50,20 @@ namespace VikingVillages
 		private float walkingStill;
 
 		/// <summary>
+		/// Where the viking last walked straight at rather than along its AI's path - through a doorway, or to the point
+		/// before a door to line up with it (see VikingDoors.Steer) - and when, or below 0 once it walks along a path
+		/// again, for the log (see StraightWaypoint). Its AI's path is left as it was while it walks straight
+		/// </summary>
+		private Vector3 straightTo;
+		private float straightAt = -1f;
+
+		/// <summary>
+		/// How long after the viking last walked straight at a point the log still takes that point as where it's
+		/// walking, in seconds
+		/// </summary>
+		private const float StraightNoteTime = 1f;
+
+		/// <summary>
 		/// How many of the viking's moves were stopped short of a ledge or dangerous ground (see VikingDangerStepPatch)
 		/// since it last moved from where it stands, for the log when it's freed
 		/// </summary>
@@ -206,7 +220,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Describes what a viking about to be freed was doing, for the log - the spot it stands on, the path its AI
-		/// follows, the door its way goes through and whether it's waiting there for the doorway to clear (see
+		/// follows or the point it walks straight at (see PathText), the door its way goes through and whether it's waiting there for the doorway to clear (see
 		/// VikingDoors.DebugLine), whether it was trying to move and how fast it went, how many of its moves stopped
 		/// short of a ledge or dangerous ground, and its last moves
 		/// </summary>
@@ -515,11 +529,27 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Describes the path the viking's AI is following, for the log
+		/// Finds where the viking is walking straight at rather than along its AI's path, when it is (see straightTo)
 		/// </summary>
-		/// <returns>How many points it has left and where the next is, or "none"</returns>
+		/// <param name="point">Set to the point</param>
+		/// <returns>True while it walks straight</returns>
+		private bool StraightWaypoint(out Vector3 point)
+		{
+			point = straightTo;
+			return(straightAt >= 0f && Time.time - straightAt <= StraightNoteTime);
+		}
+
+		/// <summary>
+		/// Describes the path the viking's AI is following, for the log - or the point it walks straight at instead,
+		/// while it does (see StraightWaypoint)
+		/// </summary>
+		/// <returns>How many points it has left and where the next is, where it walks straight to, or "none"</returns>
 		private string PathText()
 		{
+			if (StraightWaypoint(out Vector3 straight))
+			{
+				return("walking straight to " + straight.ToString("F1") + ", " + Utils.DistanceXZ(straight, transform.position).ToString("F1") + "m away, off its path");
+			}
 			if (ai != null && ai.m_path != null && ai.m_path.Count > 0)
 			{
 				return(ai.m_path.Count + " points left, next " + Utils.DistanceXZ(ai.m_path[0], transform.position).ToString("F1") + "m away at " + ai.m_path[0].ToString("F1"));
@@ -593,11 +623,14 @@ namespace VikingVillages
 			if (direct)
 			{
 				walkedThisUpdate = true;
+				straightTo = waypoint;
+				straightAt = Time.time;
 				ai.MoveTowards(waypoint - transform.position, run);
 				bool gaveUp = CheckStuck(target);
 				AskWayWhenHeldUp(waypoint, target);
 				return(gaveUp);
 			}
+			straightAt = -1f;
 			// MoveTo also stops when it finds no way there, which CheckStuck gives up on once no progress is made
 			ai.MoveTo(dt, waypoint, (viaDoor ? 0.5f : reach), run);
 			if (!viaDoor && Utils.DistanceXZ(transform.position, target) <= Mathf.Max(reach, ArriveReach))
