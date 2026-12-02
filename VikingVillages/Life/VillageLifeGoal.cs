@@ -6,8 +6,8 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// The one piece of gear a village is working toward at a time - a butcher knife when it's short of the one it keeps,
-	/// or else the next step up for the viking with the weakest gear - and the next thing the village does toward it (see
-	/// ResourcePlanner), which is what sends its vikings to smelt and on quests
+	/// or else the next step up for the PC viking with the weakest gear - and the next thing the village does toward it
+	/// (see ResourcePlanner), which is what sends its vikings to smelt and on quests
 	/// </summary>
 	/// <remarks>
 	/// The client that runs a village picks its goal every GoalInterval seconds and notes it on the village's ZDO, so it
@@ -170,8 +170,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether some viking of the village would still take up a goal - a new piece over its own, or for an
-		/// upgrade, a piece it has at the quality just below, or for a lining, a weapon of its own it could line
+		/// Checks whether some PC viking of the village would still take up a goal - a new piece over its own, or for an
+		/// upgrade, a piece it has at the quality just below, or for a lining, a weapon of its own it could line. NPC
+		/// vikings never craft, upgrade or line gear for themselves, the only way a goal the village has everything for
+		/// gets done, so a goal is never kept for one
 		/// </summary>
 		/// <param name="vikings">The village's vikings</param>
 		/// <param name="prefab">The piece's prefab name</param>
@@ -190,7 +192,7 @@ namespace VikingVillages
 			{
 				VikingCore core = ((character != null) ? character.GetComponent<VikingCore>() : null);
 				Humanoid humanoid = character as Humanoid;
-				if (core == null || humanoid == null)
+				if (core == null || humanoid == null || VikingCore.IsNPCViking(humanoid))
 				{
 					continue;
 				}
@@ -216,10 +218,11 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks a village's goal - for the viking with the weakest gear, the first it can get of an upgrade of a piece it
-		/// wears, its lowest quality first, then the least of a step up of each kind of gear in the order of
-		/// CraftedGearKinds, going on to the next weakest viking when the village can get none of them. Only once no
-		/// viking has gear the village can get does it work toward a trinket, for the weakest viking without one first
+		/// Picks a village's goal - for the PC viking with the weakest gear, the first it can get of an upgrade of a piece
+		/// it wears, its lowest quality first, then the least of a step up of each kind of gear in the order of
+		/// CraftedGearKinds, going on to the next weakest PC viking when the village can get none of them. Only once no PC
+		/// viking has gear the village can get does it work toward a trinket, for the weakest PC viking without one first.
+		/// NPC vikings are left out, since they never craft, upgrade or line gear for themselves (see StillWanted)
 		/// </summary>
 		/// <param name="vikings">The village's vikings</param>
 		/// <param name="book">Every way to get each item</param>
@@ -233,7 +236,7 @@ namespace VikingVillages
 			{
 				VikingCore core = ((character != null) ? character.GetComponent<VikingCore>() : null);
 				Humanoid humanoid = character as Humanoid;
-				if (core != null && humanoid != null)
+				if (core != null && humanoid != null && !VikingCore.IsNPCViking(humanoid))
 				{
 					ranked.Add(new KeyValuePair<float, Humanoid>(WornValue(core, humanoid), humanoid));
 				}
