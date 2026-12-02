@@ -168,5 +168,21 @@ namespace Kriona.Vikings.Tests
 			Assert.Equal(30f, weighed.Key, 3);
 			Assert.Equal(MonsterThreat.DefaultReach, weighed.Value, 3);
 		}
+
+		/// <summary>
+		/// Checks that only attacks that let a projectile loose count as shooting or throwing
+		/// </summary>
+		/// <param name="type">The kind of attack</param>
+		/// <param name="expected">Whether it shoots</param>
+		[Theory]
+		[InlineData(Attack.AttackType.Projectile, true)]
+		[InlineData(Attack.AttackType.TriggerProjectile, true)]
+		[InlineData(Attack.AttackType.Horizontal, false)]
+		[InlineData(Attack.AttackType.Vertical, false)]
+		[InlineData(Attack.AttackType.Area, false)]
+		public void OnlyProjectilesShoot(Attack.AttackType type, bool expected)
+		{
+			Assert.Equal(expected, MonsterThreat.IsShot(type));
+		}
 	}
 }

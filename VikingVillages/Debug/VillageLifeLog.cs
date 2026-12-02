@@ -852,7 +852,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Describes what the viking is doing, for the log - its job, what it's fighting, the bed or seat it's on and
-		/// where it's held there, and whether it's fleeing, walking back, in a raid or out at night
+		/// where it's held there, and whether it's fleeing, taking cover, walking back, in a raid or out at night
 		/// </summary>
 		/// <returns>The description</returns>
 		private string LogDoing()
@@ -873,6 +873,10 @@ namespace VikingVillages
 			if (fleeing)
 			{
 				text.Append(", fleeing");
+			}
+			if (TakingCover())
+			{
+				text.Append(", taking cover");
 			}
 			if (returning)
 			{

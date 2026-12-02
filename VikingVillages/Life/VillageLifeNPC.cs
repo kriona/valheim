@@ -72,9 +72,10 @@ namespace VikingVillages
 		private readonly Dictionary<string, KeyValuePair<float, float>> deferred = new Dictionary<string, KeyValuePair<float, float>>();
 
 		/// <summary>
-		/// Whether an NPC viking is sheltering from danger, until when it stays inside once the danger has gone, where it
-		/// shelters, and since when, how far from its enemy and whether it was hit while it tried to get away, and until
-		/// when it fights back once caught, in Time.time seconds and meters
+		/// Whether the viking is sheltering - an NPC viking from danger, a PC viking taking cover from a tough monster (see
+		/// UpdateCover) - until when an NPC viking stays inside once the danger has gone, where it shelters, and since
+		/// when, how far from its enemy and whether it was hit while it tried to get away, and until when it fights back
+		/// once caught, in Time.time seconds and meters
 		/// </summary>
 		private bool sheltering;
 		private float shelterUntil;
@@ -85,7 +86,7 @@ namespace VikingVillages
 		private float corneredUntil;
 
 		/// <summary>
-		/// What an NPC viking sheltering from danger does with its AI's update (see UpdateShelter)
+		/// What a sheltering viking does with its AI's update (see MoveToShelter)
 		/// </summary>
 		private enum ShelterMove
 		{
@@ -318,6 +319,18 @@ namespace VikingVillages
 				Interrupt("sheltering");
 			}
 			SetDulled(false);
+			return(MoveToShelter(dt, enemy));
+		}
+
+		/// <summary>
+		/// Moves a sheltering viking - it fights back once caught (see Caught), and otherwise shouts for help and runs to
+		/// its shelter, standing there watching the enemy, or where it is when it has no shelter or can't get to it
+		/// </summary>
+		/// <param name="dt">Seconds since the AI's last update</param>
+		/// <param name="enemy">The enemy it shelters from, or null when it was only hurt</param>
+		/// <returns>What it does with the update</returns>
+		private ShelterMove MoveToShelter(float dt, Character enemy)
+		{
 			if (enemy != null && Caught(enemy))
 			{
 				mover = "fighting back";
@@ -342,11 +355,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Starts an NPC viking sheltering from danger - picking a spot on the floor of its house, or the nearest standing
-		/// house of its village, or with none standing the village's rally point, and crying out as it runs
+		/// Starts an NPC viking sheltering from danger (see BeginShelter), crying out as it runs
 		/// </summary>
 		/// <param name="enemy">The enemy it runs from, or null when it was only hurt</param>
 		private void StartSheltering(Character enemy)
+		{
+			BeginShelter(enemy);
+			TestLog.Count("NPC vikings", "ran from danger");
+			VikingSpeech.SayFirst(humanoid, NPCSpeech.Flee(), VikingSpeech.CallTime, VikingSpeech.CallCull);
+		}
+
+		/// <summary>
+		/// Starts a viking sheltering from danger - picking a spot on the floor of its house, or the nearest standing
+		/// house of its village, or with none standing the village's rally point - and starts measuring whether it gets
+		/// away (see Caught)
+		/// </summary>
+		/// <param name="enemy">The enemy it runs from, or null when it was only hurt</param>
+		private void BeginShelter(Character enemy)
 		{
 			sheltering = true;
 			corneredUntil = 0f;
@@ -364,12 +389,10 @@ namespace VikingVillages
 				shelterSpot = village.RallyPoint();
 				hasShelterSpot = true;
 			}
-			TestLog.Count("NPC vikings", "ran from danger");
-			VikingSpeech.SayFirst(humanoid, NPCSpeech.Flee(), VikingSpeech.CallTime, VikingSpeech.CallCull);
 		}
 
 		/// <summary>
-		/// Has a sheltering NPC viking stand where it is, watching the enemy it ran from
+		/// Has a sheltering viking stand where it is, watching the enemy it ran from
 		/// </summary>
 		/// <param name="enemy">The enemy, or null</param>
 		/// <returns>That its update was handled</returns>
@@ -384,9 +407,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a sheltering NPC viking is caught by an enemy - hit while getting no farther from it, or unable
-		/// to get away with it close - so it fights back (see IsCaught), keeping it caught until PunchTime seconds after it
-		/// was last hit, and crying out the first time
+		/// Checks whether a sheltering viking is caught by an enemy - hit while getting no farther from it, or unable to
+		/// get away with it close - so it fights back (see IsCaught), keeping it caught until PunchTime seconds after it
+		/// was last hit, and an NPC viking crying out the first time
 		/// </summary>
 		/// <param name="enemy">The enemy</param>
 		/// <returns>True while it's caught</returns>
@@ -407,8 +430,15 @@ namespace VikingVillages
 			{
 				moveFailed = false;
 				corneredUntil = Time.time + PunchTime;
-				TestLog.Count("NPC vikings", "caught and fought back");
-				VikingSpeech.SayFirst(humanoid, NPCSpeech.Cornered(), VikingSpeech.CallTime, VikingSpeech.CallCull);
+				if (Peaceful())
+				{
+					TestLog.Count("NPC vikings", "caught and fought back");
+					VikingSpeech.SayFirst(humanoid, NPCSpeech.Cornered(), VikingSpeech.CallTime, VikingSpeech.CallCull);
+				}
+				else
+				{
+					TestLog.Count("Took cover from tough monsters", "caught and fought back");
+				}
 				return(true);
 			}
 			// Each CornerTime it starts measuring again from where it is

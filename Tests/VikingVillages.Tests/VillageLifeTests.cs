@@ -891,19 +891,24 @@ namespace VikingVillages.Tests
 		[InlineData(true)]
 		public void ChargesOnceEnoughHaveGathered(bool shooters)
 		{
-			Assert.False(VillageLife.KeepsClear(3, 3, 3, shooters));
-			Assert.False(VillageLife.KeepsClear(3, 5, 6, shooters));
+			Assert.False(VillageLife.KeepsClear(3, 3, 3, shooters, true, 8));
+			Assert.False(VillageLife.KeepsClear(3, 5, 6, shooters, true, 8));
+			Assert.False(VillageLife.KeepsClear(3, 3, 3, shooters, false, 8));
 		}
 
 		/// <summary>
 		/// Checks that a viking keeps clear of a tough monster while enough fellows are within call to gather against
-		/// it, even with no one to shoot it
+		/// it, even with no one to shoot it, and whether or not it could be kited
 		/// </summary>
-		[Fact]
-		public void KeepsClearWhileTheOthersGather()
+		/// <param name="kitable">Whether the monster can be kited</param>
+		[Theory]
+		[InlineData(true)]
+		[InlineData(false)]
+		public void KeepsClearWhileTheOthersGather(bool kitable)
 		{
-			Assert.True(VillageLife.KeepsClear(3, 1, 3, false));
-			Assert.True(VillageLife.KeepsClear(3, 2, 4, false));
+			Assert.True(VillageLife.KeepsClear(3, 1, 3, false, kitable, 8));
+			Assert.True(VillageLife.KeepsClear(3, 2, 4, false, kitable, 8));
+			Assert.Equal(VillageLife.GatherDecision, VillageLife.ToughDecision(3, 1, 3, false, kitable, 8));
 		}
 
 		/// <summary>
@@ -913,8 +918,35 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void TooFewKiteOnlyWithShooters()
 		{
-			Assert.True(VillageLife.KeepsClear(4, 1, 2, true));
-			Assert.False(VillageLife.KeepsClear(4, 1, 2, false));
+			Assert.True(VillageLife.KeepsClear(4, 1, 2, true, true, 8));
+			Assert.False(VillageLife.KeepsClear(4, 1, 2, false, true, 8));
+		}
+
+		/// <summary>
+		/// Checks that with too few to take on a tough monster that can't be kited, a viking takes cover from it rather
+		/// than keep clear while it's shot or fight it anyway
+		/// </summary>
+		/// <param name="shooters">Whether someone near can shoot it</param>
+		[Theory]
+		[InlineData(false)]
+		[InlineData(true)]
+		public void TakesCoverFromWhatItCantKite(bool shooters)
+		{
+			Assert.Equal(VillageLife.CoverDecision, VillageLife.ToughDecision(4, 1, 2, shooters, false, 8));
+			Assert.True(VillageLife.KeepsClear(4, 1, 2, shooters, false, 8));
+		}
+
+		/// <summary>
+		/// Checks that a viking takes cover from a tough monster that takes more vikings than its village has loaded,
+		/// even one it could kite and with fellows enough within call - the 1-star zombie viking needing 48 of a village
+		/// with 4 loaded
+		/// </summary>
+		[Fact]
+		public void TakesCoverWhenTheVillageHasTooFew()
+		{
+			Assert.Equal(VillageLife.CoverDecision, VillageLife.ToughDecision(48, 1, 4, true, true, 4));
+			Assert.Equal(VillageLife.CoverDecision, VillageLife.ToughDecision(5, 1, 6, false, true, 4));
+			Assert.Equal(VillageLife.GatherDecision, VillageLife.ToughDecision(4, 1, 4, false, true, 4));
 		}
 
 		/// <summary>
@@ -925,18 +957,57 @@ namespace VikingVillages.Tests
 		/// <param name="gathered">How many have gathered</param>
 		/// <param name="called">How many are within call</param>
 		/// <param name="shooters">Whether someone near can shoot it</param>
+		/// <param name="kitable">Whether the monster can be kited</param>
+		/// <param name="fighters">How many of the village's PC vikings are loaded</param>
 		/// <param name="expected">What it's written as doing</param>
 		[Theory]
-		[InlineData(3, 3, 3, false, "charges it together")]
-		[InlineData(3, 5, 6, true, "charges it together")]
-		[InlineData(3, 1, 3, false, "keeps clear while the rest gather")]
-		[InlineData(4, 1, 2, true, "keeps clear while it's shot")]
-		[InlineData(4, 1, 2, false, "fights it anyway, with too few and no one to shoot it")]
-		public void WritesWhatItDoesAboutAToughMonster(int needed, int gathered, int called, bool shooters, string expected)
+		[InlineData(3, 3, 3, false, true, 8, "charges it together")]
+		[InlineData(3, 5, 6, true, false, 8, "charges it together")]
+		[InlineData(3, 1, 3, false, true, 8, "keeps clear while the rest gather")]
+		[InlineData(4, 1, 2, true, true, 8, "keeps clear while it's shot")]
+		[InlineData(4, 1, 2, false, true, 8, "fights it anyway, with too few and no one to shoot it")]
+		[InlineData(4, 1, 2, true, false, 8, "takes cover")]
+		[InlineData(9, 1, 9, true, true, 8, "takes cover")]
+		public void WritesWhatItDoesAboutAToughMonster(int needed, int gathered, int called, bool shooters, bool kitable, int fighters, string expected)
 		{
-			Assert.Equal(expected, VillageLife.ToughDecision(needed, gathered, called, shooters));
+			Assert.Equal(expected, VillageLife.ToughDecision(needed, gathered, called, shooters, kitable, fighters));
 			bool fights = (expected.StartsWith("charges") || expected.StartsWith("fights"));
-			Assert.Equal(!fights, VillageLife.KeepsClear(needed, gathered, called, shooters));
+			Assert.Equal(!fights, VillageLife.KeepsClear(needed, gathered, called, shooters, kitable, fighters));
+		}
+
+		/// <summary>
+		/// Checks that only a monster that neither shoots nor outruns the viking can be kited
+		/// </summary>
+		/// <param name="shoots">Whether it shoots or throws</param>
+		/// <param name="faster">Whether it outruns the viking</param>
+		/// <param name="expected">Whether it can be kited</param>
+		[Theory]
+		[InlineData(false, false, true)]
+		[InlineData(true, false, false)]
+		[InlineData(false, true, false)]
+		[InlineData(true, true, false)]
+		public void KitesOnlyWhatItCanKeepAwayFrom(bool shoots, bool faster, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.Kitable(shoots, faster));
+		}
+
+		/// <summary>
+		/// Checks that a monster outruns a viking only when it's more than a little faster - a night zombie viking at 7
+		/// or a troll at 6 outruns a viking at 5, a stone golem at 4 or a brute at 5 doesn't
+		/// </summary>
+		/// <param name="monsterSpeed">The monster's run speed</param>
+		/// <param name="vikingSpeed">The viking's run speed</param>
+		/// <param name="expected">Whether it outruns the viking</param>
+		[Theory]
+		[InlineData(7f, 5f, true)]
+		[InlineData(6f, 5f, true)]
+		[InlineData(4f, 5f, false)]
+		[InlineData(5f, 5f, false)]
+		[InlineData(5.2f, 5f, false)]
+		[InlineData(6f, 5.8f, false)]
+		public void OutrunsOnlyWhenFaster(float monsterSpeed, float vikingSpeed, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.Outruns(monsterSpeed, vikingSpeed));
 		}
 
 		/// <summary>

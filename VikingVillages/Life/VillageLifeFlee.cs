@@ -608,8 +608,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether an enemy can hit from afar - it has an attack that shoots or throws, like a greydwarf's stone,
-		/// a shaman's bolt or a viking's bow - remembering the answer for each enemy
+		/// Checks whether an enemy can hit from afar (see MonsterThreat.Shoots) - remembering the answer for each enemy
 		/// </summary>
 		/// <param name="enemy">The enemy</param>
 		/// <returns>True when it can</returns>
@@ -624,31 +623,9 @@ namespace VikingVillages
 			{
 				rangedCache.Clear();
 			}
-			bool ranged = false;
-			Humanoid armed = enemy as Humanoid;
-			if (armed != null && armed.GetInventory() != null)
-			{
-				foreach (ItemDrop.ItemData item in armed.GetInventory().GetAllItems())
-				{
-					if (item.IsWeapon() && (Shoots(item.m_shared.m_attack) || Shoots(item.m_shared.m_secondaryAttack)))
-					{
-						ranged = true;
-						break;
-					}
-				}
-			}
+			bool ranged = MonsterThreat.Shoots(enemy);
 			rangedCache[id] = ranged;
 			return(ranged);
-		}
-
-		/// <summary>
-		/// Checks whether an attack shoots or throws something
-		/// </summary>
-		/// <param name="attack">The attack, or null</param>
-		/// <returns>True when it does</returns>
-		private static bool Shoots(Attack attack)
-		{
-			return(attack != null && (attack.m_attackType == Attack.AttackType.Projectile || attack.m_attackType == Attack.AttackType.TriggerProjectile));
 		}
 	}
 }

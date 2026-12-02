@@ -230,9 +230,12 @@ A monster is tough when it would take more of a Viking's swings to bring it down
 
 - The Viking it's after lures it, keeping 1.5-4 meters beyond its reach, backing off at a run and turning 70° aside when cornered
 - The rest keep 8 meters beyond its reach, or as far as the lure plus 3 meters, up to 22 - archers shooting, the others facing it
+- Gathering against one that shoots or throws, they all keep at least 20 meters from it, facing it without shooting
 - They shout for help
 
-Once enough have gathered, they all charge. With neither enough fellows nor an archer, they fight it anyway.
+A monster that shoots or throws, or runs more than 5% faster than the Viking, isn't lured: with too few near enough to come, they take cover in their house instead, shouting for help and fighting back only when caught - and so do they against any tough monster that takes more Vikings than the village has loaded.
+
+Once enough have gathered, they all charge. With neither enough fellows nor an archer, against one they could lure, they fight it anyway.
 
 #### Hanging Back
 

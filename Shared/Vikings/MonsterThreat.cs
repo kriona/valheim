@@ -84,6 +84,50 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
+		/// Checks whether a monster can hit from afar - one of the weapons it carries has an attack that shoots or throws,
+		/// like a greydwarf's stone, a shaman's bolt or a viking's bow
+		/// </summary>
+		/// <param name="monster">The monster</param>
+		/// <returns>True when it can</returns>
+		public static bool Shoots(Character monster)
+		{
+			Humanoid armed = monster as Humanoid;
+			Inventory inventory = ((armed != null) ? armed.GetInventory() : null);
+			if (inventory == null)
+			{
+				return(false);
+			}
+			foreach (ItemDrop.ItemData item in inventory.GetAllItems())
+			{
+				if (item.IsWeapon() && (Shoots(item.m_shared.m_attack) || Shoots(item.m_shared.m_secondaryAttack)))
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Checks whether an attack shoots or throws something
+		/// </summary>
+		/// <param name="attack">The attack, or null</param>
+		/// <returns>True when it does</returns>
+		private static bool Shoots(Attack attack)
+		{
+			return(attack != null && IsShot(attack.m_attackType));
+		}
+
+		/// <summary>
+		/// Checks whether a kind of attack shoots or throws something - a projectile, or one it lets loose with a trigger
+		/// </summary>
+		/// <param name="type">The kind of attack</param>
+		/// <returns>True when it does</returns>
+		internal static bool IsShot(Attack.AttackType type)
+		{
+			return(type == Attack.AttackType.Projectile || type == Attack.AttackType.TriggerProjectile);
+		}
+
+		/// <summary>
 		/// Works out how much harder a monster's stars make it hit - half as hard again for each star past the first
 		/// </summary>
 		/// <param name="level">The monster's level, 1 for no stars</param>

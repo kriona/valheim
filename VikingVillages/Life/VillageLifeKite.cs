@@ -6,7 +6,8 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// Tough monsters and poison blobs, which a viking keeps out of reach of while its fellows gather to charge them
-	/// together, or lures while they're shot - and when it takes its bow to an enemy instead
+	/// together, lures while they're shot, or takes cover from when it can't - and when it takes its bow to an enemy
+	/// instead
 	/// </summary>
 	internal partial class VillageLife
 	{
@@ -106,10 +107,34 @@ namespace VikingVillages
 		private float kiteTurn;
 
 		/// <summary>
-		/// Whether the viking keeps clear of the tough monster it last weighed up while its fellows gather against it
-		/// (see KeepsClear)
+		/// Whether the viking keeps clear of the tough monster it last weighed up while its fellows gather against it,
+		/// whether it takes cover from it, and whether it shoots or throws (see KeepsClear)
 		/// </summary>
 		private bool gathering;
+		private bool takingCover;
+		private bool toughShoots;
+
+		/// <summary>
+		/// The tough monster the viking is taking cover from (see UpdateCover), and when it last did, in Time.time seconds
+		/// </summary>
+		private Character coverFrom;
+		private float coverSeenAt;
+
+		/// <summary>
+		/// How long the viking can go without taking cover from a monster before it starts over, picking its shelter
+		/// again, in seconds
+		/// </summary>
+		private const float CoverGap = 1f;
+
+		/// <summary>
+		/// What a viking does about a tough monster (see ToughDecision) - charges it with its fellows, keeps clear while
+		/// they gather, keeps clear while it's shot, takes cover, or fights it anyway
+		/// </summary>
+		internal const string ChargeDecision = "charges it together";
+		internal const string GatherDecision = "keeps clear while the rest gather";
+		internal const string ShotDecision = "keeps clear while it's shot";
+		internal const string CoverDecision = "takes cover";
+		internal const string FightDecision = "fights it anyway, with too few and no one to shoot it";
 
 		/// <summary>
 		/// How far past a tough monster's reach a fellow counts as gathered against it, in meters - as far out as the
@@ -144,11 +169,20 @@ namespace VikingVillages
 				if (KitesBlob(monster))
 				{
 					gathering = false;
+					takingCover = false;
+					toughShoots = false;
 					toughResult = true;
+				}
+				else if (Tough(monster))
+				{
+					toughResult = KeepsClear(monster);
 				}
 				else
 				{
-					toughResult = (Tough(monster) && KeepsClear(monster));
+					gathering = false;
+					takingCover = false;
+					toughShoots = false;
+					toughResult = false;
 				}
 			}
 			return(toughResult);
@@ -206,9 +240,11 @@ namespace VikingVillages
 		/// <summary>
 		/// Weighs up who's with the viking against a tough monster - how many of its village's vikings it takes to fight
 		/// it hand to hand together (see VikingCore.FightersNeeded), how many have gathered within GatherReach past its
-		/// reach, and how many more are within DefendRange of the viking, where its shouts for help call them in - and
-		/// checks whether it keeps clear of the monster for now (see KeepsClear(int, int, int, bool)). A badly hurt fellow
-		/// (see BadlyHurtLine) hangs back, so it isn't counted, and a viking with no village counts only itself
+		/// reach, how many more are within DefendRange of the viking, where its shouts for help call them in, and how
+		/// many of its village's PC vikings are loaded to fight it - and whether it can be kited (see Kitable), and
+		/// checks whether it keeps clear of the monster for now (see ToughDecision). A badly hurt fellow (see
+		/// BadlyHurtLine) hangs back, so it isn't counted as gathered or within call, and a viking with no village counts
+		/// only itself
 		/// </summary>
 		/// <param name="monster">The tough monster</param>
 		/// <returns>True when it keeps clear</returns>
@@ -218,9 +254,14 @@ namespace VikingVillages
 			float reach = MonsterThreat.Reach(monster) + GatherReach;
 			int gathered = 0;
 			int called = 0;
+			int fighters = 0;
 			List<Character> fellows = ((village != null) ? village.Vikings() : new List<Character> { humanoid });
 			foreach (Character fellow in fellows)
 			{
+				if (fellow == humanoid || VikingCore.IsPCViking(fellow))
+				{
+					fighters++;
+				}
 				if (fellow != humanoid && fellow.GetHealthPercentage() < BadlyHurtLineOf(fellow))
 				{
 					continue;
@@ -235,13 +276,56 @@ namespace VikingVillages
 					called++;
 				}
 			}
-			gathering = (gathered < needed && called >= needed);
-			bool shooters = (gathered < needed && !gathering && ShootersNear(monster));
+			bool shoots = HasRangedAttack(monster);
+			bool faster = Outruns(monster);
+			bool kitable = Kitable(shoots, faster);
+			// Someone to shoot it only counts when it would be kited, so they're only looked for then
+			bool shooters = (gathered < needed && needed <= fighters && called < needed && kitable && ShootersNear(monster));
+			string decision = ToughDecision(needed, gathered, called, shooters, kitable, fighters);
+			gathering = (decision == GatherDecision);
+			takingCover = (decision == CoverDecision);
+			toughShoots = shoots;
 			if (TestLog.On || Player.m_debugMode)
 			{
-				LogTough(monster, needed, gathered, called, shooters);
+				LogTough(monster, needed, gathered, called, fighters, shooters, shoots, faster, decision);
 			}
-			return(KeepsClear(needed, gathered, called, shooters));
+			return(KeepsClear(needed, gathered, called, shooters, kitable, fighters));
+		}
+
+		/// <summary>
+		/// Checks whether a monster runs faster than the viking (see Outruns(float, float)), each at its run speed with
+		/// what speeds or slows it, like the viking's Run skill and gear
+		/// </summary>
+		/// <param name="monster">The monster</param>
+		/// <returns>True when it does</returns>
+		private bool Outruns(Character monster)
+		{
+			return(Outruns(monster.m_runSpeed * monster.GetRunSpeedFactor(), humanoid.m_runSpeed * humanoid.GetRunSpeedFactor()));
+		}
+
+		/// <summary>
+		/// Checks whether a monster runs faster than a viking - more than FasterBy times its speed, so the viking can't
+		/// keep out of its reach by backing away
+		/// </summary>
+		/// <param name="monsterSpeed">The monster's run speed, in meters a second</param>
+		/// <param name="vikingSpeed">The viking's run speed, in meters a second</param>
+		/// <returns>True when it does</returns>
+		internal static bool Outruns(float monsterSpeed, float vikingSpeed)
+		{
+			return(monsterSpeed > vikingSpeed * FasterBy);
+		}
+
+		/// <summary>
+		/// Checks whether a tough monster can be kited - lured and shot while the viking keeps out of its reach - which
+		/// it can't when it shoots or throws, since out of its reach is still within its shot, or when it outruns the
+		/// viking, which can't back away from it
+		/// </summary>
+		/// <param name="shoots">Whether it shoots or throws (see MonsterThreat.Shoots)</param>
+		/// <param name="faster">Whether it outruns the viking (see Outruns)</param>
+		/// <returns>True when it can</returns>
+		internal static bool Kitable(bool shoots, bool faster)
+		{
+			return(!shoots && !faster);
 		}
 
 		/// <summary>
@@ -252,17 +336,20 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Writes what the viking does about a tough monster when it changes - which monster, how tough it weighs it up
-		/// as and why (see VikingCore.FightersNeeded), who's with it, and whether it charges, keeps clear or fights it
-		/// anyway - counted by what it does
+		/// as and why (see VikingCore.FightersNeeded), whether it shoots or outruns the viking, who's with it, and whether
+		/// it charges, keeps clear, takes cover or fights it anyway - counted by what it does
 		/// </summary>
 		/// <param name="monster">The tough monster</param>
 		/// <param name="needed">How many vikings it takes to fight the monster hand to hand together</param>
 		/// <param name="gathered">How many of them have gathered against it, the viking among them</param>
 		/// <param name="called">How many are gathered or within call, the viking among them</param>
+		/// <param name="fighters">How many of the village's PC vikings are loaded, the viking among them</param>
 		/// <param name="shooters">Whether the viking or a fellow near the monster can shoot it, as KeepsClear weighs it</param>
-		private void LogTough(Character monster, int needed, int gathered, int called, bool shooters)
+		/// <param name="shoots">Whether the monster shoots or throws</param>
+		/// <param name="faster">Whether the monster outruns the viking</param>
+		/// <param name="decision">What the viking does (see ToughDecision)</param>
+		private void LogTough(Character monster, int needed, int gathered, int called, int fighters, bool shooters, bool shoots, bool faster, string decision)
 		{
-			string decision = ToughDecision(needed, gathered, called, shooters);
 			if (monster == logToughMonster && decision == logToughDecision)
 			{
 				return;
@@ -275,58 +362,67 @@ namespace VikingVillages
 			float monsterArmor = monster.GetBodyArmor();
 			float swing = viking.SwingDamage(monster.GetDamageModifiers());
 			float armor = viking.BodyArmor();
-			string theirs = "health " + monster.GetHealth().ToString("F0") + "/" + monster.GetMaxHealth().ToString("F0") + ", hitting for " + hit.ToString("F0") + " (" + HitData.DamageTypes.ApplyArmor(hit, armor).ToString("F0") + " through its armor of " + armor.ToString("F0") + "), armor " + monsterArmor.ToString("F0");
+			string theirs = "health " + monster.GetHealth().ToString("F0") + "/" + monster.GetMaxHealth().ToString("F0") + ", hitting for " + hit.ToString("F0") + " (" + HitData.DamageTypes.ApplyArmor(hit, armor).ToString("F0") + " through its armor of " + armor.ToString("F0") + "), armor " + monsterArmor.ToString("F0") + (shoots ? ", shoots" : "") + (faster ? ", runs faster than it" : "");
 			string own = "its swing of " + swing.ToString("F0") + " (" + HitData.DamageTypes.ApplyArmor(swing, monsterArmor).ToString("F0") + " through the armor), health " + humanoid.GetHealth().ToString("F0") + "/" + humanoid.GetMaxHealth().ToString("F0");
-			string with = "takes " + needed + ", " + gathered + " gathered, " + called + " within call, " + (shooters ? "someone to shoot it" : "no one counted on to shoot it");
+			string with = "takes " + needed + ", " + gathered + " gathered, " + called + " within call, " + fighters + " of the village loaded, " + (shooters ? "someone to shoot it" : "no one counted on to shoot it");
 			Plugin.Log.LogInfo("Tough: " + LogName() + " weighs " + TestLog.Name(monster) + starred + " - " + theirs + " - against " + own + " - " + with + " - so it " + decision);
 			TestLog.Count("Tough monsters, by what the vikings did", decision);
 		}
 
 		/// <summary>
-		/// Says what a viking does about a tough monster, the way KeepsClear(int, int, int, bool) decides it - charges it
-		/// once enough have gathered, keeps clear while enough within call gather, or while it's shot, and otherwise
-		/// fights it anyway
+		/// Says what a viking does about a tough monster - charges it once enough have gathered, takes cover when it
+		/// takes more than the village has loaded, keeps clear while enough within call gather, takes cover when it can't
+		/// be kited (see Kitable), keeps clear while it's shot when someone can shoot it, and otherwise fights it anyway
 		/// </summary>
 		/// <param name="needed">How many vikings it takes to fight the monster hand to hand together</param>
 		/// <param name="gathered">How many of them have gathered against it, the viking among them</param>
 		/// <param name="called">How many are gathered or within call, the viking among them</param>
 		/// <param name="shooters">Whether the viking or a fellow near the monster can shoot it</param>
+		/// <param name="kitable">Whether the monster can be kited</param>
+		/// <param name="fighters">How many of the village's PC vikings are loaded, the viking among them</param>
 		/// <returns>What it does, in a few words</returns>
-		internal static string ToughDecision(int needed, int gathered, int called, bool shooters)
+		internal static string ToughDecision(int needed, int gathered, int called, bool shooters, bool kitable, int fighters)
 		{
 			if (gathered >= needed)
 			{
-				return("charges it together");
+				return(ChargeDecision);
+			}
+			if (needed > fighters)
+			{
+				return(CoverDecision);
 			}
 			if (called >= needed)
 			{
-				return("keeps clear while the rest gather");
+				return(GatherDecision);
+			}
+			if (!kitable)
+			{
+				return(CoverDecision);
 			}
 			if (shooters)
 			{
-				return("keeps clear while it's shot");
+				return(ShotDecision);
 			}
-			return("fights it anyway, with too few and no one to shoot it");
+			return(FightDecision);
 		}
 
 		/// <summary>
-		/// Checks whether a viking keeps clear of a tough monster for now - not once enough of its fellows have gathered
-		/// against it, when they all charge it together, but while enough are within call to gather, and otherwise
-		/// while someone near can shoot it, so it can be brought down while it's kept busy. With too few to take it on
-		/// and no one to shoot it, the viking fights it anyway
+		/// Checks whether a viking keeps clear of a tough monster for now (see ToughDecision) - not once enough of its
+		/// fellows have gathered against it, when they all charge it together, nor with too few to take it on and no one
+		/// to shoot a monster it could kite, when it fights it anyway, but while it takes cover, while enough are within
+		/// call to gather, or while someone near can shoot it, so it can be brought down while it's kept busy
 		/// </summary>
 		/// <param name="needed">How many vikings it takes to fight the monster hand to hand together</param>
 		/// <param name="gathered">How many of them have gathered against it, the viking among them</param>
 		/// <param name="called">How many are gathered or within call, the viking among them</param>
 		/// <param name="shooters">Whether the viking or a fellow near the monster can shoot it</param>
+		/// <param name="kitable">Whether the monster can be kited</param>
+		/// <param name="fighters">How many of the village's PC vikings are loaded, the viking among them</param>
 		/// <returns>True when it keeps clear</returns>
-		internal static bool KeepsClear(int needed, int gathered, int called, bool shooters)
+		internal static bool KeepsClear(int needed, int gathered, int called, bool shooters, bool kitable, int fighters)
 		{
-			if (gathered >= needed)
-			{
-				return(false);
-			}
-			return(called >= needed || shooters);
+			string decision = ToughDecision(needed, gathered, called, shooters, kitable, fighters);
+			return(decision != ChargeDecision && decision != FightDecision);
 		}
 
 		/// <summary>
@@ -454,7 +550,9 @@ namespace VikingVillages
 		/// Kites a tough monster or poison blob (see Kites) - the viking it's after lures it, staying just out of its reach, past
 		/// LureNear and backing off whenever it gets closer, while the rest keep SupportKeep past its reach and farther
 		/// from it than the lure, so it stays after the lure, and shoot it. One who can't shoot holds its ground out of
-		/// reach rather than walk in
+		/// reach rather than walk in. While they gather against one that shoots or throws, they all keep
+		/// RangedHangBackDistance from it and hold there rather than walk in to shoot, and one taking cover from a
+		/// monster runs inside instead (see UpdateCover)
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="target">The viking's target</param>
@@ -465,8 +563,16 @@ namespace VikingVillages
 			{
 				kiteBacking = false;
 				kiteTurn = 0f;
+				EndCover();
 				return(false);
 			}
+			if (takingCover && !Peaceful())
+			{
+				kiteBacking = false;
+				kiteTurn = 0f;
+				return(UpdateCover(dt, target));
+			}
+			EndCover();
 			BaseAI enemyAI = target.GetBaseAI();
 			Character chasing = ((enemyAI != null) ? enemyAI.GetTargetCreature() : null);
 			bool lure = (chasing == humanoid);
@@ -476,6 +582,12 @@ namespace VikingVillages
 			{
 				float behindLure = ((chasing != null) ? Utils.DistanceXZ(chasing.transform.position, target.transform.position) + SupportBehindLure : 0f);
 				near = Mathf.Max(reach + SupportKeep, Mathf.Min(behindLure, SupportKeepMax));
+			}
+			// Gathering against one that shoots, out of its reach is still within its shot
+			bool holdOff = (gathering && toughShoots);
+			if (holdOff)
+			{
+				near = Mathf.Max(near, RangedHangBackDistance);
 			}
 			float far = near + (LureFar - LureNear);
 			float distance = Utils.DistanceXZ(target.transform.position, transform.position);
@@ -487,13 +599,76 @@ namespace VikingVillages
 				return(true);
 			}
 			kiteBacking = false;
-			if (!HasBow(humanoid))
+			if (!HasBow(humanoid) || holdOff)
 			{
 				ai.StopMoving();
 				ai.LookAt(target.GetCenterPoint());
 				return(true);
 			}
 			return(false);
+		}
+
+		/// <summary>
+		/// Has the viking take cover from a tough monster it can't kite, or that takes more than its village has loaded
+		/// (see ToughDecision) - running inside its house the way an NPC viking shelters (see MoveToShelter), shouting for
+		/// help, and fighting back only once caught. It stays there while the weigh-up says so, so it comes out to charge
+		/// with its fellows once enough have gathered, and goes back to what it was doing once the monster is gone
+		/// </summary>
+		/// <param name="dt">Seconds since the AI's last update</param>
+		/// <param name="monster">The monster</param>
+		/// <returns>True while it's taking cover, so the AI's own update is skipped, and false once it's caught and
+		/// fights back</returns>
+		private bool UpdateCover(float dt, Character monster)
+		{
+			if (coverFrom != monster || !sheltering || Time.time - coverSeenAt > CoverGap)
+			{
+				coverFrom = monster;
+				BeginShelter(monster);
+				if (TestLog.On || Player.m_debugMode)
+				{
+					LogCover(monster);
+				}
+			}
+			coverSeenAt = Time.time;
+			return(MoveToShelter(dt, monster) != ShelterMove.Fight);
+		}
+
+		/// <summary>
+		/// Stops the viking taking cover from a tough monster (see UpdateCover), leaving an NPC viking's shelter from
+		/// danger as it is
+		/// </summary>
+		private void EndCover()
+		{
+			if (coverFrom == null)
+			{
+				return;
+			}
+			coverFrom = null;
+			if (!Peaceful())
+			{
+				sheltering = false;
+				hasShelterSpot = false;
+			}
+		}
+
+		/// <summary>
+		/// Checks whether the viking is taking cover from a tough monster now (see UpdateCover)
+		/// </summary>
+		/// <returns>True when it is</returns>
+		private bool TakingCover()
+		{
+			return(coverFrom != null && Time.time - coverSeenAt <= CoverGap);
+		}
+
+		/// <summary>
+		/// Writes that the viking takes cover from a tough monster, and where it runs to, counted
+		/// </summary>
+		/// <param name="monster">The monster</param>
+		private void LogCover(Character monster)
+		{
+			string where = (hasShelterSpot ? "runs for cover at " + shelterSpot.ToString("F1") : "has nowhere to run, so it stands where it is");
+			Plugin.Log.LogInfo("Cover: " + LogName() + " takes cover from " + TestLog.Name(monster) + " at " + monster.transform.position.ToString("F0") + " and " + where + " - " + LogDoing());
+			TestLog.Count("Took cover from tough monsters", "ran for cover");
 		}
 
 		/// <summary>
