@@ -9,7 +9,7 @@ namespace VikingVillages
 	/// client that owns it
 	/// </summary>
 	/// <remarks>
-	/// By day it strolls, stands about, talks with the others, pets the village's boars, repairs the village's houses,
+	/// By day it strolls, stands about, talks with the others, pets the village's animals, repairs the village's houses,
 	/// rebuilds them and keeps the fire stacked with wood from the village's chests or the ground, crafts arrows at the
 	/// village's workbench when it has a bow, puts loot lying around the village away in a chest with room for it, and
 	/// now and then stocks a chest that's less than half wood with wood from the ground. At dusk it gathers around the fire, at night it sleeps in a free bed in the village or sits in its house -
@@ -94,7 +94,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// On a PC viking, until when in ZNet time ticks it's stocking its village's chests with wood, until when
-		/// it's foraging, until when it's hunting, and until when it's petting a boar, each renewed every ClaimRenew
+		/// it's foraging, until when it's hunting, and until when it's petting an animal, each renewed every ClaimRenew
 		/// seconds as it goes, so only a few vikings of the village do each at once (see VikingsPerJob)
 		/// </summary>
 		private static readonly int StockingKey = "kriona.VikingVillages.vikingStocking".GetStableHashCode();
@@ -548,7 +548,7 @@ namespace VikingVillages
 		private const float DebugLootMargin = 20f;
 
 		/// <summary>
-		/// How often a viking strolling, standing about or petting a boar looks for work it could be doing instead, in
+		/// How often a viking strolling, standing about or petting an animal looks for work it could be doing instead, in
 		/// seconds
 		/// </summary>
 		private const float WorkCheckInterval = 5f;
@@ -1490,7 +1490,7 @@ namespace VikingVillages
 		private float warmInsideUntil;
 
 		/// <summary>
-		/// When a viking strolling, standing about or petting a boar next looks for work it could be doing instead
+		/// When a viking strolling, standing about or petting an animal next looks for work it could be doing instead
 		/// </summary>
 		private float nextWorkCheck;
 
@@ -2592,8 +2592,8 @@ namespace VikingVillages
 		/// Runs the viking's job in place of the game's wandering while it has nothing to fight, picking a new one when
 		/// it has none - every MournCheckInterval, dropping it to mourn one of its village whose corpse lies near (see
 		/// FindMourning) - and every WorkCheckInterval, dropping a job that has it freezing out in the cold by day to warm
-		/// up (see FreezesAtWork), dropping looting, strolling, standing about or petting a boar for
-		/// done food on a cooking station before it burns, dropping strolling, standing about or petting a boar for work
+		/// up (see FreezesAtWork), dropping looting, strolling, standing about or petting an animal for
+		/// done food on a cooking station before it burns, dropping strolling, standing about or petting an animal for work
 		/// that needs doing, like loot to put away, after a fight dropping more for the loot it left (see
 		/// YieldsToLoot), and at dusk getting up from the gathering to teach a forsaken power (see FindTeachWork) - and
 		/// uses a forsaken power for its job or for being hurt (see UpdateJobPower), and with Torch Chores installed fills

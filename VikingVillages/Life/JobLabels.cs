@@ -51,7 +51,7 @@ namespace VikingVillages
 			{ "PartyArriveJob", "arrive" },
 			{ "PartyLeaveJob", "leave" },
 			{ "PathJob", "make paths" },
-			{ "PetJob", "pet animal" },
+			{ "PetJob", "pet animals" },
 			{ "QuestLeaveJob", "leave on quest" },
 			{ "RebuildJob", "rebuild" },
 			{ "RepairJob", "repair" },

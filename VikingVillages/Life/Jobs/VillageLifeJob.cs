@@ -93,7 +93,7 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Finds the creature the job is about, which the viking walks right up to rather than around - the viking
-			/// it's talking with, or the boar it's petting
+			/// it's talking with, or the animal it's petting
 			/// </summary>
 			/// <returns>The creature, or null for a job that's about none</returns>
 			public virtual Character Focus()

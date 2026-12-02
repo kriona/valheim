@@ -7,7 +7,7 @@ namespace VikingVillages
 	/// What the vikings say about their village's quests (see VillageQuests) - while one waits to set out in the
 	/// morning, as it sets out, while it's out, about it for a day once they're back, and coming home to a village whose
 	/// vikings all died while they were gone. Hunting,
-	/// foraging and cutting trees are too ordinary to talk about (see QuestRules.WorthTalkingAbout). The lines are in
+	/// foraging and chopping trees are too ordinary to talk about (see QuestRules.WorthTalkingAbout). The lines are in
 	/// DIALOG.md too
 	/// </summary>
 	internal static class QuestSpeech

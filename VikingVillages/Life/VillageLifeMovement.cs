@@ -819,7 +819,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Has the viking step aside for another walking past, when it's only standing about, strolling, talking,
-		/// petting a boar or standing in the ring at the fire, or whatever it's doing when the two walked into each
+		/// petting an animal or standing in the ring at the fire, or whatever it's doing when the two walked into each
 		/// other head-on (see GiveWayHeadOn) - out to the side of the other's way, to the side it's on already, onto
 		/// open ground FlameClear clear of any flames. Met head-on, it doesn't step aside while crossing a doorway, and
 		/// only to a spot in its room or in sight of it, never one past a wall that it would have to go round by a door

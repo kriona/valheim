@@ -5,7 +5,7 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The tools a village keeps for its vikings to cut trees, mine and plant with, and for its quests - AxesWanted axes,
+	/// The tools a village keeps for its vikings to chop trees, mine and plant with, and for its quests - AxesWanted axes,
 	/// the ones its vikings carry counted, from the Black Forest on PickaxesWanted pickaxes and an axe good enough for
 	/// fine wood, and a cultivator for a village with fields - crafted one at a time, the best the village has what it
 	/// takes for, and put away in its chests

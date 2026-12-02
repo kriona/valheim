@@ -488,7 +488,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Half the time, a training circle with a training dummy
 - Iron cooking stations, a cauldron with 4 extensions, and a cart
 - Keeps 4 pickaxes, an axe that cuts fine wood and a butcher knife
-- Cuts Yggdrasil shoots for the Yggdrasil wood its goal needs, with a black metal axe or Jotun Bane
+- Chops Yggdrasil shoots for the Yggdrasil wood its goal needs, with a black metal axe or Jotun Bane
 - Lit with wisp torches and a wisp fountain against the mist
 - A longship by the water
 - 10% chance a day of a wandering merchant (see [Events](#events))
@@ -676,18 +676,18 @@ A village goes on a quest only from the quest's biome on, by the village's biome
 
 | Biome from | Quests |
 | --- | --- |
-| Meadows | Hunt, forage, cut trees, sell treasure, trade for food at a village of the same biome, kill Eikthyr, find bees, hunt greylings for resin |
-| Black Forest | Mine copper and tin, raid burial chambers, hunt ghosts, hunt trolls, hunt greydwarfs for resin in place of greylings, raid greydwarf nests, buy a Dverger circlet, buy a strength belt, buy barrel hoops |
+| Meadows | Hunt, forage, chop trees, sell treasure, trade for food at a village of the same biome, kill Eikthyr, find bees, hunt greylings for resin |
+| Black Forest | Mine copper and tin, raid burial chambers, hunt ghosts, hunt trolls, hunt greydwarfs for resin in place of greylings, raid greydwarf nests, buy a Dverger circlet, buy a strength belt, buy barrel hoops, go for coins when short of them for something from Haldor |
 | Swamp | Raid sunken crypts, hunt leeches for their trophy |
 | Mountains | Mine silver, raid frost caves, hunt fenrings, hunt stone golems, hunt wolves for their fangs, buy wider pockets |
 | Plains | Hunt goblins, hunt lox for their trophy |
-| Mistlands | Cut Yggdrasil shoots for Yggdrasil wood, hunt seekers, hunt hares for scale hide, buy deeper pockets |
+| Mistlands | Chop Yggdrasil shoots for Yggdrasil wood, hunt seekers, hunt hares for scale hide, buy deeper pockets |
 | Ashlands | Raid putrid holes, hunt lava blobs |
 | Deep North | Hunt the jotnar, hunt eyeless ones, hunt moose for their trophy |
 
 ### Buying From Haldor
 
-Each at most once every 7 game days, but barrel hoops whenever destroyed barrels need them, as many as the village's coins and treasure will pay for - Haldor's own price, read from his list. One trip buys circlets and belts for every Viking who lacks them, circlets first, and hands them out at home, PC Vikings first, so an NPC Viking only gets one once every PC Viking has one. Pockets are sewn in at Haldor's, so every Viking they're bought for goes along, as many as the village can spare. Unlike you, they don't need to have beaten Moder for wider pockets or the Queen for deeper ones.
+Each at most once every 7 game days, but barrel hoops whenever destroyed barrels need them, as many as the village's coins and treasure will pay for - Haldor's own price, read from his list. When they don't pay for even one, the village goes for coins first, raiding and hunting for them until they do (see [Going for Coins](QUESTS.md#going-for-coins) in QUESTS.md). One trip buys circlets and belts for every Viking who lacks them, circlets first, and hands them out at home, PC Vikings first, so an NPC Viking only gets one once every PC Viking has one. Pockets are sewn in at Haldor's, so every Viking they're bought for goes along, as many as the village can spare. Unlike you, they don't need to have beaten Moder for wider pockets or the Queen for deeper ones.
 
 | Purchase | Biome from | Price | For a Viking with |
 | --- | --- | --- | --- |
@@ -695,4 +695,4 @@ Each at most once every 7 game days, but barrel hoops whenever destroyed barrels
 | Strength belt | Black Forest | 950 | No strength belt, for each one the chests hold no spare for |
 | Wider pockets | Mountains | 1000 | No pockets |
 | Deeper pockets | Mistlands | 2000 | Wider pockets only |
-| 3 barrel hoops | Black Forest | 100 | For the village, one for each destroyed barrel - going for coins first when it can't pay |
+| 3 barrel hoops | Black Forest | 100 | For the village, one for each destroyed barrel |

@@ -313,7 +313,7 @@ namespace VikingVillages
 			}
 			bool raining = VikingWeather.KeepsIndoors(transform.position);
 			VillageLife talker = FindPartner();
-			Character animal = ((raining || OtherDoing(PettingKey)) ? null : FindBoar());
+			Character animal = ((raining || OtherDoing(PettingKey)) ? null : FindPetAnimal());
 			float back = ((partner != null) ? GuardReturnWeight : 0f);
 			float talk = ((talker != null) ? TravelerTalkWeight : 0f);
 			float pet = ((animal != null) ? PetWeight : 0f);

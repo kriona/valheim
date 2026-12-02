@@ -102,13 +102,13 @@ namespace VikingVillages
 			{
 				return(work);
 			}
-			// In the rain it doesn't stroll about or pet the boars - it stands about out of the rain instead. The Swamp's
+			// In the rain it doesn't stroll about or pet the animals - it stands about out of the rain instead. The Swamp's
 			// own drizzle, which hardly lets up, doesn't keep it in
 			bool raining = VikingWeather.KeepsIndoors(transform.position);
 			// A merchant's party that has just come to the middle is greeted first (see FindVisitorToGreet)
 			VillageLife visitor = FindVisitorToGreet();
 			VillageLife partner = visitor ?? FindPartner();
-			Character boar = ((raining || OtherDoing(PettingKey)) ? null : FindBoar());
+			Character animal = ((raining || OtherDoing(PettingKey)) ? null : FindPetAnimal());
 			Container store = ((Time.time >= noWoodUntil && !OtherDoing(StockingKey)) ? FindStockChest() : null);
 			bool forage = (!OtherDoing(ForagingKey) && (FindHive() != null || FindForage(null, out Vector3 _) != null));
 			// A PC viking leaves stocking the chests with wood and foraging to an NPC viking with nothing better to do
@@ -130,7 +130,7 @@ namespace VikingVillages
 			bool party = (mayHunt && !Peaceful() && CanLeadParty(null));
 			bool hunt = (solo || party);
 			float talk = ((visitor != null) ? GreetTalkWeight : ((partner != null) ? TalkWeight : 0f));
-			float pet = ((boar != null) ? PetWeight : 0f);
+			float pet = ((animal != null) ? PetWeight : 0f);
 			float strong = (OutclassesVillage() ? StrongOutingBoost : 1f);
 			float stock = ((store != null) ? StockWeight * strong : 0f);
 			// While the chests hold too little food for the village to keep its foods up, getting more comes up far more often
@@ -159,7 +159,7 @@ namespace VikingVillages
 			roll -= talk;
 			if (roll < pet)
 			{
-				return(new PetJob(this, boar));
+				return(new PetJob(this, animal));
 			}
 			roll -= pet;
 			if (roll < stock)

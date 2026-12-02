@@ -441,7 +441,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether the viking is free to stop and answer an emote - in its free time, strolling, standing about,
-		/// petting a boar, talking, by the fire without needing its warmth, or answering another emote - and not keeping
+		/// petting an animal, talking, by the fire without needing its warmth, or answering another emote - and not keeping
 		/// watch
 		/// </summary>
 		/// <returns>True when it is</returns>

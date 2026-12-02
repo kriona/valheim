@@ -6,7 +6,7 @@ namespace VikingVillages
 	/// <summary>
 	/// Which trees give each kind of wood in each biome, read from the game's own vegetation - every tree it scatters
 	/// across the world, with what it and its logs drop (see QuestGame.TreePieces) and how many it puts in a zone - so a
-	/// quest cutting trees goes where they grow (see QuestTargets.TreeBiome) and cuts the trees that grow there (see
+	/// quest chopping trees goes where they grow (see QuestTargets.TreeBiome) and cuts the trees that grow there (see
 	/// TreeFor)
 	/// </summary>
 	internal static class TreeGrowth

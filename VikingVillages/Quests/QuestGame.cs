@@ -71,7 +71,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Gets the biome a quest is dangerous by - where it works: the biome a hunt or foraging works in, the trees'
-		/// biome for cutting trees, and the camp's biome of the trader treasure is sold to or something is bought from -
+		/// biome for chopping trees, and the camp's biome of the trader treasure is sold to or something is bought from -
 		/// Haldor's, in the Black Forest, whatever the quest buys - or for the rest, which go to a
 		/// place of their own biome, the hardest of the quest's and its item's easiest biomes
 		/// </summary>
@@ -191,7 +191,7 @@ namespace VikingVillages
 			float active = QuestRules.ActiveSeconds(record.Kind);
 			if (source.Tool != ToolKind.None && record.Item.Length > 0)
 			{
-				// Cutting trees stops in time to be home before night
+				// Chopping trees stops in time to be home before night
 				active += Gather(village, record, source, members, roomy, found, (byNight ? Mathf.Max(QuestRules.TreesLeastSeconds, work - active) : float.MaxValue));
 			}
 			int most = 0;
@@ -294,7 +294,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out the vikings mining or cutting for a quest's item - as much as they can carry home between them, or as
 		/// much as they get done in the time they have, each tool swinging until that's done or it wears out - and notes
-		/// each one's tool, its wear and its hits. Cutting trees brings back the rest of what the trees drop too (see
+		/// each one's tool, its wear and its hits. Chopping trees brings back the rest of what the trees drop too (see
 		/// AddTreeLoot)
 		/// </summary>
 		/// <param name="village">The village</param>
@@ -344,7 +344,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets the rock or tree a quest mines or cuts for its item - for cutting trees, the commonest tree growing in the
+		/// Gets the rock or tree a quest mines or cuts for its item - for chopping trees, the commonest tree growing in the
 		/// quest's biome that drops the item and that the quest's axes cut (see TreeGrowth.TreeFor), so what the trees
 		/// give besides it is theirs, like a fir's resin; otherwise, or when the game's trees aren't known, the one its
 		/// way of getting the item names

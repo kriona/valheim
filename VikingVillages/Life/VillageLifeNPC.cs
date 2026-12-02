@@ -14,7 +14,7 @@ namespace VikingVillages
 	internal partial class VillageLife
 	{
 		/// <summary>
-		/// On an NPC viking, until when it's free to take on a chore - standing about, strolling, petting a boar or
+		/// On an NPC viking, until when it's free to take on a chore - standing about, strolling, petting an animal or
 		/// talking at home by day - in world ticks, noted for the village's PC vikings on any client (see LeavesToNPC)
 		/// </summary>
 		private static readonly int FreeKey = "kriona.VikingVillages.vikingFree".GetStableHashCode();
@@ -105,7 +105,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Notes on an NPC viking whether it's free to take on a chore - by day, at home in its village and not wounded,
-		/// standing about, strolling, petting a boar, keeping a lookout or talking - renewed every FreeRenew seconds while it
+		/// standing about, strolling, petting an animal, keeping a lookout or talking - renewed every FreeRenew seconds while it
 		/// is, on its owner
 		/// </summary>
 		private void UpdateFree()

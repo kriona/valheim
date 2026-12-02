@@ -5,7 +5,7 @@ namespace VikingVillages.Tests
 {
 	/// <summary>
 	/// Tests the quests a village goes on for resin for its torches - hunting greylings in the Meadows and greydwarfs
-	/// from the Black Forest on, or cutting trees when it's low on wood too
+	/// from the Black Forest on, or chopping trees when it's low on wood too
 	/// </summary>
 	public class ResinQuestTests
 	{

@@ -318,7 +318,7 @@ namespace VikingVillages
 			{
 				partner = sittingPartner;
 			}
-			Character animal = ((raining || OtherDoing(PettingKey)) ? null : FindBoar());
+			Character animal = ((raining || OtherDoing(PettingKey)) ? null : FindPetAnimal());
 			bool dry = !VikingWeather.RainsOn(transform.position);
 			bool hasFire = village.GatherFires().Count > 0;
 			bool refresh = (dry && !body.Rest.IsRested() && Time.time >= restAgainAt && hasFire);

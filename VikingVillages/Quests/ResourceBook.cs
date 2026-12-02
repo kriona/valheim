@@ -551,7 +551,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Adds an item cutting trees brings back, which takes an axe that can cut the tree it comes from
+		/// Adds an item chopping trees brings back, which takes an axe that can cut the tree it comes from
 		/// </summary>
 		/// <param name="item">The item's prefab name</param>
 		/// <param name="biome">The easiest biome a village going for it can be</param>

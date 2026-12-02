@@ -431,7 +431,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// What the treasure in a village's chests has to be worth before it's taken to Haldor to sell, in coins, how many
-		/// game days apart the village buys each thing from him, how much wood a quest cutting trees is after, and how
+		/// game days apart the village buys each thing from him, how much wood a quest chopping trees is after, and how
 		/// much resin a quest for the village's torches is after (see ResinChoice)
 		/// </summary>
 		public const int SellAt = 100;
@@ -465,11 +465,12 @@ namespace VikingVillages
 		/// Picks a quest for a village once it has rested long enough since its last and no enemy is near - the first it
 		/// can go on and spare the vikings for, of hunting or foraging when its chests hold less than a food for each of
 		/// its vikings, the next step of its goal, hunting or foraging when its chests are low on food and it has found
-		/// none around it for a while or it's trapped, cutting trees when it's out of wood, going for resin when its
+		/// none around it for a while or it's trapped, chopping trees when it's out of wood, going for resin when its
 		/// torches need it (see ResinChoice), buying barrel hoops for its destroyed barrels or going for the coins to pay
-		/// for them (see HoopsChoice), selling its treasure to Haldor, and buying from him, each at most once a week, a Dverger circlet for a viking
-		/// still using torches, a strength belt for one without, or wider or deeper pockets for one without (see
-		/// PurchaseChoice) - setting out at once by day, or waiting for the morning
+		/// for them (see HoopsChoice), selling its treasure to Haldor, buying from him, each at most once a week, a
+		/// Dverger circlet for a viking still using torches, a strength belt for one without, or wider or deeper pockets
+		/// for one without (see GearChoice and PocketsChoice), and going for coins when it can't pay for one of those
+		/// (see ShortOfCoins) - setting out at once by day, or waiting for the morning
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
 		private static void Pick(Village village)
@@ -612,7 +613,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the quest for coins a village goes on when it's short of them for what it has to buy - the first of
+		/// Finds the quest for coins a village goes on when it's short of them for what it has to buy - barrel hoops (see
+		/// HoopsChoice), or a circlet, strength belt or pockets (see ShortOfCoins) - the first of
 		/// ResourceBook.CoinQuests, which bring the most coins home on average first, that it can go on and has the
 		/// vikings for, with a torch or circlet when the quest goes underground
 		/// </summary>
@@ -641,7 +643,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks the quest a village goes on for resin - cutting trees when it's low on wood too, as the trees it cuts
+		/// Picks the quest a village goes on for resin - chopping trees when it's low on wood too, as the trees it cuts
 		/// bring resin home with the wood, and otherwise hunting greydwarfs from the Black Forest on, or greylings in the
 		/// Meadows
 		/// </summary>
@@ -746,7 +748,33 @@ namespace VikingVillages
 					return(pockets);
 				}
 			}
+			if (ShortOfCoins(village, book, holdings))
+			{
+				return(CoinChoice(village, book, holdings));
+			}
 			return(null);
+		}
+
+		/// <summary>
+		/// Checks whether a village wants something from Haldor its coins and treasure don't pay for one of - a Dverger
+		/// circlet, strength belt, or wider or deeper pockets for a viking that lacks them (see Wanting), when no
+		/// wandering merchant in the village has it - so it goes for coins (see CoinChoice)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="book">Every way to get each item</param>
+		/// <param name="holdings">What the village has</param>
+		/// <returns>True when it's short of coins for one</returns>
+		private static bool ShortOfCoins(Village village, ResourceBook book, VillageHoldings holdings)
+		{
+			foreach (QuestKind kind in new[] { QuestKind.BuyCirclet, QuestKind.BuyBelt, QuestKind.BuyWiderPockets, QuestKind.BuyDeeperPockets })
+			{
+				bool unpaid = (holdings.Coins < PriceOf(book, kind));
+				if (unpaid && !VillageLife.MerchantStocks(village, ResourceBook.Bought(kind)) && Wanting(village, book, holdings, kind, false) > 0)
+				{
+					return(true);
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>
@@ -762,15 +790,16 @@ namespace VikingVillages
 		/// <summary>
 		/// Counts how many of something from Haldor a village wants (see ResourceBook.Bought) - one for each of its vikings
 		/// that lacks it (see Lacks), less the spare strength belts its chests hold, when the village's biome is the
-		/// quest's or harder, it has the coins and treasure to pay for one, and it hasn't bought it in the last BuyDays
-		/// days
+		/// quest's or harder, it has the coins and treasure to pay for one, unless that's left out, and it hasn't bought
+		/// it in the last BuyDays days
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="book">Every way to get each item</param>
 		/// <param name="holdings">What the village has</param>
 		/// <param name="kind">The quest that buys it</param>
+		/// <param name="paying">Whether the coins and treasure have to pay for one</param>
 		/// <returns>How many it wants, or 0 when it shouldn't buy any</returns>
-		private static int Wanting(Village village, ResourceBook book, VillageHoldings holdings, QuestKind kind)
+		private static int Wanting(Village village, ResourceBook book, VillageHoldings holdings, QuestKind kind, bool paying = true)
 		{
 			long last = village.Zdo.GetLong(LastBoughtKey(kind), 0L);
 			if (last > 0L && NetTime.Now() < last + NetTime.Ticks(EnvMan.instance.m_dayLengthSec * BuyDays))
@@ -778,7 +807,7 @@ namespace VikingVillages
 				return(0);
 			}
 			string item = ResourceBook.BoughtItem(kind);
-			if (Possible(book, holdings, kind, (item ?? ""), 1) == null)
+			if (Possible(book, holdings, kind, (item ?? ""), 1, paying) == null)
 			{
 				return(0);
 			}
@@ -921,19 +950,20 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a village can go on a quest - its biome isn't easier than the quest's or the item's, it has the
-		/// stations the quest takes, and the coins it costs (see ResourceBook.AddQuests)
+		/// stations the quest takes, and the coins it costs, unless that's left out (see ResourceBook.AddQuests)
 		/// </summary>
 		/// <param name="book">Every way to get each item</param>
 		/// <param name="holdings">What the village has</param>
 		/// <param name="kind">The quest</param>
 		/// <param name="item">What it's for, or ""</param>
 		/// <param name="amount">How many</param>
+		/// <param name="paying">Whether the village has to have the coins it costs</param>
 		/// <returns>The quest, or null when the village can't go on it</returns>
-		private static Choice Possible(ResourceBook book, VillageHoldings holdings, QuestKind kind, string item, int amount)
+		private static Choice Possible(ResourceBook book, VillageHoldings holdings, QuestKind kind, string item, int amount, bool paying = true)
 		{
 			QuestRule rule = book.RuleOf(kind);
 			ResourceSource source = QuestGame.SourceFor(book, kind, item);
-			if (rule == null || holdings.Biome < Mathf.Max(rule.MinBiome, source.MinBiome) || holdings.Coins < rule.Coins)
+			if (rule == null || holdings.Biome < Mathf.Max(rule.MinBiome, source.MinBiome) || (paying && holdings.Coins < rule.Coins))
 			{
 				return(null);
 			}

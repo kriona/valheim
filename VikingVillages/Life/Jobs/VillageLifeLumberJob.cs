@@ -74,20 +74,20 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// How long a viking with no axe leaves cutting trees to a fellow with one before it takes the job on itself, in
+		/// How long a viking with no axe leaves chopping trees to a fellow with one before it takes the job on itself, in
 		/// seconds
 		/// </summary>
 		private const float LumberHandOffWait = 30f;
 
 		/// <summary>
-		/// When each village, by its generator's ZDO, started waiting for a viking with an axe to cut its trees, in
+		/// When each village, by its generator's ZDO, started waiting for a viking with an axe to chop its trees, in
 		/// Time.time seconds
 		/// </summary>
 		private static readonly Dictionary<ZDOID, float> lumberHandOffSince = new Dictionary<ZDOID, float>();
 
 		/// <summary>
-		/// Finds a fellow of the viking's village on this client with an axe of its own who's free to cut trees - not
-		/// fighting, not badly hurt, and only standing about, strolling, talking or petting a boar
+		/// Finds a fellow of the viking's village on this client with an axe of its own who's free to chop trees - not
+		/// fighting, not badly hurt, and only standing about, strolling, talking or petting an animal
 		/// </summary>
 		/// <returns>The fellow, or null when there's none</returns>
 		private VillageLife FreeAxeHolder()
@@ -108,7 +108,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Leaves cutting trees to a fellow with an axe - stopping what it's idly doing, so it looks for work and finds
+		/// Leaves chopping trees to a fellow with an axe - stopping what it's idly doing, so it looks for work and finds
 		/// the job, knowing the village is out of wood - until the village has waited LumberHandOffWait seconds for one
 		/// </summary>
 		/// <param name="holder">The fellow</param>
@@ -127,7 +127,7 @@ namespace VikingVillages
 				return(false);
 			}
 			holder.noWoodUntil = Mathf.Max(holder.noWoodUntil, noWoodUntil);
-			holder.Interrupt("cutting trees handed to it");
+			holder.Interrupt("chopping trees handed to it");
 			return(true);
 		}
 
@@ -272,7 +272,7 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Notes that the viking is cutting trees, so no other viking of the village starts to
+			/// Notes that the viking is chopping trees, so no other viking of the village starts to
 			/// </summary>
 			public override void Begin()
 			{
@@ -467,7 +467,7 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Lets go of the tree, puts the axe away - carrying one it took from a chest or crafted back to a chest - and
-			/// notes it's no longer cutting trees, and that there may be wood lying about again, so the work that needs it
+			/// notes it's no longer chopping trees, and that there may be wood lying about again, so the work that needs it
 			/// looks for it
 			/// </summary>
 			public override void End()

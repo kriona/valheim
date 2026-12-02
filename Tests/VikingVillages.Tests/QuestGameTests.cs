@@ -1,7 +1,7 @@
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests how many trees a quest cutting trees fells for the wood it cuts, which its other loot is rolled for
+	/// Tests how many trees a quest chopping trees fells for the wood it cuts, which its other loot is rolled for
 	/// </summary>
 	public class QuestGameTests
 	{

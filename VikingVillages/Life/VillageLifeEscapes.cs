@@ -10,7 +10,7 @@ namespace VikingVillages
 	{
 		/// <summary>
 		/// Gets the viking out of a pen it finds itself in with no danger near and nothing to do there - not foraging
-		/// or petting a boar - by walking for the village's rally point, which jumps the fence when there's no way out,
+		/// or petting an animal - by walking for the village's rally point, which jumps the fence when there's no way out,
 		/// until it's there, gives up, or is no longer in a pen (see Penned), which it checks every PenCheckInterval
 		/// seconds since it looks for a whole path
 		/// </summary>

@@ -111,7 +111,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// How foraging goes - the fewest and most plants each forager picks and how long each takes, in seconds - and the
-		/// least time cutting trees is worth going for, past finding them, in seconds
+		/// least time chopping trees is worth going for, past finding them, in seconds
 		/// </summary>
 		public const int ForagePicksLeast = 4;
 		public const int ForagePicksMost = 12;
@@ -129,7 +129,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a quest is always home before night - hunting, foraging and cutting trees, the everyday quests
+		/// Checks whether a quest is always home before night - hunting, foraging and chopping trees, the everyday quests
 		/// near home, which do as much as the daylight left allows
 		/// </summary>
 		/// <param name="kind">The quest</param>
@@ -214,7 +214,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// How long the work of each quest takes once the vikings are there, the way a player would take, in seconds -
-		/// mining and cutting trees are worked out from what the vikings can carry and their tools instead (see
+		/// mining and chopping trees are worked out from what the vikings can carry and their tools instead (see
 		/// QuestSim.Gather), this being what's left for finding the ore or trees
 		/// </summary>
 		private static readonly Dictionary<QuestKind, float> ActiveTimes = new Dictionary<QuestKind, float>
@@ -263,7 +263,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a quest is worth the village talking about - any but hunting, foraging or cutting trees, which
+		/// Checks whether a quest is worth the village talking about - any but hunting, foraging or chopping trees, which
 		/// are too ordinary
 		/// </summary>
 		/// <param name="kind">The quest</param>

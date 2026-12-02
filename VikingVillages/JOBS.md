@@ -54,7 +54,7 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Take down a sitting log](#take-down-a-sitting-log) | Day 18 | Take down the logs by an old fire for their wood | First |
 | [Look after the cart](#look-after-the-cart) | Day 19 | Unload, take down, fetch back or build the village's cart | First |
 | [Build more chests](#build-more-chests) | Day 20 | Build a chest when the chests run low on room | First |
-| [Cut trees](#cut-trees) | Day 21 | Fell brush trees when the village is out of wood | No |
+| [Chop trees](#chop-trees) | Day 21 | Fell brush trees when the village is out of wood | No |
 | [Rebuild the village](#rebuild-the-village) | Day 22 - a pen's fence ahead of putting away loot | Build back destroyed pieces | First |
 | [Stack the fire](#stack-the-fire) | Day 23 | Put wood on the fire | First |
 | [Fuel the lights](#fuel-the-lights) | Day 24 | Put resin in the village's torches as they burn down | First |
@@ -74,7 +74,7 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Feed the hens](#feed-the-hens) | Day 38 | Put down feed for the village's hungry hens, so they lay eggs | First |
 | [Build a beehive](#build-a-beehive) | Day 39 | Build a hive with a queen bee | First |
 | [Talk](#talk) | Day, weight 25 | Chat with another Viking | Yes |
-| [Pet a boar](#pet-a-boar) | Day, weight 10 | Pet one of the village's livestock | Yes |
+| [Pet animals](#pet-animals) | Day, weight 10 | Pet one of the village's livestock | Yes |
 | [Stock the chests with wood](#stock-the-chests-with-wood) | Day, weight 15 | Gather wood from the ground into the chests | First |
 | [Forage](#forage) | Day, weight 15, or 60 short of food | Pick honey, berries, mushrooms and flint | First |
 | [Hunt](#hunt) | Day, weight 15, or 60 short of food | Hunt prey near the village, from the Plains on in parties | No |
@@ -102,12 +102,12 @@ On top of all of this come the things they do [whatever their job](#whatever-the
 They look again while they're at a job:
 
 - Every 2 seconds, for a body of the village's to [mourn](#mourn-the-dead)
-- Every 5 seconds, by day, a Viking standing about, strolling, petting a boar or keeping a lookout looks for work, and drops what they're doing for it - a Viking talking isn't pulled away for work. By day, one standing about, strolling, petting, keeping a lookout or picking up loot also drops it to take done food off a cooking station before it burns
+- Every 5 seconds, by day, a Viking standing about, strolling, petting an animal or keeping a lookout looks for work, and drops what they're doing for it - a Viking talking isn't pulled away for work. By day, one standing about, strolling, petting, keeping a lookout or picking up loot also drops it to take done food off a cooking station before it burns
 - Every 5 seconds, by day, a Viking who's freezing at any job but eating, resting, keeping watch or lightening their load drops it to [keep warm](#keep-warm)
 - Every 5 seconds, for loot after a fight - see [Pick up kill loot](#pick-up-kill-loot) and [Pick up loot](#pick-up-loot)
 - Every 5 seconds at dusk, a Viking gathered at the fire looks for someone to [teach a forsaken power](#teach-a-forsaken-power)
 
-Dusk ends most of the day's work: hunting, foraging, tending the fields, feeding the hens, stocking wood, picking up loot (but not after a fight), cutting trees, crafting weapons and gear, upgrading, smelting, silver-lining, making paths and building beehives stop as dusk comes. Repairing, rebuilding, stacking the fire, cooking, crafting arrows and talking are finished first.
+Dusk ends most of the day's work: hunting, foraging, tending the fields, feeding the hens, stocking wood, picking up loot (but not after a fight), chopping trees, crafting weapons and gear, upgrading, smelting, silver-lining, making paths and building beehives stop as dusk comes. Repairing, rebuilding, stacking the fire, cooking, crafting arrows and talking are finished first.
 
 ### A Few at Once
 
@@ -119,8 +119,8 @@ Some jobs only a few Vikings of a village do at once, counted across every playe
 | Forage | 1 for every 4 Vikings, or part of 4 |
 | Tend the fields | 1 for every 4 Vikings, or part of 4 |
 | Hunt | 1 for every 5 Vikings, or part of 5 - a hunting party's members aside, who are never NPC Vikings |
-| Pet a boar | 1 for every 6 Vikings, or part of 6 |
-| Build a beehive, make paths, feed the hens, cut trees, train | 1 |
+| Pet animals | 1 for every 6 Vikings, or part of 6 |
+| Build a beehive, make paths, feed the hens, chop trees, train | 1 |
 | Smelt, grind and spin, fuel the oven | 1 between them |
 | Craft a second weapon, craft better gear, craft for the goal, stock tools | 1 between them |
 | Upgrade gear, line a weapon with silver | 1 between them |
@@ -154,7 +154,7 @@ A Viking who finds no wood skips work that takes it for 60 seconds, unless they 
 
 Something a Viking can't get to - a chest, an item, a tree, prey, a cooking station - they leave alone for 60 seconds, and a piece to repair or clear snow off for 5 minutes - for that work alone, so a chest they couldn't get to to repair is still one they eat from, store in and take from. Once 3 tries by at least 2 Vikings have failed within 10 minutes, every Viking leaves it alone for 30 minutes, then an hour, and so on up to 2 hours each time it happens again, and a Viking whose own 3 tries have failed within 10 minutes leaves it alone the same way, whether or not anyone else tried. Neither counts a chest, a cooking station, or a try by a Viking stranded off the ground they walk on - up on a roof, say - who only leaves it alone for the 60 seconds.
 
-A Viking who walks for 10 seconds without getting half a meter nearer gives up on where they were going - moving a meter counts as getting somewhere, since the way can lead away first, but one pacing back and forth for 30 seconds without getting half a meter nearer or going 4 meters from where they were gives up too. After 3 seconds held up, they open or close a door beside them, or jump a low obstacle like a pen's fence, up to 3 times - one going into a pen with a gate goes in through it, opening and closing it like a house's door, and one going into a pen with no way in walks first to a side of its fence low enough to jump and jumps from there, choosing one they could jump back out over when there is one, and one shut in a pen who can't jump the way they're going goes over the lowest side around them that leads out, climbing it at once when it's too high to jump and no more than 2.5 meters above their feet, and otherwise climbing over on their 4th jump out, however far apart the jumps come - and after 1 second, they ask Vikings standing about, strolling, talking, petting a boar or standing at the fire within 2.5 meters ahead of them to step 2 meters aside.
+A Viking who walks for 10 seconds without getting half a meter nearer gives up on where they were going - moving a meter counts as getting somewhere, since the way can lead away first, but one pacing back and forth for 30 seconds without getting half a meter nearer or going 4 meters from where they were gives up too. After 3 seconds held up, they open or close a door beside them, or jump a low obstacle like a pen's fence, up to 3 times - one going into a pen with a gate goes in through it, opening and closing it like a house's door, and one going into a pen with no way in walks first to a side of its fence low enough to jump and jumps from there, choosing one they could jump back out over when there is one, and one shut in a pen who can't jump the way they're going goes over the lowest side around them that leads out, climbing it at once when it's too high to jump and no more than 2.5 meters above their feet, and otherwise climbing over on their 4th jump out, however far apart the jumps come - and after 1 second, they ask Vikings standing about, strolling, talking, petting an animal or standing at the fire within 2.5 meters ahead of them to step 2 meters aside.
 
 A ward keeps the Vikings from repairing, rebuilding, clearing snow and taking down logs inside it, the same as it keeps out players it doesn't permit.
 
@@ -253,7 +253,7 @@ Out of a fight - with no enemy as their target, not waiting for the dead, not ai
 
 ### Get Out of a Pen
 
-With no danger near, checked every 2 seconds, a Viking in a pen leaves it for the rally point, jumping the fence when there's no other way out - unless they're in it to forage, pet a boar, pick up loot or wood, stack a fire, slaughter, or repair a piece they can only reach from inside it. In the village, a pen is anywhere open to the sky with no way to the village's open ground, so a big pen's far side counts as well as a small one, and they keep heading out until they're at the rally point, give up, or have a way there, checked every 2 seconds.
+With no danger near, checked every 2 seconds, a Viking in a pen leaves it for the rally point, jumping the fence when there's no other way out - unless they're in it to forage, pet an animal, pick up loot or wood, stack a fire, slaughter, or repair a piece they can only reach from inside it. In the village, a pen is anywhere open to the sky with no way to the village's open ground, so a big pen's far side counts as well as a small one, and they keep heading out until they're at the rally point, give up, or have a way there, checked every 2 seconds.
 
 ### Get Out of the Water
 
@@ -425,7 +425,7 @@ An item that's come to rest within 10 meters past the village's edge - and lain 
 
 When they can't get any nearer to an item they're after - up on a roof, behind a fence or tucked in a corner - and it's within 2 meters of them, they pull it in the way your autopickup does and take it once it reaches them. One further off they leave alone for a while and try the next.
 
-For 2 minutes after a fight, picking up loot also comes before standing about, strolling, petting a boar, talking, gathering at the fire and resting for the night - and before repairing, rebuilding, stacking the fire, stocking wood, crafting arrows and repairing gear, which the Viking drops for it - going on through dusk and night. Not for a Viking below three quarters of their health or keeping watch.
+For 2 minutes after a fight, picking up loot also comes before standing about, strolling, petting an animal, talking, gathering at the fire and resting for the night - and before repairing, rebuilding, stacking the fire, stocking wood, crafting arrows and repairing gear, which the Viking drops for it - going on through dusk and night. Not for a Viking below three quarters of their health or keeping watch.
 
 Whatever their job, a Viking also grabs loot they go by - within 2 meters of them, the reach of your own autopickup, lying within 10 meters past the village's edge, that they'd pick up and have room for and no other Viking is after - looking every half second. It goes in their pack at once, and they put it away later, the way they put away any loot they carry. Not while there's danger near, they're seated, in bed or swimming, or they're lightening their load.
 
@@ -540,12 +540,12 @@ Building, fetching and taking one down end at dusk, and a fight unhooks the cart
 
 For 10 minutes after a lot comes into the village at once - Vikings coming home from a quest, travelers arriving, or a cart being emptied - one Viking at a time looks every 15 seconds at the village's own chests, every chest the Vikings use (see [Chests](#chests)), yours included. When they have fewer than 4 free slots between them, they build a wood chest - gathering its 10 wood like any piece's, then putting it up with one swing - in a house of the village's core holding fewer than 4 chests, the two it was furnished with and two more: against a wall as near one of its chests as fits, within 4 meters, or in a house with none, as near its middle, keeping the way from a door to every bed and piece clear, the way the house was furnished, houses holding a chest first and then the nearest. The chest is one of the village's own pieces, which they build back like the rest. With no room in any house, they don't look again until more comes in. It ends at dusk.
 
-### Cut Trees
+### Chop Trees
 
-When the village needs wood badly - an archer of the village down to fewer than 20 arrows, or its workbench or forge needing building back - and the Viking found no wood lately, carries none and the chests have none, one Viking at a time cuts up to 4 brush trees: small trees that drop their wood when they fall, within 60 meters past the village's edge, the nearest first. Not while below three quarters of their health.
+When the village needs wood badly - an archer of the village down to fewer than 20 arrows, or its workbench or forge needing building back - and the Viking found no wood lately, carries none and the chests have none, one Viking at a time chops down up to 4 brush trees: small trees that drop their wood when they fall, within 60 meters past the village's edge, the nearest first. Not while below three quarters of their health.
 
 1. They use their own axe, or take one from a chest
-2. With none, they leave it to a Viking with an axe who's standing about, strolling, talking or petting a boar, who stops to take it on - waiting for up to 30 seconds
+2. With none, they leave it to a Viking with an axe who's standing about, strolling, talking or petting an animal, who stops to take it on - waiting for up to 30 seconds
 3. With no one to take it, they craft a stone axe, punching the trees for its wood when there's none - with a punch doing 4 chopping damage - and try crafting it again after each tree falls
 
 They swing every 1.2 seconds, raising their woodcutting skill, leaving a tree for a minute after 20 swings or 50 punches. The wood lies where the trees fell for the work that needs it to gather, and an axe they borrowed or crafted goes back in a chest.
@@ -668,7 +668,7 @@ With no work, a Viking picks one of these at random, by weight among those they 
 | Job | Weight | When |
 | --- | --- | --- |
 | Talk | 25 | Another Viking of the village within 30 meters is strolling or standing about |
-| Pet a boar | 10 | The village has livestock, it isn't raining, and fewer are petting than one for every 6 Vikings |
+| Pet animals | 10 | The village has livestock, it isn't raining, and fewer are petting than one for every 6 Vikings |
 | Stock the chests with wood | 15 | A chest has room for wood, they've found wood in the last minute, and fewer are stocking than one for every 4 Vikings |
 | Forage | 15, or 60 while the chests hold fewer than three foods for each Viking | A beehive has honey, or there's something to forage, and fewer are foraging than one for every 4 Vikings |
 | Get rested again | 15 | Not rested, before 0.6 of the day, no rain at all, and the village has a gathering fire |
@@ -691,7 +691,7 @@ Each village has one joker, picked at random from its Vikings by the client runn
 
 In the rain, they look for one standing under a roof first, or else take the other inside their own house to talk, clear of its doors, with 30 seconds to get there. With no house, they don't talk in the rain.
 
-### Pet a Boar
+### Pet Animals
 
 One of the village's livestock - the animals of its farm's pens, so a village you started has none - picked at random inside the village, or an animal a traveling Viking brought, or left to the village, in it or within 25 meters past its edge (see [EVENTS.md](EVENTS.md#their-animals)). They walk to it, jumping into its pen, reach out, and stand facing it for 2.5 seconds as the hearts show.
 
@@ -788,7 +788,7 @@ One in every five of a village's Vikings is an NPC Viking, a peaceful villager w
 
 ### Leaving Chores to NPC Vikings
 
-The village's chores - picking up loot, trading with a wandering merchant, cooking and cauldron meals, making paths, repairing, clearing snow, rebuilding and stacking the fire and the village, taking down sitting logs, the cart, more chests, fueling and filling smelters and crafting for the village's goal, grinding, spinning and fueling the oven, stocking tools, tending the fields, feeding the hens, building beehives, stocking the chests with wood, foraging and slaughtering livestock - are done by NPC Vikings first. An NPC Viking is free for one by day while they're at home in the village and not wounded, standing about, strolling, petting a boar or talking, noted on them every 5 seconds, so it holds on any client. A PC Viking who finds a chore while one of the village's NPC Vikings is free leaves it - letting go of what they claimed - and does the next thing they would. Free NPC Vikings look for work every 5 seconds, so they take it on.
+The village's chores - picking up loot, trading with a wandering merchant, cooking and cauldron meals, making paths, repairing, clearing snow, rebuilding and stacking the fire and the village, taking down sitting logs, the cart, more chests, fueling and filling smelters and crafting for the village's goal, grinding, spinning and fueling the oven, stocking tools, tending the fields, feeding the hens, building beehives, stocking the chests with wood, foraging and slaughtering livestock - are done by NPC Vikings first. An NPC Viking is free for one by day while they're at home in the village and not wounded, standing about, strolling, petting an animal or talking, noted on them every 5 seconds, so it holds on any client. A PC Viking who finds a chore while one of the village's NPC Vikings is free leaves it - letting go of what they claimed - and does the next thing they would. Free NPC Vikings look for work every 5 seconds, so they take it on.
 
 A PC Viking leaves a chore for up to 15 seconds from when they first found it waiting, then takes it on themselves, so a chore no NPC Viking can get to still gets done. A chore that went unseen for 10 seconds starts its wait over. Loot a PC Viking already carries they put away themselves.
 
