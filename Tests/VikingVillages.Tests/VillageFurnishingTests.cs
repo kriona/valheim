@@ -593,6 +593,24 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that every biome a village can be in has a starter axe of its starter pickaxe's tier - a stone axe in the
+		/// Meadows, which has none
+		/// </summary>
+		[Fact]
+		public void EveryBiomeHasAStarterAxeOfItsPickaxesTier()
+		{
+			string[] axes = { "AxeStone", "AxeFlint", "AxeBronze", "AxeIron", "AxeBlackMetal" };
+			string[] pickaxes = { null, "PickaxeAntler", "PickaxeBronze", "PickaxeIron", "PickaxeBlackMetal" };
+			Assert.Equal(Kriona.Vikings.VikingGear.Biomes.Length, VillageFurnishing.StarterAxes.Length);
+			for (int i = 0; i < VillageFurnishing.StarterAxes.Length; i++)
+			{
+				string axe = VillageFurnishing.StarterAxes[i];
+				Assert.Contains(axe, axes);
+				Assert.Equal(System.Array.IndexOf(pickaxes, VillageFurnishing.StarterPickaxes[i]), System.Array.IndexOf(axes, axe));
+			}
+		}
+
+		/// <summary>
 		/// Checks that the grid is drawn a row a line, its last row first - pieces by their marks, blocked and taken
 		/// cells, the way in, free cells as stood on, reached across or not reached from the way in, and kept clear
 		/// cells as reached or not

@@ -380,6 +380,32 @@ namespace VikingVillages
 		internal const int StarterPickaxeCount = 2;
 
 		/// <summary>
+		/// The axe a newly furnished village's chests start out with, by the index of the village's biome (see VikingGear)
+		/// - of the same tier as its StarterPickaxes, or a stone axe in the Meadows, which has no pickaxe - as many as the
+		/// village keeps (see VillageLife.AxesWanted), so it has axes to chop trees and go on quests for wood with before
+		/// it has any wood to craft them
+		/// </summary>
+		internal static readonly string[] StarterAxes =
+		{
+			// Meadows
+			"AxeStone",
+			// Black Forest
+			"AxeFlint",
+			// Swamp
+			"AxeBronze",
+			// Mountains
+			"AxeIron",
+			// Plains
+			"AxeIron",
+			// Mistlands
+			"AxeBlackMetal",
+			// Ashlands
+			"AxeBlackMetal",
+			// Deep North
+			"AxeBlackMetal"
+		};
+
+		/// <summary>
 		/// How many of what each of its crops is planted with a newly furnished village with fields starts out with
 		/// </summary>
 		internal const int StarterSeeds = 10;
@@ -416,7 +442,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Puts a full stack of each of Stock, StarterFood of each of its biome's StarterFoods, StarterPickaxeCount of
-		/// its biome's StarterPickaxes when it has one, a butcher knife when it keeps one (see
+		/// its biome's StarterPickaxes when it has one, VillageLife.AxesWanted of its biome's StarterAxes, a butcher
+		/// knife when it keeps one (see
 		/// VillageLife.KeepsButcherKnife), and for a village with fields a cultivator and StarterSeeds of what each of its
 		/// crops is planted with, each stack in one of a village's own chests, picked at random among those with
 		/// room - the chests it was furnished or built with, not ones a player built or the game's treasure chests. The
@@ -455,11 +482,16 @@ namespace VikingVillages
 			{
 				stock.Add(new KeyValuePair<string, int>(name, StarterFood));
 			}
-			// A pickaxe doesn't stack, so each is a stack of one
+			// A pickaxe or axe doesn't stack, so each is a stack of one
 			string pickaxe = StarterPickaxes[Mathf.Clamp(biome, 0, StarterPickaxes.Length - 1)];
 			for (int i = 0; pickaxe != null && i < StarterPickaxeCount; i++)
 			{
 				stock.Add(new KeyValuePair<string, int>(pickaxe, 1));
+			}
+			string axe = StarterAxes[Mathf.Clamp(biome, 0, StarterAxes.Length - 1)];
+			for (int i = 0; i < VillageLife.AxesWanted; i++)
+			{
+				stock.Add(new KeyValuePair<string, int>(axe, 1));
 			}
 			if (VillageLife.KeepsButcherKnife(biome))
 			{

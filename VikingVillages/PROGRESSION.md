@@ -407,7 +407,7 @@ What a village of each biome is built and stocked with. Every village has a work
 ### Meadows Village
 
 - A level 2 workbench and a level 1 forge
-- Starts with 10 cooked boar meat and 10 raspberries, and no pickaxes
+- Starts with 10 cooked boar meat, 10 raspberries and 3 stone axes, and no pickaxes
 - No fields
 - Keeps boars in a roundpole pen, and deer in another while the `UntameableLivestock` setting is on
 - Wooden cooking stations, no cauldron and no cart
@@ -419,7 +419,7 @@ What a village of each biome is built and stocked with. Every village has a work
 ### Black Forest Village
 
 - A level 3 workbench and a level 1 forge
-- Starts with 10 cooked deer meat, 10 blueberries and 2 antler pickaxes
+- Starts with 10 cooked deer meat, 10 blueberries, 2 antler pickaxes and 3 flint axes
 - Grows carrots in a stone-fenced field, starting with a cultivator, 10 carrot seeds and 10 carrots
 - Keeps boars in a roundpole pen, having no animals of its own
 - Barrels outside its houses, holding its wood, stone and resin
@@ -433,7 +433,7 @@ What a village of each biome is built and stocked with. Every village has a work
 ### Swamp Village
 
 - A level 3 workbench and a level 2 forge
-- Starts with 10 deer stew, 10 cooked fish and 2 bronze pickaxes
+- Starts with 10 deer stew, 10 cooked fish, 2 bronze pickaxes and 3 bronze axes
 - Grows turnips in stone-fenced fields, and the carrots its meals need, starting with a cultivator and 10 of what each is planted with
 - Keeps boars in a roundpole pen, having no animals of its own
 - No woodpiles on its farm, leaving the room to its fields and pens
@@ -449,7 +449,7 @@ What a village of each biome is built and stocked with. Every village has a work
 ### Mountains Village
 
 - A level 3 workbench and a level 3 forge
-- Starts with 10 sausages, 10 onion soup, 2 iron pickaxes and a butcher knife
+- Starts with 10 sausages, 10 onion soup, 2 iron pickaxes, 3 iron axes and a butcher knife
 - Grows onions in stone-fenced fields, and the easier biomes' crops its meals need, starting with a cultivator and 10 of what each is planted with
 - Keeps wolves in a roundpole pen, and the easier biomes' animals its meals need
 - No woodpiles on its farm, leaving the room to its fields and pens
@@ -464,7 +464,7 @@ What a village of each biome is built and stocked with. Every village has a work
 ### Plains Village
 
 - A level 3 workbench and a level 4 forge, and a windmill on a stone base, a food preparation table, an oven and a spinning wheel, which every village has from here on
-- Starts with 10 cooked lox meat, 10 bread, 2 iron pickaxes and a butcher knife
+- Starts with 10 cooked lox meat, 10 bread, 2 iron pickaxes, 3 iron axes and a butcher knife
 - Grows barley and flax in stone-fenced fields, and the easier biomes' crops its meals need, starting with a cultivator and 10 of what each is planted with
 - Keeps lox in a big pen walled in with stone two meters high and hens in a roundpole pen, and the easier biomes' animals its meals need
 - No woodpiles on its farm, leaving the room to its fields and pens
@@ -480,7 +480,7 @@ What a village of each biome is built and stocked with. Every village has a work
 ### Mistlands Village
 
 - A level 3 workbench and a level 4 forge
-- Starts with 10 cooked hare meat, 10 cooked bug meat, 2 black metal pickaxes and a butcher knife
+- Starts with 10 cooked hare meat, 10 cooked bug meat, 2 black metal pickaxes, 3 black metal axes and a butcher knife
 - Grows jotun puffs and magecaps in stone-fenced fields, and the easier biomes' crops its meals need, starting with a cultivator and 10 of what each is planted with
 - Keeps hens in a roundpole pen, for their eggs and meat, hares in another while the `UntameableLivestock` setting is on, and the easier biomes' animals its meals need
 - No woodpiles on its farm, leaving the room to its fields and pens
@@ -496,7 +496,7 @@ What a village of each biome is built and stocked with. Every village has a work
 ### Ashlands Village
 
 - A level 3 workbench, a level 4 forge, and any black forge or galdr table its houses came with upgraded to level 4 and level 2
-- Starts with 10 cooked Asksvin meat, 10 cooked volture meat, 2 black metal pickaxes and a butcher knife
+- Starts with 10 cooked Asksvin meat, 10 cooked volture meat, 2 black metal pickaxes, 3 black metal axes and a butcher knife
 - Grows vineberries on a stone-fenced field, and the easier biomes' crops its meals need, starting with a cultivator and 10 of what each is planted with
 - Keeps Asksvin in a big stone-fenced pen and hens in a roundpole pen, and the easier biomes' animals its meals need - its fields and pens closed with iron gates rather than roundpole ones
 - No woodpiles on its farm, leaving the room to its fields and pens
@@ -513,7 +513,7 @@ What a village of each biome is built and stocked with. Every village has a work
 ### Deep North Village
 
 - A level 3 workbench, a level 4 forge, and any black forge or galdr table its houses came with upgraded to level 4
-- Starts with 10 cooked moose meat, 10 cooked seal blubber, 2 black metal pickaxes and a butcher knife
+- Starts with 10 cooked moose meat, 10 cooked seal blubber, 2 black metal pickaxes, 3 black metal axes and a butcher knife
 - Grows kale, oats and poteitr in stone-fenced fields, and the easier biomes' crops its meals need, starting with a cultivator and 10 of what each is planted with
 - Keeps moose in a big roundpole pen and hens in a roundpole pen, seals in a pen by the water while the `UntameableLivestock` setting is on, and the easier biomes' animals its meals need
 - No woodpiles on its farm, leaving the room to its fields and pens
@@ -549,18 +549,18 @@ From the Plains on, a village also gets a windmill on a stone base, out on its g
 
 ### Starter Food and Pickaxes
 
-The village's chests start with 10 each of two foods and 2 pickaxes, and from the Mountains on the butcher knife the village keeps (see [Tools and Cart](#tools-and-cart)).
+The village's chests start with 10 each of two foods, 2 pickaxes, the 3 axes the village keeps, of the same tier as its pickaxes, and from the Mountains on the butcher knife the village keeps (see [Tools and Cart](#tools-and-cart)).
 
-| Biome | Foods | Pickaxes | Butcher knife |
-| --- | --- | --- | --- |
-| Meadows | Cooked boar meat, raspberries | None | No |
-| Black Forest | Cooked deer meat, blueberries | Antler | No |
-| Swamp | Deer stew, cooked fish | Bronze | No |
-| Mountains | Sausages, onion soup | Iron | Yes |
-| Plains | Cooked lox meat, bread | Iron | Yes |
-| Mistlands | Cooked hare meat, cooked bug meat | Black metal | Yes |
-| Ashlands | Cooked Asksvin meat, cooked volture meat | Black metal | Yes |
-| Deep North | Cooked moose meat, cooked seal blubber | Black metal | Yes |
+| Biome | Foods | Pickaxes | Axes | Butcher knife |
+| --- | --- | --- | --- | --- |
+| Meadows | Cooked boar meat, raspberries | None | Stone | No |
+| Black Forest | Cooked deer meat, blueberries | Antler | Flint | No |
+| Swamp | Deer stew, cooked fish | Bronze | Bronze | No |
+| Mountains | Sausages, onion soup | Iron | Iron | Yes |
+| Plains | Cooked lox meat, bread | Iron | Iron | Yes |
+| Mistlands | Cooked hare meat, cooked bug meat | Black metal | Black metal | Yes |
+| Ashlands | Cooked Asksvin meat, cooked volture meat | Black metal | Black metal | Yes |
+| Deep North | Cooked moose meat, cooked seal blubber | Black metal | Black metal | Yes |
 
 ### Cooking
 
