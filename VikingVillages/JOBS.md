@@ -253,7 +253,7 @@ Out of a fight - with no enemy as their target, not waiting for the dead, not ai
 
 ### Get Out of a Pen
 
-With no danger near, checked every 2 seconds, a Viking in a pen leaves it for the rally point, jumping the fence when there's no other way out - unless they're in it to forage, pet a boar, pick up loot or wood, stack a fire or slaughter. In the village, a pen is anywhere open to the sky with no way to the village's open ground, so a big pen's far side counts as well as a small one, and they keep heading out until they're at the rally point, give up, or have a way there, checked every 2 seconds.
+With no danger near, checked every 2 seconds, a Viking in a pen leaves it for the rally point, jumping the fence when there's no other way out - unless they're in it to forage, pet a boar, pick up loot or wood, stack a fire, slaughter, or repair a piece they can only reach from inside it. In the village, a pen is anywhere open to the sky with no way to the village's open ground, so a big pen's far side counts as well as a small one, and they keep heading out until they're at the rally point, give up, or have a way there, checked every 2 seconds.
 
 ### Get Out of the Water
 
@@ -507,7 +507,7 @@ A Viking called away partway - by a fight, the cold, dusk or the like - puts the
 
 ### Repair the Village
 
-A piece of the village below full health - within 12 meters past its edge or inside a house, those you built included - they repair, the nearest first, with one swing of a hammer, taking nothing. Not reaching it within 90 seconds, they leave it for 5 minutes.
+A piece of the village below full health - within 12 meters past its edge or inside a house, those you built included - they repair, the nearest first, with one swing of a hammer, taking nothing. A pen's fence or wall they repair from outside the pen, going in only for a piece they can't reach from outside it. Not reaching it within 90 seconds, they leave it for 5 minutes.
 
 ### Clear Snow
 

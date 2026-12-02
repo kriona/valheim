@@ -245,6 +245,57 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Picks the part of a piece the viking works on with its hammer and the spot it walks to for it - the point of the
+		/// piece nearest the viking, walked to on the navmesh within WorkReach of the ground under it, or, when that spot
+		/// lies in a pen the viking isn't in (see PennedByPaths), the nearest point from the piece's other side, across its
+		/// forward and then its right, so a pen's wall or fence is worked on from outside it. A piece with every side in a
+		/// pen is worked on from the nearest, inside the pen
+		/// </summary>
+		/// <param name="piece">The piece</param>
+		/// <param name="aim">Given the part of the piece it works on</param>
+		/// <param name="stand">Given where it walks to reach it</param>
+		/// <param name="onMesh">Given whether that spot was found on the navmesh, rather than being the ground under the aim</param>
+		/// <returns>True when the spot lies in a pen, from every side of the piece</returns>
+		private bool PickHammerAim(WearNTear piece, out Vector3 aim, out Vector3 stand, out bool onMesh)
+		{
+			Vector3 from = transform.position;
+			aim = NearestPoint(piece, from);
+			onMesh = HammerStand(aim, out stand);
+			if (!onMesh || !PennedByPaths(stand))
+			{
+				return(false);
+			}
+			Transform frame = piece.transform;
+			foreach (Vector3 normal in new Vector3[] { frame.forward, frame.right })
+			{
+				Vector3 otherAim = NearestPoint(piece, HammerSides.Mirror(from, frame.position, normal));
+				if (HammerStand(otherAim, out Vector3 otherStand) && !PennedByPaths(otherStand))
+				{
+					aim = otherAim;
+					stand = otherStand;
+					return(false);
+				}
+			}
+			return(true);
+		}
+
+		/// <summary>
+		/// Finds the spot the viking walks to to work on a part of a piece - on the navmesh within WorkReach of the ground
+		/// under it, or else that ground
+		/// </summary>
+		/// <param name="aim">The part of the piece it works on</param>
+		/// <param name="stand">Given the spot</param>
+		/// <returns>True when the spot was found on the navmesh</returns>
+		private static bool HammerStand(Vector3 aim, out Vector3 stand)
+		{
+			Vector3 ground = aim;
+			ground.y = ZoneSystem.instance.GetGroundHeight(aim);
+			bool onMesh = NavmeshPoints.FindValidPoint(out Vector3 valid, ground, WorkReach, Pathfinding.AgentType.Humanoid);
+			stand = (onMesh ? valid : ground);
+			return(onMesh);
+		}
+
+		/// <summary>
 		/// How far from a viking giving up on hammer work flames are looked for, for the log, in meters
 		/// </summary>
 		private const float GiveUpFlameReach = 10f;

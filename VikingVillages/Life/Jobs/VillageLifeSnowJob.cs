@@ -75,14 +75,11 @@ namespace VikingVillages
 					life.AvoidHammerWork(piece.m_nview);
 					return(true);
 				}
-				// Picked once and walked to on the ground under it, the way a piece is repaired
+				// Picked once and walked to on the ground under it, from outside a pen whose wall it is, the way a piece is
+				// repaired
 				if (!hasAim)
 				{
-					aim = NearestPoint(piece, life.transform.position);
-					Vector3 ground = aim;
-					ground.y = ZoneSystem.instance.GetGroundHeight(aim);
-					standOnMesh = NavmeshPoints.FindValidPoint(out Vector3 valid, ground, WorkReach, Pathfinding.AgentType.Humanoid);
-					stand = (standOnMesh ? valid : ground);
+					life.PickHammerAim(piece, out aim, out stand, out standOnMesh);
 					hasAim = true;
 				}
 				if (!work.Tick(dt, aim, stand))

@@ -29,6 +29,12 @@ namespace VikingVillages
 			private bool standOnMesh;
 
 			/// <summary>
+			/// Whether the spot it walks to lies in a pen from every side of the piece, so it goes into the pen to repair
+			/// it (see PickHammerAim and GoesIntoPens)
+			/// </summary>
+			public bool InPen { get; private set; }
+
+			/// <summary>
 			/// When it gives up on the piece if it hasn't got within reach of it
 			/// </summary>
 			private readonly float giveUpAt;
@@ -68,14 +74,10 @@ namespace VikingVillages
 				}
 				// A long piece like a fence is worked on from wherever along it is nearest where the viking started, picked
 				// once so the way there doesn't change as it walks - a point up on a roof would have its way to the door
-				// flip between inside and out - and walked to on the ground under it
+				// flip between inside and out - and walked to on the ground under it, from outside a pen whose wall it is
 				if (!hasAim)
 				{
-					aim = NearestPoint(piece, life.transform.position);
-					Vector3 ground = aim;
-					ground.y = ZoneSystem.instance.GetGroundHeight(aim);
-					standOnMesh = NavmeshPoints.FindValidPoint(out Vector3 valid, ground, WorkReach, Pathfinding.AgentType.Humanoid);
-					stand = (standOnMesh ? valid : ground);
+					InPen = life.PickHammerAim(piece, out aim, out stand, out standOnMesh);
 					hasAim = true;
 				}
 				if (!work.Tick(dt, aim, stand))
@@ -96,6 +98,15 @@ namespace VikingVillages
 					life.NoteWorkDone(EmoteSpeech.RepairWork);
 				}
 				return(true);
+			}
+
+			/// <summary>
+			/// Describes the job for the debug hover text and the log
+			/// </summary>
+			/// <returns>Its name and the piece, like "Repair stone_wall_4x2 at (...)"</returns>
+			public override string Describe()
+			{
+				return((piece != null) ? "Repair " + Utils.GetPrefabName(piece.gameObject) + " at " + piece.transform.position.ToString("F1") : "Repair");
 			}
 
 			/// <summary>
