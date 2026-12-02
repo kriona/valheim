@@ -1517,11 +1517,12 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Places each of some crafting stations against a wall in the first house of a village's core with room for it,
-		/// spreading them across different houses while there are enough, and lays out the upgrades each needs for the
-		/// village's biome beside it as soon as it's in (see Layout.PlaceUpgrades) - writing to the log, when asked to, why
-		/// each house tried had no room for a station none had room for, and in a test run or debug mode, each such
-		/// house's floor
+		/// Places each of some crafting stations against a wall in the first house of a village's core with room for it
+		/// and every upgrade it needs for the village's biome beside it, or else where the most of them fit (see
+		/// Layout.BestStationSpot), spreading them across different houses while there are enough, and lays out its
+		/// upgrades as soon as it's in (see Layout.PlaceStationAt) - writing to the log, when asked to, why each house
+		/// tried had no room for a station none had room for, and in a test run or debug mode, each such house's
+		/// floor
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="biome">The village's biome's index into VikingGear.Biomes (see VillageCooking.VillageBiome)</param>
@@ -1539,6 +1540,10 @@ namespace VikingVillages
 				order.Sort((int a, int b) => (used.Contains(a) ? 1 : 0).CompareTo(used.Contains(b) ? 1 : 0));
 				List<string> misses = new List<string>();
 				List<Layout> missed = new List<Layout>();
+				List<string> upgrades = (StationUpgrades.Find(station, out StationUpgrades.Station kind) ? StationUpgrades.Missing(kind, biome, new HashSet<string>()) : new List<string>());
+				int bestHouse = -1;
+				int bestFitted = -1;
+				Layout.WallSpot bestSpot = new Layout.WallSpot();
 				foreach (int i in order)
 				{
 					if (layouts[i] == null)
@@ -1547,18 +1552,33 @@ namespace VikingVillages
 						missed.Add(null);
 						continue;
 					}
-					if (layouts[i].PlaceAgainstWall(station))
+					int fitted = layouts[i].BestStationSpot(station, upgrades, out Layout.WallSpot spot);
+					if (fitted < 0)
 					{
-						// The upgrades go in before the chests and the other beds take up the walls around the station
-						layouts[i].PlaceUpgrades(layouts[i].Placed.Count - 1, village, biome);
-						missing.Remove(station);
-						used.Add(i);
-						misses.Clear();
-						missed.Clear();
+						misses.Add(layouts[i].DescribeMisses());
+						missed.Add(layouts[i]);
+						continue;
+					}
+					if (fitted > bestFitted)
+					{
+						bestHouse = i;
+						bestFitted = fitted;
+						bestSpot = spot;
+					}
+					// A house with room for the station and all its upgrades ends the search, while one with room for
+					// fewer of them is only settled for once no house has room for them all
+					if (fitted == upgrades.Count)
+					{
 						break;
 					}
-					misses.Add(layouts[i].DescribeMisses());
-					missed.Add(layouts[i]);
+				}
+				// The upgrades go in with the station, before the chests and the other beds take up the walls around it
+				if (bestHouse >= 0 && layouts[bestHouse].PlaceStationAt(station, bestSpot, upgrades, village))
+				{
+					missing.Remove(station);
+					used.Add(bestHouse);
+					misses.Clear();
+					missed.Clear();
 				}
 				if (!log)
 				{
@@ -2249,18 +2269,58 @@ namespace VikingVillages
 			/// <returns>False when it doesn't fit anywhere</returns>
 			public bool PlaceAgainstWall(string prefabName)
 			{
+				if (!StartWallMisses(prefabName, out Bounds size, out int width, out int depth))
+				{
+					return(false);
+				}
+				foreach (WallSpot spot in WallSpots(width, depth))
+				{
+					if (TryWallSpot(prefabName, size, spot, width, depth))
+					{
+						return(true);
+					}
+				}
+				return(false);
+			}
+
+			/// <summary>
+			/// Starts counting why the spots along the walls tried for a piece don't fit (see DescribeMisses), noting how
+			/// many cells it takes
+			/// </summary>
+			/// <param name="prefabName">The piece</param>
+			/// <param name="size">Its size</param>
+			/// <param name="width">How many cells it takes along a wall</param>
+			/// <param name="depth">How many cells it takes out from a wall</param>
+			/// <returns>False when its size couldn't be measured</returns>
+			private bool StartWallMisses(string prefabName, out Bounds size, out int width, out int depth)
+			{
 				ResetMisses();
-				if (!Footprint(prefabName, out Bounds size))
+				width = 0;
+				depth = 0;
+				if (!Footprint(prefabName, out size))
 				{
 					missNoSize = true;
 					return(false);
 				}
-				int start = Random.Range(0, 4);
-				int width = CellSpan(size.size.x);
-				int depth = CellSpan(size.size.z);
+				width = CellSpan(size.size.x);
+				depth = CellSpan(size.size.z);
 				missWidth = width;
 				missDepth = depth;
-				// Every wall is tried right against it before any a cell out from one
+				return(true);
+			}
+
+			/// <summary>
+			/// Lists the spots along the walls a piece is tried at, in turn - every wall right against it before any a
+			/// cell out from one, starting from a random wall and a random spot along each, and leaving out spots that run
+			/// past the end of a wall
+			/// </summary>
+			/// <param name="width">How many cells the piece takes along a wall</param>
+			/// <param name="depth">How many cells it takes out from a wall</param>
+			/// <returns>The spots</returns>
+			private List<WallSpot> WallSpots(int width, int depth)
+			{
+				List<WallSpot> spots = new List<WallSpot>();
+				int start = Random.Range(0, 4);
 				for (int gap = 0; gap <= 1; gap++)
 				{
 					for (int side = 0; side < 4; side++)
@@ -2268,30 +2328,43 @@ namespace VikingVillages
 						// Each side's inward direction, as a quarter turn from forward - the wall behind it is the grid's
 						// edge
 						int quarter = (start + side) % 4;
-						Quaternion rotation = facing * Quaternion.Euler(0f, quarter * 90f, 0f);
 						int along = (((quarter % 2) == 0) ? grid.Columns : grid.Rows);
 						int offsetStart = Random.Range(0, Mathf.Max(1, along));
 						for (int step = 0; step < along; step++)
 						{
 							int offset = (offsetStart + step) % along;
-							List<Vector2Int> cells = grid.WallCells(quarter, offset, gap, width, depth);
-							// A piece running past the end of the wall isn't a spot along it
-							if (!cells.TrueForAll(grid.Inside))
+							if (grid.WallCells(quarter, offset, gap, width, depth).TrueForAll(grid.Inside))
 							{
-								continue;
-							}
-							if (TryTake(prefabName, size, rotation, cells))
-							{
-								if (gap == 0)
-								{
-									PushBack(Placed.Count - 1, size);
-								}
-								return(true);
+								spots.Add(new WallSpot { Gap = gap, Quarter = quarter, Offset = offset });
 							}
 						}
 					}
 				}
-				return(false);
+				return(spots);
+			}
+
+			/// <summary>
+			/// Lays out a piece at a spot along a wall when it fits there (see TryTake), back to the wall and facing into
+			/// the house, pushed back against the wall when it's right against it
+			/// </summary>
+			/// <param name="prefabName">The piece</param>
+			/// <param name="size">Its size</param>
+			/// <param name="spot">The spot</param>
+			/// <param name="width">How many cells it takes along the wall</param>
+			/// <param name="depth">How many cells it takes out from the wall</param>
+			/// <returns>False when it doesn't fit there</returns>
+			private bool TryWallSpot(string prefabName, Bounds size, WallSpot spot, int width, int depth)
+			{
+				Quaternion rotation = facing * Quaternion.Euler(0f, spot.Quarter * 90f, 0f);
+				if (!TryTake(prefabName, size, rotation, grid.WallCells(spot.Quarter, spot.Offset, spot.Gap, width, depth)))
+				{
+					return(false);
+				}
+				if (spot.Gap == 0)
+				{
+					PushBack(Placed.Count - 1, size);
+				}
+				return(true);
 			}
 
 			/// <summary>
@@ -2312,14 +2385,15 @@ namespace VikingVillages
 			/// <param name="prefabName">The station's prefab</param>
 			/// <param name="position">Where its origin is</param>
 			/// <param name="rotation">Which way it faces</param>
-			public void KeepFront(string prefabName, Vector3 position, Quaternion rotation)
+			/// <returns>The cells kept clear, which can be empty</returns>
+			public List<Vector2Int> KeepFront(string prefabName, Vector3 position, Quaternion rotation)
 			{
+				List<Vector2Int> front = new List<Vector2Int>();
 				if (!Footprint(prefabName, out Bounds size))
 				{
-					return;
+					return(front);
 				}
 				Quaternion toLocal = Quaternion.Inverse(rotation);
-				List<Vector2Int> front = new List<Vector2Int>();
 				for (int column = 0; column < grid.Columns; column++)
 				{
 					for (int row = 0; row < grid.Rows; row++)
@@ -2341,33 +2415,120 @@ namespace VikingVillages
 				{
 					stationFronts.Add(front);
 				}
+				return(front);
 			}
 
 			/// <summary>
-			/// Lays out the upgrades a crafting station laid out in the house needs for a biome (see
-			/// StationUpgrades.Missing), each against a wall within its reach of the station, as near it as fits (see
-			/// PlaceNear), keeping the floor in front of the station clear first - writing to the log each one that
-			/// doesn't fit, which AddUpgrades tries again once the village is furnished
+			/// Frees the floor kept clear in front of a station again (see KeepFront)
+			/// </summary>
+			/// <param name="front">The cells kept clear</param>
+			private void ReleaseFront(List<Vector2Int> front)
+			{
+				stationFronts.Remove(front);
+				foreach (Vector2Int cell in front)
+				{
+					grid.Cells[cell.x, cell.y] = FloorGrid.Free;
+					grid.FreeAtStart++;
+				}
+			}
+
+			/// <summary>
+			/// Finds the spot along the walls for a crafting station where the most of its upgrades fit beside it (see
+			/// LayOutUpgrades) - the first spot where they all do, or else the first where the most do - trying the
+			/// station and its upgrades at each spot it fits and taking them back out, so the layout is left as it was
+			/// </summary>
+			/// <param name="prefabName">The station's prefab</param>
+			/// <param name="upgrades">The prefabs of the upgrades it needs, in the order they're added</param>
+			/// <param name="best">The spot</param>
+			/// <returns>How many of its upgrades fit beside it there, or -1 when the station fits nowhere</returns>
+			public int BestStationSpot(string prefabName, List<string> upgrades, out WallSpot best)
+			{
+				best = new WallSpot();
+				if (!StartWallMisses(prefabName, out Bounds size, out int width, out int depth))
+				{
+					return(-1);
+				}
+				int bestFitted = -1;
+				foreach (WallSpot spot in WallSpots(width, depth))
+				{
+					if (!TryWallSpot(prefabName, size, spot, width, depth))
+					{
+						continue;
+					}
+					int index = Placed.Count - 1;
+					int fitted = LayOutUpgrades(index, upgrades, null, out List<Vector2Int> front);
+					while (Placed.Count > index + 1)
+					{
+						Remove(Placed.Count - 1);
+					}
+					ReleaseFront(front);
+					Remove(index);
+					if (fitted > bestFitted)
+					{
+						best = spot;
+						bestFitted = fitted;
+					}
+					if (fitted == upgrades.Count)
+					{
+						break;
+					}
+				}
+				return(bestFitted);
+			}
+
+			/// <summary>
+			/// Lays out a crafting station at a spot along the walls, as BestStationSpot found it, and its upgrades beside
+			/// it (see LayOutUpgrades), writing to the log each upgrade that doesn't fit
+			/// </summary>
+			/// <param name="prefabName">The station's prefab</param>
+			/// <param name="spot">The spot</param>
+			/// <param name="upgrades">The prefabs of the upgrades it needs, in the order they're added</param>
+			/// <param name="village">The village, for the log</param>
+			/// <returns>False when the station doesn't fit there</returns>
+			public bool PlaceStationAt(string prefabName, WallSpot spot, List<string> upgrades, Village village)
+			{
+				if (!StartWallMisses(prefabName, out Bounds size, out int width, out int depth) || !TryWallSpot(prefabName, size, spot, width, depth))
+				{
+					return(false);
+				}
+				LayOutUpgrades(Placed.Count - 1, upgrades, village, out List<Vector2Int> _);
+				return(true);
+			}
+
+			/// <summary>
+			/// Lays out the upgrades a crafting station laid out in the house needs, each against a wall within its reach
+			/// of the station, as near it as fits (see PlaceNear), keeping the floor in front of the station clear first
+			/// when it's one StationUpgrades has - writing to the log, when given the village, each upgrade that doesn't
+			/// fit, which AddUpgrades tries again once the village is furnished
 			/// </summary>
 			/// <param name="index">The station's place among the pieces laid out</param>
-			/// <param name="village">The village, for the log</param>
-			/// <param name="biome">The village's biome's index into VikingGear.Biomes</param>
-			public void PlaceUpgrades(int index, Village village, int biome)
+			/// <param name="upgrades">The prefabs of the upgrades it needs, in the order they're added</param>
+			/// <param name="village">The village, for the log, or null to write nothing</param>
+			/// <param name="front">The cells kept clear in front of the station, which can be empty</param>
+			/// <returns>How many of the upgrades were laid out</returns>
+			private int LayOutUpgrades(int index, List<string> upgrades, Village village, out List<Vector2Int> front)
 			{
 				Placement station = Placed[index];
-				if (!StationUpgrades.Find(station.Prefab, out StationUpgrades.Station kind))
+				if (!StationUpgrades.Find(station.Prefab, out StationUpgrades.Station _))
 				{
-					return;
+					front = new List<Vector2Int>();
+					return(0);
 				}
-				KeepFront(station.Prefab, station.Position, station.Rotation);
-				foreach (string extension in StationUpgrades.Missing(kind, biome, new HashSet<string>()))
+				front = KeepFront(station.Prefab, station.Position, station.Rotation);
+				int fitted = 0;
+				foreach (string extension in upgrades)
 				{
 					float reach = UpgradeReach(extension);
-					if (!PlaceNear(extension, station.Position, reach))
+					if (PlaceNear(extension, station.Position, reach))
+					{
+						fitted++;
+					}
+					else if (village != null)
 					{
 						Plugin.Log.LogWarning("Found no room for a " + extension + " within " + reach.ToString("F1") + "m of the " + station.Prefab + " at " + station.Position.ToString("F1") + " in the village at " + village.Farm.ToString("F0") + " - " + DescribeMisses());
 					}
 				}
+				return(fitted);
 			}
 
 			/// <summary>
@@ -2460,7 +2621,7 @@ namespace VikingVillages
 			/// A spot against a wall a piece might go - how many cells out from the wall, which wall as quarter turns from
 			/// forward, how many cells along it, and how far its origin would be from where it's wanted, in meters
 			/// </summary>
-			private struct WallSpot
+			public struct WallSpot
 			{
 				public int Gap;
 				public int Quarter;
