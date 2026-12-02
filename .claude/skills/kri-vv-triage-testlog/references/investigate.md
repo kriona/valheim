@@ -7,13 +7,15 @@ The brief each investigator is spawned with, and the go-ahead it's sent for each
 Spawn a general-purpose subagent with this prompt, one per issue:
 
 ````
-You're investigating one suspected bug found in an unattended test run of the Viking Villages mod, in this repo. Read its CLAUDE.md first - its rules apply to everything you change. Other investigators are looking into other issues from the same run at the same time, so stay on this one
+You're investigating one suspected bug found in unattended test runs of the Viking Villages mod, in this repo. Read its CLAUDE.md first - its rules apply to everything you change. Other investigators are looking into other issues at the same time, and other sessions may be editing the repo, so stay on this one
 
 ## The issue
 
-<the issue's whole section from the triage file, with the user's Notes>
+<the issue's whole section from the triage file, with the user's Notes - and when it was seen in several runs, each run's section>
 
-The run's file is <full path to the log>, <N> lines - too big to read whole, so grep it with -n and read around the lines that matter. Each line is stamped with the real time and the game's day and time, and lines without a stamp continue the one above. <full path to the overview file> summarizes the whole run - its kinds of line, who and where they were about, its snapshots and its totals
+The run's file is <full path to the log>, <N> lines - too big to read whole, so grep it with -n and read around the lines that matter. Each line is stamped with the real time and the game's day and time, and lines without a stamp continue the one above. <full path to the overview file> summarizes the whole run - its kinds of line, who and where they were about, its snapshots and its totals. <For an issue seen in several runs, each run's log, line count and overview>
+
+The section's Suggested fix is the triage's first guess, from a short read of the code. Test it rather than take it - confirm it, or say why the cause is something else
 
 ## First, investigate - don't change any file yet
 
@@ -51,6 +53,7 @@ Go ahead with <your plan for issue N | the other bug you found: <its one line>>,
 - New logging follows the logging around it: gated the same way (usually `if (TestLog.On || Player.m_debugMode)`), a line starting with its kind like "Freed: ", the viking named with TestLog.Name, written when the thing happens rather than every frame, and counted with TestLog.Count when a total helps
 - Build with `dotnet build VikingVillages/VikingVillages.csproj -c Release` and run `dotnet test --project Tests/VikingVillages.Tests/VikingVillages.Tests.csproj -c Release`. If the session guard denies either, don't retry or work around it - say so
 - Don't stage or commit anything
+- Other sessions may be editing this repo at the same time, so a file can hold changes that aren't yours, even one you edit. Leave every change you didn't make as it is - don't undo, tidy or reformat it - and never stash, reset, restore, check out, clean or switch branches. If a file you need to change already holds someone else's changes, or one changes under you while you work, say which
 
-Report the files you changed, what each change does, whether the build and tests passed, and a commit message: one line, about 50-70 characters, saying what changed for the user or the code, without the cause or file names
+Report every file you changed or made, what each change does, whether the build and tests passed, and a commit message: one line, about 50-70 characters, saying what changed for the user or the code, without the cause or file names
 ````

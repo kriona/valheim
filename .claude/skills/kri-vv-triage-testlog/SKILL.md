@@ -1,18 +1,19 @@
 ---
 name: kri-vv-triage-testlog
-description: Finds suspected bugs in a Viking Villages test run (BepInEx\VikingVillagesTestLog) and lists them with evidence in scratchpad\VikingVillages\ for the user to prune. Then `/kri-vv-triage-testlog fix` (or `fix commit`, a commit per fix) has a subagent per issue fix it, add logging or rule it out. Use for triaging or finding bugs in a test log or last night's run, or fixing a triage file's issues
+description: Finds suspected bugs in Viking Villages test runs (BepInEx\VikingVillagesTestLog) - the runs named, or every run not yet triaged - and lists them with evidence and a suggested fix in scratchpad\VikingVillages\, a file per run, for the user to prune. Then `/kri-vv-triage-testlog fix` (or `fix commit`, a commit per fix holding only that fix's changes) has a subagent per issue fix it, add logging or rule it out, across every triage file with open issues. Use for triaging or finding bugs in test logs or last night's runs, or fixing triage files' issues
 ---
 
 # Triage a test run
 
-The user leaves the game running overnight with `kri_vv_testlog start` and wants the run's file turned into a list of suspected bugs, then the ones they keep looked into and fixed. That's two parts, run on separate requests:
+The user leaves the game running overnight with `kri_vv_testlog start`, often several runs at once, and wants each run's file turned into a list of suspected bugs, then the ones they keep looked into and fixed. That's two parts, run on separate requests:
 
-- **Triage** writes the list and stops, so the user can prune it - for a request to look over, triage or parse a run, or this skill with a run's name or nothing
-- **Fix** works through what's left of the list - for a request to fix the issues or work through the list, or this skill with `fix` (and `commit` when they want commits)
+- **Triage** writes a list per run and stops, so the user can prune them - for a request to look over, triage or parse runs, or this skill with runs' names or nothing
+- **Fix** works through what's left of the lists - for a request to fix the issues or work through the lists, or this skill with `fix` (and `commit` when they want commits)
 
 ## The run's files
 
-- Runs are saved in `C:\Program Files (x86)\Steam\steamapps\common\Valheim\BepInEx\VikingVillagesTestLog\`, named after the biome of the village, numbered after the first in each biome (`Swamp.log`, `BlackForest-2.log`). Use the one the user names, or the newest
+- Runs are saved in `C:\Program Files (x86)\Steam\steamapps\common\Valheim\BepInEx\VikingVillagesTestLog\`, named after the biome of the village, numbered after the first in each biome (`Swamp.log`, `BlackForest-2.log`)
+- Triage the runs the user names. With none named, triage every run in the folder not triaged since it was last written - one with no `triage-<run>-<yyyyMMdd-HHmm>.md` in `scratchpad\VikingVillages\` stamped after the run's file was last written, since a deleted run's name can come back. Leave out a run that may still be going - no `Ended:` line at its end and written to in the last 10 minutes - and say so. With no run left to triage, say so and offer the newest
 - `VikingVillages\Debug\TestLog.cs` says what a run writes. Each line is `[Level] [real time day N game time] Kind: ...`, and lines without a stamp continue the one above (a stuck viking's trace, an exception's stack). Warning lines are the code's own judgment that something went wrong, and Info lines are what happened
 - Every kind of line is written by code you can find, by grepping `VikingVillages\` for its start (like `"Stuck: "`) - that's where to learn when it's written and what its fields mean. The logging grows all the time, so trust the code over this skill when they disagree
 - A snapshot every 15 minutes is followed by the totals, which count from the start of the run - so the last block covers all of it
@@ -21,6 +22,14 @@ The user leaves the game running overnight with `kri_vv_testlog start` and wants
 ## Triage
 
 What triage writes goes in the repo's `scratchpad\VikingVillages\` folder, which git ignores - not the session's own scratchpad directory - so the user can open it and a later session can pick it up. Make the folder when it isn't there yet
+
+Each run gets the steps below and a triage file of its own. With one run, do them yourself. With more, spawn a general-purpose subagent per run, all in one message (up to 6 at once, starting more as those finish), so no run's overview crowds out another's, each with this prompt:
+
+````
+Read .claude/skills/kri-vv-triage-testlog/SKILL.md and do its Triage part's numbered steps for the run <full path to the log>, writing its overview and triage file where it says. Read the repo's CLAUDE.md too. Don't change any other file. Other runs are being triaged at the same time, each by its own agent, so stay on this one. Report the triage file's full path, each issue's title with its suggested fix in a line, most harmful first, and the "Outside this repo" lines
+````
+
+Once they're all back, tell the user as below. Where issues from different runs look like one problem - the same kind of line, job and kind of place - say so, since the fix part investigates them together
 
 1. Get the overview, saving it to that folder: `python -P .claude/skills/kri-vv-triage-testlog/scripts/overview.py [name or path] > scratchpad/VikingVillages/overview-<run>.txt`. It's more than a command's output shows at once, so Read the file - all of it, as it's built to be read whole. It has how the run started and ended, the build of the mod it ran, each kind of line with its count and its first and last lines, the exceptions, who and where each kind is most about with what they were doing, the jobs and the reasons the lines give, each viking's lives, a row per snapshot with every hitch's game time, the villages and the totals at points through the run, the longest stretches with nothing written, and the last totals
 2. Read `references/known-patterns.md`, the patterns already looked into that aren't bugs. Leave them out unless the run shows what the entry says would make one a bug after all
@@ -34,8 +43,9 @@ What triage writes goes in the repo's `scratchpad\VikingVillages\` folder, which
    - The village's setup at the start - warnings like `Found no room for`, upgrades left missing
    - How the game ran - fps sliding, objects, ZDOs or items lying climbing through the run, hitches outside the known pattern, quiet stretches that shouldn't be there
    - Numbers that look wrong for the run's length or biome, totals that stop growing or climb too fast (the overview's totals through the run), and totals worse than an earlier run's - of the same biome when the folder has one, or else any, minding what the biome changes
-5. Check each candidate before filing it: grep for its lines with `-n` and some context, read a few in full, and pick the ones that show it best. A look at the code that writes a line is fine when it decides whether something is off at all, but leave finding the cause to the fix part - triage stays high level and quick. Merge candidates that are one problem seen several ways (a viking stuck by their bed and hungry there is one issue). When the vikings do what the README says they should but it turns out badly - a rule that lets the village die out over and over - file it anyway, quoting the rule and saying it may be by design, so the user decides
-6. Write the triage file and tell the user, as below
+5. Check each candidate before filing it: grep for its lines with `-n` and some context, read a few in full, and pick the ones that show it best. Merge candidates that are one problem seen several ways (a viking stuck by their bed and hungry there is one issue). When the vikings do what the README says they should but it turns out badly - a rule that lets the village die out over and over - file it anyway, quoting the rule and saying it may be by design, so the user decides
+6. Suggest a fix for each issue you keep. Read the code that writes its lines and the job or rule behind them - grep `VikingVillages\` for the line's start - long enough to name the likeliest cause, with file:line, and the change that would fix it. This is a first guess for the user to judge and the fix part's investigation to test, not a settled cause, so keep it to a short read per issue rather than tracing every path. Name the other possible causes when there's more than one, and when only the log can tell them apart, suggest the logging that would. A commit since the build that looks like it fixes the issue is its suggested fix
+7. Write the triage file and tell the user, as below
 
 ### The triage file
 
@@ -64,7 +74,7 @@ Status: open
 
 **Why it looks off:** ...
 
-**Where to look:** ...
+**Suggested fix:** ...
 
 ## Outside this repo
 
@@ -78,22 +88,23 @@ Status: open
 - Rank the issues most harmful first, numbered from 1, and keep each to what one investigation can settle - split unrelated problems, merge one problem's symptoms
 - Evidence is what the user and the investigator check the claim against. Quote the lines that show it, trimmed to what matters, each with its line number like `Swamp.log:530`. Give counts with where they came from (the overview, a grep, a totals line), and name the vikings and places. Three to six quotes is usually plenty - for a long string of similar lines, quote the first and the last and give the count
 - **Why it looks off** says what you'd expect to see instead, which is what the investigation tests
-- **Where to look** is optional - the job or code the lines come from, or a commit since the build that may fix it
+- **Suggested fix** gives the likeliest cause with file:line and the change, from step 6 - or the commit since the build that may fix it, or the logging that would tell the possible causes apart. Mark it as a guess when the code doesn't settle it
 - **Looked at, seems fine** lists the signals you checked and why each is fine, a line each, so the user sees what was covered and can move one up to an issue
 
 ### Tell the user
 
-Give the triage file's full path, each issue's title in a line, most harmful first, and anything outside this repo. Then ask them to look it over - deleting an issue's section or setting its Status to skip leaves it out, and a Notes line steers its investigation. When they're ready, `/kri-vv-triage-testlog fix` fixes the rest, and `/kri-vv-triage-testlog fix commit` commits each fix too
+For each run, give the triage file's full path, each issue's title with its suggested fix in a line, most harmful first, and anything outside this repo. Then name the issues that look like one problem across runs, and the runs left out as still going. Then ask them to look the files over - deleting an issue's section or setting its Status to skip leaves it out, and a Notes line steers its investigation. When they're ready, `/kri-vv-triage-testlog fix` fixes the rest in every triage file, and `/kri-vv-triage-testlog fix commit` commits each fix too
 
 ## Fix
 
 ### Before starting
 
-- Find the triage file - the one the user names, the one written earlier in this conversation, or the newest `triage-*.md` in `scratchpad\VikingVillages\`. With none, ask for its path
-- Read it again, as the user may have changed it. Work on the issues whose Status is open or missing, leave out those set to skip, and pass each one's Notes on to its investigator
-- Find the run's overview beside it, or make it again as in the Triage part's first step, for the investigators to start from
+- Find the triage files - the ones the user names, or else every `triage-*.md` in `scratchpad\VikingVillages\` with an issue whose Status is open or missing. With none, ask for a path
+- Read each again, as the user may have changed it. Work on the issues whose Status is open or missing, leave out those set to skip or anything else, and pass each one's Notes on to its investigator
+- Find each run's overview beside its triage file, or make it again as in the Triage part's first step, for the investigators to start from
+- Match up issues from different runs that are one problem - the same kind of line, job and kind of place, or the same suggested fix. One investigator takes them together, with every run's section, log and overview, and its Status goes in each triage file
 - Commit only when the user asked for commits in their own request - `fix commit`, or asking in words. CLAUDE.md says never to commit unless asked, and this skill's steps aren't the user asking. Without that, every change stays in the working tree
-- Run `git status --porcelain` and note the files that already have changes. A fix that touches one of them can't be committed on its own, so it's left in the tree and reported. Other files' staged changes don't matter, since each commit names its files
+- Note the branch (`git branch --show-current`) and run `git status --porcelain`, keeping its output - the files it lists hold someone else's changes, as below
 
 ### Investigate side by side
 
@@ -101,15 +112,26 @@ Spawn a general-purpose subagent per issue, all in one message (up to 6 at once,
 
 ### Change one thing at a time
 
-Go through the issues in order. For each investigator whose verdict is bug or needs logging:
+Go through the triage files oldest run first, and each one's issues in order. For each investigator whose verdict is bug or needs logging:
 
-1. Send it the go-ahead from `references/investigate.md` with SendMessage (fetch it with ToolSearch `select:SendMessage` when it isn't loaded). Each go-ahead is one change: its fix for the issue first, then each other bug it found, each after the one before is committed
-2. Check what it changed with `git status --porcelain` and `git diff` on the files it names. All of it should be this change, following CLAUDE.md - style, docblocks, LOGIC.md and JOBS.md when what the vikings do changes, tests where they make sense. Send it back with what's wrong when it isn't
+1. Run `git status --porcelain` and keep its output, so what this change adds shows against what was already there. Then send it the go-ahead from `references/investigate.md` with SendMessage (fetch it with ToolSearch `select:SendMessage` when it isn't loaded). Each go-ahead is one change: its fix for the issue first, then each other bug it found, each after the one before is committed
+2. Check what it changed with `git status --porcelain` and `git diff HEAD -- <file>` on each file it names. All of it should be this change, following CLAUDE.md - style, docblocks, LOGIC.md and JOBS.md when what the vikings do changes, tests where they make sense. Send it back with what's wrong when it isn't
 3. If the session guard denied its build or tests, or they failed and it couldn't fix them, stop - don't commit it, and tell the user where things stand, since the next fix's commit would sweep it in when they share a file
-4. When commits were asked for, commit it: `git add` its new files, then `git commit -m "<message>" -- <every file it touched>`. The message is one line, about 50-70 characters, saying what changed for the user or the code, without the cause or file names, and with no Co-Authored-By trailer - the user wants only their name on commits
-5. Set the issue's Status in the triage file: `fixed (<hash>)`, `logging added (<hash>)`, `fixed, not committed` or `logging added, not committed`. For needs logging, add a **Suggested fix:** line under the Status with the investigator's fix for each possible cause, so the session that triages the next run can pick the one its logging points to
+4. When commits were asked for, commit it as in "Commit only this work" below. The message is one line, about 50-70 characters, saying what changed for the user or the code, without the cause or file names, and with no Co-Authored-By trailer - the user wants only their name on commits
+5. Set the issue's Status in the triage file: `fixed (<hash>)`, `logging added (<hash>)`, or `fixed, not committed` or `logging added, not committed` with the files left and why. Replace its **Suggested fix:** with the investigator's - for needs logging, the fix for each possible cause, so the session that triages the next run can pick the one its logging points to
 
-For a verdict of not a bug, send no go-ahead and set its Status to `not a bug`, adding a **Suggested fix:** line under it when the investigator suggested a change, for the user to decide on. When a later run is likely to show the same thing again, add it to `references/known-patterns.md` - how to recognize it, why it's fine, and when it would be an issue after all - and when commits were asked for, commit that last, on its own
+For a verdict of not a bug, send no go-ahead and set its Status to `not a bug`, replacing its **Suggested fix:** with the investigator's change for the user to decide on, or "none". When a later run is likely to show the same thing again, add it to `references/known-patterns.md` - how to recognize it, why it's fine, and when it would be an issue after all - and when commits were asked for, commit that last, on its own, the same careful way
+
+### Commit only this work
+
+Other Claude sessions may be editing, building and committing in this repo at the same time, in the same working tree, and the user may have changes of their own in it. A commit holds only what this skill's investigator changed for the one fix it's for, and nothing the skill does touches anyone else's changes
+
+- Someone else's changes are in any file the starting `git status --porcelain` listed, any file that changed between the status taken before a go-ahead and the investigator's report without it saying it changed it, and any hunk in its files that isn't the change it described. Another session can edit a file while the investigator works, so check the hunks, not just the file names
+- Before each commit, check that the branch is still the one noted at the start - if it changed, stop and ask the user. Then check each file to commit with `git diff HEAD -- <file>`, which shows everything the commit would take from it, staged or not. A file with any hunk that isn't this fix's is left out, and when the fix needs it, the whole fix stays uncommitted and is reported - never commit someone else's hunks along with it
+- `git add` only the new files the investigator made, named one by one, checked as untracked in the status before its go-ahead. Never `git add -A`, `git add .`, `git add -u` or `git commit -a`
+- Commit with the files named: `git commit -m "<message>" -- <file> <file> ...`, which takes only those files whatever else is staged, so other sessions' staged changes stay staged and out of it. Never commit without naming the files
+- Check the commit with `git show --stat <hash>`, using the hash `git commit` printed, since another session may commit just after - it should list just the files named
+- Never stash, reset, restore, check out, clean, rebase, amend or switch branches, and never undo or tidy a change that isn't this fix's - each would take or throw away someone else's work. A commit that went wrong is reported to the user, not rewritten
 
 ### Report
 
