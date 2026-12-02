@@ -104,6 +104,42 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks the level a station is left at - 1 with no upgrades, and one more for each it had or was given
+		/// </summary>
+		[Fact]
+		public void ReachedCountsEveryUpgrade()
+		{
+			Assert.Equal(1, StationUpgrades.Reached(new HashSet<string>(), 0));
+			Assert.Equal(2, StationUpgrades.Reached(new HashSet<string> { "forge_ext2" }, 0));
+			Assert.Equal(3, StationUpgrades.Reached(new HashSet<string>(), 2));
+			Assert.Equal(4, StationUpgrades.Reached(new HashSet<string> { "forge_ext2" }, 2));
+		}
+
+		/// <summary>
+		/// Checks that a station given every upgrade it was missing stands at its biome's level, whichever it had
+		/// </summary>
+		[Fact]
+		public void EveryMissingUpgradeReachesTheLevel()
+		{
+			List<HashSet<string>> haves = new List<HashSet<string>> { new HashSet<string>(), new HashSet<string> { "forge_ext2" }, new HashSet<string> { "piece_workbench_ext1" } };
+			foreach (StationUpgrades.Station station in StationUpgrades.Stations)
+			{
+				for (int biome = 0; biome < station.Levels.Length; biome++)
+				{
+					foreach (HashSet<string> present in haves)
+					{
+						if (present.Count >= station.Levels[biome])
+						{
+							continue;
+						}
+						int placed = StationUpgrades.Missing(station, biome, present).Count;
+						Assert.Equal(StationUpgrades.Level(station, biome), StationUpgrades.Reached(present, placed));
+					}
+				}
+			}
+		}
+
+		/// <summary>
 		/// Checks that a prefab that isn't one of the stations isn't found
 		/// </summary>
 		[Fact]

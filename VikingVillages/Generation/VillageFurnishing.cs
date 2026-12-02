@@ -563,9 +563,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Furnishes a village's houses in three passes - first a bed in each house of its core that has none, then each
 		/// crafting station it doesn't have in a house of its core with room for it, each a different house while there
-		/// are enough (see PlaceAnywhere), then the rest of each house (see FurnishRest) - with the beds only in its core,
-		/// where the vikings live, not its outposts. A station no house has room for is left to AddStations, which
-		/// writes why to the log and tries elsewhere
+		/// are enough, with its upgrades beside it (see PlaceAnywhere), then the rest of each house (see FurnishRest) -
+		/// with the beds only in its core, where the vikings live, not its outposts. A station no house has room for is
+		/// left to AddStations, which writes why to the log and tries elsewhere
 		/// </summary>
 		/// <param name="village">The village</param>
 		private static void Furnish(Village village)
@@ -595,8 +595,8 @@ namespace VikingVillages
 				heads[i] = (core.Contains(i) ? VillageRespawn.PlannedHeads(houses[i].Center) : 0);
 				beds[i] = FurnishFirstBed(layout, heads[i]);
 			}
-			// The stations go in before the chests and the other beds take up the walls of every house
-			PlaceAnywhere(core, layouts, missing, false);
+			// The stations and their upgrades go in before the chests and the other beds take up the walls of every house
+			PlaceAnywhere(village, VillageCooking.VillageBiome(village), core, layouts, missing, false);
 			for (int i = 0; i < houses.Count; i++)
 			{
 				if (layouts[i] != null)
@@ -634,7 +634,8 @@ namespace VikingVillages
 			{
 				layouts.Add(core.Contains(i) ? Layout.Measure(village.Houses[i]) : null);
 			}
-			PlaceAnywhere(core, layouts, missing, true);
+			int biome = VillageCooking.VillageBiome(village);
+			PlaceAnywhere(village, biome, core, layouts, missing, true);
 			if (missing.Count > 0)
 			{
 				List<int> designed = new List<int>();
@@ -649,7 +650,7 @@ namespace VikingVillages
 				}
 				if (designed.Count > 0)
 				{
-					PlaceAnywhere(HiddenFirst(village, designed), layouts, missing, true);
+					PlaceAnywhere(village, biome, HiddenFirst(village, designed), layouts, missing, true);
 				}
 			}
 			List<PieceRecord> built = new List<PieceRecord>();
@@ -801,7 +802,7 @@ namespace VikingVillages
 				built.AddRange(layout.Build());
 				Physics.SyncTransforms();
 			}
-			Plugin.Log.LogInfo("Upgraded the " + stationName + " at " + position.ToString("F1") + " in the village at " + village.Farm.ToString("F0") + " with " + placed + " of the " + missing.Count + " upgrades it was missing, for level " + StationUpgrades.Level(kind, biome));
+			Plugin.Log.LogInfo("Upgraded the " + stationName + " at " + position.ToString("F1") + " in the village at " + village.Farm.ToString("F0") + " with " + placed + " of the " + missing.Count + " upgrades it was missing for level " + StationUpgrades.Level(kind, biome) + ", leaving it at level " + StationUpgrades.Reached(present, placed));
 			// Drawn once every upgrade is laid out, so the grid shows where each one went as well as the room left
 			if (layout != null && (TestLog.On || Player.m_debugMode))
 			{
@@ -1517,15 +1518,18 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Places each of some crafting stations against a wall in the first house of a village's core with room for it,
-		/// spreading them across different houses while there are enough - writing to the log, when asked to, why each
-		/// house tried had no room for a station none had room for, and in a test run or debug mode, each such house's
-		/// floor
+		/// spreading them across different houses while there are enough, and lays out the upgrades each needs for the
+		/// village's biome beside it as soon as it's in (see Layout.PlaceUpgrades) - writing to the log, when asked to, why
+		/// each house tried had no room for a station none had room for, and in a test run or debug mode, each such
+		/// house's floor
 		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="biome">The village's biome's index into VikingGear.Biomes (see VillageCooking.VillageBiome)</param>
 		/// <param name="core">The indexes of the village's core houses</param>
 		/// <param name="layouts">Each house's layout, or null</param>
 		/// <param name="missing">The stations' prefabs, with each placed one taken out</param>
 		/// <param name="log">True to write why a station found no room to the log</param>
-		private static void PlaceAnywhere(List<int> core, List<Layout> layouts, List<string> missing, bool log)
+		private static void PlaceAnywhere(Village village, int biome, List<int> core, List<Layout> layouts, List<string> missing, bool log)
 		{
 			HashSet<int> used = new HashSet<int>();
 			foreach (string station in new List<string>(missing))
@@ -1545,6 +1549,8 @@ namespace VikingVillages
 					}
 					if (layouts[i].PlaceAgainstWall(station))
 					{
+						// The upgrades go in before the chests and the other beds take up the walls around the station
+						layouts[i].PlaceUpgrades(layouts[i].Placed.Count - 1, village, biome);
 						missing.Remove(station);
 						used.Add(i);
 						misses.Clear();
@@ -2295,11 +2301,24 @@ namespace VikingVillages
 			/// <param name="station">The station</param>
 			public void KeepFront(CraftingStation station)
 			{
-				if (!Footprint(Utils.GetPrefabName(station.gameObject), out Bounds size))
+				KeepFront(Utils.GetPrefabName(station.gameObject), station.transform.position, station.transform.rotation);
+			}
+
+			/// <summary>
+			/// Keeps the floor in front of a crafting station clear, StationFrontClear out from it and as wide as it is, so
+			/// nothing is laid out there and the way to it stays open - for a station standing in the house or one laid
+			/// out in it and not yet built
+			/// </summary>
+			/// <param name="prefabName">The station's prefab</param>
+			/// <param name="position">Where its origin is</param>
+			/// <param name="rotation">Which way it faces</param>
+			public void KeepFront(string prefabName, Vector3 position, Quaternion rotation)
+			{
+				if (!Footprint(prefabName, out Bounds size))
 				{
 					return;
 				}
-				Transform at = station.transform;
+				Quaternion toLocal = Quaternion.Inverse(rotation);
 				List<Vector2Int> front = new List<Vector2Int>();
 				for (int column = 0; column < grid.Columns; column++)
 				{
@@ -2309,7 +2328,7 @@ namespace VikingVillages
 						{
 							continue;
 						}
-						Vector3 local = at.InverseTransformPoint(CellPoint(column, row));
+						Vector3 local = toLocal * (CellPoint(column, row) - position);
 						if (local.x >= size.min.x && local.x <= size.max.x && local.z > size.max.z - FitSlack && local.z <= size.max.z + StationFrontClear)
 						{
 							grid.Cells[column, row] = FloorGrid.KeepClear;
@@ -2321,6 +2340,33 @@ namespace VikingVillages
 				if (front.Count > 0)
 				{
 					stationFronts.Add(front);
+				}
+			}
+
+			/// <summary>
+			/// Lays out the upgrades a crafting station laid out in the house needs for a biome (see
+			/// StationUpgrades.Missing), each against a wall within its reach of the station, as near it as fits (see
+			/// PlaceNear), keeping the floor in front of the station clear first - writing to the log each one that
+			/// doesn't fit, which AddUpgrades tries again once the village is furnished
+			/// </summary>
+			/// <param name="index">The station's place among the pieces laid out</param>
+			/// <param name="village">The village, for the log</param>
+			/// <param name="biome">The village's biome's index into VikingGear.Biomes</param>
+			public void PlaceUpgrades(int index, Village village, int biome)
+			{
+				Placement station = Placed[index];
+				if (!StationUpgrades.Find(station.Prefab, out StationUpgrades.Station kind))
+				{
+					return;
+				}
+				KeepFront(station.Prefab, station.Position, station.Rotation);
+				foreach (string extension in StationUpgrades.Missing(kind, biome, new HashSet<string>()))
+				{
+					float reach = UpgradeReach(extension);
+					if (!PlaceNear(extension, station.Position, reach))
+					{
+						Plugin.Log.LogWarning("Found no room for a " + extension + " within " + reach.ToString("F1") + "m of the " + station.Prefab + " at " + station.Position.ToString("F1") + " in the village at " + village.Farm.ToString("F0") + " - " + DescribeMisses());
+					}
 				}
 			}
 

@@ -130,5 +130,17 @@ namespace VikingVillages
 			}
 			return(missing);
 		}
+
+		/// <summary>
+		/// Works out the level a station stands at with its upgrades - 1 for the station, and one more for every upgrade
+		/// it has and every one put up for it, as Missing counts them
+		/// </summary>
+		/// <param name="present">The prefabs of the upgrades it had, each counted once</param>
+		/// <param name="placed">How many upgrades were put up for it</param>
+		/// <returns>The level</returns>
+		internal static int Reached(ICollection<string> present, int placed)
+		{
+			return(1 + present.Count + placed);
+		}
 	}
 }
