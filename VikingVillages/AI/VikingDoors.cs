@@ -325,6 +325,34 @@ namespace VikingVillages
 		private const float LoopTargetMove = 1f;
 
 		/// <summary>
+		/// Whether the path from just inside a room's door to a target leads back out through the doorway, worked out for
+		/// a door and a target (see LeadsBackOut), and until when it's kept, in Time.time seconds
+		/// </summary>
+		private class BackPath
+		{
+			public Door Door;
+			public Vector3 Target;
+			public bool Back;
+			public float Until;
+		}
+
+		/// <summary>
+		/// The paths worked out from inside rooms' doors to the targets the vikings head for, and how long each is kept
+		/// before it's worked out again, in seconds, since what stands around the door can change - one that doesn't
+		/// lead back out for less, since the ground the vikings walk on can take a moment to open up through a door
+		/// that was just opened
+		/// </summary>
+		private static readonly List<BackPath> backPaths = new List<BackPath>();
+		private const float BackPathLife = 10f;
+		private const float NoBackPathLife = 2f;
+
+		/// <summary>
+		/// How far to the side of a doorway's middle a path can cross the door's plane and still count as going through
+		/// the doorway, in meters
+		/// </summary>
+		internal const float BackThroughWidth = 1.5f;
+
+		/// <summary>
 		/// How far from a stuck viking a door can be for it to open or close it to get itself unstuck, in meters, and how
 		/// long before it does so again, in seconds, so it doesn't swing a door back and forth
 		/// </summary>
@@ -1144,7 +1172,10 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out which door a viking's way to its target goes through next - out of the room it's in when the
 		/// target isn't in it, or else into the target's room - choosing the door that makes the shortest walk, other
-		/// than a gate it went back and forth through on its way to the same target (see NoteCrossing)
+		/// than a gate it went back and forth through on its way to the same target (see NoteCrossing), or a house's door
+		/// into a room the target is only in sight from, whose walk from inside the door leads back out through its
+		/// doorway (see PathBackOut), as for a bush under the eaves behind a house, which it walks to around the house
+		/// instead
 		/// </summary>
 		/// <param name="state">The viking's state, given the door and the side it comes from, or no door</param>
 		/// <param name="position">Where the viking stands</param>
@@ -1171,12 +1202,53 @@ namespace VikingVillages
 				Door skip = state.SkipGate;
 				rooms.RemoveAll((Room room) => room.Door == skip);
 			}
+			if (!leaving)
+			{
+				rooms.RemoveAll((Room room) => !room.Info.Gate && PathBackOut(room, target));
+			}
 			int pick = DoorGeometry.PickRoute(rooms, position, target, leaving, out int routeSide);
 			if (pick >= 0)
 			{
 				state.RouteDoor = rooms[pick].Door;
 				state.RouteSide = routeSide;
 			}
+		}
+
+		/// <summary>
+		/// Checks whether the navmesh path from just inside a room's door to a target leads back out through the doorway
+		/// (see DoorGeometry.LeadsBackOut) - a target in sight from inside the room that can only be walked to from
+		/// outside it - keeping what it found for the door and target for BackPathLife, or NoBackPathLife when it
+		/// doesn't, and writing to the log when it does. It's only looked at while the door stands open, since a shut
+		/// door can cut the ground the vikings walk on off at the doorway, which would hide a path back out through it
+		/// </summary>
+		/// <param name="room">The room</param>
+		/// <param name="target">Where the viking is heading</param>
+		/// <returns>True when it does</returns>
+		private static bool PathBackOut(Room room, Vector3 target)
+		{
+			BackPath known = backPaths.Find((BackPath each) => each.Door == room.Door && Time.time < each.Until && Vector3.Distance(each.Target, target) <= LoopTargetMove);
+			if (known != null)
+			{
+				return(known.Back);
+			}
+			if (room.Door.m_nview == null || !room.Door.m_nview.IsValid() || room.Door.m_nview.GetZDO().GetInt(ZDOVars.s_state) == 0)
+			{
+				return(false);
+			}
+			backPaths.RemoveAll((BackPath each) => each.Door == null || Time.time >= each.Until);
+			bool back = false;
+			Vector3 inside = DoorGeometry.SidePoint(room.Info, room.Side);
+			List<Vector3> path = new List<Vector3>();
+			if (Pathfinding.instance != null && Pathfinding.instance.GetPath(inside, target, path, Pathfinding.AgentType.Humanoid))
+			{
+				back = DoorGeometry.LeadsBackOut(room.Info, room.Side, path);
+			}
+			backPaths.Add(new BackPath { Door = room.Door, Target = target, Back = back, Until = Time.time + (back ? BackPathLife : NoBackPathLife) });
+			if (back && Player.m_debugMode)
+			{
+				Plugin.Log.LogInfo("Door: the way to " + target.ToString("F1") + " leaves out " + DoorName(room.Door) + " - the path from " + inside.ToString("F1") + " inside it to there leads back out through its doorway, " + path.Count + " corners, so the vikings walk there around the outside");
+			}
+			return(back);
 		}
 
 		/// <summary>
@@ -2047,6 +2119,40 @@ namespace VikingVillages
 		internal static bool InDoorway(VikingDoors.DoorInfo info, Vector3 point)
 		{
 			return(Mathf.Abs(Along(info, 1, point)) < VikingDoors.DoorwayDepth && Mathf.Abs(Lateral(info, point)) <= VikingDoors.DoorwayHalfWidth);
+		}
+
+		/// <summary>
+		/// Checks whether a path from inside a room leads back out through the room's doorway - crossing the door's plane
+		/// from the room's side within BackThroughWidth of the doorway's middle and FloorReach of its floor, and going on
+		/// to more than 0.3m out the other side before it comes back in. A path crossing the plane farther along it
+		/// passes another part of the house, like a room that reaches past its door's wall, rather than the doorway
+		/// </summary>
+		/// <param name="info">The door</param>
+		/// <param name="roomSide">The side of the door the room is on</param>
+		/// <param name="path">The path's corners, from inside the room</param>
+		/// <returns>True when it does</returns>
+		internal static bool LeadsBackOut(VikingDoors.DoorInfo info, int roomSide, List<Vector3> path)
+		{
+			bool throughDoorway = false;
+			for (int i = 1; i < path.Count; i++)
+			{
+				float from = Along(info, roomSide, path[i - 1]);
+				float to = Along(info, roomSide, path[i]);
+				if (from > 0f && to <= 0f)
+				{
+					Vector3 crossing = Vector3.Lerp(path[i - 1], path[i], from / (from - to));
+					throughDoorway = (Mathf.Abs(Lateral(info, crossing)) <= VikingDoors.BackThroughWidth && Mathf.Abs(crossing.y - info.Floor.y) < VikingDoors.FloorReach);
+				}
+				else if (to > 0f)
+				{
+					throughDoorway = false;
+				}
+				if (throughDoorway && to < -0.3f)
+				{
+					return(true);
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>

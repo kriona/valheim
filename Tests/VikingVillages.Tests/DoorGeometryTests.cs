@@ -569,5 +569,37 @@ namespace VikingVillages.Tests
 				Assert.InRange(height, 0.1f, 0.9f);
 			}
 		}
+
+		/// <summary>
+		/// Checks that a path from inside a room behind a door leads back out through the doorway when it crosses the
+		/// door's plane near the doorway's middle on its floor and goes on out - straight through, or by a corner just
+		/// past the doorway - and not when it stays in the room, crosses the plane past the house's wall well to the
+		/// side, crosses it on another floor, or only steps past the plane and comes back in
+		/// </summary>
+		[Fact]
+		public void TellsAPathLeadingBackOutThroughTheDoorway()
+		{
+			VikingDoors.DoorInfo door = NorthDoor();
+			Vector3 inside = new Vector3(0f, 0f, -1.2f);
+			Assert.False(DoorGeometry.LeadsBackOut(door, -1, new List<Vector3> { inside, new Vector3(2f, 0f, -3f), new Vector3(3f, 0f, -1f) }));
+			Assert.True(DoorGeometry.LeadsBackOut(door, -1, new List<Vector3> { inside, new Vector3(-1f, 0f, -2f), new Vector3(0.2f, 0f, -0.1f), new Vector3(0.3f, 0f, 1.5f), new Vector3(5f, 0f, 3f) }));
+			Assert.True(DoorGeometry.LeadsBackOut(door, -1, new List<Vector3> { inside, new Vector3(0f, 0f, 0.2f), new Vector3(3f, 0f, 2f) }));
+			Assert.False(DoorGeometry.LeadsBackOut(door, -1, new List<Vector3> { inside, new Vector3(4f, 0f, -1f), new Vector3(4f, 0f, 1f) }));
+			Assert.False(DoorGeometry.LeadsBackOut(door, -1, new List<Vector3> { inside, new Vector3(0f, 3f, -0.5f), new Vector3(0f, 3f, 1f) }));
+			Assert.False(DoorGeometry.LeadsBackOut(door, -1, new List<Vector3> { inside, new Vector3(0.5f, 0f, 0.2f), new Vector3(1f, 0f, -1f) }));
+		}
+
+		/// <summary>
+		/// Checks that a path counts as leading back out toward whichever side the room is on, so a room in front of a
+		/// door is left the other way
+		/// </summary>
+		[Fact]
+		public void LeadsBackOutFromARoomOnEitherSide()
+		{
+			VikingDoors.DoorInfo door = NorthDoor();
+			List<Vector3> outward = new List<Vector3> { new Vector3(0f, 0f, 1.2f), new Vector3(0f, 0f, -2f) };
+			Assert.True(DoorGeometry.LeadsBackOut(door, 1, outward));
+			Assert.False(DoorGeometry.LeadsBackOut(door, -1, outward));
+		}
 	}
 }
