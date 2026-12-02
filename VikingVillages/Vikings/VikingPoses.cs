@@ -276,7 +276,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Gets a PC viking's prefab ready for the poses, making sure its ZSyncAnimation syncs the bed and chair
-		/// bools and the crafting int, and adds them
+		/// bools and the crafting int, and adds them, with the station use the crafting int drives (see VikingStationUse)
 		/// </summary>
 		/// <param name="prefab">The PC viking's prefab, before its parts wake</param>
 		public static void AddTo(GameObject prefab)
@@ -300,6 +300,10 @@ namespace VikingVillages
 			if (prefab.GetComponent<VikingPoses>() == null)
 			{
 				prefab.AddComponent<VikingPoses>();
+			}
+			if (prefab.GetComponent<VikingStationUse>() == null)
+			{
+				prefab.AddComponent<VikingStationUse>();
 			}
 		}
 
