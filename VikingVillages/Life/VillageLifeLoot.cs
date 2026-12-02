@@ -197,6 +197,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds work putting away the loot the viking carries at dusk or at night when food is among it - like the food
+		/// a cook takes off the stations as the village gathers - so it's in a chest for the village to eat that night,
+		/// rather than carried until morning, when the rest of the day's loot is put away
+		/// </summary>
+		/// <returns>The job, or null when it carries no food for a chest, or is holding on to what it carries for now</returns>
+		private Job FindCarriedFoodWork()
+		{
+			ItemDrop.ItemData food = humanoid.GetInventory().GetAllItems().Find((ItemDrop.ItemData item) => IsCarriedFor(item, CarryLoot) && VikingFood.IsFood(item));
+			if (food == null || Time.time < dumpAgainAt)
+			{
+				return(null);
+			}
+			TestLog.Count("Food put away at dusk or night", TestLog.ItemName(food), food.m_stack);
+			return(new LootJob(this, null, true, false, false));
+		}
+
+		/// <summary>
 		/// Notes the enemy the viking fights now, and where and when the one it fought before died, when it did - its
 		/// corpse gone or dead - so it can pick up what that drops (see FindKillLoot)
 		/// </summary>

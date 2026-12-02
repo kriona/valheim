@@ -92,8 +92,8 @@ A Viking does one job at a time, and picks the next once it's done. What they pi
 2. [Keep guard](#keep-guard) while a raid is on the village
 3. [Pick up kill loot](#pick-up-kill-loot) for 45 seconds after an enemy they fought dies
 4. [Put away what a quest brought home](#put-away-what-a-quest-brought-home)
-5. At night: [eat](#eat) when hurt or [keep their foods up](#keep-their-foods-up) so they last until dawn, [craft a torch](#torches) when theirs won't see them through, then [keep watch](#keep-watch) for the watch, then [sleep](#sleep) once it's their bedtime, or else [gather at the fire](#gather-at-the-fire)
-6. At dusk: [take food off the cooking stations](#cook), [eat](#eat) when hurt or [keep their foods up](#keep-their-foods-up) so they last until dawn, [craft a torch](#torches), [teach a forsaken power](#teach-a-forsaken-power), then [gather at the fire](#gather-at-the-fire)
+5. At night: [put away](#put-away-loot) what they carry when food for a chest is among it, [eat](#eat) when hurt or [keep their foods up](#keep-their-foods-up) so they last until dawn, [craft a torch](#torches) when theirs won't see them through, then [keep watch](#keep-watch) for the watch, then [sleep](#sleep) once it's their bedtime, or else [gather at the fire](#gather-at-the-fire)
+6. At dusk: [take food off the cooking stations](#cook), [put away](#put-away-loot) what they carry when food for a chest is among it, so the village can eat it that night, [eat](#eat) when hurt or [keep their foods up](#keep-their-foods-up) so they last until dawn, [craft a torch](#torches), [teach a forsaken power](#teach-a-forsaken-power), then [gather at the fire](#gather-at-the-fire)
 7. By day: the first of the [day's work](#day-work) they can do, in order
 8. By day, with no work: one of the [rolled jobs](#rolled-jobs) at random, by weight
 
@@ -107,7 +107,7 @@ They look again while they're at a job:
 - Every 5 seconds, for loot after a fight - see [Pick up kill loot](#pick-up-kill-loot) and [Pick up loot](#pick-up-loot)
 - Every 5 seconds at dusk, a Viking gathered at the fire looks for someone to [teach a forsaken power](#teach-a-forsaken-power)
 
-Dusk ends most of the day's work: hunting, foraging, tending the fields, feeding the hens, stocking wood, picking up loot (but not after a fight), chopping trees, crafting weapons and gear, upgrading, smelting, silver-lining, making paths and building beehives stop as dusk comes. Repairing, rebuilding, stacking the fire, cooking, crafting arrows and talking are finished first.
+Dusk ends most of the day's work: hunting, foraging, tending the fields, feeding the hens, stocking wood, picking up loot (but not after a fight, and food they carry for a chest is still put away), chopping trees, crafting weapons and gear, upgrading, smelting, silver-lining, making paths and building beehives stop as dusk comes. Repairing, rebuilding, stacking the fire, cooking, crafting arrows and talking are finished first.
 
 ### A Few at Once
 

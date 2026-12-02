@@ -14,7 +14,8 @@ namespace VikingVillages
 		/// Picks what the viking does next - lightening its load first when it carries more than it can, then putting
 		/// away what it brought home from a quest, and otherwise by
 		/// the time of day: resting or keeping watch at night, getting up in the morning, gathering at the fire at dusk -
-		/// eating first at dusk and at night while it's wounded or its foods won't last until dawn - and by day working whenever there's work, or else talking, petting,
+		/// putting away food it carries for a chest and then eating first at dusk and at night while it's wounded or its
+		/// foods won't last until dawn - and by day working whenever there's work, or else talking, petting,
 		/// gathering wood or foraging food for a chest with room for it, getting rested again by the fire before late in
 		/// the day, hunting, strolling or standing about - in the rain leaving out strolling, petting and getting rested
 		/// again, and standing about inside its house
@@ -67,6 +68,12 @@ namespace VikingVillages
 				{
 					return(tend);
 				}
+				// Food it carries for a chest goes in one first, so the village counts it and can eat it tonight
+				Job putAway = FindCarriedFoodWork();
+				if (putAway != null)
+				{
+					return(putAway);
+				}
 				// Up and about - heading to bed, woken for the watch or after a fight - it eats while it's wounded or its
 				// foods won't last until dawn
 				Job eat = FindNightEatWork();
@@ -91,11 +98,12 @@ namespace VikingVillages
 			bedAt = -1f;
 			if (IsDusk())
 			{
-				// Food left on a station is taken off before the village gathers, so it doesn't burn in the night, a viking
-				// wounded or with foods that won't last until dawn eats, one whose torches won't see it through the dark
-				// crafts one, and one with a forsaken power another of the village doesn't know teaches it to them
+				// Food left on a station is taken off before the village gathers, so it doesn't burn in the night, and food
+				// carried for a chest is put in one, a viking wounded or with foods that won't last until dawn eats, one
+				// whose torches won't see it through the dark crafts one, and one with a forsaken power another of the
+				// village doesn't know teaches it to them
 				Job tend = FindTendWork();
-				return(tend ?? FindNightEatWork() ?? FindNightTorchWork() ?? FindTeachWork() ?? new GatherJob(this, false));
+				return(tend ?? FindCarriedFoodWork() ?? FindNightEatWork() ?? FindNightTorchWork() ?? FindTeachWork() ?? new GatherJob(this, false));
 			}
 			Job work = FindWork();
 			if (work != null)
