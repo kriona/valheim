@@ -75,6 +75,23 @@ namespace VikingVillages
 		private static readonly int ChairHash = ZSyncAnimation.GetHash(ChairBool);
 
 		/// <summary>
+		/// The player's animator states for lying down on a bed and getting up from one, and how long the fade into
+		/// getting up takes, in seconds, as the game's own fade from sleeping does. The lie-down only goes on to sleeping
+		/// at one moment near its end, and only while the bed bool is still on - a viking that gets up before then would
+		/// stay in it for good, its "freeze" tag keeping the game from moving or turning it (see Character.CanMove), so
+		/// it's stood up from there (see UpdateCutLyingDown)
+		/// </summary>
+		private static readonly int LaydownState = Animator.StringToHash("Laydown");
+		private static readonly int StandUpState = Animator.StringToHash("standup");
+		private const float StandUpFade = 0.5f;
+
+		/// <summary>
+		/// The player's animator states tagged to hold a character still (see Character.CanMove), by their hash, named
+		/// for the log
+		/// </summary>
+		private static readonly Dictionary<int, string> HoldingStates = StateNames("Laydown", "Sleeping", "standup", "standup 0", "sit down", "Emote_sit", "SitChair", "SitShip", "SitThrone", "SitDivan", "RideLox", "RideAsksvin", "RideMoose", "Interact", "eat", "equip_hip", "equip_head", "uneqip_hip", "gpower", "Stagger");
+
+		/// <summary>
 		/// The player's animator bools for sitting on a ship's stool or at its helm and holding on to its mast, which the
 		/// player's ZSyncAnimation syncs too (see Chair.m_attachAnimation), and the pose a viking sits on a ship's deck in
 		/// where it has no seat - the floor sit
@@ -806,7 +823,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// On the owner, clears what an earlier owner left and stands the viking up when it moves, attacks or is
-		/// staggered, and on every client, plays the emotes and starts the stretches and yawns in the ZDO
+		/// staggered, and on every client, plays the emotes, stands the viking up from a lie-down cut short and starts
+		/// the stretches and yawns in the ZDO
 		/// </summary>
 		private void Update()
 		{
@@ -825,9 +843,77 @@ namespace VikingVillages
 				claimed = false;
 			}
 			UpdateEmote(zdo);
+			UpdateCutLyingDown();
 			stretch.Notice(zdo.GetLong(StretchKey));
 			yawn.Notice(zdo.GetLong(YawnKey));
 			talkMode = (TalkMode)zdo.GetInt(TalkKey);
+		}
+
+		/// <summary>
+		/// Stands the viking up when it got up from a bed partway through lying down on it - its animator still in the
+		/// player's lie-down with the bed bool off, which it would never leave on its own (see LaydownState) - fading
+		/// into the player's getting up the way the game does from sleeping, and on the owner, in test or debug mode,
+		/// writing it to the log
+		/// </summary>
+		private void UpdateCutLyingDown()
+		{
+			if (animator == null || animator.IsInTransition(0) || animator.GetCurrentAnimatorStateInfo(0).shortNameHash != LaydownState)
+			{
+				return;
+			}
+			// Asked only in the lie-down, which only the player's animator has, so another kind's isn't asked for a bool
+			// it lacks
+			if (animator.GetBool(BedHash))
+			{
+				return;
+			}
+			animator.CrossFadeInFixedTime(StandUpState, StandUpFade, 0);
+			if (!nview.IsOwner())
+			{
+				return;
+			}
+			TestLog.Count("Troubles", "got up partway through lying down on a bed");
+			if (TestLog.On || Player.m_debugMode)
+			{
+				Plugin.Log.LogInfo("Pose: " + TestLog.Name(humanoid, "F1") + " got up partway through lying down on its bed, so it stands up");
+			}
+		}
+
+		/// <summary>
+		/// Describes for the log whether the game lets a character move and turn, and when it doesn't, the animator
+		/// state holding it still (see Character.CanMove)
+		/// </summary>
+		/// <param name="character">The character</param>
+		/// <returns>The words, like "free to move" or "held still by its animator's Laydown"</returns>
+		internal static string MoveHold(Character character)
+		{
+			if (character == null || character.CanMove())
+			{
+				return("free to move");
+			}
+			Animator held = character.m_animator;
+			if (held == null)
+			{
+				return("held still, with no animator");
+			}
+			AnimatorStateInfo state = (held.IsInTransition(0) ? held.GetNextAnimatorStateInfo(0) : held.GetCurrentAnimatorStateInfo(0));
+			string name = (HoldingStates.TryGetValue(state.shortNameHash, out string known) ? known : "state " + state.shortNameHash);
+			return("held still by its animator's " + name + (held.IsInTransition(0) ? ", fading into it" : ""));
+		}
+
+		/// <summary>
+		/// Looks up the hash of each of some animator states' names
+		/// </summary>
+		/// <param name="names">The states' names</param>
+		/// <returns>Each name by its hash</returns>
+		private static Dictionary<int, string> StateNames(params string[] names)
+		{
+			Dictionary<int, string> byHash = new Dictionary<int, string>();
+			foreach (string name in names)
+			{
+				byHash[Animator.StringToHash(name)] = name;
+			}
+			return(byHash);
 		}
 
 		/// <summary>
