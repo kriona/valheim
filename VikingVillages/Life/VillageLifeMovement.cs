@@ -595,7 +595,7 @@ namespace VikingVillages
 				walkedThisUpdate = true;
 				ai.MoveTowards(waypoint - transform.position, run);
 				bool gaveUp = CheckStuck(target);
-				AskWayWhenHeldUp(waypoint);
+				AskWayWhenHeldUp(waypoint, target);
 				return(gaveUp);
 			}
 			// MoveTo also stops when it finds no way there, which CheckStuck gives up on once no progress is made
@@ -620,7 +620,7 @@ namespace VikingVillages
 				return(false);
 			}
 			bool stuck = CheckStuck(target);
-			AskWayWhenHeldUp(waypoint);
+			AskWayWhenHeldUp(waypoint, target);
 			return(stuck);
 		}
 
@@ -660,12 +660,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Asks the vikings standing about in front of the viking to make way, once it has got no nearer where it's
-		/// going for MakeWayAfter seconds, and no more often than that
+		/// Notes where the viking is walking, and asks the vikings standing about in front of it to make way once it has
+		/// got no nearer where it's going for MakeWayAfter seconds, and no more often than that - settling which of the
+		/// two steps aside with one in front that's walking into it in turn (see GiveWayHeadOn)
 		/// </summary>
 		/// <param name="toward">Where it's walking next</param>
-		private void AskWayWhenHeldUp(Vector3 toward)
+		/// <param name="target">Where it's going</param>
+		private void AskWayWhenHeldUp(Vector3 toward, Vector3 target)
 		{
+			walkToward = toward;
+			walkTarget = target;
+			walkNotedAt = Time.time;
 			if (Time.time - stuckSince < MakeWayAfter || Time.time < nextAskWay)
 			{
 				return;
@@ -680,43 +685,169 @@ namespace VikingVillages
 			heading.Normalize();
 			foreach (VillageLife other in All)
 			{
-				if (other == this || !other.active)
+				if (other == this || !other.active || !InWayAhead(transform.position, heading, other.transform.position))
 				{
 					continue;
 				}
-				Vector3 offset = other.transform.position - transform.position;
-				offset.y = 0f;
-				float ahead = Vector3.Dot(offset, heading);
-				if (ahead < 0f || ahead > MakeWayReach || Mathf.Abs(heading.x * offset.z - heading.z * offset.x) > MakeWayWidth)
+				if (!other.MakeWay(transform.position, heading))
 				{
-					continue;
+					GiveWayHeadOn(other, heading);
 				}
-				other.MakeWay(transform.position, heading);
 			}
 		}
 
 		/// <summary>
-		/// Has the viking step aside for another walking past, when it's only standing about, strolling, talking,
-		/// petting a boar or standing in the ring at the fire - out to the side of the other's way, to the side it's on
-		/// already, onto open ground FlameClear clear of any flames
+		/// Checks whether a point stands in the way of a viking walking somewhere - ahead of it, within MakeWayReach, and
+		/// within MakeWayWidth of its way to either side, seen from above
 		/// </summary>
-		/// <param name="from">Where the other viking is</param>
-		/// <param name="heading">The way the other is walking</param>
-		public void MakeWay(Vector3 from, Vector3 heading)
+		/// <param name="from">Where the viking stands</param>
+		/// <param name="heading">The way it's walking, level and normalized</param>
+		/// <param name="point">The point</param>
+		/// <returns>True when it does</returns>
+		internal static bool InWayAhead(Vector3 from, Vector3 heading, Vector3 point)
 		{
-			if (!active || attachPoint != null || ai.GetTargetCreature() != null || Time.time < makeWayUntil)
+			Vector3 offset = point - from;
+			offset.y = 0f;
+			float ahead = Vector3.Dot(offset, heading);
+			return(ahead >= 0f && ahead <= MakeWayReach && Mathf.Abs(heading.x * offset.z - heading.z * offset.x) <= MakeWayWidth);
+		}
+
+		/// <summary>
+		/// Has one of two busy vikings that hold each other up step aside for the other - the viking in front of this
+		/// one walking into it in turn, both held up for MakeWayAfter seconds, as in a narrow room where one leaves the
+		/// way the other comes in. Who steps aside is settled by FirstGivesWay, and only the one of the two with the
+		/// lower instance ID settles it, so both never step aside at once. Should the one picked find nowhere to step,
+		/// the other does, and neither settles another head-on meeting for HeadOnWait seconds after, so they don't take turns
+		/// stepping aside for each other. One waiting at a door is left to the door's turns (see VikingDoors.Steer), and
+		/// a viking on another client is left to it
+		/// </summary>
+		/// <param name="other">The viking in front</param>
+		/// <param name="heading">The way this one is walking, level and normalized</param>
+		private void GiveWayHeadOn(VillageLife other, Vector3 heading)
+		{
+			if (GetInstanceID() > other.GetInstanceID() || Time.time < nextHeadOn || Time.time < other.nextHeadOn || Time.time < makeWayUntil || Time.time < other.makeWayUntil)
 			{
 				return;
 			}
-			bool idle = (job is IdleJob || job is StrollJob || job is TalkJob || job is PetJob || (job is GatherJob gather && !gather.Sitting()));
-			if (!idle)
+			if (other.nview == null || !other.nview.IsValid() || !other.nview.IsOwner() || VikingDoors.IsWaiting(other.humanoid))
 			{
 				return;
+			}
+			if (Time.time - other.walkNotedAt > HeadOnRecent || Time.time - other.stuckSince < MakeWayAfter)
+			{
+				return;
+			}
+			Vector3 otherHeading = other.walkToward - other.transform.position;
+			otherHeading.y = 0f;
+			if (otherHeading.sqrMagnitude < 0.01f)
+			{
+				return;
+			}
+			otherHeading.Normalize();
+			if (!InWayAhead(other.transform.position, otherHeading, transform.position))
+			{
+				return;
+			}
+			bool crossing = VikingDoors.IsCrossing(humanoid);
+			bool otherCrossing = VikingDoors.IsCrossing(other.humanoid);
+			bool leaving = LeavingRoom(transform.position, walkTarget);
+			bool otherLeaving = LeavingRoom(other.transform.position, other.walkTarget);
+			bool thisGives = FirstGivesWay(crossing, leaving, GetInstanceID(), otherCrossing, otherLeaving, other.GetInstanceID());
+			VillageLife giver = (thisGives ? this : other);
+			VillageLife keeper = (thisGives ? other : this);
+			if (!giver.MakeWay(keeper.transform.position, (thisGives ? otherHeading : heading), true))
+			{
+				VillageLife swap = giver;
+				giver = keeper;
+				keeper = swap;
+				if (!giver.MakeWay(keeper.transform.position, (thisGives ? heading : otherHeading), true))
+				{
+					return;
+				}
+			}
+			nextHeadOn = Time.time + HeadOnWait;
+			other.nextHeadOn = nextHeadOn;
+			TestLog.Count("Stepped aside for a viking met head-on, by job", giver.LogJobName());
+			if (TestLog.On || Player.m_debugMode)
+			{
+				bool giverCrossing = (giver == this ? crossing : otherCrossing);
+				bool keeperCrossing = (giver == this ? otherCrossing : crossing);
+				bool giverLeaving = (giver == this ? leaving : otherLeaving);
+				bool keeperLeaving = (giver == this ? otherLeaving : leaving);
+				string why = ((giverCrossing != keeperCrossing) ? "the other is crossing a doorway" : ((giverLeaving != keeperLeaving) ? (giverLeaving ? "it's on its way out of its room" : "the other is on its way out of its room") : "neither is crossing a doorway or leaving a room before the other"));
+				Plugin.Log.LogInfo("Head-on: " + TestLog.Name(giver.humanoid, "F1") + " (" + giver.LogJobName() + ") steps aside to " + giver.makeWaySpot.ToString("F1") + " for " + TestLog.Name(keeper.humanoid, "F1") + " (" + keeper.LogJobName() + "), the two holding each other up - " + why);
+			}
+		}
+
+		/// <summary>
+		/// Works out which of two busy vikings holding each other up steps aside (see GiveWayHeadOn) - never one
+		/// crossing a doorway, which holds the doorway until it's through, when the other isn't, then the one on its way
+		/// out of its room, which is done there, when the other isn't, then the one with the lower instance ID. Asked the
+		/// other way around it gives the other answer, so exactly one of the two steps aside
+		/// </summary>
+		/// <param name="firstCrossing">Whether the first is crossing a doorway</param>
+		/// <param name="firstLeaving">Whether the first is on its way out of the room it's in</param>
+		/// <param name="firstId">The first's instance ID</param>
+		/// <param name="secondCrossing">Whether the second is crossing a doorway</param>
+		/// <param name="secondLeaving">Whether the second is on its way out of the room it's in</param>
+		/// <param name="secondId">The second's instance ID</param>
+		/// <returns>True when the first steps aside, false when the second does</returns>
+		internal static bool FirstGivesWay(bool firstCrossing, bool firstLeaving, int firstId, bool secondCrossing, bool secondLeaving, int secondId)
+		{
+			if (firstCrossing != secondCrossing)
+			{
+				return(secondCrossing);
+			}
+			if (firstLeaving != secondLeaving)
+			{
+				return(firstLeaving);
+			}
+			return(firstId < secondId);
+		}
+
+		/// <summary>
+		/// Checks whether a viking is on its way out of the room it's in - standing in a house's room, with where it's
+		/// going in none of the rooms it's in (see VikingDoors.InOneRoom)
+		/// </summary>
+		/// <param name="position">Where it stands</param>
+		/// <param name="target">Where it's going</param>
+		/// <returns>True when it is</returns>
+		private static bool LeavingRoom(Vector3 position, Vector3 target)
+		{
+			return(VikingDoors.InOneRoom(position, position) && !VikingDoors.InOneRoom(position, target));
+		}
+
+		/// <summary>
+		/// Has the viking step aside for another walking past, when it's only standing about, strolling, talking,
+		/// petting a boar or standing in the ring at the fire, or whatever it's doing when the two walked into each
+		/// other head-on (see GiveWayHeadOn) - out to the side of the other's way, to the side it's on already, onto
+		/// open ground FlameClear clear of any flames. Met head-on, it doesn't step aside while crossing a doorway, and
+		/// only to a spot in its room or in sight of it, never one past a wall that it would have to go round by a door
+		/// to get to
+		/// </summary>
+		/// <param name="from">Where the other viking is</param>
+		/// <param name="heading">The way the other is walking</param>
+		/// <param name="headOn">True when the two walked into each other head-on</param>
+		/// <returns>True when it steps aside</returns>
+		public bool MakeWay(Vector3 from, Vector3 heading, bool headOn = false)
+		{
+			if (!active || attachPoint != null || ai.GetTargetCreature() != null || Time.time < makeWayUntil)
+			{
+				return(false);
+			}
+			bool idle = (job is IdleJob || job is StrollJob || job is TalkJob || job is PetJob || (job is GatherJob gather && !gather.Sitting()));
+			if (!idle && !headOn)
+			{
+				return(false);
+			}
+			if (headOn && VikingDoors.IsCrossing(humanoid))
+			{
+				return(false);
 			}
 			heading.y = 0f;
 			if (heading.sqrMagnitude < 0.01f)
 			{
-				return;
+				return(false);
 			}
 			heading.Normalize();
 			Vector3 offset = transform.position - from;
@@ -741,14 +872,23 @@ namespace VikingVillages
 				{
 					continue;
 				}
+				if (headOn && !VikingDoors.Together(transform.position, spot))
+				{
+					continue;
+				}
 				makeWaySpot = spot;
 				makeWayUntil = Time.time + MakeWayTime;
-				return;
+				makeWayHeadOn = headOn;
+				return(true);
 			}
+			return(false);
 		}
 
 		/// <summary>
-		/// Walks the viking aside while it's making way for another (see MakeWay), putting its job off
+		/// Walks the viking aside while it's making way for another (see MakeWay), putting its job off. Stepping aside
+		/// for one met head-on is only a pause in its own walk, so it walks straight to the spot rather than through Go,
+		/// whose checks of how it's getting on would start that walk's over (see WalkProgress) - MakeWayTime is the
+		/// most it takes, well within the WalkProgress.Gap a walk can go unnoted
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <returns>True while it's stepping aside, so the AI's own update is skipped</returns>
@@ -757,6 +897,19 @@ namespace VikingVillages
 			if (Time.time >= makeWayUntil)
 			{
 				return(false);
+			}
+			if (makeWayHeadOn)
+			{
+				mover = "stepping aside for a viking met head-on";
+				if (Utils.DistanceXZ(transform.position, makeWaySpot) <= 0.4f)
+				{
+					makeWayUntil = 0f;
+					ai.StopMoving();
+					return(false);
+				}
+				walkedThisUpdate = true;
+				ai.MoveTo(dt, makeWaySpot, 0.4f, false);
+				return(true);
 			}
 			if (Go(dt, makeWaySpot, 0.4f, false))
 			{

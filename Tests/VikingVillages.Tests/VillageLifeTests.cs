@@ -1090,6 +1090,77 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks who of two vikings holding each other up steps aside - never one crossing a doorway when the other
+		/// isn't, then the one leaving its room, as one done at a chest walks out past the next coming in, then the one
+		/// with the lower instance ID
+		/// </summary>
+		/// <param name="firstCrossing">Whether the first is crossing a doorway</param>
+		/// <param name="firstLeaving">Whether the first is leaving its room</param>
+		/// <param name="firstId">The first's instance ID</param>
+		/// <param name="secondCrossing">Whether the second is crossing a doorway</param>
+		/// <param name="secondLeaving">Whether the second is leaving its room</param>
+		/// <param name="secondId">The second's instance ID</param>
+		/// <param name="expected">Whether the first steps aside</param>
+		[Theory]
+		[InlineData(true, false, 1, false, false, 2, false)]
+		[InlineData(false, true, 1, true, false, 2, true)]
+		[InlineData(false, true, 2, false, false, 1, true)]
+		[InlineData(false, false, 1, false, true, 2, false)]
+		[InlineData(true, true, 2, true, false, 1, true)]
+		[InlineData(false, false, 1, false, false, 2, true)]
+		[InlineData(false, false, 2, false, false, 1, false)]
+		[InlineData(true, true, 1, true, true, 2, true)]
+		public void OneOfTwoHeldUpHeadOnStepsAside(bool firstCrossing, bool firstLeaving, int firstId, bool secondCrossing, bool secondLeaving, int secondId, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.FirstGivesWay(firstCrossing, firstLeaving, firstId, secondCrossing, secondLeaving, secondId));
+		}
+
+		/// <summary>
+		/// Checks that asked from either side, exactly one of two vikings holding each other up steps aside, whatever
+		/// each is doing, so they never both step aside or both stand their ground
+		/// </summary>
+		[Fact]
+		public void ExactlyOneOfTwoHeldUpHeadOnStepsAside()
+		{
+			bool[] flags = { false, true };
+			foreach (bool firstCrossing in flags)
+			{
+				foreach (bool firstLeaving in flags)
+				{
+					foreach (bool secondCrossing in flags)
+					{
+						foreach (bool secondLeaving in flags)
+						{
+							bool first = VillageLife.FirstGivesWay(firstCrossing, firstLeaving, -40, secondCrossing, secondLeaving, 72);
+							bool second = VillageLife.FirstGivesWay(secondCrossing, secondLeaving, 72, firstCrossing, firstLeaving, -40);
+							Assert.NotEqual(first, second);
+						}
+					}
+				}
+			}
+		}
+
+		/// <summary>
+		/// Checks that a point counts as in a viking's way ahead of it within 2.5m and 1.2m to either side, and not
+		/// behind it, past that reach or off to the side - as with a viking walking into a room and one walking out
+		/// </summary>
+		/// <param name="x">The point's offset across the viking's way, in meters</param>
+		/// <param name="z">The point's offset along it, in meters</param>
+		/// <param name="expected">Whether it's in the way</param>
+		[Theory]
+		[InlineData(0f, 0.5f, true)]
+		[InlineData(1.1f, 2.5f, true)]
+		[InlineData(-1f, 1f, true)]
+		[InlineData(0f, -0.3f, false)]
+		[InlineData(0f, 2.6f, false)]
+		[InlineData(1.3f, 1f, false)]
+		public void TellsWhoStandsInTheWayAhead(float x, float z, bool expected)
+		{
+			Vector3 from = new Vector3(10f, 42f, 20f);
+			Assert.Equal(expected, VillageLife.InWayAhead(from, new Vector3(0f, 0f, 1f), from + new Vector3(x, 0.3f, z)));
+		}
+
+		/// <summary>
 		/// Checks that a spot on the piece's own ground is walked to within the usual reach, and one far from the piece
 		/// is walked right up to
 		/// </summary>

@@ -1393,6 +1393,14 @@ namespace VikingVillages
 		private const float MakeWayWidth = 1.2f;
 		private const float MakeWayStep = 2f;
 		private const float MakeWayTime = 4f;
+
+		/// <summary>
+		/// How two vikings walking into each other settle who steps aside (see GiveWayHeadOn) - how lately the other has
+		/// to have been on its way somewhere to count as walking, and how long no head-on meeting of either is settled
+		/// again after one of them stepped aside, so they don't take turns stepping aside for each other, in seconds
+		/// </summary>
+		private const float HeadOnRecent = 0.5f;
+		private const float HeadOnWait = 10f;
 		private const float WaterStillDistance = 1f;
 		private const float WaterExitSearch = 16f;
 		private const float WaterExitStep = 2f;
@@ -1861,6 +1869,21 @@ namespace VikingVillages
 		private Vector3 makeWaySpot;
 		private float makeWayUntil;
 		private float nextAskWay;
+
+		/// <summary>
+		/// Whether the viking is stepping aside for another it walked into head-on (see GiveWayHeadOn), and until when
+		/// no head-on meeting of its is settled again
+		/// </summary>
+		private bool makeWayHeadOn;
+		private float nextHeadOn;
+
+		/// <summary>
+		/// Where the viking last walked toward next and where it was going, and when, by Time.time - for another viking
+		/// working out whether the two hold each other up (see GiveWayHeadOn)
+		/// </summary>
+		private Vector3 walkToward;
+		private Vector3 walkTarget;
+		private float walkNotedAt = -1f;
 		private Vector3 roofExit;
 		private float nextRoofCheck;
 
