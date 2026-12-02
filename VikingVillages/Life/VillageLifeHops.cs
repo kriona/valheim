@@ -677,7 +677,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Why a try at a jump wasn't made (see TryHop), for the log and its count - there's a whole path where it's
 		/// going, it's there already, it's off the ground, there's nothing in front of its knees it jumps, what's in front
-		/// of it stands too high, or the jump would take it into a pen its job doesn't take it into
+		/// of it stands too high, the jump would take it into a pen its job doesn't take it into, or into a field or pen
+		/// where it isn't going
 		/// </summary>
 		private const string HopRefusedPath = "a whole path there";
 		private const string HopRefusedThere = "already where it's going";
@@ -685,6 +686,7 @@ namespace VikingVillages
 		private const string HopRefusedKnees = "nothing it jumps at its knees";
 		private const string HopRefusedHigh = "the fence's top too far above its feet";
 		private const string HopRefusedPen = "a pen its job doesn't take it into";
+		private const string HopRefusedOtherPen = "a field or pen it isn't going to";
 
 		/// <summary>
 		/// Writes to the log, in test or debug mode, why the viking's last try at a jump wasn't made (see TryHop) - with
@@ -908,13 +910,22 @@ namespace VikingVillages
 				hopRefused = HopRefusedHigh;
 				return(false);
 			}
-			// It jumps out of a pen it's shut in, but only into one for an enemy or its job
+			// It jumps out of a pen it's shut in, but only into one for an enemy or its job - and for its job only into the
+			// field or pen it's going to, not one that stands in the way of somewhere past it
 			Vector3 landing = feet + direction * (HopReach + HopLanding);
 			landing.y = ZoneSystem.instance.GetSolidHeight(landing);
-			if (!fighting && !GoesIntoPens() && !Village.FencedIn(feet) && Village.FencedIn(landing))
+			if (!fighting && !Village.FencedIn(feet) && Village.FencedIn(landing))
 			{
-				hopRefused = HopRefusedPen;
-				return(false);
+				if (!GoesIntoPens())
+				{
+					hopRefused = HopRefusedPen;
+					return(false);
+				}
+				if (!SameFencedArea(landing, toward))
+				{
+					hopRefused = HopRefusedOtherPen;
+					return(false);
+				}
 			}
 			hopRefused = null;
 			if (ClimbOutOfPen(feet, landing, obstacle))
@@ -950,6 +961,62 @@ namespace VikingVillages
 				Plugin.Log.LogInfo("Hop: " + TestLog.Label(humanoid) + " at " + feet.ToString("F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") takes a run-up to jump " + hopPiece + ", " + top.ToString("F2") + "m high at " + obstacle.point.ToString("F1") + ", toward " + toward.ToString("F1") + ", finding no path there" + (VikingDoors.IsCrossing(humanoid) ? ", while crossing a doorway" : ""));
 			}
 			return(true);
+		}
+
+		/// <summary>
+		/// How far past a field's or pen's fence what a viking heads for can stand and still count as in it, like a
+		/// piece of the fence itself or an animal pressed against it, in meters
+		/// </summary>
+		private const float FencedAreaSlack = 1f;
+
+		/// <summary>
+		/// Checks whether the field or pen a jump would land in is the one the viking is going to - the village's field
+		/// or pen the landing stands in holding the target too, within FencedAreaSlack of its fence. A landing in a
+		/// fenced place that's none of the village's fields or pens, like a player's pen, counts as where it's going when
+		/// the target is fenced in too
+		/// </summary>
+		/// <param name="landing">Where the jump would land, on the ground</param>
+		/// <param name="target">Where the viking is going</param>
+		/// <returns>True when it's going into the field or pen it would land in</returns>
+		private bool SameFencedArea(Vector3 landing, Vector3 target)
+		{
+			if (village == null)
+			{
+				return(Village.FencedIn(target));
+			}
+			foreach (FarmPlots.Plot plot in LookAtFields(village).Plots)
+			{
+				Vector2 half = FarmPlots.FenceHalf(plot.Beds.Count);
+				if (InFencedArea(plot.Center, plot.Yaw, half, landing, 0f))
+				{
+					return(InFencedArea(plot.Center, plot.Yaw, half, target, FencedAreaSlack));
+				}
+			}
+			foreach (FarmPens.Pen pen in village.Pens)
+			{
+				Vector2 half = FarmPens.Half(pen.Animal);
+				if (InFencedArea(pen.Center, pen.Yaw, half, landing, 0f))
+				{
+					return(InFencedArea(pen.Center, pen.Yaw, half, target, FencedAreaSlack));
+				}
+			}
+			return(Village.FencedIn(target));
+		}
+
+		/// <summary>
+		/// Checks whether a point stands inside a field's or pen's fence, seen from above - within its half size across
+		/// and along it, as it's turned, plus some slack
+		/// </summary>
+		/// <param name="center">The field's or pen's middle</param>
+		/// <param name="yaw">Which way it's turned, in degrees about the vertical</param>
+		/// <param name="half">Half its size inside the fence, across and along it, in meters</param>
+		/// <param name="point">The point</param>
+		/// <param name="slack">How far past the fence the point can be and still count, in meters</param>
+		/// <returns>True when it's inside</returns>
+		internal static bool InFencedArea(Vector3 center, float yaw, Vector2 half, Vector3 point, float slack)
+		{
+			Vector3 local = FarmPlots.Turn(point - center, -yaw);
+			return(Mathf.Abs(local.x) <= half.x + slack && Mathf.Abs(local.z) <= half.y + slack);
 		}
 
 		/// <summary>

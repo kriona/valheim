@@ -553,6 +553,26 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a point counts as inside a field's fence as the field is turned, with the slack past the fence
+		/// counted only when it's given - the carrot field of the Plains-5 test run holding its middle but neither the
+		/// hen pen beyond it nor the barrels beside it
+		/// </summary>
+		[Fact]
+		public void TellsWhatStandsInsideAField()
+		{
+			Vector3 center = new Vector3(2890.1f, 50.5f, 1089.6f);
+			Vector2 half = new Vector2(4f, 4f);
+			Assert.True(VillageLife.InFencedArea(center, -46f, half, center, 0f));
+			Assert.True(VillageLife.InFencedArea(center, -46f, half, new Vector3(2887.8f, 50.5f, 1091.3f), 0f));
+			Assert.False(VillageLife.InFencedArea(center, -46f, half, new Vector3(2908.9f, 51.9f, 1069.0f), 1f));
+			Assert.False(VillageLife.InFencedArea(center, -46f, half, new Vector3(2886.9f, 50.3f, 1095.5f), 1f));
+			Vector3 square = new Vector3(100f, 0f, 100f);
+			Assert.False(VillageLife.InFencedArea(square, 0f, half, new Vector3(100f, 0f, 104.5f), 0f));
+			Assert.True(VillageLife.InFencedArea(square, 0f, half, new Vector3(100f, 0f, 104.5f), 1f));
+			Assert.False(VillageLife.InFencedArea(square, 0f, half, new Vector3(105.5f, 0f, 100f), 1f));
+		}
+
+		/// <summary>
 		/// Checks that a viking shut in a pen climbs over its fence on its fourth jump out, however far apart they come,
 		/// and counts from none again after it
 		/// </summary>
