@@ -774,5 +774,110 @@ namespace VikingVillages.Tests
 			Assert.False(VillageFurnishing.DoorwayDistance(Vector3.zero, Vector3.right, new Vector3(9f, 0f, 0f), Vector3.right, 1f, 8f, out float _));
 			Assert.False(VillageFurnishing.DoorwayDistance(Vector3.zero, Vector3.right, new Vector3(4f, 0f, 0f), Vector3.forward, 1f, 8f, out float _));
 		}
+
+		/// <summary>
+		/// Checks that the lane in from a door takes in the point the vikings cross it from and the room around it,
+		/// leaving out what's beside it, past its depth, outside the house or at another height
+		/// </summary>
+		[Fact]
+		public void DoorLaneRunsStraightIntoTheHouse()
+		{
+			Vector3 door = new Vector3(4f, 0f, 0f);
+			Vector3 middle = Vector3.zero;
+			Assert.True(VillageFurnishing.InDoorLane(new Vector3(4f - VikingDoors.StepOut, 0f, 0f), door, Vector3.right, middle));
+			Assert.True(VillageFurnishing.InDoorLane(new Vector3(2.1f, 0f, 0.5f), door, Vector3.right, middle));
+			Assert.True(VillageFurnishing.InDoorLane(new Vector3(2.8f, 3f, 0f), door, Vector3.right, middle));
+			Assert.False(VillageFurnishing.InDoorLane(new Vector3(2.8f, 0f, 0.9f), door, Vector3.right, middle));
+			Assert.False(VillageFurnishing.InDoorLane(new Vector3(1.7f, 0f, 0f), door, Vector3.right, middle));
+			Assert.False(VillageFurnishing.InDoorLane(new Vector3(5f, 0f, 0f), door, Vector3.right, middle));
+		}
+
+		/// <summary>
+		/// Checks that the lane runs into the house whichever way the door faces
+		/// </summary>
+		[Fact]
+		public void DoorLaneRunsTowardTheHouseMiddle()
+		{
+			Vector3 door = new Vector3(4f, 0f, 0f);
+			Assert.True(VillageFurnishing.InDoorLane(new Vector3(2.8f, 0f, 0f), door, Vector3.left, Vector3.zero));
+			Assert.False(VillageFurnishing.InDoorLane(new Vector3(5.2f, 0f, 0f), door, Vector3.left, Vector3.zero));
+		}
+
+		/// <summary>
+		/// Makes the floor of a house 15 cells across and 12 deep, its first and last rows a wall, with a door facing
+		/// out of its right side at the middle - laid out the way the Plains village Frostfjord's house at (2886, 50, 1105)
+		/// was - with the door's lane kept clear and noted as where the way in starts
+		/// </summary>
+		/// <param name="lane">Set to the cells of the door's lane</param>
+		/// <returns>The grid</returns>
+		private static VillageFurnishing.FloorGrid HouseWithSideDoor(out List<Vector2Int> lane)
+		{
+			VillageFurnishing.FloorGrid grid = new VillageFurnishing.FloorGrid(15, 12);
+			Vector3 door = new Vector3(4f, 0f, 0f);
+			lane = new List<Vector2Int>();
+			for (int column = 0; column < grid.Columns; column++)
+			{
+				for (int row = 0; row < grid.Rows; row++)
+				{
+					if (row == 0 || row == grid.Rows - 1)
+					{
+						grid.Cells[column, row] = VillageFurnishing.FloorGrid.Blocked;
+						continue;
+					}
+					grid.FreeAtStart++;
+					Vector3 point = new Vector3(-3.5f + column * 0.5f, 0f, -2.75f + row * 0.5f);
+					if (VillageFurnishing.InDoorLane(point, door, Vector3.right, Vector3.zero))
+					{
+						grid.Cells[column, row] = VillageFurnishing.FloorGrid.KeepClear;
+						grid.FreeAtStart--;
+						lane.Add(new Vector2Int(column, row));
+					}
+				}
+			}
+			Assert.True(grid.EnterByDoor(lane, new List<Vector2Int>()));
+			return(grid);
+		}
+
+		/// <summary>
+		/// Checks that the table that stood across Frostfjord's house door, pinning the vikings stepping through it
+		/// against its corner, takes cells kept clear by the door's lane, while a table farther in doesn't
+		/// </summary>
+		[Fact]
+		public void TableCannotStandInTheDoorLane()
+		{
+			VillageFurnishing.FloorGrid grid = HouseWithSideDoor(out List<Vector2Int> lane);
+			Assert.Contains(new Vector2Int(12, 5), lane);
+			Assert.Equal(VillageFurnishing.FloorGrid.KeepClear, grid.Hindrance(VillageFurnishing.FloorGrid.Block(new Vector2Int(10, 2), 3, 5)));
+			Assert.Equal(VillageFurnishing.FloorGrid.Free, grid.Hindrance(VillageFurnishing.FloorGrid.Block(new Vector2Int(6, 2), 3, 5)));
+		}
+
+		/// <summary>
+		/// Checks that a piece cutting the door's lane off from the rest of the house leaves the pieces past it out of
+		/// reach, since the way in starts from the lane rather than any cell near the door
+		/// </summary>
+		[Fact]
+		public void PieceCuttingOffTheDoorLaneLeavesTheHouseUnreached()
+		{
+			VillageFurnishing.FloorGrid grid = HouseWithSideDoor(out List<Vector2Int> _);
+			List<Vector2Int> across = VillageFurnishing.FloorGrid.Block(new Vector2Int(10, 1), 1, 10);
+			List<Vector2Int> beyond = VillageFurnishing.FloorGrid.Block(new Vector2Int(2, 5), 2, 2);
+			grid.Take(beyond);
+			Assert.True(grid.Roomy(new List<List<Vector2Int>> { beyond }));
+			grid.Take(across);
+			Assert.False(grid.Roomy(new List<List<Vector2Int>> { beyond, across }));
+		}
+
+		/// <summary>
+		/// Checks that a door whose lane has no cell with room to stand on has the way in start from the cells near it
+		/// </summary>
+		[Fact]
+		public void CrampedDoorLaneEntersFromNearTheDoor()
+		{
+			VillageFurnishing.FloorGrid grid = new VillageFurnishing.FloorGrid(3, 3);
+			List<Vector2Int> lane = new List<Vector2Int> { new Vector2Int(0, 0), new Vector2Int(0, 1) };
+			List<Vector2Int> near = new List<Vector2Int> { new Vector2Int(1, 1) };
+			Assert.False(grid.EnterByDoor(lane, near));
+			Assert.Equal(near, grid.Entries);
+		}
 	}
 }

@@ -14,9 +14,10 @@ namespace VikingVillages
 	/// them, so it's furnished instead the first time everything across it has loaded, by whoever owns its generator,
 	/// which notes it's been furnished. A house is measured from its colliders. Its floor is laid out as a grid of cells
 	/// lined up with its walls, and each cell
-	/// is free, taken by something already standing there or where there's no floor, kept clear in front of a door, or
-	/// taken by a piece placed. A piece is only placed where every piece can still be reached from a door across free
-	/// cells with room for a viking to stand on (see FloorGrid.RoomToStand), so every way through is three cells wide,
+	/// is free, taken by something already standing there or where there's no floor, kept clear around a door and in
+	/// the lane straight in from it (see InDoorLane), or taken by a piece placed. A piece is only placed where every
+	/// piece can still be reached from the lane in from a door across free cells with room for a viking to stand on
+	/// (see FloorGrid.RoomToStand), so every way through is three cells wide,
 	/// and while at least FreeShareMin of the floor that was free stays free, so a small house gets fewer pieces.
 	/// Pieces against a wall stand with their back to it, facing into the house - pushed back to meet the wall when it
 	/// stands past the grid's edge - and stools face their table. Each
@@ -186,10 +187,20 @@ namespace VikingVillages
 		private const float CellCheckHeight = 1.5f;
 
 		/// <summary>
-		/// How far around a door the floor is kept clear, and how far from a door the way in starts, in meters
+		/// How far around a door the floor is kept clear, and how far from a door the way in starts when its lane has no
+		/// room to stand on (see FloorGrid.EnterByDoor), in meters
 		/// </summary>
 		private const float DoorKeepClear = 1.5f;
 		private const float DoorEntry = 2.5f;
+
+		/// <summary>
+		/// How far to either side of a door's middle, and how far into the house, the lane straight in from it reaches,
+		/// in meters (see InDoorLane) - three cells wide, and deep enough to take in the point a viking steps to through
+		/// the doorway (VikingDoors.StepOut) with room around it to stand on, so nothing laid out stands where the
+		/// vikings cross the door from
+		/// </summary>
+		internal const float DoorLaneHalfWidth = 0.75f;
+		internal const float DoorLaneDepth = VikingDoors.StepOut + 0.75f;
 
 		/// <summary>
 		/// The least share of a house's free floor that stays free
@@ -1816,6 +1827,12 @@ namespace VikingVillages
 			private readonly List<Vector3> doorFacings = new List<Vector3>();
 
 			/// <summary>
+			/// Where the doors stand whose way in starts from the cells within DoorEntry of them, their lane having no room
+			/// to stand on (see FloorGrid.EnterByDoor), for the log (see DescribeGrid)
+			/// </summary>
+			private readonly List<Vector3> enteredNear = new List<Vector3>();
+
+			/// <summary>
 			/// The cells kept clear in front of each crafting station, to use it from (see KeepFront)
 			/// </summary>
 			private readonly List<List<Vector2Int>> stationFronts = new List<List<Vector2Int>>();
@@ -2097,16 +2114,24 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Marks each cell blocked where there's no floor or something stands, kept clear by a door, or free, notes
-			/// where the way in from each door starts, and notes the cells of the beds and chests already standing that
-			/// can be walked up to, and of every bed and chest already standing, and which cells have no floor and what stands
-			/// on the others that are blocked, for the log
+			/// Marks each cell blocked where there's no floor or something stands, kept clear around a door or in the lane
+			/// straight in from it (see InDoorLane), or free, notes where the way in from each door starts - its lane, or
+			/// the cells within DoorEntry of it when its lane has no room to stand on (see FloorGrid.EnterByDoor) - and
+			/// notes the cells of the beds and chests already standing that can be walked up to, and of every bed and chest
+			/// already standing, and which cells have no floor and what stands on the others that are blocked, for the log
 			/// </summary>
 			private void MarkCells()
 			{
 				Dictionary<Bed, List<Vector2Int>> beds = new Dictionary<Bed, List<Vector2Int>>();
 				Dictionary<Container, List<Vector2Int>> chests = new Dictionary<Container, List<Vector2Int>>();
 				Vector3 halfCell = new Vector3(Cell * 0.4f, (CellCheckHeight - FloorClearance) / 2f, Cell * 0.4f);
+				List<Vector2Int>[] lanes = new List<Vector2Int>[doors.Count];
+				List<Vector2Int>[] nearDoors = new List<Vector2Int>[doors.Count];
+				for (int i = 0; i < doors.Count; i++)
+				{
+					lanes[i] = new List<Vector2Int>();
+					nearDoors[i] = new List<Vector2Int>();
+				}
 				for (int column = 0; column < grid.Columns; column++)
 				{
 					for (int row = 0; row < grid.Rows; row++)
@@ -2130,22 +2155,34 @@ namespace VikingVillages
 							continue;
 						}
 						grid.Cells[column, row] = FloorGrid.Free;
-						foreach (Vector3 door in doors)
+						for (int i = 0; i < doors.Count; i++)
 						{
-							float distance = Utils.DistanceXZ(point, door);
-							if (distance <= DoorKeepClear)
+							float distance = Utils.DistanceXZ(point, doors[i]);
+							bool inLane = InDoorLane(point, doors[i], doorFacings[i], origin);
+							if (distance <= DoorKeepClear || inLane)
 							{
 								grid.Cells[column, row] = FloorGrid.KeepClear;
 							}
+							if (inLane)
+							{
+								lanes[i].Add(new Vector2Int(column, row));
+							}
 							if (distance <= DoorEntry)
 							{
-								grid.Entries.Add(new Vector2Int(column, row));
+								nearDoors[i].Add(new Vector2Int(column, row));
 							}
 						}
 						if (grid.Cells[column, row] == FloorGrid.Free)
 						{
 							grid.FreeAtStart++;
 						}
+					}
+				}
+				for (int i = 0; i < doors.Count; i++)
+				{
+					if (!grid.EnterByDoor(lanes[i], nearDoors[i]) && nearDoors[i].Count > 0)
+					{
+						enteredNear.Add(doors[i]);
 					}
 				}
 				grid.EnterAtMiddle();
@@ -2257,8 +2294,24 @@ namespace VikingVillages
 					}
 					pieces.Add(standing.Mark + " " + standing.Name + " at " + standing.Position.ToString("F1") + ", already standing" + (grid.Reachable(standing.Cells, reached) ? "" : ", out of reach"));
 				}
-				string head = "the house at " + House.Center.ToString("F0") + ", " + grid.Columns + "x" + grid.Rows + " cells of " + Cell.ToString("F1") + "m around its floor's middle at " + origin.ToString("F1") + ", drawn with " + facing.eulerAngles.y.ToString("F0") + " degrees from north up, " + reachedFree + " of the " + grid.CountFree() + " cells left free reached from the way in (" + grid.FreeAtStart + " were free before anything was laid out), blocked cells " + DescribeBlocked(grid.CountFloorless(), standingCells) + " - " + ((pieces.Count > 0) ? string.Join(", ", pieces) : "no pieces");
+				string head = "the house at " + House.Center.ToString("F0") + ", " + grid.Columns + "x" + grid.Rows + " cells of " + Cell.ToString("F1") + "m around its floor's middle at " + origin.ToString("F1") + ", drawn with " + facing.eulerAngles.y.ToString("F0") + " degrees from north up, " + reachedFree + " of the " + grid.CountFree() + " cells left free reached from the way in (" + grid.FreeAtStart + " were free before anything was laid out), blocked cells " + DescribeBlocked(grid.CountFloorless(), standingCells) + DescribeEnteredNear() + " - " + ((pieces.Count > 0) ? string.Join(", ", pieces) : "no pieces");
 				return(head + "\n" + string.Join("\n", grid.Draw(reached, marks)));
+			}
+
+			/// <summary>
+			/// Describes the doors whose way in starts from the cells within DoorEntry of them, their lane having no room to
+			/// stand on, for the log
+			/// </summary>
+			/// <returns>The words, like ", the way in from the door at (...) starting within 2.5m of it, its lane having
+			/// no room to stand on", or nothing when every door's way in starts from its lane</returns>
+			private string DescribeEnteredNear()
+			{
+				if (enteredNear.Count == 0)
+				{
+					return("");
+				}
+				List<string> names = enteredNear.ConvertAll((Vector3 door) => "the door at " + door.ToString("F1"));
+				return(", the way in from " + string.Join(" and ", names) + " starting within " + DoorEntry.ToString("F1") + "m of " + ((enteredNear.Count == 1) ? "it, its lane" : "them, their lanes") + " having no room to stand on");
 			}
 
 			/// <summary>
@@ -2940,6 +2993,31 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a point stands in the lane straight in from a door - on the house's side of the doorway, no
+		/// more than DoorLaneDepth into the house and DoorLaneHalfWidth to either side of the door's middle, measured
+		/// level. The vikings cross a door from a point VikingDoors.StepOut in front of it (see DoorGeometry.SidePoint),
+		/// walking straight to it from beside the doorway, so the lane takes in that point with room around it to stand
+		/// on
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <param name="door">Where the door's middle stands</param>
+		/// <param name="facing">Which way the door faces as it's shut, level and of length 1, either way through it</param>
+		/// <param name="middle">The house's middle, which tells which side of the door is in the house</param>
+		/// <returns>True when it does</returns>
+		internal static bool InDoorLane(Vector3 point, Vector3 door, Vector3 facing, Vector3 middle)
+		{
+			Vector3 inward = new Vector3(facing.x, 0f, facing.z);
+			if (Vector3.Dot(new Vector3(middle.x - door.x, 0f, middle.z - door.z), inward) < 0f)
+			{
+				inward = -inward;
+			}
+			Vector3 offset = new Vector3(point.x - door.x, 0f, point.z - door.z);
+			float depth = Vector3.Dot(offset, inward);
+			float lateral = Vector3.Dot(offset, Vector3.Cross(Vector3.up, inward));
+			return(depth >= 0f && depth <= DoorLaneDepth && Mathf.Abs(lateral) <= DoorLaneHalfWidth);
+		}
+
+		/// <summary>
 		/// Works out how far along a level ray it crosses a doorway - the plane a door stands in as it's shut, within a
 		/// half width of its middle - whether the door stands open or not
 		/// </summary>
@@ -3044,7 +3122,8 @@ namespace VikingVillages
 			public readonly byte[,] Cells;
 
 			/// <summary>
-			/// The cells a way into the house starts from, by its doors, and how many cells were free to start with
+			/// The cells a way into the house starts from - the lane straight in from each door (see EnterByDoor) - and how
+			/// many cells were free to start with
 			/// </summary>
 			public readonly List<Vector2Int> Entries = new List<Vector2Int>();
 			public int FreeAtStart;
@@ -3252,6 +3331,27 @@ namespace VikingVillages
 				{
 					Cells[cell.x, cell.y] = Free;
 				}
+			}
+
+			/// <summary>
+			/// Makes the way in from a door start from its lane - the cells straight in from it (see InDoorLane), where the
+			/// vikings cross it from - so a piece that leaves the lane cut off from the rest of the house leaves the house
+			/// unreached. A lane with no cell with room to stand on before anything is laid out, in a house shaped so the
+			/// lane is cramped already, has the way in start from the cells near the door instead, so the house is still
+			/// furnished
+			/// </summary>
+			/// <param name="lane">The cells of the door's lane that aren't blocked</param>
+			/// <param name="near">The cells near the door that aren't blocked</param>
+			/// <returns>True when the way in starts from the lane, false when it starts from the cells near the door</returns>
+			public bool EnterByDoor(List<Vector2Int> lane, List<Vector2Int> near)
+			{
+				if (lane.Exists(RoomToStand))
+				{
+					Entries.AddRange(lane);
+					return(true);
+				}
+				Entries.AddRange(near);
+				return(false);
 			}
 
 			/// <summary>
