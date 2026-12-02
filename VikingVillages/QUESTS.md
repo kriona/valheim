@@ -143,16 +143,49 @@ A hunt for an item the village's next gear needs, like deer hide, takes only the
   - Deer hide - 24
   - Deer meat - 24
   - Deer trophy - 6
-- Feathers - 8 birds in the nearest biome with them: crows and seagulls in the Meadows and the Black Forest, seagulls in the Plains, and ash crows and voltures in the Ashlands, about 4 of each
-  - Feathers - 24 in the Meadows, the Black Forest and the Plains, and about 17 in the Ashlands, with volture meat, eggs and trophies besides
-- Wolf pelts, from the Mountains on - 8 wolves, as for food above
-- Lox pelts, from the Plains on - 3 lox, as for food above
-- What the trinkets their Vikings wear take (see [Trinkets and Adrenaline](LOGIC.md#trinkets-and-adrenaline)), each trophy as often as it drops for you, so a village after one may hunt again and again:
-  - Leech trophies, from the Swamp on - 8 leeches, shot from the bank: 0.8 leech trophies and 8 bloodbags
-  - Wolf fangs, from the Mountains on - 8 wolves, as for food above
-  - Lox trophies, from the Plains on - 3 lox, as for food above: 0.3 lox trophies
-  - Scale hide, from the Mistlands on - 8 hares, as for food above
-  - Moose trophies, from the Deep North on - 4 moose: 0.4 moose trophies, with 20 moose meat and 10 moose hide and sinew
+- Feathers - 8 birds in whichever biome with them they get to soonest, each kind as often as the others:
+  - Meadows or Black Forest - 4 crows and 4 seagulls
+    - Feathers - 24
+  - Plains - 8 seagulls
+    - Feathers - 24
+  - Ashlands, from the Ashlands on - 4 ash crows and 4 voltures
+    - Feathers - 17
+    - Volture meat - 4
+    - Volture eggs - 3
+    - Volture trophy - 0.4
+- Wolf pelts, from the Mountains on - 8 wolves in the Mountains
+  - Wolf pelts - 12
+  - Wolf meat - 8
+  - Wolf fangs - 3.2
+  - Wolf trophy - 0.8
+- Lox pelts, from the Plains on - 3 lox in the Plains
+  - Lox meat - 15
+  - Lox pelts - 7.5
+  - Lox trophy - 0.3
+
+What the trinkets their Vikings wear take (see [Trinkets and Adrenaline](LOGIC.md#trinkets-and-adrenaline)), each trophy as often as it drops for you, so a village after one may hunt again and again:
+
+- Leech trophies, from the Swamp on - 8 leeches in the Swamp, shot from the bank
+  - Bloodbags - 8
+  - Leech trophy - 0.8
+- Wolf fangs, from the Mountains on - 8 wolves in the Mountains
+  - Wolf pelts - 12
+  - Wolf meat - 8
+  - Wolf fangs - 3.2
+  - Wolf trophy - 0.8
+- Lox trophies, from the Plains on - 3 lox in the Plains
+  - Lox meat - 15
+  - Lox pelts - 7.5
+  - Lox trophy - 0.3
+- Scale hide, from the Mistlands on - 8 hares in the Mistlands
+  - Scale hide - 16
+  - Hare meat - 8
+  - Hare trophy - 0.4
+- Moose trophies, from the Deep North on - 4 moose in the Deep North
+  - Moose meat - 20
+  - Moose hide - 10
+  - Moose sinew - 10
+  - Moose trophy - 0.4
 
 ### Foraging
 
