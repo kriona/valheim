@@ -35,13 +35,14 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void UndergroundTheTorchBurnsAllThroughTheWork()
 		{
-			Assert.Equal(200f, QuestTorches.BurnSeconds(300.0, 600f, 200f, true, 1000f), 3);
+			// Gone from 200 to 800, before night falls at 850
+			Assert.Equal(200f, QuestTorches.BurnSeconds(200.0, 600f, 200f, true, 1000f), 3);
 		}
 
 		[Fact]
 		public void AboveGroundByDayNoTorchBurns()
 		{
-			Assert.Equal(0f, QuestTorches.BurnSeconds(300.0, 600f, 200f, false, 1000f), 3);
+			Assert.Equal(0f, QuestTorches.BurnSeconds(200.0, 600f, 200f, false, 1000f), 3);
 		}
 
 		[Fact]
