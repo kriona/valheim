@@ -174,6 +174,26 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a quest has to be home before night falls - one of the everyday quests (see HomeByNight) whose
+		/// road there and back leaves daylight enough for the least it's worth (see LeastWork) when it sets out as the
+		/// vikings wake. One whose road is longer than that could never go by day, so it's gone overnight instead,
+		/// working as long as a quest with no night to be home for
+		/// </summary>
+		/// <param name="kind">The quest</param>
+		/// <param name="there">How long the trip there takes, in seconds</param>
+		/// <param name="back">How long the trip back takes, in seconds</param>
+		/// <param name="dayLength">How long a game day is, in seconds</param>
+		/// <returns>True when it has to be home before night</returns>
+		public static bool BoundByNight(QuestKind kind, float there, float back, float dayLength)
+		{
+			if (!HomeByNight(kind))
+			{
+				return(false);
+			}
+			return(WorkBeforeNight(SecondsToNight(StartEarliest, dayLength), there, back) >= LeastWork(kind));
+		}
+
+		/// <summary>
 		/// Works out how many of something each viking can do in the time it has, at so long each, no more than a most
 		/// </summary>
 		/// <param name="work">How long it has, in seconds</param>

@@ -187,6 +187,30 @@ namespace VikingVillages.Tests
 			Assert.Equal(0f, QuestRules.WorkBeforeNight(100f, 60f, 60f), 3);
 		}
 
+		/// <summary>
+		/// Checks that an everyday quest has to be home by night only while its road leaves daylight enough for the
+		/// least it's worth when it sets out as the vikings wake - 918 seconds until night on a 30 minute day - and is
+		/// gone overnight when its road is longer, and that no other quest is ever bound by night
+		/// </summary>
+		/// <param name="kind">The quest, as its QuestKind's number</param>
+		/// <param name="there">How long the trip there takes, in seconds</param>
+		/// <param name="back">How long the trip back takes, in seconds</param>
+		/// <param name="expected">Whether it has to be home by night</param>
+		[Theory]
+		[InlineData((int)QuestKind.Hunt, 300f, 300f, true)]
+		[InlineData((int)QuestKind.Hunt, 400f, 400f, false)]
+		[InlineData((int)QuestKind.Hunt, 600f, 0f, true)]
+		[InlineData((int)QuestKind.Forage, 250f, 250f, true)]
+		[InlineData((int)QuestKind.Forage, 400f, 400f, false)]
+		[InlineData((int)QuestKind.ChopTrees, 350f, 350f, true)]
+		[InlineData((int)QuestKind.ChopTrees, 400f, 400f, false)]
+		[InlineData((int)QuestKind.MineCopper, 100f, 100f, false)]
+		[InlineData((int)QuestKind.RaidCrypts, 1000f, 1000f, false)]
+		public void LongRoadsAreGoneOvernight(int kind, float there, float back, bool expected)
+		{
+			Assert.Equal(expected, QuestRules.BoundByNight((QuestKind)kind, there, back, 1800f));
+		}
+
 		[Fact]
 		public void AWholeDayLeftCountsNoMoreThanTheMost()
 		{

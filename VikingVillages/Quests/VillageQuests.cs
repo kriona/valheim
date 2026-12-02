@@ -386,7 +386,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether a quest can set out now - by day, after the vikings wake and before StartCutoff, and for one
 		/// that's home by night, like a hunt, with daylight enough for the least work it's worth going for (see
-		/// QuestRules.LeastWork)
+		/// QuestRules.LeastWork), unless its road is too long for that on any day, when it's gone overnight (see
+		/// QuestRules.BoundByNight)
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
 		/// <param name="record">The quest</param>
@@ -405,7 +406,12 @@ namespace VikingVillages
 			float there = RouteSeconds(village, record.Kind, record.Item, out float back);
 			there = ((there >= 0f) ? there : QuestRules.DefaultTravel);
 			back = ((back >= 0f) ? back : there);
-			return(QuestRules.WorkBeforeNight(QuestRules.SecondsToNight(dayFraction, EnvMan.instance.m_dayLengthSec), there, back) >= QuestRules.LeastWork(record.Kind));
+			float dayLength = EnvMan.instance.m_dayLengthSec;
+			if (!QuestRules.BoundByNight(record.Kind, there, back, dayLength))
+			{
+				return(true);
+			}
+			return(QuestRules.WorkBeforeNight(QuestRules.SecondsToNight(dayFraction, dayLength), there, back) >= QuestRules.LeastWork(record.Kind));
 		}
 
 		/// <summary>

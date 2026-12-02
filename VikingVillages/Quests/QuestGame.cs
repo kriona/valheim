@@ -186,7 +186,8 @@ namespace VikingVillages
 			List<CarrySpace> roomy = ((cartSlots > 0 && members.Count > 0) ? CartRules.Pooled(spaces, cartSlots) : spaces);
 			Dictionary<string, int> found = new Dictionary<string, int>();
 			float toNight = ((EnvMan.instance != null) ? QuestRules.SecondsToNight(EnvMan.instance.GetDayFraction(), EnvMan.instance.m_dayLengthSec) : float.MaxValue);
-			bool byNight = (QuestRules.HomeByNight(record.Kind) && toNight < float.MaxValue);
+			float dayLength = ((EnvMan.instance != null) ? EnvMan.instance.m_dayLengthSec : 0f);
+			bool byNight = (QuestRules.BoundByNight(record.Kind, there, back, dayLength) && toNight < float.MaxValue);
 			float work = (byNight ? QuestRules.WorkBeforeNight(toNight, there, back) : float.MaxValue);
 			float active = QuestRules.ActiveSeconds(record.Kind);
 			if (source.Tool != ToolKind.None && record.Item.Length > 0)
