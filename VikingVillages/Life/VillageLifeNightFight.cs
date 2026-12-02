@@ -59,8 +59,29 @@ namespace VikingVillages
 				return;
 			}
 			ZDO zdo = nview.GetZDO();
-			zdo.Set(NightFightKey, NightFightSpeech.EnemyPhrase(target.GetHoverName(), target is Player || VikingCore.IsLivingViking(target) || VikingCore.IsZombieViking(target)));
+			zdo.Set(NightFightKey, FoughtPhrase(target));
 			zdo.Set(NightWokenKey, Time.time - asleepSeenAt <= WokenFor);
+		}
+
+		/// <summary>
+		/// Names an enemy the viking fought in the night, for its lines - a player or zombie viking by its name, a living
+		/// viking by its own name, which the vikings know whether the local player does or not, or plain "a viking" when
+		/// it has none, and anything else by its kind, like "a greydwarf"
+		/// </summary>
+		/// <remarks>
+		/// A living viking's hover name is the local player's view of it, which can be "Viking (?)" with rich text and
+		/// what it's doing on a second line, none of which belongs in a spoken line
+		/// </remarks>
+		/// <param name="target">The enemy</param>
+		/// <returns>The phrase for the lines</returns>
+		private static string FoughtPhrase(Character target)
+		{
+			if (VikingCore.IsLivingViking(target))
+			{
+				string name = VikingNames.Get(target);
+				return((name.Length > 0) ? name : "a viking");
+			}
+			return(NightFightSpeech.EnemyPhrase(target.GetHoverName(), target is Player || VikingCore.IsZombieViking(target)));
 		}
 
 		/// <summary>

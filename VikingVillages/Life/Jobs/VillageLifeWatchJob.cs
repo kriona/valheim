@@ -390,7 +390,7 @@ namespace VikingVillages
 				{
 					if (Utils.DistanceXZ(relief.transform.position, life.transform.position) > WakeReach)
 					{
-						life.mover = "going to wake " + relief.GetHoverName();
+						life.mover = "going to wake " + TestLog.Label(relief);
 						life.Go(dt, relief.transform.position, WakeReach * 0.8f, false);
 						if (life.moveFailed)
 						{
