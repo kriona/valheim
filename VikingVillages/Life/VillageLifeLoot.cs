@@ -110,9 +110,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Has a viking going about its job grab loot it passes - within GrabRange of it, lying in or near the village,
-		/// that no other viking is after and that it wants and has room for (see WantsLoot) - picking it up at once as
-		/// loot it carries, which it puts away later (see FindLootWork), every GrabInterval seconds on its owner. Not
-		/// while there's danger near, it's seated or swimming, or it's lightening its load
+		/// that no other viking is after and that it wants and has room for (see WantsLoot and NeededToRebuild) - picking
+		/// it up at once as loot it carries, which it puts away later (see FindLootWork), every GrabInterval seconds on its
+		/// owner. Not while there's danger near, it's seated or swimming, or it's lightening its load
 		/// </summary>
 		private void UpdateGrab()
 		{
@@ -145,7 +145,7 @@ namespace VikingVillages
 					chests = UsableChests();
 					mayLeave = MayLeave();
 				}
-				if (CarryRoom(item, CarryLoot) <= 0 || !WantsLoot(item, chests, mayLeave))
+				if (CarryRoom(item, CarryLoot) <= 0 || (!WantsLoot(item, chests, mayLeave) && !NeededToRebuild(item)))
 				{
 					continue;
 				}
@@ -329,8 +329,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds the nearest loot lying around the village that no other viking is after and that the viking wants -
-		/// one of the village's chests has room for it, or it's something the vikings don't use to drop outside the
-		/// village (see WantsLoot) - only in the village while the viking may not leave it (see MayLeave)
+		/// one of the village's chests has room for it, it's something the vikings don't use to drop outside the village
+		/// (see WantsLoot), or a missing piece takes it to build back (see NeededToRebuild) - only in the village while
+		/// the viking may not leave it (see MayLeave)
 		/// </summary>
 		/// <param name="stand">Given where the viking can stand to reach the loot - its own spot for loot in a pen</param>
 		/// <returns>The loot, or null when there's none</returns>
@@ -362,7 +363,7 @@ namespace VikingVillages
 					continue;
 				}
 				ItemDrop.ItemData item = drop.m_itemData;
-				if (CarryRoom(item, CarryLoot) > 0 && WantsLoot(item, chests, mayLeave))
+				if (CarryRoom(item, CarryLoot) > 0 && (WantsLoot(item, chests, mayLeave) || NeededToRebuild(item)))
 				{
 					found.Add(new KeyValuePair<float, ZNetView>(Vector3.Distance(view.transform.position, transform.position), view));
 				}

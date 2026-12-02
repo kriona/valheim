@@ -89,6 +89,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether an item is one that some piece takes to build back besides its wood (see RebuildNeeds) - a
+		/// barrel hoop
+		/// </summary>
+		/// <param name="prefabName">The item's prefab name, or null</param>
+		/// <returns>True when it is</returns>
+		public static bool IsRebuildNeed(string prefabName)
+		{
+			return(prefabName == ResourceBook.BarrelHoops);
+		}
+
+		/// <summary>
 		/// Counts the barrel hoops a village wants - one for each of its barrels that no longer stands, in ruins or not,
 		/// less the hoops it has in its chests and its vikings carry
 		/// </summary>

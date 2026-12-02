@@ -34,6 +34,21 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that every item a piece takes to build back besides its wood counts as one, so the vikings keep it
+		/// rather than carry it out, and that other items and none don't
+		/// </summary>
+		[Fact]
+		public void RebuildNeedsAreKept()
+		{
+			foreach (KeyValuePair<string, int> need in VillageBarrels.RebuildNeeds(VillageBarrels.BarrelPrefab.GetStableHashCode()))
+			{
+				Assert.True(VillageBarrels.IsRebuildNeed(need.Key), need.Key + " isn't kept to build back");
+			}
+			Assert.False(VillageBarrels.IsRebuildNeed("Resin"));
+			Assert.False(VillageBarrels.IsRebuildNeed(null));
+		}
+
+		/// <summary>
 		/// Checks that enough purchases are made for the hoops wanted, each bringing a stack
 		/// </summary>
 		[Theory]

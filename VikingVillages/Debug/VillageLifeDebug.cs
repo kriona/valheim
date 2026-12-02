@@ -179,7 +179,7 @@ namespace VikingVillages
 				{
 					claimed++;
 				}
-				else if (!WantsLoot(drop.m_itemData, chests, mayLeave) || CarryRoom(drop.m_itemData, CarryLoot) <= 0)
+				else if ((!WantsLoot(drop.m_itemData, chests, mayLeave) && !NeededToRebuild(drop.m_itemData)) || CarryRoom(drop.m_itemData, CarryLoot) <= 0)
 				{
 					noRoom++;
 				}

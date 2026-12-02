@@ -188,6 +188,84 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds a missing piece of the village, in ruins or not, that takes an item to build back besides its wood (see
+		/// VillageBarrels.RebuildNeeds) - looked for only when the item is one that some piece takes, since listing the
+		/// missing pieces reads every noted piece
+		/// </summary>
+		/// <param name="item">The item</param>
+		/// <param name="needing">Set to the piece, when one takes it</param>
+		/// <returns>False when none takes it</returns>
+		private bool PieceNeeding(ItemDrop.ItemData item, out PieceRecord needing)
+		{
+			needing = default(PieceRecord);
+			string name = ((item != null && item.m_dropPrefab != null) ? item.m_dropPrefab.name : null);
+			if (village == null || !VillageBarrels.IsRebuildNeed(name))
+			{
+				return(false);
+			}
+			System.Predicate<PieceRecord> takes = (PieceRecord record) => VillageBarrels.RebuildNeeds(record.Prefab).Exists((KeyValuePair<string, int> need) => need.Key == name);
+			List<PieceRecord> missing = VillageRecords.Missing(village);
+			int index = missing.FindIndex(takes);
+			if (index < 0)
+			{
+				missing = VillageRecords.MissingInRuins(village);
+				index = missing.FindIndex(takes);
+			}
+			if (index < 0)
+			{
+				return(false);
+			}
+			needing = missing[index];
+			return(true);
+		}
+
+		/// <summary>
+		/// Checks whether a missing piece of the village takes an item to build back besides its wood, like a barrel's
+		/// hoop while one of its barrels is down (see PieceNeeding)
+		/// </summary>
+		/// <param name="item">The item</param>
+		/// <returns>True when one does</returns>
+		private bool NeededToRebuild(ItemDrop.ItemData item)
+		{
+			return(PieceNeeding(item, out PieceRecord _));
+		}
+
+		/// <summary>
+		/// Keeps loot the viking carries that a missing piece takes to build back, like a barrel's hoop, when no chest has
+		/// room for it - carried for building the piece back from then on (see HasRebuildNeeds), rather than carried out
+		/// of the village and dropped. Building it back puts it to use, and a job that ends with it unused hands it back
+		/// as loot (see ReturnCraft), which is kept again while the piece is still missing
+		/// </summary>
+		/// <param name="item">The loot</param>
+		/// <returns>False when no missing piece takes it, and it's left as loot</returns>
+		private bool KeepForRebuild(ItemDrop.ItemData item)
+		{
+			if (!PieceNeeding(item, out PieceRecord needing))
+			{
+				return(false);
+			}
+			item.m_customData[VikingItems.CarryKey] = CarryCraft;
+			humanoid.GetInventory().Changed();
+			TestLog.Count("Kept to build back, with no chest for it", TestLog.ItemName(item), item.m_stack);
+			if (TestLog.On || Player.m_debugMode)
+			{
+				Plugin.Log.LogInfo("Rebuild: " + TestLog.Name(humanoid, "F1") + " keeps " + ((item.m_stack > 1) ? item.m_stack + " " : "") + TestLog.ItemName(item) + " to build back the " + RecordName(needing) + " at " + needing.Position.ToString("F1") + " - no chest has room for it");
+			}
+			return(true);
+		}
+
+		/// <summary>
+		/// Checks whether the viking carries something a missing piece takes to build back besides its wood, like a
+		/// barrel's hoop it kept (see KeepForRebuild), so it builds the piece back itself rather than leaving it to an
+		/// NPC viking, who can't use what it carries
+		/// </summary>
+		/// <returns>True when it does</returns>
+		private bool CarriesRebuildNeed()
+		{
+			return(humanoid.GetInventory().GetAllItems().Exists((ItemDrop.ItemData item) => IsCarriedFor(item, CarryCraft) && item.m_dropPrefab != null && VillageBarrels.IsRebuildNeed(item.m_dropPrefab.name)));
+		}
+
+		/// <summary>
 		/// Finds the chest to stock with wood among the village's chests the viking may use with room for more - one with
 		/// an unfinished stack of wood to top up first, so the wood fills a stack before it's spread over new ones (see
 		/// NearestStacking)

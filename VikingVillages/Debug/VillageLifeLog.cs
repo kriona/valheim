@@ -1254,7 +1254,7 @@ namespace VikingVillages
 				reason = "outside, none may leave";
 				return("it lies outside the village while no viking may leave it");
 			}
-			if (!WantsLoot(item, chests, mayLeave))
+			if (!WantsLoot(item, chests, mayLeave) && !lives[0].NeededToRebuild(item))
 			{
 				reason = "no chest room";
 				return("no chest has room for it");

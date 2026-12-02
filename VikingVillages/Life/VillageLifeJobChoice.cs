@@ -521,7 +521,13 @@ namespace VikingVillages
 			}
 			if (Time.time >= noWoodUntil || CarriedWood() > 0 || FindWoodChest() != null)
 			{
-				Job wooden = NPCFirst(FindWoodWork(), "Wood");
+				// A viking carrying what a missing piece takes, like a barrel's hoop, builds it back itself, since no NPC
+				// viking can use what it carries
+				Job wooden = FindWoodWork();
+				if (!CarriesRebuildNeed())
+				{
+					wooden = NPCFirst(wooden, "Wood");
+				}
 				if (wooden != null)
 				{
 					return(wooden);

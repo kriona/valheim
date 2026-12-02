@@ -155,7 +155,7 @@ namespace VikingVillages
 				{
 					nextRoomCheck = Time.time + RoomCheckInterval;
 					ItemDrop.ItemData item = loot.GetComponent<ItemDrop>().m_itemData;
-					if (life.CarryRoom(item, CarryLoot) <= 0 || !WantsLoot(item, life.UsableChests(), takeOutside || life.MayLeave()))
+					if (life.CarryRoom(item, CarryLoot) <= 0 || (!WantsLoot(item, life.UsableChests(), takeOutside || life.MayLeave()) && !life.NeededToRebuild(item)))
 					{
 						Release();
 						loot = null;
@@ -253,8 +253,9 @@ namespace VikingVillages
 			/// <summary>
 			/// Walks to the best chest for what it carries (see FindChestFor), opens it and puts in as much as it takes,
 			/// going on to the next chest with the rest - leaving a chest it can't get to alone and trying another. Once no
-			/// chest takes any more of it, ammo goes to the village's archers whose bows shoot it, as spares (see
-			/// GiveSpareAmmo). Something the vikings don't use that no chest takes - because the chests hold enough of
+			/// chest takes any more of it, what a missing piece takes to build back, like a destroyed barrel's hoop, it keeps
+			/// to build the piece back (see KeepForRebuild), and ammo goes to the village's archers whose bows shoot it, as
+			/// spares (see GiveSpareAmmo). Something the vikings don't use that no chest takes - because the chests hold enough of
 			/// it, or have no slot left for it (see NoChestWhy) - it carries out of the village and drops on the
 			/// village's pile there instead (see FindDumpSpot), holding on to it while there's nowhere to drop it, for
 			/// DumpGiveUpTime seconds before it puts it down where it stands - and wood or food no chest has room for it
@@ -285,6 +286,11 @@ namespace VikingVillages
 					if (chest == null)
 					{
 						life.ai.StopMoving();
+						// What a missing piece takes to build back, like a destroyed barrel's hoop, it keeps to build it
+						if (life.KeepForRebuild(carried))
+						{
+							return(life.CarriedLoot() == null);
+						}
 						if (KindOf(carried) != StoreKind.Other)
 						{
 							life.PutDownLoot(false, "no chest has room for it");
