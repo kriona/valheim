@@ -1409,11 +1409,36 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How far outside a house's walls a viking can be held up and still be held up at that house, as at its door,
+		/// in meters (see HeldUpAtOtherHouse)
+		/// </summary>
+		private const float HeldUpHouseReach = 2f;
+
+		/// <summary>
+		/// Checks whether the viking stands in or at another house than the one a thing it couldn't get to stands in -
+		/// within HeldUpHouseReach of the walls of the house nearest it, with the thing outside that house's walls - as
+		/// when it's held up on its way out of its own house, so the thing itself isn't what kept it away
+		/// </summary>
+		/// <param name="thing">Where the thing stands</param>
+		/// <param name="held">Given the house it stands in or at</param>
+		/// <returns>True when it does</returns>
+		private bool HeldUpAtOtherHouse(Vector3 thing, out VillagePaths.House held)
+		{
+			held = new VillagePaths.House();
+			if (village == null || !village.NearestHouse(transform.position, out held))
+			{
+				return(false);
+			}
+			return(Village.InHouse(held, transform.position, HeldUpHouseReach) && !Village.InHouse(held, thing, 0f));
+		}
+
+		/// <summary>
 		/// Describes for the log a spot the viking couldn't get to on its way to something - how far it is, whether it's
 		/// within the bounds of the house the thing stands in (see Village.InHouse), whether the viking has a whole path
 		/// to it and to the village's open ground, whether the viking stands off its navmesh, what moved it last, the
-		/// door its way goes through, and how the viking and the spot stand toward the houses' rooms (see
-		/// VikingDoors.DescribeRooms)
+		/// door its way goes through, how the viking and the spot stand toward the houses' rooms (see
+		/// VikingDoors.DescribeRooms), the other house it was held up at, when it was (see HeldUpAtOtherHouse), and what
+		/// stands in front of it (see InFrontNote)
 		/// </summary>
 		/// <param name="spot">The spot it walked to</param>
 		/// <param name="thing">Where the thing it was after stands</param>
@@ -1430,29 +1455,36 @@ namespace VikingVillages
 			bool hasHouse = (village != null && village.NearestHouse(thing, out house) && Village.InHouse(house, thing, 0f));
 			bool spotInside = (hasHouse && Village.InHouse(house, spot, 0f));
 			string where = (hasHouse ? (spotInside ? "within" : "outside") + " the bounds of the house at " + house.Center.ToString("F0") : "where no house is");
+			bool elsewhere = HeldUpAtOtherHouse(thing, out VillagePaths.House held);
+			string heldAt = (elsewhere ? ", the viking held up at another house, the one at " + held.Center.ToString("F0") : "");
 			string door = VikingDoors.DebugLine(humanoid).Trim();
-			trouble = MissTrouble(offMesh, toOpen, hasHouse && !spotInside, toSpot, VikingDoors.InOneRoom(position, spot));
-			return(Utils.DistanceXZ(position, spot).ToString("F1") + "m from the viking, " + where + ", with " + (toSpot ? "a" : "no") + " whole path from the viking to it and " + (toOpen ? "a" : "no") + " whole path from the viking to the open ground, the viking " + (offMesh ? "off" : "on") + " its navmesh, moved by " + mover + ", " + ((door.Length > 0) ? door : "no door on its way") + ", the viking and the spot " + VikingDoors.DescribeRooms(position, spot));
+			trouble = MissTrouble(offMesh, elsewhere, toOpen, hasHouse && !spotInside, toSpot, VikingDoors.InOneRoom(position, spot));
+			return(Utils.DistanceXZ(position, spot).ToString("F1") + "m from the viking, " + where + ", with " + (toSpot ? "a" : "no") + " whole path from the viking to it and " + (toOpen ? "a" : "no") + " whole path from the viking to the open ground, the viking " + (offMesh ? "off" : "on") + " its navmesh, moved by " + mover + ", " + ((door.Length > 0) ? door : "no door on its way") + ", the viking and the spot " + VikingDoors.DescribeRooms(position, spot) + heldAt + InFrontNote(spot));
 		}
 
 		/// <summary>
 		/// Works out what kept a viking from a spot, for the totals, the first of these that holds: the viking off its
-		/// navmesh, no whole path to a spot in its own room, no way out to the open ground, the spot outside the
-		/// thing's house, no whole path to the spot, or else none of those. A shut door cuts a room's navmesh off from
-		/// the open ground, so a viking with no way out of the room it shares with the spot is held up by the path to
-		/// the spot instead
+		/// navmesh, the viking held up at another house than the thing's (see HeldUpAtOtherHouse), no whole path to a
+		/// spot in its own room, no way out to the open ground, the spot outside the thing's house, no whole path to the
+		/// spot, or else none of those. A shut door cuts a room's navmesh off from the open ground, so a viking with no
+		/// way out of the room it shares with the spot is held up by the path to the spot instead
 		/// </summary>
 		/// <param name="offMesh">Whether the viking stands off its navmesh</param>
+		/// <param name="elsewhere">Whether the viking is held up at another house than the thing's</param>
 		/// <param name="toOpen">Whether it has a whole path to the village's open ground</param>
 		/// <param name="outsideHouse">Whether the spot lies outside the bounds of the house the thing stands in</param>
 		/// <param name="toSpot">Whether it has a whole path to the spot</param>
 		/// <param name="oneRoom">Whether it and the spot are in one of the same rooms</param>
 		/// <returns>What was wrong</returns>
-		internal static string MissTrouble(bool offMesh, bool toOpen, bool outsideHouse, bool toSpot, bool oneRoom)
+		internal static string MissTrouble(bool offMesh, bool elsewhere, bool toOpen, bool outsideHouse, bool toSpot, bool oneRoom)
 		{
 			if (offMesh)
 			{
 				return("the viking off its navmesh");
+			}
+			if (elsewhere)
+			{
+				return("the viking held up at another house");
 			}
 			if (oneRoom && !toSpot)
 			{

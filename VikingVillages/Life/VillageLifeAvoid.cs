@@ -64,8 +64,17 @@ namespace VikingVillages
 			bool chest = (view.GetComponent<Container>() != null);
 			// With no job, it's looking for one - like FindLootWork leaving loot it can't reach for the next nearest
 			TestLog.Count("Couldn't reach, by job", ((job != null) ? LogJobName() : "choosing a job"));
-			// A chest is counted with its place, since a village has several and the one out of reach is worth knowing
-			TestLog.Count("Couldn't reach, by thing", (chest ? name + " at " + view.transform.position.ToString("F0") : name));
+			// A chest is counted with its place, since a village has several and the one out of reach is worth knowing - and
+			// counted apart when the viking was held up at another house, which says nothing about the chest
+			string thingKey = (chest ? name + " at " + view.transform.position.ToString("F0") : name);
+			if (chest && TestLog.On && HeldUpAtOtherHouse(view.transform.position, out VillagePaths.House _))
+			{
+				TestLog.Count("Couldn't reach, held up at another house, by thing", thingKey);
+			}
+			else
+			{
+				TestLog.Count("Couldn't reach, by thing", thingKey);
+			}
 			if (Time.time >= nextGiveUpPrune)
 			{
 				nextGiveUpPrune = Time.time + GiveUpPruneInterval;
