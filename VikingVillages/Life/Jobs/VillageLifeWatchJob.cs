@@ -100,8 +100,9 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Lays out the patrol - the doorsteps of each house of the village's core and the fire, leaving out the
-			/// outposts, too far out to watch alone at night - starting from the stop nearest the viking
+			/// Lays out the patrol - the doorsteps of each house of the village's core and a spot on the fire's ring (see
+			/// FireStop), leaving out the outposts, too far out to watch alone at night - starting from the stop nearest
+			/// the viking
 			/// </summary>
 			public override void Begin()
 			{
@@ -111,9 +112,9 @@ namespace VikingVillages
 					stops.AddRange((steps.Count > 0) ? steps : new List<Vector3> { house.Center + (house.Center - life.village.CoreMiddle).normalized * (house.HalfSize + DoorstepDistance) });
 				}
 				Fireplace fire = life.village.Fire();
-				if (fire != null)
+				if (fire != null && FireStop(fire, out Vector3 fireStop))
 				{
-					stops.Add(fire.transform.position + Vector3.forward * FireRing(fire, 1f));
+					stops.Add(fireStop);
 				}
 				float nearest = float.MaxValue;
 				for (int i = 0; i < stops.Count; i++)
@@ -125,6 +126,75 @@ namespace VikingVillages
 						next = i;
 					}
 				}
+			}
+
+			/// <summary>
+			/// Finds the watch's stop by the fire - the first of WatchFireSpots spots around the outer edge of its ring,
+			/// from due north, that's on the navmesh within GatherSnap, still on the ring, outside the houses and their
+			/// rooms (see VikingDoors.InRoom) and walked to whole from the village's open ground (see Village.RallyPoint),
+			/// so the watch never heads for a spot inside or behind a house standing within the ring. It writes the round's
+			/// stops to the log in test or debug mode, with the spot it took or why each was left out
+			/// </summary>
+			/// <param name="fire">The fire</param>
+			/// <param name="stop">Given the spot, when there's one</param>
+			/// <returns>False when no spot around the ring passes, so the fire is left out of the round</returns>
+			private bool FireStop(Fireplace fire, out Vector3 stop)
+			{
+				float min = FireRing(fire, 0f);
+				float max = FireRing(fire, 1f);
+				Vector3 center = fire.transform.position;
+				stop = center + Vector3.forward * max;
+				if (Pathfinding.instance == null)
+				{
+					return(true);
+				}
+				Vector3 rally = life.village.RallyPoint();
+				int offNavmesh = 0;
+				int offRing = 0;
+				int inHouse = 0;
+				int inRoom = 0;
+				int noPath = 0;
+				int found = -1;
+				for (int i = 0; i < WatchFireSpots && found < 0; i++)
+				{
+					Vector3 point = center + Quaternion.Euler(0f, i * 360f / WatchFireSpots, 0f) * Vector3.forward * max;
+					if (!NavmeshPoints.FindValidPoint(out Vector3 valid, point, GatherSnap, Pathfinding.AgentType.Humanoid))
+					{
+						offNavmesh++;
+						continue;
+					}
+					float fromFire = Utils.DistanceXZ(valid, center);
+					if (fromFire < min - 0.5f || fromFire > max + 1f)
+					{
+						offRing++;
+						continue;
+					}
+					if (life.village.InHouse(valid, 0.5f))
+					{
+						inHouse++;
+						continue;
+					}
+					if (VikingDoors.InRoom(valid))
+					{
+						inRoom++;
+						continue;
+					}
+					if (!Pathfinding.instance.HavePath(rally, valid, Pathfinding.AgentType.Humanoid))
+					{
+						noPath++;
+						continue;
+					}
+					stop = valid;
+					found = i;
+				}
+				TestLog.Count("Watch stops by the fire", ((found < 0) ? "left out" : ((found == 0) ? "due north" : "farther around the ring")));
+				if (TestLog.On || Player.m_debugMode)
+				{
+					string fireNote = ((found >= 0) ? "the fire's at " + stop.ToString("F1") + ", spot " + (found + 1) + " of " + WatchFireSpots + " around its ring from due north" : "no stop by the fire at " + center.ToString("F1") + " - none of the " + WatchFireSpots + " spots around its ring passed");
+					string misses = ((offNavmesh + offRing + inHouse + inRoom + noPath > 0) ? " (left out: " + offNavmesh + " off the navmesh, " + offRing + " off the ring, " + inHouse + " in a house, " + inRoom + " in a house's room, " + noPath + " with no whole path from the open ground at " + rally.ToString("F1") + ")" : "");
+					Plugin.Log.LogInfo("Watch: " + TestLog.Name(life.humanoid, "F1") + " lays out its round - " + stops.Count + " stops by the houses at " + string.Join(", ", stops.ConvertAll((Vector3 each) => each.ToString("F1"))) + ", and " + fireNote + misses);
+				}
+				return(found >= 0);
 			}
 
 			/// <summary>

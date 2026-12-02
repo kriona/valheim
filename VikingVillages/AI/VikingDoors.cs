@@ -1333,6 +1333,19 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a point is in any room, the way FindRoute sees it - so a viking walking there from outside is
+		/// sent in through the room's door
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <returns>True when it is</returns>
+		internal static bool InRoom(Vector3 point)
+		{
+			FindDoors(point, DoorRange);
+			FindRooms(point, targetRooms);
+			return(targetRooms.Count > 0);
+		}
+
+		/// <summary>
 		/// Finds the rooms a point is in among the doors found near it - each side of a door that's a room, that the
 		/// point is on and can see the point just inside the door from. A gate's pen is only seen into below its fence's
 		/// top, measured from both floors (see InPenSight), since over it the ground outside the pen's far and side

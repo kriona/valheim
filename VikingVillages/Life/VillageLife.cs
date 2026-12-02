@@ -847,6 +847,12 @@ namespace VikingVillages
 		private const float PatrolPauseMax = 6f;
 
 		/// <summary>
+		/// How many spots around the outer edge of the fire's ring the watch tries for its stop by the fire, evenly
+		/// spaced from due north (see WatchJob.FireStop)
+		/// </summary>
+		private const int WatchFireSpots = 8;
+
+		/// <summary>
 		/// How near the watch walks to the viking it wakes at midnight to hand the watch over to, in meters, and how long
 		/// it stands there after waking it before handing over, in seconds
 		/// </summary>
