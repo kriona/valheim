@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Vikings;
 using UnityEngine;
 
 namespace VikingVillages
@@ -264,6 +265,18 @@ namespace VikingVillages
 			private float nextRenew;
 
 			/// <summary>
+			/// For the log, how many spots it planted, whether it picked any spot to plant, the chest it went to for a
+			/// cultivator, why it last gave up on a spot (see GiveUpSpot), and why it stopped with its short form for the
+			/// totals (see Stop)
+			/// </summary>
+			private int planted;
+			private bool triedPlanting;
+			private Container cultivatorChest;
+			private string spotWhy;
+			private string stopWhy;
+			private string stopKey;
+
+			/// <summary>
 			/// Makes the job
 			/// </summary>
 			/// <param name="owner">The viking's life</param>
@@ -304,6 +317,7 @@ namespace VikingVillages
 			{
 				if (IsNight())
 				{
+					Stop("night", "night fell");
 					return(true);
 				}
 				if (Time.time >= nextRenew)
@@ -318,6 +332,14 @@ namespace VikingVillages
 				}
 				if (!finishing && (IsDusk() || done >= FarmLoad || (harvest == null && planting == null && !PickNext())))
 				{
+					if (IsDusk())
+					{
+						Stop("dusk", "dusk came");
+					}
+					else if (done >= FarmLoad)
+					{
+						Stop("load done", "it did its load of " + FarmLoad);
+					}
 					finishing = true;
 					ReleaseHarvest();
 					NextSpot();
@@ -363,6 +385,10 @@ namespace VikingVillages
 				}
 				if (life.OwnTool(CultivatorPrefab) == null && life.ChestWithCraft(CultivatorPrefab) == null)
 				{
+					if (TestLog.On || Player.m_debugMode)
+					{
+						Stop("no cultivator", "it carries no cultivator and no chest it may use holds one - the village's " + life.DescribeHolders(CultivatorPrefab));
+					}
 					return(false);
 				}
 				float nearest = float.MaxValue;
@@ -388,7 +414,88 @@ namespace VikingVillages
 					nearest = distance;
 				}
 				hitAt = -1f;
+				if (planting != null)
+				{
+					triedPlanting = true;
+				}
+				else if (planted == 0 && (TestLog.On || Player.m_debugMode))
+				{
+					StopNoSpot(look);
+				}
 				return(planting != null);
+			}
+
+			/// <summary>
+			/// Notes for the log why it found no spot left to plant (see Stop) - how many spots with nothing growing there
+			/// are, how many another viking has claimed, and for each thing a spot is planted with that it neither carries
+			/// nor finds in a chest it may use, how many spots take it and why the chests holding it are left out (see
+			/// DescribeHolders), after why it gave up on its last spot (see GiveUpSpot)
+			/// </summary>
+			/// <param name="look">What was seen of the fields</param>
+			private void StopNoSpot(FieldLook look)
+			{
+				int claimed = 0;
+				Dictionary<string, int> lacking = new Dictionary<string, int>();
+				Dictionary<string, bool> available = new Dictionary<string, bool>();
+				foreach (FarmPlots.Spot spot in look.Empty)
+				{
+					string cost = PlantCost(spot, out int _);
+					if (cost == null)
+					{
+						continue;
+					}
+					if (life.ClaimedByOther(SpotKey(spot)))
+					{
+						claimed++;
+						continue;
+					}
+					if (FarmFields.Growing(spot))
+					{
+						continue;
+					}
+					if (!available.TryGetValue(cost, out bool has))
+					{
+						has = (life.CarriedCraft(cost) > 0 || life.ChestWithCraft(cost) != null);
+						available[cost] = has;
+					}
+					if (!has)
+					{
+						lacking.TryGetValue(cost, out int spots);
+						lacking[cost] = spots + 1;
+					}
+				}
+				List<string> parts = new List<string>();
+				foreach (KeyValuePair<string, int> entry in lacking)
+				{
+					parts.Add(entry.Value + " take " + entry.Key + ", where the village's " + life.DescribeHolders(entry.Key));
+				}
+				string key = ((look.Empty.Count == 0) ? "nothing left to plant" : ((lacking.Count > 0) ? "no chest it may use holds what the spots take" : ((claimed > 0) ? "the spots claimed by others" : "no spot left to plant")));
+				string why = "no spot left it can plant - " + look.Empty.Count + " with nothing growing seen, " + claimed + " claimed by another viking" + ((parts.Count > 0) ? "; " + string.Join("; ", parts) : "");
+				Stop(key, why + ((spotWhy != null) ? "; the last spot given up: " + spotWhy : ""));
+			}
+
+			/// <summary>
+			/// Notes for the log why the job stopped, with its short form for the totals (see End)
+			/// </summary>
+			/// <param name="key">The short form</param>
+			/// <param name="why">Why, in full</param>
+			private void Stop(string key, string why)
+			{
+				stopKey = key;
+				stopWhy = why;
+			}
+
+			/// <summary>
+			/// Notes for the log why it gave up on the spot it was planting, and that the job would stop for that reason if
+			/// no other spot is left (see Stop)
+			/// </summary>
+			/// <param name="key">The short form, for the totals</param>
+			/// <param name="why">Why, in full</param>
+			private void GiveUpSpot(string key, string why)
+			{
+				string spot = ((planting != null) ? planting.Value.Crop + (planting.Value.Seed ? " seeds" : "") + " spot at " + planting.Value.Position.ToString("F1") : "spot");
+				spotWhy = "the " + spot + " - " + why;
+				Stop(key, spotWhy);
 			}
 
 			/// <summary>
@@ -482,12 +589,23 @@ namespace VikingVillages
 						Container store = life.ChestWithCraft(CultivatorPrefab);
 						if (store == null)
 						{
+							if (TestLog.On || Player.m_debugMode)
+							{
+								Stop("no cultivator", "no chest it may use holds a cultivator - the village's " + life.DescribeHolders(CultivatorPrefab));
+							}
 							return(true);
 						}
+						cultivatorChest = store;
 						cultivatorRun = new ItemRun(life, store, (ItemDrop.ItemData item) => item.m_dropPrefab != null && item.m_dropPrefab.name == CultivatorPrefab, CultivatorPrefab, null);
 					}
 					if (cultivatorRun.Tick(dt, out ItemDrop.ItemData _) && life.OwnTool(CultivatorPrefab) == null)
 					{
+						if (TestLog.On || Player.m_debugMode)
+						{
+							string left = life.ChestLeftOut(cultivatorChest, out string _);
+							string chestName = ((cultivatorChest != null) ? Utils.GetPrefabName(cultivatorChest.gameObject) + " at " + cultivatorChest.transform.position.ToString("F1") : "its chest, now gone");
+							Stop("couldn't get the cultivator", "it didn't get the cultivator from " + chestName + " - " + (left ?? "the chest is one it may use, so its walk there or taking it failed") + ", " + Utils.DistanceXZ(life.transform.position, (cultivatorChest != null) ? cultivatorChest.transform.position : life.transform.position).ToString("F1") + "m from it");
+						}
 						return(true);
 					}
 					return(false);
@@ -495,7 +613,12 @@ namespace VikingVillages
 				if (cultivator.m_shared.m_useDurability && cultivator.m_durability <= 0f)
 				{
 					// A broken cultivator is repaired at the workbench before it plants on
-					return(!repair.Tick(dt, cultivator, out bool gaveUp) && gaveUp);
+					bool brokenStop = (!repair.Tick(dt, cultivator, out bool gaveUp) && gaveUp);
+					if (brokenStop)
+					{
+						Stop("broken cultivator", "its cultivator broke and it couldn't repair it");
+					}
+					return(brokenStop);
 				}
 				string cost = PlantCost(spot, out int amount);
 				// Something growing on ground that isn't tilled only has its ground tilled again, which takes nothing
@@ -509,6 +632,10 @@ namespace VikingVillages
 				{
 					if (Fetch(dt, cost, amount - life.CarriedCraft(cost)))
 					{
+						if (TestLog.On || Player.m_debugMode)
+						{
+							GiveUpSpot("no chest it may use holds what the spot takes", "no chest it may use holds " + cost + ", carrying " + life.CarriedCraft(cost) + " of the " + amount + " it takes - the village's " + life.DescribeHolders(cost));
+						}
 						NextSpot();
 					}
 					return(false);
@@ -530,6 +657,7 @@ namespace VikingVillages
 					if (life.moveFailed)
 					{
 						life.moveFailed = false;
+						GiveUpSpot("its walk to the spot failed", "its walk there failed, " + Utils.DistanceXZ(spot.Position, life.transform.position).ToString("F1") + "m off, carrying " + life.CarriedCraft(cost) + " " + cost);
 						NextSpot();
 					}
 					return(false);
@@ -581,6 +709,7 @@ namespace VikingVillages
 					life.RaiseSkill(Skills.SkillType.Farming, PlantSkill);
 					TestLog.Count("Planted in the fields", spot.Crop + (spot.Seed ? " (for seeds)" : ""));
 					done++;
+					planted++;
 				}
 				NextSpot();
 			}
@@ -678,10 +807,20 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Lets go of what it was after, puts the cultivator away, carries what's left of what it plants with back to
-			/// a chest and notes it's no longer tending the fields
+			/// a chest and notes it's no longer tending the fields - writing to the log why, when it planted nothing after
+			/// picking a spot to plant or with nothing done at all
 			/// </summary>
 			public override void End()
 			{
+				if (planted == 0 && (triedPlanting || done == 0))
+				{
+					string key = (stopKey ?? "stopped for other work");
+					TestLog.Count("Farm jobs that planted nothing, by why", key);
+					if (TestLog.On || Player.m_debugMode)
+					{
+						Plugin.Log.LogInfo("Farm: " + TestLog.Name(life.humanoid, "F1") + " stops tending the fields after " + (Time.time - StartedAt).ToString("F0") + "s, planting nothing" + ((done > 0) ? " (harvested " + done + ")" : "") + " - " + (stopWhy ?? "it was stopped for other work or ended with no reason noted") + ((life.OwnTool(CultivatorPrefab) != null) ? "" : ", holding no cultivator"));
+					}
+				}
 				ReleaseHarvest();
 				NextSpot();
 				if (cultivatorRun != null)
@@ -720,6 +859,83 @@ namespace VikingVillages
 				left -= used;
 			}
 			return(true);
+		}
+
+		/// <summary>
+		/// Describes for the log the village's loaded chests holding an item - how many each holds and, for one the
+		/// viking may not use, why it's left out (see ChestLeftOut)
+		/// </summary>
+		/// <param name="name">The item's prefab name</param>
+		/// <returns>The description, like "chests holding it: piece_chest_barrel at (...) with 20, open for another
+		/// viking", or that the loaded chests hold none</returns>
+		private string DescribeHolders(string name)
+		{
+			List<string> parts = new List<string>();
+			foreach (Container chest in LoadedChests())
+			{
+				if (chest == null || chest.m_nview == null || !chest.m_nview.IsValid() || !IsVillageChest(village, chest))
+				{
+					continue;
+				}
+				int count = 0;
+				foreach (ItemDrop.ItemData item in chest.GetInventory().GetAllItems())
+				{
+					if (item.m_dropPrefab != null && item.m_dropPrefab.name == name && !VikingItems.IsCarried(item))
+					{
+						count += item.m_stack;
+					}
+				}
+				if (count > 0)
+				{
+					string left = ChestLeftOut(chest, out string _);
+					parts.Add(Utils.GetPrefabName(chest.gameObject) + " at " + chest.transform.position.ToString("F1") + " with " + count + ", " + Utils.DistanceXZ(chest.transform.position, transform.position).ToString("F1") + "m off, " + (left ?? "one it may use"));
+				}
+			}
+			return((parts.Count > 0) ? "chests holding it: " + string.Join("; ", parts) : "loaded chests hold none");
+		}
+
+		/// <summary>
+		/// Works out for the log why the viking may not use a chest - the reverse of Usable, naming which of its checks
+		/// leaves the chest out
+		/// </summary>
+		/// <param name="chest">The chest, or null</param>
+		/// <param name="kind">Set to the short form, for the totals - "usable" when it may use it</param>
+		/// <returns>Why, or null when it may use it</returns>
+		private string ChestLeftOut(Container chest, out string kind)
+		{
+			if (chest == null || chest.m_nview == null || !chest.m_nview.IsValid())
+			{
+				kind = "gone";
+				return("it's gone");
+			}
+			if (!IsVillageChest(village, chest))
+			{
+				kind = "not the village's";
+				return("not one of the village's chests the vikings use");
+			}
+			ZDO zdo = chest.m_nview.GetZDO();
+			if (avoided.TryGetValue(zdo.m_uid, out float until) && Time.time < until)
+			{
+				kind = "couldn't get to it lately";
+				return("left alone for " + (until - Time.time).ToString("F0") + "s more after it couldn't get to it");
+			}
+			if (Avoided(zdo.m_uid))
+			{
+				kind = "given up on";
+				return("given up on after tries to get to it failed again and again");
+			}
+			if (HeldByPlayer(chest))
+			{
+				kind = "held by a player";
+				return("a player has it");
+			}
+			if ((zdo.GetInt(ZDOVars.s_inUse) != 0 || chest.IsInUse()) && chest != openChest)
+			{
+				kind = "open for another";
+				return("open for another viking");
+			}
+			kind = "usable";
+			return(null);
 		}
 	}
 }
