@@ -2596,7 +2596,8 @@ namespace VikingVillages
 		/// done food on a cooking station before it burns, dropping strolling, standing about or petting a boar for work
 		/// that needs doing, like loot to put away, after a fight dropping more for the loot it left (see
 		/// YieldsToLoot), and at dusk getting up from the gathering to teach a forsaken power (see FindTeachWork) - and
-		/// uses a forsaken power for its job or for being hurt (see UpdateJobPower). A traveler leaves out all of that work,
+		/// uses a forsaken power for its job or for being hurt (see UpdateJobPower), and with Torch Chores installed fills
+		/// the village's fires from its chests (see UpdateAutoFill). A traveler leaves out all of that work,
 		/// picking its own jobs (see ChooseTravelerJob)
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
@@ -2622,6 +2623,7 @@ namespace VikingVillages
 			if (!traveler)
 			{
 				UpdateHomecoming();
+				UpdateAutoFill();
 			}
 			if (UpdateWary(dt))
 			{

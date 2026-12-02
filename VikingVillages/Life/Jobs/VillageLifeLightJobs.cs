@@ -57,8 +57,20 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the village's lights to fuel - when one has burnt down to half (see VillageLighting.Low), no other viking
-		/// is fueling them, and its fuel is carried or in the village's chests
+		/// Lists the village's lights to fuel by hand - those that have burnt down to half (see VillageLighting.Low), but
+		/// for those filled from the chests (see FilledFromChests)
+		/// </summary>
+		/// <returns>The lights</returns>
+		private List<Fireplace> LightsToFuel()
+		{
+			List<Fireplace> low = VillageLighting.NeedingFuel(village);
+			low.RemoveAll((Fireplace light) => FilledFromChests(light));
+			return(low);
+		}
+
+		/// <summary>
+		/// Finds the village's lights to fuel - when one has burnt down to half and isn't filled from the chests (see
+		/// LightsToFuel), no other viking is fueling them, and its fuel is carried or in the village's chests
 		/// </summary>
 		/// <param name="missing">Set to the fuel when a light needs it and there's none, or null</param>
 		/// <returns>The job, or null when there's none</returns>
@@ -69,7 +81,7 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			Fireplace nearest = Nearest(VillageLighting.NeedingFuel(village));
+			Fireplace nearest = Nearest(LightsToFuel());
 			string fuel = VillageLighting.FuelOf(nearest);
 			if (fuel == null)
 			{
@@ -304,7 +316,7 @@ namespace VikingVillages
 				if (light == null || VillageLighting.FuelWanted(light) <= 0)
 				{
 					addAt = -1f;
-					light = life.Nearest(VillageLighting.NeedingFuel(life.village).FindAll((Fireplace low) => VillageLighting.FuelOf(low) == fuel));
+					light = life.Nearest(life.LightsToFuel().FindAll((Fireplace low) => VillageLighting.FuelOf(low) == fuel));
 					if (light == null)
 					{
 						return(true);
@@ -313,7 +325,7 @@ namespace VikingVillages
 				if (life.CarriedCraft(fuel) <= 0)
 				{
 					int wanted = 0;
-					foreach (Fireplace low in VillageLighting.NeedingFuel(life.village))
+					foreach (Fireplace low in life.LightsToFuel())
 					{
 						wanted += ((VillageLighting.FuelOf(low) == fuel) ? VillageLighting.FuelWanted(low) : 0);
 					}

@@ -556,15 +556,15 @@ A piece of the village that was destroyed is built back, the lowest first, and a
 
 ### Stack the Fire
 
-The village's fire, or a gathering fire, that isn't full and has no other Viking at it, they stack with up to 12 wood in one go, a piece every 0.8 seconds, from outside its flames - or with [Quick Fill](https://thunderstore.io/c/valheim/p/Kriona/QuickFill/) installed, all they carry that fits at once, the way it lets you.
+The village's fire, or a gathering fire, that isn't full and has no other Viking at it, they stack with up to 12 wood in one go, a piece every 0.8 seconds, from outside its flames - or with [Quick Fill](https://thunderstore.io/c/valheim/p/Kriona/QuickFill/) installed, all they carry that fits at once, the way it lets you. With Torch Chores installed, a fire whose wood is in the chests is filled from them instead (see [Fill From the Chests](#fill-from-the-chests)), so they only stack it with wood they gather from around the village.
 
 ### See to a Fire That's Out
 
-The village's own fire gone or burnt out comes ahead of everything but a fight. Every 3 seconds each Viking who's awake looks at it, and the first free to do so drops whatever they're doing - but keeping watch, guarding through a raid, eating, resting by the fire while wounded or lightening their load - to see to it, one Viking at a time: a destroyed fire they build back with nothing, the way they [rebuild the fire](#rebuild-the-fire), unless a ward keeps them from building there, and one that has burnt out to no fuel at all they [stack](#stack-the-fire) with wood, while there's wood in the chests or around the village to get. A fire that has only burnt low is stacked in the usual turn.
+The village's own fire gone or burnt out comes ahead of everything but a fight. Every 3 seconds each Viking who's awake looks at it, and the first free to do so drops whatever they're doing - but keeping watch, guarding through a raid, eating, resting by the fire while wounded or lightening their load - to see to it, one Viking at a time: a destroyed fire they build back with nothing, the way they [rebuild the fire](#rebuild-the-fire), unless a ward keeps them from building there, and one that has burnt out to no fuel at all they [stack](#stack-the-fire) with wood, while there's wood in the chests or around the village to get. A fire that has only burnt low is stacked in the usual turn. With Torch Chores installed and wood in the chests, a burnt-out fire is left to [fill from the chests](#fill-from-the-chests), which relights it on its next round.
 
 ### Fuel the Lights
 
-The village's lights (see [Lighting](LOGIC.md#lighting) in LOGIC.md) burn day and night. Once one in the village's core has burnt down to half - a standing torch, or a sconce, brazier or other torch a player built there - one Viking at a time takes its fuel from the village's chests, as much as the burnt-down lights take up to 20, and walks to each, nearest first, filling it a piece every 0.8 seconds, or all that fits at once with Quick Fill installed, up to 40 pieces in one go. What they have left they put back in a chest. The wisp torches of the Mistlands burn nothing.
+The village's lights (see [Lighting](LOGIC.md#lighting) in LOGIC.md) burn day and night. Once one in the village's core has burnt down to half - a standing torch, or a sconce, brazier or other torch a player built there - one Viking at a time takes its fuel from the village's chests, as much as the burnt-down lights take up to 20, and walks to each, nearest first, filling it a piece every 0.8 seconds, or all that fits at once with Quick Fill installed, up to 40 pieces in one go. What they have left they put back in a chest. The wisp torches of the Mistlands burn nothing. With Torch Chores installed, a light whose fuel is in the chests is filled from them instead (see [Fill From the Chests](#fill-from-the-chests)), so they only carry fuel to one when the chests have none and they carry some.
 
 ### Add Lighting
 
@@ -573,6 +573,12 @@ Every 30 seconds the village looks first for a door of a house in its core with 
 ### Get Resin for the Lights
 
 With lights to fuel or a torch to add and no resin in the chests, a PC Viking [gathers it](#craft-a-torch) the way they do for a torch of their own - hunting greylings or greydwarfs near the village, which drop it. The village also sends a quest for resin (see [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked) in QUESTS.md).
+
+### Fill From the Chests
+
+With [Torch Chores](https://thunderstore.io/c/valheim/p/Kriona/TorchChores/) installed and turned on, every one of the village's chests is a fuel chest to its Vikings, with no need to mark one. On each of Torch Chores' rounds - every 10 seconds unless its Interval says otherwise - one Viking of the village at a time tops up every fire within the village that burns fuel from the chests: its torches, sconces, braziers, its fire and gathering fires, hearths and its oven, and any other you've built there, whether or not Torch Chores' own settings leave that kind of fire out. Each takes as many whole pieces of its fuel as fit, from the chest nearest it first and the next when that runs out, with the sound and flare of fuel going in unless Torch Chores' Fill Effects is off. Nothing outside the village is filled, and nobody walks to the chests or the fires for it - the Viking only has to be in the village and not fighting.
+
+The Vikings still [fuel the lights](#fuel-the-lights), [stack the fire](#stack-the-fire) and fuel the oven by hand when the chests have none of the fuel, with what they carry or gather - and out of resin, they still [go out for it](#get-resin-for-the-lights).
 
 ### Craft Arrows
 
@@ -613,7 +619,7 @@ The gear itself is then made by [crafting better gear](#craft-better-gear) or [u
 
 From the Plains on, every 20 seconds by day, sharing the village's smelters one Viking at a time:
 
-1. With the oven down to half its fuel and its fuel - wood - in the chests, they take as much as tops it up and put it in a piece at a time
+1. With the oven down to half its fuel and its fuel - wood - in the chests, they take as much as tops it up and put it in a piece at a time - unless Torch Chores is installed, when the oven is [filled from the chests](#fill-from-the-chests) instead
 2. With fewer than 20 flour, or linen thread, in the chests, and more barley, or flax, than the fields hold back for planting (see [Tend the Fields](#tend-the-fields)), they take enough to make up the 20, as much as the windmill or spinning wheel holds, and put it in a piece at a time, the way they smelt. What it makes is picked up as loot
 
 The dough the cauldron makes is baked in the oven by whoever cooks, the way meat is cooked on the cooking stations (see [Cook](#cook) and [Cook a Meal](#cook-a-meal)).

@@ -12,7 +12,8 @@ namespace VikingVillages
 	{
 		/// <summary>
 		/// Finds work that takes wood - the lowest missing piece whose other needs are at hand (see HasRebuildNeeds), the
-		/// village's training dummy when it's destroyed, then the village's fire or one of its gathering fires to stack
+		/// village's training dummy when it's destroyed, then the village's fire or one of its gathering fires to stack,
+		/// unless it's filled from the chests (see FilledFromChests)
 		/// </summary>
 		/// <returns>The job, or null when nothing needs it</returns>
 		private Job FindWoodWork()
@@ -50,7 +51,7 @@ namespace VikingVillages
 			}
 			foreach (Fireplace fire in village.GatherFires())
 			{
-				if (fire != null && !IsFull(fire) && ClaimObject(fire.GetComponent<ZNetView>()))
+				if (fire != null && !IsFull(fire) && !FilledFromChests(fire) && ClaimObject(fire.GetComponent<ZNetView>()))
 				{
 					return(new FuelJob(this, fire));
 				}
