@@ -78,6 +78,12 @@ namespace VikingVillages
 		private static readonly Dictionary<ZDOID, float> runSince = new Dictionary<ZDOID, float>();
 
 		/// <summary>
+		/// When each village last wrote to the log that it passed over a quest, by its ZDO and the quest with what it's
+		/// for, in ZNet time ticks (see NotePassedOver)
+		/// </summary>
+		private static readonly Dictionary<(ZDOID, string), long> passedOver = new Dictionary<(ZDOID, string), long>();
+
+		/// <summary>
 		/// A question this client asked the server about a quest's road - its ID (see TravelPlanner.AskQuestRoute) and when
 		/// it was asked, in Time.time seconds
 		/// </summary>
@@ -334,6 +340,7 @@ namespace VikingVillages
 			runSince.Clear();
 			exits.Clear();
 			routesAsked.Clear();
+			passedOver.Clear();
 			VillageLife.ForgetFood();
 		}
 
@@ -501,9 +508,10 @@ namespace VikingVillages
 			{
 				return;
 			}
-			QuestRecord record = Plan(village, choice.Kind, choice.Item, choice.Amount, choice.Source, choice.Buys);
+			QuestRecord record = Plan(village, choice.Kind, choice.Item, choice.Amount, choice.Source, choice.Buys, out string why);
 			if (record == null)
 			{
+				NotePassedOver(village, choice, why);
 				return;
 			}
 			if (choice.Kind == QuestKind.Hunt || choice.Kind == QuestKind.Forage)
@@ -535,7 +543,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds a quest for food a village could go on now - hunting and foraging taking turns, the other when the one
-		/// whose turn it is can't go
+		/// whose turn it is can't go or the village can't spare the vikings for it (see Spared)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="book">Every way to get each item</param>
@@ -544,22 +552,66 @@ namespace VikingVillages
 		private static Choice FoodChoice(Village village, ResourceBook book, VillageHoldings holdings)
 		{
 			QuestKind kind = (village.Zdo.GetBool(LastHuntKey) ? QuestKind.Forage : QuestKind.Hunt);
-			return(Possible(book, holdings, kind, "", 0) ?? Possible(book, holdings, ((kind == QuestKind.Hunt) ? QuestKind.Forage : QuestKind.Hunt), "", 0));
+			return(Spared(village, Possible(book, holdings, kind, "", 0)) ?? Spared(village, Possible(book, holdings, ((kind == QuestKind.Hunt) ? QuestKind.Forage : QuestKind.Hunt), "", 0)));
 		}
 
 		/// <summary>
 		/// Finds a quest for resin for a village whose torches need it (see VillageLighting.WantsResin) - the one
-		/// ResinQuest picks, or hunting greylings when the village can't go on that
+		/// ResinQuest picks, or hunting greylings when the village can't go on that or spare the vikings for it (see
+		/// Spared)
 		/// </summary>
+		/// <param name="village">The village</param>
 		/// <param name="book">Every way to get each item</param>
 		/// <param name="holdings">What the village has</param>
 		/// <param name="woodLow">Whether the village's chests are low on wood</param>
 		/// <returns>The quest, or null when it can go on none</returns>
-		private static Choice ResinChoice(ResourceBook book, VillageHoldings holdings, bool woodLow)
+		private static Choice ResinChoice(Village village, ResourceBook book, VillageHoldings holdings, bool woodLow)
 		{
 			QuestKind kind = ResinQuest(holdings.Biome, woodLow);
 			Choice choice = ((kind == QuestKind.ChopTrees) ? Possible(book, holdings, kind, "Wood", WoodWanted) : Possible(book, holdings, kind, ResinItem, ResinWanted));
-			return(choice ?? Possible(book, holdings, QuestKind.HuntGreylings, ResinItem, ResinWanted));
+			return(Spared(village, choice) ?? Spared(village, Possible(book, holdings, QuestKind.HuntGreylings, ResinItem, ResinWanted)));
+		}
+
+		/// <summary>
+		/// Keeps a quest a village could go on when it can spare the vikings for it now (see Plan), so one it can't - like
+		/// chopping trees with no axe among its vikings or in its chests - is passed over for the next rather than holding
+		/// up the rest, writing why to the log (see NotePassedOver)
+		/// </summary>
+		/// <param name="village">The village, run by this client</param>
+		/// <param name="choice">The quest, or null</param>
+		/// <returns>The quest, or null when it was null or the village can't go on it now</returns>
+		private static Choice Spared(Village village, Choice choice)
+		{
+			if (choice == null)
+			{
+				return(null);
+			}
+			if (Plan(village, choice.Kind, choice.Item, choice.Amount, choice.Source, choice.Buys, out string why) != null)
+			{
+				return(choice);
+			}
+			NotePassedOver(village, choice, why);
+			return(null);
+		}
+
+		/// <summary>
+		/// Writes to the log that a village passed over a quest it can't spare the vikings for, and why - once a game day
+		/// for each quest and what it's for, since the village looks at its quest every LookInterval seconds - counting it
+		/// </summary>
+		/// <param name="village">The village, run by this client</param>
+		/// <param name="choice">The quest</param>
+		/// <param name="why">Why the village can't go on it (see Plan)</param>
+		private static void NotePassedOver(Village village, Choice choice, string why)
+		{
+			(ZDOID, string) key = (village.Zdo.m_uid, choice.Kind + " " + choice.Item);
+			long now = NetTime.Now();
+			if (passedOver.TryGetValue(key, out long last) && now - last < NetTime.Ticks((float)EnvMan.instance.m_dayLengthSec))
+			{
+				return;
+			}
+			passedOver[key] = now;
+			TestLog.Count("Quests", choice.Kind + " passed over");
+			Plugin.Log.LogInfo("Quest: the village at " + village.Farm.ToString("F0") + " passes over " + choice.Kind + (!string.IsNullOrEmpty(choice.Item) ? " for " + choice.Item : "") + " for now, as " + why);
 		}
 
 		/// <summary>
@@ -666,7 +718,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the first quest a village could go on now (see Pick)
+		/// Finds the first quest a village could go on now and spare the vikings for, passing over the rest (see Pick and
+		/// Spared)
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
 		/// <returns>The quest, or null when there's none</returns>
@@ -690,7 +743,11 @@ namespace VikingVillages
 			PlanStep step = VillageLife.CurrentGoalStep(village);
 			if (step != null && step.Kind == StepKind.Quest && step.Source != null)
 			{
-				return(new Choice { Kind = step.Quest, Item = (step.Item ?? ""), Amount = step.Amount, Source = step.Source });
+				Choice goal = Spared(village, new Choice { Kind = step.Quest, Item = (step.Item ?? ""), Amount = step.Amount, Source = step.Source });
+				if (goal != null)
+				{
+					return(goal);
+				}
 			}
 			bool foodLow = VillageLife.FoodLow(village);
 			bool woodLow = (VillageLife.ChestWoodOf(village) < VillageLife.WoodLow);
@@ -700,7 +757,7 @@ namespace VikingVillages
 				// Once a hunt or forage has come home and the food is still short, it takes its turn trading for food
 				if (!trapped && village.Zdo.GetBool(TradeTurnKey))
 				{
-					Choice trade = TradeChoice(village, book, holdings);
+					Choice trade = Spared(village, TradeChoice(village, book, holdings));
 					if (trade != null)
 					{
 						return(trade);
@@ -714,7 +771,7 @@ namespace VikingVillages
 			}
 			if ((woodLow && trapped) || VillageLife.OutOfWood(village))
 			{
-				Choice wood = Possible(book, holdings, QuestKind.ChopTrees, "Wood", WoodWanted);
+				Choice wood = Spared(village, Possible(book, holdings, QuestKind.ChopTrees, "Wood", WoodWanted));
 				if (wood != null)
 				{
 					return(wood);
@@ -722,33 +779,33 @@ namespace VikingVillages
 			}
 			if (VillageLighting.WantsResin(village))
 			{
-				Choice resin = ResinChoice(book, holdings, woodLow);
+				Choice resin = ResinChoice(village, book, holdings, woodLow);
 				if (resin != null)
 				{
 					return(resin);
 				}
 			}
-			Choice hoops = HoopsChoice(village, book, holdings);
+			Choice hoops = Spared(village, HoopsChoice(village, book, holdings));
 			if (hoops != null)
 			{
 				return(hoops);
 			}
 			if (TreasureValue(holdings) >= SellAt)
 			{
-				Choice sell = Possible(book, holdings, QuestKind.SellTreasure, "", 0);
+				Choice sell = Spared(village, Possible(book, holdings, QuestKind.SellTreasure, "", 0));
 				if (sell != null)
 				{
 					return(sell);
 				}
 			}
-			Choice gear = GearChoice(village, book, holdings);
+			Choice gear = Spared(village, GearChoice(village, book, holdings));
 			if (gear != null)
 			{
 				return(gear);
 			}
 			foreach (QuestKind kind in new[] { QuestKind.BuyWiderPockets, QuestKind.BuyDeeperPockets })
 			{
-				Choice pockets = PocketsChoice(village, book, holdings, kind);
+				Choice pockets = Spared(village, PocketsChoice(village, book, holdings, kind));
 				if (pockets != null)
 				{
 					return(pockets);
@@ -1003,10 +1060,30 @@ namespace VikingVillages
 		/// <returns>The quest, not noted yet, or null when the village can't spare the vikings</returns>
 		internal static QuestRecord Plan(Village village, QuestKind kind, string item, int amount, ResourceSource source, List<KeyValuePair<string, int>> buys = null)
 		{
+			return(Plan(village, kind, item, amount, source, buys, out string _));
+		}
+
+		/// <summary>
+		/// Picks the vikings for a quest and the tool each takes (see the other Plan), saying why when the village can't
+		/// spare them
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="kind">The quest</param>
+		/// <param name="item">What it's for</param>
+		/// <param name="amount">How many of it the village wants</param>
+		/// <param name="source">The way the quest gets it, with the tool it takes</param>
+		/// <param name="buys">For a trip to Haldor for circlets and belts, what it buys (see GearChoice), or null for one
+		/// of what the quest buys</param>
+		/// <param name="why">Set to why the village can't spare the vikings, for the log, or "" when it can</param>
+		/// <returns>The quest, not noted yet, or null when the village can't spare the vikings</returns>
+		private static QuestRecord Plan(Village village, QuestKind kind, string item, int amount, ResourceSource source, List<KeyValuePair<string, int>> buys, out string why)
+		{
+			why = "";
 			ResourceBook book = ResourceBookGame.Get();
 			QuestRule rule = ((book != null) ? book.RuleOf(kind) : null);
 			if (rule == null)
 			{
+				why = "the quest has no rule";
 				return(null);
 			}
 			List<Character> vikings = village.Vikings().FindAll((Character viking) => viking != null && !viking.IsDead());
@@ -1068,11 +1145,13 @@ namespace VikingVillages
 			int carried = fit.FindAll((Humanoid humanoid) => CarriesTool(humanoid, source)).Count;
 			if (source.Tool != ToolKind.None && carried + chestTools.Count == 0)
 			{
+				why = "none of the " + fit.Count + " vikings fit to go carries " + ((source.Tool == ToolKind.Axe) ? "an axe" : "a pickaxe") + " good enough for it, and no chest holds one";
 				return(null);
 			}
 			int size = QuestRules.GroupSize(rule, biome, ((source.Tool != ToolKind.None) ? carried + chestTools.Count : 0), fit.Count, vikings.Count);
 			if (size <= 0)
 			{
+				why = "it can't spare the vikings for it, with " + fit.Count + " of its " + vikings.Count + " fit to go";
 				return(null);
 			}
 			// Pockets are sewn into the buyer's own clothes, so every viking the trip buys them for goes along, as many as
@@ -1095,6 +1174,7 @@ namespace VikingVillages
 			List<Humanoid> going = NPCQuests.Pick(kind, fit, (Humanoid viking) => VikingCore.IsNPCViking(viking), (Humanoid viking) => Lacks(kind, viking), size);
 			if (going.Count == 0)
 			{
+				why = "none of the " + fit.Count + " vikings fit to go can go on it - a trip to a trader waits for a PC viking";
 				return(null);
 			}
 			if (pockets)
