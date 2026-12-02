@@ -576,13 +576,15 @@ namespace VikingVillages
 		/// sign with a name on it, and the village's portal and its sign as they were (see VillagePortals.Restore). A fence
 		/// section or beehive nothing holds up where it stood is lowered onto the ground the way a farm's are as it's put
 		/// right (see FarmSupport.SettlesOnGround and FarmSupport.SettleBuiltBack), and one over ground more than
-		/// FenceDropMax down isn't built back, and is forgotten among the village's pieces by the client that owns its
-		/// generator (see LeaveOut)
+		/// FenceDropMax down isn't built back. Nor is a piece that would stand wholly under the ground, where nothing holds
+		/// it up, so the game would break it again at once (see FarmSupport.BuriedBuiltBack). Either is forgotten among the
+		/// village's pieces by the client that owns its generator (see LeaveOut)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="record">The piece</param>
 		/// <returns>False when it couldn't be - its prefab is unknown, its zone hasn't finished loading, it already
-		/// stands, an active ward covers it or it's a fence section or beehive over ground too far down</returns>
+		/// stands, an active ward covers it, it's a fence section or beehive over ground too far down or it would stand
+		/// wholly under the ground</returns>
 		public static bool Rebuild(Village village, PieceRecord record)
 		{
 			if (village == null || ZNetScene.instance == null)
@@ -600,7 +602,13 @@ namespace VikingVillages
 			if (wear != null && FarmSupport.SettlesOnGround(prefab.name) && !FarmSupport.SettleBuiltBack(wear, out float drop))
 			{
 				ZNetScene.instance.Destroy(instance);
-				LeaveOut(village, record, prefab.name, drop);
+				LeaveOut(village, record, prefab.name, "fence or beehive over ground too far down", "nothing holding it up there and the ground " + drop.ToString("F2") + "m below its bottom, farther than a fence section or beehive is lowered");
+				return(false);
+			}
+			if (wear != null && FarmSupport.BuriedBuiltBack(wear))
+			{
+				ZNetScene.instance.Destroy(instance);
+				LeaveOut(village, record, prefab.name, "wholly under the ground", "nothing holding it up there, as it would stand wholly under the ground");
 				return(false);
 			}
 			MarkBuilt(instance);
@@ -621,21 +629,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Leaves a fence section or beehive over ground too far down to lower it onto out of the village's pieces, the way
-		/// a farm's is taken away as it's put right, so the vikings stop building it back - forgetting it when this client
-		/// owns the village's generator, which keeps its noted pieces - and writes it to the log, counting it
+		/// Leaves a piece that can't stand where it was noted out of the village's pieces - a fence section or beehive
+		/// over ground too far down to lower it onto, or a piece wholly under the ground - the way a farm's is taken away as
+		/// it's put right, so the vikings stop building it back - forgetting it when this client owns the village's
+		/// generator, which keeps its noted pieces - and writes it to the log, counting it by why
 		/// </summary>
 		/// <param name="village">The village</param>
-		/// <param name="record">The fence section or beehive</param>
+		/// <param name="record">The piece</param>
 		/// <param name="name">Its prefab's name</param>
-		/// <param name="drop">How far down the ground under it is</param>
-		private static void LeaveOut(Village village, PieceRecord record, string name, float drop)
+		/// <param name="why">Why it isn't built back, for the count</param>
+		/// <param name="detail">Why it isn't built back, for the log line</param>
+		private static void LeaveOut(Village village, PieceRecord record, string name, string why, string detail)
 		{
 			bool forgotten = (village.Zdo != null && village.Zdo.IsOwner() && Remove(village, (PieceRecord noted) => noted.Prefab == record.Prefab && Vector3.Distance(noted.Position, record.Position) <= MatchReach) > 0);
-			TestLog.Count("Pieces not built back, by why", "fence or beehive over ground too far down");
+			TestLog.Count("Pieces not built back, by why", why);
 			if (TestLog.On || Player.m_debugMode)
 			{
-				Plugin.Log.LogInfo("Rebuild: the village at " + village.Farm.ToString("F0") + " doesn't build back its " + name + " at " + record.Position.ToString("F1") + ", nothing holding it up there and the ground " + drop.ToString("F2") + "m below its bottom, farther than a fence section or beehive is lowered, " + (forgotten ? "so it's forgotten among its pieces" : "and it's left noted, as this client doesn't own the village"));
+				Plugin.Log.LogInfo("Rebuild: the village at " + village.Farm.ToString("F0") + " doesn't build back its " + name + " at " + record.Position.ToString("F1") + ", " + detail + ", " + (forgotten ? "so it's forgotten among its pieces" : "and it's left noted, as this client doesn't own the village"));
 			}
 		}
 

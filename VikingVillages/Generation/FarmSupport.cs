@@ -6,9 +6,10 @@ namespace VikingVillages
 	/// <summary>
 	/// Keeps a farm's pieces from breaking for want of support where they were generated over uneven ground - a fence
 	/// section or beehive left floating is lowered onto the ground, or taken away when the ground falls away too far
-	/// under it, and
+	/// under it,
 	/// a house's floor, wall, stair or pole that reaches neither the ground nor a piece under it gets a column of stone
-	/// under it, down into the ground - and a piece of the farm's that burns fuel, like a torch in one of its houses,
+	/// under it, down into the ground, and a piece wholly under the ground, which nothing can hold up, is taken away (see
+	/// Buried) - and a piece of the farm's that burns fuel, like a torch in one of its houses,
 	/// starts out full of it, the way the mod's own pieces do (see VillageRecords.StartFull)
 	/// </summary>
 	/// <remarks>
@@ -51,12 +52,19 @@ namespace VikingVillages
 
 		/// <summary>
 		/// How deep under a piece's bottom what holds it up is looked for, how far a fence section or beehive can be
-		/// lowered before it's taken away instead, how high a stone column can stand, and how far it's sunk into the ground, in meters
+		/// lowered before it's taken away instead, how high a stone column can stand, and how far under the ground the top
+		/// of its lowest block can be - within GameReach, so the ground holds it up - in meters
 		/// </summary>
 		private const float UnderDepth = 0.15f;
 		private const float FenceDropMax = 2f;
 		private const float ColumnMax = 4f;
-		private const float ColumnSink = 0.3f;
+		private const float ColumnSink = 0.1f;
+
+		/// <summary>
+		/// How far past each of a piece's colliders the game looks for the ground or a piece that holds it up, in meters
+		/// (see WearNTear.SetupColliders)
+		/// </summary>
+		private const float GameReach = 0.15f;
 
 		/// <summary>
 		/// The stone piece a column is stacked of, a meter on each side with its pivot in its middle
@@ -77,6 +85,7 @@ namespace VikingVillages
 		private static readonly Dictionary<ZDOID, float> laidAt = new Dictionary<ZDOID, float>();
 
 		private static int solidMask;
+		private static int terrainLayer = -1;
 
 		/// <summary>
 		/// Keeps a piece no player built from wearing as it wakes, when it stands at a farm that hasn't been put right yet
@@ -181,6 +190,7 @@ namespace VikingVillages
 			int lowered = 0;
 			int hives = 0;
 			int removed = 0;
+			int buried = 0;
 			int columns = 0;
 			int columned = 0;
 			int unsnowed = 0;
@@ -199,7 +209,20 @@ namespace VikingVillages
 			}
 			foreach (WearNTear piece in pieces)
 			{
-				if (piece == null || !Bounds(piece, out Bounds bounds) || Underneath(piece, bounds))
+				if (piece == null || !Bounds(piece, out Bounds bounds))
+				{
+					continue;
+				}
+				// A piece wholly under the ground has nothing to hold it up, so the game would break it at once - a buried
+				// treasure chest stays the world's
+				if (piece.GetComponent<Container>() == null && Buried(piece, bounds))
+				{
+					piece.m_nview.ClaimOwnership();
+					ZNetScene.instance.Destroy(piece.gameObject);
+					buried++;
+					continue;
+				}
+				if (Underneath(piece, bounds))
 				{
 					continue;
 				}
@@ -238,7 +261,7 @@ namespace VikingVillages
 			Physics.SyncTransforms();
 			// The stone blocks are noted among the village's pieces with the rest as it's set up, so they're built back too
 			Release(village.Farm);
-			Plugin.Log.LogInfo("Supported the pieces of the village at " + village.Farm.ToString("F0") + ": " + pieces.Count + " looked at, " + lowered + " fence sections and " + hives + " beehives lowered onto the ground, " + removed + " taken away over ground that falls too far, " + columns + " stone blocks under " + columned + " house pieces, " + filled + " pieces that burn fuel filled, and the snow cleared off " + unsnowed + " pieces in the Deep North");
+			Plugin.Log.LogInfo("Supported the pieces of the village at " + village.Farm.ToString("F0") + ": " + pieces.Count + " looked at, " + lowered + " fence sections and " + hives + " beehives lowered onto the ground, " + removed + " taken away over ground that falls too far, " + buried + " taken away wholly under the ground, " + columns + " stone blocks under " + columned + " house pieces, " + filled + " pieces that burn fuel filled, and the snow cleared off " + unsnowed + " pieces in the Deep North");
 		}
 
 		/// <summary>
@@ -366,17 +389,15 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether anything holds a piece up from underneath - the ground, a building piece or anything else solid
-		/// just under its bottom, the way the game looks for what supports it
+		/// just under its bottom, the way the game looks for what supports it - or the piece reaches into the ground or
+		/// touches something solid that isn't a building piece (see Grounded)
 		/// </summary>
 		/// <param name="piece">The piece</param>
 		/// <param name="bounds">The space it takes</param>
 		/// <returns>True when something does</returns>
 		private static bool Underneath(WearNTear piece, Bounds bounds)
 		{
-			if (solidMask == 0)
-			{
-				solidMask = LayerMask.GetMask("piece", "Default", "static_solid", "Default_small", "terrain");
-			}
+			SetUpMasks();
 			Vector3 center = new Vector3(bounds.center.x, bounds.min.y - UnderDepth / 2f, bounds.center.z);
 			Vector3 half = new Vector3(Mathf.Max(0.05f, bounds.extents.x * 0.9f), UnderDepth, Mathf.Max(0.05f, bounds.extents.z * 0.9f));
 			foreach (Collider hit in Physics.OverlapBox(center, half, Quaternion.identity, solidMask, QueryTriggerInteraction.Ignore))
@@ -386,7 +407,99 @@ namespace VikingVillages
 					return(true);
 				}
 			}
+			// A box finds only the ground's surface, so for a piece whose bottom is in the ground the box under it finds
+			// nothing, and the ground is looked for around the whole piece
+			return(Grounded(piece));
+		}
+
+		/// <summary>
+		/// Sets up the layers what holds a piece up is found on - the ones the game looks on - and the terrain's layer
+		/// </summary>
+		private static void SetUpMasks()
+		{
+			if (solidMask == 0)
+			{
+				solidMask = LayerMask.GetMask("piece", "Default", "static_solid", "Default_small", "terrain");
+			}
+			if (terrainLayer < 0)
+			{
+				terrainLayer = LayerMask.NameToLayer("terrain");
+			}
+		}
+
+		/// <summary>
+		/// Checks whether the ground, or something solid that isn't a building piece, holds a piece up the way the game
+		/// gives a piece all the support it can have - following WearNTear.SetupColliders and WearNTear.UpdateSupport, each
+		/// of its solid colliders grown by GameReach on every side, a box collider turned with it, overlapping the terrain
+		/// or such a collider
+		/// </summary>
+		/// <param name="piece">The piece</param>
+		/// <returns>True when one does</returns>
+		internal static bool Grounded(WearNTear piece)
+		{
+			SetUpMasks();
+			Collider[] own = piece.GetComponentsInChildren<Collider>();
+			foreach (Collider collider in own)
+			{
+				if (collider == null || collider.isTrigger || !collider.enabled || collider.attachedRigidbody != null)
+				{
+					continue;
+				}
+				Vector3 center;
+				Vector3 size;
+				Quaternion rotation;
+				BoxCollider box = collider as BoxCollider;
+				if (box != null)
+				{
+					Vector3 scale = box.transform.lossyScale;
+					center = box.transform.position + box.transform.TransformVector(box.center);
+					size = new Vector3(scale.x * box.size.x, scale.y * box.size.y, scale.z * box.size.z);
+					rotation = box.transform.rotation;
+				}
+				else
+				{
+					center = collider.bounds.center;
+					size = collider.bounds.size;
+					rotation = Quaternion.identity;
+				}
+				Vector3 half = (size + Vector3.one * GameReach * 2f) * 0.5f;
+				foreach (Collider hit in Physics.OverlapBox(center, half, rotation, solidMask, QueryTriggerInteraction.Ignore))
+				{
+					if (hit == null || hit.isTrigger || hit.attachedRigidbody != null || System.Array.IndexOf(own, hit) >= 0)
+					{
+						continue;
+					}
+					if (hit.gameObject.layer == terrainLayer || hit.GetComponentInParent<WearNTear>() == null)
+					{
+						return(true);
+					}
+				}
+			}
 			return(false);
+		}
+
+		/// <summary>
+		/// Checks whether a piece stands wholly under the ground, where nothing holds it up - touching neither the ground
+		/// nor anything solid that isn't a building piece (see Grounded), with its top under the ground at its middle -
+		/// so the game breaks it as soon as it wears
+		/// </summary>
+		/// <param name="piece">The piece</param>
+		/// <param name="bounds">The space it takes</param>
+		/// <returns>True when it does</returns>
+		private static bool Buried(WearNTear piece, Bounds bounds)
+		{
+			return(bounds.max.y < ZoneSystem.instance.GetGroundHeight(bounds.center) && !Grounded(piece));
+		}
+
+		/// <summary>
+		/// Checks whether a piece just built back stands wholly under the ground, where nothing holds it up (see Buried)
+		/// </summary>
+		/// <param name="piece">The piece</param>
+		/// <returns>True when it does</returns>
+		internal static bool BuriedBuiltBack(WearNTear piece)
+		{
+			Physics.SyncTransforms();
+			return(Bounds(piece, out Bounds bounds) && Buried(piece, bounds));
 		}
 
 		/// <summary>
@@ -514,23 +627,20 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Stacks stone blocks under the middle of a piece from its bottom down into the ground, when the ground under it
-		/// is no more than ColumnMax down, as pieces no player built
+		/// Stacks stone blocks under the middle of a piece from its bottom down until the lowest reaches into the ground
+		/// (see ColumnBlocks), as pieces no player built
 		/// </summary>
 		/// <param name="bounds">The space the piece takes</param>
 		/// <param name="column">The stone block</param>
-		/// <returns>How many blocks were stacked, or 0 when the ground is too far down</returns>
+		/// <returns>How many blocks were stacked, or 0 when the ground is too far down or the piece's bottom is in it
+		/// already</returns>
 		private static int Column(Bounds bounds, GameObject column)
 		{
 			Vector3 under = new Vector3(bounds.center.x, bounds.min.y, bounds.center.z);
-			float ground = ZoneSystem.instance.GetGroundHeight(under);
-			if (bounds.min.y - ground > ColumnMax)
+			int stacked = ColumnBlocks(bounds.min.y, ZoneSystem.instance.GetGroundHeight(under));
+			for (int i = 0; i < stacked; i++)
 			{
-				return(0);
-			}
-			int stacked = 0;
-			for (float top = bounds.min.y; top > ground - ColumnSink; top -= 1f)
-			{
+				float top = bounds.min.y - i;
 				GameObject block = Object.Instantiate(column, new Vector3(under.x, top - 0.5f, under.z), Quaternion.identity);
 				VillageRecords.MarkBuilt(block);
 				WearNTear wear = block.GetComponent<WearNTear>();
@@ -538,9 +648,31 @@ namespace VikingVillages
 				{
 					wear.OnPlaced();
 				}
-				stacked++;
 			}
 			return(stacked);
+		}
+
+		/// <summary>
+		/// Works out how many meter-high stone blocks a column under a piece takes - stacked from the piece's bottom down
+		/// while a block's top is above ColumnSink under the ground, so the lowest reaches into the ground with its top
+		/// near enough the surface for the ground to hold it up, and none stands wholly under the ground
+		/// </summary>
+		/// <param name="bottom">How high the piece's bottom is</param>
+		/// <param name="ground">How high the ground under its middle is</param>
+		/// <returns>How many blocks, or 0 when the ground is more than ColumnMax down or the piece's bottom is in the ground
+		/// already</returns>
+		internal static int ColumnBlocks(float bottom, float ground)
+		{
+			if (bottom - ground > ColumnMax)
+			{
+				return(0);
+			}
+			int blocks = 0;
+			for (float top = bottom; top > ground - ColumnSink; top -= 1f)
+			{
+				blocks++;
+			}
+			return(blocks);
 		}
 	}
 }
