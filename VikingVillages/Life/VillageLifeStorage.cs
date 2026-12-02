@@ -670,8 +670,22 @@ namespace VikingVillages
 		private const float ChestStandLife = 30f;
 
 		/// <summary>
-		/// Checks whether the viking is near enough a chest to use it - within ChestReach of it, or at the spot to stand
-		/// at to use it (see ChestStand)
+		/// How near a chest the viking uses it from, reaching past someone standing at the spot to stand at to use it
+		/// (see ChestStand), in meters - well within the 5m a player opens a chest from, so one viking at the spot
+		/// doesn't keep the rest of a narrow room from it
+		/// </summary>
+		private const float ChestCrowdReach = 3f;
+
+		/// <summary>
+		/// How far above or below the spot to stand at to use a chest someone can be and still count as standing at it,
+		/// in meters
+		/// </summary>
+		private const float ChestStandHeight = 1.5f;
+
+		/// <summary>
+		/// Checks whether the viking is near enough a chest to use it - within ChestReach of it, at the spot to stand at
+		/// to use it (see ChestStand), or within ChestCrowdReach of it in its room or in sight of it while someone else
+		/// stands at that spot (see InChestReach)
 		/// </summary>
 		/// <param name="chest">The chest</param>
 		/// <returns>True when it is</returns>
@@ -682,7 +696,54 @@ namespace VikingVillages
 			{
 				return(true);
 			}
-			return(ChestStand(chest, out Vector3 stand) && InReach(toChest, Utils.DistanceXZ(stand, transform.position), ChestReach));
+			if (!ChestStand(chest, out Vector3 stand))
+			{
+				return(false);
+			}
+			float toStand = Utils.DistanceXZ(stand, transform.position);
+			// Who stands at the spot and whether the chest is in the viking's room are only worked out when it's near
+			// enough to reach past them
+			bool crowded = (toChest <= ChestCrowdReach && toStand > ArriveReach && StandTaken(stand));
+			bool together = (crowded && VikingDoors.Together(transform.position, chest.transform.position));
+			return(InChestReach(toChest, toStand, crowded, together));
+		}
+
+		/// <summary>
+		/// Works out whether a viking is near enough a chest to use it - within ChestReach of it, within ArriveReach of
+		/// the spot to stand at to use it, or, while someone else stands at that spot, within ChestCrowdReach of the
+		/// chest in its room or in sight of it, reaching past them
+		/// </summary>
+		/// <param name="toChest">How far it is from the chest, seen from above, in meters</param>
+		/// <param name="toStand">How far it is from the spot to stand at, seen from above, in meters</param>
+		/// <param name="standTaken">Whether someone else stands at the spot</param>
+		/// <param name="together">Whether it's in the chest's room or in sight of it (see VikingDoors.Together)</param>
+		/// <returns>True when it is</returns>
+		internal static bool InChestReach(float toChest, float toStand, bool standTaken, bool together)
+		{
+			return(InReach(toChest, toStand, ChestReach) || (standTaken && together && toChest <= ChestCrowdReach));
+		}
+
+		/// <summary>
+		/// Checks whether someone other than the viking, alive, stands at the spot to stand at to use a chest - within
+		/// ArriveReach of it and ChestStandHeight above or below it
+		/// </summary>
+		/// <param name="stand">The spot</param>
+		/// <returns>True when someone does</returns>
+		private bool StandTaken(Vector3 stand)
+		{
+			foreach (Character other in Character.GetAllCharacters())
+			{
+				if (other == null || other == humanoid || other.IsDead())
+				{
+					continue;
+				}
+				Vector3 position = other.transform.position;
+				if (Mathf.Abs(position.y - stand.y) <= ChestStandHeight && Utils.DistanceXZ(position, stand) <= ArriveReach)
+				{
+					return(true);
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>

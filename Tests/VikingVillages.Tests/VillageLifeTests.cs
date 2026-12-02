@@ -1065,6 +1065,31 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking held back from the spot to stand at to use a chest by someone standing there reaches
+		/// past them from up to 3m off in the chest's room, as in a narrow room where the one at the spot is leaving the
+		/// way the other comes in - and that it still walks to the spot when no one's there or a wall stands between
+		/// </summary>
+		/// <param name="toChest">How far it is from the chest, in meters</param>
+		/// <param name="toStand">How far it is from the spot to stand at, in meters</param>
+		/// <param name="standTaken">Whether someone else stands at the spot</param>
+		/// <param name="together">Whether it's in the chest's room or in sight of it</param>
+		/// <param name="expected">Whether it's near enough to use the chest</param>
+		[Theory]
+		[InlineData(2.28f, 1.08f, true, true, true)]
+		[InlineData(2.73f, 1.53f, true, true, true)]
+		[InlineData(3f, 1.8f, true, true, true)]
+		[InlineData(2.28f, 1.08f, false, true, false)]
+		[InlineData(2.73f, 1.53f, false, true, false)]
+		[InlineData(2.28f, 1.08f, true, false, false)]
+		[InlineData(3.2f, 2f, true, true, false)]
+		[InlineData(1.5f, 2f, false, false, true)]
+		[InlineData(2.2f, 1f, false, false, true)]
+		public void ReachesPastWhoeverStandsAtTheChest(float toChest, float toStand, bool standTaken, bool together, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.InChestReach(toChest, toStand, standTaken, together));
+		}
+
+		/// <summary>
 		/// Checks that a spot on the piece's own ground is walked to within the usual reach, and one far from the piece
 		/// is walked right up to
 		/// </summary>
