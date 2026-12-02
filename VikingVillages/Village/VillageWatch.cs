@@ -254,11 +254,12 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Describes a village's watch tonight, for the debug hover text of its fire
+		/// Describes a village's watch tonight, for the debug hover text of its fire - by the vikings' own names, whether
+		/// the local player knows them or not
 		/// </summary>
 		/// <param name="village">The village</param>
-		/// <returns>Each watch's name and how far it is from the middle, or "not loaded" when it's elsewhere, or
-		/// "none"</returns>
+		/// <returns>Each watch's name, what it's doing when this client runs it and how far it is from the middle, or its
+		/// name and "(not loaded)" when it's elsewhere, or "none"</returns>
 		public static string Describe(Village village)
 		{
 			ZDO zdo = village.Zdo;
@@ -271,7 +272,14 @@ namespace VikingVillages
 			{
 				GameObject found = ZNetScene.instance.FindInstance(id);
 				Character watch = ((found != null) ? found.GetComponent<Character>() : null);
-				watches.Add((watch == null) ? "not loaded" : watch.GetHoverName() + (watch.IsDead() ? " (dead)" : "") + " at " + Vector3.Distance(watch.transform.position, village.Farm).ToString("F0") + "m from the middle");
+				if (watch == null)
+				{
+					watches.Add(TestLog.Name(ZDOMan.instance.GetZDO(id)) + " (not loaded)");
+					continue;
+				}
+				VillageLife life = watch.GetComponent<VillageLife>();
+				string job = ((life != null) ? life.DebugJob() : null);
+				watches.Add(TestLog.Label(watch) + (watch.IsDead() ? " (dead)" : "") + ((job != null) ? " (" + job + ")" : "") + " at " + Vector3.Distance(watch.transform.position, village.Farm).ToString("F0") + "m from the middle");
 			}
 			return((watches.Count > 0) ? string.Join(", ", watches) : "none");
 		}
