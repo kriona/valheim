@@ -109,6 +109,20 @@ namespace VikingVillages
 		};
 
 		/// <summary>
+		/// The creatures that come at hunters in a biome, by VikingGear's order, which each hunter kills HuntAttackersEach
+		/// of on top of the prey it takes, whatever the hunt is for - the Plains' deathsquitos, for their needles
+		/// </summary>
+		private static readonly Dictionary<int, string> HuntAttackers = new Dictionary<int, string>
+		{
+			{ ResourceBook.Plains, "Deathsquito" }
+		};
+
+		/// <summary>
+		/// How many of its biome's HuntAttackers each hunter kills
+		/// </summary>
+		internal const int HuntAttackersEach = 2;
+
+		/// <summary>
 		/// How far short of a whole prey's time a hunter's time can be and still count as it - so three two thirds make 2
 		/// whatever the rounding
 		/// </summary>
@@ -132,10 +146,15 @@ namespace VikingVillages
 		private const string YellowMushroom = "Pickable_Mushroom_yellow";
 
 		/// <summary>
+		/// The wild barley growing in fuling villages, which a raid on one picks once, for its 2 barley
+		/// </summary>
+		private const string WildBarley = "Pickable_Barley_Wild";
+
+		/// <summary>
 		/// The plants a quest picks besides foraging, each of which raises the Farming skill of the viking that picks it,
 		/// the way a pick raises a viking's Farming in its village (see VillageLife.PickForage)
 		/// </summary>
-		private static readonly string[] PickedPlants = { YellowMushroom };
+		private static readonly string[] PickedPlants = { YellowMushroom, WildBarley };
 
 		/// <summary>
 		/// What a wild beehive gives when it's found - queen bees and honey
@@ -169,7 +188,7 @@ namespace VikingVillages
 				case QuestKind.HuntTrolls:
 					return(new List<LootSource> { new LootSource("Troll", 0.5f, 1, true) });
 				case QuestKind.HuntGoblins:
-					return(new List<LootSource> { new LootSource("Goblin", 2f, 2, true), new LootSource("GoblinArcher", 1f, 1, true), new LootSource("GoblinBrute", 0.34f, 1, true) });
+					return(new List<LootSource> { new LootSource("Goblin", 2f, 2, true), new LootSource("GoblinArcher", 1f, 1, true), new LootSource("GoblinBrute", 0.34f, 1, true), new LootSource(WildBarley, 0f, 1, false) });
 				case QuestKind.KillEikthyr:
 					return(new List<LootSource> { new LootSource("Eikthyr", 0f, 1, true) });
 				case QuestKind.HuntGhosts:
@@ -578,7 +597,7 @@ namespace VikingVillages
 					List<string> prey = Hunted(biome, record.Item);
 					// Hunting for food, the prey that drop more meat are taken more often
 					List<float> weights = ((record.Item.Length == 0) ? prey.ConvertAll((string kind) => FoodOf(TableOf(kind), IsFood)) : null);
-					taken = RollHunts(prey, weights, members, skill, spaces, most, rng, rolled, out int[] spent);
+					taken = RollHunts(prey, weights, biome, members, skill, spaces, most, rng, rolled, out int[] spent);
 					for (int i = 0; i < taken.Length; i++)
 					{
 						kills += taken[i];
@@ -653,10 +672,12 @@ namespace VikingVillages
 		/// <summary>
 		/// Rolls a hunt for each hunter - a prey at a time, each taking as many prey's time as EffortOf says, until it has
 		/// spent as long as there's daylight for, or once it has spent QuestRules.HuntKillsLeast, until what the next would
-		/// drop is more than it has room left to carry - what each takes raised by its own skill
+		/// drop is more than it has room left to carry - and the creatures that come at hunters there (see
+		/// HuntAttackers), what each takes raised by its own skill
 		/// </summary>
 		/// <param name="prey">The prey they hunt, by prefab name</param>
 		/// <param name="weights">How often each prey is taken, in the order of the prey, or null for evenly</param>
+		/// <param name="biome">The biome they hunt in, by VikingGear's order</param>
 		/// <param name="members">The hunters</param>
 		/// <param name="skill">The skill that raises what they take</param>
 		/// <param name="spaces">The room each hunter has to carry things home, in the order of the hunters</param>
@@ -664,8 +685,8 @@ namespace VikingVillages
 		/// <param name="rng">The random numbers</param>
 		/// <param name="rolled">What's found, added to</param>
 		/// <param name="spentBy">Set to how many prey's time each hunter spent, in the order of the hunters</param>
-		/// <returns>How many prey each hunter took, in the order of the hunters</returns>
-		private static int[] RollHunts(List<string> prey, List<float> weights, List<Humanoid> members, Skills.SkillType skill, List<CarrySpace> spaces, int most, System.Random rng, Dictionary<string, int> rolled, out int[] spentBy)
+		/// <returns>How many prey and attackers each hunter killed, in the order of the hunters</returns>
+		private static int[] RollHunts(List<string> prey, List<float> weights, int biome, List<Humanoid> members, Skills.SkillType skill, List<CarrySpace> spaces, int most, System.Random rng, Dictionary<string, int> rolled, out int[] spentBy)
 		{
 			int[] takenBy = new int[spaces.Count];
 			spentBy = new int[spaces.Count];
@@ -703,6 +724,14 @@ namespace VikingVillages
 					carried += weight;
 					spent += effort;
 					taken++;
+				}
+				if (HuntAttackers.TryGetValue(biome, out string attacker))
+				{
+					for (int fought = 0; fought < HuntAttackersEach; fought++)
+					{
+						RollKill(attacker, rng, haul);
+					}
+					taken += HuntAttackersEach;
 				}
 				QuestSim.ApplyBonus(haul, bonus);
 				AddAll(haul, rolled);

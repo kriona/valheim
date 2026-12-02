@@ -680,7 +680,7 @@ A village goes on a quest only from the quest's biome on, by the village's biome
 | Black Forest | Mine copper and tin, raid burial chambers, hunt ghosts, hunt trolls, hunt greydwarfs for resin in place of greylings, raid greydwarf nests, buy a Dverger circlet, buy a strength belt, buy barrel hoops, go for coins when short of them for something from Haldor |
 | Swamp | Raid sunken crypts, hunt leeches for their trophy |
 | Mountains | Mine silver, raid frost caves, hunt fenrings, hunt stone golems, hunt wolves for their fangs, buy wider pockets |
-| Plains | Hunt goblins, hunt lox for their trophy |
+| Plains | Hunt goblins, bringing home barley too, and hunt in the Plains - lox, for food, their pelts and their trophy, with the needles of the deathsquitos that come at the hunters |
 | Mistlands | Chop Yggdrasil shoots for Yggdrasil wood, hunt seekers, hunt hares for scale hide, buy deeper pockets |
 | Ashlands | Raid putrid holes, hunt lava blobs |
 | Deep North | Hunt the jotnar, hunt eyeless ones, hunt moose for their trophy |

@@ -85,7 +85,7 @@ They leave behind what the village wouldn't keep: of anything they don't use the
 
 ### Hunting
 
-A hunt goes after what the village wants, in a biome no harder than the village's whose prey drops it, and takes only the prey that drops it - a Plains village short of leather scraps goes to the Meadows for boar, and never brings home anything of the Mountains. When more than one biome has it, like feathers, which every biome with birds has, they go to whichever they get to soonest. Hunting for food, it goes to the hardest biome no harder than the village's whose prey has meat, and takes only those - the Black Forest and the Swamp have none, so their villages hunt in the Meadows. Each hunter takes 3-10 prey - as many as they can carry, as long as they're home before night. Some prey take more or less time to hunt than others: the Meadows' boar, necks and deer two thirds of a prey's time, a lox 8/3 and the Deep North's moose and seals 2 - so a hunter with daylight for 8 prey takes 12 in the Meadows, 3 lox or 4 moose and seals - and those that take longer are taken that much less often on the road. Each hunter brings home more by their own bow skill, up to half as much again at 100, and since it rises evenly with the skill, the whole hunt brings home more by the hunters' average bow skill - a hunter at 100 and one at 0 together bring home a quarter more than the lists show for two. Each hunter's kills raise the skill of their bow, or with none, of the weapon they carry, the same as for every quest that fights. The numbers are for each hunter with no skill, with daylight for 8 prey, the most a hunt setting out in the morning has - fewer late in the day, or when their packs fill first - so the whole hunt brings home that many times the hunters who went: 1-3 of them, or 3-5 from the Plains on, like 45-75 lox meat for a Plains village.
+A hunt goes after what the village wants, in a biome no harder than the village's whose prey drops it, and takes only the prey that drops it - a Plains village short of leather scraps goes to the Meadows for boar, and never brings home anything of the Mountains. When more than one biome has it, like feathers, which every biome with birds has, they go to whichever they get to soonest. Hunting for food, it goes to the hardest biome no harder than the village's whose prey has meat, and takes only those - the Black Forest and the Swamp have none, so their villages hunt in the Meadows. Each hunter takes 3-10 prey - as many as they can carry, as long as they're home before night. Some prey take more or less time to hunt than others: the Meadows' boar, necks and deer two thirds of a prey's time, a lox 8/3 and the Deep North's moose and seals 2 - so a hunter with daylight for 8 prey takes 12 in the Meadows, 3 lox or 4 moose and seals - and those that take longer are taken that much less often on the road. In the Plains, whatever the hunt is for, 2 deathsquitos come at each hunter and are killed for their needles, on top of the prey. Each hunter brings home more by their own bow skill, up to half as much again at 100, and since it rises evenly with the skill, the whole hunt brings home more by the hunters' average bow skill - a hunter at 100 and one at 0 together bring home a quarter more than the lists show for two. Each hunter's kills raise the skill of their bow, or with none, of the weapon they carry, the same as for every quest that fights. The numbers are for each hunter with no skill, with daylight for 8 prey, the most a hunt setting out in the morning has - fewer late in the day, or when their packs fill first - so the whole hunt brings home that many times the hunters who went: 1-3 of them, or 3-5 from the Plains on, like 45-75 lox meat for a Plains village.
 
 For food:
 
@@ -105,10 +105,12 @@ A hunt for food takes the biome's prey with meat at random, each kind as often a
   - Wolf meat - 8
   - Wolf fangs - 3.2
   - Wolf trophy - 0.8
-- Plains village - 3 lox
+- Plains village - the Plains hunt: 3 lox, and the 2 deathsquitos that come at them
   - Lox meat - 15
   - Lox pelts - 7.5
+  - Needles - 2
   - Lox trophy - 0.3
+  - Deathsquito trophy - 0.1
 - Mistlands village - 8 hares
   - Scale hide - 16
   - Hare meat - 8
@@ -146,8 +148,10 @@ A hunt for an item the village's next gear needs, like deer hide, takes only the
 - Feathers - 8 birds in whichever biome with them they get to soonest, each kind as often as the others:
   - Meadows or Black Forest - 4 crows and 4 seagulls
     - Feathers - 24
-  - Plains - 8 seagulls
+  - Plains - 8 seagulls, and the 2 deathsquitos that come at them
     - Feathers - 24
+    - Needles - 2
+    - Deathsquito trophy - 0.1
   - Ashlands, from the Ashlands on - 4 ash crows and 4 voltures
     - Feathers - 17
     - Volture meat - 4
@@ -158,10 +162,7 @@ A hunt for an item the village's next gear needs, like deer hide, takes only the
   - Wolf meat - 8
   - Wolf fangs - 3.2
   - Wolf trophy - 0.8
-- Lox pelts, from the Plains on - 3 lox in the Plains
-  - Lox meat - 15
-  - Lox pelts - 7.5
-  - Lox trophy - 0.3
+- Lox pelts, from the Plains on - the Plains hunt, as for food above, whose prey is all lox already
 
 What the trinkets their Vikings wear take (see [Trinkets and Adrenaline](LOGIC.md#trinkets-and-adrenaline)), each trophy as often as it drops for you, so a village after one may hunt again and again:
 
@@ -173,10 +174,7 @@ What the trinkets their Vikings wear take (see [Trinkets and Adrenaline](LOGIC.m
   - Wolf meat - 8
   - Wolf fangs - 3.2
   - Wolf trophy - 0.8
-- Lox trophies, from the Plains on - 3 lox in the Plains
-  - Lox meat - 15
-  - Lox pelts - 7.5
-  - Lox trophy - 0.3
+- Lox trophies, from the Plains on - the Plains hunt, as for food above
 - Scale hide, from the Mistlands on - 8 hares in the Mistlands
   - Scale hide - 16
   - Hare meat - 8
@@ -329,10 +327,11 @@ What 4 greydwarfs, a greydwarf shaman and half a greydwarf brute for each of the
 
 ### Fulings
 
-What 2 fulings, 1 fuling archer and a third of a fuling berserker for each of them drop, at least 2, 1 and 1. The numbers are for 3 Vikings, with 6 fulings, 3 archers and 1 berserker - 5 Vikings take on 10, 5 and 2, and bring home about 1.7 times as much.
+What 2 fulings, 1 fuling archer and a third of a fuling berserker for each of them drop, at least 2, 1 and 1, and the wild barley growing in the village, picked once, however many go, raising the Farming skill of whoever picks it. The numbers are for 3 Vikings, with 6 fulings, 3 archers and 1 berserker - 5 Vikings take on 10, 5 and 2, and bring home about 1.7 times as much of all but the barley.
 
 - Coins - 29
 - Black metal scrap - 18
+- Barley - 2
 - Fuling trophy - 0.9
 - Fuling totem - 0.1
 - Fuling berserker trophy - 1 in 20

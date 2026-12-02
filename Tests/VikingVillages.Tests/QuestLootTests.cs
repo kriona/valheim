@@ -177,6 +177,26 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a raid on a fuling village picks its wild barley once, however many go - the first viking picking
+		/// it, for its Farming skill
+		/// </summary>
+		/// <param name="vikings">How many went</param>
+		[Theory]
+		[InlineData(1)]
+		[InlineData(3)]
+		[InlineData(5)]
+		public void FulingRaidPicksBarleyOnce(int vikings)
+		{
+			int picked = 0;
+			for (int i = 0; i < vikings; i++)
+			{
+				picked += QuestLoot.PlantsPicked(QuestKind.HuntGoblins, vikings, i);
+			}
+			Assert.Equal(1, picked);
+			Assert.Equal(1, QuestLoot.PlantsPicked(QuestKind.HuntGoblins, vikings, 0));
+		}
+
+		/// <summary>
 		/// Checks that a quest with no plants to pick besides foraging, or a viking who isn't on the quest, picks none
 		/// </summary>
 		[Fact]
