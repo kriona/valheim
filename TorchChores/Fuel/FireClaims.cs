@@ -34,12 +34,11 @@ namespace TorchChores.Fuel
 		private const float Life = 10f;
 
 		/// <summary>
-		/// A claim sent from here, with the fire or oven (a Fireplace or CookingStation) and its owner when the claim went
-		/// out
+		/// A claim sent from here, with the fire and its owner when the claim went out
 		/// </summary>
 		private class Claim
 		{
-			public MonoBehaviour Fire;
+			public Fireplace Fire;
 			public long Owner;
 			public float SentTime;
 		}
@@ -89,10 +88,10 @@ namespace TorchChores.Fuel
 		/// <summary>
 		/// Claims a fire, telling everyone else to leave it alone - Update fills it once the claim has settled
 		/// </summary>
-		/// <param name="fire">The Fireplace or CookingStation to claim</param>
-		public static void Send(MonoBehaviour fire)
+		/// <param name="fire">The fire to claim</param>
+		public static void Send(Fireplace fire)
 		{
-			ZDO zdo = Burners.View(fire).GetZDO();
+			ZDO zdo = fire.m_nview.GetZDO();
 			if (IsClaimed(zdo.m_uid))
 			{
 				return;
@@ -159,11 +158,10 @@ namespace TorchChores.Fuel
 			{
 				Claim claim = waiting[id];
 				waiting.Remove(id);
-				MonoBehaviour fire = claim.Fire;
-				ZNetView nview = ((fire != null) ? Burners.View(fire) : null);
+				Fireplace fire = claim.Fire;
 				// A new owner might not have the fuel the old one was sent yet, so a fire that changed hands waits for
 				// the next round
-				if (nview != null && nview.IsValid() && nview.GetZDO().GetOwner() == claim.Owner)
+				if (fire != null && fire.m_nview != null && fire.m_nview.IsValid() && fire.m_nview.GetZDO().GetOwner() == claim.Owner)
 				{
 					Refuel.FillNow(fire);
 				}

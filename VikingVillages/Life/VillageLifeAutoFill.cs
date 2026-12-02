@@ -5,9 +5,8 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Filling the fires, lights and ovens within the village straight from its chests with Torch Chores installed, the
-	/// way it fills a player's from their fuel chests (see TorchChores) - the vikings fuel by hand only what the chests
-	/// can't
+	/// Filling the fires and lights within the village straight from its chests with Torch Chores installed, the way it
+	/// fills a player's from their fuel chests (see TorchChores) - the vikings fuel by hand only what the chests can't
 	/// </summary>
 	internal partial class VillageLife
 	{
@@ -23,8 +22,8 @@ namespace VikingVillages
 		private float nextAutoFill;
 
 		/// <summary>
-		/// Every Torch Chores interval, with it installed and on, fills each fire, light and oven within the village that
-		/// has room for a whole piece of its fuel from the village's chests the viking may use, the nearest to it first,
+		/// Every Torch Chores interval, with it installed and on, fills each fire and light within the village that has
+		/// room for a whole piece of its fuel from the village's chests the viking may use, the nearest to it first,
 		/// taking from the next when one runs out - one viking at a time in a village
 		/// </summary>
 		private void UpdateAutoFill()
@@ -45,22 +44,22 @@ namespace VikingVillages
 				return;
 			}
 			bool effects = TorchChores.Effects();
-			foreach (MonoBehaviour burner in VillageBurners())
+			foreach (Fireplace fire in VillageFires())
 			{
-				AutoFill(burner, chests, effects);
+				AutoFill(fire, chests, effects);
 			}
 		}
 
 		/// <summary>
-		/// Lists the loaded fires, lights and ovens within the village that burn fuel (see Burns)
+		/// Lists the loaded fires and lights within the village that burn fuel (see Burns)
 		/// </summary>
-		/// <returns>Each one's Fireplace or CookingStation</returns>
-		private List<MonoBehaviour> VillageBurners()
+		/// <returns>The fires</returns>
+		private List<Fireplace> VillageFires()
 		{
-			List<MonoBehaviour> burners = new List<MonoBehaviour>();
+			List<Fireplace> fires = new List<Fireplace>();
 			if (ZNetScene.instance == null)
 			{
-				return(burners);
+				return(fires);
 			}
 			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
 			{
@@ -69,17 +68,13 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				MonoBehaviour burner = view.GetComponent<Fireplace>();
-				if (burner == null)
+				Fireplace fire = view.GetComponent<Fireplace>();
+				if (fire != null && Burns(fire, out string _))
 				{
-					burner = view.GetComponent<CookingStation>();
-				}
-				if (burner != null && Burns(burner, out ZNetView _, out string _, out float _))
-				{
-					burners.Add(burner);
+					fires.Add(fire);
 				}
 			}
-			return(burners);
+			return(fires);
 		}
 
 		/// <summary>
@@ -94,85 +89,60 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a fire, light or oven burns fuel that can be added to it, the way Torch Chores tells - a fire
-		/// that can be refilled and doesn't burn forever, or an oven that uses fuel
+		/// Checks whether a fire or light burns fuel that can be added to it, the way Torch Chores tells - one that can be
+		/// refilled and doesn't burn forever
 		/// </summary>
-		/// <param name="burner">A Fireplace or CookingStation</param>
-		/// <param name="view">Set to its network view</param>
-		/// <param name="fuel">Set to its fuel's prefab name</param>
-		/// <param name="maxFuel">Set to the most fuel it holds</param>
+		/// <param name="fire">The fire</param>
+		/// <param name="fuel">Set to its fuel's prefab name, or null</param>
 		/// <returns>True when it does and is loaded</returns>
-		private static bool Burns(MonoBehaviour burner, out ZNetView view, out string fuel, out float maxFuel)
+		private static bool Burns(Fireplace fire, out string fuel)
 		{
-			view = null;
 			fuel = null;
-			maxFuel = 0f;
-			ItemDrop fuelItem = null;
-			if (burner is Fireplace fire)
-			{
-				if (!fire.m_canRefill || fire.m_infiniteFuel)
-				{
-					return(false);
-				}
-				view = fire.m_nview;
-				fuelItem = fire.m_fuelItem;
-				maxFuel = fire.m_maxFuel;
-			}
-			else if (burner is CookingStation oven)
-			{
-				if (!oven.m_useFuel)
-				{
-					return(false);
-				}
-				view = oven.m_nview;
-				fuelItem = oven.m_fuelItem;
-				maxFuel = oven.m_maxFuel;
-			}
-			if (fuelItem == null || view == null || !view.IsValid())
+			if (fire == null || !fire.m_canRefill || fire.m_infiniteFuel || fire.m_fuelItem == null || fire.m_nview == null || !fire.m_nview.IsValid())
 			{
 				return(false);
 			}
-			fuel = fuelItem.gameObject.name;
+			fuel = fire.m_fuelItem.gameObject.name;
 			return(true);
 		}
 
 		/// <summary>
-		/// Checks whether a fire, light or oven is filled from the chests rather than by hand (see UpdateAutoFill) - Torch
+		/// Checks whether a fire or light is filled from the chests rather than by hand (see UpdateAutoFill) - Torch
 		/// Chores is installed and on, it's within the village, and one of the chests holds its fuel
 		/// </summary>
-		/// <param name="burner">A Fireplace or CookingStation</param>
+		/// <param name="fire">The fire</param>
 		/// <returns>True when it is</returns>
-		private bool FilledFromChests(MonoBehaviour burner)
+		private bool FilledFromChests(Fireplace fire)
 		{
-			if (burner == null || village == null || !TorchChores.On() || !Burns(burner, out ZNetView _, out string fuel, out float _))
+			if (village == null || !TorchChores.On() || !Burns(fire, out string fuel))
 			{
 				return(false);
 			}
-			return(InVillage(burner.transform.position) && ChestWithCraft(fuel) != null);
+			return(InVillage(fire.transform.position) && ChestWithCraft(fuel) != null);
 		}
 
 		/// <summary>
-		/// Fills a fire, light or oven with as much of its fuel as fits in whole pieces from the chests, the nearest to it
+		/// Fills a fire or light with as much of its fuel as fits in whole pieces from the chests, the nearest to it
 		/// first, and taking from the next when one runs out - the fuel going in through the game that runs it, as when a
 		/// player adds it by hand (see AddAutoFuel)
 		/// </summary>
-		/// <param name="burner">A Fireplace or CookingStation</param>
+		/// <param name="fire">The fire</param>
 		/// <param name="chests">The village's chests the viking may use</param>
 		/// <param name="effects">Whether the sound and flare of fuel going in play</param>
-		private void AutoFill(MonoBehaviour burner, List<Container> chests, bool effects)
+		private void AutoFill(Fireplace fire, List<Container> chests, bool effects)
 		{
-			if (burner == null || !Burns(burner, out ZNetView view, out string fuel, out float maxFuel))
+			if (!Burns(fire, out string fuel))
 			{
 				return;
 			}
-			ZDO zdo = view.GetZDO();
+			ZDO zdo = fire.m_nview.GetZDO();
 			// Fuel sent to one no game runs would go to no one
-			int space = TorchChores.Space(zdo.GetFloat(ZDOVars.s_fuel), maxFuel);
+			int space = TorchChores.Space(zdo.GetFloat(ZDOVars.s_fuel), fire.m_maxFuel);
 			if (space <= 0 || !zdo.HasOwner())
 			{
 				return;
 			}
-			Vector3 position = burner.transform.position;
+			Vector3 position = fire.transform.position;
 			List<Container> stocked = chests.FindAll((Container chest) => chest != null && StoredFuel(chest, fuel) > 0);
 			stocked.Sort((Container a, Container b) => (a.transform.position - position).sqrMagnitude.CompareTo((b.transform.position - position).sqrMagnitude));
 			int added = 0;
@@ -186,7 +156,7 @@ namespace VikingVillages
 			}
 			if (added > 0)
 			{
-				AddAutoFuel(burner, view, maxFuel, added, effects);
+				AddAutoFuel(fire, added, effects);
 				TestLog.Count("Work done", "fuel filled from the chests", added);
 			}
 		}
@@ -239,45 +209,24 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Adds fuel to a fire, light or oven the way Torch Chores does - a fire takes it all in one RPC_AddFuelAmount,
-		/// which plays the sound and flare of fuel going in, or with them turned off on a fire this game runs, goes
-		/// straight into it the way Fireplace.RPC_AddFuelAmount adds it. An oven takes a piece at a time through its
-		/// RPC_AddFuel, so one another game runs is sent a call per piece, and one this game runs gets it all at once the
-		/// way CookingStation.RPC_AddFuel adds a piece
+		/// Adds fuel to a fire or light the way Torch Chores does - all in one RPC_AddFuelAmount, which plays the sound and
+		/// flare of fuel going in, or with them turned off on a fire this game runs, straight into it the way
+		/// Fireplace.RPC_AddFuelAmount adds it
 		/// </summary>
-		/// <param name="burner">A Fireplace or CookingStation</param>
-		/// <param name="view">Its network view</param>
-		/// <param name="maxFuel">The most fuel it holds</param>
+		/// <param name="fire">The fire</param>
 		/// <param name="amount">The pieces of fuel</param>
 		/// <param name="effects">Whether the sound and flare of fuel going in play</param>
-		private static void AddAutoFuel(MonoBehaviour burner, ZNetView view, float maxFuel, int amount, bool effects)
+		private static void AddAutoFuel(Fireplace fire, int amount, bool effects)
 		{
-			if (burner is Fireplace fire)
+			ZNetView view = fire.m_nview;
+			if (effects || !view.IsOwner())
 			{
-				if (effects || !view.IsOwner())
-				{
-					view.InvokeRPC("RPC_AddFuelAmount", (float)amount);
-					return;
-				}
-				ZDO zdo = view.GetZDO();
-				zdo.Set(ZDOVars.s_fuel, Mathf.Clamp(zdo.GetFloat(ZDOVars.s_fuel) + amount, 0f, maxFuel));
-				fire.UpdateState();
+				view.InvokeRPC("RPC_AddFuelAmount", (float)amount);
 				return;
 			}
-			CookingStation oven = (CookingStation)burner;
-			if (!view.IsOwner())
-			{
-				for (int i = 0; i < amount; i++)
-				{
-					view.InvokeRPC("RPC_AddFuel");
-				}
-				return;
-			}
-			oven.SetFuel(oven.GetFuel() + amount);
-			if (effects)
-			{
-				oven.m_fuelAddedEffects.Create(oven.transform.position, oven.transform.rotation, oven.transform);
-			}
+			ZDO zdo = view.GetZDO();
+			zdo.Set(ZDOVars.s_fuel, Mathf.Clamp(zdo.GetFloat(ZDOVars.s_fuel) + amount, 0f, fire.m_maxFuel));
+			fire.UpdateState();
 		}
 	}
 }

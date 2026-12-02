@@ -81,14 +81,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the village's oven to fuel - one with less than half its fuel left, when the chests hold its fuel and it
-		/// isn't filled from them (see FilledFromChests)
+		/// Finds the village's oven to fuel - one with less than half its fuel left, when the chests hold its fuel
 		/// </summary>
 		/// <returns>The job, or null when no oven needs fuel the village has</returns>
 		private Job FindOvenFuelWork()
 		{
 			CookingStation oven = VillageOven();
-			if (oven == null || !oven.m_useFuel || oven.m_fuelItem == null || oven.GetFuel() > oven.m_maxFuel / 2f || FilledFromChests(oven))
+			if (oven == null || !oven.m_useFuel || oven.m_fuelItem == null || oven.GetFuel() > oven.m_maxFuel / 2f)
 			{
 				return(null);
 			}

@@ -576,9 +576,9 @@ With lights to fuel or a torch to add and no resin in the chests, a PC Viking [g
 
 ### Fill From the Chests
 
-With [Torch Chores](https://thunderstore.io/c/valheim/p/Kriona/TorchChores/) installed and turned on, every one of the village's chests is a fuel chest to its Vikings, with no need to mark one. On each of Torch Chores' rounds - every 10 seconds unless its Interval says otherwise - one Viking of the village at a time tops up every fire within the village that burns fuel from the chests: its torches, sconces, braziers, its fire and gathering fires, hearths and its oven, and any other you've built there, whether or not Torch Chores' own settings leave that kind of fire out. Each takes as many whole pieces of its fuel as fit, from the chest nearest it first and the next when that runs out, with the sound and flare of fuel going in unless Torch Chores' Fill Effects is off. Nothing outside the village is filled, and nobody walks to the chests or the fires for it - the Viking only has to be in the village and not fighting.
+With [Torch Chores](https://thunderstore.io/c/valheim/p/Kriona/TorchChores/) installed and turned on, every one of the village's chests is a fuel chest to its Vikings, with no need to mark one. On each of Torch Chores' rounds - every 10 seconds unless its Interval says otherwise - one Viking of the village at a time tops up every fire within the village that burns fuel from the chests: its torches, sconces, braziers, its fire and gathering fires, hearths, and any other you've built there, whether or not Torch Chores' own settings leave that kind of fire out. Each takes as many whole pieces of its fuel as fit, from the chest nearest it first and the next when that runs out, with the sound and flare of fuel going in unless Torch Chores' Fill Effects is off. Nothing outside the village is filled, and nobody walks to the chests or the fires for it - the Viking only has to be in the village and not fighting.
 
-The Vikings still [fuel the lights](#fuel-the-lights), [stack the fire](#stack-the-fire) and fuel the oven by hand when the chests have none of the fuel, with what they carry or gather - and out of resin, they still [go out for it](#get-resin-for-the-lights).
+The Vikings still [fuel the lights](#fuel-the-lights) and [stack the fire](#stack-the-fire) by hand when the chests have none of the fuel, with what they carry or gather - and out of resin, they still [go out for it](#get-resin-for-the-lights). The oven isn't a fire to Torch Chores, so they keep fueling it themselves (see [Grind and Spin](#grind-and-spin)).
 
 ### Craft Arrows
 
@@ -619,7 +619,7 @@ The gear itself is then made by [crafting better gear](#craft-better-gear) or [u
 
 From the Plains on, every 20 seconds by day, sharing the village's smelters one Viking at a time:
 
-1. With the oven down to half its fuel and its fuel - wood - in the chests, they take as much as tops it up and put it in a piece at a time - unless Torch Chores is installed, when the oven is [filled from the chests](#fill-from-the-chests) instead
+1. With the oven down to half its fuel and its fuel - wood - in the chests, they take as much as tops it up and put it in a piece at a time
 2. With fewer than 20 flour, or linen thread, in the chests, and more barley, or flax, than the fields hold back for planting (see [Tend the Fields](#tend-the-fields)), they take enough to make up the 20, as much as the windmill or spinning wheel holds, and put it in a piece at a time, the way they smelt. What it makes is picked up as loot
 
 The dough the cauldron makes is baked in the oven by whoever cooks, the way meat is cooked on the cooking stations (see [Cook](#cook) and [Cook a Meal](#cook-a-meal)).

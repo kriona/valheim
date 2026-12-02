@@ -6,7 +6,7 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Has the vikings keep the fires, lights and ovens in their village filled the way Torch Chores keeps a player's
+	/// Has the vikings keep the fires and lights in their village filled the way Torch Chores keeps a player's
 	/// filled from their fuel chests - with it installed and turned on, every one of the village's chests is a fuel chest
 	/// to them (see VillageLife.UpdateAutoFill). Its settings are read from its config without using any of its types:
 	/// whether it's on, its interval and whether filling plays the sound and flare of fuel going in. Its lines for each
@@ -92,7 +92,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out how many whole pieces of fuel fit in a fire or oven, as Torch Chores does - one only partly fitting
+		/// Works out how many whole pieces of fuel fit in a fire, as Torch Chores does - one only partly fitting
 		/// would be lost, since the game caps the fuel at the most it holds
 		/// </summary>
 		/// <param name="fuel">The fuel in it</param>

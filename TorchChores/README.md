@@ -1,9 +1,9 @@
 # Torch Chores
 
-Press U while looking at a chest to make it a fuel chest. Every 10 seconds, the torches, sconces, braziers, campfires, hearths, stone ovens and other fires around you are topped up with their fuel - resin, wood, coal, guck or whatever else they burn - from the chest. Press U again to stop it being one.
+Press U while looking at a chest to make it a fuel chest. Every 10 seconds, the torches, sconces, braziers, campfires, hearths and other fires around you are topped up with their fuel - resin, wood, coal, guck or whatever else they burn - from the chest. Press U again to stop it being one.
 
 - Each fire takes its fuel from the nearest fuel chest that has some, and from the next one when that runs out
-- Every kind of fire can be turned on or off on its own, so you can leave campfires, hearths or ovens out
+- Every kind of fire can be turned on or off on its own, so you can leave campfires or hearths out
 - The hover text shows whether a chest is a fuel chest and the key that changes it
 - Works on any chest you can open under the game's ward and privacy rules
 - Only fires near you, which the game has loaded, are filled
@@ -23,7 +23,7 @@ Press U while looking at a chest to make it a fuel chest. Every 10 seconds, the 
 | Fill Messages | true | `true` shows a message in the top left each time a fire is filled from a fuel chest |
 | Fill Effects | true | `true` plays the sound and flare of fuel going into a fire at each fire filled from a fuel chest. In multiplayer, a fire another player's game runs still plays them, since the fuel goes in through their game |
 
-Every kind of fire that takes fuel, ovens included, also gets its own line at the end of the file, `Prefab = true/false ## Name`, so `fire_pit = false` stops fuel chests filling campfires and `piece_oven = false` stops them filling stone ovens. Every kind starts as `true`.
+Every kind of fire that takes fuel also gets its own line at the end of the file, `Prefab = true/false ## Name`, so `fire_pit = false` stops fuel chests filling campfires. Every kind starts as `true`.
 
 ## Multiplayer
 
