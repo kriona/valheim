@@ -100,7 +100,7 @@ A hunt for food takes the biome's prey with meat at random, each kind as often a
   - Neck tail - 1.6
   - Boar trophy - 0.5
   - Neck trophy - 0.1
-- Mountains village - 8 wolves
+- Mountains village - the Mountains hunt: 8 wolves
   - Wolf pelts - 12
   - Wolf meat - 8
   - Wolf fangs - 3.2
@@ -111,7 +111,7 @@ A hunt for food takes the biome's prey with meat at random, each kind as often a
   - Needles - 2
   - Lox trophy - 0.3
   - Deathsquito trophy - 0.1
-- Mistlands village - 8 hares
+- Mistlands village - the Mistlands hunt: 8 hares
   - Scale hide - 16
   - Hare meat - 8
   - Hare trophy - 0.4
@@ -157,11 +157,7 @@ A hunt for an item the village's next gear needs, like deer hide, takes only the
     - Volture meat - 4
     - Volture eggs - 3
     - Volture trophy - 0.4
-- Wolf pelts, from the Mountains on - 8 wolves in the Mountains
-  - Wolf pelts - 12
-  - Wolf meat - 8
-  - Wolf fangs - 3.2
-  - Wolf trophy - 0.8
+- Wolf pelts, from the Mountains on - the Mountains hunt, as for food above, whose prey is all wolves already
 - Lox pelts, from the Plains on - the Plains hunt, as for food above, whose prey is all lox already
 
 What the trinkets their Vikings wear take (see [Trinkets and Adrenaline](LOGIC.md#trinkets-and-adrenaline)), each trophy as often as it drops for you, so a village after one may hunt again and again:
@@ -169,16 +165,9 @@ What the trinkets their Vikings wear take (see [Trinkets and Adrenaline](LOGIC.m
 - Leech trophies, from the Swamp on - 8 leeches in the Swamp, shot from the bank
   - Bloodbags - 8
   - Leech trophy - 0.8
-- Wolf fangs, from the Mountains on - 8 wolves in the Mountains
-  - Wolf pelts - 12
-  - Wolf meat - 8
-  - Wolf fangs - 3.2
-  - Wolf trophy - 0.8
+- Wolf fangs, from the Mountains on - the Mountains hunt, as for food above
 - Lox trophies, from the Plains on - the Plains hunt, as for food above
-- Scale hide, from the Mistlands on - 8 hares in the Mistlands
-  - Scale hide - 16
-  - Hare meat - 8
-  - Hare trophy - 0.4
+- Scale hide, from the Mistlands on - the Mistlands hunt, as for food above, whose prey is all hares already
 - Moose trophies, from the Deep North on - 4 moose in the Deep North
   - Moose meat - 20
   - Moose hide - 10
