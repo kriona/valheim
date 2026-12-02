@@ -383,10 +383,10 @@ namespace VikingVillages
 	/// <summary>
 	/// How a quest went for one viking, noted on it as it leaves (see QuestGame.OutcomeFor) and played out as it comes
 	/// home (see VillageLife.ReturnFromQuest) - the quest, what it was for, the others on it, what it brings home, the
-	/// tool it worked with and the durability that tool has left, what it ate, drank and spent of what it carried, the
-	/// share of its health it comes home at, how much each of its skills rose, the enemies it killed, when the quest set
-	/// out, in ZNet time ticks, the name of the village it set out from, and for the viking who pulled the village's cart
-	/// along, what the cart brings home
+	/// tool it worked with and the durability that tool has left, what it ate, drank and spent of what it carried, how
+	/// long it held a torch out (see QuestTorches.BurnSeconds), the share of its health it comes home at, how much each of
+	/// its skills rose, the enemies it killed, when the quest set out, in ZNet time ticks, the name of the village it set
+	/// out from, and for the viking who pulled the village's cart along, what the cart brings home
 	/// </summary>
 	internal class QuestOutcome
 	{
@@ -398,6 +398,7 @@ namespace VikingVillages
 		public string Tool = "";
 		public float ToolLeft = -1f;
 		public List<KeyValuePair<string, int>> Used = new List<KeyValuePair<string, int>>();
+		public float TorchSeconds;
 
 		/// <summary>
 		/// The share of its health the viking comes home at, or 0 when it died on the quest and never comes home - one
@@ -424,7 +425,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The version of how an outcome is written, which a reader skips one written another way by
 		/// </summary>
-		private const int FormatVersion = 2;
+		private const int FormatVersion = 3;
 
 		/// <summary>
 		/// Writes the outcome as bytes
@@ -445,6 +446,7 @@ namespace VikingVillages
 			pkg.Write(Tool);
 			pkg.Write(ToolLeft);
 			QuestRecord.WriteItems(pkg, Used);
+			pkg.Write(TorchSeconds);
 			pkg.Write(HealthShare);
 			pkg.Write(Skills.Count);
 			foreach (KeyValuePair<int, float> skill in Skills)
@@ -489,6 +491,7 @@ namespace VikingVillages
 				outcome.Tool = pkg.ReadString();
 				outcome.ToolLeft = pkg.ReadSingle();
 				outcome.Used = QuestRecord.ReadItems(pkg);
+				outcome.TorchSeconds = pkg.ReadSingle();
 				outcome.HealthShare = pkg.ReadSingle();
 				int skills = pkg.ReadInt();
 				for (int i = 0; i < skills; i++)

@@ -112,8 +112,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Crafting a new torch for itself (see FindTorchWork) - getting what it takes from the village's chests and
 		/// wood, then crafting it at the station its recipe needs, or where it stands when it needs none - raising the
-		/// viking's crafting skill the way a player's rises. At dusk and night (see FindNightTorchWork) it takes only
-		/// wood it carries or the chests hold, rather than going out to gather it in the dark
+		/// viking's crafting skill the way a player's rises. At dusk and night (see FindNightTorchWork), and before
+		/// leaving on a quest its torches won't last (see QuestLeaveJob), it takes only wood it carries or the chests
+		/// hold, rather than going out to gather it
 		/// </summary>
 		private class TorchJob : Job
 		{
@@ -127,17 +128,39 @@ namespace VikingVillages
 			private float nextRenew;
 
 			/// <summary>
+			/// For a torch crafted before leaving on a quest, how long the viking holds one out on it, in seconds, or -1
+			/// </summary>
+			private readonly float questBurn;
+
+			/// <summary>
 			/// Makes the job, with the station already claimed when the torch needs one
 			/// </summary>
 			/// <param name="owner">The viking's life</param>
 			/// <param name="torch">What the torch takes</param>
 			/// <param name="dark">True for one crafted at dusk or night, from what it carries and the chests hold</param>
-			public TorchJob(VillageLife owner, ArrowPlan torch, bool dark = false) : base(owner)
+			/// <param name="quest">For one crafted before leaving on a quest, from what it carries and the chests hold,
+			/// how long it holds one out on the quest in seconds (see QuestGame.TorchSeconds), or -1</param>
+			public TorchJob(VillageLife owner, ArrowPlan torch, bool dark = false, float quest = -1f) : base(owner)
 			{
 				plan = torch;
 				bench = torch.Station;
 				night = dark;
+				questBurn = quest;
 				nextRenew = Time.time + ClaimRenew;
+			}
+
+			/// <summary>
+			/// Checks whether the viking still wants the torch - for a quest, while its torches won't last it, at dusk or
+			/// night while they won't see it through the dark, and otherwise while it needs one
+			/// </summary>
+			/// <returns>True when it does</returns>
+			private bool Wanted()
+			{
+				if (questBurn >= 0f)
+				{
+					return(life.QuestTorchShort(questBurn));
+				}
+				return(night ? life.TorchShort() : life.NeedsTorch());
 			}
 
 			/// <summary>
@@ -145,7 +168,7 @@ namespace VikingVillages
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once it's crafted, it no longer needs one, what it takes is gone, there's no wood left to get -
-			/// carried or in the chests, in the dark - or it can't get to the station</returns>
+			/// carried or in the chests, in the dark or before a quest - or it can't get to the station</returns>
 			public override bool Tick(float dt)
 			{
 				if (bench != null && Time.time >= nextRenew)
@@ -178,7 +201,7 @@ namespace VikingVillages
 					}
 					return(true);
 				}
-				if (night ? !life.TorchShort() : !life.NeedsTorch())
+				if (!Wanted())
 				{
 					return(true);
 				}
@@ -186,10 +209,13 @@ namespace VikingVillages
 				{
 					return(Fetch(dt, ingredient, needed));
 				}
-				// In the dark it only takes wood it carries or the chests hold
-				if (night && life.CarriedWood() < plan.Wood && life.FindWoodChest() == null)
+				// In the dark, and before a quest, it only takes wood it carries or the chests hold
+				if ((night || questBurn >= 0f) && life.CarriedWood() < plan.Wood && life.FindWoodChest() == null)
 				{
-					life.nightTorchAgainAt = Time.time + NightTorchRetry;
+					if (night)
+					{
+						life.nightTorchAgainAt = Time.time + NightTorchRetry;
+					}
 					return(true);
 				}
 				if (!life.HaveWood(plan.Wood, ref run, dt, out bool done))

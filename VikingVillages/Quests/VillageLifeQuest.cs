@@ -697,7 +697,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Plays out how a quest went for a viking that just came back from it (see QuestOutcome) - using up the food,
-		/// potions and whatever it spent of what it carried, wearing its tool, giving it what it found, its health as it
+		/// potions and whatever it spent of what it carried, wearing its tool, burning its torches down, giving it what it found, its health as it
 		/// comes home and the skills it raised - and has it put away what it brought home, the tools it took too, before
 		/// anything else, even at night. What happened is kept on it to talk about (see VillageQuests.StoryKey). One that
 		/// died on the quest is noted as fallen and taken out of the world instead
@@ -759,7 +759,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Plays out how a quest went for the viking - what it ate, drank and spent goes from what it carried for the
-		/// quest, its tool is worn to what it has left, what it found is carried to put away, the pockets it bought from
+		/// quest, its tool is worn to what it has left, its torches burn down for as long as it held one out (see
+		/// BurnQuestTorches), what it found is carried to put away, the pockets it bought from
 		/// Haldor are sewn in, its health is set and its skills rise
 		/// </summary>
 		/// <param name="outcome">How it went</param>
@@ -789,6 +790,7 @@ namespace VikingVillages
 					tools[0].m_durability = Mathf.Min(tools[0].m_durability, outcome.ToolLeft);
 				}
 			}
+			BurnQuestTorches(outcome.TorchSeconds);
 			foreach (KeyValuePair<string, int> found in outcome.Loot)
 			{
 				// Pockets bought from Haldor were sewn into its own clothes there, a row more in its inventory
@@ -919,8 +921,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Getting ready for a quest and leaving the village - taking the tool it takes from a chest, the first of the
-		/// quest's vikings saying roughly when they'll be back, then running to the spot they leave from, where it's taken
+		/// Getting ready for a quest and leaving the village - taking the tool it takes from a chest, packing food, crafting
+		/// another torch when its own won't last the quest, the first of the quest's vikings saying roughly when they'll
+		/// be back, then running to the spot they leave from, where it's taken
 		/// out of the world. One that hasn't got there in QuestRules.LeaveTimeout goes from wherever it is, so it still
 		/// goes when it's stuck
 		/// </summary>
@@ -939,6 +942,16 @@ namespace VikingVillages
 			private readonly HashSet<Container> searched = new HashSet<Container>();
 			private bool announced;
 			private float actAt = -1f;
+
+			/// <summary>
+			/// How long the viking holds a torch out on the quest, in seconds (see QuestGame.TorchSeconds), whether it has
+			/// all the torches it takes, the torch it's crafting, and how long its torches burnt between them before it
+			/// started on that one, so it stops when one it crafted didn't add to them
+			/// </summary>
+			private readonly float torchBurn;
+			private bool torchDone;
+			private TorchJob torchJob;
+			private float torchLasted = -1f;
 
 			/// <summary>
 			/// For the viking who pulls the village's cart along (see MemberPlan.CartLoot), whether it still means to, and
@@ -975,8 +988,9 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Makes the job, working out what the viking takes along - the foods it would eat for as long as the quest is
-			/// gone, up to QuestGame.FoodMax (see PlanFood), up to QuestGame.PotionMax potions, and what it spends there,
-			/// like treasure to sell (see MemberPlan.Spend) - less what it already carries for the quest
+			/// gone, up to QuestGame.FoodMax (see PlanFood), up to QuestGame.PotionMax potions, what it spends there, like
+			/// treasure to sell (see MemberPlan.Spend), less what it already carries for the quest, and the torches it
+			/// crafts when its own won't last the quest (see GetTorch), with TorchLeaveExtra more time to leave for each
 			/// </summary>
 			/// <param name="owner">The viking's life</param>
 			/// <param name="record">The quest</param>
@@ -989,7 +1003,10 @@ namespace VikingVillages
 				leader = (record.Members.Count > 0 && record.Members[0] == member);
 				exit = record.Exit;
 				wantsCart = (record.PlanOf(member).CartLoot.Count > 0);
-				leaveBy = Time.time + QuestRules.LeaveTimeout + (record.BySea ? QuestRules.SailOffSeconds : 0f) + (wantsCart ? CartLeaveExtra : 0f);
+				torchBurn = QuestGame.TorchSeconds(record);
+				int torches = owner.QuestTorchesWanted(torchBurn);
+				torchDone = (torches == 0);
+				leaveBy = Time.time + QuestRules.LeaveTimeout + (record.BySea ? QuestRules.SailOffSeconds : 0f) + (wantsCart ? CartLeaveExtra : 0f) + Mathf.Min(torches, TorchLeaveMost) * TorchLeaveExtra;
 				toolDone = (tool.Length == 0);
 				seconds = Mathf.Max(0f, (record.Due - record.SetOutAt) / (float)NetTime.Ticks(1f));
 				fights = QuestLoot.Fights(record.Kind);
@@ -1042,7 +1059,7 @@ namespace VikingVillages
 			/// <returns>Its name</returns>
 			public override string Describe()
 			{
-				return("Leaving on a quest" + (!toolDone ? ", getting a " + tool : (!suppliesDone ? ", packing food" : "")));
+				return("Leaving on a quest" + (!toolDone ? ", getting a " + tool : (!suppliesDone ? ", packing food" : (!torchDone ? ", crafting a torch" : ""))));
 			}
 
 			/// <summary>
@@ -1069,6 +1086,7 @@ namespace VikingVillages
 				}
 				if (Time.time >= leaveBy)
 				{
+					StopTorch();
 					life.LeaveOnQuest(record);
 					return(true);
 				}
@@ -1077,6 +1095,10 @@ namespace VikingVillages
 					return(false);
 				}
 				if (!suppliesDone && !FetchSupplies(dt))
+				{
+					return(false);
+				}
+				if (!torchDone && !GetTorch(dt))
 				{
 					return(false);
 				}
@@ -1164,11 +1186,58 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Lets go of the village's cart when the viking stops before leaving with it
+			/// Crafts torches one at a time until the viking's own will burn as long as it holds one out on the quest (see
+			/// QuestTorchShort) - only from wood it carries or the chests hold, like one crafted at night, and going with
+			/// what it has once it can't craft another, or one it crafted didn't make them last longer
+			/// </summary>
+			/// <param name="dt">Seconds since the AI's last update</param>
+			/// <returns>True once it has the torches or goes without them</returns>
+			private bool GetTorch(float dt)
+			{
+				if (torchJob == null)
+				{
+					float lasts = QuestGame.TorchesLast(life.humanoid);
+					if (!life.QuestTorchShort(torchBurn) || (torchLasted >= 0f && lasts <= torchLasted))
+					{
+						torchDone = true;
+						return(true);
+					}
+					ArrowPlan plan = life.PlanCraft(TorchPrefab, out string _);
+					if (plan == null || life.VillageWood() < plan.Wood || (plan.Station != null && !life.ClaimObject(plan.Station.GetComponent<ZNetView>())))
+					{
+						torchDone = true;
+						return(true);
+					}
+					torchLasted = lasts;
+					torchJob = new TorchJob(life, plan, false, torchBurn);
+				}
+				if (!torchJob.Tick(dt))
+				{
+					return(false);
+				}
+				StopTorch();
+				return(false);
+			}
+
+			/// <summary>
+			/// Stops crafting a torch, letting go of the station and what the viking carried for it
+			/// </summary>
+			private void StopTorch()
+			{
+				if (torchJob != null)
+				{
+					torchJob.End();
+					torchJob = null;
+				}
+			}
+
+			/// <summary>
+			/// Lets go of the village's cart, and stops crafting a torch, when the viking stops before leaving
 			/// </summary>
 			public override void End()
 			{
 				DropCart();
+				StopTorch();
 			}
 
 			/// <summary>

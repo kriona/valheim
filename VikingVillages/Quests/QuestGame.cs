@@ -758,8 +758,8 @@ namespace VikingVillages
 		/// the quest's plan, the foods it eats of what it took along (see QuestSim.Eat), whose health sets its max health
 		/// while it's out and as it comes home, then the harm it takes - the fight's on a quest that kills creatures (see
 		/// QuestFight), and otherwise the quest's danger for its gear - whether it dies of it (see QuestSim.DeathChance),
-		/// its health through it as its foods heal it and the potions it drinks (see QuestSim.Health), how its skills
-		/// rise, and what it spends
+		/// its health through it as its foods heal it and the potions it drinks (see QuestSim.Health), how long it holds
+		/// a torch out (see TorchSeconds), how its skills rise, and what it spends
 		/// </summary>
 		/// <param name="humanoid">The viking</param>
 		/// <param name="core">Its core</param>
@@ -810,6 +810,12 @@ namespace VikingVillages
 			float workFrom = Mathf.Max(0f, (seconds - record.ActiveSeconds) / 2f);
 			float health = QuestSim.Health(meals, humanoid.GetHealth(), harm, workFrom, workFrom + record.ActiveSeconds, seconds, potionCount, heal, out int drunk);
 			UseUp(potions, drunk, outcome.Used);
+			// A viking with a circlet of its own wears that for light instead (see VikingCore.UpdateTorch)
+			outcome.TorchSeconds = ((core != null && core.HasCirclet()) ? 0f : TorchSeconds(record));
+			if (outcome.TorchSeconds > TorchesLast(humanoid))
+			{
+				TestLog.Count("Quests", record.Kind + ": a viking's torches will burn out on it");
+			}
 			outcome.HealthShare = ((endMax > 0f) ? health / endMax : 1f);
 			// The worse a quest harms it, the likelier it dies there, which leaves it out when the others come home
 			if (max > 0f && Random.value < QuestSim.DeathChance(harm / max))
@@ -847,6 +853,56 @@ namespace VikingVillages
 				outcome.Skills.Add(new KeyValuePair<int, float>((int)Skills.SkillType.Farming, plants));
 			}
 			return(outcome);
+		}
+
+		/// <summary>
+		/// Works out how long a viking on a quest holds a torch out - all through the work on a quest that goes underground
+		/// (see QuestRule.NeedsLight), and otherwise while it's out at night (see QuestTorches.BurnSeconds)
+		/// </summary>
+		/// <param name="record">The quest, its due time and work filled in</param>
+		/// <returns>How long, in seconds</returns>
+		public static float TorchSeconds(QuestRecord record)
+		{
+			ResourceBook book = ResourceBookGame.Get();
+			QuestRule rule = ((book != null) ? book.RuleOf(record.Kind) : null);
+			float dayLength = ((EnvMan.instance != null) ? (float)EnvMan.instance.m_dayLengthSec : 0f);
+			float tick = NetTime.Ticks(1f);
+			float seconds = Mathf.Max(0f, (record.Due - record.SetOutAt) / tick);
+			return(QuestTorches.BurnSeconds(record.SetOutAt / (double)tick, seconds, record.ActiveSeconds, rule != null && rule.NeedsLight, dayLength));
+		}
+
+		/// <summary>
+		/// Finds a viking's own torches - not one it carries for a chest or holds as a prop
+		/// </summary>
+		/// <param name="humanoid">The viking</param>
+		/// <returns>The torches</returns>
+		public static List<ItemDrop.ItemData> OwnTorches(Humanoid humanoid)
+		{
+			return(humanoid.GetInventory().GetAllItems().FindAll((ItemDrop.ItemData item) => item.m_shared.m_itemType == ItemDrop.ItemData.ItemType.Torch && !VikingItems.IsCarried(item) && !VikingItems.IsProp(item)));
+		}
+
+		/// <summary>
+		/// Reads torches' durability and how much each burns down a second, at the world's durability rate the way the
+		/// game burns a held torch down (see Humanoid.DrainEquipedItemDurability) - 0 for one that never burns down
+		/// </summary>
+		/// <param name="torches">The torches</param>
+		/// <param name="durability">Set to each torch's durability</param>
+		/// <param name="drain">Set to how much each burns down a second</param>
+		public static void TorchBurns(List<ItemDrop.ItemData> torches, out List<float> durability, out List<float> drain)
+		{
+			durability = torches.ConvertAll((ItemDrop.ItemData torch) => torch.m_durability);
+			drain = torches.ConvertAll((ItemDrop.ItemData torch) => (torch.m_shared.m_useDurability ? torch.m_shared.m_durabilityDrain * Game.m_durabilityRate : 0f));
+		}
+
+		/// <summary>
+		/// Works out how long a viking's own torches burn between them
+		/// </summary>
+		/// <param name="humanoid">The viking</param>
+		/// <returns>How long, in seconds, or float.MaxValue when one never burns down</returns>
+		public static float TorchesLast(Humanoid humanoid)
+		{
+			TorchBurns(OwnTorches(humanoid), out List<float> durability, out List<float> drain);
+			return(QuestTorches.Lasts(durability, drain));
 		}
 
 		/// <summary>

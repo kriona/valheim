@@ -486,6 +486,7 @@ namespace VikingVillages.Tests
 			outcome.Tool = "AxeBronze";
 			outcome.ToolLeft = 12.5f;
 			outcome.Used.Add(new KeyValuePair<string, int>("CookedMeat", 3));
+			outcome.TorchSeconds = 750f;
 			outcome.HealthShare = 0.4f;
 			outcome.Skills.Add(new KeyValuePair<int, float>(7, 12f));
 			outcome.Kills = 2;
@@ -499,6 +500,7 @@ namespace VikingVillages.Tests
 			Assert.Equal(outcome.Tool, read.Tool);
 			Assert.Equal(outcome.ToolLeft, read.ToolLeft);
 			Assert.Equal(outcome.Used, read.Used);
+			Assert.Equal(outcome.TorchSeconds, read.TorchSeconds);
 			Assert.Equal(outcome.HealthShare, read.HealthShare);
 			Assert.Equal(outcome.Skills, read.Skills);
 			Assert.Equal(outcome.Kills, read.Kills);
