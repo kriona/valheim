@@ -172,7 +172,7 @@ When two Vikings talk, they take turns saying the lines of one talk, starting wi
 | Anything *, in a Meadows village, when neither Viking comes from the Swamp or a harder biome | "Have you been to the Black Forest?"<br>"Once. Never again. The trees there have eyes."<br>"Greydwarves?"<br>"Worse. Greydwarves that won't stay dead." | PC, NPC |
 | Anything | "Someone keeps leaving the gate open."<br>"Wasn't me."<br>"It's never anyone." | PC, NPC |
 | Anything | "Do you think the gods can see us here?"<br>"I think they're watching to see who earns Valhalla." | PC, NPC |
-| Anything, in a Meadows, Black Forest or Plains village, {forage} being a food that grows wild in its biome: raspberries or mushrooms in the Meadows, blueberries or yellow mushrooms in the Black Forest, cloudberries in the Plains | "I found {forage} down by the river."<br>"Did you save any for the rest of us?"<br>"...Some." | PC, NPC |
+| Anything, in a Meadows, Black Forest or Plains village, {forage} being a food that grows wild in its biome: raspberries or mushrooms in the Meadows, blueberries in the Black Forest, cloudberries in the Plains | "I found {forage} down by the river."<br>"Did you save any for the rest of us?"<br>"...Some." | PC, NPC |
 | Anything *, when burning keeps the dead down | "When I fall, burn me. Don't let me rise."<br>"Don't talk like that."<br>"Promise me, {name}." | PC, NPC |
 | Anything | "The meat's nearly done on the fire."<br>"Don't let it burn this time, {name}."<br>"That was one time!" | PC, NPC |
 | Anything | "Have you seen the raven that follows the newcomers around?"<br>"Hugin? He talks too much."<br>"He's usually right, though." | PC, NPC |

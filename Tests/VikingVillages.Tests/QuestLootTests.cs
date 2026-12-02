@@ -159,19 +159,19 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that each viking on a burial chamber or sunken crypt raid picks 2 yellow mushrooms, however many go,
-		/// for its Farming skill
+		/// Checks that each viking on a burial chamber raid picks 10 yellow mushrooms and on a sunken crypt raid 2, however
+		/// many go, for its Farming skill
 		/// </summary>
 		/// <param name="vikings">How many went</param>
 		[Theory]
 		[InlineData(1)]
 		[InlineData(2)]
 		[InlineData(3)]
-		public void EachRaiderPicksTwoMushrooms(int vikings)
+		public void EachRaiderPicksTheirMushrooms(int vikings)
 		{
 			for (int i = 0; i < vikings; i++)
 			{
-				Assert.Equal(2, QuestLoot.PlantsPicked(QuestKind.RaidBurialChambers, vikings, i));
+				Assert.Equal(10, QuestLoot.PlantsPicked(QuestKind.RaidBurialChambers, vikings, i));
 				Assert.Equal(2, QuestLoot.PlantsPicked(QuestKind.RaidCrypts, vikings, i));
 			}
 		}
@@ -318,20 +318,78 @@ namespace VikingVillages.Tests
 			Assert.Empty(QuestLoot.PlantsFor(ResourceBook.Swamp, ""));
 		}
 
+		/// <summary>
+		/// Checks the plants foraging for food picks in each biome - the Meadows' dandelions coming along with them rather
+		/// than being picked in their place, and thistle picked among the Black Forest's blueberries
+		/// </summary>
 		[Fact]
-		public void ForagingForFoodLeavesWhatsNoFood()
+		public void ForagingForFoodPicksItsBiomesPlants()
 		{
 			Assert.Equal(new List<string> { "Raspberry", "Mushroom" }, QuestLoot.PlantsFor(ResourceBook.Meadows, ""));
-			Assert.Equal(new List<string> { "Blueberries", "MushroomYellow" }, QuestLoot.PlantsFor(ResourceBook.BlackForest, ""));
+			Assert.Equal(new List<string> { "Blueberries", "Thistle" }, QuestLoot.PlantsFor(ResourceBook.BlackForest, ""));
+			Assert.Equal(new List<string> { "Cloudberry" }, QuestLoot.PlantsFor(ResourceBook.Plains, ""));
+			Assert.Empty(QuestLoot.PlantsFor(ResourceBook.BlackForest, "MushroomYellow"));
+			Assert.Equal(new List<string> { "Dandelion" }, QuestLoot.PlantsFor(ResourceBook.Meadows, "Dandelion"));
 		}
 
+		/// <summary>
+		/// Checks that only foraging for food brings home what grows along with its plants
+		/// </summary>
 		[Fact]
-		public void ForagingForFoodBringsWhatTheCauldronNeeds()
+		public void OnlyFoodForagingBringsWhatGrowsAlong()
 		{
-			Assert.Equal(new List<string> { "Blueberries", "Thistle", "MushroomYellow" }, QuestLoot.PlantsFor(ResourceBook.BlackForest, "", (string plant) => plant == "Thistle"));
-			Assert.Equal(new List<string> { "Raspberry", "Mushroom" }, QuestLoot.PlantsFor(ResourceBook.Meadows, "", (string plant) => plant == "Thistle"));
-			// Foraging for something else still picks only that
-			Assert.Equal(new List<string> { "Blueberries" }, QuestLoot.PlantsFor(ResourceBook.BlackForest, "Blueberries", (string plant) => plant == "Thistle"));
+			Assert.Equal(1f, QuestLoot.AlongWith(ResourceBook.Meadows, "")["Dandelion"], 3);
+			Assert.Equal(1f / QuestRules.ForagePicksMost, QuestLoot.AlongWith(ResourceBook.BlackForest, "")["CarrotSeeds"], 3);
+			Assert.Empty(QuestLoot.AlongWith(ResourceBook.Meadows, "Raspberry"));
+			Assert.Empty(QuestLoot.AlongWith(ResourceBook.Plains, ""));
+		}
+
+		/// <summary>
+		/// Checks what one forager brings home from a full day's foraging for food in each biome, on average over many
+		/// days - 9 of each of the two plants and 12 dandelions in the Meadows, 9 each of blueberries and thistle and a
+		/// carrot seed in the Black Forest, and about 200 cloudberries in the Plains
+		/// </summary>
+		[Fact]
+		public void FullDaysForagingBringsHomeItsBiomesShare()
+		{
+			Dictionary<string, double> meadows = AverageForage(ResourceBook.Meadows);
+			Assert.Equal(9.0, meadows["Raspberry"], 0);
+			Assert.Equal(9.0, meadows["Mushroom"], 0);
+			Assert.Equal(12.0, meadows["Dandelion"], 3);
+			Dictionary<string, double> forest = AverageForage(ResourceBook.BlackForest);
+			Assert.Equal(9.0, forest["Blueberries"], 0);
+			Assert.Equal(9.0, forest["Thistle"], 0);
+			Assert.Equal(1.0, forest["CarrotSeeds"], 0);
+			Assert.False(forest.ContainsKey("MushroomYellow"));
+			Dictionary<string, double> plains = AverageForage(ResourceBook.Plains);
+			Assert.InRange(plains["Cloudberry"], 195.0, 201.0);
+		}
+
+		/// <summary>
+		/// Works out what one forager brings home from a full day's foraging for food in a biome, on average over many
+		/// days
+		/// </summary>
+		/// <param name="biome">The biome, by VikingGear's order</param>
+		/// <returns>How many of each, by prefab name</returns>
+		private static Dictionary<string, double> AverageForage(int biome)
+		{
+			const int days = 4000;
+			System.Random rng = new System.Random(7);
+			Dictionary<string, double> total = new Dictionary<string, double>();
+			for (int day = 0; day < days; day++)
+			{
+				Dictionary<string, int> haul = QuestLoot.ForageHaul(QuestLoot.PlantsFor(biome, ""), QuestLoot.AlongWith(biome, ""), QuestRules.ForagePicksMost, rng);
+				foreach (KeyValuePair<string, int> item in haul)
+				{
+					total[item.Key] = ((total.TryGetValue(item.Key, out double sum)) ? sum : 0.0) + item.Value;
+				}
+			}
+			Dictionary<string, double> average = new Dictionary<string, double>();
+			foreach (KeyValuePair<string, double> item in total)
+			{
+				average[item.Key] = item.Value / days;
+			}
+			return(average);
 		}
 
 		[Theory]

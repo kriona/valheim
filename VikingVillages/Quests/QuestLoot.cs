@@ -65,16 +65,28 @@ namespace VikingVillages
 		private static readonly string[][] Forage =
 		{
 			new[] { "Raspberry", "Mushroom", "Dandelion" },
-			new[] { "Blueberries", "Thistle", "MushroomYellow" },
+			new[] { "Blueberries", "Thistle" },
 			new string[0],
 			new string[0],
 			new[] { "Cloudberry" }
 		};
 
 		/// <summary>
-		/// The forage that's no food, which foraging for food leaves where it grows unless the village's cauldron needs it
+		/// The forage that's no food - foraging for food in the Black Forest still picks thistle as often as blueberries,
+		/// but the vikings never talk of either as food
 		/// </summary>
 		private static readonly string[] NotFood = { "Dandelion", "Thistle" };
+
+		/// <summary>
+		/// What foraging for food brings home besides the plants it picks, by the biome, by VikingGear's order, as how many
+		/// of each for every plant picked - a dandelion with each in the Meadows, where they grow everywhere, and carrot
+		/// seeds now and then in the Black Forest, one in a full day's foraging
+		/// </summary>
+		private static readonly Dictionary<int, Dictionary<string, float>> PickedAlong = new Dictionary<int, Dictionary<string, float>>
+		{
+			{ ResourceBook.Meadows, new Dictionary<string, float> { { "Dandelion", 1f } } },
+			{ ResourceBook.BlackForest, new Dictionary<string, float> { { "CarrotSeeds", 1f / QuestRules.ForagePicksMost } } }
+		};
 
 		/// <summary>
 		/// The birds a hunt shoots for what they drop, by the biome it hunts in, by VikingGear's order - never for food,
@@ -129,10 +141,20 @@ namespace VikingVillages
 		private const float EffortSlack = 0.01f;
 
 		/// <summary>
-		/// How many of its fruit each plant picked foraging gives at most - how many plants each viking picks being the
-		/// daylight's (see QuestRules.ForagePicksBeforeNight)
+		/// How many of its fruit each plant picked foraging gives, least and most, but for those in PatchPicks - how many
+		/// plants each viking picks being the daylight's (see QuestRules.ForagePicksBeforeNight)
 		/// </summary>
-		private const int PerPickMax = 2;
+		private const int PerPickLeast = 1;
+		private const int PerPickMost = 2;
+
+		/// <summary>
+		/// The forage that gives more than PerPickMost each pick, with how many least and most - cloudberries, growing so
+		/// thickly across the Plains that each pick strips a patch of them, about 200 in a full day's foraging
+		/// </summary>
+		private static readonly Dictionary<string, int[]> PatchPicks = new Dictionary<string, int[]>
+		{
+			{ "Cloudberry", new[] { 15, 18 } }
+		};
 
 		/// <summary>
 		/// The bosses' trophies, which the vikings never bring home from a quest - Eikthyr's, the Elder's, Bonemass's,
@@ -182,7 +204,7 @@ namespace VikingVillages
 				case QuestKind.RaidCrypts:
 					return(new List<LootSource> { new LootSource("TreasureChest_sunkencrypt", 1f, 1, false), new LootSource("Draugr", 3f, 3, true), new LootSource("Draugr_Elite", 0.5f, 1, true), new LootSource("Blob", 1f, 1, true), new LootSource(YellowMushroom, 2f, 2, false) });
 				case QuestKind.RaidBurialChambers:
-					return(new List<LootSource> { new LootSource("TreasureChest_forestcrypt", 2f, 2, false), new LootSource("Skeleton", 4f, 4, true), new LootSource("Skeleton_Poison", 1f, 1, true), new LootSource("Ghost", 0.5f, 1, true), new LootSource("Pickable_SurtlingCoreStand", 1f, 1, false), new LootSource(YellowMushroom, 2f, 2, false) });
+					return(new List<LootSource> { new LootSource("TreasureChest_forestcrypt", 2f, 2, false), new LootSource("Skeleton", 4f, 4, true), new LootSource("Skeleton_Poison", 1f, 1, true), new LootSource("Ghost", 0.5f, 1, true), new LootSource("Pickable_SurtlingCoreStand", 1f, 1, false), new LootSource(YellowMushroom, 10f, 10, false) });
 				case QuestKind.RaidFrostCaves:
 					return(new List<LootSource> { new LootSource("TreasureChest_mountaincave", 1f, 1, false), new LootSource("Pickable_MountainCaveCrystal", 1f, 1, false), new LootSource("Ulv", 3f, 3, true), new LootSource("Fenring_Cultist", 1f, 1, true), new LootSource("Bat", 2f, 2, true) });
 				case QuestKind.HuntTrolls:
@@ -382,31 +404,55 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists the plants foraging in a biome picks - the one it's for, or going for food, those that are food and
-		/// those the village's cauldron needs for its meals, like thistle for sausages
+		/// Lists the plants foraging in a biome picks - the one it's for, or going for food, every plant growing there but
+		/// what it brings home along with them (see PickedAlong), thistle among the Black Forest's blueberries
 		/// </summary>
 		/// <param name="biome">The biome, by VikingGear's order</param>
 		/// <param name="item">What it's for, or "" for food</param>
-		/// <param name="cauldronWants">Checks whether the village's cauldron needs a plant that's no food, or null for
-		/// none it does (see VillageLife.CauldronWants)</param>
 		/// <returns>The prefab names, none when nothing there gives it</returns>
-		internal static List<string> PlantsFor(int biome, string item, System.Func<string, bool> cauldronWants = null)
+		internal static List<string> PlantsFor(int biome, string item)
 		{
 			List<string> plants = new List<string>();
 			if (biome < 0 || biome >= Forage.Length)
 			{
 				return(plants);
 			}
+			Dictionary<string, float> along = AlongWith(biome, "");
 			foreach (string plant in Forage[biome])
 			{
-				bool food = (System.Array.IndexOf(NotFood, plant) < 0 || (cauldronWants != null && cauldronWants(plant)));
-				bool wanted = ((item.Length > 0) ? (plant == item) : food);
+				bool wanted = ((item.Length > 0) ? (plant == item) : !along.ContainsKey(plant));
 				if (wanted)
 				{
 					plants.Add(plant);
 				}
 			}
 			return(plants);
+		}
+
+		/// <summary>
+		/// Gets what foraging in a biome brings home besides the plants it picks (see PickedAlong) - only going for food,
+		/// since foraging for something the village wants picks only that
+		/// </summary>
+		/// <param name="biome">The biome, by VikingGear's order</param>
+		/// <param name="item">What it's for, or "" for food</param>
+		/// <returns>How many of each it brings home for every plant picked, by prefab name, empty for none</returns>
+		internal static Dictionary<string, float> AlongWith(int biome, string item)
+		{
+			if (item.Length > 0 || !PickedAlong.TryGetValue(biome, out Dictionary<string, float> along))
+			{
+				return(new Dictionary<string, float>());
+			}
+			return(along);
+		}
+
+		/// <summary>
+		/// Checks whether a plant foraging picks is food, which the vikings talk of as food growing wild
+		/// </summary>
+		/// <param name="plant">The plant's prefab name</param>
+		/// <returns>True when it's food</returns>
+		internal static bool IsFoodPlant(string plant)
+		{
+			return(System.Array.IndexOf(NotFood, plant) < 0);
 		}
 
 		/// <summary>
@@ -606,7 +652,7 @@ namespace VikingVillages
 				}
 				else
 				{
-					RollForage(PlantsFor(biome, record.Item, (string plant) => VillageLife.CauldronWants(village, plant)), members, skill, most, rng, rolled);
+					RollForage(PlantsFor(biome, record.Item), AlongWith(biome, record.Item), members, skill, most, rng, rolled);
 				}
 			}
 			else if (record.Kind == QuestKind.FindBees)
@@ -742,31 +788,72 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Rolls foraging for each forager - each pick one of the plants they're picking, a few of its fruit, what each
-		/// picks raised by its own skill
+		/// Rolls foraging for each forager (see ForageHaul), what each picks raised by its own skill
 		/// </summary>
 		/// <param name="plants">The plants they pick, by prefab name</param>
+		/// <param name="along">What they bring home besides for every plant picked (see AlongWith)</param>
 		/// <param name="members">The foragers</param>
 		/// <param name="skill">The skill that raises what they pick</param>
 		/// <param name="picks">How many plants each picks</param>
 		/// <param name="rng">The random numbers</param>
 		/// <param name="rolled">What's found, added to</param>
-		private static void RollForage(List<string> plants, List<Humanoid> members, Skills.SkillType skill, int picks, System.Random rng, Dictionary<string, int> rolled)
+		private static void RollForage(List<string> plants, Dictionary<string, float> along, List<Humanoid> members, Skills.SkillType skill, int picks, System.Random rng, Dictionary<string, int> rolled)
 		{
-			if (plants.Count == 0)
-			{
-				return;
-			}
 			for (int i = 0; i < members.Count; i++)
 			{
-				Dictionary<string, int> haul = new Dictionary<string, int>();
-				for (int pick = 0; pick < picks; pick++)
-				{
-					QuestSim.Add(haul, plants[rng.Next(plants.Count)], rng.Next(1, PerPickMax + 1));
-				}
+				Dictionary<string, int> haul = ForageHaul(plants, along, picks, rng);
 				QuestSim.ApplyBonus(haul, BonusOf(members, i, skill));
 				AddAll(haul, rolled);
 			}
+		}
+
+		/// <summary>
+		/// Rolls what one forager picks before their skill adds to it - each pick one of the plants they're picking and a
+		/// few of its fruit (see FruitPerPick), and with each, what they bring home besides (see AlongWith), a share of
+		/// one coming as that chance of one
+		/// </summary>
+		/// <param name="plants">The plants they pick, by prefab name</param>
+		/// <param name="along">What they bring home besides for every plant picked, by prefab name</param>
+		/// <param name="picks">How many plants they pick</param>
+		/// <param name="rng">The random numbers</param>
+		/// <returns>What they pick, by prefab name</returns>
+		internal static Dictionary<string, int> ForageHaul(List<string> plants, Dictionary<string, float> along, int picks, System.Random rng)
+		{
+			Dictionary<string, int> haul = new Dictionary<string, int>();
+			if (plants.Count == 0)
+			{
+				return(haul);
+			}
+			for (int pick = 0; pick < picks; pick++)
+			{
+				string plant = plants[rng.Next(plants.Count)];
+				int[] fruit = FruitPerPick(plant);
+				QuestSim.Add(haul, plant, rng.Next(fruit[0], fruit[1] + 1));
+				foreach (KeyValuePair<string, float> extra in along)
+				{
+					int count = (int)System.Math.Floor(extra.Value);
+					if (rng.NextDouble() < extra.Value - count)
+					{
+						count++;
+					}
+					if (count > 0)
+					{
+						QuestSim.Add(haul, extra.Key, count);
+					}
+				}
+			}
+			return(haul);
+		}
+
+		/// <summary>
+		/// Gets how many of its fruit a plant picked foraging gives, least and most (see PerPickLeast and PatchPicks)
+		/// </summary>
+		/// <param name="plant">The plant's prefab name</param>
+		/// <returns>The least and the most</returns>
+		internal static int[] FruitPerPick(string plant)
+		{
+			int[] patch;
+			return((PatchPicks.TryGetValue(plant, out patch)) ? patch : new[] { PerPickLeast, PerPickMost });
 		}
 
 		/// <summary>

@@ -422,7 +422,7 @@ namespace VikingVillages.Tests
 		{
 			for (int biome = ResourceBook.Meadows; biome <= ResourceBook.DeepNorth; biome++)
 			{
-				foreach (string plant in QuestLoot.PlantsFor(biome, ""))
+				foreach (string plant in QuestLoot.PlantsFor(biome, "").FindAll(QuestLoot.IsFoodPlant))
 				{
 					Assert.True(VikingSpeech.ForageNames.ContainsKey(plant), plant + " has no name in VikingSpeech.ForageNames");
 				}

@@ -176,23 +176,26 @@ What the trinkets their Vikings wear take (see [Trinkets and Adrenaline](LOGIC.m
 
 ### Foraging
 
-Foraging goes after what the village wants, in the biome it grows in, and picks only that. Foraging for food, it goes to the hardest biome no harder than the village's where food grows, and picks only what's food - leaving dandelions and thistle, unless the village's cauldron needs thistle for a meal its level allows and the chests are short of it, like sausages, when they pick that too, as often as each of the food plants. Each forager picks 4-12 plants - as many as they're home before night for, or 12 when gone overnight - 1-2 of its fruit each, each plant raising their farming skill as picking one raises yours. The numbers are for one forager picking 12 plants, a full day's foraging.
+Foraging goes after what the village wants, in the biome it grows in, and picks only that. Foraging for food, it goes to the hardest biome no harder than the village's where food grows, and picks what grows wild there - in the Black Forest, thistle as often as blueberries - with what grows along with it: a dandelion for every plant picked in the Meadows, and carrot seeds now and then in the Black Forest, one in a full day. Each forager picks 4-12 plants - as many as they're home before night for, or 12 when gone overnight - 1-2 of its fruit each, or a patch of 15-18 cloudberries, which grow so thickly across the Plains, each plant raising their farming skill as picking one raises yours. The numbers are for one forager picking 12 plants, a full day's foraging.
 
 For food:
 
 - Meadows village - in the Meadows
+  - Dandelions - 12
   - Raspberries - 9
   - Mushrooms - 9
 - Black Forest, Swamp or Mountains village - in the Black Forest
   - Blueberries - 9
-  - Yellow mushrooms - 9
-  - With the cauldron short of thistle - 6 each of blueberries, yellow mushrooms and thistle
+  - Thistle - 9
+  - Carrot seeds - 1
 - Plains village or harder - in the Plains
-  - Cloudberries - 18
+  - Cloudberries - 198
 
-For what the village wants - raspberries, mushrooms or dandelions in the Meadows, blueberries, thistle or yellow mushrooms in the Black Forest, cloudberries in the Plains:
+For what the village wants - raspberries, mushrooms or dandelions in the Meadows, blueberries or thistle in the Black Forest, cloudberries in the Plains - picking only that:
 
-- What they went for - 18
+- What they went for - 18, or 198 cloudberries
+
+Yellow mushrooms don't grow in the open - a village gets them raiding [burial chambers](#burial-chambers) or [sunken crypts](#sunken-crypts).
 
 ### Chopping Trees
 
@@ -236,14 +239,14 @@ Iron scrap from the muddy scrap piles, as much as they can carry - about 24 each
 
 ### Burial Chambers
 
-What 2 chests, 4 skeletons, a rancid remains and half a ghost for each of them drop, at least 2 chests, 4 skeletons, a rancid remains and a ghost, and a surtling core stand each - every one of the dead fought (see [Fights](#fights)) - and 2 yellow mushrooms each, each raising their farming skill as picking one raises yours. The numbers are for 2 Vikings, with 4 chests, 8 skeletons, 2 rancid remains, a ghost, 2 surtling core stands and 4 yellow mushrooms - a third Viking brings half as much again.
+What 2 chests, 4 skeletons, a rancid remains and half a ghost for each of them drop, at least 2 chests, 4 skeletons, a rancid remains and a ghost, and a surtling core stand each - every one of the dead fought (see [Fights](#fights)) - and 10 yellow mushrooms each, each raising their farming skill as picking one raises yours. The numbers are for 2 Vikings, with 4 chests, 8 skeletons, 2 rancid remains, a ghost, 2 surtling core stands and 20 yellow mushrooms - a third Viking brings half as much again.
 
 - Coins - 44
+- Yellow mushrooms - 20
 - Flinthead arrows - 16
 - Bone fragments - 14
 - Feathers - 12
 - Amber - 4.4
-- Yellow mushrooms - 4
 - Rubies - 3.3
 - Ectoplasm - 3
 - Surtling cores - 2

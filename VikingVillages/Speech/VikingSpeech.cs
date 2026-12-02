@@ -580,7 +580,6 @@ namespace VikingVillages
 			{ "Raspberry", "raspberries" },
 			{ "Mushroom", "mushrooms" },
 			{ "Blueberries", "blueberries" },
-			{ "MushroomYellow", "yellow mushrooms" },
 			{ "Cloudberry", "cloudberries" }
 		};
 
@@ -1630,8 +1629,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks a food that grows wild in a biome - one foraging for food picks there (see QuestLoot.PlantsFor) - as the
-		/// vikings name it
+		/// Picks a food that grows wild in a biome - one foraging for food picks there (see QuestLoot.PlantsFor), leaving
+		/// out what it picks that's no food, like thistle - as the vikings name it
 		/// </summary>
 		/// <param name="biome">The biome, by VikingGear's order, or -1 for none</param>
 		/// <param name="pick">Picks an index below the count it's given</param>
@@ -1641,7 +1640,7 @@ namespace VikingVillages
 			List<string> names = new List<string>();
 			foreach (string plant in QuestLoot.PlantsFor(biome, ""))
 			{
-				if (ForageNames.TryGetValue(plant, out string name))
+				if (QuestLoot.IsFoodPlant(plant) && ForageNames.TryGetValue(plant, out string name))
 				{
 					names.Add(name);
 				}
