@@ -1204,6 +1204,28 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the food the vikings may eat leaves out what the fields hold back of each kind, counting the rest
+		/// of a kind the chests hold more of, and nothing of a kind they hold less of
+		/// </summary>
+		[Fact]
+		public void FoodLeavesOutWhatTheFieldsHoldBack()
+		{
+			Dictionary<string, int> stored = new Dictionary<string, int> { { "Carrot", 12 }, { "Turnip", 3 }, { "CookedMeat", 20 } };
+			Dictionary<string, int> held = new Dictionary<string, int> { { "Carrot", 10 }, { "Turnip", 8 } };
+			Assert.Equal(22, VillageLife.FoodBeyondHeld(stored, held));
+		}
+
+		/// <summary>
+		/// Checks that with nothing held back for the fields all the food counts
+		/// </summary>
+		[Fact]
+		public void FoodCountsWholeWithNothingHeldBack()
+		{
+			Dictionary<string, int> stored = new Dictionary<string, int> { { "Carrot", 12 }, { "CookedMeat", 20 } };
+			Assert.Equal(32, VillageLife.FoodBeyondHeld(stored, new Dictionary<string, int>()));
+		}
+
+		/// <summary>
 		/// Checks that the snapshot's food line shows how far short of three foods each the chests are, and says when no
 		/// viking is loaded to look for wild prey
 		/// </summary>

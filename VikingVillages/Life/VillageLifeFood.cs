@@ -405,23 +405,54 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether the chests the viking may use hold food enough to go around the village (see FoodEnough)
+		/// Checks whether the village's chests hold food enough to go around it (see FoodEnough) - counted the way the
+		/// village counts its food, leaving out the chests a viking couldn't get to lately (see ChestOutOfReach) but
+		/// counting a chest another viking has open, and leaving out what the fields hold back for planting (see
+		/// FieldHeld), which no viking eats
 		/// </summary>
 		/// <returns>True when they do</returns>
 		private bool FoodToSpare()
 		{
-			int food = 0;
-			foreach (Container chest in UsableChests())
+			Dictionary<string, int> stored = new Dictionary<string, int>();
+			foreach (Container chest in VillageChests(village))
 			{
+				if (ChestOutOfReach(chest))
+				{
+					continue;
+				}
 				foreach (ItemDrop.ItemData item in chest.GetInventory().GetAllItems())
 				{
 					if (VikingFood.IsFood(item))
 					{
-						food += item.m_stack;
+						string name = item.m_dropPrefab.name;
+						stored[name] = (stored.TryGetValue(name, out int count) ? count : 0) + item.m_stack;
 					}
 				}
 			}
-			return(FoodEnough(food, village.Vikings().Count));
+			Dictionary<string, int> held = new Dictionary<string, int>();
+			foreach (string name in stored.Keys)
+			{
+				held[name] = FieldHeld(village, name);
+			}
+			return(FoodEnough(FoodBeyondHeld(stored, held), village.Vikings().Count));
+		}
+
+		/// <summary>
+		/// Counts the food in the chests the vikings may eat - each kind's count less what the fields hold back of it,
+		/// never below none
+		/// </summary>
+		/// <param name="stored">How much of each food the chests hold, by prefab name</param>
+		/// <param name="held">How much of each food the fields hold back for planting, by prefab name</param>
+		/// <returns>The food they may eat</returns>
+		internal static int FoodBeyondHeld(Dictionary<string, int> stored, Dictionary<string, int> held)
+		{
+			int food = 0;
+			foreach (KeyValuePair<string, int> kind in stored)
+			{
+				int kept = (held.TryGetValue(kind.Key, out int count) ? count : 0);
+				food += Mathf.Max(0, kind.Value - kept);
+			}
+			return(food);
 		}
 
 		/// <summary>
