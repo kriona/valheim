@@ -116,6 +116,27 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether something is part of the icons under the viking's inventory or the player's
+		/// </summary>
+		/// <param name="part">The part</param>
+		/// <returns>True when it is</returns>
+		public static bool InRows(Transform part)
+		{
+			return(part != null && (InRow(vikingRow, part) || InRow(playerRow, part)));
+		}
+
+		/// <summary>
+		/// Checks whether something is part of a row of icons
+		/// </summary>
+		/// <param name="row">The row, or null</param>
+		/// <param name="part">The part</param>
+		/// <returns>True when it is</returns>
+		private static bool InRow(Row row, Transform part)
+		{
+			return(row != null && row.Holder != null && part.IsChildOf(row.Holder));
+		}
+
+		/// <summary>
 		/// Works out how many icons fit across a row and how far apart they stand - as many as fit at the HUD's spacing,
 		/// or MinPerRow closer together when fewer than that would
 		/// </summary>

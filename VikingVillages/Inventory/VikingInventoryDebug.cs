@@ -228,7 +228,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Measures a panel in its parent's space - the panel alone, or with everything showing on it, like the tabs
-		/// sticking out of its sides
+		/// sticking out of its sides, but for the status effects under it (see VikingInventoryStatus), whose names and
+		/// times reach past its edges by as much as their text, which changes as their time runs down
 		/// </summary>
 		/// <param name="parent">The space to measure it in</param>
 		/// <param name="target">The panel</param>
@@ -243,7 +244,7 @@ namespace VikingVillages
 			{
 				foreach (Graphic graphic in target.GetComponentsInChildren<Graphic>(false))
 				{
-					if (graphic.enabled && graphic.color.a > 0f)
+					if (graphic.enabled && graphic.color.a > 0f && !VikingInventoryStatus.InRows(graphic.transform))
 					{
 						Take(parent, graphic.rectTransform, ref min, ref max);
 					}
