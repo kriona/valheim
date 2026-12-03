@@ -137,9 +137,11 @@ namespace Kriona.Vikings
 		private const float ReturnTimeout = 45f;
 
 		/// <summary>
-		/// The viking's running speed - a draugr's, slower than a running player
+		/// A zombie viking's running speed - a draugr's, slower than a running player - and a living viking's, a running
+		/// player's (see Player.m_runSpeed), before what speeds or slows it, like its Run skill and gear
 		/// </summary>
 		private const float RunSpeed = 5f;
+		private const float LivingRunSpeed = 7f;
 
 		/// <summary>
 		/// How fast each skill rises for a player, read from the player's prefab the first time it's wanted
@@ -672,7 +674,7 @@ namespace Kriona.Vikings
 				ZombieState.SetHealth(humanoid, health, unhurt);
 			}
 			bool night = (!data.Tombstone && ai != null && ai.DespawnInDay());
-			humanoid.m_runSpeed = (night ? NightRunSpeed : RunSpeed);
+			humanoid.m_runSpeed = (night ? NightRunSpeed : (IsLivingViking(humanoid) ? LivingRunSpeed : RunSpeed));
 			humanoid.m_speed = baseSpeed * (night ? NightSpeedScale : 1f);
 			loaded = true;
 			AfterLoad();
