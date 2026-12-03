@@ -13,8 +13,7 @@ namespace VikingVillages
 	/// <remarks>
 	/// The copies are drawn each frame (Graphics.DrawMesh) rather than put in the world, so there's nothing to take away
 	/// once they're not wanted, and nothing the village's own checks could take for a standing piece. Each is drawn from
-	/// the piece's own meshes and materials, with the materials made see-through and tinted - where a shader takes no
-	/// notice of that, the copy shows solid light blue instead
+	/// the piece's own meshes and textures, with the crystal wall's see-through material (see SeeThrough)
 	/// </remarks>
 	internal static class RebuildGhosts
 	{
@@ -58,10 +57,11 @@ namespace VikingVillages
 		private const float RefreshInterval = 1f;
 
 		/// <summary>
-		/// The tint of a copy - light blue, mostly see-through - and its glow, so it shows in the dark
+		/// The tint of a copy - light blue, half see-through - and its light blue glow, which shows it as brightly in the
+		/// dark as in daylight
 		/// </summary>
-		private static readonly Color Tint = new Color(0.55f, 0.8f, 1f, 0.35f);
-		private static readonly Color Glow = new Color(0.2f, 0.4f, 0.6f, 1f);
+		private static readonly Color Tint = new Color(0.6f, 0.85f, 1f, 0.55f);
+		private static readonly Color Glow = new Color(0.225f, 0.375f, 0.55f, 1f);
 
 		/// <summary>
 		/// The pieces shown, when they're next looked up, by Time.time, and the layer they're drawn on - the one the
@@ -78,6 +78,31 @@ namespace VikingVillages
 		private static readonly Dictionary<Material, Material> seeThrough = new Dictionary<Material, Material>();
 
 		/// <summary>
+		/// The crystal wall, whose window is the game's own see-through material, the window once it's been looked for,
+		/// and whether it has (see CrystalWindow)
+		/// </summary>
+		private const string CrystalWall = "crystal_wall_1x1";
+		private static Material crystalWindow;
+		private static bool crystalLooked;
+
+		/// <summary>
+		/// The main texture's shader property
+		/// </summary>
+		private static readonly int MainTexId = Shader.PropertyToID("_MainTex");
+
+		/// <summary>
+		/// The piece the local player's placement ghost is snapped onto, by the frame it was, which isn't drawn then so
+		/// the two don't flicker through each other
+		/// </summary>
+		private static Shown snappedTo;
+		private static int snappedFrame = -1;
+
+		/// <summary>
+		/// How many pieces were last shown, for the debug log of what's shown as it changes
+		/// </summary>
+		private static int lastShownCount = -1;
+
+		/// <summary>
 		/// Looks up the pieces to show every RefreshInterval seconds while the local player holds a building tool, and
 		/// draws them - call it from the plugin's Update
 		/// </summary>
@@ -88,6 +113,7 @@ namespace VikingVillages
 			{
 				shown.Clear();
 				nextRefresh = 0f;
+				lastShownCount = -1;
 				return;
 			}
 			if (Time.time >= nextRefresh)
@@ -101,6 +127,10 @@ namespace VikingVillages
 			}
 			foreach (Shown piece in shown)
 			{
+				if (piece == snappedTo && Time.frameCount - snappedFrame <= 1)
+				{
+					continue;
+				}
 				foreach (Part part in piece.Look.Parts)
 				{
 					if (part.Mesh != null && part.Material != null)
@@ -127,6 +157,8 @@ namespace VikingVillages
 		{
 			shown.Clear();
 			nextRefresh = 0f;
+			snappedTo = null;
+			lastShownCount = -1;
 		}
 
 		/// <summary>
@@ -145,6 +177,9 @@ namespace VikingVillages
 				}
 			}
 			Vector3 at = player.transform.position;
+			int missingCount = 0;
+			List<string> notBuildable = new List<string>();
+			List<string> nothingToDraw = new List<string>();
 			foreach (Village village in Village.Loaded())
 			{
 				if (village == null || Utils.DistanceXZ(village.Middle, at) > village.Radius + ShowRange)
@@ -153,21 +188,53 @@ namespace VikingVillages
 				}
 				List<PieceRecord> missing = VillageRecords.Missing(village);
 				missing.AddRange(VillageRecords.MissingInRuins(village));
+				missingCount += missing.Count;
 				foreach (PieceRecord record in missing)
 				{
+					GameObject prefab = ZNetScene.instance.GetPrefab(record.Prefab);
+					string name = ((prefab != null) ? prefab.name : record.Prefab.ToString());
 					if (!buildable.Contains(record.Prefab))
 					{
+						notBuildable.Add(name);
 						continue;
 					}
 					Look look = LookOf(record.Prefab);
 					if (look == null || look.Parts.Count == 0)
 					{
+						nothingToDraw.Add(name);
 						continue;
 					}
-					GameObject prefab = ZNetScene.instance.GetPrefab(record.Prefab);
 					shown.Add(new Shown { Record = record, Look = look, World = Matrix4x4.TRS(record.Position, record.Rotation, prefab.transform.localScale) });
 				}
 			}
+			LogShown(missingCount, notBuildable, nothingToDraw);
+		}
+
+		/// <summary>
+		/// Writes to the log in test or debug mode what's shown each time how many pieces are shown changes - how many
+		/// are waiting to be built back near the player, how many are shown, and which are left out for the tool not
+		/// building them or for having nothing to draw
+		/// </summary>
+		/// <param name="missing">How many pieces are waiting to be built back near the player</param>
+		/// <param name="notBuildable">The prefabs left out as the tool doesn't build them</param>
+		/// <param name="nothingToDraw">The prefabs left out with nothing to draw</param>
+		private static void LogShown(int missing, List<string> notBuildable, List<string> nothingToDraw)
+		{
+			if (shown.Count == lastShownCount)
+			{
+				return;
+			}
+			lastShownCount = shown.Count;
+			if (!TestLog.On && !Player.m_debugMode)
+			{
+				return;
+			}
+			int parts = 0;
+			foreach (Shown piece in shown)
+			{
+				parts += piece.Look.Parts.Count;
+			}
+			Plugin.Log.LogInfo("Rebuild ghosts: " + missing + " pieces waiting to be built back near you, " + shown.Count + " shown with " + parts + " meshes, " + ((crystalWindow != null) ? "see-through" : "solid") + ((notBuildable.Count > 0) ? " - left out as your tool doesn't build them: " + string.Join(", ", notBuildable) : "") + ((nothingToDraw.Count > 0) ? " - left out with nothing to draw: " + string.Join(", ", nothingToDraw) : ""));
 		}
 
 		/// <summary>
@@ -204,6 +271,8 @@ namespace VikingVillages
 			{
 				return;
 			}
+			snappedTo = target;
+			snappedFrame = Time.frameCount;
 			ghost.SetActive(true);
 			ghost.transform.SetPositionAndRotation(target.Record.Position, target.Record.Rotation);
 			Player.PlacementStatus status = Player.PlacementStatus.Valid;
@@ -423,9 +492,11 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the see-through copy of a material, making it the first time - tinted light blue and glowing a little,
-		/// blended over what's behind it without hiding it, the way the shaders' see-through mode does, and with no rain
-		/// or noise on it
+		/// Finds the see-through copy of a material, making it the first time - a copy of the crystal wall's window
+		/// (see CrystalWindow), the game's own see-through material, with the piece's texture on it, tinted light blue,
+		/// dull rather than shiny and glowing light blue, so it shows as brightly in the dark as in daylight. The piece
+		/// shaders have no see-through mode, so it's the crystal's shader. Without the crystal wall, it's the piece's own
+		/// material tinted light blue and glowing, solid, the way the game tints a placement ghost it can't place
 		/// </summary>
 		/// <param name="material">The piece's material</param>
 		/// <returns>The copy</returns>
@@ -435,29 +506,61 @@ namespace VikingVillages
 			{
 				return(copy);
 			}
-			copy = new Material(material);
+			Material crystal = CrystalWindow();
+			if (crystal != null)
+			{
+				copy = new Material(crystal);
+				if (material.HasProperty(MainTexId) && material.GetTexture(MainTexId) != null)
+				{
+					copy.SetTexture(MainTexId, material.GetTexture(MainTexId));
+					copy.SetTextureScale(MainTexId, material.GetTextureScale(MainTexId));
+					copy.SetTextureOffset(MainTexId, material.GetTextureOffset(MainTexId));
+				}
+				copy.SetFloat("_Metallic", 0f);
+				copy.SetFloat("_Glossiness", 0.2f);
+				// The crystal's window doesn't glow, so its glow is switched on
+				copy.EnableKeyword("_EMISSION");
+			}
+			else
+			{
+				copy = new Material(material);
+			}
 			copy.name = material.name + " (rebuild ghost)";
 			copy.SetColor("_Color", Tint);
 			copy.SetColor("_EmissionColor", Glow);
-			copy.EnableKeyword("_EMISSION");
-			copy.SetFloat("_Mode", 2f);
-			copy.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
-			copy.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
-			copy.SetFloat("_ZWrite", 0f);
-			copy.DisableKeyword("_ALPHATEST_ON");
-			copy.EnableKeyword("_ALPHABLEND_ON");
-			copy.DisableKeyword("_ALPHAPREMULTIPLY_ON");
-			copy.renderQueue = (int)RenderQueue.Transparent;
-			if (copy.HasProperty("_ValueNoise"))
-			{
-				copy.SetFloat("_ValueNoise", 0f);
-			}
-			if (copy.HasProperty("_AddRain"))
-			{
-				copy.SetFloat("_AddRain", 0f);
-			}
 			seeThrough[material] = copy;
 			return(copy);
+		}
+
+		/// <summary>
+		/// Finds the material of the crystal wall's window, the game's own see-through material - Unity's Standard
+		/// shader faded - looking for it once
+		/// </summary>
+		/// <returns>The material, or null when the game has no crystal wall</returns>
+		private static Material CrystalWindow()
+		{
+			if (crystalLooked)
+			{
+				return(crystalWindow);
+			}
+			crystalLooked = true;
+			GameObject wall = ((ZNetScene.instance != null) ? ZNetScene.instance.GetPrefab(CrystalWall) : null);
+			if (wall != null)
+			{
+				foreach (Renderer renderer in wall.GetComponentsInChildren<Renderer>(true))
+				{
+					foreach (Material material in renderer.sharedMaterials)
+					{
+						if (material != null && material.shader != null && material.shader.name == "Standard" && material.IsKeywordEnabled("_ALPHABLEND_ON"))
+						{
+							crystalWindow = material;
+							return(crystalWindow);
+						}
+					}
+				}
+			}
+			Plugin.Log.LogWarning("Rebuild ghosts: found no see-through window on " + CrystalWall + ", so the pieces waiting to be built back show solid light blue");
+			return(null);
 		}
 	}
 }
