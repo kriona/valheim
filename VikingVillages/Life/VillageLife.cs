@@ -2170,13 +2170,15 @@ namespace VikingVillages
 		/// Runs before the viking's AI on its owner - has one leaving a disbanded village say goodbye and run off (see
 		/// UpdateLeaving), keeps a traveler riding its animal in the saddle (see UpdateRiding), stops what it's doing when a fight starts, keeps it from chasing far
 		/// out of the village or into the water (see UpdateSwimAshore), brings it back when it has strayed, has the night watch raise the alarm, uses a forsaken
-		/// power for a fight worth one (see VikingPowers.UpdateFight), has an archer hold its fire and move for a clear shot
+		/// power for a fight worth one (see VikingPowers.UpdateFight), has an Elsa cast the ice mage's spells (see
+		/// UpdateIceSpells) and take up her weapon again after (see EndIceCast), has an archer hold its fire and move for a clear shot
 		/// when its arrows wouldn't hit (see UpdateShotLine), and dulls its senses while it rests
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <returns>True to skip the AI's own update</returns>
 		public bool BeforeAI(float dt)
 		{
+			EndIceCast();
 			// A stand-in for a viking out trading only walks in, trades and walks off again (see QuestVisits)
 			if (nview != null && nview.IsValid() && QuestVisits.Is(nview.GetZDO()))
 			{
@@ -2289,6 +2291,10 @@ namespace VikingVillages
 				CallOut(target);
 				Scold(target);
 				body.Powers.UpdateFight();
+				if (UpdateIceSpells(target))
+				{
+					return(true);
+				}
 				if (Time.time < alarmUntil)
 				{
 					ai.StopMoving();

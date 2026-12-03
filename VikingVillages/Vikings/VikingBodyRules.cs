@@ -22,6 +22,21 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out an Elsa's Elemental Magic as she's rolled up, for the ice mage's spells she casts - the level she
+		/// was rolled when it's in her biome's range or higher, as a PC viking's is, or else a level in the range, for an
+		/// NPC viking rolled with none of the skills she'd fight with
+		/// </summary>
+		/// <param name="level">Her rolled level</param>
+		/// <param name="min">The lowest skill her biome rolls</param>
+		/// <param name="max">The highest skill her biome rolls</param>
+		/// <param name="random">A random number from 0 to 1</param>
+		/// <returns>Her level</returns>
+		internal static float ElsaMagic(float level, float min, float max, float random)
+		{
+			return((level >= min) ? level : Mathf.Lerp(min, max, random));
+		}
+
+		/// <summary>
 		/// Queues putting on or taking off a piece of gear, taking its equip time from when the last change queued is
 		/// done, or from now when nothing is queued. A one-handed weapon or shield joins the last change queued when
 		/// that's the same change to the other hand, with nothing joined to it yet, and the change is done when the slower

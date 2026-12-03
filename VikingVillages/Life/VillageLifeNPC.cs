@@ -323,8 +323,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Moves a sheltering viking - it fights back once caught (see Caught), and otherwise shouts for help and runs to
-		/// its shelter, standing there watching the enemy, or where it is when it has no shelter or can't get to it
+		/// Moves a sheltering viking - it fights back once caught (see Caught), an Elsa stops to cast Icebolt at her
+		/// enemy while none is close (see UpdateIceSpells), and otherwise it shouts for help and runs to its shelter,
+		/// standing there watching the enemy, or where it is when it has no shelter or can't get to it
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="enemy">The enemy it shelters from, or null when it was only hurt</param>
@@ -335,6 +336,11 @@ namespace VikingVillages
 			{
 				mover = "fighting back";
 				return(ShelterMove.Fight);
+			}
+			// An Elsa stops to cast at an enemy while none is close (see UpdateIceSpells)
+			if (UpdateIceSpells(enemy))
+			{
+				return(ShelterMove.Handled);
 			}
 			ShoutForHelp(enemy);
 			if (!hasShelterSpot)

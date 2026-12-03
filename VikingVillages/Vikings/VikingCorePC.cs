@@ -202,7 +202,8 @@ namespace Kriona.Vikings
 		/// <summary>
 		/// Gives a viking being rolled the looks its name comes with - an Elsa (see VikingNames.IsElsa) wears the game's
 		/// Long Braid, with the blondest hair a viking is rolled with, and an Anna (see VikingNames.IsAnna) its Twin
-		/// Braids, with red hair
+		/// Braids, with red hair - and an Elsa Elemental Magic of her biome's range for the spells she casts, even as an
+		/// NPC viking (see VikingBodyRules.ElsaMagic)
 		/// </summary>
 		/// <param name="zdo">Its ZDO, with the name it was given</param>
 		/// <param name="rolled">Its data, not saved yet</param>
@@ -213,6 +214,10 @@ namespace Kriona.Vikings
 			{
 				rolled.Hair = VikingGear.LongBraidHair;
 				VikingGear.MakeBlondest(rolled);
+				BiomeGear gear = VikingGear.Get(rolled.Biome);
+				int magic = (int)Skills.SkillType.ElementalMagic;
+				rolled.Skills.TryGetValue(magic, out float level);
+				rolled.Skills[magic] = VikingBodyRules.ElsaMagic(level, gear.SkillMin, gear.SkillMax, Random.value);
 			}
 			else if (VikingNames.IsAnna(name))
 			{

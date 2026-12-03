@@ -42,6 +42,20 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that an Elsa keeps an Elemental Magic level rolled in her biome's range or above, and gets one in the
+		/// range when she was rolled below it, as an NPC viking is
+		/// </summary>
+		[Fact]
+		public void ElsaHasHerBiomesMagic()
+		{
+			Assert.Equal(30f, VikingBodyRules.ElsaMagic(30f, 26f, 37f, 0.5f));
+			Assert.Equal(40f, VikingBodyRules.ElsaMagic(40f, 26f, 37f, 0.5f));
+			Assert.Equal(26f, VikingBodyRules.ElsaMagic(0f, 26f, 37f, 0f));
+			Assert.Equal(31.5f, VikingBodyRules.ElsaMagic(0f, 26f, 37f, 0.5f));
+			Assert.Equal(37f, VikingBodyRules.ElsaMagic(5f, 26f, 37f, 1f));
+		}
+
+		/// <summary>
 		/// Checks that Anna is found by her name whatever its case and her byname, and a viking whose name only starts
 		/// with hers or who has none isn't
 		/// </summary>

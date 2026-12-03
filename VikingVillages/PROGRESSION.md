@@ -13,7 +13,7 @@ Everything that changes with a Viking's or a village's biome, in one place - fir
 
 - **A village's biome** is the hardest biome within 50 meters of its farm's middle - checked at the middle and in 16 directions 25 and 50 meters out, the sea counting as the Meadows - so a farm in the Meadows by the Black Forest is a Black Forest village. A village has that one biome, and everything in [Villages by Biome](#villages-by-biome), [Village Features](#village-features) and [Quests by Biome](#quests-by-biome) goes by it
 - **A Viking's biome** is their village's, whatever ground they appear on - or for one spawned out in the wild with no village, the biome where they stand, worked out the same way. It's rolled when they first appear and kept for life, and everything in [Vikings by Biome](#vikings-by-biome) and [Viking Features](#viking-features) goes by it, so a Viking who moves to an easier village keeps their gear, skills and odds
-- What the ground itself is still matters where it's the ground that does it: only Deep North ground and the pieces on it get heavy snow to clear, and a Viking never hunts on ground harder than their own biome
+- What the ground itself is still matters where it's the ground that does it: only Deep North ground and the pieces on it get heavy snow to clear, a Viking never hunts on ground harder than their own biome, and an Elsa's spells hit as hard as the ground she stands on calls for (see [Ice Spells](#ice-spells))
 - A farm in or within 150 meters of any biome harder than the Meadows is built bigger
 
 ## Vikings by Biome
@@ -154,7 +154,7 @@ Always rolled as Mistlands Vikings - the Mistlands' skills and gear, both weapon
 
 ### Skills
 
-Each skill is rolled on its own within the range, and rises with use from there (see [Skills](LOGIC.md#skills)). An NPC Viking has none of the skills they'd fight with - every weapon's but the knife's, Blocking, both magics and Dodge - and 1-5 in Unarmed and Knives whatever their biome, with their Farming, Cooking, Crafting and Fishing 20 higher than the range, up to 100.
+Each skill is rolled on its own within the range, and rises with use from there (see [Skills](LOGIC.md#skills)). An NPC Viking has none of the skills they'd fight with - every weapon's but the knife's, Blocking, both magics and Dodge - and 1-5 in Unarmed and Knives whatever their biome, with their Farming, Cooking, Crafting and Fishing 20 higher than the range, up to 100. An NPC Viking named Elsa still has Elemental Magic in the range, for the spells she casts (see [Ice Spells](#ice-spells)).
 
 | Biome | Skills | An NPC Viking's Farming, Cooking, Crafting and Fishing |
 | --- | --- | --- |
@@ -211,6 +211,21 @@ A PC or Dvergr Viking's melee weapons hit as hard as yours do at their skill. Wi
 | Mistlands | As yours | 125 |
 | Ashlands | As yours | 145 |
 | Deep North | As yours | 165 |
+
+### Ice Spells
+
+A Viking named Elsa casts the Dvergr ice mage's Icebolt and Nova (see [Names](LOGIC.md#names) in LOGIC.md). Unlike everything else here, they go by the biome where she stands rather than her own, hitting as hard as the ice mage's in the Mistlands and scaled elsewhere by how hard that biome's creatures hit - the same share as a Dvergr or zombie Viking's fists of the Mistlands' (see [Melee Damage](#melee-damage)). That's the full frost below, which her Elemental Magic rolls the way your skill rolls a staff's hit - 40% of it with no skill up to all of it at 100, give or take 15% - so an Elsa of a biome, with Elemental Magic in its range (see [Skills](#skills)), averages about the last two columns there.
+
+| Biome | Share of the ice mage's | Icebolt frost | Nova frost | Icebolt at the biome's skill | Nova at the biome's skill |
+| --- | --- | --- | --- | --- | --- |
+| Meadows | 0.2 | 40 | 30 | 18 | 13 |
+| Black Forest | 0.36 | 72 | 54 | 37 | 28 |
+| Swamp | 0.6 | 120 | 90 | 71 | 53 |
+| Mountains | 0.76 | 152 | 114 | 101 | 76 |
+| Plains | 0.88 | 176 | 132 | 130 | 97 |
+| Mistlands | 1 | 200 | 150 | 163 | 122 |
+| Ashlands | 1.16 | 232 | 174 | 206 | 155 |
+| Deep North | 1.32 | 264 | 198 | 254 | 191 |
 
 ### Forsaken Powers
 

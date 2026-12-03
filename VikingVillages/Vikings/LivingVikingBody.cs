@@ -62,6 +62,11 @@ namespace VikingVillages
 		private bool frostImmune;
 
 		/// <summary>
+		/// Whether her hands are shown empty for a spell she's casting (see FreeHands)
+		/// </summary>
+		private bool handsFree;
+
+		/// <summary>
 		/// Starts the viking's forsaken powers as the body wakes, and notes it as lost when a console command just made it
 		/// (see VillageTravel.NoteSpawned)
 		/// </summary>
@@ -144,6 +149,16 @@ namespace VikingVillages
 				m_damageModifiers.m_frost = (frostImmune ? HitData.DamageModifier.Immune : ownFrost);
 			}
 			return(frostImmune);
+		}
+
+		/// <summary>
+		/// Checks whether the viking casts the Dvergr ice mage's spells (see IceSpells) - an Elsa, the same name that makes
+		/// her immune to frost (see FrostImmune)
+		/// </summary>
+		/// <returns>True when she does</returns>
+		public bool CastsIce()
+		{
+			return(FrostImmune());
 		}
 
 		/// <summary>
@@ -403,8 +418,26 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Shows the viking with her hands empty while she casts a spell (see VillageLife.UpdateIceSpells), with what she
+		/// holds on her back, or puts it back in her hands
+		/// </summary>
+		/// <param name="free">True to empty her hands</param>
+		public void FreeHands(bool free)
+		{
+			if (handsFree == free)
+			{
+				return;
+			}
+			handsFree = free;
+			if (m_visEquipment != null && m_nview != null && m_nview.IsValid() && m_nview.IsOwner())
+			{
+				SetupVisEquipment(m_visEquipment, false);
+			}
+		}
+
+		/// <summary>
 		/// Shows the viking's equipment, with the weapon and shield it has sheathed on its back, which the game only shows
-		/// for a player
+		/// for a player - or while her hands are empty for a spell (see FreeHands), what she holds on her back instead
 		/// </summary>
 		/// <param name="visEq">Its equipment visuals</param>
 		/// <param name="isRagdoll">Whether they're its corpse's</param>
@@ -417,6 +450,13 @@ namespace VikingVillages
 			}
 			ItemDrop.ItemData left = m_hiddenLeftItem;
 			ItemDrop.ItemData right = m_hiddenRightItem;
+			if (handsFree)
+			{
+				left = ((m_leftItem != null) ? m_leftItem : left);
+				right = ((m_rightItem != null) ? m_rightItem : right);
+				visEq.SetLeftItem(0, 0, 0);
+				visEq.SetRightItem(0, 0);
+			}
 			visEq.SetLeftBackItem((left != null && left.m_dropPrefab != null) ? left.m_dropPrefab.name.GetStableHashCode() : 0, ((left != null) ? left.m_variant : 0), ((left != null) ? left.m_quality : 0));
 			visEq.SetRightBackItem((right != null && right.m_dropPrefab != null) ? right.m_dropPrefab.name.GetStableHashCode() : 0, ((right != null) ? right.m_quality : 0));
 		}
