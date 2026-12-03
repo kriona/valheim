@@ -102,6 +102,7 @@ namespace VikingVillages
 				string cooking = ((stations.Count > 0) ? ", " + stations.Count + " cooking stations - " + VillageCooking.DescribeStations(stations) : "");
 				text.Append("Fire: " + Utils.GetPrefabName(fire.gameObject) + ", fuel " + fuel.ToString("F1") + "/" + fire.m_maxFuel.ToString("F0") + (fire.IsBurning() ? "" : ", not burning") + cooking + "\n");
 			}
+			text.Append(VillageFuelUse.Describe(village));
 			int records = VillageRecords.Count(village);
 			if (records < 0)
 			{
