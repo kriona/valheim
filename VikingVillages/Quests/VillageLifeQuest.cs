@@ -33,10 +33,11 @@ namespace VikingVillages
 		private bool questChecked;
 
 		/// <summary>
-		/// The wood and the stone in a village's chests it counts as running out at, and how long it goes without finding
-		/// food to forage or prey to hunt before the food around it counts as gone, as a share of a day
+		/// The wood a village wants in its chests - a full stack, as it starts with - which it goes on a quest chopping
+		/// trees for whenever it has less, the stone in them it counts as running out at, and how long it goes without
+		/// finding food to forage or prey to hunt before the food around it counts as gone, as a share of a day
 		/// </summary>
-		internal const int WoodLow = 10;
+		internal const int WoodGoal = 50;
 		internal const int StoneLow = 10;
 		private const float FoodGoneDays = 0.5f;
 
@@ -259,25 +260,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a village is out of wood - fewer than WoodLow in its chests, and a viking of it on this client
-		/// found none to gather lately
+		/// Works out how much wood a village is short of its goal (see WoodGoal)
 		/// </summary>
 		/// <param name="village">The village</param>
-		/// <returns>True when it is</returns>
-		internal static bool OutOfWood(Village village)
+		/// <returns>How much, 0 when its chests hold the goal or more</returns>
+		internal static int WoodShortOf(Village village)
 		{
-			if (ChestWoodOf(village) >= WoodLow)
-			{
-				return(false);
-			}
-			foreach (VillageLife life in All)
-			{
-				if (life != null && life.village == village && Time.time < life.noWoodUntil)
-				{
-					return(true);
-				}
-			}
-			return(false);
+			return(Mathf.Max(0, WoodGoal - ChestWoodOf(village)));
 		}
 
 		/// <summary>

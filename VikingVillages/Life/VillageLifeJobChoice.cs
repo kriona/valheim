@@ -514,11 +514,6 @@ namespace VikingVillages
 			{
 				return(chest);
 			}
-			Job lumber = (peaceful ? null : FindLumberWork());
-			if (lumber != null)
-			{
-				return(lumber);
-			}
 			if (Time.time >= noWoodUntil || CarriedWood() > 0 || FindWoodChest() != null)
 			{
 				// A viking carrying what a missing piece takes, like a barrel's hoop, builds it back itself, since no NPC

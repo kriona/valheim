@@ -54,7 +54,6 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Take down a sitting log](#take-down-a-sitting-log) | Day 18 | Take down the logs by an old fire for their wood | First |
 | [Look after the cart](#look-after-the-cart) | Day 19 | Unload, take down, fetch back or build the village's cart | First |
 | [Build more chests](#build-more-chests) | Day 20 | Build a chest when the chests run low on room | First |
-| [Chop trees](#chop-trees) | Day 21 | Fell brush trees when the village is out of wood | No |
 | [Rebuild the village](#rebuild-the-village) | Day 22 - a pen's fence ahead of putting away loot | Build back destroyed pieces | First |
 | [Stack the fire](#stack-the-fire) | Day 23 | Put wood on the fire | First |
 | [Fuel the lights](#fuel-the-lights) | Day 24 | Put resin in the village's torches as they burn down | First |

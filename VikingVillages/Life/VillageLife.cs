@@ -104,7 +104,6 @@ namespace VikingVillages
 		private static readonly int HiveKey = "kriona.VikingVillages.vikingBuildingHive".GetStableHashCode();
 		private static readonly int PathingKey = "kriona.VikingVillages.vikingMakingPaths".GetStableHashCode();
 		private static readonly int ArmingKey = "kriona.VikingVillages.vikingArming".GetStableHashCode();
-		private static readonly int LumberKey = "kriona.VikingVillages.vikingLumbering".GetStableHashCode();
 		private static readonly int UpgradingKey = "kriona.VikingVillages.vikingUpgrading".GetStableHashCode();
 		private static readonly int SmeltingKey = "kriona.VikingVillages.vikingSmelting".GetStableHashCode();
 
@@ -125,27 +124,17 @@ namespace VikingVillages
 			{ FarmingKey, 4 },
 			{ HuntingKey, 5 },
 			{ PettingKey, 6 },
-			// One viking builds a beehive at a time, one makes paths, one feeds the hens, one arms itself, one cuts
-			// brush trees, one upgrades its gear and one smelts, however big the village
+			// One viking builds a beehive at a time, one makes paths, one feeds the hens, one arms itself, one upgrades
+			// its gear and one smelts, however big the village
 			{ HiveKey, int.MaxValue },
 			{ PathingKey, int.MaxValue },
 			{ FeedingKey, int.MaxValue },
 			{ ArmingKey, int.MaxValue },
-			{ LumberKey, int.MaxValue },
 			{ UpgradingKey, int.MaxValue },
 			{ SmeltingKey, int.MaxValue },
 			// One trains on the village's dummy at a time
 			{ TrainingKey, int.MaxValue }
 		};
-
-		/// <summary>
-		/// How many brush trees a viking cuts in one go when the village has no wood, the chopping damage of a punch,
-		/// for a viking with no axe, and how many swings and punches it takes at most before giving up on a tree
-		/// </summary>
-		private const int LumberTrees = 4;
-		private const float PunchChop = 4f;
-		private const int LumberSwingsMax = 20;
-		private const int LumberPunchesMax = 50;
 
 		/// <summary>
 		/// The bow a viking crafts when it becomes an archer with no bow in the village's chests - the crude bow
@@ -412,12 +401,10 @@ namespace VikingVillages
 		private const int QuiverFull = 100;
 
 		/// <summary>
-		/// How many arrows a viking can't do without, which it crafts whatever the village's wood - cutting brush trees
-		/// for it when there's none (see FindLumberWork) - and how many it needs, which it crafts as long as there's wood
-		/// to get. Past that it only crafts arrows up to QuiverFull while the village has SpareWood more than a batch
-		/// takes, so its quiver never eats into the wood the rest of the village needs
+		/// How many arrows a viking needs, which it crafts as long as there's wood to get. Past that it only crafts arrows
+		/// up to QuiverFull while the village has SpareWood more than a batch takes, so its quiver never eats into the
+		/// wood the rest of the village needs
 		/// </summary>
-		private const int QuiverCritical = 20;
 		private const int QuiverImportant = 40;
 		private const int SpareWood = 40;
 

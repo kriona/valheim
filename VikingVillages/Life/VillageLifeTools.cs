@@ -56,6 +56,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether an item is an axe - a weapon that chops, not held for show
+		/// </summary>
+		/// <param name="item">The item</param>
+		/// <returns>True when it is</returns>
+		private static bool IsAxe(ItemDrop.ItemData item)
+		{
+			return(item != null && item.IsWeapon() && !VikingItems.IsProp(item) && item.GetDamage().m_chop > 0f);
+		}
+
+		/// <summary>
 		/// Gets how many stacks of an item the village's chests keep of something the vikings don't use themselves (see
 		/// StacksKeptFor)
 		/// </summary>

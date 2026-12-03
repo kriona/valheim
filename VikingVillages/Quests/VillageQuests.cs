@@ -444,13 +444,11 @@ namespace VikingVillages
 
 		/// <summary>
 		/// What the treasure in a village's chests has to be worth before it's taken to Haldor to sell, in coins, how many
-		/// game days apart the village buys each thing from him, how much wood a quest chopping trees is after, how much
-		/// stone a quest mining it is after, and how much resin a quest for the village's torches is after (see
-		/// ResinChoice)
+		/// game days apart the village buys each thing from him, how much stone a quest mining it is after, and how much
+		/// resin a quest for the village's torches is after (see ResinChoice)
 		/// </summary>
 		public const int SellAt = 100;
 		private const float BuyDays = 7f;
-		private const int WoodWanted = 50;
 		private const string StoneItem = "Stone";
 		private const int StoneWanted = 50;
 		private const string ResinItem = "Resin";
@@ -566,12 +564,12 @@ namespace VikingVillages
 		/// <param name="village">The village</param>
 		/// <param name="book">Every way to get each item</param>
 		/// <param name="holdings">What the village has</param>
-		/// <param name="woodLow">Whether the village's chests are low on wood</param>
+		/// <param name="woodShort">How much wood the village is short of its goal (see VillageLife.WoodShortOf)</param>
 		/// <returns>The quest, or null when it can go on none</returns>
-		private static Choice ResinChoice(Village village, ResourceBook book, VillageHoldings holdings, bool woodLow)
+		private static Choice ResinChoice(Village village, ResourceBook book, VillageHoldings holdings, int woodShort)
 		{
-			QuestKind kind = ResinQuest(holdings.Biome, woodLow);
-			Choice choice = ((kind == QuestKind.ChopTrees) ? Possible(book, holdings, kind, "Wood", WoodWanted) : Possible(book, holdings, kind, ResinItem, ResinWanted));
+			QuestKind kind = ResinQuest(holdings.Biome, woodShort > 0);
+			Choice choice = ((kind == QuestKind.ChopTrees) ? Possible(book, holdings, kind, "Wood", woodShort) : Possible(book, holdings, kind, ResinItem, ResinWanted));
 			return(Spared(village, choice) ?? Spared(village, Possible(book, holdings, QuestKind.HuntGreylings, ResinItem, ResinWanted)));
 		}
 
@@ -704,12 +702,12 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks the quest a village goes on for resin - chopping trees when it's low on wood too, as the trees it cuts
-		/// bring resin home with the wood, and otherwise hunting greydwarfs from the Black Forest on, or greylings in the
-		/// Meadows
+		/// Picks the quest a village goes on for resin - chopping trees when it's short of its wood goal too, as the trees
+		/// it cuts bring resin home with the wood, and otherwise hunting greydwarfs from the Black Forest on, or greylings
+		/// in the Meadows
 		/// </summary>
 		/// <param name="villageBiome">The village's biome, by VikingGear's order</param>
-		/// <param name="woodLow">Whether the village's chests are low on wood</param>
+		/// <param name="woodLow">Whether the village's chests hold less wood than its goal (see VillageLife.WoodGoal)</param>
 		/// <returns>The quest</returns>
 		internal static QuestKind ResinQuest(int villageBiome, bool woodLow)
 		{
@@ -753,9 +751,9 @@ namespace VikingVillages
 				}
 			}
 			bool foodLow = VillageLife.FoodLow(village);
-			bool woodLow = (VillageLife.ChestWoodOf(village) < VillageLife.WoodLow);
+			int woodShort = VillageLife.WoodShortOf(village);
 			bool stoneLow = (VillageLife.ChestStoneOf(village) < VillageLife.StoneLow);
-			bool trapped = ((foodLow || woodLow || stoneLow) && IsTrapped(village));
+			bool trapped = ((foodLow || stoneLow) && IsTrapped(village));
 			if (foodLow && (trapped || VillageLife.FoodGone(village)))
 			{
 				// Once a hunt or forage has come home and the food is still short, it takes its turn trading for food
@@ -773,9 +771,10 @@ namespace VikingVillages
 					return(food);
 				}
 			}
-			if ((woodLow && trapped) || VillageLife.OutOfWood(village))
+			// Short of the wood it wants in its chests, it goes chopping trees for the rest
+			if (woodShort > 0)
 			{
-				Choice wood = Spared(village, Possible(book, holdings, QuestKind.ChopTrees, "Wood", WoodWanted));
+				Choice wood = Spared(village, Possible(book, holdings, QuestKind.ChopTrees, "Wood", woodShort));
 				if (wood != null)
 				{
 					return(wood);
@@ -792,7 +791,7 @@ namespace VikingVillages
 			}
 			if (VillageLighting.WantsResin(village))
 			{
-				Choice resin = ResinChoice(village, book, holdings, woodLow);
+				Choice resin = ResinChoice(village, book, holdings, woodShort);
 				if (resin != null)
 				{
 					return(resin);
@@ -1897,7 +1896,7 @@ namespace VikingVillages
 			if (book != null)
 			{
 				VillageHoldings holdings = VillageLife.HoldingsOf(village);
-				lines.Add("Food: " + (VillageLife.FoodLow(village) ? "low" : "enough") + (VillageLife.FoodGone(village) ? ", none found around it lately" : ", found around it lately") + " - wood in the chests: " + VillageLife.ChestWoodOf(village) + (VillageLife.OutOfWood(village) ? ", out of wood" : "") + " - stone in the chests: " + VillageLife.ChestStoneOf(village) + (VillageLife.OutOfStone(village) ? ", out of stone" : ""));
+				lines.Add("Food: " + (VillageLife.FoodLow(village) ? "low" : "enough") + (VillageLife.FoodGone(village) ? ", none found around it lately" : ", found around it lately") + " - wood in the chests: " + VillageLife.ChestWoodOf(village) + " of " + VillageLife.WoodGoal +" - stone in the chests: " + VillageLife.ChestStoneOf(village) + (VillageLife.OutOfStone(village) ? ", out of stone" : ""));
 				lines.Add("Treasure worth " + TreasureValue(holdings) + " coins, " + holdings.Count(ResourceBook.Coins) + " coins - sells at " + SellAt + " - biome " + holdings.Biome + ", stations: " + string.Join(", ", new List<string>(holdings.Stations.Keys)));
 				lines.Add("Trapped: " + (IsTrapped(village) ? "yes, leaving from " + ExitOf(village).Spot.ToString("F0") : "no"));
 				List<string> roads = new List<string>();

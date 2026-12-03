@@ -65,16 +65,6 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether the viking has a bow and fewer arrows than it can do without (see QuiverCritical)
-		/// </summary>
-		/// <returns>True when it has</returns>
-		private bool CriticalArrows()
-		{
-			string ammoType = BowAmmo();
-			return(ammoType != null && OwnArrows(ammoType, out float _) < QuiverCritical);
-		}
-
-		/// <summary>
 		/// Works out the best arrows the viking can craft for its bow - the ones that deal the most damage of those the
 		/// game has a recipe for that the village has a station of the recipe's level for, and whose ingredients other
 		/// than wood the viking carries for crafting or the village's chests hold, since wood can always be gathered.
