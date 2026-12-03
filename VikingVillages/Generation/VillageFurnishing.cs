@@ -18,7 +18,9 @@ namespace VikingVillages
 	/// the lane straight in from it (see InDoorLane), or taken by a piece placed. A piece is only placed where every
 	/// piece can still be reached from the lane in from a door across free cells with room for a viking to stand on
 	/// (see FloorGrid.RoomToStand), so every way through is three cells wide,
-	/// and while at least FreeShareMin of the floor that was free stays free, so a small house gets fewer pieces.
+	/// and while at least FreeShareMin of the floor that was free stays free, so a small house gets fewer pieces. Nor
+	/// is a piece placed where it stands too tall across the view from just inside a door to a bed or chest standing
+	/// in the house (see Layout.FindSightLines), which would leave it in no room the vikings see.
 	/// Pieces against a wall stand with their back to it, facing into the house - pushed back to meet the wall when it
 	/// stands past the grid's edge - and stools face their table. Each
 	/// piece's size comes from its own colliders, so which way a model faces doesn't matter to the layout. Every piece is
@@ -201,6 +203,12 @@ namespace VikingVillages
 		/// </summary>
 		internal const float DoorLaneHalfWidth = 0.75f;
 		internal const float DoorLaneDepth = VikingDoors.StepOut + 0.75f;
+
+		/// <summary>
+		/// How far out from a chest's middle, on each of its four sides, a viking may stand to use it, in meters - the
+		/// spots kept in sight of the doors along with the chest itself (see Layout.FindSightLines)
+		/// </summary>
+		private const float ChestStandOut = 0.9f;
 
 		/// <summary>
 		/// The least share of a house's free floor that stays free
@@ -1831,6 +1839,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// A level line from the point just inside a door to a bed or chest standing in the house, or to a spot to stand
+		/// at to use a chest, both on the floor - looked across at each of VikingDoors.SightHeights above it
+		/// </summary>
+		private struct SightLine
+		{
+			public Vector3 From;
+			public Vector3 To;
+		}
+
+		/// <summary>
 		/// A house's floor as a grid of cells lined up with its walls, and the pieces laid out on it
 		/// </summary>
 		private class Layout
@@ -1859,6 +1877,20 @@ namespace VikingVillages
 			/// </summary>
 			private readonly List<Vector3> doors = new List<Vector3>();
 			private readonly List<Vector3> doorFacings = new List<Vector3>();
+
+			/// <summary>
+			/// The house's doors themselves, in the same order, whose own pieces don't block the view from just inside
+			/// them
+			/// </summary>
+			private readonly List<Door> doorPieces = new List<Door>();
+
+			/// <summary>
+			/// The lines from just inside the doors to the beds and chests standing in the house, and to the spots to stand
+			/// at to use the chests, that were in sight before anything was laid out (see FindSightLines) - so nothing laid
+			/// out takes them out of the room the vikings find them in, which would send a viking walking there around
+			/// the outside of the house rather than in through its door (see VikingDoors.InRoom)
+			/// </summary>
+			private readonly List<SightLine> sightLines = new List<SightLine>();
 
 			/// <summary>
 			/// Where the doors stand whose way in starts from the cells within DoorEntry of them, their lane having no room
@@ -1909,16 +1941,18 @@ namespace VikingVillages
 			/// <summary>
 			/// The spots tried for the last piece placed against a wall or near a point, and why each that didn't fit
 			/// didn't - its cells something stands on or with no floor, kept clear by a door or in front of a station,
-			/// or taken by a piece laid out, something already standing in its way, the house left too hard to get
-			/// around, or out of reach of the point once pushed back against the wall or slid along it - and for a piece
-			/// placed near a point, how many spots with free cells were out of its reach, and how many cells the piece
-			/// takes along the wall and out from it, for the log (see DescribeMisses)
+			/// or taken by a piece laid out, something already standing in its way, standing between a door and a bed or
+			/// chest (see CutsSight), the house left too hard to get around, or out of reach of the point once pushed
+			/// back against the wall or slid along it - and for a piece placed near a point, how many spots with free
+			/// cells were out of its reach, and how many cells the piece takes along the wall and out from it, for the
+			/// log (see DescribeMisses)
 			/// </summary>
 			private int missTried;
 			private int missStanding;
 			private int missKeptClear;
 			private int missTaken;
 			private int missBlocked;
+			private int missSight;
 			private int missCramped;
 			private int missPushedFar;
 			private int missFar;
@@ -1938,7 +1972,7 @@ namespace VikingVillages
 				{
 					return(floor + ": the piece's size couldn't be measured");
 				}
-				string tried = floor + ": " + missTried + " spots tried for a piece " + missWidth + "x" + missDepth + " cells along the wall and out from it - " + missStanding + " on cells something stands on or with no floor, " + missKeptClear + " on cells kept clear by a door or in front of a station, " + missTaken + " on cells taken by pieces laid out, " + missBlocked + " with something already standing in the way, " + missCramped + " leaving the house too hard to get around";
+				string tried = floor + ": " + missTried + " spots tried for a piece " + missWidth + "x" + missDepth + " cells along the wall and out from it - " + missStanding + " on cells something stands on or with no floor, " + missKeptClear + " on cells kept clear by a door or in front of a station, " + missTaken + " on cells taken by pieces laid out, " + missBlocked + " with something already standing in the way, " + missSight + " standing between a door and a bed or chest, " + missCramped + " leaving the house too hard to get around";
 				if (!missNear)
 				{
 					return(tried);
@@ -1956,6 +1990,7 @@ namespace VikingVillages
 				missKeptClear = 0;
 				missTaken = 0;
 				missBlocked = 0;
+				missSight = 0;
 				missCramped = 0;
 				missPushedFar = 0;
 				missFar = 0;
@@ -2009,6 +2044,7 @@ namespace VikingVillages
 					return(null);
 				}
 				layout.MarkCells();
+				layout.FindSightLines();
 				return((layout.grid.FreeAtStart > 0) ? layout : null);
 			}
 
@@ -2026,8 +2062,87 @@ namespace VikingVillages
 						Vector3 facing = door.transform.forward;
 						facing.y = 0f;
 						doorFacings.Add(facing.normalized);
+						doorPieces.Add(door);
 					}
 				}
+			}
+
+			/// <summary>
+			/// Notes the lines from just inside each door (see DoorInside) to the beds and chests standing in the house -
+			/// on its grid or not - and to the spots ChestStandOut out on each side of each chest, that are in sight now
+			/// the way VikingDoors sees a room (see VikingDoors.InSight), so nothing laid out stands across them (see
+			/// CutsSight). A tall piece laid out between a door and a bed would leave the bed in no room, and a viking
+			/// heading for it would walk around the outside of the house to it rather than in through the door
+			/// </summary>
+			private void FindSightLines()
+			{
+				List<Vector3> targets = new List<Vector3>();
+				HashSet<Component> seen = new HashSet<Component>();
+				foreach (Collider collider in Physics.OverlapSphere(House.Center, House.HalfSize + 2f, solidMask, QueryTriggerInteraction.Ignore))
+				{
+					Bed bed = collider.GetComponentInParent<Bed>();
+					if (bed != null && seen.Add(bed))
+					{
+						targets.Add(bed.transform.position);
+					}
+					Container chest = collider.GetComponentInParent<Container>();
+					if (chest != null && seen.Add(chest))
+					{
+						Vector3 at = chest.transform.position;
+						Vector3 ahead = chest.transform.forward;
+						ahead.y = 0f;
+						ahead = ((ahead.sqrMagnitude > 0.01f) ? ahead.normalized : Vector3.forward);
+						Vector3 aside = Vector3.Cross(Vector3.up, ahead);
+						targets.Add(at);
+						targets.Add(at + ahead * ChestStandOut);
+						targets.Add(at - ahead * ChestStandOut);
+						targets.Add(at + aside * ChestStandOut);
+						targets.Add(at - aside * ChestStandOut);
+					}
+				}
+				for (int i = 0; i < doors.Count; i++)
+				{
+					Vector3 inside = DoorInside(doors[i], doorFacings[i], origin);
+					foreach (Vector3 target in targets)
+					{
+						if (Utils.DistanceXZ(inside, target) > 0.3f && VikingDoors.InSight(inside, target, doorPieces[i]))
+						{
+							sightLines.Add(new SightLine { From = inside, To = target });
+						}
+					}
+				}
+			}
+
+			/// <summary>
+			/// Checks whether a piece's box stands across one of the lines from a door to a bed or chest (see
+			/// FindSightLines) at every one of VikingDoors.SightHeights, so the bed or chest would be out of sight of the
+			/// door with the piece there - a piece lower than the highest of them, like a chest or table, is looked over
+			/// </summary>
+			/// <param name="center">The box's middle</param>
+			/// <param name="half">Half the box's size</param>
+			/// <param name="rotation">Which way it faces</param>
+			/// <returns>True when it does</returns>
+			private bool CutsSight(Vector3 center, Vector3 half, Quaternion rotation)
+			{
+				Vector3 boxRight = rotation * Vector3.right;
+				Vector3 boxForward = rotation * Vector3.forward;
+				foreach (SightLine line in sightLines)
+				{
+					bool cut = true;
+					foreach (float height in VikingDoors.SightHeights)
+					{
+						if (!CrossesBox(line.From + Vector3.up * height, line.To + Vector3.up * height, center, half, boxRight, boxForward))
+						{
+							cut = false;
+							break;
+						}
+					}
+					if (cut)
+					{
+						return(true);
+					}
+				}
+				return(false);
 			}
 
 			/// <summary>
@@ -2298,9 +2413,10 @@ namespace VikingVillages
 			/// Describes the house's floor for the log once it's laid out - which way the grid lies, how many of the cells
 			/// left free are reached from the way in (see FloorGrid.Reach), the pieces laid out and the beds and chests
 			/// already standing, each with whether it can still be walked up to (see
-			/// FloorGrid.Reachable), what blocked its cells when it was measured (see DescribeBlocked), and the grid drawn
-			/// a row a line (see FloorGrid.Draw), with each piece laid out marked by its number, a bed already standing by
-			/// "B" and a chest by "C"
+			/// FloorGrid.Reachable), what blocked its cells when it was measured (see DescribeBlocked), how many lines of
+			/// sight from its doors are kept clear (see FindSightLines), and the grid drawn a row a line (see
+			/// FloorGrid.Draw), with each piece laid out marked by its number, a bed already standing by "B" and a chest
+			/// by "C"
 			/// </summary>
 			/// <returns>The description, its grid on the lines after the first</returns>
 			public string DescribeGrid()
@@ -2328,7 +2444,7 @@ namespace VikingVillages
 					}
 					pieces.Add(standing.Mark + " " + standing.Name + " at " + standing.Position.ToString("F1") + ", already standing" + (grid.Reachable(standing.Cells, reached) ? "" : ", out of reach"));
 				}
-				string head = "the house at " + House.Center.ToString("F0") + ", " + grid.Columns + "x" + grid.Rows + " cells of " + Cell.ToString("F1") + "m around its floor's middle at " + origin.ToString("F1") + ", drawn with " + facing.eulerAngles.y.ToString("F0") + " degrees from north up, " + reachedFree + " of the " + grid.CountFree() + " cells left free reached from the way in (" + grid.FreeAtStart + " were free before anything was laid out), blocked cells " + DescribeBlocked(grid.CountFloorless(), standingCells) + DescribeEnteredNear() + " - " + ((pieces.Count > 0) ? string.Join(", ", pieces) : "no pieces");
+				string head = "the house at " + House.Center.ToString("F0") + ", " + grid.Columns + "x" + grid.Rows + " cells of " + Cell.ToString("F1") + "m around its floor's middle at " + origin.ToString("F1") + ", drawn with " + facing.eulerAngles.y.ToString("F0") + " degrees from north up, " + reachedFree + " of the " + grid.CountFree() + " cells left free reached from the way in (" + grid.FreeAtStart + " were free before anything was laid out), blocked cells " + DescribeBlocked(grid.CountFloorless(), standingCells) + DescribeEnteredNear() + ", " + sightLines.Count + " lines of sight from its doors to the beds and chests in it kept clear - " + ((pieces.Count > 0) ? string.Join(", ", pieces) : "no pieces");
 				return(head + "\n" + string.Join("\n", grid.Draw(reached, marks)));
 			}
 
@@ -2960,8 +3076,9 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Takes cells for a piece when they're all free, nothing already there is in its way, and the house stays
-			/// easy to get around - every piece reachable from a door and at least FreeShareMin of its floor free
+			/// Takes cells for a piece when they're all free, nothing already there is in its way, it doesn't stand
+			/// between a door and a bed or chest (see CutsSight), and the house stays easy to get around - every piece
+			/// reachable from a door and at least FreeShareMin of its floor free
 			/// </summary>
 			/// <param name="prefabName">The piece</param>
 			/// <param name="size">Its size</param>
@@ -2982,6 +3099,11 @@ namespace VikingVillages
 				if (Physics.CheckBox(boxCenter, half, rotation, pieceMask, QueryTriggerInteraction.Ignore))
 				{
 					missBlocked++;
+					return(false);
+				}
+				if (CutsSight(boxCenter, half, rotation))
+				{
+					missSight++;
 					return(false);
 				}
 				grid.Take(taken);
@@ -3149,6 +3271,69 @@ namespace VikingVillages
 			float depth = Vector3.Dot(offset, inward);
 			float lateral = Vector3.Dot(offset, Vector3.Cross(Vector3.up, inward));
 			return(depth >= 0f && depth <= DoorLaneDepth && Mathf.Abs(lateral) <= DoorLaneHalfWidth);
+		}
+
+		/// <summary>
+		/// Works out the point just inside a door that the vikings look across a room from and step through the doorway
+		/// from - VikingDoors.StepOut in from the door's middle on the house's side, on the floor (see
+		/// DoorGeometry.SidePoint)
+		/// </summary>
+		/// <param name="door">Where the door's middle stands</param>
+		/// <param name="facing">Which way the door faces as it's shut, level and of length 1, either way through it</param>
+		/// <param name="middle">The house's middle on its floor, which tells which side of the door is in the house and
+		/// gives the floor's height</param>
+		/// <returns>The point</returns>
+		internal static Vector3 DoorInside(Vector3 door, Vector3 facing, Vector3 middle)
+		{
+			Vector3 inward = new Vector3(facing.x, 0f, facing.z);
+			if (Vector3.Dot(new Vector3(middle.x - door.x, 0f, middle.z - door.z), inward) < 0f)
+			{
+				inward = -inward;
+			}
+			return(new Vector3(door.x, middle.y, door.z) + inward * VikingDoors.StepOut);
+		}
+
+		/// <summary>
+		/// Checks whether a line between two points passes through a box turned about its middle, measured along each
+		/// of the box's axes in turn
+		/// </summary>
+		/// <param name="from">The start of the line</param>
+		/// <param name="to">The end of the line</param>
+		/// <param name="center">The box's middle</param>
+		/// <param name="half">Half the box's size along its right, up and forward axes</param>
+		/// <param name="right">The box's right axis, of length 1</param>
+		/// <param name="forward">The box's forward axis, of length 1, at right angles to its right</param>
+		/// <returns>True when it does</returns>
+		internal static bool CrossesBox(Vector3 from, Vector3 to, Vector3 center, Vector3 half, Vector3 right, Vector3 forward)
+		{
+			Vector3[] axes = { right, Vector3.Cross(forward, right), forward };
+			float[] extents = { half.x, half.y, half.z };
+			Vector3 start = from - center;
+			Vector3 line = to - from;
+			float enter = 0f;
+			float leave = 1f;
+			for (int i = 0; i < 3; i++)
+			{
+				float offset = Vector3.Dot(start, axes[i]);
+				float along = Vector3.Dot(line, axes[i]);
+				if (Mathf.Abs(along) < 0.0001f)
+				{
+					if (Mathf.Abs(offset) > extents[i])
+					{
+						return(false);
+					}
+					continue;
+				}
+				float near = (-extents[i] - offset) / along;
+				float far = (extents[i] - offset) / along;
+				enter = Mathf.Max(enter, Mathf.Min(near, far));
+				leave = Mathf.Min(leave, Mathf.Max(near, far));
+				if (enter > leave)
+				{
+					return(false);
+				}
+			}
+			return(true);
 		}
 
 		/// <summary>

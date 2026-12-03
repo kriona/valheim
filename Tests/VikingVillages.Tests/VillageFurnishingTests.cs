@@ -862,6 +862,53 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the point just inside a door lies StepOut from it on the house's side, on the house's floor,
+		/// whichever way the door faces
+		/// </summary>
+		[Fact]
+		public void DoorInsideIsStepOutTowardTheHouse()
+		{
+			Vector3 door = new Vector3(4f, 0.9f, 0f);
+			Vector3 middle = new Vector3(0f, 0.2f, 0f);
+			Vector3 inside = new Vector3(4f - VikingDoors.StepOut, 0.2f, 0f);
+			Assert.True(Vector3.Distance(VillageFurnishing.DoorInside(door, Vector3.right, middle), inside) < 0.001f);
+			Assert.True(Vector3.Distance(VillageFurnishing.DoorInside(door, Vector3.left, middle), inside) < 0.001f);
+		}
+
+		/// <summary>
+		/// Checks that a level line through a box crosses it, and one passing beside it, over it or stopping short of it
+		/// doesn't
+		/// </summary>
+		[Fact]
+		public void LineCrossesBoxOnlyThroughIt()
+		{
+			Vector3 center = new Vector3(0f, 1f, 0f);
+			Vector3 half = new Vector3(1f, 1f, 0.25f);
+			Assert.True(VillageFurnishing.CrossesBox(new Vector3(0f, 1.6f, -3f), new Vector3(0f, 1.6f, 3f), center, half, Vector3.right, Vector3.forward));
+			Assert.False(VillageFurnishing.CrossesBox(new Vector3(1.5f, 1.6f, -3f), new Vector3(1.5f, 1.6f, 3f), center, half, Vector3.right, Vector3.forward));
+			Assert.False(VillageFurnishing.CrossesBox(new Vector3(0f, 2.2f, -3f), new Vector3(0f, 2.2f, 3f), center, half, Vector3.right, Vector3.forward));
+			Assert.False(VillageFurnishing.CrossesBox(new Vector3(0f, 1.6f, -3f), new Vector3(0f, 1.6f, -0.5f), center, half, Vector3.right, Vector3.forward));
+		}
+
+		/// <summary>
+		/// Checks a box turned 23 degrees, like the tanning rack laid out in the Mountain village Setrathwaite's house at
+		/// (2026, 205, 2460) across the view from its door to a bed - a line through its middle crosses it, and so does
+		/// one through it just inside its end, but one just past its end doesn't
+		/// </summary>
+		[Fact]
+		public void LineCrossesTurnedBox()
+		{
+			Vector3 right = Normal(113f);
+			Vector3 forward = Normal(23f);
+			Vector3 half = new Vector3(1f, 1f, 0.25f);
+			Assert.True(VillageFurnishing.CrossesBox(new Vector3(-3f, 1f, 0f) + forward * 0.1f, new Vector3(3f, 1f, 0f) + forward * 0.1f, Vector3.up, half, right, forward));
+			Vector3 inside = right * 0.9f + Vector3.up;
+			Assert.True(VillageFurnishing.CrossesBox(inside - forward * 3f, inside + forward * 3f, Vector3.up, half, right, forward));
+			Vector3 past = right * 1.1f + Vector3.up;
+			Assert.False(VillageFurnishing.CrossesBox(past - forward * 3f, past + forward * 3f, Vector3.up, half, right, forward));
+		}
+
+		/// <summary>
 		/// Makes the floor of a house 15 cells across and 12 deep, its first and last rows a wall, with a door facing
 		/// out of its right side at the middle - laid out the way the Plains village Frostfjord's house at (2886, 50, 1105)
 		/// was - with the door's lane kept clear and noted as where the way in starts

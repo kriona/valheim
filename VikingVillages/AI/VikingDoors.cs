@@ -121,7 +121,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The heights above the floor a room is looked across at, in meters - over a table, and over most else
 		/// </summary>
-		private static readonly float[] SightHeights = { 1.0f, 1.6f };
+		internal static readonly float[] SightHeights = { 1.0f, 1.6f };
 
 		/// <summary>
 		/// The heights above the floor a pen inside its gate is looked across at, in meters - low, in the middle and high
@@ -1428,7 +1428,7 @@ namespace VikingVillages
 		/// <param name="to">The other</param>
 		/// <param name="door">The door whose pieces don't block the view, or null</param>
 		/// <returns>True when nothing blocks the view at some height</returns>
-		private static bool InSight(Vector3 from, Vector3 to, Door door)
+		internal static bool InSight(Vector3 from, Vector3 to, Door door)
 		{
 			foreach (float height in SightHeights)
 			{
