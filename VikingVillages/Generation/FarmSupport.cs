@@ -445,23 +445,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				Vector3 center;
-				Vector3 size;
-				Quaternion rotation;
-				BoxCollider box = collider as BoxCollider;
-				if (box != null)
-				{
-					Vector3 scale = box.transform.lossyScale;
-					center = box.transform.position + box.transform.TransformVector(box.center);
-					size = new Vector3(scale.x * box.size.x, scale.y * box.size.y, scale.z * box.size.z);
-					rotation = box.transform.rotation;
-				}
-				else
-				{
-					center = collider.bounds.center;
-					size = collider.bounds.size;
-					rotation = Quaternion.identity;
-				}
+				Shape(collider, out Vector3 center, out Vector3 size, out Quaternion rotation);
 				Vector3 half = (size + Vector3.one * GameReach * 2f) * 0.5f;
 				foreach (Collider hit in Physics.OverlapBox(center, half, rotation, solidMask, QueryTriggerInteraction.Ignore))
 				{
@@ -476,6 +460,48 @@ namespace VikingVillages
 				}
 			}
 			return(false);
+		}
+
+		/// <summary>
+		/// Finds the box a collider takes up in the world - a box collider's own, turned with it, and any other's bounds
+		/// </summary>
+		/// <param name="collider">The collider</param>
+		/// <param name="center">Given the box's middle</param>
+		/// <param name="size">Given its size along each of its sides</param>
+		/// <param name="rotation">Given which way it's turned</param>
+		private static void Shape(Collider collider, out Vector3 center, out Vector3 size, out Quaternion rotation)
+		{
+			BoxCollider box = collider as BoxCollider;
+			if (box != null)
+			{
+				Vector3 scale = box.transform.lossyScale;
+				center = box.transform.position + box.transform.TransformVector(box.center);
+				size = new Vector3(scale.x * box.size.x, scale.y * box.size.y, scale.z * box.size.z);
+				rotation = box.transform.rotation;
+				return;
+			}
+			center = collider.bounds.center;
+			size = collider.bounds.size;
+			rotation = Quaternion.identity;
+		}
+
+		/// <summary>
+		/// Finds the four corners of a box's bottom, turned with it
+		/// </summary>
+		/// <param name="center">The box's middle</param>
+		/// <param name="size">Its size along each of its sides</param>
+		/// <param name="rotation">Which way it's turned</param>
+		/// <returns>The corners</returns>
+		internal static Vector3[] BottomCorners(Vector3 center, Vector3 size, Quaternion rotation)
+		{
+			Vector3 half = size * 0.5f;
+			return(new[]
+			{
+				center + rotation * new Vector3(-half.x, -half.y, -half.z),
+				center + rotation * new Vector3(-half.x, -half.y, half.z),
+				center + rotation * new Vector3(half.x, -half.y, -half.z),
+				center + rotation * new Vector3(half.x, -half.y, half.z)
+			});
 		}
 
 		/// <summary>
@@ -564,7 +590,7 @@ namespace VikingVillages
 			{
 				return(true);
 			}
-			drop = DropOnto(bounds.min.y, GroundUnder(bounds));
+			drop = DropOnto(bounds.min.y, GroundUnder(piece, bounds));
 			if (!Lower(piece, bounds))
 			{
 				return(false);
@@ -574,16 +600,27 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the highest ground under a piece - at its middle and its four corners
+		/// Finds the highest ground under a piece - at its middle and the corners of each of its solid colliders' bottoms,
+		/// turned with the piece (see Shape), so a turned fence section is settled against the ground it stands over, not
+		/// what lies under the corners of the square around it
 		/// </summary>
+		/// <param name="piece">The piece</param>
 		/// <param name="bounds">The space it takes</param>
 		/// <returns>How high the ground is</returns>
-		private static float GroundUnder(Bounds bounds)
+		private static float GroundUnder(WearNTear piece, Bounds bounds)
 		{
-			float ground = float.MinValue;
-			foreach (Vector3 point in new[] { bounds.center, new Vector3(bounds.min.x, 0f, bounds.min.z), new Vector3(bounds.min.x, 0f, bounds.max.z), new Vector3(bounds.max.x, 0f, bounds.min.z), new Vector3(bounds.max.x, 0f, bounds.max.z) })
+			float ground = ZoneSystem.instance.GetGroundHeight(bounds.center);
+			foreach (Collider collider in piece.GetComponentsInChildren<Collider>())
 			{
-				ground = Mathf.Max(ground, ZoneSystem.instance.GetGroundHeight(point));
+				if (collider == null || collider.isTrigger || !collider.enabled)
+				{
+					continue;
+				}
+				Shape(collider, out Vector3 center, out Vector3 size, out Quaternion rotation);
+				foreach (Vector3 corner in BottomCorners(center, size, rotation))
+				{
+					ground = Mathf.Max(ground, ZoneSystem.instance.GetGroundHeight(corner));
+				}
 			}
 			return(ground);
 		}
@@ -597,7 +634,7 @@ namespace VikingVillages
 		/// <returns>False when it would have to go too far down, so it's taken away instead</returns>
 		internal static bool Lower(WearNTear piece, Bounds bounds)
 		{
-			float drop = DropOnto(bounds.min.y, GroundUnder(bounds));
+			float drop = DropOnto(bounds.min.y, GroundUnder(piece, bounds));
 			if (!Lowers(drop))
 			{
 				return(false);

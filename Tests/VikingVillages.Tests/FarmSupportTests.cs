@@ -1,8 +1,11 @@
+using UnityEngine;
+
 namespace VikingVillages.Tests
 {
 	/// <summary>
 	/// Tests which pieces are lowered onto the ground when they're left floating, how far, and when the ground is too
-	/// far down to lower one onto, and how many stone blocks a column under a piece takes
+	/// far down to lower one onto, where the corners its ground is found under lie, and how many stone blocks a column
+	/// under a piece takes
 	/// </summary>
 	public class FarmSupportTests
 	{
@@ -65,6 +68,63 @@ namespace VikingVillages.Tests
 			Assert.True(FarmSupport.Lowers(1.45f));
 			Assert.True(FarmSupport.Lowers(2f));
 			Assert.False(FarmSupport.Lowers(2.01f));
+		}
+
+		/// <summary>
+		/// Checks that a box's bottom corners are its own, turned with it - a fence section turned a quarter turn has its
+		/// length along the other side
+		/// </summary>
+		[Fact]
+		public void BottomCornersTurnWithTheBox()
+		{
+			Vector3 center = new Vector3(10f, 1f, 10f);
+			Vector3 size = new Vector3(2f, 1f, 0.2f);
+			AssertCorners(new[] { new Vector3(9f, 0.5f, 9.9f), new Vector3(9f, 0.5f, 10.1f), new Vector3(11f, 0.5f, 9.9f), new Vector3(11f, 0.5f, 10.1f) }, FarmSupport.BottomCorners(center, size, Quaternion.identity));
+			AssertCorners(new[] { new Vector3(9.9f, 0.5f, 11f), new Vector3(10.1f, 0.5f, 11f), new Vector3(9.9f, 0.5f, 9f), new Vector3(10.1f, 0.5f, 9f) }, FarmSupport.BottomCorners(center, size, Yaw(90f)));
+		}
+
+		/// <summary>
+		/// Checks that a 2 meter fence section turned 38 degrees, like the Black Forest pen's, has its corners no farther
+		/// from its middle than half its diagonal, where the corners of the square around it reach farther out
+		/// </summary>
+		[Fact]
+		public void TurnedCornersStayOnTheFence()
+		{
+			Vector3 center = new Vector3(0f, 0.5f, 0f);
+			Vector3 size = new Vector3(2f, 1f, 0.2f);
+			float reach = new Vector2(1f, 0.1f).magnitude + 0.001f;
+			foreach (Vector3 corner in FarmSupport.BottomCorners(center, size, Yaw(38f)))
+			{
+				Assert.True(new Vector2(corner.x, corner.z).magnitude <= reach, "corner at " + corner.x + ", " + corner.z);
+				Assert.Equal(0f, corner.y, 4);
+			}
+		}
+
+		/// <summary>
+		/// Makes a turn about the up axis without the engine, which tests can't call
+		/// </summary>
+		/// <param name="degrees">How far it turns, in degrees</param>
+		/// <returns>The turn</returns>
+		private static Quaternion Yaw(float degrees)
+		{
+			float half = degrees * Mathf.Deg2Rad * 0.5f;
+			return(new Quaternion(0f, Mathf.Sin(half), 0f, Mathf.Cos(half)));
+		}
+
+		/// <summary>
+		/// Checks that corners are where they're expected, in the same order, to the millimeter
+		/// </summary>
+		/// <param name="expected">The corners expected</param>
+		/// <param name="actual">The corners found</param>
+		private static void AssertCorners(Vector3[] expected, Vector3[] actual)
+		{
+			Assert.Equal(expected.Length, actual.Length);
+			for (int i = 0; i < expected.Length; i++)
+			{
+				Assert.Equal(expected[i].x, actual[i].x, 3);
+				Assert.Equal(expected[i].y, actual[i].y, 3);
+				Assert.Equal(expected[i].z, actual[i].z, 3);
+			}
 		}
 
 		/// <summary>
