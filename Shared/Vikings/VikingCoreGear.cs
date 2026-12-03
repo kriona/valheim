@@ -355,8 +355,9 @@ namespace Kriona.Vikings
 
 		/// <summary>
 		/// Checks whether the viking would take up a piece of gear it doesn't have yet, by the same rules as TakeUpGear -
-		/// armor for a slot it has nothing in or more armor than what it wears there, a shield that blocks better, a
-		/// utility item for an empty utility slot, the trinket it prefers when it doesn't wear it (see WantsTrinket), or a
+		/// armor for a slot it has nothing in or more armor than what it wears there, a shield that blocks better while
+		/// its best melee weapon leaves a hand free for it, a utility item for an empty utility slot, the trinket it
+		/// prefers when it doesn't wear it (see WantsTrinket), or a
 		/// weapon better than its best of the same kind. In a biome whose
 		/// weather freezes, armor that resists frost comes first while nothing else it wears does, whatever its armor. A
 		/// dverger circlet it would take up only when it has none, for its light. An NPC viking keeps to the clothes it
@@ -397,6 +398,10 @@ namespace Kriona.Vikings
 			}
 			if (type == ItemDrop.ItemData.ItemType.Shield)
 			{
+				if (FightsTwoHanded())
+				{
+					return(false);
+				}
 				return(!ShieldWorks() || item.GetBlockPower(0f) > shield.GetBlockPower(0f));
 			}
 			// A utility item that does something when worn, like a strength belt, goes in an empty utility slot - a viking
@@ -531,6 +536,17 @@ namespace Kriona.Vikings
 			}
 			armor = false;
 			return(null);
+		}
+
+		/// <summary>
+		/// Checks whether the best melee weapon the viking fights with takes both hands, which leaves no hand for a
+		/// shield
+		/// </summary>
+		/// <returns>True when it does</returns>
+		private bool FightsTwoHanded()
+		{
+			ItemDrop.ItemData melee = BestWeapon(true);
+			return(melee != null && melee.IsTwoHanded());
 		}
 
 		/// <summary>

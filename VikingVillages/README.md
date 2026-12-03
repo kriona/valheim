@@ -147,7 +147,6 @@ Viking Gear:
 
 - `HelmetChance` - percent chance that a PC Viking also wears their armor set's helmet - from the Mountains on, every one wears one (default `50`)
 - `CapeChance` - percent chance that a PC Viking also wears their armor set's cape - from the Mountains on, every one wears one (default `50`)
-- `ShieldChance` - percent chance that a PC Viking carries a shield, unless their weapon takes both hands (default `40`)
 
 Livestock:
 

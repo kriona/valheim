@@ -403,6 +403,33 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
+		/// The chance that a PC viking of a biome before the Plains starts with a shield beside a one-handed weapon -
+		/// from the Plains on every one has
+		/// </summary>
+		internal static readonly Dictionary<Heightmap.Biome, float> ShieldChances = new Dictionary<Heightmap.Biome, float>()
+		{
+			{ Heightmap.Biome.Meadows, 0.2f },
+			{ Heightmap.Biome.BlackForest, 0.4f },
+			{ Heightmap.Biome.Swamp, 0.6f },
+			{ Heightmap.Biome.Mountain, 0.8f }
+		};
+
+		/// <summary>
+		/// Checks whether a PC viking of a biome starts with a shield beside a one-handed weapon, by ShieldChances
+		/// </summary>
+		/// <param name="index">The index of its biome</param>
+		/// <param name="roll">A random number from 0 to 1</param>
+		/// <returns>True for a shield</returns>
+		internal static bool PCShield(int index, float roll)
+		{
+			if (index >= IndexOf(Heightmap.Biome.Plains))
+			{
+				return(true);
+			}
+			return(ShieldChances.TryGetValue(Get(index).Biome, out float chance) && roll < chance);
+		}
+
+		/// <summary>
 		/// The wisp light a PC viking of the Mistlands wears, which pushes back the mist around it
 		/// </summary>
 		public const string WispPrefab = "Demister";
@@ -446,8 +473,8 @@ namespace Kriona.Vikings
 		/// <param name="level">Its level, where 2 is one star</param>
 		/// <param name="data">Its data, given the slot of its weapon</param>
 		/// <param name="armed">True for a viking that always wears armor and wields a weapon, skipping ZombieArmorChance
-		/// and ZombieWeaponChance - its helmet and shield are still rolled, but for its helmet from the Mountains on
-		/// (see AlwaysHelmeted)</param>
+		/// and ZombieWeaponChance - its helmet is still rolled, but for from the Mountains on (see AlwaysHelmeted), and its
+		/// shield by its biome rather than ShieldChance (see PCShield)</param>
 		/// <param name="arms">The weapons it wields - any but Any always gives it one, skipping ZombieWeaponChance, and
 		/// a bow or crossbow comes with its arrows or bolts</param>
 		/// <param name="repaired">True for gear that's fully repaired, like a PC viking's, rather than worn down
@@ -544,7 +571,8 @@ namespace Kriona.Vikings
 			}
 			ItemDrop.ItemData handed = (sidearm ?? weapon);
 			bool freeHand = (handed == null || !handed.IsTwoHanded());
-			if (freeHand && Roll(VikingSettings.ShieldChance))
+			bool shielded = (armed ? PCShield(index, Random.value) : Roll(VikingSettings.ShieldChance));
+			if (freeHand && shielded)
 			{
 				List<string> shields = Gather(index, ownBiome, (BiomeGear gear) => gear.Shields, null);
 				Wear(inventory, MakeItem(shields[Random.Range(0, shields.Count)], quality, 1), worn);

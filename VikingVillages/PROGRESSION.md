@@ -27,7 +27,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - Melee weapons and fists hit as hard as yours
 - Knows Eikthyr's power
 - The village's archer carries a bow and a melee weapon, the rest one weapon of any kind
-- 50% a helmet, 50% a cape, 40% a shield
+- 50% a helmet, 50% a cape, 20% a shield
 - A torch - never a Dverger circlet
 - No strength belt, wider pockets or deeper pockets
 - No trinket - none is of the Meadows
@@ -55,7 +55,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - Melee weapons and fists hit as hard as yours
 - Knows every power up to Bonemass's
 - A fifth carry only a bow, a fifth only a melee weapon and the rest both - the village's archer has only the bow a quarter of the time
-- 50% a helmet, 50% a cape, 40% a shield
+- 50% a helmet, 50% a cape, 60% a shield
 - 30% a Dverger circlet in place of a torch
 - 40% a strength belt
 - 40% a trinket - the one they prefer of the Black Forest's and the Swamp's
@@ -68,7 +68,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - Has just eaten sausages, onion soup and wolf jerky, and carries 5-6 more of them
 - Melee weapons and fists hit as hard as yours
 - Knows every power up to Moder's
-- Always both a melee weapon and a bow, always their set's helmet and a cape that resists frost, and 40% a shield
+- Always both a melee weapon and a bow, always their set's helmet and a cape that resists frost, and 80% a shield
 - 50% a Dverger circlet in place of a torch
 - 60% a strength belt
 - 60% a trinket - the one they prefer of those up to the Mountains'
@@ -83,7 +83,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - Has just eaten cooked lox meat, bread and lox meat pie, and carries 5-6 more of them
 - Melee weapons and fists hit as hard as yours
 - Knows every power up to Yagluth's
-- Always both a melee weapon and a bow - the Mountains' Draugr Fang, since the Plains have none - always their set's helmet and a cape, and 40% a shield
+- Always both a melee weapon and a bow - the Mountains' Draugr Fang, since the Plains have none - always their set's helmet and a cape, and always a shield
 - 70% a Dverger circlet in place of a torch
 - 80% a strength belt
 - 80% a trinket - the one they prefer of those up to the Plains'
@@ -98,7 +98,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - Has just eaten cooked hare meat, cooked seeker meat and a meat platter, and carries 5-6 more of them
 - Melee weapons and fists hit as hard as yours
 - Knows every power up to the Queen's
-- Always both a melee weapon and a bow or crossbow, always their set's helmet and a cape, and 40% a shield
+- Always both a melee weapon and a bow or crossbow, always their set's helmet and a cape, and always a shield
 - Always a Dverger circlet, and a wisp light worn on their belt against the mist
 - Always a strength belt, carried in their pack, since the wisp light takes its slot - worn for a quest outside the Mistlands
 - Always a trinket - the one they prefer of those up to the Mistlands'
@@ -113,7 +113,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - Has just eaten cooked asksvin tail, cooked volture meat and fiery svinstew, and carries 5-6 more of them
 - Melee weapons and fists hit as hard as yours
 - Knows every power, up to Fader's
-- Always both a melee weapon and a bow or crossbow, always their set's helmet and a cape, and 40% a shield
+- Always both a melee weapon and a bow or crossbow, always their set's helmet and a cape, and always a shield
 - Always a Dverger circlet
 - Always a strength belt, worn
 - Always a trinket - the one they prefer of those up to the Ashlands'
@@ -128,7 +128,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - Has just eaten cooked moose meat, cooked seal blubber and smoked moose meat, and carries 5-6 more of them
 - Melee weapons and fists hit as hard as yours
 - Knows every power, as in the Ashlands - Kall Fimbulbringer, the Deep North's boss, has no power to give
-- Always both a melee weapon and a bow or crossbow, always their set's helmet and a cape that resists frost, and 40% a shield
+- Always both a melee weapon and a bow or crossbow, always their set's helmet and a cape that resists frost, and always a shield
 - Always a Dverger circlet
 - Always a strength belt, worn
 - Always a trinket - the one they prefer of them all
@@ -270,10 +270,13 @@ Every village starts with a Viking who carries a bow, and when none of its Vikin
 
 | Biome | Helmet | Cape | Shield |
 | --- | --- | --- | --- |
-| Meadows to the Swamp | 50% | 50% | 40% |
-| Mountains on | Always their set's | Always - their set's, or the biome's own: a wolf fur cape in the Mountains, a lox cape in the Plains, a feather cape in the Mistlands, an Asksvin cloak in the Ashlands and a moose hide cape in the Deep North | 40% |
+| Meadows | 50% | 50% | 20% |
+| Black Forest | 50% | 50% | 40% |
+| Swamp | 50% | 50% | 60% |
+| Mountains | Always their set's | Always - their set's, or the biome's own: a wolf fur cape | 80% |
+| Plains on | Always their set's | Always - their set's, or the biome's own: a lox cape in the Plains, a feather cape in the Mistlands, an Asksvin cloak in the Ashlands and a moose hide cape in the Deep North | Always |
 
-A shield is only rolled with a one-handed weapon. Every cape of the Mountains and the Deep North resists frost. An NPC Viking wears no helmet or shield, only their biome's hats and capes (see [Gear](#gear)).
+A shield is only given with a one-handed weapon - beside the melee weapon of a Viking who carries a bow too. Every cape of the Mountains and the Deep North resists frost. An NPC Viking wears no helmet or shield, only their biome's hats and capes (see [Gear](#gear)).
 
 ### Light
 

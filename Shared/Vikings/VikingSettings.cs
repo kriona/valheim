@@ -13,8 +13,8 @@ namespace Kriona.Vikings
 	internal static class VikingSettings
 	{
 		/// <summary>
-		/// Percent chances that a viking wearing armor also wears the set's helmet and cape, and that a viking carries a
-		/// shield beside a one-handed weapon
+		/// Percent chances that a viking wearing armor also wears the set's helmet and cape, and that a zombie viking
+		/// carries a shield beside a one-handed weapon - a PC viking's shield goes by its biome (see VikingGear.PCShield)
 		/// </summary>
 		public static ConfigEntry<int> HelmetChance;
 		public static ConfigEntry<int> CapeChance;

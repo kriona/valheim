@@ -329,6 +329,34 @@ namespace Kriona.Vikings.Tests
 		}
 
 		/// <summary>
+		/// Checks how many of 1000 evenly spaced rolls give a PC viking of each biome a shield
+		/// </summary>
+		/// <param name="biome">The biome</param>
+		/// <param name="shields">How many rolls should give a shield</param>
+		[Theory]
+		[InlineData(Heightmap.Biome.Meadows, 200)]
+		[InlineData(Heightmap.Biome.BlackForest, 400)]
+		[InlineData(Heightmap.Biome.Swamp, 600)]
+		[InlineData(Heightmap.Biome.Mountain, 800)]
+		[InlineData(Heightmap.Biome.Plains, 1000)]
+		[InlineData(Heightmap.Biome.Mistlands, 1000)]
+		[InlineData(Heightmap.Biome.AshLands, 1000)]
+		[InlineData(Heightmap.Biome.DeepNorth, 1000)]
+		public void ShieldChanceRisesByBiome(Heightmap.Biome biome, int shields)
+		{
+			int index = VikingGear.IndexOf(biome);
+			int count = 0;
+			for (int i = 0; i < 1000; i++)
+			{
+				if (VikingGear.PCShield(index, (i + 0.5f) / 1000f))
+				{
+					count++;
+				}
+			}
+			Assert.Equal(shields, count);
+		}
+
+		/// <summary>
 		/// Checks that only a PC viking of the Mistlands starts with a wisp light
 		/// </summary>
 		[Fact]

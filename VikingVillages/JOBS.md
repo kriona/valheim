@@ -482,7 +482,7 @@ Carrying more than they can, with something to spare, they lighten their load be
 A chest holding gear better than their own - never broken - they put on, carrying what it replaces to a chest:
 
 - Armor with more armor, or for an empty slot - and in freezing weather, a piece that resists frost when nothing they wear does
-- A shield that blocks more
+- A shield that blocks more - or any shield when they have none - unless their best melee weapon takes both hands
 - A weapon that does more damage than their best of its kind, melee or ranged
 - A utility item with a worn effect, for an empty utility slot
 - A Dverger circlet, when they have none
@@ -596,7 +596,7 @@ One Viking at a time:
 
 ### Craft Better Gear
 
-Every 15 seconds, while no other Viking is arming themselves, they look for the best weapon, shield and armor better than their own, and while they wear no trinket the one they prefer, that the village's stations, upgraded far enough, and chests can make, wood included. They craft the first of a melee weapon, a bow, a shield, chest, legs, head and shoulder armor, then the trinket, and put it on, carrying what it replaces to a chest. They don't go out for anything for it.
+Every 15 seconds, while no other Viking is arming themselves, they look for the best weapon, shield and armor better than their own, and while they wear no trinket the one they prefer, that the village's stations, upgraded far enough, and chests can make, wood included. They craft the first of a melee weapon, a bow, a shield, chest, legs, head and shoulder armor, then the trinket, and put it on, carrying what it replaces to a chest - never a shield while their best melee weapon takes both hands. They don't go out for anything for it.
 
 ### Upgrade Their Gear
 
