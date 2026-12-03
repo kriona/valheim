@@ -314,10 +314,12 @@ namespace VikingVillages
 		internal const float LaneClear = 0.6f;
 
 		/// <summary>
-		/// How far to the side of a doorway's middle a viking can start crossing straight through it from, in meters -
-		/// from farther it steps in front of the doorway first
+		/// How far to either side of its way through a doorway a viking can start crossing straight through it from, and
+		/// how much farther than that way from the doorway's middle, toward the doorway's edge, in meters - from farther it
+		/// steps in front of the doorway first (see DoorGeometry.LinedUp)
 		/// </summary>
-		private const float LineUpWidth = 0.4f;
+		internal const float LineUpWidth = 0.4f;
+		internal const float LineUpOuter = 0.15f;
 
 		/// <summary>
 		/// How long a viking can go without waiting at a door before its wait there starts over, in seconds
@@ -623,7 +625,7 @@ namespace VikingVillages
 					// From beside the doorway it steps in front of it first, so it walks through rather than into the wall
 					// beside it, and opens the door as it comes at it
 					DoorInfo crossing = GetInfo(state.CrossDoor);
-					if (!state.LinedUp && Mathf.Abs(DoorGeometry.Lateral(crossing, position) - state.CrossLane) > LineUpWidth && DoorGeometry.Along(crossing, -state.CrossSide, position) > 0f)
+					if (!state.LinedUp && !DoorGeometry.LinedUp(DoorGeometry.Lateral(crossing, position), state.CrossLane) && DoorGeometry.Along(crossing, -state.CrossSide, position) > 0f)
 					{
 						waypoint = DoorGeometry.LanePoint(crossing, -state.CrossSide, state.CrossLane);
 						direct = true;
@@ -2091,6 +2093,21 @@ namespace VikingVillages
 		{
 			// Going toward -fromSide, its right is -fromSide times the way Lateral counts up
 			return(-fromSide * VikingDoors.KeepRight);
+		}
+
+		/// <summary>
+		/// Checks whether a viking stands in line with its way through a doorway to walk straight through - within
+		/// LineUpWidth of it to either side, and no farther from the doorway's middle than LineUpWidth, or LineUpOuter
+		/// past its way when that's farther. Kept right, its way runs close enough to the doorway's edge that from wide of
+		/// it the viking would walk into the door frame at a slant, its middle clearing it while its body doesn't
+		/// </summary>
+		/// <param name="lateral">How far to the side of the doorway's middle it stands (see Lateral)</param>
+		/// <param name="lane">How far to the side of the doorway's middle its way through runs</param>
+		/// <returns>True when it is</returns>
+		internal static bool LinedUp(float lateral, float lane)
+		{
+			float widest = Mathf.Max(VikingDoors.LineUpWidth, Mathf.Abs(lane) + VikingDoors.LineUpOuter);
+			return(Mathf.Abs(lateral - lane) <= VikingDoors.LineUpWidth && Mathf.Abs(lateral) <= widest);
 		}
 
 		/// <summary>

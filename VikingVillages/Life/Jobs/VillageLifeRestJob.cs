@@ -227,11 +227,10 @@ namespace VikingVillages
 							spot = life.village.RallyPoint();
 							return(false);
 						}
-						if (!Inside())
-						{
-							PickFloorSpot();
-							return(false);
-						}
+						// Held up short of the bed, it can be in a doorway, which the house's bounds can take in - so it walks to a
+						// spot on the floor clear of the doors, and only sits where it stands when it can't get there either
+						PickFloorSpot();
+						return(false);
 					}
 					// One resting out by the fire, with no house standing, settles wherever it got to
 					if (bed == null && chair == null && hasHouse && !Inside())

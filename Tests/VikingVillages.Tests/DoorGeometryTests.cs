@@ -633,5 +633,33 @@ namespace VikingVillages.Tests
 			Assert.True(DoorGeometry.InLane(0f, northward));
 			Assert.True(DoorGeometry.InLane(0f, 0f));
 		}
+
+		/// <summary>
+		/// Checks that a viking keeping right starts straight through from its way or inside it, but steps in front of
+		/// the doorway first from wide of its way toward the doorway's edge - as one did 0.72m off the middle of a door kept
+		/// right at 0.45m, walking into the door frame at a slant three times over
+		/// </summary>
+		[Fact]
+		public void WideOfAKeptRightWayStepsInFront()
+		{
+			float lane = DoorGeometry.KeepRightLane(1);
+			Assert.True(DoorGeometry.LinedUp(lane, lane));
+			Assert.True(DoorGeometry.LinedUp(lane * 0.5f, lane));
+			Assert.True(DoorGeometry.LinedUp(lane * 1.2f, lane));
+			Assert.False(DoorGeometry.LinedUp(-0.72f, lane));
+			Assert.False(DoorGeometry.LinedUp(0.72f, DoorGeometry.KeepRightLane(-1)));
+		}
+
+		/// <summary>
+		/// Checks that through a doorway's middle a viking starts straight through from within LineUpWidth of it, to
+		/// either side
+		/// </summary>
+		[Fact]
+		public void ThroughTheMiddleLinesUpWithinTheWidth()
+		{
+			Assert.True(DoorGeometry.LinedUp(0.35f, 0f));
+			Assert.True(DoorGeometry.LinedUp(-0.35f, 0f));
+			Assert.False(DoorGeometry.LinedUp(0.5f, 0f));
+		}
 	}
 }
