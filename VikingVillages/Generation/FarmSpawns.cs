@@ -621,9 +621,13 @@ namespace VikingVillages
 			}
 			string name = (!string.IsNullOrEmpty(location.m_prefabName) ? location.m_prefabName : location.m_name);
 			List<VillagePaths.House> villageHouses = houses.Select((Farmhouse house) => house.ToHouse()).ToList();
-			foreach (Vector3 hive in hiveSpots)
+			// The wild beehives are taken out wherever the farm is, and only a biome bees live in gets beehives in their place
+			if (VillageHives.AllowedIn(VillageCooking.BiomeAt(position)))
 			{
-				PlaceHive(hive, houses, mode, ghosts);
+				foreach (Vector3 hive in hiveSpots)
+				{
+					PlaceHive(hive, houses, mode, ghosts);
+				}
 			}
 			// No vikings come as the farm is generated - only once its bonfire has been built, which needs everything
 			// around the farm loaded to find room for it (see VillageRespawn.Populated)

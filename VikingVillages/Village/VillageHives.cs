@@ -39,6 +39,17 @@ namespace VikingVillages
 		private static int roomMask;
 
 		/// <summary>
+		/// Checks whether a village of a biome keeps beehives - in the Meadows, the Black Forest and the Plains, the
+		/// biomes bees live in. A village of any other biome gets none as its farm is placed and never builds one
+		/// </summary>
+		/// <param name="biome">The village's biome, by VikingGear's order (see VillageCooking.VillageBiome)</param>
+		/// <returns>True when it does</returns>
+		internal static bool AllowedIn(int biome)
+		{
+			return(biome == ResourceBook.Meadows || biome == ResourceBook.BlackForest || biome == ResourceBook.Plains);
+		}
+
+		/// <summary>
 		/// Counts the beehives in a village, built by anyone
 		/// </summary>
 		/// <param name="village">The village</param>

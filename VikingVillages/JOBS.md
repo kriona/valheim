@@ -658,7 +658,7 @@ Every 20 seconds, one Viking at a time looks for the village's hungry hens. With
 
 ### Build a Beehive
 
-With fewer than 6 beehives in the village, a queen bee carried or in a chest, the wood for one, and no thunderstorm, one Viking at a time builds one: they take the queen, get 10 wood, and build it in the open, on flat ground in the village's core that its bees take to, off the paths, out of houses and pens and at least 5 meters from any other hive. The village repairs and rebuilds it like its other pieces.
+Only in a Meadows, Black Forest or Plains village, where bees live. With fewer than 6 beehives in the village, a queen bee carried or in a chest, the wood for one, and no thunderstorm, one Viking at a time builds one: they take the queen, get 10 wood, and build it in the open, on flat ground in the village's core that its bees take to, off the paths, out of houses and pens and at least 5 meters from any other hive. The village repairs and rebuilds it like its other pieces.
 
 ## Rolled Jobs
 

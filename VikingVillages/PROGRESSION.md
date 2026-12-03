@@ -412,6 +412,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Keeps boars in a roundpole pen, and deer in another while the `UntameableLivestock` setting is on
 - Wooden cooking stations, no cauldron and no cart
 - Lit with standing wood torches by its doors and along its paths, fueled with resin
+- Keeps beehives - one outside each farmhouse that had a wild hive, and up to 6 built with queen bees
 - A raft by the water
 - Never goes mining ore, and goes mining stone only with a pickaxe in the village, as it starts with none
 - Stranded with no axe and less wood than a stone axe takes, stocks its chests with the wood lying about, going foraging for it only when there's none - a village of any harder biome always forages for it
@@ -428,6 +429,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Wooden cooking stations, a cauldron with no extensions, and a cart
 - Keeps 4 pickaxes and an axe that cuts fine wood in storage
 - Lit with standing wood torches by its doors and along its paths, fueled with resin
+- Keeps beehives - one outside each farmhouse that had a wild hive, and up to 6 built with queen bees
 - A karve by the water
 - 10% chance a day of a traveling Viking
 
@@ -445,6 +447,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Its ground is raised out of the swamp water
 - Mines its stone in the Black Forest, as few boulders stand in the Swamp
 - Lit with standing wood torches by its doors and along its paths, fueled with resin
+- No beehives, as bees don't live in the Swamp
 - A karve by the water
 - 10% chance a day of a traveling Viking
 
@@ -460,6 +463,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Iron cooking stations, a cauldron with 2 extensions, and a cart
 - Keeps 4 pickaxes, an axe that cuts fine wood and a butcher knife
 - Lit with standing wood torches by its doors and along its paths, fueled with resin
+- No beehives, as bees don't live in the Mountains
 - A longship by the water
 - 10% chance a day of a traveling Viking
 
@@ -476,6 +480,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Keeps 4 pickaxes, an axe that cuts fine wood and a butcher knife
 - Its ground is raised out of any water it stands in
 - Lit with standing wood torches by its doors and along its paths, fueled with resin
+- Keeps beehives - one outside each farmhouse that had a wild hive, and up to 6 built with queen bees
 - A longship by the water
 - 10% chance a day of a traveling Viking
 
@@ -492,6 +497,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Keeps 4 pickaxes, an axe that cuts fine wood and a butcher knife
 - Chops Yggdrasil shoots for the Yggdrasil wood its goal needs, with a black metal axe or Jotun Bane
 - Lit with wisp torches and a wisp fountain against the mist
+- No beehives, as bees don't live in the Mistlands
 - A longship by the water
 - 10% chance a day of a wandering merchant (see [Events](#events))
 
@@ -509,6 +515,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Grausten bridges, its paths going around the lava and the boiling sea
 - Mines its stone in the Mistlands, as its own rocks break into grausten
 - Lit with standing iron torches by its doors and along its paths, fueled with resin
+- No beehives, as bees don't live in the Ashlands
 - A stone portal home to an easier village
 - A drakkar by the water
 - 10% chance a day of a wandering merchant (see [Events](#events))
@@ -526,6 +533,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Keeps 4 pickaxes, an axe that cuts fine wood and a butcher knife
 - Grausten bridges
 - Lit with standing iron torches by its doors and along its paths, fueled with resin
+- No beehives, as bees don't live in the Deep North
 - A stone portal home to an easier village
 - Its Vikings clear the heavy snow off its pieces and the deep snow off its ground
 - A drakkar by the water
@@ -630,6 +638,7 @@ A village keeps a pen for every animal of its own biome, and an easier biome's o
 | Standing iron torches by the doors and along the paths, fueled with resin | Ashlands, Deep North |
 | Barrels outside the houses, holding the wood, stone and resin, built back with barrel hoops from Haldor | Black Forest on |
 | A training circle with a training dummy, half the time | Black Forest on |
+| Beehives - one outside each farmhouse that had a wild hive, and up to 6 built with queen bees | Meadows, Black Forest, Plains |
 | Wisp torches and a wisp fountain | Mistlands |
 | A stone portal home to an easier village, which gets a wood portal back | Ashlands, Deep North - to a village of the Meadows to the Plains |
 | Clearing heavy and deep snow | Deep North - only the Deep North's own ground and the pieces on it get any |
