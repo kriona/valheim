@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
+using Kriona.Ground;
 using Kriona.Vikings;
 using UnityEngine;
 using UnityEngine.AI;
@@ -248,7 +249,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				float flames = VillageLife.AreaReach(fire, EffectArea.Type.Burning);
+				float flames = FireSafety.AreaReach(fire, EffectArea.Type.Burning);
 				float size = ((flames > 0f) ? flames : FlamesFallback) + FireMargin;
 				NavMeshBuildSource box = new NavMeshBuildSource();
 				box.shape = NavMeshBuildSourceShape.ModifierBox;

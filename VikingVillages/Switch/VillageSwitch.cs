@@ -1,3 +1,4 @@
+using Kriona.Ground;
 using Kriona.Shared;
 using Kriona.Talk;
 using UnityEngine;
@@ -108,6 +109,7 @@ namespace VikingVillages
 			VillageFireSound.ReleaseAll();
 			VillageLivestock.PutBackAll();
 			CrowdPassing.Clear();
+			FireDodge.Clear();
 			GhostPlayers.Forget();
 			TraderSpeech.RemoveFromLoaded();
 			PlayerPoses.RemoveFromLoaded();

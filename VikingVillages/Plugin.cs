@@ -1,5 +1,6 @@
 using BepInEx;
 using BepInEx.Configuration;
+using Kriona.Ground;
 using Kriona.Shared;
 using Kriona.Talk;
 using Kriona.Vikings;
@@ -55,6 +56,8 @@ namespace VikingVillages
 			VikingSkillBars.Enabled = Config.Bind(DisplaySection, VikingSkillBars.SettingName, true, "With Skill Progress installed and turned on, shows a bar with the skill's icon under the health bar of a Viking you know while they train a skill");
 			StampedLog.Debug = Config.Bind(DebugSection, StampedLog.SettingName, false, "Writes what the villages and Vikings are doing to the BepInEx console and LogOutput.log, for tracking down bugs - warnings and errors are written either way, and a test run (kri_vv_testlog) saves every line to its own file");
 			SpeechBubbles.NameOf = VikingSpeech.BubbleName;
+			NavmeshPoints.PassedUnderGround = NavmeshPoints.CountPassedUnderGround;
+			FlameEscape.Logged = FireDodge.Log;
 			watcher = new ConfigWatcher(Config, Logger, PluginName);
 			// Each player's keys, what they see and what their log gets are their own, so a server's don't replace them
 			ConfigSync.Init(Config, AltKey.SettingName, LockKey.SettingName, ChairStand.SettingName, VikingSkillBars.SettingName, StampedLog.SettingName);

@@ -63,6 +63,12 @@
 		<Compile Include="$(MSBuildThisFileDirectory)..\Shared\Talk\*.cs" Link="Shared\Talk\%(Filename)%(Extension)" />
 	</ItemGroup>
 
+	<!-- Keeping out of fires' flames and finding points on the navmesh, which Flight of the Valkyrie shares so its
+	valkyries keep out of the flames as the vikings do -->
+	<ItemGroup>
+		<Compile Include="$(MSBuildThisFileDirectory)..\Shared\Ground\*.cs" Link="Shared\Ground\%(Filename)%(Extension)" />
+	</ItemGroup>
+
 	<!-- The question asked of a player joining a server that requires the mod while they have it turned off -->
 	<ItemGroup>
 		<Compile Include="$(MSBuildThisFileDirectory)..\Shared\Join\*.cs" Link="Shared\Join\%(Filename)%(Extension)" />

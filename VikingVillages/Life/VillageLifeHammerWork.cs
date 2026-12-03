@@ -1,3 +1,4 @@
+using Kriona.Ground;
 using UnityEngine;
 
 namespace VikingVillages
@@ -29,57 +30,6 @@ namespace VikingVillages
 		{
 			bool bonfire = prefab.StartsWith("bonfire", System.StringComparison.OrdinalIgnoreCase);
 			return(bonfire ? Mathf.Lerp(BonfireRingMin, BonfireRingMax, along) : Mathf.Lerp(CampfireRingMin, CampfireRingMax, along));
-		}
-
-		/// <summary>
-		/// Measures how far a fire's effect areas of some types reach from it
-		/// </summary>
-		/// <param name="fire">The fire</param>
-		/// <param name="types">The types</param>
-		/// <returns>The farthest reach, in meters, or 0 when it has none</returns>
-		public static float AreaReach(Fireplace fire, EffectArea.Type types)
-		{
-			float reach = 0f;
-			foreach (EffectArea area in fire.GetComponentsInChildren<EffectArea>(true))
-			{
-				if ((area.m_type & types) == 0)
-				{
-					continue;
-				}
-				Vector3 offset = area.transform.position - fire.transform.position;
-				offset.y = 0f;
-				Vector3 scale = area.transform.lossyScale;
-				float size = 0f;
-				// Measured from the collider's own size rather than its bounds, which are empty while the area is switched
-				// off, as a fire's flames are while it's unlit
-				SphereCollider sphere = area.GetComponent<SphereCollider>();
-				CapsuleCollider capsule = area.GetComponent<CapsuleCollider>();
-				BoxCollider box = area.GetComponent<BoxCollider>();
-				if (sphere != null)
-				{
-					size = sphere.radius * Mathf.Max(scale.x, scale.z);
-				}
-				else if (capsule != null)
-				{
-					// A capsule standing up reaches its radius around, and one lying down half its height along it
-					float across = capsule.radius * Mathf.Max(scale.x, scale.z);
-					size = ((capsule.direction == 1) ? across : Mathf.Max(across, capsule.height / 2f * Mathf.Max(scale.x, scale.z)));
-				}
-				else if (box != null)
-				{
-					size = Mathf.Max(box.size.x * scale.x, box.size.z * scale.z) / 2f;
-				}
-				else
-				{
-					Collider collider = area.GetComponent<Collider>();
-					if (collider != null)
-					{
-						size = Mathf.Max(collider.bounds.extents.x, collider.bounds.extents.z);
-					}
-				}
-				reach = Mathf.Max(reach, offset.magnitude + size);
-			}
-			return(reach);
 		}
 
 		/// <summary>

@@ -1,4 +1,5 @@
 using HarmonyLib;
+using Kriona.Ground;
 using UnityEngine;
 
 namespace FlightOfTheValkyrie
@@ -133,7 +134,8 @@ namespace FlightOfTheValkyrie
 
 		/// <summary>
 		/// Takes a valkyrie up or brings her down on the client that owns her, skipping her AI's update while she comes
-		/// down
+		/// down - and on the ground, runs her out of a fire's flames she gets too near (see FlameEscape), skipping it
+		/// while she runs
 		/// </summary>
 		/// <param name="__instance">The AI</param>
 		/// <param name="__result">Whether the AI's update ran, set when it's skipped</param>
@@ -144,7 +146,7 @@ namespace FlightOfTheValkyrie
 			{
 				return(true);
 			}
-			if (flight.ThinkAI(__instance))
+			if (flight.ThinkAI(__instance) && !FlameEscape.Update(__instance, "valkyrie", null))
 			{
 				return(true);
 			}

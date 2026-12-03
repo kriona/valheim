@@ -110,6 +110,7 @@ She's somewhere between a mount and a monster - a whole creature with her own mi
 - Standing about, she stretches her wings wide every 20 to 45 seconds, spreading them out to her sides as she does gliding, beating them slowly and gently a moment and folding them again
 - She calls out now and then while she's idle - half the time every 20 seconds, half as often as the Fallen Valkyrie, and never at night, so she doesn't screech over a sleeping village
 - She never slides down a slope she stands on, ridden or not - standing still, she holds her footing on slopes up to about 72 degrees
+- She keeps out of fires' flames. Her paths bend around a lit fire to keep a meter clear of its flames, and when she gets within half a meter of flames anyway, she runs straight out until she's a meter clear. When something blocks the way out, she stops once she's past that half meter, or turns along the flames' edge to open ground when she isn't, and gives up on the flames for a few seconds when there's no way along it. Flying or ridden, she's left be
 
 ## Fighting
 

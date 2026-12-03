@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Ground;
 using UnityEngine;
 
 namespace VikingVillages
@@ -507,7 +508,7 @@ namespace VikingVillages
 			private bool FindSeat()
 			{
 				Vector3 middle = fire.transform.position;
-				float flames = AreaReach(fire, EffectArea.Type.Burning);
+				float flames = FireSafety.AreaReach(fire, EffectArea.Type.Burning);
 				List<Vector3> standing = life.GatherPlaces(fire, true);
 				Chair best = null;
 				ZNetView bestView = null;
@@ -586,7 +587,7 @@ namespace VikingVillages
 			/// <param name="max">The ring's outside</param>
 			public static void WarmRing(Fireplace fire, ref float min, ref float max)
 			{
-				WarmRingWithin(AreaReach(fire, EffectArea.Type.Heat), AreaReach(fire, EffectArea.Type.Burning), ref min, ref max);
+				WarmRingWithin(FireSafety.AreaReach(fire, EffectArea.Type.Heat), FireSafety.AreaReach(fire, EffectArea.Type.Burning), ref min, ref max);
 			}
 
 			/// <summary>

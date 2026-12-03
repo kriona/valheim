@@ -1,45 +1,57 @@
 using HarmonyLib;
+using Kriona.Ground;
 using Kriona.Vikings;
 using UnityEngine;
 
 namespace VikingVillages
 {
 	/// <summary>
-	/// Notes each fire as it wakes, so the PC vikings' paths bend around it (see FireSafety)
-	/// </summary>
-	[HarmonyPatch(typeof(Fireplace), nameof(Fireplace.Awake))]
-	public static class FireRegisterPatch
-	{
-		/// <summary>
-		/// Notes the fire
-		/// </summary>
-		/// <param name="__instance">The fire</param>
-		private static void Postfix(Fireplace __instance)
-		{
-			FireSafety.Register(__instance);
-		}
-	}
-
-	/// <summary>
-	/// Bends a PC viking's path around lit fires as the path is found, keeping it clear of their flames (see
-	/// FireSafety)
+	/// Bends a PC or NPC viking's path around lit fires as the path is found, keeping it clear of their flames (see
+	/// FireSafety) - and a dvergr's in a village (see FireDodge)
 	/// </summary>
 	[HarmonyPatch(typeof(BaseAI), nameof(BaseAI.FindPath))]
 	public static class VikingFirePathPatch
 	{
 		/// <summary>
-		/// Bends the path when one was just found for a PC viking
+		/// Bends the path when one was just found for a creature that keeps out of the flames
 		/// </summary>
 		/// <param name="__instance">The AI finding its way</param>
 		/// <param name="__result">Whether it found a path</param>
 		private static void Postfix(BaseAI __instance, bool __result)
 		{
 			// A path found earlier and handed back again was bent when it was found
-			if (!__result || __instance.m_lastFindPathTime != Time.time || __instance.m_character == null || !VikingCore.IsPlayerLikeViking(__instance.m_character))
+			if (!__result || __instance.m_lastFindPathTime != Time.time || __instance.m_character == null)
 			{
 				return;
 			}
-			FireSafety.BendPath(__instance.m_character, __instance.m_path);
+			if (VikingCore.IsPlayerLikeViking(__instance.m_character) || FireDodge.Avoids(__instance.m_character))
+			{
+				FireSafety.BendPath(__instance.m_character, __instance.m_path);
+			}
+		}
+	}
+
+	/// <summary>
+	/// Runs one of the game's dvergr in a village out of a fire's flames before its AI's update (see FireDodge) - a
+	/// dvergr viking runs out of them from its own AI (see DvergrVikingAI.TakeOver)
+	/// </summary>
+	[HarmonyPatch(typeof(MonsterAI), nameof(MonsterAI.UpdateAI))]
+	public static class FireDodgePatch
+	{
+		/// <summary>
+		/// Skips the AI's update while the creature runs out of the flames
+		/// </summary>
+		/// <param name="__instance">The AI</param>
+		/// <param name="__result">Whether the AI's update ran, set when it's skipped</param>
+		/// <returns>False to skip the AI's update</returns>
+		private static bool Prefix(MonsterAI __instance, ref bool __result)
+		{
+			if (__instance is VikingAI || !FireDodge.Update(__instance))
+			{
+				return(true);
+			}
+			__result = true;
+			return(false);
 		}
 	}
 }

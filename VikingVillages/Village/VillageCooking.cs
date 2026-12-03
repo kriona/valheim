@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Ground;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -463,7 +464,7 @@ namespace VikingVillages
 		{
 			Vector3 middle = fire.transform.position;
 			Bounds size = (VillageFurnishing.Footprint(CauldronPrefab, out Bounds measured) ? measured : new Bounds(Vector3.up * 0.5f, Vector3.one));
-			float flames = Mathf.Min(VillageLife.AreaReach(fire, EffectArea.Type.Burning), MaxOffset);
+			float flames = Mathf.Min(FireSafety.AreaReach(fire, EffectArea.Type.Burning), MaxOffset);
 			// Stepping in by OffsetStep can come up a hair short of the middle, so the last step lands on it
 			for (float step = flames; step > -OffsetStep / 2f; step -= OffsetStep)
 			{

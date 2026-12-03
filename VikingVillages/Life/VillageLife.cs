@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Ground;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -1328,11 +1329,12 @@ namespace VikingVillages
 
 		/// <summary>
 		/// How near a fire's flames the viking's body can get before it runs out, how far clear of them it runs before
-		/// it stops, in meters, and seconds between looks for flames while it isn't running from them
+		/// it stops, in meters, and seconds between looks for flames while it isn't running from them - the numbers every
+		/// creature that keeps out of the flames goes by (see FlameEscape)
 		/// </summary>
-		private const float FlameStep = 0.5f;
-		private const float FlameClear = 1f;
-		private const float FlameCheckInterval = 0.2f;
+		private const float FlameStep = FlameEscape.Step;
+		private const float FlameClear = FlameEscape.Clear;
+		private const float FlameCheckInterval = FlameEscape.CheckInterval;
 
 		/// <summary>
 		/// Whether the viking is running out of a fire's flames, and when it next looks for flames

@@ -1,3 +1,4 @@
+using Kriona.Ground;
 using UnityEngine;
 
 namespace VikingVillages
@@ -84,7 +85,7 @@ namespace VikingVillages
 					middle = fire.transform.position;
 					bool archer = (life.viking != null && life.viking.IsArcher());
 					bool freezing = VikingWeather.FreezingFor(life.humanoid);
-					float heat = (freezing ? AreaReach(fire, EffectArea.Type.Heat) : 0f);
+					float heat = (freezing ? FireSafety.AreaReach(fire, EffectArea.Type.Heat) : 0f);
 					GuardRing(FireRing(fire, 0f), FireRing(fire, 1f), archer, freezing, heat, out float inner, out float outer);
 					aroundFire = RingPost(inner, outer);
 					hasPost = aroundFire;

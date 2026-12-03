@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Ground;
 using UnityEngine;
 
 namespace VikingVillages
@@ -288,7 +289,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			return(VillageLife.AreaReach(fire, EffectArea.Type.Heat) > 0f);
+			return(FireSafety.AreaReach(fire, EffectArea.Type.Heat) > 0f);
 		}
 
 		/// <summary>

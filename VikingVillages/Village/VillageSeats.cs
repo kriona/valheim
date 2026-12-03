@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Ground;
 using UnityEngine;
 
 namespace VikingVillages
@@ -183,8 +184,8 @@ namespace VikingVillages
 			seat.y = 0f;
 			Quaternion turn = Quaternion.Inverse(Quaternion.LookRotation(facing.normalized));
 			Vector3 middle = fire.transform.position;
-			float warmth = VillageLife.AreaReach(fire, EffectArea.Type.Heat);
-			float flames = VillageLife.AreaReach(fire, EffectArea.Type.Burning);
+			float warmth = FireSafety.AreaReach(fire, EffectArea.Type.Heat);
+			float flames = FireSafety.AreaReach(fire, EffectArea.Type.Burning);
 			float halfLength = Mathf.Max(size.extents.x, size.extents.z);
 			float distance = SeatDistance(VillageLife.FireRing(fire, 0.5f), warmth, flames, halfLength);
 			float apart = halfLength * 2f + SeatGap;

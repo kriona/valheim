@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Ground;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -113,23 +114,23 @@ namespace VikingVillages
 
 		/// <summary>
 		/// How far a viking running out of flames has to move to count as getting anywhere, in meters, and how long it
-		/// goes without before it counts as blocked, in seconds
+		/// goes without before it counts as blocked, in seconds (see FlameEscape)
 		/// </summary>
-		private const float FlameStallMove = 0.25f;
-		private const float FlameStallTime = 1.5f;
+		private const float FlameStallMove = FlameEscape.StallMove;
+		private const float FlameStallTime = FlameEscape.StallTime;
 
 		/// <summary>
 		/// How far along a way out of the flames a blocked viking looks for open ground, and how far from there the
-		/// navmesh can be, in meters
+		/// navmesh can be, in meters (see FlameEscape)
 		/// </summary>
-		private const float FlameTurnStep = 1.5f;
-		private const float FlameTurnSnap = 0.5f;
+		private const float FlameTurnStep = FlameEscape.TurnStep;
+		private const float FlameTurnSnap = FlameEscape.TurnSnap;
 
 		/// <summary>
 		/// How long a viking that has no way out of the flames goes without looking for them again, in seconds, so its
-		/// job's own walk gets it out of where it's stuck
+		/// job's own walk gets it out of where it's stuck (see FlameEscape)
 		/// </summary>
-		private const float FlameRetry = 5f;
+		private const float FlameRetry = FlameEscape.Retry;
 
 		/// <summary>
 		/// The way a blocked viking runs out of the flames instead of straight out, or zero while it runs straight out,
