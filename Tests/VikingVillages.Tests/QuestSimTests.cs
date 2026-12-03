@@ -562,6 +562,27 @@ namespace VikingVillages.Tests
 			Assert.Equal(ResourceBook.BlackForest, QuestTargets.BiomeOf(QuestKind.ChopTrees, "RoundLog", ResourceBook.Swamp));
 			Assert.Equal(ResourceBook.Swamp, QuestTargets.BiomeOf(QuestKind.ChopTrees, "Wood", ResourceBook.Swamp));
 			Assert.Equal(ResourceBook.Mistlands, QuestTargets.BiomeOf(QuestKind.ChopTrees, "YggdrasilWood", ResourceBook.AshLands));
+			Assert.Null(QuestTargets.LocationOf(QuestKind.MineStone));
+		}
+
+		/// <summary>
+		/// Checks that mining stone goes to the village's own biome, but for a Swamp village, which mines in the Black
+		/// Forest, and an Ashlands village, which mines in the Mistlands
+		/// </summary>
+		/// <param name="village">The village's biome</param>
+		/// <param name="expected">The biome it mines stone in</param>
+		[Theory]
+		[InlineData(ResourceBook.Meadows, ResourceBook.Meadows)]
+		[InlineData(ResourceBook.BlackForest, ResourceBook.BlackForest)]
+		[InlineData(ResourceBook.Swamp, ResourceBook.BlackForest)]
+		[InlineData(ResourceBook.Mountain, ResourceBook.Mountain)]
+		[InlineData(ResourceBook.Plains, ResourceBook.Plains)]
+		[InlineData(ResourceBook.Mistlands, ResourceBook.Mistlands)]
+		[InlineData(ResourceBook.AshLands, ResourceBook.Mistlands)]
+		[InlineData(ResourceBook.DeepNorth, ResourceBook.DeepNorth)]
+		public void StoneIsMinedNearHome(int village, int expected)
+		{
+			Assert.Equal(expected, QuestTargets.BiomeOf(QuestKind.MineStone, "Stone", village));
 		}
 
 		[Fact]

@@ -95,6 +95,7 @@ namespace VikingVillages
 			{ QuestKind.HuntJotnar, "hunting the jotnar" },
 			{ QuestKind.HuntMoles, "hunting eyeless ones" },
 			{ QuestKind.ChopTrees, "a timber run" },
+			{ QuestKind.MineStone, "quarrying stone" },
 			{ QuestKind.Forage, "foraging" },
 			{ QuestKind.Hunt, "a hunt" }
 		};

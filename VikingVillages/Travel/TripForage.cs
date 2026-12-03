@@ -180,6 +180,7 @@ namespace VikingVillages
 		{
 			switch (kind)
 			{
+				case QuestKind.MineStone:
 				case QuestKind.MineCopper:
 				case QuestKind.MineTin:
 				case QuestKind.MineSilver:

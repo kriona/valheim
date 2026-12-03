@@ -223,6 +223,7 @@ namespace VikingVillages.Tests
 			Assert.False(QuestRules.WorthTalkingAbout(QuestKind.Hunt));
 			Assert.False(QuestRules.WorthTalkingAbout(QuestKind.Forage));
 			Assert.False(QuestRules.WorthTalkingAbout(QuestKind.ChopTrees));
+			Assert.False(QuestRules.WorthTalkingAbout(QuestKind.MineStone));
 			Assert.False(QuestRules.WorthTalkingAbout(QuestKind.None));
 			Assert.True(QuestRules.WorthTalkingAbout(QuestKind.RaidCrypts));
 			Assert.True(QuestRules.WorthTalkingAbout(QuestKind.KillEikthyr));

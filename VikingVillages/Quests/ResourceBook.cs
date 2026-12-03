@@ -38,7 +38,8 @@ namespace VikingVillages
 		HuntJotnar,
 		HuntMoles,
 		BuyBarrelHoops,
-		TradeFood
+		TradeFood,
+		MineStone
 	}
 
 	/// <summary>
@@ -411,6 +412,7 @@ namespace VikingVillages
 			hunt.ExtrasJoin = true;
 			Rule(QuestKind.Forage, Meadows, 1, 2, 2, false, new string[0]);
 			Rule(QuestKind.ChopTrees, Meadows, 1, 2, 3, false, new string[0]);
+			Rule(QuestKind.MineStone, Meadows, 1, 2, 3, false, new string[0]);
 			Rule(QuestKind.MineCopper, BlackForest, 2, 2, 4, false, mining);
 			Rule(QuestKind.MineTin, BlackForest, 2, 2, 4, false, mining);
 			Rule(QuestKind.MineSilver, Mountain, 3, 3, 5, false, mining);
@@ -464,6 +466,8 @@ namespace VikingVillages
 			Chops("RoundLog", BlackForest, "Pinetree_01");
 			Chops("ElderBark", Swamp, "SwampTree1");
 			Chops("YggdrasilWood", Mistlands, "YggaShoot1");
+			// The boulders standing about the Meadows and the Black Forest, broken into the pieces a pickaxe mines stone from
+			Mines("Stone", QuestKind.MineStone, Meadows, "Rock_3_frac");
 			Mines("CopperOre", QuestKind.MineCopper, BlackForest, "rock4_copper");
 			Mines("TinOre", QuestKind.MineTin, BlackForest, "MineRock_Tin");
 			Mines("SilverOre", QuestKind.MineSilver, Mountain, "silvervein");

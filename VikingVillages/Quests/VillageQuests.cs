@@ -444,12 +444,15 @@ namespace VikingVillages
 
 		/// <summary>
 		/// What the treasure in a village's chests has to be worth before it's taken to Haldor to sell, in coins, how many
-		/// game days apart the village buys each thing from him, how much wood a quest chopping trees is after, and how
-		/// much resin a quest for the village's torches is after (see ResinChoice)
+		/// game days apart the village buys each thing from him, how much wood a quest chopping trees is after, how much
+		/// stone a quest mining it is after, and how much resin a quest for the village's torches is after (see
+		/// ResinChoice)
 		/// </summary>
 		public const int SellAt = 100;
 		private const float BuyDays = 7f;
 		private const int WoodWanted = 50;
+		private const string StoneItem = "Stone";
+		private const int StoneWanted = 50;
 		private const string ResinItem = "Resin";
 		private const int ResinWanted = 20;
 
@@ -751,7 +754,8 @@ namespace VikingVillages
 			}
 			bool foodLow = VillageLife.FoodLow(village);
 			bool woodLow = (VillageLife.ChestWoodOf(village) < VillageLife.WoodLow);
-			bool trapped = ((foodLow || woodLow) && IsTrapped(village));
+			bool stoneLow = (VillageLife.ChestStoneOf(village) < VillageLife.StoneLow);
+			bool trapped = ((foodLow || woodLow || stoneLow) && IsTrapped(village));
 			if (foodLow && (trapped || VillageLife.FoodGone(village)))
 			{
 				// Once a hunt or forage has come home and the food is still short, it takes its turn trading for food
@@ -775,6 +779,15 @@ namespace VikingVillages
 				if (wood != null)
 				{
 					return(wood);
+				}
+			}
+			// Stone is gathered loose around the village, so it's mined once there's none left to pick up
+			if ((stoneLow && trapped) || VillageLife.OutOfStone(village))
+			{
+				Choice stone = Spared(village, Possible(book, holdings, QuestKind.MineStone, StoneItem, StoneWanted));
+				if (stone != null)
+				{
+					return(stone);
 				}
 			}
 			if (VillageLighting.WantsResin(village))
@@ -1884,7 +1897,7 @@ namespace VikingVillages
 			if (book != null)
 			{
 				VillageHoldings holdings = VillageLife.HoldingsOf(village);
-				lines.Add("Food: " + (VillageLife.FoodLow(village) ? "low" : "enough") + (VillageLife.FoodGone(village) ? ", none found around it lately" : ", found around it lately") + " - wood in the chests: " + VillageLife.ChestWoodOf(village) + (VillageLife.OutOfWood(village) ? ", out of wood" : ""));
+				lines.Add("Food: " + (VillageLife.FoodLow(village) ? "low" : "enough") + (VillageLife.FoodGone(village) ? ", none found around it lately" : ", found around it lately") + " - wood in the chests: " + VillageLife.ChestWoodOf(village) + (VillageLife.OutOfWood(village) ? ", out of wood" : "") + " - stone in the chests: " + VillageLife.ChestStoneOf(village) + (VillageLife.OutOfStone(village) ? ", out of stone" : ""));
 				lines.Add("Treasure worth " + TreasureValue(holdings) + " coins, " + holdings.Count(ResourceBook.Coins) + " coins - sells at " + SellAt + " - biome " + holdings.Biome + ", stations: " + string.Join(", ", new List<string>(holdings.Stations.Keys)));
 				lines.Add("Trapped: " + (IsTrapped(village) ? "yes, leaving from " + ExitOf(village).Spot.ToString("F0") : "no"));
 				List<string> roads = new List<string>();

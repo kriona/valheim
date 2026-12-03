@@ -413,7 +413,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Wooden cooking stations, no cauldron and no cart
 - Lit with standing wood torches by its doors and along its paths, fueled with resin
 - A raft by the water
-- Never goes mining
+- Never goes mining ore, and goes mining stone only with a pickaxe in the village, as it starts with none
 - 10% chance a day of a traveling Viking, and 10% of a wandering merchant (see [Events](#events))
 
 ### Black Forest Village
@@ -442,6 +442,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Iron cooking stations, a cauldron with a spice rack, and a cart
 - Keeps 4 pickaxes and an axe that cuts fine wood
 - Its ground is raised out of the swamp water
+- Mines its stone in the Black Forest, as few boulders stand in the Swamp
 - Lit with standing wood torches by its doors and along its paths, fueled with resin
 - A karve by the water
 - 10% chance a day of a traveling Viking
@@ -505,6 +506,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Iron cooking stations, a cauldron with 5 extensions, and no cart
 - Keeps 4 pickaxes, an axe that cuts fine wood and a butcher knife
 - Grausten bridges, its paths going around the lava and the boiling sea
+- Mines its stone in the Mistlands, as its own rocks break into grausten
 - Lit with standing iron torches by its doors and along its paths, fueled with resin
 - A stone portal home to an easier village
 - A drakkar by the water
@@ -676,13 +678,13 @@ A village goes on a quest only from the quest's biome on, by the village's biome
 
 | Biome from | Quests |
 | --- | --- |
-| Meadows | Hunt, forage, chop trees, sell treasure, trade for food at a village of the same biome, kill Eikthyr, find bees, hunt greylings for resin |
+| Meadows | Hunt, forage, chop trees, mine stone in their own biome, sell treasure, trade for food at a village of the same biome, kill Eikthyr, find bees, hunt greylings for resin |
 | Black Forest | Mine copper and tin, raid burial chambers, hunt ghosts, hunt trolls, hunt greydwarfs for resin in place of greylings, raid greydwarf nests, buy a Dverger circlet, buy a strength belt, buy barrel hoops, go for coins when short of them for something from Haldor |
-| Swamp | Raid sunken crypts, hunt leeches for their trophy |
+| Swamp | Raid sunken crypts, hunt leeches for their trophy - and a Swamp village mines its stone in the Black Forest, as few boulders stand in the Swamp |
 | Mountains | Mine silver, raid frost caves, hunt fenrings, hunt stone golems, hunt in the Mountains - wolves, for food, their pelts and their fangs - buy wider pockets |
 | Plains | Hunt goblins, bringing home barley too, and hunt in the Plains - lox, for food, their pelts and their trophy, with the needles of the deathsquitos that come at the hunters |
 | Mistlands | Chop Yggdrasil shoots for Yggdrasil wood, hunt seekers, hunt in the Mistlands - hares, for food and their scale hide - buy deeper pockets |
-| Ashlands | Raid putrid holes, hunt lava blobs |
+| Ashlands | Raid putrid holes, hunt lava blobs - and an Ashlands village mines its stone in the Mistlands, as its own rocks break into grausten |
 | Deep North | Hunt the jotnar, hunt eyeless ones, hunt moose for their trophy |
 
 ### Buying From Haldor

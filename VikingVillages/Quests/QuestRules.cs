@@ -242,6 +242,7 @@ namespace VikingVillages
 			{ QuestKind.Hunt, 900f },
 			{ QuestKind.Forage, ForagePicksMost * ForagePickSeconds },
 			{ QuestKind.ChopTrees, 120f },
+			{ QuestKind.MineStone, 120f },
 			{ QuestKind.MineCopper, 180f },
 			{ QuestKind.MineTin, 180f },
 			{ QuestKind.MineSilver, 600f },
@@ -283,14 +284,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a quest is worth the village talking about - any but hunting, foraging or chopping trees, which
-		/// are too ordinary
+		/// Checks whether a quest is worth the village talking about - any but hunting, foraging, chopping trees or mining
+		/// stone, which are too ordinary
 		/// </summary>
 		/// <param name="kind">The quest</param>
 		/// <returns>True when it's worth talking about</returns>
 		public static bool WorthTalkingAbout(QuestKind kind)
 		{
-			return(kind != QuestKind.None && kind != QuestKind.Hunt && kind != QuestKind.Forage && kind != QuestKind.ChopTrees);
+			return(kind != QuestKind.None && kind != QuestKind.Hunt && kind != QuestKind.Forage && kind != QuestKind.ChopTrees && kind != QuestKind.MineStone);
 		}
 
 		/// <summary>

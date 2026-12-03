@@ -149,6 +149,7 @@ namespace VikingVillages
 			{ QuestKind.Hunt, 0.2f },
 			{ QuestKind.Forage, 0.1f },
 			{ QuestKind.ChopTrees, 0.1f },
+			{ QuestKind.MineStone, 0.1f },
 			{ QuestKind.MineCopper, 0.2f },
 			{ QuestKind.MineTin, 0.15f },
 			{ QuestKind.MineSilver, 0.5f },

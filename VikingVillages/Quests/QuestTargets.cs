@@ -220,9 +220,31 @@ namespace VikingVillages
 					return(ResourceBook.Meadows);
 				case QuestKind.ChopTrees:
 					return(TreeBiome(item, villageBiome));
+				case QuestKind.MineStone:
+					return(StoneBiome(villageBiome));
 				case QuestKind.Hunt:
 				case QuestKind.Forage:
 					return(QuestLoot.BiomeFor(kind, item ?? "", villageBiome));
+				default:
+					return(villageBiome);
+			}
+		}
+
+		/// <summary>
+		/// Gets the biome a quest mines stone in - the village's own, where boulders stand nearly everywhere, but for a
+		/// Swamp village, which has few, mining in the Black Forest, and an Ashlands village, whose rocks break into
+		/// grausten, mining in the Mistlands
+		/// </summary>
+		/// <param name="villageBiome">The village's biome, by VikingGear's order</param>
+		/// <returns>The biome, by VikingGear's order</returns>
+		internal static int StoneBiome(int villageBiome)
+		{
+			switch (villageBiome)
+			{
+				case ResourceBook.Swamp:
+					return(ResourceBook.BlackForest);
+				case ResourceBook.AshLands:
+					return(ResourceBook.Mistlands);
 				default:
 					return(villageBiome);
 			}

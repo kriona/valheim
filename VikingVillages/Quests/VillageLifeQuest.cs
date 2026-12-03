@@ -33,10 +33,11 @@ namespace VikingVillages
 		private bool questChecked;
 
 		/// <summary>
-		/// The wood in a village's chests it counts as running out at, and how long it goes without finding food to
-		/// forage or prey to hunt before the food around it counts as gone, as a share of a day
+		/// The wood and the stone in a village's chests it counts as running out at, and how long it goes without finding
+		/// food to forage or prey to hunt before the food around it counts as gone, as a share of a day
 		/// </summary>
 		internal const int WoodLow = 10;
+		internal const int StoneLow = 10;
 		private const float FoodGoneDays = 0.5f;
 
 		/// <summary>
@@ -277,6 +278,50 @@ namespace VikingVillages
 				}
 			}
 			return(false);
+		}
+
+		/// <summary>
+		/// Counts the stone in a village's chests
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>The stone</returns>
+		internal static int ChestStoneOf(Village village)
+		{
+			int stone = 0;
+			foreach (Container chest in VillageChests(village))
+			{
+				foreach (ItemDrop.ItemData item in chest.GetInventory().GetAllItems())
+				{
+					if (item.m_dropPrefab != null && item.m_dropPrefab.name == StonePrefab)
+					{
+						stone += item.m_stack;
+					}
+				}
+			}
+			return(stone);
+		}
+
+		/// <summary>
+		/// Checks whether a village is out of stone - fewer than StoneLow in its chests, and none lying loose within
+		/// ForageReach of it to pick up, the way its vikings gather stone, that's loaded on this client
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>True when it is</returns>
+		internal static bool OutOfStone(Village village)
+		{
+			if (ChestStoneOf(village) >= StoneLow)
+			{
+				return(false);
+			}
+			foreach (Pickable pickable in LoadedPickables())
+			{
+				ZNetView view = ((pickable != null) ? pickable.m_nview : null);
+				if (view != null && view.IsValid() && pickable.CanBePicked() && pickable.m_itemPrefab != null && pickable.m_itemPrefab.name == StonePrefab && village.DistanceOutside(view.transform.position) <= ForageReach)
+				{
+					return(false);
+				}
+			}
+			return(true);
 		}
 
 		/// <summary>
