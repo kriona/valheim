@@ -144,7 +144,7 @@ In the air she has attacks of her own as well as her spin:
 
 - Her claws, raked as she hovers, reaching 6 meters from below her, dealing her claws' damage
 - Her swoop, dealing her claws' damage, every 6 seconds
-- A spinning volley of feathers from 5 to 20 meters, every 10 seconds - 8 feathers loosed from her chest in a tight burst aimed at her target, up or down, 80 pierce damage each. Each flies straight at 45 meters a second, neither slowing nor falling, led at where her target will be when it gets there, strays at most 1.5 degrees, and hits what it passes within 0.3 meters of. One that misses stays stuck where it lands for 10 seconds
+- A spinning volley of feathers from 5 to 20 meters, every 10 seconds - 8 feathers loosed from her chest in a tight burst aimed at her target, up or down, 80 pierce damage each. Each flies straight at 45 meters a second, neither slowing nor falling, led at where her target will be when it gets there, strays at most 1.5 degrees, and hits what it passes within 0.3 meters of. One that misses stays stuck where it lands for 10 seconds, while one that hits a creature, or anything else that moves, is gone in a tenth of a second
 - A screech that knocks back hard, 20 slash and 20 pierce damage within 5 meters, every 9 seconds
 
 She strikes with her claws, swoop and screech however close she gets - even against something as big as Moder - and keeps her feather volley for a distance. Between strikes she hovers by her target, facing it.

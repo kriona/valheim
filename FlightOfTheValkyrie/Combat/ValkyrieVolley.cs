@@ -28,6 +28,36 @@ namespace FlightOfTheValkyrie
 		internal const float StayTime = 10f;
 
 		/// <summary>
+		/// How long a feather stays after it hits a creature or anything else that moves, in seconds - long enough for
+		/// its hit to show, but not to hang in the air where the creature was
+		/// </summary>
+		internal const float MovingStayTime = 0.1f;
+
+		/// <summary>
+		/// Checks whether a projectile is one of a valkyrie's feathers
+		/// </summary>
+		/// <param name="projectile">The projectile</param>
+		/// <returns>True when it is</returns>
+		public static bool IsFeather(Projectile projectile)
+		{
+			ItemDrop.ItemData weapon = projectile.m_weapon;
+			return(weapon != null && weapon.m_shared != null && weapon.m_shared.m_name == ValkyrieCombat.VolleyName && projectile.m_owner != null && projectile.m_owner.GetComponent<ValkyrieFlight>() != null);
+		}
+
+		/// <summary>
+		/// Has a feather that just hit a creature or anything else that moves go almost at once, rather than staying
+		/// StayTime seconds where it hit
+		/// </summary>
+		/// <param name="projectile">The feather</param>
+		public static void HitMoving(Projectile projectile)
+		{
+			if (projectile.m_didHit)
+			{
+				projectile.m_ttl = Mathf.Min(projectile.m_ttl, MovingStayTime);
+			}
+		}
+
+		/// <summary>
 		/// Works out which way to shoot something flying straight at a speed to hit a target moving straight at its
 		/// own - where their paths meet first, or straight at the target when it can't be caught
 		/// </summary>

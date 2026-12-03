@@ -25,4 +25,27 @@ namespace FlightOfTheValkyrie
 			ValkyrieVolley.Launch(__instance, owner, ref velocity);
 		}
 	}
+
+	/// <summary>
+	/// Has a feather of a valkyrie's volley that hits a creature or anything else that moves go almost at once (see
+	/// ValkyrieVolley.HitMoving) - the game keeps it where it hit, hanging in the air once the creature moves on
+	/// </summary>
+	[HarmonyPatch(typeof(Projectile), nameof(Projectile.OnHit))]
+	internal static class ValkyrieFeatherHitPatch
+	{
+		/// <summary>
+		/// Shortens how long the feather stays when what it hit moves - something with a rigidbody, as the game tells
+		/// moving things apart from what stands still
+		/// </summary>
+		/// <param name="__instance">The projectile</param>
+		/// <param name="collider">What it hit, or null for water</param>
+		private static void Postfix(Projectile __instance, Collider collider)
+		{
+			if (collider == null || collider.attachedRigidbody == null || !ValkyrieVolley.IsFeather(__instance))
+			{
+				return;
+			}
+			ValkyrieVolley.HitMoving(__instance);
+		}
+	}
 }
