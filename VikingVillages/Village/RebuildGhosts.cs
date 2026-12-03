@@ -1,0 +1,463 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// Shows the local player a see-through, light blue copy of each piece of a nearby village waiting to be built back
+	/// (see VillageRecords.Missing) while they hold a building tool that can build it, and snaps their placement ghost
+	/// onto one of the same piece when they aim at it or place it near where it stood, so the piece goes back exactly
+	/// where it was - where the village takes it for its own again
+	/// </summary>
+	/// <remarks>
+	/// The copies are drawn each frame (Graphics.DrawMesh) rather than put in the world, so there's nothing to take away
+	/// once they're not wanted, and nothing the village's own checks could take for a standing piece. Each is drawn from
+	/// the piece's own meshes and materials, with the materials made see-through and tinted - where a shader takes no
+	/// notice of that, the copy shows solid light blue instead
+	/// </remarks>
+	internal static class RebuildGhosts
+	{
+		/// <summary>
+		/// One mesh of a piece, as it's drawn - which part of the mesh, its see-through material, and where it sits in
+		/// the piece
+		/// </summary>
+		private class Part
+		{
+			public Mesh Mesh;
+			public int Submesh;
+			public Material Material;
+			public Matrix4x4 Local;
+		}
+
+		/// <summary>
+		/// What's drawn for a prefab - its parts and the box around them, in the piece's own space
+		/// </summary>
+		private class Look
+		{
+			public readonly List<Part> Parts = new List<Part>();
+			public Bounds Box;
+			public bool HasBox;
+		}
+
+		/// <summary>
+		/// A piece waiting to be built back that's shown - its record, how it's drawn, and where in the world
+		/// </summary>
+		private class Shown
+		{
+			public PieceRecord Record;
+			public Look Look;
+			public Matrix4x4 World;
+		}
+
+		/// <summary>
+		/// How far past a village's edge the player can be and still be shown its pieces, in meters, and how often the
+		/// pieces shown are looked up again, in seconds
+		/// </summary>
+		private const float ShowRange = 40f;
+		private const float RefreshInterval = 1f;
+
+		/// <summary>
+		/// The tint of a copy - light blue, mostly see-through - and its glow, so it shows in the dark
+		/// </summary>
+		private static readonly Color Tint = new Color(0.55f, 0.8f, 1f, 0.35f);
+		private static readonly Color Glow = new Color(0.2f, 0.4f, 0.6f, 1f);
+
+		/// <summary>
+		/// The pieces shown, when they're next looked up, by Time.time, and the layer they're drawn on - the one the
+		/// game's own placement ghost is on
+		/// </summary>
+		private static readonly List<Shown> shown = new List<Shown>();
+		private static float nextRefresh;
+		private static int ghostLayer = -1;
+
+		/// <summary>
+		/// How each prefab is drawn, by prefab hash, and the see-through copy of each material
+		/// </summary>
+		private static readonly Dictionary<int, Look> looks = new Dictionary<int, Look>();
+		private static readonly Dictionary<Material, Material> seeThrough = new Dictionary<Material, Material>();
+
+		/// <summary>
+		/// Looks up the pieces to show every RefreshInterval seconds while the local player holds a building tool, and
+		/// draws them - call it from the plugin's Update
+		/// </summary>
+		public static void Update()
+		{
+			Player player = Player.m_localPlayer;
+			if (player == null || !player.InPlaceMode() || player.m_buildPieces == null || ZNetScene.instance == null)
+			{
+				shown.Clear();
+				nextRefresh = 0f;
+				return;
+			}
+			if (Time.time >= nextRefresh)
+			{
+				nextRefresh = Time.time + RefreshInterval;
+				Refresh(player);
+			}
+			if (ghostLayer < 0)
+			{
+				ghostLayer = LayerMask.NameToLayer("ghost");
+			}
+			foreach (Shown piece in shown)
+			{
+				foreach (Part part in piece.Look.Parts)
+				{
+					if (part.Mesh != null && part.Material != null)
+					{
+						Graphics.DrawMesh(part.Mesh, piece.World * part.Local, part.Material, ghostLayer, null, part.Submesh, null, ShadowCastingMode.Off, false);
+					}
+				}
+			}
+		}
+
+		/// <summary>
+		/// Looks up the pieces to show again on the next Update - as a piece is placed, so the one built back stops
+		/// showing at once
+		/// </summary>
+		public static void RefreshSoon()
+		{
+			nextRefresh = 0f;
+		}
+
+		/// <summary>
+		/// Forgets the pieces shown, as the world is left or the mod turned off
+		/// </summary>
+		public static void Forget()
+		{
+			shown.Clear();
+			nextRefresh = 0f;
+		}
+
+		/// <summary>
+		/// Lists the pieces waiting to be built back in the villages near the player that their building tool can build
+		/// </summary>
+		/// <param name="player">The local player</param>
+		private static void Refresh(Player player)
+		{
+			shown.Clear();
+			HashSet<int> buildable = new HashSet<int>();
+			foreach (GameObject prefab in player.m_buildPieces.m_pieces)
+			{
+				if (prefab != null)
+				{
+					buildable.Add(prefab.name.GetStableHashCode());
+				}
+			}
+			Vector3 at = player.transform.position;
+			foreach (Village village in Village.Loaded())
+			{
+				if (village == null || Utils.DistanceXZ(village.Middle, at) > village.Radius + ShowRange)
+				{
+					continue;
+				}
+				List<PieceRecord> missing = VillageRecords.Missing(village);
+				missing.AddRange(VillageRecords.MissingInRuins(village));
+				foreach (PieceRecord record in missing)
+				{
+					if (!buildable.Contains(record.Prefab))
+					{
+						continue;
+					}
+					Look look = LookOf(record.Prefab);
+					if (look == null || look.Parts.Count == 0)
+					{
+						continue;
+					}
+					GameObject prefab = ZNetScene.instance.GetPrefab(record.Prefab);
+					shown.Add(new Shown { Record = record, Look = look, World = Matrix4x4.TRS(record.Position, record.Rotation, prefab.transform.localScale) });
+				}
+			}
+		}
+
+		/// <summary>
+		/// Snaps the local player's placement ghost onto a piece waiting to be built back that's the same as the one
+		/// they're placing - the one their aim meets first, or else the one where the ghost came to stand nearest, within
+		/// SnapReach - unless they hold the key that places a piece freely, the way the game leaves snapping out for it.
+		/// Snapped, it can be placed there unless a ward, a place that forbids building or a player stands in the way
+		/// </summary>
+		/// <param name="player">The player</param>
+		/// <param name="flashGuardStone">Whether a ward in the way flashes, as the game's own check has it</param>
+		public static void Snap(Player player, bool flashGuardStone)
+		{
+			GameObject ghost = player.m_placementGhost;
+			if (ghost == null || shown.Count == 0 || AltPlace(player))
+			{
+				return;
+			}
+			int prefab = ghost.name.GetStableHashCode();
+			Shown target = Aimed(player, prefab);
+			if (target == null && ghost.activeSelf)
+			{
+				float nearest = RebuildGhostRules.SnapReach;
+				foreach (Shown piece in shown)
+				{
+					float distance = Vector3.Distance(piece.Record.Position, ghost.transform.position);
+					if (piece.Record.Prefab == prefab && distance <= nearest)
+					{
+						target = piece;
+						nearest = distance;
+					}
+				}
+			}
+			if (target == null)
+			{
+				return;
+			}
+			ghost.SetActive(true);
+			ghost.transform.SetPositionAndRotation(target.Record.Position, target.Record.Rotation);
+			Player.PlacementStatus status = Player.PlacementStatus.Valid;
+			if (Location.IsInsideNoBuildLocation(target.Record.Position))
+			{
+				status = Player.PlacementStatus.NoBuildZone;
+			}
+			else if (!PrivateArea.CheckAccess(target.Record.Position, 0f, flashGuardStone))
+			{
+				status = Player.PlacementStatus.PrivateZone;
+			}
+			else if (player.CheckPlacementGhostVSPlayers())
+			{
+				status = Player.PlacementStatus.BlockedbyPlayer;
+			}
+			player.m_placementStatus = status;
+			player.SetPlacementGhostValid(status == Player.PlacementStatus.Valid);
+		}
+
+		/// <summary>
+		/// Finds the piece shown, of a prefab, that the player's aim meets first (see RebuildGhostRules.Aimed) - the
+		/// camera's ray against the box around the piece, turned the way the piece faces
+		/// </summary>
+		/// <param name="player">The player</param>
+		/// <param name="prefab">The prefab they're placing, by hash</param>
+		/// <returns>The piece, or null when they aim at none</returns>
+		private static Shown Aimed(Player player, int prefab)
+		{
+			if (GameCamera.instance == null || player.m_eye == null)
+			{
+				return(null);
+			}
+			Transform camera = GameCamera.instance.transform;
+			Ray ray = new Ray(camera.position, camera.forward);
+			bool solidHit = Physics.Raycast(ray, out RaycastHit hit, 50f, player.m_placeRayMask);
+			Piece placing = player.m_placementGhost.GetComponent<Piece>();
+			float reach = player.m_maxPlaceDistance + ((placing != null) ? placing.m_extraPlacementDistance : 0f);
+			Shown best = null;
+			float bestDistance = -1f;
+			foreach (Shown piece in shown)
+			{
+				if (piece.Record.Prefab != prefab || !piece.Look.HasBox)
+				{
+					continue;
+				}
+				Matrix4x4 toLocal = piece.World.inverse;
+				Ray local = new Ray(toLocal.MultiplyPoint3x4(ray.origin), toLocal.MultiplyVector(ray.direction));
+				if (!piece.Look.Box.IntersectRay(local, out float along))
+				{
+					continue;
+				}
+				Vector3 meets = piece.World.MultiplyPoint3x4(local.GetPoint(Mathf.Max(0f, along)));
+				float toCopy = Vector3.Distance(ray.origin, meets);
+				if (RebuildGhostRules.Aimed(toCopy, solidHit, hit.distance, Vector3.Distance(player.m_eye.position, meets), reach) && RebuildGhostRules.Better(toCopy, bestDistance))
+				{
+					best = piece;
+					bestDistance = toCopy;
+				}
+			}
+			return(best);
+		}
+
+		/// <summary>
+		/// Checks whether the player holds the key that places a piece freely, without snapping, as the game reads it
+		/// (see Player.UpdatePlacementGhost)
+		/// </summary>
+		/// <param name="player">The player</param>
+		/// <returns>True when they do</returns>
+		private static bool AltPlace(Player player)
+		{
+			if (ZInput.IsNonClassicFunctionality() && ZInput.IsGamepadActive())
+			{
+				return(player.m_altPlace);
+			}
+			return(ZInput.GetButton("AltPlace") || (ZInput.GetButton("JoyAltPlace") && !ZInput.GetButton("JoyRotate")));
+		}
+
+		/// <summary>
+		/// Finds how a prefab is drawn, working it out the first time - each mesh it shows when newly built, leaving out
+		/// its worn and broken looks, all but the nearest look of a part with several by distance, what's hidden in the
+		/// prefab and snow, which the game lays on a piece itself
+		/// </summary>
+		/// <param name="prefab">The prefab, by hash</param>
+		/// <returns>How it's drawn, or null when there's no such prefab</returns>
+		private static Look LookOf(int prefab)
+		{
+			if (looks.TryGetValue(prefab, out Look found))
+			{
+				return(found);
+			}
+			GameObject root = ZNetScene.instance.GetPrefab(prefab);
+			if (root == null)
+			{
+				return(null);
+			}
+			found = new Look();
+			looks[prefab] = found;
+			HashSet<Renderer> farther = new HashSet<Renderer>();
+			foreach (LODGroup group in root.GetComponentsInChildren<LODGroup>(true))
+			{
+				LOD[] levels = group.GetLODs();
+				for (int i = 1; i < levels.Length; i++)
+				{
+					farther.UnionWith(levels[i].renderers);
+				}
+				if (levels.Length > 0)
+				{
+					farther.ExceptWith(levels[0].renderers);
+				}
+			}
+			WearNTear wear = root.GetComponent<WearNTear>();
+			Matrix4x4 fromRoot = root.transform.worldToLocalMatrix;
+			foreach (MeshRenderer renderer in root.GetComponentsInChildren<MeshRenderer>(true))
+			{
+				MeshFilter filter = renderer.GetComponent<MeshFilter>();
+				if (filter == null || filter.sharedMesh == null || farther.Contains(renderer) || !ShownInPrefab(renderer.transform, root.transform) || WornLook(renderer.transform, wear) || IsSnow(renderer))
+				{
+					continue;
+				}
+				Matrix4x4 local = fromRoot * renderer.transform.localToWorldMatrix;
+				Material[] materials = renderer.sharedMaterials;
+				for (int i = 0; i < materials.Length && i < filter.sharedMesh.subMeshCount; i++)
+				{
+					if (materials[i] != null)
+					{
+						found.Parts.Add(new Part { Mesh = filter.sharedMesh, Submesh = i, Material = SeeThrough(materials[i]), Local = local });
+					}
+				}
+				Encapsulate(found, filter.sharedMesh.bounds, local);
+			}
+			return(found);
+		}
+
+		/// <summary>
+		/// Checks whether a part of a prefab shows as the prefab is - it and everything above it up to the prefab itself
+		/// switched on
+		/// </summary>
+		/// <param name="part">The part</param>
+		/// <param name="root">The prefab</param>
+		/// <returns>True when it does</returns>
+		private static bool ShownInPrefab(Transform part, Transform root)
+		{
+			for (Transform at = part; at != null && at != root; at = at.parent)
+			{
+				if (!at.gameObject.activeSelf)
+				{
+					return(false);
+				}
+			}
+			return(true);
+		}
+
+		/// <summary>
+		/// Checks whether a part of a piece belongs to the look it takes on as it wears down or breaks, rather than its
+		/// new one
+		/// </summary>
+		/// <param name="part">The part</param>
+		/// <param name="wear">The piece's wear, or null</param>
+		/// <returns>True when it does</returns>
+		private static bool WornLook(Transform part, WearNTear wear)
+		{
+			if (wear == null)
+			{
+				return(false);
+			}
+			foreach (GameObject look in new GameObject[] { wear.m_worn, wear.m_broken })
+			{
+				if (look != null && look != wear.m_new && part.IsChildOf(look.transform))
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Checks whether a renderer draws the snow the game lays on a piece
+		/// </summary>
+		/// <param name="renderer">The renderer</param>
+		/// <returns>True when it does</returns>
+		private static bool IsSnow(Renderer renderer)
+		{
+			foreach (Material material in renderer.sharedMaterials)
+			{
+				if (material != null && material.shader != null && material.shader.name.Contains("Snow"))
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Widens the box around a prefab's parts to take in one more mesh
+		/// </summary>
+		/// <param name="look">How the prefab is drawn</param>
+		/// <param name="bounds">The mesh's box, in its own space</param>
+		/// <param name="local">Where the mesh sits in the prefab</param>
+		private static void Encapsulate(Look look, Bounds bounds, Matrix4x4 local)
+		{
+			Vector3 min = bounds.min;
+			Vector3 max = bounds.max;
+			for (int corner = 0; corner < 8; corner++)
+			{
+				Vector3 point = new Vector3(((corner & 1) != 0) ? max.x : min.x, ((corner & 2) != 0) ? max.y : min.y, ((corner & 4) != 0) ? max.z : min.z);
+				point = local.MultiplyPoint3x4(point);
+				if (!look.HasBox)
+				{
+					look.Box = new Bounds(point, Vector3.zero);
+					look.HasBox = true;
+				}
+				else
+				{
+					look.Box.Encapsulate(point);
+				}
+			}
+		}
+
+		/// <summary>
+		/// Finds the see-through copy of a material, making it the first time - tinted light blue and glowing a little,
+		/// blended over what's behind it without hiding it, the way the shaders' see-through mode does, and with no rain
+		/// or noise on it
+		/// </summary>
+		/// <param name="material">The piece's material</param>
+		/// <returns>The copy</returns>
+		private static Material SeeThrough(Material material)
+		{
+			if (seeThrough.TryGetValue(material, out Material copy))
+			{
+				return(copy);
+			}
+			copy = new Material(material);
+			copy.name = material.name + " (rebuild ghost)";
+			copy.SetColor("_Color", Tint);
+			copy.SetColor("_EmissionColor", Glow);
+			copy.EnableKeyword("_EMISSION");
+			copy.SetFloat("_Mode", 2f);
+			copy.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+			copy.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+			copy.SetFloat("_ZWrite", 0f);
+			copy.DisableKeyword("_ALPHATEST_ON");
+			copy.EnableKeyword("_ALPHABLEND_ON");
+			copy.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+			copy.renderQueue = (int)RenderQueue.Transparent;
+			if (copy.HasProperty("_ValueNoise"))
+			{
+				copy.SetFloat("_ValueNoise", 0f);
+			}
+			if (copy.HasProperty("_AddRain"))
+			{
+				copy.SetFloat("_AddRain", 0f);
+			}
+			seeThrough[material] = copy;
+			return(copy);
+		}
+	}
+}
