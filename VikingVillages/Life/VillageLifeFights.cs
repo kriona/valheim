@@ -121,9 +121,10 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Forgets an enemy the viking has picked that's too far past the village's edge to go after - beyond its
-		/// leash, beyond GrudgeRange for one that hurt it or someone it's defending, or for a hunter's prey, beyond where
-		/// it hunts and chases - one out in water too deep to fight it in (see OutOfReach), and the village's livestock
-		/// unless it's the animal the viking is slaughtering
+		/// leash, beyond GrudgeRange for one that hurt it or someone it's defending, past the edge at all for one that
+		/// throws vikings far (see Flings), or for a hunter's prey, beyond where it hunts and chases - one out in water
+		/// too deep to fight it in (see OutOfReach), and the village's livestock unless it's the animal the viking is
+		/// slaughtering
 		/// </summary>
 		public void LeashTarget()
 		{
@@ -138,6 +139,12 @@ namespace VikingVillages
 				return;
 			}
 			float leash = (HoldsGrudge(target) ? GrudgeRange : LeashRange);
+			// One that throws vikings far is left alone outside the village, whatever it did, rather than followed out
+			// over ground a hit could throw them off
+			if (Flings(target))
+			{
+				leash = 0f;
+			}
 			if (job is HuntJob hunt && hunt.Allows(target))
 			{
 				leash = Mathf.Max(leash, HuntReach + HuntChase);

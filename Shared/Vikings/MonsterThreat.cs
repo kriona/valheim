@@ -128,6 +128,56 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
+		/// How much faster a push makes a creature for each unit of its force over the creature's mass, the way
+		/// Character.ApplyPushback scales it
+		/// </summary>
+		internal const float PushScale = 2.5f;
+
+		/// <summary>
+		/// Finds the hardest push of a monster's attacks - its weapon's force times the attack's, the way an attack
+		/// pushes what it hits (see Attack) - from the weapons it carries, or those its prefab gives it when it carries
+		/// none. Only a weapon's first attack counts, since a monster's AI never makes another
+		/// </summary>
+		/// <param name="monster">The monster</param>
+		/// <returns>The push's force, or 0 when it has no attacks</returns>
+		public static float HardestPush(Character monster)
+		{
+			List<ItemDrop.ItemData> weapons = Carried(monster);
+			if (weapons.Count == 0)
+			{
+				weapons = Given(monster);
+			}
+			float push = 0f;
+			foreach (ItemDrop.ItemData weapon in weapons)
+			{
+				Attack attack = weapon.m_shared.m_attack;
+				if (attack != null)
+				{
+					push = Mathf.Max(push, weapon.m_shared.m_attackForce * attack.m_forceMultiplier);
+				}
+			}
+			return(push);
+		}
+
+		/// <summary>
+		/// Works out how fast a push throws a creature, the way Character.ApplyPushback does - its force, less for gear
+		/// that slows the creature, over the creature's mass, times PushScale
+		/// </summary>
+		/// <param name="push">The push's force</param>
+		/// <param name="movementModifier">What the creature's gear does to its speed, like -0.05 for each piece of iron
+		/// armor</param>
+		/// <param name="mass">The creature's body's mass</param>
+		/// <returns>The speed it's thrown at, in meters a second, or 0 for a body with no mass</returns>
+		internal static float PushSpeed(float push, float movementModifier, float mass)
+		{
+			if (mass <= 0f)
+			{
+				return(0f);
+			}
+			return(push * Mathf.Clamp01(1f + movementModifier) / mass * PushScale);
+		}
+
+		/// <summary>
 		/// Works out how much harder a monster's stars make it hit - half as hard again for each star past the first
 		/// </summary>
 		/// <param name="level">The monster's level, 1 for no stars</param>

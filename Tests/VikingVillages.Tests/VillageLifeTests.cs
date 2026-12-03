@@ -891,9 +891,9 @@ namespace VikingVillages.Tests
 		[InlineData(true)]
 		public void ChargesOnceEnoughHaveGathered(bool shooters)
 		{
-			Assert.False(VillageLife.KeepsClear(3, 3, 3, shooters, true, 8, false));
-			Assert.False(VillageLife.KeepsClear(3, 5, 6, shooters, true, 8, false));
-			Assert.False(VillageLife.KeepsClear(3, 3, 3, shooters, false, 8, false));
+			Assert.False(VillageLife.KeepsClear(3, 3, 3, shooters, true, 8, false, false));
+			Assert.False(VillageLife.KeepsClear(3, 5, 6, shooters, true, 8, false, false));
+			Assert.False(VillageLife.KeepsClear(3, 3, 3, shooters, false, 8, false, false));
 		}
 
 		/// <summary>
@@ -906,9 +906,9 @@ namespace VikingVillages.Tests
 		[InlineData(false)]
 		public void KeepsClearWhileTheOthersGather(bool kitable)
 		{
-			Assert.True(VillageLife.KeepsClear(3, 1, 3, false, kitable, 8, false));
-			Assert.True(VillageLife.KeepsClear(3, 2, 4, false, kitable, 8, false));
-			Assert.Equal(VillageLife.GatherDecision, VillageLife.ToughDecision(3, 1, 3, false, kitable, 8, false));
+			Assert.True(VillageLife.KeepsClear(3, 1, 3, false, kitable, 8, false, false));
+			Assert.True(VillageLife.KeepsClear(3, 2, 4, false, kitable, 8, false, false));
+			Assert.Equal(VillageLife.GatherDecision, VillageLife.ToughDecision(3, 1, 3, false, kitable, 8, false, false));
 		}
 
 		/// <summary>
@@ -918,8 +918,8 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void TooFewKiteOnlyWithShooters()
 		{
-			Assert.True(VillageLife.KeepsClear(4, 1, 2, true, true, 8, false));
-			Assert.False(VillageLife.KeepsClear(4, 1, 2, false, true, 8, false));
+			Assert.True(VillageLife.KeepsClear(4, 1, 2, true, true, 8, false, false));
+			Assert.False(VillageLife.KeepsClear(4, 1, 2, false, true, 8, false, false));
 		}
 
 		/// <summary>
@@ -932,8 +932,8 @@ namespace VikingVillages.Tests
 		[InlineData(true)]
 		public void TakesCoverFromWhatItCantKite(bool shooters)
 		{
-			Assert.Equal(VillageLife.CoverDecision, VillageLife.ToughDecision(4, 1, 2, shooters, false, 8, false));
-			Assert.True(VillageLife.KeepsClear(4, 1, 2, shooters, false, 8, false));
+			Assert.Equal(VillageLife.CoverDecision, VillageLife.ToughDecision(4, 1, 2, shooters, false, 8, false, false));
+			Assert.True(VillageLife.KeepsClear(4, 1, 2, shooters, false, 8, false, false));
 		}
 
 		/// <summary>
@@ -944,9 +944,9 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void TakesCoverWhenTheVillageHasTooFew()
 		{
-			Assert.Equal(VillageLife.CoverDecision, VillageLife.ToughDecision(48, 1, 4, true, true, 4, false));
-			Assert.Equal(VillageLife.CoverDecision, VillageLife.ToughDecision(5, 1, 6, false, true, 4, false));
-			Assert.Equal(VillageLife.GatherDecision, VillageLife.ToughDecision(4, 1, 4, false, true, 4, false));
+			Assert.Equal(VillageLife.CoverDecision, VillageLife.ToughDecision(48, 1, 4, true, true, 4, false, false));
+			Assert.Equal(VillageLife.CoverDecision, VillageLife.ToughDecision(5, 1, 6, false, true, 4, false, false));
+			Assert.Equal(VillageLife.GatherDecision, VillageLife.ToughDecision(4, 1, 4, false, true, 4, false, false));
 		}
 
 		/// <summary>
@@ -960,22 +960,45 @@ namespace VikingVillages.Tests
 		/// <param name="kitable">Whether the monster can be kited</param>
 		/// <param name="fighters">How many of the village's PC vikings are loaded</param>
 		/// <param name="charging">Whether it's already charging</param>
+		/// <param name="flings">Whether the monster throws vikings far</param>
 		/// <param name="expected">What it's written as doing</param>
 		[Theory]
-		[InlineData(3, 3, 3, false, true, 8, false, "charges it together")]
-		[InlineData(3, 5, 6, true, false, 8, false, "charges it together")]
-		[InlineData(3, 2, 3, false, true, 8, true, "charges it together")]
-		[InlineData(3, 1, 3, false, true, 8, false, "keeps clear while the rest gather")]
-		[InlineData(3, 1, 3, false, true, 8, true, "keeps clear while the rest gather")]
-		[InlineData(4, 1, 2, true, true, 8, false, "keeps clear while it's shot")]
-		[InlineData(4, 1, 2, false, true, 8, false, "fights it anyway, with too few and no one to shoot it")]
-		[InlineData(4, 1, 2, true, false, 8, false, "takes cover")]
-		[InlineData(9, 1, 9, true, true, 8, false, "takes cover")]
-		public void WritesWhatItDoesAboutAToughMonster(int needed, int gathered, int called, bool shooters, bool kitable, int fighters, bool charging, string expected)
+		[InlineData(3, 3, 3, false, true, 8, false, false, "charges it together")]
+		[InlineData(3, 5, 6, true, false, 8, false, false, "charges it together")]
+		[InlineData(3, 2, 3, false, true, 8, true, false, "charges it together")]
+		[InlineData(3, 1, 3, false, true, 8, false, false, "keeps clear while the rest gather")]
+		[InlineData(3, 1, 3, false, true, 8, true, false, "keeps clear while the rest gather")]
+		[InlineData(4, 1, 2, true, true, 8, false, false, "keeps clear while it's shot")]
+		[InlineData(4, 1, 2, false, true, 8, false, false, "fights it anyway, with too few and no one to shoot it")]
+		[InlineData(4, 1, 2, true, false, 8, false, false, "takes cover")]
+		[InlineData(9, 1, 9, true, true, 8, false, false, "takes cover")]
+		[InlineData(3, 5, 6, true, true, 8, false, true, "keeps clear while it's shot")]
+		[InlineData(4, 1, 2, false, true, 8, false, true, "takes cover")]
+		public void WritesWhatItDoesAboutAToughMonster(int needed, int gathered, int called, bool shooters, bool kitable, int fighters, bool charging, bool flings, string expected)
 		{
-			Assert.Equal(expected, VillageLife.ToughDecision(needed, gathered, called, shooters, kitable, fighters, charging));
+			Assert.Equal(expected, VillageLife.ToughDecision(needed, gathered, called, shooters, kitable, fighters, charging, flings));
 			bool fights = (expected.StartsWith("charges") || expected.StartsWith("fights"));
-			Assert.Equal(!fights, VillageLife.KeepsClear(needed, gathered, called, shooters, kitable, fighters, charging));
+			Assert.Equal(!fights, VillageLife.KeepsClear(needed, gathered, called, shooters, kitable, fighters, charging, flings));
+		}
+
+		/// <summary>
+		/// Checks that a monster that throws vikings far is never charged, however many have gathered or are charging
+		/// already - it's kept clear of while it's shot when it can be kited and someone can shoot it, and taken cover
+		/// from otherwise, rather than fought anyway
+		/// </summary>
+		/// <param name="shooters">Whether someone near can shoot it</param>
+		/// <param name="kitable">Whether it can be kited</param>
+		/// <param name="expected">What the vikings do</param>
+		[Theory]
+		[InlineData(true, true, "keeps clear while it's shot")]
+		[InlineData(false, true, "takes cover")]
+		[InlineData(true, false, "takes cover")]
+		[InlineData(false, false, "takes cover")]
+		public void NeverChargesWhatFlingsThem(bool shooters, bool kitable, string expected)
+		{
+			Assert.Equal(expected, VillageLife.ToughDecision(3, 8, 8, shooters, kitable, 8, true, true));
+			Assert.Equal(expected, VillageLife.ToughDecision(1, 1, 1, shooters, kitable, 8, false, true));
+			Assert.True(VillageLife.KeepsClear(3, 8, 8, shooters, kitable, 8, true, true));
 		}
 
 		/// <summary>

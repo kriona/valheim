@@ -218,7 +218,7 @@ They come to help:
 - A player, PC Viking or NPC Viking hurt by a monster calls every PC Viking within 30 meters, who drops what they're doing and goes after the attacker - unless they're already fighting a nearer enemy. So does a monster hitting a building in a village
 - Once a second, a Viking with no enemy, awake and above three quarters of their health joins a PC Viking they can see within 20 meters fighting an enemy within 30 meters of them
 
-They give up on an enemy more than 40 meters past the village's edge - 70 for one that hurt them, that they were called against or joined against in the last 15 seconds, and 80 for the prey they're hunting. They don't swim after an enemy out in deep water: one without a bow leaves it alone, and an archer shoots it from the shore while it's within 20 meters. One who finds themselves swimming in a fight, where they can't attack (unless Water Tools is on), swims for the nearest dry ground within 16 meters and leaves that enemy alone for 30 seconds - unless it comes within 4 meters of them, or within 20 of an archer. One fighting hand to hand goes around or over a pen's fence between them and an enemy within 8 meters, for up to 10 seconds, jumping it after 3 seconds getting no nearer.
+They give up on an enemy more than 40 meters past the village's edge - 70 for one that hurt them, that they were called against or joined against in the last 15 seconds, and 80 for the prey they're hunting - and on a monster that throws them faster than 24 meters a second as soon as it's past the edge. They don't swim after an enemy out in deep water: one without a bow leaves it alone, and an archer shoots it from the shore while it's within 20 meters. One who finds themselves swimming in a fight, where they can't attack (unless Water Tools is on), swims for the nearest dry ground within 16 meters and leaves that enemy alone for 30 seconds - unless it comes within 4 meters of them, or within 20 of an archer. One fighting hand to hand goes around or over a pen's fence between them and an enemy within 8 meters, for up to 10 seconds, jumping it after 3 seconds getting no nearer.
 
 They switch to their bow when 3 or more of their fellows are already at the enemy, they can't walk to it, it's flying or in deep water, or they're luring it.
 
@@ -236,6 +236,8 @@ A monster is tough when it would take more of a Viking's swings to bring it down
 A monster that shoots or throws, or runs more than 5% faster than the Viking, isn't lured: with too few near enough to come, they take cover in their house instead, shouting for help and fighting back only when caught - and so do they against any tough monster that takes more Vikings than the village has loaded.
 
 Once enough have gathered, they all charge, and keep on while they're no more than one short, unless they're badly hurt. With neither enough fellows nor an archer, against one they could lure, they fight it anyway.
+
+A monster whose hardest hit throws a Viking faster than 24 meters a second - its attack's push times 2.5 over their body's mass, less for gear that slows them, as the game pushes you - is never charged or fought hand to hand, tough or not. Archers shoot it from 8 meters beyond its reach, the Viking it's after keeping that far off too, and with no archer, or when it can't be lured, they take cover from it. They give it up as soon as it's past the village's edge.
 
 #### Hanging Back
 

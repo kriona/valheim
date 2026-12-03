@@ -184,5 +184,20 @@ namespace Kriona.Vikings.Tests
 		{
 			Assert.Equal(expected, MonsterThreat.IsShot(type));
 		}
+
+		/// <summary>
+		/// Checks that a push throws a creature the way the game's pushback does - a stone golem's 113.7 throws a viking
+		/// with a body mass of 10 at 28.4 meters a second, gear that slows it takes some off, and gear that slows it
+		/// entirely or a body with no mass stops it
+		/// </summary>
+		[Fact]
+		public void PushesLikeTheGamesPushback()
+		{
+			Assert.Equal(28.425f, MonsterThreat.PushSpeed(113.7f, 0f, 10f), 3);
+			Assert.Equal(28.425f, MonsterThreat.PushSpeed(113.7f, 0.1f, 10f), 3);
+			Assert.Equal(22.5f, MonsterThreat.PushSpeed(100f, -0.1f, 10f), 3);
+			Assert.Equal(0f, MonsterThreat.PushSpeed(100f, -1.5f, 10f), 3);
+			Assert.Equal(0f, MonsterThreat.PushSpeed(100f, 0f, 0f), 3);
+		}
 	}
 }
