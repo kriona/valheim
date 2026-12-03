@@ -1454,6 +1454,22 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking's failure to get to a chest leaves the chest's food out of its village's only until it
+		/// has failed to get to the two chests before it too
+		/// </summary>
+		/// <param name="missesInRow">How many chests in a row it failed to get to before this one</param>
+		/// <param name="expected">Whether this failure counts for the village</param>
+		[Theory]
+		[InlineData(0, true)]
+		[InlineData(1, true)]
+		[InlineData(2, false)]
+		[InlineData(10, false)]
+		public void AVikingsMissCountsUntilItMissedTheTwoBeforeIt(int missesInRow, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.ChestMissCounts(missesInRow));
+		}
+
+		/// <summary>
 		/// Checks that a viking only gets food as day work while food is low and it may hunt, hunting wild prey that drops
 		/// food when it can, and slaughtering livestock only with no such prey about for any of the village's hunters
 		/// </summary>

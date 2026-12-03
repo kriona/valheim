@@ -1298,11 +1298,13 @@ namespace VikingVillages
 		/// Writes to the log why the viking couldn't get to a chest - where it walks to use it (see ChestStand), or with
 		/// no spot to stand at, whether the nearest navmesh is past a wall from the chest, how
 		/// that spot stands toward the chest's house and the viking (see DescribeMiss), and whether the spot sees the
-		/// chest past building pieces, like the wall it stands against - and counts what was wrong. A chest it got to
-		/// and found nothing in isn't written
+		/// chest past building pieces, like the wall it stands against, and whether the miss leaves the chest's food out
+		/// of the village's (see ChestMissCounts) - and counts what was wrong. A chest it got to and found nothing in
+		/// isn't written
 		/// </summary>
 		/// <param name="chest">The chest</param>
-		private void LogChestMiss(Container chest)
+		/// <param name="counted">Whether the miss leaves the chest's food out of the village's</param>
+		private void LogChestMiss(Container chest, bool counted)
 		{
 			if (chest == null || !(TestLog.On || Player.m_debugMode) || AtChest(chest))
 			{
@@ -1317,7 +1319,8 @@ namespace VikingVillages
 			Vector3 spot = (hasStand ? stand : target);
 			string detail = DescribeMiss(spot, target, out string trouble);
 			TestLog.Count("Chests out of reach, by what's wrong", (hasStand ? trouble : (pastWall ? "no spot to stand but past a wall" : "no spot to stand")));
-			Plugin.Log.LogInfo("Chest: " + TestLog.Name(humanoid, "F1") + " (" + LogJobName() + ") couldn't get to " + Utils.GetPrefabName(chest.gameObject) + " at " + target.ToString("F1") + " - it " + standing + "; the spot is " + detail + "; the spot and the chest " + VikingDoors.DescribeRooms(spot, target));
+			string forVillage = (counted ?"counted for the village's food" : (OffItsNavmesh() ? "not counted for the village's food - the viking off its navmesh" : "not counted for the village's food - its " + chestMissesInRow + " misses in a row without opening a chest"));
+			Plugin.Log.LogInfo("Chest: " + TestLog.Name(humanoid, "F1") + " (" + LogJobName() + ") couldn't get to " + Utils.GetPrefabName(chest.gameObject) + " at " + target.ToString("F1") + " - it " + standing + "; the spot is " + detail + "; the spot and the chest " + VikingDoors.DescribeRooms(spot, target) + "; " + forVillage);
 		}
 
 		/// <summary>

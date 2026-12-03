@@ -808,6 +808,7 @@ namespace VikingVillages
 				return(false);
 			}
 			NoteChestReached(chest);
+			chestMissesInRow = 0;
 			if (!chest.m_nview.IsOwner())
 			{
 				chest.m_nview.ClaimOwnership();

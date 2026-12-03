@@ -10,6 +10,30 @@ namespace VikingVillages
 	internal partial class VillageLife
 	{
 		/// <summary>
+		/// How many chests in a row the viking has failed to get to since it last opened one, and when it last failed, in
+		/// Time.time seconds - the row starts over once ChestMissMemory has passed since then (see ChestMissCounts)
+		/// </summary>
+		private int chestMissesInRow;
+		private float lastChestMissAt = float.NegativeInfinity;
+
+		/// <summary>
+		/// How many chests in a row a viking can fail to get to with each failure still leaving that chest's food out of
+		/// its village's food (see ChestFoodWithinReach) - past that, it's the viking that can't get anywhere
+		/// </summary>
+		private const int ChestMissesCounted = 2;
+
+		/// <summary>
+		/// Checks whether a viking's failure to get to a chest leaves the chest's food out of its village's food - only
+		/// while it hasn't failed to get to ChestMissesCounted chests in a row before it, without opening one between
+		/// </summary>
+		/// <param name="missesInRow">How many chests in a row it failed to get to before this one</param>
+		/// <returns>True when it does</returns>
+		internal static bool ChestMissCounts(int missesInRow)
+		{
+			return(missesInRow < ChestMissesCounted);
+		}
+
+		/// <summary>
 		/// Leaves a chest, loot or piece the viking couldn't get to alone for a while, and notes the failed try at
 		/// anything but a chest or cooking station for the viking itself and for the village, whose vikings all leave it
 		/// alone for longer once enough of them have failed (see VillageGiveUps) - unless the viking stands off its
@@ -86,12 +110,28 @@ namespace VikingVillages
 			{
 				Container store = view.GetComponent<Container>();
 				// A chest it got to but found nothing in is still within reach, and a viking off its navmesh fails to get to
-				// everything, so neither leaves the chest's food out of the village's (see ChestFoodWithinReach)
+				// everything, so neither leaves the chest's food out of the village's (see ChestFoodWithinReach) - nor does a
+				// viking that missed the chests before it too, which says more about the viking than the chest
+				bool counted = false;
 				if (!AtChest(store) && !OffItsNavmesh())
 				{
-					NoteChestMissed(store);
+					if (Time.time - lastChestMissAt >= ChestMissMemory)
+					{
+						chestMissesInRow = 0;
+					}
+					counted = ChestMissCounts(chestMissesInRow);
+					if (counted)
+					{
+						NoteChestMissed(store);
+					}
+					else
+					{
+						TestLog.Count("Chest misses not counted for the village", "the viking missed the chests before it too");
+					}
+					chestMissesInRow++;
+					lastChestMissAt = Time.time;
 				}
-				LogChestMiss(store);
+				LogChestMiss(store, counted);
 				return;
 			}
 			// Nor is a cooking station - the village's fire's stations are all it cooks at, so a few vikings that can't get
