@@ -69,7 +69,8 @@ namespace VikingVillages
 		/// VillageLife.UpdateGoals), their quests (see VillageQuests), their events (see VillageEvents) and their carts (see VillageCarts) - moves a player who spawned a village out of
 		/// anything built on them as it goes up (see VillageSpawnCommand), starts a quest from the console once the
 		/// server has planned its road (see QuestCommand), tames the farms' pen animals that came
-		/// out wild, closes the door or chest looked at to the vikings with the lock key (see LockKey), shows the villages' areas the player turns on, notes the villages' reach for running all of a village
+		/// out wild, closes the door or chest looked at to the vikings with the lock key (see LockKey), lets the people of
+		/// a village squeeze past each other (see CrowdPassing), shows the villages' areas the player turns on, notes the villages' reach for running all of a village
 		/// the player is in (see VillageSimulation), moves a dedicated server's own area to the village it runs (see
 		/// ServerVillageRun), keeps the news the vikings tell and watches for more (see VikingNewsStore and
 		/// VikingNewsWatch) and the news the villages hear of each other (see NeighborNews), has the dvergr's outposts hire their vikings (see DvergrVikingSpawns), shows the
@@ -97,6 +98,7 @@ namespace VikingVillages
 			VillageLivestock.Update();
 			VillageLife.UpdateNaming();
 			LockKey.Update();
+			CrowdPassing.Update();
 			VillageLife.UpdateGoals();
 			VillageQuests.Update();
 			VillageEvents.Update();

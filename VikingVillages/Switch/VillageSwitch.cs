@@ -107,6 +107,7 @@ namespace VikingVillages
 			VillageBases.RemoveAll();
 			VillageFireSound.ReleaseAll();
 			VillageLivestock.PutBackAll();
+			CrowdPassing.Clear();
 			GhostPlayers.Forget();
 			TraderSpeech.RemoveFromLoaded();
 			PlayerPoses.RemoveFromLoaded();

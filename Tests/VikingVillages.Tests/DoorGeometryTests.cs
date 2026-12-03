@@ -446,7 +446,7 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a viking waiting at a door goes through once it's waited 8 seconds since its wait started
+		/// Checks that a viking waiting at a door goes through once it's waited 5 seconds since its wait started
 		/// </summary>
 		[Fact]
 		public void WaitedEnoughAfterTheFullWait()
@@ -457,11 +457,10 @@ namespace VikingVillages.Tests
 			Assert.Equal(10f, since);
 			Assert.False(DoorGeometry.WaitedEnough(ref since, ref last, true, 12f));
 			Assert.False(DoorGeometry.WaitedEnough(ref since, ref last, true, 14f));
-			Assert.False(DoorGeometry.WaitedEnough(ref since, ref last, true, 16f));
-			Assert.False(DoorGeometry.WaitedEnough(ref since, ref last, true, 17.5f));
-			Assert.True(DoorGeometry.WaitedEnough(ref since, ref last, true, 18f));
+			Assert.False(DoorGeometry.WaitedEnough(ref since, ref last, true, 14.5f));
+			Assert.True(DoorGeometry.WaitedEnough(ref since, ref last, true, 15f));
 			Assert.Equal(10f, since);
-			Assert.Equal(18f, last);
+			Assert.Equal(15f, last);
 		}
 
 		/// <summary>
@@ -600,6 +599,39 @@ namespace VikingVillages.Tests
 			List<Vector3> outward = new List<Vector3> { new Vector3(0f, 0f, 1.2f), new Vector3(0f, 0f, -2f) };
 			Assert.True(DoorGeometry.LeadsBackOut(door, 1, outward));
 			Assert.False(DoorGeometry.LeadsBackOut(door, -1, outward));
+		}
+
+		/// <summary>
+		/// Checks that a viking keeping right goes through on its own right - heading south through a north-facing door
+		/// from its front, its right is west, and heading north from behind it, east - on both sides of the door
+		/// </summary>
+		[Fact]
+		public void KeepingRightIsOnTheVikingsRight()
+		{
+			VikingDoors.DoorInfo door = NorthDoor();
+			float southward = DoorGeometry.KeepRightLane(1);
+			float northward = DoorGeometry.KeepRightLane(-1);
+			AssertNear(new Vector3(-VikingDoors.KeepRight, 0f, VikingDoors.StepOut), DoorGeometry.LanePoint(door, 1, southward));
+			AssertNear(new Vector3(-VikingDoors.KeepRight, 0f, -VikingDoors.StepOut), DoorGeometry.LanePoint(door, -1, southward));
+			AssertNear(new Vector3(VikingDoors.KeepRight, 0f, -VikingDoors.StepOut), DoorGeometry.LanePoint(door, -1, northward));
+			Assert.Equal(-VikingDoors.KeepRight, DoorGeometry.Lateral(door, DoorGeometry.LanePoint(door, 1, southward)), 4);
+		}
+
+		/// <summary>
+		/// Checks that two vikings going through a doorway opposite ways keeping right are out of each other's way, while
+		/// someone standing in the doorway's middle is in the way of both
+		/// </summary>
+		[Fact]
+		public void OppositeLanesLeaveRoom()
+		{
+			float southward = DoorGeometry.KeepRightLane(1);
+			float northward = DoorGeometry.KeepRightLane(-1);
+			Assert.False(DoorGeometry.InLane(southward, northward));
+			Assert.False(DoorGeometry.InLane(northward, southward));
+			Assert.True(DoorGeometry.InLane(southward, southward));
+			Assert.True(DoorGeometry.InLane(0f, southward));
+			Assert.True(DoorGeometry.InLane(0f, northward));
+			Assert.True(DoorGeometry.InLane(0f, 0f));
 		}
 	}
 }
