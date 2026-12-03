@@ -505,20 +505,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Removes the trees, bushes, rocks and logs the world grew within a distance of a farm's middle - in its own
-		/// zone and the zones around it, which its widened fields, pens and houses reach into - leaving what's picked,
-		/// like branches, stones and berries, and the oaks, which the village is built around (see VillageOaks)
+		/// Lists the prefabs the world grows across its zones - its trees, bushes, rocks, logs and what's picked (see
+		/// ZoneSystem.m_vegetation)
 		/// </summary>
-		/// <remarks>
-		/// A location only clears what grows in its own zone, as it's generated, so this is done once everything around
-		/// the village has loaded, whichever zone was generated first
-		/// </remarks>
-		/// <param name="farm">The farm's generator</param>
-		/// <param name="radius">How far from its middle to clear, in meters</param>
-		/// <returns>How many things were cleared</returns>
-		private static int ClearWilds(Vector3 farm, float radius)
+		/// <returns>The prefabs' name hashes</returns>
+		internal static HashSet<int> WildPrefabs()
 		{
 			HashSet<int> wilds = new HashSet<int>();
+			if (ZoneSystem.instance == null)
+			{
+				return(wilds);
+			}
 			foreach (ZoneSystem.ZoneVegetation vegetation in ZoneSystem.instance.m_vegetation)
 			{
 				if (vegetation.m_prefab != null)
@@ -526,25 +523,80 @@ namespace VikingVillages
 					wilds.Add(vegetation.m_prefab.name.GetStableHashCode());
 				}
 			}
-			List<ZNetView> found = new List<ZNetView>();
-			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
+			return(wilds);
+		}
+
+		/// <summary>
+		/// Removes the trees, bushes, rocks and logs the world grew within a distance of a farm's middle - in its own
+		/// zone and the zones around it, which its widened fields, pens and houses reach into - leaving what's picked,
+		/// like branches, stones and berries, and the oaks, which the village is built around (see VillageOaks)
+		/// </summary>
+		/// <remarks>
+		/// A location only clears what grows in its own zone, as it's generated, so this is done once everything around
+		/// the village has loaded, whichever zone was generated first. A zone counts as loaded before the game has made
+		/// an object for each of its ZDOs, which it does a few at a time, so the clearing goes by the zones' ZDOs rather
+		/// than the objects made so far
+		/// </remarks>
+		/// <param name="farm">The farm's generator</param>
+		/// <param name="radius">How far from its middle to clear, in meters</param>
+		/// <param name="cleared">Each thing cleared, as its prefab and where it stood, added to, or null</param>
+		/// <returns>How many things were cleared</returns>
+		private static int ClearWilds(Vector3 farm, float radius, List<string> cleared = null)
+		{
+			HashSet<int> wilds = WildPrefabs();
+			List<ZDO> zdos = new List<ZDO>();
+			VillageRespawn.ZdosNear(farm, radius, zdos);
+			Dictionary<int, bool> kept = new Dictionary<int, bool>();
+			int count = 0;
+			foreach (ZDO zdo in zdos)
 			{
-				ZNetView view = instance.Value;
-				if (view == null || !view.IsValid() || !wilds.Contains(instance.Key.GetPrefab()) || view.GetComponent<Pickable>() != null || VillageOaks.IsOak(view))
+				int prefab = zdo.GetPrefab();
+				if (!wilds.Contains(prefab) || Utils.DistanceXZ(zdo.GetPosition(), farm) > radius)
 				{
 					continue;
 				}
-				if (Utils.DistanceXZ(view.transform.position, farm) <= radius)
+				if (!kept.TryGetValue(prefab, out bool keep))
 				{
-					found.Add(view);
+					GameObject found = ZNetScene.instance.GetPrefab(prefab);
+					keep = (found == null || found.GetComponent<Pickable>() != null || VillageOaks.IsOak(prefab));
+					kept[prefab] = keep;
 				}
+				if (keep)
+				{
+					continue;
+				}
+				if (cleared != null)
+				{
+					GameObject found = ZNetScene.instance.GetPrefab(prefab);
+					cleared.Add(found.name + " at " + zdo.GetPosition().ToString("F1"));
+				}
+				ZNetView view = ZNetScene.instance.FindInstance(zdo);
+				if (view != null)
+				{
+					view.ClaimOwnership();
+					ZNetScene.instance.Destroy(view.gameObject);
+				}
+				else
+				{
+					zdo.SetOwner(ZDOMan.GetSessionID());
+					ZDOMan.instance.DestroyZDO(zdo);
+				}
+				count++;
 			}
-			foreach (ZNetView view in found)
-			{
-				view.ClaimOwnership();
-				ZNetScene.instance.Destroy(view.gameObject);
-			}
-			return(found.Count);
+			return(count);
+		}
+
+		/// <summary>
+		/// Clears the trees, bushes, rocks and logs around a village's farm again (see ClearWilds), for what the game
+		/// hadn't brought in yet when its paths were laid - like a ZDO still on its way from the server
+		/// </summary>
+		/// <param name="village">The village, whose generator this client owns, with everything across it loaded</param>
+		/// <returns>Each thing cleared, as its prefab and where it stood</returns>
+		internal static List<string> ClearWildsAgain(Village village)
+		{
+			List<string> cleared = new List<string>();
+			ClearWilds(village.Farm, FarmClearRadius(village.Zdo), cleared);
+			return(cleared);
 		}
 
 		/// <summary>

@@ -318,7 +318,8 @@ namespace VikingVillages
 		private static readonly int StockedKey = "kriona.VikingVillages.villageStocked".GetStableHashCode();
 
 		/// <summary>
-		/// Furnishes a village's houses the first time everything across it has loaded, giving it each crafting station
+		/// Furnishes a village's houses the first time everything across it has loaded, after clearing the wilds around
+		/// it again (see ClearWildsAgain), giving it each crafting station
 		/// it doesn't have in one of them - then gives it each station it's still missing (see AddStations), so every
 		/// village has them, trying again for those that found no room a few times over the next minutes (see
 		/// RetryStations), and once more, upgrades its stations for its biome (see
@@ -339,6 +340,7 @@ namespace VikingVillages
 			if (!village.Zdo.GetBool(FurnishedKey))
 			{
 				village.Zdo.Set(FurnishedKey, true);
+				ClearWildsAgain(village);
 				Furnish(village);
 			}
 			if (!village.Zdo.GetBool(StationsDoneKey))
@@ -365,6 +367,23 @@ namespace VikingVillages
 				village.Zdo.Set(StockedKey, true);
 				StockChests(village);
 			}
+		}
+
+		/// <summary>
+		/// Clears the trees, bushes, rocks and logs around a village's farm again before its houses are furnished (see
+		/// VillagePaths.ClearWildsAgain), so nothing the first clearing missed stands in a house, writing to the log how
+		/// many were cleared and, in a test run or debug mode, each one
+		/// </summary>
+		/// <param name="village">The village, whose generator this client owns, with everything across it loaded</param>
+		private static void ClearWildsAgain(Village village)
+		{
+			List<string> cleared = VillagePaths.ClearWildsAgain(village);
+			if (cleared.Count == 0)
+			{
+				return;
+			}
+			TestLog.Count("Troubles", "wilds the first clearing missed");
+			Plugin.Log.LogInfo("Cleared " + cleared.Count + " trees, bushes, rocks and logs around the village at " + village.Farm.ToString("F0") + " again before furnishing it, which the clearing as its paths were laid missed" + ((TestLog.On || Player.m_debugMode) ? ": " + string.Join(", ", cleared) : ""));
 		}
 
 		/// <summary>
@@ -2835,7 +2854,7 @@ namespace VikingVillages
 					}
 					pieces.Add(standing.Mark + " " + standing.Name + " at " + standing.Position.ToString("F1") + ", already standing" + (grid.Reachable(standing.Cells, reached) ? "" : ", out of reach"));
 				}
-				string head = "the house at " + House.Center.ToString("F0") + ", " + grid.Columns + "x" + grid.Rows + " cells of " + Cell.ToString("F1") + "m around its floor's middle at " + origin.ToString("F1") + ", drawn with " + facing.eulerAngles.y.ToString("F0") + " degrees from north up, " + reachedFree + " of the " + grid.CountFree() + " cells left free reached from the way in (" + grid.FreeAtStart + " were free before anything was laid out), blocked cells " + DescribeBlocked(grid.CountFloorless(), standingCells) + DescribeEnteredNear() + ", " + sightLines.Count + " lines of sight from its doors to the beds and chests in it kept clear - " + ((pieces.Count > 0) ? string.Join(", ", pieces) : "no pieces");
+				string head = "the house at " + House.Center.ToString("F0") + ", " + grid.Columns + "x" + grid.Rows + " cells of " + Cell.ToString("F1") + "m around its floor's middle at " + origin.ToString("F1") + ", drawn with " + facing.eulerAngles.y.ToString("F0") + " degrees from north up, " + reachedFree + " of the " + grid.CountFree() + " cells left free reached from the way in (" + grid.FreeAtStart + " were free before anything was laid out), blocked cells " + DescribeBlocked(grid.CountFloorless(), standingCells) + DescribeEnteredNear() + ", " + sightLines.Count + " lines of sight from its doors to the beds and chests in it kept clear, " + DescribeGrowing() + " - " + ((pieces.Count > 0) ? string.Join(", ", pieces) : "no pieces");
 				return(head + "\n" + string.Join("\n", grid.Draw(reached, marks)));
 			}
 
@@ -3015,6 +3034,30 @@ namespace VikingVillages
 				}
 				List<string> names = enteredNear.ConvertAll((Vector3 door) => "the door at " + door.ToString("F1"));
 				return(", the way in from " + string.Join(" and ", names) + " starting within " + DoorEntry.ToString("F1") + "m of " + ((enteredNear.Count == 1) ? "it, its lane" : "them, their lanes") + " having no room to stand on");
+			}
+
+			/// <summary>
+			/// Describes what the world grows inside the house's walls (see VillagePaths.WildPrefabs) - trees, bushes,
+			/// rocks, logs and what's picked - by its prefab and where it stands, for the log
+			/// </summary>
+			/// <returns>The words, like "growing in it: FirTree at (...), shrub_2 at (...)", or "nothing growing in
+			/// it"</returns>
+			private string DescribeGrowing()
+			{
+				HashSet<int> wilds = VillagePaths.WildPrefabs();
+				List<ZDO> zdos = new List<ZDO>();
+				VillageRespawn.ZdosNear(House.Center, House.HalfSize + 1f, zdos);
+				List<string> growing = new List<string>();
+				foreach (ZDO zdo in zdos)
+				{
+					if (!wilds.Contains(zdo.GetPrefab()) || !Village.InHouse(House, zdo.GetPosition(), 0f))
+					{
+						continue;
+					}
+					GameObject prefab = ZNetScene.instance.GetPrefab(zdo.GetPrefab());
+					growing.Add(((prefab != null) ? prefab.name : zdo.GetPrefab().ToString()) + " at " + zdo.GetPosition().ToString("F1"));
+				}
+				return((growing.Count > 0) ? "growing in it: " + string.Join(", ", growing) : "nothing growing in it");
 			}
 
 			/// <summary>

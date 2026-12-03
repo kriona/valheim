@@ -90,7 +90,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="prefab">The prefab's name hash</param>
 		/// <returns>True when it is</returns>
-		private static bool IsOak(int prefab)
+		internal static bool IsOak(int prefab)
 		{
 			if (oakPrefabs.TryGetValue(prefab, out bool oak))
 			{
