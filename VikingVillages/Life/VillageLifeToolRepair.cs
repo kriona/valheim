@@ -58,6 +58,7 @@ namespace VikingVillages
 					life.SetCrafting(0);
 					float max = tool.GetMaxDurability();
 					life.RaiseSkill(Skills.SkillType.Crafting, ((max > 0f) ? 1f - tool.m_durability / max : 0f));
+					life.LogGearRepaired(tool, bench);
 					tool.m_durability = max;
 					VillageSignals.SendEffect(VillageSignals.GearRepairEffect, bench.GetComponent<ZNetView>().GetZDO().m_uid);
 					life.ReleaseObject(bench.GetComponent<ZNetView>());

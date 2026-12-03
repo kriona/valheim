@@ -40,7 +40,7 @@ namespace VikingVillages
 			float worstShare = below;
 			foreach (ItemDrop.ItemData item in humanoid.GetInventory().GetAllItems())
 			{
-				if (VikingItems.IsCarried(item) || VikingItems.IsProp(item) || !item.m_shared.m_useDurability || item.m_shared.m_itemType == ItemDrop.ItemData.ItemType.Torch)
+				if (!KeepsRepaired(item))
 				{
 					continue;
 				}
@@ -53,6 +53,17 @@ namespace VikingVillages
 				}
 			}
 			return(worst);
+		}
+
+		/// <summary>
+		/// Checks whether a viking keeps an item of its own repaired - gear that wears, but not what it carries for the
+		/// village, its props or its torch
+		/// </summary>
+		/// <param name="item">The item</param>
+		/// <returns>True when it does</returns>
+		private static bool KeepsRepaired(ItemDrop.ItemData item)
+		{
+			return(!VikingItems.IsCarried(item) && !VikingItems.IsProp(item) && item.m_shared.m_useDurability && item.m_shared.m_itemType != ItemDrop.ItemData.ItemType.Torch);
 		}
 
 		/// <summary>
@@ -225,6 +236,7 @@ namespace VikingVillages
 						// The more worn it was, the more repairing it raises the skill, the same as a player's
 						float max = worn.GetMaxDurability();
 						life.RaiseSkill(Skills.SkillType.Crafting, ((max > 0f) ? 1f - worn.m_durability / max : 0f));
+						life.LogGearRepaired(worn, bench);
 						worn.m_durability = max;
 						VillageSignals.SendEffect(VillageSignals.GearRepairEffect, bench.GetComponent<ZNetView>().GetZDO().m_uid);
 					}

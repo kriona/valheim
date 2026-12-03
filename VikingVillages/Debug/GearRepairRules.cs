@@ -1,0 +1,125 @@
+namespace VikingVillages
+{
+	/// <summary>
+	/// Works out what keeps a viking from repairing a worn piece of its gear, for the test log - the piece itself, the
+	/// station it's repaired at, or the village's station of that kind (see VillageLife.GearRepairWhy)
+	/// </summary>
+	internal static class GearRepairRules
+	{
+		/// <summary>
+		/// What keeps a piece from being repaired, from the piece itself down to a station that's busy - the later, the
+		/// nearer the village is to repairing it, with None when a station could repair it now
+		/// </summary>
+		internal enum Block
+		{
+			CantRepair,
+			NoRecipe,
+			OtherStation,
+			NoStation,
+			LowLevel,
+			NoRoof,
+			NoFire,
+			Avoided,
+			Claimed,
+			None
+		}
+
+		/// <summary>
+		/// Works out what keeps a piece from being repaired at the piece and its recipe - before any station is looked at
+		/// </summary>
+		/// <param name="repairable">Whether the piece can be repaired at all</param>
+		/// <param name="hasRecipe">Whether it has a recipe naming a station</param>
+		/// <param name="stationTheyUse">Whether that station is one the vikings repair at - the workbench or forge</param>
+		/// <param name="found">Whether the village has a station of that kind</param>
+		/// <returns>What keeps it, or None when it comes down to the village's station</returns>
+		internal static Block ForPiece(bool repairable, bool hasRecipe, bool stationTheyUse, bool found)
+		{
+			if (!repairable)
+			{
+				return(Block.CantRepair);
+			}
+			if (!hasRecipe)
+			{
+				return(Block.NoRecipe);
+			}
+			if (!stationTheyUse)
+			{
+				return(Block.OtherStation);
+			}
+			return(found ? Block.None : Block.NoStation);
+		}
+
+		/// <summary>
+		/// Works out what keeps one of the village's stations from repairing a piece
+		/// </summary>
+		/// <param name="levelEnough">Whether it's upgraded far enough for the piece</param>
+		/// <param name="roofed">Whether it's under a roof, or doesn't need one</param>
+		/// <param name="lit">Whether it has a fire going, or doesn't need one</param>
+		/// <param name="avoided">Whether the viking is leaving it alone after it couldn't get to it</param>
+		/// <param name="claimed">Whether another viking is working at it</param>
+		/// <returns>What keeps it, or None when it could repair the piece now</returns>
+		internal static Block ForStation(bool levelEnough, bool roofed, bool lit, bool avoided, bool claimed)
+		{
+			if (!levelEnough)
+			{
+				return(Block.LowLevel);
+			}
+			if (!roofed)
+			{
+				return(Block.NoRoof);
+			}
+			if (!lit)
+			{
+				return(Block.NoFire);
+			}
+			if (avoided)
+			{
+				return(Block.Avoided);
+			}
+			return(claimed ? Block.Claimed : Block.None);
+		}
+
+		/// <summary>
+		/// Picks the nearer of two blocks to a repair, for the village's station that comes closest to repairing a piece
+		/// </summary>
+		/// <param name="a">One block</param>
+		/// <param name="b">The other</param>
+		/// <returns>The one nearer to a repair</returns>
+		internal static Block Nearer(Block a, Block b)
+		{
+			return((b > a) ? b : a);
+		}
+
+		/// <summary>
+		/// Names what keeps a piece from being repaired, for the test log's counts
+		/// </summary>
+		/// <param name="block">What keeps it</param>
+		/// <returns>The name</returns>
+		internal static string Name(Block block)
+		{
+			switch (block)
+			{
+				case Block.CantRepair:
+					return("can't be repaired");
+				case Block.NoRecipe:
+					return("no recipe names a station");
+				case Block.OtherStation:
+					return("repaired at a station the vikings don't use");
+				case Block.NoStation:
+					return("no such station in the village");
+				case Block.LowLevel:
+					return("station too low a level");
+				case Block.NoRoof:
+					return("station not under a roof");
+				case Block.NoFire:
+					return("station has no fire");
+				case Block.Avoided:
+					return("station left alone after a failed walk");
+				case Block.Claimed:
+					return("station held by another viking");
+				default:
+					return("a station could repair it");
+			}
+		}
+	}
+}

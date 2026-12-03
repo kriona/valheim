@@ -226,6 +226,7 @@ namespace VikingVillages
 			logHungry = false;
 			logFoodCheckAt = 0f;
 			logBroken = new HashSet<ItemDrop.ItemData>();
+			LogResetGear();
 			logJob = null;
 			logPositioned = false;
 			logRunner = Runner.Unknown;
@@ -629,8 +630,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks the viking for what the test log writes as it starts and ends - leaving the village, being under the
-		/// ground, swimming, being badly hurt, its equipped gear breaking, and having eaten nothing with no food in the
-		/// chests - on the client that runs its life
+		/// ground, swimming, being badly hurt, its gear left worn, its equipped gear breaking, and having eaten nothing
+		/// with no food in the chests - on the client that runs its life
 		/// </summary>
 		public void LogCheck()
 		{
@@ -719,12 +720,14 @@ namespace VikingVillages
 				logLow = false;
 				Plugin.Log.LogInfo("Hurt: " + LogName() + " is back up to " + health + " health");
 			}
+			LogWornGear();
 			LogBrokenGear();
 			LogHunger();
 		}
 
 		/// <summary>
-		/// Writes the viking's equipped gear that broke since the last check
+		/// Writes the viking's equipped gear that broke since the last check, with what kept it from being repaired, how
+		/// long it was worn and when the viking last repaired anything (see GearRepairWhy)
 		/// </summary>
 		private void LogBrokenGear()
 		{
@@ -740,7 +743,9 @@ namespace VikingVillages
 				{
 					TestLog.Count("Troubles", "gear broken");
 					TestLog.Count("Gear broken", TestLog.ItemName(item));
-					Plugin.Log.LogWarning("Broke: " + LogName() + " has broken its " + Localization.instance.Localize(item.m_shared.m_name) + " - " + LogDoing());
+					string why = GearRepairWhy(item, out GearRepairRules.Block block);
+					TestLog.Count("Gear broken, by why", GearRepairRules.Name(block));
+					Plugin.Log.LogWarning("Broke: " + LogName() + " has broken its " + Localization.instance.Localize(item.m_shared.m_name) + " - " + why + LogWornFor(item) + " - " + LogDoing());
 				}
 			}
 			logBroken = broken;
