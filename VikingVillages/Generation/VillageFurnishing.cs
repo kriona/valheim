@@ -90,6 +90,55 @@ namespace VikingVillages
 		private static readonly int UpgradesDoneKey = "kriona.VikingVillages.villageStationUpgradesDone".GetStableHashCode();
 
 		/// <summary>
+		/// On a farm's generator, that its village's stations in houses have been checked for whether the vikings can get
+		/// to them (see CheckStationReach), which happens once, so a station moved elsewhere is never moved again
+		/// </summary>
+		private static readonly int StationsReachCheckedKey = "kriona.VikingVillages.villageStationsReachChecked".GetStableHashCode();
+
+		/// <summary>
+		/// On a crafting station's ZDO, that the furnishing laid it out in a house (see Layout.Build), so only those are
+		/// checked and moved (see CheckStationReach), never one a player built or one the house came with
+		/// </summary>
+		private static readonly int FurnishedStationKey = "kriona.VikingVillages.furnishedStation".GetStableHashCode();
+
+		/// <summary>
+		/// When each village, by its generator, started waiting for the navmesh across its houses to be built again
+		/// before its stations are checked (see CheckStationReach), in Time.time
+		/// </summary>
+		private static readonly Dictionary<ZDOID, float> stationReachSince = new Dictionary<ZDOID, float>();
+
+		/// <summary>
+		/// The longest a village waits for the navmesh across its houses to be built again before its stations are
+		/// checked, giving up on the check after, in seconds
+		/// </summary>
+		private const float StationReachWaitMax = 120f;
+
+		/// <summary>
+		/// How far past a house's half size the navmesh tiles have to be built again before its station is checked, so
+		/// the ground around its doors is built too, in meters
+		/// </summary>
+		private const float StationReachTileMargin = 4f;
+
+		/// <summary>
+		/// How far from a crafting station the spots a viking might stand at to use it are looked for, and how near
+		/// each the navmesh has to be, in meters (see StationRing)
+		/// </summary>
+		private static readonly float[] StationRingRadii = { 0.9f, 1.4f };
+		private const int StationRingSteps = 12;
+		private const float StationSpotNear = 0.4f;
+
+		/// <summary>
+		/// How far above or below a crafting station a navmesh spot can lie and still be on its floor, rather than on the
+		/// roof over it, in meters
+		/// </summary>
+		private const float StationSpotRise = 1f;
+
+		/// <summary>
+		/// How near the point just inside a door the navmesh has to be to walk from there, in meters
+		/// </summary>
+		private const float DoorInsideNear = 0.5f;
+
+		/// <summary>
 		/// How far inside an upgrade's reach of its station it's put, and how far out in front of a station is kept clear
 		/// to use it from, in meters
 		/// </summary>
@@ -273,7 +322,8 @@ namespace VikingVillages
 		/// it doesn't have in one of them - then gives it each station it's still missing (see AddStations), so every
 		/// village has them, trying again for those that found no room a few times over the next minutes (see
 		/// RetryStations), and once more, upgrades its stations for its biome (see
-		/// AddUpgrades) - then parks its cart, once (see VillageCarts.PlaceGenerated), puts up its barrels
+		/// AddUpgrades), moves a station in a house the vikings can't get to elsewhere, once (see CheckStationReach) - then
+		/// parks its cart, once (see VillageCarts.PlaceGenerated), puts up its barrels
 		/// by the houses' other walls, once (see VillageBarrels.PlaceGenerated), puts its windmill back on its base when it
 		/// fell before the village's pieces were noted, once (see FarmMill.EnsureBuilt), and stocks its chests and
 		/// barrels, once
@@ -306,6 +356,7 @@ namespace VikingVillages
 				village.Zdo.Set(UpgradesDoneKey, true);
 				AddUpgrades(village);
 			}
+			CheckStationReach(village);
 			VillageCarts.PlaceGenerated(village);
 			VillageBarrels.PlaceGenerated(village);
 			FarmMill.EnsureBuilt(village);
@@ -327,6 +378,7 @@ namespace VikingVillages
 			anchor.Set(FurnishedKey, true);
 			anchor.Set(StationsDoneKey, true);
 			anchor.Set(UpgradesDoneKey, true);
+			anchor.Set(StationsReachCheckedKey, true);
 			anchor.Set(VillageCarts.PlacedKey, true);
 			anchor.Set(VillageBarrels.PlacedKey, true);
 			anchor.Set(StockedKey, true);
@@ -678,7 +730,9 @@ namespace VikingVillages
 		/// pieces so its vikings build them back too
 		/// </summary>
 		/// <param name="village">The village</param>
-		private static void AddStations(Village village)
+		/// <param name="skipped">The indexes of the houses no station goes in, like one whose station the vikings couldn't
+		/// get to (see CheckStationReach), or null</param>
+		private static void AddStations(Village village, List<int> skipped = null)
 		{
 			Prepare();
 			List<string> missing = MissingStations(village);
@@ -687,6 +741,10 @@ namespace VikingVillages
 				return;
 			}
 			List<int> core = HiddenFirst(village, ShuffledCore(village));
+			if (skipped != null)
+			{
+				core.RemoveAll(skipped.Contains);
+			}
 			List<Layout> layouts = new List<Layout>();
 			for (int i = 0; i < village.Houses.Count; i++)
 			{
@@ -700,7 +758,7 @@ namespace VikingVillages
 				for (int i = 0; i < village.Houses.Count; i++)
 				{
 					VillagePaths.House house = village.Houses[i];
-					if (village.IsCore(house) && VillageBlueprints.IsBlueprintHouse(village, house) && !VillageBeds.IsAdded(village, house))
+					if (village.IsCore(house) && VillageBlueprints.IsBlueprintHouse(village, house) && !VillageBeds.IsAdded(village, house) && (skipped == null || !skipped.Contains(i)))
 					{
 						designed.Add(i);
 						layouts[i] = Layout.Measure(house);
@@ -753,6 +811,161 @@ namespace VikingVillages
 			zdo.Set(StationRetriesKey, tried + 1);
 			Plugin.Log.LogInfo("Trying again to put up the stations the village at " + village.Farm.ToString("F0") + " is missing, try " + (tried + 1) + " of " + StationRetriesMax + ": " + string.Join(", ", MissingStations(village)));
 			AddStations(village);
+		}
+
+		/// <summary>
+		/// Checks once, after the village's stations are all put up and upgraded and the navmesh across their houses has
+		/// been built again since, that its vikings can get to each crafting station the furnishing laid out in a house
+		/// (see FurnishedStationKey) - a spot on the navmesh in the house within VillageLife.CraftReach of it, with a
+		/// whole path there from just inside one of the house's doors (see Layout.StationReached) - and takes each one
+		/// they can't get to down with its upgrades, putting it up again in another house, or else under a shelter of its
+		/// own (see AddStations). A small house with its doors shut can have no navmesh inside at all, though its floor
+		/// has room to stand on, since the navmesh needs more headroom than the floor is measured for and drops an island
+		/// too small to keep. The check gives up when the navmesh isn't built again within StationReachWaitMax seconds,
+		/// and a station put up again isn't checked again
+		/// </summary>
+		/// <param name="village">The village, whose generator this client owns, with everything across it loaded</param>
+		private static void CheckStationReach(Village village)
+		{
+			ZDO zdo = village.Zdo;
+			if (zdo.GetBool(StationsReachCheckedKey) || !zdo.GetBool(UpgradesDoneKey) || zdo.GetInt(StationRetriesKey) < StationRetriesMax || Pathfinding.instance == null)
+			{
+				return;
+			}
+			if (!stationReachSince.TryGetValue(zdo.m_uid, out float since))
+			{
+				stationReachSince[zdo.m_uid] = Time.time;
+				return;
+			}
+			List<KeyValuePair<CraftingStation, int>> housed = HousedStations(village);
+			bool ready = true;
+			foreach (KeyValuePair<CraftingStation, int> entry in housed)
+			{
+				VillagePaths.House house = village.Houses[entry.Value];
+				// Every house is asked about, so each tile not built again yet is poked
+				ready &= NavmeshPoints.TilesBuiltSince(house.Center, house.HalfSize + StationReachTileMargin, since, Pathfinding.AgentType.Humanoid);
+			}
+			if (!ready && Time.time - since <= StationReachWaitMax)
+			{
+				return;
+			}
+			zdo.Set(StationsReachCheckedKey, true);
+			stationReachSince.Remove(zdo.m_uid);
+			if (!ready)
+			{
+				Plugin.Log.LogWarning("Station reach: the navmesh across the houses of the village at " + village.Farm.ToString("F0") + " wasn't built again within " + StationReachWaitMax.ToString("F0") + "s, so its " + housed.Count + " stations in houses are left unchecked where they stand");
+				return;
+			}
+			Prepare();
+			List<int> skipped = new List<int>();
+			List<string> moved = new List<string>();
+			foreach (KeyValuePair<CraftingStation, int> entry in housed)
+			{
+				CraftingStation station = entry.Key;
+				VillagePaths.House house = village.Houses[entry.Value];
+				string name = Utils.GetPrefabName(station.gameObject);
+				Vector3 position = station.transform.position;
+				Layout layout = Layout.Measure(house);
+				if (layout == null)
+				{
+					Plugin.Log.LogInfo("Station reach: couldn't lay out the house at " + house.Center.ToString("F0") + " to check its " + name + " at " + position.ToString("F1") + ", so it's left where it stands");
+					continue;
+				}
+				if (layout.StationReached(station, out string how))
+				{
+					if (TestLog.On || Player.m_debugMode)
+					{
+						Plugin.Log.LogInfo("Station reach: the " + name + " at " + position.ToString("F1") + " in the house at " + house.Center.ToString("F0") + " can be got to - " + how);
+					}
+					continue;
+				}
+				// Drawn before it's taken down, so the grid shows where it stood
+				string grid = ((TestLog.On || Player.m_debugMode) ? layout.DescribeNavmesh(station) : null);
+				int upgrades = TakeDownStation(village, station);
+				if (!skipped.Contains(entry.Value))
+				{
+					skipped.Add(entry.Value);
+				}
+				moved.Add(name);
+				TestLog.Count("Stations moved from a house out of reach", name);
+				Plugin.Log.LogWarning("Station reach: the vikings can't get to the " + name + " at " + position.ToString("F1") + " in the house at " + house.Center.ToString("F0") + " - " + how + " - so it's taken down with its " + upgrades + " upgrades, to be put up in another house or under a shelter of its own");
+				if (grid != null)
+				{
+					Plugin.Log.LogInfo("Station navmesh: " + grid);
+				}
+			}
+			if (moved.Count == 0)
+			{
+				return;
+			}
+			AddStations(village, skipped);
+			AddUpgrades(village);
+			List<string> missing = MissingStations(village);
+			Plugin.Log.LogInfo("Station reach: put up again elsewhere in the village at " + village.Farm.ToString("F0") + " " + moved.FindAll((string name) => !missing.Contains(name)).Count + " of the " + moved.Count + " stations taken down: " + string.Join(", ", moved));
+		}
+
+		/// <summary>
+		/// Lists the crafting stations the furnishing laid out in a village's houses (see FurnishedStationKey) that no
+		/// player built, each with the index of the house it stands in
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>The stations and their houses</returns>
+		private static List<KeyValuePair<CraftingStation, int>> HousedStations(Village village)
+		{
+			List<KeyValuePair<CraftingStation, int>> housed = new List<KeyValuePair<CraftingStation, int>>();
+			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
+			{
+				ZNetView view = instance.Value;
+				if (view == null || !view.IsValid() || !instance.Key.GetBool(FurnishedStationKey))
+				{
+					continue;
+				}
+				CraftingStation station = view.GetComponent<CraftingStation>();
+				Piece piece = view.GetComponent<Piece>();
+				if (station == null || piece == null || piece.GetCreator() != 0L)
+				{
+					continue;
+				}
+				Vector3 position = view.transform.position;
+				int house = village.Houses.FindIndex((VillagePaths.House candidate) => Village.InHouse(candidate, position, 0f));
+				if (house >= 0)
+				{
+					housed.Add(new KeyValuePair<CraftingStation, int>(station, house));
+				}
+			}
+			return(housed);
+		}
+
+		/// <summary>
+		/// Takes a crafting station of a village's down, along with the upgrades beside it no player built, and forgets
+		/// them among the village's pieces, so its vikings don't build them back where they stood
+		/// </summary>
+		/// <param name="village">The village, whose generator this client owns</param>
+		/// <param name="station">The station</param>
+		/// <returns>How many upgrades were taken down with it</returns>
+		private static int TakeDownStation(Village village, CraftingStation station)
+		{
+			List<StationExtension> extensions = new List<StationExtension>();
+			StationExtension.FindExtensions(station, station.transform.position, extensions);
+			List<ZNetView> views = new List<ZNetView> { station.GetComponent<ZNetView>() };
+			foreach (StationExtension extension in extensions)
+			{
+				ZNetView view = extension.GetComponentInParent<ZNetView>();
+				Piece piece = extension.GetComponentInParent<Piece>();
+				if (view != null && view.IsValid() && piece != null && piece.GetCreator() == 0L && !views.Contains(view))
+				{
+					views.Add(view);
+				}
+			}
+			foreach (ZNetView view in views)
+			{
+				int prefab = view.GetZDO().GetPrefab();
+				Vector3 position = view.transform.position;
+				VillageRecords.Remove(village, (PieceRecord record) => record.Prefab == prefab && VillageRecords.Matches(record.Position, position));
+				view.ClaimOwnership();
+				ZNetScene.instance.Destroy(view.gameObject);
+			}
+			return(views.Count - 1);
 		}
 
 		/// <summary>
@@ -1659,6 +1872,39 @@ namespace VikingVillages
 				return('n');
 			}
 			return(headroom ? '.' : 'h');
+		}
+
+		/// <summary>
+		/// Lists the points around a crafting station where a viking might stand to use it - StationRingSteps around it
+		/// at each of StationRingRadii, level with it
+		/// </summary>
+		/// <param name="station">Where the station stands</param>
+		/// <returns>The points, nearest ring first</returns>
+		internal static List<Vector3> StationRing(Vector3 station)
+		{
+			List<Vector3> points = new List<Vector3>();
+			foreach (float radius in StationRingRadii)
+			{
+				for (int i = 0; i < StationRingSteps; i++)
+				{
+					float angle = i * Mathf.PI * 2f / StationRingSteps;
+					points.Add(station + new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle)) * radius);
+				}
+			}
+			return(points);
+		}
+
+		/// <summary>
+		/// Checks whether a spot on the navmesh is one a viking can use a crafting station from - within
+		/// VillageLife.CraftReach of it seen from above, the way the vikings measure it, and within StationSpotRise of
+		/// its height, on its floor rather than up on the roof over it
+		/// </summary>
+		/// <param name="station">Where the station stands</param>
+		/// <param name="spot">The spot</param>
+		/// <returns>True when it is</returns>
+		internal static bool WithinStationReach(Vector3 station, Vector3 spot)
+		{
+			return(Utils.DistanceXZ(station, spot) <= VillageLife.CraftReach && Mathf.Abs(spot.y - station.y) <= StationSpotRise);
 		}
 
 		/// <summary>
@@ -2691,6 +2937,71 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Checks whether a viking can get to a crafting station standing in the house on the navmesh - from the navmesh
+			/// within DoorInsideNear of the point just inside one of its doors (see DoorInside), along a whole path, to a
+			/// spot on the navmesh in the house within VillageLife.CraftReach of the station and on its floor, looked for
+			/// around it (see StationRing). A house with no doors can't be told, so its station counts as reached
+			/// </summary>
+			/// <param name="station">The station</param>
+			/// <param name="how">How it's reached, or why it isn't, for the log</param>
+			/// <returns>True when it can</returns>
+			public bool StationReached(CraftingStation station, out string how)
+			{
+				if (doors.Count == 0)
+				{
+					how = "the house has no doors to walk in from";
+					return(true);
+				}
+				Vector3 position = station.transform.position;
+				List<Vector3> insides = new List<Vector3>();
+				List<Vector3> insideDoors = new List<Vector3>();
+				for (int i = 0; i < doors.Count; i++)
+				{
+					Vector3 inside = DoorInside(doors[i], doorFacings[i], origin);
+					if (NavmeshPoints.FindValidPoint(out Vector3 spot, inside, DoorInsideNear, Pathfinding.AgentType.Humanoid) && Village.InHouse(House, spot, 0f))
+					{
+						insides.Add(spot);
+						insideDoors.Add(doors[i]);
+					}
+				}
+				if (insides.Count == 0)
+				{
+					how = "no navmesh within " + DoorInsideNear.ToString("F1") + "m of the points just inside its " + doors.Count + " doors";
+					return(false);
+				}
+				List<Vector3> spots = new List<Vector3>();
+				foreach (Vector3 point in StationRing(position))
+				{
+					if (!Village.InHouse(House, point, 0f) || !NavmeshPoints.FindValidPoint(out Vector3 spot, point, StationSpotNear, Pathfinding.AgentType.Humanoid))
+					{
+						continue;
+					}
+					if (Village.InHouse(House, spot, 0f) && WithinStationReach(position, spot) && !spots.Exists((Vector3 known) => Vector3.Distance(known, spot) < 0.1f))
+					{
+						spots.Add(spot);
+					}
+				}
+				if (spots.Count == 0)
+				{
+					how = "no navmesh in the house within " + VillageLife.CraftReach.ToString("F1") + "m of it on its floor";
+					return(false);
+				}
+				foreach (Vector3 spot in spots)
+				{
+					for (int i = 0; i < insides.Count; i++)
+					{
+						if (Pathfinding.instance.GetPath(insides[i], spot, null, Pathfinding.AgentType.Humanoid, true))
+						{
+							how = "a whole path from just inside the door at " + insideDoors[i].ToString("F1") + " to the navmesh at " + spot.ToString("F1") + ", " + Utils.DistanceXZ(position, spot).ToString("F1") + "m from it";
+							return(true);
+						}
+					}
+				}
+				how = "no whole path from just inside its " + insides.Count + " doors with navmesh there to the " + spots.Count + " navmesh spots within " + VillageLife.CraftReach.ToString("F1") + "m of it";
+				return(false);
+			}
+
+			/// <summary>
 			/// Describes the doors whose way in starts from the cells within DoorEntry of them, their lane having no room to
 			/// stand on, for the log
 			/// </summary>
@@ -3401,7 +3712,8 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Builds the pieces laid out, as pieces no player built
+			/// Builds the pieces laid out, as pieces no player built, noting each crafting station as one the furnishing
+			/// put in a house (see FurnishedStationKey)
 			/// </summary>
 			/// <returns>Each piece built, as it would be noted among the village's pieces</returns>
 			public List<PieceRecord> Build()
@@ -3412,7 +3724,13 @@ namespace VikingVillages
 					GameObject prefab = ZNetScene.instance.GetPrefab(placement.Prefab);
 					if (prefab != null)
 					{
-						VillageRecords.MarkBuilt(Object.Instantiate(prefab, placement.Position, placement.Rotation));
+						GameObject instance = Object.Instantiate(prefab, placement.Position, placement.Rotation);
+						VillageRecords.MarkBuilt(instance);
+						ZNetView view = instance.GetComponent<ZNetView>();
+						if (instance.GetComponent<CraftingStation>() != null && view != null && view.GetZDO() != null)
+						{
+							view.GetZDO().Set(FurnishedStationKey, true);
+						}
 						int hash = placement.Prefab.GetStableHashCode();
 						built.Add(new PieceRecord { Prefab = hash, Position = placement.Position, Rotation = placement.Rotation, Wood = VillageRecords.WoodCost(hash) });
 					}

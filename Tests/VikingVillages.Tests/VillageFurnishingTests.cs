@@ -102,6 +102,50 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the spots looked at around a station go all the way around it on two rings, the nearer first, level
+		/// with it and within the reach a viking uses it from
+		/// </summary>
+		[Fact]
+		public void StationRingCirclesTheStationWithinReach()
+		{
+			Vector3 station = new Vector3(10f, 5f, -3f);
+			List<Vector3> ring = VillageFurnishing.StationRing(station);
+			Assert.Equal(24, ring.Count);
+			for (int i = 0; i < ring.Count; i++)
+			{
+				Assert.Equal(5f, ring[i].y, 3);
+				Assert.Equal((i < 12) ? 0.9f : 1.4f, Vector3.Distance(station, ring[i]), 3);
+				Assert.True(VillageFurnishing.WithinStationReach(station, ring[i]));
+			}
+			Vector3 sum = Vector3.zero;
+			for (int i = 0; i < 12; i++)
+			{
+				sum += ring[i] - station;
+			}
+			Assert.True(sum.magnitude < 0.001f);
+		}
+
+		/// <summary>
+		/// Checks which navmesh spots a station can be used from - near enough seen from above and on its floor, not up
+		/// on the roof over it or down below it
+		/// </summary>
+		/// <param name="x">How far east of the station the spot is, in meters</param>
+		/// <param name="y">How far above it the spot is, in meters</param>
+		/// <param name="expected">Whether it can be used from there</param>
+		[Theory]
+		[InlineData(1f, 0f, true)]
+		[InlineData(1.75f, 0f, true)]
+		[InlineData(1.9f, 0f, false)]
+		[InlineData(1f, 0.9f, true)]
+		[InlineData(1f, 2f, false)]
+		[InlineData(1f, -1.5f, false)]
+		public void WithinStationReachKeepsToItsFloor(float x, float y, bool expected)
+		{
+			Vector3 station = new Vector3(4f, 20f, 7f);
+			Assert.Equal(expected, VillageFurnishing.WithinStationReach(station, station + new Vector3(x, y, 0f)));
+		}
+
+		/// <summary>
 		/// Checks that walls lined up with the world's axes run at 0, and walls turned 30 degrees either way run at that
 		/// </summary>
 		/// <param name="turned">How far the walls are turned, in degrees</param>

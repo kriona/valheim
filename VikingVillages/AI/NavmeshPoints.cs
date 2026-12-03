@@ -134,6 +134,41 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether every navmesh tile over an area has been built since a time, poking each that hasn't so the
+		/// game builds it again (see Pathfinding.Buildtiles)
+		/// </summary>
+		/// <param name="middle">The area's middle</param>
+		/// <param name="radius">How far it reaches from its middle, in meters</param>
+		/// <param name="since">The time, by Time.time</param>
+		/// <param name="agentType">The kind of agent whose navmesh it is</param>
+		/// <returns>True when they all have</returns>
+		public static bool TilesBuiltSince(Vector3 middle, float radius, float since, Pathfinding.AgentType agentType)
+		{
+			Pathfinding pathfinding = Pathfinding.instance;
+			if (pathfinding == null)
+			{
+				return(false);
+			}
+			float size = pathfinding.m_tileSize;
+			bool built = true;
+			for (int x = TileIndex(middle.x - radius, size); x <= TileIndex(middle.x + radius, size); x++)
+			{
+				for (int z = TileIndex(middle.z - radius, size); z <= TileIndex(middle.z + radius, size); z++)
+				{
+					Vector3Int id = new Vector3Int(x, z, (int)agentType);
+					bool known = pathfinding.m_tiles.TryGetValue(id, out Pathfinding.NavMeshTile tile);
+					float buildTime = (known ? tile.m_buildTime : -1f);
+					if (TileStateOf(known, buildTime, known && tile == pathfinding.m_buildTile, since) != TileState.Current)
+					{
+						pathfinding.PokeTile(id);
+						built = false;
+					}
+				}
+			}
+			return(built);
+		}
+
+		/// <summary>
 		/// Describes how far the navmesh tiles over an area have caught up with what's been built since a time, for the
 		/// log - how many there are, and how many of them were never built, are being built now, were last built before
 		/// then or have been built since, with how long ago the oldest was built

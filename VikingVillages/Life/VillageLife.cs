@@ -434,7 +434,7 @@ namespace VikingVillages
 		/// in seconds
 		/// </summary>
 		private static readonly int WorkbenchHash = "piece_workbench".GetStableHashCode();
-		private const float CraftReach = 1.8f;
+		internal const float CraftReach = 1.8f;
 
 		/// <summary>
 		/// The forge a viking repairs the gear the workbench can't at
