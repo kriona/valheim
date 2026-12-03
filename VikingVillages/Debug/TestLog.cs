@@ -348,14 +348,24 @@ namespace VikingVillages
 		/// <param name="args">The line</param>
 		private static void OnLogLine(object sender, BepInEx.Logging.LogEventArgs args)
 		{
-			string text = ((args.Data != null) ? args.Data.ToString() : "");
+			WriteLine(args.Level, ((args.Data != null) ? args.Data.ToString() : ""));
+		}
+
+		/// <summary>
+		/// Writes a line to the run's file, when one is going, with its level, and the time in front of it when the line
+		/// doesn't start with it already (see StampedLog)
+		/// </summary>
+		/// <param name="level">The line's level</param>
+		/// <param name="text">The line</param>
+		internal static void WriteLine(BepInEx.Logging.LogLevel level, string text)
+		{
 			lock (writerLock)
 			{
 				if (writer == null)
 				{
 					return;
 				}
-				writer.WriteLine("[" + args.Level + "] " + (IsStamped(text) ? text : Stamp() + text));
+				writer.WriteLine("[" + level + "] " + (IsStamped(text) ? text : Stamp() + text));
 			}
 		}
 

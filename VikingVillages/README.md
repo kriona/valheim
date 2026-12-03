@@ -158,6 +158,10 @@ Dvergr Vikings:
 - `GearDropChance` - percent chance that a Dvergr Viking drops each piece of their gear when they die (default `5`)
 - `GearDropMax` - most pieces of gear a Dvergr Viking drops (default `2`)
 
+Debug - each player's own, never replaced by the server's:
+
+- `DebugLog` - writes what the villages and Vikings are doing to the BepInEx console and `LogOutput.log`, for tracking down bugs. Warnings and errors are written either way, and a test run (see [COMMANDS.md](COMMANDS.md)) saves every line to its own file (default `false`)
+
 To leave the villages abandoned, uninstall the mod.
 
 ## Console Commands

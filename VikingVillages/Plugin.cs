@@ -20,6 +20,7 @@ namespace VikingVillages
 		private const string ControlsSection = "Controls";
 		private const string DisplaySection = "Display";
 		private const string LivestockSection = "Livestock";
+		private const string DebugSection = "Debug";
 
 		/// <summary>
 		/// The plugin's log, with the time in front of each line while a test run is going (see TestLog)
@@ -52,10 +53,11 @@ namespace VikingVillages
 			LockKey.Key = Config.Bind(ControlsSection, LockKey.SettingName, new KeyboardShortcut(KeyCode.K), "Key to press while looking at a door to close it to the Vikings or open it again, or at a chest in a village to keep them out of it or let them use it again - a Unity KeyCode name, optionally with modifiers, e.g. K or LeftShift + K. None uses AltKey with the use key instead. A gamepad always uses the game's own alternate button with the use key");
 			ChairStand.StandBeside = Config.Bind(ControlsSection, ChairStand.SettingName, true, "Getting up from a chair, you stand beside it when there's room, rather than on the seat or the table in front of it - false leaves it to the game");
 			VikingSkillBars.Enabled = Config.Bind(DisplaySection, VikingSkillBars.SettingName, true, "With Skill Progress installed and turned on, shows a bar with the skill's icon under the health bar of a Viking you know while they train a skill");
+			StampedLog.Debug = Config.Bind(DebugSection, StampedLog.SettingName, false, "Writes what the villages and Vikings are doing to the BepInEx console and LogOutput.log, for tracking down bugs - warnings and errors are written either way, and a test run (kri_vv_testlog) saves every line to its own file");
 			SpeechBubbles.NameOf = VikingSpeech.BubbleName;
 			watcher = new ConfigWatcher(Config, Logger, PluginName);
-			// Each player's keys and what they see are their own, so a server's don't replace them
-			ConfigSync.Init(Config, AltKey.SettingName, LockKey.SettingName, ChairStand.SettingName, VikingSkillBars.SettingName);
+			// Each player's keys, what they see and what their log gets are their own, so a server's don't replace them
+			ConfigSync.Init(Config, AltKey.SettingName, LockKey.SettingName, ChairStand.SettingName, VikingSkillBars.SettingName, StampedLog.SettingName);
 			ModSwitch.Start(PluginGuid, VillageSwitch.OnSwitched);
 			Logger.LogInfo(PluginName + " " + PluginVersion + " loaded");
 		}

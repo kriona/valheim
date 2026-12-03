@@ -1,13 +1,21 @@
+using BepInEx.Configuration;
 using BepInEx.Logging;
 
 namespace VikingVillages
 {
 	/// <summary>
 	/// The plugin's log, which puts the time and the game's day in front of each line while a test run is going (see
-	/// TestLog), so a long session's lines can be lined up with each other
+	/// TestLog), so a long session's lines can be lined up with each other. Info lines only reach the BepInEx log with
+	/// the DebugLog setting on, and go straight to a test run's file otherwise, while warnings and errors always do
 	/// </summary>
 	internal class StampedLog
 	{
+		/// <summary>
+		/// The setting that sends the info lines to the BepInEx log
+		/// </summary>
+		public const string SettingName = "DebugLog";
+		public static ConfigEntry<bool> Debug;
+
 		/// <summary>
 		/// The BepInEx log the lines go to
 		/// </summary>
@@ -23,12 +31,20 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Writes a line at the info level
+		/// Writes a line at the info level to the BepInEx log with DebugLog on, and otherwise only to a test run's file
+		/// while one is going
 		/// </summary>
 		/// <param name="data">The line</param>
 		public void LogInfo(object data)
 		{
-			source.LogInfo(TestLog.Stamp() + data);
+			if (Debug == null || Debug.Value)
+			{
+				source.LogInfo(TestLog.Stamp() + data);
+			}
+			else if (TestLog.On)
+			{
+				TestLog.WriteLine(LogLevel.Info, TestLog.Stamp() + data);
+			}
 		}
 
 		/// <summary>
