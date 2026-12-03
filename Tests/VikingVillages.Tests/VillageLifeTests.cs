@@ -1659,6 +1659,37 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking standing on a mountain slope doesn't count as stuck on top of something when the next
+		/// point of its path lies inside the hill, as Harek's 1.2m under the ground and Halldis' 4.7m uphill of her in
+		/// the Mountain run, while one on a roof still does, its next point lifted to the ground when it lies under it
+		/// </summary>
+		[Theory]
+		[InlineData(2045.5f, 205.3f, 2451.6f, 2046.0f, 203.7f, 2452.9f, 205.0f, false)]
+		[InlineData(2035.2f, 219.7f, 2496.5f, 2034.9f, 216.3f, 2498.0f, 221.1f, false)]
+		[InlineData(1481.6f, 39.6f, 52.3f, 1483.1f, 35.5f, 52.8f, 35.0f, true)]
+		[InlineData(1481.6f, 39.6f, 52.3f, 1483.1f, 35.5f, 52.8f, 36.5f, true)]
+		public void StrandedOnlyAboveTheGroundUnderItsPath(float atX, float atY, float atZ, float nextX, float nextY, float nextZ, float ground, bool expected)
+		{
+			Vector3 next = VillageLife.AboveGround(new Vector3(nextX, nextY, nextZ), ground);
+			Assert.Equal(expected, VillageLife.Stranded(new Vector3(atX, atY, atZ), next));
+		}
+
+		/// <summary>
+		/// Checks that a point of a path is lifted to the terrain only when it lies under it
+		/// </summary>
+		[Theory]
+		[InlineData(203.7f, 205.0f, 205.0f)]
+		[InlineData(208.4f, 205.0f, 208.4f)]
+		[InlineData(205.0f, 205.0f, 205.0f)]
+		public void AboveGroundLiftsOnlyPointsUnderIt(float y, float ground, float expected)
+		{
+			Vector3 point = VillageLife.AboveGround(new Vector3(10f, y, 20f), ground);
+			Assert.Equal(expected, point.y, 3);
+			Assert.Equal(10f, point.x);
+			Assert.Equal(20f, point.z);
+		}
+
+		/// <summary>
 		/// Checks that a viking on a roof climbs straight down when the ground found for it is right beside it seen from
 		/// above, as on the low edge of the Swamp farmhouse's roof, or well below it close by, as on its ridge over the
 		/// floor inside, and walks when the ground is further off

@@ -491,6 +491,10 @@ namespace VikingVillages
 				return(false);
 			}
 			Vector3 next = ai.m_path[0];
+			if (ZoneSystem.instance != null && ZoneSystem.instance.GetGroundHeight(next, out float ground))
+			{
+				next = AboveGround(next, ground);
+			}
 			if (!Stranded(transform.position, next))
 			{
 				return(false);
@@ -505,6 +509,20 @@ namespace VikingVillages
 			humanoid.m_body.position = down;
 			humanoid.m_body.linearVelocity = Vector3.zero;
 			return(true);
+		}
+
+		/// <summary>
+		/// Lifts a point of a path that lies under the terrain up to its surface - the game rounds its paths' corners
+		/// with points halfway in height between two corners (see Pathfinding.CleanPath), which on a slope can lie
+		/// inside the hill
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <param name="ground">The terrain's height there</param>
+		/// <returns>The point, no lower than the terrain</returns>
+		internal static Vector3 AboveGround(Vector3 point, float ground)
+		{
+			point.y = Mathf.Max(point.y, ground);
+			return(point);
 		}
 
 		/// <summary>
