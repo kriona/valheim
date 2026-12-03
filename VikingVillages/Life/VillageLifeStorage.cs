@@ -163,7 +163,7 @@ namespace VikingVillages
 		/// <param name="village">The village</param>
 		/// <param name="chest">The chest</param>
 		/// <returns>True when it is</returns>
-		private static bool IsVillageChest(Village village, Container chest)
+		internal static bool IsVillageChest(Village village, Container chest)
 		{
 			return(ChestOfVillage(village, chest) && !VillageChestUse.KeptOut(chest));
 		}

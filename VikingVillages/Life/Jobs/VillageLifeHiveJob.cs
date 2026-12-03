@@ -367,6 +367,7 @@ namespace VikingVillages
 			if (taken > 0)
 			{
 				TestLog.Count("Gathered", TestLog.ItemName(honey), taken);
+				FoodLedger.In(village, "gathered", honey, taken);
 				NoteFoodFound();
 				hive.ResetLevel();
 				hive.m_spawnEffect.Create(hive.m_spawnPoint.position, Quaternion.identity);

@@ -531,6 +531,7 @@ namespace VikingVillages
 					if (got > 0)
 					{
 						TestLog.Count("Harvested from the fields", TestLog.ItemName(gives), got);
+						FoodLedger.In(life.village, "harvested", gives, got);
 					}
 					if (got > 0 && VikingFood.IsFood(gives))
 					{

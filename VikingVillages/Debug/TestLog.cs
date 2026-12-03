@@ -207,6 +207,8 @@ namespace VikingVillages
 			raids.Clear();
 			zombiesSeen.Clear();
 			PenWatch.Clear();
+			FoodLedger.Clear();
+			VillageLife.ForgetFoodLow();
 			nextTick = 0f;
 			nextSnapshot = Time.time + SnapshotInterval;
 			foreach (VillageLife life in VillageLife.All)
@@ -493,6 +495,8 @@ namespace VikingVillages
 			CheckRaids();
 			CheckZombies();
 			PenWatch.Check();
+			VillageLife.CheckFoodLow();
+			FoodLedger.CheckDay();
 			foreach (VillageLife life in new List<VillageLife>(VillageLife.All))
 			{
 				if (life != null)
@@ -980,7 +984,7 @@ namespace VikingVillages
 		private static string DescribeVillage(Village village)
 		{
 			string farm = FarmDebug.DescribeFarm(village).TrimEnd('\n');
-			string summary = Flatten(VillageDebug.Describe(village) + VillageLife.DescribeFood(village) + VillageLife.DescribeChests(village) + VillageLife.DescribeLyingLoot(village) + PiecesIn(village));
+			string summary = Flatten(VillageDebug.Describe(village) + VillageLife.DescribeFood(village) + FoodLedger.TakeSnapshot(village) + VillageLife.DescribeChests(village) + VillageLife.DescribeLyingLoot(village) + PiecesIn(village));
 			return(summary + ((farm.Length > 0) ? "\n  " + farm.Replace("\n", "\n  ") : ""));
 		}
 

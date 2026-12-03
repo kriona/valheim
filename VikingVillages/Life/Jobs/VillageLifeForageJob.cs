@@ -267,6 +267,7 @@ namespace VikingVillages
 			}
 			int carried = Carry(food, amount + bonus, CarryLoot);
 			TestLog.Count("Gathered", TestLog.ItemName(food), carried);
+			FoodLedger.In(village, "gathered", food, carried);
 			return(carried);
 		}
 
@@ -323,6 +324,13 @@ namespace VikingVillages
 			private float nextRenew;
 
 			/// <summary>
+			/// The food and raw food the viking carried as it began, and whether it found anything to gather, for the test
+			/// log's count of how the forage ended (see LogFoodRun)
+			/// </summary>
+			private int carriedAtStart;
+			private bool found;
+
+			/// <summary>
 			/// How near the viking has to get to the food it's after to pick it, in meters (see ReachFromStand)
 			/// </summary>
 			private float reach = ItemReach;
@@ -359,6 +367,7 @@ namespace VikingVillages
 			{
 				life.SetDoing(ForagingKey, true);
 				nextRenew = Time.time + ClaimRenew;
+				carriedAtStart = life.LogFoodCarried();
 			}
 
 			/// <summary>
@@ -403,6 +412,7 @@ namespace VikingVillages
 					hive = ((only == null) ? life.FindHive() : null);
 					if (hive != null)
 					{
+						found = true;
 						targetId = hive.m_nview.GetZDO().m_uid;
 						life.ClaimWork(targetId);
 						pickAt = -1f;
@@ -413,6 +423,7 @@ namespace VikingVillages
 					{
 						return(true);
 					}
+					found = true;
 					reach = ReachFromStand(Utils.DistanceXZ(stand, target.transform.position));
 					targetId = target.m_nview.GetZDO().m_uid;
 					life.ClaimWork(targetId);
@@ -509,10 +520,16 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Lets go of the food it was after, keeping what it gathered to put away, and notes it's no longer foraging
+			/// Lets go of the food it was after, keeping what it gathered to put away, and notes it's no longer foraging -
+			/// counting how a forage for food ended for the test log (see LogFoodRun)
 			/// </summary>
 			public override void End()
 			{
+				if (only == null)
+				{
+					string why = (!found ? "nothing to gather found" : ((IsNight() || IsDusk()) ? "dusk" : (life.fleeing ? "fled" : "stopped before picking anything")));
+					life.LogFoodRun("forage", carriedAtStart, why);
+				}
 				Release();
 				life.SetDoing(ForagingKey, false);
 			}

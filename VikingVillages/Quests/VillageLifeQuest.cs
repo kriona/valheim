@@ -904,6 +904,7 @@ namespace VikingVillages
 				ItemDrop.ItemData template = ItemOf(found.Key);
 				int carried = ((template != null && count > 0) ? Carry(template, count, CarryLoot) : 0);
 				TestLog.Count("Brought home from quests", found.Key, carried);
+				FoodLedger.In(village, "brought home from quests", found.Key, carried);
 			}
 			inventory.Changed();
 			// Its max health follows the foods it came home with before its health is set as a share of it
@@ -1070,6 +1071,12 @@ namespace VikingVillages
 			private readonly bool fights;
 			private readonly float seconds;
 			private readonly Dictionary<string, int> foodCarried = new Dictionary<string, int>();
+
+			/// <summary>
+			/// How many of each food the viking has taken from the chests for the quest, by prefab name, for the test log
+			/// (see LogQuestPacked)
+			/// </summary>
+			private readonly Dictionary<string, int> foodPacked = new Dictionary<string, int>();
 
 			/// <summary>
 			/// How many more of each food the viking takes from the chests it hasn't searched yet (see PlanFood)
@@ -1498,6 +1505,7 @@ namespace VikingVillages
 					if (chest == null)
 					{
 						suppliesDone = true;
+						life.LogQuestPacked(questId, foodPacked);
 						return(true);
 					}
 				}
@@ -1530,6 +1538,8 @@ namespace VikingVillages
 						{
 							foodPicks[name] = FoodPicked(name) - took;
 							QuestSim.Add(foodCarried, name, took);
+							QuestSim.Add(foodPacked, name, took);
+							FoodLedger.Out(life.village, "packed for quests", item, took);
 						}
 						else
 						{
@@ -1539,6 +1549,10 @@ namespace VikingVillages
 				}
 				chest = null;
 				suppliesDone = AllSpent();
+				if (suppliesDone)
+				{
+					life.LogQuestPacked(questId, foodPacked);
+				}
 				return(suppliesDone);
 			}
 

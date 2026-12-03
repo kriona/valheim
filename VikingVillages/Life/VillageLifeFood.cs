@@ -263,6 +263,7 @@ namespace VikingVillages
 					ItemDrop.DropItem(item, count - carried, transform.position + transform.forward * 0.6f + Vector3.up * 0.5f, Quaternion.identity);
 				}
 				TestLog.Count("Cooked", TestLog.ItemName(item) + ((name == burnt) ? " (burnt)" : ""), count);
+				FoodLedger.In(village, "cooked", item, count);
 			}
 			return(burntTaken);
 		}
@@ -517,6 +518,7 @@ namespace VikingVillages
 				return(false);
 			}
 			TestLog.Count("Eaten", TestLog.ItemName(food));
+			FoodLedger.Out(village, "eaten", food, 1);
 			chest.GetInventory().RemoveItem(food, 1);
 			chest.m_closeEffects.Create(chest.transform.position, chest.transform.rotation);
 			humanoid.m_consumeItemEffects.Create(transform.position, Quaternion.identity);

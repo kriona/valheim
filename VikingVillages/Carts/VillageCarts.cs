@@ -541,6 +541,7 @@ namespace VikingVillages
 						break;
 					}
 					TestLog.Count("Brought home from quests", entry.Key, stack);
+					FoodLedger.In(village, "brought home from quests", entry.Key, stack);
 					left -= stack;
 				}
 			}

@@ -398,6 +398,10 @@ namespace VikingVillages
 					life.SetCrafting(0);
 					if (life.UseCraft(plan))
 					{
+						foreach (KeyValuePair<string, int> used in plan.Others)
+						{
+							FoodLedger.Out(life.village, "used in meals", used.Key, used.Value);
+						}
 						life.CarryMeal(plan.Prefab, plan.Batch);
 						life.RaiseSkill(Skills.SkillType.Cooking, CookAddSkill);
 						VillageSignals.SendEffect(VillageSignals.CraftDoneEffect, cauldron.GetComponent<ZNetView>().GetZDO().m_uid);
@@ -504,6 +508,7 @@ namespace VikingVillages
 			ItemDrop.ItemData meal = drop.m_itemData.Clone();
 			meal.m_dropPrefab = item;
 			TestLog.Count("Made at the cauldron and food preparation table", TestLog.ItemName(meal), amount);
+			FoodLedger.In(village, "made into meals", meal, amount);
 			int carried = Carry(meal, amount, CarryLoot);
 			if (carried < amount)
 			{

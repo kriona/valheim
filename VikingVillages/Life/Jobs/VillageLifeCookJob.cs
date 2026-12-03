@@ -259,6 +259,7 @@ namespace VikingVillages
 				{
 					VillageCooking.Add(roomy, raw.m_dropPrefab.name);
 					TestLog.Count("Put on to cook", TestLog.ItemName(raw));
+					FoodLedger.Out(life.village, "put on to cook", raw, 1);
 					life.UseCarried(raw, 1);
 					life.RaiseSkill(StationSkill(roomy.m_skill), CookAddSkill);
 					putOn++;

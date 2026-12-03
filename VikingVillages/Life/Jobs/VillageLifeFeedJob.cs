@@ -300,6 +300,7 @@ namespace VikingVillages
 				ItemDrop.ItemData one = item.Clone();
 				one.m_stack = 1;
 				TestLog.Count("Fed to the hens", TestLog.ItemName(item));
+				FoodLedger.Out(life.village, "fed to the hens", item, 1);
 				ItemDrop dropped = ItemDrop.DropItem(one, 1, hen.transform.position + Vector3.up * 0.3f, Quaternion.identity);
 				ZNetView view = ((dropped != null) ? dropped.GetComponent<ZNetView>() : null);
 				if (view != null && view.GetZDO() != null)

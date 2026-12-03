@@ -142,6 +142,13 @@ namespace VikingVillages
 			private string preyName = "";
 
 			/// <summary>
+			/// The food and raw food the viking carried as it began, and whether it killed its prey, for the test log's
+			/// count of how the hunt ended (see LogFoodRun)
+			/// </summary>
+			private int carriedAtStart;
+			private bool killed;
+
+			/// <summary>
 			/// The bird an archer is shooting for its feathers, where it last saw it, when it took off, or below 0 while
 			/// it's landed, and how many arrows it has loosed at it and when it can loose the next
 			/// </summary>
@@ -235,6 +242,7 @@ namespace VikingVillages
 				life.SetDoing(HuntingKey, true);
 				nextRenew = Time.time + ClaimRenew;
 				giveUpAt = Time.time + HuntTime;
+				carriedAtStart = life.LogFoodCarried();
 				if (livestock)
 				{
 					knifeRun = life.ButcherKnifeRun();
@@ -935,10 +943,38 @@ namespace VikingVillages
 			/// </summary>
 			private void CountKill()
 			{
+				killed = true;
 				if (preyName.Length > 0)
 				{
 					TestLog.Count(livestock ? "Slaughtered" : "Hunted", preyName);
 				}
+			}
+
+			/// <summary>
+			/// Works out why the hunt would have brought back nothing, for the test log (see LogFoodRun) - it killed its prey
+			/// but picked nothing up, found no prey, ran out of time, it got dark, the viking fled, or it stopped before a
+			/// kill, as another job or a fight took over
+			/// </summary>
+			/// <returns>Why</returns>
+			private string WhyNothing()
+			{
+				if (killed)
+				{
+					return("killed, but picked nothing up");
+				}
+				if (preyName.Length == 0 && birdId == ZDOID.None && party == null)
+				{
+					return("no prey found");
+				}
+				if (Time.time >= giveUpAt)
+				{
+					return("ran out of time");
+				}
+				if (IsNight() || IsDusk())
+				{
+					return("dusk");
+				}
+				return(life.fleeing ? "fled" : "stopped before a kill");
 			}
 
 			/// <summary>
@@ -973,6 +1009,7 @@ namespace VikingVillages
 			/// </summary>
 			public override void End()
 			{
+				life.LogFoodRun((livestock ? "slaughter" : (foodOnly ? "hunt for food" : "hunt")), carriedAtStart, WhyNothing());
 				life.body.SetStalking(false);
 				ReleaseDrop();
 				ReleaseKillDrops();

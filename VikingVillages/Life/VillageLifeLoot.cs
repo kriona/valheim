@@ -466,6 +466,7 @@ namespace VikingVillages
 				drop.SetStack(stack - taken);
 			}
 			TestLog.Count("Looted", TestLog.ItemName(item), taken);
+			FoodLedger.In(village, "picked up", item, taken);
 			TakeUpGear();
 			return(true);
 		}
@@ -905,6 +906,11 @@ namespace VikingVillages
 				drop.SetStack(stack - taken);
 			}
 			TestLog.Count(countAs, TestLog.ItemName(item), taken);
+			// On the road it's what a quest or disbanded village carries, which the ledger notes as it comes home
+			if (road != Road.Travelling && road != Road.Waiting)
+			{
+				FoodLedger.In(village, ((countAs == "Looted") ? "picked up" : "picked up from kills"), item, taken);
+			}
 			return(true);
 		}
 	}

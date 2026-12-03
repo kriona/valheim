@@ -395,7 +395,7 @@ namespace VikingVillages
 			}
 			Inventory store = chest.GetInventory();
 			Inventory own = humanoid.GetInventory();
-			List<string> took = TakeFood(store, own, Random.Range(Traveler.TradeMin, Traveler.TradeMax + 1));
+			List<string> took = TakeFood(store, own, Random.Range(Traveler.TradeMin, Traveler.TradeMax + 1), village);
 			int left = Random.Range(Traveler.TradeMin, Traveler.TradeMax + 1);
 			List<ItemDrop.ItemData> foods = own.GetAllItems().FindAll((ItemDrop.ItemData item) => VikingFood.IsFood(item) && !IsCarriedFor(item, CarryLoot) && !IsCarriedFor(item, CarryWood) && !IsCarriedFor(item, CarryCraft));
 			foods.Sort((ItemDrop.ItemData a, ItemDrop.ItemData b) => took.Contains(a.m_dropPrefab.name).CompareTo(took.Contains(b.m_dropPrefab.name)));
@@ -416,6 +416,7 @@ namespace VikingVillages
 				own.RemoveItem(food, put.m_stack);
 				given += put.m_stack;
 				TestLog.Count("Left by travelers", TestLog.ItemName(put), put.m_stack);
+				FoodLedger.In(village, "left by travelers", put, put.m_stack);
 			}
 			chest.m_closeEffects.Create(chest.transform.position, chest.transform.rotation);
 			Plugin.Log.LogInfo(LogName() + " traded food at " + VillageNames.Get(village) + ", taking " + string.Join(", ", took) + " and leaving " + given);
@@ -432,8 +433,9 @@ namespace VikingVillages
 		/// <param name="store">The chest's inventory</param>
 		/// <param name="own">The traveler's inventory</param>
 		/// <param name="wanted">How many to take</param>
+		/// <param name="village">The village the chest is in, for the test log's food ledger (see FoodLedger)</param>
 		/// <returns>The prefab names of the foods taken</returns>
-		private static List<string> TakeFood(Inventory store, Inventory own, int wanted)
+		private static List<string> TakeFood(Inventory store, Inventory own, int wanted, Village village)
 		{
 			Dictionary<string, int> counts = new Dictionary<string, int>();
 			Dictionary<string, ItemDrop.ItemData> samples = new Dictionary<string, ItemDrop.ItemData>();
@@ -466,6 +468,7 @@ namespace VikingVillages
 				wanted -= amount;
 				took.Add(kind);
 				TestLog.Count("Taken by travelers", TestLog.ItemName(sample), amount);
+				FoodLedger.Out(village, "taken by travelers", sample, amount);
 			}
 			return(took);
 		}

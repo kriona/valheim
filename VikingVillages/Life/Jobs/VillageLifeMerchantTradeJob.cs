@@ -584,6 +584,7 @@ namespace VikingVillages
 				sold += count;
 				inventory.RemoveItem(item, count);
 				TestLog.Count("Sold to merchants", TestLog.ItemName(item), count);
+				FoodLedger.Out(village, "sold to merchants", item, count);
 			}
 			ItemDrop.ItemData coin = ItemOf(TraderTrade.CoinPrefab);
 			int purse = earned;
@@ -621,6 +622,7 @@ namespace VikingVillages
 					bought += carried;
 					trinkets = (trinkets || buy.Key == VikingGear.CircletPrefab || buy.Key == VikingUpgrades.BeltPrefab);
 					TestLog.Count("Bought from merchants", TestLog.ItemName(template), carried);
+					FoodLedger.In(village, "bought from merchants", template, carried);
 				}
 			}
 			if (purse > 0 && coin != null)
