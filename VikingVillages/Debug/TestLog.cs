@@ -767,10 +767,12 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Times the frame for the snapshot, and writes a hitch, at most once every HitchQuiet seconds
+		/// Times the frame for the snapshot, and writes a hitch, at most once every HitchQuiet seconds, with how much of it
+		/// the game spent updating its pieces' wear and support (see TestLogWearPatch)
 		/// </summary>
 		private static void TimeFrame()
 		{
+			double wear = TestLogSlow.TakeWearTime();
 			float frame = Time.unscaledDeltaTime;
 			frames++;
 			frameTime += frame;
@@ -788,7 +790,7 @@ namespace VikingVillages
 				return;
 			}
 			string more = ((hitchesUnlogged > 0) ? ", with " + hitchesUnlogged + " more since the last line" : "");
-			Plugin.Log.LogWarning("Hitch: a frame took " + (frame * 1000f).ToString("F0") + "ms" + more + " - " + VillageLife.All.Count + " vikings and " + ((ZNetScene.instance != null) ? ZNetScene.instance.m_instances.Count : 0) + " objects loaded");
+			Plugin.Log.LogWarning("Hitch: a frame took " + (frame * 1000f).ToString("F0") + "ms" + more + " - " + VillageLife.All.Count + " vikings and " + ((ZNetScene.instance != null) ? ZNetScene.instance.m_instances.Count : 0) + " objects loaded, " + (wear * 1000.0).ToString("F0") + "ms of it updating the pieces' wear and support");
 			hitchLoggedAt = Time.unscaledTime;
 			hitchesUnlogged = 0;
 		}
@@ -973,21 +975,85 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Counts the building pieces loaded in a village, to set beside the pieces it has noted (see VillageRecords)
+		/// Counts the building pieces loaded in a village, to set beside the pieces it has noted (see VillageRecords), and
+		/// names those that aren't any of its noted pieces (see DescribeUnnoted)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>The line, ending in a line break</returns>
 		private static string PiecesIn(Village village)
 		{
-			int count = 0;
+			List<Piece> pieces = new List<Piece>();
 			foreach (Piece piece in Piece.s_allPieces)
 			{
 				if (piece != null && village.Contains(piece.transform.position))
 				{
-					count++;
+					pieces.Add(piece);
 				}
 			}
-			return("Pieces loaded in it: " + count + "\n");
+			List<KeyValuePair<string, Vector3>> unnoted = new List<KeyValuePair<string, Vector3>>();
+			foreach (Piece piece in VillageRecords.Unnoted(village, pieces))
+			{
+				unnoted.Add(new KeyValuePair<string, Vector3>(Utils.GetPrefabName(piece.gameObject), piece.transform.position));
+			}
+			return("Pieces loaded in it: " + pieces.Count + DescribeUnnoted(unnoted) + "\n");
+		}
+
+		/// <summary>
+		/// How many prefabs of the pieces a village hasn't noted the snapshot names, the most first
+		/// </summary>
+		internal const int UnnotedListed = 5;
+
+		/// <summary>
+		/// Describes the pieces in a village that aren't any of its noted pieces - how many, and up to UnnotedListed of
+		/// their prefabs, the most first, each with the spot most of them stand at, to the decimeter, when more than one
+		/// does - so pieces piling up in one place show
+		/// </summary>
+		/// <param name="unnoted">Each piece not noted, by its prefab name and where it stands</param>
+		/// <returns>The description, starting ", ", or "" when there are none</returns>
+		internal static string DescribeUnnoted(List<KeyValuePair<string, Vector3>> unnoted)
+		{
+			if (unnoted.Count == 0)
+			{
+				return("");
+			}
+			Dictionary<string, Dictionary<Vector3Int, int>> spots = new Dictionary<string, Dictionary<Vector3Int, int>>();
+			Dictionary<string, int> counts = new Dictionary<string, int>();
+			foreach (KeyValuePair<string, Vector3> piece in unnoted)
+			{
+				if (!spots.TryGetValue(piece.Key, out Dictionary<Vector3Int, int> byCell))
+				{
+					byCell = new Dictionary<Vector3Int, int>();
+					spots[piece.Key] = byCell;
+				}
+				Vector3 scaled = piece.Value * 10f;
+				Vector3Int cell = new Vector3Int(Mathf.RoundToInt(scaled.x), Mathf.RoundToInt(scaled.y), Mathf.RoundToInt(scaled.z));
+				byCell.TryGetValue(cell, out int atCell);
+				byCell[cell] = atCell + 1;
+				counts.TryGetValue(piece.Key, out int count);
+				counts[piece.Key] = count + 1;
+			}
+			List<KeyValuePair<string, int>> order = new List<KeyValuePair<string, int>>(counts);
+			order.Sort((KeyValuePair<string, int> a, KeyValuePair<string, int> b) => ((a.Value != b.Value) ? b.Value.CompareTo(a.Value) : string.CompareOrdinal(a.Key, b.Key)));
+			List<string> parts = new List<string>();
+			for (int i = 0; i < order.Count && i < UnnotedListed; i++)
+			{
+				string part = order[i].Key + " " + order[i].Value;
+				KeyValuePair<Vector3Int, int> most = new KeyValuePair<Vector3Int, int>(Vector3Int.zero, 0);
+				foreach (KeyValuePair<Vector3Int, int> cell in spots[order[i].Key])
+				{
+					if (cell.Value > most.Value)
+					{
+						most = cell;
+					}
+				}
+				if (most.Value > 1)
+				{
+					part += ", " + most.Value + " of them at (" + (most.Key.x / 10f).ToString("F1") + ", " + (most.Key.y / 10f).ToString("F1") + ", " + (most.Key.z / 10f).ToString("F1") + ")";
+				}
+				parts.Add(part);
+			}
+			string more = ((order.Count > UnnotedListed) ? "; " + (order.Count - UnnotedListed) + " more kinds" : "");
+			return(", " + unnoted.Count + " of them not noted - " + string.Join("; ", parts) + more);
 		}
 
 		/// <summary>

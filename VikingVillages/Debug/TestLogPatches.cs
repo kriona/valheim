@@ -179,6 +179,33 @@ namespace VikingVillages
 	}
 
 	/// <summary>
+	/// Times the game's updates of its pieces' wear and support for the test log, which a hitch line says how much of
+	/// the frame went to (see TestLogSlow.TakeWearTime) - many pieces standing in one another make each one's support
+	/// slow to work out
+	/// </summary>
+	[HarmonyPatch(typeof(WearNTearUpdater), nameof(WearNTearUpdater.Update))]
+	public static class TestLogWearPatch
+	{
+		/// <summary>
+		/// Notes when the update starts
+		/// </summary>
+		/// <param name="__state">Set to the start, or 0 when no run is going</param>
+		private static void Prefix(out long __state)
+		{
+			__state = TestLogSlow.Start();
+		}
+
+		/// <summary>
+		/// Adds the time the update took to the frame's
+		/// </summary>
+		/// <param name="__state">When it started</param>
+		private static void Postfix(long __state)
+		{
+			TestLogSlow.EndWear(__state);
+		}
+	}
+
+	/// <summary>
 	/// Notes the hits PC vikings take for the test log, so a viking's death line lists its last ones (see TestLog)
 	/// </summary>
 	[HarmonyPatch(typeof(Character), nameof(Character.ApplyDamage))]

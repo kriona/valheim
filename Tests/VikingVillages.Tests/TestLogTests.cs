@@ -1,11 +1,12 @@
 using System.Collections.Generic;
+using UnityEngine;
 using Xunit;
 
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests how the test log writes the game's time of day, names a run's file, and tells one kind of exception from
-	/// another
+	/// Tests how the test log writes the game's time of day, names a run's file, tells one kind of exception from
+	/// another, and describes the pieces a village hasn't noted
 	/// </summary>
 	public class TestLogTests
 	{
@@ -118,6 +119,47 @@ namespace VikingVillages.Tests
 		{
 			Assert.Equal("Boom", TestLog.ExceptionKey("Boom", ""));
 			Assert.Equal("Boom", TestLog.ExceptionKey("Boom", null));
+		}
+
+		/// <summary>
+		/// Checks that a village with every piece noted adds nothing to the snapshot's pieces line
+		/// </summary>
+		[Fact]
+		public void NothingUnnotedSaysNothing()
+		{
+			Assert.Equal("", TestLog.DescribeUnnoted(new List<KeyValuePair<string, Vector3>>()));
+		}
+
+		/// <summary>
+		/// Checks that the pieces not noted are counted by prefab, the most first, with the spot most of them stand at
+		/// when more than one does
+		/// </summary>
+		[Fact]
+		public void UnnotedPiecesShowWhereTheyPileUp()
+		{
+			List<KeyValuePair<string, Vector3>> unnoted = new List<KeyValuePair<string, Vector3>>
+			{
+				new KeyValuePair<string, Vector3>("wood_fence", new Vector3(1294.8f, 46.3f, 899f)),
+				new KeyValuePair<string, Vector3>("sapling_carrot", new Vector3(1330f, 51.7f, 844f)),
+				new KeyValuePair<string, Vector3>("wood_fence", new Vector3(1294.8f, 46.3f, 899f)),
+				new KeyValuePair<string, Vector3>("wood_fence", new Vector3(1294.82f, 46.31f, 899f)),
+				new KeyValuePair<string, Vector3>("wood_fence", new Vector3(1300f, 45.5f, 905f))
+			};
+			Assert.Equal(", 5 of them not noted - wood_fence 4, 3 of them at (1294.8, 46.3, 899.0); sapling_carrot 1", TestLog.DescribeUnnoted(unnoted));
+		}
+
+		/// <summary>
+		/// Checks that past UnnotedListed prefabs the rest are only counted
+		/// </summary>
+		[Fact]
+		public void UnnotedListsTheMostCommonPrefabs()
+		{
+			List<KeyValuePair<string, Vector3>> unnoted = new List<KeyValuePair<string, Vector3>>();
+			for (int i = 0; i < TestLog.UnnotedListed + 2; i++)
+			{
+				unnoted.Add(new KeyValuePair<string, Vector3>("piece_" + i, new Vector3(i, 0f, 0f)));
+			}
+			Assert.EndsWith("; 2 more kinds", TestLog.DescribeUnnoted(unnoted));
 		}
 	}
 }

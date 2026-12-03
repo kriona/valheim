@@ -223,6 +223,32 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a piece standing where one of its prefab was noted, or straight below it, is a noted piece, and one
+		/// raised above that spot, off to the side or of another prefab isn't - so a piece built back and settled away
+		/// from its spot is left out rather than piling up
+		/// </summary>
+		/// <param name="prefab">The standing piece's prefab hash</param>
+		/// <param name="x">How far east of where the piece was noted it stands, in meters</param>
+		/// <param name="up">How far above where the piece was noted it stands, in meters</param>
+		/// <param name="expected">Whether it's a noted piece</param>
+		[Theory]
+		[InlineData(111, 0f, 0f, true)]
+		[InlineData(111, 0f, -1.2f, true)]
+		[InlineData(111, 0f, 0.4f, true)]
+		[InlineData(111, 0f, 0.6f, false)]
+		[InlineData(111, 0.8f, 0f, false)]
+		[InlineData(222, 0f, 0f, false)]
+		public void TellsNotedPiecesFromOthers(int prefab, float x, float up, bool expected)
+		{
+			List<PieceRecord> records = new List<PieceRecord>
+			{
+				new PieceRecord { Prefab = 111, Position = new Vector3(1294.8f, 45.5f, 899f) },
+				new PieceRecord { Prefab = 333, Position = new Vector3(1294.8f, 45.5f, 899f) }
+			};
+			Assert.Equal(expected, VillageRecords.IsNotedAt(records, prefab, new Vector3(1294.8f + x, 45.5f + up, 899f)));
+		}
+
+		/// <summary>
 		/// Checks that a noted piece doesn't stand when nothing of its prefab was found
 		/// </summary>
 		[Fact]

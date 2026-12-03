@@ -16,6 +16,36 @@ namespace VikingVillages
 		public const double SlowTime = 1.0;
 
 		/// <summary>
+		/// The Stopwatch time the game's updates of its pieces' wear and support took since TakeWearTime last took it (see
+		/// TestLogWearPatch)
+		/// </summary>
+		private static long wearTicks;
+
+		/// <summary>
+		/// Adds the time an update of the pieces' wear and support took to what's taken for the frame
+		/// </summary>
+		/// <param name="start">When it started, from Start, or 0 when it wasn't timed</param>
+		public static void EndWear(long start)
+		{
+			if (start > 0L)
+			{
+				wearTicks += Stopwatch.GetTimestamp() - start;
+			}
+		}
+
+		/// <summary>
+		/// Takes the time the game's updates of its pieces' wear and support took since it was last taken, starting again
+		/// from nothing
+		/// </summary>
+		/// <returns>The time, in seconds</returns>
+		public static double TakeWearTime()
+		{
+			double seconds = (double)wearTicks / Stopwatch.Frequency;
+			wearTicks = 0L;
+			return(seconds);
+		}
+
+		/// <summary>
 		/// Gets the time to start timing from, or 0 when no run is going, so nothing is timed
 		/// </summary>
 		/// <returns>The Stopwatch timestamp, or 0</returns>

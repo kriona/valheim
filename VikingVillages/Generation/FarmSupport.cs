@@ -526,14 +526,15 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out how far a fence section or beehive is lowered to touch the ground - until the highest ground under it meets its
-		/// bottom, sinking it a little into it
+		/// bottom, sinking it a little into it - never raising one whose bottom is in the ground already, which would lift
+		/// it off the spot it was noted at
 		/// </summary>
 		/// <param name="bottom">How high its bottom is</param>
 		/// <param name="ground">How high the highest ground under it is</param>
-		/// <returns>How far down it goes, in meters</returns>
+		/// <returns>How far down it goes, in meters, 0 when the ground is at its bottom or above</returns>
 		internal static float DropOnto(float bottom, float ground)
 		{
-			return(bottom - ground + 0.05f);
+			return(Mathf.Max(0f, bottom - ground + 0.05f));
 		}
 
 		/// <summary>

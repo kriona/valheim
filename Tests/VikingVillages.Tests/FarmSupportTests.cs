@@ -46,6 +46,16 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a section whose bottom is in the ground isn't raised, which would lift it off where it was noted
+		/// </summary>
+		[Fact]
+		public void NeverRaisesASection()
+		{
+			Assert.Equal(0f, FarmSupport.DropOnto(45.5f, 45.55f), 4);
+			Assert.Equal(0f, FarmSupport.DropOnto(45.0f, 46.1f), 4);
+		}
+
+		/// <summary>
 		/// Checks that a section is lowered up to 2 meters, and not past that
 		/// </summary>
 		[Fact]

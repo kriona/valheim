@@ -577,14 +577,15 @@ namespace VikingVillages
 		/// section or beehive nothing holds up where it stood is lowered onto the ground the way a farm's are as it's put
 		/// right (see FarmSupport.SettlesOnGround and FarmSupport.SettleBuiltBack), and one over ground more than
 		/// FenceDropMax down isn't built back. Nor is a piece that would stand wholly under the ground, where nothing holds
-		/// it up, so the game would break it again at once (see FarmSupport.BuriedBuiltBack). Either is forgotten among the
-		/// village's pieces by the client that owns its generator (see LeaveOut)
+		/// it up, so the game would break it again at once (see FarmSupport.BuriedBuiltBack), or one that would settle
+		/// somewhere it isn't taken for the one noted (see Matches). Any of these is forgotten among the village's pieces by
+		/// the client that owns its generator (see LeaveOut)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="record">The piece</param>
 		/// <returns>False when it couldn't be - its prefab is unknown, its zone hasn't finished loading, it already
-		/// stands, an active ward covers it, it's a fence section or beehive over ground too far down or it would stand
-		/// wholly under the ground</returns>
+		/// stands, an active ward covers it, it's a fence section or beehive over ground too far down, it would stand
+		/// wholly under the ground or it would settle away from where it was noted</returns>
 		public static bool Rebuild(Village village, PieceRecord record)
 		{
 			if (village == null || ZNetScene.instance == null)
@@ -611,6 +612,15 @@ namespace VikingVillages
 				LeaveOut(village, record, prefab.name, "wholly under the ground", "nothing holding it up there, as it would stand wholly under the ground");
 				return(false);
 			}
+			// A piece that settled where it isn't taken for the one noted would leave the noted one missing, and be built
+			// again and again on top of itself
+			Vector3 settled = instance.transform.position;
+			if (!Matches(record.Position, settled))
+			{
+				ZNetScene.instance.Destroy(instance);
+				LeaveOut(village, record, prefab.name, "would settle away from where it was noted", "as it would settle at " + settled.ToString("F1") + ", " + Vector3.Distance(record.Position, settled).ToString("F2") + "m from where it was noted");
+				return(false);
+			}
 			MarkBuilt(instance);
 			if (wear != null)
 			{
@@ -630,7 +640,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Leaves a piece that can't stand where it was noted out of the village's pieces - a fence section or beehive
-		/// over ground too far down to lower it onto, or a piece wholly under the ground - the way a farm's is taken away as
+		/// over ground too far down to lower it onto, a piece wholly under the ground, or one that would settle away from
+		/// where it was noted - the way a farm's is taken away as
 		/// it's put right, so the vikings stop building it back - forgetting it when this client owns the village's
 		/// generator, which keeps its noted pieces - and writes it to the log, counting it by why
 		/// </summary>
@@ -793,6 +804,48 @@ namespace VikingVillages
 				}
 			}
 			return(false);
+		}
+
+		/// <summary>
+		/// Picks out the pieces standing in a village that aren't any of its noted pieces, for the test log - none of the
+		/// noted pieces of their prefab taken for them (see Matches)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="pieces">The pieces standing in it</param>
+		/// <returns>The pieces not noted, or none before the village's pieces are noted</returns>
+		public static List<Piece> Unnoted(Village village, List<Piece> pieces)
+		{
+			List<Piece> unnoted = new List<Piece>();
+			if (village == null || village.Zdo == null)
+			{
+				return(unnoted);
+			}
+			List<PieceRecord> records = Read(village.Zdo);
+			if (records.Count == 0)
+			{
+				return(unnoted);
+			}
+			foreach (Piece piece in pieces)
+			{
+				ZDO zdo = ((piece != null && piece.m_nview != null) ? piece.m_nview.GetZDO() : null);
+				if (zdo != null && !IsNotedAt(records, zdo.GetPrefab(), zdo.GetPosition()))
+				{
+					unnoted.Add(piece);
+				}
+			}
+			return(unnoted);
+		}
+
+		/// <summary>
+		/// Checks whether a piece standing somewhere is one of a village's noted pieces (see Matches)
+		/// </summary>
+		/// <param name="records">The village's noted pieces</param>
+		/// <param name="prefab">The piece's prefab hash</param>
+		/// <param name="position">Where it stands</param>
+		/// <returns>True when a noted piece of its prefab is taken for it</returns>
+		internal static bool IsNotedAt(List<PieceRecord> records, int prefab, Vector3 position)
+		{
+			return(records.Exists((PieceRecord record) => record.Prefab == prefab && Matches(record.Position, position)));
 		}
 
 		/// <summary>
