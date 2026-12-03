@@ -59,7 +59,7 @@ This mod is BEEFY, so I expect there to be bugs. If you have a GitHub account, p
 
 ## Village Work
 
-- They repair and rebuild their village, gathering wood and chopping trees for it (see [Repairing and Rebuilding](LOGIC.md#repairing-and-rebuilding) and [Wood](LOGIC.md#wood))
+- They repair and rebuild their village, gathering wood for it and going out chopping trees whenever their chests run short (see [Repairing and Rebuilding](LOGIC.md#repairing-and-rebuilding) and [Wood](LOGIC.md#wood))
 - They pick up loot and keep their chests tidy (see [Loot and Chests](LOGIC.md#loot-and-chests))
 - They cook what they hunt, and make meals at the cauldron (see [Cooking](LOGIC.md#cooking))
 - They stalk and hunt prey, forage and keep bees (see [Hunting](LOGIC.md#hunting) and [Foraging and Bees](LOGIC.md#foraging-and-bees)), and harvest and replant their fields with a cultivator (see [Tend the Fields](JOBS.md#tend-the-fields))

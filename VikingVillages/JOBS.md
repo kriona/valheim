@@ -54,24 +54,24 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Take down a sitting log](#take-down-a-sitting-log) | Day 18 | Take down the logs by an old fire for their wood | First |
 | [Look after the cart](#look-after-the-cart) | Day 19 | Unload, take down, fetch back or build the village's cart | First |
 | [Build more chests](#build-more-chests) | Day 20 | Build a chest when the chests run low on room | First |
-| [Rebuild the village](#rebuild-the-village) | Day 22 - a pen's fence ahead of putting away loot | Build back destroyed pieces | First |
-| [Stack the fire](#stack-the-fire) | Day 23 | Put wood on the fire | First |
-| [Fuel the lights](#fuel-the-lights) | Day 24 | Put resin in the village's torches as they burn down | First |
-| [Add lighting](#add-lighting) | Day 25 | Build a torch by a door or along a path that has none | First |
-| [Get resin for the lights](#get-resin-for-the-lights) | Day 26 | Out of resin, hunt greylings or greydwarfs near the village for it | No |
-| [Craft arrows](#craft-arrows) | Day 27 | Make the best arrows the village can | No |
-| [Craft a torch](#craft-a-torch) | Day 28 | Make a torch when theirs is missing or worn | Yes |
-| [Craft a second weapon](#craft-a-second-weapon) | Day 29 | Make a crude bow, or an axe or club | No |
-| [Craft better gear](#craft-better-gear) | Day 30 | Make a weapon, shield or armor better than their own | No |
-| [Upgrade their gear](#upgrade-their-gear) | Day 31 | Raise a piece of their gear one quality | No |
-| [Work toward the goal](#work-toward-the-goal) | Day 32 | Fuel and fill smelters, and craft materials for the village's goal | First |
-| [Grind and spin](#grind-and-spin) | Day 33 | From the Plains on, fuel the oven, grind barley and spin flax | First |
-| [Stock tools](#stock-tools) | Day 34 | Make axes, pickaxes and a cultivator for the chests | First |
-| [Line a weapon with silver](#line-a-weapon-with-silver) | Day 35 | With Zombie Apocalypse, line a weapon with silver | No |
-| [Silver arrows](#silver-arrows) | Day 36 | With Zombie Apocalypse, take or craft silver arrows | No |
-| [Tend the fields](#tend-the-fields) | Day 37 | Harvest the village's crops and plant the empty spots | First |
-| [Feed the hens](#feed-the-hens) | Day 38 | Put down feed for the village's hungry hens, so they lay eggs | First |
-| [Build a beehive](#build-a-beehive) | Day 39 | Build a hive with a queen bee | First |
+| [Rebuild the village](#rebuild-the-village) | Day 21 - a pen's fence ahead of putting away loot | Build back destroyed pieces | First |
+| [Stack the fire](#stack-the-fire) | Day 22 | Put wood on the fire | First |
+| [Fuel the lights](#fuel-the-lights) | Day 23 | Put resin in the village's torches as they burn down | First |
+| [Add lighting](#add-lighting) | Day 24 | Build a torch by a door or along a path that has none | First |
+| [Get resin for the lights](#get-resin-for-the-lights) | Day 25 | Out of resin, hunt greylings or greydwarfs near the village for it | No |
+| [Craft arrows](#craft-arrows) | Day 26 | Make the best arrows the village can | No |
+| [Craft a torch](#craft-a-torch) | Day 27 | Make a torch when theirs is missing or worn | Yes |
+| [Craft a second weapon](#craft-a-second-weapon) | Day 28 | Make a crude bow, or an axe or club | No |
+| [Craft better gear](#craft-better-gear) | Day 29 | Make a weapon, shield or armor better than their own | No |
+| [Upgrade their gear](#upgrade-their-gear) | Day 30 | Raise a piece of their gear one quality | No |
+| [Work toward the goal](#work-toward-the-goal) | Day 31 | Fuel and fill smelters, and craft materials for the village's goal | First |
+| [Grind and spin](#grind-and-spin) | Day 32 | From the Plains on, fuel the oven, grind barley and spin flax | First |
+| [Stock tools](#stock-tools) | Day 33 | Make axes, pickaxes and a cultivator for the chests | First |
+| [Line a weapon with silver](#line-a-weapon-with-silver) | Day 34 | With Zombie Apocalypse, line a weapon with silver | No |
+| [Silver arrows](#silver-arrows) | Day 35 | With Zombie Apocalypse, take or craft silver arrows | No |
+| [Tend the fields](#tend-the-fields) | Day 36 | Harvest the village's crops and plant the empty spots | First |
+| [Feed the hens](#feed-the-hens) | Day 37 | Put down feed for the village's hungry hens, so they lay eggs | First |
+| [Build a beehive](#build-a-beehive) | Day 38 | Build a hive with a queen bee | First |
 | [Talk](#talk) | Day, weight 25 | Chat with another Viking | Yes |
 | [Pet animals](#pet-animals) | Day, weight 10 | Pet one of the village's livestock | Yes |
 | [Stock the chests with wood](#stock-the-chests-with-wood) | Day, weight 15 | Gather wood from the ground into the chests | First |
@@ -106,7 +106,7 @@ They look again while they're at a job:
 - Every 5 seconds, for loot after a fight - see [Pick up kill loot](#pick-up-kill-loot) and [Pick up loot](#pick-up-loot)
 - Every 5 seconds at dusk, a Viking gathered at the fire looks for someone to [teach a forsaken power](#teach-a-forsaken-power)
 
-Dusk ends most of the day's work: hunting, foraging, tending the fields, feeding the hens, stocking wood, picking up loot (but not after a fight, and food they carry for a chest is still put away), chopping trees, crafting weapons and gear, upgrading, smelting, silver-lining, making paths and building beehives stop as dusk comes. Repairing, rebuilding, stacking the fire, cooking, crafting arrows and talking are finished first.
+Dusk ends most of the day's work: hunting, foraging, tending the fields, feeding the hens, stocking wood, picking up loot (but not after a fight, and food they carry for a chest is still put away), crafting weapons and gear, upgrading, smelting, silver-lining, making paths and building beehives stop as dusk comes. Repairing, rebuilding, stacking the fire, cooking, crafting arrows and talking are finished first.
 
 ### A Few at Once
 
@@ -119,7 +119,7 @@ Some jobs only a few Vikings of a village do at once, counted across every playe
 | Tend the fields | 1 for every 4 Vikings, or part of 4 |
 | Hunt | 1 for every 5 Vikings, or part of 5 - a hunting party's members aside, who are never NPC Vikings |
 | Pet animals | 1 for every 6 Vikings, or part of 6 |
-| Build a beehive, make paths, feed the hens, chop trees, train | 1 |
+| Build a beehive, make paths, feed the hens, train | 1 |
 | Smelt, grind and spin, fuel the oven | 1 between them |
 | Craft a second weapon, craft better gear, craft for the goal, stock tools | 1 between them |
 | Upgrade gear, line a weapon with silver | 1 between them |
@@ -546,16 +546,6 @@ Building, fetching and taking one down end at dusk, and a fight unhooks the cart
 ### Build More Chests
 
 For 10 minutes after a lot comes into the village at once - Vikings coming home from a quest, travelers arriving, or a cart being emptied - one Viking at a time looks every 15 seconds at the village's own chests, every chest the Vikings use (see [Chests](#chests)), yours included. When they have fewer than 4 free slots between them, they build a wood chest - gathering its 10 wood like any piece's, then putting it up with one swing - in a house of the village's core holding fewer than 4 chests, the two it was furnished with and two more: against a wall as near one of its chests as fits, within 4 meters, or in a house with none, as near its middle, keeping the way from a door to every bed and piece clear, the way the house was furnished, houses holding a chest first and then the nearest. The chest is one of the village's own pieces, which they build back like the rest. With no room in any house, they don't look again until more comes in. It ends at dusk.
-
-### Chop Trees
-
-When the village needs wood badly - an archer of the village down to fewer than 20 arrows, or its workbench or forge needing building back - and the Viking found no wood lately, carries none and the chests have none, one Viking at a time chops down up to 4 brush trees: small trees that drop their wood when they fall, within 60 meters past the village's edge, the nearest first. Not while below three quarters of their health.
-
-1. They use their own axe, or take one from a chest
-2. With none, they leave it to a Viking with an axe who's standing about, strolling, talking or petting an animal, who stops to take it on - waiting for up to 30 seconds
-3. With no one to take it, they craft a stone axe, punching the trees for its wood when there's none - with a punch doing 4 chopping damage - and try crafting it again after each tree falls
-
-They swing every 1.2 seconds, raising their woodcutting skill, leaving a tree for a minute after 20 swings or 50 punches. The wood lies where the trees fell for the work that needs it to gather, and an axe they borrowed or crafted goes back in a chest.
 
 ### Rebuild the Village
 
