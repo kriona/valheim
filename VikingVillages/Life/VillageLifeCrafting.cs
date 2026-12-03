@@ -447,8 +447,37 @@ namespace VikingVillages
 			{
 				stationWalk = null;
 				Avoid(station.GetComponent<ZNetView>());
+				LogStationNavmesh(station, "its walk there gave up");
 			}
 			return(false);
+		}
+
+		/// <summary>
+		/// The crafting stations whose house's navmesh has been written to the log this session (see LogStationNavmesh)
+		/// </summary>
+		private static readonly HashSet<ZDOID> stationNavmeshLogged = new HashSet<ZDOID>();
+
+		/// <summary>
+		/// Writes to the log, in a test run or debug mode, the navmesh across the floor of the house a crafting station
+		/// stands in (see VillageFurnishing.DescribeStationNavmesh) the first time this session a viking couldn't get to
+		/// the station - showing whether its house's floor has too little headroom for the navmesh or has headroom but
+		/// no navmesh, like a house too small to keep its own once its doors are shut
+		/// </summary>
+		/// <param name="station">The station</param>
+		/// <param name="how">How the viking failed to get there, like "its walk there gave up"</param>
+		private void LogStationNavmesh(CraftingStation station, string how)
+		{
+			if (!(TestLog.On || Player.m_debugMode) || village == null)
+			{
+				return;
+			}
+			ZNetView view = station.GetComponent<ZNetView>();
+			if (view == null || !view.IsValid() || !stationNavmeshLogged.Add(view.GetZDO().m_uid))
+			{
+				return;
+			}
+			TestLog.Count("Stations out of reach, by station", Utils.GetPrefabName(station.gameObject));
+			Plugin.Log.LogInfo("Station navmesh: " + TestLog.Name(humanoid, "F1") + " (" + LogJobName() + ") couldn't get to the " + Utils.GetPrefabName(station.gameObject) + " at " + station.transform.position.ToString("F1") + " - " + how + ", " + Utils.DistanceXZ(transform.position, station.transform.position).ToString("F1") + "m from it - " + VillageFurnishing.DescribeStationNavmesh(village, station));
 		}
 
 		/// <summary>
@@ -466,6 +495,7 @@ namespace VikingVillages
 				return(null);
 			}
 			Avoid(station.GetComponent<ZNetView>());
+			LogStationNavmesh(station, "it was freed on its way there");
 			return(station);
 		}
 

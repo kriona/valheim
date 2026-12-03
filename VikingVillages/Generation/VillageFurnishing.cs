@@ -189,6 +189,13 @@ namespace VikingVillages
 		private const float CellCheckHeight = 1.5f;
 
 		/// <summary>
+		/// How near a cell's middle the navmesh has to be for the cell to count as on it, and the headroom a viking's
+		/// navmesh needs when the game's settings can't be read, in meters (see Layout.DescribeNavmesh)
+		/// </summary>
+		private const float NavmeshNear = 0.25f;
+		private const float NavmeshHeightDefault = 1.8f;
+
+		/// <summary>
 		/// How far around a door the floor is kept clear, and how far from a door the way in starts when its lane has no
 		/// room to stand on (see FloorGrid.EnterByDoor), in meters
 		/// </summary>
@@ -1601,6 +1608,60 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Describes for the log the navmesh across the floor of the house a crafting station stands in (see
+		/// Layout.DescribeNavmesh), so a station the vikings can't get to shows whether its house's floor has too little
+		/// headroom for the navmesh or has headroom but no navmesh
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="station">The station</param>
+		/// <returns>The description, its grid on the lines after the first, or why there's none</returns>
+		internal static string DescribeStationNavmesh(Village village, CraftingStation station)
+		{
+			Prepare();
+			foreach (VillagePaths.House house in village.Houses)
+			{
+				if (!Village.InHouse(house, station.transform.position, 0f))
+				{
+					continue;
+				}
+				Layout layout = Layout.Measure(house);
+				if (layout == null)
+				{
+					return("the house at " + house.Center.ToString("F0") + " couldn't be measured");
+				}
+				return(layout.DescribeNavmesh(station));
+			}
+			return("it stands in none of the village's houses");
+		}
+
+		/// <summary>
+		/// Picks the mark a house's cell is drawn with on the navmesh grid (see Layout.DescribeNavmesh) - "_" for no
+		/// floor, "#" for something standing on it, "n" for navmesh on it, "h" for one free but with less headroom than
+		/// a viking's navmesh needs, and "." for one free with the headroom but no navmesh
+		/// </summary>
+		/// <param name="floorless">Whether the cell has no floor</param>
+		/// <param name="blocked">Whether something stands on it</param>
+		/// <param name="navmesh">Whether the navmesh is on it</param>
+		/// <param name="headroom">Whether it has the headroom the navmesh needs over it</param>
+		/// <returns>The mark</returns>
+		internal static char NavmeshMark(bool floorless, bool blocked, bool navmesh, bool headroom)
+		{
+			if (floorless)
+			{
+				return('_');
+			}
+			if (blocked)
+			{
+				return('#');
+			}
+			if (navmesh)
+			{
+				return('n');
+			}
+			return(headroom ? '.' : 'h');
+		}
+
+		/// <summary>
 		/// Places each of some crafting stations against a wall in the first house of a village's core with room for it
 		/// and every upgrade it needs for the village's biome beside it, or else where the most of them fit (see
 		/// Layout.BestStationSpot), spreading them across different houses while there are enough, and lays out its
@@ -2530,6 +2591,103 @@ namespace VikingVillages
 				}
 				string head = "the house at " + House.Center.ToString("F0") + ", " + grid.Columns + "x" + grid.Rows + " cells of " + Cell.ToString("F1") + "m around its floor's middle at " + origin.ToString("F1") + ", drawn with " + facing.eulerAngles.y.ToString("F0") + " degrees from north up, " + reachedFree + " of the " + grid.CountFree() + " cells left free reached from the way in (" + grid.FreeAtStart + " were free before anything was laid out), blocked cells " + DescribeBlocked(grid.CountFloorless(), standingCells) + DescribeEnteredNear() + ", " + sightLines.Count + " lines of sight from its doors to the beds and chests in it kept clear - " + ((pieces.Count > 0) ? string.Join(", ", pieces) : "no pieces");
 				return(head + "\n" + string.Join("\n", grid.Draw(reached, marks)));
+			}
+
+			/// <summary>
+			/// Describes the navmesh across the house's floor for the log - whether each cell has a viking's navmesh on it,
+			/// within NavmeshNear of its middle, and the headroom the navmesh needs over it, up to the agent's height - with
+			/// whether each door stands open or shut, since a house with its doors shut is a navmesh island of its own (see
+			/// VikingDoors). Each cell is drawn by NavmeshMark, a cell the station stands on by "S", and a bed or chest
+			/// already standing by "B" or "C", its last row first
+			/// </summary>
+			/// <param name="station">The crafting station standing in the house</param>
+			/// <returns>The description, its grid on the lines after the first</returns>
+			public string DescribeNavmesh(CraftingStation station)
+			{
+				float height = NavmeshHeightDefault;
+				Pathfinding.AgentSettings settings = ((Pathfinding.instance != null) ? Pathfinding.instance.GetSettings(Pathfinding.AgentType.Humanoid) : null);
+				if (settings != null)
+				{
+					height = settings.m_build.agentHeight;
+				}
+				Vector3 halfCell = new Vector3(Cell * 0.4f, (CellCheckHeight - FloorClearance) / 2f, Cell * 0.4f);
+				Vector3 halfAbove = new Vector3(Cell * 0.4f, Mathf.Max(0.01f, (height - CellCheckHeight) / 2f), Cell * 0.4f);
+				Dictionary<Vector2Int, char> marks = new Dictionary<Vector2Int, char>();
+				foreach (StandingPiece standing in standingPieces)
+				{
+					foreach (Vector2Int cell in standing.Cells)
+					{
+						marks[cell] = standing.Mark;
+					}
+				}
+				int free = 0;
+				int onNavmesh = 0;
+				int low = 0;
+				int bare = 0;
+				char[,] drawn = new char[grid.Columns, grid.Rows];
+				for (int column = 0; column < grid.Columns; column++)
+				{
+					for (int row = 0; row < grid.Rows; row++)
+					{
+						Vector3 point = CellPoint(column, row);
+						bool floorless = grid.Floorless[column, row];
+						bool blocked = (grid.Cells[column, row] == FloorGrid.Blocked);
+						bool navmesh = false;
+						bool headroom = false;
+						if (blocked && !floorless)
+						{
+							Vector3 checkCenter = new Vector3(point.x, origin.y + FloorClearance + halfCell.y, point.z);
+							foreach (Collider collider in Physics.OverlapBox(checkCenter, halfCell, facing, solidMask, QueryTriggerInteraction.Ignore))
+							{
+								if (!Gone(collider) && collider.GetComponentInParent<CraftingStation>() == station)
+								{
+									marks[new Vector2Int(column, row)] = 'S';
+									break;
+								}
+							}
+						}
+						else if (!blocked)
+						{
+							free++;
+							float floorY = (Floor(point, out Vector3 floor) ? floor.y : origin.y);
+							navmesh = NavmeshPoints.FindValidPoint(out Vector3 _, new Vector3(point.x, floorY, point.z), NavmeshNear, Pathfinding.AgentType.Humanoid);
+							Vector3 aboveCenter = new Vector3(point.x, origin.y + CellCheckHeight + halfAbove.y, point.z);
+							headroom = !System.Array.Exists(Physics.OverlapBox(aboveCenter, halfAbove, facing, solidMask, QueryTriggerInteraction.Ignore), (Collider collider) => !Gone(collider));
+							if (navmesh)
+							{
+								onNavmesh++;
+							}
+							else if (!headroom)
+							{
+								low++;
+							}
+							else
+							{
+								bare++;
+							}
+						}
+						drawn[column, row] = NavmeshMark(floorless, blocked, navmesh, headroom);
+					}
+				}
+				List<string> lines = new List<string>();
+				for (int row = grid.Rows - 1; row >= 0; row--)
+				{
+					char[] line = new char[grid.Columns];
+					for (int column = 0; column < grid.Columns; column++)
+					{
+						line[column] = (marks.TryGetValue(new Vector2Int(column, row), out char mark) ? mark : drawn[column, row]);
+					}
+					lines.Add(new string(line));
+				}
+				List<string> doorStates = new List<string>();
+				for (int i = 0; i < doorPieces.Count; i++)
+				{
+					ZNetView view = doorPieces[i].GetComponent<ZNetView>();
+					bool open = (view != null && view.IsValid() && view.GetZDO().GetInt(ZDOVars.s_state) != 0);
+					doorStates.Add("the door at " + doors[i].ToString("F1") + " " + (open ? "open" : "shut"));
+				}
+				string head = "the house at " + House.Center.ToString("F0") + ", " + grid.Columns + "x" + grid.Rows + " cells of " + Cell.ToString("F1") + "m around its floor's middle at " + origin.ToString("F1") + ", drawn with " + facing.eulerAngles.y.ToString("F0") + " degrees from north up, " + ((doorStates.Count > 0) ? string.Join(", ", doorStates) : "no doors") + " - of its " + free + " free cells, " + onNavmesh + " on the navmesh (n), " + low + " off it with under " + height.ToString("F1") + "m of headroom (h) and " + bare + " off it with the headroom (.), the " + Utils.GetPrefabName(station.gameObject) + " at " + station.transform.position.ToString("F1") + " on S";
+				return(head + "\n" + string.Join("\n", lines));
 			}
 
 			/// <summary>

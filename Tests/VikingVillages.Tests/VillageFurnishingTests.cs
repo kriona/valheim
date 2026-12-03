@@ -81,6 +81,27 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks the mark a cell gets on the navmesh grid - no floor and something standing on it first, then navmesh
+		/// on it whatever the headroom, then free but too low, or free with the headroom and no navmesh
+		/// </summary>
+		/// <param name="floorless">Whether the cell has no floor</param>
+		/// <param name="blocked">Whether something stands on it</param>
+		/// <param name="navmesh">Whether the navmesh is on it</param>
+		/// <param name="headroom">Whether it has the headroom</param>
+		/// <param name="expected">The mark</param>
+		[Theory]
+		[InlineData(true, true, true, true, '_')]
+		[InlineData(false, true, true, true, '#')]
+		[InlineData(false, false, true, true, 'n')]
+		[InlineData(false, false, true, false, 'n')]
+		[InlineData(false, false, false, false, 'h')]
+		[InlineData(false, false, false, true, '.')]
+		public void NavmeshMarkShowsWhyACellIsOffTheNavmesh(bool floorless, bool blocked, bool navmesh, bool headroom, char expected)
+		{
+			Assert.Equal(expected, VillageFurnishing.NavmeshMark(floorless, blocked, navmesh, headroom));
+		}
+
+		/// <summary>
 		/// Checks that walls lined up with the world's axes run at 0, and walls turned 30 degrees either way run at that
 		/// </summary>
 		/// <param name="turned">How far the walls are turned, in degrees</param>
