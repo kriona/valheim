@@ -186,6 +186,45 @@ namespace Kriona.Vikings.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking is weighed only by the weapons it fights with - never a torch, a worn-out weapon, or loot
+		/// or a prop it carries, so a zombie viking carrying only a torch is weighed by its punch - while a monster of
+		/// the game fights with any weapon it carries, a torch too, and nothing fights with what only hurts tamed creatures
+		/// </summary>
+		/// <param name="type">The weapon's type</param>
+		/// <param name="tamedOnly">Whether it only hurts tamed creatures</param>
+		/// <param name="broken">Whether it's worn out</param>
+		/// <param name="carried">Whether it's loot or a prop</param>
+		/// <param name="viking">Whether the monster is a viking</param>
+		/// <param name="expected">Whether it fights with it</param>
+		[Theory]
+		[InlineData(ItemDrop.ItemData.ItemType.TwoHandedWeapon, false, false, false, true, true)]
+		[InlineData(ItemDrop.ItemData.ItemType.Bow, false, false, false, true, true)]
+		[InlineData(ItemDrop.ItemData.ItemType.Torch, false, false, false, true, false)]
+		[InlineData(ItemDrop.ItemData.ItemType.OneHandedWeapon, false, true, false, true, false)]
+		[InlineData(ItemDrop.ItemData.ItemType.OneHandedWeapon, false, false, true, true, false)]
+		[InlineData(ItemDrop.ItemData.ItemType.OneHandedWeapon, true, false, false, true, false)]
+		[InlineData(ItemDrop.ItemData.ItemType.Torch, false, false, false, false, true)]
+		[InlineData(ItemDrop.ItemData.ItemType.OneHandedWeapon, false, true, true, false, true)]
+		[InlineData(ItemDrop.ItemData.ItemType.OneHandedWeapon, true, false, false, false, false)]
+		public void WeighsOnlyWhatItFightsWith(ItemDrop.ItemData.ItemType type, bool tamedOnly, bool broken, bool carried, bool viking, bool expected)
+		{
+			Assert.Equal(expected, MonsterThreat.FightsWith(type, tamedOnly, broken, carried, viking));
+		}
+
+		/// <summary>
+		/// Checks that a Mountains zombie viking's punch weighs far harder than the torch it might carry - a torch's 19
+		/// at its biome's MeleeScale and skill 38 is about 21, the hit Harek's zombie was wrongly weighed at, while its
+		/// punch is about 60
+		/// </summary>
+		[Fact]
+		public void APunchOutweighsATorch()
+		{
+			float torch = MonsterThreat.VikingHit(MonsterThreat.SwingHit(new HitData.DamageTypes { m_blunt = 4f, m_fire = 15f }, 1f), false, 1.75f, 0.38f);
+			Assert.InRange(torch, 20.5f, 21.5f);
+			Assert.True(MonsterThreat.PunchHit(95f, 1f, 0.38f) > torch * 2.5f);
+		}
+
+		/// <summary>
 		/// Checks that a push throws a creature the way the game's pushback does - a stone golem's 113.7 throws a viking
 		/// with a body mass of 10 at 28.4 meters a second, gear that slows it takes some off, and gear that slows it
 		/// entirely or a body with no mass stops it

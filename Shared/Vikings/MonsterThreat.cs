@@ -348,9 +348,9 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
-		/// Reads a monster's attacks from the weapons it fights with - those it carries each time, with the ammo it
-		/// carries for them and a zombie viking's skill and MeleeScale, a zombie viking's punch when it carries none (see
-		/// ZombiePunch), or those its prefab gives it, remembered for each prefab
+		/// Reads a monster's attacks from the weapons it fights with - those it carries each time (see Carried), with the
+		/// ammo it carries for them and a zombie viking's skill and MeleeScale, a zombie viking's punch when it carries
+		/// none (see ZombiePunch), or those its prefab gives it, remembered for each prefab
 		/// </summary>
 		/// <param name="monster">The monster</param>
 		/// <returns>Its hardest hit at one star, and its farthest reach hand to hand past its own size</returns>
@@ -440,8 +440,7 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
-		/// Lists the weapons a monster carries in its inventory, leaving out those that only hurt tamed creatures, like a
-		/// butcher knife a zombie viking carries
+		/// Lists the weapons a monster carries in its inventory that it fights with (see FightsWith)
 		/// </summary>
 		/// <param name="monster">The monster</param>
 		/// <returns>The weapons, none when it isn't a humanoid</returns>
@@ -453,7 +452,65 @@ namespace Kriona.Vikings
 			{
 				return(new List<ItemDrop.ItemData>());
 			}
-			return(inventory.GetAllItems().FindAll((ItemDrop.ItemData item) => item.IsWeapon() && !item.m_shared.m_tamedOnly));
+			bool viking = (VikingCore.IsZombieViking(monster) || VikingCore.IsLivingViking(monster));
+			return(inventory.GetAllItems().FindAll((ItemDrop.ItemData item) => item.IsWeapon() && FightsWith(item.m_shared.m_itemType, item.m_shared.m_tamedOnly, (item.m_shared.m_useDurability && item.m_durability <= 0f), (VikingItems.IsCarried(item) || VikingItems.IsProp(item)), viking)));
+		}
+
+		/// <summary>
+		/// Checks whether a monster fights with a weapon it carries - never one that only hurts tamed creatures, like a
+		/// butcher knife a zombie viking carries, and for a viking, never a torch, a broken weapon, or loot or a prop it
+		/// only carries, the way it picks what to fight with (see VikingCore.CanUse), so a zombie viking carrying only a
+		/// torch is weighed by its punch
+		/// </summary>
+		/// <param name="type">The weapon's type</param>
+		/// <param name="tamedOnly">Whether it only hurts tamed creatures</param>
+		/// <param name="broken">Whether it's worn out</param>
+		/// <param name="carried">Whether it's loot or a prop rather than the monster's own</param>
+		/// <param name="viking">Whether the monster is a viking</param>
+		/// <returns>True when it fights with it</returns>
+		internal static bool FightsWith(ItemDrop.ItemData.ItemType type, bool tamedOnly, bool broken, bool carried, bool viking)
+		{
+			if (tamedOnly)
+			{
+				return(false);
+			}
+			return(!viking || (type != ItemDrop.ItemData.ItemType.Torch && !broken && !carried));
+		}
+
+		/// <summary>
+		/// Describes what a monster's hardest hit is weighed by (see Read), for the log - the weapon it carries that hits
+		/// hardest, a zombie viking's fists when it carries none it fights with, or the weapons its prefab gives it
+		/// </summary>
+		/// <param name="monster">The monster</param>
+		/// <returns>The description, like "its carried Fang Spear" or "its fists"</returns>
+		public static string HitSource(Character monster)
+		{
+			List<ItemDrop.ItemData> carried = Carried(monster);
+			if (carried.Count > 0)
+			{
+				ItemDrop.ItemData hardest = null;
+				float best = -1f;
+				foreach (ItemDrop.ItemData weapon in carried)
+				{
+					List<Swing> swings = Swings(new List<ItemDrop.ItemData> { weapon }, monster);
+					if (swings.Count > 0 && swings[0].Hit > best)
+					{
+						best = swings[0].Hit;
+						hardest = weapon;
+					}
+				}
+				if (hardest == null)
+				{
+					return("what it carries, with no attack");
+				}
+				string name = ((Localization.instance != null) ? Localization.instance.Localize(hardest.m_shared.m_name) : hardest.m_shared.m_name);
+				return("its carried " + name);
+			}
+			if (VikingCore.IsZombieViking(monster))
+			{
+				return("its fists");
+			}
+			return("what its prefab gives it");
 		}
 
 		/// <summary>

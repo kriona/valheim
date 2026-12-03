@@ -501,8 +501,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Writes what the viking does about a tough monster when it changes - which monster, how tough it weighs it up
-		/// as and why (see VikingCore.FightersNeeded), whether it shoots, outruns the viking or throws it far, who's with
-		/// it, and whether it charges, keeps clear, takes cover or fights it anyway - counted by what it does
+		/// as and why (see VikingCore.FightersNeeded), what its hit is weighed by (see MonsterThreat.HitSource), whether it
+		/// shoots, outruns the viking or throws it far, who's with it, and whether it charges, keeps clear, takes cover or
+		/// fights it anyway - counted by what it does
 		/// </summary>
 		/// <param name="monster">The tough monster</param>
 		/// <param name="needed">How many vikings it takes to fight the monster hand to hand together, as the group goes by</param>
@@ -531,7 +532,7 @@ namespace VikingVillages
 			float monsterArmor = monster.GetBodyArmor();
 			float swing = viking.SwingDamage(monster.GetDamageModifiers());
 			float armor = viking.BodyArmor();
-			string theirs = "health " + monster.GetHealth().ToString("F0") + "/" + monster.GetMaxHealth().ToString("F0") + ", hitting for " + hit.ToString("F0") + " (" + HitData.DamageTypes.ApplyArmor(hit, armor).ToString("F0") + " through its armor of " + armor.ToString("F0") + "), armor " + monsterArmor.ToString("F0") + (shoots ? ", shoots" : "") + (faster ? ", runs faster than it" : "") + ((fling > 0f) ? ", throws it at " + fling.ToString("F0") + " m/s" : "");
+			string theirs = "health " + monster.GetHealth().ToString("F0") + "/" + monster.GetMaxHealth().ToString("F0") + ", hitting for " + hit.ToString("F0") + " with " + MonsterThreat.HitSource(monster) + " (" + HitData.DamageTypes.ApplyArmor(hit, armor).ToString("F0") + " through its armor of " + armor.ToString("F0") + "), armor " + monsterArmor.ToString("F0") + (shoots ? ", shoots" : "") + (faster ? ", runs faster than it" : "") + ((fling > 0f) ? ", throws it at " + fling.ToString("F0") + " m/s" : "");
 			string own = "its swing of " + swing.ToString("F0") + " (" + HitData.DamageTypes.ApplyArmor(swing, monsterArmor).ToString("F0") + " through the armor), health " + humanoid.GetHealth().ToString("F0") + "/" + humanoid.GetMaxHealth().ToString("F0");
 			string with = "takes " + needed + ((ownNeed != needed) ? " (" + ownNeed + " by its own count)" : "") + (charging ? ", already charging" : "") + ", " + gathered + " gathered, " + called + " within call, " + fighters + " of the village loaded, " + (shooters ? "someone to shoot it" : "no one counted on to shoot it");
 			Plugin.Log.LogInfo("Tough: " + LogName() + " weighs " + TestLog.Name(monster) + starred + " - " + theirs + " - against " + own + " - " + with + " - so it " + decision);
