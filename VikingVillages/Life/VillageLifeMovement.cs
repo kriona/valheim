@@ -127,16 +127,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Frees a viking in its village that has tried to walk somewhere for FreeAfter seconds without getting
+		/// Frees a viking in or around its village that has tried to walk somewhere for FreeAfter seconds without getting
 		/// anywhere (see GotAnywhere) - shut in beside its bed by the furniture, pacing about a patch of navmesh with no
-		/// way off it, at the far side of a pen too big to tell from open ground, or anywhere else it has no way out of -
-		/// putting it at the nearest spot with a way to the village's open ground
+		/// way off it, at the far side of a pen too big to tell from open ground, held against a rock or tree out past the
+		/// village's edge where its path runs up the rock's side or grazes the trunk, or anywhere else it has no way out
+		/// of - putting it at the nearest spot with a way to the village's open ground
 		/// (see FreeSpot), rather than leaving it there to go hungry. When the spot it stands on has a way there already,
 		/// what holds it is something the navmesh doesn't show, which the spots around it share, so it's put on the
 		/// open ground itself, at a spot no one else stands on (see OpenLanding) - or, standing within FreeOpenNear of it
-		/// already, where there's nowhere better to put it, it drops its job where it stands to pick another. The time it
-		/// tried counts only since it last rested, sat or lay down, so a night spent where it was held up isn't added
-		/// to the tries either side of it
+		/// already, where there's nowhere better to put it, it drops its job where it stands to pick another. One out
+		/// past the edge walking in from the wild or out of the village on purpose isn't freed (see WalkingInOrOut). The
+		/// time it tried counts only since it last rested, sat or lay down, so a night spent where it was held up isn't
+		/// added to the tries either side of it
 		/// </summary>
 		private void FreeIfTrapped()
 		{
@@ -151,13 +153,15 @@ namespace VikingVillages
 				return;
 			}
 			walkingStill = 0f;
-			if (village == null || attachPoint != null || inBed || road != Road.None || !village.Contains(transform.position) || Pathfinding.instance == null)
+			if (village == null || attachPoint != null || inBed || road != Road.None || (!village.Contains(transform.position) && WalkingInOrOut()) || Pathfinding.instance == null)
 			{
 				return;
 			}
 			Vector3 from = transform.position;
 			Vector3 open = village.RallyPoint();
 			bool wayOut = WayToOpenGround(from, open, out string own);
+			bool outside = !village.Contains(from);
+			string outsideNote = (outside ? ", " + Mathf.Max(0f, village.DistanceOutside(from)).ToString("F0") + "m outside the village" : "");
 			// What it was doing is written down before it's moved, which starts its path and its moves over
 			string report = ((TestLog.On || Player.m_debugMode) ? FreeReport(own) : null);
 			if (wayOut && Utils.DistanceXZ(from, open) <= FreeOpenNear)
@@ -168,9 +172,10 @@ namespace VikingVillages
 				ResetStuck();
 				TestLog.Count("Troubles", "freed after walking without getting anywhere");
 				TestLog.Count("Freed, by where to", "nowhere, already on the open ground, dropping its job");
+				TestLog.Count("Freed, by where from", (outside ? "outside the village" : "in the village"));
 				if (report != null)
 				{
-					Plugin.Log.LogInfo("Freed: " + TestLog.Label(humanoid) + " at " + from.ToString("F1") + " tried to walk for " + FreeAfter.ToString("F0") + "s without getting anywhere, moved by " + mover + ", at its job: " + dropped + ", but it's " + Utils.DistanceXZ(from, open).ToString("F1") + "m from the village's open ground at " + open.ToString("F1") + " already, so it drops its job where it stands\n" + report);
+					Plugin.Log.LogInfo("Freed: " + TestLog.Label(humanoid) + " at " + from.ToString("F1") + outsideNote + " tried to walk for " + FreeAfter.ToString("F0") + "s without getting anywhere, moved by " + mover + ", at its job: " + dropped + ", but it's " + Utils.DistanceXZ(from, open).ToString("F1") + "m from the village's open ground at " + open.ToString("F1") + " already, so it drops its job where it stands\n" + report);
 				}
 				return;
 			}
@@ -183,9 +188,10 @@ namespace VikingVillages
 			Vector3 freed = PutAt(spot);
 			TestLog.Count("Troubles", "freed after walking without getting anywhere");
 			TestLog.Count("Freed, by where to", (wayOut ? "the open ground, its own spot having a way there" : "the nearest spot with a way to the open ground"));
+			TestLog.Count("Freed, by where from", (outside ? "outside the village" : "in the village"));
 			if (report != null)
 			{
-				Plugin.Log.LogInfo("Freed: " + TestLog.Label(humanoid) + " at " + from.ToString("F1") + " tried to walk for " + FreeAfter.ToString("F0") + "s without getting anywhere, moved by " + mover + ", at its job: " + ((job != null) ? job.Describe() : "none") + ", so it's put at " + freed.ToString("F1") + ", " + Utils.DistanceXZ(from, freed).ToString("F1") + "m away" + (wayOut ? ", on the village's open ground" : "") + "\n" + report);
+				Plugin.Log.LogInfo("Freed: " + TestLog.Label(humanoid) + " at " + from.ToString("F1") + outsideNote + " tried to walk for " + FreeAfter.ToString("F0") + "s without getting anywhere, moved by " + mover + ", at its job: " + ((job != null) ? job.Describe() : "none") + ", so it's put at " + freed.ToString("F1") + ", " + Utils.DistanceXZ(from, freed).ToString("F1") + "m away" + (wayOut ? ", on the village's open ground" : "") + "\n" + report);
 			}
 		}
 
@@ -193,7 +199,9 @@ namespace VikingVillages
 		/// Checks whether a viking that moved off where it stood got anywhere, which starts its tries at walking over
 		/// for FreeIfTrapped - it strayed from where they started counting (see Strayed), or, in its village, stands
 		/// where it has a way to the village's open ground (see WayToOpenGround), looked for at most every
-		/// WayOutCheckInterval seconds. Out of its village, where it isn't freed, any move counts
+		/// WayOutCheckInterval seconds. Out past the village's edge, where nearly every spot has a way to the open ground,
+		/// only straying counts - except for one walking in or out on purpose (see WalkingInOrOut), which isn't freed, so
+		/// any move counts
 		/// </summary>
 		/// <remarks>
 		/// A house with its doors shut is a navmesh island of its own (see VikingDoors), so a viking walking about inside
@@ -203,9 +211,13 @@ namespace VikingVillages
 		/// <returns>True when it got somewhere</returns>
 		private bool GotAnywhere(Vector3 position)
 		{
-			if (Strayed(position, walkingStillFrom) || village == null || Pathfinding.instance == null || !village.Contains(position))
+			if (Strayed(position, walkingStillFrom) || village == null || Pathfinding.instance == null)
 			{
 				return(true);
+			}
+			if (!village.Contains(position))
+			{
+				return(WalkingInOrOut());
 			}
 			if (Time.time < nextWayOutCheck)
 			{
@@ -213,6 +225,17 @@ namespace VikingVillages
 			}
 			nextWayOutCheck = Time.time + WayOutCheckInterval;
 			return(WayToOpenGround(position, village.RallyPoint(), out string _));
+		}
+
+		/// <summary>
+		/// Checks whether the viking's job walks it in from the wild or out of the village on purpose - a traveler
+		/// setting off, a viking leaving on a quest, or a merchant's party coming or going - which putting it on the
+		/// village's open ground would undo, or part a party's guard from the cart it pulls
+		/// </summary>
+		/// <returns>True when it does</returns>
+		private bool WalkingInOrOut()
+		{
+			return(job is LeaveJob || job is QuestLeaveJob || job is PartyLeaveJob || job is PartyArriveJob);
 		}
 
 		/// <summary>
