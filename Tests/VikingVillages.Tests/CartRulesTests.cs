@@ -122,6 +122,71 @@ namespace VikingVillages.Tests
 		}
 
 		[Fact]
+		public void OnASlopeTheCartFacesAcrossItFirst()
+		{
+			// The ground rises to the east, so the cart's length runs north and south
+			float[] headings = CartRules.Headings(new Vector2(0.3f, 0f), 77f);
+			Assert.Equal(4, headings.Length);
+			Assert.Equal(0f, Mathf.DeltaAngle(headings[0], 0f) % 180f, 3);
+			// The ground rises to the north, so the cart's length runs east and west
+			float[] north = CartRules.Headings(new Vector2(0f, 0.3f), 77f);
+			Assert.Equal(0f, Mathf.DeltaAngle(north[0], 90f) % 180f, 3);
+		}
+
+		[Fact]
+		public void TheCartsLengthStaysLevelAlongTheSlope()
+		{
+			Vector2 rise = new Vector2(0.2f, -0.4f);
+			float yaw = CartRules.Headings(rise, 0f)[0] * Mathf.Deg2Rad;
+			Vector2 forward = new Vector2(Mathf.Sin(yaw), Mathf.Cos(yaw));
+			Assert.Equal(0f, Vector2.Dot(forward, rise), 3);
+		}
+
+		[Fact]
+		public void FlatGroundStartsFromTheSetHeadingAndGoesRound()
+		{
+			float[] headings = CartRules.Headings(new Vector2(0.01f, 0.01f), 350f);
+			Assert.Equal(new[] { 350f, 35f, 80f, 125f }, headings);
+		}
+
+		[Theory]
+		[InlineData(0f, 1f, "north")]
+		[InlineData(1f, 0f, "east")]
+		[InlineData(0f, -1f, "south")]
+		[InlineData(-1f, 0f, "west")]
+		[InlineData(-1f, -1f, "southwest")]
+		[InlineData(0.2f, 1f, "north")]
+		public void DirectionsAreNamedByTheNearestCompassPoint(float x, float y, string expected)
+		{
+			Assert.Equal(expected, CartRules.Compass(new Vector2(x, y)));
+		}
+
+		[Fact]
+		public void MissesAreCountedByWhy()
+		{
+			CartRules.SpotMisses misses = new CartRules.SpotMisses("north side");
+			misses.Note(CartRules.SpotMiss.Door);
+			misses.NoteGround(true, 3f, 0.5f, false, 0, new List<string>());
+			misses.NoteGround(false, 0.82f, 0.5f, false, 0, new List<string>());
+			misses.NoteGround(false, 0.3f, 0.5f, false, 0, new List<string> { "piece_chest_barrel" });
+			misses.NoteGround(false, 0.2f, 0.5f, true, 1, new List<string> { "piece_chest_barrel", "the ground" });
+			Assert.Equal(5, misses.Tried);
+			Assert.Equal(1, misses.Door);
+			Assert.Equal(1, misses.InHouse);
+			Assert.Equal(1, misses.Steep);
+			Assert.Equal(2, misses.Blocked);
+			// A spot in a house isn't looked at further, so its ground isn't the flattest
+			Assert.Equal(0.2f, misses.Flattest, 3);
+			Assert.Equal("north side: 5 tries - 1 too near a door, 1 in a house, 1 too steep, flattest 0.20m, 1 on painted ground, 1 with something growing or lying there, 2 with something that can't be cleared in the way (piece_chest_barrel x2, the ground x1)", misses.Describe());
+		}
+
+		[Fact]
+		public void APlaceWithNoSpotsTriedSaysSo()
+		{
+			Assert.Equal("open ground: no spots tried", new CartRules.SpotMisses("open ground").Describe());
+		}
+
+		[Fact]
 		public void TheCartStandsPastTheWallsAndItsGap()
 		{
 			Assert.Equal(6.6f, CartRules.SideDistance(4f, 0.6f, 2f), 3);

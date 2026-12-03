@@ -4,8 +4,9 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The rules of a village's cart - which villages keep one, what becomes of it wherever it ends up, and which sides
-	/// of a house it's parked beside - worked out apart from the game so they can be tested
+	/// The rules of a village's cart - which villages keep one, what becomes of it wherever it ends up, which sides of a
+	/// house it's parked beside, which ways it's tried facing on open ground away from them, and why it didn't fit where
+	/// it was tried - worked out apart from the game so they can be tested
 	/// </summary>
 	internal static class CartRules
 	{
@@ -392,6 +393,208 @@ namespace VikingVillages
 				}
 			}
 			return(false);
+		}
+
+		/// <summary>
+		/// How steeply the ground has to rise, in meters a meter, for a cart on open ground to be turned along the slope
+		/// rather than the way it's set to face on flat ground
+		/// </summary>
+		private const float SlopeMin = 0.05f;
+
+		/// <summary>
+		/// The compass points a direction is named by, from north round through east
+		/// </summary>
+		private static readonly string[] CompassPoints = { "north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest" };
+
+		/// <summary>
+		/// Works out which ways a cart is tried facing at a spot on open ground away from the houses - first along the
+		/// slope, at right angles to the way the ground rises, so its length runs level across it, then 45, 90 and 135
+		/// degrees round from that. Ground too flat to have a slope starts from a set heading instead. Facing the other
+		/// way along each takes the same ground, so those four cover every way round
+		/// </summary>
+		/// <param name="rise">How far the ground rises a meter east (x) and a meter north (y)</param>
+		/// <param name="flatYaw">The heading tried first on flat ground, in degrees</param>
+		/// <returns>The headings, in degrees from north round through east, from 0 up to 360</returns>
+		internal static float[] Headings(Vector2 rise, float flatYaw)
+		{
+			// A heading's way forward is (sin, cos) of it, which is at right angles to the rise when it's (-rise.y, rise.x)
+			float start = ((rise.magnitude >= SlopeMin) ? Mathf.Atan2(-rise.y, rise.x) * Mathf.Rad2Deg : flatYaw);
+			float[] headings = new float[4];
+			for (int i = 0; i < headings.Length; i++)
+			{
+				headings[i] = Mathf.Repeat(start + 45f * i, 360f);
+			}
+			return(headings);
+		}
+
+		/// <summary>
+		/// Names the compass point nearest a direction, for the log
+		/// </summary>
+		/// <param name="direction">The direction, seen from above - east (x) and north (y)</param>
+		/// <returns>The point's name, like "north" or "southwest"</returns>
+		internal static string Compass(Vector2 direction)
+		{
+			float angle = Mathf.Repeat(Mathf.Atan2(direction.x, direction.y) * Mathf.Rad2Deg, 360f);
+			return(CompassPoints[Mathf.RoundToInt(angle / 45f) % CompassPoints.Length]);
+		}
+
+		/// <summary>
+		/// Why a cart didn't fit at a spot, besides the ground under it (see SpotMisses.NoteGround)
+		/// </summary>
+		internal enum SpotMiss
+		{
+			/// <summary>
+			/// Its middle is outside the village
+			/// </summary>
+			Outside,
+
+			/// <summary>
+			/// It's too near a door or doorstep (see BlocksDoor)
+			/// </summary>
+			Door,
+
+			/// <summary>
+			/// It's too near the flames of a fire
+			/// </summary>
+			Flames
+		}
+
+		/// <summary>
+		/// Why a cart didn't fit at the spots tried in one place - a side of a house, or the open ground away from the
+		/// houses - counted for the log
+		/// </summary>
+		internal class SpotMisses
+		{
+			public readonly string Where;
+			public int Tried;
+			public int Outside;
+			public int Door;
+			public int Flames;
+			public int InHouse;
+			public int Steep;
+			public int Painted;
+			public int Cleared;
+			public int Blocked;
+			public float Flattest = float.MaxValue;
+			private readonly Dictionary<string, int> blockedBy = new Dictionary<string, int>();
+
+			/// <summary>
+			/// Starts the count for a place
+			/// </summary>
+			/// <param name="where">The place, for the log, like "north side"</param>
+			public SpotMisses(string where)
+			{
+				Where = where;
+			}
+
+			/// <summary>
+			/// Counts a spot that didn't fit for a reason other than the ground under it
+			/// </summary>
+			/// <param name="miss">Why</param>
+			public void Note(SpotMiss miss)
+			{
+				Tried++;
+				if (miss == SpotMiss.Outside)
+				{
+					Outside++;
+				}
+				else if (miss == SpotMiss.Door)
+				{
+					Door++;
+				}
+				else
+				{
+					Flames++;
+				}
+			}
+
+			/// <summary>
+			/// Counts a spot whose ground didn't fit - in a house, or else everything that was wrong with it
+			/// </summary>
+			/// <param name="inHouse">Whether any of it is in a house</param>
+			/// <param name="rise">How far the ground under it rises, in meters</param>
+			/// <param name="flatness">How far the ground under it can rise, in meters</param>
+			/// <param name="painted">Whether it's on painted ground like a path where that isn't fine</param>
+			/// <param name="clearable">How many things that grow or lie there are in its way</param>
+			/// <param name="blockers">The names of what can't be cleared in its way</param>
+			public void NoteGround(bool inHouse, float rise, float flatness, bool painted, int clearable, List<string> blockers)
+			{
+				Tried++;
+				if (inHouse)
+				{
+					InHouse++;
+					return;
+				}
+				Flattest = Mathf.Min(Flattest, rise);
+				if (rise > flatness)
+				{
+					Steep++;
+				}
+				if (painted)
+				{
+					Painted++;
+				}
+				if (clearable > 0)
+				{
+					Cleared++;
+				}
+				if (blockers.Count > 0)
+				{
+					Blocked++;
+				}
+				foreach (string blocker in blockers)
+				{
+					blockedBy[blocker] = (blockedBy.TryGetValue(blocker, out int count) ? count : 0) + 1;
+				}
+			}
+
+			/// <summary>
+			/// Describes why the spots tried didn't fit, leaving out the reasons no spot had
+			/// </summary>
+			/// <returns>The description, like "north side: 5 tries - 3 too steep (flattest 0.82m)"</returns>
+			public string Describe()
+			{
+				if (Tried == 0)
+				{
+					return(Where + ": no spots tried");
+				}
+				List<string> reasons = new List<string>();
+				AddReason(reasons, Outside, "outside the village");
+				AddReason(reasons, Door, "too near a door");
+				AddReason(reasons, Flames, "near a fire");
+				AddReason(reasons, InHouse, "in a house");
+				AddReason(reasons, Steep, "too steep");
+				if (Flattest < float.MaxValue)
+				{
+					reasons.Add("flattest " + Flattest.ToString("F2") + "m");
+				}
+				AddReason(reasons, Painted, "on painted ground");
+				AddReason(reasons, Cleared, "with something growing or lying there");
+				if (Blocked > 0)
+				{
+					List<string> names = new List<string>();
+					foreach (KeyValuePair<string, int> entry in blockedBy)
+					{
+						names.Add(entry.Key + " x" + entry.Value);
+					}
+					reasons.Add(Blocked + " with something that can't be cleared in the way (" + string.Join(", ", names) + ")");
+				}
+				return(Where + ": " + Tried + ((Tried == 1) ? " try" : " tries") + " - " + string.Join(", ", reasons));
+			}
+
+			/// <summary>
+			/// Adds a reason with how many spots had it, unless none did
+			/// </summary>
+			/// <param name="reasons">The reasons, added to</param>
+			/// <param name="count">How many spots had it</param>
+			/// <param name="reason">The reason</param>
+			private static void AddReason(List<string> reasons, int count, string reason)
+			{
+				if (count > 0)
+				{
+					reasons.Add(count + " " + reason);
+				}
+			}
 		}
 	}
 }

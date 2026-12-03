@@ -266,7 +266,7 @@ namespace VikingVillages
 		/// it doesn't have in one of them - then gives it each station it's still missing (see AddStations), so every
 		/// village has them, trying again for those that found no room a few times over the next minutes (see
 		/// RetryStations), and once more, upgrades its stations for its biome (see
-		/// AddUpgrades) - then parks its cart beside a house, once (see VillageCarts.PlaceGenerated), puts up its barrels
+		/// AddUpgrades) - then parks its cart, once (see VillageCarts.PlaceGenerated), puts up its barrels
 		/// by the houses' other walls, once (see VillageBarrels.PlaceGenerated), puts its windmill back on its base when it
 		/// fell before the village's pieces were noted, once (see FarmMill.EnsureBuilt), and stocks its chests and
 		/// barrels, once
@@ -1533,9 +1533,41 @@ namespace VikingVillages
 		/// <returns>True when it can</returns>
 		internal static bool OpenGround(Village village, Vector3 spot, Quaternion rotation, Bounds size, float flatness, bool painted, out float ground)
 		{
+			return(OpenGround(village, spot, rotation, size, flatness, painted, out ground, out GroundCheck _));
+		}
+
+		/// <summary>
+		/// What was found at a spot checked for open ground (see OpenGround), for the log
+		/// </summary>
+		internal class GroundCheck
+		{
+			public bool InHouse;
+			public bool Painted;
+			public float Rise;
+			public int Clearable;
+			public List<string> Blockers;
+		}
+
+		/// <summary>
+		/// Checks whether a piece can stand on the open ground at a spot as it is (see the overload without the check),
+		/// handing back what was found there
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="spot">Where the piece's origin would be</param>
+		/// <param name="rotation">Which way it would face</param>
+		/// <param name="size">Its size, around its origin</param>
+		/// <param name="flatness">How far the ground under it can rise, in meters</param>
+		/// <param name="painted">True when painted ground like a path is fine</param>
+		/// <param name="ground">Set to the highest ground under it</param>
+		/// <param name="check">Set to whether any of it is in a house or on painted ground, how far the ground under it
+		/// rises, how many things that could be cleared are in its way, and the names of those that can't</param>
+		/// <returns>True when it can</returns>
+		internal static bool OpenGround(Village village, Vector3 spot, Quaternion rotation, Bounds size, float flatness, bool painted, out float ground, out GroundCheck check)
+		{
 			Prepare();
 			Room room = OutsideRoom(village, spot, rotation, size, false);
 			ground = room.Highest;
+			check = new GroundCheck { InHouse = room.InHouse, Painted = room.Painted, Rise = room.Rise(), Clearable = room.Clearable.Count, Blockers = room.Blockers };
 			return(room.Fits(flatness, false) || (painted && !room.InHouse && room.Rise() <= flatness && room.Blockers.Count == 0 && room.Clearable.Count == 0));
 		}
 

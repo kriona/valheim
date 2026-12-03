@@ -5,7 +5,8 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Keeps track of each village's cart - the one parked beside a house when the village is generated, or built by its
+	/// Keeps track of each village's cart - the one parked beside a house, or on open ground when no house has room for
+	/// it (see FindSpot), when the village is generated, or built by its
 	/// vikings - noting it on the village's generator, and working out what it's up to for the vikings (see
 	/// VillageLife.FindCartWork): whether it's home, standing loaded outside the village to fetch back, out of reach,
 	/// or missing - destroyed, or gone a game day - to build again. A Meadows or Ashlands village keeps none
@@ -573,7 +574,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Parks a cart beside a house of a village as it's generated, once, when it keeps one - its vikings build any
+		/// Parks a cart in a village as it's generated (see FindSpot), once, when it keeps one - its vikings build any
 		/// later one themselves
 		/// </summary>
 		/// <param name="village">The village, whose generator this client owns, with everything across it loaded</param>
@@ -590,7 +591,7 @@ namespace VikingVillages
 			}
 			if (!FindSpot(village, village.Farm, null, out Vector3 spot, out Quaternion rotation))
 			{
-				Plugin.Log.LogWarning("Cart: found no room for a cart beside any house of the village at " + village.Farm.ToString("F0"));
+				Plugin.Log.LogWarning("Cart: found no room for a cart anywhere in the village at " + village.Farm.ToString("F0"));
 				return;
 			}
 			Spawn(village, spot, rotation);
@@ -651,14 +652,16 @@ namespace VikingVillages
 		/// Finds where a village's cart is parked - outside beside a house of its core, nearest a point first: on the side
 		/// opposite its door, or else to the door's left or right, never the side the door is on, keeping clear of every
 		/// door and doorstep in the village, on fairly flat ground with nothing in the way, inside the village and away
-		/// from the fire - off painted ground like a path where it can, or else on it. A village with no house of its
-		/// own, like one a player started, parks it at the open spot nearest the point that fits
+		/// from the fire - off painted ground like a path where it can, or else on it. When no house has room, like on a
+		/// hillside, or the village has no house of its own, like one a player started, it's parked at the open spot
+		/// nearest the point that fits, turned along the slope there where it can (see CartRules.Headings). In a test run
+		/// or debug mode, why each side of each house and the open ground had no room is written to the log
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="near">The point</param>
 		/// <param name="ignore">A cart that's in the way of nothing, since it's the one being parked, or null</param>
 		/// <param name="spot">Set to where the cart's origin stands, on the ground</param>
-		/// <param name="rotation">Set to which way it faces - along the house's wall</param>
+		/// <param name="rotation">Set to which way it faces - along the house's wall, or on open ground along the slope</param>
 		/// <returns>False when there's no room anywhere</returns>
 		public static bool FindSpot(Village village, Vector3 near, Vagon ignore, out Vector3 spot, out Quaternion rotation)
 		{
@@ -668,9 +671,11 @@ namespace VikingVillages
 			{
 				return(false);
 			}
+			bool log = (TestLog.On || Player.m_debugMode);
 			List<Vector2> doors = DoorPoints(village);
 			List<VillagePaths.House> houses = village.Houses.FindAll((VillagePaths.House house) => village.IsCore(house));
 			houses.Sort((VillagePaths.House a, VillagePaths.House b) => Utils.DistanceXZ(a.Center, near).CompareTo(Utils.DistanceXZ(b.Center, near)));
+			List<List<CartRules.SpotMisses>> houseMisses = new List<List<CartRules.SpotMisses>>();
 			Collider[] own = ((ignore != null) ? ignore.GetComponentsInChildren<Collider>() : new Collider[0]);
 			SetEnabled(own, false);
 			try
@@ -679,20 +684,43 @@ namespace VikingVillages
 				{
 					foreach (VillagePaths.House house in houses)
 					{
-						if (BesideHouse(village, house, size, doors, pass == 1, out spot, out rotation))
+						// Only the pass that takes painted ground too is counted, since it's the one whose misses keep the cart away
+						List<CartRules.SpotMisses> sides = ((log && pass == 1) ? new List<CartRules.SpotMisses>() : null);
+						if (BesideHouse(village, house, size, doors, pass == 1, sides, out spot, out rotation))
 						{
 							return(true);
 						}
+						if (sides != null)
+						{
+							houseMisses.Add(sides);
+						}
 					}
 				}
-				Quaternion turned = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
-				float found = 0f;
-				System.Predicate<Vector3> fits = (Vector3 point) => Fits(village, point, turned, size, doors, true, out found);
-				if (houses.Count == 0 && village.OpenSpotNear(near, out Vector3 open, fits) && Fits(village, open, turned, size, doors, true, out found))
+				if (log)
+				{
+					for (int i = 0; i < houseMisses.Count; i++)
+					{
+						Plugin.Log.LogInfo("Cart room: no room beside the house at " + houses[i].Center.ToString("F0") + " of the village at " + village.Farm.ToString("F0") + " - " + string.Join("; ", houseMisses[i].ConvertAll((CartRules.SpotMisses side) => side.Describe())));
+					}
+				}
+				float flatYaw = Random.Range(0f, 360f);
+				CartRules.SpotMisses openMisses = (log ? new CartRules.SpotMisses("open ground") : null);
+				System.Predicate<Vector3> fits = (Vector3 point) => FitsAnyHeading(village, point, flatYaw, size, doors, openMisses, out Quaternion _, out float _);
+				// The spot found is the nearest of those that fit, so it's checked again for which way it faces there
+				if (village.OpenSpotNear(near, out Vector3 open, fits) && FitsAnyHeading(village, open, flatYaw, size, doors, null, out Quaternion turned, out float found))
 				{
 					spot = new Vector3(open.x, found, open.z);
 					rotation = turned;
+					if (log && houses.Count > 0)
+					{
+						Vector3 facing = turned * Vector3.forward;
+						Plugin.Log.LogInfo("Cart room: the village at " + village.Farm.ToString("F0") + " has no room for its cart beside any house, so it goes on open ground at " + spot.ToString("F1") + ", facing " + CartRules.Compass(new Vector2(facing.x, facing.z)));
+					}
 					return(true);
+				}
+				if (log)
+				{
+					Plugin.Log.LogInfo("Cart room: no open ground for the cart of the village at " + village.Farm.ToString("F0") + " near " + near.ToString("F0") + " - " + ((openMisses.Tried > 0) ? openMisses.Describe() : "no open ground a viking can reach found"));
 				}
 				return(false);
 			}
@@ -700,6 +728,44 @@ namespace VikingVillages
 			{
 				SetEnabled(own, true);
 			}
+		}
+
+		/// <summary>
+		/// How far to either side of a spot the ground is looked at to find how it slopes there, in meters
+		/// </summary>
+		private const float SlopeStep = 1f;
+
+		/// <summary>
+		/// Checks whether a cart fits at a spot on open ground away from the houses, facing any of the ways
+		/// CartRules.Headings gives for the slope there, on painted ground or off it (see Fits)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="origin">Where the cart's origin would stand</param>
+		/// <param name="flatYaw">The heading tried first on flat ground, in degrees</param>
+		/// <param name="size">Its size, around its origin</param>
+		/// <param name="doors">Every door and doorstep in the village, seen from above</param>
+		/// <param name="misses">Counts why it didn't fit each way tried, or null</param>
+		/// <param name="rotation">Set to the first way it fits facing</param>
+		/// <param name="ground">Set to the highest ground under it</param>
+		/// <returns>True when it fits any way</returns>
+		private static bool FitsAnyHeading(Village village, Vector3 origin, float flatYaw, Bounds size, List<Vector2> doors, CartRules.SpotMisses misses, out Quaternion rotation, out float ground)
+		{
+			float east = ZoneSystem.instance.GetGroundHeight(origin + Vector3.right * SlopeStep);
+			float west = ZoneSystem.instance.GetGroundHeight(origin - Vector3.right * SlopeStep);
+			float north = ZoneSystem.instance.GetGroundHeight(origin + Vector3.forward * SlopeStep);
+			float south = ZoneSystem.instance.GetGroundHeight(origin - Vector3.forward * SlopeStep);
+			Vector2 rise = new Vector2((east - west) / (2f * SlopeStep), (north - south) / (2f * SlopeStep));
+			foreach (float yaw in CartRules.Headings(rise, flatYaw))
+			{
+				rotation = Quaternion.Euler(0f, yaw, 0f);
+				if (Fits(village, origin, rotation, size, doors, true, misses, out ground))
+				{
+					return(true);
+				}
+			}
+			rotation = Quaternion.identity;
+			ground = origin.y;
+			return(false);
 		}
 
 		/// <summary>
@@ -731,10 +797,11 @@ namespace VikingVillages
 		/// <param name="size">The cart's size, around its origin</param>
 		/// <param name="doors">Every door and doorstep in the village, seen from above</param>
 		/// <param name="painted">True when painted ground like a path is fine</param>
+		/// <param name="sides">Added to with why the cart didn't fit along each side tried, or null</param>
 		/// <param name="spot">Set to where the cart's origin stands, on the ground</param>
 		/// <param name="rotation">Set to which way it faces</param>
 		/// <returns>False when no side has room</returns>
-		private static bool BesideHouse(Village village, VillagePaths.House house, Bounds size, List<Vector2> doors, bool painted, out Vector3 spot, out Quaternion rotation)
+		private static bool BesideHouse(Village village, VillagePaths.House house, Bounds size, List<Vector2> doors, bool painted, List<CartRules.SpotMisses> sides, out Vector3 spot, out Quaternion rotation)
 		{
 			spot = Vector3.zero;
 			rotation = Quaternion.identity;
@@ -750,12 +817,18 @@ namespace VikingVillages
 				Vector3 along = new Vector3(-side.y, 0f, side.x);
 				Quaternion turned = Quaternion.LookRotation(along);
 				Vector3 middle = house.Center + outward * distance;
+				CartRules.SpotMisses misses = null;
+				if (sides != null)
+				{
+					misses = new CartRules.SpotMisses(CartRules.Compass(side) + " side");
+					sides.Add(misses);
+				}
 				foreach (float shift in Shifts)
 				{
 					Vector3 center = middle + along * shift;
 					// The cart's own middle may be off its origin, so its origin is put where its middle comes out there
 					Vector3 origin = center - turned * new Vector3(size.center.x, 0f, size.center.z);
-					if (Fits(village, origin, turned, size, doors, painted, out float ground))
+					if (Fits(village, origin, turned, size, doors, painted, misses, out float ground))
 					{
 						spot = new Vector3(origin.x, ground, origin.z);
 						rotation = turned;
@@ -776,19 +849,45 @@ namespace VikingVillages
 		/// <param name="size">Its size, around its origin</param>
 		/// <param name="doors">Every door and doorstep in the village, seen from above</param>
 		/// <param name="painted">True when painted ground like a path is fine</param>
+		/// <param name="misses">Counts why it didn't fit, or null</param>
 		/// <param name="ground">Set to the highest ground under it</param>
 		/// <returns>True when it fits</returns>
-		private static bool Fits(Village village, Vector3 origin, Quaternion rotation, Bounds size, List<Vector2> doors, bool painted, out float ground)
+		private static bool Fits(Village village, Vector3 origin, Quaternion rotation, Bounds size, List<Vector2> doors, bool painted, CartRules.SpotMisses misses, out float ground)
 		{
 			ground = origin.y;
 			Vector3 center = origin + rotation * size.center;
 			Vector2 flat = new Vector2(center.x, center.z);
 			float reach = DoorClearance + Mathf.Max(size.extents.x, size.extents.z);
-			if (CartRules.BlocksDoor(flat, doors, reach) || !village.Contains(center) || Village.NearFlames(center))
+			CartRules.SpotMiss? miss = null;
+			if (!village.Contains(center))
 			{
+				miss = CartRules.SpotMiss.Outside;
+			}
+			else if (CartRules.BlocksDoor(flat, doors, reach))
+			{
+				miss = CartRules.SpotMiss.Door;
+			}
+			else if (Village.NearFlames(center))
+			{
+				miss = CartRules.SpotMiss.Flames;
+			}
+			if (miss != null)
+			{
+				if (misses != null)
+				{
+					misses.Note(miss.Value);
+				}
 				return(false);
 			}
-			return(VillageFurnishing.OpenGround(village, origin, rotation, size, Flatness, painted, out ground));
+			if (VillageFurnishing.OpenGround(village, origin, rotation, size, Flatness, painted, out ground, out VillageFurnishing.GroundCheck check))
+			{
+				return(true);
+			}
+			if (misses != null)
+			{
+				misses.NoteGround(check.InHouse, check.Rise, Flatness, check.Painted && !painted, check.Clearable, check.Blockers);
+			}
+			return(false);
 		}
 
 		/// <summary>

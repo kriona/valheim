@@ -382,7 +382,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Building the village's cart once it has none - from nothing, like the vikings' boats, with one swing of a
-		/// hammer where it's parked beside a house (see VillageCarts.FindSpot)
+		/// hammer where it's parked, beside a house or else on open ground (see VillageCarts.FindSpot)
 		/// </summary>
 		private class CartBuildJob : Job
 		{
@@ -435,7 +435,7 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Picks where the cart goes beside a house (see VillageCarts.FindSpot), noting when there's no room, so the
+			/// Picks where the cart goes (see VillageCarts.FindSpot), noting when there's no room, so the
 			/// village doesn't try again for a while
 			/// </summary>
 			/// <returns>False when there's no room</returns>
@@ -443,7 +443,7 @@ namespace VikingVillages
 			{
 				if (!VillageCarts.FindSpot(life.village, life.transform.position, null, out spot, out rotation))
 				{
-					Plugin.Log.LogWarning("Cart: " + TestLog.Name(life.humanoid, "F0") + " found no room to build the village's cart beside any house");
+					Plugin.Log.LogWarning("Cart: " + TestLog.Name(life.humanoid, "F0") + " found no room to build the village's cart anywhere in the village");
 					VillageCarts.NoteNoRoom(life.village);
 					return(false);
 				}
@@ -462,7 +462,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Fetching the village's cart back from outside it, or bringing it home from a quest - walking to it, hooking it
-		/// up, pulling it home and parking it beside a house (see VillageCarts.FindSpot), nearest where it stood
+		/// up, pulling it home and parking it beside a house or else on open ground (see VillageCarts.FindSpot), nearest
+		/// where it stood
 		/// </summary>
 		private class CartFetchJob : Job
 		{
@@ -524,7 +525,7 @@ namespace VikingVillages
 				{
 					if (!VillageCarts.FindSpot(life.village, cart.transform.position, cart, out spot, out rotation))
 					{
-						Plugin.Log.LogWarning("Cart: " + TestLog.Name(life.humanoid, "F0") + " found no room to park the village's cart beside any house");
+						Plugin.Log.LogWarning("Cart: " + TestLog.Name(life.humanoid, "F0") + " found no room to park the village's cart anywhere in the village");
 						return(true);
 					}
 					// The viking stands where the handle is once the cart is parked, so the cart comes to rest about there
