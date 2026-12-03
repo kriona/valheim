@@ -95,6 +95,16 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Checks whether the job is going for loot - walking to it, pulling it in or picking it up - rather than
+			/// carrying what the viking picked up to the chests or out of the village
+			/// </summary>
+			/// <returns>True while it is</returns>
+			public bool Fetching()
+			{
+				return(loot != null);
+			}
+
+			/// <summary>
 			/// Goes for more loot lying near the viking after it picked some up, while it can carry more without being
 			/// held back by its load (see FindLoot)
 			/// </summary>

@@ -169,18 +169,30 @@ namespace VikingVillages
 			{
 				return;
 			}
-			Vector3 freed = spot + Vector3.up * 0.1f;
-			transform.position = freed;
-			humanoid.m_body.position = freed;
-			humanoid.m_body.linearVelocity = Vector3.zero;
-			ai.StopMoving();
-			ResetStuck();
+			Vector3 freed = PutAt(spot);
 			TestLog.Count("Troubles", "freed after walking without getting anywhere");
 			TestLog.Count("Freed, by where to", (wayOut ? "the open ground, its own spot having a way there" : "the nearest spot with a way to the open ground"));
 			if (report != null)
 			{
 				Plugin.Log.LogInfo("Freed: " + TestLog.Label(humanoid) + " at " + from.ToString("F1") + " tried to walk for " + FreeAfter.ToString("F0") + "s without getting anywhere, moved by " + mover + ", at its job: " + ((job != null) ? job.Describe() : "none") + ", so it's put at " + freed.ToString("F1") + ", " + Utils.DistanceXZ(from, freed).ToString("F1") + "m away" + (wayOut ? ", on the village's open ground" : "") + "\n" + report);
 			}
+		}
+
+		/// <summary>
+		/// Puts a viking being freed down a little above a spot, standing still with its walk and its progress on it
+		/// forgotten
+		/// </summary>
+		/// <param name="spot">The spot, on the navmesh</param>
+		/// <returns>Where it was put</returns>
+		private Vector3 PutAt(Vector3 spot)
+		{
+			Vector3 freed = spot + Vector3.up * 0.1f;
+			transform.position = freed;
+			humanoid.m_body.position = freed;
+			humanoid.m_body.linearVelocity = Vector3.zero;
+			ai.StopMoving();
+			ResetStuck();
+			return(freed);
 		}
 
 		/// <summary>

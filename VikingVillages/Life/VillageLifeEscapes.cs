@@ -12,7 +12,7 @@ namespace VikingVillages
 		/// Gets the viking out of a pen it finds itself in with no danger near and nothing to do there - not foraging
 		/// or petting an animal - by walking for the village's rally point, which jumps the fence when there's no way out,
 		/// until it's there, gives up, or is no longer in a pen (see Penned), which it checks every PenCheckInterval
-		/// seconds since it looks for a whole path
+		/// seconds since it looks for a whole path. One that gives up still shut in is put out of it (see FreeFromPen)
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <returns>True while it's getting out, so the AI's own update is skipped</returns>
@@ -56,11 +56,42 @@ namespace VikingVillages
 			}
 			if (done)
 			{
+				bool gaveUp = moveFailed;
 				moveFailed = false;
 				gettingOutOfPen = false;
+				if (gaveUp && Penned())
+				{
+					FreeFromPen();
+				}
 				return(false);
 			}
 			return(true);
+		}
+
+		/// <summary>
+		/// Puts a viking in its village whose walk out of a pen gave up while it's still shut in at the nearest spot
+		/// around it with a way to the village's open ground (see FreeSpot), rather than leaving it to try again and
+		/// again from where it stands
+		/// </summary>
+		private void FreeFromPen()
+		{
+			Vector3 from = transform.position;
+			if (road != Road.None || !village.Contains(from) || Pathfinding.instance == null)
+			{
+				return;
+			}
+			string name = TestLog.Name(humanoid, "F1");
+			if (!FreeSpot(from, village.RallyPoint(), FreeReach, out Vector3 spot))
+			{
+				return;
+			}
+			Vector3 freed = PutAt(spot);
+			TestLog.Count("Troubles", "freed after its walk out of a pen gave up");
+			TestLog.Count("Freed, by where to", "the nearest spot with a way to the open ground, its walk out of a pen given up");
+			if (TestLog.On || Player.m_debugMode)
+			{
+				Plugin.Log.LogInfo("Freed: " + name + " gave up its walk out of a pen, moved by " + mover + ", so it's put at " + freed.ToString("F1") + ", " + Utils.DistanceXZ(from, freed).ToString("F1") + "m away");
+			}
 		}
 
 		/// <summary>
