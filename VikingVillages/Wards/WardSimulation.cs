@@ -80,6 +80,11 @@ namespace VikingVillages
 		private static float nextRefresh;
 
 		/// <summary>
+		/// When the server last finished looking through the world for its wards, by Time.time, or -1 before it has
+		/// </summary>
+		private static float lastScan = -1f;
+
+		/// <summary>
 		/// The player the game is doing something for (see Enter)
 		/// </summary>
 		private static Scope current;
@@ -119,6 +124,7 @@ namespace VikingVillages
 			scanIndex = 0;
 			nextScan = 0f;
 			nextRefresh = 0f;
+			lastScan = -1f;
 			current = new Scope();
 		}
 
@@ -143,7 +149,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Looks through the world for its wards a part at a time, every ScanInterval seconds, noting where they are once
-		/// it's through
+		/// it's through, along with those loaded on the server
 		/// </summary>
 		private static void Scan()
 		{
@@ -164,11 +170,23 @@ namespace VikingVillages
 			wards.Clear();
 			foreach (ZDO zdo in scan)
 			{
-				wards.Add(zdo.GetPosition());
+				if (!wards.Contains(zdo.GetPosition()))
+				{
+					wards.Add(zdo.GetPosition());
+				}
+			}
+			// A ward placed after the look began was skipped if its part of the world was already looked through
+			foreach (Vector3 position in VikingWard.LoadedPositions())
+			{
+				if (!wards.Contains(position))
+				{
+					wards.Add(position);
+				}
 			}
 			scan.Clear();
 			scanning = false;
 			nextScan = Time.time + ScanInterval;
+			lastScan = Time.time;
 		}
 
 		/// <summary>
@@ -366,12 +384,46 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a point is in the area around one ward - the area around a player standing where it stands
+		/// </summary>
+		/// <param name="center">Where the ward is</param>
+		/// <param name="point">The point</param>
+		/// <returns>True when it is</returns>
+		public static bool InAreaOf(Vector3 center, Vector3 point)
+		{
+			return(InGameArea(ZoneSystem.GetZone(center), point));
+		}
+		/// <summary>
 		/// On the server, counts the wards it found in the world the last time it looked through it
 		/// </summary>
 		/// <returns>How many</returns>
 		public static int KnownCount()
 		{
 			return(wards.Count);
+		}
+
+		/// <summary>
+		/// On the server, gets how long ago it last finished looking through the world for its wards
+		/// </summary>
+		/// <returns>The seconds, or -1 when it hasn't yet</returns>
+		public static float ScanAge()
+		{
+			return((lastScan < 0f) ? -1f : Time.time - lastScan);
+		}
+
+		/// <summary>
+		/// On the server, notes a ward as it loads there, so a ward just placed is reached without waiting for the next
+		/// look through the world, and has the wards each player reaches worked out again at once
+		/// </summary>
+		/// <param name="position">Where the ward is</param>
+		public static void Noted(Vector3 position)
+		{
+			if (ZNet.instance == null || !ZNet.instance.IsServer() || wards.Contains(position))
+			{
+				return;
+			}
+			wards.Add(position);
+			nextRefresh = 0f;
 		}
 
 		/// <summary>

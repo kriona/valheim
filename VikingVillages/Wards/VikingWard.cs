@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Kriona.Shared;
+using Kriona.Vikings;
 using UnityEngine;
 
 namespace VikingVillages
@@ -167,6 +168,7 @@ namespace VikingVillages
 			}
 			view.Register(FlashRpc, RPC_Flash);
 			all.Add(this);
+			WardSimulation.Noted(transform.position);
 		}
 
 		/// <summary>
@@ -269,13 +271,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets what the ward's hover text says - its name - showing its area's circle while it's looked at
+		/// Gets what the ward's hover text says - its name, and in debug mode what it runs (see WardDebug) and the key
+		/// that copies it (see DebugCopy) - showing its area's circle while it's looked at
 		/// </summary>
 		/// <returns>The text</returns>
 		public string GetHoverText()
 		{
 			ShowAreaMarker();
-			return(DisplayName);
+			if (!Player.m_debugMode)
+			{
+				return(DisplayName);
+			}
+			return(DisplayName + "\n" + DebugText.Gray(WardDebug.Describe(transform.position)) + DebugCopy.HoverLine());
 		}
 
 		/// <summary>

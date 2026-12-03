@@ -4,9 +4,10 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Copies what debug mode shows of a village's bonfire, a field's or pen's fence or a viking the player looks at to
-	/// the clipboard, as plain text, with CopyKey - the village's summary (see VillageDebug), the field or pen (see
-	/// FarmDebug), or the viking's name, where it is and its summary (see VikingCore.DebugSummary)
+	/// Copies what debug mode shows of a Viking ward, a village's bonfire, a field's or pen's fence or a viking the player
+	/// looks at to the clipboard, as plain text, with CopyKey - what the ward runs (see WardDebug), the village's summary
+	/// (see VillageDebug), the field or pen (see FarmDebug), or the viking's name, where it is and its summary (see
+	/// VikingCore.DebugSummary)
 	/// </summary>
 	internal static class DebugCopy
 	{
@@ -55,8 +56,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Describes the village whose bonfire the player looks at, or else the field or pen whose fence they look at, or
-		/// else the viking they look at
+		/// Describes the Viking ward the player looks at, or else the village whose bonfire they look at, or else the field
+		/// or pen whose fence they look at, or else the viking they look at
 		/// </summary>
 		/// <param name="player">The player</param>
 		/// <param name="what">What's described, for the message</param>
@@ -64,7 +65,15 @@ namespace VikingVillages
 		private static string Describe(Player player, out string what)
 		{
 			GameObject hover = player.GetHoverObject();
-			Fireplace fire = ((hover != null) ? hover.GetComponentInParent<Fireplace>() : null);
+			VikingWard ward = ((hover != null) ? hover.GetComponentInParent<VikingWard>() : null);
+			if (ward != null)
+			{
+				what = "the Viking ward";
+				ZNetView wardView = ward.GetComponent<ZNetView>();
+				string wardId = ((wardView != null && wardView.IsValid()) ? ", " + wardView.GetZDO().m_uid : "");
+				return(VikingWard.DisplayName + " at " + ward.transform.position.ToString("F1") + wardId + "\n" + DebugText.Plain(WardDebug.Describe(ward.transform.position)));
+			}
+			Fireplace fire =((hover != null) ? hover.GetComponentInParent<Fireplace>() : null);
 			Village village = ((fire != null) ? VillageDebug.Of(fire) : null);
 			if (village != null)
 			{

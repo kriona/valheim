@@ -26,7 +26,7 @@ namespace VikingVillages
 	/// Flashes the Viking wards around what an enemy damaged, as the game flashes its own wards (see
 	/// VikingWard.OnObjectDamaged)
 	/// </summary>
-	[HarmonyPatch(typeof(PrivateArea), nameof(PrivateArea.OnObjectDamaged))]
+	[HarmonyPatch(typeof(PrivateArea), nameof(PrivateArea.OnObjectDamaged), new[] { typeof(Vector3), typeof(Character), typeof(bool) })]
 	public static class VikingWardDamagePatch
 	{
 		/// <summary>

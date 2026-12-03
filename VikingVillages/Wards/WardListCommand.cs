@@ -6,8 +6,9 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// The kri_vv_wards console command, for checking that the world runs around Viking wards - listing the wards this
-	/// game runs the areas around (see WardSimulation), how much of each area is loaded and run here, any ward loaded
-	/// here that isn't among them, and on the server, how many wards it knows of and how many each player reaches
+	/// game runs the areas around (see WardSimulation), how much of each area is loaded and run here and the Vikings in
+	/// it (see WardDebug), any ward loaded here that isn't among them, and on the server, how many wards it knows of and
+	/// how many each player reaches
 	/// </summary>
 	internal static class WardListCommand
 	{
@@ -17,16 +18,11 @@ namespace VikingVillages
 		private const string Command = "kri_vv_wards";
 
 		/// <summary>
-		/// How close a loaded ward is to a ward's position for it to be that ward, in meters
-		/// </summary>
-		private const float SameWard = 1f;
-
-		/// <summary>
 		/// Adds the command to the console
 		/// </summary>
 		public static void Register()
 		{
-			new Terminal.ConsoleCommand(Command, "- lists the Viking wards your game runs the world around, how much of each one's area is loaded and run by your game, and on the server, how many wards it knows of and how many each player reaches", Run, isCheat: true);
+			new Terminal.ConsoleCommand(Command, "- lists the Viking wards your game runs the world around, how much of each one's area is loaded and run by your game, the Vikings in it, and on the server, how many wards it knows of and how many each player reaches", Run, isCheat: true);
 		}
 
 		/// <summary>
@@ -53,11 +49,11 @@ namespace VikingVillages
 			lines.Add("Your game runs the world around " + centers.Count + " Viking wards" + ((centers.Count > 0) ? ", in " + WardSimulation.LocalZoneCount() + " zones" : "") + " - each within " + WardSimulation.MostReach.ToString("F0") + " m of you, reached from your area or another's");
 			for (int i = 0; i < centers.Count; i++)
 			{
-				lines.Add("  " + (i + 1) + ". " + Describe(centers[i], from, loaded));
+				AddWardLines(lines, i + 1, centers[i], from, loaded);
 			}
 			foreach (Vector3 position in loaded)
 			{
-				if (FindNear(centers, position) < 0)
+				if (WardDebug.FindNear(centers, position) < 0)
 				{
 					lines.Add("  Loaded but not run: " + position.ToString("F0") + " - " + Utils.DistanceXZ(from, position).ToString("F0") + " m away (the server finds a new ward within 10 seconds)");
 				}
@@ -74,46 +70,19 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Describes a ward this game runs the area around - where it is, how far away, whether it's loaded here, and how
-		/// many of its area's zones are loaded and its objects run and made here
+		/// Adds the lines about a ward this game runs the area around - where it is, how far away, whether it's loaded
+		/// here, how much of its area is loaded and run here, and the Vikings in it
 		/// </summary>
+		/// <param name="lines">The lines, added to</param>
+		/// <param name="number">Its place in the order the wards are reached, from 1</param>
 		/// <param name="center">Where the ward is</param>
 		/// <param name="from">Where the player is</param>
 		/// <param name="loaded">Where the wards loaded here are</param>
-		/// <returns>The line</returns>
-		private static string Describe(Vector3 center, Vector3 from, List<Vector3> loaded)
+		private static void AddWardLines(List<string> lines, int number, Vector3 center, Vector3 from, List<Vector3> loaded)
 		{
-			List<Vector2s> zones = WardSimulation.ZonesAround(center);
-			int zonesLoaded = 0;
-			int objects = 0;
-			int owned = 0;
-			int made = 0;
-			foreach (Vector2s zone in zones)
-			{
-				if (ZoneSystem.instance.IsZoneLoaded(zone))
-				{
-					zonesLoaded++;
-				}
-				List<ZDO> inZone = ZDOMan.instance.m_objectsBySector[ZoneSystem.SectorToIndex(zone).Sector];
-				if (inZone == null)
-				{
-					continue;
-				}
-				foreach (ZDO zdo in inZone)
-				{
-					objects++;
-					if (zdo.IsOwner())
-					{
-						owned++;
-					}
-					if (ZNetScene.instance.FindInstance(zdo) != null)
-					{
-						made++;
-					}
-				}
-			}
-			string ward = ((FindNear(loaded, center) >= 0) ? "ward loaded" : "ward not loaded");
-			return(center.ToString("F0") + " - " + Utils.DistanceXZ(from, center).ToString("F0") + " m away, " + ward + " - " + zonesLoaded + " of " + zones.Count + " zones loaded, " + objects + " objects known here, " + owned + " run by your game, " + made + " made");
+			string ward = ((WardDebug.FindNear(loaded, center) >= 0) ? "ward loaded" : "ward not loaded");
+			lines.Add("  " + number + ". " + center.ToString("F0") + " - " + Utils.DistanceXZ(from, center).ToString("F0") + " m away, " + ward + " - " + WardDebug.AreaLine(center));
+			lines.Add("     Vikings: " + WardDebug.VikingsLine(center));
 		}
 
 		/// <summary>
@@ -122,30 +91,13 @@ namespace VikingVillages
 		/// <param name="lines">The lines, added to</param>
 		private static void AddServerLines(List<string> lines)
 		{
-			lines.Add("The server knows of " + WardSimulation.KnownCount() + " Viking wards in the world");
+			float age = WardSimulation.ScanAge();
+			lines.Add("The server knows of " + WardSimulation.KnownCount() + " Viking wards in the world - " + ((age < 0f) ? "it hasn't finished looking through the world for them yet" : "it last looked through the world for them " + age.ToString("F0") + " seconds ago"));
 			foreach (ZNetPeer peer in ZNet.instance.GetPeers())
 			{
 				int reached = WardSimulation.ReachedCount(peer.m_uid);
 				lines.Add("  " + peer.m_playerName + ": " + ((reached < 0) ? "not worked out yet" : reached + " wards"));
 			}
-		}
-
-		/// <summary>
-		/// Finds the position in a list within SameWard of a point, seen from above
-		/// </summary>
-		/// <param name="positions">The positions</param>
-		/// <param name="point">The point</param>
-		/// <returns>Its index, or -1 when none is</returns>
-		private static int FindNear(List<Vector3> positions, Vector3 point)
-		{
-			for (int i = 0; i < positions.Count; i++)
-			{
-				if (Utils.DistanceXZ(positions[i], point) < SameWard)
-				{
-					return(i);
-				}
-			}
-			return(-1);
 		}
 	}
 }
