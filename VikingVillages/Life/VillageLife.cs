@@ -2168,7 +2168,8 @@ namespace VikingVillages
 		/// Runs before the viking's AI on its owner - has one leaving a disbanded village say goodbye and run off (see
 		/// UpdateLeaving), keeps a traveler riding its animal in the saddle (see UpdateRiding), stops what it's doing when a fight starts, keeps it from chasing far
 		/// out of the village or into the water (see UpdateSwimAshore), brings it back when it has strayed, has the night watch raise the alarm, uses a forsaken
-		/// power for a fight worth one (see VikingPowers.UpdateFight), and dulls its senses while it rests
+		/// power for a fight worth one (see VikingPowers.UpdateFight), has an archer hold its fire and move for a clear shot
+		/// when its arrows wouldn't hit (see UpdateShotLine), and dulls its senses while it rests
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <returns>True to skip the AI's own update</returns>
@@ -2304,7 +2305,7 @@ namespace VikingVillages
 					}
 					ai.m_targetCreature = other;
 				}
-				return(UpdateKite(dt, ai.m_targetCreature));
+				return(UpdateKite(dt, ai.m_targetCreature) || UpdateShotLine(dt, ai.m_targetCreature));
 			}
 			if (UpdateMakeWay(dt) || UpdateOutOfPen(dt) || UpdateOffRoof(dt) || UpdateOutOfWater(dt))
 			{

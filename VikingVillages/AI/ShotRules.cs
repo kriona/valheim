@@ -1,0 +1,215 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// The rules an archer weighs a shot by before it looses it - how an arrow flies, step by step, the way the game
+	/// moves one (see Projectile.FixedUpdate), the arrows it tries in the spread of its bow, how likely the shot is to
+	/// hit, and the spots it tries for a clear shot when it isn't
+	/// </summary>
+	internal static class ShotRules
+	{
+		/// <summary>
+		/// How long each step of a tried arrow's flight is, in seconds, and the most steps it's followed for
+		/// </summary>
+		public const float StepTime = 0.05f;
+		public const int MaxSteps = 60;
+
+		/// <summary>
+		/// How far an arrow is tried off where the archer aims, as a share of the bow's spread either way - the game
+		/// strays each arrow anywhere within the spread, so this is about where most of them land
+		/// </summary>
+		public const float SpreadShare = 0.6f;
+
+		/// <summary>
+		/// The least share of the tried arrows that has to hit the target for the archer to shoot
+		/// </summary>
+		public const float MinChance = 0.6f;
+
+		/// <summary>
+		/// How far an arrow is followed past the target before it counts as a miss, in meters
+		/// </summary>
+		public const float PastTarget = 1f;
+
+		/// <summary>
+		/// How far apart the rings of spots an archer tries for a clear shot are, in meters, how many rings, and how many
+		/// spots on each
+		/// </summary>
+		public const float SpotRingStep = 3f;
+		public const int SpotRings = 3;
+		public const int SpotsPerRing = 8;
+
+		/// <summary>
+		/// The nearest an archer stands to its target for a clear shot, past the target's size, in meters - farther than
+		/// a viking draws its melee weapon from
+		/// </summary>
+		public const float SpotMinRange = 4f;
+
+		/// <summary>
+		/// The farthest an archer stands from its target for a clear shot, as a share of its bow's range in a fight
+		/// </summary>
+		public const float SpotRangeShare = 0.9f;
+
+		/// <summary>
+		/// Moves a flying arrow one step, the way the game does - gravity pulls it down, then drag slows it by the square
+		/// of its speed, then it moves on at its new speed
+		/// </summary>
+		/// <param name="position">Where it is, moved here</param>
+		/// <param name="velocity">How fast it's flying, in meters a second, changed here</param>
+		/// <param name="gravity">The arrow's gravity, in meters a second squared</param>
+		/// <param name="drag">The arrow's drag</param>
+		/// <param name="dt">How long the step is, in seconds</param>
+		public static void Step(ref Vector3 position, ref Vector3 velocity, float gravity, float drag, float dt)
+		{
+			velocity += Vector3.down * (gravity * dt);
+			float slowed = velocity.sqrMagnitude * drag * dt;
+			if (velocity.sqrMagnitude > 0f)
+			{
+				velocity += slowed * -velocity.normalized;
+			}
+			position += velocity * dt;
+		}
+
+		/// <summary>
+		/// Turns a direction about an axis, by Rodrigues' rotation formula
+		/// </summary>
+		/// <param name="direction">The direction</param>
+		/// <param name="axis">The axis, which needn't be of unit length</param>
+		/// <param name="degrees">How far to turn it, in degrees, by the right-hand rule</param>
+		/// <returns>The turned direction</returns>
+		public static Vector3 Turn(Vector3 direction, Vector3 axis, float degrees)
+		{
+			if (axis.sqrMagnitude < 0.000001f)
+			{
+				return(direction);
+			}
+			Vector3 k = axis.normalized;
+			float radians = degrees * Mathf.Deg2Rad;
+			float cos = Mathf.Cos(radians);
+			float sin = Mathf.Sin(radians);
+			return(direction * cos + Vector3.Cross(k, direction) * sin + k * (Vector3.Dot(k, direction) * (1f - cos)));
+		}
+
+		/// <summary>
+		/// Lifts an aim by a launch angle, the way the game tips a shot up before it flies (see
+		/// Attack.FireProjectileBurst)
+		/// </summary>
+		/// <param name="aim">Where the shot is aimed</param>
+		/// <param name="launchAngle">The attack's launch angle, in degrees</param>
+		/// <returns>The direction it flies off in</returns>
+		public static Vector3 Launch(Vector3 aim, float launchAngle)
+		{
+			if (launchAngle == 0f)
+			{
+				return(aim);
+			}
+			return(Turn(aim, Vector3.Cross(Vector3.up, aim), launchAngle));
+		}
+
+		/// <summary>
+		/// Lists the directions of the arrows an archer tries before it shoots - straight where it aims, and SpreadShare
+		/// of its bow's spread to the left, right, above and below, the ways the game strays an arrow
+		/// </summary>
+		/// <param name="aim">Where it aims, of unit length</param>
+		/// <param name="spread">How far its arrows stray either way, in degrees</param>
+		/// <returns>The directions</returns>
+		public static List<Vector3> Tries(Vector3 aim, float spread)
+		{
+			List<Vector3> tries = new List<Vector3> { aim };
+			float off = spread * SpreadShare;
+			if (off <= 0f)
+			{
+				return(tries);
+			}
+			Vector3 side = Vector3.Cross(aim, Vector3.up);
+			tries.Add(Turn(aim, Vector3.up, off));
+			tries.Add(Turn(aim, Vector3.up, -off));
+			tries.Add(Turn(aim, side, off));
+			tries.Add(Turn(aim, side, -off));
+			return(tries);
+		}
+
+		/// <summary>
+		/// Works out the chance of a shot hitting, from how many of the arrows tried hit
+		/// </summary>
+		/// <param name="hits">How many hit the target</param>
+		/// <param name="tries">How many were tried</param>
+		/// <returns>The chance, from 0 to 1</returns>
+		public static float Chance(int hits, int tries)
+		{
+			return((tries > 0) ? Mathf.Clamp01((float)hits / tries) : 0f);
+		}
+
+		/// <summary>
+		/// Checks whether a shot is worth loosing - at least MinChance of it hitting
+		/// </summary>
+		/// <param name="chance">The chance of it hitting, from 0 to 1</param>
+		/// <returns>True when it is</returns>
+		public static bool WorthShooting(float chance)
+		{
+			return(chance >= MinChance);
+		}
+
+		/// <summary>
+		/// Checks whether an arrow has flown past its target, so it's no use following it farther - by how far it's gone
+		/// across the ground from where it was loosed
+		/// </summary>
+		/// <param name="flown">How far it's gone across the ground, in meters</param>
+		/// <param name="toTarget">How far the target's middle is across the ground from where it was loosed, in meters</param>
+		/// <param name="targetRadius">The target's radius, in meters</param>
+		/// <returns>True once it has</returns>
+		public static bool FlownPast(float flown, float toTarget, float targetRadius)
+		{
+			return(flown > toTarget + targetRadius + PastTarget);
+		}
+
+		/// <summary>
+		/// Lists the spots an archer tries for a clear shot - rings SpotRingStep apart around where it stands, SpotsPerRing
+		/// spots on each, nearest ring first, each ring starting with the spots most to the side of the line to the
+		/// target, which most often see past what's in the way - keeping only the ones between the nearest and farthest it
+		/// shoots from
+		/// </summary>
+		/// <param name="from">Where the archer stands</param>
+		/// <param name="target">Where the target stands</param>
+		/// <param name="minRange">The nearest a spot can be to the target, in meters</param>
+		/// <param name="maxRange">The farthest a spot can be from the target, in meters</param>
+		/// <returns>The spots, in the order they're tried, at the archer's height</returns>
+		public static List<Vector3> Spots(Vector3 from, Vector3 target, float minRange, float maxRange)
+		{
+			List<Vector3> spots = new List<Vector3>();
+			Vector3 toward = target - from;
+			toward.y = 0f;
+			toward = ((toward.sqrMagnitude < 0.0001f) ? Vector3.forward : toward.normalized);
+			for (int ring = 1; ring <= SpotRings; ring++)
+			{
+				List<Vector3> onRing = new List<Vector3>();
+				for (int i = 0; i < SpotsPerRing; i++)
+				{
+					Vector3 spot = from + Turn(toward, Vector3.up, 360f * i / SpotsPerRing) * (SpotRingStep * ring);
+					float distance = Vector2.Distance(new Vector2(spot.x, spot.z), new Vector2(target.x, target.z));
+					if (distance >= minRange && distance <= maxRange)
+					{
+						onRing.Add(spot);
+					}
+				}
+				onRing.Sort((Vector3 a, Vector3 b) => Sideways(a - from, toward).CompareTo(Sideways(b - from, toward)));
+				spots.AddRange(onRing);
+			}
+			return(spots);
+		}
+
+		/// <summary>
+		/// Measures how far a step points along the line to the target rather than across it, for ordering the spots on a
+		/// ring - 0 straight across it, 1 along it either way
+		/// </summary>
+		/// <param name="step">The step from where the archer stands</param>
+		/// <param name="toward">The flat direction to the target, of unit length</param>
+		/// <returns>The measure, from 0 to 1</returns>
+		private static float Sideways(Vector3 step, Vector3 toward)
+		{
+			step.y = 0f;
+			return((step.sqrMagnitude < 0.0001f) ? 1f : Mathf.Abs(Vector3.Dot(step.normalized, toward)));
+		}
+	}
+}
