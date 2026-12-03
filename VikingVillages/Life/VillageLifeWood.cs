@@ -115,11 +115,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Notes that the viking's walk to a missing piece it was building back failed, so a piece of a pen's fence is left
-		/// out of the work it does first for PenFenceAvoidTime (see FindPenFenceWork)
+		/// Notes that the viking didn't build back a missing piece it set out to - its walk there failed, or it dropped the
+		/// job to get out of a pen - so a piece of a pen's fence is left out of the work it does first for PenFenceAvoidTime
+		/// (see FindPenFenceWork), counting it by why
 		/// </summary>
 		/// <param name="record">The piece</param>
-		private void NoteRebuildStuck(PieceRecord record)
+		/// <param name="escaped">True when it dropped the job to get out of a pen, rather than failing to get there</param>
+		private void NoteRebuildStuck(PieceRecord record, bool escaped)
 		{
 			FarmPens.Pen pen = PenOf(record);
 			if (pen == null)
@@ -127,9 +129,11 @@ namespace VikingVillages
 				return;
 			}
 			penFenceAvoided[RecordKey(record)] = Time.time + PenFenceAvoidTime;
+			TestLog.Count("Pen fence pieces left for a while, by why", (escaped ? "got out of a pen first" : "couldn't get to it"));
 			if (TestLog.On || Player.m_debugMode)
 			{
-				Plugin.Log.LogInfo("Rebuild: " + TestLog.Name(humanoid, "F1") + " couldn't get to the " + RecordName(record) + " at " + record.Position.ToString("F1") + " in the fence of the " + pen.Animal + " pen, leaving it to its turn with the other missing pieces for " + PenFenceAvoidTime.ToString("F0") + "s");
+				string what = (escaped ? " got out of a pen before building back the " : " couldn't get to the ");
+				Plugin.Log.LogInfo("Rebuild: " + TestLog.Name(humanoid, "F1") + what + RecordName(record) + " at " + record.Position.ToString("F1") + " in the fence of the " + pen.Animal + " pen, leaving it to its turn with the other missing pieces for " + PenFenceAvoidTime.ToString("F0") + "s");
 			}
 		}
 

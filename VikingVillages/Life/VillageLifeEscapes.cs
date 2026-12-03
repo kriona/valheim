@@ -44,6 +44,11 @@ namespace VikingVillages
 					return(false);
 				}
 				LogEscape("out of a pen", village.RallyPoint());
+				// A piece it was building back waits a while, rather than sending it straight back into the pen
+				if (job is RebuildJob rebuild)
+				{
+					rebuild.NoteLeavingPen();
+				}
 				Interrupt("a pen");
 				gettingOutOfPen = true;
 				ResetStuck();

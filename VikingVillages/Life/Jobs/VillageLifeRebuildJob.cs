@@ -49,8 +49,16 @@ namespace VikingVillages
 			private readonly bool isFire;
 			private readonly List<KeyValuePair<string, int>> needs;
 			private readonly CraftFetch fetch;
+			private readonly bool penFence;
 			private WoodRun run;
 			private HammerWork work;
+
+			/// <summary>
+			/// Whether it carries what the piece takes and walks to a piece of a pen's fence, wall or gate, which it builds
+			/// back from inside the pen when that's where its way leads (see GoesIntoPens) - a gap seen from inside the
+			/// pen's gate is walked to through the gate
+			/// </summary>
+			public bool IntoPen { get; private set; }
 
 			/// <summary>
 			/// Makes the job, with the piece already claimed
@@ -65,6 +73,7 @@ namespace VikingVillages
 				needs = VillageBarrels.RebuildNeeds(missing.Prefab);
 				fetch = new CraftFetch(owner);
 				work = new HammerWork(owner, RebuildSwings);
+				penFence = (owner.village != null && owner.PenOf(missing) != null);
 			}
 
 			/// <summary>
@@ -75,6 +84,7 @@ namespace VikingVillages
 			/// can't get there, which it notes for a piece of a pen's fence (see NoteRebuildStuck)</returns>
 			public override bool Tick(float dt)
 			{
+				IntoPen = false;
 				foreach (KeyValuePair<string, int> need in needs)
 				{
 					int shortBy = need.Value - life.CarriedCraft(need.Key);
@@ -87,11 +97,12 @@ namespace VikingVillages
 				{
 					return(done);
 				}
+				IntoPen = penFence;
 				if (!work.Tick(dt, record.Position))
 				{
 					if (life.moveFailed)
 					{
-						life.NoteRebuildStuck(record);
+						life.NoteRebuildStuck(record, false);
 					}
 					return(life.moveFailed);
 				}
@@ -131,6 +142,24 @@ namespace VikingVillages
 			public override bool Outing()
 			{
 				return(run != null && run.Outing());
+			}
+
+			/// <summary>
+			/// Notes that the viking drops the job to get out of a pen, so a piece of a pen's fence waits its turn with the
+			/// rest of the missing pieces for a while (see NoteRebuildStuck)
+			/// </summary>
+			public void NoteLeavingPen()
+			{
+				life.NoteRebuildStuck(record, true);
+			}
+
+			/// <summary>
+			/// Describes the job for the debug hover text and the log
+			/// </summary>
+			/// <returns>Its name and the piece, like "Rebuild wood_fence at (...)"</returns>
+			public override string Describe()
+			{
+				return("Rebuild " + RecordName(record) + " at " + record.Position.ToString("F1"));
 			}
 
 			/// <summary>
