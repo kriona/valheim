@@ -109,8 +109,8 @@ namespace TorchChores.Fuel
 		}
 
 		/// <summary>
-		/// Builds the hover lines for a chest - whether it's a fuel chest and the key that changes it, formatted like
-		/// the game's own key hints
+		/// Builds the hover lines for a chest - whether it's a fuel chest, the key that changes it, formatted like the
+		/// game's own key hints, and for a fuel chest the fuel its fires burn in a game day (see FuelUse)
 		/// </summary>
 		/// <param name="container">The chest being hovered</param>
 		/// <returns>The lines, each starting with a line break</returns>
@@ -121,6 +121,10 @@ namespace TorchChores.Fuel
 			if (FuelConfig.FuelChestMainKey != KeyCode.None)
 			{
 				lines += "\n[<color=yellow><b>" + ConfigText.FormatKey(FuelConfig.FuelChestMainKey, FuelConfig.FuelChestModifiers) + "</b></color>] " + (fuelChest ? "Stop using as fuel chest" : "Use as fuel chest");
+			}
+			if (fuelChest)
+			{
+				lines += FuelUse.DailyLine(container);
 			}
 			return(lines);
 		}

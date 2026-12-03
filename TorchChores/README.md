@@ -4,7 +4,7 @@ Press U while looking at a chest to make it a fuel chest. Every 10 seconds, the 
 
 - Each fire takes its fuel from the nearest fuel chest that has some, and from the next one when that runs out
 - Every kind of fire can be turned on or off on its own, so you can leave campfires or hearths out
-- The hover text shows whether a chest is a fuel chest and the key that changes it
+- The hover text shows whether a chest is a fuel chest and the key that changes it, and for a fuel chest how much of each fuel the fires it fills burn in a game day, like "Daily: Wood x10, Resin x3.6" - each fire counted for the fuel chest it takes from
 - Works on any chest you can open under the game's ward and privacy rules
 - Only fires near you, which the game has loaded, are filled
 - Each fire filled shows a message in the top left, like "Filled Sconce with Resin x3", and plays the sound and flare of fuel going in, the same as filling it by hand - either can be turned off
