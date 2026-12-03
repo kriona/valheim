@@ -44,10 +44,19 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Whether the viking tried to walk somewhere this AI update (see Go), and for how many seconds it has tried
-		/// while standing still, for FreeIfTrapped
+		/// without getting anywhere (see GotAnywhere), for FreeIfTrapped
 		/// </summary>
 		private bool walkedThisUpdate;
 		private float walkingStill;
+
+		/// <summary>
+		/// Where the viking stood when its tries at walking started counting for FreeIfTrapped, and when it next looks
+		/// for a way to the village's open ground from where it moves to, at most every WayOutCheckInterval seconds
+		/// (see GotAnywhere)
+		/// </summary>
+		private Vector3 walkingStillFrom;
+		private float nextWayOutCheck;
+		private const float WayOutCheckInterval = 3f;
 
 		/// <summary>
 		/// Where the viking last walked straight at rather than along its AI's path - through a doorway, or to the point
@@ -119,8 +128,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Frees a viking in its village that has tried to walk somewhere for FreeAfter seconds without getting
-		/// anywhere - shut in beside its bed by the furniture, at the far side of a pen too big to tell from open ground,
-		/// or anywhere else it has no way out of - putting it at the nearest spot with a way to the village's open ground
+		/// anywhere (see GotAnywhere) - shut in beside its bed by the furniture, pacing about a patch of navmesh with no
+		/// way off it, at the far side of a pen too big to tell from open ground, or anywhere else it has no way out of -
+		/// putting it at the nearest spot with a way to the village's open ground
 		/// (see FreeSpot), rather than leaving it there to go hungry. When the spot it stands on has a way there already,
 		/// what holds it is something the navmesh doesn't show, which the spots around it share, so it's put on the
 		/// open ground itself, at a spot no one else stands on (see OpenLanding) - or, standing within FreeOpenNear of it
@@ -133,6 +143,7 @@ namespace VikingVillages
 			if (attachPoint != null || inBed || (job != null && (job.Resting() || job.Sitting())))
 			{
 				walkingStill = 0f;
+				walkingStillFrom = transform.position;
 				return;
 			}
 			if (walkingStill < FreeAfter)
@@ -176,6 +187,44 @@ namespace VikingVillages
 			{
 				Plugin.Log.LogInfo("Freed: " + TestLog.Label(humanoid) + " at " + from.ToString("F1") + " tried to walk for " + FreeAfter.ToString("F0") + "s without getting anywhere, moved by " + mover + ", at its job: " + ((job != null) ? job.Describe() : "none") + ", so it's put at " + freed.ToString("F1") + ", " + Utils.DistanceXZ(from, freed).ToString("F1") + "m away" + (wayOut ? ", on the village's open ground" : "") + "\n" + report);
 			}
+		}
+
+		/// <summary>
+		/// Checks whether a viking that moved off where it stood got anywhere, which starts its tries at walking over
+		/// for FreeIfTrapped - it strayed from where they started counting (see Strayed), or, in its village, stands
+		/// where it has a way to the village's open ground (see WayToOpenGround), looked for at most every
+		/// WayOutCheckInterval seconds. Out of its village, where it isn't freed, any move counts
+		/// </summary>
+		/// <remarks>
+		/// A house with its doors shut is a navmesh island of its own (see VikingDoors), so a viking walking about inside
+		/// one gets somewhere only by straying, the same as one pacing on a patch of navmesh it can't get off
+		/// </remarks>
+		/// <param name="position">Where it stands</param>
+		/// <returns>True when it got somewhere</returns>
+		private bool GotAnywhere(Vector3 position)
+		{
+			if (Strayed(position, walkingStillFrom) || village == null || Pathfinding.instance == null || !village.Contains(position))
+			{
+				return(true);
+			}
+			if (Time.time < nextWayOutCheck)
+			{
+				return(false);
+			}
+			nextWayOutCheck = Time.time + WayOutCheckInterval;
+			return(WayToOpenGround(position, village.RallyPoint(), out string _));
+		}
+
+		/// <summary>
+		/// Checks whether a viking has strayed far enough from a spot, measured level, to have got somewhere rather than
+		/// paced about it - WalkProgress.Reach, the same as a walk that keeps within it is given up on
+		/// </summary>
+		/// <param name="position">Where it stands</param>
+		/// <param name="from">The spot</param>
+		/// <returns>True when it has</returns>
+		internal static bool Strayed(Vector3 position, Vector3 from)
+		{
+			return(new Vector2(position.x - from.x, position.z - from.z).magnitude >= WalkProgress.Reach);
 		}
 
 		/// <summary>

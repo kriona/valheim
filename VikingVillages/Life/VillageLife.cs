@@ -2518,9 +2518,15 @@ namespace VikingVillages
 			// every player's simulated area - starts standing still over, rather than counting the time it wasn't run
 			if (Utils.DistanceXZ(transform.position, stillAt) > StillReach || Time.time - stillCheckedAt > StillGap)
 			{
+				// Moving off the spot only starts its tries at walking over once it got somewhere, so a viking pacing back
+				// and forth on a patch of navmesh with no way off it is still freed
+				if (Time.time - stillCheckedAt > StillGap || GotAnywhere(transform.position))
+				{
+					walkingStill = 0f;
+					walkingStillFrom = transform.position;
+				}
 				stillAt = transform.position;
 				stillSince = Time.time;
-				walkingStill = 0f;
 				stepsStopped = 0;
 			}
 			else if (walkedThisUpdate)

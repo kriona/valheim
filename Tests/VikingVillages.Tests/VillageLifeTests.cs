@@ -621,6 +621,22 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking pacing between the two ends of the patch of navmesh Ragnheid was shut on, 2.5m apart, never
+		/// strays from where its tries at walking started counting, while one 4m or more off, measured level, has -
+		/// however much higher or lower
+		/// </summary>
+		[Fact]
+		public void PacingOnAPatchOfNavmeshNeverStrays()
+		{
+			Vector3 from = new Vector3(2065.3f, 218.5f, 2439.4f);
+			Assert.False(VillageLife.Strayed(new Vector3(2063.4f, 218.5f, 2437.7f), from));
+			Assert.False(VillageLife.Strayed(from, from));
+			Assert.False(VillageLife.Strayed(new Vector3(2065.3f, 228.5f, 2443.3f), from));
+			Assert.True(VillageLife.Strayed(new Vector3(2065.3f, 208.5f, 2443.5f), from));
+			Assert.True(VillageLife.Strayed(new Vector3(2044.0f, 208.8f, 2469.0f), from));
+		}
+
+		/// <summary>
 		/// Checks that a side of a pen's fence the viking could jump back out over comes before one it couldn't, however
 		/// much nearer that one is, and that the nearer comes first otherwise
 		/// </summary>
