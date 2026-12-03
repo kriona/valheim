@@ -8,7 +8,15 @@ namespace VikingVillages
 	internal partial class VillageLife
 	{
 		/// <summary>
-		/// Repairing a damaged piece of the village - walking to it and swinging at it, which takes no wood
+		/// How near a viking's eye a piece has to be for it to repair the piece from where its walk there was held up,
+		/// through whatever is in the way, in meters - as near as a player's aim has to hit a piece to repair it
+		/// (Player.m_maxPlaceDistance)
+		/// </summary>
+		private const float RepairThroughReach = 5f;
+
+		/// <summary>
+		/// Repairing a damaged piece of the village - walking to it and swinging at it, which takes no wood, or swinging
+		/// from where it's held up on the way when the piece is within RepairThroughReach of its eye
 		/// </summary>
 		private class RepairJob : Job
 		{
@@ -65,7 +73,7 @@ namespace VikingVillages
 					return(true);
 				}
 				// It can keep moving without ever getting within reach, which never counts as stuck, so it gives up in time
-				if (!work.Started && Time.time >= giveUpAt)
+				if (!work.Started && Time.time >= giveUpAt && !RepairFromHere("time ran out"))
 				{
 					life.LogHammerGiveUp("Repair", piece, false, hasAim, aim, stand, standOnMesh);
 					life.ai.StopMoving();
@@ -82,6 +90,11 @@ namespace VikingVillages
 				}
 				if (!work.Tick(dt, aim, stand))
 				{
+					if (life.moveFailed && !work.Started && RepairFromHere("walk got stuck"))
+					{
+						life.moveFailed = false;
+						return(false);
+					}
 					if (life.moveFailed)
 					{
 						// It can't get to this piece, so it leaves it alone for a while rather than trying it again
@@ -97,6 +110,42 @@ namespace VikingVillages
 					TestLog.Count("Work done", "pieces repaired");
 					life.NoteWorkDone(EmoteSpeech.RepairWork);
 				}
+				return(true);
+			}
+
+			/// <summary>
+			/// Has the viking work on the piece from where it stands, when its walk there is held up within
+			/// RepairThroughReach of it - aiming at the point of the piece nearest its eye, through whatever is in the way,
+			/// and counting it for the test log when that's short of the spot it walked to. Swimming, where it may not swing
+			/// a tool (see WaterTools), it can't
+			/// </summary>
+			/// <param name="why">Why its walk was held up, for the log</param>
+			/// <returns>True when the piece is near enough</returns>
+			private bool RepairFromHere(string why)
+			{
+				if (!WaterTools.MayUseGear(life.humanoid))
+				{
+					return(false);
+				}
+				Vector3 eye = life.humanoid.GetEyePoint();
+				Vector3 point = NearestPointThrough(piece, eye, out float distance);
+				if (distance > RepairThroughReach)
+				{
+					return(false);
+				}
+				Vector3 here = life.transform.position;
+				if (Utils.DistanceXZ(stand, here) > ArriveReach)
+				{
+					TestLog.Count("Work done", "pieces repaired from where the walk was held up, " + why);
+					if (TestLog.On || Player.m_debugMode)
+					{
+						Plugin.Log.LogInfo("Repair: " + TestLog.Name(life.humanoid, "F1") + " repairs " + Utils.GetPrefabName(piece.gameObject) + " at " + piece.transform.position.ToString("F1") + " from where it stands as its " + why + ", " + distance.ToString("F1") + "m from its eye, rather than " + Utils.DistanceXZ(stand, here).ToString("F1") + "m on at " + stand.ToString("F1"));
+					}
+				}
+				life.ai.StopMoving();
+				aim = point;
+				stand = here;
+				hasAim = true;
 				return(true);
 			}
 

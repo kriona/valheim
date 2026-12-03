@@ -195,6 +195,36 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds the point of a piece nearest a spot in all three dimensions, through anything between them - on its solid
+		/// colliders, or where it stands when it has none
+		/// </summary>
+		/// <param name="piece">The piece</param>
+		/// <param name="from">The spot</param>
+		/// <param name="distance">Given how far the point is from the spot, in meters</param>
+		/// <returns>The point</returns>
+		private static Vector3 NearestPointThrough(WearNTear piece, Vector3 from, out float distance)
+		{
+			Vector3 nearest = piece.transform.position;
+			distance = Vector3.Distance(nearest, from);
+			foreach (Collider collider in piece.GetComponentsInChildren<Collider>())
+			{
+				if (collider == null || collider.isTrigger || !collider.enabled)
+				{
+					continue;
+				}
+				MeshCollider mesh = collider as MeshCollider;
+				Vector3 point = ((mesh != null && !mesh.convex) ? collider.bounds.ClosestPoint(from) : collider.ClosestPoint(from));
+				float apart = Vector3.Distance(point, from);
+				if (apart < distance)
+				{
+					nearest = point;
+					distance = apart;
+				}
+			}
+			return(nearest);
+		}
+
+		/// <summary>
 		/// Picks the part of a piece the viking works on with its hammer and the spot it walks to for it - the point of the
 		/// piece nearest the viking, walked to on the navmesh within WorkReach of the ground under it, or, when that spot
 		/// lies in a pen the viking isn't in (see PennedByPaths), the nearest point from the piece's other side, across its

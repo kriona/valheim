@@ -514,7 +514,7 @@ A Viking called away partway - by a fight, the cold, dusk or the like - puts the
 
 ### Repair the Village
 
-A piece of the village below full health - within 12 meters past its edge or inside a house, those you built included - they repair, the nearest first, with one swing of a hammer, taking nothing. A piece the rain is wearing down - out in it with no roof over it, as the game wears your own, or under water - they leave until it's dry while it's above half its health, since the wet would only wear it down again and never takes it below half. A pen's fence or wall they repair from outside the pen, going in only for a piece they can't reach from outside it. Not reaching it within 90 seconds, they leave it for 5 minutes.
+A piece of the village below full health - within 12 meters past its edge or inside a house, those you built included - they repair, the nearest first, with one swing of a hammer, taking nothing. A piece the rain is wearing down - out in it with no roof over it, as the game wears your own, or under water - they leave until it's dry while it's above half its health, since the wet would only wear it down again and never takes it below half. A pen's fence or wall they repair from outside the pen, going in only for a piece they can't reach from outside it. Held up on the way - stuck, or still not within reach after 90 seconds - they repair it from where they stand if it's within 5 meters of their eyes, through whatever is in the way, as far as your own hammer reaches. Otherwise they leave it for 5 minutes.
 
 ### Clear Snow
 
