@@ -34,14 +34,61 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a biome's own list is only for that biome, so a Swamp merchant doesn't sell the Meadows' raspberries
+		/// Checks that a biome's own list is only for that biome, so a Swamp merchant doesn't sell the Meadows' raspberries,
+		/// though it buys them
 		/// </summary>
 		[Fact]
 		public void ABiomesOwnListIsOnlyForIt()
 		{
-			Assert.NotNull(Find(TraderStock.Meadows, "Raspberry"));
-			Assert.Null(Find(TraderStock.Swamp, "Raspberry"));
+			Assert.False(Find(TraderStock.Meadows, "Raspberry").BuyOnly);
+			Assert.True(Find(TraderStock.Swamp, "Raspberry").BuyOnly);
 			Assert.Null(Find(TraderStock.BlackForest, "TrophyDeer"));
+		}
+
+		/// <summary>
+		/// Checks that a merchant buys what a merchant of an easier biome sells, in the same set and at the price of the
+		/// nearest easier biome selling it, but never what an easier merchant only buys, nor what a harder one sells
+		/// </summary>
+		[Fact]
+		public void EasierBiomesWaresAreBought()
+		{
+			TraderStock.Line copper = Find(TraderStock.Plains, "Copper");
+			Assert.True(copper.BuyOnly);
+			Assert.Equal(10, copper.Count);
+			Assert.Equal(10f, copper.Price);
+			Assert.Equal(0, TraderStock.StartCount(copper, 30));
+			Assert.True(Find(TraderStock.DeepNorth, "AxeStone").BuyOnly);
+			Assert.Equal(12f, Find(TraderStock.Mistlands, "MeadStaminaMinor").Price);
+			Assert.Null(Find(TraderStock.Swamp, "TrophyDeer"));
+			Assert.Null(Find(TraderStock.Meadows, "Copper"));
+			Assert.False(Find(TraderStock.Mountains, "Iron").BuyOnly);
+		}
+
+		/// <summary>
+		/// Checks that a merchant buys the protection and battle idols of its biome's tier and every easier one, one at a
+		/// time, never selling them or buying a harder tier's
+		/// </summary>
+		[Fact]
+		public void IdolsAreBoughtUpToTheBiomesTier()
+		{
+			for (int biome = TraderStock.Meadows; biome <= TraderStock.DeepNorth; biome++)
+			{
+				for (int tier = TraderStock.Meadows; tier <= TraderStock.DeepNorth; tier++)
+				{
+					foreach (string kind in new[] { "Armor", "Weapon" })
+					{
+						TraderStock.Line idol = Find(biome, "Upgrader" + tier + kind);
+						if (tier > biome)
+						{
+							Assert.Null(idol);
+							continue;
+						}
+						Assert.True(idol.BuyOnly);
+						Assert.Equal(TraderStock.IdolPrice * (tier + 1), idol.Price);
+						Assert.Equal(1, TraderStock.SetSize(idol, 20, false, false));
+					}
+				}
+			}
 		}
 
 		/// <summary>
@@ -69,13 +116,13 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that thistle is sold in the Black Forest, where it grows, and not the Swamp
+		/// Checks that thistle is sold in the Black Forest, where it grows, and only bought in the Swamp
 		/// </summary>
 		[Fact]
 		public void ThistleIsBlackForestStock()
 		{
-			Assert.NotNull(Find(TraderStock.BlackForest, "Thistle"));
-			Assert.Null(Find(TraderStock.Swamp, "Thistle"));
+			Assert.False(Find(TraderStock.BlackForest, "Thistle").BuyOnly);
+			Assert.True(Find(TraderStock.Swamp, "Thistle").BuyOnly);
 		}
 
 		/// <summary>

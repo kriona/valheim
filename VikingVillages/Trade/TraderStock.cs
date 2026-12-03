@@ -11,8 +11,10 @@ namespace VikingVillages
 	/// </summary>
 	/// <remarks>
 	/// A village gets the list for every biome, its own biome's list, and each "and harder" list from an easier biome
-	/// or its own - so a Swamp merchant doesn't sell the Meadows' raspberries. What a merchant only buys starts with
-	/// none in stock, and once sold to it can be bought back like the rest
+	/// or its own - so a Swamp merchant doesn't sell the Meadows' raspberries, though it buys them, as it buys everything
+	/// a merchant of an easier biome sells (see LinesFor), and the protection and battle idols of its biome's tier and
+	/// every easier one (see Idols). What a merchant only buys starts with none in stock, and once sold to it can be
+	/// bought back like the rest
 	/// </remarks>
 	internal static class TraderStock
 	{
@@ -111,6 +113,36 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Makes a line the merchant only buys, one at a time whatever its stack
+		/// </summary>
+		/// <param name="prefab">The item's prefab</param>
+		/// <param name="price">What one of it costs</param>
+		/// <returns>The line</returns>
+		private static Line BuysEach(string prefab, float price)
+		{
+			return(new Line { Prefab = prefab, Count = 1, BuyOnly = true, Price = price });
+		}
+
+		/// <summary>
+		/// Makes the list of the protection and battle idols of a tier, which a merchant of the biome the tier belongs to
+		/// buys, and every harder one - the Wooden idols in the Meadows to the Bloodgold idols in the Deep North, each
+		/// worth IdolPrice more a tier
+		/// </summary>
+		/// <param name="tier">The idols' tier, the same as their biome's index, from 0 for the Wooden idols</param>
+		/// <returns>The list</returns>
+		private static StockList Idols(int tier)
+		{
+			float price = IdolPrice * (tier + 1);
+			return(For(Reach.AndHarder, tier, BuysEach("Upgrader" + tier + "Armor", price), BuysEach("Upgrader" + tier + "Weapon", price)));
+		}
+
+		/// <summary>
+		/// What a Wooden protection or battle idol sells for, and how much more one of each tier above is worth - the game
+		/// gives them no value of their own
+		/// </summary>
+		internal const float IdolPrice = 10f;
+
+		/// <summary>
 		/// Makes a list of what a merchant trades
 		/// </summary>
 		/// <param name="reach">Which biomes it's for</param>
@@ -206,7 +238,15 @@ namespace VikingVillages
 				Stack("CookedSealBlubber", 1, 30f), Count("MeadFrostResist", 5, 25f),
 				Buys("TrophyBarka", 40f), Buys("TrophyElaking", 80f), Buys("TrophyMole", 60f), Buys("TrophyJotunWarrior", 80f), Buys("TrophyJotunWitch", 80f), Buys("TrophyMoose", 40f), Buys("TrophySeal", 30f),
 				Buys("TrophyBlob_Morkhalla", 50f), Buys("TrophyFrostTroll", 60f), Buys("BarkaBranch", 8f), Buys("ElakingHairBundle", 12f), Buys("MoleClaws", 12f), Buys("OozeMork", 10f), Buys("NornThread", 15f),
-				Buys("MooseHide", 12f), Buys("MooseSinew", 10f), Buys("SealHide", 10f), Buys("BloodGoldKey", 300f))
+				Buys("MooseHide", 12f), Buys("MooseSinew", 10f), Buys("SealHide", 10f), Buys("BloodGoldKey", 300f)),
+			Idols(Meadows),
+			Idols(BlackForest),
+			Idols(Swamp),
+			Idols(Mountains),
+			Idols(Plains),
+			Idols(Mistlands),
+			Idols(Ashlands),
+			Idols(DeepNorth)
 		};
 
 		/// <summary>
@@ -229,12 +269,43 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gathers what a merchant at a village of a biome trades, from every list for it - an item on more than one keeps
+		/// Gathers what a merchant at a village of a biome trades (see OwnLinesFor), and buys besides everything a
+		/// merchant of an easier biome sells that it doesn't trade itself - in the same set and at the same price as the
+		/// nearest easier biome selling it
+		/// </summary>
+		/// <param name="biome">The village's biome</param>
+		/// <returns>The lines - its own in the order the lists give them, then what it buys from the easier biomes, the
+		/// nearest first</returns>
+		internal static List<Line> LinesFor(int biome)
+		{
+			List<Line> lines = OwnLinesFor(biome);
+			HashSet<string> traded = new HashSet<string>();
+			foreach (Line line in lines)
+			{
+				traded.Add(line.Prefab);
+			}
+			for (int easier = biome - 1; easier >= Meadows; easier--)
+			{
+				foreach (Line line in OwnLinesFor(easier))
+				{
+					if (!line.BuyOnly && traded.Add(line.Prefab))
+					{
+						Line bought = line.Copy();
+						bought.BuyOnly = true;
+						lines.Add(bought);
+					}
+				}
+			}
+			return(lines);
+		}
+
+		/// <summary>
+		/// Gathers what a merchant at a village of a biome trades from every list for it - an item on more than one keeps
 		/// the most the merchant starts with, and is sold whenever any of them sells it
 		/// </summary>
 		/// <param name="biome">The village's biome</param>
 		/// <returns>The lines, in the order the lists give them</returns>
-		internal static List<Line> LinesFor(int biome)
+		private static List<Line> OwnLinesFor(int biome)
 		{
 			List<Line> lines = new List<Line>();
 			Dictionary<string, Line> byPrefab = new Dictionary<string, Line>();

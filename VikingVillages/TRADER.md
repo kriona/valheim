@@ -16,6 +16,8 @@ What a wandering merchant trades, and for how much. [EVENTS.md](EVENTS.md#wander
 - Sell Treasure, at the bottom left, sells all of your treasure at once - amber, amber pearls, rubies, silver necklaces, ancient coins and the ancient gems Grimvarn, Solryth, Veydris and Draumyx - at what it's worth, as Haldor pays
 - A row they have none of shows its item half see-through with 0 in stock. One they have but you can't afford shows its price in red, and one you have no room for has its Buy button off. A row you can neither buy nor sell - a map you can't afford too - shows only a quarter as strong, buttons and all. Pointing at a button that's off says why
 - What a merchant trades goes by the village's biome, not their own. A village gets the list for every biome, its own biome's list, and every "and harder" list of its biome or an easier one
+- A merchant also buys everything a merchant of an easier biome sells that isn't on their own lists - a Swamp merchant buys the Meadows' raspberries and the Black Forest's copper - in the same set and at the same price as the nearest easier biome that sells it, starting with none in stock. These aren't repeated in the lists below
+- A merchant buys the protection and battle idols of their village's biome and every easier one, one at a time (see [Idols](#idols))
 
 ## Maps
 
@@ -391,3 +393,18 @@ Every other pin is the small dot but a boss's, named after the place, and like a
 | Timberwood | 1 stack (50) | 50 | 300 | 6 |
 | Timberwood Cone | 10 | 10 | 120 | 12 |
 | Troll Trophy | None - only buys | 1 | 60 | 60 |
+
+### Idols
+
+A merchant buys the protection and battle idols of their village's biome's tier and every easier tier, one at a time, and never sells them. The game gives them no value, so each tier is worth 10 more than the one below.
+
+| Idols | Village biomes | Price each |
+| --- | --- | --- |
+| Wooden Protection Idol, Wooden Battle Idol | Meadows and harder | 10 |
+| Bronze Protection Idol, Bronze Battle Idol | Black Forest and harder | 20 |
+| Iron Protection Idol, Iron Battle Idol | Swamp and harder | 30 |
+| Silver Protection Idol, Silver Battle Idol | Mountains and harder | 40 |
+| Black Metal Protection Idol, Black Metal Battle Idol | Plains and harder | 50 |
+| Black Marble Protection Idol, Black Marble Battle Idol | Mistlands and harder | 60 |
+| Flametal Protection Idol, Flametal Battle Idol | Ashlands and harder | 70 |
+| Bloodgold Protection Idol, Bloodgold Battle Idol | Deep North | 80 |
