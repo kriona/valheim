@@ -355,6 +355,11 @@ namespace VikingVillages
 			viking.Set(HomeKey, house.Center);
 			if (joining)
 			{
+				// Before it's noted as joining, which leaves out the deaths from before then
+				if (from != Vector3.zero)
+				{
+					FallenMemory.CatchUp(viking, VillageRespawn.FindGenerator(from));
+				}
 				VillageJoker.Joining(viking, from);
 				VillageTravel.Clear(viking);
 				if (viking.GetBool(VillageFounding.LeavingKey))

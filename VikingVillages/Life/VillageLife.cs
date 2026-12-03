@@ -2892,6 +2892,10 @@ namespace VikingVillages
 					Interrupt("moving to another village");
 				}
 				village = found;
+				if (village != null)
+				{
+					FallenMemory.Start(nview.GetZDO());
+				}
 			}
 			wanted = (wanted && village != null);
 			if (!wanted && active)

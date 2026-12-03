@@ -643,7 +643,7 @@ namespace VikingVillages
 			}
 			foundEmptyAt[id] = Time.time;
 			homecomingLines.Enqueue(QuestSpeech.Alone());
-			List<string> fallen = VillageFallen.DiedSince(village, questSetOutAt);
+			List<string> fallen = FallenMemory.Known(humanoid, village, VillageFallen.DiedSince(village, questSetOutAt));
 			for (int i = 0; i < fallen.Count && i < MournedMax; i++)
 			{
 				homecomingLines.Enqueue(QuestSpeech.Mourn(fallen[i]));
@@ -664,7 +664,7 @@ namespace VikingVillages
 				return;
 			}
 			HashSet<string> went = new HashSet<string>(questCompanions, System.StringComparer.OrdinalIgnoreCase);
-			List<string> fell = VillageFallen.DiedSince(village, questSetOutAt).FindAll((string name) => went.Contains(name));
+			List<string> fell = FallenMemory.Known(humanoid, village, VillageFallen.DiedSince(village, questSetOutAt)).FindAll((string name) => went.Contains(name));
 			if (fell.Count == 0)
 			{
 				return;

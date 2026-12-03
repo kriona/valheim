@@ -81,7 +81,7 @@ namespace VikingVillages.Tests
 		/// <summary>
 		/// The tokens a talk's lines are filled in at (see VikingSpeech.Address)
 		/// </summary>
-		private static readonly string[] TalkTokens = { "{name}", "{other}", "{item}", "{fallen}", "{village}", "{forage}" };
+		private static readonly string[] TalkTokens = { "{name}", "{other}", "{item}", "{fallen}", "{them}", "{village}", "{forage}" };
 
 		/// <summary>
 		/// Finds a token's braces in a line - "{" and "}" and what's between them
@@ -369,7 +369,7 @@ namespace VikingVillages.Tests
 			lines.AddRange(Table<string[]>("WakeLines"));
 			foreach (string line in lines)
 			{
-				string said = VikingSpeech.Address(line.Replace(VikingSpeech.ForageToken, "raspberries"), "", "Asta", "wood", "Gorm", "Ashvale");
+				string said = VikingSpeech.Address(FallenSpeech.WithPronouns(line.Replace(VikingSpeech.ForageToken, "raspberries"), false), "", "Asta", "wood", "Gorm", "Ashvale");
 				Assert.False(said.Contains("{") || said.Contains("  ") || said.StartsWith(" "), "\"" + line + "\" reads \"" + said + "\"");
 				Assert.False(said.Contains(" .") || said.Contains(" ,") || said.Contains(" ?") || said.Contains(" !") || said.Contains(",."), "\"" + line + "\" reads \"" + said + "\"");
 				Assert.False(char.IsLower(said[0]), "\"" + line + "\" reads \"" + said + "\"");

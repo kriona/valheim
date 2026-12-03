@@ -607,19 +607,23 @@ namespace VikingVillages
 		};
 
 		/// <summary>
-		/// The talks two vikings have about one of their village who died, where "{fallen}" is its name
+		/// The talks two vikings have about one of their village who died, where "{fallen}" is its name and "{them}" its
+		/// word (see FallenSpeech.WithPronouns)
 		/// </summary>
 		private static readonly string[][] FallenTalks =
 		{
-			new[] { "I keep thinking about {fallen}.", "Me too. It's quieter without them.", "Too quiet." },
+			new[] { "I keep thinking about {fallen}.", "Me too. It's quieter without {them}.", "Too quiet." },
 			new[] { "{fallen} would have laughed at that.", "{fallen} laughed at everything.", "Aye. I miss it." },
 			new[] { "Do you think {fallen} made it to Valhalla, {name}?", "If anyone did, {fallen} did.", "Then save me a seat, {fallen}." },
 			new[] { "Remember when {fallen} chased that boar through the gate?", "Straight into the mud, head first!", "Best day we've had in a long while." },
 			new[] { "{fallen} fought bravely to the end.", "The skalds should sing of it.", "Then we'll sing it ourselves, by the fire tonight." },
 			new[] { "I still set out a bowl for {fallen} at supper.", "So do I, {name}. So do I." },
 			new[] { "{fallen} always kept the fire going.", "Someone has to now.", "I'll do it. For {fallen}." },
-			new[] { "I hope {fallen} rests easy.", "If {fallen} ever rises, I'll be the one to put them down.", "...Thank you, {name}." },
-			new[] { "{fallen} loved {village}.", "Then we'll keep it standing, for them." }
+			new[] { "I hope {fallen} rests easy.", "If {fallen} ever rises, I'll be the one to put {them} down.", "...Thank you, {name}." },
+			new[] { "{fallen} loved {village}.", "Then we'll keep it standing, for {them}." },
+			new[] { "{fallen} always had a kind word for everyone.", "Even for you, {name}?", "Especially for me." },
+			new[] { "{fallen} showed me how to mend a net, {name}.", "Showed half the village.", "And every net in it still holds." },
+			new[] { "I still hear {fallen}'s laugh by the fire some nights.", "So do I, {name}. It's a good sound to remember." }
 		};
 
 		/// <summary>

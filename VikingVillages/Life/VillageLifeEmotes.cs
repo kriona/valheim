@@ -953,7 +953,7 @@ namespace VikingVillages
 		private void Comfort(Player player, bool known, bool free)
 		{
 			float day = ((EnvMan.instance != null) ? EnvMan.instance.m_dayLengthSec : 1800f);
-			List<string> dead = VillageFallen.DiedSince(village, NetTime.Now() - NetTime.Ticks(day));
+			List<string> dead = FallenMemory.Known(humanoid, village, VillageFallen.DiedSince(village, NetTime.Now() - NetTime.Ticks(day)));
 			string fallen = ((dead.Count > 0) ? dead[dead.Count - 1] : "");
 			if (!free)
 			{
@@ -1180,7 +1180,7 @@ namespace VikingVillages
 				string line;
 				if (RaidJustOver())
 				{
-					List<string> dead = VillageFallen.DiedSince(village, raidStartedAt);
+					List<string> dead = FallenMemory.Known(humanoid, village, VillageFallen.DiedSince(village, raidStartedAt));
 					line = ((dead.Count > 0 && UnityEngine.Random.value < 0.5f) ? EmoteSpeech.Pick(EmoteSpeech.ToastFallen, true, "", dead[UnityEngine.Random.Range(0, dead.Count)], villageName) : EmoteSpeech.Pick(EmoteSpeech.ToastRaid, true, "", "", villageName));
 				}
 				else

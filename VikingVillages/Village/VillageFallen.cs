@@ -6,8 +6,8 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// What a village remembers of its dead - the names of its named vikings who died in the last MemoryDays game days,
-	/// which its vikings now and then talk about fondly - and the corpses of its vikings, which those near them come to
-	/// mourn
+	/// which those of its vikings who knew them (see FallenMemory) now and then talk about fondly - and the corpses of its
+	/// vikings, which those near them come to mourn
 	/// </summary>
 	/// <remarks>
 	/// A named viking's death is reported to every client, and the one that owns its village's generator notes it in the
@@ -18,7 +18,7 @@ namespace VikingVillages
 	{
 		/// <summary>
 		/// On a farm's generator, the named vikings of its village who died - each one's name as it was typed, who gave
-		/// it, and when it died in ZNet time ticks, earliest first
+		/// it, when it died in ZNet time ticks and whether it was a woman, earliest first
 		/// </summary>
 		private static readonly int FallenKey = "kriona.VikingVillages.villageFallen".GetStableHashCode();
 
@@ -29,14 +29,15 @@ namespace VikingVillages
 
 		/// <summary>
 		/// The routed RPC that tells every client a named viking died, with where its village's farm stands, its name as
-		/// it was typed, who gave it and when it died in ZNet time ticks
+		/// it was typed, who gave it, when it died in ZNet time ticks and whether it was a woman
 		/// </summary>
 		public const string FallenRpc = Plugin.PluginGuid + ".VillageFallen";
 
 		/// <summary>
-		/// How many game days a village remembers a viking who died, and the most it remembers at once
+		/// How many game days a village and each of its vikings who knew them remember a viking who died, and the most a
+		/// village remembers at once
 		/// </summary>
-		private const float MemoryDays = 7f;
+		internal const float MemoryDays = 14f;
 		private const int MaxFallen = 32;
 
 		/// <summary>
@@ -47,18 +48,26 @@ namespace VikingVillages
 		private const float RememberInterval = 900f;
 
 		/// <summary>
+		/// How likely a talk between two vikings is about one of their dead whose name one of them goes by without having
+		/// known them, when there's one (see Namesake)
+		/// </summary>
+		private const float NamesakeChance = 0.5f;
+
+		/// <summary>
 		/// How far from where it stood a village's farm can be noted on a corpse and still be it, in meters
 		/// </summary>
 		private const float FarmMatch = 1f;
 
 		/// <summary>
-		/// A viking a village remembers
+		/// A viking a village remembers - its name as it was typed, who gave it, when it died in ZNet time ticks, and
+		/// whether it was a woman, for the words the vikings speak of it with (see FallenSpeech.WithPronouns)
 		/// </summary>
 		internal struct Fallen
 		{
 			public string Name;
 			public string Author;
 			public long Time;
+			public bool Woman;
 		}
 
 		/// <summary>
@@ -76,7 +85,7 @@ namespace VikingVillages
 		/// </summary>
 		public static void Register()
 		{
-			ZRoutedRpc.instance.Register<Vector3, string, string, long>(FallenRpc, OnFallen);
+			ZRoutedRpc.instance.Register<Vector3, string, string, long, bool>(FallenRpc, OnFallen);
 			rememberedAt.Clear();
 		}
 
@@ -96,7 +105,9 @@ namespace VikingVillages
 			{
 				return;
 			}
-			ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.Everybody, FallenRpc, farm, name, author, NetTime.Now());
+			VikingData looks = VikingData.FromBytes(viking.m_nview.GetZDO().GetByteArray(VikingCore.DataKey));
+			bool woman = (looks != null && looks.Model == 1);
+			ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.Everybody, FallenRpc, farm, name, author, NetTime.Now(), woman);
 		}
 
 		/// <summary>
@@ -108,8 +119,15 @@ namespace VikingVillages
 		/// <param name="name">Its name as it was typed</param>
 		/// <param name="author">Who gave it</param>
 		/// <param name="time">When it died, in ZNet time ticks</param>
-		private static void OnFallen(long sender, Vector3 farm, string name, string author, long time)
+		/// <param name="woman">Whether it was a woman</param>
+		private static void OnFallen(long sender, Vector3 farm, string name, string author, long time, bool woman)
 		{
+			Fallen death = new Fallen();
+			death.Name = name;
+			death.Author = author;
+			death.Time = time;
+			death.Woman = woman;
+			FallenMemory.NoteDeath(Village.ForFarm(farm), death);
 			ZDO generator = VillageRespawn.FindGenerator(farm);
 			if (generator == null)
 			{
@@ -124,10 +142,6 @@ namespace VikingVillages
 				generator.SetOwner(ZDOMan.GetSessionID());
 			}
 			List<Fallen> fallen = Read(generator);
-			Fallen death = new Fallen();
-			death.Name = name;
-			death.Author = author;
-			death.Time = time;
 			AddDeath(fallen, death);
 			Write(generator, fallen);
 			Plugin.Log.LogInfo("The village at " + farm.ToString("F0") + " will remember " + name + " for " + MemoryDays.ToString("F0") + " days");
@@ -182,6 +196,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Lists the deaths a village's generator remembers, from the last MemoryDays game days
+		/// </summary>
+		/// <param name="generator">The generator's ZDO, or null</param>
+		/// <returns>The deaths, earliest first</returns>
+		internal static List<Fallen> Deaths(ZDO generator)
+		{
+			return((generator != null) ? Read(generator) : new List<Fallen>());
+		}
+
+		/// <summary>
 		/// Picks out the names of a village's dead worth talking about - each name once, leaving out empty names and any
 		/// a PC viking of the village has, ignoring case throughout
 		/// </summary>
@@ -216,29 +240,87 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks one of a village's dead for two of its vikings to talk about - now and then, at RememberChance, and no
-		/// sooner than RememberInterval after the last time they did on this client
+		/// Picks one of a village's dead that both of two of its vikings knew for them to talk about (see FallenMemory) -
+		/// now and then, at RememberChance, and no sooner than RememberInterval after the last time they did on this
+		/// client
 		/// </summary>
 		/// <param name="village">The village</param>
+		/// <param name="first">The viking starting the talk</param>
+		/// <param name="second">The viking it talks to</param>
+		/// <param name="woman">Set to whether the one picked was a woman</param>
 		/// <returns>Its name, or "" when they talk about something else</returns>
-		public static string Remember(Village village)
+		public static string Remember(Village village, Character first, Character second, out bool woman)
 		{
-			if (village == null || village.Zdo == null || village.Zdo.GetByteArray(FallenKey) == null)
+			woman = false;
+			if (!MayRemember(village, RememberChance))
 			{
 				return("");
 			}
-			ZDOID id = village.Zdo.m_uid;
-			if ((rememberedAt.TryGetValue(id, out float last) && Time.time - last < RememberInterval) || Random.value >= RememberChance)
+			List<FallenMemory.Dead> known = FallenMemory.Remembered(first, village, false);
+			List<string> names = new List<string>();
+			foreach (FallenMemory.Dead dead in known)
 			{
-				return("");
+				names.Add(dead.Name);
 			}
-			List<string> names = Names(village);
+			names = FallenMemory.Shared(FallenMemory.Shared(Names(village), names), FallenMemory.Names(second, village));
 			if (names.Count == 0)
 			{
 				return("");
 			}
-			rememberedAt[id] = Time.time;
-			return(names[Random.Range(0, names.Count)]);
+			rememberedAt[village.Zdo.m_uid] = Time.time;
+			string name = names[Random.Range(0, names.Count)];
+			woman = known.Find((FallenMemory.Dead dead) => string.Equals(dead.Name, name, System.StringComparison.OrdinalIgnoreCase)).Woman;
+			return(name);
+		}
+
+		/// <summary>
+		/// Picks one of a village's dead that one of two of its vikings knew and the other goes by the first name of,
+		/// without having known them - a viking who came after they died - for the one who knew them to tell the other
+		/// of, now and then, at NamesakeChance, and no sooner than RememberInterval after the last time a village's
+		/// vikings talked about one of their dead on this client
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="first">The viking starting the talk</param>
+		/// <param name="second">The viking it talks to</param>
+		/// <param name="dead">Set to the one picked</param>
+		/// <param name="firstKnew">Set to whether the one starting the talk knew them, rather than going by their name
+		/// </param>
+		/// <returns>True when they talk about them</returns>
+		public static bool Namesake(Village village, Character first, Character second, out FallenMemory.Dead dead, out bool firstKnew)
+		{
+			dead = new FallenMemory.Dead();
+			firstKnew = true;
+			if (!MayRemember(village, NamesakeChance))
+			{
+				return(false);
+			}
+			bool found = FallenMemory.Namesake(FallenMemory.Remembered(first, village, true), FallenMemory.Names(second, village, true), VikingNames.Get(second), out dead);
+			if (!found)
+			{
+				found = FallenMemory.Namesake(FallenMemory.Remembered(second, village, true), FallenMemory.Names(first, village, true), VikingNames.Get(first), out dead);
+				firstKnew = false;
+			}
+			if (found)
+			{
+				rememberedAt[village.Zdo.m_uid] = Time.time;
+			}
+			return(found);
+		}
+
+		/// <summary>
+		/// Checks whether a village's vikings might talk about one of their dead now - when it remembers any, at a chance,
+		/// and no sooner than RememberInterval after the last time they did on this client
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="chance">The chance they do</param>
+		/// <returns>True when they might</returns>
+		private static bool MayRemember(Village village, float chance)
+		{
+			if (village == null || village.Zdo == null || village.Zdo.GetByteArray(FallenKey) == null)
+			{
+				return(false);
+			}
+			return(!(rememberedAt.TryGetValue(village.Zdo.m_uid, out float last) && Time.time - last < RememberInterval) && Random.value < chance);
 		}
 
 		/// <summary>
@@ -381,6 +463,7 @@ namespace VikingVillages
 					one.Name = pkg.ReadString();
 					one.Author = pkg.ReadString();
 					one.Time = pkg.ReadLong();
+					one.Woman = pkg.ReadBool();
 					if (one.Time >= since)
 					{
 						fallen.Add(one);
@@ -412,6 +495,7 @@ namespace VikingVillages
 				pkg.Write(sorted[i].Name);
 				pkg.Write(sorted[i].Author);
 				pkg.Write(sorted[i].Time);
+				pkg.Write(sorted[i].Woman);
 			}
 			return(pkg.GetArray());
 		}

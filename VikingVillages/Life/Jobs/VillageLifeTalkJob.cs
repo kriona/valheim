@@ -153,8 +153,9 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Starts a talk, with the viking that started it speaking first, about what's going on around it - or with or
-			/// about a traveler (see TravelerTalk), or now and then about one of the village's dead (see
-			/// VillageFallen.Remember), a newcomer, or a quest the one who started
+			/// about a traveler (see TravelerTalk), or now and then about one of the village's dead whose name one of them
+			/// goes by without having known them, before anything else (see VillageFallen.Namesake), one of the village's
+			/// dead they both knew (see VillageFallen.Remember), a newcomer, or a quest the one who started
 			/// it just came back from, that's out or that's waiting for the morning (see QuestTalk), the fight the one who
 			/// started it had in the night (see NightFightSpeech), the village going by the name of either of them (see
 			/// VillageNamesakeSpeech), or one of the puns of the village's joker, when it's the one who started it (see
@@ -181,7 +182,17 @@ namespace VikingVillages
 				Speaker = leader;
 				OtherName = NamedFellow(leader, partner);
 				ItemName = leader.VillageMaterial();
-				FallenName = VillageFallen.Remember(leader.village);
+				string[] namesakeFallenTalk = null;
+				if (VillageFallen.Namesake(leader.village, leader.humanoid, partner.humanoid, out FallenMemory.Dead namesake, out bool leaderKnew))
+				{
+					namesakeFallenTalk = FallenSpeech.NamesakeTalk(leaderKnew);
+					FallenName = namesake.Name;
+					FallenWoman = namesake.Woman;
+				}
+				else
+				{
+					FallenName = VillageFallen.Remember(leader.village, leader.humanoid, partner.humanoid, out FallenWoman);
+				}
 				VillageName = VillageNames.Get(leader.village);
 				LinkedName = "";
 				LinkedBiome = "";
@@ -197,16 +208,16 @@ namespace VikingVillages
 				VikingSpeech.Listener = partner.humanoid;
 				try
 				{
-					string[] travelerTalk = TravelerTalk(leader, partner);
+					string[] firstTalk = namesakeFallenTalk ?? TravelerTalk(leader, partner);
 					NewcomerName = "";
 					NewcomerFrom = "";
-					string[] newcomerTalk = ((travelerTalk == null) ? NewcomerTalk(leader, partner, VillageName.Length > 0, out NewcomerName, out NewcomerFrom) : null);
-					string[] questTalk = ((travelerTalk == null && newcomerTalk == null) ? QuestTalk(leader, partner) : null);
+					string[] newcomerTalk = ((firstTalk == null) ? NewcomerTalk(leader, partner, VillageName.Length > 0, out NewcomerName, out NewcomerFrom) : null);
+					string[] questTalk = ((firstTalk == null && newcomerTalk == null) ? QuestTalk(leader, partner) : null);
 					// The day after a fight in the night, the viking that fought talks about it now and then
-					string[] nightTalk = ((travelerTalk == null && newcomerTalk == null && questTalk == null && !IsNight() && !IsDusk()) ? NightFightSpeech.Talk(leader.NightFight(), leader.NightWoken(), Random.value, Random.value) : null);
-					string[] namesakeTalk = ((travelerTalk == null && newcomerTalk == null && questTalk == null && nightTalk == null) ? VillageNamesakeSpeech.Talk(VikingNames.Get(leader.humanoid), VikingNames.Get(partner.humanoid), VillageName) : null);
-					string[] jokeTalk = ((travelerTalk == null && newcomerTalk == null && questTalk == null && nightTalk == null && namesakeTalk == null) ? VillageJoker.Talk(leader.humanoid) : null);
-					Lines = (travelerTalk ?? newcomerTalk ?? questTalk ?? nightTalk ?? namesakeTalk ?? jokeTalk ?? VikingSpeech.Talk(IsNight() || IsDusk(), EnvMan.IsWet(), Time.time - leader.lastFightAt < FightTalkTime, leader.Wounded(), OtherName.Length > 0, ItemName.Length > 0, FallenName.Length > 0, leader.body.HasBeard(), VillageName.Length > 0, linkedTalks, ((leader.village != null) ? VillageCooking.VillageBiome(leader.village) : -1), Mathf.Max(leader.OwnBiome(), partner.OwnBiome())));
+					string[] nightTalk = ((firstTalk == null && newcomerTalk == null && questTalk == null && !IsNight() && !IsDusk()) ? NightFightSpeech.Talk(leader.NightFight(), leader.NightWoken(), Random.value, Random.value) : null);
+					string[] namesakeTalk = ((firstTalk == null && newcomerTalk == null && questTalk == null && nightTalk == null) ? VillageNamesakeSpeech.Talk(VikingNames.Get(leader.humanoid), VikingNames.Get(partner.humanoid), VillageName) : null);
+					string[] jokeTalk = ((firstTalk == null && newcomerTalk == null && questTalk == null && nightTalk == null && namesakeTalk == null) ? VillageJoker.Talk(leader.humanoid) : null);
+					Lines = (firstTalk ?? newcomerTalk ?? questTalk ?? nightTalk ?? namesakeTalk ?? jokeTalk ?? VikingSpeech.Talk(IsNight() || IsDusk(), EnvMan.IsWet(), Time.time - leader.lastFightAt < FightTalkTime, leader.Wounded(), OtherName.Length > 0, ItemName.Length > 0, FallenName.Length > 0, leader.body.HasBeard(), VillageName.Length > 0, linkedTalks, ((leader.village != null) ? VillageCooking.VillageBiome(leader.village) : -1), Mathf.Max(leader.OwnBiome(), partner.OwnBiome())));
 				}
 				finally
 				{
@@ -270,6 +281,12 @@ namespace VikingVillages
 			public readonly string ItemName;
 			public readonly string FallenName;
 			public readonly string VillageName;
+
+			/// <summary>
+			/// Whether the one of the village's dead they talk about was a woman, for the words they speak of them with
+			/// (see FallenSpeech.WithPronouns)
+			/// </summary>
+			public readonly bool FallenWoman;
 			public readonly string LinkedName;
 			public readonly string LinkedBiome;
 
@@ -289,7 +306,7 @@ namespace VikingVillages
 				if (Said < Lines.Length && Speaker != null)
 				{
 					string listener = VikingNames.CallName(Other(Speaker).humanoid);
-					VikingSpeech.Chatter(Speaker.humanoid, VikingSpeech.Address(Lines[Said], listener, OtherName, ItemName, FallenName, VillageName, LinkedName, LinkedBiome, NewcomerName, NewcomerFrom), VikingSpeech.TalkTime);
+					VikingSpeech.Chatter(Speaker.humanoid, VikingSpeech.Address(FallenSpeech.WithPronouns(Lines[Said], FallenWoman), listener, OtherName, ItemName, FallenName, VillageName, LinkedName, LinkedBiome, NewcomerName, NewcomerFrom), VikingSpeech.TalkTime);
 					Said++;
 				}
 			}

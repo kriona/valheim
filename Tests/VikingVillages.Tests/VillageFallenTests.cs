@@ -24,20 +24,25 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that deaths read back as they were written, with their names, authors and times
+		/// Checks that deaths read back as they were written, with their names, authors, times and whether each was a
+		/// woman
 		/// </summary>
 		[Fact]
 		public void RoundTrips()
 		{
-			List<VillageFallen.Fallen> fallen = new List<VillageFallen.Fallen> { Death("Bjorn", 100L), Death("Astrid", 200L) };
+			VillageFallen.Fallen astrid = Death("Astrid", 200L);
+			astrid.Woman = true;
+			List<VillageFallen.Fallen> fallen = new List<VillageFallen.Fallen> { Death("Bjorn", 100L), astrid };
 			List<VillageFallen.Fallen> read = VillageFallen.Decode(VillageFallen.Encode(fallen), 0L);
 			Assert.Equal(2, read.Count);
 			Assert.Equal("Bjorn", read[0].Name);
 			Assert.Equal("author of Bjorn", read[0].Author);
 			Assert.Equal(100L, read[0].Time);
+			Assert.False(read[0].Woman);
 			Assert.Equal("Astrid", read[1].Name);
 			Assert.Equal("author of Astrid", read[1].Author);
 			Assert.Equal(200L, read[1].Time);
+			Assert.True(read[1].Woman);
 		}
 
 		/// <summary>

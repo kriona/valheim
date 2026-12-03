@@ -210,15 +210,18 @@ When two Vikings talk, they take turns saying the lines of one talk, starting wi
 | Another Viking | "Don't tell {other}, but I took the last of the honey."<br>"Your secret is safe with me, {name}... for a price." | PC, NPC |
 | Another Viking * | "{other} says the dead are getting smarter."<br>"{other} says a lot of things." | PC, NPC |
 | Another Viking | "Is {other} still angry about the boar?"<br>"Ask {other} yourself. I'm staying out of it." | PC, NPC |
-| A Viking who died | "I keep thinking about {fallen}."<br>"Me too. It's quieter without them."<br>"Too quiet." | PC, NPC |
+| A Viking who died | "I keep thinking about {fallen}."<br>"Me too. It's quieter without {them}."<br>"Too quiet." | PC, NPC |
 | A Viking who died | "{fallen} would have laughed at that."<br>"{fallen} laughed at everything."<br>"Aye. I miss it." | PC, NPC |
 | A Viking who died | "Do you think {fallen} made it to Valhalla, {name}?"<br>"If anyone did, {fallen} did."<br>"Then save me a seat, {fallen}." | PC, NPC |
 | A Viking who died | "Remember when {fallen} chased that boar through the gate?"<br>"Straight into the mud, head first!"<br>"Best day we've had in a long while." | PC, NPC |
 | A Viking who died | "{fallen} fought bravely to the end."<br>"The skalds should sing of it."<br>"Then we'll sing it ourselves, by the fire tonight." | PC, NPC |
 | A Viking who died | "I still set out a bowl for {fallen} at supper."<br>"So do I, {name}. So do I." | PC, NPC |
 | A Viking who died | "{fallen} always kept the fire going."<br>"Someone has to now."<br>"I'll do it. For {fallen}." | PC, NPC |
-| A Viking who died * | "I hope {fallen} rests easy."<br>"If {fallen} ever rises, I'll be the one to put them down."<br>"...Thank you, {name}." | PC, NPC |
-| A Viking who died | "{fallen} loved {village}."<br>"Then we'll keep it standing, for them." | PC, NPC |
+| A Viking who died * | "I hope {fallen} rests easy."<br>"If {fallen} ever rises, I'll be the one to put {them} down."<br>"...Thank you, {name}." | PC, NPC |
+| A Viking who died | "{fallen} loved {village}."<br>"Then we'll keep it standing, for {them}." | PC, NPC |
+| A Viking who died | "{fallen} always had a kind word for everyone."<br>"Even for you, {name}?"<br>"Especially for me." | PC, NPC |
+| A Viking who died | "{fallen} showed me how to mend a net, {name}."<br>"Showed half the village."<br>"And every net in it still holds." | PC, NPC |
+| A Viking who died | "I still hear {fallen}'s laugh by the fire some nights."<br>"So do I, {name}. It's a good sound to remember." | PC, NPC |
 | Their village | "{village} isn't much, {name}, but it's ours."<br>"It's more than most have these days." | PC, NPC |
 | Their village | "Do you think the skalds will sing of {village} one day?"<br>"Only if we live long enough to be worth a song." | PC, NPC |
 | Their village | "I'm glad we settled in {village}."<br>"Me too. The fire's warm and the walls hold." | PC, NPC |
@@ -503,6 +506,29 @@ When two Vikings talk, they take turns saying the lines of one talk, starting wi
 | Hunting the jotnar, by a Viking who went | "The jotnar are bigger up close, {name}."<br>"They always are." | PC, NPC |
 | Hunting eyeless ones, by a Viking who went | "The eyeless ones came up out of the snow, {name}. {with} was ready."<br>"And their claws?"<br>"Long enough to dig a cellar." | PC, NPC |
 | Hunting eyeless ones, by a Viking who went | "They knew where we were the whole time, {name}."<br>"But you came home anyway." | PC, NPC |
+
+## Remembering the Dead
+
+A village's Vikings remember each named Viking of theirs who dies for 14 days, and speak of them fondly - but only those who knew them: the Vikings living in the village when they died, whether at home or away on a quest. A Viking who joins the village later never met those who died before they came and says nothing of them, and one who moves to another village still remembers those they knew in their old one. In these, {fallen} is the dead Viking's name, left out while another Viking of the village goes by it except in the talks with a namesake below. They speak of the dead as the woman or man they were: {They} and {they} are "She" and "she" for a woman or "He" and "he" for a man, {them} is "her" or "him", and {their} is "her" or "his".
+
+When two Vikings talk, now and then - at most once every 15 minutes in a village - the talk is about one of the dead they both knew, one of the talks about [A Viking who died](#talks). Mourning the village's dead on coming home from a quest, comforting you and toasting after a raid name only those the Viking knew too.
+
+| When | Seen within | Lines | Who |
+|---|---|---|---|
+| You talk to them, knowing you, while they remember one of their village who died - a fifth of the time when they don't talk about a quest, a visiting traveler, their village's name or its portal, at home, in place of the lines about being old friends, how you're doing, Frozen and the runestones | 20 m, 6 s | "{fallen} would have liked you, {player}."<br>"I keep thinking of {fallen}, {player}. {They} could always make me laugh."<br>"Raise a horn for {fallen} tonight, {player}. {They} earned it."<br>"{fallen} never turned anyone away who needed help, {player}."<br>"The village isn't the same without {fallen}, {player}. {They} had the biggest heart of us all."<br>"I hope {fallen} is feasting in Valhalla, {player}. No one deserves it more."<br>"{fallen} taught me half of what I know, {player}."<br>"Whenever the fire burns bright, {player}, I think of {fallen} and {their} stories."<br>"{fallen} always had a kind word for everyone, {player}. Even for me." | PC, NPC |
+
+### A Namesake
+
+When a Viking who came to the village after one of its dead died goes by the same first name, whatever either's byname, a talk between them and a Viking who knew the dead is about the one they're named after half the time - at most once every 15 minutes in a village, in place of any other talk. These are shown like the [Talks](#talks), {name} being the name of the Viking spoken to.
+
+| Started by | Lines, in turn | Who |
+|---|---|---|
+| The one who knew the dead, to the namesake | "{name}... I knew someone with that name."<br>"Did you?"<br>"{fallen}. One of the best of us. Wear the name well." | PC, NPC |
+| The one who knew the dead, to the namesake | "You know, {name}, I knew someone who went by your name."<br>"A friend of yours?"<br>"A good one. {fallen} would have liked you." | PC, NPC |
+| The one who knew the dead, to the namesake | "Every time I call your name, {name}, I think of {fallen}."<br>"Someone you knew?"<br>"Someone I'll never forget. {They} made this village a better place." | PC, NPC |
+| The one who knew the dead, to the namesake | "There was another {name} here before you came."<br>"Tell me about {fallen}."<br>"Kind, stubborn and the first to help. We all miss {them}." | PC, NPC |
+| The namesake, to the one who knew the dead | "They tell me someone here had my name before me, {name}."<br>"{fallen}. I knew {them} well. {They} had a heart as big as the hall."<br>"Then I'll try to live up to it." | PC, NPC |
+| The namesake, to the one who knew the dead | "Folk look at me oddly when they hear my name, {name}."<br>"We had a {fallen} here once. Dear to all of us."<br>"Then I'll wear the name with care." | PC, NPC |
 
 ## Puns
 
