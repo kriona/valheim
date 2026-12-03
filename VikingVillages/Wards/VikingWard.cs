@@ -7,7 +7,8 @@ namespace VikingVillages
 	/// <summary>
 	/// A Viking ward - the game's ward to look at, always lit, that keeps no one out of anything: players, Vikings and
 	/// Dvergr do what they would without it. It flashes with the ward's flash and sound when an enemy damages anything
-	/// within its radius that a ward would flash for (see OnObjectDamaged)
+	/// within its radius that a ward would flash for (see OnObjectDamaged), and the world around it runs while a player
+	/// reaches it (see WardSimulation)
 	/// </summary>
 	/// <remarks>
 	/// Its prefab is the game's ward with the ward's own PrivateArea taken off and this in its place, so none of the

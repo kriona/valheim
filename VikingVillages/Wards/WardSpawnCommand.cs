@@ -23,7 +23,7 @@ namespace VikingVillages
 		/// </summary>
 		public static void Register()
 		{
-			new Terminal.ConsoleCommand(Command, "- spawns a Viking ward on the ground " + Ahead.ToString("F0") + " meters in front of you, which keeps no one out and flashes when an enemy damages anything in its area", Run, isCheat: true);
+			new Terminal.ConsoleCommand(Command, "- spawns a Viking ward on the ground " + Ahead.ToString("F0") + " meters in front of you, which keeps no one out, flashes when an enemy damages anything in its area and keeps the world running around it while you're within reach", Run, isCheat: true);
 		}
 
 		/// <summary>

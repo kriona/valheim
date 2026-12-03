@@ -109,6 +109,7 @@ namespace VikingVillages
 			VillagePortals.Register();
 			VillageTraining.Register();
 			VillageFounding.RegisterRpc();
+			WardSimulation.Register();
 			VillageTravel.Register();
 			VikingNewsStore.Register();
 			NeighborNews.Register();
