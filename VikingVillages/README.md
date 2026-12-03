@@ -24,6 +24,7 @@ This mod is BEEFY, so I expect there to be bugs. If you have a GitHub account, p
 - Its pens keep its biome's livestock - boars and deer, wolves, lox and hens, hares, Asksvin or moose and seals, and the easier biomes' animals its meals need - tame, helping defend the village, with hens the Vikings feed for their eggs (see [Livestock](LOGIC.md#livestock))
 - Each village has a Norse name of its own, pinned on your map and shown as you walk in, and you can rename it (see [Village Names](LOGIC.md#village-names))
 - A village counts as a player base - no random spawns inside it, and nothing dropped there despawns - and you can show how far it reaches as rings on the ground (see [Village Rings](LOGIC.md#village-rings))
+- Monsters spawn around the Vikings as they do around you, out at a village's edges and outposts where you aren't - while raids still only come to players (see [Village Rings](LOGIC.md#village-rings))
 
 ## PC Vikings (Player Character)
 
