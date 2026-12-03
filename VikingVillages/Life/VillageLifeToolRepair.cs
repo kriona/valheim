@@ -64,9 +64,8 @@ namespace VikingVillages
 					bench = null;
 					return(true);
 				}
-				if (Utils.DistanceXZ(bench.transform.position, life.transform.position) > CraftReach)
+				if (!life.GoToStation(dt, bench))
 				{
-					life.Go(dt, bench.transform.position, CraftReach, false);
 					gaveUp = life.moveFailed;
 					return(false);
 				}

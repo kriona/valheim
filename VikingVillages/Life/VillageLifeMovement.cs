@@ -138,7 +138,8 @@ namespace VikingVillages
 		/// already, where there's nowhere better to put it, it drops its job where it stands to pick another. One out
 		/// past the edge walking in from the wild or out of the village on purpose isn't freed (see WalkingInOrOut). The
 		/// time it tried counts only since it last rested, sat or lay down, so a night spent where it was held up isn't
-		/// added to the tries either side of it
+		/// added to the tries either side of it. One freed on its way to a crafting station for its job leaves the station
+		/// alone, the way a failed walk there does, and drops the job (see GiveUpStationWalk)
 		/// </summary>
 		private void FreeIfTrapped()
 		{
@@ -167,6 +168,7 @@ namespace VikingVillages
 			if (wayOut && Utils.DistanceXZ(from, open) <= FreeOpenNear)
 			{
 				string dropped = ((job != null) ? job.Describe() : "none");
+				CraftingStation left = GiveUpStationWalk();
 				Interrupt("going nowhere");
 				ai.StopMoving();
 				ResetStuck();
@@ -175,7 +177,7 @@ namespace VikingVillages
 				TestLog.Count("Freed, by where from", (outside ? "outside the village" : "in the village"));
 				if (report != null)
 				{
-					Plugin.Log.LogInfo("Freed: " + TestLog.Label(humanoid) + " at " + from.ToString("F1") + outsideNote + " tried to walk for " + FreeAfter.ToString("F0") + "s without getting anywhere, moved by " + mover + ", at its job: " + dropped + ", but it's " + Utils.DistanceXZ(from, open).ToString("F1") + "m from the village's open ground at " + open.ToString("F1") + " already, so it drops its job where it stands\n" + report);
+					Plugin.Log.LogInfo("Freed: " + TestLog.Label(humanoid) + " at " + from.ToString("F1") + outsideNote + " tried to walk for " + FreeAfter.ToString("F0") + "s without getting anywhere, moved by " + mover + ", at its job: " + dropped + ", but it's " + Utils.DistanceXZ(from, open).ToString("F1") + "m from the village's open ground at " + open.ToString("F1") + " already, so it drops its job where it stands" + StationLeftNote(left) + "\n" + report);
 				}
 				return;
 			}
@@ -185,13 +187,20 @@ namespace VikingVillages
 			{
 				return;
 			}
+			CraftingStation station = GiveUpStationWalk();
 			Vector3 freed = PutAt(spot);
 			TestLog.Count("Troubles", "freed after walking without getting anywhere");
 			TestLog.Count("Freed, by where to", (wayOut ? "the open ground, its own spot having a way there" : "the nearest spot with a way to the open ground"));
 			TestLog.Count("Freed, by where from", (outside ? "outside the village" : "in the village"));
 			if (report != null)
 			{
-				Plugin.Log.LogInfo("Freed: " + TestLog.Label(humanoid) + " at " + from.ToString("F1") + outsideNote + " tried to walk for " + FreeAfter.ToString("F0") + "s without getting anywhere, moved by " + mover + ", at its job: " + ((job != null) ? job.Describe() : "none") + ", so it's put at " + freed.ToString("F1") + ", " + Utils.DistanceXZ(from, freed).ToString("F1") + "m away" + (wayOut ? ", on the village's open ground" : "") + "\n" + report);
+				Plugin.Log.LogInfo("Freed: " + TestLog.Label(humanoid) + " at " + from.ToString("F1") + outsideNote + " tried to walk for " + FreeAfter.ToString("F0") + "s without getting anywhere, moved by " + mover + ", at its job: " + ((job != null) ? job.Describe() : "none") + ", so it's put at " + freed.ToString("F1") + ", " + Utils.DistanceXZ(from, freed).ToString("F1") + "m away" + (wayOut ? ", on the village's open ground" : "") + StationLeftNote(station) + "\n" + report);
+			}
+			// A job that holds on to its station would only walk back to it from where the viking was put, so it's dropped
+			// for another, which finds the station left alone (see FindStation)
+			if (station != null)
+			{
+				Interrupt("going nowhere");
 			}
 		}
 

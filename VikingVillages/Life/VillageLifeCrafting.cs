@@ -386,7 +386,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the nearest crafting station of a kind in the village that a viking can use (see StationUsable)
+		/// Finds the nearest crafting station of a kind in the village that a viking can use (see StationUsable) and
+		/// isn't leaving alone after it couldn't get to it (see GoToStation)
 		/// </summary>
 		/// <param name="prefab">The station's prefab hash</param>
 		/// <returns>The station, or null when the village has none loaded it can use</returns>
@@ -396,7 +397,7 @@ namespace VikingVillages
 			float nearestDistance = float.MaxValue;
 			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
 			{
-				if (instance.Key.GetPrefab() != prefab || instance.Value == null || !village.OwnsPiece(instance.Value.transform.position))
+				if (instance.Key.GetPrefab() != prefab || instance.Value == null || !village.OwnsPiece(instance.Value.transform.position) || Avoided(instance.Key.m_uid))
 				{
 					continue;
 				}
@@ -409,6 +410,74 @@ namespace VikingVillages
 				}
 			}
 			return(nearest);
+		}
+
+		/// <summary>
+		/// How recently the viking has to have walked toward a crafting station for its job for being freed on the way
+		/// to leave the station alone, in seconds (see GiveUpStationWalk)
+		/// </summary>
+		private const float StationWalkRecent = 1f;
+
+		/// <summary>
+		/// The crafting station the viking last walked toward for its job, and when, so being freed on the way there
+		/// leaves it alone (see GiveUpStationWalk)
+		/// </summary>
+		private CraftingStation stationWalk;
+		private float stationWalkAt = -1f;
+
+		/// <summary>
+		/// Walks the viking to within CraftReach of a crafting station to work at it, leaving the station alone (see
+		/// Avoid) when the walk fails, so a station it can't get to - in a house with no navmesh inside, say - isn't
+		/// walked to again and again by one viking after another (see FindStation)
+		/// </summary>
+		/// <param name="dt">Seconds since the AI's last update</param>
+		/// <param name="station">The station</param>
+		/// <returns>True once it's within reach, false while it walks there or once it gave up, which sets
+		/// moveFailed</returns>
+		private bool GoToStation(float dt, CraftingStation station)
+		{
+			if (Utils.DistanceXZ(station.transform.position, transform.position) <= CraftReach)
+			{
+				stationWalk = null;
+				return(true);
+			}
+			stationWalk = station;
+			stationWalkAt = Time.time;
+			if (Go(dt, station.transform.position, CraftReach, false) && moveFailed)
+			{
+				stationWalk = null;
+				Avoid(station.GetComponent<ZNetView>());
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Leaves the crafting station the viking was walking to for its job alone, the way a failed walk there does
+		/// (see GoToStation), when it was walking there just now - for a viking freed after getting nowhere on its way
+		/// (see FreeIfTrapped)
+		/// </summary>
+		/// <returns>The station, or null when it wasn't walking to one</returns>
+		private CraftingStation GiveUpStationWalk()
+		{
+			CraftingStation station = stationWalk;
+			stationWalk = null;
+			if (station == null || job == null || Time.time - stationWalkAt > StationWalkRecent)
+			{
+				return(null);
+			}
+			Avoid(station.GetComponent<ZNetView>());
+			return(station);
+		}
+
+		/// <summary>
+		/// Describes for the log the crafting station a freed viking leaves alone (see GiveUpStationWalk)
+		/// </summary>
+		/// <param name="station">The station, or null</param>
+		/// <returns>The words, like ", leaving the forge at (...) it was walking to alone", or nothing for no
+		/// station</returns>
+		private static string StationLeftNote(CraftingStation station)
+		{
+			return((station != null) ? ", leaving the " + Utils.GetPrefabName(station.gameObject) + " at " + station.transform.position.ToString("F1") + " it was walking to alone" : "");
 		}
 
 		/// <summary>
