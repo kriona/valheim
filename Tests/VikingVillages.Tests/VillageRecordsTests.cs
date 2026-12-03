@@ -282,6 +282,24 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a damaged piece is left while the wet wears it above the rain's floor, and repaired when it's dry
+		/// or below the floor
+		/// </summary>
+		/// <param name="wet">Whether the wet wears it</param>
+		/// <param name="healthShare">Its health, as a share of its most</param>
+		/// <param name="expected">Whether it's left for now</param>
+		[Theory]
+		[InlineData(true, 0.95f, true)]
+		[InlineData(true, 0.51f, true)]
+		[InlineData(true, 0.5f, false)]
+		[InlineData(true, 0.3f, false)]
+		[InlineData(false, 0.95f, false)]
+		public void RainWornPiecesWaitUntilDry(bool wet, float healthShare, bool expected)
+		{
+			Assert.Equal(expected, VillageRecords.RainWorn(wet, healthShare));
+		}
+
+		/// <summary>
 		/// Checks that a house is in ruins only with noted pieces, all of them loaded and none of them standing
 		/// </summary>
 		/// <param name="noted">How many of the village's noted pieces are in the house</param>

@@ -749,6 +749,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Lists the loaded building pieces in and around a village that are below full health, whoever built them - its
 		/// houses, fences and pens, its fire, and what players have built there - leaving out those inside an active ward
+		/// and those the rain is still wearing down (see RainWorn)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>The damaged pieces</returns>
@@ -776,12 +777,54 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				if (zdo.GetFloat(ZDOVars.s_health, wear.m_health) < wear.m_health * 0.999f)
+				float health = zdo.GetFloat(ZDOVars.s_health, wear.m_health);
+				if (health < wear.m_health * 0.999f && !RainWorn(Wet(wear), health / wear.m_health))
 				{
 					damaged.Add(wear);
 				}
 			}
 			return(damaged);
+		}
+
+		/// <summary>
+		/// How far down the rain wears a piece out in it, as a share of its health - the game's own floor (see
+		/// WearNTear.UpdateWear), below which the rain never takes it
+		/// </summary>
+		internal const float RainWearFloor = 0.5f;
+
+		/// <summary>
+		/// Checks whether a damaged piece is left until it's dry - one the rain or water is still wearing down, while it's
+		/// above RainWearFloor, since the wet would only take it down again and can never break it. One below the floor
+		/// is repaired, wet or not, since something else did that
+		/// </summary>
+		/// <param name="wet">Whether the piece is being worn by the wet (see Wet)</param>
+		/// <param name="healthShare">Its health, as a share of its most</param>
+		/// <returns>True when it's left for now</returns>
+		internal static bool RainWorn(bool wet, float healthShare)
+		{
+			return(wet && healthShare > RainWearFloor);
+		}
+
+		/// <summary>
+		/// Checks whether a piece is being worn by the wet the way WearNTear.UpdateWear wears it - one that wears without a
+		/// roof, out in the rain with no roof over it and no shield generator's dome around it, or under water. The game
+		/// only works this out on the client that owns the piece, so it's worked out here for whichever client runs the
+		/// village
+		/// </summary>
+		/// <param name="wear">The piece</param>
+		/// <returns>True when it is</returns>
+		private static bool Wet(WearNTear wear)
+		{
+			if (!wear.m_noRoofWear)
+			{
+				return(false);
+			}
+			Vector3 position = wear.transform.position;
+			if (Floating.IsUnderWater(position, ref wear.m_previousWaterVolume))
+			{
+				return(true);
+			}
+			return(EnvMan.IsWet() && !ShieldGenerator.IsInsideShield(position) && !wear.HaveRoof());
 		}
 
 		/// <summary>
