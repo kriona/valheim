@@ -172,6 +172,12 @@ Everything Viking Villages does, in full. The [README](README.md) has the short 
 
 - While you're in a village, your game runs everything in it and up to 80 meters past its edge - its Vikings, the monsters they fight, its animals, fires and dropped items - wherever it is, as long as it's loaded around you. The game itself only runs what's within 64 to 128 meters of you, depending on where you stand, so without this a Viking working at an outpost past that would stand frozen there with the monster they were fighting until you came closer. In multiplayer, each player runs the village they're in, and a player already running something keeps it
 
+### Viking Wards
+
+- A Viking ward looks like your ward, always lit, but keeps no one out of anything - you, other players, the Vikings and the Dvergr do everything they would without it, and the Vikings still repair and rebuild inside it. It has no switch, and looking at it shows its 32-meter area as your ward's does
+- When an enemy damages anything within its area that your ward would flash for - a building piece, the ward itself, or a rock or other object that can be destroyed - it flashes with your ward's flash and sound, at most once a second. Damage done by you, other players, the Vikings or their animals doesn't set it off
+- For now one is only spawned with `kri_vv_spawnward` (see [COMMANDS.md](COMMANDS.md)), and it drops nothing when it's taken down or destroyed
+
 ### Village Rings
 
 - Everywhere inside a village's rings is a player base, like a workbench's area: the game's random spawns and creature spawners don't spawn there, and items dropped there don't despawn. Each ring also counts toward your base value while you're within 20 meters of it, as a workbench or fire does, so the game's raids, which need a base value of 3, can come to a village sooner
