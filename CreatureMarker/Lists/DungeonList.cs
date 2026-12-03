@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using UnityEngine;
 
 namespace CreatureMarker
 {
@@ -8,6 +9,22 @@ namespace CreatureMarker
 	internal class WorldDungeonDoor
 	{
 		/// <summary>
+		/// How far, in meters, a campfire can stand from an entrance and still hide it
+		/// </summary>
+		private const float CampfireRadius = 10f;
+
+		/// <summary>
+		/// Seconds between looks for a campfire by an entrance, since the markers are gathered every frame and the
+		/// look goes through every piece loaded
+		/// </summary>
+		private const float CampfireCheckInterval = 2f;
+
+		/// <summary>
+		/// The campfire's prefab name
+		/// </summary>
+		private const string CampfirePrefab = "fire_pit";
+
+		/// <summary>
 		/// The door, which takes the player into or out of the dungeon
 		/// </summary>
 		public Teleport source;
@@ -16,6 +33,54 @@ namespace CreatureMarker
 		/// How far the top of the door sits above its position, or -1 until it has been measured
 		/// </summary>
 		private float height = -1f;
+
+		/// <summary>
+		/// Whether a campfire stood by the entrance at the last look
+		/// </summary>
+		private bool hasCampfire;
+
+		/// <summary>
+		/// The Time.time of the next look for a campfire
+		/// </summary>
+		private float nextCampfireCheck;
+
+		/// <summary>
+		/// Checks whether a campfire stands within CampfireRadius of the door, for an entrance outside,
+		/// looking again every CampfireCheckInterval seconds
+		/// </summary>
+		/// <returns>True when one does, and always false for an exit inside a dungeon</returns>
+		public bool HasCampfire()
+		{
+			if (Time.time < nextCampfireCheck)
+			{
+				return(hasCampfire);
+			}
+			nextCampfireCheck = Time.time + CampfireCheckInterval;
+			hasCampfire = false;
+			Vector3 position = source.transform.position;
+			if (Character.InInterior(position))
+			{
+				return(false);
+			}
+			float radiusSquared = CampfireRadius * CampfireRadius;
+			foreach (Piece piece in Piece.s_allPieces)
+			{
+				if (piece == null || piece.gameObject.layer == Piece.s_ghostLayer)
+				{
+					continue;
+				}
+				if (Vector3.SqrMagnitude(piece.transform.position - position) > radiusSquared)
+				{
+					continue;
+				}
+				if (Utils.GetPrefabName(piece.gameObject) == CampfirePrefab)
+				{
+					hasCampfire = true;
+					break;
+				}
+			}
+			return(hasCampfire);
+		}
 
 		/// <summary>
 		/// How far the top of the door sits above its position, measured the first time it is needed

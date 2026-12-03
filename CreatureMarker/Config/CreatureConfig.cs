@@ -74,6 +74,7 @@ namespace CreatureMarker
 		private const string AllPortalsKey = "All Portals";
 		private const string AllTombstonesKey = "All Tombstones";
 		private const string AllDungeonsKey = "All Dungeons";
+		private const string HideCampfireDungeonsKey = "Hide Dungeons With Campfires";
 		private const string AllPickablesKey = "All Pickables";
 		private const string MinCreatureLevelKey = "Min Creature Level";
 		private const string MinFishLevelKey = "Min Fish Level";
@@ -142,6 +143,7 @@ namespace CreatureMarker
 			"## All Portals marks every portal, with its tag as its name",
 			"## All Tombstones marks every tombstone, with its owner's name as its name",
 			"## All Dungeons marks every dungeon's entrance, like a burial chamber's or a troll cave's, with the dungeon's name, and its exit while you are inside",
+			"## Hide Dungeons With Campfires leaves out a dungeon's entrance while a campfire stands within 10 meters of it, so building one by each dungeon you've cleared takes its marker away",
 			"## All Pickables marks everything you can pick while it can be picked, like berry bushes, flint, mushrooms and crops, or with treasure only the treasure, like the coins, amber, pearls, rubies, necklaces and surtling cores in dungeons",
 			"",
 		};
@@ -230,6 +232,7 @@ namespace CreatureMarker
 		private static ConfigEntry<bool> allPortalsEntry;
 		private static ConfigEntry<bool> allTombstonesEntry;
 		private static ConfigEntry<bool> allDungeonsEntry;
+		private static ConfigEntry<bool> hideCampfireDungeonsEntry;
 		private static ConfigEntry<string> allPickablesEntry;
 		private static ConfigEntry<int> minCreatureLevelEntry;
 		private static ConfigEntry<int> minFishLevelEntry;
@@ -377,6 +380,7 @@ namespace CreatureMarker
 		private static bool allPortals;
 		private static bool allTombstones = true;
 		private static bool allDungeons = true;
+		private static bool hideCampfireDungeons = false;
 		private static PickableMode allPickables = PickableMode.Off;
 
 		/// <summary>
@@ -750,6 +754,7 @@ namespace CreatureMarker
 			allPortalsEntry = BindSetting(CreaturesSection, AllPortalsKey, false, "Mark every portal", null, order--);
 			allTombstonesEntry = BindSetting(CreaturesSection, AllTombstonesKey, true, "Mark every tombstone", null, order--);
 			allDungeonsEntry = BindSetting(CreaturesSection, AllDungeonsKey, true, "Mark every dungeon's entrance, and its exit while you are inside", null, order--);
+			hideCampfireDungeonsEntry = BindSetting(CreaturesSection, HideCampfireDungeonsKey, false, "Leave out a dungeon's entrance while a campfire stands within 10 meters of it, so building one by each dungeon you've cleared takes its marker away", null, order--);
 			allPickablesEntry = BindSetting(CreaturesSection, AllPickablesKey, PickableModes.Format(PickableMode.Off), "Mark everything you can pick while it can be picked, like berry bushes, flint, mushrooms and crops, or with treasure only the treasure, like the coins, amber, pearls, rubies, necklaces and surtling cores in dungeons", new AcceptableValueList<string>("true", "false", PickableModes.TreasureText), order--);
 			minCreatureLevelEntry = BindSetting(CreaturesSection, MinCreatureLevelKey, DefaultMinCreatureLevel, minCreatureLevelNote, new AcceptableValueRange<int>(0, MaxMinCreatureLevel), order--);
 			minFishLevelEntry = BindSetting(CreaturesSection, MinFishLevelKey, DefaultMinFishLevel, minFishLevelNote, new AcceptableValueRange<int>(1, MaxMinFishLevel), order--);
@@ -818,6 +823,7 @@ namespace CreatureMarker
 				allPortalsEntry.Value = allPortals;
 				allTombstonesEntry.Value = allTombstones;
 				allDungeonsEntry.Value = allDungeons;
+				hideCampfireDungeonsEntry.Value = hideCampfireDungeons;
 				allPickablesEntry.Value = PickableModes.Format(allPickables);
 				minCreatureLevelEntry.Value = minCreatureLevel;
 				minFishLevelEntry.Value = minFishLevel;
@@ -873,6 +879,7 @@ namespace CreatureMarker
 			allPortals = allPortalsEntry.Value;
 			allTombstones = allTombstonesEntry.Value;
 			allDungeons = allDungeonsEntry.Value;
+			hideCampfireDungeons = hideCampfireDungeonsEntry.Value;
 			allPickables = (PickableModes.Parse(allPickablesEntry.Value) ?? PickableMode.Off);
 			minCreatureLevel = minCreatureLevelEntry.Value;
 			minFishLevel = minFishLevelEntry.Value;
@@ -1281,7 +1288,8 @@ namespace CreatureMarker
 
 		/// <summary>
 		/// Adds the dungeon entrances and exits within Dungeon Max Distance of the player to the list, an entrance named by
-		/// its dungeon and an exit by its hover text
+		/// its dungeon and an exit by its hover text, leaving out the entrances with a campfire beside them while Hide
+		/// Dungeons With Campfires is on
 		/// </summary>
 		/// <remarks>
 		/// A dungeon's exit sits in its interior, thousands of meters above its entrance, so only a player inside is ever
@@ -1301,6 +1309,10 @@ namespace CreatureMarker
 				}
 				Vector3 position = source.transform.position;
 				if (Vector3.SqrMagnitude(position - playerPosition) > maxDistanceSquared)
+				{
+					continue;
+				}
+				if (hideCampfireDungeons && door.HasCampfire())
 				{
 					continue;
 				}
@@ -1759,6 +1771,7 @@ namespace CreatureMarker
 			allPortals = (ParseState(TakeValue(values, AllPortalsKey)) ?? false);
 			allTombstones = (ParseState(TakeValue(values, AllTombstonesKey)) ?? true);
 			allDungeons = (ParseState(TakeValue(values, AllDungeonsKey)) ?? true);
+			hideCampfireDungeons = (ParseState(TakeValue(values, HideCampfireDungeonsKey)) ?? false);
 			allPickables = TakePickableMode(values);
 			string oldAllCreaturesText = TakeValue(values, OldAllCreaturesKey);
 			string allPassiveText = TakeValue(values, AllPassiveKey);
@@ -2047,6 +2060,7 @@ namespace CreatureMarker
 			AppendLine(builder, AllPortalsKey, StateEntries.Format(allPortals), "");
 			AppendLine(builder, AllTombstonesKey, StateEntries.Format(allTombstones), "");
 			AppendLine(builder, AllDungeonsKey, StateEntries.Format(allDungeons), "");
+			AppendLine(builder, HideCampfireDungeonsKey, StateEntries.Format(hideCampfireDungeons), "");
 			AppendLine(builder, AllPickablesKey, PickableModes.Format(allPickables), "true, false or " + PickableModes.TreasureText);
 			AppendLine(builder, MinCreatureLevelKey, minCreatureLevel.ToString(CultureInfo.InvariantCulture), minCreatureLevelNote);
 			AppendLine(builder, MinFishLevelKey, minFishLevel.ToString(CultureInfo.InvariantCulture), minFishLevelNote);
