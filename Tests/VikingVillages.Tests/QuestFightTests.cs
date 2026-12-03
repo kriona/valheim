@@ -293,6 +293,68 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Makes an Elsa for a fight against one kind of enemy
+		/// </summary>
+		/// <param name="swing">What a swing of hers deals the enemy</param>
+		/// <param name="bolt">What a hit of her Icebolt deals it</param>
+		/// <param name="nova">What a hit of her Nova deals it</param>
+		/// <returns>The viking</returns>
+		private static Fighter Elsa(float swing, float bolt, float nova)
+		{
+			Fighter fighter = Viking(swing, 100f, 0f, 0f, 20f);
+			fighter.Bolts.Add(bolt);
+			fighter.Novas.Add(nova);
+			return(fighter);
+		}
+
+		[Fact]
+		public void AVikingWhoDoesntCastDealsOnlyTheirSwings()
+		{
+			float expected = 16f * QuestFight.LandShare / QuestSim.SwingSeconds;
+			Assert.Equal(expected, QuestFight.PerSecond(Viking(16f, 100f, 0f, 0f), 0, 3), 4);
+			Assert.Equal(expected, QuestFight.PerSecond(Elsa(16f, 0f, 0f), 0, 3), 4);
+		}
+
+		[Fact]
+		public void ElsaCastsBetweenHerSwings()
+		{
+			// In a pack of 3, Icebolt half of every 8 seconds, 1.5 seconds of casting and rest each, and Nova every 15
+			// for the two thirds of the fight with 2 or more up, catching 2.5 of them, 1.7 seconds each - her swings
+			// for the rest: 16 * 0.5192 + 40 * 0.0625 + 30 * 0.0444 * 2.5 = 14.14, three quarters landing
+			Assert.Equal(10.605f, QuestFight.PerSecond(Elsa(16f, 40f, 30f), 0, 3), 3);
+		}
+
+		[Fact]
+		public void NovaWaitsForACrowd()
+		{
+			// Alone, an enemy only ever gets Icebolt, and her Nova takes none of her time
+			float bolts = QuestFight.BoltShare / IceSpellRules.BoltCooldown;
+			float swings = (1f - bolts * (IceSpellRules.BoltCastTime + IceSpellRules.WeaponRest)) / QuestSim.SwingSeconds;
+			Assert.Equal((16f * swings + 40f * bolts) * QuestFight.LandShare, QuestFight.PerSecond(Elsa(16f, 40f, 30f), 0, 1), 4);
+		}
+
+		[Theory]
+		[InlineData(1, 0f, 0f)]
+		[InlineData(2, 0.5f, 2f)]
+		[InlineData(3, 0.6667f, 2.5f)]
+		[InlineData(4, 0.75f, 3f)]
+		public void NovaCatchesThoseOfThePackStillUp(int pack, float up, float caught)
+		{
+			Assert.Equal(up, QuestFight.NovaUp(pack), 3);
+			Assert.Equal(caught, QuestFight.NovaCaught(pack), 3);
+		}
+
+		[Fact]
+		public void ElsaEndsAFightSooner()
+		{
+			Enemy enemy = OneAttack(500f, 5f, false);
+			FightResult plain = FightOne(enemy, new List<Fighter> { Viking(16f, 100f, 0f, 0f, 20f) });
+			FightResult elsa = FightOne(enemy, new List<Fighter> { Elsa(16f, 40f, 30f) });
+			Assert.True(elsa.Seconds < plain.Seconds);
+			Assert.True(elsa.Harms[0] < plain.Harms[0]);
+		}
+
+		/// <summary>
 		/// Makes a list of creatures and how many of each
 		/// </summary>
 		/// <param name="pairs">Each creature's prefab name followed by how many</param>

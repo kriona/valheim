@@ -1127,7 +1127,7 @@ namespace VikingVillages
 				}
 				// One whose gear is so far behind the quest that it would be expected to lose all its health stays home
 				VikingCore core = humanoid.GetComponent<VikingCore>();
-				if (QuestFightGame.ExpectedToDie(kind, humanoid, rule.VikingsFor(biome)) ?? QuestSim.ExpectedToDie(kind, questBiome - ((core != null) ? core.BiomeIndex() : biome)))
+				if (QuestFightGame.ExpectedToDie(kind, questBiome, humanoid, rule.VikingsFor(biome)) ?? QuestSim.ExpectedToDie(kind, questBiome - ((core != null) ? core.BiomeIndex() : biome)))
 				{
 					continue;
 				}

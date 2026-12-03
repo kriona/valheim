@@ -214,7 +214,7 @@ A PC or Dvergr Viking's melee weapons hit as hard as yours do at their skill. Wi
 
 ### Ice Spells
 
-A Viking named Elsa casts the Dvergr ice mage's Icebolt and Nova (see [Names](LOGIC.md#names) in LOGIC.md). Unlike everything else here, they go by the biome where she stands rather than her own, hitting as hard as the ice mage's in the Mistlands and scaled elsewhere by how hard that biome's creatures hit - the same share as a Dvergr or zombie Viking's fists of the Mistlands' (see [Melee Damage](#melee-damage)). That's the full frost below, which her Elemental Magic rolls the way your skill rolls a staff's hit - 40% of it with no skill up to all of it at 100, give or take 15% - so an Elsa of a biome, with Elemental Magic in its range (see [Skills](#skills)), averages about the last two columns there.
+A Viking named Elsa casts the Dvergr ice mage's Icebolt and Nova (see [Names](LOGIC.md#names) in LOGIC.md). Unlike everything else here, they go by the biome where she stands rather than her own - on a quest, the quest's biome (see [Fights](QUESTS.md#fights) in QUESTS.md) - hitting as hard as the ice mage's in the Mistlands and scaled elsewhere by how hard that biome's creatures hit - the same share as a Dvergr or zombie Viking's fists of the Mistlands' (see [Melee Damage](#melee-damage)). That's the full frost below, which her Elemental Magic rolls the way your skill rolls a staff's hit - 40% of it with no skill up to all of it at 100, give or take 15% - so an Elsa of a biome, with Elemental Magic in its range (see [Skills](#skills)), averages about the last two columns there.
 
 | Biome | Share of the ice mage's | Icebolt frost | Nova frost | Icebolt at the biome's skill | Nova at the biome's skill |
 | --- | --- | --- | --- | --- | --- |

@@ -248,7 +248,7 @@ namespace VikingVillages
 					record.Plans[i].Loot = PlannedTrade(record, record.Plans[i].Spend);
 				}
 			}
-			FightResult fight = QuestFightGame.Fight(record.Kind, members);
+			FightResult fight = QuestFightGame.Fight(record.Kind, record.QuestBiome, members);
 			if (fight != null)
 			{
 				// The work there takes as long as the fight, when that's longer than the quest's usual work
@@ -288,7 +288,8 @@ namespace VikingVillages
 				int gap = record.QuestBiome - ((core != null) ? core.BiomeIndex() : 0);
 				float danger = QuestSim.HarmShare(QuestSim.Danger(record.Kind), gap, members.Count, record.Wanted, QuestRules.ActiveSeconds(record.Kind));
 				float swing = ((core != null) ? core.StrikeDamage() : 0f);
-				sides.Add(VikingNames.Get(humanoid) + " (hits for " + swing.ToString("F0") + ", armor " + humanoid.GetBodyArmor().ToString("F0") + ", block " + ((core != null) ? core.BlockPower() : 0f).ToString("F0") + ", health " + humanoid.GetMaxHealth().ToString("F0") + ") harmed by " + (fight.HarmShares[i] * 100f).ToString("F0") + "% - " + (danger * 100f).ToString("F0") + "% by the quest's danger");
+				string spells = (QuestFightGame.SpellHits(humanoid, record.QuestBiome, out float bolt, out float nova) ? ", Icebolt " + bolt.ToString("F0") + ", Nova " + nova.ToString("F0") : "");
+				sides.Add(VikingNames.Get(humanoid) + " (hits for " + swing.ToString("F0") + spells + ", armor " + humanoid.GetBodyArmor().ToString("F0") + ", block " + ((core != null) ? core.BlockPower() : 0f).ToString("F0") + ", health " + humanoid.GetMaxHealth().ToString("F0") + ") harmed by " + (fight.HarmShares[i] * 100f).ToString("F0") + "% - " + (danger * 100f).ToString("F0") + "% by the quest's danger");
 			}
 			Plugin.Log.LogInfo("Quest fight: " + record.Kind + " takes " + fight.Seconds.ToString("F0") + "s of fighting, " + active.ToString("F0") + "s there in all - " + string.Join("; ", sides));
 		}

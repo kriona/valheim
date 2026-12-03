@@ -38,7 +38,9 @@ namespace VikingVillages
 	/// <summary>
 	/// A viking in a quest's fight - its most health, its armor and its shield's block power, 0 without one, and for
 	/// each kind of enemy, by the same index as the fight's enemies, what a swing of its deals that enemy through its
-	/// resistances, and what a hit of each of that enemy's attacks deals it, in the order of the attacks
+	/// resistances, what a hit of each of that enemy's attacks deals it, in the order of the attacks, and for an Elsa,
+	/// what a hit of her Icebolt and of her Nova deals that enemy through its resistances (see IceSpells), 0 for one
+	/// she doesn't cast at and for every other viking
 	/// </summary>
 	internal class Fighter
 	{
@@ -47,6 +49,8 @@ namespace VikingVillages
 		public float BlockPower;
 		public List<float> Swings = new List<float>();
 		public List<List<Blow>> Blows = new List<List<Blow>>();
+		public List<float> Bolts = new List<float>();
+		public List<float> Novas = new List<float>();
 	}
 
 	/// <summary>
@@ -67,9 +71,10 @@ namespace VikingVillages
 	/// </summary>
 	/// <remarks>
 	/// It goes by averages rather than playing out each blow: the vikings all swing at one enemy at a time, each
-	/// every QuestSim.SwingSeconds, every enemy of a pack attacks until it's down, using each attack as often as its
-	/// interval lets it, and LandShare, EnemyLandShare and BlockShare stand in for what the numbers can't show - missed
-	/// swings, dodging, enemies turning between vikings and shields raised in time. A blocked hit goes through the
+	/// every QuestSim.SwingSeconds, an Elsa casting between her swings (see PerSecond), every enemy of a pack attacks
+	/// until it's down, using each attack as often as its interval lets it, and LandShare, EnemyLandShare, BlockShare
+	/// and BoltShare stand in for what the numbers can't show - missed swings, dodging, enemies turning between
+	/// vikings, shields raised in time and enemies too close for Icebolt. A blocked hit goes through the
 	/// shield's block power the way the game's does, as if it were armor (see Humanoid.BlockAttack), and every hit
 	/// then through the viking's armor (see HitData.DamageTypes.ApplyArmor). Poison, fire and spirit damage are dealt
 	/// over time, and a new dose only takes the place of the last rather than adding to it (see SE_Poison.AddDamage),
@@ -91,6 +96,12 @@ namespace VikingVillages
 		/// The share of the hits landing on a viking with a shield that it blocks
 		/// </summary>
 		public const float BlockShare = 0.5f;
+
+		/// <summary>
+		/// The share of the times an Elsa's Icebolt is ready that she casts it - with her enemy far enough off for it
+		/// rather than at her weapon (see IceSpellRules.BoltDistance)
+		/// </summary>
+		public const float BoltShare = 0.5f;
 
 		/// <summary>
 		/// How strongly an enemy's attacks that strike one viking go to the toughest - each viking draws them by how many
@@ -125,13 +136,13 @@ namespace VikingVillages
 		{
 			FightResult result = new FightResult();
 			List<float> killSeconds = new List<float>();
+			int size = ((pack > 0) ? System.Math.Min(pack, foes.Count) : foes.Count);
 			for (int k = 0; k < kinds.Count; k++)
 			{
 				float perSecond = 0f;
 				foreach (Fighter fighter in fighters)
 				{
-					float swing = ((k < fighter.Swings.Count) ? fighter.Swings[k] : 0f);
-					perSecond += System.Math.Max(0f, swing) * LandShare / QuestSim.SwingSeconds;
+					perSecond += PerSecond(fighter, k, size);
 				}
 				killSeconds.Add(FightSeconds(kinds[k].Health, perSecond));
 			}
@@ -293,6 +304,70 @@ namespace VikingVillages
 				return(MostSeconds);
 			}
 			return(System.Math.Min(MostSeconds, System.Math.Max(0f, health) / perSecond));
+		}
+
+		/// <summary>
+		/// Works out what a viking deals an enemy of a kind each second, on average, LandShare of it landing - a swing
+		/// every QuestSim.SwingSeconds, and for an Elsa her spells (see IceSpellRules): Icebolt BoltShare of the times its
+		/// cooldown lets her, and Nova each time its cooldown lets her while enough of the pack are up (see NovaUp),
+		/// catching every one of them that is (see NovaCaught). She swings only in the time she isn't casting or resting
+		/// her weapon after
+		/// </summary>
+		/// <param name="fighter">The viking</param>
+		/// <param name="kind">The enemy's kind, by its index</param>
+		/// <param name="pack">How many of the enemies come at once</param>
+		/// <returns>The damage, in health a second</returns>
+		internal static float PerSecond(Fighter fighter, int kind, int pack)
+		{
+			float swing = System.Math.Max(0f, At(fighter.Swings, kind));
+			float bolt = System.Math.Max(0f, At(fighter.Bolts, kind));
+			float nova = System.Math.Max(0f, At(fighter.Novas, kind));
+			float bolts = ((bolt > 0f) ? BoltShare / IceSpellRules.BoltCooldown : 0f);
+			float novas = ((nova > 0f) ? NovaUp(pack) / IceSpellRules.NovaCooldown : 0f);
+			float casting = bolts * (IceSpellRules.BoltCastTime + IceSpellRules.WeaponRest) + novas * (IceSpellRules.NovaCastTime + IceSpellRules.WeaponRest);
+			float swings = System.Math.Max(0f, 1f - casting) / QuestSim.SwingSeconds;
+			return((swing * swings + bolt * bolts + nova * novas * NovaCaught(pack)) * LandShare);
+		}
+
+		/// <summary>
+		/// Works out the share of a pack's fight that enough of it are up for an Elsa to cast Nova (see
+		/// IceSpellRules.CrowdCount) - with the vikings bringing them down one at a time, all of them are up for the
+		/// first one's time, one fewer for the next's and so on, each taken to be as long
+		/// </summary>
+		/// <param name="pack">How many come at once</param>
+		/// <returns>The share, from 0 to 1</returns>
+		internal static float NovaUp(int pack)
+		{
+			if (pack < IceSpellRules.CrowdCount)
+			{
+				return(0f);
+			}
+			return((float)(pack - IceSpellRules.CrowdCount + 1) / pack);
+		}
+
+		/// <summary>
+		/// Works out how many of a pack a Nova catches, on average, while enough of them are up for it (see NovaUp)
+		/// </summary>
+		/// <param name="pack">How many come at once</param>
+		/// <returns>How many</returns>
+		internal static float NovaCaught(int pack)
+		{
+			if (pack < IceSpellRules.CrowdCount)
+			{
+				return(0f);
+			}
+			return((pack + IceSpellRules.CrowdCount) / 2f);
+		}
+
+		/// <summary>
+		/// Gets a viking's number for a kind of enemy
+		/// </summary>
+		/// <param name="values">The numbers, by the kind's index</param>
+		/// <param name="kind">The kind's index</param>
+		/// <returns>The number, or 0 when the list doesn't reach it</returns>
+		private static float At(List<float> values, int kind)
+		{
+			return((kind < values.Count) ? values[kind] : 0f);
 		}
 
 		/// <summary>

@@ -161,8 +161,41 @@ namespace VikingVillages
 			{
 				return(1f);
 			}
-			int biome = VikingGear.IndexOf(WorldGenerator.instance.GetBiome(position));
+			return(BiomeScale(VikingGear.IndexOf(WorldGenerator.instance.GetBiome(position))));
+		}
+
+		/// <summary>
+		/// Works out how much of the ice mage's damage a spell does in a biome (see IceSpellRules.Scale)
+		/// </summary>
+		/// <param name="biome">The biome, by VikingGear's order</param>
+		/// <returns>The share</returns>
+		public static float BiomeScale(int biome)
+		{
 			return(IceSpellRules.Scale(VikingGear.Get(biome).Unarmed, VikingGear.Get(VikingGear.IndexOf(Heightmap.Biome.Mistlands)).Unarmed));
+		}
+
+		/// <summary>
+		/// Gets a spell's full damage in the Mistlands, before her skill rolls it - Icebolt's, and for Nova the ice
+		/// mage's burst's own, unless the burst is set to take the spell's
+		/// </summary>
+		/// <param name="spell">The spell</param>
+		/// <param name="damage">Set to its damage, or none when it can't be cast</param>
+		/// <returns>True when it can be cast</returns>
+		public static bool FullDamage(Spell spell, out HitData.DamageTypes damage)
+		{
+			damage = new HitData.DamageTypes();
+			if (!Has(spell))
+			{
+				return(false);
+			}
+			if (spell == Spell.Bolt)
+			{
+				damage = bolt.m_shared.m_damages;
+				return(true);
+			}
+			Aoe source = nova.m_shared.m_attack.m_attackProjectile.GetComponent<Aoe>();
+			damage = ((source != null && !source.m_useAttackSettings) ? source.m_damage : nova.m_shared.m_damages);
+			return(true);
 		}
 
 		/// <summary>
@@ -219,14 +252,11 @@ namespace VikingVillages
 		/// <returns>The frost damage it does, or 0 when it isn't let go</returns>
 		public static float CastNova(Humanoid caster)
 		{
-			if (!Has(Spell.Nova))
+			if (!FullDamage(Spell.Nova, out HitData.DamageTypes damage))
 			{
 				return(0f);
 			}
 			GameObject prefab = nova.m_shared.m_attack.m_attackProjectile;
-			Aoe source = prefab.GetComponent<Aoe>();
-			// The ice mage's burst does its own damage rather than the spell's, unless it's set to take the spell's
-			HitData.DamageTypes damage = ((source != null && !source.m_useAttackSettings) ? source.m_damage : nova.m_shared.m_damages);
 			Transform at = caster.transform;
 			GameObject burst = Object.Instantiate(prefab, at.position, at.rotation);
 			HitData hit = Hit(caster, nova, damage);
