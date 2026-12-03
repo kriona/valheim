@@ -178,6 +178,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gets where every Viking ward loaded here stands
+		/// </summary>
+		/// <returns>Their positions</returns>
+		public static List<Vector3> LoadedPositions()
+		{
+			List<Vector3> positions = new List<Vector3>();
+			foreach (VikingWard ward in all)
+			{
+				if (ward != null)
+				{
+					positions.Add(ward.transform.position);
+				}
+			}
+			return(positions);
+		}
+
+		/// <summary>
 		/// Flashes every Viking ward loaded here whose radius reaches where something was damaged, when an enemy damaged
 		/// it (see IsEnemy) - the game's call for a ward to flash, on the client that owns what was damaged
 		/// </summary>

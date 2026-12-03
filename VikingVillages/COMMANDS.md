@@ -8,6 +8,7 @@ Every console command Viking Villages adds, mostly for trying things out and tes
 - `kri_vv_blueprints [reload]` - lists the house blueprints villages are built with and any problems with them, reading them again first with `reload`
 - `kri_vv_cart [break|astray]` - needs `devcommands`. Standing in a village, says what its cart is up to - home, outside the village, out of reach or missing - and where it stands. `break` breaks it, spilling what it holds, so its Vikings build another, and `astray` moves it 15 meters out past the village's edge for them to fetch back (see [The Cart](LOGIC.md#the-cart))
 - `kri_vv_spawnward` - needs `devcommands`. Spawns a Viking ward on the ground 3 meters in front of you, which keeps no one out, flashes when an enemy damages anything in its area and keeps the world running around it while you're within reach (see [Viking Wards](LOGIC.md#viking-wards)). Take it down with the hammer near a workbench, as your ward takes, or anywhere with `nocost`
+- `kri_vv_wards` - needs `devcommands`. Lists the Viking wards your game runs the world around, in the order they're reached - each one's position, how far away it is, whether the ward itself is loaded, how many of the zones around it are loaded, and how many of the objects there your game knows of, runs and has made - and any ward loaded in your game that isn't among them. On the server it also says how many wards it found in the world and how many each player reaches. It writes the same lines to the log
 
 ## Events
 

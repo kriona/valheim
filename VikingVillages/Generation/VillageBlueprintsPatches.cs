@@ -6,7 +6,7 @@ namespace VikingVillages
 	/// <summary>
 	/// Adds the kri_vv_blueprints, kri_vv_spawnvillage, kri_vv_testlog, kri_vv_quest, kri_vv_serverrun, kri_vv_travel,
 	/// kri_vv_spawnboat, kri_vv_destroyboats, kri_vv_spawnviking, kri_vv_spawnvalkyrie, kri_vv_cart, kri_vv_event,
-	/// kri_vv_yule, kri_vv_job, kri_vv_introduce and kri_vv_spawnward commands when the console sets up its commands, the words heal takes (see
+	/// kri_vv_yule, kri_vv_job, kri_vv_introduce, kri_vv_spawnward and kri_vv_wards commands when the console sets up its commands, the words heal takes (see
 	/// HealCommand) and the yawn and stretch emotes (see PlayerPoses) - also while the mod is turned off, since the
 	/// console sets them up only once, with the commands held back meanwhile (see CommandGuard, HealCommand and
 	/// PlayerPoses)
@@ -36,6 +36,7 @@ namespace VikingVillages
 			JobCommand.Register();
 			IntroduceCommand.Register();
 			WardSpawnCommand.Register();
+			WardListCommand.Register();
 			PlayerPoses.Register();
 		}
 	}

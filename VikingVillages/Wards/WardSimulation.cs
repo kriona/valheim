@@ -338,6 +338,53 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gets where the wards this game's own player reaches are, in the order they're reached
+		/// </summary>
+		/// <returns>A copy of their positions</returns>
+		public static List<Vector3> LocalCenters()
+		{
+			return(new List<Vector3>(local.Centers));
+		}
+
+		/// <summary>
+		/// Counts the zones around the wards this game's own player reaches, each counted once where their areas overlap
+		/// </summary>
+		/// <returns>How many</returns>
+		public static int LocalZoneCount()
+		{
+			return(local.Zones.Count);
+		}
+
+		/// <summary>
+		/// Gets the zones around one ward - those loaded around a player standing where it stands
+		/// </summary>
+		/// <param name="center">Where the ward is</param>
+		/// <returns>The zones</returns>
+		public static List<Vector2s> ZonesAround(Vector3 center)
+		{
+			return(AreaAround(new List<Vector3> { center }).Zones);
+		}
+
+		/// <summary>
+		/// On the server, counts the wards it found in the world the last time it looked through it
+		/// </summary>
+		/// <returns>How many</returns>
+		public static int KnownCount()
+		{
+			return(wards.Count);
+		}
+
+		/// <summary>
+		/// On the server, counts the wards a player reaches
+		/// </summary>
+		/// <param name="session">The player's session</param>
+		/// <returns>How many, or -1 when the server hasn't worked them out yet</returns>
+		public static int ReachedCount(long session)
+		{
+			return(areas.TryGetValue(session, out WardArea area) ? area.Centers.Count : -1);
+		}
+
+		/// <summary>
 		/// Checks whether a point is in the area around any of the wards a player reaches
 		/// </summary>
 		/// <param name="session">The player's session</param>
