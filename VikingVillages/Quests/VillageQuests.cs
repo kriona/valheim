@@ -2019,7 +2019,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Brings a village's quest home now, for the kri_vv_quest command - on the server, which keeps its vikings
+		/// Brings a village's quest home now, for the kri_vv_quest command - on the server, which keeps its vikings, or
+		/// for an admin of a server, by asking it to (see QuestCommand.AskDue)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>What happened</returns>
@@ -2030,17 +2031,41 @@ namespace VikingVillages
 			{
 				return("The village isn't on a quest");
 			}
-			if (ZNet.instance == null || !ZNet.instance.IsServer())
+			if (ZNet.instance == null)
 			{
-				return("Only the server keeps the vikings out on quests - run this as the host");
+				return("Load a world first");
 			}
-			int count = VillageTravel.DueNow(record.Id);
-			if (village.IsOwner())
+			if (!ZNet.instance.IsServer())
+			{
+				if (!ZNet.instance.LocalPlayerIsAdminOrHost())
+				{
+					return("Only the server keeps the vikings out on quests - run this as the host or as an admin of the server");
+				}
+				QuestCommand.AskDue(village.Farm, record.Id);
+				return("Asked the server to bring the vikings on " + record.Kind + " home now");
+			}
+			return(MarkDue(village, record.Id, VillageTravel.DueNow(record.Id)));
+		}
+
+		/// <summary>
+		/// Notes a village's quest due back now once the server has made its vikings due, when this client runs the
+		/// village and it's still on that quest, and says how many are coming
+		/// </summary>
+		/// <param name="village">The village, or null when it isn't loaded here</param>
+		/// <param name="questId">The quest's ID</param>
+		/// <param name="count">How many of its vikings the server made due back</param>
+		/// <returns>What happened</returns>
+		internal static string MarkDue(Village village, string questId, int count)
+		{
+			QuestRecord record = ((village != null) ? Read(village) : null);
+			bool same = (record != null && record.Id == questId);
+			if (same && village.IsOwner())
 			{
 				record.Due = NetTime.Now();
 				Write(village, record);
 			}
-			return((count > 0) ? count + " vikings on " + record.Kind + " are due back now" : "None of the quest's vikings have left the village yet");
+			string kind = (same ? record.Kind.ToString() : "the quest");
+			return((count > 0) ? count + " vikings on " + kind + " are due back now" : "None of the quest's vikings have left the village yet");
 		}
 
 		/// <summary>

@@ -106,7 +106,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Answers a player's request on the server - starting a run of the village they're in, stopping the run, or
-		/// saying how it's going
+		/// saying how it's going - only for an admin of it (see CommandAdmin)
 		/// </summary>
 		/// <param name="sender">The player's session</param>
 		/// <param name="action">"start", "stop", or "" for how it's going</param>
@@ -120,6 +120,10 @@ namespace VikingVillages
 			if (!ZNet.instance.IsDedicated())
 			{
 				answer = "Only a dedicated server can run a village on its own - this world is hosted by a player, whose game runs what's around them";
+			}
+			else if (!CommandAdmin.IsAdmin(sender))
+			{
+				answer = CommandAdmin.NotAdmin;
 			}
 			else if (action == "start")
 			{

@@ -55,6 +55,67 @@ namespace VikingVillages
 		private static Waiting waiting;
 
 		/// <summary>
+		/// The RPCs an admin of a server asks it to bring a village's quest home now with, and it answers with
+		/// </summary>
+		private const string DueRpc = Plugin.PluginGuid + ".QuestDue";
+		private const string DueAnswerRpc = Plugin.PluginGuid + ".QuestDueAnswer";
+
+		/// <summary>
+		/// Registers the RPCs with a world's routed RPC - an admin's request to the server to bring a quest home, and the
+		/// server's answer
+		/// </summary>
+		public static void RegisterRpc()
+		{
+			ZRoutedRpc.instance.Register<Vector3, string>(DueRpc, OnDueAsked);
+			ZRoutedRpc.instance.Register<Vector3, string, int>(DueAnswerRpc, OnDueAnswered);
+		}
+
+		/// <summary>
+		/// Asks the server to bring a village's quest home now, for an admin of it (see VillageQuests.DueNow)
+		/// </summary>
+		/// <param name="farm">The middle of the village's farm, to find it by when the answer comes</param>
+		/// <param name="questId">The quest's ID</param>
+		public static void AskDue(Vector3 farm, string questId)
+		{
+			ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.instance.GetServerPeerID(), DueRpc, farm, questId);
+		}
+
+		/// <summary>
+		/// Makes a quest's vikings due back now on the server, for an admin of it who asked (see CommandAdmin), answering
+		/// with how many - or -1 for anyone else
+		/// </summary>
+		/// <param name="sender">The peer who asked</param>
+		/// <param name="farm">The middle of the village's farm</param>
+		/// <param name="questId">The quest's ID</param>
+		private static void OnDueAsked(long sender, Vector3 farm, string questId)
+		{
+			if (ZNet.instance == null || !ZNet.instance.IsServer())
+			{
+				return;
+			}
+			int count = (CommandAdmin.IsAdmin(sender) ? VillageTravel.DueNow(questId) : -1);
+			ZRoutedRpc.instance.InvokeRoutedRPC(sender, DueAnswerRpc, farm, questId, count);
+		}
+
+		/// <summary>
+		/// Notes the quest due back now once the server has made its vikings due (see VillageQuests.MarkDue), and shows
+		/// the answer in the console
+		/// </summary>
+		/// <param name="sender">The server's peer</param>
+		/// <param name="farm">The middle of the village's farm</param>
+		/// <param name="questId">The quest's ID</param>
+		/// <param name="count">How many vikings the server made due back, or -1 when it refused</param>
+		private static void OnDueAnswered(long sender, Vector3 farm, string questId, int count)
+		{
+			string answer = ((count < 0) ? CommandAdmin.NotAdmin : VillageQuests.MarkDue(Village.ForFarm(farm), questId, count));
+			if (Console.instance != null)
+			{
+				Console.instance.Print(answer);
+			}
+			Plugin.Log.LogInfo("The server answered " + Command + " " + DueWord + ": " + answer);
+		}
+
+		/// <summary>
 		/// Adds the command to the console
 		/// </summary>
 		public static void Register()

@@ -113,7 +113,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a village can be spawned where the player stands for a run, before the run starts - with
-		/// devcommands on, in single player or as the host, with no village near for the run to take up in its place,
+		/// devcommands on, in single player, as the host or as an admin of the server, with no village near for the run to take up in its place,
 		/// away from the world's start, with a farm location to spawn, and a name the village can go by, when one is given
 		/// </summary>
 		/// <param name="context">The console</param>
@@ -125,7 +125,7 @@ namespace VikingVillages
 		{
 			if (!context.IsCheatsEnabled())
 			{
-				return("Spawning a village needs devcommands, in single player or as the host");
+				return("Spawning a village needs devcommands, in single player, as the host or as an admin of the server");
 			}
 			if (village != null)
 			{

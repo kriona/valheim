@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using Kriona.Shared;
+using Kriona.Vikings;
 using UnityEngine;
 
 namespace VikingVillages
@@ -11,8 +13,10 @@ namespace VikingVillages
 	/// the bonfire's flames, under the farm's ground or fenced in a pen
 	/// </summary>
 	/// <remarks>
-	/// Only the server places locations, so it works in single player and for the host. The farm is added to the world's
-	/// plan of its locations too, when its zone has no location planned already, so it counts as one of the world's farms
+	/// Only the server places locations, so it works in single player and for the host, and an admin of a server asks the
+	/// server to place it where they stand, which it does as a ghost placement, the way it generates the zones around its
+	/// players. The farm is added to the world's plan of its locations too, when its zone has no location planned already,
+	/// so it counts as one of the world's farms
 	/// </remarks>
 	internal static class VillageSpawnCommand
 	{
@@ -107,7 +111,7 @@ namespace VikingVillages
 		/// </summary>
 		public static void Register()
 		{
-			new Terminal.ConsoleCommand(Command, "[name] - spawns a village where you stand, called the name given, moving you a little only if it's built on you (single player or host)", Run, isCheat: true);
+			new Terminal.ConsoleCommand(Command, "[name] - spawns a village where you stand, called the name given, moving you a little only if it's built on you (single player, host or admin)", Run, isCheat: true);
 		}
 
 		/// <summary>
@@ -258,8 +262,25 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Registers the RPCs with a world's routed RPC - an admin's request to the server to spawn a village, and the
+		/// server's answer
+		/// </summary>
+		public static void RegisterRpc()
+		{
+			ZRoutedRpc.instance.Register<Vector3, float, string>(SpawnRpc, OnSpawnAsked);
+			ZRoutedRpc.instance.Register<bool, string>(SpawnedRpc, OnSpawned);
+		}
+
+		/// <summary>
+		/// The RPCs an admin of a server asks it to spawn a village with, and it answers with
+		/// </summary>
+		private const string SpawnRpc = Plugin.PluginGuid + ".SpawnVillage";
+		private const string SpawnedRpc = Plugin.PluginGuid + ".VillageSpawned";
+
+		/// <summary>
 		/// Runs the command - spawning a farm picked at random, its village called the name given, when one is - the
-		/// rest of the command line, spaces and all
+		/// rest of the command line, spaces and all. The server spawns it at once, and an admin of a server asks the
+		/// server to
 		/// </summary>
 		/// <param name="args">The command line</param>
 		private static void Run(Terminal.ConsoleEventArgs args)
@@ -270,9 +291,15 @@ namespace VikingVillages
 				args.Context.AddString("Load a world first");
 				return;
 			}
-			if (!ZNet.instance.IsServer())
+			bool server = ZNet.instance.IsServer();
+			if (!server && !ZNet.instance.LocalPlayerIsAdminOrHost())
 			{
-				args.Context.AddString("Only the server can place a village - use it in single player or as the host");
+				args.Context.AddString("Only the server or an admin of it can place a village - use it in single player, as the host or as an admin");
+				return;
+			}
+			if (!server && !ServerCheck.Active)
+			{
+				args.Context.AddString("The server doesn't run " + Plugin.PluginName);
 				return;
 			}
 			string name = "";
@@ -285,29 +312,61 @@ namespace VikingVillages
 					return;
 				}
 			}
-			List<ZoneSystem.ZoneLocation> farms = FarmLocations();
-			if (farms.Count == 0)
+			if (FarmLocations().Count == 0)
 			{
 				args.Context.AddString("Found no farm location to spawn");
 				return;
 			}
-			ZoneSystem.ZoneLocation location = farms[Random.Range(0, farms.Count)];
 			Vector3 center = player.transform.position;
 			if (StartClearance.NearStart(center))
 			{
 				args.Context.AddString("Too close to the world's start location - move farther away to spawn a village");
 				return;
 			}
+			// The ground is found where the player stands, since a dedicated server has none loaded there
 			center.y = ZoneSystem.instance.GetGroundHeight(center);
-			Quaternion rotation = Quaternion.Euler(0f, Random.Range(0, 16) * 22.5f, 0f);
-			watch = new Watch { Farm = center, Until = Time.time + WatchMax, Name = name };
-			ZoneSystem.instance.SpawnLocation(location, Random.Range(0, 99999), center, rotation, ZoneSystem.SpawnMode.Full, new List<GameObject>(), false);
+			float yaw = Random.Range(0, 16) * 22.5f;
+			watch = new Watch { Farm = center, Until = Time.time + WatchMax };
+			if (!server)
+			{
+				ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.instance.GetServerPeerID(), SpawnRpc, center, yaw, name);
+				args.Context.AddString("Asked the server to spawn a village at " + center.ToString("F0") + ((name.Length > 0) ? ", called " + name : ""));
+				return;
+			}
+			args.Context.AddString(Spawn(center, yaw, name, false, out bool named) + ", and you're moved a little if it's built on you");
+			watch.Name = (named ? "" : name);
+		}
+
+		/// <summary>
+		/// Spawns a farm picked at random on the server, naming its village before it's ever loaded when it's given a
+		/// name and its generator is the server's, and adds it to the world's plan of its locations when its zone has
+		/// none planned already
+		/// </summary>
+		/// <param name="center">Where the farm's middle goes, on the ground</param>
+		/// <param name="yaw">Which way it faces, in degrees</param>
+		/// <param name="name">What its village is called, or ""</param>
+		/// <param name="ghost">Whether it's placed as a ghost, saving its pieces without showing them - for a spot the
+		/// server may not have loaded, as it does for the zones around the players</param>
+		/// <param name="named">Set to whether its village was given the name</param>
+		/// <returns>What was spawned and where, for the console</returns>
+		private static string Spawn(Vector3 center, float yaw, string name, bool ghost, out bool named)
+		{
+			List<ZoneSystem.ZoneLocation> farms = FarmLocations();
+			ZoneSystem.ZoneLocation location = farms[Random.Range(0, farms.Count)];
+			Quaternion rotation = Quaternion.Euler(0f, yaw, 0f);
+			List<GameObject> ghosts = new List<GameObject>();
+			ZoneSystem.instance.SpawnLocation(location, Random.Range(0, 99999), center, rotation, (ghost ? ZoneSystem.SpawnMode.Ghost : ZoneSystem.SpawnMode.Full), ghosts, false);
+			// A ghost placement's objects go once their ZDOs are saved, the way the game's own ghost zones do
+			foreach (GameObject placed in ghosts)
+			{
+				Object.Destroy(placed);
+			}
 			// Named before it's ever loaded, so it never takes the name it would otherwise be given
 			ZDO generator = ((name.Length > 0) ? VillageRespawn.FindGenerator(center) : null);
-			if (generator != null && generator.IsOwner())
+			named = (generator != null && generator.IsOwner());
+			if (named)
 			{
 				GiveName(generator, center, name);
-				watch.Name = "";
 			}
 			Vector2s zone = ZoneSystem.GetZone(center);
 			bool planned = !ZoneSystem.instance.m_locationInstances.ContainsKey(zone);
@@ -316,8 +375,82 @@ namespace VikingVillages
 				ZoneSystem.instance.RegisterLocation(location, center, true);
 			}
 			string where = center.ToString("F0");
-			args.Context.AddString("Spawned " + Name(location) + " at " + where + ((name.Length > 0) ? ", called " + name : "") + (planned ? "" : ", not added to the world's plan since its zone already has a location") + " - its village is set up over the next few seconds, and you're moved a little if it's built on you");
 			Plugin.Log.LogInfo("Spawned the farm " + Name(location) + " at " + where + " with " + Command + (planned ? ", adding it to the world's plan" : ", leaving it out of the world's plan, whose zone already has a location"));
+			return("Spawned " + Name(location) + " at " + where + ((name.Length > 0) ? ", called " + name : "") + (planned ? "" : ", not added to the world's plan since its zone already has a location") + " - its village is set up over the next few seconds");
+		}
+
+		/// <summary>
+		/// Spawns a village on the server for an admin who asked for one with the command, answering them with what was
+		/// spawned or why it wasn't
+		/// </summary>
+		/// <param name="sender">The admin's peer</param>
+		/// <param name="center">Where the farm's middle goes, on the ground where they stand</param>
+		/// <param name="yaw">Which way it faces, in degrees</param>
+		/// <param name="name">What its village is called, or ""</param>
+		private static void OnSpawnAsked(long sender, Vector3 center, float yaw, string name)
+		{
+			if (ZNet.instance == null || !ZNet.instance.IsServer() || ZoneSystem.instance == null)
+			{
+				return;
+			}
+			string trouble = SpawnAskedTrouble(sender, center, name);
+			if (trouble != null)
+			{
+				Plugin.Log.LogInfo("Refused to spawn a village at " + center.ToString("F0") + " for peer " + sender + ": " + trouble);
+				ZRoutedRpc.instance.InvokeRoutedRPC(sender, SpawnedRpc, false, trouble);
+				return;
+			}
+			string answer = Spawn(center, yaw, name, true, out bool _);
+			ZRoutedRpc.instance.InvokeRoutedRPC(sender, SpawnedRpc, true, answer + ", and you're moved a little if it's built on you");
+		}
+
+		/// <summary>
+		/// Checks whether the server spawns a village a peer asked for - only for an admin of it, while the mod is on,
+		/// away from the world's start, with a farm location to spawn and a name the village can go by
+		/// </summary>
+		/// <param name="sender">The peer who asked</param>
+		/// <param name="center">Where the farm's middle would go</param>
+		/// <param name="name">What its village would be called, or ""</param>
+		/// <returns>Why it doesn't, or null when it does</returns>
+		private static string SpawnAskedTrouble(long sender, Vector3 center, string name)
+		{
+			if (!CommandAdmin.IsAdmin(sender))
+			{
+				return("Only an admin of the server can place a village");
+			}
+			if (!ModSwitch.IsOn)
+			{
+				return(Plugin.PluginName + " is turned off on the server");
+			}
+			if (StartClearance.NearStart(center))
+			{
+				return("Too close to the world's start location - move farther away to spawn a village");
+			}
+			if (FarmLocations().Count == 0)
+			{
+				return("Found no farm location to spawn");
+			}
+			return((name.Length > 0) ? VillageNames.NameTrouble(name, out string _) : null);
+		}
+
+		/// <summary>
+		/// Shows the server's answer to the admin who asked it to spawn a village, and stops watching for the village when
+		/// it wasn't spawned
+		/// </summary>
+		/// <param name="sender">The server's peer</param>
+		/// <param name="spawned">Whether it was spawned</param>
+		/// <param name="answer">What was spawned and where, or why it wasn't</param>
+		private static void OnSpawned(long sender, bool spawned, string answer)
+		{
+			if (!spawned)
+			{
+				watch = null;
+			}
+			if (Console.instance != null)
+			{
+				Console.instance.Print(answer);
+			}
+			Plugin.Log.LogInfo("The server answered " + Command + ": " + answer);
 		}
 
 		/// <summary>
