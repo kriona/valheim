@@ -1780,8 +1780,47 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a collider belongs to something taken away this frame, like a prop bed swapped for a real one
+		/// or a rock cleared off the farm, which a house is furnished right after - ZNetScene.Destroy lets go of its ZDO
+		/// at once, but the game object, colliders and all, stays until the frame ends, so the physics still finds it
+		/// </summary>
+		/// <param name="collider">The collider</param>
+		/// <returns>True when it does</returns>
+		private static bool Gone(Collider collider)
+		{
+			ZNetView view = collider.GetComponentInParent<ZNetView>();
+			return(view != null && !view.IsValid());
+		}
+
+		/// <summary>
+		/// Sweeps a box along a direction to the nearest thing it meets, the way Physics.BoxCast does, past anything
+		/// taken away this frame (see Gone)
+		/// </summary>
+		/// <param name="center">The box's middle</param>
+		/// <param name="half">Half the box's size</param>
+		/// <param name="direction">Which way it's swept</param>
+		/// <param name="rotation">Which way the box faces</param>
+		/// <param name="distance">How far it's swept, in meters</param>
+		/// <param name="nearest">The nearest thing it meets</param>
+		/// <returns>False when it meets nothing</returns>
+		private static bool BoxCastStanding(Vector3 center, Vector3 half, Vector3 direction, Quaternion rotation, float distance, out RaycastHit nearest)
+		{
+			nearest = new RaycastHit();
+			bool found = false;
+			foreach (RaycastHit hit in Physics.BoxCastAll(center, half, direction, rotation, distance, solidMask, QueryTriggerInteraction.Ignore))
+			{
+				if ((!found || hit.distance < nearest.distance) && !Gone(hit.collider))
+				{
+					nearest = hit;
+					found = true;
+				}
+			}
+			return(found);
+		}
+
+		/// <summary>
 		/// Finds the floor under a point inside a house - the highest floor piece or ground below it, past anything
-		/// standing on the floor, like a table
+		/// standing on the floor, like a table, and anything taken away this frame (see Gone)
 		/// </summary>
 		/// <param name="point">The point</param>
 		/// <param name="floor">Where the floor is</param>
@@ -1791,24 +1830,26 @@ namespace VikingVillages
 			floor = point;
 			Vector3 from = new Vector3(point.x, point.y + FloorSearchUp, point.z);
 			RaycastHit[] hits = Physics.RaycastAll(from, Vector3.down, FloorSearchUp + FloorSearchDown, solidMask, QueryTriggerInteraction.Ignore);
-			if (hits.Length == 0)
-			{
-				return(false);
-			}
 			System.Array.Sort(hits, (RaycastHit a, RaycastHit b) => a.distance.CompareTo(b.distance));
 			int terrain = LayerMask.NameToLayer("terrain");
+			bool found = false;
 			foreach (RaycastHit hit in hits)
 			{
+				if (Gone(hit.collider))
+				{
+					continue;
+				}
+				// With no floor piece or ground, the lowest thing hit is the floor
+				found = true;
+				floor = hit.point;
 				WearNTear piece = hit.collider.GetComponentInParent<WearNTear>();
 				bool floorPiece = (piece != null && Utils.GetPrefabName(piece.gameObject).IndexOf("floor", System.StringComparison.OrdinalIgnoreCase) >= 0);
 				if ((floorPiece || hit.collider.gameObject.layer == terrain) && hit.normal.y > 0.9f)
 				{
-					floor = hit.point;
 					return(true);
 				}
 			}
-			floor = hits[hits.Length - 1].point;
-			return(true);
+			return(found);
 		}
 
 		/// <summary>
@@ -2055,6 +2096,10 @@ namespace VikingVillages
 			{
 				foreach (Collider collider in Physics.OverlapSphere(House.Center, House.HalfSize + 2f, solidMask, QueryTriggerInteraction.Collide))
 				{
+					if (Gone(collider))
+					{
+						continue;
+					}
 					Door door = collider.GetComponentInParent<Door>();
 					if (door != null && !doors.Contains(door.transform.position))
 					{
@@ -2080,6 +2125,10 @@ namespace VikingVillages
 				HashSet<Component> seen = new HashSet<Component>();
 				foreach (Collider collider in Physics.OverlapSphere(House.Center, House.HalfSize + 2f, solidMask, QueryTriggerInteraction.Ignore))
 				{
+					if (Gone(collider))
+					{
+						continue;
+					}
 					Bed bed = collider.GetComponentInParent<Bed>();
 					if (bed != null && seen.Add(bed))
 					{
@@ -2189,7 +2238,8 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Finds the nearest thing a level ray hits that's part of the house rather than standing in it (see
-			/// IsFurnishing), so the way a chest or workbench faces doesn't count toward which way the walls run
+			/// IsFurnishing), so the way a chest or workbench faces doesn't count toward which way the walls run, and isn't
+			/// gone already (see Gone)
 			/// </summary>
 			/// <param name="from">Where the ray starts</param>
 			/// <param name="direction">Which way it goes</param>
@@ -2202,7 +2252,7 @@ namespace VikingVillages
 				bool found = false;
 				foreach (RaycastHit hit in Physics.RaycastAll(from, direction, reach, solidMask, QueryTriggerInteraction.Ignore))
 				{
-					if ((!found || hit.distance < wall.distance) && !Furnishing(hit.collider))
+					if ((!found || hit.distance < wall.distance) && !Furnishing(hit.collider) && !Gone(hit.collider))
 					{
 						wall = hit;
 						found = true;
@@ -2221,12 +2271,13 @@ namespace VikingVillages
 			private float WallDistance(Vector3 from, Vector3 direction, float reach)
 			{
 				// A post or something else narrow in the way isn't the wall, nor is a chest, bed or station standing against
-				// it, so the grid reaches past them to the wall behind - what stands in the house is marked on its cells
+				// it, so the grid reaches past them to the wall behind - what stands in the house is marked on its cells. Nor
+				// is something taken away this frame, like a rock cleared off the farm (see Gone)
 				Vector3 across = Vector3.Cross(Vector3.up, direction);
 				float found = float.MaxValue;
 				foreach (RaycastHit wall in Physics.RaycastAll(from, direction, reach, solidMask, QueryTriggerInteraction.Ignore))
 				{
-					if (wall.distance >= found)
+					if (wall.distance >= found || Gone(wall.collider))
 					{
 						continue;
 					}
@@ -2263,7 +2314,8 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Marks each cell blocked where there's no floor or something stands, kept clear around a door or in the lane
+			/// Marks each cell blocked where there's no floor or something stands - not counting what was taken away this
+			/// frame, like a prop bed swapped for a real one (see Gone) - kept clear around a door or in the lane
 			/// straight in from it (see InDoorLane), or free, notes where the way in from each door starts - its lane, or
 			/// the cells within DoorEntry of it when its lane has no room to stand on (see FloorGrid.EnterByDoor) - and
 			/// notes the cells of the beds and chests already standing that can be walked up to, and of every bed and chest
@@ -2294,7 +2346,7 @@ namespace VikingVillages
 							grid.Floorless[column, row] = true;
 							continue;
 						}
-						Collider[] standing = Physics.OverlapBox(checkCenter, halfCell, facing, solidMask, QueryTriggerInteraction.Ignore);
+						Collider[] standing = System.Array.FindAll(Physics.OverlapBox(checkCenter, halfCell, facing, solidMask, QueryTriggerInteraction.Ignore), (Collider collider) => !Gone(collider));
 						if (standing.Length > 0)
 						{
 							grid.Cells[column, row] = FloorGrid.Blocked;
@@ -2854,7 +2906,7 @@ namespace VikingVillages
 				Placement placement = Placed[index];
 				Vector3 back = placement.Rotation * Vector3.back;
 				PieceBox(size, placement.Position, placement.Rotation, out Vector3 center, out Vector3 half);
-				if (!Physics.BoxCast(center, half, back, out RaycastHit hit, placement.Rotation, MaxPushBack, solidMask, QueryTriggerInteraction.Ignore) || hit.distance <= FitSlack)
+				if (!BoxCastStanding(center, half, back, placement.Rotation, MaxPushBack, out RaycastHit hit) || hit.distance <= FitSlack)
 				{
 					return;
 				}
@@ -2911,7 +2963,7 @@ namespace VikingVillages
 				most = Mathf.Min(most, Mathf.Abs(toPoint));
 				PieceBox(size, placement.Position, placement.Rotation, out Vector3 center, out Vector3 half);
 				float slide = most;
-				if (Physics.BoxCast(center, half, direction, out RaycastHit hit, placement.Rotation, most + FitSlack, solidMask, QueryTriggerInteraction.Ignore))
+				if (BoxCastStanding(center, half, direction, placement.Rotation, most + FitSlack, out RaycastHit hit))
 				{
 					slide = Mathf.Min(most, hit.distance - FitSlack);
 				}
@@ -3096,7 +3148,7 @@ namespace VikingVillages
 				missTried++;
 				Vector3 position = Origin(size, rotation, taken);
 				PieceBox(size, position, rotation, out Vector3 boxCenter, out Vector3 half);
-				if (Physics.CheckBox(boxCenter, half, rotation, pieceMask, QueryTriggerInteraction.Ignore))
+				if (System.Array.Exists(Physics.OverlapBox(boxCenter, half, rotation, pieceMask, QueryTriggerInteraction.Ignore), (Collider collider) => !Gone(collider)))
 				{
 					missBlocked++;
 					return(false);
