@@ -31,8 +31,9 @@ namespace Kriona.Vikings
 				enemyWasAttacking = false;
 				return;
 			}
-			// Guarding against a deathsquito's dive, it holds the shield up until the sting is spent (see Guard)
-			if (guarding)
+			// Guarding against a deathsquito's dive, it holds the shield up until the sting is spent (see Guard), and
+			// holding off a tough monster, for as long as it's told to (see HoldShield)
+			if (guarding || ShieldHeld())
 			{
 				humanoid.m_blocking = true;
 				return;
@@ -113,6 +114,135 @@ namespace Kriona.Vikings
 			humanoid.m_blocking = false;
 			blockAt = -1f;
 			blockUntil = -1f;
+		}
+
+		/// <summary>
+		/// Until when the viking holds its shield up as it's told to (see HoldShield), in Time.time seconds
+		/// </summary>
+		private float shieldHeldUntil = -1f;
+
+		/// <summary>
+		/// Has the viking hold its shield up for a while, rather than raising it by chance against the attacks it sees
+		/// coming (see UpdateBlock) - told again each update for as long as it should, so it lowers it soon after it's no
+		/// longer told to - or lower it now
+		/// </summary>
+		/// <param name="seconds">How long to hold it up, or 0 to lower it now</param>
+		public void HoldShield(float seconds)
+		{
+			if (seconds > 0f)
+			{
+				shieldHeldUntil = Time.time + seconds;
+				return;
+			}
+			if (shieldHeldUntil >= 0f)
+			{
+				shieldHeldUntil = -1f;
+				StopBlocking();
+			}
+		}
+
+		/// <summary>
+		/// Checks whether the viking is holding its shield up as it's told to (see HoldShield)
+		/// </summary>
+		/// <returns>True while it is</returns>
+		private bool ShieldHeld()
+		{
+			if (shieldHeldUntil < 0f)
+			{
+				return(false);
+			}
+			if (Time.time < shieldHeldUntil)
+			{
+				return(true);
+			}
+			shieldHeldUntil = -1f;
+			StopBlocking();
+			return(false);
+		}
+
+		/// <summary>
+		/// How many blocked hits of a monster's a viking has to be able to take to stand in close behind its shield, and
+		/// the share of the game's stagger line the part of a hit that gets past its block has to stay under, so two hits
+		/// close together don't stagger it
+		/// </summary>
+		internal const float BlockHitsMin = 4f;
+		internal const float BlockStaggerShare = 0.5f;
+
+		/// <summary>
+		/// Weighs up whether the viking can take a monster's hardest hits on its shield (see BlockFails) - with a shield
+		/// that works and a one-handed weapon it fights with to go beside it, its block power by its Blocking skill the
+		/// way the game works it out (see ItemDrop.ItemData.GetBlockPower), its health now, its armor, its stagger line
+		/// and its weight
+		/// </summary>
+		/// <param name="monster">The monster</param>
+		/// <param name="flingSpeed">How fast a blocked hit may throw the viking at most, in meters a second</param>
+		/// <param name="blocker">The shield it would block with, or null when it has none that works</param>
+		/// <param name="hits">How many blocked hits it could take, or 0 when it can't block them</param>
+		/// <returns>Why it can't, or null when it can</returns>
+		public string WhyCantBlock(Character monster, float flingSpeed, out ItemDrop.ItemData blocker, out float hits)
+		{
+			blocker = null;
+			hits = 0f;
+			if (!ShieldWorks())
+			{
+				return("it has no shield");
+			}
+			if (BestMelee(ItemDrop.ItemData.ItemType.OneHandedWeapon, monster) == null)
+			{
+				return("it has no one-handed weapon to go beside its shield");
+			}
+			blocker = shield;
+			float power = shield.GetBlockPower(humanoid.GetSkillFactor(Skills.SkillType.Blocking));
+			float staggerLine = ((humanoid.m_staggerDamageFactor > 0f) ? humanoid.GetMaxHealth() * humanoid.m_staggerDamageFactor : float.MaxValue);
+			float mass = ((humanoid.m_body != null) ? humanoid.m_body.mass : 0f);
+			return(BlockFails(MonsterThreat.Hit(monster), MonsterThreat.HardestPush(monster), power, humanoid.GetHealth(), BodyArmor(), staggerLine, humanoid.GetEquipmentMovementModifier(), mass, flingSpeed, out hits));
+		}
+
+		/// <summary>
+		/// Works out whether a viking can take a hit on its shield, the way the game's block goes (see
+		/// Humanoid.BlockAttack) - the block power stops the hit the way armor does, and what gets past it would stagger
+		/// the viking, breaking the block, unless it stays under BlockStaggerShare of its stagger line. The push is cut to
+		/// the share of the block power the hit took, and must throw it no faster than flingSpeed, and what gets past
+		/// the block, through its armor, has to take BlockHitsMin hits or more to bring it down. A viking uses no stamina,
+		/// so that never runs out
+		/// </summary>
+		/// <param name="hit">The monster's hardest hit, before armor</param>
+		/// <param name="push">Its hardest push's force (see MonsterThreat.HardestPush)</param>
+		/// <param name="blockPower">The viking's block power with its shield and skill</param>
+		/// <param name="health">The viking's health</param>
+		/// <param name="bodyArmor">The viking's armor</param>
+		/// <param name="staggerLine">How much damage staggers the viking, or float.MaxValue when nothing does</param>
+		/// <param name="movementModifier">What the viking's gear does to its speed</param>
+		/// <param name="mass">The viking's body's mass</param>
+		/// <param name="flingSpeed">How fast a blocked hit may throw the viking at most, in meters a second</param>
+		/// <param name="hits">How many blocked hits the viking could take, or 0 when it can't block them</param>
+		/// <returns>Why it can't block the hit, or null when it can</returns>
+		internal static string BlockFails(float hit, float push, float blockPower, float health, float bodyArmor, float staggerLine, float movementModifier, float mass, float flingSpeed, out float hits)
+		{
+			hits = 0f;
+			if (blockPower <= 0f)
+			{
+				return("its shield blocks nothing");
+			}
+			float through = HitData.DamageTypes.ApplyArmor(hit, blockPower);
+			if (through >= staggerLine * BlockStaggerShare)
+			{
+				return("the " + through.ToString("F0") + " of a " + hit.ToString("F0") + " hit past its block of " + blockPower.ToString("F0") + " would stagger it");
+			}
+			float share = Mathf.Clamp01((hit - through) / blockPower);
+			float thrown = MonsterThreat.PushSpeed(push * share, movementModifier, mass);
+			if (thrown > flingSpeed)
+			{
+				return("a blocked hit would still throw it at " + thrown.ToString("F0") + " m/s");
+			}
+			float taken = Mathf.Max(1f, HitData.DamageTypes.ApplyArmor(through, bodyArmor));
+			float survives = health / taken;
+			if (survives < BlockHitsMin)
+			{
+				return("the " + taken.ToString("F0") + " a blocked hit takes would bring it down in " + Mathf.CeilToInt(survives) + ((Mathf.CeilToInt(survives) == 1) ? " hit" : " hits"));
+			}
+			hits = survives;
+			return(null);
 		}
 
 		/// <summary>

@@ -80,6 +80,14 @@ namespace Kriona.Vikings
 		bool WantsBow(Character enemy);
 
 		/// <summary>
+		/// Checks whether the viking is holding an enemy off behind its shield, so it fights it with a one-handed weapon
+		/// beside its shield
+		/// </summary>
+		/// <param name="enemy">The enemy</param>
+		/// <returns>True while it is</returns>
+		bool HoldsOff(Character enemy);
+
+		/// <summary>
 		/// Gets what the viking is doing, for its debug summary
 		/// </summary>
 		/// <returns>Its job, or "" when it has none</returns>

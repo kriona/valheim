@@ -94,8 +94,9 @@ namespace Kriona.Vikings
 		/// while it still works, or else the one that deals the most damage, and an NPC viking its knife. A PC viking
 		/// with both a melee weapon and a bow or crossbow with ammo picks between them for the fight in front of it (see ChooseForFight), and the bow or
 		/// crossbow while it aims at a bird or at prey from afar (see VillageLife.AimingBow). Against a deathsquito diving
-		/// at it, it picks a one-handed weapon to go beside its shield, or a two-handed one (see DiveWeapon), and sparring
-		/// with a training dummy, the melee weapon it would fight it with (see SparringWeapon)
+		/// at it, it picks a one-handed weapon to go beside its shield, or a two-handed one (see DiveWeapon), sparring
+		/// with a training dummy, the melee weapon it would fight it with (see SparringWeapon), and holding a tough
+		/// monster off behind its shield, a one-handed weapon to go beside it (see VillageLife.HoldsOff)
 		/// </summary>
 		/// <returns>The weapon, or null for fists</returns>
 		private ItemDrop.ItemData ChooseWeapon()
@@ -136,6 +137,15 @@ namespace Kriona.Vikings
 			}
 			// Each weapon is weighed against the enemy in front of it, through its resistances
 			Character target = ((ai != null) ? ai.GetTargetCreature() : null);
+			// Holding a tough monster off behind its shield, it fights with a one-handed weapon beside it
+			if (target != null && life != null && life.HoldsOff(target) && ShieldWorks())
+			{
+				ItemDrop.ItemData oneHanded = BestMelee(ItemDrop.ItemData.ItemType.OneHandedWeapon, target);
+				if (oneHanded != null)
+				{
+					return(oneHanded);
+				}
+			}
 			HitData.DamageModifiers? resistances = Resistances(target);
 			ItemDrop.ItemData melee = BestWeapon(true, resistances);
 			ItemDrop.ItemData ranged = BestRanged(resistances);
@@ -747,6 +757,18 @@ namespace Kriona.Vikings
 		private static float MeleeReach(Attack attack)
 		{
 			return(Mathf.Max(MeleeReachMin, attack.m_attackRange * MeleeReachShare));
+		}
+
+		/// <summary>
+		/// Works out how near an enemy has to be, past its own radius, for the viking's swing with what it holds to reach
+		/// it (see MeleeReach) - MeleeReachMin with its fists or a weapon that shoots
+		/// </summary>
+		/// <returns>The reach, in meters</returns>
+		public float SwingReach()
+		{
+			ItemDrop.ItemData weapon = CurrentWeapon();
+			Attack attack = ((weapon != null && !IsRanged(weapon)) ? weapon.m_shared.m_attack : null);
+			return((attack != null) ? MeleeReach(attack) : MeleeReachMin);
 		}
 
 		/// <summary>

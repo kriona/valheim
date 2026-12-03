@@ -233,11 +233,13 @@ A monster is tough when it would take more of a Viking's swings to bring it down
 - Gathering against one that shoots or throws, they all keep at least 20 meters from it, facing it without shooting
 - They shout for help
 
-A monster that shoots or throws, or runs more than 5% faster than the Viking, isn't lured: with too few near enough to come, they take cover in their house instead, shouting for help and fighting back only when caught - and so do they against any tough monster that takes more Vikings than the village has loaded.
+A monster that shoots or throws, or runs more than 5% faster than the Viking - a flyer at its fast flight - isn't lured: with too few near enough to come, they take cover in their house instead, shouting for help and fighting back only when caught - and so do they against any tough monster that takes more Vikings than the village has loaded.
 
 Once enough have gathered, they all charge, and keep on while they're no more than one short, unless they're badly hurt. With neither enough fellows nor an archer, against one they could lure, they fight it anyway.
 
-A monster whose hardest hit throws a Viking faster than 24 meters a second - its attack's push times 2.5 over their body's mass, less for gear that slows them, as the game pushes you - is never charged or fought hand to hand, tough or not. Archers shoot it from 8 meters beyond its reach, the Viking it's after keeping that far off too, and with no archer, or when it can't be lured, they take cover from it. They give it up as soon as it's past the village's edge.
+A monster whose hardest hit throws a Viking faster than 24 meters a second - its attack's push times 2.5 over their body's mass, less for gear that slows them, as the game pushes you - is never charged, or fought hand to hand by a Viking who can't block it, tough or not. Archers shoot it from 8 meters beyond its reach, the Viking it's after keeping that far off too, and with no archer, or when it can't be lured, they take cover from it. They give it up as soon as it's past the village's edge.
+
+A Viking with a shield and a one-handed weapon can block a monster when its hardest hit, against their shield's block power with their Blocking skill (power plus half again at full skill), lets through less than half their stagger line, a blocked hit - its push cut by the share of block power the hit took - throws them at 24 meters a second or less, and what gets through, past their armor, takes 4 hits or more to bring them down. Short of enough to charge - or always against one that throws them far - the one within call who can take the most blocked hits holds a tough monster off: they walk in to their weapon's reach, hold their shield up, and swing only when it's staggered or within 0.8 seconds after its attack ends, while the rest keep 8 meters beyond its reach and shoot. Never a flyer.
 
 #### Hanging Back
 

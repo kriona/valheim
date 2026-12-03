@@ -492,5 +492,56 @@ namespace Kriona.Vikings.Tests
 			Assert.Equal(0.5f, VikingCore.ParryChance(100f), 4);
 			Assert.Equal(0.5f, VikingCore.ParryChance(150f), 4);
 		}
+
+		/// <summary>
+		/// Checks that a viking blocks a hit well under its block power - a 60 hit against 100 lets 9 through, well under
+		/// half of a stagger line of 44, takes half the push, throwing it at under 13 m/s, and costs it a single point of
+		/// health through 31 armor, so it could take 110 of them
+		/// </summary>
+		[Fact]
+		public void BlocksAHitWellUnderItsBlockPower()
+		{
+			Assert.Null(VikingCore.BlockFails(60f, 100f, 100f, 110f, 31f, 44f, 0f, 10f, 24f, out float hits));
+			Assert.Equal(110f, hits, 3);
+		}
+
+		/// <summary>
+		/// Checks that a block fails when what gets past it would stagger the viking - a stone golem's 110 against a silver
+		/// shield's 62 lets 48 through, over half of a stagger line of 44
+		/// </summary>
+		[Fact]
+		public void FailsWhenWhatGetsPastWouldStagger()
+		{
+			string why = VikingCore.BlockFails(110f, 130f, 62.4f, 110f, 31f, 44f, 0f, 10f, 24f, out float hits);
+			Assert.NotNull(why);
+			Assert.Contains("stagger", why);
+			Assert.Equal(0f, hits);
+		}
+
+		/// <summary>
+		/// Checks that a block fails when the push left after it would still throw the viking too fast - a 40 hit against
+		/// a block of 40 takes three quarters of a 300 push, throwing it at 56 m/s
+		/// </summary>
+		[Fact]
+		public void FailsWhenABlockedHitStillThrowsIt()
+		{
+			string why = VikingCore.BlockFails(40f, 300f, 40f, 100f, 0f, 1000f, 0f, 10f, 24f, out float hits);
+			Assert.NotNull(why);
+			Assert.Contains("throw", why);
+			Assert.Equal(0f, hits);
+		}
+
+		/// <summary>
+		/// Checks that a block fails when what gets past it would bring the viking down in fewer than BlockHitsMin hits,
+		/// and with a shield that blocks nothing
+		/// </summary>
+		[Fact]
+		public void FailsWithTooLittleHealthOrNoBlock()
+		{
+			// 100 against a block of 60 lets 42 through, against 30 health
+			Assert.Contains("bring it down", VikingCore.BlockFails(100f, 0f, 60f, 30f, 0f, float.MaxValue, 0f, 10f, 24f, out float _));
+			Assert.NotNull(VikingCore.BlockFails(10f, 0f, 0f, 100f, 0f, float.MaxValue, 0f, 10f, 24f, out float _));
+			Assert.Null(VikingCore.BlockFails(100f, 0f, 60f, 200f, 0f, float.MaxValue, 0f, 10f, 24f, out float _));
+		}
 	}
 }
