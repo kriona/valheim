@@ -11,7 +11,7 @@ It picks the first of these that it can go on:
 1. Hunting or foraging, taking turns, when the chests hold less than one food for each Viking - ahead of the goal, so the wounded have something to heal on
 2. The next step of the village's goal, when that step is a quest - ore for bronze or iron, tin for a new butcher knife from the Mountains on, core wood, an antler from Eikthyr, with Zombie Apocalypse ectoplasm for lining a weapon with silver, and so on
 3. Hunting or foraging, taking turns, when the chests hold fewer than three foods for each Viking - leaving out the food in chests out of reach (see [JOBS.md](JOBS.md#get-food)) - and no food's been found around the village for half a day - no food or honey picked, and no prey gone for that drops meat or food, so hunting greylings for resin or picking flint doesn't count - or as soon as it runs low when the village can't be left. Once a hunt or forage has set out and the food is still short, the next turn goes to trading for food at another village (see [Trading for Food](#trading-for-food)), when the village can pay for some and can be left
-4. Chopping trees whenever its chests hold less than its goal of 50 wood - a full stack, as it starts with - for as much as it's short of
+4. Chopping trees whenever its chests hold less than its goal of 50 wood - a full stack, as it starts with - for as much as it's short of. Stranded with no axe in its chests or on its Vikings and less wood in its chests than a stone axe takes (5), it goes foraging instead, which brings home the wood and stone for one (see [Foraging](#foraging)) - unless it's a Meadows village with wood lying within 60 meters past its edge, whose Vikings stock the chests with it (see [Stock the Chests With Wood](JOBS.md#stock-the-chests-with-wood) in JOBS.md)
 5. Mining stone when it's out of stone - fewer than 10 in its chests and none lying loose within 60 meters of it, the way its Vikings gather stone - or as soon as it runs low when the village can't be left
 6. Getting resin for its torches when they need it - lights to fuel and none in its chests (see [Lighting](LOGIC.md#lighting) in LOGIC.md) - chopping trees when it's short of its wood goal too, since the trees bring resin home with the wood, and otherwise hunting greylings in the Meadows, or greydwarfs from the Black Forest on, for 20 resin. A village that can't hunt greydwarfs hunts greylings
 7. Barrel hoops for its barrels, from the Black Forest on, when barrels are destroyed and the chests and Vikings hold fewer hoops than it takes to build them all back - one each (see [Barrels](LOGIC.md#barrels) in LOGIC.md). When the coins and treasure pay for a purchase, it buys from Haldor as many as it's short of that they pay for, 3 hoops a purchase. When they don't, it goes for coins instead (see [Going for Coins](#going-for-coins)) until they pay for the hoops
@@ -178,7 +178,7 @@ What the trinkets their Vikings wear take (see [Trinkets and Adrenaline](LOGIC.m
 
 ### Foraging
 
-Foraging goes after what the village wants, in the biome it grows in, and picks only that. Foraging for food, it goes to the hardest biome no harder than the village's where food grows, and picks what grows wild there - in the Black Forest, thistle as often as blueberries - with what grows along with it: a dandelion for every plant picked in the Meadows, and carrot seeds now and then in the Black Forest, one in a full day. Each forager picks 4-12 plants - as many as they're home before night for, or 12 when gone overnight - 1-2 of its fruit each, or a patch of 15-18 cloudberries, which grow so thickly across the Plains, each plant raising their farming skill as picking one raises yours. The numbers are for one forager picking 12 plants, a full day's foraging.
+Foraging goes after what the village wants, in the biome it grows in, and picks only that. Foraging for food, it goes to the hardest biome no harder than the village's where food grows, and picks what grows wild there - in the Black Forest, thistle as often as blueberries - with what grows along with it: a dandelion for every plant picked in the Meadows, and carrot seeds now and then in the Black Forest, one in a full day. Each forager picks 4-12 plants - as many as they're home before night for, or 12 when gone overnight - 1-2 of its fruit each, or a patch of 15-18 cloudberries, which grow so thickly across the Plains, each plant raising their farming skill as picking one raises yours. Whatever they forage for, each forager also picks up 5 wood and 4 stone on the way - what a stone axe takes, so a village left with no axe and no wood can make one again. The numbers are for one forager picking 12 plants, a full day's foraging.
 
 For food:
 
@@ -196,6 +196,11 @@ For food:
 For what the village wants - raspberries, mushrooms or dandelions in the Meadows, blueberries or thistle in the Black Forest, cloudberries in the Plains - picking only that:
 
 - What they went for - 18, or 198 cloudberries
+
+Whatever they forage for:
+
+- Wood - 5
+- Stone - 4
 
 Yellow mushrooms don't grow in the open - a village gets them raiding [burial chambers](#burial-chambers) or [sunken crypts](#sunken-crypts).
 

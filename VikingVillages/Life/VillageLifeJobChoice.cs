@@ -514,6 +514,22 @@ namespace VikingVillages
 			{
 				return(chest);
 			}
+			// A village with no axe makes one ahead of the work that would burn its wood. Stranded with too little wood
+			// to make one, a village in the Meadows stocks its chests with the wood lying about until it has what a
+			// stone axe takes, and anywhere else goes foraging for it (see VillageQuests.Choose)
+			if (!HasAxe(village))
+			{
+				Job stock = (Stranded(village) ? NPCFirst(FindStrandedStockWork(), "Stock") : null);
+				if (stock != null)
+				{
+					return(stock);
+				}
+				Job axe = NPCFirst(FindToolStockWork(), "Tools");
+				if (axe != null)
+				{
+					return(axe);
+				}
+			}
 			if (Time.time >= noWoodUntil || CarriedWood() > 0 || FindWoodChest() != null)
 			{
 				// A viking carrying what a missing piece takes, like a barrel's hoop, builds it back itself, since no NPC

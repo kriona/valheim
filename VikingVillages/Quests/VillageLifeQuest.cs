@@ -270,6 +270,62 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a village is stranded without the means to chop trees - no axe in its chests or carried by its
+		/// vikings, and less wood in its chests than a stone axe takes to make one. It stocks its chests with the wood
+		/// lying about the Meadows, and anywhere else goes foraging, which brings home what a stone axe takes (see
+		/// VillageQuests.Choose and QuestLoot.PickedUpBy)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>True when it is</returns>
+		internal static bool Stranded(Village village)
+		{
+			return(ChestWoodOf(village) < Mathf.Max(1, WoodToCraft(StoneAxePrefab)) && !HasAxe(village));
+		}
+
+		/// <summary>
+		/// Checks whether a village has an axe, in its chests or carried by one of its vikings
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>True when it has one</returns>
+		private static bool HasAxe(Village village)
+		{
+			foreach (Container chest in VillageChests(village))
+			{
+				if (chest.GetInventory().GetAllItems().Exists((ItemDrop.ItemData item) => !VikingItems.IsCarried(item) && IsAxe(item)))
+				{
+					return(true);
+				}
+			}
+			foreach (Character character in village.Vikings())
+			{
+				Humanoid other = character as Humanoid;
+				if (other != null && other.GetInventory().GetAllItems().Exists(IsAxe))
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Checks whether there's wood to gather near a village - a branch or wood lying on the ground within WoodReach of
+		/// it, loaded on this client (see FindWood)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>True when there is</returns>
+		internal static bool WoodNear(Village village)
+		{
+			foreach (ZNetView view in LoadedWood())
+			{
+				if (IsWood(view) && village.DistanceOutside(view.transform.position) <= WoodReach)
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
 		/// Counts the stone in a village's chests
 		/// </summary>
 		/// <param name="village">The village</param>

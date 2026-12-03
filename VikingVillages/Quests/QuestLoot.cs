@@ -89,6 +89,17 @@ namespace VikingVillages
 		};
 
 		/// <summary>
+		/// What each forager picks up on the way and brings home whatever the foraging is for, by prefab name - the wood
+		/// and stone a stone axe takes, so a village left with no axe and no wood can make one again (see
+		/// VillageLife.Stranded)
+		/// </summary>
+		private static readonly Dictionary<string, int> ForagerPicksUp = new Dictionary<string, int>
+		{
+			{ "Wood", 5 },
+			{ "Stone", 4 }
+		};
+
+		/// <summary>
 		/// The birds a hunt shoots for what they drop, by the biome it hunts in, by VikingGear's order - never for food,
 		/// as they drop none. Seagulls fly over the Meadows, the Black Forest and the Plains, as the game's spawn list has
 		/// them, crows over the Meadows and the Black Forest, and ash crows over the Ashlands
@@ -653,6 +664,7 @@ namespace VikingVillages
 				else
 				{
 					RollForage(PlantsFor(biome, record.Item), AlongWith(biome, record.Item), members, skill, most, rng, rolled);
+					AddAll(PickedUpBy(members.Count), rolled);
 				}
 			}
 			else if (record.Kind == QuestKind.FindBees)
@@ -805,6 +817,24 @@ namespace VikingVillages
 				QuestSim.ApplyBonus(haul, BonusOf(members, i, skill));
 				AddAll(haul, rolled);
 			}
+		}
+
+		/// <summary>
+		/// Works out the wood and stone a forage's vikings pick up on the way (see ForagerPicksUp)
+		/// </summary>
+		/// <param name="foragers">How many went</param>
+		/// <returns>How many of each, by prefab name</returns>
+		internal static Dictionary<string, int> PickedUpBy(int foragers)
+		{
+			Dictionary<string, int> picked = new Dictionary<string, int>();
+			foreach (KeyValuePair<string, int> entry in ForagerPicksUp)
+			{
+				if (foragers > 0)
+				{
+					picked[entry.Key] = entry.Value * foragers;
+				}
+			}
+			return(picked);
 		}
 
 		/// <summary>

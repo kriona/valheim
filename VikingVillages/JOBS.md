@@ -66,7 +66,7 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Upgrade their gear](#upgrade-their-gear) | Day 30 | Raise a piece of their gear one quality | No |
 | [Work toward the goal](#work-toward-the-goal) | Day 31 | Fuel and fill smelters, and craft materials for the village's goal | First |
 | [Grind and spin](#grind-and-spin) | Day 32 | From the Plains on, fuel the oven, grind barley and spin flax | First |
-| [Stock tools](#stock-tools) | Day 33 | Make axes, pickaxes and a cultivator for the chests | First |
+| [Stock tools](#stock-tools) | Day 33 - ahead of Day 21 while the village has no axe | Make axes, pickaxes and a cultivator for the chests | First |
 | [Line a weapon with silver](#line-a-weapon-with-silver) | Day 34 | With Zombie Apocalypse, line a weapon with silver | No |
 | [Silver arrows](#silver-arrows) | Day 35 | With Zombie Apocalypse, take or craft silver arrows | No |
 | [Tend the fields](#tend-the-fields) | Day 36 | Harvest the village's crops and plant the empty spots | First |
@@ -74,7 +74,7 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Build a beehive](#build-a-beehive) | Day 38 | Build a hive with a queen bee | First |
 | [Talk](#talk) | Day, weight 25 | Chat with another Viking | Yes |
 | [Pet animals](#pet-animals) | Day, weight 10 | Pet one of the village's livestock | Yes |
-| [Stock the chests with wood](#stock-the-chests-with-wood) | Day, weight 15 | Gather wood from the ground into the chests | First |
+| [Stock the chests with wood](#stock-the-chests-with-wood) | Day, weight 15 - ahead of Day 21 in a Meadows village with no axe and too little wood for one | Gather wood from the ground into the chests | First |
 | [Forage](#forage) | Day, weight 15, or 60 short of food | Pick honey, berries, mushrooms and flint | First |
 | [Hunt](#hunt) | Day, weight 15, or 60 short of food | Hunt prey near the village, from the Plains on in parties | No |
 | [Get rested again](#get-rested-again) | Day, weight 15 | Sit by the fire until rested | Yes |
@@ -630,6 +630,8 @@ Every 20 seconds, while no other Viking is arming themselves and once the whole 
 3. From the Black Forest on, with fewer than 4 pickaxes, the best pickaxe the village can make
 4. With fields and no cultivator, in the chests or on a Viking, a cultivator, going out for what it's short of
 
+While the village has no axe at all, they make one ahead of the work that burns wood - rebuilding, stacking the fire, arrows and the rest - so the wood for it isn't spent first.
+
 ### Line a Weapon With Silver
 
 With Zombie Apocalypse, a weapon of their own that it can line with silver, the one they wield first, is lined at its forge once the chests hold the silver and ectoplasm it takes - without going out for them, and keeping its quality and durability. One Viking at a time, sharing it with upgrading.
@@ -695,6 +697,8 @@ One of the village's livestock - the animals of its farm's pens, so a village yo
 ### Stock the Chests With Wood
 
 They gather up to 20 wood from the ground - branches and wood within 60 meters past the village's edge, never from another chest - as much as the chest has room for, and put it away there. Finding none, they leave it for a minute.
+
+In a Meadows village stranded with no axe - in the chests or on a Viking - and less wood in its chests than a stone axe takes (5), one Viking at a time does this ahead of Day 21 rather than when it's rolled, until the chests hold enough for [Stock Tools](#stock-tools) to make one. With no wood lying about, or in a village of any harder biome, the village goes foraging instead, which brings home what a stone axe takes (see [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked) in QUESTS.md).
 
 ### Forage
 

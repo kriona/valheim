@@ -286,6 +286,21 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds the job stocking the chests with wood for a stranded village in the Meadows (see Stranded), where wood
+		/// lies about to gather - while no other viking of the village is stocking them and there's wood near it
+		/// </summary>
+		/// <returns>The job, or null when the village isn't in the Meadows, another is at it, or there's no wood about</returns>
+		private Job FindStrandedStockWork()
+		{
+			if (VillageCooking.VillageBiome(village) != ResourceBook.Meadows || OtherDoing(StockingKey) || FindWood() == null)
+			{
+				return(null);
+			}
+			Container store = FindStockChest();
+			return((store != null) ? new StockJob(this, store) : null);
+		}
+
+		/// <summary>
 		/// Puts the wood the viking carries in a chest it has reached, as much as the chest may hold
 		/// </summary>
 		/// <param name="chest">The chest</param>

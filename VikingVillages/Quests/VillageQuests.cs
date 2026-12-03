@@ -479,7 +479,8 @@ namespace VikingVillages
 		/// Picks a quest for a village once it has rested long enough since its last and no enemy is near - the first it
 		/// can go on and spare the vikings for, of hunting or foraging when its chests hold less than a food for each of
 		/// its vikings, the next step of its goal, hunting or foraging when its chests are low on food and it has found
-		/// none around it for a while or it's trapped, chopping trees when it's out of wood, going for resin when its
+		/// none around it for a while or it's trapped, chopping trees when it's short of the wood it wants, foraging for
+		/// what a stone axe takes when it's stranded without one (see VillageLife.Stranded), going for resin when its
 		/// torches need it (see ResinChoice), buying barrel hoops for its destroyed barrels or going for the coins to pay
 		/// for them (see HoopsChoice), selling its treasure to Haldor, buying from him, each at most once a week, a
 		/// Dverger circlet for a viking still using torches, a strength belt for one without, or wider or deeper pockets
@@ -778,6 +779,16 @@ namespace VikingVillages
 				if (wood != null)
 				{
 					return(wood);
+				}
+			}
+			// Stranded with no axe and too little wood to make one, it forages for what a stone axe takes - unless it's in
+			// the Meadows with wood lying about, which its vikings stock the chests with instead (see VillageLife.Stranded)
+			if (VillageLife.Stranded(village) && (holdings.Biome != ResourceBook.Meadows || !VillageLife.WoodNear(village)))
+			{
+				Choice forage = Spared(village, Possible(book, holdings, QuestKind.Forage, "", 0));
+				if (forage != null)
+				{
+					return(forage);
 				}
 			}
 			// Stone is gathered loose around the village, so it's mined once there's none left to pick up

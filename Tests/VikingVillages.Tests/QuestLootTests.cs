@@ -345,6 +345,21 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that each forager picks up the wood and stone a stone axe takes, and no forager none
+		/// </summary>
+		[Fact]
+		public void ForagersPickUpWhatAStoneAxeTakes()
+		{
+			Dictionary<string, int> one = QuestLoot.PickedUpBy(1);
+			Assert.Equal(5, one["Wood"]);
+			Assert.Equal(4, one["Stone"]);
+			Dictionary<string, int> two = QuestLoot.PickedUpBy(2);
+			Assert.Equal(10, two["Wood"]);
+			Assert.Equal(8, two["Stone"]);
+			Assert.Empty(QuestLoot.PickedUpBy(0));
+		}
+
+		/// <summary>
 		/// Checks what one forager brings home from a full day's foraging for food in each biome, on average over many
 		/// days - 9 of each of the two plants and 12 dandelions in the Meadows, 9 each of blueberries and thistle and a
 		/// carrot seed in the Black Forest, and about 200 cloudberries in the Plains

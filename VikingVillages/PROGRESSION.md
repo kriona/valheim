@@ -414,6 +414,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Lit with standing wood torches by its doors and along its paths, fueled with resin
 - A raft by the water
 - Never goes mining ore, and goes mining stone only with a pickaxe in the village, as it starts with none
+- Stranded with no axe and less wood than a stone axe takes, stocks its chests with the wood lying about, going foraging for it only when there's none - a village of any harder biome always forages for it
 - 10% chance a day of a traveling Viking, and 10% of a wandering merchant (see [Events](#events))
 
 ### Black Forest Village
@@ -679,7 +680,7 @@ A village goes on a quest only from the quest's biome on, by the village's biome
 | Biome from | Quests |
 | --- | --- |
 | Meadows | Hunt, forage, chop trees, mine stone in their own biome, sell treasure, trade for food at a village of the same biome, kill Eikthyr, find bees, hunt greylings for resin |
-| Black Forest | Mine copper and tin, raid burial chambers, hunt ghosts, hunt trolls, hunt greydwarfs for resin in place of greylings, raid greydwarf nests, buy a Dverger circlet, buy a strength belt, buy barrel hoops, go for coins when short of them for something from Haldor |
+| Black Forest | Forage for the wood and stone of a stone axe when stranded with no axe and too little wood for one, where a Meadows village stocks its chests with the wood lying about unless there's none, mine copper and tin, raid burial chambers, hunt ghosts, hunt trolls, hunt greydwarfs for resin in place of greylings, raid greydwarf nests, buy a Dverger circlet, buy a strength belt, buy barrel hoops, go for coins when short of them for something from Haldor |
 | Swamp | Raid sunken crypts, hunt leeches for their trophy - and a Swamp village mines its stone in the Black Forest, as few boulders stand in the Swamp |
 | Mountains | Mine silver, raid frost caves, hunt fenrings, hunt stone golems, hunt in the Mountains - wolves, for food, their pelts and their fangs - buy wider pockets |
 | Plains | Hunt goblins, bringing home barley too, and hunt in the Plains - lox, for food, their pelts and their trophy, with the needles of the deathsquitos that come at the hunters |
