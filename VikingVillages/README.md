@@ -138,6 +138,7 @@ Controls - each player's own, never replaced by the server's:
 
 - `LockKey` - the key to press while looking at a door to close it to the Vikings or open it again, or at a chest in a village to keep them out of it or let them use it again, e.g. `K` or `LeftShift + K` - `None` uses `AltKey` with the use key instead. A gamepad always uses the game's own alternate button with the use key (default `K`)
 - `AltKey` - the key to hold while pressing the use key to rename a Viking or unclaim your bed, and while pressing V at a village's fire to disband it, e.g. `LeftControl` or `LeftAlt` - either side of Ctrl, Shift, Alt and Command counts, and `None` uses the game's Alt Place key. A gamepad always uses the game's own alternate button (default `LeftShift`)
+- `StandBesideChairs` - getting up from a chair, you stand beside it when there's room - to its right or left, or else behind it - rather than on the seat or the table in front of it, as the Vikings do. `false` leaves it to the game (default `true`)
 
 Display - each player's own, never replaced by the server's:
 

@@ -50,11 +50,12 @@ namespace VikingVillages
 			Livestock.Untameable = Config.Bind(LivestockSection, "UntameableLivestock", true, "Villages keep deer, hares and seals in their pens too - animals you can't tame, kept calm so they stay put");
 			AltKey.Key = Config.Bind(ControlsSection, AltKey.SettingName, new KeyboardShortcut(KeyCode.LeftShift), "Key to hold while pressing the use key to rename a Viking or unclaim your bed, and while pressing V at a village's fire to disband it - a Unity KeyCode name, e.g. LeftShift, LeftControl or LeftAlt. Either side of Ctrl, Shift, Alt and Command counts, and None uses the game's Alt Place key");
 			LockKey.Key = Config.Bind(ControlsSection, LockKey.SettingName, new KeyboardShortcut(KeyCode.K), "Key to press while looking at a door to close it to the Vikings or open it again, or at a chest in a village to keep them out of it or let them use it again - a Unity KeyCode name, optionally with modifiers, e.g. K or LeftShift + K. None uses AltKey with the use key instead. A gamepad always uses the game's own alternate button with the use key");
+			ChairStand.StandBeside = Config.Bind(ControlsSection, ChairStand.SettingName, true, "Getting up from a chair, you stand beside it when there's room, rather than on the seat or the table in front of it - false leaves it to the game");
 			VikingSkillBars.Enabled = Config.Bind(DisplaySection, VikingSkillBars.SettingName, true, "With Skill Progress installed and turned on, shows a bar with the skill's icon under the health bar of a Viking you know while they train a skill");
 			SpeechBubbles.NameOf = VikingSpeech.BubbleName;
 			watcher = new ConfigWatcher(Config, Logger, PluginName);
 			// Each player's keys and what they see are their own, so a server's don't replace them
-			ConfigSync.Init(Config, AltKey.SettingName, LockKey.SettingName, VikingSkillBars.SettingName);
+			ConfigSync.Init(Config, AltKey.SettingName, LockKey.SettingName, ChairStand.SettingName, VikingSkillBars.SettingName);
 			ModSwitch.Start(PluginGuid, VillageSwitch.OnSwitched);
 			Logger.LogInfo(PluginName + " " + PluginVersion + " loaded");
 		}

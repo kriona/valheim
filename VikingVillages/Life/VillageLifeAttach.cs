@@ -42,12 +42,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets the viking off the bed or chair it's on, a little above it
+		/// Gets the viking off the bed or chair it's on - beside a chair when there's room (see ChairStand), and otherwise
+		/// a little above where it was
 		/// </summary>
 		private void Detach()
 		{
 			if (attachPoint == null && attachColliders == null)
 			{
+				return;
+			}
+			if (!inBed && ChairStand.IsChair(attachPoint) && ChairStand.FindSpot(attachPoint, humanoid.m_collider, out Vector3 beside))
+			{
+				DetachTo(beside);
 				return;
 			}
 			DetachTo((attachPoint != null) ? attachPoint.position + Vector3.up * 0.5f : transform.position);
