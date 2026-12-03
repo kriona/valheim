@@ -5,8 +5,8 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Keeps a village's vikings out of one of its chests, or lets them use it again, with the alternate use key (see
-	/// AltKey) and the use key - any chest in the village they'd use that a player built, never one the village had
+	/// Keeps a village's vikings out of one of its chests, or lets them use it again, with the lock key (see LockKey) -
+	/// any chest in the village they'd use that a player built, never one the village had
 	/// generated (see PlayerBuilt) - playing the ward's activate sound as
 	/// it's closed to them and its deactivate sound as it's opened. A ward keeps players it doesn't permit from changing
 	/// it. Every chest the vikings may use is one of the village's own: they stock it and take from it, count its room
@@ -56,8 +56,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Keeps the vikings out of a chest a player uses with the alternate use key, or lets them in again, when it's a
-		/// chest in a village (see VillageChestUseInteractPatch)
+		/// Keeps the vikings out of a chest a player uses with the lock key, or lets them in again, when it's a chest in
+		/// a village (see LockKey)
 		/// </summary>
 		/// <param name="player">The player</param>
 		/// <param name="chest">The chest</param>
@@ -107,8 +107,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The line a chest in a village adds to its hover text for the alternate use key - a chest a player built (see
-		/// PlayerBuilt)
+		/// The line a chest in a village adds to its hover text for the lock key (see LockKey) - a chest a player built
+		/// (see PlayerBuilt)
 		/// </summary>
 		/// <param name="chest">The chest</param>
 		/// <returns>The line, or null when the key does nothing there</returns>
@@ -118,7 +118,7 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			return(VillageArea.AltUsePrompt(KeptOut(chest) ? "Let the Vikings use this chest" : "Keep the Vikings out of this chest"));
+			return(LockKey.Prompt(KeptOut(chest) ? "Let the Vikings use this chest" : "Keep the Vikings out of this chest"));
 		}
 
 		/// <summary>

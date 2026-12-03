@@ -84,13 +84,13 @@ This mod is BEEFY, so I expect there to be bugs. If you have a GitHub account, p
 | N | A village's bonfire or campfire | Rename the village |
 | V | A village's bonfire or campfire | Show or hide the village's rings |
 | V | Another fire in a village | Make it a gathering fire, or an ordinary fire again |
-| Shift+E | A chest you built in a village | Keep the Vikings out of it, or let them use it again |
-| Shift+E | A door you built | Close it to the Vikings, who treat it as a wall, or open it to them again |
+| K | A chest you built in a village | Keep the Vikings out of it, or let them use it again |
+| K | A door you built | Close it to the Vikings, who treat it as a wall, or open it to them again |
 | V | A bonfire you built | Start a village |
 | Shift+V | The bonfire of a village you started | Disband the village |
 | Shift+E | Your own bed | Unclaim it |
 
-Shift in these is the `AltKey` setting, which each player can change (see [Configuration](#configuration)).
+Shift in these is the `AltKey` setting and K the `LockKey` setting, which each player can change (see [Configuration](#configuration)).
 
 ## Events
 
@@ -136,7 +136,8 @@ Mod:
 
 Controls - each player's own, never replaced by the server's:
 
-- `AltKey` - the key to hold while pressing the use key to rename a Viking, close a door to the Vikings, keep them out of a chest or unclaim your bed, and while pressing V at a village's fire to disband it, e.g. `LeftControl` or `LeftAlt` - either side of Ctrl, Shift, Alt and Command counts, and `None` uses the game's Alt Place key. A gamepad always uses the game's own alternate button (default `LeftShift`)
+- `LockKey` - the key to press while looking at a door to close it to the Vikings or open it again, or at a chest in a village to keep them out of it or let them use it again, e.g. `K` or `LeftShift + K` - `None` uses `AltKey` with the use key instead. A gamepad always uses the game's own alternate button with the use key (default `K`)
+- `AltKey` - the key to hold while pressing the use key to rename a Viking or unclaim your bed, and while pressing V at a village's fire to disband it, e.g. `LeftControl` or `LeftAlt` - either side of Ctrl, Shift, Alt and Command counts, and `None` uses the game's Alt Place key. A gamepad always uses the game's own alternate button (default `LeftShift`)
 
 Display - each player's own, never replaced by the server's:
 

@@ -1808,7 +1808,7 @@ namespace VikingVillages
 		/// <returns>The line, starting with a line break</returns>
 		public static string VikingsHover(Door door)
 		{
-			return("\n" + VillageArea.AltUsePrompt(ClosedToVikings(door) ? "Open for Vikings" : "Close for Vikings"));
+			return("\n" + LockKey.Prompt(ClosedToVikings(door) ? "Open for Vikings" : "Close for Vikings"));
 		}
 
 		/// <summary>

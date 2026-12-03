@@ -79,8 +79,9 @@ namespace VikingVillages
 	}
 
 	/// <summary>
-	/// Closes a door to the vikings, or opens it to them again, when a player uses it with the alternate use key - the
-	/// game's door does the same with either key, so the alternate use is free
+	/// Closes a door to the vikings, or opens it to them again, when a player uses it with the alternate use key on a
+	/// gamepad, or with the lock key set to None (see LockKey) - the game's door does the same with either key, so the
+	/// alternate use is free
 	/// </summary>
 	[HarmonyPatch(typeof(Door), nameof(Door.Interact))]
 	public static class DoorVikingsInteractPatch
@@ -96,7 +97,7 @@ namespace VikingVillages
 		/// <returns>False to skip the game's use</returns>
 		private static bool Prefix(Door __instance, Humanoid character, bool hold, bool alt, ref bool __result)
 		{
-			if (!AltKey.Use(alt) || !ServerCheck.Active || !(character is Player) || !VikingDoors.CanCloseToVikings(__instance) || !__instance.CanInteract())
+			if (!LockKey.Use(alt) || !ServerCheck.Active || !(character is Player) || !VikingDoors.CanCloseToVikings(__instance) || !__instance.CanInteract())
 			{
 				return(true);
 			}

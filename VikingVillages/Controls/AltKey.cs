@@ -5,8 +5,8 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// The key held with another for the mod's other use of it - with V at a village's fire to disband it, and with the
-	/// use key on a viking to name them, on a door to close it to the vikings, on a chest to keep them out of it and on
-	/// a player's own bed to unclaim it. Each player sets their own (see Plugin), Left Shift by default - either side of
+	/// use key on a viking to name them and on a player's own bed to unclaim it, and on a door or chest when the lock key
+	/// is None (see LockKey). Each player sets their own (see Plugin), Left Shift by default - either side of
 	/// Ctrl, Shift, Alt and Command counts, as with QuickFill's ModifierKey - or None for the game's own Alt Place
 	/// binding. A gamepad always takes the game's own alternate button
 	/// </summary>
