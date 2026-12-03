@@ -131,6 +131,11 @@ namespace VikingVillages
 		private const string RidePrompt = "</color>] Ride";
 
 		/// <summary>
+		/// What follows the prompt to ride a traveler's valkyrie in debug mode
+		/// </summary>
+		private const string DebugMark = " (Debug)";
+
+		/// <summary>
 		/// Replaces a traveler's animal's saddle prompts with its body's, after the valkyrie's own seat prompt (see
 		/// ValkyrieSeatHoverPatch)
 		/// </summary>
@@ -154,14 +159,19 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Adds "(Debug)" after the prompt to ride a valkyrie in her hover text
+		/// Adds "(Debug)" after the prompt to ride a valkyrie in her hover text, unless Flight of the Valkyrie put it
+		/// there already, for a valkyrie angry with the player
 		/// </summary>
 		/// <param name="hover">The hover text, holding the prompt to ride her</param>
 		/// <returns>The hover text with "(Debug)" after the prompt</returns>
 		internal static string DebugRidePrompt(string hover)
 		{
 			int at = hover.IndexOf(RidePrompt);
-			return((at < 0) ? hover : hover.Insert(at + RidePrompt.Length, " (Debug)"));
+			if (at < 0 || string.CompareOrdinal(hover, at + RidePrompt.Length, DebugMark, 0, DebugMark.Length) == 0)
+			{
+				return(hover);
+			}
+			return(hover.Insert(at + RidePrompt.Length, DebugMark));
 		}
 	}
 

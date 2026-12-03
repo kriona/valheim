@@ -132,5 +132,17 @@ namespace VikingVillages.Tests
 			Assert.Equal("Skuld\n[<color=yellow><b>E</b></color>] Ride (Debug)\n[<color=yellow><b>I</b></color>] Open", TravelerPetSaddleHoverPatch.DebugRidePrompt(hover));
 			Assert.Equal("Skuld", TravelerPetSaddleHoverPatch.DebugRidePrompt("Skuld"));
 		}
+
+		/// <summary>
+		/// Checks that a prompt to ride that has "(Debug)" after it already, as Flight of the Valkyrie shows it for a
+		/// valkyrie angry with the player, gets no second one, while one ending the hover text gets it
+		/// </summary>
+		[Fact]
+		public void TheDebugRidePromptSaysSoOnce()
+		{
+			string hover = "Skuld\n[<color=yellow><b>E</b></color>] Ride (Debug)\n[<color=yellow><b>I</b></color>] Open";
+			Assert.Equal(hover, TravelerPetSaddleHoverPatch.DebugRidePrompt(hover));
+			Assert.Equal("Skuld\n[<color=yellow><b>E</b></color>] Ride (Debug)", TravelerPetSaddleHoverPatch.DebugRidePrompt("Skuld\n[<color=yellow><b>E</b></color>] Ride"));
+		}
 	}
 }

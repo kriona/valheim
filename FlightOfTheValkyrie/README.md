@@ -83,7 +83,7 @@ She's somewhere between a mount and a monster - a whole creature with her own mi
 
 ## Riding
 
-- She needs no saddle to be ridden - once she's befriended, you ride her on her bare back. Look at her back for the prompt to ride her. Until she's befriended, or while she's angry with you, you can't get on
+- She needs no saddle to be ridden - once she's befriended, you ride her on her bare back. Look at her back for the prompt to ride her. Until she's befriended, or while she's angry with you, you can't get on - but with debug mode on, you can ride any befriended valkyrie, angry with you or not, with "(Debug)" after the prompt to ride her when you couldn't without it
 - When riding her, hold jump to take off and climb, and crouch to descend - she lands once she's within 2 meters of the ground. Steer and run as on any mount, flying slow or fast. Hover by letting go of everything
 - On the ground she walks only while you hold forward (or left, right or run), and stops as soon as you let go. In the air she keeps going the way she was, as any mount does
 - Left and right - the arrow keys, or your side keys and stick - turn her to go that way, on the ground or in the air: a quarter turn from where you look on their own, an eighth with forward

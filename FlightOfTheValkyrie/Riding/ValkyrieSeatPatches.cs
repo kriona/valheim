@@ -3,8 +3,8 @@ using HarmonyLib;
 namespace FlightOfTheValkyrie
 {
 	/// <summary>
-	/// Lets a player get on a valkyrie only once she's befriended and while she's friendly with them, and never take her
-	/// seat off, since it's part of her (see ValkyrieSeat)
+	/// Lets a player get on a valkyrie only once she's befriended and while she's friendly with them - or in debug mode,
+	/// any befriended valkyrie - and never take her seat off, since it's part of her (see ValkyrieSeat)
 	/// </summary>
 	[HarmonyPatch(typeof(Sadle), nameof(Sadle.Interact))]
 	internal static class ValkyrieSeatInteractPatch
@@ -23,7 +23,7 @@ namespace FlightOfTheValkyrie
 			{
 				return(true);
 			}
-			if (alt || !ValkyrieSeat.CanMount(__instance.m_character, character as Player))
+			if (alt || !ValkyrieSeat.MayMount(__instance.m_character, character as Player))
 			{
 				__result = false;
 				return(false);
@@ -35,7 +35,7 @@ namespace FlightOfTheValkyrie
 	/// <summary>
 	/// Shows a valkyrie's seat as the prompts to ride her and open her inventory, by her name as the local player knows
 	/// her and whether she's hungry, and nothing while she can't be ridden by them - but in debug mode, the prompt to open
-	/// her inventory
+	/// her inventory, and the prompt to ride a befriended valkyrie angry with them, with "(Debug)" after it
 	/// </summary>
 	[HarmonyPatch(typeof(Sadle), nameof(Sadle.GetHoverText))]
 	internal static class ValkyrieSeatHoverPatch
@@ -56,13 +56,14 @@ namespace FlightOfTheValkyrie
 				return;
 			}
 			string pack = ValkyriePackWindow.Prompt(__instance.m_character, Player.m_localPlayer);
-			if (!ValkyrieSeat.CanMount(__instance.m_character, Player.m_localPlayer))
+			if (!ValkyrieSeat.MayMount(__instance.m_character, Player.m_localPlayer))
 			{
 				// In debug mode, her pack opens from behind her as well
 				__result = ((pack.Length > 0) ? talk.NameWithHunger() + pack : "");
 				return;
 			}
-			__result = talk.NameWithHunger() + "\n" + Localization.instance.Localize("[<color=yellow><b>$KEY_Use</b></color>] Ride") + pack;
+			string debug = (ValkyrieSeat.CanMount(__instance.m_character, Player.m_localPlayer) ? "" : " (Debug)");
+			__result = talk.NameWithHunger() + "\n" + Localization.instance.Localize("[<color=yellow><b>$KEY_Use</b></color>] Ride") + debug + pack;
 		}
 	}
 }

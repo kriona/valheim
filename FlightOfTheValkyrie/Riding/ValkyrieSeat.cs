@@ -19,6 +19,22 @@ namespace FlightOfTheValkyrie
 		}
 
 		/// <summary>
+		/// Checks whether a player may get on a valkyrie, as a rule or in debug mode, where any living befriended valkyrie
+		/// can be ridden, angry with them or not
+		/// </summary>
+		/// <param name="valkyrie">The valkyrie</param>
+		/// <param name="player">The player</param>
+		/// <returns>True when they may</returns>
+		public static bool MayMount(Character valkyrie, Player player)
+		{
+			if (CanMount(valkyrie, player))
+			{
+				return(true);
+			}
+			return(Player.m_debugMode && valkyrie != null && player != null && !valkyrie.IsDead() && valkyrie.IsTamed());
+		}
+
+		/// <summary>
 		/// Puts her seat on her - noted in her ZDO by the client that owns her, as the game notes a saddle, and shown on
 		/// every client
 		/// </summary>
