@@ -1,0 +1,117 @@
+using UnityEngine;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// Lets players pet a village's livestock, the way they pet their own tamed animals - its tamed boars, hens, lox and
+	/// the rest, and its calm deer, hares and seals, which have no Tameable of their own - but never rename or command it,
+	/// since it's the vikings'
+	/// </summary>
+	internal static class LivestockPetting
+	{
+		/// <summary>
+		/// What a player's use of a village's livestock does
+		/// </summary>
+		internal enum Use
+		{
+			/// <summary>Nothing, like holding the use key down</summary>
+			None,
+			/// <summary>Pets it</summary>
+			Pet,
+			/// <summary>Would rename it, which is the vikings' to do</summary>
+			Rename
+		}
+
+		/// <summary>
+		/// The animal whose Tameable a calm animal's petting borrows its effect and words from
+		/// </summary>
+		private const string PetLike = "Boar";
+
+		/// <summary>
+		/// The least time between two pets of the same animal, in seconds, the game's own
+		/// </summary>
+		private const float PetInterval = 1f;
+
+		/// <summary>
+		/// The animal last petted and when, for PetInterval
+		/// </summary>
+		private static Character lastPetted;
+		private static float lastPetAt;
+
+		/// <summary>
+		/// Works out what a player's use of a village's livestock does, the way Tameable.Interact reads its keys
+		/// </summary>
+		/// <param name="hold">Whether the use key is held down</param>
+		/// <param name="alt">Whether the alternate key is held with it</param>
+		/// <returns>What it does</returns>
+		internal static Use UseOf(bool hold, bool alt)
+		{
+			if (hold)
+			{
+				return(Use.None);
+			}
+			return(alt ? Use.Rename : Use.Pet);
+		}
+
+		/// <summary>
+		/// Gets what's said as an animal is petted, the way Tameable.Interact words it - its words after its name, or
+		/// alone
+		/// </summary>
+		/// <param name="name">The animal's name</param>
+		/// <param name="tameText">The words, like $hud_tamelove</param>
+		/// <param name="nameBefore">Whether the name goes before the words</param>
+		/// <returns>The message</returns>
+		internal static string PetMessage(string name, string tameText, bool nameBefore)
+		{
+			return(nameBefore ? name + " " + tameText : tameText);
+		}
+
+		/// <summary>
+		/// Gets the prompt shown under a village's livestock for petting it
+		/// </summary>
+		/// <returns>The prompt, localized, starting on a line of its own</returns>
+		public static string Prompt()
+		{
+			return(Localization.instance.Localize("\n[<color=yellow><b>$KEY_Use</b></color>] $hud_pet"));
+		}
+
+		/// <summary>
+		/// Pets a village's livestock - playing its pet effect and showing the player its words, from its own Tameable
+		/// or, for a calm animal with none, a boar's - at most once every PetInterval seconds, without commanding it the
+		/// way petting a commandable animal of your own does. Follows Tameable.Interact
+		/// </summary>
+		/// <param name="animal">The livestock</param>
+		/// <param name="user">The player petting it</param>
+		/// <returns>True when it was petted</returns>
+		public static bool Pet(Character animal, Humanoid user)
+		{
+			if (animal == null || user == null || animal.m_nview == null || !animal.m_nview.IsValid())
+			{
+				return(false);
+			}
+			if (animal == lastPetted && Time.time - lastPetAt <= PetInterval)
+			{
+				return(false);
+			}
+			Tameable words = animal.GetComponent<Tameable>();
+			if (words == null && ZNetScene.instance != null)
+			{
+				GameObject like = ZNetScene.instance.GetPrefab(PetLike);
+				words = ((like != null) ? like.GetComponent<Tameable>() : null);
+			}
+			if (words == null)
+			{
+				return(false);
+			}
+			lastPetted = animal;
+			lastPetAt = Time.time;
+			words.m_petEffect.Create(animal.transform.position, animal.transform.rotation);
+			if (Game.instance != null)
+			{
+				Game.instance.IncrementPlayerStat(PlayerStatType.TamedPetting);
+			}
+			user.Message(MessageHud.MessageType.Center, PetMessage(animal.GetHoverName(), words.m_tameText, words.m_nameBeforeText));
+			return(true);
+		}
+	}
+}

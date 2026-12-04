@@ -78,13 +78,13 @@ namespace VikingVillages
 	}
 
 	/// <summary>
-	/// Shows a farm's livestock as its village's, without the prompts to pet or rename it
+	/// Shows a farm's livestock as its village's, with the prompt to pet it but not to rename it
 	/// </summary>
 	[HarmonyPatch(typeof(Tameable), nameof(Tameable.GetHoverText))]
 	public static class VikingLivestockHoverPatch
 	{
 		/// <summary>
-		/// Replaces the hover text of the vikings' livestock with its name and its village's
+		/// Replaces the hover text of the vikings' livestock with its name, its village's and the prompt to pet it
 		/// </summary>
 		/// <param name="__instance">The animal's Tameable</param>
 		/// <param name="__result">Its hover text</param>
@@ -92,30 +92,34 @@ namespace VikingVillages
 		{
 			if (FarmSpawns.IsLivestock(__instance))
 			{
-				__result = FarmSpawns.LivestockHover(__instance.GetName(), VillageNames.Get(Village.Find(__instance.transform.position)));
+				__result = FarmSpawns.LivestockHover(__instance.GetName(), VillageNames.Get(Village.Find(__instance.transform.position))) + LivestockPetting.Prompt();
 			}
 		}
 	}
 
 	/// <summary>
-	/// Keeps players from petting or renaming a farm's livestock, since it's the vikings'
+	/// Lets players pet a farm's livestock, but not rename or command it, since it's the vikings' (see
+	/// LivestockPetting)
 	/// </summary>
 	[HarmonyPatch(typeof(Tameable), nameof(Tameable.Interact))]
 	public static class VikingLivestockInteractPatch
 	{
 		/// <summary>
-		/// Skips the interaction for the vikings' livestock
+		/// Pets the vikings' livestock in place of the game's interaction, which would rename it or command it to follow
 		/// </summary>
 		/// <param name="__instance">The animal's Tameable</param>
-		/// <param name="__result">Whether the interaction did anything, set to false for livestock</param>
-		/// <returns>False for livestock, to skip the interaction</returns>
-		private static bool Prefix(Tameable __instance, ref bool __result)
+		/// <param name="user">Who's using it</param>
+		/// <param name="hold">Whether the use key is held down</param>
+		/// <param name="alt">Whether the alternate key is held with it</param>
+		/// <param name="__result">Whether the interaction did anything</param>
+		/// <returns>False for livestock, to skip the game's interaction</returns>
+		private static bool Prefix(Tameable __instance, Humanoid user, bool hold, bool alt, ref bool __result)
 		{
 			if (!FarmSpawns.IsLivestock(__instance))
 			{
 				return(true);
 			}
-			__result = false;
+			__result = (LivestockPetting.UseOf(hold, alt) == LivestockPetting.Use.Pet && LivestockPetting.Pet(__instance.GetComponent<Character>(), user));
 			return(false);
 		}
 	}
