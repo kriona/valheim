@@ -12,7 +12,7 @@ Gest, Gisli, Gizur, Godfred, Gorm, Grettir, Grim, Grimkel, Grimolf, Gudbrand, Gu
 Gunnbjorn, Gunnlaug, Gunnstein, Guthorm, Gyrd, Hafgrim, Haki, Håkon, Halfdan, Hallbjorn, Hallfred, Hallkel,
 Hallvard, Halvar, Hans, Harald, Harek, Hauk, Hedin, Helgi, Hemming, Hergils, Herjolf, Hjalmar, Hjalti, Hjorleif,
 Hogni, Holmstein, Hord, Hoskuld, Hrafn, Hrafnkel, Hrani, Hrapp, Hroald, Hromund, Hrut, Hvitserk, Illugi,
-Ingimar, Ingimund, Ingjald, Ingolf, Ingvar, Isleif, Ivar, Jarl, Jökull, Jostein, Kalf, Kari, Ketil, Ketilbjorn,
+Ingimar, Ingimund, Ingjald, Ingolf, Ingvar, Isleif, Ivar, Jökull, Jostein, Kalf, Kari, Ketil, Ketilbjorn,
 Kjartan, Kjell, Knud, Kodran, Kristoff, Kol, Kolbein, Kolgrim, Kolskegg, Kormak, Lambi, Leif, Ljot, Magnus, Nils, Njal,
 Oddbjorn, Ofeig, Ogmund, Olaf, Olvir, Onund, Orlyg, Orm, Orvar, Ospak, Otho, Otkel, Ottar, Ove, Ozur, Ragnar,
 Ragnvald, Rolf, Rorik, Runolf, Saemund, Saxi, Sighvat, Sigmund, Sigtrygg, Sigvald, Sindre, Skapti,

@@ -13,7 +13,7 @@ namespace VikingVillages.Tests
 		private static readonly ZDOID Thing = new ZDOID(1L, 1u);
 		private static readonly ZDOID Other = new ZDOID(1L, 2u);
 		private static readonly ZDOID Astrid = new ZDOID(2L, 1u);
-		private static readonly ZDOID Jarl = new ZDOID(2L, 2u);
+		private static readonly ZDOID Ragnar = new ZDOID(2L, 2u);
 
 		/// <summary>
 		/// Checks that three tries by two vikings make them give up for AvoidTime, and that it's only that thing
@@ -23,7 +23,7 @@ namespace VikingVillages.Tests
 		{
 			VillageGiveUps giveUps = new VillageGiveUps();
 			Assert.Equal(0f, giveUps.Fail(Thing, Astrid, 0f));
-			Assert.Equal(0f, giveUps.Fail(Thing, Jarl, 10f));
+			Assert.Equal(0f, giveUps.Fail(Thing, Ragnar, 10f));
 			Assert.False(giveUps.GivenUp(Thing, 15f));
 			Assert.Equal(VillageGiveUps.AvoidTime, giveUps.Fail(Thing, Astrid, 20f));
 			Assert.True(giveUps.GivenUp(Thing, 21f));
@@ -73,7 +73,7 @@ namespace VikingVillages.Tests
 		{
 			VillageGiveUps giveUps = new VillageGiveUps();
 			giveUps.Fail(Thing, Astrid, 0f);
-			giveUps.Fail(Thing, Jarl, 10f);
+			giveUps.Fail(Thing, Ragnar, 10f);
 			Assert.Equal(0f, giveUps.Fail(Thing, Astrid, VillageGiveUps.Window + 20f));
 			Assert.False(giveUps.GivenUp(Thing, VillageGiveUps.Window + 21f));
 		}
@@ -89,11 +89,11 @@ namespace VikingVillages.Tests
 			Assert.Equal(VillageGiveUps.AvoidMax, VillageGiveUps.LeftAlone(10));
 			VillageGiveUps giveUps = new VillageGiveUps();
 			giveUps.Fail(Thing, Astrid, 0f);
-			giveUps.Fail(Thing, Jarl, 1f);
+			giveUps.Fail(Thing, Ragnar, 1f);
 			giveUps.Fail(Thing, Astrid, 2f);
 			float later = 2f + VillageGiveUps.AvoidTime + 1f;
 			giveUps.Fail(Thing, Astrid, later);
-			giveUps.Fail(Thing, Jarl, later + 1f);
+			giveUps.Fail(Thing, Ragnar, later + 1f);
 			Assert.Equal(VillageGiveUps.AvoidTime * 2f, giveUps.Fail(Thing, Astrid, later + 2f));
 		}
 
@@ -105,7 +105,7 @@ namespace VikingVillages.Tests
 		{
 			VillageGiveUps giveUps = new VillageGiveUps();
 			giveUps.Fail(Thing, Astrid, 0f);
-			giveUps.Fail(Thing, Jarl, 1f);
+			giveUps.Fail(Thing, Ragnar, 1f);
 			giveUps.Fail(Thing, Astrid, 2f);
 			giveUps.Prune(100f);
 			Assert.True(giveUps.GivenUp(Thing, 100f));
@@ -113,7 +113,7 @@ namespace VikingVillages.Tests
 			giveUps.Prune(forgotten);
 			// Forgotten, so giving up on it again leaves it alone for the first time's AvoidTime
 			giveUps.Fail(Thing, Astrid, forgotten);
-			giveUps.Fail(Thing, Jarl, forgotten + 1f);
+			giveUps.Fail(Thing, Ragnar, forgotten + 1f);
 			Assert.Equal(VillageGiveUps.AvoidTime, giveUps.Fail(Thing, Astrid, forgotten + 2f));
 		}
 	}

@@ -98,6 +98,7 @@ Every other pin is the small dot but a boss's, named after the place, and like a
 | Boar Trophy | None - only buys | 1 | 5 | 5 |
 | Cooked Boar Meat | 1 stack (20) | 20 | 100 | 5 |
 | Cooked Deer Meat | None - only buys | 20 | 120 | 6 |
+| Dandelion | 1 stack (50) | 50 | 100 | 2 |
 | Deer Hide | 1 stack (50) | 50 | 150 | 3 |
 | Deer Trophy | None - only buys | 1 | 5 | 5 |
 | Fire Arrow | 2 stacks (200) | 100 | 200 | 2 |
@@ -105,7 +106,7 @@ Every other pin is the small dot but a boss's, named after the place, and like a
 | Flinthead Arrow | 2 stacks (200) | 100 | 200 | 2 |
 | Grilled Neck Tail | None - only buys | 20 | 80 | 4 |
 | Hard Antler | None - only buys | 50 | 1500 | 30 |
-| Honey | None - only buys | 50 | 150 | 3 |
+| Honey | 1 stack (50) | 50 | 150 | 3 |
 | Minor Healing Mead | 5 | 5 | 60 | 12 |
 | Minor Stamina Mead | 5 | 5 | 60 | 12 |
 | Mushroom | 1 stack (50) | 50 | 100 | 2 |
@@ -259,7 +260,7 @@ Every other pin is the small dot but a boss's, named after the place, and like a
 | Lox Pelt | None - only buys | 50 | 400 | 8 |
 | Lox Trophy | None - only buys | 1 | 30 | 30 |
 | Medium Healing Mead | 5 | 5 | 125 | 25 |
-| Needle | None - only buys | 50 | 150 | 3 |
+| Needle | 1 stack (50) | 50 | 150 | 3 |
 | Needle Arrow | 2 stacks (200) | 100 | 700 | 7 |
 | Silver Arrow | 2 stacks (200) | 100 | 600 | 6 |
 | Vile Trophy | None - only buys | 1 | 40 | 40 |

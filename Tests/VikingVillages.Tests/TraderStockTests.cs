@@ -126,6 +126,23 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that dandelions and honey are sold in the Meadows and only bought in harder biomes, and that needles are
+		/// sold in the Plains and only bought in the Mistlands
+		/// </summary>
+		[Fact]
+		public void DandelionsHoneyAndNeedlesAreSold()
+		{
+			Assert.False(Find(TraderStock.Meadows, "Dandelion").BuyOnly);
+			Assert.False(Find(TraderStock.Meadows, "Honey").BuyOnly);
+			Assert.Equal(1, Find(TraderStock.Meadows, "Honey").Stacks);
+			Assert.True(Find(TraderStock.Plains, "Dandelion").BuyOnly);
+			Assert.True(Find(TraderStock.Plains, "Honey").BuyOnly);
+			Assert.False(Find(TraderStock.Plains, "Needle").BuyOnly);
+			Assert.Equal(1, Find(TraderStock.Plains, "Needle").Stacks);
+			Assert.True(Find(TraderStock.Mistlands, "Needle").BuyOnly);
+		}
+
+		/// <summary>
 		/// Checks that no list names an item twice, and every price is above nothing
 		/// </summary>
 		[Fact]

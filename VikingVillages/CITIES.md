@@ -30,13 +30,13 @@ The population and food numbers come from the "Valheim - Cities" spreadsheet: ht
 
 Each project ends with something that runs in game and can be tested, and each builds on the ones before it. Dialog for a project's features is written with that project rather than saved for the end.
 
-1. **City generation** - the city location on Plains ground (and no more Plains farms), the flattened site, the plot grid built from your blueprints, stone roads, walls, moat, gates and drawbridge, the 2 farms outside with their fields, pens, windmill, farmhouse, carts and signposts, the portal hub with its 4 new villages, the city's name and color scheme (banners, capes, Light Color on wards and portals, Light Color bundled), starting chest contents, and "(Townsfolk)". The 62 Vikings move in running today's village AI, and a test run measures what 62 Vikings cost before anything else goes on top
+1. **City generation** - the city location, a new one of the mod's own on Plains ground, the flattened site left grass and cleared of trees and pickables, trees grown at the blueprints' tree markers, the plot grid built from your blueprints, stone roads, walls, moat, gates and drawbridge, the 2 farms outside with their fields, pens, windmill, farmhouse, carts and signposts, the portal hub with its 4 new villages, the city's name and color scheme (banners, capes, Light Color on wards and portals, Light Color bundled), starting chest contents, and "(Townsfolk)". The 62 Vikings move in running today's village AI, and a test run measures what 62 Vikings cost before anything else goes on top
 2. **Professions and schedules** - each Viking's profession, homes and beds (houses, barracks' shared beds, taverns), the schedule clock (wake up, work, free time, tavern, sleep), staying in the city or the city and farm, walking the roads rather than alleys, running when late, free time and Mind the Shop, gathering at the taverns, the wake-up jobs, profession gear (circlets by night, helmets by day and in fights, belts, pockets, capes, harvester clothes, no torches), and the profession audit log. Every profession only idles or does today's jobs for now
-3. **The city's economy** - each profession's work: fields on a 4-day rotation, the Baker, Chef, Brewer (fermenters on a 2-day rotation), Hunters, Woodcutters, Foragers, Farm Guards, Maintenance Worker, Smith (crafting for others on request), Weaver and Tavernkeepers, deliveries to the barracks, taverns and houses, the designated chests and "1 chest" stock targets, the food rules (eat at 60% worn off), and a PC Viking taking up a needed profession for a day with nothing else to do
-4. **Quests through the portal hub** - quests using the hub's portals, several quests at once, Adventurer and Merchant quests, the treasury, swapping linen capes for wolf capes, the Jarl's trip for pockets, and selling the excess
+3. **The city's economy** - each profession's work: fields on a 4-day rotation, the Baker, Chef, Brewer (fermenters on a 2-day rotation), Hunters, Woodcutters, Foragers, Farm Guards, Maintenance Worker, Smith (crafting for others on request), Weaver and Tavernkeepers, deliveries to the barracks, taverns and houses, the designated chests and "1 chest" stock targets, the food rules (eat at 60% worn off), a PC Viking taking up a needed profession for a day with nothing else to do, Adventurers hunting or farming in place of quests that aren't critical when food is very low, and the Maintenance Worker sorting the chests
+4. **Quests through portals** - every village's quests leaving and coming home through a portal inside its borders (the city's portal hub, an Ashlands or Deep North village's portal home, or one you built), several quests at once, Adventurer and Merchant quests, the treasury, swapping linen capes for wolf capes, the Jarl's trip for pockets, and selling the excess
 5. **Watch, gates and defense** - the four watch shifts and roles, relieving the watch, opening and closing the gates and drawbridge, waving to be let in, the O key, the moat barrier, keeping clear of stakes, shooting from the walls, the "too few fighting" alarm, raids (gate and wall positions, running out of arrows, fliers), and the Dvergr spells (Mistiles, the Fireball that doesn't explode)
 6. **Marriage and deaths** - marriages at generation, engagements, replacements (up to 5 a day, most needed first, at 6:00 or 17:00), promotions into a dead Viking's profession, the Jarl's succession, and remembering a dead spouse
-7. **Events** - the city editions of the Traveling Viking, Wandering Trader and Dvergr Envoy, guests claiming tavern beds, staggered arrivals, and the new Prepare for Harvest Festival, Harvest Festival, Prepare for Wedding, Wedding and Clean Up Celebration events, with fireworks and the kiss
+7. **Events** - the city editions of the Traveling Viking, Wandering Trader (twice the food, what easier biomes' traders sell, and the Merchant buying what the city is low on) and Dvergr Envoy, guests claiming tavern beds, staggered arrivals, and the new Prepare for Harvest Festival, Harvest Festival, Prepare for Wedding, Wedding and Clean Up Celebration events, with fireworks and the kiss
 8. **Player house** - buying the Player House from the Jarl for 5,000 coins
 
 Projects 2 and 3 are the biggest, and could each split again by profession: the food chain (Farmer, Farm Guard, Baker, Chef, Hunter, Forager) first, then the Brewer, Smith, Weaver, Tavernkeeper and Maintenance Worker.
@@ -48,34 +48,51 @@ Projects 2 and 3 are the biggest, and could each split again by profession: the 
 - **Towers** - the watch has one lookout to a tower, and 12 on watch leaves 4 for the towers, one at each corner. A city laid out with more towers needs more Watch, or leaves some towers unmanned
 - **Barracks beds** - see [Homes and Beds](#homes-and-beds): 36 beds covers everyone, 29 leaves the Adventurers to the taverns
 - **Feathers from a Plains hunt** - how many it brings home, set while building the economy
-
 ## Assumptions
 
 What the design takes for granted unless you say otherwise:
 
-- Cities are PC and NPC Vikings like the villages', with everything about them that isn't changed here - names, talking, renaming, inventories, hurting a Viking, weather, rest, forsaken powers, Zombie Apocalypse and the rest
-- The city counts as a village everywhere else in the mod - its name pin, news, neighbor talk, the village debug panel and console commands
-- A city is a Plains city for every biome rule (`PROGRESSION.md`): its Vikings are Plains Vikings, its stations are upgraded for the Plains, and so on
-- Every PC Viking spawns with a Dverger circlet, so circlets are only bought to replace one that's lost
-- The Jarl, PC or NPC, has a circlet; an NPC Jarl never fights, so only a PC Jarl switches to a helmet for a fight
-- Honeymaren, Elsa's wife in Arendelle, has a marriage candidate's profession picked at random like any Jarl's spouse
-- The Weaver crafts wolf capes and Midsummer Crowns, and the Tavernkeepers the Horn of Celebration, since they already craft the city's caps and Tankards
-- Wolf hunts go to the Mountains through the hub's portal, with the Hunters
-- The Woodcutters' trees are the Plains' own when they give the wood the city wants
-- "Wake up" counts as part of a Viking's schedule, and a Viking woken early (by a fight or alarm) has their wake-up jobs done for them, eating straight away
-- The kiss is a pose built from bone rotations, like the yawn and stretch, since the mod can't add new animations
-- Vikings on quests are still the city's, as in villages, and come home through the portal they left by
-- A Viking who joins a city from the road, or one you spawn, only takes the place of a dead Viking it's waiting to replace, taking that profession - otherwise it moves on to another village
-- A bed you build in a city brings no new Viking, since the city's population is fixed
-- Both gates open and close together, and the gate guards at each handle their own gate
-- The two gates are on opposite walls or on walls that meet at a corner, picked at random as the city is laid out
-- What's not mentioned here is left out of cities: path torches and the Torches jobs, the fire's fog push-back, barrels, boats, training circles (the barracks has a T.W.I.G.), the village's goal, gathering fires and starting or disbanding a village
+- ✅Cities are PC and NPC Vikings like the villages', with everything about them that isn't changed here - names, talking, renaming, inventories, hurting a Viking, weather, rest, forsaken powers, Zombie Apocalypse and the rest
+- ✅The city counts as a village everywhere else in the mod - its name pin, news, neighbor talk, the village debug panel and console commands
+- ✅A city is a Plains city for every biome rule (`PROGRESSION.md`): its Vikings are Plains Vikings, its stations are upgraded for the Plains, and so on
+- ✅Every PC Viking spawns with a Dverger circlet, so circlets are only bought to replace one that's lost
+- ✅The Jarl, PC or NPC, has a circlet; an NPC Jarl never fights, so only a PC Jarl switches to a helmet for a fight
+- ✅Honeymaren, Elsa's wife in Arendelle, has a marriage candidate's profession picked at random like any Jarl's spouse
+- ✅The Weaver crafts wolf capes and Midsummer Crowns, and the Tavernkeepers the Horn of Celebration, since they already craft the city's caps and Tankards
+- ✅Wolf hunts go to the Mountains through the hub's portal, with the Hunters
+- ✅The Woodcutters' trees are the Plains' own when they give the wood the city wants
+- ✅"Wake up" counts as part of a Viking's schedule, and a Viking woken early (by a fight or alarm) has their wake-up jobs done for them, eating straight away
+- ✅The kiss is a pose built from bone rotations, like the yawn and stretch, since the mod can't add new animations
+- ✅Vikings on quests are still the city's, as in villages, and come home through the portal they left by
+- ✅A Viking who joins a city from the road, or one you spawn, only takes the place of a dead Viking it's waiting to replace, taking that profession - otherwise it moves on to another village
+- A bed you build in a city brings no new Viking, since the city's population is fixed - ✅this is correct for now and may change after testing
+- ✅Both gates open and close together, and the gate guards at each handle their own gate
+- ✅The two gates are on opposite walls or on walls that meet at a corner, picked at random as the city is laid out
+- ✅A village's borders, for quests through its portals, are its rings, and any portal joined to another counts - yours, the city's hub or an Ashlands or Deep North village's portal home
+- ✅Staying downstairs holds for houses. The taverns' and barracks' upstairs, where their shared beds are, are open to whoever sleeps there
+- ✅In a fight, PC Vikings go upstairs after a monster that's up there, since leaving it there would leave the couple to it
+- ✅The city's goal works like a village's (the weakest PC Viking's gear first, then trinkets, the butcher knife ahead of both), but through the Smith: the goal picks who asks the Smith next and for what, the Smith crafts or upgrades it, and when the Smith is short of something, the goal's quests (ore, coins and the rest) go out for it
+- ✅Rocks inside the walls are cleared along with the trees and pickables, so the flattened ground is open
+- ✅The trees inside the walls aren't chopped by the Woodcutters, and one that's cut down is planted again as a sapling where it stood, growing back as a tree does
+- ✅The city is "low on food" when its chests hold less than 3 days of meals for every Viking, counting the cooked food in every chest
+- ✅Food is "very low" below 2 days of meals for every Viking, and stays very low until the chests hold 3 days' worth again, so the city stockpiles more before the Adventurers go back to their quests, and they don't switch back and forth from one day to the next
+- ✅The critical quests, which still go out when food is very low, are those that bring food home (hunting, foraging and trading for food) and those for what the defense is short of (the Smith's materials for arrows when the barracks is low on arrows). Every other quest - coins, treasure, selling, ore and stone for gear, resin, leeches, bees, wolf pelts, pockets and circlets - waits until food recovers
+- ✅The Merchant buys what's running very low or running low up to half its chest - where selling the excess starts - so the city never buys and sells the same thing
+- ✅The "food" a city's Wandering Trader sells twice as much of is what the city eats, cooks and brews with: bread, cooked lox meat, onion soup, cloudberries, barley and onions, and the Brewer's raspberries, dandelions and honey
+- ✅Sort the Chests only sorts the city's own chests - those it was built with and those the Merchant builds - never a chest you built, and never what's in a Viking's own inventory
+- What's not mentioned here is left out of cities:
+	- path torches and the Torches jobs - ✅Vikings currently don't settle new houses so won't need new paths or torches.
+	- ✅the fire's fog push-back
+	- barrels - ✅barrels will be included in the blueprints
+	- ✅training circles - generation doesn't place one as it does in a village, since the barracks' blueprint has its own, with a T.W.I.G., where PC Vikings train in their free time
+	- gathering fires - ✅Vikings only gather at taverns
+	- starting or disbanding a village - ✅no player-started cities, only player-started villages
 
 ## The City
 
 ### Where Cities Go
 
-- Farms that would become Plains villages are left out of the world - there are no Plains villages
+- Cities are new locations of the mod's own, added alongside the world's farms rather than taking their place - no farm is removed or replaced, and the villages stay as they are. That includes Plains villages: a farm in the Meadows that becomes a Plains village because the Plains is close by is still allowed
 - The mod places about 3 cities in a world, spread out, each on open, fairly level Plains ground big enough for the city, its moat and both farms (about 200 by 200 meters - the layout will set the exact size)
 - A city is never placed within reach of the world's start, a fuling village or another location the ground work would bury
 
@@ -83,30 +100,33 @@ What the design takes for granted unless you say otherwise:
 
 - Cities are larger than villages and grid-like, their buildings snapped to the plots of a grid rather than placed around a fire
 - The ground inside is flattened completely flat, with city walls around it and a moat outside them
+- The ground is left grass - the Plains' own ground, neither dirt nor paved - everywhere but the stone roads
+- Every tree, stump, log, bush and pickable inside the walls is cleared away before the city is built, so the only trees inside are the ones the blueprints put there
+- PlanBuild doesn't record saplings or trees, so a blueprint marks where a tree goes with a Wood Pole 1 m (`wood_pole`) with a sign on it, the sign's text naming the tree: Birch, Oak, Beech, Pine, Fir or Timberwood. Neither the pole nor the sign is built: the mod grows that tree there instead, as the game grows a sapling of it - one of the sapling's grown trees at random, turned at random and scaled between its sizes, whatever the biome, since nothing has to grow. A sign naming no tree the mod knows is listed as a problem by `kri_vv_blueprints`, and nothing grows there
 - Stone paths run inside the city along the grid lines, and the Vikings walk the roads rather than cutting through alleys
 - The fields, pens and farmhouses are outside the gate
 - The city has 2 gates, each with a pair of Darkwood Gates and a Timber Drawbridge, which close at night, and a farm outside each
 - Every building, the walls and the gate are built from your PlanBuild blueprints, placed by the mod. Each blueprint comes with its size in meters
 - The city is laid out on north/east/south/west grid lines, built in this order:
   1. **The plaza**, with stone roads around it in a rectangle
-  2. **The 2 gates' sides** - picked across from each other (north and south, say) or next to each other (north and east, say) - never both on the same wall. The road from each gate to the plaza is wider (6-8 meters), and the smaller roads between buildings (about 4 meters) run from the plaza toward the walls with no gate
+  2. **The 2 gates' sides** - picked across from each other (e.g., north and south) or next to each other (e.g., north and east) - never both on the same wall. The road from each gate to the plaza is wider (6-8 meters), and the smaller roads between buildings (about 4 meters) run from the plaza toward the walls with no gate
   3. **The buildings** - one tavern by the plaza, the other kept back to go by a gate, then the rest filling the space closest to the plaza first, so the city comes out as a rectangle or square
   4. **The ring road** - a 4-meter stone road all the way around inside the walls, so the watch can patrol it and reach every stair up onto them
   5. **The walls** - the gates first, each drawbridge (4 meters wide) centered on its road, then the towers, then 4-meter wall pieces filling the gaps until the wall is solid. The walled rectangle is rounded up to the next size where every side fills with whole wall pieces, leaving a little extra open ground inside
 
 ### The Moat
 
-- A dry trench as deep as the game lets ground be lowered (8 meters) - water can't be added above sea level
-- Narrower than the drawbridge's span, and narrow enough that archers on the walls can see down to its floor to shoot the monsters in it
+- A trench with the ground lowered 8 meters, which has water in it where its floor ends up below sea level
+- Narrower than the drawbridge's span, and narrow enough that archers on the walls can see down into it to shoot the monsters in it
 - No way out: sheer sides, so a monster that falls in is trapped for the archers, and a player who falls in builds or digs their way out
 - A strip of ground between the foot of the walls and the moat, set with sharp stakes pointing outward
-- An invisible barrier keeps the Vikings out of it - they can't walk in or be pushed in. Players and monsters pass it
+- An invisible barrier keeps out the Vikings, the Dvergr and the traveling Vikings' animals - they can't walk in or be pushed in. Players and monsters pass it
 
 ### The Farms
 
 - 2 farms, one just outside each gate, each with a stone path running straight out from its gate's road and dirt paths across the rest
 - Each farm has:
-  - Onions: fields of 19x19, 19x20, 20x20 and 20x20 plants - at least 1,512 a farm, 3,024 in all
+  - Onions: fields of 19x19, 19x20, 20x20 and 20x20 plants - 1,541 plants, beating the 1,512 a farm needs (3,024 in all)
   - Barley: an 18x19 field - 342 plants, beating the 336 a farm needs (672 in all)
   - Flax: a 5x10 field for now, to be tuned in play
   - A lox pen, if there's still room after the fields (no hens)
@@ -135,6 +155,7 @@ What the design takes for granted unless you say otherwise:
 - The city's rings: a player base - no random spawns inside, nothing despawns, base value for raids - and the V key to show them. No monster spawns inside the walls
 - The carts: 2 on each farm, looked after by the Farm Guards
 - Signs: 1 signpost on each farm
+- Boats: a city by the sea has a boat moored, as a village by the sea does, and its quests set out by boat from it the way a village's do (see [Sailing From the Village](QUESTS.md#sailing-from-the-village) in QUESTS.md), going out through a gate to reach the shore
 
 ## Population
 
@@ -164,6 +185,7 @@ That's 48 PC Vikings, 13 NPC Vikings and the Jarl. The Jarl always has a surname
 - PC Vikings sleep in the barracks. Its beds are shared, named "Viking Bed", and any PC Viking of the city who isn't living in a house uses whichever is free - shifts sleep at different times, so no one has a bed of their own
 - Adventurers take the barracks' beds last, and with none free sleep in a tavern
 - Every building and bed has Plains comfort
+- A house's upstairs, with its bedroom, is only for the Vikings who live there. Every other Viking keeps to the ground floor - delivering food and mead, minding a shop or visiting. Only the Maintenance Worker goes up, to fuel the lights there, and in a raid with fliers anyone hiding in a house may hide upstairs too. So a house's chests that others deliver to are on its ground floor
 
 ### How Many Barracks Beds
 
@@ -204,7 +226,7 @@ Unless the profession says otherwise:
 
 - Free time comes in the schedule, and in place of work that isn't needed that day. In it, Vikings idle, stroll and talk
 - "Free time (Mind the Shop)" - the Viking has finished their work for the day and idles in their shop for up to 2 hours, then may leave and walk around town
-- A PC Viking with nothing to do for their profession that day (an Adventurer with no quest, say) may take up a needed profession for the day: Hunter, Forager, Farmer, Woodcutter or Maintenance Worker
+- A PC Viking with nothing to do for their profession that day (an Adventurer with no quest, say) may take up a needed profession for the day: Hunter, Forager, Farmer, Woodcutter or Maintenance Worker. When food is very low, Adventurers take up Hunter or Farmer in place of a quest that isn't critical (see [Adventurer](#adventurer))
 - PC Vikings also train and teach forsaken powers in their free time
 
 ## Gear
@@ -228,7 +250,7 @@ City Vikings do different jobs from village Vikings. Each Viking has a professio
 
 Each profession is audited in detail in the debug log, to catch problems - a Baker short of flour, Hunters not bringing home enough meat, a Chef without the time to restock the others' chests and the like.
 
-"1 chest" of something means one reinforced chest's worth of slots, 24, wherever they are - a player may move things around. The Vikings keep like things together, and move them into and out of their own chests.
+"1 chest" of something means one reinforced chest's worth of slots, 24, wherever they are - a player may move things around. The Vikings keep like things together, and move them into and out of their own chests. Each chest keeps only what belongs in it: what a player puts in the wrong chest - a stack of stone in the wood chest, say - the Maintenance Worker moves to the chest it belongs in, sorting across as many chests as it takes (see [Maintenance Worker](#maintenance-worker)).
 
 ### Jarl
 
@@ -273,6 +295,7 @@ PC. Can be married; sleeps in the barracks or their spouse's house.
   - Hunt greylings for resin
   - Find bees, when a beehive was destroyed and needs building back
   - With no quest, their work time is free time, and they may take up another profession for the day
+- **When food is very low**, the Adventurers put food first: rather than go on a quest that isn't critical, they take up Hunter or Farmer for the day - Hunter when the city is shortest of lox meat, Farmer when it's shortest of onions or barley and the fields have a quarter ready to harvest or plant. Critical quests still go out, and an Adventurer already out on a quest isn't called back
 - Back from a quest: store the loot, repair their gear, swap the wolf cape back for their linen cape at the Weaver Shop, and go on another quest when there's time for one that day (hunting greylings, say) - otherwise the rest of the day is free time
 - They gather at the tavern and sleep only when they're back from their quest
 
@@ -403,9 +426,10 @@ NPC. Stays in the city and farm, can be married, sleeps in a tavern or their spo
 
 NPC. Stays in the city and farm, can be married, sleeps in a tavern or their spouse's house.
 
-- Jobs: See to a Fire That's Out, Rebuild the Fire, Stack the Fire, Repair the Village, Rebuild the Village
+- Jobs: See to a Fire That's Out, Rebuild the Fire, Stack the Fire, Repair the Village, Rebuild the Village, Sort the Chests
+- **Sort the Chests** - once the fires, lights and repairs are seen to, goes through the city's chests and moves anything in the wrong one to the chest it belongs in (see [Who Keeps Each Item Stocked](#who-keeps-each-item-stocked)), carrying as much as they can at a time, until each chest holds only its own things. Something with no chest of its own goes to the Storage Hall's chest for everything with no home, and something whose chest is full stays where it is until there's room
 - Stocks wood in the Cookhouse, Bakery, Brewery and Blacksmith when they're below their ideal (200 wood, 400 at the Blacksmith) - urgently below 20
-- Fuels the lights, going into people's homes to fuel theirs too. Coal comes from the Smith. With Torch Chores installed, the lights fill themselves and the Maintenance Worker finds no work there
+- Fuels the lights, going into people's homes to fuel theirs too - the only Viking whose work takes them up into another Viking's upstairs (see [Homes and Beds](#homes-and-beds)). Coal comes from the Smith. With Torch Chores installed, the lights fill themselves and the Maintenance Worker finds no work there
 - Neither the Vikings nor Torch Chores ever fuel a light or fire with fine wood or core wood. The game's fires only burn plain wood, and the Vikings already keep both for the recipes that ask for them, so this holds as long as a fire from another mod doesn't take them
 - Storage Hall chests:
   - 1 chest of wood - full means no more wood is needed - starts with 4 stacks
@@ -425,7 +449,11 @@ NPC. Stays in the city, is married, sleeps in the Shop's house.
 
 - Jobs:
   - Mind the Shop
-  - Trade with the Wandering Trader: sell treasure, trophies that aren't needed and protection and battle idols, and any of the wood, stone, feathers and resin past half its chest
+  - Trade with the Wandering Trader: sell treasure, trophies that aren't needed and protection and battle idols, and any of the wood, stone, feathers and resin past half its chest. Then buy, as far as the coins go and before anything goes toward the treasury:
+    1. Bread, cooked lox meat and onion soup, when the city is low on food - as much as the trader has
+    2. Whatever else the city keeps a chest of that's running very low - less than 2 stacks of it - and the trader sells: wood, stone, feathers, resin, fine wood, core wood, and the rest of [Who Keeps Each Item Stocked](#who-keeps-each-item-stocked), like raspberries, dandelions, honey, onions or barley - up to half its chest
+    3. Then, with the coins left, what's running low - less than a quarter of its chest - up to half its chest
+  - Within each step, the Merchant buys a set of each thing in turn rather than all of one before the next, so the coins are spread across everything that's short instead of going on wood alone
   - Build more chests
   - Go on Sell and Buy quests
 - Shop chests:
@@ -512,6 +540,7 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 - **Deliver food** - the Chef and Baker deliver 3 days of food for the PC Vikings living in the barracks, for every Viking living in the barracks, and for the 2 Vikings of each house - not their own, where it's already kept
 - **Deliver mead** - the Brewer delivers 3 days of mead to the same places, their own house included
 - **Deliver arrows** - the Smith delivers arrows to the barracks
+- **Sort the Chests** - the Maintenance Worker moves whatever's in the wrong chest to the one it belongs in (see [Maintenance Worker](#maintenance-worker))
 - **Wake up** - each wake-up has a time to be done in: an hour for most professions, 30 minutes for the Watch, with every part done in that time:
   - Stretch or yawn
   - PC Vikings of every profession: restock arrows from the barracks chest, and eat their first meal
@@ -548,7 +577,7 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 
 ### Hazards
 
-- Vikings can't walk or be pushed into the moat (see [The Moat](#the-moat))
+- Vikings, the Dvergr and the traveling Vikings' animals can't walk or be pushed into the moat (see [The Moat](#the-moat))
 - Vikings keep clear of sharp stakes, Dvergr sharp stakes and Ashwood stakewalls, though they can still be pushed into them
 
 ### Raids
@@ -560,7 +589,7 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 - A Viking who runs out of arrows goes to the gate. Once every archer is out of arrows, the drawbridge is lowered, the gates opened, and the Vikings go out to fight
 - Dvergr mages don't cast Fireball or Clusterbomb where it would hit the farms, fields or pens. They may cast a Fireball that doesn't explode when it hits the ground, doing damage only on a direct hit
 - Dvergr mages can cast Mistile at an enemy 1-50 meters away. Mistiles chase the enemy - from the gate, they fly over the gate and walls to them
-- A raid with fliers has the NPC Vikings hide in the houses, and the sleeping watch shift wakes up to defend them
+- A raid with fliers has the NPC Vikings hide in the houses, upstairs as well as down, whoever's house it is, and the sleeping watch shift wakes up to defend them
 
 ## Marriage
 
@@ -582,7 +611,8 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 
 ## Quests
 
-- A quest through a portal uses the city's portal hub - finding bees goes through the Meadows portal with no time on the road. When the game won't let ore through a portal, the Vikings walk to mine silver; when it will (a world that lets everything through), they take a portal to the right biome. Going by portal, they run to it, stand in front of it, and are gone on the quest
+- Every village with a portal inside its borders, not only a city, uses it for quests: a quest whose road starts through that portal runs to it, stands in front of it, and is gone on the quest, with no time on the road before it, and comes home out of it. In a city that's the portal hub - finding bees goes through the Meadows portal. Coming home with what the portal won't take, like ore, they come by the road planned without it, as today
+- When the game won't let ore through a portal, the Vikings walk to mine silver; when it will (a world that lets everything through), they take a portal to the right biome
 - Several quests can be out at once, foraging and hunting especially
 - A quest to a freezing biome takes wolf capes from the Weaver, leaving their linen capes there
 - A quest that takes extra Vikings can take every Adventurer
@@ -610,6 +640,9 @@ Guests staying the night claim tavern beds once the tavern gathering ends - larg
 ### Wandering Trader
 
 - 66% chance a day, 1 day cooldown
+- A Wandering Trader coming to a city sells twice as much food as one coming to a Plains village - twice the bread, cooked lox meat, cloudberries and barley - so the city can stock up
+- It also sells the other things the city keeps that a Wandering Trader of an easier biome sells, as much of each as that biome's trader starts with (twice as much of food) - raspberries, dandelions, honey and deer hides from the Meadows, copper and tin from the Black Forest, and onions, onion seeds, onion soup and silver from the Mountains. Its own Plains list already has the needles. What no Wandering Trader sells, like bloodbags, it doesn't
+- The Merchant buys what the city is low on from it (see [Merchant](#merchant))
 - The cart is left on a farm, and the trader idles in the Merchant's shop, talking with the Merchant. When Dvergr are in the shop, or arrive to talk with the Merchant, the trader leaves and idles in the plaza
 - The trader and guard spend the night in the same tavern, the plaza's when they can, and leave in the morning
 - The guard stays in the city and farm; the trader stays in the city
