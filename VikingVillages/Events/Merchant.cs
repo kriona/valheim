@@ -166,12 +166,7 @@ namespace VikingVillages
 		/// <returns>When it leaves, in world seconds</returns>
 		internal static double LeaveAt(double now, long dayLength)
 		{
-			if (dayLength <= 0)
-			{
-				return(now);
-			}
-			double leave = (System.Math.Floor(now / dayLength) + LeaveFraction) * dayLength;
-			return(System.Math.Max(leave, now + StayAtLeastHours / 24.0 * dayLength));
+			return(EventRules.LeaveAt(now, dayLength, LeaveFraction, StayAtLeastHours));
 		}
 
 		/// <summary>

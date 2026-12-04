@@ -63,6 +63,25 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out when visitors arriving at a time leave - at a time of the day they arrive, or some game hours after
+		/// they arrive when that's later
+		/// </summary>
+		/// <param name="now">When they arrive, in world seconds</param>
+		/// <param name="dayLength">How long a game day is, in seconds</param>
+		/// <param name="leaveFraction">The time of day they leave, from 0 at midnight to 1</param>
+		/// <param name="stayAtLeastHours">How many game hours they stay at least</param>
+		/// <returns>When they leave, in world seconds</returns>
+		internal static double LeaveAt(double now, long dayLength, float leaveFraction, float stayAtLeastHours)
+		{
+			if (dayLength <= 0)
+			{
+				return(now);
+			}
+			double leave = (System.Math.Floor(now / dayLength) + leaveFraction) * dayLength;
+			return(System.Math.Max(leave, now + stayAtLeastHours / 24.0 * dayLength));
+		}
+
+		/// <summary>
 		/// Checks whether a village's biome is one an event happens in
 		/// </summary>
 		/// <param name="biome">The village's biome, by its index in VikingGear's tables</param>

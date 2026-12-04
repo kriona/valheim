@@ -517,7 +517,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Lit with wisp torches and a wisp fountain against the mist
 - No beehives, as bees don't live in the Mistlands
 - A longship by the water
-- 10% chance a day of a wandering merchant (see [Events](#events))
+- 10% chance a day of a wandering merchant, and 10% of a Dvergr envoy (see [Events](#events))
 
 ### Ashlands Village
 
@@ -679,7 +679,8 @@ The events a village can have by its biome (see [EVENTS.md](EVENTS.md)).
 | Biome | Events |
 | --- | --- |
 | Meadows to the Plains | Traveling Viking - 10% a day, then not again for 6 days, from a biome 3 or more harder than the village's<br>Wandering Merchant - 10% a day, then not again for 6 days, from the village's biome or 1-2 harder |
-| Mistlands to the Deep North | Wandering Merchant - 10% a day, then not again for 6 days, from the village's biome or 1-2 harder, but no harder than the Deep North |
+| Mistlands | Wandering Merchant - 10% a day, then not again for 6 days, from the village's biome or 1-2 harder<br>Dvergr Envoy - 10% a day, then not again for 6 days, two Dvergr rogues, a Dvergr mage and 1-2 Dvergr Vikings |
+| Ashlands and Deep North | Wandering Merchant - 10% a day, then not again for 6 days, from the village's biome or 1-2 harder, but no harder than the Deep North |
 
 What a merchant trades goes by the village's biome - see [TRADER.md](TRADER.md) for each biome's lists.
 

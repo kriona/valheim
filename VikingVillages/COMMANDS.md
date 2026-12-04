@@ -14,12 +14,13 @@ Every console command Viking Villages adds, mostly for trying things out and tes
 
 Each needs `devcommands` and works standing in a village. Only the player whose game runs the village can see or set its event - in single player, always you (see [EVENTS.md](EVENTS.md)).
 
-- `kri_vv_event` - says what event the village has today, which events are still on their cooldown and the traveler and merchant visiting or that visited lately
+- `kri_vv_event` - says what event the village has today, which events are still on their cooldown and the traveler, merchant and Dvergr envoy visiting or that visited lately
 - `kri_vv_event traveler [biome] [pet]` - starts the Traveling Viking there at once, whatever its chance, cooldown, biome and time of day - still waiting while a raid is on the village or no spot out of sight is free for them to come from - and its cooldown counts from today as usual
   - With a biome, like `kri_vv_event traveler Mistlands`, the traveler comes from that biome, however easy
   - Ending with `pet`, like `kri_vv_event traveler Mistlands pet`, they always bring their biome's animal rather than half the time - a biome without one is turned down, and with no biome given, they bring one if the biome picked has one
 - `kri_vv_event merchant [biome]` - starts the Wandering Merchant there at once, the same way
   - With a biome, like `kri_vv_event merchant Ashlands`, the merchant and guard come from it - what the merchant trades still goes by the village's biome
+- `kri_vv_event envoy` - starts the Dvergr Envoy there at once, the same way, whatever the village's biome
 - `kri_vv_event none` - sets the village to have no event today
 
 ## Quests

@@ -57,8 +57,8 @@ namespace VikingVillages
 
 	/// <summary>
 	/// Reports a PC viking's death as it dies on its owner, so its village can bring it back and remember its name,
-	/// so a viking who sees one keeping watch die can take its place, so a village whose joker dies picks another, and
-	/// so the village a traveler visits stops talking about it
+	/// so a viking who sees one keeping watch die can take its place, so a village whose joker dies picks another, so
+	/// the village a traveler visits stops talking about it, and so the rest of a Dvergr envoy leave when one of it dies
 	/// </summary>
 	[HarmonyPatch(typeof(Character), nameof(Character.OnDeath))]
 	public static class VillageDeathPatch
@@ -74,6 +74,7 @@ namespace VikingVillages
 			VillageFallen.OnVikingDeath(__instance);
 			VillageJoker.OnVikingDeath(__instance);
 			Traveler.OnDeath(__instance);
+			Envoy.OnDeath(__instance);
 		}
 	}
 }

@@ -21,7 +21,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Every event a village can have, in the order a roll goes through their chances
 		/// </summary>
-		public static readonly List<VillageEvent> All = new List<VillageEvent> { TravelerEvent.Event, MerchantEvent.Event };
+		public static readonly List<VillageEvent> All = new List<VillageEvent> { TravelerEvent.Event, MerchantEvent.Event, EnvoyEvent.Event };
 
 		/// <summary>
 		/// How often the villages this client runs are checked, in seconds
@@ -242,8 +242,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Describes a village's event today, the events still on their cooldown and the traveler visiting or that
-		/// visited lately, for the debug text of its fire
+		/// Describes a village's event today, the events still on their cooldown, and the traveler, merchant and Dvergr
+		/// envoy visiting or that visited lately - what each of the envoy loaded here is doing - for the debug text of its
+		/// fire
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>The lines, ending in a line break</returns>
@@ -278,6 +279,18 @@ namespace VikingVillages
 			if (merchant != null)
 			{
 				text.Append("Merchant: " + merchant.Name + " of " + merchant.Home + ((merchant.Guard.Length > 0) ? ", guarded by " + merchant.Guard : "") + (merchant.Here ? ", trading" : ", left - talked about for a while yet") + "\n");
+			}
+			Envoy.Visit envoy = Envoy.VisitOf(village);
+			if (envoy != null)
+			{
+				text.Append("Dvergr envoy: " + ((envoy.Vikings.Count > 0) ? "with " + string.Join(", ", envoy.Vikings) : "no Dvergr vikings named yet") + (envoy.Here ? ", visiting" : ", left - talked about for a while yet") + "\n");
+				foreach (EnvoyLife member in EnvoyLife.All)
+				{
+					if (member.Visits(village) && !member.Gone())
+					{
+						text.Append("  " + member.LogName() + ": " + member.Describe() + "\n");
+					}
+				}
 			}
 			return(text.ToString());
 		}

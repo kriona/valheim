@@ -105,3 +105,35 @@ An NPC Viking merchant comes to trade, with a PC Viking who guards them and pull
 **When you leave**
 
 They wait where they are while no player is near, like the village's own Vikings. Come back before they were due to leave and the visit goes on. Come back after it, and they're gone with their cart, a few seconds after the village loads.
+
+### Dvergr Envoy
+
+| Chance a day | Cooldown | Village biomes | Arrives | Leaves |
+| --- | --- | --- | --- | --- |
+| 10% | 6 days | The Mistlands | Between just after dawn (0.27) and about 8 in the morning (0.33) | In the afternoon (0.65), or 3 game hours after arriving when that's later |
+
+The Dvergr send an envoy to a Mistlands village - two Dvergr rogues, a Dvergr mage and one or two Dvergr Vikings (see [Dvergr Vikings](LOGIC.md#dvergr-vikings)). They don't come while a raid is on the village or an enemy holds back its newcomers, and come together from outside the fence, out of your sight, walking in the way a newcomer does.
+
+**Who they are**
+
+- The Dvergr are the game's own, the mage a plain, fire, ice or support mage, each as likely. One or two Dvergr Vikings come, each as likely, made the way the outposts' are
+- Each Dvergr Viking is one of three, each as likely - one of the village's own who left to work for the Dvergr, an old friend who has come along with the Dvergr before, or one who has spent years in the mist and is glad to be among Vikings again. What they say goes by it (see [Dvergr Envoys](DIALOG.md#dvergr-envoys))
+- They're only visiting, so they're never the village's own - no beds, watch, quests or chores, and they don't count toward its Vikings
+- You can't hurt any of them without PvP turned on, the same as the village's PC Vikings, in place of the Dvergr's own rules. With PvP on, hurting one angers it and every Dvergr and Viking within 20 meters, as hurting a Viking does. Angry or not, they're never at odds with the Vikings or the village's tamed animals, and the kill commands spare them unless they're angry at you or your PvP is on
+- You can talk to the Dvergr Vikings, who greet you and pass on your news, but not to the Dvergr
+
+**Their visit**
+
+- Each walks in to a spot of their own 6 meters from the village's gathering fire, spread out around it, the first on the side they came in from
+- The village's Vikings come up to greet them in the 10 minutes after they get there, each Viking greeting one of them
+- By day they stand about, stroll about the village, pet its animals, go back to their spots by the fire a while and talk with the village's Vikings - the Dvergr Vikings far more than the Dvergr - and the village's Vikings come up to talk with them too (see [JOBS.md](JOBS.md#dvergr-envoys))
+- They fight off anything that threatens the village, and keep to their spots by the fire through a raid. They leave only once it's over
+- In the afternoon, one of them hands the village a gift - the first of the Dvergr Vikings, or else the mage, or else a rogue. They walk up to one of the village's Vikings within 30 meters - one standing or strolling about if there is one, or else any who's up and about in the village - and hand it over as they talk, and the Viking carries it to one of the village's chests. With no one to hand it to for a minute, it goes to the nearest of the village's Vikings, wherever they are. The rest of the envoy waits up to 2 minutes for it
+- The gift is one of these, each as likely: 2-3 black cores, 10-15 soft tissue, 15-20 black marble, 5-8 blue jute, or 3-5 Dvergr extractors
+- Then they say goodbye, walk out past the village's edge, 25 meters out on the side they came in from, and head off out of your sight. They're gone once no player is within 40 meters of them
+- When one of them dies, the rest leave at once, without handing over the gift, a Dvergr Viking saying why
+- The village talks about them while they're there and for 2 game days after they were due to leave, but stops once one of them dies (see [Dvergr Envoys](DIALOG.md#dvergr-envoys))
+
+**When you leave**
+
+They wait where they are while no player is near, like the village's own Vikings. Come back before they were due to leave and the visit goes on. Come back after it, and they're gone a few seconds after the village loads, having handed their gift to one of the village's Vikings.

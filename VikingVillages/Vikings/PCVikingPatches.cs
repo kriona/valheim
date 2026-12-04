@@ -121,8 +121,9 @@ namespace VikingVillages
 	}
 
 	/// <summary>
-	/// Keeps a player with PvP off from hurting a PC viking that isn't hostile to them - by a weapon, an arrow or an
-	/// area attack - so it isn't angered by accident, the same as PvP keeps players from hurting each other
+	/// Keeps a player with PvP off from hurting a PC viking, or one of a Dvergr envoy (see Envoy), that isn't hostile to
+	/// them - by a weapon, an arrow or an area attack - so it isn't angered by accident, the same as PvP keeps players
+	/// from hurting each other
 	/// </summary>
 	/// <remarks>
 	/// The game lets a player with PvP off hit a creature that can be angered, like the dvergr and PC vikings, so
@@ -133,14 +134,14 @@ namespace VikingVillages
 	public static class VikingPvpPatch
 	{
 		/// <summary>
-		/// Skips a hit on a PC viking from a player with PvP off, unless the viking is hostile
+		/// Skips a hit on a PC viking or one of a Dvergr envoy from a player with PvP off, unless it's hostile
 		/// </summary>
 		/// <param name="__instance">The creature hit</param>
 		/// <param name="hit">The hit</param>
 		/// <returns>False to skip the hit</returns>
 		private static bool Prefix(Character __instance, HitData hit)
 		{
-			if (hit == null || hit.m_ignorePVP || __instance == null || !VikingCore.IsPlayerLikeViking(__instance))
+			if (hit == null || hit.m_ignorePVP || __instance == null || (!VikingCore.IsPlayerLikeViking(__instance) && !Envoy.Is(__instance)))
 			{
 				return(true);
 			}
@@ -160,8 +161,8 @@ namespace VikingVillages
 	}
 
 	/// <summary>
-	/// Spares a PC viking from the console's kill commands, and the debug mode's kill key (K) that runs them, unless
-	/// it's angry at players or the local player has PvP on, and a village's training dummy unless the local player has
+	/// Spares a PC viking, or one of a Dvergr envoy, from the console's kill commands, and the debug mode's kill key (K)
+	/// that runs them, unless it's angry at players or the local player has PvP on, and a village's training dummy unless the local player has
 	/// PvP on (see VillageTraining), counting the vikings and dummies spared for VikingKillReportPatch
 	/// </summary>
 	/// <remarks>
@@ -217,8 +218,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a kill command spares a creature, while the local player's PvP is off - a PC viking that isn't
-		/// angry at players, or a village's training dummy
+		/// Checks whether a kill command spares a creature, while the local player's PvP is off - a PC viking or one of a
+		/// Dvergr envoy that isn't angry at players, or a village's training dummy
 		/// </summary>
 		/// <param name="character">The creature</param>
 		/// <returns>True when it spares it</returns>
@@ -233,7 +234,7 @@ namespace VikingVillages
 			{
 				return(true);
 			}
-			if (!VikingCore.IsPlayerLikeViking(character))
+			if (!VikingCore.IsPlayerLikeViking(character) && !Envoy.Is(character))
 			{
 				return(false);
 			}

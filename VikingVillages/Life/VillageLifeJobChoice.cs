@@ -116,6 +116,10 @@ namespace VikingVillages
 			// A merchant's party that has just come to the middle is greeted first (see FindVisitorToGreet)
 			VillageLife visitor = FindVisitorToGreet();
 			VillageLife partner = visitor ?? FindPartner();
+			// A Dvergr envoy that has just come to the middle is greeted, and talked with now and then (see
+			// FindEnvoyToTalk)
+			bool greetEnvoy = false;
+			EnvoyLife envoy = ((visitor == null) ? FindEnvoyToTalk(out greetEnvoy) : null);
 			Character animal = ((raining || OtherDoing(PettingKey)) ? null : FindPetAnimal());
 			Container store = ((Time.time >= noWoodUntil && !OtherDoing(StockingKey)) ? FindStockChest() : null);
 			bool forage = (!OtherDoing(ForagingKey) && (FindHive() != null || FindForage(null, out Vector3 _) != null));
@@ -137,6 +141,7 @@ namespace VikingVillages
 			// From the Plains on, wild prey that isn't only for archers is hunted by a party (see HuntParty)
 			bool party = (mayHunt && !Peaceful() && CanLeadParty(null));
 			bool hunt = (solo || party);
+			float envoyTalk = ((envoy != null) ? (greetEnvoy ? GreetTalkWeight : EnvoyTalkWeight) : 0f);
 			float talk = ((visitor != null) ? GreetTalkWeight : ((partner != null) ? TalkWeight : 0f));
 			float pet = ((animal != null) ? PetWeight : 0f);
 			float strong = (OutclassesVillage() ? StrongOutingBoost : 1f);
@@ -157,7 +162,12 @@ namespace VikingVillages
 			// One viking at a time climbs one of the village's towers to look out from it a while
 			float lookout = (FindLookout(raining, out Vector3 lookoutSpot) ? LookoutWeight : 0f);
 			float stroll = (raining ? 0f : StrollWeight);
-			float roll = Random.value * (talk + pet + stock + gather + rest + hunting + butcher + train + lookout + stroll + IdleWeight);
+			float roll = Random.value * (envoyTalk + talk + pet + stock + gather + rest + hunting + butcher + train + lookout + stroll + IdleWeight);
+			if (roll < envoyTalk)
+			{
+				return(TalkToEnvoy(envoy, greetEnvoy) ?? new IdleJob(this, Random.Range(IdleTimeMin, IdleTimeMax)));
+			}
+			roll -= envoyTalk;
 			if (roll < talk)
 			{
 				TalkSession session = new TalkSession(this, partner, Random.Range(TalkTimeMin, TalkTimeMax));

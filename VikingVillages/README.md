@@ -100,6 +100,7 @@ Each day a village you're near may have one event, rolled from its biome's event
 
 - **Traveling Vikings** - now and then a Viking from a far harder biome stops for the night at a village of the Meadows through the Plains. They gather at the fire, talk of their travels at sea and the villages they've been to, sit up by the fire all night and help defend the village, then trade some of their food for the village's and set off in the morning (see [EVENTS.md](EVENTS.md)).
 - **Wandering Merchants** - now and then a merchant comes to a village in the morning with a guard who pulls their cart of wares. The merchant trades from beside the village fire - buying and selling what the village's biome has to offer, buying what easier biomes' merchants sell and the protection and battle idols up to the village's biome, and selling maps to places you haven't found yet (see [EVENTS.md](EVENTS.md#wandering-merchant) and [TRADER.md](TRADER.md)).
+- **Dvergr Envoys** - now and then the Dvergr send an envoy to a Mistlands village for the day, with one or two Dvergr Vikings who once lived there, are old friends of the village or are glad to be among Vikings again. They talk with the villagers, pet the animals, and leave a gift before heading back into the mist (see [EVENTS.md](EVENTS.md#dvergr-envoy)).
 
 ## Other Mechanics
 

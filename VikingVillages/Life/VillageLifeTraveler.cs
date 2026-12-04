@@ -526,13 +526,14 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Picks what one of the village's vikings says to a player about the traveler visiting, or that visited lately,
-		/// now and then (see TravelerSpeech.VillageAnswerChance)
+		/// now and then (see TravelerSpeech.VillageAnswerChance) - or about a merchant or Dvergr envoy first (see
+		/// MerchantVisitAnswer and EnvoyVisitAnswer)
 		/// </summary>
 		/// <param name="player">The player</param>
 		/// <returns>The line, or null for anything else</returns>
 		private string VisitAnswer(Player player)
 		{
-			string merchant = MerchantVisitAnswer(player);
+			string merchant = MerchantVisitAnswer(player) ?? EnvoyVisitAnswer(player);
 			if (merchant != null)
 			{
 				return(merchant);
@@ -548,8 +549,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Picks a talk with or about a traveler - one a traveler starts about its travels, one a viking of the village
-		/// starts with a traveler, or now and then one two of the village's vikings have about the traveler visiting, or
-		/// that visited lately (see TravelerSpeech.VillageTalkChance)
+		/// starts with a traveler, or now and then one two of the village's vikings have about a Dvergr envoy (see
+		/// EnvoyVillageTalk) or the traveler visiting, or that visited lately (see TravelerSpeech.VillageTalkChance)
 		/// </summary>
 		/// <param name="leader">The viking that started the talk</param>
 		/// <param name="partner">The viking it talks to</param>
@@ -573,6 +574,11 @@ namespace VikingVillages
 			if (partner.IsTraveler())
 			{
 				return(TravelerSpeech.PickTalk(TravelerSpeech.VillagerTalks, partner.TravelerValues("")));
+			}
+			string[] envoyTalk = EnvoyVillageTalk(leader);
+			if (envoyTalk != null)
+			{
+				return(envoyTalk);
 			}
 			Traveler.Visit visit = ((Random.value < TravelerSpeech.VillageTalkChance) ? Traveler.VisitOf(leader.village) : null);
 			if (visit == null)

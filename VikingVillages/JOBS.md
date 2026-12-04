@@ -667,6 +667,7 @@ With no work, a Viking picks one of these at random, by weight among those they 
 | Job | Weight | When |
 | --- | --- | --- |
 | Talk | 25 | Another Viking of the village within 30 meters is strolling or standing about |
+| [Talk with the Dvergr envoy](#dvergr-envoys) | 30, or 400 to greet them | One of a Dvergr envoy within 30 meters is standing or strolling about, and no wandering merchant has just come to greet |
 | Pet animals | 10 | The village has livestock, it isn't raining, and fewer are petting than one for every 6 Vikings |
 | Stock the chests with wood | 15 | A chest has room for wood, they've found wood in the last minute, and fewer are stocking than one for every 4 Vikings |
 | Forage | 15, or 60 while the chests hold fewer than three foods for each Viking | A beehive has honey, or there's something to forage, and fewer are foraging than one for every 4 Vikings |
@@ -832,3 +833,14 @@ A wandering merchant and their guard (see [EVENTS.md](EVENTS.md#wandering-mercha
 5. By day, otherwise - the merchant stands at their spot, walking back to it when they've left it, and talks with any of the village's Vikings who come up to them. The guard picks one of these at random, by weight: **talking**, 100, as a traveler does, **going back to the merchant** to stand by them for 30-60 seconds, 50, **strolling**, 40, **standing about**, 25, and **petting** the village's animals, 10
 
 The village's Vikings come up to greet them, one at a time, in the 10 minutes after they reach the middle, talking with whichever of the two is standing or strolling about - far more likely than any other talk, once for each Viking.
+
+## Dvergr Envoys
+
+A Dvergr envoy (see [EVENTS.md](EVENTS.md#dvergr-envoy)) - two Dvergr rogues, a Dvergr mage and one or two Dvergr Vikings - does none of the village's work, and fights with the game's own AI. With nothing to fight, each has a day of their own, the first of these that fits:
+
+1. **Leave**, once another of the envoy has died, or it's the afternoon and no raid is on: the first of the Dvergr Vikings, or else the mage, or else a rogue, first hands the village its gift, walking up to one of the village's Vikings within 30 meters - one standing or strolling about if there is one, or else any up and about in the village and not resting or sitting - and talking with them, the gift going to the nearest of the village's Vikings after a minute with no one to hand it to. The rest of the envoy go on with their day until it's given, or for 2 minutes at most. Then they say goodbye, walk 25 meters past the village's edge on the side they came in from, and head off out of your sight, gone once no player is within 40 meters. When one of them has died, the rest leave at once without the gift
+2. **Arrive**, until they've come to their spot 6 meters from the gathering fire, spread out around it
+3. **Keep to their spot** by the fire through a raid
+4. By day, otherwise, one of these at random, by weight: **talking** with one of the village's Vikings within 30 meters who's strolling or standing about, 100 for a Dvergr Viking and 30 for the Dvergr, walking up to them and taking turns of 3-5 seconds with a line each (see [Dvergr Envoys](DIALOG.md#dvergr-envoys)); **going back to their spot** to stand there for 20-40 seconds, 20; **strolling**, 40; **standing about** for 4-12 seconds, 25; and **petting** one of the village's animals no other of the envoy is petting, 10, a Dvergr Viking reaching out as the village's Vikings do
+
+The village's Vikings come up to greet them in the 10 minutes after each reaches their spot - far more likely than any other talk, with one of the envoy for each Viking - and to talk with them after that, a little more likely than with each other (see [Rolled Jobs](#rolled-jobs)). The one who starts a talk walks up to the other, who stops and turns to face them.

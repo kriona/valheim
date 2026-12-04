@@ -25,6 +25,7 @@ namespace VikingVillages
 			{ "CookJob", "cook" },
 			{ "DanceJob", "dance" },
 			{ "EatJob", "eat" },
+			{ "EnvoyTalkJob", "talk with Dvergr" },
 			{ "FarmJob", "tend fields" },
 			{ "FeedJob", "feed hens" },
 			{ "OvenFuelJob", "fuel oven" },

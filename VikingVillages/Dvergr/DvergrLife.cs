@@ -142,7 +142,7 @@ namespace VikingVillages
 		/// met as a stranger and remembers them, and chats with one it knows - now and then about being old friends or how
 		/// the player is doing (see VikingFriendSpeech), the one of Frozen's folk it's named after (see
 		/// VikingFrozenSpeech), or a runestone of the biome it stands in or of someone with its name (see
-		/// VikingLoreSpeech) -
+		/// VikingLoreSpeech), with lines of its own for a viking that came with a Dvergr envoy (see EnvoyLife.Answer) -
 		/// or tells them its news of them (see VikingNewsStore), turning to them for TalkFaceTime seconds either way, and
 		/// noting the talk once it has said its piece (see VikingIdentity.Answered)
 		/// </summary>
@@ -196,7 +196,9 @@ namespace VikingVillages
 				string name = player.GetPlayerName();
 				string news = VikingNewsStore.Tell(body, player, NewsBiome());
 				string chat = VikingFriendSpeech.Chat(VikingIdentity.OldFriends(nview, id), name) ?? VikingFrozenSpeech.Chat(name, VikingNames.Get(body)) ?? VikingLoreSpeech.Chat(transform.position, name, VikingNames.Get(body));
-				VikingSpeech.Say(body, news ?? chat ?? DvergrSpeech.Answer(player, EnvMan.IsNight()), VikingSpeech.TalkTime, VikingSpeech.TalkCull);
+				EnvoyLife withEnvoy = EnvoyOf();
+				string answer = ((withEnvoy != null) ? withEnvoy.Answer(player) : null);
+				VikingSpeech.Say(body, news ?? chat ?? answer ?? DvergrSpeech.Answer(player, EnvMan.IsNight()), VikingSpeech.TalkTime, VikingSpeech.TalkCull);
 				Face(player, TalkFaceTime);
 				VikingIdentity.Answered(nview, id, true);
 				return;
@@ -206,9 +208,10 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Greets a player - turning to them with a wave and a word, by name for a player it knows, now and then as an old
-		/// friend (see VikingFriendSpeech), and as a stranger otherwise - and remembers them, noting the talk once it has
-		/// said its piece (see VikingIdentity.Answered). A player it knows may hear its news of them in place of the word
-		/// (see VikingNewsStore)
+		/// friend (see VikingFriendSpeech), and as a stranger otherwise, in words of its own for a viking that came with a
+		/// Dvergr envoy (see EnvoyLife.Greeting) - and remembers them, noting the talk once it has said its piece (see
+		/// VikingIdentity.Answered). A player it knows may hear its news of them in place of the word (see
+		/// VikingNewsStore)
 		/// </summary>
 		/// <param name="player">The player</param>
 		/// <param name="faceTime">How long it faces them, in seconds</param>
@@ -221,10 +224,32 @@ namespace VikingVillages
 			VikingPoses.Wave(body);
 			string news = (known ? VikingNewsStore.Tell(body, player, NewsBiome()) : null);
 			string friend = (known ? VikingFriendSpeech.Greeting(VikingIdentity.OldFriends(nview, id), player.GetPlayerName()) : null);
-			string line = friend ?? DvergrSpeech.Greeting(player, EnvMan.IsNight(), known, VikingNames.Get(body));
+			EnvoyLife withEnvoy = EnvoyOf();
+			string envoyLine = ((withEnvoy != null) ? withEnvoy.Greeting(player, known) : null);
+			string line = friend ?? envoyLine ?? DvergrSpeech.Greeting(player, EnvMan.IsNight(), known, VikingNames.Get(body));
 			VikingSpeech.Say(body, news ?? line, VikingSpeech.TalkTime, VikingSpeech.TalkCull);
 			VikingSpeech.Meet(body, id);
 			VikingIdentity.Answered(nview, id, talked);
+		}
+
+		/// <summary>
+		/// The viking's life with a Dvergr envoy, when it came with one, found the first time it's needed
+		/// </summary>
+		private EnvoyLife envoy;
+		private bool envoyLooked;
+
+		/// <summary>
+		/// Gets the viking's life with a Dvergr envoy, whose lines it says in place of those of the Dvergr's outposts
+		/// </summary>
+		/// <returns>Its life with the envoy, or null when it didn't come with one</returns>
+		private EnvoyLife EnvoyOf()
+		{
+			if (!envoyLooked || (envoy == null && Envoy.Is(body)))
+			{
+				envoyLooked = true;
+				envoy = GetComponent<EnvoyLife>();
+			}
+			return(envoy);
 		}
 
 		/// <summary>
