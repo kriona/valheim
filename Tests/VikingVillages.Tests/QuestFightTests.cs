@@ -240,6 +240,44 @@ namespace VikingVillages.Tests
 			Assert.Equal(36.1f, result.Harms[1], 0);
 		}
 
+		/// <summary>
+		/// Checks that a viking who takes a healing mead along drinks it as the fight wears it down below half its health,
+		/// leaving it harmed by less, while the harm the fight does it stays the same
+		/// </summary>
+		[Fact]
+		public void AMeadDrunkInTheFightLeavesLessHarm()
+		{
+			Fighter withMead = Viking(16f, 60f, 6f, 0f, 20f, 15f, 15f);
+			withMead.Meads = 1;
+			withMead.MeadHeal = 50f;
+			withMead.MeadCooldown = 120f;
+			FightResult result = FightOne(Eikthyr(), new List<Fighter> { withMead, Viking(16f, 60f, 6f, 0f, 20f, 15f, 15f) });
+			Assert.Equal(result.Harms[1], result.Harms[0], 3);
+			Assert.True(result.Healed[0] > 0f);
+			Assert.Equal(0f, result.Healed[1]);
+			Assert.True(result.HarmShares[0] < result.HarmShares[1]);
+		}
+
+		/// <summary>
+		/// Checks that a viking drinks a mead once a fight leaves it below half its health, another only once the last
+		/// one's cooldown is over, none past what it has, and that a mead never heals it past its full health
+		/// </summary>
+		[Fact]
+		public void MeadsAreDrunkWhenBadlyHurtAndNoSoonerThanTheirCooldown()
+		{
+			// 150 harm over 100 seconds to 100 health: below 50 at 34 seconds, healed 50 to 99, and below 50 again at 68
+			Assert.Equal(50f, QuestFight.MeadHealing(150f, 100f, 100f, 2, 50f, 120f, out int waiting), 3);
+			Assert.Equal(1, waiting);
+			Assert.Equal(100f, QuestFight.MeadHealing(150f, 100f, 100f, 2, 50f, 10f, out int ready), 3);
+			Assert.Equal(2, ready);
+			Assert.Equal(100f, QuestFight.MeadHealing(150f, 100f, 100f, 5, 50f, 10f, out int _), 3);
+			Assert.Equal(0f, QuestFight.MeadHealing(40f, 100f, 100f, 2, 50f, 10f, out int unhurt), 3);
+			Assert.Equal(0, unhurt);
+			Assert.Equal(0f, QuestFight.MeadHealing(150f, 100f, 100f, 0, 50f, 10f, out int _), 3);
+			// Brought to 49 at once, a 125 mead heals only the 51 it's missing
+			Assert.Equal(51f, QuestFight.MeadHealing(51f, 100f, 1f, 1, 125f, 120f, out int _), 3);
+		}
+
 		[Fact]
 		public void VikingsWhoCantHurtTheirEnemyFightTheLongest()
 		{

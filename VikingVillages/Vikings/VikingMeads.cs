@@ -1,0 +1,104 @@
+using System.Collections.Generic;
+using Kriona.Vikings;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// A viking's healing meads - how much each heals and how long until it can drink another, and its drinking one in a
+	/// fight when it's badly hurt (see MeadRules)
+	/// </summary>
+	internal static class VikingMeads
+	{
+		/// <summary>
+		/// Gets how much a healing mead heals - at once and over time
+		/// </summary>
+		/// <param name="item">The item</param>
+		/// <returns>The health, or 0 for anything else</returns>
+		public static float HealOf(ItemDrop.ItemData item)
+		{
+			if (item == null || item.m_shared.m_itemType != ItemDrop.ItemData.ItemType.Consumable || item.m_shared.m_food > 0f)
+			{
+				return(0f);
+			}
+			SE_Stats stats = item.m_shared.m_consumeStatusEffect as SE_Stats;
+			return((stats != null) ? stats.m_healthUpFront + stats.m_healthOverTime : 0f);
+		}
+
+		/// <summary>
+		/// Checks whether an item is a healing mead
+		/// </summary>
+		/// <param name="item">The item</param>
+		/// <returns>True when it heals</returns>
+		public static bool IsMead(ItemDrop.ItemData item)
+		{
+			return(HealOf(item) > 0f);
+		}
+
+		/// <summary>
+		/// Gets how long after drinking a healing mead a viking waits to drink another - as long as its effect lasts, as
+		/// the game keeps a player from drinking another of its kind until then (see Player.CanConsumeItem)
+		/// </summary>
+		/// <param name="item">The mead</param>
+		/// <returns>How long, in seconds, or 0 for an item with no effect</returns>
+		public static float CooldownOf(ItemDrop.ItemData item)
+		{
+			StatusEffect effect = ((item != null) ? item.m_shared.m_consumeStatusEffect : null);
+			return((effect != null) ? effect.m_ttl : 0f);
+		}
+
+		/// <summary>
+		/// Has a viking in a fight drink a healing mead when it's badly hurt (see MeadRules.Hurt) - one of its own or
+		/// one it carries for a quest, picked by MeadRules.Pick, while no mead's effect is on it - the way a player
+		/// drinks one (see Player.ConsumeItem), with the game's effect healing it
+		/// </summary>
+		/// <param name="viking">The viking, on its owner</param>
+		/// <returns>True when it drinks one</returns>
+		public static bool DrinkIfHurt(Humanoid viking)
+		{
+			if (viking == null || viking.IsDead() || !MeadRules.Hurt(viking.GetHealth(), viking.GetMaxHealth()))
+			{
+				return(false);
+			}
+			List<ItemDrop.ItemData> meads = new List<ItemDrop.ItemData>();
+			List<float> heals = new List<float>();
+			foreach (ItemDrop.ItemData item in viking.GetInventory().GetAllItems())
+			{
+				float heal = HealOf(item);
+				if (heal <= 0f || !Drinkable(item))
+				{
+					continue;
+				}
+				StatusEffect effect = item.m_shared.m_consumeStatusEffect;
+				if (viking.m_seman.HaveStatusEffect(effect.NameHash()) || viking.m_seman.HaveStatusEffectCategory(effect.m_category))
+				{
+					return(false);
+				}
+				meads.Add(item);
+				heals.Add(heal);
+			}
+			int picked = MeadRules.Pick(heals, viking.GetMaxHealth() - viking.GetHealth());
+			if (picked < 0)
+			{
+				return(false);
+			}
+			ItemDrop.ItemData mead = meads[picked];
+			viking.m_seman.AddStatusEffect(mead.m_shared.m_consumeStatusEffect, true);
+			viking.GetInventory().RemoveOneItem(mead);
+			viking.m_consumeItemEffects.Create(viking.transform.position, UnityEngine.Quaternion.identity);
+			viking.m_zanim.SetTrigger("eat");
+			TestLog.Count("Meads", "drunk in a fight");
+			return(true);
+		}
+
+		/// <summary>
+		/// Checks whether a viking may drink a mead in its inventory - its own, or one it carries for a quest, but not one
+		/// it carries for its village's chests, crafting or trading
+		/// </summary>
+		/// <param name="item">The mead</param>
+		/// <returns>True when it may</returns>
+		private static bool Drinkable(ItemDrop.ItemData item)
+		{
+			return(!VikingItems.IsCarried(item) || VillageLife.IsCarriedFor(item, VillageLife.CarryQuest));
+		}
+	}
+}

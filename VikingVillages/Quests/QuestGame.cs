@@ -248,7 +248,7 @@ namespace VikingVillages
 					record.Plans[i].Loot = PlannedTrade(record, record.Plans[i].Spend);
 				}
 			}
-			FightResult fight = QuestFightGame.Fight(record.Kind, record.QuestBiome, members);
+			FightResult fight = QuestFightGame.Fight(record.Kind, record.QuestBiome, members, village);
 			if (fight != null)
 			{
 				// The work there takes as long as the fight, when that's longer than the quest's usual work
@@ -289,7 +289,8 @@ namespace VikingVillages
 				float danger = QuestSim.HarmShare(QuestSim.Danger(record.Kind), gap, members.Count, record.Wanted, QuestRules.ActiveSeconds(record.Kind));
 				float swing = ((core != null) ? core.StrikeDamage() : 0f);
 				string spells = (QuestFightGame.SpellHits(humanoid, record.QuestBiome, out float bolt, out float nova) ? ", Icebolt " + bolt.ToString("F0") + ", Nova " + nova.ToString("F0") : "");
-				sides.Add(VikingNames.Get(humanoid) + " (hits for " + swing.ToString("F0") + spells + ", armor " + humanoid.GetBodyArmor().ToString("F0") + ", block " + ((core != null) ? core.BlockPower() : 0f).ToString("F0") + ", health " + humanoid.GetMaxHealth().ToString("F0") + ") harmed by " + (fight.HarmShares[i] * 100f).ToString("F0") + "% - " + (danger * 100f).ToString("F0") + "% by the quest's danger");
+				string meads = ((fight.Healed[i] > 0f) ? " after meads heal " + fight.Healed[i].ToString("F0") : "");
+				sides.Add(VikingNames.Get(humanoid) + " (hits for " + swing.ToString("F0") + spells + ", armor " + humanoid.GetBodyArmor().ToString("F0") + ", block " + ((core != null) ? core.BlockPower() : 0f).ToString("F0") + ", health " + humanoid.GetMaxHealth().ToString("F0") + ") harmed by " + (fight.HarmShares[i] * 100f).ToString("F0") + "%" + meads + " - " + (danger * 100f).ToString("F0") + "% by the quest's danger");
 			}
 			Plugin.Log.LogInfo("Quest fight: " + record.Kind + " takes " + fight.Seconds.ToString("F0") + "s of fighting, " + active.ToString("F0") + "s there in all - " + string.Join("; ", sides));
 		}
@@ -732,36 +733,12 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether an item is a healing potion - something drunk, not eaten, that heals
-		/// </summary>
-		/// <param name="item">The item</param>
-		/// <returns>True when it is</returns>
-		public static bool IsPotion(ItemDrop.ItemData item)
-		{
-			return(PotionHeal(item) > 0f);
-		}
-
-		/// <summary>
-		/// Gets how much a healing potion heals - at once and over time
-		/// </summary>
-		/// <param name="item">The item</param>
-		/// <returns>The health, or 0 for anything else</returns>
-		public static float PotionHeal(ItemDrop.ItemData item)
-		{
-			if (item == null || item.m_shared.m_itemType != ItemDrop.ItemData.ItemType.Consumable || item.m_shared.m_food > 0f)
-			{
-				return(0f);
-			}
-			SE_Stats stats = item.m_shared.m_consumeStatusEffect as SE_Stats;
-			return((stats != null) ? stats.m_healthUpFront + stats.m_healthOverTime : 0f);
-		}
-
-		/// <summary>
 		/// Works out how a quest goes for one of its vikings as it leaves - what it brings home and its tool's wear from
 		/// the quest's plan, the foods it eats of what it took along (see QuestSim.Eat), whose health sets its max health
 		/// while it's out and as it comes home, then the harm it takes - the fight's on a quest that kills creatures (see
-		/// QuestFight), and otherwise the quest's danger for its gear - whether it dies of it (see QuestSim.DeathChance),
-		/// its health through it as its foods heal it and the potions it drinks (see QuestSim.Health), how long it holds
+		/// QuestFight), and otherwise the quest's danger for its gear - its health through it as its foods heal it and the
+		/// healing meads it drinks (see QuestSim.Health), whether it dies of the harm the meads leave (see
+		/// QuestSim.DeathChance), how long it holds
 		/// a torch out (see TorchSeconds), how its skills rise, and what it spends
 		/// </summary>
 		/// <param name="humanoid">The viking</param>
@@ -786,7 +763,7 @@ namespace VikingVillages
 			outcome.SetOutAt = record.SetOutAt;
 			outcome.Village = village;
 			float seconds = Mathf.Max(0f, (record.Due - record.SetOutAt) / (float)NetTime.Ticks(1f));
-			List<ItemDrop.ItemData> potions = carried.FindAll((ItemDrop.ItemData item) => IsPotion(item));
+			List<ItemDrop.ItemData> potions = carried.FindAll((ItemDrop.ItemData item) => VikingMeads.IsMead(item));
 			int gearBiome = ((core != null) ? core.BiomeIndex() : 0);
 			PlayerLikeVikingBody body = humanoid as PlayerLikeVikingBody;
 			List<QuestFood> foods = FoodsOf(carried, (ItemDrop.ItemData item) => item.m_stack);
@@ -799,10 +776,15 @@ namespace VikingVillages
 			lasting = meals.Lasting;
 			int potionCount = 0;
 			float heal = 0f;
+			float cooldown = 0f;
 			foreach (ItemDrop.ItemData potion in potions)
 			{
 				potionCount += potion.m_stack;
-				heal = Mathf.Max(heal, PotionHeal(potion));
+				if (VikingMeads.HealOf(potion) > heal)
+				{
+					heal = VikingMeads.HealOf(potion);
+					cooldown = VikingMeads.CooldownOf(potion);
+				}
 			}
 			// Its food sets its health while it's out, and the foods it still has eaten its health as it comes home
 			float max = meals.MaxHealth;
@@ -811,7 +793,7 @@ namespace VikingVillages
 			float harm = ((plan.FightHarm >= 0f) ? plan.FightHarm : QuestSim.Harm(record.Kind, record.QuestBiome, gearBiome, record.Members.Count, record.Wanted, record.ActiveSeconds, max));
 			// The work is between the road there and back, taken as alike
 			float workFrom = Mathf.Max(0f, (seconds - record.ActiveSeconds) / 2f);
-			float health = QuestSim.Health(meals, humanoid.GetHealth(), harm, workFrom, workFrom + record.ActiveSeconds, seconds, potionCount, heal, out int drunk);
+			float health = QuestSim.Health(meals, humanoid.GetHealth(), harm, workFrom, workFrom + record.ActiveSeconds, seconds, potionCount, heal, cooldown, out int drunk, out float healed);
 			UseUp(potions, drunk, outcome.Used);
 			// A viking with a circlet of its own wears that for light instead (see VikingCore.UpdateTorch)
 			outcome.TorchSeconds = ((core != null && core.HasCirclet()) ? 0f : TorchSeconds(record));
@@ -820,8 +802,9 @@ namespace VikingVillages
 				TestLog.Count("Quests", record.Kind + ": a viking's torches will burn out on it");
 			}
 			outcome.HealthShare = ((endMax > 0f) ? health / endMax : 1f);
-			// The worse a quest harms it, the likelier it dies there, which leaves it out when the others come home
-			if (max > 0f && Random.value < QuestSim.DeathChance(harm / max))
+			// The worse a quest harms it, less what its healing meads heal, the likelier it dies there, which leaves it out
+			// when the others come home
+			if (max > 0f && Random.value < QuestSim.DeathChance(Mathf.Max(0f, harm - healed) / max))
 			{
 				outcome.HealthShare = 0f;
 				TestLog.Count("Quests", record.Kind + ": a viking will die on it");

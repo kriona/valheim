@@ -89,7 +89,7 @@ namespace VikingVillages
 				eaten += meal.Value;
 			}
 			float start = Get(values.Floats, ZDOVars.s_health, float.MaxValue);
-			float health = QuestSim.Health(meals, start, 0f, 0f, 0f, seconds, 0, 0f, out int _);
+			float health = QuestSim.Health(meals, start, 0f, 0f, 0f, seconds, 0, 0f, 0f, out int _, out float _);
 			ZPackage pkg = new ZPackage();
 			inventory.Save(pkg);
 			Set(values.Bytes, VikingCore.InventoryKey, pkg.GetArray());

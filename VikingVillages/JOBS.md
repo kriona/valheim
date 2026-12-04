@@ -33,7 +33,7 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Torches](#torches) | Dusk and night | Hold a torch, and craft one when short | Yes |
 | [Teach a forsaken power](#teach-a-forsaken-power) | Dusk | Use a power beside a Viking who doesn't know it | No - and they're never taught one |
 | [Gather at the fire](#gather-at-the-fire) | Dusk | Stand or sit in a ring around the fire | Yes |
-| [Leave on a quest](#leave-on-a-quest) | Day, first | Pack food, potions and a tool, then head out | Foraging, finding bees and trading only |
+| [Leave on a quest](#leave-on-a-quest) | Day, first | Pack food, healing meads and a tool, then head out | Foraging, finding bees and trading only |
 | [Eat](#eat) | Day 1, and dusk and night while awake | Eat from the chests when hurt | Yes |
 | [Rest by the fire](#rest-by-the-fire) | Day 2 | Sit by the fire when hurt until rested | Yes |
 | [Keep their foods up](#keep-their-foods-up) | Day 3, and dusk and night while awake | Eat while there's food to spare | Yes |
@@ -386,7 +386,7 @@ By day, a Viking does the first of these they can, in this order - but for light
 A quest of their village setting out with them on it - between 0.24 and 0.6 of the day, with no enemy within 30 meters of the village - drops whatever they're doing. Only lightening their load comes first. They:
 
 1. Take the quest's tool from the nearest chest that has it, or go without
-2. Pack the food they'd eat for as long as they're gone - by how long each food lasts, going on with what they've eaten already, up to 9 - up to 2 healing potions, and what the quest spends, like treasure to sell. For a quest that kills creatures they take their strongest food, and for the rest the food they'd keep their foods up on (see [Keep Their Foods Up](#keep-their-foods-up)). They take no more than half of any stack of food or potions, from each chest once
+2. Pack the food they'd eat for as long as they're gone - by how long each food lasts, going on with what they've eaten already, up to 9 - up to 2 healing meads, and what the quest spends, like treasure to sell. For a quest that kills creatures they take their strongest food, and for the rest the food they'd keep their foods up on (see [Keep Their Foods Up](#keep-their-foods-up)). They take no more than half of any stack of food or potions, from each chest once
 3. The first of them says when they'll be back
 4. When the quest takes the village's cart, the first of them hooks it up and pulls it along (see [Taking the Cart](QUESTS.md#taking-the-cart) in QUESTS.md)
 5. Run out of the village to a spot outside it, and are gone
@@ -471,7 +471,7 @@ For the first 10 seconds after a kill, they also pick up loot the way your autop
 
 ### Put Away What a Quest Brought Home
 
-Back from a quest, they put away what they found, the food and potions they didn't use and the tool they took, before anything else - even at night. By day, raw meat goes to a lit cooking station with room first. A Dverger circlet they brought home for themselves, they wear.
+Back from a quest, they put away what they found, the food and healing meads they didn't use and the tool they took, before anything else - even at night. By day, raw meat goes to a lit cooking station with room first. A Dverger circlet they brought home for themselves, they wear.
 
 ### Lighten the Load
 

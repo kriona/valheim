@@ -420,7 +420,7 @@ namespace VikingVillages.Tests
 		public void FoodHealsVikingsOnTheWay()
 		{
 			// Three foods healing 2 each heal 6 a tick, for 10 ticks
-			float health = QuestSim.Health(FullSet(100f), 50f, 0f, 0f, 0f, 100f, 0, 0f, out int _);
+			float health = QuestSim.Health(FullSet(100f), 50f, 0f, 0f, 0f, 100f, 0, 0f, 0f, out int _, out float _);
 			Assert.Equal(110f, health, 1);
 		}
 
@@ -428,17 +428,17 @@ namespace VikingVillages.Tests
 		public void HarmIsHealedByFoodOnTheWayHome()
 		{
 			// Fully fed at 205, harmed by 100 at once, then healed 6 a tick for 10 ticks
-			float fed = QuestSim.Health(FullSet(100f), 1000f, 100f, 0f, 0f, 100f, 0, 0f, out int _);
+			float fed = QuestSim.Health(FullSet(100f), 1000f, 100f, 0f, 0f, 100f, 0, 0f, 0f, out int _, out float _);
 			Assert.InRange(fed, 163f, 166f);
 			// With no food healing it, the harm stays
-			Assert.Equal(65f, QuestSim.Health(Steady(115f, 100f), 115f, 50f, 0f, 0f, 100f, 0, 0f, out int _), 2);
+			Assert.Equal(65f, QuestSim.Health(Steady(115f, 100f), 115f, 50f, 0f, 0f, 100f, 0, 0f, 0f, out int _, out float _), 2);
 		}
 
 		[Fact]
 		public void HarmSpreadOverTheWorkIsAllTaken()
 		{
 			// Harmed by 60 over the middle 60 of 100 seconds, with nothing to heal it
-			Assert.Equal(40f, QuestSim.Health(Steady(100f, 100f), 100f, 60f, 20f, 80f, 100f, 0, 0f, out int _), 2);
+			Assert.Equal(40f, QuestSim.Health(Steady(100f, 100f), 100f, 60f, 20f, 80f, 100f, 0, 0f, 0f, out int _, out float _), 2);
 		}
 
 		[Fact]
@@ -446,25 +446,42 @@ namespace VikingVillages.Tests
 		{
 			// Harmed by 6 a tick for 10 ticks while healing 6 a tick, a viking at its max health stays there, where the
 			// same harm taken all at the end has no time to heal
-			float spread = QuestSim.Health(FullSet(100f), 1000f, 60f, 0f, 100f, 100f, 0, 0f, out int _);
-			float atOnce = QuestSim.Health(FullSet(100f), 1000f, 60f, 100f, 100f, 100f, 0, 0f, out int _);
+			float spread = QuestSim.Health(FullSet(100f), 1000f, 60f, 0f, 100f, 100f, 0, 0f, 0f, out int _, out float _);
+			float atOnce = QuestSim.Health(FullSet(100f), 1000f, 60f, 100f, 100f, 100f, 0, 0f, 0f, out int _, out float _);
 			Assert.True(spread > atOnce);
 		}
 
 		[Fact]
 		public void BadlyHurtVikingsDrinkAPotion()
 		{
-			float health = QuestSim.Health(Steady(100f, 100f), 100f, 90f, 0f, 0f, 100f, 2, 50f, out int drunk);
+			float health = QuestSim.Health(Steady(100f, 100f), 100f, 90f, 0f, 0f, 100f, 2, 50f, 120f, out int drunk, out float healed);
 			Assert.Equal(1, drunk);
 			Assert.Equal(60f, health, 2);
+			Assert.Equal(50f, healed, 2);
+		}
+
+		/// <summary>
+		/// Checks that a viking on a quest drinks another healing mead only once the last one's cooldown is over, however
+		/// badly hurt it is, and only while it's badly hurt
+		/// </summary>
+		[Fact]
+		public void VikingsWaitOutAMeadsCooldownBeforeTheNext()
+		{
+			// 150 harm over 100 seconds of work, with meads that heal 30: badly hurt at 50 seconds, and again 120 later
+			QuestSim.Health(Steady(100f, 100f), 100f, 150f, 0f, 100f, 100f, 5, 30f, 120f, out int waiting, out float _);
+			Assert.Equal(1, waiting);
+			QuestSim.Health(Steady(100f, 100f), 100f, 150f, 0f, 100f, 100f, 5, 30f, 10f, out int ready, out float _);
+			Assert.True(ready > 1);
+			QuestSim.Health(Steady(100f, 100f), 100f, 40f, 0f, 100f, 100f, 5, 30f, 0f, out int unhurt, out float _);
+			Assert.Equal(0, unhurt);
 		}
 
 		[Fact]
 		public void VikingsNeverComeHomeDead()
 		{
 			QuestMeals steady = Steady(100f, 100f);
-			Assert.Equal(100f * QuestSim.HealthFloor, QuestSim.Health(steady, 100f, 10000f, 0f, 0f, 100f, 0, 0f, out int _), 2);
-			Assert.Equal(100f, QuestSim.Health(steady, 100f, 0f, 0f, 0f, 100f, 0, 0f, out int _), 2);
+			Assert.Equal(100f * QuestSim.HealthFloor, QuestSim.Health(steady, 100f, 10000f, 0f, 0f, 100f, 0, 0f, 0f, out int _, out float _), 2);
+			Assert.Equal(100f, QuestSim.Health(steady, 100f, 0f, 0f, 0f, 100f, 0, 0f, 0f, out int _, out float _), 2);
 		}
 
 		[Fact]

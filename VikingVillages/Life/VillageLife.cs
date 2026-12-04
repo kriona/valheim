@@ -2170,7 +2170,8 @@ namespace VikingVillages
 		/// Runs before the viking's AI on its owner - has one leaving a disbanded village say goodbye and run off (see
 		/// UpdateLeaving), keeps a traveler riding its animal in the saddle (see UpdateRiding), stops what it's doing when a fight starts, keeps it from chasing far
 		/// out of the village or into the water (see UpdateSwimAshore), brings it back when it has strayed, has the night watch raise the alarm, uses a forsaken
-		/// power for a fight worth one (see VikingPowers.UpdateFight), has an Elsa cast the ice mage's spells (see
+		/// power for a fight worth one (see VikingPowers.UpdateFight), drinks a healing mead when it's badly hurt (see
+		/// VikingMeads.DrinkIfHurt), has an Elsa cast the ice mage's spells (see
 		/// UpdateIceSpells) and take up her weapon again after (see EndIceCast), has an archer hold its fire and move for a clear shot
 		/// when its arrows wouldn't hit (see UpdateShotLine), and dulls its senses while it rests
 		/// </summary>
@@ -2291,6 +2292,7 @@ namespace VikingVillages
 				CallOut(target);
 				Scold(target);
 				body.Powers.UpdateFight();
+				VikingMeads.DrinkIfHurt(humanoid);
 				if (UpdateIceSpells(target))
 				{
 					return(true);

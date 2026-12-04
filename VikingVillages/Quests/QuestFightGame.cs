@@ -67,13 +67,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out a quest's fight for the vikings that go
+		/// Works out a quest's fight for the vikings that go, each with the healing meads it would take along (see
+		/// AddMeads)
 		/// </summary>
 		/// <param name="kind">The quest</param>
 		/// <param name="questBiome">The quest's biome, by VikingGear's order</param>
 		/// <param name="members">The vikings</param>
+		/// <param name="village">Their village, whose chests they take meads from, or null</param>
 		/// <returns>How it goes, or null when the quest kills nothing or a creature's prefab can't be read</returns>
-		public static FightResult Fight(QuestKind kind, int questBiome, List<Humanoid> members)
+		public static FightResult Fight(QuestKind kind, int questBiome, List<Humanoid> members, Village village)
 		{
 			List<Foe> foes = new List<Foe>();
 			List<int> counts = new List<int>();
@@ -91,10 +93,13 @@ namespace VikingVillages
 			{
 				return(null);
 			}
+			List<ItemDrop.ItemData> spare = ChestMeads(village);
 			List<Fighter> fighters = new List<Fighter>();
 			foreach (Humanoid humanoid in members)
 			{
-				fighters.Add(FighterOf(humanoid, foes, questBiome));
+				Fighter fighter = FighterOf(humanoid, foes, questBiome);
+				AddMeads(fighter, humanoid, spare);
+				fighters.Add(fighter);
 			}
 			List<Enemy> kinds = foes.ConvertAll((Foe foe) => foe.Enemy);
 			return(QuestFight.Fight(kinds, QuestFight.Order(counts), PackOf(kind), fighters));
@@ -121,22 +126,70 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a viking would be expected to lose all its health in a quest's fight, alongside as many as the
-		/// quest takes as strong as it is
+		/// quest takes as strong as it is, after the healing meads it would take along
 		/// </summary>
 		/// <param name="kind">The quest</param>
 		/// <param name="questBiome">The quest's biome, by VikingGear's order</param>
 		/// <param name="humanoid">The viking</param>
 		/// <param name="wanted">How many the quest takes</param>
+		/// <param name="village">Its village, whose chests it takes meads from, or null</param>
 		/// <returns>True when it would, or null when the quest kills nothing or a creature's prefab can't be read</returns>
-		public static bool? ExpectedToDie(QuestKind kind, int questBiome, Humanoid humanoid, int wanted)
+		public static bool? ExpectedToDie(QuestKind kind, int questBiome, Humanoid humanoid, int wanted, Village village)
 		{
 			List<Humanoid> alike = new List<Humanoid>();
 			for (int i = 0; i < Mathf.Max(1, wanted); i++)
 			{
 				alike.Add(humanoid);
 			}
-			FightResult fight = Fight(kind, questBiome, alike);
+			FightResult fight = Fight(kind, questBiome, alike, village);
 			return((fight != null) ? fight.HarmShares[0] >= 1f : (bool?)null);
+		}
+
+		/// <summary>
+		/// Finds the healing meads in a village's chests
+		/// </summary>
+		/// <param name="village">The village, or null</param>
+		/// <returns>The stacks, none without a village</returns>
+		private static List<ItemDrop.ItemData> ChestMeads(Village village)
+		{
+			List<ItemDrop.ItemData> meads = new List<ItemDrop.ItemData>();
+			if (village == null)
+			{
+				return(meads);
+			}
+			foreach (Container chest in VillageLife.VillageChests(village))
+			{
+				meads.AddRange(chest.GetInventory().GetAllItems().FindAll((ItemDrop.ItemData item) => VikingMeads.IsMead(item)));
+			}
+			return(meads);
+		}
+
+		/// <summary>
+		/// Gives a viking the healing meads it would take along on a quest - those it carries for one already, then the
+		/// village's chests', up to QuestGame.PotionMax - as how many, how much the best of them heals and how long after
+		/// drinking it the viking waits to drink another
+		/// </summary>
+		/// <param name="fighter">The viking's side of the fight, changed here</param>
+		/// <param name="humanoid">The viking</param>
+		/// <param name="spare">The healing meads in its village's chests</param>
+		private static void AddMeads(Fighter fighter, Humanoid humanoid, List<ItemDrop.ItemData> spare)
+		{
+			List<ItemDrop.ItemData> meads = humanoid.GetInventory().GetAllItems().FindAll((ItemDrop.ItemData item) => VillageLife.IsCarriedFor(item, VillageLife.CarryQuest) && VikingMeads.IsMead(item));
+			meads.AddRange(spare);
+			foreach (ItemDrop.ItemData mead in meads)
+			{
+				if (fighter.Meads >= QuestGame.PotionMax)
+				{
+					break;
+				}
+				fighter.Meads += Mathf.Min(mead.m_stack, QuestGame.PotionMax - fighter.Meads);
+				float heal = VikingMeads.HealOf(mead);
+				if (heal > fighter.MeadHeal)
+				{
+					fighter.MeadHeal = heal;
+					fighter.MeadCooldown = VikingMeads.CooldownOf(mead);
+				}
+			}
 		}
 
 		/// <summary>

@@ -14,7 +14,7 @@ namespace VikingVillages
 		/// What a viking carries an item for on a quest - the tool it took from a chest - which goes back in a chest once
 		/// it's home
 		/// </summary>
-		private const string CarryQuest = "quest";
+		internal const string CarryQuest = "quest";
 
 		/// <summary>
 		/// On a PC viking, that it carries loot home from a quest, which it puts away before anything else, even at
@@ -1118,7 +1118,7 @@ namespace VikingVillages
 					{
 						QuestSim.Add(foodCarried, item.m_dropPrefab.name, item.m_stack);
 					}
-					potions += (QuestGame.IsPotion(item) ? item.m_stack : 0);
+					potions += (VikingMeads.IsMead(item) ? item.m_stack : 0);
 				}
 				potionsWanted = Mathf.Max(0, QuestGame.PotionMax - potions);
 				PlanFood(owner.UsableChests().FindAll((Container candidate) => !owner.Avoided(candidate.m_nview.GetZDO().m_uid)));
@@ -1588,7 +1588,7 @@ namespace VikingVillages
 				{
 					return(false);
 				}
-				return(SpendLeft(item.m_dropPrefab.name) > 0 || (VikingFood.IsFood(item) && FoodPicked(item.m_dropPrefab.name) > 0) || (potionsWanted > 0 && QuestGame.IsPotion(item)));
+				return(SpendLeft(item.m_dropPrefab.name) > 0 || (VikingFood.IsFood(item) && FoodPicked(item.m_dropPrefab.name) > 0) || (potionsWanted > 0 && VikingMeads.IsMead(item)));
 			}
 
 			/// <summary>

@@ -40,7 +40,8 @@ namespace VikingVillages
 	/// each kind of enemy, by the same index as the fight's enemies, what a swing of its deals that enemy through its
 	/// resistances, what a hit of each of that enemy's attacks deals it, in the order of the attacks, and for an Elsa,
 	/// what a hit of her Icebolt and of her Nova deals that enemy through its resistances (see IceSpells), 0 for one
-	/// she doesn't cast at and for every other viking
+	/// she doesn't cast at and for every other viking, and the healing meads it takes along - how many, how much the
+	/// best of them heals and how long it waits after drinking one to drink another, in seconds
 	/// </summary>
 	internal class Fighter
 	{
@@ -51,16 +52,21 @@ namespace VikingVillages
 		public List<List<Blow>> Blows = new List<List<Blow>>();
 		public List<float> Bolts = new List<float>();
 		public List<float> Novas = new List<float>();
+		public int Meads;
+		public float MeadHeal;
+		public float MeadCooldown;
 	}
 
 	/// <summary>
-	/// How a quest's fight goes - how long it takes, in seconds, and the health it harms each viking by and the share of
-	/// its health as it set out that is, in the order of the fighters
+	/// How a quest's fight goes - how long it takes, in seconds, and in the order of the fighters, the health it harms
+	/// each viking by, the health the healing meads each drinks in it heal it by (see QuestFight.MeadHealing), and the
+	/// share of its health as it set out that the harm left after them is
 	/// </summary>
 	internal class FightResult
 	{
 		public float Seconds;
 		public List<float> Harms = new List<float>();
+		public List<float> Healed = new List<float>();
 		public List<float> HarmShares = new List<float>();
 	}
 
@@ -125,7 +131,8 @@ namespace VikingVillages
 		/// Works out a fight - the enemies coming at the vikings pack by pack, in the order given, and the vikings
 		/// bringing down each pack's one at a time while the rest of it keeps attacking. Each enemy's attacks that strike
 		/// all around land on every viking, and the rest are shared out among them by how well each stands up to them
-		/// (see Draws), the strongest stepping in front of the others to spare them
+		/// (see Draws), the strongest stepping in front of the others to spare them. Each viking drinks its healing
+		/// meads as the fight wears it down (see MeadHealing)
 		/// </summary>
 		/// <param name="kinds">The kinds of enemy</param>
 		/// <param name="foes">The enemies, in the order they come, each by its kind's index</param>
@@ -170,10 +177,54 @@ namespace VikingVillages
 					List<float> shares = draws[k].ConvertAll((List<float> attack) => attack[f]);
 					harm += HarmFrom(kinds[k], blows, alive[i], shares, fighter.Armor, fighter.BlockPower);
 				}
+				float healed = MeadHealing(harm, fighter.Health, seconds, fighter.Meads, fighter.MeadHeal, fighter.MeadCooldown, out int _);
 				result.Harms.Add(harm);
-				result.HarmShares.Add(Share(harm, fighter.Health));
+				result.Healed.Add(healed);
+				result.HarmShares.Add(Share(harm - healed, fighter.Health));
 			}
 			return(result);
+		}
+
+		/// <summary>
+		/// Works out how much a viking's healing meads heal it through a fight - its harm dealt evenly over the fight a
+		/// second at a time, from its full health, and a mead drunk whenever that leaves it badly hurt (see
+		/// MeadRules.Hurt), no sooner than its cooldown after the last, each healing it by as much as the mead heals, up to
+		/// its full health. A mead's healing over time is taken as healing at once
+		/// </summary>
+		/// <param name="harm">The harm the fight does it, in health</param>
+		/// <param name="health">Its most health</param>
+		/// <param name="seconds">How long the fight takes, in seconds</param>
+		/// <param name="meads">How many healing meads it has</param>
+		/// <param name="heal">How much one heals</param>
+		/// <param name="cooldown">How long after drinking one it waits to drink another, in seconds</param>
+		/// <param name="drunk">Set to how many it drinks</param>
+		/// <returns>The health they heal it by, never more than the harm</returns>
+		internal static float MeadHealing(float harm, float health, float seconds, int meads, float heal, float cooldown, out int drunk)
+		{
+			drunk = 0;
+			if (harm <= 0f || health <= 0f || meads <= 0 || heal <= 0f)
+			{
+				return(0f);
+			}
+			float length = System.Math.Max(1f, seconds);
+			int ticks = (int)System.Math.Ceiling(length);
+			float current = health;
+			float healed = 0f;
+			float ready = 0f;
+			for (int tick = 1; tick <= ticks; tick++)
+			{
+				float at = System.Math.Min(tick, length);
+				current -= harm * (at - (tick - 1)) / length;
+				if (drunk < meads && at >= ready && MeadRules.Hurt(current, health))
+				{
+					float gain = System.Math.Min(heal, health - current);
+					current += gain;
+					healed += gain;
+					drunk++;
+					ready = at + System.Math.Max(0f, cooldown);
+				}
+			}
+			return(System.Math.Min(healed, harm));
 		}
 
 		/// <summary>

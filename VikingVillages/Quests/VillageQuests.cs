@@ -1066,7 +1066,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Picks the vikings for a quest - those fit to go, leaving home any whose gear is so far behind the quest's biome
 		/// that it would be expected to lose all its health there (see QuestSim.ExpectedToDie), or on a quest that
-		/// kills creatures, in the fight (see QuestFightGame.ExpectedToDie), for something bought from Haldor the ones
+		/// kills creatures, in the fight, after the healing meads it would take along (see QuestFightGame.ExpectedToDie), for something bought from Haldor the ones
 		/// that lack it first (see Lacks), then the ones with a tool good enough for it, then on a quest that kills
 		/// creatures the ones of the hardest biome, then the healthiest - and the tool each takes, as many as the village
 		/// can spare (see QuestRules.GroupSize), and on a trip for pockets, every viking it buys them for (see
@@ -1127,7 +1127,7 @@ namespace VikingVillages
 				}
 				// One whose gear is so far behind the quest that it would be expected to lose all its health stays home
 				VikingCore core = humanoid.GetComponent<VikingCore>();
-				if (QuestFightGame.ExpectedToDie(kind, questBiome, humanoid, rule.VikingsFor(biome)) ?? QuestSim.ExpectedToDie(kind, questBiome - ((core != null) ? core.BiomeIndex() : biome)))
+				if (QuestFightGame.ExpectedToDie(kind, questBiome, humanoid, rule.VikingsFor(biome), village) ?? QuestSim.ExpectedToDie(kind, questBiome - ((core != null) ? core.BiomeIndex() : biome)))
 				{
 					continue;
 				}

@@ -198,11 +198,6 @@ namespace VikingVillages
 		public const float DeathChanceLeast = 0.01f;
 
 		/// <summary>
-		/// The share of its max health a viking drinks a healing potion below
-		/// </summary>
-		public const float PotionAt = 0.25f;
-
-		/// <summary>
 		/// How many foods a viking keeps up at once, and how often its food heals it, in seconds - the same as at home
 		/// (see VikingFood)
 		/// </summary>
@@ -758,7 +753,8 @@ namespace VikingVillages
 		/// Works out a viking's health through a quest or trip, a TickSeconds at a time - from its health as it set out,
 		/// its foods healing it each TickSeconds while it's below its max health, which follows its food and its health
 		/// with it (see VikingFood.Update), its harm spread evenly over the time it's at its work, drinking a healing
-		/// potion whenever that leaves it below PotionAt of its max health, and never below HealthFloor of it
+		/// mead whenever that leaves it badly hurt (see MeadRules.Hurt), no sooner than the mead's cooldown after the
+		/// last, and never below HealthFloor of it
 		/// </summary>
 		/// <param name="meals">What it eats (see Eat)</param>
 		/// <param name="start">Its health as it set out</param>
@@ -766,13 +762,17 @@ namespace VikingVillages
 		/// <param name="harmFrom">When its work starts, in seconds from when it set out</param>
 		/// <param name="harmTo">When its work ends, in seconds from when it set out</param>
 		/// <param name="seconds">How long it's gone, in seconds</param>
-		/// <param name="potions">How many healing potions it carries</param>
+		/// <param name="potions">How many healing meads it carries</param>
 		/// <param name="potionHeal">How much one heals</param>
+		/// <param name="potionCooldown">How long after drinking one it waits to drink another, in seconds</param>
 		/// <param name="drunk">Set to how many it drinks</param>
+		/// <param name="healed">Set to the health they heal it by, up to its max health</param>
 		/// <returns>Its health as it gets there</returns>
-		public static float Health(QuestMeals meals, float start, float harm, float harmFrom, float harmTo, float seconds, int potions, float potionHeal, out int drunk)
+		public static float Health(QuestMeals meals, float start, float harm, float harmFrom, float harmTo, float seconds, int potions, float potionHeal, float potionCooldown, out int drunk, out float healed)
 		{
 			drunk = 0;
+			healed = 0f;
+			float ready = 0f;
 			float length = System.Math.Max(0f, seconds);
 			float health = System.Math.Min(start, MaxHealthAt(meals.Bites, 0f));
 			float from = System.Math.Max(0f, System.Math.Min(harmFrom, length));
@@ -799,10 +799,13 @@ namespace VikingVillages
 				if (dealt > 0f)
 				{
 					health -= dealt;
-					while (health < max * PotionAt && drunk < potions && potionHeal > 0f)
+					if (drunk < potions && potionHeal > 0f && at >= ready && MeadRules.Hurt(health, max))
 					{
-						health += potionHeal;
+						float gain = System.Math.Min(potionHeal, max - health);
+						health += gain;
+						healed += gain;
 						drunk++;
+						ready = at + System.Math.Max(0f, potionCooldown);
 					}
 					health = System.Math.Max(health, max * HealthFloor);
 				}

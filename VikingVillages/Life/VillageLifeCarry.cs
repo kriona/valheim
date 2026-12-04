@@ -15,7 +15,7 @@ namespace VikingVillages
 		/// <param name="item">The item</param>
 		/// <param name="purpose">CarryWood or CarryLoot</param>
 		/// <returns>True when it carries it for that</returns>
-		private static bool IsCarriedFor(ItemDrop.ItemData item, string purpose)
+		internal static bool IsCarriedFor(ItemDrop.ItemData item, string purpose)
 		{
 			return(item != null && item.m_customData.TryGetValue(VikingItems.CarryKey, out string carried) && carried == purpose);
 		}
