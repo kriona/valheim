@@ -10,8 +10,8 @@ namespace VikingVillages
 	internal partial class VillageLife
 	{
 		/// <summary>
-		/// Finds a piece of the viking's own gear to upgrade (see PlanUpgrade) when the village has everything it takes -
-		/// its lowest quality pieces first, and of those, what it has equipped - one viking of the village at a time
+		/// Finds a piece of the viking's own gear to upgrade (see PlanUpgrade) when the village has everything it takes,
+		/// beyond what its goal needs - its lowest quality pieces first, and of those, what it has equipped - one viking of the village at a time
 		/// </summary>
 		/// <returns>The job, or null when there's nothing it can upgrade</returns>
 		private Job FindUpgradeWork()
@@ -36,7 +36,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out what upgrading a piece of the viking's gear to its next quality takes, the way it does for a player -
 		/// the station its recipe is crafted at, upgraded far enough for that quality, and the recipe's ingredients for
-		/// it, everything but wood in the village's chests or carried for crafting, and the wood in the village too
+		/// it, everything but wood in the village's chests or carried for crafting beyond what the village's goal needs
+		/// unless the upgrade is the goal itself (see HasSpare), and the wood in the village too
 		/// </summary>
 		/// <param name="item">The piece</param>
 		/// <returns>The upgrade, or null when the piece can't be upgraded, the village has no station for it, or it's
@@ -68,7 +69,7 @@ namespace VikingVillages
 				{
 					plan.Wood += amount;
 				}
-				else if (CraftStock(name, chests) >= amount)
+				else if (HasSpare(name, amount, chests, plan.Prefab, quality))
 				{
 					plan.Others.Add(new KeyValuePair<string, int>(name, amount));
 				}

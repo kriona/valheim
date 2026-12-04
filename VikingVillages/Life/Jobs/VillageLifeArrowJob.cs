@@ -67,7 +67,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out the best arrows the viking can craft for its bow - the ones that deal the most damage of those the
 		/// game has a recipe for that the village has a station of the recipe's level for, and whose ingredients other
-		/// than wood the viking carries for crafting or the village's chests hold, since wood can always be gathered.
+		/// than wood the viking carries for crafting or the village's chests hold beyond what the village's goal needs
+		/// (see HasSpare), since wood can always be gathered.
 		/// Wood arrows need only wood, so there are always some. Silver arrows are left out, being crafted apart (see
 		/// PlanSilverArrows)
 		/// </summary>
@@ -117,7 +118,7 @@ namespace VikingVillages
 					{
 						plan.Wood += amount;
 					}
-					else if (CraftStock(name, chests) >= amount)
+					else if (HasSpare(name, amount, chests, plan.Prefab, 1))
 					{
 						plan.Others.Add(new KeyValuePair<string, int>(name, amount));
 					}
@@ -138,7 +139,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds what the best arrows the viking could make for its bow are short of - the ones that deal the most damage
 		/// of those the village has a station of the recipe's level for, whatever they take - from what it carries for
-		/// crafting and the village's chests
+		/// crafting and the village's chests, beyond what the village's goal needs (see GoalHold)
 		/// </summary>
 		/// <param name="ammoType">The ammo its bow takes</param>
 		/// <returns>The first ingredient other than wood they're short of, or null when they're short of nothing</returns>
@@ -182,7 +183,7 @@ namespace VikingVillages
 					continue;
 				}
 				string name = requirement.m_resItem.gameObject.name;
-				if (!WoodItems.Contains(name) && CraftStock(name, chests) < amount)
+				if (!WoodItems.Contains(name) && CraftStock(name, chests) - GoalHold(name, best.m_item.gameObject.name, 1) < amount)
 				{
 					return(name);
 				}

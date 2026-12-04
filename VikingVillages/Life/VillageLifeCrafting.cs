@@ -253,6 +253,62 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// What the viking has written to the log that it leaves for its village's goal, each as the goal, what it would
+		/// craft and the ingredient (see NoteLeftForGoal), so each is written once
+		/// </summary>
+		private readonly HashSet<string> leftForGoal = new HashSet<string>();
+
+		/// <summary>
+		/// Checks whether the viking has enough of an ingredient to craft or upgrade something with - in what it carries
+		/// for crafting and the village's chests, beyond what the village's goal needs of it (see GoalHold), noting it
+		/// when it leaves the ingredient for the goal
+		/// </summary>
+		/// <param name="name">The ingredient's prefab name</param>
+		/// <param name="amount">How many it takes</param>
+		/// <param name="chests">The village's chests the viking may use</param>
+		/// <param name="crafting">The prefab name of what it would craft or upgrade</param>
+		/// <param name="quality">The quality it would craft or upgrade it to - 1 for a new item</param>
+		/// <returns>True when it has</returns>
+		private bool HasSpare(string name, int amount, List<Container> chests, string crafting, int quality)
+		{
+			int stock = CraftStock(name, chests);
+			if (stock < amount)
+			{
+				return(false);
+			}
+			int held = GoalHold(name, crafting, quality);
+			if (stock - held >= amount)
+			{
+				return(true);
+			}
+			NoteLeftForGoal(name, crafting, held, stock);
+			return(false);
+		}
+
+		/// <summary>
+		/// Writes to the log, once for each goal, craft and ingredient, that the viking leaves an ingredient for its
+		/// village's goal rather than craft or upgrade something else with it
+		/// </summary>
+		/// <param name="name">The ingredient's prefab name</param>
+		/// <param name="crafting">The prefab name of what it would have crafted or upgraded</param>
+		/// <param name="held">How many the goal needs</param>
+		/// <param name="stock">How many it carries for crafting and the chests hold</param>
+		private void NoteLeftForGoal(string name, string crafting, int held, int stock)
+		{
+			if (!(TestLog.On || Player.m_debugMode) || village == null || village.Zdo == null)
+			{
+				return;
+			}
+			string goal = GoalHoldKey(village.Zdo.GetString(GoalKey, ""), village.Zdo.GetInt(GoalQualityKey, 1));
+			if (!leftForGoal.Add(goal + "|" + crafting + "|" + name))
+			{
+				return;
+			}
+			TestLog.Count("Left for the village's goal", name);
+			Plugin.Log.LogInfo("Goal: " + TestLog.Name(humanoid) + " leaves the village's " + stock + " " + name + " for its goal of " + goal + ", which needs " + held + ", rather than using it for " + crafting);
+		}
+
+		/// <summary>
 		/// Counts how many of an ingredient the viking carries for crafting
 		/// </summary>
 		/// <param name="name">The ingredient's prefab name</param>

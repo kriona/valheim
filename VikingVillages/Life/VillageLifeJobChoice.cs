@@ -348,7 +348,7 @@ namespace VikingVillages
 		/// and is missing a batch, then a torch or a missing weapon to craft, then a weapon, armor or a shield better than
 		/// its own to craft (see FindGearCraftWork), then a piece of its gear to upgrade, each when the village has
 		/// everything it takes (see FindUpgradeWork), then the next step toward the village's goal - smelting or crafting
-		/// what it takes (see FindGoalWork) - then the oven to fuel and barley or flax to grind or spin (see
+		/// what it takes, or foraging for its flint or stone (see FindGoalWork) - then the oven to fuel and barley or flax to grind or spin (see
 		/// FindMillWork), then tools for the chests (see FindToolStockWork), then with Zombie
 		/// Apocalypse a weapon of its own to line with silver (see FindLiningWork) and silver arrows to restock (see
 		/// FindSilverArrowWork), then the village's fields to tend (see FindFarmWork), then its hungry hens to feed (see

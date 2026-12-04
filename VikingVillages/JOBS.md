@@ -64,7 +64,7 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Craft a second weapon](#craft-a-second-weapon) | Day 28 | Make a crude bow, or an axe or club | No |
 | [Craft better gear](#craft-better-gear) | Day 29 | Make a weapon, shield or armor better than their own | No |
 | [Upgrade their gear](#upgrade-their-gear) | Day 30 | Raise a piece of their gear one quality | No |
-| [Work toward the goal](#work-toward-the-goal) | Day 31 | Fuel and fill smelters, and craft materials for the village's goal | First |
+| [Work toward the goal](#work-toward-the-goal) | Day 31 | Fuel and fill smelters, craft materials and forage flint or stone for the village's goal | First |
 | [Grind and spin](#grind-and-spin) | Day 32 | From the Plains on, fuel the oven, grind barley and spin flax | First |
 | [Stock tools](#stock-tools) | Day 33 - ahead of Day 21 while the village has no axe | Make axes, pickaxes and a cultivator for the chests | First |
 | [Line a weapon with silver](#line-a-weapon-with-silver) | Day 34 | With Zombie Apocalypse, line a weapon with silver | No |
@@ -579,7 +579,7 @@ The Vikings still [fuel the lights](#fuel-the-lights) and [stack the fire](#stac
 
 ### Craft Arrows
 
-An archer missing at least a batch of their 100 arrows crafts more, when they have fewer than 40, or the chests and what they carry hold 40 more wood than a batch takes - and no chest has arrows for them. They make the arrows that do the most damage that the village has the station and everything but the wood for - flint, fire, bronze and the like - or else wood arrows at the workbench, 8 wood for 20. Silver arrows are left for [silver arrows](#silver-arrows).
+An archer missing at least a batch of their 100 arrows crafts more, when they have fewer than 40, or the chests and what they carry hold 40 more wood than a batch takes - and no chest has arrows for them. They make the arrows that do the most damage that the village has the station and everything but the wood for - flint, fire, bronze and the like - leaving what the village's goal needs (see [Work Toward the Goal](#work-toward-the-goal)), or else wood arrows at the workbench, 8 wood for 20. Silver arrows are left for [silver arrows](#silver-arrows).
 
 While they have an arrow left, they first go out for what the best arrows the village's stations can make are short of - flint, feathers or resin, say - rather than settle for worse. They craft batch after batch, each raising their crafting skill and perhaps giving a bonus the way crafting does for you, until their quiver's full, they run out of something, or they can't get to the station - going on past dusk.
 
@@ -600,15 +600,16 @@ Every 15 seconds, while no other Viking is arming themselves, they look for the 
 
 ### Upgrade Their Gear
 
-A piece of theirs below its top quality, lowest quality first, whose station is upgraded far enough for the next quality, with everything that quality takes in the chests, they take to the station and raise one quality, at full durability. One Viking at a time.
+A piece of theirs below its top quality, lowest quality first, whose station is upgraded far enough for the next quality, with everything that quality takes in the chests besides what the village's goal needs - unless the upgrade is the goal - they take to the station and raise one quality, at full durability. One Viking at a time.
 
 ### Work Toward the Goal
 
-The village picks a goal every minute - from the Mountains on, a new butcher knife when it has none left in its chests, on its Vikings or lying in the village and can get one, ahead of any gear; otherwise the next piece of gear for its weakest PC Viking, since NPC Vikings never craft or upgrade gear for themselves: an upgrade of what they wear, lowest quality first, else the least valuable thing they'd take up of each kind, else with Zombie Apocalypse a silver lining for a weapon - and only once no PC Viking has any of these the village can get, the preferred trinket of its weakest PC Viking without one (see [Trinkets and Adrenaline](LOGIC.md#trinkets-and-adrenaline)). A butcher knife takes 4 tin and 2 wood at the forge, so a village with no tin smelts its tin ore, or goes on a quest to mine tin, and once it has the tin, a Viking crafts the knife and puts it in a chest. The Vikings never build or upgrade stations themselves, so a goal that needs a station the village doesn't have is passed over. The steps toward it that are quests go out as [quests](QUESTS.md), and what can be gathered is gathered by the jobs that do. The rest is done here, checked every 15 seconds:
+The village picks a goal every minute - from the Mountains on, a new butcher knife when it has none left in its chests, on its Vikings or lying in the village and can get one, ahead of any gear; otherwise the next piece of gear for its weakest PC Viking, since NPC Vikings never craft or upgrade gear for themselves: an upgrade of what they wear, lowest quality first, else the least valuable thing they'd take up of each kind, else with Zombie Apocalypse a silver lining for a weapon - and only once no PC Viking has any of these the village can get, the preferred trinket of its weakest PC Viking without one (see [Trinkets and Adrenaline](LOGIC.md#trinkets-and-adrenaline)). A butcher knife takes 4 tin and 2 wood at the forge, so a village with no tin smelts its tin ore, or goes on a quest to mine tin, and once it has the tin, a Viking crafts the knife and puts it in a chest. The Vikings never build or upgrade stations themselves, so a goal that needs a station the village doesn't have is passed over. The steps toward it that are quests go out as [quests](QUESTS.md), and what can be gathered is gathered by the jobs that do. What the goal needs stays in the chests for it - [arrows](#craft-arrows) and [upgrades](#upgrade-their-gear) other than the goal itself only use what's beyond it. The rest is done here, checked every 15 seconds:
 
 1. **Fuel:** a smelter with ore in it and too little fuel for it is topped up from the chests
 2. **Smelting:** the ore the goal needs goes in the nearest smelter or kiln of its kind - usable the way it is for you - with the fuel for all of it, a piece every 0.6 seconds, fuel first - or with Quick Fill installed, all the fuel at once, then all the ore. A kiln's wood keeps 20 back for the village. The bars it drops are picked up as loot
 3. **Crafting:** what the goal's gear is made from, like bronze, is crafted and put in a chest - going out for what it's short of
+4. **Foraging:** flint or stone the goal's gear takes is [foraged](#forage) for, picking only that, when there's some within reach and no other Viking is foraging
 
 The gear itself is then made by [crafting better gear](#craft-better-gear) or [upgrading](#upgrade-their-gear). One Viking at a time smelts.
 

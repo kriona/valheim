@@ -89,6 +89,93 @@ namespace VikingVillages
 		{
 			nextGoalLook.Clear();
 			goalSteps.Clear();
+			goalHolds.Clear();
+		}
+
+		/// <summary>
+		/// What each goal needs of each item, by the goal's prefab name and quality (see GoalHoldKey), worked out from the
+		/// game's recipes as each is first asked for (see GoalHold)
+		/// </summary>
+		private static readonly Dictionary<string, Dictionary<string, int>> goalHolds = new Dictionary<string, Dictionary<string, int>>();
+
+		/// <summary>
+		/// Gets how much of an item the village's goal needs, which a viking's arrows and upgrades leave in the chests for
+		/// it (see GoalHoldFor)
+		/// </summary>
+		/// <param name="item">The item's prefab name</param>
+		/// <param name="crafting">The prefab name of what the viking would craft or upgrade with it</param>
+		/// <param name="quality">The quality it would craft or upgrade it to - 1 for a new item</param>
+		/// <returns>How many it leaves, or 0 when the village has no goal or it's the goal itself</returns>
+		private int GoalHold(string item, string crafting, int quality)
+		{
+			if (village == null || village.Zdo == null)
+			{
+				return(0);
+			}
+			string goal = village.Zdo.GetString(GoalKey, "");
+			if (goal.Length == 0)
+			{
+				return(0);
+			}
+			int goalQuality = village.Zdo.GetInt(GoalQualityKey, 1);
+			string key = GoalHoldKey(goal, goalQuality);
+			if (!goalHolds.TryGetValue(key, out Dictionary<string, int> needs))
+			{
+				GoalCandidate candidate = GoalNeeds(goal, goalQuality);
+				if (candidate == null)
+				{
+					return(0);
+				}
+				needs = NeedsByItem(candidate.Needs);
+				goalHolds[key] = needs;
+			}
+			return(GoalHoldFor(goal, goalQuality, needs, item, crafting, quality));
+		}
+
+		/// <summary>
+		/// Names a goal at a quality, for the goals' needs worked out (see goalHolds)
+		/// </summary>
+		/// <param name="goal">The goal's prefab name</param>
+		/// <param name="quality">Its quality</param>
+		/// <returns>The key, like "AxeFlint:1"</returns>
+		private static string GoalHoldKey(string goal, int quality)
+		{
+			return(goal + ":" + quality);
+		}
+
+		/// <summary>
+		/// Adds up what a goal needs of each item, from its list of needs
+		/// </summary>
+		/// <param name="needs">Each item's prefab name and how many, an item perhaps more than once</param>
+		/// <returns>How many of each item, by its prefab name</returns>
+		internal static Dictionary<string, int> NeedsByItem(List<KeyValuePair<string, int>> needs)
+		{
+			Dictionary<string, int> byItem = new Dictionary<string, int>();
+			foreach (KeyValuePair<string, int> need in needs)
+			{
+				byItem[need.Key] = (byItem.TryGetValue(need.Key, out int had) ? had : 0) + need.Value;
+			}
+			return(byItem);
+		}
+
+		/// <summary>
+		/// Works out how much of an item a village's goal holds back from crafting or upgrading something - all the goal
+		/// needs of it, unless what's crafted or upgraded is the goal itself, at the goal's quality
+		/// </summary>
+		/// <param name="goal">The goal's prefab name</param>
+		/// <param name="goalQuality">The goal's quality</param>
+		/// <param name="needs">What the goal needs of each item, by its prefab name (see NeedsByItem)</param>
+		/// <param name="item">The item's prefab name</param>
+		/// <param name="crafting">The prefab name of what's crafted or upgraded with it</param>
+		/// <param name="quality">The quality it's crafted or upgraded to - 1 for a new item</param>
+		/// <returns>How many it holds back</returns>
+		internal static int GoalHoldFor(string goal, int goalQuality, Dictionary<string, int> needs, string item, string crafting, int quality)
+		{
+			if (crafting == goal && quality == goalQuality)
+			{
+				return(0);
+			}
+			return(needs.TryGetValue(item, out int need) ? need : 0);
 		}
 
 		/// <summary>

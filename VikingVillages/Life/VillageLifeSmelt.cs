@@ -77,8 +77,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds work toward the village's goal - fuel for a smelter that has run short while it still has ore to work
-		/// through, then the goal's next step when it's one the village does at home: smelting at a smelter or kiln, or
-		/// crafting an item and putting it away
+		/// through, then the goal's next step when it's one the village does at home: smelting at a smelter or kiln,
+		/// crafting an item and putting it away, or foraging for flint or stone (see ForageMaterials)
 		/// </summary>
 		/// <returns>The job, or null when there's nothing to do toward it here</returns>
 		private Job FindGoalWork()
@@ -107,6 +107,12 @@ namespace VikingVillages
 				ItemDrop.ItemData item = ItemOf(step.Item);
 				string name = ((item != null) ? Localization.instance.Localize(item.m_shared.m_name) : step.Item);
 				return(CraftWeaponWork(step.Item, "Crafting " + name + " for the village", true));
+			}
+			// Flint and stone the goal needs are foraged for, picking only them, rather than left to what's picked along
+			// with food
+			if (step.Kind == StepKind.Gather && ForageMaterials.Contains(step.Item) && !Wounded() && !OtherDoing(ForagingKey) && FindForage(step.Item, out Vector3 _) != null)
+			{
+				return(new ForageJob(this, step.Item));
 			}
 			return(null);
 		}
