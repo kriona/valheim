@@ -78,7 +78,6 @@ Every other pin is the small dot but a boss's, named after the place, and like a
 | Feathers | 1 stack (50) | 50 | 100 | 2 |
 | Grimvarn | None - only buys | 1 | 55 | 55 |
 | Leather Scraps | 1 stack (50) | 50 | 100 | 2 |
-| Queen Bee | 5 | 5 | 200 | 40 |
 | Resin | 2 stacks (100) | 50 | 100 | 2 |
 | Ruby | 10 | 1 | 20 | 20 |
 | Silver Necklace | 10 | 1 | 30 | 30 |
@@ -99,7 +98,7 @@ Every other pin is the small dot but a boss's, named after the place, and like a
 | Cooked Boar Meat | 1 stack (20) | 20 | 100 | 5 |
 | Cooked Deer Meat | None - only buys | 20 | 120 | 6 |
 | Dandelion | 1 stack (50) | 50 | 100 | 2 |
-| Deer Hide | 1 stack (50) | 50 | 150 | 3 |
+| Deer Hide | 20 | 20 | 60 | 3 |
 | Deer Trophy | None - only buys | 1 | 5 | 5 |
 | Fire Arrow | 2 stacks (200) | 100 | 200 | 2 |
 | Flint Knife | 1 | 1 | 20 | 20 |
@@ -107,10 +106,9 @@ Every other pin is the small dot but a boss's, named after the place, and like a
 | Grilled Neck Tail | None - only buys | 20 | 80 | 4 |
 | Hard Antler | None - only buys | 50 | 1500 | 30 |
 | Honey | 1 stack (50) | 50 | 150 | 3 |
-| Minor Healing Mead | 5 | 5 | 60 | 12 |
-| Minor Stamina Mead | 5 | 5 | 60 | 12 |
 | Mushroom | 1 stack (50) | 50 | 100 | 2 |
 | Neck Trophy | None - only buys | 1 | 5 | 5 |
+| Queen Bee | 2 | 2 | 400 | 200 |
 | Raspberries | 1 stack (50) | 50 | 100 | 2 |
 | Stone Axe | 3 | 1 | 20 | 20 |
 | Wood Arrow | 2 stacks (200) | 100 | 100 | 1 |
@@ -120,7 +118,7 @@ Every other pin is the small dot but a boss's, named after the place, and like a
 | Item | Starts with | Set | Price a set | Each |
 | --- | --- | --- | --- | --- |
 | Ancient Seed | None - only buys | 50 | 750 | 15 |
-| Bear Hide | None - only buys | 50 | 400 | 8 |
+| Bear Hide | 10 | 10 | 80 | 8 |
 | Bear Paw | None - only buys | 50 | 300 | 6 |
 | Bear Trophy | None - only buys | 1 | 25 | 25 |
 | Blueberries | 1 stack (50) | 50 | 100 | 2 |
@@ -145,9 +143,9 @@ Every other pin is the small dot but a boss's, named after the place, and like a
 | Skeleton Trophy | None - only buys | 1 | 10 | 10 |
 | Thistle | 1 stack (50) | 50 | 150 | 3 |
 | Tin | 10 | 10 | 80 | 8 |
-| Troll Hide | None - only buys | 20 | 200 | 10 |
+| Troll Hide | 10 | 10 | 100 | 10 |
 | Troll Trophy | None - only buys | 1 | 40 | 40 |
-| Yellow Mushroom | None - only buys | 50 | 200 | 4 |
+| Yellow Mushroom | 50 | 50 | 200 | 4 |
 
 ### Black Forest and Harder
 
@@ -181,7 +179,7 @@ Every other pin is the small dot but a boss's, named after the place, and like a
 | Minor Stamina Mead | 5 | 5 | 60 | 12 |
 | Poison Arrow | 2 stacks (200) | 100 | 500 | 5 |
 | Poison Resistance Mead | 5 | 5 | 100 | 20 |
-| Root | None - only buys | 50 | 500 | 10 |
+| Root | 10 | 10 | 100 | 10 |
 | Sausages | 1 stack (20) | 20 | 300 | 15 |
 | Skeleton Trophy | None - only buys | 1 | 10 | 10 |
 | Surtling Trophy | None - only buys | 1 | 15 | 15 |
@@ -197,7 +195,8 @@ Every other pin is the small dot but a boss's, named after the place, and like a
 
 | Item | Starts with | Set | Price a set | Each |
 | --- | --- | --- | --- | --- |
-| Chain | 10 | 10 | 250 | 25 |
+| Chain | 10 | 10 | 1000 | 100 |
+| Frost Resistance Mead | 5 | 5 | 125 | 25 |
 
 ### Mountains
 
@@ -210,9 +209,8 @@ Every other pin is the small dot but a boss's, named after the place, and like a
 | Fenris Claw | None - only buys | 20 | 300 | 15 |
 | Fenris Hair | None - only buys | 50 | 500 | 10 |
 | Fir Cone | 10 | 10 | 30 | 3 |
-| Freeze Gland | None - only buys | 50 | 250 | 5 |
+| Freeze Gland | 10 | 10 | 50 | 5 |
 | Frost Arrow | 2 stacks (200) | 100 | 600 | 6 |
-| Frost Resistance Mead | 5 | 5 | 125 | 25 |
 | Medium Healing Mead | 5 | 5 | 125 | 25 |
 | Minor Stamina Mead | 5 | 5 | 60 | 12 |
 | Obsidian | 1 stack (50) | 50 | 150 | 3 |
@@ -221,12 +219,11 @@ Every other pin is the small dot but a boss's, named after the place, and like a
 | Onion Seeds | 10 | 10 | 70 | 7 |
 | Onion Soup | 1 stack (10) | 10 | 180 | 18 |
 | Silver | 10 | 10 | 300 | 30 |
-| Silver Arrow | 2 stacks (200) | 100 | 600 | 6 |
 | Stone Golem Trophy | None - only buys | 1 | 50 | 50 |
 | Ulv Trophy | None - only buys | 1 | 30 | 30 |
 | Wishbone | None - only buys | 1 | 300 | 300 |
 | Wolf Fang | None - only buys | 50 | 200 | 4 |
-| Wolf Pelt | None - only buys | 50 | 300 | 6 |
+| Wolf Pelt | 10 | 10 | 60 | 6 |
 | Wolf Skewer | 1 stack (20) | 20 | 400 | 20 |
 | Wolf Trophy | None - only buys | 1 | 15 | 15 |
 
@@ -237,6 +234,7 @@ Every other pin is the small dot but a boss's, named after the place, and like a
 | Crystal | 1 stack (50) | 50 | 300 | 6 |
 | Iron | 20 | 20 | 400 | 20 |
 | Red Jute | 1 stack (50) | 50 | 750 | 15 |
+| Silver Arrow | 2 stacks (200), only while Zombie Apocalypse runs in the world | 100 | 600 | 6 |
 
 ### Plains
 
@@ -246,14 +244,14 @@ Every other pin is the small dot but a boss's, named after the place, and like a
 | Birch Seeds | 10 | 10 | 30 | 3 |
 | Black Metal | 10 | 10 | 400 | 40 |
 | Bread | 1 stack (20) | 20 | 500 | 25 |
-| Cloudberries | 1 stack (50) | 50 | 250 | 5 |
+| Cloudberries | None - only buys | 50 | 100 | 2 |
 | Cooked Chicken Meat | None - only buys | 20 | 400 | 20 |
 | Cooked Lox Meat | 1 stack (20) | 20 | 400 | 20 |
 | Deathsquito Trophy | None - only buys | 1 | 20 | 20 |
 | Flax | 10 | 10 | 60 | 6 |
 | Fuling Berserker Trophy | None - only buys | 1 | 40 | 40 |
 | Fuling Shaman Trophy | None - only buys | 1 | 30 | 30 |
-| Fuling Totem | None - only buys | 30 | 900 | 30 |
+| Fuling Totem | None - only buys | 1 | 100 | 100 |
 | Fuling Trophy | None - only buys | 1 | 15 | 15 |
 | Growth Trophy | None - only buys | 1 | 25 | 25 |
 | Linen Thread | 1 stack (50) | 50 | 600 | 12 |
@@ -262,7 +260,7 @@ Every other pin is the small dot but a boss's, named after the place, and like a
 | Medium Healing Mead | 5 | 5 | 125 | 25 |
 | Needle | 1 stack (50) | 50 | 150 | 3 |
 | Needle Arrow | 2 stacks (200) | 100 | 700 | 7 |
-| Silver Arrow | 2 stacks (200) | 100 | 600 | 6 |
+| Torn Spirit | None - only buys | 30 | 3000 | 100 |
 | Vile Trophy | None - only buys | 1 | 40 | 40 |
 
 ### Plains and Harder
@@ -300,7 +298,6 @@ Every other pin is the small dot but a boss's, named after the place, and like a
 | Seeker Trophy | None - only buys | 1 | 20 | 20 |
 | Soft Tissue | 1 stack (40) | 40 | 240 | 6 |
 | Tick Trophy | None - only buys | 1 | 30 | 30 |
-| Torn Spirit | None - only buys | 30 | 3000 | 100 |
 | Wisp | None - only buys | 50 | 1250 | 25 |
 | Yggdrasil Wood | 1 stack (50) | 50 | 200 | 4 |
 
@@ -370,7 +367,6 @@ Every other pin is the small dot but a boss's, named after the place, and like a
 | Elaking Hair Bundle | None - only buys | 50 | 600 | 12 |
 | Elaking Trophy | None - only buys | 1 | 80 | 80 |
 | Eyeless One Trophy | None - only buys | 1 | 60 | 60 |
-| Frost Resistance Mead | 5 | 5 | 125 | 25 |
 | Frozen Branch | None - only buys | 50 | 400 | 8 |
 | Hexen Trophy | None - only buys | 1 | 80 | 80 |
 | Intricate Key | None - only buys | 1 | 300 | 300 |
@@ -397,15 +393,15 @@ Every other pin is the small dot but a boss's, named after the place, and like a
 
 ### Idols
 
-A merchant buys the protection and battle idols of their village's biome's tier and every easier tier, one at a time, and never sells them. The game gives them no value, so each tier is worth 10 more than the one below.
+A merchant buys the protection and battle idols of their village's biome's tier and every easier tier, one at a time, and never sells them. The game gives them no value, so each tier is worth 20 more than the one below.
 
 | Idols | Village biomes | Price each |
 | --- | --- | --- |
-| Wooden Protection Idol, Wooden Battle Idol | Meadows and harder | 10 |
-| Bronze Protection Idol, Bronze Battle Idol | Black Forest and harder | 20 |
-| Iron Protection Idol, Iron Battle Idol | Swamp and harder | 30 |
-| Silver Protection Idol, Silver Battle Idol | Mountains and harder | 40 |
-| Black Metal Protection Idol, Black Metal Battle Idol | Plains and harder | 50 |
-| Black Marble Protection Idol, Black Marble Battle Idol | Mistlands and harder | 60 |
-| Flametal Protection Idol, Flametal Battle Idol | Ashlands and harder | 70 |
-| Bloodgold Protection Idol, Bloodgold Battle Idol | Deep North | 80 |
+| Wooden Protection Idol, Wooden Battle Idol | Meadows and harder | 20 |
+| Bronze Protection Idol, Bronze Battle Idol | Black Forest and harder | 40 |
+| Iron Protection Idol, Iron Battle Idol | Swamp and harder | 60 |
+| Silver Protection Idol, Silver Battle Idol | Mountains and harder | 80 |
+| Black Metal Protection Idol, Black Metal Battle Idol | Plains and harder | 100 |
+| Black Marble Protection Idol, Black Marble Battle Idol | Mistlands and harder | 120 |
+| Flametal Protection Idol, Flametal Battle Idol | Ashlands and harder | 140 |
+| Bloodgold Protection Idol, Bloodgold Battle Idol | Deep North | 160 |

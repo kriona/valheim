@@ -47,7 +47,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// One thing a merchant trades - the item's prefab, how much of it the merchant starts with, in whole stacks or
-		/// in items, whether it only buys it, and what one of it costs in coins
+		/// in items, whether it only buys it, what one of it costs in coins, and whether it's only traded while Zombie
+		/// Apocalypse runs in the world
 		/// </summary>
 		internal class Line
 		{
@@ -56,6 +57,7 @@ namespace VikingVillages
 			public int Count;
 			public bool BuyOnly;
 			public float Price;
+			public bool Zombies;
 
 			/// <summary>
 			/// Copies the line
@@ -63,7 +65,7 @@ namespace VikingVillages
 			/// <returns>The copy</returns>
 			public Line Copy()
 			{
-				return(new Line { Prefab = Prefab, Stacks = Stacks, Count = Count, BuyOnly = BuyOnly, Price = Price });
+				return(new Line { Prefab = Prefab, Stacks = Stacks, Count = Count, BuyOnly = BuyOnly, Price = Price, Zombies = Zombies });
 			}
 		}
 
@@ -124,6 +126,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Marks a line as only traded while Zombie Apocalypse runs in the world, like the silver arrows that hurt its
+		/// zombies most
+		/// </summary>
+		/// <param name="line">The line</param>
+		/// <returns>The line, marked</returns>
+		private static Line WithZombies(Line line)
+		{
+			line.Zombies = true;
+			return(line);
+		}
+
+		/// <summary>
 		/// Makes the list of the protection and battle idols of a tier, which a merchant of the biome the tier belongs to
 		/// buys, and every harder one - the Wooden idols in the Meadows to the Bloodgold idols in the Deep North, each
 		/// worth IdolPrice more a tier
@@ -140,7 +154,7 @@ namespace VikingVillages
 		/// What a Wooden protection or battle idol sells for, and how much more one of each tier above is worth - the game
 		/// gives them no value of their own
 		/// </summary>
-		internal const float IdolPrice = 10f;
+		internal const float IdolPrice = 20f;
 
 		/// <summary>
 		/// Makes a list of what a merchant trades
@@ -177,50 +191,50 @@ namespace VikingVillages
 		{
 			For(Reach.Every, Meadows,
 				Stack("Stone", 2, 1f), Stack("Wood", 2, 1f), Stack("Resin", 2, 2f), Stack("Feathers", 1, 2f), Count("Torch", 5, 10f), Stack("Pukeberries", 1, 1f),
-				Count("Ruby", 10, 20f), Count("Amber", 10, 5f), Count("AmberPearl", 10, 10f), Count("SilverNecklace", 10, 30f), Count("QueenBee", 5, 40f), Stack("LeatherScraps", 1, 2f), Stack("Coal", 1, 2f),
+				Count("Ruby", 10, 20f), Count("Amber", 10, 5f), Count("AmberPearl", 10, 10f), Count("SilverNecklace", 10, 30f), Stack("LeatherScraps", 1, 2f), Stack("Coal", 1, 2f),
 				Buys("AncientCoin", 10f), Buys("AncientGemstoneGreen", 55f), Buys("AncientGemstoneOrange", 95f), Buys("AncientGemstonePurple", 135f), Buys("AncientGemstoneBlack", 175f)),
 			For(Reach.Only, Meadows,
-				Count("AxeStone", 3, 20f), Count("KnifeFlint", 1, 20f), Stack("DeerHide", 1, 3f), Stack("ArrowWood", 2, 1f), Stack("ArrowFire", 2, 2f), Stack("ArrowFlint", 2, 2f),
+				Count("AxeStone", 3, 20f), Count("KnifeFlint", 1, 20f), Count("DeerHide", 20, 3f), Stack("ArrowWood", 2, 1f), Stack("ArrowFire", 2, 2f), Stack("ArrowFlint", 2, 2f),
 				Stack("Raspberry", 1, 2f), Stack("Mushroom", 1, 2f), Stack("Dandelion", 1, 2f), Stack("Honey", 1, 3f), Stack("CookedMeat", 1, 5f), Count("Acorn", 3, 10f), Count("BeechSeeds", 10, 2f), Count("BirchSeeds", 10, 3f),
-				Count("MeadHealthMinor", 5, 12f), Count("MeadStaminaMinor", 5, 12f),
+				Count("QueenBee", 2, 200f),
 				Buys("NeckTailGrilled", 4f), Buys("CookedDeerMeat", 6f), Buys("TrophyBoar", 5f), Buys("TrophyDeer", 5f), Buys("TrophyNeck", 5f), Buys("HardAntler", 30f)),
 			For(Reach.Only, BlackForest,
 				Count("Copper", 10, 10f), Count("Tin", 10, 8f), Count("KnifeCopper", 1, 60f), Stack("ArrowFlint", 2, 2f), Stack("ArrowFire", 2, 2f), Stack("ArrowBronze", 2, 3f),
 				Stack("Blueberries", 1, 2f), Stack("Carrot", 1, 4f), Stack("MinceMeatSauce", 1, 12f), Count("FirCone", 10, 3f), Count("PineCone", 10, 3f), Count("CarrotSeeds", 10, 5f), Stack("Thistle", 1, 3f),
-				Count("MeadHealthMinor", 5, 12f), Count("MeadStaminaMinor", 5, 12f),
-				Buys("MushroomYellow", 4f), Buys("CookedBjornMeat", 10f), Buys("TrophyGreydwarf", 5f), Buys("TrophyGreydwarfBrute", 15f), Buys("TrophyGreydwarfShaman", 10f), Buys("TrophyForestTroll", 40f),
-				Buys("TrophyBjorn", 25f), Buys("TrophySkeleton", 10f), Buys("TrophySkeletonPoison", 40f), Buys("TrophyGhost", 30f), Buys("BjornHide", 8f), Buys("BjornPaw", 6f), Buys("AncientSeed", 15f), Buys("TrollHide", 10f)),
+				Count("MeadHealthMinor", 5, 12f), Count("MeadStaminaMinor", 5, 12f), Count("BjornHide", 10, 8f), Count("TrollHide", 10, 10f), Count("MushroomYellow", 50, 4f),
+				Buys("CookedBjornMeat", 10f), Buys("TrophyGreydwarf", 5f), Buys("TrophyGreydwarfBrute", 15f), Buys("TrophyGreydwarfShaman", 10f), Buys("TrophyForestTroll", 40f),
+				Buys("TrophyBjorn", 25f), Buys("TrophySkeleton", 10f), Buys("TrophySkeletonPoison", 40f), Buys("TrophyGhost", 30f), Buys("BjornPaw", 6f), Buys("AncientSeed", 15f)),
 			For(Reach.AndHarder, BlackForest,
 				Count("HelmetDverger", 1, 620f), Count("BeltStrength", 1, 950f), Count("FishingRod", 1, 350f), Count("FishingBait", 2 * BaitSet, 0.5f), Count("AxeBronze", 2, 150f),
 				Stack("GreydwarfEye", 1, 2f), Stack("RoundLog", 1, 2f), Stack("FineWood", 1, 2f), Count("SurtlingCore", 5, 15f)),
 			For(Reach.Only, Swamp,
 				Count("Iron", 10, 20f), Stack("ArrowIron", 2, 5f), Stack("ArrowPoison", 2, 5f), Stack("Turnip", 1, 5f), Stack("TurnipStew", 1, 15f), Stack("Sausages", 1, 15f),
-				Count("FirCone", 10, 3f), Count("TurnipSeeds", 10, 6f), Stack("ElderBark", 1, 3f), Count("VineGreenSeeds", 10, 65f / 3f),
+				Count("FirCone", 10, 3f), Count("TurnipSeeds", 10, 6f), Stack("ElderBark", 1, 3f), Count("VineGreenSeeds", 10, 65f / 3f), Count("Root", 10, 10f),
 				Count("MeadHealthMedium", 5, 25f), Count("MeadStaminaMinor", 5, 12f), Count("MeadPoisonResist", 5, 20f),
 				Buys("TrophyAbomination", 60f), Buys("TrophyBlob", 10f), Buys("TrophyDraugr", 15f), Buys("TrophyDraugrElite", 25f), Buys("TrophyLeech", 10f), Buys("TrophySurtling", 15f),
-				Buys("TrophyWraith", 40f), Buys("TrophySkeleton", 10f), Buys("TrophyWrithan", 30f), Buys("Root", 10f), Buys("WitheredBone", 20f), Buys("CryptKey", 50f)),
+				Buys("TrophyWraith", 40f), Buys("TrophySkeleton", 10f), Buys("TrophyWrithan", 30f), Buys("WitheredBone", 20f), Buys("CryptKey", 50f)),
 			For(Reach.AndHarder, Swamp,
-				Count("Chain", 10, 25f)),
+				Count("Chain", 10, 100f), Count("MeadFrostResist", 5, 25f)),
 			For(Reach.Only, Mountains,
-				Count("Silver", 10, 30f), Stack("ArrowObsidian", 2, 5f), Stack("ArrowFrost", 2, 6f), Stack("ArrowSilver", 2, 6f), Stack("Onion", 1, 6f), Stack("OnionSoup", 1, 18f), Stack("WolfMeatSkewer", 1, 20f),
-				Count("FirCone", 10, 3f), Count("OnionSeeds", 10, 7f), Stack("Obsidian", 1, 3f),
-				Count("MeadHealthMedium", 5, 25f), Count("MeadStaminaMinor", 5, 12f), Count("MeadFrostResist", 5, 25f),
+				Count("Silver", 10, 30f), Stack("ArrowObsidian", 2, 5f), Stack("ArrowFrost", 2, 6f), Stack("Onion", 1, 6f), Stack("OnionSoup", 1, 18f), Stack("WolfMeatSkewer", 1, 20f),
+				Count("FirCone", 10, 3f), Count("OnionSeeds", 10, 7f), Stack("Obsidian", 1, 3f), Count("FreezeGland", 10, 5f), Count("WolfPelt", 10, 6f),
+				Count("MeadHealthMedium", 5, 25f), Count("MeadStaminaMinor", 5, 12f),
 				Buys("TrophyCultist", 40f), Buys("TrophyHatchling", 20f), Buys("TrophyFenring", 30f), Buys("TrophySGolem", 50f), Buys("TrophyUlv", 30f), Buys("TrophyWolf", 15f),
-				Buys("WolfClaw", 15f), Buys("WolfHairBundle", 10f), Buys("FreezeGland", 5f), Buys("WolfFang", 4f), Buys("WolfPelt", 6f), Buys("DragonEgg", 100f), Buys("Wishbone", 300f)),
+				Buys("WolfClaw", 15f), Buys("WolfHairBundle", 10f), Buys("WolfFang", 4f), Buys("DragonEgg", 100f), Buys("Wishbone", 300f)),
 			For(Reach.AndHarder, Mountains,
-				Count("Iron", 20, 20f), Stack("Crystal", 1, 6f), Stack("JuteRed", 1, 15f)),
+				Count("Iron", 20, 20f), Stack("Crystal", 1, 6f), Stack("JuteRed", 1, 15f), WithZombies(Stack("ArrowSilver", 2, 6f))),
 			For(Reach.Only, Plains,
-				Count("BlackMetal", 10, 40f), Stack("ArrowNeedle", 2, 7f), Stack("ArrowSilver", 2, 6f), Stack("Cloudberry", 1, 5f), Stack("Bread", 1, 25f), Stack("CookedLoxMeat", 1, 20f),
+				Count("BlackMetal", 10, 40f), Stack("ArrowNeedle", 2, 7f), Stack("Bread", 1, 25f), Stack("CookedLoxMeat", 1, 20f),
 				Count("BirchSeeds", 10, 3f), Count("Barley", 10, 6f), Count("Flax", 10, 6f), Stack("LinenThread", 1, 12f), Stack("Needle", 1, 3f), Count("MeadHealthMedium", 5, 25f),
-				Buys("CookedChickenMeat", 20f), Buys("TrophyDeathsquito", 20f), Buys("TrophyGoblin", 15f), Buys("TrophyGoblinBrute", 40f), Buys("TrophyGoblinShaman", 30f), Buys("TrophyGrowth", 25f),
-				Buys("TrophyLox", 30f), Buys("TrophyBjornUndead", 40f), Buys("LoxPelt", 8f), Buys("GoblinTotem", 30f)),
+				Buys("Cloudberry", 2f), Buys("CookedChickenMeat", 20f), Buys("TrophyDeathsquito", 20f), Buys("TrophyGoblin", 15f), Buys("TrophyGoblinBrute", 40f), Buys("TrophyGoblinShaman", 30f), Buys("TrophyGrowth", 25f),
+				Buys("TrophyLox", 30f), Buys("TrophyBjornUndead", 40f), Buys("LoxPelt", 8f), BuysEach("GoblinTotem", 100f), Buys("YagluthDrop", 100f)),
 			For(Reach.AndHarder, Plains,
 				Stack("Tar", 1, 3f), Count("MeadStaminaMedium", 5, 25f)),
 			For(Reach.Only, Mistlands,
 				Stack("YggdrasilWood", 1, 4f), Stack("Sap", 1, 8f), Stack("Softtissue", 1, 6f), Stack("ScaleHide", 1, 8f), Stack("ArrowCarapace", 2, 8f), Stack("BoltCarapace", 2, 8f), Stack("BoltBlackmetal", 2, 8f),
 				Stack("CookedHareMeat", 1, 20f), Stack("Salad", 1, 25f), Stack("MushroomJotunPuffs", 1, 8f), Stack("SeekerAspic", 1, 35f), Stack("MisthareSupreme", 1, 40f), Count("MeadEitrMinor", 5, 35f),
 				Buys("CookedBugMeat", 25f), Buys("TrophyHare", 20f), Buys("TrophyGjall", 60f), Buys("TrophySeeker", 20f), Buys("TrophySeekerBrute", 50f), Buys("TrophyTick", 30f),
-				Buys("DvergrKey", 200f), Buys("YagluthDrop", 100f), Buys("QueenDrop", 100f), Buys("Carapace", 8f), Buys("Mandible", 10f), Buys("RoyalJelly", 6f), Buys("MushroomMagecap", 8f), Buys("Wisp", 25f)),
+				Buys("DvergrKey", 200f), Buys("QueenDrop", 100f), Buys("Carapace", 8f), Buys("Mandible", 10f), Buys("RoyalJelly", 6f), Buys("MushroomMagecap", 8f), Buys("Wisp", 25f)),
 			For(Reach.AndHarder, Mistlands,
 				Stack("BlackMarble", 1, 8f), Count("MeadHealthMajor", 5, 45f)),
 			For(Reach.Only, Ashlands,
@@ -235,7 +249,7 @@ namespace VikingVillages
 			For(Reach.Only, DeepNorth,
 				Count("Gold", 10, 80f), Stack("ArrowBloodGold", 2, 12f), Stack("BoltBloodGold", 2, 12f), Stack("SmokedMooseMeat", 1, 35f), Stack("Lingonberry", 1, 10f), Stack("Lingondricka", 1, 40f),
 				Stack("SealSoup", 1, 50f), Stack("MooseKebab", 1, 50f), Stack("Frostwood", 1, 6f), Count("FirConeFrost", 10, 12f), Count("KaleSeeds", 10, 12f), Count("OatSeeds", 10, 12f), Count("PoteitrSeeds", 10, 12f),
-				Stack("CookedSealBlubber", 1, 30f), Count("MeadFrostResist", 5, 25f),
+				Stack("CookedSealBlubber", 1, 30f),
 				Buys("TrophyBarka", 40f), Buys("TrophyElaking", 80f), Buys("TrophyMole", 60f), Buys("TrophyJotunWarrior", 80f), Buys("TrophyJotunWitch", 80f), Buys("TrophyMoose", 40f), Buys("TrophySeal", 30f),
 				Buys("TrophyBlob_Morkhalla", 50f), Buys("TrophyFrostTroll", 60f), Buys("BarkaBranch", 8f), Buys("ElakingHairBundle", 12f), Buys("MoleClaws", 12f), Buys("OozeMork", 10f), Buys("NornThread", 15f),
 				Buys("MooseHide", 12f), Buys("MooseSinew", 10f), Buys("SealHide", 10f), Buys("BloodGoldKey", 300f)),
@@ -274,11 +288,12 @@ namespace VikingVillages
 		/// nearest easier biome selling it
 		/// </summary>
 		/// <param name="biome">The village's biome</param>
+		/// <param name="zombies">Whether Zombie Apocalypse runs in the world (see ZombieLink.Active)</param>
 		/// <returns>The lines - its own in the order the lists give them, then what it buys from the easier biomes, the
 		/// nearest first</returns>
-		internal static List<Line> LinesFor(int biome)
+		internal static List<Line> LinesFor(int biome, bool zombies)
 		{
-			List<Line> lines = OwnLinesFor(biome);
+			List<Line> lines = OwnLinesFor(biome, zombies);
 			HashSet<string> traded = new HashSet<string>();
 			foreach (Line line in lines)
 			{
@@ -286,7 +301,7 @@ namespace VikingVillages
 			}
 			for (int easier = biome - 1; easier >= Meadows; easier--)
 			{
-				foreach (Line line in OwnLinesFor(easier))
+				foreach (Line line in OwnLinesFor(easier, zombies))
 				{
 					if (!line.BuyOnly && traded.Add(line.Prefab))
 					{
@@ -301,11 +316,13 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Gathers what a merchant at a village of a biome trades from every list for it - an item on more than one keeps
-		/// the most the merchant starts with, and is sold whenever any of them sells it
+		/// the most the merchant starts with, and is sold whenever any of them sells it - leaving out what's only traded
+		/// while Zombie Apocalypse runs when it doesn't
 		/// </summary>
 		/// <param name="biome">The village's biome</param>
+		/// <param name="zombies">Whether Zombie Apocalypse runs in the world</param>
 		/// <returns>The lines, in the order the lists give them</returns>
-		private static List<Line> OwnLinesFor(int biome)
+		private static List<Line> OwnLinesFor(int biome, bool zombies)
 		{
 			List<Line> lines = new List<Line>();
 			Dictionary<string, Line> byPrefab = new Dictionary<string, Line>();
@@ -317,6 +334,10 @@ namespace VikingVillages
 				}
 				foreach (Line line in list.Lines)
 				{
+					if (line.Zombies && !zombies)
+					{
+						continue;
+					}
 					if (!byPrefab.TryGetValue(line.Prefab, out Line kept))
 					{
 						kept = line.Copy();

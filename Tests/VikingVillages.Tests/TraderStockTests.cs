@@ -10,14 +10,26 @@ namespace VikingVillages.Tests
 	public class TraderStockTests
 	{
 		/// <summary>
-		/// Finds an item's line in what a merchant at a village of a biome trades
+		/// Finds an item's line in what a merchant at a village of a biome trades, in a world without Zombie Apocalypse
 		/// </summary>
 		/// <param name="biome">The village's biome</param>
 		/// <param name="prefab">The item's prefab</param>
 		/// <returns>The line, or null</returns>
 		private static TraderStock.Line Find(int biome, string prefab)
 		{
-			return(TraderStock.LinesFor(biome).Find((TraderStock.Line line) => line.Prefab == prefab));
+			return(Find(biome, prefab, false));
+		}
+
+		/// <summary>
+		/// Finds an item's line in what a merchant at a village of a biome trades
+		/// </summary>
+		/// <param name="biome">The village's biome</param>
+		/// <param name="prefab">The item's prefab</param>
+		/// <param name="zombies">Whether Zombie Apocalypse runs in the world</param>
+		/// <returns>The line, or null</returns>
+		private static TraderStock.Line Find(int biome, string prefab, bool zombies)
+		{
+			return(TraderStock.LinesFor(biome, zombies).Find((TraderStock.Line line) => line.Prefab == prefab));
 		}
 
 		/// <summary>
@@ -140,6 +152,95 @@ namespace VikingVillages.Tests
 			Assert.False(Find(TraderStock.Plains, "Needle").BuyOnly);
 			Assert.Equal(1, Find(TraderStock.Plains, "Needle").Stacks);
 			Assert.True(Find(TraderStock.Mistlands, "Needle").BuyOnly);
+		}
+
+		/// <summary>
+		/// Checks that silver arrows are sold from the Mountains on only while Zombie Apocalypse runs, and not at all
+		/// without it
+		/// </summary>
+		[Fact]
+		public void SilverArrowsComeWithZombies()
+		{
+			for (int biome = TraderStock.Meadows; biome <= TraderStock.DeepNorth; biome++)
+			{
+				Assert.Null(Find(biome, "ArrowSilver", false));
+				TraderStock.Line arrows = Find(biome, "ArrowSilver", true);
+				if (biome < TraderStock.Mountains)
+				{
+					Assert.Null(arrows);
+					continue;
+				}
+				Assert.False(arrows.BuyOnly);
+				Assert.Equal(2, arrows.Stacks);
+			}
+		}
+
+		/// <summary>
+		/// Checks that only a Meadows merchant sells queen bees, 2 at 200 each, and neither sells nor buys meads
+		/// </summary>
+		[Fact]
+		public void MeadowsSellsQueenBeesAndNoMead()
+		{
+			TraderStock.Line bees = Find(TraderStock.Meadows, "QueenBee");
+			Assert.False(bees.BuyOnly);
+			Assert.Equal(2, bees.Count);
+			Assert.Equal(200f, bees.Price);
+			Assert.True(Find(TraderStock.Swamp, "QueenBee").BuyOnly);
+			Assert.Null(Find(TraderStock.Meadows, "MeadHealthMinor"));
+			Assert.Null(Find(TraderStock.Meadows, "MeadStaminaMinor"));
+			Assert.False(Find(TraderStock.BlackForest, "MeadHealthMinor").BuyOnly);
+		}
+
+		/// <summary>
+		/// Checks that frost resistance mead is sold from the Swamp on, and nowhere easier
+		/// </summary>
+		[Fact]
+		public void FrostMeadFromTheSwampOn()
+		{
+			Assert.Null(Find(TraderStock.BlackForest, "MeadFrostResist"));
+			for (int biome = TraderStock.Swamp; biome <= TraderStock.DeepNorth; biome++)
+			{
+				Assert.False(Find(biome, "MeadFrostResist").BuyOnly);
+			}
+		}
+
+		/// <summary>
+		/// Checks the Plains merchant only buys cloudberries, at 2 each, buys fuling totems one at a time and buys torn
+		/// spirits, which the Mistlands merchant leaves
+		/// </summary>
+		[Fact]
+		public void PlainsBuysCloudberriesTotemsAndTornSpirits()
+		{
+			TraderStock.Line berries = Find(TraderStock.Plains, "Cloudberry");
+			Assert.True(berries.BuyOnly);
+			Assert.Equal(2f, berries.Price);
+			TraderStock.Line totem = Find(TraderStock.Plains, "GoblinTotem");
+			Assert.True(totem.BuyOnly);
+			Assert.Equal(100f, totem.Price);
+			Assert.Equal(1, TraderStock.SetSize(totem, 30, false, false));
+			Assert.True(Find(TraderStock.Plains, "YagluthDrop").BuyOnly);
+			Assert.Null(Find(TraderStock.Mistlands, "YagluthDrop"));
+		}
+
+		/// <summary>
+		/// Checks that what was only bought and is now sold starts with the amount asked for
+		/// </summary>
+		/// <param name="biome">The village's biome</param>
+		/// <param name="prefab">The item's prefab</param>
+		/// <param name="count">How many the merchant starts with</param>
+		[Theory]
+		[InlineData(TraderStock.Meadows, "DeerHide", 20)]
+		[InlineData(TraderStock.BlackForest, "BjornHide", 10)]
+		[InlineData(TraderStock.BlackForest, "TrollHide", 10)]
+		[InlineData(TraderStock.BlackForest, "MushroomYellow", 50)]
+		[InlineData(TraderStock.Swamp, "Root", 10)]
+		[InlineData(TraderStock.Mountains, "FreezeGland", 10)]
+		[InlineData(TraderStock.Mountains, "WolfPelt", 10)]
+		public void SoldInTheAmountsAsked(int biome, string prefab, int count)
+		{
+			TraderStock.Line line = Find(biome, prefab);
+			Assert.False(line.BuyOnly);
+			Assert.Equal(count, TraderStock.StartCount(line, 50));
 		}
 
 		/// <summary>

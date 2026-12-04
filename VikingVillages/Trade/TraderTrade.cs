@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Vikings;
 using UnityEngine;
 
 namespace VikingVillages
@@ -260,7 +261,7 @@ namespace VikingVillages
 		public static List<Ware> Wares(int biome)
 		{
 			List<Ware> wares = new List<Ware>();
-			foreach (TraderStock.Line line in TraderStock.LinesFor(biome))
+			foreach (TraderStock.Line line in TraderStock.LinesFor(biome, ZombieLink.Active()))
 			{
 				ItemDrop.ItemData item = Merchant.ItemData(line.Prefab);
 				if (item == null)

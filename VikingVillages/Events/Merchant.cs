@@ -195,7 +195,7 @@ namespace VikingVillages
 		public static void Stock(ZDO zdo, int biome)
 		{
 			Dictionary<string, int> stock = new Dictionary<string, int>();
-			foreach (TraderStock.Line line in TraderStock.LinesFor(biome))
+			foreach (TraderStock.Line line in TraderStock.LinesFor(biome, ZombieLink.Active()))
 			{
 				ItemDrop.ItemData item = ItemData(line.Prefab);
 				if (item == null)
