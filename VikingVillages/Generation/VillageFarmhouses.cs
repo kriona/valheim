@@ -151,7 +151,8 @@ namespace VikingVillages
 		/// FenceRadiusMax from its middle - picked from the farm's own seed, so it's the same each time the farm is
 		/// generated - and grown for the ground its fields take (see Grow), with as many more fence sections as it's
 		/// longer than the game's, as many more rooms as it takes in more ground, its rooms allowed past its own zone, and
-		/// the oaks around it noted so its rooms are kept clear of them (see VillageOaks)
+		/// the oaks and the game's other locations around it noted so its rooms are kept clear of them (see VillageOaks
+		/// and FarmNearbyLocations)
 		/// </summary>
 		/// <param name="generator">The farm's generator, about to place its rooms</param>
 		/// <param name="mode">How the farm is being placed</param>
@@ -183,6 +184,7 @@ namespace VikingVillages
 			generator.m_minRooms = Mathf.RoundToInt(own.MinRooms * RoomScale);
 			generator.m_maxRooms = Mathf.RoundToInt(own.MaxRooms * RoomScale);
 			VillageOaks.FindAround(generator.transform.position, generator.m_campRadiusMax + OutsideReach + VillageOaks.SearchMargin);
+			FarmNearbyLocations.FindAround(generator.transform.position, generator.m_campRadiusMax + OutsideReach + VillageOaks.SearchMargin);
 			return(own);
 		}
 
@@ -254,13 +256,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Puts a farm generator's own settings back after Widen, and forgets the oaks around it
+		/// Puts a farm generator's own settings back after Widen, and forgets the oaks and locations around it
 		/// </summary>
 		/// <param name="generator">The farm's generator</param>
 		/// <param name="own">Its own settings</param>
 		public static void Unwiden(DungeonGenerator generator, FarmSettings own)
 		{
 			VillageOaks.Forget();
+			FarmNearbyLocations.Forget();
 			if (!own.Widened)
 			{
 				return;
@@ -385,8 +388,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Places a farmhouse at a random spot between two distances from a farm's middle, on ground that isn't too steep
-		/// or low, clear of the rooms already placed and the oaks around, and inside the generator's area - the same
-		/// checks the generator makes for its own rooms, with the oaks added (see FarmOakPatch)
+		/// or low, clear of the rooms already placed and the oaks and locations around, and inside the generator's area -
+		/// the same checks the generator makes for its own rooms, with the oaks and locations added (see FarmOakPatch and
+		/// FarmLocationPatch)
 		/// </summary>
 		/// <param name="generator">The farm's generator</param>
 		/// <param name="room">The farmhouse room</param>

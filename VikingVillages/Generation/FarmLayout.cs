@@ -12,7 +12,8 @@ namespace VikingVillages
 	/// It places the rooms the way the generator's radial camp does - as many as its widened room count, but no more
 	/// farmhouses than the game's own count would have, each a weighted pick among the farm's
 	/// rooms, at a random spot inside the fence on ground that isn't too steep or low, facing the way the room asks,
-	/// clear of the rooms already placed and the oaks around (see VillageOaks), then the fence around them - except that
+	/// clear of the rooms already placed, the oaks around (see VillageOaks) and the game's locations standing there (see
+	/// FarmNearbyLocations), then the fence around them - except that
 	/// the farmhouses are placed first, within HouseShare of the fence's radius from the middle, then the fields and the
 	/// rest, then the pens, beyond
 	/// PenShare of it, and no room covers the open ground within PlazaRadius of the middle, where the bonfire goes. A pen
@@ -228,7 +229,7 @@ namespace VikingVillages
 			{
 				summary += " " + placed[kind] + "/" + picked[kind] + " " + kindNames[kind] + ((placed[kind] > 0) ? " (nearest " + nearest[kind].ToString("F0") + "m)" : "");
 			}
-			summary += ", and " + blueprintsBuilt + " farmhouses built from the " + designs.Count + " house blueprints, kept clear of " + VillageOaks.FarmOakCount + " oaks";
+			summary += ", and " + blueprintsBuilt + " farmhouses built from the " + designs.Count + " house blueprints, kept clear of " + VillageOaks.FarmOakCount + " oaks and " + FarmNearbyLocations.FarmSpotCount + " locations";
 			Plugin.Log.LogInfo(summary);
 		}
 
@@ -399,8 +400,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Builds a house from a design in the farm's house band, on ground even enough for it, clear of the rooms placed,
-		/// the farm's middle and the branches of the oaks around, with its doors facing the middle - noting it as a
-		/// farmhouse for vikings to live in
+		/// the farm's middle, the branches of the oaks around and the game's locations standing there (see
+		/// FarmNearbyLocations), with its doors facing the middle - noting it as a farmhouse for vikings to live in
 		/// </summary>
 		/// <param name="generator">The farm's generator</param>
 		/// <param name="design">The design</param>
@@ -418,7 +419,7 @@ namespace VikingVillages
 				toMiddle.y = 0f;
 				Quaternion rotation = Quaternion.Euler(0f, Vector3.SignedAngle(design.DoorDirection, toMiddle, Vector3.up), 0f);
 				Footprint footprint = new Footprint { Center = point, Rotation = rotation, Half = design.Half };
-				if (CoversPlaza(footprint, middle) || blueprintHouses.Exists((Footprint house) => Overlaps(footprint, house)) || VillageOaks.CrowdsHouse(footprint))
+				if (CoversPlaza(footprint, middle) || blueprintHouses.Exists((Footprint house) => Overlaps(footprint, house)) || VillageOaks.CrowdsHouse(footprint) || FarmNearbyLocations.Crowds(footprint))
 				{
 					continue;
 				}

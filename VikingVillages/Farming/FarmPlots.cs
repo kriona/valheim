@@ -617,8 +617,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a field or pen fits where it stands - all of it inside the farm's reach, clear of its plaza, the
-		/// rooms and houses placed, the other fields and pens and the oaks, on ground even enough to level, high enough
-		/// above the water (see LowestGround) and not ground that burns
+		/// rooms and houses placed, the other fields and pens, the oaks and the game's locations standing around it (see
+		/// FarmNearbyLocations), on ground even enough to level, high enough above the water (see LowestGround) and not
+		/// ground that burns
 		/// </summary>
 		/// <param name="generator">The farm's generator</param>
 		/// <param name="center">Its middle</param>
@@ -631,7 +632,7 @@ namespace VikingVillages
 		internal static bool Fits(DungeonGenerator generator, Vector3 center, float yaw, Vector2 half, Vector3 middle, float reach, float plazaRadius)
 		{
 			FarmLayout.Footprint footprint = Footprint(center, yaw, half);
-			if (FarmLayout.Within(footprint, middle, plazaRadius) || OverlapsPlanned(footprint) || FarmLayout.OverlapsHouse(footprint) || VillageOaks.CrowdsField(footprint))
+			if (FarmLayout.Within(footprint, middle, plazaRadius) || OverlapsPlanned(footprint) || FarmLayout.OverlapsHouse(footprint) || VillageOaks.CrowdsField(footprint) || FarmNearbyLocations.Crowds(footprint))
 			{
 				return(false);
 			}
