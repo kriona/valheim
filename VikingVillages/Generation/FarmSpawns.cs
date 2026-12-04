@@ -42,7 +42,7 @@ namespace VikingVillages
 		/// <summary>
 		/// How far from an abandoned farm an empty abandoned house is taken in by its PC vikings, in meters
 		/// </summary>
-		private const float FarmGuardRange = 100f;
+		internal const float FarmGuardRange = 100f;
 
 		/// <summary>
 		/// How close two abandoned farms have to be for a path to join their villages, in meters
@@ -200,8 +200,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists the empty abandoned houses the world plans near a farm that its PC vikings take in - those whose
-		/// nearest farm it is - whether or not they've been generated yet
+		/// Lists the empty abandoned houses the world plans near a farm that its PC vikings take in, whether or not
+		/// they've been generated yet (see TakesHouse)
 		/// </summary>
 		/// <param name="farm">Where the farm stands, its planned spot or near it</param>
 		/// <param name="reach">How far from its planned spot the farm can stand, in meters</param>
@@ -209,6 +209,7 @@ namespace VikingVillages
 		public static List<VillagePaths.House> PlannedHouses(Vector3 farm, float reach)
 		{
 			List<VillagePaths.House> houses = new List<VillagePaths.House>();
+			bool farmPlanned = PlannedFarms().Exists((Vector3 spot) => Utils.DistanceXZ(spot, farm) <= reach);
 			foreach (ZoneSystem.LocationInstance instance in ZoneSystem.instance.m_locationInstances.Values)
 			{
 				ZoneSystem.ZoneLocation location = instance.m_location;
@@ -217,12 +218,34 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				if (NearestFarm(instance.m_position, out Vector3 nearest) && Utils.DistanceXZ(nearest, farm) <= reach && IsEmpty(location))
+				bool houseHasFarm = NearestFarm(instance.m_position, out Vector3 nearest);
+				if (TakesHouse(instance.m_position, farm, reach, farmPlanned, houseHasFarm, nearest) && IsEmpty(location))
 				{
 					houses.Add(new VillagePaths.House { Center = instance.m_position, HalfSize = HouseHalfSize });
 				}
 			}
 			return(houses);
+		}
+
+		/// <summary>
+		/// Checks whether a farm's PC vikings take in an empty abandoned house - for a farm in the world's plan, one whose
+		/// nearest planned farm it is, and for one left out of the plan, like a farm spawned by a command into a zone that
+		/// already has a location, any within FarmGuardRange of it, the houses FindOutposts gives its village
+		/// </summary>
+		/// <param name="house">Where the house stands</param>
+		/// <param name="farm">Where the farm stands, its planned spot or near it</param>
+		/// <param name="reach">How far from its planned spot the farm can stand, in meters</param>
+		/// <param name="farmPlanned">Whether the world plans a farm within reach of it</param>
+		/// <param name="houseHasFarm">Whether the world plans a farm within FarmGuardRange of the house</param>
+		/// <param name="houseFarm">The planned spot of the farm nearest the house, when it has one</param>
+		/// <returns>True when they do</returns>
+		internal static bool TakesHouse(Vector3 house, Vector3 farm, float reach, bool farmPlanned, bool houseHasFarm, Vector3 houseFarm)
+		{
+			if (!farmPlanned)
+			{
+				return(Utils.DistanceXZ(house, farm) <= FarmGuardRange);
+			}
+			return(houseHasFarm && Utils.DistanceXZ(houseFarm, farm) <= reach);
 		}
 
 		/// <summary>

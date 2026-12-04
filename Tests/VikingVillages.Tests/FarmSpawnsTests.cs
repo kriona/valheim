@@ -160,5 +160,32 @@ namespace VikingVillages.Tests
 			Assert.Equal("Boar (Viking livestock)", FarmSpawns.LivestockHover("Boar", ""));
 			Assert.Equal("Boar (Viking livestock)", FarmSpawns.LivestockHover("Boar", null));
 		}
+
+		/// <summary>
+		/// Checks that a planned farm takes in a house whose nearest farm it is, and not one nearer another farm or with
+		/// no farm near it
+		/// </summary>
+		[Fact]
+		public void PlannedFarmTakesHousesNearestIt()
+		{
+			Vector3 farm = new Vector3(0f, 0f, 0f);
+			Vector3 house = new Vector3(40f, 0f, 0f);
+			Assert.True(FarmSpawns.TakesHouse(house, farm, Reach, true, true, new Vector3(5f, 0f, 0f)));
+			Assert.False(FarmSpawns.TakesHouse(house, farm, Reach, true, true, new Vector3(80f, 0f, 0f)));
+			Assert.False(FarmSpawns.TakesHouse(house, farm, Reach, true, false, house));
+		}
+
+		/// <summary>
+		/// Checks that a farm left out of the world's plan takes in any house within FarmGuardRange of it, whichever
+		/// planned farm the house is nearest, and none past that
+		/// </summary>
+		[Fact]
+		public void UnplannedFarmTakesHousesWithinGuardRange()
+		{
+			Vector3 farm = new Vector3(0f, 0f, 0f);
+			Assert.True(FarmSpawns.TakesHouse(new Vector3(30f, 0f, 0f), farm, Reach, false, false, new Vector3(30f, 0f, 0f)));
+			Assert.True(FarmSpawns.TakesHouse(new Vector3(0f, 0f, FarmSpawns.FarmGuardRange), farm, Reach, false, true, new Vector3(0f, 0f, 150f)));
+			Assert.False(FarmSpawns.TakesHouse(new Vector3(FarmSpawns.FarmGuardRange + 1f, 0f, 0f), farm, Reach, false, false, Vector3.zero));
+		}
 	}
 }
