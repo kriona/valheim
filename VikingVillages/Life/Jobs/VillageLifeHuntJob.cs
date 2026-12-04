@@ -142,9 +142,11 @@ namespace VikingVillages
 			private string preyName = "";
 
 			/// <summary>
-			/// The food and raw food the viking carried as it began, and whether it killed its prey, for the test log's
-			/// count of how the hunt ended (see LogFoodRun)
+			/// Whether the hunt began, the food and raw food the viking carried as it began, and whether it killed its
+			/// prey, for the test log's count of how the hunt ended (see LogFoodRun) - a hunt left to an NPC viking before
+			/// it began (see NPCFirst) isn't counted
 			/// </summary>
+			private bool begun;
 			private int carriedAtStart;
 			private bool killed;
 
@@ -242,6 +244,7 @@ namespace VikingVillages
 				life.SetDoing(HuntingKey, true);
 				nextRenew = Time.time + ClaimRenew;
 				giveUpAt = Time.time + HuntTime;
+				begun = true;
 				carriedAtStart = life.LogFoodCarried();
 				if (livestock)
 				{
@@ -1020,11 +1023,15 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Stops hunting - letting go of its prey and what it was gathering or had claimed, standing up from stalking, putting the
-			/// village's butcher knife away (see PutButcherKnifeAway), and noting it's no longer hunting
+			/// village's butcher knife away (see PutButcherKnifeAway), and noting it's no longer hunting - counting how the
+			/// hunt ended for the test log when it began (see LogFoodRun)
 			/// </summary>
 			public override void End()
 			{
-				life.LogFoodRun((livestock ? "slaughter" : (foodOnly ? "hunt for food" : "hunt")), carriedAtStart, WhyNothing());
+				if (begun)
+				{
+					life.LogFoodRun((livestock ? "slaughter" : (foodOnly ? "hunt for food" : "hunt")), carriedAtStart, WhyNothing());
+				}
 				life.body.SetStalking(false);
 				ReleaseDrop();
 				ReleaseKillDrops();

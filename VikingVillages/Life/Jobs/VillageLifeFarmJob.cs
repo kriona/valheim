@@ -301,10 +301,12 @@ namespace VikingVillages
 			private float nextRenew;
 
 			/// <summary>
-			/// For the log, how many spots it planted, whether it picked any spot to plant, the chest it went to for a
+			/// For the log, whether the job began - a job left to an NPC viking before it began (see NPCFirst) isn't
+			/// written - how many spots it planted, whether it picked any spot to plant, the chest it went to for a
 			/// cultivator, why it last gave up on a spot (see GiveUpSpot), and why it stopped with its short form for the
 			/// totals (see Stop)
 			/// </summary>
+			private bool begun;
 			private int planted;
 			private bool triedPlanting;
 			private Container cultivatorChest;
@@ -341,6 +343,7 @@ namespace VikingVillages
 			{
 				life.SetDoing(FarmingKey, true);
 				nextRenew = Time.time + ClaimRenew;
+				begun = true;
 			}
 
 			/// <summary>
@@ -852,12 +855,12 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Lets go of what it was after, puts the cultivator away, carries what's left of what it plants with back to
-			/// a chest and notes it's no longer tending the fields - writing to the log why, when it planted nothing after
-			/// picking a spot to plant or with nothing done at all
+			/// a chest and notes it's no longer tending the fields - writing to the log why, when it began and planted
+			/// nothing after picking a spot to plant or with nothing done at all
 			/// </summary>
 			public override void End()
 			{
-				if (planted == 0 && (triedPlanting || done == 0))
+				if (begun && planted == 0 && (triedPlanting || done == 0))
 				{
 					string key = (stopKey ?? "stopped for other work");
 					TestLog.Count("Farm jobs that planted nothing, by why", key);
