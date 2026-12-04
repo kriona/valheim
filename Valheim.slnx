@@ -3,6 +3,7 @@
     <Project Path="Tests/CraftMore.Tests/CraftMore.Tests.csproj" />
     <Project Path="Tests/CreatureMarker.Tests/CreatureMarker.Tests.csproj" />
     <Project Path="Tests/FlightOfTheValkyrie.Tests/FlightOfTheValkyrie.Tests.csproj" />
+    <Project Path="Tests/LightColor.Tests/LightColor.Tests.csproj" />
     <Project Path="Tests/LockSigns.Tests/LockSigns.Tests.csproj" />
     <Project Path="Tests/SnapPoints.Tests/SnapPoints.Tests.csproj" />
     <Project Path="Tests/TorchChores.Tests/TorchChores.Tests.csproj" />

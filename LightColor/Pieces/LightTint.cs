@@ -15,7 +15,7 @@ namespace LightColor
 		/// <summary>
 		/// ZDO key holding the settings text as typed, like "blue 150% 20m", blank for the piece's own settings
 		/// </summary>
-		private static readonly int ColorHash = "kriona.LightColor".GetStableHashCode();
+		internal static readonly int ColorHash = "kriona.LightColor".GetStableHashCode();
 
 		private const int CharacterLimit = 32;
 

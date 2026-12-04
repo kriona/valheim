@@ -7,6 +7,7 @@ using UnityEngine;
 namespace LightColor
 {
 	[BepInPlugin(PluginGuid, PluginName, PluginVersion)]
+	[BepInDependency(PortalPreviewPatches.PortalPreviewGuid, BepInDependency.DependencyFlags.SoftDependency)]
 	public class Plugin : BaseUnityPlugin
 	{
 		public const string PluginGuid = "kriona.LightColor";
@@ -22,6 +23,11 @@ namespace LightColor
 		/// Applies the one patch a dedicated server needs, in place of ModSwitch's patches
 		/// </summary>
 		private Harmony harmony;
+
+		/// <summary>
+		/// Applies the hand-made patches into PortalPreview while the mod is on
+		/// </summary>
+		private Harmony portalPreviewHarmony;
 
 		/// <summary>
 		/// Whether the game is a dedicated server, which has no player or screen and only sends its settings to players
@@ -75,7 +81,12 @@ namespace LightColor
 			}
 			else
 			{
+				portalPreviewHarmony = new Harmony(PluginGuid + ".portalpreview");
 				ModSwitch.Start(PluginGuid, OnSwitched);
+				if (ModSwitch.IsOn)
+				{
+					PortalPreviewPatches.Apply(portalPreviewHarmony);
+				}
 			}
 			Logger.LogInfo(PluginName + " " + PluginVersion + " loaded");
 		}
@@ -89,9 +100,11 @@ namespace LightColor
 		{
 			if (on)
 			{
+				PortalPreviewPatches.Apply(portalPreviewHarmony);
 				TintSwitch.AddAll();
 				return;
 			}
+			portalPreviewHarmony.UnpatchSelf();
 			TintSwitch.RemoveAll();
 			Player player = Player.m_localPlayer;
 			if (player != null && player.m_nview != null && player.m_nview.IsValid() && !string.IsNullOrEmpty(storedText))
@@ -227,6 +240,7 @@ namespace LightColor
 		{
 			watcher?.Dispose();
 			harmony?.UnpatchSelf();
+			portalPreviewHarmony?.UnpatchSelf();
 			ModSwitch.Stop();
 		}
 	}

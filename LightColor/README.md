@@ -6,6 +6,7 @@ Hover over an object that gives off light (e.g., sconce, campfire, portal) and p
 - Add a brightness and range after the color, like `blue 150% 20m` - see [Brightness and Range](#brightness-and-range)
 - Works on item stands too - the color applies to the mounted Dverger circlet, torch or anything else that glows, and the color stays with the stand when you swap the item
 - Traveling through a colored portal turns the swirl on the loading screen to the portal's color, then fades it ring by ring from the center outward to the color of the portal you arrive at
+- Works with [Portal Preview](https://www.nexusmods.com/valheim/mods/3977) ([Thunderstore](https://thunderstore.io/c/valheim/p/Ivvty/PortalPreview/)) by Ivvty - when a color near a portal changes, the view of that portal's surroundings is captured again the next time you leave through it, so colored portals and lights show their colors in the views
 - Works on signs too - the text glows in the color so it's easy to read, even at night - see [Signs](#signs)
 - Set the `Helmet` setting to color the Dverger circlet you're wearing - see [Configuration](#configuration)
 - Type `default` or blank to go revert to the original color
