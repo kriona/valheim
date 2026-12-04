@@ -340,6 +340,25 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a crossing toward a door's back counts as taking the viking through only once it's past the door's
+		/// plane on that side - not held up 0.7m out on the side it came from, against the frame's corner beside the
+		/// doorway, where a crossing ran out every 6 seconds and started again
+		/// </summary>
+		/// <param name="x">Where the viking stands, to the right</param>
+		/// <param name="z">Where it stands, toward the door's front</param>
+		/// <param name="expected">Whether it got through</param>
+		[Theory]
+		[InlineData(0f, -1.2f, true)]
+		[InlineData(0.4f, -0.1f, true)]
+		[InlineData(0f, 0f, false)]
+		[InlineData(-0.57f, 0.7f, false)]
+		[InlineData(0f, 1.2f, false)]
+		public void CrossedThroughPastThePlane(float x, float z, bool expected)
+		{
+			Assert.Equal(expected, DoorGeometry.CrossedThrough(NorthDoor(), -1, new Vector3(x, 0f, z)));
+		}
+
+		/// <summary>
 		/// Checks that a viking is clear of a doorway 2.5 meters or more from its middle on either side, and to the side
 		/// of it, whichever side it opened the door from
 		/// </summary>

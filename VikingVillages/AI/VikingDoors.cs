@@ -666,6 +666,12 @@ namespace VikingVillages
 					direct = true;
 					return(true);
 				}
+				// Only a crossing that ends with the viking past the door counts toward going back and forth through it, so
+				// one held up short of the doorway, whose crossing runs out and starts again, hasn't crossed at all
+				if (state.CrossDoor && DoorGeometry.CrossedThrough(GetInfo(state.CrossDoor), state.CrossSide, position))
+				{
+					NoteCrossing(viking, state, GetInfo(state.CrossDoor), target);
+				}
 				ReleaseCrossing(state.CrossDoor, viking);
 				state.CrossDoor = null;
 				state.RouteUntil = 0f;
@@ -717,7 +723,6 @@ namespace VikingVillages
 				state.CrossTo = DoorGeometry.LanePoint(info, state.CrossSide, lane);
 				state.CrossUntil = Time.time + CrossTimeout;
 				crossings[Way(state.CrossSide)][state.CrossDoor] = new KeyValuePair<Character, float>(viking, state.CrossUntil);
-				NoteCrossing(viking, state, info, target);
 				waypoint = state.CrossTo;
 				direct = true;
 				return(true);
@@ -1039,15 +1044,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Counts a viking's crossing of a door among the crossings it's made of that door toward the same side, and
-		/// notes in the log the LoopCrossings-th within LoopWindow - a viking going back and forth through a door, with
+		/// Counts a viking's crossing of a door, once it's ended with the viking past the door (see
+		/// DoorGeometry.CrossedThrough), among the crossings it's made of that door toward the same side, and notes in the
+		/// log the LoopCrossings-th within LoopWindow - a viking going back and forth through a door, with
 		/// where it was heading each time, how its target stands toward the rooms around it, what blocks the sight lines
 		/// that tell whether the target is in a room, and the navmesh path from past the door to the target. Going back
 		/// and forth through a pen's gate, which stands open all the while, its way to that target leaves the gate out
 		/// for LoopWindow (see FindRoute), following its path instead
 		/// </summary>
 		/// <param name="viking">The viking</param>
-		/// <param name="state">The viking's state, with the door it starts crossing</param>
+		/// <param name="state">The viking's state, with the door it has just crossed</param>
 		/// <param name="info">What's either side of the door</param>
 		/// <param name="target">Where the viking is heading</param>
 		private static void NoteCrossing(Character viking, VikingState state, DoorInfo info, Vector3 target)
@@ -2334,6 +2340,19 @@ namespace VikingVillages
 		internal static bool IsThrough(VikingDoors.DoorInfo info, int side, Vector3 position)
 		{
 			return(Along(info, side, position) < 0f && Utils.DistanceXZ(position, info.Floor) >= VikingDoors.CloseClearance);
+		}
+
+		/// <summary>
+		/// Checks whether a crossing of a door that's ended took the viking through it - past the door's plane on the side
+		/// it was crossing toward, rather than held up short of the doorway until its crossing ran out
+		/// </summary>
+		/// <param name="info">The door</param>
+		/// <param name="crossSide">The side of the door the viking was crossing toward</param>
+		/// <param name="position">Where the viking stands as its crossing ends</param>
+		/// <returns>True when it got through</returns>
+		internal static bool CrossedThrough(VikingDoors.DoorInfo info, int crossSide, Vector3 position)
+		{
+			return(Along(info, crossSide, position) > 0f);
 		}
 
 		/// <summary>
