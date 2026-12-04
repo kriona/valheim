@@ -766,7 +766,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds the spot to stand at to use a chest - the nearest point a viking can stand within ChestStandSearch of
 		/// it, when that's in the chest's room or in sight of it rather than past the wall it stands against (see
-		/// VikingDoors.Together) - looked for again every ChestStandLife
+		/// VikingDoors.Together) - looked for again every ChestStandLife, or at once when the spot found is farther than
+		/// ChestStandSearch from it, as it is from a cart that was pulled away
 		/// </summary>
 		/// <param name="chest">The chest</param>
 		/// <param name="stand">The spot</param>
@@ -779,7 +780,7 @@ namespace VikingVillages
 				return(false);
 			}
 			ZDOID id = chest.m_nview.GetZDO().m_uid;
-			if (chestStands.TryGetValue(id, out ChestStandSpot known) && Time.time - known.LookedAt < ChestStandLife)
+			if (chestStands.TryGetValue(id, out ChestStandSpot known) && Time.time - known.LookedAt < ChestStandLife && (!known.Found || Utils.DistanceXZ(known.Spot, chest.transform.position) <= ChestStandSearch))
 			{
 				if (known.Found)
 				{

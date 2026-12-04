@@ -562,8 +562,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Putting away what a cart brought home from a quest - walking to it, reaching in the way a player opens it and
-		/// taking out as much as the viking can carry, which it puts away in the chests like any loot it carries
+		/// Putting away what a cart brought home from a quest - walking to it the way the viking walks to a chest (see
+		/// GoToChest), reaching in the way a player opens it and taking out as much as the viking can carry, which it puts
+		/// away in the chests like any loot it carries
 		/// </summary>
 		private class CartUnloadJob : Job
 		{
@@ -602,10 +603,12 @@ namespace VikingVillages
 				{
 					return(true);
 				}
-				Vector3 box = cart.m_container.transform.position;
-				if (Utils.DistanceXZ(box, life.transform.position) > ChestReach + 0.5f)
+				// The box stands in the middle of the cart, whose own body keeps the vikings a way off it, so they use it
+				// from where they'd stand to use a chest
+				Container box = cart.m_container;
+				if (!life.AtChest(box))
 				{
-					life.Go(dt, box, ChestReach, false);
+					life.GoToChest(dt, box);
 					if (life.moveFailed)
 					{
 						life.Avoid(cart.m_nview);
@@ -616,7 +619,7 @@ namespace VikingVillages
 				}
 				if (actAt < 0f)
 				{
-					life.Face(box);
+					life.Face(box.transform.position);
 					VikingPoses.Interact(life.humanoid);
 					actAt = Time.time + ReachTime;
 					return(false);
