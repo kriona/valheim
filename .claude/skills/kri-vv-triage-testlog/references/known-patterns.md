@@ -49,3 +49,9 @@ What test runs show that's been looked into and isn't a bug. Triage leaves these
 - **Looks like:** `Snapshot of travel:` lines for a group of another village, `due 2792s ago`, at about a spot 50-60 meters from that village's middle - often as a run starts, after a world load or moving away from an earlier village
 - **Why it's fine:** a group that's done stands where it left the village and waits there until the village is loaded and owned by a client, then walks in (VillageTravel.Deliver; LOGIC.md's Arriving). The spot is the village's exit, so it's home, not still on the road. The village waits for it too, giving up only once it has been run here for 2 minutes (QuestRules.GiveUpOnQuest)
 - **An issue when:** the group's own village is loaded - a player in it, or it's the run's village - and the group still doesn't walk in, or the village writes "never came back" for a group that then arrives
+
+## Sparring stopped because the viking is wounded
+
+- **Looks like:** `Training:` lines ending "stops sparring because it's wounded, after 14 swings of 14 tried", often with a heavy weapon like the Stagbreaker, and `piece_TrainingDummy` near the top of the totals' `Damage taken by vikings` - about 200 in a long run
+- **Why it's fine:** the dummy hits back for about 1 damage a blow, about 7 a session, whatever the weapon. A viking with no food in them is at the base 25 max health, so about seven blows take them below the three quarters that counts as wounded (`Wounded`), and they stop and eat or rest as meant
+- **An issue when:** a session costs much more than about 7 health, a `Hurt:` warning (written only when health itself falls) names the dummy as a hit seconds before, or a viking with food in them stops wounded after a few swings
