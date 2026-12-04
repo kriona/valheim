@@ -196,6 +196,26 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a prop bed is something that can be broken with "bed" in its name and no bed in it, so a bed's
+		/// placement effect, a real bed and other props aren't
+		/// </summary>
+		/// <param name="name">The prefab's name</param>
+		/// <param name="isBed">Whether it has a bed in it</param>
+		/// <param name="breaks">Whether it can be broken</param>
+		/// <param name="expected">Whether it's a prop bed</param>
+		[Theory]
+		[InlineData("goblin_bed", false, true, true)]
+		[InlineData("prop_bed02", false, true, true)]
+		[InlineData("Morkhalla_Bedroll1", false, true, true)]
+		[InlineData("vfx_Place_bed", false, false, false)]
+		[InlineData("bed", true, true, false)]
+		[InlineData("piece_chest_wood", false, true, false)]
+		public void PropBedsCanBeBrokenAndAreNoBeds(string name, bool isBed, bool breaks, bool expected)
+		{
+			Assert.Equal(expected, VillageBeds.IsPropBed(name, isBed, breaks));
+		}
+
+		/// <summary>
 		/// Makes two beds - one with a house added for it, and one without
 		/// </summary>
 		/// <returns>The beds</returns>

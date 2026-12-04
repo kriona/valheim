@@ -162,8 +162,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Swaps the props in a village's houses that look like beds but can't be used - a piece with "bed" in its name
-		/// and no bed in it, which no player built - for the game's bed of the same kind where it stands, or else its
+		/// Swaps the props in a village's houses that look like beds but can't be used - something that can be broken with
+		/// "bed" in its name and no bed in it, which no player built - for the game's bed of the same kind where it stands, or else its
 		/// plain wood bed, noted among the village's pieces in the prop's place. A prop left standing by a bed put up in
 		/// its place is taken away instead, and the props are taken out of the village's noted pieces, so its vikings
 		/// never build them back
@@ -227,8 +227,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a prefab is a prop bed - a piece with "bed" in its name and no bed in it - remembering the
-		/// answer
+		/// Checks whether a prefab is a prop bed (see IsPropBed by name), remembering the answer
 		/// </summary>
 		/// <param name="prefab">The prefab's hash</param>
 		/// <returns>True when it is</returns>
@@ -243,9 +242,23 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			prop = (asset.name.IndexOf("bed", System.StringComparison.OrdinalIgnoreCase) >= 0 && asset.GetComponent<Bed>() == null);
+			bool breaks = (asset.GetComponent<WearNTear>() != null || asset.GetComponent<Destructible>() != null);
+			prop = IsPropBed(asset.name, asset.GetComponent<Bed>() != null, breaks);
 			propBeds[prefab] = prop;
 			return(prop);
+		}
+
+		/// <summary>
+		/// Checks whether a prefab is a prop bed - something standing that can be broken, a piece or a prop like a
+		/// prop_bed02, with "bed" in its name and no bed in it - so an effect like a bed's vfx_Place_bed never is
+		/// </summary>
+		/// <param name="name">The prefab's name</param>
+		/// <param name="isBed">Whether it has a bed in it</param>
+		/// <param name="breaks">Whether it can be broken - it has a WearNTear or a Destructible</param>
+		/// <returns>True when it is</returns>
+		internal static bool IsPropBed(string name, bool isBed, bool breaks)
+		{
+			return(breaks && !isBed && name.IndexOf("bed", System.StringComparison.OrdinalIgnoreCase) >= 0);
 		}
 
 		/// <summary>
