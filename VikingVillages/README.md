@@ -96,7 +96,7 @@ Shift in these is the `AltKey` setting and K the `LockKey` setting, which each p
 
 ## Events
 
-Each day a village you're near may have one event, rolled from its biome's events that aren't on cooldown, and starting at a random time of day within that event's window (see [How an Event Is Picked](EVENTS.md#how-an-event-is-picked)).
+Each day, each of a nearby village's biome events that isn't on cooldown gets its own roll, so a village can have several events in a day. Each starts at a random time of day within its window (see [How Events Are Rolled](EVENTS.md#how-events-are-rolled)).
 
 - **Traveling Vikings** - now and then a Viking from a far harder biome stops for the night at a village of the Meadows through the Plains. They gather at the fire, talk of their travels at sea and the villages they've been to, sit up by the fire all night and help defend the village, then trade some of their food for the village's and set off in the morning (see [EVENTS.md](EVENTS.md)).
 - **Wandering Merchants** - now and then a merchant comes to a village in the morning with a guard who pulls their cart of wares. The merchant trades from beside the village fire - buying and selling what the village's biome has to offer, buying what easier biomes' merchants sell and the protection and battle idols up to the village's biome, and selling maps to places you haven't found yet (see [EVENTS.md](EVENTS.md#wandering-merchant) and [TRADER.md](TRADER.md)).

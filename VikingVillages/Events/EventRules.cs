@@ -1,33 +1,22 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace VikingVillages
 {
 	/// <summary>
-	/// The rules a village's events go by - which one a day's roll picks, when one is off its cooldown, the time of day
+	/// The rules a village's events go by - whether an event's roll for a day has it happen, when one is off its cooldown, the time of day
 	/// it starts at, and the biomes it happens in (see VillageEvents)
 	/// </summary>
 	internal static class EventRules
 	{
 		/// <summary>
-		/// Picks the event a day's roll lands on - each event taking up its chance of the roll in turn, so the roll past
-		/// all of them is no event
+		/// Checks whether an event's own roll for a day lands within its chance, so it happens that day
 		/// </summary>
-		/// <param name="chances">Each event's chance, from 0 to 1, adding up to no more than 1</param>
-		/// <param name="roll">A random number from 0 to 1</param>
-		/// <returns>The event's index, or -1 for no event</returns>
-		internal static int Pick(IList<float> chances, float roll)
+		/// <param name="chance">The event's chance, from 0 to 1</param>
+		/// <param name="roll">A random number from 0 to 1, rolled for that event alone</param>
+		/// <returns>True when it happens</returns>
+		internal static bool Happens(float chance, float roll)
 		{
-			float upTo = 0f;
-			for (int i = 0; i < chances.Count; i++)
-			{
-				upTo += Mathf.Max(0f, chances[i]);
-				if (roll < upTo)
-				{
-					return(i);
-				}
-			}
-			return(-1);
+			return(roll < chance);
 		}
 
 		/// <summary>

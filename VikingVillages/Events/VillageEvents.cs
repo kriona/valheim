@@ -6,12 +6,13 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The events villages have - each day a village rolls for one of the events its biome has that are off their
-	/// cooldown, or none, and the one it lands on starts at a time of day within the event's window (see EVENTS.md)
+	/// The events villages have - each day a village rolls for each of the events its biome has that are off their
+	/// cooldown, each on its own, so it can have several or none, and each it lands on starts at a time of day within
+	/// the event's window (see EVENTS.md)
 	/// </summary>
 	/// <remarks>
 	/// The client that runs a village rolls for it the first time it checks the village on a day, by the world's clock,
-	/// and keeps the roll in memory - so a village no player is near has no events, and one left before its event
+	/// and keeps the rolls in memory - so a village no player is near has no events, and one left before an event
 	/// starts misses it. The day an event starts is noted on the village's generator, where its cooldown is counted
 	/// from, so an event that was missed doesn't count toward its cooldown. A village is only rolled for once it has
 	/// living vikings loaded and isn't being disbanded
@@ -19,7 +20,7 @@ namespace VikingVillages
 	internal static class VillageEvents
 	{
 		/// <summary>
-		/// Every event a village can have, in the order a roll goes through their chances
+		/// Every event a village can have, in the order they're rolled for
 		/// </summary>
 		public static readonly List<VillageEvent> All = new List<VillageEvent> { TravelerEvent.Event, MerchantEvent.Event, EnvoyEvent.Event };
 
@@ -29,33 +30,39 @@ namespace VikingVillages
 		private const float CheckInterval = 2f;
 
 		/// <summary>
-		/// Where a village's event stands today
+		/// Where one of a village's events stands today
 		/// </summary>
 		private enum State
 		{
-			None,
 			Waiting,
 			Started,
 			Missed
 		}
 
 		/// <summary>
-		/// A village's roll for a day - the event it landed on and the time of day it starts, where it stands, and what
-		/// the roll was for the debug text
+		/// One of the events a village has today - the event, the time of day it starts and where it stands
 		/// </summary>
-		private class Plan
+		private class Entry
 		{
-			public long Day;
 			public VillageEvent Event;
 			public float At;
 			public State State;
 			public bool Forced;
-			public string Rolled = "";
 
 			/// <summary>
 			/// What starts the event in place of its own start, as set from the console, or null
 			/// </summary>
 			public System.Func<Village, bool> Starter;
+		}
+
+		/// <summary>
+		/// A village's rolls for a day - the events they landed on, and what they were for the debug text
+		/// </summary>
+		private class Plan
+		{
+			public long Day;
+			public List<Entry> Entries = new List<Entry>();
+			public string Rolled = "";
 		}
 
 		/// <summary>
@@ -70,7 +77,7 @@ namespace VikingVillages
 		private static float nextCheck;
 
 		/// <summary>
-		/// Rolls for the day's event of each village this client runs and starts it when it's due - call it from the
+		/// Rolls for the day's events of each village this client runs and starts each when it's due - call it from the
 		/// plugin's Update
 		/// </summary>
 		public static void Update()
@@ -105,8 +112,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Rolls for a village's event the first time it's checked today, and starts the event once its time has come,
-		/// or notes it missed once its window has closed
+		/// Rolls for a village's events the first time it's checked today, and starts each once its time has come, or
+		/// notes it missed once its window has closed
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
 		/// <param name="today">Today, by the world's clock</param>
@@ -122,22 +129,25 @@ namespace VikingVillages
 				plan = Roll(village, today, now);
 				plans[village.Farm] = plan;
 			}
-			if (plan.State != State.Waiting)
+			foreach (Entry entry in plan.Entries)
 			{
-				return;
-			}
-			if (!plan.Forced && now >= plan.Event.WindowEnd)
-			{
-				plan.State = State.Missed;
-				if (TestLog.On)
+				if (entry.State != State.Waiting)
 				{
-					Plugin.Log.LogInfo("Event missed at " + VillageNames.Get(village) + ": " + plan.Event.Name + " couldn't start by " + EventRules.Clock(plan.Event.WindowEnd));
+					continue;
 				}
-				return;
-			}
-			if ((plan.Forced || now >= plan.At) && CanHost(village) && plan.Event.CanStart(village))
-			{
-				Begin(village, plan, today, now);
+				if (!entry.Forced && now >= entry.Event.WindowEnd)
+				{
+					entry.State = State.Missed;
+					if (TestLog.On)
+					{
+						Plugin.Log.LogInfo("Event missed at " + VillageNames.Get(village) + ": " + entry.Event.Name + " couldn't start by " + EventRules.Clock(entry.Event.WindowEnd));
+					}
+					continue;
+				}
+				if ((entry.Forced || now >= entry.At) && CanHost(village) && entry.Event.CanStart(village))
+				{
+					Begin(village, entry, today, now);
+				}
 			}
 		}
 
@@ -154,8 +164,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Rolls for a village's event today - among the events its biome has that are off their cooldown - and picks
-		/// the time of day it starts, or none when the event's window has already closed
+		/// Rolls for each of a village's events today that its biome has and that's off its cooldown, each on its own,
+		/// and picks the time of day each it lands on starts - leaving out one whose window has already closed
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="today">Today, by the world's clock</param>
@@ -165,56 +175,59 @@ namespace VikingVillages
 		{
 			int biome = VillageCooking.BiomeAt(village.Farm);
 			List<VillageEvent> open = All.FindAll((VillageEvent happening) => EventRules.InBiomes(biome, happening.EasiestBiome, happening.HardestBiome) && EventRules.OffCooldown(happening.LastDay(village), happening.CooldownDays, today));
-			float roll = Random.value;
-			int picked = EventRules.Pick(open.ConvertAll((VillageEvent happening) => happening.Chance), roll);
-			Plan plan = new Plan { Day = today, State = State.None };
-			plan.Rolled = ((open.Count == 0) ? "no event can happen here today" : "rolled " + roll.ToString("F2") + " against " + string.Join(", ", open.ConvertAll((VillageEvent happening) => happening.Name + " " + (happening.Chance * 100f).ToString("F0") + "%")));
-			if (picked >= 0)
+			Plan plan = new Plan { Day = today };
+			List<string> rolls = new List<string>();
+			foreach (VillageEvent happening in open)
 			{
-				VillageEvent happening = open[picked];
-				float at = EventRules.StartAt(now, happening.WindowStart, happening.WindowEnd, Random.value);
-				if (at >= 0f)
+				float roll = Random.value;
+				string rolled = happening.Name + " " + roll.ToString("F2") + " of " + (happening.Chance * 100f).ToString("F0") + "%";
+				if (EventRules.Happens(happening.Chance, roll))
 				{
-					plan.Event = happening;
-					plan.At = at;
-					plan.State = State.Waiting;
+					float at = EventRules.StartAt(now, happening.WindowStart, happening.WindowEnd, Random.value);
+					if (at >= 0f)
+					{
+						plan.Entries.Add(new Entry { Event = happening, At = at, State = State.Waiting });
+					}
+					else
+					{
+						rolled += ", but too late in the day for it";
+					}
 				}
-				else
-				{
-					plan.Rolled += " - " + happening.Name + ", but too late in the day for it";
-				}
+				rolls.Add(rolled);
 			}
+			plan.Rolled = ((open.Count == 0) ? "no event can happen here today" : "rolled " + string.Join(", ", rolls));
 			if (TestLog.On)
 			{
-				Plugin.Log.LogInfo("Event roll at " + VillageNames.Get(village) + " for day " + today + ": " + ((plan.Event != null) ? plan.Event.Name + " at " + EventRules.Clock(plan.At) : "none") + " (" + plan.Rolled + ")");
+				Plugin.Log.LogInfo("Event roll at " + VillageNames.Get(village) + " for day " + today + ": " + ((plan.Entries.Count > 0) ? string.Join(", ", plan.Entries.ConvertAll((Entry entry) => entry.Event.Name + " at " + EventRules.Clock(entry.At))) : "none") + " (" + plan.Rolled + ")");
 			}
 			return(plan);
 		}
 
 		/// <summary>
-		/// Starts a village's event, noting the day on the village's generator for its cooldown - or leaves it waiting
-		/// when it couldn't start yet, to try again at the next check
+		/// Starts one of a village's events, noting the day on the village's generator for its cooldown - or leaves it
+		/// waiting when it couldn't start yet, to try again at the next check
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
-		/// <param name="plan">Its plan for today</param>
+		/// <param name="entry">The event in its plan for today</param>
 		/// <param name="today">Today, by the world's clock</param>
 		/// <param name="now">The time of day, from 0 at midnight to 1</param>
-		private static void Begin(Village village, Plan plan, long today, float now)
+		private static void Begin(Village village, Entry entry, long today, float now)
 		{
-			bool started = ((plan.Starter != null) ? plan.Starter(village) : plan.Event.Start(village));
+			bool started = ((entry.Starter != null) ? entry.Starter(village) : entry.Event.Start(village));
 			if (!started)
 			{
 				return;
 			}
-			plan.State = State.Started;
-			plan.At = now;
-			village.Zdo.Set(plan.Event.LastDayKey, today);
-			Plugin.Log.LogInfo("Event at " + VillageNames.Get(village) + ": " + plan.Event.Name + " started at " + EventRules.Clock(now) + " on day " + today);
+			entry.State = State.Started;
+			entry.At = now;
+			village.Zdo.Set(entry.Event.LastDayKey, today);
+			Plugin.Log.LogInfo("Event at " + VillageNames.Get(village) + ": " + entry.Event.Name + " started at " + EventRules.Clock(now) + " on day " + today);
 		}
 
 		/// <summary>
-		/// Sets a village's event for today from the console - an event to start at once, whatever its chance, cooldown,
-		/// biome and window, or none
+		/// Sets a village's events for today from the console - adding an event to start at once, whatever its chance,
+		/// cooldown, biome and window, beside those it already has, in place of the same event's roll - or clearing them
+		/// all for none
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
 		/// <param name="happening">The event, or null for none</param>
@@ -226,8 +239,17 @@ namespace VikingVillages
 				return;
 			}
 			ForgetOtherWorlds();
-			Plan plan = new Plan { Day = EnvMan.instance.GetDay(), Event = happening, At = EnvMan.instance.GetDayFraction(), State = ((happening != null) ? State.Waiting : State.None), Forced = (happening != null), Rolled = "set from the console", Starter = starter };
-			plans[village.Farm] = plan;
+			long today = EnvMan.instance.GetDay();
+			if (happening == null || !plans.TryGetValue(village.Farm, out Plan plan) || plan.Day != today)
+			{
+				plan = new Plan { Day = today, Rolled = "set from the console" };
+				plans[village.Farm] = plan;
+			}
+			if (happening != null)
+			{
+				plan.Entries.RemoveAll((Entry entry) => entry.Event == happening);
+				plan.Entries.Add(new Entry { Event = happening, At = EnvMan.instance.GetDayFraction(), State = State.Waiting, Forced = true, Starter = starter });
+			}
 			nextCheck = 0f;
 		}
 
@@ -242,7 +264,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Describes a village's event today, the events still on their cooldown, and the traveler, merchant and Dvergr
+		/// Describes a village's events today, the events still on their cooldown, and the traveler, merchant and Dvergr
 		/// envoy visiting or that visited lately - what each of the envoy loaded here is doing - for the debug text of its
 		/// fire
 		/// </summary>
@@ -251,7 +273,7 @@ namespace VikingVillages
 		public static string Describe(Village village)
 		{
 			StringBuilder text = new StringBuilder();
-			text.Append("Event today: " + DescribeToday(village) + "\n");
+			text.Append("Events today: " + DescribeToday(village) + "\n");
 			if (EnvMan.instance == null || ZNet.instance == null)
 			{
 				return(text.ToString());
@@ -296,7 +318,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Describes a village's event today
+		/// Describes a village's events today - each and where it stands, then what the rolls were
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>The description</returns>
@@ -310,16 +332,31 @@ namespace VikingVillages
 			{
 				return("not rolled yet - waiting for living vikings, and not while the village is being disbanded");
 			}
-			switch (plan.State)
+			string events = ((plan.Entries.Count > 0) ? string.Join("; ", plan.Entries.ConvertAll(DescribeEntry)) : "none");
+			return(events + " (" + plan.Rolled + ")");
+		}
+
+		/// <summary>
+		/// Describes one of a village's events today and where it stands
+		/// </summary>
+		/// <param name="entry">The event in its plan for today</param>
+		/// <returns>The description</returns>
+		private static string DescribeEntry(Entry entry)
+		{
+			switch (entry.State)
 			{
-				case State.Waiting:
-					return(plan.Event.Name + (plan.Forced ? " as soon as it can start" : " at " + EventRules.Clock(plan.At) + ", or as soon after as it can start until " + EventRules.Clock(plan.Event.WindowEnd)) + " (" + plan.Rolled + ")");
 				case State.Started:
-					return(plan.Event.Name + ", started at " + EventRules.Clock(plan.At) + " (" + plan.Rolled + ")");
+				{
+					return(entry.Event.Name + ", started at " + EventRules.Clock(entry.At));
+				}
 				case State.Missed:
-					return(plan.Event.Name + ", missed - it couldn't start by " + EventRules.Clock(plan.Event.WindowEnd) + " (" + plan.Rolled + ")");
+				{
+					return(entry.Event.Name + ", missed - it couldn't start by " + EventRules.Clock(entry.Event.WindowEnd));
+				}
 				default:
-					return("none (" + plan.Rolled + ")");
+				{
+					return(entry.Event.Name + (entry.Forced ? " as soon as it can start" : " at " + EventRules.Clock(entry.At) + ", or as soon after as it can start until " + EventRules.Clock(entry.Event.WindowEnd)));
+				}
 			}
 		}
 	}

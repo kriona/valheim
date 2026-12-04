@@ -1,52 +1,37 @@
-using System.Collections.Generic;
-
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests the rules villages' events go by - which event a roll picks, when one is off its cooldown, the time it
+	/// Tests the rules villages' events go by - whether an event's roll has it happen, when one is off its cooldown, the time it
 	/// starts, the biomes it happens in and how its times are written
 	/// </summary>
 	public class EventRulesTests
 	{
 		/// <summary>
-		/// Checks that each event takes up its chance of the roll in turn, and a roll past them all is no event
+		/// Checks that an event happens on a roll below its chance and not on one at or above it
 		/// </summary>
-		/// <param name="roll">The roll</param>
-		/// <param name="expected">The event's index, or -1 for none</param>
+		/// <param name="chance">The event's chance</param>
+		/// <param name="roll">Its roll</param>
+		/// <param name="expected">Whether it happens</param>
 		[Theory]
-		[InlineData(0f, 0)]
-		[InlineData(0.09f, 0)]
-		[InlineData(0.1f, 1)]
-		[InlineData(0.29f, 1)]
-		[InlineData(0.3f, -1)]
-		[InlineData(1f, -1)]
-		public void PickGoesThroughTheChancesInTurn(float roll, int expected)
+		[InlineData(0.1f, 0f, true)]
+		[InlineData(0.1f, 0.09f, true)]
+		[InlineData(0.1f, 0.1f, false)]
+		[InlineData(0.1f, 1f, false)]
+		[InlineData(1f, 0.99f, true)]
+		public void HappensBelowItsChance(float chance, float roll, bool expected)
 		{
-			Assert.Equal(expected, EventRules.Pick(new List<float> { 0.1f, 0.2f }, roll));
+			Assert.Equal(expected, EventRules.Happens(chance, roll));
 		}
 
 		/// <summary>
-		/// Checks that a 10% event is picked on a roll below 0.1 and none above it
+		/// Checks that an event with no chance never happens, even on the lowest roll
 		/// </summary>
 		[Fact]
-		public void PickMatchesTheTravelerChance()
+		public void AnEventWithNoChanceNeverHappens()
 		{
-			Assert.Equal(0, EventRules.Pick(new List<float> { TravelerEvent.Chance }, 0.05f));
-			Assert.Equal(-1, EventRules.Pick(new List<float> { TravelerEvent.Chance }, 0.15f));
+			Assert.False(EventRules.Happens(0f, 0f));
+			Assert.False(EventRules.Happens(-1f, 0f));
 		}
-
-		/// <summary>
-		/// Checks that no event is picked when none can happen, and an event with no chance is never picked
-		/// </summary>
-		[Fact]
-		public void PickFindsNoneWithoutChances()
-		{
-			Assert.Equal(-1, EventRules.Pick(new List<float>(), 0f));
-			Assert.Equal(1, EventRules.Pick(new List<float> { 0f, 0.5f }, 0f));
-			Assert.Equal(0, EventRules.Pick(new List<float> { 0.5f, -1f, 0.5f }, 0.4f));
-			Assert.Equal(2, EventRules.Pick(new List<float> { 0.5f, -1f, 0.5f }, 0.6f));
-		}
-
 		/// <summary>
 		/// Checks that an event that never started is off its cooldown, and one that did is off it once its cooldown's
 		/// days have passed since the day it started
