@@ -33,6 +33,33 @@ namespace VikingVillages
 		private const float RoofCost = 30f;
 
 		/// <summary>
+		/// How far past the low edge and the ends of a roof that comes down to the ground the ground is built into the
+		/// roof area, in meters - so a path around it keeps a step clear of its edge rather than running along it, where
+		/// the game's AI, cutting the path's corners by up to a meter, would walk up onto it
+		/// </summary>
+		private const float RoofEdgeMargin = 1f;
+
+		/// <summary>
+		/// How far above the ground under it a roof's low edge can be and still count as coming down to the ground, and
+		/// how far below and above the edge and the ground the strip around it reaches, in meters
+		/// </summary>
+		private const float RoofEdgeGround = 0.5f;
+		private const float RoofEdgeReach = 0.5f;
+
+		/// <summary>
+		/// How much a roof piece rises from its lowest corner to its highest to count as sloped, and how far apart, seen
+		/// from above, its low and high corners have to be for its low side to be found, in meters
+		/// </summary>
+		private const float RoofEdgeMinRise = 0.25f;
+		private const float RoofEdgeMinRun = 0.25f;
+
+		/// <summary>
+		/// The text in the prefab name of a piece that's a wall under a roof's slope, like a gable, rather than the roof
+		/// itself - left without a strip, since a doorway can stand right beside one
+		/// </summary>
+		private const string WallName = "wall";
+
+		/// <summary>
 		/// The navmesh area the ground in a fire's flames is built into, what a meter of it costs to walk compared to a
 		/// meter of open ground, and how far past the flames it reaches, in meters - so paths go around a fire, while a
 		/// viking can still step up to it to feed it or cook
@@ -262,9 +289,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Moves each walkable source that's a roof's collider into the roof area, setting the area's cost the first
-		/// time
+		/// Moves each walkable source that's a roof's collider into the roof area, with the ground in a strip around
+		/// the low edge of a roof that comes down to the ground (see EdgeStrip), setting the area's cost the first time
 		/// </summary>
+		/// <remarks>
+		/// The navmesh only keeps its edge a creature's width from what can't be walked, not from another area, so
+		/// without the strip a path around a roof that comes down to the ground runs right along the foot of its slope
+		/// </remarks>
 		/// <param name="sources">The tile's sources</param>
 		private static void MarkRoofs(List<NavMeshBuildSource> sources)
 		{
@@ -277,6 +308,7 @@ namespace VikingVillages
 			{
 				pieceLayer = LayerMask.NameToLayer("piece");
 			}
+			List<NavMeshBuildSource> strips = new List<NavMeshBuildSource>();
 			for (int i = 0; i < sources.Count; i++)
 			{
 				NavMeshBuildSource source = sources[i];
@@ -284,8 +316,194 @@ namespace VikingVillages
 				{
 					source.area = RoofArea;
 					sources[i] = source;
+					if (EdgeStrip(collider, out NavMeshBuildSource strip))
+					{
+						strips.Add(strip);
+					}
 				}
 			}
+			sources.AddRange(strips);
+		}
+
+		/// <summary>
+		/// Makes a box that builds the ground around a roof piece's low edge into the roof area, when the piece comes
+		/// down to the ground (see EdgeBox) - leaving out walls under a roof's slope, like a gable
+		/// </summary>
+		/// <remarks>
+		/// A box like this takes over the area of what's walkable inside it, and where two overlap the higher area wins,
+		/// so the flames of a fire, lava and the boiling sea stay their own areas inside one
+		/// </remarks>
+		/// <param name="collider">The roof piece's collider</param>
+		/// <param name="strip">Set to the box</param>
+		/// <returns>True when the piece comes down to the ground</returns>
+		private static bool EdgeStrip(Collider collider, out NavMeshBuildSource strip)
+		{
+			strip = new NavMeshBuildSource();
+			WearNTear piece = collider.GetComponentInParent<WearNTear>();
+			if (piece == null || ZoneSystem.instance == null || Utils.GetPrefabName(piece.gameObject).IndexOf(WallName, StringComparison.OrdinalIgnoreCase) >= 0)
+			{
+				return(false);
+			}
+			Vector3[] corners = Corners(collider);
+			Vector3 lowest = corners[0];
+			foreach (Vector3 corner in corners)
+			{
+				if (corner.y < lowest.y)
+				{
+					lowest = corner;
+				}
+			}
+			if (!ZoneSystem.instance.GetGroundHeight(lowest, out float ground))
+			{
+				return(false);
+			}
+			Vector3 forward = piece.transform.forward;
+			forward.y = 0f;
+			if (!EdgeBox(corners, forward, ground, RoofEdgeMargin, out Vector3 center, out Vector3 size))
+			{
+				return(false);
+			}
+			strip.shape = NavMeshBuildSourceShape.ModifierBox;
+			strip.transform = Matrix4x4.TRS(center, Quaternion.LookRotation(forward.normalized, Vector3.up), Vector3.one);
+			strip.size = size;
+			strip.area = RoofArea;
+			return(true);
+		}
+
+		/// <summary>
+		/// Gets the corners of the box a collider fills, in the world - its own box for a box or mesh collider, or else
+		/// its bounds in the world
+		/// </summary>
+		/// <param name="collider">The collider</param>
+		/// <returns>The eight corners</returns>
+		private static Vector3[] Corners(Collider collider)
+		{
+			Bounds local;
+			Transform frame = collider.transform;
+			if (collider is BoxCollider box)
+			{
+				local = new Bounds(box.center, box.size);
+			}
+			else if (collider is MeshCollider mesh && mesh.sharedMesh != null)
+			{
+				local = mesh.sharedMesh.bounds;
+			}
+			else
+			{
+				local = collider.bounds;
+				frame = null;
+			}
+			Vector3[] corners = new Vector3[8];
+			for (int i = 0; i < 8; i++)
+			{
+				Vector3 corner = new Vector3((((i & 1) == 0) ? local.min.x : local.max.x), (((i & 2) == 0) ? local.min.y : local.max.y), (((i & 4) == 0) ? local.min.z : local.max.z));
+				corners[i] = ((frame != null) ? frame.TransformPoint(corner) : corner);
+			}
+			return(corners);
+		}
+
+		/// <summary>
+		/// Works out the box around a sloped roof piece's low edge that comes down to the ground - turned with the
+		/// piece, reaching a margin out past its low edge and both its ends but no further up than its upper edge, and
+		/// from just below to just above both the edge and the ground there, so it takes in the ground beside the edge
+		/// and not a floor under the roof higher up
+		/// </summary>
+		/// <param name="corners">The corners of the box the piece's collider fills, in the world</param>
+		/// <param name="forward">The way the piece faces, which only its direction seen from above is taken from</param>
+		/// <param name="ground">The height of the ground under the piece's lowest corner</param>
+		/// <param name="margin">How far past the low edge and the ends the box reaches, in meters</param>
+		/// <param name="center">Set to the box's middle, in the world</param>
+		/// <param name="size">Set to the box's size, across the piece, up and along the way it faces</param>
+		/// <returns>False when the piece isn't sloped or its low edge is too far above the ground</returns>
+		internal static bool EdgeBox(Vector3[] corners, Vector3 forward, float ground, float margin, out Vector3 center, out Vector3 size)
+		{
+			center = Vector3.zero;
+			size = Vector3.zero;
+			forward.y = 0f;
+			if (corners == null || corners.Length == 0 || forward.sqrMagnitude < 0.0001f)
+			{
+				return(false);
+			}
+			forward.Normalize();
+			Vector3 right = Vector3.Cross(Vector3.up, forward);
+			float minY = float.MaxValue;
+			float maxY = float.MinValue;
+			float minRight = float.MaxValue;
+			float maxRight = float.MinValue;
+			float minForward = float.MaxValue;
+			float maxForward = float.MinValue;
+			foreach (Vector3 corner in corners)
+			{
+				minY = Mathf.Min(minY, corner.y);
+				maxY = Mathf.Max(maxY, corner.y);
+				float across = Vector3.Dot(corner, right);
+				float along = Vector3.Dot(corner, forward);
+				minRight = Mathf.Min(minRight, across);
+				maxRight = Mathf.Max(maxRight, across);
+				minForward = Mathf.Min(minForward, along);
+				maxForward = Mathf.Max(maxForward, along);
+			}
+			float rise = maxY - minY;
+			if (rise < RoofEdgeMinRise || minY > ground + RoofEdgeGround)
+			{
+				return(false);
+			}
+			// The low side is the one its lowest corners lie toward from its highest, seen from above
+			float band = rise / 4f;
+			Vector2 low = Vector2.zero;
+			Vector2 high = Vector2.zero;
+			int lows = 0;
+			int highs = 0;
+			foreach (Vector3 corner in corners)
+			{
+				Vector2 flat = new Vector2(Vector3.Dot(corner, right), Vector3.Dot(corner, forward));
+				if (corner.y <= minY + band)
+				{
+					low += flat;
+					lows++;
+				}
+				if (corner.y >= maxY - band)
+				{
+					high += flat;
+					highs++;
+				}
+			}
+			Vector2 downhill = low / lows - high / highs;
+			if (Mathf.Max(Mathf.Abs(downhill.x), Mathf.Abs(downhill.y)) < RoofEdgeMinRun)
+			{
+				return(false);
+			}
+			if (Mathf.Abs(downhill.y) >= Mathf.Abs(downhill.x))
+			{
+				minRight -= margin;
+				maxRight += margin;
+				if (downhill.y < 0f)
+				{
+					minForward -= margin;
+				}
+				else
+				{
+					maxForward += margin;
+				}
+			}
+			else
+			{
+				minForward -= margin;
+				maxForward += margin;
+				if (downhill.x < 0f)
+				{
+					minRight -= margin;
+				}
+				else
+				{
+					maxRight += margin;
+				}
+			}
+			float bottom = Mathf.Min(minY, ground) - RoofEdgeReach;
+			float top = Mathf.Max(minY, ground) + RoofEdgeReach;
+			center = right * ((minRight + maxRight) / 2f) + Vector3.up * ((bottom + top) / 2f) + forward * ((minForward + maxForward) / 2f);
+			size = new Vector3(maxRight - minRight, top - bottom, maxForward - minForward);
+			return(true);
 		}
 
 		/// <summary>
