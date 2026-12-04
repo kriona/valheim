@@ -3,14 +3,15 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Repairing a tool partway through a job, at the village's workbench (see ToolRepair)
+	/// Repairing a tool partway through a job, at the village's workbench or forge (see ToolRepair)
 	/// </summary>
 	internal partial class VillageLife
 	{
 		/// <summary>
-		/// A viking repairing the tool it works with at the village's workbench, the way a player does - claiming the
-		/// workbench, walking to it and working at it with the player's crafting animation for GearRepairTime, then
-		/// bringing the tool back to its full durability and raising its Crafting skill by how worn it was
+		/// A viking repairing the tool it works with at the station that repairs it - the village's workbench or forge
+		/// (see FindRepairStation) - the way a player does: claiming the station, walking to it and working at it with
+		/// the player's crafting animation for GearRepairTime, then bringing the tool back to its full durability and
+		/// raising its Crafting skill by how worn it was
 		/// </summary>
 		private class ToolRepair
 		{
@@ -32,15 +33,15 @@ namespace VikingVillages
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <param name="tool">The tool</param>
-			/// <param name="gaveUp">Set to true when there's no workbench that can repair it, or it can't get there</param>
+			/// <param name="gaveUp">Set to true when there's no station that can repair it, or it can't get there</param>
 			/// <returns>True once it's repaired</returns>
 			public bool Tick(float dt, ItemDrop.ItemData tool, out bool gaveUp)
 			{
 				gaveUp = false;
 				if (bench == null)
 				{
-					bench = life.FindStation(WorkbenchHash);
-					if (bench == null || !CanRepairAt(tool, bench) || !life.ClaimObject(bench.GetComponent<ZNetView>()))
+					bench = life.FindRepairStation(tool);
+					if (bench == null || !life.ClaimObject(bench.GetComponent<ZNetView>()))
 					{
 						bench = null;
 						gaveUp = true;
@@ -77,7 +78,7 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Keeps the workbench claimed while it's working toward the repair
+			/// Keeps the station claimed while it's working toward the repair
 			/// </summary>
 			public void Renew()
 			{
@@ -88,7 +89,7 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Stops working at the workbench and lets go of it, when it had claimed it
+			/// Stops working at the station and lets go of it, when it had claimed it
 			/// </summary>
 			public void Release()
 			{

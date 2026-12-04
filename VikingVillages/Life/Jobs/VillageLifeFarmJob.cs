@@ -118,9 +118,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds work for the viking in the village's fields by day, a few vikings of the village at a time - something
-		/// grown to harvest, or a spot with nothing growing to plant when the village has a cultivator and what the spot
-		/// is planted with. Short of what a spot is planted with, it goes out for it instead, foraging the wild plants
-		/// that give it (see GatherFor)
+		/// grown to harvest, or a spot with nothing growing to plant when the village has a cultivator it can plant with
+		/// (see CultivatorReady) and what the spot is planted with. Short of what a spot is planted with, it goes out for
+		/// it instead, foraging the wild plants that give it (see GatherFor)
 		/// </summary>
 		/// <returns>The job, or null when there's nothing it can do in the fields</returns>
 		private Job FindFarmWork()
@@ -139,7 +139,7 @@ namespace VikingVillages
 			{
 				return(new FarmJob(this));
 			}
-			if (look.Empty.Count == 0 || (OwnTool(CultivatorPrefab) == null && ChestWithCraft(CultivatorPrefab) == null))
+			if (look.Empty.Count == 0 || !CultivatorReady(out bool _))
 			{
 				return(null);
 			}
@@ -169,6 +169,41 @@ namespace VikingVillages
 		{
 			nextFarmCheck = 0f;
 			return(FindFarmWork());
+		}
+
+		/// <summary>
+		/// Checks whether the viking has a cultivator to plant with - its own, or one in a chest it may use, that isn't
+		/// broken, or a broken one the village's workbench or forge can repair (see FindRepairStation)
+		/// </summary>
+		/// <param name="broken">Set to true when there are cultivators, but every one is broken and no station it can
+		/// use repairs them</param>
+		/// <returns>True when it has one to plant with</returns>
+		private bool CultivatorReady(out bool broken)
+		{
+			broken = false;
+			List<ItemDrop.ItemData> cultivators = new List<ItemDrop.ItemData>();
+			ItemDrop.ItemData own = OwnTool(CultivatorPrefab);
+			if (own != null)
+			{
+				cultivators.Add(own);
+			}
+			foreach (Container chest in UsableChests())
+			{
+				if (!Avoided(chest.m_nview.GetZDO().m_uid))
+				{
+					cultivators.AddRange(chest.GetInventory().GetAllItems().FindAll((ItemDrop.ItemData item) => item.m_dropPrefab != null && item.m_dropPrefab.name == CultivatorPrefab && !VikingItems.IsCarried(item)));
+				}
+			}
+			if (cultivators.Count == 0)
+			{
+				return(false);
+			}
+			if (cultivators.Exists((ItemDrop.ItemData item) => !item.m_shared.m_useDurability || item.m_durability > 0f) || FindRepairStation(cultivators[0]) != null)
+			{
+				return(true);
+			}
+			broken = true;
+			return(false);
 		}
 
 		/// <summary>
@@ -245,8 +280,9 @@ namespace VikingVillages
 		/// included, and planting each spot with nothing growing the way a player's cultivator does: taking a cultivator
 		/// from a chest and what the spot is planted with, then swinging it at the spot - tilling it first when its
 		/// ground has lost its tilling - which uses up what it's planted with and wears the cultivator down. A cultivator
-		/// that breaks is repaired at the workbench before it plants on. What it harvests is put away as loot, and once
-		/// it's done it repairs the cultivator at the workbench, then puts it and what's left back in a chest
+		/// that breaks is repaired at the forge before it plants on, and it plants nothing while every cultivator is broken
+		/// and no station can repair one. What it harvests is put away as loot, and once it's done it repairs the
+		/// cultivator at the forge, then puts it and what's left back in a chest
 		/// </summary>
 		private class FarmJob : Job
 		{
@@ -309,7 +345,7 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Harvests what's grown, then plants the spots with nothing growing, until it has done FarmLoad of them,
-			/// there's nothing left to do or it's dusk - then repairs the cultivator at the workbench when it's worn
+			/// there's nothing left to do or it's dusk - then repairs the cultivator at the forge when it's worn
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once it's done and the cultivator repaired, the cultivator can't be repaired, or it's night</returns>
@@ -352,7 +388,7 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Repairs the cultivator at the workbench once the work is done, when it's worn, so it goes back in a chest
+			/// Repairs the cultivator at the forge once the work is done, when it's worn, so it goes back in a chest
 			/// whole
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
@@ -369,7 +405,8 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Picks what to do next - the nearest thing grown to harvest, or else the nearest spot with nothing growing
-			/// that it has or can get what to plant it with, while the village has a cultivator - claiming it
+			/// that it has or can get what to plant it with, while the village has a cultivator it can plant with (see
+			/// CultivatorReady) - claiming it
 			/// </summary>
 			/// <returns>False when there's nothing left to do</returns>
 			private bool PickNext()
@@ -383,11 +420,18 @@ namespace VikingVillages
 					actAt = -1f;
 					return(true);
 				}
-				if (life.OwnTool(CultivatorPrefab) == null && life.ChestWithCraft(CultivatorPrefab) == null)
+				if (!life.CultivatorReady(out bool broken))
 				{
 					if (TestLog.On || Player.m_debugMode)
 					{
-						Stop("no cultivator", "it carries no cultivator and no chest it may use holds one - the village's " + life.DescribeHolders(CultivatorPrefab));
+						if (broken)
+						{
+							Stop("broken cultivator, no station to repair it", "every cultivator it may use is broken and no workbench or forge it can use repairs one");
+						}
+						else
+						{
+							Stop("no cultivator", "it carries no cultivator and no chest it may use holds one - the village's " + life.DescribeHolders(CultivatorPrefab));
+						}
 					}
 					return(false);
 				}
@@ -574,7 +618,7 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Plants the spot it picked - getting a cultivator and what the spot is planted with first, repairing the
-			/// cultivator at the workbench when it's broken, then walking to the spot and swinging the cultivator at it,
+			/// cultivator at the forge when it's broken, then walking to the spot and swinging the cultivator at it,
 			/// tilling it first when it has lost its tilling
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
@@ -613,7 +657,7 @@ namespace VikingVillages
 				}
 				if (cultivator.m_shared.m_useDurability && cultivator.m_durability <= 0f)
 				{
-					// A broken cultivator is repaired at the workbench before it plants on
+					// A broken cultivator is repaired at the forge before it plants on
 					bool brokenStop = (!repair.Tick(dt, cultivator, out bool gaveUp) && gaveUp);
 					if (brokenStop)
 					{

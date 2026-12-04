@@ -89,6 +89,33 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds the nearest of the village's workbench and forge that can repair an item (see CanRepairAt) - a hoe at
+		/// the workbench, say, and a cultivator at the forge
+		/// </summary>
+		/// <param name="item">The item</param>
+		/// <returns>The station, or null when the village has none loaded it can use that can repair it</returns>
+		private CraftingStation FindRepairStation(ItemDrop.ItemData item)
+		{
+			CraftingStation nearest = null;
+			float nearestDistance = float.MaxValue;
+			foreach (int prefab in new[] { WorkbenchHash, ForgeHash })
+			{
+				CraftingStation bench = FindStation(prefab);
+				if (bench == null || !CanRepairAt(item, bench))
+				{
+					continue;
+				}
+				float distance = Vector3.Distance(bench.transform.position, transform.position);
+				if (distance < nearestDistance)
+				{
+					nearest = bench;
+					nearestDistance = distance;
+				}
+			}
+			return(nearest);
+		}
+
+		/// <summary>
 		/// The kinds of gear a viking crafts for itself, in the order it crafts them - a melee weapon, a bow or crossbow, a
 		/// shield, armor for its chest, legs, head and shoulders, then the trinket it prefers (see TrinketKind)
 		/// </summary>
