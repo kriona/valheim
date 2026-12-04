@@ -76,6 +76,144 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// On a village's ZDO, how long its chests have been short of food in all since its last quest for food (see
+		/// FoodLow), in seconds, and since when they've held enough, in ZNet time ticks, or 0 while they're short
+		/// </summary>
+		public static readonly int FoodShortTimeKey = "kriona.VikingVillages.villageFoodShortTime".GetStableHashCode();
+		public static readonly int FoodStockedSinceKey = "kriona.VikingVillages.villageFoodStockedSince".GetStableHashCode();
+
+		/// <summary>
+		/// How long a village's chests are short of food in all before it goes on a quest for food even while food is
+		/// found around it (see FoodShortLong), and how long they stay stocked without a break before that's forgotten,
+		/// each as a share of a day
+		/// </summary>
+		private const float FoodShortDays = 0.5f;
+		private const float FoodStockedDays = 1f;
+
+		/// <summary>
+		/// The longest time between two counts of a village's food that's counted toward its chests being short, in
+		/// seconds - a longer one means the village wasn't run here in between, or the night was slept through
+		/// </summary>
+		private const float FoodShortGapMost = 30f;
+
+		/// <summary>
+		/// When this client last counted each village's food toward its chests being short (see CountFoodShort), by its
+		/// ZDO, in ZNet time ticks
+		/// </summary>
+		private static readonly Dictionary<ZDOID, long> foodShortCountedAt = new Dictionary<ZDOID, long>();
+
+		/// <summary>
+		/// Counts the time since this client last looked toward how long a village's chests have been short of food (see
+		/// FoodShortTimeAfter), noting it on the village's ZDO so it carries on wherever the village is run from - call it
+		/// every few seconds for each village this client runs
+		/// </summary>
+		/// <param name="village">The village, run by this client</param>
+		internal static void CountFoodShort(Village village)
+		{
+			if (EnvMan.instance == null)
+			{
+				return;
+			}
+			ZDO zdo = village.Zdo;
+			long now = NetTime.Now();
+			float elapsed = CountedSeconds((foodShortCountedAt.TryGetValue(zdo.m_uid, out long at) ? at : 0L), now, FoodShortGapMost);
+			foodShortCountedAt[zdo.m_uid] = now;
+			bool low = FoodLow(village);
+			long stockedSince = zdo.GetLong(FoodStockedSinceKey, 0L);
+			if (low)
+			{
+				stockedSince = 0L;
+			}
+			else if (stockedSince == 0L)
+			{
+				stockedSince = now;
+			}
+			zdo.Set(FoodStockedSinceKey, stockedSince);
+			float stockedFor = ((stockedSince > 0L) ? (float)((now - stockedSince) / (double)System.TimeSpan.TicksPerSecond) : 0f);
+			zdo.Set(FoodShortTimeKey, FoodShortTimeAfter(FoodShortTime(village), elapsed, low, stockedFor, EnvMan.instance.m_dayLengthSec));
+		}
+
+		/// <summary>
+		/// Works out how many seconds passed between two counts of a village's food that count toward its chests being
+		/// short - none when there was no count before, or the time between is longer than a count is ever apart
+		/// </summary>
+		/// <param name="from">When it was last counted, in ZNet time ticks, or 0 when it never was</param>
+		/// <param name="to">The time now, in ZNet time ticks</param>
+		/// <param name="most">The longest time between counts that's counted, in seconds</param>
+		/// <returns>The seconds</returns>
+		internal static float CountedSeconds(long from, long to, float most)
+		{
+			if (from <= 0L || to <= from)
+			{
+				return(0f);
+			}
+			float seconds = (float)((to - from) / (double)System.TimeSpan.TicksPerSecond);
+			return((seconds <= most) ? seconds : 0f);
+		}
+
+		/// <summary>
+		/// Works out how long a village's chests have been short of food in all since its last quest for food - adding
+		/// the time since the last count while they're short, and forgetting it once they've stayed stocked for
+		/// FoodStockedDays
+		/// </summary>
+		/// <param name="had">How long they'd been short, in seconds</param>
+		/// <param name="elapsed">The seconds since the last count</param>
+		/// <param name="low">Whether the chests are short now (see FoodLow)</param>
+		/// <param name="stockedFor">How long the chests have held enough without a break, in seconds</param>
+		/// <param name="dayLength">How long a day is, in seconds</param>
+		/// <returns>How long they've been short, in seconds</returns>
+		internal static float FoodShortTimeAfter(float had, float elapsed, bool low, float stockedFor, float dayLength)
+		{
+			if (low)
+			{
+				return(had + elapsed);
+			}
+			return((stockedFor >= dayLength * FoodStockedDays) ? 0f : had);
+		}
+
+		/// <summary>
+		/// Gets how long a village's chests have been short of food in all since its last quest for food (see
+		/// CountFoodShort)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>The time, in seconds</returns>
+		internal static float FoodShortTime(Village village)
+		{
+			return(village.Zdo.GetFloat(FoodShortTimeKey, 0f));
+		}
+
+		/// <summary>
+		/// Checks whether a village's chests have been short of food for FoodShortDays in all since its last quest for
+		/// food, so it goes on one even while food is found around it
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>True when they have</returns>
+		internal static bool FoodShortLong(Village village)
+		{
+			return(EnvMan.instance != null && FoodShortLongFor(FoodShortTime(village), EnvMan.instance.m_dayLengthSec));
+		}
+
+		/// <summary>
+		/// Checks whether chests short of food for a time are short long enough to go on a quest for food - FoodShortDays
+		/// </summary>
+		/// <param name="shortSeconds">How long they've been short in all, in seconds</param>
+		/// <param name="dayLength">How long a day is, in seconds</param>
+		/// <returns>True when they are</returns>
+		internal static bool FoodShortLongFor(float shortSeconds, float dayLength)
+		{
+			return(shortSeconds >= dayLength * FoodShortDays);
+		}
+
+		/// <summary>
+		/// Forgets how long a village's chests have been short of food, as it picks a quest for food
+		/// </summary>
+		/// <param name="village">The village, run by this client</param>
+		internal static void ForgetFoodShort(Village village)
+		{
+			village.Zdo.Set(FoodShortTimeKey, 0f);
+		}
+
+		/// <summary>
 		/// How long a chest a viking couldn't get to has its food left out of its village's food (see FoodLow), in
 		/// seconds, unless a viking opens it sooner
 		/// </summary>
@@ -370,12 +508,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Forgets when each village last found food and when its vikings home from a quest last found it empty, as the
-		/// world is left
+		/// Forgets when each village last found food, when its food was last counted toward its chests being short and
+		/// when its vikings home from a quest last found it empty, as the world is left
 		/// </summary>
 		internal static void ForgetFood()
 		{
 			foodFoundAt.Clear();
+			foodShortCountedAt.Clear();
 			foundEmptyAt.Clear();
 			mournedCompanionsAt.Clear();
 		}

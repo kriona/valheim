@@ -1452,9 +1452,63 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void FoodLineShowsHowShortTheChestsAre()
 		{
-			Assert.Equal("Food: 14 in the chests for 7 vikings loaded, low, 7 short of 21, 0 raw, 1 livestock, no wild prey that drops food near", VillageLife.DescribeFoodFor(14, 0, 7, 0, 1, false, true));
-			Assert.Equal("Food: 30 in the chests for 6 vikings loaded, enough, 4 raw, 0 livestock, wild prey that drops food near", VillageLife.DescribeFoodFor(30, 0, 6, 4, 0, true, true));
-			Assert.Equal("Food: 0 in the chests for 0 vikings loaded, low, 3 short of 3, 0 raw, 2 livestock, no viking loaded to look for wild prey", VillageLife.DescribeFoodFor(0, 0, 0, 0, 2, null, true));
+			Assert.Equal("Food: 14 in the chests for 7 vikings loaded, low, 7 short of 21, 0 raw, 1 livestock, no wild prey that drops food near", VillageLife.DescribeFoodFor(14, 0, 7, 0, 1, false, true, 0f));
+			Assert.Equal("Food: 30 in the chests for 6 vikings loaded, enough, 4 raw, 0 livestock, wild prey that drops food near", VillageLife.DescribeFoodFor(30, 0, 6, 4, 0, true, true, 0f));
+			Assert.Equal("Food: 0 in the chests for 0 vikings loaded, low, 3 short of 3, 0 raw, 2 livestock, no viking loaded to look for wild prey", VillageLife.DescribeFoodFor(0, 0, 0, 0, 2, null, true, 0f));
+		}
+
+		/// <summary>
+		/// Checks that the snapshot's food line says how long the chests have been short since the village's last quest
+		/// for food, once they have been
+		/// </summary>
+		[Fact]
+		public void FoodLineShowsHowLongTheChestsWereShort()
+		{
+			Assert.Equal("Food: 28 in the chests for 10 vikings loaded, low, 2 short of 30, 0 raw, 0 livestock, wild prey that drops food near, short for 12m 5s in all since its last quest for food", VillageLife.DescribeFoodFor(28, 0, 10, 0, 0, true, true, 725f));
+		}
+
+		/// <summary>
+		/// Checks that the time between two counts of a village's food counts toward its chests being short, and that
+		/// nothing counts with no count before, a time going backward or a gap longer than counts are ever apart
+		/// </summary>
+		[Fact]
+		public void FoodShortCountsOnlyTheTimeBetweenCounts()
+		{
+			long second = System.TimeSpan.TicksPerSecond;
+			Assert.Equal(10f, VillageLife.CountedSeconds(1000L * second, 1010L * second, 30f), 3);
+			Assert.Equal(30f, VillageLife.CountedSeconds(1000L * second, 1030L * second, 30f), 3);
+			Assert.Equal(0f, VillageLife.CountedSeconds(1000L * second, 1031L * second, 30f));
+			Assert.Equal(0f, VillageLife.CountedSeconds(0L, 1010L * second, 30f));
+			Assert.Equal(0f, VillageLife.CountedSeconds(1010L * second, 1000L * second, 30f));
+		}
+
+		/// <summary>
+		/// Checks that the time the chests are short of food adds up while they're short, is kept while they've been
+		/// stocked for less than a day, and is forgotten once they've stayed stocked a whole day
+		/// </summary>
+		[Theory]
+		[InlineData(100f, 10f, true, 0f, 110f)]
+		[InlineData(100f, 10f, true, 5000f, 110f)]
+		[InlineData(100f, 10f, false, 1799f, 100f)]
+		[InlineData(100f, 10f, false, 1800f, 0f)]
+		[InlineData(0f, 0f, true, 0f, 0f)]
+		public void FoodShortTimeAddsUpUntilStockedADay(float had, float elapsed, bool low, float stockedFor, float expected)
+		{
+			Assert.Equal(expected, VillageLife.FoodShortTimeAfter(had, elapsed, low, stockedFor, 1800f), 3);
+		}
+
+		/// <summary>
+		/// Checks that chests short of food for half a day in all are short long enough to go on a quest for food, and
+		/// not before
+		/// </summary>
+		[Theory]
+		[InlineData(899f, false)]
+		[InlineData(900f, true)]
+		[InlineData(1500f, true)]
+		[InlineData(0f, false)]
+		public void FoodShortLongAfterHalfADay(float shortSeconds, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.FoodShortLongFor(shortSeconds, 1800f));
 		}
 
 		/// <summary>
@@ -1464,7 +1518,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void FoodLineShowsFoodOutOfReach()
 		{
-			Assert.Equal("Food: 0 in the chests (10 more left out, in chests a viking couldn't get to lately) for 1 vikings loaded, low, 3 short of 3, 0 raw, 1 livestock, no wild prey that drops food near", VillageLife.DescribeFoodFor(0, 10, 1, 0, 1, false, true));
+			Assert.Equal("Food: 0 in the chests (10 more left out, in chests a viking couldn't get to lately) for 1 vikings loaded, low, 3 short of 3, 0 raw, 1 livestock, no wild prey that drops food near", VillageLife.DescribeFoodFor(0, 10, 1, 0, 1, false, true, 0f));
 		}
 
 		/// <summary>
@@ -1474,8 +1528,8 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void FoodLineCountsShortFoodAsEnoughWhileLoading()
 		{
-			Assert.Equal("Food: 14 in the chests for 7 vikings loaded, counted as enough while the village loads, 7 short of 21, 0 raw, 1 livestock, no wild prey that drops food near", VillageLife.DescribeFoodFor(14, 0, 7, 0, 1, false, false));
-			Assert.Equal("Food: 30 in the chests for 6 vikings loaded, enough, 4 raw, 0 livestock, wild prey that drops food near", VillageLife.DescribeFoodFor(30, 0, 6, 4, 0, true, false));
+			Assert.Equal("Food: 14 in the chests for 7 vikings loaded, counted as enough while the village loads, 7 short of 21, 0 raw, 1 livestock, no wild prey that drops food near", VillageLife.DescribeFoodFor(14, 0, 7, 0, 1, false, false, 0f));
+			Assert.Equal("Food: 30 in the chests for 6 vikings loaded, enough, 4 raw, 0 livestock, wild prey that drops food near", VillageLife.DescribeFoodFor(30, 0, 6, 4, 0, true, false, 0f));
 		}
 
 		/// <summary>

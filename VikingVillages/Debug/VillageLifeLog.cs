@@ -1131,8 +1131,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Describes a village's food for the snapshot - the food in its chests within reach against its vikings loaded
 		/// and whether it's low, and the food left out in chests out of reach (see FoodLow), the raw food in its chests,
-		/// its livestock alive and whether wild prey that drops food is near, as one of its loaded vikings sees it (see
-		/// WildFoodNear) - so a run shows whether its vikings could hunt or slaughter for food
+		/// its livestock alive, whether wild prey that drops food is near, as one of its loaded vikings sees it (see
+		/// WildFoodNear), and how long its chests have been short since its last quest for food (see FoodShortTime) - so
+		/// a run shows whether its vikings could hunt or slaughter for food, and how near it is to going out for more
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>The line, ending in a line break</returns>
@@ -1165,7 +1166,7 @@ namespace VikingVillages
 				}
 			}
 			bool? wildFood = ((looker != null) ? looker.WildFoodNear() : (bool?)null);
-			return(DescribeFoodFor(food, outOfReach, village.Vikings().Count, raw, livestock, wildFood, VillageRespawn.Settled(village)) + "\n");
+			return(DescribeFoodFor(food, outOfReach, village.Vikings().Count, raw, livestock, wildFood, VillageRespawn.Settled(village), FoodShortTime(village)) + "\n");
 		}
 
 		/// <summary>
@@ -1180,15 +1181,18 @@ namespace VikingVillages
 		/// <param name="wildFood">Whether wild prey that drops food is near, or null with no viking loaded to look</param>
 		/// <param name="settled">Whether every zone the village reaches across has settled (see
 		/// VillageRespawn.Settled)</param>
+		/// <param name="shortSeconds">How long the chests have been short of food in all since the village's last quest
+		/// for food (see FoodShortTime), in seconds, left out at 0</param>
 		/// <returns>The description, on one line</returns>
-		internal static string DescribeFoodFor(int food, int outOfReach, int vikings, int raw, int livestock, bool? wildFood, bool settled)
+		internal static string DescribeFoodFor(int food, int outOfReach, int vikings, int raw, int livestock, bool? wildFood, bool settled, float shortSeconds)
 		{
 			int needed = Mathf.Max(1, vikings) * SpareMeals;
 			string shortBy = (needed - food) + " short of " + needed;
 			string enough = (FoodEnough(food, vikings) ? "enough" : (FoodShort(food, vikings, settled) ? "low, " + shortBy : "counted as enough while the village loads, " + shortBy));
 			string wild = ((wildFood == null) ? "no viking loaded to look for wild prey" : (wildFood.Value ? "wild prey that drops food near" : "no wild prey that drops food near"));
 			string leftOut = ((outOfReach > 0) ? " (" + outOfReach + " more left out, in chests a viking couldn't get to lately)" : "");
-			return("Food: " + food + " in the chests" + leftOut + " for " + vikings + " vikings loaded, " + enough + ", " + raw + " raw, " + livestock + " livestock, " + wild);
+			string shortFor = ((shortSeconds > 0f) ? ", short for " + VillageArrivals.Span(shortSeconds) + " in all since its last quest for food" : "");
+			return("Food: " + food + " in the chests" + leftOut + " for " + vikings + " vikings loaded, " + enough + ", " + raw + " raw, " + livestock + " livestock, " + wild + shortFor);
 		}
 
 		/// <summary>
