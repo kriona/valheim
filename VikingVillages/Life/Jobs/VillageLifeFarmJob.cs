@@ -392,7 +392,7 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Repairs the cultivator at the forge once the work is done, when it's worn, so it goes back in a chest
-			/// whole
+			/// whole - writing to the log why, when it goes back worn
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once it's repaired, needs no repair, or can't be repaired</returns>
@@ -403,7 +403,19 @@ namespace VikingVillages
 				{
 					return(true);
 				}
-				return(repair.Tick(dt, cultivator, out bool gaveUp) || gaveUp);
+				if (repair.Tick(dt, cultivator, out bool gaveUp))
+				{
+					return(true);
+				}
+				if (gaveUp)
+				{
+					TestLog.Count("Cultivators put away worn, by why", repair.GaveUpKey);
+					if (TestLog.On || Player.m_debugMode)
+					{
+						Plugin.Log.LogInfo("Farm: " + TestLog.Name(life.humanoid, "F1") + " puts its cultivator away worn at " + Mathf.RoundToInt(cultivator.m_durability / cultivator.GetMaxDurability() * 100f) + "% - " + repair.GaveUpWhy);
+					}
+				}
+				return(gaveUp);
 			}
 
 			/// <summary>

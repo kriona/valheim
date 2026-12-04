@@ -20,6 +20,12 @@ namespace VikingVillages
 			private float until = -1f;
 
 			/// <summary>
+			/// For the log, why it last gave up on the repair - in short for the totals, and in full
+			/// </summary>
+			public string GaveUpKey { get; private set; }
+			public string GaveUpWhy { get; private set; }
+
+			/// <summary>
 			/// Makes the repair
 			/// </summary>
 			/// <param name="owner">The viking's life</param>
@@ -33,7 +39,8 @@ namespace VikingVillages
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <param name="tool">The tool</param>
-			/// <param name="gaveUp">Set to true when there's no station that can repair it, or it can't get there</param>
+			/// <param name="gaveUp">Set to true when there's no station that can repair it, another viking holds it, or it
+			/// can't get there - noting why (see GaveUpWhy)</param>
 			/// <returns>True once it's repaired</returns>
 			public bool Tick(float dt, ItemDrop.ItemData tool, out bool gaveUp)
 			{
@@ -41,8 +48,15 @@ namespace VikingVillages
 				if (bench == null)
 				{
 					bench = life.FindRepairStation(tool);
-					if (bench == null || !life.ClaimObject(bench.GetComponent<ZNetView>()))
+					if (bench == null)
 					{
+						GaveUp("no station", "no workbench or forge it can use repairs it");
+						gaveUp = true;
+						return(false);
+					}
+					if (!life.ClaimObject(bench.GetComponent<ZNetView>()))
+					{
+						GaveUp("station held", "another viking holds the " + StationName() + " that repairs it");
 						bench = null;
 						gaveUp = true;
 						return(false);
@@ -69,6 +83,10 @@ namespace VikingVillages
 				if (!life.GoToStation(dt, bench))
 				{
 					gaveUp = life.moveFailed;
+					if (gaveUp)
+					{
+						GaveUp("walk failed", "it couldn't get to the " + StationName() + " that repairs it");
+					}
 					return(false);
 				}
 				life.Face(bench.transform.position);
@@ -103,6 +121,26 @@ namespace VikingVillages
 					life.ReleaseObject(bench.GetComponent<ZNetView>());
 					bench = null;
 				}
+			}
+
+			/// <summary>
+			/// Notes why it gave up on the repair (see GaveUpWhy)
+			/// </summary>
+			/// <param name="key">The short form, for the totals</param>
+			/// <param name="why">Why, in full</param>
+			private void GaveUp(string key, string why)
+			{
+				GaveUpKey = key;
+				GaveUpWhy = why;
+			}
+
+			/// <summary>
+			/// Names the station it's after, for the log
+			/// </summary>
+			/// <returns>Its prefab name and where it stands</returns>
+			private string StationName()
+			{
+				return(Utils.GetPrefabName(bench.gameObject) + " at " + bench.transform.position.ToString("F1"));
 			}
 		}
 	}
