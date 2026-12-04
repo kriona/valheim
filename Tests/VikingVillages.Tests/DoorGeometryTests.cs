@@ -10,6 +10,14 @@ namespace VikingVillages.Tests
 	public class DoorGeometryTests
 	{
 		/// <summary>
+		/// How far a wooden door's frame stands from its doorway's middle, a gate wide enough to keep right through, and a
+		/// viking's body radius - a player's - in meters
+		/// </summary>
+		private const float WoodDoorClearHalf = 0.7f;
+		private const float WideGateClearHalf = 1.5f;
+		private const float Body = 0.49f;
+
+		/// <summary>
 		/// Builds a door on the floor at a point, facing a level direction
 		/// </summary>
 		/// <param name="floor">The floor in the middle of the doorway</param>
@@ -609,8 +617,8 @@ namespace VikingVillages.Tests
 		public void KeepingRightIsOnTheVikingsRight()
 		{
 			VikingDoors.DoorInfo door = NorthDoor();
-			float southward = DoorGeometry.KeepRightLane(1);
-			float northward = DoorGeometry.KeepRightLane(-1);
+			float southward = DoorGeometry.KeepRightLane(1, WideGateClearHalf, Body);
+			float northward = DoorGeometry.KeepRightLane(-1, WideGateClearHalf, Body);
 			AssertNear(new Vector3(-VikingDoors.KeepRight, 0f, VikingDoors.StepOut), DoorGeometry.LanePoint(door, 1, southward));
 			AssertNear(new Vector3(-VikingDoors.KeepRight, 0f, -VikingDoors.StepOut), DoorGeometry.LanePoint(door, -1, southward));
 			AssertNear(new Vector3(VikingDoors.KeepRight, 0f, -VikingDoors.StepOut), DoorGeometry.LanePoint(door, -1, northward));
@@ -624,8 +632,8 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void OppositeLanesLeaveRoom()
 		{
-			float southward = DoorGeometry.KeepRightLane(1);
-			float northward = DoorGeometry.KeepRightLane(-1);
+			float southward = DoorGeometry.KeepRightLane(1, WideGateClearHalf, Body);
+			float northward = DoorGeometry.KeepRightLane(-1, WideGateClearHalf, Body);
 			Assert.False(DoorGeometry.InLane(southward, northward));
 			Assert.False(DoorGeometry.InLane(northward, southward));
 			Assert.True(DoorGeometry.InLane(southward, southward));
@@ -642,12 +650,54 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void WideOfAKeptRightWayStepsInFront()
 		{
-			float lane = DoorGeometry.KeepRightLane(1);
+			float lane = DoorGeometry.KeepRightLane(1, WideGateClearHalf, Body);
 			Assert.True(DoorGeometry.LinedUp(lane, lane));
 			Assert.True(DoorGeometry.LinedUp(lane * 0.5f, lane));
 			Assert.True(DoorGeometry.LinedUp(lane * 1.2f, lane));
 			Assert.False(DoorGeometry.LinedUp(-0.72f, lane));
-			Assert.False(DoorGeometry.LinedUp(0.72f, DoorGeometry.KeepRightLane(-1)));
+			Assert.False(DoorGeometry.LinedUp(0.72f, DoorGeometry.KeepRightLane(-1, WideGateClearHalf, Body)));
+		}
+
+		/// <summary>
+		/// Checks that a wooden door, whose frame stands 0.7m from its middle, is gone through its middle with anyone
+		/// around - kept right at 0.45m, the vikings walked into its frame's corner and stood there 0.7m out and 0.9m
+		/// from its middle until they gave up on the chests behind it
+		/// </summary>
+		[Fact]
+		public void AWoodenDoorIsGoneThroughItsMiddle()
+		{
+			Assert.Equal(0f, DoorGeometry.KeepRightLane(1, WoodDoorClearHalf, Body));
+			Assert.Equal(0f, DoorGeometry.KeepRightLane(-1, WoodDoorClearHalf, Body));
+			Assert.False(DoorGeometry.LinedUp(-0.57f, DoorGeometry.KeepRightLane(1, WoodDoorClearHalf, Body)));
+		}
+
+		/// <summary>
+		/// Checks that a gate wide enough keeps a viking the whole of KeepRight to its right, and that a doorway in
+		/// between keeps it only as far right as leaves its body LeafRoom and FrameMargin from the frame
+		/// </summary>
+		[Fact]
+		public void KeepingRightLeavesTheBodyClearOfTheFrame()
+		{
+			Assert.Equal(-VikingDoors.KeepRight, DoorGeometry.KeepRightLane(1, WideGateClearHalf, Body), 4);
+			Assert.Equal(VikingDoors.KeepRight, DoorGeometry.KeepRightLane(-1, WideGateClearHalf, Body), 4);
+			float clearHalf = 0.95f;
+			float lane = Mathf.Abs(DoorGeometry.KeepRightLane(1, clearHalf, Body));
+			Assert.True(lane >= VikingDoors.KeepRightMin);
+			Assert.True(lane < VikingDoors.KeepRight);
+			Assert.Equal(clearHalf - VikingDoors.LeafRoom - VikingDoors.FrameMargin, lane + Body, 4);
+		}
+
+		/// <summary>
+		/// Checks that a doorway leaving a viking's body less than KeepRightMin of room to its right is gone through its
+		/// middle rather than a little off it
+		/// </summary>
+		[Fact]
+		public void TooLittleRoomGoesThroughTheMiddle()
+		{
+			float barely = Body + VikingDoors.LeafRoom + VikingDoors.FrameMargin + VikingDoors.KeepRightMin * 0.5f;
+			Assert.Equal(0f, DoorGeometry.KeepRightLane(1, barely, Body));
+			float enough = Body + VikingDoors.LeafRoom + VikingDoors.FrameMargin + VikingDoors.KeepRightMin + 0.01f;
+			Assert.Equal(-(VikingDoors.KeepRightMin + 0.01f), DoorGeometry.KeepRightLane(1, enough, Body), 4);
 		}
 
 		/// <summary>

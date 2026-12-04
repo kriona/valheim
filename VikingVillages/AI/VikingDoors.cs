@@ -170,6 +170,12 @@ namespace VikingVillages
 			public bool BackPen;
 
 			/// <summary>
+			/// How far the doorway's frame stands from its middle on its narrower side, in meters - ClearReach when nothing
+			/// is found that near (see MeasureClearHalf)
+			/// </summary>
+			public float ClearHalf;
+
+			/// <summary>
 			/// When this was worked out, in Time.time seconds
 			/// </summary>
 			public float Time;
@@ -305,13 +311,36 @@ namespace VikingVillages
 		internal const float WaitMax = 5f;
 
 		/// <summary>
-		/// How far to the right of a doorway's middle a viking goes through it while anyone's around, leaving room on its
-		/// left for someone coming the other way, how far from the doorway's middle anyone makes it keep right, and how
-		/// far to the side of that way through someone standing in the doorway is out of it, in meters
+		/// How far to the right of a doorway's middle a viking goes through it at most while anyone's around, leaving room
+		/// on its left for someone coming the other way, how far from the doorway's middle anyone makes it keep right, and
+		/// how far to the side of that way through someone standing in the doorway is out of it, in meters - a narrower
+		/// doorway takes it less far right, or through its middle (see DoorGeometry.KeepRightLane)
 		/// </summary>
 		internal const float KeepRight = 0.45f;
 		private const float KeepRightCompany = 8f;
 		internal const float LaneClear = 0.6f;
+
+		/// <summary>
+		/// What a viking keeping right leaves between its body and the doorway's frame, in meters - room for a door's leaf
+		/// swung open beside it, which stands inside the frame at its hinge (a wooden door's by 0.1m), and a margin beyond
+		/// that - and the least way to the right of the doorway's middle worth keeping, since a way any nearer the middle
+		/// leaves no room on its left for anyone else
+		/// </summary>
+		internal const float LeafRoom = 0.1f;
+		internal const float FrameMargin = 0.05f;
+		internal const float KeepRightMin = 0.15f;
+
+		/// <summary>
+		/// How far to either side of a doorway's middle its frame is looked for, and the heights above its floor it's
+		/// looked for at, in meters (see MeasureClearHalf)
+		/// </summary>
+		internal const float ClearReach = 2f;
+		private static readonly float[] ClearHeights = { 0.5f, 1.2f };
+
+		/// <summary>
+		/// A viking's body radius when it has no body collider, in meters - a player's, which vikings are made from
+		/// </summary>
+		private const float BodyRadius = 0.49f;
 
 		/// <summary>
 		/// How far to either side of its way through a doorway a viking can start crossing straight through it from, and
@@ -414,6 +443,7 @@ namespace VikingVillages
 		private static readonly List<Room> vikingRooms = new List<Room>();
 		private static readonly List<Room> targetRooms = new List<Room>();
 		private static readonly RaycastHit[] hits = new RaycastHit[32];
+		private static readonly RaycastHit[] clearHits = new RaycastHit[32];
 
 		/// <summary>
 		/// The state a route is worked out into by WayThroughDoor, so the viking's own is left as it is
@@ -652,8 +682,10 @@ namespace VikingVillages
 				return(false);
 			}
 			DoorInfo info = GetInfo(state.RouteDoor);
-			// With anyone around it keeps right, so one coming the other way passes on its left
-			float lane = (Company(info, viking) ? DoorGeometry.KeepRightLane(state.RouteSide) : 0f);
+			// With anyone around it keeps right, so one coming the other way passes on its left - as far right as the
+			// doorway's frame leaves its body room for
+			float body = ((viking.m_collider != null) ? viking.m_collider.radius : BodyRadius);
+			float lane = (Company(info, viking) ? DoorGeometry.KeepRightLane(state.RouteSide, info.ClearHalf, body) : 0f);
 			Vector3 near = DoorGeometry.LanePoint(info, state.RouteSide, lane);
 			if (DoorGeometry.ReadyToCross(info, state.RouteSide, position, near))
 			{
@@ -1933,8 +1965,10 @@ namespace VikingVillages
 			info.Gate = false;
 			info.FrontPen = false;
 			info.BackPen = false;
+			info.ClearHalf = ClearReach;
 			if (upright)
 			{
+				info.ClearHalf = MeasureClearHalf(door, info);
 				int front = SideScore(info, 1);
 				int back = SideScore(info, -1);
 				info.FrontRoom = DoorGeometry.IsRoom(front, back);
@@ -1972,6 +2006,42 @@ namespace VikingVillages
 				return(hit.point);
 			}
 			return(position);
+		}
+
+		/// <summary>
+		/// Measures how far a doorway's frame stands from its middle on its narrower side - the nearest building piece,
+		/// rock or ground along the door's plane to either side, at each of the ClearHeights above its floor - leaving out
+		/// the door's own leaf, which swings, and which a closed one's rays start inside of anyway
+		/// </summary>
+		/// <remarks>
+		/// A door's leaf is the part of it with a Rigidbody, which the game's doors swing - a wooden door's frame has none
+		/// </remarks>
+		/// <param name="door">The door</param>
+		/// <param name="info">The door, with its floor and facing</param>
+		/// <returns>The distance in meters, or ClearReach when nothing is that near</returns>
+		private static float MeasureClearHalf(Door door, DoorInfo info)
+		{
+			int mask = PieceMask() | LayerMask.GetMask("terrain", "Default", "static_solid");
+			Vector3 across = Vector3.Cross(Vector3.up, info.Facing);
+			float clear = ClearReach;
+			foreach (float height in ClearHeights)
+			{
+				Vector3 origin = info.Floor + Vector3.up * height;
+				for (int side = -1; side <= 1; side += 2)
+				{
+					int count = Physics.RaycastNonAlloc(origin, across * side, clearHits, ClearReach, mask, QueryTriggerInteraction.Ignore);
+					for (int i = 0; i < count; i++)
+					{
+						Collider hit = clearHits[i].collider;
+						bool leaf = (hit.attachedRigidbody != null && hit.transform.IsChildOf(door.transform));
+						if (!leaf && clearHits[i].distance < clear)
+						{
+							clear = clearHits[i].distance;
+						}
+					}
+				}
+			}
+			return(clear);
 		}
 
 		/// <summary>
@@ -2085,14 +2155,23 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out how far to the side of a doorway's middle a viking keeps to its right going through it, along the
-		/// door's plane the way Lateral measures it
+		/// door's plane the way Lateral measures it - KeepRight, or less when its body would come nearer the doorway's
+		/// frame than LeafRoom and FrameMargin, and through the middle when that leaves it less than KeepRightMin. A
+		/// wooden door's frame stands 0.7m from its middle, which leaves a viking's body no room to keep right
 		/// </summary>
 		/// <param name="fromSide">The side of the door it comes from</param>
+		/// <param name="clearHalf">How far the doorway's frame stands from its middle on its narrower side, in meters</param>
+		/// <param name="bodyRadius">The viking's body radius, in meters</param>
 		/// <returns>The distance in meters, below 0 on one side</returns>
-		internal static float KeepRightLane(int fromSide)
+		internal static float KeepRightLane(int fromSide, float clearHalf, float bodyRadius)
 		{
+			float room = Mathf.Min(VikingDoors.KeepRight, clearHalf - bodyRadius - VikingDoors.LeafRoom - VikingDoors.FrameMargin);
+			if (room < VikingDoors.KeepRightMin)
+			{
+				return(0f);
+			}
 			// Going toward -fromSide, its right is -fromSide times the way Lateral counts up
-			return(-fromSide * VikingDoors.KeepRight);
+			return(-fromSide * room);
 		}
 
 		/// <summary>

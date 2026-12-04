@@ -96,13 +96,13 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that two vikings keeping right through a doorway opposite ways are far enough apart for their cores to
-		/// pass, so both fit through at once
+		/// Checks that two vikings keeping right through a doorway wide enough to keep right through, opposite ways, are
+		/// far enough apart for their cores to pass, so both fit through at once
 		/// </summary>
 		[Fact]
 		public void TwoFitThroughADoorway()
 		{
-			float apart = Mathf.Abs(DoorGeometry.KeepRightLane(1) - DoorGeometry.KeepRightLane(-1));
+			float apart = Mathf.Abs(DoorGeometry.KeepRightLane(1, VikingDoors.ClearReach, Radius) - DoorGeometry.KeepRightLane(-1, VikingDoors.ClearReach, Radius));
 			Assert.True(apart >= CrowdRules.Core(Radius) * 2f);
 			Assert.True(apart + Radius * 2f <= VikingDoors.DoorwayHalfWidth * 2f);
 		}
