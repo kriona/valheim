@@ -121,7 +121,8 @@ namespace VikingVillages
 		/// Gets the viking off a roof it finds itself on out of a fight, to the nearest ground within RoofExitSearch
 		/// with a way to the village's open ground (see FreeSpot) - climbing straight down when that's right below it or
 		/// beside it, or else stopping what it's doing and walking there, and climbing down to it when walking doesn't
-		/// get it off. With no such ground, it gives up for a while
+		/// get it off. With no such ground, it gives up for a while, leaving it to climb down to its path (see
+		/// ClimbDown)
 		/// </summary>
 		/// <remarks>
 		/// A roof that comes down to the ground, like a farmhouse's, can be walked up, but the ground a viking stands
@@ -145,6 +146,7 @@ namespace VikingVillages
 				nextRoofCheck = Time.time + RoofCheckInterval;
 				if (!NavmeshRoofs.OnRoof(transform.position) || Pathfinding.instance == null)
 				{
+					noRoofExit = false;
 					return(false);
 				}
 				// Roofs are left out of the viking's navmesh here, so the spots found are off the roof, and they're looked for
@@ -152,8 +154,10 @@ namespace VikingVillages
 				if (!FreeSpot(transform.position, village.RallyPoint(), RoofExitSearch, true, out roofExit) || Utils.DistanceXZ(roofExit, transform.position) > RoofExitSearch)
 				{
 					nextRoofCheck = Time.time + RoofGiveUpTime;
+					noRoofExit = true;
 					return(false);
 				}
+				noRoofExit = false;
 				if (ClimbsOffRoof(transform.position, roofExit))
 				{
 					ClimbOffRoof("stood right over it");

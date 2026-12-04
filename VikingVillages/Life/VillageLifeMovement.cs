@@ -522,12 +522,18 @@ namespace VikingVillages
 		/// <summary>
 		/// Climbs a twitching viking down from on top of something it's stuck on - a roof, or furniture it got onto - to
 		/// the next point of its path, when that's well below it and close by, rather than leaving it turning back and
-		/// forth at the edge, unable to step down to the way it's going
+		/// forth at the edge, unable to step down to the way it's going. A viking on a roof out of a fight is left to
+		/// get off it to the ground beside it (see UpdateOffRoof) unless that found none, since the next point of its
+		/// path there can be the floor of the house under the roof
 		/// </summary>
 		/// <returns>True when it climbed down</returns>
 		private bool ClimbDown()
 		{
 			if (ai == null || ai.m_path == null || ai.m_path.Count == 0 || attachPoint != null || !humanoid.IsOnGround())
+			{
+				return(false);
+			}
+			if (viking != null && viking.AvoidsRoofs() && !noRoofExit && NavmeshRoofs.OnRoof(transform.position))
 			{
 				return(false);
 			}

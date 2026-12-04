@@ -1851,6 +1851,12 @@ namespace VikingVillages
 		private bool gettingOffRoof;
 
 		/// <summary>
+		/// Whether the viking found no ground to get off the roof it's on to when it last looked, so climbing down to
+		/// its path is left to it (see ClimbDown)
+		/// </summary>
+		private bool noRoofExit;
+
+		/// <summary>
 		/// Whether the viking is getting out of a pen it found itself in, and when it next checks for one
 		/// </summary>
 		private bool gettingOutOfPen;
