@@ -19,15 +19,13 @@ namespace VikingVillages
 
 		/// <summary>
 		/// How far from a disbanded village's fire its chests are emptied and its cart looked for, how far from where its
-		/// cart broke a viking picks up what it dropped, how far from its cart a viking can be before it's lost, how far
-		/// from the fire a cart built for a disbanded village is put up, and how near a cart a viking loads it from, in
-		/// meters
+		/// cart broke a viking picks up what it dropped, how far from its cart a viking can be before it's lost, and how
+		/// far from the fire a cart built for a disbanded village is put up, in meters
 		/// </summary>
 		private const float DisbandLootReach = 60f;
 		private const float SpillReach = 5f;
 		private const float CartLostReach = RoadCarts.LostReach;
 		private const float DisbandCartReach = 7f;
-		private const float LoadReach = 2.5f;
 
 		/// <summary>
 		/// The items that count as wood and stone, which a disbanded village's vikings take after food and before
@@ -539,8 +537,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Carries the armful the viking took for its cart to the cart and puts it in - or, with the cart full, puts what
-		/// doesn't fit back in the chest it came from, or keeps it as loot when it's gone, and is done
+		/// Carries the armful the viking took for its cart to the cart and puts it in, from where it would stand to use a
+		/// chest (see GoToChest) - or, with the cart full or out of its reach, puts what it carries for the cart back in
+		/// the chest it came from, or keeps it as loot when it's gone, and is done
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <returns>True, as it takes the update over</returns>
@@ -551,21 +550,46 @@ namespace VikingVillages
 				lootCart = null;
 				return(true);
 			}
-			Vector3 box = lootCart.m_container.transform.position;
-			if (Utils.DistanceXZ(box, transform.position) > LoadReach)
+			Container box = lootCart.m_container;
+			if (!AtChest(box))
 			{
-				Go(dt, box, LoadReach * 0.8f, false);
-				moveFailed = false;
+				GoToChest(dt, box);
+				if (moveFailed)
+				{
+					moveFailed = false;
+					if (TestLog.On || Player.m_debugMode)
+					{
+						Plugin.Log.LogInfo("Disbanding: " + TestLog.Name(humanoid, "F0") + " couldn't get to its cart at " + box.transform.position.ToString("F1") + ", so it puts back what it carried for it and is done emptying the chests");
+					}
+					TestLog.Count("Disbanding", "carts out of reach to load");
+					PutBackCartLoad();
+					FinishDisbandLoot(nview.GetZDO());
+				}
 				return(true);
 			}
-			Face(box);
+			Face(box.transform.position);
 			VikingPoses.Interact(humanoid);
 			int moved = LoadIntoCart(lootCart, (ItemDrop.ItemData item) => IsCarriedFor(item, CarryCartLoad));
-			bool full = false;
+			if (PutBackCartLoad())
+			{
+				FinishDisbandLoot(nview.GetZDO());
+			}
+			TestLog.Count("Disbanding", "items loaded into carts", moved);
+			return(true);
+		}
+
+		/// <summary>
+		/// Puts what the viking still carries for its cart back in the chest it came from, or keeps it as loot when that
+		/// chest is gone or has no room
+		/// </summary>
+		/// <returns>True when it carried anything for its cart</returns>
+		private bool PutBackCartLoad()
+		{
+			bool any = false;
 			Inventory inventory = humanoid.GetInventory();
 			foreach (ItemDrop.ItemData left in inventory.GetAllItems().FindAll((ItemDrop.ItemData item) => IsCarriedFor(item, CarryCartLoad)))
 			{
-				full = true;
+				any = true;
 				left.m_customData.Remove(VikingItems.CarryKey);
 				if (lootChest != null && lootChest.m_nview != null && lootChest.m_nview.IsValid() && lootChest.GetInventory().CanAddItem(left, left.m_stack))
 				{
@@ -578,12 +602,7 @@ namespace VikingVillages
 				}
 			}
 			inventory.Changed();
-			if (full)
-			{
-				FinishDisbandLoot(nview.GetZDO());
-			}
-			TestLog.Count("Disbanding", "items loaded into carts", moved);
-			return(true);
+			return(any);
 		}
 
 		/// <summary>
