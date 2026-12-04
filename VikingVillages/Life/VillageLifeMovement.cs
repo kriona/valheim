@@ -183,7 +183,7 @@ namespace VikingVillages
 				return;
 			}
 			Vector3 spot;
-			bool found = (wayOut ? OpenLanding(open, humanoid, out spot) : FreeSpot(from, open, FreeReach, out spot));
+			bool found = (wayOut ? OpenLanding(open, humanoid, out spot) : FreeSpot(from, open, FreeReach, false, out spot));
 			if (!found)
 			{
 				return;
@@ -339,25 +339,33 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds the nearest spot around a trapped viking it can walk to the village's open ground from - on the navmesh,
 		/// out of any pen, off the roofs and clear of fires, looking further out a FreeStep at a time, up to a reach -
-		/// or else the open ground itself
+		/// or else the open ground itself. Looking from up on a roof, it looks on the ground under each point around the
+		/// viking rather than at its own height, passing over spots with anything overhead, like the floor of the house
+		/// under the roof
 		/// </summary>
 		/// <param name="from">Where the viking stands</param>
 		/// <param name="open">The spot on the village's open ground (see Village.RallyPoint)</param>
 		/// <param name="reach">How far out it looks, in meters</param>
+		/// <param name="toGround">True to look on the ground under each point and pass over spots with anything
+		/// overhead, for a viking up on a roof</param>
 		/// <param name="spot">The spot found</param>
 		/// <returns>False when the open ground isn't on the navmesh either</returns>
-		private static bool FreeSpot(Vector3 from, Vector3 open, float reach, out Vector3 spot)
+		private static bool FreeSpot(Vector3 from, Vector3 open, float reach, bool toGround, out Vector3 spot)
 		{
 			for (float step = FreeStep; step <= reach; step += FreeStep)
 			{
 				for (int i = 0; i < FreeSides; i++)
 				{
 					Vector3 point = from + Quaternion.Euler(0f, i * 360f / FreeSides, 0f) * Vector3.forward * step;
+					if (toGround && ZoneSystem.instance != null && ZoneSystem.instance.GetGroundHeight(point, out float ground))
+					{
+						point.y = ground;
+					}
 					if (!NavmeshPoints.FindValidPoint(out Vector3 valid, point, FreeStep, Pathfinding.AgentType.Humanoid))
 					{
 						continue;
 					}
-					if (Village.FencedIn(valid) || NavmeshRoofs.OnRoof(valid) || Village.NearFlames(valid))
+					if (Village.FencedIn(valid) || NavmeshRoofs.OnRoof(valid) || Village.NearFlames(valid) || (toGround && Village.Roofed(valid)))
 					{
 						continue;
 					}

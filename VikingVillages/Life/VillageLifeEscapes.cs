@@ -87,7 +87,7 @@ namespace VikingVillages
 				return;
 			}
 			string name = TestLog.Name(humanoid, "F1");
-			if (!FreeSpot(from, village.RallyPoint(), FreeReach, out Vector3 spot))
+			if (!FreeSpot(from, village.RallyPoint(), FreeReach, false, out Vector3 spot))
 			{
 				return;
 			}
@@ -147,8 +147,9 @@ namespace VikingVillages
 				{
 					return(false);
 				}
-				// Roofs are left out of the viking's navmesh here, so the spots found are off the roof
-				if (!FreeSpot(transform.position, village.RallyPoint(), RoofExitSearch, out roofExit) || Utils.DistanceXZ(roofExit, transform.position) > RoofExitSearch)
+				// Roofs are left out of the viking's navmesh here, so the spots found are off the roof, and they're looked for
+				// on the ground under the points around it, which can be well below a viking up on a roof
+				if (!FreeSpot(transform.position, village.RallyPoint(), RoofExitSearch, true, out roofExit) || Utils.DistanceXZ(roofExit, transform.position) > RoofExitSearch)
 				{
 					nextRoofCheck = Time.time + RoofGiveUpTime;
 					return(false);
