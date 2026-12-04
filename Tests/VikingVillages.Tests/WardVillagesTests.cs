@@ -1,0 +1,137 @@
+using System.Collections.Generic;
+using UnityEngine;
+using Xunit;
+
+namespace VikingVillages.Tests
+{
+	/// <summary>
+	/// Tests which villages the Viking wards a player reaches leave out, since they'd run only part of them
+	/// </summary>
+	public class WardVillagesTests
+	{
+		/// <summary>
+		/// Makes a village's circle
+		/// </summary>
+		/// <param name="x">Its middle, east to west</param>
+		/// <param name="z">Its middle, north to south</param>
+		/// <param name="radius">Its radius</param>
+		/// <returns>The circle</returns>
+		private static KeyValuePair<Vector3, float> Circle(float x, float z, float radius)
+		{
+			return(new KeyValuePair<Vector3, float>(new Vector3(x, 0f, z), radius));
+		}
+
+		/// <summary>
+		/// Makes a check for an area within 100 meters of a point, seen from above
+		/// </summary>
+		/// <param name="x">The point, east to west</param>
+		/// <param name="z">The point, north to south</param>
+		/// <returns>The check</returns>
+		private static System.Func<Vector3, bool> Within100(float x, float z)
+		{
+			return((Vector3 point) => new Vector2(point.x - x, point.z - z).magnitude < 100f);
+		}
+
+		/// <summary>
+		/// An area that holds no point
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <returns>False</returns>
+		private static bool Nowhere(Vector3 point)
+		{
+			return(false);
+		}
+
+		[Fact]
+		public void AVillageWhollyInAWardsAreaIsKept()
+		{
+			List<KeyValuePair<Vector3, float>> circles = new List<KeyValuePair<Vector3, float>> { Circle(10f, 0f, 60f) };
+			Assert.Empty(WardVillages.PartlyRun(circles, Within100(0f, 0f), Nowhere));
+		}
+
+		[Fact]
+		public void AVillageReachingPastTheWardsAreaIsLeftOut()
+		{
+			KeyValuePair<Vector3, float> village = Circle(60f, 0f, 60f);
+			List<KeyValuePair<Vector3, float>> circles = new List<KeyValuePair<Vector3, float>> { village };
+			Assert.Equal(new List<KeyValuePair<Vector3, float>> { village }, WardVillages.PartlyRun(circles, Within100(0f, 0f), Nowhere));
+		}
+
+		[Fact]
+		public void AVillageTheWardsDontReachIsntLeftOut()
+		{
+			List<KeyValuePair<Vector3, float>> circles = new List<KeyValuePair<Vector3, float>> { Circle(500f, 0f, 60f) };
+			Assert.Empty(WardVillages.PartlyRun(circles, Within100(0f, 0f), Nowhere));
+		}
+
+		[Fact]
+		public void TheWardsAndThePlayerTogetherKeepAVillage()
+		{
+			List<KeyValuePair<Vector3, float>> circles = new List<KeyValuePair<Vector3, float>> { Circle(60f, 0f, 60f) };
+			Assert.Empty(WardVillages.PartlyRun(circles, Within100(0f, 0f), Within100(120f, 0f)));
+		}
+
+		[Fact]
+		public void TwoWardsTogetherKeepAVillage()
+		{
+			List<KeyValuePair<Vector3, float>> circles = new List<KeyValuePair<Vector3, float>> { Circle(60f, 0f, 70f) };
+			System.Func<Vector3, bool> west = Within100(0f, 0f);
+			System.Func<Vector3, bool> east = Within100(120f, 0f);
+			Assert.Empty(WardVillages.PartlyRun(circles, (Vector3 point) => west(point) || east(point), Nowhere));
+			Assert.Single(WardVillages.PartlyRun(circles, west, Nowhere));
+		}
+
+		[Fact]
+		public void OnlyTheVillagesPartlyRunAreLeftOut()
+		{
+			KeyValuePair<Vector3, float> partly = Circle(90f, 0f, 30f);
+			List<KeyValuePair<Vector3, float>> circles = new List<KeyValuePair<Vector3, float>> { Circle(-30f, 0f, 30f), partly, Circle(400f, 0f, 30f) };
+			Assert.Equal(new List<KeyValuePair<Vector3, float>> { partly }, WardVillages.PartlyRun(circles, Within100(0f, 0f), Nowhere));
+		}
+
+		[Fact]
+		public void AVillageJustPastTheAreaAtItsEdgeIsLeftOut()
+		{
+			// Only a sliver of its edge, 3 meters across, sticks out of the area
+			List<KeyValuePair<Vector3, float>> circles = new List<KeyValuePair<Vector3, float>> { Circle(40f, 0f, 63f) };
+			Assert.Single(WardVillages.PartlyRun(circles, Within100(0f, 0f), Nowhere));
+		}
+
+		[Fact]
+		public void PointsCoverTheMiddleTheInsideAndTheEdge()
+		{
+			List<Vector3> points = WardVillages.Points(new Vector3(100f, 5f, 200f), 20f);
+			Assert.Contains(new Vector3(100f, 5f, 200f), points);
+			Assert.Contains(new Vector3(108f, 5f, 208f), points);
+			Assert.All(points, (Vector3 point) => Assert.True(new Vector2(point.x - 100f, point.z - 200f).magnitude <= 20.001f));
+			Assert.Contains(points, (Vector3 point) => Mathf.Abs(new Vector2(point.x - 100f, point.z - 200f).magnitude - 20f) < 0.001f);
+		}
+
+		[Fact]
+		public void APointInAnyVillageIsInOne()
+		{
+			List<KeyValuePair<Vector3, float>> circles = new List<KeyValuePair<Vector3, float>> { Circle(0f, 0f, 10f), Circle(100f, 0f, 10f) };
+			Assert.True(WardVillages.InAny(circles, new Vector3(105f, 30f, 0f)));
+			Assert.True(WardVillages.InAny(circles, new Vector3(0f, 0f, 10f)));
+			Assert.False(WardVillages.InAny(circles, new Vector3(50f, 0f, 0f)));
+		}
+
+		[Fact]
+		public void AZoneIsWithinAVillageOnlyWithAllItsCorners()
+		{
+			List<KeyValuePair<Vector3, float>> circles = new List<KeyValuePair<Vector3, float>> { Circle(0f, 0f, 50f) };
+			Assert.True(WardVillages.ZoneWithin(circles, Vector3.zero, 64f));
+			Assert.False(WardVillages.ZoneWithin(circles, new Vector3(20f, 0f, 0f), 64f));
+			Assert.False(WardVillages.ZoneWithin(new List<KeyValuePair<Vector3, float>>(), Vector3.zero, 64f));
+		}
+
+		[Fact]
+		public void VillagesAreTheSameOnlyInTheSameOrder()
+		{
+			List<KeyValuePair<Vector3, float>> a = new List<KeyValuePair<Vector3, float>> { Circle(0f, 0f, 10f), Circle(5f, 0f, 10f) };
+			Assert.True(WardVillages.Same(a, new List<KeyValuePair<Vector3, float>> { Circle(0f, 0f, 10f), Circle(5f, 0f, 10f) }));
+			Assert.False(WardVillages.Same(a, new List<KeyValuePair<Vector3, float>> { Circle(5f, 0f, 10f), Circle(0f, 0f, 10f) }));
+			Assert.False(WardVillages.Same(a, new List<KeyValuePair<Vector3, float>> { Circle(0f, 0f, 10f), Circle(5f, 0f, 11f) }));
+		}
+	}
+}

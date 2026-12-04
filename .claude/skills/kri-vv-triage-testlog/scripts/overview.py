@@ -2,7 +2,8 @@
 Prints an overview of a Viking Villages test run's file, for the kri-vv-triage-testlog skill to start from - how the run
 went, the build of the mod it ran and the commits since, how many of each kind of line it wrote and where in the file,
 the exceptions, who and where each kind of line was about most, each viking's lives, the snapshots' numbers and hitches,
-the villages and the totals through the run, the longest quiet stretches and the totals it ended with
+the villages and the totals through the run, each village's resources by game day, the longest quiet stretches and the
+totals it ended with
 
 Usage:
 	python -P .claude/skills/kri-vv-triage-testlog/scripts/overview.py [log]
@@ -67,6 +68,17 @@ jobPattern = re.compile(r'job: ([A-Za-z]+)')
 # A hitch, like "Hitch: a frame took 578ms"
 hitchPattern = re.compile(r'^Hitch: a frame took (\d+)ms')
 
+# A village's count of its resources at the start of a game day, like "Resources: the village at (5238, 31, 1639) on
+# day 42 06:01, since day 41 06:00 - 135 items of 2 kinds, +15, +5 without players' moves - Stone 20, Wood 115 (+15);
+# players put in Wood 10"
+resourcesPattern = re.compile(r'^Resources: (.+?) on (day \d+ \d\d:\d\d), (?:the first count|since day \d+ \d\d:\d\d) - (\d+) items of \d+ kinds(?:, [+-]?\d+, [+-]?\d+ without players\' moves)? - (.*)$')
+
+# An item in a count of resources, or in what players moved, like "Wood 115 (+15)" or "Wood 10"
+resourceItemPattern = re.compile(r'^(\S+) (\d+)(?: \([+-]?\d+\))?$')
+
+# How many items are named as falling or rising the most over a village's counts
+resourceTrendsListed = 8
+
 # Parenthesized words right after a line's subject, like "(Loot)"
 leadingAsidePattern = re.compile(r'^\s*(\([^)]*\)\s*)+')
 
@@ -77,7 +89,7 @@ samplesShown = 6
 levelOrder = {'Fatal': 0, 'Error': 1, 'Warning': 2, 'Message': 3, 'Info': 4, 'Debug': 5}
 
 # Kinds whose subjects and places aren't listed - they're summaries, or about the whole village
-unplacedKinds = ('Totals', 'Snapshot', 'Snapshot of a village', 'Snapshot of a viking', 'Snapshot of an exception', 'Snapshot of travel', 'Snapshot of neighbor news', 'Exception', 'Hitch', 'Watch')
+unplacedKinds = ('Totals', 'Snapshot', 'Snapshot of a village', 'Snapshot of a viking', 'Snapshot of an exception', 'Snapshot of travel', 'Snapshot of neighbor news', 'Exception', 'Hitch', 'Watch', 'Resources')
 
 # How big a place is when lines are grouped by where they happened, in meters
 placeSize = 4
@@ -514,6 +526,126 @@ def printVillages(entries):
 	print()
 
 
+def parseResourceItems(text):
+	"""
+	Reads the items in a count of resources or in what players moved
+
+	@param text The items, like "Stone 20, Wood 115 (+15)", or "nothing"
+	@return How many of each, by prefab name
+	"""
+	items = {}
+	if text == 'nothing':
+		return(items)
+	for part in text.split(', '):
+		match = resourceItemPattern.match(part.strip())
+		if match is not None:
+			items[match.group(1)] = int(match.group(2))
+	return(items)
+
+
+def readResources(entries):
+	"""
+	Reads each village's counts of its resources through the run (see ResourceLedger in the mod)
+
+	@param entries The entries
+	@return For each village, by its label, its counts in order - each the entry, when it was taken, how many of each
+		item the village held, and what players moved in since the count before, below 0 for what they took out
+	"""
+	villages = collections.OrderedDict()
+	for entry in entries:
+		match = resourcesPattern.match(entry.text)
+		if match is None:
+			continue
+		label, when, _, rest = match.groups()
+		parts = rest.split('; ')
+		moves = {}
+		for part in parts[1:]:
+			for prefix, sign in (('players put in ', 1), ('players took ', -1)):
+				if part.startswith(prefix):
+					for name, count in parseResourceItems(part[len(prefix):]).items():
+						moves[name] = moves.get(name, 0) + sign * count
+		villages.setdefault(label, []).append((entry, when, parseResourceItems(parts[0]), moves))
+	return(villages)
+
+
+def signed(number):
+	"""
+	Writes a number with its sign
+
+	@param number The number
+	@return Like "+3", "-2" or "0"
+	"""
+	return(('+' if number > 0 else '') + str(number))
+
+
+def resourceCell(now, before, moved):
+	"""
+	Writes one item's count in the table of a village's resources, with its change since the count before and, when
+	players moved any of it, the change without them
+
+	@param now How many the village held
+	@param before How many it held at the count before, or None for the first count
+	@param moved How many players moved in since, below 0 for what they took out
+	@return Like "115", "115 (+15)" or "115 (+15, own +5)"
+	"""
+	if before is None or (now == before and moved == 0):
+		return(str(now))
+	own = now - before - moved
+	return(str(now) + ' (' + signed(now - before) + ((', own ' + signed(own)) if moved != 0 else '') + ')')
+
+
+def printResources(entries):
+	"""
+	Prints each village's resources at the start of each game day, a row per item and a column per count, with the
+	change since the count before and the change without what players moved, then the items the village used up or
+	piled up the most on its own over the run - so a resource used faster than it's made, or one piling up, shows
+
+	@param entries The entries
+	"""
+	print('# Resources, by village and game day')
+	villages = readResources(entries)
+	if not villages:
+		print('None')
+		print()
+		return
+	for label, counts in villages.items():
+		names = sorted(set(name for _, _, items, _ in counts for name in items), key=str.lower)
+		print(label + ', ' + str(len(counts)) + ' counts, the first at ' + counts[0][0].when())
+		print('item | ' + ' | '.join(when for _, when, _, _ in counts) + ' | own change over the run | counts down, up')
+		totalCells = []
+		ownChanges = []
+		for index, (_, _, items, moves) in enumerate(counts):
+			before = (sum(counts[index - 1][2].values()) if index > 0 else None)
+			totalCells.append(resourceCell(sum(items.values()), before, sum(moves.values())))
+			if before is not None:
+				ownChanges.append(sum(items.values()) - before - sum(moves.values()))
+		print('all items | ' + ' | '.join(totalCells) + ' | ' + signed(sum(ownChanges)) + ' | ' + str(sum(1 for change in ownChanges if change < 0)) + ', ' + str(sum(1 for change in ownChanges if change > 0)))
+		trends = []
+		for name in names:
+			cells = []
+			own = 0
+			down = 0
+			up = 0
+			for index, (_, _, items, moves) in enumerate(counts):
+				now = items.get(name, 0)
+				before = (counts[index - 1][2].get(name, 0) if index > 0 else None)
+				moved = moves.get(name, 0)
+				cells.append(resourceCell(now, before, moved))
+				if before is not None:
+					change = now - before - moved
+					own += change
+					down += (1 if change < 0 else 0)
+					up += (1 if change > 0 else 0)
+			trends.append((own, name, down, up))
+			print(name + ' | ' + ' | '.join(cells) + ' | ' + signed(own) + ' | ' + str(down) + ', ' + str(up))
+		if len(counts) > 1:
+			falling = [trend for trend in sorted(trends) if trend[0] < 0][:resourceTrendsListed]
+			rising = [trend for trend in sorted(trends, reverse=True) if trend[0] > 0][:resourceTrendsListed]
+			print('Fell most on its own: ' + (', '.join(name + ' ' + signed(own) + ' (down at ' + str(down) + ' of ' + str(len(counts) - 1) + ' counts)' for own, name, down, _ in falling) if falling else 'nothing'))
+			print('Rose most on its own: ' + (', '.join(name + ' ' + signed(own) + ' (up at ' + str(up) + ' of ' + str(len(counts) - 1) + ' counts)' for own, name, _, up in rising) if rising else 'nothing'))
+		print()
+
+
 def printTotalsOverTime(entries):
 	"""
 	Prints each total's count at points spread through the run, so a count that stops growing, or grows faster than it
@@ -601,6 +733,7 @@ def main():
 	printVikings(entries)
 	printSnapshots(entries)
 	printVillages(entries)
+	printResources(entries)
 	printGaps(entries)
 	printTotalsOverTime(entries)
 	printTotals(entries)

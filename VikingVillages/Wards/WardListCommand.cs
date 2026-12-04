@@ -7,8 +7,8 @@ namespace VikingVillages
 	/// <summary>
 	/// The kri_vv_wards console command, for checking that the world runs around Viking wards - listing the wards this
 	/// game runs the areas around (see WardSimulation), how much of each area is loaded and run here and the Vikings in
-	/// it (see WardDebug), any ward loaded here that isn't among them, and on the server, how many wards it knows of and
-	/// how many each player reaches
+	/// it (see WardDebug), the villages they leave out, any ward loaded here that isn't among them, and on the server, how
+	/// many wards and villages it knows of and how many wards each player reaches
 	/// </summary>
 	internal static class WardListCommand
 	{
@@ -22,7 +22,7 @@ namespace VikingVillages
 		/// </summary>
 		public static void Register()
 		{
-			new Terminal.ConsoleCommand(Command, "- lists the Viking wards your game runs the world around, how much of each one's area is loaded and run by your game, the Vikings in it, and on the server, how many wards it knows of and how many each player reaches", Run, isCheat: true);
+			new Terminal.ConsoleCommand(Command, "- lists the Viking wards your game runs the world around, how much of each one's area is loaded and run by your game, the Vikings in it, the villages they leave out, and on the server, how many wards and villages it knows of and how many wards each player reaches", Run, isCheat: true);
 		}
 
 		/// <summary>
@@ -50,6 +50,10 @@ namespace VikingVillages
 			for (int i = 0; i < centers.Count; i++)
 			{
 				AddWardLines(lines, i + 1, centers[i], from, loaded);
+			}
+			if (centers.Count > 0)
+			{
+				lines.Add("  Left out, as the wards would run only part of each: " + WardDebug.LeftOutLine());
 			}
 			foreach (Vector3 position in loaded)
 			{
@@ -86,13 +90,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Adds the server's own lines - how many wards it found in the world and how many each player reaches
+		/// Adds the server's own lines - how many wards and villages it found in the world and how many wards each player
+		/// reaches
 		/// </summary>
 		/// <param name="lines">The lines, added to</param>
 		private static void AddServerLines(List<string> lines)
 		{
 			float age = WardSimulation.ScanAge();
-			lines.Add("The server knows of " + WardSimulation.KnownCount() + " Viking wards in the world - " + ((age < 0f) ? "it hasn't finished looking through the world for them yet" : "it last looked through the world for them " + age.ToString("F0") + " seconds ago"));
+			lines.Add("The server knows of " + WardSimulation.KnownCount() + " Viking wards and " + WardSimulation.KnownVillageCount() + " villages in the world - " + ((age < 0f) ? "it hasn't finished looking through the world for them yet" : "it last looked through the world for them " + age.ToString("F0") + " seconds ago"));
 			foreach (ZNetPeer peer in ZNet.instance.GetPeers())
 			{
 				int reached = WardSimulation.ReachedCount(peer.m_uid);

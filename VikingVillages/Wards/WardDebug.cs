@@ -7,7 +7,7 @@ namespace VikingVillages
 	/// <summary>
 	/// Describes what a Viking ward runs, for the kri_vv_wards command (see WardListCommand) and its hover text in debug
 	/// mode, which DebugCopy copies - whether this game runs its area, how much of the area is loaded, run and made here,
-	/// and the Vikings in it
+	/// the Vikings in it, and the villages the wards leave out
 	/// </summary>
 	internal static class WardDebug
 	{
@@ -60,7 +60,22 @@ namespace VikingVillages
 			List<Vector3> centers = WardSimulation.LocalCenters();
 			int index = FindNear(centers, center);
 			string run = ((index >= 0) ? "by your game - ward " + (index + 1) + " of the " + centers.Count + " it reaches" : "not by your game - no ward in reach links to it, or the server hasn't found it yet");
-			return("Run: " + run + "\nArea: " + AreaLine(center) + "\nVikings: " + VikingsLine(center));
+			return("Run: " + run + "\nArea: " + AreaLine(center) + "\nVikings: " + VikingsLine(center) + "\nLeft out: " + LeftOutLine());
+		}
+
+		/// <summary>
+		/// Names the villages left out of the areas of the wards this game's player reaches, since the wards would run
+		/// only part of each (see WardSimulation)
+		/// </summary>
+		/// <returns>Each one's middle and radius, separated by commas, or "no villages" when there are none</returns>
+		public static string LeftOutLine()
+		{
+			List<string> villages = new List<string>();
+			foreach (KeyValuePair<Vector3, float> circle in WardSimulation.LocalExcluded())
+			{
+				villages.Add("the village around " + circle.Key.ToString("F0") + ", " + circle.Value.ToString("F0") + "m out");
+			}
+			return((villages.Count > 0) ? string.Join(", ", villages) : "no villages");
 		}
 
 		/// <summary>

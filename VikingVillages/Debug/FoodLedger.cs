@@ -11,7 +11,8 @@ namespace VikingVillages
 	/// <remarks>
 	/// Food is what a viking eats for health (see VikingFood.IsFood), and raw food what the cooking station, oven or
 	/// cauldron turns into it (see VillageCooking.IsRaw) - anything else moved is left out. It counts what moves through
-	/// the vikings' hands and the village's chests on this client, so what another player takes from a chest is missed
+	/// the vikings' hands and the village's chests on this client, with what the local player moves in and out of a
+	/// village chest noted by ResourceLedger, so what another player takes from a chest is missed
 	/// </remarks>
 	internal static class FoodLedger
 	{
@@ -34,89 +35,6 @@ namespace VikingVillages
 		/// The game day the day books are for, or below 0 before it's known
 		/// </summary>
 		private static int day = -1;
-
-		/// <summary>
-		/// The village chest the local player has open, its village, and the food and raw food it held as they opened
-		/// it, by prefab name, with an item of each to note it by
-		/// </summary>
-		private static Container opened;
-		private static Village openedVillage;
-		private static Dictionary<string, KeyValuePair<ItemDrop.ItemData, int>> openedHeld;
-
-		/// <summary>
-		/// Notes the food and raw food a village chest holds as the local player opens it, to tell what they took or put
-		/// in once they close it (see PlayerClosed)
-		/// </summary>
-		/// <param name="chest">The chest</param>
-		public static void PlayerOpened(Container chest)
-		{
-			opened = null;
-			if (!TestLog.On || chest == null)
-			{
-				return;
-			}
-			Village village = Village.Find(chest.transform.position);
-			if (village == null || !VillageLife.IsVillageChest(village, chest))
-			{
-				return;
-			}
-			opened = chest;
-			openedVillage = village;
-			openedHeld = Held(chest);
-		}
-
-		/// <summary>
-		/// Notes the food and raw food the local player took from the village chest they had open, or put in it, as they
-		/// close it
-		/// </summary>
-		/// <param name="chest">The chest</param>
-		public static void PlayerClosed(Container chest)
-		{
-			if (chest == null || chest != opened)
-			{
-				return;
-			}
-			opened = null;
-			Dictionary<string, KeyValuePair<ItemDrop.ItemData, int>> now = Held(chest);
-			HashSet<string> names = new HashSet<string>(openedHeld.Keys);
-			names.UnionWith(now.Keys);
-			foreach (string name in names)
-			{
-				bool had = openedHeld.TryGetValue(name, out KeyValuePair<ItemDrop.ItemData, int> before);
-				bool has = now.TryGetValue(name, out KeyValuePair<ItemDrop.ItemData, int> after);
-				int change = (has ? after.Value : 0) - (had ? before.Value : 0);
-				ItemDrop.ItemData item = (has ? after.Key : before.Key);
-				if (change < 0)
-				{
-					Out(openedVillage, "taken by players", item, -change);
-				}
-				else if (change > 0)
-				{
-					In(openedVillage, "put in by players", item, change);
-				}
-			}
-		}
-
-		/// <summary>
-		/// Counts the food and raw food a chest holds
-		/// </summary>
-		/// <param name="chest">The chest</param>
-		/// <returns>How many of each, by prefab name, with an item of each</returns>
-		private static Dictionary<string, KeyValuePair<ItemDrop.ItemData, int>> Held(Container chest)
-		{
-			Dictionary<string, KeyValuePair<ItemDrop.ItemData, int>> held = new Dictionary<string, KeyValuePair<ItemDrop.ItemData, int>>();
-			foreach (ItemDrop.ItemData item in chest.GetInventory().GetAllItems())
-			{
-				if (!VikingFood.IsFood(item) && !VillageCooking.IsRaw(item))
-				{
-					continue;
-				}
-				string name = item.m_dropPrefab.name;
-				int count = (held.TryGetValue(name, out KeyValuePair<ItemDrop.ItemData, int> had) ? had.Value : 0);
-				held[name] = new KeyValuePair<ItemDrop.ItemData, int>(item.Clone(), count + item.m_stack);
-			}
-			return(held);
-		}
 
 		/// <summary>
 		/// Notes food or raw food coming into a village
@@ -276,7 +194,6 @@ namespace VikingVillages
 		public static void Clear()
 		{
 			books.Clear();
-			opened = null;
 			day = ((EnvMan.instance != null) ? EnvMan.instance.GetDay() : -1);
 		}
 	}

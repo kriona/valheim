@@ -17,7 +17,10 @@ namespace VikingVillages
 	/// seconds and sends each player theirs. While the game does one of those things for a player (see Enter), the areas
 	/// around that player's wards count as theirs too. The area around a ward is the one around a player standing where
 	/// it stands, at the world's simulation distance, and its zones are generated on the server like those around a
-	/// player (ZoneSystem.CreateGhostZones)
+	/// player (ZoneSystem.CreateGhostZones). A village is run through the wards whole or not at all: the server finds
+	/// every village too, and leaves out of a player's ward areas each village the areas would run only part of, even
+	/// with the game's own area around the player (see WardVillages.PartlyRun) - none of its circle counts as in the
+	/// areas, its objects aren't made or sent for them, and the zones wholly inside it aren't kept loaded for them
 	/// </remarks>
 	internal static class WardSimulation
 	{
@@ -50,13 +53,32 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The wards a player reaches, and the zones around them
+		/// The wards a player reaches, the zones around them, and the villages left out of their areas, each by its
+		/// middle and radius
 		/// </summary>
 		private class WardArea
 		{
 			public List<Vector3> Centers = new List<Vector3>();
 			public List<Vector2s> Zones = new List<Vector2s>();
+			public List<KeyValuePair<Vector3, float>> Excluded = new List<KeyValuePair<Vector3, float>>();
 		}
+
+		/// <summary>
+		/// How far past a village's radius a ward's zone can be for the area around the ward to reach the village, in
+		/// zones - past the farthest the game's area reaches from the middle of its zone, the corner of its square
+		/// </summary>
+		private const float VillageReachZones = 2.5f;
+
+		/// <summary>
+		/// How near two villages' middles are for them to be the same village in the log, in meters
+		/// </summary>
+		private const float SameVillage = 10f;
+
+		/// <summary>
+		/// The prefabs the server looks through the world for - the ward, then the villages' generators and the anchors
+		/// of villages players started
+		/// </summary>
+		private static readonly string[] ScanPrefabs = { VikingWard.PrefabName, VillagePaths.GeneratorPrefab, VillageFounding.PrefabName };
 
 		/// <summary>
 		/// On the server, the wards each player reaches, by their session
@@ -69,13 +91,16 @@ namespace VikingVillages
 		private static WardArea local = new WardArea();
 
 		/// <summary>
-		/// On the server, where every ward in the world is, and the look through the world for them going on, and when
-		/// the next starts and when the wards each player reaches are next worked out, by Time.time
+		/// On the server, where every ward in the world is, the generator or anchor of every village, the look through
+		/// the world for them going on and the prefab of ScanPrefabs it's at, and when the next starts and when the
+		/// wards each player reaches are next worked out, by Time.time
 		/// </summary>
 		private static readonly List<Vector3> wards = new List<Vector3>();
+		private static readonly List<ZDOID> villages = new List<ZDOID>();
 		private static readonly List<ZDO> scan = new List<ZDO>();
 		private static bool scanning;
 		private static int scanIndex;
+		private static int scanPrefab;
 		private static float nextScan;
 		private static float nextRefresh;
 
@@ -119,9 +144,11 @@ namespace VikingVillages
 			areas.Clear();
 			local = new WardArea();
 			wards.Clear();
+			villages.Clear();
 			scan.Clear();
 			scanning = false;
 			scanIndex = 0;
+			scanPrefab = 0;
 			nextScan = 0f;
 			nextRefresh = 0f;
 			lastScan = -1f;
@@ -148,8 +175,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Looks through the world for its wards a part at a time, every ScanInterval seconds, noting where they are once
-		/// it's through, along with those loaded on the server
+		/// Looks through the world for its wards and villages a part at a time, every ScanInterval seconds, a prefab of
+		/// ScanPrefabs after another, noting where the wards are and each village's generator or anchor once it's
+		/// through, along with those loaded on the server
 		/// </summary>
 		private static void Scan()
 		{
@@ -161,21 +189,35 @@ namespace VikingVillages
 				}
 				scanning = true;
 				scanIndex = 0;
+				scanPrefab = 0;
 				scan.Clear();
 			}
-			if (!ZDOMan.instance.GetAllZDOsWithPrefabIterative(VikingWard.PrefabName, scan, ref scanIndex))
+			if (!ZDOMan.instance.GetAllZDOsWithPrefabIterative(ScanPrefabs[scanPrefab], scan, ref scanIndex))
+			{
+				return;
+			}
+			scanIndex = 0;
+			scanPrefab++;
+			if (scanPrefab < ScanPrefabs.Length)
 			{
 				return;
 			}
 			wards.Clear();
+			villages.Clear();
+			int wardHash = VikingWard.PrefabName.GetStableHashCode();
 			foreach (ZDO zdo in scan)
 			{
-				if (!wards.Contains(zdo.GetPosition()))
+				if (zdo.GetPrefab() != wardHash)
+				{
+					AddVillage(zdo);
+				}
+				else if (!wards.Contains(zdo.GetPosition()))
 				{
 					wards.Add(zdo.GetPosition());
 				}
 			}
-			// A ward placed after the look began was skipped if its part of the world was already looked through
+			// A ward placed or village started after the look began was skipped if its part of the world was already
+			// looked through
 			foreach (Vector3 position in VikingWard.LoadedPositions())
 			{
 				if (!wards.Contains(position))
@@ -183,10 +225,46 @@ namespace VikingVillages
 					wards.Add(position);
 				}
 			}
+			foreach (Village village in Village.Loaded())
+			{
+				AddVillage(village.Zdo);
+			}
 			scan.Clear();
 			scanning = false;
 			nextScan = Time.time + ScanInterval;
 			lastScan = Time.time;
+		}
+
+		/// <summary>
+		/// Notes a village's generator or anchor, once
+		/// </summary>
+		/// <param name="zdo">Its ZDO, or null</param>
+		private static void AddVillage(ZDO zdo)
+		{
+			if (zdo != null && !villages.Contains(zdo.m_uid))
+			{
+				villages.Add(zdo.m_uid);
+			}
+		}
+
+		/// <summary>
+		/// Reads every village's middle and radius from the generators and anchors found, as noted on them (see
+		/// VillageSimulation.Remember) - leaving out those gone and those no game has noted yet
+		/// </summary>
+		/// <returns>Each village's middle and radius</returns>
+		private static List<KeyValuePair<Vector3, float>> VillageCircles()
+		{
+			List<KeyValuePair<Vector3, float>> circles = new List<KeyValuePair<Vector3, float>>();
+			foreach (ZDOID id in villages)
+			{
+				ZDO zdo = ZDOMan.instance.GetZDO(id);
+				float radius = ((zdo != null) ? zdo.GetFloat(VillageSimulation.RadiusKey, 0f) : 0f);
+				if (radius > 0f)
+				{
+					circles.Add(new KeyValuePair<Vector3, float>(zdo.GetVec3(VillageSimulation.MiddleKey, zdo.GetPosition()), radius));
+				}
+			}
+			return(circles);
 		}
 
 		/// <summary>
@@ -196,11 +274,12 @@ namespace VikingVillages
 		private static void Refresh()
 		{
 			HashSet<long> seen = new HashSet<long>();
+			List<KeyValuePair<Vector3, float>> circles = VillageCircles();
 			if (!ZNet.instance.IsDedicated())
 			{
 				long self = ZDOMan.GetSessionID();
 				seen.Add(self);
-				WardArea area = Reached(ZNet.instance.GetReferencePosition());
+				WardArea area = Reached(ZNet.instance.GetReferencePosition(), self, circles);
 				areas[self] = area;
 				SetLocal(area);
 			}
@@ -211,12 +290,12 @@ namespace VikingVillages
 					continue;
 				}
 				seen.Add(peer.m_uid);
-				WardArea area = Reached(peer.GetRefPos());
-				bool changed = (!areas.TryGetValue(peer.m_uid, out WardArea last) || !WardChain.Same(last.Centers, area.Centers));
+				WardArea area = Reached(peer.GetRefPos(), peer.m_uid, circles);
+				bool changed = (!areas.TryGetValue(peer.m_uid, out WardArea last) || !WardChain.Same(last.Centers, area.Centers) || !WardVillages.Same(last.Excluded, area.Excluded));
 				areas[peer.m_uid] = area;
 				if (changed)
 				{
-					Send(peer.m_uid, area.Centers);
+					Send(peer.m_uid, area);
 				}
 			}
 			foreach (long session in new List<long>(areas.Keys))
@@ -230,27 +309,77 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out the wards a player reaches (see WardChain.Reached), each within the game's own area around the
-		/// player or a ward already reached
+		/// player or a ward already reached, and the villages their areas would run only part of, even with the game's
+		/// own area around the player and the village the player is in (see VillageSimulation.Covers)
 		/// </summary>
 		/// <param name="reference">The player's reference position</param>
-		/// <returns>The wards and the zones around them</returns>
-		private static WardArea Reached(Vector3 reference)
+		/// <param name="session">The player's session</param>
+		/// <param name="circles">Every village's middle and radius</param>
+		/// <returns>The wards, the zones around them and the villages left out</returns>
+		private static WardArea Reached(Vector3 reference, long session, List<KeyValuePair<Vector3, float>> circles)
 		{
 			List<Vector3> centers = WardChain.Reached(reference, wards, MostReach, (Vector3 from, Vector3 point) => InGameArea(ZoneSystem.GetZone(from), point));
-			return(AreaAround(centers));
+			List<KeyValuePair<Vector3, float>> excluded = new List<KeyValuePair<Vector3, float>>();
+			if (centers.Count > 0)
+			{
+				Vector2s zone = ZoneSystem.GetZone(reference);
+				List<KeyValuePair<Vector3, float>> near = circles.FindAll((KeyValuePair<Vector3, float> circle) => NearAny(centers, circle));
+				excluded = WardVillages.PartlyRun(near, (Vector3 point) => InAnyArea(centers, point), (Vector3 point) => InGameArea(zone, point) || VillageSimulation.Covers(point, reference, session));
+			}
+			return(AreaAround(centers, excluded));
+		}
+
+		/// <summary>
+		/// Checks whether a village is near enough to any of the wards for the area around it to reach the village
+		/// </summary>
+		/// <param name="centers">Where the wards are</param>
+		/// <param name="circle">The village's middle and radius</param>
+		/// <returns>True when it is</returns>
+		private static bool NearAny(List<Vector3> centers, KeyValuePair<Vector3, float> circle)
+		{
+			float reach = circle.Value + VillageReachZones * ZoneSystem.instance.m_zoneSize;
+			foreach (Vector3 center in centers)
+			{
+				if (Utils.DistanceXZ(ZoneSystem.GetZonePos(ZoneSystem.GetZone(center)), circle.Key) <= reach)
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Checks whether a point is in the game's own area around any of the wards
+		/// </summary>
+		/// <param name="centers">Where the wards are</param>
+		/// <param name="point">The point</param>
+		/// <returns>True when it is</returns>
+		private static bool InAnyArea(List<Vector3> centers, Vector3 point)
+		{
+			foreach (Vector3 center in centers)
+			{
+				if (InGameArea(ZoneSystem.GetZone(center), point))
+				{
+					return(true);
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>
 		/// Notes the wards around a list of their positions, with the zones around them - the zones loaded around a
-		/// player standing at each, by the world's simulation distance
+		/// player standing at each, by the world's simulation distance, leaving out those wholly inside a village left
+		/// out of their areas
 		/// </summary>
 		/// <param name="centers">Where the wards are</param>
-		/// <returns>The wards and their zones</returns>
-		private static WardArea AreaAround(List<Vector3> centers)
+		/// <param name="excluded">The villages left out of their areas, each by its middle and radius</param>
+		/// <returns>The wards, their zones and the villages left out</returns>
+		private static WardArea AreaAround(List<Vector3> centers, List<KeyValuePair<Vector3, float>> excluded)
 		{
-			WardArea area = new WardArea { Centers = centers };
+			WardArea area = new WardArea { Centers = centers, Excluded = excluded };
 			SimulationDistance distance = ZNet.instance.GetSyncedSimulationDistance();
 			int near = distance.NearSimulationDistance;
+			float zoneSize = ZoneSystem.instance.m_zoneSize;
 			HashSet<Vector2s> zones = new HashSet<Vector2s>();
 			foreach (Vector3 center in centers)
 			{
@@ -260,7 +389,7 @@ namespace VikingVillages
 					for (int x = -near; x <= near; x++)
 					{
 						Vector2s zone = new Vector2s(middle.x + x, middle.y + y);
-						if ((distance.IsClassic || ZoneSystem.instance.ZonesWithinRadius(middle, zone, near)) && zones.Add(zone))
+						if ((distance.IsClassic || ZoneSystem.instance.ZonesWithinRadius(middle, zone, near)) && zones.Add(zone) && !WardVillages.ZoneWithin(excluded, ZoneSystem.GetZonePos(zone), zoneSize))
 						{
 							area.Zones.Add(zone);
 						}
@@ -271,7 +400,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Takes up the wards this game's own player reaches, writing to the log when how many changes
+		/// Takes up the wards this game's own player reaches, writing to the log when how many changes, and each
+		/// village left out of their areas and taken back in
 		/// </summary>
 		/// <param name="area">The wards</param>
 		private static void SetLocal(WardArea area)
@@ -280,30 +410,64 @@ namespace VikingVillages
 			{
 				Plugin.Log.LogInfo("Wards: this game runs the area around " + area.Centers.Count + " Viking wards" + ((area.Centers.Count > 0) ? ", in " + area.Zones.Count + " zones" : ""));
 			}
+			foreach (KeyValuePair<Vector3, float> circle in area.Excluded)
+			{
+				if (!HasVillage(local.Excluded, circle.Key))
+				{
+					Plugin.Log.LogInfo("Wards: the wards this game reaches would run only part of the village around " + circle.Key.ToString("F0") + ", " + circle.Value.ToString("F0") + "m from its middle to its edge, so they leave all of it out");
+				}
+			}
+			foreach (KeyValuePair<Vector3, float> circle in local.Excluded)
+			{
+				if (!HasVillage(area.Excluded, circle.Key))
+				{
+					Plugin.Log.LogInfo("Wards: the wards this game reaches no longer leave out the village around " + circle.Key.ToString("F0") + " - they run all of it or none");
+				}
+			}
 			local = area;
 		}
 
 		/// <summary>
-		/// Sends a player the wards they reach
+		/// Checks whether a list of villages has one with its middle near a point, as a village's middle moves a little
+		/// as it grows
+		/// </summary>
+		/// <param name="circles">Each village's middle and radius</param>
+		/// <param name="middle">The point</param>
+		/// <returns>True when it has</returns>
+		private static bool HasVillage(List<KeyValuePair<Vector3, float>> circles, Vector3 middle)
+		{
+			return(circles.Exists((KeyValuePair<Vector3, float> circle) => Utils.DistanceXZ(circle.Key, middle) < SameVillage));
+		}
+
+		/// <summary>
+		/// Sends a player the wards they reach and the villages left out of their areas
 		/// </summary>
 		/// <param name="session">The player's session</param>
-		/// <param name="centers">Where the wards are</param>
-		private static void Send(long session, List<Vector3> centers)
+		/// <param name="area">The wards</param>
+		private static void Send(long session, WardArea area)
 		{
 			ZPackage package = new ZPackage();
-			package.Write(centers.Count);
-			foreach (Vector3 center in centers)
+			package.Write(area.Centers.Count);
+			foreach (Vector3 center in area.Centers)
 			{
 				package.Write(center);
+			}
+			package.Write(area.Excluded.Count);
+			foreach (KeyValuePair<Vector3, float> circle in area.Excluded)
+			{
+				package.Write(circle.Key);
+				package.Write(circle.Value);
 			}
 			ZRoutedRpc.instance.InvokeRoutedRPC(session, AreasRpc, package);
 		}
 
 		/// <summary>
-		/// Takes up the wards the server says this game's player reaches - on a client, since the host works out its own
+		/// Takes up the wards the server says this game's player reaches, and the villages left out of their areas - on
+		/// a client, since the host works out its own
 		/// </summary>
 		/// <param name="sender">The server</param>
-		/// <param name="package">How many wards, and where each is</param>
+		/// <param name="package">How many wards and where each is, then how many villages are left out and each one's
+		/// middle and radius</param>
 		private static void OnAreas(long sender, ZPackage package)
 		{
 			if (ZNet.instance == null || ZoneSystem.instance == null || ZNet.instance.IsServer())
@@ -316,7 +480,14 @@ namespace VikingVillages
 			{
 				centers.Add(package.ReadVector3());
 			}
-			SetLocal(AreaAround(centers));
+			List<KeyValuePair<Vector3, float>> excluded = new List<KeyValuePair<Vector3, float>>();
+			int left = package.ReadInt();
+			for (int i = 0; i < left; i++)
+			{
+				Vector3 middle = package.ReadVector3();
+				excluded.Add(new KeyValuePair<Vector3, float>(middle, package.ReadSingle()));
+			}
+			SetLocal(AreaAround(centers, excluded));
 		}
 
 		/// <summary>
@@ -374,24 +545,36 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets the zones around one ward - those loaded around a player standing where it stands
+		/// Gets the villages left out of the areas around the wards this game's own player reaches, since the wards
+		/// would run only part of each
+		/// </summary>
+		/// <returns>A copy of each one's middle and radius</returns>
+		public static List<KeyValuePair<Vector3, float>> LocalExcluded()
+		{
+			return(new List<KeyValuePair<Vector3, float>>(local.Excluded));
+		}
+
+		/// <summary>
+		/// Gets the zones around one ward - those loaded around a player standing where it stands, leaving out those
+		/// wholly inside a village left out of the areas of the wards this game's own player reaches
 		/// </summary>
 		/// <param name="center">Where the ward is</param>
 		/// <returns>The zones</returns>
 		public static List<Vector2s> ZonesAround(Vector3 center)
 		{
-			return(AreaAround(new List<Vector3> { center }).Zones);
+			return(AreaAround(new List<Vector3> { center }, local.Excluded).Zones);
 		}
 
 		/// <summary>
-		/// Checks whether a point is in the area around one ward - the area around a player standing where it stands
+		/// Checks whether a point is in the area around one ward - the area around a player standing where it stands,
+		/// leaving out the villages left out of the areas of the wards this game's own player reaches
 		/// </summary>
 		/// <param name="center">Where the ward is</param>
 		/// <param name="point">The point</param>
 		/// <returns>True when it is</returns>
 		public static bool InAreaOf(Vector3 center, Vector3 point)
 		{
-			return(InGameArea(ZoneSystem.GetZone(center), point));
+			return(!WardVillages.InAny(local.Excluded, point) && InGameArea(ZoneSystem.GetZone(center), point));
 		}
 		/// <summary>
 		/// On the server, counts the wards it found in the world the last time it looked through it
@@ -400,6 +583,16 @@ namespace VikingVillages
 		public static int KnownCount()
 		{
 			return(wards.Count);
+		}
+
+		/// <summary>
+		/// On the server, counts the villages it found in the world the last time it looked through it, by their
+		/// generators and anchors
+		/// </summary>
+		/// <returns>How many</returns>
+		public static int KnownVillageCount()
+		{
+			return(villages.Count);
 		}
 
 		/// <summary>
@@ -437,7 +630,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a point is in the area around any of the wards a player reaches
+		/// Checks whether a point is in the area around any of the wards a player reaches, and not in a village left out
+		/// of their areas
 		/// </summary>
 		/// <param name="session">The player's session</param>
 		/// <param name="point">The point</param>
@@ -445,18 +639,11 @@ namespace VikingVillages
 		public static bool InWardArea(long session, Vector3 point)
 		{
 			WardArea area = AreaOf(session);
-			if (area == null)
+			if (area == null || WardVillages.InAny(area.Excluded, point))
 			{
 				return(false);
 			}
-			foreach (Vector3 center in area.Centers)
-			{
-				if (InGameArea(ZoneSystem.GetZone(center), point))
-				{
-					return(true);
-				}
-			}
-			return(false);
+			return(InAnyArea(area.Centers, point));
 		}
 
 		/// <summary>
@@ -507,7 +694,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Adds the objects in the zones around the wards a player reaches to those the game found around them, while it
 		/// does something for them - every object in a zone it didn't look in, and those it left out of a zone it only
-		/// took its distant objects from
+		/// took its distant objects from - leaving out those in a village left out of the wards' areas
 		/// </summary>
 		/// <param name="man">The game's objects</param>
 		/// <param name="sector">The zone the game looked around</param>
@@ -524,6 +711,7 @@ namespace VikingVillages
 			{
 				return;
 			}
+			int start = objects.Count;
 			HashSet<ZoneSystem.SectorIndex> added = new HashSet<ZoneSystem.SectorIndex>();
 			foreach (Vector2s zone in area.Zones)
 			{
@@ -558,6 +746,20 @@ namespace VikingVillages
 					objects.AddRange(portals);
 				}
 			}
+			if (area.Excluded.Count == 0)
+			{
+				return;
+			}
+			int kept = start;
+			for (int i = start; i < objects.Count; i++)
+			{
+				if (!WardVillages.InAny(area.Excluded, objects[i].GetPosition()))
+				{
+					objects[kept] = objects[i];
+					kept++;
+				}
+			}
+			objects.RemoveRange(kept, objects.Count - kept);
 		}
 
 		/// <summary>

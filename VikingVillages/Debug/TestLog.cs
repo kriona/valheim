@@ -13,8 +13,9 @@ namespace VikingVillages
 	/// the hits it took before, a snapshot of every village and viking every SnapshotInterval seconds, raids starting and
 	/// ending, vikings leaving the village, ending up under the ground, in the water, badly hurt, hungry with no food or
 	/// with broken gear, creatures killed around the village, loot that despawned before a viking put it away, each kind
-	/// of exception once, and frames that hitch, the groups of vikings the server keeps on the road with each snapshot -
-	/// and totals of what the vikings did and what happened to them, written with each snapshot and as the run ends
+	/// of exception once, and frames that hitch, the groups of vikings the server keeps on the road with each snapshot,
+	/// every village's resources each game day (see ResourceLedger) - and totals of what the vikings did and what
+	/// happened to them, written with each snapshot and as the run ends
 	/// </summary>
 	/// <remarks>
 	/// It all runs on the client that owns the vikings, which is the only one that knows what they're doing. The totals
@@ -208,6 +209,7 @@ namespace VikingVillages
 			zombiesSeen.Clear();
 			PenWatch.Clear();
 			FoodLedger.Clear();
+			ResourceLedger.Clear();
 			VillageLife.ForgetFoodLow();
 			nextTick = 0f;
 			nextSnapshot = Time.time + SnapshotInterval;
@@ -469,7 +471,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Times the frame, ends the run as the world is left, and every TickInterval takes up a village for a run that
 		/// has none yet and checks on the raids, the zombie vikings coming near villages, the livestock getting out of
-		/// their pens (see PenWatch) and the vikings this client runs, and every SnapshotInterval writes a snapshot
+		/// their pens (see PenWatch), the villages due their day's food and resource lines (see FoodLedger and
+		/// ResourceLedger) and the vikings this client runs, and every SnapshotInterval writes a snapshot
 		/// </summary>
 		public static void Update()
 		{
@@ -497,6 +500,7 @@ namespace VikingVillages
 			PenWatch.Check();
 			VillageLife.CheckFoodLow();
 			FoodLedger.CheckDay();
+			ResourceLedger.CheckDay();
 			foreach (VillageLife life in new List<VillageLife>(VillageLife.All))
 			{
 				if (life != null)
