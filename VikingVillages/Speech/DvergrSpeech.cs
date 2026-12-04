@@ -5,11 +5,13 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// What dvergr vikings say - a set of their own, about working for the dvergr and being hired by them, apart from
-	/// the PC vikings' (see VikingSpeech) but for what both say about the Mistlands in the news (see
-	/// DvergrNewsLines) - shown over their heads the way the PC vikings' words are
+	/// the PC vikings' (see VikingSpeech) but for what both say in the news about the Mistlands or the Ashlands, where the
+	/// dvergr hired them (see VikingNewsLines.DvergrPoolKey) - shown over their heads the way the PC vikings' words are
 	/// </summary>
 	/// <remarks>
-	/// Every line here is listed in the mod's DIALOG.md, which changes along with them
+	/// Every line here is listed in the mod's DIALOG.md, which changes along with them. A list a dvergr viking says
+	/// wherever it was hired has lines of its own for the Mistlands and the Ashlands beside it, named after it with
+	/// Mist and Ash in front, about where it was hired (see Lines)
 	/// </remarks>
 	internal static class DvergrSpeech
 	{
@@ -18,17 +20,31 @@ namespace VikingVillages
 		/// </summary>
 		private static readonly string[] DayFirstGreetings =
 		{
-			"Hail, stranger. You're a long way into the mist.",
 			"Easy there. This outpost is under Dvergr protection.",
 			"A traveler? Mind your manners - the Dvergr are watching.",
 			"Hail! Don't mind me. The Dvergr pay me to stand here and look fierce."
+		};
+		private static readonly string[] MistDayFirstGreetings =
+		{
+			"Hail, stranger. You're a long way into the mist."
+		};
+		private static readonly string[] AshDayFirstGreetings =
+		{
+			"Hail, stranger. You're a long way into the Ashlands."
 		};
 
 		private static readonly string[] NightFirstGreetings =
 		{
 			"Who's there? ...Oh, a traveler. Come in out of the dark.",
-			"Late to be wandering the mist, stranger. Stay near the lanterns.",
 			"Hail, stranger. Quietly - the Dvergr don't like noise after dark."
+		};
+		private static readonly string[] MistNightFirstGreetings =
+		{
+			"Late to be wandering the mist, stranger. Stay near the lanterns."
+		};
+		private static readonly string[] AshNightFirstGreetings =
+		{
+			"Late to be wandering the ash, stranger. Stay off the glowing ground."
 		};
 
 		/// <summary>
@@ -47,16 +63,30 @@ namespace VikingVillages
 		private static readonly string[] DayGreetings =
 		{
 			"{0}! Good to see a Viking face out here.",
-			"Hail, {0}. Still alive in all this fog?",
 			"{0}! Come to keep me company on watch?",
 			"Well met, {0}. The Dvergr say you're welcome here. Mostly."
+		};
+		private static readonly string[] MistDayGreetings =
+		{
+			"Hail, {0}. Still alive in all this fog?"
+		};
+		private static readonly string[] AshDayGreetings =
+		{
+			"Hail, {0}. Still alive in all this heat?"
 		};
 
 		private static readonly string[] NightGreetings =
 		{
 			"{0}. Stay close to the lanterns tonight.",
-			"Late to be about, {0}. The seekers love the dark.",
 			"{0}! Quiet now - the Dvergr are resting."
+		};
+		private static readonly string[] MistNightGreetings =
+		{
+			"Late to be about, {0}. The seekers love the dark."
+		};
+		private static readonly string[] AshNightGreetings =
+		{
+			"Late to be about, {0}. The Charred don't sleep."
 		};
 
 		/// <summary>
@@ -70,16 +100,32 @@ namespace VikingVillages
 			"The Dvergr say one word and mean ten. I've learned to read their beards.",
 			"They hired me for my axe arm, {0}. I stay for the stew.",
 			"Every few days a Dvergr hands me a bag of coins and walks off. Best master I've ever had.",
-			"I tried to haggle my wages once. The Dvergr said 'No.' Then 'No' again, louder.",
+			"I tried to haggle my wages once. The Dvergr said 'No.' Then 'No' again, louder."
+		};
+		private static readonly string[] MistDayChat =
+		{
 			"You get used to the mist, {0}. Eventually. I think.",
 			"Keep a wisp light handy out here, {0}. The mist hides more than trees."
+		};
+		private static readonly string[] AshDayChat =
+		{
+			"You get used to the heat, {0}. Eventually. I think.",
+			"Mind the glowing ground out here, {0}. It's hotter than it looks."
 		};
 
 		private static readonly string[] NightChat =
 		{
+			"The Dvergr keep their lanterns lit all night. Can't say I mind."
+		};
+		private static readonly string[] MistNightChat =
+		{
 			"Can't sleep with the seekers clicking out there, {0}.",
-			"The Dvergr keep their lanterns lit all night. Can't say I mind.",
 			"Quiet nights are rare in the mist, {0}. Enjoy this one."
+		};
+		private static readonly string[] AshNightChat =
+		{
+			"Can't sleep with the Charred rattling about out there, {0}.",
+			"Quiet nights are rare in the Ashlands, {0}. Enjoy this one."
 		};
 
 		/// <summary>
@@ -100,8 +146,15 @@ namespace VikingVillages
 			"{0}! Protect the Dvergr!",
 			"{0} coming - to arms!",
 			"Eyes up - {0}!",
-			"{0} in the mist!",
 			"Guard the outpost - {0}!"
+		};
+		private static readonly string[] MistSpotLines =
+		{
+			"{0} in the mist!"
+		};
+		private static readonly string[] AshSpotLines =
+		{
+			"{0} in the ash!"
 		};
 
 		/// <summary>
@@ -157,15 +210,16 @@ namespace VikingVillages
 		/// <param name="night">Whether it's night</param>
 		/// <param name="known">Whether the viking knows the player</param>
 		/// <param name="self">The viking's own name, which it gives a stranger, or ""</param>
+		/// <param name="ashlands">Whether it was hired in the Ashlands</param>
 		/// <returns>The line</returns>
-		public static string Greeting(Player player, bool night, bool known, string self)
+		public static string Greeting(Player player, bool night, bool known, string self, bool ashlands)
 		{
 			if (!known)
 			{
-				string first = Pick(night ? NightFirstGreetings : DayFirstGreetings);
+				string first = Pick(night ? Lines(NightFirstGreetings, MistNightFirstGreetings, AshNightFirstGreetings, ashlands) : Lines(DayFirstGreetings, MistDayFirstGreetings, AshDayFirstGreetings, ashlands));
 				return((self.Length > 0) ? first + " " + string.Format(Pick(Introductions), self) : first);
 			}
-			return(string.Format(Pick(night ? NightGreetings : DayGreetings), player.GetPlayerName()));
+			return(string.Format(Pick(night ? Lines(NightGreetings, MistNightGreetings, AshNightGreetings, ashlands) : Lines(DayGreetings, MistDayGreetings, AshDayGreetings, ashlands)), player.GetPlayerName()));
 		}
 
 		/// <summary>
@@ -173,10 +227,11 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="player">The player</param>
 		/// <param name="night">Whether it's night</param>
+		/// <param name="ashlands">Whether it was hired in the Ashlands</param>
 		/// <returns>The line</returns>
-		public static string Answer(Player player, bool night)
+		public static string Answer(Player player, bool night, bool ashlands)
 		{
-			return(string.Format(Pick(night ? NightChat : DayChat), player.GetPlayerName()));
+			return(string.Format(Pick(night ? Lines(NightChat, MistNightChat, AshNightChat, ashlands) : Lines(DayChat, MistDayChat, AshDayChat, ashlands)), player.GetPlayerName()));
 		}
 
 		/// <summary>
@@ -192,10 +247,11 @@ namespace VikingVillages
 		/// Picks what a dvergr viking calls out as it spots an enemy
 		/// </summary>
 		/// <param name="enemy">The enemy</param>
+		/// <param name="ashlands">Whether the viking was hired in the Ashlands</param>
 		/// <returns>The line</returns>
-		public static string Spotted(Character enemy)
+		public static string Spotted(Character enemy, bool ashlands)
 		{
-			return(string.Format(Pick(SpotLines), enemy.GetHoverName()));
+			return(string.Format(Pick(Lines(SpotLines, MistSpotLines, AshSpotLines, ashlands)), enemy.GetHoverName()));
 		}
 
 		/// <summary>
@@ -243,6 +299,24 @@ namespace VikingVillages
 				lines.Add(string.Format(((player.Length > 0) ? line : VikingSpeech.WithStranger(line, 1)), power, player));
 				left.RemoveAt(picked);
 			}
+			return(lines);
+		}
+
+		/// <summary>
+		/// Gathers the lines a dvergr viking picks from - those it says wherever it was hired, and those of the Mistlands
+		/// or the Ashlands, by where it was hired
+		/// </summary>
+		/// <param name="shared">The lines it says wherever it was hired</param>
+		/// <param name="mist">The lines of the Mistlands</param>
+		/// <param name="ash">The lines of the Ashlands</param>
+		/// <param name="ashlands">Whether it was hired in the Ashlands</param>
+		/// <returns>The lines</returns>
+		internal static string[] Lines(string[] shared, string[] mist, string[] ash, bool ashlands)
+		{
+			string[] own = (ashlands ? ash : mist);
+			string[] lines = new string[shared.Length + own.Length];
+			shared.CopyTo(lines, 0);
+			own.CopyTo(lines, shared.Length);
 			return(lines);
 		}
 

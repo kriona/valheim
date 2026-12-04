@@ -141,7 +141,7 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			Dictionary<string, string> values = EnvoySpeech.Values(player.GetPlayerName(), VillageNames.Get(village), "", AnyName(visit.Vikings));
+			Dictionary<string, string> values = EnvoySpeech.Values(player.GetPlayerName(), VillageNames.Get(village), "", AnyName(visit.Vikings), Envoy.FromAshlands(village));
 			return(EnvoySpeech.Pick(visit.Here ? EnvoySpeech.VisitingAnswers : EnvoySpeech.VisitedAnswers, values));
 		}
 
@@ -158,7 +158,7 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			Dictionary<string, string> values = EnvoySpeech.Values("", VillageNames.Get(leader.village), "", AnyName(visit.Vikings));
+			Dictionary<string, string> values = EnvoySpeech.Values("", VillageNames.Get(leader.village), "", AnyName(visit.Vikings), Envoy.FromAshlands(leader.village));
 			return(EnvoySpeech.PickTalk(visit.Here ? EnvoySpeech.VisitingTalks : EnvoySpeech.VisitedTalks, values));
 		}
 

@@ -148,7 +148,14 @@ One in every five of a village's Vikings is an NPC Viking - a peaceful villager,
 
 ### Dvergr Vikings
 
-Always rolled as Mistlands Vikings - the Mistlands' skills and gear, both weapons, always a Dverger circlet and a wisp light, 0-2 of the Mistlands' starting food, which they never eat, and 75% silver-lined weapons with Zombie Apocalypse - but with a Mistlands zombie Viking's health of 650 times their stars, and no strength belt or pockets. Like a living Mistlands Viking, they know every power up to the Queen's, and always wear the trinket they prefer of those up to the Mistlands' (see [Trinkets](#trinkets)).
+Rolled as Vikings of the biome the Dvergr hired them in - Ashlands Vikings at the Dvergr's tower in the Ashlands, with an Ashlands Dvergr patrol or with an envoy to an Ashlands village, and Mistlands Vikings anywhere else:
+
+| Hired in | Rolled as |
+| --- | --- |
+| The Mistlands | The Mistlands' skills and gear, both weapons, always a Dverger circlet and a wisp light, 0-2 of the Mistlands' starting food, which they never eat, and 75% silver-lined weapons with Zombie Apocalypse - but with a Mistlands zombie Viking's health of 650 times their stars, and no strength belt or pockets. Like a living Mistlands Viking, they know every power up to the Queen's, and always wear the trinket they prefer of those up to the Mistlands' |
+| The Ashlands | The Ashlands' skills and gear, both weapons, always a Dverger circlet but no wisp light, 0-2 of the Ashlands' starting food, which they never eat, and always silver-lined weapons with Zombie Apocalypse - but with an Ashlands zombie Viking's health of 900 times their stars, and no strength belt or pockets. Like a living Ashlands Viking, they know every power up to Fader's, and always wear the trinket they prefer of those up to the Ashlands' |
+
+See [Trinkets](#trinkets).
 
 ## Viking Features
 
@@ -184,7 +191,7 @@ A PC or NPC Viking's max health is what their food gives them, the way yours is 
 
 ### Starting Food
 
-A PC or NPC Viking starts out having just eaten their biome's three foods, each with 60-100% of its time left, and carrying 5-6 more, each one of the three at random. A Dvergr Viking carries 0-2 of the Mistlands', which they never eat. The first two are their village's starter food (see [Starter Food and Pickaxes](#starter-food-and-pickaxes)).
+A PC or NPC Viking starts out having just eaten their biome's three foods, each with 60-100% of its time left, and carrying 5-6 more, each one of the three at random. A Dvergr Viking carries 0-2 of the Mistlands' or the Ashlands', by the biome the Dvergr hired them in, which they never eat. The first two are their village's starter food (see [Starter Food and Pickaxes](#starter-food-and-pickaxes)).
 
 | Biome | Foods |
 | --- | --- |
@@ -327,7 +334,7 @@ A strength belt (Megingjord) raises how much a Viking carries from 300 to 450, t
 
 ### Trinkets
 
-A PC Viking of each biome starts with a trinket by these odds, and every Dvergr Viking, of the Mistlands, has one - the one they prefer of their biome's and every easier one's, which fills with adrenaline as they fight (see [Trinkets and Adrenaline](LOGIC.md#trinkets-and-adrenaline)). NPC Vikings never wear one. A PC Viking without one gets theirs as their village's goal, once no Viking has gear the village can get.
+A PC Viking of each biome starts with a trinket by these odds, and every Dvergr Viking, of the Mistlands or the Ashlands, has one - the one they prefer of their biome's and every easier one's, which fills with adrenaline as they fight (see [Trinkets and Adrenaline](LOGIC.md#trinkets-and-adrenaline)). NPC Vikings never wear one. A PC Viking without one gets theirs as their village's goal, once no Viking has gear the village can get.
 
 | Biome | Starts with one | Trinkets of the biome | Their full-adrenaline effect |
 | --- | --- | --- | --- |
@@ -536,7 +543,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - No beehives, as bees don't live in the Ashlands
 - A stone portal home to an easier village
 - A drakkar by the water
-- 10% chance a day of a wandering merchant (see [Events](#events))
+- 10% chance a day of a wandering merchant, and 10% of a Dvergr envoy (see [Events](#events))
 
 ### Deep North Village
 
@@ -679,8 +686,9 @@ The events a village can have by its biome (see [EVENTS.md](EVENTS.md)).
 | Biome | Events |
 | --- | --- |
 | Meadows to the Plains | Traveling Viking - 10% a day, then not again for 6 days, from a biome 3 or more harder than the village's<br>Wandering Merchant - 10% a day, then not again for 6 days, from the village's biome or 1-2 harder |
-| Mistlands | Wandering Merchant - 10% a day, then not again for 6 days, from the village's biome or 1-2 harder<br>Dvergr Envoy - 10% a day, then not again for 6 days, two Dvergr rogues, a Dvergr mage and 1-2 Dvergr Vikings |
-| Ashlands and Deep North | Wandering Merchant - 10% a day, then not again for 6 days, from the village's biome or 1-2 harder, but no harder than the Deep North |
+| Mistlands | Wandering Merchant - 10% a day, then not again for 6 days, from the village's biome or 1-2 harder<br>Dvergr Envoy - 10% a day, then not again for 6 days, two Dvergr rogues, a Dvergr mage and 1-2 Dvergr Vikings of the Mistlands |
+| Ashlands | Wandering Merchant - 10% a day, then not again for 6 days, from the village's biome or 1-2 harder, but no harder than the Deep North<br>Dvergr Envoy - 10% a day, then not again for 6 days, three of the Ashlands' Dvergr rogues and 1-2 Dvergr Vikings of the Ashlands |
+| Deep North | Wandering Merchant - 10% a day, then not again for 6 days, from the village's biome or 1-2 harder, but no harder than the Deep North |
 
 What a merchant trades goes by the village's biome - see [TRADER.md](TRADER.md) for each biome's lists.
 

@@ -48,19 +48,35 @@ namespace VikingVillages
 		};
 
 		/// <summary>
-		/// What a dvergr viking shouts, the same way
+		/// What a dvergr viking shouts, the same way, with lines of their own for the Mistlands and the Ashlands, where
+		/// the dvergr hired it (see DvergrSpeech.Lines)
 		/// </summary>
 		internal static readonly string[] DvergrLines =
 		{
-			"A valkyrie, out of the mist!",
-			"Wings in the fog - a valkyrie!",
 			"Wings over the outpost - a valkyrie!"
+		};
+		internal static readonly string[] MistDvergrLines =
+		{
+			"A valkyrie, out of the mist!",
+			"Wings in the fog - a valkyrie!"
+		};
+		internal static readonly string[] AshDvergrLines =
+		{
+			"A valkyrie, out of the smoke!",
+			"Wings over the ash - a valkyrie!"
 		};
 
 		internal static readonly string[] DvergrStrangerLines =
 		{
-			"Someone's flying a valkyrie over the outpost!",
+			"Someone's flying a valkyrie over the outpost!"
+		};
+		internal static readonly string[] MistDvergrStrangerLines =
+		{
 			"A rider on a valkyrie? In this fog?"
+		};
+		internal static readonly string[] AshDvergrStrangerLines =
+		{
+			"A rider on a valkyrie? In this heat?"
 		};
 
 		internal static readonly string[] DvergrKnownLines =
@@ -146,19 +162,20 @@ namespace VikingVillages
 		/// Picks what a viking shouts as a valkyrie flies over them
 		/// </summary>
 		/// <param name="dvergr">Whether they're a dvergr viking</param>
+		/// <param name="ashlands">Whether the dvergr hired them in the Ashlands</param>
 		/// <param name="ridden">Whether a player rides her</param>
 		/// <param name="rider">The rider's name when the viking knows them, or ""</param>
 		/// <param name="roll">A random number from 0 to 1</param>
 		/// <returns>The line</returns>
-		internal static string Shout(bool dvergr, bool ridden, string rider, float roll)
+		internal static string Shout(bool dvergr, bool ashlands, bool ridden, string rider, float roll)
 		{
 			if (!ridden)
 			{
-				return(Pick((dvergr ? DvergrLines : Lines), roll));
+				return(Pick((dvergr ? DvergrSpeech.Lines(DvergrLines, MistDvergrLines, AshDvergrLines, ashlands) : Lines), roll));
 			}
 			if (string.IsNullOrEmpty(rider))
 			{
-				return(Pick((dvergr ? DvergrStrangerLines : StrangerLines), roll));
+				return(Pick((dvergr ? DvergrSpeech.Lines(DvergrStrangerLines, MistDvergrStrangerLines, AshDvergrStrangerLines, ashlands) : StrangerLines), roll));
 			}
 			return(string.Format(Pick((dvergr ? DvergrKnownLines : KnownLines), roll), rider));
 		}

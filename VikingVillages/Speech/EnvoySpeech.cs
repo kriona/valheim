@@ -14,7 +14,8 @@ namespace VikingVillages
 	/// visited, "{player}" the player spoken to, "{other}" one of the village's vikings who isn't in the talk, and
 	/// "{envoy}" one of the envoy's Dvergr vikings - a line with one of them that has nothing to fill it in is left out.
 	/// "{name}" in a talk is the one spoken to, and is left out, with the comma before or after it, when that's one of
-	/// the Dvergr, who go by no name (see Address)
+	/// the Dvergr, who go by no name (see Address). A line starting with "{mistlands}" or "{ashlands}" - a talk's first
+	/// line, for the whole talk - is only said by or about an envoy from that biome, and the mark is left out of it
 	/// </remarks>
 	internal static class EnvoySpeech
 	{
@@ -28,6 +29,12 @@ namespace VikingVillages
 		internal const string NameToken = "{name}";
 
 		/// <summary>
+		/// The marks of a line only said by or about an envoy from the Mistlands, and from the Ashlands
+		/// </summary>
+		internal const string MistlandsMark = "{mistlands}";
+		internal const string AshlandsMark = "{ashlands}";
+
+		/// <summary>
 		/// How likely a talk two of the village's vikings have is about the envoy, and what a viking of the village says
 		/// to a player talking to it
 		/// </summary>
@@ -35,9 +42,9 @@ namespace VikingVillages
 		internal const float VillageAnswerChance = 0.3f;
 
 		/// <summary>
-		/// The tokens filled in as a line is picked
+		/// The tokens filled in as a line is picked, and the marks of the biome it's said for, left out
 		/// </summary>
-		private static readonly Regex Tokens = new Regex("\\{(?:village|player|other|envoy)\\}");
+		private static readonly Regex Tokens = new Regex("\\{(?:village|player|other|envoy|mistlands|ashlands)\\}");
 
 		/// <summary>
 		/// What a Dvergr viking of the envoy says greeting a player it doesn't know yet, by its background - a former
@@ -59,7 +66,8 @@ namespace VikingVillages
 			},
 			new[]
 			{
-				"Hail! Viking faces, at last. Years in the mist, you know.",
+				"{mistlands}Hail! Viking faces, at last. Years in the mist, you know.",
+				"{ashlands}Hail! Viking faces, at last. Years at the Dvergr's tower, you know.",
 				"Well met, stranger! Forgive me - I've not seen this many Vikings in an age.",
 				"Hail! The Dvergr brought me along. They're blunt, but they mean well."
 			}
@@ -126,7 +134,8 @@ namespace VikingVillages
 			},
 			new[]
 			{
-				new[] { "It's good to be back among Vikings, {name}.", "How long were you in the mist?", "Long enough to forget the taste of mead." },
+				new[] { "{mistlands}It's good to be back among Vikings, {name}.", "How long were you in the mist?", "Long enough to forget the taste of mead." },
+				new[] { "{ashlands}It's good to be back among Vikings, {name}.", "How long were you at the Dvergr's tower?", "Long enough to forget the taste of mead." },
 				new[] { "I've heard of {other}. How is {other} doing, {name}?", "Fine, last I saw.", "Good. I'd like to meet {other} before we go." },
 				new[] { "Ah, I've missed a good mead, {name}.", "Then you've come to the right village.", "So I hear." }
 			}
@@ -152,7 +161,8 @@ namespace VikingVillages
 			new[]
 			{
 				new[] { "Welcome to {village}, {name}!", "Thank you, {name}. It's good to see Vikings again." },
-				new[] { "What's it like, living with the Dvergr?", "Misty. And they say everything in one word." }
+				new[] { "{mistlands}What's it like, living with the Dvergr?", "Misty. And they say everything in one word." },
+				new[] { "{ashlands}What's it like, living with the Dvergr?", "Hot. Their forges never cool, and they say everything in one word." }
 			}
 		};
 
@@ -167,7 +177,8 @@ namespace VikingVillages
 			new[] { "You. Strong arms.", "Thank you?", "Good for mining." },
 			new[] { "Copper. You have?", "Not to spare, sorry.", "Hmph." },
 			new[] { "Too loud, this village.", "You get used to it.", "No." },
-			new[] { "Mist is better.", "We like seeing where we're going.", "Hm. Strange." }
+			new[] { "{mistlands}Mist is better.", "We like seeing where we're going.", "Hm. Strange." },
+			new[] { "{ashlands}Walls too thin.", "They've kept us safe so far.", "Charred come. You see." }
 		};
 
 		/// <summary>
@@ -176,7 +187,8 @@ namespace VikingVillages
 		internal static readonly string[][] VillagerDvergrTalks =
 		{
 			new[] { "Welcome to {village}, friend!", "Hm. Thanks." },
-			new[] { "How are things in the mist?", "Foggy." },
+			new[] { "{mistlands}How are things in the mist?", "Foggy." },
+			new[] { "{ashlands}How are things at your tower?", "Hot." },
 			new[] { "Is it true you live underground?", "Some.", "Fair enough." },
 			new[] { "Would you like some bread?", "...Good bread." },
 			new[] { "That's a fine lantern you have.", "Hm. Not for sale." },
@@ -220,7 +232,8 @@ namespace VikingVillages
 		internal static readonly string[] LostLines =
 		{
 			"We're leaving. The Dvergr won't stay where one of theirs fell.",
-			"Back to the mist. This visit is over."
+			"{mistlands}Back to the mist. This visit is over.",
+			"{ashlands}Back to the tower. This visit is over."
 		};
 
 		/// <summary>
@@ -228,7 +241,8 @@ namespace VikingVillages
 		/// </summary>
 		internal static readonly string[][] VisitingTalks =
 		{
-			new[] { "The Dvergr have come to {village}!", "I saw. An envoy, all the way from the mist." },
+			new[] { "{mistlands}The Dvergr have come to {village}!", "I saw. An envoy, all the way from the mist." },
+			new[] { "{ashlands}The Dvergr have come to {village}!", "I saw. An envoy, all the way from their tower." },
 			new[] { "{envoy} came with the Dvergr!", "I saw. Looks well, too." },
 			new[] { "What do you think the Dvergr want?", "Mead, by the look of them." },
 			new[] { "Keep your voice down - the Dvergr don't like noise.", "In our own village?" }
@@ -262,15 +276,18 @@ namespace VikingVillages
 		/// <param name="village">The village's name, or ""</param>
 		/// <param name="other">One of the village's vikings who isn't in the talk, or ""</param>
 		/// <param name="envoy">One of the envoy's Dvergr vikings, or ""</param>
-		/// <returns>The values, by token</returns>
-		internal static Dictionary<string, string> Values(string player, string village, string other, string envoy)
+		/// <param name="ashlands">Whether the envoy comes from the Ashlands rather than the Mistlands</param>
+		/// <returns>The values, by token, with the mark of the envoy's biome given something so its lines fit</returns>
+		internal static Dictionary<string, string> Values(string player, string village, string other, string envoy, bool ashlands)
 		{
 			return(new Dictionary<string, string>
 			{
 				{ PlayerToken, player ?? "" },
 				{ VillageToken, village ?? "" },
 				{ OtherToken, other ?? "" },
-				{ EnvoyToken, envoy ?? "" }
+				{ EnvoyToken, envoy ?? "" },
+				{ MistlandsMark, (ashlands ? "" : MistlandsMark) },
+				{ AshlandsMark, (ashlands ? AshlandsMark : "") }
 			});
 		}
 
@@ -294,14 +311,14 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Fills in a line's tokens in one pass, so a name that reads like a token is said as it was given, leaving
-		/// "{name}" for Address
+		/// "{name}" for Address and leaving out the mark of the biome it's said for
 		/// </summary>
 		/// <param name="line">The line</param>
 		/// <param name="values">The values, by token</param>
 		/// <returns>The line</returns>
 		internal static string Fill(string line, Dictionary<string, string> values)
 		{
-			return(Tokens.Replace(line, (Match token) => (values.TryGetValue(token.Value, out string value) ? value : token.Value)));
+			return(Tokens.Replace(line, (Match token) => ((token.Value == MistlandsMark || token.Value == AshlandsMark) ? "" : (values.TryGetValue(token.Value, out string value) ? value : token.Value))));
 		}
 
 		/// <summary>

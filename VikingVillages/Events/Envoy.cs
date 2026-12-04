@@ -5,9 +5,10 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// A Dvergr envoy - two Dvergr rogues, a Dvergr mage and one or two Dvergr vikings - that comes to a Mistlands
-	/// village in the morning, idles, strolls, pets its animals and talks with its vikings, leaves it a gift and goes in
-	/// the afternoon (see EnvoyEvent, EnvoyLife and EVENTS.md)
+	/// A Dvergr envoy - two Dvergr rogues, a Dvergr mage and one or two Dvergr vikings to a Mistlands village, or three
+	/// of the Ashlands' Dvergr rogues and one or two Dvergr vikings to an Ashlands village - that comes in the morning,
+	/// idles, strolls, pets its animals and talks with its vikings, leaves it a gift and goes in the afternoon (see
+	/// EnvoyEvent, EnvoyLife and EVENTS.md)
 	/// </summary>
 	/// <remarks>
 	/// Each of the envoy is marked with the farm of the village it visits and when it leaves, which is also what tells
@@ -34,7 +35,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// On one of the envoy, the farm of the village it visits, what it is, its place in the envoy as it was sent, its
-		/// background for a Dvergr viking, when the envoy leaves in ZNet time ticks, and where it came in from
+		/// background for a Dvergr viking, when the envoy leaves in ZNet time ticks, where it came in from, and the index
+		/// of the biome it comes from (see VikingGear.Biomes), which a Dvergr viking of it is rolled for
 		/// </summary>
 		public static readonly int HostKey = "kriona.VikingVillages.envoyHost".GetStableHashCode();
 		public static readonly int RoleKey = "kriona.VikingVillages.envoyRole".GetStableHashCode();
@@ -42,6 +44,7 @@ namespace VikingVillages
 		public static readonly int BackgroundKey = "kriona.VikingVillages.envoyBackground".GetStableHashCode();
 		public static readonly int LeaveAtKey = "kriona.VikingVillages.envoyLeaveAt".GetStableHashCode();
 		public static readonly int FromKey = "kriona.VikingVillages.envoyFrom".GetStableHashCode();
+		public static readonly int BiomeKey = "kriona.VikingVillages.envoyBiome".GetStableHashCode();
 
 		/// <summary>
 		/// On one of the envoy, when its owner last noted it loaded in ZNet time ticks, whether it has come to the
@@ -65,15 +68,19 @@ namespace VikingVillages
 		public const string LostRpc = "kri_vv_EnvoyLost";
 
 		/// <summary>
-		/// The Dvergr rogue's prefab, and the Dvergr mage's, one picked at random
+		/// The Dvergr rogue's prefab, the Ashlands' Dvergr rogue's, and the Dvergr mage's, one picked at random - the
+		/// Ashlands have no mage of their own
 		/// </summary>
 		internal const string RoguePrefab = "Dverger";
+		internal const string AshlandsRoguePrefab = "DvergerAshlands";
 		internal static readonly string[] MagePrefabs = { "DvergerMage", "DvergerMageFire", "DvergerMageIce", "DvergerMageSupport" };
 
 		/// <summary>
-		/// How many Dvergr rogues come, and how many Dvergr vikings at least and at most
+		/// How many Dvergr rogues come with a mage, and in its place from the Ashlands, and how many Dvergr vikings at
+		/// least and at most
 		/// </summary>
 		internal const int Rogues = 2;
+		internal const int AshlandsRogues = 3;
 		internal const int VikingsMin = 1;
 		internal const int VikingsMax = 2;
 
@@ -120,7 +127,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The gifts the envoy leaves, one picked at random, each as likely (see EVENTS.md)
+		/// The gifts an envoy from the Mistlands and one from the Ashlands leave, one picked at random, each as likely
+		/// (see EVENTS.md)
 		/// </summary>
 		internal static readonly Gift[] Gifts =
 		{
@@ -130,6 +138,56 @@ namespace VikingVillages
 			new Gift("JuteBlue", 5, 8),
 			new Gift("DvergrNeedle", 3, 5)
 		};
+		internal static readonly Gift[] AshlandsGifts =
+		{
+			new Gift("Grausten", 15, 20),
+			new Gift("Blackwood", 15, 20),
+			new Gift("CeramicPlate", 5, 8),
+			new Gift("SulfurStone", 10, 15),
+			new Gift("FlametalOreNew", 3, 5)
+		};
+
+		/// <summary>
+		/// Works out the biome an envoy comes from - the Ashlands for an Ashlands village, and the Mistlands for any
+		/// other, the one a village of an easier biome gets from the console
+		/// </summary>
+		/// <param name="villageBiome">The index of the village's biome (see VikingGear.Biomes)</param>
+		/// <returns>The index of the envoy's biome</returns>
+		internal static int HomeIndex(int villageBiome)
+		{
+			return(DvergrVikingSpawnRules.HomeIndex(villageBiome));
+		}
+
+		/// <summary>
+		/// Checks whether one of an envoy comes from the Ashlands
+		/// </summary>
+		/// <param name="zdo">Its ZDO</param>
+		/// <returns>True when it does</returns>
+		public static bool FromAshlands(ZDO zdo)
+		{
+			return(zdo != null && zdo.GetInt(BiomeKey, VikingGear.IndexOf(Heightmap.Biome.Mistlands)) == VikingGear.IndexOf(Heightmap.Biome.AshLands));
+		}
+
+		/// <summary>
+		/// Checks whether the envoy a village has, or last had, comes from the Ashlands, by the village's biome (see
+		/// HomeIndex)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>True when it does</returns>
+		public static bool FromAshlands(Village village)
+		{
+			return(village != null && HomeIndex(VillageCooking.BiomeAt(village.Farm)) == VikingGear.IndexOf(Heightmap.Biome.AshLands));
+		}
+
+		/// <summary>
+		/// Gets the gifts an envoy can leave, by where it comes from
+		/// </summary>
+		/// <param name="ashlands">Whether it comes from the Ashlands</param>
+		/// <returns>The gifts</returns>
+		internal static Gift[] GiftsFrom(bool ashlands)
+		{
+			return(ashlands ? AshlandsGifts : Gifts);
+		}
 
 		/// <summary>
 		/// Checks whether a creature's ZDO is one of an envoy's
@@ -184,19 +242,24 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lists what the envoy is made of as it's sent, in its order - the Dvergr vikings first, then the mage, then the
-		/// rogues
+		/// rogues, Rogues of them with a mage and AshlandsRogues from the Ashlands, which has none
 		/// </summary>
 		/// <param name="vikings">How many Dvergr vikings come</param>
+		/// <param name="ashlands">Whether it comes from the Ashlands</param>
 		/// <returns>Each one's role</returns>
-		internal static List<int> Roles(int vikings)
+		internal static List<int> Roles(int vikings, bool ashlands)
 		{
 			List<int> roles = new List<int>();
 			for (int i = 0; i < vikings; i++)
 			{
 				roles.Add(VikingRole);
 			}
-			roles.Add(MageRole);
-			for (int i = 0; i < Rogues; i++)
+			if (!ashlands)
+			{
+				roles.Add(MageRole);
+			}
+			int rogues = (ashlands ? AshlandsRogues : Rogues);
+			for (int i = 0; i < rogues; i++)
 			{
 				roles.Add(RogueRole);
 			}

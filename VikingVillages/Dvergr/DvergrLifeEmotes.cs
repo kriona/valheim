@@ -6,7 +6,8 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// How a dvergr viking answers a player's emotes (see PlayerEmotes) - in words of its own (see EmoteSpeech.Dvergr),
-	/// staying at its post, and going after an enemy they point out or cower from
+	/// some of them the Ashlands' for one hired there (see EmoteSpeech.DvergrLines), staying at its post, and going after
+	/// an enemy they point out or cower from
 	/// </summary>
 	internal partial class DvergrLife
 	{
@@ -113,7 +114,7 @@ namespace VikingVillages
 					lines = ((other.Length == 0) ? EmoteSpeech.PointIntroduceNameless : (VikingSpeech.Knows(pointed, id) ? EmoteSpeech.PointIntroduceKnown : EmoteSpeech.PointIntroduce));
 				}
 			}
-			if (lines == null && !EmoteSpeech.Dvergr.TryGetValue(emote, out lines))
+			if (lines == null && !EmoteSpeech.DvergrLines(emote, OfAshlands(), out lines))
 			{
 				return;
 			}

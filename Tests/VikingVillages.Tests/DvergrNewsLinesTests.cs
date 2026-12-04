@@ -5,7 +5,7 @@ namespace VikingVillages.Tests
 {
 	/// <summary>
 	/// Tests the pools dvergr vikings tell news from - their own for every kind of event, and the PC vikings' for
-	/// the Mistlands' news
+	/// the news of the Mistlands or the Ashlands, where the dvergr hired them
 	/// </summary>
 	public class DvergrNewsLinesTests
 	{
@@ -53,13 +53,17 @@ namespace VikingVillages.Tests
 		[InlineData(VikingNews.Death, "creature", "dvergr/death/creature")]
 		public void EveryKindHasADvergrPool(string kind, string subject, string expected)
 		{
-			string key = VikingNewsLines.DvergrPoolKey(Event(kind, subject));
-			Assert.Equal(expected, key);
-			Assert.True(VikingNewsLines.Pools().ContainsKey(key), "Missing pool " + key);
+			foreach (bool ashlands in new[] { false, true })
+			{
+				string key = VikingNewsLines.DvergrPoolKey(Event(kind, subject), ashlands);
+				Assert.Equal(expected, key);
+				Assert.True(VikingNewsLines.Pools().ContainsKey(key), "Missing pool " + key);
+			}
 		}
 
 		/// <summary>
-		/// Checks that the Mistlands' news is told with the PC vikings' lines
+		/// Checks that a viking hired in the Mistlands tells the Mistlands' news with the PC vikings' lines, and one hired
+		/// in the Ashlands with its own
 		/// </summary>
 		[Theory]
 		[InlineData(VikingNews.Biome, "Mistlands", "biome/Mistlands")]
@@ -70,7 +74,28 @@ namespace VikingVillages.Tests
 		[InlineData(VikingNews.Death, "boss/SeekerQueen", "death/boss/SeekerQueen")]
 		public void SharesTheMistlandsLines(string kind, string subject, string expected)
 		{
-			Assert.Equal(expected, VikingNewsLines.DvergrPoolKey(Event(kind, subject)));
+			Assert.Equal(expected, VikingNewsLines.DvergrPoolKey(Event(kind, subject), false));
+			Assert.StartsWith(VikingNewsLines.DvergrPrefix, VikingNewsLines.DvergrPoolKey(Event(kind, subject), true));
+		}
+
+		/// <summary>
+		/// Checks that a viking hired in the Ashlands tells the Ashlands' news with the PC vikings' lines, and one hired
+		/// in the Mistlands with its own
+		/// </summary>
+		[Theory]
+		[InlineData(VikingNews.Biome, "AshLands", "biome/AshLands")]
+		[InlineData(VikingNews.Boss, "Fader", "boss/Fader")]
+		[InlineData(VikingNews.Death, "boss/Fader", "death/boss/Fader")]
+		[InlineData(VikingNews.Death, "charred", "death/charred")]
+		[InlineData(VikingNews.Death, "morgen", "death/morgen")]
+		[InlineData(VikingNews.Death, "asksvin", "death/asksvin")]
+		[InlineData(VikingNews.Death, "volture", "death/volture")]
+		[InlineData(VikingNews.Death, "valkyrie", "death/valkyrie")]
+		[InlineData(VikingNews.Death, "hit/AshlandsLava", "death/hit/AshlandsLava")]
+		public void SharesTheAshlandsLines(string kind, string subject, string expected)
+		{
+			Assert.Equal(expected, VikingNewsLines.DvergrPoolKey(Event(kind, subject), true));
+			Assert.StartsWith(VikingNewsLines.DvergrPrefix, VikingNewsLines.DvergrPoolKey(Event(kind, subject), false));
 		}
 
 		/// <summary>
@@ -104,10 +129,31 @@ namespace VikingVillages.Tests
 				}
 			}
 			Assert.True(own.Count > 0);
-			foreach (string shared in VikingNewsLines.SharedWithDvergr)
+			List<string> everyShared = new List<string>(VikingNewsLines.SharedWithDvergr);
+			everyShared.AddRange(VikingNewsLines.SharedWithAshlandsDvergr);
+			foreach (string shared in everyShared)
 			{
 				Assert.True(VikingNewsLines.Pools().ContainsKey(shared), "Missing shared pool " + shared);
 				Assert.False(shared.StartsWith(VikingNewsLines.DvergrPrefix, System.StringComparison.Ordinal));
+			}
+		}
+
+		/// <summary>
+		/// Checks that a dvergr viking's own news lines, said wherever it was hired, name neither biome's mist
+		/// </summary>
+		[Fact]
+		public void OwnLinesSuitEveryBiome()
+		{
+			foreach (KeyValuePair<string, string[]> pool in VikingNewsLines.Pools())
+			{
+				if (!pool.Key.StartsWith(VikingNewsLines.DvergrPrefix, System.StringComparison.Ordinal))
+				{
+					continue;
+				}
+				foreach (string line in pool.Value)
+				{
+					Assert.DoesNotContain("mist", line.ToLowerInvariant());
+				}
 			}
 		}
 	}

@@ -68,24 +68,29 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
-		/// Rolls a new dvergr viking's look, health, skill, power and gear for the Mistlands, where the dvergr hire them -
-		/// its gear all of the Mistlands and fully repaired like a PC viking's, maybe silver-lined with Zombie
-		/// Apocalypse (see VikingSilver.Arm), the trinket it prefers by them (see AdrenalineTrinkets.Give), with a
-		/// dverger circlet for light, a wisp light against the mist and a
-		/// little of the Mistlands' food it never eats (see VikingStartFood) - and names it, with the looks its name
-		/// comes with (see StyleAfterName)
+		/// Rolls a new dvergr viking's look, health, skill, power and gear for the biome the dvergr hired it in - the
+		/// Ashlands, or the Mistlands, where they hire most (see DvergrVikingSpawnRules.HomeIndex), or the biome of the
+		/// envoy it came with (see Envoy.BiomeKey) - its gear all of that biome and fully repaired like a PC viking's,
+		/// maybe silver-lined with Zombie Apocalypse (see VikingSilver.Arm), the trinket it prefers by them (see
+		/// AdrenalineTrinkets.Give), with a dverger circlet for light, a wisp light against the mist in the Mistlands and
+		/// a little of the biome's food it never eats (see VikingStartFood) -
+		/// and names it, with the looks its name comes with (see StyleAfterName)
 		/// </summary>
 		private void GenerateDvergr()
 		{
-			int index = VikingGear.IndexOf(Heightmap.Biome.Mistlands);
+			ZDO marks = nview.GetZDO();
+			int index = (Envoy.Is(marks) ? Envoy.HomeIndex(marks.GetInt(Envoy.BiomeKey, -1)) : DvergrVikingSpawnRules.HomeIndex(VikingGear.IndexOf(WorldGenerator.instance.GetBiome(transform.position))));
 			VikingData rolled = VikingGear.RollData(index);
 			Arms arms = VikingGear.PCArms(index, false, Random.value);
 			Inventory gear = VikingGear.RollLoadout(index, humanoid.GetLevel(), rolled, true, arms, true, true);
 			VikingSilver.Arm(gear, index);
 			AdrenalineTrinkets.Give(gear, rolled, index);
 			gear.AddItem((VikingGear.PCCirclet(index, Random.value) ? VikingGear.CircletPrefab : TorchPrefab), 1, 1, 0, 0L, "", false);
-			VikingGear.AddWisp(gear);
-			// A little of the Mistlands' food, which it never eats
+			if (index == VikingGear.IndexOf(Heightmap.Biome.Mistlands))
+			{
+				VikingGear.AddWisp(gear);
+			}
+			// A little of the biome's food, which it never eats
 			VikingStartFood.Pack(gear, index, VikingStartFood.DvergrMin, VikingStartFood.DvergrMax);
 			ZDO zdo = nview.GetZDO();
 			VikingNames.GiveName(zdo, rolled, false);

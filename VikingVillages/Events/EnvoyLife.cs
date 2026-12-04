@@ -246,6 +246,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the envoy comes from the Ashlands, for its lines and its gift (see Envoy.FromAshlands)
+		/// </summary>
+		/// <returns>True when it does</returns>
+		public bool FromAshlands()
+		{
+			return(Envoy.FromAshlands(Zdo()));
+		}
+
+		/// <summary>
 		/// Gets when the envoy leaves, which tells its visit from another's
 		/// </summary>
 		/// <returns>When it leaves, in ZNet time ticks, or 0 when it's gone</returns>
@@ -389,7 +398,7 @@ namespace VikingVillages
 		public EnvoyTalk TalkFrom(Character villager, string other)
 		{
 			Host();
-			Dictionary<string, string> values = EnvoySpeech.Values("", VillageNames.Get(village), other, "");
+			Dictionary<string, string> values = EnvoySpeech.Values("", VillageNames.Get(village), other, "", FromAshlands());
 			string[] lines = ((Role() == Envoy.VikingRole) ? EnvoySpeech.PickTalk(EnvoySpeech.ByBackground(EnvoySpeech.VillagerVikingTalks, Background()), values) : EnvoySpeech.PickTalk(EnvoySpeech.VillagerDvergrTalks, values));
 			return((lines != null) ? new EnvoyTalk(character, villager, false, lines) : null);
 		}
@@ -407,7 +416,7 @@ namespace VikingVillages
 				return(null);
 			}
 			Host();
-			Dictionary<string, string> values = EnvoySpeech.Values(player.GetPlayerName(), VillageNames.Get(village), OtherVillager(null), "");
+			Dictionary<string, string> values = EnvoySpeech.Values(player.GetPlayerName(), VillageNames.Get(village), OtherVillager(null), "", FromAshlands());
 			string line = EnvoySpeech.Greeting(Background(), known, VikingNames.Get(character), values);
 			return((line.Length > 0) ? line : null);
 		}
@@ -425,7 +434,7 @@ namespace VikingVillages
 				return(null);
 			}
 			Host();
-			Dictionary<string, string> values = EnvoySpeech.Values(player.GetPlayerName(), VillageNames.Get(village), OtherVillager(null), "");
+			Dictionary<string, string> values = EnvoySpeech.Values(player.GetPlayerName(), VillageNames.Get(village), OtherVillager(null), "", FromAshlands());
 			return(EnvoySpeech.Answer(Background(), values));
 		}
 
@@ -693,7 +702,7 @@ namespace VikingVillages
 		/// <param name="partner">The village's viking</param>
 		private void StartTalk(VillageLife partner)
 		{
-			Dictionary<string, string> values = EnvoySpeech.Values("", VillageNames.Get(village), OtherVillager(partner.Body()), "");
+			Dictionary<string, string> values = EnvoySpeech.Values("", VillageNames.Get(village), OtherVillager(partner.Body()), "", FromAshlands());
 			string[] lines = ((Role() == Envoy.VikingRole) ? EnvoySpeech.PickTalk(EnvoySpeech.ByBackground(EnvoySpeech.VikingTalks, Background()), values) : EnvoySpeech.PickTalk(EnvoySpeech.DvergrTalks, values));
 			if (lines == null)
 			{
@@ -988,7 +997,7 @@ namespace VikingVillages
 				}
 				return;
 			}
-			Dictionary<string, string> values = EnvoySpeech.Values("", VillageNames.Get(village), "", "");
+			Dictionary<string, string> values = EnvoySpeech.Values("", VillageNames.Get(village), "", "", FromAshlands());
 			string[] lines = EnvoySpeech.PickTalk((Role() == Envoy.VikingRole) ? EnvoySpeech.VikingGiftTalks : EnvoySpeech.DvergrGiftTalks, values);
 			VillageLife receiver = partner;
 			EnvoyTalk session = new EnvoyTalk(character, partner.Body(), true, lines, () => Give(receiver));
@@ -1021,8 +1030,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Hands one of the gifts, picked at random, to one of the village's vikings, who carries it for the village's
-		/// chests, and notes that the gift is given
+		/// Hands one of the gifts of the biome the envoy comes from, picked at random (see Envoy.GiftsFrom), to one of the
+		/// village's vikings, who carries it for the village's chests, and notes that the gift is given
 		/// </summary>
 		/// <param name="receiver">The viking, or null to give none</param>
 		private void Give(VillageLife receiver)
@@ -1038,7 +1047,8 @@ namespace VikingVillages
 				Plugin.Log.LogInfo(LogName() + " had no one in " + VillageNames.Get(village) + " to hand the envoy's gift to");
 				return;
 			}
-			Envoy.Gift gift = Envoy.Gifts[Envoy.PickIndex(Envoy.Gifts.Length, Random.value)];
+			Envoy.Gift[] gifts = Envoy.GiftsFrom(FromAshlands());
+			Envoy.Gift gift = gifts[Envoy.PickIndex(gifts.Length, Random.value)];
 			ItemDrop.ItemData item = Envoy.GiftItem(gift);
 			if (item == null)
 			{
@@ -1093,7 +1103,7 @@ namespace VikingVillages
 		{
 			bool lost = (zdo.GetVec3(Envoy.LostKey, Vector3.zero) != Vector3.zero);
 			string[] lines = ((Role() == Envoy.VikingRole) ? (lost ? EnvoySpeech.LostLines : EnvoySpeech.VikingFarewells) : (lost ? null : EnvoySpeech.DvergrFarewells));
-			string line = ((lines != null) ? EnvoySpeech.Pick(lines, EnvoySpeech.Values("", VillageNames.Get(village), "", "")) : null);
+			string line = ((lines != null) ? EnvoySpeech.Pick(lines, EnvoySpeech.Values("", VillageNames.Get(village), "", "", FromAshlands())) : null);
 			if (!string.IsNullOrEmpty(line))
 			{
 				VikingSpeech.Say(character, line, VikingSpeech.TalkTime, VikingSpeech.TalkCull);

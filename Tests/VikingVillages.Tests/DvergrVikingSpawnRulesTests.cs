@@ -16,9 +16,26 @@ namespace VikingVillages.Tests
 			Assert.True(DvergrVikingSpawnRules.IsDvergrName("Dverger"));
 			Assert.True(DvergrVikingSpawnRules.IsDvergrName("DvergerMageFire"));
 			Assert.True(DvergrVikingSpawnRules.IsDvergrName("DvergerMageSupport"));
+			Assert.True(DvergrVikingSpawnRules.IsDvergrName("DvergerAshlands"));
 			Assert.False(DvergrVikingSpawnRules.IsDvergrName("DvergrViking"));
 			Assert.False(DvergrVikingSpawnRules.IsDvergrName("Seeker"));
 			Assert.False(DvergrVikingSpawnRules.IsDvergrName(null));
+		}
+
+		/// <summary>
+		/// Checks that a dvergr viking hired in the Ashlands is rolled for the Ashlands, and one hired anywhere else for
+		/// the Mistlands
+		/// </summary>
+		[Fact]
+		public void HomeIndex_IsTheAshlandsOrElseTheMistlands()
+		{
+			int mistlands = Kriona.Vikings.VikingGear.IndexOf(Heightmap.Biome.Mistlands);
+			int ashlands = Kriona.Vikings.VikingGear.IndexOf(Heightmap.Biome.AshLands);
+			Assert.Equal(ashlands, DvergrVikingSpawnRules.HomeIndex(ashlands));
+			Assert.Equal(mistlands, DvergrVikingSpawnRules.HomeIndex(mistlands));
+			Assert.Equal(mistlands, DvergrVikingSpawnRules.HomeIndex(0));
+			Assert.Equal(mistlands, DvergrVikingSpawnRules.HomeIndex(Kriona.Vikings.VikingGear.IndexOf(Heightmap.Biome.DeepNorth)));
+			Assert.Equal(mistlands, DvergrVikingSpawnRules.HomeIndex(-1));
 		}
 
 		/// <summary>

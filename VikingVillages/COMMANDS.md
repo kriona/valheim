@@ -20,7 +20,7 @@ Each needs `devcommands` and works standing in a village. Only the player whose 
   - Ending with `pet`, like `kri_vv_event traveler Mistlands pet`, they always bring their biome's animal rather than half the time - a biome without one is turned down, and with no biome given, they bring one if the biome picked has one
 - `kri_vv_event merchant [biome]` - starts the Wandering Merchant there at once, the same way
   - With a biome, like `kri_vv_event merchant Ashlands`, the merchant and guard come from it - what the merchant trades still goes by the village's biome
-- `kri_vv_event envoy` - starts the Dvergr Envoy there at once, the same way, whatever the village's biome
+- `kri_vv_event envoy` - starts the Dvergr Envoy there at once, the same way, whatever the village's biome - from the Ashlands' Dvergr in an Ashlands village, and from the Mistlands' anywhere else
 - `kri_vv_event none` - sets the village to have no events today, clearing those rolled or started from the console
 
 ## Quests

@@ -7,10 +7,10 @@ PC and NPC Vikings live in villages the way you live in the world. PC Vikings fi
 | | PC | NPC | Dvergr | Zombie |
 | --- | --- | --- | --- | --- |
 | Mod | Viking Villages | Viking Villages | Viking Villages | Zombie Apocalypse |
-| Where they're found | The Meadows' farms, in villages of their own, on the road between villages, and now and then visiting a village for the night as a traveler from a harder biome (see [EVENTS.md](EVENTS.md#traveling-viking)) | One in every five of a village's Vikings - its 5th, 10th and so on - and on the road between villages | The Dvergr's outposts in the Mistlands, and half of the Dvergr's patrols | Spawned in the world - by day in the Dark Meadows, Ruin Black Forest, Swamp and Ashlands, at night everywhere - in abandoned houses, from draugr body piles and in raids. Also risen from your body, and from dead PC, NPC and Dvergr Vikings |
+| Where they're found | The Meadows' farms, in villages of their own, on the road between villages, and now and then visiting a village for the night as a traveler from a harder biome (see [EVENTS.md](EVENTS.md#traveling-viking)) | One in every five of a village's Vikings - its 5th, 10th and so on - and on the road between villages | The Dvergr's outposts in the Mistlands and their tower in the Ashlands, half of the Dvergr's patrols, and the Dvergr envoys to Mistlands and Ashlands villages | Spawned in the world - by day in the Dark Meadows, Ruin Black Forest, Swamp and Ashlands, at night everywhere - in abandoned houses, from draugr body piles and in raids. Also risen from your body, and from dead PC, NPC and Dvergr Vikings |
 | Console command | `spawn Viking` | `spawn NPCViking` | `spawn DvergrViking` | `spawn ZombieViking` |
-| Biome of their gear and stats | Their village's | Their village's | The Mistlands | Where they spawn |
-| Can be starred | No | No | Yes - one star, as often as the game stars the Mistlands' creatures | Yes - up to 1 by day and 2 at night, each star upgrading their gear a level |
+| Biome of their gear and stats | Their village's | Their village's | The Mistlands, or the Ashlands for those hired there | Where they spawn |
+| Can be starred | No | No | Yes - one star, as often as the game stars the Dvergr beside them | Yes - up to 1 by day and 2 at night, each star upgrading their gear a level |
 | Named | Yes | Yes | Yes | Only a risen PC, NPC or Dvergr Viking, who keeps their name, and a tombstone zombie, who has yours |
 | Shows as "Viking (?)" until they know you | Yes | Yes | Yes | No - a risen Viking shows their name to the players they knew, like Zombie Ragnar, and is plain Zombie Viking to anyone else |
 | Can be renamed (Shift+E, or the `AltKey` setting + E) | Yes, but not a traveler | Yes | No | No |
@@ -23,14 +23,14 @@ PC and NPC Vikings live in villages the way you live in the world. PC Vikings fi
 | Killed by the console's kill commands | Only those angry at you, or all with PvP on | Only those angry at you, or all with PvP on | Yes | Yes |
 | Fights | Goes after threats and comes to help those attacked | Never - runs inside a house, only fighting back with their knife when caught | Like the Dvergr | Always |
 | Keeps watch and guard | Yes | No - a raid or the night watch's alarm wakes them, and they stay up inside until the danger has passed | No | No |
-| Health and skills | Rolled from their biome's range | Health and skills rolled from their biome's range, but none in the skills they'd fight with, 1-5 in their fists and knife, and 20 more in Farming, Cooking, Crafting and Fishing | A Mistlands zombie Viking's health | Rolled from their biome's range, health multiplied by stars |
+| Health and skills | Rolled from their biome's range | Health and skills rolled from their biome's range, but none in the skills they'd fight with, 1-5 in their fists and knife, and 20 more in Farming, Cooking, Crafting and Fishing | A zombie Viking of their biome's health | Rolled from their biome's range, health multiplied by stars |
 | Skills rise as they're used | Yes | Yes | Yes | No |
 | Armor protects them | Fully | Fully | Fully | Half as well |
-| Gear | Always armor and a weapon, fully repaired | Their biome's clothes - a dress, tunic or harvest outfit, maybe a hat, and a cape where it's cold - and their biome's knife, but never another weapon or a shield, fully repaired | The Mistlands' gear, fully repaired | 65% armor and 85% a weapon, worn to 50-95% |
+| Gear | Always armor and a weapon, fully repaired | Their biome's clothes - a dress, tunic or harvest outfit, maybe a hat, and a cape where it's cold - and their biome's knife, but never another weapon or a shield, fully repaired | Their biome's gear, fully repaired | 65% armor and 85% a weapon, worn to 50-95% |
 | How fast they swing | As fast as you, stringing combos | As fast as you, with their knife | With a pause between swings | Every 2 seconds, as monsters do |
 | How hard they hit | Weapons and fists as hard as yours at their skill | Knife and fists as hard as yours at their skill | Weapons as hard as yours at their skill, and fists by their biome | Melee weapons harder than yours, by their biome - up to 1.8 times in the Swamp - bows as yours, and fists by their biome |
 | Hits on their village's livestock | Always critical, double damage, slaughtering with the village's butcher knife from the Mountains on | Always critical, double damage, slaughtering with the village's butcher knife from the Mountains on | No village of their own | No village of their own |
-| Light at night | A torch or Dverger circlet, and a wisp light in the Mistlands | A torch or Dverger circlet, and a wisp light in the Mistlands | A Dverger circlet and a wisp light | None |
+| Light at night | A torch or Dverger circlet, and a wisp light in the Mistlands | A torch or Dverger circlet, and a wisp light in the Mistlands | A Dverger circlet, and a wisp light in the Mistlands | None |
 | Strength belt and Haldor's pockets | By their biome's odds, bought from Haldor for those without | By their biome's odds, but a village's PC Vikings have them first | None | None |
 | Sees 10 meters in the Mistlands' mist | Yes | Yes | Yes | Yes |
 | Takes fall damage | Yes | Yes | No | No, like the game's creatures |
@@ -49,7 +49,7 @@ PC and NPC Vikings live in villages the way you live in the world. PC Vikings fi
 
 Only PC and NPC Vikings eat, and both eat the same way. Dvergr and zombie Vikings never eat - their health is set by their biome and stars and never changes.
 
-A new PC or NPC Viking arrives having just eaten their biome's three foods and carrying 5-6 more, and a Dvergr Viking carries 0-2 of the Mistlands' foods they never eat (see [Starting Food](PROGRESSION.md#starting-food)).
+A new PC or NPC Viking arrives having just eaten their biome's three foods and carrying 5-6 more, and a Dvergr Viking carries 0-2 of their biome's foods they never eat (see [Starting Food](PROGRESSION.md#starting-food)).
 
 ### What food does for them
 

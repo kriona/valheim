@@ -122,7 +122,9 @@ namespace VikingVillages
 			VikingSpeech.Speaker = viking;
 			try
 			{
-				string line = ValkyrieSightSpeech.Shout(VikingCore.IsDvergrViking(viking), ridden, rider, Random.value);
+				VikingCore core = viking.GetComponent<VikingCore>();
+				bool ashlands = (core != null && VikingCore.IsDvergrViking(viking) && core.OfAshlands());
+				string line = ValkyrieSightSpeech.Shout(VikingCore.IsDvergrViking(viking), ashlands, ridden, rider, Random.value);
 				VikingSpeech.Say(viking, line, VikingSpeech.CallTime, VikingSpeech.CallCull);
 			}
 			finally

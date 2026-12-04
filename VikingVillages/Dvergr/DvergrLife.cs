@@ -198,7 +198,7 @@ namespace VikingVillages
 				string chat = VikingFriendSpeech.Chat(VikingIdentity.OldFriends(nview, id), name) ?? VikingFrozenSpeech.Chat(name, VikingNames.Get(body)) ?? VikingLoreSpeech.Chat(transform.position, name, VikingNames.Get(body));
 				EnvoyLife withEnvoy = EnvoyOf();
 				string answer = ((withEnvoy != null) ? withEnvoy.Answer(player) : null);
-				VikingSpeech.Say(body, news ?? chat ?? answer ?? DvergrSpeech.Answer(player, EnvMan.IsNight()), VikingSpeech.TalkTime, VikingSpeech.TalkCull);
+				VikingSpeech.Say(body, news ?? chat ?? answer ?? DvergrSpeech.Answer(player, EnvMan.IsNight(), OfAshlands()), VikingSpeech.TalkTime, VikingSpeech.TalkCull);
 				Face(player, TalkFaceTime);
 				VikingIdentity.Answered(nview, id, true);
 				return;
@@ -226,7 +226,7 @@ namespace VikingVillages
 			string friend = (known ? VikingFriendSpeech.Greeting(VikingIdentity.OldFriends(nview, id), player.GetPlayerName()) : null);
 			EnvoyLife withEnvoy = EnvoyOf();
 			string envoyLine = ((withEnvoy != null) ? withEnvoy.Greeting(player, known) : null);
-			string line = friend ?? envoyLine ?? DvergrSpeech.Greeting(player, EnvMan.IsNight(), known, VikingNames.Get(body));
+			string line = friend ?? envoyLine ?? DvergrSpeech.Greeting(player, EnvMan.IsNight(), known, VikingNames.Get(body), OfAshlands());
 			VikingSpeech.Say(body, news ?? line, VikingSpeech.TalkTime, VikingSpeech.TalkCull);
 			VikingSpeech.Meet(body, id);
 			VikingIdentity.Answered(nview, id, talked);
@@ -261,6 +261,16 @@ namespace VikingVillages
 		{
 			greeting = player;
 			greetUntil = Time.time + time;
+		}
+
+		/// <summary>
+		/// Checks whether the dvergr hired the viking in the Ashlands, for the lines it has of its own there (see
+		/// DvergrSpeech.Lines)
+		/// </summary>
+		/// <returns>True when they did</returns>
+		private bool OfAshlands()
+		{
+			return(NewsBiome() == VikingGear.IndexOf(Heightmap.Biome.AshLands));
 		}
 
 		/// <summary>
@@ -356,7 +366,7 @@ namespace VikingVillages
 				return;
 			}
 			nextCallOut = Time.time + SpotInterval;
-			VikingSpeech.SayFirst(body, DvergrSpeech.Spotted(target), VikingSpeech.CallTime, VikingSpeech.CallCull);
+			VikingSpeech.SayFirst(body, DvergrSpeech.Spotted(target, OfAshlands()), VikingSpeech.CallTime, VikingSpeech.CallCull);
 		}
 
 		/// <summary>

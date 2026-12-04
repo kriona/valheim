@@ -416,7 +416,7 @@ namespace VikingVillages
 		public static string Choose(VikingNews.Event news, int vikingBiome, string player, string creature, Func<int, int> pick, out int line, bool dvergr)
 		{
 			line = 0;
-			if (!Pools().TryGetValue((dvergr ? DvergrPoolKey(news) : PoolKey(news)), out string[] pool))
+			if (!Pools().TryGetValue((dvergr ? DvergrPoolKey(news, vikingBiome == VikingGear.IndexOf(Heightmap.Biome.AshLands)) : PoolKey(news)), out string[] pool))
 			{
 				return(null);
 			}

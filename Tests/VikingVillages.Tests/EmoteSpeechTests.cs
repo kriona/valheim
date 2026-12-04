@@ -25,6 +25,7 @@ namespace VikingVillages.Tests
 				}
 			}
 			all.AddRange(EmoteSpeech.Dvergr.Values);
+			all.AddRange(EmoteSpeech.AshlandsDvergr.Values);
 			return(all);
 		}
 
@@ -80,6 +81,30 @@ namespace VikingVillages.Tests
 		public void DvergrHaveWordsForEveryEmote()
 		{
 			foreach (string emote in new[] { "wave", "comehere", "point", "pointme", "thumbsup", "nonono", "laugh", "shrug", "cheer", "roar", "challenge", "flex", "bow", "kneel", "cry", "despair", "blowkiss", "loveyou", "toast", "dance", "headbang", "vibe", "sit" })
+			{
+				Assert.True(EmoteSpeech.Dvergr.ContainsKey(emote), emote);
+			}
+		}
+
+		/// <summary>
+		/// Checks that a dvergr viking hired in the Ashlands says nothing back to an emote about the Mistlands' mist, fog
+		/// or seekers, and has words for every emote one of the Mistlands has
+		/// </summary>
+		[Fact]
+		public void AshlandsDvergrSayNothingOfTheMist()
+		{
+			foreach (string emote in EmoteSpeech.Dvergr.Keys)
+			{
+				Assert.True(EmoteSpeech.DvergrLines(emote, true, out EmoteSpeech.Lines lines), emote);
+				foreach (string line in lines.Every)
+				{
+					string lower = line.ToLowerInvariant();
+					Assert.DoesNotContain("mist", lower);
+					Assert.DoesNotContain("fog", lower);
+					Assert.DoesNotContain("seeker", lower);
+				}
+			}
+			foreach (string emote in EmoteSpeech.AshlandsDvergr.Keys)
 			{
 				Assert.True(EmoteSpeech.Dvergr.ContainsKey(emote), emote);
 			}

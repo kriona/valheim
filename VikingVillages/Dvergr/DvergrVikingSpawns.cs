@@ -322,6 +322,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out the biome a dvergr viking is rolled for, by the biome it's hired in - the Ashlands for one hired
+		/// there, and the Mistlands, where the dvergr hire most of theirs, for any other
+		/// </summary>
+		/// <param name="biomeIndex">The index of the biome it's hired in (see VikingGear.Biomes), or -1</param>
+		/// <returns>The index of the biome it's rolled for</returns>
+		internal static int HomeIndex(int biomeIndex)
+		{
+			int ashlands = VikingGear.IndexOf(Heightmap.Biome.AshLands);
+			return((biomeIndex == ashlands) ? ashlands : VikingGear.IndexOf(Heightmap.Biome.Mistlands));
+		}
+
+		/// <summary>
 		/// The most vikings an outpost hires, and the share of its dvergr it hires at most
 		/// </summary>
 		internal const int OutpostMax = 4;

@@ -490,6 +490,39 @@ namespace VikingVillages
 		};
 
 		/// <summary>
+		/// What a dvergr viking hired in the Ashlands says back to the emotes whose words above speak of the Mistlands, in
+		/// their place (see DvergrLines)
+		/// </summary>
+		internal static readonly Dictionary<string, Lines> AshlandsDvergr = new Dictionary<string, Lines>
+		{
+			{ "point", new Lines { Known = new[] { "Where? With all this smoke I can't see a thing.", "Hm? I don't see it, {0}." } } },
+			{ "laugh", new Lines { Known = new[] { "Laugh it up. The Dvergr don't.", "Ha! Something funny in the ash?" } } },
+			{ "roar", new Lines { Known = new[] { "Shh! You'll bring the Charred down on us.", "Easy, {0}! The Dvergr hate noise." } } },
+			{ "flex", new Lines { Known = new[] { "Very nice. The Dvergr aren't impressed by muscles.", "Ha! Save it for the Charred, {0}." } } },
+			{ "cry", new Lines { Known = new[] { "Is it the ash? It gets in everyone's eyes.", "Chin up, {0}. It's only smoke." }, Stranger = new[] { "Is it the ash? It gets in everyone's eyes." } } },
+			{ "despair", new Lines { Known = new[] { "Is it the ash? It gets in everyone's eyes.", "Chin up, {0}. It's only smoke." }, Stranger = new[] { "Is it the ash? It gets in everyone's eyes." } } },
+			{ "dance", new Lines { Known = new[] { "Is that a dance where you come from?", "Dancing? Out here, on the hot ash?", "I'll stay right here, thanks." } } },
+			{ "vibe", new Lines { Known = new[] { "Is that a dance where you come from?", "Dancing? Out here, on the hot ash?" } } }
+		};
+
+		/// <summary>
+		/// Finds what a dvergr viking says back to an emote - the Ashlands' words for one hired there, where it has its
+		/// own, and the dvergr vikings' words otherwise
+		/// </summary>
+		/// <param name="emote">The emote's name</param>
+		/// <param name="ashlands">Whether the dvergr hired it in the Ashlands</param>
+		/// <param name="lines">Set to its words, or null</param>
+		/// <returns>True when it has words for the emote</returns>
+		internal static bool DvergrLines(string emote, bool ashlands, out Lines lines)
+		{
+			if (ashlands && AshlandsDvergr.TryGetValue(emote, out lines))
+			{
+				return(true);
+			}
+			return(Dvergr.TryGetValue(emote, out lines));
+		}
+
+		/// <summary>
 		/// The emotes a viking answers by doing the same back, besides saying its line
 		/// </summary>
 		internal static readonly HashSet<string> Mirrored = new HashSet<string> { "wave", "thumbsup", "laugh", "shrug", "cheer", "flex", "bow" };

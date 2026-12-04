@@ -23,12 +23,32 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void TheyShoutAboutHerOrHerRider()
 		{
-			Assert.Contains(ValkyrieSightSpeech.Shout(false, false, "", 0.5f), ValkyrieSightSpeech.Lines);
-			Assert.Contains(ValkyrieSightSpeech.Shout(false, true, "", 0.5f), ValkyrieSightSpeech.StrangerLines);
-			Assert.Contains("Astrid", ValkyrieSightSpeech.Shout(false, true, "Astrid", 0.5f));
-			Assert.Contains(ValkyrieSightSpeech.Shout(true, false, "", 0.99f), ValkyrieSightSpeech.DvergrLines);
-			Assert.Contains(ValkyrieSightSpeech.Shout(true, true, "", 0f), ValkyrieSightSpeech.DvergrStrangerLines);
-			Assert.Contains("Astrid", ValkyrieSightSpeech.Shout(true, true, "Astrid", 1f));
+			Assert.Contains(ValkyrieSightSpeech.Shout(false, false, false, "", 0.5f), ValkyrieSightSpeech.Lines);
+			Assert.Contains(ValkyrieSightSpeech.Shout(false, false, true, "", 0.5f), ValkyrieSightSpeech.StrangerLines);
+			Assert.Contains("Astrid", ValkyrieSightSpeech.Shout(false, false, true, "Astrid", 0.5f));
+			Assert.Contains(ValkyrieSightSpeech.Shout(true, false, false, "", 0f), ValkyrieSightSpeech.DvergrLines);
+			Assert.Contains(ValkyrieSightSpeech.Shout(true, false, false, "", 0.99f), ValkyrieSightSpeech.MistDvergrLines);
+			Assert.Contains(ValkyrieSightSpeech.Shout(true, true, false, "", 0.99f), ValkyrieSightSpeech.AshDvergrLines);
+			Assert.Contains(ValkyrieSightSpeech.Shout(true, false, true, "", 0f), ValkyrieSightSpeech.DvergrStrangerLines);
+			Assert.Contains(ValkyrieSightSpeech.Shout(true, true, true, "", 0.99f), ValkyrieSightSpeech.AshDvergrStrangerLines);
+			Assert.Contains("Astrid", ValkyrieSightSpeech.Shout(true, false, true, "Astrid", 1f));
+		}
+
+		/// <summary>
+		/// Checks that a dvergr viking hired in the Ashlands never shouts about the Mistlands' mist or fog
+		/// </summary>
+		[Fact]
+		public void AshlandsDvergrSayNothingOfTheMist()
+		{
+			for (float roll = 0f; roll <= 1f; roll += 0.05f)
+			{
+				foreach (bool ridden in new[] { false, true })
+				{
+					string line = ValkyrieSightSpeech.Shout(true, true, ridden, "", roll).ToLowerInvariant();
+					Assert.DoesNotContain("mist", line);
+					Assert.DoesNotContain("fog", line);
+				}
+			}
 		}
 
 		[Fact]
@@ -56,8 +76,9 @@ namespace VikingVillages.Tests
 		{
 			for (float roll = 0f; roll <= 1f; roll += 0.05f)
 			{
-				Assert.Contains("Astrid", ValkyrieSightSpeech.Shout(false, true, "Astrid", roll));
-				Assert.Contains("Astrid", ValkyrieSightSpeech.Shout(true, true, "Astrid", roll));
+				Assert.Contains("Astrid", ValkyrieSightSpeech.Shout(false, false, true, "Astrid", roll));
+				Assert.Contains("Astrid", ValkyrieSightSpeech.Shout(true, false, true, "Astrid", roll));
+				Assert.Contains("Astrid", ValkyrieSightSpeech.Shout(true, true, true, "Astrid", roll));
 			}
 		}
 	}

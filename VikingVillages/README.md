@@ -100,13 +100,13 @@ Each day, each of a nearby village's biome events that isn't on cooldown gets it
 
 - **Traveling Vikings** - now and then a Viking from a far harder biome stops for the night at a village of the Meadows through the Plains. They gather at the fire, talk of their travels at sea and the villages they've been to, sit up by the fire all night and help defend the village, then trade some of their food for the village's and set off in the morning (see [EVENTS.md](EVENTS.md)).
 - **Wandering Merchants** - now and then a merchant comes to a village in the morning with a guard who pulls their cart of wares. The merchant trades from beside the village fire - buying and selling what the village's biome has to offer, buying what easier biomes' merchants sell and the protection and battle idols up to the village's biome, and selling maps to places you haven't found yet (see [EVENTS.md](EVENTS.md#wandering-merchant) and [TRADER.md](TRADER.md)).
-- **Dvergr Envoys** - now and then the Dvergr send an envoy to a Mistlands village for the day, with one or two Dvergr Vikings who once lived there, are old friends of the village or are glad to be among Vikings again. They talk with the villagers, pet the animals, and leave a gift before heading back into the mist (see [EVENTS.md](EVENTS.md#dvergr-envoy)).
+- **Dvergr Envoys** - now and then the Dvergr send an envoy to a Mistlands or Ashlands village for the day, with one or two Dvergr Vikings who once lived there, are old friends of the village or are glad to be among Vikings again. They talk with the villagers, pet the animals, and leave a gift before heading home (see [EVENTS.md](EVENTS.md#dvergr-envoy)).
 
 ## Other Mechanics
 
 - **Emotes** - added yawn and stretch emotes (see [Emotes](LOGIC.md#emotes)).
 - **News** - word of what you do gets around - the bosses you kill, your deaths, your firsts and achievements - and the Vikings of every village pass it on, while the villages hear about each other too (see [News](LOGIC.md#news) and [DIALOG.md](DIALOG.md)).
-- **Dvergr Vikings** - some Vikings have taken work with the Dvergr in the Mistlands, keeping to their outposts and patrols (see [Dvergr Vikings](LOGIC.md#dvergr-vikings)).
+- **Dvergr Vikings** - some Vikings have taken work with the Dvergr in the Mistlands and the Ashlands, keeping to their outposts and patrols (see [Dvergr Vikings](LOGIC.md#dvergr-vikings)).
 - **Vikings With No Village** - a Viking with no village sets out for another village, on foot, through portals and across the sea in boats they build (see [Vikings With No Village](LOGIC.md#vikings-with-no-village)).
 - **Valkyries** - this mod comes with Flight of the Valkyrie ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/FlightOfTheValkyrie/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5080)) installed. Travelers from the Mistlands sometimes fly in on one, who roosts on the village's roofs (see [With Flight of the Valkyrie](LOGIC.md#with-flight-of-the-valkyrie)). Flight of the Valkyrie is also its own mod, for anyone who wants the Valkyries without the villages.
 

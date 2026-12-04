@@ -18,7 +18,7 @@ namespace VikingVillages.Tests
 		/// <summary>
 		/// The tokens the envoy's lines can hold - those filled in as a line is picked, and "{name}" in talks
 		/// </summary>
-		private static readonly HashSet<string> KnownTokens = new HashSet<string> { "{village}", "{player}", "{other}", "{envoy}", "{name}" };
+		private static readonly HashSet<string> KnownTokens = new HashSet<string> { "{village}", "{player}", "{other}", "{envoy}", "{name}", "{mistlands}", "{ashlands}" };
 
 		/// <summary>
 		/// Checks that one or two Dvergr vikings come, each as likely
@@ -33,13 +33,29 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that the envoy is its Dvergr vikings, a mage and two rogues
+		/// Checks that an envoy from the Mistlands is its Dvergr vikings, a mage and two rogues, and one from the Ashlands,
+		/// which have no mage, its Dvergr vikings and three rogues
 		/// </summary>
 		[Fact]
-		public void TheEnvoyIsVikingsAMageAndTwoRogues()
+		public void TheEnvoyIsVikingsAMageAndRogues()
 		{
-			Assert.Equal(new List<int> { Envoy.VikingRole, Envoy.VikingRole, Envoy.MageRole, Envoy.RogueRole, Envoy.RogueRole }, Envoy.Roles(2));
-			Assert.Equal(new List<int> { Envoy.VikingRole, Envoy.MageRole, Envoy.RogueRole, Envoy.RogueRole }, Envoy.Roles(1));
+			Assert.Equal(new List<int> { Envoy.VikingRole, Envoy.VikingRole, Envoy.MageRole, Envoy.RogueRole, Envoy.RogueRole }, Envoy.Roles(2, false));
+			Assert.Equal(new List<int> { Envoy.VikingRole, Envoy.MageRole, Envoy.RogueRole, Envoy.RogueRole }, Envoy.Roles(1, false));
+			Assert.Equal(new List<int> { Envoy.VikingRole, Envoy.VikingRole, Envoy.RogueRole, Envoy.RogueRole, Envoy.RogueRole }, Envoy.Roles(2, true));
+			Assert.Equal(new List<int> { Envoy.VikingRole, Envoy.RogueRole, Envoy.RogueRole, Envoy.RogueRole }, Envoy.Roles(1, true));
+		}
+
+		/// <summary>
+		/// Checks that an Ashlands village has an envoy from the Ashlands, and any other village one from the Mistlands
+		/// </summary>
+		[Fact]
+		public void AnAshlandsVillageHasAnEnvoyFromTheAshlands()
+		{
+			int mistlands = Kriona.Vikings.VikingGear.IndexOf(Heightmap.Biome.Mistlands);
+			int ashlands = Kriona.Vikings.VikingGear.IndexOf(Heightmap.Biome.AshLands);
+			Assert.Equal(ashlands, Envoy.HomeIndex(ashlands));
+			Assert.Equal(mistlands, Envoy.HomeIndex(mistlands));
+			Assert.Equal(mistlands, Envoy.HomeIndex(0));
 		}
 
 		/// <summary>
@@ -111,17 +127,22 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that every gift is some of an item
+		/// Checks that every gift of both biomes is some of an item, and that each biome's envoy leaves its own
 		/// </summary>
 		[Fact]
 		public void EveryGiftIsSomeOfAnItem()
 		{
-			Assert.NotEmpty(Envoy.Gifts);
-			foreach (Envoy.Gift gift in Envoy.Gifts)
+			Assert.Same(Envoy.Gifts, Envoy.GiftsFrom(false));
+			Assert.Same(Envoy.AshlandsGifts, Envoy.GiftsFrom(true));
+			foreach (Envoy.Gift[] gifts in new[] { Envoy.Gifts, Envoy.AshlandsGifts })
 			{
-				Assert.False(string.IsNullOrEmpty(gift.Prefab));
-				Assert.True(gift.Min > 0);
-				Assert.True(gift.Max >= gift.Min);
+				Assert.NotEmpty(gifts);
+				foreach (Envoy.Gift gift in gifts)
+				{
+					Assert.False(string.IsNullOrEmpty(gift.Prefab));
+					Assert.True(gift.Min > 0);
+					Assert.True(gift.Max >= gift.Min);
+				}
 			}
 		}
 
@@ -229,10 +250,82 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void LinesFitAndFillIn()
 		{
-			Dictionary<string, string> values = EnvoySpeech.Values("Kari", "Ashby", "", "{village}");
+			Dictionary<string, string> values = EnvoySpeech.Values("Kari", "Ashby", "", "{village}", false);
 			Assert.True(EnvoySpeech.Fits("Hail, {player}! Welcome to {village}.", values));
 			Assert.False(EnvoySpeech.Fits("How is {other} doing?", values));
 			Assert.Equal("{village} came, Kari - {name}", EnvoySpeech.Fill("{envoy} came, {player} - {name}", values));
+		}
+
+		/// <summary>
+		/// Checks that a line marked for one biome is only said by or about an envoy from it, without its mark
+		/// </summary>
+		[Fact]
+		public void MarkedLinesFitOnlyTheirBiome()
+		{
+			Dictionary<string, string> mistlands = EnvoySpeech.Values("Kari", "Ashby", "", "", false);
+			Dictionary<string, string> ashlands = EnvoySpeech.Values("Kari", "Ashby", "", "", true);
+			Assert.True(EnvoySpeech.Fits("{mistlands}Back to the mist.", mistlands));
+			Assert.False(EnvoySpeech.Fits("{mistlands}Back to the mist.", ashlands));
+			Assert.True(EnvoySpeech.Fits("{ashlands}Back to the tower, {player}.", ashlands));
+			Assert.False(EnvoySpeech.Fits("{ashlands}Back to the tower, {player}.", mistlands));
+			Assert.True(EnvoySpeech.Fits("Hm. Good fire.", ashlands));
+			Assert.Equal("Back to the tower, Kari.", EnvoySpeech.Fill("{ashlands}Back to the tower, {player}.", ashlands));
+		}
+
+		/// <summary>
+		/// Checks that every list of an envoy's lines and talks has some for each biome, that no line an Ashlands envoy
+		/// says or hears speaks of the mist, and that a mark only starts a line or a talk
+		/// </summary>
+		[Fact]
+		public void EachBiomeHasItsLines()
+		{
+			List<string[][]> talks = new List<string[][]> { EnvoySpeech.DvergrTalks, EnvoySpeech.VillagerDvergrTalks, EnvoySpeech.VikingGiftTalks, EnvoySpeech.DvergrGiftTalks, EnvoySpeech.VisitingTalks, EnvoySpeech.VisitedTalks };
+			talks.AddRange(EnvoySpeech.VikingTalks);
+			talks.AddRange(EnvoySpeech.VillagerVikingTalks);
+			List<string[]> lists = new List<string[]> { EnvoySpeech.Greetings, EnvoySpeech.VikingFarewells, EnvoySpeech.DvergrFarewells, EnvoySpeech.LostLines, EnvoySpeech.VisitingAnswers, EnvoySpeech.VisitedAnswers };
+			lists.AddRange(EnvoySpeech.FirstGreetings);
+			lists.AddRange(EnvoySpeech.Answers);
+			foreach (bool ashlands in new[] { false, true })
+			{
+				Dictionary<string, string> values = EnvoySpeech.Values("Kari", "Ashby", "Eir", "Hrafn", ashlands);
+				foreach (string[][] list in talks)
+				{
+					Assert.Contains(list, (string[] talk) => System.Array.TrueForAll(talk, (string line) => EnvoySpeech.Fits(line, values)));
+				}
+				foreach (string[] list in lists)
+				{
+					Assert.Contains(list, (string line) => EnvoySpeech.Fits(line, values));
+				}
+				if (!ashlands)
+				{
+					continue;
+				}
+				foreach (string[][] list in talks)
+				{
+					foreach (string[] talk in list)
+					{
+						if (System.Array.TrueForAll(talk, (string line) => EnvoySpeech.Fits(line, values)))
+						{
+							Assert.All(talk, (string line) => Assert.DoesNotContain("mist", line.ToLowerInvariant()));
+						}
+					}
+				}
+				foreach (string[] list in lists)
+				{
+					foreach (string line in list)
+					{
+						if (EnvoySpeech.Fits(line, values))
+						{
+							Assert.DoesNotContain("mist", line.ToLowerInvariant());
+						}
+					}
+				}
+			}
+			foreach (string line in EveryLine())
+			{
+				string unmarked = line.Replace("{mistlands}", "").Replace("{ashlands}", "");
+				Assert.True(unmarked == line || line.StartsWith("{mistlands}") || line.StartsWith("{ashlands}"), "A mark in the middle of: " + line);
+			}
 		}
 
 		/// <summary>
