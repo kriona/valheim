@@ -693,7 +693,8 @@ namespace VikingVillages
 			/// then stepping straight onto the spot, within TrainFront, for up to TrainCloseIn seconds, and starting from
 			/// wherever it got to then. Sparring hand to hand from short of the spot, it walks back only once it's knocked
 			/// TrainKnockSlack farther from the dummy than that, so it doesn't keep stepping and stopping at the edge of
-			/// its reach
+			/// its reach. Once walking has got it near, its stuck and pacing checks start over, so each walk back after
+			/// it's knocked away is judged on its own
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <param name="front">The spot</param>
@@ -704,6 +705,7 @@ namespace VikingVillages
 				float off = Utils.DistanceXZ(front, life.transform.position);
 				if (off <= TrainFront)
 				{
+					life.ResetStuck();
 					closingSince = -1f;
 					holdReach = TrainReach;
 					return(true);
@@ -717,6 +719,9 @@ namespace VikingVillages
 					life.Go(dt, front, TrainFront, false);
 					return(false);
 				}
+				// Walking has got it as near as walking gets, which Go never sees, as it isn't called this near the spot -
+				// so each walk back to the dummy is a walk of its own for the stuck and pacing checks (see WalkProgress)
+				life.ResetStuck();
 				if (closingSince < 0f)
 				{
 					closingSince = Time.time;
