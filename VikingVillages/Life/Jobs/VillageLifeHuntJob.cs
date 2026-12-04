@@ -743,10 +743,11 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Closes in on the bird to within BirdRange, then stands with its bow drawn and looses an arrow at it every
-			/// BirdShotInterval seconds while it's landed - never while it's in the air, when it waits for it to land again,
-			/// following it, for up to BirdLandWait seconds - giving up after BirdShotsMax, when it flies too far out or
-			/// doesn't land again in time, and once it's down, gathers its feathers where it fell
+			/// Closes in on the bird to within BirdRange while it's landed, then stands with its bow drawn and looses an
+			/// arrow at it every BirdShotInterval seconds - never while it's in the air, when it stands where it is with its
+			/// bow drawn and waits for it to land again, for up to BirdLandWait seconds - letting it go after BirdShotsMax,
+			/// when it flies too far out or doesn't land again in time (see NextBirdStep), and once it's down, gathers its
+			/// feathers where it fell
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>False, so the hunt goes on</returns>
@@ -769,11 +770,6 @@ namespace VikingVillages
 				}
 				Vector3 position = bird.transform.position;
 				birdLast = position;
-				if (shots >= BirdShotsMax || life.village.DistanceOutside(position) > HuntReach + HuntChase || life.TooHardToHunt(position))
-				{
-					LetGoBird();
-					return(false);
-				}
 				bool landed = Landed(bird);
 				if (landed)
 				{
@@ -783,12 +779,15 @@ namespace VikingVillages
 				{
 					birdFlyingSince = Time.time;
 				}
-				else if (Time.time - birdFlyingSince > BirdLandWait)
+				float flyingFor = ((birdFlyingSince < 0f) ? 0f : Time.time - birdFlyingSince);
+				bool tooFar = (life.village.DistanceOutside(position) > HuntReach + HuntChase);
+				BirdStep step = NextBirdStep(landed, Utils.DistanceXZ(position, life.transform.position), shots, flyingFor, tooFar, life.TooHardToHunt(position), out string why);
+				if (step == BirdStep.LetGo)
 				{
-					LetGoBird();
+					LetGoBird(false, why);
 					return(false);
 				}
-				if (Utils.DistanceXZ(position, life.transform.position) > BirdRange)
+				if (step == BirdStep.Walk)
 				{
 					life.aimingBow = false;
 					Vector3 under = position;
@@ -797,7 +796,7 @@ namespace VikingVillages
 					if (life.moveFailed)
 					{
 						life.moveFailed = false;
-						LetGoBird();
+						LetGoBird(true, "couldn't get within " + BirdRange.ToString("F0") + "m of it");
 					}
 					return(false);
 				}
@@ -806,7 +805,7 @@ namespace VikingVillages
 				life.ai.StopMoving();
 				Vector3 aim = (landed ? life.BirdAim(position, Vector3.zero) : position);
 				life.ai.LookAt(aim);
-				if (landed && Time.time >= nextShot && life.ReadyToShoot(aim) && life.humanoid.StartAttack(null, false))
+				if (step == BirdStep.Shoot && Time.time >= nextShot && life.ReadyToShoot(aim) && life.humanoid.StartAttack(null, false))
 				{
 					shots++;
 					nextShot = Time.time + BirdShotInterval;
@@ -815,13 +814,29 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Gives up on a bird it couldn't hit or get to, leaving it alone for a while
+			/// Lets go of a bird, leaving it alone for a while - noted as out of reach, for the viking and its village (see
+			/// Avoid), only when it couldn't walk to within BirdRange of it while it was landed, since a bird that flew off or
+			/// that it missed says nothing about whether it can be reached (see LeaveAlone)
 			/// </summary>
-			private void LetGoBird()
+			/// <param name="unreachable">True when the viking couldn't get to it</param>
+			/// <param name="why">Why it lets it go, for the test log</param>
+			private void LetGoBird(bool unreachable, string why)
 			{
-				if (bird != null && bird.m_nview != null)
+				if (bird != null && bird.m_nview != null && bird.m_nview.IsValid())
 				{
-					life.Avoid(bird.m_nview);
+					TestLog.Count("Birds let go, by why", why);
+					if (TestLog.On || Player.m_debugMode)
+					{
+						Plugin.Log.LogInfo("Bird: " + TestLog.Name(life.humanoid, "F0") + " (" + life.LogJobName() + ") lets go of " + Utils.GetPrefabName(bird.gameObject) + " at " + bird.transform.position.ToString("F1") + ", " + (Landed(bird) ? "landed" : "in the air") + " - " + why);
+					}
+					if (unreachable)
+					{
+						life.Avoid(bird.m_nview);
+					}
+					else
+					{
+						life.LeaveAlone(bird.m_nview);
+					}
 				}
 				ReleaseBird();
 			}

@@ -71,18 +71,7 @@ namespace VikingVillages
 			{
 				return;
 			}
-			List<ZDOID> expired = new List<ZDOID>();
-			foreach (KeyValuePair<ZDOID, float> entry in list)
-			{
-				if (Time.time >= entry.Value)
-				{
-					expired.Add(entry.Key);
-				}
-			}
-			foreach (ZDOID id in expired)
-			{
-				list.Remove(id);
-			}
+			DropExpired(list);
 			ZDOID thing = view.GetZDO().m_uid;
 			list[thing] = Time.time + seconds;
 			string name = Utils.GetPrefabName(view.gameObject);
@@ -167,6 +156,42 @@ namespace VikingVillages
 			if (TestLog.On || Player.m_debugMode)
 			{
 				Plugin.Log.LogInfo("Given up: the vikings leave " + name + " at " + view.transform.position.ToString("F1") + " alone for " + (shared / 60f).ToString("F0") + " minutes, after " + VillageGiveUps.Tries + " tries by " + VillageGiveUps.Vikings + " or more of them failed to reach it - the last by " + LogName() + " (" + LogJobName() + ")");
+			}
+		}
+
+		/// <summary>
+		/// Leaves something alone for a while for a reason other than not getting to it - a bird that flew off or that it
+		/// kept missing, say - without noting a failed try for the viking or its village the way Avoid does
+		/// </summary>
+		/// <param name="view">The thing</param>
+		/// <param name="seconds">How long it's left alone</param>
+		private void LeaveAlone(ZNetView view, float seconds = AvoidTime)
+		{
+			if (view == null || !view.IsValid())
+			{
+				return;
+			}
+			DropExpired(avoided);
+			avoided[view.GetZDO().m_uid] = Time.time + seconds;
+		}
+
+		/// <summary>
+		/// Takes out of a list of the things the viking leaves alone those whose time is up
+		/// </summary>
+		/// <param name="list">The list, by ZDO, with until when each is left alone</param>
+		private static void DropExpired(Dictionary<ZDOID, float> list)
+		{
+			List<ZDOID> expired = new List<ZDOID>();
+			foreach (KeyValuePair<ZDOID, float> entry in list)
+			{
+				if (Time.time >= entry.Value)
+				{
+					expired.Add(entry.Key);
+				}
+			}
+			foreach (ZDOID id in expired)
+			{
+				list.Remove(id);
 			}
 		}
 

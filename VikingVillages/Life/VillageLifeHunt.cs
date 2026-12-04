@@ -334,6 +334,63 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// What an archer does next about the bird it's after - shoots at it, walks toward it, waits where it stands for
+		/// it to land, or lets it go (see NextBirdStep)
+		/// </summary>
+		internal enum BirdStep
+		{
+			Shoot,
+			Walk,
+			Wait,
+			LetGo
+		}
+
+		/// <summary>
+		/// Works out what an archer does next about the bird it's after - it lets it go after BirdShotsMax arrows, once
+		/// it's flown more than HuntChase past HuntReach out or onto ground harder than the archer's biome, or once it's
+		/// been in the air for BirdLandWait seconds. While it's in the air the archer waits where it stands, since a bird
+		/// flies faster than it runs and lands anywhere around where it took off, and once it's landed the archer walks
+		/// to within BirdRange of it and shoots
+		/// </summary>
+		/// <param name="landed">Whether the bird has landed</param>
+		/// <param name="distance">How far the bird is from the archer, seen from above, in meters</param>
+		/// <param name="shotsLoosed">How many arrows the archer has loosed at it</param>
+		/// <param name="flyingFor">How long the bird has been in the air, in seconds, or 0 while it's landed</param>
+		/// <param name="tooFar">Whether the bird is more than HuntChase past HuntReach out of the village</param>
+		/// <param name="harderGround">Whether the bird is over ground harder than the archer's biome</param>
+		/// <param name="why">Why the archer lets it go, for the test log, or null when it doesn't</param>
+		/// <returns>What the archer does</returns>
+		internal static BirdStep NextBirdStep(bool landed, float distance, int shotsLoosed, float flyingFor, bool tooFar, bool harderGround, out string why)
+		{
+			why = null;
+			if (shotsLoosed >= BirdShotsMax)
+			{
+				why = "missed it with " + BirdShotsMax + " arrows";
+			}
+			else if (tooFar)
+			{
+				why = "it flew too far out";
+			}
+			else if (harderGround)
+			{
+				why = "it flew over harder ground";
+			}
+			else if (!landed && flyingFor > BirdLandWait)
+			{
+				why = "it didn't land again within " + BirdLandWait.ToString("F0") + "s";
+			}
+			if (why != null)
+			{
+				return(BirdStep.LetGo);
+			}
+			if (!landed)
+			{
+				return(BirdStep.Wait);
+			}
+			return((distance > BirdRange) ? BirdStep.Walk : BirdStep.Shoot);
+		}
+
+		/// <summary>
 		/// Works out where an archer aims to hit a bird - ahead of it by as far as it flies while the arrow is on its
 		/// way, and above it by as far as the arrow drops on the way there
 		/// </summary>
