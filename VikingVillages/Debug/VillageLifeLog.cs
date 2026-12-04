@@ -73,7 +73,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// What the viking was last written as - out of the village, under the ground, swimming, badly hurt, hungry with
-		/// no food - and since when, and the farthest it has been out of the village this time
+		/// no food - and since when, the farthest it has been out of the village this time, and its health at the last
+		/// check, or float.MaxValue before the first
 		/// </summary>
 		private bool logOutside;
 		private float logOutsideSince;
@@ -82,6 +83,7 @@ namespace VikingVillages
 		private bool logSwimming;
 		private float logSwimmingSince;
 		private bool logLow;
+		private float logHealth = float.MaxValue;
 		private bool logHungry;
 		private float logHungrySince;
 		private float logFoodCheckAt;
@@ -223,6 +225,7 @@ namespace VikingVillages
 			logUnder = false;
 			logSwimming = false;
 			logLow = false;
+			logHealth = float.MaxValue;
 			logHungry = false;
 			logFoodCheckAt = 0f;
 			logBroken = new HashSet<ItemDrop.ItemData>();
@@ -629,6 +632,20 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the viking has just become badly hurt - its health is below LogLowShare of its max and fell
+		/// since the last check. Eating raises its max health at once while its health only heals over time, so a viking
+		/// low only against a max that just rose isn't hurt
+		/// </summary>
+		/// <param name="health">Its health now</param>
+		/// <param name="before">Its health at the last check, or float.MaxValue before the first</param>
+		/// <param name="max">Its max health now</param>
+		/// <returns>True when it is</returns>
+		internal static bool BadlyHurtNow(float health, float before, float max)
+		{
+			return(max > 0f && health < max * LogLowShare && health < before);
+		}
+
+		/// <summary>
 		/// Checks the viking for what the test log writes as it starts and ends - leaving the village, being under the
 		/// ground, swimming, being badly hurt, its gear left worn, its equipped gear breaking, and having eaten nothing
 		/// with no food in the chests - on the client that runs its life
@@ -706,14 +723,18 @@ namespace VikingVillages
 				}
 			}
 			float max = humanoid.GetMaxHealth();
-			float share = ((max > 0f) ? humanoid.GetHealth() / max : 1f);
-			string health = humanoid.GetHealth().ToString("F0") + "/" + max.ToString("F0");
-			if (!logLow && share < LogLowShare)
+			float now = humanoid.GetHealth();
+			float before = logHealth;
+			logHealth = now;
+			float share = ((max > 0f) ? now / max : 1f);
+			string health = now.ToString("F0") + "/" + max.ToString("F0");
+			if (!logLow && BadlyHurtNow(now, before, max))
 			{
 				logLow = true;
 				TestLog.Count("Troubles", "badly hurt");
 				HitData hit = humanoid.m_lastHit;
-				Plugin.Log.LogWarning("Hurt: " + LogName() + " is down to " + health + " health, " + ((hit != null) ? "last hit by " + TestLog.Source(hit) : "no hit noted") + " - " + LogDoing());
+				string ago = ((logHits.Count > 0) ? ", " + (Time.time - logHits[logHits.Count - 1].Key).ToString("F0") + "s ago" : "");
+				Plugin.Log.LogWarning("Hurt: " + LogName() + " is down to " + health + " health, " + ((hit != null) ? "last hit by " + TestLog.Source(hit) + ago : "no hit noted") + " - " + LogDoing());
 			}
 			else if (logLow && share >= LogRecoveredShare)
 			{
