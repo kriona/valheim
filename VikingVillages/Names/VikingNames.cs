@@ -126,7 +126,7 @@ namespace VikingVillages
 			"Jofrid", "Kata", "Katla", "Kolbrun", "Kolfinna", "Oddbjorg", "Oddny", "Ormhild", "Osk", "Ragnfrid", "Ragnheid",
 			"Rannveig", "Saeunn", "Snaefrid", "Solbjorg", "Solrun", "Solvor", "Steinunn", "Steinvor", "Svala", "Svava",
 			"Thjodhild", "Thorbjorg", "Thorgerd", "Thorhild", "Thorkatla", "Thorlaug", "Ulfrun", "Valborg", "Valgerd",
-			"Vilborg", "Yngvild", "Elsa", "Anna", "Iduna"
+			"Vilborg", "Yngvild", "Elsa", "Anna", "Iduna", "Honeymaren"
 		};
 
 		/// <summary>
