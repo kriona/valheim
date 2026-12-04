@@ -1,0 +1,143 @@
+using System.Collections.Generic;
+using UnityEngine;
+using Xunit;
+
+namespace VikingVillages.Tests
+{
+	/// <summary>
+	/// Tests the rules behind the kri_vv_levelground command - reading its words, the square, the wood floors that
+	/// cover it and how far the ground at a spot moves
+	/// </summary>
+	public class LevelGroundRulesTests
+	{
+		/// <summary>
+		/// Checks that the meters, floor and confirm are read in any order and any case
+		/// </summary>
+		[Fact]
+		public void ReadsTheWordsInAnyOrder()
+		{
+			Assert.True(LevelGroundRules.TryParse(new List<string> { "Floor", "12", "CONFIRM" }, out LevelGroundRules.Request request, out string error));
+			Assert.Equal("", error);
+			Assert.Equal(12, request.Reach);
+			Assert.True(request.HasReach);
+			Assert.True(request.Floor);
+			Assert.True(request.Confirm);
+		}
+
+		/// <summary>
+		/// Checks that confirm on its own asks for nothing else
+		/// </summary>
+		[Fact]
+		public void ReadsConfirmAlone()
+		{
+			Assert.True(LevelGroundRules.TryParse(new List<string> { "confirm" }, out LevelGroundRules.Request request, out _));
+			Assert.False(request.HasReach);
+			Assert.False(request.Floor);
+			Assert.True(request.Confirm);
+		}
+
+		/// <summary>
+		/// Checks that meters out of range, fractions and other words are turned down
+		/// </summary>
+		/// <param name="word">The word given</param>
+		[Theory]
+		[InlineData("0")]
+		[InlineData("-3")]
+		[InlineData("65")]
+		[InlineData("2.5")]
+		[InlineData("floors")]
+		public void TurnsDownOtherWords(string word)
+		{
+			Assert.False(LevelGroundRules.TryParse(new List<string> { word }, out _, out string error));
+			Assert.NotEqual("", error);
+		}
+
+		/// <summary>
+		/// Checks that the square's middle is put on the nearest whole meter, keeping the height
+		/// </summary>
+		[Fact]
+		public void SnapsTheMiddleToAWholeMeter()
+		{
+			Vector3 center = LevelGroundRules.SnapCenter(new Vector3(10.4f, 33.3f, -7.6f));
+			Assert.Equal(10f, center.x);
+			Assert.Equal(33.3f, center.y);
+			Assert.Equal(-8f, center.z);
+		}
+
+		/// <summary>
+		/// Checks that the square takes in its edges and nothing past them, at any height
+		/// </summary>
+		/// <param name="x">The spot, east of the middle</param>
+		/// <param name="z">The spot, north of the middle</param>
+		/// <param name="expected">Whether it's in the square</param>
+		[Theory]
+		[InlineData(0f, 0f, true)]
+		[InlineData(5f, -5f, true)]
+		[InlineData(-5f, 4.2f, true)]
+		[InlineData(5.5f, 0f, false)]
+		[InlineData(0f, -6f, false)]
+		public void SquareTakesInItsEdges(float x, float z, bool expected)
+		{
+			Vector3 center = new Vector3(100f, 20f, 200f);
+			Assert.Equal(expected, LevelGroundRules.InSquare(center, 5, center + new Vector3(x, 40f, z)));
+		}
+
+		/// <summary>
+		/// Checks that the wood floors cover the square edge to edge, reach of them along each side, each 2 meters from
+		/// the next and none past the edge
+		/// </summary>
+		[Fact]
+		public void FloorsCoverTheSquare()
+		{
+			Vector3 center = new Vector3(10f, 30f, -4f);
+			List<Vector3> spots = LevelGroundRules.FloorSpots(center, 3);
+			Assert.Equal(9, spots.Count);
+			Assert.Contains(new Vector3(8f, 30f, -6f), spots);
+			Assert.Contains(new Vector3(10f, 30f, -4f), spots);
+			Assert.Contains(new Vector3(12f, 30f, -2f), spots);
+			foreach (Vector3 spot in spots)
+			{
+				Assert.True(Mathf.Abs(spot.x - center.x) + LevelGroundRules.FloorHalf <= 3f);
+				Assert.True(Mathf.Abs(spot.z - center.z) + LevelGroundRules.FloorHalf <= 3f);
+			}
+		}
+
+		/// <summary>
+		/// Checks that an even reach puts a floor's edge, not its middle, on the square's middle
+		/// </summary>
+		[Fact]
+		public void FloorsMeetAtTheMiddleForAnEvenReach()
+		{
+			List<Vector3> spots = LevelGroundRules.FloorSpots(Vector3.zero, 2);
+			Assert.Equal(4, spots.Count);
+			Assert.Contains(new Vector3(-1f, 0f, -1f), spots);
+			Assert.Contains(new Vector3(1f, 0f, 1f), spots);
+		}
+
+		/// <summary>
+		/// Checks that a spot's level change takes it to the height asked for, folding in its smoothing
+		/// </summary>
+		[Fact]
+		public void LevelsToTheHeight()
+		{
+			// At 12 with 1 raised and 0.5 smoothed, it stands on ground the world made at 10.5
+			float delta = LevelGroundRules.LevelDelta(1f, 0.5f, 12f, 9f, out bool reached);
+			Assert.True(reached);
+			Assert.Equal(-1.5f, delta, 3);
+		}
+
+		/// <summary>
+		/// Checks that a spot can't be moved more than 8 meters from the ground the world made, and says so
+		/// </summary>
+		[Fact]
+		public void StopsEightMetersFromTheWorldsGround()
+		{
+			float dug = LevelGroundRules.LevelDelta(-2f, 0f, 20f, 5f, out bool dugAll);
+			Assert.False(dugAll);
+			Assert.Equal(-8f, dug, 3);
+			float raised = LevelGroundRules.LevelDelta(0f, 0f, 0f, 9f, out bool raisedAll);
+			Assert.False(raisedAll);
+			Assert.Equal(8f, raised, 3);
+		}
+	}
+}

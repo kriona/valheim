@@ -1,0 +1,370 @@
+using System.Collections.Generic;
+using Splatform;
+using UnityEngine;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// The kri_vv_levelground console command, for clearing a building site while testing - leveling the ground in a
+	/// square around the player to the height of the ground under them, taking away the trees, logs, stumps, rocks,
+	/// bushes and pickables standing in it, and with FloorWord covering it with wood floors (see LevelGroundRules)
+	/// </summary>
+	/// <remarks>
+	/// It changes the world the way a player's game does, so it works on a dedicated server: each zone's ground is
+	/// changed through its own terrain compiler, which this client takes over so it can save the change for everyone,
+	/// the way village generation does (see VillagePaths.Reshape), and what it takes away and builds goes through the
+	/// objects' own network views, as when a player destroys or places something
+	/// </remarks>
+	internal static class LevelGroundCommand
+	{
+		/// <summary>
+		/// The command's name, and the wood floor's prefab
+		/// </summary>
+		private const string Command = "kri_vv_levelground";
+		private const string FloorPrefab = "wood_floor";
+
+		/// <summary>
+		/// How long a request held back for building pieces in its square can still be confirmed, in seconds, and how
+		/// many of the pieces' names the console lists
+		/// </summary>
+		private const float ConfirmTime = 120f;
+		private const int ListedPieces = 4;
+
+		/// <summary>
+		/// A request held back for building pieces in its square, until it's confirmed
+		/// </summary>
+		private class Pending
+		{
+			/// <summary>
+			/// The square's middle, at the height it's leveled to
+			/// </summary>
+			public Vector3 Center;
+
+			/// <summary>
+			/// How far out it reaches, in meters, and whether to cover it with wood floors
+			/// </summary>
+			public int Reach;
+			public bool Floor;
+
+			/// <summary>
+			/// When it was asked for
+			/// </summary>
+			public float AskedAt;
+		}
+
+		/// <summary>
+		/// The request held back for building pieces in its square, or null
+		/// </summary>
+		private static Pending pending;
+
+		/// <summary>
+		/// Adds the command to the console
+		/// </summary>
+		public static void Register()
+		{
+			new Terminal.ConsoleCommand(Command, "<meters> [" + LevelGroundRules.FloorWord + "] [" + LevelGroundRules.ConfirmWord + "] - levels the ground in a square reaching that many meters out from you in each direction, up to " + LevelGroundRules.MostReach + ", to the height of the ground under you, taking away the trees, logs, stumps, rocks, bushes and pickables in it. " + LevelGroundRules.FloorWord + " covers it with wood floors. With building pieces in it, " + Command + " " + LevelGroundRules.ConfirmWord + " goes ahead", Run, isCheat: true, optionsFetcher: () => new List<string> { LevelGroundRules.FloorWord, LevelGroundRules.ConfirmWord });
+		}
+
+		/// <summary>
+		/// Runs the command
+		/// </summary>
+		/// <param name="args">The command line</param>
+		private static void Run(Terminal.ConsoleEventArgs args)
+		{
+			Player player = Player.m_localPlayer;
+			if (player == null || ZNetScene.instance == null || ZoneSystem.instance == null)
+			{
+				args.Context.AddString("Load into a world first");
+				return;
+			}
+			List<string> words = new List<string>();
+			for (int i = 1; i < args.Length; i++)
+			{
+				words.Add(args[i]);
+			}
+			if (!LevelGroundRules.TryParse(words, out LevelGroundRules.Request request, out string error))
+			{
+				args.Context.AddString(error);
+				return;
+			}
+			if (!request.HasReach)
+			{
+				if (!request.Confirm)
+				{
+					args.Context.AddString("Give how many meters out from you to level, like " + Command + " 10, or " + Command + " 10 " + LevelGroundRules.FloorWord + " to cover it with wood floors");
+					return;
+				}
+				if (pending == null || Time.time - pending.AskedAt > ConfirmTime)
+				{
+					pending = null;
+					args.Context.AddString("Nothing to confirm - ask for the ground to level first, like " + Command + " 10");
+					return;
+				}
+				Pending confirmed = pending;
+				pending = null;
+				Level(args, player, confirmed.Center, confirmed.Reach, confirmed.Floor);
+				return;
+			}
+			Vector3 center = LevelGroundRules.SnapCenter(player.transform.position);
+			center.y = ZoneSystem.instance.GetGroundHeight(center);
+			List<Piece> pieces = PiecesIn(center, request.Reach);
+			if (pieces.Count > 0 && !request.Confirm)
+			{
+				pending = new Pending { Center = center, Reach = request.Reach, Floor = request.Floor, AskedAt = Time.time };
+				args.Context.AddString("There " + ((pieces.Count == 1) ? "is 1 building piece" : "are " + pieces.Count + " building pieces") + " in the square - " + PieceNames(pieces) + ". Leveling the ground leaves them where they stand, over or under it" + (request.Floor ? ", with the wood floors through them" : "") + ". Type " + Command + " " + LevelGroundRules.ConfirmWord + " within " + ConfirmTime.ToString("F0") + " seconds to level it anyway");
+				return;
+			}
+			pending = null;
+			Level(args, player, center, request.Reach, request.Floor);
+		}
+
+		/// <summary>
+		/// Levels the square - taking away what stands in it, flattening its ground and covering it with wood floors
+		/// when asked - and says what it did
+		/// </summary>
+		/// <param name="args">The command line, to answer on</param>
+		/// <param name="player">The local player, who builds the floors</param>
+		/// <param name="center">The square's middle, at the height it's leveled to</param>
+		/// <param name="reach">How far out it reaches in each direction, in meters</param>
+		/// <param name="floor">Whether to cover it with wood floors</param>
+		private static void Level(Terminal.ConsoleEventArgs args, Player player, Vector3 center, int reach, bool floor)
+		{
+			Dictionary<string, int> cleared = Clear(center, reach);
+			Flatten(center, reach, out int changed, out int stopped);
+			int floors = (floor ? LayFloors(player, center, reach) : 0);
+			int total = 0;
+			List<string> kinds = new List<string>();
+			foreach (KeyValuePair<string, int> kind in cleared)
+			{
+				total += kind.Value;
+				kinds.Add(kind.Value + " " + kind.Key);
+			}
+			int side = reach * 2;
+			string message = "Leveled " + side + " by " + side + " meters around " + center.ToString("F0") + " to a height of " + center.y.ToString("F1") + " - " + changed + " ground points moved, " + ((total > 0) ? "took away " + string.Join(", ", kinds) : "nothing to take away") + (floor ? ", " + floors + " wood floors laid" : "");
+			if (stopped > 0)
+			{
+				message += ". " + stopped + " ground points were more than " + LevelGroundRules.MostDelta.ToString("F0") + " meters from the ground the world made, as far as the game lets ground be raised or dug, so they stop there";
+			}
+			Plugin.Log.LogInfo("Ground: " + message);
+			args.Context.AddString(message);
+		}
+
+		/// <summary>
+		/// Finds the building pieces standing in the square - players', the villages' own or the world's ruins
+		/// </summary>
+		/// <param name="center">The square's middle</param>
+		/// <param name="reach">How far out it reaches in each direction, in meters</param>
+		/// <returns>The pieces</returns>
+		private static List<Piece> PiecesIn(Vector3 center, int reach)
+		{
+			List<Piece> pieces = new List<Piece>();
+			foreach (ZNetView view in ZNetScene.instance.m_instances.Values)
+			{
+				if (view == null || !view.IsValid() || !LevelGroundRules.InSquare(center, reach, view.transform.position))
+				{
+					continue;
+				}
+				Piece piece = view.GetComponent<Piece>();
+				if (piece != null)
+				{
+					pieces.Add(piece);
+				}
+			}
+			return(pieces);
+		}
+
+		/// <summary>
+		/// Names the kinds of building pieces in the square, the first few with how many of each
+		/// </summary>
+		/// <param name="pieces">The pieces</param>
+		/// <returns>The names, like "3 Wood wall, 1 Bed"</returns>
+		private static string PieceNames(List<Piece> pieces)
+		{
+			Dictionary<string, int> counts = new Dictionary<string, int>();
+			foreach (Piece piece in pieces)
+			{
+				string name = ((Localization.instance != null) ? Localization.instance.Localize(piece.m_name) : piece.m_name);
+				counts.TryGetValue(name, out int count);
+				counts[name] = count + 1;
+			}
+			List<KeyValuePair<string, int>> sorted = new List<KeyValuePair<string, int>>(counts);
+			sorted.Sort((KeyValuePair<string, int> a, KeyValuePair<string, int> b) => b.Value.CompareTo(a.Value));
+			List<string> names = new List<string>();
+			for (int i = 0; i < sorted.Count && i < ListedPieces; i++)
+			{
+				names.Add(sorted[i].Value + " " + sorted[i].Key);
+			}
+			return(string.Join(", ", names) + ((sorted.Count > ListedPieces) ? " and more" : ""));
+		}
+
+		/// <summary>
+		/// Takes away the trees, logs, stumps, rocks, bushes, pickables and the rest of the world's vegetation standing in
+		/// the square, dropping nothing - leaving building pieces, creatures, dropped items, chests and creature spawners
+		/// like a greydwarf nest
+		/// </summary>
+		/// <param name="center">The square's middle</param>
+		/// <param name="reach">How far out it reaches in each direction, in meters</param>
+		/// <returns>How many it took away, by kind</returns>
+		private static Dictionary<string, int> Clear(Vector3 center, int reach)
+		{
+			HashSet<int> vegetation = new HashSet<int>();
+			foreach (ZoneSystem.ZoneVegetation entry in ZoneSystem.instance.m_vegetation)
+			{
+				if (entry != null && entry.m_prefab != null)
+				{
+					vegetation.Add(entry.m_prefab.name.GetStableHashCode());
+				}
+			}
+			Dictionary<string, int> cleared = new Dictionary<string, int>();
+			foreach (ZNetView view in new List<ZNetView>(ZNetScene.instance.m_instances.Values))
+			{
+				if (view == null || !view.IsValid() || !LevelGroundRules.InSquare(center, reach, view.transform.position))
+				{
+					continue;
+				}
+				string kind = ClearedKind(view.gameObject, vegetation.Contains(view.GetZDO().GetPrefab()));
+				if (kind.Length == 0)
+				{
+					continue;
+				}
+				view.ClaimOwnership();
+				ZNetScene.instance.Destroy(view.gameObject);
+				cleared.TryGetValue(kind, out int count);
+				cleared[kind] = count + 1;
+			}
+			return(cleared);
+		}
+
+		/// <summary>
+		/// Says what kind of thing an object is when the command takes it away - a tree, log or stump, a rock, a pickable
+		/// or other vegetation - or nothing when it's left
+		/// </summary>
+		/// <param name="target">The object</param>
+		/// <param name="isVegetation">Whether its prefab is one of the world's vegetation</param>
+		/// <returns>The kind, plural, or empty when it's left</returns>
+		private static string ClearedKind(GameObject target, bool isVegetation)
+		{
+			if (target.GetComponent<Piece>() != null || target.GetComponent<Character>() != null || target.GetComponent<ItemDrop>() != null || target.GetComponent<Container>() != null || target.GetComponent<SpawnArea>() != null || target.GetComponent<TerrainComp>() != null)
+			{
+				return("");
+			}
+			Destructible destructible = target.GetComponent<Destructible>();
+			if (target.GetComponent<TreeBase>() != null || target.GetComponent<TreeLog>() != null || (destructible != null && destructible.m_destructibleType == DestructibleType.Tree))
+			{
+				return("trees, logs and stumps");
+			}
+			if (target.GetComponent<MineRock>() != null || target.GetComponent<MineRock5>() != null)
+			{
+				return("rocks");
+			}
+			if (target.GetComponent<Pickable>() != null || target.GetComponent<PickableItem>() != null)
+			{
+				return("pickables");
+			}
+			if (destructible != null || isVegetation)
+			{
+				return("bushes, stones and other vegetation");
+			}
+			return("");
+		}
+
+		/// <summary>
+		/// Flattens the ground in the square to the height of its middle, the way the game's level operation does (see
+		/// LevelGroundRules.LevelDelta), rebuilding it at once so the floors laid next stand on it
+		/// </summary>
+		/// <param name="center">The square's middle, at the height it's leveled to</param>
+		/// <param name="reach">How far out it reaches in each direction, in meters</param>
+		/// <param name="changed">Set to how many ground points it moved</param>
+		/// <param name="stopped">Set to how many of them couldn't be moved all the way</param>
+		private static void Flatten(Vector3 center, int reach, out int changed, out int stopped)
+		{
+			changed = 0;
+			stopped = 0;
+			List<Heightmap> maps = new List<Heightmap>();
+			Heightmap.FindHeightmap(center, reach * 1.5f + 1f, maps);
+			foreach (Heightmap map in maps)
+			{
+				TerrainComp terrain = map.GetAndCreateTerrainCompiler();
+				if (terrain == null || !terrain.m_initialized || terrain.m_nview == null || !terrain.m_nview.IsValid())
+				{
+					continue;
+				}
+				terrain.m_nview.ClaimOwnership();
+				int size = terrain.m_width + 1;
+				int half = map.m_width / 2;
+				float target = center.y - map.transform.position.y;
+				bool any = false;
+				for (int i = 0; i < size; i++)
+				{
+					for (int j = 0; j < size; j++)
+					{
+						Vector3 vertex = map.transform.position + new Vector3((j - half) * map.m_scale, 0f, (i - half) * map.m_scale);
+						if (!LevelGroundRules.InSquare(center, reach, vertex))
+						{
+							continue;
+						}
+						int index = i * size + j;
+						float height = map.GetHeight(j, i);
+						if (Mathf.Abs(height - target) <= LevelGroundRules.Tolerance)
+						{
+							continue;
+						}
+						terrain.m_levelDelta[index] = LevelGroundRules.LevelDelta(terrain.m_levelDelta[index], terrain.m_smoothDelta[index], height, target, out bool reached);
+						terrain.m_smoothDelta[index] = 0f;
+						terrain.m_modifiedHeight[index] = true;
+						any = true;
+						changed++;
+						if (!reached)
+						{
+							stopped++;
+						}
+					}
+				}
+				if (any)
+				{
+					terrain.Save();
+					map.Poke(0, false);
+				}
+			}
+			if (ClutterSystem.instance != null)
+			{
+				ClutterSystem.instance.ResetGrass(center, reach * 1.5f);
+			}
+		}
+
+		/// <summary>
+		/// Covers the square with wood floors on the leveled ground, built by the player the way the game places a piece
+		/// they build (see Player.PlacePiece), so they can take them down with a hammer like their own
+		/// </summary>
+		/// <param name="player">The local player</param>
+		/// <param name="center">The square's middle, at the ground's height</param>
+		/// <param name="reach">How far out it reaches in each direction, in meters</param>
+		/// <returns>How many floors it laid</returns>
+		private static int LayFloors(Player player, Vector3 center, int reach)
+		{
+			GameObject prefab = ZNetScene.instance.GetPrefab(FloorPrefab);
+			if (prefab == null)
+			{
+				Plugin.Log.LogWarning("Ground: found no " + FloorPrefab + " prefab to lay");
+				return(0);
+			}
+			int laid = 0;
+			foreach (Vector3 spot in LevelGroundRules.FloorSpots(center, reach))
+			{
+				GameObject floor = Object.Instantiate(prefab, spot, Quaternion.identity);
+				Piece piece = floor.GetComponent<Piece>();
+				if (piece != null)
+				{
+					piece.SetCreator(player.GetPlayerID(), PlatformManager.DistributionPlatform.LocalUser.PlatformUserID);
+				}
+				WearNTear wear = floor.GetComponent<WearNTear>();
+				if (wear != null)
+				{
+					wear.OnPlaced();
+				}
+				laid++;
+			}
+			return(laid);
+		}
+	}
+}

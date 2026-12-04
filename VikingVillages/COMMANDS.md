@@ -10,6 +10,12 @@ Every console command Viking Villages adds, mostly for trying things out and tes
 - `kri_vv_spawnward` - needs `devcommands`. Spawns a Viking ward on the ground 3 meters in front of you, which keeps no one out, flashes when an enemy damages anything in its area and keeps the world running around it while you're within reach (see [Viking Wards](LOGIC.md#viking-wards)). Take it down with the hammer near a workbench, as your ward takes, or anywhere with `nocost`
 - `kri_vv_wards` - needs `devcommands`. Lists the Viking wards your game runs the world around, in the order they're reached - each one's position, how far away it is, whether the ward itself is loaded, how many of the zones around it are loaded, and how many of the objects there your game knows of, runs and has made, and the names of the Vikings in its area, nearest first - the villages they leave out, since they'd run only part of them, and any ward loaded in your game that isn't among them. On the server it also says how many wards and villages it found in the world and how many wards each player reaches. It writes the same lines to the log
 
+## Ground
+
+- `kri_vv_levelground <meters> [floor] [confirm]` - needs `devcommands`. Levels the ground flat in a square reaching that many meters out from you in each direction, up to 64 - so `kri_vv_levelground 10` levels 20 by 20 meters - to the height of the ground under you, and takes away the trees, logs, stumps, rocks, bushes, pickables and the rest of the world's vegetation standing in it, dropping nothing. Creatures, dropped items, chests and creature spawners like a greydwarf nest are left. Ground more than 8 meters above or below where the world made it stops there, as far as the game lets ground be raised or dug, and the console says how many points did. Works on a dedicated server too
+  - `floor` covers the square with wood floors, 2 by 2 meters each, built as yours, so you can take them down with a hammer
+  - With any building piece in the square - yours, a village's or the world's ruins - it says what's there and does nothing. `kri_vv_levelground confirm` within 2 minutes levels that square anyway, leaving the pieces where they stand, over or under the new ground. Giving `confirm` along with the meters goes ahead at once
+
 ## Events
 
 Each needs `devcommands` and works standing in a village. Only the player whose game runs the village can see or set its events - in single player, always you (see [EVENTS.md](EVENTS.md)).
