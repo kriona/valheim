@@ -20,6 +20,7 @@ namespace VikingVillages
 			private bool hasHouse;
 			private Vector3 spot;
 			private bool hasSpot;
+			private bool spotIndoors;
 			private bool settled;
 			private Vector3 settledAt;
 			private int floorTries;
@@ -79,22 +80,27 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Picks a spot on its home's floor to rest on (see FloorSpot)
+			/// Picks a spot on its home's floor to rest on (see FloorSpot), noting whether it's indoors
 			/// </summary>
 			private void PickFloorSpot()
 			{
-				spot = FloorSpot(house);
+				spot = FloorSpot(house, out spotIndoors);
 				hasSpot = true;
 			}
 
 			/// <summary>
-			/// Checks whether the viking stands inside its home, within its walls and not on its roof
+			/// Checks whether the viking stands inside its home - within its bounds, not on its roof, and indoors (see
+			/// Indoors) when the spot it walked to is
 			/// </summary>
 			/// <returns>True when it does</returns>
 			private bool Inside()
 			{
 				Vector3 position = life.transform.position;
-				return(hasHouse && Village.InHouse(house, position, -0.5f) && !NavmeshRoofs.OnRoof(position));
+				if (!hasHouse || !Village.InHouse(house, position, -0.5f) || NavmeshRoofs.OnRoof(position))
+				{
+					return(false);
+				}
+				return(!spotIndoors || Indoors(position, Village.Doors(house).Count > 0));
 			}
 
 			/// <summary>
@@ -270,7 +276,8 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Lies down on the bed, sits on the chair, or sits on the floor, putting away its torch
+			/// Lies down on the bed, sits on the chair, or sits on the floor, putting away its torch - counting for the test
+			/// log whether a viking sitting on its home's floor is indoors
 			/// </summary>
 			private void SettleDown()
 			{
@@ -295,13 +302,18 @@ namespace VikingVillages
 				else
 				{
 					VikingPoses.SetSitting(life.humanoid, true);
+					if (hasHouse)
+					{
+						TestLog.Count("Rests on the floor, by where", (Indoors(life.transform.position, Village.Doors(house).Count > 0) ? "indoors" : "outside the walls"));
+					}
 					Plugin.Log.LogInfo("Rest: " + life.LogName() + " sits down for the night " + DescribeFloor(life.transform.position));
 				}
 			}
 
 			/// <summary>
-			/// Describes where the viking sits down on the floor for the log - how far in from its home's walls, with the
-			/// house's size and which way it's turned, or out by the fire with no house standing
+			/// Describes where the viking sits down on the floor for the log - how far in from the edge of its home's
+			/// bounds, with their size and which way the house is turned, whether it's under a roof and in a door's room
+			/// and whether an indoor spot was found, or out by the fire with no house standing
 			/// </summary>
 			/// <param name="position">Where it sits</param>
 			/// <returns>The description</returns>
@@ -312,7 +324,11 @@ namespace VikingVillages
 					return("out by the fire, with no house of the village standing");
 				}
 				Vector2 half = Village.HouseHalf(house);
-				return("on the floor of its home at " + house.Center.ToString("F0") + ", " + Village.HouseDepth(house, position).ToString("F1") + "m in from its walls - " + (half.x * 2f).ToString("F1") + " by " + (half.y * 2f).ToString("F1") + "m, turned " + house.Yaw.ToString("F0") + " degrees" + (NavmeshRoofs.OnRoof(position) ? ", on its roof" : "") + ", after " + floorTries + " tries to get in");
+				bool hasDoors = (Village.Doors(house).Count > 0);
+				bool roofed = VikingWeather.UnderRoof(position + Vector3.up * IndoorRoofHeight);
+				bool inRoom = (hasDoors && VikingDoors.InRoom(position));
+				string room = (!hasDoors ? "with no doors" : (inRoom ? "in a door's room" : "in no door's room"));
+				return("on the floor of its home at " + house.Center.ToString("F0") + ", " + Village.HouseDepth(house, position).ToString("F1") + "m in from the edge of its bounds - " + (half.x * 2f).ToString("F1") + " by " + (half.y * 2f).ToString("F1") + "m, turned " + house.Yaw.ToString("F0") + " degrees - " + (roofed ? "under a roof" : "open to the sky") + ", " + room + (spotIndoors ? "" : ", no spot indoors found") + (NavmeshRoofs.OnRoof(position) ? ", on its roof" : "") + ", after " + floorTries + " tries to get in");
 			}
 
 			/// <summary>

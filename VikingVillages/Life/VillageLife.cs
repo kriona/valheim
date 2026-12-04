@@ -338,6 +338,12 @@ namespace VikingVillages
 		private const float FloorSpotHeight = 1f;
 
 		/// <summary>
+		/// How high above a spot on a house's floor it's checked for a roof overhead, about a body's middle, in meters (see
+		/// Indoors)
+		/// </summary>
+		private const float IndoorRoofHeight = 1f;
+
+		/// <summary>
 		/// How far from a house's doors a viking stands or rests inside it, so it isn't in the way of the doorway, in
 		/// meters
 		/// </summary>

@@ -44,16 +44,34 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks a spot on a house's floor, on the navmesh at least a meter inside the walls, within FloorSpotHeight of
-		/// the floor's height, not on the roof and DoorClearance from its doors, so the viking isn't in the way of anyone
-		/// coming in or out - or, when it finds none in twice RestFloorSamples tries, the first such spot it found however
-		/// near a door, or else the middle of the house
+		/// Picks a spot on a house's floor (see FloorSpot)
 		/// </summary>
 		/// <param name="house">The house</param>
 		/// <returns>The spot</returns>
 		private static Vector3 FloorSpot(VillagePaths.House house)
 		{
+			return(FloorSpot(house, out bool _));
+		}
+
+		/// <summary>
+		/// Picks a spot on a house's floor, on the navmesh at least a meter inside its bounds, within FloorSpotHeight of
+		/// the floor's height, not on the roof, indoors (see Indoors) and DoorClearance from its doors, so the viking isn't
+		/// in the way of anyone coming in or out - or, when it finds none in twice RestFloorSamples tries, the first
+		/// indoor spot it found however near a door, or else the middle of the house when that's indoors. A house's bounds
+		/// can reach well past its walls, so a spot outside them is only taken when nothing in the house is indoors - like
+		/// a house whose doors don't close off a room - first one clear of the doors, then one near them, then the middle
+		/// </summary>
+		/// <param name="house">The house</param>
+		/// <param name="indoors">Given whether the spot is indoors</param>
+		/// <returns>The spot</returns>
+		private static Vector3 FloorSpot(VillagePaths.House house, out bool indoors)
+		{
 			List<Vector3> doors = Village.Doors(house);
+			bool hasDoors = (doors.Count > 0);
+			Vector3 indoorNearDoor = house.Center;
+			bool hasIndoorNearDoor = false;
+			Vector3 outdoorClear = house.Center;
+			bool hasOutdoorClear = false;
 			Vector3 nearDoor = house.Center;
 			bool hasNearDoor = false;
 			for (int i = 0; i < RestFloorSamples * 2; i++)
@@ -65,17 +83,53 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				if (!doors.Exists((Vector3 door) => Utils.DistanceXZ(door, valid) < DoorClearance))
+				bool inside = Indoors(valid, hasDoors);
+				bool clear = !doors.Exists((Vector3 door) => Utils.DistanceXZ(door, valid) < DoorClearance);
+				if (inside && clear)
 				{
+					indoors = true;
 					return(valid);
 				}
-				if (!hasNearDoor)
+				if (inside && !hasIndoorNearDoor)
+				{
+					indoorNearDoor = valid;
+					hasIndoorNearDoor = true;
+				}
+				else if (!inside && clear && !hasOutdoorClear)
+				{
+					outdoorClear = valid;
+					hasOutdoorClear = true;
+				}
+				else if (!inside && !hasNearDoor)
 				{
 					nearDoor = valid;
 					hasNearDoor = true;
 				}
 			}
-			return(nearDoor);
+			if (hasIndoorNearDoor)
+			{
+				indoors = true;
+				return(indoorNearDoor);
+			}
+			if (Indoors(house.Center, hasDoors))
+			{
+				indoors = true;
+				return(house.Center);
+			}
+			indoors = false;
+			return(hasOutdoorClear ? outdoorClear : nearDoor);
+		}
+
+		/// <summary>
+		/// Checks whether a spot on a house's floor is indoors - under a roof and, for a house with doors, in the room
+		/// inside one of them - rather than only within the house's bounds
+		/// </summary>
+		/// <param name="point">The spot, at its feet</param>
+		/// <param name="hasDoors">Whether the house has doors</param>
+		/// <returns>True when it is</returns>
+		private static bool Indoors(Vector3 point, bool hasDoors)
+		{
+			return(VikingWeather.UnderRoof(point + Vector3.up * IndoorRoofHeight) && (!hasDoors || VikingDoors.InRoom(point)));
 		}
 
 		/// <summary>
