@@ -22,9 +22,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds work for a city's PC viking whose own work has run out, in its work time - the work of the profession it
 		/// took up for the day, or, until it has one, of the first in its list (see CityDayWork.Candidates) with one of its
-		/// chores for it now, which it then keeps until the day ends. Its own work found none a moment before, so none of
-		/// it comes ahead of the chores while it tries one - but loot lying around, which the profession's range could
-		/// reach farther for, is left out while trying (see FindOwnWork)
+		/// chores for it now, which it then keeps until the day ends. Its own work found none a moment before, so only the
+		/// profession's chores are looked for while it tries one (see FindOwnWork)
 		/// </summary>
 		/// <returns>The job, or null when there's none</returns>
 		private Job FindDayWork()

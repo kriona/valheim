@@ -1997,5 +1997,17 @@ namespace VikingVillages.Tests
 				Assert.Equal(range, VillageLife.LootRange(range, false));
 			}
 		}
+
+		/// <summary>
+		/// Checks that an item's durability is worked out as a share of its most, and that an item with none counts as
+		/// unworn, so it's never taken for repairs
+		/// </summary>
+		[Fact]
+		public void DurabilityIsAShareOfTheMost()
+		{
+			Assert.Equal(0.5f, VillageLife.DurabilityShare(50f, 100f), 4);
+			Assert.Equal(0f, VillageLife.DurabilityShare(0f, 200f), 4);
+			Assert.Equal(1f, VillageLife.DurabilityShare(0f, 0f), 4);
+		}
 	}
 }

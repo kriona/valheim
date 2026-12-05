@@ -11,11 +11,16 @@ namespace VikingVillages
 	{
 		/// <summary>
 		/// Finds gear for the viking to repair at the village's workbench or forge - when a piece of it the station can
-		/// repair has worn down to GearWornShare and no other viking is working at the station
+		/// repair has worn down to GearWornShare and no other viking is working at the station. The stations are only
+		/// looked for once some of its gear has worn that far
 		/// </summary>
 		/// <returns>The job, or null when there's nothing to repair</returns>
 		private Job FindGearWork()
 		{
+			if (!HasWornGear(GearWornShare))
+			{
+				return(null);
+			}
 			foreach (int prefab in new[] { WorkbenchHash, ForgeHash })
 			{
 				CraftingStation bench = FindStation(prefab);
@@ -44,8 +49,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				float max = item.GetMaxDurability();
-				float share = ((max > 0f) ? item.m_durability / max : 1f);
+				float share = DurabilityShare(item.m_durability, item.GetMaxDurability());
 				if (share < worstShare && CanRepairAt(item, bench))
 				{
 					worst = item;
@@ -53,6 +57,28 @@ namespace VikingVillages
 				}
 			}
 			return(worst);
+		}
+
+		/// <summary>
+		/// Checks whether any of the viking's own gear has worn below a share of its durability, whichever station
+		/// repairs it
+		/// </summary>
+		/// <param name="below">The share of its durability it has to be below</param>
+		/// <returns>True when some has</returns>
+		private bool HasWornGear(float below)
+		{
+			return(humanoid.GetInventory().GetAllItems().Exists((ItemDrop.ItemData item) => KeepsRepaired(item) && DurabilityShare(item.m_durability, item.GetMaxDurability()) < below));
+		}
+
+		/// <summary>
+		/// Works out how much of an item's durability is left, as a share of its most - all of it for an item with none
+		/// </summary>
+		/// <param name="durability">The durability it has</param>
+		/// <param name="max">The most it can have</param>
+		/// <returns>The share - 1 for all of it</returns>
+		internal static float DurabilityShare(float durability, float max)
+		{
+			return((max > 0f) ? durability / max : 1f);
 		}
 
 		/// <summary>

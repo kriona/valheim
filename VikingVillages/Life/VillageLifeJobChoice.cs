@@ -201,7 +201,7 @@ namespace VikingVillages
 			start = PerfLog.Next(PerfLog.FindGroup, "rolled: someone to talk to", start);
 			Character animal = ((raining || OtherDoing(PettingKey)) ? null : FindPetAnimal());
 			start = PerfLog.Next(PerfLog.FindGroup, "rolled: an animal to pet", start);
-			Container store = ((Time.time >= noWoodUntil && !OtherDoing(StockingKey) && CityLets(CityChores.Chore.Stock)) ? FindStockChest() : null);
+			Container store = ((Time.time >= noWoodUntil && CityLets(CityChores.Chore.Stock) && !OtherDoing(StockingKey)) ? FindStockChest() : null);
 			start = PerfLog.Next(PerfLog.FindGroup, "rolled: a chest to stock", start);
 			bool forage = (CityLets(CityChores.Chore.Forage) && !OtherDoing(ForagingKey) && (FindHive() != null || FindForage(null, out Vector3 _) != null));
 			start = PerfLog.Next(PerfLog.FindGroup, "rolled: something to forage", start);
@@ -218,9 +218,10 @@ namespace VikingVillages
 			bool refresh = (!VikingWeather.RainsOn(transform.position) && !body.Rest.IsRested() && EnvMan.instance.GetDayFraction() < RefreshDayEnd && Time.time >= restAgainAt && village.GatherFires().Count > 0);
 			start = PerfLog.Next(PerfLog.FindGroup, "rolled: resting by the fire", start);
 			bool archer = false;
-			bool mayHunt = (!Wounded() && !OtherDoing(HuntingKey));
-			// A city's Hunters hunt only while it needs lox meat, and otherwise have their work time free
+			// A city's Hunters hunt only while it needs lox meat, and otherwise have their work time free. Outside a city
+			// hunting is always wanted, so who else is hunting is only looked at for a viking that may hunt
 			bool cityHunt = (CityLets(CityChores.Chore.Hunt) && CityHuntWanted());
+			bool mayHunt = (cityHunt && !Wounded() && !OtherDoing(HuntingKey));
 			// An NPC viking never hunts wild prey, though it slaughters livestock with its knife
 			bool solo = (mayHunt && cityHunt && !Peaceful() && MayHunt(out archer) && (FindPrey(archer, null, false) != null || (archer && FindBird(null) != null)));
 			// From the Plains on, wild prey that isn't only for archers is hunted by a party (see HuntParty)
@@ -232,8 +233,9 @@ namespace VikingVillages
 			float pet = ((animal != null) ? PetWeight : 0f);
 			float strong = (OutclassesVillage() ? StrongOutingBoost : 1f);
 			float stock = ((store != null) ? StockWeight * strong : 0f);
-			// While the chests hold too little food for the village to keep its foods up, getting more comes up far more often
-			bool foodLow = FoodLow(village);
+			// While the chests hold too little food for the village to keep its foods up, getting more comes up far more often.
+			// In a city that's only foraging and hunting, so it isn't counted for a viking that does neither
+			bool foodLow = ((forage || hunt || !village.IsCity()) && FoodLow(village));
 			start = PerfLog.Next(PerfLog.FindGroup, "rolled: the village's food", start);
 			float need = (foodLow ? FoodShortBoost : 1f);
 			float gather = (forage ? ForageWeight * need * strong : 0f);
@@ -545,8 +547,12 @@ namespace VikingVillages
 		/// <returns>The job, or null when there's nothing to do</returns>
 		private Job FindOwnWork()
 		{
+			// Trying a profession for the day (see FindDayWork), the viking has just looked for its own work and found
+			// none, so only the profession's chores are looked for - its own work could only turn up now through the
+			// profession's wider range, which isn't its own yet
+			bool own = (dayWorkTrial == CityProfessions.Profession.None);
 			// Carrying more than it can holds it back from everything else, so it lightens its load first
-			if (body.IsEncumbered() && HeaviestSpare() != null)
+			if (own && body.IsEncumbered() && HeaviestSpare() != null)
 			{
 				return(new UnburdenJob(this));
 			}
@@ -554,39 +560,43 @@ namespace VikingVillages
 			// the paths or the snow, goes uncounted the time it does
 			long start = PerfLog.Start();
 			// A quest setting out takes its vikings before any other work
-			Job quest = FindQuestWork();
+			Job quest = (own ? FindQuestWork() : null);
 			start = PerfLog.Next(PerfLog.FindGroup, "quest", start);
 			if (quest != null)
 			{
 				return(quest);
 			}
-			// A city viking eats the food it restocked from the barracks before going to a chest for more
-			EatOwnInCity();
-			if (Wounded())
+			if (own)
 			{
-				Container pantry = ((Time.time >= eatAgainAt) ? FindFoodChest(false) : null);
-				if (pantry != null)
+				// A city viking eats the food it restocked from the barracks before going to a chest for more
+				EatOwnInCity();
+				if (Wounded())
 				{
-					return(new EatJob(this, pantry, false));
+					Container pantry = ((Time.time >= eatAgainAt) ? FindFoodChest(false) : null);
+					if (pantry != null)
+					{
+						return(new EatJob(this, pantry, false));
+					}
+					if (!body.Rest.IsRested() && Time.time >= restAgainAt && village.GatherFires().Count > 0)
+					{
+						return(new GatherJob(this, true));
+					}
 				}
-				if (!body.Rest.IsRested() && Time.time >= restAgainAt && village.GatherFires().Count > 0)
+				// With food enough in the chests to go around, it keeps its foods up for the health they add, eating each
+				// again once it has nearly run out, on the weakest food that does it good - otherwise the food is left for
+				// the wounded
+				if (Time.time >= eatAgainAt && FoodToSpare())
 				{
-					return(new GatherJob(this, true));
-				}
-			}
-			// With food enough in the chests to go around, it keeps its foods up for the health they add, eating each again
-			// once it has nearly run out, on the weakest food that does it good - otherwise the food is left for the wounded
-			if (Time.time >= eatAgainAt && FoodToSpare())
-			{
-				Container pantry = FindFoodChest(true);
-				if (pantry != null)
-				{
-					return(new EatJob(this, pantry, true));
+					Container pantry = FindFoodChest(true);
+					if (pantry != null)
+					{
+						return(new EatJob(this, pantry, true));
+					}
 				}
 			}
 			start = PerfLog.Next(PerfLog.FindGroup, "eating", start);
 			// In freezing weather it keeps out of the cold, rather than working out in it until it freezes
-			if (VikingWeather.FreezingFor(humanoid))
+			if (own && VikingWeather.FreezingFor(humanoid))
 			{
 				return(new GatherJob(this, false, true));
 			}
@@ -598,7 +608,7 @@ namespace VikingVillages
 				return(penFence);
 			}
 			// A city's Smith sees to the order the city's goal makes, and the Viking it's for goes to ask for it
-			Job order = (FindSmithOrderWork() ?? FindAskSmithWork());
+			Job order = (own ? (FindSmithOrderWork() ?? FindAskSmithWork()) : null);
 			start = PerfLog.Next(PerfLog.FindGroup, "Smith's order", start);
 			if (order != null)
 			{
@@ -608,10 +618,9 @@ namespace VikingVillages
 			// still taken off before it burns, by a viking at loot work too (see Idle), and raw meat picked up as loot goes
 			// straight to a cooking station
 			// The village's chores are left to an NPC viking with nothing better to do (see NPCFirst) - but loot a PC
-			// viking already carries it puts away itself. Loot isn't a profession's chore, so it isn't looked for while
-			// trying one for the day (see FindDayWork), which would find it as far as that profession goes
+			// viking already carries it puts away itself
 			bool carrying = (CarriedLoot() != null);
-			Job lootWork = ((dayWorkTrial == CityProfessions.Profession.None) ? FindLootWork(false) : null);
+			Job lootWork = (own ? FindLootWork(false) : null);
 			if (!carrying)
 			{
 				lootWork = NPCFirst(lootWork, "Loot");
@@ -622,7 +631,7 @@ namespace VikingVillages
 				return(lootWork);
 			}
 			// Home from a quest to a freezing biome, a city viking swaps the wolf cape back for its own
-			Job capeBack = FindCapeBackWork();
+			Job capeBack = (own ? FindCapeBackWork() : null);
 			start = PerfLog.Next(PerfLog.FindGroup, "cape back", start);
 			if (capeBack != null)
 			{
@@ -676,14 +685,14 @@ namespace VikingVillages
 			{
 				return(drops);
 			}
-			Container armory = (carrying ? null : FindUpgradeChest());
+			Container armory = ((carrying || !own) ? null : FindUpgradeChest());
 			start = PerfLog.Next(PerfLog.FindGroup, "better gear in a chest", start);
 			if (armory != null)
 			{
 				return(new UpgradeJob(this, armory));
 			}
 			// An NPC viking has no bow to fill a quiver for
-			Container quiver = ((carrying || Peaceful()) ? null : FindArrowChest());
+			Container quiver = ((carrying || Peaceful() || !own) ? null : FindArrowChest());
 			start = PerfLog.Next(PerfLog.FindGroup, "arrows in a chest", start);
 			if (quiver != null)
 			{
@@ -749,7 +758,7 @@ namespace VikingVillages
 			start = PerfLog.Next(PerfLog.FindGroup, "snow", start);
 			// An NPC viking leaves every job that arms the village to the PC vikings
 			bool peaceful = Peaceful();
-			Job gear = FindGearWork();
+			Job gear = (own ? FindGearWork() : null);
 			start = PerfLog.Next(PerfLog.FindGroup, "gear", start);
 			if (gear != null)
 			{
@@ -787,15 +796,18 @@ namespace VikingVillages
 			}
 			// A village with no axe makes one ahead of the work that would burn its wood. Stranded with too little wood
 			// to make one, a village in the Meadows stocks its chests with the wood lying about until it has what a
-			// stone axe takes, and anywhere else goes foraging for it (see VillageQuests.Choose)
-			if (!HasAxe(village))
+			// stone axe takes, and anywhere else goes foraging for it (see VillageQuests.Choose). The chests are only looked
+			// through for an axe by a viking that would take on one of those chores
+			bool stocksWood = CityLets(CityChores.Chore.Stock);
+			bool stocksTools = CityLets(CityChores.Chore.Tools);
+			if ((stocksWood || stocksTools) && !HasAxe(village))
 			{
-				Job stock = ((Stranded(village) && CityLets(CityChores.Chore.Stock)) ? NPCFirst(FindStrandedStockWork(), "Stock") : null);
+				Job stock = ((stocksWood && Stranded(village)) ? NPCFirst(FindStrandedStockWork(), "Stock") : null);
 				if (stock != null)
 				{
 					return(stock);
 				}
-				Job axe = (CityLets(CityChores.Chore.Tools) ? NPCFirst(FindToolStockWork(), "Tools") : null);
+				Job axe = (stocksTools ? NPCFirst(FindToolStockWork(), "Tools") : null);
 				if (axe != null)
 				{
 					return(axe);
@@ -838,7 +850,7 @@ namespace VikingVillages
 			{
 				return(lightSupplies);
 			}
-			Job arrows = (peaceful ? null : FindArrowWork());
+			Job arrows = ((peaceful || !own) ? null : FindArrowWork());
 			start = PerfLog.Next(PerfLog.FindGroup, "arrows", start);
 			if (arrows != null)
 			{
