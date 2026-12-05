@@ -233,7 +233,8 @@ namespace VikingVillages.Tests
 		{
 			VillageBlueprints.Design design = CityLayoutTests.Design(name);
 			Dictionary<VillageBlueprints.Part, CityStock.Chest> chests = CityStock.ChestsOf(design);
-			Assert.Equal(stocked, chests.Count);
+			Assert.Equal(stocked, new List<CityStock.Chest>(chests.Values).FindAll((CityStock.Chest chest) => chest.Entries.Count > 0).Count);
+			Assert.All(chests.Values, (CityStock.Chest chest) => Assert.StartsWith(name, chest.Label));
 			if (stocked == 0)
 			{
 				return;

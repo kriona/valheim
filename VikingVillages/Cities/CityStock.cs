@@ -31,11 +31,34 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// One chest's starting items, empty for a chest that starts empty
+		/// One chest's starting items, empty for a chest that starts empty, and what it's for, for the debug hover
 		/// </summary>
 		internal class Chest
 		{
 			public List<Entry> Entries = new List<Entry>();
+			public string Label = "";
+		}
+
+		/// <summary>
+		/// On a city's chest, what it's for (see Chest.Label), shown on its hover in debug mode
+		/// </summary>
+		public static readonly int RoleKey = "kriona.VikingVillages.cityChestRole".GetStableHashCode();
+
+		/// <summary>
+		/// Describes what a chest is for by its building and what it starts with
+		/// </summary>
+		/// <param name="building">The building's design name</param>
+		/// <param name="index">The chest's place among the building's</param>
+		/// <param name="entries">What it starts with</param>
+		/// <returns>The description</returns>
+		internal static string LabelFor(string building, int index, Entry[] entries)
+		{
+			List<string> items = new List<string>();
+			foreach (Entry entry in entries)
+			{
+				items.Add(entry.Item + " " + entry.Count + (entry.Stacks ? " stacks" : ""));
+			}
+			return(building + " chest " + (index + 1) + ": " + ((items.Count > 0) ? string.Join(", ", items) : "starts empty"));
 		}
 
 		/// <summary>
@@ -188,17 +211,19 @@ namespace VikingVillages
 		/// x and z
 		/// </summary>
 		/// <param name="design">The design</param>
-		/// <returns>Each chest with something to start with, by its piece</returns>
+		/// <returns>Each chest of a building with roles, by its piece - those past its roles starting empty</returns>
 		internal static Dictionary<VillageBlueprints.Part, Chest> ChestsOf(VillageBlueprints.Design design)
 		{
 			Dictionary<VillageBlueprints.Part, Chest> chests = new Dictionary<VillageBlueprints.Part, Chest>();
 			string name = ((design.File != null) ? System.IO.Path.GetFileNameWithoutExtension(design.File) : design.Name);
 			Entry[][] roles = null;
+			string kind = "";
 			foreach (KeyValuePair<string, Entry[][]> building in Buildings)
 			{
 				if (name != null && CityDesigns.Is(name, building.Key))
 				{
 					roles = building.Value;
+					kind = building.Key;
 					break;
 				}
 			}
@@ -208,12 +233,10 @@ namespace VikingVillages
 			}
 			List<VillageBlueprints.Part> parts = design.Parts.FindAll(IsChest);
 			parts.Sort(Compare);
-			for (int i = 0; i < parts.Count && i < roles.Length; i++)
+			for (int i = 0; i < parts.Count; i++)
 			{
-				if (roles[i].Length > 0)
-				{
-					chests[parts[i]] = new Chest { Entries = new List<Entry>(roles[i]) };
-				}
+				Entry[] role = ((i < roles.Length) ? roles[i] : new Entry[0]);
+				chests[parts[i]] = new Chest { Entries = new List<Entry>(role), Label = LabelFor(kind, i, role) };
 			}
 			return(chests);
 		}

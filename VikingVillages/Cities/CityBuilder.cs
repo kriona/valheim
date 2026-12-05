@@ -597,6 +597,7 @@ namespace VikingVillages
 			if (item.Stock != null && container != null)
 			{
 				CityStock.Fill(container, item.Stock);
+				zdo.Set(CityStock.RoleKey, item.Stock.Label);
 			}
 			if (item.Part != null && item.Part.IsFire && item.Building < 0 && Utils.DistanceXZ(item.Position, plan.Fire) < 0.1f)
 			{

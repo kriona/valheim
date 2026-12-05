@@ -281,6 +281,7 @@ Large walled towns in the Plains, each home to 62 Vikings. [CITIES.md](CITIES.md
 ### Chests
 
 - A new city's chests start stocked with what each building keeps (see [CITIES.md](CITIES.md#professions)): the Bakery's cloudberries, barley flour, lox meat pies, bread and wood, the Cookhouse's onions, onion soup, lox meat, cooked lox meat and wood, the Farmhouse's onions, onion seeds, barley, flax and farm tools, the Storage Hall's wood, stone, feathers, resin, fine wood and core wood, and Celebratory Caps and Tankards in each building's misc chest. The Jarl's wardrobe holds 2 Midsummer Crowns and the Horn of Celebration
+- Each building's chests take their roles in the order they stand in its blueprint, from the bottom up, and in debug mode a city chest's hover says which building's chest it is and what it started with
 
 ### The People
 
