@@ -565,7 +565,7 @@ namespace VikingVillages
 				return(meal);
 			}
 			// A city's Brewer keeps the Brewery's fermenters on their rotation, tapping the ready ones and setting the empty
-			Job brew = (CityLets(CityChores.Chore.Brew) ? (FindBrewWork() ?? FindMeadBaseWork()) : null);
+			Job brew = (CityLets(CityChores.Chore.Brew) ? (FindFrostMeadWork() ?? FindBrewWork() ?? FindMeadBaseWork()) : null);
 			if (brew != null)
 			{
 				return(brew);

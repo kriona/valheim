@@ -45,7 +45,7 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Pick up loot](#pick-up-loot) | Day 6 | Gather items lying around the village | First |
 | [Trade with the merchant](#trade-with-the-merchant) | Day 7 | While a wandering merchant is there, sell them treasure, surplus and the dump pile, and buy what the village needs | First |
 | [Deliver food and mead](#deliver-food-and-mead) | In a city, ahead of cooking, in the last 1.5 hours of their work | Carry food and mead to the barracks, taverns and houses | Only a city's Chef, Baker and Brewer |
-| [Brew](#brew) | In a city, after cooking a meal | Tap the Brewery's ready fermenters, set the empty ones on their days, and make mead bases | Only a city's Brewer |
+| [Brew](#brew) | In a city, after cooking a meal | Tap the Brewery's ready fermenters, set the empty ones on their days, and make mead bases - and frost resistance mead in a tavern's fermenter while the city has nothing to keep warm | Only a city's Brewer |
 | [Fetch from the farm](#deliver-food-and-mead) | In a city, after cooking a meal | Carry onions and lox meat from the Farmhouse to the Cookhouse | Only a city's Chef |
 | [Cook](#cook) | Day 8 | Cook raw meat at the cooking stations | First |
 | [Cook a meal](#cook-a-meal) | Day 9 | Make a meal at the cauldron or food preparation table | First |
@@ -639,7 +639,10 @@ Only a [city](CITIES.md#brewer)'s Brewer does this, in their work time, ahead of
 
 With no fermenter to tap or set, the Brewer makes mead bases at the Brewery's mead ketill, the way a meal is made at the cauldron (see [Cook a Meal](#cook-a-meal)) - keeping 2 of each made ahead, one for each fermenter of the pair set each day, while its mead has room left for what the bases already made would ferment into. They take what a base needs from any of the city's chests, the Bakery's cloudberries among them.
 
-The taverns' fermenters are left alone.
+Before the Brewery's fermenters, every 15 seconds, the Brewer sees to the taverns' (see [Keeping Warm](CITIES.md#keeping-warm)), which run no rotation:
+
+1. A tavern fermenter whose mead is ready is tapped, and the frost resistance mead that pours out is carried as loot to the Brewery's misc chest
+2. While the city's chests hold nothing that protects from freezing - no cape, like a wolf cape, nor mead that makes you slightly resistant to frost or better, the way the game decides you don't freeze - and no tavern fermenter is making frost resistance mead, an empty one is set with a frost resistance mead base from a chest, or with none in the chests, the Brewer makes one at the mead ketill by day, the way the other bases are made
 
 ### Sort the Chests
 
