@@ -2769,6 +2769,13 @@ namespace VikingVillages
 						nextWorkCheck = Time.time + WorkCheckInterval;
 					}
 				}
+				// A city viking standing about, gathered or minding its shop when its schedule has it celebrating goes to the
+				// plaza
+				if (work == null && (job is IdleJob || job is StrollJob || job is PetJob || job is LookoutJob || job is GatherJob || job is MindShopJob) && CityActivity() == CitySchedule.Activity.Celebrate)
+				{
+					nextWorkCheck = Time.time + WorkCheckInterval;
+					work = FindCelebrateWork();
+				}
 				// A city viking standing about or gathered when its schedule says it's time for bed goes, by day or night
 				if (work == null && (job is IdleJob || job is StrollJob || job is PetJob || job is LookoutJob || job is GatherJob || job is MindShopJob) && CityActivity() == CitySchedule.Activity.Sleep)
 				{

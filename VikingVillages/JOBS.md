@@ -27,6 +27,7 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Lighten the load](#lighten-the-load) | Day or night, first | Put away or drop what they can't carry | Yes |
 | [Pick up kill loot](#pick-up-kill-loot) | Day or night, next | Pick up what an enemy they fought dropped | Yes |
 | [Put away what a quest brought home](#put-away-what-a-quest-brought-home) | Day or night, next | Store what a quest brought back | Yes |
+| [Celebrate in the plaza](#celebrate-in-the-plaza) | A city's Vikings and guests on the Harvest Festival's evening, from 21:00 to 22:00, next | Stand about the plaza's fire and mingle | Yes |
 | [Keep the city's watch](#keep-the-citys-watch) | A city's Watch on shift, day or night, next | Stand by a tower or gate, or walk the walls or the plaza | Yes |
 | [Host the Dvergr envoy](#host-the-dvergr-envoy) | A city's Jarl and Merchant while a Dvergr envoy's mages keep with them, and the Jarl in their work or free time while one is expected, next | Keep to their house with the mages, or wait inside the gate | Yes |
 | [Welcome a traveler](#welcome-a-traveler) | A city's Jarl in their work or free time, next | Go to a traveler new to the city and welcome them | Yes |
@@ -521,6 +522,10 @@ When they can't get any nearer to an item they're after - up on a roof, behind a
 For 2 minutes after a fight, picking up loot also comes before standing about, strolling, petting an animal, talking, gathering at the fire and resting for the night - and before repairing, rebuilding, stacking the fire, stocking wood, crafting arrows and repairing gear, which the Viking drops for it - going on through dusk and night. Not for a Viking below three quarters of their health or keeping watch.
 
 Whatever their job, a Viking also grabs loot they go by - within 2 meters of them, the reach of your own autopickup, lying within 10 meters past the village's edge, that they'd pick up and have room for and no other Viking is after - looking every half second. It goes in their pack at once, and they put it away later, the way they put away any loot they carry. Not while there's danger near, they're seated, in bed or swimming, or they're lightening their load.
+
+### Celebrate in the Plaza
+
+On the evening of a city's [Harvest Festival](EVENTS.md#harvest-festival), from 21:00 to 22:00, everyone up then - the Tavernkeepers, the city's guests and the Watch who leave their posts for it too - walks to the plaza, dropping standing about, the tavern's gathering or minding their shop for it. Each picks a spot on the plaza or the road around it, at least 5 meters from the fire, and stands there facing the fire, moving on to another spot every 40-90 seconds. At 22:00 they head for bed, and the Watch back to their posts.
 
 ### Fetch Celebration Gear
 

@@ -83,6 +83,12 @@ namespace VikingVillages
 			{
 				return(owed);
 			}
+			// A city viking goes to the plaza on the Harvest Festival's evening
+			Job celebrate = FindCelebrateWork();
+			if (celebrate != null)
+			{
+				return(celebrate);
+			}
 			// A city's Watch viking on watch keeps its post or walks its round, by day or night
 			Job watchPost = FindWatchPost();
 			if (watchPost != null)

@@ -18,7 +18,8 @@ namespace VikingVillages
 			WakeUp,
 			Work,
 			Free,
-			Tavern
+			Tavern,
+			Celebrate
 		}
 
 		/// <summary>

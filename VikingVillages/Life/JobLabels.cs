@@ -53,6 +53,7 @@ namespace VikingVillages
 			{ "OrderDeliverJob", "hand over an order" },
 			{ "CapeJob", "swap capes" },
 			{ "CelebrationGearJob", "fetch or take back celebration gear" },
+			{ "CelebrateJob", "celebrate in the plaza" },
 			{ "LootJob", "put away loot" },
 			{ "MealJob", "cook meal" },
 			{ "MerchantTradeJob", "trade with merchant" },

@@ -215,6 +215,9 @@ Only a [city](CITIES.md#prepare-for-harvest-festival) has it. The city prepares 
 - It comes the day after the preparations began, once every Viking is home from every quest - by noon, or it waits for the next day, still preparing
 - The Vikings with houses take a Celebratory Cap and a Tankard from their house's chests as they get up - the Jarl the Horn of Celebration in place of a Tankard
 - All day, until they head for bed, everyone wears their cap in place of their helmet or the Jarl's crown, and their Tankard hanging at their belt in place of the weapon on their back. A PC Viking puts their helmet on in a fight and their circlet at night, as on any day, and takes up their weapons in a fight, hanging their Tankard back at their belt after
+- Nobody does their chores that day - their work time is free time - but the Watch, who keep watch, and the Tavernkeepers, who keep the taverns
+- They gather in the taverns at 20:00, as on any evening. Both patrols and one of each gate's two Vikings on watch leave their posts then to join in, going back to them at 22:00
+- At 21:00 everyone up then goes to the plaza - the Tavernkeepers and the city's guests too - standing about the plaza's fire and mingling, moving to another spot every 40-90 seconds, until they head for bed at 22:00. The Watch of the day shift, due in bed at 21:30, stay up until then (see [Celebrate in the Plaza](JOBS.md#celebrate-in-the-plaza) in JOBS.md)
 - Quests only set out when they'll be home before nightfall, as while preparing
 - No Dvergr envoy comes that day, and no raid comes for a player in or near the city - within a raid's reach of its walls
 - 2 or more of the city's Vikings dying calls it off, and the Clean Up Celebration comes the next day
