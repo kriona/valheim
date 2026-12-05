@@ -46,6 +46,13 @@ namespace VikingVillages
 		private float wokenUntil;
 
 		/// <summary>
+		/// What last woke an NPC viking for danger, and the creature near its village last noted keeping it up, so each is
+		/// written to the test log once (see NoteKeptUp)
+		/// </summary>
+		private string wokenBy = "";
+		private ZDOID keptUpBy = ZDOID.None;
+
+		/// <summary>
 		/// How long an NPC viking stays inside after the danger it ran from has passed, how long it has to be hit without
 		/// getting any farther away to be caught, how much farther it has to get in that time, and how long it fights back
 		/// once caught after it was last hit, in seconds and meters
@@ -215,6 +222,8 @@ namespace VikingVillages
 			Interrupt(why);
 			SetDulled(false);
 			wokenUntil = Time.time + WokenLinger;
+			wokenBy = why;
+			keptUpBy = ZDOID.None;
 		}
 
 		/// <summary>
@@ -228,11 +237,45 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			if (VillageRaids.On(village) || village.FindEnemy(WokenReach) != null)
+			if (VillageRaids.On(village))
 			{
 				wokenUntil = Time.time + WokenLinger;
+				return(true);
+			}
+			Character enemy = village.FindEnemy(WokenReach);
+			if (enemy != null)
+			{
+				wokenUntil = Time.time + WokenLinger;
+				NoteKeptUp(enemy);
 			}
 			return(true);
+		}
+
+		/// <summary>
+		/// Writes to the test log the creature near the village that keeps an NPC viking woken by danger up (see StaysUp)
+		/// - what it is, where, how far outside the village, whether it's alerted and who it's after - once for each
+		/// creature, so what keeps it up at night can be found
+		/// </summary>
+		/// <param name="enemy">The creature</param>
+		private void NoteKeptUp(Character enemy)
+		{
+			ZDOID id = enemy.GetZDOID();
+			if (id == keptUpBy)
+			{
+				return;
+			}
+			keptUpBy = id;
+			string kind = Utils.GetPrefabName(enemy.gameObject);
+			TestLog.Count("NPC vikings", "kept up by a creature near the village");
+			TestLog.Count("Kept up, by creature", kind);
+			if (TestLog.On || Player.m_debugMode)
+			{
+				BaseAI enemyAi = enemy.GetBaseAI();
+				bool alerted = (enemyAi != null && enemyAi.IsAlerted());
+				Character target = ((enemyAi != null) ? enemyAi.GetTargetCreature() : null);
+				Vector3 position = enemy.transform.position;
+				Plugin.Log.LogInfo("Stay up: " + TestLog.Name(humanoid, "F1") + ", woken by " + ((wokenBy.Length > 0) ? wokenBy : "nothing noted") + ", stays up inside for " + kind + " at " + position.ToString("F1") + ", " + village.DistanceOutside(position).ToString("F1") + "m outside the village and " + Utils.DistanceXZ(position, transform.position).ToString("F1") + "m from the viking, faction " + enemy.GetFaction() + ", " + (alerted ? "alerted" : "not alerted") + ", " + ((target != null) ? "after " + TestLog.Name(target, "F1") : "after no one") + (IsNight() ? ", at night" : ""));
+			}
 		}
 
 		/// <summary>
