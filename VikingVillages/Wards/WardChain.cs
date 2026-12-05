@@ -10,14 +10,17 @@ namespace VikingVillages
 	{
 		/// <summary>
 		/// Finds the wards a player reaches - each within the area around the player, or around a ward already reached,
-		/// and no farther from the player than a distance, seen from above
+		/// and no farther from the player than a distance, seen from above - and with each ward of a group reached, the
+		/// rest of its group, wherever they are, right after it
 		/// </summary>
 		/// <param name="reference">Where the player is</param>
 		/// <param name="wards">Where every ward is</param>
 		/// <param name="mostReach">The farthest a ward can be from the player, in meters</param>
 		/// <param name="inArea">Checks whether a point is in the area around another - the player's or a ward's</param>
+		/// <param name="groups">Each ward's group, by its index in wards, below 0 for a ward in none - or null when
+		/// none are in one</param>
 		/// <returns>Where the wards reached are, in the order they're reached</returns>
-		internal static List<Vector3> Reached(Vector3 reference, List<Vector3> wards, float mostReach, System.Func<Vector3, Vector3, bool> inArea)
+		internal static List<Vector3> Reached(Vector3 reference, List<Vector3> wards, float mostReach, System.Func<Vector3, Vector3, bool> inArea, List<int> groups = null)
 		{
 			List<Vector3> reached = new List<Vector3>();
 			List<Vector3> sources = new List<Vector3> { reference };
@@ -30,12 +33,37 @@ namespace VikingVillages
 					{
 						continue;
 					}
-					taken[w] = true;
-					sources.Add(wards[w]);
-					reached.Add(wards[w]);
+					Take(w, wards, taken, sources, reached);
+					int group = ((groups != null) ? groups[w] : -1);
+					if (group < 0)
+					{
+						continue;
+					}
+					for (int other = 0; other < wards.Count; other++)
+					{
+						if (!taken[other] && groups[other] == group)
+						{
+							Take(other, wards, taken, sources, reached);
+						}
+					}
 				}
 			}
 			return(reached);
+		}
+
+		/// <summary>
+		/// Takes a ward as reached, so the wards in its area are reached through it
+		/// </summary>
+		/// <param name="index">The ward's index in wards</param>
+		/// <param name="wards">Where every ward is</param>
+		/// <param name="taken">Whether each ward has been reached, set for this one</param>
+		/// <param name="sources">The player and the wards reached, whose areas reach more, added to</param>
+		/// <param name="reached">Where the wards reached are, added to</param>
+		private static void Take(int index, List<Vector3> wards, bool[] taken, List<Vector3> sources, List<Vector3> reached)
+		{
+			taken[index] = true;
+			sources.Add(wards[index]);
+			reached.Add(wards[index]);
 		}
 
 		/// <summary>

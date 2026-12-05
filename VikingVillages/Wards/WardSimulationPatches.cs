@@ -51,7 +51,7 @@ namespace VikingVillages
 		/// <param name="__state">Set to what the game was doing before</param>
 		private static void Prefix(out WardSimulation.Scope __state)
 		{
-			__state = WardSimulation.Enter(ZDOMan.GetSessionID(), ZNet.instance.GetReferencePosition());
+			__state = WardSimulation.Enter(ZDOMan.GetSessionID(), ZNet.instance.GetReferencePosition(), true);
 		}
 
 		/// <summary>

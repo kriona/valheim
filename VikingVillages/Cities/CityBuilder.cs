@@ -69,6 +69,11 @@ namespace VikingVillages
 		private static readonly Dictionary<ZDOID, List<int>> orders = new Dictionary<ZDOID, List<int>>();
 
 		/// <summary>
+		/// The cities' plans as worked out, by their seeds
+		/// </summary>
+		private static readonly Dictionary<int, CityPlan> bySeed = new Dictionary<int, CityPlan>();
+
+		/// <summary>
 		/// When each city's ground was leveled, by its anchor
 		/// </summary>
 		private static readonly Dictionary<ZDOID, float> leveledAt = new Dictionary<ZDOID, float>();
@@ -96,6 +101,7 @@ namespace VikingVillages
 		{
 			plans.Clear();
 			orders.Clear();
+			bySeed.Clear();
 			leveledAt.Clear();
 			building = null;
 		}
@@ -161,11 +167,13 @@ namespace VikingVillages
 				Clear(anchor, plan);
 				float level = Level(anchor, plan);
 				zdo.Set(CityAnchor.LevelKey, level);
-				LevelGround(anchor, level, plan);
+				// The markers go first, so the ground is shaped as LevelGround has its heightmaps built again
+				int zones = CityGround.Place(anchor, zdo.GetInt(CityAnchor.SeedKey), level, plan);
+				LevelGround(anchor, plan);
 				zdo.Set(CityAnchor.StageKey, (int)Stage.Ground);
 				zdo.Set(CityAnchor.BuiltCountKey, 0);
 				leveledAt[zdo.m_uid] = Time.time;
-				Plugin.Log.LogInfo("City: leveled the ground of the city at " + anchor.ToString("F0") + " to " + level.ToString("F1") + " and dug its moat");
+				Plugin.Log.LogInfo("City: leveled the ground of the city at " + anchor.ToString("F0") + " to " + level.ToString("F1") + " and dug its moat, shaping the ground of " + zones + " zones");
 				return(true);
 			}
 			if (stage == Stage.Ground)
@@ -203,14 +211,35 @@ namespace VikingVillages
 			{
 				return(plan);
 			}
+			plan = PlanOfSeed(zdo.GetInt(CityAnchor.SeedKey));
+			if (plan == null)
+			{
+				return(null);
+			}
+			plans[zdo.m_uid] = plan;
+			orders[zdo.m_uid] = BuildOrder(plan);
+			return(plan);
+		}
+
+		/// <summary>
+		/// Gets the plan of a city with a seed, working it out the first time - for the city's ground markers, which
+		/// shape its ground without its anchor (see CityGround)
+		/// </summary>
+		/// <param name="seed">The city's seed</param>
+		/// <returns>The plan, or null when the city's designs are missing</returns>
+		internal static CityPlan PlanOfSeed(int seed)
+		{
+			if (bySeed.TryGetValue(seed, out CityPlan plan))
+			{
+				return(plan);
+			}
 			CityDesigns designs = CityDesigns.Get();
 			if (designs == null || designs.Missing != null)
 			{
 				return(null);
 			}
-			plan = CityPlan.Make(designs, zdo.GetInt(CityAnchor.SeedKey), CityDesigns.IsDoor, CropSpacing);
-			plans[zdo.m_uid] = plan;
-			orders[zdo.m_uid] = BuildOrder(plan);
+			plan = CityPlan.Make(designs, seed, CityDesigns.IsDoor, CropSpacing);
+			bySeed[seed] = plan;
 			return(plan);
 		}
 
@@ -273,27 +302,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists where the ground of the cities not built yet loads around, as a ward's does (see WardSimulation), so all
-		/// of a city's ground is loaded at once for it to be built - each one's middle and each of its farms' (see
-		/// CityPlan.LoadPoints)
+		/// Lists where the ground of a city not built yet loads around, as a ward's does (see WardSimulation), so all of
+		/// its ground is loaded at once for it to be built - its middle and each of its farms' (see CityPlan.LoadPoints)
 		/// </summary>
-		/// <param name="anchors">The cities' anchors</param>
-		/// <returns>The points</returns>
-		public static List<Vector3> LoadPoints(List<ZDO> anchors)
+		/// <param name="zdo">The city's anchor</param>
+		/// <returns>The points, or none once it's built</returns>
+		public static List<Vector3> LoadPoints(ZDO zdo)
 		{
 			List<Vector3> points = new List<Vector3>();
-			foreach (ZDO zdo in anchors)
+			CityPlan plan = (IsBuilt(zdo) ? null : PlanOf(zdo));
+			if (plan == null)
 			{
-				CityPlan plan = (IsBuilt(zdo) ? null : PlanOf(zdo));
-				if (plan == null)
-				{
-					continue;
-				}
-				Vector3 anchor = zdo.GetPosition();
-				foreach (Vector2 point in plan.LoadPoints())
-				{
-					points.Add(anchor + new Vector3(point.x, 0f, point.y));
-				}
+				return(points);
+			}
+			Vector3 anchor = zdo.GetPosition();
+			foreach (Vector2 point in plan.LoadPoints())
+			{
+				points.Add(anchor + new Vector3(point.x, 0f, point.y));
 			}
 			return(points);
 		}
@@ -361,14 +386,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Levels a city's ground to its height, digs its moat and banks the ground beyond back to the world's own (see
-		/// CityPlan.GroundAt), paints its roads and paths with stone and its farms' paths and the ground its designs mark
-		/// with dirt, and tills its farms' fields, leaving the rest grass
+		/// Takes away what was dug and raised across a city's ground, so it lies the way its markers shape it - leveled
+		/// to its height, dug out for its moat and banking back to the world's own (see CityGround) - paints its roads and
+		/// paths with stone and its farms' paths and the ground its designs mark with dirt, and tills its farms' fields,
+		/// leaving the rest grass
 		/// </summary>
 		/// <param name="anchor">Where the city's anchor stands</param>
-		/// <param name="level">The height its ground is leveled to</param>
 		/// <param name="plan">The city's plan</param>
-		private static void LevelGround(Vector3 anchor, float level, CityPlan plan)
+		private static void LevelGround(Vector3 anchor, CityPlan plan)
 		{
 			Vector3 middle = anchor + new Vector3((plan.Site.Min.x + plan.Site.Max.x) / 2f, 0f, (plan.Site.Min.y + plan.Site.Max.y) / 2f);
 			float radius = Mathf.Max(plan.Site.Max.x - plan.Site.Min.x, plan.Site.Max.y - plan.Site.Min.y) * 0.75f;
@@ -400,12 +425,9 @@ namespace VikingVillages
 						Vector2 point = new Vector2(vertex.x - anchor.x, vertex.z - anchor.z);
 						if (plan.InSite(point))
 						{
-							float height = map.GetHeight(j, i);
-							float world = height - terrain.m_levelDelta[index] - terrain.m_smoothDelta[index] + map.transform.position.y;
-							float target = level + plan.GroundAt(point, world - level) - map.transform.position.y;
-							terrain.m_levelDelta[index] = LevelGroundRules.LevelDelta(terrain.m_levelDelta[index], terrain.m_smoothDelta[index], height, target, out bool _);
+							terrain.m_levelDelta[index] = 0f;
 							terrain.m_smoothDelta[index] = 0f;
-							terrain.m_modifiedHeight[index] = true;
+							terrain.m_modifiedHeight[index] = false;
 							heights++;
 							changed = true;
 						}
@@ -439,7 +461,7 @@ namespace VikingVillages
 			{
 				ClutterSystem.instance.ResetGrass(middle, radius);
 			}
-			Plugin.Log.LogInfo("City: changed the height of " + heights + " ground points and paved " + painted + " across " + maps.Count + " zones");
+			Plugin.Log.LogInfo("City: took what was dug and raised off " + heights + " ground points and paved " + painted + " across " + maps.Count + " zones");
 		}
 
 		/// <summary>

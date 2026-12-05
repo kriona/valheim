@@ -1,0 +1,305 @@
+using System.Collections.Generic;
+using Kriona.Shared;
+using UnityEngine;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// The ground a city is built on, made the ground's own height rather than a change dug or raised into it - so the
+	/// game's limit of 8 meters up or down from the ground's own height (see TerrainComp.ApplyToHeightmap) counts from
+	/// the city's ground, and a city can be leveled and its moat dug however far its site lies from the world's height
+	/// </summary>
+	/// <remarks>
+	/// A city leaves a marker in each zone its ground reaches into - an object with nothing to see, kept with the world,
+	/// holding where the city's anchor stands, its seed and the height its ground is leveled to. While a marker is
+	/// loaded, its zone's heightmap is shaped to the city's ground (see CityPlan.GroundAt) before the game's terrain
+	/// modifiers and the ground players dig and raise are put on it, the way the terrain modifiers of the game's
+	/// locations shape the ground under them (see Heightmap.ApplyModifiers). Since each zone has its own marker, its
+	/// ground is shaped whenever it's loaded, however far it lies from the city's anchor
+	/// </remarks>
+	internal static class CityGround
+	{
+		/// <summary>
+		/// The marker's prefab
+		/// </summary>
+		public const string PrefabName = "VikingCityGround";
+		public static readonly int PrefabHash = PrefabName.GetStableHashCode();
+
+		/// <summary>
+		/// On a marker, where its city's anchor stands - beside its city's seed and level, under the anchor's own keys
+		/// (CityAnchor.SeedKey and CityAnchor.LevelKey)
+		/// </summary>
+		public static readonly int AnchorKey = "kriona.VikingVillages.cityGroundAnchor".GetStableHashCode();
+
+		/// <summary>
+		/// How far past a city's ground a zone can lie and still get a marker, in meters, so a zone whose edge only
+		/// touches it gets one too
+		/// </summary>
+		private const float ZoneMargin = 1f;
+
+		/// <summary>
+		/// How far from a zone's middle the grass is grown again once its ground changes shape, in meters - out to its
+		/// corners
+		/// </summary>
+		private const float GrassReach = 46f;
+
+		private static GameObject prefab;
+		private static GameObject prefabHolder;
+
+		/// <summary>
+		/// The markers loaded now
+		/// </summary>
+		private static readonly List<CityGroundMarker> loaded = new List<CityGroundMarker>();
+
+		/// <summary>
+		/// The anchors of the cities a heightmap has been shaped to so far, as it's shaped
+		/// </summary>
+		private static readonly List<Vector3> shaped = new List<Vector3>();
+
+		/// <summary>
+		/// Adds the marker's prefab to a world's prefabs, building it the first time, with its markers kept out of the
+		/// world while the mod is turned off (see HiddenPrefabs)
+		/// </summary>
+		/// <param name="scene">The world's ZNetScene, as it wakes</param>
+		public static void Register(ZNetScene scene)
+		{
+			if (scene.m_namedPrefabs.ContainsKey(PrefabHash))
+			{
+				return;
+			}
+			prefab = (prefab ?? BuildPrefab());
+			scene.m_prefabs.Add(prefab);
+			scene.m_namedPrefabs.Add(PrefabHash, prefab);
+			HiddenPrefabs.Hide(Plugin.PluginGuid, PrefabName);
+		}
+
+		/// <summary>
+		/// Builds the marker - an empty object kept with the world, with nothing to see or bump into
+		/// </summary>
+		/// <remarks>
+		/// It sits under an inactive object, so its network view and marker don't wake while it's set up, and it's kept
+		/// across worlds
+		/// </remarks>
+		/// <returns>The prefab</returns>
+		private static GameObject BuildPrefab()
+		{
+			if (prefabHolder == null)
+			{
+				prefabHolder = new GameObject("VikingVillages city ground");
+				prefabHolder.SetActive(false);
+				Object.DontDestroyOnLoad(prefabHolder);
+			}
+			GameObject marker = new GameObject(PrefabName);
+			marker.transform.SetParent(prefabHolder.transform, false);
+			ZNetView view = marker.AddComponent<ZNetView>();
+			view.m_persistent = true;
+			view.m_type = ZDO.ObjectType.Default;
+			marker.AddComponent<CityGroundMarker>();
+			return(marker);
+		}
+
+		/// <summary>
+		/// Leaves a city's markers, one in the middle of each zone its ground reaches into, so its ground is shaped from
+		/// then on
+		/// </summary>
+		/// <param name="anchor">Where the city's anchor stands</param>
+		/// <param name="seed">The city's seed</param>
+		/// <param name="level">The height its ground is leveled to</param>
+		/// <param name="plan">The city's plan</param>
+		/// <returns>How many markers it left</returns>
+		public static int Place(Vector3 anchor, int seed, float level, CityPlan plan)
+		{
+			GameObject found = ((ZNetScene.instance != null) ? ZNetScene.instance.GetPrefab(PrefabHash) : null);
+			if (found == null)
+			{
+				return(0);
+			}
+			int placed = 0;
+			foreach (Vector2Int zone in Zones(new Vector2(anchor.x, anchor.z), plan))
+			{
+				Vector2 middle = ZoneMiddle(zone);
+				GameObject instance = Object.Instantiate(found, new Vector3(middle.x, level, middle.y), Quaternion.identity);
+				ZNetView view = instance.GetComponent<ZNetView>();
+				ZDO zdo = ((view != null) ? view.GetZDO() : null);
+				if (zdo == null)
+				{
+					continue;
+				}
+				zdo.Set(AnchorKey, anchor);
+				zdo.Set(CityAnchor.SeedKey, seed);
+				zdo.Set(CityAnchor.LevelKey, level);
+				placed++;
+			}
+			return(placed);
+		}
+
+		/// <summary>
+		/// Lists the zones a city's ground reaches into - each zone the ground of one of its Areas comes within
+		/// ZoneMargin of
+		/// </summary>
+		/// <param name="anchor">Where the city's anchor stands, seen from above</param>
+		/// <param name="plan">The city's plan</param>
+		/// <returns>The zones, each once</returns>
+		internal static List<Vector2Int> Zones(Vector2 anchor, CityPlan plan)
+		{
+			List<Vector2Int> zones = new List<Vector2Int>();
+			foreach (CityLayout.Box area in plan.Areas)
+			{
+				int west = ZoneOf(anchor.x + area.Min.x - ZoneMargin);
+				int east = ZoneOf(anchor.x + area.Max.x + ZoneMargin);
+				int south = ZoneOf(anchor.y + area.Min.y - ZoneMargin);
+				int north = ZoneOf(anchor.y + area.Max.y + ZoneMargin);
+				for (int x = west; x <= east; x++)
+				{
+					for (int z = south; z <= north; z++)
+					{
+						Vector2Int zone = new Vector2Int(x, z);
+						if (!zones.Contains(zone))
+						{
+							zones.Add(zone);
+						}
+					}
+				}
+			}
+			return(zones);
+		}
+
+		/// <summary>
+		/// Gets the zone a spot lies in along one direction, the way ZoneSystem.GetZone does
+		/// </summary>
+		/// <param name="coordinate">The spot's x or z</param>
+		/// <returns>The zone's x or y</returns>
+		internal static int ZoneOf(float coordinate)
+		{
+			return(Mathf.FloorToInt((coordinate + ZoneSystem.c_ZoneSizeHalf) / ZoneSystem.c_ZoneSize));
+		}
+
+		/// <summary>
+		/// Gets the middle of a zone, the way ZoneSystem.GetZonePos does
+		/// </summary>
+		/// <param name="zone">The zone</param>
+		/// <returns>Its middle, seen from above</returns>
+		internal static Vector2 ZoneMiddle(Vector2Int zone)
+		{
+			return(new Vector2(zone.x * ZoneSystem.c_ZoneSize, zone.y * ZoneSystem.c_ZoneSize));
+		}
+
+		/// <summary>
+		/// Gets the height of a city's ground at a point - level inside its moat and across its farms, dug down in the
+		/// moat and banking back to the world's height past them (see CityPlan.GroundAt), or the world's height where
+		/// the city's ground doesn't reach
+		/// </summary>
+		/// <param name="plan">The city's plan</param>
+		/// <param name="point">The point, in the city's coordinates</param>
+		/// <param name="ground">The world's height there</param>
+		/// <param name="level">The height the city's ground is leveled to</param>
+		/// <returns>The height</returns>
+		internal static float HeightAt(CityPlan plan, Vector2 point, float ground, float level)
+		{
+			if (!plan.InSite(point))
+			{
+				return(ground);
+			}
+			return(level + plan.GroundAt(point, ground - level));
+		}
+
+		/// <summary>
+		/// Notes a marker as loaded and has its zone's heightmap shaped to its city's ground
+		/// </summary>
+		/// <param name="marker">The marker, as it wakes</param>
+		public static void Add(CityGroundMarker marker)
+		{
+			loaded.Add(marker);
+			Poke(marker.transform.position);
+		}
+
+		/// <summary>
+		/// Forgets a marker and has its zone's heightmap shaped again without it
+		/// </summary>
+		/// <param name="marker">The marker, as it's destroyed</param>
+		public static void Remove(CityGroundMarker marker)
+		{
+			if (loaded.Remove(marker))
+			{
+				Poke(marker.transform.position);
+			}
+		}
+
+		/// <summary>
+		/// Has the heightmap at a marker built again at the end of the frame, the way a terrain modifier does as it
+		/// wakes, and grows its grass again
+		/// </summary>
+		/// <param name="position">Where the marker stands</param>
+		private static void Poke(Vector3 position)
+		{
+			Heightmap map = Heightmap.FindHeightmap(position);
+			if (map != null)
+			{
+				map.Poke(2);
+			}
+			if (ClutterSystem.instance != null)
+			{
+				ClutterSystem.instance.ResetGrass(position, GrassReach);
+			}
+		}
+
+		/// <summary>
+		/// Shapes a heightmap being built to the ground of the cities whose markers stand on it, while it still holds the
+		/// world's own heights, so the game's terrain modifiers and the ground players dig and raise go on top of it
+		/// </summary>
+		/// <param name="map">The heightmap</param>
+		public static void Shape(Heightmap map)
+		{
+			if (loaded.Count == 0)
+			{
+				return;
+			}
+			Vector3 center = map.transform.position;
+			float reach = map.m_width * map.m_scale / 2f;
+			shaped.Clear();
+			foreach (CityGroundMarker marker in loaded)
+			{
+				ZDO zdo = marker.Zdo;
+				Vector3 position = marker.transform.position;
+				if (zdo == null || Mathf.Abs(position.x - center.x) > reach || Mathf.Abs(position.z - center.z) > reach)
+				{
+					continue;
+				}
+				Vector3 anchor = zdo.GetVec3(AnchorKey, Vector3.zero);
+				if (shaped.Contains(anchor))
+				{
+					continue;
+				}
+				shaped.Add(anchor);
+				CityPlan plan = CityBuilder.PlanOfSeed(zdo.GetInt(CityAnchor.SeedKey));
+				if (plan != null)
+				{
+					ShapeCity(map, plan, anchor, zdo.GetFloat(CityAnchor.LevelKey, anchor.y));
+				}
+			}
+		}
+
+		/// <summary>
+		/// Shapes a heightmap to a city's ground
+		/// </summary>
+		/// <param name="map">The heightmap, holding the world's own heights</param>
+		/// <param name="plan">The city's plan</param>
+		/// <param name="anchor">Where the city's anchor stands</param>
+		/// <param name="level">The height its ground is leveled to</param>
+		private static void ShapeCity(Heightmap map, CityPlan plan, Vector3 anchor, float level)
+		{
+			int size = map.m_width + 1;
+			int half = map.m_width / 2;
+			Vector3 origin = map.transform.position;
+			for (int i = 0; i < size; i++)
+			{
+				for (int j = 0; j < size; j++)
+				{
+					Vector2 point = new Vector2(origin.x + (j - half) * map.m_scale - anchor.x, origin.z + (i - half) * map.m_scale - anchor.z);
+					int index = i * size + j;
+					map.m_heights[index] = HeightAt(plan, point, map.m_heights[index] + origin.y, level) - origin.y;
+				}
+			}
+		}
+	}
+}

@@ -43,13 +43,15 @@ namespace VikingVillages
 
 		/// <summary>
 		/// What a game runs for a player and when, while the game does something for that player - whether it does,
-		/// whose session it is, and the zone of their reference position
+		/// whose session it is, the zone of their reference position, and whether it's making the objects around them
+		/// in this game
 		/// </summary>
 		internal struct Scope
 		{
 			public bool On;
 			public long Session;
 			public Vector2s Zone;
+			public bool Making;
 		}
 
 		/// <summary>
@@ -97,6 +99,12 @@ namespace VikingVillages
 		/// </summary>
 		private static readonly List<Vector3> wards = new List<Vector3>();
 		private static readonly List<ZDOID> villages = new List<ZDOID>();
+
+		/// <summary>
+		/// On the server, each ward's group, by its index in wards - the same for the points the ground of a city not
+		/// built yet loads around, so they're reached together (see WardChain.Reached), and -1 for a ward in none
+		/// </summary>
+		private static readonly List<int> wardGroups = new List<int>();
 		private static readonly List<ZDO> scan = new List<ZDO>();
 		private static bool scanning;
 		private static int scanIndex;
@@ -144,6 +152,7 @@ namespace VikingVillages
 			areas.Clear();
 			local = new WardArea();
 			wards.Clear();
+			wardGroups.Clear();
 			villages.Clear();
 			scan.Clear();
 			scanning = false;
@@ -204,6 +213,7 @@ namespace VikingVillages
 				return;
 			}
 			wards.Clear();
+			wardGroups.Clear();
 			villages.Clear();
 			int wardHash = VikingWard.PrefabName.GetStableHashCode();
 			List<ZDO> cities = new List<ZDO>();
@@ -222,27 +232,24 @@ namespace VikingVillages
 				{
 					AddVillage(zdo);
 				}
-				else if (!wards.Contains(zdo.GetPosition()))
+				else
 				{
-					wards.Add(zdo.GetPosition());
+					AddWard(zdo.GetPosition(), -1);
 				}
 			}
 			// A city not built yet has no wards, so its ground loads around the points it's built from, all at once
-			foreach (Vector3 point in CityBuilder.LoadPoints(cities))
+			for (int i = 0; i < cities.Count; i++)
 			{
-				if (!wards.Contains(point))
+				foreach (Vector3 point in CityBuilder.LoadPoints(cities[i]))
 				{
-					wards.Add(point);
+					AddWard(point, i);
 				}
 			}
 			// A ward placed or village started after the look began was skipped if its part of the world was already
 			// looked through
 			foreach (Vector3 position in VikingWard.LoadedPositions())
 			{
-				if (!wards.Contains(position))
-				{
-					wards.Add(position);
-				}
+				AddWard(position, -1);
 			}
 			foreach (Village village in Village.Loaded())
 			{
@@ -252,6 +259,25 @@ namespace VikingVillages
 			scanning = false;
 			nextScan = Time.time + ScanInterval;
 			lastScan = Time.time;
+		}
+
+		/// <summary>
+		/// Notes a ward where none is noted yet, or puts the one there in a group when it's in none
+		/// </summary>
+		/// <param name="position">Where the ward is</param>
+		/// <param name="group">Its group, or -1 for none</param>
+		private static void AddWard(Vector3 position, int group)
+		{
+			int index = wards.IndexOf(position);
+			if (index < 0)
+			{
+				wards.Add(position);
+				wardGroups.Add(group);
+			}
+			else if (wardGroups[index] < 0)
+			{
+				wardGroups[index] = group;
+			}
 		}
 
 		/// <summary>
@@ -328,7 +354,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out the wards a player reaches (see WardChain.Reached), each within the game's own area around the
-		/// player or a ward already reached, and the villages their areas would run only part of, even with the game's
+		/// player or a ward already reached, with all the points a city not built yet loads around once one of them is,
+		/// and the villages their areas would run only part of, even with the game's
 		/// own area around the player and the village the player is in (see VillageSimulation.Covers)
 		/// </summary>
 		/// <param name="reference">The player's reference position</param>
@@ -337,7 +364,7 @@ namespace VikingVillages
 		/// <returns>The wards, the zones around them and the villages left out</returns>
 		private static WardArea Reached(Vector3 reference, long session, List<KeyValuePair<Vector3, float>> circles)
 		{
-			List<Vector3> centers = WardChain.Reached(reference, wards, MostReach, (Vector3 from, Vector3 point) => InGameArea(ZoneSystem.GetZone(from), point));
+			List<Vector3> centers = WardChain.Reached(reference, wards, MostReach, (Vector3 from, Vector3 point) => InGameArea(ZoneSystem.GetZone(from), point), wardGroups);
 			List<KeyValuePair<Vector3, float>> excluded = new List<KeyValuePair<Vector3, float>>();
 			if (centers.Count > 0)
 			{
@@ -514,11 +541,12 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="session">The player's session</param>
 		/// <param name="reference">Their reference position</param>
+		/// <param name="making">Whether it's making the objects around them in this game</param>
 		/// <returns>What it was doing before, to go back to (see Leave)</returns>
-		public static Scope Enter(long session, Vector3 reference)
+		public static Scope Enter(long session, Vector3 reference, bool making = false)
 		{
 			Scope before = current;
-			current = new Scope { On = true, Session = session, Zone = ZoneSystem.GetZone(reference) };
+			current = new Scope { On = true, Session = session, Zone = ZoneSystem.GetZone(reference), Making = making };
 			return(before);
 		}
 
@@ -634,7 +662,7 @@ namespace VikingVillages
 			{
 				return;
 			}
-			wards.Add(position);
+			AddWard(position, -1);
 			nextRefresh = 0f;
 		}
 
@@ -713,8 +741,16 @@ namespace VikingVillages
 		/// <summary>
 		/// Adds the objects in the zones around the wards a player reaches to those the game found around them, while it
 		/// does something for them - every object in a zone it didn't look in, and those it left out of a zone it only
-		/// took its distant objects from - leaving out those in a village left out of the wards' areas
+		/// took its distant objects from - leaving out those in a village left out of the wards' areas, and while it's
+		/// making them in this game, those not made yet in a zone whose ground hasn't loaded
 		/// </summary>
+		/// <remarks>
+		/// The game makes the objects around the player only once all the ground there has loaded
+		/// (ZoneSystem.IsActiveAreaLoaded), but the zones around the wards load one at a time. An object made before its
+		/// zone's ground breaks - a terrain compiler finds no heightmap and throws, and what stands or walks there falls
+		/// through. Those already made stay in the list, since the game destroys an object it no longer finds
+		/// (ZNetScene.RemoveObjects)
+		/// </remarks>
 		/// <param name="man">The game's objects</param>
 		/// <param name="sector">The zone the game looked around</param>
 		/// <param name="distance">How far around it the game looked</param>
@@ -765,18 +801,24 @@ namespace VikingVillages
 					objects.AddRange(portals);
 				}
 			}
-			if (area.Excluded.Count == 0)
+			if (area.Excluded.Count == 0 && !current.Making)
 			{
 				return;
 			}
 			int kept = start;
 			for (int i = start; i < objects.Count; i++)
 			{
-				if (!WardVillages.InAny(area.Excluded, objects[i].GetPosition()))
+				ZDO zdo = objects[i];
+				if (WardVillages.InAny(area.Excluded, zdo.GetPosition()))
 				{
-					objects[kept] = objects[i];
-					kept++;
+					continue;
 				}
+				if (current.Making && !zdo.Created && !ZoneSystem.instance.m_zones.ContainsKey(zdo.GetSector()))
+				{
+					continue;
+				}
+				objects[kept] = zdo;
+				kept++;
 			}
 			objects.RemoveRange(kept, objects.Count - kept);
 		}
