@@ -3,7 +3,8 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// A city's Farmer working late to finish the day's plots (see CityLateWork)
+	/// A city's Farmer working late to finish the day's plots (see CityLateWork), and the Farm Guards using Yagluth's
+	/// power for the Farmers tending the fields
 	/// </summary>
 	internal partial class VillageLife
 	{
@@ -53,6 +54,32 @@ namespace VikingVillages
 			Plugin.Log.LogInfo("City: " + LogName() + " works late to finish the day's plots");
 			TestLog.Count("City Farmers working late", "started");
 			return(CitySchedule.Activity.Work);
+		}
+
+		/// <summary>
+		/// Checks whether a city's Farm Guard has a Farmer within its power's reach (see VikingPowers.Reach) tending the
+		/// fields - work that raises their Farming skill - without Yagluth's power, so the Farm Guard uses it for them
+		/// </summary>
+		/// <returns>True when it has</returns>
+		private bool FarmerWantsPower()
+		{
+			if (village == null || !village.IsCity() || CityProfessions.Of(nview.GetZDO()) != CityProfessions.Profession.FarmGuard)
+			{
+				return(false);
+			}
+			foreach (Character other in Character.GetAllCharacters())
+			{
+				if (other == humanoid || other.IsDead() || other.m_nview == null || !other.m_nview.IsValid() || Vector3.Distance(other.transform.position, transform.position) > VikingPowers.Reach)
+				{
+					continue;
+				}
+				VillageLife farmer = other.GetComponent<VillageLife>();
+				if (farmer != null && farmer.job is FarmJob && CityProfessions.Of(other.m_nview.GetZDO()) == CityProfessions.Profession.Farmer && !VikingPowers.Under(other, VikingPowers.Yagluth))
+				{
+					return(true);
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>
