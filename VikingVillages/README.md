@@ -13,7 +13,7 @@ This mod is BEEFY, so I expect there to be bugs. If you have a GitHub account, p
 ## Villages
 
 - Every farm in the Meadows becomes a village, home to 2 Vikings for each farmhouse - PC Vikings, and an NPC Viking in every five. Farms come in a range of sizes, bigger near harder biomes, and are built around their oaks rather than clearing them (see [Farms](LOGIC.md#farms))
-- Its houses are fixed up and furnished - beds, chests stocked with food and supplies, tables, and a workbench and forge upgraded for the village's biome - and the abandoned houses nearby are taken in, as homes or as outposts. Half the farmhouses can be built from your own PlanBuild blueprints (see [Houses, Core and Outposts](LOGIC.md#houses-core-and-outposts) and [Furnishing](LOGIC.md#furnishing))
+- Its houses are fixed up and furnished - beds, chests stocked with food and supplies, tables, and a workbench and forge upgraded for the village's biome - and the abandoned houses nearby are taken in, as homes or as outposts. Half the farmhouses can be built from house designs that come with the mod (see [Houses, Core and Outposts](LOGIC.md#houses-core-and-outposts) and [Furnishing](LOGIC.md#furnishing))
 - The ground is flattened and dirt paths join the houses, crossing rivers on bridges, and run on to any village close by (see [Ground, Paths and Bridges](LOGIC.md#ground-paths-and-bridges))
 - A bonfire burns in the middle of the village, with cooking stations, a cauldron and sitting logs around it, pushing back the fog (see [The Fire](LOGIC.md#the-fire))
 - A village from the Black Forest on has clusters of barrels outside its houses, holding its wood, stone and resin - built back with barrel hoops its Vikings buy from Haldor, going for the coins first when they're short (see [Barrels](LOGIC.md#barrels))
@@ -125,7 +125,7 @@ Viking Villages works on its own, and interacts with these mods when they're ins
 - **Zombie Apocalypse** ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/ZombieApocalypse/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5076)) - a Viking who dies rises as a zombie with their name, gear and skills, and the Vikings know it - they stand ready over the dead, keep clear of poison clouds, talk of the dead walking, and line their weapons with silver (see [With Zombie Apocalypse](LOGIC.md#with-zombie-apocalypse))
 
 Used in creating this mod:
-- **PlanBuild** ([Nexus Mods](https://www.nexusmods.com/valheim/mods/1125)) - the `.blueprint` files they save can go in the mod's `Blueprints` folder, and some village buildings are built from them (see [Houses, Core and Outposts](LOGIC.md#houses-core-and-outposts))
+- **PlanBuild** ([Nexus Mods](https://www.nexusmods.com/valheim/mods/1125)) - the village buildings that come with the mod were designed with it and saved as its blueprints, which are built into the mod (see [Houses, Core and Outposts](LOGIC.md#houses-core-and-outposts))
 
 ## Configuration
 
@@ -178,7 +178,7 @@ With a mod manager, install Viking Villages from [Thunderstore](https://thunders
 By hand:
 
 1. Install BepInExPack for Valheim from [Thunderstore](https://thunderstore.io/c/valheim/p/denikson/BepInExPack_Valheim/) or [Nexus Mods](https://www.nexusmods.com/valheim/mods/3605)
-2. Extract the zip into your Valheim folder, or copy `VikingVillages.dll`, `FlightOfTheValkyrie.dll` and the `Blueprints` folder into `BepInEx\plugins\VikingVillages`
+2. Extract the zip into your Valheim folder, or copy `VikingVillages.dll` and `FlightOfTheValkyrie.dll` into `BepInEx\plugins\VikingVillages`
 
 ## Multiplayer
 

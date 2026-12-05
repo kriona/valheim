@@ -217,22 +217,32 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that every blueprint in the mod's Blueprints folder reads without problems - skipped while the folder
-		/// has none
+		/// Checks that every blueprint in the mod's Blueprints\Villages and Blueprints\Cities folders is embedded in the
+		/// DLL and reads from it without problems
 		/// </summary>
-		[Fact]
-		public void ReadsEveryBlueprintInTheMod()
+		/// <param name="folder">The folder under Blueprints</param>
+		[Theory]
+		[InlineData(VillageBlueprints.VillagesFolder)]
+		[InlineData(VillageBlueprints.CitiesFolder)]
+		public void ReadsEveryEmbeddedBlueprint(string folder)
 		{
-			string folder = Path.Combine(RepositoryFolder(), "VikingVillages", "Blueprints");
-			string[] files = (Directory.Exists(folder) ? Directory.GetFiles(folder, "*.blueprint", SearchOption.AllDirectories) : new string[0]);
-			if (files.Length == 0)
+			string path = Path.Combine(RepositoryFolder(), "VikingVillages", "Blueprints", folder);
+			List<string> files = new List<string>();
+			if (Directory.Exists(path))
 			{
-				Assert.Skip("No blueprints in " + folder);
+				foreach (string file in Directory.GetFiles(path, "*.blueprint", SearchOption.AllDirectories))
+				{
+					files.Add(file.Substring(path.Length + 1).Replace('\\', '/'));
+				}
 			}
-			foreach (string file in files)
+			files.Sort(StringComparer.OrdinalIgnoreCase);
+			List<string> names = VillageBlueprints.ResourceNames(folder);
+			List<string> embedded = names.ConvertAll((string name) => name.Replace('\\', '/').Substring(("Blueprints/" + folder + "/").Length));
+			Assert.Equal(files, embedded);
+			foreach (string name in names)
 			{
-				VillageBlueprints.Design design = VillageBlueprints.Parse(file, File.ReadAllLines(file));
-				Assert.True(design.Problems.Count == 0, Path.GetFileName(file) + ": " + string.Join(", ", design.Problems));
+				VillageBlueprints.Design design = VillageBlueprints.Parse(name, VillageBlueprints.ReadResource(name));
+				Assert.True(design.Problems.Count == 0, name + ": " + string.Join(", ", design.Problems));
 				Assert.NotEmpty(design.Parts);
 			}
 		}

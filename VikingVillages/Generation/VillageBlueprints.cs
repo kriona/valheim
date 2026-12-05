@@ -6,15 +6,17 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// House designs saved as blueprints, which village farms are built with alongside the game's own farmhouses
+	/// Designs saved as blueprints - the houses village farms are built with alongside the game's own farmhouses, and
+	/// the city's buildings
 	/// </summary>
 	/// <remarks>
-	/// Every .blueprint file in the Blueprints folder beside the mod's DLL is a design - the text format PlanBuild and
-	/// Infinity Hammer save, a few header lines then one line per piece after #Pieces, its fields split by ';': prefab,
-	/// category, position x, y and z, rotation x, y, z and w, and more this ignores. Snap points, terrain and the other
-	/// sections are skipped, and so are PlanBuild's markers. A design is laid out around the middle of its pieces, with
-	/// its lowest piece standing on the ground, so it doesn't matter where its blueprint's center was. One with no door
-	/// isn't used, since the vikings couldn't get in
+	/// The designs are carried in the mod's DLL, embedded from the .blueprint files in the project's Blueprints folder:
+	/// those in Blueprints\Villages are village farmhouses, and those in Blueprints\Cities the city's buildings. Each is
+	/// the text format PlanBuild and Infinity Hammer save, a few header lines then one line per piece after #Pieces,
+	/// its fields split by ';': prefab, category, position x, y and z, rotation x, y, z and w, and more this ignores.
+	/// Snap points, terrain and the other sections are skipped, and so are PlanBuild's markers. A design is laid out
+	/// around the middle of its pieces, with its lowest piece standing on the ground, so it doesn't matter where its
+	/// blueprint's center was. A village house with no door isn't used, since the vikings couldn't get in
 	/// </remarks>
 	internal static class VillageBlueprints
 	{
@@ -25,10 +27,17 @@ namespace VikingVillages
 		public static readonly int HousesKey = "kriona.VikingVillages.villageBlueprintHouses".GetStableHashCode();
 
 		/// <summary>
-		/// The folder beside the mod's DLL the designs are read from, and the files in it that are designs
+		/// The folders under Blueprints the designs come from - the houses village farms are built with, and the city's
+		/// buildings
 		/// </summary>
-		private const string FolderName = "Blueprints";
-		private const string FilePattern = "*.blueprint";
+		public const string VillagesFolder = "Villages";
+		public const string CitiesFolder = "Cities";
+
+		/// <summary>
+		/// The start of the name every blueprint embedded in the DLL has, before its folder, and the end of it
+		/// </summary>
+		private const string ResourcePrefix = "Blueprints/";
+		private const string ResourceExtension = ".blueprint";
 
 		/// <summary>
 		/// The start of the names of PlanBuild's markers - its center, snap point and terrain pieces - which aren't
@@ -86,49 +95,49 @@ namespace VikingVillages
 			public List<string> Problems = new List<string>();
 
 			/// <summary>
-			/// Whether it's built in villages - it has pieces and a door
+			/// Whether it's built - a village house has pieces and a door, and a city building has pieces
 			/// </summary>
 			public bool Usable;
-		}
 
-		private static List<Design> designs;
-		private static bool resolved;
-
-		/// <summary>
-		/// The folder the designs are read from
-		/// </summary>
-		public static string Folder
-		{
-			get
-			{
-				return(Path.Combine(Path.GetDirectoryName(typeof(Plugin).Assembly.Location), FolderName));
-			}
+			/// <summary>
+			/// Whether its pieces have been looked up in the game
+			/// </summary>
+			public bool Checked;
 		}
 
 		/// <summary>
-		/// Lists every design read from the folder, reading them the first time, and finding their pieces once the game
-		/// has its prefabs
+		/// The designs read from each folder, by the folder's name
 		/// </summary>
+		private static readonly Dictionary<string, List<Design>> designs = new Dictionary<string, List<Design>>();
+
+		/// <summary>
+		/// Lists every design in a folder, reading them from the DLL the first time, and finding their pieces once the
+		/// game has its prefabs
+		/// </summary>
+		/// <param name="folder">VillagesFolder or CitiesFolder</param>
 		/// <returns>The designs</returns>
-		public static List<Design> All()
+		public static List<Design> All(string folder)
 		{
-			if (designs == null)
+			if (!designs.TryGetValue(folder, out List<Design> list))
 			{
-				designs = Load();
+				list = Load(folder);
+				designs[folder] = list;
 			}
-			if (!resolved && ZNetScene.instance != null)
+			if (ZNetScene.instance != null)
 			{
-				foreach (Design design in designs)
+				foreach (Design design in list)
 				{
-					Resolve(design);
+					if (!design.Checked)
+					{
+						Resolve(design, folder == VillagesFolder);
+					}
 				}
-				resolved = true;
 			}
-			return(designs);
+			return(list);
 		}
 
 		/// <summary>
-		/// Lists the designs villages are built with
+		/// Lists the designs village farms are built with
 		/// </summary>
 		/// <returns>The usable designs, or none before the game has its prefabs</returns>
 		public static List<Design> Usable()
@@ -138,7 +147,7 @@ namespace VikingVillages
 			{
 				return(usable);
 			}
-			foreach (Design design in All())
+			foreach (Design design in All(VillagesFolder))
 			{
 				if (design.Usable)
 				{
@@ -149,21 +158,11 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Forgets the designs read, so the folder is read again the next time they're wanted
-		/// </summary>
-		public static void Reload()
-		{
-			designs = null;
-			resolved = false;
-		}
-
-		/// <summary>
-		/// Adds the kri_vv_blueprints command to the console, which lists the house designs, or reads them again first with
-		/// "reload"
+		/// Adds the kri_vv_blueprints command to the console, which lists the village house and city designs
 		/// </summary>
 		public static void RegisterCommand()
 		{
-			new Terminal.ConsoleCommand("kri_vv_blueprints", "[reload] - lists the house blueprints Viking Villages builds villages with, reading them again first with reload", RunCommand, optionsFetcher: () => new List<string> { "reload" });
+			new Terminal.ConsoleCommand("kri_vv_blueprints", "- lists the blueprints Viking Villages builds village houses and city buildings with", RunCommand);
 		}
 
 		/// <summary>
@@ -172,65 +171,105 @@ namespace VikingVillages
 		/// <param name="args">The command line</param>
 		private static void RunCommand(Terminal.ConsoleEventArgs args)
 		{
-			if (args.Length > 1 && args[1].ToLowerInvariant() == "reload")
-			{
-				Reload();
-			}
 			if (ZNetScene.instance == null)
 			{
 				args.Context.AddString("Load a world first - the blueprints' pieces are looked up in the game");
 				return;
 			}
-			List<Design> all = All();
-			args.Context.AddString(all.Count + " house blueprints in " + Folder);
-			foreach (Design design in all)
+			ListDesigns(args.Context, All(VillagesFolder), "village house");
+			ListDesigns(args.Context, All(CitiesFolder), "city building");
+		}
+
+		/// <summary>
+		/// Writes a folder's designs to the console for the kri_vv_blueprints command, each with its pieces, size, doors,
+		/// beds and chests, and anything wrong with it
+		/// </summary>
+		/// <param name="context">The console</param>
+		/// <param name="list">The designs</param>
+		/// <param name="kind">What they're built as, for the heading</param>
+		private static void ListDesigns(Terminal context, List<Design> list, string kind)
+		{
+			context.AddString(list.Count + " " + kind + " blueprints");
+			foreach (Design design in list)
 			{
 				string size = (design.Half.x * 2f).ToString("F0") + "x" + (design.Half.y * 2f).ToString("F0") + "m";
-				args.Context.AddString((design.Usable ? "  " : "  (not used) ") + design.Name + " - " + design.File + ": " + design.Parts.Count + " pieces, " + size + ", " + design.Doors + " doors, " + design.Beds + " beds, " + design.Chests + " chests");
+				context.AddString((design.Usable ? "  " : "  (not used) ") + design.Name + " - " + design.File + ": " + design.Parts.Count + " pieces, " + size + ", " + design.Doors + " doors, " + design.Beds + " beds, " + design.Chests + " chests");
 				foreach (string problem in design.Problems)
 				{
-					args.Context.AddString("      " + problem);
+					context.AddString("      " + problem);
 				}
 			}
 		}
 
 		/// <summary>
-		/// Reads every design in the folder
+		/// Reads every design in a folder from the DLL
 		/// </summary>
+		/// <param name="folder">VillagesFolder or CitiesFolder</param>
 		/// <returns>The designs, in file name order</returns>
-		private static List<Design> Load()
+		private static List<Design> Load(string folder)
 		{
 			List<Design> loaded = new List<Design>();
-			string folder = Folder;
-			if (!Directory.Exists(folder))
-			{
-				return(loaded);
-			}
-			List<string> files = new List<string>(Directory.GetFiles(folder, FilePattern, SearchOption.AllDirectories));
-			files.Sort(System.StringComparer.OrdinalIgnoreCase);
-			foreach (string file in files)
+			foreach (string name in ResourceNames(folder))
 			{
 				try
 				{
-					loaded.Add(Read(file));
+					loaded.Add(Parse(name.Replace('\\', '/'), ReadResource(name)));
 				}
 				catch (System.Exception e)
 				{
-					Plugin.Log.LogWarning("Couldn't read the blueprint " + file + ": " + e.Message);
+					Plugin.Log.LogWarning("Couldn't read the blueprint " + name + ": " + e.Message);
 				}
 			}
-			Plugin.Log.LogInfo("Read " + loaded.Count + " house blueprints from " + folder);
+			Plugin.Log.LogInfo("Read " + loaded.Count + " blueprints from " + ResourcePrefix + folder);
 			return(loaded);
 		}
 
 		/// <summary>
-		/// Reads a design from a blueprint file and lays its pieces out around its middle, on the ground
+		/// Lists the blueprints embedded in the DLL from a folder under Blueprints
 		/// </summary>
-		/// <param name="file">The file</param>
-		/// <returns>The design</returns>
-		private static Design Read(string file)
+		/// <param name="folder">VillagesFolder or CitiesFolder</param>
+		/// <returns>Their resource names, like Blueprints/Cities/Gate.blueprint, in name order</returns>
+		internal static List<string> ResourceNames(string folder)
 		{
-			return(Parse(file, File.ReadAllLines(file)));
+			string prefix = ResourcePrefix + folder + "/";
+			List<string> names = new List<string>();
+			foreach (string name in typeof(Plugin).Assembly.GetManifestResourceNames())
+			{
+				// A build's folder separator ends up in the name, so a build on Windows gives Blueprints/Cities\Gate.blueprint
+				string path = name.Replace('\\', '/');
+				if (path.StartsWith(prefix, System.StringComparison.OrdinalIgnoreCase) && path.EndsWith(ResourceExtension, System.StringComparison.OrdinalIgnoreCase))
+				{
+					names.Add(name);
+				}
+			}
+			names.Sort(System.StringComparer.OrdinalIgnoreCase);
+			return(names);
+		}
+
+		/// <summary>
+		/// Reads the lines of a blueprint embedded in the DLL
+		/// </summary>
+		/// <param name="name">Its resource name, from ResourceNames</param>
+		/// <returns>Its lines</returns>
+		internal static List<string> ReadResource(string name)
+		{
+			List<string> lines = new List<string>();
+			using (Stream stream = typeof(Plugin).Assembly.GetManifestResourceStream(name))
+			{
+				if (stream == null)
+				{
+					throw new FileNotFoundException("No embedded blueprint " + name);
+				}
+				using (StreamReader reader = new StreamReader(stream))
+				{
+					string line;
+					while ((line = reader.ReadLine()) != null)
+					{
+						lines.Add(line);
+					}
+				}
+			}
+			return(lines);
 		}
 
 		/// <summary>
@@ -347,8 +386,10 @@ namespace VikingVillages
 		/// building pieces, and works out which way its doors face
 		/// </summary>
 		/// <param name="design">The design</param>
-		private static void Resolve(Design design)
+		/// <param name="house">Whether it's a village house, which isn't used without a door and should have a bed</param>
+		private static void Resolve(Design design, bool house)
 		{
+			design.Checked = true;
 			Dictionary<string, int> unknown = new Dictionary<string, int>();
 			Dictionary<string, int> notPieces = new Dictionary<string, int>();
 			List<Vector3> doors = new List<Vector3>();
@@ -391,13 +432,18 @@ namespace VikingVillages
 			{
 				design.Problems.Add(entry.Key + " x" + entry.Value + " isn't a building piece, left out");
 			}
+			if (design.Doors > 0)
+			{
+				design.DoorDirection = DoorDirection(doors);
+			}
+			if (!house)
+			{
+				design.Usable = (design.Parts.Count > 0);
+				return;
+			}
 			if (design.Doors == 0)
 			{
 				design.Problems.Add("no door - not used, since the vikings couldn't get in");
-			}
-			else
-			{
-				design.DoorDirection = DoorDirection(doors);
 			}
 			if (design.Parts.Count > 0 && design.Beds == 0)
 			{

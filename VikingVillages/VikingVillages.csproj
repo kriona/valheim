@@ -74,4 +74,10 @@
 		<Compile Include="$(MSBuildThisFileDirectory)..\Shared\Join\*.cs" Link="Shared\Join\%(Filename)%(Extension)" />
 	</ItemGroup>
 
+	<!-- The blueprints the mod builds with, carried in the DLL and named by their path under Blueprints, like
+	Blueprints/Cities/Gate.blueprint (see VillageBlueprints) -->
+	<ItemGroup>
+		<EmbeddedResource Include="Blueprints\**\*.blueprint" LogicalName="Blueprints/%(RecursiveDir)%(Filename)%(Extension)" />
+	</ItemGroup>
+
 </Project>
