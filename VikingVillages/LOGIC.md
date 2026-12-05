@@ -300,6 +300,7 @@ Large walled towns in the Plains, each home to 62 Vikings. [CITIES.md](CITIES.md
 - Each keeps their profession's schedule (see [Schedules](CITIES.md#schedules)): most wake at 6:00, work 7:00-17:00, are free until 20:00, gather until 22:00 - at the plaza's fire, until the city has taverns - and sleep. The Baker, Chef and Farmers wake at 5:00, the Tavernkeepers sleep 2:00-10:00, and each watch shift sleeps by its own clock, by day if it has to. A Viking who doesn't wake at a set time gets up up to 30 minutes late each day - the Watch up to 10 - which pushes their morning back, but not the gathering or bedtime
 - They come with their profession's gear (see [Gear](CITIES.md#gear)): every PC Viking and the Jarl a dverger circlet rather than a torch, the other NPC Vikings no light at all, the Jarl the Midsummer Crown, worn from the start, the Merchant and the Smith a strength belt and the Merchant wider pockets, and the Farmers harvester clothes, which no other city Viking wears
 - At work and in their free time they do what a village's Vikings do, for now. In debug mode, a city Viking's hover shows their profession, shift and what their schedule has them doing
+- Keeping their foods up, they eat a food again once it's 60% worn off (see [Food](CITIES.md#food)), rather than when it's nearly run out - still only while the chests hold three foods for each Viking
 
 ## PC Vikings
 

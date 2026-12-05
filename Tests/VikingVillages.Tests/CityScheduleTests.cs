@@ -324,6 +324,18 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a city's viking eats a food again once 60% of it has worn off, or sooner when it has to last, while
+		/// a village's waits until it has nearly run out
+		/// </summary>
+		[Fact]
+		public void TopsUpFoodSooner()
+		{
+			Assert.Equal(VikingFood.CityTopUpShare, VikingFood.TopUpAt(true, 0f, 1200f), 3);
+			Assert.Equal(VikingFood.TopUpShare, VikingFood.TopUpAt(false, 0f, 1200f), 3);
+			Assert.Equal(VikingFood.EatAgainShare, VikingFood.TopUpAt(true, 1200f, 1200f), 3);
+		}
+
+		/// <summary>
 		/// Checks that the gates stand open by day but not in a raid, and at night only for someone outside or a player let
 		/// through
 		/// </summary>

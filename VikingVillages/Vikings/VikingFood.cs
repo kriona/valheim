@@ -57,6 +57,12 @@ namespace VikingVillages
 		internal const float EatAgainShare = 0.5f;
 
 		/// <summary>
+		/// The share of a food's burn time left at which a city's viking eats it again to keep its foods up - once it's
+		/// 60% worn off, since a city keeps its folk fed (see CITIES.md's Food)
+		/// </summary>
+		internal const float CityTopUpShare = 0.4f;
+
+		/// <summary>
 		/// How far through the day dawn breaks, ending the night (see EnvMan.CalculateNight)
 		/// </summary>
 		internal const float DawnFraction = 0.25f;
@@ -189,7 +195,30 @@ namespace VikingVillages
 		/// <returns>True when it does</returns>
 		public bool CanTopUpStamina(ItemDrop.ItemData item, float lastFor = 0f)
 		{
-			return(IsStaminaFood(item) && Fits(item, AgainShare(lastFor, BurnTime(item))));
+			return(IsStaminaFood(item) && Fits(item, TopUpAt(InCity(), lastFor, BurnTime(item))));
+		}
+
+		/// <summary>
+		/// Checks whether the viking is one of a city's
+		/// </summary>
+		/// <returns>True when it is</returns>
+		private bool InCity()
+		{
+			return(viking.m_nview != null && viking.m_nview.IsValid() && CityFolk.IsTownsfolk(viking.m_nview.GetZDO()));
+		}
+
+		/// <summary>
+		/// Works out the share of a food's burn time left at which a viking keeping its foods up eats it again - a city's
+		/// viking no later than CityTopUpShare, and otherwise as AgainShare works it out
+		/// </summary>
+		/// <param name="city">Whether the viking is one of a city's</param>
+		/// <param name="lastFor">How long the food has to last, in seconds</param>
+		/// <param name="burnTime">How long the food lasts, in seconds</param>
+		/// <returns>The share</returns>
+		internal static float TopUpAt(bool city, float lastFor, float burnTime)
+		{
+			float share = AgainShare(lastFor, burnTime);
+			return((city ? Mathf.Max(share, CityTopUpShare) : share));
 		}
 
 		/// <summary>
@@ -206,7 +235,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether the viking eats a food to keep its foods up when it isn't wounded - a food it hasn't eaten that
 		/// fits beside the others, or one it has eaten that has nearly run out (see TopUpShare), or that wouldn't last as
-		/// long as it has to (see AgainShare) - when it does the viking good: raising its max health, or healing it while
+		/// long as it has to (see AgainShare), or for a city's viking, that's 60% worn off (see TopUpAt) - when it does the
+		/// viking good: raising its max health, or healing it while
 		/// it's below its max health. A food that does neither is left for the wounded
 		/// </summary>
 		/// <param name="item">The food</param>
@@ -214,7 +244,7 @@ namespace VikingVillages
 		/// <returns>True when it does</returns>
 		public bool CanTopUp(ItemDrop.ItemData item, float lastFor = 0f)
 		{
-			if (!IsFood(item) || !Fits(item, AgainShare(lastFor, BurnTime(item))))
+			if (!IsFood(item) || !Fits(item, TopUpAt(InCity(), lastFor, BurnTime(item))))
 			{
 				return(false);
 			}
