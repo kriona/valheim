@@ -437,7 +437,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds work for the viking, most needed first - leaving on a quest of its village it's on (see
+		/// Finds work for the viking - its own (see FindOwnWork), or for a city's PC viking whose own work has run out,
+		/// the work of a needed profession it takes up for the day (see FindDayWork)
+		/// </summary>
+		/// <returns>The job, or null when there's nothing to do</returns>
+		private Job FindWork()
+		{
+			return(FindOwnWork() ?? FindDayWork());
+		}
+
+		/// <summary>
+		/// Finds the viking's own work, most needed first - leaving on a quest of its village it's on (see
 		/// FindQuestWork), then when it's wounded, eating from a chest and then resting by the
 		/// fire until it's rested, then eating to keep its foods up while there's food enough to go around (see
 		/// FoodToSpare), then in freezing weather keeping warm by a lit fire, or inside its house when none is
@@ -468,7 +478,7 @@ namespace VikingVillages
 		/// village's chests
 		/// </summary>
 		/// <returns>The job, or null when there's nothing to do</returns>
-		private Job FindWork()
+		private Job FindOwnWork()
 		{
 			// Carrying more than it can holds it back from everything else, so it lightens its load first
 			if (body.IsEncumbered() && HeaviestSpare() != null)

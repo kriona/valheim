@@ -287,7 +287,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether the viking takes on a village chore - any outside a city, and in a city only its profession's,
-		/// in its work time (see CityChores)
+		/// or the one it works at today (see DayProfession), in its work time (see CityChores)
 		/// </summary>
 		/// <param name="chore">The chore</param>
 		/// <returns>True when it does</returns>
@@ -298,7 +298,16 @@ namespace VikingVillages
 				return(true);
 			}
 			CitySchedule.Activity? activity = CityActivity();
-			return(activity.HasValue && CityChores.TakesNow(CityProfessions.Of(nview.GetZDO()), activity.Value, chore));
+			if (!activity.HasValue)
+			{
+				return(false);
+			}
+			if (dayWorkTrial == CityProfessions.Profession.None && CityChores.TakesNow(CityProfessions.Of(nview.GetZDO()), activity.Value, chore))
+			{
+				return(true);
+			}
+			CityProfessions.Profession day = DayProfession();
+			return(day != CityProfessions.Profession.None && CityChores.TakesNow(day, activity.Value, chore));
 		}
 
 		/// <summary>
@@ -370,12 +379,12 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a city viking's profession keeps its jobs inside the walls, or to the city and its farms (see
-		/// CityRange)
+		/// CityRange) - the wider of its own and the one it works at today (see RangeProfession)
 		/// </summary>
 		/// <returns>True when it does</returns>
 		private bool KeptToCity()
 		{
-			return(village != null && village.IsCity() && !Travelling() && CityRange.Of(CityProfessions.Of(nview.GetZDO())) != CityRange.Range.Anywhere);
+			return(village != null && village.IsCity() && !Travelling() && CityRange.Of(RangeProfession()) != CityRange.Range.Anywhere);
 		}
 
 		/// <summary>
@@ -386,7 +395,7 @@ namespace VikingVillages
 		/// <returns>True when it may not go there</returns>
 		private bool CityRefuses(Vector3 target)
 		{
-			return(job != null && !CityFreeJob(job) && KeptToCity() && !CityRange.Allows(village, CityProfessions.Of(nview.GetZDO()), target));
+			return(job != null && !CityFreeJob(job) && KeptToCity() && !CityRange.Allows(village, RangeProfession(), target));
 		}
 
 		/// <summary>
@@ -411,14 +420,14 @@ namespace VikingVillages
 					return(false);
 				}
 				nextCityRangeCheck = Time.time + CityRangeCheckInterval;
-				if (CityRange.Allows(village, CityProfessions.Of(nview.GetZDO()), transform.position))
+				if (CityRange.Allows(village, RangeProfession(), transform.position))
 				{
 					return(false);
 				}
 				Interrupt("outside where its profession keeps it");
 				cityReturning = true;
 			}
-			if (!KeptToCity() || CityRange.Allows(village, CityProfessions.Of(nview.GetZDO()), transform.position))
+			if (!KeptToCity() || CityRange.Allows(village, RangeProfession(), transform.position))
 			{
 				cityReturning = false;
 				return(false);
