@@ -74,6 +74,10 @@ Each needs `devcommands` and works standing in a village. Only the player whose 
   - Each snapshot also lists the groups of Vikings kept on the road - where they're going, roughly where they are now, when they're due and what they can do on the road - and the news the villages have heard of each other, and the log notes every road planned, every group taken off the road, rerouted or due, and every boat built, boarded and broken up
 - `kri_vv_serverrun [start|stop]` - an experiment, which needs `devcommands` and only works on a dedicated server, for an admin of it. `start`, standing in a village, has the server run that village whenever no player is within 100 meters of it, so its Vikings carry on with nobody there, and starts a test run on the server, saved in the server's own `BepInEx\VikingVillagesTestLog\`. When a player comes near, the server lets go and their game takes over the village. `stop` ends it. It runs one village at a time, and lasts until it's stopped or the server shuts down. On its own, the command says how the run is going
 
+## Testing
+
+- `kri_vv_dev` - needs `devcommands`. Turns on god mode, ghost mode, debug mode and no build cost, leaving on whichever are on already, heals you to full health, stamina and eitr, and repairs every worn item in your inventory, equipped or not - through the game's own `debugmode`, `god`, `ghost`, `nocost`, `heal` and `repairall`, each saying what it did as it does when typed
+
 ## The Game's Own Commands
 
 - `spawn Viking` spawns a PC Viking - in a village or within 150 meters of one they join it straight away, walking in, and out in the wild they're lost for a little while before setting out for the nearest village (see [PC Vikings](LOGIC.md#pc-vikings) and [Vikings With No Village](LOGIC.md#vikings-with-no-village) in LOGIC.md)
