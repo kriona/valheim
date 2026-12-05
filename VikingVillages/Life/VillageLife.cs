@@ -338,6 +338,14 @@ namespace VikingVillages
 		private const float FloorSpotHeight = 1f;
 
 		/// <summary>
+		/// Where a spot on a house's upper floor is looked for - at least UpstairsRise above its ground floor, up to
+		/// UpstairsReach, and within UpstairsProbe of each point tried, in meters (see UpstairsSpot)
+		/// </summary>
+		private const float UpstairsRise = 2.5f;
+		private const float UpstairsReach = 7f;
+		private const float UpstairsProbe = 1.5f;
+
+		/// <summary>
 		/// How high above a spot on a house's floor it's checked for a roof overhead, about a body's middle, in meters (see
 		/// Indoors)
 		/// </summary>

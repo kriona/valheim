@@ -121,6 +121,34 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Picks a spot on an upper floor of a house - on the navmesh, inside its bounds, at least UpstairsRise above its
+		/// ground floor and up to UpstairsReach, under a roof and not on it
+		/// </summary>
+		/// <param name="house">The house</param>
+		/// <param name="spot">The spot</param>
+		/// <returns>False when none of RestFloorSamples times 2 tries finds one, as for a house with no upstairs</returns>
+		private static bool UpstairsSpot(VillagePaths.House house, out Vector3 spot)
+		{
+			spot = house.Center;
+			if (Pathfinding.instance == null)
+			{
+				return(false);
+			}
+			for (int i = 0; i < RestFloorSamples * 2; i++)
+			{
+				Vector2 offset = Random.insideUnitCircle * Mathf.Max(0.5f, house.HalfSize - 1.5f);
+				Vector3 point = house.Center + new Vector3(offset.x, Random.Range(UpstairsRise, UpstairsReach), offset.y);
+				if (!NavmeshPoints.FindValidPoint(out Vector3 valid, point, UpstairsProbe, Pathfinding.AgentType.Humanoid) || valid.y < house.Center.y + UpstairsRise || !Village.InHouse(house, valid, -1f) || NavmeshRoofs.OnRoof(valid) || !Indoors(valid, false))
+				{
+					continue;
+				}
+				spot = valid;
+				return(true);
+			}
+			return(false);
+		}
+
+		/// <summary>
 		/// Checks whether a spot on a house's floor is indoors - under a roof and, for a house with doors, in the room
 		/// inside one of them - rather than only within the house's bounds
 		/// </summary>

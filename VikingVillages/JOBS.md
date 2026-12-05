@@ -934,7 +934,7 @@ They never come to help in a fight, join one or stand ready by a corpse about to
 
 A raid wakes an NPC Viking asleep in bed or resting, the way the night watch's alarm does. Noticing it, by day or night, they cry out that they're going inside, once each, and until the raid is over they only take done food off a cooking station, eat while wounded, or stand inside their house, clear of its doors - and stay up inside for 20 seconds after it's over and no enemy is within 10 meters of the village.
 
-In a city (see [Raids](CITIES.md#raids) in CITIES.md), an NPC Viking stays alert but carries on with their work inside the walls instead. Every city Viking's work keeps them inside the walls through a raid, so one out on the farms runs in, to 5 meters inside the nearest gate. They hide on the floor of the nearest house, whoever's it is, only against a raid that sends fliers, like deathsquitos or gjalls, or once an enemy is inside the walls - picking again every 20-40 seconds, so they go back to their work once neither holds.
+In a city (see [Raids](CITIES.md#raids) in CITIES.md), an NPC Viking stays alert but carries on with their work inside the walls instead. Every city Viking's work keeps them inside the walls through a raid, so one out on the farms runs in, to 5 meters inside the nearest gate. They hide in the nearest house, whoever's it is - half of them upstairs, 2.5-7 meters above its ground floor, when it has an upper floor under its roof, and the rest on its ground floor - only against a raid that sends fliers, like deathsquitos or gjalls, or once an enemy is inside the walls - picking again every 20-40 seconds, so they go back to their work once neither holds.
 
 ## Travelers
 

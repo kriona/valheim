@@ -60,6 +60,11 @@ namespace VikingVillages
 					nearest = house;
 				}
 			}
+			// Half of them, by their ZDOs, hide upstairs when the house has an upper floor, so they're spread out
+			if ((nview.GetZDO().m_uid.GetHashCode() & 1) == 1 && UpstairsSpot(nearest, out Vector3 upstairs))
+			{
+				return(new CityRaidJob(this, upstairs, false, "hiding upstairs in a house"));
+			}
 			return(new CityRaidJob(this, FloorSpot(nearest), false, "hiding in a house"));
 		}
 
