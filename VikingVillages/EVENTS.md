@@ -90,6 +90,7 @@ A [city](CITIES.md#traveling-viking) has its own edition of the event:
 - The city's guests arrive at least half a game hour apart, and a traveler leaves at least half a game hour apart from the city's other travelers
 - They stay in the city and on its farms, and keep the city's evening: free all day, in a tavern with the city's Vikings from 20:00, and from 22:00 in a free tavern bed - never one a Viking calls their own - or, with none free, on a chair in the tavern or its ground floor. They're up at 6:00
 - The Jarl comes to find each of them and welcome them (see [Welcome a Traveler](JOBS.md#welcome-a-traveler) in JOBS.md)
+- Their animals: a wolf, which comes through the portal with its traveler from the Mountains, keeps to one of the city's farms, outside the walls day and night, rather than by its traveler. A valkyrie lands her traveler outside the walls, at her spot past the city's edge, and they walk in through the gate, while she roosts on the city's buildings and walls. A lox, asksvin or moose waits outside the walls where its traveler came in, as at a village's edge
 
 ### Wandering Merchant
 

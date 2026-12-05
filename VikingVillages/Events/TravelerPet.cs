@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Ground;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -12,7 +13,8 @@ namespace VikingVillages
 	/// traveler fights what it fights, turns on a player its traveler is angry at, and a player hurting it angers its
 	/// traveler and the village. It goes with its traveler as they leave, and once they're gone it heads off out of
 	/// sight too, the way they do, a valkyrie flying. Left to the village when its traveler dies, it's an ordinary tamed
-	/// animal from then on
+	/// animal from then on. At a city, a wolf keeps to one of its farms instead (see FarmSpot), and a valkyrie lands her
+	/// traveler outside the walls
 	/// </summary>
 	/// <remarks>
 	/// Added to the animal as it loads on any client (see TravelerPetLoadPatch), and run on the client that owns it
@@ -433,7 +435,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds where a valkyrie lands her traveler as they arrive - open ground near the village's middle, clear of its
 		/// buildings, trees and rocks (see ValkyrieLink.FindOpenGround) - or her spot at the village's edge when there's
-		/// none, found once
+		/// none, or always at a city, outside its walls, found once
 		/// </summary>
 		/// <param name="village">The village they visit</param>
 		/// <param name="zdo">Her ZDO</param>
@@ -443,7 +445,7 @@ namespace VikingVillages
 			if (!hasLanding)
 			{
 				hasLanding = true;
-				if (!ValkyrieLink.FindOpenGround(village.Middle, out landing))
+				if (village.IsCity() || !ValkyrieLink.FindOpenGround(village.Middle, out landing))
 				{
 					landing = zdo.GetVec3(TravelerPets.SpotKey, transform.position);
 				}
@@ -667,12 +669,61 @@ namespace VikingVillages
 				Stay(zdo.GetVec3(TravelerPets.SpotKey, transform.position));
 				return;
 			}
+			// At a city, a wolf keeps to one of its farms, outside the walls day and night, rather than by its traveler
+			if (FarmSpot(village, zdo, out Vector3 farm))
+			{
+				Stay(farm);
+				return;
+			}
 			if (village.InHouse(owner.transform.position, 0f) && village.NearestHouse(owner.transform.position, out VillagePaths.House house))
 			{
 				Stay(NearestDoorstep(house, owner.transform.position));
 				return;
 			}
 			Follow();
+		}
+
+		/// <summary>
+		/// The spot on a city's farm a wolf keeps to, once found, and whether it has been looked for
+		/// </summary>
+		private Vector3 farmSpot;
+		private bool farmLooked;
+
+		/// <summary>
+		/// Finds the spot a wolf visiting a city keeps to - the middle of one of the city's farms, picked by the wolf's ZDO
+		/// so it keeps to the same one, on the navmesh - found once
+		/// </summary>
+		/// <param name="village">The village it visits</param>
+		/// <param name="zdo">Its ZDO</param>
+		/// <param name="spot">Set to the spot</param>
+		/// <returns>False when it isn't visiting a city, or the city's plan has no farm</returns>
+		private bool FarmSpot(Village village, ZDO zdo, out Vector3 spot)
+		{
+			spot = farmSpot;
+			if (farmLooked)
+			{
+				return(spot != Vector3.zero);
+			}
+			if (!village.IsCity())
+			{
+				return(false);
+			}
+			farmLooked = true;
+			CityPlan plan = CityBuilder.PlanOf(village.Zdo);
+			if (plan == null || plan.Farms.Count == 0)
+			{
+				return(false);
+			}
+			Vector2 middle = plan.Farms[(zdo.m_uid.GetHashCode() & 0x7FFFFFFF) % plan.Farms.Count].Box.Center;
+			Vector3 anchor = village.Zdo.GetPosition();
+			spot = new Vector3(anchor.x + middle.x, village.Zdo.GetFloat(CityAnchor.LevelKey, anchor.y), anchor.z + middle.y);
+			if (Pathfinding.instance != null && NavmeshPoints.FindValidPoint(out Vector3 valid, spot, 5f, Pathfinding.AgentType.Humanoid))
+			{
+				spot = valid;
+			}
+			farmSpot = spot;
+			Plugin.Log.LogInfo("A traveler's " + Utils.GetPrefabName(gameObject) + " keeps to the farm at " + spot.ToString("F0") + " of " + VillageNames.Get(village));
+			return(true);
 		}
 
 		/// <summary>
