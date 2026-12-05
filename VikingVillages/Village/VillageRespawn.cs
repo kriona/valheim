@@ -480,7 +480,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Reports a PC viking's death to every client as it dies on its owner, so the owner of its village's
-		/// generator can note it
+		/// generator can note it - and for a city's, hands its place on first (see CitySuccession)
 		/// </summary>
 		/// <param name="character">The dying creature</param>
 		public static void OnVikingDeath(Character character)
@@ -492,6 +492,12 @@ namespace VikingVillages
 			if (!FarmOf(character, out Vector3 farm))
 			{
 				return;
+			}
+			// A city's dead viking's place is taken up, and its widow or widower remarried, before the new viking comes
+			Village village = Village.ForFarm(farm);
+			if (village != null && village.IsCity())
+			{
+				CitySuccession.OnDeath(village, character.m_nview.GetZDO());
 			}
 			ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.Everybody, DeathRpc, farm, NetTime.Now(), KilledByPlayer(character));
 			NeighborNews.Report(NeighborEvent.Death, farm, VillageNames.Get(Village.ForFarm(farm)), VikingNames.Get(character));

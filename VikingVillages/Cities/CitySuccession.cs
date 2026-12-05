@@ -1,0 +1,210 @@
+using System.Collections.Generic;
+using Kriona.Vikings;
+using UnityEngine;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// What happens in a city as one of its vikings dies (see CITIES.md's Deaths) - a dead shopkeeper's profession taken
+	/// up by an NPC Forager, Farmer or Maintenance Worker, who moves into the house engaged to the widow or widower, a
+	/// dead Jarl's by a Watch, Adventurer, NPC Forager, Farmer or Maintenance Worker - or anyone living in the city -
+	/// and a married profession's widow or widower marrying a candidate who moves in. A new viking then comes for the
+	/// profession left empty, which the city's professions pick as it moves in (see CityProfessions.Pick)
+	/// </summary>
+	/// <remarks>
+	/// Done on the client that owned the viking as it died, which is the one that reports its death (see
+	/// VillageRespawn.OnVikingDeath), before the city's new viking is spawned
+	/// </remarks>
+	internal static class CitySuccession
+	{
+		/// <summary>
+		/// On a city viking, that it's engaged to its spouse rather than married to them, and the names of the spouses it
+		/// has lost, a line each
+		/// </summary>
+		public static readonly int EngagedKey = "kriona.VikingVillages.cityEngaged".GetStableHashCode();
+		public static readonly int PastSpousesKey = "kriona.VikingVillages.cityPastSpouses".GetStableHashCode();
+
+		/// <summary>
+		/// What the picks need to know of a city viking
+		/// </summary>
+		internal struct Member
+		{
+			public CityProfessions.Profession Profession;
+			public bool NPC;
+			public bool Wed;
+		}
+
+		/// <summary>
+		/// The professions that take up a dead shopkeeper's, and those that take up a dead Jarl's, first come first
+		/// </summary>
+		private static readonly CityProfessions.Profession[] ShopHeirs = { CityProfessions.Profession.Forager, CityProfessions.Profession.Farmer, CityProfessions.Profession.MaintenanceWorker };
+		private static readonly CityProfessions.Profession[] JarlHeirs = { CityProfessions.Profession.Watch, CityProfessions.Profession.Adventurer, CityProfessions.Profession.Forager, CityProfessions.Profession.Farmer, CityProfessions.Profession.MaintenanceWorker };
+
+		/// <summary>
+		/// The candidates a widow or widower marries
+		/// </summary>
+		private static readonly CityProfessions.Profession[] WidowedMatches = { CityProfessions.Profession.Adventurer, CityProfessions.Profession.Forager, CityProfessions.Profession.Farmer, CityProfessions.Profession.MaintenanceWorker };
+
+		/// <summary>
+		/// Checks whether a viking can take a profession's place among those listed - an NPC viking for a Forager, since
+		/// only the NPC Foragers do
+		/// </summary>
+		/// <param name="member">The viking</param>
+		/// <param name="professions">The professions</param>
+		/// <returns>True when it can</returns>
+		private static bool Among(Member member, CityProfessions.Profession[] professions)
+		{
+			return(System.Array.IndexOf(professions, member.Profession) >= 0 && (member.Profession != CityProfessions.Profession.Forager || member.NPC));
+		}
+
+		/// <summary>
+		/// Picks who takes up a dead viking's profession - for a shopkeeper an NPC Forager, Farmer or Maintenance Worker
+		/// not married, for the Jarl a Watch, Adventurer, NPC Forager, Farmer or Maintenance Worker, or with none of those,
+		/// anyone - at random
+		/// </summary>
+		/// <param name="dead">The dead viking's profession</param>
+		/// <param name="living">The city's living vikings</param>
+		/// <param name="pick">Picks a number below the one given, at random</param>
+		/// <returns>The index of the one who takes it up, or -1 for none, or for a profession no one takes up</returns>
+		internal static int PickHeir(CityProfessions.Profession dead, List<Member> living, System.Func<int, int> pick)
+		{
+			bool jarl = (dead == CityProfessions.Profession.Jarl);
+			if (!jarl && !CityMarriage.IsMarried(dead))
+			{
+				return(-1);
+			}
+			// Someone married stays with their spouse, so the Jarl's heir is someone married only when no one else will do
+			List<int> heirs = new List<int>();
+			for (int i = 0; i < living.Count; i++)
+			{
+				if (Among(living[i], (jarl ? JarlHeirs : ShopHeirs)) && !living[i].Wed)
+				{
+					heirs.Add(i);
+				}
+			}
+			for (int pass = 0; heirs.Count == 0 && jarl && pass < 2; pass++)
+			{
+				for (int i = 0; i < living.Count; i++)
+				{
+					if (pass == 1 || !living[i].Wed)
+					{
+						heirs.Add(i);
+					}
+				}
+			}
+			return((heirs.Count > 0) ? heirs[pick(heirs.Count)] : -1);
+		}
+
+		/// <summary>
+		/// Picks who a married profession's widow or widower marries - an Adventurer, NPC Forager, Farmer or Maintenance
+		/// Worker not married, at random
+		/// </summary>
+		/// <param name="living">The city's living vikings</param>
+		/// <param name="pick">Picks a number below the one given, at random</param>
+		/// <returns>The index of the one, or -1 for none</returns>
+		internal static int PickMatch(List<Member> living, System.Func<int, int> pick)
+		{
+			List<int> matches = new List<int>();
+			for (int i = 0; i < living.Count; i++)
+			{
+				if (Among(living[i], WidowedMatches) && !living[i].Wed)
+				{
+					matches.Add(i);
+				}
+			}
+			return((matches.Count > 0) ? matches[pick(matches.Count)] : -1);
+		}
+
+		/// <summary>
+		/// Works out what the city does as one of its vikings dies, on the client that owned it - who takes up its
+		/// profession and moves into its house, engaged to the widow or widower, or who the widow or widower marries
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="dead">The dead viking's ZDO</param>
+		public static void OnDeath(Village village, ZDO dead)
+		{
+			CityProfessions.Profession profession = CityProfessions.Of(dead);
+			if (profession == CityProfessions.Profession.None)
+			{
+				return;
+			}
+			List<ZDO> living = Living(village, dead);
+			ZDO spouse = CityMarriage.SpouseOf(dead, living);
+			if (spouse != null)
+			{
+				spouse.Set(CityMarriage.SpouseKey, ZDOID.None);
+				spouse.Set(EngagedKey, false);
+				spouse.Set(PastSpousesKey, (spouse.GetString(PastSpousesKey) + "\n" + VikingNames.Get(dead)).Trim('\n'));
+			}
+			List<Member> members = living.ConvertAll((ZDO zdo) => new Member { Profession = CityProfessions.Of(zdo), NPC = (zdo.GetPrefab() == VikingCore.NPCPrefabHash), Wed = (zdo.GetZDOID(CityMarriage.SpouseKey) != ZDOID.None) });
+			System.Func<int, int> pick = (int count) => Random.Range(0, count);
+			VillagePaths.House? house = CityHomes.For(village, dead);
+			int heir = PickHeir(profession, members, pick);
+			if (heir >= 0)
+			{
+				ZDO taker = living[heir];
+				CityProfessions.Profession was = CityProfessions.Of(taker);
+				taker.Set(CityProfessions.ProfessionKey, (int)profession);
+				if (profession == CityProfessions.Profession.Jarl)
+				{
+					taker.Set(CityFolk.JarlKey, true);
+				}
+				if (house.HasValue)
+				{
+					village.Adopt(taker, house.Value);
+				}
+				Plugin.Log.LogInfo("City: " + TestLog.Name(taker) + ", a " + CityProfessions.Name(was) + ", takes up " + TestLog.Name(dead) + "'s place as " + CityProfessions.Name(profession));
+				if (spouse != null && spouse != taker && taker.GetZDOID(CityMarriage.SpouseKey) == ZDOID.None)
+				{
+					Engage(taker, spouse);
+				}
+				return;
+			}
+			// A married profession's spouse died - the widow or widower marries a candidate who moves in with them
+			if (spouse != null && CityMarriage.IsMarried(CityProfessions.Of(spouse)))
+			{
+				int match = PickMatch(members, pick);
+				if (match < 0)
+				{
+					return;
+				}
+				ZDO mover = living[match];
+				mover.Set(CityMarriage.SpouseKey, spouse.m_uid);
+				spouse.Set(CityMarriage.SpouseKey, mover.m_uid);
+				VillagePaths.House? home = CityHomes.For(village, spouse);
+				if (home.HasValue)
+				{
+					village.Adopt(mover, home.Value);
+				}
+				Plugin.Log.LogInfo("City: " + TestLog.Name(spouse) + ", widowed, married " + TestLog.Name(mover) + ", who moved in");
+			}
+		}
+
+		/// <summary>
+		/// Engages a viking taking up a dead shopkeeper's or Jarl's place to the widow or widower
+		/// </summary>
+		/// <param name="taker">The one taking up the place</param>
+		/// <param name="spouse">The widow or widower</param>
+		private static void Engage(ZDO taker, ZDO spouse)
+		{
+			taker.Set(CityMarriage.SpouseKey, spouse.m_uid);
+			spouse.Set(CityMarriage.SpouseKey, taker.m_uid);
+			taker.Set(EngagedKey, true);
+			spouse.Set(EngagedKey, true);
+			Plugin.Log.LogInfo("City: " + TestLog.Name(taker) + " is engaged to " + TestLog.Name(spouse));
+		}
+
+		/// <summary>
+		/// Lists a city's living vikings this client has, but the one that died
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="dead">The dead viking's ZDO</param>
+		/// <returns>Their ZDOs</returns>
+		private static List<ZDO> Living(Village village, ZDO dead)
+		{
+			List<ZDO> zdos = new List<ZDO>();
+			VillageRespawn.ZdosNear(village.Middle, village.Radius + VillagePortals.FarmMatch, zdos);
+			return(zdos.FindAll((ZDO zdo) => zdo != dead && VikingCore.IsPlayerLikePrefab(zdo.GetPrefab()) && CityFolk.IsTownsfolk(zdo) && Utils.DistanceXZ(zdo.GetVec3(Village.VillageKey, Vector3.zero), village.Farm) <= VillagePortals.FarmMatch));
+		}
+	}
+}

@@ -225,6 +225,31 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks who takes up a dead viking's place - an unmarried NPC Forager, Farmer or Maintenance Worker for a
+		/// shopkeeper, never a PC Forager, a Watch or the like for the Jarl, anyone with none of those, and no one for a
+		/// profession no one takes up - and who a widow or widower marries
+		/// </summary>
+		[Fact]
+		public void PicksHeirs()
+		{
+			System.Func<int, int> first = (int count) => 0;
+			List<CitySuccession.Member> living = new List<CitySuccession.Member>
+			{
+				new CitySuccession.Member { Profession = Profession.Forager, NPC = false },
+				new CitySuccession.Member { Profession = Profession.Farmer, NPC = true, Wed = true },
+				new CitySuccession.Member { Profession = Profession.Watch, NPC = false },
+				new CitySuccession.Member { Profession = Profession.MaintenanceWorker, NPC = true }
+			};
+			Assert.Equal(3, CitySuccession.PickHeir(Profession.Baker, living, first));
+			Assert.Equal(2, CitySuccession.PickHeir(Profession.Jarl, living, first));
+			Assert.Equal(-1, CitySuccession.PickHeir(Profession.Hunter, living, first));
+			Assert.Equal(3, CitySuccession.PickMatch(living, first));
+			List<CitySuccession.Member> few = new List<CitySuccession.Member> { new CitySuccession.Member { Profession = Profession.Hunter, Wed = true } };
+			Assert.Equal(-1, CitySuccession.PickHeir(Profession.Chef, few, first));
+			Assert.Equal(0, CitySuccession.PickHeir(Profession.Jarl, few, first));
+		}
+
+		/// <summary>
 		/// Checks that how late a viking gets up stays within its profession's most, is the same all day, and changes from
 		/// day to day
 		/// </summary>
