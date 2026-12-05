@@ -1437,7 +1437,7 @@ namespace VikingVillages
 			bool returned = VillageDeparted.TakeReturning(village, zdo);
 			if (village.IsCity())
 			{
-				CityFolk.Mark(zdo, jarl);
+				CityFolk.Mark(zdo, jarl, vikings);
 			}
 			if (!returned && kind == VikingCore.PCPrefabHash && !vikings.Exists((ZDO other) => VikingCore.IsArcher(other)))
 			{

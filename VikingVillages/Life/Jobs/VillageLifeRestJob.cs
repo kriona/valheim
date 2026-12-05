@@ -145,14 +145,14 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Walks to where it rests and lies or sits down, keeps its bed claimed through the night, and gets up once
-			/// the night is over - sitting on its home's floor only once it's inside, or by the fire with no house of the
+			/// the night is over, or a city viking once its schedule's sleep is (see SleepTime) - sitting on its home's floor only once it's inside, or by the fire with no house of the
 			/// village standing, and going back to its spot when it's pushed off it
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once it's up in the morning</returns>
 			public override bool Tick(float dt)
 			{
-				if (!IsNight())
+				if (!life.SleepTime())
 				{
 					return(WakeUp());
 				}
@@ -424,7 +424,7 @@ namespace VikingVillages
 			/// <returns>True while it is</returns>
 			public override bool Resting()
 			{
-				return(settled && (IsNight() || stretchUntil < 0f));
+				return(settled && (life.SleepTime() || stretchUntil < 0f));
 			}
 
 			/// <summary>

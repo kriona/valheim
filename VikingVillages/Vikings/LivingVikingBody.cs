@@ -472,7 +472,8 @@ namespace VikingVillages
 		/// "(Merchant)" after a merchant's and "(Guard)" after its guard's in MerchantColor, once it knows them, and the
 		/// short name of what it's doing on a line under it in JobColor, like "cook", once it knows them (see
 		/// VillageLife.JobLabel). In debug mode, the traveler's or merchant's mark whether it knows them or not, and in
-		/// place of the short name, all of what it's doing - wherever its name shows: its hover text, the health bar over
+		/// place of the short name, a city viking's profession and what its schedule has it doing, and all of what it's
+		/// doing - wherever its name shows: its hover text, the health bar over
 		/// it (see VikingHudName), and other mods' markers that read its name
 		/// </summary>
 		/// <returns>Its name</returns>
@@ -502,6 +503,12 @@ namespace VikingVillages
 				return((label.Length > 0) ? name + "\n<color=" + JobColor + ">" + label + "</color>" : name);
 			}
 			string job = viking.DebugJob();
+			CityProfessions.Profession profession = CityProfessions.Of(zdo);
+			if (profession != CityProfessions.Profession.None && CitySchedule.Now(zdo, out CitySchedule.Activity activity))
+			{
+				string shift = ((profession == CityProfessions.Profession.Watch) ? ", " + CityProfessions.ShiftOf(zdo) + " shift" : "");
+				job = CityProfessions.Name(profession) + shift + " - " + activity + (string.IsNullOrEmpty(job) ? "" : "\n" + job);
+			}
 			return(string.IsNullOrEmpty(job) ? name : name + "\n<color=" + JobColor + ">" + job + "</color>");
 		}
 

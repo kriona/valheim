@@ -1,0 +1,224 @@
+using System.Collections.Generic;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// The professions of a city's vikings, how many of each kind it has (see CITIES.md's Population), and which each
+	/// new viking takes - the Jarl first, then for a PC or NPC viking the profession of its kind furthest short of its
+	/// count, so they fill up together as the city moves in. A Watch viking also takes the watch shift with the fewest
+	/// </summary>
+	internal static class CityProfessions
+	{
+		/// <summary>
+		/// A city viking's profession
+		/// </summary>
+		internal enum Profession
+		{
+			None = 0,
+			Jarl,
+			Watch,
+			Hunter,
+			Adventurer,
+			Woodcutter,
+			FarmGuard,
+			Forager,
+			Farmer,
+			MaintenanceWorker,
+			Tavernkeeper,
+			Baker,
+			Brewer,
+			Chef,
+			Merchant,
+			Smith,
+			Weaver
+		}
+
+		/// <summary>
+		/// The four watch shifts, by when they start keeping watch
+		/// </summary>
+		internal enum Shift
+		{
+			Morning = 0,
+			Day,
+			Afternoon,
+			Night
+		}
+
+		/// <summary>
+		/// On a city viking, its profession and, for the Watch, its shift
+		/// </summary>
+		public static readonly int ProfessionKey = "kriona.VikingVillages.cityProfession".GetStableHashCode();
+		public static readonly int ShiftKey = "kriona.VikingVillages.cityShift".GetStableHashCode();
+
+		/// <summary>
+		/// How many of a profession a city has, of PC or NPC vikings
+		/// </summary>
+		internal struct Slot
+		{
+			public Profession Profession;
+			public bool NPC;
+			public int Count;
+		}
+
+		/// <summary>
+		/// The city's professions besides the Jarl - 48 PC vikings and 13 NPC vikings - in the order ties are broken
+		/// </summary>
+		internal static readonly Slot[] Slots =
+		{
+			new Slot { Profession = Profession.Watch, NPC = false, Count = 24 },
+			new Slot { Profession = Profession.Hunter, NPC = false, Count = 12 },
+			new Slot { Profession = Profession.Adventurer, NPC = false, Count = 7 },
+			new Slot { Profession = Profession.Woodcutter, NPC = false, Count = 2 },
+			new Slot { Profession = Profession.FarmGuard, NPC = false, Count = 2 },
+			new Slot { Profession = Profession.Forager, NPC = false, Count = 1 },
+			new Slot { Profession = Profession.Farmer, NPC = true, Count = 2 },
+			new Slot { Profession = Profession.Baker, NPC = true, Count = 1 },
+			new Slot { Profession = Profession.Chef, NPC = true, Count = 1 },
+			new Slot { Profession = Profession.Forager, NPC = true, Count = 2 },
+			new Slot { Profession = Profession.Brewer, NPC = true, Count = 1 },
+			new Slot { Profession = Profession.Smith, NPC = true, Count = 1 },
+			new Slot { Profession = Profession.Merchant, NPC = true, Count = 1 },
+			new Slot { Profession = Profession.Weaver, NPC = true, Count = 1 },
+			new Slot { Profession = Profession.MaintenanceWorker, NPC = true, Count = 1 },
+			new Slot { Profession = Profession.Tavernkeeper, NPC = true, Count = 2 }
+		};
+
+		/// <summary>
+		/// How many watch shifts there are, and how many Watch vikings keep each
+		/// </summary>
+		internal const int Shifts = 4;
+		internal const int PerShift = 6;
+
+		/// <summary>
+		/// Picks the profession of a city's next new viking besides its Jarl - of its kind, the one furthest short of its
+		/// count, by the share of it filled, ties going to the first in Slots. With every one of its kind filled, the
+		/// first of its kind is taken again
+		/// </summary>
+		/// <param name="npc">Whether it's an NPC viking</param>
+		/// <param name="taken">The professions the city's other vikings of its kind have, the Jarl left out</param>
+		/// <returns>The profession</returns>
+		internal static Profession Pick(bool npc, List<Profession> taken)
+		{
+			Profession best = Profession.None;
+			float bestShare = 1f;
+			Profession first = Profession.None;
+			foreach (Slot slot in Slots)
+			{
+				if (slot.NPC != npc)
+				{
+					continue;
+				}
+				if (first == Profession.None)
+				{
+					first = slot.Profession;
+				}
+				int have = taken.FindAll((Profession profession) => profession == slot.Profession).Count;
+				float share = (float)have / slot.Count;
+				if (share < bestShare)
+				{
+					best = slot.Profession;
+					bestShare = share;
+				}
+			}
+			return((best != Profession.None) ? best : first);
+		}
+
+		/// <summary>
+		/// Picks a new Watch viking's shift - the one with the fewest, the earliest of them
+		/// </summary>
+		/// <param name="taken">The shifts of the city's other Watch vikings</param>
+		/// <returns>The shift</returns>
+		internal static Shift PickShift(List<Shift> taken)
+		{
+			Shift best = Shift.Morning;
+			int fewest = int.MaxValue;
+			for (int i = 0; i < Shifts; i++)
+			{
+				Shift shift = (Shift)i;
+				int have = taken.FindAll((Shift other) => other == shift).Count;
+				if (have < fewest)
+				{
+					best = shift;
+					fewest = have;
+				}
+			}
+			return(best);
+		}
+
+		/// <summary>
+		/// Gives a city's new viking its profession, and a Watch viking its shift
+		/// </summary>
+		/// <param name="zdo">The new viking's ZDO</param>
+		/// <param name="jarl">Whether it's the Jarl</param>
+		/// <param name="vikings">The city's other vikings' ZDOs</param>
+		/// <returns>The profession</returns>
+		public static Profession Assign(ZDO zdo, bool jarl, List<ZDO> vikings)
+		{
+			Profession profession = Profession.Jarl;
+			if (!jarl)
+			{
+				bool npc = (zdo.GetPrefab() == Kriona.Vikings.VikingCore.NPCPrefabHash);
+				List<Profession> taken = new List<Profession>();
+				List<Shift> shifts = new List<Shift>();
+				foreach (ZDO other in vikings)
+				{
+					Profession theirs = Of(other);
+					if (other == zdo || theirs == Profession.Jarl || (other.GetPrefab() == Kriona.Vikings.VikingCore.NPCPrefabHash) != npc)
+					{
+						continue;
+					}
+					taken.Add(theirs);
+					if (theirs == Profession.Watch)
+					{
+						shifts.Add(ShiftOf(other));
+					}
+				}
+				profession = Pick(npc, taken);
+				if (profession == Profession.Watch)
+				{
+					zdo.Set(ShiftKey, (int)PickShift(shifts));
+				}
+			}
+			zdo.Set(ProfessionKey, (int)profession);
+			return(profession);
+		}
+
+		/// <summary>
+		/// Reads a viking's profession
+		/// </summary>
+		/// <param name="zdo">Its ZDO</param>
+		/// <returns>The profession, or None for a viking that isn't a city's</returns>
+		public static Profession Of(ZDO zdo)
+		{
+			return((zdo != null) ? (Profession)zdo.GetInt(ProfessionKey) : Profession.None);
+		}
+
+		/// <summary>
+		/// Reads a Watch viking's shift
+		/// </summary>
+		/// <param name="zdo">Its ZDO</param>
+		/// <returns>The shift</returns>
+		public static Shift ShiftOf(ZDO zdo)
+		{
+			return((zdo != null) ? (Shift)zdo.GetInt(ShiftKey) : Shift.Morning);
+		}
+
+		/// <summary>
+		/// Names a profession for the log and the debug hover
+		/// </summary>
+		/// <param name="profession">The profession</param>
+		/// <returns>Its name, in words</returns>
+		internal static string Name(Profession profession)
+		{
+			switch (profession)
+			{
+				case Profession.FarmGuard:
+					return("Farm Guard");
+				case Profession.MaintenanceWorker:
+					return("Maintenance Worker");
+				default:
+					return(profession.ToString());
+			}
+		}
+	}
+}

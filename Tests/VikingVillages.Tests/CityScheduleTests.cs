@@ -1,0 +1,168 @@
+using System.Collections.Generic;
+using Profession = VikingVillages.CityProfessions.Profession;
+using Shift = VikingVillages.CityProfessions.Shift;
+using Activity = VikingVillages.CitySchedule.Activity;
+
+namespace VikingVillages.Tests
+{
+	/// <summary>
+	/// Tests the professions a city's vikings take and the schedules they keep
+	/// </summary>
+	public class CityScheduleTests
+	{
+		/// <summary>
+		/// Checks that the professions add up to the city's 61 vikings besides the Jarl - 48 PC and 13 NPC - and that
+		/// filling a city one viking at a time gives every profession its count, and the Watch 6 to each shift
+		/// </summary>
+		[Fact]
+		public void FillsProfessions()
+		{
+			int pcs = 0;
+			int npcs = 0;
+			foreach (CityProfessions.Slot slot in CityProfessions.Slots)
+			{
+				if (slot.NPC)
+				{
+					npcs += slot.Count;
+				}
+				else
+				{
+					pcs += slot.Count;
+				}
+			}
+			Assert.Equal(48, pcs);
+			Assert.Equal(CityBuilder.NPCs, npcs);
+			Assert.Equal(CityBuilder.Population - 1, pcs + npcs);
+			foreach (bool npc in new[] { false, true })
+			{
+				List<Profession> taken = new List<Profession>();
+				List<Shift> shifts = new List<Shift>();
+				int count = (npc ? npcs : pcs);
+				for (int i = 0; i < count; i++)
+				{
+					Profession picked = CityProfessions.Pick(npc, taken);
+					taken.Add(picked);
+					if (picked == Profession.Watch)
+					{
+						shifts.Add(CityProfessions.PickShift(shifts));
+					}
+				}
+				foreach (CityProfessions.Slot slot in CityProfessions.Slots)
+				{
+					if (slot.NPC == npc)
+					{
+						Assert.Equal(slot.Count, taken.FindAll((Profession profession) => profession == slot.Profession).Count);
+					}
+				}
+				for (int shift = 0; shift < CityProfessions.Shifts; shift++)
+				{
+					Assert.Equal(npc ? 0 : CityProfessions.PerShift, shifts.FindAll((Shift other) => (int)other == shift).Count);
+				}
+			}
+		}
+
+		/// <summary>
+		/// Checks that the first few PC vikings take a mix of professions rather than all being Watch
+		/// </summary>
+		[Fact]
+		public void MixesProfessions()
+		{
+			List<Profession> taken = new List<Profession>();
+			for (int i = 0; i < 6; i++)
+			{
+				taken.Add(CityProfessions.Pick(false, taken));
+			}
+			Assert.Equal(6, new HashSet<Profession>(taken).Count);
+		}
+
+		/// <summary>
+		/// Checks the usual day, the early risers', the Tavernkeepers' and each watch shift's, on time
+		/// </summary>
+		/// <param name="profession">The profession</param>
+		/// <param name="shift">The Watch's shift</param>
+		/// <param name="hour">The hour</param>
+		/// <param name="expected">What's done then</param>
+		[Theory]
+		[InlineData(Profession.Hunter, Shift.Morning, 3f, Activity.Sleep)]
+		[InlineData(Profession.Hunter, Shift.Morning, 6.5f, Activity.WakeUp)]
+		[InlineData(Profession.Hunter, Shift.Morning, 12f, Activity.Work)]
+		[InlineData(Profession.Hunter, Shift.Morning, 18f, Activity.Free)]
+		[InlineData(Profession.Hunter, Shift.Morning, 21f, Activity.Tavern)]
+		[InlineData(Profession.Hunter, Shift.Morning, 23f, Activity.Sleep)]
+		[InlineData(Profession.Baker, Shift.Morning, 5.5f, Activity.WakeUp)]
+		[InlineData(Profession.Farmer, Shift.Morning, 6.5f, Activity.Work)]
+		[InlineData(Profession.Tavernkeeper, Shift.Morning, 1f, Activity.Work)]
+		[InlineData(Profession.Tavernkeeper, Shift.Morning, 5f, Activity.Sleep)]
+		[InlineData(Profession.Tavernkeeper, Shift.Morning, 21f, Activity.Work)]
+		[InlineData(Profession.Watch, Shift.Morning, 6f, Activity.Work)]
+		[InlineData(Profession.Watch, Shift.Morning, 20f, Activity.Sleep)]
+		[InlineData(Profession.Watch, Shift.Morning, 23.75f, Activity.WakeUp)]
+		[InlineData(Profession.Watch, Shift.Day, 5.75f, Activity.WakeUp)]
+		[InlineData(Profession.Watch, Shift.Day, 12f, Activity.Work)]
+		[InlineData(Profession.Watch, Shift.Day, 22f, Activity.Sleep)]
+		[InlineData(Profession.Watch, Shift.Afternoon, 4f, Activity.Sleep)]
+		[InlineData(Profession.Watch, Shift.Afternoon, 10f, Activity.Free)]
+		[InlineData(Profession.Watch, Shift.Afternoon, 23f, Activity.Work)]
+		[InlineData(Profession.Watch, Shift.Night, 2f, Activity.Work)]
+		[InlineData(Profession.Watch, Shift.Night, 12f, Activity.Sleep)]
+		[InlineData(Profession.Watch, Shift.Night, 17.75f, Activity.WakeUp)]
+		public void KeepsSchedules(object profession, object shift, float hour, object expected)
+		{
+			Assert.Equal((Activity)expected, CitySchedule.OnTime((Profession)profession, (Shift)shift, hour));
+		}
+
+		/// <summary>
+		/// Checks that 12 Watch vikings are on watch at every hour of the day
+		/// </summary>
+		[Fact]
+		public void WatchesAllDay()
+		{
+			for (float hour = 0f; hour < 24f; hour += 0.25f)
+			{
+				int on = 0;
+				for (int shift = 0; shift < CityProfessions.Shifts; shift++)
+				{
+					if (CitySchedule.OnTime(Profession.Watch, (Shift)shift, hour) == Activity.Work)
+					{
+						on += CityProfessions.PerShift;
+					}
+				}
+				Assert.Equal(12, on);
+			}
+		}
+
+		/// <summary>
+		/// Checks that getting up late pushes the morning back but keeps the tavern and bedtime to the clock
+		/// </summary>
+		[Fact]
+		public void RunsLate()
+		{
+			Assert.Equal(Activity.Sleep, CitySchedule.At(Profession.Hunter, Shift.Morning, 6.2f, 0.3f));
+			Assert.Equal(Activity.WakeUp, CitySchedule.At(Profession.Hunter, Shift.Morning, 7.2f, 0.3f));
+			Assert.Equal(Activity.Work, CitySchedule.At(Profession.Hunter, Shift.Morning, 7.4f, 0.3f));
+			Assert.Equal(Activity.Tavern, CitySchedule.At(Profession.Hunter, Shift.Morning, 20.1f, 0.3f));
+			Assert.Equal(Activity.Sleep, CitySchedule.At(Profession.Hunter, Shift.Morning, 22.1f, 0.3f));
+			Assert.Equal(Activity.WakeUp, CitySchedule.At(Profession.Watch, Shift.Morning, 0.05f, 0.1f));
+		}
+
+		/// <summary>
+		/// Checks that how late a viking gets up stays within its profession's most, is the same all day, and changes from
+		/// day to day
+		/// </summary>
+		[Fact]
+		public void PicksLateness()
+		{
+			HashSet<float> seen = new HashSet<float>();
+			for (int day = 0; day < 20; day++)
+			{
+				float late = CitySchedule.Late(12345, day, CitySchedule.LateMost);
+				Assert.InRange(late, 0f, CitySchedule.LateMost);
+				Assert.Equal(late, CitySchedule.Late(12345, day, CitySchedule.LateMost));
+				seen.Add(late);
+			}
+			Assert.True(seen.Count > 10);
+			Assert.Equal(0f, CitySchedule.LateMostOf(Profession.Baker));
+			Assert.Equal(CitySchedule.WatchLateMost, CitySchedule.LateMostOf(Profession.Watch));
+		}
+	}
+}

@@ -53,16 +53,22 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Marks a new viking as one of a city's, and as its Jarl
+		/// Marks a new viking as one of a city's, and as its Jarl, and gives it its profession (see CityProfessions)
 		/// </summary>
 		/// <param name="zdo">The viking's ZDO</param>
 		/// <param name="jarl">Whether it's the Jarl</param>
-		public static void Mark(ZDO zdo, bool jarl)
+		/// <param name="vikings">The city's other vikings' ZDOs</param>
+		public static void Mark(ZDO zdo, bool jarl, List<ZDO> vikings)
 		{
 			zdo.Set(TownsfolkKey, true);
 			if (jarl)
 			{
 				zdo.Set(JarlKey, true);
+			}
+			if (CityProfessions.Of(zdo) == CityProfessions.Profession.None)
+			{
+				CityProfessions.Profession profession = CityProfessions.Assign(zdo, jarl, vikings);
+				Plugin.Log.LogInfo("City: a new " + (zdo.GetPrefab() == VikingCore.NPCPrefabHash ? "NPC" : "PC") + " viking became a " + CityProfessions.Name(profession) + ((profession == CityProfessions.Profession.Watch) ? " on the " + CityProfessions.ShiftOf(zdo) + " shift" : ""));
 			}
 		}
 

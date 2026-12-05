@@ -60,6 +60,11 @@ namespace VikingVillages
 			{
 				return(questLoot);
 			}
+			// A city viking whose schedule has it asleep by day goes to bed, like the Watch between shifts
+			if (CitySleepsByDay())
+			{
+				return(new RestJob(this));
+			}
 			if (IsNight())
 			{
 				// Food left cooking into the night is taken off once it's done, by the next viking up and about
@@ -91,8 +96,8 @@ namespace VikingVillages
 				{
 					return(new WatchJob(this));
 				}
-				// One that isn't ready for bed yet stays by the fire a while
-				return(Bedtime() ? (Job)new RestJob(this) : new GatherJob(this, false));
+				// One that isn't ready for bed yet stays by the fire a while - a city viking until its schedule's bedtime
+				return(NightBedtime() ? (Job)new RestJob(this) : new GatherJob(this, false));
 			}
 			// Tonight's bedtime is picked again when the night comes
 			bedAt = -1f;

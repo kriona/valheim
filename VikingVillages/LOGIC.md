@@ -276,7 +276,9 @@ Large walled towns in the Plains, each home to 62 Vikings. [CITIES.md](CITIES.md
 ### The People
 
 - 62 Vikings live in a city. The first to move in is its Jarl, an NPC Viking half the time; 13 more are NPC Vikings, spread through the rest as they move in, and the others PC Vikings. The Jarl's name shows "(Jarl)" and the other NPC Vikings' "(Townsfolk)"
-- For now they live in it as a village's Vikings do - their professions and schedules come later (see [Projects](CITIES.md#projects))
+- Each takes a profession as they move in, filling the city's professions together (see [Population](CITIES.md#population)): 24 Watch, 12 Hunters, 7 Adventurers, 2 Woodcutters, 2 Farm Guards and a Forager among the PC Vikings, and 2 Farmers, 2 Foragers, 2 Tavernkeepers, a Baker, Brewer, Chef, Merchant, Smith, Weaver and Maintenance Worker among the NPC Vikings. The Watch keep 4 shifts of 6
+- Each keeps their profession's schedule (see [Schedules](CITIES.md#schedules)): most wake at 6:00, work 7:00-17:00, are free until 20:00, gather until 22:00 - at the plaza's fire, until the city has taverns - and sleep. The Baker, Chef and Farmers wake at 5:00, the Tavernkeepers sleep 2:00-10:00, and each watch shift sleeps by its own clock, by day if it has to. A Viking who doesn't wake at a set time gets up up to 30 minutes late each day - the Watch up to 10 - which pushes their morning back, but not the gathering or bedtime
+- At work and in their free time they do what a village's Vikings do, for now. In debug mode, a city Viking's hover shows their profession, shift and what their schedule has them doing
 
 ## PC Vikings
 

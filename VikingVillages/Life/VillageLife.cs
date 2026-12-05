@@ -2707,6 +2707,12 @@ namespace VikingVillages
 					nextWorkCheck = Time.time + WorkCheckInterval;
 					work = FindLootWork(true);
 				}
+				// A city viking standing about or gathered when its schedule says it's time for bed goes, by day or night
+				if (work == null && (job is IdleJob || job is StrollJob || job is PetJob || job is LookoutJob || job is GatherJob) && CityActivity() == CitySchedule.Activity.Sleep)
+				{
+					nextWorkCheck = Time.time + WorkCheckInterval;
+					work = new RestJob(this);
+				}
 				if (work == null && (job is IdleJob || job is StrollJob || job is PetJob || job is LookoutJob) && !IsNight() && !IsDusk())
 				{
 					nextWorkCheck = Time.time + WorkCheckInterval;
