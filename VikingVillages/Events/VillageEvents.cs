@@ -144,6 +144,19 @@ namespace VikingVillages
 				{
 					continue;
 				}
+				// A city's guests arrive apart, never two at once (see EventRules.Staggered)
+				bool staggered = (entry.Forced || !village.IsCity() || EventRules.Staggered(plan.LastStart, now, EventRules.ArrivalGap));
+				// Tried before its window is checked, so an event whose time comes after the window's last check still
+				// gets a try at the first check after it
+				if (staggered && EventRules.Due(now, entry.At, entry.Forced) && CanHost(village) && entry.Event.CanStart(village))
+				{
+					Begin(village, entry, today, now);
+					if (entry.State == State.Started)
+					{
+						plan.LastStart = now;
+						continue;
+					}
+				}
 				if (!entry.Forced && now >= entry.Event.WindowEnd)
 				{
 					entry.State = State.Missed;
@@ -151,17 +164,6 @@ namespace VikingVillages
 					{
 						Plugin.Log.LogInfo("Event missed at " + VillageNames.Get(village) + ": " + entry.Event.Name + " couldn't start by " + EventRules.Clock(entry.Event.WindowEnd));
 					}
-					continue;
-				}
-				// A city's guests arrive apart, never two at once (see EventRules.Staggered)
-				if (!entry.Forced && village.IsCity() && !EventRules.Staggered(plan.LastStart, now, EventRules.ArrivalGap))
-				{
-					continue;
-				}
-				if ((entry.Forced || now >= entry.At) && CanHost(village) && entry.Event.CanStart(village))
-				{
-					Begin(village, entry, today, now);
-					plan.LastStart = now;
 				}
 			}
 		}

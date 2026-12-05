@@ -9,7 +9,7 @@ Times of day are shares of the game's day, as the game counts it: 0 is midnight,
 - A village rolls for its events the first time it's loaded on a day, on the game that runs it - at midnight while you're there, or when you first come near it later in the day. It only rolls once it has living Vikings loaded and isn't being disbanded
 - Each event of the village's biome that's off its cooldown gets a roll of its own against its chance, so a village can have several events on a day, or none
 - Each event rolled starts at a random time within its window - or from now to the end of its window when the village is rolled partway through it. Rolled after its window has closed, it doesn't happen that day
-- An event waits past its time while it can't start yet, like the Traveling Viking during a raid. One that still can't start by the end of its window is missed
+- An event waits past its time while it can't start yet, like the Traveling Viking during a raid. One that still can't start by the end of its window is missed - but one whose time falls in its window's last moments, or that's rolled then, always gets a try, so it can start a moment after its window closes
 - The rolls are kept only for as long as the game is running, and only by the game that runs the village. A village no player is near has no events, and one you leave before an event starts misses it - unless you're back before its window closes
 - The day an event starts is saved on the village, and its cooldown counts from that day, so a missed event doesn't count toward its cooldown. A cooldown of 6 days means the event can start again on the 6th day after the day it last started
 

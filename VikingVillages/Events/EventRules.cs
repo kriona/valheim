@@ -53,6 +53,20 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether an event is due to start at a check - its time has come, or it was set from the console to
+		/// start at once. A time StartAt picks is never past its window's end, so an event is always due at the first
+		/// check after its window closes, and gets a try then before it's missed
+		/// </summary>
+		/// <param name="now">The time of day now, from 0 at midnight to 1</param>
+		/// <param name="at">The time of day it starts at</param>
+		/// <param name="forced">Whether it was set from the console</param>
+		/// <returns>True when it's due</returns>
+		internal static bool Due(float now, float at, bool forced)
+		{
+			return(forced || now >= at);
+		}
+
+		/// <summary>
 		/// Works out when visitors arriving at a time leave - at a time of the day they arrive, or some game hours after
 		/// they arrive when that's later
 		/// </summary>

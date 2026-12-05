@@ -74,6 +74,38 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that an event rolled in its window's last moments, before the next check, is due at the first check
+		/// after the window closes - at the window's end or a check later - so it gets a try before it's missed
+		/// </summary>
+		/// <param name="now">The time of day it's rolled</param>
+		/// <param name="roll">The roll for its time</param>
+		[Theory]
+		[InlineData(0.3299f, 0f)]
+		[InlineData(0.3299f, 0.5f)]
+		[InlineData(0.3299f, 1f)]
+		[InlineData(0.27f, 1f)]
+		[InlineData(0.1f, 1f)]
+		public void LateRolledEventIsDueAfterItsWindow(float now, float roll)
+		{
+			float at = EventRules.StartAt(now, 0.27f, 0.33f, roll);
+			Assert.InRange(at, 0.27f, 0.33f);
+			Assert.True(EventRules.Due(0.33f, at, false));
+			Assert.True(EventRules.Due(0.33f + 2f / 1200f, at, false));
+		}
+
+		/// <summary>
+		/// Checks that an event is due once its time has come, and at once when it was set from the console
+		/// </summary>
+		[Fact]
+		public void DueOnceItsTimeHasCome()
+		{
+			Assert.False(EventRules.Due(0.29f, 0.3f, false));
+			Assert.True(EventRules.Due(0.3f, 0.3f, false));
+			Assert.True(EventRules.Due(0.31f, 0.3f, false));
+			Assert.True(EventRules.Due(0.29f, 0.3f, true));
+		}
+
+		/// <summary>
 		/// Checks that the traveler comes from noon to two game hours before dusk
 		/// </summary>
 		[Fact]
