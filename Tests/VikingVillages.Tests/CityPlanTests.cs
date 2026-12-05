@@ -70,10 +70,31 @@ namespace VikingVillages.Tests
 		{
 			foreach (VillageBlueprints.Part part in design.Parts)
 			{
-				part.IsFire = (part.Prefab.StartsWith("bonfire") || part.Prefab.StartsWith("fire_pit") || part.Prefab.StartsWith("hearth"));
+				part.IsFire = VillageBlueprints.IsFireName(part.Prefab);
 			}
 			CityDesigns.TakeGroundMarkers(design);
 			return(design);
+		}
+
+		/// <summary>
+		/// Checks that campfires and bonfires are a design's fires, set on the ground when they aren't on a floor, and
+		/// that hearths, torches, sconces and braziers aren't, so they stand where the design puts them
+		/// </summary>
+		/// <param name="prefab">The fireplace's prefab</param>
+		/// <param name="fire">Whether it's a fire</param>
+		[Theory]
+		[InlineData("fire_pit", true)]
+		[InlineData("fire_pit_iron", true)]
+		[InlineData("bonfire", true)]
+		[InlineData("hearth", false)]
+		[InlineData("piece_groundtorch", false)]
+		[InlineData("piece_groundtorch_wood", false)]
+		[InlineData("piece_walltorch", false)]
+		[InlineData("piece_brazierfloor01", false)]
+		[InlineData("piece_brazierceiling01", false)]
+		public void FiresAreCampfires(string prefab, bool fire)
+		{
+			Assert.Equal(fire, VillageBlueprints.IsFireName(prefab));
 		}
 
 		/// <summary>

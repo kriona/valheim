@@ -47,6 +47,13 @@ namespace VikingVillages
 		private const float FireSink = 0.1f;
 
 		/// <summary>
+		/// The starts of the names of the fireplaces that are a design's fires - set on the ground when they aren't on a
+		/// floor - rather than hearths and lights, like torches, sconces and braziers, which stand where the design puts
+		/// them
+		/// </summary>
+		private static readonly string[] FireNames = { "fire_pit", "bonfire" };
+
+		/// <summary>
 		/// The folders under Blueprints the designs come from - the houses village farms are built with, and the city's
 		/// buildings
 		/// </summary>
@@ -87,7 +94,8 @@ namespace VikingVillages
 			public GameObject Resolved;
 
 			/// <summary>
-			/// For a fire, whether it stands on one of the design's floors, rather than on the ground
+			/// Whether it's a fire - a campfire or bonfire, never a hearth, torch, sconce or brazier (see IsFireName) - and
+			/// for a fire, whether it stands on one of the design's floors, rather than on the ground
 			/// </summary>
 			public bool IsFire;
 			public bool OnFloor;
@@ -544,7 +552,7 @@ namespace VikingVillages
 				{
 					design.Chests++;
 				}
-				if (prefab.GetComponent<Fireplace>() != null)
+				if (prefab.GetComponent<Fireplace>() != null && IsFireName(part.Prefab))
 				{
 					part.IsFire = true;
 					part.OnFloor = BlueprintPlan.OnFloor(part.Position, floors);
@@ -590,6 +598,24 @@ namespace VikingVillages
 				design.Problems.Add("no crafting station, though it's in the " + design.Kind + " folder");
 			}
 			design.Usable = (design.Parts.Count > 0 && design.Doors > 0 && design.Biome != null && design.Tier != '\0');
+		}
+
+		/// <summary>
+		/// Checks whether a fireplace is one of a design's fires - a campfire or bonfire of any kind - by its prefab's
+		/// name, rather than a hearth or a light like a torch, sconce or brazier
+		/// </summary>
+		/// <param name="prefab">The fireplace's prefab name</param>
+		/// <returns>True when it's a fire</returns>
+		internal static bool IsFireName(string prefab)
+		{
+			foreach (string name in FireNames)
+			{
+				if (prefab.StartsWith(name, System.StringComparison.OrdinalIgnoreCase))
+				{
+					return(true);
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>
