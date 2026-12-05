@@ -316,7 +316,7 @@ namespace VikingVillages
 		/// Describes what a viking about to be freed was doing, for the log - the spot it stands on, the path its AI
 		/// follows or the point it walks straight at (see PathText), the door its way goes through and whether it's waiting there for the doorway to clear (see
 		/// VikingDoors.DebugLine), whether it was trying to move, how fast it went and whether the game let it move at all
-		/// (see VikingPoses.MoveHold), how many of its moves stopped
+		/// (see VikingPoses.MoveHold), what's touching it (see TouchingNote), how many of its moves stopped
 		/// short of a ledge or dangerous ground, and its last moves
 		/// </summary>
 		/// <param name="own">What WayToOpenGround found for the spot it stands on</param>
@@ -331,6 +331,7 @@ namespace VikingVillages
 			Vector3 move = humanoid.GetMoveDir();
 			Vector3 velocity = humanoid.m_body.linearVelocity;
 			text.Append("  Moving: " + ((new Vector3(move.x, 0f, move.z).sqrMagnitude > 0.01f) ? "trying to" : "not trying to") + ", at " + new Vector3(velocity.x, 0f, velocity.z).magnitude.ToString("F2") + "m/s, " + VikingPoses.MoveHold(humanoid) + "\n");
+			text.Append("  Touching: " + TouchingNote() + "\n");
 			text.Append("  Steps stopped at a ledge or dangerous ground: " + stepsStopped + " since it last got anywhere\n");
 			text.Append("  Trace (M moving, . still, then facing): " + MoveTrace());
 			return(text.ToString());

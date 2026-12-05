@@ -103,5 +103,86 @@ namespace VikingVillages
 		{
 			return(height >= level + MinRise);
 		}
+
+		/// <summary>
+		/// How near a navmesh tile's edge the end of a spot's own patch of navmesh has to lie to count as ending there,
+		/// in meters (see WhyNoWayUp)
+		/// </summary>
+		internal const float TileEdgeReach = 0.5f;
+
+		/// <summary>
+		/// Finds which navmesh tile a point lies in, the way the game's Pathfinding numbers them - each tile centered on
+		/// a multiple of its size
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <param name="size">How wide a tile is, in meters</param>
+		/// <returns>The tile's column and row, across x and z</returns>
+		internal static Vector2Int TileOf(Vector3 point, float size)
+		{
+			return(new Vector2Int(Mathf.FloorToInt((point.x + size / 2f) / size), Mathf.FloorToInt((point.z + size / 2f) / size)));
+		}
+
+		/// <summary>
+		/// Works out how far a point lies from the nearest edge of the navmesh tile it's in, seen from above - where the
+		/// game joins one tile's navmesh to the next only at the heights its links were laid at
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <param name="size">How wide a tile is, in meters</param>
+		/// <returns>The distance, in meters</returns>
+		internal static float TileEdgeDistance(Vector3 point, float size)
+		{
+			return(Mathf.Min(EdgeDistance(point.x, size), EdgeDistance(point.z, size)));
+		}
+
+		/// <summary>
+		/// Works out how far a coordinate lies from the nearest tile edge along its axis, the edges standing half a tile
+		/// off each multiple of the tile's size
+		/// </summary>
+		/// <param name="at">The coordinate</param>
+		/// <param name="size">How wide a tile is, in meters</param>
+		/// <returns>The distance, in meters</returns>
+		private static float EdgeDistance(float at, float size)
+		{
+			float into = Mathf.Repeat(at + size / 2f, size);
+			return(Mathf.Min(into, size - into));
+		}
+
+		/// <summary>
+		/// Names why a Watch viking found no way up to its spot, for the log and its count - its path was one kept from a
+		/// search for somewhere else, it found none, it found a whole path but stood within reach of every corner, roofs
+		/// cut its way and it would have one walking them, or the spot's own patch of navmesh ends at a tile's edge or
+		/// somewhere else
+		/// </summary>
+		/// <param name="stale">True when the path it went by was kept from a search for somewhere else</param>
+		/// <param name="found">True when its path search found a way, whole or not</param>
+		/// <param name="whole">True when a whole path leads there with the areas it leaves out left out</param>
+		/// <param name="wholeWithRoofs">True when a whole path leads there walking the roofs too</param>
+		/// <param name="edgeDistance">How far the end of the spot's own patch of navmesh lies from a tile's edge, in
+		/// meters</param>
+		/// <returns>The why</returns>
+		internal static string WhyNoWayUp(bool stale, bool found, bool whole, bool wholeWithRoofs, float edgeDistance)
+		{
+			if (stale)
+			{
+				return("a path kept from another search");
+			}
+			if (!found)
+			{
+				return("no path");
+			}
+			if (whole)
+			{
+				return("a whole path, every corner within reach");
+			}
+			if (wholeWithRoofs)
+			{
+				return("partial, roofs cut it");
+			}
+			if (edgeDistance <= TileEdgeReach)
+			{
+				return("partial, the spot's patch ends at a tile edge");
+			}
+			return("partial, the spot's patch ends elsewhere");
+		}
 	}
 }

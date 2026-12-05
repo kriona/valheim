@@ -777,14 +777,23 @@ namespace VikingVillages
 		private static readonly RaycastHit[] blockHits = new RaycastHit[16];
 
 		/// <summary>
+		/// How far past a viking's body something can stand and still count as touching it, in meters, how many of those
+		/// are named (see TouchingNote), and the colliders found
+		/// </summary>
+		private const float TouchSlack = 0.1f;
+		private const int TouchNamed = 6;
+		private static readonly Collider[] touchHits = new Collider[16];
+
+		/// <summary>
 		/// Describes for the log what stands in front of a held-up viking the way its walk goes next - toward the point
 		/// it walks straight at through or up to a doorway (see StraightWaypoint), its path's next corner, or toward
-		/// where it's going when it has none - at its knees and at its body, a creature included, and the door beside it,
-		/// when there's one (see VikingDoors.BesideNote)
+		/// where it's going when it has none - at its knees and at its body, a creature included, what's touching it (see
+		/// TouchingNote), and the door beside it, when there's one (see VikingDoors.BesideNote)
 		/// </summary>
 		/// <param name="toward">Where it's going</param>
 		/// <returns>The words, like " - in front of it toward (...): at its knees nothing within 1.5m, at its body Orvar
-		/// at (...), 0.6m off; beside the door at (...), open toward side 1"</returns>
+		/// at (...), 0.6m off, touching the stone_floor_2x2 at (...) underfoot; beside the door at (...), open toward
+		/// side 1"</returns>
 		private string InFrontNote(Vector3 toward)
 		{
 			Vector3 next = toward;
@@ -808,7 +817,43 @@ namespace VikingVillages
 				return(VikingDoors.BesideNote(humanoid));
 			}
 			way.Normalize();
-			return(" - in front of it toward " + next.ToString("F1") + ": at its knees " + FirstInFront(KneeProbeHeight, way) + ", at its body " + FirstInFront(BodyProbeHeight, way) + VikingDoors.BesideNote(humanoid));
+			return(" - in front of it toward " + next.ToString("F1") + ": at its knees " + FirstInFront(KneeProbeHeight, way) + ", at its body " + FirstInFront(BodyProbeHeight, way) + ", touching " + TouchingNote() + VikingDoors.BesideNote(humanoid));
+		}
+
+		/// <summary>
+		/// Names what's touching a held-up viking's body, for the log - building pieces, rocks and creatures within
+		/// TouchSlack of its capsule, not the viking itself, up to TouchNamed of them, with what lies at its feet marked as
+		/// underfoot - so what holds it up shows even when nothing stands straight in front of it
+		/// </summary>
+		/// <returns>The words, like "the wood_stair at (...), the stone_floor_2x2 at (...) underfoot", or "nothing"</returns>
+		private string TouchingNote()
+		{
+			CapsuleCollider body = humanoid.m_collider;
+			if (body == null)
+			{
+				return("nothing it can tell, with no body");
+			}
+			if (blockMask == 0)
+			{
+				blockMask = LayerMask.GetMask("Default", "static_solid", "Default_small", "piece", "vehicle", "character", "character_net", "character_noenv");
+			}
+			Vector3 center = body.transform.TransformPoint(body.center);
+			Vector3 up = body.transform.up * Mathf.Max(body.height / 2f - body.radius, 0f);
+			int count = Physics.OverlapCapsuleNonAlloc(center - up, center + up, body.radius + TouchSlack, touchHits, blockMask, QueryTriggerInteraction.Ignore);
+			List<string> names = new List<string>();
+			for (int i = 0; i < count && names.Count < TouchNamed; i++)
+			{
+				Collider collider = touchHits[i];
+				if (collider == null || collider.transform.IsChildOf(transform))
+				{
+					continue;
+				}
+				Vector3 nearest = collider.ClosestPointOnBounds(center);
+				Character character = collider.GetComponentInParent<Character>();
+				string name = ((character != null) ? TestLog.Name(character, "F1") : "the " + ColliderName(collider) + " at " + nearest.ToString("F1"));
+				names.Add(name + ((nearest.y <= transform.position.y + TouchSlack) ? " underfoot" : ""));
+			}
+			return((names.Count > 0) ? string.Join(", ", names) : "nothing");
 		}
 
 		/// <summary>

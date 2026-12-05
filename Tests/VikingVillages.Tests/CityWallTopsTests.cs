@@ -70,5 +70,45 @@ namespace VikingVillages.Tests
 			Assert.Equal(1.5f, probes[1].magnitude, 3);
 			Assert.Equal(3f, probes[16].magnitude, 3);
 		}
+
+		/// <summary>
+		/// Checks that navmesh tiles are numbered the way the game's are, each centered on a multiple of their size, below
+		/// zero too
+		/// </summary>
+		[Fact]
+		public void NumbersTiles()
+		{
+			Assert.Equal(new Vector2Int(107, -13), CityWallTops.TileOf(new Vector3(3417.2f, 40f, -420.5f), 32f));
+			Assert.Equal(new Vector2Int(0, 0), CityWallTops.TileOf(new Vector3(15.9f, 0f, -16f), 32f));
+			Assert.Equal(new Vector2Int(1, -1), CityWallTops.TileOf(new Vector3(16f, 0f, -16.1f), 32f));
+		}
+
+		/// <summary>
+		/// Checks how far a point lies from its tile's nearest edge - none on an edge, half a tile at its middle, and the
+		/// nearer of the two axes, below zero too
+		/// </summary>
+		[Fact]
+		public void MeasuresTileEdges()
+		{
+			Assert.Equal(0f, CityWallTops.TileEdgeDistance(new Vector3(3280f, 40f, -420f), 32f), 3);
+			Assert.Equal(16f, CityWallTops.TileEdgeDistance(new Vector3(0f, 0f, 0f), 32f), 3);
+			Assert.Equal(0.5f, CityWallTops.TileEdgeDistance(new Vector3(3300f, 40f, -431.5f), 32f), 3);
+			Assert.Equal(1.2f, CityWallTops.TileEdgeDistance(new Vector3(-17.2f, 0f, 5f), 32f), 3);
+		}
+
+		/// <summary>
+		/// Checks why a way up is said to be missing - a kept path first, then none found, a whole path within reach, roofs
+		/// cutting it, and a patch ending at a tile edge or elsewhere
+		/// </summary>
+		[Fact]
+		public void NamesWhyThereIsNoWayUp()
+		{
+			Assert.Equal("a path kept from another search", CityWallTops.WhyNoWayUp(true, false, false, false, 0f));
+			Assert.Equal("no path", CityWallTops.WhyNoWayUp(false, false, false, false, 0f));
+			Assert.Equal("a whole path, every corner within reach", CityWallTops.WhyNoWayUp(false, true, true, true, 0f));
+			Assert.Equal("partial, roofs cut it", CityWallTops.WhyNoWayUp(false, true, false, true, 0f));
+			Assert.Equal("partial, the spot's patch ends at a tile edge", CityWallTops.WhyNoWayUp(false, true, false, false, CityWallTops.TileEdgeReach));
+			Assert.Equal("partial, the spot's patch ends elsewhere", CityWallTops.WhyNoWayUp(false, true, false, false, 3f));
+		}
 	}
 }

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.AI;
 
 namespace VikingVillages
 {
@@ -25,6 +26,26 @@ namespace VikingVillages
 		private const float ClimbHeight = 2f;
 		private const float ClimbNear = 6f;
 		private const float ClimbCornerReach = 0.5f;
+
+		/// <summary>
+		/// How long a Watch viking that found no way up to its spot, or gave up its walk there, keeps watch on the ground
+		/// instead before trying up top again, in seconds
+		/// </summary>
+		private const float NoWayUpTime = 300f;
+
+		/// <summary>
+		/// How often each viking's "Way up:" line is written at most, in seconds, and how far from a point the navmesh is
+		/// looked for when working out the paths it gives, in meters
+		/// </summary>
+		private const float NoWayUpLogInterval = 60f;
+		private const float NoWayUpSnap = 1.5f;
+
+		/// <summary>
+		/// Until when the viking keeps watch on the ground rather than up top, in Time.time seconds, and when its next
+		/// "Way up:" line can be written
+		/// </summary>
+		private float noWayUpUntil = -1f;
+		private float nextNoWayUpLog;
 
 		/// <summary>
 		/// How long a Watch viking whose watch is over waits at its post for its relief before leaving anyway, and how
@@ -76,7 +97,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds a city Watch viking's watch job while its schedule has it on watch - going out with a Farmer working late
-		/// at night for a gate guard (see LateFarmerFor), or else keeping its post or round
+		/// at night for a gate guard (see LateFarmerFor), or else keeping its post or round, on the ground below while
+		/// it lately found no way up (see NoWayUpTime)
 		/// </summary>
 		/// <returns>The job, or null when it isn't on watch</returns>
 		private Job FindWatchPost()
@@ -100,8 +122,30 @@ namespace VikingVillages
 			}
 			Vector3 anchor = village.Zdo.GetPosition();
 			float level = village.Zdo.GetFloat(CityAnchor.LevelKey, anchor.y);
-			List<Vector3> spots = TopSpots(plan, role, anchor, level) ?? points.ConvertAll((Vector2 point) => new Vector3(anchor.x + point.x, level, anchor.z + point.y));
-			return(new WatchPostJob(this, role, spots));
+			List<Vector3> ground = points.ConvertAll((Vector2 point) => new Vector3(anchor.x + point.x, level, anchor.z + point.y));
+			List<Vector3> spots = null;
+			if (CityWatch.UpTop(role) && Time.time < noWayUpUntil)
+			{
+				TestLog.Count("City", "Watch kept on the ground after finding no way up, " + role.Kind);
+			}
+			else
+			{
+				spots = TopSpots(plan, role, anchor, level);
+			}
+			return(new WatchPostJob(this, role, spots ?? ground, ground));
+		}
+
+		/// <summary>
+		/// Has a Watch viking that found no way up to its spot, or gave up its walk there, keep watch on the ground below
+		/// for NoWayUpTime seconds, saying so in the log and counting it
+		/// </summary>
+		/// <param name="role">Its role on watch</param>
+		/// <param name="spot">The spot up top it was going to</param>
+		private void KeepWatchBelow(CityWatch.Role role, Vector3 spot)
+		{
+			noWayUpUntil = Time.time + NoWayUpTime;
+			TestLog.Count("City", "Watch moved down to the ground, " + role.Kind);
+			Plugin.Log.LogInfo("City: " + LogName() + " finds no way up to its post at " + role.Kind + " " + role.Index + ", " + spot.ToString("F1") + ", so it keeps watch on the ground below for " + (NoWayUpTime / 60f).ToString("F0") + " minutes");
 		}
 
 		/// <summary>
@@ -150,6 +194,7 @@ namespace VikingVillages
 				if (!ClimbToward(spot, run))
 				{
 					TestLog.Count("City", "Found no way up onto the walls, " + LogJobName());
+					LogNoWayUp(spot);
 					ai.StopMoving();
 					moveFailed = true;
 					return(true);
@@ -184,12 +229,102 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Writes to the log, in test or debug mode, why a Watch viking found no way up to its spot (see ClimbToward), at
+		/// most every NoWayUpLogInterval seconds for each viking - what its path search gave and whether it searched just
+		/// then or kept an earlier search's path, that path's corners, whether a whole path leads there with the areas
+		/// it leaves out left out and with the roofs walked too, how far the spot's own patch of navmesh reaches toward
+		/// it and how near a navmesh tile's edge that ends, and the tiles of the viking and the spot - counting each why
+		/// (see CityWallTops.WhyNoWayUp) every time
+		/// </summary>
+		/// <param name="spot">The spot up top</param>
+		private void LogNoWayUp(Vector3 spot)
+		{
+			if ((!TestLog.On && !Player.m_debugMode) || Pathfinding.instance == null)
+			{
+				return;
+			}
+			Pathfinding.AgentSettings settings = Pathfinding.instance.GetSettings(ai.m_pathAgentType);
+			if (settings == null)
+			{
+				return;
+			}
+			Vector3 from = transform.position;
+			float age = Time.time - ai.m_lastFindPathTime;
+			float targetOff = Vector3.Distance(ai.m_lastFindPathTarget, spot);
+			bool stale = (age > 0f && targetOff >= 1f);
+			bool found = ai.m_lastFindPathResult;
+			int agent = settings.m_build.agentTypeID;
+			NavMeshPathStatus masked = PathStatus(from, spot, new NavMeshQueryFilter { agentTypeID = agent, areaMask = settings.m_areaMask }, out _);
+			NavMeshPathStatus roofs = PathStatus(from, spot, new NavMeshQueryFilter { agentTypeID = agent, areaMask = settings.m_areaMask | (1 << NavmeshRoofs.RoofArea) }, out _);
+			NavMeshPathStatus patch = PathStatus(spot, from, new NavMeshQueryFilter { agentTypeID = agent, areaMask = NavMesh.AllAreas }, out Vector3 reach);
+			float tile = Pathfinding.instance.m_tileSize;
+			float edge = CityWallTops.TileEdgeDistance(reach, tile);
+			string why = CityWallTops.WhyNoWayUp(stale, found, masked == NavMeshPathStatus.PathComplete, roofs == NavMeshPathStatus.PathComplete, edge);
+			TestLog.Count("Way up not found, by why", why);
+			if (Time.time < nextNoWayUpLog)
+			{
+				return;
+			}
+			nextNoWayUpLog = Time.time + NoWayUpLogInterval;
+			string search = ((age <= 0f) ? "searched just then" : "kept from " + age.ToString("F1") + "s ago, for a target " + targetOff.ToString("F1") + "m from the spot");
+			string corners = "no corners";
+			if (ai.m_path.Count > 0)
+			{
+				Vector3 last = ai.m_path[ai.m_path.Count - 1];
+				corners = ai.m_path.Count + " corners from " + ai.m_path[0].ToString("F1") + " to " + last.ToString("F1") + ", ending " + Utils.DistanceXZ(last, spot).ToString("F1") + "m off the spot and " + (spot.y - last.y).ToString("F1") + "m below it";
+			}
+			Plugin.Log.LogInfo("Way up: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") finds no way up to " + spot.ToString("F1") + ", " + Utils.DistanceXZ(from, spot).ToString("F1") + "m off and " + (spot.y - from.y).ToString("F1") + "m above it - " + why + "; its path search " + (found ? "found a way" : "found none") + ", " + search + ", " + corners + "; a path there with the areas it leaves out " + StatusName(masked) + ", walking the roofs too " + StatusName(roofs) + "; the spot's own navmesh reaches " + reach.ToString("F1") + " toward it (" + StatusName(patch) + "), " + edge.ToString("F1") + "m from a tile edge; the viking in tile " + CityWallTops.TileOf(from, tile) + " and the spot in tile " + CityWallTops.TileOf(spot, tile));
+		}
+
+		/// <summary>
+		/// Works out a navmesh path between two points for the "Way up:" line, each moved onto the navmesh within
+		/// NoWayUpSnap first
+		/// </summary>
+		/// <param name="from">Where the path starts</param>
+		/// <param name="to">Where it goes</param>
+		/// <param name="filter">The agent and the areas walked</param>
+		/// <param name="end">Set to where the path ends - short of the point when it's partial - or the start when
+		/// there's none</param>
+		/// <returns>Whether the path is whole, partial or not found</returns>
+		private static NavMeshPathStatus PathStatus(Vector3 from, Vector3 to, NavMeshQueryFilter filter, out Vector3 end)
+		{
+			end = from;
+			if (!NavMesh.SamplePosition(from, out NavMeshHit start, NoWayUpSnap, filter) || !NavMesh.SamplePosition(to, out NavMeshHit goal, NoWayUpSnap, filter))
+			{
+				return(NavMeshPathStatus.PathInvalid);
+			}
+			end = start.position;
+			NavMeshPath path = new NavMeshPath();
+			if (!NavMesh.CalculatePath(start.position, goal.position, filter, path) || path.corners.Length == 0)
+			{
+				return(NavMeshPathStatus.PathInvalid);
+			}
+			end = path.corners[path.corners.Length - 1];
+			return(path.status);
+		}
+
+		/// <summary>
+		/// Names a navmesh path's status for the "Way up:" line
+		/// </summary>
+		/// <param name="status">The status</param>
+		/// <returns>"whole", "partial" or "none"</returns>
+		private static string StatusName(NavMeshPathStatus status)
+		{
+			if (status == NavMeshPathStatus.PathComplete)
+			{
+				return("whole");
+			}
+			return((status == NavMeshPathStatus.PathPartial) ? "partial" : "none");
+		}
+
+		/// <summary>
 		/// Keeping watch at a post or on a round
 		/// </summary>
 		private class WatchPostJob : Job
 		{
 			private readonly CityWatch.Role role;
-			private readonly List<Vector3> spots;
+			private readonly List<Vector3> ground;
+			private List<Vector3> spots;
 			private int next;
 			private float pauseUntil = -1f;
 			private float nextLook;
@@ -200,28 +335,33 @@ namespace VikingVillages
 			/// <param name="owner">The viking's life</param>
 			/// <param name="role">Its role on watch</param>
 			/// <param name="spots">Where it stands, or the corners of its round</param>
-			public WatchPostJob(VillageLife owner, CityWatch.Role role, List<Vector3> spots) : base(owner)
+			/// <param name="ground">Where it stands or walks on the ground, the same as spots for a role kept on the
+			/// ground</param>
+			public WatchPostJob(VillageLife owner, CityWatch.Role role, List<Vector3> spots, List<Vector3> ground) : base(owner)
 			{
 				this.role = role;
 				this.spots = spots;
+				this.ground = ground;
 			}
 
 			/// <summary>
 			/// Describes the job for the debug hover text
 			/// </summary>
-			/// <returns>Its role and where it's headed</returns>
+			/// <returns>Its role, where it's headed, and whether a role that keeps watch up top is kept on the ground</returns>
 			public override string Describe()
 			{
-				return("Watch, " + role.Kind + " " + role.Index + ((spots.Count > 1) ? ", round point " + next : ""));
+				return("Watch, " + role.Kind + " " + role.Index + ((spots.Count > 1) ? ", round point " + next : "") + ((spots == ground && CityWatch.UpTop(role)) ? ", on the ground" : ""));
 			}
 
 			/// <summary>
 			/// Walks to its post and stands there looking out, turning now and then, or walks its round, pausing at each
 			/// corner - running when it's on its way to a post it's late for. Once its watch is over it stays where it is
-			/// until its relief comes, or ReliefTimeout has passed
+			/// until its relief comes, or ReliefTimeout has passed. One that finds no way up to a spot up top, or gives up
+			/// its walk there, keeps watch on the ground below instead (see KeepWatchBelow)
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
-			/// <returns>True once it's relieved or done waiting, its stint is up, or it can't get there</returns>
+			/// <returns>True once it's relieved or done waiting, its stint is up, or it can't get to a spot on the
+			/// ground</returns>
 			public override bool Tick(float dt)
 			{
 				if (life.CityActivity() != CitySchedule.Activity.Work)
@@ -250,7 +390,15 @@ namespace VikingVillages
 				{
 					if (life.moveFailed)
 					{
-						return(true);
+						if (spots == ground)
+						{
+							return(true);
+						}
+						life.KeepWatchBelow(role, spot);
+						life.moveFailed = false;
+						spots = ground;
+						next %= spots.Count;
+						return(false);
 					}
 					// A lookout stands at its post until its stint is up, and a patrol pauses at each corner of its round
 					pauseUntil = Time.time + ((spots.Count == 1) ? WatchStint : PatrolPause);
