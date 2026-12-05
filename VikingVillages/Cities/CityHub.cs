@@ -114,12 +114,18 @@ namespace VikingVillages
 			{
 				Answer();
 			}
+			List<ZDO> anchors = new List<ZDO>();
 			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
 			{
 				if (instance.Value != null && CityAnchor.IsAnchor(instance.Key.GetPrefab()) && instance.Value.IsOwner() && CityBuilder.IsBuilt(instance.Key))
 				{
-					Join(instance.Key);
+					anchors.Add(instance.Key);
 				}
+			}
+			// Joining a portal hangs a sign on it, which adds to the scene's instances
+			foreach (ZDO anchor in anchors)
+			{
+				Join(anchor);
 			}
 		}
 
