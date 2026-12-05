@@ -157,7 +157,7 @@ namespace VikingVillages
 					return(false);
 				}
 			}
-			if (!GroundFits(spot))
+			if (GroundProblem(spot) != null)
 			{
 				return(false);
 			}
@@ -170,11 +170,16 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks the ground across a city's spot - all Plains, out of the water and fairly level, more so where its walls
-		/// go
+		/// go, and every corner of the zones under it Plains too
 		/// </summary>
+		/// <remarks>
+		/// A zone's heightmap gives everything on it the biome of its nearest corner (see Heightmap.GetBiome), which is
+		/// what the farms' crops grow by, so a zone with a corner in another biome would put part of a farm in it however
+		/// Plains the ground itself is
+		/// </remarks>
 		/// <param name="spot">Where the city's plaza would stand</param>
-		/// <returns>True when it fits</returns>
-		private static bool GroundFits(Vector3 spot)
+		/// <returns>What's wrong with it, or null when it fits</returns>
+		internal static string GroundProblem(Vector3 spot)
 		{
 			WorldGenerator world = WorldGenerator.instance;
 			float water = ZoneSystem.instance.m_waterLevel;
@@ -200,20 +205,21 @@ namespace VikingVillages
 			{
 				float x = spot.x + offset.x;
 				float z = spot.z + offset.y;
-				if (world.GetBiome(x, z) != Heightmap.Biome.Plains)
+				Heightmap.Biome biome = world.GetBiome(x, z);
+				if (biome != Heightmap.Biome.Plains)
 				{
-					return(false);
+					return("its ground reaches into the " + biome + " at " + Where(x, z));
 				}
 				float height = world.GetHeight(x, z);
 				if (height < water + AboveWater)
 				{
-					return(false);
+					return("its ground reaches into the water at " + Where(x, z));
 				}
 				low = Mathf.Min(low, height);
 				high = Mathf.Max(high, height);
 				if (high - low > SiteRise)
 				{
-					return(false);
+					return("its ground rises and falls more than " + SiteRise + " meters, at " + Where(x, z));
 				}
 				if (Mathf.Abs(offset.x) <= WalledReach && Mathf.Abs(offset.y) <= WalledReach)
 				{
@@ -221,11 +227,53 @@ namespace VikingVillages
 					walledHigh = Mathf.Max(walledHigh, height);
 					if (walledHigh - walledLow > WalledRise)
 					{
-						return(false);
+						return("the ground inside its walls rises and falls more than " + WalledRise + " meters, at " + Where(x, z));
 					}
 				}
 			}
-			return(true);
+			foreach (Vector2 corner in ZoneCorners(new Vector2(spot.x, spot.z)))
+			{
+				Heightmap.Biome biome = world.GetBiomeSector(corner.x, corner.y).Biome;
+				if (biome != Heightmap.Biome.Plains)
+				{
+					return("a zone under its ground takes in the " + biome + " from its corner at " + Where(corner.x, corner.y));
+				}
+			}
+			return(null);
+		}
+
+		/// <summary>
+		/// Lists the corners of the zones a city's ground reaches into, seen from above - where each zone's heightmap
+		/// reads the biomes it gives the ground on it (see HeightmapBuilder)
+		/// </summary>
+		/// <param name="spot">Where the city's plaza would stand, seen from above</param>
+		/// <returns>The corners, each once</returns>
+		internal static List<Vector2> ZoneCorners(Vector2 spot)
+		{
+			List<Vector2> corners = new List<Vector2>();
+			int west = CityGround.ZoneOf(spot.x - SiteReach);
+			int east = CityGround.ZoneOf(spot.x + SiteReach);
+			int south = CityGround.ZoneOf(spot.y - SiteReach);
+			int north = CityGround.ZoneOf(spot.y + SiteReach);
+			for (int x = west; x <= east + 1; x++)
+			{
+				for (int z = south; z <= north + 1; z++)
+				{
+					corners.Add(new Vector2(x * ZoneSystem.c_ZoneSize - ZoneSystem.c_ZoneSizeHalf, z * ZoneSystem.c_ZoneSize - ZoneSystem.c_ZoneSizeHalf));
+				}
+			}
+			return(corners);
+		}
+
+		/// <summary>
+		/// Writes a spot seen from above for a message
+		/// </summary>
+		/// <param name="x">The spot's x</param>
+		/// <param name="z">Its z</param>
+		/// <returns>The words</returns>
+		private static string Where(float x, float z)
+		{
+			return("(" + Mathf.RoundToInt(x) + ", " + Mathf.RoundToInt(z) + ")");
 		}
 
 		/// <summary>
