@@ -55,6 +55,17 @@ namespace VikingVillages
 		private const float HouseHalfSize = 4f;
 
 		/// <summary>
+		/// The share of the world's abandoned farms left abandoned - the game's own, with no village - picked by where
+		/// each stands and the world's seed, so the server and every client pick the same ones
+		/// </summary>
+		internal const float AbandonedShare = 0.25f;
+
+		/// <summary>
+		/// How far, in meters, a farm spawned by a command is moved at most to stand where a farm isn't left abandoned
+		/// </summary>
+		private const int VillageSpotReach = 3;
+
+		/// <summary>
 		/// The start of the names of the building pieces of a farm or a house its vikings have taken in - its roofs,
 		/// walls, floors and doors, and the sections of roof a house leaves out as a group - and of the vines a house
 		/// is overgrown with, which they clear
@@ -119,6 +130,11 @@ namespace VikingVillages
 		private static bool generatingOutpost;
 
 		/// <summary>
+		/// Whether a farm left abandoned (see StaysAbandoned) is being generated, so the game lays it out its own way
+		/// </summary>
+		private static bool generatingAbandoned;
+
+		/// <summary>
 		/// How many locations are being shown to a client inside the placement of another
 		/// </summary>
 		/// <remarks>
@@ -126,6 +142,115 @@ namespace VikingVillages
 		/// inside the first placement - so a client placement leaves the first one's state alone and isn't fixed up
 		/// </remarks>
 		private static int clientDepth;
+
+		/// <summary>
+		/// Whether a farm left abandoned is being generated - placed for the first time, not shown to a client - so the
+		/// game lays it out its own way, with no village
+		/// </summary>
+		internal static bool GeneratingAbandoned => (generatingAbandoned && clientDepth == 0);
+
+		/// <summary>
+		/// Checks whether the farm planned at a spot is left abandoned, the game's own, with no village - AbandonedShare
+		/// of the world's farms, picked by the world's seed
+		/// </summary>
+		/// <param name="spot">The farm's planned spot, where its location stands</param>
+		/// <returns>True when it's left abandoned</returns>
+		public static bool StaysAbandoned(Vector3 spot)
+		{
+			return(WorldGenerator.instance != null && StaysAbandoned(WorldGenerator.instance.GetSeed(), spot));
+		}
+
+		/// <summary>
+		/// Checks whether the farm planned at a spot is left abandoned in a world with a seed - AbandonedShare of the
+		/// spots, by a hash of the seed and the spot rounded to the meter
+		/// </summary>
+		/// <param name="seed">The world's seed</param>
+		/// <param name="spot">The farm's planned spot</param>
+		/// <returns>True when it's left abandoned</returns>
+		internal static bool StaysAbandoned(int seed, Vector3 spot)
+		{
+			uint hash = Mix((uint)seed ^ 0x9E3779B9u);
+			hash = Mix(hash ^ (uint)Mathf.RoundToInt(spot.x));
+			hash = Mix(hash ^ (uint)Mathf.RoundToInt(spot.z));
+			return((hash & 0xFFFFFFu) < (uint)(AbandonedShare * 0x1000000));
+		}
+
+		/// <summary>
+		/// Scrambles a number's bits, so numbers near each other hash far apart (MurmurHash3's finalizer)
+		/// </summary>
+		/// <param name="value">The number</param>
+		/// <returns>The scrambled number</returns>
+		private static uint Mix(uint value)
+		{
+			value ^= value >> 16;
+			value *= 0x85EBCA6Bu;
+			value ^= value >> 13;
+			value *= 0xC2B2AE35u;
+			value ^= value >> 16;
+			return(value);
+		}
+
+		/// <summary>
+		/// Finds the spot nearest a point, a whole number of meters away along each axis and at most VillageSpotReach,
+		/// where a farm isn't left abandoned - for a farm spawned by a command, which always gets its village
+		/// </summary>
+		/// <param name="seed">The world's seed</param>
+		/// <param name="point">Where the farm would stand</param>
+		/// <returns>The spot, or the point itself when every spot that near is left abandoned</returns>
+		internal static Vector3 VillageSpot(int seed, Vector3 point)
+		{
+			for (int ring = 0; ring <= VillageSpotReach; ring++)
+			{
+				for (int dx = -ring; dx <= ring; dx++)
+				{
+					for (int dz = -ring; dz <= ring; dz++)
+					{
+						if (Mathf.Max(Mathf.Abs(dx), Mathf.Abs(dz)) != ring)
+						{
+							continue;
+						}
+						Vector3 spot = new Vector3(point.x + dx, point.y, point.z + dz);
+						if (!StaysAbandoned(seed, spot))
+						{
+							return(spot);
+						}
+					}
+				}
+			}
+			return(point);
+		}
+
+		/// <summary>
+		/// Checks whether a farm the world plans gets a village - one of the game's abandoned farms, not left abandoned
+		/// </summary>
+		/// <param name="instance">The planned location</param>
+		/// <returns>True when it does</returns>
+		internal static bool IsVillageFarm(ZoneSystem.LocationInstance instance)
+		{
+			return(IsFarm(instance.m_location) && !StaysAbandoned(instance.m_position));
+		}
+
+		/// <summary>
+		/// Checks whether a farm the world plans stands within FarmGuardRange of a point, whether or not it's left
+		/// abandoned
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <returns>True when one does</returns>
+		public static bool AnyFarmNear(Vector3 point)
+		{
+			if (ZoneSystem.instance == null)
+			{
+				return(false);
+			}
+			foreach (ZoneSystem.LocationInstance instance in ZoneSystem.instance.m_locationInstances.Values)
+			{
+				if (IsFarm(instance.m_location) && Utils.DistanceXZ(instance.m_position, point) <= FarmGuardRange)
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
 
 		/// <summary>
 		/// Gets the hover text of the vikings' livestock - its name, and after it that it's its village's livestock, or
@@ -163,7 +288,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds the abandoned farm a point is inside - within its location's radius, or within its widened fence, which
-		/// reaches past that radius
+		/// reaches past that radius - leaving out a farm left abandoned, with no village
 		/// </summary>
 		/// <param name="point">The point</param>
 		/// <returns>The farm's location, which stands at its middle, or null when the point is in none</returns>
@@ -171,7 +296,7 @@ namespace VikingVillages
 		{
 			foreach (Location location in Location.s_allLocations)
 			{
-				if (location == null || !Utils.GetPrefabName(location.gameObject).StartsWith(FarmPrefix, System.StringComparison.OrdinalIgnoreCase))
+				if (location == null || !Utils.GetPrefabName(location.gameObject).StartsWith(FarmPrefix, System.StringComparison.OrdinalIgnoreCase) || StaysAbandoned(location.transform.position))
 				{
 					continue;
 				}
@@ -250,7 +375,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds the planned spot of the abandoned farm nearest a point, within FarmGuardRange of it - the farm whose
-		/// PC vikings take in an empty house there
+		/// PC vikings take in an empty house there - leaving out farms left abandoned, with no village
 		/// </summary>
 		/// <param name="point">The point</param>
 		/// <param name="farm">The farm's planned spot, or the point when there's none</param>
@@ -261,10 +386,8 @@ namespace VikingVillages
 			float nearest = float.MaxValue;
 			foreach (ZoneSystem.LocationInstance instance in ZoneSystem.instance.m_locationInstances.Values)
 			{
-				ZoneSystem.ZoneLocation location = instance.m_location;
-				string name = ((location != null) ? (!string.IsNullOrEmpty(location.m_prefabName) ? location.m_prefabName : location.m_name) : null);
 				float distance = Utils.DistanceXZ(instance.m_position, point);
-				if (name != null && name.StartsWith(FarmPrefix, System.StringComparison.OrdinalIgnoreCase) && distance <= FarmGuardRange && distance < nearest)
+				if (distance <= FarmGuardRange && distance < nearest && IsVillageFarm(instance))
 				{
 					farm = instance.m_position;
 					nearest = distance;
@@ -275,7 +398,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lists where every farm the world was planned with stands - generated or not yet - from the world's plan of its
-		/// locations, which only the server has
+		/// locations, which only the server has, leaving out farms left abandoned, with no village
 		/// </summary>
 		/// <returns>The farms' planned spots</returns>
 		public static List<Vector3> PlannedFarms()
@@ -287,7 +410,7 @@ namespace VikingVillages
 			}
 			foreach (ZoneSystem.LocationInstance instance in ZoneSystem.instance.m_locationInstances.Values)
 			{
-				if (IsFarm(instance.m_location))
+				if (IsVillageFarm(instance))
 				{
 					farms.Add(instance.m_position);
 				}
@@ -339,7 +462,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds a farm's own planned spot and the other abandoned farms within FarmLinkRange of it, whose villages a
-		/// path joins it to
+		/// path joins it to - leaving out farms left abandoned, with no village
 		/// </summary>
 		/// <param name="farm">Where the farm's generator stands, near its planned spot</param>
 		/// <param name="reach">How far from its planned spot the generator can stand</param>
@@ -351,9 +474,7 @@ namespace VikingVillages
 			List<PlannedFarm> planned = new List<PlannedFarm>();
 			foreach (ZoneSystem.LocationInstance instance in ZoneSystem.instance.m_locationInstances.Values)
 			{
-				ZoneSystem.ZoneLocation location = instance.m_location;
-				string name = ((location != null) ? (!string.IsNullOrEmpty(location.m_prefabName) ? location.m_prefabName : location.m_name) : null);
-				if (name != null && name.StartsWith(FarmPrefix, System.StringComparison.OrdinalIgnoreCase))
+				if (IsVillageFarm(instance))
 				{
 					planned.Add(new PlannedFarm { Position = instance.m_position, Placed = instance.m_placed });
 				}
@@ -421,7 +542,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Forgets the farmhouses of the last location placed as a new one starts, and notes whether it's a farm, or an
-		/// empty house within FarmGuardRange of one, being generated for the first time
+		/// empty house within FarmGuardRange of one, being generated for the first time - or a farm left abandoned
 		/// </summary>
 		/// <param name="location">The location being placed</param>
 		/// <param name="position">Where it's being placed</param>
@@ -437,12 +558,19 @@ namespace VikingVillages
 			hives.Clear();
 			generatingFarm = false;
 			generatingOutpost = false;
+			generatingAbandoned = false;
 			string name = ((location != null) ? (!string.IsNullOrEmpty(location.m_prefabName) ? location.m_prefabName : location.m_name) : null);
 			if (name == null)
 			{
 				return;
 			}
-			generatingFarm = name.StartsWith(FarmPrefix, System.StringComparison.OrdinalIgnoreCase);
+			bool farm = name.StartsWith(FarmPrefix, System.StringComparison.OrdinalIgnoreCase);
+			generatingAbandoned = (farm && StaysAbandoned(position));
+			generatingFarm = (farm && !generatingAbandoned);
+			if (generatingAbandoned)
+			{
+				Plugin.Log.LogInfo("Left the farm " + name + " at " + position.ToString("F0") + " abandoned, with no village");
+			}
 			generatingOutpost = (name.StartsWith(HousePrefix, System.StringComparison.OrdinalIgnoreCase) && FarmNear(position) && IsEmpty(location));
 		}
 
@@ -461,6 +589,7 @@ namespace VikingVillages
 			hives.Clear();
 			generatingFarm = false;
 			generatingOutpost = false;
+			generatingAbandoned = false;
 		}
 
 		/// <summary>
@@ -627,6 +756,7 @@ namespace VikingVillages
 			bool outpost = generatingOutpost;
 			generatingFarm = false;
 			generatingOutpost = false;
+			generatingAbandoned = false;
 			if (outpost)
 			{
 				Farmhouse house = new Farmhouse();

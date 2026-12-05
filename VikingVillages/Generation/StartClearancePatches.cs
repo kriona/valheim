@@ -5,7 +5,8 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// Leaves an abandoned farm out of the world's plan of its locations as the world's locations are generated, when it
-	/// would stand too close to the world's start location (see StartClearance)
+	/// would stand too close to the world's start location (see StartClearance) - unless it's one left abandoned (see
+	/// FarmSpawns.StaysAbandoned), which gets no village
 	/// </summary>
 	/// <remarks>
 	/// The start location is prioritized, so it's always planned before any farm. The game counts the farm as placed
@@ -25,7 +26,7 @@ namespace VikingVillages
 		/// <returns>False to leave it out</returns>
 		private static bool Prefix(ZoneSystem __instance, ZoneSystem.ZoneLocation location, Vector3 pos, bool generated)
 		{
-			if (generated || __instance.m_generateLocationsCoroutine == null || __instance.LocationsGenerated || !FarmSpawns.IsFarm(location) || !StartClearance.NearStart(pos))
+			if (generated || __instance.m_generateLocationsCoroutine == null || __instance.LocationsGenerated || !FarmSpawns.IsFarm(location) || FarmSpawns.StaysAbandoned(pos) || !StartClearance.NearStart(pos))
 			{
 				return(true);
 			}

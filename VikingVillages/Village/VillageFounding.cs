@@ -526,7 +526,7 @@ namespace VikingVillages
 				return(true);
 			}
 			// A client may not know where the world plans its farms, so the farms it has loaded are looked at too
-			if (FarmSpawns.NearestFarm(position, out Vector3 _) || zdos.Exists((ZDO zdo) => zdo.GetPrefab() == VillagePaths.GeneratorHash && Utils.DistanceXZ(zdo.GetPosition(), position) <= FarmGap))
+			if (FarmSpawns.AnyFarmNear(position) || zdos.Exists((ZDO zdo) => zdo.GetPrefab() == VillagePaths.GeneratorHash && Utils.DistanceXZ(zdo.GetPosition(), position) <= FarmGap))
 			{
 				why = "Too close to a farm to start a village here";
 				return(true);

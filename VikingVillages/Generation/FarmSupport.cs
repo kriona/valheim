@@ -320,7 +320,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the farm location a point stands near enough for its pieces to be the farm's
+		/// Finds the farm location a point stands near enough for its pieces to be the farm's - not one left abandoned,
+		/// which has no village
 		/// </summary>
 		/// <param name="point">The point</param>
 		/// <returns>The farm, or null when there's none that near</returns>
@@ -328,7 +329,7 @@ namespace VikingVillages
 		{
 			foreach (Location location in Location.s_allLocations)
 			{
-				if (location != null && Utils.DistanceXZ(location.transform.position, point) <= HoldReach && Utils.GetPrefabName(location.gameObject).StartsWith(FarmPrefix, System.StringComparison.OrdinalIgnoreCase))
+				if (location != null && Utils.DistanceXZ(location.transform.position, point) <= HoldReach && Utils.GetPrefabName(location.gameObject).StartsWith(FarmPrefix, System.StringComparison.OrdinalIgnoreCase) && !FarmSpawns.StaysAbandoned(location.transform.position))
 				{
 					return(location);
 				}

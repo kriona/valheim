@@ -4,7 +4,8 @@ using UnityEngine;
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests how a farm finds the farms its village is joined to, and where a farm's beehive stands
+	/// Tests how a farm finds the farms its village is joined to, where a farm's beehive stands, and which farms are
+	/// left abandoned
 	/// </summary>
 	public class FarmSpawnsTests
 	{
@@ -186,6 +187,81 @@ namespace VikingVillages.Tests
 			Assert.True(FarmSpawns.TakesHouse(new Vector3(30f, 0f, 0f), farm, Reach, false, false, new Vector3(30f, 0f, 0f)));
 			Assert.True(FarmSpawns.TakesHouse(new Vector3(0f, 0f, FarmSpawns.FarmGuardRange), farm, Reach, false, true, new Vector3(0f, 0f, 150f)));
 			Assert.False(FarmSpawns.TakesHouse(new Vector3(FarmSpawns.FarmGuardRange + 1f, 0f, 0f), farm, Reach, false, false, Vector3.zero));
+		}
+
+		/// <summary>
+		/// Checks that about AbandonedShare of farms are left abandoned, in a few worlds, spread over the world's spots
+		/// </summary>
+		[Theory]
+		[InlineData(0)]
+		[InlineData(12345)]
+		[InlineData(-987654321)]
+		public void AQuarterOfFarmsStayAbandoned(int seed)
+		{
+			int abandoned = 0;
+			int count = 0;
+			for (int x = -10000; x < 10000; x += 173)
+			{
+				for (int z = -10000; z < 10000; z += 211)
+				{
+					count++;
+					if (FarmSpawns.StaysAbandoned(seed, new Vector3(x + 0.3f, 40f, z - 0.4f)))
+					{
+						abandoned++;
+					}
+				}
+			}
+			Assert.InRange(abandoned / (float)count, FarmSpawns.AbandonedShare - 0.02f, FarmSpawns.AbandonedShare + 0.02f);
+		}
+
+		/// <summary>
+		/// Checks that a farm's pick depends only on the world's seed and where it stands to the meter, so the server
+		/// and every client make the same one, and that another world picks other farms
+		/// </summary>
+		[Fact]
+		public void PickFollowsTheSeedAndTheSpot()
+		{
+			int differ = 0;
+			for (int i = 0; i < 400; i++)
+			{
+				Vector3 spot = new Vector3(i * 97.1f - 5000f, 30f, i * -53.7f + 2000f);
+				bool picked = FarmSpawns.StaysAbandoned(42, spot);
+				Assert.Equal(picked, FarmSpawns.StaysAbandoned(42, spot));
+				Assert.Equal(picked, FarmSpawns.StaysAbandoned(42, new Vector3(spot.x, spot.y + 12f, spot.z)));
+				if (picked != FarmSpawns.StaysAbandoned(43, spot))
+				{
+					differ++;
+				}
+			}
+			Assert.True(differ > 80, "another seed leaves other farms abandoned");
+		}
+
+		/// <summary>
+		/// Checks that a farm spawned by a command is moved, a few whole meters at most, to a spot that isn't left
+		/// abandoned, and stays put where it already isn't
+		/// </summary>
+		[Fact]
+		public void SpawnedFarmMovesToAVillageSpot()
+		{
+			int moved = 0;
+			for (int i = 0; i < 200; i++)
+			{
+				Vector3 point = new Vector3(i * 131f - 9000f, 25f, i * 77f - 3000f);
+				Vector3 spot = FarmSpawns.VillageSpot(7, point);
+				Assert.False(FarmSpawns.StaysAbandoned(7, spot));
+				Assert.Equal(point.y, spot.y);
+				Assert.True(Mathf.Abs(spot.x - point.x) <= 3f && Mathf.Abs(spot.z - point.z) <= 3f);
+				if (FarmSpawns.StaysAbandoned(7, point))
+				{
+					moved++;
+					Assert.NotEqual(point, spot);
+				}
+				else
+				{
+					Assert.Equal(point, spot);
+				}
+			}
+			Assert.True(moved > 0, "some of the points were left abandoned and moved");
 		}
 	}
 }

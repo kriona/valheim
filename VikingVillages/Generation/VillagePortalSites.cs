@@ -177,7 +177,7 @@ namespace VikingVillages
 			foreach (ZoneSystem.LocationInstance instance in ZoneSystem.instance.m_locationInstances.Values)
 			{
 				Vector3 spot = instance.m_position;
-				if (instance.m_placed || !FarmSpawns.IsFarm(instance.m_location) || ZoneSystem.instance.IsZoneGenerated(ZoneSystem.GetZone(spot)) || !VillagePortals.IsDestination(VillageCooking.GameBiomeAt(spot)))
+				if (instance.m_placed || !FarmSpawns.IsVillageFarm(instance) || ZoneSystem.instance.IsZoneGenerated(ZoneSystem.GetZone(spot)) || !VillagePortals.IsDestination(VillageCooking.GameBiomeAt(spot)))
 				{
 					continue;
 				}

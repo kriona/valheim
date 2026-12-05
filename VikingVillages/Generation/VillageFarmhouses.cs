@@ -278,14 +278,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a generator is an abandoned farm's, being generated where it's kept
+		/// Checks whether a generator is an abandoned farm's, being generated where it's kept - not one left abandoned
+		/// (see FarmSpawns.StaysAbandoned), which the game lays out its own way
 		/// </summary>
 		/// <param name="generator">The generator</param>
 		/// <param name="mode">How its location is being placed</param>
 		/// <returns>True when it is</returns>
 		public static bool IsVillageFarm(DungeonGenerator generator, ZoneSystem.SpawnMode mode)
 		{
-			return(mode != ZoneSystem.SpawnMode.Client && generator.m_algorithm == DungeonGenerator.Algorithm.CampRadial && (generator.m_themes & Room.Theme.MeadowsFarm) != 0 && ZoneSystem.instance != null);
+			return(mode != ZoneSystem.SpawnMode.Client && generator.m_algorithm == DungeonGenerator.Algorithm.CampRadial && (generator.m_themes & Room.Theme.MeadowsFarm) != 0 && ZoneSystem.instance != null && !FarmSpawns.GeneratingAbandoned);
 		}
 
 		/// <summary>

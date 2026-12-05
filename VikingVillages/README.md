@@ -2,7 +2,7 @@
 
 NOTE: this mod has not been released, there are no existing villages, and breaking changes just mean I need to delete my test worlds.
 
-The Meadows' abandoned farms aren't abandoned anymore. Vikings move in, keep their village in repair, go about their lives, fight off whatever comes for them and come back after they die.
+Most of the Meadows' abandoned farms aren't abandoned anymore - three in four, with the rest left as they were. Vikings move in, keep their village in repair, go about their lives, fight off whatever comes for them and come back after they die.
 
 This page gives a short tour of each feature. Every detail of how it works is in [LOGIC.md](LOGIC.md), and every job the Vikings do, in the order they pick them, is in [JOBS.md](JOBS.md). How PC Vikings (Player Character), NPC Vikings (Non-Player Character), Dvergr Vikings and Zombie Apocalypse's zombie Vikings compare is in [VIKINGS.md](VIKINGS.md).
 
