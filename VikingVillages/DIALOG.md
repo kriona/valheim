@@ -8,7 +8,7 @@ What they say to you, and what they shout about danger, shows over their heads f
 
 | When | Seen within | Lines | Who |
 |---|---|---|---|
-| The night watch wakes the village to a raid | 60 m, 10 s | "A raid! Everyone up!"<br>"They're coming for the village! On your feet!"<br>"Wake up! We're under attack!"<br>"Up! Up! The horde is coming!"<br>"To arms! A raid on {village}!" | PC |
+| The night watch wakes the village to a raid - or in a city, the first PC Viking awake to notice a raid, at any hour (see [Raids](CITIES.md#raids)) | 60 m, 10 s | "A raid! Everyone up!"<br>"They're coming for the village! On your feet!"<br>"Wake up! We're under attack!"<br>"Up! Up! The horde is coming!"<br>"To arms! A raid on {village}!" | PC |
 | They notice a raid by day - the first of the village, at most every 5 minutes | 40 m, 8 s | "Raid! Weapons ready!"<br>"Here they come - stand together!"<br>"Everyone, to arms! A raid!"<br>"Hold the line! They're coming!"<br>"Defend {village}! Here they come!" | PC |
 | They notice a raid and go to shelter indoors - by day, or woken by it at night | 40 m, 8 s | "A raid! Everyone who can't fight, get inside!"<br>"Raiders! I'm going indoors!"<br>"Bar the doors - they're coming!"<br>"Hide! Leave this to the fighters!"<br>"They're coming for {village}! Inside, quick!" | NPC |
 | The night watch wakes the village | 60 m, 10 s | "Wake up! {enemy} at the village!"<br>"To arms! {enemy}!"<br>"Up, all of you! {enemy} coming!"<br>"Grab your axes! {enemy}!"<br>"{enemy}! Everyone up!"<br>"On your feet! {enemy} at the fence!"<br>"{enemy} in {village}! Everyone up!"<br>"Defend {village}! {enemy}!" | PC |

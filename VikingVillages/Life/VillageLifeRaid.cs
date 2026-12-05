@@ -72,6 +72,17 @@ namespace VikingVillages
 				VikingSpeech.SayFirst(humanoid, VikingSpeech.RaidAlarm(name), VikingSpeech.AlarmTime, VikingSpeech.AlarmCull);
 				VillageSignals.SendAlarm(village);
 			}
+			else if (village.IsCity() && !(lastRaidCall.TryGetValue(village.Zdo.m_uid, out float lastCityCall) && Time.time - lastCityCall < RaidCallInterval))
+			{
+				// A city keeps no night watch, and some of its vikings sleep by day, so the first to notice a raid wakes
+				// the whole city at any hour
+				lastRaidCall[village.Zdo.m_uid] = Time.time;
+				lastAlarm = Time.time;
+				ai.StopMoving();
+				VikingPoses.Roar(humanoid);
+				VikingSpeech.SayFirst(humanoid, VikingSpeech.RaidAlarm(name), VikingSpeech.AlarmTime, VikingSpeech.AlarmCull);
+				VillageSignals.SendAlarm(village);
+			}
 			else if (!(lastRaidCall.TryGetValue(village.Zdo.m_uid, out float last) && Time.time - last < RaidCallInterval))
 			{
 				lastRaidCall[village.Zdo.m_uid] = Time.time;
