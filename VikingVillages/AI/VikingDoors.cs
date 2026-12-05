@@ -102,6 +102,17 @@ namespace VikingVillages
 		internal const float FloorReach = 1.5f;
 
 		/// <summary>
+		/// How far above a door's floor a point has to stand to be on an upper floor, over the room beside the door rather
+		/// than on its floor, in meters - more than a step or a stair's landing, less than a storey
+		/// </summary>
+		internal const float UpperFloorRise = 2f;
+
+		/// <summary>
+		/// How high above a point on an upper floor it's checked for a roof overhead, about a body's middle, in meters
+		/// </summary>
+		private const float UpperRoofHeight = 1f;
+
+		/// <summary>
 		/// How long a viking's route is kept before it's worked out again, in seconds, and how far its target can move
 		/// before then, in meters
 		/// </summary>
@@ -1336,7 +1347,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out which door a viking's way to its target goes through next - out of the room it's in when the
-		/// target isn't in it, or else into the target's room - choosing the door that makes the shortest walk, other
+		/// target isn't in it, or else into the target's room, as it is for a target in a room upstairs over the
+		/// viking's own (see StandsOver) - choosing the door that makes the shortest walk, other
 		/// than a gate it went back and forth through on its way to the same target (see NoteCrossing), or a house's door
 		/// into a room the target is only in sight from, whose walk from inside the door leads back out through its
 		/// doorway (see PathBackOut), as for a bush under the eaves behind a house, which it walks to around the house
@@ -1360,7 +1372,14 @@ namespace VikingVillages
 			{
 				return;
 			}
-			bool leaving = (vikingRooms.Count > 0);
+			// Between floors, the viking upstairs over the target's room walks down to it, and the viking in the room
+			// under the target, which is in a room of its own up there, goes in through that room's door rather than
+			// leaving its own
+			if (vikingRooms.Count > 0 && targetRooms.Count > 0 && StandsOverAny(position, targetRooms))
+			{
+				return;
+			}
+			bool leaving = (vikingRooms.Count > 0 && !(targetRooms.Count > 0 && StandsOverAny(target, vikingRooms)));
 			List<Room> rooms = (leaving ? vikingRooms : targetRooms);
 			if (state.SkipGate != null && Time.time < state.SkipUntil && Vector3.Distance(target, state.SkipTarget) <= LoopTargetMove)
 			{
@@ -1530,13 +1549,16 @@ namespace VikingVillages
 		/// Finds the rooms a point is in among the doors found near it - each side of a door that's a room, that the
 		/// point is on and can see the point just inside the door from. A gate's pen is only seen into below its fence's
 		/// top, measured from both floors (see InPenSight), since over it the ground outside the pen's far and side
-		/// fences is in sight too
+		/// fences is in sight too. A point in no room that way, on an upper floor under a roof and not on one, is in the
+		/// rooms it stands over (see StandsOver) - its own floor hides the doorway below, and a house with its doors shut
+		/// is walked into through them to reach its upstairs
 		/// </summary>
 		/// <param name="point">The point</param>
 		/// <param name="rooms">Given the rooms, cleared first</param>
 		private static void FindRooms(Vector3 point, List<Room> rooms)
 		{
 			rooms.Clear();
+			bool upper = false;
 			foreach (Door door in nearby)
 			{
 				if (!IsUsable(door))
@@ -1555,6 +1577,10 @@ namespace VikingVillages
 					{
 						continue;
 					}
+					if (point.y - info.Floor.y > UpperFloorRise)
+					{
+						upper = true;
+					}
 					Vector3 inside = DoorGeometry.SidePoint(info, side);
 					if (IsPenSide(info, side) ? InPenSight(inside, point, door) : InSight(inside, point, door))
 					{
@@ -1562,6 +1588,67 @@ namespace VikingVillages
 					}
 				}
 			}
+			if (rooms.Count > 0 || !upper || NavmeshRoofs.OnRoof(point) || !VikingWeather.UnderRoof(point + Vector3.up * UpperRoofHeight))
+			{
+				return;
+			}
+			foreach (Door door in nearby)
+			{
+				if (!IsUsable(door))
+				{
+					continue;
+				}
+				DoorInfo info = GetInfo(door);
+				if (Utils.DistanceXZ(point, info.Floor) > RoomReach)
+				{
+					continue;
+				}
+				for (int side = -1; side <= 1; side += 2)
+				{
+					if (StandsOver(point, door, info, side))
+					{
+						rooms.Add(new Room { Door = door, Info = info, Side = side });
+					}
+				}
+			}
+		}
+
+		/// <summary>
+		/// Checks whether a point on an upper floor stands over the room on one side of a door - the side is a room other
+		/// than a pen, the point is on that side, and brought down to the door's floor (see DoorGeometry.OverFloor) it's
+		/// in sight of the point just inside the door
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <param name="door">The door</param>
+		/// <param name="info">What's either side of it</param>
+		/// <param name="side">1 for the side the door faces or -1 for behind it</param>
+		/// <returns>True when it does</returns>
+		private static bool StandsOver(Vector3 point, Door door, DoorInfo info, int side)
+		{
+			bool room = ((side > 0) ? info.FrontRoom : info.BackRoom);
+			if (!room || IsPenSide(info, side) || DoorGeometry.Along(info, side, point) <= 0.3f || !DoorGeometry.OverFloor(point, info.Floor, out Vector3 down))
+			{
+				return(false);
+			}
+			return(InSight(DoorGeometry.SidePoint(info, side), down, door));
+		}
+
+		/// <summary>
+		/// Checks whether a point on an upper floor stands over any of some rooms (see StandsOver)
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <param name="rooms">The rooms</param>
+		/// <returns>True when it does</returns>
+		private static bool StandsOverAny(Vector3 point, List<Room> rooms)
+		{
+			foreach (Room room in rooms)
+			{
+				if (StandsOver(point, room.Door, room.Info, room.Side))
+				{
+					return(true);
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>
@@ -2468,6 +2555,25 @@ namespace VikingVillages
 			Vector3 offset = point - info.Floor;
 			offset.y = 0f;
 			return(Vector3.Dot(offset, info.Facing) * side);
+		}
+
+		/// <summary>
+		/// Brings a point on an upper floor down to a door's floor - the same spot seen from above, at the floor's
+		/// height - for a point more than UpperFloorRise above it
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <param name="floor">The door's floor</param>
+		/// <param name="down">Given the point brought down, or the point itself when it isn't on an upper floor</param>
+		/// <returns>True when it's on an upper floor</returns>
+		internal static bool OverFloor(Vector3 point, Vector3 floor, out Vector3 down)
+		{
+			down = point;
+			if (point.y - floor.y <= VikingDoors.UpperFloorRise)
+			{
+				return(false);
+			}
+			down = new Vector3(point.x, floor.y, point.z);
+			return(true);
 		}
 
 		/// <summary>

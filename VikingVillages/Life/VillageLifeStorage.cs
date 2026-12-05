@@ -715,6 +715,20 @@ namespace VikingVillages
 		private const float ChestStandHeight = 1.5f;
 
 		/// <summary>
+		/// How far below a chest the spot to stand at to use it is looked for from in turn, in meters - the chest
+		/// itself, then a meter at a time down toward the floor under a chest stacked on others or on a shelf (see
+		/// FindChestStand)
+		/// </summary>
+		private static readonly float[] ChestStandDrops = { 0f, 1f, 2f, 3f };
+
+		/// <summary>
+		/// How far above a chest the spot to stand at to use it can be, still on the chest's floor rather than on a floor
+		/// over it, and how far below it, as under a chest on the top shelf, in meters (see StandFitsChest)
+		/// </summary>
+		private const float ChestStandAbove = 0.5f;
+		private const float ChestStandBelow = 3.5f;
+
+		/// <summary>
 		/// Checks whether the viking is near enough a chest to use it - within ChestReach of it, at the spot to stand at
 		/// to use it (see ChestStand), or within ChestCrowdReach of it in its room or in sight of it while someone else
 		/// stands at that spot (see InChestReach)
@@ -795,10 +809,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the spot to stand at to use a chest - the nearest point a viking can stand within ChestStandSearch of
-		/// it, when that's in the chest's room or in sight of it rather than past the wall it stands against (see
-		/// VikingDoors.Together) - looked for again every ChestStandLife, or at once when the spot found is farther than
-		/// ChestStandSearch from it, as it is from a cart that was pulled away
+		/// Finds the spot to stand at to use a chest (see FindChestStand) - looked for again every ChestStandLife, or at
+		/// once when the spot found is farther than ChestStandSearch from it, as it is from a cart that was pulled away
 		/// </summary>
 		/// <param name="chest">The chest</param>
 		/// <param name="stand">The spot</param>
@@ -819,13 +831,76 @@ namespace VikingVillages
 				}
 				return(known.Found);
 			}
-			bool found = (NavmeshPoints.FindValidPoint(out Vector3 valid, chest.transform.position, ChestStandSearch, Pathfinding.AgentType.Humanoid) && VikingDoors.Together(valid, chest.transform.position));
+			bool found = FindChestStand(chest.transform.position, out Vector3 valid, out Vector3 _);
 			chestStands[id] = new ChestStandSpot { LookedAt = Time.time, Found = found, Spot = valid };
 			if (found)
 			{
 				stand = valid;
 			}
 			return(found);
+		}
+
+		/// <summary>
+		/// Looks for the spot to stand at to use a chest - the nearest point a viking can stand within ChestStandSearch of
+		/// the chest, or of a point ChestStandDrops below it, the first of those on the chest's floor or the floor under
+		/// it (see StandFitsChest) that's in the chest's room or in sight of it rather than past the wall it stands
+		/// against (see VikingDoors.Together). The chest is looked at from the spot as if at the spot's height (see
+		/// ChestAtStand), so the view runs across the room above the floor, never up into a shelf over a chest stacked on
+		/// others - and a chest high on a shelf is used from the floor in front, never from a floor over it
+		/// </summary>
+		/// <param name="chest">Where the chest stands</param>
+		/// <param name="stand">Given the spot, or the chest's position when there's none</param>
+		/// <param name="nearest">Given the first point found on the chest's floor or under it, whether or not it's in the
+		/// chest's room or in sight of it, or the chest's position when there's none</param>
+		/// <returns>False when there's no spot</returns>
+		private static bool FindChestStand(Vector3 chest, out Vector3 stand, out Vector3 nearest)
+		{
+			stand = chest;
+			nearest = chest;
+			bool anyFound = false;
+			foreach (float drop in ChestStandDrops)
+			{
+				if (!NavmeshPoints.FindValidPoint(out Vector3 valid, chest + Vector3.down * drop, ChestStandSearch, Pathfinding.AgentType.Humanoid) || !StandFitsChest(valid.y, chest.y))
+				{
+					continue;
+				}
+				if (!anyFound)
+				{
+					anyFound = true;
+					nearest = valid;
+				}
+				if (VikingDoors.Together(valid, ChestAtStand(chest, valid)))
+				{
+					stand = valid;
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Checks whether a spot's height fits it for standing at to use a chest - no more than ChestStandAbove above the
+		/// chest, so not on a floor over it, and no more than ChestStandBelow below it
+		/// </summary>
+		/// <param name="standHeight">The spot's height</param>
+		/// <param name="chestHeight">The chest's height</param>
+		/// <returns>True when it does</returns>
+		internal static bool StandFitsChest(float standHeight, float chestHeight)
+		{
+			float rise = standHeight - chestHeight;
+			return(rise <= ChestStandAbove && rise >= -ChestStandBelow);
+		}
+
+		/// <summary>
+		/// Brings a chest down or up to the height of a spot to stand at to use it - the same place seen from above - to
+		/// look at it across the room from the spot
+		/// </summary>
+		/// <param name="chest">Where the chest stands</param>
+		/// <param name="stand">The spot</param>
+		/// <returns>The chest's place at the spot's height</returns>
+		internal static Vector3 ChestAtStand(Vector3 chest, Vector3 stand)
+		{
+			return(new Vector3(chest.x, stand.y, chest.z));
 		}
 
 		/// <summary>

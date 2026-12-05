@@ -64,6 +64,35 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a point a storey above a door's floor, like a bed upstairs in a tavern, is brought straight down to
+		/// the floor's height, keeping where it stands seen from above
+		/// </summary>
+		[Fact]
+		public void OverFloorBringsAnUpperFloorPointDown()
+		{
+			Vector3 floor = new Vector3(1f, 41.1f, -396.8f);
+			Assert.True(DoorGeometry.OverFloor(new Vector3(3381.7f, 45.4f, -392.9f), floor, out Vector3 down));
+			AssertNear(new Vector3(3381.7f, 41.1f, -392.9f), down);
+		}
+
+		/// <summary>
+		/// Checks that a point on the door's own floor, a step or a stair's landing above it, or below it, like the
+		/// ground outside a raised house, isn't on an upper floor, and is left as it is
+		/// </summary>
+		/// <param name="rise">How far above the door's floor the point is, in meters</param>
+		[Theory]
+		[InlineData(0f)]
+		[InlineData(1f)]
+		[InlineData(1.9f)]
+		[InlineData(-0.9f)]
+		public void OverFloorLeavesPointsNearTheFloor(float rise)
+		{
+			Vector3 point = new Vector3(4f, 41.1f + rise, 9f);
+			Assert.False(DoorGeometry.OverFloor(point, new Vector3(1f, 41.1f, 7f), out Vector3 down));
+			AssertNear(point, down);
+		}
+
+		/// <summary>
 		/// Checks that how far to the side of a doorway's middle a point is changes sign across the middle
 		/// </summary>
 		[Fact]

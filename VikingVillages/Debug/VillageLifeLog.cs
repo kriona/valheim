@@ -1327,8 +1327,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Writes to the log why the viking couldn't get to a chest - where it walks to use it (see ChestStand), or with
-		/// no spot to stand at, whether the nearest navmesh is past a wall from the chest and what blocks each sight line
-		/// between them (see VikingDoors.DescribeSight), how that spot stands toward the chest's house and the viking (see
+		/// no spot to stand at, whether the nearest navmesh on the chest's floor or under it is past a wall from the chest
+		/// and what blocks each sight line between them, looked along at that navmesh's height (see FindChestStand and
+		/// VikingDoors.DescribeSight), how that spot stands toward the chest's house and the viking (see
 		/// DescribeMiss), how the spot - or with none, the nearest navmesh - stands toward the chest's rooms and whether
 		/// it sees the chest past building pieces, like the wall it stands against, and whether the miss leaves the
 		/// chest's food out of the village's (see ChestMissCounts) - and counts what was wrong. A chest it got to and
@@ -1345,15 +1346,19 @@ namespace VikingVillages
 			Vector3 target = chest.transform.position;
 			bool hasStand = ChestStand(chest, out Vector3 stand);
 			Vector3 nearest = target;
-			bool pastWall = (!hasStand && NavmeshPoints.FindValidPoint(out nearest, target, ChestStandSearch, Pathfinding.AgentType.Humanoid));
-			string none = (pastWall ? "has no spot to stand within " + ChestStandSearch.ToString("F1") + "m of it in its room or in sight of it - the nearest navmesh, at " + nearest.ToString("F1") + ", is past a wall from it (" + VikingDoors.DescribeSight(nearest, target) + ")" : "has no navmesh within " + ChestStandSearch.ToString("F1") + "m of it");
+			if (!hasStand)
+			{
+				FindChestStand(target, out Vector3 _, out nearest);
+			}
+			bool pastWall = (!hasStand && nearest != target);
+			string none = (pastWall ? "has no spot to stand within " + ChestStandSearch.ToString("F1") + "m of it or of the floor under it in its room or in sight of it - the nearest navmesh on its floor or under it, at " + nearest.ToString("F1") + ", is past a wall from it (" + VikingDoors.DescribeSight(nearest, ChestAtStand(target, nearest)) + ")" : "has no navmesh on its floor or under it within " + ChestStandSearch.ToString("F1") + "m of it or of the floor under it");
 			string standing = (hasStand ? "walks to " + stand.ToString("F1") + " to use it, " + Utils.DistanceXZ(stand, target).ToString("F1") + "m from it and " + (stand.y - target.y).ToString("F1") + "m above its floor" : none + ", so walks at the chest itself");
 			Vector3 spot = (hasStand ? stand : target);
 			string detail = DescribeMiss(spot, target, out string trouble);
 			TestLog.Count("Chests out of reach, by what's wrong", (hasStand ? trouble : (pastWall ? "no spot to stand but past a wall" : "no spot to stand")));
 			string forVillage = (counted ?"counted for the village's food" : (OffItsNavmesh() ? "not counted for the village's food - the viking off its navmesh" : "not counted for the village's food - its " + chestMissesInRow + " misses in a row without opening a chest"));
 			// With no spot to stand at, the spot is the chest itself, so the rooms are described from the nearest navmesh
-			string rooms = (pastWall ? "the nearest navmesh and the chest " + VikingDoors.DescribeRooms(nearest, target) : "the spot and the chest " + VikingDoors.DescribeRooms(spot, target));
+			string rooms = (pastWall ? "the nearest navmesh and the chest " + VikingDoors.DescribeRooms(nearest, ChestAtStand(target, nearest)) : "the spot and the chest " + VikingDoors.DescribeRooms(spot, (hasStand ? ChestAtStand(target, stand) : target)));
 			Plugin.Log.LogInfo("Chest: " + TestLog.Name(humanoid, "F1") + " (" + LogJobName() + ") couldn't get to " + Utils.GetPrefabName(chest.gameObject) + " at " + target.ToString("F1") + " - it " + standing + "; the spot is " + detail + "; " + rooms + "; " + forVillage);
 		}
 
@@ -1476,10 +1481,11 @@ namespace VikingVillages
 		/// <summary>
 		/// Describes for the log a spot the viking couldn't get to on its way to something - how far it is, whether it's
 		/// within the bounds of the house the thing stands in (see Village.InHouse), whether the viking has a whole path
-		/// to it and to the village's open ground, whether the viking stands off its navmesh, what moved it last, the
-		/// door its way goes through, how the viking and the spot stand toward the houses' rooms (see
-		/// VikingDoors.DescribeRooms), the other house it was held up at, when it was (see HeldUpAtOtherHouse), and what
-		/// stands in front of it (see InFrontNote)
+		/// to it and to the village's open ground, whether the spot has one to the open ground and, when it hasn't, how
+		/// long ago its navmesh tile was built (see NavmeshPoints.DescribeTiles), whether the viking stands off its
+		/// navmesh, what moved it last, the door its way goes through, how the viking and the spot stand toward the
+		/// houses' rooms (see VikingDoors.DescribeRooms), the other house it was held up at, when it was (see
+		/// HeldUpAtOtherHouse), and what stands in front of it (see InFrontNote)
 		/// </summary>
 		/// <param name="spot">The spot it walked to</param>
 		/// <param name="thing">Where the thing it was after stands</param>
@@ -1491,6 +1497,10 @@ namespace VikingVillages
 			Pathfinding pathfinding = Pathfinding.instance;
 			bool toSpot = (pathfinding != null && pathfinding.HavePath(position, spot, Pathfinding.AgentType.Humanoid));
 			bool toOpen = (pathfinding != null && village != null && pathfinding.HavePath(position, village.RallyPoint(), Pathfinding.AgentType.Humanoid));
+			bool spotToOpen = (pathfinding != null && village != null && pathfinding.HavePath(spot, village.RallyPoint(), Pathfinding.AgentType.Humanoid));
+			// A spot cut off from the open ground is either shut in, by a door or a way in that isn't on the navmesh, or
+			// on a tile built before what joins it went up
+			string spotOpen = (spotToOpen ? "a whole path from the spot to the open ground" : "no whole path from the spot to the open ground (" + NavmeshPoints.DescribeTiles(spot, 0f, -1f, Pathfinding.AgentType.Humanoid) + ")");
 			bool offMesh = OffItsNavmesh();
 			VillagePaths.House house = new VillagePaths.House();
 			bool hasHouse = (village != null && village.NearestHouse(thing, out house) && Village.InHouse(house, thing, 0f));
@@ -1500,7 +1510,7 @@ namespace VikingVillages
 			string heldAt = (elsewhere ? ", the viking held up at another house, the one at " + held.Center.ToString("F0") : "");
 			string door = VikingDoors.DebugLine(humanoid).Trim();
 			trouble = MissTrouble(offMesh, elsewhere, toOpen, hasHouse && !spotInside, toSpot, VikingDoors.InOneRoom(position, spot));
-			return(Utils.DistanceXZ(position, spot).ToString("F1") + "m from the viking, " + where + ", with " + (toSpot ? "a" : "no") + " whole path from the viking to it and " + (toOpen ? "a" : "no") + " whole path from the viking to the open ground, the viking " + (offMesh ? "off" : "on") + " its navmesh, moved by " + mover + ", " + ((door.Length > 0) ? door : "no door on its way") + ", the viking and the spot " + VikingDoors.DescribeRooms(position, spot) + heldAt + InFrontNote(spot));
+			return(Utils.DistanceXZ(position, spot).ToString("F1") + "m from the viking, " + where + ", with " + (toSpot ? "a" : "no") + " whole path from the viking to it and " + (toOpen ? "a" : "no") + " whole path from the viking to the open ground, " + spotOpen + ", the viking " + (offMesh ? "off" : "on") + " its navmesh, moved by " + mover + ", " + ((door.Length > 0) ? door : "no door on its way") + ", the viking and the spot " + VikingDoors.DescribeRooms(position, spot) + heldAt + InFrontNote(spot));
 		}
 
 		/// <summary>
