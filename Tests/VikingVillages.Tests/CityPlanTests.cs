@@ -200,6 +200,22 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the hub's four portals are found in the plan, one for each biome they lead to, inside the hub
+		/// </summary>
+		[Fact]
+		public void FindsHubPortals()
+		{
+			CityPlan plan = Make(11);
+			List<Vector3> spots = CityHub.PortalSpots(plan);
+			Assert.Equal(CityHub.Biomes.Length, spots.Count);
+			CityPlan.Building hub = plan.Buildings.Find((CityPlan.Building building) => building.Design.File.Contains(CityHub.HubDesign));
+			foreach (Vector3 spot in spots)
+			{
+				Assert.True(hub.Placed.Box.Contains(new Vector2(spot.x, spot.z)));
+			}
+		}
+
+		/// <summary>
 		/// Checks that each new city gets a color scheme no other has until all are taken, and that only banners are
 		/// swapped for the scheme's, and not by a scheme with none
 		/// </summary>

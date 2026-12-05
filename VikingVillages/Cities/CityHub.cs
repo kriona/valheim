@@ -1,0 +1,320 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// Joins the four portals of a city's portal hub each to a village of its own biome - the Meadows, the Black
+	/// Forest, the Swamp and the Mountains - the way an Ashlands or Deep North village's portal home is joined to its
+	/// village (see VillagePortals): the server finds or makes the village, puts its portal up named after the city
+	/// with a sign naming the city, and the client that owns the city's anchor names the hub's portal the same and hangs
+	/// a sign on its frame naming the village on its other side
+	/// </summary>
+	/// <remarks>
+	/// The hub's portals are taken in the order of where they stand in its design, so each city's are joined the same
+	/// way. A biome the server finds no village for leaves its portal unjoined
+	/// </remarks>
+	internal static class CityHub
+	{
+		/// <summary>
+		/// The biomes the hub's portals lead to, in the order of its portals
+		/// </summary>
+		internal static readonly Heightmap.Biome[] Biomes = { Heightmap.Biome.Meadows, Heightmap.Biome.BlackForest, Heightmap.Biome.Swamp, Heightmap.Biome.Mountain };
+
+		/// <summary>
+		/// The design the hub is built from, and its portal
+		/// </summary>
+		internal const string HubDesign = "Portal_Hub";
+		internal const string HubPortal = VillagePortals.WoodPortal;
+
+		/// <summary>
+		/// On a city's anchor, which of its hub's portals are joined or have been given up on, a bit for each of Biomes
+		/// </summary>
+		public static readonly int DoneKey = "kriona.VikingVillages.cityHubDone".GetStableHashCode();
+
+		/// <summary>
+		/// The routed RPCs - a client asking the server where one of a city's hub portals leads, with the city's anchor,
+		/// where it stands, its name and the biome, and the server's answer, with the anchor, the biome and what it found
+		/// </summary>
+		private const string AskRpc = Plugin.PluginGuid + ".CityHubAsk";
+		private const string AnswerRpc = Plugin.PluginGuid + ".CityHubAnswer";
+
+		/// <summary>
+		/// Seconds between a client's questions about the same portal, and between the server's and the client's looks
+		/// </summary>
+		private const float AskInterval = 5f;
+		private const float CheckInterval = 1f;
+
+		/// <summary>
+		/// How near where the plan puts a hub portal the built one has to be, in meters
+		/// </summary>
+		private const float PortalMatch = 0.5f;
+
+		/// <summary>
+		/// The server's answers about each city's portals, by the anchor and biome, and when this client last asked
+		/// </summary>
+		private static readonly Dictionary<string, VillagePortals.Answer> answers = new Dictionary<string, VillagePortals.Answer>();
+		private static readonly Dictionary<string, float> askedAt = new Dictionary<string, float>();
+
+		/// <summary>
+		/// The questions the server is working on, by the anchor and biome
+		/// </summary>
+		private static readonly Dictionary<string, VillagePortals.Request> requests = new Dictionary<string, VillagePortals.Request>();
+		private static float nextCheck;
+
+		/// <summary>
+		/// Registers the RPCs with a world's routed RPC, starting the world with no questions
+		/// </summary>
+		public static void Register()
+		{
+			if (ZRoutedRpc.instance == null)
+			{
+				return;
+			}
+			ZRoutedRpc.instance.Register<ZDOID, Vector3, string, int>(AskRpc, OnAsk);
+			ZRoutedRpc.instance.Register<ZDOID, int, ZPackage>(AnswerRpc, OnAnswer);
+			requests.Clear();
+		}
+
+		/// <summary>
+		/// Forgets the server's answers when leaving a world
+		/// </summary>
+		public static void Forget()
+		{
+			answers.Clear();
+			askedAt.Clear();
+			requests.Clear();
+		}
+
+		/// <summary>
+		/// Makes the key of a question about a city's portal
+		/// </summary>
+		/// <param name="anchor">The city's anchor</param>
+		/// <param name="biome">The biome</param>
+		/// <returns>The key</returns>
+		private static string Key(ZDOID anchor, int biome)
+		{
+			return(anchor + "/" + biome);
+		}
+
+		/// <summary>
+		/// Works on the server's questions, and joins the hub portals of the built cities this client owns - call it from
+		/// the plugin's Update
+		/// </summary>
+		public static void Update()
+		{
+			if (Time.time < nextCheck || ZNet.instance == null || ZNetScene.instance == null || ZDOMan.instance == null || ZRoutedRpc.instance == null)
+			{
+				return;
+			}
+			nextCheck = Time.time + CheckInterval;
+			if (ZNet.instance.IsServer())
+			{
+				Answer();
+			}
+			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
+			{
+				if (instance.Value != null && CityAnchor.IsAnchor(instance.Key.GetPrefab()) && instance.Value.IsOwner() && CityBuilder.IsBuilt(instance.Key))
+				{
+					Join(instance.Key);
+				}
+			}
+		}
+
+		/// <summary>
+		/// Joins the next of a city's hub portals not yet joined - asking the server where it leads, and once it has
+		/// answered, naming the portal and hanging its sign - once the city is named, since its portals are named after it
+		/// </summary>
+		/// <param name="zdo">The city's anchor's ZDO, owned by this client</param>
+		private static void Join(ZDO zdo)
+		{
+			int done = zdo.GetInt(DoneKey);
+			int next = 0;
+			while (next < Biomes.Length && (done & (1 << next)) != 0)
+			{
+				next++;
+			}
+			if (next >= Biomes.Length)
+			{
+				return;
+			}
+			CityPlan plan = CityBuilder.PlanOf(zdo);
+			if (plan == null)
+			{
+				return;
+			}
+			Vector3 anchor = zdo.GetPosition();
+			List<Vector3> spots = PortalSpots(plan);
+			if (next >= spots.Count)
+			{
+				zdo.Set(DoneKey, done | (1 << next));
+				return;
+			}
+			ZNetView portal = FindPortal(anchor + spots[next]);
+			if (portal == null)
+			{
+				return;
+			}
+			string key = Key(zdo.m_uid, next);
+			if (answers.TryGetValue(key, out VillagePortals.Answer answer))
+			{
+				if (answer.Found)
+				{
+					portal.ClaimOwnership();
+					portal.GetZDO().Set(ZDOVars.s_tag, answer.Tag);
+					VillagePortals.PutSign(portal.gameObject, HubPortal, answer.DestinationName, out Vector3 _);
+					Plugin.Log.LogInfo("City: the portal " + answer.Tag + " of the city at " + anchor.ToString("F0") + " leads to " + answer.DestinationName + " in the " + Biomes[next] + " at " + answer.Destination.ToString("F0"));
+				}
+				else
+				{
+					Plugin.Log.LogInfo("City: found no village in the " + Biomes[next] + " for the city at " + anchor.ToString("F0") + "'s portal to lead to");
+				}
+				zdo.Set(DoneKey, done | (1 << next));
+				return;
+			}
+			VillageNames.TryAutoName(zdo, anchor);
+			if (!VillageNames.At(zdo, out string name, out string _) || name.Length == 0)
+			{
+				return;
+			}
+			if (!askedAt.TryGetValue(key, out float asked) || Time.time - asked >= AskInterval)
+			{
+				askedAt[key] = Time.time;
+				ZRoutedRpc.instance.InvokeRoutedRPC(AskRpc, zdo.m_uid, anchor, name, next);
+			}
+		}
+
+		/// <summary>
+		/// Lists where a city's hub portals stand, from its anchor, in the order they're joined - by where they stand in
+		/// the hub's design, west to east and then south to north
+		/// </summary>
+		/// <param name="plan">The city's plan</param>
+		/// <returns>Where they stand</returns>
+		internal static List<Vector3> PortalSpots(CityPlan plan)
+		{
+			int hub = plan.Buildings.FindIndex((CityPlan.Building building) => CityDesigns.Is(System.IO.Path.GetFileNameWithoutExtension(building.Design.File), HubDesign));
+			List<KeyValuePair<Vector3, Vector3>> portals = new List<KeyValuePair<Vector3, Vector3>>();
+			if (hub < 0)
+			{
+				return(new List<Vector3>());
+			}
+			foreach (CityPlan.Item item in plan.Items)
+			{
+				if (item.Kind == CityPlan.ItemKind.Piece && item.Building == hub && item.Part.Prefab == HubPortal)
+				{
+					portals.Add(new KeyValuePair<Vector3, Vector3>(item.Part.Position, item.Position));
+				}
+			}
+			portals.Sort((KeyValuePair<Vector3, Vector3> a, KeyValuePair<Vector3, Vector3> b) =>
+			{
+				int byX = a.Key.x.CompareTo(b.Key.x);
+				return((byX != 0) ? byX : a.Key.z.CompareTo(b.Key.z));
+			});
+			return(portals.ConvertAll((KeyValuePair<Vector3, Vector3> portal) => new Vector3(portal.Value.x, 0f, portal.Value.z)));
+		}
+
+		/// <summary>
+		/// Finds the built portal standing at a spot
+		/// </summary>
+		/// <param name="spot">The spot, its height ignored</param>
+		/// <returns>The portal, or null when it isn't loaded or doesn't stand</returns>
+		private static ZNetView FindPortal(Vector3 spot)
+		{
+			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
+			{
+				if (instance.Value != null && instance.Value.IsValid() && Game.instance.PortalPrefabHash.Contains(instance.Key.GetPrefab()) && Utils.DistanceXZ(instance.Key.GetPosition(), spot) <= PortalMatch)
+				{
+					return(instance.Value);
+				}
+			}
+			return(null);
+		}
+
+		/// <summary>
+		/// Takes a client's question about one of a city's portals, on the server
+		/// </summary>
+		/// <param name="sender">The client</param>
+		/// <param name="anchor">The city's anchor</param>
+		/// <param name="spot">Where it stands</param>
+		/// <param name="name">The city's name</param>
+		/// <param name="biome">The portal's index into Biomes</param>
+		private static void OnAsk(long sender, ZDOID anchor, Vector3 spot, string name, int biome)
+		{
+			if (ZNet.instance == null || !ZNet.instance.IsServer() || biome < 0 || biome >= Biomes.Length)
+			{
+				return;
+			}
+			string key = Key(anchor, biome);
+			if (requests.TryGetValue(key, out VillagePortals.Request request))
+			{
+				request.Sender = sender;
+				request.Name = name;
+				return;
+			}
+			requests[key] = new VillagePortals.Request { Sender = sender, Generator = anchor, Farm = spot, Name = name, Since = Time.time, Biome = Biomes[biome] };
+		}
+
+		/// <summary>
+		/// Works on the questions about the cities' portals on the server, answering each once the village on the other
+		/// side has been found, generated and named, or none can be found
+		/// </summary>
+		private static void Answer()
+		{
+			if (requests.Count == 0 || ZoneSystem.instance == null || WorldGenerator.instance == null || Game.instance == null)
+			{
+				return;
+			}
+			foreach (KeyValuePair<string, VillagePortals.Request> entry in new List<KeyValuePair<string, VillagePortals.Request>>(requests))
+			{
+				VillagePortals.Request request = entry.Value;
+				VillagePortals.Answer answer;
+				bool done;
+				try
+				{
+					done = VillagePortalSites.Advance(request, out answer);
+				}
+				catch (System.Exception exception)
+				{
+					Plugin.Log.LogWarning("Couldn't find where the " + request.Biome + " portal of the city at " + request.Farm.ToString("F0") + " leads: " + exception);
+					answer = new VillagePortals.Answer();
+					done = true;
+				}
+				if (!done)
+				{
+					continue;
+				}
+				requests.Remove(entry.Key);
+				ZPackage pkg = new ZPackage();
+				pkg.Write(answer.Found);
+				pkg.Write(answer.Tag ?? "");
+				pkg.Write(answer.Destination);
+				pkg.Write(answer.DestinationName ?? "");
+				ZRoutedRpc.instance.InvokeRoutedRPC(request.Sender, AnswerRpc, request.Generator, System.Array.IndexOf(Biomes, request.Biome), pkg);
+			}
+		}
+
+		/// <summary>
+		/// Keeps the server's answer about one of a city's portals
+		/// </summary>
+		/// <param name="sender">The server</param>
+		/// <param name="anchor">The city's anchor</param>
+		/// <param name="biome">The portal's index into Biomes</param>
+		/// <param name="pkg">What the server found</param>
+		private static void OnAnswer(long sender, ZDOID anchor, int biome, ZPackage pkg)
+		{
+			try
+			{
+				VillagePortals.Answer answer = new VillagePortals.Answer();
+				answer.Found = pkg.ReadBool();
+				answer.Tag = pkg.ReadString();
+				answer.Destination = pkg.ReadVector3();
+				answer.DestinationName = pkg.ReadString();
+				answers[Key(anchor, biome)] = answer;
+			}
+			catch (System.Exception exception)
+			{
+				Plugin.Log.LogWarning("Couldn't read the server's answer about the portal of the city with the anchor " + anchor + ": " + exception.Message);
+			}
+		}
+	}
+}

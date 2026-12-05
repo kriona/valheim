@@ -107,6 +107,7 @@ namespace VikingVillages
 			VillagePaths.Register();
 			VillageLocations.Register();
 			VillagePortals.Register();
+			CityHub.Register();
 			VillageTraining.Register();
 			VillageFounding.RegisterRpc();
 			WardSimulation.Register();

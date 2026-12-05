@@ -181,7 +181,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// A client's question the server is working on - who asked, about which village, and since when
+		/// A client's question the server is working on - who asked, about which village, since when, and the biome the
+		/// village on the other side has to be in, or none for any it can be in
 		/// </summary>
 		internal class Request
 		{
@@ -190,6 +191,7 @@ namespace VikingVillages
 			public Vector3 Farm;
 			public string Name;
 			public float Since;
+			public Heightmap.Biome Biome;
 		}
 
 		/// <summary>
@@ -609,7 +611,7 @@ namespace VikingVillages
 		/// <param name="text">The village's name</param>
 		/// <param name="placed">Where the sign stands</param>
 		/// <returns>False when no sign was put up</returns>
-		private static bool PutSign(GameObject portal, string portalPrefab, string text, out Vector3 placed)
+		internal static bool PutSign(GameObject portal, string portalPrefab, string text, out Vector3 placed)
 		{
 			placed = Vector3.zero;
 			GameObject prefab = ZNetScene.instance.GetPrefab(SignPrefab);

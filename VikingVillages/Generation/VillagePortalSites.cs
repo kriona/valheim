@@ -50,10 +50,10 @@ namespace VikingVillages
 		internal static bool Advance(VillagePortals.Request request, out VillagePortals.Answer answer)
 		{
 			answer = new VillagePortals.Answer();
-			ZDO link = FindLink(request.Farm);
+			ZDO link = FindLink(request.Farm, request.Biome);
 			if (link == null)
 			{
-				if (!Pick(out Vector3 destination, out string how))
+				if (!Pick(request.Biome, out Vector3 destination, out string how))
 				{
 					Plugin.Log.LogInfo("Found no village for the portal of the village at " + request.Farm.ToString("F0") + " to lead to, so it has none");
 					return(true);
@@ -94,20 +94,33 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds the portal of the village an Ashlands or Deep North village's portal leads to - the one whose other side
-		/// is that village
+		/// is that village - or for a city's portal hub, the one in the biome asked for
 		/// </summary>
 		/// <param name="farm">Where the Ashlands or Deep North village's farm stands</param>
+		/// <param name="biome">The biome the village on the other side is in, or none for any</param>
 		/// <returns>The portal's ZDO, or null when none has been put up for it</returns>
-		private static ZDO FindLink(Vector3 farm)
+		private static ZDO FindLink(Vector3 farm, Heightmap.Biome biome)
 		{
 			foreach (ZDO zdo in ZDOMan.instance.GetPortalList())
 			{
-				if (Utils.DistanceXZ(zdo.GetVec3(VillagePortals.OtherKey, VillagePortals.Nowhere), farm) <= VillagePortals.FarmMatch)
+				if (Utils.DistanceXZ(zdo.GetVec3(VillagePortals.OtherKey, VillagePortals.Nowhere), farm) <= VillagePortals.FarmMatch && InBiome(zdo.GetVec3(VillagePortals.VillageKey, VillagePortals.Nowhere), biome))
 				{
 					return(zdo);
 				}
 			}
 			return(null);
+		}
+
+		/// <summary>
+		/// Checks whether a village a portal can lead to stands in the biome asked for
+		/// </summary>
+		/// <param name="spot">Where its farm stands</param>
+		/// <param name="biome">The biome, or none for any a portal can lead to</param>
+		/// <returns>True when it does</returns>
+		private static bool InBiome(Vector3 spot, Heightmap.Biome biome)
+		{
+			Heightmap.Biome at = VillageCooking.GameBiomeAt(spot);
+			return(VillagePortals.IsDestination(at) && (biome == Heightmap.Biome.None || at == biome));
 		}
 
 		/// <summary>
@@ -133,13 +146,14 @@ namespace VikingVillages
 		/// no one has been to, added to the world's plan of its locations, or else a spot for a new one on ground already
 		/// generated, placed as it's generated (see Generate)
 		/// </summary>
+		/// <param name="biome">The biome it has to be in, or none for any a portal can lead to</param>
 		/// <param name="destination">Where the farm stands</param>
 		/// <param name="how">Which of those it is, for the log</param>
 		/// <returns>False when there's nowhere</returns>
-		private static bool Pick(out Vector3 destination, out string how)
+		private static bool Pick(Heightmap.Biome biome, out Vector3 destination, out string how)
 		{
 			how = "";
-			if (PickUndiscovered(out destination))
+			if (PickUndiscovered(biome, out destination))
 			{
 				how = "a farm no one has found yet";
 				return(true);
@@ -149,13 +163,13 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			if (PickSite(location, false, out destination))
+			if (PickSite(location, biome, false, out destination))
 			{
 				ZoneSystem.instance.RegisterLocation(location, destination, false);
 				how = "a new farm where no one has been";
 				return(true);
 			}
-			if (PickSite(location, true, out destination))
+			if (PickSite(location, biome, true, out destination))
 			{
 				how = "a new farm on open ground";
 				return(true);
@@ -167,9 +181,10 @@ namespace VikingVillages
 		/// Picks one of the world's planned farms in the Plains or an easier biome at random, whose zone has never been
 		/// generated and with no portal leading to it already
 		/// </summary>
+		/// <param name="biome">The biome it has to be in, or none for any a portal can lead to</param>
 		/// <param name="farm">The farm's planned spot</param>
 		/// <returns>False when there's none</returns>
-		private static bool PickUndiscovered(out Vector3 farm)
+		private static bool PickUndiscovered(Heightmap.Biome biome, out Vector3 farm)
 		{
 			farm = Vector3.zero;
 			List<Vector3> portals = PortalFarms();
@@ -177,7 +192,7 @@ namespace VikingVillages
 			foreach (ZoneSystem.LocationInstance instance in ZoneSystem.instance.m_locationInstances.Values)
 			{
 				Vector3 spot = instance.m_position;
-				if (instance.m_placed || !FarmSpawns.IsVillageFarm(instance) || ZoneSystem.instance.IsZoneGenerated(ZoneSystem.GetZone(spot)) || !VillagePortals.IsDestination(VillageCooking.GameBiomeAt(spot)))
+				if (instance.m_placed || !FarmSpawns.IsVillageFarm(instance) || ZoneSystem.instance.IsZoneGenerated(ZoneSystem.GetZone(spot)) || !InBiome(spot, biome))
 				{
 					continue;
 				}
@@ -199,10 +214,11 @@ namespace VikingVillages
 		/// generated, or one already generated with nothing near it (see IsClear)
 		/// </summary>
 		/// <param name="location">The farm's location</param>
+		/// <param name="biome">The biome it has to be in, or none for any a portal can lead to</param>
 		/// <param name="generated">True for a zone already generated</param>
 		/// <param name="spot">The spot, on the ground</param>
 		/// <returns>False when none of SiteTries spots will do</returns>
-		private static bool PickSite(ZoneSystem.ZoneLocation location, bool generated, out Vector3 spot)
+		private static bool PickSite(ZoneSystem.ZoneLocation location, Heightmap.Biome biome, bool generated, out Vector3 spot)
 		{
 			float radius = Mathf.Max(location.m_exteriorRadius, location.m_interiorRadius);
 			for (int i = 0; i < SiteTries; i++)
@@ -214,7 +230,7 @@ namespace VikingVillages
 					continue;
 				}
 				spot = ZoneSystem.GetRandomPointInZone(zone, radius);
-				if (FitsFarm(location, ref spot) && (!generated || IsClear(spot)))
+				if (FitsFarm(location, biome, ref spot) && (!generated || IsClear(spot)))
 				{
 					return(true);
 				}
@@ -231,11 +247,12 @@ namespace VikingVillages
 		/// world's start location (see StartClearance)
 		/// </summary>
 		/// <param name="location">The farm's location</param>
+		/// <param name="biome">The biome it has to be in, or none for any a portal can lead to</param>
 		/// <param name="spot">The spot, put at the ground's height</param>
 		/// <returns>True when it can</returns>
-		private static bool FitsFarm(ZoneSystem.ZoneLocation location, ref Vector3 spot)
+		private static bool FitsFarm(ZoneSystem.ZoneLocation location, Heightmap.Biome biome, ref Vector3 spot)
 		{
-			if (!VillagePortals.IsDestination(VillageCooking.GameBiomeAt(spot)) || (location.m_biomeArea & WorldGenerator.instance.GetBiomeArea(spot)) == 0 || StartClearance.NearStart(spot))
+			if (!InBiome(spot, biome) || (location.m_biomeArea & WorldGenerator.instance.GetBiomeArea(spot)) == 0 || StartClearance.NearStart(spot))
 			{
 				return(false);
 			}
