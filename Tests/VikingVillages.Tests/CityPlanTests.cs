@@ -12,7 +12,7 @@ namespace VikingVillages.Tests
 		/// <summary>
 		/// The city's building designs with a file now
 		/// </summary>
-		private static readonly string[] BuildingNames = { "Bakery", "Cookhouse", "Jarl", "Storage_Hall", "Portal_Hub" };
+		private static readonly string[] BuildingNames = { "Bakery", "Barracks", "Brewery", "Cookhouse", "Jarl", "Player_House", "Portal_Hub", "Shop", "Smith", "Storage_Hall", "Tavern", "Weaver" };
 
 		/// <summary>
 		/// Checks whether a design's piece is a door, by its prefab's name, since the tests have no prefabs
@@ -162,8 +162,8 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks the city's ground - small enough to load at once around a player standing in its middle, level inside
-		/// the moat, dug down in it and back to the world's own past the bank
+		/// Checks the city's ground - within the reach its site is picked for, each of its areas loading around one of
+		/// its load points, level inside the moat, dug down in it and back to the world's own past the bank
 		/// </summary>
 		[Theory]
 		[InlineData(1)]
@@ -172,13 +172,39 @@ namespace VikingVillages.Tests
 		public void ShapesGround(int seed)
 		{
 			CityPlan plan = Make(seed);
-			float width = plan.Site.Max.x - plan.Site.Min.x;
-			float depth = plan.Site.Max.y - plan.Site.Min.y;
-			Assert.True(Mathf.Max(width, depth) <= CitySites.SiteReach * 2f, "the site is " + width + " by " + depth);
+			AssertLoads(plan);
+			float reach = Mathf.Max(-plan.Site.Min.x, plan.Site.Max.x, -plan.Site.Min.y, plan.Site.Max.y);
+			Assert.True(reach <= CitySites.SiteReach, "the site reaches " + reach);
+			float walled = Mathf.Max(-plan.Walls.Line.Min.x, plan.Walls.Line.Max.x, -plan.Walls.Line.Min.y, plan.Walls.Line.Max.y);
+			Assert.True(walled <= CitySites.WalledReach, "the walls reach " + walled);
 			Assert.Equal(0f, plan.GroundAt(Vector2.zero, 5f));
 			Vector2 moat = new Vector2(plan.Walls.Line.Max.x + (plan.MoatFrom + plan.MoatTo) / 2f, 0f);
 			Assert.Equal(-CityPlan.MoatDepth, plan.GroundAt(moat, 5f));
 			Assert.Equal(5f, plan.GroundAt(plan.Site.Max + Vector2.one, 5f));
+		}
+
+		/// <summary>
+		/// The least distance each way from a point that the ground loads around it - the zones within two of the
+		/// point's own, in meters
+		/// </summary>
+		internal const float LoadReach = 128f;
+
+		/// <summary>
+		/// Asserts that every area of a city's ground loads around one of its load points, and that every load point but
+		/// the city's middle is within LoadReach of the middle, so a player there reaches them
+		/// </summary>
+		/// <param name="plan">The city's plan</param>
+		internal static void AssertLoads(CityPlan plan)
+		{
+			List<Vector2> points = plan.LoadPoints();
+			foreach (Vector2 point in points)
+			{
+				Assert.True(Mathf.Max(Mathf.Abs(point.x), Mathf.Abs(point.y)) <= LoadReach, "the load point " + point + " is out of reach of the city's middle");
+			}
+			foreach (CityLayout.Box area in plan.Areas)
+			{
+				Assert.True(points.Exists((Vector2 point) => area.Min.x >= point.x - LoadReach && area.Max.x <= point.x + LoadReach && area.Min.y >= point.y - LoadReach && area.Max.y <= point.y + LoadReach), "the area " + area.Min + " to " + area.Max + " loads around none of the load points");
+			}
 		}
 
 		/// <summary>
@@ -243,13 +269,20 @@ namespace VikingVillages.Tests
 		/// </summary>
 		/// <param name="name">The design's file name</param>
 		/// <param name="stocked">How many of its chests start with something</param>
-		/// <param name="first">What its first chest starts with</param>
+		/// <param name="first">What its first chest that starts with something starts with</param>
 		[Theory]
 		[InlineData("Bakery", 6, "Cloudberry")]
 		[InlineData("Cookhouse", 6, "Onion")]
 		[InlineData("Farmhouse", 8, "Onion")]
 		[InlineData("Storage_Hall", 6, "Wood")]
 		[InlineData("Jarl", 1, "HelmetMidsummerCrown")]
+		[InlineData("Barracks", 3, "ArrowNeedle")]
+		[InlineData("Brewery", 5, "Honey")]
+		[InlineData("Shop", 2, "Coins")]
+		[InlineData("Smith", 4, "Copper")]
+		[InlineData("Tavern", 2, "Bread")]
+		[InlineData("Weaver", 4, "LinenThread")]
+		[InlineData("Player_House", 0, "")]
 		[InlineData("Plaza", 0, "")]
 		public void StocksChests(string name, int stocked, string first)
 		{
@@ -263,10 +296,65 @@ namespace VikingVillages.Tests
 			}
 			List<VillageBlueprints.Part> parts = design.Parts.FindAll(CityStock.IsChest);
 			parts.Sort(CityStock.Compare);
-			Assert.Equal(first, chests[parts[0]].Entries[0].Item);
+			Assert.Equal(first, chests[parts.Find((VillageBlueprints.Part part) => chests[part].Entries.Count > 0)].Entries[0].Item);
 			for (int i = 1; i < parts.Count; i++)
 			{
 				Assert.True(parts[i - 1].Position.y <= parts[i].Position.y + 0.1f);
+			}
+		}
+
+		/// <summary>
+		/// Checks that the Shop's 2 coin chests, and no other chest, are the city's treasury
+		/// </summary>
+		[Fact]
+		public void KeepsTreasuryInShop()
+		{
+			foreach (string name in BuildingNames)
+			{
+				List<CityStock.Chest> chests = new List<CityStock.Chest>(CityStock.ChestsOf(CityLayoutTests.Design(name)).Values);
+				List<CityStock.Chest> treasury = chests.FindAll((CityStock.Chest chest) => chest.Treasury);
+				Assert.Equal(((name == "Shop") ? 2 : 0), treasury.Count);
+				Assert.All(treasury, (CityStock.Chest chest) => Assert.True(chest.Entries.Count == 0 || chest.Entries[0].Item == "Coins"));
+			}
+		}
+
+		/// <summary>
+		/// Checks where a city's viking may sleep - its home, or a tavern when its home is full, but never another's
+		/// house or the Player House, even as its home - and that only the barracks' beds are shared
+		/// </summary>
+		/// <param name="design">The design of the building the bed is in, or null for none</param>
+		/// <param name="inHome">Whether the bed is in the viking's home</param>
+		/// <param name="may">Whether it may sleep there</param>
+		/// <param name="shared">Whether the bed is shared</param>
+		[Theory]
+		[InlineData("Barracks", true, true, true)]
+		[InlineData("Barracks", false, false, true)]
+		[InlineData("Tavern", false, true, false)]
+		[InlineData("Tavern_2", true, true, false)]
+		[InlineData("Bakery", true, true, false)]
+		[InlineData("Bakery", false, false, false)]
+		[InlineData("Player_House", false, false, false)]
+		[InlineData("Player_House", true, false, false)]
+		[InlineData(null, false, false, false)]
+		public void PicksBeds(string design, bool inHome, bool may, bool shared)
+		{
+			Assert.Equal(may, CityHomes.MaySleepIn(design, inHome));
+			Assert.Equal(shared, CityHomes.SharedBed(design));
+		}
+
+		/// <summary>
+		/// Checks that each profession calls the building of its blueprint home - PC vikings the barracks, NPC vikings
+		/// a tavern - and that every home but the barracks and taverns has a blueprint
+		/// </summary>
+		[Fact]
+		public void HomesHaveBlueprints()
+		{
+			Assert.Equal("Barracks", CityHomes.DesignFor(CityProfessions.Profession.Hunter, false));
+			Assert.Equal("Tavern", CityHomes.DesignFor(CityProfessions.Profession.Farmer, true));
+			foreach (CityProfessions.Profession profession in System.Enum.GetValues(typeof(CityProfessions.Profession)))
+			{
+				string design = CityHomes.DesignFor(profession, true);
+				Assert.Contains(design, BuildingNames);
 			}
 		}
 

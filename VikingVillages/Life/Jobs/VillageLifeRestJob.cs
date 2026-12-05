@@ -431,8 +431,9 @@ namespace VikingVillages
 			/// Finds a free bed in the village's core, or one a player put up that brought a viking (see VillageBeds) -
 			/// one no player has claimed, no other viking holds tonight and no other viking of the village calls its own
 			/// - its own bed first, then one in its home, then the nearest, and notes it as the viking's own. The
-			/// outposts are left out otherwise, so no one sleeps out there. Passing over the bed it calls its own is logged,
-			/// with why
+			/// outposts are left out otherwise, so no one sleeps out there. A city's viking only sleeps in its home or a
+			/// tavern, and a bed in the barracks is shared, never noted as anyone's (see CityHomes). Passing over the bed
+			/// it calls its own is logged, with why
 			/// </summary>
 			/// <returns>The bed, or null</returns>
 			private Bed FindBed()
@@ -440,7 +441,10 @@ namespace VikingVillages
 				life.Home(out VillagePaths.House home);
 				ZDO self = life.nview.GetZDO();
 				bool hasOwn = VillageBeds.BedLink.IsSet(self);
+				List<CityHomes.Place> places = CityHomes.Places(life.village);
+				bool city = (places.Count > 0);
 				Bed best = null;
+				bool bestShared = false;
 				float bestScore = float.MaxValue;
 				foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
 				{
@@ -454,15 +458,23 @@ namespace VikingVillages
 					{
 						continue;
 					}
-					ZDO holder = VillageBeds.Holder(instance.Key, life.village);
+					bool inHome = Village.InHouse(home, view.transform.position, 0.5f);
+					string design = (city ? CityHomes.DesignAt(places, view.transform.position, 0.5f) : null);
+					if (city && !CityHomes.MaySleepIn(design, inHome))
+					{
+						continue;
+					}
+					bool shared = (city && CityHomes.SharedBed(design));
+					ZDO holder = (shared ? null : VillageBeds.Holder(instance.Key, life.village));
 					if (holder != null && holder != self)
 					{
 						continue;
 					}
-					float score = Vector3.Distance(view.transform.position, life.transform.position) + (Village.InHouse(home, view.transform.position, 0.5f) ? 0f : 1000f) - ((holder == self) ? 10000f : 0f);
+					float score = Vector3.Distance(view.transform.position, life.transform.position) + (inHome ? 0f : 1000f) - ((holder == self) ? 10000f : 0f);
 					if (score < bestScore)
 					{
 						best = candidate;
+						bestShared = shared;
 						bestScore = score;
 					}
 				}
@@ -478,7 +490,10 @@ namespace VikingVillages
 				{
 					return(null);
 				}
-				VillageBeds.Hold(self, best.GetComponent<ZNetView>());
+				if (!bestShared)
+				{
+					VillageBeds.Hold(self, best.GetComponent<ZNetView>());
+				}
 				return(best);
 			}
 

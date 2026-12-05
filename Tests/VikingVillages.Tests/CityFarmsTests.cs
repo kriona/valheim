@@ -73,8 +73,8 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a city's ground stays small enough to load at once around a player in its middle, farms and all,
-		/// and that the farms' ground is level with the city's
+		/// Checks that a city's ground loads at once around its load points, farms and all, and that the farms' ground is
+		/// level with the city's
 		/// </summary>
 		/// <param name="seed">The city's seed</param>
 		[Theory]
@@ -83,9 +83,11 @@ namespace VikingVillages.Tests
 		public void KeepsFarmsLevel(int seed)
 		{
 			CityPlan plan = CityPlanTests.Make(seed);
-			float reach = Mathf.Max(-plan.Site.Min.x, plan.Site.Max.x, -plan.Site.Min.y, plan.Site.Max.y);
-			// The zones within two of a player's own load, so 128 meters each way at the least
-			Assert.True(reach <= 128f, "the site reaches " + reach);
+			CityPlanTests.AssertLoads(plan);
+			foreach (CityFarms.Farm farm in plan.Farms)
+			{
+				Assert.True(plan.InSite(farm.Box.Min) && plan.InSite(farm.Box.Max));
+			}
 			foreach (CityFarms.Farm farm in plan.Farms)
 			{
 				foreach (CityFarms.Thing thing in farm.Things)

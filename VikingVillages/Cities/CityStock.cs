@@ -37,7 +37,15 @@ namespace VikingVillages
 		{
 			public List<Entry> Entries = new List<Entry>();
 			public string Label = "";
+			public bool Treasury;
 		}
+
+		/// <summary>
+		/// The building whose chests hold the city's treasury, and which of its chests, by their place in its roles - the
+		/// Shop's 2 chests of coins
+		/// </summary>
+		internal const string TreasuryBuilding = "Shop";
+		internal static readonly int[] TreasuryChests = { 2, 3 };
 
 		/// <summary>
 		/// On a city's chest, what it's for (see Chest.Label), shown on its hover in debug mode
@@ -89,7 +97,7 @@ namespace VikingVillages
 		/// <returns>The chest's entries</returns>
 		private static Entry[] Misc()
 		{
-			return(new[] { N("HelmetCelebration", 2), N("Tankard", 2) });
+			return(new[] { N(CapPrefab, 2), N(TankardPrefab, 2) });
 		}
 
 		/// <summary>
@@ -162,7 +170,7 @@ namespace VikingVillages
 				}
 			},
 			{
-				"Blacksmith", new[]
+				CityHomes.SmithName, new[]
 				{
 					new Entry[0],
 					new[] { S("Copper", 1), S("Tin", 1), S("Bronze", 1), S("Iron", 1), S("Silver", 1), S("BlackMetal", 1) },
@@ -184,17 +192,49 @@ namespace VikingVillages
 				}
 			},
 			{
-				"Weaver_Shop", new[]
+				CityHomes.WeaverName, new[]
 				{
 					new[] { S("LinenThread", 1) },
 					new Entry[0],
-					new Entry[0],
-					new Entry[0],
+					new[] { N(CapPrefab, SharedSleepers / 2) },
+					new[] { N(CapPrefab, SharedSleepers - SharedSleepers / 2) },
 					new Entry[0],
 					Misc()
 				}
+			},
+			{
+				CityDesigns.BarracksName, new[]
+				{
+					new Entry[0],
+					new[] { S("ArrowNeedle", 2) },
+					new[] { S("ArrowFlint", 2) },
+					new[] { S("Bread", 1), S("CookedLoxMeat", 1) },
+					new[] { S("MeadStaminaMedium", 1), S("MeadHealthMedium", 1) }
+				}
+			},
+			{
+				CityDesigns.TavernName, new[]
+				{
+					new[] { S("Bread", 1), S("OnionSoup", 1) },
+					new[] { N(TankardPrefab, SharedSleepers / CityDesigns.Taverns) },
+					new Entry[0],
+					new Entry[0]
+				}
 			}
 		};
+
+		/// <summary>
+		/// The Celebratory Cap and Tankard, which the Weaver Shop and the taverns keep one of for each viking who lives
+		/// in the barracks and taverns
+		/// </summary>
+		private const string CapPrefab = "HelmetCelebration";
+		private const string TankardPrefab = "Tankard";
+
+		/// <summary>
+		/// How many of a new city's vikings live in the barracks and taverns - everyone but the Jarl, the six
+		/// shopkeepers and their spouses
+		/// </summary>
+		internal const int SharedSleepers = CityBuilder.Population - 14;
 
 		/// <summary>
 		/// Checks whether a design's piece is a chest that takes a role
@@ -236,7 +276,8 @@ namespace VikingVillages
 			for (int i = 0; i < parts.Count; i++)
 			{
 				Entry[] role = ((i < roles.Length) ? roles[i] : new Entry[0]);
-				chests[parts[i]] = new Chest { Entries = new List<Entry>(role), Label = LabelFor(kind, i, role) };
+				bool treasury = (kind == TreasuryBuilding && System.Array.IndexOf(TreasuryChests, i) >= 0);
+				chests[parts[i]] = new Chest { Entries = new List<Entry>(role), Label = LabelFor(kind, i, role) + (treasury ? " (treasury)" : ""), Treasury = treasury };
 			}
 			return(chests);
 		}

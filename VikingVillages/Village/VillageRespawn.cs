@@ -1463,7 +1463,7 @@ namespace VikingVillages
 				zdo.Set(StarterKey, true);
 			}
 			// A city's viking calls its profession's building home, when the city has it (see CityHomes)
-			VillagePaths.House? cityHome = ((!chosen.HasValue && village.IsCity()) ? CityHomes.For(village, zdo) : null);
+			VillagePaths.House? cityHome = ((!chosen.HasValue && village.IsCity()) ? CityHomes.For(village, zdo, vikings) : null);
 			VillagePaths.House home = (chosen.HasValue ? chosen.Value : (cityHome.HasValue ? cityHome.Value : FewestClaimed(village, vikings)));
 			village.Adopt(zdo, home);
 			// A city's new viking marries one waiting for a spouse, and the candidate of the two moves in with the other

@@ -124,11 +124,14 @@ namespace VikingVillages
 		public float MoatTo;
 
 		/// <summary>
-		/// The ground leveled to the city's height, and all the ground the city's building reaches - its walls, moat, farms
-		/// and the ground banking back past them
+		/// The ground leveled to the city's height, the box around all the ground the city's building reaches - its walls,
+		/// moat, farms and the ground banking back past them - and the parts of that box it reaches: the walls out past
+		/// the moat's bank, and each farm with the ground banking back past it, leaving the corners between them as the
+		/// world made them
 		/// </summary>
 		public CityLayout.Box Flat;
 		public CityLayout.Box Site;
+		public List<CityLayout.Box> Areas = new List<CityLayout.Box>();
 
 		/// <summary>
 		/// The farm outside each gate (see CityFarms), whose ground is leveled to the city's height too
@@ -137,8 +140,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// How far past the farms' ground is leveled, so their fences stand on level ground, and how far past that it
-		/// banks back to the world's own, in meters - less far than past the moat, so all of a city's ground loads around
-		/// a player standing in its middle
+		/// banks back to the world's own, in meters - less far than past the moat, so a farm's ground loads around a
+		/// player standing in its middle
 		/// </summary>
 		internal const float FarmMargin = 2f;
 		internal const float FarmBlend = 10f;
@@ -170,13 +173,16 @@ namespace VikingVillages
 			plan.MoatTo = plan.MoatFrom + MoatWidth;
 			plan.Flat = plan.Walls.Line.Grow(plan.MoatFrom);
 			plan.Site = plan.Walls.Line.Grow(plan.MoatTo + Blend);
+			plan.Areas.Add(plan.Site);
 			VillageBlueprints.Design farmhouse = designs.Farmhouse;
 			Vector2 farmhouseHalf = ((farmhouse != null) ? farmhouse.Half : Vector2.zero);
 			Vector2 farmhouseDoor = ((farmhouse != null) ? new Vector2(farmhouse.DoorDirection.x, farmhouse.DoorDirection.z) : new Vector2(0f, 1f));
 			plan.Farms = CityFarms.Lay(plan.Walls, plan.MoatTo + CityFarms.StartPastMoat, farmhouseHalf, farmhouseDoor, spacing);
 			foreach (CityFarms.Farm farm in plan.Farms)
 			{
-				plan.Site = plan.Site.Union(farm.Box.Grow(FarmMargin + FarmBlend));
+				CityLayout.Box area = farm.Box.Grow(FarmMargin + FarmBlend);
+				plan.Areas.Add(area);
+				plan.Site = plan.Site.Union(area);
 			}
 			Dictionary<string, List<Item>> shared = new Dictionary<string, List<Item>>();
 			// The plaza first, then the buildings and the walls
@@ -585,6 +591,31 @@ namespace VikingVillages
 					}
 				}
 			}
+		}
+
+		/// <summary>
+		/// Checks whether a point is on the ground the city's building reaches - inside one of its Areas
+		/// </summary>
+		/// <param name="point">The point, in the city's coordinates</param>
+		/// <returns>True when it is</returns>
+		public bool InSite(Vector2 point)
+		{
+			return(Areas.Exists((CityLayout.Box area) => area.Contains(point)));
+		}
+
+		/// <summary>
+		/// Lists the points the ground of the city's Areas loads around before it's built, one in the middle of each - the
+		/// city's middle for its walls, since a player arriving goes there, and each farm's middle
+		/// </summary>
+		/// <returns>The points, in the city's coordinates</returns>
+		public List<Vector2> LoadPoints()
+		{
+			List<Vector2> points = new List<Vector2> { Vector2.zero };
+			foreach (CityFarms.Farm farm in Farms)
+			{
+				points.Add((farm.Box.Min + farm.Box.Max) / 2f);
+			}
+			return(points);
 		}
 
 		/// <summary>

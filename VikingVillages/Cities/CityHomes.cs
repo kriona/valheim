@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace VikingVillages
@@ -5,7 +6,8 @@ namespace VikingVillages
 	/// <summary>
 	/// Which of a city's buildings each profession calls home (see CITIES.md's Homes and Beds) - the Jarl the Jarl's
 	/// house, each shopkeeper their shop's house, the Tavernkeepers and the other NPC vikings a tavern, and the PC
-	/// vikings the barracks. A viking whose building the city doesn't have yet calls home the house the fewest do, as a
+	/// vikings the barracks - and where each sleeps: in their home, or a tavern when it has no bed free, with the
+	/// barracks' beds shared. A viking whose building the city doesn't have calls home the house the fewest do, as a
 	/// village's viking does
 	/// </summary>
 	internal static class CityHomes
@@ -13,7 +15,7 @@ namespace VikingVillages
 		/// <summary>
 		/// How far a recorded house's middle can be from its building's, in meters
 		/// </summary>
-		private const float Match = 1f;
+		internal const float Match = 1f;
 
 		/// <summary>
 		/// Names the design of the building a profession calls home
@@ -36,47 +38,144 @@ namespace VikingVillages
 				case CityProfessions.Profession.Merchant:
 					return("Shop");
 				case CityProfessions.Profession.Smith:
-					return("Blacksmith");
+					return(SmithName);
 				case CityProfessions.Profession.Weaver:
-					return("Weaver_Shop");
+					return(WeaverName);
 				default:
-					return(npc ? "Tavern" : "Barracks");
+					return(npc ? CityDesigns.TavernName : CityDesigns.BarracksName);
 			}
 		}
 
 		/// <summary>
-		/// Finds the house a city's viking calls home by its profession
+		/// The file names of the Smith's and Weaver's buildings, and of the Player House, which is no viking's home
+		/// </summary>
+		internal const string SmithName = "Smith";
+		internal const string WeaverName = "Weaver";
+		internal const string PlayerHouseName = "Player_House";
+
+		/// <summary>
+		/// One of a city's buildings, with its design's file name and the village's house for it
+		/// </summary>
+		internal struct Place
+		{
+			public string Design;
+			public VillagePaths.House House;
+		}
+
+		/// <summary>
+		/// Lists a city's buildings that the village has houses for, each with its design's file name
 		/// </summary>
 		/// <param name="village">The city</param>
-		/// <param name="zdo">The viking's ZDO, with its profession</param>
-		/// <returns>The house, or null when the city has no building for it</returns>
-		internal static VillagePaths.House? For(Village village, ZDO zdo)
+		/// <returns>The buildings, none when it has no plan</returns>
+		internal static List<Place> Places(Village village)
 		{
-			CityProfessions.Profession profession = CityProfessions.Of(zdo);
-			CityPlan plan = ((profession != CityProfessions.Profession.None) ? CityBuilder.PlanOf(village.Zdo) : null);
+			List<Place> places = new List<Place>();
+			CityPlan plan = ((village != null && village.IsCity()) ? CityBuilder.PlanOf(village.Zdo) : null);
 			if (plan == null)
 			{
-				return(null);
+				return(places);
 			}
-			string design = DesignFor(profession, zdo.GetPrefab() == Kriona.Vikings.VikingCore.NPCPrefabHash);
 			Vector3 anchor = village.Zdo.GetPosition();
 			foreach (CityPlan.Building building in plan.Buildings)
 			{
 				string file = ((building.Design.File != null) ? System.IO.Path.GetFileNameWithoutExtension(building.Design.File) : building.Design.Name);
-				if (!CityDesigns.Is(file, design))
-				{
-					continue;
-				}
 				Vector3 center = anchor + new Vector3(building.Placed.Center.x, 0f, building.Placed.Center.y);
 				foreach (VillagePaths.House house in village.Houses)
 				{
 					if (Utils.DistanceXZ(house.Center, center) <= Match)
 					{
-						return(house);
+						places.Add(new Place { Design = file, House = house });
+						break;
 					}
 				}
 			}
+			return(places);
+		}
+
+		/// <summary>
+		/// Finds the design of the city's building a point is inside
+		/// </summary>
+		/// <param name="places">The city's buildings (see Places)</param>
+		/// <param name="point">The point</param>
+		/// <param name="padding">How far past the walls still counts, in meters</param>
+		/// <returns>The design's file name, or null when it's in none</returns>
+		internal static string DesignAt(List<Place> places, Vector3 point, float padding)
+		{
+			foreach (Place place in places)
+			{
+				if (Village.InHouse(place.House, point, padding))
+				{
+					return(place.Design);
+				}
+			}
 			return(null);
+		}
+
+		/// <summary>
+		/// Checks whether a city's viking may sleep in a bed - in the building it calls home, or in a tavern when its home
+		/// has no bed free, as the Adventurers do when the barracks is full (see CITIES.md's Homes and Beds), but never in
+		/// another's house or the Player House
+		/// </summary>
+		/// <param name="bedDesign">The design of the building the bed is in, or null</param>
+		/// <param name="inHome">Whether the bed is in the viking's home</param>
+		/// <returns>True when it may</returns>
+		internal static bool MaySleepIn(string bedDesign, bool inHome)
+		{
+			if (bedDesign != null && CityDesigns.Is(bedDesign, PlayerHouseName))
+			{
+				return(false);
+			}
+			return(inHome || (bedDesign != null && CityDesigns.Is(bedDesign, CityDesigns.TavernName)));
+		}
+
+		/// <summary>
+		/// Checks whether a bed in a building is shared - the barracks', which no viking calls its own, so the shifts
+		/// sleep in them in turn
+		/// </summary>
+		/// <param name="bedDesign">The design of the building the bed is in, or null</param>
+		/// <returns>True when it's shared</returns>
+		internal static bool SharedBed(string bedDesign)
+		{
+			return(bedDesign != null && CityDesigns.Is(bedDesign, CityDesigns.BarracksName));
+		}
+
+		/// <summary>
+		/// Finds the house a city's viking calls home by its profession - of a city with two taverns, the one the fewest
+		/// vikings call home
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="zdo">The viking's ZDO, with its profession</param>
+		/// <param name="vikings">The city's vikings, counted to spread them across buildings of the same design, or null
+		/// for the first</param>
+		/// <returns>The house, or null when the city has no building for it</returns>
+		internal static VillagePaths.House? For(Village village, ZDO zdo, List<ZDO> vikings = null)
+		{
+			CityProfessions.Profession profession = CityProfessions.Of(zdo);
+			if (profession == CityProfessions.Profession.None)
+			{
+				return(null);
+			}
+			string design = DesignFor(profession, zdo.GetPrefab() == Kriona.Vikings.VikingCore.NPCPrefabHash);
+			VillagePaths.House? best = null;
+			int fewest = int.MaxValue;
+			foreach (Place place in Places(village))
+			{
+				if (!CityDesigns.Is(place.Design, design))
+				{
+					continue;
+				}
+				if (vikings == null)
+				{
+					return(place.House);
+				}
+				int claims = vikings.FindAll((ZDO other) => other != zdo && Utils.DistanceXZ(other.GetVec3(Village.HomeKey, Vector3.zero), place.House.Center) <= Match).Count;
+				if (claims < fewest)
+				{
+					best = place.House;
+					fewest = claims;
+				}
+			}
+			return(best);
 		}
 	}
 }

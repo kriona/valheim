@@ -320,6 +320,16 @@ namespace VikingVillages
 			private float nextRainCheck;
 
 			/// <summary>
+			/// Whether the viking gathers in a city's tavern for its evening there (see ChooseTavern), and the tavern's
+			/// middle, and how often, in seconds, and when one gathered elsewhere next checks whether it's time for the
+			/// tavern
+			/// </summary>
+			private bool inTavern;
+			private Vector3 tavernAt;
+			private const float TavernCheckInterval = 5f;
+			private float nextTavernCheck;
+
+			/// <summary>
 			/// The seat by the fire it sits on, the piece it's part of, whether it's on it yet, and when its claim on it is
 			/// renewed
 			/// </summary>
@@ -406,16 +416,39 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Checks whether the viking gathers in a tavern
+			/// </summary>
+			/// <param name="tavern">The tavern</param>
+			/// <returns>True when it does</returns>
+			public bool InTavern(VillagePaths.House tavern)
+			{
+				return(inTavern && Utils.DistanceXZ(tavernAt, tavern.Center) <= CityHomes.Match);
+			}
+
+			/// <summary>
 			/// Picks the fire it gathers at (see ChooseGatherFire), whether and when the viking sits - a wounded or cold one
 			/// at once - and its place in the ring, a free seat by the fire for one that sits when there is one, each viking
 			/// keeping its own side of the fire and a wounded or cold one keeping within the fire's warmth, or its doorstep
 			/// when there's no fire. The ring widens past the fire's room for as many as gather there, keeping as much
 			/// ground for each. It goes inside its house instead (see GoInside) to keep warm when the fire isn't burning, to
 			/// gather in a thunderstorm, and to rest in the rain when its place by the fire isn't under a roof, since a wet
-			/// viking can't rest
+			/// viking can't rest. A city viking gathers on a tavern's floor instead for its evening at the tavern (see
+			/// ChooseTavern)
 			/// </summary>
 			public override void Begin()
 			{
+				if (Evening() && !allNight && life.ChooseTavern(out VillagePaths.House tavern))
+				{
+					fire = null;
+					indoors = true;
+					inTavern = true;
+					tavernAt = tavern.Center;
+					reach = 0.75f;
+					spot = FloorSpot(tavern);
+					hasSpot = true;
+					rolls = new System.Random(life.nview.GetZDO().m_uid.GetHashCode());
+					return;
+				}
 				// The whole village doesn't crowd into a pen around a fire that stands in one, so it gathers at home
 				fire = life.ChooseGatherFire();
 				rolls = new System.Random(life.nview.GetZDO().m_uid.GetHashCode());
@@ -679,7 +712,7 @@ namespace VikingVillages
 			public override string Describe()
 			{
 				// A traveler up all night by the fire has no one gathered with it once the village is in bed
-				string name = (warming ? "Warm up" : (healing ? "Rest" : (Lingering() ? "Sit" : ((allNight && IsNight()) ? "Rest the night" : "Gather")))) + (indoors ? " inside" : " by fire");
+				string name = (warming ? "Warm up" : (healing ? "Rest" : (Lingering() ? "Sit" : ((allNight && IsNight()) ? "Rest the night" : "Gather")))) + (inTavern ? " inside the tavern" : (indoors ? " inside" : " by fire"));
 				return(name + (seated ? ", on a seat" : (sitting ? ", sitting" : (settled ? ", standing" : ", on the way"))));
 			}
 
@@ -691,8 +724,9 @@ namespace VikingVillages
 			/// when it's pushed off it
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
-			/// <returns>True once it's the viking's bedtime (see Bedtime) or day - for a traveler, only once it's day - or for a wounded viking by day, once it's
-			/// rested or it's dusk - or resting inside, once it's no longer badly hurt or the rain stops - and for a cold
+			/// <returns>True once it's the viking's bedtime (see NightBedtime) or day - for a traveler, only once it's day - or for a wounded viking by day, once it's
+			/// rested or it's dusk - or for a city viking at the plaza's fire, once its evening at the tavern begins (see
+			/// TavernTime) - or resting inside, once it's no longer badly hurt or the rain stops - and for a cold
 			/// one, once the weather clears, it's dusk or its fire goes out. A traveler sitting by the fire a while by day is
 			/// done once it's sat there that long, or it's dusk. Out in the rain where it would be better off inside (see
 			/// GoInside), or a traveler sitting a while out in the rain, it's done too, so it's picked again</returns>
@@ -712,7 +746,7 @@ namespace VikingVillages
 						return(true);
 					}
 				}
-				else if (healing ? (IsNight() || IsDusk() || life.body.Rest.IsRested() || (indoors && (!life.Wounded() || !VikingWeather.RainsOn(life.transform.position)))) : (!IsDusk() && (!IsNight() || (!allNight && life.Bedtime()))))
+				else if (healing ? (IsNight() || IsDusk() || life.body.Rest.IsRested() || (indoors && (!life.Wounded() || !VikingWeather.RainsOn(life.transform.position)))) : (!IsDusk() && (!IsNight() || (!allNight && life.NightBedtime()))))
 				{
 					// The evening's gathering ends at night only for bed - or the watch, which goes on its rounds instead - and
 					// one that made it to the fire says goodnight to it
@@ -721,6 +755,15 @@ namespace VikingVillages
 						FiresideSpeech.Goodnight(life.humanoid, life.village);
 					}
 					return(true);
+				}
+				// A city viking at the plaza's fire leaves it for a tavern once its evening at the tavern begins
+				if (!inTavern && Evening() && !allNight && Time.time >= nextTavernCheck)
+				{
+					nextTavernCheck = Time.time + TavernCheckInterval;
+					if (life.TavernTime())
+					{
+						return(true);
+					}
 				}
 				if (settled && !indoors && !warming && Time.time >= nextRainCheck)
 				{

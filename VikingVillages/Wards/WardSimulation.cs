@@ -78,7 +78,7 @@ namespace VikingVillages
 		/// The prefabs the server looks through the world for - the ward, then the villages' generators and the anchors
 		/// of villages players started and of cities
 		/// </summary>
-		private static readonly string[] ScanPrefabs = { VikingWard.PrefabName, VillagePaths.GeneratorPrefab, VillageFounding.PrefabName, CityAnchor.PrefabName };
+		private static readonly string[] ScanPrefabs = { VikingWard.PrefabName, VillagePaths.GeneratorPrefab, VillageFounding.PrefabName, CityAnchor.PrefabName, CityAnchor.LayoutPrefabName };
 
 		/// <summary>
 		/// On the server, the wards each player reaches, by their session
@@ -177,7 +177,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Looks through the world for its wards and villages a part at a time, every ScanInterval seconds, a prefab of
 		/// ScanPrefabs after another, noting where the wards are and each village's generator or anchor once it's
-		/// through, along with those loaded on the server
+		/// through, along with those loaded on the server, and taking the points the ground of a city not built yet
+		/// loads around as wards (see CityBuilder.LoadPoints)
 		/// </summary>
 		private static void Scan()
 		{
@@ -205,15 +206,33 @@ namespace VikingVillages
 			wards.Clear();
 			villages.Clear();
 			int wardHash = VikingWard.PrefabName.GetStableHashCode();
+			List<ZDO> cities = new List<ZDO>();
 			foreach (ZDO zdo in scan)
 			{
-				if (zdo.GetPrefab() != wardHash)
+				int prefab = zdo.GetPrefab();
+				if (CityAnchor.IsAnchor(prefab) || CityAnchor.IsLayout(prefab))
+				{
+					cities.Add(zdo);
+				}
+				if (CityAnchor.IsLayout(prefab))
+				{
+					continue;
+				}
+				if (prefab != wardHash)
 				{
 					AddVillage(zdo);
 				}
 				else if (!wards.Contains(zdo.GetPosition()))
 				{
 					wards.Add(zdo.GetPosition());
+				}
+			}
+			// A city not built yet has no wards, so its ground loads around the points it's built from, all at once
+			foreach (Vector3 point in CityBuilder.LoadPoints(cities))
+			{
+				if (!wards.Contains(point))
+				{
+					wards.Add(point);
 				}
 			}
 			// A ward placed or village started after the look began was skipped if its part of the world was already

@@ -1,0 +1,457 @@
+using System.Collections.Generic;
+using Kriona.Vikings;
+using UnityEngine;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// A city's Player House (see CITIES.md's Player House) - built from its blueprint like the city's other buildings,
+	/// but no viking's home: its doors start closed to the vikings and its chests are never theirs, before it's sold or
+	/// after. A player buys it from the Jarl by using 5,000 coins on them, once they've introduced themselves to every
+	/// viking living in the city, and the coins go into the Shop's coin chests, the city's treasury. Its doors and chests
+	/// then become the player's, as if they had built them, so they can open its doors to the vikings
+	/// </summary>
+	/// <remarks>
+	/// Who owns it is kept on its pieces rather than the city's anchor, which another client may own - a house whose
+	/// doors and chests a player built is theirs
+	/// </remarks>
+	internal static class CityPlayerHouse
+	{
+		/// <summary>
+		/// On each piece of a city's Player House, that it's one of its pieces
+		/// </summary>
+		public static readonly int PieceKey = "kriona.VikingVillages.playerHousePiece".GetStableHashCode();
+
+		/// <summary>
+		/// On each door and chest of a sold Player House, the name of the player who bought it
+		/// </summary>
+		private static readonly int OwnerNameKey = "kriona.VikingVillages.playerHouseOwner".GetStableHashCode();
+
+		/// <summary>
+		/// On each of the Shop's coin chests, that it's the city's treasury, which the Player House's price is paid into
+		/// </summary>
+		public static readonly int TreasuryKey = "kriona.VikingVillages.cityTreasury".GetStableHashCode();
+
+		/// <summary>
+		/// What the house costs, and the coins it's paid in
+		/// </summary>
+		internal const int Price = 5000;
+		internal const string CoinPrefab = "Coins";
+
+		/// <summary>
+		/// How many of the vikings a player hasn't met the Jarl names
+		/// </summary>
+		private const int UnmetNamed = 2;
+
+		/// <summary>
+		/// The share of the time the Jarl offers the house to a player talking to them while it's for sale
+		/// </summary>
+		private const float OfferChance = 0.3f;
+
+		/// <summary>
+		/// What the Jarl says - offering the house, sending a player to meet everyone first with "{1}" for the names of
+		/// those they haven't met, turning down too few coins with "{1}" for how many they have, finding no room in the
+		/// treasury, selling it, and to the player who owns it or to another once it's sold, with "{1}" for its owner's
+		/// name - each with "{0}" for the player's name
+		/// </summary>
+		internal static readonly string[] Offer =
+		{
+			"The empty house in town is for sale, {0}. Five thousand coins, paid to me, and it's yours.",
+			"We've a house no one lives in, {0}. Bring me five thousand coins and the key is yours.",
+			"A friend of this city should have a roof here, {0}. The empty house is yours for five thousand coins."
+		};
+		internal static readonly string[] MeetFirst =
+		{
+			"I only sell to someone this city knows, {0}. You haven't met {1} yet.",
+			"Get to know our people first, {0}. Start with {1}.",
+			"Not yet, {0}. Introduce yourself to everyone here first - {1}, for one."
+		};
+		internal static readonly string[] TooFew =
+		{
+			"The house is five thousand coins, {0}. You have {1}.",
+			"That's {1} coins, {0}. The price is five thousand."
+		};
+		internal static readonly string[] TreasuryFull =
+		{
+			"The treasury has no room for it, {0}. Come back once the Merchant has spent some."
+		};
+		internal static readonly string[] Sold =
+		{
+			"Done, {0}! The house is yours. Its doors and chests answer to you now.",
+			"Welcome home, {0}. The house is yours - make it your own."
+		};
+		internal static readonly string[] Owned =
+		{
+			"The house is already yours, {0}.",
+			"You've a home here already, {0}."
+		};
+		internal static readonly string[] SoldToOther =
+		{
+			"The house is sold, {0}. It's {1}'s now."
+		};
+
+		/// <summary>
+		/// Checks whether a piece is one of a Player House's
+		/// </summary>
+		/// <param name="zdo">The piece's ZDO, or null</param>
+		/// <returns>True when it is</returns>
+		public static bool IsPiece(ZDO zdo)
+		{
+			return(zdo != null && zdo.GetBool(PieceKey));
+		}
+
+		/// <summary>
+		/// Checks whether a design is the Player House's
+		/// </summary>
+		/// <param name="file">The design's file name</param>
+		/// <returns>True when it is</returns>
+		internal static bool IsDesign(string file)
+		{
+			return(file != null && CityDesigns.Is(file, CityHomes.PlayerHouseName));
+		}
+
+		/// <summary>
+		/// Marks a piece just built in a Player House as its piece - and a door as closed to the vikings
+		/// </summary>
+		/// <param name="instance">The piece</param>
+		/// <param name="zdo">Its ZDO</param>
+		public static void Mark(GameObject instance, ZDO zdo)
+		{
+			zdo.Set(PieceKey, true);
+			if (instance.GetComponent<Door>() != null)
+			{
+				VikingDoors.MarkClosed(zdo);
+			}
+		}
+
+		/// <summary>
+		/// Picks a line for the Jarl to offer the house with, OfferChance of the time while it's for sale
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="jarl">The Jarl's ZDO</param>
+		/// <param name="viking">The Jarl</param>
+		/// <param name="player">The player's name</param>
+		/// <returns>The line, or null</returns>
+		public static string OfferFor(Village village, ZDO jarl, Character viking, string player)
+		{
+			if (!IsJarlOf(village, jarl) || !Find(village, out VillagePaths.House house) || OwnerOf(village, house) != 0L || Random.value >= OfferChance)
+			{
+				return(null);
+			}
+			return(Line(viking, Offer, player, ""));
+		}
+
+		/// <summary>
+		/// Sells the house to a player who uses coins on the Jarl - when they've met every viking living in the city, have
+		/// the price on them and the treasury has room for it - paying the coins into the treasury and making its doors and
+		/// chests theirs, with the Jarl saying how it went. Runs on the player's own client
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="viking">The viking the coins were used on</param>
+		/// <param name="player">The player</param>
+		/// <param name="item">The item used</param>
+		/// <returns>True when it was coins used on the Jarl of a city with a Player House, so the game does nothing
+		/// more with them</returns>
+		public static bool Buy(Village village, Character viking, Player player, ItemDrop.ItemData item)
+		{
+			ZDO jarl = ((viking.m_nview != null && viking.m_nview.IsValid()) ? viking.m_nview.GetZDO() : null);
+			if (item == null || item.m_dropPrefab == null || item.m_dropPrefab.name != CoinPrefab || !IsJarlOf(village, jarl) || !Find(village, out VillagePaths.House house))
+			{
+				return(false);
+			}
+			string name = player.GetPlayerName();
+			long owner = OwnerOf(village, house);
+			if (owner == player.GetPlayerID())
+			{
+				Say(viking, Owned, name, "");
+				return(true);
+			}
+			if (owner != 0L)
+			{
+				Say(viking, SoldToOther, name, OwnerName(house));
+				return(true);
+			}
+			List<string> unmet = Unmet(village, player.GetPlayerID());
+			if (unmet.Count > 0)
+			{
+				Say(viking, MeetFirst, name, NameList(unmet));
+				return(true);
+			}
+			Inventory inventory = player.GetInventory();
+			int coins = inventory.CountItems(item.m_shared.m_name);
+			if (coins < Price)
+			{
+				Say(viking, TooFew, name, coins.ToString());
+				return(true);
+			}
+			List<Container> treasury = Treasury(village);
+			if (Room(treasury, item) < Price)
+			{
+				Say(viking, TreasuryFull, name, "");
+				return(true);
+			}
+			inventory.RemoveItem(item.m_shared.m_name, Price);
+			Pay(treasury, Price);
+			int handed = HandOver(house, player.GetPlayerID(), name);
+			Say(viking, Sold, name, "");
+			Plugin.Log.LogInfo("City: " + name + " bought the Player House at " + house.Center.ToString("F0") + " in " + VillageNames.Get(village) + " for " + Price + " coins, taking " + handed + " of its doors and chests");
+			return(true);
+		}
+
+		/// <summary>
+		/// Checks whether a viking is a city's Jarl
+		/// </summary>
+		/// <param name="village">Its village</param>
+		/// <param name="zdo">Its ZDO</param>
+		/// <returns>True when it is</returns>
+		private static bool IsJarlOf(Village village, ZDO zdo)
+		{
+			return(village != null && village.IsCity() && zdo != null && CityProfessions.Of(zdo) == CityProfessions.Profession.Jarl);
+		}
+
+		/// <summary>
+		/// Finds a city's Player House
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="house">Its house</param>
+		/// <returns>False when the city has none</returns>
+		internal static bool Find(Village village, out VillagePaths.House house)
+		{
+			foreach (CityHomes.Place place in CityHomes.Places(village))
+			{
+				if (IsDesign(place.Design))
+				{
+					house = place.House;
+					return(true);
+				}
+			}
+			house = default(VillagePaths.House);
+			return(false);
+		}
+
+		/// <summary>
+		/// Lists the doors and chests of a Player House this client has, by their ZDOs
+		/// </summary>
+		/// <param name="house">The house</param>
+		/// <returns>Their ZDOs</returns>
+		private static List<ZDO> Pieces(VillagePaths.House house)
+		{
+			List<ZDO> zdos = new List<ZDO>();
+			VillageRespawn.ZdosNear(house.Center, house.HalfSize + 2f, zdos);
+			return(zdos.FindAll((ZDO zdo) => IsPiece(zdo) && Handed(zdo.GetPrefab())));
+		}
+
+		/// <summary>
+		/// Checks whether a piece of a Player House is handed to the player who buys it - a door or a chest
+		/// </summary>
+		/// <param name="prefab">The piece's prefab hash</param>
+		/// <returns>True when it is</returns>
+		private static bool Handed(int prefab)
+		{
+			GameObject found = ((ZNetScene.instance != null) ? ZNetScene.instance.GetPrefab(prefab) : null);
+			return(found != null && (found.GetComponent<Door>() != null || found.GetComponent<Container>() != null));
+		}
+
+		/// <summary>
+		/// Finds who owns a city's Player House - the player who built its doors and chests, once it's sold
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="house">The house</param>
+		/// <returns>The player's ID, or 0 while it's for sale</returns>
+		internal static long OwnerOf(Village village, VillagePaths.House house)
+		{
+			foreach (ZDO zdo in Pieces(house))
+			{
+				long creator = zdo.GetLong(ZDOVars.s_creator, 0L);
+				if (creator != 0L)
+				{
+					return(creator);
+				}
+			}
+			return(0L);
+		}
+
+		/// <summary>
+		/// Gets the name of the player who bought a Player House, as noted on its doors and chests
+		/// </summary>
+		/// <param name="house">The house</param>
+		/// <returns>The name, or "someone" when none is noted</returns>
+		private static string OwnerName(VillagePaths.House house)
+		{
+			foreach (ZDO zdo in Pieces(house))
+			{
+				string name = zdo.GetString(OwnerNameKey);
+				if (name.Length > 0)
+				{
+					return(name);
+				}
+			}
+			return("someone");
+		}
+
+		/// <summary>
+		/// Lists the names of the vikings living in a city that a player hasn't introduced themselves to
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="playerId">The player's ID</param>
+		/// <returns>Their names, those with none left out</returns>
+		private static List<string> Unmet(Village village, long playerId)
+		{
+			List<ZDO> zdos = new List<ZDO>();
+			VillageRespawn.ZdosNear(village.Middle, village.Radius + VillagePortals.FarmMatch, zdos);
+			List<string> names = new List<string>();
+			foreach (ZDO zdo in zdos)
+			{
+				if (!VikingCore.IsPlayerLikePrefab(zdo.GetPrefab()) || !CityFolk.IsTownsfolk(zdo) || Utils.DistanceXZ(zdo.GetVec3(Village.VillageKey, Vector3.zero), village.Farm) > VillagePortals.FarmMatch || VikingSpeech.Knows(zdo, playerId))
+				{
+					continue;
+				}
+				string name = VikingNames.Get(zdo);
+				names.Add((name.Length > 0) ? name : "one of the Vikings");
+			}
+			return(names);
+		}
+
+		/// <summary>
+		/// Names up to UnmetNamed of the vikings a player hasn't met, picked at random, joined with "and"
+		/// </summary>
+		/// <param name="unmet">Their names, at least one</param>
+		/// <returns>The names</returns>
+		private static string NameList(List<string> unmet)
+		{
+			List<string> left = new List<string>(unmet);
+			List<string> picked = new List<string>();
+			while (picked.Count < UnmetNamed && left.Count > 0)
+			{
+				int index = Random.Range(0, left.Count);
+				picked.Add(left[index]);
+				left.RemoveAt(index);
+			}
+			return(string.Join(" and ", picked));
+		}
+
+		/// <summary>
+		/// Finds the loaded chests of a city's treasury - the Shop's coin chests - that no one has open
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <returns>The chests</returns>
+		private static List<Container> Treasury(Village village)
+		{
+			List<Container> chests = new List<Container>();
+			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
+			{
+				if (instance.Value == null || !instance.Key.GetBool(TreasuryKey) || !village.Contains(instance.Value.transform.position))
+				{
+					continue;
+				}
+				Container chest = instance.Value.GetComponent<Container>();
+				if (chest != null && chest.GetInventory() != null && !chest.IsInUse())
+				{
+					chests.Add(chest);
+				}
+			}
+			return(chests);
+		}
+
+		/// <summary>
+		/// Works out how many coins the treasury has room for
+		/// </summary>
+		/// <param name="chests">Its chests</param>
+		/// <param name="coin">The coins, for their stack size</param>
+		/// <returns>How many</returns>
+		private static int Room(List<Container> chests, ItemDrop.ItemData coin)
+		{
+			int room = 0;
+			foreach (Container chest in chests)
+			{
+				Inventory inventory = chest.GetInventory();
+				room += inventory.GetEmptySlots() * coin.m_shared.m_maxStackSize + inventory.FindFreeStackSpace(coin.m_shared.m_name, (float)Price);
+			}
+			return(room);
+		}
+
+		/// <summary>
+		/// Puts coins into the treasury's chests, taking each over to change what it holds
+		/// </summary>
+		/// <param name="chests">Its chests, with room for them</param>
+		/// <param name="coins">How many</param>
+		private static void Pay(List<Container> chests, int coins)
+		{
+			foreach (Container chest in chests)
+			{
+				if (coins <= 0)
+				{
+					return;
+				}
+				chest.m_nview.ClaimOwnership();
+				Inventory inventory = chest.GetInventory();
+				while (coins > 0)
+				{
+					int stack = Mathf.Min(coins, ObjectDB.instance.GetItemPrefab(CoinPrefab).GetComponent<ItemDrop>().m_itemData.m_shared.m_maxStackSize);
+					if (inventory.AddItem(CoinPrefab, stack, 1, 0, 0L, "", false) == null)
+					{
+						break;
+					}
+					coins -= stack;
+				}
+			}
+		}
+
+		/// <summary>
+		/// Makes a Player House's doors and chests a player's, as if they had built them, noting the player's name on them
+		/// </summary>
+		/// <param name="house">The house</param>
+		/// <param name="playerId">The player's ID</param>
+		/// <param name="name">The player's name</param>
+		/// <returns>How many were handed over</returns>
+		private static int HandOver(VillagePaths.House house, long playerId, string name)
+		{
+			List<ZDO> pieces = Pieces(house);
+			foreach (ZDO zdo in pieces)
+			{
+				ZNetView view = ZNetScene.instance.FindInstance(zdo);
+				if (view != null && view.IsValid())
+				{
+					view.ClaimOwnership();
+				}
+				else
+				{
+					zdo.SetOwner(ZDOMan.GetSessionID());
+				}
+				zdo.Set(ZDOVars.s_creator, playerId);
+				zdo.Set(OwnerNameKey, name);
+				Piece piece = ((view != null) ? view.GetComponent<Piece>() : null);
+				if (piece != null)
+				{
+					piece.m_creator = playerId;
+				}
+			}
+			return(pieces.Count);
+		}
+
+		/// <summary>
+		/// Has the Jarl say one of a set of lines
+		/// </summary>
+		/// <param name="viking">The Jarl</param>
+		/// <param name="lines">The lines</param>
+		/// <param name="player">The player's name</param>
+		/// <param name="detail">What goes in for "{1}"</param>
+		private static void Say(Character viking, string[] lines, string player, string detail)
+		{
+			VikingSpeech.Say(viking, Line(viking, lines, player, detail), VikingSpeech.TalkTime, VikingSpeech.TalkCull);
+		}
+
+		/// <summary>
+		/// Picks one of a set of lines for the Jarl, filled in
+		/// </summary>
+		/// <param name="viking">The Jarl</param>
+		/// <param name="lines">The lines</param>
+		/// <param name="player">The player's name</param>
+		/// <param name="detail">What goes in for "{1}"</param>
+		/// <returns>The line</returns>
+		private static string Line(Character viking, string[] lines, string player, string detail)
+		{
+			return(LineMemory.ChooseFor(viking, lines).Replace("{0}", player).Replace("{1}", detail));
+		}
+	}
+}

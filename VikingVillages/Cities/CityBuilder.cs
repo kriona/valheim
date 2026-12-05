@@ -247,26 +247,55 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether every zone across a city's ground has loaded and settled, so all that the world put there is in
+		/// Checks whether every zone across the ground a city's building reaches has loaded and settled, so all that the
+		/// world put there is in
 		/// </summary>
 		/// <param name="anchor">Where the city's anchor stands</param>
 		/// <param name="plan">The city's plan</param>
 		/// <returns>True when they have</returns>
 		private static bool SiteSettled(Vector3 anchor, CityPlan plan)
 		{
-			CityLayout.Box site = plan.Site;
-			for (float x = site.Min.x; x <= site.Max.x + ZoneCheckSpacing; x += ZoneCheckSpacing)
+			foreach (CityLayout.Box site in plan.Areas)
 			{
-				for (float z = site.Min.y; z <= site.Max.y + ZoneCheckSpacing; z += ZoneCheckSpacing)
+				for (float x = site.Min.x; x <= site.Max.x + ZoneCheckSpacing; x += ZoneCheckSpacing)
 				{
-					Vector3 point = anchor + new Vector3(Mathf.Min(x, site.Max.x), 0f, Mathf.Min(z, site.Max.y));
-					if (!VillageRespawn.ZoneSettled(point))
+					for (float z = site.Min.y; z <= site.Max.y + ZoneCheckSpacing; z += ZoneCheckSpacing)
 					{
-						return(false);
+						Vector3 point = anchor + new Vector3(Mathf.Min(x, site.Max.x), 0f, Mathf.Min(z, site.Max.y));
+						if (!VillageRespawn.ZoneSettled(point))
+						{
+							return(false);
+						}
 					}
 				}
 			}
 			return(true);
+		}
+
+		/// <summary>
+		/// Lists where the ground of the cities not built yet loads around, as a ward's does (see WardSimulation), so all
+		/// of a city's ground is loaded at once for it to be built - each one's middle and each of its farms' (see
+		/// CityPlan.LoadPoints)
+		/// </summary>
+		/// <param name="anchors">The cities' anchors</param>
+		/// <returns>The points</returns>
+		public static List<Vector3> LoadPoints(List<ZDO> anchors)
+		{
+			List<Vector3> points = new List<Vector3>();
+			foreach (ZDO zdo in anchors)
+			{
+				CityPlan plan = (IsBuilt(zdo) ? null : PlanOf(zdo));
+				if (plan == null)
+				{
+					continue;
+				}
+				Vector3 anchor = zdo.GetPosition();
+				foreach (Vector2 point in plan.LoadPoints())
+				{
+					points.Add(anchor + new Vector3(point.x, 0f, point.y));
+				}
+			}
+			return(points);
 		}
 
 		/// <summary>
@@ -285,7 +314,7 @@ namespace VikingVillages
 			foreach (ZDO zdo in zdos)
 			{
 				Vector3 position = zdo.GetPosition();
-				if (!wilds.Contains(zdo.GetPrefab()) || !plan.Site.Contains(new Vector2(position.x - anchor.x, position.z - anchor.z)))
+				if (!wilds.Contains(zdo.GetPrefab()) || !plan.InSite(new Vector2(position.x - anchor.x, position.z - anchor.z)))
 				{
 					continue;
 				}
@@ -369,7 +398,7 @@ namespace VikingVillages
 						int index = i * size + j;
 						Vector3 vertex = map.transform.position + new Vector3((j - half) * map.m_scale, 0f, (i - half) * map.m_scale);
 						Vector2 point = new Vector2(vertex.x - anchor.x, vertex.z - anchor.z);
-						if (plan.Site.Contains(point))
+						if (plan.InSite(point))
 						{
 							float height = map.GetHeight(j, i);
 							float world = height - terrain.m_levelDelta[index] - terrain.m_smoothDelta[index] + map.transform.position.y;
@@ -537,8 +566,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Builds one of a city's items - a design's piece, with its text when it's a sign, marked as the city's fire when
-		/// it's the plaza's, and in the city's colors when it's a banner, ward or portal (see CityColors), a tree grown
-		/// the way its sapling grows, or a sharp stake
+		/// it's the plaza's, in the city's colors when it's a banner, ward or portal (see CityColors), a chest stocked and
+		/// noted as the treasury's when it's one of the Shop's coin chests, and marked as the Player House's when it's one
+		/// of its pieces (see CityPlayerHouse), a tree grown the way its sapling grows, or a sharp stake
 		/// </summary>
 		/// <param name="plan">The city's plan</param>
 		/// <param name="item">The item</param>
@@ -599,6 +629,14 @@ namespace VikingVillages
 			{
 				CityStock.Fill(container, item.Stock);
 				zdo.Set(CityStock.RoleKey, item.Stock.Label);
+				if (item.Stock.Treasury)
+				{
+					zdo.Set(CityPlayerHouse.TreasuryKey, true);
+				}
+			}
+			if (item.Building >= 0 && CityPlayerHouse.IsDesign(System.IO.Path.GetFileNameWithoutExtension(plan.Buildings[item.Building].Design.File ?? "")))
+			{
+				CityPlayerHouse.Mark(instance, zdo);
 			}
 			if (item.Part != null && item.Part.IsFire && item.Building < 0 && Utils.DistanceXZ(item.Position, plan.Fire) < 0.1f)
 			{

@@ -317,14 +317,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Leaves items used on the viking to the game
+		/// Takes coins a player uses on a city's Jarl as payment for its Player House (see CityPlayerHouse.Buy), and
+		/// leaves anything else used on the viking to the game
 		/// </summary>
 		/// <param name="user">Who used it</param>
 		/// <param name="item">The item</param>
-		/// <returns>False</returns>
+		/// <returns>True when the coins were taken up</returns>
 		public bool UseItem(Humanoid user, ItemDrop.ItemData item)
 		{
-			return(false);
+			Player player = user as Player;
+			return(player != null && active && CanTalkTo(player) && CityPlayerHouse.Buy(village, humanoid, player, item));
 		}
 
 		/// <summary>
@@ -428,7 +430,8 @@ namespace VikingVillages
 		/// village's dummy (see TrainingAnswer), and now and then about the player wearing no
 		/// clothes (see VikingClothesSpeech), the training weapon in their hand (see VikingTrainingSpeech), a quest of its
 		/// village's (see QuestAnswer), a traveler visiting (see VisitAnswer), its village going by its name (see VillageNamesakeSpeech), the village on the
-		/// other side of its village's portal (see VillagePortalSpeech), a city viking's spouse who died (see
+		/// other side of its village's portal (see VillagePortalSpeech), a city's Player House for sale, from its Jarl
+		/// (see CityPlayerHouse), a city viking's spouse who died (see
 		/// CitySpouseSpeech), one of its village who died that it knew (see FallenSpeech), being old friends or how the player is doing (see
 		/// VikingFriendSpeech), the one of Frozen's folk it's named after (see VikingFrozenSpeech), or a runestone of the
 		/// biome it stands in or of someone with its name (see VikingLoreSpeech)
@@ -441,7 +444,7 @@ namespace VikingVillages
 			bool friends = VikingIdentity.OldFriends(nview, player.GetPlayerID());
 			string own = VikingNames.Get(humanoid);
 			string villageName = VillageNames.Get(village);
-			return(TrainingAnswer(name) ?? LookoutAnswer(name) ?? VikingClothesSpeech.Chat(player) ?? VikingTrainingSpeech.Chat(player) ?? QuestAnswer(player) ?? VisitAnswer(player) ?? VillageNamesakeSpeech.Chat(own, villageName, name) ?? VillagePortalSpeech.Chat(village, name) ?? CitySpouseSpeech.ChatFor(humanoid, nview.GetZDO(), name) ?? FallenSpeech.ChatAbout(humanoid, village, name) ?? VikingFriendSpeech.Chat(friends, name) ?? VikingFrozenSpeech.Chat(name, own) ?? VikingLoreSpeech.Chat(transform.position, name, own) ?? VikingSpeech.Answer(player, IsNight(), villageName));
+			return(TrainingAnswer(name) ?? LookoutAnswer(name) ?? VikingClothesSpeech.Chat(player) ?? VikingTrainingSpeech.Chat(player) ?? QuestAnswer(player) ?? VisitAnswer(player) ?? VillageNamesakeSpeech.Chat(own, villageName, name) ?? VillagePortalSpeech.Chat(village, name) ?? CityPlayerHouse.OfferFor(village, nview.GetZDO(), humanoid, name) ?? CitySpouseSpeech.ChatFor(humanoid, nview.GetZDO(), name) ?? FallenSpeech.ChatAbout(humanoid, village, name) ?? VikingFriendSpeech.Chat(friends, name) ?? VikingFrozenSpeech.Chat(name, own) ?? VikingLoreSpeech.Chat(transform.position, name, own) ?? VikingSpeech.Answer(player, IsNight(), villageName));
 		}
 
 		/// <summary>

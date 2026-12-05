@@ -26,8 +26,8 @@ namespace VikingVillages
 		/// How far from its plaza a city's ground reaches - its walls, moat and farms - and how far its walls reach, in
 		/// meters
 		/// </summary>
-		internal const float SiteReach = 120f;
-		internal const float WalledReach = 70f;
+		internal const float SiteReach = 170f;
+		internal const float WalledReach = 95f;
 
 		/// <summary>
 		/// The most the ground can rise and fall across where a city's walls go and across the whole of its ground, in
