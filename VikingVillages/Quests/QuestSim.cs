@@ -184,6 +184,7 @@ namespace VikingVillages
 			{ QuestKind.RaidCharredFortresses, 0.9f },
 			{ QuestKind.RaidMorkhalla, 0.9f },
 			{ QuestKind.BuyBarrelHoops, 0.05f },
+			{ QuestKind.BuyFireworks, 0.05f },
 			{ QuestKind.HuntBears, 0.6f },
 			{ QuestKind.HuntViles, 0.7f },
 			{ QuestKind.HuntAbominations, 0.8f },

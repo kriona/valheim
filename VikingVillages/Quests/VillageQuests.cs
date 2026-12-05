@@ -538,7 +538,7 @@ namespace VikingVillages
 				return(false);
 			}
 			// A quest planned before a city began to celebrate waits until it's over, unless it's home before night
-			if (village.IsCity() && CityCelebration.HomeByNightOnly(village) && !BackBeforeNight(village, record.Kind, record.Item))
+			if (HeldForCelebration(village, record.Kind, record.Item))
 			{
 				return(false);
 			}
@@ -575,6 +575,52 @@ namespace VikingVillages
 			there = ((there >= 0f) ? there : QuestRules.DefaultTravel);
 			back = ((back >= 0f) ? back : there);
 			return(QuestRules.BoundByNight(kind, there, back, EnvMan.instance.m_dayLengthSec));
+		}
+
+		/// <summary>
+		/// Checks whether a city keeps a quest home while it prepares for or holds a celebration (see
+		/// CityCelebration.HomeByNightOnly) - any but one home before night (see BackBeforeNight) and the trip to Hildir
+		/// for its fireworks
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="kind">The quest</param>
+		/// <param name="item">What it's for</param>
+		/// <returns>True when it does</returns>
+		private static bool HeldForCelebration(Village village, QuestKind kind, string item)
+		{
+			return(village.IsCity() && kind != QuestKind.BuyFireworks && CityCelebration.HomeByNightOnly(village) && !BackBeforeNight(village, kind, item));
+		}
+
+		/// <summary>
+		/// Finds the trip to Hildir for the fireworks a city preparing to celebrate still has to buy (see
+		/// CityFireworks.Short), half of them in its color - unless one is already out for them
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="book">Every way to get each item</param>
+		/// <param name="holdings">What the city has</param>
+		/// <returns>The quest, or null when it buys none</returns>
+		private static Choice FireworksChoice(Village village, ResourceBook book, VillageHoldings holdings)
+		{
+			if (ReadAll(village).Exists((QuestRecord record) => record.Kind == QuestKind.BuyFireworks))
+			{
+				return(null);
+			}
+			List<KeyValuePair<string, int>> basket = CityFireworks.BasketFor(village);
+			if (basket.Count == 0)
+			{
+				return(null);
+			}
+			int count = 0;
+			foreach (KeyValuePair<string, int> entry in basket)
+			{
+				count += entry.Value;
+			}
+			Choice choice = Possible(book, holdings, QuestKind.BuyFireworks, ResourceBook.Fireworks, count);
+			if (choice != null)
+			{
+				choice.Buys = basket;
+			}
+			return(choice);
 		}
 
 		/// <summary>
@@ -980,9 +1026,15 @@ namespace VikingVillages
 					return(scarce);
 				}
 			}
-			// A city keeps warm ahead of its goal - the frost resistance mead base, then wolf capes (see CityNeeds)
+			// A city keeps warm ahead of its goal - the frost resistance mead base, then wolf capes (see CityNeeds) - and
+			// buys the fireworks for a celebration ahead of both
 			if (village.IsCity())
 			{
+				Choice fireworks = Spared(village, FireworksChoice(village, book, holdings));
+				if (fireworks != null)
+				{
+					return(fireworks);
+				}
 				KeyValuePair<string, int>? warmth = CityNeeds.Warmth(village, holdings);
 				Choice warm = ((warmth != null) ? Spared(village, StepChoice(book, holdings, ResourcePlanner.Next(book, holdings, warmth.Value.Key, warmth.Value.Value))) : null);
 				if (warm != null)
@@ -1420,7 +1472,7 @@ namespace VikingVillages
 				why = "the quest has no rule";
 				return(null);
 			}
-			if (village.IsCity() && CityCelebration.HomeByNightOnly(village) && !BackBeforeNight(village, kind, (item ?? "")))
+			if (HeldForCelebration(village, kind, (item ?? "")))
 			{
 				why = "the city only sends out quests home before night while it celebrates";
 				return(null);
@@ -1508,6 +1560,18 @@ namespace VikingVillages
 				int strength = (fights ? BiomeOf(b, biome).CompareTo(BiomeOf(a, biome)) : 0);
 				return((strength != 0) ? strength : b.GetHealthPercentage().CompareTo(a.GetHealthPercentage()));
 			});
+			// A city's Merchant takes their spouse along for its fireworks, when they're an Adventurer
+			if (kind == QuestKind.BuyFireworks && village.IsCity())
+			{
+				Humanoid merchant = fit.Find((Humanoid viking) => CityProfessions.Of(viking.m_nview.GetZDO()) == CityProfessions.Profession.Merchant);
+				ZDOID spouse = ((merchant != null) ? merchant.m_nview.GetZDO().GetZDOID(CityMarriage.SpouseKey) : ZDOID.None);
+				Humanoid partner = ((spouse != ZDOID.None) ? fit.Find((Humanoid viking) => viking.m_nview.GetZDO().m_uid == spouse) : null);
+				if (partner != null)
+				{
+					fit.Remove(partner);
+					fit.Insert(0, partner);
+				}
+			}
 			int carried = fit.FindAll((Humanoid humanoid) => CarriesTool(humanoid, source)).Count;
 			if (source.Tool != ToolKind.None && carried + chestTools.Count == 0)
 			{

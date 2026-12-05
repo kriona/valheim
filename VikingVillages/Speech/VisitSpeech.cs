@@ -23,6 +23,7 @@ namespace VikingVillages
 			{ QuestKind.BuyDeeperPockets, new[] { "We've come about pockets again, Haldor. Deeper this time.", "Haldor! Our packs could be deeper still." } },
 			{ QuestKind.BuyBarrelHoops, new[] { "We've come for barrel hoops, Haldor.", "Haldor! Our barrels need hoops." } },
 			{ QuestKind.BuyYmirFlesh, new[] { "We've come for Ymir flesh, Haldor.", "Haldor! We have coins for Ymir flesh." } },
+			{ QuestKind.BuyFireworks, new[] { "We've come for fireworks, Hildir.", "Hildir! The city's celebrating, and we need fireworks." } },
 			{ QuestKind.TradeFood, new[] { "Hail, {trader}! We've come to trade for food.", "We've goods to trade for food, {trader}, if you have any to spare." } },
 			{ QuestKind.SellExcess, new[] { "Hail, {trader}! We've wood and stone to sell.", "We've brought what the city can spare, {trader}, if you have the coins for it." } }
 		};
@@ -39,6 +40,7 @@ namespace VikingVillages
 			{ QuestKind.BuyDeeperPockets, new[] { "Deeper pockets. What will he sell us next?", "Our packs will never be full again." } },
 			{ QuestKind.BuyBarrelHoops, new[] { "Three hoops for a barrel. That's how it goes.", "Mind they're not bent." } },
 			{ QuestKind.BuyYmirFlesh, new[] { "Is it really from the first giant?", "Wrap it well. It's a long way home." } },
+			{ QuestKind.BuyFireworks, new[] { "Half of them in our color, Hildir.", "Pack them well. I'd rather not see them go up on the road." } },
 			{ QuestKind.TradeFood, new[] { "Their fields are bigger than ours.", "That's good bread. Let's take some.", "Don't give away all the iron." } },
 			{ QuestKind.SellExcess, new[] { "Coins weigh less than stone.", "They'll have a wall built by winter with all this.", "Mind the resin. It sticks to everything." } }
 		};

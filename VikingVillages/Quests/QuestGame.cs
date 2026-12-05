@@ -101,6 +101,7 @@ namespace VikingVillages
 				case QuestKind.BuyDeeperPockets:
 				case QuestKind.BuyBarrelHoops:
 				case QuestKind.BuyYmirFlesh:
+				case QuestKind.BuyFireworks:
 					return((roadBiome >= 0) ? roadBiome : QuestTargets.BiomeOf(kind, item, villageBiome));
 				default:
 					return(ruleBiome);
@@ -1182,7 +1183,18 @@ namespace VikingVillages
 				return(new List<Purchase> { new Purchase { Item = ResourceBook.Bought(record.Kind), Count = 1, Price = PriceOf(record.Kind) } });
 			}
 			List<KeyValuePair<string, int>> buys = ((record.Buys.Count > 0) ? record.Buys : new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>(ResourceBook.Bought(record.Kind), 1) });
-			return(buys.ConvertAll((KeyValuePair<string, int> buy) => new Purchase { Item = buy.Key, Count = buy.Value, Price = PriceOf(ResourceBook.PurchaseOf(buy.Key)), Stack = StackOf(ResourceBook.PurchaseOf(buy.Key)) }));
+			return(buys.ConvertAll((KeyValuePair<string, int> buy) => new Purchase { Item = buy.Key, Count = buy.Value, Price = PriceOfItem(buy.Key), Stack = StackOf(ResourceBook.PurchaseOf(buy.Key)) }));
+		}
+
+		/// <summary>
+		/// Gets what a trader asks for an item a quest buys - a firework by its color (see CityFireworks.PriceOf), and
+		/// anything else by its quest (see PriceOf)
+		/// </summary>
+		/// <param name="item">The item's prefab name, or the key of the pockets</param>
+		/// <returns>The price in coins, or int.MaxValue when it isn't known</returns>
+		internal static int PriceOfItem(string item)
+		{
+			return(CityFireworks.IsFirework(item) ? CityFireworks.PriceOf(item) : PriceOf(ResourceBook.PurchaseOf(item)));
 		}
 
 		/// <summary>

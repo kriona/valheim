@@ -200,6 +200,8 @@ namespace VikingVillages
 				case QuestKind.BuyBarrelHoops:
 				case QuestKind.BuyYmirFlesh:
 					return("vendor_blackforest");
+				case QuestKind.BuyFireworks:
+					return("hildir_camp");
 				case QuestKind.KillEikthyr:
 					return("eikthyrnir");
 				case QuestKind.KillElder:
@@ -291,6 +293,7 @@ namespace VikingVillages
 				case QuestKind.KillEikthyr:
 				case QuestKind.FindBees:
 				case QuestKind.HuntGreylings:
+				case QuestKind.BuyFireworks:
 					return(ResourceBook.Meadows);
 				case QuestKind.ChopTrees:
 					return(TreeBiome(item, villageBiome));

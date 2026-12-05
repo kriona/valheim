@@ -56,15 +56,11 @@ namespace VikingVillages
 		internal const float StartsBy = 12f;
 
 		/// <summary>
-		/// The fireworks a Harvest Festival's show sets off, one when the city is low on food, and a wedding's, and what
-		/// each costs from Hildir - a white one, and one of a color, which Hildir sells ready made for the city at 10
-		/// coins more than the white she crafts them from
+		/// The fireworks a Harvest Festival's show sets off, one when the city is low on food, and a wedding's
 		/// </summary>
 		internal const int HarvestShow = 10;
 		internal const int LowFoodShow = 5;
 		internal const int WeddingShow = 5;
-		internal const int WhitePrice = 50;
-		internal const int ColorPrice = 60;
 
 		/// <summary>
 		/// Gets a city's celebration's stage on a day - none while a stage waits for a later day
@@ -190,7 +186,7 @@ namespace VikingVillages
 		/// <returns>The coins</returns>
 		internal static int MostCost(int count)
 		{
-			return(count * ColorPrice);
+			return(count * CityFireworks.ColorPrice);
 		}
 
 		/// <summary>

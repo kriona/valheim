@@ -119,11 +119,19 @@ namespace VikingVillages.Tests
 			foreach (QuestKind kind in ResourceBook.Purchases)
 			{
 				Assert.Equal(2, book.RuleOf(kind).VikingsFor(ResourceBook.DeepNorth));
+				if (kind == QuestKind.BuyFireworks)
+				{
+					continue;
+				}
 				Assert.Equal("vendor_blackforest", QuestTargets.LocationOf(kind));
 				Assert.Equal(ResourceBook.BlackForest, QuestTargets.BiomeOf(kind, "", ResourceBook.DeepNorth));
 				// Haldor's camp is as dangerous as the road there, not the village's biome
 				Assert.Equal(ResourceBook.BlackForest, QuestGame.QuestBiomeOf(kind, "", ResourceBook.DeepNorth, ResourceBook.BlackForest, book.RuleOf(kind).MinBiome));
 			}
+			// Fireworks come from Hildir, whose camps are in the Meadows
+			Assert.Equal("hildir_camp", QuestTargets.LocationOf(QuestKind.BuyFireworks));
+			Assert.Equal(ResourceBook.Meadows, QuestTargets.BiomeOf(QuestKind.BuyFireworks, "", ResourceBook.Plains));
+			Assert.Equal(ResourceBook.Meadows, QuestGame.QuestBiomeOf(QuestKind.BuyFireworks, "", ResourceBook.Plains, ResourceBook.Meadows, book.RuleOf(QuestKind.BuyFireworks).MinBiome));
 		}
 
 		[Theory]

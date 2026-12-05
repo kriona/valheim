@@ -81,6 +81,7 @@ namespace VikingVillages
 			{ QuestKind.BuyWiderPockets, "trading with Haldor" },
 			{ QuestKind.BuyDeeperPockets, "trading with Haldor" },
 			{ QuestKind.BuyBarrelHoops, "trading with Haldor" },
+			{ QuestKind.BuyFireworks, "trading with Hildir" },
 			{ QuestKind.TradeFood, "trading for food" },
 			{ QuestKind.SellExcess, "selling goods" },
 			{ QuestKind.KillEikthyr, "facing Eikthyr" },

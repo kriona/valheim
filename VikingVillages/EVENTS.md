@@ -203,7 +203,8 @@ Only a [city](CITIES.md#prepare-for-harvest-festival) has it. The city prepares 
 
 - A new city waits 14 days for its first, counted from the first day its events are rolled
 - It's only rolled when the city has the food for every Viking to skip a day's chores - anything above very low, which leaves it 2 days of meals (see [The People](LOGIC.md#the-people)) - and the coins for its fireworks: 10 at most 60 coins each, or 5 when it's low on food. It's never rolled while another celebration is on or waiting
-- While it prepares, quests only set out when they'll be home before nightfall - hunting, foraging and chopping trees with daylight enough for them. A quest planned before then waits until the festival is over
+- The Merchant and an Adventurer - the Merchant's spouse when they're one - go to Hildir for the fireworks the Merchant's shop is short of, half of them in the city's color (see [Traders](QUESTS.md#traders) in QUESTS.md)
+- While it prepares, quests only set out when they'll be home before nightfall - hunting, foraging and chopping trees with daylight enough for them - besides the trip for fireworks. A quest planned before then waits until the festival is over
 - The Brewer, the Baker and the Chef stay in their shops all their free time after work, rather than leaving after a while
 - 2 or more of the city's Vikings dying calls it off, and the Clean Up Celebration comes the next day
 

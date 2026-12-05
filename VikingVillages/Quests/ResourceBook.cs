@@ -62,7 +62,8 @@ namespace VikingVillages
 		KillQueen,
 		KillFader,
 		GatherTar,
-		SellExcess
+		SellExcess,
+		BuyFireworks
 	}
 
 	/// <summary>
@@ -265,6 +266,12 @@ namespace VikingVillages
 		public const string YmirFlesh = "YmirRemains";
 
 		/// <summary>
+		/// The white fireworks Hildir sells, which a city buys for its celebrations - with those of other colors, which
+		/// she sells it ready made (see CityFireworks)
+		/// </summary>
+		public const string Fireworks = "FireworksRocket_White";
+
+		/// <summary>
 		/// The Eternal Pyre every village of the Deep North has (see VillagePyre), the embers it draws to it, which the
 		/// vikings pick, the ember charges crafted from them, which blow petrified gammeltrolls apart where no pickaxe
 		/// can break them, and the petrified tissue they give
@@ -275,9 +282,9 @@ namespace VikingVillages
 		public const string PetrifiedTissue = "GoldOre";
 
 		/// <summary>
-		/// The quests that buy something from Haldor
+		/// The quests that buy something from a trader - Haldor, or Hildir for fireworks
 		/// </summary>
-		public static readonly QuestKind[] Purchases = { QuestKind.BuyCirclet, QuestKind.BuyBelt, QuestKind.BuyWiderPockets, QuestKind.BuyDeeperPockets, QuestKind.BuyBarrelHoops, QuestKind.BuyYmirFlesh };
+		public static readonly QuestKind[] Purchases = { QuestKind.BuyCirclet, QuestKind.BuyBelt, QuestKind.BuyWiderPockets, QuestKind.BuyDeeperPockets, QuestKind.BuyBarrelHoops, QuestKind.BuyYmirFlesh, QuestKind.BuyFireworks };
 
 		/// <summary>
 		/// The quests that bring coins home, those whose coins and treasure are worth the most on average first (see
@@ -308,18 +315,24 @@ namespace VikingVillages
 					return(BarrelHoops);
 				case QuestKind.BuyYmirFlesh:
 					return(YmirFlesh);
+				case QuestKind.BuyFireworks:
+					return(Fireworks);
 				default:
 					return(null);
 			}
 		}
 
 		/// <summary>
-		/// Gets the quest that buys something from Haldor (see Bought)
+		/// Gets the quest that buys something from a trader (see Bought) - fireworks of every color from Hildir
 		/// </summary>
 		/// <param name="bought">The item's prefab name, or the key of the pockets</param>
 		/// <returns>The quest, or None for something no quest buys</returns>
 		public static QuestKind PurchaseOf(string bought)
 		{
+			if (CityFireworks.IsFirework(bought))
+			{
+				return(QuestKind.BuyFireworks);
+			}
 			foreach (QuestKind kind in Purchases)
 			{
 				if (Bought(kind) == bought)
@@ -502,6 +515,7 @@ namespace VikingVillages
 			Rule(QuestKind.BuyWiderPockets, Mountain, 2, 2, 2, false, new string[0]);
 			Rule(QuestKind.BuyDeeperPockets, Mistlands, 2, 2, 2, false, new string[0]);
 			Rule(QuestKind.BuyBarrelHoops, BlackForest, 2, 2, 2, false, new string[0]);
+			Rule(QuestKind.BuyFireworks, Meadows, 2, 2, 2, false, new string[0]);
 			Rule(QuestKind.TradeFood, Meadows, 2, 2, 2, false, new string[0]);
 			Rule(QuestKind.SellExcess, Meadows, 2, 2, 2, false, new string[0]);
 			// Eikthyr's altar takes 2 deer trophies to summon him, as the game's offeraltar_deer has it
