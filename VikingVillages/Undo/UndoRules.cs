@@ -4,13 +4,13 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The rules behind the kri_vv_undo console command (see UndoHistory) - how long its history is, and what it needs
-	/// back of what taking a piece down dropped
+	/// The rules behind the kri_vv_undo and kri_vv_redo console commands (see UndoHistory) - how long their lists are,
+	/// and what they need back of what taking a piece down dropped
 	/// </summary>
 	internal static class UndoRules
 	{
 		/// <summary>
-		/// How many of the player's last placements and removals can be undone
+		/// How many of the player's last placements and removals can be undone, and how many undone can be redone
 		/// </summary>
 		internal const int MostSteps = 20;
 

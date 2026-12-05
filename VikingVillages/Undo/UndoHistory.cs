@@ -4,19 +4,43 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The local player's last placements and hammer removals, up to UndoRules.MostSteps, and undoing them for the
-	/// kri_vv_undo console command (see UndoCommand) - a placement taken down the way the hammer does it, and a removal
-	/// built back as it was, chest contents and all, taking back what taking it down dropped
+	/// The local player's last placements and hammer removals, up to UndoRules.MostSteps, and undoing and redoing them
+	/// for the kri_vv_undo and kri_vv_redo console commands (see UndoCommand and RedoCommand) - a placement taken down
+	/// the way the hammer does it, and a removal built back as it was, chest contents and all, taking back what taking it
+	/// down dropped
 	/// </summary>
 	/// <remarks>
 	/// A removal is noted from the piece's network data just before it goes, and the items it drops as it goes. The
 	/// player's game takes the piece over first, so the game removes it on this client at once rather than on whichever
 	/// game had it, which is how the drops can be seen being made. Building one back makes a new network object from that
 	/// data, the way the game makes an object for one it's sent, so it works on a dedicated server like any piece placed.
-	/// The history is kept for the world being played, and let go of on joining another
+	/// A step undone moves to the redo list, and one redone back to the history, each noting the piece again as it's
+	/// taken down or built back, so either can go back and forth any number of times. A new placement or removal lets
+	/// go of the redo list. Both lists are kept for the world being played, and let go of on joining another
 	/// </remarks>
 	internal static class UndoHistory
 	{
+		/// <summary>
+		/// What came of undoing or redoing a step
+		/// </summary>
+		private enum Result
+		{
+			/// <summary>
+			/// It couldn't be done yet, so the step stays where it is
+			/// </summary>
+			Kept,
+
+			/// <summary>
+			/// There's nothing left to do, so the step is let go of
+			/// </summary>
+			LetGo,
+
+			/// <summary>
+			/// It was done, so the step moves to the other list
+			/// </summary>
+			Done
+		}
+
 		/// <summary>
 		/// How far from where a piece stood items lying on the ground are taken back when undoing its removal - those
 		/// it dropped, which the game piles onto other stacks of the same item nearby, in meters
@@ -34,7 +58,7 @@ namespace VikingVillages
 			public bool Placed;
 
 			/// <summary>
-			/// The piece's network object - the one placed, or the one taken down
+			/// The piece's network object - the one standing, or the last one taken down
 			/// </summary>
 			public ZDOID Piece;
 
@@ -45,23 +69,25 @@ namespace VikingVillages
 			public Vector3 Position;
 
 			/// <summary>
-			/// For a removal, the piece's prefab and its network data as it was just before it went
+			/// Once the piece is taken down, its prefab and its network data as it was just before it went
 			/// </summary>
 			public int Prefab;
 			public byte[] Data;
 
 			/// <summary>
-			/// For a removal, the network objects of the items and loot sacks it dropped, and how many of each item it
-			/// dropped, by prefab
+			/// Once the piece is taken down, the network objects of the items and loot sacks it dropped, and how many of
+			/// each item it dropped, by prefab
 			/// </summary>
 			public List<ZDOID> Drops = new List<ZDOID>();
 			public Dictionary<string, int> Dropped = new Dictionary<string, int>();
 		}
 
 		/// <summary>
-		/// The steps, oldest first, and the game session they were noted in
+		/// The steps to undo and those undone that can be redone, each oldest first, and the game session they were
+		/// noted in
 		/// </summary>
 		private static readonly List<Step> history = new List<Step>();
+		private static readonly List<Step> undone = new List<Step>();
 		private static ZNet historyNet;
 
 		/// <summary>
@@ -77,7 +103,7 @@ namespace VikingVillages
 		private static List<ZNetView> made;
 
 		/// <summary>
-		/// Gets the history of the world being played, letting go of one from another
+		/// Gets the history of the world being played, letting go of one from another, along with what can be redone
 		/// </summary>
 		/// <returns>The history, oldest first</returns>
 		private static List<Step> History()
@@ -85,9 +111,30 @@ namespace VikingVillages
 			if (historyNet != ZNet.instance)
 			{
 				history.Clear();
+				undone.Clear();
 				historyNet = ZNet.instance;
 			}
 			return(history);
+		}
+
+		/// <summary>
+		/// Gets what can be redone in the world being played, letting go of what was undone in another
+		/// </summary>
+		/// <returns>The steps undone, oldest first, so the last undone is the last</returns>
+		private static List<Step> Undone()
+		{
+			History();
+			return(undone);
+		}
+
+		/// <summary>
+		/// Adds a step the local player has just taken to the history, letting go of what can be redone
+		/// </summary>
+		/// <param name="step">The step</param>
+		private static void Note(Step step)
+		{
+			UndoRules.Push(History(), step);
+			undone.Clear();
 		}
 
 		/// <summary>
@@ -101,7 +148,7 @@ namespace VikingVillages
 			{
 				return;
 			}
-			UndoRules.Push(History(), new Step { Placed = true, Piece = view.GetZDO().m_uid, Name = PieceName(piece), Position = piece.transform.position });
+			Note(new Step { Placed = true, Piece = view.GetZDO().m_uid, Name = PieceName(piece), Position = piece.transform.position });
 		}
 
 		/// <summary>
@@ -118,10 +165,23 @@ namespace VikingVillages
 			}
 			view.ClaimOwnership();
 			ZDO zdo = view.GetZDO();
+			removing = new Step { Placed = false, Piece = zdo.m_uid, Name = PieceName(wear.GetComponent<Piece>()) };
+			NoteData(removing, zdo);
+			made = new List<ZNetView>();
+		}
+
+		/// <summary>
+		/// Notes a piece's prefab, where it stands and its network data as it is now, just before it's taken down
+		/// </summary>
+		/// <param name="step">The step to note it in</param>
+		/// <param name="zdo">The piece's network data</param>
+		private static void NoteData(Step step, ZDO zdo)
+		{
 			ZPackage data = new ZPackage();
 			zdo.Serialize(data);
-			removing = new Step { Placed = false, Piece = zdo.m_uid, Name = PieceName(wear.GetComponent<Piece>()), Position = zdo.GetPosition(), Prefab = zdo.GetPrefab(), Data = data.GetArray() };
-			made = new List<ZNetView>();
+			step.Position = zdo.GetPosition();
+			step.Prefab = zdo.GetPrefab();
+			step.Data = data.GetArray();
 		}
 
 		/// <summary>
@@ -150,6 +210,19 @@ namespace VikingVillages
 			{
 				return;
 			}
+			NoteDrops(step, views);
+			Note(step);
+		}
+
+		/// <summary>
+		/// Notes the items and loot sacks a piece dropped as it went, from the network objects made while it went
+		/// </summary>
+		/// <param name="step">The step to note them in, letting go of what it noted before</param>
+		/// <param name="views">The network objects made while the piece went</param>
+		private static void NoteDrops(Step step, List<ZNetView> views)
+		{
+			step.Drops.Clear();
+			step.Dropped.Clear();
 			foreach (ZNetView view in views)
 			{
 				if (view == null || !view.IsValid())
@@ -175,12 +248,11 @@ namespace VikingVillages
 				}
 				step.Drops.Add(view.GetZDO().m_uid);
 			}
-			UndoRules.Push(History(), step);
 		}
 
 		/// <summary>
-		/// Undoes the local player's last placement or removal - for free, neither taking back nor dropping anything,
-		/// in debug mode with no build cost, as building is free then
+		/// Undoes the local player's last placement or removal, so it can be redone - for free, neither taking back nor
+		/// dropping anything, in debug mode with no build cost, as building is free then
 		/// </summary>
 		/// <param name="player">The local player</param>
 		/// <returns>What it did, or why it couldn't</returns>
@@ -191,77 +263,135 @@ namespace VikingVillages
 			{
 				return("Nothing to undo - place a piece or take one down with the hammer first");
 			}
-			Step step = steps[steps.Count - 1];
-			bool free = (Player.m_debugMode && player.NoCostCheat());
-			bool done;
-			string message = (step.Placed ? UndoPlace(player, step, free, out done) : UndoRemove(player, step, free, out done));
-			if (done)
-			{
-				steps.RemoveAt(steps.Count - 1);
-			}
+			string message = Move(player, steps, Undone(), true);
 			return(message + " - " + steps.Count + " more to undo");
 		}
 
 		/// <summary>
-		/// Undoes placing a piece, taking it down the way the hammer does - dropping what it's built of, unless it was
-		/// free - or lets go of the step when the piece is already gone
+		/// Redoes the placement or removal the local player last undid, so it can be undone again - for free, as Undo is
 		/// </summary>
 		/// <param name="player">The local player</param>
-		/// <param name="step">The placement</param>
-		/// <param name="free">Whether building is free</param>
-		/// <param name="done">Set to whether the step is done with</param>
 		/// <returns>What it did, or why it couldn't</returns>
-		private static string UndoPlace(Player player, Step step, bool free, out bool done)
+		internal static string Redo(Player player)
 		{
-			GameObject placed = ZNetScene.instance.FindInstance(step.Piece);
-			if (placed == null)
+			List<Step> steps = Undone();
+			if (steps.Count == 0)
 			{
-				if (ZDOMan.instance.GetZDO(step.Piece) != null)
-				{
-					done = false;
-					return("The " + step.Name + " you placed at " + step.Position.ToString("F0") + " is too far away to take down - come nearer");
-				}
-				done = true;
-				return("The " + step.Name + " you placed at " + step.Position.ToString("F0") + " is already gone");
+				return("Nothing to redo - undo a piece you placed or took down with kri_vv_undo first");
 			}
-			done = true;
-			ZNetView view = placed.GetComponent<ZNetView>();
-			view.ClaimOwnership();
-			Piece piece = placed.GetComponent<Piece>();
-			WearNTear wear = placed.GetComponent<WearNTear>();
-			if (wear != null)
-			{
-				wear.Remove(free);
-			}
-			else
-			{
-				if (!free && piece != null)
-				{
-					piece.DropResources();
-				}
-				ZNetScene.instance.Destroy(placed);
-			}
-			player.m_removeEffects.Create(step.Position, Quaternion.identity);
-			return("Took down the " + step.Name + " you placed" + (free ? "" : ", dropping what it's built of"));
+			string message = Move(player, steps, History(), false);
+			return(message + " - " + steps.Count + " more to redo");
 		}
 
 		/// <summary>
-		/// Undoes taking a piece down, building it back as it was - first taking back what taking it down dropped, from
-		/// what it dropped still lying there, other stacks of the same items lying near it and the player's inventory,
-		/// or, when building is free, only taking away what it dropped still lying there
+		/// Undoes or redoes the last step of a list, moving it to the end of the other list once it's done, and letting
+		/// go of it when there's nothing left to do
 		/// </summary>
 		/// <param name="player">The local player</param>
-		/// <param name="step">The removal</param>
-		/// <param name="free">Whether building is free</param>
-		/// <param name="done">Set to whether the step is done with</param>
+		/// <param name="from">The list to take the step from, oldest first</param>
+		/// <param name="to">The list to move it to once it's done, oldest first</param>
+		/// <param name="undo">Whether it's being undone, rather than redone</param>
 		/// <returns>What it did, or why it couldn't</returns>
-		private static string UndoRemove(Player player, Step step, bool free, out bool done)
+		private static string Move(Player player, List<Step> from, List<Step> to, bool undo)
+		{
+			Step step = from[from.Count - 1];
+			bool free = (Player.m_debugMode && player.NoCostCheat());
+			Result result;
+			string message;
+			if (step.Placed == undo)
+			{
+				message = TakeDown(player, step, free, (undo ? "you placed" : "you built back"), out result);
+			}
+			else
+			{
+				message = BuildBack(player, step, free, (undo ? "you took down" : "you placed"), out result);
+			}
+			if (result != Result.Kept)
+			{
+				from.RemoveAt(from.Count - 1);
+			}
+			if (result == Result.Done)
+			{
+				UndoRules.Push(to, step);
+			}
+			return(message);
+		}
+
+		/// <summary>
+		/// Takes a step's piece down the way the hammer does - dropping what it's built of, unless building is free -
+		/// noting it and what it dropped in the step so it can be built back, or lets go of the step when the piece is
+		/// already gone
+		/// </summary>
+		/// <param name="player">The local player</param>
+		/// <param name="step">The step, a placement being undone or a removal being redone</param>
+		/// <param name="free">Whether building is free</param>
+		/// <param name="what">What the player did with the piece, like "you placed"</param>
+		/// <param name="result">Set to what came of it</param>
+		/// <returns>What it did, or why it couldn't</returns>
+		private static string TakeDown(Player player, Step step, bool free, string what, out Result result)
+		{
+			GameObject standing = ZNetScene.instance.FindInstance(step.Piece);
+			if (standing == null)
+			{
+				if (ZDOMan.instance.GetZDO(step.Piece) != null)
+				{
+					result = Result.Kept;
+					return("The " + step.Name + " " + what + " at " + step.Position.ToString("F0") + " is too far away to take down - come nearer");
+				}
+				result = Result.LetGo;
+				return("The " + step.Name + " " + what + " at " + step.Position.ToString("F0") + " is already gone");
+			}
+			result = Result.Done;
+			ZNetView view = standing.GetComponent<ZNetView>();
+			view.ClaimOwnership();
+			NoteData(step, view.GetZDO());
+			Piece piece = standing.GetComponent<Piece>();
+			WearNTear wear = standing.GetComponent<WearNTear>();
+			List<ZNetView> views = new List<ZNetView>();
+			made = views;
+			try
+			{
+				if (wear != null)
+				{
+					wear.Remove(free);
+				}
+				else
+				{
+					if (!free && piece != null)
+					{
+						piece.DropResources();
+					}
+					ZNetScene.instance.Destroy(standing);
+				}
+			}
+			finally
+			{
+				made = null;
+			}
+			NoteDrops(step, views);
+			player.m_removeEffects.Create(step.Position, Quaternion.identity);
+			return("Took down the " + step.Name + " " + what + (free ? "" : ", dropping what it's built of"));
+		}
+
+		/// <summary>
+		/// Builds a step's piece back as it was before it was taken down, noting the new piece in the step so it can be
+		/// taken down again - first taking back what taking it down dropped, from what it dropped still lying there,
+		/// other stacks of the same items lying near it and the player's inventory, or, when building is free, only
+		/// taking away what it dropped still lying there
+		/// </summary>
+		/// <param name="player">The local player</param>
+		/// <param name="step">The step, a removal being undone or a placement being redone</param>
+		/// <param name="free">Whether building is free</param>
+		/// <param name="what">What the player did with the piece, like "you took down"</param>
+		/// <param name="result">Set to what came of it</param>
+		/// <returns>What it did, or why it couldn't</returns>
+		private static string BuildBack(Player player, Step step, bool free, string what, out Result result)
 		{
 			GameObject prefab = ZNetScene.instance.GetPrefab(step.Prefab);
 			if (prefab == null)
 			{
-				done = true;
-				return("The " + step.Name + " you took down can't be built back - the game no longer has it");
+				result = Result.LetGo;
+				return("The " + step.Name + " " + what + " can't be built back - the game no longer has it");
 			}
 			List<ZNetView> drops = new List<ZNetView>();
 			foreach (ZDOID id in step.Drops)
@@ -315,11 +445,11 @@ namespace VikingVillages
 				Dictionary<string, int> missing = UndoRules.Shortfall(step.Dropped, available);
 				if (missing.Count > 0)
 				{
-					done = false;
-					return("Can't build back the " + step.Name + " you took down without what taking it down dropped - missing " + Describe(missing));
+					result = Result.Kept;
+					return("Can't build back the " + step.Name + " " + what + " without what taking it down dropped - missing " + Describe(missing));
 				}
 			}
-			done = true;
+			result = Result.Done;
 			Dictionary<string, int> needed = new Dictionary<string, int>(step.Dropped);
 			foreach (ZNetView view in drops)
 			{
@@ -362,13 +492,14 @@ namespace VikingVillages
 			zdo.Deserialize(new ZPackage(step.Data));
 			// A client sends the server only the objects whose data has changed since it last did
 			zdo.IncreaseDataRevision();
+			step.Piece = zdo.m_uid;
 			GameObject built = ZNetScene.instance.CreateObject(zdo);
 			Piece piece = ((built != null) ? built.GetComponent<Piece>() : null);
 			if (piece != null)
 			{
 				piece.m_placeEffect.Create(built.transform.position, built.transform.rotation, built.transform);
 			}
-			return("Built back the " + step.Name + " you took down" + ((free || step.Dropped.Count == 0) ? "" : ", taking back " + Describe(step.Dropped)));
+			return("Built back the " + step.Name + " " + what + ((free || step.Dropped.Count == 0) ? "" : ", taking back " + Describe(step.Dropped)));
 		}
 
 		/// <summary>

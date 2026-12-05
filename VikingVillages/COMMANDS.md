@@ -19,6 +19,7 @@ Every console command Viking Villages adds, mostly for trying things out and tes
 ## Building
 
 - `kri_vv_undo` - needs `devcommands`. Undoes the last building piece you placed or took down with the hammer, and running it again goes further back, up to 20, for as long as you stay in the world. Pieces taken down by anything else - monsters, another player, a Viking or `kri_vv_levelground` - aren't undone. Works on a dedicated server too
+- `kri_vv_redo` - needs `devcommands`. Redoes the last piece you undid with `kri_vv_undo`, and running it again goes on through what you undid, until you place or take down a piece, which lets go of what's left to redo. What it redoes can be undone again, as many times as you like
   - A piece you placed comes down the way the hammer takes it down, dropping what it's built of. One that's already gone is skipped, and one too far away to be loaded waits for you to come nearer
   - A piece you took down is built back where it stood, as it was - its damage, a chest's contents, a sign's text, an item stand's item - first taking back what taking it down dropped: what's still lying there, the same items lying within 4 meters, then your inventory. When some of it is gone, it says what's missing and builds nothing. It's built back even if something new now stands in its spot
   - In debug mode with no build cost, as building is free, a piece you placed drops nothing as it comes down, and one you took down takes nothing from your inventory, only clearing away what it dropped still lying there
