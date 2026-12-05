@@ -226,12 +226,18 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a village's chests hold too little food for its vikings to keep their foods up (see
-		/// FoodShort), counting only the food in chests within reach (see ChestFoodWithinReach)
+		/// FoodShort), counting only the food in chests within reach (see ChestFoodWithinReach) - or for a city, whether
+		/// it's low or very low on its meals (see CityFood)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>True when they do</returns>
 		internal static bool FoodLow(Village village)
 		{
+			// A city counts its food in days of its own meals (see CityFood)
+			if (village.IsCity())
+			{
+				return(VillageRespawn.Settled(village) && CityFood.Of(village, VillageChests(village)) != CityFood.Level.Enough);
+			}
 			return(FoodShort(ChestFoodWithinReach(village, out int _), village.Vikings().Count, VillageRespawn.Settled(village)));
 		}
 

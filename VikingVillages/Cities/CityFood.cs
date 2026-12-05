@@ -1,0 +1,245 @@
+using System.Collections.Generic;
+using Kriona.Vikings;
+using UnityEngine;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// What a city's vikings eat and how much food it has (see CITIES.md's Food) - PC vikings keep up onion soup, cooked
+	/// lox meat and lox meat pies, NPC vikings onion soup and bread, each eaten again once it's 60% worn off (see
+	/// VikingFood.CityTopUpShare). A city is low on food when its chests hold less than 3 days of those meals for every
+	/// viking, and very low below 2 days, staying very low until it has 3 days again, so it stocks up before the
+	/// Adventurers go back to their quests. While it's low, its NPC vikings leave the onion soup to the PC vikings, and
+	/// with none of the PC vikings' food left they go without
+	/// </summary>
+	internal static class CityFood
+	{
+		/// <summary>
+		/// The foods PC and NPC vikings keep up
+		/// </summary>
+		internal static readonly string[] PCDiet = { "OnionSoup", "CookedLoxMeat", "LoxPie" };
+		internal static readonly string[] NPCDiet = { "OnionSoup", "Bread" };
+
+		/// <summary>
+		/// The days of meals below which a city is low on food, and very low
+		/// </summary>
+		internal const float LowDays = 3f;
+		internal const float VeryLowDays = 2f;
+
+		/// <summary>
+		/// How much food a city has
+		/// </summary>
+		internal enum Level
+		{
+			Enough,
+			Low,
+			VeryLow
+		}
+
+		/// <summary>
+		/// Each city's food level when it was last worked out, by its anchor's ZDO, for keeping it very low until it
+		/// recovers and for writing changes to the log
+		/// </summary>
+		private static readonly Dictionary<ZDOID, Level> levels = new Dictionary<ZDOID, Level>();
+
+		/// <summary>
+		/// How often a city's food is counted again, in seconds, and when each was last counted
+		/// </summary>
+		private const float CountInterval = 10f;
+		private static readonly Dictionary<ZDOID, float> countedAt = new Dictionary<ZDOID, float>();
+
+		/// <summary>
+		/// Whether each city's chests held any of the PC vikings' food when they were last counted
+		/// </summary>
+		private static readonly Dictionary<ZDOID, bool> pcFoodLeft = new Dictionary<ZDOID, bool>();
+
+		/// <summary>
+		/// Checks whether a city's chests held any of the PC vikings' food when they were last counted (see Of)
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <returns>True when they did, or they haven't been counted</returns>
+		internal static bool PCFoodLeft(Village village)
+		{
+			return(!pcFoodLeft.TryGetValue(village.Zdo.m_uid, out bool left) || left);
+		}
+
+		/// <summary>
+		/// Checks whether a food is one either kind of city viking keeps up, which is what the city's food is counted in
+		/// </summary>
+		/// <param name="prefab">The food's prefab</param>
+		/// <returns>True when it is</returns>
+		internal static bool CityMeal(string prefab)
+		{
+			return(System.Array.IndexOf(PCDiet, prefab) >= 0 || System.Array.IndexOf(NPCDiet, prefab) >= 0);
+		}
+
+		/// <summary>
+		/// Checks whether a food is one a city viking keeps up
+		/// </summary>
+		/// <param name="prefab">The food's prefab</param>
+		/// <param name="npc">Whether the viking is an NPC viking</param>
+		/// <returns>True when it is</returns>
+		internal static bool InDiet(string prefab, bool npc)
+		{
+			return(System.Array.IndexOf((npc ? NPCDiet : PCDiet), prefab) >= 0);
+		}
+
+		/// <summary>
+		/// Works out how many of a diet's foods a viking eats in a day, each eaten again once it's 60% worn off
+		/// </summary>
+		/// <param name="dayLength">How long a day lasts, in seconds</param>
+		/// <param name="burnTimes">How long each food of the diet lasts, in seconds</param>
+		/// <returns>How many</returns>
+		internal static float MealsPerDay(float dayLength, float[] burnTimes)
+		{
+			float meals = 0f;
+			foreach (float burn in burnTimes)
+			{
+				if (burn > 0f)
+				{
+					meals += dayLength / (burn * (1f - VikingFood.CityTopUpShare));
+				}
+			}
+			return(meals);
+		}
+
+		/// <summary>
+		/// Works out a city's food level from the days of meals its chests hold - very low below VeryLowDays, and kept
+		/// very low until it's back to LowDays, then low below LowDays
+		/// </summary>
+		/// <param name="days">How many days of meals the chests hold for every viking</param>
+		/// <param name="was">Its level when it was last worked out</param>
+		/// <returns>Its level</returns>
+		internal static Level LevelFor(float days, Level was)
+		{
+			if (days < VeryLowDays || (was == Level.VeryLow && days < LowDays))
+			{
+				return(Level.VeryLow);
+			}
+			return((days < LowDays) ? Level.Low : Level.Enough);
+		}
+
+		/// <summary>
+		/// Works out how many days of meals a city's food lasts its vikings
+		/// </summary>
+		/// <param name="food">How many of the city's meals its chests hold</param>
+		/// <param name="mealsPerDay">How many its vikings eat in a day between them</param>
+		/// <returns>The days</returns>
+		internal static float Days(int food, float mealsPerDay)
+		{
+			return((mealsPerDay > 0f) ? food / mealsPerDay : float.MaxValue);
+		}
+
+		/// <summary>
+		/// Reads how long a food lasts
+		/// </summary>
+		/// <param name="prefab">The food's prefab</param>
+		/// <returns>Its burn time, in seconds, or 0 when there's no such item</returns>
+		private static float BurnTime(string prefab)
+		{
+			GameObject item = ((ObjectDB.instance != null) ? ObjectDB.instance.GetItemPrefab(prefab) : null);
+			ItemDrop drop = ((item != null) ? item.GetComponent<ItemDrop>() : null);
+			return((drop != null) ? drop.m_itemData.m_shared.m_foodBurnTime : 0f);
+		}
+
+		/// <summary>
+		/// Works out a city's food level, counting the city's meals in its chests against what its vikings eat in a day,
+		/// at most every CountInterval seconds, and writing a change to the log
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="chests">Its chests the vikings use</param>
+		/// <returns>Its level</returns>
+		internal static Level Of(Village village, List<Container> chests)
+		{
+			ZDOID id = village.Zdo.m_uid;
+			bool known = levels.TryGetValue(id, out Level was);
+			if (known && countedAt.TryGetValue(id, out float at) && Time.time - at < CountInterval)
+			{
+				return(was);
+			}
+			countedAt[id] = Time.time;
+			int food = 0;
+			int pcFood = 0;
+			foreach (Container chest in chests)
+			{
+				foreach (ItemDrop.ItemData item in chest.GetInventory().GetAllItems())
+				{
+					if (item.m_dropPrefab != null && CityMeal(item.m_dropPrefab.name))
+					{
+						food += item.m_stack;
+						pcFood += (InDiet(item.m_dropPrefab.name, false) ? item.m_stack : 0);
+					}
+				}
+			}
+			pcFoodLeft[id] = (pcFood > 0);
+			float dayLength = ((EnvMan.instance != null) ? EnvMan.instance.m_dayLengthSec : 1800f);
+			float pcMeals = MealsPerDay(dayLength, System.Array.ConvertAll(PCDiet, BurnTime));
+			float npcMeals = MealsPerDay(dayLength, System.Array.ConvertAll(NPCDiet, BurnTime));
+			int pcs = 0;
+			int npcs = 0;
+			foreach (Character viking in village.Vikings())
+			{
+				if (VikingCore.IsNPCViking(viking))
+				{
+					npcs++;
+				}
+				else
+				{
+					pcs++;
+				}
+			}
+			float days = Days(food, pcs * pcMeals + npcs * npcMeals);
+			Level level = LevelFor(days, (known ? was : Level.Enough));
+			levels[id] = level;
+			if (!known || level != was)
+			{
+				Plugin.Log.LogInfo("City: the food of the city at " + village.Farm.ToString("F0") + " is " + Describe(level) + " - " + food + " meals, " + days.ToString("F1") + " days for its " + pcs + " PC and " + npcs + " NPC Vikings");
+			}
+			return(level);
+		}
+
+		/// <summary>
+		/// Names a food level for the log
+		/// </summary>
+		/// <param name="level">The level</param>
+		/// <returns>Its name</returns>
+		internal static string Describe(Level level)
+		{
+			switch (level)
+			{
+				case Level.Low:
+					return("low");
+				case Level.VeryLow:
+					return("very low");
+			}
+			return("enough");
+		}
+
+		/// <summary>
+		/// Checks whether an NPC viking of a city leaves a food to the PC vikings - the onion soup while the city is low
+		/// on food, and every food once none of the PC vikings' food is left
+		/// </summary>
+		/// <param name="prefab">The food's prefab</param>
+		/// <param name="level">The city's food level</param>
+		/// <param name="pcFoodLeft">Whether the chests hold any of the PC vikings' food</param>
+		/// <returns>True when it leaves it</returns>
+		internal static bool LeftForPC(string prefab, Level level, bool pcFoodLeft)
+		{
+			if (level == Level.Enough)
+			{
+				return(false);
+			}
+			return(!pcFoodLeft || System.Array.IndexOf(PCDiet, prefab) >= 0);
+		}
+
+		/// <summary>
+		/// Forgets every city's food level as the world is left
+		/// </summary>
+		internal static void Forget()
+		{
+			levels.Clear();
+			countedAt.Clear();
+			pcFoodLeft.Clear();
+		}
+	}
+}

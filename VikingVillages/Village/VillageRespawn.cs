@@ -686,6 +686,7 @@ namespace VikingVillages
 			dueWaits.Clear();
 			FarmSupport.Forget();
 			VillageSnow.Forget();
+			CityFood.Forget();
 			mismatches.Clear();
 		}
 

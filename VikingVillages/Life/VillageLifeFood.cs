@@ -341,6 +341,10 @@ namespace VikingVillages
 				{
 					continue;
 				}
+				if (topUp && CityLeavesFood(item))
+				{
+					continue;
+				}
 				if (best == null || (topUp ? EatsBefore(item, best) : (item.m_shared.m_foodRegen > best.m_shared.m_foodRegen || (item.m_shared.m_foodRegen == best.m_shared.m_foodRegen && item.m_shared.m_food > best.m_shared.m_food))))
 				{
 					best = item;
@@ -367,7 +371,7 @@ namespace VikingVillages
 			float lastFor = TopUpFor();
 			foreach (ItemDrop.ItemData item in chest.GetInventory().GetAllItems())
 			{
-				if (!VikingFood.IsStaminaFood(item) || !(topUp ? body.Food.CanTopUpStamina(item, lastFor) : body.Food.CanEat(item)) || FieldsNeed(item.m_dropPrefab.name))
+				if (!VikingFood.IsStaminaFood(item) || !(topUp ? body.Food.CanTopUpStamina(item, lastFor) : body.Food.CanEat(item)) || FieldsNeed(item.m_dropPrefab.name) || (topUp && CityLeavesFood(item)))
 				{
 					continue;
 				}
@@ -377,6 +381,26 @@ namespace VikingVillages
 				}
 			}
 			return(best);
+		}
+
+		/// <summary>
+		/// Checks whether a city viking keeping its foods up leaves a food - one that isn't in its diet, or for an NPC
+		/// viking, one it leaves to the PC vikings while the city is low on food (see CityFood)
+		/// </summary>
+		/// <param name="item">The food</param>
+		/// <returns>True when it leaves it, and false outside a city</returns>
+		private bool CityLeavesFood(ItemDrop.ItemData item)
+		{
+			if (village == null || !village.IsCity() || item.m_dropPrefab == null)
+			{
+				return(false);
+			}
+			bool npc = Peaceful();
+			if (!CityFood.InDiet(item.m_dropPrefab.name, npc))
+			{
+				return(true);
+			}
+			return(npc && CityFood.LeftForPC(item.m_dropPrefab.name, CityFood.Of(village, VillageChests(village)), CityFood.PCFoodLeft(village)));
 		}
 
 		/// <summary>
@@ -414,6 +438,12 @@ namespace VikingVillages
 		/// <returns>True when they do</returns>
 		private bool FoodToSpare()
 		{
+			// A city keeps its folk fed, its NPC vikings leaving their food to the PC vikings while it's low (see
+			// CityLeavesFood)
+			if (village.IsCity())
+			{
+				return(true);
+			}
 			Dictionary<string, int> stored = new Dictionary<string, int>();
 			foreach (Container chest in VillageChests(village))
 			{
