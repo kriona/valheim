@@ -482,9 +482,35 @@ namespace VikingVillages
 		private float stationWalkAt = -1f;
 
 		/// <summary>
-		/// Walks the viking to within CraftReach of a crafting station to work at it, leaving the station alone (see
-		/// Avoid) when the walk fails, so a station it can't get to - in a house with no navmesh inside, say - isn't
-		/// walked to again and again by one viking after another (see FindStation)
+		/// How far out in front of a crafting station a viking walks to use it, in meters - its front being the way it
+		/// faces, which furnishing keeps clear (see VillageFurnishing.StationFrontClear)
+		/// </summary>
+		private const float StationFrontOut = 1f;
+
+		/// <summary>
+		/// How near the spot in front of a crafting station a viking has to get, in meters - near enough that it's
+		/// within CraftReach of the station once there
+		/// </summary>
+		private const float StationFrontReach = 0.6f;
+
+		/// <summary>
+		/// The height above the ground the viking looks at a crafting station from, and the height above the station's
+		/// foot it looks at, in meters (see SeesStation)
+		/// </summary>
+		private const float StationEyeHeight = 1.2f;
+		private const float StationLookHeight = 0.8f;
+
+		/// <summary>
+		/// The layers a wall between a viking and a crafting station is looked for on
+		/// </summary>
+		private static int stationSightMask;
+
+		/// <summary>
+		/// Walks the viking to the front of a crafting station to work at it - within CraftReach of it, with no wall,
+		/// floor or roof between them, so it doesn't work at one from the far side of a house's wall - leaving the
+		/// station alone (see Avoid) when the walk fails or ends with a wall still between them, so a station it can't
+		/// get to - in a house with no navmesh inside, say - isn't walked to again and again by one viking after another
+		/// (see FindStation)
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="station">The station</param>
@@ -492,20 +518,73 @@ namespace VikingVillages
 		/// moveFailed</returns>
 		private bool GoToStation(float dt, CraftingStation station)
 		{
-			if (Utils.DistanceXZ(station.transform.position, transform.position) <= CraftReach)
+			if (Utils.DistanceXZ(station.transform.position, transform.position) <= CraftReach && SeesStation(transform.position, station))
 			{
 				stationWalk = null;
 				return(true);
 			}
 			stationWalk = station;
 			stationWalkAt = Time.time;
-			if (Go(dt, station.transform.position, CraftReach, false) && moveFailed)
+			Vector3 front = station.transform.position + Flat(station.transform.forward) * StationFrontOut;
+			if (Go(dt, front, StationFrontReach, false))
 			{
 				stationWalk = null;
+				if (!moveFailed && Utils.DistanceXZ(station.transform.position, transform.position) <= CraftReach && SeesStation(transform.position, station))
+				{
+					return(true);
+				}
 				Avoid(station.GetComponent<ZNetView>());
-				LogStationNavmesh(station, "its walk there gave up");
+				LogStationNavmesh(station, (moveFailed ? "its walk there gave up" : "it reached its front with a wall still between them"));
+				moveFailed = true;
 			}
 			return(false);
+		}
+
+		/// <summary>
+		/// Turns a direction flat onto the ground
+		/// </summary>
+		/// <param name="direction">The direction</param>
+		/// <returns>It, level and of length 1, or forward when it points straight up or down</returns>
+		private static Vector3 Flat(Vector3 direction)
+		{
+			direction.y = 0f;
+			return((direction.sqrMagnitude > 0.0001f) ? direction.normalized : Vector3.forward);
+		}
+
+		/// <summary>
+		/// Checks whether a viking standing at a spot could work at a crafting station - that no wall, floor, roof or
+		/// door stands between its eyes and the station, the way a player can only use a station they can see. The
+		/// station, its upgrades and furniture don't count, since they don't part a room
+		/// </summary>
+		/// <param name="spot">Where the viking stands</param>
+		/// <param name="station">The station</param>
+		/// <returns>True when nothing stands between them</returns>
+		private static bool SeesStation(Vector3 spot, CraftingStation station)
+		{
+			if (stationSightMask == 0)
+			{
+				stationSightMask = LayerMask.GetMask("piece", "static_solid");
+			}
+			Vector3 from = spot + Vector3.up * StationEyeHeight;
+			Vector3 to = station.transform.position + Vector3.up * StationLookHeight;
+			Vector3 line = to - from;
+			foreach (RaycastHit hit in Physics.RaycastAll(from, line.normalized, line.magnitude, stationSightMask, QueryTriggerInteraction.Ignore))
+			{
+				Piece piece = hit.collider.GetComponentInParent<Piece>();
+				if (piece == null)
+				{
+					return(false);
+				}
+				if (piece.GetComponent<CraftingStation>() != null || piece.GetComponent<StationExtension>() != null)
+				{
+					continue;
+				}
+				if (piece.m_category == Piece.PieceCategory.BuildingWorkbench || piece.m_category == Piece.PieceCategory.BuildingStonecutter || piece.m_category == Piece.PieceCategory.DeepNorth)
+				{
+					return(false);
+				}
+			}
+			return(true);
 		}
 
 		/// <summary>
