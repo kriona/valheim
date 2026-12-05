@@ -12,9 +12,9 @@ Every console command Viking Villages adds, mostly for trying things out and tes
 
 ## Ground
 
-- `kri_vv_levelground <meters> [floor] [confirm]` - needs `devcommands`. Levels the ground flat in a square reaching that many meters out from you in each direction, up to 64 - so `kri_vv_levelground 10` levels 20 by 20 meters - to the height of the ground under you, and takes away the trees, logs, stumps, rocks, bushes, pickables and the rest of the world's vegetation standing in it, dropping nothing. Creatures, dropped items, chests and creature spawners like a greydwarf nest are left. Ground more than 8 meters above or below where the world made it stops there, as far as the game lets ground be raised or dug, and the console says how many points did. Works on a dedicated server too
+- `kri_vv_levelground <meters> [floor] [confirm]` - needs `devcommands`. Levels the ground flat in a square reaching that many meters out from you in each direction, up to 64 - so `kri_vv_levelground 10` levels 20 by 20 meters - to the height of the ground under you, paints it all as the hoe's path does so no grass grows on it, and takes away the trees, logs, stumps, rocks, bushes, pickables and the rest of the world's vegetation standing in it, dropping nothing. Creatures, dropped items, tombstones and creature spawners like a greydwarf nest are left. Ground more than 8 meters above or below where the world made it stops there, as far as the game lets ground be raised or dug, and the console says how many points did. Works on a dedicated server too
   - `floor` covers the square with wood floors, 2 by 2 meters each, built as yours, so you can take them down with a hammer
-  - With any building piece in the square - yours, a village's or the world's ruins - it says what's there and does nothing. `kri_vv_levelground confirm` within 2 minutes levels that square anyway, leaving the pieces where they stand, over or under the new ground. Giving `confirm` along with the meters goes ahead at once
+  - With any building piece in the square - yours, a village's or the world's ruins - it says what's there and does nothing. `kri_vv_levelground confirm` within 2 minutes destroys them all and levels that square, dropping nothing - not what they're built of, nor what's in a chest among them. Giving `confirm` along with the meters goes ahead at once
 
 ## Events
 

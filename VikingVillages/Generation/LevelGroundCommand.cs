@@ -6,8 +6,9 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// The kri_vv_levelground console command, for clearing a building site while testing - leveling the ground in a
-	/// square around the player to the height of the ground under them, taking away the trees, logs, stumps, rocks,
-	/// bushes and pickables standing in it, and with FloorWord covering it with wood floors (see LevelGroundRules)
+	/// square around the player to the height of the ground under them, painting it as a hoe's path so no grass grows
+	/// there, taking away the trees, logs, stumps, rocks, bushes and pickables standing in it, and the building pieces
+	/// once that's confirmed, and with FloorWord covering it with wood floors (see LevelGroundRules)
 	/// </summary>
 	/// <remarks>
 	/// It changes the world the way a player's game does, so it works on a dedicated server: each zone's ground is
@@ -62,7 +63,7 @@ namespace VikingVillages
 		/// </summary>
 		public static void Register()
 		{
-			new Terminal.ConsoleCommand(Command, "<meters> [" + LevelGroundRules.FloorWord + "] [" + LevelGroundRules.ConfirmWord + "] - levels the ground in a square reaching that many meters out from you in each direction, up to " + LevelGroundRules.MostReach + ", to the height of the ground under you, taking away the trees, logs, stumps, rocks, bushes and pickables in it. " + LevelGroundRules.FloorWord + " covers it with wood floors. With building pieces in it, " + Command + " " + LevelGroundRules.ConfirmWord + " goes ahead", Run, isCheat: true, optionsFetcher: () => new List<string> { LevelGroundRules.FloorWord, LevelGroundRules.ConfirmWord });
+			new Terminal.ConsoleCommand(Command, "<meters> [" + LevelGroundRules.FloorWord + "] [" + LevelGroundRules.ConfirmWord + "] - levels the ground in a square reaching that many meters out from you in each direction, up to " + LevelGroundRules.MostReach + ", to the height of the ground under you, paints it as a path so no grass grows, and takes away the trees, logs, stumps, rocks, bushes and pickables in it. " + LevelGroundRules.FloorWord + " covers it with wood floors. With building pieces in it, " + Command + " " + LevelGroundRules.ConfirmWord + " destroys them and goes ahead", Run, isCheat: true, optionsFetcher: () => new List<string> { LevelGroundRules.FloorWord, LevelGroundRules.ConfirmWord });
 		}
 
 		/// <summary>
@@ -111,7 +112,7 @@ namespace VikingVillages
 			if (pieces.Count > 0 && !request.Confirm)
 			{
 				pending = new Pending { Center = center, Reach = request.Reach, Floor = request.Floor, AskedAt = Time.time };
-				args.Context.AddString("There " + ((pieces.Count == 1) ? "is 1 building piece" : "are " + pieces.Count + " building pieces") + " in the square - " + PieceNames(pieces) + ". Leveling the ground leaves them where they stand, over or under it" + (request.Floor ? ", with the wood floors through them" : "") + ". Type " + Command + " " + LevelGroundRules.ConfirmWord + " within " + ConfirmTime.ToString("F0") + " seconds to level it anyway");
+				args.Context.AddString("There " + ((pieces.Count == 1) ? "is 1 building piece" : "are " + pieces.Count + " building pieces") + " in the square - " + PieceNames(pieces) + ". Type " + Command + " " + LevelGroundRules.ConfirmWord + " within " + ConfirmTime.ToString("F0") + " seconds to destroy them, dropping nothing - chests and what's in them too - and level it");
 				return;
 			}
 			pending = null;
@@ -119,9 +120,12 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Levels the square - taking away what stands in it, flattening its ground and covering it with wood floors
-		/// when asked - and says what it did
+		/// Levels the square - taking away what stands in it, building pieces included, flattening its ground and
+		/// painting it as a path, and covering it with wood floors when asked - and says what it did
 		/// </summary>
+		/// <remarks>
+		/// It only gets here with building pieces in the square once that's been confirmed
+		/// </remarks>
 		/// <param name="args">The command line, to answer on</param>
 		/// <param name="player">The local player, who builds the floors</param>
 		/// <param name="center">The square's middle, at the height it's leveled to</param>
@@ -130,7 +134,7 @@ namespace VikingVillages
 		private static void Level(Terminal.ConsoleEventArgs args, Player player, Vector3 center, int reach, bool floor)
 		{
 			Dictionary<string, int> cleared = Clear(center, reach);
-			Flatten(center, reach, out int changed, out int stopped);
+			FlattenAndPath(center, reach, out int changed, out int stopped);
 			int floors = (floor ? LayFloors(player, center, reach) : 0);
 			int total = 0;
 			List<string> kinds = new List<string>();
@@ -140,7 +144,7 @@ namespace VikingVillages
 				kinds.Add(kind.Value + " " + kind.Key);
 			}
 			int side = reach * 2;
-			string message = "Leveled " + side + " by " + side + " meters around " + center.ToString("F0") + " to a height of " + center.y.ToString("F1") + " - " + changed + " ground points moved, " + ((total > 0) ? "took away " + string.Join(", ", kinds) : "nothing to take away") + (floor ? ", " + floors + " wood floors laid" : "");
+			string message = "Leveled " + side + " by " + side + " meters around " + center.ToString("F0") + " to a height of " + center.y.ToString("F1") + " and painted it as a path - " + changed + " ground points moved, " + ((total > 0) ? "took away " + string.Join(", ", kinds) : "nothing to take away") + (floor ? ", " + floors + " wood floors laid" : "");
 			if (stopped > 0)
 			{
 				message += ". " + stopped + " ground points were more than " + LevelGroundRules.MostDelta.ToString("F0") + " meters from the ground the world made, as far as the game lets ground be raised or dug, so they stop there";
@@ -198,9 +202,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Takes away the trees, logs, stumps, rocks, bushes, pickables and the rest of the world's vegetation standing in
-		/// the square, dropping nothing - leaving building pieces, creatures, dropped items, chests and creature spawners
-		/// like a greydwarf nest
+		/// Takes away the building pieces, trees, logs, stumps, rocks, bushes, pickables and the rest of the world's
+		/// vegetation standing in the square, dropping nothing - leaving creatures, dropped items, chests that aren't
+		/// building pieces, like a tombstone, and creature spawners like a greydwarf nest
 		/// </summary>
 		/// <param name="center">The square's middle</param>
 		/// <param name="reach">How far out it reaches in each direction, in meters</param>
@@ -236,15 +240,19 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Says what kind of thing an object is when the command takes it away - a tree, log or stump, a rock, a pickable
-		/// or other vegetation - or nothing when it's left
+		/// Says what kind of thing an object is when the command takes it away - a building piece, a tree, log or stump,
+		/// a rock, a pickable or other vegetation - or nothing when it's left
 		/// </summary>
 		/// <param name="target">The object</param>
 		/// <param name="isVegetation">Whether its prefab is one of the world's vegetation</param>
 		/// <returns>The kind, plural, or empty when it's left</returns>
 		private static string ClearedKind(GameObject target, bool isVegetation)
 		{
-			if (target.GetComponent<Piece>() != null || target.GetComponent<Character>() != null || target.GetComponent<ItemDrop>() != null || target.GetComponent<Container>() != null || target.GetComponent<SpawnArea>() != null || target.GetComponent<TerrainComp>() != null)
+			if (target.GetComponent<Piece>() != null)
+			{
+				return("building pieces");
+			}
+			if (target.GetComponent<Character>() != null || target.GetComponent<ItemDrop>() != null || target.GetComponent<Container>() != null || target.GetComponent<SpawnArea>() != null || target.GetComponent<TerrainComp>() != null)
 			{
 				return("");
 			}
@@ -270,13 +278,14 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Flattens the ground in the square to the height of its middle, the way the game's level operation does (see
-		/// LevelGroundRules.LevelDelta), rebuilding it at once so the floors laid next stand on it
+		/// LevelGroundRules.LevelDelta), and paints it as the hoe's path does, which keeps grass from growing there (see
+		/// PathPaint) - rebuilding it at once so the floors laid next stand on it
 		/// </summary>
 		/// <param name="center">The square's middle, at the height it's leveled to</param>
 		/// <param name="reach">How far out it reaches in each direction, in meters</param>
 		/// <param name="changed">Set to how many ground points it moved</param>
 		/// <param name="stopped">Set to how many of them couldn't be moved all the way</param>
-		private static void Flatten(Vector3 center, int reach, out int changed, out int stopped)
+		private static void FlattenAndPath(Vector3 center, int reach, out int changed, out int stopped)
 		{
 			changed = 0;
 			stopped = 0;
@@ -320,6 +329,10 @@ namespace VikingVillages
 						}
 					}
 				}
+				if (PathPaint(map, terrain, center, reach))
+				{
+					any = true;
+				}
 				if (any)
 				{
 					terrain.Save();
@@ -330,6 +343,48 @@ namespace VikingVillages
 			{
 				ClutterSystem.instance.ResetGrass(center, reach * 1.5f);
 			}
+		}
+
+		/// <summary>
+		/// Paints the ground of one zone in the square as the hoe's path does, the game's dirt - each square meter of its
+		/// paint whose middle lies in the square, keeping what else the paint holds, the way TerrainComp.PaintCleared
+		/// does. Ground painted that way counts as cleared, where no grass grows (see Heightmap.IsCleared)
+		/// </summary>
+		/// <param name="map">The zone's heightmap</param>
+		/// <param name="terrain">Its terrain compiler, owned by this client</param>
+		/// <param name="center">The square's middle</param>
+		/// <param name="reach">How far out it reaches in each direction, in meters</param>
+		/// <returns>True when it painted anything</returns>
+		private static bool PathPaint(Heightmap map, TerrainComp terrain, Vector3 center, int reach)
+		{
+			int size = terrain.m_width + 1;
+			int half = (map.m_width + 1) / 2;
+			Color dirt = Heightmap.m_paintMaskDirt;
+			bool any = false;
+			for (int i = 0; i < size; i++)
+			{
+				for (int j = 0; j < size; j++)
+				{
+					Vector3 cell = map.transform.position + new Vector3(LevelGroundRules.MaskCellOffset(j, half, map.m_scale), 0f, LevelGroundRules.MaskCellOffset(i, half, map.m_scale));
+					if (!LevelGroundRules.InSquare(center, reach, cell))
+					{
+						continue;
+					}
+					int index = i * size + j;
+					Color paint = terrain.m_paintMask[index];
+					if (terrain.m_modifiedPaint[index] && paint.r == dirt.r && paint.g == dirt.g && paint.b == dirt.b)
+					{
+						continue;
+					}
+					paint.r = dirt.r;
+					paint.g = dirt.g;
+					paint.b = dirt.b;
+					terrain.m_paintMask[index] = paint;
+					terrain.m_modifiedPaint[index] = true;
+					any = true;
+				}
+			}
+			return(any);
 		}
 
 		/// <summary>

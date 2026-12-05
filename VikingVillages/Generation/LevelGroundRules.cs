@@ -130,6 +130,19 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gets how far east or north of a zone's middle the square meter of its ground paint at a column or row has its
+		/// middle - the meter that Heightmap.IsCleared reads that column or row for
+		/// </summary>
+		/// <param name="pixel">The paint's column or row</param>
+		/// <param name="half">Half the paint's width, rounded down (see Heightmap.WorldToVertexMask)</param>
+		/// <param name="scale">The zone's meters a column</param>
+		/// <returns>The offset, in meters</returns>
+		internal static float MaskCellOffset(int pixel, int half, float scale)
+		{
+			return((pixel - half + 0.5f) * scale);
+		}
+
+		/// <summary>
 		/// Gets the middles of the wood floors that cover the square edge to edge, a row at a time - reach of them along
 		/// each side, since each is 2 meters across
 		/// </summary>

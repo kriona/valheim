@@ -115,6 +115,23 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that each column of a zone's ground paint is placed at the middle of the meter the game reads it for -
+		/// Heightmap.IsCleared reads column floor(x + 32) at x meters east of a 64 meter zone's middle
+		/// </summary>
+		/// <param name="pixel">The paint's column</param>
+		/// <param name="expected">The middle of its meter, east of the zone's middle</param>
+		[Theory]
+		[InlineData(0, -31.5f)]
+		[InlineData(32, 0.5f)]
+		[InlineData(64, 32.5f)]
+		public void PaintCellsSitWhereTheGameReadsThem(int pixel, float expected)
+		{
+			float offset = LevelGroundRules.MaskCellOffset(pixel, 32, 1f);
+			Assert.Equal(expected, offset, 3);
+			Assert.Equal(pixel, Mathf.FloorToInt(offset + 32f));
+		}
+
+		/// <summary>
 		/// Checks that a spot's level change takes it to the height asked for, folding in its smoothing
 		/// </summary>
 		[Fact]
