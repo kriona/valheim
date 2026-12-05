@@ -16,6 +16,13 @@ Every console command Viking Villages adds, mostly for trying things out and tes
   - `floor` covers the square with wood floors, 2 by 2 meters each, built as yours, so you can take them down with a hammer
   - With any building piece in the square - yours, a village's or the world's ruins - it says what's there and does nothing. `kri_vv_levelground confirm` within 2 minutes destroys them all and levels that square, dropping nothing - not what they're built of, nor what's in a chest among them. Giving `confirm` along with the meters goes ahead at once
 
+## Building
+
+- `kri_vv_undo` - needs `devcommands`. Undoes the last building piece you placed or took down with the hammer, and running it again goes further back, up to 20, for as long as you stay in the world. Pieces taken down by anything else - monsters, another player, a Viking or `kri_vv_levelground` - aren't undone. Works on a dedicated server too
+  - A piece you placed comes down the way the hammer takes it down, dropping what it's built of. One that's already gone is skipped, and one too far away to be loaded waits for you to come nearer
+  - A piece you took down is built back where it stood, as it was - its damage, a chest's contents, a sign's text, an item stand's item - first taking back what taking it down dropped: what's still lying there, the same items lying within 4 meters, then your inventory. When some of it is gone, it says what's missing and builds nothing. It's built back even if something new now stands in its spot
+  - In debug mode with no build cost, as building is free, a piece you placed drops nothing as it comes down, and one you took down takes nothing from your inventory, only clearing away what it dropped still lying there
+
 ## Events
 
 Each needs `devcommands` and works standing in a village. Only the player whose game runs the village can see or set its events - in single player, always you (see [EVENTS.md](EVENTS.md)).
