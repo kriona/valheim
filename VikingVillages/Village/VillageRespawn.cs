@@ -201,6 +201,12 @@ namespace VikingVillages
 		private static readonly Dictionary<ZDOID, float> unpopulatedLogged = new Dictionary<ZDOID, float>();
 
 		/// <summary>
+		/// When each village waiting for the vikings it starts with last logged that it hasn't all loaded, by its
+		/// generator's ZDO, by Time.time on this client (see LogUnsettled)
+		/// </summary>
+		private static readonly Dictionary<ZDOID, float> unsettledLogged = new Dictionary<ZDOID, float>();
+
+		/// <summary>
 		/// Notes which zones around the loaded villages are loaded every ZoneInterval seconds, and looks after the
 		/// villages this client owns every CheckInterval seconds, or SetupInterval while one is still being set up or
 		/// moved into - noting their houses, records and head counts, putting
@@ -273,6 +279,10 @@ namespace VikingVillages
 					{
 						Timed("mooring a boat", village, () => VillageShoreBoat.TryPlace(village));
 					}
+				}
+				if (!settled)
+				{
+					LogUnsettled(village);
 				}
 				if (!EnsureHeadCount(village, settled) || !settled)
 				{
@@ -392,6 +402,48 @@ namespace VikingVillages
 			}
 			unpopulatedLogged[id] = Time.time;
 			Plugin.Log.LogInfo("The village at " + village.Farm.ToString("F0") + " has " + count + " of the " + heads + " vikings it starts with, as " + reason);
+		}
+
+		/// <summary>
+		/// Logs that a village still waiting for the vikings it starts with hasn't all loaded long enough to have them,
+		/// the first time and then at most every UnpopulatedLogInterval seconds - how many of its zones have settled,
+		/// and the first that hasn't, whether it's loaded and how far it is from the player
+		/// </summary>
+		/// <param name="village">The village, not settled (see Settled)</param>
+		private static void LogUnsettled(Village village)
+		{
+			if ((!TestLog.On && !Player.m_debugMode) || village.IsFounded() || village.Zdo.GetBool(PopulatedKey))
+			{
+				return;
+			}
+			ZDOID id = village.Zdo.m_uid;
+			if (unsettledLogged.TryGetValue(id, out float last) && Time.time - last < UnpopulatedLogInterval)
+			{
+				return;
+			}
+			unsettledLogged[id] = Time.time;
+			List<Vector2s> zones = Zones(village);
+			int settled = 0;
+			Vector2s? first = null;
+			foreach (Vector2s zone in zones)
+			{
+				if (ZoneSettled(ZoneSystem.GetZonePos(zone)))
+				{
+					settled++;
+				}
+				else if (first == null)
+				{
+					first = zone;
+				}
+			}
+			string reason = "";
+			if (first != null)
+			{
+				Vector3 at = ZoneSystem.GetZonePos(first.Value);
+				string state = (ZoneSystem.instance.IsZoneLoaded(first.Value) ? "has been loaded " + (zoneLoadedSince.TryGetValue(first.Value, out float since) ? (Time.time - since).ToString("F0") : "0") + "s of the " + SettleTime.ToString("F0") + " it takes" : "isn't loaded");
+				reason = ", and the zone at " + at.ToString("F0") + " " + state + ", " + Utils.DistanceXZ(at, ZNet.instance.GetReferencePosition()).ToString("F0") + "m from the player";
+			}
+			Plugin.Log.LogInfo("Unsettled: the village at " + village.Farm.ToString("F0") + " gets the vikings it starts with once all of it has loaded - " + settled + " of its " + zones.Count + " zones have settled" + reason);
 		}
 
 		/// <summary>
@@ -692,20 +744,41 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists the zones a village reaches across
+		/// Lists the zones a village reaches across - those its circle touches
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>The zones</returns>
 		private static List<Vector2s> Zones(Village village)
 		{
+			return(ZonesTouching(village.Middle, village.Radius, ZoneSystem.instance.m_zoneSize));
+		}
+
+		/// <summary>
+		/// Lists the zones a circle touches, numbered the way ZoneSystem.GetZone numbers them - leaving out the corners of
+		/// the square around it, which a circle wider than a zone or two misses
+		/// </summary>
+		/// <param name="middle">The circle's middle</param>
+		/// <param name="radius">Its radius, in meters</param>
+		/// <param name="zoneSize">How wide a zone is, in meters</param>
+		/// <returns>The zones</returns>
+		internal static List<Vector2s> ZonesTouching(Vector3 middle, float radius, float zoneSize)
+		{
 			List<Vector2s> zones = new List<Vector2s>();
-			Vector2s min = ZoneSystem.GetZone(village.Middle - new Vector3(village.Radius, 0f, village.Radius));
-			Vector2s max = ZoneSystem.GetZone(village.Middle + new Vector3(village.Radius, 0f, village.Radius));
-			for (int x = min.x; x <= max.x; x++)
+			float half = zoneSize / 2f;
+			int minX = Mathf.FloorToInt((middle.x - radius + half) / zoneSize);
+			int maxX = Mathf.FloorToInt((middle.x + radius + half) / zoneSize);
+			int minY = Mathf.FloorToInt((middle.z - radius + half) / zoneSize);
+			int maxY = Mathf.FloorToInt((middle.z + radius + half) / zoneSize);
+			for (int x = minX; x <= maxX; x++)
 			{
-				for (int y = min.y; y <= max.y; y++)
+				for (int y = minY; y <= maxY; y++)
 				{
-					zones.Add(new Vector2s(x, y));
+					float dx = Mathf.Max(0f, Mathf.Abs(middle.x - x * zoneSize) - half);
+					float dz = Mathf.Max(0f, Mathf.Abs(middle.z - y * zoneSize) - half);
+					if (dx * dx + dz * dz <= radius * radius)
+					{
+						zones.Add(new Vector2s(x, y));
+					}
 				}
 			}
 			return(zones);

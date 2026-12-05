@@ -20,7 +20,8 @@ namespace VikingVillages
 	/// player (ZoneSystem.CreateGhostZones). A village is run through the wards whole or not at all: the server finds
 	/// every village too, and leaves out of a player's ward areas each village the areas would run only part of, even
 	/// with the game's own area around the player (see WardVillages.PartlyRun) - none of its circle counts as in the
-	/// areas, its objects aren't made or sent for them, and the zones wholly inside it aren't kept loaded for them
+	/// areas, its objects aren't made or sent for them, and the zones wholly inside it aren't kept loaded for them. A
+	/// city reaches past the area around any one ward, so its wards are reached together (see Scan)
 	/// </remarks>
 	internal static class WardSimulation
 	{
@@ -101,10 +102,16 @@ namespace VikingVillages
 		private static readonly List<ZDOID> villages = new List<ZDOID>();
 
 		/// <summary>
-		/// On the server, each ward's group, by its index in wards - the same for the points the ground of a city not
-		/// built yet loads around, so they're reached together (see WardChain.Reached), and -1 for a ward in none
+		/// On the server, each ward's group, by its index in wards - the same for a city's wards and the points the
+		/// ground of a city not built yet loads around, so they're reached together (see WardChain.Reached), and -1 for a
+		/// ward in none
 		/// </summary>
 		private static readonly List<int> wardGroups = new List<int>();
+
+		/// <summary>
+		/// On the server, each city's circle, the whole of its ground, by its group (see CityCircle)
+		/// </summary>
+		private static readonly List<KeyValuePair<Vector3, float>> cityCircles = new List<KeyValuePair<Vector3, float>>();
 		private static readonly List<ZDO> scan = new List<ZDO>();
 		private static bool scanning;
 		private static int scanIndex;
@@ -153,6 +160,7 @@ namespace VikingVillages
 			local = new WardArea();
 			wards.Clear();
 			wardGroups.Clear();
+			cityCircles.Clear();
 			villages.Clear();
 			scan.Clear();
 			scanning = false;
@@ -186,8 +194,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Looks through the world for its wards and villages a part at a time, every ScanInterval seconds, a prefab of
 		/// ScanPrefabs after another, noting where the wards are and each village's generator or anchor once it's
-		/// through, along with those loaded on the server, and taking the points the ground of a city not built yet
-		/// loads around as wards (see CityBuilder.LoadPoints)
+		/// through, along with those loaded on the server, taking the points the ground of a city not built yet loads
+		/// around as wards (see CityBuilder.LoadPoints), and putting each city's wards in its group with them
 		/// </summary>
 		private static void Scan()
 		{
@@ -214,6 +222,7 @@ namespace VikingVillages
 			}
 			wards.Clear();
 			wardGroups.Clear();
+			cityCircles.Clear();
 			villages.Clear();
 			int wardHash = VikingWard.PrefabName.GetStableHashCode();
 			List<ZDO> cities = new List<ZDO>();
@@ -240,6 +249,7 @@ namespace VikingVillages
 			// A city not built yet has no wards, so its ground loads around the points it's built from, all at once
 			for (int i = 0; i < cities.Count; i++)
 			{
+				cityCircles.Add(CityCircle(cities[i]));
 				foreach (Vector3 point in CityBuilder.LoadPoints(cities[i]))
 				{
 					AddWard(point, i);
@@ -251,6 +261,15 @@ namespace VikingVillages
 			{
 				AddWard(position, -1);
 			}
+			// A city's ground reaches past the area the game runs around a player, and past the area around any one of
+			// its wards, so its wards are reached together, running all of it whenever a player reaches any of them
+			for (int w = 0; w < wards.Count; w++)
+			{
+				if (wardGroups[w] < 0)
+				{
+					wardGroups[w] = WardVillages.GroupOf(wards[w], cityCircles);
+				}
+			}
 			foreach (Village village in Village.Loaded())
 			{
 				AddVillage(village.Zdo);
@@ -259,6 +278,17 @@ namespace VikingVillages
 			scanning = false;
 			nextScan = Time.time + ScanInterval;
 			lastScan = Time.time;
+		}
+
+		/// <summary>
+		/// Gets a city's circle - its anchor, where its plaza stands, and CitySites.SiteReach around it, which takes in
+		/// its walls, moat and farms
+		/// </summary>
+		/// <param name="zdo">The city's anchor, or a layout's</param>
+		/// <returns>Its middle and radius</returns>
+		private static KeyValuePair<Vector3, float> CityCircle(ZDO zdo)
+		{
+			return(new KeyValuePair<Vector3, float>(zdo.GetPosition(), CitySites.SiteReach));
 		}
 
 		/// <summary>
@@ -653,7 +683,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// On the server, notes a ward as it loads there, so a ward just placed is reached without waiting for the next
-		/// look through the world, and has the wards each player reaches worked out again at once
+		/// look through the world - in the group of the city it stands in - and has the wards each player reaches worked
+		/// out again at once
 		/// </summary>
 		/// <param name="position">Where the ward is</param>
 		public static void Noted(Vector3 position)
@@ -662,7 +693,7 @@ namespace VikingVillages
 			{
 				return;
 			}
-			AddWard(position, -1);
+			AddWard(position, WardVillages.GroupOf(position, cityCircles));
 			nextRefresh = 0f;
 		}
 

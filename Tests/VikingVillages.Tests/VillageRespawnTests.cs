@@ -1,10 +1,11 @@
 using System.Collections.Generic;
+using UnityEngine;
 
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests how a village's waiting deaths are written, read, kept in order and put right, and when its vikings are due
-	/// back
+	/// Tests how a village's waiting deaths are written, read, kept in order and put right, when its vikings are due
+	/// back, and which zones it waits on to load
 	/// </summary>
 	public class VillageRespawnTests
 	{
@@ -286,6 +287,46 @@ namespace VikingVillages.Tests
 		private static VillageRespawn.Death Death(long time, bool byPlayer)
 		{
 			return(new VillageRespawn.Death { Time = time, ByPlayer = byPlayer });
+		}
+
+		/// <summary>
+		/// Checks that a city's circle, six zones across, takes in the zones it touches but not the corners of the square
+		/// around it - the city at (3169, -1843) with its radius of 153 meters
+		/// </summary>
+		[Fact]
+		public void ZonesTouchingLeaveOutTheCornersOfACitysSquare()
+		{
+			List<Vector2s> zones = VillageRespawn.ZonesTouching(new Vector3(3169f, 39f, -1843f), 153f, 64f);
+			Assert.Equal(29, zones.Count);
+			Assert.DoesNotContain(new Vector2s(47, -31), zones);
+			Assert.DoesNotContain(new Vector2s(52, -31), zones);
+			Assert.DoesNotContain(new Vector2s(47, -26), zones);
+			Assert.DoesNotContain(new Vector2s(52, -26), zones);
+			Assert.DoesNotContain(new Vector2s(48, -26), zones);
+			Assert.Contains(new Vector2s(47, -30), zones);
+			Assert.Contains(new Vector2s(50, -26), zones);
+			Assert.Contains(new Vector2s(50, -29), zones);
+		}
+
+		/// <summary>
+		/// Checks that a circle well inside one zone touches only that zone, numbered as the game numbers it, with its
+		/// edges half a zone either side of its middle
+		/// </summary>
+		[Fact]
+		public void ZonesTouchingASmallCircleIsItsOwnZone()
+		{
+			Assert.Equal(new List<Vector2s> { new Vector2s(1, -1) }, VillageRespawn.ZonesTouching(new Vector3(70f, 0f, -60f), 10f, 64f));
+			Assert.Equal(new List<Vector2s> { new Vector2s(0, 0) }, VillageRespawn.ZonesTouching(new Vector3(31f, 0f, -31f), 0f, 64f));
+		}
+
+		/// <summary>
+		/// Checks that a circle reaching just past a zone's edge touches the zone beyond it too
+		/// </summary>
+		[Fact]
+		public void ZonesTouchingReachPastAnEdge()
+		{
+			List<Vector2s> zones = VillageRespawn.ZonesTouching(new Vector3(28f, 0f, 0f), 6f, 64f);
+			Assert.Equal(new List<Vector2s> { new Vector2s(0, 0), new Vector2s(1, 0) }, zones);
 		}
 
 		/// <summary>

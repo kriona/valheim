@@ -6,8 +6,8 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// Works out which villages the Viking wards a player reaches would run only part of, so they're left out of the
-	/// wards' areas whole (see WardSimulation) - apart from the game, so it can be tested. A village is its circle, its
-	/// middle and the radius around all of it
+	/// wards' areas whole (see WardSimulation), and which city each ward stands in - apart from the game, so it can be
+	/// tested. A village is its circle, its middle and the radius around all of it
 	/// </summary>
 	internal static class WardVillages
 	{
@@ -104,6 +104,30 @@ namespace VikingVillages
 				}
 			}
 			return(false);
+		}
+
+		/// <summary>
+		/// Picks the city a ward stands in, so it's reached together with the city's other wards and the points its
+		/// ground loads around (see WardChain.Reached) - of the cities whose circles hold it, the one whose middle is
+		/// nearest
+		/// </summary>
+		/// <param name="ward">Where the ward is</param>
+		/// <param name="cities">Each city's middle and the radius around all of its ground, in the order of their groups</param>
+		/// <returns>The city's index, or -1 when the ward stands in none</returns>
+		internal static int GroupOf(Vector3 ward, List<KeyValuePair<Vector3, float>> cities)
+		{
+			int picked = -1;
+			float nearest = float.MaxValue;
+			for (int i = 0; i < cities.Count; i++)
+			{
+				float distance = DistanceXZ(cities[i].Key, ward);
+				if (distance <= cities[i].Value && distance < nearest)
+				{
+					picked = i;
+					nearest = distance;
+				}
+			}
+			return(picked);
 		}
 
 		/// <summary>

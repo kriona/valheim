@@ -5,7 +5,8 @@ using Xunit;
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests which villages the Viking wards a player reaches leave out, since they'd run only part of them
+	/// Tests which villages the Viking wards a player reaches leave out, since they'd run only part of them, and which
+	/// city each ward is reached with
 	/// </summary>
 	public class WardVillagesTests
 	{
@@ -123,6 +124,30 @@ namespace VikingVillages.Tests
 			Assert.True(WardVillages.ZoneWithin(circles, Vector3.zero, 64f));
 			Assert.False(WardVillages.ZoneWithin(circles, new Vector3(20f, 0f, 0f), 64f));
 			Assert.False(WardVillages.ZoneWithin(new List<KeyValuePair<Vector3, float>>(), Vector3.zero, 64f));
+		}
+
+		[Fact]
+		public void AWardInACitysCircleIsInItsGroup()
+		{
+			List<KeyValuePair<Vector3, float>> cities = new List<KeyValuePair<Vector3, float>> { Circle(0f, 0f, 180f), Circle(2000f, 0f, 180f) };
+			Assert.Equal(1, WardVillages.GroupOf(new Vector3(2150f, 40f, 0f), cities));
+			Assert.Equal(0, WardVillages.GroupOf(new Vector3(0f, 0f, -180f), cities));
+		}
+
+		[Fact]
+		public void AWardInNoCityIsInNoGroup()
+		{
+			List<KeyValuePair<Vector3, float>> cities = new List<KeyValuePair<Vector3, float>> { Circle(0f, 0f, 180f), Circle(2000f, 0f, 180f) };
+			Assert.Equal(-1, WardVillages.GroupOf(new Vector3(1000f, 0f, 0f), cities));
+			Assert.Equal(-1, WardVillages.GroupOf(Vector3.zero, new List<KeyValuePair<Vector3, float>>()));
+		}
+
+		[Fact]
+		public void AWardInTwoCitiesIsInTheNearer()
+		{
+			List<KeyValuePair<Vector3, float>> cities = new List<KeyValuePair<Vector3, float>> { Circle(0f, 0f, 180f), Circle(300f, 0f, 180f) };
+			Assert.Equal(1, WardVillages.GroupOf(new Vector3(160f, 0f, 0f), cities));
+			Assert.Equal(0, WardVillages.GroupOf(new Vector3(140f, 0f, 0f), cities));
 		}
 
 		[Fact]
