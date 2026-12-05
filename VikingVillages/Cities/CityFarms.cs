@@ -4,10 +4,10 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Lays out the farm outside each of a city's gates - a stone path running straight out from the gate's road, its
-	/// farmhouse beside the path closest to the gate, its fields of onions, barley and flax, a lox pen, a windmill, a
-	/// ward, two carts and a signpost - each placed on the free ground nearest the gate and the path, in the city's
-	/// coordinates (see CityLayout)
+	/// Lays out the farm outside each of a city's first FarmCount gates - a stone path running straight out from the
+	/// gate's road, its farmhouse beside the path closest to the gate, its fields of onions, barley and flax, a lox pen,
+	/// a windmill, a ward, two carts and a signpost - each placed on the free ground nearest the gate and the path, in
+	/// the city's coordinates (see CityLayout)
 	/// </summary>
 	/// <remarks>
 	/// A field is sized by its plants, rows and columns of them at its crop's spacing, and fenced with room to walk
@@ -57,6 +57,11 @@ namespace VikingVillages
 		/// The animal the pen keeps
 		/// </summary>
 		internal const string PenAnimal = "Lox";
+
+		/// <summary>
+		/// How many of a city's gates have a farm outside
+		/// </summary>
+		internal const int FarmCount = 2;
 
 		/// <summary>
 		/// On a city's anchor, its farms' fields (see WriteFields)
@@ -197,7 +202,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lays out a farm outside each of a city's gates
+		/// Lays out a farm outside each of a city's first FarmCount gates, the best placed (see CityLayout.PickGates)
 		/// </summary>
 		/// <param name="walls">The city's walls</param>
 		/// <param name="start">How far out from the walls' line the farms start, past the moat</param>
@@ -205,12 +210,12 @@ namespace VikingVillages
 		/// half when there's none</param>
 		/// <param name="farmhouseDoor">Which way the farmhouse's doors face in its design</param>
 		/// <param name="spacing">The spacing of a crop's plants, in meters, by its key</param>
-		/// <returns>The farms, one for each gate</returns>
+		/// <returns>The farms, one for each of those gates</returns>
 		internal static List<Farm> Lay(CityWalls.Plan walls, float start, Vector2 farmhouse, Vector2 farmhouseDoor, System.Func<string, float> spacing)
 		{
 			List<Farm> farms = new List<Farm>();
 			List<CityLayout.Box> taken = new List<CityLayout.Box>();
-			for (int i = 0; i < walls.Gates.Length; i++)
+			for (int i = 0; i < Mathf.Min(walls.Gates.Length, FarmCount); i++)
 			{
 				int side = GateSide(walls, walls.Gates[i]);
 				Farm farm = LayOne(walls, side, walls.Gates[i], start, farmhouse, farmhouseDoor, spacing, taken);

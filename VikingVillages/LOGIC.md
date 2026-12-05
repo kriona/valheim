@@ -252,7 +252,8 @@ Large walled towns in the Plains, each home to 62 Vikings. [CITIES.md](CITIES.md
 ### How a City Is Built
 
 - Everything on its ground is cleared first - trees, stumps, logs, rocks, bushes, pickables and wild creatures. The ground inside the moat is leveled to the middle height of the ground there, left grass but for the stone roads and paths, and banks back to the world's own over 20 meters past the moat and 10 meters past the farms
-- It's laid out on a grid around a grassy plaza, as [CITIES.md](CITIES.md#the-city) describes: stone roads around the plaza and out from it, the buildings snapped to the plots along them with their doors turned to a road and a stone path to each door, a 4-meter stone ring road inside the walls, and walls of whole wall pieces with a tower at each corner and 2 gates, each with its drawbridge, on different sides
+- It's laid out on a grid around a grassy plaza, as [CITIES.md](CITIES.md#the-city) describes: stone roads around the plaza and out from it, the buildings snapped to the plots along them with their doors turned to a road and a stone path to each door, a 4-meter stone ring road inside the walls, and walls of whole wall pieces with a tower at each corner and 2 gates or 3, each with its drawbridge, on different sides
+- The gates go on the sides whose ground, out where the farms go, suits them best as the world made it: open ground first, then ground cutting into the mountains or rising or falling more than 12 meters from the city's, and ground running into the water last. A city with at least 3 sides not running into the water has a third gate half the time, on the next best side, with no farm or guards of its own for now
 - Outside the walls, a row of sharpened stakes pointing outward, set flush against the walls' outer face every 2 meters - stopping at the towers, which jut out past the walls, and 2 meters either side of each gate's drawbridge - and then, 3 meters out from the walls' face, the moat, a trench 4.5 meters wide dug 8 meters down with sheer sides, which fills with water where its floor ends up under the sea. A lowered drawbridge reaches over the moat to the ground past it
 - Every building, the plaza, the walls, the gates and the towers are built from the PlanBuild blueprints in `Blueprints\Cities\Plains`, embedded in the mod (see [the Blueprints README](Blueprints/README.md#how-a-city-is-built)). A blueprint marks its ground level with a layer of wood floors (2x2) at its lowest, which aren't built, ground to paint dirt with wood floors (1x1) in that layer, which aren't built either - over a road or a path to a door too - and a tree with a sign naming it - Birch, Oak, Beech, Pine, Fir or Timberwood - on a wood pole: the mod grows one of that tree's grown trees there instead, turned at random and scaled between its sizes. A building whose blueprint doesn't exist yet is left out, and the city is laid out without it
 - The pieces go up lowest first, about a hundred a frame, so a city stands within a few seconds, and the ground under every piece that touches it is painted dirt, so no grass grows through the floors
@@ -261,13 +262,13 @@ Large walled towns in the Plains, each home to 62 Vikings. [CITIES.md](CITIES.md
 
 - A city's gates open and its drawbridges lower at 6:00, and they close at night once none of its Vikings is still outside the walls (see [Gates](CITIES.md#gates)). They're only moved as that changes, so a gate you open or close in between stays as you left it until the next time
 - When a raid comes, the gates close once every Viking of the city is inside, by day too, and open again once it's over. The first PC Viking awake to notice it roars the night watch's raid alarm at any hour, waking the whole city - the Night shift sleeps by day - at most every 5 minutes
-- Opening or closing either Darkwood Gate or the drawbridge of either gate opens or closes every piece of both gates
+- Opening or closing a Darkwood Gate or the drawbridge of any gate opens or closes every piece of all the gates
 - At night, coming within 20 meters of a closed gate from outside has the Watch Viking nearest it call out to you, at most every 5 minutes. Waving within 30 meters has them call to the next guard to open the gates, and the gates stay open 20 seconds before closing again. Inside, talking to a Watch Viking posted at a gate while the gates are closed opens them the same way, whether they know you or not
 - No monster spawns inside a city's walls, by the world's spawns or a raid's
 
 ### The Watch
 
-- 12 of the Watch are on watch at any hour, 2 shifts at a time (see [Watch](CITIES.md#watch)): a lookout by each of the 4 towers, 2 at each gate, 2 walking the ring road under the walls and 2 walking around the plaza, the two of each round going opposite ways. Each shift's roles are given out at random each day and kept all shift. For now the lookouts stand on the ground inside the towers and gates rather than up on them
+- 12 of the Watch are on watch at any hour, 2 shifts at a time (see [Watch](CITIES.md#watch)): a lookout by each of the 4 towers, 2 at each of the first two gates, 2 walking the ring road under the walls and 2 walking around the plaza, the two of each round going opposite ways. Each shift's roles are given out at random each day and kept all shift. For now the lookouts stand on the ground inside the towers and gates rather than up on them
 - A Watch Viking walking to a post they're far from runs. A city keeps no village night watch - its Watch keep watch by their shifts
 
 ### Colors
@@ -276,7 +277,7 @@ Large walled towns in the Plains, each home to 62 Vikings. [CITIES.md](CITIES.md
 
 ### Farms
 
-- A farm lies outside each gate, with a stone path running straight out from the gate's road and dirt paths from it to each field, pen and building. Each has a farmhouse nearest the gate with its chests, 4 fields of onions (19x19, 19x20, 20x20 and 20x20 plants), a field of barley (18x19) and one of flax (5x10), all stone-fenced, planted and with their ground tilled, a lox pen, a windmill on a stone base, a Viking ward, 2 carts and a signpost
+- A farm lies outside each of the first two gates, with a stone path running straight out from the gate's road and dirt paths from it to each field, pen and building. Each has a farmhouse nearest the gate with its chests, 4 fields of onions (19x19, 19x20, 20x20 and 20x20 plants), a field of barley (18x19) and one of flax (5x10), all stone-fenced, planted and with their ground tilled, a lox pen, a windmill on a stone base, a Viking ward, 2 carts and a signpost
 
 ### The Portal Hub
 

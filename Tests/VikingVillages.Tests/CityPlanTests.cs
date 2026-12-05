@@ -257,6 +257,60 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a city by the water on two sides has its 2 gates and both farms on the dry sides, and that a
+		/// city with 3 gates still has 2 farms, on its first two gates
+		/// </summary>
+		/// <param name="seed">The city's seed</param>
+		[Theory]
+		[InlineData(1)]
+		[InlineData(7)]
+		[InlineData(42)]
+		public void GatesAndFarmsKeepFromTheWater(int seed)
+		{
+			int[] ratings = { CityGateSides.Water, CityGateSides.Open, CityGateSides.Rough, CityGateSides.Water };
+			CityPlan plan = CityPlan.Make(Designs(), seed, IsDoor, (string crop) => Spacing, ratings);
+			Assert.Equal(new List<int> { 1, 2 }, plan.Layout.Gates);
+			Assert.Equal(2, plan.Farms.Count);
+			Assert.Equal(1, plan.Farms[0].Side);
+			Assert.Equal(2, plan.Farms[1].Side);
+			for (int tries = 0; tries < 20; tries++)
+			{
+				CityPlan open = Make(seed + tries * 1000);
+				if (open.Layout.Gates.Count == CityLayout.MostGates)
+				{
+					Assert.Equal(CityFarms.FarmCount, open.Farms.Count);
+					Assert.Equal(open.Layout.Gates[0], open.Farms[0].Side);
+					Assert.Equal(open.Layout.Gates[1], open.Farms[1].Side);
+					Assert.Equal(CityLayout.MostGates, open.Walls.Gates.Length);
+					return;
+				}
+			}
+			Assert.Fail("no city came out with 3 gates");
+		}
+
+		/// <summary>
+		/// Checks that the bank past the moat starts at the city's height where the world lies higher, at the world's
+		/// height where it lies lower, and at the moat's floor where it lies lower still - never raised above the ground
+		/// it drops back down to - and that a farm's ground stays level whatever lies beyond
+		/// </summary>
+		/// <param name="ground">The world's height, from the city's</param>
+		/// <param name="start">Where the bank starts, from the city's height</param>
+		[Theory]
+		[InlineData(5f, 0f)]
+		[InlineData(-3f, -3f)]
+		[InlineData(-20f, -CityPlan.MoatDepth)]
+		public void BanksFromLowerGround(float ground, float start)
+		{
+			CityPlan plan = Make(7);
+			Assert.Equal(start, plan.GroundAt(CityGroundTests.Bank(plan, 0.01f), ground), 0.01f);
+			Assert.Equal(ground, plan.GroundAt(CityGroundTests.Bank(plan, CityPlan.Blend + 1f), ground), 0.01f);
+			foreach (CityFarms.Farm farm in plan.Farms)
+			{
+				Assert.Equal(0f, plan.GroundAt((farm.Box.Min + farm.Box.Max) / 2f, ground));
+			}
+		}
+
+		/// <summary>
 		/// The least distance each way from a point that the ground loads around it - the zones within two of the
 		/// point's own, in meters
 		/// </summary>
@@ -298,7 +352,11 @@ namespace VikingVillages.Tests
 			List<CityPlan.Item> stakes = plan.Items.FindAll((CityPlan.Item item) => item.Kind == CityPlan.ItemKind.Stake);
 			Assert.NotEmpty(stakes);
 			List<CityLayout.Box> stones = plan.LowStones();
-			float[] nearestToGate = { float.MaxValue, float.MaxValue };
+			float[] nearestToGate = new float[plan.Walls.Gates.Length];
+			for (int g = 0; g < nearestToGate.Length; g++)
+			{
+				nearestToGate[g] = float.MaxValue;
+			}
 			foreach (CityPlan.Item stake in stakes)
 			{
 				Vector2 spot = new Vector2(stake.Position.x, stake.Position.z);

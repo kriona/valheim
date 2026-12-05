@@ -78,7 +78,7 @@ namespace VikingVillages
 			{
 				roads.AddEdge(roads.Node(plazaJoins[side]), roads.Node(ringJoins[side]), false);
 			}
-			foreach (int side in new[] { plan.Layout.GateA, plan.Layout.GateB })
+			foreach (int side in plan.Layout.Gates)
 			{
 				Vector2 gate = CityLayout.Sides[side] * CityLayout.Reach(plan.Walls.Line, side);
 				int gateNode = roads.Node(gate);

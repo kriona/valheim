@@ -11,8 +11,8 @@ namespace VikingVillages
 	/// <remarks>
 	/// The walls run along a rectangle, their line, which goes around the city's buildings and roads with room inside
 	/// for the ring road and the walls' own depth. Each side is rounded up to the next size where it fills with whole wall
-	/// pieces between its towers and gate, leaving a little extra open ground inside. When the two gates' sides can't both
-	/// fill with whole pieces, the pieces on the other side are spread out to cover it, overlapping a little
+	/// pieces between its towers and gate, leaving a little extra open ground inside. When gates on opposite sides can't
+	/// both fill with whole pieces, the pieces on the second side are spread out to cover it, overlapping a little
 	/// </remarks>
 	internal static class CityWalls
 	{
@@ -77,7 +77,7 @@ namespace VikingVillages
 		{
 			public CityLayout.Box Line;
 			public List<Placed> Pieces = new List<Placed>();
-			public Vector2[] Gates = new Vector2[2];
+			public Vector2[] Gates = new Vector2[0];
 			public CityLayout.Box RingOuter;
 			public CityLayout.Box RingInner;
 			public List<CityLayout.Road> Roads = new List<CityLayout.Road>();
@@ -106,7 +106,7 @@ namespace VikingVillages
 			float[] gateHi = new float[4];
 			float[] gateYaw = new float[4];
 			bool[] hasGate = new bool[4];
-			foreach (int side in new[] { layout.GateA, layout.GateB })
+			foreach (int side in layout.Gates)
 			{
 				hasGate[side] = true;
 				gateYaw[side] = CityLayout.YawToFace(gate.Inside, -CityLayout.Sides[side]);
@@ -126,8 +126,11 @@ namespace VikingVillages
 			{
 				LaySide(plan, side, hasGate[side], gateLo[side], gateHi[side], gateYaw[side], wall, gate, tower);
 			}
-			plan.Gates[0] = CityLayout.Sides[layout.GateA] * CityLayout.Reach(plan.Line, layout.GateA);
-			plan.Gates[1] = CityLayout.Sides[layout.GateB] * CityLayout.Reach(plan.Line, layout.GateB);
+			plan.Gates = new Vector2[layout.Gates.Count];
+			for (int i = 0; i < layout.Gates.Count; i++)
+			{
+				plan.Gates[i] = CityLayout.Sides[layout.Gates[i]] * CityLayout.Reach(plan.Line, layout.Gates[i]);
+			}
 			foreach (CityLayout.Road road in layout.Roads)
 			{
 				if (road.Side < 0)

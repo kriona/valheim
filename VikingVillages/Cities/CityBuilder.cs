@@ -69,9 +69,9 @@ namespace VikingVillages
 		private static readonly Dictionary<ZDOID, List<int>> orders = new Dictionary<ZDOID, List<int>>();
 
 		/// <summary>
-		/// The cities' plans as worked out, by their seeds
+		/// The cities' plans as worked out, by their seeds and where their anchors stand
 		/// </summary>
-		private static readonly Dictionary<int, CityPlan> bySeed = new Dictionary<int, CityPlan>();
+		private static readonly Dictionary<(int, Vector3), CityPlan> byPlace = new Dictionary<(int, Vector3), CityPlan>();
 
 		/// <summary>
 		/// When each city's ground was leveled, by its anchor
@@ -101,7 +101,7 @@ namespace VikingVillages
 		{
 			plans.Clear();
 			orders.Clear();
-			bySeed.Clear();
+			byPlace.Clear();
 			leveledAt.Clear();
 			building = null;
 		}
@@ -174,6 +174,7 @@ namespace VikingVillages
 				zdo.Set(CityAnchor.BuiltCountKey, 0);
 				leveledAt[zdo.m_uid] = Time.time;
 				Plugin.Log.LogInfo("City: leveled the ground of the city at " + anchor.ToString("F0") + " to " + level.ToString("F1") + " and dug its moat, shaping the ground of " + zones + " zones");
+				Plugin.Log.LogInfo("City: " + DescribeGates(plan));
 				return(true);
 			}
 			if (stage == Stage.Ground)
@@ -211,7 +212,7 @@ namespace VikingVillages
 			{
 				return(plan);
 			}
-			plan = PlanOfSeed(zdo.GetInt(CityAnchor.SeedKey));
+			plan = PlanAt(zdo.GetInt(CityAnchor.SeedKey), zdo.GetPosition());
 			if (plan == null)
 			{
 				return(null);
@@ -222,14 +223,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets the plan of a city with a seed, working it out the first time - for the city's ground markers, which
+		/// Gets the plan of a city with a seed whose anchor stands at a spot, working it out the first time, with its
+		/// gates on the sides the world's ground suits best (see CityGateSides) - for the city's ground markers too, which
 		/// shape its ground without its anchor (see CityGround)
 		/// </summary>
 		/// <param name="seed">The city's seed</param>
+		/// <param name="anchor">Where its anchor stands</param>
 		/// <returns>The plan, or null when the city's designs are missing</returns>
-		internal static CityPlan PlanOfSeed(int seed)
+		internal static CityPlan PlanAt(int seed, Vector3 anchor)
 		{
-			if (bySeed.TryGetValue(seed, out CityPlan plan))
+			if (byPlace.TryGetValue((seed, anchor), out CityPlan plan))
 			{
 				return(plan);
 			}
@@ -238,9 +241,31 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			plan = CityPlan.Make(designs, seed, CityDesigns.IsDoor, CropSpacing);
-			bySeed[seed] = plan;
+			plan = CityPlan.Make(designs, seed, CityDesigns.IsDoor, CropSpacing, CityGateSides.Rate(anchor));
+			byPlace[(seed, anchor)] = plan;
 			return(plan);
+		}
+
+		/// <summary>
+		/// Says for the log which sides a city's gates are on, which have farms, and how each side was rated for a gate
+		/// </summary>
+		/// <param name="plan">The city's plan</param>
+		/// <returns>The words</returns>
+		internal static string DescribeGates(CityPlan plan)
+		{
+			List<string> gates = new List<string>();
+			for (int i = 0; i < plan.Layout.Gates.Count; i++)
+			{
+				int side = plan.Layout.Gates[i];
+				gates.Add(CityLayout.SideNames[side] + ((i < plan.Farms.Count) ? " with a farm" : ""));
+			}
+			List<string> ratings = new List<string>();
+			for (int side = 0; side < CityLayout.Sides.Length; side++)
+			{
+				int rating = ((plan.GateRatings != null) ? plan.GateRatings[side] : CityGateSides.Open);
+				ratings.Add(CityLayout.SideNames[side] + " " + CityGateSides.Names[rating]);
+			}
+			return(gates.Count + " gates, on the " + string.Join(", ", gates) + " - the sides rated " + string.Join(", ", ratings));
 		}
 
 		/// <summary>

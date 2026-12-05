@@ -123,6 +123,12 @@ namespace VikingVillages
 
 		public CityLayout.Plan Layout;
 		public CityWalls.Plan Walls;
+
+		/// <summary>
+		/// Each side's rating for a gate, by its index into CityLayout.Sides (see CityGateSides), or null when they were
+		/// all rated the same
+		/// </summary>
+		public int[] GateRatings;
 		public List<Item> Items = new List<Item>();
 		public List<Building> Buildings = new List<Building>();
 
@@ -150,7 +156,7 @@ namespace VikingVillages
 		public List<CityLayout.Box> Areas = new List<CityLayout.Box>();
 
 		/// <summary>
-		/// The farm outside each gate (see CityFarms), whose ground is leveled to the city's height too
+		/// The farm outside each of the first two gates (see CityFarms), whose ground is leveled to the city's height too
 		/// </summary>
 		public List<CityFarms.Farm> Farms = new List<CityFarms.Farm>();
 
@@ -184,21 +190,24 @@ namespace VikingVillages
 		public List<DirtSquare> DirtSquares = new List<DirtSquare>();
 
 		/// <summary>
-		/// Works a city out from its designs and seed
+		/// Works a city out from its designs and seed, and the world's ground around it
 		/// </summary>
 		/// <param name="designs">The city's designs, measured</param>
 		/// <param name="seed">The city's seed</param>
 		/// <param name="isDoor">Checks whether a design's piece is a door</param>
 		/// <param name="spacing">The spacing of a crop's plants, in meters, by its key</param>
+		/// <param name="gateRatings">Each side's rating for a gate by the world's ground past it (see CityGateSides), or
+		/// null to rate them all the same</param>
 		/// <returns>The plan</returns>
-		public static CityPlan Make(CityDesigns designs, int seed, System.Predicate<VillageBlueprints.Part> isDoor, System.Func<string, float> spacing)
+		public static CityPlan Make(CityDesigns designs, int seed, System.Predicate<VillageBlueprints.Part> isDoor, System.Func<string, float> spacing, int[] gateRatings = null)
 		{
 			System.Random random = new System.Random(seed);
 			System.Func<int, int> pick = (int count) => random.Next(count);
 			CityPlan plan = new CityPlan();
+			plan.GateRatings = gateRatings;
 			List<KeyValuePair<int, CityLayout.Building>> toLayOut = designs.ToLayOut();
 			List<CityLayout.Building> buildings = toLayOut.ConvertAll((KeyValuePair<int, CityLayout.Building> entry) => entry.Value);
-			plan.Layout = CityLayout.Lay(designs.Plaza.Half, buildings, pick);
+			plan.Layout = CityLayout.Lay(designs.Plaza.Half, buildings, pick, gateRatings);
 			plan.Walls = CityWalls.Lay(plan.Layout, designs.WallPiece, designs.GatePiece, designs.TowerPiece);
 			plan.StakesFrom = CityParts.WallFace;
 			plan.MoatFrom = plan.StakesFrom + StakeStrip;
@@ -734,6 +743,12 @@ namespace VikingVillages
 		/// farms, dug down MoatDepth in the moat, and banking back to the ground as it was over Blend past the moat and
 		/// FarmBlend past the farms
 		/// </summary>
+		/// <remarks>
+		/// The bank past the moat starts at the city's height, or where the world lies lower than that, like toward the
+		/// sea, at the world's height, down to no lower than the moat's floor - so the moat opens out onto lower ground
+		/// rather than being walled off by ground raised only to drop away again. Where the banks past the moat and past
+		/// a farm meet, the ground takes whichever stands nearer the city's height
+		/// </remarks>
 		/// <param name="point">The point, in the city's coordinates</param>
 		/// <param name="ground">How high the ground there stands as the world made it, from the city's height</param>
 		/// <returns>How high it's to be, from the city's height</returns>
@@ -747,13 +762,29 @@ namespace VikingVillages
 			{
 				return(-MoatDepth);
 			}
-			float t = Mathf.Clamp01(DistanceOutside(Walls.Line.Grow(MoatTo), point) / Blend);
+			float pastMoat = Smooth(DistanceOutside(Walls.Line.Grow(MoatTo), point) / Blend);
+			float height = Mathf.Lerp(Mathf.Clamp(ground, -MoatDepth, 0f), ground, pastMoat);
 			foreach (CityFarms.Farm farm in Farms)
 			{
-				t = Mathf.Min(t, Mathf.Clamp01(DistanceOutside(farm.Box.Grow(FarmMargin), point) / FarmBlend));
+				float pastFarm = Smooth(DistanceOutside(farm.Box.Grow(FarmMargin), point) / FarmBlend);
+				float banked = Mathf.Lerp(0f, ground, pastFarm);
+				if (Mathf.Abs(banked) < Mathf.Abs(height))
+				{
+					height = banked;
+				}
 			}
-			t = t * t * (3f - 2f * t);
-			return(Mathf.Lerp(0f, ground, t));
+			return(height);
+		}
+
+		/// <summary>
+		/// Eases how far across a bank a point lies, so the bank starts and ends flat
+		/// </summary>
+		/// <param name="t">How far across it the point lies, 0 at its foot and 1 at its top, clamped to that</param>
+		/// <returns>The eased fraction</returns>
+		private static float Smooth(float t)
+		{
+			t = Mathf.Clamp01(t);
+			return(t * t * (3f - 2f * t));
 		}
 
 		/// <summary>

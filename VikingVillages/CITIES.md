@@ -63,8 +63,8 @@ What the design takes for granted unless you say otherwise:
 - ✅Vikings on quests are still the city's, as in villages, and come home through the portal they left by
 - ✅A Viking who joins a city from the road, or one you spawn, only takes the place of a dead Viking it's waiting to replace, taking that profession - otherwise it moves on to another village
 - A bed you build in a city brings no new Viking, since the city's population is fixed - ✅this is correct for now and may change after testing
-- ✅Both gates open and close together, and the gate guards at each handle their own gate
-- ✅The two gates are on opposite walls or on walls that meet at a corner, picked at random as the city is laid out
+- ✅All the gates open and close together, and the gate guards at each of the first two handle their own gate - a third gate has no guards for now
+- ✅The gates go on the sides the ground suits best (see [Layout](#layout)), picked at random among sides that suit it as well
 - ✅A village's borders, for quests through its portals, are its rings, and any portal joined to another counts - yours, the city's hub or an Ashlands or Deep North village's portal home - but not one inside a Player House (see [Player House](#player-house))
 - ✅Staying downstairs holds for houses. The taverns' and barracks' upstairs, where their shared beds are, are open to whoever sleeps there
 - ✅In a fight, PC Vikings go upstairs after a monster that's up there, since leaving it there would leave the couple to it
@@ -103,12 +103,19 @@ What the design takes for granted unless you say otherwise:
 - A stone path leads from the road to each building's door
 - With a boat moored by the city, a stone path leads from the nearest gate's road down to the dock
 - The fields, pens and farmhouses are outside the gate
-- The city has 2 gates, each with a pair of Darkwood Gates and a Timber Drawbridge, which close at night, and a farm outside each
+- The city has 2 gates, or sometimes 3, each with a pair of Darkwood Gates and a Timber Drawbridge, which close at night, and a farm outside the first two
 - Every building, the walls and the gate are built from your PlanBuild blueprints, placed by the mod. Each blueprint comes with its size in meters
 - The city is laid out on north/east/south/west grid lines, built in this order:
   1. **The plaza**, with stone roads around it in a rectangle
-  2. **The 2 gates' sides** - picked across from each other (e.g., north and south) or next to each other (e.g., north and east) - never both on the same wall. The road from each gate to the plaza is wider (6 meters to start, to be tested in play), and the smaller roads between buildings (about 4 meters) run from the plaza toward the walls with no gate
-  3. **The buildings** - one tavern by the plaza, the other tavern by one gate and the barracks by the other, then the rest filling the space closest to the plaza first, so the city comes out as a rectangle or square. Each building takes the first free spot of these, in order:
+  2. **The gates' sides** - never two on the same wall. Each side is rated by the ground out past it, where its farm would go, as the world made it:
+     - Open: the best
+     - Rough: cutting into the mountains, or rising or falling more than 12 meters from the city's ground
+     - By the water: any of it under the water, the worst
+
+     The gates take the best sides, at random among sides rated the same, and the first two get the farms. A city with at least 3 sides not by the water has a third gate half the time, on the next best side.
+
+     The road from each gate to the plaza is wider (6 meters to start, to be tested in play), and the smaller roads between buildings (about 4 meters) run from the plaza toward the walls with no gate
+  3. **The buildings** - one tavern by the plaza, the other tavern by the first gate and the barracks by the second, then the rest filling the space closest to the plaza first, so the city comes out as a rectangle or square. Each building takes the first free spot of these, in order:
      1. The inside corner where a road meets the plaza's ring road, leaving a 2x2-meter space between the building's corner and the corner of the two roads
      2. The inside corner where a road meets a gate's road
      3. A corner of the ring road inside the walls, by a tower
@@ -123,12 +130,13 @@ What the design takes for granted unless you say otherwise:
 - A trench with the ground lowered 8 meters, which has water in it where its floor ends up below sea level
 - Narrower than the drawbridge's span, and narrow enough that archers on the walls can see down into it to shoot the monsters in it
 - No way out: sheer sides, so a monster that falls in is trapped for the archers, and a player who falls in builds or digs their way out
+- Where the ground outside lies lower than the city, like by the sea, the moat's outer side is only as high as that ground, and where it lies lower than the moat's floor, the moat opens straight out onto it
 - A strip of ground between the foot of the walls and the moat, set with sharp stakes pointing outward
 - An invisible barrier keeps out the Vikings, the Dvergr and the traveling Vikings' animals - they can't walk in or be pushed in. Players and monsters pass it
 
 ### The Farms
 
-- 2 farms, one just outside each gate, each with a stone path running straight out from its gate's road and dirt paths across the rest
+- 2 farms, one just outside each of the first two gates, each with a stone path running straight out from its gate's road and dirt paths across the rest
 - Each farm has:
   - Onions: fields of 19x19, 19x20, 20x20 and 20x20 plants - 1,541 plants, beating the 1,512 a farm needs (3,024 in all)
   - Barley: an 18x19 field - 342 plants, beating the 336 a farm needs (672 in all)
@@ -297,7 +305,7 @@ PC. Sleeps in the barracks. Each shift's roles are given out at random as it sta
 | Night | 18:00-6:00 | 6:00-9:30 | 9:30-17:30 | 17:30-18:00 |
 
 - 24 Watch, 6 to a shift, so 12 are on watch at any hour
-- Roles, for the 12 on watch: a lookout in each tower (4), 2 lookouts at each gate (4), 2 patrolling the walls and 2 patrolling the city's streets
+- Roles, for the 12 on watch: a lookout in each tower (4), 2 lookouts at each of the first two gates (4), 2 patrolling the walls and 2 patrolling the city's streets
 - They close the gates once the last Viking is in at night, and open them at 6:00
 - Those on watch during the tavern gathering don't go to it
 
@@ -598,7 +606,7 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 
 ## Gates
 
-"Open the gates" means lowering the Timber Drawbridge and opening the 2 Darkwood Gates; "close the gates" means closing the 2 Darkwood Gates and raising the drawbridge. The city has 2 gates, and both open and close together.
+"Open the gates" means lowering the Timber Drawbridge and opening the 2 Darkwood Gates; "close the gates" means closing the 2 Darkwood Gates and raising the drawbridge. The city has 2 gates, or sometimes 3, and they all open and close together.
 
 - Opening any piece of a gate - either Darkwood Gate or the drawbridge - opens all of them, and closing one closes all of them, whoever does it
 - No hotkey opens or closes the gates, by day or night: a player who wants them opened talks to a gate guard

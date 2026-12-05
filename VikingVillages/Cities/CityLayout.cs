@@ -5,15 +5,15 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// Lays a city out on north/east/south/west grid lines around its plaza - the plaza and the stone road around it,
-	/// the two gates' sides, a road from the plaza toward each wall, and the buildings snapped to plots along the roads,
+	/// the gates' sides, a road from the plaza toward each wall, and the buildings snapped to plots along the roads,
 	/// their doors facing a road - all in the city's own flat coordinates, x east and z north from the plaza's middle
 	/// </summary>
 	/// <remarks>
 	/// Each building takes the free plot nearest the plaza: first the inside corners where a road meets the plaza's
 	/// road, leaving Gap meters between the building's corner and the corner of the two roads, then along the roads,
 	/// closest to the plaza first, so the city comes out as a rectangle or square. One tavern takes a corner by the
-	/// plaza ahead of the rest, and the other tavern and the barracks take plots along the two gates' roads after them,
-	/// out toward the gates. The walls are laid around what this lays out (see CityWalls)
+	/// plaza ahead of the rest, and the other tavern and the barracks take plots along the first two gates' roads after
+	/// them, out toward the gates. The walls are laid around what this lays out (see CityWalls)
 	/// </remarks>
 	internal static class CityLayout
 	{
@@ -36,6 +36,15 @@ namespace VikingVillages
 		/// </summary>
 		private const float Step = 1f;
 		private const int MostSteps = 120;
+
+		/// <summary>
+		/// How many gates a city has, the most it can have, and how many sides not running into the water it needs for
+		/// the most - which it then has one time in ThirdGateOdds
+		/// </summary>
+		internal const int GateCount = 2;
+		internal const int MostGates = 3;
+		internal const int DrySidesForMost = 3;
+		internal const int ThirdGateOdds = 2;
 
 		/// <summary>
 		/// The four sides, by their index - north, east, south and west, as the directions out from the plaza
@@ -181,21 +190,37 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// A city laid out - its plaza and the road around it, which way the plaza is turned, the two gates' sides, the
-		/// roads from the plaza toward the walls (laid out as far as the buildings reach, and run on to the walls once
-		/// they're placed), its buildings, those there was no room for, and the ground its buildings and roads take
+		/// A city laid out - its plaza and the road around it, which way the plaza is turned, the gates' sides, best
+		/// first, the roads from the plaza toward the walls (laid out as far as the buildings reach, and run on to the
+		/// walls once they're placed), its buildings, those there was no room for, and the ground its buildings and roads
+		/// take
 		/// </summary>
 		public class Plan
 		{
 			public Box Plaza;
 			public Box PlazaRoad;
 			public float PlazaYaw;
-			public int GateA;
-			public int GateB;
+			public List<int> Gates = new List<int>();
 			public List<Road> Roads = new List<Road>();
 			public List<Placed> Buildings = new List<Placed>();
 			public List<Building> Unplaced = new List<Building>();
 			public Box Inside;
+
+			/// <summary>
+			/// Gets the first gate's side, which has the second tavern by it, and the second's, which has the barracks
+			/// </summary>
+			public int GateA => Gates[0];
+			public int GateB => Gates[1];
+
+			/// <summary>
+			/// Checks whether a side has a gate
+			/// </summary>
+			/// <param name="side">The side, an index into Sides</param>
+			/// <returns>True when it has</returns>
+			public bool IsGate(int side)
+			{
+				return(Gates.Contains(side));
+			}
 		}
 
 		/// <summary>
@@ -215,26 +240,48 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks the two gates' sides at random - never the same side, so they're across from each other or next to each
-		/// other, any of the six pairs as likely as the others
+		/// Picks the gates' sides - the best rated first (see CityGateSides), at random among sides rated the same, so with
+		/// every side rated the same any pair is as likely as the others, and either of the pair can be the first. A city
+		/// has GateCount gates, or MostGates one time in ThirdGateOdds when at least DrySidesForMost of its sides don't run
+		/// into the water
 		/// </summary>
 		/// <param name="pick">Picks a number from 0 up to but not including the one given</param>
-		/// <param name="a">One gate's side, an index into Sides</param>
-		/// <param name="b">The other's</param>
-		internal static void PickGates(System.Func<int, int> pick, out int a, out int b)
+		/// <param name="ratings">Each side's rating, by its index into Sides, or null to rate them all the same</param>
+		/// <returns>The gates' sides, as indexes into Sides, best first</returns>
+		internal static List<int> PickGates(System.Func<int, int> pick, int[] ratings)
 		{
-			int pair = pick(6);
-			int[] firsts = { 0, 0, 0, 1, 1, 2 };
-			int[] seconds = { 1, 2, 3, 2, 3, 3 };
-			a = firsts[pair];
-			b = seconds[pair];
-			// Either gate can be the one with the second tavern by it
-			if (pick(2) == 1)
+			List<int> shuffled = new List<int>();
+			for (int side = 0; side < Sides.Length; side++)
 			{
-				int swap = a;
-				a = b;
-				b = swap;
+				shuffled.Add(side);
 			}
+			Shuffle(shuffled, pick);
+			List<int> sides = new List<int>();
+			int dry = 0;
+			for (int rating = CityGateSides.Open; rating >= CityGateSides.Water; rating--)
+			{
+				foreach (int side in shuffled)
+				{
+					if (RatingOf(ratings, side) == rating)
+					{
+						sides.Add(side);
+						dry += ((rating != CityGateSides.Water) ? 1 : 0);
+					}
+				}
+			}
+			int count = ((dry >= DrySidesForMost && pick(ThirdGateOdds) == 0) ? MostGates : GateCount);
+			return(sides.GetRange(0, count));
+		}
+
+		/// <summary>
+		/// Gets a side's rating for a gate
+		/// </summary>
+		/// <param name="ratings">Each side's rating, or null when they're all rated the same</param>
+		/// <param name="side">The side, an index into Sides</param>
+		/// <returns>The rating, open when there are none</returns>
+		private static int RatingOf(int[] ratings, int side)
+		{
+			return((ratings != null) ? Mathf.Clamp(ratings[side], CityGateSides.Water, CityGateSides.Open) : CityGateSides.Open);
 		}
 
 		/// <summary>
@@ -243,14 +290,16 @@ namespace VikingVillages
 		/// <param name="plazaHalf">Half the plaza's footprint across and deep, before it's turned</param>
 		/// <param name="buildings">The buildings to lay out</param>
 		/// <param name="pick">Picks a number from 0 up to but not including the one given</param>
+		/// <param name="ratings">Each side's rating for a gate (see CityGateSides), or null to rate them all the
+		/// same</param>
 		/// <returns>The layout</returns>
-		public static Plan Lay(Vector2 plazaHalf, List<Building> buildings, System.Func<int, int> pick)
+		public static Plan Lay(Vector2 plazaHalf, List<Building> buildings, System.Func<int, int> pick, int[] ratings = null)
 		{
 			Plan plan = new Plan();
 			plan.PlazaYaw = pick(4) * 90f;
 			plan.Plaza = Box.Around(Vector2.zero, Turned(plazaHalf, plan.PlazaYaw));
 			plan.PlazaRoad = plan.Plaza.Grow(PlazaRoadWidth);
-			PickGates(pick, out plan.GateA, out plan.GateB);
+			plan.Gates = PickGates(pick, ratings);
 			List<Frontage> frontages = Frontages(plan);
 			List<Box> taken = new List<Box>();
 			taken.Add(plan.PlazaRoad);
@@ -369,7 +418,7 @@ namespace VikingVillages
 		/// <returns>The width, in meters</returns>
 		internal static float RoadWidth(Plan plan, int side)
 		{
-			return((side == plan.GateA || side == plan.GateB) ? GateRoadWidth : SideRoadWidth);
+			return(plan.IsGate(side) ? GateRoadWidth : SideRoadWidth);
 		}
 
 		/// <summary>
@@ -417,7 +466,7 @@ namespace VikingVillages
 				Vector2 across = new Vector2(Mathf.Abs(direction.y), Mathf.Abs(direction.x)) * (width / 2f);
 				Vector2 start = direction * Reach(plan.PlazaRoad, side);
 				Vector2 end = direction * (Reach(reach, side) + extra);
-				roads.Add(new Road { Box = Box.Of(start - across, end + across), Width = width, Side = side, Gate = (side == plan.GateA || side == plan.GateB) });
+				roads.Add(new Road { Box = Box.Of(start - across, end + across), Width = width, Side = side, Gate = plan.IsGate(side) });
 			}
 			return(roads);
 		}
@@ -435,7 +484,7 @@ namespace VikingVillages
 			{
 				float half = RoadWidth(plan, side) / 2f;
 				Vector2 direction = Sides[side];
-				bool gate = (side == plan.GateA || side == plan.GateB);
+				bool gate = plan.IsGate(side);
 				foreach (int turn in new[] { 1, 3 })
 				{
 					Vector2 across = Sides[(side + turn) % 4];

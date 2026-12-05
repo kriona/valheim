@@ -77,20 +77,21 @@ namespace VikingVillages.Tests
 			Vector2 moat = new Vector2(plan.Walls.Line.Max.x + (plan.MoatFrom + plan.MoatTo) / 2f, 0f);
 			Assert.Equal(level - CityPlan.MoatDepth, CityGround.HeightAt(plan, moat, ground, level));
 			Assert.Equal(ground, CityGround.HeightAt(plan, plan.Site.Max + Vector2.one, ground, level));
-			Vector2 bank = Bank(plan);
+			Vector2 bank = Bank(plan, CityPlan.Blend / 2f);
 			float banked = CityGround.HeightAt(plan, bank, ground, level);
 			Assert.True(banked > level && banked < ground, "the bank at " + bank + " stands at " + banked);
 		}
 
 		/// <summary>
-		/// Finds a point on the city's bank, halfway out past its moat, away from its farms - in the middle of the first
-		/// side of its walls with no farm there
+		/// Finds a point on the city's bank, a distance out past its moat, away from its farms - in the middle of the
+		/// first side of its walls with no farm there
 		/// </summary>
 		/// <param name="plan">The city's plan</param>
+		/// <param name="past">How far past the moat's outer edge, in meters</param>
 		/// <returns>The point, in the city's coordinates</returns>
-		private static Vector2 Bank(CityPlan plan)
+		internal static Vector2 Bank(CityPlan plan, float past)
 		{
-			float reach = plan.MoatTo + CityPlan.Blend / 2f;
+			float reach = plan.MoatTo + past;
 			CityLayout.Box line = plan.Walls.Line;
 			Vector2 middle = (line.Min + line.Max) / 2f;
 			Vector2[] points =

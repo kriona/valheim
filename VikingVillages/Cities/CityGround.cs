@@ -271,7 +271,7 @@ namespace VikingVillages
 					continue;
 				}
 				shaped.Add(anchor);
-				CityPlan plan = CityBuilder.PlanOfSeed(zdo.GetInt(CityAnchor.SeedKey));
+				CityPlan plan = CityBuilder.PlanAt(zdo.GetInt(CityAnchor.SeedKey), anchor);
 				if (plan != null)
 				{
 					ShapeCity(map, plan, anchor, zdo.GetFloat(CityAnchor.LevelKey, anchor.y));

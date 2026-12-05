@@ -83,20 +83,80 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that the gates are never on the same side, and that every pair of sides comes up
+		/// Checks that with every side rated the same, the gates are never on the same side, every pair of sides comes
+		/// up first, and a city has 2 gates or 3
 		/// </summary>
 		[Fact]
-		public void GatesOnTwoSides()
+		public void GatesOnDifferentSides()
 		{
 			HashSet<int> pairs = new HashSet<int>();
+			HashSet<int> counts = new HashSet<int>();
 			System.Func<int, int> pick = Seeded(3);
 			for (int i = 0; i < 200; i++)
 			{
-				CityLayout.PickGates(pick, out int a, out int b);
-				Assert.NotEqual(a, b);
-				pairs.Add(Mathf.Min(a, b) * 4 + Mathf.Max(a, b));
+				List<int> gates = CityLayout.PickGates(pick, null);
+				Assert.Equal(gates.Count, new HashSet<int>(gates).Count);
+				counts.Add(gates.Count);
+				pairs.Add(Mathf.Min(gates[0], gates[1]) * 4 + Mathf.Max(gates[0], gates[1]));
 			}
 			Assert.Equal(6, pairs.Count);
+			Assert.Equal(new HashSet<int> { CityLayout.GateCount, CityLayout.MostGates }, counts);
+		}
+
+		/// <summary>
+		/// Checks that the gates take the best rated sides - open ones before rough ones before those by the water - and
+		/// that the first two, which get the farms, are always the best
+		/// </summary>
+		/// <param name="north">The north side's rating</param>
+		/// <param name="east">The east side's</param>
+		/// <param name="south">The south side's</param>
+		/// <param name="west">The west side's</param>
+		[Theory]
+		[InlineData(CityGateSides.Open, CityGateSides.Water, CityGateSides.Rough, CityGateSides.Water)]
+		[InlineData(CityGateSides.Water, CityGateSides.Rough, CityGateSides.Open, CityGateSides.Open)]
+		[InlineData(CityGateSides.Rough, CityGateSides.Rough, CityGateSides.Water, CityGateSides.Open)]
+		public void GatesTakeTheBestSides(int north, int east, int south, int west)
+		{
+			int[] ratings = { north, east, south, west };
+			System.Func<int, int> pick = Seeded(11);
+			for (int i = 0; i < 100; i++)
+			{
+				List<int> gates = CityLayout.PickGates(pick, ratings);
+				for (int g = 1; g < gates.Count; g++)
+				{
+					Assert.True(ratings[gates[g - 1]] >= ratings[gates[g]], "a gate on a worse side comes first");
+				}
+				// No side left without a gate is better than one with
+				int worstGate = ratings[gates[gates.Count - 1]];
+				for (int side = 0; side < 4; side++)
+				{
+					if (!gates.Contains(side))
+					{
+						Assert.True(ratings[side] <= worstGate, CityLayout.SideNames[side] + " is better than a side with a gate");
+					}
+				}
+			}
+		}
+
+		/// <summary>
+		/// Checks that a city by the water on two sides always has 2 gates, and one with 3 dry sides sometimes has 3,
+		/// never one by the water
+		/// </summary>
+		[Fact]
+		public void ThirdGateOnlyWithThreeDrySides()
+		{
+			System.Func<int, int> pick = Seeded(5);
+			int[] twoWet = { CityGateSides.Open, CityGateSides.Water, CityGateSides.Rough, CityGateSides.Water };
+			int[] oneWet = { CityGateSides.Open, CityGateSides.Rough, CityGateSides.Water, CityGateSides.Rough };
+			bool sawThree = false;
+			for (int i = 0; i < 100; i++)
+			{
+				Assert.Equal(CityLayout.GateCount, CityLayout.PickGates(pick, twoWet).Count);
+				List<int> gates = CityLayout.PickGates(pick, oneWet);
+				Assert.DoesNotContain(2, gates);
+				sawThree |= (gates.Count == CityLayout.MostGates);
+			}
+			Assert.True(sawThree);
 		}
 
 		/// <summary>
@@ -216,10 +276,13 @@ namespace VikingVillages.Tests
 			Assert.False(walls.Overlapped);
 			Assert.True(walls.RingInner.Contains(layout.Inside));
 			Assert.Equal(4, walls.Pieces.FindAll((CityWalls.Placed placed) => placed.Kind == CityWalls.Kind.Tower).Count);
-			Assert.Equal(2, walls.Pieces.FindAll((CityWalls.Placed placed) => placed.Kind == CityWalls.Kind.Gate).Count);
+			Assert.Equal(layout.Gates.Count, walls.Pieces.FindAll((CityWalls.Placed placed) => placed.Kind == CityWalls.Kind.Gate).Count);
+			Assert.Equal(layout.Gates.Count, walls.Gates.Length);
 			// Each gate's opening on the middle of its road
-			Assert.Equal(0f, Vector2.Dot(walls.Gates[0], CityWalls.AxisOf(layout.GateA)), 3);
-			Assert.Equal(0f, Vector2.Dot(walls.Gates[1], CityWalls.AxisOf(layout.GateB)), 3);
+			for (int i = 0; i < layout.Gates.Count; i++)
+			{
+				Assert.Equal(0f, Vector2.Dot(walls.Gates[i], CityWalls.AxisOf(layout.Gates[i])), 3);
+			}
 			// The gate's opening lands where its design's opening is
 			foreach (CityWalls.Placed placed in walls.Pieces.FindAll((CityWalls.Placed placed) => placed.Kind == CityWalls.Kind.Gate))
 			{
