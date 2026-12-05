@@ -15,6 +15,78 @@ namespace VikingVillages
 		private const float WallCastReach = 50f;
 
 		/// <summary>
+		/// How far out past a house's reach toward the city's middle one guarding it from fliers stands, in meters
+		/// </summary>
+		private const float HouseGuardGap = 2f;
+
+		/// <summary>
+		/// Picks what a city's NPC viking does through a raid on its city - running inside the walls from the farms,
+		/// hiding in the nearest house against fliers or once an enemy is inside the walls, and otherwise carrying on
+		/// with its work
+		/// </summary>
+		/// <returns>The job, or null to carry on with its work</returns>
+		private Job CityNPCRaidJob()
+		{
+			CityPlan plan = CityBuilder.PlanOf(village.Zdo);
+			if (plan == null)
+			{
+				return(ShelterRaidJob());
+			}
+			Vector3 anchor = village.Zdo.GetPosition();
+			float level = village.Zdo.GetFloat(CityAnchor.LevelKey, anchor.y);
+			Vector2 here = new Vector2(transform.position.x - anchor.x, transform.position.z - anchor.z);
+			if (!plan.Walls.Line.Contains(here))
+			{
+				int gate = CityRaid.NearestGate(plan.Walls.Gates, here);
+				if (gate >= 0)
+				{
+					Vector2 inside = CityRaid.GatePoint(plan.Walls.Line, plan.Walls.Gates[gate], CityRaid.Shift(nview.GetZDO().m_uid.GetHashCode(), CityRaid.GateSpread));
+					return(new CityRaidJob(this, new Vector3(anchor.x + inside.x, level, anchor.z + inside.y), false, "running inside the walls"));
+				}
+			}
+			if (!VillageRaids.WithFliers(village) && !EnemyInsideWalls(plan, anchor))
+			{
+				return(null);
+			}
+			if (village.Houses.Count == 0)
+			{
+				return(ShelterRaidJob());
+			}
+			VillagePaths.House nearest = village.Houses[0];
+			foreach (VillagePaths.House house in village.Houses)
+			{
+				if (Utils.DistanceXZ(house.Center, transform.position) < Utils.DistanceXZ(nearest.Center, transform.position))
+				{
+					nearest = house;
+				}
+			}
+			return(new CityRaidJob(this, FloorSpot(nearest), false, "hiding in a house"));
+		}
+
+		/// <summary>
+		/// Checks whether an enemy of the viking is inside its city's walls
+		/// </summary>
+		/// <param name="plan">The city's plan</param>
+		/// <param name="anchor">Where the city's anchor stands</param>
+		/// <returns>True when one is</returns>
+		private bool EnemyInsideWalls(CityPlan plan, Vector3 anchor)
+		{
+			foreach (Character other in Character.GetAllCharacters())
+			{
+				if (other == null || other.IsDead() || !BaseAI.IsEnemy(humanoid, other))
+				{
+					continue;
+				}
+				Vector3 at = other.transform.position;
+				if (plan.Walls.Line.Contains(new Vector2(at.x - anchor.x, at.z - anchor.z)))
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
 		/// Finds a city viking's place through a raid on its city - for an NPC Elsa, up on the walls to cast at it
 		/// </summary>
 		/// <returns>The job, or null outside a city, when its plan or the raid can't be found, or for an NPC Elsa with no
@@ -42,15 +114,25 @@ namespace VikingVillages
 				if (sallyGate >= 0)
 				{
 					Vector2 outside = CityRaid.SallyPoint(plan.Walls.Line, plan.Walls.Gates[sallyGate], plan.MoatTo);
-					return(new CityRaidJob(this, new Vector3(anchor.x + outside.x, level, anchor.z + outside.y), false));
+					return(new CityRaidJob(this, new Vector3(anchor.x + outside.x, level, anchor.z + outside.y), false, "going out to fight"));
 				}
+			}
+			// Against fliers, the Adventurers and an NPC Elsa stay inside to guard the houses the NPC vikings hide in
+			if ((caster || CityProfessions.Of(nview.GetZDO()) == CityProfessions.Profession.Adventurer) && village.Houses.Count > 0 && VillageRaids.WithFliers(village))
+			{
+				VillagePaths.House house = village.Houses[(int)((uint)hash % (uint)village.Houses.Count)];
+				Vector3 toMiddle = village.Middle - house.Center;
+				toMiddle.y = 0f;
+				Vector3 guard = house.Center + ((toMiddle.sqrMagnitude > 0.01f) ? toMiddle.normalized : Vector3.forward) * (house.HalfSize + HouseGuardGap);
+				guard.y = level;
+				return(new CityRaidJob(this, guard, false, "guarding a house from fliers"));
 			}
 			if (caster || !CityHoldsGate())
 			{
 				Vector2 point = CityRaid.WallPoint(plan.Walls.Line, toward, CityRaid.Shift(hash, CityRaid.WallSpread));
 				if (CityWallTops.Find(new Vector3(anchor.x + point.x, level, anchor.z + point.y), level, ai.m_pathAgentType, out Vector3 top))
 				{
-					return(new CityRaidJob(this, top, true));
+					return(new CityRaidJob(this, top, true, "on the walls"));
 				}
 				TestLog.Count("City", (caster ? "Raid caster kept sheltering" : "Raid archer kept at the gate") + ", no way up found");
 			}
@@ -65,7 +147,7 @@ namespace VikingVillages
 				return(null);
 			}
 			Vector2 spot = CityRaid.GatePoint(plan.Walls.Line, plan.Walls.Gates[gate], CityRaid.Shift(hash, CityRaid.GateSpread));
-			return(new CityRaidJob(this, new Vector3(anchor.x + spot.x, level, anchor.z + spot.y), false));
+			return(new CityRaidJob(this, new Vector3(anchor.x + spot.x, level, anchor.z + spot.y), false, "holding the gate"));
 		}
 
 		/// <summary>
@@ -164,6 +246,7 @@ namespace VikingVillages
 		{
 			private readonly Vector3 post;
 			private readonly bool onWalls;
+			private readonly string place;
 			private float until;
 			private float nextLook;
 
@@ -173,10 +256,12 @@ namespace VikingVillages
 			/// <param name="owner">The viking's life</param>
 			/// <param name="post">Where it stands</param>
 			/// <param name="onWalls">Whether that's up on the walls</param>
-			public CityRaidJob(VillageLife owner, Vector3 post, bool onWalls) : base(owner)
+			/// <param name="place">What its place is, for the debug hover text</param>
+			public CityRaidJob(VillageLife owner, Vector3 post, bool onWalls, string place) : base(owner)
 			{
 				this.post = post;
 				this.onWalls = onWalls;
+				this.place = place;
 			}
 
 			/// <summary>
@@ -193,7 +278,7 @@ namespace VikingVillages
 			/// <returns>The description</returns>
 			public override string Describe()
 			{
-				return("Raid, " + (onWalls ? "on the walls" : "holding the gate") + " at " + post.ToString("F0") + ", " + Utils.DistanceXZ(life.transform.position, post).ToString("F1") + "m off, " + Mathf.Max(0f, until - Time.time).ToString("F0") + "s left");
+				return("Raid, " + place + " at " + post.ToString("F0") + ", " + Utils.DistanceXZ(life.transform.position, post).ToString("F1") + "m off, " + Mathf.Max(0f, until - Time.time).ToString("F0") + "s left");
 			}
 
 			/// <summary>

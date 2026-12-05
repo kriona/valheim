@@ -339,6 +339,7 @@ In a city, the PC Vikings take their places at the walls rather than around the 
 - **Holding the gate:** the Watch whose role today is at a gate, the first 3 of the city's Adventurers, and anyone with no bow and arrows stand 5 meters inside the gate nearest the raid, spread 8 meters along it
 - **Up on the walls:** every other archer goes up the gates' stairs onto the walkway of the side facing the raid, spread over 30 meters around the point across from its middle and keeping 8 meters from the towers, and shoots down at it - with no way to an enemy outside, they pick their bow (see [Weapons](LOGIC.md#weapons)). An archer with no way up found holds the gate instead
 - **Running out of arrows:** an archer up on the walls who runs out comes down for more, filling their quiver from the nearest chest with arrows for their bow, the barracks' included - the best there, then practice arrows ([Fill Their Quiver](#fill-their-quiver)) - or else crafting a batch ([Craft Arrows](#craft-arrows)). With none to take or craft, they hold the gate. Once every archer of the city has run out with none to be had, the gates open, the drawbridges come down, and everyone who fights heads out of the gate nearest the raid to 8 meters past the moat, fighting whatever they meet
+- **Against fliers:** with a raid that sends fliers, the Adventurers stay inside, each guarding a house of the city - their own pick, 2 meters out from it toward the city's middle - and shooting the fliers, and so does an NPC Elsa, casting Icebolt at them. The rest take their places as usual
 - **Elsa:** an NPC Viking named Elsa goes up on the walls too, rather than [sheltering](#shelter-from-a-raid), and casts Icebolt down at the nearest enemy within 50 meters past the city's edge whenever her spell is ready and the bolt would hit (see [Names](LOGIC.md#names) in LOGIC.md). With no way up found, she shelters
 
 ## Night and Dusk
@@ -932,6 +933,8 @@ They never come to help in a fight, join one or stand ready by a corpse about to
 ### Shelter From a Raid
 
 A raid wakes an NPC Viking asleep in bed or resting, the way the night watch's alarm does. Noticing it, by day or night, they cry out that they're going inside, once each, and until the raid is over they only take done food off a cooking station, eat while wounded, or stand inside their house, clear of its doors - and stay up inside for 20 seconds after it's over and no enemy is within 10 meters of the village.
+
+In a city (see [Raids](CITIES.md#raids) in CITIES.md), an NPC Viking stays alert but carries on with their work inside the walls instead. Every city Viking's work keeps them inside the walls through a raid, so one out on the farms runs in, to 5 meters inside the nearest gate. They hide on the floor of the nearest house, whoever's it is, only against a raid that sends fliers, like deathsquitos or gjalls, or once an enemy is inside the walls - picking again every 20-40 seconds, so they go back to their work once neither holds.
 
 ## Travelers
 

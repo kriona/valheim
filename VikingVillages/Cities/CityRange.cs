@@ -81,7 +81,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a city viking's jobs may take it to a spot in the world
+		/// Checks whether a city viking's jobs may take it to a spot in the world - only inside the walls through a raid on
+		/// its city, whatever its profession
 		/// </summary>
 		/// <param name="village">Its city</param>
 		/// <param name="profession">Its profession</param>
@@ -90,7 +91,16 @@ namespace VikingVillages
 		public static bool Allows(Village village, CityProfessions.Profession profession, Vector3 point)
 		{
 			Range range = Of(profession);
-			if (range == Range.Anywhere || village == null || !village.IsCity())
+			if (village == null || !village.IsCity())
+			{
+				return(true);
+			}
+			// Through a raid, every viking's work keeps it inside the walls
+			if (VillageRaids.On(village))
+			{
+				range = Range.City;
+			}
+			if (range == Range.Anywhere)
 			{
 				return(true);
 			}

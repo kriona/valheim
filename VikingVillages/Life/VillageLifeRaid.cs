@@ -151,16 +151,22 @@ namespace VikingVillages
 		/// Picks what the viking does through a raid on its village - keeping watch at night when it's the watch, taking
 		/// done food off a cooking station, eating, or resting by the fire by day, while it's wounded, or else keeping
 		/// guard. Resting by the fire ends at dusk (see GatherJob), so after dark a wounded viking keeps guard. An NPC
-		/// viking shelters instead (see ShelterRaidJob)
+		/// viking shelters instead (see ShelterRaidJob), or in a city carries on with its work until it has to hide (see
+		/// CityNPCRaidJob)
 		/// </summary>
-		/// <returns>The job</returns>
+		/// <returns>The job, or null for a city's NPC viking that carries on with its work</returns>
 		private Job RaidJob()
 		{
 			if (Peaceful())
 			{
-				// An Elsa in a city goes up on the walls to cast Icebolt at the raid rather than sheltering
+				// An Elsa in a city goes up on the walls to cast Icebolt at the raid rather than sheltering, and the city's
+				// other NPC vikings carry on inside the walls until they have to hide
 				Job wall = (body.CastsIce() ? CityRaidPost() : null);
-				return(wall ?? ShelterRaidJob());
+				if (wall != null)
+				{
+					return(wall);
+				}
+				return((village != null && village.IsCity()) ? CityNPCRaidJob() : ShelterRaidJob());
 			}
 			if (IsNight() && IsWatch())
 			{

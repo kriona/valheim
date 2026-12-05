@@ -110,6 +110,29 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the raid on a village sends fliers, like deathsquitos or gjalls - any creature it spawns flies
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>True when a raid that does is on at the village</returns>
+		public static bool WithFliers(Village village)
+		{
+			RandomEvent raid = Current();
+			if (raid == null || !On(village))
+			{
+				return(false);
+			}
+			foreach (SpawnSystem.SpawnData spawn in raid.m_spawn)
+			{
+				Character creature = ((spawn.m_prefab != null) ? spawn.m_prefab.GetComponent<Character>() : null);
+				if (creature != null && creature.m_flying)
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
 		/// Finds the raid the world is running
 		/// </summary>
 		/// <returns>The raid, or null when there's none</returns>

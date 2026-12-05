@@ -36,13 +36,16 @@ namespace VikingVillages
 				// The watch is picked before anyone heads off, so the one picked goes straight to keeping watch
 				VillageWatch.EnsureWatch(village);
 			}
-			// Through a raid it only keeps watch, eats or rests by the fire while wounded, or keeps guard
-			if (RaidReady())
+			// Through a raid it only keeps watch, eats or rests by the fire while wounded, or keeps guard - but a city's NPC
+			// viking carries on with its work inside the walls
+			bool raidReady = RaidReady();
+			Job raidJob = (raidReady ? RaidJob() : null);
+			if (raidJob != null)
 			{
-				return(RaidJob());
+				return(raidJob);
 			}
 			// An NPC viking woken by danger stays up inside until it has passed, rather than going back to bed
-			if (Peaceful() && StaysUp())
+			if (Peaceful() && !raidReady && StaysUp())
 			{
 				return(StayUpJob());
 			}
