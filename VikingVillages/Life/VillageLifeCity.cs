@@ -1,9 +1,13 @@
+using Kriona.Vikings;
+using UnityEngine;
+
 namespace VikingVillages
 {
 	/// <summary>
 	/// A city viking's day, kept to its profession's schedule (see CitySchedule) - going to bed and getting up when the
 	/// schedule says rather than at nightfall and dawn, and gathering at the plaza's fire for the evening at the tavern
-	/// until the city has taverns. The rest of its day it does what a village's viking does, for now
+	/// until the city has taverns, and kissing its spouse when they're together as it goes to bed and as it leaves for
+	/// work. The rest of its day it does what a village's viking does, for now
 	/// </summary>
 	internal partial class VillageLife
 	{
@@ -29,10 +33,57 @@ namespace VikingVillages
 				{
 					CityProfessions.Profession profession = CityProfessions.Of(nview.GetZDO());
 					Plugin.Log.LogInfo("City: " + LogName() + ", " + CityProfessions.Name(profession) + ", goes from " + lastCityActivity.Value + " to " + activity + " at " + (EnvMan.instance.GetDayFraction() * 24f).ToString("F2"));
+					// Going to bed, and leaving for work, a married couple kiss when they're together
+					if (activity == CitySchedule.Activity.Sleep || (lastCityActivity.Value == CitySchedule.Activity.WakeUp && activity == CitySchedule.Activity.Work))
+					{
+						KissSpouse();
+					}
 				}
 				lastCityActivity = activity;
 			}
 			return(activity);
+		}
+
+		/// <summary>
+		/// How near its spouse a city viking has to be to kiss them, in meters, and the emote it kisses with
+		/// </summary>
+		private const float KissReach = 3f;
+		private const string KissEmote = "blowkiss";
+
+		/// <summary>
+		/// Kisses the viking's spouse when they're near - both turning to each other, the spouse too when this client
+		/// runs it
+		/// </summary>
+		private void KissSpouse()
+		{
+			ZDOID id = nview.GetZDO().GetZDOID(CityMarriage.SpouseKey);
+			GameObject found = ((id != ZDOID.None && ZNetScene.instance != null) ? ZNetScene.instance.FindInstance(id) : null);
+			VillageLife spouse = ((found != null) ? found.GetComponent<VillageLife>() : null);
+			if (spouse == null || spouse.humanoid == null || spouse.humanoid.IsDead() || Vector3.Distance(transform.position, spouse.transform.position) > KissReach)
+			{
+				return;
+			}
+			Kiss(spouse.transform.position);
+			if (spouse.nview != null && spouse.nview.IsOwner())
+			{
+				spouse.Kiss(transform.position);
+			}
+			Plugin.Log.LogInfo("City: " + LogName() + " kissed " + spouse.LogName());
+		}
+
+		/// <summary>
+		/// Turns to a spot and blows a kiss
+		/// </summary>
+		/// <param name="toward">Where its spouse stands</param>
+		private void Kiss(Vector3 toward)
+		{
+			Vector3 look = toward - transform.position;
+			look.y = 0f;
+			if (look.sqrMagnitude > 0.01f)
+			{
+				humanoid.SetLookDir(look.normalized);
+			}
+			VikingPoses.Emote(humanoid, KissEmote);
 		}
 
 		/// <summary>
