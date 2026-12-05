@@ -113,6 +113,11 @@ namespace VikingVillages
 			{
 				return;
 			}
+			// A wave from outside a city's closed gate at night has the guards let the player in
+			if (emote == "wave" && CityGates.Waved(player))
+			{
+				return;
+			}
 			EmoteContext context = new EmoteContext();
 			context.Fell = EmoteRules.Within(fellAt, Time.time, FellWindow);
 			context.Died = EmoteRules.Within(diedAt, Time.time, DiedWindow);

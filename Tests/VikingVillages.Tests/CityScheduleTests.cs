@@ -324,6 +324,21 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the gates stand open by day but not in a raid, and at night only for someone outside or a player let
+		/// through
+		/// </summary>
+		[Fact]
+		public void OpensGates()
+		{
+			Assert.True(CityGates.ShouldBeOpen(true, false, false, false));
+			Assert.False(CityGates.ShouldBeOpen(true, true, false, false));
+			Assert.True(CityGates.ShouldBeOpen(true, true, true, false));
+			Assert.False(CityGates.ShouldBeOpen(false, false, false, false));
+			Assert.True(CityGates.ShouldBeOpen(false, false, true, false));
+			Assert.True(CityGates.ShouldBeOpen(false, false, false, true));
+		}
+
+		/// <summary>
 		/// Checks that the watch's posts are inside the walls and its rounds go around the ring road and the plaza
 		/// </summary>
 		[Fact]

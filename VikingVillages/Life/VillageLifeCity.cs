@@ -115,5 +115,21 @@ namespace VikingVillages
 			CitySchedule.Activity? city = CityActivity();
 			return(city.HasValue ? (city.Value == CitySchedule.Activity.Sleep) : Bedtime());
 		}
+
+		/// <summary>
+		/// Has a city's Watch viking on watch at a gate open the gates for a player who talks to it at night while they're
+		/// closed (see CityGates)
+		/// </summary>
+		/// <param name="player">The player's name</param>
+		/// <returns>What it says, or null when it doesn't open them</returns>
+		private string CityGateAnswer(string player)
+		{
+			if (village == null || !village.IsCity() || CityActivity() != CitySchedule.Activity.Work || !CityWatch.RoleOf(village, nview.GetZDO(), out CityWatch.Role role) || role.Kind != CityWatch.Kind.Gate || !CityGates.ClosedNear(village, transform.position))
+			{
+				return(null);
+			}
+			CityGates.Open(village);
+			return(string.Format(LineMemory.ChooseFor(humanoid, CityGates.OpenAnswers), player));
+		}
 	}
 }
