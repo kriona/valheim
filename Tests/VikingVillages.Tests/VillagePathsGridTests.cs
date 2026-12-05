@@ -252,6 +252,44 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the ground within a meter of a ground floor is level with its top, and past that is moved only as
+		/// far as banks it back to the ground at a meter a meter, ground already within that staying where it is
+		/// </summary>
+		/// <param name="ground">The ground's height</param>
+		/// <param name="outside">How far out from the floor's edge it is</param>
+		/// <param name="expected">Its height once fitted to a floor whose top is at 10</param>
+		[Theory]
+		[InlineData(7f, 0.5f, 10f)]
+		[InlineData(13f, 1f, 10f)]
+		[InlineData(7f, 2f, 9f)]
+		[InlineData(14f, 3f, 12f)]
+		[InlineData(10.5f, 3f, 10.5f)]
+		public void BanksTheGroundToAFloor(float ground, float outside, float expected)
+		{
+			Assert.Equal(expected, VillagePaths.Grid.FittedToFloor(ground, 10f, outside), 4);
+		}
+
+		/// <summary>
+		/// Checks that the ground in front of a door climbs or drops to its floor at a quarter of a meter a meter past the
+		/// leveled ground, within a meter and a half of the door's middle, banking back to the ground at a meter a meter
+		/// past that to the side
+		/// </summary>
+		/// <param name="ground">The ground's height</param>
+		/// <param name="forward">How far out in front of the door it is</param>
+		/// <param name="lateral">How far to the side of the door's middle it is</param>
+		/// <param name="expected">Its height once fitted to a door whose floor's top is at 10</param>
+		[Theory]
+		[InlineData(6f, 1f, 0f, 10f)]
+		[InlineData(6f, 5f, 0f, 9f)]
+		[InlineData(14f, 9f, 1.5f, 12f)]
+		[InlineData(6f, 5f, 2.5f, 8f)]
+		[InlineData(9.5f, 5f, 0f, 9.5f)]
+		public void RampsTheGroundToADoor(float ground, float forward, float lateral, float expected)
+		{
+			Assert.Equal(expected, VillagePaths.Grid.FittedToDoor(ground, 10f, forward, lateral), 4);
+		}
+
+		/// <summary>
 		/// Checks that flattening the ground around a house standing in a hollow leaves the ground in front of its door
 		/// climbing no steeper than DoorSlope, where it would climb steeper with no door
 		/// </summary>

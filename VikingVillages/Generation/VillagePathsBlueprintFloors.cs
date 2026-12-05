@@ -5,15 +5,93 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// Setting a village's blueprint buildings on the ground - their lowest floors (see BlueprintPlan.GroundFloors)
-	/// leveled to and cleared under, once the ground around the village is loaded
+	/// leveled to and cleared under, and the ground around them and in front of their doors fitted to them, once the
+	/// ground around the village is loaded
 	/// </summary>
 	internal static partial class VillagePaths
 	{
 		/// <summary>
-		/// How far past a ground floor's edge the ground is leveled to it, in meters - half the spacing of the ground's
-		/// points, so those under its edges are taken in
+		/// How far past a ground floor's edge the ground is leveled with its top, in meters, so the ground meets it flush
+		/// all around and steps straight in through its doors
 		/// </summary>
-		private const float FloorLevelMargin = 0.5f;
+		internal const float FloorLevelMargin = 1f;
+
+		/// <summary>
+		/// The steepest the ground climbs or drops from the leveled ground around a ground floor back to the ground as it
+		/// stands, as meters of rise for each meter out, so the leveled ground ends in a bank rather than a step
+		/// </summary>
+		internal const float FloorBankSlope = 1f;
+
+		/// <summary>
+		/// The steepest the ground in front of a blueprint building's door climbs or drops to its floor, as meters of
+		/// rise for each meter out - about 14 degrees - and how far either side of the door's middle it's that gentle, in
+		/// meters, banking back to the ground past that no steeper than FloorBankSlope
+		/// </summary>
+		internal const float DoorRampSlope = 0.25f;
+		internal const float DoorRampHalfWidth = 1.5f;
+
+		/// <summary>
+		/// How far a door's bottom can stand above or below a ground floor's top to open from it, and how far out from
+		/// the door its inside and outside are looked for, past the wall, in meters
+		/// </summary>
+		private const float DoorFloorGap = 0.5f;
+		private const float DoorClear = 1.5f;
+
+		/// <summary>
+		/// How close to a ground floor, seen from above, a spot is to count as under it, in meters
+		/// </summary>
+		private const float UnderTolerance = 0.01f;
+
+		/// <summary>
+		/// A ground floor of a village's blueprint building - the space its solid colliders take up, and the colliders
+		/// </summary>
+		internal class GroundFloor
+		{
+			public Bounds Bounds;
+			public List<Collider> Colliders;
+
+			/// <summary>
+			/// Gets how far a spot lies outside the floor, seen from above - by its colliders' own shapes, so a floor
+			/// turned at an angle counts only the ground it covers
+			/// </summary>
+			/// <param name="point">The spot</param>
+			/// <returns>The distance, in meters, or 0 under the floor</returns>
+			public float Outside(Vector3 point)
+			{
+				float least = float.MaxValue;
+				foreach (Collider collider in Colliders)
+				{
+					Bounds bounds = collider.bounds;
+					Vector3 probe = new Vector3(point.x, bounds.center.y, point.z);
+					// Only a convex mesh can be measured to, so a concave one goes by its box
+					MeshCollider mesh = collider as MeshCollider;
+					Vector3 closest = ((mesh != null && !mesh.convex) ? bounds.ClosestPoint(probe) : collider.ClosestPoint(probe));
+					least = Mathf.Min(least, Utils.DistanceXZ(probe, closest));
+				}
+				return(least);
+			}
+
+			/// <summary>
+			/// Checks whether a spot lies within a reach of the floor's box, seen from above
+			/// </summary>
+			/// <param name="point">The spot</param>
+			/// <param name="reach">The reach, in meters</param>
+			/// <returns>True when it does</returns>
+			public bool Near(Vector3 point, float reach)
+			{
+				return(point.x >= Bounds.min.x - reach && point.x <= Bounds.max.x + reach && point.z >= Bounds.min.z - reach && point.z <= Bounds.max.z + reach);
+			}
+		}
+
+		/// <summary>
+		/// A door of a village's blueprint building that opens from a ground floor to the outside - the middle of its
+		/// doorway, at the height of the floor's top, and which way is out, across the ground
+		/// </summary>
+		internal struct FloorDoor
+		{
+			public Vector3 Position;
+			public Vector3 Out;
+		}
 
 		/// <summary>
 		/// How far up into a ground floor's underside the ground is raised, so it holds the floor up, in meters - at most
@@ -35,47 +113,137 @@ namespace VikingVillages
 		private const float BrushMargin = 2f;
 
 		/// <summary>
-		/// Sets a village's blueprint buildings on the ground - clearing the trees, rocks, pickables and the rest of the
-		/// world's growth under their ground floors, and any building piece there that's neither the village's nor a
-		/// player's, then leveling the ground under each to just inside its underside, the way a level operation does
+		/// Finds the ground floors of a village's blueprint buildings (see BlueprintPlan.GroundFloors)
 		/// </summary>
-		/// <remarks>
-		/// Each zone's terrain is changed through its own terrain compiler, which this client takes over so it can save
-		/// the change for everyone, as Reshape does. The ground under the floors is painted with the rest of the
-		/// village's floors (see PaintFloors)
-		/// </remarks>
 		/// <param name="zdo">The farm generator's ZDO</param>
 		/// <param name="houses">The village's houses</param>
 		/// <param name="blockers">The objects around the village</param>
-		/// <returns>How many floors it set on the ground</returns>
-		private static int LevelBlueprintFloors(ZDO zdo, List<House> houses, List<Blocker> blockers)
+		/// <returns>The floors</returns>
+		private static List<GroundFloor> FindGroundFloors(ZDO zdo, List<House> houses, List<Blocker> blockers)
 		{
-			List<Bounds> floors = new List<Bounds>();
+			List<GroundFloor> floors = new List<GroundFloor>();
 			foreach (House house in houses)
 			{
 				if (!VillageBlueprints.IsBlueprintHouse(zdo, house))
 				{
 					continue;
 				}
-				List<Bounds> found = new List<Bounds>();
+				List<GroundFloor> found = new List<GroundFloor>();
 				foreach (Blocker blocker in blockers)
 				{
 					if (!blocker.Structure || blocker.View == null || !blocker.View.IsValid() || !BlueprintPlan.IsFloor(Utils.GetPrefabName(blocker.View.gameObject)) || !Village.InHouse(house, blocker.Center, 1f) || !SolidBounds(blocker, out Bounds bounds))
 					{
 						continue;
 					}
-					found.Add(bounds);
+					found.Add(new GroundFloor { Bounds = bounds, Colliders = blocker.Colliders.FindAll((Collider collider) => collider != null) });
 				}
-				foreach (int index in BlueprintPlan.GroundFloors(found.ConvertAll((Bounds bounds) => bounds.min.y)))
+				foreach (int index in BlueprintPlan.GroundFloors(found.ConvertAll((GroundFloor floor) => floor.Bounds.min.y)))
 				{
 					floors.Add(found[index]);
 				}
 			}
+			return(floors);
+		}
+
+		/// <summary>
+		/// Finds the doors of a village's blueprint buildings that open from a ground floor to the outside - standing at
+		/// a floor's edge, level with its top, with a floor on one side of them and none on the other
+		/// </summary>
+		/// <param name="zdo">The farm generator's ZDO</param>
+		/// <param name="houses">The village's houses</param>
+		/// <param name="blockers">The objects around the village</param>
+		/// <param name="floors">The buildings' ground floors</param>
+		/// <returns>The doors</returns>
+		private static List<FloorDoor> FindFloorDoors(ZDO zdo, List<House> houses, List<Blocker> blockers, List<GroundFloor> floors)
+		{
+			List<FloorDoor> doors = new List<FloorDoor>();
+			foreach (Blocker blocker in blockers)
+			{
+				if (blocker.View == null || !blocker.View.IsValid() || blocker.View.GetComponent<Door>() == null || !houses.Exists((House house) => VillageBlueprints.IsBlueprintHouse(zdo, house) && Village.InHouse(house, blocker.Center, 1f)) || !SolidBounds(blocker, out Bounds bounds))
+				{
+					continue;
+				}
+				Vector3 middle = new Vector3(bounds.center.x, bounds.min.y, bounds.center.z);
+				float top = float.NaN;
+				foreach (GroundFloor floor in floors)
+				{
+					float gap = Mathf.Abs(floor.Bounds.max.y - middle.y);
+					if (gap <= DoorFloorGap && floor.Near(middle, FloorLevelMargin) && floor.Outside(middle) <= FloorLevelMargin && (float.IsNaN(top) || gap < Mathf.Abs(top - middle.y)))
+					{
+						top = floor.Bounds.max.y;
+					}
+				}
+				Vector3 axis = blocker.View.transform.forward;
+				axis.y = 0f;
+				if (float.IsNaN(top) || axis.sqrMagnitude < 0.01f)
+				{
+					continue;
+				}
+				axis.Normalize();
+				// A door between two rooms has floor on both sides, and one standing free has none
+				bool front = UnderGroundFloor(floors, middle + axis * DoorClear);
+				bool back = UnderGroundFloor(floors, middle - axis * DoorClear);
+				if (front == back)
+				{
+					continue;
+				}
+				doors.Add(new FloorDoor { Position = new Vector3(middle.x, top, middle.z), Out = (front ? -axis : axis) });
+			}
+			return(doors);
+		}
+
+		/// <summary>
+		/// Checks whether a spot lies under one of the ground floors, seen from above
+		/// </summary>
+		/// <param name="floors">The floors</param>
+		/// <param name="point">The spot</param>
+		/// <returns>True when it does</returns>
+		private static bool UnderGroundFloor(List<GroundFloor> floors, Vector3 point)
+		{
+			foreach (GroundFloor floor in floors)
+			{
+				if (floor.Near(point, UnderTolerance) && floor.Outside(point) <= UnderTolerance)
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Picks out the objects around a village that aren't part of its blueprint buildings, whose ground the fitting
+		/// to the buildings' floors leaves alone (see Grid.FitToFloors)
+		/// </summary>
+		/// <param name="zdo">The farm generator's ZDO</param>
+		/// <param name="houses">The village's houses</param>
+		/// <param name="blockers">The objects around the village</param>
+		/// <returns>The objects</returns>
+		private static List<Blocker> OutsideBlueprints(ZDO zdo, List<House> houses, List<Blocker> blockers)
+		{
+			List<House> blueprints = houses.FindAll((House house) => VillageBlueprints.IsBlueprintHouse(zdo, house));
+			return(blockers.FindAll((Blocker blocker) => !blueprints.Exists((House house) => Village.InHouse(house, blocker.Center, 1f))));
+		}
+
+		/// <summary>
+		/// Sets a village's blueprint buildings on the ground - clearing the trees, rocks, pickables and the rest of the
+		/// world's growth under their ground floors, and any building piece there that's neither the village's nor a
+		/// player's, then leveling the ground under each to just inside its underside, the way a level operation does
+		/// </summary>
+		/// <remarks>
+		/// Each zone's terrain is changed through its own terrain compiler, which this client takes over so it can save
+		/// the change for everyone, as Reshape does. The ground around the floors is fitted to them with the rest of the
+		/// village's ground (see Grid.FitToFloors), and the ground under them is painted with the rest of the village's
+		/// floors (see PaintFloors)
+		/// </remarks>
+		/// <param name="floors">The buildings' ground floors</param>
+		/// <returns>How many floors it set on the ground</returns>
+		private static int LevelBlueprintFloors(List<GroundFloor> floors)
+		{
 			if (floors.Count == 0)
 			{
 				return(0);
 			}
-			ClearUnderFloors(floors);
+			ClearUnderFloors(floors.ConvertAll((GroundFloor floor) => floor.Bounds));
 			LevelUnderFloors(floors);
 			return(floors.Count);
 		}
@@ -208,15 +376,15 @@ namespace VikingVillages
 		/// Levels the ground under the ground floors to just inside their undersides (see GroundIntoFloor), raising or
 		/// digging it, each point once - to the lowest floor over it where two meet
 		/// </summary>
-		/// <param name="floors">The floors' spaces</param>
-		private static void LevelUnderFloors(List<Bounds> floors)
+		/// <param name="floors">The floors</param>
+		private static void LevelUnderFloors(List<GroundFloor> floors)
 		{
-			Bounds all = floors[0];
-			foreach (Bounds floor in floors)
+			Bounds all = floors[0].Bounds;
+			foreach (GroundFloor floor in floors)
 			{
-				all.Encapsulate(floor);
+				all.Encapsulate(floor.Bounds);
 			}
-			float radius = Mathf.Max(all.extents.x, all.extents.z) * 1.5f + FloorLevelMargin + 1f;
+			float radius = Mathf.Max(all.extents.x, all.extents.z) * 1.5f + 1f;
 			List<Heightmap> maps = new List<Heightmap>();
 			Heightmap.FindHeightmap(all.center, radius, maps);
 			int changed = 0;
@@ -235,13 +403,13 @@ namespace VikingVillages
 					for (int j = 0; j < size; j++)
 					{
 						Vector3 vertex = map.transform.position + new Vector3((j - half) * map.m_scale, 0f, (i - half) * map.m_scale);
-						foreach (Bounds floor in floors)
+						foreach (GroundFloor floor in floors)
 						{
-							if (vertex.x < floor.min.x - FloorLevelMargin || vertex.x > floor.max.x + FloorLevelMargin || vertex.z < floor.min.z - FloorLevelMargin || vertex.z > floor.max.z + FloorLevelMargin)
+							if (!floor.Near(vertex, UnderTolerance) || floor.Outside(vertex) > UnderTolerance)
 							{
 								continue;
 							}
-							float target = floor.min.y + Mathf.Min(GroundIntoFloor, floor.size.y / 2f) - map.transform.position.y;
+							float target = floor.Bounds.min.y + Mathf.Min(GroundIntoFloor, floor.Bounds.size.y / 2f) - map.transform.position.y;
 							int index = i * size + j;
 							targets[index] = (targets.TryGetValue(index, out float had) ? Mathf.Min(had, target) : target);
 						}

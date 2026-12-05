@@ -650,6 +650,15 @@ namespace VikingVillages
 				int filled = grid.FillHollows(tar);
 				Plugin.Log.LogInfo("Cleared " + tar.Count + " pools of tar from the ground of the village at " + farm.ToString("F0") + ", raising " + filled + " cells of the hollows they lay in");
 			}
+			// The ground around the blueprint buildings is fitted to their ground floors and doors before the paths are
+			// found, so they go by it, and what stands on it moves with it
+			List<GroundFloor> groundFloors = FindGroundFloors(zdo, houses, blockers);
+			List<FloorDoor> floorDoors = FindFloorDoors(zdo, houses, blockers, groundFloors);
+			int fitted = grid.FitToFloors(groundFloors, floorDoors, OutsideBlueprints(zdo, houses, blockers));
+			if (fitted > 0)
+			{
+				Plugin.Log.LogInfo("Fitted " + fitted + " cells of the ground of the village at " + farm.ToString("F0") + " to the " + groundFloors.Count + " ground floors and " + floorDoors.Count + " doors of its blueprint buildings");
+			}
 			// The dock was planned over the ground as it stood, so it's fitted again to the ground as it'll be
 			if (dock != null)
 			{
@@ -773,7 +782,7 @@ namespace VikingVillages
 			}
 			Reshape(grid, min, max, blockers);
 			// The blueprint buildings' ground floors are set on the ground the reshaping leaves around them
-			LevelBlueprintFloors(zdo, houses, blockers);
+			LevelBlueprintFloors(groundFloors);
 			// Before the paths, so their paint goes on over the cleared ground
 			int snow = ClearSnow(zdo, farm, houses, min, max);
 			foreach (List<Vector3> leg in legs)

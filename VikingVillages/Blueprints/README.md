@@ -54,6 +54,7 @@ A biome with no folder builds the game's own farmhouses, furnished by the mod.
 - Its fires and lights start full of fuel
 - Under its ground floors, the ground is leveled to just under them and painted as path, and trees, rocks, pickables and building pieces that are neither the village's nor a player's are cleared away
 - Within 2 meters of its ground floors, trees, logs, bushes and pickables are cleared away too, leaving the rocks and the grass
+- Around its ground floors, the ground is leveled with their tops for a meter out, banking back to the ground no steeper than 45 degrees, and in front of each door from a ground floor to the outside it slopes to the floor no steeper than about 14 degrees, 1.5 meters either side of the door's middle
 - A fire not standing on one of its floors, like a campfire out front, is set on the ground where it lands, which is left as it is
 
 ## How a Village Is Built

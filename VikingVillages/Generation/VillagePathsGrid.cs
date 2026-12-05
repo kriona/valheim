@@ -487,6 +487,120 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Fits the ground around a village's blueprint buildings to their ground floors - level with a floor's top out
+			/// to FloorLevelMargin past its edge, the lowest floor's where two meet, in front of each door to the outside
+			/// climbing or dropping to its floor no steeper than DoorRampSlope (see FittedToDoor), and past those banking
+			/// back to the ground no steeper than FloorBankSlope (see FittedToFloor). The ground under the floors is left to
+			/// be leveled to them once the ground is reshaped (see LevelUnderFloors), and the ground right around any other
+			/// building piece is left as it is
+			/// </summary>
+			/// <param name="floors">The ground floors</param>
+			/// <param name="doors">Their doors to the outside</param>
+			/// <param name="others">The objects around the village that aren't part of its blueprint buildings</param>
+			/// <returns>How many cells it moved</returns>
+			public int FitToFloors(List<GroundFloor> floors, List<FloorDoor> doors, List<Blocker> others)
+			{
+				if (floors.Count == 0)
+				{
+					return(0);
+				}
+				float[] near = StructureDistance(others);
+				float bankReach = FloorLevelMargin + TerrainChangeMost / FloorBankSlope;
+				float doorReach = FloorLevelMargin + TerrainChangeMost / DoorRampSlope;
+				float[] outside = new float[floors.Count];
+				int moved = 0;
+				for (int i = 0; i < heights.Length; i++)
+				{
+					if (near[i] <= StructureKeep)
+					{
+						continue;
+					}
+					Vector3 point = Position(i % width, i / width, 0f);
+					bool under = false;
+					float level = float.MaxValue;
+					for (int f = 0; f < floors.Count && !under; f++)
+					{
+						outside[f] = (floors[f].Near(point, bankReach) ? floors[f].Outside(point) : float.MaxValue);
+						under = (outside[f] <= UnderTolerance);
+						if (outside[f] <= FloorLevelMargin)
+						{
+							level = Mathf.Min(level, floors[f].Bounds.max.y);
+						}
+					}
+					if (under)
+					{
+						continue;
+					}
+					float height = heights[i];
+					if (level < float.MaxValue)
+					{
+						height = level;
+					}
+					else
+					{
+						foreach (FloorDoor door in doors)
+						{
+							Vector3 offset = point - door.Position;
+							float forward = offset.x * door.Out.x + offset.z * door.Out.z;
+							if (forward >= 0f && forward <= doorReach)
+							{
+								height = FittedToDoor(height, door.Position.y, forward, Mathf.Abs(offset.z * door.Out.x - offset.x * door.Out.z));
+							}
+						}
+						// The banks come last, so a door's ramp crossing another building's bank never leaves a step at the
+						// edge of that building's leveled ground
+						for (int f = 0; f < floors.Count; f++)
+						{
+							if (outside[f] < bankReach)
+							{
+								height = FittedToFloor(height, floors[f].Bounds.max.y, outside[f]);
+							}
+						}
+					}
+					float change = height - heights[i];
+					if (Mathf.Abs(change) < MinFlatten)
+					{
+						continue;
+					}
+					changes[i] += change;
+					heights[i] = height;
+					moved++;
+				}
+				return(moved);
+			}
+
+			/// <summary>
+			/// Works out the height of the ground a distance out past the ground leveled around a ground floor - left where
+			/// it stands when it's within FloorBankSlope of the floor's top for that distance, or else moved toward it until
+			/// it is
+			/// </summary>
+			/// <param name="ground">The ground's height there</param>
+			/// <param name="top">The height of the floor's top</param>
+			/// <param name="outside">How far out from the floor's edge it is, in meters</param>
+			/// <returns>The height</returns>
+			internal static float FittedToFloor(float ground, float top, float outside)
+			{
+				float rise = FloorBankSlope * Mathf.Max(0f, outside - FloorLevelMargin);
+				return(Mathf.Clamp(ground, top - rise, top + rise));
+			}
+
+			/// <summary>
+			/// Works out the height of the ground in front of a door from a ground floor - left where it stands when it's
+			/// within DoorRampSlope of the floor's top for how far out past the leveled ground it is, plus FloorBankSlope
+			/// for how far past DoorRampHalfWidth it is to the side, or else moved toward the floor until it is
+			/// </summary>
+			/// <param name="ground">The ground's height there</param>
+			/// <param name="top">The height of the floor's top</param>
+			/// <param name="forward">How far out in front of the door it is, in meters</param>
+			/// <param name="lateral">How far to the side of the door's middle it is, in meters</param>
+			/// <returns>The height</returns>
+			internal static float FittedToDoor(float ground, float top, float forward, float lateral)
+			{
+				float rise = DoorRampSlope * Mathf.Max(0f, forward - FloorLevelMargin) + FloorBankSlope * Mathf.Max(0f, lateral - DoorRampHalfWidth);
+				return(Mathf.Clamp(ground, top - rise, top + rise));
+			}
+
+			/// <summary>
 			/// Works out how strongly a spot is flattened by its distance from what it's flattened around
 			/// </summary>
 			/// <param name="distance">The distance, in meters</param>
