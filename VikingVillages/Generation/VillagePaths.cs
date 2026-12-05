@@ -602,6 +602,13 @@ namespace VikingVillages
 					max = Vector3.Max(max, nearest.Center);
 				}
 			}
+			// The ground where the dock out to the village's boat meets the land is taken in, for the path to it
+			VillageDocks.Plan dock = VillageDocks.Prepare(zdo, farm, houses);
+			if (dock != null)
+			{
+				min = Vector3.Min(min, dock.Landing);
+				max = Vector3.Max(max, dock.Landing);
+			}
 			min -= new Vector3(Margin, 0f, Margin);
 			max += new Vector3(Margin, 0f, Margin);
 			float clearRadius = FarmClearRadius(zdo);
@@ -636,6 +643,15 @@ namespace VikingVillages
 			{
 				int filled = grid.FillHollows(tar);
 				Plugin.Log.LogInfo("Cleared " + tar.Count + " pools of tar from the ground of the village at " + farm.ToString("F0") + ", raising " + filled + " cells of the hollows they lay in");
+			}
+			// The dock was planned over the ground as it stood, so it's fitted again to the ground as it'll be
+			if (dock != null)
+			{
+				dock = VillageDocks.Refit(dock, (float x, float z) => VillageShoreBoat.GroundHeight(x, z) + (grid.TryGetChange(new Vector3(x, 0f, z), out float change) ? change : 0f));
+				if (dock == null)
+				{
+					Plugin.Log.LogInfo("The dock of the village at " + farm.ToString("F0") + " no longer reaches its boat over the ground as it's reshaped, so it has none");
+				}
 			}
 			grid.Mark(blockers);
 			// The fields, pens and windmill planned as the farm was generated are kept clear of the paths and what's put up
@@ -720,6 +736,16 @@ namespace VikingVillages
 					path.AddRange(training.Leg);
 				}
 			}
+			if (dock != null)
+			{
+				List<Vector3> dockLeg = VillageDocks.FindLeg(grid, dock, path, (hasFire ? standingFire : fireSpot), farm);
+				if (dockLeg != null)
+				{
+					bridges.AddRange(grid.FindBridges(dockLeg));
+					legs.Add(dockLeg);
+					path.AddRange(dockLeg);
+				}
+			}
 			// A village of the Mistlands lights its ground with wisps, found once the portal's path is in
 			VillageWisps.Plan wisps = null;
 			if (VillageWisps.GetsWisps(biome))
@@ -780,6 +806,11 @@ namespace VikingVillages
 			FarmFields.Build(plots, zdo, farm);
 			FarmPens.Build(pens, zdo, farm);
 			FarmMill.Build(zdo, farm);
+			// The dock itself is built with the boat, once the water's zones have loaded (see VillageShoreBoat)
+			if (dock != null)
+			{
+				VillageDocks.Write(zdo, dock);
+			}
 			zdo.Set(PathsLaidKey, true);
 			zdo.Set(BridgedKey, true);
 			// Its pieces are put right on the ground the paths reshaped, once it's in place (see FarmSupport)

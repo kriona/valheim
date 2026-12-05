@@ -1,0 +1,883 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// The dock a generated village builds out to its moored boat - a walkway two floors wide, DeckAbove over the sea,
+	/// running straight from the shore out beside the boat, on poles stacked down to the ground under it, built of its
+	/// biome's floors and poles (see MaterialsOf). It's planned with the village's paths, which lay a path to where it
+	/// meets the land, and built with the boat once the water's zones have loaded (see VillageShoreBoat)
+	/// </summary>
+	/// <remarks>
+	/// The dock runs along the boat's side, Gap from its hull, from level with its bow back to the first ground high
+	/// enough to step onto from the deck - tried in Headings ways toward the shore and on either side of the boat, the
+	/// shortest dock that's nearest the village winning. Its pieces are the village's own, noted among its pieces so its
+	/// vikings build them back, which also takes the dock into the ground the village reaches over (see Village.Zones)
+	/// </remarks>
+	internal static class VillageDocks
+	{
+		/// <summary>
+		/// On a farm's generator, its dock as planned with its paths (see Write)
+		/// </summary>
+		private static readonly int LandingKey = "kriona.VikingVillages.villageDockLanding".GetStableHashCode();
+		private static readonly int OutKey = "kriona.VikingVillages.villageDockOut".GetStableHashCode();
+		private static readonly int SideKey = "kriona.VikingVillages.villageDockSide".GetStableHashCode();
+		private static readonly int LengthKey = "kriona.VikingVillages.villageDockLength".GetStableHashCode();
+		private static readonly int BerthAlongKey = "kriona.VikingVillages.villageDockBerthAlong".GetStableHashCode();
+		private static readonly int OtherSideKey = "kriona.VikingVillages.villageDockOtherSide".GetStableHashCode();
+		private static readonly int BoatKey = "kriona.VikingVillages.villageDockBoat".GetStableHashCode();
+
+		/// <summary>
+		/// How wide each floor is, how wide the dock is - two floors - and how high its deck stands over the sea, in
+		/// meters
+		/// </summary>
+		internal const float FloorSize = 2f;
+		internal const float Width = 4f;
+		internal const float DeckAbove = 1f;
+
+		/// <summary>
+		/// How far below the deck the ground where the dock meets the land can be, and how far above it, so it's a step
+		/// rather than a drop or a climb, in meters
+		/// </summary>
+		internal const float StepDown = 0.5f;
+		internal const float StepUp = 1f;
+
+		/// <summary>
+		/// How far the boat's hull lies from the dock's side, and how long the dock can be, in meters
+		/// </summary>
+		internal const float Gap = 1f;
+		internal const float LengthMax = 40f;
+
+		/// <summary>
+		/// How far below the deck the ground under a pole can be, and how far the lowest pole of each stack reaches into
+		/// the ground so it stands on it, in meters
+		/// </summary>
+		internal const float PoleDepthMax = 16f;
+		internal const float Sink = 0.3f;
+
+		/// <summary>
+		/// How many ways toward the shore are tried, how far apart the ground is read along each, and how far past the
+		/// village's edge the dock can meet the land, in meters
+		/// </summary>
+		internal const int Headings = 32;
+		internal const float SampleStep = 0.5f;
+		internal const float LandingReach = 40f;
+
+		/// <summary>
+		/// How far a boat's hull can lie from the dock's side for it to be at the dock, and how far in from the side a
+		/// viking jumps on board from, in meters
+		/// </summary>
+		internal const float BerthReach = 6f;
+		internal const float JumpInset = 0.6f;
+
+		/// <summary>
+		/// The pieces a dock of a biome is built from - its floor, and its long and short poles, stacked long first
+		/// </summary>
+		internal struct Materials
+		{
+			public string Floor;
+			public string LongPole;
+			public string ShortPole;
+		}
+
+		/// <summary>
+		/// A dock - where it meets the land, which way it runs out and which side its boat lies on, how long it is, how
+		/// far along it the boat lies and the boat it was planned for
+		/// </summary>
+		internal class Plan
+		{
+			/// <summary>
+			/// The middle of its end on the land, at the deck's height
+			/// </summary>
+			public Vector3 Landing;
+
+			/// <summary>
+			/// Which way it runs from the land out over the water, flat
+			/// </summary>
+			public Vector3 Out;
+
+			/// <summary>
+			/// Which side of it its boat lies on, flat and square to Out
+			/// </summary>
+			public Vector3 Side;
+
+			/// <summary>
+			/// How long it is, a whole number of floors, in meters
+			/// </summary>
+			public float Length;
+
+			/// <summary>
+			/// How far out along it the boat's middle lies, in meters
+			/// </summary>
+			public float BerthAlong;
+
+			/// <summary>
+			/// Whether a boat like its own has room on its other side too
+			/// </summary>
+			public bool OtherSide;
+
+			/// <summary>
+			/// The prefab of the boat it was planned for
+			/// </summary>
+			public string Boat;
+
+			/// <summary>
+			/// Gets a point on the dock, at the deck's height
+			/// </summary>
+			/// <param name="along">How far out from the land, in meters</param>
+			/// <param name="across">How far from its middle toward its boat's side, in meters</param>
+			/// <returns>The point</returns>
+			public Vector3 Point(float along, float across)
+			{
+				return(Landing + Out * along + Side * across);
+			}
+
+			/// <summary>
+			/// Gets where a boat lies at the dock - beside it, its middle BerthAlong out, Gap from the dock's side
+			/// </summary>
+			/// <param name="halfBeam">How far the boat reaches from its middle to either side, in meters</param>
+			/// <param name="other">True for the dock's other side</param>
+			/// <returns>The boat's middle, at the deck's height</returns>
+			public Vector3 Berth(float halfBeam, bool other)
+			{
+				return(Point(BerthAlong, BerthOffset(halfBeam) * (other ? -1f : 1f)));
+			}
+
+			/// <summary>
+			/// Gets the deck's height
+			/// </summary>
+			/// <returns>The height</returns>
+			public float Deck()
+			{
+				return(Landing.y);
+			}
+		}
+
+		/// <summary>
+		/// A dock's plan the paths of a farm found, while its paths wait for the ground around it to load, by the farm -
+		/// null for a farm with no dock - so it's only looked for once
+		/// </summary>
+		private static readonly Dictionary<Vector3, Plan> prepared = new Dictionary<Vector3, Plan>();
+
+		/// <summary>
+		/// Gets what a village's dock is built from, by its biome - none in the Mountains, which has no boat (see
+		/// VillageShoreBoat.GetsBoat)
+		/// </summary>
+		/// <param name="biome">The village's biome, by VikingGear's order</param>
+		/// <param name="materials">Set to its floor and poles</param>
+		/// <returns>False when a village of the biome has no dock</returns>
+		internal static bool MaterialsOf(int biome, out Materials materials)
+		{
+			materials = new Materials { Floor = "wood_floor" };
+			switch (biome)
+			{
+				case ResourceBook.Meadows:
+					materials.LongPole = "wood_pole2";
+					materials.ShortPole = "wood_pole";
+					return(true);
+				case ResourceBook.BlackForest:
+				case ResourceBook.Swamp:
+					materials.LongPole = "wood_pole_log_4";
+					materials.ShortPole = "wood_pole_log";
+					return(true);
+				case ResourceBook.Plains:
+				case ResourceBook.Mistlands:
+					materials.LongPole = "darkwood_pole4";
+					materials.ShortPole = "darkwood_pole";
+					return(true);
+				case ResourceBook.AshLands:
+					materials.Floor = "ashwood_floor_2x2";
+					materials.LongPole = "ashwood_pole_2m";
+					materials.ShortPole = "ashwood_pole_1m";
+					return(true);
+				case ResourceBook.DeepNorth:
+					materials.LongPole = "stave_pole_4m";
+					materials.ShortPole = "stave_pole_2m";
+					return(true);
+				default:
+					return(false);
+			}
+		}
+
+		/// <summary>
+		/// Works out how far from a dock's middle its boat's middle lies - half the dock, Gap and half the boat
+		/// </summary>
+		/// <param name="halfBeam">How far the boat reaches from its middle to either side, in meters</param>
+		/// <returns>How far, in meters</returns>
+		internal static float BerthOffset(float halfBeam)
+		{
+			return(Width / 2f + Gap + halfBeam);
+		}
+
+		/// <summary>
+		/// Finds a dock out to a boat moored at a spot (see the class's remarks)
+		/// </summary>
+		/// <param name="spot">Where the boat's middle lies, on the water</param>
+		/// <param name="halfBeam">How far the boat reaches from its middle to either side, in meters</param>
+		/// <param name="halfLength">How far it reaches from its middle to its bow, in meters</param>
+		/// <param name="water">The sea's level</param>
+		/// <param name="height">The ground's height at a point, by its x and z</param>
+		/// <param name="outside">How far past the village's edge a point is, 0 inside it</param>
+		/// <param name="berthHasRoom">Whether a boat like this one has deep water enough all around a spot</param>
+		/// <param name="plan">Set to the dock, or null</param>
+		/// <returns>False when no dock reaches the boat</returns>
+		internal static bool Find(Vector3 spot, float halfBeam, float halfLength, float water, Func<float, float, float> height, Func<Vector3, float> outside, Func<Vector3, bool> berthHasRoom, out Plan plan)
+		{
+			plan = null;
+			float best = float.MaxValue;
+			for (int h = 0; h < Headings; h++)
+			{
+				float angle = h * Mathf.PI * 2f / Headings;
+				Vector3 shoreward = new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle));
+				Vector3 across = new Vector3(shoreward.z, 0f, -shoreward.x);
+				for (int sign = -1; sign <= 1; sign += 2)
+				{
+					if (!Fit(spot, shoreward, across * sign, halfBeam, halfLength, water, height, out Plan candidate))
+					{
+						continue;
+					}
+					float past = outside(candidate.Landing);
+					if (past > LandingReach)
+					{
+						continue;
+					}
+					float score = candidate.Length + past;
+					if (score < best)
+					{
+						best = score;
+						plan = candidate;
+					}
+				}
+			}
+			if (plan == null)
+			{
+				return(false);
+			}
+			plan.OtherSide = berthHasRoom(plan.Berth(halfBeam, true));
+			return(true);
+		}
+
+		/// <summary>
+		/// Fits a dock out to a boat one way toward the shore, on one side of the boat - from where it meets the land
+		/// (see LandAlong) out level with the boat's bow, a floor short of it at most, a whole number of floors long,
+		/// no longer than LengthMax, with every pole reaching the ground
+		/// </summary>
+		/// <param name="spot">Where the boat's middle lies, on the water</param>
+		/// <param name="shoreward">Which way the shore lies, flat</param>
+		/// <param name="side">Which side of the dock the boat lies on, flat and square to shoreward</param>
+		/// <param name="halfBeam">How far the boat reaches from its middle to either side, in meters</param>
+		/// <param name="halfLength">How far it reaches from its middle to its bow, in meters</param>
+		/// <param name="water">The sea's level</param>
+		/// <param name="height">The ground's height at a point, by its x and z</param>
+		/// <param name="plan">Set to the dock, or null</param>
+		/// <returns>False when no dock fits that way</returns>
+		internal static bool Fit(Vector3 spot, Vector3 shoreward, Vector3 side, float halfBeam, float halfLength, float water, Func<float, float, float> height, out Plan plan)
+		{
+			plan = null;
+			float deck = water + DeckAbove;
+			float seaEnd = -Mathf.Max(0f, halfLength - FloorSize);
+			Vector3 middle = new Vector3(spot.x, deck, spot.z) - side * BerthOffset(halfBeam);
+			if (!LandAlong(middle, shoreward, side, seaEnd, deck, height, out float land))
+			{
+				return(false);
+			}
+			int floors = Mathf.Max(1, Mathf.CeilToInt((land - seaEnd) / FloorSize - 0.001f));
+			float length = floors * FloorSize;
+			if (length > LengthMax)
+			{
+				return(false);
+			}
+			Plan candidate = new Plan { Landing = middle + shoreward * land, Out = -shoreward, Side = side, Length = length, BerthAlong = land };
+			if (!PolesReach(candidate, height))
+			{
+				return(false);
+			}
+			plan = candidate;
+			return(true);
+		}
+
+		/// <summary>
+		/// Follows a dock's line from beside the boat toward the shore to where it meets ground high enough to step onto
+		/// from the deck - across the dock's whole width - with nothing too high to step up onto just past it
+		/// </summary>
+		/// <param name="middle">The dock's middle level with the boat's middle, at the deck's height</param>
+		/// <param name="shoreward">Which way the shore lies, flat</param>
+		/// <param name="side">Which side the boat lies on, flat</param>
+		/// <param name="seaEnd">How far toward the shore from the boat's middle the dock's end out over the water is, in
+		/// meters - below 0 for past it</param>
+		/// <param name="deck">The deck's height</param>
+		/// <param name="height">The ground's height at a point, by its x and z</param>
+		/// <param name="land">Set to how far toward the shore from the boat's middle the dock meets the land, in meters</param>
+		/// <returns>False when it meets no land within LengthMax, the ground at its end over the water is already that
+		/// high, or the land it meets is too high to step onto</returns>
+		internal static bool LandAlong(Vector3 middle, Vector3 shoreward, Vector3 side, float seaEnd, float deck, Func<float, float, float> height, out float land)
+		{
+			land = 0f;
+			for (float t = seaEnd; t <= seaEnd + LengthMax + FloorSize; t += SampleStep)
+			{
+				Vector3 point = middle + shoreward * t;
+				float top = HighestAcross(point, side, height);
+				if (top < deck - StepDown)
+				{
+					continue;
+				}
+				if (t <= seaEnd)
+				{
+					return(false);
+				}
+				Vector3 beyond = point + shoreward * FloorSize;
+				if (top > deck + StepUp || HighestAcross(beyond, side, height) > deck + StepUp + FloorSize / 2f)
+				{
+					return(false);
+				}
+				land = t;
+				return(true);
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Gets the highest ground across the dock's width at a point on its line
+		/// </summary>
+		/// <param name="point">The point, on the dock's middle</param>
+		/// <param name="side">Which way is across the dock, flat</param>
+		/// <param name="height">The ground's height at a point, by its x and z</param>
+		/// <returns>The height</returns>
+		private static float HighestAcross(Vector3 point, Vector3 side, Func<float, float, float> height)
+		{
+			float top = float.MinValue;
+			for (int i = -1; i <= 1; i++)
+			{
+				Vector3 at = point + side * (i * Width / 2f);
+				top = Mathf.Max(top, height(at.x, at.z));
+			}
+			return(top);
+		}
+
+		/// <summary>
+		/// Checks whether every pole of a dock reaches the ground under it within PoleDepthMax of the deck
+		/// </summary>
+		/// <param name="plan">The dock</param>
+		/// <param name="height">The ground's height at a point, by its x and z</param>
+		/// <returns>True when they do</returns>
+		private static bool PolesReach(Plan plan, Func<float, float, float> height)
+		{
+			foreach (Vector3 pole in PoleSpots(plan, 0f))
+			{
+				if (height(pole.x, pole.z) < plan.Deck() - PoleDepthMax)
+				{
+					return(false);
+				}
+			}
+			return(true);
+		}
+
+		/// <summary>
+		/// Lists where a dock's floors go - two side by side for each FloorSize along it, from the land out
+		/// </summary>
+		/// <param name="plan">The dock</param>
+		/// <returns>The middle of each floor's top, at the deck's height</returns>
+		internal static List<Vector3> FloorSpots(Plan plan)
+		{
+			List<Vector3> spots = new List<Vector3>();
+			int floors = Mathf.RoundToInt(plan.Length / FloorSize);
+			for (int i = 0; i < floors; i++)
+			{
+				float along = (i + 0.5f) * FloorSize;
+				spots.Add(plan.Point(along, -Width / 4f));
+				spots.Add(plan.Point(along, Width / 4f));
+			}
+			return(spots);
+		}
+
+		/// <summary>
+		/// Lists where a dock's poles go - under both its sides where every other floor meets the next, from where it
+		/// meets the land, and at its end out over the water
+		/// </summary>
+		/// <param name="plan">The dock</param>
+		/// <param name="inset">How far in from the dock's sides the poles stand, in meters</param>
+		/// <returns>Each pole stack's top middle, at the deck's height</returns>
+		internal static List<Vector3> PoleSpots(Plan plan, float inset)
+		{
+			List<Vector3> spots = new List<Vector3>();
+			int floors = Mathf.RoundToInt(plan.Length / FloorSize);
+			for (int k = 0; k <= floors; k++)
+			{
+				if (k % 2 != 0 && k != floors)
+				{
+					continue;
+				}
+				float along = k * FloorSize;
+				spots.Add(plan.Point(along, -(Width / 2f - inset)));
+				spots.Add(plan.Point(along, Width / 2f - inset));
+			}
+			return(spots);
+		}
+
+		/// <summary>
+		/// Works out the poles stacked under a dock to reach the ground - long poles while more than a short one is left
+		/// to go, then a short one for the rest, reaching Sink into the ground - or none where the floor rests on the
+		/// ground
+		/// </summary>
+		/// <param name="depth">How far below the floor's bottom the ground is, in meters</param>
+		/// <param name="longLength">How long a long pole is, in meters</param>
+		/// <param name="shortLength">How long a short pole is, in meters</param>
+		/// <returns>Each pole, top first, true for a long one</returns>
+		internal static List<bool> PoleStack(float depth, float longLength, float shortLength)
+		{
+			List<bool> poles = new List<bool>();
+			if (depth <= 0f)
+			{
+				return(poles);
+			}
+			float left = depth + Sink;
+			while (left > shortLength && longLength > 0f)
+			{
+				poles.Add(true);
+				left -= longLength;
+			}
+			if (left > 0f)
+			{
+				poles.Add(false);
+			}
+			return(poles);
+		}
+
+		/// <summary>
+		/// Finds where a generated village's boat goes and the dock out to it, as its paths are laid - the boat's spot
+		/// nearest the village that a dock reaches (see VillageShoreBoat.FindSpot) - once for each farm
+		/// </summary>
+		/// <param name="zdo">The farm's generator</param>
+		/// <param name="farm">Where the generator stands</param>
+		/// <param name="houses">The village's houses</param>
+		/// <returns>The dock, or null when the village has no boat, or no dock reaches its boat</returns>
+		internal static Plan Prepare(ZDO zdo, Vector3 farm, List<VillagePaths.House> houses)
+		{
+			Vector3 key = new Vector3(Mathf.Round(farm.x), 0f, Mathf.Round(farm.z));
+			if (prepared.TryGetValue(key, out Plan kept))
+			{
+				return(kept);
+			}
+			Plan plan = null;
+			int biome = VillageCooking.BiomeAt(farm);
+			if (MaterialsOf(biome, out Materials _) && ZoneSystem.instance != null && WorldGenerator.instance != null)
+			{
+				Village.Reach(houses, farm, out Vector3 middle, out float radius);
+				List<Village.Zone> zones = Village.MakeZones(farm, zdo.GetFloat(VillageFarmhouses.FenceKey, 0f), null, houses, new List<PieceRecord>(), new List<Village.Zone>(), out List<Village.Zone> _);
+				Func<Vector3, float> outside = (Vector3 point) => Outside(zones, point);
+				float water = ZoneSystem.instance.m_waterLevel;
+				Plan found = null;
+				Func<string, Vector3, bool> fits = (string prefab, Vector3 spot) => FindFor(prefab, spot, water, VillageShoreBoat.GroundHeight, outside, out found);
+				if (VillageShoreBoat.FindSpot(middle, radius, outside, biome, fits, out Vector3 _, out Vector3 _, out string boat) && found != null)
+				{
+					found.Boat = boat;
+					plan = found;
+				}
+			}
+			prepared[key] = plan;
+			return(plan);
+		}
+
+		/// <summary>
+		/// Finds the path from where a village's dock meets the land to the nearest of the village's paths, or its fire
+		/// when it has none, steering around what the village's paths steer around
+		/// </summary>
+		/// <param name="grid">The village's ground, with its paths marked</param>
+		/// <param name="plan">The dock</param>
+		/// <param name="path">The points of every path the village is laid with</param>
+		/// <param name="fire">Where the village's fire stands or goes</param>
+		/// <param name="farm">Where the farm's generator stands</param>
+		/// <returns>The path's points on the ground, or null when there's no way through</returns>
+		internal static List<Vector3> FindLeg(VillagePaths.Grid grid, Plan plan, List<Vector3> path, Vector3 fire, Vector3 farm)
+		{
+			Vector3 ashore = plan.Point(-FloorSize / 2f, 0f);
+			Vector3 toward = fire;
+			float nearest = float.MaxValue;
+			foreach (Vector3 point in path)
+			{
+				float distance = Utils.DistanceXZ(point, ashore);
+				if (distance < nearest)
+				{
+					nearest = distance;
+					toward = point;
+				}
+			}
+			// Leaving the dock as though by a door at its end on the land, so the path heads ashore from there
+			VillagePaths.House end = new VillagePaths.House { Center = plan.Point(FloorSize / 2f, 0f), HalfSize = FloorSize / 2f, Doors = new List<Vector3> { ashore } };
+			List<Vector3> leg = grid.FindPath(end, new VillagePaths.House { Center = toward });
+			if (leg == null)
+			{
+				Plugin.Log.LogWarning("Couldn't find a path from the dock at " + plan.Landing.ToString("F0") + " to the rest of the village at " + farm.ToString("F0"));
+			}
+			return(leg);
+		}
+
+		/// <summary>
+		/// Finds the dock out to a boat at a spot, by the boat's size (see Find)
+		/// </summary>
+		/// <param name="prefab">The boat's prefab</param>
+		/// <param name="spot">Where its middle lies, on the water</param>
+		/// <param name="water">The sea's level</param>
+		/// <param name="height">The ground's height at a point, by its x and z</param>
+		/// <param name="outside">How far past the village's edge a point is, 0 inside it</param>
+		/// <param name="plan">Set to the dock, or null</param>
+		/// <returns>False when no dock reaches it</returns>
+		internal static bool FindFor(string prefab, Vector3 spot, float water, Func<float, float, float> height, Func<Vector3, float> outside, out Plan plan)
+		{
+			HalfSize(prefab, out float halfBeam, out float halfLength);
+			float room = VillageShoreBoat.Room(prefab);
+			float floor = water - VillageShoreBoat.Draft(prefab);
+			return(Find(spot, halfBeam, halfLength, water, height, outside, (Vector3 berth) => HasRoom(berth, room, floor, height), out plan));
+		}
+
+		/// <summary>
+		/// Fits a dock planned before the village's ground was reshaped - raised out of the water, say - to the ground as
+		/// it'll be, running the same way out to the boat where it was (see Fit)
+		/// </summary>
+		/// <param name="plan">The dock</param>
+		/// <param name="height">The ground's height at a point, by its x and z, as it'll be</param>
+		/// <returns>The dock as it'll be, or null when it no longer fits</returns>
+		internal static Plan Refit(Plan plan, Func<float, float, float> height)
+		{
+			HalfSize(plan.Boat, out float halfBeam, out float halfLength);
+			return(Refit(plan, halfBeam, halfLength, ZoneSystem.instance.m_waterLevel, height));
+		}
+
+		/// <summary>
+		/// Fits a dock to the ground as it'll be, running the same way out to the boat where it was (see Fit), keeping
+		/// its boat and whether its other side has room
+		/// </summary>
+		/// <param name="plan">The dock</param>
+		/// <param name="halfBeam">How far its boat reaches from its middle to either side, in meters</param>
+		/// <param name="halfLength">How far its boat reaches from its middle to its bow, in meters</param>
+		/// <param name="water">The sea's level</param>
+		/// <param name="height">The ground's height at a point, by its x and z, as it'll be</param>
+		/// <returns>The dock as it'll be, or null when it no longer fits</returns>
+		internal static Plan Refit(Plan plan, float halfBeam, float halfLength, float water, Func<float, float, float> height)
+		{
+			if (!Fit(plan.Berth(halfBeam, false), -plan.Out, plan.Side, halfBeam, halfLength, water, height, out Plan fitted))
+			{
+				return(null);
+			}
+			fitted.Boat = plan.Boat;
+			fitted.OtherSide = plan.OtherSide;
+			return(fitted);
+		}
+
+		/// <summary>
+		/// Works out how far a boat reaches from its middle to either side and to its bow, from its colliders, or
+		/// guessed from VillageShoreBoat.Room when they can't be read
+		/// </summary>
+		/// <param name="prefab">The boat's prefab</param>
+		/// <param name="halfBeam">Set to how far to either side, in meters</param>
+		/// <param name="halfLength">Set to how far to its bow, in meters</param>
+		internal static void HalfSize(string prefab, out float halfBeam, out float halfLength)
+		{
+			if (VillageFurnishing.Footprint(prefab, out Bounds size))
+			{
+				halfBeam = Mathf.Abs(size.center.x) + size.extents.x;
+				halfLength = Mathf.Abs(size.center.z) + size.extents.z;
+				return;
+			}
+			halfBeam = 2f;
+			halfLength = VillageShoreBoat.Room(prefab) / 2f;
+		}
+
+		/// <summary>
+		/// Checks whether the water all around a spot is deep enough for a boat, read every VillageBoatSite.GridStep
+		/// </summary>
+		/// <param name="spot">The spot</param>
+		/// <param name="room">How far around it has to be deep, in meters</param>
+		/// <param name="floor">How high the ground can be for the boat to float over it</param>
+		/// <param name="height">The ground's height at a point, by its x and z</param>
+		/// <returns>True when it is</returns>
+		internal static bool HasRoom(Vector3 spot, float room, float floor, Func<float, float, float> height)
+		{
+			float step = VillageBoatSite.GridStep;
+			for (float dx = -room; dx <= room; dx += step)
+			{
+				for (float dz = -room; dz <= room; dz += step)
+				{
+					if (dx * dx + dz * dz <= room * room && height(spot.x + dx, spot.z + dz) >= floor)
+					{
+						return(false);
+					}
+				}
+			}
+			return(true);
+		}
+
+		/// <summary>
+		/// Works out how far past the edge of the nearest of some zones a point is
+		/// </summary>
+		/// <param name="zones">The zones</param>
+		/// <param name="point">The point</param>
+		/// <returns>The distance, 0 inside one</returns>
+		private static float Outside(List<Village.Zone> zones, Vector3 point)
+		{
+			float nearest = float.MaxValue;
+			foreach (Village.Zone zone in zones)
+			{
+				nearest = Mathf.Min(nearest, Utils.DistanceXZ(point, zone.Center) - zone.Radius);
+			}
+			return(Mathf.Max(0f, nearest));
+		}
+
+		/// <summary>
+		/// Notes a village's dock on its farm's generator
+		/// </summary>
+		/// <param name="zdo">The generator</param>
+		/// <param name="plan">The dock</param>
+		internal static void Write(ZDO zdo, Plan plan)
+		{
+			zdo.Set(LandingKey, plan.Landing);
+			zdo.Set(OutKey, plan.Out);
+			zdo.Set(SideKey, plan.Side);
+			zdo.Set(LengthKey, plan.Length);
+			zdo.Set(BerthAlongKey, plan.BerthAlong);
+			zdo.Set(OtherSideKey, plan.OtherSide);
+			zdo.Set(BoatKey, plan.Boat);
+		}
+
+		/// <summary>
+		/// Reads a village's dock from its farm's generator
+		/// </summary>
+		/// <param name="zdo">The generator</param>
+		/// <param name="plan">Set to the dock, or null</param>
+		/// <returns>False when the village has none</returns>
+		internal static bool Read(ZDO zdo, out Plan plan)
+		{
+			plan = null;
+			if (zdo == null)
+			{
+				return(false);
+			}
+			float length = zdo.GetFloat(LengthKey, 0f);
+			if (length <= 0f)
+			{
+				return(false);
+			}
+			plan = new Plan
+			{
+				Landing = zdo.GetVec3(LandingKey, Vector3.zero),
+				Out = zdo.GetVec3(OutKey, Vector3.forward),
+				Side = zdo.GetVec3(SideKey, Vector3.right),
+				Length = length,
+				BerthAlong = zdo.GetFloat(BerthAlongKey, 0f),
+				OtherSide = zdo.GetBool(OtherSideKey),
+				Boat = zdo.GetString(BoatKey, "")
+			};
+			return(true);
+		}
+
+		/// <summary>
+		/// Checks whether the ground under all of a dock and its boat has finished loading
+		/// </summary>
+		/// <param name="plan">The dock</param>
+		/// <returns>True when it has</returns>
+		internal static bool Loaded(Plan plan)
+		{
+			HalfSize(plan.Boat, out float halfBeam, out float _);
+			foreach (Vector3 point in new[] { plan.Landing, plan.Point(plan.Length, 0f), plan.Berth(halfBeam, false), plan.Berth(halfBeam, true) })
+			{
+				if (!VillageRespawn.ZoneSettled(point))
+				{
+					return(false);
+				}
+			}
+			return(true);
+		}
+
+		/// <summary>
+		/// Builds a village's dock - its floors at the deck's height and its poles stacked under them down into the
+		/// ground - noting its pieces among the village's own
+		/// </summary>
+		/// <param name="village">The village, whose generator this client owns, its pieces noted</param>
+		/// <param name="plan">The dock</param>
+		internal static void Build(Village village, Plan plan)
+		{
+			if (!MaterialsOf(VillageCooking.VillageBiome(village), out Materials materials) || !Footprint(materials.Floor, out Bounds floor) || !Footprint(materials.LongPole, out Bounds longPole) || !Footprint(materials.ShortPole, out Bounds shortPole))
+			{
+				Plugin.Log.LogWarning("Couldn't find the pieces for the dock of the village at " + village.Farm.ToString("F0"));
+				return;
+			}
+			Quaternion rotation = Quaternion.LookRotation(plan.Out);
+			List<PieceRecord> placed = new List<PieceRecord>();
+			foreach (Vector3 spot in FloorSpots(plan))
+			{
+				Place(materials.Floor, new Vector3(spot.x, plan.Deck() - floor.max.y, spot.z), rotation, placed);
+			}
+			float floorBottom = plan.Deck() - floor.size.y;
+			float inset = Mathf.Max(longPole.extents.x, longPole.extents.z);
+			int poles = 0;
+			foreach (Vector3 spot in PoleSpots(plan, inset))
+			{
+				float ground = VillageShoreBoat.GroundHeight(spot.x, spot.z);
+				float top = floorBottom;
+				foreach (bool isLong in PoleStack(floorBottom - ground, longPole.size.y, shortPole.size.y))
+				{
+					Bounds size = (isLong ? longPole : shortPole);
+					Place((isLong ? materials.LongPole : materials.ShortPole), new Vector3(spot.x, top - size.max.y, spot.z), rotation, placed);
+					top -= size.size.y;
+					poles++;
+				}
+			}
+			VillageRecords.Add(village, placed);
+			Plugin.Log.LogInfo("Built a " + plan.Length.ToString("F0") + "m dock of " + materials.Floor + " on " + poles + " poles from " + plan.Landing.ToString("F0") + " out to the boat of the village at " + village.Farm.ToString("F0"));
+		}
+
+		/// <summary>
+		/// Gets a piece's size from its colliders (see VillageFurnishing.Footprint)
+		/// </summary>
+		/// <param name="prefab">The piece's prefab</param>
+		/// <param name="size">Set to its size</param>
+		/// <returns>False when the game has no such piece</returns>
+		private static bool Footprint(string prefab, out Bounds size)
+		{
+			return(VillageFurnishing.Footprint(prefab, out size));
+		}
+
+		/// <summary>
+		/// Puts up a piece of a dock as the village's own
+		/// </summary>
+		/// <param name="prefabName">The piece's prefab</param>
+		/// <param name="position">Where it goes</param>
+		/// <param name="rotation">Which way it's turned</param>
+		/// <param name="placed">The pieces put up, added to</param>
+		private static void Place(string prefabName, Vector3 position, Quaternion rotation, List<PieceRecord> placed)
+		{
+			GameObject prefab = ZNetScene.instance.GetPrefab(prefabName);
+			if (prefab == null)
+			{
+				return;
+			}
+			GameObject instance = UnityEngine.Object.Instantiate(prefab, position, rotation);
+			VillageRecords.MarkBuilt(instance);
+			WearNTear wear = instance.GetComponent<WearNTear>();
+			if (wear != null)
+			{
+				wear.OnPlaced();
+			}
+			int hash = prefabName.GetStableHashCode();
+			placed.Add(new PieceRecord { Prefab = hash, Position = instance.transform.position, Rotation = rotation, Wood = VillageRecords.WoodCost(hash) });
+		}
+
+		/// <summary>
+		/// Finds a loaded village's dock a boat lies at, and where on it a viking jumps on board from - its side the
+		/// boat lies on, level with the boat as far as the dock reaches
+		/// </summary>
+		/// <param name="boat">Where the boat's middle is</param>
+		/// <param name="spot">Set to where they jump from, on the deck</param>
+		/// <returns>False when the boat lies at no dock</returns>
+		internal static bool JumpSpot(Vector3 boat, out Vector3 spot)
+		{
+			spot = boat;
+			foreach (Village village in Village.Loaded())
+			{
+				if (Read(village.Zdo, out Plan plan) && JumpSpot(plan, boat, out spot))
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Works out where on a dock a viking jumps on board a boat from, when the boat lies at it
+		/// </summary>
+		/// <param name="plan">The dock</param>
+		/// <param name="boat">Where the boat's middle is</param>
+		/// <param name="spot">Set to where they jump from, on the deck</param>
+		/// <returns>False when the boat doesn't lie beside the dock</returns>
+		internal static bool JumpSpot(Plan plan, Vector3 boat, out Vector3 spot)
+		{
+			HalfSize(plan.Boat, out float halfBeam, out float halfLength);
+			return(JumpSpot(plan, boat, halfBeam, halfLength, out spot));
+		}
+
+		/// <summary>
+		/// Works out where on a dock a viking jumps on board a boat from, when the boat lies at it, by the size of the
+		/// dock's own boat
+		/// </summary>
+		/// <param name="plan">The dock</param>
+		/// <param name="boat">Where the boat's middle is</param>
+		/// <param name="halfBeam">How far the dock's boat reaches from its middle to either side, in meters</param>
+		/// <param name="halfLength">How far it reaches from its middle to its bow, in meters</param>
+		/// <param name="spot">Set to where they jump from, on the deck</param>
+		/// <returns>False when the boat doesn't lie beside the dock</returns>
+		internal static bool JumpSpot(Plan plan, Vector3 boat, float halfBeam, float halfLength, out Vector3 spot)
+		{
+			spot = boat;
+			Vector3 offset = boat - plan.Landing;
+			offset.y = 0f;
+			float along = Vector3.Dot(offset, plan.Out);
+			float across = Vector3.Dot(offset, plan.Side);
+			float reach = Width / 2f + Gap + halfBeam + BerthReach;
+			if (along < -halfLength || along > plan.Length + halfLength || Mathf.Abs(across) < Width / 2f || Mathf.Abs(across) > reach)
+			{
+				return(false);
+			}
+			float edge = (Width / 2f - JumpInset) * Mathf.Sign(across);
+			spot = plan.Point(Mathf.Clamp(along, FloorSize / 2f, plan.Length - FloorSize / 2f), edge);
+			return(true);
+		}
+
+		/// <summary>
+		/// Finds an empty berth at a village's dock for a boat coming home - its own side first, then its other side
+		/// when a boat like its own has room there
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="prefab">The boat's prefab</param>
+		/// <param name="spot">Set to where the boat's middle goes, on the water</param>
+		/// <param name="facing">Set to which way it faces - out along the dock</param>
+		/// <returns>False when the village has no dock, or no empty berth at it</returns>
+		internal static bool FreeBerth(Village village, string prefab, out Vector3 spot, out Vector3 facing)
+		{
+			spot = Vector3.zero;
+			facing = Vector3.forward;
+			if (!Read(village.Zdo, out Plan plan))
+			{
+				return(false);
+			}
+			HalfSize(prefab, out float halfBeam, out float _);
+			float water = ZoneSystem.instance.m_waterLevel;
+			for (int i = 0; i < 2; i++)
+			{
+				bool other = (i == 1);
+				if (other && !plan.OtherSide)
+				{
+					break;
+				}
+				Vector3 berth = plan.Berth(halfBeam, other);
+				berth.y = water;
+				if (ShipNear(berth))
+				{
+					continue;
+				}
+				spot = berth;
+				facing = plan.Out;
+				return(true);
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Checks whether a ship lies within BerthReach of a spot
+		/// </summary>
+		/// <param name="spot">The spot</param>
+		/// <returns>True when one does</returns>
+		private static bool ShipNear(Vector3 spot)
+		{
+			foreach (Ship ship in VikingBoat.Ships())
+			{
+				if (ship != null && Utils.DistanceXZ(ship.transform.position, spot) <= BerthReach)
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+	}
+}

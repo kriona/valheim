@@ -115,6 +115,7 @@ namespace VikingVillages
 			{ QuestKind.KillYagluth, "facing Yagluth" },
 			{ QuestKind.KillQueen, "facing the Queen" },
 			{ QuestKind.KillFader, "facing Fader" },
+			{ QuestKind.GatherTar, "gathering tar" },
 			{ QuestKind.ChopTrees, "a timber run" },
 			{ QuestKind.MineStone, "quarrying stone" },
 			{ QuestKind.Forage, "foraging" },

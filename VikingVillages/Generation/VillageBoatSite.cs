@@ -59,10 +59,12 @@ namespace VikingVillages
 		/// <param name="outside">How far past the village's edge a point is, 0 inside it</param>
 		/// <param name="height">The ground's height at a point, by its x and z</param>
 		/// <param name="sea">Whether a point, by its x and z, is out at sea</param>
+		/// <param name="accept">Whether a spot with room for the boat will do, like one a dock can reach (see VillageDocks),
+		/// or null for any</param>
 		/// <param name="spot">Set to where the boat goes, on the water</param>
 		/// <param name="facing">Set to which way it faces, flat</param>
 		/// <returns>False when there's no such spot</returns>
-		internal static bool Find(Vector3 middle, float radius, float room, float draft, float water, Func<Vector3, float> outside, Func<float, float, float> height, Func<float, float, bool> sea, out Vector3 spot, out Vector3 facing)
+		internal static bool Find(Vector3 middle, float radius, float room, float draft, float water, Func<Vector3, float> outside, Func<float, float, float> height, Func<float, float, bool> sea, Func<Vector3, bool> accept, out Vector3 spot, out Vector3 facing)
 		{
 			spot = Vector3.zero;
 			facing = Vector3.forward;
@@ -127,7 +129,7 @@ namespace VikingVillages
 			foreach (Vector2Int cell in candidates)
 			{
 				Vector3 point = Point(origin, cell.x, cell.y);
-				if (landlocked.Contains(FloodKey(point)) || !HasRoom(heights, cell, room, water - draft))
+				if (landlocked.Contains(FloodKey(point)) || !HasRoom(heights, cell, room, water - draft) || (accept != null && !accept(point)))
 				{
 					continue;
 				}

@@ -6,7 +6,9 @@ namespace VikingVillages
 	/// <summary>
 	/// The boat moored by a generated village whose edge comes near water that runs on to the sea - the best boat of
 	/// the village's biome, as its vikings would build (see TravelTime.BoatPrefab), or a drakkar on the Ashlands' boiling
-	/// sea - put there once, the first time the village is set up, where VillageBoatSite finds room for it
+	/// sea - put there once, the first time the village is set up, where VillageBoatSite finds room for it. A village of
+	/// the Mountains has none. Where the village's paths planned a dock out to it (see VillageDocks), it lies at the
+	/// dock, which is built along with it
 	/// </summary>
 	/// <remarks>
 	/// It's no player's and not one of the village's pieces, so the vikings don't build it back, and it drops what it's
@@ -56,10 +58,23 @@ namespace VikingVillages
 		private const float ClearHeight = 3f;
 
 		private static int clearMask;
+		private static int shipMask;
 
 		/// <summary>
-		/// Looks for a generated village's boat's spot the first time it's called for the village, and again once that
-		/// spot's zone has loaded, putting the boat there when the spot found then has loaded too
+		/// Checks whether a village of a biome gets a boat moored by it - every biome's but the Mountains'
+		/// </summary>
+		/// <param name="biome">The village's biome, by VikingGear's order</param>
+		/// <returns>True when it does</returns>
+		internal static bool GetsBoat(int biome)
+		{
+			return(biome != ResourceBook.Mountain);
+		}
+
+		/// <summary>
+		/// Puts a generated village's boat and its dock in place once the ground under them has loaded, when its paths
+		/// planned a dock (see VillageDocks) - or else looks for the boat's spot the first time it's called for the
+		/// village, and again once that spot's zone has loaded, putting the boat there when the spot found then has
+		/// loaded too
 		/// </summary>
 		/// <param name="village">The village, whose generator this client owns, set up and with its pieces noted</param>
 		public static void TryPlace(Village village)
@@ -74,6 +89,26 @@ namespace VikingVillages
 			{
 				return;
 			}
+			if (!GetsBoat(VillageCooking.VillageBiome(village)))
+			{
+				zdo.Set(StateKey, (int)State.Done);
+				return;
+			}
+			if (VillageDocks.Read(zdo, out VillageDocks.Plan dock))
+			{
+				if (!VillageDocks.Loaded(dock))
+				{
+					return;
+				}
+				zdo.Set(StateKey, (int)State.Done);
+				VillageDocks.HalfSize(dock.Boat, out float halfBeam, out float _);
+				Vector3 berth = dock.Berth(halfBeam, false);
+				berth.y = ZoneSystem.instance.m_waterLevel;
+				// Before the dock, which would stand in the boat's way
+				Build(village, dock.Boat, berth, dock.Out, true);
+				VillageDocks.Build(village, dock);
+				return;
+			}
 			// Noted done first, so a village with nowhere for a boat isn't looked around again and again
 			zdo.Set(StateKey, (int)State.Done);
 			if (!FindSpot(village, out Vector3 spot, out Vector3 facing, out string prefab))
@@ -86,12 +121,13 @@ namespace VikingVillages
 				zdo.Set(StateKey, (int)State.Waiting);
 				return;
 			}
-			Build(village, prefab, spot, facing);
+			Build(village, prefab, spot, facing, false);
 		}
 
 		/// <summary>
-		/// Moors a boat by a village the way its own boat is moored (see VillageBoatSite) - a quest's boat its vikings
-		/// came home in while no player was near to see them sail in (see VillageQuests.SailHome)
+		/// Moors a boat by a village the way its own boat is moored - at its dock while it has an empty berth there (see
+		/// VillageDocks.FreeBerth), or else where VillageBoatSite finds room - a quest's boat its vikings came home in
+		/// while no player was near to see them sail in (see VillageQuests.SailHome)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="prefab">The boat's prefab</param>
@@ -101,12 +137,17 @@ namespace VikingVillages
 			{
 				return;
 			}
+			if (VillageDocks.FreeBerth(village, prefab, out Vector3 berth, out Vector3 outward))
+			{
+				Build(village, prefab, berth, outward, true);
+				return;
+			}
 			if (!Find(village, prefab, out Vector3 spot, out Vector3 facing))
 			{
 				Plugin.Log.LogInfo("The village at " + village.Farm.ToString("F0") + " has no water by it with room to moor a " + prefab);
 				return;
 			}
-			Build(village, prefab, spot, facing);
+			Build(village, prefab, spot, facing, false);
 		}
 
 		/// <summary>
@@ -120,20 +161,39 @@ namespace VikingVillages
 		/// <returns>False when there's no water by the village that runs on to the sea with room for the boat</returns>
 		private static bool FindSpot(Village village, out Vector3 spot, out Vector3 facing, out string prefab)
 		{
-			int biome = VillageCooking.VillageBiome(village);
-			prefab = TravelTime.BoatPrefab(biome);
-			if (!Find(village, prefab, out spot, out facing))
+			if (!FindSpot(village.Middle, village.Radius, village.DistanceOutside, VillageCooking.VillageBiome(village), null, out spot, out facing, out prefab))
 			{
-				Plugin.Log.LogInfo("The village at " + village.Farm.ToString("F0") + " has no water by it running on to the sea with room for a " + TravelTime.BoatName(biome));
+				Plugin.Log.LogInfo("The village at " + village.Farm.ToString("F0") + " has no water by it running on to the sea with room for a " + prefab);
+				return(false);
+			}
+			return(true);
+		}
+
+		/// <summary>
+		/// Finds where a boat goes by a village and which boat it is - the best of the village's biome, or a drakkar when
+		/// the spot found for that is on the Ashlands' boiling sea, which would burn any other
+		/// </summary>
+		/// <param name="middle">The village's middle</param>
+		/// <param name="radius">How far from its middle it reaches, in meters</param>
+		/// <param name="outside">How far past the village's edge a point is, 0 inside it</param>
+		/// <param name="biome">The village's biome, by VikingGear's order</param>
+		/// <param name="accept">Whether a spot with room for a boat, by its prefab, will do, or null for any</param>
+		/// <param name="spot">Set to where the boat goes, on the water</param>
+		/// <param name="facing">Set to which way it faces</param>
+		/// <param name="prefab">Set to the boat's prefab - the last one looked for when there's nowhere</param>
+		/// <returns>False when there's no water by the village that runs on to the sea with room for the boat</returns>
+		internal static bool FindSpot(Vector3 middle, float radius, System.Func<Vector3, float> outside, int biome, System.Func<string, Vector3, bool> accept, out Vector3 spot, out Vector3 facing, out string prefab)
+		{
+			prefab = TravelTime.BoatPrefab(biome);
+			if (!Find(middle, radius, outside, prefab, accept, out spot, out facing))
+			{
 				return(false);
 			}
 			if (WorldGenerator.GetAshlandsOceanGradient(spot) > 0f && !TravelTime.BoatSurvivesAshlands(biome))
 			{
-				biome = TravelTime.BiomeOfBoat("drakkar");
-				prefab = TravelTime.BoatPrefab(biome);
-				if (!Find(village, prefab, out spot, out facing))
+				prefab = TravelTime.BoatPrefab(TravelTime.BiomeOfBoat("drakkar"));
+				if (!Find(middle, radius, outside, prefab, accept, out spot, out facing))
 				{
-					Plugin.Log.LogInfo("The village at " + village.Farm.ToString("F0") + " has no water by it running on to the sea with room for a drakkar");
 					return(false);
 				}
 			}
@@ -150,7 +210,24 @@ namespace VikingVillages
 		/// <returns>False when there's nowhere</returns>
 		private static bool Find(Village village, string prefab, out Vector3 spot, out Vector3 facing)
 		{
-			return(VillageBoatSite.Find(village.Middle, village.Radius, Room(prefab), Draft(prefab), ZoneSystem.instance.m_waterLevel, village.DistanceOutside, GroundHeight, (float x, float z) => TravelPlanner.Sample(x, z).Sea, out spot, out facing));
+			return(Find(village.Middle, village.Radius, village.DistanceOutside, prefab, null, out spot, out facing));
+		}
+
+		/// <summary>
+		/// Finds where a boat goes by a village, by the village's reach (see VillageBoatSite)
+		/// </summary>
+		/// <param name="middle">The village's middle</param>
+		/// <param name="radius">How far from its middle it reaches, in meters</param>
+		/// <param name="outside">How far past the village's edge a point is, 0 inside it</param>
+		/// <param name="prefab">The boat's prefab</param>
+		/// <param name="accept">Whether a spot with room for the boat, by its prefab, will do, or null for any</param>
+		/// <param name="spot">Set to where it goes, on the water</param>
+		/// <param name="facing">Set to which way it faces</param>
+		/// <returns>False when there's nowhere</returns>
+		private static bool Find(Vector3 middle, float radius, System.Func<Vector3, float> outside, string prefab, System.Func<string, Vector3, bool> accept, out Vector3 spot, out Vector3 facing)
+		{
+			System.Func<Vector3, bool> acceptSpot = ((accept == null) ? null : (System.Func<Vector3, bool>)((Vector3 point) => accept(prefab, point)));
+			return(VillageBoatSite.Find(middle, radius, Room(prefab), Draft(prefab), ZoneSystem.instance.m_waterLevel, outside, GroundHeight, (float x, float z) => TravelPlanner.Sample(x, z).Sea, acceptSpot, out spot, out facing));
 		}
 
 		/// <summary>
@@ -160,7 +237,7 @@ namespace VikingVillages
 		/// <param name="x">The point's x</param>
 		/// <param name="z">The point's z</param>
 		/// <returns>The height</returns>
-		private static float GroundHeight(float x, float z)
+		internal static float GroundHeight(float x, float z)
 		{
 			if (Heightmap.GetHeight(new Vector3(x, 0f, z), out float height))
 			{
@@ -175,7 +252,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="prefab">The boat's prefab</param>
 		/// <returns>How far, in meters</returns>
-		private static float Room(string prefab)
+		internal static float Room(string prefab)
 		{
 			if (!VillageFurnishing.Footprint(prefab, out Bounds size))
 			{
@@ -192,7 +269,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="prefab">The boat's prefab</param>
 		/// <returns>How deep, in meters</returns>
-		private static float Draft(string prefab)
+		internal static float Draft(string prefab)
 		{
 			if (!VillageFurnishing.Footprint(prefab, out Bounds size))
 			{
@@ -202,13 +279,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Puts a village's boat on the water, unless something stands in its way there, like a player's ship
+		/// Puts a village's boat on the water, unless something stands in its way there, like a player's ship - at a dock,
+		/// only another ship where its own hull would lie, since the dock stands beside it
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="prefabName">The boat's prefab</param>
 		/// <param name="spot">Where it goes, on the water</param>
 		/// <param name="facing">Which way it faces</param>
-		private static void Build(Village village, string prefabName, Vector3 spot, Vector3 facing)
+		/// <param name="atDock">True when it lies at the village's dock</param>
+		private static void Build(Village village, string prefabName, Vector3 spot, Vector3 facing, bool atDock)
 		{
 			GameObject prefab = ZNetScene.instance.GetPrefab(prefabName);
 			if (prefab == null || prefab.GetComponent<Ship>() == null)
@@ -220,10 +299,17 @@ namespace VikingVillages
 			if (clearMask == 0)
 			{
 				clearMask = LayerMask.GetMask("Default", "static_solid", "Default_small", "piece", "vehicle");
+				shipMask = LayerMask.GetMask("vehicle");
 			}
 			float room = Room(prefabName);
+			Vector3 halfSize = new Vector3(room, ClearHeight / 2f, room);
+			if (atDock)
+			{
+				VillageDocks.HalfSize(prefabName, out float halfBeam, out float halfLength);
+				halfSize = new Vector3(halfBeam, ClearHeight / 2f, halfLength);
+			}
 			Vector3 center = spot + Vector3.up * (ClearHeight / 2f);
-			if (Physics.CheckBox(center, new Vector3(room, ClearHeight / 2f, room), rotation, clearMask, QueryTriggerInteraction.Ignore))
+			if (Physics.CheckBox(center, halfSize, rotation, (atDock ? shipMask : clearMask), QueryTriggerInteraction.Ignore))
 			{
 				Plugin.Log.LogInfo("Something stands where the boat of the village at " + village.Farm.ToString("F0") + " would go, at " + spot.ToString("F0"));
 				return;

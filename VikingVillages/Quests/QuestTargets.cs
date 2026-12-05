@@ -208,6 +208,8 @@ namespace VikingVillages
 					return("dvergrbossentrance");
 				case QuestKind.KillFader:
 					return("faderlocation");
+				case QuestKind.GatherTar:
+					return("tarpit");
 				default:
 					return(null);
 			}
@@ -278,6 +280,7 @@ namespace VikingVillages
 				case QuestKind.HuntGoblins:
 				case QuestKind.HuntViles:
 				case QuestKind.KillYagluth:
+				case QuestKind.GatherTar:
 					return(ResourceBook.Plains);
 				case QuestKind.KillEikthyr:
 				case QuestKind.FindBees:

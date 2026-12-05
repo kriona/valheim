@@ -196,6 +196,7 @@ namespace VikingVillages
 				case QuestKind.RaidDeepNorthRuins:
 				case QuestKind.BlastGold:
 				case QuestKind.KillQueen:
+				case QuestKind.GatherTar:
 					return(true);
 				default:
 					return(false);

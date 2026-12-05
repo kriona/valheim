@@ -109,11 +109,12 @@ namespace VikingVillages
 		private const float BoatSpacing = 12f;
 
 		/// <summary>
-		/// How a viking gets on board - how near the water's edge it jumps from, how fast it jumps out and up, in meters a
-		/// second, how long it gives a jump to land, in seconds, and how near the ladder or its seat it has to be to climb
-		/// aboard, in meters
+		/// How a viking gets on board - how near the water's edge it jumps from, and its spot on a dock the boat lies at
+		/// (see VillageDocks.JumpSpot), how fast it jumps out and up, in meters a second, how long it gives a jump to land,
+		/// in seconds, and how near the ladder or its seat it has to be to climb aboard, in meters
 		/// </summary>
 		private const float JumpReach = 2.5f;
+		private const float DockJumpReach = 1f;
 		private const float JumpOut = 6f;
 		private const float JumpUp = 6f;
 		private const float JumpLand = 1.5f;
@@ -160,12 +161,14 @@ namespace VikingVillages
 		private float nextSwing;
 
 		/// <summary>
-		/// Its jump on board - whether it has jumped, when, and the water's edge it jumps from
+		/// Its jump on board - whether it has jumped, when, the water's edge it jumps from, or the spot on the dock its
+		/// boat lies at, and how near that it jumps
 		/// </summary>
 		private bool jumped;
 		private float jumpedAt;
 		private Vector3 waterEdge;
 		private bool hasEdge;
+		private float edgeReach = JumpReach;
 
 		/// <summary>
 		/// Its swim ashore - where it swims to, whether it climbs onto a ship nearer than that on the way, as one swimming
@@ -608,8 +611,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets the viking on board its boat - walking to the water's edge nearest it and jumping once, swimming to its
-		/// ladder when it misses, or put on board once VikingBoat.BoardTime seconds have passed
+		/// Gets the viking on board its boat - walking to the water's edge nearest it, or out along the dock it lies at,
+		/// and jumping once, swimming to its ladder when it misses, or put on board once VikingBoat.BoardTime seconds have
+		/// passed
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="zdo">Its ZDO</param>
@@ -638,10 +642,16 @@ namespace VikingVillages
 			{
 				if (!hasEdge)
 				{
-					waterEdge = WaterEdge(transform.position, boat);
+					// A boat lying at a village's dock is boarded from the dock beside it, rather than from the shore
+					bool docked = VillageDocks.JumpSpot(boat, out waterEdge);
+					if (!docked)
+					{
+						waterEdge = WaterEdge(transform.position, boat);
+					}
+					edgeReach = (docked ? DockJumpReach : JumpReach);
 					hasEdge = true;
 				}
-				if (humanoid.InWater() || Utils.DistanceXZ(transform.position, waterEdge) <= JumpReach)
+				if (humanoid.InWater() || Utils.DistanceXZ(transform.position, waterEdge) <= edgeReach)
 				{
 					Vector3 toward = boat - transform.position;
 					toward.y = 0f;
@@ -653,7 +663,7 @@ namespace VikingVillages
 					return(true);
 				}
 				mover = "walking to its boat";
-				Go(dt, waterEdge, JumpReach / 2f, true);
+				Go(dt, waterEdge, edgeReach / 2f, true);
 				moveFailed = false;
 				return(true);
 			}

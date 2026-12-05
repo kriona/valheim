@@ -200,7 +200,8 @@ namespace VikingVillages
 			{ QuestKind.KillModer, 0.9f },
 			{ QuestKind.KillYagluth, 0.9f },
 			{ QuestKind.KillQueen, 1f },
-			{ QuestKind.KillFader, 1f }
+			{ QuestKind.KillFader, 1f },
+			{ QuestKind.GatherTar, 0.7f }
 		};
 
 		/// <summary>

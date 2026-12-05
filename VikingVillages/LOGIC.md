@@ -66,7 +66,20 @@ Everything Viking Villages does, in full. The [README](README.md) has the short 
 
 ### Boats
 
-- A farm whose edge comes within 24 meters of water that runs on to the sea - the sea itself, or a lake or river joined to it - gets a boat moored on it the first time the whole village has loaded around you: the best boat of the village's biome, the same as its Vikings would build (a raft in the Meadows), as near the village as there's water deep enough all around it - up to 80 meters past its edge - facing along the most open water. It's the village's, so you can't take its helm while a PC or NPC Viking is within 100 meters (see [Taking the Vikings' Carts and Boats](#taking-the-vikings-carts-and-boats)), and the Vikings never build it back. Breaking it drops a third of what it's built from, like any piece no player built, or all of it once it's yours. A village on the shore can also get a boat from Vikings who sail there, when it has none of that kind (see [Sailing](#sailing)). Its Vikings sail its boats on a quest that sets out by sea, and bring them home again (see [Sailing From the Village](QUESTS.md#sailing-from-the-village))
+- A farm whose edge comes within 24 meters of water that runs on to the sea - the sea itself, or a lake or river joined to it - gets a boat moored on it the first time the whole village has loaded around you: the best boat of the village's biome, the same as its Vikings would build (a raft in the Meadows), as near the village as there's water deep enough all around it - up to 80 meters past its edge - facing along the most open water. A village of the Mountains gets no boat. It's the village's, so you can't take its helm while a PC or NPC Viking is within 100 meters (see [Taking the Vikings' Carts and Boats](#taking-the-vikings-carts-and-boats)), and the Vikings never build it back. Breaking it drops a third of what it's built from, like any piece no player built, or all of it once it's yours. A village on the shore can also get a boat from Vikings who sail there, when it has none of that kind (see [Sailing](#sailing)). Its Vikings sail its boats on a quest that sets out by sea, and bring them home again (see [Sailing From the Village](QUESTS.md#sailing-from-the-village))
+- The boat lies at a dock, built with it, wherever one reaches it: a walkway 4 meters wide - two floors side by side - a meter over the sea, running straight from the shore out along the boat's side, a meter from its hull, as far as its bow. It meets the land where the ground is within half a meter below its deck or a meter above it, and is at most 40 meters long, so where the nearest deep water is farther out than that, the boat is moored at the nearest spot a dock reaches - or with no dock, where none does. It stands on poles under both its sides every 4 meters and at its end, stacked down into the ground under the water, no deeper than 16 meters below the deck. A dirt path runs to it from the nearest of the village's paths, laid with them and bridged where it crosses water
+- Each biome builds its dock of its own wood:
+
+| Biome | Floors | Poles |
+| --- | --- | --- |
+| Meadows | Wood floors | Wood poles |
+| Black Forest and Swamp | Wood floors | Core wood poles |
+| Plains and Mistlands | Wood floors | Darkwood poles |
+| Ashlands | Ashwood floors | Ashwood poles |
+| Deep North | Wood floors | Timberwood poles |
+
+- The dock is the village's own, its pieces noted with the rest, so the Vikings build back what's destroyed of it, paying for it as for any piece (see [Repairing and Rebuilding](#repairing-and-rebuilding)) - the darkwood poles' tar gathered at the tar pits of the Plains (see [Tar Pits](QUESTS.md#tar-pits) in QUESTS.md) - and the village reaches out over it
+- A boat its Vikings sail home goes to the dock too, while the boat's own side of it is empty, or its other side when that has deep water enough. Setting out by sea, they walk out along the dock and jump on board from beside the boat, rather than from the shore
 
 ### The Cart
 
@@ -589,6 +602,7 @@ A Viking is of their village's biome (see [Farms](#farms)), which sets their hea
 - Keeping the frost off comes first when they take up gear: while nothing else they wear resists frost, they take up armor that does whatever its armor, and never swap a piece that does for one that doesn't
 - 50% start with a Dverger circlet, 60% with a strength belt and 20% with wider pockets, and the village can go on a quest to buy wider pockets from Haldor once a week
 - Wolves are prey, and drakes for an archer, but a wolf only with no other monster within 50 meters of it, its own pack included
+- The village has no boat moored by it, and no dock (see [Boats](#boats))
 
 #### Plains
 
@@ -735,7 +749,7 @@ What they can't get at home, they go out on a quest for, out of your sight - whe
 | Hunt ghosts | Black Forest | 2 | A torch or circlet, and Zombie Apocalypse, for lining weapons with silver | Ectoplasm, and what the chambers' skeletons and rancid remains drop |
 | Raid frost caves | Mountains | 3 | A torch or circlet | Red jute, crystals, obsidian, wolf fangs, Fenris hair from the strands hanging in the cave's shrine, and what the caves' chests, ulvs, cultists and bats drop |
 | Hunt trolls | Black Forest | 3 | A torch or circlet | Troll hide and coins |
-| Hunt goblins | Plains | 3, up to 5 | A blast furnace and a kiln | Black metal scrap and what else fulings drop, and 2 barley from the wild barley growing there, raising the Farming skill of whoever picks it |
+| Hunt goblins | Plains | 3, up to 5 | A blast furnace and a kiln | Black metal scrap and what else fulings drop, a fuling totem from their totem pole, and 2 barley from the wild barley growing there, raising the Farming skill of whoever picks it |
 | Kill Eikthyr | Meadows | 2 | 2 deer trophies, left on his altar to summon him - hunted for first when the village has fewer | Hard antlers, but never his trophy - no boss's trophy comes home from a quest - and never counts as you having killed him |
 | Find bees | Meadows | 1 | Fewer than 6 beehives in the village | Queen bees and honey |
 | Sell treasure | Meadows | 2 | | Coins, from whichever trader they reach soonest - Hildir, Haldor from the Black Forest on, the Bog Witch from the Swamp on |
@@ -772,6 +786,7 @@ What they can't get at home, they go out on a quest for, out of your sight - whe
 | Kill Yagluth | Plains | 4 | A destroyed piece taking his torn spirit, like a wisp fountain, and 3 fuling totems left on his altar - got hunting fulings first | 3 torn spirits, into the hidden store |
 | Kill the Queen | Mistlands | 4 | A destroyed piece taking her carapace, a sealbreaker to open her door, which comes home again, and a torch or circlet | 5 majestic carapaces, into the hidden store |
 | Kill Fader | Ashlands | 4 | A destroyed piece taking his kindled ribs, like an Eternal Pyre, and 3 bells left on his altar - crafted at the black forge first | 5 kindled ribs, into the hidden store |
+| Gather tar | Plains | 3, up to 4 | | Tar from the tar pits and the growths in them, for darkwood poles |
 
 - The quests above bring home what the village's goal needs to make and upgrade its Vikings' gear, with the furnaces and refinery you build. No pickaxe breaks a petrified gammeltroll, so the Vikings blow it apart with ember charges, crafted at the workbench from seal hides and the embers they pick at the village's Eternal Pyre (see [The Eternal Pyre](#the-eternal-pyre)). Dyrnwyn is only upgraded, with the bloodstone of charred fortresses, never made from its fragments
 

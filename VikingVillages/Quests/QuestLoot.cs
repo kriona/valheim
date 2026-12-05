@@ -288,6 +288,8 @@ namespace VikingVillages
 					return(new List<LootSource> { new LootSource("BonemawSerpent", 0.25f, 1, true) });
 				case QuestKind.RaidDeepNorthRuins:
 					return(new List<LootSource> { new LootSource("TreasureChest_memorial_buried", 2f, 2, false), new LootSource("Spawner_Hole", 1f, 1, false), new LootSource("elaking_trashpile", 1f, 1, false), new LootSource("loot_deepNorth_TimberHall", 0.5f, 1, false), new LootSource("Elaking", 1f, 1, true) });
+				case QuestKind.GatherTar:
+					return(new List<LootSource> { new LootSource("Pickable_Tar", 2f, 2, false), new LootSource("Pickable_TarBig", 0.34f, 1, false), new LootSource("BlobTar", 1f, 1, true) });
 				default:
 					return(new List<LootSource>());
 			}

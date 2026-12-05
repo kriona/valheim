@@ -48,7 +48,7 @@ namespace VikingVillages.Tests
 		/// <returns>Whether a spot was found</returns>
 		private static bool Find(Func<float, float, float> height, Func<float, float, bool> sea, out Vector3 spot, out Vector3 facing)
 		{
-			return(VillageBoatSite.Find(Middle, Radius, Room, Draft, Water, Outside, height, sea, out spot, out facing));
+			return(VillageBoatSite.Find(Middle, Radius, Room, Draft, Water, Outside, height, sea, null, out spot, out facing));
 		}
 
 		[Fact]

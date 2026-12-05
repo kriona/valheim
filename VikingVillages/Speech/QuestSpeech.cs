@@ -97,6 +97,7 @@ namespace VikingVillages
 			{ QuestKind.KillYagluth, new[] { new[] { "{with} and I go to face Yagluth in the morning.", "The fulings' king? Mind his fire." } } },
 			{ QuestKind.KillQueen, new[] { new[] { "{with} and I go to face the Queen in the morning.", "Under the mines? Take light, and plenty of it." } } },
 			{ QuestKind.KillFader, new[] { new[] { "{with} and I go to face Fader in the morning.", "The dragon of the Ashlands? May Thor keep you." } } },
+			{ QuestKind.GatherTar, new[] { new[] { "{with} and I go for tar at the pits in the morning.", "Mind the growths. They stick to you." } } },
 			{ QuestKind.None, new[] { new[] { "{with} and I set out at first light.", "Then get some sleep while you can." }, new[] { "I'm off in the morning, {name}.", "Mind you come back in one piece." } } }
 		};
 
@@ -155,6 +156,7 @@ namespace VikingVillages
 			{ QuestKind.KillYagluth, new[] { new[] { "Yagluth tomorrow, {name}. Keep moving when he calls the fire down.", "I'll be faster than you, at least." } } },
 			{ QuestKind.KillQueen, new[] { new[] { "The Queen tomorrow, {name}. The sealbreaker's in my pack.", "Then don't lose it in the dark." } } },
 			{ QuestKind.KillFader, new[] { new[] { "Fader tomorrow, {name}. Three bells for his altar.", "Then ring them loud." } } },
+			{ QuestKind.GatherTar, new[] { new[] { "Tar pits tomorrow, {name}. Wear something you don't mind ruining.", "Everything I own is ruined already." } } },
 			{ QuestKind.None, new[] { new[] { "Ready for the morning, {name}?", "As ready as I'll ever be." }, new[] { "Have you packed for the morning, {name}?", "Food, a torch and a sharp edge.", "That'll do." } } }
 		};
 
@@ -213,6 +215,7 @@ namespace VikingVillages
 			{ QuestKind.KillYagluth, new[] { new[] { "Yagluth in the morning, {name}?", "We need what he leaves behind for the wisps' fountain." } } },
 			{ QuestKind.KillQueen, new[] { new[] { "The Queen in the morning, {name}?", "Behind the sealed door. We've the key at last." } } },
 			{ QuestKind.KillFader, new[] { new[] { "Fader in the morning, {name}?", "We need his kindled ribs for the pyre." } } },
+			{ QuestKind.GatherTar, new[] { new[] { "Off to the tar pits in the morning, {name}?", "The dock's poles won't build themselves." } } },
 			{ QuestKind.None, new[] { new[] { "Off at first light, {name}?", "At first light." }, new[] { "Come back to us, {name}.", "I mean to." } } }
 		};
 
@@ -271,6 +274,7 @@ namespace VikingVillages
 			{ QuestKind.KillYagluth, new[] { new[] { "{away} will face Yagluth at first light.", "With the fulings' own totems on his altar. Fitting." } } },
 			{ QuestKind.KillQueen, new[] { new[] { "{away} will face the Queen at first light.", "Down there, among all those seekers? Brave." } } },
 			{ QuestKind.KillFader, new[] { new[] { "{away} will face Fader at first light.", "In all that ash and fire. I don't envy them." } } },
+			{ QuestKind.GatherTar, new[] { new[] { "{away} will go to the tar pits at first light.", "They'll come back black from head to toe." } } },
 			{ QuestKind.None, new[] { new[] { "{away} will be off at first light.", "Then we'll have their work to do as well." }, new[] { "Come morning, {away} will be gone, {name}.", "Let's give them a good meal tonight." } } }
 		};
 
@@ -329,6 +333,7 @@ namespace VikingVillages
 			{ QuestKind.KillYagluth, new[] { "I go to face Yagluth at first light, {player}. We need his torn spirit for the wisps' fountain." } },
 			{ QuestKind.KillQueen, new[] { "I go to face the Queen at first light, {player}. Under the mines, behind the sealed door." } },
 			{ QuestKind.KillFader, new[] { "I go to face Fader at first light, {player}. We need his kindled ribs for the pyre." } },
+			{ QuestKind.GatherTar, new[] { "I'm off to the tar pits at first light, {player}. We've no tar left." } },
 			{ QuestKind.None, new[] { "I'm off at first light, {player}.", "{with} and I set out in the morning, {player}." } }
 		};
 
@@ -387,6 +392,7 @@ namespace VikingVillages
 			{ QuestKind.KillYagluth, new[] { "{away} will go to face Yagluth in the morning, {player}. For the wisps' fountain." } },
 			{ QuestKind.KillQueen, new[] { "{away} will go to face the Queen in the morning, {player}." } },
 			{ QuestKind.KillFader, new[] { "{away} will go to face Fader in the morning, {player}. For the pyre." } },
+			{ QuestKind.GatherTar, new[] { "{away} will go for tar at the pits in the morning, {player}." } },
 			{ QuestKind.None, new[] { "{away} will be off at first light, {player}.", "{away} will be away on a quest come morning, {player}." } }
 		};
 
@@ -457,6 +463,7 @@ namespace VikingVillages
 			{ QuestKind.KillYagluth, new[] { new[] { "{away} went to face Yagluth.", "With the fuling totems?", "Three of them, for his altar." }, new[] { "Fire on the horizon, {name}. See it?", "That'll be {away} and Yagluth." } } },
 			{ QuestKind.KillQueen, new[] { new[] { "{away} went down to face the Queen.", "Under the mines? With the sealbreaker?", "They'll bring it back, they said." }, new[] { "I keep thinking of {away} down in the dark, {name}.", "Then think of them coming back up." } } },
 			{ QuestKind.KillFader, new[] { new[] { "{away} went to face Fader.", "In the Ashlands?", "With three bells for his altar." }, new[] { "The sky's red to the south, {name}.", "That'll be {away} and Fader." } } },
+			{ QuestKind.GatherTar, new[] { new[] { "{away} went to the tar pits.", "With the growths about?", "And every bucket we have." }, new[] { "Can you smell tar, {name}?", "That'll be {away} coming home, I hope." } } },
 			{ QuestKind.None, new[] { new[] { "Any word from {away}?", "Not yet. They'll be back {when}." }, new[] { "It's quiet without {away}, {name}.", "Too quiet. I'll be glad when they're back." } } }
 		};
 
@@ -515,6 +522,7 @@ namespace VikingVillages
 			{ QuestKind.KillYagluth, new[] { "{away} went to face Yagluth, {player}. For the wisps' fountain." } },
 			{ QuestKind.KillQueen, new[] { "{away} went down under the mines to face the Queen, {player}." } },
 			{ QuestKind.KillFader, new[] { "{away} went to face Fader in the Ashlands, {player}. For the pyre." } },
+			{ QuestKind.GatherTar, new[] { "{away} went to gather tar at the pits, {player}." } },
 			{ QuestKind.None, new[] { "{away} went out on a quest, {player}. Back {when}, they said.", "We're short-handed until {away} gets back, {player}." } }
 		};
 
@@ -573,6 +581,7 @@ namespace VikingVillages
 			{ QuestKind.KillYagluth, new[] { new[] { "Yagluth is down, {name}! {with} and I put out his fire.", "The fulings' king himself?", "What was left of him." }, new[] { "My hair is singed, {name}.", "It'll grow back." } } },
 			{ QuestKind.KillQueen, new[] { new[] { "The Queen is dead, {name}! {with} and I saw to it.", "Down in the dark?", "And we found our way back up." }, new[] { "I see her mandibles every time I close my eyes, {name}.", "Then keep them open a while." } } },
 			{ QuestKind.KillFader, new[] { new[] { "Fader is down, {name}! {with} and I saw to it.", "The great dragon of the Ashlands?", "Ribs and all." }, new[] { "I've ash in places I won't name, {name}.", "Then don't name them." } } },
+			{ QuestKind.GatherTar, new[] { new[] { "We filled every bucket with tar, {name}. {with} fell in twice.", "Only twice?", "That we saw." }, new[] { "I'll be scraping tar off my boots for a week, {name}.", "Do it outside." } } },
 			{ QuestKind.None, new[] { new[] { "We made it back, {name}.", "In one piece?", "Mostly." }, new[] { "{with} and I are home.", "And not empty-handed, I see." } } }
 		};
 
@@ -631,6 +640,7 @@ namespace VikingVillages
 			{ QuestKind.KillYagluth, new[] { "We faced Yagluth, {player}! {with} and I brought back his torn spirit for the wisps' fountain." } },
 			{ QuestKind.KillQueen, new[] { "We faced the Queen, {player}! {with} and I found our way back up from the dark." } },
 			{ QuestKind.KillFader, new[] { "We faced Fader, {player}! {with} and I brought back his kindled ribs for the pyre." } },
+			{ QuestKind.GatherTar, new[] { "We're back from the tar pits, {player}. {with} and I brought back all the tar we could carry." } },
 			{ QuestKind.None, new[] { "We're back, {player}! {with} and I didn't come home empty-handed.", "Home again, {player}. It was a long trip." } }
 		};
 

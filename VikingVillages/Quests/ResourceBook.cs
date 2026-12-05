@@ -60,7 +60,8 @@ namespace VikingVillages
 		KillModer,
 		KillYagluth,
 		KillQueen,
-		KillFader
+		KillFader,
+		GatherTar
 	}
 
 	/// <summary>
@@ -530,6 +531,7 @@ namespace VikingVillages
 			Rule(QuestKind.BuyYmirFlesh, BlackForest, 2, 2, 2, false, new string[0]);
 			Rule(QuestKind.HuntSerpents, AshLands, 4, 4, 4, false, new string[0]);
 			Rule(QuestKind.RaidDeepNorthRuins, DeepNorth, 3, 3, 4, false, new string[0]);
+			Rule(QuestKind.GatherTar, Plains, 3, 3, 4, false, new string[0]);
 			QuestRule blast = Rule(QuestKind.BlastGold, DeepNorth, 3, 3, 3, false, new[] { BlastFurnace, Kiln });
 			blast.Offering = EmberCharge;
 			blast.OfferingCount = GoldBlasts.ChargesPerVein;
@@ -695,6 +697,8 @@ namespace VikingVillages
 				Brings(mold, QuestKind.RaidDeepNorthRuins, DeepNorth);
 			}
 			Brings(PetrifiedTissue, QuestKind.BlastGold, DeepNorth);
+			Brings("Tar", QuestKind.GatherTar, Plains);
+			Brings("TrophyGrowth", QuestKind.GatherTar, Plains);
 			Add("Honey", new ResourceSource { Kind = SourceKind.Gather });
 		}
 
