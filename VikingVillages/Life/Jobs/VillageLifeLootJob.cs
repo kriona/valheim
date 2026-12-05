@@ -95,6 +95,16 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Checks whether the job is clearing up after a fight, like picking up what an enemy the viking killed dropped,
+			/// rather than putting away loot lying around
+			/// </summary>
+			/// <returns>True when it is</returns>
+			public bool FightLoot()
+			{
+				return(afterFight);
+			}
+
+			/// <summary>
 			/// Checks whether the job is going for loot - walking to it, pulling it in or picking it up - rather than
 			/// carrying what the viking picked up to the chests or out of the village
 			/// </summary>

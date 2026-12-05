@@ -5,7 +5,8 @@ namespace VikingVillages.Tests
 {
 	/// <summary>
 	/// Tests the rules a PC viking's daily life follows - storing things in chests, sharing out jobs, running from
-	/// fights, gathering around fires, jumping fences, filling a quiver and claiming beds, chairs and fires
+	/// fights, gathering around fires, jumping fences, filling a quiver, claiming beds, chairs and fires, and how far
+	/// loot takes a city's vikings
 	/// </summary>
 	public class VillageLifeTests
 	{
@@ -1980,6 +1981,20 @@ namespace VikingVillages.Tests
 			for (float standOff = 0f; standOff <= 2f; standOff += 0.05f)
 			{
 				Assert.True(VillageLife.ReachFromStand(standOff) > standOff);
+			}
+		}
+
+		/// <summary>
+		/// Checks that loot lying around keeps a city's NPC vikings inside the walls whatever their range, and a PC viking
+		/// to its own range
+		/// </summary>
+		[Fact]
+		public void LootKeepsNPCVikingsInsideTheWalls()
+		{
+			foreach (CityRange.Range range in new[] { CityRange.Range.City, CityRange.Range.CityAndFarm, CityRange.Range.Anywhere })
+			{
+				Assert.Equal(CityRange.Range.City, VillageLife.LootRange(range, true));
+				Assert.Equal(range, VillageLife.LootRange(range, false));
 			}
 		}
 	}

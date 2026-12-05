@@ -565,7 +565,7 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 - Lighten the load, pick up kill loot, put away what a quest brought home, leave on a quest
 - Eat, keep their foods up, keep warm, sleep, talk
 - Gather at the tavern (everyone but the Watch on duty at the time and the Tavernkeepers, who mind the tavern instead), rest in the tavern
-- Put away loot, pick up loot, take up better gear, fill their quiver, get food, repair their gear, teach a forsaken power
+- Put away loot, pick up loot (an NPC Viking only inside the walls, a PC Viking where their job takes them), take up better gear, fill their quiver, get food, repair their gear, teach a forsaken power
 
 ### Jobs Cities Don't Have
 

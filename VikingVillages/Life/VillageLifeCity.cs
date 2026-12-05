@@ -361,14 +361,27 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether a job takes a city viking wherever it goes, past where its profession keeps it - leaving on or
 		/// coming home from a quest, coming to a player who waved it over, keeping guard or defending its city in a raid,
-		/// which may take it out of the gates (see CityRaidJob), mourning the dead, picking up loot, like what an enemy
-		/// it killed dropped, or going out with a Farmer working late (see EscortJob)
+		/// which may take it out of the gates (see CityRaidJob), mourning the dead, picking up loot after a fight, like
+		/// what an enemy it killed dropped, or going out with a Farmer working late (see EscortJob). Loot lying around is
+		/// kept to where loot may take it (see LootRange)
 		/// </summary>
 		/// <param name="work">The job</param>
 		/// <returns>True when it does</returns>
 		private static bool CityFreeJob(Job work)
 		{
-			return(work is LeaveJob || work is PartyLeaveJob || work is PartyArriveJob || work is ComeJob || work is GuardJob || work is CityRaidJob || work is MournJob || work is PartnerMournJob || work is LootJob || work is EscortJob);
+			return(work is LeaveJob || work is PartyLeaveJob || work is PartyArriveJob || work is ComeJob || work is GuardJob || work is CityRaidJob || work is MournJob || work is PartnerMournJob || (work is LootJob looting && looting.FightLoot()) || work is EscortJob);
+		}
+
+		/// <summary>
+		/// Works out where loot lying around may take a city viking (see FindLoot) - for an NPC viking only inside the
+		/// walls, whatever its profession, and for a PC viking wherever its jobs may take it
+		/// </summary>
+		/// <param name="range">Where the viking's jobs may take it (see CityRangeNow)</param>
+		/// <param name="npc">True for an NPC viking</param>
+		/// <returns>The range</returns>
+		internal static CityRange.Range LootRange(CityRange.Range range, bool npc)
+		{
+			return(npc ? CityRange.Range.City : range);
 		}
 
 		/// <summary>

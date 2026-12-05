@@ -520,6 +520,8 @@ Loot comes ahead of cooking, so it doesn't lie about while the cooks are busy. D
 
 An item that's come to rest within 10 meters past the village's edge - and lain there 2 seconds, or 30 for one a player dropped - is picked up when a chest has room for any of it, it's something the Vikings don't use and they can carry it out, or it's a barrel hoop while one of the village's barrels is down. Arrows and bolts that dropped where they landed are picked up too, and put away for the village's archers - not fish, food set out as a piece, or what a Viking dropped outside. They take as much as they can carry, then the next within 15 meters, then put it away.
 
+In a city, whose ground reaches past its walls, an NPC Viking only picks up loot inside the walls, out to the moat's near bank, and a PC Viking only where their profession's jobs take them (see [Schedules](CITIES.md#schedules)) - only what an enemy they fought dropped takes them anywhere (see [Pick up kill loot](#pick-up-kill-loot)).
+
 When they can't get any nearer to an item they're after - up on a roof, behind a fence or tucked in a corner - and it's within 2 meters of them, they pull it in the way your autopickup does and take it once it reaches them. One further off they leave alone for a while and try the next.
 
 For 2 minutes after a fight, picking up loot also comes before standing about, strolling, petting an animal, talking, gathering at the fire and resting for the night - and before repairing, rebuilding, stacking the fire, stocking wood, crafting arrows and repairing gear, which the Viking drops for it - going on through dusk and night. Not for a Viking below three quarters of their health or keeping watch.

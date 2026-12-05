@@ -331,7 +331,7 @@ namespace VikingVillages
 		/// Finds the nearest loot lying around the village that no other viking is after and that the viking wants -
 		/// one of the village's chests has room for it, it's something the vikings don't use to drop outside the village
 		/// (see WantsLoot), or a missing piece takes it to build back (see NeededToRebuild) - only in the village while
-		/// the viking may not leave it (see MayLeave)
+		/// the viking may not leave it (see MayLeave), and in a city only where loot may take it (see LootRange)
 		/// </summary>
 		/// <param name="stand">Given where the viking can stand to reach the loot - its own spot for loot in a pen</param>
 		/// <returns>The loot, or null when there's none</returns>
@@ -345,11 +345,18 @@ namespace VikingVillages
 			}
 			bool mayLeave = MayLeave();
 			float reach = (mayLeave ? LootReach : 0f);
+			// A city's ground reaches past its walls, so a city viking is kept to its range as well
+			bool city = (village.IsCity() && !Travelling());
+			CityRange.Range range = (city ? LootRange(CityRangeNow(), Peaceful()) : CityRange.Range.Anywhere);
 			List<KeyValuePair<float, ZNetView>> found = new List<KeyValuePair<float, ZNetView>>();
 			foreach (ItemDrop drop in LoadedDrops())
 			{
 				ZNetView view = ((drop != null) ? drop.m_nview : null);
 				if (view == null || !IsLoot(view) || village.DistanceOutside(view.transform.position) > reach)
+				{
+					continue;
+				}
+				if (range != CityRange.Range.Anywhere && !CityRange.Allows(village, range, view.transform.position))
 				{
 					continue;
 				}
