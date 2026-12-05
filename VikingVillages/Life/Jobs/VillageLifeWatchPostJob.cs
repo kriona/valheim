@@ -18,6 +18,54 @@ namespace VikingVillages
 		private const float PatrolPause = 4f;
 
 		/// <summary>
+		/// How long a Watch viking whose watch is over waits at its post for its relief before leaving anyway, and how
+		/// near its relief has to come, in seconds and meters
+		/// </summary>
+		private const float ReliefTimeout = 90f;
+		private const float ReliefReach = 6f;
+
+		/// <summary>
+		/// What a Watch viking says as its relief takes over, with "{0}" for the relief's name
+		/// </summary>
+		internal static readonly string[] HandOverLines =
+		{
+			"All yours, {0}.",
+			"Quiet so far, {0}. Keep it that way.",
+			"Your post, {0}. I'm off to eat.",
+			"About time, {0}. My feet are killing me."
+		};
+
+		/// <summary>
+		/// When the viking's watch ended while it was at its post, in Time.time seconds, or -1 while it's on watch or
+		/// gone
+		/// </summary>
+		private float watchEndedAt = -1f;
+
+		/// <summary>
+		/// Finds the Watch viking of the next shift with the same role, come within ReliefReach of the viking
+		/// </summary>
+		/// <param name="role">The viking's role</param>
+		/// <returns>The relief, or null when it isn't here yet</returns>
+		private Character ReliefHere(CityWatch.Role role)
+		{
+			CityProfessions.Shift relief = CityWatch.Relief(CityProfessions.ShiftOf(nview.GetZDO()));
+			foreach (Character character in Character.GetAllCharacters())
+			{
+				ZNetView view = character.GetComponent<ZNetView>();
+				ZDO zdo = ((view != null && view.IsValid()) ? view.GetZDO() : null);
+				if (zdo == null || character.IsDead() || CityProfessions.Of(zdo) != CityProfessions.Profession.Watch || CityProfessions.ShiftOf(zdo) != relief || Utils.DistanceXZ(character.transform.position, transform.position) > ReliefReach)
+				{
+					continue;
+				}
+				if (CityWatch.RoleOf(village, zdo, out CityWatch.Role theirs) && theirs.Kind == role.Kind && theirs.Index == role.Index)
+				{
+					return(character);
+				}
+			}
+			return(null);
+		}
+
+		/// <summary>
 		/// Finds a city Watch viking's watch job while its schedule has it on watch - going out with a Farmer working late
 		/// at night for a gate guard (see LateFarmerFor), or else keeping its post or round
 		/// </summary>
@@ -28,6 +76,7 @@ namespace VikingVillages
 			{
 				return(null);
 			}
+			watchEndedAt = -1f;
 			CityPlan plan = CityBuilder.PlanOf(village.Zdo);
 			// At night, a gate's guards go out with a Farmer working late outside the walls
 			Character farmer = ((plan != null) ? LateFarmerFor(plan, role) : null);
@@ -80,13 +129,18 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Walks to its post and stands there looking out, turning now and then, or walks its round, pausing at each
-			/// corner - running when it's on its way to a post it's late for
+			/// corner - running when it's on its way to a post it's late for. Once its watch is over it stays where it is
+			/// until its relief comes, or ReliefTimeout has passed
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
-			/// <returns>True once its watch is over, its stint is up, or it can't get there</returns>
+			/// <returns>True once it's relieved or done waiting, its stint is up, or it can't get there</returns>
 			public override bool Tick(float dt)
 			{
-				if (life.CityActivity() != CitySchedule.Activity.Work || Time.time - StartedAt >= WatchStint)
+				if (life.CityActivity() != CitySchedule.Activity.Work)
+				{
+					return(WaitForRelief());
+				}
+				if (Time.time - StartedAt >= WatchStint)
 				{
 					return(true);
 				}
@@ -113,6 +167,38 @@ namespace VikingVillages
 					// A lookout stands at its post until its stint is up, and a patrol pauses at each corner of its round
 					pauseUntil = Time.time + ((spots.Count == 1) ? WatchStint : PatrolPause);
 				}
+				return(false);
+			}
+
+			/// <summary>
+			/// Stands where it is, looking out, until its relief comes, handing over the watch to them, or until it has
+			/// waited ReliefTimeout
+			/// </summary>
+			/// <returns>True once it's done waiting</returns>
+			private bool WaitForRelief()
+			{
+				if (life.watchEndedAt < 0f)
+				{
+					life.watchEndedAt = Time.time;
+				}
+				Character relief = life.ReliefHere(role);
+				if (relief != null)
+				{
+					string line = string.Format(HandOverLines[Random.Range(0, HandOverLines.Length)], relief.GetHoverName());
+					VikingSpeech.Say(life.humanoid, line, VikingSpeech.TalkTime, VikingSpeech.TalkCull);
+					Plugin.Log.LogInfo("City: " + life.LogName() + " handed the watch at " + role.Kind + " " + role.Index + " to " + relief.GetHoverName());
+					life.watchEndedAt = -1f;
+					return(true);
+				}
+				if (Time.time - life.watchEndedAt >= ReliefTimeout)
+				{
+					Plugin.Log.LogInfo("City: " + life.LogName() + "'s relief at " + role.Kind + " " + role.Index + " never came, so it leaves its post");
+					TestLog.Count("City", "Watch left unrelieved");
+					life.watchEndedAt = -1f;
+					return(true);
+				}
+				life.ai.StopMoving();
+				LookOut();
 				return(false);
 			}
 

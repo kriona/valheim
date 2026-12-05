@@ -187,15 +187,43 @@ namespace VikingVillages
 			}
 			mates.Sort((ZDOID a, ZDOID b) => (a.UserID != b.UserID) ? a.UserID.CompareTo(b.UserID) : a.ID.CompareTo(b.ID));
 			int index = Mathf.Max(0, mates.IndexOf(zdo.m_uid));
-			// The Morning shift starts at midnight and the rest during the day, so the day a shift started is today's, but
-			// the Night shift's, which started the evening before until 6:00
-			int day = EnvMan.instance.GetDay();
-			if (shift == CityProfessions.Shift.Night && EnvMan.instance.GetDayFraction() < 0.5f)
-			{
-				day--;
-			}
-			role = RoleFor(shift, index, day);
+			role = RoleFor(shift, index, ShiftDay(shift, EnvMan.instance.GetDay(), EnvMan.instance.GetDayFraction()));
 			return(true);
+		}
+
+		/// <summary>
+		/// Works out the day a shift's last watch started - today's, but for the Night and Afternoon shifts before noon
+		/// the day before, as they started that evening or afternoon and keep its roles until they're relieved
+		/// </summary>
+		/// <param name="shift">The shift</param>
+		/// <param name="day">The game's day</param>
+		/// <param name="dayFraction">How far through the day it is, from 0 at midnight</param>
+		/// <returns>The day</returns>
+		internal static int ShiftDay(CityProfessions.Shift shift, int day, float dayFraction)
+		{
+			bool startedYesterday = ((shift == CityProfessions.Shift.Night || shift == CityProfessions.Shift.Afternoon) && dayFraction < 0.5f);
+			return(startedYesterday ? day - 1 : day);
+		}
+
+		/// <summary>
+		/// Gets the shift that relieves another - each of the two shifts sharing half the roles takes over from the other
+		/// (see FirstHalf and SecondHalf)
+		/// </summary>
+		/// <param name="shift">The shift going off watch</param>
+		/// <returns>The shift coming on</returns>
+		internal static CityProfessions.Shift Relief(CityProfessions.Shift shift)
+		{
+			switch (shift)
+			{
+				case CityProfessions.Shift.Morning:
+					return(CityProfessions.Shift.Afternoon);
+				case CityProfessions.Shift.Afternoon:
+					return(CityProfessions.Shift.Morning);
+				case CityProfessions.Shift.Day:
+					return(CityProfessions.Shift.Night);
+				default:
+					return(CityProfessions.Shift.Day);
+			}
 		}
 	}
 }

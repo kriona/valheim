@@ -389,7 +389,8 @@ A city's Watch Viking on shift picks it right after [putting away what a quest b
 - **Lookouts** walk to their post - 7 meters in from a tower's corner, or 6 meters in from a gate, 4 meters from the other one there - running when they're over 6 meters away, and stand there looking out away from the city's middle, turning up to 60° every 4-8 seconds
 - **Rounds** walk the corners of their loop in turn, standing 4 seconds at each and looking out
 - **Going out with a Farmer working late:** at night, the 2 guards of whichever of the first two gates is nearest a Farmer [working late](#tend-the-fields) outside the walls go out to them - one each when both Farmers are out there - keeping 4 meters to their side with weapons drawn, running to catch up when over 12 meters behind, and looking out away from them every 3-6 seconds. Once the Farmer is back inside, done, or it's day, they go back to their posts. The gates stay open while a Farmer works late
-- Every 60 seconds they look at their jobs again, so anything more pressing takes over, and they stop once their shift's watch is over
+- Every 60 seconds they look at their jobs again, so anything more pressing takes over
+- **Relieving the watch:** once their shift's watch is over, they stay where they stand, looking out, until the Viking of the shift taking over who has their role comes within 6 meters - the Afternoon shift relieving the Morning shift and the Morning the Afternoon, the Night the Day and the Day the Night - and hand the watch over with a word (see [DIALOG.md](DIALOG.md)), or leave after 90 seconds when no one comes
 
 For now the lookouts stand on the ground inside the towers and gates rather than up on them.
 

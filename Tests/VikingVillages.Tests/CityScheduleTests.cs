@@ -453,6 +453,58 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that as each shift goes off watch, the shift relieving it comes on, and has one viking for each role
+		/// it held - worked out just after the handover, while the one going off still waits at its post
+		/// </summary>
+		[Fact]
+		public void EachRoleHasARelief()
+		{
+			for (int day = 1; day < 4; day++)
+			{
+				foreach (float handover in new[] { 0f, 6f, 12f, 18f })
+				{
+					float after = handover + 0.25f;
+					int today = ((handover == 0f) ? day + 1 : day);
+					for (int shift = 0; shift < CityProfessions.Shifts; shift++)
+					{
+						bool goingOff = (CitySchedule.OnTime(Profession.Watch, (Shift)shift, (handover + 23.75f) % 24f) == Activity.Work && CitySchedule.OnTime(Profession.Watch, (Shift)shift, after) != Activity.Work);
+						if (!goingOff)
+						{
+							continue;
+						}
+						Shift relief = CityWatch.Relief((Shift)shift);
+						Assert.Equal(Activity.Work, CitySchedule.OnTime(Profession.Watch, relief, after));
+						Assert.Equal((Shift)shift, CityWatch.Relief(relief));
+						HashSet<string> taking = new HashSet<string>();
+						for (int index = 0; index < CityProfessions.PerShift; index++)
+						{
+							CityWatch.Role role = CityWatch.RoleFor(relief, index, CityWatch.ShiftDay(relief, today, after / 24f));
+							taking.Add(role.Kind + " " + role.Index);
+						}
+						for (int index = 0; index < CityProfessions.PerShift; index++)
+						{
+							CityWatch.Role role = CityWatch.RoleFor((Shift)shift, index, CityWatch.ShiftDay((Shift)shift, today, after / 24f));
+							Assert.Contains(role.Kind + " " + role.Index, taking);
+						}
+					}
+				}
+			}
+		}
+
+		/// <summary>
+		/// Checks that the Night and Afternoon shifts keep the day they started on until noon, and the others take today's
+		/// </summary>
+		[Fact]
+		public void ShiftsKeepTheDayTheyStarted()
+		{
+			Assert.Equal(4, CityWatch.ShiftDay(Shift.Night, 5, 0.1f));
+			Assert.Equal(4, CityWatch.ShiftDay(Shift.Afternoon, 5, 0.01f));
+			Assert.Equal(5, CityWatch.ShiftDay(Shift.Afternoon, 5, 0.6f));
+			Assert.Equal(5, CityWatch.ShiftDay(Shift.Morning, 5, 0.01f));
+			Assert.Equal(5, CityWatch.ShiftDay(Shift.Day, 5, 0.8f));
+		}
+
+		/// <summary>
 		/// Checks that a city's viking eats a food again once 60% of it has worn off, or sooner when it has to last, while
 		/// a village's waits until it has nearly run out
 		/// </summary>
