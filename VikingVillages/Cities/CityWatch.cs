@@ -132,6 +132,62 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a role keeps watch up on the walls - each tower's lookout, the second of each gate's two, and
+		/// the patrol of the walls - while the first of each gate's stands by it, where a player can talk to them, and the
+		/// other patrol walks the streets
+		/// </summary>
+		/// <param name="role">The role</param>
+		/// <returns>True when it does</returns>
+		internal static bool UpTop(Role role)
+		{
+			return(role.Kind == Kind.Tower || role.Kind == Kind.Walls || (role.Kind == Kind.Gate && role.Index % 2 == 1));
+		}
+
+		/// <summary>
+		/// Works out where a role that keeps watch up on the walls stands or walks, seen from above, in the city's
+		/// coordinates - a tower's lookout on its tower, a gate's on its gate beside the way through, and the patrol of
+		/// the walls from tower to tower, the two going opposite ways (see Loop)
+		/// </summary>
+		/// <param name="plan">The city's plan</param>
+		/// <param name="role">The role</param>
+		/// <returns>The spot to stand at, or the points to patrol around in turn, or none for a role that keeps watch on
+		/// the ground</returns>
+		internal static List<Vector2> TopPointsFor(CityPlan plan, Role role)
+		{
+			List<Vector2> points = new List<Vector2>();
+			CityLayout.Box line = plan.Walls.Line;
+			if (!UpTop(role))
+			{
+				return(points);
+			}
+			switch (role.Kind)
+			{
+				case Kind.Tower:
+					{
+						Vector2[] corners = { line.Min, new Vector2(line.Max.x, line.Min.y), line.Max, new Vector2(line.Min.x, line.Max.y) };
+						points.Add(corners[role.Index % corners.Length]);
+						break;
+					}
+				case Kind.Gate:
+					{
+						int gate = role.Index / 2;
+						if (gate >= plan.Walls.Gates.Length)
+						{
+							break;
+						}
+						Vector2 at = plan.Walls.Gates[gate];
+						Vector2 inward = (line.Center - at).normalized;
+						points.Add(at + new Vector2(-inward.y, inward.x) * (GateApart / 2f));
+						break;
+					}
+				case Kind.Walls:
+					points.AddRange(Loop(line, role.Index));
+					break;
+			}
+			return(points);
+		}
+
+		/// <summary>
 		/// Works out the box halfway between two boxes, one inside the other - the middle of the road between them
 		/// </summary>
 		/// <param name="inner">The inner box</param>

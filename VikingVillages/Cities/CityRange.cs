@@ -52,8 +52,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a range lets a viking's jobs take it to a point - inside the walls, or on a farm or its path out
-		/// from the gate for one that goes out to the farms
+		/// Checks whether a range lets a viking's jobs take it to a point - within the walls, out to the moat's near bank
+		/// so the towers jutting out past them count, or on a farm or its path out from the gate for one that goes out to
+		/// the farms
 		/// </summary>
 		/// <param name="plan">The city's plan</param>
 		/// <param name="range">The viking's range</param>
@@ -61,7 +62,7 @@ namespace VikingVillages
 		/// <returns>True when it does</returns>
 		internal static bool Allows(CityPlan plan, Range range, Vector2 point)
 		{
-			if (range == Range.Anywhere || plan.Walls.Line.Contains(point))
+			if (range == Range.Anywhere || plan.Walls.Line.Grow(plan.MoatFrom).Contains(point))
 			{
 				return(true);
 			}

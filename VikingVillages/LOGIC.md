@@ -271,7 +271,8 @@ Large walled towns in the Plains, each home to 62 Vikings. [CITIES.md](CITIES.md
 
 ### The Watch
 
-- 12 of the Watch are on watch at any hour, 2 shifts at a time (see [Watch](CITIES.md#watch)): a lookout by each of the 4 towers, 2 at each of the first two gates, 2 walking the ring road under the walls and 2 walking around the plaza, the two of each round going opposite ways. Each shift's roles are given out at random each day and kept all shift. For now the lookouts stand on the ground inside the towers and gates rather than up on them
+- 12 of the Watch are on watch at any hour, 2 shifts at a time (see [Watch](CITIES.md#watch)): a lookout up on each of the 4 towers, 2 at each of the first two gates - one by it and one up on it - 2 walking the walls from tower to tower and 2 walking around the plaza, the two of each round going opposite ways. Each shift's roles are given out at random each day and kept all shift. They go up the gates' stairs, and a role with no way up found keeps watch on the ground below (see [Keep the City's Watch](JOBS.md#keep-the-citys-watch) in JOBS.md)
+- A city's Vikings whose work keeps them in the city may go anywhere out to the moat's near bank, so the towers jutting out past the walls count as in it
 - A Watch Viking walking to a post they're far from runs. A city keeps no village night watch - its Watch keep watch by their shifts
 - A Watch Viking whose watch is over waits at their post, or where they stand on their round, for the Viking of the next shift with the same role, and hands over the watch to them - or leaves after 90 seconds when no one comes (see [Keep the City's Watch](JOBS.md#keep-the-citys-watch) in JOBS.md)
 

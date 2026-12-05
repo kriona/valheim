@@ -18,6 +18,14 @@ namespace VikingVillages
 		private const float PatrolPause = 4f;
 
 		/// <summary>
+		/// How far below a spot up on the walls a Watch viking has to be, within WatchReach times 4 of it seen from above,
+		/// to climb toward it rather than walk (see ClimbToward), and how near a corner of its path it has to be to take
+		/// it as passed, in meters
+		/// </summary>
+		private const float ClimbHeight = 2f;
+		private const float ClimbCornerReach = 0.5f;
+
+		/// <summary>
 		/// How long a Watch viking whose watch is over waits at its post for its relief before leaving anyway, and how
 		/// near its relief has to come, in seconds and meters
 		/// </summary>
@@ -91,8 +99,62 @@ namespace VikingVillages
 			}
 			Vector3 anchor = village.Zdo.GetPosition();
 			float level = village.Zdo.GetFloat(CityAnchor.LevelKey, anchor.y);
-			List<Vector3> spots = points.ConvertAll((Vector2 point) => new Vector3(anchor.x + point.x, level, anchor.z + point.y));
+			List<Vector3> spots = TopSpots(plan, role, anchor, level) ?? points.ConvertAll((Vector2 point) => new Vector3(anchor.x + point.x, level, anchor.z + point.y));
 			return(new WatchPostJob(this, role, spots));
+		}
+
+		/// <summary>
+		/// Finds where a Watch viking whose role keeps watch up on the walls stands or walks up there (see
+		/// CityWallTops), every one of its points found on the walkway
+		/// </summary>
+		/// <param name="plan">The city's plan</param>
+		/// <param name="role">The viking's role</param>
+		/// <param name="anchor">Where the city's anchor stands</param>
+		/// <param name="level">The height the city's ground is leveled to</param>
+		/// <returns>The spots, or null for a role on the ground, or when one of them isn't found up top, which keeps it
+		/// on the ground</returns>
+		private List<Vector3> TopSpots(CityPlan plan, CityWatch.Role role, Vector3 anchor, float level)
+		{
+			List<Vector2> points = CityWatch.TopPointsFor(plan, role);
+			if (points.Count == 0)
+			{
+				return(null);
+			}
+			List<Vector3> spots = new List<Vector3>();
+			foreach (Vector2 point in points)
+			{
+				if (!CityWallTops.Find(new Vector3(anchor.x + point.x, level, anchor.z + point.y), level, ai.m_pathAgentType, out Vector3 top))
+				{
+					TestLog.Count("City", "Watch kept on the ground, no way up found, " + role.Kind);
+					return(null);
+				}
+				spots.Add(top);
+			}
+			return(spots);
+		}
+
+		/// <summary>
+		/// Walks the viking along its path toward a spot above it that it stands near seen from above, which Go would
+		/// take as reached already - to the first of the path's corners it isn't at yet, such as the foot of the stairs
+		/// </summary>
+		/// <param name="spot">The spot</param>
+		/// <param name="run">True to run</param>
+		/// <returns>False when it finds no way up</returns>
+		private bool ClimbToward(Vector3 spot, bool run)
+		{
+			if (!ai.FindPath(spot) || ai.m_path.Count == 0)
+			{
+				return(false);
+			}
+			foreach (Vector3 corner in ai.m_path)
+			{
+				if (Utils.DistanceXZ(corner, transform.position) >= ClimbCornerReach)
+				{
+					ai.MoveTowards(corner - transform.position, run);
+					return(true);
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>
@@ -158,6 +220,16 @@ namespace VikingVillages
 				}
 				Vector3 spot = spots[next];
 				bool far = Utils.DistanceXZ(life.transform.position, spot) > WatchReach * 4f;
+				// Near a spot up on the walls but still down below it, it climbs up its path rather than stopping under it
+				if (!far && spot.y - life.transform.position.y > ClimbHeight)
+				{
+					if (!life.ClimbToward(spot, spots.Count == 1))
+					{
+						TestLog.Count("City", "Watch found no way up to its post, " + role.Kind);
+						return(true);
+					}
+					return(false);
+				}
 				if (life.Go(dt, spot, WatchReach, far && spots.Count == 1))
 				{
 					if (life.moveFailed)
