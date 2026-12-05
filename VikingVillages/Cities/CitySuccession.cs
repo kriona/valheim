@@ -96,6 +96,58 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Who takes up the places of a Jarl and spouse who both died (see PickWatchCouple), by their indexes among the
+		/// city's living vikings
+		/// </summary>
+		internal struct WatchCouple
+		{
+			public int Jarl;
+			public int Betrothed;
+			public int Adventurer;
+		}
+
+		/// <summary>
+		/// Picks who takes up the places of a Jarl and spouse who both died - one of the Watch not married becomes Jarl,
+		/// engaged to another, who swaps professions with an Adventurer of their own kind, PC or NPC, not married - at
+		/// random
+		/// </summary>
+		/// <param name="living">The city's living vikings</param>
+		/// <param name="pick">Picks a number below the one given, at random</param>
+		/// <returns>The picks - Jarl -1 when there aren't 2 of the Watch to pick from, and Adventurer -1 when there's no
+		/// Adventurer to swap with</returns>
+		internal static WatchCouple PickWatchCouple(List<Member> living, System.Func<int, int> pick)
+		{
+			WatchCouple couple = new WatchCouple { Jarl = -1, Betrothed = -1, Adventurer = -1 };
+			List<int> watch = new List<int>();
+			for (int i = 0; i < living.Count; i++)
+			{
+				if (living[i].Profession == CityProfessions.Profession.Watch && !living[i].Wed)
+				{
+					watch.Add(i);
+				}
+			}
+			if (watch.Count < 2)
+			{
+				return(couple);
+			}
+			int first = pick(watch.Count);
+			couple.Jarl = watch[first];
+			watch.RemoveAt(first);
+			couple.Betrothed = watch[pick(watch.Count)];
+			bool npc = living[couple.Betrothed].NPC;
+			List<int> adventurers = new List<int>();
+			for (int i = 0; i < living.Count; i++)
+			{
+				if (living[i].Profession == CityProfessions.Profession.Adventurer && !living[i].Wed && living[i].NPC == npc)
+				{
+					adventurers.Add(i);
+				}
+			}
+			couple.Adventurer = ((adventurers.Count > 0) ? adventurers[pick(adventurers.Count)] : -1);
+			return(couple);
+		}
+
+		/// <summary>
 		/// Picks who a married profession's widow or widower marries - an Adventurer, NPC Forager, Farmer or Maintenance
 		/// Worker not married, at random
 		/// </summary>
@@ -139,6 +191,10 @@ namespace VikingVillages
 			List<Member> members = living.ConvertAll((ZDO zdo) => new Member { Profession = CityProfessions.Of(zdo), NPC = (zdo.GetPrefab() == VikingCore.NPCPrefabHash), Wed = (zdo.GetZDOID(CityMarriage.SpouseKey) != ZDOID.None) });
 			System.Func<int, int> pick = (int count) => Random.Range(0, count);
 			VillagePaths.House? house = CityHomes.For(village, dead);
+			if (profession == CityProfessions.Profession.Jarl && spouse == null && WatchSucceeds(village, living, members, house, pick))
+			{
+				return;
+			}
 			int heir = PickHeir(profession, members, pick);
 			if (heir >= 0)
 			{
@@ -178,6 +234,46 @@ namespace VikingVillages
 				}
 				Plugin.Log.LogInfo("City: " + TestLog.Name(spouse) + ", widowed, married " + TestLog.Name(mover) + ", who moved in");
 			}
+		}
+
+		/// <summary>
+		/// Takes up the places of a Jarl who died with their spouse dead too (see PickWatchCouple) - the new Jarl and their
+		/// betrothed moving into the Jarl's house, the betrothed becoming an Adventurer, and the Adventurer they swap with
+		/// taking their shift in the Watch. New vikings come in for the places left empty, as for any death
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="living">The city's living vikings</param>
+		/// <param name="members">What the picks need to know of each, in the same order</param>
+		/// <param name="house">The Jarl's house, or null when it isn't found</param>
+		/// <param name="pick">Picks a number below the one given, at random</param>
+		/// <returns>True when it did, false when there aren't 2 of the Watch to take them up</returns>
+		private static bool WatchSucceeds(Village village, List<ZDO> living, List<Member> members, VillagePaths.House? house, System.Func<int, int> pick)
+		{
+			WatchCouple couple = PickWatchCouple(members, pick);
+			if (couple.Jarl < 0)
+			{
+				return(false);
+			}
+			ZDO jarl = living[couple.Jarl];
+			ZDO betrothed = living[couple.Betrothed];
+			jarl.Set(CityProfessions.ProfessionKey, (int)CityProfessions.Profession.Jarl);
+			jarl.Set(CityFolk.JarlKey, true);
+			if (couple.Adventurer >= 0)
+			{
+				ZDO adventurer = living[couple.Adventurer];
+				adventurer.Set(CityProfessions.ProfessionKey, (int)CityProfessions.Profession.Watch);
+				adventurer.Set(CityProfessions.ShiftKey, betrothed.GetInt(CityProfessions.ShiftKey));
+				Plugin.Log.LogInfo("City: " + TestLog.Name(adventurer) + ", an Adventurer, joins the Watch in " + TestLog.Name(betrothed) + "'s place");
+			}
+			betrothed.Set(CityProfessions.ProfessionKey, (int)CityProfessions.Profession.Adventurer);
+			if (house.HasValue)
+			{
+				village.Adopt(jarl, house.Value);
+				village.Adopt(betrothed, house.Value);
+			}
+			Plugin.Log.LogInfo("City: the Jarl and their spouse both died, so " + TestLog.Name(jarl) + " of the Watch becomes Jarl");
+			Engage(jarl, betrothed);
+			return(true);
 		}
 
 		/// <summary>

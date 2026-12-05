@@ -353,6 +353,32 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that with the Jarl and spouse both dead, 2 of the Watch not married take up their places, the betrothed
+		/// swapping with an Adventurer of their own kind not married - and that it takes 2 of the Watch
+		/// </summary>
+		[Fact]
+		public void TheWatchTakesUpTheJarlsPlaces()
+		{
+			System.Func<int, int> first = (int count) => 0;
+			List<CitySuccession.Member> living = new List<CitySuccession.Member>
+			{
+				new CitySuccession.Member { Profession = Profession.Adventurer, NPC = false, Wed = true },
+				new CitySuccession.Member { Profession = Profession.Watch, NPC = false },
+				new CitySuccession.Member { Profession = Profession.Adventurer, NPC = true },
+				new CitySuccession.Member { Profession = Profession.Watch, NPC = false },
+				new CitySuccession.Member { Profession = Profession.Adventurer, NPC = false }
+			};
+			CitySuccession.WatchCouple couple = CitySuccession.PickWatchCouple(living, first);
+			Assert.Equal(1, couple.Jarl);
+			Assert.Equal(3, couple.Betrothed);
+			Assert.Equal(4, couple.Adventurer);
+			living.RemoveAt(4);
+			Assert.Equal(-1, CitySuccession.PickWatchCouple(living, first).Adventurer);
+			living.RemoveAt(3);
+			Assert.Equal(-1, CitySuccession.PickWatchCouple(living, first).Jarl);
+		}
+
+		/// <summary>
 		/// Checks when a city's dead are replaced - a death by day at 6:00 the next morning, one in the evening at 16:00
 		/// the next day and one before dawn at 16:00 that day - and that none come at night, or past the day's 5
 		/// </summary>
