@@ -39,7 +39,10 @@ namespace VikingVillages
 		HuntMoles,
 		BuyBarrelHoops,
 		TradeFood,
-		MineStone
+		MineStone,
+		RaidInfestedMines,
+		RaidCharredFortresses,
+		RaidMorkhalla
 	}
 
 	/// <summary>
@@ -211,7 +214,7 @@ namespace VikingVillages
 		public const string Torch = "Torch";
 		public const string Circlet = "HelmetDverger";
 		public const string Coins = "Coins";
-		public static readonly string[] Treasure = { "Amber", "AmberPearl", "Ruby", "SilverNecklace" };
+		public static readonly string[] Treasure = { "Amber", "AmberPearl", "Ruby", "SilverNecklace", "AncientCoin", "AncientGemstoneGreen", "AncientGemstoneOrange", "AncientGemstonePurple", "AncientGemstoneBlack" };
 
 		/// <summary>
 		/// What the quests to Haldor buy besides the circlet - the strength belt by its prefab name, and the wider and
@@ -232,11 +235,12 @@ namespace VikingVillages
 		public static readonly QuestKind[] Purchases = { QuestKind.BuyCirclet, QuestKind.BuyBelt, QuestKind.BuyWiderPockets, QuestKind.BuyDeeperPockets, QuestKind.BuyBarrelHoops };
 
 		/// <summary>
-		/// The quests that bring coins home, the most on average first (see QUESTS.md) - frost caves 121, sunken crypts
-		/// 52, trolls 50, burial chambers 44 and fulings 29 - which a village short of the coins for what it has to buy
-		/// goes on, the first of them it can
+		/// The quests that bring coins home, those whose coins and treasure are worth the most on average first (see
+		/// QUESTS.md) - Mörkhalla 1257, charred fortresses 1041, infested mines 511, putrid holes 245, burial chambers 198,
+		/// sunken crypts 150, frost caves 147, trolls 50 and fulings 29 - which a village short of the coins for what it
+		/// has to buy goes on, the first of them it can
 		/// </summary>
-		public static readonly QuestKind[] CoinQuests = { QuestKind.RaidFrostCaves, QuestKind.RaidCrypts, QuestKind.HuntTrolls, QuestKind.RaidBurialChambers, QuestKind.HuntGoblins };
+		public static readonly QuestKind[] CoinQuests = { QuestKind.RaidMorkhalla, QuestKind.RaidCharredFortresses, QuestKind.RaidInfestedMines, QuestKind.RaidPutridHoles, QuestKind.RaidBurialChambers, QuestKind.RaidCrypts, QuestKind.RaidFrostCaves, QuestKind.HuntTrolls, QuestKind.HuntGoblins };
 
 		/// <summary>
 		/// Gets what a quest to Haldor buys - an item's prefab name or the key of the pockets (see WiderPockets)
@@ -447,6 +451,11 @@ namespace VikingVillages
 			Rule(QuestKind.HuntLavaBlobs, AshLands, 2, 3, 3, false, new string[0]);
 			Rule(QuestKind.HuntJotnar, DeepNorth, 3, 3, 4, false, new string[0]);
 			Rule(QuestKind.HuntMoles, DeepNorth, 2, 3, 3, false, new string[0]);
+			// Raiding the places of the Mistlands on that hold the most coins - infested mines, charred fortresses, whose 4
+			// chests take 4 vikings, and Mörkhalla
+			Rule(QuestKind.RaidInfestedMines, Mistlands, 3, 3, 4, true, new string[0]);
+			Rule(QuestKind.RaidCharredFortresses, AshLands, 4, 4, 4, false, new string[0]);
+			Rule(QuestKind.RaidMorkhalla, DeepNorth, 3, 3, 4, true, new string[0]);
 			Brings("RawMeat", QuestKind.Hunt, Meadows);
 			Brings("LeatherScraps", QuestKind.Hunt, Meadows);
 			Brings("DeerHide", QuestKind.Hunt, Meadows);
@@ -484,6 +493,10 @@ namespace VikingVillages
 			Brings(Coins, QuestKind.RaidCrypts, Swamp);
 			Brings(Coins, QuestKind.HuntTrolls, BlackForest);
 			Brings(Coins, QuestKind.HuntGoblins, Plains);
+			Brings(Coins, QuestKind.RaidInfestedMines, Mistlands);
+			Brings(Coins, QuestKind.RaidPutridHoles, AshLands);
+			Brings(Coins, QuestKind.RaidCharredFortresses, AshLands);
+			Brings(Coins, QuestKind.RaidMorkhalla, DeepNorth);
 			Brings("MushroomYellow", QuestKind.RaidBurialChambers, BlackForest);
 			Brings("TrollHide", QuestKind.HuntTrolls, BlackForest);
 			Brings("Resin", QuestKind.HuntGreylings, Meadows);

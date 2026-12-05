@@ -270,6 +270,9 @@ namespace VikingVillages
 			{ QuestKind.HuntLavaBlobs, 600f },
 			{ QuestKind.HuntJotnar, 1200f },
 			{ QuestKind.HuntMoles, 900f },
+			{ QuestKind.RaidInfestedMines, 1200f },
+			{ QuestKind.RaidCharredFortresses, 1200f },
+			{ QuestKind.RaidMorkhalla, 1200f },
 			{ QuestKind.BuyBarrelHoops, 120f }
 		};
 

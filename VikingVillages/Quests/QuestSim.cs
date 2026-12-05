@@ -40,7 +40,8 @@ namespace VikingVillages
 
 	/// <summary>
 	/// A loot table - a creature's drops, each rolled on its own, or a chest's or rock's, which picks a number of its
-	/// drops by their weights - with how likely it drops anything at all
+	/// drops by their weights - with how likely it drops anything at all, and another table rolled along with it, like a
+	/// pickable's extra drops, or null
 	/// </summary>
 	internal class LootTable
 	{
@@ -50,6 +51,7 @@ namespace VikingVillages
 		public int PicksMax = 1;
 		public bool OneOfEach;
 		public float Chance = 1f;
+		public LootTable Also;
 	}
 
 	/// <summary>
@@ -177,6 +179,9 @@ namespace VikingVillages
 			{ QuestKind.HuntLavaBlobs, 0.5f },
 			{ QuestKind.HuntJotnar, 0.9f },
 			{ QuestKind.HuntMoles, 0.7f },
+			{ QuestKind.RaidInfestedMines, 0.8f },
+			{ QuestKind.RaidCharredFortresses, 0.9f },
+			{ QuestKind.RaidMorkhalla, 0.9f },
 			{ QuestKind.BuyBarrelHoops, 0.05f }
 		};
 
@@ -333,13 +338,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Rolls a loot table once, adding what it drops to a tally
+		/// Rolls a loot table once, and the table rolled along with it (see LootTable.Also), adding what they drop to a
+		/// tally
 		/// </summary>
 		/// <param name="table">The table</param>
 		/// <param name="rng">The random numbers to roll with</param>
 		/// <param name="tally">What has dropped, by item, added to</param>
 		public static void Roll(LootTable table, System.Random rng, Dictionary<string, int> tally)
 		{
+			if (table.Also != null)
+			{
+				Roll(table.Also, rng, tally);
+			}
 			if (table.Drops.Count == 0 || rng.NextDouble() >= table.Chance)
 			{
 				return;

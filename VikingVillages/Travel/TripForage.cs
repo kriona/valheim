@@ -189,6 +189,9 @@ namespace VikingVillages
 				case QuestKind.HuntGhosts:
 				case QuestKind.RaidFrostCaves:
 				case QuestKind.RaidPutridHoles:
+				case QuestKind.RaidInfestedMines:
+				case QuestKind.RaidCharredFortresses:
+				case QuestKind.RaidMorkhalla:
 					return(true);
 				default:
 					return(false);

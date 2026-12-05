@@ -239,7 +239,13 @@ namespace VikingVillages
 				case QuestKind.HuntSeekers:
 					return(new List<LootSource> { new LootSource("Seeker", 2f, 2, true), new LootSource("SeekerBrute", 0.5f, 1, true) });
 				case QuestKind.RaidPutridHoles:
-					return(new List<LootSource> { new LootSource("Morgen", 0.34f, 1, true), new LootSource("Pickable_MoltenCoreStand", 1f, 1, false) });
+					return(new List<LootSource> { new LootSource("Morgen", 0.34f, 1, true), new LootSource("Pickable_MoltenCoreStand", 1f, 1, false), new LootSource("TreasureChest_ashland_stone", 1f, 1, false) });
+				case QuestKind.RaidInfestedMines:
+					return(new List<LootSource> { new LootSource("TreasureChest_dvergrtown", 1f, 1, false), new LootSource("Pickable_DvergrMineTreasure", 1f, 1, false), new LootSource("Pickable_BlackCoreStand", 1f, 1, false), new LootSource("Pickable_RoyalJelly", 1f, 1, false), new LootSource("Seeker", 3f, 3, true), new LootSource("SeekerBrute", 0.5f, 1, true), new LootSource("Tick", 1f, 1, true) });
+				case QuestKind.RaidCharredFortresses:
+					return(new List<LootSource> { new LootSource("TreasureChest_charredfortress", 1f, 1, false), new LootSource("Pickable_MoltenCoreStand", 2f, 2, false), new LootSource("Charred_Archer", 1.25f, 1, true), new LootSource("Charred_Mage", 0.75f, 1, true), new LootSource("Charred_Melee", 1f, 1, true) });
+				case QuestKind.RaidMorkhalla:
+					return(new List<LootSource> { new LootSource("Morkhalla_ChestAncient", 1f, 1, false), new LootSource("TreasureChest_morkhalla", 1f, 1, false), new LootSource("Pickable_MorkHallaTreasure", 1f, 1, false), new LootSource("GoblinDeepNorth", 2f, 2, true), new LootSource("JotunWarrior", 0.5f, 1, true), new LootSource("JotunWitch", 0.34f, 1, true), new LootSource("BlobMork", 1f, 1, true) });
 				case QuestKind.HuntLavaBlobs:
 					return(new List<LootSource> { new LootSource("BlobLava", 4f, 4, true) });
 				case QuestKind.HuntJotnar:
@@ -692,6 +698,17 @@ namespace VikingVillages
 			{
 				rolled.Remove(trophy);
 			}
+			// What a kill drops that's no item, like the tiny pulps a shapeless pulp splits into, isn't brought home
+			if (ObjectDB.instance != null)
+			{
+				foreach (string name in new List<string>(rolled.Keys))
+				{
+					if (QuestGame.ItemData(name) == null)
+					{
+						rolled.Remove(name);
+					}
+				}
+			}
 			// What a quest that takes a tool was for comes from the tools, not twice from the place
 			bool tooled = (record.Plans.Exists((MemberPlan plan) => plan.Hits > 0));
 			if (tooled)
@@ -914,7 +931,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Reads what a creature, chest or plant drops from its prefab - a creature's drops, a chest's default items, what
-		/// a bird drops when it's shot, or a plant's fruit
+		/// a bird drops when it's shot, a plant's fruit and extra drops, or an item lying to be picked up, like Mörkhalla's
+		/// gemstones (see PickedUp)
 		/// </summary>
 		/// <param name="prefab">The prefab name</param>
 		/// <returns>The table, empty when it can't be read</returns>
@@ -940,11 +958,46 @@ namespace VikingVillages
 			{
 				return(QuestGame.FromDropTable(dropped.m_dropWhenDestroyed));
 			}
+			PickableItem item = found.GetComponent<PickableItem>();
+			if (item != null)
+			{
+				return(PickedUp(item));
+			}
 			Pickable pickable = found.GetComponent<Pickable>();
 			LootTable table = new LootTable { Picks = false };
 			if (pickable != null && pickable.m_itemPrefab != null)
 			{
 				table.Drops.Add(new LootDrop { Item = pickable.m_itemPrefab.name, Min = pickable.m_amount, Max = pickable.m_amount });
+			}
+			// What a pickable drops besides its item when it's picked, like the coins in an infested mine's treasure
+			if (pickable != null && pickable.m_extraDrops != null && !pickable.m_extraDrops.IsEmpty())
+			{
+				table.Also = QuestGame.FromDropTable(pickable.m_extraDrops);
+			}
+			return(table);
+		}
+
+		/// <summary>
+		/// Reads what an item lying to be picked up gives - its own item, or one of its random items, each as likely, the
+		/// way PickableItem.SetupRandomPrefab picks one
+		/// </summary>
+		/// <param name="item">The item lying there</param>
+		/// <returns>The table, empty when it holds no item</returns>
+		private static LootTable PickedUp(PickableItem item)
+		{
+			LootTable table = new LootTable { Picks = true };
+			if (item.m_itemPrefab != null)
+			{
+				int stack = Mathf.Max(1, item.m_stack);
+				table.Drops.Add(new LootDrop { Item = item.m_itemPrefab.name, Min = stack, Max = stack });
+				return(table);
+			}
+			foreach (PickableItem.RandomItem random in item.m_randomItemPrefabs)
+			{
+				if (random.m_itemPrefab != null)
+				{
+					table.Drops.Add(new LootDrop { Item = random.m_itemPrefab.name, Min = random.m_stackMin, Max = random.m_stackMax });
+				}
 			}
 			return(table);
 		}

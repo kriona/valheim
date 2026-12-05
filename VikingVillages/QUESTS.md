@@ -15,7 +15,7 @@ It picks the first of these that it can go on:
 5. Mining stone when it's out of stone - fewer than 10 in its chests and none lying loose within 60 meters of it, the way its Vikings gather stone - or as soon as it runs low when the village can't be left
 6. Getting resin for its torches when they need it - lights to fuel and none in its chests (see [Lighting](LOGIC.md#lighting) in LOGIC.md) - chopping trees when it's short of its wood goal too, since the trees bring resin home with the wood, and otherwise hunting greylings in the Meadows, or greydwarfs from the Black Forest on, for 20 resin. A village that can't hunt greydwarfs hunts greylings
 7. Barrel hoops for its barrels, from the Black Forest on, when barrels are destroyed and the chests and Vikings hold fewer hoops than it takes to build them all back - one each (see [Barrels](LOGIC.md#barrels) in LOGIC.md). When the coins and treasure pay for a purchase, it buys from Haldor as many as it's short of that they pay for, 3 hoops a purchase. When they don't, it goes for coins instead (see [Going for Coins](#going-for-coins)) until they pay for the hoops
-8. Selling treasure to the nearest trader once its amber, pearls, rubies and silver necklaces are worth 100 coins
+8. Selling treasure to the nearest trader once its amber, pearls, rubies, silver necklaces, ancient coins and ancient gems are worth 100 coins
 9. Buying from Haldor, each thing at most once every 7 game days, when the coins and treasure will pay for it - in this order:
    1. Dverger circlets and strength belts (Megingjord), from the Black Forest on, on one trip: a circlet for every Viking still using torches and a belt for every Viking with none of their own, less the spare belts in the chests - circlets first, then belts, as many as the coins and treasure pay for. While a wandering merchant in the village has circlets or belts in stock, the village buys those from them instead (see [Trade With the Merchant](JOBS.md#trade-with-the-merchant) in JOBS.md)
    2. Wider pockets, from the Mountains on, for every Viking with none that the coins and treasure pay for
@@ -28,15 +28,19 @@ NPC Vikings only go foraging, finding bees, selling treasure, buying from Haldor
 
 ### Going for Coins
 
-A village short of coins for something it has to buy from Haldor - barrel hoops for its destroyed barrels, or a circlet, strength belt or pockets for a Viking without them, when no wandering merchant in the village has it - goes on the quest that brings the most coins home on average that it can go on and spare the Vikings for, PC Vikings only, since each of them fights. In that order:
+A village short of coins for something it has to buy from Haldor - barrel hoops for its destroyed barrels, or a circlet, strength belt or pockets for a Viking without them, when no wandering merchant in the village has it - goes on the quest whose coins and treasure are worth the most on average that it can go on and spare the Vikings for, PC Vikings only, since each of them fights - treasure counting at what a trader pays for it, since Haldor takes it at that too. In that order:
 
-| Quest | Biome from | Coins on average |
-| --- | --- | --- |
-| Raid frost caves | Mountains | 121 |
-| Raid sunken crypts | Swamp | 52 |
-| Hunt trolls | Black Forest | 50 |
-| Raid burial chambers | Black Forest | 44 |
-| Hunt goblins | Plains | 29 |
+| Quest | Biome from | Coins on average | Treasure worth | In all |
+| --- | --- | --- | --- | --- |
+| Raid Mörkhalla | Deep North | 45 | 1212 - ancient coins and gems | 1257 |
+| Raid charred fortresses | Ashlands | 1041 | | 1041 |
+| Raid infested mines | Mistlands | 511 | | 511 |
+| Raid putrid holes | Ashlands | 245 | | 245 |
+| Raid burial chambers | Black Forest | 57 | 141 - amber, rubies and silver necklaces | 198 |
+| Raid sunken crypts | Swamp | 52 | 98 - amber, pearls and rubies | 150 |
+| Raid frost caves | Mountains | 66 | 81 - rubies and silver necklaces | 147 |
+| Hunt trolls | Black Forest | 50 | | 50 |
+| Hunt goblins | Plains | 29 | | 29 |
 
 It passes over a quest that goes underground when no Viking has a torch or circlet, and one whose Vikings would all be expected to die. It goes for coins again after each, resting between them as after any quest, until the coins and treasure pay for what it wants, and then buys it. A Meadows village never goes for coins, since everything it buys from Haldor is from the Black Forest on. Everything else those quests find comes home too (see [What They Bring Back](#what-they-bring-back)).
 
@@ -69,6 +73,9 @@ Vikings is how many go - the second number from the Plains on - and up to how ma
 | Hunt lava blobs | Ashlands | 2 PC, 3 PC from the Plains | | Ground of the Ashlands, at least 150 m away when it's the village's own | 10 min | 8 h | A fight - see [Fights](#fights) | See [Lava blobs](#lava-blobs) |
 | Hunt the jotnar | Deep North | 3 PC, up to 4 | | Ground of the Deep North, at least 150 m away when it's the village's own | 20 min | 16 h | A fight - see [Fights](#fights) | See [The jotnar](#the-jotnar) |
 | Hunt eyeless ones | Deep North | 2 PC, 3 PC from the Plains | | Ground of the Deep North, at least 150 m away when it's the village's own | 15 min | 12 h | A fight - see [Fights](#fights) | See [Eyeless ones](#eyeless-ones) |
+| Raid infested mines | Mistlands | 3 PC, up to 4 | A torch or circlet | The nearest infested mines | 20 min | 16 h | A fight - see [Fights](#fights) | See [Infested mines](#infested-mines) |
+| Raid charred fortresses | Ashlands | 4 PC | | The nearest charred fortresses | 20 min | 16 h | A fight - see [Fights](#fights) | See [Charred fortresses](#charred-fortresses) |
+| Raid Mörkhalla | Deep North | 3 PC, up to 4 | A torch or circlet | The nearest Mörkhalla | 20 min | 16 h | A fight - see [Fights](#fights) | See [Mörkhalla](#mörkhalla) |
 | Kill Eikthyr | Meadows | 2 PC | 2 deer trophies, which they leave on his altar to summon him - hunted for first when the village has fewer | Eikthyr's altar | 5 min, or as long as the fight takes when that's longer | 4 h | A fight - see [Fights](#fights) | See [Eikthyr](#eikthyr) |
 | Find bees | Meadows | 1 - NPC first, then PC | Fewer than 6 beehives in the village | Ground of the Meadows | 10 min | 8 h | 15% | See [Bees](#bees) |
 | Sell treasure | Meadows | 2 - 1 PC and 1 NPC, or 2 PC when the village has no NPC to spare, and never 2 NPC | | Whichever trader they get to soonest of those the village can sell to - Hildir from the Meadows on, Haldor from the Black Forest on and the Bog Witch from the Swamp on | 2 min | 1 h 36 min | 5% | See [Traders](#traders) |
@@ -76,7 +83,7 @@ Vikings is how many go - the second number from the Plains on - and up to how ma
 | Buy wider pockets | Mountains | 2, or every Viking it buys them for while 2 stay home - PCs first, and a PC beside them when they're all NPCs, never only NPCs | Coins and treasure enough | Haldor | 2 min | 1 h 36 min | 5% | See [Traders](#traders) |
 | Buy deeper pockets | Mistlands | As for wider pockets | Coins and treasure enough | Haldor | 2 min | 1 h 36 min | 5% | See [Traders](#traders) |
 | Buy barrel hoops | Black Forest | 2 - an NPC carrying the purse and a PC, or 2 PC when there's no NPC to spare, and never 2 NPC | Destroyed barrels, and coins and treasure enough for 3 hoops | Haldor | 2 min | 1 h 36 min | 5% | See [Traders](#traders) |
-| Go for coins | Black Forest | As for the quest it goes on | Too few coins and treasure for barrel hoops, a circlet, a belt or pockets it wants | Whatever the quest goes to - raiding frost caves, raiding sunken crypts, hunting trolls, raiding burial chambers or hunting goblins, whichever brings the most coins home that it can go on - see [Going for Coins](#going-for-coins) | As for the quest | As for the quest | A fight - see [Fights](#fights) | The quest's coins and everything else it finds |
+| Go for coins | Black Forest | As for the quest it goes on | Too few coins and treasure for barrel hoops, a circlet, a belt or pockets it wants | Whatever the quest goes to - raiding Mörkhalla, charred fortresses, infested mines, putrid holes, burial chambers, sunken crypts or frost caves, hunting trolls or hunting goblins, whichever brings home the coins and treasure worth the most that it can go on - see [Going for Coins](#going-for-coins) | As for the quest | As for the quest | A fight - see [Fights](#fights) | The quest's coins and everything else it finds |
 | Trade for food | Meadows | 2 - 1 PC and 1 NPC, or 2 PC when the village has no NPC to spare, and never 2 NPC | Short of food after a hunt or forage, and coins, treasure or goods to spare enough for some | The nearest village of the same biome with fields or pens - or one made up | 2 min | 1 h 36 min | 5% | See [Trading for Food](#trading-for-food) |
 
 ## What They Bring Back
@@ -249,23 +256,23 @@ Iron scrap from the muddy scrap piles, as much as they can carry - about 24 each
 
 What 2 chests, 4 skeletons, a rancid remains and half a ghost for each of them drop, at least 2 chests, 4 skeletons, a rancid remains and a ghost, and a surtling core stand each - every one of the dead fought (see [Fights](#fights)) - and 10 yellow mushrooms each, each raising their farming skill as picking one raises yours. The numbers are for 2 Vikings, with 4 chests, 8 skeletons, 2 rancid remains, a ghost, 2 surtling core stands and 20 yellow mushrooms - a third Viking brings half as much again.
 
-- Coins - 44
+- Coins - 57
+- Flinthead arrows - 21
 - Yellow mushrooms - 20
-- Flinthead arrows - 16
+- Feathers - 16
 - Bone fragments - 14
-- Feathers - 12
-- Amber - 4.4
-- Rubies - 3.3
+- Amber - 5.7
+- Rubies - 4.3
 - Ectoplasm - 3
 - Surtling cores - 2
+- Silver necklaces - 0.9
 - Skeleton trophy - 0.8
-- Silver necklaces - 0.6
-- Bronze protection idol - 0.3
+- Bronze protection idol - 0.5
+- Bronze battle idol - 0.2
 - Rancid remains trophy - 0.2
-- Bronze battle idol - 1 in 7
 - Ghost trophy - 1 in 10
-- Iron battle idol - 1 in 33
-- Iron protection idol - 1 in 35
+- Iron protection idol - 1 in 11
+- Iron battle idol - 1 in 20
 
 ### Ghosts
 
@@ -281,20 +288,19 @@ What 2 ghosts, 3 skeletons and a rancid remains for each of them drop, at least 
 
 What 1 frost cave chest, 1 crystal formation, 3 ulvs, a cultist and 2 bats for each of them drop - every creature fought (see [Fights](#fights)). The numbers are for the 3 Vikings it takes, with 3 chests, 3 crystal formations, 9 ulvs, 3 cultists and 6 bats.
 
-- Coins - 121
-- Obsidian - 18
-- Crystals - 10.5
-- Wolf fangs - 6.8
+- Coins - 66
+- Obsidian - 20
+- Wolf fangs - 6.7
 - Red jute - 6
+- Rubies - 3.1
 - Leather scraps - 3
-- Rubies - 2.6
+- Crystals - 3
+- Silver protection idol - 1.8
 - Ulv trophy - 0.9
-- Silver necklaces - 0.5
-- Silver protection idol - 0.5
+- Silver necklaces - 0.6
 - Cultist trophy - 0.3
-- Silver battle idol - 0.2
-- Black metal protection idol - 1 in 21
-- Black metal battle idol - 1 in 21
+- Black metal protection idol - 1 in 8
+- Black metal battle idol - 1 in 15
 
 ### Trolls
 
@@ -351,7 +357,7 @@ A wild hive for each of them. The numbers are for the 1 Viking it takes.
 
 ### Traders
 
-Selling treasure, the first of them takes along the village's amber, amber pearls, rubies and silver necklaces and comes home with what the trader pays for them - every trader pays what it's worth, as they do you. They go to whichever trader's camp they get to soonest of those the village can sell to: Hildir's camp in the Meadows for any village, Haldor in the Black Forest from the Black Forest on, and the Bog Witch's camp in the Swamp from the Swamp on - so a Meadows village only ever sells to Hildir. Those who went name the trader when they talk about it. Buying something, they always go to Haldor, who sells it, paying what he asks you - 620 coins for a circlet, 950 for a strength belt, 1000 for wider pockets, 2000 for deeper pockets and 100 for 3 barrel hoops, read from his own price list - with coins and treasure alike, which he takes at what it's worth. Unlike you, they don't need to have beaten Moder before he sells them wider pockets, or the Queen before deeper ones.
+Selling treasure, the first of them takes along the village's amber, amber pearls, rubies, silver necklaces, ancient coins and ancient gems and comes home with what the trader pays for them - every trader pays what it's worth, as they do you. They go to whichever trader's camp they get to soonest of those the village can sell to: Hildir's camp in the Meadows for any village, Haldor in the Black Forest from the Black Forest on, and the Bog Witch's camp in the Swamp from the Swamp on - so a Meadows village only ever sells to Hildir. Those who went name the trader when they talk about it. Buying something, they always go to Haldor, who sells it, paying what he asks you - 620 coins for a circlet, 950 for a strength belt, 1000 for wider pockets, 2000 for deeper pockets and 100 for 3 barrel hoops, read from his own price list - with coins and treasure alike, which he takes at what it's worth. Unlike you, they don't need to have beaten Moder before he sells them wider pockets, or the Queen before deeper ones.
 
 - Selling treasure - coins for the treasure, at least 100 worth, since that's when they go
 - Buying circlets and belts - the first of them, an NPC Viking when one went, takes along every coin and piece of treasure in the chests and buys as many as it pays for of what the trip is for, circlets first, then belts. Home again, they hand them out - one each to the Vikings of the village who lack them, PC Vikings first, themselves among them when they lack one too - and bring home the coins left over. One with no one to give it to goes in a chest, where a Viking who lacks it takes it up. A Viking who gets a circlet wears it in place of a torch, and one who gets a belt puts it on, or carries it in their pack in the Mistlands, where their wisp light takes its slot
@@ -399,12 +405,80 @@ What 2 seekers and half a seeker soldier for each of them drop, at least 1 soldi
 
 ### Putrid Holes
 
-What a third of a Morgen for each of them drops, at least 1 - fought (see [Fights](#fights)) - and a molten core stand each, picked for its core. The numbers are for 3 Vikings, with 1 Morgen and 3 stands.
+What a third of a Morgen for each of them drops, at least 1 - fought (see [Fights](#fights)) - a molten core stand each, picked for its core, and a stone chest each, the hole's 3 holding most of its coins. The numbers are for 3 Vikings, with 1 Morgen, 3 stands and 3 chests.
 
-- Molten cores - 3
+- Coins - 245
+- Carapace arrows - 12
+- Charred bones - 12
+- Molten cores - 5.5
+- Ashwood - 2.5
 - Morgen sinew - 1.5
 - Morgen heart - 0.8
-- Morgen trophy - 1 in 20
+- And now and then a protection or battle idol, or a Morgen trophy
+
+### Infested Mines
+
+What 1 of the Dvergr's chests, 1 treasure pile, 1 black core stand, 1 royal jelly, 3 seekers, half a seeker soldier and a tick for each of them drop or give, at least 1 soldier - every creature fought (see [Fights](#fights)). The treasure piles, heaps of the Dvergr's coins, bring home the most. The numbers are for 3 Vikings, with 3 chests, 3 piles, 3 stands, 3 royal jellies, 9 seekers, 2 soldiers and 3 ticks.
+
+- Coins - 511
+- Carapace - 19.5
+- Needle arrows - 19
+- Bug meat - 16.5
+- Royal jelly - 15
+- Sausages - 8.6
+- Black cores - 3
+- Blood clots - 3
+- Mandibles - 3
+- Minor healing meads - 2.9
+- Minor stamina meads - 2.9
+- Poison resistance meads - 2.9
+- Hooks - 1.2
+- Seeker trophy - 0.5
+- Dvergr tankards - 0.3
+- Wooden greatswords - 0.3
+- And now and then a protection or battle idol, or a tick's or seeker soldier's trophy
+
+### Charred Fortresses
+
+What 1 of the fortress's chests, 2 molten core stands and a Charred warrior for each of them drop or give, and 5 Charred marksmen and 3 Charred warlocks for every 4 of them, at least 1 of each - every Charred fought (see [Fights](#fights)). The fortress has 4 chests, so 4 Vikings go, never more. Its ballistas aren't part of the fight. The numbers are for 4 Vikings, with 4 chests, 8 stands, 5 marksmen, 3 warlocks and 4 warriors.
+
+- Coins - 1041
+- Charred bones - 46
+- Flametal ore - 45
+- Molten cores - 11
+- Charred skulls - 4.5
+- Bloodstone - 2
+- Iolite - 2
+- Jade - 2
+- Celestial feathers - 0.5
+- And now and then a protection or battle idol, or a Charred trophy
+
+### Mörkhalla
+
+What 1 ancient chest, 1 Mörkhalla chest, 1 gem lying about the halls, 2 captive fulings, half a Krigen, a third of a Hexen and a shapeless pulp for each of them drop or give, at least 1 Krigen and 1 Hexen - every creature fought (see [Fights](#fights)). The Dvergr there are left be, since only players can anger them. Most of what it's worth is treasure - ancient coins and the gems Draumyx, Grimvarn, Solryth and Veydris - which the village sells or spends at Haldor's. The numbers are for 3 Vikings, with 3 ancient chests, 3 Mörkhalla chests, 3 gems, 6 captive fulings, 2 Krigen, 1 Hexen and 3 shapeless pulps.
+
+- Coins - 45
+- Ancient coins - 41
+- Charred arrows - 14
+- Bronze - 7.7
+- Copper - 7.7
+- Tin - 7.7
+- Lingonberries - 6.6
+- Leather straps - 4
+- Nornathread - 2
+- Black cores - 1.9
+- Draumyx - 1.8
+- Grimvarn - 1.8
+- Solryth - 1.8
+- Veydris - 1.8
+- Medium healing meads - 1.7
+- Medium stamina meads - 1.7
+- Minor eitr meads - 1.7
+- Dead pulp - 1.5
+- Memorial coal - 0.4
+- Shapeless pulp trophy - 0.3
+- Krigen trophy - 0.2
+- And now and then a protection or battle idol, a Hexen trophy, Bloodgold keys or a mold of Krigen or Hexen armor
 
 ### Lava Blobs
 
@@ -442,9 +516,9 @@ A Viking can die on a quest, though it's rare: 7.5% for the square of the share 
 
 ### Fights
 
-A quest that kills creatures - raiding sunken crypts, burial chambers, frost caves, greydwarf nests and putrid holes, hunting ghosts, trolls, fulings, greylings, greydwarfs, fenrings, stone golems, seekers, lava blobs, the jotnar and eyeless ones, and killing Eikthyr - works out the fight as it sets out. They fight every creature they bring home the drops of, as many as [What They Bring Back](#what-they-bring-back) lists for each of them - like 3 draugr, half a draugr elite and a blob each in a sunken crypt. The fight goes by each creature's own health, resistances and attacks and each Viking's weapons, skills, armor, shield and health:
+A quest that kills creatures - raiding sunken crypts, burial chambers, frost caves, greydwarf nests, putrid holes, infested mines, charred fortresses and Mörkhalla, hunting ghosts, trolls, fulings, greylings, greydwarfs, fenrings, stone golems, seekers, lava blobs, the jotnar and eyeless ones, and killing Eikthyr - works out the fight as it sets out. They fight every creature they bring home the drops of, as many as [What They Bring Back](#what-they-bring-back) lists for each of them - like 3 draugr, half a draugr elite and a blob each in a sunken crypt. The fight goes by each creature's own health, resistances and attacks and each Viking's weapons, skills, armor, shield and health:
 
-- The creatures come at them a few at a time, one of each kind in turn: the dead of a crypt or burial chamber, greylings, lava blobs, the jotnar and eyeless ones in twos, a frost cave's beasts and cultists, fulings, greydwarfs, at their nests too, and seekers in threes, and trolls, fenrings, stone golems, Morgen and Eikthyr alone. The Vikings bring down one at a time while the rest keep attacking
+- The creatures come at them a few at a time, one of each kind in turn: the dead of a crypt or burial chamber, greylings, lava blobs, the jotnar, eyeless ones and Mörkhalla's captive fulings, jotnar and shapeless pulps in twos, a frost cave's beasts and cultists, fulings, greydwarfs, at their nests too, seekers, an infested mine's seekers and ticks and a charred fortress's Charred in threes, and trolls, fenrings, stone golems, Morgen and Eikthyr alone. The Vikings bring down one at a time while the rest keep attacking
 - Each Viking swings every 1.6 seconds with whatever hits the creature hardest through its resistances - their best melee weapon, their bow at 60% of its damage since it shoots more slowly, or their fists when they have neither - scaled by their skill with it the way yours is, as hard as yours would hit, and 75% of their swings land
 - A Viking named Elsa casts her spells between her swings (see [Ice Spells](PROGRESSION.md#ice-spells) in PROGRESSION.md), as hard as they'd hit in the quest's biome, at the middle of what her Elemental Magic rolls, and 75% of them land too. She casts Icebolt half the times it's ready, every 8 seconds, since the other half her enemy is too close for it, and Nova every 15 seconds while 2 or more of the creatures coming at once are still up, catching every one of them - so in threes, two thirds of the time, catching 2.5 on average. She swings only in the time she isn't casting: 1.5 seconds for each Icebolt and 1.7 for each Nova, with the rest before she takes up her weapon again. Neither spell counts against a creature immune or very resistant to frost
 - Each creature uses each of its attacks as often as its own interval between them lets it, never more than once every 2 seconds, and 60% of them land. A creature that spawns with one of a few weapons, like a draugr's axe or bow, is weighed by the chance it has each. An attack that strikes all around, like Eikthyr's stomp or a blob's, hits every Viking, and the rest go to the strongest more - each Viking draws them by the square of how many of its hits they could take, their health over what a hit deals them through their shield and armor, so the strongest steps in front, losing a bigger share of their health to spare the rest: a Viking who could take twice as many hits draws 4 times as many, so one from a harder biome than the village's keeps the others on the quest safer. Alike Vikings share them evenly, and one a hit can't hurt at all draws every one of them. Poison, fire and spirit damage harm over time, and a new dose only takes the place of the last, so each attack's lands once at most
@@ -643,7 +717,7 @@ The quest command, which needs `devcommands` - every other command is in [COMMAN
 
 - `kri_vv_quest` - standing in a village, shows everything behind its quests - its goal and the next thing it does toward it, the quest it's on, what each Viking on it takes, works with and brings home, whether its food and wood are running out, its treasure, whether it's trapped, the roads to quests it knows and when its last quest came back
 - `kri_vv_quest <kind> [item]` - starts a quest of that kind at once, whatever the village wants, however long since its last and whatever the time of day - as long as its biome isn't too easy for the quest, it has the stations and coins the quest needs and it can spare the Vikings. Only the player whose game runs the village can start its quests - in single player, always you
-  - The kinds are `Hunt`, `Forage`, `ChopTrees`, `MineCopper`, `MineTin`, `MineSilver`, `RaidCrypts`, `RaidBurialChambers`, `RaidFrostCaves`, `HuntGhosts`, `HuntTrolls`, `HuntGoblins`, `HuntGreylings`, `HuntGreydwarfs`, `KillEikthyr`, `FindBees`, `SellTreasure`, `BuyCirclet`, `BuyBelt`, `BuyWiderPockets`, `BuyDeeperPockets`, `BuyBarrelHoops` and `TradeFood`, in any case - and a kind that isn't one lists them
+  - The kinds are `Hunt`, `Forage`, `ChopTrees`, `MineStone`, `MineCopper`, `MineTin`, `MineSilver`, `RaidCrypts`, `RaidBurialChambers`, `RaidFrostCaves`, `RaidGreydwarfNests`, `RaidPutridHoles`, `RaidInfestedMines`, `RaidCharredFortresses`, `RaidMorkhalla`, `HuntGhosts`, `HuntTrolls`, `HuntGoblins`, `HuntGreylings`, `HuntGreydwarfs`, `HuntFenrings`, `HuntGolems`, `HuntSeekers`, `HuntLavaBlobs`, `HuntJotnar`, `HuntMoles`, `KillEikthyr`, `FindBees`, `SellTreasure`, `BuyCirclet`, `BuyBelt`, `BuyWiderPockets`, `BuyDeeperPockets`, `BuyBarrelHoops` and `TradeFood`, in any case - and a kind that isn't one lists them
   - `item` is what it's for, by its prefab name in any case, and the quest is after 20 of it - `kri_vv_quest ChopTrees FineWood` or `kri_vv_quest Hunt DeerHide`, say. With none, it goes for the first thing the quest brings back that the village can go for. An item the quest doesn't bring back lists the ones it does
   - The first time for a quest, the village asks the server for the road, and the quest starts on its own as soon as the server answers, saying so in the console and at the top left of the screen - or is given up on after 30 seconds
 - `kri_vv_quest due` - brings the village's quest home now, once its Vikings have left - only in single player or for the host, whose game keeps them

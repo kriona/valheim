@@ -20,8 +20,9 @@ namespace VikingVillages
 	{
 		/// <summary>
 		/// How many of a quest's enemies come at the vikings at once, for those where it's more than one - a crypt's or
-		/// burial chamber's dead, greylings, lava blobs, the jotnar and eyeless ones in twos, and a frost cave's beasts and
-		/// cultists, a fuling village's, greydwarfs, at their nests too, and seekers in threes
+		/// burial chamber's dead, greylings, lava blobs, the jotnar, eyeless ones and Mörkhalla's foes in twos, and a frost
+		/// cave's beasts and cultists, a fuling village's, greydwarfs, at their nests too, seekers, an infested mine's
+		/// seekers and ticks and a charred fortress's Charred in threes
 		/// </summary>
 		private static readonly Dictionary<QuestKind, int> Packs = new Dictionary<QuestKind, int>
 		{
@@ -36,7 +37,10 @@ namespace VikingVillages
 			{ QuestKind.HuntSeekers, 3 },
 			{ QuestKind.HuntLavaBlobs, 2 },
 			{ QuestKind.HuntJotnar, 2 },
-			{ QuestKind.HuntMoles, 2 }
+			{ QuestKind.HuntMoles, 2 },
+			{ QuestKind.RaidInfestedMines, 3 },
+			{ QuestKind.RaidCharredFortresses, 3 },
+			{ QuestKind.RaidMorkhalla, 2 }
 		};
 
 		/// <summary>

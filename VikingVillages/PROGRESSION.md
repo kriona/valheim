@@ -720,9 +720,9 @@ A village goes on a quest only from the quest's biome on, by the village's biome
 | Swamp | Raid sunken crypts, hunt leeches for their trophy - and a Swamp village mines its stone in the Black Forest, as few boulders stand in the Swamp |
 | Mountains | Mine silver, raid frost caves, hunt fenrings, hunt stone golems, hunt in the Mountains - wolves, for food, their pelts and their fangs - buy wider pockets |
 | Plains | Hunt goblins, bringing home barley too, and hunt in the Plains - lox, for food, their pelts and their trophy, with the needles of the deathsquitos that come at the hunters |
-| Mistlands | Chop Yggdrasil shoots for Yggdrasil wood, hunt seekers, hunt in the Mistlands - hares, for food and their scale hide - buy deeper pockets |
-| Ashlands | Raid putrid holes, hunt lava blobs - and an Ashlands village mines its stone in the Mistlands, as its own rocks break into grausten |
-| Deep North | Hunt the jotnar, hunt eyeless ones, hunt moose for their trophy |
+| Mistlands | Chop Yggdrasil shoots for Yggdrasil wood, hunt seekers, hunt in the Mistlands - hares, for food and their scale hide - buy deeper pockets, raid infested mines for coins |
+| Ashlands | Raid putrid holes, for their molten cores or the coins in their chests, hunt lava blobs, raid charred fortresses for coins - and an Ashlands village mines its stone in the Mistlands, as its own rocks break into grausten |
+| Deep North | Hunt the jotnar, hunt eyeless ones, hunt moose for their trophy, raid Mörkhalla for coins and its ancient treasure |
 
 ### Buying From Haldor
 

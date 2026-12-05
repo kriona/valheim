@@ -165,7 +165,7 @@ namespace VikingVillages.Tests
 		{
 			ResourceBook book = new ResourceBook();
 			book.AddQuests();
-			Assert.Equal(QuestKind.RaidFrostCaves, ResourceBook.CoinQuests[0]);
+			Assert.Equal(QuestKind.RaidMorkhalla, ResourceBook.CoinQuests[0]);
 			foreach (QuestKind kind in ResourceBook.CoinQuests)
 			{
 				ResourceSource source = book.SourcesOf(ResourceBook.Coins).Find((ResourceSource candidate) => candidate.Quest == kind);

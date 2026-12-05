@@ -734,15 +734,18 @@ What they can't get at home, they go out on a quest for, out of your sight - whe
 | Buy wider pockets | Mountains | 2, or every Viking it buys them for while 2 stay home | Coins and treasure enough | A 5th row in the inventory of each who needed it, and the coins left over |
 | Buy deeper pockets | Mistlands | As for wider pockets | Coins and treasure enough | A 6th row in the inventory of each who needed it, and the coins left over |
 | Buy barrel hoops | Black Forest | 2 | Destroyed barrels, and coins and treasure enough for 3 hoops | Barrel hoops, 3 for each 100 coins, as many as the destroyed barrels take that the coins and treasure pay for - put away in the chests - and the coins left over |
-| Go for coins | Black Forest | As for the quest it goes on | Too few coins and treasure for hoops, a circlet, a belt or pockets they want | Coins and everything else they find, from frost caves, sunken crypts, troll caves, burial chambers or fulings, whichever brings the most coins home that they can go on |
+| Go for coins | Black Forest | As for the quest it goes on | Too few coins and treasure for hoops, a circlet, a belt or pockets they want | Coins and everything else they find, from Mörkhalla, charred fortresses, infested mines, putrid holes, burial chambers, sunken crypts, frost caves, troll caves or fulings, whichever brings home the coins and treasure worth the most that they can go on |
 | Raid greydwarf nests | Black Forest | 2, 3 from the Plains | | Ancient seeds from the nests they break, 2 for each Viking, and what the greydwarfs and shamans there drop |
 | Hunt fenrings | Mountains | 2, 3 from the Plains | | Fenring trophies and wolf fangs |
 | Hunt stone golems | Mountains | 3, up to 4 | | Stone golem trophies, crystals and stone |
 | Hunt seekers | Mistlands | 3, up to 4 | | Mandibles, seeker trophies and what else seekers and seeker soldiers drop |
-| Raid putrid holes | Ashlands | 3, up to 4 | A torch or circlet | Molten cores from their stands, 1 for each Viking, and what the Morgen there drop, their trophy among it |
+| Raid putrid holes | Ashlands | 3, up to 4 | A torch or circlet | Molten cores from their stands, 1 for each Viking, the coins in their stone chests, and what the Morgen there drop, their trophy among it |
 | Hunt lava blobs | Ashlands | 2, 3 from the Plains | | Sulfur and proustite powder |
 | Hunt the jotnar | Deep North | 3, up to 4 | | Nornathread and Hexen trophies, and what the Krigen drop |
 | Hunt eyeless ones | Deep North | 2, 3 from the Plains | | Long claws |
+| Raid infested mines | Mistlands | 3, up to 4 | A torch or circlet | Coins from the Dvergr's chests and treasure piles, black cores, royal jelly, and what the seekers, seeker soldiers and ticks there drop |
+| Raid charred fortresses | Ashlands | 4 | | Coins and flametal ore from the fortress's 4 chests, molten cores, and what the Charred there drop |
+| Raid Mörkhalla | Deep North | 3, up to 4 | A torch or circlet | Ancient coins, ancient gems and coins from its chests and the treasure lying about, and what the captive fulings, Krigen, Hexen and shapeless pulps there drop - leaving its Dvergr be |
 
 - Every trophy a quest brings home drops as often as it does for you - a stone golem's, a seeker's and a Morgen's 1 time in 20, a leech's, fenring's, lox's, moose's and Hexen's 1 in 10 - so a village going for one may go again and again before it has it. Hunts bring home the leech, lox and moose trophies, wolf fangs and scale hide the trinkets take (see [Trinkets and Adrenaline](#trinkets-and-adrenaline))
 

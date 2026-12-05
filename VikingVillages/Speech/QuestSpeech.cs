@@ -76,6 +76,9 @@ namespace VikingVillages
 			{ QuestKind.HuntLavaBlobs, new[] { new[] { "{with} and I go after lava blobs in the morning.", "Keep your boots off the lava." } } },
 			{ QuestKind.HuntJotnar, new[] { new[] { "{with} and I go after the jotnar in the morning.", "The Hexen too?", "The Hexen most of all." } } },
 			{ QuestKind.HuntMoles, new[] { new[] { "{with} and I go after the eyeless ones in the morning.", "They hear you before you see them." } } },
+			{ QuestKind.RaidInfestedMines, new[] { new[] { "{with} and I go down an infested mine in the morning.", "Where the seekers nest? Take a light.", "And a sharp blade." } } },
+			{ QuestKind.RaidCharredFortresses, new[] { new[] { "{with} and I go to storm a charred fortress in the morning.", "Past the ballistas?", "Past them, and over the walls." } } },
+			{ QuestKind.RaidMorkhalla, new[] { new[] { "{with} and I go into Mörkhalla in the morning.", "The jotnar's great hall?", "And its treasure." } } },
 			{ QuestKind.None, new[] { new[] { "{with} and I set out at first light.", "Then get some sleep while you can." }, new[] { "I'm off in the morning, {name}.", "Mind you come back in one piece." } } }
 		};
 
@@ -113,6 +116,9 @@ namespace VikingVillages
 			{ QuestKind.HuntLavaBlobs, new[] { new[] { "Lava blobs tomorrow, {name}. Don't let one burst on you.", "Then I'll hit it from as far off as I can." } } },
 			{ QuestKind.HuntJotnar, new[] { new[] { "The jotnar tomorrow, {name}. Giants, every one.", "The bigger they are, the more there is to hit." } } },
 			{ QuestKind.HuntMoles, new[] { new[] { "Eyeless ones tomorrow, {name}. Tread lightly.", "They'll hear my knees creak anyway." } } },
+			{ QuestKind.RaidInfestedMines, new[] { new[] { "The infested mine tomorrow, {name}. Ticks on the walls, seekers in the halls.", "And Dvergr coins in the treasure rooms." } } },
+			{ QuestKind.RaidCharredFortresses, new[] { new[] { "A charred fortress tomorrow, {name}. Archers on every wall.", "Then keep your shield up." } } },
+			{ QuestKind.RaidMorkhalla, new[] { new[] { "Mörkhalla tomorrow, {name}. Gemstones lying on the floor, they say.", "And jotnar standing over them." } } },
 			{ QuestKind.None, new[] { new[] { "Ready for the morning, {name}?", "As ready as I'll ever be." }, new[] { "Have you packed for the morning, {name}?", "Food, a torch and a sharp edge.", "That'll do." } } }
 		};
 
@@ -150,6 +156,9 @@ namespace VikingVillages
 			{ QuestKind.HuntLavaBlobs, new[] { new[] { "Off after lava blobs in the morning, {name}?", "We need their sulfur." } } },
 			{ QuestKind.HuntJotnar, new[] { new[] { "The jotnar in the morning, {name}?", "The Hexen spin Nornathread. We need it." } } },
 			{ QuestKind.HuntMoles, new[] { new[] { "Eyeless ones in the morning, {name}?", "Their claws are long, and we need them." } } },
+			{ QuestKind.RaidInfestedMines, new[] { new[] { "Down an infested mine in the morning, {name}?", "The Dvergr left their coins behind. Someone should have them." } } },
+			{ QuestKind.RaidCharredFortresses, new[] { new[] { "A charred fortress in the morning, {name}?", "Its chests are full of coins. The Charred won't miss them." } } },
+			{ QuestKind.RaidMorkhalla, new[] { new[] { "Into Mörkhalla in the morning, {name}?", "The jotnar keep more treasure in that hall than we'll ever see." } } },
 			{ QuestKind.None, new[] { new[] { "Off at first light, {name}?", "At first light." }, new[] { "Come back to us, {name}.", "I mean to." } } }
 		};
 
@@ -187,6 +196,9 @@ namespace VikingVillages
 			{ QuestKind.HuntLavaBlobs, new[] { new[] { "{away} will hunt lava blobs come morning.", "I'll have water ready for the burns." } } },
 			{ QuestKind.HuntJotnar, new[] { new[] { "{away} will go after the jotnar come morning.", "Giants. As if the cold weren't enough." } } },
 			{ QuestKind.HuntMoles, new[] { new[] { "{away} will hunt eyeless ones come morning.", "Better them than me. Those claws." } } },
+			{ QuestKind.RaidInfestedMines, new[] { new[] { "{away} will go down an infested mine come morning.", "Into the Dvergr's old halls? Better them than me." } } },
+			{ QuestKind.RaidCharredFortresses, new[] { new[] { "{away} will storm a charred fortress come morning.", "The Charred won't give up their coins easily." } } },
+			{ QuestKind.RaidMorkhalla, new[] { new[] { "{away} will go into Mörkhalla come morning.", "Into the jotnar's hall? Brave or foolish, I can't tell." } } },
 			{ QuestKind.None, new[] { new[] { "{away} will be off at first light.", "Then we'll have their work to do as well." }, new[] { "Come morning, {away} will be gone, {name}.", "Let's give them a good meal tonight." } } }
 		};
 
@@ -224,6 +236,9 @@ namespace VikingVillages
 			{ QuestKind.HuntLavaBlobs, new[] { "I'm off to hunt lava blobs for sulfur in the morning, {player}." } },
 			{ QuestKind.HuntJotnar, new[] { "I'm going after the jotnar at first light, {player}. The Hexen first." } },
 			{ QuestKind.HuntMoles, new[] { "I'm off to hunt eyeless ones for their claws in the morning, {player}." } },
+			{ QuestKind.RaidInfestedMines, new[] { "I'm going down an infested mine for the Dvergr's coins at first light, {player}." } },
+			{ QuestKind.RaidCharredFortresses, new[] { "I'm off to storm a charred fortress at first light, {player}. Its chests are full of coins." } },
+			{ QuestKind.RaidMorkhalla, new[] { "I'm going into Mörkhalla for its treasure at first light, {player}." } },
 			{ QuestKind.None, new[] { "I'm off at first light, {player}.", "{with} and I set out in the morning, {player}." } }
 		};
 
@@ -261,6 +276,9 @@ namespace VikingVillages
 			{ QuestKind.HuntLavaBlobs, new[] { "{away} will hunt lava blobs for sulfur in the morning, {player}." } },
 			{ QuestKind.HuntJotnar, new[] { "{away} will go after the jotnar in the morning, {player}." } },
 			{ QuestKind.HuntMoles, new[] { "{away} will hunt eyeless ones in the morning, {player}." } },
+			{ QuestKind.RaidInfestedMines, new[] { "{away} will go down an infested mine in the morning, {player}." } },
+			{ QuestKind.RaidCharredFortresses, new[] { "{away} will storm a charred fortress in the morning, {player}." } },
+			{ QuestKind.RaidMorkhalla, new[] { "{away} will go into Mörkhalla in the morning, {player}." } },
 			{ QuestKind.None, new[] { "{away} will be off at first light, {player}.", "{away} will be away on a quest come morning, {player}." } }
 		};
 
@@ -310,6 +328,9 @@ namespace VikingVillages
 			{ QuestKind.HuntLavaBlobs, new[] { new[] { "{away} went after lava blobs for sulfur.", "They burst, you know.", "They know." }, new[] { "Sulfur stinks, {name}.", "Then the chests will stink when {away} is back." } } },
 			{ QuestKind.HuntJotnar, new[] { new[] { "{away} went after the jotnar.", "The giants of the north?", "And their witches, the Hexen." }, new[] { "Nornathread, {name}. Spun by the Hexen themselves.", "And {away} means to take it from them." } } },
 			{ QuestKind.HuntMoles, new[] { new[] { "{away} went after the eyeless ones.", "For their claws, they said." }, new[] { "How does something with no eyes find you, {name}?", "Ask {away}. They'll know by now." } } },
+			{ QuestKind.RaidInfestedMines, new[] { new[] { "{away} went down an infested mine.", "Where the seekers breed?", "For the Dvergr's coins, they said." }, new[] { "I keep thinking of those ticks, {name}.", "Then stop. {away} can look after themselves." } } },
+			{ QuestKind.RaidCharredFortresses, new[] { new[] { "{away} went to storm a charred fortress.", "With its ballistas on the walls?", "And its mages behind them." }, new[] { "A fortress full of Charred, {name}.", "And {away} went anyway. For its coins." } } },
+			{ QuestKind.RaidMorkhalla, new[] { new[] { "{away} went into Mörkhalla.", "The jotnar's hall?", "For its gemstones, they said." }, new[] { "Do you think the jotnar count their treasure, {name}?", "I hope not, for {away}'s sake." } } },
 			{ QuestKind.None, new[] { new[] { "Any word from {away}?", "Not yet. They'll be back {when}." }, new[] { "It's quiet without {away}, {name}.", "Too quiet. I'll be glad when they're back." } } }
 		};
 
@@ -347,6 +368,9 @@ namespace VikingVillages
 			{ QuestKind.HuntLavaBlobs, new[] { "{away} went hunting lava blobs for sulfur, {player}." } },
 			{ QuestKind.HuntJotnar, new[] { "{away} went after the jotnar, {player}. For the Hexen's Nornathread." } },
 			{ QuestKind.HuntMoles, new[] { "{away} went hunting eyeless ones, {player}. For their long claws." } },
+			{ QuestKind.RaidInfestedMines, new[] { "{away} went down an infested mine for coins, {player}." } },
+			{ QuestKind.RaidCharredFortresses, new[] { "{away} went to storm a charred fortress, {player}. For the coins in its chests." } },
+			{ QuestKind.RaidMorkhalla, new[] { "{away} went into Mörkhalla, {player}. For the treasure the jotnar keep." } },
 			{ QuestKind.None, new[] { "{away} went out on a quest, {player}. Back {when}, they said.", "We're short-handed until {away} gets back, {player}." } }
 		};
 
@@ -384,6 +408,9 @@ namespace VikingVillages
 			{ QuestKind.HuntLavaBlobs, new[] { new[] { "The lava blobs burst all over us, {name}. {with} got the worst of it.", "But you got the sulfur?", "And the burns." }, new[] { "Everything smells of sulfur, {name}.", "Then it was a good hunt." } } },
 			{ QuestKind.HuntJotnar, new[] { new[] { "We fought the jotnar, {name}. {with} brought down a Hexen.", "And her thread?", "Nornathread, as much as she had." }, new[] { "The jotnar are bigger up close, {name}.", "They always are." } } },
 			{ QuestKind.HuntMoles, new[] { new[] { "The eyeless ones came up out of the snow, {name}. {with} was ready.", "And their claws?", "Long enough to dig a cellar." }, new[] { "They knew where we were the whole time, {name}.", "But you came home anyway." } } },
+			{ QuestKind.RaidInfestedMines, new[] { new[] { "We went down an infested mine, {name}. {with} held off a seeker soldier.", "And the treasure?", "Dvergr coins, heaps of them." }, new[] { "A tick got me on the neck, {name}.", "Let me look.", "Leave it. It's gone now." } } },
+			{ QuestKind.RaidCharredFortresses, new[] { new[] { "We stormed a charred fortress, {name}. {with} took down a mage.", "And the chests?", "Heavy with coins." }, new[] { "I still hear those ballistas, {name}.", "You're home now. Nothing's shooting at you." } } },
+			{ QuestKind.RaidMorkhalla, new[] { new[] { "We went into Mörkhalla, {name}. {with} stood up to a Krigen.", "And the treasure?", "Gemstones and ancient coins, all we could carry." }, new[] { "Mörkhalla's halls go on forever, {name}.", "But you found your way out." } } },
 			{ QuestKind.None, new[] { new[] { "We made it back, {name}.", "In one piece?", "Mostly." }, new[] { "{with} and I are home.", "And not empty-handed, I see." } } }
 		};
 
@@ -421,6 +448,9 @@ namespace VikingVillages
 			{ QuestKind.HuntLavaBlobs, new[] { "We hunted lava blobs, {player}. {with} and I brought back sulfur, and burns to show for it." } },
 			{ QuestKind.HuntJotnar, new[] { "We fought the jotnar, {player}! {with} and I brought back Nornathread." } },
 			{ QuestKind.HuntMoles, new[] { "We hunted the eyeless ones, {player}. {with} and I brought back their long claws." } },
+			{ QuestKind.RaidInfestedMines, new[] { "We raided an infested mine, {player}. {with} and I brought back the Dvergr's coins." } },
+			{ QuestKind.RaidCharredFortresses, new[] { "We stormed a charred fortress, {player}! {with} and I brought back its coins." } },
+			{ QuestKind.RaidMorkhalla, new[] { "We raided Mörkhalla, {player}! {with} and I brought back gemstones and ancient coins." } },
 			{ QuestKind.None, new[] { "We're back, {player}! {with} and I didn't come home empty-handed.", "Home again, {player}. It was a long trip." } }
 		};
 

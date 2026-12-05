@@ -156,6 +156,12 @@ namespace VikingVillages
 					return("mountaincave");
 				case QuestKind.RaidPutridHoles:
 					return("morgenhole");
+				case QuestKind.RaidInfestedMines:
+					return("dvergrtownentrance");
+				case QuestKind.RaidCharredFortresses:
+					return("charredfortress");
+				case QuestKind.RaidMorkhalla:
+					return("morkborg");
 				case QuestKind.BuyCirclet:
 				case QuestKind.BuyBelt:
 				case QuestKind.BuyWiderPockets:
@@ -203,12 +209,15 @@ namespace VikingVillages
 				case QuestKind.HuntGolems:
 					return(ResourceBook.Mountain);
 				case QuestKind.HuntSeekers:
+				case QuestKind.RaidInfestedMines:
 					return(ResourceBook.Mistlands);
 				case QuestKind.RaidPutridHoles:
 				case QuestKind.HuntLavaBlobs:
+				case QuestKind.RaidCharredFortresses:
 					return(ResourceBook.AshLands);
 				case QuestKind.HuntJotnar:
 				case QuestKind.HuntMoles:
+				case QuestKind.RaidMorkhalla:
 					return(ResourceBook.DeepNorth);
 				case QuestKind.RaidCrypts:
 					return(ResourceBook.Swamp);

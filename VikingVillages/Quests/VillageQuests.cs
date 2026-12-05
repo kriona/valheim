@@ -703,9 +703,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds the quest for coins a village goes on when it's short of them for what it has to buy - barrel hoops (see
-		/// HoopsChoice), or a circlet, strength belt or pockets (see ShortOfCoins) - the first of
-		/// ResourceBook.CoinQuests, which bring the most coins home on average first, that it can go on and has the
-		/// vikings for, with a torch or circlet when the quest goes underground
+		/// HoopsChoice), or a circlet, strength belt or pockets (see ShortOfCoins) - the first of ResourceBook.CoinQuests,
+		/// whose coins and treasure are worth the most on average first, that it can go on and has the vikings for, with a
+		/// torch or circlet when the quest goes underground
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="book">Every way to get each item</param>
