@@ -30,12 +30,15 @@ namespace VikingVillages
 		internal const int Taverns = 2;
 
 		/// <summary>
-		/// The floor a design marks its ground with, and how far above its lowest piece the lowest of those floors can
-		/// lie and still mark the ground, in meters - a design whose lowest floors of it lie higher, like the walls' with
-		/// their walkways, has none
+		/// The floor a design marks its ground with - the lowest layer of them, wherever its other pieces reach, like the
+		/// poles and stone walls sunk below the ground of the walls, gate and tower
 		/// </summary>
 		internal const string GroundMarker = "wood_floor";
-		internal const float MarkerReach = 0.6f;
+
+		/// <summary>
+		/// How far apart in height the floors of the marking layer can lie, in meters
+		/// </summary>
+		private const float MarkerLayer = 0.05f;
 
 		public VillageBlueprints.Design Plaza;
 		public VillageBlueprints.Design Gate;
@@ -143,9 +146,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Takes a design's ground markers out of it - the layer of 2x2 wood floors at its lowest, which marks where the
+		/// Takes a design's ground markers out of it - the lowest layer of its 2x2 wood floors, which marks where the
 		/// ground meets it rather than being built - and sets it on the ground at their height, noting again which of its
-		/// fires stand on a floor once they're gone. A design with no such layer is left as it is
+		/// fires stand on a floor once they're gone. A design with no 2x2 wood floors is left as it is
 		/// </summary>
 		/// <param name="design">The design, read, taken out only the first time</param>
 		/// <returns>How many floors were taken out</returns>
@@ -156,21 +159,19 @@ namespace VikingVillages
 				return(0);
 			}
 			design.GroundMarked = true;
-			float lowest = float.MaxValue;
 			float markers = float.MaxValue;
 			foreach (VillageBlueprints.Part part in design.Parts)
 			{
-				lowest = Mathf.Min(lowest, part.Position.y);
 				if (part.Prefab == GroundMarker)
 				{
 					markers = Mathf.Min(markers, part.Position.y);
 				}
 			}
-			if (markers == float.MaxValue || markers - lowest > MarkerReach)
+			if (markers == float.MaxValue)
 			{
 				return(0);
 			}
-			int taken = design.Parts.RemoveAll((VillageBlueprints.Part part) => part.Prefab == GroundMarker && Mathf.Abs(part.Position.y - markers) <= 0.05f);
+			int taken = design.Parts.RemoveAll((VillageBlueprints.Part part) => part.Prefab == GroundMarker && part.Position.y - markers <= MarkerLayer);
 			foreach (VillageBlueprints.Part part in design.Parts)
 			{
 				part.Position.y -= markers;

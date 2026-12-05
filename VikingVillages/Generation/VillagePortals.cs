@@ -112,7 +112,7 @@ namespace VikingVillages
 		/// and what the sign on the portal says and where it stands, for the vikings to build them back as they
 		/// were (see Restore)
 		/// </summary>
-		private static readonly int LinkTagKey = "kriona.VikingVillages.villagePortalTag".GetStableHashCode();
+		internal static readonly int LinkTagKey = "kriona.VikingVillages.villagePortalTag".GetStableHashCode();
 		private static readonly int LinkKey = "kriona.VikingVillages.villagePortalLink".GetStableHashCode();
 		private static readonly int LinkSignTextKey = "kriona.VikingVillages.villagePortalSignText".GetStableHashCode();
 		private static readonly int LinkSignAtKey = "kriona.VikingVillages.villagePortalSignAt".GetStableHashCode();
@@ -182,7 +182,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// A client's question the server is working on - who asked, about which village, since when, and the biome the
-		/// village on the other side has to be in, or none for any it can be in
+		/// village on the other side has to be in, or none for any it can be in, and whether the portal is a city's, named
+		/// after the village on its other side rather than after the city
 		/// </summary>
 		internal class Request
 		{
@@ -192,6 +193,7 @@ namespace VikingVillages
 			public string Name;
 			public float Since;
 			public Heightmap.Biome Biome;
+			public bool City;
 		}
 
 		/// <summary>

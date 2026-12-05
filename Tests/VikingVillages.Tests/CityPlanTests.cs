@@ -48,8 +48,8 @@ namespace VikingVillages.Tests
 			CityDesigns designs = new CityDesigns();
 			designs.Plaza = Fires(CityLayoutTests.Design("Plaza"));
 			designs.Farmhouse = Fires(CityLayoutTests.Design("Farmhouse"));
-			designs.Wall = CityLayoutTests.Design("Wall_Segment");
-			designs.Gate = CityLayoutTests.Design("Gate");
+			designs.Wall = Fires(CityLayoutTests.Design("Wall_Segment"));
+			designs.Gate = Fires(CityLayoutTests.Design("Gate"));
 			designs.Tower = Fires(CityLayoutTests.Design("Tower"));
 			foreach (string name in BuildingNames)
 			{
@@ -62,7 +62,7 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Marks a design's fires by their prefabs' names
+		/// Marks a design's fires by their prefabs' names and takes out its ground markers, the way the game reads it
 		/// </summary>
 		/// <param name="design">The design</param>
 		/// <returns>The design</returns>
@@ -77,8 +77,9 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that the layer of wood floors at a design's lowest is taken out as its ground markers, setting the
-		/// design on the ground at their height, and that the walls' walkway floors, well above their lowest pieces, stay
+		/// Checks that the lowest layer of a design's 2x2 wood floors is taken out as its ground markers, setting the
+		/// design on the ground at their height, even where its poles and stone walls reach below them, and that its
+		/// higher floors stay
 		/// </summary>
 		/// <param name="name">The design's file name</param>
 		/// <param name="markers">How many ground markers it has</param>
@@ -86,9 +87,9 @@ namespace VikingVillages.Tests
 		[InlineData("Bakery", 15)]
 		[InlineData("Jarl", 8)]
 		[InlineData("Plaza", 144)]
-		[InlineData("Wall_Segment", 0)]
-		[InlineData("Gate", 0)]
-		[InlineData("Tower", 0)]
+		[InlineData("Wall_Segment", 6)]
+		[InlineData("Gate", 19)]
+		[InlineData("Tower", 5)]
 		public void TakesGroundMarkers(string name, int markers)
 		{
 			VillageBlueprints.Design design = CityLayoutTests.Design(name);

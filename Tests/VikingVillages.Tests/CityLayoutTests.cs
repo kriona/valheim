@@ -38,6 +38,18 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Reads one of the city's designs from the DLL with its ground markers taken out, the way the game measures it
+		/// </summary>
+		/// <param name="name">Its file name, without the extension</param>
+		/// <returns>The design</returns>
+		internal static VillageBlueprints.Design Marked(string name)
+		{
+			VillageBlueprints.Design design = Design(name);
+			CityDesigns.TakeGroundMarkers(design);
+			return(design);
+		}
+
+		/// <summary>
 		/// Makes the buildings of a city of a few sizes
 		/// </summary>
 		/// <returns>The buildings</returns>
@@ -142,16 +154,17 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks how the wall piece meets the walls' line - 4 meters long, its inside the side of its walkway
+		/// Checks how the wall piece meets the walls' line - 4 meters long, its inside across the line, reaching out as
+		/// far as its walkway
 		/// </summary>
 		[Fact]
 		public void MeasuresWallPiece()
 		{
-			VillageBlueprints.Design design = Design("Wall_Segment");
+			VillageBlueprints.Design design = Marked("Wall_Segment");
 			Assert.True(CityParts.MeasureWall(design.Parts, out CityWalls.Piece piece));
 			Assert.Equal(4f, piece.Pitch, 2);
 			Assert.Equal(0f, Mathf.Abs(piece.Along.x), 2);
-			Assert.Equal(-1f, piece.Inside.x, 2);
+			Assert.Equal(1f, Mathf.Abs(piece.Inside.x), 2);
 			Assert.InRange(piece.InsideReach, 3f, 4f);
 		}
 
@@ -162,10 +175,10 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void MeasuresGate()
 		{
-			VillageBlueprints.Design design = Design("Gate");
+			VillageBlueprints.Design design = Marked("Gate");
 			Assert.True(CityParts.MeasureGate(design.Parts, (VillageBlueprints.Part part) => part.Prefab == "darkwood_gate", out CityWalls.Piece piece));
-			Assert.Equal(1f, Mathf.Abs(piece.Along.x), 2);
-			Assert.Equal(1f, piece.Inside.y, 2);
+			Assert.Equal(1f, Mathf.Abs(piece.Along.y), 2);
+			Assert.Equal(1f, piece.Inside.x, 2);
 			Assert.Equal(24f, piece.SpanMax - piece.SpanMin, 2);
 			Assert.Equal(6f, Mathf.Min(-piece.SpanMin, piece.SpanMax), 2);
 		}
@@ -176,7 +189,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void MeasuresTower()
 		{
-			VillageBlueprints.Design design = Design("Tower");
+			VillageBlueprints.Design design = Marked("Tower");
 			Assert.True(CityParts.MeasureTower(design.Parts, out CityWalls.Piece piece));
 			Assert.Equal(9f, piece.Arm, 2);
 			Assert.Equal(0f, Vector2.Dot(piece.ArmA, piece.ArmB), 2);
@@ -195,9 +208,9 @@ namespace VikingVillages.Tests
 		[InlineData(99)]
 		public void WallsFillWithWholePieces(int seed)
 		{
-			Assert.True(CityParts.MeasureWall(Design("Wall_Segment").Parts, out CityWalls.Piece wall));
-			Assert.True(CityParts.MeasureGate(Design("Gate").Parts, (VillageBlueprints.Part part) => part.Prefab == "darkwood_gate", out CityWalls.Piece gate));
-			Assert.True(CityParts.MeasureTower(Design("Tower").Parts, out CityWalls.Piece tower));
+			Assert.True(CityParts.MeasureWall(Marked("Wall_Segment").Parts, out CityWalls.Piece wall));
+			Assert.True(CityParts.MeasureGate(Marked("Gate").Parts, (VillageBlueprints.Part part) => part.Prefab == "darkwood_gate", out CityWalls.Piece gate));
+			Assert.True(CityParts.MeasureTower(Marked("Tower").Parts, out CityWalls.Piece tower));
 			CityLayout.Plan layout = CityLayout.Lay(new Vector2(14f, 14f), Buildings(), Seeded(seed));
 			CityWalls.Plan walls = CityWalls.Lay(layout, wall, gate, tower);
 			Assert.False(walls.Overlapped);

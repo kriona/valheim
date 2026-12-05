@@ -132,7 +132,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out how a wall piece meets the line - its pairs' line, its middle where they're centered, its length,
-		/// and its inside the side its walkway's low floors are on
+		/// and its inside the side its walkway's low floors are on, or either side for a wall with none, like one with a
+		/// walkway along each side
 		/// </summary>
 		/// <param name="parts">The design's pieces</param>
 		/// <param name="piece">How it meets the line</param>

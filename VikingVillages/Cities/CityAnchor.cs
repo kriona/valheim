@@ -11,15 +11,20 @@ namespace VikingVillages
 	/// <remarks>
 	/// The server saves an anchor at each spot it picks for a city (see CitySites) without the city built yet. The client
 	/// that owns it builds the city the first time all of its ground has loaded around them (see CityBuilder), and from
-	/// then on it's a village like any other, set up as one whose paths are laid and houses furnished
+	/// then on it's a village like any other, set up as one whose paths are laid and houses furnished.
+	///
+	/// A layout's anchor, from kri_vv_spawncity's layout option, is built the same way but is never a village - it gets
+	/// no vikings, its hub portals lead nowhere and its gates stay as they're built
 	/// </remarks>
 	internal static class CityAnchor
 	{
 		/// <summary>
-		/// The anchor's prefab
+		/// The anchor's prefab, and the prefab of a layout's anchor
 		/// </summary>
 		public const string PrefabName = "VikingCity";
 		public static readonly int AnchorHash = PrefabName.GetStableHashCode();
+		public const string LayoutPrefabName = "VikingCityLayout";
+		public static readonly int LayoutHash = LayoutPrefabName.GetStableHashCode();
 
 		/// <summary>
 		/// On the anchor, the seed every random pick of the city's layout comes from, so it's laid out the same however
@@ -51,52 +56,67 @@ namespace VikingVillages
 		public static readonly int NPCsKey = "kriona.VikingVillages.cityNPCs".GetStableHashCode();
 
 		private static GameObject prefab;
+		private static GameObject layoutPrefab;
 		private static GameObject prefabHolder;
 
 		/// <summary>
-		/// Adds the anchor's prefab to a world's prefabs, building it the first time, with its anchors kept out of the
-		/// world while the mod is turned off (see HiddenPrefabs)
+		/// Adds the anchor's prefab and the layout's to a world's prefabs, building them the first time, with their
+		/// anchors kept out of the world while the mod is turned off (see HiddenPrefabs)
 		/// </summary>
 		/// <param name="scene">The world's ZNetScene, as it wakes</param>
 		public static void Register(ZNetScene scene)
 		{
-			if (scene.m_namedPrefabs.ContainsKey(AnchorHash))
+			if (!scene.m_namedPrefabs.ContainsKey(AnchorHash))
 			{
-				return;
+				prefab = Add(scene, prefab, PrefabName, AnchorHash);
 			}
-			GameObject built = BuildPrefab();
-			scene.m_prefabs.Add(built);
-			scene.m_namedPrefabs.Add(AnchorHash, built);
-			HiddenPrefabs.Hide(Plugin.PluginGuid, PrefabName);
+			if (!scene.m_namedPrefabs.ContainsKey(LayoutHash))
+			{
+				layoutPrefab = Add(scene, layoutPrefab, LayoutPrefabName, LayoutHash);
+			}
 		}
 
 		/// <summary>
-		/// Builds the anchor - an empty object kept with the world, with nothing to see or bump into
+		/// Adds an anchor's prefab to a world's prefabs, building it the first time, and keeps its anchors out of the
+		/// world while the mod is turned off
+		/// </summary>
+		/// <param name="scene">The world's ZNetScene</param>
+		/// <param name="built">The prefab, or null when it hasn't been built yet</param>
+		/// <param name="name">Its name</param>
+		/// <param name="hash">Its name's hash</param>
+		/// <returns>The prefab</returns>
+		private static GameObject Add(ZNetScene scene, GameObject built, string name, int hash)
+		{
+			built = (built ?? BuildPrefab(name));
+			scene.m_prefabs.Add(built);
+			scene.m_namedPrefabs.Add(hash, built);
+			HiddenPrefabs.Hide(Plugin.PluginGuid, name);
+			return(built);
+		}
+
+		/// <summary>
+		/// Builds an anchor - an empty object kept with the world, with nothing to see or bump into
 		/// </summary>
 		/// <remarks>
 		/// It sits under an inactive object, so its network view doesn't wake while it's set up, and it's kept across
 		/// worlds
 		/// </remarks>
+		/// <param name="name">The prefab's name</param>
 		/// <returns>The prefab</returns>
-		private static GameObject BuildPrefab()
+		private static GameObject BuildPrefab(string name)
 		{
-			if (prefab != null)
-			{
-				return(prefab);
-			}
 			if (prefabHolder == null)
 			{
 				prefabHolder = new GameObject("VikingVillages city anchor");
 				prefabHolder.SetActive(false);
 				Object.DontDestroyOnLoad(prefabHolder);
 			}
-			GameObject anchor = new GameObject(PrefabName);
+			GameObject anchor = new GameObject(name);
 			anchor.transform.SetParent(prefabHolder.transform, false);
 			ZNetView view = anchor.AddComponent<ZNetView>();
 			view.m_persistent = true;
 			view.m_type = ZDO.ObjectType.Default;
-			prefab = anchor;
-			return(prefab);
+			return(anchor);
 		}
 
 		/// <summary>
@@ -110,15 +130,26 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a prefab is the anchor of a city's layout, built without becoming a village
+		/// </summary>
+		/// <param name="hash">The prefab's hash</param>
+		/// <returns>True when it is</returns>
+		public static bool IsLayout(int hash)
+		{
+			return(hash == LayoutHash);
+		}
+
+		/// <summary>
 		/// Saves an anchor for a city at a spot, without showing it, the way a zone's objects are saved as it's
 		/// generated out of sight, with a color scheme no other city this game knows of has
 		/// </summary>
 		/// <param name="spot">Where the city's plaza stands, on the ground</param>
 		/// <param name="seed">The seed its layout comes from</param>
+		/// <param name="layout">True for a layout's anchor, built without becoming a village</param>
 		/// <returns>The anchor's ZDO, or null when its prefab is missing</returns>
-		public static ZDO Save(Vector3 spot, int seed)
+		public static ZDO Save(Vector3 spot, int seed, bool layout = false)
 		{
-			GameObject found = ((ZNetScene.instance != null) ? ZNetScene.instance.GetPrefab(AnchorHash) : null);
+			GameObject found = ((ZNetScene.instance != null) ? ZNetScene.instance.GetPrefab(layout ? LayoutHash : AnchorHash) : null);
 			if (found == null)
 			{
 				return(null);

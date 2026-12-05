@@ -85,11 +85,51 @@ namespace VikingVillages
 			{
 				return(false);
 			}
+			if (request.City && name.Length > 0)
+			{
+				NameAfterVillage(link, generator, name);
+			}
 			answer.Found = true;
 			answer.Tag = link.GetString(ZDOVars.s_tag);
 			answer.Destination = farm;
 			answer.DestinationName = name;
 			return(true);
+		}
+
+		/// <summary>
+		/// Names a city's hub portal's other end after the village it stands in, with a number after the name when another
+		/// portal has it, keeping the village's note of its portal's name in step when the portal is already up there
+		/// </summary>
+		/// <remarks>
+		/// A portal already named the same as this one is its other end in the hub, so it's left out of the names taken,
+		/// and naming it again keeps the name it has
+		/// </remarks>
+		/// <param name="link">The portal in the village</param>
+		/// <param name="generator">The village's farm's generator</param>
+		/// <param name="name">The village's name</param>
+		private static void NameAfterVillage(ZDO link, ZDO generator, string name)
+		{
+			string old = link.GetString(ZDOVars.s_tag);
+			List<string> tags = new List<string>();
+			foreach (ZDO portal in ZDOMan.instance.GetPortalList())
+			{
+				string tag = portal.GetString(ZDOVars.s_tag);
+				if (portal != link && tag != old)
+				{
+					tags.Add(tag);
+				}
+			}
+			string named = VillagePortals.UniqueTag(name, tags);
+			if (named == old)
+			{
+				return;
+			}
+			link.Set(ZDOVars.s_tag, named);
+			if (generator.GetString(VillagePortals.LinkTagKey) == old)
+			{
+				generator.Set(VillagePortals.LinkTagKey, named);
+			}
+			Plugin.Log.LogInfo("Named the portal " + old + " at " + link.GetPosition().ToString("F0") + " " + named + ", after its village");
 		}
 
 		/// <summary>

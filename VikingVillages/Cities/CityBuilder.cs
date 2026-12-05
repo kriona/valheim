@@ -125,7 +125,8 @@ namespace VikingVillages
 			nextCheck = Time.time + CheckInterval;
 			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
 			{
-				if (instance.Value == null || !CityAnchor.IsAnchor(instance.Key.GetPrefab()) || !instance.Value.IsOwner() || IsBuilt(instance.Key))
+				int prefab = instance.Key.GetPrefab();
+				if (instance.Value == null || !(CityAnchor.IsAnchor(prefab) || CityAnchor.IsLayout(prefab)) || !instance.Value.IsOwner() || IsBuilt(instance.Key))
 				{
 					continue;
 				}
@@ -726,7 +727,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Sets a built city up as a village - its buildings as its houses, its paths noted as laid and its houses as
-		/// furnished, since it was built whole, its walls as its fence, and its head count, of which NPCs are NPC vikings
+		/// furnished, since it was built whole, its walls as its fence, and its head count, of which NPCs are NPC vikings.
+		/// A layout is only noted as built
 		/// </summary>
 		/// <param name="view">The city's anchor, owned by this client</param>
 		/// <param name="plan">The city's plan</param>
@@ -734,6 +736,12 @@ namespace VikingVillages
 		{
 			ZDO zdo = view.GetZDO();
 			Vector3 anchor = zdo.GetPosition();
+			if (CityAnchor.IsLayout(zdo.GetPrefab()))
+			{
+				zdo.Set(CityAnchor.StageKey, (int)Stage.Done);
+				Plugin.Log.LogInfo("City: the layout of the city at " + anchor.ToString("F0") + " is built, with " + plan.Buildings.Count + " buildings and no vikings");
+				return;
+			}
 			float level = zdo.GetFloat(CityAnchor.LevelKey, anchor.y);
 			List<VillagePaths.House> houses = new List<VillagePaths.House>();
 			foreach (CityPlan.Building building in plan.Buildings)

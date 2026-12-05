@@ -6,7 +6,7 @@ namespace VikingVillages
 	/// <summary>
 	/// Joins the four portals of a city's portal hub each to a village of its own biome - the Meadows, the Black
 	/// Forest, the Swamp and the Mountains - the way an Ashlands or Deep North village's portal home is joined to its
-	/// village (see VillagePortals): the server finds or makes the village, puts its portal up named after the city
+	/// village (see VillagePortals): the server finds or makes the village, puts its portal up named after that village
 	/// with a sign naming the city, and the client that owns the city's anchor names the hub's portal the same and hangs
 	/// a sign on its frame naming the village on its other side
 	/// </summary>
@@ -123,7 +123,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Joins the next of a city's hub portals not yet joined - asking the server where it leads, and once it has
-		/// answered, naming the portal and hanging its sign - once the city is named, since its portals are named after it
+		/// answered, naming the portal and hanging its sign - once the city is named, since the sign on each village's
+		/// portal names it
 		/// </summary>
 		/// <param name="zdo">The city's anchor's ZDO, owned by this client</param>
 		private static void Join(ZDO zdo)
@@ -295,7 +296,7 @@ namespace VikingVillages
 				request.Name = name;
 				return;
 			}
-			requests[key] = new VillagePortals.Request { Sender = sender, Generator = anchor, Farm = spot, Name = name, Since = Time.time, Biome = Biomes[biome] };
+			requests[key] = new VillagePortals.Request { Sender = sender, Generator = anchor, Farm = spot, Name = name, Since = Time.time, Biome = Biomes[biome], City = true };
 		}
 
 		/// <summary>
