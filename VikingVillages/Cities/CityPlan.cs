@@ -729,6 +729,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a circle reaches onto the ground the city's building reaches - into one of its Areas
+		/// </summary>
+		/// <param name="point">The circle's middle, in the city's coordinates</param>
+		/// <param name="radius">Its radius, in meters</param>
+		/// <returns>True when it does</returns>
+		public bool Reaches(Vector2 point, float radius)
+		{
+			return(Areas.Exists((CityLayout.Box area) => area.DistanceTo(point) <= radius));
+		}
+
+		/// <summary>
 		/// Lists the points the ground of the city's Areas loads around before it's built, one in the middle of each - the
 		/// city's middle for its walls, since a player arriving goes there, and each farm's middle
 		/// </summary>

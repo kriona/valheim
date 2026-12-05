@@ -159,6 +159,18 @@ namespace VikingVillages
 			{
 				return(Contains(other.Min) && Contains(other.Max));
 			}
+
+			/// <summary>
+			/// Gets how far a point is from the box, 0 when it's in it
+			/// </summary>
+			/// <param name="point">The point</param>
+			/// <returns>The distance</returns>
+			public float DistanceTo(Vector2 point)
+			{
+				float x = Mathf.Max(Mathf.Max(Min.x - point.x, point.x - Max.x), 0f);
+				float y = Mathf.Max(Mathf.Max(Min.y - point.y, point.y - Max.y), 0f);
+				return(Mathf.Sqrt(x * x + y * y));
+			}
 		}
 
 		/// <summary>

@@ -84,6 +84,26 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks how far a point is from a box - none inside it or on its edge, straight out past a side, and to the
+		/// nearest corner past a corner
+		/// </summary>
+		/// <param name="x">The point across</param>
+		/// <param name="y">The point deep</param>
+		/// <param name="distance">How far it should be</param>
+		[Theory]
+		[InlineData(0f, 0f, 0f)]
+		[InlineData(10f, -5f, 0f)]
+		[InlineData(15f, 0f, 5f)]
+		[InlineData(0f, -9f, 4f)]
+		[InlineData(13f, 9f, 5f)]
+		[InlineData(-13f, -9f, 5f)]
+		public void MeasuresDistanceToABox(float x, float y, float distance)
+		{
+			CityLayout.Box box = CityLayout.Box.Of(new Vector2(-10f, -5f), new Vector2(10f, 5f));
+			Assert.Equal(distance, box.DistanceTo(new Vector2(x, y)), 4);
+		}
+
+		/// <summary>
 		/// Checks that with every side rated the same, the gates are never on the same side, every pair of sides comes
 		/// up first, and a city has 2, 3 or 4 gates
 		/// </summary>

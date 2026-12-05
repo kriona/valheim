@@ -173,7 +173,7 @@ namespace VikingVillages
 					return(false);
 				}
 				StepTimer timer = new StepTimer();
-				Clear(anchor, plan);
+				CityClearing.Clear(anchor, plan);
 				timer.Lap("clearing");
 				float level = Level(anchor, plan);
 				zdo.Set(CityAnchor.LevelKey, level);
@@ -377,43 +377,6 @@ namespace VikingVillages
 				points.Add(anchor + new Vector3(point.x, 0f, point.y));
 			}
 			return(points);
-		}
-
-		/// <summary>
-		/// Clears everything the world grew across a city's ground - trees, stumps, logs, bushes, rocks and what's picked -
-		/// and the wild creatures on it, leaving whatever players built
-		/// </summary>
-		/// <param name="anchor">Where the city's anchor stands</param>
-		/// <param name="plan">The city's plan</param>
-		private static void Clear(Vector3 anchor, CityPlan plan)
-		{
-			HashSet<int> wilds = VillagePaths.WildPrefabs();
-			List<ZDO> zdos = new List<ZDO>();
-			float reach = Mathf.Max(plan.Site.Max.x - plan.Site.Min.x, plan.Site.Max.y - plan.Site.Min.y) * 0.75f;
-			VillageRespawn.ZdosNear(anchor, reach, zdos);
-			int count = 0;
-			foreach (ZDO zdo in zdos)
-			{
-				Vector3 position = zdo.GetPosition();
-				if (!wilds.Contains(zdo.GetPrefab()) || !plan.InSite(new Vector2(position.x - anchor.x, position.z - anchor.z)))
-				{
-					continue;
-				}
-				ZNetView view = ZNetScene.instance.FindInstance(zdo);
-				if (view != null)
-				{
-					view.ClaimOwnership();
-					ZNetScene.instance.Destroy(view.gameObject);
-				}
-				else
-				{
-					zdo.SetOwner(ZDOMan.GetSessionID());
-					ZDOMan.instance.DestroyZDO(zdo);
-				}
-				count++;
-			}
-			int creatures = VillagePaths.ClearCreatures(anchor, reach);
-			Plugin.Log.LogInfo("City: cleared " + count + " trees, rocks and plants and " + creatures + " creatures from the city's ground at " + anchor.ToString("F0"));
 		}
 
 		/// <summary>
