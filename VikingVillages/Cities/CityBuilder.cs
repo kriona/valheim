@@ -442,6 +442,8 @@ namespace VikingVillages
 				int size = terrain.m_width + 1;
 				int half = map.m_width / 2;
 				int paintHalf = (map.m_width + 1) / 2;
+				bool[] dirtCells = plan.MarkDirtSquares(map.transform.position, anchor, paintHalf, map.m_scale, size);
+				bool[] farmPathCells = plan.MarkFarmPaths(map.transform.position, anchor, paintHalf, map.m_scale, size);
 				bool changed = false;
 				for (int i = 0; i < size; i++)
 				{
@@ -458,13 +460,13 @@ namespace VikingVillages
 							heights++;
 							changed = true;
 						}
-						Vector3 cell = map.transform.position + new Vector3(LevelGroundRules.MaskCellOffset(j, paintHalf, map.m_scale), 0f, LevelGroundRules.MaskCellOffset(i, paintHalf, map.m_scale));
-						Vector2 spot = new Vector2(cell.x - anchor.x, cell.z - anchor.z);
+						Vector2 spot = CityPlan.CellSpot(map.transform.position, anchor, paintHalf, map.m_scale, i, j);
 						// Ground a design marks dirt stays dirt where a road or a path to a door runs over it
 						bool field = plan.InField(spot);
-						bool marked = (!field && plan.OnDirtSquare(spot));
+						bool marked = (!field && dirtCells != null && dirtCells[index]);
 						bool road = (!field && !marked && plan.OnRoad(spot));
-						if (field || marked || road || plan.OnFarmPath(spot))
+						bool farmPath = (!field && !marked && !road && farmPathCells != null && farmPathCells[index] && plan.OffFieldsAndPens(spot));
+						if (field || marked || road || farmPath)
 						{
 							Color color = (field ? tilled : (road ? paved : dirt));
 							Color paint = terrain.m_paintMask[index];
@@ -494,7 +496,7 @@ namespace VikingVillages
 				ClutterSystem.instance.ResetGrass(middle, radius);
 			}
 			timer.Lap("saving and rebuilding " + changedMaps.Count + " heightmaps");
-			Plugin.Log.LogInfo("City: took what was dug and raised off " + heights + " ground points and paved " + painted + " across " + zones + " zones, checking each point against " + plan.DirtSquares.Count + " dirt squares and " + plan.DoorPaths.Count + " door paths");
+			Plugin.Log.LogInfo("City: took what was dug and raised off " + heights + " ground points and paved " + painted + " across " + zones + " zones, with " + plan.DirtSquares.Count + " dirt squares, " + plan.DoorPaths.Count + " door paths and " + plan.FarmPaths.Count + " farm paths");
 		}
 
 		/// <summary>

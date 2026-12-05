@@ -198,6 +198,94 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// The paint cells a zone has along each side, as Heightmap has them
+		/// </summary>
+		private const int PaintSize = 65;
+
+		/// <summary>
+		/// Half the paint cells a zone has along each side, rounded down
+		/// </summary>
+		private const int PaintHalf = 32;
+
+		/// <summary>
+		/// Checks that a zone's marked paint cells are exactly those whose spots pass the check made at every cell
+		/// </summary>
+		/// <param name="marked">The marked cells, or null when none is</param>
+		/// <param name="check">The check made at every cell</param>
+		/// <param name="origin">The zone's middle</param>
+		/// <param name="anchor">Where the city's anchor stands</param>
+		/// <returns>How many cells are marked</returns>
+		private static int AssertMarksMatch(bool[] marked, System.Predicate<Vector2> check, Vector3 origin, Vector3 anchor)
+		{
+			int count = 0;
+			for (int i = 0; i < PaintSize; i++)
+			{
+				for (int j = 0; j < PaintSize; j++)
+				{
+					Vector2 spot = CityPlan.CellSpot(origin, anchor, PaintHalf, 1f, i, j);
+					bool expected = check(spot);
+					Assert.True(expected == (marked != null && marked[i * PaintSize + j]), "the cell at " + spot + " in the zone at " + origin + " is " + (expected ? "unmarked" : "marked"));
+					if (expected)
+					{
+						count++;
+					}
+				}
+			}
+			return(count);
+		}
+
+		/// <summary>
+		/// Checks that across every zone a city's ground reaches, the paint cells marked as on its dirt squares and near
+		/// its farms' dirt paths are exactly those checking each cell against all of them finds
+		/// </summary>
+		/// <param name="seed">The city's seed</param>
+		[Theory]
+		[InlineData(1986592043)]
+		[InlineData(1893744840)]
+		public void MarksDirtSquaresAndFarmPaths(int seed)
+		{
+			CityPlan plan = Make(seed);
+			// Off the zones' lines and whole meters, as an anchor usually is
+			Vector3 anchor = new Vector3(3357.3f, 40f, -426.7f);
+			int dirt = 0;
+			int farmPaths = 0;
+			for (int x = -10; x <= 10; x++)
+			{
+				for (int z = -10; z <= 10; z++)
+				{
+					Vector3 origin = new Vector3(Mathf.Round(anchor.x / 64f) * 64f + x * 64f, 0f, Mathf.Round(anchor.z / 64f) * 64f + z * 64f);
+					CityLayout.Box ground = CityLayout.Box.Around(new Vector2(origin.x - anchor.x, origin.z - anchor.z), new Vector2(PaintHalf + 1f, PaintHalf + 1f));
+					if (!plan.Areas.Exists((CityLayout.Box area) => area.Overlaps(ground)))
+					{
+						continue;
+					}
+					dirt += AssertMarksMatch(plan.MarkDirtSquares(origin, anchor, PaintHalf, 1f, PaintSize), plan.OnDirtSquare, origin, anchor);
+					farmPaths += AssertMarksMatch(plan.MarkFarmPaths(origin, anchor, PaintHalf, 1f, PaintSize), plan.NearFarmPath, origin, anchor);
+				}
+			}
+			Assert.True(dirt > 0);
+			Assert.True(farmPaths > 0);
+		}
+
+		/// <summary>
+		/// Checks that a dirt square turned 45 degrees marks the cells its corners reach past the square it would cover
+		/// unturned, the same as checking each cell, and that a zone out of its reach has none marked
+		/// </summary>
+		[Fact]
+		public void MarksTurnedDirtSquare()
+		{
+			CityPlan plan = new CityPlan();
+			float diagonal = Mathf.Sqrt(0.5f);
+			plan.DirtSquares.Add(new CityPlan.DirtSquare { Center = new Vector2(1f, 0.5f), Right = new Vector2(diagonal, diagonal), Forward = new Vector2(-diagonal, diagonal) });
+			bool[] marked = plan.MarkDirtSquares(Vector3.zero, Vector3.zero, PaintHalf, 1f, PaintSize);
+			Assert.Equal(2, AssertMarksMatch(marked, plan.OnDirtSquare, Vector3.zero, Vector3.zero));
+			// The cells with their middles at (0.5, 0.5) and (1.5, 0.5)
+			Assert.True(marked[32 * PaintSize + 32]);
+			Assert.True(marked[32 * PaintSize + 33]);
+			Assert.Null(plan.MarkDirtSquares(new Vector3(640f, 0f, 640f), Vector3.zero, PaintHalf, 1f, PaintSize));
+		}
+
+		/// <summary>
 		/// Checks that a design's tree markers are found - the plaza's three Birch signs and the poles under them - and
 		/// that neither is built
 		/// </summary>

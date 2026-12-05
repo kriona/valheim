@@ -311,19 +311,33 @@ namespace VikingVillages
 		/// <returns>True when it is</returns>
 		public bool OnFarmPath(Vector2 point)
 		{
-			bool near = false;
+			return(NearFarmPath(point) && OffFieldsAndPens(point));
+		}
+
+		/// <summary>
+		/// Checks whether a point is within FarmPathReach of one of the farms' dirt paths' lines, fields and pens included
+		/// </summary>
+		/// <param name="point">The point, in the city's coordinates</param>
+		/// <returns>True when it is</returns>
+		internal bool NearFarmPath(Vector2 point)
+		{
 			foreach (KeyValuePair<Vector2, Vector2> path in FarmPaths)
 			{
 				if (NearSegment(point, path.Key, path.Value, FarmPathReach))
 				{
-					near = true;
-					break;
+					return(true);
 				}
 			}
-			if (!near)
-			{
-				return(false);
-			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Checks whether a point is outside the farms' fields and pens, within their fences, where their dirt paths stop
+		/// </summary>
+		/// <param name="point">The point, in the city's coordinates</param>
+		/// <returns>True when it is</returns>
+		internal bool OffFieldsAndPens(Vector2 point)
+		{
 			foreach (CityFarms.Farm farm in Farms)
 			{
 				foreach (CityFarms.Thing thing in farm.Things)
@@ -861,13 +875,124 @@ namespace VikingVillages
 			float corner = half * half * 2f;
 			foreach (DirtSquare square in DirtSquares)
 			{
-				Vector2 offset = point - square.Center;
-				if (offset.sqrMagnitude <= corner && Mathf.Abs(Vector2.Dot(offset, square.Right)) <= half && Mathf.Abs(Vector2.Dot(offset, square.Forward)) <= half)
+				if (OnSquare(point, square, half, corner))
 				{
 					return(true);
 				}
 			}
 			return(false);
+		}
+
+		/// <summary>
+		/// Checks whether a point is on a square of ground marked to be painted dirt
+		/// </summary>
+		/// <param name="point">The point, in the city's coordinates</param>
+		/// <param name="square">The square</param>
+		/// <param name="half">Half its width, in meters</param>
+		/// <param name="corner">How far its corners are from its middle, squared</param>
+		/// <returns>True when it is</returns>
+		private static bool OnSquare(Vector2 point, DirtSquare square, float half, float corner)
+		{
+			Vector2 offset = point - square.Center;
+			return(offset.sqrMagnitude <= corner && Mathf.Abs(Vector2.Dot(offset, square.Right)) <= half && Mathf.Abs(Vector2.Dot(offset, square.Forward)) <= half);
+		}
+
+		/// <summary>
+		/// Marks the paint cells of a zone whose middles are on one of the dirt squares (see OnDirtSquare), checking
+		/// only the cells around each square rather than every square at every cell
+		/// </summary>
+		/// <param name="origin">The zone's middle</param>
+		/// <param name="anchor">Where the city's anchor stands</param>
+		/// <param name="half">Half the zone's paint width, rounded down (see Heightmap.WorldToVertexMask)</param>
+		/// <param name="scale">The zone's meters a column</param>
+		/// <param name="size">How many columns and rows its paint has</param>
+		/// <returns>Whether each cell is marked, a row at a time, or null when none is</returns>
+		internal bool[] MarkDirtSquares(Vector3 origin, Vector3 anchor, int half, float scale, int size)
+		{
+			float squareHalf = BlueprintPlan.FloorHalf(CityDesigns.DirtMarker);
+			float corner = squareHalf * squareHalf * 2f;
+			bool[] marked = null;
+			foreach (DirtSquare square in DirtSquares)
+			{
+				// However it's turned, the square reaches no further along each direction than its sides do together
+				Vector2 reach = new Vector2(squareHalf * (Mathf.Abs(square.Right.x) + Mathf.Abs(square.Forward.x)), squareHalf * (Mathf.Abs(square.Right.y) + Mathf.Abs(square.Forward.y)));
+				DirtSquare on = square;
+				marked = MarkCells(marked, square.Center - reach, square.Center + reach, origin, anchor, half, scale, size, (Vector2 spot) => OnSquare(spot, on, squareHalf, corner));
+			}
+			return(marked);
+		}
+
+		/// <summary>
+		/// Marks the paint cells of a zone whose middles are within FarmPathReach of one of the farms' dirt paths' lines
+		/// (see NearFarmPath), checking only the cells around each path rather than every path at every cell
+		/// </summary>
+		/// <param name="origin">The zone's middle</param>
+		/// <param name="anchor">Where the city's anchor stands</param>
+		/// <param name="half">Half the zone's paint width, rounded down (see Heightmap.WorldToVertexMask)</param>
+		/// <param name="scale">The zone's meters a column</param>
+		/// <param name="size">How many columns and rows its paint has</param>
+		/// <returns>Whether each cell is marked, a row at a time, or null when none is</returns>
+		internal bool[] MarkFarmPaths(Vector3 origin, Vector3 anchor, int half, float scale, int size)
+		{
+			Vector2 reach = new Vector2(FarmPathReach, FarmPathReach);
+			bool[] marked = null;
+			foreach (KeyValuePair<Vector2, Vector2> path in FarmPaths)
+			{
+				KeyValuePair<Vector2, Vector2> on = path;
+				marked = MarkCells(marked, Vector2.Min(path.Key, path.Value) - reach, Vector2.Max(path.Key, path.Value) + reach, origin, anchor, half, scale, size, (Vector2 spot) => NearSegment(spot, on.Key, on.Value, FarmPathReach));
+			}
+			return(marked);
+		}
+
+		/// <summary>
+		/// Marks the paint cells of a zone around a box that pass a check - the cells whose middles lie in the box with
+		/// a cell to spare each way, so float rounding between the box and the cells' spots can't leave one out, each
+		/// checked at its spot (see CellSpot)
+		/// </summary>
+		/// <param name="marked">The cells marked so far, or null when none is</param>
+		/// <param name="min">The box's lowest corner, in the city's coordinates</param>
+		/// <param name="max">Its highest corner</param>
+		/// <param name="origin">The zone's middle</param>
+		/// <param name="anchor">Where the city's anchor stands</param>
+		/// <param name="half">Half the zone's paint width, rounded down</param>
+		/// <param name="scale">The zone's meters a column</param>
+		/// <param name="size">How many columns and rows its paint has</param>
+		/// <param name="check">Checks a cell's spot</param>
+		/// <returns>The cells marked, made when the first is, or null when none is</returns>
+		private static bool[] MarkCells(bool[] marked, Vector2 min, Vector2 max, Vector3 origin, Vector3 anchor, int half, float scale, int size, System.Predicate<Vector2> check)
+		{
+			if (!LevelGroundRules.MaskCellSpan(anchor.x + min.x - scale, anchor.x + max.x + scale, origin.x, half, scale, size, out int west, out int east) || !LevelGroundRules.MaskCellSpan(anchor.z + min.y - scale, anchor.z + max.y + scale, origin.z, half, scale, size, out int south, out int north))
+			{
+				return(marked);
+			}
+			for (int i = south; i <= north; i++)
+			{
+				for (int j = west; j <= east; j++)
+				{
+					if (check(CellSpot(origin, anchor, half, scale, i, j)))
+					{
+						marked = (marked ?? new bool[size * size]);
+						marked[i * size + j] = true;
+					}
+				}
+			}
+			return(marked);
+		}
+
+		/// <summary>
+		/// Gets the middle of a zone's paint cell in the city's coordinates (see LevelGroundRules.MaskCellOffset)
+		/// </summary>
+		/// <param name="origin">The zone's middle</param>
+		/// <param name="anchor">Where the city's anchor stands</param>
+		/// <param name="half">Half the zone's paint width, rounded down</param>
+		/// <param name="scale">The zone's meters a column</param>
+		/// <param name="row">The cell's row</param>
+		/// <param name="column">The cell's column</param>
+		/// <returns>The spot</returns>
+		internal static Vector2 CellSpot(Vector3 origin, Vector3 anchor, int half, float scale, int row, int column)
+		{
+			Vector3 cell = origin + new Vector3(LevelGroundRules.MaskCellOffset(column, half, scale), 0f, LevelGroundRules.MaskCellOffset(row, half, scale));
+			return(new Vector2(cell.x - anchor.x, cell.z - anchor.z));
 		}
 
 		/// <summary>
