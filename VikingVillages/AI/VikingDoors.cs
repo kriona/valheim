@@ -1434,6 +1434,24 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Describes for the log the sight lines between two points on the floor the way InSight looks along them - at
+		/// each of the SightHeights, whether it's clear, or the piece in the way and where the line meets it
+		/// </summary>
+		/// <param name="from">One point, like the nearest navmesh to a chest</param>
+		/// <param name="to">The other, like the chest</param>
+		/// <returns>The description, like "at 1.0m blocked by woodwall at (...) at (...), at 1.6m clear"</returns>
+		internal static string DescribeSight(Vector3 from, Vector3 to)
+		{
+			List<string> parts = new List<string>();
+			foreach (float height in SightHeights)
+			{
+				Collider block = FirstBlock(from + Vector3.up * height, to + Vector3.up * height, null, out Vector3 hit);
+				parts.Add("at " + height.ToString("F1") + "m " + ((block == null) ? "clear" : "blocked by " + BlockName(block) + " at " + hit.ToString("F1")));
+			}
+			return(string.Join(", ", parts));
+		}
+
+		/// <summary>
 		/// Checks whether two points stand together the way FindRoute sees them - in one of the same rooms, or in sight
 		/// of each other past building pieces other than chests (see InSight) - rather than with a wall between them
 		/// </summary>

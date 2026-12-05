@@ -1327,11 +1327,12 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Writes to the log why the viking couldn't get to a chest - where it walks to use it (see ChestStand), or with
-		/// no spot to stand at, whether the nearest navmesh is past a wall from the chest, how
-		/// that spot stands toward the chest's house and the viking (see DescribeMiss), and whether the spot sees the
-		/// chest past building pieces, like the wall it stands against, and whether the miss leaves the chest's food out
-		/// of the village's (see ChestMissCounts) - and counts what was wrong. A chest it got to and found nothing in
-		/// isn't written
+		/// no spot to stand at, whether the nearest navmesh is past a wall from the chest and what blocks each sight line
+		/// between them (see VikingDoors.DescribeSight), how that spot stands toward the chest's house and the viking (see
+		/// DescribeMiss), how the spot - or with none, the nearest navmesh - stands toward the chest's rooms and whether
+		/// it sees the chest past building pieces, like the wall it stands against, and whether the miss leaves the
+		/// chest's food out of the village's (see ChestMissCounts) - and counts what was wrong. A chest it got to and
+		/// found nothing in isn't written
 		/// </summary>
 		/// <param name="chest">The chest</param>
 		/// <param name="counted">Whether the miss leaves the chest's food out of the village's</param>
@@ -1345,13 +1346,15 @@ namespace VikingVillages
 			bool hasStand = ChestStand(chest, out Vector3 stand);
 			Vector3 nearest = target;
 			bool pastWall = (!hasStand && NavmeshPoints.FindValidPoint(out nearest, target, ChestStandSearch, Pathfinding.AgentType.Humanoid));
-			string none = (pastWall ? "has no spot to stand within " + ChestStandSearch.ToString("F1") + "m of it in its room or in sight of it - the nearest navmesh, at " + nearest.ToString("F1") + ", is past a wall from it" : "has no navmesh within " + ChestStandSearch.ToString("F1") + "m of it");
+			string none = (pastWall ? "has no spot to stand within " + ChestStandSearch.ToString("F1") + "m of it in its room or in sight of it - the nearest navmesh, at " + nearest.ToString("F1") + ", is past a wall from it (" + VikingDoors.DescribeSight(nearest, target) + ")" : "has no navmesh within " + ChestStandSearch.ToString("F1") + "m of it");
 			string standing = (hasStand ? "walks to " + stand.ToString("F1") + " to use it, " + Utils.DistanceXZ(stand, target).ToString("F1") + "m from it and " + (stand.y - target.y).ToString("F1") + "m above its floor" : none + ", so walks at the chest itself");
 			Vector3 spot = (hasStand ? stand : target);
 			string detail = DescribeMiss(spot, target, out string trouble);
 			TestLog.Count("Chests out of reach, by what's wrong", (hasStand ? trouble : (pastWall ? "no spot to stand but past a wall" : "no spot to stand")));
 			string forVillage = (counted ?"counted for the village's food" : (OffItsNavmesh() ? "not counted for the village's food - the viking off its navmesh" : "not counted for the village's food - its " + chestMissesInRow + " misses in a row without opening a chest"));
-			Plugin.Log.LogInfo("Chest: " + TestLog.Name(humanoid, "F1") + " (" + LogJobName() + ") couldn't get to " + Utils.GetPrefabName(chest.gameObject) + " at " + target.ToString("F1") + " - it " + standing + "; the spot is " + detail + "; the spot and the chest " + VikingDoors.DescribeRooms(spot, target) + "; " + forVillage);
+			// With no spot to stand at, the spot is the chest itself, so the rooms are described from the nearest navmesh
+			string rooms = (pastWall ? "the nearest navmesh and the chest " + VikingDoors.DescribeRooms(nearest, target) : "the spot and the chest " + VikingDoors.DescribeRooms(spot, target));
+			Plugin.Log.LogInfo("Chest: " + TestLog.Name(humanoid, "F1") + " (" + LogJobName() + ") couldn't get to " + Utils.GetPrefabName(chest.gameObject) + " at " + target.ToString("F1") + " - it " + standing + "; the spot is " + detail + "; " + rooms + "; " + forVillage);
 		}
 
 		/// <summary>
