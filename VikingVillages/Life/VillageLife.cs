@@ -98,7 +98,7 @@ namespace VikingVillages
 		/// it's foraging, until when it's hunting, and until when it's petting an animal, each renewed every ClaimRenew
 		/// seconds as it goes, so only a few vikings of the village do each at once (see VikingsPerJob)
 		/// </summary>
-		private static readonly int StockingKey = "kriona.VikingVillages.vikingStocking".GetStableHashCode();
+		internal static readonly int StockingKey = "kriona.VikingVillages.vikingStocking".GetStableHashCode();
 		private static readonly int ForagingKey = "kriona.VikingVillages.vikingForaging".GetStableHashCode();
 		private static readonly int HuntingKey = "kriona.VikingVillages.vikingHunting".GetStableHashCode();
 		private static readonly int PettingKey = "kriona.VikingVillages.vikingPetting".GetStableHashCode();
@@ -115,27 +115,49 @@ namespace VikingVillages
 		private static readonly int TrainingKey = "kriona.VikingVillages.vikingTraining".GetStableHashCode();
 
 		/// <summary>
-		/// For each job only a few vikings do at once, how many of the village's vikings it takes for one more to do it
-		/// - a village of 4 or fewer has one stocking the chests, one of 5-8 two, and so on
+		/// For each job only a few vikings do at once, how many of the village's vikings it takes for one more to do it,
+		/// once it's been listed (see VikingsPerJob)
 		/// </summary>
-		private static readonly Dictionary<int, int> VikingsPerJob = new Dictionary<int, int>
+		private static Dictionary<int, int> vikingsPerJob;
+
+		/// <summary>
+		/// Lists, for each job only a few vikings do at once, how many of the village's vikings it takes for one more to do
+		/// it - a village of 4 or fewer has one stocking the chests, one of 5-8 two, and so on. It's listed the first time
+		/// it's asked for, rather than as the class's fields are set, since the jobs' marks are fields of the other files of
+		/// the class, which may be set after this one's
+		/// </summary>
+		/// <returns>The vikings for each one doing the job, by the job's mark</returns>
+		private static Dictionary<int, int> VikingsPerJob()
 		{
-			{ StockingKey, 4 },
-			{ ForagingKey, 4 },
-			{ FarmingKey, 4 },
-			{ HuntingKey, 5 },
-			{ PettingKey, 6 },
-			// One viking builds a beehive at a time, one makes paths, one feeds the hens, one arms itself, one upgrades
-			// its gear and one smelts, however big the village
-			{ HiveKey, int.MaxValue },
-			{ PathingKey, int.MaxValue },
-			{ FeedingKey, int.MaxValue },
-			{ ArmingKey, int.MaxValue },
-			{ UpgradingKey, int.MaxValue },
-			{ SmeltingKey, int.MaxValue },
-			// One trains on the village's dummy at a time
-			{ TrainingKey, int.MaxValue }
-		};
+			if (vikingsPerJob == null)
+			{
+				vikingsPerJob = new Dictionary<int, int>
+				{
+					{ StockingKey, 4 },
+					{ ForagingKey, 4 },
+					{ FarmingKey, 4 },
+					{ HuntingKey, 5 },
+					{ PettingKey, 6 },
+					// One viking builds a beehive at a time, one makes paths, one feeds the hens, one arms itself, one
+					// upgrades its gear and one smelts, however big the village
+					{ HiveKey, int.MaxValue },
+					{ PathingKey, int.MaxValue },
+					{ FeedingKey, int.MaxValue },
+					{ ArmingKey, int.MaxValue },
+					{ UpgradingKey, int.MaxValue },
+					{ SmeltingKey, int.MaxValue },
+					// One trains on the village's dummy at a time
+					{ TrainingKey, int.MaxValue },
+					// One fuels the village's lights, one adds a torch, one fills the fires from the chests and one keeps a
+					// lookout from a tower at a time
+					{ LightFuelKey, int.MaxValue },
+					{ LightBuildKey, int.MaxValue },
+					{ AutoFillKey, int.MaxValue },
+					{ LookoutKey, int.MaxValue }
+				};
+			}
+			return(vikingsPerJob);
+		}
 
 		/// <summary>
 		/// The bow a viking crafts when it becomes an archer with no bow in the village's chests - the crude bow
@@ -3260,13 +3282,12 @@ namespace VikingVillages
 		/// Checks whether as many of the village's vikings as may are already doing a job only a few do at once, on any
 		/// client - one for every so many of the village's vikings (see VikingsPerJob), and always at least one
 		/// </summary>
-		/// <param name="key">The job's mark - StockingKey, ForagingKey, HuntingKey or PettingKey</param>
+		/// <param name="key">The job's mark, like StockingKey or LightBuildKey</param>
 		/// <returns>True when no more may</returns>
 		private bool OtherDoing(int key)
 		{
 			List<Character> vikings = village.Vikings();
-			int perJob = (VikingsPerJob.TryGetValue(key, out int per) ? per : 1);
-			int allowed = AllowedDoing(vikings.Count, perJob);
+			int allowed = AllowedFor(key, vikings.Count);
 			long now = NetTime.Now();
 			int doing = 0;
 			foreach (Character other in vikings)
@@ -3277,6 +3298,19 @@ namespace VikingVillages
 				}
 			}
 			return(doing >= allowed);
+		}
+
+		/// <summary>
+		/// Works out how many of a village's vikings may do a job only a few do at once, by its mark (see VikingsPerJob) -
+		/// a job not listed there may be done by every one of them
+		/// </summary>
+		/// <param name="key">The job's mark, like StockingKey or LightBuildKey</param>
+		/// <param name="vikings">How many vikings the village has</param>
+		/// <returns>How many may do it at once</returns>
+		internal static int AllowedFor(int key, int vikings)
+		{
+			int perJob = (VikingsPerJob().TryGetValue(key, out int per) ? per : 1);
+			return(AllowedDoing(vikings, perJob));
 		}
 
 		/// <summary>

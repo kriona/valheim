@@ -33,9 +33,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// On a viking, until when in ZNet time ticks it's keeping a lookout, so only one viking of the village is up a
-		/// tower at a time
+		/// tower at a time (see VikingsPerJob)
 		/// </summary>
-		private static readonly int LookoutKey = "kriona.VikingVillages.vikingLookout".GetStableHashCode();
+		internal static readonly int LookoutKey = "kriona.VikingVillages.vikingLookout".GetStableHashCode();
 
 		/// <summary>
 		/// When the viking may next keep a lookout, in Time.time

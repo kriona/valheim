@@ -214,6 +214,34 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that fueling the lights, adding a torch, filling the fires from the chests and keeping a lookout are
+		/// done by one viking at a time, in a village of a dozen and in a city of 62
+		/// </summary>
+		/// <param name="vikings">How many vikings the village has</param>
+		[Theory]
+		[InlineData(1)]
+		[InlineData(12)]
+		[InlineData(62)]
+		public void OneAtATimeJobsAllowOne(int vikings)
+		{
+			Assert.Equal(1, VillageLife.AllowedFor(VillageLife.LightFuelKey, vikings));
+			Assert.Equal(1, VillageLife.AllowedFor(VillageLife.LightBuildKey, vikings));
+			Assert.Equal(1, VillageLife.AllowedFor(VillageLife.AutoFillKey, vikings));
+			Assert.Equal(1, VillageLife.AllowedFor(VillageLife.LookoutKey, vikings));
+		}
+
+		/// <summary>
+		/// Checks that stocking the chests is still shared out, one viking for every 4, and that a job with no limit of
+		/// its own may be done by every viking
+		/// </summary>
+		[Fact]
+		public void SharedJobsAllowMore()
+		{
+			Assert.Equal(16, VillageLife.AllowedFor(VillageLife.StockingKey, 62));
+			Assert.Equal(62, VillageLife.AllowedFor(12345, 62));
+		}
+
+		/// <summary>
 		/// Checks that a viking at home starts hanging back below a quarter of its health and keeps on until it's back
 		/// to two fifths
 		/// </summary>

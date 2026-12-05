@@ -11,10 +11,10 @@ namespace VikingVillages
 	{
 		/// <summary>
 		/// On a PC viking, until when in ZNet time ticks it's fueling the village's lights, and until when it's adding a
-		/// torch, so only one viking does each at once
+		/// torch, so only one viking does each at once (see VikingsPerJob)
 		/// </summary>
-		private static readonly int LightFuelKey = "kriona.VikingVillages.vikingFuelingLights".GetStableHashCode();
-		private static readonly int LightBuildKey = "kriona.VikingVillages.vikingAddingLights".GetStableHashCode();
+		internal static readonly int LightFuelKey = "kriona.VikingVillages.vikingFuelingLights".GetStableHashCode();
+		internal static readonly int LightBuildKey = "kriona.VikingVillages.vikingAddingLights".GetStableHashCode();
 
 		/// <summary>
 		/// The most fuel a viking takes from a chest for the village's lights at once, and the most it puts on them in one

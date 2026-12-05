@@ -12,9 +12,9 @@ namespace VikingVillages
 	{
 		/// <summary>
 		/// On a PC viking, until when in ZNet time ticks it's the one filling its village's fires from the chests, so only
-		/// one viking does at once
+		/// one viking does at once (see VikingsPerJob)
 		/// </summary>
-		private static readonly int AutoFillKey = "kriona.VikingVillages.vikingAutoFilling".GetStableHashCode();
+		internal static readonly int AutoFillKey = "kriona.VikingVillages.vikingAutoFilling".GetStableHashCode();
 
 		/// <summary>
 		/// When the viking next fills the village's fires from its chests, in Time.time seconds
