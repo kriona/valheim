@@ -181,8 +181,7 @@ namespace VikingVillages
 				// The markers go first, so the ground is shaped as LevelGround has its heightmaps built again
 				int zones = CityGround.Place(anchor, zdo.GetInt(CityAnchor.SeedKey), level, plan);
 				timer.Lap("placing the ground markers");
-				LevelGround(anchor, plan);
-				timer.Lap("leveling and painting");
+				LevelGround(anchor, plan, timer);
 				zdo.Set(CityAnchor.StageKey, (int)Stage.Ground);
 				zdo.Set(CityAnchor.BuiltCountKey, 0);
 				if (EnvMan.instance != null)
@@ -217,8 +216,7 @@ namespace VikingVillages
 				float level = zdo.GetFloat(CityAnchor.LevelKey, anchor.y);
 				BuildFarms(zdo, anchor, level, plan);
 				timer.Lap("building the farms");
-				ClearUnderPieces(anchor, level, plan);
-				timer.Lap("clearing the grass under the pieces");
+				ClearUnderPieces(anchor, level, plan, timer);
 				Record(view, plan);
 				timer.Lap("setting it up as a village");
 				Plugin.Log.LogInfo("City timing: finishing the city at " + anchor.ToString("F0") + " took " + timer.Describe() + ", in one frame");
@@ -408,11 +406,13 @@ namespace VikingVillages
 		/// Takes away what was dug and raised across a city's ground, so it lies the way its markers shape it - leveled
 		/// to its height, dug out for its moat and banking back to the world's own (see CityGround) - paints its roads and
 		/// paths with stone and its farms' paths and the ground its designs mark with dirt, and tills its farms' fields,
-		/// leaving the rest grass
+		/// leaving the rest grass. Only the heightmaps reaching into one of its Areas are touched, so no other zone gets
+		/// a terrain compiler
 		/// </summary>
 		/// <param name="anchor">Where the city's anchor stands</param>
 		/// <param name="plan">The city's plan</param>
-		private static void LevelGround(Vector3 anchor, CityPlan plan)
+		/// <param name="timer">Times the ground points' pass apart from saving and rebuilding the heightmaps</param>
+		private static void LevelGround(Vector3 anchor, CityPlan plan, StepTimer timer)
 		{
 			Vector3 middle = anchor + new Vector3((plan.Site.Min.x + plan.Site.Max.x) / 2f, 0f, (plan.Site.Min.y + plan.Site.Max.y) / 2f);
 			float radius = Mathf.Max(plan.Site.Max.x - plan.Site.Min.x, plan.Site.Max.y - plan.Site.Min.y) * 0.75f;
@@ -423,13 +423,21 @@ namespace VikingVillages
 			Color dirt = Heightmap.m_paintMaskDirt;
 			int heights = 0;
 			int painted = 0;
+			int zones = 0;
+			List<KeyValuePair<Heightmap, TerrainComp>> changedMaps = new List<KeyValuePair<Heightmap, TerrainComp>>();
 			foreach (Heightmap map in maps)
 			{
+				CityLayout.Box ground = GroundOf(map, anchor);
+				if (!plan.Areas.Exists((CityLayout.Box area) => area.Overlaps(ground)))
+				{
+					continue;
+				}
 				TerrainComp terrain = map.GetAndCreateTerrainCompiler();
 				if (terrain == null || !terrain.m_initialized || terrain.m_nview == null || !terrain.m_nview.IsValid())
 				{
 					continue;
 				}
+				zones++;
 				terrain.m_nview.ClaimOwnership();
 				int size = terrain.m_width + 1;
 				int half = map.m_width / 2;
@@ -472,26 +480,49 @@ namespace VikingVillages
 				}
 				if (changed)
 				{
-					terrain.Save();
-					map.Poke(0, false);
+					changedMaps.Add(new KeyValuePair<Heightmap, TerrainComp>(map, terrain));
 				}
+			}
+			timer.Lap("leveling and painting the ground points");
+			foreach (KeyValuePair<Heightmap, TerrainComp> changed in changedMaps)
+			{
+				changed.Value.Save();
+				changed.Key.Poke(0, false);
 			}
 			if (ClutterSystem.instance != null)
 			{
 				ClutterSystem.instance.ResetGrass(middle, radius);
 			}
-			Plugin.Log.LogInfo("City: took what was dug and raised off " + heights + " ground points and paved " + painted + " across " + maps.Count + " zones");
+			timer.Lap("saving and rebuilding " + changedMaps.Count + " heightmaps");
+			Plugin.Log.LogInfo("City: took what was dug and raised off " + heights + " ground points and paved " + painted + " across " + zones + " zones, checking each point against " + plan.DirtSquares.Count + " dirt squares and " + plan.DoorPaths.Count + " door paths");
+		}
+
+		/// <summary>
+		/// Gets the ground a heightmap's heights and paint cover, in a city's coordinates, with a column to spare past
+		/// each edge for its paint's last column, which has its middle past the zone's edge
+		/// </summary>
+		/// <param name="map">The heightmap</param>
+		/// <param name="anchor">Where the city's anchor stands</param>
+		/// <returns>The box</returns>
+		private static CityLayout.Box GroundOf(Heightmap map, Vector3 anchor)
+		{
+			Vector3 position = map.transform.position;
+			float reach = map.m_width * map.m_scale / 2f + map.m_scale;
+			return(CityLayout.Box.Around(new Vector2(position.x - anchor.x, position.z - anchor.z), new Vector2(reach, reach)));
 		}
 
 		/// <summary>
 		/// Clears the grass from under every piece of a city that touches its ground - the square meters of ground under
 		/// each of its colliders reaching down to the ground, painted the way the game clears ground (see
-		/// TerrainComp.PaintCleared), so no grass grows up through its floors and walls
+		/// TerrainComp.PaintCleared), so no grass grows up through its floors and walls. Each collider's own paint cells
+		/// are marked, and only the heightmaps with any marked get a terrain compiler
 		/// </summary>
 		/// <param name="anchor">Where the city's anchor stands</param>
 		/// <param name="level">The height its ground is leveled to</param>
 		/// <param name="plan">The city's plan</param>
-		private static void ClearUnderPieces(Vector3 anchor, float level, CityPlan plan)
+		/// <param name="timer">Times finding the pieces, finding the grass under them and repainting the heightmaps
+		/// apart</param>
+		private static void ClearUnderPieces(Vector3 anchor, float level, CityPlan plan, StepTimer timer)
 		{
 			List<Rect> under = new List<Rect>();
 			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
@@ -515,63 +546,101 @@ namespace VikingVillages
 					}
 				}
 			}
+			timer.Lap("finding the pieces touching the ground");
 			Vector3 middle = anchor + new Vector3((plan.Site.Min.x + plan.Site.Max.x) / 2f, 0f, (plan.Site.Min.y + plan.Site.Max.y) / 2f);
 			float radius = Mathf.Max(plan.Site.Max.x - plan.Site.Min.x, plan.Site.Max.y - plan.Site.Min.y) * 0.75f;
 			List<Heightmap> maps = new List<Heightmap>();
 			Heightmap.FindHeightmap(middle, radius, maps);
 			Color dirt = Heightmap.m_paintMaskDirt;
 			int painted = 0;
+			List<KeyValuePair<Heightmap, TerrainComp>> changedMaps = new List<KeyValuePair<Heightmap, TerrainComp>>();
 			foreach (Heightmap map in maps)
 			{
+				int size = map.m_width + 1;
+				bool[] marked = MarkUnder(map, under, size);
+				if (marked == null)
+				{
+					continue;
+				}
 				TerrainComp terrain = map.GetAndCreateTerrainCompiler();
 				if (terrain == null || !terrain.m_initialized || terrain.m_nview == null || !terrain.m_nview.IsValid())
 				{
 					continue;
 				}
-				int size = terrain.m_width + 1;
-				int half = (map.m_width + 1) / 2;
 				bool changed = false;
-				for (int i = 0; i < size; i++)
+				for (int index = 0; index < marked.Length; index++)
 				{
-					for (int j = 0; j < size; j++)
+					if (!marked[index])
 					{
-						Vector3 cell = map.transform.position + new Vector3(LevelGroundRules.MaskCellOffset(j, half, map.m_scale), 0f, LevelGroundRules.MaskCellOffset(i, half, map.m_scale));
-						Vector2 point = new Vector2(cell.x, cell.z);
-						if (!under.Exists((Rect rect) => rect.Contains(point)))
-						{
-							continue;
-						}
-						int index = i * size + j;
-						Color paint = terrain.m_paintMask[index];
-						// Ground already cleared or paved keeps its paint
-						if (paint.r > 0.5f || paint.g > 0.5f || paint.b > 0.5f)
-						{
-							continue;
-						}
-						if (!changed)
-						{
-							terrain.m_nview.ClaimOwnership();
-						}
-						paint.r = dirt.r;
-						paint.g = dirt.g;
-						paint.b = dirt.b;
-						terrain.m_paintMask[index] = paint;
-						terrain.m_modifiedPaint[index] = true;
-						painted++;
-						changed = true;
+						continue;
 					}
+					Color paint = terrain.m_paintMask[index];
+					// Ground already cleared or paved keeps its paint
+					if (paint.r > 0.5f || paint.g > 0.5f || paint.b > 0.5f)
+					{
+						continue;
+					}
+					if (!changed)
+					{
+						terrain.m_nview.ClaimOwnership();
+					}
+					paint.r = dirt.r;
+					paint.g = dirt.g;
+					paint.b = dirt.b;
+					terrain.m_paintMask[index] = paint;
+					terrain.m_modifiedPaint[index] = true;
+					painted++;
+					changed = true;
 				}
 				if (changed)
 				{
-					terrain.Save();
-					map.Poke(0, false);
+					changedMaps.Add(new KeyValuePair<Heightmap, TerrainComp>(map, terrain));
 				}
+			}
+			timer.Lap("finding the grass under them");
+			foreach (KeyValuePair<Heightmap, TerrainComp> changed in changedMaps)
+			{
+				changed.Value.Save();
+				// Only the paint changed, so the heightmap is repainted without rebuilding its mesh and collider
+				changed.Key.Poke(0, true);
 			}
 			if (ClutterSystem.instance != null)
 			{
 				ClutterSystem.instance.ResetGrass(middle, radius);
 			}
+			timer.Lap("repainting " + changedMaps.Count + " heightmaps");
 			Plugin.Log.LogInfo("City: cleared the grass from " + painted + " square meters under the " + under.Count + " parts of its pieces touching the ground");
+		}
+
+		/// <summary>
+		/// Marks the paint cells of a heightmap whose middles lie under any of the rects seen from above, the way
+		/// Rect.Contains takes in a point, walking each rect's own cells (see LevelGroundRules.MaskCellSpan)
+		/// </summary>
+		/// <param name="map">The heightmap</param>
+		/// <param name="under">The rects, in world coordinates</param>
+		/// <param name="size">How many columns and rows its paint has</param>
+		/// <returns>Whether each cell is marked, a row at a time, or null when none is</returns>
+		private static bool[] MarkUnder(Heightmap map, List<Rect> under, int size)
+		{
+			Vector3 origin = map.transform.position;
+			int half = (map.m_width + 1) / 2;
+			bool[] marked = null;
+			foreach (Rect rect in under)
+			{
+				if (!LevelGroundRules.MaskCellSpan(rect.xMin, rect.xMax, origin.x, half, map.m_scale, size, out int west, out int east) || !LevelGroundRules.MaskCellSpan(rect.yMin, rect.yMax, origin.z, half, map.m_scale, size, out int south, out int north))
+				{
+					continue;
+				}
+				marked = (marked ?? new bool[size * size]);
+				for (int i = south; i <= north; i++)
+				{
+					for (int j = west; j <= east; j++)
+					{
+						marked[i * size + j] = true;
+					}
+				}
+			}
+			return(marked);
 		}
 
 		/// <summary>

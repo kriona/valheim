@@ -132,6 +132,79 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the paint columns found between two coordinates are the ones whose middles lie from the first up
+		/// to but not including the second, as checking each column does, across edges on and between the middles, in
+		/// zones away from the world's middle
+		/// </summary>
+		/// <param name="middle">The zone's middle, in meters</param>
+		[Theory]
+		[InlineData(0f)]
+		[InlineData(3136f)]
+		[InlineData(-1856f)]
+		public void PaintSpanMatchesEachCellsMiddle(float middle)
+		{
+			const int half = 32;
+			const int count = 65;
+			for (float from = -40f; from <= 40f; from += 0.25f)
+			{
+				for (float width = 0f; width <= 6f; width += 0.75f)
+				{
+					float start = middle + from;
+					float end = start + width;
+					bool any = LevelGroundRules.MaskCellSpan(start, end, middle, half, 1f, count, out int first, out int last);
+					List<int> expected = new List<int>();
+					for (int pixel = 0; pixel < count; pixel++)
+					{
+						float cell = middle + LevelGroundRules.MaskCellOffset(pixel, half, 1f);
+						if (cell >= start && cell < end)
+						{
+							expected.Add(pixel);
+						}
+					}
+					Assert.Equal(expected.Count > 0, any);
+					List<int> found = new List<int>();
+					for (int pixel = first; pixel <= last; pixel++)
+					{
+						found.Add(pixel);
+					}
+					Assert.Equal(expected, found);
+				}
+			}
+		}
+
+		/// <summary>
+		/// Checks that a span past a zone's edge stops at its last column, and one wholly outside it finds none
+		/// </summary>
+		[Fact]
+		public void PaintSpanStaysInTheZone()
+		{
+			Assert.True(LevelGroundRules.MaskCellSpan(30f, 100f, 0f, 32, 1f, 65, out int first, out int last));
+			Assert.Equal(62, first);
+			Assert.Equal(64, last);
+			Assert.True(LevelGroundRules.MaskCellSpan(-100f, -31f, 0f, 32, 1f, 65, out first, out last));
+			Assert.Equal(0, first);
+			Assert.Equal(0, last);
+			Assert.False(LevelGroundRules.MaskCellSpan(40f, 50f, 0f, 32, 1f, 65, out first, out last));
+			Assert.True(first > last);
+			Assert.False(LevelGroundRules.MaskCellSpan(-50f, -40f, 0f, 32, 1f, 65, out first, out last));
+			Assert.True(first > last);
+		}
+
+		/// <summary>
+		/// Checks that a span narrower than a meter lying between two cells' middles finds none, and one reaching just
+		/// onto a middle takes that cell in
+		/// </summary>
+		[Fact]
+		public void PaintSpanBetweenMiddlesFindsNone()
+		{
+			Assert.False(LevelGroundRules.MaskCellSpan(0.6f, 1.4f, 0f, 32, 1f, 65, out _, out _));
+			Assert.True(LevelGroundRules.MaskCellSpan(0.6f, 1.6f, 0f, 32, 1f, 65, out int first, out int last));
+			Assert.Equal(33, first);
+			Assert.Equal(33, last);
+			Assert.False(LevelGroundRules.MaskCellSpan(0.5f, 0.5f, 0f, 32, 1f, 65, out _, out _));
+		}
+
+		/// <summary>
 		/// Checks that a spot's level change takes it to the height asked for, folding in its smoothing
 		/// </summary>
 		[Fact]

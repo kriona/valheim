@@ -143,6 +143,44 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds the columns or rows of a zone's ground paint whose meters have their middles (see MaskCellOffset) from
+		/// one coordinate up to but not including another, the edges Rect.Contains goes by
+		/// </summary>
+		/// <param name="from">The lowest east or north coordinate taken in, in meters</param>
+		/// <param name="to">The coordinate past the last one taken in, in meters</param>
+		/// <param name="middle">The zone's middle along the same direction, in meters</param>
+		/// <param name="half">Half the paint's width, rounded down (see Heightmap.WorldToVertexMask)</param>
+		/// <param name="scale">The zone's meters a column</param>
+		/// <param name="count">How many columns or rows the paint has</param>
+		/// <param name="first">Set to the first column or row taken in</param>
+		/// <param name="last">Set to the last column or row taken in, below first when there's none</param>
+		/// <returns>True when any column or row is taken in</returns>
+		internal static bool MaskCellSpan(float from, float to, float middle, int half, float scale, int count, out int first, out int last)
+		{
+			// The guess from dividing is nudged to the cells the same sums as MaskCellOffset put on either side of the
+			// edges, so float rounding can't take in a different cell than checking each cell's middle would
+			first = Mathf.Clamp(Mathf.CeilToInt((from - middle) / scale + half - 0.5f), 0, count);
+			while (first > 0 && middle + MaskCellOffset(first - 1, half, scale) >= from)
+			{
+				first--;
+			}
+			while (first < count && middle + MaskCellOffset(first, half, scale) < from)
+			{
+				first++;
+			}
+			last = Mathf.Clamp(Mathf.CeilToInt((to - middle) / scale + half - 0.5f) - 1, -1, count - 1);
+			while (last < count - 1 && middle + MaskCellOffset(last + 1, half, scale) < to)
+			{
+				last++;
+			}
+			while (last >= 0 && middle + MaskCellOffset(last, half, scale) >= to)
+			{
+				last--;
+			}
+			return(first <= last);
+		}
+
+		/// <summary>
 		/// Gets the middles of the wood floors that cover the square edge to edge, a row at a time - reach of them along
 		/// each side, since each is 2 meters across
 		/// </summary>
