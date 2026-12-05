@@ -524,6 +524,12 @@ namespace VikingVillages
 			{
 				return(fetch);
 			}
+			// At the end of their shift, a city's Farmers take the livestock's pelts and trophies in from the Farmhouse
+			Job drops = (CityLets(CityChores.Chore.FarmDrops) ? FindFarmDropsWork() : null);
+			if (drops != null)
+			{
+				return(drops);
+			}
 			Container armory = (carrying ? null : FindUpgradeChest());
 			if (armory != null)
 			{

@@ -620,6 +620,8 @@ Only a [city](CITIES.md#maintenance-worker)'s Maintenance Worker does this, in t
 
 What they carry is carried like loot, so a trip cut short still ends with it put away in a chest that keeps it. Only the chests a city was built with are sorted - never a chest you built.
 
+The Farmers do part of this themselves (see [Farmer](CITIES.md#farmer)): in the last hour of their shift, ahead of the fields and their other chores, they take the lox pelts and trophies passing through the Farmhouse's chests to the chests that keep them - the trophies to the Storage Hall, the pelts to the Smith - leaving the lox meat for the Chef to fetch.
+
 ### Get Resin for the Lights
 
 With lights to fuel or a torch to add and no resin in the chests, a PC Viking [gathers it](#craft-a-torch) the way they do for a torch of their own - hunting greylings or greydwarfs near the village, which drop it. The village also sends a quest for resin (see [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked) in QUESTS.md).

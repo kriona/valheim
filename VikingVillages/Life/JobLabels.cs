@@ -134,6 +134,10 @@ namespace VikingVillages
 				{
 					return("fetch from farm");
 				}
+				if (description.StartsWith("Taking in"))
+				{
+					return("take in pelts");
+				}
 				return((description.StartsWith("Stocking") ? "stock shop wood" : "sort chests"));
 			}
 			if (job == "HuntJob" && description.StartsWith("Slaughter"))

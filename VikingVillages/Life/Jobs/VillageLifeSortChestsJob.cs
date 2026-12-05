@@ -5,7 +5,8 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The Maintenance Worker's Sort the Chests and stocking the shops' wood (see SortChestsJob)
+	/// The Maintenance Worker's Sort the Chests and stocking the shops' wood, and the Farmers taking in the livestock's
+	/// pelts and trophies (see SortChestsJob)
 	/// </summary>
 	internal partial class VillageLife
 	{
@@ -49,6 +50,58 @@ namespace VikingVillages
 					if (to != null && ClaimWork(source.Key.m_nview.GetZDO().m_uid))
 					{
 						return(new SortChestsJob(this, source.Key, to, item.m_dropPrefab.name, Mathf.Min(item.m_stack, room), ChestRun.Sort));
+					}
+				}
+			}
+			return(null);
+		}
+
+		/// <summary>
+		/// How long before the end of a Farmer's shift they take what the livestock drops to the chests that keep it, in
+		/// hours
+		/// </summary>
+		private const float FarmDropsWindow = 1f;
+
+		/// <summary>
+		/// Finds what the livestock drops other than meat - the lox pelts and trophies passing through the Farmhouse's
+		/// chests - for a city's Farmer to take to the chests that keep it, the Storage Hall's trophies and the Smith's
+		/// pelts, in the last FarmDropsWindow hours of their shift. The lox meat is left for the Chef to fetch (see
+		/// FindFetchWork)
+		/// </summary>
+		/// <returns>The job, or null outside that time or with nothing to take</returns>
+		private Job FindFarmDropsWork()
+		{
+			if (village == null || !village.IsCity() || CitySchedule.UntilPartEndNow(nview.GetZDO()) > FarmDropsWindow)
+			{
+				return(null);
+			}
+			List<KeyValuePair<Container, CityChests.Kept[]>> roled = new List<KeyValuePair<Container, CityChests.Kept[]>>();
+			foreach (Container chest in UsableChests())
+			{
+				CityChests.Kept[] keeps = CityChests.KeepsOf(chest);
+				if (keeps != null && !Avoided(chest.m_nview.GetZDO().m_uid))
+				{
+					roled.Add(new KeyValuePair<Container, CityChests.Kept[]>(chest, keeps));
+				}
+			}
+			string farmhouse = CityDesigns.FarmhouseName + ":";
+			foreach (KeyValuePair<Container, CityChests.Kept[]> source in roled)
+			{
+				string role = CityChests.RoleNameOf(source.Key);
+				if (role == null || !role.StartsWith(farmhouse) || ClaimedByOther(source.Key.m_nview.GetZDO().m_uid))
+				{
+					continue;
+				}
+				foreach (ItemDrop.ItemData item in source.Key.GetInventory().GetAllItems())
+				{
+					if (VikingItems.IsCarried(item) || item.m_dropPrefab == null || item.m_dropPrefab.name == CityFood.LoxMeat || !CityChests.Misplaced(source.Value, CityChests.FactsOf(item)))
+					{
+						continue;
+					}
+					Container to = SortTarget(roled, source.Key, item, out int room);
+					if (to != null && ClaimWork(source.Key.m_nview.GetZDO().m_uid))
+					{
+						return(new SortChestsJob(this, source.Key, to, item.m_dropPrefab.name, Mathf.Min(item.m_stack, room), ChestRun.FarmDrops));
 					}
 				}
 			}
@@ -131,7 +184,8 @@ namespace VikingVillages
 			Sort,
 			ShopWood,
 			Deliver,
-			Fetch
+			Fetch,
+			FarmDrops
 		}
 
 		/// <summary>
@@ -251,6 +305,8 @@ namespace VikingVillages
 					return("Delivering");
 				case ChestRun.Fetch:
 					return("Fetching from the farm");
+				case ChestRun.FarmDrops:
+					return("Taking in the farm's pelts and trophies");
 			}
 			return("Sorting the chests");
 		}
