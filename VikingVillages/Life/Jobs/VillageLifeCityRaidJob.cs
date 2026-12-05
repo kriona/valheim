@@ -35,6 +35,16 @@ namespace VikingVillages
 			Vector2 toward = new Vector2(raid.x - anchor.x, raid.z - anchor.z);
 			int hash = nview.GetZDO().m_uid.GetHashCode();
 			bool caster = Peaceful();
+			// Once every archer has run out of arrows, the gates open and those who fight go out to the raid
+			if (!caster && village.Zdo.GetBool(CityRaid.SallyKey))
+			{
+				int sallyGate = CityRaid.NearestGate(plan.Walls.Gates, toward);
+				if (sallyGate >= 0)
+				{
+					Vector2 outside = CityRaid.SallyPoint(plan.Walls.Line, plan.Walls.Gates[sallyGate], plan.MoatTo);
+					return(new CityRaidJob(this, new Vector3(anchor.x + outside.x, level, anchor.z + outside.y), false));
+				}
+			}
 			if (caster || !CityHoldsGate())
 			{
 				Vector2 point = CityRaid.WallPoint(plan.Walls.Line, toward, CityRaid.Shift(hash, CityRaid.WallSpread));
@@ -56,6 +66,57 @@ namespace VikingVillages
 			}
 			Vector2 spot = CityRaid.GatePoint(plan.Walls.Line, plan.Walls.Gates[gate], CityRaid.Shift(hash, CityRaid.GateSpread));
 			return(new CityRaidJob(this, new Vector3(anchor.x + spot.x, level, anchor.z + spot.y), false));
+		}
+
+		/// <summary>
+		/// Finds arrows for a city's viking that has run out of them in a raid - the best it can take from a chest, the
+		/// barracks' included, then practice arrows (see FindArrowChest), or else a batch to craft (see FindArrowWork) -
+		/// noting on its ZDO that it carries a bow, and whether it found none, for its city's gates (see CityRaid)
+		/// </summary>
+		/// <returns>The job, or null when it isn't out of arrows or there are none to take or craft</returns>
+		private Job CityRaidArrows()
+		{
+			if (village == null || !village.IsCity() || Peaceful() || viking == null)
+			{
+				return(null);
+			}
+			string ammoType = BowAmmo();
+			bool empty = (ammoType != null && !viking.IsArcher());
+			Job fill = null;
+			if (empty)
+			{
+				Container quiver = FindArrowChest();
+				fill = ((quiver != null) ? new AmmoJob(this, quiver) : FindArrowWork());
+				if (fill == null)
+				{
+					TestLog.Count("City", "Raid archer out of arrows with none to take or craft");
+				}
+			}
+			NoteRaidArrows(ammoType != null, empty && fill == null);
+			return(fill);
+		}
+
+		/// <summary>
+		/// Notes on the viking's ZDO whether it carries a bow, and whether it has run out of arrows with none to take or
+		/// craft, writing only what changed
+		/// </summary>
+		/// <param name="bow">Whether it carries a bow</param>
+		/// <param name="none">Whether it's out of arrows with none to be had</param>
+		private void NoteRaidArrows(bool bow, bool none)
+		{
+			ZDO zdo = nview.GetZDO();
+			if (zdo == null || !nview.IsOwner())
+			{
+				return;
+			}
+			if (zdo.GetBool(CityRaid.BowKey) != bow)
+			{
+				zdo.Set(CityRaid.BowKey, bow);
+			}
+			if (zdo.GetBool(CityRaid.NoArrowsKey) != none)
+			{
+				zdo.Set(CityRaid.NoArrowsKey, none);
+			}
 		}
 
 		/// <summary>
@@ -143,6 +204,11 @@ namespace VikingVillages
 			public override bool Tick(float dt)
 			{
 				if (!VillageRaids.On(life.village) || Time.time >= until)
+				{
+					return(true);
+				}
+				// An archer up on the walls who runs out of arrows comes down for more (see CityRaidArrows)
+				if (onWalls && !life.Peaceful() && life.viking != null && !life.viking.IsArcher())
 				{
 					return(true);
 				}

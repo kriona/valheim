@@ -45,6 +45,7 @@ namespace VikingVillages
 				if (raidNoticed)
 				{
 					raidEndedAt = Time.time;
+					NoteRaidArrows(false, false);
 				}
 				raidNoticed = false;
 				return;
@@ -183,7 +184,13 @@ namespace VikingVillages
 					return(new GatherJob(this, true));
 				}
 			}
-			// A city's vikings hold the gate or go up on the walls rather than gathering around the plaza's fire
+			// A city's archer out of arrows fetches or crafts more, and the city's vikings hold the gate or go up on the
+			// walls rather than gathering around the plaza's fire
+			Job arrows = CityRaidArrows();
+			if (arrows != null)
+			{
+				return(arrows);
+			}
 			Job cityPost = CityRaidPost();
 			if (cityPost != null)
 			{

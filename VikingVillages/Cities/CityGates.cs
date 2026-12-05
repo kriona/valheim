@@ -115,16 +115,18 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out whether a city's gates should be open - by day, from 6:00 until night falls, unless a raid is on,
 		/// while any of its vikings is still outside the walls when they'd be closed or a Farmer is working late (see
-		/// CityLateWork), and while they're held open for a player
+		/// CityLateWork), while they're held open for a player, and through a raid once every archer has run out of
+		/// arrows, so its vikings go out to fight (see CityRaid)
 		/// </summary>
 		/// <param name="day">Whether it's day</param>
 		/// <param name="raid">Whether a raid is on the city</param>
 		/// <param name="anyoneOut">Whether any of its vikings is outside the walls, or a Farmer is working late</param>
 		/// <param name="held">Whether they're held open for a player</param>
+		/// <param name="sally">Whether its vikings go out to fight the raid</param>
 		/// <returns>True when they should</returns>
-		internal static bool ShouldBeOpen(bool day, bool raid, bool anyoneOut, bool held)
+		internal static bool ShouldBeOpen(bool day, bool raid, bool anyoneOut, bool held, bool sally = false)
 		{
-			return((day && !raid) || anyoneOut || held);
+			return((day && !raid) || anyoneOut || held || (raid && sally));
 		}
 
 		/// <summary>
@@ -165,15 +167,27 @@ namespace VikingVillages
 			bool day = !EnvMan.IsNight();
 			bool raid = VillageRaids.On(village);
 			bool anyoneOut = false;
+			bool sally = false;
 			if (!day || raid)
 			{
 				List<ZDO> zdos = new List<ZDO>();
 				VillageRespawn.ZdosNear(anchor, village.Radius + VillagePortals.FarmMatch, zdos);
 				// A Farmer working late goes in and out with the harvest, so the gate guards keep the gates open for them
 				anyoneOut = zdos.Exists((ZDO other) => CityFolk.IsTownsfolk(other) && ((!raid && other.GetBool(CityLateWork.WorkingLateKey)) || !plan.Walls.Line.Contains(new Vector2(other.GetPosition().x - anchor.x, other.GetPosition().z - anchor.z))));
+				if (raid)
+				{
+					// Once every archer has run out of arrows, the gates open and the city's vikings go out to fight
+					List<ZDO> archers = zdos.FindAll((ZDO other) => CityFolk.IsTownsfolk(other) && other.GetBool(CityRaid.BowKey));
+					sally = CityRaid.AllOutOfArrows(archers.Count, archers.FindAll((ZDO other) => other.GetBool(CityRaid.NoArrowsKey)).Count);
+				}
+			}
+			if (zdo.GetBool(CityRaid.SallyKey) != sally)
+			{
+				zdo.Set(CityRaid.SallyKey, sally);
+				Plugin.Log.LogInfo("City: the vikings of the city at " + anchor.ToString("F0") + (sally ? " go out to fight the raid, out of arrows" : " stay inside the walls"));
 			}
 			bool held = (heldUntil.TryGetValue(zdo.m_uid, out float until) && Time.time < until);
-			bool open = ShouldBeOpen(day, raid, anyoneOut, held);
+			bool open = ShouldBeOpen(day, raid, anyoneOut, held, sally);
 			if (setOpen.TryGetValue(zdo.m_uid, out bool was) && was == open)
 			{
 				return;

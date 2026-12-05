@@ -276,14 +276,15 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a job takes a city viking wherever it goes, past where its profession keeps it - leaving on or
-		/// coming home from a quest, coming to a player who waved it over, keeping guard in a raid, mourning the dead,
-		/// picking up loot, like what an enemy it killed dropped, or going out with a Farmer working late (see EscortJob)
+		/// coming home from a quest, coming to a player who waved it over, keeping guard or defending its city in a raid,
+		/// which may take it out of the gates (see CityRaidJob), mourning the dead, picking up loot, like what an enemy
+		/// it killed dropped, or going out with a Farmer working late (see EscortJob)
 		/// </summary>
 		/// <param name="work">The job</param>
 		/// <returns>True when it does</returns>
 		private static bool CityFreeJob(Job work)
 		{
-			return(work is LeaveJob || work is PartyLeaveJob || work is PartyArriveJob || work is ComeJob || work is GuardJob || work is MournJob || work is PartnerMournJob || work is LootJob || work is EscortJob);
+			return(work is LeaveJob || work is PartyLeaveJob || work is PartyArriveJob || work is ComeJob || work is GuardJob || work is CityRaidJob || work is MournJob || work is PartnerMournJob || work is LootJob || work is EscortJob);
 		}
 
 		/// <summary>

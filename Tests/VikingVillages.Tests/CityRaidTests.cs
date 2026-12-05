@@ -45,6 +45,23 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the city's Vikings go out only once every archer has run out of arrows, the gates open for them
+		/// only through a raid, and they head straight out past the moat
+		/// </summary>
+		[Fact]
+		public void GoesOutOnceEveryArcherIsOut()
+		{
+			Assert.True(CityRaid.AllOutOfArrows(4, 4));
+			Assert.False(CityRaid.AllOutOfArrows(4, 3));
+			Assert.False(CityRaid.AllOutOfArrows(0, 0));
+			Assert.True(CityGates.ShouldBeOpen(false, true, false, false, true));
+			Assert.False(CityGates.ShouldBeOpen(false, false, false, false, true));
+			Vector2 outside = CityRaid.SallyPoint(Line, Gates[0], 8.5f);
+			Assert.Equal(0f, outside.x, 3);
+			Assert.Equal(40f + 8.5f + CityRaid.SallyPast, outside.y, 3);
+		}
+
+		/// <summary>
 		/// Checks that a Viking's place in the spread stays within it
 		/// </summary>
 		[Fact]

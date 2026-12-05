@@ -28,6 +28,45 @@ namespace VikingVillages
 		internal const float CornerClear = 8f;
 
 		/// <summary>
+		/// How far past the moat's far bank those going out to fight head, in meters
+		/// </summary>
+		internal const float SallyPast = 8f;
+
+		/// <summary>
+		/// The ZDO keys a PC viking notes through a raid on its city - that it carries a bow, and that it has run out of
+		/// arrows with none to take or craft - and the city's anchor notes once every archer has, and its gates are open
+		/// for its vikings to go out and fight
+		/// </summary>
+		public static readonly int BowKey = "kriona.VikingVillages.cityRaidBow".GetStableHashCode();
+		public static readonly int NoArrowsKey = "kriona.VikingVillages.cityRaidNoArrows".GetStableHashCode();
+		public static readonly int SallyKey = "kriona.VikingVillages.cityRaidSally".GetStableHashCode();
+
+		/// <summary>
+		/// Checks whether a city's archers have all run out of arrows, so its vikings go out to fight
+		/// </summary>
+		/// <param name="archers">How many of its PC vikings carry a bow</param>
+		/// <param name="outOfArrows">How many of them have run out with none to take or craft</param>
+		/// <returns>True when they all have</returns>
+		internal static bool AllOutOfArrows(int archers, int outOfArrows)
+		{
+			return(archers > 0 && outOfArrows >= archers);
+		}
+
+		/// <summary>
+		/// Works out where those going out to fight head - straight out of the gate, SallyPast beyond the moat
+		/// </summary>
+		/// <param name="line">The walls' line</param>
+		/// <param name="gate">Where the gate stands on the line</param>
+		/// <param name="moatTo">How far out from the line the moat's far bank is, in meters</param>
+		/// <returns>The spot, in the city's coordinates</returns>
+		internal static Vector2 SallyPoint(CityLayout.Box line, Vector2 gate, float moatTo)
+		{
+			int side = CityMoat.SideOf(line, gate);
+			Vector2 outward = ((side >= 0) ? CityLayout.Sides[side] : (gate - line.Center).normalized);
+			return(gate + outward * (moatTo + SallyPast));
+		}
+
+		/// <summary>
 		/// Works out how far a Viking stands from the middle of its spot's spread, the same for it every time
 		/// </summary>
 		/// <param name="hash">A number of the Viking's own, from its ZDO</param>
