@@ -1,7 +1,7 @@
 #Name:Wall Segment
 #Creator:Kriona
 #Description:""
-#Category:Blueprints
+#Category:Plains City
 #Pieces
 darkwood_pole4;BuildingWorkbench;4;0;1;0;0.7071068;0;-0.7071068;"";1;1;1
 stone_wall_4x2;BuildingStonecutter;2.5;1;3;0;0.7071068;0;-0.7071068;"";1;1;1
