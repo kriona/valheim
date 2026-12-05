@@ -51,6 +51,21 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that spots too near the world's edge are listed before the zone checks, the first of the checks a
+		/// spot's zone goes through
+		/// </summary>
+		[Fact]
+		public void ListsTheWorldsEdgeFirst()
+		{
+			PortalSiteTally tally = new PortalSiteTally();
+			tally.Tried = 3;
+			tally.Add(PortalSiteTally.Reason.ZoneGenerated);
+			tally.Add(PortalSiteTally.Reason.Biome);
+			tally.Add(PortalSiteTally.Reason.WorldEdge);
+			Assert.Equal("of 3 spots where no one has been: 1 too near the world's edge, 1 in a zone already generated, 1 in another biome", tally.Describe("spots where no one has been"));
+		}
+
+		/// <summary>
 		/// Checks that every reason has words for the log, so none shows up blank
 		/// </summary>
 		[Fact]

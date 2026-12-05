@@ -20,9 +20,16 @@ namespace VikingVillages
 	internal static class VillagePortalSites
 	{
 		/// <summary>
-		/// How many spots are tried for a new farm, in zones no one has been to and then on ground already generated
+		/// How many spots are tried for a new farm, each in a zone of its own, in zones no one has been to and then on
+		/// ground already generated
 		/// </summary>
 		private const int SiteTries = 2000;
+
+		/// <summary>
+		/// How many zones are drawn at most while looking for SiteTries of them not drawn before - a biome's points lie
+		/// 12 meters apart, so many of them fall in the same zone
+		/// </summary>
+		private const int SiteDraws = SiteTries * 4;
 
 		/// <summary>
 		/// How far from the world's middle a new farm can go, in meters - short of the world's edge
@@ -153,15 +160,19 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a village a portal can lead to stands in the biome asked for
+		/// Checks whether a village a portal can lead to stands in the biome asked for, on ground that isn't the ocean's
 		/// </summary>
+		/// <remarks>
+		/// A village's biome counts the ocean as the Meadows (see VillageCooking.GameBiomeAt), so the ocean is turned
+		/// down by the game's own biome at the spot
+		/// </remarks>
 		/// <param name="spot">Where its farm stands</param>
 		/// <param name="biome">The biome, or none for any a portal can lead to</param>
 		/// <returns>True when it does</returns>
 		private static bool InBiome(Vector3 spot, Heightmap.Biome biome)
 		{
 			Heightmap.Biome at = VillageCooking.GameBiomeAt(spot);
-			return(VillagePortals.IsDestination(at) && (biome == Heightmap.Biome.None || at == biome));
+			return(VillagePortals.IsDestination(at) && (biome == Heightmap.Biome.None || at == biome) && WorldGenerator.instance.GetBiome(spot) != Heightmap.Biome.Ocean);
 		}
 
 		/// <summary>
@@ -283,8 +294,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks a spot for a new farm at random across the world, in a zone with no location planned - one never
-		/// generated, or one already generated with nothing near it (see IsClear)
+		/// Picks a spot for a new farm in a zone picked at random (see DrawZone), with no location planned - one never
+		/// generated, or one already generated with nothing near it (see IsClear) - looking at each zone once
 		/// </summary>
 		/// <param name="location">The farm's location</param>
 		/// <param name="biome">The biome it has to be in, or none for any a portal can lead to</param>
@@ -295,11 +306,24 @@ namespace VikingVillages
 		private static bool PickSite(ZoneSystem.ZoneLocation location, Heightmap.Biome biome, bool generated, PortalSiteTally tally, out Vector3 spot)
 		{
 			float radius = Mathf.Max(location.m_exteriorRadius, location.m_interiorRadius);
-			for (int i = 0; i < SiteTries; i++)
+			List<Vector2s> generatedZones = (generated ? new List<Vector2s>(ZoneSystem.instance.m_generatedZones) : null);
+			HashSet<Vector2s> drawn = new HashSet<Vector2s>();
+			for (int i = 0; i < SiteDraws && tally.Tried < SiteTries; i++)
 			{
+				if (!DrawZone(biome, generatedZones, out Vector2s zone))
+				{
+					break;
+				}
+				if (!drawn.Add(zone))
+				{
+					continue;
+				}
 				tally.Tried++;
-				Vector2 point = Random.insideUnitCircle * WorldReach;
-				Vector2s zone = ZoneSystem.GetZone(new Vector3(point.x, 0f, point.y));
+				if (Utils.LengthXZ(ZoneSystem.GetZonePos(zone)) > WorldReach)
+				{
+					tally.Add(PortalSiteTally.Reason.WorldEdge);
+					continue;
+				}
 				if (ZoneSystem.instance.IsZoneGenerated(zone) != generated)
 				{
 					tally.Add(generated ? PortalSiteTally.Reason.ZoneNotGenerated : PortalSiteTally.Reason.ZoneGenerated);
@@ -331,6 +355,57 @@ namespace VikingVillages
 			}
 			spot = Vector3.zero;
 			return(false);
+		}
+
+		/// <summary>
+		/// Draws the zone of the next spot to look at for a new farm - one of the zones already generated not drawn
+		/// before, for a farm on open ground, or else a zone with the biome's own ground above the water, drawn from the
+		/// world's plan of its biomes the way the game draws one for a location of that biome (see
+		/// ZoneSystem.GenerateLocationsTimeSliced), or with no biome asked for, a zone anywhere within WorldReach
+		/// </summary>
+		/// <param name="biome">The biome it has to be in, or none for any a portal can lead to</param>
+		/// <param name="generatedZones">The zones already generated and not drawn yet, which the zone drawn is taken
+		/// out of, or null for a zone no one has been to</param>
+		/// <param name="zone">The zone</param>
+		/// <returns>False when there are no zones already generated left to draw</returns>
+		private static bool DrawZone(Heightmap.Biome biome, List<Vector2s> generatedZones, out Vector2s zone)
+		{
+			zone = new Vector2s(0, 0);
+			if (generatedZones != null)
+			{
+				if (generatedZones.Count == 0)
+				{
+					return(false);
+				}
+				int pick = Random.Range(0, generatedZones.Count);
+				zone = generatedZones[pick];
+				generatedZones[pick] = generatedZones[generatedZones.Count - 1];
+				generatedZones.RemoveAt(generatedZones.Count - 1);
+				return(true);
+			}
+			if (HasBiomePoints(biome))
+			{
+				zone = ZoneSystem.GetZone(AltBiomeWorldData.MapSpaceToWorldSpace(ZNet.World.m_biomeData.GetRandomPointByBiomesAboveSeaLevel(biome)));
+				return(true);
+			}
+			Vector2 point = Random.insideUnitCircle * WorldReach;
+			zone = ZoneSystem.GetZone(new Vector3(point.x, 0f, point.y));
+			return(true);
+		}
+
+		/// <summary>
+		/// Checks whether the world's plan of its biomes is worked out and has points of a biome to draw from
+		/// </summary>
+		/// <remarks>
+		/// Only one biome can be drawn from, since the game's draw for several at once (see
+		/// AltBiomeWorldData.RandomBiomeFromBiomes) mixes some of them up
+		/// </remarks>
+		/// <param name="biome">The biome, or none for any a portal can lead to, which has no points of its own</param>
+		/// <returns>True when it has</returns>
+		private static bool HasBiomePoints(Heightmap.Biome biome)
+		{
+			AltBiomeWorldData data = ((ZNet.World != null) ? ZNet.World.m_biomeData : null);
+			return(biome != Heightmap.Biome.None && data != null && data.IsReady && data.Biomes.TryGetValue(biome, out BiomeTypeInfo info) && info.AllPoints.Count > 0);
 		}
 
 		/// <summary>
