@@ -6,7 +6,7 @@ namespace VikingVillages.Tests
 {
 	/// <summary>
 	/// Tests how the test log writes the game's time of day, names a run's file, tells one kind of exception from
-	/// another, and describes the pieces a village hasn't noted
+	/// another, describes the pieces a village hasn't noted, and times a frame
 	/// </summary>
 	public class TestLogTests
 	{
@@ -160,6 +160,18 @@ namespace VikingVillages.Tests
 				unnoted.Add(new KeyValuePair<string, Vector3>("piece_" + i, new Vector3(i, 0f, 0f)));
 			}
 			Assert.EndsWith("; 2 more kinds", TestLog.DescribeUnnoted(unnoted));
+		}
+
+		/// <summary>
+		/// Checks that a frame is timed from the last call's timestamp to this one's, and takes the fallback before the
+		/// first call
+		/// </summary>
+		[Fact]
+		public void FrameSecondsCoversTheWindowBetweenCalls()
+		{
+			Assert.Equal(1.5f, TestLog.FrameSeconds(1000L, 2500L, 1000L, 0.02f), 4);
+			Assert.Equal(0.02f, TestLog.FrameSeconds(0L, 2500L, 1000L, 0.02f));
+			Assert.Equal(0.02f, TestLog.FrameSeconds(1000L, 2500L, 0L, 0.02f));
 		}
 	}
 }

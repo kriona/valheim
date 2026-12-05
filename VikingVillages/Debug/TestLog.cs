@@ -95,6 +95,11 @@ namespace VikingVillages
 		private static int hitches;
 
 		/// <summary>
+		/// When TimeFrame last timed a frame, as a Stopwatch timestamp, or 0 before the run's first frame
+		/// </summary>
+		private static long frameEndedAt;
+
+		/// <summary>
 		/// When the last hitch line was written, by Time.unscaledTime, and the hitches since that went unwritten
 		/// </summary>
 		private static float hitchLoggedAt = float.MinValue;
@@ -204,6 +209,7 @@ namespace VikingVillages
 			worstFrame = 0f;
 			hitches = 0;
 			hitchesUnlogged = 0;
+			frameEndedAt = 0L;
 			PerfLog.Clear();
 			exceptionRepeats.Clear();
 			raids.Clear();
@@ -787,14 +793,31 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Times the frame for the snapshot, and writes a hitch, at most once every HitchQuiet seconds, with how much of it
-		/// the game spent updating its pieces' wear and support (see TestLogWearPatch) and the vikings' AI (see PerfLog)
+		/// Gets how long a frame took, from the last call's timestamp to this one's, so it covers the same window as the
+		/// wear and AI time taken with it
+		/// </summary>
+		/// <param name="last">The last call's Stopwatch timestamp, or 0 when there was none</param>
+		/// <param name="now">This call's Stopwatch timestamp</param>
+		/// <param name="frequency">Stopwatch ticks per second</param>
+		/// <param name="fallback">The seconds to give when there was no last call, like Time.unscaledDeltaTime</param>
+		/// <returns>The frame's length, in seconds</returns>
+		internal static float FrameSeconds(long last, long now, long frequency, float fallback)
+		{
+			return((last > 0L && frequency > 0L) ? (float)((double)(now - last) / frequency) : fallback);
+		}
+
+		/// <summary>
+		/// Times the frame for the snapshot, from the last call to this one, and writes a hitch, at most once every
+		/// HitchQuiet seconds, with how much of it the game spent updating its pieces' wear and support (see
+		/// TestLogWearPatch) and the vikings' AI (see PerfLog) - both added up over the same window
 		/// </summary>
 		private static void TimeFrame()
 		{
 			double wear = TestLogSlow.TakeWearTime();
 			double vikings = PerfLog.EndFrame();
-			float frame = Time.unscaledDeltaTime;
+			long now = System.Diagnostics.Stopwatch.GetTimestamp();
+			float frame = FrameSeconds(frameEndedAt, now, System.Diagnostics.Stopwatch.Frequency, Time.unscaledDeltaTime);
+			frameEndedAt = now;
 			frames++;
 			frameTime += frame;
 			worstFrame = Mathf.Max(worstFrame, frame);
