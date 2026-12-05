@@ -9,7 +9,7 @@ A village looks at its quest every 10 seconds, on the client that runs it, and s
 It picks the first of these that it can go on:
 
 1. Hunting or foraging, taking turns, when the chests hold less than one food for each Viking - ahead of the goal, so the wounded have something to heal on
-2. The next step of the village's goal, when that step is a quest - ore for bronze or iron, tin for a new butcher knife from the Mountains on, core wood, an antler from Eikthyr, with Zombie Apocalypse ectoplasm for lining a weapon with silver, and so on
+2. The next step of the village's goal, when that step is a quest - ore for bronze or iron, tin for a new butcher knife from the Mountains on, core wood, an antler from Eikthyr, with Zombie Apocalypse ectoplasm for lining a weapon with silver, and what gear takes from the creatures and places a quest fights and loots - like ooze and chains from sunken crypts, carapace from seekers, Morgen sinew from putrid holes, flametal ore from charred fortresses, or leather straps and armor molds from the Krigen - and so on
 3. Hunting or foraging, taking turns, when the chests hold fewer than three foods for each Viking - leaving out the food in chests out of reach (see [JOBS.md](JOBS.md#get-food)) - and no food's been found around the village for half a day - no food or honey picked, and no prey gone for that drops meat or food, so hunting greylings for resin or picking flint doesn't count - or the chests have been short for half a day in all since the village's last quest for food, even while its Vikings find food around it to keep up with what they eat, that time counting again from each hunt or forage for food or trip to trade for food, and once the chests have stayed stocked for a whole day - or as soon as it runs low when the village can't be left. Once a hunt or forage has set out and the food is still short, the next turn goes to trading for food at another village (see [Trading for Food](#trading-for-food)), when the village can pay for some and can be left
 4. Chopping trees whenever its chests hold less than its goal of 50 wood - a full stack, as it starts with - for as much as it's short of. Stranded with no axe in its chests or on its Vikings and less wood in its chests than a stone axe takes (5), it goes foraging instead, which brings home the wood and stone for one (see [Foraging](#foraging)) - unless it's a Meadows village with wood lying within 60 meters past its edge, whose Vikings stock the chests with it (see [Stock the Chests With Wood](JOBS.md#stock-the-chests-with-wood) in JOBS.md)
 5. Mining stone when it's out of stone - fewer than 10 in its chests and none lying loose within 60 meters of it, the way its Vikings gather stone - or as soon as it runs low when the village can't be left
@@ -168,6 +168,23 @@ A hunt for an item the village's next gear needs, like deer hide, takes only the
     - Volture trophy - 0.4
 - Wolf pelts, from the Mountains on - the Mountains hunt, as for food above, whose prey is all wolves already
 - Lox pelts, from the Plains on - the Plains hunt, as for food above, whose prey is all lox already
+- Wolf trophies, from the Mountains on - the Mountains hunt, as for food above, so a village after one may hunt again and again
+- Freeze glands, from the Mountains on - 8 drake hatchlings in the Mountains, shot down by hunters with bows
+  - Freeze glands - 12
+  - Drake trophy - 0.8
+- Needles, from the Plains on - 8 deathsquitos in the Plains, shot down by hunters with bows, and the 2 more that come at each hunter
+  - Needles - 10
+  - Deathsquito trophy - 0.5
+- Asksvin hide, from the Ashlands on - 8 asksvin in the Ashlands
+  - Asksvin hide - 20
+  - Asksvin tails - 20
+  - Asksvin bladders - 8
+  - Asksvin trophy - 0.8
+- Moose hide or moose sinew, from the Deep North on - 4 moose in the Deep North, as for moose trophies below
+- Seal pelts, from the Deep North on - 4 seals in the Deep North
+  - Seal pelts - 10
+  - Seal blubber - 10
+  - Seal trophy - 0.4
 
 What the trinkets their Vikings wear take (see [Trinkets and Adrenaline](LOGIC.md#trinkets-and-adrenaline)), each trophy as often as it drops for you, so a village after one may hunt again and again:
 

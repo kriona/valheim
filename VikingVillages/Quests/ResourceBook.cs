@@ -339,6 +339,12 @@ namespace VikingVillages
 		public static readonly string[] Gathered = { "Wood", "Stone", "Flint", "Resin", "Raspberry", "Blueberries", "Mushroom", "MushroomYellow", "Dandelion", "Thistle", "Cloudberry" };
 
 		/// <summary>
+		/// What the Krigen drop that the Deep North's gear takes - leather straps, and the molds of their medium and heavy
+		/// armor - which hunting the jotnar and raiding Mörkhalla bring home
+		/// </summary>
+		public static readonly string[] KrigenDrops = { "Leatherstraps", "MoldArmormediumChest", "MoldArmorMediumLegs", "MoldArmorMediumHelmet", "MoldArmorGoldChest", "MoldArmorGoldLegs", "MoldArmorGoldHelmet" };
+
+		/// <summary>
 		/// The ways to get each item, by its prefab name, in the order they're tried
 		/// </summary>
 		public readonly Dictionary<string, List<ResourceSource>> Sources = new Dictionary<string, List<ResourceSource>>();
@@ -534,6 +540,30 @@ namespace VikingVillages
 			Brings("NornThread", QuestKind.HuntJotnar, DeepNorth);
 			Brings("TrophyJotunWitch", QuestKind.HuntJotnar, DeepNorth);
 			Brings("MoleClaws", QuestKind.HuntMoles, DeepNorth);
+			// What the vikings' gear takes that a quest already brings home from what it fights or loots - the prey hunted
+			// there, a crypt's chests, draugr elites and blobs, seekers, Morgen, the Charred and the Krigen
+			Brings("FreezeGland", QuestKind.Hunt, Mountain);
+			Brings("TrophyWolf", QuestKind.Hunt, Mountain);
+			Brings("Needle", QuestKind.Hunt, Plains);
+			Brings("AskHide", QuestKind.Hunt, AshLands);
+			Brings("MooseHide", QuestKind.Hunt, DeepNorth);
+			Brings("MooseSinew", QuestKind.Hunt, DeepNorth);
+			Brings("SealHide", QuestKind.Hunt, DeepNorth);
+			Brings("Ooze", QuestKind.RaidCrypts, Swamp);
+			Brings("Chain", QuestKind.RaidCrypts, Swamp);
+			Brings("TrophyDraugrElite", QuestKind.RaidCrypts, Swamp);
+			Brings("Carapace", QuestKind.HuntSeekers, Mistlands);
+			Brings("Carapace", QuestKind.RaidInfestedMines, Mistlands);
+			Brings("CharredBone", QuestKind.RaidCharredFortresses, AshLands);
+			Brings("CharredBone", QuestKind.RaidPutridHoles, AshLands);
+			Brings("FlametalOreNew", QuestKind.RaidCharredFortresses, AshLands);
+			Brings("MorgenSinew", QuestKind.RaidPutridHoles, AshLands);
+			Brings("MorgenHeart", QuestKind.RaidPutridHoles, AshLands);
+			foreach (string krigen in KrigenDrops)
+			{
+				Brings(krigen, QuestKind.HuntJotnar, DeepNorth);
+				Brings(krigen, QuestKind.RaidMorkhalla, DeepNorth);
+			}
 			Add("Honey", new ResourceSource { Kind = SourceKind.Gather });
 		}
 

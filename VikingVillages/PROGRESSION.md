@@ -717,12 +717,12 @@ A village goes on a quest only from the quest's biome on, by the village's biome
 | --- | --- |
 | Meadows | Hunt, forage, chop trees, mine stone in their own biome, sell treasure, trade for food at a village of the same biome, kill Eikthyr, find bees, hunt greylings for resin |
 | Black Forest | Forage for the wood and stone of a stone axe when stranded with no axe and too little wood for one, where a Meadows village stocks its chests with the wood lying about unless there's none, mine copper and tin, raid burial chambers, hunt ghosts, hunt trolls, hunt greydwarfs for resin in place of greylings, raid greydwarf nests, buy a Dverger circlet, buy a strength belt, buy barrel hoops, go for coins when short of them for something from Haldor |
-| Swamp | Raid sunken crypts, hunt leeches for their trophy - and a Swamp village mines its stone in the Black Forest, as few boulders stand in the Swamp |
-| Mountains | Mine silver, raid frost caves, hunt fenrings, hunt stone golems, hunt in the Mountains - wolves, for food, their pelts and their fangs - buy wider pockets |
-| Plains | Hunt goblins, bringing home barley too, and hunt in the Plains - lox, for food, their pelts and their trophy, with the needles of the deathsquitos that come at the hunters |
-| Mistlands | Chop Yggdrasil shoots for Yggdrasil wood, hunt seekers, hunt in the Mistlands - hares, for food and their scale hide - buy deeper pockets, raid infested mines for coins |
-| Ashlands | Raid putrid holes, for their molten cores or the coins in their chests, hunt lava blobs, raid charred fortresses for coins - and an Ashlands village mines its stone in the Mistlands, as its own rocks break into grausten |
-| Deep North | Hunt the jotnar, hunt eyeless ones, hunt moose for their trophy, raid Mörkhalla for coins and its ancient treasure |
+| Swamp | Raid sunken crypts, for iron scrap or the ooze, chains and draugr elite trophies the gear takes, hunt leeches for their trophy - and a Swamp village mines its stone in the Black Forest, as few boulders stand in the Swamp |
+| Mountains | Mine silver, raid frost caves, hunt fenrings, hunt stone golems, hunt in the Mountains - wolves, for food, their pelts, their fangs and their trophy, and drake hatchlings for their freeze glands - buy wider pockets |
+| Plains | Hunt goblins, bringing home barley too, and hunt in the Plains - lox, for food, their pelts and their trophy, with the needles of the deathsquitos that come at the hunters, or deathsquitos for their needles |
+| Mistlands | Chop Yggdrasil shoots for Yggdrasil wood, hunt seekers, for their mandibles, trophies and carapace, hunt in the Mistlands - hares, for food and their scale hide - buy deeper pockets, raid infested mines for coins or carapace |
+| Ashlands | Raid putrid holes, for their molten cores, the coins in their chests, or the Morgen sinew, Morgen hearts and charred bones the gear takes, hunt lava blobs, raid charred fortresses for coins, charred bones or flametal ore, hunt asksvin for their hide - and an Ashlands village mines its stone in the Mistlands, as its own rocks break into grausten |
+| Deep North | Hunt the jotnar, hunt eyeless ones, hunt moose for their trophy, hide and sinew, hunt seals for their pelts, raid Mörkhalla for coins and its ancient treasure - hunting the jotnar or raiding Mörkhalla for the Krigen's leather straps and armor molds too |
 
 ### Buying From Haldor
 
