@@ -722,6 +722,12 @@ namespace VikingVillages
 			{
 				return(arrows);
 			}
+			// A city's Smith crafts the barracks' arrows, until its chest of them is full
+			Job cityArrows = (CityLets(CityChores.Chore.Arrows) ? FindCityArrowWork() : null);
+			if (cityArrows != null)
+			{
+				return(cityArrows);
+			}
 			Job torch = (CityLets(CityChores.Chore.Torch) ? FindTorchWork() : null);
 			if (torch != null)
 			{

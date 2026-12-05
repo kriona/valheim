@@ -184,11 +184,13 @@ namespace VikingVillages
 		/// Arrows, a torch or a hoe a viking can craft, or a piece of its gear it can upgrade - what it crafts, how many a
 		/// craft makes, the wood it takes, what else it takes and how much, the station it's crafted at, or null for one
 		/// crafted anywhere, how much an arrow deals, whether they're silver arrows (see FindSilverArrowWork) or wooden
-		/// arrows to train with (see TrainingArrowPlan), and for an upgrade, the piece and the quality it's raised to, or
-		/// for a weapon lined with silver (see FindLiningWork), the weapon at its own quality
+		/// arrows to train with (see TrainingArrowPlan) or arrows a city's Smith makes for the barracks (see
+		/// FindCityArrowWork), and for an upgrade, the piece and the quality it's raised to, or for a weapon lined with
+		/// silver (see FindLiningWork), the weapon at its own quality
 		/// </summary>
 		private class ArrowPlan
 		{
+			public bool ForCity;
 			public string Prefab;
 			public int Batch;
 			public int Wood;

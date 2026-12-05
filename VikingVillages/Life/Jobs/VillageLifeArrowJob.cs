@@ -75,7 +75,17 @@ namespace VikingVillages
 		/// <returns>The arrows, or null when it has no bow, or the village has no station for any</returns>
 		private ArrowPlan PlanArrows()
 		{
-			string ammoType = BowAmmo();
+			return(PlanArrows(BowAmmo(), null));
+		}
+
+		/// <summary>
+		/// Works out the best arrows of an ammo type the village can craft (see PlanArrows), among those allowed
+		/// </summary>
+		/// <param name="ammoType">The ammo type</param>
+		/// <param name="allowed">Checks whether arrows may be crafted, by their prefab name, or null for any</param>
+		/// <returns>The arrows, or null when the village has no station for any</returns>
+		private ArrowPlan PlanArrows(string ammoType, System.Func<string, bool> allowed)
+		{
 			if (ammoType == null || ObjectDB.instance == null)
 			{
 				return(null);
@@ -90,7 +100,7 @@ namespace VikingVillages
 					continue;
 				}
 				ItemDrop.ItemData arrow = recipe.m_item.m_itemData;
-				if (arrow.m_shared.m_itemType != ItemDrop.ItemData.ItemType.Ammo || arrow.m_shared.m_ammoType != ammoType || VikingSilver.IsSilverArrows(arrow))
+				if (arrow.m_shared.m_itemType != ItemDrop.ItemData.ItemType.Ammo || arrow.m_shared.m_ammoType != ammoType || VikingSilver.IsSilverArrows(arrow) || (allowed != null && !allowed(recipe.m_item.gameObject.name)))
 				{
 					continue;
 				}
@@ -544,7 +554,14 @@ namespace VikingVillages
 					{
 						life.UseWood(plan.Wood);
 						int made = plan.Batch + life.CraftBonus(bench);
-						life.AddArrows(plan.Prefab, made);
+						if (plan.ForCity)
+						{
+							life.CarryCityArrows(plan.Prefab, made);
+						}
+						else
+						{
+							life.AddArrows(plan.Prefab, made);
+						}
 						TestLog.Count("Crafted", TestLog.ItemName(ItemOf(plan.Prefab)), made);
 						VillageSignals.SendEffect(VillageSignals.CraftDoneEffect, bench.GetComponent<ZNetView>().GetZDO().m_uid);
 					}
@@ -554,7 +571,7 @@ namespace VikingVillages
 						return(life.TrainingArrows() >= TrainArrows);
 					}
 					// The next batch is the best the village can make now, at this station
-					ArrowPlan next = (plan.Silver ? life.PlanSilverArrows() : life.PlanArrows());
+					ArrowPlan next = (plan.ForCity ? life.PlanCityArrows() : (plan.Silver ? life.PlanSilverArrows() : life.PlanArrows()));
 					if (next == null || next.Station != bench)
 					{
 						return(true);
@@ -562,7 +579,7 @@ namespace VikingVillages
 					plan = next;
 					return(false);
 				}
-				if (plan.Training ? life.TrainingArrows() >= TrainArrows : !(plan.Silver ? life.MissingSilverArrows(plan.Batch) : life.MissingArrows(plan.Batch, plan.Wood)))
+				if (plan.ForCity ? !life.CityArrowsWanted(plan.Prefab, plan.Batch) : (plan.Training ? life.TrainingArrows() >= TrainArrows : !(plan.Silver ? life.MissingSilverArrows(plan.Batch) : life.MissingArrows(plan.Batch, plan.Wood))))
 				{
 					return(true);
 				}

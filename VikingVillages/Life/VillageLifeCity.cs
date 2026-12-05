@@ -343,6 +343,18 @@ namespace VikingVillages
 			{
 				return(int.MaxValue);
 			}
+			return(RoleRoom(role, item, chests));
+		}
+
+		/// <summary>
+		/// Works out how many more of an item the city's chest with a role takes
+		/// </summary>
+		/// <param name="role">The chest's role's name (see CityChests.RoleName)</param>
+		/// <param name="item">The item's prefab name</param>
+		/// <param name="chests">The village's chests the viking may use</param>
+		/// <returns>How many, or int.MaxValue when the chest isn't loaded or the game has no such item</returns>
+		private static int RoleRoom(string role, string item, List<Container> chests)
+		{
 			Container store = chests.Find((Container chest) => CityChests.RoleNameOf(chest) == role);
 			GameObject prefab = ((store != null && ObjectDB.instance != null) ? ObjectDB.instance.GetItemPrefab(item) : null);
 			ItemDrop drop = ((prefab != null) ? prefab.GetComponent<ItemDrop>() : null);
