@@ -221,7 +221,8 @@ namespace VikingVillages
 		/// enemy alone, and gets out of the water the way it would anyway (see UpdateOutOfWater)
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
-		/// <param name="target">The enemy it's after, or null</param>
+		/// <param name="target">The enemy it's after, or the one its leash let go of this update while it swims (see
+		/// BeforeAI), or null</param>
 		/// <returns>True while it swims ashore, so the AI's own update is skipped</returns>
 		private bool UpdateSwimAshore(float dt, Character target)
 		{

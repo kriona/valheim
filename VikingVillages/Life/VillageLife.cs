@@ -2244,13 +2244,21 @@ namespace VikingVillages
 			{
 				return(true);
 			}
+			Character fought = ai.m_targetCreature;
 			LeashTarget();
 			// A training dummy is only ever sparred with on the job (see TrainJob), never fought
 			if (VillageTraining.IsDummy(ai.m_targetCreature))
 			{
 				ai.m_targetCreature = null;
 			}
-			if (UpdateSwimAshore(dt, ai.m_targetCreature))
+			// A viking swimming in a fight swims ashore from its enemy and holds it off (see UpdateSwimAshore) - one the
+			// leash has just let go of too, like an enemy out in deep water it can't reach
+			Character swamFrom = ai.m_targetCreature;
+			if (swamFrom == null && fought != null && !fought.IsDead() && humanoid.IsSwimming() && !VillageTraining.IsDummy(fought))
+			{
+				swamFrom = fought;
+			}
+			if (UpdateSwimAshore(dt, swamFrom))
 			{
 				return(true);
 			}
