@@ -753,7 +753,7 @@ See [Harvest Festival](EVENTS.md#harvest-festival) in EVENTS.md.
 - ✅2 or more Vikings dying calls it off, and Clean Up Celebration comes the next day
 - No Dvergr envoy and no raid that day
 - ✅Vikings in houses take a Celebratory Cap and a Tankard from their house's chest as they wake
-- Everyone wears a Celebratory Cap - PC Vikings switch to helmets in a fight and circlets at night - and wears a Tankard sheathed on their belt. The Jarl has the Horn of Celebration. They take up their weapons in a fight, and sheathe their Tankard again after
+- ✅Everyone wears a Celebratory Cap - PC Vikings switch to helmets in a fight and circlets at night - and wears a Tankard sheathed on their belt. The Jarl has the Horn of Celebration. They take up their weapons in a fight, and sheathe their Tankard again after
 - They gather in the taverns at 20:00 as on any evening, and stay gathered there
 - At 21:00 everyone goes to the plaza, and the Jarl gives a short speech. Everyone raises their Tankard through it, the Jarl too, and sheathes it after
 - Fireworks at 21:30 - the Jarl sets them off in the plaza's bonfire

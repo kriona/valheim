@@ -65,6 +65,50 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the viking is celebrating now, so it wears its celebration gear - through the Harvest Festival
+		/// or a wedding's day while it's up and not resting, until it heads for bed
+		/// </summary>
+		/// <returns>True when it is</returns>
+		private bool Celebrating()
+		{
+			if (village == null || !village.IsCity())
+			{
+				return(false);
+			}
+			CityCelebration.Stage stage = CityCelebration.Of(village);
+			if (stage != CityCelebration.Stage.Harvest && stage != CityCelebration.Stage.Wedding)
+			{
+				return(false);
+			}
+			CitySchedule.Activity? activity = CityActivity();
+			return(activity.HasValue && activity.Value != CitySchedule.Activity.Sleep && (job == null || !job.Resting()));
+		}
+
+		/// <summary>
+		/// Checks whether the viking wears its Celebratory Cap in place of its helmet now - all through the Harvest
+		/// Festival while it's celebrating (see Celebrating), and on a wedding's day from when the city gathers for it
+		/// </summary>
+		/// <returns>True when it does</returns>
+		public bool WearsCelebrationCap()
+		{
+			if (!Celebrating())
+			{
+				return(false);
+			}
+			return(CityCelebration.Of(village) != CityCelebration.Stage.Wedding || EnvMan.instance.GetDayFraction() * 24f >= CityCelebration.WeddingGathers);
+		}
+
+		/// <summary>
+		/// Checks whether the viking wears its Tankard at its belt now, in place of its sheathed weapon - while it's
+		/// celebrating (see Celebrating)
+		/// </summary>
+		/// <returns>True when it does</returns>
+		public bool WearsTankard()
+		{
+			return(Celebrating());
+		}
+
+		/// <summary>
 		/// Checks whether the viking has an errand for its celebration gear due now, so it leaves the tavern's gathering
 		/// for it
 		/// </summary>

@@ -67,6 +67,18 @@ namespace Kriona.Vikings
 		bool WantsTorch();
 
 		/// <summary>
+		/// Checks whether the viking wears its Celebratory Cap in place of its helmet now, while it celebrates
+		/// </summary>
+		/// <returns>True when it does</returns>
+		bool WearsCelebrationCap();
+
+		/// <summary>
+		/// Checks whether the viking wears its Tankard at its belt now in place of its sheathed weapon, while it celebrates
+		/// </summary>
+		/// <returns>True when it does</returns>
+		bool WearsTankard();
+
+		/// <summary>
 		/// Checks whether the viking is aiming its bow at something
 		/// </summary>
 		/// <returns>True while it is</returns>

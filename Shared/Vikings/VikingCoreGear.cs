@@ -81,7 +81,8 @@ namespace Kriona.Vikings
 
 		/// <summary>
 		/// Has a PC or NPC viking sheath its weapon and shield on its back while there's no danger, and draw them again
-		/// as soon as there is - a torch or a hammer it holds stays in its hands
+		/// as soon as there is - a torch or a hammer it holds stays in its hands. While it celebrates, its Tankard hangs
+		/// at its belt in place of the weapon
 		/// </summary>
 		/// <remarks>
 		/// The weapon and shield shown on its back are the ones it would draw, noted as the hands' hidden items the way
@@ -124,6 +125,12 @@ namespace Kriona.Vikings
 			bool shieldWorks = (shield != null && (!shield.m_shared.m_useDurability || shield.m_durability > 0f) && humanoid.GetInventory().ContainsItem(shield));
 			ItemDrop.ItemData backRight = (leftHanded ? null : weapon);
 			ItemDrop.ItemData backLeft = (leftHanded ? weapon : ((oneHanded && shieldWorks) ? shield : null));
+			// While it celebrates, its Tankard hangs at its belt in place of the weapon on its back
+			ItemDrop.ItemData tankard = ((life != null && life.IsActive() && life.WearsTankard()) ? OwnTankard() : null);
+			if (tankard != null)
+			{
+				backRight = tankard;
+			}
 			if (!sheathed || putAway || humanoid.m_hiddenRightItem != backRight || humanoid.m_hiddenLeftItem != backLeft)
 			{
 				sheathed = true;
@@ -135,6 +142,15 @@ namespace Kriona.Vikings
 					humanoid.m_zanim.SetTrigger("equip_hip");
 				}
 			}
+		}
+
+		/// <summary>
+		/// Finds the viking's own Tankard or Horn of Celebration - not one it carries for a chest
+		/// </summary>
+		/// <returns>The Tankard, or null when it has none</returns>
+		internal ItemDrop.ItemData OwnTankard()
+		{
+			return(humanoid.GetInventory().GetAllItems().Find((ItemDrop.ItemData item) => VikingGear.IsTankard(item) && !VikingItems.IsCarried(item) && !VikingItems.IsProp(item)));
 		}
 
 		/// <summary>
@@ -588,14 +604,14 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
-		/// Checks whether an item in the viking's hands is something it fights with - a weapon other than a torch, or
-		/// a shield - rather than a torch or a prop
+		/// Checks whether an item in the viking's hands is something it fights with - a weapon other than a torch or a
+		/// Tankard, or a shield - rather than a torch, a Tankard it raises or a prop
 		/// </summary>
 		/// <param name="item">The item, or null</param>
 		/// <returns>True when it is</returns>
 		private static bool IsArmament(ItemDrop.ItemData item)
 		{
-			if (item == null || VikingItems.IsProp(item))
+			if (item == null || VikingItems.IsProp(item) || VikingGear.IsTankard(item))
 			{
 				return(false);
 			}

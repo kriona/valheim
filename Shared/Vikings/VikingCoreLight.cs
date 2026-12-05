@@ -129,26 +129,50 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
-		/// Checks whether an item is worn on the head in place of the viking's helmet - its dverger circlet or its crown
+		/// Checks whether an item is a Celebratory Cap, which a viking wears in place of its helmet while it celebrates
+		/// (see UpdateCrown)
+		/// </summary>
+		/// <param name="item">The item, or null</param>
+		/// <returns>True when it is</returns>
+		public static bool IsCap(ItemDrop.ItemData item)
+		{
+			return(item != null && item.m_dropPrefab != null && item.m_dropPrefab.name == VikingGear.CapPrefab);
+		}
+
+		/// <summary>
+		/// Checks whether an item is worn on the head in place of the viking's helmet - its dverger circlet, its crown or
+		/// its Celebratory Cap
 		/// </summary>
 		/// <param name="item">The item, or null</param>
 		/// <returns>True when it is</returns>
 		private static bool InPlaceOfHelmet(ItemDrop.ItemData item)
 		{
-			return(IsCirclet(item) || IsCrown(item));
+			return(IsCirclet(item) || IsCrown(item) || IsCap(item));
 		}
 
 		/// <summary>
-		/// Finds the viking's own Midsummer Crown - not one it carries for a chest
+		/// Finds the viking's own piece of headgear of a kind - not one it carries for a chest - the one it wears first
 		/// </summary>
-		/// <returns>The crown, or null when it has none</returns>
-		private ItemDrop.ItemData FindCrown()
+		/// <param name="kind">Checks the kind</param>
+		/// <returns>The piece, or null when it has none</returns>
+		private ItemDrop.ItemData FindOwnHeadgear(System.Predicate<ItemDrop.ItemData> kind)
 		{
-			if (IsCrown(humanoid.m_helmetItem))
+			if (kind(humanoid.m_helmetItem))
 			{
 				return(humanoid.m_helmetItem);
 			}
-			return(humanoid.GetInventory().GetAllItems().Find((ItemDrop.ItemData item) => IsCrown(item) && !VikingItems.IsCarried(item) && !VikingItems.IsProp(item)));
+			return(humanoid.GetInventory().GetAllItems().Find((ItemDrop.ItemData item) => kind(item) && !VikingItems.IsCarried(item) && !VikingItems.IsProp(item)));
+		}
+
+		/// <summary>
+		/// Finds what the viking wears in place of its helmet by day - its Celebratory Cap while it celebrates (see
+		/// IVikingLife.WearsCelebrationCap), and otherwise its Midsummer Crown
+		/// </summary>
+		/// <returns>The cap or crown, or null when it wears neither now</returns>
+		private ItemDrop.ItemData FindCrown()
+		{
+			ItemDrop.ItemData cap = ((life != null && life.IsActive() && life.WearsCelebrationCap()) ? FindOwnHeadgear(IsCap) : null);
+			return(cap ?? FindOwnHeadgear(IsCrown));
 		}
 
 		/// <summary>
@@ -162,12 +186,23 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
-		/// Has a viking with a Midsummer Crown of its own wear it in place of its helmet while its dverger circlet is off -
-		/// by day, out of danger - and its helmet in a fight, a PC viking's (see HelmetOverCrown)
+		/// Has a viking with a Midsummer Crown of its own, or a Celebratory Cap while it celebrates, wear it in place of
+		/// its helmet while its dverger circlet is off - by day, out of danger - and its helmet in a fight, a PC viking's
+		/// (see HelmetOverCrown). A cap still on once it's done celebrating comes off for its crown or helmet
 		/// </summary>
 		private void UpdateCrown()
 		{
 			ItemDrop.ItemData crown = FindCrown();
+			if (crown == null && IsCap(humanoid.m_helmetItem))
+			{
+				humanoid.UnequipItem(humanoid.m_helmetItem, false);
+				ItemDrop.ItemData usual = OwnHelmet(null);
+				if (usual != null)
+				{
+					humanoid.EquipItem(usual, false);
+				}
+				return;
+			}
 			if (crown == null || IsCirclet(humanoid.m_helmetItem))
 			{
 				return;
@@ -262,8 +297,8 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
-		/// Has a PC or dvergr viking wearing its dverger circlet or crown put its helmet back on as soon as it's in
-		/// danger, rather than at its next UpdateTorch
+		/// Has a PC or dvergr viking wearing its dverger circlet, crown or Celebratory Cap put its helmet back on as soon
+		/// as it's in danger, rather than at its next UpdateTorch
 		/// </summary>
 		private void UpdateCircletDanger()
 		{

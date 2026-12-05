@@ -382,6 +382,25 @@ namespace Kriona.Vikings
 		public const string CrownPrefab = "HelmetMidsummerCrown";
 
 		/// <summary>
+		/// The Celebratory Cap, which a viking wears in place of its helmet while it celebrates, and the Tankard and Horn
+		/// of Celebration it drinks from, which hang at its belt while it celebrates and are never a weapon to it (see
+		/// VikingCore.UpdateCrown and UpdateSheath)
+		/// </summary>
+		public const string CapPrefab = "HelmetCelebration";
+		public const string TankardPrefab = "Tankard";
+		public const string HornPrefab = "TankardAnniversary";
+
+		/// <summary>
+		/// Checks whether an item is a Tankard or the Horn of Celebration
+		/// </summary>
+		/// <param name="item">The item, or null</param>
+		/// <returns>True when it is</returns>
+		public static bool IsTankard(ItemDrop.ItemData item)
+		{
+			return(item != null && item.m_dropPrefab != null && (item.m_dropPrefab.name == TankardPrefab || item.m_dropPrefab.name == HornPrefab));
+		}
+
+		/// <summary>
 		/// The chance that a PC viking of a biome before the Mistlands starts with a dverger circlet rather than a
 		/// torch - a biome not listed, like the Meadows, never has one, and from the Mistlands on every one has
 		/// </summary>

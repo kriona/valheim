@@ -64,6 +64,11 @@ namespace VikingVillages
 		internal const float StartsBy = 12f;
 
 		/// <summary>
+		/// The hour a city gathers in the plaza for a wedding
+		/// </summary>
+		internal const float WeddingGathers = 17f;
+
+		/// <summary>
 		/// The fireworks a Harvest Festival's show sets off, one when the city is low on food, and a wedding's
 		/// </summary>
 		internal const int HarvestShow = 10;
