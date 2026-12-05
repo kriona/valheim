@@ -221,7 +221,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="chests">The city's chests the viking may use</param>
 		/// <returns>True when they do</returns>
-		private static bool CityKeepsWarm(List<Container> chests)
+		internal static bool CityKeepsWarm(List<Container> chests)
 		{
 			foreach (Container chest in chests)
 			{

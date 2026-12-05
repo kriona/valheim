@@ -846,8 +846,14 @@ namespace VikingVillages
 			{
 				return(null);
 			}
+			// Until a city can keep warm, it raids anywhere but the frost caves (see CityNeeds)
+			bool cold = (village.IsCity() && !VillageLife.CityKeepsWarm(VillageLife.VillageChests(village)));
 			foreach (QuestKind kind in ResourceBook.CoinQuests)
 			{
+				if (cold && kind == QuestKind.RaidFrostCaves)
+				{
+					continue;
+				}
 				Choice choice = Possible(book, holdings, kind, ResourceBook.Coins, 0);
 				QuestRule rule = book.RuleOf(kind);
 				if (choice == null || (rule.NeedsLight && holdings.Count(ResourceBook.Torch) <= 0 && holdings.Count(ResourceBook.Circlet) <= 0))
@@ -882,6 +888,51 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Makes the quest a plan step goes on, when the step is a quest - a trip to Haldor buying as much of what it's
+		/// for, like Ymir flesh, as is wanted that the village's coins and treasure pay for
+		/// </summary>
+		/// <param name="book">Every way to get each item</param>
+		/// <param name="holdings">What the village has</param>
+		/// <param name="step">The step, or null</param>
+		/// <returns>The quest, or null when the step isn't one</returns>
+		private static Choice StepChoice(ResourceBook book, VillageHoldings holdings, PlanStep step)
+		{
+			if (step == null || step.Kind != StepKind.Quest || step.Source == null)
+			{
+				return(null);
+			}
+			Choice choice = new Choice { Kind = step.Quest, Item = (step.Item ?? ""), Amount = step.Amount, Source = step.Source };
+			QuestRule bought = book.RuleOf(step.Quest);
+			if (ResourceBook.IsPurchase(step.Quest) && !ResourceBook.BuysPockets(step.Quest) && bought != null)
+			{
+				int paid = GoalPurchases(step.Amount, bought.Stack, holdings.Coins, bought.Coins);
+				choice.Buys = new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>(ResourceBook.Bought(step.Quest), paid) };
+			}
+			return(choice);
+		}
+
+		/// <summary>
+		/// Finds the first quest for what a city's crafters keep that it's short of (see CityNeeds.Crafts), each worked
+		/// back to the first thing it lacks
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="book">Every way to get each item</param>
+		/// <param name="holdings">What it has</param>
+		/// <returns>The quest, or null when it wants nothing a quest goes for, or can spare no vikings for one</returns>
+		private static Choice CraftsChoice(Village village, ResourceBook book, VillageHoldings holdings)
+		{
+			foreach (KeyValuePair<string, int> wanted in CityNeeds.Crafts(holdings))
+			{
+				Choice craft = Spared(village, StepChoice(book, holdings, ResourcePlanner.Next(book, holdings, wanted.Key, wanted.Value)));
+				if (craft != null)
+				{
+					return(craft);
+				}
+			}
+			return(null);
+		}
+
+		/// <summary>
 		/// Finds the first quest a village could go on now and spare the vikings for, passing over the rest (see Pick and
 		/// Spared)
 		/// </summary>
@@ -904,23 +955,20 @@ namespace VikingVillages
 					return(scarce);
 				}
 			}
-			PlanStep step = VillageLife.CurrentGoalStep(village);
-			if (step != null && step.Kind == StepKind.Quest && step.Source != null)
+			// A city keeps warm ahead of its goal - the frost resistance mead base, then wolf capes (see CityNeeds)
+			if (village.IsCity())
 			{
-				Choice goal = new Choice { Kind = step.Quest, Item = (step.Item ?? ""), Amount = step.Amount, Source = step.Source };
-				// A trip to Haldor for what the goal takes, like Ymir flesh, buys as much of it as the goal wants that the
-				// village's coins and treasure pay for
-				QuestRule bought = book.RuleOf(step.Quest);
-				if (ResourceBook.IsPurchase(step.Quest) && !ResourceBook.BuysPockets(step.Quest) && bought != null)
+				KeyValuePair<string, int>? warmth = CityNeeds.Warmth(village, holdings);
+				Choice warm = ((warmth != null) ? Spared(village, StepChoice(book, holdings, ResourcePlanner.Next(book, holdings, warmth.Value.Key, warmth.Value.Value))) : null);
+				if (warm != null)
 				{
-					int paid = GoalPurchases(step.Amount, bought.Stack, holdings.Coins, bought.Coins);
-					goal.Buys = new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>(ResourceBook.Bought(step.Quest), paid) };
+					return(warm);
 				}
-				goal = Spared(village, goal);
-				if (goal != null)
-				{
-					return(goal);
-				}
+			}
+			Choice goal = Spared(village, StepChoice(book, holdings, VillageLife.CurrentGoalStep(village)));
+			if (goal != null)
+			{
+				return(goal);
 			}
 			bool foodLow = VillageLife.FoodLow(village);
 			int woodShort = VillageLife.WoodShortOf(village);
@@ -983,6 +1031,14 @@ namespace VikingVillages
 				if (resin != null)
 				{
 					return(resin);
+				}
+			}
+			if (village.IsCity())
+			{
+				Choice crafts = CraftsChoice(village, book, holdings);
+				if (crafts != null)
+				{
+					return(crafts);
 				}
 			}
 			Choice hoops = Spared(village, HoopsChoice(village, book, holdings));
