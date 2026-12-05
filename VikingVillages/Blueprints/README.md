@@ -2,31 +2,44 @@
 
 The `.blueprint` files here are the designs the mod builds with, in two folders:
 
-- `Villages` - house designs that village farms are built with. Half of a farm's farmhouses, picked at random, are built from one of these instead
-- `Cities` - the city's buildings, walls and gate (see [Buildings](../CITIES.md#buildings) in CITIES.md). Cities aren't built yet, so these are only read and checked
+- `Villages` - the designs village farmhouses are built with, in a folder per biome (see [Village Folders](#village-folders))
+- `Cities` - the city's buildings, walls and gate (see [Buildings](../CITIES.md#buildings) in CITIES.md), in a folder per biome, like `Plains`. Cities aren't built yet, so these are only read and checked
 
-The build embeds every `.blueprint` file in both folders in `VikingVillages.dll`, and the mod reads them from there, so a new or changed design takes a rebuild. The `.png` beside each is PlanBuild's picture of it and isn't embedded.
+The build embeds every `.blueprint` file in both folders in `VikingVillages.dll`, but for those in a `Template` or `Templates` folder at any depth, and the mod reads them from there, so a new or changed design takes a rebuild. The `.png` beside each is PlanBuild's picture of it and isn't embedded.
 
 The files are in PlanBuild's format, which PlanBuild and Infinity Hammer both save and load.
+
+## Village Folders
+
+Each biome has a folder named for it - `Meadows`, `BlackForest`, `Swamp`, `Mountains`, `Plains`, `Mistlands`, `Ashlands` or `DeepNorth` - and in it:
+
+- `Houses` - the houses Vikings live in
+- A folder per station building, like `Workbench` - and `Forge` from the Black Forest on. A village builds one design from each, and gets only the crafting stations these buildings have
+- `Template` - designs to start new ones from, which aren't built into the DLL
+
+A design's file name ends with its number and tier, like `Meadows_House_1A` or `Meadows_Workbench_1C`. A design with no tier is listed by `kri_vv_blueprints` and not used.
+
+A biome with no folder builds the game's own farmhouses, furnished by the mod.
 
 ## Setting Up
 
 1. Install PlanBuild (it needs Jötunn) for a test world - a client with PlanBuild can't join a server without it
-2. In `BepInEx\config\marcopogo.PlanBuild.cfg`, turn off "Add player prefix to file name", so a design saves as `farmhouse_small.blueprint` rather than `<Player>_farmhouse_small.blueprint`
-3. Copy the blueprints from `BepInEx\config\PlanBuild\blueprints` to the `Villages` or `Cities` folder here
+2. In `BepInEx\config\marcopogo.PlanBuild.cfg`, turn off "Add player prefix to file name", so a design saves as `Meadows_House_1A.blueprint` rather than `<Player>_Meadows_House_1A.blueprint`
+3. Copy the blueprints from `BepInEx\config\PlanBuild\blueprints` to their folder here
 
 ## Seeing What's Made
 
 - PlanBuild's blueprint list (End key) or the Blueprints tab on its Blueprint Rune
-- The `kri_vv_blueprints` console command, which lists the village houses and then the city buildings built into the DLL, each with its pieces, size, doors, beds and chests, and anything wrong with it - unknown prefabs, pieces that aren't building pieces, and for a village house, no door (not used) or no bed
+- The `kri_vv_blueprints` console command, which lists the village designs and then the city buildings built into the DLL, each with its biome, folder and tier, pieces, size, doors, beds and chests, and anything wrong with it - unknown prefabs, pieces that aren't building pieces, and for a village design, no door, no tier or no biome's folder (not used), no bed, or a station building with no crafting station
 
 ## Making a Design
 
-- Build with the game's own pieces only, on flat ground, furniture and all - beds, chests, a table and chairs, a workbench. A design comes with its own furniture rather than being furnished
-- Give a village house at least one door, which it's turned to face the bonfire by - one with no door isn't used
-- Put PlanBuild's center marker on the ground at the doorway, so placing it again to edit lines up the same way. The mod lays a design out around the middle of its pieces with its lowest piece on the ground, wherever its center was
-- Select it with the Blueprint Rune and save it with a short name
-- Copy it to `Villages` or `Cities`, rebuild the mod, and run `kri_vv_blueprints` in game to check it
+- Build with the game's own pieces only, on flat ground, furniture and all - beds, chests, a table and chairs, and the station with its upgrades in a station building. A design comes with its own furniture rather than being furnished
+- Give a village design at least one door, which it's turned to face the bonfire by - one with no door isn't used
+- Stand it on floors. Its lowest floor goes on the ground, and the floors within half a meter of it count as on the ground (see below). A design with no floor stands its lowest piece on the ground
+- Put PlanBuild's center marker on the ground at the doorway, so placing it again to edit lines up the same way. The mod lays a design out around the middle of its pieces, wherever its center was
+- Select it with the Blueprint Rune and save it with a short name ending in its number and tier
+- Copy it to its folder, rebuild the mod, and run `kri_vv_blueprints` in game to check it
 
 ## Changing a Design
 
@@ -35,8 +48,24 @@ The files are in PlanBuild's format, which PlanBuild and Infinity Hammer both sa
 3. Select it and save it again under the same name
 4. Copy it over the old file here and rebuild the mod
 
-## How a Village House Is Built
+## How Every Design Is Built
 
-- It stands in the farmhouses' ring around the bonfire, on ground that rises and falls no more than a meter under it, at the height of the highest of it
-- Its pieces start undamaged, and the Vikings repair and rebuild them like the rest of their village
+- Its pieces are made new, so a design saved from damaged pieces is built undamaged
+- Its fires and lights start full of fuel
+- Under its ground floors, the ground is leveled to just under them and painted as path, and trees, rocks, pickables and building pieces that are neither the village's nor a player's are cleared away
+- A fire not standing on one of its floors, like a campfire out front, is set on the ground where it lands, which is left as it is
+
+## How a Village Is Built
+
+- Every farmhouse is built from a design of the village's biome - its station buildings first, one from each station folder, then houses. A design that finds no room is built as the game's own farmhouse, furnished by the mod
+- The tiers it uses go by its number of farmhouses, station buildings included:
+  - up to 3 - tier A
+  - 4 - tiers A and B, with at least one B
+  - 5 or more - tiers A, B and C, with at least one C
+
+  The tier it needs can be a station building or a house
+- Houses don't repeat until every one of the allowed tiers has been built, then come round again
+- A design stands in the farmhouses' ring around the bonfire, its lowest floor at the average height of the ground under it, on ground that rises and falls no more than 2 meters under it
+- Each station upgrade in a station building is built one time in three. The Vikings build the rest where the design had them, gathering the materials as they would to rebuild a piece, as far as the village's biome needs that level (see [Crafting Stations](../PROGRESSION.md#crafting-stations))
+- Its pieces are repaired and rebuilt by the Vikings like the rest of their village
 - It counts as a farmhouse - Vikings live in it, and it counts toward the village's 3 core houses

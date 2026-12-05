@@ -1,0 +1,335 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// The rules a village built from blueprints follows - which designs its farmhouses are built from, by the tiers a
+	/// village of its size uses, which station upgrades its designs are built with and which left out the vikings build
+	/// later, and which of its pieces stand on the ground
+	/// </summary>
+	/// <remarks>
+	/// A biome's designs are in Blueprints\Villages\&lt;Biome&gt;\: its houses in Houses\, and each station building in a
+	/// folder of its own, like Workbench\. A village builds one design from each station folder and houses for the rest.
+	/// A design's tier is the letter at the end of its file name, like the A of Meadows_House_1A - a village of up to 3
+	/// houses uses tier A, one of 4 uses A and B with at least one B, and one of 5 or more uses A, B and C with at least
+	/// one C
+	/// </remarks>
+	internal static class BlueprintPlan
+	{
+		/// <summary>
+		/// The folder of a biome's houses - every other folder holds a station building
+		/// </summary>
+		internal const string HousesFolder = "Houses";
+
+		/// <summary>
+		/// The chance each station upgrade in a design is built with it
+		/// </summary>
+		internal const float UpgradeChance = 1f / 3f;
+
+		/// <summary>
+		/// How far above a design's lowest floor a floor can be and still count as standing on the ground, in meters
+		/// </summary>
+		internal const float GroundFloorReach = 0.5f;
+
+		/// <summary>
+		/// How far past a floor's edge, and how far above or below it, a fire can stand and still count as on it, in
+		/// meters
+		/// </summary>
+		private const float FloorEdge = 0.1f;
+		private const float FireBelowFloor = 0.3f;
+		private const float FireAboveFloor = 0.6f;
+
+		/// <summary>
+		/// The name every floor piece's prefab has in it, like wood_floor and stone_floor_2x2
+		/// </summary>
+		private const string FloorName = "floor";
+
+		/// <summary>
+		/// Gets the tiers a village of a number of houses builds with
+		/// </summary>
+		/// <param name="houses">How many houses it has, station buildings included</param>
+		/// <returns>The tiers' letters, like "AB"</returns>
+		internal static string AllowedTiers(int houses)
+		{
+			if (houses <= 3)
+			{
+				return("A");
+			}
+			return((houses == 4) ? "AB" : "ABC");
+		}
+
+		/// <summary>
+		/// Gets the tier at least one of a village's buildings has to be, by how many houses it has
+		/// </summary>
+		/// <param name="houses">How many houses it has, station buildings included</param>
+		/// <returns>The tier's letter, or '\0' when any allowed tier will do</returns>
+		internal static char RequiredTier(int houses)
+		{
+			if (houses <= 3)
+			{
+				return('\0');
+			}
+			return((houses == 4) ? 'B' : 'C');
+		}
+
+		/// <summary>
+		/// Reads a design's tier from its file name - the letter it ends with, after the design's number, like the A of
+		/// Meadows_House_1A
+		/// </summary>
+		/// <param name="file">The design's file name, with or without its extension</param>
+		/// <returns>The tier's letter in upper case, or '\0' when the name doesn't end with a number and a letter</returns>
+		internal static char TierOf(string file)
+		{
+			string name = System.IO.Path.GetFileNameWithoutExtension(file);
+			if (string.IsNullOrEmpty(name) || name.Length < 2)
+			{
+				return('\0');
+			}
+			char last = name[name.Length - 1];
+			return((char.IsLetter(last) && char.IsDigit(name[name.Length - 2])) ? char.ToUpperInvariant(last) : '\0');
+		}
+
+		/// <summary>
+		/// Reads which biome and folder a village design is in, from its path under Blueprints\Villages
+		/// </summary>
+		/// <param name="relative">Its path under Blueprints\Villages, like Meadows/Houses/Meadows_House_1A.blueprint</param>
+		/// <param name="biome">Set to its biome's folder, like Meadows</param>
+		/// <param name="kind">Set to its folder in the biome, like Houses or Workbench</param>
+		/// <returns>False when it isn't in a folder of a biome's folder</returns>
+		internal static bool ReadFolders(string relative, out string biome, out string kind)
+		{
+			string[] parts = relative.Replace('\\', '/').Split('/');
+			if (parts.Length != 3 || parts[0].Length == 0 || parts[1].Length == 0)
+			{
+				biome = null;
+				kind = null;
+				return(false);
+			}
+			biome = parts[0];
+			kind = parts[1];
+			return(true);
+		}
+
+		/// <summary>
+		/// Checks whether a biome's folder is named for a biome - its name in the game, like BlackForest, in any case,
+		/// with or without an s on the end, so Mountains and Ashlands do too
+		/// </summary>
+		/// <param name="folder">The folder's name</param>
+		/// <param name="biome">The biome's name in the game</param>
+		/// <returns>True when it is</returns>
+		internal static bool FolderIsBiome(string folder, string biome)
+		{
+			return(string.Equals(folder, biome, System.StringComparison.OrdinalIgnoreCase) || string.Equals(folder, biome + "s", System.StringComparison.OrdinalIgnoreCase) || string.Equals(folder + "s", biome, System.StringComparison.OrdinalIgnoreCase));
+		}
+
+		/// <summary>
+		/// Checks whether a piece is a floor, by its prefab's name
+		/// </summary>
+		/// <param name="prefab">The prefab's name</param>
+		/// <returns>True when it is</returns>
+		internal static bool IsFloor(string prefab)
+		{
+			return(prefab.IndexOf(FloorName, System.StringComparison.OrdinalIgnoreCase) >= 0);
+		}
+
+		/// <summary>
+		/// Gets half the width of a floor piece, by its prefab's name - 1x1 floors are a meter across, and the rest two
+		/// </summary>
+		/// <param name="prefab">The prefab's name</param>
+		/// <returns>Half its width, in meters</returns>
+		internal static float FloorHalf(string prefab)
+		{
+			return((prefab.IndexOf("1x1", System.StringComparison.OrdinalIgnoreCase) >= 0) ? 0.5f : 1f);
+		}
+
+		/// <summary>
+		/// Picks the designs a village's farmhouses are built from - one from each station folder first, while there are
+		/// houses for them, then houses for the rest, each of a tier the village's size allows. One building, a station
+		/// building or a house, is of the tier the village has to have at least one of when there's a design of it. A
+		/// station folder with no design of an allowed tier uses any of its designs, and the houses don't repeat until
+		/// every house of an allowed tier has been used
+		/// </summary>
+		/// <param name="houses">How many farmhouses the village has</param>
+		/// <param name="stationFolders">The designs of each station folder</param>
+		/// <param name="houseDesigns">The house designs</param>
+		/// <param name="random">Picks a number from 0 up to but not including the one given</param>
+		/// <returns>A design for each farmhouse, station buildings first, or null for one built as the game's own
+		/// farmhouse, when there's no house of an allowed tier</returns>
+		internal static List<VillageBlueprints.Design> Pick(int houses, List<List<VillageBlueprints.Design>> stationFolders, List<VillageBlueprints.Design> houseDesigns, System.Func<int, int> random)
+		{
+			VillageBlueprints.Design[] picked = new VillageBlueprints.Design[Mathf.Max(0, houses)];
+			int stations = Mathf.Min(stationFolders.Count, picked.Length);
+			string allowed = AllowedTiers(houses);
+			char required = RequiredTier(houses);
+			if (required != '\0')
+			{
+				List<KeyValuePair<int, VillageBlueprints.Design>> candidates = new List<KeyValuePair<int, VillageBlueprints.Design>>();
+				for (int i = 0; i < stations; i++)
+				{
+					foreach (VillageBlueprints.Design design in stationFolders[i])
+					{
+						if (design.Tier == required)
+						{
+							candidates.Add(new KeyValuePair<int, VillageBlueprints.Design>(i, design));
+						}
+					}
+				}
+				if (picked.Length > stations)
+				{
+					foreach (VillageBlueprints.Design design in houseDesigns)
+					{
+						if (design.Tier == required)
+						{
+							candidates.Add(new KeyValuePair<int, VillageBlueprints.Design>(stations, design));
+						}
+					}
+				}
+				if (candidates.Count > 0)
+				{
+					KeyValuePair<int, VillageBlueprints.Design> chosen = candidates[random(candidates.Count)];
+					picked[chosen.Key] = chosen.Value;
+				}
+			}
+			for (int i = 0; i < stations; i++)
+			{
+				if (picked[i] != null)
+				{
+					continue;
+				}
+				List<VillageBlueprints.Design> pool = stationFolders[i].FindAll((VillageBlueprints.Design design) => allowed.IndexOf(design.Tier) >= 0);
+				if (pool.Count == 0)
+				{
+					pool = stationFolders[i];
+				}
+				if (pool.Count > 0)
+				{
+					picked[i] = pool[random(pool.Count)];
+				}
+			}
+			List<VillageBlueprints.Design> allowedHouses = houseDesigns.FindAll((VillageBlueprints.Design design) => allowed.IndexOf(design.Tier) >= 0);
+			HashSet<VillageBlueprints.Design> used = new HashSet<VillageBlueprints.Design>();
+			for (int i = stations; i < picked.Length; i++)
+			{
+				if (picked[i] != null)
+				{
+					used.Add(picked[i]);
+					continue;
+				}
+				if (allowedHouses.Count == 0)
+				{
+					continue;
+				}
+				List<VillageBlueprints.Design> unused = allowedHouses.FindAll((VillageBlueprints.Design design) => !used.Contains(design));
+				if (unused.Count == 0)
+				{
+					used.Clear();
+					unused = allowedHouses;
+				}
+				picked[i] = unused[random(unused.Count)];
+				used.Add(picked[i]);
+			}
+			return(new List<VillageBlueprints.Design>(picked));
+		}
+
+		/// <summary>
+		/// Picks which station upgrades left out of a design the village's vikings build later - as many as the station
+		/// is short of its level in the village's biome, counting each upgrade it was built with once, taking the
+		/// station's own upgrades in their order first and then any other left out, each prefab once
+		/// </summary>
+		/// <param name="kept">The prefabs of the upgrades the station was built with</param>
+		/// <param name="leftOut">The prefabs of the upgrades left out, in the design's order</param>
+		/// <param name="order">The station's upgrades in the order they add its levels (see StationUpgrades)</param>
+		/// <param name="level">The level the station is upgraded to in the village's biome</param>
+		/// <returns>The indexes in leftOut of the upgrades to build</returns>
+		internal static List<int> UpgradesToBuild(ICollection<string> kept, List<string> leftOut, string[] order, int level)
+		{
+			List<int> chosen = new List<int>();
+			HashSet<string> counted = new HashSet<string>(kept);
+			int shortBy = level - 1 - counted.Count;
+			List<int> candidates = new List<int>();
+			foreach (string extension in order)
+			{
+				int index = leftOut.IndexOf(extension);
+				if (index >= 0)
+				{
+					candidates.Add(index);
+				}
+			}
+			for (int i = 0; i < leftOut.Count; i++)
+			{
+				if (!candidates.Contains(i))
+				{
+					candidates.Add(i);
+				}
+			}
+			foreach (int index in candidates)
+			{
+				if (chosen.Count >= shortBy)
+				{
+					break;
+				}
+				if (counted.Add(leftOut[index]))
+				{
+					chosen.Add(index);
+				}
+			}
+			return(chosen);
+		}
+
+		/// <summary>
+		/// Checks whether a fire in a design stands on one of its floors - over the floor, seen from above, and close to
+		/// its height
+		/// </summary>
+		/// <param name="fire">Where the fire stands</param>
+		/// <param name="floors">Each floor's position, rotation and prefab name</param>
+		/// <returns>True when it does</returns>
+		internal static bool OnFloor(Vector3 fire, List<VillageBlueprints.Part> floors)
+		{
+			foreach (VillageBlueprints.Part floor in floors)
+			{
+				float above = fire.y - floor.Position.y;
+				if (above < -FireBelowFloor || above > FireAboveFloor)
+				{
+					continue;
+				}
+				Vector3 offset = fire - floor.Position;
+				Vector3 right = floor.Rotation * Vector3.right;
+				Vector3 forward = floor.Rotation * Vector3.forward;
+				float half = FloorHalf(floor.Prefab) + FloorEdge;
+				if (Mathf.Abs(offset.x * right.x + offset.z * right.z) <= half && Mathf.Abs(offset.x * forward.x + offset.z * forward.z) <= half)
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Picks the floors that stand on the ground - those within GroundFloorReach of the lowest
+		/// </summary>
+		/// <param name="bottoms">The height of each floor's underside</param>
+		/// <returns>The indexes of the floors on the ground</returns>
+		internal static List<int> GroundFloors(List<float> bottoms)
+		{
+			List<int> ground = new List<int>();
+			if (bottoms.Count == 0)
+			{
+				return(ground);
+			}
+			float lowest = float.MaxValue;
+			foreach (float bottom in bottoms)
+			{
+				lowest = Mathf.Min(lowest, bottom);
+			}
+			for (int i = 0; i < bottoms.Count; i++)
+			{
+				if (bottoms[i] - lowest <= GroundFloorReach)
+				{
+					ground.Add(i);
+				}
+			}
+			return(ground);
+		}
+	}
+}

@@ -75,9 +75,10 @@
 	</ItemGroup>
 
 	<!-- The blueprints the mod builds with, carried in the DLL and named by their path under Blueprints, like
-	Blueprints/Cities/Gate.blueprint (see VillageBlueprints) -->
+	Blueprints/Cities/Plains/Gate.blueprint (see VillageBlueprints) - leaving out the templates designs are started from, in a
+	Template or Templates folder anywhere under it -->
 	<ItemGroup>
-		<EmbeddedResource Include="Blueprints\**\*.blueprint" LogicalName="Blueprints/%(RecursiveDir)%(Filename)%(Extension)" />
+		<EmbeddedResource Include="Blueprints\**\*.blueprint" Exclude="Blueprints\**\Template\**;Blueprints\**\Templates\**" LogicalName="Blueprints/%(RecursiveDir)%(Filename)%(Extension)" />
 	</ItemGroup>
 
 </Project>

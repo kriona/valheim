@@ -75,15 +75,11 @@ namespace VikingVillages
 		private static readonly Dictionary<DungeonDB.RoomData, bool> pens = new Dictionary<DungeonDB.RoomData, bool>();
 
 		/// <summary>
-		/// The share of a farm's farmhouses built from a house blueprint instead, while there are any
+		/// The most the ground can rise and fall under a house built from a blueprint, in meters - its lowest floor stands
+		/// at the ground's average height, and the ground under its floors is raised or dug to it as the village is set
+		/// up (see VillagePaths.LevelBlueprintFloors)
 		/// </summary>
-		private const float BlueprintShare = 0.5f;
-
-		/// <summary>
-		/// The most the ground can rise and fall under a house built from a blueprint, in meters - it stands on the
-		/// highest of it, so its low side stands that far off the ground at most
-		/// </summary>
-		private const float MaxUnevenness = 1f;
+		private const float MaxUnevenness = 2f;
 
 		/// <summary>
 		/// The ground a room or house takes up, seen from above - where its middle is, which way it faces, and half its
@@ -165,7 +161,9 @@ namespace VikingVillages
 			Vector3 middle = generator.transform.position;
 			blueprintHouses.Clear();
 			FarmPlots.StartFarm();
-			List<VillageBlueprints.Design> designs = VillageBlueprints.Usable();
+			List<VillageBlueprints.Design> plan = PlanBlueprints(generator, rooms);
+			int biomeIndex = VillageCooking.BiomeAt(middle);
+			int farmhouseIndex = 0;
 			int blueprintsBuilt = 0;
 			for (int kind = FarmhouseKind; kind <= PenKind; kind++)
 			{
@@ -189,12 +187,13 @@ namespace VikingVillages
 						continue;
 					}
 					picked[kind]++;
-					// A farmhouse can be built from one of the house designs instead, falling back on the farmhouse when
-					// the design finds no room
-					if (kind == FarmhouseKind && designs.Count > 0 && Random.value < BlueprintShare)
+					// In a village built from blueprints, each farmhouse is built from its design instead, falling back on
+					// the game's farmhouse when the design finds no room
+					if (kind == FarmhouseKind && plan != null)
 					{
-						VillageBlueprints.Design design = designs[Random.Range(0, designs.Count)];
-						if (BuildBlueprint(generator, design, middle, far, mode))
+						VillageBlueprints.Design design = ((farmhouseIndex < plan.Count) ? plan[farmhouseIndex] : null);
+						farmhouseIndex++;
+						if (design != null && BuildBlueprint(generator, design, middle, far, mode, biomeIndex))
 						{
 							blueprintsBuilt++;
 							continue;
@@ -229,8 +228,46 @@ namespace VikingVillages
 			{
 				summary += " " + placed[kind] + "/" + picked[kind] + " " + kindNames[kind] + ((placed[kind] > 0) ? " (nearest " + nearest[kind].ToString("F0") + "m)" : "");
 			}
-			summary += ", and " + blueprintsBuilt + " farmhouses built from the " + designs.Count + " house blueprints, kept clear of " + VillageOaks.FarmOakCount + " oaks and " + FarmNearbyLocations.FarmSpotCount + " locations";
+			summary += ", and " + blueprintsBuilt + " farmhouses built from " + ((plan != null) ? plan.Count : 0) + " planned blueprints, kept clear of " + VillageOaks.FarmOakCount + " oaks and " + FarmNearbyLocations.FarmSpotCount + " locations";
 			Plugin.Log.LogInfo(summary);
+		}
+
+		/// <summary>
+		/// Picks the designs a farm's farmhouses are built from, when its village's biome has blueprints (see
+		/// BlueprintPlan.Pick), noting in its generator that the village is built from them and the crafting stations
+		/// its station buildings bring
+		/// </summary>
+		/// <param name="generator">The farm's generator</param>
+		/// <param name="rooms">The farm's rooms, as picked</param>
+		/// <returns>A design for each farmhouse in the order they're placed, null for one built as the game's own, or
+		/// null when the biome has no blueprints, so every farmhouse is the game's own</returns>
+		private static List<VillageBlueprints.Design> PlanBlueprints(DungeonGenerator generator, List<DungeonDB.RoomData> rooms)
+		{
+			Heightmap.Biome biome = VillageCooking.GameBiomeAt(generator.transform.position);
+			if (!VillageBlueprints.ForBiome(biome, out List<List<VillageBlueprints.Design>> stationFolders, out List<VillageBlueprints.Design> houses))
+			{
+				return(null);
+			}
+			int farmhouses = rooms.FindAll((DungeonDB.RoomData room) => Kind(room) == FarmhouseKind).Count;
+			List<VillageBlueprints.Design> plan = BlueprintPlan.Pick(farmhouses, stationFolders, houses, (int count) => Random.Range(0, count));
+			List<string> stations = new List<string>();
+			foreach (VillageBlueprints.Design design in plan)
+			{
+				if (design == null || string.Equals(design.Kind, BlueprintPlan.HousesFolder, System.StringComparison.OrdinalIgnoreCase))
+				{
+					continue;
+				}
+				foreach (string station in design.Stations)
+				{
+					if (!stations.Contains(station))
+					{
+						stations.Add(station);
+					}
+				}
+			}
+			VillageBlueprints.RecordStations(generator, stations);
+			Plugin.Log.LogInfo("Planned the " + farmhouses + " farmhouses of the " + biome + " village at " + generator.transform.position.ToString("F0") + " from blueprints: " + string.Join(", ", plan.ConvertAll((VillageBlueprints.Design design) => (design != null) ? design.Name : "the game's farmhouse")));
+			return(plan);
 		}
 
 		/// <summary>
@@ -408,8 +445,9 @@ namespace VikingVillages
 		/// <param name="middle">The farm's middle</param>
 		/// <param name="far">How far from the middle a farmhouse can stand, in meters</param>
 		/// <param name="mode">How the farm is being placed</param>
+		/// <param name="biome">The village's biome's index into VikingGear.Biomes</param>
 		/// <returns>True when it found room and was built</returns>
-		private static bool BuildBlueprint(DungeonGenerator generator, VillageBlueprints.Design design, Vector3 middle, float far, ZoneSystem.SpawnMode mode)
+		private static bool BuildBlueprint(DungeonGenerator generator, VillageBlueprints.Design design, Vector3 middle, float far, ZoneSystem.SpawnMode mode, int biome)
 		{
 			float near = PlazaRadius + Mathf.Min(design.Half.x, design.Half.y);
 			for (int tries = 0; tries < TriesPerRoom; tries++)
@@ -433,7 +471,7 @@ namespace VikingVillages
 				}
 				point.y = ground;
 				footprint.Center = point;
-				VillageBlueprints.Build(design, point, rotation, mode);
+				VillageBlueprints.RecordLeftOut(generator, VillageBlueprints.Build(design, point, rotation, mode, biome));
 				VillageBlueprints.RecordHouse(generator, point);
 				FarmSpawns.AddFarmhouse(point, design.Half, rotation.eulerAngles.y);
 				blueprintHouses.Add(footprint);
@@ -444,8 +482,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the height a house stands at over its footprint - the highest ground under its middle and corners, so
-		/// none of it is buried - when the ground is even enough for it
+		/// Finds the height a house's lowest floor stands at over its footprint - the average of the ground under its
+		/// middle and corners - when the ground is even enough for it
 		/// </summary>
 		/// <param name="footprint">The house's footprint</param>
 		/// <param name="ground">The height</param>
@@ -454,6 +492,8 @@ namespace VikingVillages
 		{
 			float low = float.MaxValue;
 			float high = float.MinValue;
+			float sum = 0f;
+			int count = 0;
 			for (int x = -1; x <= 1; x++)
 			{
 				for (int z = -1; z <= 1; z++)
@@ -462,9 +502,11 @@ namespace VikingVillages
 					float height = GroundHeight(point);
 					low = Mathf.Min(low, height);
 					high = Mathf.Max(high, height);
+					sum += height;
+					count++;
 				}
 			}
-			ground = high;
+			ground = sum / count;
 			return(high - low <= MaxUnevenness);
 		}
 

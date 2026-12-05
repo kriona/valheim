@@ -218,7 +218,8 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks that every blueprint in the mod's Blueprints\Villages and Blueprints\Cities folders is embedded in the
-		/// DLL and reads from it without problems
+		/// DLL but for those in a Template or Templates folder, and reads from it without problems - a village design in
+		/// a biome's folder with a tier
 		/// </summary>
 		/// <param name="folder">The folder under Blueprints</param>
 		[Theory]
@@ -232,19 +233,68 @@ namespace VikingVillages.Tests
 			{
 				foreach (string file in Directory.GetFiles(path, "*.blueprint", SearchOption.AllDirectories))
 				{
-					files.Add(file.Substring(path.Length + 1).Replace('\\', '/'));
+					string relative = file.Substring(path.Length + 1).Replace('\\', '/');
+					if (!new List<string>(relative.Split('/')).Exists((string part) => part.Equals("Template", StringComparison.OrdinalIgnoreCase) || part.Equals("Templates", StringComparison.OrdinalIgnoreCase)))
+					{
+						files.Add(relative);
+					}
 				}
 			}
 			files.Sort(StringComparer.OrdinalIgnoreCase);
 			List<string> names = VillageBlueprints.ResourceNames(folder);
 			List<string> embedded = names.ConvertAll((string name) => name.Replace('\\', '/').Substring(("Blueprints/" + folder + "/").Length));
+			embedded.Sort(StringComparer.OrdinalIgnoreCase);
 			Assert.Equal(files, embedded);
 			foreach (string name in names)
 			{
-				VillageBlueprints.Design design = VillageBlueprints.Parse(name, VillageBlueprints.ReadResource(name));
+				string resource = name.Replace('\\', '/');
+				VillageBlueprints.Design design = VillageBlueprints.Parse(resource, VillageBlueprints.ReadResource(name));
+				if (folder == VillageBlueprints.VillagesFolder)
+				{
+					VillageBlueprints.PlaceInFolders(design, resource.Substring(("Blueprints/" + folder + "/").Length));
+				}
 				Assert.True(design.Problems.Count == 0, name + ": " + string.Join(", ", design.Problems));
 				Assert.NotEmpty(design.Parts);
 			}
+		}
+
+		/// <summary>
+		/// Checks that a design stands with its lowest floor on the ground, rather than its lowest piece, when it has
+		/// floors
+		/// </summary>
+		[Fact]
+		public void StandsOnItsLowestFloor()
+		{
+			VillageBlueprints.Design design = VillageBlueprints.Parse("hut.blueprint", new[]
+			{
+				"#Pieces",
+				Piece("wood_pole2", 0f, 1f, 0f),
+				Piece("wood_floor", 0f, 2f, 0f),
+				Piece("wood_floor", 2f, 3f, 0f),
+				Piece("wood_roof", 2f, 5f, 0f)
+			});
+			Assert.Equal(-1f, design.Parts[0].Position.y, 4);
+			Assert.Equal(0f, design.Parts[1].Position.y, 4);
+			Assert.Equal(1f, design.Parts[2].Position.y, 4);
+		}
+
+		/// <summary>
+		/// Checks that a village design's biome, folder and tier are read from its path, and that one outside a biome's
+		/// folder or without a tier is noted as a problem
+		/// </summary>
+		[Fact]
+		public void PlacesAVillageDesignInItsFolders()
+		{
+			VillageBlueprints.Design house = new VillageBlueprints.Design { File = "Meadows_House_1B.blueprint" };
+			VillageBlueprints.PlaceInFolders(house, "Meadows/Houses/Meadows_House_1B.blueprint");
+			Assert.Equal("Meadows", house.Biome);
+			Assert.Equal("Houses", house.Kind);
+			Assert.Equal('B', house.Tier);
+			Assert.Empty(house.Problems);
+			VillageBlueprints.Design loose = new VillageBlueprints.Design { File = "Shed.blueprint" };
+			VillageBlueprints.PlaceInFolders(loose, "Meadows/Shed.blueprint");
+			Assert.Null(loose.Biome);
+			Assert.Equal(2, loose.Problems.Count);
 		}
 
 		/// <summary>

@@ -1,0 +1,239 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace VikingVillages.Tests
+{
+	/// <summary>
+	/// Tests the rules a village built from blueprints follows - tiers, which designs its farmhouses are built from,
+	/// which left-out station upgrades its vikings build, and which fires and floors stand on the ground
+	/// </summary>
+	public class BlueprintPlanTests
+	{
+		/// <summary>
+		/// Makes a design with a name and tier
+		/// </summary>
+		/// <param name="name">Its name</param>
+		/// <param name="tier">Its tier</param>
+		/// <returns>The design</returns>
+		private static VillageBlueprints.Design Design(string name, char tier)
+		{
+			return(new VillageBlueprints.Design { Name = name, Tier = tier });
+		}
+
+		/// <summary>
+		/// Makes a random pick that's the same each run
+		/// </summary>
+		/// <param name="seed">The seed</param>
+		/// <returns>The pick, from 0 up to but not including the number given</returns>
+		private static System.Func<int, int> Seeded(int seed)
+		{
+			System.Random random = new System.Random(seed);
+			return((int count) => random.Next(count));
+		}
+
+		/// <summary>
+		/// Checks the tiers a village of each size uses and the one it has to have at least one of
+		/// </summary>
+		/// <param name="houses">How many houses it has</param>
+		/// <param name="allowed">The tiers it uses</param>
+		/// <param name="required">The tier it has to have, or a space for none</param>
+		[Theory]
+		[InlineData(1, "A", ' ')]
+		[InlineData(3, "A", ' ')]
+		[InlineData(4, "AB", 'B')]
+		[InlineData(5, "ABC", 'C')]
+		[InlineData(8, "ABC", 'C')]
+		public void TiersBySize(int houses, string allowed, char required)
+		{
+			Assert.Equal(allowed, BlueprintPlan.AllowedTiers(houses));
+			Assert.Equal((required == ' ') ? '\0' : required, BlueprintPlan.RequiredTier(houses));
+		}
+
+		/// <summary>
+		/// Checks that a tier is the letter a file name ends with after its number, in upper case
+		/// </summary>
+		/// <param name="file">The file name</param>
+		/// <param name="tier">The tier, or a space for none</param>
+		[Theory]
+		[InlineData("Meadows_House_1A.blueprint", 'A')]
+		[InlineData("Meadows_Workbench_12c", 'C')]
+		[InlineData("Shed.blueprint", ' ')]
+		[InlineData("House_2.blueprint", ' ')]
+		[InlineData("B", ' ')]
+		public void ReadsTheTier(string file, char tier)
+		{
+			Assert.Equal((tier == ' ') ? '\0' : tier, BlueprintPlan.TierOf(file));
+		}
+
+		/// <summary>
+		/// Checks that a design's biome and folder are read from its path, and a path not two folders deep isn't
+		/// </summary>
+		[Fact]
+		public void ReadsTheFolders()
+		{
+			Assert.True(BlueprintPlan.ReadFolders("Meadows/Workbench/Meadows_Workbench_1A.blueprint", out string biome, out string kind));
+			Assert.Equal("Meadows", biome);
+			Assert.Equal("Workbench", kind);
+			Assert.False(BlueprintPlan.ReadFolders("Meadows/Meadows_House_1A.blueprint", out _, out _));
+			Assert.False(BlueprintPlan.ReadFolders("Meadows/Houses/Old/Meadows_House_1A.blueprint", out _, out _));
+		}
+
+		/// <summary>
+		/// Checks that a biome's folder matches its game name in any case, with or without an s on the end
+		/// </summary>
+		[Fact]
+		public void MatchesBiomeFolders()
+		{
+			Assert.True(BlueprintPlan.FolderIsBiome("Meadows", "Meadows"));
+			Assert.True(BlueprintPlan.FolderIsBiome("blackforest", "BlackForest"));
+			Assert.True(BlueprintPlan.FolderIsBiome("Mountains", "Mountain"));
+			Assert.True(BlueprintPlan.FolderIsBiome("Ashland", "AshLands"));
+			Assert.False(BlueprintPlan.FolderIsBiome("Swamp", "Meadows"));
+		}
+
+		/// <summary>
+		/// Checks that a small village builds one station building and houses of tier A only, the station building first
+		/// </summary>
+		[Fact]
+		public void SmallVillageUsesTierA()
+		{
+			List<List<VillageBlueprints.Design>> stations = new List<List<VillageBlueprints.Design>> { new List<VillageBlueprints.Design> { Design("Workbench 1A", 'A'), Design("Workbench 1B", 'B') } };
+			List<VillageBlueprints.Design> houses = new List<VillageBlueprints.Design> { Design("House 1A", 'A'), Design("House 2A", 'A'), Design("House 1B", 'B'), Design("House 1C", 'C') };
+			for (int seed = 0; seed < 50; seed++)
+			{
+				List<VillageBlueprints.Design> plan = BlueprintPlan.Pick(3, stations, houses, Seeded(seed));
+				Assert.Equal(3, plan.Count);
+				Assert.Equal("Workbench 1A", plan[0].Name);
+				Assert.All(plan, (VillageBlueprints.Design design) => Assert.Equal('A', design.Tier));
+				Assert.NotEqual(plan[1], plan[2]);
+			}
+		}
+
+		/// <summary>
+		/// Checks that a village of 4 has at least one tier B building and none of tier C, and one of 5 at least one of
+		/// tier C
+		/// </summary>
+		/// <param name="size">How many houses the village has</param>
+		/// <param name="required">The tier it has to have</param>
+		/// <param name="allowed">The tiers it can use</param>
+		[Theory]
+		[InlineData(4, 'B', "AB")]
+		[InlineData(5, 'C', "ABC")]
+		[InlineData(7, 'C', "ABC")]
+		public void BiggerVillageHasItsTier(int size, char required, string allowed)
+		{
+			List<List<VillageBlueprints.Design>> stations = new List<List<VillageBlueprints.Design>> { new List<VillageBlueprints.Design> { Design("Workbench 1A", 'A'), Design("Workbench 1B", 'B'), Design("Workbench 1C", 'C') } };
+			List<VillageBlueprints.Design> houses = new List<VillageBlueprints.Design> { Design("House 1A", 'A'), Design("House 2A", 'A'), Design("House 1B", 'B'), Design("House 1C", 'C') };
+			for (int seed = 0; seed < 100; seed++)
+			{
+				List<VillageBlueprints.Design> plan = BlueprintPlan.Pick(size, stations, houses, Seeded(seed));
+				Assert.Equal(size, plan.Count);
+				Assert.StartsWith("Workbench", plan[0].Name);
+				Assert.Contains(plan, (VillageBlueprints.Design design) => design.Tier == required);
+				Assert.All(plan, (VillageBlueprints.Design design) => Assert.Contains(design.Tier, allowed));
+			}
+		}
+
+		/// <summary>
+		/// Checks that houses don't repeat until every allowed house has been used, then come round again
+		/// </summary>
+		[Fact]
+		public void HousesRepeatOnlyOnceAllAreUsed()
+		{
+			List<VillageBlueprints.Design> houses = new List<VillageBlueprints.Design> { Design("House 1A", 'A'), Design("House 2A", 'A'), Design("House 3A", 'A') };
+			for (int seed = 0; seed < 50; seed++)
+			{
+				List<VillageBlueprints.Design> plan = BlueprintPlan.Pick(3, new List<List<VillageBlueprints.Design>>(), houses, Seeded(seed));
+				Assert.Equal(3, new HashSet<VillageBlueprints.Design>(plan).Count);
+			}
+			List<VillageBlueprints.Design> two = new List<VillageBlueprints.Design> { Design("House 1A", 'A'), Design("House 2A", 'A') };
+			List<VillageBlueprints.Design> longer = BlueprintPlan.Pick(3, new List<List<VillageBlueprints.Design>>(), two, Seeded(1));
+			Assert.Equal(2, new HashSet<VillageBlueprints.Design>(longer.GetRange(0, 2)).Count);
+			Assert.NotNull(longer[2]);
+		}
+
+		/// <summary>
+		/// Checks that with no house of an allowed tier the rest are the game's own farmhouses, and a station folder with
+		/// none of an allowed tier still gives one of its designs
+		/// </summary>
+		[Fact]
+		public void FallsBackWhenNoTierFits()
+		{
+			List<List<VillageBlueprints.Design>> stations = new List<List<VillageBlueprints.Design>> { new List<VillageBlueprints.Design> { Design("Forge 1C", 'C') } };
+			List<VillageBlueprints.Design> houses = new List<VillageBlueprints.Design> { Design("House 1C", 'C') };
+			List<VillageBlueprints.Design> plan = BlueprintPlan.Pick(2, stations, houses, Seeded(3));
+			Assert.Equal("Forge 1C", plan[0].Name);
+			Assert.Null(plan[1]);
+		}
+
+		/// <summary>
+		/// Checks that a village with fewer houses than station folders builds only as many station buildings as it has
+		/// houses
+		/// </summary>
+		[Fact]
+		public void FewerHousesThanStations()
+		{
+			List<List<VillageBlueprints.Design>> stations = new List<List<VillageBlueprints.Design>> { new List<VillageBlueprints.Design> { Design("Forge 1A", 'A') }, new List<VillageBlueprints.Design> { Design("Workbench 1A", 'A') } };
+			List<VillageBlueprints.Design> plan = BlueprintPlan.Pick(1, stations, new List<VillageBlueprints.Design>(), Seeded(0));
+			Assert.Single(plan);
+			Assert.Equal("Forge 1A", plan[0].Name);
+		}
+
+		/// <summary>
+		/// Checks that a station short of its level gets its own upgrades left out built in their order, each prefab
+		/// once, and none past the level
+		/// </summary>
+		[Fact]
+		public void BuildsLeftOutUpgradesUpToTheLevel()
+		{
+			string[] order = { "piece_workbench_ext1", "piece_workbench_ext2" };
+			List<string> leftOut = new List<string> { "piece_workbench_ext2", "piece_workbench_ext1" };
+			Assert.Equal(new List<int> { 1 }, BlueprintPlan.UpgradesToBuild(new HashSet<string>(), leftOut, order, 2));
+			Assert.Equal(new List<int> { 1, 0 }, BlueprintPlan.UpgradesToBuild(new HashSet<string>(), leftOut, order, 3));
+			Assert.Empty(BlueprintPlan.UpgradesToBuild(new HashSet<string> { "piece_workbench_ext2" }, new List<string> { "piece_workbench_ext1" }, order, 2));
+			Assert.Equal(new List<int> { 0 }, BlueprintPlan.UpgradesToBuild(new HashSet<string> { "piece_workbench_ext1" }, new List<string> { "piece_workbench_ext1", "piece_workbench_ext2" }, order, 3).ConvertAll((int index) => index - 1));
+		}
+
+		/// <summary>
+		/// Checks that a second copy of an upgrade left out isn't built, since the game counts each upgrade once
+		/// </summary>
+		[Fact]
+		public void CountsEachUpgradeOnce()
+		{
+			string[] order = { "forge_ext1", "forge_ext2", "forge_ext3" };
+			List<string> leftOut = new List<string> { "forge_ext1", "forge_ext1", "forge_ext2" };
+			Assert.Equal(new List<int> { 0, 2 }, BlueprintPlan.UpgradesToBuild(new HashSet<string>(), leftOut, order, 4));
+		}
+
+		/// <summary>
+		/// Checks that a fire over a floor and near its height is on it, and one beside it, below it or well above it
+		/// isn't, with the floor turned
+		/// </summary>
+		[Fact]
+		public void TellsAFireOnAFloor()
+		{
+			List<VillageBlueprints.Part> floors = new List<VillageBlueprints.Part>
+			{
+				new VillageBlueprints.Part { Prefab = "wood_floor", Position = new Vector3(0f, 0f, 0f), Rotation = new Quaternion(0f, 0.3826834f, 0f, 0.9238795f) },
+				new VillageBlueprints.Part { Prefab = "wood_floor_1x1", Position = new Vector3(10f, 0f, 0f), Rotation = Quaternion.identity }
+			};
+			Assert.True(BlueprintPlan.OnFloor(new Vector3(0.5f, 0.1f, 0.5f), floors));
+			Assert.True(BlueprintPlan.OnFloor(new Vector3(1.3f, 0f, 0f), floors));
+			Assert.False(BlueprintPlan.OnFloor(new Vector3(1.0f, 0f, 1.0f), floors));
+			Assert.False(BlueprintPlan.OnFloor(new Vector3(0f, 2f, 0f), floors));
+			Assert.False(BlueprintPlan.OnFloor(new Vector3(0f, -1f, 0f), floors));
+			Assert.True(BlueprintPlan.OnFloor(new Vector3(10.5f, 0f, 0f), floors));
+			Assert.False(BlueprintPlan.OnFloor(new Vector3(10.7f, 0f, 0f), floors));
+		}
+
+		/// <summary>
+		/// Checks that the floors within half a meter of the lowest count as on the ground, and higher ones don't
+		/// </summary>
+		[Fact]
+		public void PicksTheGroundFloors()
+		{
+			Assert.Equal(new List<int> { 0, 1, 3 }, BlueprintPlan.GroundFloors(new List<float> { 10f, 10.4f, 12f, 10f }));
+			Assert.Empty(BlueprintPlan.GroundFloors(new List<float>()));
+		}
+	}
+}

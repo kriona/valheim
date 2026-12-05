@@ -766,6 +766,8 @@ namespace VikingVillages
 				torches.AddRange(VillageLighting.Find(grid, legs, (hasFire ? standingFire : fireSpot), coreMiddle, coreRadius, torches));
 			}
 			Reshape(grid, min, max, blockers);
+			// The blueprint buildings' ground floors are set on the ground the reshaping leaves around them
+			LevelBlueprintFloors(zdo, houses, blockers);
 			// Before the paths, so their paint goes on over the cleared ground
 			int snow = ClearSnow(zdo, farm, houses, min, max);
 			foreach (List<Vector3> leg in legs)

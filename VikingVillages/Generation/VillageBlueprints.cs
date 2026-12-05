@@ -27,6 +27,25 @@ namespace VikingVillages
 		public static readonly int HousesKey = "kriona.VikingVillages.villageBlueprintHouses".GetStableHashCode();
 
 		/// <summary>
+		/// The farm generator's ZDO key for the crafting stations a village built from blueprints has, by prefab and split
+		/// by commas - those of its station buildings, which furnishing puts up only when a building found no room - set
+		/// only on a village built from blueprints
+		/// </summary>
+		public static readonly int StationsKey = "kriona.VikingVillages.villageBlueprintStations".GetStableHashCode();
+
+		/// <summary>
+		/// The farm generator's ZDO key for the station upgrades left out of its blueprint buildings that its vikings
+		/// build later, noted among the village's pieces as missing once they're noted (see VillageRecords)
+		/// </summary>
+		public static readonly int LeftOutKey = "kriona.VikingVillages.villageBlueprintLeftOut".GetStableHashCode();
+
+		/// <summary>
+		/// How far a fire not on a floor is sunk into the ground, so it touches the ground it needs for support without
+		/// being buried, in meters
+		/// </summary>
+		private const float FireSink = 0.1f;
+
+		/// <summary>
 		/// The folders under Blueprints the designs come from - the houses village farms are built with, and the city's
 		/// buildings
 		/// </summary>
@@ -65,16 +84,44 @@ namespace VikingVillages
 			public Vector3 Position;
 			public Quaternion Rotation;
 			public GameObject Resolved;
+
+			/// <summary>
+			/// For a fire, whether it stands on one of the design's floors, rather than on the ground
+			/// </summary>
+			public bool IsFire;
+			public bool OnFloor;
+
+			/// <summary>
+			/// For a station upgrade, the prefab of the station it upgrades, or null
+			/// </summary>
+			public string UpgradeOf;
 		}
 
 		/// <summary>
-		/// A house design read from a blueprint
+		/// A design read from a blueprint
 		/// </summary>
 		public class Design
 		{
 			public string Name;
 			public string File;
 			public List<Part> Parts = new List<Part>();
+
+			/// <summary>
+			/// For a village design, its biome's folder, like Meadows, and its folder in that, like Houses or Workbench,
+			/// or null when it's in neither
+			/// </summary>
+			public string Biome;
+			public string Kind;
+
+			/// <summary>
+			/// Its tier, the letter its file name ends with (see BlueprintPlan), or '\0'
+			/// </summary>
+			public char Tier;
+
+			/// <summary>
+			/// The prefabs of the crafting stations in it
+			/// </summary>
+			public List<string> Stations = new List<string>();
 
 			/// <summary>
 			/// Half the size of its footprint across and deep, in meters, before it's turned
@@ -95,7 +142,8 @@ namespace VikingVillages
 			public List<string> Problems = new List<string>();
 
 			/// <summary>
-			/// Whether it's built - a village house has pieces and a door, and a city building has pieces
+			/// Whether it's built - a village design has pieces, a door, a tier and is in a biome's folder, and a city
+			/// building has pieces
 			/// </summary>
 			public bool Usable;
 
@@ -137,24 +185,42 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists the designs village farms are built with
+		/// Lists the usable designs a village of a biome is built with - its station buildings, a list for each station
+		/// folder in name order, and its houses
 		/// </summary>
-		/// <returns>The usable designs, or none before the game has its prefabs</returns>
-		public static List<Design> Usable()
+		/// <param name="biome">The village's biome</param>
+		/// <param name="stationFolders">Set to the designs of each station folder</param>
+		/// <param name="houses">Set to the house designs</param>
+		/// <returns>False when the biome has no usable designs, or the game has no prefabs yet</returns>
+		public static bool ForBiome(Heightmap.Biome biome, out List<List<Design>> stationFolders, out List<Design> houses)
 		{
-			List<Design> usable = new List<Design>();
+			stationFolders = new List<List<Design>>();
+			houses = new List<Design>();
 			if (ZNetScene.instance == null)
 			{
-				return(usable);
+				return(false);
 			}
+			SortedDictionary<string, List<Design>> byKind = new SortedDictionary<string, List<Design>>(System.StringComparer.OrdinalIgnoreCase);
 			foreach (Design design in All(VillagesFolder))
 			{
-				if (design.Usable)
+				if (!design.Usable || !BlueprintPlan.FolderIsBiome(design.Biome, biome.ToString()))
 				{
-					usable.Add(design);
+					continue;
 				}
+				if (string.Equals(design.Kind, BlueprintPlan.HousesFolder, System.StringComparison.OrdinalIgnoreCase))
+				{
+					houses.Add(design);
+					continue;
+				}
+				if (!byKind.TryGetValue(design.Kind, out List<Design> kind))
+				{
+					kind = new List<Design>();
+					byKind[design.Kind] = kind;
+				}
+				kind.Add(design);
 			}
-			return(usable);
+			stationFolders.AddRange(byKind.Values);
+			return(houses.Count > 0 || stationFolders.Count > 0);
 		}
 
 		/// <summary>
@@ -193,7 +259,8 @@ namespace VikingVillages
 			foreach (Design design in list)
 			{
 				string size = (design.Half.x * 2f).ToString("F0") + "x" + (design.Half.y * 2f).ToString("F0") + "m";
-				context.AddString((design.Usable ? "  " : "  (not used) ") + design.Name + " - " + design.File + ": " + design.Parts.Count + " pieces, " + size + ", " + design.Doors + " doors, " + design.Beds + " beds, " + design.Chests + " chests");
+				string where = ((design.Biome != null) ? design.Biome + "/" + design.Kind + ", tier " + ((design.Tier != '\0') ? design.Tier.ToString() : "none") + ", " : "");
+				context.AddString((design.Usable ? "  " : "  (not used) ") + design.Name + " - " + design.File + ": " + where + design.Parts.Count + " pieces, " + size + ", " + design.Doors + " doors, " + design.Beds + " beds, " + design.Chests + " chests");
 				foreach (string problem in design.Problems)
 				{
 					context.AddString("      " + problem);
@@ -213,7 +280,13 @@ namespace VikingVillages
 			{
 				try
 				{
-					loaded.Add(Parse(name.Replace('\\', '/'), ReadResource(name)));
+					string path = name.Replace('\\', '/');
+					Design design = Parse(path, ReadResource(name));
+					if (folder == VillagesFolder)
+					{
+						PlaceInFolders(design, path.Substring((ResourcePrefix + folder + "/").Length));
+					}
+					loaded.Add(design);
 				}
 				catch (System.Exception e)
 				{
@@ -225,10 +298,34 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Notes which biome's folder and which folder in it a village design is in, and its tier, noting it as a problem
+		/// when it's in no biome's folder or has no tier, which leaves it unused
+		/// </summary>
+		/// <param name="design">The design</param>
+		/// <param name="relative">Its path under Blueprints/Villages, like Meadows/Houses/Meadows_House_1A.blueprint</param>
+		internal static void PlaceInFolders(Design design, string relative)
+		{
+			if (BlueprintPlan.ReadFolders(relative, out string biome, out string kind))
+			{
+				design.Biome = biome;
+				design.Kind = kind;
+			}
+			else
+			{
+				design.Problems.Add("not in a biome's Houses or station folder, like Meadows/Houses - not used");
+			}
+			design.Tier = BlueprintPlan.TierOf(design.File);
+			if (design.Tier == '\0')
+			{
+				design.Problems.Add("its file name doesn't end with its number and tier, like House_1A - not used");
+			}
+		}
+
+		/// <summary>
 		/// Lists the blueprints embedded in the DLL from a folder under Blueprints
 		/// </summary>
 		/// <param name="folder">VillagesFolder or CitiesFolder</param>
-		/// <returns>Their resource names, like Blueprints/Cities/Gate.blueprint, in name order</returns>
+		/// <returns>Their resource names, like Blueprints/Cities/Plains/Gate.blueprint, in name order</returns>
 		internal static List<string> ResourceNames(string folder)
 		{
 			string prefix = ResourcePrefix + folder + "/";
@@ -330,15 +427,21 @@ namespace VikingVillages
 				design.Problems.Add("no pieces");
 				return(design);
 			}
-			// Laid out around the middle of its footprint, its lowest piece on the ground
+			// Laid out around the middle of its footprint, its lowest floor on the ground, or its lowest piece when it has
+			// no floor
 			Vector3 min = new Vector3(float.MaxValue, float.MaxValue, float.MaxValue);
 			Vector3 max = new Vector3(float.MinValue, float.MinValue, float.MinValue);
+			float lowestFloor = float.MaxValue;
 			foreach (Part part in design.Parts)
 			{
 				min = Vector3.Min(min, part.Position);
 				max = Vector3.Max(max, part.Position);
+				if (BlueprintPlan.IsFloor(part.Prefab))
+				{
+					lowestFloor = Mathf.Min(lowestFloor, part.Position.y);
+				}
 			}
-			Vector3 middle = new Vector3((min.x + max.x) / 2f, min.y, (min.z + max.z) / 2f);
+			Vector3 middle = new Vector3((min.x + max.x) / 2f, ((lowestFloor < float.MaxValue) ? lowestFloor : min.y), (min.z + max.z) / 2f);
 			foreach (Part part in design.Parts)
 			{
 				part.Position -= middle;
@@ -383,17 +486,20 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds the prefab of each of a design's pieces, leaving out those the game doesn't have or that aren't
-		/// building pieces, and works out which way its doors face
+		/// building pieces, works out which way its doors face, and notes its fires, whether each stands on a floor, its
+		/// crafting stations and their upgrades
 		/// </summary>
 		/// <param name="design">The design</param>
-		/// <param name="house">Whether it's a village house, which isn't used without a door and should have a bed</param>
-		private static void Resolve(Design design, bool house)
+		/// <param name="village">Whether it's a village design, which isn't used without a door, a tier and a biome's
+		/// folder, and should have a bed</param>
+		private static void Resolve(Design design, bool village)
 		{
 			design.Checked = true;
 			Dictionary<string, int> unknown = new Dictionary<string, int>();
 			Dictionary<string, int> notPieces = new Dictionary<string, int>();
 			List<Vector3> doors = new List<Vector3>();
 			List<Part> kept = new List<Part>();
+			List<Part> floors = design.Parts.FindAll((Part part) => BlueprintPlan.IsFloor(part.Prefab));
 			foreach (Part part in design.Parts)
 			{
 				GameObject prefab = ZNetScene.instance.GetPrefab(part.Prefab);
@@ -422,6 +528,20 @@ namespace VikingVillages
 				{
 					design.Chests++;
 				}
+				if (prefab.GetComponent<Fireplace>() != null)
+				{
+					part.IsFire = true;
+					part.OnFloor = BlueprintPlan.OnFloor(part.Position, floors);
+				}
+				if (prefab.GetComponent<CraftingStation>() != null && !design.Stations.Contains(part.Prefab))
+				{
+					design.Stations.Add(part.Prefab);
+				}
+				StationExtension extension = prefab.GetComponent<StationExtension>();
+				if (extension != null && extension.m_craftingStation != null)
+				{
+					part.UpgradeOf = extension.m_craftingStation.name;
+				}
 			}
 			design.Parts = kept;
 			foreach (KeyValuePair<string, int> entry in unknown)
@@ -436,7 +556,7 @@ namespace VikingVillages
 			{
 				design.DoorDirection = DoorDirection(doors);
 			}
-			if (!house)
+			if (!village)
 			{
 				design.Usable = (design.Parts.Count > 0);
 				return;
@@ -449,7 +569,11 @@ namespace VikingVillages
 			{
 				design.Problems.Add("no bed - its vikings sleep sitting up");
 			}
-			design.Usable = (design.Parts.Count > 0 && design.Doors > 0);
+			if (design.Kind != null && !string.Equals(design.Kind, BlueprintPlan.HousesFolder, System.StringComparison.OrdinalIgnoreCase) && design.Stations.Count == 0)
+			{
+				design.Problems.Add("no crafting station, though it's in the " + design.Kind + " folder");
+			}
+			design.Usable = (design.Parts.Count > 0 && design.Doors > 0 && design.Biome != null && design.Tier != '\0');
 		}
 
 		/// <summary>
@@ -469,17 +593,52 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Builds a design, as the farm it's in is generated
+		/// Builds a design, as the farm it's in is generated - every piece made new, so at full health, and filled with
+		/// fuel when it burns any (see VillageRecords.MarkBuilt), each fire not on a floor set on the ground where it
+		/// stands, and each station upgrade only one time in three (see BlueprintPlan.UpgradeChance)
 		/// </summary>
 		/// <param name="design">The design</param>
 		/// <param name="position">Where its middle stands, on the ground</param>
 		/// <param name="rotation">Which way it's turned</param>
 		/// <param name="mode">How the farm is being placed - a ghost placement saves its pieces without showing them</param>
-		public static void Build(Design design, Vector3 position, Quaternion rotation, ZoneSystem.SpawnMode mode)
+		/// <param name="biome">The village's biome's index into VikingGear.Biomes, which says how far its stations are
+		/// upgraded</param>
+		/// <returns>The upgrades left out that the village's vikings build later, as the pieces they'd be</returns>
+		public static List<PieceRecord> Build(Design design, Vector3 position, Quaternion rotation, ZoneSystem.SpawnMode mode, int biome)
 		{
+			List<Part> leftOut = new List<Part>();
+			Dictionary<string, HashSet<string>> keptUpgrades = new Dictionary<string, HashSet<string>>();
 			foreach (Part part in design.Parts)
 			{
-				GameObject piece = Object.Instantiate(part.Resolved, position + rotation * part.Position, rotation * part.Rotation);
+				if (part.UpgradeOf == null)
+				{
+					continue;
+				}
+				if (!keptUpgrades.ContainsKey(part.UpgradeOf))
+				{
+					keptUpgrades[part.UpgradeOf] = new HashSet<string>();
+				}
+				if (Random.value < BlueprintPlan.UpgradeChance)
+				{
+					keptUpgrades[part.UpgradeOf].Add(part.Prefab);
+				}
+				else
+				{
+					leftOut.Add(part);
+				}
+			}
+			foreach (Part part in design.Parts)
+			{
+				if (leftOut.Contains(part))
+				{
+					continue;
+				}
+				Vector3 spot = position + rotation * part.Position;
+				if (part.IsFire && !part.OnFloor)
+				{
+					spot.y = FarmLayout.GroundHeight(spot) - FireSink;
+				}
+				GameObject piece = Object.Instantiate(part.Resolved, spot, rotation * part.Rotation);
 				VillageRecords.MarkBuilt(piece);
 				ZNetView view = piece.GetComponent<ZNetView>();
 				if (view != null && view.GetZDO() != null && piece.GetComponent<WearNTear>() != null)
@@ -493,6 +652,138 @@ namespace VikingVillages
 					Object.Destroy(piece);
 				}
 			}
+			return(UpgradesToBuild(leftOut, keptUpgrades, position, rotation, biome));
+		}
+
+		/// <summary>
+		/// Picks which station upgrades left out of a design its village's vikings build later, by station - as many as
+		/// each station is short of its level in the village's biome (see BlueprintPlan.UpgradesToBuild)
+		/// </summary>
+		/// <param name="leftOut">The upgrades left out</param>
+		/// <param name="kept">The prefabs of the upgrades each station was built with, by the station's prefab</param>
+		/// <param name="position">Where the design's middle stands</param>
+		/// <param name="rotation">Which way it's turned</param>
+		/// <param name="biome">The village's biome's index into VikingGear.Biomes</param>
+		/// <returns>The upgrades to build, as the pieces they'd be</returns>
+		private static List<PieceRecord> UpgradesToBuild(List<Part> leftOut, Dictionary<string, HashSet<string>> kept, Vector3 position, Quaternion rotation, int biome)
+		{
+			List<PieceRecord> records = new List<PieceRecord>();
+			foreach (KeyValuePair<string, HashSet<string>> station in kept)
+			{
+				List<Part> stationLeftOut = leftOut.FindAll((Part part) => part.UpgradeOf == station.Key);
+				if (stationLeftOut.Count == 0 || !StationUpgrades.Find(station.Key, out StationUpgrades.Station kind))
+				{
+					continue;
+				}
+				List<string> prefabs = stationLeftOut.ConvertAll((Part part) => part.Prefab);
+				foreach (int index in BlueprintPlan.UpgradesToBuild(station.Value, prefabs, kind.Extensions, StationUpgrades.Level(kind, biome)))
+				{
+					Part part = stationLeftOut[index];
+					int prefab = part.Prefab.GetStableHashCode();
+					records.Add(new PieceRecord { Prefab = prefab, Position = position + rotation * part.Position, Rotation = rotation * part.Rotation, Wood = VillageRecords.WoodCost(prefab) });
+				}
+			}
+			return(records);
+		}
+
+		/// <summary>
+		/// Notes in a farm generator's ZDO the station upgrades left out of its blueprint buildings that its vikings build
+		/// later, adding them to those noted already
+		/// </summary>
+		/// <param name="generator">The farm's generator</param>
+		/// <param name="upgrades">The upgrades, as the pieces they'd be</param>
+		public static void RecordLeftOut(DungeonGenerator generator, List<PieceRecord> upgrades)
+		{
+			ZDO zdo = ((generator.m_nview != null) ? generator.m_nview.GetZDO() : null);
+			if (zdo == null || upgrades.Count == 0)
+			{
+				return;
+			}
+			List<PieceRecord> all = ReadLeftOut(zdo);
+			all.AddRange(upgrades);
+			ZPackage pkg = new ZPackage();
+			pkg.Write(all.Count);
+			foreach (PieceRecord record in all)
+			{
+				pkg.Write(record.Prefab);
+				pkg.Write(record.Position);
+				pkg.Write(record.Rotation);
+			}
+			zdo.Set(LeftOutKey, pkg.GetArray());
+		}
+
+		/// <summary>
+		/// Reads the station upgrades left out of a village's blueprint buildings that its vikings build later (see
+		/// RecordLeftOut)
+		/// </summary>
+		/// <param name="zdo">The farm generator's ZDO</param>
+		/// <returns>The upgrades, as the pieces they'd be</returns>
+		public static List<PieceRecord> ReadLeftOut(ZDO zdo)
+		{
+			List<PieceRecord> records = new List<PieceRecord>();
+			byte[] bytes = ((zdo != null) ? zdo.GetByteArray(LeftOutKey) : null);
+			if (bytes == null)
+			{
+				return(records);
+			}
+			ZPackage pkg = new ZPackage(bytes);
+			int count = pkg.ReadInt();
+			for (int i = 0; i < count; i++)
+			{
+				int prefab = pkg.ReadInt();
+				Vector3 position = pkg.ReadVector3();
+				Quaternion rotation = pkg.ReadQuaternion();
+				records.Add(new PieceRecord { Prefab = prefab, Position = position, Rotation = rotation, Wood = VillageRecords.WoodCost(prefab) });
+			}
+			return(records);
+		}
+
+		/// <summary>
+		/// Notes in a farm generator's ZDO that its village is built from blueprints, and the crafting stations its
+		/// station buildings bring, which are all the stations it gets
+		/// </summary>
+		/// <param name="generator">The farm's generator</param>
+		/// <param name="stations">The stations' prefabs</param>
+		public static void RecordStations(DungeonGenerator generator, List<string> stations)
+		{
+			ZDO zdo = ((generator.m_nview != null) ? generator.m_nview.GetZDO() : null);
+			if (zdo != null)
+			{
+				zdo.Set(StationsKey, string.Join(",", stations));
+			}
+		}
+
+		/// <summary>
+		/// Lists the crafting stations a village built from blueprints gets (see RecordStations)
+		/// </summary>
+		/// <param name="zdo">The farm generator's ZDO</param>
+		/// <returns>The stations' prefabs, or null when the village isn't built from blueprints</returns>
+		public static List<string> PlannedStations(ZDO zdo)
+		{
+			string stations = ((zdo != null) ? zdo.GetString(StationsKey, null) : null);
+			if (stations == null)
+			{
+				return(null);
+			}
+			return(new List<string>(stations.Split(new[] { ',' }, System.StringSplitOptions.RemoveEmptyEntries)));
+		}
+
+		/// <summary>
+		/// Checks whether a spot is in one of a village's houses built from a blueprint
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="position">The spot</param>
+		/// <returns>True when it is</returns>
+		public static bool InBlueprintHouse(Village village, Vector3 position)
+		{
+			foreach (VillagePaths.House house in village.Houses)
+			{
+				if (Village.InHouse(house, position, 0.5f) && IsBlueprintHouse(village.Zdo, house))
+				{
+					return(true);
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>
@@ -520,7 +811,18 @@ namespace VikingVillages
 		/// <returns>True when it was</returns>
 		public static bool IsBlueprintHouse(Village village, VillagePaths.House house)
 		{
-			foreach (Vector3 center in ReadHouses(village.Zdo))
+			return(IsBlueprintHouse(village.Zdo, house));
+		}
+
+		/// <summary>
+		/// Checks whether a farm's house was built from a blueprint
+		/// </summary>
+		/// <param name="zdo">The farm generator's ZDO</param>
+		/// <param name="house">The house</param>
+		/// <returns>True when it was</returns>
+		public static bool IsBlueprintHouse(ZDO zdo, VillagePaths.House house)
+		{
+			foreach (Vector3 center in ReadHouses(zdo))
 			{
 				if (Utils.DistanceXZ(center, house.Center) <= MatchDistance)
 				{

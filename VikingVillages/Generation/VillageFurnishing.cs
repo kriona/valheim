@@ -46,12 +46,19 @@ namespace VikingVillages
 		private static readonly string[] PlainsStationPrefabs = new[] { VillageCooking.PrepTablePrefab, CropUse.OvenPrefab, VillageLife.SpinningWheelPrefab };
 
 		/// <summary>
-		/// Lists the crafting stations a village has, by its biome
+		/// Lists the crafting stations a village has, by its biome - or for a village built from blueprints, those its
+		/// station buildings bring, so it gets only those, put up here only when a building found no room (see
+		/// VillageBlueprints.PlannedStations)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>The stations' prefabs</returns>
 		private static List<string> StationsFor(Village village)
 		{
+			List<string> planned = VillageBlueprints.PlannedStations(village.Zdo);
+			if (planned != null)
+			{
+				return(planned);
+			}
 			List<string> stations = new List<string>(StationPrefabs);
 			if (VillageCooking.VillageBiome(village) >= ResourceBook.Plains)
 			{
@@ -994,7 +1001,8 @@ namespace VikingVillages
 		/// (see StationUpgrades), by the village's biome its vikings are of (see VillageCooking.VillageBiome), so the
 		/// stations repair their gear, putting each upgrade it's missing within the upgrade's reach of it: against a wall of
 		/// the house it stands in, or on the open ground around it out of the way of its front when it stands outside -
-		/// and notes them among the village's pieces so its vikings build them back too
+		/// and notes them among the village's pieces so its vikings build them back too. A station a blueprint building
+		/// was designed with is left as it was built
 		/// </summary>
 		/// <param name="village">The village, whose generator this client owns</param>
 		private static void AddUpgrades(Village village)
@@ -1016,6 +1024,12 @@ namespace VikingVillages
 				}
 				Vector3 position = view.transform.position;
 				Piece piece = view.GetComponent<Piece>();
+				// A station a blueprint building was designed with keeps the upgrades it was built with, and its vikings
+				// build the rest it needs (see VillageBlueprints.Build)
+				if (VillageBlueprints.InBlueprintHouse(village, position) && !instance.Key.GetBool(FurnishedStationKey))
+				{
+					continue;
+				}
 				if ((village.Contains(position) || village.InHouse(position, 0.5f)) && piece != null && piece.GetCreator() == 0L)
 				{
 					stations.Add(station);

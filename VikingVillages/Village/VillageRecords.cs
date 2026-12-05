@@ -162,8 +162,19 @@ namespace VikingVillages
 				record.Wood = wood;
 				records.Add(record);
 			}
+			// The station upgrades its blueprint buildings were built without are noted where they were designed, so its
+			// vikings build them as they would one destroyed
+			int leftOut = 0;
+			foreach (PieceRecord upgrade in VillageBlueprints.ReadLeftOut(village.Zdo))
+			{
+				if (upgrade.Wood >= 0 && InReach(origin, upgrade.Position) && !IsNotedAt(records, upgrade.Prefab, upgrade.Position))
+				{
+					records.Add(upgrade);
+					leftOut++;
+				}
+			}
 			Write(village.Zdo, origin, records);
-			Plugin.Log.LogInfo("Noted " + records.Count + " building pieces of the village at " + village.Farm.ToString("F0"));
+			Plugin.Log.LogInfo("Noted " + records.Count + " building pieces of the village at " + village.Farm.ToString("F0") + ((leftOut > 0) ? ", " + leftOut + " of them station upgrades its blueprint buildings were built without, for its vikings to build" : ""));
 		}
 
 		/// <summary>

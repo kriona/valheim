@@ -429,11 +429,11 @@ On the road to another village, a Viking sails the best boat their biome has (se
 
 ## Villages by Biome
 
-What a village of each biome is built and stocked with. Every village has a workbench, a forge, a bonfire with a cooking station over it, 3 axes in storage and a stack each of wood, stone and resin to start with.
+What a village of each biome is built and stocked with. Every village has a workbench, a forge - but for one built from blueprints, which has only the stations its station buildings have - a bonfire with a cooking station over it, 3 axes in storage and a stack each of wood, stone and resin to start with.
 
 ### Meadows Village
 
-- A level 2 workbench and a level 1 forge
+- Built from the Meadows blueprints (see [Houses, Core and Outposts](LOGIC.md#houses-core-and-outposts)), with a workbench building and no forge - its workbench's upgrades the Vikings don't start with they build, up to level 2
 - Starts with 10 cooked boar meat, 10 raspberries and 3 stone axes, and no pickaxes
 - No fields
 - Keeps boars in a roundpole pen, and deer in another while the `UntameableLivestock` setting is on
@@ -571,7 +571,7 @@ What a village of each biome is built and stocked with. Every village has a work
 
 ### Crafting Stations
 
-Upgraded far enough to repair the gear of the village's biome and every biome before it, so they always repair its Vikings' gear. A black forge or galdr table is only upgraded when the village's houses came with one.
+Upgraded far enough to repair the gear of the village's biome and every biome before it, so they always repair its Vikings' gear. A black forge or galdr table is only upgraded when the village's houses came with one. A village built from blueprints has only the stations its station buildings have - the Meadows' a workbench and no forge - each built with a third of its upgrades on average, and its Vikings build the rest up to the level here (see [Rebuild the Village](JOBS.md#rebuild-the-village)).
 
 | Biome | Workbench | Forge | Black forge | Galdr table |
 | --- | --- | --- | --- | --- |
