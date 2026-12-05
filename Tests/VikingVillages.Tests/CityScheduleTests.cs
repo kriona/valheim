@@ -568,5 +568,18 @@ namespace VikingVillages.Tests
 			Assert.Equal(0f, CitySchedule.LateMostOf(Profession.Baker));
 			Assert.Equal(CitySchedule.WatchLateMost, CitySchedule.LateMostOf(Profession.Watch));
 		}
+
+		/// <summary>
+		/// Checks that a city's guest is free all day, in a tavern from 20:00 and in bed from 22:00 to 6:00
+		/// </summary>
+		[Fact]
+		public void GuestsKeepTheCitysEvening()
+		{
+			Assert.Equal(CitySchedule.Activity.Sleep, CitySchedule.GuestAt(3f));
+			Assert.Equal(CitySchedule.Activity.WakeUp, CitySchedule.GuestAt(6.5f));
+			Assert.Equal(CitySchedule.Activity.Free, CitySchedule.GuestAt(12f));
+			Assert.Equal(CitySchedule.Activity.Tavern, CitySchedule.GuestAt(21f));
+			Assert.Equal(CitySchedule.Activity.Sleep, CitySchedule.GuestAt(23f));
+		}
 	}
 }

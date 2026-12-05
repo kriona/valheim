@@ -68,6 +68,42 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds the tavern a city's guest spends the night in - the nearest
+		/// </summary>
+		/// <param name="tavern">The tavern</param>
+		/// <returns>False for a viking that isn't a guest of a city, or a city with no tavern</returns>
+		private bool GuestTavern(out VillagePaths.House tavern)
+		{
+			tavern = default(VillagePaths.House);
+			if (!CityGuest())
+			{
+				return(false);
+			}
+			float nearest = float.MaxValue;
+			bool found = false;
+			foreach (CityHomes.Place place in CityHomes.Places(village))
+			{
+				float distance = Utils.DistanceXZ(transform.position, place.House.Center);
+				if (CityDesigns.Is(place.Design, CityDesigns.TavernName) && distance < nearest)
+				{
+					tavern = place.House;
+					nearest = distance;
+					found = true;
+				}
+			}
+			return(found);
+		}
+
+		/// <summary>
+		/// Checks whether the viking is a city's guest - a traveler visiting a city
+		/// </summary>
+		/// <returns>True when it is</returns>
+		private bool CityGuest()
+		{
+			return(village != null && village.IsCity() && IsTraveler());
+		}
+
+		/// <summary>
 		/// Checks whether a city viking gathering at a fire would rather be in a tavern - it's its evening at the tavern,
 		/// and the city has one
 		/// </summary>
@@ -108,16 +144,29 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out what the viking's schedule has it doing now, when it's one of a city's with a profession - at work
-		/// while it's working late (see LateActivity) - writing a change to the log
+		/// while it's working late (see LateActivity) - or a traveler visiting a city, which keeps a guest's day (see
+		/// CitySchedule.GuestAt), writing a change to the log
 		/// </summary>
 		/// <returns>What it's doing, or null for a viking not on a city's schedule</returns>
 		private CitySchedule.Activity? CityActivity()
 		{
-			if (village == null || !village.IsCity() || nview == null || !nview.IsValid() || !CitySchedule.Now(nview.GetZDO(), out CitySchedule.Activity activity))
+			if (village == null || !village.IsCity() || nview == null || !nview.IsValid() || EnvMan.instance == null)
 			{
 				return(null);
 			}
-			activity = LateActivity(activity);
+			CitySchedule.Activity activity;
+			if (IsTraveler())
+			{
+				activity = CitySchedule.GuestAt(EnvMan.instance.GetDayFraction() * 24f);
+			}
+			else if (CitySchedule.Now(nview.GetZDO(), out activity))
+			{
+				activity = LateActivity(activity);
+			}
+			else
+			{
+				return(null);
+			}
 			if (lastCityActivity != activity)
 			{
 				if (lastCityActivity.HasValue)
@@ -387,7 +436,17 @@ namespace VikingVillages
 		/// <returns>True when it does</returns>
 		private bool KeptToCity()
 		{
-			return(village != null && village.IsCity() && !Travelling() && CityRange.Of(RangeProfession()) != CityRange.Range.Anywhere);
+			return(village != null && village.IsCity() && !Travelling() && CityRangeNow() != CityRange.Range.Anywhere);
+		}
+
+		/// <summary>
+		/// Works out where a city viking's jobs may take it - by its profession and the one it works at today (see
+		/// RangeProfession), or the city and its farms for a city's guest
+		/// </summary>
+		/// <returns>The range</returns>
+		private CityRange.Range CityRangeNow()
+		{
+			return(IsTraveler() ? CityRange.Range.CityAndFarm : CityRange.Of(RangeProfession()));
 		}
 
 		/// <summary>
@@ -398,7 +457,7 @@ namespace VikingVillages
 		/// <returns>True when it may not go there</returns>
 		private bool CityRefuses(Vector3 target)
 		{
-			return(job != null && !CityFreeJob(job) && KeptToCity() && !CityRange.Allows(village, RangeProfession(), target));
+			return(job != null && !CityFreeJob(job) && KeptToCity() && !CityRange.Allows(village, CityRangeNow(), target));
 		}
 
 		/// <summary>
@@ -423,14 +482,14 @@ namespace VikingVillages
 					return(false);
 				}
 				nextCityRangeCheck = Time.time + CityRangeCheckInterval;
-				if (CityRange.Allows(village, RangeProfession(), transform.position))
+				if (CityRange.Allows(village, CityRangeNow(), transform.position))
 				{
 					return(false);
 				}
 				Interrupt("outside where its profession keeps it");
 				cityReturning = true;
 			}
-			if (!KeptToCity() || CityRange.Allows(village, RangeProfession(), transform.position))
+			if (!KeptToCity() || CityRange.Allows(village, CityRangeNow(), transform.position))
 			{
 				cityReturning = false;
 				return(false);

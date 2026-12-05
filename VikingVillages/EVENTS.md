@@ -21,7 +21,7 @@ Times of day are shares of the game's day, as the game counts it: 0 is midnight,
 | --- | --- | --- | --- |
 | 10% | 6 days | Meadows to the Plains | Between noon (0.5) and two game hours before dusk (0.627, about 3 in the afternoon) |
 
-A PC Viking from a biome at least three harder than the village's stops by for the night - from the Mountains to the Deep North for a Meadows village, and only the Ashlands or the Deep North for a Plains one, each biome as likely. They don't come while a raid is on the village or an enemy holds back its newcomers, and come from outside the fence, out of your sight, walking in the way a newcomer does.
+A PC Viking from a biome at least three harder than the village's stops by for the night - from the Mountains to the Deep North for a Meadows village, and only the Deep North for a Plains one, each biome as likely. They don't come while a raid is on the village or an enemy holds back its newcomers, and come from outside the fence, out of your sight, walking in the way a newcomer does.
 
 **Who they are**
 
@@ -75,6 +75,20 @@ The valkyries are [Flight of the Valkyrie](../FlightOfTheValkyrie/README.md)'s, 
 **When you leave**
 
 A traveler waits where they are while no player is near, like the village's own Vikings. Come back before they were due to leave and the visit goes on. Come back after it, and they've traded their food at a chest and gone, a few seconds after the village loads.
+
+#### In a City
+
+A [city](CITIES.md#traveling-viking) has its own edition of the event:
+
+| Chance a day | Cooldown | Arrives |
+| --- | --- | --- |
+| 66%, rolled twice a day | None | As in a village, at least half a game hour after the last guest of the day |
+
+- A city has up to 2 travelers at once, each from a different biome - any but the Plains, each as likely
+- One from the Meadows, Black Forest, Swamp or Mountains comes out of the portal hub's portal to their biome, from the village on its other side, and only while that portal is joined. They talk about that village and about visiting the city (see [Travelers in a City](DIALOG.md#travelers-in-a-city)), and go home through the same portal, walking into it once they've traded their food
+- One from the Mistlands, Ashlands or Deep North comes by the road or sea and leaves the same way, as in a village
+- The city's guests arrive at least half a game hour apart, and a traveler leaves at least half a game hour apart from the city's other travelers
+- They stay in the city and on its farms, and keep the city's evening: free all day, in a tavern with the city's Vikings from 20:00, and from 22:00 in a free tavern bed - never one a Viking calls their own - or, with none free, on a chair in the tavern or its ground floor. They're up at 6:00
 
 ### Wandering Merchant
 

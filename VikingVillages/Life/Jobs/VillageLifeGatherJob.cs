@@ -380,7 +380,7 @@ namespace VikingVillages
 				healing = rest;
 				warming = warm;
 				lingerTime = linger;
-				allNight = (!rest && !warm && linger <= 0f && owner.IsTraveler());
+				allNight = (!rest && !warm && linger <= 0f && owner.IsTraveler() && !owner.CityGuest());
 			}
 
 			/// <summary>

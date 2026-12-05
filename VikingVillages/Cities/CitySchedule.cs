@@ -307,6 +307,31 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// The day of a city's guests - its travelers - who keep the city's evening: up at 6:00, free all day, in a tavern
+		/// from 20:00 and in bed at 22:00
+		/// </summary>
+		private static readonly Part[] Guest = { new Part(0f, Activity.Sleep), new Part(6f, Activity.WakeUp), new Part(7f, Activity.Free), new Part(20f, Activity.Tavern), new Part(22f, Activity.Sleep) };
+
+		/// <summary>
+		/// Works out what a city's guest does at an hour (see Guest)
+		/// </summary>
+		/// <param name="hour">The hour of the day, 0 to 24</param>
+		/// <returns>What it does</returns>
+		internal static Activity GuestAt(float hour)
+		{
+			hour = Mathf.Repeat(hour, 24f);
+			Activity activity = Guest[0].Activity;
+			foreach (Part part in Guest)
+			{
+				if (hour >= part.From)
+				{
+					activity = part.Activity;
+				}
+			}
+			return(activity);
+		}
+
+		/// <summary>
 		/// Works out what a city viking does now
 		/// </summary>
 		/// <param name="zdo">The viking's ZDO</param>

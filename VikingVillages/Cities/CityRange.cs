@@ -90,7 +90,19 @@ namespace VikingVillages
 		/// <returns>True when they may, or when the city's plan can't be made</returns>
 		public static bool Allows(Village village, CityProfessions.Profession profession, Vector3 point)
 		{
-			Range range = Of(profession);
+			return(Allows(village, Of(profession), point));
+		}
+
+		/// <summary>
+		/// Checks whether a viking's jobs may take it to a spot, with the range it keeps to - inside the walls for every
+		/// viking through a raid on its city
+		/// </summary>
+		/// <param name="village">Its city</param>
+		/// <param name="range">The range it keeps to</param>
+		/// <param name="point">The spot</param>
+		/// <returns>True when they may, or when the city's plan can't be made</returns>
+		public static bool Allows(Village village, Range range, Vector3 point)
+		{
 			if (village == null || !village.IsCity())
 			{
 				return(true);

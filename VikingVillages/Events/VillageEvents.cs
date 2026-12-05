@@ -62,6 +62,11 @@ namespace VikingVillages
 		{
 			public long Day;
 			public List<Entry> Entries = new List<Entry>();
+
+			/// <summary>
+			/// The time of day the last of its events started, or -1 before one has
+			/// </summary>
+			public float LastStart = -1f;
 			public string Rolled = "";
 		}
 
@@ -144,9 +149,15 @@ namespace VikingVillages
 					}
 					continue;
 				}
+				// A city's guests arrive apart, never two at once (see EventRules.Staggered)
+				if (!entry.Forced && village.IsCity() && !EventRules.Staggered(plan.LastStart, now, EventRules.ArrivalGap))
+				{
+					continue;
+				}
 				if ((entry.Forced || now >= entry.At) && CanHost(village) && entry.Event.CanStart(village))
 				{
 					Begin(village, entry, today, now);
+					plan.LastStart = now;
 				}
 			}
 		}
@@ -174,26 +185,30 @@ namespace VikingVillages
 		private static Plan Roll(Village village, long today, float now)
 		{
 			int biome = VillageCooking.BiomeAt(village.Farm);
-			List<VillageEvent> open = All.FindAll((VillageEvent happening) => EventRules.InBiomes(biome, happening.EasiestBiome, happening.HardestBiome) && EventRules.OffCooldown(happening.LastDay(village), happening.CooldownDays, today));
+			List<VillageEvent> open = All.FindAll((VillageEvent happening) => happening.HappensAt(village, biome) && EventRules.OffCooldown(happening.LastDay(village), happening.CooldownAt(village), today));
 			Plan plan = new Plan { Day = today };
 			List<string> rolls = new List<string>();
 			foreach (VillageEvent happening in open)
 			{
-				float roll = Random.value;
-				string rolled = happening.Name + " " + roll.ToString("F2") + " of " + (happening.Chance * 100f).ToString("F0") + "%";
-				if (EventRules.Happens(happening.Chance, roll))
+				float chance = happening.ChanceAt(village);
+				for (int i = 0; i < happening.RollsAt(village); i++)
 				{
-					float at = EventRules.StartAt(now, happening.WindowStart, happening.WindowEnd, Random.value);
-					if (at >= 0f)
+					float roll = Random.value;
+					string rolled = happening.Name + " " + roll.ToString("F2") + " of " + (chance * 100f).ToString("F0") + "%";
+					if (EventRules.Happens(chance, roll))
 					{
-						plan.Entries.Add(new Entry { Event = happening, At = at, State = State.Waiting });
+						float at = EventRules.StartAt(now, happening.WindowStart, happening.WindowEnd, Random.value);
+						if (at >= 0f)
+						{
+							plan.Entries.Add(new Entry { Event = happening, At = at, State = State.Waiting });
+						}
+						else
+						{
+							rolled += ", but too late in the day for it";
+						}
 					}
-					else
-					{
-						rolled += ", but too late in the day for it";
-					}
+					rolls.Add(rolled);
 				}
-				rolls.Add(rolled);
 			}
 			plan.Rolled = ((open.Count == 0) ? "no event can happen here today" : "rolled " + string.Join(", ", rolls));
 			if (TestLog.On)

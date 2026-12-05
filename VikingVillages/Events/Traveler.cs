@@ -53,9 +53,96 @@ namespace VikingVillages
 		public static readonly int VisitorUntilKey = "kriona.VikingVillages.visitorUntil".GetStableHashCode();
 
 		/// <summary>
+		/// On a farm's generator or a city's anchor, whether the last traveler to visit came through a city's portal hub
+		/// </summary>
+		public static readonly int VisitorPortalKey = "kriona.VikingVillages.visitorPortal".GetStableHashCode();
+
+		/// <summary>
+		/// On a traveler that came to a city through its portal hub, the spot in front of the portal it came out of and
+		/// leaves through (see CityPortalSpot)
+		/// </summary>
+		public static readonly int PortalKey = "kriona.VikingVillages.travelerPortal".GetStableHashCode();
+
+		/// <summary>
 		/// How many biomes harder than the village's a traveler's own biome is, at least
 		/// </summary>
 		internal const int BiomeGap = 3;
+
+		/// <summary>
+		/// How many travelers a city has at once, at most
+		/// </summary>
+		internal const int CityMost = 2;
+
+		/// <summary>
+		/// Lists the biomes a traveler to a city can come from - every biome easier than the city's that its portal hub
+		/// has a joined portal to, coming through it, and every biome harder, coming by the road - leaving out those its
+		/// travelers already there come from
+		/// </summary>
+		/// <param name="city">The city's biome, by its index in VikingGear's tables</param>
+		/// <param name="hardest">The hardest biome's index</param>
+		/// <param name="portals">The biomes the hub's joined portals lead to</param>
+		/// <param name="present">The biomes the travelers already there come from</param>
+		/// <returns>The biomes, easiest first</returns>
+		internal static List<int> CityOriginBiomes(int city, int hardest, List<int> portals, List<int> present)
+		{
+			List<int> biomes = new List<int>();
+			for (int biome = 0; biome <= hardest; biome++)
+			{
+				if (biome != city && (biome > city || portals.Contains(biome)) && !present.Contains(biome))
+				{
+					biomes.Add(biome);
+				}
+			}
+			return(biomes);
+		}
+
+		/// <summary>
+		/// Picks one of a list of biomes, each as likely
+		/// </summary>
+		/// <param name="biomes">The biomes</param>
+		/// <param name="roll">A random number from 0 to 1</param>
+		/// <returns>The biome, or -1 when there are none</returns>
+		internal static int PickOf(List<int> biomes, float roll)
+		{
+			if (biomes.Count == 0)
+			{
+				return(-1);
+			}
+			return(biomes[Mathf.Clamp(Mathf.FloorToInt(roll * biomes.Count), 0, biomes.Count - 1)]);
+		}
+
+		/// <summary>
+		/// Lists the travelers visiting a village, by their ZDOs - those loaded, leaving out a merchant's party
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>Their ZDOs</returns>
+		internal static List<ZDO> VisitingNow(Village village)
+		{
+			List<ZDO> visiting = new List<ZDO>();
+			foreach (Character character in Character.GetAllCharacters())
+			{
+				if (character == null || character.IsDead() || !Is(character) || Merchant.InParty(character))
+				{
+					continue;
+				}
+				ZDO zdo = character.m_nview.GetZDO();
+				if (Utils.DistanceXZ(HostOf(zdo), village.Farm) < 0.5f)
+				{
+					visiting.Add(zdo);
+				}
+			}
+			return(visiting);
+		}
+
+		/// <summary>
+		/// Checks whether a traveler came through a city's portal hub, and leaves through it
+		/// </summary>
+		/// <param name="zdo">The traveler's ZDO</param>
+		/// <returns>True when it did</returns>
+		public static bool ByPortal(ZDO zdo)
+		{
+			return(zdo != null && zdo.GetVec3(PortalKey, Vector3.zero) != Vector3.zero);
+		}
 
 		/// <summary>
 		/// How many foods a traveler carries as it arrives, besides the three it has eaten
@@ -149,12 +236,7 @@ namespace VikingVillages
 		/// <returns>The biome's index, or -1 when there's none it can come from</returns>
 		internal static int PickOrigin(int village, int hardest, float roll)
 		{
-			List<int> biomes = OriginBiomes(village, hardest);
-			if (biomes.Count == 0)
-			{
-				return(-1);
-			}
-			return(biomes[Mathf.Clamp(Mathf.FloorToInt(roll * biomes.Count), 0, biomes.Count - 1)]);
+			return(PickOf(OriginBiomes(village, hardest), roll));
 		}
 
 		/// <summary>
@@ -222,6 +304,7 @@ namespace VikingVillages
 			village.Zdo.Set(VisitorFromKey, zdo.GetString(FromKey));
 			village.Zdo.Set(VisitorToKey, zdo.GetString(ToKey));
 			village.Zdo.Set(VisitorUntilKey, zdo.GetLong(LeaveAtKey, 0L) + NetTime.Ticks(TalkDays * EnvMan.instance.m_dayLengthSec));
+			village.Zdo.Set(VisitorPortalKey, ByPortal(zdo));
 		}
 
 		/// <summary>
@@ -234,6 +317,7 @@ namespace VikingVillages
 			public string From;
 			public string To;
 			public bool Here;
+			public bool ByPortal;
 		}
 
 		/// <summary>
@@ -258,6 +342,7 @@ namespace VikingVillages
 			visit.Home = HomeName(village.Zdo.GetInt(VisitorOriginKey, -1));
 			visit.From = village.Zdo.GetString(VisitorFromKey);
 			visit.To = village.Zdo.GetString(VisitorToKey);
+			visit.ByPortal = village.Zdo.GetBool(VisitorPortalKey);
 			ZDO visitor = VisitorLink.Find(village.Zdo, ZdoLink.LoadedCharacters());
 			GameObject found = ((ZNetScene.instance != null && visitor != null) ? ZNetScene.instance.FindInstance(visitor.m_uid) : null);
 			Character here = ((found != null) ? found.GetComponent<Character>() : null);

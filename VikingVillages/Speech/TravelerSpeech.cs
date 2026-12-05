@@ -178,6 +178,236 @@ namespace VikingVillages
 		};
 
 		/// <summary>
+		/// The lines a traveler says and is talked about with - in a village, in a city it came to by the road or sea, and
+		/// in a city it came to through the portal hub, from the village on the portal's other side, its {from}
+		/// </summary>
+		internal class LineSet
+		{
+			public string[] DayFirstGreetings;
+			public string[] NightFirstGreetings;
+			public string[] DayGreetings;
+			public string[] NightGreetings;
+			public string[] DayAnswers;
+			public string[] NightAnswers;
+			public string[][] TravelerTalks;
+			public string[][] VillagerTalks;
+			public string[][] VisitingTalks;
+			public string[][] VisitedTalks;
+			public string[] VisitingAnswers;
+			public string[] VisitedAnswers;
+			public string[] FarewellLines;
+		}
+
+		/// <summary>
+		/// A village's traveler's lines
+		/// </summary>
+		internal static readonly LineSet VillageLines = new LineSet
+		{
+			DayFirstGreetings = DayFirstGreetings,
+			NightFirstGreetings = NightFirstGreetings,
+			DayGreetings = DayGreetings,
+			NightGreetings = NightGreetings,
+			DayAnswers = DayAnswers,
+			NightAnswers = NightAnswers,
+			TravelerTalks = TravelerTalks,
+			VillagerTalks = VillagerTalks,
+			VisitingTalks = VisitingTalks,
+			VisitedTalks = VisitedTalks,
+			VisitingAnswers = VisitingAnswers,
+			VisitedAnswers = VisitedAnswers,
+			FarewellLines = FarewellLines
+		};
+
+		/// <summary>
+		/// A city's guests' lines at night, in the tavern and its beds, whichever way they came
+		/// </summary>
+		private static readonly string[] CityNightFirstGreetings =
+		{
+			"Hail, stranger. There's room by the tavern's hearth.",
+			"Who's there? Ah, another traveler. Is there a bed left upstairs?",
+			"Late to be wandering, even inside these walls."
+		};
+		private static readonly string[] CityNightGreetings =
+		{
+			"Evening, {player}. The mead's good here.",
+			"{player}! Come and sit - the tavern's warm.",
+			"{player}! I've a bed upstairs tonight. Real luxury."
+		};
+
+		/// <summary>
+		/// The lines of a traveler that came to a city by the road or sea
+		/// </summary>
+		internal static readonly LineSet CityRoadLines = new LineSet
+		{
+			DayFirstGreetings = new[]
+			{
+				"Hail, stranger! I'm only passing through {village}.",
+				"Well met! Don't mind me - I'm a traveler myself.",
+				"Hail! I've heard of {village}'s walls for years. They're bigger than the tales.",
+				"Hail, friend. A city in the Plains - I had to see it for myself."
+			},
+			NightFirstGreetings = CityNightFirstGreetings,
+			DayGreetings = new[]
+			{
+				"{player}! The road brings us together again.",
+				"Hail, {player}! I've been round every shop in {village} this morning.",
+				"Good to see you, {player}. Fair winds today."
+			},
+			NightGreetings = CityNightGreetings,
+			DayAnswers = new[]
+			{
+				"I came from {from}, {player}. A long way, and wet most of it.",
+				"I'm bound for {to} next, if the winds are kind.",
+				"I'm from {home}, {player}. This land is gentle by comparison.",
+				"{fromfolk} in {from} won't believe me when I tell them about {village}.",
+				"I've never seen so many Vikings in one place, {player}.",
+				"Someone here does nothing but bake bread all day. Imagine that.",
+				"The walls, the moat, the gates - {village} could hold off anything.",
+				"I'll tell them in {to} that {village} keeps a fine tavern."
+			},
+			NightAnswers = new[]
+			{
+				"A bed in a tavern, {player}! No sitting by a fire till morning this time.",
+				"I'll be on my way to {to} at first light.",
+				"The watch walks the walls all night. I've never slept so soundly.",
+				"Good mead, a warm hall and a bed. {village} spoils its guests."
+			},
+			TravelerTalks = new[]
+			{
+				new[] { "I came here from {from}, {name}.", "{from}? That's a long way.", "Long, and most of it by sea." },
+				new[] { "I've never seen walls like yours, {name}.", "They keep us safe.", "I believe it." },
+				new[] { "Your tavern's mead is the best I've had, {name}.", "Don't tell the Brewer. It'll go to their head." },
+				new[] { "How many of you live here, {name}?", "More than I can count most days." },
+				new[] { "I'm bound for {to} next.", "Safe winds, then.", "And a dry boat, I hope." },
+				new[] { "Where I come from, in {home}, we'd give a lot for a moat like yours.", "It's kept a few raids out." }
+			},
+			VillagerTalks = new[]
+			{
+				new[] { "Welcome to {village}, {name}.", "Thank you. It's even bigger than they say." },
+				new[] { "Where are you headed, {name}?", "To {to}, if the winds allow." },
+				new[] { "What's it like in {home}, {name}?", "Harsh. You'd hate it.", "I believe you." },
+				new[] { "Have you found a bed for tonight, {name}?", "Upstairs at the tavern, I hope." },
+				new[] { "Any news from {from}, {name}?", "{fromfolk} sends greetings to all who'll hear them." }
+			},
+			VisitingTalks = new[]
+			{
+				new[] { "Have you met {traveler}?", "The traveler? Came all the way from {from}." },
+				new[] { "That armor of {traveler}'s is from {home}.", "Then they've seen worse than anything around here." },
+				new[] { "{traveler} says they're bound for {to}.", "A long way. Rather them than me." },
+				new[] { "A traveler in the tavern tonight.", "Good. They'll bring news.", "And drink our mead." }
+			},
+			VisitedTalks = VisitedTalks,
+			VisitingAnswers = VisitingAnswers,
+			VisitedAnswers = new[]
+			{
+				"{traveler} left for {to}, {player}. Good company while it lasted.",
+				"{traveler} slept in our tavern on the way to {to}, {player}."
+			},
+			FarewellLines = new[]
+			{
+				"Thank you for the bed. On to {to}!",
+				"Farewell, {village}! Keep those walls standing.",
+				"Time I was on my way. {to} won't wait.",
+				"Safe travels to me, and safe homes to you."
+			}
+		};
+
+		/// <summary>
+		/// The lines of a traveler that came to a city through its portal hub, from the village on the portal's other side
+		/// </summary>
+		internal static readonly LineSet CityPortalLines = new LineSet
+		{
+			DayFirstGreetings = new[]
+			{
+				"Hail, stranger! I just came through the portal from {from}.",
+				"Well met! First time in {village}? Mine too.",
+				"Hail! Everyone in {from} talks about {village}, so I came to see it.",
+				"Hail, stranger! I've only just come through the portal."
+			},
+			NightFirstGreetings = CityNightFirstGreetings,
+			DayGreetings = new[]
+			{
+				"{player}! Fancy meeting you here, so far from {from}.",
+				"Hail, {player}! One step through the portal, and here I am.",
+				"Good to see you, {player}."
+			},
+			NightGreetings = CityNightGreetings,
+			DayAnswers = new[]
+			{
+				"I came through the portal from {from}, {player}. One step, and a whole city!",
+				"{fromfolk} back in {from} told me I had to see {village} for myself.",
+				"In {from} we have one fire and a few houses. Here you have a whole street of shops!",
+				"I'll have stories for {fromfolk} when I get back to {from}.",
+				"The portal's a strange way to travel, {player}. My stomach's still in {from}.",
+				"Have you been to {from}, {player}? It's just through that portal.",
+				"So many Vikings, {player}! I've already forgotten half their names.",
+				"A portal's a strange way to travel. My stomach hasn't caught up yet."
+			},
+			NightAnswers = new[]
+			{
+				"A bed in a tavern, {player}! No sitting by a fire till morning tonight.",
+				"I'll go home through the portal in the morning.",
+				"Good mead, a warm hall and a bed. {from} will be jealous."
+			},
+			TravelerTalks = new[]
+			{
+				new[] { "I came through the portal from {from}, {name}.", "From {from}? How are things there?", "Quiet. Nothing like here." },
+				new[] { "Do you ever go through to {from}, {name}?", "Not often. There's always work here.", "You should. The folk would love to meet you." },
+				new[] { "{fromfolk} sends greetings from {from}, {name}.", "Send mine back, would you?" },
+				new[] { "How many of you live here, {name}?", "More than I can count most days." },
+				new[] { "Your tavern's mead is the best I've had, {name}.", "Don't tell the Brewer. It'll go to their head." }
+			},
+			VillagerTalks = new[]
+			{
+				new[] { "Welcome to {village}, {name}. You came through from {from}?", "I did. It's like stepping into another world." },
+				new[] { "How is {from} doing, {name}?", "Well enough. We could use a Smith like yours." },
+				new[] { "Have you found a bed for tonight, {name}?", "Upstairs at the tavern, I hope." },
+				new[] { "What brings you through the portal, {name}?", "Curiosity. Everyone in {from} talks about {village}." }
+			},
+			VisitingTalks = new[]
+			{
+				new[] { "Have you met {traveler}?", "The one from {from}? Came through the portal to see us." },
+				new[] { "{traveler} came through from {from} to see the city.", "Can't blame them. There's nothing like it over there." },
+				new[] { "A guest from {from} in the tavern tonight.", "Good. They'll bring news from the other side." }
+			},
+			VisitedTalks = new[]
+			{
+				new[] { "I wonder how {traveler} is getting on back in {from}.", "Telling everyone about us, I hope." }
+			},
+			VisitingAnswers = new[]
+			{
+				"We have a guest from {from}, {player} - {traveler}, through the portal.",
+				"{traveler} came through the portal to see the city, {player}."
+			},
+			VisitedAnswers = new[]
+			{
+				"{traveler} went home through the portal to {from}, {player}."
+			},
+			FarewellLines = new[]
+			{
+				"Thank you for the bed. Home to {from}!",
+				"Farewell, {village}! I'll be back through that portal someday.",
+				"Time I went home. {fromfolk} will want to hear all about it.",
+				"Thank you for the bed, and the mead."
+			}
+		};
+
+		/// <summary>
+		/// Picks the lines a traveler says and is talked about with
+		/// </summary>
+		/// <param name="city">Whether it's visiting a city</param>
+		/// <param name="portal">Whether it came through the city's portal hub</param>
+		/// <returns>The lines</returns>
+		internal static LineSet Lines(bool city, bool portal)
+		{
+			if (!city)
+			{
+				return(VillageLines);
+			}
+			return(portal ? CityPortalLines : CityRoadLines);
+		}
+
+		/// <summary>
 		/// The tokens a line can have, for finding those it holds
 		/// </summary>
 		private static readonly Regex Tokens = new Regex("\\{(?:from|to|fromfolk|tofolk|home|traveler|village|player)\\}");
@@ -297,18 +527,19 @@ namespace VikingVillages
 		/// Picks a traveler's greeting for a player - by name for one it knows, and as a stranger otherwise, giving its own
 		/// name (see VikingSpeech.Introduce)
 		/// </summary>
+		/// <param name="lines">The traveler's lines (see Lines)</param>
 		/// <param name="night">Whether it's night</param>
 		/// <param name="known">Whether it knows the player</param>
 		/// <param name="self">Its own name, or ""</param>
 		/// <param name="values">The values, by token</param>
 		/// <returns>The line</returns>
-		internal static string Greeting(bool night, bool known, string self, Dictionary<string, string> values)
+		internal static string Greeting(LineSet lines, bool night, bool known, string self, Dictionary<string, string> values)
 		{
 			if (known)
 			{
-				return(Pick(night ? NightGreetings : DayGreetings, values) ?? "");
+				return(Pick(night ? lines.NightGreetings : lines.DayGreetings, values) ?? "");
 			}
-			return(VikingSpeech.Introduce(Pick(night ? NightFirstGreetings : DayFirstGreetings, values) ?? "", self));
+			return(VikingSpeech.Introduce(Pick(night ? lines.NightFirstGreetings : lines.DayFirstGreetings, values) ?? "", self));
 		}
 	}
 }

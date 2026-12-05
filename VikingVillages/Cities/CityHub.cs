@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using Kriona.Ground;
+using Kriona.Vikings;
 using UnityEngine;
 
 namespace VikingVillages
@@ -283,6 +285,66 @@ namespace VikingVillages
 				}
 			}
 			return(nearest);
+		}
+
+		/// <summary>
+		/// How far in front of a hub portal a traveler comes out of it and walks into it, in meters - out past the portal's
+		/// own exit, where a player comes out (see TeleportWorld.Teleport)
+		/// </summary>
+		private const float FrontReach = 2f;
+
+		/// <summary>
+		/// Finds a city's hub portal to a biome, when it's loaded and joined to a portal on its other side - the spot in
+		/// front of it, on the navmesh, and its name, which is the village on its other side
+		/// </summary>
+		/// <param name="city">The city</param>
+		/// <param name="biome">The biome, by its index in VikingGear's tables</param>
+		/// <param name="front">Set to the spot in front of it</param>
+		/// <param name="name">Set to its name</param>
+		/// <returns>False when the hub has no such portal loaded and joined</returns>
+		internal static bool JoinedPortal(Village city, int biome, out Vector3 front, out string name)
+		{
+			front = Vector3.zero;
+			name = "";
+			int index = System.Array.IndexOf(Biomes, ((biome >= 0 && biome < VikingGear.Biomes.Length) ? VikingGear.Biomes[biome].Biome : Heightmap.Biome.None));
+			CityPlan plan = ((city != null && city.IsCity() && ZNetScene.instance != null && index >= 0) ? CityBuilder.PlanOf(city.Zdo) : null);
+			List<Vector3> spots = ((plan != null) ? PortalSpots(plan) : new List<Vector3>());
+			if (index >= spots.Count)
+			{
+				return(false);
+			}
+			ZNetView view = FindPortal(city.Zdo.GetPosition() + spots[index]);
+			TeleportWorld portal = ((view != null) ? view.GetComponent<TeleportWorld>() : null);
+			if (portal == null || !portal.HaveTarget())
+			{
+				return(false);
+			}
+			front = portal.transform.position + portal.transform.forward * FrontReach;
+			if (Pathfinding.instance != null && NavmeshPoints.FindValidPoint(out Vector3 valid, front, 1.5f, Pathfinding.AgentType.Humanoid))
+			{
+				front = valid;
+			}
+			name = view.GetZDO().GetString(ZDOVars.s_tag);
+			return(true);
+		}
+
+		/// <summary>
+		/// Lists the biomes a city's hub has a loaded, joined portal to
+		/// </summary>
+		/// <param name="city">The city</param>
+		/// <returns>The biomes, by their indexes in VikingGear's tables</returns>
+		internal static List<int> JoinedBiomes(Village city)
+		{
+			List<int> joined = new List<int>();
+			foreach (Heightmap.Biome biome in Biomes)
+			{
+				int index = VikingGear.IndexOf(biome);
+				if (JoinedPortal(city, index, out Vector3 _, out string _))
+				{
+					joined.Add(index);
+				}
+			}
+			return(joined);
 		}
 
 		/// <summary>

@@ -30,24 +30,44 @@ namespace VikingVillages.Tests
 		private static List<string> EveryLine()
 		{
 			List<string> lines = new List<string>();
-			lines.AddRange(TravelerSpeech.DayFirstGreetings);
-			lines.AddRange(TravelerSpeech.NightFirstGreetings);
-			lines.AddRange(TravelerSpeech.DayGreetings);
-			lines.AddRange(TravelerSpeech.NightGreetings);
-			lines.AddRange(TravelerSpeech.DayAnswers);
-			lines.AddRange(TravelerSpeech.NightAnswers);
-			lines.AddRange(TravelerSpeech.VisitingAnswers);
-			lines.AddRange(TravelerSpeech.VisitedAnswers);
 			lines.AddRange(TravelerSpeech.TradeLines);
-			lines.AddRange(TravelerSpeech.FarewellLines);
-			foreach (string[][] talks in new[] { TravelerSpeech.TravelerTalks, TravelerSpeech.VillagerTalks, TravelerSpeech.VisitingTalks, TravelerSpeech.VisitedTalks })
+			foreach (TravelerSpeech.LineSet set in Sets)
 			{
-				foreach (string[] talk in talks)
+				lines.AddRange(set.DayFirstGreetings);
+				lines.AddRange(set.NightFirstGreetings);
+				lines.AddRange(set.DayGreetings);
+				lines.AddRange(set.NightGreetings);
+				lines.AddRange(set.DayAnswers);
+				lines.AddRange(set.NightAnswers);
+				lines.AddRange(set.VisitingAnswers);
+				lines.AddRange(set.VisitedAnswers);
+				lines.AddRange(set.FarewellLines);
+				foreach (string[] talk in EveryTalk(set))
 				{
 					lines.AddRange(talk);
 				}
 			}
 			return(lines);
+		}
+
+		/// <summary>
+		/// Every set of lines - a village's traveler's and a city's guest's, by road and through the portal hub
+		/// </summary>
+		private static readonly TravelerSpeech.LineSet[] Sets = { TravelerSpeech.VillageLines, TravelerSpeech.CityRoadLines, TravelerSpeech.CityPortalLines };
+
+		/// <summary>
+		/// Lists every talk of a set of lines
+		/// </summary>
+		/// <param name="set">The set</param>
+		/// <returns>The talks</returns>
+		private static List<string[]> EveryTalk(TravelerSpeech.LineSet set)
+		{
+			List<string[]> talks = new List<string[]>();
+			foreach (string[][] group in new[] { set.TravelerTalks, set.VillagerTalks, set.VisitingTalks, set.VisitedTalks })
+			{
+				talks.AddRange(group);
+			}
+			return(talks);
 		}
 
 		/// <summary>
@@ -84,9 +104,9 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void EveryTalkHasTwoSpeakers()
 		{
-			foreach (string[][] talks in new[] { TravelerSpeech.TravelerTalks, TravelerSpeech.VillagerTalks, TravelerSpeech.VisitingTalks, TravelerSpeech.VisitedTalks })
+			foreach (TravelerSpeech.LineSet set in Sets)
 			{
-				foreach (string[] talk in talks)
+				foreach (string[] talk in EveryTalk(set))
 				{
 					Assert.True(talk.Length >= 2);
 				}
@@ -155,14 +175,17 @@ namespace VikingVillages.Tests
 		public void SomethingFitsWithNoNames()
 		{
 			Dictionary<string, string> values = TravelerSpeech.Values("", "", "", "", "", "", "", "");
-			Assert.NotEmpty(TravelerSpeech.FittingLines(TravelerSpeech.DayFirstGreetings, values));
-			Assert.NotEmpty(TravelerSpeech.FittingLines(TravelerSpeech.NightFirstGreetings, values));
 			Assert.NotEmpty(TravelerSpeech.FittingLines(TravelerSpeech.TradeLines, values));
-			Assert.NotEmpty(TravelerSpeech.FittingLines(TravelerSpeech.FarewellLines, values));
-			Assert.NotEmpty(TravelerSpeech.FittingLines(TravelerSpeech.DayAnswers, values));
-			Assert.NotEmpty(TravelerSpeech.FittingLines(TravelerSpeech.NightAnswers, values));
-			Assert.NotEmpty(TravelerSpeech.Fitting(TravelerSpeech.TravelerTalks, values));
-			Assert.NotEmpty(TravelerSpeech.Fitting(TravelerSpeech.VillagerTalks, values));
+			foreach (TravelerSpeech.LineSet set in Sets)
+			{
+				Assert.NotEmpty(TravelerSpeech.FittingLines(set.DayFirstGreetings, values));
+				Assert.NotEmpty(TravelerSpeech.FittingLines(set.NightFirstGreetings, values));
+				Assert.NotEmpty(TravelerSpeech.FittingLines(set.FarewellLines, values));
+				Assert.NotEmpty(TravelerSpeech.FittingLines(set.DayAnswers, values));
+				Assert.NotEmpty(TravelerSpeech.FittingLines(set.NightAnswers, values));
+				Assert.NotEmpty(TravelerSpeech.Fitting(set.TravelerTalks, values));
+				Assert.NotEmpty(TravelerSpeech.Fitting(set.VillagerTalks, values));
+			}
 		}
 	}
 }

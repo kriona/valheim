@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -28,18 +29,29 @@ namespace VikingVillages
 		internal const float ArriveUntil = VillageLife.DuskStart - 2f / 24f;
 
 		/// <summary>
-		/// The event, for villages of the Meadows through the Plains
+		/// The city edition's chance a day, rolled CityRolls times a day with no cooldown, so a city can have two
+		/// travelers at once (see Traveler.CityMost)
 		/// </summary>
-		public static readonly VillageEvent Event = new VillageEvent(Id, "Traveling Viking", Chance, CooldownDays, VikingGear.IndexOf(Heightmap.Biome.Meadows), VikingGear.IndexOf(Heightmap.Biome.Plains), ArriveFrom, ArriveUntil, CanStart, Start);
+		internal const float CityChance = 0.66f;
+		internal const int CityRolls = 2;
 
 		/// <summary>
-		/// Checks whether a traveler can arrive at a village now - not while a raid is on it
+		/// The event, for villages of the Meadows through the Plains, and its city edition
+		/// </summary>
+		public static readonly VillageEvent Event = new VillageEvent(Id, "Traveling Viking", Chance, CooldownDays, VikingGear.IndexOf(Heightmap.Biome.Meadows), VikingGear.IndexOf(Heightmap.Biome.Plains), ArriveFrom, ArriveUntil, CanStart, Start)
+		{
+			City = new VillageEvent.CityEdition { Chance = CityChance, CooldownDays = 0, Rolls = CityRolls }
+		};
+
+		/// <summary>
+		/// Checks whether a traveler can arrive at a village now - not while a raid is on it, nor at a city that already
+		/// has Traveler.CityMost
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>True when they can</returns>
 		private static bool CanStart(Village village)
 		{
-			return(!VillageRaids.On(village));
+			return(!VillageRaids.On(village) && (!village.IsCity() || Traveler.VisitingNow(village).Count < Traveler.CityMost));
 		}
 
 		/// <summary>
@@ -58,7 +70,10 @@ namespace VikingVillages
 		/// Traveler.BiomeGap harder than the village's, picked at random among them, or the one given. It comes from one
 		/// village and goes to another (see TravelerPlaces), maybe bringing an animal of its biome (see TravelerPets) - one
 		/// flown in on a valkyrie starting farther out (see TravelerPets.FlightPlan) - and leaves the morning after it
-		/// arrives, a while after the vikings wake (see Traveler.LeaveAt)
+		/// arrives, a while after the vikings wake (see Traveler.LeaveAt). A traveler to a city comes from any biome but
+		/// the city's that none of its travelers there comes from (see Traveler.CityOriginBiomes) - one from an easier
+		/// biome out of the hub's portal to it, coming from the village on its other side and going home there - and
+		/// leaves at least EventRules.ArrivalGap apart from them
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
 		/// <param name="origin">The biome it comes from, by its index in VikingGear's tables, or -1 to pick one</param>
@@ -66,15 +81,42 @@ namespace VikingVillages
 		/// <returns>False when none could come yet - with an enemy near, no spot to come from, or no biome hard enough</returns>
 		internal static bool Send(Village village, int origin, bool pet)
 		{
+			int biome = VillageCooking.BiomeAt(village.Farm);
+			List<ZDO> visiting = (village.IsCity() ? Traveler.VisitingNow(village) : new List<ZDO>());
 			if (origin < 0)
 			{
-				origin = Traveler.PickOrigin(VillageCooking.BiomeAt(village.Farm), VikingGear.Biomes.Length - 1, Random.value);
+				if (village.IsCity())
+				{
+					List<int> present = visiting.ConvertAll((ZDO other) => other.GetInt(Traveler.OriginKey, -1));
+					origin = Traveler.PickOf(Traveler.CityOriginBiomes(biome, VikingGear.Biomes.Length - 1, CityHub.JoinedBiomes(village), present), Random.value);
+				}
+				else
+				{
+					origin = Traveler.PickOrigin(biome, VikingGear.Biomes.Length - 1, Random.value);
+				}
 			}
 			if (origin < 0 || ZNetScene.instance == null || ZNet.instance == null || EnvMan.instance == null)
 			{
 				return(false);
 			}
-			if (!VillageRespawn.ReadyToArrive(village, out Vector3 spot, out bool outside, out string why))
+			// A traveler to a city from an easier biome comes out of the hub's portal to it, from the village on its other side
+			Vector3 spot;
+			bool outside;
+			string portalName = "";
+			bool byPortal = (village.IsCity() && origin < biome);
+			if (byPortal)
+			{
+				outside = false;
+				if (!CityHub.JoinedPortal(village, origin, out spot, out portalName) || village.FindEnemy(VillageRespawn.EnemyReach) != null)
+				{
+					if (TestLog.On)
+					{
+						Plugin.Log.LogInfo("A traveler can't come through the portal to " + VillageNames.Get(village) + " yet - " + ((spot == Vector3.zero) ? "the portal from " + Traveler.HomeName(origin) + " isn't joined or loaded" : "an enemy is near"));
+					}
+					return(false);
+				}
+			}
+			else if (!VillageRespawn.ReadyToArrive(village, out spot, out outside, out string why))
 			{
 				if (TestLog.On)
 				{
@@ -103,17 +145,35 @@ namespace VikingVillages
 			}
 			ZDO zdo = instance.GetComponent<ZNetView>().GetZDO();
 			double leaveAt = Traveler.LeaveAt(ZNet.instance.GetTimeSeconds(), EnvMan.instance.m_dayLengthSec, Random.Range(Traveler.StayMinHours, Traveler.StayMaxHours));
-			TravelerPlaces.PickPair(TravelerPlaces.Candidates(VillageNames.Typed(village)), Random.value, Random.value, out string fromName, out string toName);
+			long leaveTicks = (long)(leaveAt * System.TimeSpan.TicksPerSecond);
+			// A city's guests leave apart, as they arrive
+			if (visiting.Count > 0)
+			{
+				leaveTicks = EventRules.StaggerLeave(leaveTicks, visiting.ConvertAll((ZDO other) => other.GetLong(Traveler.LeaveAtKey, 0L)), NetTime.Ticks(EventRules.ArrivalGap * EnvMan.instance.m_dayLengthSec));
+			}
+			string fromName;
+			string toName;
+			if (byPortal)
+			{
+				// One through a portal comes from the village on its other side, and goes home there
+				fromName = portalName;
+				toName = portalName;
+				zdo.Set(Traveler.PortalKey, spot);
+			}
+			else
+			{
+				TravelerPlaces.PickPair(TravelerPlaces.Candidates(VillageNames.Typed(village)), Random.value, Random.value, out fromName, out toName);
+			}
 			zdo.Set(Traveler.HostKey, village.Farm);
 			zdo.Set(Traveler.OriginKey, origin);
-			zdo.Set(Traveler.LeaveAtKey, (long)(leaveAt * System.TimeSpan.TicksPerSecond));
+			zdo.Set(Traveler.LeaveAtKey, leaveTicks);
 			zdo.Set(Traveler.FromKey, fromName);
 			zdo.Set(Traveler.ToKey, toName);
 			zdo.Set(VillageLife.ArrivingKey, outside);
 			TravelerPlaces.AskFolk(zdo);
 			TravelerPets.Bring(zdo, animal, from, petSpot, village);
 			TestLog.Count("Events", "Traveling Viking");
-			Plugin.Log.LogInfo("A traveler from " + Traveler.HomeName(origin) + " came to " + VillageNames.Get(village) + " at " + from.ToString("F0") + ", from " + fromName + " on the way to " + toName);
+			Plugin.Log.LogInfo("A traveler from " + Traveler.HomeName(origin) + " came to " + VillageNames.Get(village) + " at " + from.ToString("F0") + (byPortal ? ", through the portal from " + fromName : ", from " + fromName + " on the way to " + toName));
 			return(true);
 		}
 	}

@@ -1042,6 +1042,55 @@ Their talks, under the health bar for 6 s a line, each speaking in turn:
 | Two of the village's Vikings, while a traveler is there - 40% of their talks | "Have you met {traveler}?"<br>"The traveler? Came all the way from {from}."<br><br>"That armor of {traveler}'s is from {home}."<br>"Then they've seen worse than anything around here."<br><br>"{traveler} says they're bound for {to}."<br>"A long way. Rather them than me."<br><br>"A traveler by our fire tonight."<br>"Good. They'll bring news."<br>"And eat our food."<br><br>"Did you hear {traveler}'s tales of the sea?"<br>"Serpents and storms. I'll stay ashore." | PC, NPC |
 | Two of the village's Vikings, in the 2 game days after a traveler left - 40% of their talks | "I wonder if {traveler} made it to {to}."<br>"With that boat? Surely."<br><br>"It's been quiet since {traveler} left."<br>"I miss the stories."<br><br>"{traveler} left us some good food."<br>"Food from {home}! Fancy." | PC, NPC |
 
+### Travelers in a City
+
+A traveler visiting a [city](CITIES.md#traveling-viking) spends the night in a tavern rather than by the fire, and has lines of their own in place of those above - one who came by the road or sea, and one who came through the portal hub, whose {from} is the village on the portal's other side. Their trade lines are the same.
+
+Both kinds' lines at night, in the tavern:
+
+| When | Seen within | Lines | Who |
+|---|---|---|---|
+| They greet you for the first time, at night | 20 m, 6 s | "Hail, stranger. There's room by the tavern's hearth."<br>"Who's there? Ah, another traveler. Is there a bed left upstairs?"<br>"Late to be wandering, even inside these walls." | PC |
+| They greet you, knowing you, at night | 20 m, 6 s | "Evening, {player}. The mead's good here."<br>"{player}! Come and sit - the tavern's warm."<br>"{player}! I've a bed upstairs tonight. Real luxury." | PC |
+
+One who came by the road or sea:
+
+| When | Seen within | Lines | Who |
+|---|---|---|---|
+| They greet you for the first time, by day | 20 m, 6 s | "Hail, stranger! I'm only passing through {village}."<br>"Well met! Don't mind me - I'm a traveler myself."<br>"Hail! I've heard of {village}'s walls for years. They're bigger than the tales."<br>"Hail, friend. A city in the Plains - I had to see it for myself." | PC |
+| They greet you, knowing you, by day | 20 m, 6 s | "{player}! The road brings us together again."<br>"Hail, {player}! I've been round every shop in {village} this morning."<br>"Good to see you, {player}. Fair winds today." | PC |
+| You talk to them by day | 20 m, 6 s | "I came from {from}, {player}. A long way, and wet most of it."<br>"I'm bound for {to} next, if the winds are kind."<br>"I'm from {home}, {player}. This land is gentle by comparison."<br>"{fromfolk} in {from} won't believe me when I tell them about {village}."<br>"I've never seen so many Vikings in one place, {player}."<br>"Someone here does nothing but bake bread all day. Imagine that."<br>"The walls, the moat, the gates - {village} could hold off anything."<br>"I'll tell them in {to} that {village} keeps a fine tavern." | PC |
+| You talk to them at night | 20 m, 6 s | "A bed in a tavern, {player}! No sitting by a fire till morning this time."<br>"I'll be on my way to {to} at first light."<br>"The watch walks the walls all night. I've never slept so soundly."<br>"Good mead, a warm hall and a bed. {village} spoils its guests." | PC |
+| They set off | 20 m, 6 s | "Thank you for the bed. On to {to}!"<br>"Farewell, {village}! Keep those walls standing."<br>"Time I was on my way. {to} won't wait."<br>"Safe travels to me, and safe homes to you." | PC |
+| You talk to one of the city's Vikings while they're there - 30% of the time | 20 m, 6 s | "We have a guest, {player} - {traveler}, from {from}."<br>"{traveler} is passing through on the way to {to}."<br>"Have you met {traveler}, {player}? They've come all the way from {home}." | PC, NPC |
+| You talk to one of the city's Vikings in the 2 game days after they left - 30% of the time | 20 m, 6 s | "{traveler} left for {to}, {player}. Good company while it lasted."<br>"{traveler} slept in our tavern on the way to {to}, {player}." | PC, NPC |
+
+| Who starts it | Talks, in turn | Who |
+|---|---|---|
+| The traveler, with one of the city's Vikings | "I came here from {from}, {name}."<br>"{from}? That's a long way."<br>"Long, and most of it by sea."<br><br>"I've never seen walls like yours, {name}."<br>"They keep us safe."<br>"I believe it."<br><br>"Your tavern's mead is the best I've had, {name}."<br>"Don't tell the Brewer. It'll go to their head."<br><br>"How many of you live here, {name}?"<br>"More than I can count most days."<br><br>"I'm bound for {to} next."<br>"Safe winds, then."<br>"And a dry boat, I hope."<br><br>"Where I come from, in {home}, we'd give a lot for a moat like yours."<br>"It's kept a few raids out." | PC, with PC and NPC Vikings answering |
+| One of the city's Vikings, with the traveler | "Welcome to {village}, {name}."<br>"Thank you. It's even bigger than they say."<br><br>"Where are you headed, {name}?"<br>"To {to}, if the winds allow."<br><br>"What's it like in {home}, {name}?"<br>"Harsh. You'd hate it."<br>"I believe you."<br><br>"Have you found a bed for tonight, {name}?"<br>"Upstairs at the tavern, I hope."<br><br>"Any news from {from}, {name}?"<br>"{fromfolk} sends greetings to all who'll hear them." | PC, NPC, with the traveler answering |
+| Two of the city's Vikings, while they're there - 40% of their talks | "Have you met {traveler}?"<br>"The traveler? Came all the way from {from}."<br><br>"That armor of {traveler}'s is from {home}."<br>"Then they've seen worse than anything around here."<br><br>"{traveler} says they're bound for {to}."<br>"A long way. Rather them than me."<br><br>"A traveler in the tavern tonight."<br>"Good. They'll bring news."<br>"And drink our mead." | PC, NPC |
+| Two of the city's Vikings, in the 2 game days after they left - 40% of their talks | The village's lines, above | PC, NPC |
+
+One who came through the portal hub:
+
+| When | Seen within | Lines | Who |
+|---|---|---|---|
+| They greet you for the first time, by day | 20 m, 6 s | "Hail, stranger! I just came through the portal from {from}."<br>"Well met! First time in {village}? Mine too."<br>"Hail! Everyone in {from} talks about {village}, so I came to see it."<br>"Hail, stranger! I've only just come through the portal." | PC |
+| They greet you, knowing you, by day | 20 m, 6 s | "{player}! Fancy meeting you here, so far from {from}."<br>"Hail, {player}! One step through the portal, and here I am."<br>"Good to see you, {player}." | PC |
+| You talk to them by day | 20 m, 6 s | "I came through the portal from {from}, {player}. One step, and a whole city!"<br>"{fromfolk} back in {from} told me I had to see {village} for myself."<br>"In {from} we have one fire and a few houses. Here you have a whole street of shops!"<br>"I'll have stories for {fromfolk} when I get back to {from}."<br>"The portal's a strange way to travel, {player}. My stomach's still in {from}."<br>"Have you been to {from}, {player}? It's just through that portal."<br>"So many Vikings, {player}! I've already forgotten half their names."<br>"A portal's a strange way to travel. My stomach hasn't caught up yet." | PC |
+| You talk to them at night | 20 m, 6 s | "A bed in a tavern, {player}! No sitting by a fire till morning tonight."<br>"I'll go home through the portal in the morning."<br>"Good mead, a warm hall and a bed. {from} will be jealous." | PC |
+| They set off for the portal | 20 m, 6 s | "Thank you for the bed. Home to {from}!"<br>"Farewell, {village}! I'll be back through that portal someday."<br>"Time I went home. {fromfolk} will want to hear all about it."<br>"Thank you for the bed, and the mead." | PC |
+| You talk to one of the city's Vikings while they're there - 30% of the time | 20 m, 6 s | "We have a guest from {from}, {player} - {traveler}, through the portal."<br>"{traveler} came through the portal to see the city, {player}." | PC, NPC |
+| You talk to one of the city's Vikings in the 2 game days after they left - 30% of the time | 20 m, 6 s | "{traveler} went home through the portal to {from}, {player}." | PC, NPC |
+
+| Who starts it | Talks, in turn | Who |
+|---|---|---|
+| The traveler, with one of the city's Vikings | "I came through the portal from {from}, {name}."<br>"From {from}? How are things there?"<br>"Quiet. Nothing like here."<br><br>"Do you ever go through to {from}, {name}?"<br>"Not often. There's always work here."<br>"You should. The folk would love to meet you."<br><br>"{fromfolk} sends greetings from {from}, {name}."<br>"Send mine back, would you?"<br><br>"How many of you live here, {name}?"<br>"More than I can count most days."<br><br>"Your tavern's mead is the best I've had, {name}."<br>"Don't tell the Brewer. It'll go to their head." | PC, with PC and NPC Vikings answering |
+| One of the city's Vikings, with the traveler | "Welcome to {village}, {name}. You came through from {from}?"<br>"I did. It's like stepping into another world."<br><br>"How is {from} doing, {name}?"<br>"Well enough. We could use a Smith like yours."<br><br>"Have you found a bed for tonight, {name}?"<br>"Upstairs at the tavern, I hope."<br><br>"What brings you through the portal, {name}?"<br>"Curiosity. Everyone in {from} talks about {village}." | PC, NPC, with the traveler answering |
+| Two of the city's Vikings, while they're there - 40% of their talks | "Have you met {traveler}?"<br>"The one from {from}? Came through the portal to see us."<br><br>"{traveler} came through from {from} to see the city."<br>"Can't blame them. There's nothing like it over there."<br><br>"A guest from {from} in the tavern tonight."<br>"Good. They'll bring news from the other side." | PC, NPC |
+| Two of the city's Vikings, in the 2 game days after they left - 40% of their talks | "I wonder how {traveler} is getting on back in {from}."<br>"Telling everyone about us, I hope." | PC, NPC |
+
 ## Wandering Merchants
 
 A wandering merchant and their guard (see [EVENTS.md](EVENTS.md#wandering-merchant)) have lines of their own in place of the village's - when they greet you, when you talk to them, in their talks with the village's Vikings, as they mourn each other and as they leave - and the village talks about them while they're there and for 2 game days after they leave. The merchant is an NPC Viking and the guard a PC Viking, each saying their kind's lines about danger, fights and the dead like the rest. {player} is your name, {merchant} the merchant's name and {guard} the guard's, {partner} the other of the two, {home} the biome they come from, like "the Mountains", {village} the village they visit and {name} the Viking spoken to. A line with something it has nothing to fill in with is left out.

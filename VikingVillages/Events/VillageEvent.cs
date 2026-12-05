@@ -1,3 +1,5 @@
+using UnityEngine;
+
 namespace VikingVillages
 {
 	/// <summary>
@@ -35,6 +37,23 @@ namespace VikingVillages
 		/// On a farm's generator, the day the event last started
 		/// </summary>
 		public readonly int LastDayKey;
+
+		/// <summary>
+		/// A city's edition of an event - its chance a day, its cooldown, and how many times a day a city rolls for it,
+		/// each roll on its own (see CITIES.md's Events)
+		/// </summary>
+		internal class CityEdition
+		{
+			public float Chance;
+			public int CooldownDays;
+			public int Rolls = 1;
+		}
+
+		/// <summary>
+		/// The event's city edition, whose numbers a city goes by in place of the village's whatever its biome, or null
+		/// for an event a city has by the village's rules
+		/// </summary>
+		public CityEdition City;
 
 		/// <summary>
 		/// Checks whether it can start at a village now, and starts it, saying whether it did
@@ -88,6 +107,60 @@ namespace VikingVillages
 		public bool Start(Village village)
 		{
 			return(start == null || start(village));
+		}
+
+		/// <summary>
+		/// Gets the edition a village goes by - the city edition for a city when the event has one
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>The city edition, or null for the village's rules</returns>
+		public CityEdition EditionFor(Village village)
+		{
+			return((City != null && village.IsCity()) ? City : null);
+		}
+
+		/// <summary>
+		/// Gets the chance the event happens at a village on a day
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>The chance, from 0 to 1</returns>
+		public float ChanceAt(Village village)
+		{
+			CityEdition city = EditionFor(village);
+			return((city != null) ? city.Chance : Chance);
+		}
+
+		/// <summary>
+		/// Gets how many days the event's cooldown lasts at a village
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>The days</returns>
+		public int CooldownAt(Village village)
+		{
+			CityEdition city = EditionFor(village);
+			return((city != null) ? city.CooldownDays : CooldownDays);
+		}
+
+		/// <summary>
+		/// Gets how many times a day a village rolls for the event
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>The rolls</returns>
+		public int RollsAt(Village village)
+		{
+			CityEdition city = EditionFor(village);
+			return((city != null) ? Mathf.Max(1, city.Rolls) : 1);
+		}
+
+		/// <summary>
+		/// Checks whether the event happens in a village's biome - always for a city it has an edition for
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="biome">The village's biome, by its index in VikingGear's tables</param>
+		/// <returns>True when it does</returns>
+		public bool HappensAt(Village village, int biome)
+		{
+			return(EditionFor(village) != null || EventRules.InBiomes(biome, EasiestBiome, HardestBiome));
 		}
 
 		/// <summary>

@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace VikingVillages.Tests
 {
 	/// <summary>
@@ -113,6 +115,21 @@ namespace VikingVillages.Tests
 		public void ClockWritesHoursAndMinutes(float fraction, string expected)
 		{
 			Assert.Equal(expected, EventRules.Clock(fraction));
+		}
+
+		/// <summary>
+		/// Checks that a city's guests arrive a gap apart, and that one leaving too near another's time leaves a gap after
+		/// it, past every other guest's
+		/// </summary>
+		[Fact]
+		public void GuestsArriveAndLeaveApart()
+		{
+			Assert.True(EventRules.Staggered(-1f, 0.4f, EventRules.ArrivalGap));
+			Assert.False(EventRules.Staggered(0.4f, 0.41f, EventRules.ArrivalGap));
+			Assert.True(EventRules.Staggered(0.4f, 0.4f + EventRules.ArrivalGap, EventRules.ArrivalGap));
+			Assert.Equal(1000L, EventRules.StaggerLeave(1000L, new List<long> { 500L, 1500L }, 100L));
+			Assert.Equal(1100L, EventRules.StaggerLeave(1050L, new List<long> { 1000L }, 100L));
+			Assert.Equal(1200L, EventRules.StaggerLeave(1050L, new List<long> { 1100L, 1000L }, 100L));
 		}
 	}
 }

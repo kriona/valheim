@@ -294,7 +294,18 @@ namespace VikingVillages
 			{
 				return(new GuardJob(this));
 			}
-			if (IsNight() || IsDusk())
+			// A city's guest keeps the city's evening - the tavern from 20:00, and a tavern bed at 22:00 (see
+			// CitySchedule.GuestAt)
+			CitySchedule.Activity? guest = CityActivity();
+			if (guest == CitySchedule.Activity.Tavern)
+			{
+				return(new GatherJob(this, false));
+			}
+			if (guest == CitySchedule.Activity.Sleep)
+			{
+				return(new RestJob(this));
+			}
+			if (!guest.HasValue && (IsNight() || IsDusk()))
 			{
 				return(new GatherJob(this, false));
 			}
@@ -485,6 +496,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Picks the lines the traveler says - a village's traveler's, or a city's guest's, by the way it came (see
+		/// TravelerSpeech.Lines)
+		/// </summary>
+		/// <returns>The lines</returns>
+		private TravelerSpeech.LineSet TravelerLines()
+		{
+			return(TravelerSpeech.Lines(village != null && village.IsCity(), Traveler.ByPortal(nview.GetZDO())));
+		}
+
+		/// <summary>
 		/// Picks one of a list of names at random
 		/// </summary>
 		/// <param name="names">The names</param>
@@ -506,7 +527,7 @@ namespace VikingVillages
 			{
 				return(MerchantGreeting(player, known));
 			}
-			return(TravelerSpeech.Greeting(IsNight(), known, VikingNames.Get(humanoid), TravelerValues(player.GetPlayerName())));
+			return(TravelerSpeech.Greeting(TravelerLines(), IsNight(), known, VikingNames.Get(humanoid), TravelerValues(player.GetPlayerName())));
 		}
 
 		/// <summary>
@@ -521,7 +542,8 @@ namespace VikingVillages
 			{
 				return(MerchantAnswer(player));
 			}
-			return(TravelerSpeech.Pick(IsNight() ? TravelerSpeech.NightAnswers : TravelerSpeech.DayAnswers, TravelerValues(player.GetPlayerName())) ?? VikingSpeech.Answer(player, IsNight(), ""));
+			TravelerSpeech.LineSet lines = TravelerLines();
+			return(TravelerSpeech.Pick(IsNight() ? lines.NightAnswers : lines.DayAnswers, TravelerValues(player.GetPlayerName())) ?? VikingSpeech.Answer(player, IsNight(), ""));
 		}
 
 		/// <summary>
@@ -544,7 +566,8 @@ namespace VikingVillages
 				return(null);
 			}
 			Dictionary<string, string> values = TravelerSpeech.Values(player.GetPlayerName(), VillageNames.Get(village), visit.From, visit.To, "", "", visit.Home, visit.Name);
-			return(TravelerSpeech.Pick(visit.Here ? TravelerSpeech.VisitingAnswers : TravelerSpeech.VisitedAnswers, values));
+			TravelerSpeech.LineSet lines = TravelerSpeech.Lines(village.IsCity(), visit.ByPortal);
+			return(TravelerSpeech.Pick(visit.Here ? lines.VisitingAnswers : lines.VisitedAnswers, values));
 		}
 
 		/// <summary>
@@ -569,11 +592,11 @@ namespace VikingVillages
 			}
 			if (leader.IsTraveler())
 			{
-				return(TravelerSpeech.PickTalk(TravelerSpeech.TravelerTalks, leader.TravelerValues("")));
+				return(TravelerSpeech.PickTalk(leader.TravelerLines().TravelerTalks, leader.TravelerValues("")));
 			}
 			if (partner.IsTraveler())
 			{
-				return(TravelerSpeech.PickTalk(TravelerSpeech.VillagerTalks, partner.TravelerValues("")));
+				return(TravelerSpeech.PickTalk(partner.TravelerLines().VillagerTalks, partner.TravelerValues("")));
 			}
 			string[] envoyTalk = EnvoyVillageTalk(leader);
 			if (envoyTalk != null)
@@ -586,7 +609,8 @@ namespace VikingVillages
 				return(null);
 			}
 			Dictionary<string, string> values = TravelerSpeech.Values("", VillageNames.Get(leader.village), visit.From, visit.To, "", "", visit.Home, visit.Name);
-			return(TravelerSpeech.PickTalk(visit.Here ? TravelerSpeech.VisitingTalks : TravelerSpeech.VisitedTalks, values));
+			TravelerSpeech.LineSet lines = TravelerSpeech.Lines(leader.village.IsCity(), visit.ByPortal);
+			return(TravelerSpeech.PickTalk(visit.Here ? lines.VisitingTalks : lines.VisitedTalks, values));
 		}
 
 		/// <summary>
@@ -657,10 +681,16 @@ namespace VikingVillages
 		/// player's sight, the way the game's night monsters leave at dawn, until no player is within
 		/// VillageDeparted.GoneReach and it's gone. One with an animal it rides walks to it and gets on first, riding or
 		/// flying off on it (see UpdateRiding), and walks when it can't get to it. One with a valkyrie calls her down by
-		/// name from where she roosts and waits for her to land near it (see TravelerPet.Answer) - up to CallWait seconds
+		/// name from where she roosts and waits for her to land near it (see TravelerPet.Answer) - up to CallWait seconds.
+		/// One that came through a city's portal hub walks back to the portal and is gone through it
 		/// </summary>
 		private class LeaveJob : Job
 		{
+			/// <summary>
+			/// How near the spot in front of its portal a traveler going home through it walks before it's gone, in meters
+			/// </summary>
+			private const float PortalReach = 1f;
+
 			private Vector3 spot;
 			private bool hasSpot;
 			private bool outside;
@@ -692,7 +722,7 @@ namespace VikingVillages
 				life.nview.GetZDO().Set(TravelerPets.LeavingKey, true);
 				hasSpot = life.village.ArrivalSpot(out spot);
 				begunAt = Time.time;
-				string line = TravelerSpeech.Pick(TravelerSpeech.FarewellLines, life.TravelerValues(""));
+				string line = TravelerSpeech.Pick(life.TravelerLines().FarewellLines, life.TravelerValues(""));
 				if (!string.IsNullOrEmpty(line))
 				{
 					VikingSpeech.Say(life.humanoid, line, VikingSpeech.TalkTime, VikingSpeech.TalkCull);
@@ -712,6 +742,21 @@ namespace VikingVillages
 				{
 					life.travelerOut = true;
 					life.ai.StopMoving();
+					return(false);
+				}
+				// One that came through a city's portal hub goes home through it
+				ZDO zdo = life.nview.GetZDO();
+				if (Traveler.ByPortal(zdo))
+				{
+					Vector3 portal = zdo.GetVec3(Traveler.PortalKey, Vector3.zero);
+					life.mover = "going home through the portal";
+					life.Go(dt, portal, PortalReach, false);
+					if (Utils.DistanceXZ(life.transform.position, portal) <= PortalReach || life.moveFailed)
+					{
+						life.moveFailed = false;
+						life.travelerOut = true;
+						life.ai.StopMoving();
+					}
 					return(false);
 				}
 				Character mount = (walking ? null : TravelerPets.PetOf(life.nview.GetZDO()));

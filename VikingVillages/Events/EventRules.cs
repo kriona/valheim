@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace VikingVillages
@@ -68,6 +69,46 @@ namespace VikingVillages
 			}
 			double leave = (System.Math.Floor(now / dayLength) + leaveFraction) * dayLength;
 			return(System.Math.Max(leave, now + stayAtLeastHours / 24.0 * dayLength));
+		}
+
+		/// <summary>
+		/// How far apart a city's guests arrive, and leave, at least - half a game hour, as a fraction of the day
+		/// </summary>
+		internal const float ArrivalGap = 0.5f / 24f;
+
+		/// <summary>
+		/// Checks whether an event can start now without arriving with the last one - none has started yet today, or the
+		/// last started at least a gap ago
+		/// </summary>
+		/// <param name="lastStart">The time of day the last started, or -1 when none has</param>
+		/// <param name="now">The time of day now, from 0 at midnight to 1</param>
+		/// <param name="gap">The gap, as a fraction of the day</param>
+		/// <returns>True when it can</returns>
+		internal static bool Staggered(float lastStart, float now, float gap)
+		{
+			return(lastStart < 0f || now - lastStart >= gap);
+		}
+
+		/// <summary>
+		/// Moves a guest's time to leave later until it's at least a gap from every other guest's of the same place, so
+		/// none leave together
+		/// </summary>
+		/// <param name="leaveAt">When it would leave, in ticks</param>
+		/// <param name="others">When the others leave, in ticks</param>
+		/// <param name="gap">The gap, in ticks</param>
+		/// <returns>When it leaves, in ticks</returns>
+		internal static long StaggerLeave(long leaveAt, List<long> others, long gap)
+		{
+			List<long> sorted = new List<long>(others);
+			sorted.Sort();
+			foreach (long other in sorted)
+			{
+				if (leaveAt > other - gap && leaveAt < other + gap)
+				{
+					leaveAt = other + gap;
+				}
+			}
+			return(leaveAt);
 		}
 
 		/// <summary>

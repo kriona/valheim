@@ -109,6 +109,20 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a traveler to a city comes from any biome but the city's - an easier one only through a joined hub
+		/// portal - and never from one a traveler already there comes from
+		/// </summary>
+		[Fact]
+		public void CityTravelersComeFromEveryOtherBiome()
+		{
+			Assert.Equal(new List<int> { 0, 2, 5, 6, 7 }, Traveler.CityOriginBiomes(4, 7, new List<int> { 0, 2 }, new List<int>()));
+			Assert.Equal(new List<int> { 0, 1, 2, 3, 5, 7 }, Traveler.CityOriginBiomes(4, 7, new List<int> { 0, 1, 2, 3 }, new List<int> { 6 }));
+			Assert.Equal(new List<int> { 5, 6, 7 }, Traveler.CityOriginBiomes(4, 7, new List<int>(), new List<int>()));
+			Assert.Equal(-1, Traveler.PickOf(new List<int>(), 0.5f));
+			Assert.Equal(7, Traveler.PickOf(new List<int> { 5, 6, 7 }, 0.99f));
+		}
+
+		/// <summary>
 		/// Checks that a traveler carries far more food than a newcomer, and trades a few
 		/// </summary>
 		[Fact]
