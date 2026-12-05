@@ -67,6 +67,13 @@ namespace VikingVillages
 			{
 				return(new RestJob(this));
 			}
+			// A city viking whose wake-up was cut short by a fight or an alarm does its wake-up jobs first, eating straight
+			// away
+			Job owed = FindOwedWakeUpWork();
+			if (owed != null)
+			{
+				return(owed);
+			}
 			// A city's Watch viking on watch keeps its post or walks its round, by day or night
 			Job watchPost = FindWatchPost();
 			if (watchPost != null)
@@ -263,10 +270,22 @@ namespace VikingVillages
 		/// <returns>The job</returns>
 		private Job FindWakeUpWork()
 		{
-			if (EatOwnInCity())
+			Job wakeUp = WakeUpJob();
+			if (wakeUp == null)
 			{
-				return(new IdleJob(this, Random.Range(IdleTimeMin, IdleTimeMax), true));
+				wakeUpDone = true;
 			}
+			return(wakeUp ?? new IdleJob(this, Random.Range(IdleTimeMin, IdleTimeMax), true));
+		}
+
+		/// <summary>
+		/// Picks the next of a city viking's wake-up jobs - eating the food it has of its own, then from a chest, filling
+		/// its quiver and restocking from the barracks (see FindWakeUpWork)
+		/// </summary>
+		/// <returns>The job, or null once there's none left to do</returns>
+		private Job WakeUpJob()
+		{
+			EatOwnInCity();
 			if (Time.time >= eatAgainAt && (Wounded() || FoodToSpare()))
 			{
 				Container pantry = FindFoodChest(!Wounded());
@@ -281,11 +300,26 @@ namespace VikingVillages
 				return(new AmmoJob(this, quiver));
 			}
 			Container restock = FindRestockChest();
-			if (restock != null)
+			return((restock != null) ? new RestockJob(this, restock) : null);
+		}
+
+		/// <summary>
+		/// Finds the wake-up jobs a city viking still owes after its wake-up was cut short by a fight or an alarm (see
+		/// CityActivity) - eating straight away, then the rest - before its other work
+		/// </summary>
+		/// <returns>The job, or null once none are owed</returns>
+		private Job FindOwedWakeUpWork()
+		{
+			if (!wakeUpOwed)
 			{
-				return(new RestockJob(this, restock));
+				return(null);
 			}
-			return(new IdleJob(this, Random.Range(IdleTimeMin, IdleTimeMax), true));
+			Job wakeUp = WakeUpJob();
+			if (wakeUp == null)
+			{
+				wakeUpOwed = false;
+			}
+			return(wakeUp);
 		}
 
 		/// <summary>

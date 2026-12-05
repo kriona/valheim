@@ -100,6 +100,13 @@ namespace VikingVillages
 		private CitySchedule.Activity? lastCityActivity;
 
 		/// <summary>
+		/// Whether the viking has done its wake-up jobs since its wake-up began, and whether its wake-up ended with them
+		/// still to do - cut short by a fight or an alarm - so it does them before anything else (see FindWakeUpWork)
+		/// </summary>
+		private bool wakeUpDone;
+		private bool wakeUpOwed;
+
+		/// <summary>
 		/// Works out what the viking's schedule has it doing now, when it's one of a city's with a profession, writing a
 		/// change to the log
 		/// </summary>
@@ -121,6 +128,20 @@ namespace VikingVillages
 					{
 						KissSpouse();
 					}
+					if (lastCityActivity.Value == CitySchedule.Activity.WakeUp && !wakeUpDone && activity != CitySchedule.Activity.Sleep)
+					{
+						wakeUpOwed = true;
+						Plugin.Log.LogInfo("City: " + LogName() + "'s wake-up was cut short, so it eats straight away");
+					}
+				}
+				if (activity == CitySchedule.Activity.WakeUp)
+				{
+					wakeUpDone = false;
+					wakeUpOwed = false;
+				}
+				else if (activity == CitySchedule.Activity.Sleep)
+				{
+					wakeUpOwed = false;
 				}
 				lastCityActivity = activity;
 			}

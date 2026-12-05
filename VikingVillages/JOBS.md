@@ -397,6 +397,8 @@ A city's Baker, Brewer, Chef, Merchant, Smith and Weaver mind their shop in thei
 
 A city's Viking getting up (see [Schedules](CITIES.md#schedules)) [eats](#keep-their-foods-up) while the chests hold food enough to go around - or [eats](#eat) when hurt - and a PC Viking [fills their quiver](#fill-their-quiver). One living in the barracks then restocks from its chest of delivered food and mead (see [Wake Up](CITIES.md#jobs) in CITIES.md), taking enough to have 2 of each food of their own diet and 2 medium healing meads of their own - an NPC Viking leaving the PC Vikings' food while the city is low on food. They eat that food through the day and night before going to a chest for more, and drink the meads in a fight when badly hurt. With that done they [stand about](#stand-about) inside their home until their work starts, never looking for other work.
 
+A wake-up cut short - by a fight or an alarm that lasts past its end - leaves them owing these jobs, so once it's over they eat straight away, then fill their quiver and restock, ahead of their watch, shop or other work.
+
 ### Sleep
 
 Every Viking but the watch goes to bed at a bedtime of their own, 0-60 seconds after nightfall - most within about 15 seconds - or once the story at their fire is over, when one is still being told (see [Tell a Story](#tell-a-story)). One woken in the night goes straight back.
