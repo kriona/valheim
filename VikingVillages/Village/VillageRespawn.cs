@@ -1398,8 +1398,8 @@ namespace VikingVillages
 		/// given, or else the one the fewest vikings call home - as the next viking that left a village disbanded where it
 		/// stands when there's one coming back (see VillageDeparted), the same kind it was, or else a new one, an NPC
 		/// viking when that keeps one in every NPCVikings.NPCEvery of the village's vikings one (see
-		/// NPCVikings.NextIsNPC), or in a city when it's short of the NPC vikings its anchor notes (see
-		/// CityBuilder.NextIsNPC), a PC viking marked as an archer when the village has none, and named for its place among
+		/// NPCVikings.NextIsNPC), or in a city its Jarl first and then its NPC vikings spread through the rest (see
+		/// CityFolk.KindFor), marked as one of the city's, a PC viking marked as an archer when the village has none, and named for its place among
 		/// the village's first vikings when it's one of those it starts with (see VikingNames.FirstVikings)
 		/// </summary>
 		/// <param name="village">The village</param>
@@ -1410,11 +1410,15 @@ namespace VikingVillages
 		private static ZDO SpawnVillager(Village village, List<ZDO> vikings, Vector3 spot, VillagePaths.House? chosen)
 		{
 			int kind = VillageDeparted.NextReturningPrefab(village);
-			if (kind == 0)
+			bool jarl = false;
+			if (kind == 0 && village.IsCity())
+			{
+				kind = CityFolk.KindFor(village, vikings, out jarl);
+			}
+			else if (kind == 0)
 			{
 				int npcs = vikings.FindAll((ZDO other) => other.GetPrefab() == VikingCore.NPCPrefabHash).Count;
-				bool npc = (village.IsCity() ? CityBuilder.NextIsNPC(vikings.Count, npcs, village.Zdo.GetInt(CityAnchor.NPCsKey, CityBuilder.NPCs)) : NPCVikings.NextIsNPC(vikings.Count, npcs));
-				kind = (npc ? VikingCore.NPCPrefabHash : VikingCore.PCPrefabHash);
+				kind = (NPCVikings.NextIsNPC(vikings.Count, npcs) ? VikingCore.NPCPrefabHash : VikingCore.PCPrefabHash);
 			}
 			GameObject prefab = ZNetScene.instance.GetPrefab(kind);
 			if (prefab == null)
@@ -1431,6 +1435,10 @@ namespace VikingVillages
 			// The archer mark only gives a viking a bow as its gear is first rolled, and one coming back already has its
 			// gear, so it's left to the next new viking when the village has no one with a bow
 			bool returned = VillageDeparted.TakeReturning(village, zdo);
+			if (village.IsCity())
+			{
+				CityFolk.Mark(zdo, jarl);
+			}
 			if (!returned && kind == VikingCore.PCPrefabHash && !vikings.Exists((ZDO other) => VikingCore.IsArcher(other)))
 			{
 				zdo.Set(VikingCore.ArcherKey, true);

@@ -22,9 +22,12 @@ namespace VikingVillages
 		private const string StrangerMark = "(?)";
 
 		/// <summary>
-		/// What shows after an NPC viking's name, and its color
+		/// What shows after an NPC viking's name - a city's NPC viking's own - and after a city's Jarl's, PC or NPC, and
+		/// its color
 		/// </summary>
 		private const string NPCMark = "(Villager)";
+		private const string TownsfolkMark = "(Townsfolk)";
+		private const string JarlMark = "(Jarl)";
 		private const string NPCColor = "#33CCFF";
 
 		/// <summary>
@@ -464,7 +467,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Gets the viking's name as the local player knows it - the name a player gave it once it knows them, or else
 		/// plain Viking with "(?)" after it while it doesn't, until it greets them or they talk to it - with "(Villager)"
-		/// after an NPC viking's that isn't traveling in NPCColor, "(Traveler)" after a traveler's in TravelerColor, or
+		/// after an NPC viking's that isn't traveling in NPCColor, "(Townsfolk)" in place of it after a city's, and
+		/// "(Jarl)" after a city's Jarl's, PC or NPC, "(Traveler)" after a traveler's in TravelerColor, or
 		/// "(Merchant)" after a merchant's and "(Guard)" after its guard's in MerchantColor, once it knows them, and the
 		/// short name of what it's doing on a line under it in JobColor, like "cook", once it knows them (see
 		/// VillageLife.JobLabel). In debug mode, the traveler's or merchant's mark whether it knows them or not, and in
@@ -477,9 +481,14 @@ namespace VikingVillages
 			string name = KnownName();
 			bool debug = (Player.m_debugMode && viking != null);
 			bool traveler = Traveler.Is(this);
-			if (VikingCore.IsNPCViking(this) && !traveler)
+			ZDO zdo = ((m_nview != null && m_nview.IsValid()) ? m_nview.GetZDO() : null);
+			if (CityFolk.IsJarl(zdo))
 			{
-				name += " <color=" + NPCColor + ">" + NPCMark + "</color>";
+				name += " <color=" + NPCColor + ">" + JarlMark + "</color>";
+			}
+			else if (VikingCore.IsNPCViking(this) && !traveler)
+			{
+				name += " <color=" + NPCColor + ">" + (CityFolk.IsTownsfolk(zdo) ? TownsfolkMark : NPCMark) + "</color>";
 			}
 			if (traveler && (debug || !Stranger()))
 			{

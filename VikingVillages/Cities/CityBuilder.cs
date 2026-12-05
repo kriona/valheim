@@ -498,9 +498,10 @@ namespace VikingVillages
 			float level = zdo.GetFloat(CityAnchor.LevelKey, anchor.y);
 			int built = zdo.GetInt(CityAnchor.BuiltCountKey);
 			int end = Mathf.Min(order.Count, built + PiecesPerFrame);
+			CityColors.Scheme scheme = CityColors.Of(zdo);
 			for (int i = built; i < end; i++)
 			{
-				Build(plan, plan.Items[order[i]], anchor, level);
+				Build(plan, plan.Items[order[i]], anchor, level, scheme);
 			}
 			zdo.Set(CityAnchor.BuiltCountKey, end);
 			if (end < order.Count)
@@ -514,14 +515,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Builds one of a city's items - a design's piece, with its text when it's a sign and marked as the city's fire
-		/// when it's the plaza's, a tree grown the way its sapling grows, or a sharp stake
+		/// Builds one of a city's items - a design's piece, with its text when it's a sign, marked as the city's fire when
+		/// it's the plaza's, and in the city's colors when it's a banner, ward or portal (see CityColors), a tree grown
+		/// the way its sapling grows, or a sharp stake
 		/// </summary>
 		/// <param name="plan">The city's plan</param>
 		/// <param name="item">The item</param>
 		/// <param name="anchor">Where the city's anchor stands</param>
 		/// <param name="level">The height its ground is leveled to</param>
-		private static void Build(CityPlan plan, CityPlan.Item item, Vector3 anchor, float level)
+		/// <param name="scheme">The city's color scheme</param>
+		private static void Build(CityPlan plan, CityPlan.Item item, Vector3 anchor, float level, CityColors.Scheme scheme)
 		{
 			Vector3 position = anchor + new Vector3(item.Position.x, 0f, item.Position.z);
 			position.y = level + item.Position.y;
@@ -530,7 +533,16 @@ namespace VikingVillages
 				GrowTree(item.Tree, position);
 				return;
 			}
-			GameObject prefab = ((item.Kind == CityPlan.ItemKind.Stake) ? ZNetScene.instance.GetPrefab(CityPlan.StakePrefab) : item.Part.Resolved);
+			GameObject prefab;
+			if (item.Kind == CityPlan.ItemKind.Stake)
+			{
+				prefab = ZNetScene.instance.GetPrefab(CityPlan.StakePrefab);
+			}
+			else
+			{
+				string banner = CityColors.BannerFor(item.Part.Prefab, scheme);
+				prefab = ((banner != item.Part.Prefab) ? (ZNetScene.instance.GetPrefab(banner) ?? item.Part.Resolved) : item.Part.Resolved);
+			}
 			if (prefab == null)
 			{
 				return;
@@ -547,6 +559,7 @@ namespace VikingVillages
 			{
 				zdo.Set(ZDOVars.s_preSnow, true);
 			}
+			CityColors.Tint(instance, zdo, scheme);
 			if (item.Part != null && item.Part.Text.Length > 0 && instance.GetComponent<Sign>() != null)
 			{
 				zdo.Set(ZDOVars.s_text, item.Part.Text);
@@ -634,19 +647,6 @@ namespace VikingVillages
 			Village.RefreshSoon();
 			VillageRespawn.CheckSoon();
 			Plugin.Log.LogInfo("City: the city at " + anchor.ToString("F0") + " is built, with " + houses.Count + " buildings, and its " + Population + " vikings are coming");
-		}
-
-		/// <summary>
-		/// Works out whether a city's next new viking is an NPC viking - its NPC vikings spread evenly through its first
-		/// vikings, as many as its anchor notes
-		/// </summary>
-		/// <param name="vikings">How many vikings the city has</param>
-		/// <param name="npcs">How many of them are NPC vikings</param>
-		/// <param name="wanted">How many of its vikings are NPC vikings</param>
-		/// <returns>True when it's an NPC viking</returns>
-		internal static bool NextIsNPC(int vikings, int npcs, int wanted)
-		{
-			return(npcs < wanted && npcs * Population <= vikings * wanted);
 		}
 	}
 }

@@ -14,7 +14,7 @@ namespace VikingVillages.Tests
 		/// </summary>
 		/// <param name="seed">The seed</param>
 		/// <returns>The pick, from 0 up to but not including the number given</returns>
-		private static System.Func<int, int> Seeded(int seed)
+		internal static System.Func<int, int> Seeded(int seed)
 		{
 			System.Random random = new System.Random(seed);
 			return((int count) => random.Next(count));

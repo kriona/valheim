@@ -185,19 +185,44 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a city's NPC vikings come spread through its first vikings, as many as wanted
+		/// Checks that each new city gets a color scheme no other has until all are taken, and that only banners are
+		/// swapped for the scheme's, and not by a scheme with none
+		/// </summary>
+		[Fact]
+		public void PicksColors()
+		{
+			System.Func<int, int> pick = CityLayoutTests.Seeded(5);
+			List<int> taken = new List<int>();
+			for (int i = 0; i < CityColors.Schemes.Length; i++)
+			{
+				int color = CityColors.Pick(taken, pick);
+				Assert.DoesNotContain(color, taken);
+				taken.Add(color);
+			}
+			int again = CityColors.Pick(taken, pick);
+			Assert.InRange(again, 0, CityColors.Schemes.Length - 1);
+			CityColors.Scheme red = CityColors.Schemes[0];
+			Assert.Equal(red.Banner, CityColors.BannerFor("piece_banner09", red));
+			Assert.Equal("guard_stone", CityColors.BannerFor("guard_stone", red));
+			CityColors.Scheme green = System.Array.Find(CityColors.Schemes, (CityColors.Scheme scheme) => scheme.Name == "green");
+			Assert.Equal("piece_banner09", CityColors.BannerFor("piece_banner09", green));
+		}
+
+		/// <summary>
+		/// Checks that a city's NPC vikings besides its Jarl come spread through the rest, as many as wanted
 		/// </summary>
 		[Theory]
 		[InlineData(13)]
-		[InlineData(14)]
+		[InlineData(5)]
 		public void SpreadsNPCs(int wanted)
 		{
 			int npcs = 0;
 			int longestRun = 0;
 			int run = 0;
-			for (int vikings = 0; vikings < CityBuilder.Population; vikings++)
+			int total = CityBuilder.Population - 1;
+			for (int vikings = 0; vikings < total; vikings++)
 			{
-				if (CityBuilder.NextIsNPC(vikings, npcs, wanted))
+				if (CityFolk.NextIsNPC(vikings, npcs, wanted, total))
 				{
 					npcs++;
 					run = 0;
@@ -209,7 +234,7 @@ namespace VikingVillages.Tests
 				}
 			}
 			Assert.Equal(wanted, npcs);
-			Assert.True(longestRun <= CityBuilder.Population / wanted + 1);
+			Assert.True(longestRun <= total / wanted + 1);
 		}
 	}
 }

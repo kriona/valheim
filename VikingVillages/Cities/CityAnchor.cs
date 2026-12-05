@@ -40,7 +40,7 @@ namespace VikingVillages
 		public static readonly int LevelKey = "kriona.VikingVillages.cityLevel".GetStableHashCode();
 
 		/// <summary>
-		/// On the anchor, the city's color scheme, an index into CityColors.Schemes, or -1 before it's picked
+		/// On the anchor, the city's color scheme, an index into CityColors.Schemes, picked as the anchor is saved
 		/// </summary>
 		public static readonly int ColorKey = "kriona.VikingVillages.cityColor".GetStableHashCode();
 
@@ -111,7 +111,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Saves an anchor for a city at a spot, without showing it, the way a zone's objects are saved as it's
-		/// generated out of sight
+		/// generated out of sight, with a color scheme no other city this game knows of has
 		/// </summary>
 		/// <param name="spot">Where the city's plaza stands, on the ground</param>
 		/// <param name="seed">The seed its layout comes from</param>
@@ -138,7 +138,7 @@ namespace VikingVillages
 			if (zdo != null)
 			{
 				zdo.Set(SeedKey, seed);
-				zdo.Set(ColorKey, -1);
+				zdo.Set(ColorKey, CityColors.PickNew());
 			}
 			Object.Destroy(instance);
 			return(zdo);

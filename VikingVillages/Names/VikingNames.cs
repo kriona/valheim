@@ -306,7 +306,8 @@ namespace VikingVillages
 		/// (see Judge), noted as given by no player, with one of Bynames after it more often the harder its biome (see
 		/// BynameChanceFor), like "Rolf the Red". The first of a village's vikings named once its village is known,
 		/// while no other viking there goes by a leader's byname, becomes its leader, with one of LeaderBynames after its
-		/// name, like "Rolf Bloodaxe" - so when the leader dies, the next to be born or join takes it up. One that joins a
+		/// name, like "Rolf Bloodaxe" - so when the leader dies, the next to be born or join takes it up. In a city only
+		/// its Jarl does (see CityFolk), whenever they're named. One that joins a
 		/// village with a leader already loses a leader's byname of its own, and one whose name another viking there
 		/// already goes by gets one of Bynames after it instead, like "Rolf the Red", or a new name when every byname that
 		/// fits is taken too. A name a player gave it is kept as it is, even one another viking goes by
@@ -330,8 +331,10 @@ namespace VikingVillages
 			bool inVillage = (viking.GetVec3(Village.VillageKey, UnityEngine.Vector3.zero) != UnityEngine.Vector3.zero);
 			bool led = HasLeader(taken);
 			bool leader = (name.Length > 0 && IsLeader(name));
+			// In a city, only the Jarl leads
+			bool mayLead = (!CityFolk.IsTownsfolk(viking) || CityFolk.IsJarl(viking));
 			string picked = null;
-			if (inVillage && !led)
+			if (inVillage && !led && mayLead)
 			{
 				picked = ((leader && !taken.Contains(name.ToLowerInvariant())) ? name : WithByname(first, data, taken, LeaderBynames));
 			}
