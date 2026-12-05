@@ -3,9 +3,10 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Where a city's PC Vikings stand through a raid (see CITIES.md's Raids) - the gate's guards, 3 Adventurers and
-	/// those with nothing to shoot with hold the gate nearest the raid, and every other archer goes up on the walls on
-	/// the raid's side to shoot down at it
+	/// Where a city's PC Vikings, its guests and a Dvergr envoy stand through a raid (see CITIES.md's Raids) - the
+	/// gate's guards, 3 Adventurers, a Dvergr envoy's support mages and those with nothing to shoot with hold the gate
+	/// nearest the raid, and every other archer and the rest of the envoy go up on the walls on the raid's side to shoot
+	/// down at it
 	/// </summary>
 	internal static class CityRaid
 	{
@@ -13,6 +14,32 @@ namespace VikingVillages
 		/// How many of a city's Adventurers hold the gate
 		/// </summary>
 		internal const int GateAdventurers = 3;
+
+		/// <summary>
+		/// Where one of a Dvergr envoy stands through a raid on a city
+		/// </summary>
+		internal enum EnvoyPlace
+		{
+			Gate,
+			Walls,
+			House
+		}
+
+		/// <summary>
+		/// Works out where one of a Dvergr envoy stands through a raid on a city - guarding a house against fliers, as
+		/// every one of them does, holding the gate for a support mage, and up on the walls for the rest
+		/// </summary>
+		/// <param name="supportMage">Whether it's a support mage, who heals and shields rather than fights</param>
+		/// <param name="fliers">Whether the raid sends fliers, and the city has houses to guard</param>
+		/// <returns>Its place</returns>
+		internal static EnvoyPlace PlaceOfEnvoy(bool supportMage, bool fliers)
+		{
+			if (fliers)
+			{
+				return(EnvoyPlace.House);
+			}
+			return(supportMage ? EnvoyPlace.Gate : EnvoyPlace.Walls);
+		}
 
 		/// <summary>
 		/// How far along the walls the archers spread around the point nearest the raid, how far apart along the gate

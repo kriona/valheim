@@ -294,7 +294,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks what a merchant's party does next - through a raid the merchant hiding and the guard keeping by it, mourning
+		/// Picks what a merchant's party does next - through a raid the merchant hiding and the guard keeping by it, or in a
+		/// city taking a place at its walls, gates or houses (see CityRaidPost), mourning
 		/// the other of the two once it has died, then leaving, leaving too once the afternoon comes, and until it has
 		/// come to the village's middle, arriving - and by day the merchant standing at its spot by the fire to trade, and
 		/// the guard strolling about, standing about, talking, petting the village's animals and going back to stand by
@@ -308,7 +309,13 @@ namespace VikingVillages
 			Vector3 died = zdo.GetVec3(Merchant.PartnerDiedKey, Vector3.zero);
 			if (RaidReady())
 			{
-				return(merchant ? ShelterRaidJob() : new KeepByJob(this, Random.Range(GuardStayMin, GuardStayMax)));
+				if (merchant)
+				{
+					return(ShelterRaidJob());
+				}
+				// In a city the guard takes a place at its walls, gates or houses, as the city's own do
+				Job post = (CityGuest() ? CityRaidPost() : null);
+				return(post ?? new KeepByJob(this, Random.Range(GuardStayMin, GuardStayMax)));
 			}
 			if (died != Vector3.zero && !zdo.GetBool(Merchant.MournedKey))
 			{

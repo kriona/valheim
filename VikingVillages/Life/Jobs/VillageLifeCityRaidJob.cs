@@ -156,7 +156,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds a city viking's place through a raid on its city - for an NPC Elsa, up on the walls to cast at it
+		/// Finds a city viking's or guest's place through a raid on its city - for an NPC Elsa, up on the walls to cast at
+		/// it
 		/// </summary>
 		/// <returns>The job, or null outside a city, when its plan or the raid can't be found, or for an NPC Elsa with no
 		/// way up</returns>
@@ -186,8 +187,9 @@ namespace VikingVillages
 					return(new CityRaidJob(this, new Vector3(anchor.x + outside.x, level, anchor.z + outside.y), false, "going out to fight"));
 				}
 			}
-			// Against fliers, the Adventurers and an NPC Elsa stay inside to guard the houses the NPC vikings hide in
-			if ((caster || CityProfessions.Of(nview.GetZDO()) == CityProfessions.Profession.Adventurer) && village.Houses.Count > 0 && VillageRaids.WithFliers(village))
+			// Against fliers, the Adventurers, the city's guests and an NPC Elsa stay inside to guard the houses the NPC
+			// vikings hide in
+			if ((caster || IsTraveler() || CityProfessions.Of(nview.GetZDO()) == CityProfessions.Profession.Adventurer) && village.Houses.Count > 0 && VillageRaids.WithFliers(village))
 			{
 				VillagePaths.House house = village.Houses[(int)((uint)hash % (uint)village.Houses.Count)];
 				Vector3 toMiddle = village.Middle - house.Center;

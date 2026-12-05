@@ -32,7 +32,8 @@ namespace VikingVillages
 			Pet,
 			Talk,
 			Gift,
-			Leave
+			Leave,
+			Raid
 		}
 
 		/// <summary>
@@ -531,6 +532,9 @@ namespace VikingVillages
 				case Doing.Leave:
 					RunLeave(dt);
 					break;
+				case Doing.Raid:
+					RunRaid(dt);
+					break;
 				default:
 					Choose();
 					break;
@@ -559,7 +563,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Picks what it does next - leaving once another of the envoy died or the afternoon comes and no raid is on,
 		/// the giver handing the gift over first and the rest waiting for it, walking in until it has come to its spot,
-		/// keeping to its spot through a raid, and by day talking, petting the village's animals, going back to its spot,
+		/// keeping to its spot through a raid - or in a city taking a place at its walls, gate or houses (see
+		/// PickRaidPost) - and by day talking, petting the village's animals, going back to its spot,
 		/// strolling or idling - or in a city, its city day (see ChooseInCity)
 		/// </summary>
 		private void Choose()
@@ -579,6 +584,12 @@ namespace VikingVillages
 			}
 			if (raid)
 			{
+				// In a city it takes a place at the walls, the gate or a house, as the city's own do
+				if (village.IsCity() && PickRaidPost())
+				{
+					SetDoing(Doing.Raid);
+					return;
+				}
 				until = Time.time + Random.Range(IdleTimeMin, IdleTimeMax);
 				SetDoing(Doing.Spot);
 				return;

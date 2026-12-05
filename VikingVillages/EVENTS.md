@@ -90,6 +90,7 @@ A [city](CITIES.md#traveling-viking) has its own edition of the event:
 - The city's guests arrive at least half a game hour apart, and a traveler leaves at least half a game hour apart from the city's other travelers
 - They stay in the city and on its farms, and keep the city's evening: free all day, in a tavern with the city's Vikings from 20:00, and from 22:15 - after a [merchant's party](#in-a-city-1), which claims its beds first - in a free tavern bed - never one a Viking calls their own - or, with none free, on a chair in the tavern or its ground floor. They're up at 6:00
 - The Jarl comes to find each of them and welcome them (see [Welcome a Traveler](JOBS.md#welcome-a-traveler) in JOBS.md)
+- Through a raid they take places as the city's PC Vikings do, rather than keeping guard - up on the walls with a bow, holding the gate nearest the raid without one, and against fliers guarding a house (see [Defend the City](JOBS.md#defend-the-city) in JOBS.md)
 - Their animals: a wolf, which comes through the portal with its traveler from the Mountains, keeps to one of the city's farms, outside the walls day and night, rather than by its traveler. A valkyrie lands her traveler outside the walls, at her spot past the city's edge, and they walk in through the gate, while she roosts on the city's buildings and walls. A lox, asksvin or moose waits outside the walls where its traveler came in, as at a village's edge
 
 ### Wandering Merchant
@@ -134,6 +135,7 @@ A [city](CITIES.md#wandering-trader) has its own edition of the event:
 - The guard sets the cart down in the middle of the city's farm nearest where they came in, outside the walls, and pulls it away from there the next morning
 - The merchant trades from the Merchant's shop rather than by the fire, and the guard stands beside them there. The merchant stays inside the walls, and the guard in the city and on its farms
 - The Jarl comes to find the merchant and welcome them once they're in the shop (see [Welcome a Traveler](JOBS.md#welcome-a-traveler) in JOBS.md)
+- Through a raid the merchant hides in the nearest house, and the guard takes a place as the city's PC Vikings do rather than keeping by them - up on the walls with a bow, holding the gate nearest the raid without one, and against fliers guarding a house (see [Defend the City](JOBS.md#defend-the-city) in JOBS.md)
 - They keep the city's evening together: in the tavern nearest the plaza from 20:00, and from 22:00 in a free bed there - never one a Viking calls their own - or, with none free, on a chair or the ground floor. They're up at 6:00
 - The city's Merchant trades with them, buying what the city is low on (see [Trade With the Merchant](JOBS.md#trade-with-the-merchant) in JOBS.md)
 - What they say about leaving in the afternoon, or about the middle of the village, they say about staying the night and the Merchant's shop instead (see [Wandering Merchants in a City](DIALOG.md#wandering-merchants-in-a-city))
@@ -190,7 +192,8 @@ A [city](CITIES.md#dvergr-envoy-city-edition) has its own edition of the event:
 - Two of the mages keep with the Merchant in their shop, and two - one of them at 2 stars - with the Jarl in their house, standing there and talking with them (see [Dvergr Envoys in a City](DIALOG.md#dvergr-envoys-in-a-city)). The Merchant and the Jarl keep to their houses while they're there, taking up no other work and going on no quest, and the Jarl welcomes no traveler
 - A Wandering Trader in the Merchant's shop goes out to the plaza while the mages are there, and back once they've gone
 - The rogues stroll the city, inside the walls, and the Dvergr Vikings the city and its farms. Now and then they go into one of the shops - the Baker's, the Chef's, the Brewer's, the Smith's or the Weaver's, never the Merchant's - and talk with whoever's there, and they talk with the city's Vikings they pass
-- They keep to their spots through a raid, as in a village, the mages in the Merchant's shop and the Jarl's house
+- They only join a fight in a raid, or for 60 seconds after the city's call for more to fight, which comes again every 60 seconds while too few of its Vikings are fighting - until then, they and the game's monsters leave each other be
+- Through a raid they take places as the city's PC Vikings do, picking again every 20-40 seconds as the raid moves: the support mages hold the gate nearest the raid, and the rest go up on the walls on the raid's side - or hold the gate with no way up found. Against fliers every one of them guards a house of the city, 2 meters out from it toward the city's middle (see [Defend the City](JOBS.md#defend-the-city) in JOBS.md)
 
 ### Harvest Festival
 

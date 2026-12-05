@@ -16,11 +16,12 @@ namespace VikingVillages
 	internal static class VillageSignals
 	{
 		/// <summary>
-		/// The routed RPCs - a call for help with where it came from and the attacker, an alarm with the village's farm,
-		/// and an effect with its kind and the object it's shown on
+		/// The routed RPCs - a call for help with where it came from and the attacker, an alarm with the village's farm, a
+		/// city's call for more to fight with its farm, and an effect with its kind and the object it's shown on
 		/// </summary>
 		public const string DistressRpc = Plugin.PluginGuid + ".VillageDistress";
 		public const string AlarmRpc = Plugin.PluginGuid + ".VillageAlarm";
+		public const string CallUpRpc = Plugin.PluginGuid + ".VillageCallUp";
 		public const string EffectRpc = Plugin.PluginGuid + ".VillageEffect";
 
 		/// <summary>
@@ -87,6 +88,7 @@ namespace VikingVillages
 			}
 			ZRoutedRpc.instance.Register<Vector3, ZDOID>(DistressRpc, OnDistress);
 			ZRoutedRpc.instance.Register<Vector3>(AlarmRpc, OnAlarm);
+			ZRoutedRpc.instance.Register<Vector3>(CallUpRpc, OnCallUp);
 			ZRoutedRpc.instance.Register<int, ZDOID>(EffectRpc, OnEffect);
 			VikingSpeech.Register();
 			FiresideSpeech.Register();
@@ -246,6 +248,19 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Sends a city's call for more to fight, with too few of its vikings fighting, to every client, so a Dvergr
+		/// envoy there joins the fight (see EnvoyLife.OnCallUp)
+		/// </summary>
+		/// <param name="village">The city</param>
+		public static void SendCallUp(Village village)
+		{
+			if (ZRoutedRpc.instance != null)
+			{
+				ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.Everybody, CallUpRpc, village.Farm);
+			}
+		}
+
+		/// <summary>
 		/// Has a badly hurt viking shout for help - its words show on every client, and every client's vikings near it
 		/// come to help against the enemy, the same as for a call for help when someone's hurt
 		/// </summary>
@@ -372,6 +387,19 @@ namespace VikingVillages
 			foreach (VillageLife life in VillageLife.All)
 			{
 				life.OnAlarm(farm);
+			}
+		}
+
+		/// <summary>
+		/// Has the Dvergr envoy this client has in the city that called for more to fight join in
+		/// </summary>
+		/// <param name="sender">The client that sent it</param>
+		/// <param name="farm">The city's farm</param>
+		private static void OnCallUp(long sender, Vector3 farm)
+		{
+			foreach (EnvoyLife life in EnvoyLife.All)
+			{
+				life.OnCallUp(farm);
 			}
 		}
 

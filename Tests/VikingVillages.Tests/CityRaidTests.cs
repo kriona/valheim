@@ -85,5 +85,18 @@ namespace VikingVillages.Tests
 			Assert.Equal(5f, CityRaid.Shift(0xFFFF, 10f), 3);
 			Assert.InRange(CityRaid.Shift(12345678, 10f), -5f, 5f);
 		}
+
+		/// <summary>
+		/// Checks that a Dvergr envoy's support mages hold the gate and the rest go up on the walls, and that every one of
+		/// them guards a house against fliers
+		/// </summary>
+		[Fact]
+		public void PlacesTheDvergrEnvoy()
+		{
+			Assert.Equal(CityRaid.EnvoyPlace.Gate, CityRaid.PlaceOfEnvoy(true, false));
+			Assert.Equal(CityRaid.EnvoyPlace.Walls, CityRaid.PlaceOfEnvoy(false, false));
+			Assert.Equal(CityRaid.EnvoyPlace.House, CityRaid.PlaceOfEnvoy(true, true));
+			Assert.Equal(CityRaid.EnvoyPlace.House, CityRaid.PlaceOfEnvoy(false, true));
+		}
 	}
 }

@@ -275,7 +275,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks what a traveler does next - keeping guard through a raid, gathering at the fire from dusk and sitting by
+		/// Picks what a traveler does next - keeping guard through a raid, or in a city taking a place at its walls, gates
+		/// or houses (see CityRaidPost), gathering at the fire from dusk and sitting by
 		/// it all night, and by day talking - with a viking strolling or standing about, or, half the time when there's
 		/// one, going up to one sitting by the fire and talking with it there - sitting by the fire a while, petting the
 		/// village's animals, resting by the fire until it's rested, strolling or standing about, talking and sitting by
@@ -292,7 +293,9 @@ namespace VikingVillages
 			}
 			if (RaidReady())
 			{
-				return(new GuardJob(this));
+				// A city's guest takes a place at its walls, gates or houses, as the city's own do
+				Job post = (CityGuest() ? CityRaidPost() : null);
+				return(post ?? new GuardJob(this));
 			}
 			// A city's guest keeps the city's evening - the tavern from 20:00, and a tavern bed at 22:00 (see
 			// CitySchedule.GuestAt), with the plaza from 21:00 on the Harvest Festival's evening and from 17:00 for a
