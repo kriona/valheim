@@ -1,0 +1,236 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// A city's vikings fetching their Celebratory Cap and Tankard for a celebration, and taking them back after (see
+	/// CityFestiveGear and CelebrationGearJob)
+	/// </summary>
+	internal partial class VillageLife
+	{
+		/// <summary>
+		/// When this viking next looks for an errand for its celebration gear, in Time.time seconds, and the celebration
+		/// stage and day it last spread its errands out for
+		/// </summary>
+		private float nextCelebrationGearLook;
+		private CityCelebration.Stage celebrationGearStage;
+		private long celebrationGearDay = -1L;
+
+		/// <summary>
+		/// Seconds between a viking's looks for an errand, and the most its first look in a stage waits, so the city's
+		/// vikings don't all go at once
+		/// </summary>
+		private const float CelebrationGearLook = 20f;
+		private const float CelebrationGearSpread = 240f;
+
+		/// <summary>
+		/// Works out the errand the viking has for its celebration gear now (see CityFestiveGear.ErrandFor), spreading the
+		/// first look of a stage out over CelebrationGearSpread seconds for errands run in free time
+		/// </summary>
+		/// <param name="wanted">Set to the items it wants for the celebration</param>
+		/// <returns>The errand, or None when it has none it can run now</returns>
+		private CityFestiveGear.Errand CelebrationGearErrand(out string[] wanted)
+		{
+			wanted = new string[0];
+			if (village == null || !village.IsCity() || EnvMan.instance == null)
+			{
+				return(CityFestiveGear.Errand.None);
+			}
+			CitySchedule.Activity? activity = CityActivity();
+			if (!activity.HasValue || IsTraveler())
+			{
+				return(CityFestiveGear.Errand.None);
+			}
+			ZDO zdo = nview.GetZDO();
+			CityCelebration.Stage stage = CityCelebration.Of(village);
+			bool jarl = (CityProfessions.Of(zdo) == CityProfessions.Profession.Jarl);
+			wanted = CityFestiveGear.Wanted(stage, CityFestiveGear.LivesShared(village, zdo), jarl, CityCelebration.InWeddingParty(village, zdo));
+			Inventory inventory = humanoid.GetInventory();
+			bool lacking = System.Array.Exists(wanted, (string item) => CityFestiveGear.Own(inventory, item) == null);
+			bool holding = (CityFestiveGear.Own(inventory, null) != null);
+			CityFestiveGear.Errand errand = CityFestiveGear.ErrandFor(stage, lacking, holding);
+			if (!CityFestiveGear.RunsAt(errand, activity.Value))
+			{
+				return(CityFestiveGear.Errand.None);
+			}
+			long today = EnvMan.instance.GetDay();
+			if (errand != CityFestiveGear.Errand.FetchNow && (stage != celebrationGearStage || today != celebrationGearDay))
+			{
+				celebrationGearStage = stage;
+				celebrationGearDay = today;
+				nextCelebrationGearLook = Time.time + Random.Range(0f, CelebrationGearSpread);
+			}
+			return(errand);
+		}
+
+		/// <summary>
+		/// Checks whether the viking has an errand for its celebration gear due now, so it leaves the tavern's gathering
+		/// for it
+		/// </summary>
+		/// <returns>True when it does</returns>
+		private bool CelebrationGearDue()
+		{
+			// The errand is worked out first, as it spreads a stage's first look out
+			CityFestiveGear.Errand errand = CelebrationGearErrand(out string[] _);
+			return(errand != CityFestiveGear.Errand.None && Time.time >= nextCelebrationGearLook);
+		}
+
+		/// <summary>
+		/// Finds a city viking's errand for its celebration gear (see CityFestiveGear) - the first item it lacks of what
+		/// it wants, from the chest that holds one nearest it, or the first it holds, to the chest with room for it nearest
+		/// it - looking every CelebrationGearLook seconds
+		/// </summary>
+		/// <returns>The job, or null when it has none</returns>
+		private Job FindCelebrationGearWork()
+		{
+			if (Time.time < nextCelebrationGearLook)
+			{
+				return(null);
+			}
+			CityFestiveGear.Errand errand = CelebrationGearErrand(out string[] wanted);
+			if (errand == CityFestiveGear.Errand.None || Time.time < nextCelebrationGearLook)
+			{
+				return(null);
+			}
+			nextCelebrationGearLook = Time.time + CelebrationGearLook;
+			VillagePaths.House? house = null;
+			if (!CityFestiveGear.LivesShared(village, nview.GetZDO()) && Home(out VillagePaths.House home))
+			{
+				house = home;
+			}
+			List<Container> chests = UsableChests();
+			Inventory inventory = humanoid.GetInventory();
+			if (errand == CityFestiveGear.Errand.Return)
+			{
+				ItemDrop.ItemData held = CityFestiveGear.Own(inventory, null);
+				Container store = Nearest(CityFestiveGear.SourcesOf(chests, held.m_dropPrefab.name, house).FindAll((Container chest) => CityChests.KeepsOf(chest) != null && CityChests.RoomIn(CityChests.KeepsOf(chest), chest, held) > 0));
+				return((store != null) ? new CelebrationGearJob(this, store, held.m_dropPrefab.name, false) : null);
+			}
+			foreach (string item in wanted)
+			{
+				if (CityFestiveGear.Own(inventory, item) != null)
+				{
+					continue;
+				}
+				Container source = Nearest(CityFestiveGear.SourcesOf(chests, item, house).FindAll((Container chest) => CityChests.Held(chest, item) > 0));
+				if (source != null)
+				{
+					return(new CelebrationGearJob(this, source, item, true));
+				}
+			}
+			return(null);
+		}
+
+		/// <summary>
+		/// A city viking fetching a piece of its celebration gear from a chest, or taking one back to one
+		/// </summary>
+		private class CelebrationGearJob : Job
+		{
+			private readonly Container chest;
+			private readonly string item;
+			private readonly bool fetch;
+			private float actAt = -1f;
+
+			/// <summary>
+			/// Makes the job
+			/// </summary>
+			/// <param name="owner">The viking's life</param>
+			/// <param name="store">The chest</param>
+			/// <param name="prefab">The item's prefab name</param>
+			/// <param name="fetching">True to take one from the chest, false to put back every one it holds</param>
+			public CelebrationGearJob(VillageLife owner, Container store, string prefab, bool fetching) : base(owner)
+			{
+				chest = store;
+				item = prefab;
+				fetch = fetching;
+			}
+
+			/// <summary>
+			/// Describes the job for the debug hover text
+			/// </summary>
+			/// <returns>What it's doing</returns>
+			public override string Describe()
+			{
+				return((fetch ? "Fetching " : "Taking back ") + CityFestiveGear.NameOf(item) + " for the celebration");
+			}
+
+			/// <summary>
+			/// Walks to the chest and takes the item or puts it back
+			/// </summary>
+			/// <param name="dt">Seconds since the AI's last update</param>
+			/// <returns>True once it has, or it can't</returns>
+			public override bool Tick(float dt)
+			{
+				if (chest == null)
+				{
+					return(true);
+				}
+				if (actAt >= 0f)
+				{
+					if (Time.time < actAt)
+					{
+						return(false);
+					}
+					Act();
+					return(true);
+				}
+				if (!life.AtChest(chest))
+				{
+					life.GoToChest(dt, chest);
+					return(life.moveFailed);
+				}
+				life.Face(chest.transform.position);
+				VikingPoses.Interact(life.humanoid);
+				life.ShowChestOpen(chest);
+				actAt = Time.time + ReachTime;
+				return(false);
+			}
+
+			/// <summary>
+			/// Takes one of the item from the chest as the viking's own, or puts back every one of it the viking holds as
+			/// its own that fits
+			/// </summary>
+			private void Act()
+			{
+				if (!life.OpenChest(chest))
+				{
+					return;
+				}
+				Inventory store = chest.GetInventory();
+				Inventory inventory = life.humanoid.GetInventory();
+				if (fetch)
+				{
+					ItemDrop.ItemData taken = store.GetAllItems().Find((ItemDrop.ItemData stored) => stored.m_dropPrefab != null && stored.m_dropPrefab.name == item && !Kriona.Vikings.VikingItems.IsCarried(stored));
+					if (taken == null)
+					{
+						return;
+					}
+					ItemDrop.ItemData one = taken.Clone();
+					one.m_stack = 1;
+					if (!inventory.AddItem(one))
+					{
+						return;
+					}
+					store.RemoveItem(taken, 1);
+					Plugin.Log.LogInfo("City: " + life.LogName() + " fetches " + CityFestiveGear.NameOf(item) + " for the celebration");
+					TestLog.Count("City celebrations", item + " fetched");
+					return;
+				}
+				ItemDrop.ItemData held;
+				while ((held = CityFestiveGear.Own(inventory, item)) != null)
+				{
+					life.humanoid.UnequipItem(held, false);
+					inventory.RemoveItem(held);
+					if (!store.AddItem(held))
+					{
+						inventory.AddItem(held);
+						return;
+					}
+				}
+				Plugin.Log.LogInfo("City: " + life.LogName() + " takes back " + CityFestiveGear.NameOf(item) + " after the celebration");
+				TestLog.Count("City celebrations", item + " taken back");
+			}
+		}
+	}
+}

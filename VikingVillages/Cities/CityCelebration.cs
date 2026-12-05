@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace VikingVillages
 {
 	/// <summary>
@@ -39,6 +41,12 @@ namespace VikingVillages
 		/// On a city's generator, how many fireworks its celebration's show wants (see ShowSize)
 		/// </summary>
 		public static readonly int FireworksKey = "kriona.VikingVillages.cityFireworks".GetStableHashCode();
+
+		/// <summary>
+		/// On a city's generator, the two vikings marrying at its wedding
+		/// </summary>
+		public static readonly KeyValuePair<int, int> CoupleFirstKey = ZDO.GetHashZDOID("kriona.VikingVillages.cityWeddingFirst");
+		public static readonly KeyValuePair<int, int> CoupleSecondKey = ZDO.GetHashZDOID("kriona.VikingVillages.cityWeddingSecond");
 
 		/// <summary>
 		/// How many days a new city waits before its first Harvest Festival can be prepared
@@ -250,6 +258,23 @@ namespace VikingVillages
 		{
 			Stage stage = Of(village);
 			return(stage == Stage.PrepareHarvest || stage == Stage.Harvest || stage == Stage.PrepareWedding || stage == Stage.Wedding);
+		}
+
+		/// <summary>
+		/// Checks whether a viking is in a city's wedding party - the Jarl and the two marrying - while a wedding is being
+		/// prepared or held
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="zdo">The viking's ZDO</param>
+		/// <returns>True when it is</returns>
+		internal static bool InWeddingParty(Village village, ZDO zdo)
+		{
+			Stage stage = Of(village);
+			if (stage != Stage.PrepareWedding && stage != Stage.Wedding)
+			{
+				return(false);
+			}
+			return(CityProfessions.Of(zdo) == CityProfessions.Profession.Jarl || zdo.m_uid == village.Zdo.GetZDOID(CoupleFirstKey) || zdo.m_uid == village.Zdo.GetZDOID(CoupleSecondKey));
 		}
 
 		/// <summary>

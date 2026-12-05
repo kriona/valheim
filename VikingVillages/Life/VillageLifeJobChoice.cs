@@ -108,6 +108,12 @@ namespace VikingVillages
 			{
 				return(shop);
 			}
+			// A city viking fetches its Celebratory Cap and Tankard for a celebration, and takes them back after
+			Job festive = FindCelebrationGearWork();
+			if (festive != null)
+			{
+				return(festive);
+			}
 			// A city viking getting up does its wake-up jobs, and stays home until its work starts
 			if (CityActivity() == CitySchedule.Activity.WakeUp)
 			{

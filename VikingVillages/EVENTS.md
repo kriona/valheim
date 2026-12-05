@@ -206,14 +206,17 @@ Only a [city](CITIES.md#prepare-for-harvest-festival) has it. The city prepares 
 - The Merchant and an Adventurer - the Merchant's spouse when they're one - go to Hildir for the fireworks the Merchant's shop is short of, half of them in the city's color (see [Traders](QUESTS.md#traders) in QUESTS.md)
 - While it prepares, quests only set out when they'll be home before nightfall - hunting, foraging and chopping trees with daylight enough for them - besides the trip for fireworks. A quest planned before then waits until the festival is over
 - The Brewer, the Baker and the Chef stay in their shops all their free time after work, rather than leaving after a while
+- The Vikings of the taverns and barracks fetch a Celebratory Cap from the Weaver Shop and a Tankard from a tavern, in their free time and the tavern's gathering, spread out (see [Fetch Celebration Gear](JOBS.md#fetch-celebration-gear) in JOBS.md)
 - 2 or more of the city's Vikings dying calls it off, and the Clean Up Celebration comes the next day
 
 **Harvest Festival**
 
 - It comes the day after the preparations began, once every Viking is home from every quest - by noon, or it waits for the next day, still preparing
+- The Vikings with houses take a Celebratory Cap and a Tankard from their house's chests as they get up - the Jarl the Horn of Celebration in place of a Tankard
 - Quests only set out when they'll be home before nightfall, as while preparing
 - 2 or more of the city's Vikings dying calls it off, and the Clean Up Celebration comes the next day
 
 **Clean Up Celebration**
 
 - It comes the day after the festival, and lasts the day
+- In their free time, spread out, the Vikings take back what they used - caps to the Weaver Shop, Tankards to the taverns, and those with houses both to their own house's chests

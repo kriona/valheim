@@ -31,6 +31,7 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Host the Dvergr envoy](#host-the-dvergr-envoy) | A city's Jarl and Merchant while a Dvergr envoy's mages keep with them, and the Jarl in their work or free time while one is expected, next | Keep to their house with the mages, or wait inside the gate | Yes |
 | [Welcome a traveler](#welcome-a-traveler) | A city's Jarl in their work or free time, next | Go to a traveler new to the city and welcome them | Yes |
 | [Mind the shop](#mind-the-shop) | A city's shopkeepers and Tavernkeepers when their schedule has them there, next | Stand at their own spot in their shop or tavern | Yes - and only NPC Vikings do it, since every shopkeeper and Tavernkeeper is one |
+| [Fetch celebration gear](#fetch-celebration-gear) | A city's Vikings while it prepares for, holds or cleans up after a celebration, next | Fetch a Celebratory Cap and a Tankard, and take them back after | Yes |
 | [Wake up](#wake-up) | A city's Vikings getting up, next | Eat, fill their quiver, restock food and mead in the barracks, then stand about at home | Yes |
 | [See to a fire that's out](#see-to-a-fire-thats-out) | Day or night, awake, ahead of all other work | Build back the village's fire when it's destroyed, or stack it when it has burnt out | Yes |
 | [Keep watch](#keep-watch) | Night | Patrol the village with a torch and wake it to danger | No |
@@ -520,6 +521,16 @@ When they can't get any nearer to an item they're after - up on a roof, behind a
 For 2 minutes after a fight, picking up loot also comes before standing about, strolling, petting an animal, talking, gathering at the fire and resting for the night - and before repairing, rebuilding, stacking the fire, stocking wood, crafting arrows and repairing gear, which the Viking drops for it - going on through dusk and night. Not for a Viking below three quarters of their health or keeping watch.
 
 Whatever their job, a Viking also grabs loot they go by - within 2 meters of them, the reach of your own autopickup, lying within 10 meters past the village's edge, that they'd pick up and have room for and no other Viking is after - looking every half second. It goes in their pack at once, and they put it away later, the way they put away any loot they carry. Not while there's danger near, they're seated, in bed or swimming, or they're lightening their load.
+
+### Fetch Celebration Gear
+
+While a [city](CITIES.md#prepare-for-harvest-festival) prepares for a [Harvest Festival](EVENTS.md#harvest-festival), its Vikings who live in the taverns and the barracks each fetch a Celebratory Cap from the Weaver Shop's chests and a Tankard from a tavern's, whichever holds one nearest them, in their free time and the tavern's gathering - leaving the gathering a while for it. So they don't all go at once, each first looks at a random time in the first 4 minutes of their free time that day, then every 20 seconds.
+
+On the festival's day, the rest - the Vikings with houses of their own - take a cap and a Tankard from their own house's chests as soon as they're up, work or not, and the Jarl the Horn of Celebration from their wardrobe in place of a Tankard. A Viking of the taverns or barracks who still has none fetches them then too.
+
+During the Clean Up Celebration, in their free time and spread out the same way, each takes back what they used: a Viking with a house to their own house's chests, and the rest caps to the Weaver Shop and Tankards to a tavern, to the nearest chest with room for them. Any still held after it are taken back the same way.
+
+The Weaver and Tavernkeepers count the caps and Tankards held by the Vikings of the taverns and barracks with their chests, so they don't craft more while they're out.
 
 ### Swap Capes
 

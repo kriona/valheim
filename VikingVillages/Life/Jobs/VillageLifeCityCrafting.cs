@@ -178,7 +178,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether the city wants another of an item a Weaver or Tavernkeeper crafts - its chests of it (see
-		/// CityCrafts.Chests) and what the viking carries of it hold fewer than it keeps
+		/// CityCrafts.Chests), what the viking carries of it and what the vikings of the taverns and barracks hold of it
+		/// for a celebration (see CityFestiveGear.Lent) hold fewer than it keeps
 		/// </summary>
 		/// <param name="item">The item's prefab name</param>
 		/// <returns>True when it does</returns>
@@ -200,6 +201,7 @@ namespace VikingVillages
 					held += carried.m_stack;
 				}
 			}
+			held += CityFestiveGear.Lent(village, item);
 			return(held < CityCrafts.Target(item));
 		}
 	}

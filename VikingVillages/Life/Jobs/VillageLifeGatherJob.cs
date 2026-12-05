@@ -784,11 +784,12 @@ namespace VikingVillages
 					}
 					return(true);
 				}
-				// A city viking at the plaza's fire leaves it for a tavern once its evening at the tavern begins
-				if (!inTavern && Evening() && !allNight && Time.time >= nextTavernCheck)
+				// A city viking at the plaza's fire leaves it for a tavern once its evening at the tavern begins, and one at
+				// the tavern leaves it a while to fetch its gear for a celebration
+				if (Evening() && !allNight && Time.time >= nextTavernCheck)
 				{
 					nextTavernCheck = Time.time + TavernCheckInterval;
-					if (life.TavernTime())
+					if ((!inTavern && life.TavernTime()) || life.CelebrationGearDue())
 					{
 						return(true);
 					}
