@@ -244,11 +244,11 @@ def findLog(name, valheimPath):
 
 	@param name A path, the name of a file in the test log folder with or without .log, or '' for the newest there
 	@param valheimPath The Valheim install folder
-	@return The file's path
+	@return The file's path, made absolute when given as a path, so its folder is known for the other runs in it
 	"""
 	folder = os.path.join(valheimPath, 'BepInEx', 'VikingVillagesTestLog')
 	if name and os.path.isfile(name):
-		return(name)
+		return(os.path.abspath(name))
 	if name:
 		path = os.path.join(folder, (name if name.lower().endswith('.log') else name + '.log'))
 		if not os.path.isfile(path):
