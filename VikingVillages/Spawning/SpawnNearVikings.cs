@@ -213,13 +213,21 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets the living Vikings loaded here, found again once a frame
+		/// Gets the living Vikings loaded here, found again once a frame - dropping any destroyed since they were found,
+		/// as Unity destroys objects partway through a frame, between one spawner's pass and the next
 		/// </summary>
 		/// <returns>The Vikings</returns>
 		private static List<Character> Vikings()
 		{
 			if (vikingsFrame == Time.frameCount)
 			{
+				for (int i = vikings.Count - 1; i >= 0; i--)
+				{
+					if (vikings[i] == null)
+					{
+						vikings.RemoveAt(i);
+					}
+				}
 				return(vikings);
 			}
 			vikingsFrame = Time.frameCount;
