@@ -52,7 +52,7 @@ namespace VikingVillages
 		/// <summary>
 		/// How far from where a piece stood one of its prefab can stand and still be it, in meters
 		/// </summary>
-		private const float MatchReach = 0.5f;
+		internal const float MatchReach = 0.5f;
 
 		/// <summary>
 		/// How far past a house's walls a noted piece still counts as part of the house, for telling whether it's in
@@ -92,6 +92,29 @@ namespace VikingVillages
 		/// Each village's standing houses and when they were worked out, by its generator's ZDO
 		/// </summary>
 		private static readonly Dictionary<ZDOID, KeyValuePair<float, List<VillagePaths.House>>> standingCache = new Dictionary<ZDOID, KeyValuePair<float, List<VillagePaths.House>>>();
+
+		/// <summary>
+		/// Seconds each village's missing pieces are kept before they're worked out again - every viking looking for work
+		/// asks for them, and working them out goes through every noted piece and every piece standing across the village
+		/// </summary>
+		private const float MissingInterval = 3f;
+
+		/// <summary>
+		/// A village's missing pieces as last worked out - when, from which of its noted pieces, and those missing outside
+		/// its ruins (see Missing) and in them (see MissingInRuins)
+		/// </summary>
+		private class MissingPieces
+		{
+			public float At;
+			public byte[] Noted;
+			public List<PieceRecord> Missing = new List<PieceRecord>();
+			public List<PieceRecord> InRuins = new List<PieceRecord>();
+		}
+
+		/// <summary>
+		/// Each village's missing pieces as last worked out, by its generator's ZDO
+		/// </summary>
+		private static readonly Dictionary<ZDOID, MissingPieces> missingCache = new Dictionary<ZDOID, MissingPieces>();
 
 		/// <summary>
 		/// A noted piece as it's written - its prefab, where it stood, its angles in degrees and the wood it takes to
@@ -329,27 +352,75 @@ namespace VikingVillages
 		/// Lists a village's noted pieces that no longer stand, among those in zones that have finished loading - leaving
 		/// out the pieces of a house with none of its pieces standing, which is in ruins and built back last (see
 		/// MissingInRuins), piles of wood (see IsWoodPile), and the village's portal and the sign on top of it while
-		/// they can't be built back (see VillagePortals.HoldBack)
+		/// they can't be built back (see VillagePortals.HoldBack) - worked out again every MissingInterval seconds (see
+		/// KeptMissing)
 		/// </summary>
 		/// <param name="village">The village</param>
-		/// <returns>The missing pieces, or none before the village's pieces are noted</returns>
+		/// <returns>The missing pieces, a list of the caller's own, or none before the village's pieces are noted</returns>
 		public static List<PieceRecord> Missing(Village village)
 		{
-			List<PieceRecord> missing = new List<PieceRecord>();
 			if (village == null || village.Zdo == null)
 			{
-				return(missing);
+				return(new List<PieceRecord>());
 			}
+			return(new List<PieceRecord>(KeptMissing(village).Missing));
+		}
+
+		/// <summary>
+		/// Gets a village's missing pieces, outside its ruins and in them, as last worked out - working them out again once
+		/// they're MissingInterval seconds old, its noted pieces have changed or one of them was built back (see
+		/// ForgetMissing)
+		/// </summary>
+		/// <param name="village">The village, with its generator's ZDO</param>
+		/// <returns>The missing pieces, kept for the village's callers to copy</returns>
+		private static MissingPieces KeptMissing(Village village)
+		{
+			ZDOID id = village.Zdo.m_uid;
+			byte[] noted = village.Zdo.GetByteArray(RecordsKey);
+			if (missingCache.TryGetValue(id, out MissingPieces kept) && ReferenceEquals(kept.Noted, noted) && Time.time - kept.At < MissingInterval)
+			{
+				return(kept);
+			}
+			long start = PerfLog.Start();
+			kept = FindMissing(village);
+			kept.At = Time.time;
+			kept.Noted = noted;
+			missingCache[id] = kept;
+			PerfLog.End(PerfLog.FindGroup, "missing pieces", start);
+			return(kept);
+		}
+
+		/// <summary>
+		/// Works out a village's noted pieces that no longer stand, among those in zones that have finished loading - the
+		/// pieces of its houses in ruins apart from the rest, leaving out piles of wood (see IsWoodPile), and leaving out
+		/// of the rest the village's portal and the sign on top of it while they can't be built back (see
+		/// VillagePortals.HoldBack)
+		/// </summary>
+		/// <param name="village">The village, with its generator's ZDO</param>
+		/// <returns>The missing pieces</returns>
+		private static MissingPieces FindMissing(Village village)
+		{
+			MissingPieces found = new MissingPieces();
 			List<PieceRecord> records = Read(village.Zdo);
 			if (records.Count == 0)
 			{
-				return(missing);
+				return(found);
 			}
-			Dictionary<int, List<Vector3>> standing = Standing(village);
+			StandingPieces standing = Standing(village);
 			List<VillagePaths.House> ruins = Ruins(village, records, standing);
 			foreach (PieceRecord record in records)
 			{
-				if (!BuiltBack(record.Prefab) || !VillageRespawn.ZoneSettled(record.Position))
+				if (!BuiltBack(record.Prefab))
+				{
+					continue;
+				}
+				// A house in ruins has all of its pieces loaded and none of them standing, so they need no more looking at
+				if (ruins.Exists((VillagePaths.House house) => Village.InHouse(house, record.Position, HousePieceReach)))
+				{
+					found.InRuins.Add(record);
+					continue;
+				}
+				if (!VillageRespawn.ZoneSettled(record.Position))
 				{
 					continue;
 				}
@@ -361,14 +432,24 @@ namespace VikingVillages
 					}
 					continue;
 				}
-				if (!ruins.Exists((VillagePaths.House house) => Village.InHouse(house, record.Position, HousePieceReach)))
-				{
-					missing.Add(record);
-					ReportMissing(village, record);
-				}
+				found.Missing.Add(record);
+				ReportMissing(village, record);
 			}
-			VillagePortals.HoldBack(village, missing);
-			return(missing);
+			VillagePortals.HoldBack(village, found.Missing);
+			return(found);
+		}
+
+		/// <summary>
+		/// Forgets a village's missing pieces as last worked out, so the next to ask works them out again - once one of
+		/// them was built back
+		/// </summary>
+		/// <param name="village">The village</param>
+		private static void ForgetMissing(Village village)
+		{
+			if (village != null && village.Zdo != null)
+			{
+				missingCache.Remove(village.Zdo.m_uid);
+			}
 		}
 
 		/// <summary>
@@ -411,31 +492,18 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lists the noted pieces of a village's houses that are in ruins - every one of them, since none stands, but piles
-		/// of wood (see IsWoodPile) - for the vikings to build back once the rest of the village is
+		/// of wood (see IsWoodPile) - for the vikings to build back once the rest of the village is, worked out along with
+		/// its other missing pieces (see KeptMissing)
 		/// </summary>
 		/// <param name="village">The village</param>
-		/// <returns>The ruins' pieces, or none before the village's pieces are noted</returns>
+		/// <returns>The ruins' pieces, a list of the caller's own, or none before the village's pieces are noted</returns>
 		public static List<PieceRecord> MissingInRuins(Village village)
 		{
-			List<PieceRecord> missing = new List<PieceRecord>();
 			if (village == null || village.Zdo == null)
 			{
-				return(missing);
+				return(new List<PieceRecord>());
 			}
-			List<PieceRecord> records = Read(village.Zdo);
-			if (records.Count == 0)
-			{
-				return(missing);
-			}
-			List<VillagePaths.House> ruins = Ruins(village, records, Standing(village));
-			foreach (PieceRecord record in records)
-			{
-				if (BuiltBack(record.Prefab) && ruins.Exists((VillagePaths.House house) => Village.InHouse(house, record.Position, HousePieceReach)))
-				{
-					missing.Add(record);
-				}
-			}
-			return(missing);
+			return(new List<PieceRecord>(KeptMissing(village).InRuins));
 		}
 
 		/// <summary>
@@ -454,7 +522,7 @@ namespace VikingVillages
 			}
 			List<VillagePaths.House> houses = new List<VillagePaths.House>();
 			List<PieceRecord> records = Read(village.Zdo);
-			Dictionary<int, List<Vector3>> standing = ((records.Count > 0) ? Standing(village) : null);
+			StandingPieces standing = ((records.Count > 0) ? Standing(village) : null);
 			foreach (VillagePaths.House house in village.CoreHouses)
 			{
 				int noted = 0;
@@ -513,28 +581,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds where the building pieces standing across a village are, by prefab
+		/// Finds where the building pieces standing across a village are, by prefab and the square of the ground each
+		/// stands over (see StandingPieces)
 		/// </summary>
 		/// <param name="village">The village</param>
-		/// <returns>Where each prefab's pieces stand</returns>
-		private static Dictionary<int, List<Vector3>> Standing(Village village)
+		/// <returns>Where the pieces stand</returns>
+		private static StandingPieces Standing(Village village)
 		{
 			List<ZDO> zdos = new List<ZDO>();
 			VillageRespawn.ZdosNear(village.Middle, village.Radius + Village.PieceMargin, zdos);
-			Dictionary<int, List<Vector3>> standing = new Dictionary<int, List<Vector3>>();
+			StandingPieces standing = new StandingPieces();
 			foreach (ZDO zdo in zdos)
 			{
 				int prefab = zdo.GetPrefab();
-				if (WoodCost(prefab) < 0)
+				if (WoodCost(prefab) >= 0)
 				{
-					continue;
+					standing.Add(prefab, zdo.GetPosition());
 				}
-				if (!standing.TryGetValue(prefab, out List<Vector3> positions))
-				{
-					positions = new List<Vector3>();
-					standing[prefab] = positions;
-				}
-				positions.Add(zdo.GetPosition());
 			}
 			return(standing);
 		}
@@ -545,9 +608,9 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="records">Its noted pieces</param>
-		/// <param name="standing">Where the pieces found stand, by prefab</param>
+		/// <param name="standing">Where the pieces found stand</param>
 		/// <returns>The ruined houses</returns>
-		private static List<VillagePaths.House> Ruins(Village village, List<PieceRecord> records, Dictionary<int, List<Vector3>> standing)
+		private static List<VillagePaths.House> Ruins(Village village, List<PieceRecord> records, StandingPieces standing)
 		{
 			List<VillagePaths.House> ruins = new List<VillagePaths.House>();
 			foreach (VillagePaths.House house in village.Houses)
@@ -646,6 +709,7 @@ namespace VikingVillages
 			{
 				VillageSigns.Name(instance, village);
 			}
+			ForgetMissing(village);
 			return(true);
 		}
 
@@ -748,12 +812,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Forgets the pieces and standing houses read in the world being left, and the missing pieces written to the log
+		/// Forgets the pieces, standing houses and missing pieces worked out in the world being left, and the missing pieces
+		/// written to the log
 		/// </summary>
 		public static void Forget()
 		{
 			cache.Clear();
 			standingCache.Clear();
+			missingCache.Clear();
 			reportedMissing.Clear();
 		}
 
@@ -771,6 +837,7 @@ namespace VikingVillages
 			{
 				return(damaged);
 			}
+			long start = PerfLog.Start();
 			foreach (WearNTear wear in WearNTear.GetAllInstances())
 			{
 				if (wear == null || wear.m_nview == null || !wear.m_nview.IsValid() || wear.m_health <= 0f)
@@ -794,6 +861,7 @@ namespace VikingVillages
 					damaged.Add(wear);
 				}
 			}
+			PerfLog.End(PerfLog.FindGroup, "damaged pieces", start);
 			return(damaged);
 		}
 
@@ -841,23 +909,12 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether a noted piece stands among the pieces found
 		/// </summary>
-		/// <param name="standing">Where the pieces found stand, by prefab</param>
+		/// <param name="standing">Where the pieces found stand</param>
 		/// <param name="record">The piece</param>
 		/// <returns>True when one of its prefab stands where it stood (see Matches)</returns>
-		internal static bool Stands(Dictionary<int, List<Vector3>> standing, PieceRecord record)
+		internal static bool Stands(StandingPieces standing, PieceRecord record)
 		{
-			if (!standing.TryGetValue(record.Prefab, out List<Vector3> positions))
-			{
-				return(false);
-			}
-			foreach (Vector3 position in positions)
-			{
-				if (Matches(record.Position, position))
-				{
-					return(true);
-				}
-			}
-			return(false);
+			return(standing.Has(record.Prefab, record.Position));
 		}
 
 		/// <summary>

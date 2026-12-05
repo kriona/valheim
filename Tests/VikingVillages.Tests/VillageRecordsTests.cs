@@ -191,10 +191,7 @@ namespace VikingVillages.Tests
 		[InlineData(222, 0f, false)]
 		public void StandsWithinHalfAMeter(int prefab, float x, bool expected)
 		{
-			Dictionary<int, List<Vector3>> standing = new Dictionary<int, List<Vector3>>
-			{
-				{ prefab, new List<Vector3> { new Vector3(30f, 0f, 30f), new Vector3(10f + x, 2f, 10f) } }
-			};
+			StandingPieces standing = Standing(prefab, new Vector3(30f, 0f, 30f), new Vector3(10f + x, 2f, 10f));
 			PieceRecord record = new PieceRecord { Prefab = 111, Position = new Vector3(10f, 2f, 10f) };
 			Assert.Equal(expected, VillageRecords.Stands(standing, record));
 		}
@@ -214,10 +211,7 @@ namespace VikingVillages.Tests
 		[InlineData(1f, 1.6f, false)]
 		public void StandsWhenLoweredOntoTheGround(float x, float down, bool expected)
 		{
-			Dictionary<int, List<Vector3>> standing = new Dictionary<int, List<Vector3>>
-			{
-				{ 111, new List<Vector3> { new Vector3(10f + x, 2f - down, 10f) } }
-			};
+			StandingPieces standing = Standing(111, new Vector3(10f + x, 2f - down, 10f));
 			PieceRecord record = new PieceRecord { Prefab = 111, Position = new Vector3(10f, 2f, 10f) };
 			Assert.Equal(expected, VillageRecords.Stands(standing, record));
 		}
@@ -254,9 +248,72 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void DoesNotStandWithNoneOfItsPrefab()
 		{
-			Dictionary<int, List<Vector3>> standing = new Dictionary<int, List<Vector3>>();
+			StandingPieces standing = new StandingPieces();
 			PieceRecord record = new PieceRecord { Prefab = 111, Position = new Vector3(10f, 2f, 10f) };
 			Assert.False(VillageRecords.Stands(standing, record));
+		}
+
+		/// <summary>
+		/// Checks that a noted piece stands when one of its prefab stands across the edge of a square of the ground from
+		/// where it was noted, either way on either axis, level with it or lowered onto the ground, and not when one stands
+		/// just too far off in the next square
+		/// </summary>
+		/// <param name="notedX">How far east the noted piece stood, in meters</param>
+		/// <param name="notedZ">How far north it stood</param>
+		/// <param name="x">How far east of it the piece standing is</param>
+		/// <param name="z">How far north of it</param>
+		/// <param name="down">How far below it</param>
+		/// <param name="expected">Whether the noted piece stands</param>
+		[Theory]
+		[InlineData(10.45f, 10.2f, 0.1f, 0f, 0f, true)]
+		[InlineData(10.05f, 10.2f, -0.1f, 0f, 0f, true)]
+		[InlineData(10.2f, 10.45f, 0f, 0.1f, 0f, true)]
+		[InlineData(10.2f, 10.05f, 0f, -0.1f, 0f, true)]
+		[InlineData(10.45f, 10.45f, 0.3f, 0.3f, 0f, true)]
+		[InlineData(10.45f, 10.2f, 0.4f, 0f, 2f, true)]
+		[InlineData(-0.05f, -0.05f, 0.1f, 0.1f, 0f, true)]
+		[InlineData(10.45f, 10.2f, 0.55f, 0f, 0f, false)]
+		[InlineData(10.05f, 10.2f, -0.55f, 0f, 0f, false)]
+		[InlineData(10.45f, 10.45f, 0.4f, 0.4f, 0f, false)]
+		public void StandsAcrossTheEdgeOfASquare(float notedX, float notedZ, float x, float z, float down, bool expected)
+		{
+			Vector3 noted = new Vector3(notedX, 2f, notedZ);
+			StandingPieces standing = Standing(111, noted + new Vector3(x, -down, z));
+			PieceRecord record = new PieceRecord { Prefab = 111, Position = noted };
+			Assert.Equal(expected, VillageRecords.Stands(standing, record));
+		}
+
+		/// <summary>
+		/// Checks that a noted piece doesn't stand when only a piece of another prefab stands where it was noted
+		/// </summary>
+		[Fact]
+		public void DoesNotStandForAnotherPrefabInItsPlace()
+		{
+			StandingPieces standing = Standing(222, new Vector3(10f, 2f, 10f));
+			PieceRecord record = new PieceRecord { Prefab = 111, Position = new Vector3(10f, 2f, 10f) };
+			Assert.False(VillageRecords.Stands(standing, record));
+		}
+
+		/// <summary>
+		/// Checks that among thousands of pieces of one prefab, a row of walls a meter apart, each noted piece is taken
+		/// for the one standing in its place, and a gap left by one gone shows it missing
+		/// </summary>
+		[Fact]
+		public void FindsEachPieceAmongManyOfItsPrefab()
+		{
+			StandingPieces standing = new StandingPieces();
+			for (int i = 0; i < 3000; i++)
+			{
+				if (i != 1234)
+				{
+					standing.Add(111, new Vector3(i, 2f, 5f));
+				}
+			}
+			for (int i = 0; i < 3000; i++)
+			{
+				PieceRecord record = new PieceRecord { Prefab = 111, Position = new Vector3(i, 2f, 5f) };
+				Assert.Equal(i != 1234, VillageRecords.Stands(standing, record));
+			}
 		}
 
 		/// <summary>
@@ -328,6 +385,22 @@ namespace VikingVillages.Tests
 		private static VillageRecords.WrittenPiece Piece(int prefab, Vector3 position, Vector3 angles, int wood)
 		{
 			return(new VillageRecords.WrittenPiece { Prefab = prefab, Position = position, Angles = angles, Wood = wood });
+		}
+
+		/// <summary>
+		/// Makes the pieces standing across a village, all of one prefab
+		/// </summary>
+		/// <param name="prefab">Their prefab's hash</param>
+		/// <param name="positions">Where they stand</param>
+		/// <returns>The pieces standing</returns>
+		private static StandingPieces Standing(int prefab, params Vector3[] positions)
+		{
+			StandingPieces standing = new StandingPieces();
+			foreach (Vector3 position in positions)
+			{
+				standing.Add(prefab, position);
+			}
+			return(standing);
 		}
 
 		/// <summary>

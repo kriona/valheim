@@ -7,10 +7,11 @@ namespace VikingVillages
 	/// <summary>
 	/// Adds up where the time goes while a test run is going, by section - the game's update lists, each kind of AI's
 	/// update and fixed update, navmesh paths and the pieces' wear and support, and the parts of a village viking's AI
-	/// (before and after the game's AI, its village life, checking the fire and for work, picking a job and each job's
-	/// tick by job, walking, and the city's range checks, roads and road routing) - and writes it with each snapshot as
-	/// a table, the costliest first, along with how much of each frame went on the vikings' AI (see TestLog.Snapshot and
-	/// TestLog.TimeFrame)
+	/// (before and after the game's AI and their parts, its village life and its parts, checking the fire and for work,
+	/// picking a job and each job's tick by job, walking, and the city's range checks, roads and road routing), the
+	/// finders a job is picked by and what they work out, like the village's missing and damaged pieces - and writes it
+	/// with each snapshot as a table, the costliest first, along with how much of each frame went on the vikings' AI
+	/// (see TestLog.Snapshot and TestLog.TimeFrame)
 	/// </summary>
 	/// <remarks>
 	/// A section can sit inside another - a job's tick inside the viking's village life, inside its AI update, inside the
@@ -29,6 +30,7 @@ namespace VikingVillages
 		internal const string LifeGroup = "Viking";
 		internal const string ChoiceGroup = "Pick job";
 		internal const string TickGroup = "Job tick";
+		internal const string FindGroup = "Find work";
 
 		/// <summary>
 		/// How many sections a snapshot writes at most, the costliest
@@ -82,6 +84,20 @@ namespace VikingVillages
 			{
 				Add(group, name, Stopwatch.GetTimestamp() - start);
 			}
+		}
+
+		/// <summary>
+		/// Adds the time since a start to a section, and starts timing the next section from now - for a run of sections
+		/// one after another, like the finders a viking looks for work with
+		/// </summary>
+		/// <param name="group">The section's group, like FindGroup</param>
+		/// <param name="name">The section's name</param>
+		/// <param name="start">When it started, from Start, or 0 when it wasn't timed</param>
+		/// <returns>The time to start timing the next section from, or 0 when no run is going</returns>
+		public static long Next(string group, string name, long start)
+		{
+			End(group, name, start);
+			return(Start());
 		}
 
 		/// <summary>

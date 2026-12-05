@@ -2237,19 +2237,30 @@ namespace VikingVillages
 			{
 				return(false);
 			}
+			// Its parts are timed for the test log's PerfLog - the fight's, which ends in many places, isn't on its own
+			long partStart = PerfLog.Start();
 			UpdateRaid();
+			partStart = PerfLog.Next(PerfLog.LifeGroup, "raid", partStart);
 			UpdateTooFewFighting();
+			partStart = PerfLog.Next(PerfLog.LifeGroup, "too few fighting", partStart);
 			VikingDoors.Update(humanoid);
-			if (UpdateHop())
+			partStart = PerfLog.Next(PerfLog.LifeGroup, "doors", partStart);
+			bool hopping = UpdateHop();
+			partStart = PerfLog.Next(PerfLog.LifeGroup, "hops", partStart);
+			if (hopping)
 			{
 				return(true);
 			}
-			if (UpdateFlames() || UpdatePoison() || UpdateRoots())
+			bool escaping = (UpdateFlames() || UpdatePoison() || UpdateRoots());
+			partStart = PerfLog.Next(PerfLog.LifeGroup, "flames, poison and roots", partStart);
+			if (escaping)
 			{
 				return(true);
 			}
 			UpdateRisen();
-			if (UpdateDousing(dt))
+			bool douses = UpdateDousing(dt);
+			partStart = PerfLog.Next(PerfLog.LifeGroup, "the risen and dousing", partStart);
+			if (douses)
 			{
 				return(true);
 			}
@@ -2260,6 +2271,7 @@ namespace VikingVillages
 			{
 				ai.m_targetCreature = null;
 			}
+			partStart = PerfLog.Next(PerfLog.LifeGroup, "leash", partStart);
 			// A viking swimming in a fight swims ashore from its enemy and holds it off (see UpdateSwimAshore) - one the
 			// leash has just let go of too, like an enemy out in deep water it can't reach
 			Character swamFrom = ai.m_targetCreature;
@@ -2267,7 +2279,9 @@ namespace VikingVillages
 			{
 				swamFrom = fought;
 			}
-			if (UpdateSwimAshore(dt, swamFrom))
+			bool ashore = UpdateSwimAshore(dt, swamFrom);
+			partStart = PerfLog.Next(PerfLog.LifeGroup, "swimming ashore", partStart);
+			if (ashore)
 			{
 				return(true);
 			}
@@ -2281,6 +2295,7 @@ namespace VikingVillages
 			if (Peaceful())
 			{
 				ShelterMove shelter = UpdateShelter(dt, target);
+				partStart = PerfLog.Next(PerfLog.LifeGroup, "sheltering", partStart);
 				if (shelter == ShelterMove.Handled)
 				{
 					return(true);
@@ -2291,7 +2306,9 @@ namespace VikingVillages
 					return(false);
 				}
 			}
-			if (UpdateFlee(dt, target))
+			bool fled = UpdateFlee(dt, target);
+			partStart = PerfLog.Next(PerfLog.LifeGroup, "fleeing", partStart);
+			if (fled)
 			{
 				return(true);
 			}
@@ -2300,6 +2317,7 @@ namespace VikingVillages
 			NoteFought(target);
 			NoteNightFight(target);
 			UpdateKillPickup(dt);
+			PerfLog.End(PerfLog.LifeGroup, "noting the fight", partStart);
 			if (target != null)
 			{
 				lastFightAt = Time.time;
@@ -2347,7 +2365,10 @@ namespace VikingVillages
 				}
 				return(UpdateKite(dt, ai.m_targetCreature) || UpdateShotLine(dt, ai.m_targetCreature));
 			}
-			if (UpdateMakeWay(dt) || UpdateOutOfPen(dt) || UpdateOffRoof(dt) || UpdateOutOfWater(dt))
+			partStart = PerfLog.Start();
+			bool moved = (UpdateMakeWay(dt) || UpdateOutOfPen(dt) || UpdateOffRoof(dt) || UpdateOutOfWater(dt));
+			partStart = PerfLog.Next(PerfLog.LifeGroup, "making way, pens, roofs and water", partStart);
+			if (moved)
 			{
 				return(true);
 			}
@@ -2383,14 +2404,19 @@ namespace VikingVillages
 					return(true);
 				}
 			}
+			partStart = PerfLog.Next(PerfLog.LifeGroup, "straying", partStart);
 			// A city viking outside where its profession keeps it walks back
-			if (UpdateCityReturn(dt))
+			bool cityReturn = UpdateCityReturn(dt);
+			partStart = PerfLog.Next(PerfLog.LifeGroup, "city return", partStart);
+			if (cityReturn)
 			{
 				return(true);
 			}
 			lastTarget = null;
 			SetDulled(job != null && job.Resting());
-			return(UpdateGreeting());
+			bool facing = UpdateGreeting();
+			PerfLog.End(PerfLog.LifeGroup, "greeting", partStart);
+			return(facing);
 		}
 
 		/// <summary>
@@ -2671,7 +2697,9 @@ namespace VikingVillages
 			{
 				return(RoadIdle(dt));
 			}
+			long partStart = PerfLog.Start();
 			UpdateEmotes();
+			partStart = PerfLog.Next(PerfLog.LifeGroup, "emotes", partStart);
 			// A traveler does none of the village's work, mourns none of its dead and goes on none of its quests
 			bool traveler = IsTraveler();
 			if (traveler && UpdateTraveler())
@@ -2686,15 +2714,20 @@ namespace VikingVillages
 			if (!traveler)
 			{
 				UpdateHomecoming();
+				partStart = PerfLog.Next(PerfLog.LifeGroup, "homecoming", partStart);
 				UpdateAutoFill();
+				partStart = PerfLog.Next(PerfLog.LifeGroup, "filling the fires from the chests", partStart);
 			}
-			if (UpdateWary(dt))
+			bool wary = UpdateWary(dt);
+			partStart = PerfLog.Next(PerfLog.LifeGroup, "wariness", partStart);
+			if (wary)
 			{
 				return(true);
 			}
 			if (!traveler)
 			{
 				UpdateGrab();
+				partStart = PerfLog.Next(PerfLog.LifeGroup, "grabbing loot going by", partStart);
 			}
 			if (!traveler && Time.time >= nextMournCheck)
 			{
@@ -2707,6 +2740,7 @@ namespace VikingVillages
 					job.Begin();
 				}
 			}
+			PerfLog.End(PerfLog.LifeGroup, "mourning", partStart);
 			// The village's fire gone or burnt out comes before anything else but a fight
 			long fireStart = PerfLog.Start();
 			Job fireOut = (traveler ? null : FindFireOutWork());
@@ -2810,10 +2844,12 @@ namespace VikingVillages
 				job.Begin();
 				PerfLog.EndOf(PerfLog.ChoiceGroup, job, choiceStart);
 			}
+			partStart = PerfLog.Start();
 			RefuseJob();
 			UpdateFree();
 			LogJobTick();
 			UpdateJobPower();
+			PerfLog.End(PerfLog.LifeGroup, "checks on the job", partStart);
 			bool firstTick = (job != tickedJob);
 			tickedJob = job;
 			tickingJob = true;
@@ -2829,6 +2865,7 @@ namespace VikingVillages
 				tickingJob = false;
 				PerfLog.EndOf(PerfLog.TickGroup, ticking, tickStart);
 			}
+			partStart = PerfLog.Start();
 			if (done)
 			{
 				string kind = JobName(job);
@@ -2840,6 +2877,7 @@ namespace VikingVillages
 					job.Begin();
 				}
 			}
+			partStart = PerfLog.Next(PerfLog.LifeGroup, "ending a job", partStart);
 			if (Time.time >= nextRestCheck)
 			{
 				nextRestCheck = Time.time + RestCheckInterval;
@@ -2847,6 +2885,7 @@ namespace VikingVillages
 				ReadyBestArrows();
 				UpdateOuting(false);
 			}
+			PerfLog.End(PerfLog.LifeGroup, "rest and arrows", partStart);
 			return(true);
 		}
 

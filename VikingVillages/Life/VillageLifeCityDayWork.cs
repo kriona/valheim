@@ -48,6 +48,7 @@ namespace VikingVillages
 			{
 				dayWorkTrial = profession;
 				Job work;
+				long start = PerfLog.Start();
 				try
 				{
 					work = FindOwnWork();
@@ -55,6 +56,11 @@ namespace VikingVillages
 				finally
 				{
 					dayWorkTrial = CityProfessions.Profession.None;
+				}
+				// The section's name is only worked out while a run times it
+				if (start != 0L)
+				{
+					PerfLog.End(PerfLog.FindGroup, "day work tried: " + CityProfessions.Name(profession), start);
 				}
 				if (work != null)
 				{
