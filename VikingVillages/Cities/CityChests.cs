@@ -1,0 +1,609 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// What each of a city's chests keeps and how much of it (see CITIES.md's Professions and Who Keeps Each Item
+	/// Stocked) - by building, its chests in the order CityStock takes them. An item named by a chest has its home there,
+	/// and goes in no other city chest; one with no named home goes to a chest keeping its group, like the barracks'
+	/// chest of extra weapons, and anything else to the Storage Hall's chests for everything with no home. A chest
+	/// marked as overflow, like the Storage Hall's chests of resources beyond their own chests, only takes what its main
+	/// chests have no room for
+	/// </summary>
+	internal static class CityChests
+	{
+		/// <summary>
+		/// A kind of item a chest keeps by what it is rather than its name - gear worn or wielded, or anything with no
+		/// home of its own
+		/// </summary>
+		internal enum Group
+		{
+			None = 0,
+			Weapons,
+			Clothes,
+			Anything
+		}
+
+		/// <summary>
+		/// One thing a chest keeps - an item by its prefab, or every item whose prefab starts with a name ending in "*",
+		/// or a group - and how much: a count, a number of slots, or with neither, its share of the chest's slots
+		/// </summary>
+		internal class Kept
+		{
+			public string Item;
+			public Group Group;
+			public int Count;
+			public int Slots;
+			public bool Overflow;
+		}
+
+		/// <summary>
+		/// What decides where an item goes - its prefab, its group and how many make a stack
+		/// </summary>
+		internal struct Facts
+		{
+			public string Prefab;
+			public Group Group;
+			public int MaxStack;
+		}
+
+		/// <summary>
+		/// On a city's chest, its role, as "building:index" into Roles
+		/// </summary>
+		public static readonly int RoleKey = "kriona.VikingVillages.cityChestKeeps".GetStableHashCode();
+
+		/// <summary>
+		/// On every chest a city was built with, roles or none - the houses' private chests and barrels among them
+		/// </summary>
+		public static readonly int BuiltKey = "kriona.VikingVillages.cityChestBuilt".GetStableHashCode();
+
+		/// <summary>
+		/// The food and mead the Chef, Baker and Brewer deliver, which every misc chest, tavern and the barracks keep
+		/// </summary>
+		internal static readonly string[] DeliveredFood = { "Bread", "OnionSoup", "CookedLoxMeat", "LoxPie", "MeadStaminaMedium", "MeadHealthMedium" };
+
+		/// <summary>
+		/// The prefab of the Celebratory Cap and Tankard each house keeps 2 of
+		/// </summary>
+		private const string Cap = "HelmetCelebration";
+		private const string Tankard = "Tankard";
+
+		/// <summary>
+		/// Keeps an item, sharing the chest's slots evenly with the other items it keeps that way
+		/// </summary>
+		/// <param name="item">The item's prefab, or the start of it followed by "*"</param>
+		/// <returns>What's kept</returns>
+		private static Kept K(string item)
+		{
+			return(new Kept { Item = item });
+		}
+
+		/// <summary>
+		/// Keeps up to a count of an item
+		/// </summary>
+		/// <param name="item">The item's prefab</param>
+		/// <param name="count">The most kept</param>
+		/// <returns>What's kept</returns>
+		private static Kept N(string item, int count)
+		{
+			return(new Kept { Item = item, Count = count });
+		}
+
+		/// <summary>
+		/// Keeps an item in up to a number of slots
+		/// </summary>
+		/// <param name="item">The item's prefab</param>
+		/// <param name="slots">The most slots it fills</param>
+		/// <returns>What's kept</returns>
+		private static Kept S(string item, int slots)
+		{
+			return(new Kept { Item = item, Slots = slots });
+		}
+
+		/// <summary>
+		/// Keeps an item only past what its main chests take
+		/// </summary>
+		/// <param name="item">The item's prefab</param>
+		/// <returns>What's kept</returns>
+		private static Kept O(string item)
+		{
+			return(new Kept { Item = item, Overflow = true });
+		}
+
+		/// <summary>
+		/// Keeps a group of items with no home of their own
+		/// </summary>
+		/// <param name="group">The group</param>
+		/// <returns>What's kept</returns>
+		private static Kept G(Group group)
+		{
+			return(new Kept { Group = group });
+		}
+
+		/// <summary>
+		/// Keeps each of a list of items, sharing the chest's slots
+		/// </summary>
+		/// <param name="items">The items' prefabs</param>
+		/// <returns>What's kept</returns>
+		private static Kept[] All(params string[] items)
+		{
+			return(System.Array.ConvertAll(items, K));
+		}
+
+		/// <summary>
+		/// A building's misc chest - 2 Celebratory Caps, 2 Tankards, the food delivered to it and anything else given
+		/// </summary>
+		/// <param name="more">What else it keeps</param>
+		/// <returns>What it keeps</returns>
+		private static Kept[] Misc(params Kept[] more)
+		{
+			List<Kept> keeps = new List<Kept> { N(Cap, 2), N(Tankard, 2) };
+			keeps.AddRange(All(DeliveredFood));
+			keeps.AddRange(more);
+			return(keeps.ToArray());
+		}
+
+		/// <summary>
+		/// The Storage Hall's resources, each with a chest of its own and kept past it in the overflow chests
+		/// </summary>
+		private static readonly string[] Resources = { "Wood", "Stone", "Feathers", "Resin", "FineWood", "RoundLog" };
+
+		/// <summary>
+		/// Each building's chests' roles in order, by its design's file name, as many as its blueprint has chests
+		/// </summary>
+		internal static readonly Dictionary<string, Kept[][]> Roles = new Dictionary<string, Kept[][]>(System.StringComparer.OrdinalIgnoreCase)
+		{
+			{
+				"Bakery", new[]
+				{
+					All("Cloudberry"),
+					All("BarleyFlour"),
+					All("LoxPie"),
+					All("Bread"),
+					new[] { N("Wood", 200) },
+					Misc()
+				}
+			},
+			{
+				"Cookhouse", new[]
+				{
+					All("Onion"),
+					All("OnionSoup"),
+					All("LoxMeat"),
+					All("CookedLoxMeat"),
+					new[] { N("Wood", 200) },
+					Misc()
+				}
+			},
+			{
+				CityDesigns.FarmhouseName, new[]
+				{
+					All("Onion"),
+					All("Onion"),
+					All("OnionSeeds"),
+					All("OnionSeeds"),
+					All("Barley"),
+					All("Barley"),
+					All("Flax"),
+					All("Flax"),
+					new[] { N("KnifeButcher", 2), N("Cultivator", 2), N("Scythe", 2) },
+					new[] { K("LoxMeat"), K("LoxPelt"), K("Trophy*") }
+				}
+			},
+			{
+				"Storage_Hall", new[]
+				{
+					All("Wood"),
+					All("Stone"),
+					All("Feathers"),
+					All("Resin"),
+					All("FineWood"),
+					All("RoundLog"),
+					All("Trophy*"),
+					All("Obsidian", "Crystal", "WolfFang", "JuteRed", "LeatherScraps", "ElderBark", "Entrails", "Ooze", "Chain", "WitheredBone", "ArrowFlint", "BoneFragments", "Ectoplasm"),
+					System.Array.ConvertAll(Resources, O),
+					System.Array.ConvertAll(Resources, O),
+					new[] { G(Group.Anything) },
+					new[] { G(Group.Anything) }
+				}
+			},
+			{
+				"Jarl", new[]
+				{
+					Misc(N("HelmetMidsummerCrown", 2), N("TankardAnniversary", 1))
+				}
+			},
+			{
+				"Brewery", new[]
+				{
+					All("Honey", "Raspberry"),
+					All("Bloodbag", "Dandelion", "MushroomYellow"),
+					All("MeadBase*"),
+					All("MeadStaminaMedium", "MeadHealthMedium"),
+					new[] { N("Wood", 200) },
+					Misc(K("QueenBee"))
+				}
+			},
+			{
+				CityHomes.SmithName, new[]
+				{
+					All("CopperOre", "TinOre", "IronScrap", "IronOre", "SilverOre", "BlackMetalScrap", "CopperScrap"),
+					All("Copper", "Tin", "Bronze", "Iron", "Silver", "BlackMetal"),
+					new[] { S("Coal", 16), S("Needle", 8) },
+					new[] { N("Wood", 400), N("FineWood", 100), N("RoundLog", 100) },
+					new[] { S("DeerHide", 4), S("LeatherScraps", 4), S("TrollHide", 4), S("WolfPelt", 4), S("LoxPelt", 4) },
+					Misc(N("Hammer", 2), N("Hoe", 2), N("AxeBlackMetal", 2), N("PickaxeIron", 4), N("KnifeButcher", 1), N("Cultivator", 1), N("Scythe", 1))
+				}
+			},
+			{
+				"Shop", new[]
+				{
+					All("Ruby", "Amber", "AmberPearl", "SilverNecklace", "Upgrader*", "SurtlingCore", "GoblinTotem"),
+					All("Ruby", "Amber", "AmberPearl", "SilverNecklace", "Upgrader*", "SurtlingCore", "GoblinTotem"),
+					All("Coins"),
+					All("Coins"),
+					Misc(),
+					All("Fireworks*")
+				}
+			},
+			{
+				CityHomes.WeaverName, new[]
+				{
+					All("LinenThread"),
+					new[] { K("CapeWolf"), K("CapeLinen"), K("ArmorHarvester1"), K("ArmorHarvester2"), G(Group.Clothes) },
+					All(Cap),
+					All(Cap),
+					All(Cap),
+					Misc()
+				}
+			},
+			{
+				CityDesigns.BarracksName, new[]
+				{
+					new[] { G(Group.Weapons) },
+					All("ArrowNeedle", "ArrowPoison", "ArrowObsidian", "ArrowIron", "ArrowSilver", "ArrowFire", "ArrowFrost", "ArrowCarapace", "ArrowCharred"),
+					All("ArrowFlint", "ArrowWood", "ArrowBronze"),
+					All(DeliveredFood)
+				}
+			},
+			{
+				CityDesigns.TavernName, new[]
+				{
+					All(DeliveredFood),
+					All(Tankard),
+					All(Tankard),
+					All(Tankard)
+				}
+			}
+		};
+
+		/// <summary>
+		/// The prefabs and prefab starts some chest names, and the groups some chest keeps, worked out from Roles the
+		/// first time they're needed
+		/// </summary>
+		private static HashSet<string> named;
+		private static List<string> namedStarts;
+		private static HashSet<Group> grouped;
+
+		/// <summary>
+		/// Lists what Roles names and groups, once
+		/// </summary>
+		private static void ListHomes()
+		{
+			if (named != null)
+			{
+				return;
+			}
+			named = new HashSet<string>();
+			namedStarts = new List<string>();
+			grouped = new HashSet<Group>();
+			foreach (Kept[][] building in Roles.Values)
+			{
+				foreach (Kept[] chest in building)
+				{
+					foreach (Kept kept in chest)
+					{
+						if (kept.Item == null)
+						{
+							grouped.Add(kept.Group);
+						}
+						else if (kept.Item.EndsWith("*"))
+						{
+							namedStarts.Add(kept.Item.Substring(0, kept.Item.Length - 1));
+						}
+						else
+						{
+							named.Add(kept.Item);
+						}
+					}
+				}
+			}
+		}
+
+		/// <summary>
+		/// Checks whether some city chest keeps an item by its name
+		/// </summary>
+		/// <param name="prefab">The item's prefab</param>
+		/// <returns>True when it does</returns>
+		internal static bool HasNamedHome(string prefab)
+		{
+			ListHomes();
+			return(named.Contains(prefab) || namedStarts.Exists((string start) => prefab.StartsWith(start, System.StringComparison.Ordinal)));
+		}
+
+		/// <summary>
+		/// Checks whether some city chest keeps an item, by its name or its group - everything but what only the
+		/// Storage Hall's chests for anything with no home take
+		/// </summary>
+		/// <param name="item">The item</param>
+		/// <returns>True when it does</returns>
+		internal static bool HasHome(Facts item)
+		{
+			ListHomes();
+			return(HasNamedHome(item.Prefab) || (item.Group != Group.None && grouped.Contains(item.Group)));
+		}
+
+		/// <summary>
+		/// Checks whether a kept entry names an item - its prefab, or a start of it ending in "*"
+		/// </summary>
+		/// <param name="kept">The entry</param>
+		/// <param name="prefab">The item's prefab</param>
+		/// <returns>True when it does</returns>
+		private static bool Names(Kept kept, string prefab)
+		{
+			if (kept.Item == null)
+			{
+				return(false);
+			}
+			if (kept.Item.EndsWith("*"))
+			{
+				return(prefab.StartsWith(kept.Item.Substring(0, kept.Item.Length - 1), System.StringComparison.Ordinal));
+			}
+			return(kept.Item == prefab);
+		}
+
+		/// <summary>
+		/// Finds what of a chest's role takes an item - the entry naming it, or for an item with no named home the
+		/// entry keeping its group, or for one with no home at all, an entry keeping anything
+		/// </summary>
+		/// <param name="keeps">The chest's role</param>
+		/// <param name="item">The item</param>
+		/// <returns>The entry, or null when the chest doesn't keep the item</returns>
+		internal static Kept KeptBy(Kept[] keeps, Facts item)
+		{
+			foreach (Kept kept in keeps)
+			{
+				if (Names(kept, item.Prefab))
+				{
+					return(kept);
+				}
+			}
+			if (HasNamedHome(item.Prefab))
+			{
+				return(null);
+			}
+			bool home = HasHome(item);
+			foreach (Kept kept in keeps)
+			{
+				if ((kept.Group != Group.None && kept.Group == item.Group) || (kept.Group == Group.Anything && !home))
+				{
+					return(kept);
+				}
+			}
+			return(null);
+		}
+
+		/// <summary>
+		/// Works out the most of an item a chest keeps - its count, its slots' worth, or its share of the chest's slots
+		/// with the other items kept by share, and a group's, the whole chest
+		/// </summary>
+		/// <param name="keeps">The chest's role</param>
+		/// <param name="kept">The entry taking the item</param>
+		/// <param name="slots">How many slots the chest has</param>
+		/// <param name="maxStack">How many of the item make a stack</param>
+		/// <returns>The most kept</returns>
+		internal static int Limit(Kept[] keeps, Kept kept, int slots, int maxStack)
+		{
+			if (kept.Count > 0)
+			{
+				return(kept.Count);
+			}
+			if (kept.Slots > 0)
+			{
+				return(kept.Slots * Mathf.Max(1, maxStack));
+			}
+			if (kept.Item == null)
+			{
+				return(slots * Mathf.Max(1, maxStack));
+			}
+			int shares = 0;
+			foreach (Kept other in keeps)
+			{
+				if (other.Item != null && other.Count == 0 && other.Slots == 0)
+				{
+					shares++;
+				}
+			}
+			return(Mathf.Max(1, slots / Mathf.Max(1, shares)) * Mathf.Max(1, maxStack));
+		}
+
+		/// <summary>
+		/// Works out how many of an item a chest with a role takes - none when it doesn't keep it, otherwise what fits
+		/// on its stacks and in its empty slots, up to the most it keeps
+		/// </summary>
+		/// <param name="keeps">The chest's role</param>
+		/// <param name="item">The item</param>
+		/// <param name="slots">How many slots the chest has</param>
+		/// <param name="used">How many of them hold something</param>
+		/// <param name="held">How many of the item it holds</param>
+		/// <param name="stackRoom">How many more its unfinished stacks of the item take</param>
+		/// <returns>How many fit</returns>
+		internal static int Room(Kept[] keeps, Facts item, int slots, int used, int held, int stackRoom)
+		{
+			Kept kept = KeptBy(keeps, item);
+			if (kept == null)
+			{
+				return(0);
+			}
+			int fits = stackRoom + Mathf.Max(0, slots - used) * Mathf.Max(1, item.MaxStack);
+			return(Mathf.Max(0, Mathf.Min(fits, Limit(keeps, kept, slots, item.MaxStack) - held)));
+		}
+
+		/// <summary>
+		/// Names a chest's role for its ZDO
+		/// </summary>
+		/// <param name="building">The building's design name, as Roles has it</param>
+		/// <param name="index">The chest's place among the building's</param>
+		/// <returns>The role's name</returns>
+		internal static string RoleName(string building, int index)
+		{
+			return(building + ":" + index);
+		}
+
+		/// <summary>
+		/// Finds a role by its name
+		/// </summary>
+		/// <param name="role">The role's name (see RoleName)</param>
+		/// <returns>What the chest keeps, or null for no role</returns>
+		internal static Kept[] RoleFrom(string role)
+		{
+			int colon = (string.IsNullOrEmpty(role) ? -1 : role.LastIndexOf(':'));
+			if (colon < 0 || !int.TryParse(role.Substring(colon + 1), out int index) || !Roles.TryGetValue(role.Substring(0, colon), out Kept[][] chests) || index < 0 || index >= chests.Length)
+			{
+				return(null);
+			}
+			return(chests[index]);
+		}
+
+		/// <summary>
+		/// Finds what a chest keeps, when it's one of a city's with a role
+		/// </summary>
+		/// <param name="chest">The chest</param>
+		/// <returns>What it keeps, or null</returns>
+		internal static Kept[] KeepsOf(Container chest)
+		{
+			ZNetView view = chest.m_nview;
+			return((view != null && view.IsValid()) ? RoleFrom(view.GetZDO().GetString(RoleKey)) : null);
+		}
+
+		/// <summary>
+		/// Checks whether a chest is one a city was built with
+		/// </summary>
+		/// <param name="chest">The chest</param>
+		/// <returns>True when it is</returns>
+		internal static bool CityBuilt(Container chest)
+		{
+			ZNetView view = chest.m_nview;
+			return(view != null && view.IsValid() && view.GetZDO().GetBool(BuiltKey));
+		}
+
+		/// <summary>
+		/// Reads what decides where an item goes
+		/// </summary>
+		/// <param name="item">The item</param>
+		/// <returns>Its facts</returns>
+		internal static Facts FactsOf(ItemDrop.ItemData item)
+		{
+			Group group = Group.None;
+			switch (item.m_shared.m_itemType)
+			{
+				case ItemDrop.ItemData.ItemType.OneHandedWeapon:
+				case ItemDrop.ItemData.ItemType.TwoHandedWeapon:
+				case ItemDrop.ItemData.ItemType.TwoHandedWeaponLeft:
+				case ItemDrop.ItemData.ItemType.Bow:
+				case ItemDrop.ItemData.ItemType.Shield:
+				case ItemDrop.ItemData.ItemType.Trinket:
+					group = Group.Weapons;
+					break;
+				case ItemDrop.ItemData.ItemType.Helmet:
+				case ItemDrop.ItemData.ItemType.Chest:
+				case ItemDrop.ItemData.ItemType.Legs:
+				case ItemDrop.ItemData.ItemType.Shoulder:
+				case ItemDrop.ItemData.ItemType.Utility:
+					group = Group.Clothes;
+					break;
+			}
+			return(new Facts { Prefab = ((item.m_dropPrefab != null) ? item.m_dropPrefab.name : item.m_shared.m_name), Group = group, MaxStack = Mathf.Max(1, item.m_shared.m_maxStackSize) });
+		}
+
+		/// <summary>
+		/// Works out how many of an item a chest with a role takes (see Room)
+		/// </summary>
+		/// <param name="keeps">The chest's role</param>
+		/// <param name="chest">The chest</param>
+		/// <param name="item">The item</param>
+		/// <returns>How many fit</returns>
+		internal static int RoomIn(Kept[] keeps, Container chest, ItemDrop.ItemData item)
+		{
+			Inventory store = chest.GetInventory();
+			Facts facts = FactsOf(item);
+			int held = 0;
+			int stackRoom = 0;
+			foreach (ItemDrop.ItemData stored in store.GetAllItems())
+			{
+				if (StackMerge.SameStack(stored, item))
+				{
+					held += stored.m_stack;
+					stackRoom += Mathf.Max(0, facts.MaxStack - stored.m_stack);
+				}
+				else if (stored.m_dropPrefab != null && item.m_dropPrefab != null && stored.m_dropPrefab.name == item.m_dropPrefab.name)
+				{
+					held += stored.m_stack;
+				}
+			}
+			return(Room(keeps, facts, store.m_width * store.m_height, store.m_inventory.Count, held, stackRoom));
+		}
+
+		/// <summary>
+		/// Checks whether a chest with a role keeps an item only as overflow, past what its main chests take
+		/// </summary>
+		/// <param name="keeps">The chest's role</param>
+		/// <param name="item">The item</param>
+		/// <returns>True when it does</returns>
+		internal static bool Overflows(Kept[] keeps, ItemDrop.ItemData item)
+		{
+			Kept kept = KeptBy(keeps, FactsOf(item));
+			return(kept != null && kept.Overflow);
+		}
+
+		/// <summary>
+		/// Describes what a chest keeps and how much of it, for its hover in debug mode
+		/// </summary>
+		/// <param name="keeps">The chest's role</param>
+		/// <param name="chest">The chest</param>
+		/// <returns>The words, a line per thing kept</returns>
+		internal static string Describe(Kept[] keeps, Container chest)
+		{
+			Inventory store = chest.GetInventory();
+			int slots = store.m_width * store.m_height;
+			List<string> lines = new List<string>();
+			foreach (Kept kept in keeps)
+			{
+				if (kept.Item == null)
+				{
+					lines.Add("keeps " + ((kept.Group == Group.Anything) ? "anything with no home" : kept.Group.ToString().ToLowerInvariant()));
+					continue;
+				}
+				int held = 0;
+				int maxStack = 1;
+				foreach (ItemDrop.ItemData stored in store.GetAllItems())
+				{
+					if (stored.m_dropPrefab != null && Names(kept, stored.m_dropPrefab.name))
+					{
+						held += stored.m_stack;
+						maxStack = Mathf.Max(maxStack, stored.m_shared.m_maxStackSize);
+					}
+				}
+				GameObject prefab = ((ObjectDB.instance != null && !kept.Item.EndsWith("*")) ? ObjectDB.instance.GetItemPrefab(kept.Item) : null);
+				ItemDrop drop = ((prefab != null) ? prefab.GetComponent<ItemDrop>() : null);
+				if (drop != null)
+				{
+					maxStack = Mathf.Max(1, drop.m_itemData.m_shared.m_maxStackSize);
+				}
+				lines.Add("keeps " + kept.Item + " " + held + "/" + Limit(keeps, kept, slots, maxStack) + (kept.Overflow ? " (overflow)" : ""));
+			}
+			return(string.Join("\n", lines));
+		}
+	}
+}

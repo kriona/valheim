@@ -38,6 +38,11 @@ namespace VikingVillages
 			public List<Entry> Entries = new List<Entry>();
 			public string Label = "";
 			public bool Treasury;
+
+			/// <summary>
+			/// What it keeps, by its name in CityChests.Roles, or null for a building with no roles
+			/// </summary>
+			public string Role;
 		}
 
 		/// <summary>
@@ -174,11 +179,10 @@ namespace VikingVillages
 				{
 					new Entry[0],
 					new[] { S("Copper", 1), S("Tin", 1), S("Bronze", 1), S("Iron", 1), S("Silver", 1), S("BlackMetal", 1) },
-					new[] { S("Coal", 5) },
-					new[] { S("Needle", 2) },
+					new[] { S("Coal", 5), S("Needle", 2) },
 					new[] { N("Wood", 100) },
 					new Entry[0],
-					new[] { N("Hammer", 2), N("Hoe", 2), N("AxeBlackMetal", 2), N("PickaxeIron", 4), N("HelmetCelebration", 2), N("Tankard", 2) }
+					new[] { N("Hammer", 2), N("Hoe", 2), N("AxeBlackMetal", 2), N("PickaxeIron", 4), N(CapPrefab, 2), N(TankardPrefab, 2) }
 				}
 			},
 			{
@@ -188,7 +192,8 @@ namespace VikingVillages
 					new Entry[0],
 					new[] { S("Coins", 1) },
 					new Entry[0],
-					Misc()
+					Misc(),
+					new Entry[0]
 				}
 			},
 			{
@@ -208,8 +213,7 @@ namespace VikingVillages
 					new Entry[0],
 					new[] { S("ArrowNeedle", 2) },
 					new[] { S("ArrowFlint", 2) },
-					new[] { S("Bread", 1), S("CookedLoxMeat", 1) },
-					new[] { S("MeadStaminaMedium", 1), S("MeadHealthMedium", 1) }
+					new[] { S("Bread", 1), S("CookedLoxMeat", 1), S("MeadStaminaMedium", 1), S("MeadHealthMedium", 1) }
 				}
 			},
 			{
@@ -277,7 +281,8 @@ namespace VikingVillages
 			{
 				Entry[] role = ((i < roles.Length) ? roles[i] : new Entry[0]);
 				bool treasury = (kind == TreasuryBuilding && System.Array.IndexOf(TreasuryChests, i) >= 0);
-				chests[parts[i]] = new Chest { Entries = new List<Entry>(role), Label = LabelFor(kind, i, role) + (treasury ? " (treasury)" : ""), Treasury = treasury };
+				string keeps = ((CityChests.RoleFrom(CityChests.RoleName(kind, i)) != null) ? CityChests.RoleName(kind, i) : null);
+				chests[parts[i]] = new Chest { Entries = new List<Entry>(role), Label = LabelFor(kind, i, role) + (treasury ? " (treasury)" : ""), Treasury = treasury, Role = keeps };
 			}
 			return(chests);
 		}

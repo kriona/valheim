@@ -29,6 +29,11 @@ namespace VikingVillages
 			// In debug mode, a city's chest says what it's for
 			ZDO zdo = ((__instance.m_nview != null && __instance.m_nview.IsValid()) ? __instance.m_nview.GetZDO() : null);
 			string role = ((Player.m_debugMode && zdo != null) ? zdo.GetString(CityStock.RoleKey) : "");
+			CityChests.Kept[] keeps = ((role.Length > 0) ? CityChests.KeepsOf(__instance) : null);
+			if (keeps != null)
+			{
+				role += "\n" + CityChests.Describe(keeps, __instance);
+			}
 			if (role.Length > 0)
 			{
 				__result = (string.IsNullOrEmpty(__result) ? role : __result + "\n" + role);

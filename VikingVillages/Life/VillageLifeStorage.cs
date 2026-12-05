@@ -278,6 +278,12 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How far down a city's overflow chest is ranked for an item, past every rank of its main chests (see
+		/// ChestRankFor)
+		/// </summary>
+		private const int OverflowRank = 8;
+
+		/// <summary>
 		/// Finds the chest to put an item in, among the village's chests the viking may use - the nearest of those ranked
 		/// first (see ChestRankFor), so a chest that takes all of it comes before one that takes part, and a part goes to
 		/// top up an unfinished stack of it first
@@ -297,6 +303,12 @@ namespace VikingVillages
 				if (rank < 0)
 				{
 					continue;
+				}
+				// A city's overflow chest only takes what its main chests have no room for
+				CityChests.Kept[] keeps = CityChests.KeepsOf(chest);
+				if (keeps != null && CityChests.Overflows(keeps, item))
+				{
+					rank += OverflowRank;
 				}
 				float distance = Vector3.Distance(chest.transform.position, transform.position);
 				if (rank < bestRank || (rank == bestRank && distance < bestDistance))
@@ -355,6 +367,12 @@ namespace VikingVillages
 		/// <returns>The chest, or null when there's none</returns>
 		private Container NearestStacking(List<Container> fits, ItemDrop.ItemData item, int amount)
 		{
+			// A city's overflow chests only take what its main chests have no room for
+			List<Container> main = fits.FindAll((Container chest) => !(CityChests.KeepsOf(chest) is CityChests.Kept[] keeps && CityChests.Overflows(keeps, item)));
+			if (main.Count > 0)
+			{
+				fits = main;
+			}
 			Container chosen = Nearest(fits.FindAll((Container chest) => StackRoom(chest, item) >= amount));
 			if (chosen == null)
 			{
@@ -487,6 +505,17 @@ namespace VikingVillages
 		/// <returns>How many fit</returns>
 		private static int ChestRoom(Container chest, ItemDrop.ItemData item, List<Container> chests)
 		{
+			// A city's chest keeps only its own things (see CityChests), and one it was built with that keeps nothing in
+			// particular, like a house's private chest, takes nothing that has a chest of its own
+			CityChests.Kept[] keeps = CityChests.KeepsOf(chest);
+			if (keeps != null)
+			{
+				return(CityChests.RoomIn(keeps, chest, item));
+			}
+			if (CityChests.CityBuilt(chest) && CityChests.HasHome(CityChests.FactsOf(item)))
+			{
+				return(0);
+			}
 			Inventory store = chest.GetInventory();
 			StoreKind kind = KindOf(item);
 			int slots = store.m_width * store.m_height;

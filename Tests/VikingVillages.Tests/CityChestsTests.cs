@@ -1,0 +1,140 @@
+using System.Collections.Generic;
+using Xunit;
+
+namespace VikingVillages.Tests
+{
+	/// <summary>
+	/// Tests what a city's chests keep and how much of it (see CityChests)
+	/// </summary>
+	public class CityChestsTests
+	{
+		/// <summary>
+		/// Makes the facts of an item
+		/// </summary>
+		/// <param name="prefab">Its prefab</param>
+		/// <param name="group">Its group</param>
+		/// <param name="maxStack">How many make a stack</param>
+		/// <returns>The facts</returns>
+		private static CityChests.Facts Item(string prefab, CityChests.Group group = CityChests.Group.None, int maxStack = 50)
+		{
+			return(new CityChests.Facts { Prefab = prefab, Group = group, MaxStack = maxStack });
+		}
+
+		/// <summary>
+		/// Checks that each building with roles has one for every chest in its blueprint, every chest gets it, and every
+		/// chest's starting items are among what it keeps
+		/// </summary>
+		/// <param name="name">The design's file name</param>
+		[Theory]
+		[InlineData("Bakery")]
+		[InlineData("Cookhouse")]
+		[InlineData("Farmhouse")]
+		[InlineData("Storage_Hall")]
+		[InlineData("Jarl")]
+		[InlineData("Barracks")]
+		[InlineData("Brewery")]
+		[InlineData("Shop")]
+		[InlineData("Smith")]
+		[InlineData("Tavern")]
+		[InlineData("Weaver")]
+		public void FitsRolesToBlueprints(string name)
+		{
+			VillageBlueprints.Design design = CityLayoutTests.Design(name);
+			Dictionary<VillageBlueprints.Part, CityStock.Chest> chests = CityStock.ChestsOf(design);
+			Assert.Equal(CityChests.Roles[name].Length, chests.Count);
+			Assert.True(CityStock.Buildings[name].Length <= chests.Count);
+			foreach (CityStock.Chest chest in chests.Values)
+			{
+				CityChests.Kept[] keeps = CityChests.RoleFrom(chest.Role);
+				Assert.NotNull(keeps);
+				foreach (CityStock.Entry entry in chest.Entries)
+				{
+					Assert.True(CityChests.KeptBy(keeps, Item(entry.Item)) != null, chest.Label + " doesn't keep " + entry.Item);
+				}
+			}
+		}
+
+		/// <summary>
+		/// Checks that the Player House's chests take no role
+		/// </summary>
+		[Fact]
+		public void LeavesPlayerHouseOut()
+		{
+			Assert.Empty(CityStock.ChestsOf(CityLayoutTests.Design("Player_House")));
+		}
+
+		/// <summary>
+		/// Checks that an item named by a chest goes only to chests naming it, one without a named home to its group's
+		/// chest, and anything else to the chests for what has no home
+		/// </summary>
+		[Fact]
+		public void SendsItemsHome()
+		{
+			CityChests.Kept[] cloudberries = CityChests.RoleFrom("Bakery:0");
+			CityChests.Kept[] weapons = CityChests.RoleFrom(CityDesigns.BarracksName + ":0");
+			CityChests.Kept[] clothes = CityChests.RoleFrom(CityHomes.WeaverName + ":1");
+			CityChests.Kept[] anything = CityChests.RoleFrom("Storage_Hall:10");
+			CityChests.Kept[] trophies = CityChests.RoleFrom("Storage_Hall:6");
+			Assert.NotNull(CityChests.KeptBy(cloudberries, Item("Cloudberry")));
+			Assert.Null(CityChests.KeptBy(cloudberries, Item("Stone")));
+			Assert.Null(CityChests.KeptBy(anything, Item("Stone")));
+			Assert.NotNull(CityChests.KeptBy(trophies, Item("TrophyLox")));
+			Assert.Null(CityChests.KeptBy(anything, Item("TrophyLox")));
+			Assert.NotNull(CityChests.KeptBy(weapons, Item("SwordIron", CityChests.Group.Weapons, 1)));
+			Assert.Null(CityChests.KeptBy(anything, Item("SwordIron", CityChests.Group.Weapons, 1)));
+			Assert.NotNull(CityChests.KeptBy(clothes, Item("ArmorIronChest", CityChests.Group.Clothes, 1)));
+			// The Celebratory Cap is named by the Weaver Shop's cap chests, so it's no spare clothing
+			Assert.Null(CityChests.KeptBy(clothes, Item("HelmetCelebration", CityChests.Group.Clothes, 1)));
+			Assert.NotNull(CityChests.KeptBy(anything, Item("SomethingNew")));
+			Assert.False(CityChests.HasHome(Item("SomethingNew")));
+			Assert.True(CityChests.HasHome(Item("MeadBaseFrostResist")));
+		}
+
+		/// <summary>
+		/// Checks the most a chest keeps - a count, slots' worth, a share of the chest, or the whole chest for a group
+		/// </summary>
+		[Fact]
+		public void LimitsWhatsKept()
+		{
+			CityChests.Kept[] honey = CityChests.RoleFrom("Brewery:0");
+			Assert.Equal(12 * 50, CityChests.Limit(honey, CityChests.KeptBy(honey, Item("Honey")), 24, 50));
+			CityChests.Kept[] wood = CityChests.RoleFrom("Bakery:4");
+			Assert.Equal(200, CityChests.Limit(wood, CityChests.KeptBy(wood, Item("Wood")), 24, 50));
+			CityChests.Kept[] pelts = CityChests.RoleFrom(CityHomes.SmithName + ":4");
+			Assert.Equal(4 * 50, CityChests.Limit(pelts, CityChests.KeptBy(pelts, Item("WolfPelt")), 24, 50));
+			CityChests.Kept[] weapons = CityChests.RoleFrom(CityDesigns.BarracksName + ":0");
+			Assert.Equal(24, CityChests.Limit(weapons, CityChests.KeptBy(weapons, Item("SwordIron", CityChests.Group.Weapons, 1)), 24, 1));
+		}
+
+		/// <summary>
+		/// Checks that a chest takes what fits up to the most it keeps, and none of what it doesn't keep
+		/// </summary>
+		[Fact]
+		public void TakesUpToLimit()
+		{
+			CityChests.Kept[] wood = CityChests.RoleFrom("Bakery:4");
+			Assert.Equal(150, CityChests.Room(wood, Item("Wood"), 24, 1, 50, 0));
+			Assert.Equal(0, CityChests.Room(wood, Item("Wood"), 24, 4, 200, 0));
+			Assert.Equal(0, CityChests.Room(wood, Item("Stone"), 24, 0, 0, 0));
+			CityChests.Kept[] onions = CityChests.RoleFrom("Cookhouse:0");
+			// A nearly full chest takes what fits on its stacks and in its last slot
+			Assert.Equal(10 + 50, CityChests.Room(onions, Item("Onion"), 24, 23, 1140, 10));
+		}
+
+		/// <summary>
+		/// Checks that the overflow chests keep the resources only as overflow, and a bad role name has no role
+		/// </summary>
+		[Fact]
+		public void ReadsRoles()
+		{
+			CityChests.Kept[] overflow = CityChests.RoleFrom("Storage_Hall:8");
+			Assert.True(CityChests.KeptBy(overflow, Item("Wood")).Overflow);
+			Assert.False(CityChests.KeptBy(CityChests.RoleFrom("Storage_Hall:0"), Item("Wood")).Overflow);
+			Assert.Null(CityChests.RoleFrom(null));
+			Assert.Null(CityChests.RoleFrom("Bakery"));
+			Assert.Null(CityChests.RoleFrom("Bakery:6"));
+			Assert.Null(CityChests.RoleFrom("Nowhere:0"));
+			Assert.Equal("Bakery:2", CityChests.RoleName("Bakery", 2));
+		}
+	}
+}

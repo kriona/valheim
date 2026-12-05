@@ -710,10 +710,18 @@ namespace VikingVillages
 				zdo.Set(ZDOVars.s_text, item.Part.Text);
 			}
 			Container container = instance.GetComponent<Container>();
+			if (container != null)
+			{
+				zdo.Set(CityChests.BuiltKey, true);
+			}
 			if (item.Stock != null && container != null)
 			{
 				CityStock.Fill(container, item.Stock);
 				zdo.Set(CityStock.RoleKey, item.Stock.Label);
+				if (item.Stock.Role != null)
+				{
+					zdo.Set(CityChests.RoleKey, item.Stock.Role);
+				}
 				if (item.Stock.Treasury)
 				{
 					zdo.Set(CityPlayerHouse.TreasuryKey, true);
