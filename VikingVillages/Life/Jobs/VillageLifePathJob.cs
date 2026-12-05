@@ -161,9 +161,11 @@ namespace VikingVillages
 			private readonly ToolRepair repair;
 
 			/// <summary>
-			/// The wood it's getting for the path's next bridge, and its hammering at it
+			/// The wood it's getting for the path's next bridge, the rest of what the bridge takes it's getting from the
+			/// village's chests, and its hammering at it
 			/// </summary>
 			private WoodRun bridgeRun;
+			private CraftFetch bridgeFetch;
 			private HammerWork bridgeWork;
 			private bool finishing;
 			private float hitAt = -1f;
@@ -313,14 +315,37 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Builds the path's next bridge once it reaches the bank it starts from - gathering the wood it takes, then
-			/// walking to the bank and hammering it up - leaving it out when there's no wood left to get or it can't get
-			/// to the bank
+			/// Builds the path's next bridge once it reaches the bank it starts from - getting what it takes besides wood,
+			/// like a stone bridge's grausten, from the village's chests and gathering the wood it takes, then walking to
+			/// the bank and hammering it up - leaving it out when what it takes isn't at hand, there's no wood left to get
+			/// or it can't get to the bank
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			private void BuildBridge(float dt)
 			{
 				VillagePaths.HouseBridge bridge = plan.Bridges[progress.BridgeNext];
+				if (bridgeFetch == null)
+				{
+					if (!life.HasBuildNeeds(bridge.Others, new List<KeyValuePair<string, int>>()))
+					{
+						Plugin.Log.LogInfo("Paths: " + TestLog.Name(life.humanoid, "F0") + " leaves out a bridge from " + bridge.Start.ToString("F0") + " to " + bridge.End.ToString("F0") + " - the village's chests are short of what it takes");
+						NextBridge();
+						return;
+					}
+					bridgeFetch = new CraftFetch(life);
+				}
+				foreach (KeyValuePair<string, int> need in bridge.Others)
+				{
+					int shortBy = need.Value - life.CarriedCraft(need.Key);
+					if (shortBy > 0)
+					{
+						if (bridgeFetch.Tick(dt, need.Key, shortBy))
+						{
+							NextBridge();
+						}
+						return;
+					}
+				}
 				int wood = Mathf.Min(bridge.Wood, CarryMax);
 				if (!life.HaveWood(wood, ref bridgeRun, dt, out bool done))
 				{
@@ -343,9 +368,13 @@ namespace VikingVillages
 					}
 					return;
 				}
-				if (life.CarriedWood() >= wood)
+				if (life.CarriedWood() >= wood && !bridge.Others.Exists((KeyValuePair<string, int> need) => life.CarriedCraft(need.Key) < need.Value))
 				{
 					life.UseWood(wood);
+					foreach (KeyValuePair<string, int> need in bridge.Others)
+					{
+						life.UseCarriedCraft(need.Key, need.Value);
+					}
 					VillagePaths.BuildHouseBridge(life.village, bridge);
 				}
 				NextBridge();
@@ -362,6 +391,11 @@ namespace VikingVillages
 				{
 					bridgeRun.Release();
 					bridgeRun = null;
+				}
+				if (bridgeFetch != null)
+				{
+					bridgeFetch = null;
+					life.ReturnCraft();
 				}
 			}
 

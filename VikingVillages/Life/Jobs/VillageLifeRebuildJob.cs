@@ -39,15 +39,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Rebuilding a piece of the village that was destroyed - getting what it takes besides wood, like a barrel's hoop
-		/// (see VillageBarrels.RebuildNeeds), from the village's chests, then wood from the village's chests or the ground
-		/// until it carries the piece's wood, then swinging at where it stood and putting it back, using them up
+		/// Rebuilding a piece of the village that was destroyed, paying what a player pays for it (see PieceCosts) -
+		/// getting what it takes besides wood, like a barrel's hoop, from the village's chests, then wood from the
+		/// village's chests or the ground until it carries the piece's wood, then swinging at where it stood and putting
+		/// it back, using them up along with the boss drops it takes from the village's hidden store (see BossStore)
 		/// </summary>
 		private class RebuildJob : Job
 		{
 			private readonly PieceRecord record;
 			private readonly bool isFire;
 			private readonly List<KeyValuePair<string, int>> needs;
+			private readonly List<KeyValuePair<string, int>> bossDrops;
 			private readonly CraftFetch fetch;
 			private readonly bool penFence;
 			private WoodRun run;
@@ -70,7 +72,8 @@ namespace VikingVillages
 			{
 				record = missing;
 				isFire = fire;
-				needs = VillageBarrels.RebuildNeeds(missing.Prefab);
+				needs = PieceCosts.OthersOf(missing.Prefab);
+				bossDrops = PieceCosts.BossDropsOf(missing.Prefab);
 				fetch = new CraftFetch(owner);
 				work = new HammerWork(owner, RebuildSwings);
 				penFence = (owner.village != null && owner.PenOf(missing) != null);
@@ -85,6 +88,10 @@ namespace VikingVillages
 			public override bool Tick(float dt)
 			{
 				IntoPen = false;
+				if (!BossDropsKept())
+				{
+					return(true);
+				}
 				foreach (KeyValuePair<string, int> need in needs)
 				{
 					int shortBy = need.Value - life.CarriedCraft(need.Key);
@@ -106,7 +113,7 @@ namespace VikingVillages
 					}
 					return(life.moveFailed);
 				}
-				if (needs.Exists((KeyValuePair<string, int> need) => life.CarriedCraft(need.Key) < need.Value))
+				if (needs.Exists((KeyValuePair<string, int> need) => life.CarriedCraft(need.Key) < need.Value) || !BossDropsKept())
 				{
 					return(true);
 				}
@@ -129,10 +136,23 @@ namespace VikingVillages
 					{
 						life.UseCarriedCraft(need.Key, need.Value);
 					}
+					foreach (KeyValuePair<string, int> drop in bossDrops)
+					{
+						BossStore.Take(life.village, drop.Key, drop.Value, "to build back its " + RecordName(record) + " at " + record.Position.ToString("F0"));
+					}
 					life.UseWood(record.Wood);
 					life.NoteWorkDone(EmoteSpeech.BuildWork);
 				}
 				return(true);
+			}
+
+			/// <summary>
+			/// Checks whether the village's hidden store keeps the boss drops the piece takes (see BossStore)
+			/// </summary>
+			/// <returns>True when it does, or the piece takes none</returns>
+			private bool BossDropsKept()
+			{
+				return(!bossDrops.Exists((KeyValuePair<string, int> drop) => BossStore.Count(life.village, drop.Key) < drop.Value));
 			}
 
 			/// <summary>

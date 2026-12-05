@@ -4,7 +4,7 @@ using UnityEngine;
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests the barrels outside a village's houses - which villages have them, what one takes to build back, how many
+	/// Tests the barrels outside a village's houses - which villages have them, how many
 	/// purchases buy the hoops, how a cluster is laid out, and which sides of a house it can stand by - and the quests
 	/// that buy the hoops and the coins for them
 	/// </summary>
@@ -22,30 +22,13 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a barrel takes a barrel hoop to build back, and any other piece nothing besides its wood
+		/// Checks that only the barrel counts as one
 		/// </summary>
 		[Fact]
-		public void BarrelTakesAHoopToBuildBack()
+		public void OnlyTheBarrelIsOne()
 		{
-			List<KeyValuePair<string, int>> needs = VillageBarrels.RebuildNeeds(VillageBarrels.BarrelPrefab.GetStableHashCode());
-			Assert.Equal(new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>(ResourceBook.BarrelHoops, 1) }, needs);
-			Assert.Empty(VillageBarrels.RebuildNeeds("wood_wall".GetStableHashCode()));
+			Assert.True(VillageBarrels.IsBarrel(VillageBarrels.BarrelPrefab.GetStableHashCode()));
 			Assert.False(VillageBarrels.IsBarrel("piece_chest_wood".GetStableHashCode()));
-		}
-
-		/// <summary>
-		/// Checks that every item a piece takes to build back besides its wood counts as one, so the vikings keep it
-		/// rather than carry it out, and that other items and none don't
-		/// </summary>
-		[Fact]
-		public void RebuildNeedsAreKept()
-		{
-			foreach (KeyValuePair<string, int> need in VillageBarrels.RebuildNeeds(VillageBarrels.BarrelPrefab.GetStableHashCode()))
-			{
-				Assert.True(VillageBarrels.IsRebuildNeed(need.Key), need.Key + " isn't kept to build back");
-			}
-			Assert.False(VillageBarrels.IsRebuildNeed("Resin"));
-			Assert.False(VillageBarrels.IsRebuildNeed(null));
 		}
 
 		/// <summary>

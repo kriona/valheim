@@ -989,8 +989,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Plays out how a quest went for the viking - what it ate, drank and spent goes from what it carried for the
 		/// quest, its tool is worn to what it has left, its torches burn down for as long as it held one out (see
-		/// BurnQuestTorches), what it found is carried to put away, the pockets it bought from
-		/// Haldor are sewn in, its health is set and its skills rise
+		/// BurnQuestTorches), what it found is carried to put away but for a boss's drop, which goes into the village's
+		/// hidden store (see BossStore), the pockets it bought from Haldor are sewn in, its health is set and its skills
+		/// rise
 		/// </summary>
 		/// <param name="outcome">How it went</param>
 		private void PlayOut(QuestOutcome outcome)
@@ -1022,6 +1023,13 @@ namespace VikingVillages
 			BurnQuestTorches(outcome.TorchSeconds);
 			foreach (KeyValuePair<string, int> found in outcome.Loot)
 			{
+				// A boss's drop goes into the village's hidden store, never into a viking's hands (see BossStore)
+				if (BossStore.IsBossDrop(found.Key))
+				{
+					BossStore.Add(village, found.Key, found.Value, "brought home from " + outcome.Kind + " by " + TestLog.Name(nview.GetZDO()));
+					TestLog.Count("Brought home from quests", found.Key + ", into the village's store", found.Value);
+					continue;
+				}
 				// Pockets bought from Haldor were sewn into its own clothes there, a row more in its inventory
 				if (found.Key == ResourceBook.WiderPockets || found.Key == ResourceBook.DeeperPockets)
 				{

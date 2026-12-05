@@ -38,8 +38,8 @@ namespace VikingVillages
 		public static readonly int RecordsVersionKey = "kriona.VikingVillages.villageRecordsVersion".GetStableHashCode();
 
 		/// <summary>
-		/// On a piece the mod placed or built back, so it breaks into nothing (see VillagePieceDropPatch) - the vikings
-		/// build it for wood they gather for free, whatever it's made of
+		/// On a piece the mod placed or built back, which is the village's own whoever placed it, so it drops what it's
+		/// built from as a player's piece does, but for its boss drops (see PieceDropPatches)
 		/// </summary>
 		public static readonly int BuiltKey = "kriona.VikingVillages.villageBuilt".GetStableHashCode();
 
@@ -47,7 +47,7 @@ namespace VikingVillages
 		/// The version of how the pieces are written and which are noted, which a reader skips pieces written another
 		/// way by
 		/// </summary>
-		private const int FormatVersion = 3;
+		private const int FormatVersion = 4;
 
 		/// <summary>
 		/// How far from where a piece stood one of its prefab can stand and still be it, in meters
@@ -292,7 +292,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a prefab is a pile of wood - one the vikings leave gone once it's taken down or burned, rather
-		/// than building it back from wood they gather for free
+		/// than building it back
 		/// </summary>
 		/// <param name="prefab">The prefab's hash</param>
 		/// <returns>True when it is</returns>
@@ -661,7 +661,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Marks a piece the mod just placed or built back, so it breaks into nothing (see VillagePieceDropPatch), and
+		/// Marks a piece the mod just placed or built back as the village's own (see PieceDropPatches), and
 		/// fills it with all the fuel it holds when it burns any (see Fill)
 		/// </summary>
 		/// <param name="instance">The piece</param>
@@ -934,12 +934,12 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out how much wood a prefab takes to build - all of its resources, at least 1. A cart or a ship isn't a
-		/// building piece, since it moves - a village's are kept track of on their own (see VillageCarts and
-		/// VillageShoreBoat)
+		/// Works out how much wood a prefab takes to build, as a player pays for it - the rest of what it takes is fetched
+		/// from the village's chests and its hidden store (see PieceCosts). A cart or a ship isn't a building piece, since
+		/// it moves - a village's are kept track of on their own (see VillageCarts and VillageShoreBoat)
 		/// </summary>
 		/// <param name="prefab">The prefab's hash</param>
-		/// <returns>The wood, or -1 when it isn't a building piece</returns>
+		/// <returns>The wood, 0 when it takes none, or -1 when it isn't a building piece</returns>
 		public static int WoodCost(int prefab)
 		{
 			if (woodByPrefab.TryGetValue(prefab, out int wood))
@@ -950,16 +950,7 @@ namespace VikingVillages
 			wood = -1;
 			if (asset != null && asset.GetComponent<WearNTear>() != null && asset.GetComponent<Vagon>() == null && asset.GetComponent<Ship>() == null)
 			{
-				wood = 0;
-				Piece piece = asset.GetComponent<Piece>();
-				if (piece != null && piece.m_resources != null)
-				{
-					foreach (Piece.Requirement requirement in piece.m_resources)
-					{
-						wood += Mathf.Max(0, requirement.m_amount);
-					}
-				}
-				wood = Mathf.Max(1, wood);
+				wood = PieceCosts.WoodOf(prefab);
 			}
 			if (asset != null)
 			{

@@ -113,6 +113,7 @@ namespace VikingVillages
 				string pieces = Join(Count(VillageRecords.Missing(village).Count, "missing"), Count(VillageRecords.MissingInRuins(village).Count, "in ruins"), Count(VillageRecords.Damaged(village).Count, "damaged"));
 				text.Append("Pieces: " + records + " noted" + ((pieces.Length > 0) ? ", " + pieces : "") + "\n");
 			}
+			text.Append(BossStore.Describe(village));
 			List<string> todo = new List<string>();
 			if (!village.Zdo.GetBool(VillageFurnishing.FurnishedKey))
 			{

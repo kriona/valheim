@@ -184,6 +184,12 @@ namespace VikingVillages
 		private const string WildBarley = "Pickable_Barley_Wild";
 
 		/// <summary>
+		/// The totem pole standing in fuling villages, which a hunt there picks the fuling totem from that Yagluth is
+		/// summoned with
+		/// </summary>
+		private const string TotemPole = "goblin_totempole";
+
+		/// <summary>
 		/// The plants a quest picks besides foraging, each of which raises the Farming skill of the viking that picks it,
 		/// the way a pick raises a viking's Farming in its village (see VillageLife.PickForage)
 		/// </summary>
@@ -221,9 +227,21 @@ namespace VikingVillages
 				case QuestKind.HuntTrolls:
 					return(new List<LootSource> { new LootSource("Troll", 0.5f, 1, true) });
 				case QuestKind.HuntGoblins:
-					return(new List<LootSource> { new LootSource("Goblin", 2f, 2, true), new LootSource("GoblinArcher", 1f, 1, true), new LootSource("GoblinBrute", 0.34f, 1, true), new LootSource(WildBarley, 0f, 1, false) });
+					return(new List<LootSource> { new LootSource("Goblin", 2f, 2, true), new LootSource("GoblinArcher", 1f, 1, true), new LootSource("GoblinBrute", 0.34f, 1, true), new LootSource(WildBarley, 0f, 1, false), new LootSource(TotemPole, 0f, 1, false) });
 				case QuestKind.KillEikthyr:
 					return(new List<LootSource> { new LootSource("Eikthyr", 0f, 1, true) });
+				case QuestKind.KillElder:
+					return(new List<LootSource> { new LootSource("gd_king", 0f, 1, true) });
+				case QuestKind.KillBonemass:
+					return(new List<LootSource> { new LootSource("Bonemass", 0f, 1, true) });
+				case QuestKind.KillModer:
+					return(new List<LootSource> { new LootSource("Dragon", 0f, 1, true) });
+				case QuestKind.KillYagluth:
+					return(new List<LootSource> { new LootSource("GoblinKing", 0f, 1, true) });
+				case QuestKind.KillQueen:
+					return(new List<LootSource> { new LootSource("SeekerQueen", 0f, 1, true) });
+				case QuestKind.KillFader:
+					return(new List<LootSource> { new LootSource("Fader", 0f, 1, true) });
 				case QuestKind.HuntGhosts:
 					return(new List<LootSource> { new LootSource("Ghost", 2f, 2, true), new LootSource("Skeleton", 3f, 3, true), new LootSource("Skeleton_Poison", 1f, 1, true) });
 				case QuestKind.HuntGreylings:

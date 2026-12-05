@@ -117,44 +117,6 @@ namespace VikingVillages
 	}
 
 	/// <summary>
-	/// Keeps a village's bonfire or campfire from dropping what it's built from when it breaks or is taken down, since
-	/// its vikings build it back with nothing - unless a player built it, and the village took it up as its fire
-	/// </summary>
-	[HarmonyPatch(typeof(Piece), nameof(Piece.DropResources))]
-	public static class VillageFireDropPatch
-	{
-		/// <summary>
-		/// Skips the drop for a village's fire
-		/// </summary>
-		/// <param name="__instance">The piece breaking</param>
-		/// <returns>False to skip the drop</returns>
-		private static bool Prefix(Piece __instance)
-		{
-			ZNetView view = __instance.m_nview;
-			return(view == null || !view.IsValid() || !view.GetZDO().GetBool(VillagePaths.BonfireKey) || view.GetZDO().GetLong(ZDOVars.s_creator, 0L) != 0L);
-		}
-	}
-
-	/// <summary>
-	/// Keeps a piece the mod placed or built back from dropping what it's built from when it breaks or is taken down,
-	/// since the vikings build it for wood they gather for free - the pieces a village was generated with drop as usual
-	/// </summary>
-	[HarmonyPatch(typeof(Piece), nameof(Piece.DropResources))]
-	public static class VillagePieceDropPatch
-	{
-		/// <summary>
-		/// Skips the drop for a piece the mod built
-		/// </summary>
-		/// <param name="__instance">The piece breaking</param>
-		/// <returns>False to skip the drop</returns>
-		private static bool Prefix(Piece __instance)
-		{
-			ZNetView view = __instance.m_nview;
-			return(view == null || !view.IsValid() || !view.GetZDO().GetBool(VillageRecords.BuiltKey));
-		}
-	}
-
-	/// <summary>
 	/// Pushes back the fog around a village's burning fire once the game has set the weather's fog (see VillageFog)
 	/// </summary>
 	[HarmonyPatch(typeof(EnvMan), nameof(EnvMan.SetEnv))]

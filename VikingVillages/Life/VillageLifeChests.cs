@@ -68,9 +68,10 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			int wood = VillageRecords.WoodCost(VillageFurnishing.ChestPiece.GetStableHashCode());
+			int hash = VillageFurnishing.ChestPiece.GetStableHashCode();
+			int wood = Mathf.Max(0, VillageRecords.WoodCost(hash));
 			bool woodLeft = (Time.time >= noWoodUntil || CarriedWood() >= wood || FindWoodChest() != null);
-			if (!woodLeft || !ClaimWork(ChestBuildKey(village)))
+			if (!woodLeft || !HasBuildNeeds(PieceCosts.OthersOf(hash), PieceCosts.BossDropsOf(hash)) || !ClaimWork(ChestBuildKey(village)))
 			{
 				return(null);
 			}
@@ -138,15 +139,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Building a chest when the village's chests run low on room - gathering its wood like any piece's, then swinging
-		/// a hammer where it goes and putting it up as one of the village's own pieces, which the vikings build back like
-		/// the rest of the village
+		/// Building a chest when the village's chests run low on room, paying what a player pays for it (see PieceCosts) -
+		/// getting what it takes besides wood from the village's chests and gathering its wood like any piece's, then
+		/// swinging a hammer where it goes and putting it up as one of the village's own pieces, which the vikings build
+		/// back like the rest of the village
 		/// </summary>
 		private class ChestBuildJob : Job
 		{
 			private readonly Vector3 spot;
 			private readonly Quaternion rotation;
 			private readonly int wood;
+			private readonly List<KeyValuePair<string, int>> needs;
+			private readonly CraftFetch fetch;
 			private readonly HammerWork work;
 			private WoodRun run;
 
@@ -162,6 +166,8 @@ namespace VikingVillages
 				spot = at;
 				rotation = facing;
 				wood = cost;
+				needs = PieceCosts.OthersOf(VillageFurnishing.ChestPiece.GetStableHashCode());
+				fetch = new CraftFetch(owner);
 				work = new HammerWork(owner, RebuildSwings);
 			}
 
@@ -175,15 +181,23 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Gathers the wood, then builds the chest
+			/// Gets what the chest takes besides wood, gathers the wood, then builds the chest
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
-			/// <returns>True once it's built, there's no wood left to get, it can't get there or it's dusk</returns>
+			/// <returns>True once it's built, what it takes is gone, it can't get there or it's dusk</returns>
 			public override bool Tick(float dt)
 			{
 				if (IsNight() || IsDusk())
 				{
 					return(true);
+				}
+				foreach (KeyValuePair<string, int> need in needs)
+				{
+					int shortBy = need.Value - life.CarriedCraft(need.Key);
+					if (shortBy > 0)
+					{
+						return(fetch.Tick(dt, need.Key, shortBy));
+					}
 				}
 				if (!life.HaveWood(wood, ref run, dt, out bool done))
 				{
@@ -194,9 +208,13 @@ namespace VikingVillages
 					return(life.moveFailed);
 				}
 				GameObject prefab = ZNetScene.instance.GetPrefab(VillageFurnishing.ChestPiece);
-				if (prefab == null || life.CarriedWood() < wood)
+				if (prefab == null || life.CarriedWood() < wood || needs.Exists((KeyValuePair<string, int> need) => life.CarriedCraft(need.Key) < need.Value))
 				{
 					return(true);
+				}
+				foreach (KeyValuePair<string, int> need in needs)
+				{
+					life.UseCarriedCraft(need.Key, need.Value);
 				}
 				life.UseWood(wood);
 				GameObject made = Object.Instantiate(prefab, spot, rotation);
@@ -224,7 +242,8 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Lets go of the building and the wood it was after
+			/// Lets go of the building and the wood it was after, and carries what it has left of what the chest takes
+			/// besides wood back to a chest
 			/// </summary>
 			public override void End()
 			{
@@ -233,6 +252,10 @@ namespace VikingVillages
 					run.Release();
 				}
 				life.ReleaseWork(ChestBuildKey(life.village));
+				if (needs.Count > 0)
+				{
+					life.ReturnCraft();
+				}
 			}
 		}
 	}

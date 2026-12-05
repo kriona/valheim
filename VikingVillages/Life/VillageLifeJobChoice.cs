@@ -499,9 +499,10 @@ namespace VikingVillages
 			{
 				return(gear);
 			}
-			// The village's fire is built back with nothing, so it doesn't wait on wood. A ward keeps the vikings from
-			// building in it, the same as it keeps out players it doesn't permit
-			if (village.FireMissing(out PieceRecord fireRecord) && !Warded(fireRecord.Position) && !LeavesToNPC("Fire") && ClaimWork(RecordKey(fireRecord)))
+			// The village's fire is built back ahead of the rest, once what it's built from is at hand - what it dropped
+			// as it broke, picked up from where it lay. A ward keeps the vikings from building in it, the same as it keeps
+			// out players it doesn't permit
+			if (village.FireMissing(out PieceRecord fireRecord) && !Warded(fireRecord.Position) && !LeavesToNPC("Fire") && HasRebuildNeeds(fireRecord) && ClaimWork(RecordKey(fireRecord)))
 			{
 				return(new RebuildJob(this, fireRecord, true));
 			}

@@ -112,9 +112,32 @@ namespace VikingVillages
 		public const string NothingWanted = "nothing it would bring home is wanted";
 
 		/// <summary>
+		/// Takes the boss drops out of what a quest finds, which aren't carried but go into the village's hidden store
+		/// (see BossStore)
+		/// </summary>
+		/// <param name="found">What it finds, by prefab name, left without them</param>
+		/// <returns>Each boss drop's prefab name and how many, in order of their names</returns>
+		internal static List<KeyValuePair<string, int>> TakeBossDrops(Dictionary<string, int> found)
+		{
+			List<KeyValuePair<string, int>> drops = new List<KeyValuePair<string, int>>();
+			List<string> items = new List<string>(found.Keys);
+			items.Sort(System.StringComparer.Ordinal);
+			foreach (string item in items)
+			{
+				if (BossStore.IsBossDrop(item))
+				{
+					drops.Add(new KeyValuePair<string, int>(item, found[item]));
+					found.Remove(item);
+				}
+			}
+			return(drops);
+		}
+
+		/// <summary>
 		/// Leaves behind what a quest finds that its village wouldn't keep - past the stacks it keeps of something its
 		/// vikings don't use (see VillageLife.KeepRoom) - so they don't carry it home only to drop it outside the village
-		/// again, never leaving behind the item the quest is for
+		/// again, never leaving behind the item the quest is for, or a boss drop, which goes into the village's hidden
+		/// store (see BossStore)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="record">The quest</param>
@@ -123,7 +146,7 @@ namespace VikingVillages
 		{
 			foreach (string item in new List<string>(found.Keys))
 			{
-				if (item == record.Item)
+				if (item == record.Item || BossStore.IsBossDrop(item))
 				{
 					continue;
 				}
@@ -220,7 +243,7 @@ namespace VikingVillages
 				why = NothingWanted;
 				return(false);
 			}
-			if (rule.Offering.Length > 0 && offered > 0 && record.Plans.Count > 0)
+			if (rule.Offering.Length > 0 && offered > 0 && !rule.OfferingKept && record.Plans.Count > 0)
 			{
 				// The first of them takes along what the quest uses up there, from the village's chests
 				record.Plans[0].Spend.Add(new KeyValuePair<string, int>(rule.Offering, offered));
@@ -234,6 +257,8 @@ namespace VikingVillages
 			{
 				active = most * QuestRules.ForagePickSeconds;
 			}
+			// A boss drop is no item to carry, as it goes into the village's hidden store as the first of them comes home
+			List<KeyValuePair<string, int>> bossDrops = TakeBossDrops(found);
 			List<KeyValuePair<string, int>> ordered = Ordered(found, record.Item);
 			Dictionary<string, int> cartShare = null;
 			List<Dictionary<string, int>> shares = ((roomy != spaces) ? CartRules.ShareWithCart(ordered, record.Item, spaces, cartSlots, WeightOf, StackOf, out cartShare) : QuestSim.Share(ordered, spaces, WeightOf, StackOf));
@@ -253,6 +278,10 @@ namespace VikingVillages
 					// What a trade brings home is worked out again as the viking leaves, from what it really took along
 					record.Plans[i].Loot = PlannedTrade(record, record.Plans[i].Spend);
 				}
+			}
+			if (record.Plans.Count > 0)
+			{
+				record.Plans[0].Loot.AddRange(bossDrops);
 			}
 			FightResult fight = QuestFightGame.Fight(record.Kind, record.QuestBiome, members, village);
 			if (fight != null)

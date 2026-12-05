@@ -52,7 +52,7 @@ namespace VikingVillages
 			}
 			if (village.FireMissing(out PieceRecord record))
 			{
-				if (Warded(record.Position) || !WorkFree(RecordKey(record)))
+				if (Warded(record.Position) || !WorkFree(RecordKey(record)) || !HasRebuildNeeds(record))
 				{
 					return(null);
 				}

@@ -6,7 +6,7 @@ namespace VikingVillages
 	/// <summary>
 	/// The barrels outside a village's houses, from the Black Forest on - a cluster of 2 or 3 against a wall of most
 	/// houses of its core, which are village chests like any other, starting out with its wood, stone and resin (see
-	/// VillageFurnishing.StockChests). A destroyed barrel is built back only with a barrel hoop, which Haldor sells, so a
+	/// VillageFurnishing.StockChests). A destroyed barrel is built back with its wood and a barrel hoop, which Haldor sells, so a
 	/// village with none buys them from him, going for the coins first when it's short (see VillageQuests.HoopsChoice)
 	/// </summary>
 	/// <remarks>
@@ -70,33 +70,6 @@ namespace VikingVillages
 		public static bool IsBarrel(int prefab)
 		{
 			return(prefab == BarrelHash);
-		}
-
-		/// <summary>
-		/// Gets what a village's piece takes to build back besides its wood - a barrel hoop for a barrel, and nothing for
-		/// any other piece
-		/// </summary>
-		/// <param name="prefab">The piece's prefab hash</param>
-		/// <returns>Each item's prefab name and how many, empty for nothing</returns>
-		public static List<KeyValuePair<string, int>> RebuildNeeds(int prefab)
-		{
-			List<KeyValuePair<string, int>> needs = new List<KeyValuePair<string, int>>();
-			if (IsBarrel(prefab))
-			{
-				needs.Add(new KeyValuePair<string, int>(ResourceBook.BarrelHoops, 1));
-			}
-			return(needs);
-		}
-
-		/// <summary>
-		/// Checks whether an item is one that some piece takes to build back besides its wood (see RebuildNeeds) - a
-		/// barrel hoop
-		/// </summary>
-		/// <param name="prefabName">The item's prefab name, or null</param>
-		/// <returns>True when it is</returns>
-		public static bool IsRebuildNeed(string prefabName)
-		{
-			return(prefabName == ResourceBook.BarrelHoops);
 		}
 
 		/// <summary>

@@ -5,9 +5,10 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The one piece of gear a village is working toward at a time - a butcher knife when it's short of the one it keeps,
-	/// or else the next step up for the PC viking with the weakest gear - and the next thing the village does toward it
-	/// (see ResourcePlanner), which is what sends its vikings to smelt and on quests
+	/// The one thing a village is working toward at a time - what a missing piece takes to build back when it isn't at
+	/// hand, a butcher knife when it's short of the one it keeps, or else the next step up for the PC viking with the
+	/// weakest gear - and the next thing the village does toward it (see ResourcePlanner), which is what sends its
+	/// vikings to smelt and on quests
 	/// </summary>
 	/// <remarks>
 	/// The client that runs a village picks its goal every GoalInterval seconds and notes it on the village's ZDO, so it
@@ -29,6 +30,12 @@ namespace VikingVillages
 		/// Put in front of a weapon's prefab name for the goal of lining it with silver, with Zombie Apocalypse
 		/// </summary>
 		private const string LiningGoalPrefix = "line:";
+
+		/// <summary>
+		/// Put in front of a piece's prefab name for the goal of getting what it takes to build back besides its wood
+		/// (see RebuildStep)
+		/// </summary>
+		internal const string BuildGoalPrefix = "build:";
 
 		/// <summary>
 		/// Seconds between the looks at each village's goal this client runs
@@ -192,13 +199,95 @@ namespace VikingVillages
 				return(null);
 			}
 			GoalCandidate goal = GoalNeeds(prefab, village.Zdo.GetInt(GoalQualityKey, 1));
-			return((goal != null) ? ResourcePlanner.Next(book, HoldingsOf(village), goal.Needs) : null);
+			if (goal == null)
+			{
+				return(null);
+			}
+			VillageHoldings holdings = HoldingsOf(village);
+			if (prefab.StartsWith(BuildGoalPrefix))
+			{
+				AddBossStore(holdings, village);
+			}
+			return(ResourcePlanner.Next(book, holdings, goal.Needs));
 		}
 
 		/// <summary>
-		/// Works toward a butcher knife ahead of any gear while the village is short of the one it keeps and can get one
-		/// (see ButcherKnifeStep), and otherwise keeps a village's goal while some viking would still take it up and it
-		/// can still be got, or else picks another, noting it and its next step on the village's ZDO
+		/// Adds the boss drops in a village's hidden store to what it has, for building, the only thing they're used for
+		/// (see BossStore)
+		/// </summary>
+		/// <param name="holdings">What the village has, added to</param>
+		/// <param name="village">The village</param>
+		private static void AddBossStore(VillageHoldings holdings, Village village)
+		{
+			foreach (KeyValuePair<string, int> kept in BossStore.Read(village))
+			{
+				holdings.Put(kept.Key, kept.Value);
+			}
+		}
+
+		/// <summary>
+		/// Works out the next step toward building back a missing piece of the village whose materials aren't at hand -
+		/// the fire and training dummy first, then the lowest pieces, those in ruins last, as the vikings build them back
+		/// (see FindWoodWork) - passing over a piece whose materials are at hand, which the vikings build back as it is,
+		/// and one the village can't get what it takes for, like a barrel's hoop it hasn't the coins for, which it goes
+		/// for the coins for instead (see VillageQuests.HoopsChoice). Each prefab is planned once
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="book">Every way to get each item</param>
+		/// <param name="holdings">What the village has, with its hidden store (see AddBossStore)</param>
+		/// <param name="piece">Set to the piece's prefab name, or null</param>
+		/// <returns>The step, or null when no missing piece needs anything the village can get</returns>
+		private static PlanStep RebuildStep(Village village, ResourceBook book, VillageHoldings holdings, out string piece)
+		{
+			piece = null;
+			List<PieceRecord> missing = MissingSpecial(village);
+			foreach (List<PieceRecord> more in new[] { VillageRecords.Missing(village), VillageRecords.MissingInRuins(village) })
+			{
+				more.Sort((PieceRecord a, PieceRecord b) => a.Position.y.CompareTo(b.Position.y));
+				missing.AddRange(more);
+			}
+			HashSet<int> planned = new HashSet<int>();
+			foreach (PieceRecord record in missing)
+			{
+				if (!planned.Add(record.Prefab))
+				{
+					continue;
+				}
+				List<KeyValuePair<string, int>> needs = BuildNeeds(record.Prefab);
+				if (needs.Count == 0)
+				{
+					continue;
+				}
+				PlanStep step = ResourcePlanner.Next(book, holdings, needs);
+				if (step.Kind == StepKind.Ready || step.Kind == StepKind.Impossible)
+				{
+					continue;
+				}
+				piece = RecordName(record);
+				return(step);
+			}
+			return(null);
+		}
+
+		/// <summary>
+		/// Gets what a piece takes to build besides its wood - the rest of what it's built from and its boss drops (see
+		/// PieceCosts)
+		/// </summary>
+		/// <param name="prefab">The piece's prefab hash</param>
+		/// <returns>Each item's prefab name and how many, empty for none</returns>
+		private static List<KeyValuePair<string, int>> BuildNeeds(int prefab)
+		{
+			List<KeyValuePair<string, int>> needs = PieceCosts.OthersOf(prefab);
+			needs.AddRange(PieceCosts.BossDropsOf(prefab));
+			return(needs);
+		}
+
+		/// <summary>
+		/// Works toward what a missing piece takes to build back ahead of everything else, while it isn't at hand and the
+		/// village can get it (see RebuildStep), then toward a butcher knife ahead of any gear while the village is short
+		/// of the one it keeps and can get one (see ButcherKnifeStep), and otherwise keeps a village's goal while some
+		/// viking would still take it up and it can still be got, or else picks another, noting it and its next step on
+		/// the village's ZDO
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
 		/// <param name="book">Every way to get each item</param>
@@ -208,15 +297,22 @@ namespace VikingVillages
 			List<Character> vikings = village.Vikings();
 			string prefab = village.Zdo.GetString(GoalKey, "");
 			int quality = village.Zdo.GetInt(GoalQualityKey, 1);
-			PlanStep step = ButcherKnifeStep(book, holdings);
+			VillageHoldings building = HoldingsOf(village);
+			AddBossStore(building, village);
+			PlanStep step = RebuildStep(village, book, building, out string piece);
 			if (step != null)
+			{
+				prefab = BuildGoalPrefix + piece;
+				quality = 1;
+			}
+			else if ((step = ButcherKnifeStep(book, holdings)) != null)
 			{
 				prefab = ButcherKnifePrefab;
 				quality = 1;
 			}
 			else
 			{
-				if (prefab.Length > 0 && prefab != ButcherKnifePrefab && StillWanted(vikings, prefab, quality))
+				if (prefab.Length > 0 && prefab != ButcherKnifePrefab && !prefab.StartsWith(BuildGoalPrefix) && StillWanted(vikings, prefab, quality))
 				{
 					GoalCandidate kept = GoalNeeds(prefab, quality);
 					step = ((kept != null) ? ResourcePlanner.Next(book, holdings, kept.Needs) : null);
@@ -451,8 +547,9 @@ namespace VikingVillages
 		/// counts as one more thing the village needs. The village's butcher knife needs only itself, so the planner
 		/// works back through its recipe to a craft of it, which a viking puts away in a chest (see FindGoalWork)
 		/// </summary>
-		/// <param name="prefab">The piece's prefab name, or LiningGoalPrefix and a weapon's for lining it with silver (see
-		/// LiningNeeds)</param>
+		/// <param name="prefab">The piece's prefab name, LiningGoalPrefix and a weapon's for lining it with silver (see
+		/// LiningNeeds), or BuildGoalPrefix and a building piece's for what building it back takes besides its wood (see
+		/// BuildNeeds)</param>
 		/// <param name="quality">The quality - 1 for a new piece</param>
 		/// <returns>The candidate, or null when the game has no recipe for it</returns>
 		private static GoalCandidate GoalNeeds(string prefab, int quality)
@@ -460,6 +557,12 @@ namespace VikingVillages
 			if (prefab.StartsWith(LiningGoalPrefix))
 			{
 				return(LiningNeeds(prefab));
+			}
+			if (prefab.StartsWith(BuildGoalPrefix))
+			{
+				GoalCandidate build = new GoalCandidate { Prefab = prefab, Quality = 1 };
+				build.Needs.AddRange(BuildNeeds(prefab.Substring(BuildGoalPrefix.Length).GetStableHashCode()));
+				return((build.Needs.Count > 0) ? build : null);
 			}
 			if (prefab == ButcherKnifePrefab)
 			{

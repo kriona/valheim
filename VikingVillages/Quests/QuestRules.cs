@@ -285,7 +285,13 @@ namespace VikingVillages
 			{ QuestKind.BuyYmirFlesh, 120f },
 			{ QuestKind.HuntSerpents, 1200f },
 			{ QuestKind.RaidDeepNorthRuins, 1200f },
-			{ QuestKind.BlastGold, 600f }
+			{ QuestKind.BlastGold, 600f },
+			{ QuestKind.KillElder, 300f },
+			{ QuestKind.KillBonemass, 600f },
+			{ QuestKind.KillModer, 900f },
+			{ QuestKind.KillYagluth, 600f },
+			{ QuestKind.KillQueen, 1200f },
+			{ QuestKind.KillFader, 900f }
 		};
 
 		/// <summary>

@@ -47,7 +47,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// A bridge a viking builds over the water on a house's path - from the ground on one bank to the ground on the
-		/// other, how many of the path's spots come before it, so it's built once those are made, and the wood it takes
+		/// other, how many of the path's spots come before it, so it's built once those are made, the wood it takes and
+		/// the rest of what it takes, like the grausten of a stone bridge, each item's prefab name and how many
 		/// </summary>
 		public class HouseBridge
 		{
@@ -55,6 +56,7 @@ namespace VikingVillages
 			public Vector3 End;
 			public int Before;
 			public int Wood;
+			public List<KeyValuePair<string, int>> Others = new List<KeyValuePair<string, int>>();
 		}
 
 		/// <summary>
@@ -171,7 +173,8 @@ namespace VikingVillages
 						}
 					}
 					int before = spotSteps.FindAll((int spotStep) => spotStep <= step).Count;
-					plan.Bridges.Add(new HouseBridge { Start = crossing.Start, End = crossing.End, Before = Mathf.Min(before, Mathf.Max(0, plan.Spots.Count - 1)), Wood = BridgeWood(crossing, BridgePieceAt(village.Farm)) });
+					string piece = BridgePieceAt(village.Farm);
+					plan.Bridges.Add(new HouseBridge { Start = crossing.Start, End = crossing.End, Before = Mathf.Min(before, Mathf.Max(0, plan.Spots.Count - 1)), Wood = BridgeWood(crossing, piece), Others = BridgeOthers(crossing, piece) });
 				}
 				return(plan);
 			}

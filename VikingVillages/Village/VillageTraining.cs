@@ -61,11 +61,6 @@ namespace VikingVillages
 		private const float DummyReach = 4f;
 
 		/// <summary>
-		/// The wood a destroyed dummy takes to build back
-		/// </summary>
-		public const int DummyWood = 10;
-
-		/// <summary>
 		/// How long after someone last hit it a dummy spars with them, in seconds
 		/// </summary>
 		public const float SparTime = 10f;
@@ -463,7 +458,7 @@ namespace VikingVillages
 		/// there has finished loading and no dummy of its own stands there
 		/// </summary>
 		/// <param name="village">The village</param>
-		/// <param name="record">Set to the dummy as a piece to build back, taking DummyWood</param>
+		/// <param name="record">Set to the dummy as a piece to build back, taking the plain wood its recipe does</param>
 		/// <returns>True when it does</returns>
 		public static bool Missing(Village village, out PieceRecord record)
 		{
@@ -473,7 +468,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			record = new PieceRecord { Prefab = DummyHash, Position = spot, Rotation = Quaternion.Euler(0f, village.Zdo.GetFloat(YawKey), 0f), Wood = DummyWood };
+			record = new PieceRecord { Prefab = DummyHash, Position = spot, Rotation = Quaternion.Euler(0f, village.Zdo.GetFloat(YawKey), 0f), Wood = Mathf.Max(0, VillageRecords.WoodCost(DummyHash)) };
 			return(true);
 		}
 

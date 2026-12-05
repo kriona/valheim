@@ -34,7 +34,7 @@ namespace VikingVillages
 				}
 			}
 			// The village's training dummy, destroyed, is built back like its pieces (see VillageTraining)
-			if (VillageTraining.Missing(village, out PieceRecord dummy) && (moreWood || carried >= Mathf.Min(dummy.Wood, CarryMax)) && !Warded(dummy.Position) && ClaimWork(RecordKey(dummy)))
+			if (VillageTraining.Missing(village, out PieceRecord dummy) && (moreWood || carried >= Mathf.Min(dummy.Wood, CarryMax)) && HasRebuildNeeds(dummy) && !Warded(dummy.Position) && ClaimWork(RecordKey(dummy)))
 			{
 				return(new RebuildJob(this, dummy, false));
 			}
@@ -173,17 +173,45 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether what a missing piece takes to build back besides its wood, like a barrel's hoop (see
-		/// VillageBarrels.RebuildNeeds), is carried by the viking or in the village's chests - a village with none buys more
-		/// (see VillageQuests.HoopsChoice)
+		/// Checks whether what a missing piece takes to build back besides its wood is at hand (see HasBuildNeeds) - a
+		/// village short of something works toward it ahead of its gear (see RebuildStep)
 		/// </summary>
 		/// <param name="record">The piece</param>
 		/// <returns>True when it is, or the piece takes nothing besides wood</returns>
 		private bool HasRebuildNeeds(PieceRecord record)
 		{
-			foreach (KeyValuePair<string, int> need in VillageBarrels.RebuildNeeds(record.Prefab))
+			return(HasBuildNeeds(PieceCosts.OthersOf(record.Prefab), PieceCosts.BossDropsOf(record.Prefab)));
+		}
+
+		/// <summary>
+		/// Checks whether what a piece takes to build besides its wood is at hand - the rest of what it's built from
+		/// carried by the viking or in the village's chests, enough of each, and its boss drops in the village's hidden
+		/// store (see PieceCosts)
+		/// </summary>
+		/// <param name="others">What it takes from the chests, each item's prefab name and how many</param>
+		/// <param name="bossDrops">The boss drops it takes, each drop's prefab name and how many</param>
+		/// <returns>True when they are</returns>
+		private bool HasBuildNeeds(List<KeyValuePair<string, int>> others, List<KeyValuePair<string, int>> bossDrops)
+		{
+			List<Container> chests = null;
+			foreach (KeyValuePair<string, int> need in others)
 			{
-				if (CarriedCraft(need.Key) < need.Value && ChestWithCraft(need.Key) == null)
+				if (CarriedCraft(need.Key) >= need.Value)
+				{
+					continue;
+				}
+				if (chests == null)
+				{
+					chests = UsableChests().FindAll((Container chest) => !Avoided(chest.m_nview.GetZDO().m_uid));
+				}
+				if (CraftStock(need.Key, chests) < need.Value)
+				{
+					return(false);
+				}
+			}
+			foreach (KeyValuePair<string, int> need in bossDrops)
+			{
+				if (BossStore.Count(village, need.Key) < need.Value)
 				{
 					return(false);
 				}
@@ -193,8 +221,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds a missing piece of the village, in ruins or not, that takes an item to build back besides its wood (see
-		/// VillageBarrels.RebuildNeeds) - looked for only when the item is one that some piece takes, since listing the
-		/// missing pieces reads every noted piece
+		/// PieceCosts.OthersOf) - looked for only when the item is one that some missing piece takes (see
+		/// NeededToRebuild), since listing the missing pieces reads every noted piece
 		/// </summary>
 		/// <param name="item">The item</param>
 		/// <param name="needing">Set to the piece, when one takes it</param>
@@ -203,35 +231,98 @@ namespace VikingVillages
 		{
 			needing = default(PieceRecord);
 			string name = ((item != null && item.m_dropPrefab != null) ? item.m_dropPrefab.name : null);
-			if (village == null || !VillageBarrels.IsRebuildNeed(name))
+			if (!NeededToRebuild(item))
 			{
 				return(false);
 			}
-			System.Predicate<PieceRecord> takes = (PieceRecord record) => VillageBarrels.RebuildNeeds(record.Prefab).Exists((KeyValuePair<string, int> need) => need.Key == name);
-			List<PieceRecord> missing = VillageRecords.Missing(village);
-			int index = missing.FindIndex(takes);
-			if (index < 0)
+			System.Predicate<PieceRecord> takes = (PieceRecord record) => PieceCosts.OthersOf(record.Prefab).Exists((KeyValuePair<string, int> need) => need.Key == name);
+			foreach (List<PieceRecord> missing in new[] { MissingSpecial(village), VillageRecords.Missing(village), VillageRecords.MissingInRuins(village) })
 			{
-				missing = VillageRecords.MissingInRuins(village);
-				index = missing.FindIndex(takes);
+				int index = missing.FindIndex(takes);
+				if (index >= 0)
+				{
+					needing = missing[index];
+					return(true);
+				}
 			}
-			if (index < 0)
-			{
-				return(false);
-			}
-			needing = missing[index];
-			return(true);
+			return(false);
 		}
 
 		/// <summary>
+		/// Lists the village's missing pieces that aren't noted among the rest, as they're built back on their own - its
+		/// fire (see Village.FireRecord) and its training dummy (see VillageTraining)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>The pieces, empty when neither is missing</returns>
+		private static List<PieceRecord> MissingSpecial(Village village)
+		{
+			List<PieceRecord> missing = new List<PieceRecord>();
+			if (village.FireMissing(out PieceRecord fire))
+			{
+				missing.Add(fire);
+			}
+			if (VillageTraining.Missing(village, out PieceRecord dummy))
+			{
+				missing.Add(dummy);
+			}
+			return(missing);
+		}
+
+		/// <summary>
+		/// How long the items a village's missing pieces take are kept before they're listed again, in seconds (see
+		/// RebuildMaterials)
+		/// </summary>
+		private const float RebuildMaterialsKeep = 10f;
+
+		/// <summary>
+		/// The items each village's missing pieces take to build back besides their wood, by the village's ZDO, with
+		/// when they were listed, in Time.time seconds
+		/// </summary>
+		private static readonly Dictionary<ZDOID, KeyValuePair<float, HashSet<string>>> rebuildMaterials = new Dictionary<ZDOID, KeyValuePair<float, HashSet<string>>>();
+
+		/// <summary>
 		/// Checks whether a missing piece of the village takes an item to build back besides its wood, like a barrel's
-		/// hoop while one of its barrels is down (see PieceNeeding)
+		/// hoop while one of its barrels is down, or the stone of a pyre - asked of every item lying about the village,
+		/// so the items its missing pieces take are listed only every RebuildMaterialsKeep seconds
 		/// </summary>
 		/// <param name="item">The item</param>
 		/// <returns>True when one does</returns>
 		private bool NeededToRebuild(ItemDrop.ItemData item)
 		{
-			return(PieceNeeding(item, out PieceRecord _));
+			string name = ((item != null && item.m_dropPrefab != null) ? item.m_dropPrefab.name : null);
+			if (village == null || village.Zdo == null || !PieceCosts.IsMaterial(name))
+			{
+				return(false);
+			}
+			return(RebuildMaterials(village).Contains(name));
+		}
+
+		/// <summary>
+		/// Lists the items a village's missing pieces, in ruins or not, take to build back besides their wood, listed
+		/// again once the last list is RebuildMaterialsKeep seconds old
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>The items' prefab names</returns>
+		private static HashSet<string> RebuildMaterials(Village village)
+		{
+			ZDOID id = village.Zdo.m_uid;
+			if (rebuildMaterials.TryGetValue(id, out KeyValuePair<float, HashSet<string>> kept) && Time.time - kept.Key < RebuildMaterialsKeep)
+			{
+				return(kept.Value);
+			}
+			HashSet<string> items = new HashSet<string>();
+			foreach (List<PieceRecord> missing in new[] { MissingSpecial(village), VillageRecords.Missing(village), VillageRecords.MissingInRuins(village) })
+			{
+				foreach (PieceRecord record in missing)
+				{
+					foreach (KeyValuePair<string, int> need in PieceCosts.OthersOf(record.Prefab))
+					{
+						items.Add(need.Key);
+					}
+				}
+			}
+			rebuildMaterials[id] = new KeyValuePair<float, HashSet<string>>(Time.time, items);
+			return(items);
 		}
 
 		/// <summary>
@@ -266,7 +357,7 @@ namespace VikingVillages
 		/// <returns>True when it does</returns>
 		private bool CarriesRebuildNeed()
 		{
-			return(humanoid.GetInventory().GetAllItems().Exists((ItemDrop.ItemData item) => IsCarriedFor(item, CarryCraft) && item.m_dropPrefab != null && VillageBarrels.IsRebuildNeed(item.m_dropPrefab.name)));
+			return(humanoid.GetInventory().GetAllItems().Exists((ItemDrop.ItemData item) => IsCarriedFor(item, CarryCraft) && item.m_dropPrefab != null && NeededToRebuild(item)));
 		}
 
 		/// <summary>

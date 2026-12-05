@@ -54,7 +54,13 @@ namespace VikingVillages
 		BuyYmirFlesh,
 		HuntSerpents,
 		RaidDeepNorthRuins,
-		BlastGold
+		BlastGold,
+		KillElder,
+		KillBonemass,
+		KillModer,
+		KillYagluth,
+		KillQueen,
+		KillFader
 	}
 
 	/// <summary>
@@ -163,6 +169,12 @@ namespace VikingVillages
 		/// </summary>
 		public string Offering = "";
 		public int OfferingCount;
+
+		/// <summary>
+		/// Whether the offering is only shown where the quest goes and comes home again, like the sealbreaker that opens
+		/// the Queen's door, so the village has to have it but doesn't use it up
+		/// </summary>
+		public bool OfferingKept;
 
 		/// <summary>
 		/// Gets how many vikings of a village go on the quest - more from the Plains on, where the monsters are worse
@@ -521,6 +533,36 @@ namespace VikingVillages
 			QuestRule blast = Rule(QuestKind.BlastGold, DeepNorth, 3, 3, 3, false, new[] { BlastFurnace, Kiln });
 			blast.Offering = EmberCharge;
 			blast.OfferingCount = GoldBlasts.ChargesPerVein;
+			// Killing the bosses whose drops a village piece takes, which go into the village's hidden store (see
+			// BossStore) - each summoned with what the game's altar takes: the Elder with 3 ancient seeds, Bonemass with
+			// 10 withered bones, Yagluth with 3 fuling totems and Fader with 3 bells, Moder with the dragon eggs the
+			// vikings carry up to her altar from the drakes' nests about it, and the Queen behind the door her
+			// sealbreaker opens, which they bring home again
+			QuestRule elder = Rule(QuestKind.KillElder, BlackForest, 3, 3, 3, false, new string[0]);
+			elder.Offering = "AncientSeed";
+			elder.OfferingCount = 3;
+			QuestRule bonemass = Rule(QuestKind.KillBonemass, Swamp, 3, 3, 4, false, new string[0]);
+			bonemass.Offering = "WitheredBone";
+			bonemass.OfferingCount = 10;
+			Rule(QuestKind.KillModer, Mountain, 3, 3, 4, false, new string[0]);
+			QuestRule yagluth = Rule(QuestKind.KillYagluth, Plains, 4, 4, 5, false, new string[0]);
+			yagluth.Offering = "GoblinTotem";
+			yagluth.OfferingCount = 3;
+			QuestRule queen = Rule(QuestKind.KillQueen, Mistlands, 4, 4, 5, true, new string[0]);
+			queen.Offering = "DvergrKey";
+			queen.OfferingCount = 1;
+			queen.OfferingKept = true;
+			QuestRule fader = Rule(QuestKind.KillFader, AshLands, 4, 4, 5, false, new string[0]);
+			fader.Offering = "Bell";
+			fader.OfferingCount = 3;
+			Brings("CryptKey", QuestKind.KillElder, BlackForest);
+			Brings("Wishbone", QuestKind.KillBonemass, Swamp);
+			Brings("DragonTear", QuestKind.KillModer, Mountain);
+			Brings("YagluthDrop", QuestKind.KillYagluth, Plains);
+			Brings("QueenDrop", QuestKind.KillQueen, Mistlands);
+			Brings("FaderDrop", QuestKind.KillFader, AshLands);
+			// The fuling totems Yagluth is summoned with, picked from the totem poles of the fuling villages hunted in
+			Brings("GoblinTotem", QuestKind.HuntGoblins, Plains);
 			Brings("RawMeat", QuestKind.Hunt, Meadows);
 			Brings("LeatherScraps", QuestKind.Hunt, Meadows);
 			Brings("DeerHide", QuestKind.Hunt, Meadows);

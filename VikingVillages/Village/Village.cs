@@ -1096,8 +1096,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Reads where the village's fire stood and what it was - the vikings build it back with nothing, the way it
-		/// breaks into nothing (see VillageFireDropPatch)
+		/// Reads where the village's fire stood and what it was, with the wood the vikings build it back with - they pay
+		/// for it as a player does, as it drops what it's built from when it breaks (see PieceDropPatches)
 		/// </summary>
 		/// <param name="record">The fire</param>
 		/// <returns>False when it was never noted</returns>
@@ -1113,7 +1113,7 @@ namespace VikingVillages
 			record.Prefab = pkg.ReadInt();
 			record.Position = pkg.ReadVector3();
 			record.Rotation = pkg.ReadQuaternion();
-			record.Wood = 0;
+			record.Wood = Mathf.Max(0, VillageRecords.WoodCost(record.Prefab));
 			return(true);
 		}
 

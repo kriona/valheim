@@ -162,14 +162,26 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out the wood a bridge takes - its floors, laid as Build lays them, each what the floor piece takes
+		/// Works out the wood a bridge takes - its floors, laid as Build lays them, each the wood the floor piece takes
 		/// </summary>
 		/// <param name="bridge">The bridge</param>
 		/// <param name="piece">The floor piece it's built of</param>
 		/// <returns>The wood</returns>
 		private static int BridgeWood(Bridge bridge, string piece)
 		{
-			return(BridgeFloors(Vector3.Distance(bridge.Start, bridge.End)) * Mathf.Max(1, VillageRecords.WoodCost(piece.GetStableHashCode())));
+			return(BridgeFloors(Vector3.Distance(bridge.Start, bridge.End)) * Mathf.Max(0, VillageRecords.WoodCost(piece.GetStableHashCode())));
+		}
+
+		/// <summary>
+		/// Works out what a bridge takes besides wood - its floors, laid as Build lays them, each the rest of what the
+		/// floor piece takes, like a stone floor's grausten
+		/// </summary>
+		/// <param name="bridge">The bridge</param>
+		/// <param name="piece">The floor piece it's built of</param>
+		/// <returns>Each item's prefab name and how many</returns>
+		private static List<KeyValuePair<string, int>> BridgeOthers(Bridge bridge, string piece)
+		{
+			return(PieceCosts.Times(PieceCosts.OthersOf(piece.GetStableHashCode()), BridgeFloors(Vector3.Distance(bridge.Start, bridge.End))));
 		}
 
 		/// <summary>

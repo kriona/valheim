@@ -196,6 +196,18 @@ namespace VikingVillages
 					return("vendor_blackforest");
 				case QuestKind.KillEikthyr:
 					return("eikthyrnir");
+				case QuestKind.KillElder:
+					return("gdking");
+				case QuestKind.KillBonemass:
+					return("bonemass");
+				case QuestKind.KillModer:
+					return("dragonqueen");
+				case QuestKind.KillYagluth:
+					return("goblinking");
+				case QuestKind.KillQueen:
+					return("dvergrbossentrance");
+				case QuestKind.KillFader:
+					return("faderlocation");
 				default:
 					return(null);
 			}
@@ -227,6 +239,7 @@ namespace VikingVillages
 				case QuestKind.BuyBarrelHoops:
 				case QuestKind.BuyYmirFlesh:
 				case QuestKind.HuntBears:
+				case QuestKind.KillElder:
 					return(ResourceBook.BlackForest);
 				case QuestKind.SellTreasure:
 					// The hardest biome with a trader the village can sell to, when the world has none of their camps
@@ -235,16 +248,19 @@ namespace VikingVillages
 				case QuestKind.RaidFrostCaves:
 				case QuestKind.HuntFenrings:
 				case QuestKind.HuntGolems:
+				case QuestKind.KillModer:
 					return(ResourceBook.Mountain);
 				case QuestKind.HuntSeekers:
 				case QuestKind.RaidInfestedMines:
 				case QuestKind.HuntGjall:
 				case QuestKind.MineSoftTissue:
+				case QuestKind.KillQueen:
 					return(ResourceBook.Mistlands);
 				case QuestKind.RaidPutridHoles:
 				case QuestKind.HuntLavaBlobs:
 				case QuestKind.RaidCharredFortresses:
 				case QuestKind.HuntSerpents:
+				case QuestKind.KillFader:
 					return(ResourceBook.AshLands);
 				case QuestKind.HuntJotnar:
 				case QuestKind.HuntMoles:
@@ -257,9 +273,11 @@ namespace VikingVillages
 				case QuestKind.RaidCrypts:
 				case QuestKind.HuntAbominations:
 				case QuestKind.HuntWrithans:
+				case QuestKind.KillBonemass:
 					return(ResourceBook.Swamp);
 				case QuestKind.HuntGoblins:
 				case QuestKind.HuntViles:
+				case QuestKind.KillYagluth:
 					return(ResourceBook.Plains);
 				case QuestKind.KillEikthyr:
 				case QuestKind.FindBees:

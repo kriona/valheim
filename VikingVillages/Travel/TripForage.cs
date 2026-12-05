@@ -195,6 +195,7 @@ namespace VikingVillages
 				case QuestKind.MineSoftTissue:
 				case QuestKind.RaidDeepNorthRuins:
 				case QuestKind.BlastGold:
+				case QuestKind.KillQueen:
 					return(true);
 				default:
 					return(false);
