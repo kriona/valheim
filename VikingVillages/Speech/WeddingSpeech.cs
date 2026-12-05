@@ -1,8 +1,9 @@
 namespace VikingVillages
 {
 	/// <summary>
-	/// What's said at a city's wedding ceremony (see CityWedding) - the Jarl's speech, a line for each part of it in turn,
-	/// each of the couple's vows, the Jarl naming them wed, and the crowd cheering their kiss
+	/// What's said of a city's weddings - engaged vikings of the one they're to wed, the city of the wedding to come, and
+	/// at the ceremony (see CityWedding) the Jarl's speech, a line for each part of it in turn, each of the couple's vows,
+	/// the Jarl naming them wed, and the crowd cheering their kiss
 	/// </summary>
 	/// <remarks>
 	/// Every line here is listed in the mod's DIALOG.md, which changes along with them. "{first}" and "{second}" are the
@@ -69,6 +70,99 @@ namespace VikingVillages
 			"Skål to {first} and {second}!",
 			"Finally!"
 		};
+
+		/// <summary>
+		/// The token for the player's name in what's said to a player, and "{betrothed}" for the one an engaged viking is
+		/// to wed
+		/// </summary>
+		internal const string PlayerToken = "{0}";
+		internal const string BetrothedToken = "{betrothed}";
+
+		/// <summary>
+		/// How likely an engaged viking, or anyone else of the city while its wedding is on, is to say one of these lines
+		/// when a player talks to it
+		/// </summary>
+		internal const float EngagedChance = 0.25f;
+		internal const float AnswerChance = 0.4f;
+
+		/// <summary>
+		/// What an engaged viking says to a player of the one it's to wed - any day it's engaged, while the city prepares
+		/// for its wedding, and on the day
+		/// </summary>
+		internal static readonly string[] Engaged =
+		{
+			"{betrothed} and I are to be wed, {0}! I still can't quite believe it.",
+			"Have you met {betrothed}, {0}? We're engaged. I'm the luckiest Viking in the city.",
+			"I never thought I'd find someone again, {0}. Then {betrothed} came along.",
+			"{betrothed} makes the days lighter, {0}. I can't wait to be wed.",
+			"We're only waiting on the right day, {0}. {betrothed} and I will be wed soon enough."
+		};
+		internal static readonly string[] EngagedPrepare =
+		{
+			"Tomorrow I marry {betrothed}, {0}! My hands won't stop shaking.",
+			"The whole city's getting ready for us, {0}. {betrothed} and I are to be wed tomorrow!",
+			"Will you come see {betrothed} and me wed tomorrow, {0}? It'd mean a lot.",
+			"I keep going over my vows, {0}. I want them right for {betrothed}."
+		};
+		internal static readonly string[] EngagedDay =
+		{
+			"Today's the day, {0}! By evening {betrothed} and I will be wed.",
+			"How does the crown look, {0}? I want {betrothed} to remember this day.",
+			"Half past five at the maypole, {0}. Don't you dare be late!",
+			"I've waited a long while for today, {0}. {betrothed} is worth every day of it."
+		};
+
+		/// <summary>
+		/// What anyone else of the city says to a player of the wedding to come, while the city prepares for it, and on
+		/// the day
+		/// </summary>
+		internal static readonly string[] CityPrepare =
+		{
+			"{first} and {second} are to be wed tomorrow, {0}! You'll come, won't you?",
+			"Have you heard, {0}? There's a wedding tomorrow. {first} and {second}!",
+			"A wedding tomorrow, {0}! The Jarl's even bought fireworks.",
+			"About time {first} and {second} were wed, if you ask me, {0}."
+		};
+		internal static readonly string[] CityDay =
+		{
+			"The wedding's at the maypole at half past five, {0}. Come along!",
+			"{first} and {second} are wed this evening, {0}. I'll have my Tankard ready.",
+			"Work first, then the wedding, {0}. The day can't go fast enough.",
+			"Fireworks at the wedding tonight, {0}! Don't miss them."
+		};
+
+		/// <summary>
+		/// Picks the lines a city viking says to a player of a wedding - its own when it's engaged, and the city's for
+		/// anyone else while the city prepares for its wedding or holds it
+		/// </summary>
+		/// <param name="stage">The city's celebration's stage today</param>
+		/// <param name="engaged">Whether the viking is engaged</param>
+		/// <param name="inCouple">Whether it's one of the couple of the city's wedding</param>
+		/// <returns>The lines, or null when it has nothing to say of a wedding</returns>
+		internal static string[] AnswersFor(CityCelebration.Stage stage, bool engaged, bool inCouple)
+		{
+			if (inCouple && stage == CityCelebration.Stage.PrepareWedding)
+			{
+				return(EngagedPrepare);
+			}
+			if (inCouple && stage == CityCelebration.Stage.Wedding)
+			{
+				return(EngagedDay);
+			}
+			if (engaged)
+			{
+				return(Engaged);
+			}
+			if (stage == CityCelebration.Stage.PrepareWedding)
+			{
+				return(CityPrepare);
+			}
+			if (stage == CityCelebration.Stage.Wedding)
+			{
+				return(CityDay);
+			}
+			return(null);
+		}
 
 		/// <summary>
 		/// Picks the Jarl's line of the ceremony - its speech's three lines, and naming the couple wed

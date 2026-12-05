@@ -48,5 +48,22 @@ namespace VikingVillages.Tests
 			Assert.Same(WeddingSpeech.JarlPronounce, WeddingSpeech.JarlLines(CityWedding.Pronounce));
 			Assert.Equal("Sigrun, Bjorn, Bjorn", WeddingSpeech.Fill("{first}, {second}, {partner}", "Sigrun", "Bjorn", "Bjorn"));
 		}
+
+		/// <summary>
+		/// Checks that the couple talk of their own wedding while it's on, an engaged viking of the one it's to wed, and
+		/// the rest of the city of the wedding only while it's on
+		/// </summary>
+		[Fact]
+		public void PicksWhatToSayOfAWedding()
+		{
+			Assert.Same(WeddingSpeech.EngagedPrepare, WeddingSpeech.AnswersFor(CityCelebration.Stage.PrepareWedding, true, true));
+			Assert.Same(WeddingSpeech.EngagedDay, WeddingSpeech.AnswersFor(CityCelebration.Stage.Wedding, true, true));
+			Assert.Same(WeddingSpeech.Engaged, WeddingSpeech.AnswersFor(CityCelebration.Stage.None, true, false));
+			Assert.Same(WeddingSpeech.Engaged, WeddingSpeech.AnswersFor(CityCelebration.Stage.Wedding, true, false));
+			Assert.Same(WeddingSpeech.CityPrepare, WeddingSpeech.AnswersFor(CityCelebration.Stage.PrepareWedding, false, false));
+			Assert.Same(WeddingSpeech.CityDay, WeddingSpeech.AnswersFor(CityCelebration.Stage.Wedding, false, false));
+			Assert.Null(WeddingSpeech.AnswersFor(CityCelebration.Stage.Harvest, false, false));
+			Assert.Null(WeddingSpeech.AnswersFor(CityCelebration.Stage.CleanUp, false, false));
+		}
 	}
 }

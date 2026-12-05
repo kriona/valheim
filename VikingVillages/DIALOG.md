@@ -1257,7 +1257,17 @@ On the evening, the Jarl gives a speech in the plaza, a line every 5 game minute
 
 ## Weddings
 
-At a [city's](CITIES.md#wedding) wedding (see [Wedding](EVENTS.md#wedding) in EVENTS.md), the ceremony runs a line every 5 game minutes from 17:30. {first} and {second} are the couple, and {partner} the one of them a vow is made to.
+A [city's](CITIES.md#wedding) engaged Vikings talk of the one they're to wed, and the city of its wedding while it's on (see [Wedding](EVENTS.md#wedding) in EVENTS.md). Talking to them, an engaged Viking says one of these 25% of the time, and anyone else of the city 40% of the time while the city prepares for its wedding or holds it, ahead of their usual lines. {betrothed} is the one an engaged Viking is to wed, and {first} and {second} the couple.
+
+| When | Lines | Who |
+|---|---|---|
+| An engaged Viking, any day but the couple's own wedding and its preparation | "{betrothed} and I are to be wed, {0}! I still can't quite believe it."<br>"Have you met {betrothed}, {0}? We're engaged. I'm the luckiest Viking in the city."<br>"I never thought I'd find someone again, {0}. Then {betrothed} came along."<br>"{betrothed} makes the days lighter, {0}. I can't wait to be wed."<br>"We're only waiting on the right day, {0}. {betrothed} and I will be wed soon enough." | PC, NPC |
+| One of the couple, while the city prepares for their wedding | "Tomorrow I marry {betrothed}, {0}! My hands won't stop shaking."<br>"The whole city's getting ready for us, {0}. {betrothed} and I are to be wed tomorrow!"<br>"Will you come see {betrothed} and me wed tomorrow, {0}? It'd mean a lot."<br>"I keep going over my vows, {0}. I want them right for {betrothed}." | PC, NPC |
+| One of the couple, on their wedding's day | "Today's the day, {0}! By evening {betrothed} and I will be wed."<br>"How does the crown look, {0}? I want {betrothed} to remember this day."<br>"Half past five at the maypole, {0}. Don't you dare be late!"<br>"I've waited a long while for today, {0}. {betrothed} is worth every day of it." | PC, NPC |
+| Anyone else of the city, while it prepares for a wedding | "{first} and {second} are to be wed tomorrow, {0}! You'll come, won't you?"<br>"Have you heard, {0}? There's a wedding tomorrow. {first} and {second}!"<br>"A wedding tomorrow, {0}! The Jarl's even bought fireworks."<br>"About time {first} and {second} were wed, if you ask me, {0}." | PC, NPC, Dvergr |
+| Anyone else of the city, on a wedding's day | "The wedding's at the maypole at half past five, {0}. Come along!"<br>"{first} and {second} are wed this evening, {0}. I'll have my Tankard ready."<br>"Work first, then the wedding, {0}. The day can't go fast enough."<br>"Fireworks at the wedding tonight, {0}! Don't miss them." | PC, NPC, Dvergr |
+
+At the wedding, the ceremony runs a line every 5 game minutes from 17:30, and {partner} is the one of the couple a vow is made to.
 
 | When | Seen within | Lines | Who |
 |---|---|---|---|
