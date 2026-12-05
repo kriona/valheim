@@ -166,6 +166,7 @@ Dvergr Vikings:
 Debug - each player's own, never replaced by the server's:
 
 - `DebugLog` - writes what the villages and Vikings are doing to the BepInEx console and `LogOutput.log`, for tracking down bugs. Warnings and errors are written either way, and a test run (see [COMMANDS.md](COMMANDS.md)) saves every line to its own file (default `false`)
+- `ReloadPlanBuildBlueprints` - with PlanBuild installed, keeps its blueprints in step with the files in its search directory while the game runs. A blueprint file added there shows up on the Blueprint Rune, one changed, or whose `.png` thumbnail changed, is loaded again and one deleted is removed, for designing the village buildings (see [Blueprints](Blueprints/README.md)) (default `false`)
 
 To leave the villages abandoned, uninstall the mod.
 

@@ -55,12 +55,13 @@ namespace VikingVillages
 			ChairStand.StandBeside = Config.Bind(ControlsSection, ChairStand.SettingName, true, "Getting up from a chair, you stand beside it when there's room, rather than on the seat or the table in front of it - false leaves it to the game");
 			VikingSkillBars.Enabled = Config.Bind(DisplaySection, VikingSkillBars.SettingName, true, "With Skill Progress installed and turned on, shows a bar with the skill's icon under the health bar of a Viking you know while they train a skill");
 			StampedLog.Debug = Config.Bind(DebugSection, StampedLog.SettingName, false, "Writes what the villages and Vikings are doing to the BepInEx console and LogOutput.log, for tracking down bugs - warnings and errors are written either way, and a test run (kri_vv_testlog) saves every line to its own file");
+			PlanBuildReload.Enabled = Config.Bind(DebugSection, PlanBuildReload.SettingName, false, "With PlanBuild installed, keeps its blueprints in step with the files in its search directory while the game runs - a blueprint file added there is loaded onto the Blueprint Rune, one changed, or whose thumbnail changed, is loaded again and one deleted is removed, for designing the village buildings");
 			SpeechBubbles.NameOf = VikingSpeech.BubbleName;
 			NavmeshPoints.PassedUnderGround = NavmeshPoints.CountPassedUnderGround;
 			FlameEscape.Logged = FireDodge.Log;
 			watcher = new ConfigWatcher(Config, Logger, PluginName);
 			// Each player's keys, what they see and what their log gets are their own, so a server's don't replace them
-			ConfigSync.Init(Config, AltKey.SettingName, LockKey.SettingName, ChairStand.SettingName, VikingSkillBars.SettingName, StampedLog.SettingName);
+			ConfigSync.Init(Config, AltKey.SettingName, LockKey.SettingName, ChairStand.SettingName, VikingSkillBars.SettingName, StampedLog.SettingName, PlanBuildReload.SettingName);
 			ModSwitch.Start(PluginGuid, VillageSwitch.OnSwitched);
 			Logger.LogInfo(PluginName + " " + PluginVersion + " loaded");
 		}
@@ -82,7 +83,8 @@ namespace VikingVillages
 		/// VikingNewsWatch) and the news the villages hear of each other (see NeighborNews), has the dvergr's outposts hire their vikings (see DvergrVikingSpawns), shows the
 		/// name of the village the player is in at the top of the screen (see VillageNameHud) and its debug summary
 		/// in the sidebar when it's turned on (see VillageDebugPanel), copies a bonfire's or viking's debug summary (see
-		/// DebugCopy), and runs the test log's checks (see TestLog)
+		/// DebugCopy), runs the test log's checks (see TestLog) and loads PlanBuild's blueprints again as their files
+		/// change when that's turned on (see PlanBuildReload)
 		/// </summary>
 		private void Update()
 		{
@@ -147,15 +149,17 @@ namespace VikingVillages
 			VillageDebugPanel.Update();
 			DebugCopy.Update();
 			TestLog.Update();
+			PlanBuildReload.Update();
 		}
 
 		/// <summary>
-		/// Stops watching the config file, ends a test run and stops watching Unity's exceptions, and removes the patches
+		/// Stops watching the config file and PlanBuild's blueprints, ends a test run and stops watching Unity's exceptions, and removes the patches
 		/// when the plugin unloads
 		/// </summary>
 		private void OnDestroy()
 		{
 			watcher?.Dispose();
+			PlanBuildReload.Stop();
 			TestLog.Stop();
 			ModSwitch.Stop();
 			HiddenPrefabs.Stop();

@@ -41,6 +41,10 @@
 			<HintPath>$(ManagedPath)\UnityEngine.IMGUIModule.dll</HintPath>
 			<Private>false</Private>
 		</Reference>
+		<Reference Include="UnityEngine.ImageConversionModule">
+			<HintPath>$(ManagedPath)\UnityEngine.ImageConversionModule.dll</HintPath>
+			<Private>false</Private>
+		</Reference>
 		<Reference Include="Unity.TextMeshPro">
 			<HintPath>$(ManagedPath)\Unity.TextMeshPro.dll</HintPath>
 			<Private>false</Private>

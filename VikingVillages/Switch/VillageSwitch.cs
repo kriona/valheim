@@ -91,7 +91,7 @@ namespace VikingVillages
 		/// over for a trade still waiting on its answer given back, everything it shows on screen and on the map, its
 		/// villages' player base areas, its parts on the game's players, animals, portals, boats and carts, its lines in
 		/// the traders' and Dvergr's talk and Hugin's tips, and what it changed on the farms' livestock, fires and the
-		/// hover text - and forgets what it noted of the world
+		/// hover text - stops watching PlanBuild's blueprints and forgets what it noted of the world
 		/// </summary>
 		private static void TurnOff()
 		{
@@ -130,6 +130,7 @@ namespace VikingVillages
 			VillageCarts.ForgetLoaded();
 			NeighborNews.AskAgain();
 			VikingNewsStore.AskAgain();
+			PlanBuildReload.Stop();
 		}
 
 		/// <summary>
