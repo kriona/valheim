@@ -688,6 +688,8 @@ The village picks a goal every minute - first, what a destroyed piece of the vil
 
 The gear itself is then made by [crafting better gear](#craft-better-gear) or [upgrading](#upgrade-their-gear). One Viking at a time smelts.
 
+A [city](CITIES.md#smith)'s Smith also smelts beyond the goal, in their work time, after stocking the tools: each metal the Blacksmith's metal chest keeps that's smelted from ore the city's chests hold, while that chest has room for it, then coal at the kiln while the coal chest has room and the Storage Hall's wood chest is at least half full, so the wood goes to the shops first. The bars and coal are picked up and put away like any loot.
+
 ### Grind and Spin
 
 From the Plains on, every 20 seconds by day, sharing the village's smelters one Viking at a time:

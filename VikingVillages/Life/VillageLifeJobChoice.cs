@@ -766,6 +766,12 @@ namespace VikingVillages
 			{
 				return(tools);
 			}
+			// A city's Smith smelts the ore its chests hold and keeps its coal stocked, beyond what the goal needs
+			Job citySmelt = (CityLets(CityChores.Chore.Smelt) ? FindCitySmeltWork() : null);
+			if (citySmelt != null)
+			{
+				return(citySmelt);
+			}
 			Job lining = (peaceful ? null : FindLiningWork());
 			if (lining != null)
 			{
