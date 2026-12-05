@@ -1449,7 +1449,9 @@ namespace VikingVillages
 				VikingNames.PresetFirst(zdo, VillageNames.Typed(village), vikings.Count);
 				zdo.Set(StarterKey, true);
 			}
-			VillagePaths.House home = (chosen.HasValue ? chosen.Value : FewestClaimed(village, vikings));
+			// A city's viking calls its profession's building home, when the city has it (see CityHomes)
+			VillagePaths.House? cityHome = ((!chosen.HasValue && village.IsCity()) ? CityHomes.For(village, zdo) : null);
+			VillagePaths.House home = (chosen.HasValue ? chosen.Value : (cityHome.HasValue ? cityHome.Value : FewestClaimed(village, vikings)));
 			village.Adopt(zdo, home);
 			ForgetEnemyWait(village.Zdo.m_uid);
 			TestLog.Count("Vikings", (returned ? "came back to a village" : "came to a village"));
