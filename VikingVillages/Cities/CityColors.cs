@@ -73,10 +73,11 @@ namespace VikingVillages
 		internal static readonly int ColorKey = "kriona.LightColor".GetStableHashCode();
 
 		/// <summary>
-		/// The start of the names of the game's banners, and the ward's prefab
+		/// The start of the names of the game's banners, and the prefab of the city's wards, its blueprints' and its
+		/// farms'
 		/// </summary>
 		internal const string BannerStart = "piece_banner";
-		internal const string WardPrefab = "guard_stone";
+		internal const string WardPrefab = VikingWard.PrefabName;
 
 		/// <summary>
 		/// Picks a color scheme no other city has, at random, or any at random once all are taken

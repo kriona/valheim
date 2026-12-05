@@ -73,6 +73,12 @@ namespace VikingVillages
 		private const string MarkerPrefix = "piece_bp";
 
 		/// <summary>
+		/// The game's ward, which is read from a design as a Viking ward, so the world around it keeps running while a
+		/// player is near (see WardSimulation)
+		/// </summary>
+		internal const string WardPrefab = "guard_stone";
+
+		/// <summary>
 		/// How far past the pieces' own spots a design's footprint reaches, in meters, since a piece's spot is its middle
 		/// or its foot rather than its edge
 		/// </summary>
@@ -476,7 +482,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Reads a piece line of a blueprint
+		/// Reads a piece line of a blueprint, reading the game's ward as a Viking ward
 		/// </summary>
 		/// <param name="line">The line</param>
 		/// <returns>The piece, or null when the line can't be read</returns>
@@ -504,6 +510,10 @@ namespace VikingVillages
 			}
 			Part part = new Part();
 			part.Prefab = fields[0].Trim();
+			if (part.Prefab == WardPrefab)
+			{
+				part.Prefab = VikingWard.PrefabName;
+			}
 			part.Position = new Vector3(numbers[0], numbers[1], numbers[2]);
 			part.Rotation = new Quaternion(rotation.x / length, rotation.y / length, rotation.z / length, rotation.w / length);
 			// The text after the rotation is saved in quotes, like a sign's "Birch"

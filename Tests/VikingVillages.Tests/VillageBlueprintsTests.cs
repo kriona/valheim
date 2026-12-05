@@ -112,6 +112,18 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the game's ward in a blueprint is read as a Viking ward, standing where the ward stood
+		/// </summary>
+		[Fact]
+		public void ReadsAWardAsAVikingWard()
+		{
+			VillageBlueprints.Part part = VillageBlueprints.ReadPart(Piece("guard_stone", 1f, 2f, 3f));
+			Assert.NotNull(part);
+			Assert.Equal(VikingWard.PrefabName, part.Prefab);
+			AssertNear(new Vector3(1f, 2f, 3f), part.Position);
+		}
+
+		/// <summary>
 		/// Checks that only the lines after #Pieces are pieces, that the blueprint's own name is used over its file's,
 		/// and that a file's name is used when the blueprint has none
 		/// </summary>
