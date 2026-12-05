@@ -43,6 +43,23 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the Chef fetches only between chests that keep what's fetched, and no one else fetches
+		/// </summary>
+		[Fact]
+		public void FetchesBetweenChestsThatKeepIt()
+		{
+			CityDeliveries.Fetch[] fetches = CityDeliveries.Fetches(CityProfessions.Profession.Chef);
+			Assert.Equal(2, fetches.Length);
+			foreach (CityDeliveries.Fetch fetch in fetches)
+			{
+				CityChests.Facts facts = new CityChests.Facts { Prefab = fetch.Item, MaxStack = 20 };
+				Assert.False(CityChests.Misplaced(CityChests.RoleFrom(fetch.To), facts));
+				Assert.All(fetch.From, (string role) => Assert.NotNull(CityChests.KeptBy(CityChests.RoleFrom(role), facts)));
+			}
+			Assert.Empty(CityDeliveries.Fetches(CityProfessions.Profession.Baker));
+		}
+
+		/// <summary>
 		/// Checks how much of a food or mead a place is stocked with - 3 days for those whose diet has it
 		/// </summary>
 		[Fact]

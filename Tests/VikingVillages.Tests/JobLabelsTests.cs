@@ -52,6 +52,7 @@ namespace VikingVillages.Tests
 			Assert.Equal("sort chests", JobLabels.For("SortChestsJob", "Sorting the chests (24 TrophyLox)", false));
 			Assert.Equal("stock shop wood", JobLabels.For("SortChestsJob", "Stocking a shop's wood (150 Wood)", false));
 			Assert.Equal("deliver", JobLabels.For("SortChestsJob", "Delivering (40 OnionSoup)", false));
+			Assert.Equal("fetch from farm", JobLabels.For("SortChestsJob", "Fetching from the farm (50 Onion)", false));
 			Assert.Equal("rest by fire", JobLabels.For("GatherJob", "Rest the night by fire, on a seat", false));
 			Assert.Equal("slaughter", JobLabels.For("HuntJob", "Slaughter (food)", false));
 			Assert.Equal("hunt", JobLabels.For("HuntJob", "Group hunt (DeerHide)", false));

@@ -490,6 +490,12 @@ namespace VikingVillages
 			{
 				return(meal);
 			}
+			// A city's Chef fetches what the Cookhouse cooks with from the farm, until its chests of it are full
+			Job fetch = (CityLets(CityChores.Chore.Fetch) ? FindFetchWork() : null);
+			if (fetch != null)
+			{
+				return(fetch);
+			}
 			Container armory = (carrying ? null : FindUpgradeChest());
 			if (armory != null)
 			{

@@ -75,6 +75,37 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// What a shopkeeper fetches from the farm for what it makes - an item, the chest it goes in and the chests it's
+		/// fetched from, by their roles' names
+		/// </summary>
+		internal struct Fetch
+		{
+			public string Item;
+			public string To;
+			public string[] From;
+		}
+
+		/// <summary>
+		/// Lists what a profession fetches from the farm (see CITIES.md's Chef) - the Chef the onions and lox meat from
+		/// the Farmhouse, until the Cookhouse's chests of them are full
+		/// </summary>
+		/// <param name="profession">The profession</param>
+		/// <returns>What it fetches, none for a profession that fetches nothing</returns>
+		internal static Fetch[] Fetches(CityProfessions.Profession profession)
+		{
+			if (profession != CityProfessions.Profession.Chef)
+			{
+				return(new Fetch[0]);
+			}
+			string farmhouse = CityDesigns.FarmhouseName + ":";
+			return(new[]
+			{
+				new Fetch { Item = "Onion", To = "Cookhouse:0", From = new[] { farmhouse + "0", farmhouse + "1" } },
+				new Fetch { Item = "LoxMeat", To = "Cookhouse:2", From = new[] { farmhouse + "9" } }
+			});
+		}
+
+		/// <summary>
 		/// Checks whether a profession delivers to a chest - one of the destinations, but for the Chef's and Baker's own
 		/// house's
 		/// </summary>

@@ -64,6 +64,43 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds something for a city's Chef to fetch from the farm (see CityDeliveries.Fetches) - onions or lox meat for
+		/// the Cookhouse's chest of it while it has room, from the Farmhouse's chests holding some, as much as it takes
+		/// and they can carry
+		/// </summary>
+		/// <returns>The job, or null when the chests are full or the farm has none</returns>
+		private Job FindFetchWork()
+		{
+			if (village == null || !village.IsCity())
+			{
+				return(null);
+			}
+			CityDeliveries.Fetch[] fetches = CityDeliveries.Fetches(CityProfessions.Of(nview.GetZDO()));
+			if (fetches.Length == 0)
+			{
+				return(null);
+			}
+			List<Container> chests = UsableChests();
+			foreach (CityDeliveries.Fetch fetch in fetches)
+			{
+				Container to = chests.Find((Container chest) => CityChests.RoleNameOf(chest) == fetch.To);
+				if (to == null || Avoided(to.m_nview.GetZDO().m_uid) || ClaimedByOther(to.m_nview.GetZDO().m_uid))
+				{
+					continue;
+				}
+				Container from = Nearest(chests.FindAll((Container chest) => System.Array.IndexOf(fetch.From, CityChests.RoleNameOf(chest)) >= 0 && CityChests.Held(chest, fetch.Item) > 0 && !Avoided(chest.m_nview.GetZDO().m_uid)));
+				ItemDrop.ItemData sample = ((from != null) ? from.GetInventory().GetAllItems().Find((ItemDrop.ItemData item) => item.m_dropPrefab != null && item.m_dropPrefab.name == fetch.Item) : null);
+				int room = ((sample != null) ? CityChests.RoomIn(CityChests.KeepsOf(to), to, sample) : 0);
+				if (room <= 0 || !ClaimWork(to.m_nview.GetZDO().m_uid))
+				{
+					continue;
+				}
+				return(new SortChestsJob(this, from, to, fetch.Item, room, ChestRun.Fetch));
+			}
+			return(null);
+		}
+
+		/// <summary>
 		/// Counts the vikings who live in the city's building a point is in - those whose home it is
 		/// </summary>
 		/// <param name="point">The point, like a chest's</param>
