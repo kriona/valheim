@@ -19,7 +19,8 @@ namespace VikingVillages
 		/// gathering wood or foraging food for a chest with room for it, getting rested again by the fire before late in
 		/// the day, hunting, strolling or standing about - in the rain leaving out strolling, petting and getting rested
 		/// again, and standing about inside its house. A city viking keeps to its schedule first: its watch, minding its
-		/// shop or tavern (see FindShopWork) and its wake-up jobs (see FindWakeUpWork)
+		/// shop or tavern (see FindShopWork) and its wake-up jobs (see FindWakeUpWork) - and takes on only its profession's
+		/// chores, in its work time (see CityChores)
 		/// </summary>
 		/// <returns>The job</returns>
 		private Job ChooseJob()
@@ -144,8 +145,8 @@ namespace VikingVillages
 			bool greetEnvoy = false;
 			EnvoyLife envoy = ((visitor == null) ? FindEnvoyToTalk(out greetEnvoy) : null);
 			Character animal = ((raining || OtherDoing(PettingKey)) ? null : FindPetAnimal());
-			Container store = ((Time.time >= noWoodUntil && !OtherDoing(StockingKey)) ? FindStockChest() : null);
-			bool forage = (!OtherDoing(ForagingKey) && (FindHive() != null || FindForage(null, out Vector3 _) != null));
+			Container store = ((Time.time >= noWoodUntil && !OtherDoing(StockingKey) && CityLets(CityChores.Chore.Stock)) ? FindStockChest() : null);
+			bool forage = (CityLets(CityChores.Chore.Forage) && !OtherDoing(ForagingKey) && (FindHive() != null || FindForage(null, out Vector3 _) != null));
 			// A PC viking leaves stocking the chests with wood and foraging to an NPC viking with nothing better to do
 			if (store != null && LeavesToNPC("Stock"))
 			{
@@ -159,10 +160,11 @@ namespace VikingVillages
 			bool refresh = (!VikingWeather.RainsOn(transform.position) && !body.Rest.IsRested() && EnvMan.instance.GetDayFraction() < RefreshDayEnd && Time.time >= restAgainAt && village.GatherFires().Count > 0);
 			bool archer = false;
 			bool mayHunt = (!Wounded() && !OtherDoing(HuntingKey));
+			bool cityHunt = CityLets(CityChores.Chore.Hunt);
 			// An NPC viking never hunts wild prey, though it slaughters livestock with its knife
-			bool solo = (mayHunt && !Peaceful() && MayHunt(out archer) && (FindPrey(archer, null, false) != null || (archer && FindBird(null) != null)));
+			bool solo = (mayHunt && cityHunt && !Peaceful() && MayHunt(out archer) && (FindPrey(archer, null, false) != null || (archer && FindBird(null) != null)));
 			// From the Plains on, wild prey that isn't only for archers is hunted by a party (see HuntParty)
-			bool party = (mayHunt && !Peaceful() && CanLeadParty(null));
+			bool party = (mayHunt && cityHunt && !Peaceful() && CanLeadParty(null));
 			bool hunt = (solo || party);
 			float envoyTalk = ((envoy != null) ? (greetEnvoy ? GreetTalkWeight : EnvoyTalkWeight) : 0f);
 			float talk = ((visitor != null) ? GreetTalkWeight : ((partner != null) ? TalkWeight : 0f));
@@ -177,7 +179,7 @@ namespace VikingVillages
 			float hunting = (hunt ? HuntWeight * need * strong : 0f);
 			// Short of food with no wild prey about that drops any for the village's hunters, it slaughters one of the
 			// village's livestock, which its pen brings back
-			bool slaughter = (foodLow && mayHunt && !WildFoodNear() && FindPrey(HasBow(humanoid), null, true, false, true) != null && !LeavesToNPC("Slaughter"));
+			bool slaughter = (foodLow && mayHunt && CityLets(CityChores.Chore.Butcher) && !WildFoodNear() && FindPrey(HasBow(humanoid), null, true, false, true) != null && !LeavesToNPC("Slaughter"));
 			float butcher = (slaughter ? HuntWeight * need : 0f);
 			// A PC viking trains on the village's dummy now and then, while it has one standing
 			Character dummy = (raining ? null : FindTrainingDummy());
@@ -445,7 +447,7 @@ namespace VikingVillages
 				return(new GatherJob(this, false, true));
 			}
 			// A gap in a pen's fence lets its animals out, so it's built back ahead of the loot and the other chores
-			Job penFence = FindPenFenceWork();
+			Job penFence = (CityLets(CityChores.Chore.PenFence) ? FindPenFenceWork() : null);
 			if (penFence != null)
 			{
 				return(penFence);
@@ -466,18 +468,18 @@ namespace VikingVillages
 				return(lootWork);
 			}
 			// A merchant is only in the village until the afternoon, so trading with them comes before the other chores
-			Job trade = NPCFirst(FindMerchantTradeWork(), "Trade");
+			Job trade = (CityLets(CityChores.Chore.Trade) ? NPCFirst(FindMerchantTradeWork(), "Trade") : null);
 			if (trade != null)
 			{
 				return(trade);
 			}
-			Job cook = NPCFirst(FindCookWork(), "Cook");
+			Job cook = (CityLets(CityChores.Chore.Cook) ? NPCFirst(FindCookWork(), "Cook") : null);
 			if (cook != null)
 			{
 				return(cook);
 			}
 			// Then a meal at the cauldron, from what the chests hold
-			Job meal = NPCFirst(FindMealWork(), "Meal");
+			Job meal = (CityLets(CityChores.Chore.Meal) ? NPCFirst(FindMealWork(), "Meal") : null);
 			if (meal != null)
 			{
 				return(meal);
@@ -495,14 +497,14 @@ namespace VikingVillages
 			}
 			// Short of food, getting more comes ahead of the village's upkeep, so a village always being attacked and
 			// repaired still gets meat
-			Job food = FindFoodWork();
+			Job food = (CityLets(CityChores.Chore.Food) ? FindFoodWork() : null);
 			if (food != null)
 			{
 				return(food);
 			}
 			// A new house's path comes ahead of the village's upkeep - one viking at a time makes it, leaving the rest to
 			// the upkeep - and waits out a thunderstorm, while light rain doesn't put it off
-			if (!VikingWeather.Storming())
+			if (!VikingWeather.Storming() && CityLets(CityChores.Chore.Paths))
 			{
 				Job paths = NPCFirst(FindPathWork(), "Paths");
 				if (paths != null)
@@ -510,14 +512,15 @@ namespace VikingVillages
 					return(paths);
 				}
 			}
-			Job repair = FindRepairWork(true);
+			Job repair = (CityLets(CityChores.Chore.Repair) ? FindRepairWork(true) : null);
 			if (repair != null)
 			{
 				return(repair);
 			}
 			// In the Deep North, heavy snow on a piece wears it down, so it's cleared off once it builds up
 			bool snowLeft = false;
-			foreach (WearNTear piece in VillageSnow.Snowy(village, transform.position))
+			bool snow = CityLets(CityChores.Chore.Snow);
+			foreach (WearNTear piece in (snow ? VillageSnow.Snowy(village, transform.position) : new List<WearNTear>()))
 			{
 				if (!snowLeft && LeavesToNPC("Snow"))
 				{
@@ -531,7 +534,7 @@ namespace VikingVillages
 				}
 			}
 			// Then the deep snow on the village's ground, which slows whoever walks through it
-			if (VillageSnow.ClaimDeepSpot(village, transform.position, out Vector3 deep))
+			if (snow && VillageSnow.ClaimDeepSpot(village, transform.position, out Vector3 deep))
 			{
 				if (!Warded(deep) && !LeavesToNPC("Snow"))
 				{
@@ -549,12 +552,12 @@ namespace VikingVillages
 			// The village's fire is built back ahead of the rest, once what it's built from is at hand - what it dropped
 			// as it broke, picked up from where it lay. A ward keeps the vikings from building in it, the same as it keeps
 			// out players it doesn't permit
-			if (village.FireMissing(out PieceRecord fireRecord) && !Warded(fireRecord.Position) && !LeavesToNPC("Fire") && HasRebuildNeeds(fireRecord) && ClaimWork(RecordKey(fireRecord)))
+			if (CityLets(CityChores.Chore.Fire) && village.FireMissing(out PieceRecord fireRecord) && !Warded(fireRecord.Position) && !LeavesToNPC("Fire") && HasRebuildNeeds(fireRecord) && ClaimWork(RecordKey(fireRecord)))
 			{
 				return(new RebuildJob(this, fireRecord, true));
 			}
 			// The sitting logs left by an old fire come down for their wood, which builds them around the new one
-			foreach (Vector3 spot in VillageSeats.TakeDowns(village))
+			foreach (Vector3 spot in (CityLets(CityChores.Chore.TakeDown) ? VillageSeats.TakeDowns(village) : new List<Vector3>()))
 			{
 				ZNetView log = (Warded(spot) ? null : VillageSeats.StandingLog(spot));
 				if (log != null && !LeavesToNPC("Logs") && ClaimWork(log.GetZDO().m_uid))
@@ -562,12 +565,12 @@ namespace VikingVillages
 					return(new TakeDownJob(this, log));
 				}
 			}
-			Job cart = NPCFirst(FindCartWork(), "Cart");
+			Job cart = (CityLets(CityChores.Chore.Cart) ? NPCFirst(FindCartWork(), "Cart") : null);
 			if (cart != null)
 			{
 				return(cart);
 			}
-			Job chest = NPCFirst(FindChestWork(), "Chests");
+			Job chest = (CityLets(CityChores.Chore.Chests) ? NPCFirst(FindChestWork(), "Chests") : null);
 			if (chest != null)
 			{
 				return(chest);
@@ -577,18 +580,18 @@ namespace VikingVillages
 			// stone axe takes, and anywhere else goes foraging for it (see VillageQuests.Choose)
 			if (!HasAxe(village))
 			{
-				Job stock = (Stranded(village) ? NPCFirst(FindStrandedStockWork(), "Stock") : null);
+				Job stock = ((Stranded(village) && CityLets(CityChores.Chore.Stock)) ? NPCFirst(FindStrandedStockWork(), "Stock") : null);
 				if (stock != null)
 				{
 					return(stock);
 				}
-				Job axe = NPCFirst(FindToolStockWork(), "Tools");
+				Job axe = (CityLets(CityChores.Chore.Tools) ? NPCFirst(FindToolStockWork(), "Tools") : null);
 				if (axe != null)
 				{
 					return(axe);
 				}
 			}
-			if (Time.time >= noWoodUntil || CarriedWood() > 0 || FindWoodChest() != null)
+			if ((CityLets(CityChores.Chore.Wood) || CarriesRebuildNeed()) && (Time.time >= noWoodUntil || CarriedWood() > 0 || FindWoodChest() != null))
 			{
 				// A viking carrying what a missing piece takes, like a barrel's hoop, builds it back itself, since no NPC
 				// viking can use what it carries
@@ -604,12 +607,12 @@ namespace VikingVillages
 			}
 			// The village's lights are fueled and added along new paths, and the resin they burn hunted for when there's
 			// none, which an NPC viking leaves to the PC vikings
-			Job lights = NPCFirst(FindLightWork(out string _), "Lights");
+			Job lights = (CityLets(CityChores.Chore.Lights) ? NPCFirst(FindLightWork(out string _), "Lights") : null);
 			if (lights != null)
 			{
 				return(lights);
 			}
-			Job lightSupplies = (peaceful ? null : FindLightSupplyWork());
+			Job lightSupplies = ((peaceful || !CityLets(CityChores.Chore.LightSupplies)) ? null : FindLightSupplyWork());
 			if (lightSupplies != null)
 			{
 				return(lightSupplies);
@@ -619,7 +622,7 @@ namespace VikingVillages
 			{
 				return(arrows);
 			}
-			Job torch = FindTorchWork();
+			Job torch = (CityLets(CityChores.Chore.Torch) ? FindTorchWork() : null);
 			if (torch != null)
 			{
 				return(torch);
@@ -642,17 +645,17 @@ namespace VikingVillages
 			}
 			// Then the next step toward the village's goal, and only after that the tools for its chests, so they never
 			// take what the goal's gear needs
-			Job goal = NPCFirst(FindGoalWork(), "Goal");
+			Job goal = (CityLets(CityChores.Chore.Goal) ? NPCFirst(FindGoalWork(), "Goal") : null);
 			if (goal != null)
 			{
 				return(goal);
 			}
-			Job mill = NPCFirst(FindMillWork(), "Mill");
+			Job mill = (CityLets(CityChores.Chore.Mill) ? NPCFirst(FindMillWork(), "Mill") : null);
 			if (mill != null)
 			{
 				return(mill);
 			}
-			Job tools = NPCFirst(FindToolStockWork(), "Tools");
+			Job tools = (CityLets(CityChores.Chore.Tools) ? NPCFirst(FindToolStockWork(), "Tools") : null);
 			if (tools != null)
 			{
 				return(tools);
@@ -662,17 +665,17 @@ namespace VikingVillages
 			{
 				return(lining);
 			}
-			Job silverArrows = (peaceful ? null : FindSilverArrowWork());
+			Job silverArrows = ((peaceful || !CityLets(CityChores.Chore.SilverArrows)) ? null : FindSilverArrowWork());
 			if (silverArrows != null)
 			{
 				return(silverArrows);
 			}
-			Job farm = NPCFirst(FindFarmWork(), "Farm");
+			Job farm = (CityLets(CityChores.Chore.Farm) ? NPCFirst(FindFarmWork(), "Farm") : null);
 			if (farm != null)
 			{
 				return(farm);
 			}
-			Job feed = NPCFirst(FindFeedWork(), "Feed");
+			Job feed = (CityLets(CityChores.Chore.Feed) ? NPCFirst(FindFeedWork(), "Feed") : null);
 			if (feed != null)
 			{
 				return(feed);
@@ -682,7 +685,7 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			Job hive = NPCFirst(FindHiveWork(), "Hive");
+			Job hive = (CityLets(CityChores.Chore.Hive) ? NPCFirst(FindHiveWork(), "Hive") : null);
 			if (hive != null)
 			{
 				return(hive);

@@ -265,6 +265,22 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the viking takes on a village chore - any outside a city, and in a city only its profession's,
+		/// in its work time (see CityChores)
+		/// </summary>
+		/// <param name="chore">The chore</param>
+		/// <returns>True when it does</returns>
+		private bool CityLets(CityChores.Chore chore)
+		{
+			if (village == null || !village.IsCity())
+			{
+				return(true);
+			}
+			CitySchedule.Activity? activity = CityActivity();
+			return(activity.HasValue && CityChores.TakesNow(CityProfessions.Of(nview.GetZDO()), activity.Value, chore));
+		}
+
+		/// <summary>
 		/// Checks whether a city viking's profession keeps its jobs inside the walls, or to the city and its farms (see
 		/// CityRange)
 		/// </summary>

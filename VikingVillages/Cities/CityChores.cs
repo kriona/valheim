@@ -1,0 +1,98 @@
+using System.Collections.Generic;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// Which of a village's chores each city profession takes on in its work time (see CITIES.md's Professions) - a
+	/// city viking does only its own profession's, and none of them in its free time. What every viking does for itself,
+	/// like eating, putting away loot and seeing to its own gear, isn't a chore and is left to every profession
+	/// </summary>
+	internal static class CityChores
+	{
+		/// <summary>
+		/// A village chore, as a viking finds it (see VillageLife.FindWork and the rolled jobs of ChooseJob)
+		/// </summary>
+		internal enum Chore
+		{
+			PenFence,
+			Trade,
+			Cook,
+			Meal,
+			Food,
+			Paths,
+			Repair,
+			Snow,
+			Fire,
+			TakeDown,
+			Cart,
+			Chests,
+			Tools,
+			Wood,
+			Lights,
+			LightSupplies,
+			Torch,
+			SilverArrows,
+			Goal,
+			Mill,
+			Farm,
+			Feed,
+			Hive,
+			Stock,
+			Forage,
+			Hunt,
+			Butcher
+		}
+
+		/// <summary>
+		/// Each chore's professions - a chore missing from the table is one cities don't have (see CITIES.md's Jobs
+		/// Cities Don't Have)
+		/// </summary>
+		private static readonly Dictionary<Chore, CityProfessions.Profession[]> Takers = new Dictionary<Chore, CityProfessions.Profession[]>
+		{
+			{ Chore.PenFence, new[] { CityProfessions.Profession.MaintenanceWorker, CityProfessions.Profession.FarmGuard } },
+			{ Chore.Trade, new[] { CityProfessions.Profession.Merchant } },
+			{ Chore.Cook, new[] { CityProfessions.Profession.Chef, CityProfessions.Profession.Baker } },
+			{ Chore.Meal, new[] { CityProfessions.Profession.Chef, CityProfessions.Profession.Baker } },
+			{ Chore.Food, new[] { CityProfessions.Profession.Hunter, CityProfessions.Profession.FarmGuard } },
+			{ Chore.Repair, new[] { CityProfessions.Profession.MaintenanceWorker } },
+			{ Chore.Snow, new[] { CityProfessions.Profession.MaintenanceWorker } },
+			{ Chore.Fire, new[] { CityProfessions.Profession.MaintenanceWorker } },
+			{ Chore.Cart, new[] { CityProfessions.Profession.FarmGuard } },
+			{ Chore.Tools, new[] { CityProfessions.Profession.Smith } },
+			{ Chore.Wood, new[] { CityProfessions.Profession.MaintenanceWorker } },
+			{ Chore.Lights, new[] { CityProfessions.Profession.MaintenanceWorker } },
+			{ Chore.Goal, new[] { CityProfessions.Profession.Smith } },
+			{ Chore.Mill, new[] { CityProfessions.Profession.Farmer, CityProfessions.Profession.Weaver, CityProfessions.Profession.Baker } },
+			{ Chore.Farm, new[] { CityProfessions.Profession.Farmer, CityProfessions.Profession.FarmGuard } },
+			{ Chore.Feed, new[] { CityProfessions.Profession.Farmer } },
+			{ Chore.Hive, new[] { CityProfessions.Profession.Brewer } },
+			{ Chore.Stock, new[] { CityProfessions.Profession.Woodcutter } },
+			{ Chore.Forage, new[] { CityProfessions.Profession.Forager } },
+			{ Chore.Hunt, new[] { CityProfessions.Profession.Hunter } },
+			{ Chore.Butcher, new[] { CityProfessions.Profession.Farmer, CityProfessions.Profession.FarmGuard } }
+		};
+
+		/// <summary>
+		/// Checks whether a profession takes on a chore
+		/// </summary>
+		/// <param name="profession">The profession</param>
+		/// <param name="chore">The chore</param>
+		/// <returns>True when it does</returns>
+		internal static bool Takes(CityProfessions.Profession profession, Chore chore)
+		{
+			return(Takers.TryGetValue(chore, out CityProfessions.Profession[] takers) && System.Array.IndexOf(takers, profession) >= 0);
+		}
+
+		/// <summary>
+		/// Checks whether a city viking takes on a chore now - one of its profession's, in its work time
+		/// </summary>
+		/// <param name="profession">Its profession</param>
+		/// <param name="activity">What its schedule has it doing</param>
+		/// <param name="chore">The chore</param>
+		/// <returns>True when it does</returns>
+		internal static bool TakesNow(CityProfessions.Profession profession, CitySchedule.Activity activity, Chore chore)
+		{
+			return(activity == CitySchedule.Activity.Work && Takes(profession, chore));
+		}
+	}
+}

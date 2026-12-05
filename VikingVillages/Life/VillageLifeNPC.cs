@@ -152,7 +152,8 @@ namespace VikingVillages
 		/// <returns>True when it leaves it</returns>
 		private bool LeavesToNPC(string chore)
 		{
-			if (Peaceful() || village == null)
+			// A city's chores go by profession (see CityChores), so none is left to another
+			if (Peaceful() || village == null || village.IsCity())
 			{
 				return(false);
 			}
