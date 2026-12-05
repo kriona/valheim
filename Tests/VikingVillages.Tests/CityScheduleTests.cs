@@ -292,6 +292,56 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that at every hour of several days the 12 on watch hold the 12 roles - each tower's lookout, 2 at each
+		/// gate and 2 of each patrol - no role twice
+		/// </summary>
+		[Fact]
+		public void FillsWatchRoles()
+		{
+			for (int day = 0; day < 5; day++)
+			{
+				for (float hour = 0f; hour < 24f; hour += 1f)
+				{
+					List<string> roles = new List<string>();
+					for (int shift = 0; shift < CityProfessions.Shifts; shift++)
+					{
+						if (CitySchedule.OnTime(Profession.Watch, (Shift)shift, hour) != Activity.Work)
+						{
+							continue;
+						}
+						for (int index = 0; index < CityProfessions.PerShift; index++)
+						{
+							CityWatch.Role role = CityWatch.RoleFor((Shift)shift, index, day);
+							roles.Add(role.Kind + " " + role.Index);
+						}
+					}
+					Assert.Equal(12, roles.Count);
+					Assert.Equal(12, new HashSet<string>(roles).Count);
+					Assert.Equal(4, roles.FindAll((string role) => role.StartsWith("Tower")).Count);
+					Assert.Equal(4, roles.FindAll((string role) => role.StartsWith("Gate")).Count);
+				}
+			}
+		}
+
+		/// <summary>
+		/// Checks that the watch's posts are inside the walls and its rounds go around the ring road and the plaza
+		/// </summary>
+		[Fact]
+		public void PlacesWatchPosts()
+		{
+			CityPlan plan = CityPlanTests.Make(42);
+			foreach (CityWatch.Kind kind in new[] { CityWatch.Kind.Tower, CityWatch.Kind.Gate, CityWatch.Kind.Walls, CityWatch.Kind.Streets })
+			{
+				for (int index = 0; index < 4; index++)
+				{
+					List<UnityEngine.Vector2> points = CityWatch.PointsFor(plan, new CityWatch.Role(kind, index));
+					Assert.NotEmpty(points);
+					Assert.All(points, (UnityEngine.Vector2 point) => Assert.True(plan.Walls.Line.Contains(point)));
+				}
+			}
+		}
+
+		/// <summary>
 		/// Checks that how late a viking gets up stays within its profession's most, is the same all day, and changes from
 		/// day to day
 		/// </summary>

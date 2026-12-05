@@ -407,12 +407,14 @@ namespace VikingVillages
 		/// viking asleep is woken for it, and at midnight has each viking keeping watch wake and hand over to one who
 		/// hasn't kept watch tonight, so no viking keeps watch twice in a night. One with no one left to hand over to
 		/// keeps watch on, and one that dies before handing over leaves its relief asleep. Called before a viking picks
-		/// what to do from dusk on, so a viking keeping watch goes straight to it rather than heading to bed first
+		/// what to do from dusk on, so a viking keeping watch goes straight to it rather than heading to bed first. A city
+		/// picks no one, since its Watch vikings keep watch by their shifts
 		/// </summary>
 		/// <param name="village">The village</param>
 		public static void EnsureWatch(Village village)
 		{
-			if (village == null || !village.IsOwner())
+			// A city keeps its own watch, by its Watch vikings' shifts (see CityWatch)
+			if (village == null || !village.IsOwner() || village.IsCity())
 			{
 				return;
 			}

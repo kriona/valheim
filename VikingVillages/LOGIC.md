@@ -261,6 +261,11 @@ Large walled towns in the Plains, each home to 62 Vikings. [CITIES.md](CITIES.md
 
 - A city's gates open and its drawbridges lower at 6:00, and they close at night once none of its Vikings is still outside the walls (see [Gates](CITIES.md#gates)). They're only moved as that changes, so a gate you open or close in between stays as you left it until the next time
 
+### The Watch
+
+- 12 of the Watch are on watch at any hour, 2 shifts at a time (see [Watch](CITIES.md#watch)): a lookout by each of the 4 towers, 2 at each gate, 2 walking the ring road under the walls and 2 walking around the plaza, the two of each round going opposite ways. Each shift's roles are given out at random each day and kept all shift. For now the lookouts stand on the ground inside the towers and gates rather than up on them
+- A Watch Viking walking to a post they're far from runs. A city keeps no village night watch - its Watch keep watch by their shifts
+
 ### Colors
 
 - Each city picks a color scheme no other city has, until all 6 are taken: red, blue, green, yellow, orange or purple. Its banners are swapped for the scheme's - green has no banner of its own in the game, so a green city keeps its blueprints' banners - and its portals and wards glow in its color with Light Color, which comes with the mod

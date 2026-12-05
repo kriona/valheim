@@ -1,0 +1,201 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// The city's watch (see CITIES.md's Watch) - the 12 roles of those on watch at any hour, a lookout by each of the 4
+	/// towers, 2 at each gate, 2 patrolling the walls and 2 the streets - and where each stands or walks. Two shifts are
+	/// on watch at any hour, the Morning or Afternoon shift with the Day or Night shift, so each pair takes half of the
+	/// roles, given out at random each day and kept all shift
+	/// </summary>
+	/// <remarks>
+	/// For now the lookouts stand on the ground inside the towers and gates, and the wall patrol walks the ring road
+	/// under the walls
+	/// </remarks>
+	internal static class CityWatch
+	{
+		/// <summary>
+		/// What a Watch viking does on watch
+		/// </summary>
+		internal enum Kind
+		{
+			Tower,
+			Gate,
+			Walls,
+			Streets
+		}
+
+		/// <summary>
+		/// One role - what it is and which tower or gate, or which of the two patrols
+		/// </summary>
+		internal struct Role
+		{
+			public Kind Kind;
+			public int Index;
+
+			/// <summary>
+			/// Makes a role
+			/// </summary>
+			/// <param name="kind">What it is</param>
+			/// <param name="index">Which tower, gate place or patrol</param>
+			public Role(Kind kind, int index)
+			{
+				Kind = kind;
+				Index = index;
+			}
+		}
+
+		/// <summary>
+		/// The roles of the Morning and Afternoon shifts, and of the Day and Night shifts - each tower's lookout, each
+		/// gate's 2 places (2 for each of 2 gates, by Index - gate times 2 plus place), and one of each patrol
+		/// </summary>
+		private static readonly Role[] FirstHalf = { new Role(Kind.Tower, 0), new Role(Kind.Tower, 1), new Role(Kind.Gate, 0), new Role(Kind.Gate, 2), new Role(Kind.Walls, 0), new Role(Kind.Streets, 0) };
+		private static readonly Role[] SecondHalf = { new Role(Kind.Tower, 2), new Role(Kind.Tower, 3), new Role(Kind.Gate, 1), new Role(Kind.Gate, 3), new Role(Kind.Walls, 1), new Role(Kind.Streets, 1) };
+
+		/// <summary>
+		/// How far in from a tower's corner or a gate a lookout stands, and how far apart a gate's two stand, in meters
+		/// </summary>
+		private const float TowerIn = 7f;
+		private const float GateIn = 6f;
+		private const float GateApart = 4f;
+
+		/// <summary>
+		/// Picks a Watch viking's role for a day's shift - the roles of its shift's half shuffled by the day, the shift's
+		/// vikings taking them in order
+		/// </summary>
+		/// <param name="shift">The shift</param>
+		/// <param name="index">The viking's place among its shift's, in order of their ZDOIDs</param>
+		/// <param name="day">The game's day the shift started</param>
+		/// <returns>The role</returns>
+		internal static Role RoleFor(CityProfessions.Shift shift, int index, int day)
+		{
+			Role[] half = ((shift == CityProfessions.Shift.Morning || shift == CityProfessions.Shift.Afternoon) ? FirstHalf : SecondHalf);
+			List<int> order = new List<int>();
+			for (int i = 0; i < half.Length; i++)
+			{
+				order.Add(i);
+			}
+			// A shuffle of the day's own, the same on every client
+			uint seed = (uint)(day * 7919 + (int)shift * 104729 + 1);
+			for (int i = order.Count - 1; i > 0; i--)
+			{
+				seed = seed * 1664525u + 1013904223u;
+				int j = (int)(seed % (uint)(i + 1));
+				int swap = order[i];
+				order[i] = order[j];
+				order[j] = swap;
+			}
+			return(half[order[((index % half.Length) + half.Length) % half.Length]]);
+		}
+
+		/// <summary>
+		/// Works out where a role stands or walks, in the city's coordinates on its level ground
+		/// </summary>
+		/// <param name="plan">The city's plan</param>
+		/// <param name="role">The role</param>
+		/// <returns>The spot to stand at, or the points to patrol around in turn</returns>
+		internal static List<Vector2> PointsFor(CityPlan plan, Role role)
+		{
+			List<Vector2> points = new List<Vector2>();
+			switch (role.Kind)
+			{
+				case Kind.Tower:
+					{
+						CityLayout.Box line = plan.Walls.Line;
+						Vector2[] corners = { line.Min, new Vector2(line.Max.x, line.Min.y), line.Max, new Vector2(line.Min.x, line.Max.y) };
+						Vector2 corner = corners[role.Index % corners.Length];
+						points.Add(corner + (line.Center - corner).normalized * TowerIn);
+						break;
+					}
+				case Kind.Gate:
+					{
+						int gate = role.Index / 2;
+						if (gate >= plan.Walls.Gates.Length)
+						{
+							break;
+						}
+						Vector2 at = plan.Walls.Gates[gate];
+						Vector2 inward = (plan.Walls.Line.Center - at).normalized;
+						Vector2 aside = new Vector2(-inward.y, inward.x) * (((role.Index % 2) == 0) ? GateApart / 2f : -GateApart / 2f);
+						points.Add(at + inward * GateIn + aside);
+						break;
+					}
+				case Kind.Walls:
+					points.AddRange(Loop(Middle(plan.Walls.RingInner, plan.Walls.RingOuter), role.Index));
+					break;
+				case Kind.Streets:
+					points.AddRange(Loop(Middle(plan.Layout.Plaza, plan.Layout.PlazaRoad), role.Index));
+					break;
+			}
+			return(points);
+		}
+
+		/// <summary>
+		/// Works out the box halfway between two boxes, one inside the other - the middle of the road between them
+		/// </summary>
+		/// <param name="inner">The inner box</param>
+		/// <param name="outer">The outer box</param>
+		/// <returns>The box</returns>
+		private static CityLayout.Box Middle(CityLayout.Box inner, CityLayout.Box outer)
+		{
+			return(CityLayout.Box.Of((inner.Min + outer.Min) / 2f, (inner.Max + outer.Max) / 2f));
+		}
+
+		/// <summary>
+		/// Lists a box's corners in turn, the second patrol going around the other way from the opposite corner, so the two
+		/// pass each other
+		/// </summary>
+		/// <param name="box">The box</param>
+		/// <param name="index">Which patrol</param>
+		/// <returns>The corners</returns>
+		private static List<Vector2> Loop(CityLayout.Box box, int index)
+		{
+			Vector2 southEast = new Vector2(box.Max.x, box.Min.y);
+			Vector2 northWest = new Vector2(box.Min.x, box.Max.y);
+			if (index % 2 == 1)
+			{
+				return(new List<Vector2> { box.Max, southEast, box.Min, northWest });
+			}
+			return(new List<Vector2> { box.Min, southEast, box.Max, northWest });
+		}
+
+		/// <summary>
+		/// Finds a Watch viking's role on today's shift, among the Watch vikings of its shift this client has
+		/// </summary>
+		/// <param name="village">Its city</param>
+		/// <param name="zdo">Its ZDO</param>
+		/// <param name="role">Its role</param>
+		/// <returns>False for a viking that isn't of the Watch</returns>
+		internal static bool RoleOf(Village village, ZDO zdo, out Role role)
+		{
+			role = new Role(Kind.Streets, 0);
+			if (CityProfessions.Of(zdo) != CityProfessions.Profession.Watch || EnvMan.instance == null)
+			{
+				return(false);
+			}
+			CityProfessions.Shift shift = CityProfessions.ShiftOf(zdo);
+			List<ZDO> zdos = new List<ZDO>();
+			VillageRespawn.ZdosNear(village.Middle, village.Radius + VillagePortals.FarmMatch, zdos);
+			List<ZDOID> mates = new List<ZDOID>();
+			foreach (ZDO other in zdos)
+			{
+				if (CityProfessions.Of(other) == CityProfessions.Profession.Watch && CityProfessions.ShiftOf(other) == shift && CityFolk.IsTownsfolk(other))
+				{
+					mates.Add(other.m_uid);
+				}
+			}
+			mates.Sort((ZDOID a, ZDOID b) => (a.UserID != b.UserID) ? a.UserID.CompareTo(b.UserID) : a.ID.CompareTo(b.ID));
+			int index = Mathf.Max(0, mates.IndexOf(zdo.m_uid));
+			// The Morning shift starts at midnight and the rest during the day, so the day a shift started is today's, but
+			// the Night shift's, which started the evening before until 6:00
+			int day = EnvMan.instance.GetDay();
+			if (shift == CityProfessions.Shift.Night && EnvMan.instance.GetDayFraction() < 0.5f)
+			{
+				day--;
+			}
+			role = RoleFor(shift, index, day);
+			return(true);
+		}
+	}
+}

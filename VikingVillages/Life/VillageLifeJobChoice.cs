@@ -65,6 +65,12 @@ namespace VikingVillages
 			{
 				return(new RestJob(this));
 			}
+			// A city's Watch viking on watch keeps its post or walks its round, by day or night
+			Job watchPost = FindWatchPost();
+			if (watchPost != null)
+			{
+				return(watchPost);
+			}
 			if (IsNight())
 			{
 				// Food left cooking into the night is taken off once it's done, by the next viking up and about
