@@ -55,6 +55,25 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the Chef and Baker each make their own foods, each with a chest it's delivered from, and no one
+		/// else makes any
+		/// </summary>
+		[Fact]
+		public void ChefAndBakerMakeOwnFoods()
+		{
+			Assert.Equal(new[] { "CookedLoxMeat", "OnionSoup" }, CityFood.Makes(CityProfessions.Profession.Chef));
+			Assert.Equal(new[] { "Bread", "LoxPie" }, CityFood.Makes(CityProfessions.Profession.Baker));
+			Assert.Empty(CityFood.Makes(CityProfessions.Profession.Farmer));
+			foreach (CityProfessions.Profession profession in new[] { CityProfessions.Profession.Chef, CityProfessions.Profession.Baker })
+			{
+				foreach (string food in CityFood.Makes(profession))
+				{
+					Assert.True(CityDeliveries.Sources.ContainsKey(food), food + " has no chest");
+				}
+			}
+		}
+
+		/// <summary>
 		/// Checks that a city wants as much lox meat as fills the Cookhouse's chest of it, and that only the Hunters hunt
 		/// for food while the Farmers and Farm Guards slaughter
 		/// </summary>

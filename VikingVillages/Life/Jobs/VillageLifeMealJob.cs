@@ -81,6 +81,7 @@ namespace VikingVillages
 			}
 			List<Container> chests = UsableChests();
 			CookingStation oven = VillageOven();
+			bool city = village.IsCity();
 			ArrowPlan best = null;
 			float bestFood = 0f;
 			string lacking = null;
@@ -96,10 +97,21 @@ namespace VikingVillages
 				ItemDrop.ItemData.SharedData food = ((baked != null) ? baked.m_itemData.m_shared : recipe.m_item.m_itemData.m_shared);
 				float feeds = food.m_food + food.m_foodStamina;
 				string prefab = recipe.m_item.gameObject.name;
-				int stored = Stored(prefab, chests) + ((baked != null) ? Stored(baked.gameObject.name, chests) : 0);
-				if (feeds <= bestFood || stored >= MealKeepFor(village, food) || TakesFromFields(recipe, chests))
+				// A city's Chef and Baker make only their own foods, until the chest each is delivered from is full
+				if (city)
 				{
-					continue;
+					if (feeds <= bestFood || !CityMakes((baked != null) ? baked.gameObject.name : prefab, chests) || TakesFromFields(recipe, chests))
+					{
+						continue;
+					}
+				}
+				else
+				{
+					int stored = Stored(prefab, chests) + ((baked != null) ? Stored(baked.gameObject.name, chests) : 0);
+					if (feeds <= bestFood || stored >= MealKeepFor(village, food) || TakesFromFields(recipe, chests))
+					{
+						continue;
+					}
 				}
 				ArrowPlan plan = PlanCraft(prefab, out string missing);
 				if (plan != null && plan.Station != null && stations.Contains(plan.Station) && plan.Wood <= 0)

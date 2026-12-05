@@ -130,18 +130,38 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds raw food the viking carries that a cooking station cooks - not what the village's chests are short of
-		/// for meals at the cauldron (see MealShort), which goes into a chest instead
+		/// for meals at the cauldron (see MealShort), which goes into a chest instead, and in a city only what cooks into
+		/// one of its profession's foods while there's room for it (see CityCooks)
 		/// </summary>
 		/// <param name="station">The station</param>
 		/// <returns>The food, or null when it carries none</returns>
 		private ItemDrop.ItemData CarriedRaw(CookingStation station)
 		{
-			return(humanoid.GetInventory().GetAllItems().Find((ItemDrop.ItemData item) => IsCarriedFor(item, CarryLoot) && VillageCooking.Cooks(station, item) && !MealShort(item.m_dropPrefab.name)));
+			List<Container> chests = (village.IsCity() ? UsableChests() : null);
+			return(humanoid.GetInventory().GetAllItems().Find((ItemDrop.ItemData item) => IsCarriedFor(item, CarryLoot) && VillageCooking.Cooks(station, item) && !MealShort(item.m_dropPrefab.name) && CityCooks(station, item, chests)));
+		}
+
+		/// <summary>
+		/// Checks whether the viking cooks a raw food at a station - any outside a city, and in a city only one that cooks
+		/// into a food its profession makes, while that food's chest has room (see CityMakes)
+		/// </summary>
+		/// <param name="station">The station</param>
+		/// <param name="raw">The raw food</param>
+		/// <param name="chests">The village's chests the viking may use, or null outside a city</param>
+		/// <returns>True when it cooks it</returns>
+		private bool CityCooks(CookingStation station, ItemDrop.ItemData raw, List<Container> chests)
+		{
+			if (chests == null || raw.m_dropPrefab == null)
+			{
+				return(true);
+			}
+			CookingStation.ItemConversion conversion = station.GetItemConversion(raw.m_dropPrefab.name);
+			return(conversion != null && conversion.m_to != null && CityMakes(conversion.m_to.gameObject.name, chests));
 		}
 
 		/// <summary>
 		/// Finds raw food in a chest that a cooking station cooks, of which the village's chests hold more than they hold
-		/// back for meals at the cauldron (see MealHeld)
+		/// back for meals at the cauldron (see MealHeld) - in a city, only what the viking cooks there (see CityCooks)
 		/// </summary>
 		/// <param name="chest">The chest</param>
 		/// <param name="station">The station</param>
@@ -149,7 +169,8 @@ namespace VikingVillages
 		/// <returns>The food, or null when there's none</returns>
 		private ItemDrop.ItemData RawIn(Container chest, CookingStation station, List<Container> chests)
 		{
-			return(chest.GetInventory().GetAllItems().Find((ItemDrop.ItemData item) => VillageCooking.Cooks(station, item) && SpareRaw(item.m_dropPrefab.name, chests) > 0));
+			List<Container> city = (village.IsCity() ? chests : null);
+			return(chest.GetInventory().GetAllItems().Find((ItemDrop.ItemData item) => VillageCooking.Cooks(station, item) && SpareRaw(item.m_dropPrefab.name, chests) > 0 && CityCooks(station, item, city)));
 		}
 
 		/// <summary>

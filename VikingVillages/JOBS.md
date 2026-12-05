@@ -495,9 +495,13 @@ They take done food off first, putting raw food on 0.8 seconds a piece, then wai
 
 From dusk, they finish what's on the stations without fetching more - see [How a Job Is Picked](#how-a-job-is-picked).
 
+In a [city](CITIES.md#chef), only the Chef and Baker cook, and only their own foods while the chest each is delivered from has room: the Chef cooks lox meat until the Cookhouse's cooked lox meat chest is full, and the Baker bakes the bread and lox meat pies in the oven until the Bakery's chests of them are full. They still take done food off the stations. With their chests full, their work time is free time, minding their shop.
+
 ### Cook a Meal
 
 Every 15 seconds, by day, they look at the village's cauldron - usable the way it is for you, under a roof - and from the Plains on its food preparation table, one Viking at each at a time, for the meal one of them can make from what the chests hold that adds the most health and stamina, among those the chests hold fewer than 10 of - or of a stamina food, one giving more stamina than health, fewer than one for each Viking of the village, so there's never too much of it. With an oven, the dough and uncooked pies it bakes into a meal count too, by the meal - bread dough by the bread, an unbaked lox pie by the lox meat pie - with what's already made counted alongside it. They fetch what it takes, work at the station for 3 seconds - from outside the fire's flames at the cauldron - and put the meal away, and the dough and pies go in the oven to bake like any raw food. What the meals need of the raw food in the chests - one meal's worth for each, like the raw lox meat a lox pie takes - is kept back from the cooking stations.
+
+In a [city](CITIES.md#chef), the Chef makes only onion soup, and the Baker only bread dough and unbaked lox meat pies, each until the chest the food is delivered from is full rather than up to 10.
 
 ### Pick Up Kill Loot
 

@@ -233,6 +233,25 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Lists the foods a profession makes (see CITIES.md's Chef and Baker) - the Chef cooking lox meat and making
+		/// onion soup, the Baker baking bread and lox meat pies
+		/// </summary>
+		/// <param name="profession">The profession</param>
+		/// <returns>The foods' prefab names, none for a profession that makes none</returns>
+		internal static string[] Makes(CityProfessions.Profession profession)
+		{
+			switch (profession)
+			{
+				case CityProfessions.Profession.Chef:
+					return(new[] { "CookedLoxMeat", "OnionSoup" });
+				case CityProfessions.Profession.Baker:
+					return(new[] { "Bread", "LoxPie" });
+				default:
+					return(new string[0]);
+			}
+		}
+
+		/// <summary>
 		/// The meat a city's Farmers and Farm Guards slaughter its lox for, and the chest it's kept in (see CityChests)
 		/// </summary>
 		internal const string LoxMeat = "LoxMeat";

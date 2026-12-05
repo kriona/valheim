@@ -281,6 +281,40 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the viking makes a food - any outside a city, and in a city only its profession's foods (see
+		/// CityFood.Makes), while the chest they're delivered from has room for more (see CityDeliveries.Sources)
+		/// </summary>
+		/// <param name="food">The food's prefab name</param>
+		/// <param name="chests">The village's chests the viking may use</param>
+		/// <returns>True when it makes it</returns>
+		private bool CityMakes(string food, List<Container> chests)
+		{
+			if (village == null || !village.IsCity())
+			{
+				return(true);
+			}
+			if (System.Array.IndexOf(CityFood.Makes(CityProfessions.Of(nview.GetZDO())), food) < 0)
+			{
+				return(false);
+			}
+			if (!CityDeliveries.Sources.TryGetValue(food, out string role))
+			{
+				return(true);
+			}
+			Container store = chests.Find((Container chest) => CityChests.RoleNameOf(chest) == role);
+			GameObject prefab = ((store != null && ObjectDB.instance != null) ? ObjectDB.instance.GetItemPrefab(food) : null);
+			ItemDrop drop = ((prefab != null) ? prefab.GetComponent<ItemDrop>() : null);
+			if (drop == null)
+			{
+				return(true);
+			}
+			// A prefab's own item data has no drop prefab set, which the chest's rules go by
+			ItemDrop.ItemData sample = drop.m_itemData.Clone();
+			sample.m_dropPrefab = prefab;
+			return(CityChests.RoomIn(CityChests.KeepsOf(store), store, sample) > 0);
+		}
+
+		/// <summary>
 		/// Checks whether a city viking's profession keeps its jobs inside the walls, or to the city and its farms (see
 		/// CityRange)
 		/// </summary>
