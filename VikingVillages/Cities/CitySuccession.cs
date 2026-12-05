@@ -22,6 +22,11 @@ namespace VikingVillages
 		/// has lost, a line each
 		/// </summary>
 		public static readonly int EngagedKey = "kriona.VikingVillages.cityEngaged".GetStableHashCode();
+
+		/// <summary>
+		/// On an engaged city viking, the day it was engaged
+		/// </summary>
+		public static readonly int EngagedDayKey = "kriona.VikingVillages.cityEngagedDay".GetStableHashCode();
 		public static readonly int PastSpousesKey = "kriona.VikingVillages.cityPastSpouses".GetStableHashCode();
 
 		/// <summary>
@@ -287,6 +292,9 @@ namespace VikingVillages
 			spouse.Set(CityMarriage.SpouseKey, taker.m_uid);
 			taker.Set(EngagedKey, true);
 			spouse.Set(EngagedKey, true);
+			long today = ((EnvMan.instance != null) ? EnvMan.instance.GetDay() : 0L);
+			taker.Set(EngagedDayKey, today);
+			spouse.Set(EngagedDayKey, today);
 			Plugin.Log.LogInfo("City: " + TestLog.Name(taker) + " is engaged to " + TestLog.Name(spouse));
 		}
 

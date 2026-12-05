@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using UnityEngine;
 
 namespace VikingVillages
 {
@@ -49,9 +50,21 @@ namespace VikingVillages
 		public static readonly KeyValuePair<int, int> CoupleSecondKey = ZDO.GetHashZDOID("kriona.VikingVillages.cityWeddingSecond");
 
 		/// <summary>
-		/// How many days a new city waits before its first Harvest Festival can be prepared
+		/// How many days a new city waits before its first Harvest Festival can be prepared, and how many days two of its
+		/// vikings are engaged before their wedding can be
 		/// </summary>
 		internal const int NewCityDays = 14;
+		internal const int EngagedDays = 3;
+
+		/// <summary>
+		/// How often the city looks for a couple to wed while no celebration is on, in seconds
+		/// </summary>
+		private const float WeddingLook = 30f;
+
+		/// <summary>
+		/// When each city next looks for a couple to wed, by its generator
+		/// </summary>
+		private static readonly Dictionary<ZDOID, float> nextWeddingLook = new Dictionary<ZDOID, float>();
 
 		/// <summary>
 		/// How many of a city's vikings dying calls its celebration off
@@ -218,6 +231,154 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a city can prepare for a wedding - no celebration is on or waiting, none ended or was called off
+		/// today, the couple have been engaged EngagedDays, and it has the coins for the wedding's show
+		/// </summary>
+		/// <param name="stage">The stage noted on the city</param>
+		/// <param name="day">The day noted with it - the day the last celebration ended, for none</param>
+		/// <param name="today">The day</param>
+		/// <param name="engagedDay">The day the couple were engaged</param>
+		/// <param name="coins">The coins in its chests</param>
+		/// <returns>True when it can</returns>
+		internal static bool CanPrepareWedding(Stage stage, long day, long today, long engagedDay, int coins)
+		{
+			return(stage == Stage.None && day < today && today - engagedDay >= EngagedDays && coins >= MostCost(WeddingShow));
+		}
+
+		/// <summary>
+		/// Finds a couple of a city to wed - the two engaged the longest, or with anyMarried and none engaged, any married
+		/// couple, for the console's wedding
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="anyMarried">Whether a married couple will do</param>
+		/// <param name="first">One of the couple</param>
+		/// <param name="second">The other</param>
+		/// <returns>False when it has none</returns>
+		internal static bool FindCouple(Village village, bool anyMarried, out ZDO first, out ZDO second)
+		{
+			first = null;
+			second = null;
+			List<ZDO> zdos = new List<ZDO>();
+			VillageRespawn.ZdosNear(village.Middle, village.Radius + VillagePortals.FarmMatch, zdos);
+			List<ZDO> folk = zdos.FindAll((ZDO zdo) => CityFolk.IsTownsfolk(zdo) && zdo.GetZDOID(CityMarriage.SpouseKey) != ZDOID.None);
+			long earliest = long.MaxValue;
+			foreach (ZDO zdo in folk)
+			{
+				ZDO spouse = CityMarriage.SpouseOf(zdo, folk);
+				if (spouse == null || spouse.GetZDOID(CityMarriage.SpouseKey) != zdo.m_uid || !zdo.GetBool(CitySuccession.EngagedKey))
+				{
+					continue;
+				}
+				long engaged = zdo.GetLong(CitySuccession.EngagedDayKey, 0L);
+				if (engaged < earliest)
+				{
+					earliest = engaged;
+					first = zdo;
+					second = spouse;
+				}
+			}
+			if (first == null && anyMarried)
+			{
+				foreach (ZDO zdo in folk)
+				{
+					ZDO spouse = CityMarriage.SpouseOf(zdo, folk);
+					if (spouse != null && spouse.GetZDOID(CityMarriage.SpouseKey) == zdo.m_uid)
+					{
+						first = zdo;
+						second = spouse;
+						break;
+					}
+				}
+			}
+			return(first != null);
+		}
+
+		/// <summary>
+		/// Starts a city preparing for a couple's wedding today, wanting WeddingShow fireworks
+		/// </summary>
+		/// <param name="village">The city, run by this client</param>
+		/// <param name="first">One of the couple</param>
+		/// <param name="second">The other</param>
+		internal static void PrepareWedding(Village village, ZDO first, ZDO second)
+		{
+			village.Zdo.Set(CoupleFirstKey, first.m_uid);
+			village.Zdo.Set(CoupleSecondKey, second.m_uid);
+			village.Zdo.Set(FireworksKey, WeddingShow);
+			Plugin.Log.LogInfo("City: " + VillageNames.Get(village) + " prepares for the wedding of " + TestLog.Name(first) + " and " + TestLog.Name(second));
+			Set(village, new Step(Stage.PrepareWedding, EnvMan.instance.GetDay()));
+		}
+
+		/// <summary>
+		/// Starts a wedding for the city's couple engaged the longest when it can (see CanPrepareWedding), looking every
+		/// WeddingLook seconds
+		/// </summary>
+		/// <param name="village">The city, run by this client</param>
+		/// <param name="noted">The stage noted on it</param>
+		/// <param name="today">The day</param>
+		private static void LookForWedding(Village village, Step noted, long today)
+		{
+			if (noted.Day >= today || (nextWeddingLook.TryGetValue(village.Zdo.m_uid, out float at) && Time.time < at))
+			{
+				return;
+			}
+			nextWeddingLook[village.Zdo.m_uid] = Time.time + WeddingLook;
+			if (!FindCouple(village, false, out ZDO first, out ZDO second))
+			{
+				return;
+			}
+			long engaged = System.Math.Max(first.GetLong(CitySuccession.EngagedDayKey, 0L), second.GetLong(CitySuccession.EngagedDayKey, 0L));
+			if (CanPrepareWedding(noted.Stage, noted.Day, today, engaged, CoinsOf(village)))
+			{
+				PrepareWedding(village, first, second);
+			}
+		}
+
+		/// <summary>
+		/// Finds the couple of a city's wedding
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="first">One of the couple, or null when it isn't known here</param>
+		/// <param name="second">The other, or null when it isn't known here</param>
+		internal static void CoupleOf(Village village, out ZDO first, out ZDO second)
+		{
+			first = ((ZDOMan.instance != null) ? ZDOMan.instance.GetZDO(village.Zdo.GetZDOID(CoupleFirstKey)) : null);
+			second = ((ZDOMan.instance != null) ? ZDOMan.instance.GetZDO(village.Zdo.GetZDOID(CoupleSecondKey)) : null);
+		}
+
+		/// <summary>
+		/// Checks whether a wedding's couple are still to wed each other - neither has died, leaving the other without a
+		/// spouse
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <returns>False once one of them has, as far as this client knows</returns>
+		private static bool CoupleHolds(Village village)
+		{
+			CoupleOf(village, out ZDO first, out ZDO second);
+			if (first != null && first.GetZDOID(CityMarriage.SpouseKey) != village.Zdo.GetZDOID(CoupleSecondKey))
+			{
+				return(false);
+			}
+			return(second == null || second.GetZDOID(CityMarriage.SpouseKey) == village.Zdo.GetZDOID(CoupleFirstKey));
+		}
+
+		/// <summary>
+		/// Marries a wedding's couple - engaged no longer
+		/// </summary>
+		/// <param name="village">The city</param>
+		internal static void Marry(Village village)
+		{
+			CoupleOf(village, out ZDO first, out ZDO second);
+			foreach (ZDO zdo in new[] { first, second })
+			{
+				if (zdo != null && zdo.GetBool(CitySuccession.EngagedKey))
+				{
+					zdo.Set(CitySuccession.EngagedKey, false);
+					Plugin.Log.LogInfo("City: " + TestLog.Name(zdo) + " is married");
+				}
+			}
+		}
+
+		/// <summary>
 		/// Reads the stage noted on a city and the day it starts
 		/// </summary>
 		/// <param name="village">The city</param>
@@ -375,8 +536,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Notes the first day a city's events are checked, and moves its celebration on (see Next) - call it from the
-		/// city's event checks
+		/// Notes the first day a city's events are checked, and moves its celebration on (see Next) - starting a wedding
+		/// while none is on (see LookForWedding), calling one off once one of its couple has died, and marrying the couple
+		/// as its day ends - call it from the city's event checks
 		/// </summary>
 		/// <param name="village">The city, run by this client</param>
 		/// <param name="today">Today, by the world's clock</param>
@@ -390,6 +552,14 @@ namespace VikingVillages
 			Step noted = Noted(village);
 			if (noted.Stage == Stage.None)
 			{
+				LookForWedding(village, noted, today);
+				return;
+			}
+			bool wedding = (noted.Stage == Stage.PrepareWedding || noted.Stage == Stage.Wedding);
+			if (wedding && !CoupleHolds(village))
+			{
+				Plugin.Log.LogInfo("City: " + VillageNames.Get(village) + " calls off " + Describe(noted.Stage) + ", as one of the couple died");
+				Set(village, new Step(Stage.None, today));
 				return;
 			}
 			int deaths = village.Zdo.GetInt(DeathsKey, 0);
@@ -399,6 +569,11 @@ namespace VikingVillages
 				if (deaths >= CallOffDeaths)
 				{
 					Plugin.Log.LogInfo("City: " + VillageNames.Get(village) + " calls off " + Describe(noted.Stage) + ", as " + deaths + " of its Vikings died");
+				}
+				// A wedding's day over, its couple are married
+				if (noted.Stage == Stage.Wedding && next.Stage == Stage.CleanUp)
+				{
+					Marry(village);
 				}
 				Set(village, next);
 			}

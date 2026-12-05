@@ -769,19 +769,21 @@ See [Harvest Festival](EVENTS.md#harvest-festival) in EVENTS.md.
 
 ### Prepare for Wedding
 
-- When two Vikings have been engaged for at least 3 days, the city has the coins for fireworks, and no harvest event, wedding event or Clean Up Celebration is on
-- 2 or more Vikings dying calls it off, until tomorrow
-- The wedding party is the Jarl and the 2 Vikings marrying
-- In their free time and the tavern gathering, spread out, the Vikings living in the taverns and barracks, other than the wedding party, fetch a Celebratory Cap from the Weaver and a Tankard from a tavern
-- The Merchant and a PC Adventurer (the Merchant's spouse first, when they're an Adventurer) go to buy fireworks from Hildir, as for the Harvest Festival
-- Only quests that will be home before nightfall can start, besides buying fireworks
+See [Wedding](EVENTS.md#wedding) in EVENTS.md.
+
+- ✅When two Vikings have been engaged for at least 3 days, the city has the coins for fireworks, and no harvest event, wedding event or Clean Up Celebration is on
+- ✅2 or more Vikings dying calls it off, until tomorrow
+- ✅The wedding party is the Jarl and the 2 Vikings marrying
+- ✅In their free time and the tavern gathering, spread out, the Vikings living in the taverns and barracks, other than the wedding party, fetch a Celebratory Cap from the Weaver and a Tankard from a tavern
+- ✅The Merchant and a PC Adventurer (the Merchant's spouse first, when they're an Adventurer) go to buy fireworks from Hildir, as for the Harvest Festival
+- ✅Only quests that will be home before nightfall can start, besides buying fireworks
 
 ### Wedding
 
-- Only comes from Prepare for Wedding, once every Viking is home from every quest
-- 2 or more Vikings dying calls it off, until tomorrow
+- ✅Only comes from Prepare for Wedding, once every Viking is home from every quest
+- ✅2 or more Vikings dying calls it off, until tomorrow
 - ✅No Dvergr envoy and no raid that day
-- Vikings in houses, other than the wedding party, take a Celebratory Cap and a Tankard from their house's chest as they wake
+- ✅Vikings in houses, other than the wedding party, take a Celebratory Cap and a Tankard from their house's chest as they wake
 - In the morning, the Jarl goes to the couple's house and gives them each a Midsummer Crown - from the Jarl's chest, or with too few there, they get one anyway. The couple wear their crowns all day
 - Everyone but the wedding party wears a Tankard sheathed on their belt, and everyone works a normal day
 - At 17:00 they gather in the plaza, and the ceremony starts at 17:30. All 4 Vikings on patrol and 1 from each gate leave their posts to join

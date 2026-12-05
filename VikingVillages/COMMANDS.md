@@ -40,6 +40,7 @@ Each needs `devcommands` and works standing in a village. Only the player whose 
   - With a biome, like `kri_vv_event merchant Ashlands`, the merchant and guard come from it - what the merchant trades still goes by the village's biome
 - `kri_vv_event envoy` - starts the Dvergr Envoy there at once, the same way, whatever the village's biome - from the Ashlands' Dvergr in an Ashlands village, and from the Mistlands' anywhere else
 - `kri_vv_event harvest` - starts a city preparing for a Harvest Festival at once, whatever its chance, cooldown, the 14 days a new city waits, its food and its coins, unless a celebration is already on or waiting - its cooldown counts from today as usual
+- `kri_vv_event wedding` - starts a city preparing for a wedding at once, whatever the 3 days of engagement and its coins, unless a celebration is already on or waiting - for the couple engaged the longest, or with none engaged, a married couple, to see the ceremony
 - `kri_vv_event none` - sets the village to have no events today, clearing those rolled or started from the console
 
 ## Quests

@@ -21,13 +21,41 @@ namespace VikingVillages
 		private const string PetWord = "pet";
 
 		/// <summary>
+		/// The word that starts a city preparing for a wedding
+		/// </summary>
+		private const string WeddingWord = "wedding";
+
+		/// <summary>
 		/// Adds the command to the console
 		/// </summary>
 		public static void Register()
 		{
 			List<string> options = VillageEvents.All.ConvertAll((VillageEvent happening) => happening.Id);
+			options.Add(WeddingWord);
 			options.Add(NoneWord);
 			new Terminal.ConsoleCommand(Command, "[" + string.Join("|", options) + "] [biome] [pet] - says what events the village you're in has today, or starts an event there at once beside them, or sets it to have none today - a traveler or merchant's party from the biome given, or one picked at random, a traveler always bringing their biome's animal with pet", Run, isCheat: true, optionsFetcher: () => options);
+		}
+
+		/// <summary>
+		/// Starts a city preparing for a wedding at once, whatever the wait and coins it would want - for the couple
+		/// engaged the longest, or with none engaged, a married couple, to see the ceremony
+		/// </summary>
+		/// <param name="args">The command line</param>
+		/// <param name="village">The village the player is in</param>
+		private static void StartWedding(Terminal.ConsoleEventArgs args, Village village)
+		{
+			if (!village.IsCity() || CityCelebration.Noted(village).Stage != CityCelebration.Stage.None)
+			{
+				args.Context.AddString("Only a city with no celebration on or waiting can prepare for a wedding");
+				return;
+			}
+			if (!CityCelebration.FindCouple(village, true, out ZDO first, out ZDO second))
+			{
+				args.Context.AddString(VillageNames.Get(village) + " has no couple to wed");
+				return;
+			}
+			CityCelebration.PrepareWedding(village, first, second);
+			args.Context.AddString("Prepare for Wedding of " + VikingNames.Get(first) + " and " + VikingNames.Get(second) + " started at " + VillageNames.Get(village));
 		}
 
 		/// <summary>
@@ -84,6 +112,11 @@ namespace VikingVillages
 			{
 				VillageEvents.Force(village, null);
 				args.Context.AddString(VillageNames.Get(village) + " has no events today");
+				return;
+			}
+			if (string.Equals(word, WeddingWord, System.StringComparison.OrdinalIgnoreCase))
+			{
+				StartWedding(args, village);
 				return;
 			}
 			VillageEvent happening = VillageEvents.ById(word);

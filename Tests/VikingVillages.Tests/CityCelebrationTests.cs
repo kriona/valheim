@@ -79,5 +79,19 @@ namespace VikingVillages.Tests
 			Assert.False(CityCelebration.CanPrepareHarvest(Stage.None, false, CityFood.Level.Enough, 1000));
 			Assert.False(CityCelebration.CanPrepareHarvest(Stage.CleanUp, true, CityFood.Level.Enough, 1000));
 		}
+
+		/// <summary>
+		/// Checks that a wedding is prepared once the couple have been engaged 3 days and the city has the coins for its
+		/// show, with nothing else on and nothing ended or called off today
+		/// </summary>
+		[Fact]
+		public void PreparesAWeddingWhenReady()
+		{
+			Assert.True(CityCelebration.CanPrepareWedding(Stage.None, 7, 10, 7, 300));
+			Assert.False(CityCelebration.CanPrepareWedding(Stage.None, 7, 10, 8, 300));
+			Assert.False(CityCelebration.CanPrepareWedding(Stage.None, 7, 10, 7, 299));
+			Assert.False(CityCelebration.CanPrepareWedding(Stage.None, 10, 10, 2, 300));
+			Assert.False(CityCelebration.CanPrepareWedding(Stage.PrepareHarvest, 7, 10, 2, 1000));
+		}
 	}
 }

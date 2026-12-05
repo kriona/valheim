@@ -230,3 +230,23 @@ Only a [city](CITIES.md#prepare-for-harvest-festival) has it. The city prepares 
 
 - It comes the day after the festival, and lasts the day
 - In their free time, spread out, the Vikings take back what they used - caps to the Weaver Shop, Tankards to the taverns, and those with houses both to their own house's chests
+
+### Wedding
+
+Only a [city](CITIES.md#prepare-for-wedding) has it. Two of its Vikings engaged - one who took up a dead Viking's place and the widow or widower (see [Deaths](CITIES.md#deaths)) - wed once they've been engaged 3 days. The city prepares for a day, holds the wedding once every Viking is home, and cleans up the day after. It isn't rolled: the city looks for a couple to wed every 30 seconds while no celebration is on.
+
+**Prepare for Wedding**
+
+- It starts for the couple engaged the longest, once they've been engaged 3 days and the city has the coins for the wedding's 5 fireworks, at most 60 coins each - while no celebration is on or waiting, and not on a day one ended or was called off
+- The wedding party is the Jarl and the couple
+- The Merchant and an Adventurer go to Hildir for the fireworks, as for the Harvest Festival, and quests only set out when they'll be home before nightfall
+- The Vikings of the taverns and barracks, but the wedding party, fetch a Celebratory Cap and a Tankard, as for the Harvest Festival
+- 2 or more of the city's Vikings dying calls it off until the next day, when it starts again - and one of the couple dying calls it off for good
+
+**Wedding**
+
+- It comes the day after the preparations began, once every Viking is home from every quest - by noon, or it waits for the next day, still preparing
+- The Vikings with houses, but the wedding party, take a Celebratory Cap and a Tankard from their house's chests as they get up
+- No Dvergr envoy comes that day, and no raid comes for a player in or near the city
+- 2 or more of the city's Vikings dying, or one of the couple dying, calls it off until the next day
+- The couple are married as the day ends, and the Clean Up Celebration comes the next day
