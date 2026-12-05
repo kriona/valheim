@@ -41,7 +41,7 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Rest by the fire](#rest-by-the-fire) | Day 2 | Sit by the fire when hurt until rested | Yes |
 | [Keep their foods up](#keep-their-foods-up) | Day 3, and dusk and night while awake | Eat while there's food to spare | Yes |
 | [Keep warm](#keep-warm) | Day 4 | Sit by a fire or go inside in freezing weather | Yes |
-| [Orders for the Smith](#orders-for-the-smith) | In a city, before putting away loot | The Smith crafts, upgrades or lines gear for the Viking who asks, and brings it back | Only a city's Smith, and the PC Viking who asks |
+| [Orders for the Smith](#orders-for-the-smith) | In a city, before putting away loot | The Smith crafts a missing weapon, or crafts, upgrades or lines gear, for the Viking who asks, and brings it back | Only a city's Smith, and the PC Viking who asks |
 | [Put away loot](#put-away-loot) | Day 5 | Put what they carry in the chests | Yes |
 | [Pick up loot](#pick-up-loot) | Day 6 | Gather items lying around the village | First |
 | [Trade with the merchant](#trade-with-the-merchant) | Day 7 | While a wandering merchant is there, sell them treasure, surplus and the dump pile, and buy what the village needs | First |
@@ -468,12 +468,12 @@ In freezing weather, unless their gear resists frost, they sit in the warmth of 
 
 ### Orders for the Smith
 
-In a [city](CITIES.md#smith), no Viking [crafts better gear](#craft-better-gear), [upgrades their gear](#upgrade-their-gear) or lines a weapon with silver for themselves - the Smith does it for them, one order at a time (see [The People](LOGIC.md#the-people) in LOGIC.md). Every 10 seconds, the Smith looks at their order:
+In a [city](CITIES.md#smith), no Viking [crafts a second weapon](#craft-a-second-weapon), [crafts better gear](#craft-better-gear), [upgrades their gear](#upgrade-their-gear) or lines a weapon with silver for themselves - the Smith does it for them, one order at a time (see [The People](LOGIC.md#the-people) in LOGIC.md). Every 10 seconds, the Smith looks at their order:
 
-1. **Taking an order:** in their work time, with no order, once the city's goal is gear - a new piece, an upgrade or a lining - and the city has everything it takes, the Smith takes the order for the PC Viking with the weakest gear who wants it: who would take up the new piece, has the piece at the quality below, or has the weapon to line
+1. **Taking an order:** in their work time, with no order, the Smith first takes one for a PC Viking missing one of their two weapons, when the city can make it: a crude bow for one with no bow, or for one with no melee weapon a flint axe while the chests hold flint, a stone axe while they hold stone, or else a club. Otherwise, once the city's goal is gear - a new piece, an upgrade or a lining - and the city has everything it takes, they take the order for the PC Viking with the weakest gear who wants it: who would take up the new piece, has the piece at the quality below, or has the weapon to line
 2. **Asking:** that Viking walks to the Smith - running when over 10 meters off - and asks, handing over the piece for an upgrade or lining. A Viking on watch asks once their watch is over. With no one asking within half a day, the order is dropped
 3. **Working:** in their work time, by day, the Smith crafts the new piece at its station, or upgrades or lines the piece they were handed, the way a Viking does their own (see [Craft Better Gear](#craft-better-gear) and [Upgrade Their Gear](#upgrade-their-gear)). With it not done within a day, they bring the piece back as it is
-4. **Bringing it back:** at any hour, the Smith walks the piece to the Viking, who takes it up. When the Viking has died or left the city, or the Smith can't get to them within 2 minutes, the piece is put away in a chest that keeps it, like any loot
+4. **Bringing it back:** at any hour, the Smith walks the piece to the Viking, who takes it up - or keeps a missing weapon beside their other. When the Viking has died or left the city, or the Smith can't get to them within 2 minutes, the piece is put away in a chest that keeps it, like any loot
 
 ### Put Away Loot
 

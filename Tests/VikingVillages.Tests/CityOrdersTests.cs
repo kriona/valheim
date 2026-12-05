@@ -46,6 +46,22 @@ namespace VikingVillages.Tests
 			Assert.True(CityOrders.HandsOver(CityOrders.Kind.Upgrade));
 			Assert.True(CityOrders.HandsOver(CityOrders.Kind.Line));
 			Assert.False(CityOrders.HandsOver(CityOrders.Kind.Craft));
+			Assert.False(CityOrders.HandsOver(CityOrders.Kind.Sidearm));
+		}
+
+		/// <summary>
+		/// Checks that a missing weapon is crafted new and kept as the Viking's own, while the goal's new piece is
+		/// crafted and taken up
+		/// </summary>
+		[Fact]
+		public void CraftsMissingWeapons()
+		{
+			Assert.True(CityOrders.Crafts(CityOrders.Kind.Sidearm));
+			Assert.True(CityOrders.Crafts(CityOrders.Kind.Craft));
+			Assert.False(CityOrders.Crafts(CityOrders.Kind.Upgrade));
+			Assert.False(CityOrders.Crafts(CityOrders.Kind.Line));
+			Assert.True(CityOrders.KeptAsOwn(CityOrders.Kind.Sidearm));
+			Assert.False(CityOrders.KeptAsOwn(CityOrders.Kind.Craft));
 		}
 	}
 }

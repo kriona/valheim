@@ -755,14 +755,14 @@ namespace VikingVillages
 			{
 				return(torch);
 			}
-			Job sidearm = (peaceful ? null : FindSidearmWork());
+			// In a city, the Smith crafts, upgrades and lines gear for the Vikings who ask (see FindSmithOrderWork)
+			bool bySmith = village.IsCity();
+			Job sidearm = ((peaceful || bySmith) ? null : FindSidearmWork());
 			if (sidearm != null)
 			{
 				return(sidearm);
 			}
-			// Better gear is crafted before what it would replace is upgraded - in a city, only by the Smith, for the
-			// Vikings who ask (see FindSmithOrderWork)
-			bool bySmith = village.IsCity();
+			// Better gear is crafted before what it would replace is upgraded
 			Job better = ((peaceful || bySmith) ? null : FindGearCraftWork());
 			if (better != null)
 			{

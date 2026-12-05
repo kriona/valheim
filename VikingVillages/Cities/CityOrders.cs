@@ -1,8 +1,9 @@
 namespace VikingVillages
 {
 	/// <summary>
-	/// A city's orders for the Smith (see CITIES.md's Smith) - its goal picks who asks the Smith next and for what: a
-	/// new piece of gear, an upgrade of one they wear, or lining a weapon of theirs with silver. Once the city has
+	/// A city's orders for the Smith (see CITIES.md's Smith) - a weapon for a Viking missing one of the two every viking
+	/// carries comes first, and then its goal picks who asks the Smith next and for what: a new piece of gear, an
+	/// upgrade of one they wear, or lining a weapon of theirs with silver. Once the city has
 	/// everything the piece takes, the Viking it's for walks to the Smith and asks, handing over the piece for an
 	/// upgrade or lining, the Smith crafts or upgrades it, then walks it back to them. A piece whose Viking has died or
 	/// gone is put away in a chest, like any loot. A city has one order at a time, kept on its Smith's ZDO
@@ -10,14 +11,16 @@ namespace VikingVillages
 	internal static class CityOrders
 	{
 		/// <summary>
-		/// What an order is for
+		/// What an order is for - the goal's new piece, upgrade or lining, or the weapon a Viking is missing of the two
+		/// every viking carries
 		/// </summary>
 		internal enum Kind
 		{
 			None = 0,
 			Craft,
 			Upgrade,
-			Line
+			Line,
+			Sidearm
 		}
 
 		/// <summary>
@@ -92,6 +95,27 @@ namespace VikingVillages
 				default:
 					return(false);
 			}
+		}
+
+		/// <summary>
+		/// Checks whether an order's piece is handed back as the Viking's own, kept beside their other weapon, rather
+		/// than taken up as better gear
+		/// </summary>
+		/// <param name="kind">What the order is for</param>
+		/// <returns>True for a missing weapon</returns>
+		internal static bool KeptAsOwn(Kind kind)
+		{
+			return(kind == Kind.Sidearm);
+		}
+
+		/// <summary>
+		/// Checks whether an order crafts a new piece, rather than working on one the Viking hands over
+		/// </summary>
+		/// <param name="kind">What the order is for</param>
+		/// <returns>True for a new piece or a missing weapon</returns>
+		internal static bool Crafts(Kind kind)
+		{
+			return(kind == Kind.Craft || kind == Kind.Sidearm);
 		}
 
 		/// <summary>

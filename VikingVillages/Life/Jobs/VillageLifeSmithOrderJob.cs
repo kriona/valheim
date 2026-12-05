@@ -33,8 +33,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds work on a city's order for its Smith (see CityOrders) - bringing a finished piece back to the Viking it's
 		/// for, or putting it away in a chest when they've died or gone; in its work time, crafting, upgrading or lining
-		/// the piece once they've asked; and with no order, taking one from the city's goal once the city has everything
-		/// its piece takes, for the PC Viking with the weakest gear who wants it
+		/// the piece once they've asked; and with no order, taking one (see TakeOrder) - a weapon for a PC Viking missing
+		/// one, or else the city's goal once the city has everything its piece takes
 		/// </summary>
 		/// <returns>The job, or null when there's nothing to do on an order now</returns>
 		private Job FindSmithOrderWork()
@@ -98,20 +98,27 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Takes an order from the city's goal, when it's gear for a Viking and the city has everything it takes - for
-		/// the PC Viking with the weakest gear who wants it (see OrderAskerFor)
+		/// Takes an order - first a weapon for a PC Viking missing one (see SidearmAskerFor), then the city's goal, when
+		/// it's gear for a Viking and the city has everything it takes, for the PC Viking with the weakest gear who wants
+		/// it (see OrderAskerFor)
 		/// </summary>
 		/// <returns>Always null, as the Smith waits for the Viking to come and ask</returns>
 		private Job TakeOrder()
 		{
-			CityOrders.Kind kind = CityOrders.OfGoal(village.Zdo.GetString(GoalKey, ""), village.Zdo.GetInt(GoalQualityKey, 1), out string prefab);
-			int quality = village.Zdo.GetInt(GoalQualityKey, 1);
-			PlanStep step = CurrentGoalStep(village);
-			if (kind == CityOrders.Kind.None || step == null || step.Kind != StepKind.Ready)
+			CityOrders.Kind kind = CityOrders.Kind.Sidearm;
+			int quality = 1;
+			Character asker = SidearmAskerFor(out string prefab);
+			if (asker == null)
 			{
-				return(null);
+				kind = CityOrders.OfGoal(village.Zdo.GetString(GoalKey, ""), village.Zdo.GetInt(GoalQualityKey, 1), out prefab);
+				quality = village.Zdo.GetInt(GoalQualityKey, 1);
+				PlanStep step = CurrentGoalStep(village);
+				if (kind == CityOrders.Kind.None || step == null || step.Kind != StepKind.Ready)
+				{
+					return(null);
+				}
+				asker = OrderAskerFor(kind, prefab, quality);
 			}
-			Character asker = OrderAskerFor(kind, prefab, quality);
 			if (asker == null)
 			{
 				return(null);
@@ -124,6 +131,57 @@ namespace VikingVillages
 			SetOrderState(CityOrders.State.Asking);
 			Plugin.Log.LogInfo("City: " + LogName() + " takes the order for " + kind + " " + prefab + " at quality " + quality + " for " + asker.GetHoverName());
 			TestLog.Count("Smith orders taken", kind.ToString());
+			return(null);
+		}
+
+		/// <summary>
+		/// Finds a PC Viking of the city, run by this client, missing one of the two weapons every viking carries, and
+		/// the weapon the Smith crafts them the way they would for themselves (see FindSidearmWork) - a crude bow for one
+		/// with no bow, or for one with no melee weapon a flint axe while the chests hold flint, a stone axe while they
+		/// hold stone, or else a club - when the city's stations and chests can make it
+		/// </summary>
+		/// <param name="prefab">Set to the weapon's prefab name, or null</param>
+		/// <returns>The Viking, or null when none is missing a weapon the city can make</returns>
+		private Character SidearmAskerFor(out string prefab)
+		{
+			prefab = null;
+			List<Container> chests = UsableChests();
+			int wood = VillageWood();
+			foreach (Character character in village.Vikings())
+			{
+				Humanoid other = character as Humanoid;
+				VillageLife life = ((other != null) ? other.GetComponent<VillageLife>() : null);
+				if (life == null || life.viking == null || other.IsDead() || !other.m_nview.IsOwner() || VikingCore.IsNPCViking(other) || CityProfessions.Of(other.m_nview.GetZDO()) == CityProfessions.Profession.None)
+				{
+					continue;
+				}
+				List<string> picks = new List<string>();
+				if (life.BowAmmo() == null)
+				{
+					picks.Add(CrudeBowPrefab);
+				}
+				else if (life.viking.MeleeDamage() <= 0f)
+				{
+					if (CraftStock(FlintPrefab, chests) > 0)
+					{
+						picks.Add(FlintAxePrefab);
+					}
+					if (CraftStock(StonePrefab, chests) > 0)
+					{
+						picks.Add(StoneAxePrefab);
+					}
+					picks.Add(ClubPrefab);
+				}
+				foreach (string pick in picks)
+				{
+					ArrowPlan plan = PlanCraft(pick, out string _);
+					if (plan != null && plan.Station != null && plan.Wood <= wood)
+					{
+						prefab = pick;
+						return(character);
+					}
+				}
+			}
 			return(null);
 		}
 
@@ -239,7 +297,7 @@ namespace VikingVillages
 				return(null);
 			}
 			ArrowPlan plan;
-			if (kind == CityOrders.Kind.Craft)
+			if (CityOrders.Crafts(kind))
 			{
 				plan = PlanCraft(prefab, out string _);
 			}
@@ -255,7 +313,7 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			if (kind != CityOrders.Kind.Craft)
+			if (!CityOrders.Crafts(kind))
 			{
 				return(new GearUpgradeJob(this, plan));
 			}
@@ -448,7 +506,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The Smith bringing a finished piece back to the Viking it's for, who takes it up - or putting it away in a
+		/// The Smith bringing a finished piece back to the Viking it's for, who takes it up, or keeps a missing weapon
+		/// beside their other - or putting it away in a
 		/// chest when it can't get to them, or can't hand it over because another client runs them
 		/// </summary>
 		private class OrderDeliverJob : Job
@@ -526,8 +585,17 @@ namespace VikingVillages
 					life.EndOrder("another client runs its Viking");
 					return(true);
 				}
+				// A missing weapon is theirs to keep beside the other, while better gear is weighed up before it's taken up
+				bool own = CityOrders.KeptAsOwn((CityOrders.Kind)life.nview.GetZDO().GetInt(CityOrders.KindKey));
 				life.humanoid.GetInventory().RemoveItem(piece);
-				piece.m_customData[VikingItems.CarryKey] = CarryLoot;
+				if (own)
+				{
+					piece.m_customData.Remove(VikingItems.CarryKey);
+				}
+				else
+				{
+					piece.m_customData[VikingItems.CarryKey] = CarryLoot;
+				}
 				if (!body.GetInventory().AddItem(piece))
 				{
 					life.humanoid.GetInventory().AddItem(piece);
@@ -535,7 +603,10 @@ namespace VikingVillages
 					life.EndOrder("its Viking had no room for it");
 					return(true);
 				}
-				other.TakeUpGear();
+				if (!own)
+				{
+					other.TakeUpGear();
+				}
 				Plugin.Log.LogInfo("City: " + life.LogName() + " handed " + TestLog.ItemName(piece) + " to " + asker.GetHoverName());
 				TestLog.Count("Smith orders handed over", TestLog.ItemName(piece));
 				life.EndOrder("it's handed over");
