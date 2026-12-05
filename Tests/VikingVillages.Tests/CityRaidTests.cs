@@ -62,6 +62,20 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a spot up on the walls or a tower jutting out counts as on the walls, and one on the ground or up
+		/// on a building well inside them doesn't
+		/// </summary>
+		[Fact]
+		public void FindsWhoIsOnTheWalls()
+		{
+			Assert.True(CityRaid.OnWalls(Line, 3f, 6f, new Vector2(10f, 40f), 4.5f));
+			Assert.True(CityRaid.OnWalls(Line, 3f, 6f, new Vector2(52f, 42f), 4.5f));
+			Assert.False(CityRaid.OnWalls(Line, 3f, 6f, new Vector2(10f, 40f), 0f));
+			Assert.False(CityRaid.OnWalls(Line, 3f, 6f, new Vector2(10f, 20f), 4.5f));
+			Assert.False(CityRaid.OnWalls(Line, 3f, 6f, new Vector2(10f, 46f), 4.5f));
+		}
+
+		/// <summary>
 		/// Checks that a Viking's place in the spread stays within it
 		/// </summary>
 		[Fact]

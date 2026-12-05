@@ -120,6 +120,21 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a spot is up on a city's walls, towers or gates - up top, within depth inside the walls' line or
+		/// out to the moat's near bank, where the towers jut out
+		/// </summary>
+		/// <param name="line">The walls' line</param>
+		/// <param name="moatFrom">How far out from the line the moat's near bank is, in meters</param>
+		/// <param name="depth">How far in from the line still counts as on the walls, in meters</param>
+		/// <param name="point">The spot, in the city's coordinates</param>
+		/// <param name="rise">How far above the city's ground it is, in meters</param>
+		/// <returns>True when it is</returns>
+		internal static bool OnWalls(CityLayout.Box line, float moatFrom, float depth, Vector2 point, float rise)
+		{
+			return(rise >= CityWallTops.MinRise && line.Grow(moatFrom).Contains(point) && !line.Grow(-depth).Contains(point));
+		}
+
+		/// <summary>
 		/// Finds the gate nearest the raid
 		/// </summary>
 		/// <param name="gates">Where each gate stands on the walls' line</param>

@@ -20,6 +20,70 @@ namespace VikingVillages
 		private const float HouseGuardGap = 2f;
 
 		/// <summary>
+		/// How far past its city's edge an enemy brings its Adventurers to the gate guards outside a raid, in meters
+		/// </summary>
+		private const float CityAttackReach = 30f;
+
+		/// <summary>
+		/// How far in from the walls' line a spot up top still counts as on the walls rather than on a building inside
+		/// them, in meters
+		/// </summary>
+		private const float WallsDepth = 6f;
+
+		/// <summary>
+		/// Checks whether the viking stands up on its city's walls, towers or gates while a point is outside them - so it
+		/// keeps to them and shoots, rather than coming down
+		/// </summary>
+		/// <param name="outside">The point, like where its enemy stands</param>
+		/// <returns>True when it does</returns>
+		private bool OnCityWalls(Vector3 outside)
+		{
+			if (village == null || !village.IsCity())
+			{
+				return(false);
+			}
+			CityPlan plan = CityBuilder.PlanOf(village.Zdo);
+			if (plan == null)
+			{
+				return(false);
+			}
+			Vector3 anchor = village.Zdo.GetPosition();
+			float level = village.Zdo.GetFloat(CityAnchor.LevelKey, anchor.y);
+			Vector2 here = new Vector2(transform.position.x - anchor.x, transform.position.z - anchor.z);
+			Vector2 there = new Vector2(outside.x - anchor.x, outside.z - anchor.z);
+			return(CityRaid.OnWalls(plan.Walls.Line, plan.MoatFrom, WallsDepth, here, transform.position.y - level) && !plan.Walls.Line.Contains(there));
+		}
+
+		/// <summary>
+		/// Finds an Adventurer's place when an enemy comes near its city outside a raid - with the gate guards at the gate
+		/// nearest it
+		/// </summary>
+		/// <returns>The job, or null for any other viking, or with no enemy near</returns>
+		private Job CityDefendJob()
+		{
+			if (village == null || !village.IsCity() || Peaceful() || VillageRaids.On(village) || CityProfessions.Of(nview.GetZDO()) != CityProfessions.Profession.Adventurer)
+			{
+				return(null);
+			}
+			Character enemy = NearestEnemy(CityAttackReach);
+			CityPlan plan = CityBuilder.PlanOf(village.Zdo);
+			if (enemy == null || plan == null)
+			{
+				return(null);
+			}
+			Vector3 anchor = village.Zdo.GetPosition();
+			float level = village.Zdo.GetFloat(CityAnchor.LevelKey, anchor.y);
+			int gate = CityRaid.NearestGate(plan.Walls.Gates, new Vector2(enemy.transform.position.x - anchor.x, enemy.transform.position.z - anchor.z));
+			if (gate < 0)
+			{
+				return(null);
+			}
+			Vector2 spot = CityRaid.GatePoint(plan.Walls.Line, plan.Walls.Gates[gate], CityRaid.Shift(nview.GetZDO().m_uid.GetHashCode(), CityRaid.GateSpread));
+			Plugin.Log.LogInfo("City: " + LogName() + " joins the gate guards against " + enemy.GetHoverName());
+			return(new CityRaidJob(this, new Vector3(anchor.x + spot.x, level, anchor.z + spot.y), false, "with the gate guards against " + enemy.GetHoverName(), false));
+		}
+
+		/// <summary>
 		/// Picks what a city's NPC viking does through a raid on its city - running inside the walls from the farms,
 		/// hiding in the nearest house against fliers or once an enemy is inside the walls, and otherwise carrying on
 		/// with its work
@@ -252,6 +316,8 @@ namespace VikingVillages
 			private readonly Vector3 post;
 			private readonly bool onWalls;
 			private readonly string place;
+			private readonly bool raid;
+			private float nextEnemyCheck;
 			private float until;
 			private float nextLook;
 
@@ -262,8 +328,11 @@ namespace VikingVillages
 			/// <param name="post">Where it stands</param>
 			/// <param name="onWalls">Whether that's up on the walls</param>
 			/// <param name="place">What its place is, for the debug hover text</param>
-			public CityRaidJob(VillageLife owner, Vector3 post, bool onWalls, string place) : base(owner)
+			/// <param name="raid">True through a raid, which it lasts until, false against an enemy near the city outside
+			/// one, which it lasts until no enemy is within CityAttackReach</param>
+			public CityRaidJob(VillageLife owner, Vector3 post, bool onWalls, string place, bool raid = true) : base(owner)
 			{
+				this.raid = raid;
 				this.post = post;
 				this.onWalls = onWalls;
 				this.place = place;
@@ -283,19 +352,27 @@ namespace VikingVillages
 			/// <returns>The description</returns>
 			public override string Describe()
 			{
-				return("Raid, " + place + " at " + post.ToString("F0") + ", " + Utils.DistanceXZ(life.transform.position, post).ToString("F1") + "m off, " + Mathf.Max(0f, until - Time.time).ToString("F0") + "s left");
+				return((raid ? "Raid, " : "Defending, ") + place + " at " + post.ToString("F0") + ", " + Utils.DistanceXZ(life.transform.position, post).ToString("F1") + "m off, " + Mathf.Max(0f, until - Time.time).ToString("F0") + "s left");
 			}
 
 			/// <summary>
 			/// Walks to its place, then stands there looking out
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
-			/// <returns>True once it has stood there long enough, it can't get there, or the raid is over</returns>
+			/// <returns>True once it has stood there long enough, it can't get there, or the raid is over or the enemy gone</returns>
 			public override bool Tick(float dt)
 			{
-				if (!VillageRaids.On(life.village) || Time.time >= until)
+				if ((raid && !VillageRaids.On(life.village)) || Time.time >= until)
 				{
 					return(true);
+				}
+				if (!raid && Time.time >= nextEnemyCheck)
+				{
+					nextEnemyCheck = Time.time + 2f;
+					if (life.NearestEnemy(CityAttackReach) == null)
+					{
+						return(true);
+					}
 				}
 				// An archer up on the walls who runs out of arrows comes down for more (see CityRaidArrows)
 				if (onWalls && !life.Peaceful() && life.viking != null && !life.viking.IsArcher())

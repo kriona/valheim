@@ -44,6 +44,12 @@ namespace VikingVillages
 			{
 				return(raidJob);
 			}
+			// A city's Adventurer joins the gate guards when an enemy comes near the city outside a raid
+			Job defend = CityDefendJob();
+			if (defend != null)
+			{
+				return(defend);
+			}
 			// An NPC viking woken by danger stays up inside until it has passed, rather than going back to bed
 			if (Peaceful() && !raidReady && StaysUp())
 			{

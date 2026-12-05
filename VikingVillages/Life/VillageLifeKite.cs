@@ -20,8 +20,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether the viking would rather shoot an enemy than fight it hand to hand - one it can't reach, out in
-		/// deep water, flying or with no way to it, one too many of its fellows are already at, or a tough monster or
-		/// poison blob it keeps away from (see Kites) - never one it holds off behind its shield (see HoldsOff)
+		/// deep water, flying or with no way to it, one too many of its fellows are already at, a tough monster or
+		/// poison blob it keeps away from (see Kites), or one outside its city's walls while it stands up on them (see
+		/// OnCityWalls) - never one it holds off behind its shield (see HoldsOff)
 		/// </summary>
 		/// <param name="enemy">The enemy</param>
 		/// <returns>True when it would</returns>
@@ -31,7 +32,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			if (InDeepWater(enemy) || enemy.IsFlying() || Kites(enemy))
+			if (InDeepWater(enemy) || enemy.IsFlying() || Kites(enemy) || OnCityWalls(enemy.transform.position))
 			{
 				return(true);
 			}
