@@ -52,5 +52,18 @@ namespace VikingVillages.Tests
 			Assert.False(CityQuests.Goes(QuestKind.TradeFood, CityProfessions.Profession.Smith));
 			Assert.False(CityQuests.Goes(QuestKind.Forage, CityProfessions.Profession.None));
 		}
+
+		/// <summary>
+		/// Checks which quests only the Adventurers go on
+		/// </summary>
+		[Fact]
+		public void KnowsTheAdventurersOwnQuests()
+		{
+			Assert.True(CityQuests.ForAdventurers(QuestKind.MineSilver));
+			Assert.True(CityQuests.ForAdventurers(QuestKind.RaidFrostCaves));
+			Assert.False(CityQuests.ForAdventurers(QuestKind.SellTreasure));
+			Assert.False(CityQuests.ForAdventurers(QuestKind.Hunt));
+			Assert.False(CityQuests.ForAdventurers(QuestKind.BuyDeeperPockets));
+		}
 	}
 }

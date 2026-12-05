@@ -109,6 +109,23 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a city's Adventurers can all go on a quest that takes extra vikings - as many as have tools, for
+		/// one that takes them, and every one fit to go for one whose extras join - but not on one that takes no extras
+		/// </summary>
+		[Fact]
+		public void EveryAdventurerGoesOnAQuestTakingExtras()
+		{
+			QuestRule hunt = new QuestRule { Kind = QuestKind.HuntGoblins, Vikings = 1, PlainsVikings = 3, MaxVikings = 3, PlainsMaxVikings = 5, ExtrasJoin = true };
+			Assert.Equal(5, QuestRules.GroupSize(hunt, ResourceBook.Plains, 0, 12, 60));
+			Assert.Equal(12, QuestRules.GroupSize(hunt, ResourceBook.Plains, 0, 12, 60, true));
+			Assert.Equal(4, QuestRules.GroupSize(Mining(), ResourceBook.Plains, 4, 12, 60));
+			Assert.Equal(7, QuestRules.GroupSize(Mining(), ResourceBook.Plains, 7, 12, 60, true));
+			QuestRule raid = new QuestRule { Kind = QuestKind.RaidCrypts, Vikings = 3, PlainsVikings = 3, MaxVikings = 3 };
+			Assert.Equal(3, QuestRules.GroupSize(raid, ResourceBook.Plains, 0, 12, 60, true));
+			Assert.Equal(10, QuestRules.GroupSize(hunt, ResourceBook.Plains, 0, 12, 12, true));
+		}
+
+		/// <summary>
 		/// Makes a rule like hunting's - 1-3 hunters, 3-5 from the Plains on, the extras going whenever they can be spared
 		/// </summary>
 		/// <returns>The rule</returns>

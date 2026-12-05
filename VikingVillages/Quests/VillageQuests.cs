@@ -1357,7 +1357,7 @@ namespace VikingVillages
 				why = "none of the " + fit.Count + " vikings fit to go carries " + ((source.Tool == ToolKind.Axe) ? "an axe" : "a pickaxe") + " good enough for it, and no chest holds one";
 				return(null);
 			}
-			int size = QuestRules.GroupSize(rule, biome, ((source.Tool != ToolKind.None) ? carried + chestTools.Count : 0), fit.Count, vikings.Count);
+			int size = QuestRules.GroupSize(rule, biome, ((source.Tool != ToolKind.None) ? carried + chestTools.Count : 0), fit.Count, vikings.Count, (village.IsCity() && CityQuests.ForAdventurers(kind)));
 			if (size <= 0)
 			{
 				why = "it can't spare the vikings for it, with " + fit.Count + " of its " + vikings.Count + " fit to go";

@@ -359,18 +359,24 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out how many vikings go on a quest - the quest's own number for the village's biome, more for one that
 		/// takes a tool while the village has more of them, or for one whose extras join whenever they can be spared, up
-		/// to the quest's most - as long as MinHome stay home
+		/// to the quest's most, or with no most at all for a city's Adventurers on a quest that takes extra vikings (see
+		/// CityQuests.ForAdventurers) - as long as MinHome stay home
 		/// </summary>
 		/// <param name="rule">The quest's rule</param>
 		/// <param name="biome">The village's biome, by VikingGear's order</param>
 		/// <param name="tools">How many good enough tools the village has for a quest that takes one, or 0</param>
 		/// <param name="available">How many of the village's vikings are fit to go</param>
 		/// <param name="village">How many vikings the village has, all told</param>
+		/// <param name="everyExtra">Whether every viking fit to go can go along on a quest that takes extra vikings</param>
 		/// <returns>How many go, or 0 when the village can't spare enough</returns>
-		public static int GroupSize(QuestRule rule, int biome, int tools, int available, int village)
+		public static int GroupSize(QuestRule rule, int biome, int tools, int available, int village, bool everyExtra = false)
 		{
 			int wanted = rule.VikingsFor(biome);
 			int most = rule.MostFor(biome);
+			if (everyExtra && most > wanted)
+			{
+				most = System.Math.Max(most, available);
+			}
 			int size = (rule.ExtrasJoin ? most : System.Math.Min(most, System.Math.Max(wanted, tools)));
 			size = System.Math.Min(size, System.Math.Min(available, village - MinHome));
 			return((size >= wanted) ? size : 0);

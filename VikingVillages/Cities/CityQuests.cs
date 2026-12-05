@@ -3,10 +3,51 @@ namespace VikingVillages
 	/// <summary>
 	/// Who goes on each of a city's quests, by profession (see CITIES.md's Quests) - the Hunters hunt, the Woodcutters
 	/// chop trees, the Foragers forage and find bees, the Merchant trades with an Adventurer along, the Foragers and the
-	/// Jarl buy their own pockets, and the Adventurers go on the rest
+	/// Jarl buy their own pockets, and the Adventurers go on the rest, every one of them on a quest that takes extra
+	/// Vikings
 	/// </summary>
 	internal static class CityQuests
 	{
+		private static readonly CityProfessions.Profession[] Hunters = { CityProfessions.Profession.Hunter };
+		private static readonly CityProfessions.Profession[] Woodcutters = { CityProfessions.Profession.Woodcutter };
+		private static readonly CityProfessions.Profession[] Foragers = { CityProfessions.Profession.Forager };
+		private static readonly CityProfessions.Profession[] Traders = { CityProfessions.Profession.Merchant, CityProfessions.Profession.Adventurer };
+		private static readonly CityProfessions.Profession[] WiderPockets = { CityProfessions.Profession.Forager, CityProfessions.Profession.Jarl, CityProfessions.Profession.Adventurer };
+		private static readonly CityProfessions.Profession[] DeeperPockets = { CityProfessions.Profession.Forager, CityProfessions.Profession.Adventurer };
+		private static readonly CityProfessions.Profession[] Adventurers = { CityProfessions.Profession.Adventurer };
+
+		/// <summary>
+		/// Gets the professions that go on a city's quest
+		/// </summary>
+		/// <param name="kind">The quest</param>
+		/// <returns>The professions</returns>
+		private static CityProfessions.Profession[] Goers(QuestKind kind)
+		{
+			switch (kind)
+			{
+				case QuestKind.Hunt:
+					return(Hunters);
+				case QuestKind.ChopTrees:
+					return(Woodcutters);
+				case QuestKind.Forage:
+				case QuestKind.FindBees:
+					return(Foragers);
+				case QuestKind.SellTreasure:
+				case QuestKind.BuyCirclet:
+				case QuestKind.BuyBelt:
+				case QuestKind.BuyBarrelHoops:
+				case QuestKind.BuyYmirFlesh:
+				case QuestKind.TradeFood:
+					return(Traders);
+				case QuestKind.BuyWiderPockets:
+					return(WiderPockets);
+				case QuestKind.BuyDeeperPockets:
+					return(DeeperPockets);
+				default:
+					return(Adventurers);
+			}
+		}
+
 		/// <summary>
 		/// Checks whether a Viking of a profession goes on a city's quest
 		/// </summary>
@@ -15,29 +56,18 @@ namespace VikingVillages
 		/// <returns>True when they do</returns>
 		internal static bool Goes(QuestKind kind, CityProfessions.Profession profession)
 		{
-			switch (kind)
-			{
-				case QuestKind.Hunt:
-					return(profession == CityProfessions.Profession.Hunter);
-				case QuestKind.ChopTrees:
-					return(profession == CityProfessions.Profession.Woodcutter);
-				case QuestKind.Forage:
-				case QuestKind.FindBees:
-					return(profession == CityProfessions.Profession.Forager);
-				case QuestKind.SellTreasure:
-				case QuestKind.BuyCirclet:
-				case QuestKind.BuyBelt:
-				case QuestKind.BuyBarrelHoops:
-				case QuestKind.BuyYmirFlesh:
-				case QuestKind.TradeFood:
-					return(profession == CityProfessions.Profession.Merchant || profession == CityProfessions.Profession.Adventurer);
-				case QuestKind.BuyWiderPockets:
-					return(profession == CityProfessions.Profession.Forager || profession == CityProfessions.Profession.Jarl || profession == CityProfessions.Profession.Adventurer);
-				case QuestKind.BuyDeeperPockets:
-					return(profession == CityProfessions.Profession.Forager || profession == CityProfessions.Profession.Adventurer);
-				default:
-					return(profession == CityProfessions.Profession.Adventurer);
-			}
+			return(System.Array.IndexOf(Goers(kind), profession) >= 0);
+		}
+
+		/// <summary>
+		/// Checks whether a city's quest is one only the Adventurers go on, which takes every Adventurer fit to go when it
+		/// takes extra Vikings (see QuestRules.GroupSize)
+		/// </summary>
+		/// <param name="kind">The quest</param>
+		/// <returns>True when it is</returns>
+		internal static bool ForAdventurers(QuestKind kind)
+		{
+			return(Goers(kind) == Adventurers);
 		}
 	}
 }

@@ -38,7 +38,7 @@ A [city](CITIES.md#quests)'s quests go with its professions, and only Vikings of
 | Buying deeper pockets | Foragers, and an Adventurer along |
 | Every other quest | Adventurers |
 
-The Watch and the city's other professions never go on quests.
+The Watch and the city's other professions never go on quests. An Adventurers' quest that takes extra Vikings - one whose most is more than it needs, like mining or hunting goblins - has no most in a city: every Adventurer fit to go goes along, as many as have tools for one that takes them, always leaving 2 at home.
 
 A city with several quests out has each out for something else - a hunt and a forage, say, but never two hunts for lox - and no Viking on two of them. A Viking picked for one, or out on one, isn't counted among those it can spare for the next, nor among the 2 left at home, and only one quest at a time takes the cart.
 
