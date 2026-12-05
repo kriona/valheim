@@ -1,0 +1,69 @@
+using System.Collections.Generic;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// A city's treasury, the Shop's two treasure chests and two coin chests (see CITIES.md's Merchant) - its quests go
+	/// for coins only until one coin chest is full, about 24,000 coins, and the Merchant goes to sell treasure once the
+	/// treasure chests are full, until both coin chests are, keeping 10 each of rubies, amber, amber pearls and silver
+	/// necklaces
+	/// </summary>
+	internal static class CityTreasury
+	{
+		/// <summary>
+		/// The Shop's design name, as CityChests.Roles has it
+		/// </summary>
+		internal const string Building = "Shop";
+
+		/// <summary>
+		/// The Shop's treasure chests and coin chests, by their place among its chests (see CityChests.RoleName)
+		/// </summary>
+		internal static readonly int[] TreasureChests = { 0, 1 };
+		internal static readonly int[] CoinChests = { 2, 3 };
+
+		/// <summary>
+		/// How many coins a coin chest holds - a reinforced chest's 24 slots of a stack of 999
+		/// </summary>
+		internal const int CoinChestHolds = 24 * 999;
+
+		/// <summary>
+		/// How many of each of the treasures the Shop keeps the city holds back when it sells
+		/// </summary>
+		internal const int KeptEach = 10;
+		private static readonly HashSet<string> Kept = new HashSet<string> { "Ruby", "Amber", "AmberPearl", "SilverNecklace" };
+
+		/// <summary>
+		/// Checks whether a city's quests still go for coins - until one coin chest is full
+		/// </summary>
+		/// <param name="coins">The coins in the city's chests</param>
+		/// <returns>True when they do</returns>
+		internal static bool GoesForCoins(int coins)
+		{
+			return(coins < CoinChestHolds);
+		}
+
+		/// <summary>
+		/// Checks whether the Merchant goes to sell a city's treasure - once the treasure chests are full, until both
+		/// coin chests are
+		/// </summary>
+		/// <param name="treasureFull">Whether the treasure chests are full</param>
+		/// <param name="coins">The coins in the city's chests</param>
+		/// <returns>True when they do</returns>
+		internal static bool Sells(bool treasureFull, int coins)
+		{
+			return(treasureFull && coins < CoinChestHolds * CoinChests.Length);
+		}
+
+		/// <summary>
+		/// Works out how many of a treasure a city sells of what its chests hold - all but KeptEach of the treasures the
+		/// Shop keeps, and all of any other
+		/// </summary>
+		/// <param name="prefab">The treasure's prefab name</param>
+		/// <param name="held">How many the chests hold</param>
+		/// <returns>How many it sells</returns>
+		internal static int ToSell(string prefab, int held)
+		{
+			return(Kept.Contains(prefab) ? System.Math.Max(0, held - KeptEach) : held);
+		}
+	}
+}

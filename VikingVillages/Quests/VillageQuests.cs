@@ -820,6 +820,10 @@ namespace VikingVillages
 		/// <returns>The quest, or null when it can go on none</returns>
 		private static Choice CoinChoice(Village village, ResourceBook book, VillageHoldings holdings)
 		{
+			if (village.IsCity() && !CityTreasury.GoesForCoins(holdings.Count(ResourceBook.Coins)))
+			{
+				return(null);
+			}
 			foreach (QuestKind kind in ResourceBook.CoinQuests)
 			{
 				Choice choice = Possible(book, holdings, kind, ResourceBook.Coins, 0);
@@ -964,7 +968,7 @@ namespace VikingVillages
 			{
 				return(hoops);
 			}
-			if (TreasureValue(holdings) >= SellAt)
+			if (village.IsCity() ? CityTreasury.Sells(TreasureFull(village), holdings.Count(ResourceBook.Coins)) : TreasureValue(holdings) >= SellAt)
 			{
 				Choice sell = Spared(village, Possible(book, holdings, QuestKind.SellTreasure, "", 0));
 				if (sell != null)
@@ -1030,6 +1034,29 @@ namespace VikingVillages
 				}
 			}
 			return(false);
+		}
+
+		/// <summary>
+		/// Checks whether a city's treasure chests are full - loaded, with no empty slot (see CityTreasury)
+		/// </summary>
+		/// <param name="city">The city</param>
+		/// <returns>True when they are</returns>
+		private static bool TreasureFull(Village city)
+		{
+			int found = 0;
+			foreach (Container chest in VillageLife.VillageChests(city))
+			{
+				string role = CityChests.RoleNameOf(chest);
+				if (System.Array.Exists(CityTreasury.TreasureChests, (int index) => role == CityChests.RoleName(CityTreasury.Building, index)))
+				{
+					if (chest.GetInventory().GetEmptySlots() > 0)
+					{
+						return(false);
+					}
+					found++;
+				}
+			}
+			return(found == CityTreasury.TreasureChests.Length);
 		}
 
 		/// <summary>

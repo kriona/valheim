@@ -1073,6 +1073,22 @@ namespace VikingVillages
 					}
 				}
 			}
+			// A city sells all but what its Shop keeps of each treasure (see CityTreasury)
+			if (village.IsCity() && record.Kind == QuestKind.SellTreasure)
+			{
+				foreach (string name in new List<string>(spend.Keys))
+				{
+					int sold = ((name == ResourceBook.Coins) ? spend[name] : CityTreasury.ToSell(name, spend[name]));
+					if (sold > 0)
+					{
+						spend[name] = sold;
+					}
+					else
+					{
+						spend.Remove(name);
+					}
+				}
+			}
 			// Trading for food, its goods to spare make up what its coins and treasure don't pay for
 			if (record.Kind == QuestKind.TradeFood)
 			{
