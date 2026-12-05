@@ -173,6 +173,30 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gets the key on a village's ZDO of when its last quest of a kind, for a thing, came back, in ZNet time ticks -
+		/// which a city rests each quest by (see QuestRules.Rested)
+		/// </summary>
+		/// <param name="kind">The quest</param>
+		/// <param name="item">What it's for, or ""</param>
+		/// <returns>The key</returns>
+		private static int LastOfKey(QuestKind kind, string item)
+		{
+			return((RouteName(kind, item) + ".last").GetStableHashCode());
+		}
+
+		/// <summary>
+		/// Notes that one of a village's quests came back, or was given up on, so the village rests before it goes again
+		/// </summary>
+		/// <param name="village">The village, run by this client</param>
+		/// <param name="record">The quest</param>
+		private static void NoteBack(Village village, QuestRecord record)
+		{
+			long now = NetTime.Now();
+			village.Zdo.Set(LastQuestKey, now);
+			village.Zdo.Set(LastOfKey(record.Kind, record.Item), now);
+		}
+
+		/// <summary>
 		/// Gets the sea a quest's road sets out across from a village, as the server last worked it out
 		/// </summary>
 		/// <param name="village">The village</param>
@@ -472,7 +496,7 @@ namespace VikingVillages
 						Plugin.Log.LogWarning("Quest: " + record.Kind + " from the village at " + village.Farm.ToString("F0") + " never came back, so the village no longer waits for it");
 						TestLog.Count("Quests", record.Kind + " never came back");
 						Remove(village, record.Id);
-						village.Zdo.Set(LastQuestKey, now);
+						NoteBack(village, record);
 					}
 					break;
 				default:
@@ -588,8 +612,8 @@ namespace VikingVillages
 		private static void Pick(Village village)
 		{
 			long now = NetTime.Now();
-			long last = village.Zdo.GetLong(LastQuestKey, 0L);
-			if (last > 0L && now < last + NetTime.Ticks(EnvMan.instance.m_dayLengthSec * QuestRules.RestBetween))
+			// A city rests each of its quests on its own instead (see Plan)
+			if (!village.IsCity() && !QuestRules.Rested(village.Zdo.GetLong(LastQuestKey, 0L), now, NetTime.Ticks(EnvMan.instance.m_dayLengthSec)))
 			{
 				return;
 			}
@@ -1294,6 +1318,11 @@ namespace VikingVillages
 				why = "it's already out on that quest";
 				return(null);
 			}
+			if (village.IsCity() && EnvMan.instance != null && !QuestRules.Rested(village.Zdo.GetLong(LastOfKey(kind, (item ?? "")), 0L), NetTime.Now(), NetTime.Ticks(EnvMan.instance.m_dayLengthSec)))
+			{
+				why = "the last of that quest came back too lately";
+				return(null);
+			}
 			HashSet<string> taken = new HashSet<string>();
 			foreach (QuestRecord other in others)
 			{
@@ -1509,7 +1538,7 @@ namespace VikingVillages
 				// picking it again at once
 				if (why == QuestGame.NothingWanted)
 				{
-					village.Zdo.Set(LastQuestKey, NetTime.Now());
+					NoteBack(village, record);
 				}
 				return;
 			}
@@ -2064,7 +2093,7 @@ namespace VikingVillages
 				return;
 			}
 			Remove(village, questId);
-			village.Zdo.Set(LastQuestKey, NetTime.Now());
+			NoteBack(village, record);
 			if (QuestRules.WorthTalkingAbout(record.Kind))
 			{
 				NeighborNews.Report(NeighborEvent.QuestBack, village.Farm, VillageNames.Get(village), record.Kind + "|" + record.Item);
@@ -2401,7 +2430,8 @@ namespace VikingVillages
 			}
 			long last = village.Zdo.GetLong(LastQuestKey, 0L);
 			string back = ((last > 0L) ? "the last came back " + VillageArrivals.Countdown(last, now) + ", " : "");
-			long ready = ((last > 0L && EnvMan.instance != null) ? last + NetTime.Ticks(EnvMan.instance.m_dayLengthSec * QuestRules.RestBetween) : 0L);
+			// A city rests each of its quests on its own, so it never waits to look
+			long ready = ((last > 0L && EnvMan.instance != null && !village.IsCity()) ? last + NetTime.Ticks(EnvMan.instance.m_dayLengthSec * QuestRules.RestBetween) : 0L);
 			if (now < ready)
 			{
 				return(back + "resting, looking for one " + VillageArrivals.Countdown(ready, now));

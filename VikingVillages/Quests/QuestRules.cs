@@ -44,18 +44,27 @@ namespace VikingVillages
 		public const float RestBetween = 0.25f;
 
 		/// <summary>
-		/// How many quests a city can have out at once, each for something else, with no viking on two
-		/// </summary>
-		public const int CityAtOnce = 3;
-
-		/// <summary>
-		/// Gets how many quests a village can have out at once - one, or for a city CityAtOnce
+		/// Gets how many quests a village can have out at once - one, or for a city as many as it can spare the vikings
+		/// for, each for something else, with no viking on two
 		/// </summary>
 		/// <param name="city">Whether the village is a city</param>
 		/// <returns>How many</returns>
 		public static int MostAtOnce(bool city)
 		{
-			return(city ? CityAtOnce : 1);
+			return(city ? int.MaxValue : 1);
+		}
+
+		/// <summary>
+		/// Checks whether a quest has rested long enough since the last came back to go again - for a village, its last
+		/// quest of any kind, and for a city, its last of the same quest for the same thing
+		/// </summary>
+		/// <param name="last">When that last came back, in ZNet time ticks, or 0 when none has</param>
+		/// <param name="now">The time now, in ZNet time ticks</param>
+		/// <param name="dayTicks">A game day, in ZNet time ticks</param>
+		/// <returns>True when it has</returns>
+		public static bool Rested(long last, long now, long dayTicks)
+		{
+			return(last <= 0L || now >= last + (long)(dayTicks * (double)RestBetween));
 		}
 
 		/// <summary>

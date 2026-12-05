@@ -318,14 +318,25 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a village has one quest out at a time and a city several
+		/// Checks that a village has one quest out at a time and a city as many as it can spare the vikings for
 		/// </summary>
 		[Fact]
 		public void CitiesHaveSeveralQuestsOutAtOnce()
 		{
 			Assert.Equal(1, QuestRules.MostAtOnce(false));
-			Assert.Equal(QuestRules.CityAtOnce, QuestRules.MostAtOnce(true));
-			Assert.True(QuestRules.CityAtOnce > 1);
+			Assert.Equal(int.MaxValue, QuestRules.MostAtOnce(true));
+		}
+
+		/// <summary>
+		/// Checks that a quest rests a quarter of a day after the last came back, and not at all when none has
+		/// </summary>
+		[Fact]
+		public void QuestsRestAQuarterDay()
+		{
+			const long day = 1800L;
+			Assert.True(QuestRules.Rested(0L, 100L, day));
+			Assert.False(QuestRules.Rested(1000L, 1000L + day / 4 - 1, day));
+			Assert.True(QuestRules.Rested(1000L, 1000L + day / 4, day));
 		}
 
 		[Fact]
