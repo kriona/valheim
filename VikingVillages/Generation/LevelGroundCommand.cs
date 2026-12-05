@@ -8,7 +8,8 @@ namespace VikingVillages
 	/// The kri_vv_levelground console command, for clearing a building site while testing - leveling the ground in a
 	/// square around the player to the height of the ground under them, painting it as a hoe's path so no grass grows
 	/// there, taking away the trees, logs, stumps, rocks, bushes and pickables standing in it, and the building pieces
-	/// once that's confirmed, and with FloorWord covering it with wood floors (see LevelGroundRules)
+	/// once that's confirmed, and with FloorWord covering it with wood floors (see LevelGroundRules) - noting what it
+	/// changes as it goes so kri_vv_undo can put it back (see GroundUndo)
 	/// </summary>
 	/// <remarks>
 	/// It changes the world the way a player's game does, so it works on a dedicated server: each zone's ground is
@@ -103,7 +104,7 @@ namespace VikingVillages
 				}
 				Pending confirmed = pending;
 				pending = null;
-				Level(args, player, confirmed.Center, confirmed.Reach, confirmed.Floor);
+				LevelAndNote(args, player, confirmed.Center, confirmed.Reach, confirmed.Floor);
 				return;
 			}
 			Vector3 center = LevelGroundRules.SnapCenter(player.transform.position);
@@ -116,12 +117,11 @@ namespace VikingVillages
 				return;
 			}
 			pending = null;
-			Level(args, player, center, request.Reach, request.Floor);
+			LevelAndNote(args, player, center, request.Reach, request.Floor);
 		}
 
 		/// <summary>
-		/// Levels the square - taking away what stands in it, building pieces included, flattening its ground and
-		/// painting it as a path, and covering it with wood floors when asked - and says what it did
+		/// Levels the square, says what it did and adds it to kri_vv_undo's history, so it can be undone
 		/// </summary>
 		/// <remarks>
 		/// It only gets here with building pieces in the square once that's been confirmed
@@ -131,11 +131,29 @@ namespace VikingVillages
 		/// <param name="center">The square's middle, at the height it's leveled to</param>
 		/// <param name="reach">How far out it reaches in each direction, in meters</param>
 		/// <param name="floor">Whether to cover it with wood floors</param>
-		private static void Level(Terminal.ConsoleEventArgs args, Player player, Vector3 center, int reach, bool floor)
+		private static void LevelAndNote(Terminal.ConsoleEventArgs args, Player player, Vector3 center, int reach, bool floor)
 		{
-			Dictionary<string, int> cleared = Clear(center, reach);
-			FlattenAndPath(center, reach, out int changed, out int stopped);
-			int floors = (floor ? LayFloors(player, center, reach) : 0);
+			args.Context.AddString(Level(player, center, reach, floor, out GroundUndo undo));
+			UndoHistory.NoteGround(undo);
+		}
+
+		/// <summary>
+		/// Levels the square - taking away what stands in it, building pieces included, flattening its ground and
+		/// painting it as a path, and covering it with wood floors when asked - noting what it changes so it can be put
+		/// back
+		/// </summary>
+		/// <param name="player">The local player, who builds the floors</param>
+		/// <param name="center">The square's middle, at the height it's leveled to</param>
+		/// <param name="reach">How far out it reaches in each direction, in meters</param>
+		/// <param name="floor">Whether to cover it with wood floors</param>
+		/// <param name="undo">Set to what it changed, for kri_vv_undo</param>
+		/// <returns>What it did</returns>
+		internal static string Level(Player player, Vector3 center, int reach, bool floor, out GroundUndo undo)
+		{
+			undo = new GroundUndo(center, reach, floor);
+			Dictionary<string, int> cleared = Clear(center, reach, undo);
+			FlattenAndPath(center, reach, undo, out int changed, out int stopped);
+			int floors = (floor ? LayFloors(player, center, reach, undo) : 0);
 			int total = 0;
 			List<string> kinds = new List<string>();
 			foreach (KeyValuePair<string, int> kind in cleared)
@@ -150,7 +168,7 @@ namespace VikingVillages
 				message += ". " + stopped + " ground points were more than " + LevelGroundRules.MostDelta.ToString("F0") + " meters from the ground the world made, as far as the game lets ground be raised or dug, so they stop there";
 			}
 			Plugin.Log.LogInfo("Ground: " + message);
-			args.Context.AddString(message);
+			return(message);
 		}
 
 		/// <summary>
@@ -208,8 +226,9 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="center">The square's middle</param>
 		/// <param name="reach">How far out it reaches in each direction, in meters</param>
+		/// <param name="undo">Where to note what it takes away</param>
 		/// <returns>How many it took away, by kind</returns>
-		private static Dictionary<string, int> Clear(Vector3 center, int reach)
+		private static Dictionary<string, int> Clear(Vector3 center, int reach, GroundUndo undo)
 		{
 			HashSet<int> vegetation = new HashSet<int>();
 			foreach (ZoneSystem.ZoneVegetation entry in ZoneSystem.instance.m_vegetation)
@@ -232,6 +251,7 @@ namespace VikingVillages
 					continue;
 				}
 				view.ClaimOwnership();
+				undo.NoteRemoved(view);
 				ZNetScene.instance.Destroy(view.gameObject);
 				cleared.TryGetValue(kind, out int count);
 				cleared[kind] = count + 1;
@@ -283,9 +303,10 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="center">The square's middle, at the height it's leveled to</param>
 		/// <param name="reach">How far out it reaches in each direction, in meters</param>
+		/// <param name="undo">Where to note the ground points as they were before</param>
 		/// <param name="changed">Set to how many ground points it moved</param>
 		/// <param name="stopped">Set to how many of them couldn't be moved all the way</param>
-		private static void FlattenAndPath(Vector3 center, int reach, out int changed, out int stopped)
+		private static void FlattenAndPath(Vector3 center, int reach, GroundUndo undo, out int changed, out int stopped)
 		{
 			changed = 0;
 			stopped = 0;
@@ -318,6 +339,7 @@ namespace VikingVillages
 						{
 							continue;
 						}
+						undo.NoteHeight(terrain, index);
 						terrain.m_levelDelta[index] = LevelGroundRules.LevelDelta(terrain.m_levelDelta[index], terrain.m_smoothDelta[index], height, target, out bool reached);
 						terrain.m_smoothDelta[index] = 0f;
 						terrain.m_modifiedHeight[index] = true;
@@ -329,7 +351,7 @@ namespace VikingVillages
 						}
 					}
 				}
-				if (PathPaint(map, terrain, center, reach))
+				if (PathPaint(map, terrain, center, reach, undo))
 				{
 					any = true;
 				}
@@ -354,8 +376,9 @@ namespace VikingVillages
 		/// <param name="terrain">Its terrain compiler, owned by this client</param>
 		/// <param name="center">The square's middle</param>
 		/// <param name="reach">How far out it reaches in each direction, in meters</param>
+		/// <param name="undo">Where to note the paint as it was before</param>
 		/// <returns>True when it painted anything</returns>
-		private static bool PathPaint(Heightmap map, TerrainComp terrain, Vector3 center, int reach)
+		private static bool PathPaint(Heightmap map, TerrainComp terrain, Vector3 center, int reach, GroundUndo undo)
 		{
 			int size = terrain.m_width + 1;
 			int half = (map.m_width + 1) / 2;
@@ -376,6 +399,7 @@ namespace VikingVillages
 					{
 						continue;
 					}
+					undo.NotePaint(terrain, index);
 					paint.r = dirt.r;
 					paint.g = dirt.g;
 					paint.b = dirt.b;
@@ -394,8 +418,9 @@ namespace VikingVillages
 		/// <param name="player">The local player</param>
 		/// <param name="center">The square's middle, at the ground's height</param>
 		/// <param name="reach">How far out it reaches in each direction, in meters</param>
+		/// <param name="undo">Where to note the floors laid</param>
 		/// <returns>How many floors it laid</returns>
-		private static int LayFloors(Player player, Vector3 center, int reach)
+		private static int LayFloors(Player player, Vector3 center, int reach, GroundUndo undo)
 		{
 			GameObject prefab = ZNetScene.instance.GetPrefab(FloorPrefab);
 			if (prefab == null)
@@ -417,6 +442,7 @@ namespace VikingVillages
 				{
 					wear.OnPlaced();
 				}
+				undo.NoteFloor(floor.GetComponent<ZNetView>());
 				laid++;
 			}
 			return(laid);

@@ -4,10 +4,10 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The local player's last placements and hammer removals, up to UndoRules.MostSteps, and undoing and redoing them
-	/// for the kri_vv_undo and kri_vv_redo console commands (see UndoCommand and RedoCommand) - a placement taken down
-	/// the way the hammer does it, and a removal built back as it was, chest contents and all, taking back what taking it
-	/// down dropped
+	/// The local player's last placements, hammer removals and kri_vv_levelground runs, up to UndoRules.MostSteps, and
+	/// undoing and redoing them for the kri_vv_undo and kri_vv_redo console commands (see UndoCommand and RedoCommand) -
+	/// a placement taken down the way the hammer does it, a removal built back as it was, chest contents and all, taking
+	/// back what taking it down dropped, and a leveling put back as it was (see GroundUndo)
 	/// </summary>
 	/// <remarks>
 	/// A removal is noted from the piece's network data just before it goes, and the items it drops as it goes. The
@@ -15,8 +15,9 @@ namespace VikingVillages
 	/// game had it, which is how the drops can be seen being made. Building one back makes a new network object from that
 	/// data, the way the game makes an object for one it's sent, so it works on a dedicated server like any piece placed.
 	/// A step undone moves to the redo list, and one redone back to the history, each noting the piece again as it's
-	/// taken down or built back, so either can go back and forth any number of times. A new placement or removal lets
-	/// go of the redo list. Both lists are kept for the world being played, and let go of on joining another
+	/// taken down or built back, so either can go back and forth any number of times. A new placement, removal or
+	/// leveling lets go of the redo list. Both lists are kept for the world being played, and let go of on joining
+	/// another
 	/// </remarks>
 	internal static class UndoHistory
 	{
@@ -80,6 +81,11 @@ namespace VikingVillages
 			/// </summary>
 			public List<ZDOID> Drops = new List<ZDOID>();
 			public Dictionary<string, int> Dropped = new Dictionary<string, int>();
+
+			/// <summary>
+			/// For a kri_vv_levelground run rather than a piece, what it changed, or null
+			/// </summary>
+			public GroundUndo Ground;
 		}
 
 		/// <summary>
@@ -149,6 +155,15 @@ namespace VikingVillages
 				return;
 			}
 			Note(new Step { Placed = true, Piece = view.GetZDO().m_uid, Name = PieceName(piece), Position = piece.transform.position });
+		}
+
+		/// <summary>
+		/// Notes ground the local player has just leveled with kri_vv_levelground
+		/// </summary>
+		/// <param name="ground">What the leveling changed</param>
+		internal static void NoteGround(GroundUndo ground)
+		{
+			Note(new Step { Ground = ground, Name = "ground leveled", Position = ground.Center });
 		}
 
 		/// <summary>
@@ -261,7 +276,7 @@ namespace VikingVillages
 			List<Step> steps = History();
 			if (steps.Count == 0)
 			{
-				return("Nothing to undo - place a piece or take one down with the hammer first");
+				return("Nothing to undo - place a piece, take one down with the hammer or level ground with kri_vv_levelground first");
 			}
 			string message = Move(player, steps, Undone(), true);
 			return(message + " - " + steps.Count + " more to undo");
@@ -277,7 +292,7 @@ namespace VikingVillages
 			List<Step> steps = Undone();
 			if (steps.Count == 0)
 			{
-				return("Nothing to redo - undo a piece you placed or took down with kri_vv_undo first");
+				return("Nothing to redo - undo a piece you placed or took down, or ground you leveled, with kri_vv_undo first");
 			}
 			string message = Move(player, steps, History(), false);
 			return(message + " - " + steps.Count + " more to redo");
@@ -298,7 +313,11 @@ namespace VikingVillages
 			bool free = (Player.m_debugMode && player.NoCostCheat());
 			Result result;
 			string message;
-			if (step.Placed == undo)
+			if (step.Ground != null)
+			{
+				message = (undo ? UnlevelGround(step, out result) : LevelGroundAgain(player, step, out result));
+			}
+			else if (step.Placed == undo)
 			{
 				message = TakeDown(player, step, free, (undo ? "you placed" : "you built back"), out result);
 			}
@@ -314,6 +333,42 @@ namespace VikingVillages
 			{
 				UndoRules.Push(to, step);
 			}
+			return(message);
+		}
+
+		/// <summary>
+		/// Puts back the ground a kri_vv_levelground step leveled, and what it took away, taking up its floors - once the
+		/// ground is near enough to be loaded
+		/// </summary>
+		/// <param name="step">The step</param>
+		/// <param name="result">Set to what came of it</param>
+		/// <returns>What it did, or why it couldn't</returns>
+		private static string UnlevelGround(Step step, out Result result)
+		{
+			string message = step.Ground.Restore(out bool tooFar);
+			result = (tooFar ? Result.Kept : Result.Done);
+			return(message);
+		}
+
+		/// <summary>
+		/// Levels a kri_vv_levelground step's square again, as it was first leveled, noting what it changes this time in
+		/// the step so it can be undone again - once the ground there is near enough to be loaded
+		/// </summary>
+		/// <param name="player">The local player, who builds the floors</param>
+		/// <param name="step">The step</param>
+		/// <param name="result">Set to what came of it</param>
+		/// <returns>What it did, or why it couldn't</returns>
+		private static string LevelGroundAgain(Player player, Step step, out Result result)
+		{
+			GroundUndo ground = step.Ground;
+			if (Heightmap.FindHeightmap(ground.Center) == null)
+			{
+				result = Result.Kept;
+				return("The ground leveled at " + ground.Center.ToString("F0") + " is too far away to level again - come nearer");
+			}
+			result = Result.Done;
+			string message = LevelGroundCommand.Level(player, ground.Center, ground.Reach, ground.Floor, out GroundUndo again);
+			step.Ground = again;
 			return(message);
 		}
 
