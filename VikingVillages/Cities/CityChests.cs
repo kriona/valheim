@@ -242,7 +242,8 @@ namespace VikingVillages
 				{
 					All("CopperOre", "TinOre", "IronScrap", "IronOre", "SilverOre", "BlackMetalScrap", "CopperScrap"),
 					All("Copper", "Tin", "Bronze", "Iron", "Silver", "BlackMetal"),
-					new[] { S("Coal", 16), S("Needle", 8) },
+					All("Coal"),
+					All("Needle"),
 					new[] { N("Wood", 400), N("FineWood", 100), N("RoundLog", 100) },
 					new[] { S("DeerHide", 4), S("LeatherScraps", 4), S("TrollHide", 4), S("WolfPelt", 4), S("LoxPelt", 4) },
 					Misc(N("Hammer", 2), N("Hoe", 2), N("AxeBlackMetal", 2), N("PickaxeIron", 4), N("KnifeButcher", 1), N("Cultivator", 1), N("Scythe", 1))
@@ -255,8 +256,7 @@ namespace VikingVillages
 					All("Ruby", "Amber", "AmberPearl", "SilverNecklace", "Upgrader*", "SurtlingCore", "GoblinTotem"),
 					All("Coins"),
 					All("Coins"),
-					Misc(),
-					All("Fireworks*")
+					Misc(All("Fireworks*"))
 				}
 			},
 			{

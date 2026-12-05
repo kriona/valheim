@@ -179,7 +179,8 @@ namespace VikingVillages
 				{
 					new Entry[0],
 					new[] { S("Copper", 1), S("Tin", 1), S("Bronze", 1), S("Iron", 1), S("Silver", 1), S("BlackMetal", 1) },
-					new[] { S("Coal", 5), S("Needle", 2) },
+					new[] { S("Coal", 5) },
+					new[] { S("Needle", 2) },
 					new[] { N("Wood", 100) },
 					new Entry[0],
 					new[] { N("Hammer", 2), N("Hoe", 2), N("AxeBlackMetal", 2), N("PickaxeIron", 4), N(CapPrefab, 2), N(TankardPrefab, 2) }
@@ -192,8 +193,7 @@ namespace VikingVillages
 					new Entry[0],
 					new[] { S("Coins", 1) },
 					new Entry[0],
-					Misc(),
-					new Entry[0]
+					Misc()
 				}
 			},
 			{
