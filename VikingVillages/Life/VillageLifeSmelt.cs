@@ -78,7 +78,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds work toward the village's goal - fuel for a smelter that has run short while it still has ore to work
 		/// through, then the goal's next step when it's one the village does at home: smelting at a smelter or kiln,
-		/// crafting an item and putting it away, or foraging for flint or stone (see ForageMaterials)
+		/// crafting an item and putting it away, or foraging for flint or stone (see ForageMaterials) or for the embers
+		/// drawn to the village's Eternal Pyre
 		/// </summary>
 		/// <returns>The job, or null when there's nothing to do toward it here</returns>
 		private Job FindGoalWork()
@@ -109,8 +110,8 @@ namespace VikingVillages
 				return(CraftWeaponWork(step.Item, "Crafting " + name + " for the village", true));
 			}
 			// Flint and stone the goal needs are foraged for, picking only them, rather than left to what's picked along
-			// with food
-			if (step.Kind == StepKind.Gather && ForageMaterials.Contains(step.Item) && !Wounded() && !OtherDoing(ForagingKey) && FindForage(step.Item, out Vector3 _) != null)
+			// with food, and so are the embers drawn to the village's Eternal Pyre
+			if (step.Kind == StepKind.Gather && (ForageMaterials.Contains(step.Item) || step.Item == ResourceBook.Embers) && !Wounded() && !OtherDoing(ForagingKey) && FindForage(step.Item, out Vector3 _) != null)
 			{
 				return(new ForageJob(this, step.Item));
 			}

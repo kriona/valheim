@@ -53,7 +53,8 @@ namespace VikingVillages
 		MineSoftTissue,
 		BuyYmirFlesh,
 		HuntSerpents,
-		RaidDeepNorthRuins
+		RaidDeepNorthRuins,
+		BlastGold
 	}
 
 	/// <summary>
@@ -87,7 +88,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// For a craft or a smelt, the station's prefab name, or null for a recipe crafted anywhere, and the level the
-		/// station has to be upgraded to
+		/// station has to be upgraded to - or for a gather, the piece of the village's it's gathered at, like the Eternal
+		/// Pyre the embers are drawn to, or null for one gathered anywhere
 		/// </summary>
 		public string Station;
 		public int StationLevel;
@@ -155,7 +157,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// What the quest uses up where it goes, by prefab name, or "" for nothing, and how many - like the deer trophies
-		/// Eikthyr's altar takes to summon him, which the vikings take along from the village's chests and leave there
+		/// Eikthyr's altar takes to summon him, which the vikings take along from the village's chests and leave there,
+		/// or the most ember charges blasting gold takes, of which they take along only what their haul needs (see
+		/// QuestGame.Blast)
 		/// </summary>
 		public string Offering = "";
 		public int OfferingCount;
@@ -245,6 +249,16 @@ namespace VikingVillages
 		/// The Ymir flesh the vikings' gear takes, which Haldor sells
 		/// </summary>
 		public const string YmirFlesh = "YmirRemains";
+
+		/// <summary>
+		/// The Eternal Pyre every village of the Deep North has (see VillagePyre), the embers it draws to it, which the
+		/// vikings pick, the ember charges crafted from them, which blow petrified gammeltrolls apart where no pickaxe
+		/// can break them, and the petrified tissue they give
+		/// </summary>
+		public const string EmberPyre = "piece_FaderEmbers";
+		public const string Embers = "FaderEmber";
+		public const string EmberCharge = "BombDynamite";
+		public const string PetrifiedTissue = "GoldOre";
 
 		/// <summary>
 		/// The quests that buy something from Haldor
@@ -432,6 +446,8 @@ namespace VikingVillages
 			{
 				Add(item, new ResourceSource { Kind = SourceKind.Gather });
 			}
+			// Embers are only picked where the village has an Eternal Pyre drawing them in
+			Add(Embers, new ResourceSource { Kind = SourceKind.Gather, Station = EmberPyre, StationLevel = 1 });
 		}
 
 		/// <summary>
@@ -488,8 +504,9 @@ namespace VikingVillages
 			Rule(QuestKind.RaidCharredFortresses, AshLands, 4, 4, 4, false, new string[0]);
 			Rule(QuestKind.RaidMorkhalla, DeepNorth, 3, 3, 4, true, new string[0]);
 			// Getting what the vikings' gear takes that nothing else brings home - the hides, roots and parts of each
-			// biome's monsters, soft tissue mined for the eitr refinery, Ymir flesh from Haldor,
-			// the Ashlands sea's serpents, sailed out to in the village's boat, and the molds in the Deep North's ruins
+			// biome's monsters, soft tissue mined for the eitr refinery, Ymir flesh from Haldor, the Ashlands sea's
+			// serpents, sailed out to in the village's boat, the molds in the Deep North's ruins, and petrified tissue for
+			// the blast furnace, blown out of petrified gammeltrolls with a whole vein's ember charges (see GoldBlasts)
 			Rule(QuestKind.HuntBears, BlackForest, 3, 3, 3, false, new string[0]);
 			Rule(QuestKind.HuntViles, Plains, 3, 3, 4, false, new string[0]);
 			Rule(QuestKind.HuntAbominations, Swamp, 3, 3, 3, false, new string[0]);
@@ -501,6 +518,9 @@ namespace VikingVillages
 			Rule(QuestKind.BuyYmirFlesh, BlackForest, 2, 2, 2, false, new string[0]);
 			Rule(QuestKind.HuntSerpents, AshLands, 4, 4, 4, false, new string[0]);
 			Rule(QuestKind.RaidDeepNorthRuins, DeepNorth, 3, 3, 4, false, new string[0]);
+			QuestRule blast = Rule(QuestKind.BlastGold, DeepNorth, 3, 3, 3, false, new[] { BlastFurnace, Kiln });
+			blast.Offering = EmberCharge;
+			blast.OfferingCount = GoldBlasts.ChargesPerVein;
 			Brings("RawMeat", QuestKind.Hunt, Meadows);
 			Brings("LeatherScraps", QuestKind.Hunt, Meadows);
 			Brings("DeerHide", QuestKind.Hunt, Meadows);
@@ -632,6 +652,7 @@ namespace VikingVillages
 			{
 				Brings(mold, QuestKind.RaidDeepNorthRuins, DeepNorth);
 			}
+			Brings(PetrifiedTissue, QuestKind.BlastGold, DeepNorth);
 			Add("Honey", new ResourceSource { Kind = SourceKind.Gather });
 		}
 

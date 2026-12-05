@@ -126,6 +126,12 @@ Everything Viking Villages does, in full. The [README](README.md) has the short 
 
 - A village of the Mistlands is lit against the mist, put up with its paths: a wisp fountain, drawing wisps you can pick, on open ground at least 8 meters from its fire, and wisp torches - standing torches that push back the mist - 4 around the fire 8 meters out, one every 14 meters around the inside of its fence, and more along its paths wherever a path runs more than 10 meters from any light, each on open ground beside the path. They're the village's own, like the pieces it was generated with: they break into what they're built of, and the Vikings build back those within the village
 
+#### The Eternal Pyre
+
+- A village of the Deep North has an Eternal Pyre, put up with its paths on open ground at least 8 meters from its fire. It draws embers to it, day and night, which you can pick too
+- The Vikings pick the embers when the village's goal needs them for ember charges - crafted at the workbench, 10 at a time from 2 seal hides and an ember - which the village takes along to blast petrified gammeltrolls for gold (see [Quests](#quests) and [Blasting Gold](QUESTS.md#blasting-gold) in QUESTS.md). A village you start has none unless you build it one, and the Vikings pick the embers at any Eternal Pyre within it
+- It's the village's own, like the pieces it was generated with: it breaks into what it's built of, and the Vikings build it back when it stands within the village
+
 ### Fields
 
 - A farm's village from the Black Forest on grows crops in fields of its own, planned as the farm is generated - once its farmhouses are placed, before its other rooms, which keep clear of them - and laid along with its paths. It grows every crop of its biome, and a crop of an easier biome only when it goes into food that does its Vikings good: what the crop gives, or what the village makes of it - at its cauldron, at the level its biome gives the cauldron, and from the Plains on at its windmill and oven - is one of the best foods the village can make - at least as strong as the weakest of the three strongest foods its cooking stations, cauldron and oven make (see [Eating](#eating)) - or a stamina food its cauldron makes at its own level or the one before. So a Swamp village grows turnips and carrots, but a Plains village leaves out the carrots none of its meals need:
@@ -757,8 +763,9 @@ What they can't get at home, they go out on a quest for, out of your sight - whe
 | Hunt Barka | Deep North | 3, up to 4 | | Frozen branches |
 | Hunt Bonemaw serpents | Ashlands | 4 | The village's boat, sailing out to the Ashlands sea's deep water | Bonemaw teeth and meat |
 | Raid the Deep North's ruins | Deep North | 3, up to 4 | | Molds of Nord weapons and shields, timberwood and what else the memorial places' buried chests, the Hole's holes and rubble and the winding tunnels' timber hall chests give, and what the Elaking there drop |
+| Blast gold | Deep North | 3 | Ember charges - up to 4, a whole petrified gammeltroll's, only as many as their haul takes - a blast furnace and a kiln | Petrified tissue, for gold |
 
-- The quests above bring home what the village's goal needs to make and upgrade its Vikings' gear, with the furnaces and refinery you build - all but gold, which no quest brings home. Dyrnwyn is only upgraded, with the bloodstone of charred fortresses, never made from its fragments
+- The quests above bring home what the village's goal needs to make and upgrade its Vikings' gear, with the furnaces and refinery you build. No pickaxe breaks a petrified gammeltroll, so the Vikings blow it apart with ember charges, crafted at the workbench from seal hides and the embers they pick at the village's Eternal Pyre (see [The Eternal Pyre](#the-eternal-pyre)). Dyrnwyn is only upgraded, with the bloodstone of charred fortresses, never made from its fragments
 
 - Every trophy a quest brings home drops as often as it does for you - a stone golem's, a seeker's and a Morgen's 1 time in 20, a leech's, fenring's, lox's, moose's and Hexen's 1 in 10 - so a village going for one may go again and again before it has it. Hunts bring home the leech, lox and moose trophies, wolf fangs and scale hide the trinkets take (see [Trinkets and Adrenaline](#trinkets-and-adrenaline))
 

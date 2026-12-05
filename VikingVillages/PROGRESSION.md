@@ -558,6 +558,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Keeps 4 pickaxes, an axe that cuts fine wood and a butcher knife
 - Grausten bridges
 - Lit with standing iron torches by its doors and along its paths, fueled with resin
+- An Eternal Pyre, drawing the embers its ember charges take
 - No beehives, as bees don't live in the Deep North
 - A stone portal home to an easier village
 - Its Vikings clear the heavy snow off its pieces and the deep snow off its ground
@@ -665,6 +666,7 @@ A village keeps a pen for every animal of its own biome, and an easier biome's o
 | A training circle with a training dummy, half the time | Black Forest on |
 | Beehives - one outside each farmhouse that had a wild hive, and up to 6 built with queen bees | Meadows, Black Forest, Plains |
 | Wisp torches and a wisp fountain | Mistlands |
+| An Eternal Pyre, drawing embers for ember charges | Deep North |
 | A stone portal home to an easier village, which gets a wood portal back | Ashlands, Deep North - to a village of the Meadows to the Plains |
 | Clearing heavy and deep snow | Deep North - only the Deep North's own ground and the pieces on it get any |
 
@@ -722,7 +724,7 @@ A village goes on a quest only from the quest's biome on, by the village's biome
 | Plains | Hunt goblins, bringing home barley too, and hunt in the Plains - lox, for food, their pelts and their trophy, with the needles of the deathsquitos that come at the hunters, or deathsquitos for their needles - hunt viles for their ribcages and hides |
 | Mistlands | Chop Yggdrasil shoots for Yggdrasil wood, hunt seekers, for their mandibles, trophies and carapace, hunt in the Mistlands - hares, for food and their scale hide - buy deeper pockets, raid infested mines for coins or carapace, hunt gjall for their bilebags, mine giant brains for soft tissue with an eitr refinery |
 | Ashlands | Raid putrid holes, for their molten cores, the coins in their chests, or the Morgen sinew, Morgen hearts and charred bones the gear takes, hunt lava blobs, raid charred fortresses for coins, charred bones, flametal ore or the bloodstone Dyrnwyn's upgrades take, hunt asksvin for their hide, chop ashwood, sail the Ashlands sea to hunt Bonemaw serpents for their teeth - and an Ashlands village mines its stone in the Mistlands, as its own rocks break into grausten |
-| Deep North | Hunt the jotnar, hunt eyeless ones, hunt moose for their trophy, hide and sinew, hunt seals for their pelts, raid Mörkhalla for coins and its ancient treasure - hunting the jotnar or raiding Mörkhalla for the Krigen's leather straps and armor molds too - hunt the Elaking for their hair, hunt Barka for their frozen branches, chop timberwood, and raid the Deep North's ruins for the molds of its weapons and shields |
+| Deep North | Hunt the jotnar, hunt eyeless ones, hunt moose for their trophy, hide and sinew, hunt seals for their pelts, raid Mörkhalla for coins and its ancient treasure - hunting the jotnar or raiding Mörkhalla for the Krigen's leather straps and armor molds too - hunt the Elaking for their hair, hunt Barka for their frozen branches, chop timberwood, raid the Deep North's ruins for the molds of its weapons and shields, and blast petrified gammeltrolls for gold with ember charges, crafted from the embers of the village's Eternal Pyre |
 
 ### Buying From Haldor
 

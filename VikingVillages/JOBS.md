@@ -64,7 +64,7 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Craft a second weapon](#craft-a-second-weapon) | Day 28 | Make a crude bow, or an axe or club | No |
 | [Craft better gear](#craft-better-gear) | Day 29 | Make a weapon, shield or armor better than their own | No |
 | [Upgrade their gear](#upgrade-their-gear) | Day 30 | Raise a piece of their gear one quality | No |
-| [Work toward the goal](#work-toward-the-goal) | Day 31 | Fuel and fill smelters, craft materials and forage flint or stone for the village's goal | First |
+| [Work toward the goal](#work-toward-the-goal) | Day 31 | Fuel and fill smelters, craft materials and forage flint, stone or embers for the village's goal | First |
 | [Grind and spin](#grind-and-spin) | Day 32 | From the Plains on, fuel the oven, grind barley and spin flax | First |
 | [Stock tools](#stock-tools) | Day 33 - ahead of Day 21 while the village has no axe | Make axes, pickaxes and a cultivator for the chests | First |
 | [Line a weapon with silver](#line-a-weapon-with-silver) | Day 34 | With Zombie Apocalypse, line a weapon with silver | No |
@@ -609,7 +609,7 @@ The village picks a goal every minute - from the Mountains on, a new butcher kni
 1. **Fuel:** a smelter with ore in it and too little fuel for it is topped up from the chests
 2. **Smelting:** the ore the goal needs goes in the nearest smelter or kiln of its kind - usable the way it is for you - with the fuel for all of it, a piece every 0.6 seconds, fuel first - or with Quick Fill installed, all the fuel at once, then all the ore. A kiln's wood keeps 20 back for the village. The bars it drops are picked up as loot
 3. **Crafting:** what the goal's gear is made from, like bronze, is crafted and put in a chest - going out for what it's short of
-4. **Foraging:** flint or stone the goal's gear takes is [foraged](#forage) for, picking only that, when there's some within reach and no other Viking is foraging
+4. **Foraging:** flint or stone the goal's gear takes, or the embers drawn to the village's Eternal Pyre for the ember charges that blast gold (see [The Eternal Pyre](LOGIC.md#the-eternal-pyre)), is [foraged](#forage) for, picking only that, when there's some within reach and no other Viking is foraging
 
 The gear itself is then made by [crafting better gear](#craft-better-gear) or [upgrading](#upgrade-their-gear). One Viking at a time smelts.
 

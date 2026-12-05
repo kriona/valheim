@@ -533,7 +533,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out what a village has to work with - the items in its chests, carried by its vikings and lying in the
 		/// village, the ore in its smelters as the bars it will be, its stations at their levels, as stations and as one
-		/// of each StationNeed they meet, its biome, its beehives and its coins counting what its treasure sells for
+		/// of each StationNeed they meet, with its Eternal Pyre or wisp fountain as a station of level 1, its biome, its
+		/// beehives and its coins counting what its treasure sells for
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>What it has</returns>
@@ -583,6 +584,11 @@ namespace VikingVillages
 				{
 					holdings.AddStation(name, 1);
 					AddSmelting(holdings, smelter, instance.Key);
+				}
+				else if (instance.Value.GetComponent<WispSpawner>() != null)
+				{
+					// What draws something in to be picked, like the Eternal Pyre's embers, counts as a station
+					holdings.AddStation(name, 1);
 				}
 				else if (drop != null && drop.m_itemData.m_dropPrefab != null && village.Contains(drop.transform.position))
 				{

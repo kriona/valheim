@@ -108,6 +108,7 @@ namespace VikingVillages
 			{ QuestKind.BuyYmirFlesh, "trading with Haldor" },
 			{ QuestKind.HuntSerpents, "hunting a bonemaw" },
 			{ QuestKind.RaidDeepNorthRuins, "raiding the old ruins" },
+			{ QuestKind.BlastGold, "blasting gammeltrolls" },
 			{ QuestKind.ChopTrees, "a timber run" },
 			{ QuestKind.MineStone, "quarrying stone" },
 			{ QuestKind.Forage, "foraging" },

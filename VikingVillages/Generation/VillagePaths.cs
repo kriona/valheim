@@ -726,6 +726,8 @@ namespace VikingVillages
 			{
 				wisps = VillageWisps.Find(grid, (hasFire ? standingFire : fireSpot), farm, zdo.GetFloat(VillageFarmhouses.FenceKey, VillageFarmhouses.FenceRadiusMax), legs);
 			}
+			// A village of the Deep North has an Eternal Pyre for the embers its ember charges take
+			VillagePyre.Plan pyre = (VillagePyre.GetsPyre(biome) ? VillagePyre.Find(grid, (hasFire ? standingFire : fireSpot)) : null);
 			// Any other village lights the doors of its houses and its paths with torches, within its core, leaving out
 			// the outposts and the paths that run out of it
 			string torchPrefab = VillageLighting.TorchPrefab(biome);
@@ -766,6 +768,10 @@ namespace VikingVillages
 			if (wisps != null)
 			{
 				VillageWisps.Build(wisps, farm);
+			}
+			if (pyre != null)
+			{
+				VillagePyre.Build(pyre, farm);
 			}
 			if (torches != null)
 			{

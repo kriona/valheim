@@ -90,6 +90,7 @@ namespace VikingVillages
 			{ QuestKind.BuyYmirFlesh, new[] { new[] { "{with} and I go to Haldor for Ymir flesh in the morning.", "Flesh of the first giant. What a thing to sell." } } },
 			{ QuestKind.HuntSerpents, new[] { new[] { "{with} and I sail out after a bonemaw in the morning.", "On that boiling sea? Keep the boat off the lava." } } },
 			{ QuestKind.RaidDeepNorthRuins, new[] { new[] { "{with} and I go digging in the old ruins in the morning.", "The memorials and the holes? What's there?", "Molds for the forge, if we're lucky." } } },
+			{ QuestKind.BlastGold, new[] { new[] { "{with} and I blow up a petrified gammeltroll in the morning.", "With the ember charges? Stand well back.", "There's gold inside, if we don't bury ourselves." } } },
 			{ QuestKind.None, new[] { new[] { "{with} and I set out at first light.", "Then get some sleep while you can." }, new[] { "I'm off in the morning, {name}.", "Mind you come back in one piece." } } }
 		};
 
@@ -141,6 +142,7 @@ namespace VikingVillages
 			{ QuestKind.BuyYmirFlesh, new[] { new[] { "Ymir flesh tomorrow, {name}.", "Haldor will want a good price for it." } } },
 			{ QuestKind.HuntSerpents, new[] { new[] { "A bonemaw tomorrow, {name}. Its teeth are as long as my arm.", "Then don't put your arm near them." } } },
 			{ QuestKind.RaidDeepNorthRuins, new[] { new[] { "The ruins tomorrow, {name}. Bring a shovel.", "And a sword for whatever lives in them." } } },
+			{ QuestKind.BlastGold, new[] { new[] { "Gammeltrolls tomorrow, {name}. You carry the ember charges.", "Why me?", "You throw farther." } } },
 			{ QuestKind.None, new[] { new[] { "Ready for the morning, {name}?", "As ready as I'll ever be." }, new[] { "Have you packed for the morning, {name}?", "Food, a torch and a sharp edge.", "That'll do." } } }
 		};
 
@@ -192,6 +194,7 @@ namespace VikingVillages
 			{ QuestKind.BuyYmirFlesh, new[] { new[] { "All the way to Haldor for Ymir flesh, {name}?", "There's nowhere else to get it." } } },
 			{ QuestKind.HuntSerpents, new[] { new[] { "Sailing after a bonemaw in the morning, {name}?", "We need its teeth." } } },
 			{ QuestKind.RaidDeepNorthRuins, new[] { new[] { "Off to the ruins in the morning, {name}?", "The old ones buried their molds there." } } },
+			{ QuestKind.BlastGold, new[] { new[] { "Off to blast the gammeltrolls in the morning, {name}?", "No pick will break them, so the embers will have to." } } },
 			{ QuestKind.None, new[] { new[] { "Off at first light, {name}?", "At first light." }, new[] { "Come back to us, {name}.", "I mean to." } } }
 		};
 
@@ -243,6 +246,7 @@ namespace VikingVillages
 			{ QuestKind.BuyYmirFlesh, new[] { new[] { "{away} will go to Haldor for Ymir flesh come morning.", "I hope it doesn't smell like it sounds." } } },
 			{ QuestKind.HuntSerpents, new[] { new[] { "{away} will sail after a bonemaw come morning.", "Out on the burning sea. I'd stay ashore." } } },
 			{ QuestKind.RaidDeepNorthRuins, new[] { new[] { "{away} will raid the old ruins come morning.", "Digging up the ancestors. I hope they don't mind." } } },
+			{ QuestKind.BlastGold, new[] { new[] { "{away} will blast a gammeltroll come morning.", "We'll hear it from here, I'd wager." } } },
 			{ QuestKind.None, new[] { new[] { "{away} will be off at first light.", "Then we'll have their work to do as well." }, new[] { "Come morning, {away} will be gone, {name}.", "Let's give them a good meal tonight." } } }
 		};
 
@@ -294,6 +298,7 @@ namespace VikingVillages
 			{ QuestKind.BuyYmirFlesh, new[] { "I'm going to Haldor for Ymir flesh in the morning, {player}. Our forge needs it." } },
 			{ QuestKind.HuntSerpents, new[] { "I'm sailing out after a bonemaw at first light, {player}." } },
 			{ QuestKind.RaidDeepNorthRuins, new[] { "I'm off to raid the old ruins for molds at first light, {player}." } },
+			{ QuestKind.BlastGold, new[] { "I'm off to blow a petrified gammeltroll apart for its gold at first light, {player}." } },
 			{ QuestKind.None, new[] { "I'm off at first light, {player}.", "{with} and I set out in the morning, {player}." } }
 		};
 
@@ -345,6 +350,7 @@ namespace VikingVillages
 			{ QuestKind.BuyYmirFlesh, new[] { "{away} will go to Haldor for Ymir flesh in the morning, {player}." } },
 			{ QuestKind.HuntSerpents, new[] { "{away} will sail out after a bonemaw in the morning, {player}." } },
 			{ QuestKind.RaidDeepNorthRuins, new[] { "{away} will raid the old ruins in the morning, {player}." } },
+			{ QuestKind.BlastGold, new[] { "{away} will blast a gammeltroll for its gold in the morning, {player}." } },
 			{ QuestKind.None, new[] { "{away} will be off at first light, {player}.", "{away} will be away on a quest come morning, {player}." } }
 		};
 
@@ -408,6 +414,7 @@ namespace VikingVillages
 			{ QuestKind.BuyYmirFlesh, new[] { new[] { "{away} went to Haldor for Ymir flesh.", "For the forge, they said." }, new[] { "Coins for a giant's flesh, {name}?", "Better than hunting the giant." } } },
 			{ QuestKind.HuntSerpents, new[] { new[] { "{away} sailed out after a bonemaw.", "For its teeth, they said." }, new[] { "How big is a bonemaw, {name}?", "Bigger than the boat {away} took, I'd guess." } } },
 			{ QuestKind.RaidDeepNorthRuins, new[] { new[] { "{away} went digging in the old ruins.", "For molds, they said." }, new[] { "Who do you think buried those chests, {name}?", "Whoever it was, {away} is digging them up now." } } },
+			{ QuestKind.BlastGold, new[] { new[] { "{away} took the ember charges out to the gammeltrolls.", "For the gold in them, they said." }, new[] { "Did you hear that rumble, {name}?", "That'll be {away} at the gammeltrolls." } } },
 			{ QuestKind.None, new[] { new[] { "Any word from {away}?", "Not yet. They'll be back {when}." }, new[] { "It's quiet without {away}, {name}.", "Too quiet. I'll be glad when they're back." } } }
 		};
 
@@ -459,6 +466,7 @@ namespace VikingVillages
 			{ QuestKind.BuyYmirFlesh, new[] { "{away} went to Haldor for Ymir flesh, {player}. Our forge needs it." } },
 			{ QuestKind.HuntSerpents, new[] { "{away} sailed out on the Ashlands sea after a bonemaw, {player}. For its teeth." } },
 			{ QuestKind.RaidDeepNorthRuins, new[] { "{away} went to raid the old ruins of the north, {player}. For molds for the forge." } },
+			{ QuestKind.BlastGold, new[] { "{away} went to blast a petrified gammeltroll with ember charges, {player}. For its gold." } },
 			{ QuestKind.None, new[] { "{away} went out on a quest, {player}. Back {when}, they said.", "We're short-handed until {away} gets back, {player}." } }
 		};
 
@@ -510,6 +518,7 @@ namespace VikingVillages
 			{ QuestKind.BuyYmirFlesh, new[] { new[] { "Ymir flesh from Haldor, {name}. Now for the forge.", "I'll stoke the fire." }, new[] { "Haldor's prices don't get any lower, {name}.", "Neither does the flesh of a giant." } } },
 			{ QuestKind.HuntSerpents, new[] { new[] { "The bonemaw came up right under the boat, {name}. {with} held the tiller.", "And its teeth?", "A whole sack of them." }, new[] { "I can still feel the sea rocking, {name}.", "You're on dry land now." } } },
 			{ QuestKind.RaidDeepNorthRuins, new[] { new[] { "We dug up the old memorials, {name}. {with} found a mold in nearly every chest.", "And the Elaking?", "We left fewer of them than we found." }, new[] { "The holes go down further than you'd think, {name}.", "Then I'm glad you came back up." } } },
+			{ QuestKind.BlastGold, new[] { new[] { "The gammeltroll went up in pieces, {name}. {with} threw the first charge.", "And the gold?", "Petrified, but gold." }, new[] { "My ears are still ringing, {name}.", "That's what ember charges will do." } } },
 			{ QuestKind.None, new[] { new[] { "We made it back, {name}.", "In one piece?", "Mostly." }, new[] { "{with} and I are home.", "And not empty-handed, I see." } } }
 		};
 
@@ -561,6 +570,7 @@ namespace VikingVillages
 			{ QuestKind.BuyYmirFlesh, new[] { "We bought Ymir flesh from Haldor, {player}. The forge will be busy." } },
 			{ QuestKind.HuntSerpents, new[] { "We hunted a bonemaw on the Ashlands sea, {player}. {with} and I brought back its teeth." } },
 			{ QuestKind.RaidDeepNorthRuins, new[] { "We raided the old ruins, {player}. {with} and I brought back molds for the forge." } },
+			{ QuestKind.BlastGold, new[] { "We blew a gammeltroll apart, {player}. {with} and I brought back all the petrified tissue we could carry." } },
 			{ QuestKind.None, new[] { "We're back, {player}! {with} and I didn't come home empty-handed.", "Home again, {player}. It was a long trip." } }
 		};
 

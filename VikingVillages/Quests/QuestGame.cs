@@ -197,6 +197,11 @@ namespace VikingVillages
 				// Chopping trees stops in time to be home before night
 				active += Gather(village, record, source, members, roomy, found, (byNight ? Mathf.Max(QuestRules.TreesLeastSeconds, work - active) : float.MaxValue));
 			}
+			int offered = rule.OfferingCount;
+			if (record.Kind == QuestKind.BlastGold)
+			{
+				offered = Blast(record, roomy, found, rule.OfferingCount);
+			}
 			int most = 0;
 			if (record.Kind == QuestKind.Hunt)
 			{
@@ -215,10 +220,10 @@ namespace VikingVillages
 				why = NothingWanted;
 				return(false);
 			}
-			if (rule.Offering.Length > 0 && rule.OfferingCount > 0 && record.Plans.Count > 0)
+			if (rule.Offering.Length > 0 && offered > 0 && record.Plans.Count > 0)
 			{
 				// The first of them takes along what the quest uses up there, from the village's chests
-				record.Plans[0].Spend.Add(new KeyValuePair<string, int>(rule.Offering, rule.OfferingCount));
+				record.Plans[0].Spend.Add(new KeyValuePair<string, int>(rule.Offering, offered));
 			}
 			if (record.Kind == QuestKind.Hunt)
 			{
@@ -346,6 +351,41 @@ namespace VikingVillages
 			QuestSim.Add(found, record.Item, Scale(record.Item, result.Units));
 			AddTreeLoot(target, record, result.Units, found);
 			return(result.Seconds);
+		}
+
+		/// <summary>
+		/// Works out the vikings blasting gold - as much petrified tissue as they can carry home between them, from the hit
+		/// areas the fewest ember charges break for it, no more charges than the quest takes along (see GoldBlasts), all of
+		/// it scaled by the world's resource rate
+		/// </summary>
+		/// <param name="record">The quest, its plans made</param>
+		/// <param name="spaces">Each viking's room</param>
+		/// <param name="found">What they bring back, added to</param>
+		/// <param name="most">The most ember charges they can use</param>
+		/// <returns>How many ember charges they use</returns>
+		private static int Blast(QuestRecord record, List<CarrySpace> spaces, Dictionary<string, int> found, int most)
+		{
+			string item = ((record.Item.Length > 0) ? record.Item : ResourceBook.PetrifiedTissue);
+			int wanted = QuestSim.CarryUnits(spaces, WeightOf(item), StackOf(item));
+			float perArea = TissuePerArea(item);
+			int charges = GoldBlasts.ChargesFor(wanted, perArea, most, out int areas);
+			int tissue = GoldBlasts.TissueFrom(wanted, perArea, areas);
+			QuestSim.Add(found, item, Scale(item, tissue));
+			Plugin.Log.LogInfo("Quest: " + record.Kind + " uses " + charges + " ember charges, breaking " + areas + " hit areas for " + tissue + " " + item);
+			return(charges);
+		}
+
+		/// <summary>
+		/// Reads how much of an item each hit area of a split gold vein drops on average (see GoldBlasts.VeinPieces)
+		/// </summary>
+		/// <param name="item">The item's prefab name</param>
+		/// <returns>How many, or GoldBlasts.DefaultTissuePerArea when the vein can't be read</returns>
+		private static float TissuePerArea(string item)
+		{
+			GameObject prefab = ((ZNetScene.instance != null) ? ZNetScene.instance.GetPrefab(GoldBlasts.VeinPieces) : null);
+			MineRock5 rock = ((prefab != null) ? prefab.GetComponent<MineRock5>() : null);
+			float drops = ((rock != null) ? AverageDrops(rock.m_dropItems, item) : 0f);
+			return((drops > 0f) ? drops : GoldBlasts.DefaultTissuePerArea);
 		}
 
 		/// <summary>

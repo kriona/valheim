@@ -193,7 +193,8 @@ namespace VikingVillages
 			{ QuestKind.MineSoftTissue, 0.5f },
 			{ QuestKind.BuyYmirFlesh, 0.05f },
 			{ QuestKind.HuntSerpents, 0.9f },
-			{ QuestKind.RaidDeepNorthRuins, 0.8f }
+			{ QuestKind.RaidDeepNorthRuins, 0.8f },
+			{ QuestKind.BlastGold, 0.6f }
 		};
 
 		/// <summary>

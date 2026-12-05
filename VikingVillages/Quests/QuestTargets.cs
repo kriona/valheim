@@ -252,6 +252,7 @@ namespace VikingVillages
 				case QuestKind.HuntElaking:
 				case QuestKind.HuntBarka:
 				case QuestKind.RaidDeepNorthRuins:
+				case QuestKind.BlastGold:
 					return(ResourceBook.DeepNorth);
 				case QuestKind.RaidCrypts:
 				case QuestKind.HuntAbominations:

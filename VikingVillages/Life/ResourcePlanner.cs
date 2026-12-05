@@ -321,6 +321,10 @@ namespace VikingVillages
 			switch (source.Kind)
 			{
 				case SourceKind.Gather:
+					if (source.Station != null && !holdings.HasStation(source.Station, source.StationLevel))
+					{
+						return(PlanStep.Fail(item, "it's gathered at a " + source.Station));
+					}
 					return(PlanStep.Of(StepKind.Gather, item, missing, source));
 				case SourceKind.Craft:
 					return(TryCraft(source, item, missing, depth));
