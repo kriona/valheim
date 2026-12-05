@@ -24,6 +24,22 @@ It picks the first of these that it can go on:
 
 A village can only go on a quest when its biome isn't easier than the quest's or the item's, it has the stations the quest needs, and it can spare the Vikings with 2 left at home - and for a quest that takes a tool, like chopping trees, one of the Vikings fit to go carries one or the chests hold one. A quest it can't go on now is passed over for the next in the list, so chopping trees with no axe in the village doesn't hold up getting resin, barrel hoops or anything after it. The healthiest go, those with the quest's tool first - and on a quest that fights, the strongest before them, those of the hardest biome by the gear they came with, so a Viking from a harder biome than the village's goes before the rest.
 
+### Who Goes
+
+A [city](CITIES.md#quests)'s quests go with its professions, and only Vikings of the professions a quest goes with are fit to go on it - the rest of the rules for who goes, below, pick among them:
+
+| Quest | Who goes |
+| --- | --- |
+| Hunting | Hunters |
+| Chopping trees | Woodcutters |
+| Foraging, finding bees | Foragers |
+| Selling treasure, buying circlets, belts, barrel hoops or Ymir flesh, trading for food | The Merchant, with an Adventurer along as the one PC Viking a trip to a trader takes |
+| Buying wider pockets | Foragers, the Jarl for their own, and an Adventurer along |
+| Buying deeper pockets | Foragers, and an Adventurer along |
+| Every other quest | Adventurers |
+
+The Watch and the city's other professions never go on quests.
+
 A city with several quests out has each out for something else - a hunt and a forage, say, but never two hunts for lox - and no Viking on two of them. A Viking picked for one, or out on one, isn't counted among those it can spare for the next, nor among the 2 left at home, and only one quest at a time takes the cart.
 
 NPC Vikings only go foraging, finding bees, selling treasure, buying from Haldor and trading for food - every other quest fights or takes a weapon to the work, so they stay home from it, and those who can go count among those the village can spare. They go foraging and finding bees before the PC Vikings, and a trip to a trader takes one PC Viking and NPC Vikings in every other place while there are any - a trip to a trader, selling or buying, never goes with NPC Vikings alone, and waits for a PC Viking fit to go. On a trip for circlets and belts, barrel hoops or Ymir flesh, an NPC Viking goes first when one can, carrying the purse, and hands out or puts away what it bought once it's home - one each to the Vikings who lack them, PC Vikings first, so those who lack them needn't go. Pockets are sewn into the buyer's own clothes, so on a trip for them every Viking it buys them for goes - PC Vikings first, with more going than the quest's usual 2 when more need them, as long as 2 stay home - and a PC Viking beside them when none of them is one.

@@ -1306,6 +1306,11 @@ namespace VikingVillages
 				{
 					continue;
 				}
+				// A city's quests go with its professions
+				if (village.IsCity() && !CityQuests.Goes(kind, CityProfessions.Of(humanoid.m_nview.GetZDO())))
+				{
+					continue;
+				}
 				// One whose gear is so far behind the quest that it would be expected to lose all its health stays home
 				VikingCore core = humanoid.GetComponent<VikingCore>();
 				if (QuestFightGame.ExpectedToDie(kind, questBiome, humanoid, rule.VikingsFor(biome), village) ?? QuestSim.ExpectedToDie(kind, questBiome - ((core != null) ? core.BiomeIndex() : biome)))
