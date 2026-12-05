@@ -1,0 +1,252 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace VikingVillages.Tests
+{
+	/// <summary>
+	/// Tests how a city is laid out - its buildings along the roads, the walls around them, and how the wall piece, gate
+	/// and tower designs meet the walls' line
+	/// </summary>
+	public class CityLayoutTests
+	{
+		/// <summary>
+		/// Makes a random pick that's the same each run
+		/// </summary>
+		/// <param name="seed">The seed</param>
+		/// <returns>The pick, from 0 up to but not including the number given</returns>
+		private static System.Func<int, int> Seeded(int seed)
+		{
+			System.Random random = new System.Random(seed);
+			return((int count) => random.Next(count));
+		}
+
+		/// <summary>
+		/// Reads one of the city's designs from the DLL
+		/// </summary>
+		/// <param name="name">Its file name, without the extension</param>
+		/// <returns>The design</returns>
+		internal static VillageBlueprints.Design Design(string name)
+		{
+			foreach (string resource in VillageBlueprints.ResourceNames(VillageBlueprints.CitiesFolder))
+			{
+				if (resource.Replace('\\', '/').EndsWith("/" + name + ".blueprint"))
+				{
+					return(VillageBlueprints.Parse(resource, VillageBlueprints.ReadResource(resource)));
+				}
+			}
+			throw new System.Exception("No city design " + name);
+		}
+
+		/// <summary>
+		/// Makes the buildings of a city of a few sizes
+		/// </summary>
+		/// <returns>The buildings</returns>
+		private static List<CityLayout.Building> Buildings()
+		{
+			List<CityLayout.Building> buildings = new List<CityLayout.Building>();
+			buildings.Add(new CityLayout.Building { Name = "Bakery", Half = new Vector2(9.5f, 7f), Door = new Vector2(0f, -1f) });
+			buildings.Add(new CityLayout.Building { Name = "Cookhouse", Half = new Vector2(8f, 8.5f), Door = new Vector2(1f, 0f) });
+			buildings.Add(new CityLayout.Building { Name = "Jarl", Half = new Vector2(9f, 8f) });
+			buildings.Add(new CityLayout.Building { Name = "Storage", Half = new Vector2(9f, 8f), Door = new Vector2(-1f, 0f) });
+			buildings.Add(new CityLayout.Building { Name = "Hub", Half = new Vector2(6f, 5f) });
+			buildings.Add(new CityLayout.Building { Name = "Tavern", Half = new Vector2(12f, 9f), Kind = CityLayout.Kind.Tavern });
+			buildings.Add(new CityLayout.Building { Name = "Tavern", Half = new Vector2(12f, 9f), Kind = CityLayout.Kind.Tavern });
+			buildings.Add(new CityLayout.Building { Name = "Barracks", Half = new Vector2(14f, 9f), Kind = CityLayout.Kind.Barracks });
+			return(buildings);
+		}
+
+		/// <summary>
+		/// Checks that a direction turned by a yaw faces the way Unity turns it, and the yaw to face a direction
+		/// </summary>
+		[Fact]
+		public void TurnsLikeUnity()
+		{
+			Vector2 east = CityLayout.Turn(new Vector2(0f, 1f), 90f);
+			Assert.Equal(1f, east.x, 3);
+			Assert.Equal(0f, east.y, 3);
+			Assert.Equal(90f, CityLayout.YawToFace(new Vector2(0f, 1f), new Vector2(1f, 0f)));
+			Assert.Equal(180f, CityLayout.YawToFace(new Vector2(0f, 1f), new Vector2(0f, -1f)));
+			Assert.Equal(270f, CityLayout.YawToFace(new Vector2(0f, 1f), new Vector2(-1f, 0f)));
+			Assert.Equal(0f, CityLayout.YawToFace(new Vector2(1f, 0f), new Vector2(1f, 0f)));
+		}
+
+		/// <summary>
+		/// Checks that the gates are never on the same side, and that every pair of sides comes up
+		/// </summary>
+		[Fact]
+		public void GatesOnTwoSides()
+		{
+			HashSet<int> pairs = new HashSet<int>();
+			System.Func<int, int> pick = Seeded(3);
+			for (int i = 0; i < 200; i++)
+			{
+				CityLayout.PickGates(pick, out int a, out int b);
+				Assert.NotEqual(a, b);
+				pairs.Add(Mathf.Min(a, b) * 4 + Mathf.Max(a, b));
+			}
+			Assert.Equal(6, pairs.Count);
+		}
+
+		/// <summary>
+		/// Checks that every building is laid out clear of the plaza, the roads and each other, with its doors toward
+		/// the road it stands by, and that the first tavern takes a corner by the plaza
+		/// </summary>
+		/// <param name="seed">The random seed</param>
+		[Theory]
+		[InlineData(1)]
+		[InlineData(2)]
+		[InlineData(7)]
+		[InlineData(42)]
+		public void BuildingsClearOfRoadsAndEachOther(int seed)
+		{
+			List<CityLayout.Building> buildings = Buildings();
+			CityLayout.Plan plan = CityLayout.Lay(new Vector2(14f, 14f), buildings, Seeded(seed));
+			Assert.Empty(plan.Unplaced);
+			Assert.Equal(buildings.Count, plan.Buildings.Count);
+			for (int i = 0; i < plan.Buildings.Count; i++)
+			{
+				CityLayout.Placed placed = plan.Buildings[i];
+				Assert.False(placed.Box.Overlaps(plan.PlazaRoad));
+				foreach (CityLayout.Road road in plan.Roads)
+				{
+					Assert.False(placed.Box.Overlaps(road.Box.Grow(CityLayout.Gap - 0.01f)), placed.Building.Name + " is on a road");
+				}
+				for (int j = i + 1; j < plan.Buildings.Count; j++)
+				{
+					Assert.False(placed.Box.Overlaps(plan.Buildings[j].Box.Grow(CityLayout.Gap - 0.01f)), placed.Building.Name + " crowds " + plan.Buildings[j].Building.Name);
+				}
+				// Its doors turned toward the side it faces
+				Vector2 door = CityLayout.Turn(placed.Building.Door, placed.Yaw);
+				Assert.True(Vector2.Dot(door, CityLayout.Sides[placed.Facing]) > 0.99f, placed.Building.Name + " doesn't face its road");
+				Assert.True(plan.Inside.Contains(placed.Box));
+			}
+			Assert.True(plan.Buildings.Find((CityLayout.Placed placed) => placed.Building.Kind == CityLayout.Kind.Tavern).AtCorner);
+		}
+
+		/// <summary>
+		/// Checks that the corners by the plaza fill before any plot farther out along a road
+		/// </summary>
+		[Fact]
+		public void CornersFirst()
+		{
+			List<CityLayout.Building> buildings = new List<CityLayout.Building>();
+			for (int i = 0; i < 4; i++)
+			{
+				buildings.Add(new CityLayout.Building { Name = "House " + i, Half = new Vector2(6f, 6f) });
+			}
+			CityLayout.Plan plan = CityLayout.Lay(new Vector2(14f, 14f), buildings, Seeded(5));
+			foreach (CityLayout.Placed placed in plan.Buildings)
+			{
+				Assert.True(placed.AtCorner);
+			}
+		}
+
+		/// <summary>
+		/// Checks how the wall piece meets the walls' line - 4 meters long, its inside the side of its walkway
+		/// </summary>
+		[Fact]
+		public void MeasuresWallPiece()
+		{
+			VillageBlueprints.Design design = Design("Wall_Segment");
+			Assert.True(CityParts.MeasureWall(design.Parts, out CityWalls.Piece piece));
+			Assert.Equal(4f, piece.Pitch, 2);
+			Assert.Equal(0f, Mathf.Abs(piece.Along.x), 2);
+			Assert.Equal(-1f, piece.Inside.x, 2);
+			Assert.InRange(piece.InsideReach, 3f, 4f);
+		}
+
+		/// <summary>
+		/// Checks how the gate meets the walls' line - its opening between its doors, its inside away from its
+		/// drawbridge, and its walls running 6 meters one way and 18 the other
+		/// </summary>
+		[Fact]
+		public void MeasuresGate()
+		{
+			VillageBlueprints.Design design = Design("Gate");
+			Assert.True(CityParts.MeasureGate(design.Parts, (VillageBlueprints.Part part) => part.Prefab == "darkwood_gate", out CityWalls.Piece piece));
+			Assert.Equal(1f, Mathf.Abs(piece.Along.x), 2);
+			Assert.Equal(1f, piece.Inside.y, 2);
+			Assert.Equal(24f, piece.SpanMax - piece.SpanMin, 2);
+			Assert.Equal(6f, Mathf.Min(-piece.SpanMin, piece.SpanMax), 2);
+		}
+
+		/// <summary>
+		/// Checks how the tower meets the walls' line - two arms of 9 meters at right angles
+		/// </summary>
+		[Fact]
+		public void MeasuresTower()
+		{
+			VillageBlueprints.Design design = Design("Tower");
+			Assert.True(CityParts.MeasureTower(design.Parts, out CityWalls.Piece piece));
+			Assert.Equal(9f, piece.Arm, 2);
+			Assert.Equal(0f, Vector2.Dot(piece.ArmA, piece.ArmB), 2);
+		}
+
+		/// <summary>
+		/// Checks that the walls go around the buildings with room for the ring road, with a tower at each corner, each
+		/// gate on its road, and every stretch between them filled with whole wall pieces
+		/// </summary>
+		/// <param name="seed">The random seed</param>
+		[Theory]
+		[InlineData(1)]
+		[InlineData(2)]
+		[InlineData(7)]
+		[InlineData(42)]
+		[InlineData(99)]
+		public void WallsFillWithWholePieces(int seed)
+		{
+			Assert.True(CityParts.MeasureWall(Design("Wall_Segment").Parts, out CityWalls.Piece wall));
+			Assert.True(CityParts.MeasureGate(Design("Gate").Parts, (VillageBlueprints.Part part) => part.Prefab == "darkwood_gate", out CityWalls.Piece gate));
+			Assert.True(CityParts.MeasureTower(Design("Tower").Parts, out CityWalls.Piece tower));
+			CityLayout.Plan layout = CityLayout.Lay(new Vector2(14f, 14f), Buildings(), Seeded(seed));
+			CityWalls.Plan walls = CityWalls.Lay(layout, wall, gate, tower);
+			Assert.False(walls.Overlapped);
+			Assert.True(walls.RingInner.Contains(layout.Inside));
+			Assert.Equal(4, walls.Pieces.FindAll((CityWalls.Placed placed) => placed.Kind == CityWalls.Kind.Tower).Count);
+			Assert.Equal(2, walls.Pieces.FindAll((CityWalls.Placed placed) => placed.Kind == CityWalls.Kind.Gate).Count);
+			// Each gate's opening on the middle of its road
+			Assert.Equal(0f, Vector2.Dot(walls.Gates[0], CityWalls.AxisOf(layout.GateA)), 3);
+			Assert.Equal(0f, Vector2.Dot(walls.Gates[1], CityWalls.AxisOf(layout.GateB)), 3);
+			// The gate's opening lands where its design's opening is
+			foreach (CityWalls.Placed placed in walls.Pieces.FindAll((CityWalls.Placed placed) => placed.Kind == CityWalls.Kind.Gate))
+			{
+				Vector2 opening = placed.Position + CityLayout.Turn(gate.Anchor, placed.Yaw);
+				Vector2 expected = CityLayout.Sides[placed.Side] * CityLayout.Reach(walls.Line, placed.Side);
+				Assert.Equal(expected.x, opening.x, 2);
+				Assert.Equal(expected.y, opening.y, 2);
+				Vector2 inside = CityLayout.Turn(gate.Inside, placed.Yaw);
+				Assert.True(Vector2.Dot(inside, CityLayout.Sides[placed.Side]) < -0.99f);
+			}
+			// Each tower's corner on a corner of the line
+			foreach (CityWalls.Placed placed in walls.Pieces.FindAll((CityWalls.Placed placed) => placed.Kind == CityWalls.Kind.Tower))
+			{
+				Vector2 corner = placed.Position + CityLayout.Turn(tower.Anchor, placed.Yaw);
+				Assert.True(Mathf.Abs(Mathf.Abs(corner.x - walls.Line.Center.x) * 2f - (walls.Line.Max.x - walls.Line.Min.x)) < 0.01f);
+				Assert.True(Mathf.Abs(Mathf.Abs(corner.y - walls.Line.Center.y) * 2f - (walls.Line.Max.y - walls.Line.Min.y)) < 0.01f);
+			}
+			// The roads run on to the ring road
+			foreach (CityLayout.Road road in walls.Roads)
+			{
+				if (road.Side >= 0)
+				{
+					Assert.Equal(CityLayout.Reach(walls.RingInner, road.Side), CityLayout.Reach(road.Box, road.Side), 2);
+				}
+			}
+		}
+
+		/// <summary>
+		/// Checks that a stretch of wall fills with whole pieces when it can, and with overlapping ones when it can't
+		/// </summary>
+		[Fact]
+		public void FillsStretches()
+		{
+			List<float> whole = CityWalls.Fill(0f, 12f, 4f, out bool overlapped);
+			Assert.False(overlapped);
+			Assert.Equal(new List<float> { 2f, 6f, 10f }, whole);
+			List<float> spread = CityWalls.Fill(0f, 10f, 4f, out overlapped);
+			Assert.True(overlapped);
+			Assert.Equal(3, spread.Count);
+			Assert.Empty(CityWalls.Fill(5f, 5f, 4f, out overlapped));
+		}
+	}
+}
