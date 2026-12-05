@@ -149,6 +149,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How far past a Player House's walls a portal still counts as in it, in meters - the spot in front of a portal
+		/// stands a little out from it
+		/// </summary>
+		private const float PlayerHousePadding = 2f;
+
+		/// <summary>
+		/// Checks whether a spot is in a city's Player House (see CityPlayerHouse)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="spot">The spot</param>
+		/// <returns>True when it is</returns>
+		private static bool InPlayerHouse(Village village, Vector3 spot)
+		{
+			return(village.IsCity() && CityPlayerHouse.Find(village, out VillagePaths.House house) && Village.InHouse(house, spot, PlayerHousePadding));
+		}
+
+		/// <summary>
 		/// Gets the key of the portal inside its village a quest's road starts through - the spot in front of it, or zero
 		/// when it starts through none
 		/// </summary>
@@ -269,8 +286,9 @@ namespace VikingVillages
 				ZDO zdo = ((ZDOMan.instance != null) ? ZDOMan.instance.GetZDO(id) : null);
 				if (zdo != null && zdo.IsOwner())
 				{
-					// A road starting through a portal inside the village is walked to it in person, and gone on from there
-					bool inside = (answerPortal.Found && village.Contains(answerPortal.Entry));
+					// A road starting through a portal inside the village is walked to it in person, and gone on from there -
+					// save for a portal in a city's Player House, which is the player's own
+					bool inside = (answerPortal.Found && village.Contains(answerPortal.Entry) && !InPlayerHouse(village, answerPortal.Entry));
 					zdo.Set(thereKey, (inside ? answerPortal.There : answerThere));
 					zdo.Set(backKey, (inside ? answerPortal.Back : answerBack));
 					zdo.Set(atKey, NetTime.Now());
