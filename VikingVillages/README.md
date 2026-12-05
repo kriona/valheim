@@ -25,6 +25,7 @@ This mod is BEEFY, so I expect there to be bugs. If you have a GitHub account, p
 - Each village has a Norse name of its own, pinned on your map and shown as you walk in, and you can rename it (see [Village Names](LOGIC.md#village-names))
 - A village counts as a player base - no random spawns inside it, and nothing dropped there despawns - and you can show how far it reaches as rings on the ground (see [Village Rings](LOGIC.md#village-rings))
 - Monsters spawn around the Vikings as they do around you, out at a village's edges and outposts where you aren't - while raids still only come to players (see [Village Rings](LOGIC.md#village-rings))
+- Each world has 3 walled cities in the Plains, home to 62 Vikings and their Jarl - built on a grid around a plaza, behind walls with towers, gates, drawbridges, stakes and a moat, with a farm outside each gate, a portal hub to villages in 4 easier biomes, and banners and lights in the city's own colors (see [Cities](LOGIC.md#cities))
 
 ## PC Vikings (Player Character)
 

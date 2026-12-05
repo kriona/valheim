@@ -3,6 +3,7 @@
 Everything Viking Villages does, in full. The [README](README.md) has the short version. [JOBS.md](JOBS.md) lists every job a PC or NPC Viking does in the order they pick them, with the numbers each goes by, [QUESTS.md](QUESTS.md) covers the quests, [DIALOG.md](DIALOG.md) every line the Vikings say, [NAMES.md](NAMES.md) the names they and their villages go by, [PROGRESSION.md](PROGRESSION.md) everything that changes with a Viking's or village's biome, side by side, [EVENTS.md](EVENTS.md) the events a village can have on a day, and [COMMANDS.md](COMMANDS.md) the console commands. The valkyries you can befriend and ride are [Flight of the Valkyrie](../FlightOfTheValkyrie/README.md)'s. Shift in the keys below is the `AltKey` setting, which each player can change (see [Configuration](README.md#configuration) in the README).
 
 - [Villages](#villages)
+- [Cities](#cities)
 - [PC Vikings](#pc-vikings)
 - [NPC Vikings](#npc-vikings)
 - [Viking AI](#viking-ai), with what's different [by biome](#by-biome)
@@ -238,6 +239,44 @@ Everything Viking Villages does, in full. The [README](README.md) has the short 
 - To disband it, press Shift+V at its bonfire and say yes - its Vikings drop whatever they were doing and gather at the bonfire, talking about the village as they come, for up to 4 minutes or until they're all there. Once they know where they're going, they first empty the village's own chests within 60 meters of the fire - every chest they used when it was disbanded, yours included unless you kept them out of it (see [Village Chests](#village-chests)) - taking what they can carry without being slowed, food first, then wood and stone, then everything else, and trophies last. When the chests hold more than that, each takes a cart: the village's own when it stands empty near the fire, or else one they build beside the fire from nothing, one cart each at most, which they fill an armful at a time up to its full load of 800 weight, reaching in from where they'd stand to use a chest (see [Chests](JOBS.md#chests) in JOBS.md), putting back what doesn't fit. One who can't get to their cart puts their armful back too, and is done emptying the chests. A Meadows or Ashlands village's Vikings take no cart, and a cart isn't taken or built when everything fits in their packs. Vikings disbanded with no player near, who go straight onto the road, leave the chests as they are. They stay there 20-30 seconds more, wondering where to go now, until one of them says which village they're going to - the one they can all get to soonest (see [Vikings With No Village](#vikings-with-no-village)) - and 2 seconds later they set out together with everything they have, each one within 20 meters of you turning to wave and say goodbye first. Those farther off than anyone can see set out for it at once. With no village they can reach, they leave the way they always have: each one within 20 meters of you turns to you, waves and says goodbye, a few seconds apart, and then they run off the way night monsters do at dawn - away from the nearest player within 40 meters, fighting whatever comes after them on the way, until no one is that close and they're gone. The beds that brought them are free again, and the bonfire stays as an ordinary fire
 - Start a village at that bonfire again and every Viking who hasn't settled in another village yet comes back, as they were when they left - their name, gear, inventory and skills, and the players they know - one to each unclaimed bed near it, as the beds call for Vikings, before any new Viking comes. Those still gathering or near enough to see stop and turn back - one near you says so - and walk home, each taking the first unclaimed bed that calls for a Viking, ahead of those coming back from farther off. Those already farther off go on to the village they were going to, say so when they get there, and turn around for home - a message says how many are on their way and roughly when, in game time, like "3 Vikings are on the way back - expect them in a couple of hours". One coming home to a village with no bed for them waits there 5 minutes, then comes to its beds like the rest. Those who left with no village to go to come back right away. Destroy the bonfire, and those not on the road are gone for good
 - Disband a village while its Vikings are out on a quest and they go on to the village the rest of its Vikings went to once they're done, as much later as the road from the village disbanded takes - or with no village found, to whichever village they can reach. Start a village at its bonfire again and they still go on there first, then turn around for home
+
+## Cities
+
+Large walled towns in the Plains, each home to 62 Vikings. [CITIES.md](CITIES.md) has the whole design, of which this is the part built so far. A city counts as a village everywhere else - its name pin, rings, news, travel and the rest - and as a Plains village for every biome rule.
+
+### Where Cities Stand
+
+- Each world gets 3 cities, picked by the server once the world's locations are planned: open Plains ground at least 1 meter above the water for 120 meters around the city's middle, rising and falling no more than 6 meters where its walls go and 10 meters across the rest. They stand at least 1,500 meters apart, 300 meters from the world's start and 30 meters from any other location, on ground no one has been to where they can - or else on ground already generated with nothing players built near it
+- A city is built the first time all of its ground has loaded around a player - so up to 120 meters each way from its middle
+
+### How a City Is Built
+
+- Everything on its ground is cleared first - trees, stumps, logs, rocks, bushes, pickables and wild creatures. The ground inside the moat is leveled to the middle height of the ground there, left grass but for the stone roads and paths, and banks back to the world's own over 20 meters past the moat and 10 meters past the farms
+- It's laid out on a grid around a grassy plaza, as [CITIES.md](CITIES.md#the-city) describes: stone roads around the plaza and out from it, the buildings snapped to the plots along them with their doors turned to a road and a stone path to each door, a 4-meter stone ring road inside the walls, and walls of whole wall pieces with a tower at each corner and 2 gates, each with its drawbridge, on different sides
+- Outside the walls, a strip set with sharpened stakes pointing outward - left clear in front of the gates - and then the moat, a trench 4.5 meters wide dug 8 meters down with sheer sides, which fills with water where its floor ends up under the sea
+- Every building, the plaza, the walls, the gates and the towers are built from the PlanBuild blueprints in `Blueprints\Cities\Plains`, embedded in the mod (see [the Blueprints README](Blueprints/README.md#how-a-city-is-built)). A blueprint marks its ground level with a layer of wood floors (2x2) at its lowest, which aren't built, and a tree with a sign naming it - Birch, Oak, Beech, Pine, Fir or Timberwood - on a wood pole: the mod grows one of that tree's grown trees there instead, turned at random and scaled between its sizes. A building whose blueprint doesn't exist yet is left out, and the city is laid out without it
+- The pieces go up lowest first, about a hundred a frame, so a city stands within a few seconds, and the ground under every piece that touches it is painted dirt, so no grass grows through the floors
+
+### Colors
+
+- Each city picks a color scheme no other city has, until all 6 are taken: red, blue, green, yellow, orange or purple. Its banners are swapped for the scheme's - green has no banner of its own in the game, so a green city keeps its blueprints' banners - and its portals and wards glow in its color with Light Color, which comes with the mod
+
+### Farms
+
+- A farm lies outside each gate, with a stone path running straight out from the gate's road and dirt paths from it to each field, pen and building. Each has a farmhouse nearest the gate with its chests, 4 fields of onions (19x19, 19x20, 20x20 and 20x20 plants), a field of barley (18x19) and one of flax (5x10), all stone-fenced, planted and with their ground tilled, a lox pen, a windmill on a stone base, a Viking ward, 2 carts and a signpost
+
+### The Portal Hub
+
+- The hub's 4 portals each lead to a village of its own biome - the Meadows, the Black Forest, the Swamp and the Mountains - found or made the way an Ashlands village's portal home is (see [Portals Home](#portals-home)). Each portal is named after the city, with a sign on the hub's portal naming the village on its other side, and one on the village's naming the city. A biome with nowhere for a village leaves its portal unjoined
+
+### Chests
+
+- A new city's chests start stocked with what each building keeps (see [CITIES.md](CITIES.md#professions)): the Bakery's cloudberries, barley flour, lox meat pies, bread and wood, the Cookhouse's onions, onion soup, lox meat, cooked lox meat and wood, the Farmhouse's onions, onion seeds, barley, flax and farm tools, the Storage Hall's wood, stone, feathers, resin, fine wood and core wood, and Celebratory Caps and Tankards in each building's misc chest. The Jarl's wardrobe holds 2 Midsummer Crowns and the Horn of Celebration
+
+### The People
+
+- 62 Vikings live in a city. The first to move in is its Jarl, an NPC Viking half the time; 13 more are NPC Vikings, spread through the rest as they move in, and the others PC Vikings. The Jarl's name shows "(Jarl)" and the other NPC Vikings' "(Townsfolk)"
+- For now they live in it as a village's Vikings do - their professions and schedules come later (see [Projects](CITIES.md#projects))
 
 ## PC Vikings
 

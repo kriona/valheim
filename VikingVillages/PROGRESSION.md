@@ -15,6 +15,7 @@ Everything that changes with a Viking's or a village's biome, in one place - fir
 - **A Viking's biome** is their village's, whatever ground they appear on - or for one spawned out in the wild with no village, the biome where they stand, worked out the same way. It's rolled when they first appear and kept for life, and everything in [Vikings by Biome](#vikings-by-biome) and [Viking Features](#viking-features) goes by it, so a Viking who moves to an easier village keeps their gear, skills and odds
 - What the ground itself is still matters where it's the ground that does it: only Deep North ground and the pieces on it get heavy snow to clear, a Viking never hunts on ground harder than their own biome, and an Elsa's spells hit as hard as the ground she stands on calls for (see [Ice Spells](#ice-spells))
 - A farm in or within 150 meters of any biome harder than the Meadows is built bigger
+- **A city** stands only on Plains ground, so it's a Plains village and its Vikings Plains Vikings for everything here (see [Cities](LOGIC.md#cities))
 
 ## Vikings by Biome
 

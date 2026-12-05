@@ -11,7 +11,7 @@ namespace VikingVillages
 	/// player (see CityBuilder)
 	/// </summary>
 	/// <remarks>
-	/// The spots are tried a few hundred at a time each frame, so the server doesn't stall. A spot whose ground has never
+	/// The spots are tried TriesPerFrame at a time each frame, so the server doesn't stall. A spot whose ground has never
 	/// been generated is tried first; with none left, one on ground already generated with nothing players built near
 	/// it. A world that already has a city has its cities, and none are added
 	/// </remarks>
@@ -78,7 +78,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks the world's cities a few hundred spots at a time, on the server, once its locations are planned - call
+		/// Picks the world's cities TriesPerFrame spots at a time, on the server, once its locations are planned - call
 		/// it from the plugin's Update
 		/// </summary>
 		public static void Update()
