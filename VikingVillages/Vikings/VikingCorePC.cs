@@ -117,7 +117,8 @@ namespace Kriona.Vikings
 		/// the village it visits goes by, wherever around the village it appears - or out in the wild with no village, the
 		/// biome where it stands worked out the same way, or the biome kri_vv_spawnviking spawned it for (see
 		/// VikingSpawnCommand.BiomeFor) - as a woman or a man to suit a name it was given before it was rolled (see VikingNames.PresetFirst), and names
-		/// it, with the looks its name comes with (see StyleAfterName) - or an NPC viking's (see GenerateNPC), or a dvergr
+		/// it, with the looks its name comes with (see StyleAfterName), and a city's with its profession's gear (see
+		/// CityGear) - or an NPC viking's (see GenerateNPC), or a dvergr
 		/// viking's for the Mistlands (see GenerateDvergr)
 		/// </summary>
 		private partial void Generate()
@@ -147,7 +148,9 @@ namespace Kriona.Vikings
 				VikingGear.SetModel(rolled, model);
 			}
 			// The harder its biome, the likelier it has bought Haldor's wider and deeper pockets, a row more each
-			rolled.Height = VikingUpgrades.PCRows(index, Random.value);
+			// A city's PC viking comes with its profession's gear (see CityGear)
+			CityProfessions.Profession profession = CityProfessions.Of(nview.GetZDO());
+			rolled.Height = CityGear.RowsFor(profession, VikingUpgrades.PCRows(index, Random.value));
 			// A PC viking has kept its armor and weapon in repair, all of it from its own biome, and its village's
 			// archer has a bow
 			Arms arms = VikingGear.PCArms(index, !traveler && nview.GetZDO().GetBool(ArcherKey), Random.value);
@@ -157,8 +160,9 @@ namespace Kriona.Vikings
 			VikingSilver.Arm(gear, index);
 			// With its skills and gear rolled, it may wear the trinket it prefers by them, more often the harder its biome
 			AdrenalineTrinkets.Give(gear, rolled, index);
-			// It starts with a torch of its own for the night, or a dverger circlet, more often the harder its biome
-			gear.AddItem((VikingGear.PCCirclet(index, Random.value) ? VikingGear.CircletPrefab : TorchPrefab), 1, 1, 0, 0L, "", false);
+			// It starts with a torch of its own for the night, or a dverger circlet, more often the harder its biome - a
+			// city's always with a circlet, and its Jarl with the Midsummer Crown too
+			CityGear.AddLight(gear, CityGear.LightFor(profession, false, VikingGear.PCCirclet(index, Random.value)), profession, TorchPrefab);
 			// A viking of the Mistlands wears a wisp light against the mist
 			if (VikingGear.PCWisp(index))
 			{

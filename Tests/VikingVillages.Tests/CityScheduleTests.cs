@@ -146,6 +146,43 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks each profession's gear - circlets for every PC viking and the Jarl and no light for the other NPC
+		/// vikings, belts for the Merchant and Smith, wider pockets for the Merchant, and the dice left alone for a viking
+		/// with no profession
+		/// </summary>
+		[Fact]
+		public void GivesProfessionGear()
+		{
+			Assert.Equal(CityGear.Light.Circlet, CityGear.LightFor(Profession.Hunter, false, false));
+			Assert.Equal(CityGear.Light.Circlet, CityGear.LightFor(Profession.Jarl, true, false));
+			Assert.Equal(CityGear.Light.None, CityGear.LightFor(Profession.Baker, true, true));
+			Assert.Equal(CityGear.Light.Torch, CityGear.LightFor(Profession.None, false, false));
+			Assert.True(CityGear.BeltFor(Profession.Smith, false));
+			Assert.False(CityGear.BeltFor(Profession.Weaver, false));
+			Assert.Equal(VikingUpgrades.WiderRows, CityGear.RowsFor(Profession.Merchant, VikingUpgrades.PlainRows));
+			Assert.Equal(VikingUpgrades.DeeperRows, CityGear.RowsFor(Profession.Merchant, VikingUpgrades.DeeperRows));
+			Assert.Equal(VikingUpgrades.PlainRows, CityGear.RowsFor(Profession.Chef, VikingUpgrades.PlainRows));
+		}
+
+		/// <summary>
+		/// Checks that a Farmer always picks harvester clothes and every other city NPC viking never does, whatever the
+		/// roll
+		/// </summary>
+		[Fact]
+		public void DressesFarmers()
+		{
+			string[] chests = { "ArmorDress1", "ArmorTunic1", NPCVikings.HarvestTunic, NPCVikings.HarvestDress };
+			for (float roll = 0f; roll <= 1f; roll += 0.05f)
+			{
+				string farmer = chests[(int)(CityGear.ChestRoll(chests, Profession.Farmer, roll) * chests.Length)];
+				string baker = chests[(int)(CityGear.ChestRoll(chests, Profession.Baker, roll) * chests.Length)];
+				Assert.True(farmer == NPCVikings.HarvestTunic || farmer == NPCVikings.HarvestDress);
+				Assert.False(baker == NPCVikings.HarvestTunic || baker == NPCVikings.HarvestDress);
+			}
+			Assert.Equal(0.3f, CityGear.ChestRoll(chests, Profession.None, 0.3f));
+		}
+
+		/// <summary>
 		/// Checks that how late a viking gets up stays within its profession's most, is the same all day, and changes from
 		/// day to day
 		/// </summary>

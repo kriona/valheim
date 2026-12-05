@@ -41,7 +41,8 @@ namespace Kriona.Vikings
 		/// Generate) - but with none of the skills it would fight with, a little in its fists and knife and more in
 		/// Farming, Cooking, Crafting and Fishing (see NPCVikings.Skill) - dressed in its biome's clothes and cape (see NPCVikings.Outfit),
 		/// with its biome's knife (see NPCVikings.KnifeFor) and no other weapon or shield, and with a torch or dverger circlet, a wisp light in the Mistlands, a strength belt and
-		/// pockets by the same odds as a PC viking's, fed and carrying food like a PC viking (see VikingStartFood), and
+		/// pockets by the same odds as a PC viking's - or a city's with its profession's gear (see CityGear) - fed and
+		/// carrying food like a PC viking (see VikingStartFood), and
 		/// names it, with the looks its name comes with. A merchant is of the biome it comes from, with a name no viking of
 		/// the village it visits has, the way a traveler is named (see Merchant)
 		/// </summary>
@@ -63,9 +64,12 @@ namespace Kriona.Vikings
 			{
 				rolled.Skills[skill] = NPCVikings.Skill((Skills.SkillType)skill, rolled.Skills[skill], unarmed, knives);
 			}
-			rolled.Height = VikingUpgrades.PCRows(index, Random.value);
+			// A city's NPC viking comes with its profession's gear (see CityGear)
+			CityProfessions.Profession profession = CityProfessions.Of(nview.GetZDO());
+			rolled.Height = CityGear.RowsFor(profession, VikingUpgrades.PCRows(index, Random.value));
 			Inventory gear = new Inventory(ZombiePrefabName, null, rolled.Width, rolled.Height);
-			foreach (string piece in NPCVikings.Outfit(index, Random.value, Random.value, Random.value, Random.value))
+			float chestRoll = CityGear.ChestRoll(NPCVikings.OutfitsFor(index).Chests, profession, Random.value);
+			foreach (string piece in NPCVikings.Outfit(index, chestRoll, Random.value, Random.value, Random.value))
 			{
 				VikingGear.AddWorn(gear, piece);
 			}
@@ -75,12 +79,12 @@ namespace Kriona.Vikings
 			{
 				rolled.WeaponSlot = knife.m_gridPos;
 			}
-			gear.AddItem((VikingGear.PCCirclet(index, Random.value) ? VikingGear.CircletPrefab : TorchPrefab), 1, 1, 0, 0L, "", false);
+			CityGear.AddLight(gear, CityGear.LightFor(profession, true, VikingGear.PCCirclet(index, Random.value)), profession, TorchPrefab);
 			if (VikingGear.PCWisp(index))
 			{
 				VikingGear.AddWisp(gear);
 			}
-			if (VikingUpgrades.PCBelt(index, Random.value))
+			if (CityGear.BeltFor(profession, VikingUpgrades.PCBelt(index, Random.value)))
 			{
 				ItemDrop.ItemData belt = gear.AddItem(VikingUpgrades.BeltPrefab, 1, 1, 0, 0L, "", false);
 				if (belt != null && !VikingGear.PCWisp(index))
