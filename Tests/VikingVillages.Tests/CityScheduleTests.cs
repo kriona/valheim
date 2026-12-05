@@ -183,6 +183,48 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a city filled one viking at a time, PC and NPC spread as the city spreads them, ends with its Jarl
+		/// and six shopkeepers each married to a marriage candidate, and no one married twice
+		/// </summary>
+		/// <param name="seed">The seed for the random picks</param>
+		[Theory]
+		[InlineData(1)]
+		[InlineData(2)]
+		[InlineData(3)]
+		public void MarriesShopkeepers(int seed)
+		{
+			System.Func<int, int> pick = CityLayoutTests.Seeded(seed);
+			List<(Profession Profession, bool NPC, int Spouse)> city = new List<(Profession, bool, int)> { (Profession.Jarl, false, -1) };
+			int npcs = 0;
+			for (int i = 0; i < CityBuilder.Population - 1; i++)
+			{
+				bool npc = CityFolk.NextIsNPC(i, npcs, CityBuilder.NPCs, CityBuilder.Population - 1);
+				npcs += (npc ? 1 : 0);
+				List<Profession> taken = city.FindAll(((Profession Profession, bool NPC, int Spouse) other) => other.NPC == npc && other.Profession != Profession.Jarl).ConvertAll(((Profession Profession, bool NPC, int Spouse) other) => other.Profession);
+				city.Add((CityProfessions.Pick(npc, taken), npc, -1));
+			}
+			for (int i = 0; i < city.Count; i++)
+			{
+				List<(bool Married, bool Candidate, bool Wed)> others = new List<(bool, bool, bool)>();
+				for (int j = 0; j < i; j++)
+				{
+					others.Add((CityMarriage.IsMarried(city[j].Profession), CityMarriage.IsCandidate(city[j].Profession, city[j].NPC), city[j].Spouse >= 0));
+				}
+				int spouse = CityMarriage.PickSpouse(CityMarriage.IsMarried(city[i].Profession), CityMarriage.IsCandidate(city[i].Profession, city[i].NPC), others, pick);
+				if (spouse >= 0)
+				{
+					Assert.True(city[i].Spouse < 0 && city[spouse].Spouse < 0);
+					city[i] = (city[i].Profession, city[i].NPC, spouse);
+					city[spouse] = (city[spouse].Profession, city[spouse].NPC, i);
+				}
+			}
+			List<(Profession Profession, bool NPC, int Spouse)> married = city.FindAll(((Profession Profession, bool NPC, int Spouse) viking) => CityMarriage.IsMarried(viking.Profession));
+			Assert.Equal(7, married.Count);
+			Assert.All(married, ((Profession Profession, bool NPC, int Spouse) viking) => Assert.True(viking.Spouse >= 0 && CityMarriage.IsCandidate(city[viking.Spouse].Profession, city[viking.Spouse].NPC)));
+			Assert.Equal(14, city.FindAll(((Profession Profession, bool NPC, int Spouse) viking) => viking.Spouse >= 0).Count);
+		}
+
+		/// <summary>
 		/// Checks that how late a viking gets up stays within its profession's most, is the same all day, and changes from
 		/// day to day
 		/// </summary>

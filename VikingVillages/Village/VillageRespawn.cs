@@ -1453,6 +1453,11 @@ namespace VikingVillages
 			VillagePaths.House? cityHome = ((!chosen.HasValue && village.IsCity()) ? CityHomes.For(village, zdo) : null);
 			VillagePaths.House home = (chosen.HasValue ? chosen.Value : (cityHome.HasValue ? cityHome.Value : FewestClaimed(village, vikings)));
 			village.Adopt(zdo, home);
+			// A city's new viking marries one waiting for a spouse, and the candidate of the two moves in with the other
+			if (village.IsCity())
+			{
+				CityMarriage.Wed(village, zdo, vikings);
+			}
 			ForgetEnemyWait(village.Zdo.m_uid);
 			TestLog.Count("Vikings", (returned ? "came back to a village" : "came to a village"));
 			Plugin.Log.LogInfo(TestLog.Name(zdo) + (returned ? " came back" : " came") + " to the village at " + village.Farm.ToString("F0") + ", calling the house at " + home.Center.ToString("F0") + " home");
