@@ -19,7 +19,11 @@ namespace VikingVillages
 	///
 	/// A house is worked out from each door on its own: either side of the door that's walled in all around, with a roof
 	/// over it, is a room, and a point is in that room when it's on that side of the door and can see the point just
-	/// inside it. That covers an interior door between two rooms as well as an outer door
+	/// inside it. That covers an interior door between two rooms as well as an outer door.
+	///
+	/// A double door - two wings like wooden gates, each with its post on its outer side, whose leaves meet in the
+	/// middle of one doorway - is one door to the vikings: its first wing stands for both (see DoorInfo.Door), its
+	/// doorway's middle is between the wings, and opening or closing it moves both
 	/// </remarks>
 	internal static class VikingDoors
 	{
@@ -29,9 +33,20 @@ namespace VikingVillages
 		internal const float OpenReach = 1.5f;
 
 		/// <summary>
-		/// How far to either side of a doorway's middle a viking still walks through it, in meters
+		/// How far to either side of a doorway's middle a viking still walks through it, in meters - a double door's
+		/// doorway reaches farther (see DoorInfo.HalfWidth)
 		/// </summary>
 		internal const float DoorwayHalfWidth = 0.9f;
+
+		/// <summary>
+		/// The least and most a double door's wings stand apart, middle to middle, how far one can stand out of the
+		/// other's plane or above or below it, all in meters, and the cosine of the widest angle between one's facing and
+		/// straight opposite the other's (see DoorGeometry.PairsWith)
+		/// </summary>
+		internal const float PairSpacingMin = 1.6f;
+		internal const float PairSpacingMax = 2.4f;
+		internal const float PairOffset = 0.3f;
+		internal const float PairFacing = 0.985f;
 
 		/// <summary>
 		/// The cosine of the widest angle between a viking's heading and straight through a door that has it open the door
@@ -142,9 +157,22 @@ namespace VikingVillages
 		internal class DoorInfo
 		{
 			/// <summary>
+			/// The door this was worked out for - for a double door, its first wing, which stands for both - and the
+			/// double door's other wing, or null for a door of one wing
+			/// </summary>
+			public Door Door;
+			public Door Partner;
+
+			/// <summary>
 			/// The floor in the middle of the doorway
 			/// </summary>
 			public Vector3 Floor;
+
+			/// <summary>
+			/// How far to either side of the doorway's middle a viking still walks through it, in meters - DoorwayHalfWidth,
+			/// and for a double door half the way between its wings' middles on top
+			/// </summary>
+			public float HalfWidth = DoorwayHalfWidth;
 
 			/// <summary>
 			/// The door's forward direction, level
@@ -1365,7 +1393,7 @@ namespace VikingVillages
 			{
 				return(known.Back);
 			}
-			if (room.Door.m_nview == null || !room.Door.m_nview.IsValid() || room.Door.m_nview.GetZDO().GetInt(ZDOVars.s_state) == 0)
+			if (room.Door.m_nview == null || !room.Door.m_nview.IsValid() || !AnyWingOpen(room.Door))
 			{
 				return(false);
 			}
@@ -1603,9 +1631,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the nearest building piece across a line other than a door's own or a chest - a chest is furniture,
-		/// never a wall, and the lines toward one stacked on another, or under a shelf of them, end inside or behind
-		/// the chests around it
+		/// Finds the nearest building piece across a line other than a door's own - both wings' of a double door - or a
+		/// chest - a chest is furniture, never a wall, and the lines toward one stacked on another, or under a shelf of
+		/// them, end inside or behind the chests around it
 		/// </summary>
 		/// <param name="from">The start of the line</param>
 		/// <param name="to">The end of the line</param>
@@ -1622,12 +1650,13 @@ namespace VikingVillages
 				return(null);
 			}
 			int count = Physics.RaycastNonAlloc(from, line / length, hits, length, PieceMask());
+			DoorInfo info = ((door != null) ? GetInfo(door) : null);
 			Collider block = null;
 			float best = float.MaxValue;
 			for (int i = 0; i < count; i++)
 			{
 				Collider collider = hits[i].collider;
-				if (hits[i].distance >= best || (door != null && collider.transform.IsChildOf(door.transform)) || collider.GetComponentInParent<Container>() != null)
+				if (hits[i].distance >= best || (info != null && IsWingPart(collider.transform, door, info)) || collider.GetComponentInParent<Container>() != null)
 				{
 					continue;
 				}
@@ -1639,7 +1668,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Asks a door's owner to open it away from a viking, the way the game opens it for a player, and remembers it
+		/// Asks a door's owner to open it away from a viking, the way the game opens it for a player - both wings of a
+		/// double door (see AskDoor) - and remembers it
 		/// for closing, with the side the viking opened it from - kept up to date when the door is still remembered, as
 		/// it is when a player closed it and the viking opens it again, maybe from the other side - noting for the log
 		/// that the viking opened it (see NoteOpener)
@@ -1690,7 +1720,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				if (door.m_nview.GetZDO().GetInt(ZDOVars.s_state) == 0)
+				if (!AnyWingOpen(door))
 				{
 					state.Opened.RemoveAt(i);
 					continue;
@@ -1699,7 +1729,7 @@ namespace VikingVillages
 				bool ownWay = (door == state.CrossDoor || door == state.RouteDoor);
 				bool through = (info.Gate ? (!ownWay && DoorGeometry.ClearOfDoorway(info, position)) : DoorGeometry.IsThrough(info, opened.Side, position));
 				bool timedOut = (Time.time >= opened.Until && !ownWay);
-				if ((dead || through || timedOut) && door.m_animator != null && door.CanInteract() && !IsOccupied(info))
+				if ((dead || through || timedOut) && CanSwing(door) && !IsOccupied(info))
 				{
 					AskDoor(door, 0);
 					state.Opened.RemoveAt(i);
@@ -1708,28 +1738,121 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Takes over a door and opens or closes it, and holds off trying it again for SwingWait while it swings - setting
-		/// the state on this client works whether or not the door's owner has the mod, and the door's ZDO carries it to
-		/// everyone
+		/// Opens or closes a door, and a double door's other wing with it - opened toward the same side as the first, so
+		/// both swing away from whoever opened them
 		/// </summary>
 		/// <param name="door">The door</param>
 		/// <param name="state">1 or -1 to open it toward either side, the way the game opens it for a player, or 0 to
 		/// close it</param>
 		private static void AskDoor(Door door, int state)
 		{
-			if (!door.m_nview.IsOwner())
+			AskWing(door, state);
+			Door other = OtherWing(door);
+			if (other != null)
 			{
-				door.m_nview.ClaimOwnership();
+				// A door's state opens it toward one side of its own facing, so a wing facing the other way takes the
+				// opposite state to swing the same way
+				bool opposite = (Vector3.Dot(door.transform.forward, other.transform.forward) < 0f);
+				AskWing(other, (opposite ? -state : state));
 			}
-			SetDoor(door, state);
-			waits[door] = Time.time + SwingWait;
+		}
+
+		/// <summary>
+		/// Takes over one door or wing and opens or closes it, and holds off trying it again for SwingWait while it swings
+		/// - setting the state on this client works whether or not the door's owner has the mod, and the door's ZDO
+		/// carries it to everyone
+		/// </summary>
+		/// <param name="wing">The door or wing</param>
+		/// <param name="state">1 or -1 to open it toward either side, the way the game opens it for a player, or 0 to
+		/// close it</param>
+		private static void AskWing(Door wing, int state)
+		{
+			if (!wing.m_nview.IsOwner())
+			{
+				wing.m_nview.ClaimOwnership();
+			}
+			SetDoor(wing, state);
+			waits[wing] = Time.time + SwingWait;
+		}
+
+		/// <summary>
+		/// Finds a double door's other wing, when it's still there to move with the door
+		/// </summary>
+		/// <param name="door">Either wing, or a door of one wing</param>
+		/// <returns>The other wing, or null for a door of one wing or when the other is gone</returns>
+		private static Door OtherWing(Door door)
+		{
+			DoorInfo info = GetInfo(door);
+			if (info.Partner == null)
+			{
+				return(null);
+			}
+			Door other = ((door == info.Door) ? info.Partner : info.Door);
+			return((other && other != door && other.m_nview != null && other.m_nview.IsValid()) ? other : null);
+		}
+
+		/// <summary>
+		/// Checks whether a collider is part of a door - the door itself, or either wing of a double door
+		/// </summary>
+		/// <param name="part">The collider's transform</param>
+		/// <param name="door">The door</param>
+		/// <param name="info">What's either side of the door</param>
+		/// <returns>True when it is</returns>
+		private static bool IsWingPart(Transform part, Door door, DoorInfo info)
+		{
+			return(part.IsChildOf(door.transform) || (info.Door && part.IsChildOf(info.Door.transform)) || (info.Partner && part.IsChildOf(info.Partner.transform)));
+		}
+
+		/// <summary>
+		/// Gets whether a door or wing is open
+		/// </summary>
+		/// <param name="wing">The door or wing</param>
+		/// <returns>True when it is</returns>
+		private static bool WingOpen(Door wing)
+		{
+			return(wing.m_nview.GetZDO().GetInt(ZDOVars.s_state) != 0);
+		}
+
+		/// <summary>
+		/// Checks whether a door stands open - for a double door, either wing, since its doorway is part open then
+		/// </summary>
+		/// <param name="door">The door</param>
+		/// <returns>True when it does</returns>
+		private static bool AnyWingOpen(Door door)
+		{
+			Door other = OtherWing(door);
+			return(WingOpen(door) || (other != null && WingOpen(other)));
+		}
+
+		/// <summary>
+		/// Checks whether a door stands all the way open - for a double door, both wings
+		/// </summary>
+		/// <param name="door">The door</param>
+		/// <returns>True when it does</returns>
+		private static bool AllWingsOpen(Door door)
+		{
+			Door other = OtherWing(door);
+			return(WingOpen(door) && (other == null || WingOpen(other)));
+		}
+
+		/// <summary>
+		/// Checks whether a door can be swung now - it and a double door's other wing each have their animation and aren't
+		/// part way through a swing
+		/// </summary>
+		/// <param name="door">The door</param>
+		/// <returns>True when it can</returns>
+		private static bool CanSwing(Door door)
+		{
+			Door other = OtherWing(door);
+			return(door.m_animator != null && door.CanInteract() && (other == null || (other.m_animator != null && other.CanInteract())));
 		}
 
 		/// <summary>
 		/// Opens or closes the usable door nearest a viking that's stood stuck on its way somewhere, within UnstickReach
 		/// of it, at most every UnstickWait seconds - closing an open one, whose door may be what stands in its way as it
 		/// walks past, unless someone else stands in the doorway or is crossing it, its own way goes through it or it's
-		/// walking into it, or opening a closed one, which may be what it's walking into
+		/// walking into it, or opening a closed one - a double door with either wing shut - which may be what it's walking
+		/// into
 		/// </summary>
 		/// <param name="viking">The viking, on its owner</param>
 		/// <returns>True when it opened or closed one</returns>
@@ -1753,7 +1876,7 @@ namespace VikingVillages
 			float best = float.MaxValue;
 			foreach (Door door in nearby)
 			{
-				if (!IsUsable(door) || IsWaiting(door) || door.m_animator == null || !door.CanInteract())
+				if (!IsUsable(door) || IsWaiting(door) || !CanSwing(door))
 				{
 					continue;
 				}
@@ -1761,7 +1884,7 @@ namespace VikingVillages
 				// one it's walking into again
 				DoorInfo info = GetInfo(door);
 				bool ownWay = (door == state.CrossDoor || door == state.RouteDoor || DoorGeometry.IsAhead(info, position, heading));
-				if (ownWay && door.m_nview.GetZDO().GetInt(ZDOVars.s_state) != 0)
+				if (ownWay && AllWingsOpen(door))
 				{
 					continue;
 				}
@@ -1776,7 +1899,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			bool open = (nearest.m_nview.GetZDO().GetInt(ZDOVars.s_state) != 0);
+			bool open = AllWingsOpen(nearest);
 			if (open && (IsOccupied(GetInfo(nearest), viking) || CrossedByOther(nearest, viking, out KeyValuePair<Character, float> _)))
 			{
 				return(false);
@@ -1852,13 +1975,29 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a door a viking can use is closed and ready to open, and isn't waiting on its owner
+		/// Checks whether a door a viking can use is closed and ready to open, and isn't waiting on its owner - for a
+		/// double door, either wing
 		/// </summary>
 		/// <param name="door">The door</param>
 		/// <returns>True when it is</returns>
 		private static bool IsClosed(Door door)
 		{
-			return(IsUsable(door) && !IsWaiting(door) && door.m_nview.GetZDO().GetInt(ZDOVars.s_state) == 0 && door.m_animator != null && door.CanInteract());
+			if (!IsUsable(door) || IsWaiting(door))
+			{
+				return(false);
+			}
+			Door other = OtherWing(door);
+			return(WingClosed(door) || (other != null && WingClosed(other)));
+		}
+
+		/// <summary>
+		/// Checks whether a door or wing is closed and ready to open
+		/// </summary>
+		/// <param name="wing">The door or wing</param>
+		/// <returns>True when it is</returns>
+		private static bool WingClosed(Door wing)
+		{
+			return(!WingOpen(wing) && wing.m_animator != null && wing.CanInteract());
 		}
 
 		/// <summary>
@@ -1872,7 +2011,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the doors near a point into the nearby list, dropping doors that are gone from the doors looked through
+		/// Finds the doors near a point into the nearby list, dropping doors that are gone from the doors looked through -
+		/// a double door once, by its first wing
 		/// </summary>
 		/// <param name="point">The point</param>
 		/// <param name="range">How far from the point a door can stand, in meters</param>
@@ -1894,7 +2034,21 @@ namespace VikingVillages
 					continue;
 				}
 				Vector3 position = door.transform.position;
-				if (Utils.DistanceXZ(point, position) <= range && Mathf.Abs(point.y - position.y) <= range)
+				if (Utils.DistanceXZ(point, position) > range + PairSpacingMax || Mathf.Abs(point.y - position.y) > range)
+				{
+					continue;
+				}
+				// A double door's first wing stands for both, as far from the point as the middle between them
+				DoorInfo info = GetInfo(door);
+				if (info.Door != door)
+				{
+					continue;
+				}
+				if (info.Partner)
+				{
+					position = (position + info.Partner.transform.position) * 0.5f;
+				}
+				if (Utils.DistanceXZ(point, position) <= range)
 				{
 					nearby.Add(door);
 				}
@@ -1966,24 +2120,44 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// What's either side of a door, worked out again once it's DoorRefresh old
+		/// What's either side of a door, worked out again once it's DoorRefresh old - for a double door, one for both
+		/// wings, worked out from its first wing, the one with the lower instance ID, with the doorway's middle between
+		/// the wings
 		/// </summary>
-		/// <param name="door">The door</param>
+		/// <param name="door">The door, or either wing of a double door</param>
 		/// <returns>The door's floor, facing and rooms</returns>
 		private static DoorInfo GetInfo(Door door)
 		{
-			if (infos.TryGetValue(door, out DoorInfo info) && Time.time - info.Time < DoorRefresh)
+			// A second wing's first wing being gone leaves it a door of its own
+			if (infos.TryGetValue(door, out DoorInfo info) && Time.time - info.Time < DoorRefresh && (info.Door == door || info.Door))
 			{
 				return(info);
 			}
-			if (info == null)
+			Door partner = FindPartner(door);
+			if (partner != null && partner.GetInstanceID() < door.GetInstanceID())
+			{
+				DoorInfo shared = GetInfo(partner);
+				infos[door] = shared;
+				return(shared);
+			}
+			// What's kept for a door that was a double door's second wing is its first wing's, which this leaves be
+			if (info == null || info.Door != door)
 			{
 				info = new DoorInfo();
 				infos[door] = info;
 			}
+			info.Door = door;
+			info.Partner = partner;
 			info.Time = Time.time;
 			Transform transform = door.transform;
-			info.Floor = FindFloor(transform.position);
+			Vector3 middle = transform.position;
+			info.HalfWidth = DoorwayHalfWidth;
+			if (partner != null)
+			{
+				middle = (transform.position + partner.transform.position) * 0.5f;
+				info.HalfWidth = DoorwayHalfWidth + Utils.DistanceXZ(transform.position, partner.transform.position) * 0.5f;
+			}
+			info.Floor = FindFloor(middle);
 			Vector3 facing = transform.forward;
 			bool upright = (Mathf.Abs(facing.y) < 0.5f);
 			facing.y = 0f;
@@ -2017,14 +2191,80 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the floor under the middle of a doorway - the ground or floor piece under the door's position
+		/// Finds the other wing of a double door - a door that stands beside this one as its other wing (see
+		/// DoorGeometry.PairsWith), with nothing between the two but their leaves (see OnlyLeavesBetween). Neither is a
+		/// door a player closed to the vikings, which stays a wall to them
+		/// </summary>
+		/// <param name="door">The door</param>
+		/// <returns>The other wing, or null when the door has none</returns>
+		private static Door FindPartner(Door door)
+		{
+			if (ClosedToVikings(door))
+			{
+				return(null);
+			}
+			Vector3 position = door.transform.position;
+			Vector3 forward = door.transform.forward;
+			foreach (Door other in doors)
+			{
+				if (!other || other == door || other.m_nview == null || !other.m_nview.IsValid() || ClosedToVikings(other))
+				{
+					continue;
+				}
+				if (DoorGeometry.PairsWith(position, forward, other.transform.position, other.transform.forward) && OnlyLeavesBetween(door, other))
+				{
+					return(other);
+				}
+			}
+			return(null);
+		}
+
+		/// <summary>
+		/// Checks whether nothing stands between two doors' middles but their leaves, the parts of them the game swings,
+		/// which tells the wings of one doorway from two doors with their frames between them
+		/// </summary>
+		/// <remarks>
+		/// The line runs from the door with the lower instance ID to the other, so it's the same line whichever of them
+		/// asks, half a meter above their positions, clear of a floor under a door whose position is at its foot
+		/// </remarks>
+		/// <param name="door">One door</param>
+		/// <param name="other">The other</param>
+		/// <returns>True when nothing else does</returns>
+		private static bool OnlyLeavesBetween(Door door, Door other)
+		{
+			bool doorFirst = (door.GetInstanceID() < other.GetInstanceID());
+			Vector3 from = (doorFirst ? door : other).transform.position + Vector3.up * 0.5f;
+			Vector3 to = (doorFirst ? other : door).transform.position + Vector3.up * 0.5f;
+			Vector3 line = to - from;
+			float length = line.magnitude;
+			if (length < 0.01f)
+			{
+				return(false);
+			}
+			int count = Physics.RaycastNonAlloc(from, line / length, clearHits, length, PieceMask(), QueryTriggerInteraction.Ignore);
+			for (int i = 0; i < count; i++)
+			{
+				Collider hit = clearHits[i].collider;
+				bool leaf = (hit.attachedRigidbody != null && (hit.transform.IsChildOf(door.transform) || hit.transform.IsChildOf(other.transform)));
+				if (!leaf)
+				{
+					return(false);
+				}
+			}
+			return(true);
+		}
+
+		/// <summary>
+		/// Finds the floor under the middle of a doorway - the ground or floor piece under the door's position, or under
+		/// the point between a double door's wings
 		/// </summary>
 		/// <remarks>
 		/// A wooden door's position is in the middle of its doorway a meter up, inside the closed door's collider,
 		/// which a ray cast from inside doesn't hit, so the ray starts just above the position rather than over the
-		/// top of the door
+		/// top of the door. A wooden gate's is in the middle of its own wing a meter up, so the point between a pair of
+		/// them is where their leaves meet
 		/// </remarks>
-		/// <param name="position">The door's position, somewhere in its doorway</param>
+		/// <param name="position">The door's position, or the point between a double door's wings</param>
 		/// <returns>The floor, or the position when nothing is under it</returns>
 		private static Vector3 FindFloor(Vector3 position)
 		{
@@ -2039,13 +2279,14 @@ namespace VikingVillages
 		/// <summary>
 		/// Measures how far a doorway's frame stands from its middle on its narrower side - the nearest building piece,
 		/// rock or ground along the door's plane to either side, at each of the ClearHeights above its floor - leaving out
-		/// the door's own leaf, which swings, and which a closed one's rays start inside of anyway
+		/// the door's own leaf, or both of a double door's, which swing, and which a closed one's rays start inside of
+		/// anyway
 		/// </summary>
 		/// <remarks>
 		/// A door's leaf is the part of it with a Rigidbody, which the game's doors swing - a wooden door's frame has none
 		/// </remarks>
 		/// <param name="door">The door</param>
-		/// <param name="info">The door, with its floor and facing</param>
+		/// <param name="info">The door, with its wings, floor and facing</param>
 		/// <returns>The distance in meters, or ClearReach when nothing is that near</returns>
 		private static float MeasureClearHalf(Door door, DoorInfo info)
 		{
@@ -2061,7 +2302,7 @@ namespace VikingVillages
 					for (int i = 0; i < count; i++)
 					{
 						Collider hit = clearHits[i].collider;
-						bool leaf = (hit.attachedRigidbody != null && hit.transform.IsChildOf(door.transform));
+						bool leaf = (hit.attachedRigidbody != null && IsWingPart(hit.transform, door, info));
 						if (!leaf && clearHits[i].distance < clear)
 						{
 							clear = clearHits[i].distance;
@@ -2152,6 +2393,53 @@ namespace VikingVillages
 			}
 			ends[1] = new Vector3(point.x, inside.y + height, point.z);
 			return(2);
+		}
+
+		/// <summary>
+		/// Checks whether two doors stand as the two wings of a double door - facing opposite ways, within PairOffset of
+		/// each other's height, and each within PairOffset of the other's plane and PairSpacingMin to PairSpacingMax to
+		/// its left as it faces, the side a door's leaf reaches across to from its hinge, the way a wooden gate's does
+		/// </summary>
+		/// <param name="position">One door's position</param>
+		/// <param name="forward">Its forward direction</param>
+		/// <param name="otherPosition">The other door's position</param>
+		/// <param name="otherForward">The other's forward direction</param>
+		/// <returns>True when they do</returns>
+		internal static bool PairsWith(Vector3 position, Vector3 forward, Vector3 otherPosition, Vector3 otherForward)
+		{
+			Vector3 facing = new Vector3(forward.x, 0f, forward.z);
+			Vector3 otherFacing = new Vector3(otherForward.x, 0f, otherForward.z);
+			if (facing.sqrMagnitude < 0.0001f || otherFacing.sqrMagnitude < 0.0001f)
+			{
+				return(false);
+			}
+			facing.Normalize();
+			otherFacing.Normalize();
+			if (Vector3.Dot(facing, otherFacing) > -VikingDoors.PairFacing || Mathf.Abs(otherPosition.y - position.y) > VikingDoors.PairOffset)
+			{
+				return(false);
+			}
+			return(OnLeafSide(position, facing, otherPosition) && OnLeafSide(otherPosition, otherFacing, position));
+		}
+
+		/// <summary>
+		/// Checks whether a point stands where a double door's other wing would, for one wing - within PairOffset of its
+		/// plane and PairSpacingMin to PairSpacingMax to its left as it faces
+		/// </summary>
+		/// <param name="position">The wing's position</param>
+		/// <param name="facing">Its forward direction, level and of length 1</param>
+		/// <param name="point">The point</param>
+		/// <returns>True when it does</returns>
+		private static bool OnLeafSide(Vector3 position, Vector3 facing, Vector3 point)
+		{
+			Vector3 offset = point - position;
+			offset.y = 0f;
+			if (Mathf.Abs(Vector3.Dot(offset, facing)) > VikingDoors.PairOffset)
+			{
+				return(false);
+			}
+			float left = -Vector3.Dot(offset, Vector3.Cross(Vector3.up, facing));
+			return(left >= VikingDoors.PairSpacingMin && left <= VikingDoors.PairSpacingMax);
 		}
 
 		/// <summary>
@@ -2292,7 +2580,7 @@ namespace VikingVillages
 			{
 				return(true);
 			}
-			return(along <= VikingDoors.StepOut + 0.3f && Mathf.Abs(Lateral(info, position)) <= VikingDoors.DoorwayHalfWidth);
+			return(along <= VikingDoors.StepOut + 0.3f && Mathf.Abs(Lateral(info, position)) <= info.HalfWidth);
 		}
 
 		/// <summary>
@@ -2310,7 +2598,7 @@ namespace VikingVillages
 				return(false);
 			}
 			float along = Along(info, 1, position);
-			if (Mathf.Abs(along) > VikingDoors.OpenReach || Mathf.Abs(Lateral(info, position)) > VikingDoors.DoorwayHalfWidth)
+			if (Mathf.Abs(along) > VikingDoors.OpenReach || Mathf.Abs(Lateral(info, position)) > info.HalfWidth)
 			{
 				return(false);
 			}
@@ -2390,15 +2678,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a point stands in a doorway itself - within DoorwayDepth of the door's plane and
-		/// DoorwayHalfWidth of the doorway's middle
+		/// Checks whether a point stands in a doorway itself - within DoorwayDepth of the door's plane and the doorway's
+		/// HalfWidth of its middle
 		/// </summary>
 		/// <param name="info">The door</param>
 		/// <param name="point">The point</param>
 		/// <returns>True when it does</returns>
 		internal static bool InDoorway(VikingDoors.DoorInfo info, Vector3 point)
 		{
-			return(Mathf.Abs(Along(info, 1, point)) < VikingDoors.DoorwayDepth && Mathf.Abs(Lateral(info, point)) <= VikingDoors.DoorwayHalfWidth);
+			return(Mathf.Abs(Along(info, 1, point)) < VikingDoors.DoorwayDepth && Mathf.Abs(Lateral(info, point)) <= info.HalfWidth);
 		}
 
 		/// <summary>

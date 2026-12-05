@@ -730,5 +730,92 @@ namespace VikingVillages.Tests
 			Assert.True(DoorGeometry.LinedUp(-0.35f, 0f));
 			Assert.False(DoorGeometry.LinedUp(0.5f, 0f));
 		}
+
+		/// <summary>
+		/// Checks that two doors pair as a double door's wings only facing opposite ways, beside each other in one
+		/// plane and at one height, 1.6 to 2.4 meters apart, each to the other's left as it faces - the pairs of wooden
+		/// gates in the Meadows Workbench 1C and House 1C blueprints, either way around, and not two gates facing the
+		/// same way, with their posts between them, too far apart or too close, out of each other's plane, above each
+		/// other or at right angles
+		/// </summary>
+		/// <param name="x">Where the first door stands, east</param>
+		/// <param name="z">Where it stands, north</param>
+		/// <param name="forwardX">The way it faces, east</param>
+		/// <param name="forwardZ">The way it faces, north</param>
+		/// <param name="otherX">Where the second door stands, east</param>
+		/// <param name="otherY">How far above the first it stands</param>
+		/// <param name="otherZ">Where it stands, north</param>
+		/// <param name="otherForwardX">The way it faces, east</param>
+		/// <param name="otherForwardZ">The way it faces, north</param>
+		/// <param name="expected">Whether they pair</param>
+		[Theory]
+		[InlineData(14f, 5f, 1f, 0f, 14f, 0f, 7f, -1f, 0f, true)]
+		[InlineData(14f, 7f, -1f, 0f, 14f, 0f, 5f, 1f, 0f, true)]
+		[InlineData(5f, 14f, 0f, -1f, 7f, 0f, 14f, 0f, 1f, true)]
+		[InlineData(14f, 5f, 1f, 0f, 14f, 0f, 7f, 1f, 0f, false)]
+		[InlineData(14f, 5f, -1f, 0f, 14f, 0f, 7f, 1f, 0f, false)]
+		[InlineData(14f, 5f, 1f, 0f, 14f, 0f, 8f, -1f, 0f, false)]
+		[InlineData(14f, 5f, 1f, 0f, 14f, 0f, 6.2f, -1f, 0f, false)]
+		[InlineData(14f, 5f, 1f, 0f, 14.5f, 0f, 7f, -1f, 0f, false)]
+		[InlineData(14f, 5f, 1f, 0f, 14f, 0.5f, 7f, -1f, 0f, false)]
+		[InlineData(14f, 5f, 1f, 0f, 14f, 0f, 7f, 0f, 1f, false)]
+		public void PairsWithTheOtherWingOfADoubleDoor(float x, float z, float forwardX, float forwardZ, float otherX, float otherY, float otherZ, float otherForwardX, float otherForwardZ, bool expected)
+		{
+			Vector3 position = new Vector3(x, 1f, z);
+			Vector3 other = new Vector3(otherX, 1f + otherY, otherZ);
+			Assert.Equal(expected, DoorGeometry.PairsWith(position, new Vector3(forwardX, 0f, forwardZ), other, new Vector3(otherForwardX, 0f, otherForwardZ)));
+		}
+
+		/// <summary>
+		/// Builds a double door of two wings 2 meters apart, its middle at the world's middle facing north, so its
+		/// doorway reaches 1.9 meters to either side of its middle
+		/// </summary>
+		/// <returns>The door</returns>
+		private static VikingDoors.DoorInfo NorthDoubleDoor()
+		{
+			VikingDoors.DoorInfo door = NorthDoor();
+			door.HalfWidth = VikingDoors.DoorwayHalfWidth + 1f;
+			return(door);
+		}
+
+		/// <summary>
+		/// Checks that a point 1.5 meters to the side of a doorway's middle is in a double door's doorway but not a
+		/// single door's, and 2 meters to the side is in neither
+		/// </summary>
+		[Fact]
+		public void ADoubleDoorsDoorwayIsWider()
+		{
+			Assert.True(DoorGeometry.InDoorway(NorthDoubleDoor(), new Vector3(1.5f, 0f, 0.2f)));
+			Assert.True(DoorGeometry.InDoorway(NorthDoubleDoor(), new Vector3(-1.5f, 0f, -0.2f)));
+			Assert.False(DoorGeometry.InDoorway(NorthDoor(), new Vector3(1.5f, 0f, 0.2f)));
+			Assert.False(DoorGeometry.InDoorway(NorthDoubleDoor(), new Vector3(2f, 0f, 0.2f)));
+		}
+
+		/// <summary>
+		/// Checks that a viking walking into a double door in front of one of its wings has it ahead, as it doesn't a
+		/// single door's frame that far to the side
+		/// </summary>
+		[Fact]
+		public void ADoubleDoorIsAheadInFrontOfEitherWing()
+		{
+			Vector3 heading = new Vector3(0f, 0f, -1f);
+			Assert.True(DoorGeometry.IsAhead(NorthDoubleDoor(), new Vector3(1.5f, 0f, 1f), heading));
+			Assert.True(DoorGeometry.IsAhead(NorthDoubleDoor(), new Vector3(-1.5f, 0f, 1f), heading));
+			Assert.False(DoorGeometry.IsAhead(NorthDoor(), new Vector3(1.5f, 0f, 1f), heading));
+		}
+
+		/// <summary>
+		/// Checks that a viking in a double door's doorway in front of one of its wings, too far from the point before
+		/// the door to start from there, is ready to cross, as it isn't beside a single door
+		/// </summary>
+		[Fact]
+		public void ADoubleDoorIsCrossedFromInFrontOfEitherWing()
+		{
+			VikingDoors.DoorInfo pair = NorthDoubleDoor();
+			VikingDoors.DoorInfo single = NorthDoor();
+			Vector3 position = new Vector3(1.7f, 0f, 0.2f);
+			Assert.True(DoorGeometry.ReadyToCross(pair, -1, position, DoorGeometry.SidePoint(pair, -1)));
+			Assert.False(DoorGeometry.ReadyToCross(single, -1, position, DoorGeometry.SidePoint(single, -1)));
+		}
 	}
 }
