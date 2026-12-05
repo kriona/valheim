@@ -45,6 +45,8 @@ namespace VikingVillages
 			{ "LookoutJob", "keep lookout" },
 			{ "WatchPostJob", "keep watch" },
 			{ "EscortJob", "guard a Farmer" },
+			{ "AskSmithJob", "ask the Smith" },
+			{ "OrderDeliverJob", "hand over an order" },
 			{ "LootJob", "put away loot" },
 			{ "MealJob", "cook meal" },
 			{ "MerchantTradeJob", "trade with merchant" },

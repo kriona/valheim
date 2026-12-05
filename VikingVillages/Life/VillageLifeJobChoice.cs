@@ -526,6 +526,12 @@ namespace VikingVillages
 			{
 				return(penFence);
 			}
+			// A city's Smith sees to the order the city's goal makes, and the Viking it's for goes to ask for it
+			Job order = (FindSmithOrderWork() ?? FindAskSmithWork());
+			if (order != null)
+			{
+				return(order);
+			}
 			// Loot comes ahead of cooking, so it doesn't lie about while the cooks are busy - done food on a station is
 			// still taken off before it burns, by a viking at loot work too (see Idle), and raw meat picked up as loot goes
 			// straight to a cooking station
@@ -754,13 +760,15 @@ namespace VikingVillages
 			{
 				return(sidearm);
 			}
-			// Better gear is crafted before what it would replace is upgraded
-			Job better = (peaceful ? null : FindGearCraftWork());
+			// Better gear is crafted before what it would replace is upgraded - in a city, only by the Smith, for the
+			// Vikings who ask (see FindSmithOrderWork)
+			bool bySmith = village.IsCity();
+			Job better = ((peaceful || bySmith) ? null : FindGearCraftWork());
 			if (better != null)
 			{
 				return(better);
 			}
-			Job upgrade = (peaceful ? null : FindUpgradeWork());
+			Job upgrade = ((peaceful || bySmith) ? null : FindUpgradeWork());
 			if (upgrade != null)
 			{
 				return(upgrade);
@@ -788,7 +796,7 @@ namespace VikingVillages
 			{
 				return(citySmelt);
 			}
-			Job lining = (peaceful ? null : FindLiningWork());
+			Job lining = ((peaceful || bySmith) ? null : FindLiningWork());
 			if (lining != null)
 			{
 				return(lining);

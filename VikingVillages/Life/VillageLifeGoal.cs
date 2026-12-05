@@ -29,7 +29,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Put in front of a weapon's prefab name for the goal of lining it with silver, with Zombie Apocalypse
 		/// </summary>
-		private const string LiningGoalPrefix = "line:";
+		internal const string LiningGoalPrefix = "line:";
 
 		/// <summary>
 		/// Put in front of a piece's prefab name for the goal of getting what it takes to build back besides its wood
@@ -356,7 +356,8 @@ namespace VikingVillages
 		/// Checks whether some PC viking of the village would still take up a goal - a new piece over its own, or for an
 		/// upgrade, a piece it has at the quality just below, or for a lining, a weapon of its own it could line. NPC
 		/// vikings never craft, upgrade or line gear for themselves, the only way a goal the village has everything for
-		/// gets done, so a goal is never kept for one
+		/// gets done, so a goal is never kept for one - save for a city's Smith holding a PC viking's piece it was handed
+		/// to upgrade or line (see CityOrders)
 		/// </summary>
 		/// <param name="vikings">The village's vikings</param>
 		/// <param name="prefab">The piece's prefab name</param>
@@ -375,8 +376,17 @@ namespace VikingVillages
 			{
 				VikingCore core = ((character != null) ? character.GetComponent<VikingCore>() : null);
 				Humanoid humanoid = character as Humanoid;
-				if (core == null || humanoid == null || VikingCore.IsNPCViking(humanoid))
+				if (core == null || humanoid == null)
 				{
+					continue;
+				}
+				if (VikingCore.IsNPCViking(humanoid))
+				{
+					// A city's Smith holds the piece it was handed for an order until it's upgraded or lined
+					if (humanoid.GetInventory().GetAllItems().Exists((ItemDrop.ItemData held) => IsCarriedFor(held, CarryOrder) && held.m_dropPrefab != null && held.m_dropPrefab.name == weapon && (lining ? ZombieLink.LiningRecipe(held) != null : held.m_quality == quality - 1)))
+					{
+						return(true);
+					}
 					continue;
 				}
 				if (lining)

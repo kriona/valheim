@@ -141,6 +141,7 @@ namespace VikingVillages
 			private readonly string label;
 			private readonly bool store;
 			private readonly bool takeUp;
+			private readonly string carryTag;
 			private float nextRenew;
 
 			/// <summary>
@@ -152,12 +153,15 @@ namespace VikingVillages
 			/// <param name="name">What the job shows as in the debug hover text</param>
 			/// <param name="forChest">True to put the weapon away in a chest for the village, rather than keep it</param>
 			/// <param name="wear">True to take it up as gear better than its own, carrying what it replaces to a chest</param>
-			public WeaponJob(VillageLife owner, ArrowPlan weapon, string prefab, string name, bool forChest, bool wear = false) : base(owner)
+			/// <param name="carryAs">What it carries a weapon for a chest as, or null for loot - the Smith carries a piece
+			/// it crafts for an order as CarryOrder</param>
+			public WeaponJob(VillageLife owner, ArrowPlan weapon, string prefab, string name, bool forChest, bool wear = false, string carryAs = null) : base(owner)
 			{
 				weaponRun = new ItemRun(owner, null, (ItemDrop.ItemData item) => false, prefab, weapon);
 				label = name;
 				store = forChest;
 				takeUp = wear;
+				carryTag = (carryAs ?? CarryLoot);
 			}
 
 			/// <summary>
@@ -210,7 +214,7 @@ namespace VikingVillages
 				}
 				if ((store || takeUp) && weapon != null)
 				{
-					weapon.m_customData[VikingItems.CarryKey] = CarryLoot;
+					weapon.m_customData[VikingItems.CarryKey] = (takeUp ? CarryLoot : carryTag);
 					life.humanoid.GetInventory().Changed();
 				}
 				if (takeUp && weapon != null)
