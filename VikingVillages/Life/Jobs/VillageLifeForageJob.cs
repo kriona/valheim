@@ -128,7 +128,7 @@ namespace VikingVillages
 		/// enemy within ForageSafety of it, that the viking has room to carry and one of the village's chests has room
 		/// for along with what it already carries of it - only in the village while the viking may not leave it (see
 		/// MayLeave). Stone is only gathered when it's what the viking is after, and what only a cauldron's recipe takes,
-		/// like thistle, only by a village with a cauldron
+		/// like thistle, only by a village with a cauldron. A city forages only what one of its chests keeps by name
 		/// </summary>
 		/// <param name="only">The prefab name of the one thing the viking is after, or null for any food or flint</param>
 		/// <param name="stand">Given where the viking can stand to reach the pickable - its own spot for one in a pen</param>
@@ -142,6 +142,7 @@ namespace VikingVillages
 				return(null);
 			}
 			bool cauldron = (FindStation(VillageCooking.CauldronHash) != null);
+			bool city = village.IsCity();
 			float reach = (MayLeave() ? ForageReach : 0f);
 			List<KeyValuePair<float, Pickable>> found = new List<KeyValuePair<float, Pickable>>();
 			foreach (Pickable pickable in LoadedPickables())
@@ -162,6 +163,12 @@ namespace VikingVillages
 					continue;
 				}
 				if (!cauldron && only == null && !ForageMaterials.Contains(gives) && !VikingFood.IsFood(ForageFood(pickable)))
+				{
+					continue;
+				}
+				// A city forages only what one of its chests keeps by name, so what it doesn't need isn't gathered into
+				// the Storage Hall's chests for anything with no home
+				if (city && !CityChests.HasNamedHome(gives))
 				{
 					continue;
 				}

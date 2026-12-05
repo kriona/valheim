@@ -363,7 +363,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds the chest to stock with wood among the village's chests the viking may use with room for more - one with
 		/// an unfinished stack of wood to top up first, so the wood fills a stack before it's spread over new ones (see
-		/// NearestStacking)
+		/// NearestStacking). In a city, only the Storage Hall's own wood chest is stocked (see WoodStoreChest) - the
+		/// shops' are stocked from it - so with it full, there's no stocking to do
 		/// </summary>
 		/// <returns>The chest, or null when none has room</returns>
 		private Container FindStockChest()
@@ -373,7 +374,20 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			return(NearestStacking(UsableChests().FindAll((Container chest) => ChestRoom(chest, plain, null) > 0), plain, CarryMax));
+			bool city = village.IsCity();
+			return(NearestStacking(UsableChests().FindAll((Container chest) => (!city || WoodStoreChest(chest)) && ChestRoom(chest, plain, null) > 0), plain, CarryMax));
+		}
+
+		/// <summary>
+		/// Checks whether a chest is a city's own wood chest - keeping wood by its share, like the Storage Hall's, and not
+		/// only as overflow
+		/// </summary>
+		/// <param name="chest">The chest</param>
+		/// <returns>True when it is</returns>
+		private static bool WoodStoreChest(Container chest)
+		{
+			CityChests.Kept[] keeps = CityChests.KeepsOf(chest);
+			return(keeps != null && System.Array.Exists(keeps, (CityChests.Kept kept) => kept.Item == "Wood" && kept.Count == 0 && !kept.Overflow));
 		}
 
 		/// <summary>

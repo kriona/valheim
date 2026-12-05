@@ -167,7 +167,8 @@ namespace VikingVillages
 			bool refresh = (!VikingWeather.RainsOn(transform.position) && !body.Rest.IsRested() && EnvMan.instance.GetDayFraction() < RefreshDayEnd && Time.time >= restAgainAt && village.GatherFires().Count > 0);
 			bool archer = false;
 			bool mayHunt = (!Wounded() && !OtherDoing(HuntingKey));
-			bool cityHunt = CityLets(CityChores.Chore.Hunt);
+			// A city's Hunters hunt only while it needs lox meat, and otherwise have their work time free
+			bool cityHunt = (CityLets(CityChores.Chore.Hunt) && CityHuntWanted());
 			// An NPC viking never hunts wild prey, though it slaughters livestock with its knife
 			bool solo = (mayHunt && cityHunt && !Peaceful() && MayHunt(out archer) && (FindPrey(archer, null, false) != null || (archer && FindBird(null) != null)));
 			// From the Plains on, wild prey that isn't only for archers is hunted by a party (see HuntParty)
@@ -368,7 +369,8 @@ namespace VikingVillages
 		/// slaughter</returns>
 		private Job FindFoodWork()
 		{
-			bool foodLow = FoodLow(village);
+			// A city's Hunters go by its need for lox meat rather than its food level
+			bool foodLow = (village.IsCity() ? CityHuntWanted() : FoodLow(village));
 			bool mayHunt = (foodLow && !Wounded() && !OtherDoing(HuntingKey));
 			bool archer = false;
 			// An NPC viking never hunts wild prey, so it only ever slaughters livestock for food

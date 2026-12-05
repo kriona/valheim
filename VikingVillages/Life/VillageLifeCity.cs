@@ -322,6 +322,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the viking's village wants its Hunters out hunting - always outside a city, and in a city only
+		/// while it still needs lox meat (see CityFood.LoxMeatNeeded)
+		/// </summary>
+		/// <returns>True when it does</returns>
+		private bool CityHuntWanted()
+		{
+			return(village == null || !village.IsCity() || CityFood.LoxMeatNeeded(VillageChests(village)));
+		}
+
+		/// <summary>
 		/// Works out how many more of a food or mead the chest it's delivered from takes (see CityDeliveries.Sources)
 		/// </summary>
 		/// <param name="item">The item's prefab name</param>
