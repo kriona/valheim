@@ -106,6 +106,43 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds the portal the road starts through - its first leg through a portal, when every leg before it is on foot
+		/// </summary>
+		/// <returns>The index of the waypoint the portal leads to, the one before it standing in front of the portal, or
+		/// -1 when the road takes to the sea first or goes through no portal</returns>
+		public int StartPortal()
+		{
+			for (int i = 1; i < Points.Count; i++)
+			{
+				if (LegTo(i) == TravelLeg.Portal)
+				{
+					return(i);
+				}
+				if (LegTo(i) != TravelLeg.Foot)
+				{
+					return(-1);
+				}
+			}
+			return(-1);
+		}
+
+		/// <summary>
+		/// Works out how long the road takes from its start up to a waypoint
+		/// </summary>
+		/// <param name="index">The waypoint's index</param>
+		/// <param name="boatSpeed">How fast the boat goes, in meters a second</param>
+		/// <returns>How long it takes, in seconds</returns>
+		public float SecondsTo(int index, float boatSpeed)
+		{
+			float seconds = 0f;
+			for (int i = 1; i <= index && i < Points.Count; i++)
+			{
+				seconds += LegSeconds(i, boatSpeed);
+			}
+			return(seconds);
+		}
+
+		/// <summary>
 		/// Gets the waypoint a viking arriving at the end of the road comes from - the one before the last
 		/// </summary>
 		/// <returns>The waypoint, or the start when there's only the one</returns>

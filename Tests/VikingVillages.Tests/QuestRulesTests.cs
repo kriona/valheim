@@ -256,6 +256,7 @@ namespace VikingVillages.Tests
 			record.Due = 2000L;
 			record.Exit = new Vector3(1f, 2f, 3f);
 			record.Trapped = true;
+			record.ByPortal = true;
 			return(record);
 		}
 
@@ -275,6 +276,7 @@ namespace VikingVillages.Tests
 			Assert.Equal(record.Due, read.Due);
 			Assert.Equal(record.Exit, read.Exit);
 			Assert.True(read.Trapped);
+			Assert.True(read.ByPortal);
 		}
 
 		[Fact]

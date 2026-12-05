@@ -899,6 +899,7 @@ namespace VikingVillages
 			zdo.Set(VillageQuests.QuestOutcomeKey, outcome.Encode());
 			zdo.Set(VillageQuests.QuestIdKey, record.Id);
 			zdo.Set(VillageQuests.QuestGoneKey, true);
+			zdo.Set(VillageQuests.QuestPortalKey, record.ByPortal);
 			zdo.Set(VillageQuests.QuestVillageKey, village.Farm);
 			zdo.Set(VillageQuests.QuestHomeKey, zdo.GetVec3(Village.HomeKey, Vector3.zero));
 			TripStory.Begin(zdo, VillageNames.Get(village), village.Farm, "");
@@ -947,6 +948,7 @@ namespace VikingVillages
 				return;
 			}
 			zdo.Set(VillageQuests.QuestGoneKey, false);
+			zdo.Set(VillageQuests.QuestPortalKey, false);
 			zdo.Set(VillageQuests.QuestIdKey, "");
 			Inventory inventory = humanoid.GetInventory();
 			QuestOutcome outcome = QuestOutcome.Decode(zdo.GetByteArray(VillageQuests.QuestOutcomeKey));

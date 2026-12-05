@@ -125,7 +125,8 @@ namespace VikingVillages
 	/// A village's quest, noted on its ZDO (see VillageQuests) - its ID, what it's for and how many of it, where it's
 	/// at, the vikings on it by their GUIDs (see VikingIdentity) and names, when it set out and when it's due back, in
 	/// ZNet time ticks, the spot its vikings leave from and come back to, whether the village is trapped, so that spot is
-	/// inside it, how long the work there takes, in seconds, the quest's biome by VikingGear's order, how many vikings it
+	/// inside it, whether they come home out of the portal of the village that spot is in front of, how long the work
+	/// there takes, in seconds, the quest's biome by VikingGear's order, how many vikings it
 	/// takes, and what each viking does on it (see MemberPlan)
 	/// </summary>
 	internal class QuestRecord
@@ -141,6 +142,7 @@ namespace VikingVillages
 		public long Due;
 		public Vector3 Exit;
 		public bool Trapped;
+		public bool ByPortal;
 		public float ActiveSeconds;
 		public int QuestBiome;
 		public int Wanted;
@@ -216,7 +218,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The version of how a record is written, which a reader skips a record written another way by
 		/// </summary>
-		private const int FormatVersion = 7;
+		private const int FormatVersion = 8;
 
 		/// <summary>
 		/// Gets the tool a viking on the quest takes from a chest
@@ -324,6 +326,7 @@ namespace VikingVillages
 			pkg.Write(Due);
 			pkg.Write(Exit);
 			pkg.Write(Trapped);
+			pkg.Write(ByPortal);
 			pkg.Write(ActiveSeconds);
 			pkg.Write(QuestBiome);
 			pkg.Write(Wanted);
@@ -387,6 +390,7 @@ namespace VikingVillages
 				record.Due = pkg.ReadLong();
 				record.Exit = pkg.ReadVector3();
 				record.Trapped = pkg.ReadBool();
+				record.ByPortal = pkg.ReadBool();
 				record.ActiveSeconds = pkg.ReadSingle();
 				record.QuestBiome = pkg.ReadInt();
 				record.Wanted = pkg.ReadInt();

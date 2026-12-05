@@ -284,7 +284,7 @@ Large walled towns in the Plains, each home to 62 Vikings. [CITIES.md](CITIES.md
 ### The Portal Hub
 
 - The hub's 4 portals each lead to a village of its own biome - the Meadows, the Black Forest, the Swamp and the Mountains - found or made the way an Ashlands village's portal home is (see [Portals Home](#portals-home)). Each portal is named after the village it leads to, with a sign on the hub's portal naming the village on its other side, and one on the village's naming the city. A biome with nowhere for a village leaves its portal unjoined
-- A city's quests leave through the hub (see [Quests](CITIES.md#quests)): its Vikings gather 1.5 meters in front of the hub's first portal and go from there, and come home at the same spot, taking no cart or boat. A quest bringing home what a portal turns away, like ore, walks out of the city and back in, as a village's does. For now every quest leaves by the first portal, whatever biome it's headed for
+- A city's quests leave through the hub portal their road starts through, as every village's do through a portal inside it (see [Coming Home](QUESTS.md#coming-home) in QUESTS.md and [Quests](CITIES.md#quests)): its Vikings gather in front of the portal and go from there, and come home out of it, taking no cart or boat. A quest bringing home what a portal turns away, like ore, walks back in by the road planned without it
 
 ### Chests
 

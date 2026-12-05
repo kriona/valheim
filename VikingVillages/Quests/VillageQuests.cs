@@ -29,13 +29,14 @@ namespace VikingVillages
 
 		/// <summary>
 		/// On a PC viking, the quest it set out on, that it was taken out of the world for it - so one that comes
-		/// back knows it's back - and the village it set out from and the house there it calls home, which it's
-		/// brought back to
+		/// back knows it's back - the village it set out from and the house there it calls home, which it's brought back
+		/// to, and whether it comes home out of the portal there it left through (see QuestRecord.ByPortal)
 		/// </summary>
 		public static readonly int QuestIdKey = "kriona.VikingVillages.vikingQuest".GetStableHashCode();
 		public static readonly int QuestGoneKey = "kriona.VikingVillages.vikingQuestGone".GetStableHashCode();
 		public static readonly int QuestVillageKey = "kriona.VikingVillages.vikingQuestVillage".GetStableHashCode();
 		public static readonly int QuestHomeKey = "kriona.VikingVillages.vikingQuestHome".GetStableHashCode();
+		public static readonly int QuestPortalKey = "kriona.VikingVillages.vikingQuestPortal".GetStableHashCode();
 
 		/// <summary>
 		/// On a PC viking, how its quest goes for it (see QuestOutcome), noted as it leaves and played out as it comes
@@ -148,6 +149,30 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gets the key of the portal inside its village a quest's road starts through - the spot in front of it, or zero
+		/// when it starts through none
+		/// </summary>
+		/// <param name="kind">The quest</param>
+		/// <param name="item">What it's for, or ""</param>
+		/// <returns>The key</returns>
+		private static int PortalKey(QuestKind kind, string item)
+		{
+			return((RouteName(kind, item) + ".portal").GetStableHashCode());
+		}
+
+		/// <summary>
+		/// Gets the key of whether a quest's road comes home through the portal inside its village it starts through (see
+		/// PortalKey)
+		/// </summary>
+		/// <param name="kind">The quest</param>
+		/// <param name="item">What it's for, or ""</param>
+		/// <returns>The key</returns>
+		private static int PortalHomeKey(QuestKind kind, string item)
+		{
+			return((RouteName(kind, item) + ".portalHome").GetStableHashCode());
+		}
+
+		/// <summary>
 		/// Gets the sea a quest's road sets out across from a village, as the server last worked it out
 		/// </summary>
 		/// <param name="village">The village</param>
@@ -236,17 +261,23 @@ namespace VikingVillages
 			routesAsked[asked] = new RouteAsk { At = Time.time };
 			ZDOID id = village.Zdo.m_uid;
 			int seaKey = SeaKey(kind, item);
-			long askId = TravelPlanner.AskQuestRoute(village.Farm, VillageCooking.VillageBiome(village), kind, item, (float answerThere, float answerBack, int answerBiome, TravelRoad answerSea) =>
+			int portalKey = PortalKey(kind, item);
+			int homeKey = PortalHomeKey(kind, item);
+			long askId = TravelPlanner.AskQuestRoute(village.Farm, VillageCooking.VillageBiome(village), kind, item, (float answerThere, float answerBack, int answerBiome, TravelRoad answerSea, TravelPlanner.QuestPortal answerPortal) =>
 			{
 				routesAsked.Remove(asked);
 				ZDO zdo = ((ZDOMan.instance != null) ? ZDOMan.instance.GetZDO(id) : null);
 				if (zdo != null && zdo.IsOwner())
 				{
-					zdo.Set(thereKey, answerThere);
-					zdo.Set(backKey, answerBack);
+					// A road starting through a portal inside the village is walked to it in person, and gone on from there
+					bool inside = (answerPortal.Found && village.Contains(answerPortal.Entry));
+					zdo.Set(thereKey, (inside ? answerPortal.There : answerThere));
+					zdo.Set(backKey, (inside ? answerPortal.Back : answerBack));
 					zdo.Set(atKey, NetTime.Now());
 					zdo.Set(biomeKey, answerBiome);
-					zdo.Set(seaKey, answerSea.Encode());
+					zdo.Set(seaKey, (inside ? new byte[0] : answerSea.Encode()));
+					zdo.Set(portalKey, (inside ? answerPortal.Entry : Vector3.zero));
+					zdo.Set(homeKey, (inside && answerPortal.HomeThrough));
 				}
 			});
 			if (routesAsked.ContainsKey(asked))
@@ -1335,8 +1366,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Sets a quest out - working out the spot its vikings leave from (a city's portal hub, for a city's quest that
-		/// carries nothing a portal turns away, which takes no cart or boat), what each does and when they're due back (see
+		/// Sets out a quest - working out the spot its vikings leave from (in front of the portal inside the village its
+		/// road starts through, when it does, which takes no cart or boat), what each does and when they're due back (see
 		/// QuestGame.Prepare), and for one whose road takes to the sea by the village, the boats it sails in and
 		/// QuestRules.SailOffSeconds more to set out (see PlanBoats) - noting it, and stopping what its vikings on this
 		/// client are doing, so they get ready to go. A quest one of whose vikings isn't here any more is given up on, for
@@ -1347,15 +1378,17 @@ namespace VikingVillages
 		private static void SetOut(Village village, QuestRecord record)
 		{
 			Exit exit = ExitOf(village);
-			// A city's quest that carries nothing a portal turns away leaves through the portal hub, and comes home there
-			bool byPortal = false;
-			if (TravelPlanner.Teleportable(record.Item) && CityHub.QuestSpot(village, out Vector3 hubSpot))
+			// A quest whose road starts through a portal inside the village leaves in front of it, and comes home out of
+			// it unless it brings home what the portal won't take (see TravelPlanner.QuestPortal)
+			Vector3 portal = village.Zdo.GetVec3(PortalKey(record.Kind, record.Item), Vector3.zero);
+			bool byPortal = (portal != Vector3.zero);
+			if (byPortal)
 			{
-				byPortal = true;
-				exit = new Exit { At = Time.time, Spot = hubSpot, Trapped = false };
+				exit = new Exit { At = Time.time, Spot = portal, Trapped = false };
 			}
 			record.Exit = exit.Spot;
 			record.Trapped = exit.Trapped;
+			record.ByPortal = (byPortal && village.Zdo.GetBool(PortalHomeKey(record.Kind, record.Item)));
 			record.Phase = QuestPhase.Leaving;
 			record.SetOutAt = NetTime.Now();
 			float travel = RouteSeconds(village, record.Kind, record.Item, out float back);
@@ -1850,6 +1883,19 @@ namespace VikingVillages
 			bool gone = values.Ints.Exists((KeyValuePair<int, int> entry) => entry.Key == QuestGoneKey && entry.Value != 0);
 			KeyValuePair<int, Vector3> from = values.Vec3s.Find((KeyValuePair<int, Vector3> entry) => entry.Key == QuestVillageKey);
 			return(gone && from.Key == QuestVillageKey && Utils.DistanceXZ(from.Value, village.Farm) <= FarmMatch);
+		}
+
+		/// <summary>
+		/// Checks whether a viking coming in from the road comes home out of the portal of its village it left through
+		/// (see QuestRecord.ByPortal), from the values it was kept as
+		/// </summary>
+		/// <param name="snapshot">The viking's values (see VillageDeparted.SnapshotOf)</param>
+		/// <returns>True when it does</returns>
+		public static bool ComingHomeByPortal(byte[] snapshot)
+		{
+			VillageDeparted.VikingValues values = VillageDeparted.Decode(snapshot);
+			// A bool is kept as an int
+			return(values != null && values.Ints.Exists((KeyValuePair<int, int> entry) => entry.Key == QuestPortalKey && entry.Value != 0));
 		}
 
 		/// <summary>

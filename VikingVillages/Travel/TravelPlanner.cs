@@ -227,7 +227,21 @@ namespace VikingVillages
 		/// question's ID
 		/// </summary>
 		private static readonly Dictionary<long, System.Action<Answer>> asked = new Dictionary<long, System.Action<Answer>>();
-		private static readonly Dictionary<long, System.Action<float, float, int, TravelRoad>> askedRoutes = new Dictionary<long, System.Action<float, float, int, TravelRoad>>();
+		private static readonly Dictionary<long, System.Action<float, float, int, TravelRoad, QuestPortal>> askedRoutes = new Dictionary<long, System.Action<float, float, int, TravelRoad, QuestPortal>>();
+
+		/// <summary>
+		/// The portal a quest's road starts through, walking to it from its village with no sea on the way (see
+		/// TravelRoad.StartPortal) - the spot in front of it, and how long the road takes from it there and back, in
+		/// seconds, the way back through it too unless the quest brings home what it won't take
+		/// </summary>
+		internal struct QuestPortal
+		{
+			public bool Found;
+			public Vector3 Entry;
+			public float There;
+			public float Back;
+			public bool HomeThrough;
+		}
 
 		/// <summary>
 		/// Registers the RPCs with a world's routed RPC, starting the world with no search running
@@ -833,10 +847,10 @@ namespace VikingVillages
 		/// <param name="kind">The quest</param>
 		/// <param name="item">What it's for, or ""</param>
 		/// <param name="done">What to do with the answer - the time there and the time back, in seconds, the biome the road
-		/// goes to, by VikingGear's order, or -1 when it goes nowhere, and the sea it sets out across from the village (see
-		/// BoatRules.QuestSea), with no waypoints when it goes on foot</param>
+		/// goes to, by VikingGear's order, or -1 when it goes nowhere, the sea it sets out across from the village (see
+		/// BoatRules.QuestSea), with no waypoints when it goes on foot, and the portal it starts through</param>
 		/// <returns>The question's ID, to forget it by (see ForgetQuestRoute), or 0 when there's no server to ask</returns>
-		public static long AskQuestRoute(Vector3 from, int biome, QuestKind kind, string item, System.Action<float, float, int, TravelRoad> done)
+		public static long AskQuestRoute(Vector3 from, int biome, QuestKind kind, string item, System.Action<float, float, int, TravelRoad, QuestPortal> done)
 		{
 			if (ZRoutedRpc.instance == null)
 			{
@@ -888,7 +902,7 @@ namespace VikingVillages
 			if (targets.Count == 0)
 			{
 				Plugin.Log.LogInfo("Travel: a quest " + kind + " from the village at " + from.ToString("F0") + " has nowhere to go, so it takes " + QuestRules.DefaultTravel.ToString("F0") + "s each way");
-				ZRoutedRpc.instance.InvokeRoutedRPC(sender, QuestRoutedRpc, id, QuestRules.DefaultTravel, QuestRules.DefaultTravel, -1, new ZPackage());
+				ZRoutedRpc.instance.InvokeRoutedRPC(sender, QuestRoutedRpc, id, QuestRules.DefaultTravel, QuestRules.DefaultTravel, -1, RoutePackage(new byte[0], new QuestPortal()));
 				return;
 			}
 			string label = "a quest " + kind + " from the village";
@@ -902,22 +916,64 @@ namespace VikingVillages
 				byte[] sea = ((seaOut != null) ? seaOut.Encode() : new byte[0]);
 				TravelParty home = TravelParty.Of(biome);
 				home.Unteleportable = !Teleportable(item);
+				QuestPortal portal = StartPortalOf(outward, home.Unteleportable);
 				if (!outward.Found || outward.Road.PortalCount() == 0 || !home.Unteleportable)
 				{
-					Plugin.Log.LogInfo("Travel: " + label + " at " + from.ToString("F0") + " goes to " + target.ToString("F0") + ", " + seconds.ToString("F0") + "s each way");
-					ZRoutedRpc.instance.InvokeRoutedRPC(sender, QuestRoutedRpc, id, seconds, seconds, reached, new ZPackage(sea));
+					Plugin.Log.LogInfo("Travel: " + label + " at " + from.ToString("F0") + " goes to " + target.ToString("F0") + ", " + seconds.ToString("F0") + "s each way" + (portal.Found ? ", " + portal.There.ToString("F0") + "s from the portal at " + portal.Entry.ToString("F0") : ""));
+					ZRoutedRpc.instance.InvokeRoutedRPC(sender, QuestRoutedRpc, id, seconds, seconds, reached, RoutePackage(sea, portal));
 					return;
 				}
 				Search back = new Search { From = target, Party = home, Targets = new List<Vector3> { from }, Label = label + " coming home with " + item };
 				back.Local = (Answer homeward) =>
 				{
 					float returning = (homeward.Found ? homeward.Seconds : TravelTime.Seconds(Utils.DistanceXZ(from, target)));
+					portal.Back = returning;
 					Plugin.Log.LogInfo("Travel: " + label + " at " + from.ToString("F0") + " goes to " + target.ToString("F0") + ", " + seconds.ToString("F0") + "s there and " + returning.ToString("F0") + "s back, as no portal on the way takes " + item);
-					ZRoutedRpc.instance.InvokeRoutedRPC(sender, QuestRoutedRpc, id, seconds, returning, reached, new ZPackage(sea));
+					ZRoutedRpc.instance.InvokeRoutedRPC(sender, QuestRoutedRpc, id, seconds, returning, reached, RoutePackage(sea, portal));
 				};
 				searches.Enqueue(back);
 			};
 			searches.Enqueue(there);
+		}
+
+		/// <summary>
+		/// Works out the portal a quest's road starts through, walking to it from the village with no sea on the way, and
+		/// how long the road takes from it - the time up to it and through it taken off the road's, as the vikings walk
+		/// that part in person. The way back is the same unless the quest brings home what no portal on the road takes,
+		/// when the road home is worked out without them, leaving Back for that to set
+		/// </summary>
+		/// <param name="outward">The road there</param>
+		/// <param name="unteleportable">Whether the quest brings home what a portal won't take</param>
+		/// <returns>The portal, not found when the road doesn't start through one</returns>
+		private static QuestPortal StartPortalOf(Answer outward, bool unteleportable)
+		{
+			int through = (outward.Found ? outward.Road.StartPortal() : -1);
+			if (through < 1)
+			{
+				return(new QuestPortal());
+			}
+			float there = Mathf.Max(0f, outward.Seconds - outward.Road.SecondsTo(through, TravelTime.BoatSpeed(0)));
+			return(new QuestPortal { Found = true, Entry = outward.Road.Points[through - 1], There = there, Back = there, HomeThrough = !unteleportable });
+		}
+
+		/// <summary>
+		/// Writes the rest of the server's answer about a quest's road into a package, since the game's RPCs can't carry a
+		/// byte array
+		/// </summary>
+		/// <param name="sea">The sea the road sets out across from the village, as TravelRoad.Encode writes it - empty
+		/// when it goes on foot</param>
+		/// <param name="portal">The portal it starts through</param>
+		/// <returns>The package</returns>
+		private static ZPackage RoutePackage(byte[] sea, QuestPortal portal)
+		{
+			ZPackage pkg = new ZPackage();
+			pkg.Write(sea);
+			pkg.Write(portal.Found);
+			pkg.Write(portal.Entry);
+			pkg.Write(portal.There);
+			pkg.Write(portal.Back);
+			pkg.Write(portal.HomeThrough);
+			return(pkg);
 		}
 
 		/// <summary>
@@ -928,15 +984,18 @@ namespace VikingVillages
 		/// <param name="there">How long it takes there, in seconds</param>
 		/// <param name="back">How long it takes back, in seconds</param>
 		/// <param name="biome">The biome the road goes to, by VikingGear's order, or -1 when it goes nowhere</param>
-		/// <param name="sea">The sea the road sets out across from the village, as TravelRoad.Encode writes it, in a
-		/// package - empty when it goes on foot. It comes as a package since the game's RPCs can't carry a byte array</param>
-		internal static void OnQuestRouted(long sender, long id, float there, float back, int biome, ZPackage sea)
+		/// <param name="pkg">The sea the road sets out across from the village and the portal it starts through (see
+		/// RoutePackage)</param>
+		internal static void OnQuestRouted(long sender, long id, float there, float back, int biome, ZPackage pkg)
 		{
-			if (askedRoutes.TryGetValue(id, out System.Action<float, float, int, TravelRoad> done))
+			if (!askedRoutes.TryGetValue(id, out System.Action<float, float, int, TravelRoad, QuestPortal> done))
 			{
-				askedRoutes.Remove(id);
-				done(there, back, biome, TravelRoad.Decode(sea.GetArray()));
+				return;
 			}
+			askedRoutes.Remove(id);
+			byte[] sea = pkg.ReadByteArray();
+			QuestPortal portal = new QuestPortal { Found = pkg.ReadBool(), Entry = pkg.ReadVector3(), There = pkg.ReadSingle(), Back = pkg.ReadSingle(), HomeThrough = pkg.ReadBool() };
+			done(there, back, biome, TravelRoad.Decode(sea), portal);
 		}
 
 		/// <summary>
