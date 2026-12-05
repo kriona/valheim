@@ -17,21 +17,37 @@ namespace VikingVillages
 	internal class CityPlan
 	{
 		/// <summary>
-		/// The ground outside the walls, from the walls' line - a strip set with sharp stakes from the walls' foot, then
-		/// the moat, dug MoatDepth meters below the city's ground, then ground banking back to the world's own over
-		/// Blend meters - in meters
+		/// The ground outside the walls, from the walls' outer face - a strip set with sharp stakes, then the moat, dug
+		/// MoatDepth meters below the city's ground, then ground banking back to the world's own over Blend meters - in
+		/// meters
 		/// </summary>
-		internal const float StakeStrip = 2.5f;
+		internal const float StakeStrip = 3f;
 		internal const float MoatWidth = 4.5f;
 		internal const float MoatDepth = 8f;
 		internal const float Blend = 20f;
 
 		/// <summary>
-		/// How far apart the stakes along the walls stand, and how far from a gate's opening along its wall none stand,
-		/// so the way in stays open, in meters
+		/// The sharp stakes' size, from the prefab - how far its frame reaches behind its spot, how far its spikes reach
+		/// out in front, toward its back, how far it reaches either side and how high it stands, in meters
+		/// </summary>
+		internal const float StakeBack = 0.55f;
+		internal const float StakeFront = 1.75f;
+		internal const float StakeHalfWidth = 0.9f;
+		internal const float StakeHeight = 1.2f;
+
+		/// <summary>
+		/// How far either side of a gate's opening its drawbridge reaches along the wall, from the prefab, and how far
+		/// from it the stakes stop, so the way in stays open, in meters
+		/// </summary>
+		internal const float DrawbridgeHalf = 2.3f;
+		internal const float StakeBridgeGap = 2f;
+
+		/// <summary>
+		/// How far apart the stakes along the walls stand, and how far the middle of the nearest stands from a gate's
+		/// opening along its wall, in meters
 		/// </summary>
 		internal const float StakeSpacing = 2f;
-		internal const float StakeGateClear = 8f;
+		internal const float StakeGateClear = DrawbridgeHalf + StakeBridgeGap + StakeHalfWidth;
 
 		/// <summary>
 		/// The sharp stakes set along the walls
@@ -39,10 +55,9 @@ namespace VikingVillages
 		internal const string StakePrefab = "piece_sharpstakes";
 
 		/// <summary>
-		/// How far a fire standing on no floor is set into the ground, and a wall's stones, so they touch it, in meters
+		/// How far a fire standing on no floor is set into the ground, so it touches it, in meters
 		/// </summary>
 		private const float FireSink = 0.1f;
-		private const float WallSink = 0.05f;
 
 		/// <summary>
 		/// How near two pieces have to be to be the same piece built twice where designs meet, in meters
@@ -117,7 +132,8 @@ namespace VikingVillages
 		public Vector3 Fire;
 
 		/// <summary>
-		/// How far from the walls' line the stakes' strip, the moat and its far side start
+		/// How far from the walls' line the stakes' strip, the moat and its far side start - the strip at the walls' outer
+		/// face
 		/// </summary>
 		public float StakesFrom;
 		public float MoatFrom;
@@ -184,7 +200,7 @@ namespace VikingVillages
 			List<CityLayout.Building> buildings = toLayOut.ConvertAll((KeyValuePair<int, CityLayout.Building> entry) => entry.Value);
 			plan.Layout = CityLayout.Lay(designs.Plaza.Half, buildings, pick);
 			plan.Walls = CityWalls.Lay(plan.Layout, designs.WallPiece, designs.GatePiece, designs.TowerPiece);
-			plan.StakesFrom = CityParts.Reach(designs.Wall.Parts, designs.WallPiece.Anchor, -designs.WallPiece.Inside);
+			plan.StakesFrom = CityParts.WallFace;
 			plan.MoatFrom = plan.StakesFrom + StakeStrip;
 			plan.MoatTo = plan.MoatFrom + MoatWidth;
 			plan.Flat = plan.Walls.Line.Grow(plan.MoatFrom);
@@ -231,7 +247,8 @@ namespace VikingVillages
 			foreach (CityWalls.Placed placed in plan.Walls.Pieces)
 			{
 				VillageBlueprints.Design design = ((placed.Kind == CityWalls.Kind.Tower) ? designs.Tower : ((placed.Kind == CityWalls.Kind.Gate) ? designs.Gate : designs.Wall));
-				plan.AddDesign(design, placed.Position, placed.Yaw, -CityParts.WallBottom(design.Parts) - WallSink, -1, shared);
+				// On its ground markers like every design, its lowest stones sunk into the ground below them
+				plan.AddDesign(design, placed.Position, placed.Yaw, 0f, -1, shared);
 			}
 			plan.AddStakes();
 			foreach (CityFarms.Farm farm in plan.Farms)
@@ -584,37 +601,107 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Adds the sharp stakes along the strip between the walls' foot and the moat, all the way around, pointing out,
-		/// but for the ground in front of each gate
+		/// Adds the sharp stakes along each side of the walls, their frames flush against the walls' outer face and their
+		/// spikes pointing out - from StakeBridgeGap either side of a gate's drawbridge, and between the towers on a side
+		/// with no gate - leaving out any that would stand in the walls' own stones, like a tower's jutting out past them
 		/// </summary>
 		private void AddStakes()
 		{
-			float middle = (StakesFrom + MoatFrom) / 2f;
+			List<CityLayout.Box> stones = LowStones();
 			for (int side = 0; side < 4; side++)
 			{
 				Vector2 outward = CityLayout.Sides[side];
 				Vector2 axis = CityWalls.AxisOf(side);
-				float line = CityLayout.Reach(Walls.Line, side) + middle;
-				float start = Vector2.Dot(Walls.Line.Min, axis) - middle;
-				float end = Vector2.Dot(Walls.Line.Max, axis) + middle;
-				float yaw = CityLayout.YawToFace(new Vector2(0f, 1f), outward);
-				for (float at = start + StakeSpacing / 2f; at <= end; at += StakeSpacing)
+				float line = CityLayout.Reach(Walls.Line, side);
+				float? gateAt = null;
+				foreach (Vector2 gate in Walls.Gates)
 				{
-					Vector2 spot = outward * line + axis * at;
-					bool byGate = false;
-					foreach (Vector2 gate in Walls.Gates)
+					if (Mathf.Abs(Vector2.Dot(gate, outward) - line) < 1f)
 					{
-						if (Vector2.Dot(gate, outward) > 0f && Mathf.Abs(Vector2.Dot(spot - gate, axis)) < StakeGateClear)
-						{
-							byGate = true;
-						}
-					}
-					if (!byGate)
-					{
-						Items.Add(new Item { Kind = ItemKind.Stake, Position = new Vector3(spot.x, 0f, spot.y), Rotation = Yaw(yaw), Building = -1 });
+						gateAt = Vector2.Dot(gate, axis);
 					}
 				}
+				// The prefab's spikes point back along its forward
+				float yaw = CityLayout.YawToFace(new Vector2(0f, 1f), -outward);
+				foreach (float at in StakeSpots(Vector2.Dot(Walls.Line.Min, axis), Vector2.Dot(Walls.Line.Max, axis), gateAt))
+				{
+					Vector2 back = outward * (line + StakesFrom) + axis * (at - StakeHalfWidth);
+					Vector2 front = outward * (line + StakesFrom + StakeBack + StakeFront) + axis * (at + StakeHalfWidth);
+					CityLayout.Box footprint = CityLayout.Box.Of(back, front);
+					if (stones.Exists((CityLayout.Box stone) => stone.Overlaps(footprint)))
+					{
+						continue;
+					}
+					Vector2 spot = outward * (line + StakesFrom + StakeBack) + axis * at;
+					Items.Add(new Item { Kind = ItemKind.Stake, Position = new Vector3(spot.x, 0f, spot.y), Rotation = Yaw(yaw), Building = -1 });
+				}
 			}
+		}
+
+		/// <summary>
+		/// Works out where along a side of the walls its stakes stand, StakeSpacing apart and none past the side's
+		/// corners - out from its gate's drawbridge both ways, the nearest StakeBridgeGap from it, or with no gate
+		/// centered between the corners
+		/// </summary>
+		/// <param name="low">Where the side's low corner stands along it</param>
+		/// <param name="high">Where its high corner stands</param>
+		/// <param name="gate">Where its gate's opening stands along it, or null when it has none</param>
+		/// <returns>Where each stake's middle stands along the side</returns>
+		internal static List<float> StakeSpots(float low, float high, float? gate)
+		{
+			List<float> spots = new List<float>();
+			float first = low + StakeHalfWidth;
+			float last = high - StakeHalfWidth;
+			if (gate.HasValue)
+			{
+				for (float at = gate.Value + StakeGateClear; at <= last; at += StakeSpacing)
+				{
+					spots.Add(at);
+				}
+				for (float at = gate.Value - StakeGateClear; at >= first; at -= StakeSpacing)
+				{
+					spots.Add(at);
+				}
+				return(spots);
+			}
+			if (last < first)
+			{
+				return(spots);
+			}
+			int count = Mathf.FloorToInt((last - first) / StakeSpacing) + 1;
+			float start = (first + last) / 2f - (count - 1) * StakeSpacing / 2f;
+			for (int i = 0; i < count; i++)
+			{
+				spots.Add(start + i * StakeSpacing);
+			}
+			return(spots);
+		}
+
+		/// <summary>
+		/// Lists the ground taken by the walls' stones low enough to meet a stake - each stone of the walls, gates and
+		/// towers reaching below StakeHeight, seen from above
+		/// </summary>
+		/// <returns>The boxes they take, in the city's coordinates</returns>
+		internal List<CityLayout.Box> LowStones()
+		{
+			List<CityLayout.Box> stones = new List<CityLayout.Box>();
+			foreach (Item item in Items)
+			{
+				if (item.Kind != ItemKind.Piece || item.Building >= 0 || item.Part == null || !CityParts.StoneSize(item.Part.Prefab, out float length, out float height))
+				{
+					continue;
+				}
+				if (item.Position.y + height / 2f <= 0f || item.Position.y - height / 2f >= StakeHeight)
+				{
+					continue;
+				}
+				// A stone runs along its own x, so turned by a quarter it runs along the city's z
+				Vector3 along = item.Rotation * Vector3.right;
+				float halfX = Mathf.Abs(along.x) * length / 2f + Mathf.Abs(along.z) * CityParts.StoneThickness / 2f;
+				float halfZ = Mathf.Abs(along.z) * length / 2f + Mathf.Abs(along.x) * CityParts.StoneThickness / 2f;
+				stones.Add(CityLayout.Box.Around(new Vector2(item.Position.x, item.Position.z), new Vector2(halfX, halfZ)));
+			}
+			return(stones);
 		}
 
 		/// <summary>

@@ -26,6 +26,18 @@ namespace VikingVillages
 		private const float CourseGap = 1f;
 
 		/// <summary>
+		/// How thick every stone wall is, and how far the outer face of a design's double wall stands from its line, in
+		/// meters
+		/// </summary>
+		internal const float StoneThickness = 1f;
+		internal const float WallFace = CourseGap / 2f + StoneThickness / 2f;
+
+		/// <summary>
+		/// The start of every stone wall's prefab name, which goes on with its length and height, like stone_wall_4x2
+		/// </summary>
+		private const string StonePrefix = "stone_wall_";
+
+		/// <summary>
 		/// How far the two stones of a pair can be from lining up, how near two lines have to be to be the same, and how
 		/// far a little room is added to how far a design reaches in, in meters
 		/// </summary>
@@ -302,22 +314,24 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out how far below a design's own ground the bottom of its walls stands, so a wall piece, gate and tower
-		/// all stand their walls on the same ground whatever floors they have
+		/// Reads a stone wall's size from its prefab name, like stone_wall_4x2 - 4 meters long and 2 high, all of them
+		/// StoneThickness thick and standing around their middle
 		/// </summary>
-		/// <param name="parts">The design's pieces</param>
-		/// <returns>The bottom of its lowest stone, from its ground, or 0 when it has none</returns>
-		internal static float WallBottom(List<VillageBlueprints.Part> parts)
+		/// <param name="prefab">The prefab's name</param>
+		/// <param name="length">How long it is, in meters</param>
+		/// <param name="height">How high it is, in meters</param>
+		/// <returns>False when it isn't a stone wall</returns>
+		internal static bool StoneSize(string prefab, out float length, out float height)
 		{
-			float lowest = float.MaxValue;
-			foreach (VillageBlueprints.Part part in parts)
+			length = 0f;
+			height = 0f;
+			if (prefab == null || !prefab.StartsWith(StonePrefix, System.StringComparison.OrdinalIgnoreCase))
 			{
-				if (part.Prefab == WallStone)
-				{
-					lowest = Mathf.Min(lowest, part.Position.y);
-				}
+				return(false);
 			}
-			return((lowest < float.MaxValue) ? lowest - StoneHeight / 2f : 0f);
+			string[] size = prefab.Substring(StonePrefix.Length).Split('x');
+			System.Globalization.CultureInfo invariant = System.Globalization.CultureInfo.InvariantCulture;
+			return(size.Length == 2 && float.TryParse(size[0], System.Globalization.NumberStyles.Float, invariant, out length) && float.TryParse(size[1], System.Globalization.NumberStyles.Float, invariant, out height));
 		}
 
 		/// <summary>

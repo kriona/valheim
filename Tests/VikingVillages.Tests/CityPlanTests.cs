@@ -130,6 +130,44 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the wall pieces, gates and towers stand on their ground markers like every other design, their
+		/// lowest row of stones sunk into the ground below them, its top at the ground
+		/// </summary>
+		/// <param name="seed">The city's seed</param>
+		[Theory]
+		[InlineData(1)]
+		[InlineData(2)]
+		public void StandsWallsOnTheirMarkers(int seed)
+		{
+			CityPlan plan = Make(seed);
+			float lowestTop = float.MaxValue;
+			foreach (CityPlan.Item item in plan.Items)
+			{
+				if (item.Kind == CityPlan.ItemKind.Piece && item.Part.Prefab == CityParts.WallStone)
+				{
+					lowestTop = Mathf.Min(lowestTop, item.Position.y + CityParts.StoneHeight / 2f);
+				}
+			}
+			Assert.InRange(lowestTop, -0.05f, 0.05f);
+			foreach (string name in new[] { CityDesigns.WallName, CityDesigns.GateName, CityDesigns.TowerName })
+			{
+				VillageBlueprints.Design design = CityLayoutTests.Design(name);
+				CityDesigns.TakeGroundMarkers(design);
+				CityPlan alone = new CityPlan();
+				alone.AddDesign(design, Vector2.zero, 0f, 0f, -1, null);
+				float top = float.MaxValue;
+				foreach (CityPlan.Item item in alone.Items)
+				{
+					if (item.Part != null && item.Part.Prefab == CityParts.WallStone)
+					{
+						top = Mathf.Min(top, item.Position.y + CityParts.StoneHeight / 2f);
+					}
+				}
+				Assert.True(Mathf.Abs(top) <= 0.05f, name + "'s lowest stones reach " + top + " from its ground");
+			}
+		}
+
+		/// <summary>
 		/// Checks that the 1x1 wood floors in a design's ground marker layer are taken out as dirt markers and the higher
 		/// ones stay, and that once laid out turned, the squares they mark are painted dirt where they land and nowhere
 		/// else
@@ -243,28 +281,92 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that the stakes stand along the strip outside the walls, never in front of a gate, and that the plaza's
-		/// bonfire is found as the city's fire
+		/// Checks that the stakes stand flush against the walls' outer face with their spikes pointing out, short of the
+		/// moat, which starts StakeStrip past the face, never in the walls' own stones, the nearest to each gate
+		/// StakeBridgeGap from its drawbridge, and that the plaza's bonfire is found as the city's fire
 		/// </summary>
+		/// <param name="seed">The city's seed</param>
 		[Theory]
 		[InlineData(1)]
 		[InlineData(42)]
 		public void SetsStakesAndFire(int seed)
 		{
 			CityPlan plan = Make(seed);
+			Assert.Equal(CityParts.WallFace, plan.StakesFrom, 3);
+			Assert.Equal(CityParts.WallFace + CityPlan.StakeStrip, plan.MoatFrom, 3);
+			Assert.True(plan.StakesFrom + CityPlan.StakeBack + CityPlan.StakeFront < plan.MoatFrom);
 			List<CityPlan.Item> stakes = plan.Items.FindAll((CityPlan.Item item) => item.Kind == CityPlan.ItemKind.Stake);
 			Assert.NotEmpty(stakes);
+			List<CityLayout.Box> stones = plan.LowStones();
+			float[] nearestToGate = { float.MaxValue, float.MaxValue };
 			foreach (CityPlan.Item stake in stakes)
 			{
 				Vector2 spot = new Vector2(stake.Position.x, stake.Position.z);
-				Assert.False(plan.Walls.Line.Grow(plan.StakesFrom - 0.01f).Contains(spot));
-				Assert.True(plan.Walls.Line.Grow(plan.MoatFrom + 0.01f).Contains(spot));
-				foreach (Vector2 gate in plan.Walls.Gates)
+				int side = -1;
+				for (int i = 0; i < 4; i++)
 				{
-					Assert.True(Vector2.Distance(spot, gate) > CityPlan.StakeGateClear - 0.01f || Mathf.Abs(Vector2.Dot(spot - gate, CityWalls.AxisOf(0))) + Mathf.Abs(Vector2.Dot(spot - gate, CityWalls.AxisOf(1))) > CityPlan.StakeGateClear);
+					float past = Vector2.Dot(spot, CityLayout.Sides[i]) - CityLayout.Reach(plan.Walls.Line, i);
+					if (Mathf.Abs(past - (plan.StakesFrom + CityPlan.StakeBack)) < 0.01f)
+					{
+						side = i;
+					}
+				}
+				Assert.True(side >= 0, "the stake at " + spot + " isn't flush against a wall");
+				Vector3 forward = stake.Rotation * Vector3.forward;
+				Assert.True(Vector2.Dot(new Vector2(forward.x, forward.z), CityLayout.Sides[side]) < -0.99f);
+				Vector2 axis = CityWalls.AxisOf(side);
+				CityLayout.Box footprint = CityLayout.Box.Around(spot + CityLayout.Sides[side] * ((CityPlan.StakeFront - CityPlan.StakeBack) / 2f), new Vector2(Mathf.Abs(axis.x), Mathf.Abs(axis.y)) * CityPlan.StakeHalfWidth + new Vector2(Mathf.Abs(axis.y), Mathf.Abs(axis.x)) * ((CityPlan.StakeBack + CityPlan.StakeFront) / 2f));
+				Assert.DoesNotContain(stones, (CityLayout.Box stone) => stone.Overlaps(footprint));
+				for (int g = 0; g < plan.Walls.Gates.Length; g++)
+				{
+					Vector2 gate = plan.Walls.Gates[g];
+					if (Mathf.Abs(Vector2.Dot(gate, CityLayout.Sides[side]) - CityLayout.Reach(plan.Walls.Line, side)) < 1f)
+					{
+						float along = Mathf.Abs(Vector2.Dot(spot - gate, axis));
+						Assert.True(along >= CityPlan.StakeGateClear - 0.01f);
+						nearestToGate[g] = Mathf.Min(nearestToGate[g], along);
+					}
 				}
 			}
+			foreach (float nearest in nearestToGate)
+			{
+				Assert.Equal(CityPlan.DrawbridgeHalf + CityPlan.StakeBridgeGap, nearest - CityPlan.StakeHalfWidth, 2);
+			}
 			Assert.True(plan.Fire.sqrMagnitude > 0f || plan.Items.Exists((CityPlan.Item item) => item.Part != null && item.Part.IsFire && item.Building < 0));
+		}
+
+		/// <summary>
+		/// Checks where the stakes along a side stand - out from its gate both ways, StakeGateClear from it and none past
+		/// the corners, or with no gate centered between the corners
+		/// </summary>
+		[Fact]
+		public void SpacesStakes()
+		{
+			List<float> gated = CityPlan.StakeSpots(-20f, 20f, 3f);
+			Assert.Contains(3f + CityPlan.StakeGateClear, gated);
+			Assert.Contains(3f - CityPlan.StakeGateClear, gated);
+			Assert.All(gated, (float at) => Assert.True(Mathf.Abs(at - 3f) >= CityPlan.StakeGateClear - 0.001f && at - CityPlan.StakeHalfWidth >= -20.001f && at + CityPlan.StakeHalfWidth <= 20.001f));
+			List<float> open = CityPlan.StakeSpots(-10f, 11f, null);
+			Assert.Equal(10, open.Count);
+			Assert.Equal(0.5f, (open[0] + open[open.Count - 1]) / 2f, 3);
+			Assert.True(open[0] - CityPlan.StakeHalfWidth >= -10.001f);
+			Assert.Empty(CityPlan.StakeSpots(0f, 1f, null));
+		}
+
+		/// <summary>
+		/// Checks that a stone wall's size is read from its prefab name, and that other pieces aren't taken for one
+		/// </summary>
+		[Fact]
+		public void ReadsStoneSizes()
+		{
+			Assert.True(CityParts.StoneSize("stone_wall_4x2", out float length, out float height));
+			Assert.Equal(4f, length);
+			Assert.Equal(2f, height);
+			Assert.True(CityParts.StoneSize("stone_wall_2x1", out length, out height));
+			Assert.Equal(2f, length);
+			Assert.Equal(1f, height);
+			Assert.False(CityParts.StoneSize("stone_floor_2x2", out _, out _));
+			Assert.False(CityParts.StoneSize("stone_wall_arch", out _, out _));
 		}
 
 		/// <summary>
