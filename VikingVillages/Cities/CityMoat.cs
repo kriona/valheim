@@ -1,0 +1,327 @@
+using System.Collections.Generic;
+using Kriona.Vikings;
+using UnityEngine;
+using UnityEngine.AI;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// The invisible barrier over a city's moat (see CITIES.md's The Moat) - the Vikings, the Dvergr and the traveler's
+	/// animals can't walk or be pushed into the moat, while players and monsters pass. A creature it keeps out that
+	/// ends up over the moat is put back on the nearer bank (see CityMoatPatches), and a PC or NPC Viking's paths leave
+	/// the moat out (see Mark)
+	/// </summary>
+	/// <remarks>
+	/// The barrier covers the moat from bank to bank all around the walls, apart from each gate's drawbridge, and
+	/// reaches from MoatBelow under the moat's floor to MoatAbove over the city's ground. A creature already down at the
+	/// moat's floor is left where it is, rather than pinned against its sides
+	/// </remarks>
+	internal static class CityMoat
+	{
+		/// <summary>
+		/// The navmesh area the moat is built into, after DangerousGround's lava and sea areas
+		/// </summary>
+		public const int MoatArea = 8;
+
+		/// <summary>
+		/// How far below the moat's floor and above the city's ground the barrier reaches, in meters
+		/// </summary>
+		private const float MoatBelow = 1f;
+		private const float MoatAbove = 2f;
+
+		/// <summary>
+		/// How far above the moat's floor a creature has to be for the barrier to put it back on a bank, in meters
+		/// </summary>
+		private const float FloorClear = 1f;
+
+		/// <summary>
+		/// How far onto the bank a creature is put back, in meters
+		/// </summary>
+		internal const float BankSlack = 0.05f;
+
+		/// <summary>
+		/// How far a gate stands off its side of the walls' line and still counts as on it, in meters
+		/// </summary>
+		private const float GateOnSide = 1f;
+
+		/// <summary>
+		/// Seconds between looks for the cities whose anchors this client has
+		/// </summary>
+		private const float RefreshInterval = 5f;
+
+		/// <summary>
+		/// A city's moat - where its plan's coordinates start in the world, at the height its ground is leveled to, and
+		/// its plan
+		/// </summary>
+		internal struct Site
+		{
+			public Vector3 Origin;
+			public CityPlan Plan;
+		}
+
+		/// <summary>
+		/// The cities this client has the anchors of, and when they're next looked for
+		/// </summary>
+		private static readonly List<Site> sites = new List<Site>();
+		private static float nextRefresh;
+
+		/// <summary>
+		/// Whether the moat area's cost has been set
+		/// </summary>
+		private static bool costSet;
+
+		/// <summary>
+		/// Lists the cities this client has the anchors of, looked for again every RefreshInterval seconds
+		/// </summary>
+		/// <returns>Their moats</returns>
+		internal static List<Site> Sites()
+		{
+			if (Time.time < nextRefresh || ZDOMan.instance == null)
+			{
+				return(sites);
+			}
+			nextRefresh = Time.time + RefreshInterval;
+			sites.Clear();
+			List<ZDO> anchors = new List<ZDO>();
+			int index = 0;
+			while (!ZDOMan.instance.GetAllZDOsWithPrefabIterative(CityAnchor.PrefabName, anchors, ref index))
+			{
+			}
+			foreach (ZDO anchor in anchors)
+			{
+				CityPlan plan = CityBuilder.PlanOf(anchor);
+				if (plan == null)
+				{
+					continue;
+				}
+				Vector3 at = anchor.GetPosition();
+				sites.Add(new Site { Origin = new Vector3(at.x, anchor.GetFloat(CityAnchor.LevelKey, at.y), at.z), Plan = plan });
+			}
+			return(sites);
+		}
+
+		/// <summary>
+		/// Checks whether a creature is one the barrier keeps out of the moat - a Viking, one of the Dvergr or an animal
+		/// a traveler brought
+		/// </summary>
+		/// <param name="character">The creature</param>
+		/// <returns>True when it is</returns>
+		internal static bool KeepsOut(Character character)
+		{
+			if (character == null || character.IsPlayer())
+			{
+				return(false);
+			}
+			return(VikingCore.IsLivingViking(character) || character.GetFaction() == Character.Faction.Dverger || TravelerPets.IsPet(character.m_nview.GetZDO()));
+		}
+
+		/// <summary>
+		/// Finds where a creature over a city's moat is put back on a bank
+		/// </summary>
+		/// <param name="position">Where the creature stands</param>
+		/// <param name="bank">Where it's put back, at the same height</param>
+		/// <returns>False when it isn't over a moat, or is down at its floor</returns>
+		internal static bool Barred(Vector3 position, out Vector3 bank)
+		{
+			bank = position;
+			foreach (Site site in Sites())
+			{
+				CityPlan plan = site.Plan;
+				Vector2 point = new Vector2(position.x - site.Origin.x, position.z - site.Origin.z);
+				if (position.y < site.Origin.y - CityPlan.MoatDepth + FloorClear || position.y > site.Origin.y + MoatAbove)
+				{
+					continue;
+				}
+				if (!InMoat(plan.Walls.Line, plan.Walls.Gates, plan.MoatFrom, plan.MoatTo, point))
+				{
+					continue;
+				}
+				Vector2 back = BankOf(plan.Walls.Line, plan.MoatFrom, plan.MoatTo, point, BankSlack);
+				bank = new Vector3(back.x + site.Origin.x, position.y, back.y + site.Origin.z);
+				return(true);
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Checks whether a point is over a city's moat at any height, its drawbridges aside
+		/// </summary>
+		/// <param name="position">The point</param>
+		/// <returns>True when it is</returns>
+		internal static bool OverMoat(Vector3 position)
+		{
+			foreach (Site site in Sites())
+			{
+				CityPlan plan = site.Plan;
+				if (InMoat(plan.Walls.Line, plan.Walls.Gates, plan.MoatFrom, plan.MoatTo, new Vector2(position.x - site.Origin.x, position.z - site.Origin.z)))
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Checks whether a point in a city's coordinates is over its moat - between its banks, MoatFrom and MoatTo out
+		/// from the walls' line, and not on a gate's drawbridge
+		/// </summary>
+		/// <param name="line">The walls' line</param>
+		/// <param name="gates">Where each gate stands on the line</param>
+		/// <param name="moatFrom">How far out from the line the moat's near bank is, in meters</param>
+		/// <param name="moatTo">How far out from the line its far bank is, in meters</param>
+		/// <param name="point">The point</param>
+		/// <returns>True when it is</returns>
+		internal static bool InMoat(CityLayout.Box line, Vector2[] gates, float moatFrom, float moatTo, Vector2 point)
+		{
+			if (!line.Grow(moatTo).Contains(point) || line.Grow(moatFrom).Contains(point))
+			{
+				return(false);
+			}
+			foreach (Vector2 gate in gates)
+			{
+				int side = SideOf(line, gate);
+				if (side < 0)
+				{
+					continue;
+				}
+				Vector2 offset = point - gate;
+				if (Mathf.Abs(Vector2.Dot(offset, CityWalls.AxisOf(side))) <= CityPlan.DrawbridgeHalf && Vector2.Dot(offset, CityLayout.Sides[side]) >= 0f)
+				{
+					return(false);
+				}
+			}
+			return(true);
+		}
+
+		/// <summary>
+		/// Works out the bank nearer a point over the moat, and where on it the point is put back - straight in to the
+		/// near bank, or straight out across the far bank's nearest side
+		/// </summary>
+		/// <param name="line">The walls' line</param>
+		/// <param name="moatFrom">How far out from the line the moat's near bank is, in meters</param>
+		/// <param name="moatTo">How far out from the line its far bank is, in meters</param>
+		/// <param name="point">The point, in the city's coordinates</param>
+		/// <param name="slack">How far onto the bank it's put, in meters</param>
+		/// <returns>Where it's put back</returns>
+		internal static Vector2 BankOf(CityLayout.Box line, float moatFrom, float moatTo, Vector2 point, float slack)
+		{
+			CityLayout.Box near = line.Grow(moatFrom);
+			CityLayout.Box far = line.Grow(moatTo);
+			float toNear = CityPlan.DistanceOutside(near, point);
+			float[] toFar = { far.Max.y - point.y, far.Max.x - point.x, point.y - far.Min.y, point.x - far.Min.x };
+			int nearest = 0;
+			for (int side = 1; side < 4; side++)
+			{
+				if (toFar[side] < toFar[nearest])
+				{
+					nearest = side;
+				}
+			}
+			if (toNear <= toFar[nearest])
+			{
+				Vector2 onBank = Vector2.Max(near.Min, Vector2.Min(near.Max, point));
+				Vector2 inward = onBank - point;
+				return((inward.sqrMagnitude > 0f) ? onBank + inward.normalized * slack : onBank);
+			}
+			return(point + CityLayout.Sides[nearest] * (toFar[nearest] + slack));
+		}
+
+		/// <summary>
+		/// Finds which side of the walls a gate stands on
+		/// </summary>
+		/// <param name="line">The walls' line</param>
+		/// <param name="gate">Where the gate stands</param>
+		/// <returns>The side, as an index into CityLayout.Sides, or -1 when it stands on none</returns>
+		internal static int SideOf(CityLayout.Box line, Vector2 gate)
+		{
+			for (int side = 0; side < 4; side++)
+			{
+				if (Mathf.Abs(Vector2.Dot(gate, CityLayout.Sides[side]) - CityLayout.Reach(line, side)) < GateOnSide)
+				{
+					return(side);
+				}
+			}
+			return(-1);
+		}
+
+		/// <summary>
+		/// Works out the boxes the moat is built into the navmesh as - a strip along each side of the walls from bank to
+		/// bank, corners and all, broken at each gate's drawbridge
+		/// </summary>
+		/// <param name="line">The walls' line</param>
+		/// <param name="gates">Where each gate stands on the line</param>
+		/// <param name="moatFrom">How far out from the line the moat's near bank is, in meters</param>
+		/// <param name="moatTo">How far out from the line its far bank is, in meters</param>
+		/// <returns>The boxes, in the city's coordinates</returns>
+		internal static List<CityLayout.Box> Strips(CityLayout.Box line, Vector2[] gates, float moatFrom, float moatTo)
+		{
+			List<CityLayout.Box> strips = new List<CityLayout.Box>();
+			for (int side = 0; side < 4; side++)
+			{
+				Vector2 outward = CityLayout.Sides[side];
+				Vector2 axis = CityWalls.AxisOf(side);
+				float reach = CityLayout.Reach(line, side);
+				float a = Vector2.Dot(line.Min, axis);
+				float b = Vector2.Dot(line.Max, axis);
+				List<float> cuts = new List<float> { Mathf.Min(a, b) - moatTo };
+				foreach (Vector2 gate in gates)
+				{
+					if (SideOf(line, gate) == side)
+					{
+						float at = Vector2.Dot(gate, axis);
+						cuts.Add(at - CityPlan.DrawbridgeHalf);
+						cuts.Add(at + CityPlan.DrawbridgeHalf);
+					}
+				}
+				cuts.Add(Mathf.Max(a, b) + moatTo);
+				cuts.Sort();
+				for (int i = 0; i + 1 < cuts.Count; i += 2)
+				{
+					strips.Add(CityLayout.Box.Of(outward * (reach + moatFrom) + axis * cuts[i], outward * (reach + moatTo) + axis * cuts[i + 1]));
+				}
+			}
+			return(strips);
+		}
+
+		/// <summary>
+		/// Puts the moats in a navmesh tile into the moat area, setting the area's cost the first time - leaving out the
+		/// tiles of a creature that can't walk, which have no walkable sources
+		/// </summary>
+		/// <param name="sources">The tile's sources</param>
+		/// <param name="bounds">The tile's bounds, in the world</param>
+		public static void Mark(List<NavMeshBuildSource> sources, Bounds bounds)
+		{
+			if (Pathfinding.instance == null || !sources.Exists((NavMeshBuildSource source) => source.area == 0))
+			{
+				return;
+			}
+			if (!costSet)
+			{
+				NavMesh.SetAreaCost(MoatArea, Pathfinding.instance.m_defaultCost);
+				costSet = true;
+			}
+			foreach (Site site in Sites())
+			{
+				CityPlan plan = site.Plan;
+				float bottom = site.Origin.y - CityPlan.MoatDepth - MoatBelow;
+				float top = site.Origin.y + MoatAbove;
+				foreach (CityLayout.Box strip in Strips(plan.Walls.Line, plan.Walls.Gates, plan.MoatFrom, plan.MoatTo))
+				{
+					Vector2 middle = strip.Center;
+					Vector3 center = new Vector3(site.Origin.x + middle.x, (bottom + top) / 2f, site.Origin.z + middle.y);
+					Vector3 size = new Vector3(strip.Max.x - strip.Min.x, top - bottom, strip.Max.y - strip.Min.y);
+					if (!bounds.Intersects(new Bounds(center, size)))
+					{
+						continue;
+					}
+					NavMeshBuildSource box = new NavMeshBuildSource();
+					box.shape = NavMeshBuildSourceShape.ModifierBox;
+					box.transform = Matrix4x4.TRS(center, Quaternion.identity, Vector3.one);
+					box.size = size;
+					box.area = MoatArea;
+					sources.Add(box);
+				}
+			}
+		}
+	}
+}

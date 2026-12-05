@@ -116,6 +116,11 @@ namespace VikingVillages
 		private const float GroundCheck = 1.5f;
 
 		/// <summary>
+		/// How far from a point the navmesh it stands on is looked for when finding its area, in meters
+		/// </summary>
+		private const float AreaUnderReach = 0.5f;
+
+		/// <summary>
 		/// The layers of what can be stood on
 		/// </summary>
 		private static int groundMask;
@@ -146,6 +151,33 @@ namespace VikingVillages
 				}
 			}
 			avoiding = true;
+		}
+
+		/// <summary>
+		/// Finds which of some navmesh areas a creature walking as an agent stands in - the area of the nearest navmesh
+		/// within AreaUnderReach of a point, among them
+		/// </summary>
+		/// <param name="point">Where the creature stands</param>
+		/// <param name="agent">The agent it walks as</param>
+		/// <param name="areas">The areas looked for, as a navmesh area mask</param>
+		/// <returns>The area it stands in, as a navmesh area mask, or 0 when it stands in none of them</returns>
+		public static int AreasUnder(Vector3 point, Pathfinding.AgentType agent, int areas)
+		{
+			if (Pathfinding.instance == null)
+			{
+				return(0);
+			}
+			Pathfinding.AgentSettings settings = Pathfinding.instance.GetSettings(agent);
+			if (settings == null)
+			{
+				return(0);
+			}
+			NavMeshQueryFilter filter = new NavMeshQueryFilter { agentTypeID = settings.m_build.agentTypeID, areaMask = areas };
+			if (!NavMesh.SamplePosition(point, out NavMeshHit hit, AreaUnderReach, filter))
+			{
+				return(0);
+			}
+			return(hit.mask & areas);
 		}
 
 		/// <summary>
@@ -242,6 +274,15 @@ namespace VikingVillages
 			catch (Exception error)
 			{
 				Plugin.Log.LogWarning("Couldn't mark the lava and boiling sea in a navmesh tile: " + error);
+			}
+			try
+			{
+				CityMoat.Mark(sources, new Bounds(data.position + localBounds.center, localBounds.size));
+				StakeSafety.Mark(sources, new Bounds(data.position + localBounds.center, localBounds.size));
+			}
+			catch (Exception error)
+			{
+				Plugin.Log.LogWarning("Couldn't mark the city moats and stakes in a navmesh tile: " + error);
 			}
 			return(NavMeshBuilder.UpdateNavMeshDataAsync(data, buildSettings, sources, localBounds));
 		}
