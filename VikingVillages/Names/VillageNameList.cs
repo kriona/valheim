@@ -244,7 +244,7 @@ namespace VikingVillages
 				foreach (ZDO zdo in sectors[sector])
 				{
 					int prefab = zdo.GetPrefab();
-					if ((prefab == VillagePaths.GeneratorHash || VillageFounding.IsAnchor(prefab)) && VillageNames.At(zdo, out string name, out string author))
+					if (Village.IsAnchorPrefab(prefab) && VillageNames.At(zdo, out string name, out string author))
 					{
 						Add(found, name, author);
 					}

@@ -1,0 +1,484 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// Everything a city is built from, worked out from its designs and seed - its layout and walls, every piece in the
+	/// order it's built, the trees its designs mark, the stakes along its walls, and where its ground is leveled, dug out
+	/// for the moat and painted - in the city's own coordinates, x east and z north from its plaza's middle and up from
+	/// the height its ground is leveled to
+	/// </summary>
+	/// <remarks>
+	/// PlanBuild doesn't save trees, so a design marks where one goes with a sign naming it on a wooden pole (see
+	/// TreeKinds). Neither is built - a tree grows there instead. Every other sign is built with its text. Pieces the wall
+	/// pieces, gates and towers share where they meet, like the poles at their ends, are built once
+	/// </remarks>
+	internal class CityPlan
+	{
+		/// <summary>
+		/// The ground outside the walls, from the walls' line - a strip set with sharp stakes from the walls' foot, then
+		/// the moat, dug MoatDepth meters below the city's ground, then ground banking back to the world's own over
+		/// Blend meters - in meters
+		/// </summary>
+		internal const float StakeStrip = 2.5f;
+		internal const float MoatWidth = 4.5f;
+		internal const float MoatDepth = 8f;
+		internal const float Blend = 20f;
+
+		/// <summary>
+		/// How far apart the stakes along the walls stand, and how far from a gate's opening along its wall none stand,
+		/// so the way in stays open, in meters
+		/// </summary>
+		internal const float StakeSpacing = 2f;
+		internal const float StakeGateClear = 8f;
+
+		/// <summary>
+		/// The sharp stakes set along the walls
+		/// </summary>
+		internal const string StakePrefab = "piece_sharpstakes";
+
+		/// <summary>
+		/// How far a fire standing on no floor is set into the ground, and a wall's stones, so they touch it, in meters
+		/// </summary>
+		private const float FireSink = 0.1f;
+		private const float WallSink = 0.05f;
+
+		/// <summary>
+		/// How near two pieces have to be to be the same piece built twice where designs meet, in meters
+		/// </summary>
+		private const float SameSpot = 0.1f;
+
+		/// <summary>
+		/// The trees a design can mark by the text of a sign on a pole, and the prefab of the sign and the start of the
+		/// pole's
+		/// </summary>
+		internal static readonly string[] TreeKinds = { "Birch", "Oak", "Beech", "Pine", "Fir", "Timberwood" };
+		internal const string SignPrefab = "sign";
+		internal const string PolePrefab = "wood_pole";
+
+		/// <summary>
+		/// What's built for an item
+		/// </summary>
+		public enum ItemKind
+		{
+			Piece,
+			Tree,
+			Stake
+		}
+
+		/// <summary>
+		/// One thing to build - a design's piece, a tree a design marks or a stake - where it stands and which way it's
+		/// turned, the building it's part of (an index into Buildings, or -1), and for a tree, which kind
+		/// </summary>
+		public struct Item
+		{
+			public ItemKind Kind;
+			public VillageBlueprints.Part Part;
+			public Vector3 Position;
+			public Quaternion Rotation;
+			public int Building;
+			public string Tree;
+		}
+
+		/// <summary>
+		/// One of the city's buildings laid out - its design, how it was laid out, and where its doors stand
+		/// </summary>
+		public class Building
+		{
+			public VillageBlueprints.Design Design;
+			public CityLayout.Placed Placed;
+			public List<Vector3> Doors = new List<Vector3>();
+		}
+
+		public CityLayout.Plan Layout;
+		public CityWalls.Plan Walls;
+		public List<Item> Items = new List<Item>();
+		public List<Building> Buildings = new List<Building>();
+
+		/// <summary>
+		/// Where the plaza's bonfire stands, or the plaza's middle when it has none
+		/// </summary>
+		public Vector3 Fire;
+
+		/// <summary>
+		/// How far from the walls' line the stakes' strip, the moat and its far side start
+		/// </summary>
+		public float StakesFrom;
+		public float MoatFrom;
+		public float MoatTo;
+
+		/// <summary>
+		/// The ground leveled to the city's height, and all the ground the city's building reaches - its walls, moat and
+		/// the ground banking back past it
+		/// </summary>
+		public CityLayout.Box Flat;
+		public CityLayout.Box Site;
+
+		/// <summary>
+		/// The stone paths from the roads to the buildings' doors, each from the door to where it meets the road
+		/// </summary>
+		public List<KeyValuePair<Vector2, Vector2>> DoorPaths = new List<KeyValuePair<Vector2, Vector2>>();
+
+		/// <summary>
+		/// Works a city out from its designs and seed
+		/// </summary>
+		/// <param name="designs">The city's designs, measured</param>
+		/// <param name="seed">The city's seed</param>
+		/// <param name="isDoor">Checks whether a design's piece is a door</param>
+		/// <returns>The plan</returns>
+		public static CityPlan Make(CityDesigns designs, int seed, System.Predicate<VillageBlueprints.Part> isDoor)
+		{
+			System.Random random = new System.Random(seed);
+			System.Func<int, int> pick = (int count) => random.Next(count);
+			CityPlan plan = new CityPlan();
+			List<KeyValuePair<int, CityLayout.Building>> toLayOut = designs.ToLayOut();
+			List<CityLayout.Building> buildings = toLayOut.ConvertAll((KeyValuePair<int, CityLayout.Building> entry) => entry.Value);
+			plan.Layout = CityLayout.Lay(designs.Plaza.Half, buildings, pick);
+			plan.Walls = CityWalls.Lay(plan.Layout, designs.WallPiece, designs.GatePiece, designs.TowerPiece);
+			plan.StakesFrom = CityParts.Reach(designs.Wall.Parts, designs.WallPiece.Anchor, -designs.WallPiece.Inside);
+			plan.MoatFrom = plan.StakesFrom + StakeStrip;
+			plan.MoatTo = plan.MoatFrom + MoatWidth;
+			plan.Flat = plan.Walls.Line.Grow(plan.MoatFrom);
+			plan.Site = plan.Walls.Line.Grow(plan.MoatTo + Blend);
+			Dictionary<string, List<Item>> shared = new Dictionary<string, List<Item>>();
+			// The plaza first, then the buildings and the walls
+			plan.Fire = Vector3.zero;
+			plan.AddDesign(designs.Plaza, Vector2.zero, plan.Layout.PlazaYaw, 0f, -1, null);
+			foreach (Item item in plan.Items)
+			{
+				if (item.Kind == ItemKind.Piece && item.Part.IsFire)
+				{
+					plan.Fire = item.Position;
+					break;
+				}
+			}
+			foreach (CityLayout.Placed placed in plan.Layout.Buildings)
+			{
+				int index = toLayOut.FindIndex((KeyValuePair<int, CityLayout.Building> entry) => entry.Value == placed.Building);
+				VillageBlueprints.Design design = designs.Buildings[toLayOut[index].Key];
+				Building building = new Building { Design = design, Placed = placed };
+				plan.Buildings.Add(building);
+				plan.AddDesign(design, placed.Center, placed.Yaw, 0f, plan.Buildings.Count - 1, null);
+				foreach (VillageBlueprints.Part part in design.Parts)
+				{
+					if (isDoor(part))
+					{
+						building.Doors.Add(Place(part.Position, placed.Center, placed.Yaw, 0f));
+					}
+				}
+				plan.AddDoorPaths(building);
+			}
+			foreach (CityWalls.Placed placed in plan.Walls.Pieces)
+			{
+				VillageBlueprints.Design design = ((placed.Kind == CityWalls.Kind.Tower) ? designs.Tower : ((placed.Kind == CityWalls.Kind.Gate) ? designs.Gate : designs.Wall));
+				plan.AddDesign(design, placed.Position, placed.Yaw, -CityParts.WallBottom(design.Parts) - WallSink, -1, shared);
+			}
+			plan.AddStakes();
+			return(plan);
+		}
+
+		/// <summary>
+		/// Works out where a design's piece stands once the design is placed
+		/// </summary>
+		/// <param name="local">Where the piece stands in the design</param>
+		/// <param name="at">Where the design's middle stands on the ground</param>
+		/// <param name="yaw">How the design is turned, in degrees</param>
+		/// <param name="up">How far the design is raised from its own ground</param>
+		/// <returns>Where the piece stands</returns>
+		internal static Vector3 Place(Vector3 local, Vector2 at, float yaw, float up)
+		{
+			Vector2 turned = CityLayout.Turn(new Vector2(local.x, local.z), yaw);
+			return(new Vector3(at.x + turned.x, local.y + up, at.y + turned.y));
+		}
+
+		/// <summary>
+		/// Makes the rotation of a yaw about the vertical, the way Quaternion.Euler(0, yaw, 0) does
+		/// </summary>
+		/// <param name="yaw">The yaw, in degrees</param>
+		/// <returns>The rotation</returns>
+		internal static Quaternion Yaw(float yaw)
+		{
+			float half = yaw * Mathf.Deg2Rad / 2f;
+			return(new Quaternion(0f, Mathf.Sin(half), 0f, Mathf.Cos(half)));
+		}
+
+		/// <summary>
+		/// Adds a design's pieces to the items, turning a tree's marker into the tree, leaving out a piece another design
+		/// already put in the same spot when they share their pieces, and setting a fire on no floor on the ground
+		/// </summary>
+		/// <param name="design">The design</param>
+		/// <param name="at">Where its middle stands on the ground</param>
+		/// <param name="yaw">How it's turned, in degrees</param>
+		/// <param name="up">How far it's raised from its own ground</param>
+		/// <param name="building">The building it is, an index into Buildings, or -1</param>
+		/// <param name="shared">The pieces already put where designs meet, by prefab and rounded spot, or null when the
+		/// design shares none</param>
+		/// <returns>How many items it added</returns>
+		internal int AddDesign(VillageBlueprints.Design design, Vector2 at, float yaw, float up, int building, Dictionary<string, List<Item>> shared)
+		{
+			Quaternion turn = Yaw(yaw);
+			HashSet<VillageBlueprints.Part> markers = TreeMarkers(design.Parts, out List<KeyValuePair<VillageBlueprints.Part, string>> trees);
+			int added = 0;
+			foreach (KeyValuePair<VillageBlueprints.Part, string> tree in trees)
+			{
+				Vector3 spot = Place(tree.Key.Position, at, yaw, 0f);
+				spot.y = 0f;
+				Items.Add(new Item { Kind = ItemKind.Tree, Position = spot, Rotation = Quaternion.identity, Building = building, Tree = tree.Value });
+				added++;
+			}
+			foreach (VillageBlueprints.Part part in design.Parts)
+			{
+				if (markers.Contains(part))
+				{
+					continue;
+				}
+				Vector3 position = Place(part.Position, at, yaw, up);
+				if (part.IsFire && !part.OnFloor)
+				{
+					position.y = -FireSink;
+				}
+				Quaternion rotation = turn * part.Rotation;
+				if (shared != null && !Share(shared, part, position, rotation))
+				{
+					continue;
+				}
+				Items.Add(new Item { Kind = ItemKind.Piece, Part = part, Position = position, Rotation = rotation, Building = building });
+				added++;
+			}
+			return(added);
+		}
+
+		/// <summary>
+		/// Notes a piece put where designs meet, unless the same piece is there already
+		/// </summary>
+		/// <param name="shared">The pieces already put, by prefab and rounded spot</param>
+		/// <param name="part">The piece</param>
+		/// <param name="position">Where it stands</param>
+		/// <param name="rotation">Which way it's turned</param>
+		/// <returns>False when it's there already</returns>
+		internal static bool Share(Dictionary<string, List<Item>> shared, VillageBlueprints.Part part, Vector3 position, Quaternion rotation)
+		{
+			string key = part.Prefab + "@" + Mathf.RoundToInt(position.x) + "," + Mathf.RoundToInt(position.y) + "," + Mathf.RoundToInt(position.z);
+			if (!shared.TryGetValue(key, out List<Item> there))
+			{
+				there = new List<Item>();
+				shared[key] = there;
+			}
+			foreach (Item item in there)
+			{
+				if (Vector3.Distance(item.Position, position) <= SameSpot && Mathf.Abs(Quaternion.Dot(item.Rotation, rotation)) > 0.999f)
+				{
+					return(false);
+				}
+			}
+			there.Add(new Item { Part = part, Position = position, Rotation = rotation });
+			return(true);
+		}
+
+		/// <summary>
+		/// Finds the trees a design marks - each sign naming a tree, and the wooden pole it stands on, under it
+		/// </summary>
+		/// <param name="parts">The design's pieces</param>
+		/// <param name="trees">Set to the pole each tree grows from, or the sign when it has no pole, and the tree's
+		/// kind</param>
+		/// <returns>The signs and poles that mark trees, which aren't built</returns>
+		internal static HashSet<VillageBlueprints.Part> TreeMarkers(List<VillageBlueprints.Part> parts, out List<KeyValuePair<VillageBlueprints.Part, string>> trees)
+		{
+			HashSet<VillageBlueprints.Part> markers = new HashSet<VillageBlueprints.Part>();
+			trees = new List<KeyValuePair<VillageBlueprints.Part, string>>();
+			foreach (VillageBlueprints.Part sign in parts)
+			{
+				string kind = TreeKind(sign);
+				if (kind == null)
+				{
+					continue;
+				}
+				markers.Add(sign);
+				VillageBlueprints.Part pole = null;
+				foreach (VillageBlueprints.Part part in parts)
+				{
+					if (markers.Contains(part) || !part.Prefab.StartsWith(PolePrefab, System.StringComparison.OrdinalIgnoreCase) || part.Position.y > sign.Position.y)
+					{
+						continue;
+					}
+					float across = new Vector2(part.Position.x - sign.Position.x, part.Position.z - sign.Position.z).magnitude;
+					if (across <= 0.8f && (pole == null || across < new Vector2(pole.Position.x - sign.Position.x, pole.Position.z - sign.Position.z).magnitude))
+					{
+						pole = part;
+					}
+				}
+				if (pole != null)
+				{
+					markers.Add(pole);
+				}
+				trees.Add(new KeyValuePair<VillageBlueprints.Part, string>(pole ?? sign, kind));
+			}
+			return(markers);
+		}
+
+		/// <summary>
+		/// Gets the tree a piece marks - a sign whose text names a tree
+		/// </summary>
+		/// <param name="part">The piece</param>
+		/// <returns>The tree's kind, from TreeKinds, or null when it marks none</returns>
+		internal static string TreeKind(VillageBlueprints.Part part)
+		{
+			if (!string.Equals(part.Prefab, SignPrefab, System.StringComparison.OrdinalIgnoreCase))
+			{
+				return(null);
+			}
+			string text = part.Text.Trim();
+			foreach (string kind in TreeKinds)
+			{
+				if (string.Equals(text, kind, System.StringComparison.OrdinalIgnoreCase))
+				{
+					return(kind);
+				}
+			}
+			return(null);
+		}
+
+		/// <summary>
+		/// Adds the stone paths from a building's doors on the side facing its road out to the road
+		/// </summary>
+		/// <param name="building">The building, with its doors</param>
+		private void AddDoorPaths(Building building)
+		{
+			Vector2 facing = CityLayout.Sides[building.Placed.Facing];
+			Vector2 center = building.Placed.Center;
+			float front = CityLayout.Reach(new CityLayout.Box { Min = building.Placed.Box.Min - center, Max = building.Placed.Box.Max - center }, building.Placed.Facing);
+			foreach (Vector3 door in building.Doors)
+			{
+				Vector2 spot = new Vector2(door.x, door.z);
+				float forward = Vector2.Dot(spot - center, facing);
+				// Only the doors on the side it faces, near its front
+				if (forward < front - 3f)
+				{
+					continue;
+				}
+				Vector2 end = spot + facing * (front - forward + CityLayout.Gap + 0.5f);
+				DoorPaths.Add(new KeyValuePair<Vector2, Vector2>(spot, end));
+			}
+		}
+
+		/// <summary>
+		/// Adds the sharp stakes along the strip between the walls' foot and the moat, all the way around, pointing out,
+		/// but for the ground in front of each gate
+		/// </summary>
+		private void AddStakes()
+		{
+			float middle = (StakesFrom + MoatFrom) / 2f;
+			for (int side = 0; side < 4; side++)
+			{
+				Vector2 outward = CityLayout.Sides[side];
+				Vector2 axis = CityWalls.AxisOf(side);
+				float line = CityLayout.Reach(Walls.Line, side) + middle;
+				float start = Vector2.Dot(Walls.Line.Min, axis) - middle;
+				float end = Vector2.Dot(Walls.Line.Max, axis) + middle;
+				float yaw = CityLayout.YawToFace(new Vector2(0f, 1f), outward);
+				for (float at = start + StakeSpacing / 2f; at <= end; at += StakeSpacing)
+				{
+					Vector2 spot = outward * line + axis * at;
+					bool byGate = false;
+					foreach (Vector2 gate in Walls.Gates)
+					{
+						if (Vector2.Dot(gate, outward) > 0f && Mathf.Abs(Vector2.Dot(spot - gate, axis)) < StakeGateClear)
+						{
+							byGate = true;
+						}
+					}
+					if (!byGate)
+					{
+						Items.Add(new Item { Kind = ItemKind.Stake, Position = new Vector3(spot.x, 0f, spot.y), Rotation = Yaw(yaw), Building = -1 });
+					}
+				}
+			}
+		}
+
+		/// <summary>
+		/// Gets how high the city's ground is to be at a point, from its own height - level inside the moat, dug down
+		/// MoatDepth in the moat, and banking back to the ground as it was over Blend past it
+		/// </summary>
+		/// <param name="point">The point, in the city's coordinates</param>
+		/// <param name="ground">How high the ground there stands as the world made it, from the city's height</param>
+		/// <returns>How high it's to be, from the city's height</returns>
+		public float GroundAt(Vector2 point, float ground)
+		{
+			if (Flat.Contains(point))
+			{
+				return(0f);
+			}
+			if (Walls.Line.Grow(MoatTo).Contains(point))
+			{
+				return(-MoatDepth);
+			}
+			float beyond = DistanceOutside(Walls.Line.Grow(MoatTo), point);
+			float t = Mathf.Clamp01(beyond / Blend);
+			t = t * t * (3f - 2f * t);
+			return(Mathf.Lerp(0f, ground, t));
+		}
+
+		/// <summary>
+		/// Gets how far a point lies outside a box, or 0 inside it
+		/// </summary>
+		/// <param name="box">The box</param>
+		/// <param name="point">The point</param>
+		/// <returns>The distance, in meters</returns>
+		internal static float DistanceOutside(CityLayout.Box box, Vector2 point)
+		{
+			float dx = Mathf.Max(box.Min.x - point.x, 0f, point.x - box.Max.x);
+			float dz = Mathf.Max(box.Min.y - point.y, 0f, point.y - box.Max.y);
+			return(Mathf.Sqrt(dx * dx + dz * dz));
+		}
+
+		/// <summary>
+		/// Checks whether a point is on one of the city's stone roads or paths - the road around the plaza, the roads from
+		/// it toward the walls, the ring road inside the walls, or a path to a door
+		/// </summary>
+		/// <param name="point">The point, in the city's coordinates</param>
+		/// <returns>True when it is</returns>
+		public bool OnRoad(Vector2 point)
+		{
+			if (Layout.PlazaRoad.Contains(point) && !Layout.Plaza.Contains(point))
+			{
+				return(true);
+			}
+			if (Walls.RingOuter.Contains(point) && !Walls.RingInner.Contains(point))
+			{
+				return(true);
+			}
+			foreach (CityLayout.Road road in Walls.Roads)
+			{
+				if (road.Side >= 0 && road.Box.Contains(point))
+				{
+					return(true);
+				}
+			}
+			foreach (KeyValuePair<Vector2, Vector2> path in DoorPaths)
+			{
+				if (NearSegment(point, path.Key, path.Value, 1f))
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Checks whether a point is within a distance of a line between two points
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <param name="a">One end of the line</param>
+		/// <param name="b">The other end</param>
+		/// <param name="reach">The distance, in meters</param>
+		/// <returns>True when it is</returns>
+		internal static bool NearSegment(Vector2 point, Vector2 a, Vector2 b, float reach)
+		{
+			Vector2 along = b - a;
+			float length = along.sqrMagnitude;
+			float t = ((length > 0.0001f) ? Mathf.Clamp01(Vector2.Dot(point - a, along) / length) : 0f);
+			return((a + along * t - point).sqrMagnitude <= reach * reach);
+		}
+	}
+}

@@ -76,9 +76,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// The prefabs the server looks through the world for - the ward, then the villages' generators and the anchors
-		/// of villages players started
+		/// of villages players started and of cities
 		/// </summary>
-		private static readonly string[] ScanPrefabs = { VikingWard.PrefabName, VillagePaths.GeneratorPrefab, VillageFounding.PrefabName };
+		private static readonly string[] ScanPrefabs = { VikingWard.PrefabName, VillagePaths.GeneratorPrefab, VillageFounding.PrefabName, CityAnchor.PrefabName };
 
 		/// <summary>
 		/// On the server, the wards each player reaches, by their session

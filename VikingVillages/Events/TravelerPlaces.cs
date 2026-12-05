@@ -240,7 +240,7 @@ namespace VikingVillages
 			foreach (ZDO zdo in ZDOMan.instance.m_objectsByID.Values)
 			{
 				int prefab = zdo.GetPrefab();
-				if (prefab != VillagePaths.GeneratorHash && !VillageFounding.IsAnchor(prefab))
+				if (!Village.IsAnchorPrefab(prefab))
 				{
 					continue;
 				}

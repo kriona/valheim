@@ -40,6 +40,7 @@ namespace Kriona.Vikings
 				prefabs.Add(VikingCore.OwnPrefabName());
 			}
 			prefabs.Add(VillageFounding.PrefabName);
+			prefabs.Add(CityAnchor.PrefabName);
 			prefabs.Add(VikingWard.PrefabName);
 			prefabs.Add(VikingCore.NPCPrefabName);
 			prefabs.Add(VikingCore.DvergrPrefabName);

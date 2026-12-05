@@ -1,0 +1,215 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace VikingVillages.Tests
+{
+	/// <summary>
+	/// Tests a city's plan worked out from its designs - its pieces, the trees its designs mark, its stakes and its
+	/// ground
+	/// </summary>
+	public class CityPlanTests
+	{
+		/// <summary>
+		/// The city's building designs with a file now
+		/// </summary>
+		private static readonly string[] BuildingNames = { "Bakery", "Cookhouse", "Jarl", "Storage_Hall", "Portal_Hub" };
+
+		/// <summary>
+		/// Checks whether a design's piece is a door, by its prefab's name, since the tests have no prefabs
+		/// </summary>
+		/// <param name="part">The piece</param>
+		/// <returns>True when it is</returns>
+		private static bool IsDoor(VillageBlueprints.Part part)
+		{
+			return(part.Prefab.Contains("door") || part.Prefab == "darkwood_gate");
+		}
+
+		/// <summary>
+		/// Reads the city's designs and measures them the way the game does, marking the fires by their prefabs' names
+		/// </summary>
+		/// <returns>The designs</returns>
+		internal static CityDesigns Designs()
+		{
+			CityDesigns designs = new CityDesigns();
+			designs.Plaza = Fires(CityLayoutTests.Design("Plaza"));
+			designs.Wall = CityLayoutTests.Design("Wall_Segment");
+			designs.Gate = CityLayoutTests.Design("Gate");
+			designs.Tower = Fires(CityLayoutTests.Design("Tower"));
+			foreach (string name in BuildingNames)
+			{
+				designs.Buildings.Add(Fires(CityLayoutTests.Design(name)));
+			}
+			Assert.True(CityParts.MeasureWall(designs.Wall.Parts, out designs.WallPiece));
+			Assert.True(CityParts.MeasureGate(designs.Gate.Parts, IsDoor, out designs.GatePiece));
+			Assert.True(CityParts.MeasureTower(designs.Tower.Parts, out designs.TowerPiece));
+			return(designs);
+		}
+
+		/// <summary>
+		/// Marks a design's fires by their prefabs' names
+		/// </summary>
+		/// <param name="design">The design</param>
+		/// <returns>The design</returns>
+		private static VillageBlueprints.Design Fires(VillageBlueprints.Design design)
+		{
+			foreach (VillageBlueprints.Part part in design.Parts)
+			{
+				part.IsFire = (part.Prefab.StartsWith("bonfire") || part.Prefab.StartsWith("fire_pit") || part.Prefab.StartsWith("hearth"));
+			}
+			CityDesigns.TakeGroundMarkers(design);
+			return(design);
+		}
+
+		/// <summary>
+		/// Checks that the layer of wood floors at a design's lowest is taken out as its ground markers, setting the
+		/// design on the ground at their height, and that the walls' walkway floors, well above their lowest pieces, stay
+		/// </summary>
+		/// <param name="name">The design's file name</param>
+		/// <param name="markers">How many ground markers it has</param>
+		[Theory]
+		[InlineData("Bakery", 15)]
+		[InlineData("Jarl", 8)]
+		[InlineData("Plaza", 144)]
+		[InlineData("Wall_Segment", 0)]
+		[InlineData("Gate", 0)]
+		[InlineData("Tower", 0)]
+		public void TakesGroundMarkers(string name, int markers)
+		{
+			VillageBlueprints.Design design = CityLayoutTests.Design(name);
+			int floors = design.Parts.FindAll((VillageBlueprints.Part part) => part.Prefab == CityDesigns.GroundMarker).Count;
+			Assert.Equal(markers, CityDesigns.TakeGroundMarkers(design));
+			Assert.Equal(floors - markers, design.Parts.FindAll((VillageBlueprints.Part part) => part.Prefab == CityDesigns.GroundMarker).Count);
+			Assert.Equal(0, CityDesigns.TakeGroundMarkers(design));
+			if (markers > 0)
+			{
+				Assert.All(design.Parts.FindAll((VillageBlueprints.Part part) => part.Prefab == CityDesigns.GroundMarker), (VillageBlueprints.Part part) => Assert.True(part.Position.y > 0.05f));
+			}
+		}
+
+		/// <summary>
+		/// Checks that a design's tree markers are found - the plaza's three Birch signs and the poles under them - and
+		/// that neither is built
+		/// </summary>
+		[Fact]
+		public void FindsTreeMarkers()
+		{
+			VillageBlueprints.Design plaza = CityLayoutTests.Design("Plaza");
+			HashSet<VillageBlueprints.Part> markers = CityPlan.TreeMarkers(plaza.Parts, out List<KeyValuePair<VillageBlueprints.Part, string>> trees);
+			Assert.Equal(3, trees.Count);
+			Assert.All(trees, (KeyValuePair<VillageBlueprints.Part, string> tree) => Assert.Equal("Birch", tree.Value));
+			Assert.Equal(6, markers.Count);
+			Assert.All(trees, (KeyValuePair<VillageBlueprints.Part, string> tree) => Assert.StartsWith(CityPlan.PolePrefab, tree.Key.Prefab));
+		}
+
+		/// <summary>
+		/// Checks that the pieces shared where wall pieces, gates and towers meet are built once, and every other piece
+		/// of theirs is
+		/// </summary>
+		[Theory]
+		[InlineData(1)]
+		[InlineData(7)]
+		[InlineData(42)]
+		public void BuildsSharedPiecesOnce(int seed)
+		{
+			CityPlan plan = CityPlan.Make(Designs(), seed, IsDoor);
+			Dictionary<string, List<CityPlan.Item>> seen = new Dictionary<string, List<CityPlan.Item>>();
+			foreach (CityPlan.Item item in plan.Items)
+			{
+				if (item.Kind != CityPlan.ItemKind.Piece || item.Building >= 0)
+				{
+					continue;
+				}
+				Assert.True(CityPlan.Share(seen, item.Part, item.Position, item.Rotation), item.Part.Prefab + " at " + item.Position + " is built twice");
+			}
+		}
+
+		/// <summary>
+		/// Checks the city's ground - small enough to load at once around a player standing in its middle, level inside
+		/// the moat, dug down in it and back to the world's own past the bank
+		/// </summary>
+		[Theory]
+		[InlineData(1)]
+		[InlineData(7)]
+		[InlineData(42)]
+		public void ShapesGround(int seed)
+		{
+			CityPlan plan = CityPlan.Make(Designs(), seed, IsDoor);
+			float width = plan.Site.Max.x - plan.Site.Min.x;
+			float depth = plan.Site.Max.y - plan.Site.Min.y;
+			Assert.True(Mathf.Max(width, depth) <= CitySites.SiteReach * 2f, "the site is " + width + " by " + depth);
+			Assert.Equal(0f, plan.GroundAt(Vector2.zero, 5f));
+			Vector2 moat = new Vector2(plan.Walls.Line.Max.x + (plan.MoatFrom + plan.MoatTo) / 2f, 0f);
+			Assert.Equal(-CityPlan.MoatDepth, plan.GroundAt(moat, 5f));
+			Vector2 beyond = new Vector2(plan.Walls.Line.Max.x + plan.MoatTo + CityPlan.Blend + 1f, 0f);
+			Assert.Equal(5f, plan.GroundAt(beyond, 5f));
+		}
+
+		/// <summary>
+		/// Checks that the stakes stand along the strip outside the walls, never in front of a gate, and that the plaza's
+		/// bonfire is found as the city's fire
+		/// </summary>
+		[Theory]
+		[InlineData(1)]
+		[InlineData(42)]
+		public void SetsStakesAndFire(int seed)
+		{
+			CityPlan plan = CityPlan.Make(Designs(), seed, IsDoor);
+			List<CityPlan.Item> stakes = plan.Items.FindAll((CityPlan.Item item) => item.Kind == CityPlan.ItemKind.Stake);
+			Assert.NotEmpty(stakes);
+			foreach (CityPlan.Item stake in stakes)
+			{
+				Vector2 spot = new Vector2(stake.Position.x, stake.Position.z);
+				Assert.False(plan.Walls.Line.Grow(plan.StakesFrom - 0.01f).Contains(spot));
+				Assert.True(plan.Walls.Line.Grow(plan.MoatFrom + 0.01f).Contains(spot));
+				foreach (Vector2 gate in plan.Walls.Gates)
+				{
+					Assert.True(Vector2.Distance(spot, gate) > CityPlan.StakeGateClear - 0.01f || Mathf.Abs(Vector2.Dot(spot - gate, CityWalls.AxisOf(0))) + Mathf.Abs(Vector2.Dot(spot - gate, CityWalls.AxisOf(1))) > CityPlan.StakeGateClear);
+				}
+			}
+			Assert.True(plan.Fire.sqrMagnitude > 0f || plan.Items.Exists((CityPlan.Item item) => item.Part != null && item.Part.IsFire && item.Building < 0));
+		}
+
+		/// <summary>
+		/// Checks that the build order puts every piece after those lower down
+		/// </summary>
+		[Fact]
+		public void BuildsLowestFirst()
+		{
+			CityPlan plan = CityPlan.Make(Designs(), 3, IsDoor);
+			List<int> order = CityBuilder.BuildOrder(plan);
+			Assert.Equal(plan.Items.Count, order.Count);
+			for (int i = 1; i < order.Count; i++)
+			{
+				Assert.True(plan.Items[order[i - 1]].Position.y <= plan.Items[order[i]].Position.y);
+			}
+		}
+
+		/// <summary>
+		/// Checks that a city's NPC vikings come spread through its first vikings, as many as wanted
+		/// </summary>
+		[Theory]
+		[InlineData(13)]
+		[InlineData(14)]
+		public void SpreadsNPCs(int wanted)
+		{
+			int npcs = 0;
+			int longestRun = 0;
+			int run = 0;
+			for (int vikings = 0; vikings < CityBuilder.Population; vikings++)
+			{
+				if (CityBuilder.NextIsNPC(vikings, npcs, wanted))
+				{
+					npcs++;
+					run = 0;
+				}
+				else
+				{
+					run++;
+					longestRun = Mathf.Max(longestRun, run);
+				}
+			}
+			Assert.Equal(wanted, npcs);
+			Assert.True(longestRun <= CityBuilder.Population / wanted + 1);
+		}
+	}
+}

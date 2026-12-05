@@ -13,7 +13,8 @@ namespace VikingVillages
 	/// The designs are carried in the mod's DLL, embedded from the .blueprint files in the project's Blueprints folder:
 	/// those in Blueprints\Villages are village farmhouses, and those in Blueprints\Cities the city's buildings. Each is
 	/// the text format PlanBuild and Infinity Hammer save, a few header lines then one line per piece after #Pieces,
-	/// its fields split by ';': prefab, category, position x, y and z, rotation x, y, z and w, and more this ignores.
+	/// its fields split by ';': prefab, category, position x, y and z, rotation x, y, z and w, its text in quotes, like
+	/// a sign's, and more this ignores.
 	/// Snap points, terrain and the other sections are skipped, and so are PlanBuild's markers. A design is laid out
 	/// around the middle of its pieces, with its lowest piece standing on the ground, so it doesn't matter where its
 	/// blueprint's center was. A village house with no door isn't used, since the vikings couldn't get in
@@ -95,6 +96,11 @@ namespace VikingVillages
 			/// For a station upgrade, the prefab of the station it upgrades, or null
 			/// </summary>
 			public string UpgradeOf;
+
+			/// <summary>
+			/// The text saved with it, like a sign's, or ""
+			/// </summary>
+			public string Text = "";
 		}
 
 		/// <summary>
@@ -151,6 +157,11 @@ namespace VikingVillages
 			/// Whether its pieces have been looked up in the game
 			/// </summary>
 			public bool Checked;
+
+			/// <summary>
+			/// For a city's design, whether its ground markers have been taken out (see CityDesigns.TakeGroundMarkers)
+			/// </summary>
+			public bool GroundMarked;
 		}
 
 		/// <summary>
@@ -481,6 +492,11 @@ namespace VikingVillages
 			part.Prefab = fields[0].Trim();
 			part.Position = new Vector3(numbers[0], numbers[1], numbers[2]);
 			part.Rotation = new Quaternion(rotation.x / length, rotation.y / length, rotation.z / length, rotation.w / length);
+			// The text after the rotation is saved in quotes, like a sign's "Birch"
+			if (fields.Length > 9)
+			{
+				part.Text = fields[9].Trim().Trim('"');
+			}
 			return(part);
 		}
 

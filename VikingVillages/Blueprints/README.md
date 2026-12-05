@@ -3,7 +3,7 @@
 The `.blueprint` files here are the designs the mod builds with, in two folders:
 
 - `Villages` - the designs village farmhouses are built with, in a folder per biome (see [Village Folders](#village-folders))
-- `Cities` - the city's buildings, walls and gate (see [Buildings](../CITIES.md#buildings) in CITIES.md), in a folder per biome, like `Plains`. Cities aren't built yet, so these are only read and checked
+- `Cities` - the city's buildings, walls and gate (see [Buildings](../CITIES.md#buildings) in CITIES.md), in a folder per biome, like `Plains` (see [How a City Is Built](#how-a-city-is-built))
 
 The build embeds every `.blueprint` file in both folders in `VikingVillages.dll`, but for those in a `Template` or `Templates` folder at any depth, and the mod reads them from there, so a new or changed design takes a rebuild. The `.png` beside each is PlanBuild's picture of it and isn't embedded.
 
@@ -72,3 +72,12 @@ A biome with no folder builds the game's own farmhouses, furnished by the mod.
 - Each station upgrade in a station building is built one time in three. The Vikings build the rest where the design had them, gathering the materials as they would to rebuild a piece, as far as the village's biome needs that level (see [Crafting Stations](../PROGRESSION.md#crafting-stations))
 - Its pieces are repaired and rebuilt by the Vikings like the rest of their village
 - It counts as a farmhouse - Vikings live in it, and it counts toward the village's 3 core houses
+
+## How a City Is Built
+
+- What each design is goes by its file name: `Plaza`, `Gate`, `Tower`, `Wall_Segment` and `Farmhouse`, and every other design is one of the city's buildings - `Tavern` (or `Tavern_1`, `Tavern_2`) and `Barracks` among them, which the layout places by the plaza and the gates. The city is built from one design of each, two taverns from the one tavern design when there's only one, and a building with no design yet is left out. A city isn't built without a plaza, a gate, a tower and a wall piece
+- A design marks where the ground meets it with a layer of Wood Floor (2x2) at its lowest - within half a meter of its lowest piece. Those floors aren't built: the design stands on the city's leveled ground at their height. A design whose lowest Wood Floors lie higher, like the walls' walkways, has no markers and stands its lowest floor on the ground
+- The wall piece, gate and tower stand with the foot of their stone walls on the ground. The wall piece is a double wall of `stone_wall_4x2`, 4 meters long, its inside the side its walkway leans toward; the gate's opening is between its doors, its outside the side its drawbridge is on; and the tower is two double walls meeting at a corner
+- Pieces the wall pieces, gates and towers share where they meet, like the poles at their ends, are built once
+- A sign on a pole naming a tree - Birch, Oak, Beech, Pine, Fir or Timberwood - marks where a tree grows. Neither is built: the tree is grown there the way its sapling grows. Any other sign is built with its text
+- Every piece touching the ground has the grass under it cleared, and the roads and the paths to the doors are paved

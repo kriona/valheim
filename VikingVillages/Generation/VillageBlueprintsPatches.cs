@@ -4,7 +4,7 @@ using Kriona.Shared;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Adds the kri_vv_blueprints, kri_vv_spawnvillage, kri_vv_testlog, kri_vv_quest, kri_vv_serverrun, kri_vv_travel,
+	/// Adds the kri_vv_blueprints, kri_vv_spawnvillage, kri_vv_spawncity, kri_vv_testlog, kri_vv_quest, kri_vv_serverrun, kri_vv_travel,
 	/// kri_vv_spawnboat, kri_vv_destroyboats, kri_vv_spawnviking, kri_vv_spawnvalkyrie, kri_vv_cart, kri_vv_event,
 	/// kri_vv_yule, kri_vv_job, kri_vv_introduce, kri_vv_spawnward, kri_vv_wards, kri_vv_levelground, kri_vv_undo,
 	/// kri_vv_redo, kri_vv_repairbuild and kri_vv_dev commands when the console sets up its commands, the words heal takes (see
@@ -23,6 +23,7 @@ namespace VikingVillages
 		{
 			VillageBlueprints.RegisterCommand();
 			VillageSpawnCommand.Register();
+			CitySpawnCommand.Register();
 			TestLogCommand.Register();
 			QuestCommand.Register();
 			ServerVillageRun.RegisterCommand();

@@ -753,7 +753,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lists the villages a viking could go to - every farm the world was planned with, but those generated that
-		/// stayed abandoned, and every village a player started - named as they're named, or for a farm not set up yet by
+		/// stayed abandoned, every village a player started and every city built - named as they're named, or for a farm not set up yet by
 		/// the name settled for it (see VillagePlannedNames), and kept for CandidateKeep seconds
 		/// </summary>
 		/// <returns>The villages</returns>
@@ -765,6 +765,8 @@ namespace VikingVillages
 			}
 			List<ZDO> generators = AllWithPrefab(VillagePaths.GeneratorPrefab);
 			List<ZDO> anchors = AllWithPrefab(VillageFounding.PrefabName);
+			// A city counts once it's built, the way a farm does once it's a village
+			anchors.AddRange(AllWithPrefab(CityAnchor.PrefabName).FindAll((ZDO zdo) => CityBuilder.IsBuilt(zdo)));
 			List<Candidate> found = new List<Candidate>();
 			foreach (Vector3 farm in FarmSpawns.PlannedFarms())
 			{

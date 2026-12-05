@@ -59,8 +59,8 @@ namespace VikingVillages
 		/// Forgets what was noted in the world - the villages' timers, what was read from them and the server's answers
 		/// about them, which are by the world's ZDOs, the pieces waiting to be built back shown to the player, the training
 		/// dummies and who spars with them, the dvergr outposts
-		/// players were near, how the crops grow and which do the villages good, and the Viking wards and which each player
-		/// reaches - as the world is left, and as the
+		/// players were near, how the crops grow and which do the villages good, the Viking wards and which each player
+		/// reaches, and the cities' sites and plans - as the world is left, and as the
 		/// mod is turned off, so it starts again from the villages' ZDOs once it's back on
 		/// </summary>
 		public static void ForgetNoted()
@@ -80,6 +80,8 @@ namespace VikingVillages
 			VillageQuests.Forget();
 			DvergrVikingSpawns.Forget();
 			WardSimulation.Forget();
+			CitySites.Forget();
+			CityBuilder.Forget();
 		}
 
 		/// <summary>

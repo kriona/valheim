@@ -282,7 +282,7 @@ namespace VikingVillages
 					continue;
 				}
 				int prefab = zdo.GetPrefab();
-				if (zdo.GetLong(ZDOVars.s_creator, 0L) != 0L || Game.instance.PortalPrefabHash.Contains(prefab) || prefab == VillagePaths.GeneratorHash || VillageFounding.IsAnchor(prefab))
+				if (zdo.GetLong(ZDOVars.s_creator, 0L) != 0L || Game.instance.PortalPrefabHash.Contains(prefab) || Village.IsAnchorPrefab(prefab))
 				{
 					return(false);
 				}

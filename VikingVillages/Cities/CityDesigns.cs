@@ -1,0 +1,274 @@
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// The designs a city is built from, read from Blueprints\Cities\Plains (see VillageBlueprints) and sorted by what
+	/// they are by their file names - the plaza, the gate, the tower, the wall piece and the farmhouse, and every other
+	/// design one of the city's buildings, the taverns and barracks among them. A building with no design yet is left
+	/// out of the city until there is one. A design marks where the ground meets it with a layer of 2x2 wood floors at
+	/// its lowest, which isn't built (see TakeGroundMarkers)
+	/// </summary>
+	internal class CityDesigns
+	{
+		/// <summary>
+		/// The file names of the designs that aren't buildings, and the starts of the taverns' and barracks' names
+		/// </summary>
+		internal const string PlazaName = "Plaza";
+		internal const string GateName = "Gate";
+		internal const string TowerName = "Tower";
+		internal const string WallName = "Wall_Segment";
+		internal const string FarmhouseName = "Farmhouse";
+		internal const string TavernName = "Tavern";
+		internal const string BarracksName = "Barracks";
+
+		/// <summary>
+		/// How many taverns a city has, built from the one tavern design when there's only one
+		/// </summary>
+		internal const int Taverns = 2;
+
+		/// <summary>
+		/// The floor a design marks its ground with, and how far above its lowest piece the lowest of those floors can
+		/// lie and still mark the ground, in meters - a design whose lowest floors of it lie higher, like the walls' with
+		/// their walkways, has none
+		/// </summary>
+		internal const string GroundMarker = "wood_floor";
+		internal const float MarkerReach = 0.6f;
+
+		public VillageBlueprints.Design Plaza;
+		public VillageBlueprints.Design Gate;
+		public VillageBlueprints.Design Tower;
+		public VillageBlueprints.Design Wall;
+		public VillageBlueprints.Design Farmhouse;
+		public List<VillageBlueprints.Design> Buildings = new List<VillageBlueprints.Design>();
+
+		/// <summary>
+		/// How the wall piece, gate and tower meet the walls' line (see CityParts)
+		/// </summary>
+		public CityWalls.Piece WallPiece;
+		public CityWalls.Piece GatePiece;
+		public CityWalls.Piece TowerPiece;
+
+		/// <summary>
+		/// What's missing for a city to be built, or null when nothing is
+		/// </summary>
+		public string Missing;
+
+		private static CityDesigns loaded;
+
+		/// <summary>
+		/// Gets the city's designs, reading and measuring them the first time once the game has its prefabs
+		/// </summary>
+		/// <returns>The designs, or null before the game has its prefabs</returns>
+		public static CityDesigns Get()
+		{
+			if (loaded != null)
+			{
+				return(loaded);
+			}
+			if (ZNetScene.instance == null)
+			{
+				return(null);
+			}
+			loaded = Read(VillageBlueprints.All(VillageBlueprints.CitiesFolder));
+			if (loaded.Missing != null)
+			{
+				Plugin.Log.LogWarning("Cities can't be built: " + loaded.Missing);
+			}
+			return(loaded);
+		}
+
+		/// <summary>
+		/// Sorts the city's designs by what they are and measures the wall piece, gate and tower
+		/// </summary>
+		/// <param name="all">Every design in Blueprints\Cities, its pieces found in the game</param>
+		/// <returns>The designs</returns>
+		internal static CityDesigns Read(List<VillageBlueprints.Design> all)
+		{
+			CityDesigns designs = new CityDesigns();
+			foreach (VillageBlueprints.Design design in all)
+			{
+				if (!design.Usable)
+				{
+					continue;
+				}
+				TakeGroundMarkers(design);
+				string name = Path.GetFileNameWithoutExtension(design.File);
+				if (Is(name, PlazaName))
+				{
+					designs.Plaza = design;
+				}
+				else if (Is(name, GateName))
+				{
+					designs.Gate = design;
+				}
+				else if (Is(name, TowerName))
+				{
+					designs.Tower = design;
+				}
+				else if (Is(name, WallName))
+				{
+					designs.Wall = design;
+				}
+				else if (Is(name, FarmhouseName))
+				{
+					designs.Farmhouse = design;
+				}
+				else
+				{
+					designs.Buildings.Add(design);
+				}
+			}
+			List<string> missing = new List<string>();
+			if (designs.Plaza == null)
+			{
+				missing.Add("no " + PlazaName + " design");
+			}
+			if (designs.Wall == null || !CityParts.MeasureWall(designs.Wall.Parts, out designs.WallPiece))
+			{
+				missing.Add("no " + WallName + " design with a double wall of " + CityParts.WallStone);
+			}
+			if (designs.Gate == null || !CityParts.MeasureGate(designs.Gate.Parts, IsDoor, out designs.GatePiece))
+			{
+				missing.Add("no " + GateName + " design with a double wall and doors");
+			}
+			if (designs.Tower == null || !CityParts.MeasureTower(designs.Tower.Parts, out designs.TowerPiece))
+			{
+				missing.Add("no " + TowerName + " design with two double walls meeting at a corner");
+			}
+			designs.Missing = ((missing.Count > 0) ? string.Join(", ", missing) : null);
+			return(designs);
+		}
+
+		/// <summary>
+		/// Takes a design's ground markers out of it - the layer of 2x2 wood floors at its lowest, which marks where the
+		/// ground meets it rather than being built - and sets it on the ground at their height, noting again which of its
+		/// fires stand on a floor once they're gone. A design with no such layer is left as it is
+		/// </summary>
+		/// <param name="design">The design, read, taken out only the first time</param>
+		/// <returns>How many floors were taken out</returns>
+		internal static int TakeGroundMarkers(VillageBlueprints.Design design)
+		{
+			if (design.Parts.Count == 0 || design.GroundMarked)
+			{
+				return(0);
+			}
+			design.GroundMarked = true;
+			float lowest = float.MaxValue;
+			float markers = float.MaxValue;
+			foreach (VillageBlueprints.Part part in design.Parts)
+			{
+				lowest = Mathf.Min(lowest, part.Position.y);
+				if (part.Prefab == GroundMarker)
+				{
+					markers = Mathf.Min(markers, part.Position.y);
+				}
+			}
+			if (markers == float.MaxValue || markers - lowest > MarkerReach)
+			{
+				return(0);
+			}
+			int taken = design.Parts.RemoveAll((VillageBlueprints.Part part) => part.Prefab == GroundMarker && Mathf.Abs(part.Position.y - markers) <= 0.05f);
+			foreach (VillageBlueprints.Part part in design.Parts)
+			{
+				part.Position.y -= markers;
+			}
+			List<VillageBlueprints.Part> floors = design.Parts.FindAll((VillageBlueprints.Part part) => BlueprintPlan.IsFloor(part.Prefab));
+			foreach (VillageBlueprints.Part part in design.Parts)
+			{
+				if (part.IsFire)
+				{
+					part.OnFloor = BlueprintPlan.OnFloor(part.Position, floors);
+				}
+			}
+			return(taken);
+		}
+
+		/// <summary>
+		/// Checks whether a design's file name is a name, or starts with it followed by an underscore or a number, like
+		/// Tavern_2
+		/// </summary>
+		/// <param name="file">The file name, without its extension</param>
+		/// <param name="name">The name</param>
+		/// <returns>True when it is</returns>
+		internal static bool Is(string file, string name)
+		{
+			if (string.Equals(file, name, System.StringComparison.OrdinalIgnoreCase))
+			{
+				return(true);
+			}
+			if (!file.StartsWith(name, System.StringComparison.OrdinalIgnoreCase) || file.Length == name.Length)
+			{
+				return(false);
+			}
+			char next = file[name.Length];
+			return(next == '_' || char.IsDigit(next));
+		}
+
+		/// <summary>
+		/// Checks whether a design's piece is a door
+		/// </summary>
+		/// <param name="part">The piece</param>
+		/// <returns>True when it is</returns>
+		internal static bool IsDoor(VillageBlueprints.Part part)
+		{
+			return(part.Resolved != null && part.Resolved.GetComponent<Door>() != null);
+		}
+
+		/// <summary>
+		/// Works out what kind of building a design is to the layout, by its file name
+		/// </summary>
+		/// <param name="design">The design</param>
+		/// <returns>Its kind</returns>
+		internal static CityLayout.Kind KindOf(VillageBlueprints.Design design)
+		{
+			string name = Path.GetFileNameWithoutExtension(design.File);
+			if (Is(name, TavernName))
+			{
+				return(CityLayout.Kind.Tavern);
+			}
+			return(Is(name, BarracksName) ? CityLayout.Kind.Barracks : CityLayout.Kind.Building);
+		}
+
+		/// <summary>
+		/// Lists the buildings to lay out, each design once but for the taverns, of which there are always Taverns -
+		/// the one tavern design built that many times when it's the only one
+		/// </summary>
+		/// <returns>The buildings, by their design's index in Buildings</returns>
+		public List<KeyValuePair<int, CityLayout.Building>> ToLayOut()
+		{
+			List<KeyValuePair<int, CityLayout.Building>> list = new List<KeyValuePair<int, CityLayout.Building>>();
+			List<int> taverns = new List<int>();
+			for (int i = 0; i < Buildings.Count; i++)
+			{
+				CityLayout.Kind kind = KindOf(Buildings[i]);
+				if (kind == CityLayout.Kind.Tavern)
+				{
+					taverns.Add(i);
+					continue;
+				}
+				list.Add(new KeyValuePair<int, CityLayout.Building>(i, Building(i, kind)));
+			}
+			for (int i = 0; i < Taverns && taverns.Count > 0; i++)
+			{
+				int index = taverns[i % taverns.Count];
+				list.Add(new KeyValuePair<int, CityLayout.Building>(index, Building(index, CityLayout.Kind.Tavern)));
+			}
+			return(list);
+		}
+
+		/// <summary>
+		/// Makes the layout's building for one of the designs
+		/// </summary>
+		/// <param name="index">The design's index in Buildings</param>
+		/// <param name="kind">What it is to the layout</param>
+		/// <returns>The building</returns>
+		private CityLayout.Building Building(int index, CityLayout.Kind kind)
+		{
+			VillageBlueprints.Design design = Buildings[index];
+			return(new CityLayout.Building { Name = design.Name, Half = design.Half, Door = new Vector2(design.DoorDirection.x, design.DoorDirection.z), Kind = kind });
+		}
+	}
+}

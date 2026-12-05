@@ -659,7 +659,7 @@ namespace VikingVillages
 		/// <param name="farm">The farm's middle</param>
 		/// <param name="radius">How far from its middle to clear, in meters</param>
 		/// <returns>How many creatures were removed</returns>
-		private static int ClearCreatures(Vector3 farm, float radius)
+		internal static int ClearCreatures(Vector3 farm, float radius)
 		{
 			List<Character> found = new List<Character>();
 			foreach (Character character in Character.GetAllCharacters())

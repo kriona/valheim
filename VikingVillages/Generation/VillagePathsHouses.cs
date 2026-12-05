@@ -235,7 +235,7 @@ namespace VikingVillages
 			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
 			{
 				ZDO zdo = instance.Key;
-				if ((zdo.GetPrefab() == GeneratorHash || VillageFounding.IsAnchor(zdo.GetPrefab())) && zdo.IsOwner() && Utils.DistanceXZ(zdo.GetPosition(), farm) <= FarmReach)
+				if (Village.IsAnchorPrefab(zdo.GetPrefab()) && zdo.IsOwner() && Utils.DistanceXZ(zdo.GetPosition(), farm) <= FarmReach)
 				{
 					NotePathed(zdo, center);
 					return;

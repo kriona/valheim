@@ -1,0 +1,652 @@
+using System.Collections.Generic;
+using Kriona.Vikings;
+using UnityEngine;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// Builds a city where its anchor stands, on the client that owns the anchor, the first time all of its ground has
+	/// loaded and settled - clearing the wild things off its ground, leveling it and digging the moat, painting its roads,
+	/// building its pieces lowest first a batch a frame, and then setting it up as a village whose paths are laid and
+	/// houses furnished, which brings its vikings (see VillageRespawn)
+	/// </summary>
+	/// <remarks>
+	/// How far it has got is kept on the anchor (see CityAnchor.StageKey), so a build cut short, by the player leaving or
+	/// the game closing, carries on where it stopped. The pieces go up in under a second or two, well inside the time a
+	/// new piece has before it needs support, so each finds what holds it up standing once it's checked
+	/// </remarks>
+	internal static class CityBuilder
+	{
+		/// <summary>
+		/// How far a city's build has got, as kept on its anchor
+		/// </summary>
+		internal enum Stage
+		{
+			Waiting = 0,
+			Ground = 1,
+			Pieces = 2,
+			Done = 3
+		}
+
+		/// <summary>
+		/// How many of a city's pieces are built each frame
+		/// </summary>
+		private const int PiecesPerFrame = 100;
+
+		/// <summary>
+		/// How long after its ground is leveled a city's pieces start going up, so the ground under them is solid first,
+		/// in seconds
+		/// </summary>
+		private const float GroundSettle = 2f;
+
+		/// <summary>
+		/// How often the loaded anchors are looked for, in seconds
+		/// </summary>
+		private const float CheckInterval = 1f;
+
+		/// <summary>
+		/// How far apart the zones across a city's ground are checked to have loaded, in meters
+		/// </summary>
+		private const float ZoneCheckSpacing = 32f;
+
+		/// <summary>
+		/// How far above a city's ground a piece's collider can reach down to and still touch it, in meters
+		/// </summary>
+		private const float GroundTouch = 0.3f;
+
+		/// <summary>
+		/// How many vikings a city has, how many of them are NPC vikings besides the Jarl, and how likely the Jarl is to
+		/// be an NPC viking (see CITIES.md's Population)
+		/// </summary>
+		internal const int Population = 62;
+		internal const int NPCs = 13;
+		internal const float NPCJarlChance = 0.5f;
+
+		/// <summary>
+		/// The cities' plans as worked out, by their anchors, with their items in the order they're built
+		/// </summary>
+		private static readonly Dictionary<ZDOID, CityPlan> plans = new Dictionary<ZDOID, CityPlan>();
+		private static readonly Dictionary<ZDOID, List<int>> orders = new Dictionary<ZDOID, List<int>>();
+
+		/// <summary>
+		/// When each city's ground was leveled, by its anchor
+		/// </summary>
+		private static readonly Dictionary<ZDOID, float> leveledAt = new Dictionary<ZDOID, float>();
+
+		/// <summary>
+		/// The city being built a batch a frame, and when to look for the loaded anchors again
+		/// </summary>
+		private static ZNetView building;
+		private static float nextCheck;
+
+		/// <summary>
+		/// Checks whether a city has been built and set up as a village
+		/// </summary>
+		/// <param name="anchor">Its anchor's ZDO</param>
+		/// <returns>True once it has</returns>
+		public static bool IsBuilt(ZDO anchor)
+		{
+			return(anchor != null && anchor.GetInt(CityAnchor.StageKey) >= (int)Stage.Done);
+		}
+
+		/// <summary>
+		/// Forgets the cities' plans as the world is left
+		/// </summary>
+		public static void Forget()
+		{
+			plans.Clear();
+			orders.Clear();
+			leveledAt.Clear();
+			building = null;
+		}
+
+		/// <summary>
+		/// Builds a batch of the city going up, or looks for a loaded city this client owns that's ready for its next
+		/// stage - call it from the plugin's Update
+		/// </summary>
+		public static void Update()
+		{
+			if (ZNetScene.instance == null || ZoneSystem.instance == null || ZDOMan.instance == null || !ServerCheck.Active)
+			{
+				return;
+			}
+			if (building != null)
+			{
+				if (!building.IsValid() || !building.IsOwner() || !BuildBatch(building))
+				{
+					building = null;
+				}
+				return;
+			}
+			if (Time.time < nextCheck)
+			{
+				return;
+			}
+			nextCheck = Time.time + CheckInterval;
+			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
+			{
+				if (instance.Value == null || !CityAnchor.IsAnchor(instance.Key.GetPrefab()) || !instance.Value.IsOwner() || IsBuilt(instance.Key))
+				{
+					continue;
+				}
+				if (Step(instance.Value))
+				{
+					return;
+				}
+			}
+		}
+
+		/// <summary>
+		/// Takes a city on to its next stage when it's ready for it
+		/// </summary>
+		/// <param name="view">The city's anchor, owned by this client</param>
+		/// <returns>True when it did something</returns>
+		private static bool Step(ZNetView view)
+		{
+			ZDO zdo = view.GetZDO();
+			CityPlan plan = PlanOf(zdo);
+			if (plan == null)
+			{
+				return(false);
+			}
+			Vector3 anchor = zdo.GetPosition();
+			Stage stage = (Stage)zdo.GetInt(CityAnchor.StageKey);
+			if (stage == Stage.Waiting)
+			{
+				if (!SiteSettled(anchor, plan))
+				{
+					return(false);
+				}
+				Clear(anchor, plan);
+				float level = Level(anchor, plan);
+				zdo.Set(CityAnchor.LevelKey, level);
+				LevelGround(anchor, level, plan);
+				zdo.Set(CityAnchor.StageKey, (int)Stage.Ground);
+				zdo.Set(CityAnchor.BuiltCountKey, 0);
+				leveledAt[zdo.m_uid] = Time.time;
+				Plugin.Log.LogInfo("City: leveled the ground of the city at " + anchor.ToString("F0") + " to " + level.ToString("F1") + " and dug its moat");
+				return(true);
+			}
+			if (stage == Stage.Ground)
+			{
+				if (leveledAt.TryGetValue(zdo.m_uid, out float at) && Time.time < at + GroundSettle)
+				{
+					return(false);
+				}
+				if (!SiteSettled(anchor, plan))
+				{
+					return(false);
+				}
+				building = view;
+				return(true);
+			}
+			if (stage == Stage.Pieces)
+			{
+				ClearUnderPieces(anchor, zdo.GetFloat(CityAnchor.LevelKey, anchor.y), plan);
+				Record(view, plan);
+				return(true);
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Gets a city's plan, working it out from its seed the first time
+		/// </summary>
+		/// <param name="zdo">Its anchor's ZDO</param>
+		/// <returns>The plan, or null when the city's designs are missing</returns>
+		internal static CityPlan PlanOf(ZDO zdo)
+		{
+			if (plans.TryGetValue(zdo.m_uid, out CityPlan plan))
+			{
+				return(plan);
+			}
+			CityDesigns designs = CityDesigns.Get();
+			if (designs == null || designs.Missing != null)
+			{
+				return(null);
+			}
+			plan = CityPlan.Make(designs, zdo.GetInt(CityAnchor.SeedKey), CityDesigns.IsDoor);
+			plans[zdo.m_uid] = plan;
+			orders[zdo.m_uid] = BuildOrder(plan);
+			return(plan);
+		}
+
+		/// <summary>
+		/// Puts a city's items in the order they're built - lowest first, so what holds a piece up stands before it, and
+		/// in the plan's order among those at the same height
+		/// </summary>
+		/// <param name="plan">The city's plan</param>
+		/// <returns>The items' indexes, in order</returns>
+		internal static List<int> BuildOrder(CityPlan plan)
+		{
+			List<int> order = new List<int>();
+			for (int i = 0; i < plan.Items.Count; i++)
+			{
+				order.Add(i);
+			}
+			order.Sort((int a, int b) =>
+			{
+				int byHeight = plan.Items[a].Position.y.CompareTo(plan.Items[b].Position.y);
+				return((byHeight != 0) ? byHeight : a.CompareTo(b));
+			});
+			return(order);
+		}
+
+		/// <summary>
+		/// Checks whether every zone across a city's ground has loaded and settled, so all that the world put there is in
+		/// </summary>
+		/// <param name="anchor">Where the city's anchor stands</param>
+		/// <param name="plan">The city's plan</param>
+		/// <returns>True when they have</returns>
+		private static bool SiteSettled(Vector3 anchor, CityPlan plan)
+		{
+			CityLayout.Box site = plan.Site;
+			for (float x = site.Min.x; x <= site.Max.x + ZoneCheckSpacing; x += ZoneCheckSpacing)
+			{
+				for (float z = site.Min.y; z <= site.Max.y + ZoneCheckSpacing; z += ZoneCheckSpacing)
+				{
+					Vector3 point = anchor + new Vector3(Mathf.Min(x, site.Max.x), 0f, Mathf.Min(z, site.Max.y));
+					if (!VillageRespawn.ZoneSettled(point))
+					{
+						return(false);
+					}
+				}
+			}
+			return(true);
+		}
+
+		/// <summary>
+		/// Clears everything the world grew across a city's ground - trees, stumps, logs, bushes, rocks and what's picked -
+		/// and the wild creatures on it, leaving whatever players built
+		/// </summary>
+		/// <param name="anchor">Where the city's anchor stands</param>
+		/// <param name="plan">The city's plan</param>
+		private static void Clear(Vector3 anchor, CityPlan plan)
+		{
+			HashSet<int> wilds = VillagePaths.WildPrefabs();
+			List<ZDO> zdos = new List<ZDO>();
+			float reach = Mathf.Max(plan.Site.Max.x - plan.Site.Min.x, plan.Site.Max.y - plan.Site.Min.y) * 0.75f;
+			VillageRespawn.ZdosNear(anchor, reach, zdos);
+			int count = 0;
+			foreach (ZDO zdo in zdos)
+			{
+				Vector3 position = zdo.GetPosition();
+				if (!wilds.Contains(zdo.GetPrefab()) || !plan.Site.Contains(new Vector2(position.x - anchor.x, position.z - anchor.z)))
+				{
+					continue;
+				}
+				ZNetView view = ZNetScene.instance.FindInstance(zdo);
+				if (view != null)
+				{
+					view.ClaimOwnership();
+					ZNetScene.instance.Destroy(view.gameObject);
+				}
+				else
+				{
+					zdo.SetOwner(ZDOMan.GetSessionID());
+					ZDOMan.instance.DestroyZDO(zdo);
+				}
+				count++;
+			}
+			int creatures = VillagePaths.ClearCreatures(anchor, reach);
+			Plugin.Log.LogInfo("City: cleared " + count + " trees, rocks and plants and " + creatures + " creatures from the city's ground at " + anchor.ToString("F0"));
+		}
+
+		/// <summary>
+		/// Works out the height a city's ground is leveled to - the middle of the heights the world made inside where its
+		/// moat goes, so as much is raised as dug
+		/// </summary>
+		/// <param name="anchor">Where the city's anchor stands</param>
+		/// <param name="plan">The city's plan</param>
+		/// <returns>The height</returns>
+		private static float Level(Vector3 anchor, CityPlan plan)
+		{
+			List<float> heights = new List<float>();
+			for (float x = plan.Flat.Min.x; x <= plan.Flat.Max.x; x += 4f)
+			{
+				for (float z = plan.Flat.Min.y; z <= plan.Flat.Max.y; z += 4f)
+				{
+					heights.Add(WorldGenerator.instance.GetHeight(anchor.x + x, anchor.z + z));
+				}
+			}
+			if (heights.Count == 0)
+			{
+				return(anchor.y);
+			}
+			heights.Sort();
+			return(heights[heights.Count / 2]);
+		}
+
+		/// <summary>
+		/// Levels a city's ground to its height, digs its moat and banks the ground beyond back to the world's own (see
+		/// CityPlan.GroundAt), and paints its roads and paths with stone, leaving the rest grass
+		/// </summary>
+		/// <param name="anchor">Where the city's anchor stands</param>
+		/// <param name="level">The height its ground is leveled to</param>
+		/// <param name="plan">The city's plan</param>
+		private static void LevelGround(Vector3 anchor, float level, CityPlan plan)
+		{
+			Vector3 middle = anchor + new Vector3((plan.Site.Min.x + plan.Site.Max.x) / 2f, 0f, (plan.Site.Min.y + plan.Site.Max.y) / 2f);
+			float radius = Mathf.Max(plan.Site.Max.x - plan.Site.Min.x, plan.Site.Max.y - plan.Site.Min.y) * 0.75f;
+			List<Heightmap> maps = new List<Heightmap>();
+			Heightmap.FindHeightmap(middle, radius, maps);
+			Color paved = Heightmap.m_paintMaskPaved;
+			int heights = 0;
+			int painted = 0;
+			foreach (Heightmap map in maps)
+			{
+				TerrainComp terrain = map.GetAndCreateTerrainCompiler();
+				if (terrain == null || !terrain.m_initialized || terrain.m_nview == null || !terrain.m_nview.IsValid())
+				{
+					continue;
+				}
+				terrain.m_nview.ClaimOwnership();
+				int size = terrain.m_width + 1;
+				int half = map.m_width / 2;
+				int paintHalf = (map.m_width + 1) / 2;
+				bool changed = false;
+				for (int i = 0; i < size; i++)
+				{
+					for (int j = 0; j < size; j++)
+					{
+						int index = i * size + j;
+						Vector3 vertex = map.transform.position + new Vector3((j - half) * map.m_scale, 0f, (i - half) * map.m_scale);
+						Vector2 point = new Vector2(vertex.x - anchor.x, vertex.z - anchor.z);
+						if (plan.Site.Contains(point))
+						{
+							float height = map.GetHeight(j, i);
+							float world = height - terrain.m_levelDelta[index] - terrain.m_smoothDelta[index] + map.transform.position.y;
+							float target = level + plan.GroundAt(point, world - level) - map.transform.position.y;
+							terrain.m_levelDelta[index] = LevelGroundRules.LevelDelta(terrain.m_levelDelta[index], terrain.m_smoothDelta[index], height, target, out bool _);
+							terrain.m_smoothDelta[index] = 0f;
+							terrain.m_modifiedHeight[index] = true;
+							heights++;
+							changed = true;
+						}
+						Vector3 cell = map.transform.position + new Vector3(LevelGroundRules.MaskCellOffset(j, paintHalf, map.m_scale), 0f, LevelGroundRules.MaskCellOffset(i, paintHalf, map.m_scale));
+						if (plan.OnRoad(new Vector2(cell.x - anchor.x, cell.z - anchor.z)))
+						{
+							Color paint = terrain.m_paintMask[index];
+							paint.r = paved.r;
+							paint.g = paved.g;
+							paint.b = paved.b;
+							terrain.m_paintMask[index] = paint;
+							terrain.m_modifiedPaint[index] = true;
+							painted++;
+							changed = true;
+						}
+					}
+				}
+				if (changed)
+				{
+					terrain.Save();
+					map.Poke(0, false);
+				}
+			}
+			if (ClutterSystem.instance != null)
+			{
+				ClutterSystem.instance.ResetGrass(middle, radius);
+			}
+			Plugin.Log.LogInfo("City: changed the height of " + heights + " ground points and paved " + painted + " across " + maps.Count + " zones");
+		}
+
+		/// <summary>
+		/// Clears the grass from under every piece of a city that touches its ground - the square meters of ground under
+		/// each of its colliders reaching down to the ground, painted the way the game clears ground (see
+		/// TerrainComp.PaintCleared), so no grass grows up through its floors and walls
+		/// </summary>
+		/// <param name="anchor">Where the city's anchor stands</param>
+		/// <param name="level">The height its ground is leveled to</param>
+		/// <param name="plan">The city's plan</param>
+		private static void ClearUnderPieces(Vector3 anchor, float level, CityPlan plan)
+		{
+			List<Rect> under = new List<Rect>();
+			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
+			{
+				ZNetView view = instance.Value;
+				Vector3 position = instance.Key.GetPosition();
+				if (view == null || !instance.Key.GetBool(VillageRecords.BuiltKey) || !plan.Site.Contains(new Vector2(position.x - anchor.x, position.z - anchor.z)) || view.GetComponent<WearNTear>() == null)
+				{
+					continue;
+				}
+				foreach (Collider collider in view.GetComponentsInChildren<Collider>())
+				{
+					if (collider.isTrigger || !collider.enabled)
+					{
+						continue;
+					}
+					Bounds bounds = collider.bounds;
+					if (bounds.min.y <= level + GroundTouch)
+					{
+						under.Add(Rect.MinMaxRect(bounds.min.x, bounds.min.z, bounds.max.x, bounds.max.z));
+					}
+				}
+			}
+			Vector3 middle = anchor + new Vector3((plan.Site.Min.x + plan.Site.Max.x) / 2f, 0f, (plan.Site.Min.y + plan.Site.Max.y) / 2f);
+			float radius = Mathf.Max(plan.Site.Max.x - plan.Site.Min.x, plan.Site.Max.y - plan.Site.Min.y) * 0.75f;
+			List<Heightmap> maps = new List<Heightmap>();
+			Heightmap.FindHeightmap(middle, radius, maps);
+			Color dirt = Heightmap.m_paintMaskDirt;
+			int painted = 0;
+			foreach (Heightmap map in maps)
+			{
+				TerrainComp terrain = map.GetAndCreateTerrainCompiler();
+				if (terrain == null || !terrain.m_initialized || terrain.m_nview == null || !terrain.m_nview.IsValid())
+				{
+					continue;
+				}
+				int size = terrain.m_width + 1;
+				int half = (map.m_width + 1) / 2;
+				bool changed = false;
+				for (int i = 0; i < size; i++)
+				{
+					for (int j = 0; j < size; j++)
+					{
+						Vector3 cell = map.transform.position + new Vector3(LevelGroundRules.MaskCellOffset(j, half, map.m_scale), 0f, LevelGroundRules.MaskCellOffset(i, half, map.m_scale));
+						Vector2 point = new Vector2(cell.x, cell.z);
+						if (!under.Exists((Rect rect) => rect.Contains(point)))
+						{
+							continue;
+						}
+						int index = i * size + j;
+						Color paint = terrain.m_paintMask[index];
+						// Ground already cleared or paved keeps its paint
+						if (paint.r > 0.5f || paint.g > 0.5f || paint.b > 0.5f)
+						{
+							continue;
+						}
+						if (!changed)
+						{
+							terrain.m_nview.ClaimOwnership();
+						}
+						paint.r = dirt.r;
+						paint.g = dirt.g;
+						paint.b = dirt.b;
+						terrain.m_paintMask[index] = paint;
+						terrain.m_modifiedPaint[index] = true;
+						painted++;
+						changed = true;
+					}
+				}
+				if (changed)
+				{
+					terrain.Save();
+					map.Poke(0, false);
+				}
+			}
+			if (ClutterSystem.instance != null)
+			{
+				ClutterSystem.instance.ResetGrass(middle, radius);
+			}
+			Plugin.Log.LogInfo("City: cleared the grass from " + painted + " square meters under the " + under.Count + " parts of its pieces touching the ground");
+		}
+
+		/// <summary>
+		/// Builds the next batch of a city's items, noting how far it has got on its anchor
+		/// </summary>
+		/// <param name="view">The city's anchor, owned by this client</param>
+		/// <returns>True while there's more to build</returns>
+		private static bool BuildBatch(ZNetView view)
+		{
+			ZDO zdo = view.GetZDO();
+			CityPlan plan = PlanOf(zdo);
+			if (plan == null || !orders.TryGetValue(zdo.m_uid, out List<int> order))
+			{
+				return(false);
+			}
+			Vector3 anchor = zdo.GetPosition();
+			float level = zdo.GetFloat(CityAnchor.LevelKey, anchor.y);
+			int built = zdo.GetInt(CityAnchor.BuiltCountKey);
+			int end = Mathf.Min(order.Count, built + PiecesPerFrame);
+			for (int i = built; i < end; i++)
+			{
+				Build(plan, plan.Items[order[i]], anchor, level);
+			}
+			zdo.Set(CityAnchor.BuiltCountKey, end);
+			if (end < order.Count)
+			{
+				return(true);
+			}
+			zdo.Set(CityAnchor.StageKey, (int)Stage.Pieces);
+			Plugin.Log.LogInfo("City: built the " + order.Count + " pieces, trees and stakes of the city at " + anchor.ToString("F0"));
+			nextCheck = 0f;
+			return(false);
+		}
+
+		/// <summary>
+		/// Builds one of a city's items - a design's piece, with its text when it's a sign and marked as the city's fire
+		/// when it's the plaza's, a tree grown the way its sapling grows, or a sharp stake
+		/// </summary>
+		/// <param name="plan">The city's plan</param>
+		/// <param name="item">The item</param>
+		/// <param name="anchor">Where the city's anchor stands</param>
+		/// <param name="level">The height its ground is leveled to</param>
+		private static void Build(CityPlan plan, CityPlan.Item item, Vector3 anchor, float level)
+		{
+			Vector3 position = anchor + new Vector3(item.Position.x, 0f, item.Position.z);
+			position.y = level + item.Position.y;
+			if (item.Kind == CityPlan.ItemKind.Tree)
+			{
+				GrowTree(item.Tree, position);
+				return;
+			}
+			GameObject prefab = ((item.Kind == CityPlan.ItemKind.Stake) ? ZNetScene.instance.GetPrefab(CityPlan.StakePrefab) : item.Part.Resolved);
+			if (prefab == null)
+			{
+				return;
+			}
+			GameObject instance = Object.Instantiate(prefab, position, item.Rotation);
+			VillageRecords.MarkBuilt(instance);
+			ZNetView view = instance.GetComponent<ZNetView>();
+			ZDO zdo = ((view != null) ? view.GetZDO() : null);
+			if (zdo == null)
+			{
+				return;
+			}
+			if (instance.GetComponent<WearNTear>() != null)
+			{
+				zdo.Set(ZDOVars.s_preSnow, true);
+			}
+			if (item.Part != null && item.Part.Text.Length > 0 && instance.GetComponent<Sign>() != null)
+			{
+				zdo.Set(ZDOVars.s_text, item.Part.Text);
+			}
+			if (item.Part != null && item.Part.IsFire && item.Building < 0 && Utils.DistanceXZ(item.Position, plan.Fire) < 0.1f)
+			{
+				zdo.Set(VillagePaths.BonfireKey, true);
+			}
+		}
+
+		/// <summary>
+		/// Grows a tree of a kind where a design marks one, the way the game grows a sapling into one (see Plant.Grow) -
+		/// one of its grown trees at random, turned at random and scaled between its sizes
+		/// </summary>
+		/// <param name="kind">The tree's kind, one of CityPlan.TreeKinds</param>
+		/// <param name="position">Where it grows, on the ground</param>
+		private static void GrowTree(string kind, Vector3 position)
+		{
+			Plant sapling = Sapling(kind);
+			if (sapling == null || sapling.m_grownPrefabs.Length == 0)
+			{
+				Plugin.Log.LogWarning("City: found no sapling for the " + kind + " tree at " + position.ToString("F1"));
+				return;
+			}
+			GameObject grown = sapling.m_grownPrefabs[Random.Range(0, sapling.m_grownPrefabs.Length)];
+			GameObject tree = Object.Instantiate(grown, position, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
+			ZNetView view = tree.GetComponent<ZNetView>();
+			if (view != null && view.GetZDO() != null)
+			{
+				float scale = Random.Range(sapling.m_minScale, sapling.m_maxScale);
+				view.SetLocalScale(new Vector3(scale, scale, scale));
+			}
+		}
+
+		/// <summary>
+		/// Finds the sapling a tree of a kind grows from - the planted prefab whose name holds the kind and "sapling"
+		/// </summary>
+		/// <param name="kind">The tree's kind</param>
+		/// <returns>Its sapling, or null when there's none</returns>
+		private static Plant Sapling(string kind)
+		{
+			foreach (GameObject prefab in ZNetScene.instance.m_prefabs)
+			{
+				if (prefab == null || prefab.name.IndexOf("sapling", System.StringComparison.OrdinalIgnoreCase) < 0 || !prefab.name.StartsWith(kind, System.StringComparison.OrdinalIgnoreCase))
+				{
+					continue;
+				}
+				Plant plant = prefab.GetComponent<Plant>();
+				if (plant != null)
+				{
+					return(plant);
+				}
+			}
+			return(null);
+		}
+
+		/// <summary>
+		/// Sets a built city up as a village - its buildings as its houses, its paths noted as laid and its houses as
+		/// furnished, since it was built whole, its walls as its fence, and its head count, of which NPCs are NPC vikings
+		/// </summary>
+		/// <param name="view">The city's anchor, owned by this client</param>
+		/// <param name="plan">The city's plan</param>
+		private static void Record(ZNetView view, CityPlan plan)
+		{
+			ZDO zdo = view.GetZDO();
+			Vector3 anchor = zdo.GetPosition();
+			float level = zdo.GetFloat(CityAnchor.LevelKey, anchor.y);
+			List<VillagePaths.House> houses = new List<VillagePaths.House>();
+			foreach (CityPlan.Building building in plan.Buildings)
+			{
+				Vector2 center = building.Placed.Center;
+				Vector2 half = building.Design.Half;
+				List<Vector3> doors = building.Doors.ConvertAll((Vector3 door) => anchor + new Vector3(door.x, level + door.y, door.z));
+				houses.Add(new VillagePaths.House { Center = anchor + new Vector3(center.x, level - anchor.y, center.y), HalfSize = half.magnitude, Half = half, Yaw = building.Placed.Yaw, Doors = doors });
+			}
+			VillagePaths.RecordFounded(zdo);
+			zdo.Set(VillagePaths.HousesKey, Village.WriteHouses(houses));
+			Village.RecordHouses(zdo, houses);
+			VillageFurnishing.MarkFurnished(zdo);
+			CityLayout.Box walls = plan.Walls.Line;
+			zdo.Set(VillageFarmhouses.FenceKey, Mathf.Max(walls.Max.x - walls.Min.x, walls.Max.y - walls.Min.y) / 2f * 1.42f);
+			zdo.Set(VillageRespawn.HeadCountKey, Population);
+			zdo.Set(CityAnchor.NPCsKey, NPCs + ((Random.value < NPCJarlChance) ? 1 : 0));
+			zdo.Set(CityAnchor.StageKey, (int)Stage.Done);
+			Village.RefreshSoon();
+			VillageRespawn.CheckSoon();
+			Plugin.Log.LogInfo("City: the city at " + anchor.ToString("F0") + " is built, with " + houses.Count + " buildings, and its " + Population + " vikings are coming");
+		}
+
+		/// <summary>
+		/// Works out whether a city's next new viking is an NPC viking - its NPC vikings spread evenly through its first
+		/// vikings, as many as its anchor notes
+		/// </summary>
+		/// <param name="vikings">How many vikings the city has</param>
+		/// <param name="npcs">How many of them are NPC vikings</param>
+		/// <param name="wanted">How many of its vikings are NPC vikings</param>
+		/// <returns>True when it's an NPC viking</returns>
+		internal static bool NextIsNPC(int vikings, int npcs, int wanted)
+		{
+			return(npcs < wanted && npcs * Population <= vikings * wanted);
+		}
+	}
+}

@@ -448,7 +448,7 @@ namespace VikingVillages
 			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
 			{
 				ZDO zdo = instance.Key;
-				if (zdo == null || (zdo.GetPrefab() != VillagePaths.GeneratorHash && !VillageFounding.IsAnchor(zdo.GetPrefab())) || instance.Value == null)
+				if (zdo == null || !IsAnchorPrefab(zdo.GetPrefab()) || instance.Value == null)
 				{
 					continue;
 				}
@@ -745,6 +745,26 @@ namespace VikingVillages
 		public bool IsFounded()
 		{
 			return(Zdo != null && VillageFounding.IsAnchor(Zdo.GetPrefab()));
+		}
+
+		/// <summary>
+		/// Checks whether the village is a city (see CityAnchor)
+		/// </summary>
+		/// <returns>True when it is</returns>
+		public bool IsCity()
+		{
+			return(Zdo != null && CityAnchor.IsAnchor(Zdo.GetPrefab()));
+		}
+
+		/// <summary>
+		/// Checks whether a prefab is what a village is kept in - a farm's generator, a village a player started's anchor
+		/// or a city's anchor
+		/// </summary>
+		/// <param name="prefab">The prefab's hash</param>
+		/// <returns>True when it is</returns>
+		public static bool IsAnchorPrefab(int prefab)
+		{
+			return(prefab == VillagePaths.GeneratorHash || VillageFounding.IsAnchor(prefab) || CityAnchor.IsAnchor(prefab));
 		}
 
 		/// <summary>
