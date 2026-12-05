@@ -419,8 +419,8 @@ namespace VikingVillages
 		/// village's dummy (see TrainingAnswer), and now and then about the player wearing no
 		/// clothes (see VikingClothesSpeech), the training weapon in their hand (see VikingTrainingSpeech), a quest of its
 		/// village's (see QuestAnswer), a traveler visiting (see VisitAnswer), its village going by its name (see VillageNamesakeSpeech), the village on the
-		/// other side of its village's portal (see VillagePortalSpeech), one of its village who died that it knew (see
-		/// FallenSpeech), being old friends or how the player is doing (see
+		/// other side of its village's portal (see VillagePortalSpeech), a city viking's spouse who died (see
+		/// CitySpouseSpeech), one of its village who died that it knew (see FallenSpeech), being old friends or how the player is doing (see
 		/// VikingFriendSpeech), the one of Frozen's folk it's named after (see VikingFrozenSpeech), or a runestone of the
 		/// biome it stands in or of someone with its name (see VikingLoreSpeech)
 		/// </summary>
@@ -432,7 +432,7 @@ namespace VikingVillages
 			bool friends = VikingIdentity.OldFriends(nview, player.GetPlayerID());
 			string own = VikingNames.Get(humanoid);
 			string villageName = VillageNames.Get(village);
-			return(TrainingAnswer(name) ?? LookoutAnswer(name) ?? VikingClothesSpeech.Chat(player) ?? VikingTrainingSpeech.Chat(player) ?? QuestAnswer(player) ?? VisitAnswer(player) ?? VillageNamesakeSpeech.Chat(own, villageName, name) ?? VillagePortalSpeech.Chat(village, name) ?? FallenSpeech.ChatAbout(humanoid, village, name) ?? VikingFriendSpeech.Chat(friends, name) ?? VikingFrozenSpeech.Chat(name, own) ?? VikingLoreSpeech.Chat(transform.position, name, own) ?? VikingSpeech.Answer(player, IsNight(), villageName));
+			return(TrainingAnswer(name) ?? LookoutAnswer(name) ?? VikingClothesSpeech.Chat(player) ?? VikingTrainingSpeech.Chat(player) ?? QuestAnswer(player) ?? VisitAnswer(player) ?? VillageNamesakeSpeech.Chat(own, villageName, name) ?? VillagePortalSpeech.Chat(village, name) ?? CitySpouseSpeech.ChatFor(humanoid, nview.GetZDO(), name) ?? FallenSpeech.ChatAbout(humanoid, village, name) ?? VikingFriendSpeech.Chat(friends, name) ?? VikingFrozenSpeech.Chat(name, own) ?? VikingLoreSpeech.Chat(transform.position, name, own) ?? VikingSpeech.Answer(player, IsNight(), villageName));
 		}
 
 		/// <summary>
