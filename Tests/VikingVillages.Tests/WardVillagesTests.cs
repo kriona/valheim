@@ -5,8 +5,8 @@ using Xunit;
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests which villages the Viking wards a player reaches leave out, since they'd run only part of them, and which
-	/// city each ward is reached with
+	/// Tests which villages the Viking wards a player reaches leave out, since they'd run only part of them, which city
+	/// each ward is reached with, and which cities the wards run whole
 	/// </summary>
 	public class WardVillagesTests
 	{
@@ -148,6 +148,39 @@ namespace VikingVillages.Tests
 			List<KeyValuePair<Vector3, float>> cities = new List<KeyValuePair<Vector3, float>> { Circle(0f, 0f, 180f), Circle(300f, 0f, 180f) };
 			Assert.Equal(1, WardVillages.GroupOf(new Vector3(160f, 0f, 0f), cities));
 			Assert.Equal(0, WardVillages.GroupOf(new Vector3(140f, 0f, 0f), cities));
+		}
+
+		[Fact]
+		public void OnlyTheCitiesReachedAreRunWhole()
+		{
+			List<KeyValuePair<Vector3, float>> cities = new List<KeyValuePair<Vector3, float>> { Circle(0f, 0f, 180f), Circle(2000f, 0f, 180f) };
+			Assert.Equal(new List<KeyValuePair<Vector3, float>> { Circle(2000f, 0f, 180f) }, WardVillages.WholeCities(new HashSet<int> { 1 }, cities, new List<KeyValuePair<Vector3, float>>()));
+			Assert.Empty(WardVillages.WholeCities(new HashSet<int>(), cities, new List<KeyValuePair<Vector3, float>>()));
+		}
+
+		[Fact]
+		public void ACityRunWholeTakesInItsVillage()
+		{
+			// The city's village reaches 10 meters past its circle, and the village outside it is left be
+			List<KeyValuePair<Vector3, float>> cities = new List<KeyValuePair<Vector3, float>> { Circle(0f, 0f, 180f) };
+			List<KeyValuePair<Vector3, float>> villages = new List<KeyValuePair<Vector3, float>> { Circle(20f, 0f, 170f), Circle(300f, 0f, 60f) };
+			List<KeyValuePair<Vector3, float>> whole = WardVillages.WholeCities(new HashSet<int> { 0 }, cities, villages);
+			Assert.Single(whole);
+			Assert.Equal(190f, whole[0].Value, 3);
+		}
+
+		[Fact]
+		public void ACityRunWholeIsntLeftOut()
+		{
+			// The city's village reaches past the areas around its two wards, which reach it
+			KeyValuePair<Vector3, float> village = Circle(0f, 0f, 152f);
+			List<KeyValuePair<Vector3, float>> circles = new List<KeyValuePair<Vector3, float>> { village };
+			System.Func<Vector3, bool> west = Within100(-60f, 0f);
+			System.Func<Vector3, bool> east = Within100(60f, 0f);
+			System.Func<Vector3, bool> byWards = (Vector3 point) => west(point) || east(point);
+			Assert.Single(WardVillages.PartlyRun(circles, byWards, Nowhere));
+			List<KeyValuePair<Vector3, float>> cities = WardVillages.WholeCities(new HashSet<int> { 0 }, new List<KeyValuePair<Vector3, float>> { Circle(0f, 0f, 180f) }, circles);
+			Assert.Empty(WardVillages.PartlyRun(circles, (Vector3 point) => byWards(point) || WardVillages.InAny(cities, point), Nowhere));
 		}
 
 		[Fact]

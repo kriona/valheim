@@ -21,7 +21,8 @@ namespace VikingVillages
 	/// every village too, and leaves out of a player's ward areas each village the areas would run only part of, even
 	/// with the game's own area around the player (see WardVillages.PartlyRun) - none of its circle counts as in the
 	/// areas, its objects aren't made or sent for them, and the zones wholly inside it aren't kept loaded for them. A
-	/// city reaches past the area around any one ward, so its wards are reached together (see Scan)
+	/// city reaches past the area around any one ward, so its wards are reached together (see Scan), and while they are
+	/// its whole circle counts as in the areas, with every zone it touches (see WardVillages.WholeCities)
 	/// </remarks>
 	internal static class WardSimulation
 	{
@@ -56,13 +57,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The wards a player reaches, the zones around them, and the villages left out of their areas, each by its
-		/// middle and radius
+		/// The wards a player reaches, the zones around them, the cities run whole through them and the villages left out
+		/// of their areas, each by its middle and radius
 		/// </summary>
 		private class WardArea
 		{
 			public List<Vector3> Centers = new List<Vector3>();
 			public List<Vector2s> Zones = new List<Vector2s>();
+			public List<KeyValuePair<Vector3, float>> Cities = new List<KeyValuePair<Vector3, float>>();
 			public List<KeyValuePair<Vector3, float>> Excluded = new List<KeyValuePair<Vector3, float>>();
 		}
 
@@ -366,7 +368,7 @@ namespace VikingVillages
 				}
 				seen.Add(peer.m_uid);
 				WardArea area = Reached(peer.GetRefPos(), peer.m_uid, circles);
-				bool changed = (!areas.TryGetValue(peer.m_uid, out WardArea last) || !WardChain.Same(last.Centers, area.Centers) || !WardVillages.Same(last.Excluded, area.Excluded));
+				bool changed = (!areas.TryGetValue(peer.m_uid, out WardArea last) || !WardChain.Same(last.Centers, area.Centers) || !WardVillages.Same(last.Cities, area.Cities) || !WardVillages.Same(last.Excluded, area.Excluded));
 				areas[peer.m_uid] = area;
 				if (changed)
 				{
@@ -384,25 +386,28 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out the wards a player reaches (see WardChain.Reached), each within the game's own area around the
-		/// player or a ward already reached, with all the points a city not built yet loads around once one of them is,
-		/// and the villages their areas would run only part of, even with the game's
-		/// own area around the player and the village the player is in (see VillageSimulation.Covers)
+		/// player or a ward already reached, with all the wards of a city and the points a city not built yet loads
+		/// around once one of them is, the cities they run whole (see WardVillages.WholeCities), and the villages their
+		/// areas would run only part of, even with those cities, the game's own area around the player and the village
+		/// the player is in (see VillageSimulation.Covers)
 		/// </summary>
 		/// <param name="reference">The player's reference position</param>
 		/// <param name="session">The player's session</param>
 		/// <param name="circles">Every village's middle and radius</param>
-		/// <returns>The wards, the zones around them and the villages left out</returns>
+		/// <returns>The wards, the zones around them, the cities run whole and the villages left out</returns>
 		private static WardArea Reached(Vector3 reference, long session, List<KeyValuePair<Vector3, float>> circles)
 		{
-			List<Vector3> centers = WardChain.Reached(reference, wards, MostReach, (Vector3 from, Vector3 point) => InGameArea(ZoneSystem.GetZone(from), point), wardGroups);
+			HashSet<int> groupsReached = new HashSet<int>();
+			List<Vector3> centers = WardChain.Reached(reference, wards, MostReach, (Vector3 from, Vector3 point) => InGameArea(ZoneSystem.GetZone(from), point), wardGroups, groupsReached);
+			List<KeyValuePair<Vector3, float>> cities = WardVillages.WholeCities(groupsReached, cityCircles, circles);
 			List<KeyValuePair<Vector3, float>> excluded = new List<KeyValuePair<Vector3, float>>();
 			if (centers.Count > 0)
 			{
 				Vector2s zone = ZoneSystem.GetZone(reference);
 				List<KeyValuePair<Vector3, float>> near = circles.FindAll((KeyValuePair<Vector3, float> circle) => NearAny(centers, circle));
-				excluded = WardVillages.PartlyRun(near, (Vector3 point) => InAnyArea(centers, point), (Vector3 point) => InGameArea(zone, point) || VillageSimulation.Covers(point, reference, session));
+				excluded = WardVillages.PartlyRun(near, (Vector3 point) => InAnyArea(centers, point) || WardVillages.InAny(cities, point), (Vector3 point) => InGameArea(zone, point) || VillageSimulation.Covers(point, reference, session));
 			}
-			return(AreaAround(centers, excluded));
+			return(AreaAround(centers, cities, excluded));
 		}
 
 		/// <summary>
@@ -444,15 +449,16 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Notes the wards around a list of their positions, with the zones around them - the zones loaded around a
-		/// player standing at each, by the world's simulation distance, leaving out those wholly inside a village left
-		/// out of their areas
+		/// player standing at each, by the world's simulation distance, and every zone the circle of a city run whole
+		/// touches, leaving out those wholly inside a village left out of their areas
 		/// </summary>
 		/// <param name="centers">Where the wards are</param>
+		/// <param name="cities">The cities run whole through them, each by its middle and radius</param>
 		/// <param name="excluded">The villages left out of their areas, each by its middle and radius</param>
-		/// <returns>The wards, their zones and the villages left out</returns>
-		private static WardArea AreaAround(List<Vector3> centers, List<KeyValuePair<Vector3, float>> excluded)
+		/// <returns>The wards, their zones, the cities run whole and the villages left out</returns>
+		private static WardArea AreaAround(List<Vector3> centers, List<KeyValuePair<Vector3, float>> cities, List<KeyValuePair<Vector3, float>> excluded)
 		{
-			WardArea area = new WardArea { Centers = centers, Excluded = excluded };
+			WardArea area = new WardArea { Centers = centers, Cities = cities, Excluded = excluded };
 			SimulationDistance distance = ZNet.instance.GetSyncedSimulationDistance();
 			int near = distance.NearSimulationDistance;
 			float zoneSize = ZoneSystem.instance.m_zoneSize;
@@ -469,6 +475,16 @@ namespace VikingVillages
 						{
 							area.Zones.Add(zone);
 						}
+					}
+				}
+			}
+			foreach (KeyValuePair<Vector3, float> city in cities)
+			{
+				foreach (Vector2s zone in VillageRespawn.ZonesTouching(city.Key, city.Value, zoneSize))
+				{
+					if (zones.Add(zone) && !WardVillages.ZoneWithin(excluded, ZoneSystem.GetZonePos(zone), zoneSize))
+					{
+						area.Zones.Add(zone);
 					}
 				}
 			}
@@ -516,7 +532,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Sends a player the wards they reach and the villages left out of their areas
+		/// Sends a player the wards they reach, the villages left out of their areas and the cities run whole through them
 		/// </summary>
 		/// <param name="session">The player's session</param>
 		/// <param name="area">The wards</param>
@@ -528,22 +544,50 @@ namespace VikingVillages
 			{
 				package.Write(center);
 			}
-			package.Write(area.Excluded.Count);
-			foreach (KeyValuePair<Vector3, float> circle in area.Excluded)
-			{
-				package.Write(circle.Key);
-				package.Write(circle.Value);
-			}
+			WriteCircles(package, area.Excluded);
+			WriteCircles(package, area.Cities);
 			ZRoutedRpc.instance.InvokeRoutedRPC(session, AreasRpc, package);
 		}
 
 		/// <summary>
-		/// Takes up the wards the server says this game's player reaches, and the villages left out of their areas - on
-		/// a client, since the host works out its own
+		/// Writes a list of circles to a package - how many, then each one's middle and radius
+		/// </summary>
+		/// <param name="package">The package</param>
+		/// <param name="circles">Each circle's middle and radius</param>
+		private static void WriteCircles(ZPackage package, List<KeyValuePair<Vector3, float>> circles)
+		{
+			package.Write(circles.Count);
+			foreach (KeyValuePair<Vector3, float> circle in circles)
+			{
+				package.Write(circle.Key);
+				package.Write(circle.Value);
+			}
+		}
+
+		/// <summary>
+		/// Reads a list of circles from a package, as WriteCircles writes them
+		/// </summary>
+		/// <param name="package">The package</param>
+		/// <returns>Each circle's middle and radius</returns>
+		private static List<KeyValuePair<Vector3, float>> ReadCircles(ZPackage package)
+		{
+			List<KeyValuePair<Vector3, float>> circles = new List<KeyValuePair<Vector3, float>>();
+			int count = package.ReadInt();
+			for (int i = 0; i < count; i++)
+			{
+				Vector3 middle = package.ReadVector3();
+				circles.Add(new KeyValuePair<Vector3, float>(middle, package.ReadSingle()));
+			}
+			return(circles);
+		}
+
+		/// <summary>
+		/// Takes up the wards the server says this game's player reaches, the villages left out of their areas and the
+		/// cities run whole through them - on a client, since the host works out its own
 		/// </summary>
 		/// <param name="sender">The server</param>
 		/// <param name="package">How many wards and where each is, then how many villages are left out and each one's
-		/// middle and radius</param>
+		/// middle and radius, then the same for the cities run whole</param>
 		private static void OnAreas(long sender, ZPackage package)
 		{
 			if (ZNet.instance == null || ZoneSystem.instance == null || ZNet.instance.IsServer())
@@ -556,14 +600,9 @@ namespace VikingVillages
 			{
 				centers.Add(package.ReadVector3());
 			}
-			List<KeyValuePair<Vector3, float>> excluded = new List<KeyValuePair<Vector3, float>>();
-			int left = package.ReadInt();
-			for (int i = 0; i < left; i++)
-			{
-				Vector3 middle = package.ReadVector3();
-				excluded.Add(new KeyValuePair<Vector3, float>(middle, package.ReadSingle()));
-			}
-			SetLocal(AreaAround(centers, excluded));
+			List<KeyValuePair<Vector3, float>> excluded = ReadCircles(package);
+			List<KeyValuePair<Vector3, float>> cities = ReadCircles(package);
+			SetLocal(AreaAround(centers, cities, excluded));
 		}
 
 		/// <summary>
@@ -639,7 +678,7 @@ namespace VikingVillages
 		/// <returns>The zones</returns>
 		public static List<Vector2s> ZonesAround(Vector3 center)
 		{
-			return(AreaAround(new List<Vector3> { center }, local.Excluded).Zones);
+			return(AreaAround(new List<Vector3> { center }, new List<KeyValuePair<Vector3, float>>(), local.Excluded).Zones);
 		}
 
 		/// <summary>
@@ -708,8 +747,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a point is in the area around any of the wards a player reaches, and not in a village left out
-		/// of their areas
+		/// Checks whether a point is in the area around any of the wards a player reaches or in a city run whole through
+		/// them, and not in a village left out of their areas
 		/// </summary>
 		/// <param name="session">The player's session</param>
 		/// <param name="point">The point</param>
@@ -721,7 +760,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			return(InAnyArea(area.Centers, point));
+			return(WardVillages.InAny(area.Cities, point) || InAnyArea(area.Centers, point));
 		}
 
 		/// <summary>

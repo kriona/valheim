@@ -11,7 +11,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds the wards a player reaches - each within the area around the player, or around a ward already reached,
 		/// and no farther from the player than a distance, seen from above - and with each ward of a group reached, the
-		/// rest of its group, wherever they are, right after it
+		/// rest of its group, wherever they are, right after it, noting the group
 		/// </summary>
 		/// <param name="reference">Where the player is</param>
 		/// <param name="wards">Where every ward is</param>
@@ -19,8 +19,9 @@ namespace VikingVillages
 		/// <param name="inArea">Checks whether a point is in the area around another - the player's or a ward's</param>
 		/// <param name="groups">Each ward's group, by its index in wards, below 0 for a ward in none - or null when
 		/// none are in one</param>
+		/// <param name="groupsReached">The groups reached, added to - or null when they aren't wanted</param>
 		/// <returns>Where the wards reached are, in the order they're reached</returns>
-		internal static List<Vector3> Reached(Vector3 reference, List<Vector3> wards, float mostReach, System.Func<Vector3, Vector3, bool> inArea, List<int> groups = null)
+		internal static List<Vector3> Reached(Vector3 reference, List<Vector3> wards, float mostReach, System.Func<Vector3, Vector3, bool> inArea, List<int> groups = null, HashSet<int> groupsReached = null)
 		{
 			List<Vector3> reached = new List<Vector3>();
 			List<Vector3> sources = new List<Vector3> { reference };
@@ -38,6 +39,10 @@ namespace VikingVillages
 					if (group < 0)
 					{
 						continue;
+					}
+					if (groupsReached != null)
+					{
+						groupsReached.Add(group);
 					}
 					for (int other = 0; other < wards.Count; other++)
 					{

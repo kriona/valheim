@@ -6,8 +6,8 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// Works out which villages the Viking wards a player reaches would run only part of, so they're left out of the
-	/// wards' areas whole (see WardSimulation), and which city each ward stands in - apart from the game, so it can be
-	/// tested. A village is its circle, its middle and the radius around all of it
+	/// wards' areas whole (see WardSimulation), which city each ward stands in and the cities the wards run whole -
+	/// apart from the game, so it can be tested. A village is its circle, its middle and the radius around all of it
 	/// </summary>
 	internal static class WardVillages
 	{
@@ -128,6 +128,38 @@ namespace VikingVillages
 				}
 			}
 			return(picked);
+		}
+
+		/// <summary>
+		/// Lists the circles of the cities whose wards a player reaches, which the wards run whole, since a city reaches
+		/// past the areas around its wards - each widened to take in a village whose middle stands in it, so the
+		/// village a city is set up as is run whole with it
+		/// </summary>
+		/// <param name="groupsReached">The groups of the wards reached (see WardChain.Reached)</param>
+		/// <param name="cities">Each city's middle and the radius around all of its ground, in the order of their groups</param>
+		/// <param name="villages">Each village's middle and radius</param>
+		/// <returns>The cities' middles and radii, in the order of their groups</returns>
+		internal static List<KeyValuePair<Vector3, float>> WholeCities(HashSet<int> groupsReached, List<KeyValuePair<Vector3, float>> cities, List<KeyValuePair<Vector3, float>> villages)
+		{
+			List<KeyValuePair<Vector3, float>> whole = new List<KeyValuePair<Vector3, float>>();
+			for (int i = 0; i < cities.Count; i++)
+			{
+				if (!groupsReached.Contains(i))
+				{
+					continue;
+				}
+				float radius = cities[i].Value;
+				foreach (KeyValuePair<Vector3, float> village in villages)
+				{
+					float distance = DistanceXZ(cities[i].Key, village.Key);
+					if (distance <= cities[i].Value)
+					{
+						radius = Mathf.Max(radius, distance + village.Value);
+					}
+				}
+				whole.Add(new KeyValuePair<Vector3, float>(cities[i].Key, radius));
+			}
+			return(whole);
 		}
 
 		/// <summary>

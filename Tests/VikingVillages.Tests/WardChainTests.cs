@@ -92,6 +92,17 @@ namespace VikingVillages.Tests
 		}
 
 		[Fact]
+		public void OnlyTheGroupsReachedAreNoted()
+		{
+			// The first is reached alone, the second brings its group, and the group of the last is out of every area
+			List<Vector3> wards = new List<Vector3> { new Vector3(80f, 0f, 0f), new Vector3(-80f, 0f, 0f), new Vector3(-250f, 0f, 0f), new Vector3(250f, 0f, 0f) };
+			List<int> groups = new List<int> { -1, 1, 1, 2 };
+			HashSet<int> groupsReached = new HashSet<int>();
+			WardChain.Reached(Vector3.zero, wards, 300f, Within100, groups, groupsReached);
+			Assert.Equal(new HashSet<int> { 1 }, groupsReached);
+		}
+
+		[Fact]
 		public void ListsAreTheSameOnlyInTheSameOrder()
 		{
 			List<Vector3> a = new List<Vector3> { Vector3.zero, Vector3.one };
