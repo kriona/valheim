@@ -214,6 +214,50 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How far in front of the hub's portal its quests leave from and come home to, in meters, and how near that spot
+		/// a quest has to have left from to count as having gone through the portal
+		/// </summary>
+		private const float QuestSpotOut = 1.5f;
+		private const float QuestSpotMatch = 2f;
+
+		/// <summary>
+		/// Works out where a city's quests that can go through a portal leave from and come home to - in front of the
+		/// hub's first portal, toward the hub's middle, on the city's level ground
+		/// </summary>
+		/// <param name="city">The city</param>
+		/// <param name="spot">The spot</param>
+		/// <returns>False when the city has no hub portal</returns>
+		public static bool QuestSpot(Village city, out Vector3 spot)
+		{
+			spot = Vector3.zero;
+			CityPlan plan = ((city != null && city.IsCity()) ? CityBuilder.PlanOf(city.Zdo) : null);
+			List<Vector3> portals = ((plan != null) ? PortalSpots(plan) : new List<Vector3>());
+			if (portals.Count == 0)
+			{
+				return(false);
+			}
+			int hub = plan.Buildings.FindIndex((CityPlan.Building building) => CityDesigns.Is(System.IO.Path.GetFileNameWithoutExtension(building.Design.File), HubDesign));
+			Vector2 middle = plan.Buildings[hub].Placed.Center;
+			Vector2 portal = new Vector2(portals[0].x, portals[0].z);
+			Vector2 toward = middle - portal;
+			Vector2 at = portal + ((toward.sqrMagnitude > 0.01f) ? toward.normalized * QuestSpotOut : Vector2.zero);
+			Vector3 anchor = city.Zdo.GetPosition();
+			spot = new Vector3(anchor.x + at.x, city.Zdo.GetFloat(CityAnchor.LevelKey, anchor.y), anchor.z + at.y);
+			return(true);
+		}
+
+		/// <summary>
+		/// Checks whether a quest of a city left through its hub's portal, by the spot it left from
+		/// </summary>
+		/// <param name="city">The city</param>
+		/// <param name="from">Where the quest left from</param>
+		/// <returns>True when it did</returns>
+		public static bool LeftByPortal(Village city, Vector3 from)
+		{
+			return(QuestSpot(city, out Vector3 spot) && Utils.DistanceXZ(spot, from) <= QuestSpotMatch);
+		}
+
+		/// <summary>
 		/// Finds the built portal standing at a spot
 		/// </summary>
 		/// <param name="spot">The spot, its height ignored</param>

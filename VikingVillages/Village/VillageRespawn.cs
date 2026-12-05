@@ -1501,7 +1501,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds where a viking that was on the road comes into a village - a spot out of every player's sight on the side
 		/// it came from, when no enemy is near (see ReadyToArrive), or for one coming home from a quest of a village that
-		/// was trapped when it left, the spot it left from, inside the village
+		/// was trapped when it left, or of a city that left through its portal hub, the spot it left from, inside the
+		/// village
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="snapshot">The viking's values (see VillageDeparted.SnapshotOf)</param>
@@ -1521,6 +1522,12 @@ namespace VikingVillages
 			if (VillageQuests.ComingHome(snapshot, village) && VillageQuests.TrappedSpot(village, out Vector3 inside))
 			{
 				spot = inside;
+				return(village.FindEnemy(EnemyReach) == null);
+			}
+			// A city's quest that left through the portal hub comes home through it
+			if (VillageQuests.ComingHome(snapshot, village) && CityHub.LeftByPortal(village, from))
+			{
+				spot = from;
 				return(village.FindEnemy(EnemyReach) == null);
 			}
 			return(ReadyToArrive(village, from, out spot, out outside, out string _));

@@ -1335,7 +1335,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Sets a quest out - working out the spot its vikings leave from, what each does and when they're due back (see
+		/// Sets a quest out - working out the spot its vikings leave from (a city's portal hub, for a city's quest that
+		/// carries nothing a portal turns away, which takes no cart or boat), what each does and when they're due back (see
 		/// QuestGame.Prepare), and for one whose road takes to the sea by the village, the boats it sails in and
 		/// QuestRules.SailOffSeconds more to set out (see PlanBoats) - noting it, and stopping what its vikings on this
 		/// client are doing, so they get ready to go. A quest one of whose vikings isn't here any more is given up on, for
@@ -1346,6 +1347,13 @@ namespace VikingVillages
 		private static void SetOut(Village village, QuestRecord record)
 		{
 			Exit exit = ExitOf(village);
+			// A city's quest that carries nothing a portal turns away leaves through the portal hub, and comes home there
+			bool byPortal = false;
+			if (TravelPlanner.Teleportable(record.Item) && CityHub.QuestSpot(village, out Vector3 hubSpot))
+			{
+				byPortal = true;
+				exit = new Exit { At = Time.time, Spot = hubSpot, Trapped = false };
+			}
 			record.Exit = exit.Spot;
 			record.Trapped = exit.Trapped;
 			record.Phase = QuestPhase.Leaving;
@@ -1355,7 +1363,7 @@ namespace VikingVillages
 			back = ((back >= 0f) ? back : travel);
 			ResourceSource source = QuestGame.SourceFor(ResourceBookGame.Get(), record.Kind, record.Item);
 			// A quest that sails from the village leaves the cart at home
-			bool cart = (VillageCarts.AtHome(village) && (exit.Trapped || SeaOf(village, record.Kind, record.Item).Count < 2));
+			bool cart = (!byPortal && VillageCarts.AtHome(village) && (exit.Trapped || SeaOf(village, record.Kind, record.Item).Count < 2));
 			if (!QuestGame.Prepare(village, record, source, travel, back, RouteBiome(village, record.Kind, record.Item), cart, out string why))
 			{
 				Plugin.Log.LogInfo("Quest: " + record.Kind + " from the village at " + village.Farm.ToString("F0") + " was given up on, as " + why);
@@ -1369,7 +1377,7 @@ namespace VikingVillages
 				}
 				return;
 			}
-			if (!record.Trapped && PlanBoats(village, record, SeaOf(village, record.Kind, record.Item)))
+			if (!record.Trapped && !byPortal && PlanBoats(village, record, SeaOf(village, record.Kind, record.Item)))
 			{
 				record.Due += NetTime.Ticks(QuestRules.SailOffSeconds);
 			}
