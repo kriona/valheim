@@ -43,20 +43,7 @@ namespace VikingVillages
 				return(null);
 			}
 			List<Container> chests = UsableChests();
-			int[] room = new int[CityBrewing.Meads.Length];
-			int[] fermenting = new int[CityBrewing.Meads.Length];
-			for (int i = 0; i < CityBrewing.Meads.Length; i++)
-			{
-				room[i] = SourceRoom(CityBrewing.Meads[i], chests);
-			}
-			foreach (Fermenter fermenter in fermenters)
-			{
-				int making = CityBrewing.Making(fermenter);
-				if (making >= 0)
-				{
-					fermenting[making] += CityBrewing.Makes(fermenter, CityBrewing.Bases[making]);
-				}
-			}
+			int[] room = MeadRoom(fermenters, chests, out int[] fermenting, out int[] _);
 			int brew = CityBrewing.BrewNext(room, fermenting);
 			if (brew < 0)
 			{
@@ -69,6 +56,92 @@ namespace VikingVillages
 				return(null);
 			}
 			return(new BrewJob(this, empty, store, mead));
+		}
+
+		/// <summary>
+		/// Works out how many more of each mead its chest takes (see CityDeliveries.Sources), how many of each the
+		/// Brewery's fermenters are making, and how many a mead base makes, in the order of CityBrewing.Meads
+		/// </summary>
+		/// <param name="fermenters">The Brewery's fermenters</param>
+		/// <param name="chests">The city's chests the viking may use</param>
+		/// <param name="fermenting">Set to how many of each are fermenting</param>
+		/// <param name="perBase">Set to how many meads each base makes, 0 with no fermenter loaded</param>
+		/// <returns>How many more of each its chest takes</returns>
+		private int[] MeadRoom(List<Fermenter> fermenters, List<Container> chests, out int[] fermenting, out int[] perBase)
+		{
+			int[] room = new int[CityBrewing.Meads.Length];
+			fermenting = new int[CityBrewing.Meads.Length];
+			perBase = new int[CityBrewing.Meads.Length];
+			for (int i = 0; i < CityBrewing.Meads.Length; i++)
+			{
+				room[i] = SourceRoom(CityBrewing.Meads[i], chests);
+				perBase[i] = ((fermenters.Count > 0) ? CityBrewing.Makes(fermenters[0], CityBrewing.Bases[i]) : 0);
+			}
+			foreach (Fermenter fermenter in fermenters)
+			{
+				int making = CityBrewing.Making(fermenter);
+				if (making >= 0)
+				{
+					fermenting[making] += CityBrewing.Makes(fermenter, CityBrewing.Bases[making]);
+				}
+			}
+			return(room);
+		}
+
+		/// <summary>
+		/// How often the Brewer looks for a mead base to make, in seconds, since it plans each recipe from the chests
+		/// </summary>
+		private const float MeadBaseCheckInterval = 15f;
+
+		/// <summary>
+		/// When the viking next looks for a mead base to make, by Time.time
+		/// </summary>
+		private float nextMeadBaseCheck;
+
+		/// <summary>
+		/// Finds a mead base for a city's Brewer to make at its station, the way a meal is made (see MealJob) - one the
+		/// chests hold fewer than CityBrewing.BasesKept of, whose mead has room left for it (see CityBrewing.BaseWanted),
+		/// healing and stamina in turn as each is wanted, from what the city's chests hold
+		/// </summary>
+		/// <returns>The job, or null when no base is wanted, the city is short of what one takes, or its station is in
+		/// use</returns>
+		private Job FindMeadBaseWork()
+		{
+			if (village == null || !village.IsCity() || Time.time < nextMeadBaseCheck || IsNight() || IsDusk())
+			{
+				return(null);
+			}
+			nextMeadBaseCheck = Time.time + MeadBaseCheckInterval;
+			List<Fermenter> fermenters = CityBrewing.Fermenters(village);
+			if (fermenters.Count == 0)
+			{
+				return(null);
+			}
+			List<Container> chests = UsableChests();
+			int[] room = MeadRoom(fermenters, chests, out int[] fermenting, out int[] perBase);
+			for (int i = 0; i < CityBrewing.Bases.Length; i++)
+			{
+				string meadBase = CityBrewing.Bases[i];
+				int roomLeft = ((room[i] == int.MaxValue) ? int.MaxValue : room[i] - fermenting[i]);
+				if (!CityBrewing.BaseWanted(Stored(meadBase, chests), roomLeft, Mathf.Max(1, perBase[i])))
+				{
+					continue;
+				}
+				ArrowPlan plan = PlanCraft(meadBase, out string missing);
+				if (plan == null)
+				{
+					if (missing != null)
+					{
+						TestLog.Count("Mead bases not made, by what they lacked", meadBase + " (no " + missing + ")");
+					}
+					continue;
+				}
+				if (plan.Station != null && plan.Wood <= 0 && ClaimObject(plan.Station.GetComponent<ZNetView>()))
+				{
+					return(new MealJob(this, plan));
+				}
+			}
+			return(null);
 		}
 
 		/// <summary>

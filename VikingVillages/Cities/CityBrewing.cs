@@ -104,6 +104,24 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How many of each mead base the Brewer keeps made ahead, one for each fermenter of the pair set each day
+		/// </summary>
+		internal const int BasesKept = 2;
+
+		/// <summary>
+		/// Checks whether the Brewer makes another of a mead base - while the chests hold fewer than BasesKept of it, and
+		/// its mead has room left for what the bases already made would ferment into
+		/// </summary>
+		/// <param name="held">How many of the base the chests hold</param>
+		/// <param name="roomLeft">How many more of its mead its chest takes, less what's fermenting</param>
+		/// <param name="perBase">How many meads a base ferments into</param>
+		/// <returns>True when it makes one</returns>
+		internal static bool BaseWanted(int held, int roomLeft, int perBase)
+		{
+			return(held < BasesKept && roomLeft > held * perBase);
+		}
+
+		/// <summary>
 		/// Numbers a design's fermenters in the order they stand, the way its chests are (see CityStock.ChestsOf) -
 		/// only for the Brewery, whose fermenters run the rotation
 		/// </summary>

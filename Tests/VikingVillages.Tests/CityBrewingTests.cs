@@ -62,5 +62,19 @@ namespace VikingVillages.Tests
 			Assert.Equal(1, CityBrewing.BrewNext(new[] { 60, 40 }, new[] { 30, 0 }));
 			Assert.Equal(-1, CityBrewing.BrewNext(new[] { 6, 6 }, new[] { 6, 6 }));
 		}
+
+		/// <summary>
+		/// Checks that the Brewer keeps 2 of each mead base made ahead, and stops when the bases already made would fill
+		/// their mead's room
+		/// </summary>
+		[Fact]
+		public void KeepsBasesAhead()
+		{
+			Assert.True(CityBrewing.BaseWanted(0, 60, 6));
+			Assert.True(CityBrewing.BaseWanted(1, 60, 6));
+			Assert.False(CityBrewing.BaseWanted(2, 60, 6));
+			Assert.False(CityBrewing.BaseWanted(1, 6, 6));
+			Assert.False(CityBrewing.BaseWanted(0, 0, 6));
+		}
 	}
 }
