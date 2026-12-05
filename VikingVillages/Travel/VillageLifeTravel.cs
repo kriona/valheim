@@ -1451,8 +1451,9 @@ namespace VikingVillages
 		/// the one that heals it fastest, and otherwise keeping its foods up on the weakest that does it good
 		/// </summary>
 		/// <param name="counted">What it's counted as in the test log's totals</param>
+		/// <param name="ownOnly">True to eat only food of its own, leaving what it carries for the village</param>
 		/// <returns>True when it ate</returns>
-		private bool EatCarried(string counted = "Eaten on the road")
+		private bool EatCarried(string counted = "Eaten on the road", bool ownOnly = false)
 		{
 			if (body == null)
 			{
@@ -1462,7 +1463,7 @@ namespace VikingVillages
 			ItemDrop.ItemData best = null;
 			foreach (ItemDrop.ItemData item in humanoid.GetInventory().GetAllItems())
 			{
-				if (!(topUp ? body.Food.CanTopUp(item) : body.Food.CanEat(item)))
+				if ((ownOnly && VikingItems.IsCarried(item)) || !(topUp ? body.Food.CanTopUp(item) : body.Food.CanEat(item)))
 				{
 					continue;
 				}

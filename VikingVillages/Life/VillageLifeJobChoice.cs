@@ -256,12 +256,16 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Picks a city viking's wake-up job (see CITIES.md's Jobs) - eating its first meal while there's food enough to
-		/// go around (see FoodToSpare), and a PC viking filling its quiver - or else standing about at home until its
-		/// work starts
+		/// go around (see FoodToSpare), a PC viking filling its quiver, and one living in the barracks restocking its own
+		/// food and healing meads from its chest (see CityRestock) - or else standing about at home until its work starts
 		/// </summary>
 		/// <returns>The job</returns>
 		private Job FindWakeUpWork()
 		{
+			if (EatOwnInCity())
+			{
+				return(new IdleJob(this, Random.Range(IdleTimeMin, IdleTimeMax), true));
+			}
 			if (Time.time >= eatAgainAt && (Wounded() || FoodToSpare()))
 			{
 				Container pantry = FindFoodChest(!Wounded());
@@ -274,6 +278,11 @@ namespace VikingVillages
 			if (quiver != null)
 			{
 				return(new AmmoJob(this, quiver));
+			}
+			Container restock = FindRestockChest();
+			if (restock != null)
+			{
+				return(new RestockJob(this, restock));
 			}
 			return(new IdleJob(this, Random.Range(IdleTimeMin, IdleTimeMax), true));
 		}
@@ -346,12 +355,13 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds a chest for the viking to eat from at dusk or at night while it's up - wounded, as by day (see FindWork),
 		/// or with food enough in the chests to go around, keeping its foods up so they last until dawn (see TopUpFor).
-		/// It's only asked while the viking picks a job, never while it's in bed
+		/// A city viking eats the food it has of its own first (see EatOwnInCity). It's only asked while the viking picks
+		/// a job, never while it's in bed
 		/// </summary>
 		/// <returns>The job, or null when it doesn't eat now</returns>
 		private Job FindNightEatWork()
 		{
-			if (Time.time < eatAgainAt)
+			if (Time.time < eatAgainAt || EatOwnInCity())
 			{
 				return(null);
 			}
@@ -419,6 +429,8 @@ namespace VikingVillages
 			{
 				return(quest);
 			}
+			// A city viking eats the food it restocked from the barracks before going to a chest for more
+			EatOwnInCity();
 			if (Wounded())
 			{
 				Container pantry = ((Time.time >= eatAgainAt) ? FindFoodChest(false) : null);

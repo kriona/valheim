@@ -49,6 +49,7 @@ namespace VikingVillages
 			{ "MerchantTradeJob", "trade with merchant" },
 			{ "MindShopJob", "mind shop" },
 			{ "SortChestsJob", "sort chests" },
+			{ "RestockJob", "restock" },
 			{ "MournJob", "mourn" },
 			{ "PartnerMournJob", "mourn" },
 			{ "PartyArriveJob", "arrive" },
