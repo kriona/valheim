@@ -58,7 +58,7 @@ namespace VikingVillages
 			{ Chore.Fetch, new[] { CityProfessions.Profession.Chef } },
 			{ Chore.Cook, new[] { CityProfessions.Profession.Chef, CityProfessions.Profession.Baker } },
 			{ Chore.Meal, new[] { CityProfessions.Profession.Chef, CityProfessions.Profession.Baker } },
-			{ Chore.Food, new[] { CityProfessions.Profession.Hunter, CityProfessions.Profession.FarmGuard } },
+			{ Chore.Food, new[] { CityProfessions.Profession.Hunter } },
 			{ Chore.Repair, new[] { CityProfessions.Profession.MaintenanceWorker } },
 			{ Chore.Snow, new[] { CityProfessions.Profession.MaintenanceWorker } },
 			{ Chore.Fire, new[] { CityProfessions.Profession.MaintenanceWorker } },

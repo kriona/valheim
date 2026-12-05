@@ -53,5 +53,19 @@ namespace VikingVillages.Tests
 			Assert.False(CityFood.LeftForPC("Bread", CityFood.Level.Low, true));
 			Assert.True(CityFood.LeftForPC("Bread", CityFood.Level.VeryLow, false));
 		}
+
+		/// <summary>
+		/// Checks that a city wants as much lox meat as fills the Cookhouse's chest of it, and that only the Hunters hunt
+		/// for food while the Farmers and Farm Guards slaughter
+		/// </summary>
+		[Fact]
+		public void WantsChestOfLoxMeat()
+		{
+			Assert.Equal(24 * 20, CityFood.LoxMeatWanted(24, 20));
+			Assert.True(CityChores.Takes(CityProfessions.Profession.Hunter, CityChores.Chore.Food));
+			Assert.False(CityChores.Takes(CityProfessions.Profession.FarmGuard, CityChores.Chore.Food));
+			Assert.True(CityChores.Takes(CityProfessions.Profession.FarmGuard, CityChores.Chore.Butcher));
+			Assert.True(CityChores.Takes(CityProfessions.Profession.Farmer, CityChores.Chore.Butcher));
+		}
 	}
 }

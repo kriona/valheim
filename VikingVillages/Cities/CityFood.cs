@@ -233,6 +233,58 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// The meat a city's Farmers and Farm Guards slaughter its lox for, and the chest it's kept in (see CityChests)
+		/// </summary>
+		internal const string LoxMeat = "LoxMeat";
+		internal const string LoxMeatChest = "Cookhouse:2";
+
+		/// <summary>
+		/// Works out how much lox meat a city wants - as much as the Cookhouse's chest of it keeps
+		/// </summary>
+		/// <param name="slots">How many slots the chest has</param>
+		/// <param name="maxStack">How many lox meat make a stack</param>
+		/// <returns>How much</returns>
+		internal static int LoxMeatWanted(int slots, int maxStack)
+		{
+			CityChests.Kept[] keeps = CityChests.RoleFrom(LoxMeatChest);
+			CityChests.Kept kept = CityChests.KeptBy(keeps, new CityChests.Facts { Prefab = LoxMeat, MaxStack = maxStack });
+			return((kept != null) ? CityChests.Limit(keeps, kept, slots, maxStack) : 0);
+		}
+
+		/// <summary>
+		/// Checks whether a city still needs lox meat - holding less in all its chests, the Farmhouse's among them, than
+		/// the Cookhouse's chest of it keeps (see LoxMeatWanted)
+		/// </summary>
+		/// <param name="chests">The city's chests</param>
+		/// <returns>True when it needs more, and false when it has no chest of lox meat</returns>
+		internal static bool LoxMeatNeeded(List<Container> chests)
+		{
+			Container store = chests.Find((Container chest) => CityChests.RoleNameOf(chest) == LoxMeatChest);
+			if (store == null)
+			{
+				return(false);
+			}
+			GameObject prefab = ((ObjectDB.instance != null) ? ObjectDB.instance.GetItemPrefab(LoxMeat) : null);
+			ItemDrop drop = ((prefab != null) ? prefab.GetComponent<ItemDrop>() : null);
+			if (drop == null)
+			{
+				return(false);
+			}
+			Inventory inventory = store.GetInventory();
+			int wanted = LoxMeatWanted(inventory.m_width * inventory.m_height, Mathf.Max(1, drop.m_itemData.m_shared.m_maxStackSize));
+			int held = 0;
+			foreach (Container chest in chests)
+			{
+				held += CityChests.Held(chest, LoxMeat);
+				if (held >= wanted)
+				{
+					return(false);
+				}
+			}
+			return(true);
+		}
+
+		/// <summary>
 		/// Forgets every city's food level as the world is left
 		/// </summary>
 		internal static void Forget()

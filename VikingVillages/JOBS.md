@@ -811,6 +811,8 @@ The party breaks up below 3 before the fight, or when the prey gets away, and wi
 
 Short of food, with no wild prey about that drops any - counting the prey only archers hunt when the village has an archer - they slaughter one of the village's livestock, the nearest, the way they hunt it, and cook its meat. It's part of [getting food](#get-food), ahead of the village's upkeep, and among the rolled jobs for a Viking with no work. Its pen brings another back once its spawner's wait is up (see [LOGIC.md](LOGIC.md#livestock)), so a farm with pens always has some meat.
 
+In a [city](CITIES.md#farmer), only the Farmers and Farm Guards slaughter, and by its need for lox meat rather than how much food it has: while all its chests together hold less lox meat than fills the Cookhouse's chest of it, they slaughter its lox in their work time, ahead of the rest of their chores. The Hunters hunt for food while it's low, but never slaughter.
+
 A Viking's every blow on their own village's livestock is a critical hit, doing double damage, whatever they strike it with.
 
 A village from the Mountains on keeps a butcher knife in its chests, which only hurts tame animals. A PC or NPC Viking about to slaughter takes it out of the nearest chest holding it, or picks it back up when they're already carrying it to a chest, and strikes the animal with it, then puts it back in a chest. With the knife below three quarters of its durability and a forge that can repair it, they keep it until they've [repaired it](#repair-their-gear) instead. With no chest holding the knife - another Viking has it, or it's lost - they slaughter with their own weapon, an NPC Viking's being their knife. A village that loses its butcher knife makes a new one as its [goal](#work-toward-the-goal).

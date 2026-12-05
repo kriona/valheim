@@ -178,8 +178,9 @@ namespace VikingVillages
 			float rest = (refresh ? RefreshWeight : 0f);
 			float hunting = (hunt ? HuntWeight * need * strong : 0f);
 			// Short of food with no wild prey about that drops any for the village's hunters, it slaughters one of the
-			// village's livestock, which its pen brings back
-			bool slaughter = (foodLow && mayHunt && CityLets(CityChores.Chore.Butcher) && !WildFoodNear() && FindPrey(HasBow(humanoid), null, true, false, true) != null && !LeavesToNPC("Slaughter"));
+			// village's livestock, which its pen brings back - a city's Farmers and Farm Guards slaughter by its need for
+			// lox meat instead (see FindCitySlaughterWork)
+			bool slaughter = (foodLow && mayHunt && !village.IsCity() &&!WildFoodNear() && FindPrey(HasBow(humanoid), null, true, false, true) != null && !LeavesToNPC("Slaughter"));
 			float butcher = (slaughter ? HuntWeight * need : 0f);
 			// A PC viking trains on the village's dummy now and then, while it has one standing
 			Character dummy = (raining ? null : FindTrainingDummy());
@@ -353,6 +354,21 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds work slaughtering one of a city's lox for a Farmer or Farm Guard - only while the city still needs lox
+		/// meat (see CityFood.LoxMeatNeeded), however much other food it has
+		/// </summary>
+		/// <returns>The job, or null outside a city, when it has lox meat enough, or with no lox to slaughter</returns>
+		private Job FindCitySlaughterWork()
+		{
+			if (village == null || !village.IsCity() || Wounded() || OtherDoing(HuntingKey) || LeavesToNPC("Slaughter") || !CityFood.LoxMeatNeeded(VillageChests(village)))
+			{
+				return(null);
+			}
+			bool archer = HasBow(humanoid);
+			return((FindPrey(archer, null, true, false, true) != null) ? new HuntJob(this, archer, null, true) : null);
+		}
+
+		/// <summary>
 		/// Finds a chest for the viking to eat from at dusk or at night while it's up - wounded, as by day (see FindWork),
 		/// or with food enough in the chests to go around, keeping its foods up so they last until dawn (see TopUpFor).
 		/// A city viking eats the food it has of its own first (see EatOwnInCity). It's only asked while the viking picks
@@ -520,8 +536,8 @@ namespace VikingVillages
 				return(new AmmoJob(this, quiver));
 			}
 			// Short of food, getting more comes ahead of the village's upkeep, so a village always being attacked and
-			// repaired still gets meat
-			Job food = (CityLets(CityChores.Chore.Food) ? FindFoodWork() : null);
+			// repaired still gets meat. A city's Farmers and Farm Guards slaughter its lox while it needs lox meat
+			Job food =(CityLets(CityChores.Chore.Food) ? FindFoodWork() : null) ?? (CityLets(CityChores.Chore.Butcher) ? FindCitySlaughterWork() : null);
 			if (food != null)
 			{
 				return(food);
