@@ -38,6 +38,7 @@ namespace VikingVillages
 				case QuestKind.BuyBarrelHoops:
 				case QuestKind.BuyYmirFlesh:
 				case QuestKind.TradeFood:
+				case QuestKind.SellExcess:
 					return(Traders);
 				case QuestKind.BuyWiderPockets:
 					return(WiderPockets);

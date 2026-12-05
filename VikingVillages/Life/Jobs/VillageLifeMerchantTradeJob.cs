@@ -182,7 +182,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lists what the chests hold past what the village keeps of it, in whole sets, for the viking to fetch and sell -
-		/// as much as it can carry
+		/// as much as it can carry - or for a city, only its excess (see CityExcess)
 		/// </summary>
 		/// <param name="chests">The village's chests the viking may use</param>
 		/// <param name="wares">What the merchant trades, by prefab</param>
@@ -198,8 +198,10 @@ namespace VikingVillages
 				{
 					continue;
 				}
+				// A city sells only its excess (see CityExcess)
 				bool trophy = (ware.Item.m_shared.m_itemType == ItemDrop.ItemData.ItemType.Trophy);
-				int sets = TraderVillage.SurplusSets(pair.Value, TraderVillage.Kept(pair.Key, trophy, ware.Item.m_shared.m_maxStackSize), ware.Set);
+				int kept = (village.IsCity() ? CityExcess.Kept(pair.Key, ware.Item.m_shared.m_maxStackSize) : TraderVillage.Kept(pair.Key, trophy, ware.Item.m_shared.m_maxStackSize));
+				int sets = TraderVillage.SurplusSets(pair.Value, kept, ware.Set);
 				float setWeight = ware.Set * ware.Item.m_shared.m_weight;
 				if (setWeight > 0f)
 				{

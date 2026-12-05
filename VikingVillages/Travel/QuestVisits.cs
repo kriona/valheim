@@ -260,14 +260,14 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds what a quest's vikings face where they trade - the trader nearest where they stay, for selling or buying,
-		/// or the fire of the village they trade for food with - or where they stay, with neither found
+		/// or the fire of the village they trade food or a city's excess with - or where they stay, with neither found
 		/// </summary>
 		/// <param name="kind">The quest</param>
 		/// <param name="stay">Where they stay</param>
 		/// <returns>The spot they face</returns>
 		private static Vector3 FaceFor(QuestKind kind, Vector3 stay)
 		{
-			if (kind == QuestKind.TradeFood)
+			if (ResourceBook.TradesAtVillage(kind))
 			{
 				Village village = Village.Find(stay);
 				Fireplace fire = ((village != null) ? village.Fire() : null);

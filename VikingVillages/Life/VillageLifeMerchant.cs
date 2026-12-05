@@ -99,6 +99,25 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a wandering merchant is in a village - come for the day, its time to leave not yet come - which
+		/// a city's Merchant sells its excess to rather than sending a quest (see CityExcess)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>True when one is</returns>
+		internal static bool MerchantIn(Village village)
+		{
+			long now = NetTime.Now();
+			foreach (VillageLife life in All)
+			{
+				if (life.village == village && life.IsMerchant() && now < life.nview.GetZDO().GetLong(Traveler.LeaveAtKey, 0L))
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
 		/// Checks whether the merchant trades now - it has come to the village's middle, its time to leave hasn't come,
 		/// the other of its party lives and it isn't in danger (see InDanger)
 		/// </summary>

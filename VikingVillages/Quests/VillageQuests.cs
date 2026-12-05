@@ -185,6 +185,22 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a city's quest has rested long enough since the last of it came back (see QuestRules.Rested)
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="kind">The quest</param>
+		/// <param name="item">What it's for, or "" or null</param>
+		/// <returns>True when it has, or the time of day isn't known</returns>
+		private static bool Rested(Village village, QuestKind kind, string item = "")
+		{
+			if (EnvMan.instance == null)
+			{
+				return(true);
+			}
+			return(QuestRules.Rested(village.Zdo.GetLong(LastOfKey(kind, (item ?? "")), 0L), NetTime.Now(), NetTime.Ticks(EnvMan.instance.m_dayLengthSec), QuestRules.RestOf(kind)));
+		}
+
+		/// <summary>
 		/// Notes that one of a village's quests came back, or was given up on, so the village rests before it goes again
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
@@ -982,6 +998,18 @@ namespace VikingVillages
 					return(sell);
 				}
 			}
+			// A city sells its wood, stone, feathers and resin past half their chest, to a wandering merchant when one is
+			// in town and on a quest through the hub otherwise, one at a time and a day apart at most (see
+			// QuestRules.ExcessRest)
+			bool excessOut = ReadAll(village).Exists((QuestRecord record) => record.Kind == QuestKind.SellExcess);
+			if (village.IsCity() && !excessOut && !VillageLife.MerchantIn(village) && Rested(village, QuestKind.SellExcess) && CityExcess.Of(village).Count > 0)
+			{
+				Choice excess = Spared(village, Possible(book, holdings, QuestKind.SellExcess, "", 0));
+				if (excess != null)
+				{
+					return(excess);
+				}
+			}
 			Choice gear = Spared(village, GearChoice(village, book, holdings));
 			if (gear != null)
 			{
@@ -1318,7 +1346,7 @@ namespace VikingVillages
 				why = "it's already out on that quest";
 				return(null);
 			}
-			if (village.IsCity() && EnvMan.instance != null && !QuestRules.Rested(village.Zdo.GetLong(LastOfKey(kind, (item ?? "")), 0L), NetTime.Now(), NetTime.Ticks(EnvMan.instance.m_dayLengthSec)))
+			if (village.IsCity() && !Rested(village, kind, item))
 			{
 				why = "the last of that quest came back too lately";
 				return(null);

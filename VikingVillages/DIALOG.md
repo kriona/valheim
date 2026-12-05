@@ -998,6 +998,7 @@ What the Vikings of a trading trip say where they trade while you're there (see 
 | Getting there to buy barrel hoops | "We've come for barrel hoops, Haldor."<br>"Haldor! Our barrels need hoops." | PC, NPC |
 | Getting there to buy Ymir flesh | "We've come for Ymir flesh, Haldor."<br>"Haldor! We have coins for Ymir flesh." | PC, NPC |
 | Getting there to trade for food | "Hail, {trader}! We've come to trade for food."<br>"We've goods to trade for food, {trader}, if you have any to spare." | PC, NPC |
+| Getting there to sell a [city](CITIES.md#merchant)'s excess - {trader} being the village through the hub's portal | "Hail, {trader}! We've wood and stone to sell."<br>"We've brought what the city can spare, {trader}, if you have the coins for it." | PC, NPC |
 | Staying to sell treasure | "That's a fair price. Don't let them talk you down."<br>"Count the coins twice."<br>"This amber came a long way." | PC, NPC |
 | Staying to buy a circlet | "Will it keep the dark off, do you think?"<br>"That's a lot of coins for a ring of metal." | PC, NPC |
 | Staying to buy a strength belt | "Try it on before we pay."<br>"With that, I could carry a troll." | PC, NPC |
@@ -1006,6 +1007,7 @@ What the Vikings of a trading trip say where they trade while you're there (see 
 | Staying to buy barrel hoops | "Three hoops for a barrel. That's how it goes."<br>"Mind they're not bent." | PC, NPC |
 | Staying to buy Ymir flesh | "Is it really from the first giant?"<br>"Wrap it well. It's a long way home." | PC, NPC |
 | Staying to trade for food | "Their fields are bigger than ours."<br>"That's good bread. Let's take some."<br>"Don't give away all the iron." | PC, NPC |
+| Staying to sell a [city](CITIES.md#merchant)'s excess | "Coins weigh less than stone."<br>"They'll have a wall built by winter with all this."<br>"Mind the resin. It sticks to everything." | PC, NPC |
 | Staying to trade for food, half the time | "I'll carry the food home."<br>"Look at all they have."<br>"We'll eat well tonight." | NPC |
 
 ## Travelers

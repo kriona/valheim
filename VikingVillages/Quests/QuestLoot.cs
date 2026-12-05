@@ -1048,7 +1048,8 @@ namespace VikingVillages
 		/// Has a quest trading with Haldor take along what it spends - the first of them every piece of treasure in the
 		/// village's chests to sell, and to buy circlets and belts, the coins too, or on a trip for pockets, each of them
 		/// who lacks them a share of the coins and treasure that pays for theirs (see HaldorTrade.SplitPurse) - or trading
-		/// for food, the coins and treasure, and the goods to spare that make up what they don't pay for
+		/// for food, the coins and treasure, and the goods to spare that make up what they don't pay for, or selling a
+		/// city's excess, as much of it as each can carry (see CityExcess.Share)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="record">The quest, its plans made</param>
@@ -1057,6 +1058,28 @@ namespace VikingVillages
 		{
 			if (record.Plans.Count == 0)
 			{
+				return;
+			}
+			if (record.Kind == QuestKind.SellExcess)
+			{
+				List<KeyValuePair<string, int>> goods = CityExcess.Of(village);
+				Dictionary<string, float> weights = new Dictionary<string, float>();
+				foreach (KeyValuePair<string, int> good in goods)
+				{
+					ItemDrop.ItemData data = QuestGame.ItemData(good.Key);
+					weights[good.Key] = ((data != null) ? data.m_shared.m_weight : 1f);
+				}
+				List<float> rooms = new List<float>();
+				for (int i = 0; i < members.Count && i < record.Plans.Count; i++)
+				{
+					PlayerLikeVikingBody body = members[i] as PlayerLikeVikingBody;
+					rooms.Add((body != null) ? body.GetMaxCarryWeight() - members[i].GetInventory().GetTotalWeight() - CityExcess.PackRoom : 0f);
+				}
+				List<List<KeyValuePair<string, int>>> loads = CityExcess.Share(goods, weights, rooms);
+				for (int i = 0; i < loads.Count; i++)
+				{
+					record.Plans[i].Spend = loads[i];
+				}
 				return;
 			}
 			Dictionary<string, int> spend = new Dictionary<string, int>();
@@ -1125,13 +1148,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out what a viking trading with Haldor brings home for what it took along - coins for the treasure sold,
-		/// and buying something, what it bought (see ResourceBook.Bought) and the coins left over once it's paid for, or
-		/// nothing at all when what it took won't pay for it
+		/// Works out what a viking trading with Haldor brings home for what it took along - coins for the treasure or a
+		/// city's excess sold, and buying something, what it bought (see ResourceBook.Bought) and the coins left over once
+		/// it's paid for, or nothing at all when what it took won't pay for it
 		/// </summary>
 		/// <param name="kind">The quest</param>
 		/// <param name="coins">The coins it took along</param>
-		/// <param name="treasureValue">What the treasure it took along sells for</param>
+		/// <param name="treasureValue">What the treasure or goods it took along sell for</param>
 		/// <param name="price">What the quest buys costs</param>
 		/// <param name="spends">Set to whether it spends what it took along</param>
 		/// <returns>What it brings home, each item and how many</returns>
@@ -1140,7 +1163,7 @@ namespace VikingVillages
 			List<KeyValuePair<string, int>> loot = new List<KeyValuePair<string, int>>();
 			int purse = coins + treasureValue;
 			spends = false;
-			if (kind == QuestKind.SellTreasure)
+			if (kind == QuestKind.SellTreasure || kind == QuestKind.SellExcess)
 			{
 				spends = (treasureValue > 0);
 				if (spends)

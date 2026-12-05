@@ -55,16 +55,33 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How long after a city's last Sell excess quest came back it looks for excess again, as a share of a day
+		/// </summary>
+		public const float ExcessRest = 1f;
+
+		/// <summary>
+		/// Gets how long a quest rests after the last of it came back, as a share of a day - a day for selling a city's
+		/// excess, which goes once a day at most, and RestBetween for any other
+		/// </summary>
+		/// <param name="kind">The quest</param>
+		/// <returns>The share of a day</returns>
+		public static float RestOf(QuestKind kind)
+		{
+			return((kind == QuestKind.SellExcess) ? ExcessRest : RestBetween);
+		}
+
+		/// <summary>
 		/// Checks whether a quest has rested long enough since the last came back to go again - for a village, its last
 		/// quest of any kind, and for a city, its last of the same quest for the same thing
 		/// </summary>
 		/// <param name="last">When that last came back, in ZNet time ticks, or 0 when none has</param>
 		/// <param name="now">The time now, in ZNet time ticks</param>
 		/// <param name="dayTicks">A game day, in ZNet time ticks</param>
+		/// <param name="rest">How long it rests, as a share of a day</param>
 		/// <returns>True when it has</returns>
-		public static bool Rested(long last, long now, long dayTicks)
+		public static bool Rested(long last, long now, long dayTicks, float rest = RestBetween)
 		{
-			return(last <= 0L || now >= last + (long)(dayTicks * (double)RestBetween));
+			return(last <= 0L || now >= last + (long)(dayTicks * (double)rest));
 		}
 
 		/// <summary>
@@ -276,6 +293,7 @@ namespace VikingVillages
 			{ QuestKind.HuntGoblins, 1200f },
 			{ QuestKind.SellTreasure, 120f },
 			{ QuestKind.TradeFood, 120f },
+			{ QuestKind.SellExcess, 60f },
 			{ QuestKind.BuyCirclet, 120f },
 			{ QuestKind.BuyBelt, 120f },
 			{ QuestKind.BuyWiderPockets, 120f },
@@ -330,14 +348,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a quest is worth the village talking about - any but hunting, foraging, chopping trees or mining
-		/// stone, which are too ordinary
+		/// Checks whether a quest is worth the village talking about - any but hunting, foraging, chopping trees, mining
+		/// stone or selling a city's excess, which are too ordinary
 		/// </summary>
 		/// <param name="kind">The quest</param>
 		/// <returns>True when it's worth talking about</returns>
 		public static bool WorthTalkingAbout(QuestKind kind)
 		{
-			return(kind != QuestKind.None && kind != QuestKind.Hunt && kind != QuestKind.Forage && kind != QuestKind.ChopTrees && kind != QuestKind.MineStone);
+			return(kind != QuestKind.None && kind != QuestKind.Hunt && kind != QuestKind.Forage && kind != QuestKind.ChopTrees && kind != QuestKind.MineStone && kind != QuestKind.SellExcess);
 		}
 
 		/// <summary>

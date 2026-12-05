@@ -94,6 +94,7 @@ namespace VikingVillages
 				case QuestKind.TradeFood:
 					return(villageBiome);
 				case QuestKind.SellTreasure:
+				case QuestKind.SellExcess:
 				case QuestKind.BuyCirclet:
 				case QuestKind.BuyBelt:
 				case QuestKind.BuyWiderPockets:
@@ -1146,9 +1147,10 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out what a viking trading with Haldor brings home for what it took along - coins for the treasure sold
 		/// (see QuestLoot.Trade), or as much of what the trip buys as that pays for (see TradeFor) - or trading for food,
-		/// as much of the food it went for as its purse pays for (see FoodTrade.Buy)
+		/// as much of the food it went for as its purse pays for (see FoodTrade.Buy), or selling a city's excess, coins
+		/// for the goods
 		/// </summary>
-		/// <param name="record">The quest - selling treasure or buying something</param>
+		/// <param name="record">The quest - selling treasure or excess, or buying something</param>
 		/// <param name="coins">The coins it took along</param>
 		/// <param name="value">What the treasure it took along sells for</param>
 		/// <param name="spends">Set to whether it spends what it took along</param>
@@ -1220,7 +1222,7 @@ namespace VikingVillages
 					value += item.m_stack * item.m_shared.m_value;
 					purse.Add(item);
 				}
-				else if (record.Kind == QuestKind.TradeFood && FoodTrade.GoodsPrice(name) > 0 && record.Plans.Exists((MemberPlan plan) => plan.Spend.Exists((KeyValuePair<string, int> spend) => spend.Key == name)))
+				else if (ResourceBook.TradesAtVillage(record.Kind) && FoodTrade.GoodsPrice(name) > 0 && record.Plans.Exists((MemberPlan plan) => plan.Spend.Exists((KeyValuePair<string, int> spend) => spend.Key == name)))
 				{
 					// Goods it took along to trade, rather than its food and tools
 					value += item.m_stack * FoodTrade.GoodsPrice(name);
@@ -1260,7 +1262,7 @@ namespace VikingVillages
 					ItemDrop.ItemData data = ItemData(entry.Key);
 					value += ((data != null) ? entry.Value * data.m_shared.m_value : 0);
 				}
-				else if (record.Kind == QuestKind.TradeFood)
+				else if (ResourceBook.TradesAtVillage(record.Kind))
 				{
 					value += entry.Value * FoodTrade.GoodsPrice(entry.Key);
 				}

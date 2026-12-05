@@ -112,7 +112,7 @@ namespace VikingVillages
 			QuestKind kind = (QuestKind)zdo.GetInt(QuestVisits.KindKey);
 			VikingSpeech.Say(humanoid, VisitSpeech.Arrival(kind, VisitPlaceName(face)), VikingSpeech.TalkTime, VikingSpeech.TalkCull);
 			string quest = zdo.GetString(QuestVisits.VisitKey);
-			Trader trader = ((kind != QuestKind.TradeFood) ? QuestVisits.NearestTrader(face) : null);
+			Trader trader = (!ResourceBook.TradesAtVillage(kind) ? QuestVisits.NearestTrader(face) : null);
 			if (trader != null && trader.m_randomGreets != null && trader.m_randomGreets.Count > 0 && visitGreeted.Add(quest))
 			{
 				trader.Say(trader.m_randomGreets, "Greet");

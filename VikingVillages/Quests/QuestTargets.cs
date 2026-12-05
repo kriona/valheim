@@ -101,6 +101,12 @@ namespace VikingVillages
 			{
 				return(FoodTrade.Villages(from, villageBiome));
 			}
+			// Selling a city's excess goes to the village through one of its hub's portals, picked at random
+			if (kind == QuestKind.SellExcess)
+			{
+				List<Vector3> through = CityHub.VillagesThrough(from);
+				return((through.Count > 0) ? new List<Vector3> { through[Random.Range(0, through.Count)] } : through);
+			}
 			if (kind == QuestKind.SellTreasure)
 			{
 				// The camps of every trader the village can sell to, for the road search to pick the one it gets to soonest

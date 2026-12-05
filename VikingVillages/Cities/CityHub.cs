@@ -215,6 +215,77 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How far from where a village's quest is planned from the city's anchor can stand, and how far from the far end
+		/// of a hub portal the village it leads to can stand, in meters
+		/// </summary>
+		private const float CityReach = 150f;
+		private const float VillageReach = 100f;
+
+		/// <summary>
+		/// Lists the villages a city's hub portals lead to, from the server's ZDOs, so only on the server - each the farm
+		/// of the village nearest the portal's far end, or the far end itself with no village found by it
+		/// </summary>
+		/// <param name="from">Where the city stands</param>
+		/// <returns>Where they stand, none when no city stands there or none of its portals is joined</returns>
+		internal static List<Vector3> VillagesThrough(Vector3 from)
+		{
+			List<Vector3> villages = new List<Vector3>();
+			if (ZDOMan.instance == null)
+			{
+				return(villages);
+			}
+			ZDO anchor = NearestZdo(CityAnchor.PrefabName, from, CityReach);
+			CityPlan plan = ((anchor != null) ? CityBuilder.PlanOf(anchor) : null);
+			if (plan == null)
+			{
+				return(villages);
+			}
+			List<ZDO> portals = ZDOMan.instance.GetPortalList();
+			foreach (Vector3 spot in PortalSpots(plan))
+			{
+				Vector3 at = anchor.GetPosition() + spot;
+				ZDO portal = portals.Find((ZDO candidate) => Utils.DistanceXZ(candidate.GetPosition(), at) <= PortalMatch);
+				ZDOID joined = ((portal != null) ? portal.GetConnectionZDOID(ZDOExtraData.ConnectionType.Portal) : ZDOID.None);
+				ZDO other = (joined.IsNone() ? null : ZDOMan.instance.GetZDO(joined));
+				if (other == null)
+				{
+					continue;
+				}
+				ZDO village = NearestZdo(VillagePaths.GeneratorPrefab, other.GetPosition(), VillageReach);
+				villages.Add((village != null) ? village.GetPosition() : other.GetPosition());
+			}
+			return(villages);
+		}
+
+		/// <summary>
+		/// Finds the ZDO of a prefab nearest a spot, from the server's ZDOs
+		/// </summary>
+		/// <param name="prefab">The prefab's name</param>
+		/// <param name="spot">The spot</param>
+		/// <param name="reach">How far from the spot it can stand, in meters</param>
+		/// <returns>The ZDO, or null when none stands that near</returns>
+		private static ZDO NearestZdo(string prefab, Vector3 spot, float reach)
+		{
+			List<ZDO> found = new List<ZDO>();
+			int index = 0;
+			while (!ZDOMan.instance.GetAllZDOsWithPrefabIterative(prefab, found, ref index))
+			{
+			}
+			ZDO nearest = null;
+			float nearestDistance = reach;
+			foreach (ZDO zdo in found)
+			{
+				float distance = Utils.DistanceXZ(zdo.GetPosition(), spot);
+				if (distance <= nearestDistance)
+				{
+					nearest = zdo;
+					nearestDistance = distance;
+				}
+			}
+			return(nearest);
+		}
+
+		/// <summary>
 		/// Finds the built portal standing at a spot
 		/// </summary>
 		/// <param name="spot">The spot, its height ignored</param>

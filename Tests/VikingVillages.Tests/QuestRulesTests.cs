@@ -339,6 +339,25 @@ namespace VikingVillages.Tests
 			Assert.True(QuestRules.Rested(1000L, 1000L + day / 4, day));
 		}
 
+		/// <summary>
+		/// Checks that selling a city's excess rests a whole day, and pays a coin for each good
+		/// </summary>
+		[Fact]
+		public void SellingExcessRestsADayAndPaysCoins()
+		{
+			const long day = 1800L;
+			Assert.Equal(1f, QuestRules.RestOf(QuestKind.SellExcess));
+			Assert.Equal(QuestRules.RestBetween, QuestRules.RestOf(QuestKind.Hunt));
+			Assert.False(QuestRules.Rested(1000L, 1000L + day - 1, day, QuestRules.RestOf(QuestKind.SellExcess)));
+			Assert.True(QuestRules.Rested(1000L, 1000L + day, day, QuestRules.RestOf(QuestKind.SellExcess)));
+			Assert.True(ResourceBook.IsTrade(QuestKind.SellExcess));
+			Assert.True(ResourceBook.TradesAtVillage(QuestKind.SellExcess));
+			Assert.False(QuestRules.WorthTalkingAbout(QuestKind.SellExcess));
+			List<KeyValuePair<string, int>> loot = QuestLoot.Trade(QuestKind.SellExcess, 0, 150 * FoodTrade.GoodsPrice("Wood"), 0, out bool spends);
+			Assert.True(spends);
+			Assert.Equal(new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>(ResourceBook.Coins, 150) }, loot);
+		}
+
 		[Fact]
 		public void AQuestsSeaAndBoatsSurviveBeingWrittenAndRead()
 		{
