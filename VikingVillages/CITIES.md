@@ -152,7 +152,7 @@ What the design takes for granted unless you say otherwise:
 - A city named Arendelle has Elsa as its NPC Jarl, married to Honeymaren, and Anna and Kristoff married to each other. Anna and Kristoff can have any professions, as long as one of them has a profession with a house of its own, which they share
 - Each city gets a color scheme no other city in the world has, at random, until all 6 are taken: red, blue, green, yellow, orange (yellow capes) or purple (half red and half blue capes)
 - Its banners are that color, and every Viking wears a linen cape in it
-- NPC Vikings show "(Townsfolk)" after their name in place of "(Villager)"
+- NPC Vikings show "(Townsfolk)" after their name in place of "(Villager)", but the Jarl, PC or NPC, shows "(Jarl)" after theirs, and never "(Townsfolk)" - in the same light blue, over their health bar, when you look at them and on markers from mods that show their name
 - With Light Color installed, its wards and portals glow in it. Light Color is bundled with Viking Villages through `bundled-mods.txt`, as Flight of the Valkyrie is
 
 | Color | Portal | Ward |
@@ -272,6 +272,7 @@ In debug mode, pointing at one of the city's chests shows what it's for - the it
 
 PC or NPC, 50% each. Stays in the city and farm, is married, sleeps in the Jarl's house.
 
+- Shows "(Jarl)" after their name, whether PC or NPC, and never "(Townsfolk)" (see [Name and Colors](#name-and-colors))
 - Talks to the other Vikings more often
 - Only leaves on a quest to buy their own wider pockets - the Merchant buys them a strength belt
 - House chests:
