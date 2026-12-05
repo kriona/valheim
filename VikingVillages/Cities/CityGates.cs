@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Vikings;
 using UnityEngine;
 
 namespace VikingVillages
@@ -8,7 +9,9 @@ namespace VikingVillages
 	/// is inside the walls, or as a raid comes once they're all in (see CITIES.md's Gates) - on the client that owns the
 	/// city's anchor, and only as what they should be changes, so a player opening or closing a gate between times is left
 	/// to it. Opening or closing any piece of a gate moves all of them, and at night the guards open the gates for a
-	/// player who waves from outside or asks one of them, closing them again once HoldOpen has passed
+	/// player who waves from outside or asks one of them, closing them again once HoldOpen has passed. They're held as
+	/// they are while a player or viking stands on a lowered drawbridge, and shut while one stands where a raised one
+	/// would come down. The vikings never move a gate's piece themselves (see KeptFromVikings)
 	/// </summary>
 	internal static class CityGates
 	{
@@ -17,6 +20,12 @@ namespace VikingVillages
 		/// </summary>
 		internal static readonly string[] GatePrefabs = { "darkwood_gate", DrawbridgePrefab };
 		internal const string DrawbridgePrefab = "piece_drawbridge";
+		internal static readonly int DrawbridgeHash = DrawbridgePrefab.GetStableHashCode();
+
+		/// <summary>
+		/// On a door, that it's a piece of a city's gates (see CityBuilder)
+		/// </summary>
+		internal static readonly int GateKey = "kriona.VikingVillages.cityGatePiece".GetStableHashCode();
 
 		/// <summary>
 		/// How far below a lowered drawbridge's deck and above it a player still stands on it, in meters
@@ -79,14 +88,23 @@ namespace VikingVillages
 		/// <summary>
 		/// Whether each city's gates were last set open, and until when they're held open for a player, by its anchor,
 		/// when each city's guards last called out to the local player and to a player on a drawbridge, the guards'
-		/// remarks waiting to be said and when, and when the gates are next looked at
+		/// remarks waiting to be said and when, the cities whose gates are held as they are for someone on or under a
+		/// drawbridge, and when the gates are next looked at
 		/// </summary>
 		private static readonly Dictionary<ZDOID, bool> setOpen = new Dictionary<ZDOID, bool>();
 		private static readonly Dictionary<ZDOID, float> heldUntil = new Dictionary<ZDOID, float>();
 		private static readonly Dictionary<ZDOID, float> greetedAt = new Dictionary<ZDOID, float>();
 		private static readonly Dictionary<ZDOID, float> grumbledAt = new Dictionary<ZDOID, float>();
 		private static readonly List<KeyValuePair<Character, float>> remarks = new List<KeyValuePair<Character, float>>();
+		private static readonly HashSet<ZDOID> heldBack = new HashSet<ZDOID>();
 		private static float nextCheck;
+
+		/// <summary>
+		/// The colliders found in a drawbridge's crush box, and the layers of the characters it crushes, looked up on first
+		/// use
+		/// </summary>
+		private static readonly Collider[] crushHits = new Collider[32];
+		private static int crushMask;
 
 		/// <summary>
 		/// Registers the RPC for holding the gates open, as the game connects
@@ -110,6 +128,7 @@ namespace VikingVillages
 			greetedAt.Clear();
 			grumbledAt.Clear();
 			remarks.Clear();
+			heldBack.Clear();
 		}
 
 		/// <summary>
@@ -190,6 +209,7 @@ namespace VikingVillages
 			bool open = ShouldBeOpen(day, raid, anyoneOut, held, sally);
 			if (setOpen.TryGetValue(zdo.m_uid, out bool was) && was == open)
 			{
+				heldBack.Remove(zdo.m_uid);
 				return;
 			}
 			List<Door> doors = Doors(plan, anchor);
@@ -198,13 +218,36 @@ namespace VikingVillages
 				// Not all loaded yet - tried again next time
 				return;
 			}
-			// With a player standing on a lowered drawbridge, the gates stay as they are until they step off
-			Door blocked = doors.Find(OnBridge);
-			if (blocked != null)
+			// With a player or viking standing on a lowered drawbridge, the gates stay as they are until they step off,
+			// and the guards shout at a player
+			foreach (Door door in doors)
 			{
-				Grumble(zdo.m_uid, blocked.transform.position);
-				return;
+				Character standing = OnBridge(door);
+				if (standing != null)
+				{
+					HoldBack(zdo.m_uid, anchor, "as they are - " + TestLog.Name(standing, "F1") + " stands on the drawbridge at " + door.transform.position.ToString("F1"));
+					if (standing is Player)
+					{
+						Grumble(zdo.m_uid, door.transform.position);
+					}
+					return;
+				}
 			}
+			// Lowering a drawbridge crushes whoever stands where its deck comes down, so the gates stay shut until they're
+			// clear of it
+			if (open)
+			{
+				foreach (Door door in doors)
+				{
+					Character under = UnderBridge(door);
+					if (under != null)
+					{
+						HoldBack(zdo.m_uid, anchor, "shut - " + TestLog.Name(under, "F1") + " stands where the drawbridge at " + door.transform.position.ToString("F1") + " comes down");
+						return;
+					}
+				}
+			}
+			heldBack.Remove(zdo.m_uid);
 			int moved = SetAll(doors, open);
 			setOpen[zdo.m_uid] = open;
 			if (moved > 0)
@@ -214,16 +257,94 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a player stands on a gate's piece while it's a lowered drawbridge - within its bounds, from a
-		/// little below its deck to a player's height above it
+		/// Writes in the log that a city's gates are held for someone on or under a drawbridge, once each time they're
+		/// held
 		/// </summary>
-		/// <param name="door">The gate's piece</param>
-		/// <returns>True when one does</returns>
-		private static bool OnBridge(Door door)
+		/// <param name="city">The city's anchor</param>
+		/// <param name="anchor">Where its anchor stands</param>
+		/// <param name="why">How they're held and for whom, like "shut - Ylva at (...) stands where ..."</param>
+		private static void HoldBack(ZDOID city, Vector3 anchor, string why)
 		{
-			if (Utils.GetPrefabName(door.gameObject) != DrawbridgePrefab || door.m_nview.GetZDO().GetInt(ZDOVars.s_state) == 0)
+			if (heldBack.Add(city))
+			{
+				Plugin.Log.LogInfo("City: holds the gates of the city at " + anchor.ToString("F0") + " " + why);
+			}
+		}
+
+		/// <summary>
+		/// Checks whether a door is one the vikings leave alone - any drawbridge, which crushes whoever stands where its
+		/// deck comes down, and every piece of a city's gates, which move only all together (see CityGates)
+		/// </summary>
+		/// <param name="door">The door</param>
+		/// <returns>True when it is</returns>
+		public static bool KeptFromVikings(Door door)
+		{
+			if (door == null || door.m_nview == null || !door.m_nview.IsValid())
 			{
 				return(false);
+			}
+			ZDO zdo = door.m_nview.GetZDO();
+			return(KeptFromVikings(zdo.GetPrefab(), zdo.GetBool(GateKey)));
+		}
+
+		/// <summary>
+		/// Checks whether a door is one the vikings leave alone, from its prefab and whether it's marked a piece of a
+		/// city's gates
+		/// </summary>
+		/// <param name="prefab">The door's prefab hash</param>
+		/// <param name="gatePiece">Whether it's marked a piece of a city's gates (see GateKey)</param>
+		/// <returns>True when it is</returns>
+		internal static bool KeptFromVikings(int prefab, bool gatePiece)
+		{
+			return(prefab == DrawbridgeHash || gatePiece);
+		}
+
+		/// <summary>
+		/// Finds a player or living viking standing where a gate's piece that's a raised drawbridge would come down -
+		/// in the box its crush hits as it's lowered, the way the game's Aoe looks for what it hits
+		/// </summary>
+		/// <param name="door">The gate's piece</param>
+		/// <returns>The one standing there, or null when there's none or the piece isn't a raised drawbridge</returns>
+		private static Character UnderBridge(Door door)
+		{
+			ZDO zdo = door.m_nview.GetZDO();
+			if (zdo.GetPrefab() != DrawbridgeHash || zdo.GetInt(ZDOVars.s_state) != 0 || door.m_openEnable == null)
+			{
+				return(null);
+			}
+			Aoe crush = door.m_openEnable.GetComponent<Aoe>();
+			if (crush == null || crush.m_useCollider == null)
+			{
+				return(null);
+			}
+			if (crushMask == 0)
+			{
+				crushMask = LayerMask.GetMask("character", "character_net", "character_ghost");
+			}
+			Transform box = crush.transform;
+			int count = Physics.OverlapBoxNonAlloc(box.position + crush.m_useCollider.center, crush.m_useCollider.size / 2f, crushHits, box.rotation, crushMask);
+			for (int i = 0; i < count; i++)
+			{
+				Character character = crushHits[i].GetComponentInParent<Character>();
+				if (character != null && !character.IsDead() && (character is Player || VikingCore.IsLivingViking(character)))
+				{
+					return(character);
+				}
+			}
+			return(null);
+		}
+
+		/// <summary>
+		/// Finds a player or living viking standing on a gate's piece while it's a lowered drawbridge - within its bounds,
+		/// from a little below its deck to a player's height above it - a player first
+		/// </summary>
+		/// <param name="door">The gate's piece</param>
+		/// <returns>The one standing there, or null when there's none or the piece isn't a lowered drawbridge</returns>
+		private static Character OnBridge(Door door)
+		{
+			if (door.m_nview.GetZDO().GetPrefab() != DrawbridgeHash || door.m_nview.GetZDO().GetInt(ZDOVars.s_state) == 0)
+			{
+				return(null);
 			}
 			Bounds? deck = null;
 			foreach (Collider collider in door.GetComponentsInChildren<Collider>())
@@ -240,17 +361,35 @@ namespace VikingVillages
 			}
 			if (!deck.HasValue)
 			{
-				return(false);
+				return(null);
 			}
 			foreach (Player player in Player.GetAllPlayers())
 			{
-				Vector3 at = player.transform.position;
-				if (!player.IsDead() && at.x >= deck.Value.min.x && at.x <= deck.Value.max.x && at.z >= deck.Value.min.z && at.z <= deck.Value.max.z && at.y >= deck.Value.min.y - BridgeBelow && at.y <= deck.Value.max.y + BridgeAbove)
+				if (!player.IsDead() && OnDeck(deck.Value, player.transform.position))
 				{
-					return(true);
+					return(player);
 				}
 			}
-			return(false);
+			foreach (Character character in Character.GetAllCharacters())
+			{
+				if (character != null && !character.IsDead() && VikingCore.IsLivingViking(character) && OnDeck(deck.Value, character.transform.position))
+				{
+					return(character);
+				}
+			}
+			return(null);
+		}
+
+		/// <summary>
+		/// Checks whether a point stands on a lowered drawbridge's deck - within its bounds, from a little below it to a
+		/// player's height above it
+		/// </summary>
+		/// <param name="deck">The bounds of the drawbridge's colliders</param>
+		/// <param name="at">The point</param>
+		/// <returns>True when it does</returns>
+		private static bool OnDeck(Bounds deck, Vector3 at)
+		{
+			return(at.x >= deck.min.x && at.x <= deck.max.x && at.z >= deck.min.z && at.z <= deck.max.z && at.y >= deck.min.y - BridgeBelow && at.y <= deck.max.y + BridgeAbove);
 		}
 
 		/// <summary>

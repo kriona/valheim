@@ -691,7 +691,8 @@ namespace VikingVillages
 		/// Builds one of a city's items - a design's piece, with its text when it's a sign, marked as the city's fire when
 		/// it's the plaza's, in the city's colors when it's a banner, ward or portal (see CityColors), a chest stocked and
 		/// noted as the treasury's when it's one of the Shop's coin chests, and marked as the Player House's when it's one
-		/// of its pieces (see CityPlayerHouse), a tree grown the way its sapling grows, or a sharp stake
+		/// of its pieces (see CityPlayerHouse), marked as a piece of the gates when it's one (see CityGates.GateKey), a
+		/// tree grown the way its sapling grows, or a sharp stake
 		/// </summary>
 		/// <param name="plan">The city's plan</param>
 		/// <param name="item">The item</param>
@@ -772,6 +773,10 @@ namespace VikingVillages
 			if (item.Building >= 0 && CityPlayerHouse.IsDesign(System.IO.Path.GetFileNameWithoutExtension(plan.Buildings[item.Building].Design.File ?? "")))
 			{
 				CityPlayerHouse.Mark(instance, zdo);
+			}
+			if (item.Part != null && item.Building < 0 && instance.GetComponent<Door>() != null && System.Array.IndexOf(CityGates.GatePrefabs, item.Part.Prefab) >= 0)
+			{
+				zdo.Set(CityGates.GateKey, true);
 			}
 			if (item.Part != null && item.Part.IsFire && item.Building < 0 && Utils.DistanceXZ(item.Position, plan.Fire) < 0.1f)
 			{

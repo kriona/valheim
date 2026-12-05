@@ -532,6 +532,20 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the vikings leave every drawbridge and a city's gate pieces alone, but not other doors or a Darkwood
+		/// Gate that isn't one of the gates'
+		/// </summary>
+		[Fact]
+		public void KeepsVikingsFromGates()
+		{
+			Assert.True(CityGates.KeptFromVikings("piece_drawbridge".GetStableHashCode(), false));
+			Assert.True(CityGates.KeptFromVikings("piece_drawbridge".GetStableHashCode(), true));
+			Assert.True(CityGates.KeptFromVikings("darkwood_gate".GetStableHashCode(), true));
+			Assert.False(CityGates.KeptFromVikings("darkwood_gate".GetStableHashCode(), false));
+			Assert.False(CityGates.KeptFromVikings("wood_door".GetStableHashCode(), false));
+		}
+
+		/// <summary>
 		/// Checks that the watch's posts are inside the walls and its rounds go around the ring road and the plaza
 		/// </summary>
 		[Fact]

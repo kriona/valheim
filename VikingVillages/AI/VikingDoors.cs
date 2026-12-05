@@ -1011,10 +1011,11 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Describes for the log the usable door nearest a held-up viking, within UnstickReach of it on its floor, the
-		/// way Unstick picks one - whether it's shut or which side it's swung open toward, which side the viking stands
-		/// on and how far out, which side is a pen, and who else stands in its doorway or is crossing it - so a viking
-		/// held up by a door's own swung-open leaf, or by another in a gateway, can be told
+		/// Describes for the log the usable door nearest a held-up viking, or a drawbridge or piece of a city's gates,
+		/// within UnstickReach of it on its floor, the way Unstick picks one - whether it's shut or which side it's swung
+		/// open toward, which side the viking stands on and how far out, which side is a pen, and who else stands in its
+		/// doorway or is crossing it - so a viking held up by a door's own swung-open leaf, or by another in a gateway, can
+		/// be told
 		/// </summary>
 		/// <param name="viking">The viking</param>
 		/// <returns>The words, like "; beside the door at (...), open toward side 1, the pen's side -1, the viking 0.8m
@@ -1031,7 +1032,9 @@ namespace VikingVillages
 			float best = float.MaxValue;
 			foreach (Door door in nearby)
 			{
-				if (!IsUsable(door))
+				// A drawbridge or a city's gate is described too, though the vikings leave it alone, so the log tells
+				// whether it's up or down
+				if (!IsUsable(door) && !CityGates.KeptFromVikings(door))
 				{
 					continue;
 				}
@@ -1957,14 +1960,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a viking can use a door - one with no key, that can be closed again, and that isn't a door a
-		/// player built inside an active ward
+		/// Checks whether a viking can use a door - one with no key, that can be closed again, that isn't a drawbridge or
+		/// a piece of a city's gates, which only the gates' opening and closing moves (see CityGates.KeptFromVikings), and
+		/// that isn't a door a player built inside an active ward
 		/// </summary>
 		/// <param name="door">The door</param>
 		/// <returns>True when it can</returns>
 		private static bool IsUsable(Door door)
 		{
-			if (!door || door.m_nview == null || !door.m_nview.IsValid() || door.m_keyItem != null || door.m_canNotBeClosed)
+			if (!door || door.m_nview == null || !door.m_nview.IsValid() || door.m_keyItem != null || door.m_canNotBeClosed || CityGates.KeptFromVikings(door))
 			{
 				return(false);
 			}
