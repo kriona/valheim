@@ -182,7 +182,9 @@ namespace VikingVillages
 			}
 			if (stage == Stage.Pieces)
 			{
-				ClearUnderPieces(anchor, zdo.GetFloat(CityAnchor.LevelKey, anchor.y), plan);
+				float level = zdo.GetFloat(CityAnchor.LevelKey, anchor.y);
+				BuildFarms(zdo, anchor, level, plan);
+				ClearUnderPieces(anchor, level, plan);
 				Record(view, plan);
 				return(true);
 			}
@@ -205,10 +207,21 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			plan = CityPlan.Make(designs, zdo.GetInt(CityAnchor.SeedKey), CityDesigns.IsDoor);
+			plan = CityPlan.Make(designs, zdo.GetInt(CityAnchor.SeedKey), CityDesigns.IsDoor, CropSpacing);
 			plans[zdo.m_uid] = plan;
 			orders[zdo.m_uid] = BuildOrder(plan);
 			return(plan);
+		}
+
+		/// <summary>
+		/// Gets how far apart a crop's plants grow, the way a village's beds space them (see Crops.GrowthOf)
+		/// </summary>
+		/// <param name="key">The crop's key</param>
+		/// <returns>The spacing, in meters, or a meter when the game has no sapling for it</returns>
+		private static float CropSpacing(string key)
+		{
+			Crops.Growth growth = Crops.GrowthOf(Crops.Find(key));
+			return((growth != null) ? growth.Spacing : 1f);
 		}
 
 		/// <summary>
@@ -319,7 +332,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Levels a city's ground to its height, digs its moat and banks the ground beyond back to the world's own (see
-		/// CityPlan.GroundAt), and paints its roads and paths with stone, leaving the rest grass
+		/// CityPlan.GroundAt), paints its roads and paths with stone and tills its farms' fields, leaving the rest grass
 		/// </summary>
 		/// <param name="anchor">Where the city's anchor stands</param>
 		/// <param name="level">The height its ground is leveled to</param>
@@ -331,6 +344,7 @@ namespace VikingVillages
 			List<Heightmap> maps = new List<Heightmap>();
 			Heightmap.FindHeightmap(middle, radius, maps);
 			Color paved = Heightmap.m_paintMaskPaved;
+			Color tilled = Heightmap.m_paintMaskCultivated;
 			int heights = 0;
 			int painted = 0;
 			foreach (Heightmap map in maps)
@@ -364,12 +378,15 @@ namespace VikingVillages
 							changed = true;
 						}
 						Vector3 cell = map.transform.position + new Vector3(LevelGroundRules.MaskCellOffset(j, paintHalf, map.m_scale), 0f, LevelGroundRules.MaskCellOffset(i, paintHalf, map.m_scale));
-						if (plan.OnRoad(new Vector2(cell.x - anchor.x, cell.z - anchor.z)))
+						Vector2 spot = new Vector2(cell.x - anchor.x, cell.z - anchor.z);
+						bool field = plan.InField(spot);
+						if (field || plan.OnRoad(spot))
 						{
+							Color color = (field ? tilled : paved);
 							Color paint = terrain.m_paintMask[index];
-							paint.r = paved.r;
-							paint.g = paved.g;
-							paint.b = paved.b;
+							paint.r = color.r;
+							paint.g = color.g;
+							paint.b = color.b;
 							terrain.m_paintMask[index] = paint;
 							terrain.m_modifiedPaint[index] = true;
 							painted++;
@@ -533,10 +550,19 @@ namespace VikingVillages
 				GrowTree(item.Tree, position);
 				return;
 			}
+			if (item.Kind == CityPlan.ItemKind.Plant)
+			{
+				Plant(item, position);
+				return;
+			}
 			GameObject prefab;
 			if (item.Kind == CityPlan.ItemKind.Stake)
 			{
 				prefab = ZNetScene.instance.GetPrefab(CityPlan.StakePrefab);
+			}
+			else if (item.Kind == CityPlan.ItemKind.Prefab)
+			{
+				prefab = ZNetScene.instance.GetPrefab(item.Prefab);
 			}
 			else
 			{
@@ -568,6 +594,61 @@ namespace VikingVillages
 			{
 				zdo.Set(VillagePaths.BonfireKey, true);
 			}
+		}
+
+		/// <summary>
+		/// Plants one of a field's spots with its crop's sapling, or its seed sapling for a spot that grows seeds, turned
+		/// at random, the way a village's fields are planted (see FarmFields.Plant) but without the cultivator's effect,
+		/// since a city plants thousands at once
+		/// </summary>
+		/// <param name="item">The plant</param>
+		/// <param name="position">Where it grows, on the ground</param>
+		private static void Plant(CityPlan.Item item, Vector3 position)
+		{
+			Crops.Crop crop = Crops.Find(item.Prefab);
+			GameObject prefab = ((crop != null) ? ZNetScene.instance.GetPrefab((item.Seed && crop.SeedSapling != null) ? crop.SeedSapling : crop.Sapling) : null);
+			if (prefab != null)
+			{
+				Object.Instantiate(prefab, position, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
+			}
+		}
+
+		/// <summary>
+		/// Builds what a city's farms have past their single pieces - each field's stone fence around its gate toward the
+		/// path, the lox pen with its wall and spawners (see FarmPens.Build) and the windmill on its stone base (see
+		/// FarmMill.BuildAt) - and notes the fields on the anchor
+		/// </summary>
+		/// <param name="zdo">The city's anchor's ZDO, owned by this client</param>
+		/// <param name="anchor">Where the anchor stands</param>
+		/// <param name="level">The height the city's ground is leveled to</param>
+		/// <param name="plan">The city's plan</param>
+		private static void BuildFarms(ZDO zdo, Vector3 anchor, float level, CityPlan plan)
+		{
+			List<FarmPens.Pen> pens = new List<FarmPens.Pen>();
+			int biome = VillageCooking.BiomeAt(anchor);
+			int sections = 0;
+			foreach (CityFarms.Farm farm in plan.Farms)
+			{
+				foreach (CityFarms.Thing thing in farm.Things)
+				{
+					Vector3 center = anchor + new Vector3(thing.Center.x, level - anchor.y, thing.Center.y);
+					if (thing.Kind == CityFarms.Kind.Field)
+					{
+						sections += FarmFields.BuildFence(center, thing.Yaw, thing.Half, FarmFields.FencePrefab, 0f, biome);
+					}
+					else if (thing.Kind == CityFarms.Kind.Pen)
+					{
+						pens.Add(new FarmPens.Pen { Center = center, Yaw = thing.Yaw, Animal = CityFarms.PenAnimal });
+					}
+					else if (thing.Kind == CityFarms.Kind.Windmill)
+					{
+						FarmMill.BuildAt(center, thing.Yaw);
+					}
+				}
+			}
+			FarmPens.Build(pens, zdo, anchor);
+			zdo.Set(CityFarms.FieldsKey, CityFarms.WriteFields(plan.Farms, anchor, level));
+			Plugin.Log.LogInfo("City: built " + plan.Farms.Count + " farms with " + sections + " sections of field fence, " + pens.Count + " pens and their windmills");
 		}
 
 		/// <summary>
@@ -617,6 +698,24 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out how far a city reaches from its middle - to the farthest corner of its walls or its farms - which it
+		/// keeps as its fence, so its rings take in all of it
+		/// </summary>
+		/// <param name="plan">The city's plan</param>
+		/// <returns>The reach, in meters</returns>
+		internal static float Reach(CityPlan plan)
+		{
+			List<CityLayout.Box> boxes = new List<CityLayout.Box> { plan.Walls.Line };
+			boxes.AddRange(plan.Farms.ConvertAll((CityFarms.Farm farm) => farm.Box));
+			float reach = 0f;
+			foreach (CityLayout.Box box in boxes)
+			{
+				reach = Mathf.Max(reach, new Vector2(Mathf.Max(-box.Min.x, box.Max.x), Mathf.Max(-box.Min.y, box.Max.y)).magnitude);
+			}
+			return(reach);
+		}
+
+		/// <summary>
 		/// Sets a built city up as a village - its buildings as its houses, its paths noted as laid and its houses as
 		/// furnished, since it was built whole, its walls as its fence, and its head count, of which NPCs are NPC vikings
 		/// </summary>
@@ -639,8 +738,7 @@ namespace VikingVillages
 			zdo.Set(VillagePaths.HousesKey, Village.WriteHouses(houses));
 			Village.RecordHouses(zdo, houses);
 			VillageFurnishing.MarkFurnished(zdo);
-			CityLayout.Box walls = plan.Walls.Line;
-			zdo.Set(VillageFarmhouses.FenceKey, Mathf.Max(walls.Max.x - walls.Min.x, walls.Max.y - walls.Min.y) / 2f * 1.42f);
+			zdo.Set(VillageFarmhouses.FenceKey, Reach(plan));
 			zdo.Set(VillageRespawn.HeadCountKey, Population);
 			zdo.Set(CityAnchor.NPCsKey, NPCs + ((Random.value < NPCJarlChance) ? 1 : 0));
 			zdo.Set(CityAnchor.StageKey, (int)Stage.Done);

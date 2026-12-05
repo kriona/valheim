@@ -25,6 +25,21 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// How far apart the tests space every crop's plants, in meters
+		/// </summary>
+		internal const float Spacing = 1f;
+
+		/// <summary>
+		/// Works out a city from its designs, its plants a meter apart
+		/// </summary>
+		/// <param name="seed">The city's seed</param>
+		/// <returns>The plan</returns>
+		internal static CityPlan Make(int seed)
+		{
+			return(CityPlan.Make(Designs(), seed, IsDoor, (string crop) => Spacing));
+		}
+
+		/// <summary>
 		/// Reads the city's designs and measures them the way the game does, marking the fires by their prefabs' names
 		/// </summary>
 		/// <returns>The designs</returns>
@@ -32,6 +47,7 @@ namespace VikingVillages.Tests
 		{
 			CityDesigns designs = new CityDesigns();
 			designs.Plaza = Fires(CityLayoutTests.Design("Plaza"));
+			designs.Farmhouse = Fires(CityLayoutTests.Design("Farmhouse"));
 			designs.Wall = CityLayoutTests.Design("Wall_Segment");
 			designs.Gate = CityLayoutTests.Design("Gate");
 			designs.Tower = Fires(CityLayoutTests.Design("Tower"));
@@ -111,7 +127,7 @@ namespace VikingVillages.Tests
 		[InlineData(42)]
 		public void BuildsSharedPiecesOnce(int seed)
 		{
-			CityPlan plan = CityPlan.Make(Designs(), seed, IsDoor);
+			CityPlan plan = Make(seed);
 			Dictionary<string, List<CityPlan.Item>> seen = new Dictionary<string, List<CityPlan.Item>>();
 			foreach (CityPlan.Item item in plan.Items)
 			{
@@ -133,15 +149,14 @@ namespace VikingVillages.Tests
 		[InlineData(42)]
 		public void ShapesGround(int seed)
 		{
-			CityPlan plan = CityPlan.Make(Designs(), seed, IsDoor);
+			CityPlan plan = Make(seed);
 			float width = plan.Site.Max.x - plan.Site.Min.x;
 			float depth = plan.Site.Max.y - plan.Site.Min.y;
 			Assert.True(Mathf.Max(width, depth) <= CitySites.SiteReach * 2f, "the site is " + width + " by " + depth);
 			Assert.Equal(0f, plan.GroundAt(Vector2.zero, 5f));
 			Vector2 moat = new Vector2(plan.Walls.Line.Max.x + (plan.MoatFrom + plan.MoatTo) / 2f, 0f);
 			Assert.Equal(-CityPlan.MoatDepth, plan.GroundAt(moat, 5f));
-			Vector2 beyond = new Vector2(plan.Walls.Line.Max.x + plan.MoatTo + CityPlan.Blend + 1f, 0f);
-			Assert.Equal(5f, plan.GroundAt(beyond, 5f));
+			Assert.Equal(5f, plan.GroundAt(plan.Site.Max + Vector2.one, 5f));
 		}
 
 		/// <summary>
@@ -153,7 +168,7 @@ namespace VikingVillages.Tests
 		[InlineData(42)]
 		public void SetsStakesAndFire(int seed)
 		{
-			CityPlan plan = CityPlan.Make(Designs(), seed, IsDoor);
+			CityPlan plan = Make(seed);
 			List<CityPlan.Item> stakes = plan.Items.FindAll((CityPlan.Item item) => item.Kind == CityPlan.ItemKind.Stake);
 			Assert.NotEmpty(stakes);
 			foreach (CityPlan.Item stake in stakes)
@@ -175,7 +190,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void BuildsLowestFirst()
 		{
-			CityPlan plan = CityPlan.Make(Designs(), 3, IsDoor);
+			CityPlan plan = Make(3);
 			List<int> order = CityBuilder.BuildOrder(plan);
 			Assert.Equal(plan.Items.Count, order.Count);
 			for (int i = 1; i < order.Count; i++)

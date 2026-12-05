@@ -153,15 +153,31 @@ namespace VikingVillages
 			{
 				return;
 			}
+			spot.y = FarmFields.LevelHeight(spot, yaw, BaseHalf);
+			FarmFields.Level(spot, yaw, BaseHalf, false);
+			if (!BuildAt(spot, yaw))
+			{
+				return;
+			}
+			generator.Set(SpotKey, spot);
+			Plugin.Log.LogInfo("Built a windmill on a stone base at " + spot.ToString("F1") + " in the village at " + farm.ToString("F0"));
+		}
+
+		/// <summary>
+		/// Builds a windmill on its stone base on leveled ground
+		/// </summary>
+		/// <param name="spot">Where it stands, at the height of the leveled ground</param>
+		/// <param name="yaw">Which way it's turned, in degrees</param>
+		/// <returns>False when the windmill's or its base's prefab is missing</returns>
+		internal static bool BuildAt(Vector3 spot, float yaw)
+		{
 			GameObject mill = ZNetScene.instance.GetPrefab(CropUse.WindmillPrefab);
 			GameObject floor = ZNetScene.instance.GetPrefab(BaseFloorPrefab);
 			if (mill == null || floor == null)
 			{
-				Plugin.Log.LogWarning("Couldn't find the " + CropUse.WindmillPrefab + " or " + BaseFloorPrefab + " prefab to build a village's windmill");
-				return;
+				Plugin.Log.LogWarning("Couldn't find the " + CropUse.WindmillPrefab + " or " + BaseFloorPrefab + " prefab to build a windmill");
+				return(false);
 			}
-			spot.y = FarmFields.LevelHeight(spot, yaw, BaseHalf);
-			FarmFields.Level(spot, yaw, BaseHalf, false);
 			Quaternion facing = Quaternion.Euler(0f, yaw, 0f);
 			for (float x = -BaseHalf.x + FloorStep / 2f; x < BaseHalf.x; x += FloorStep)
 			{
@@ -172,8 +188,7 @@ namespace VikingVillages
 				}
 			}
 			PutUp(mill, spot, yaw);
-			generator.Set(SpotKey, spot);
-			Plugin.Log.LogInfo("Built a windmill on a stone base at " + spot.ToString("F1") + " in the village at " + farm.ToString("F0"));
+			return(true);
 		}
 
 		/// <summary>
