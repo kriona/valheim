@@ -230,6 +230,51 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How far past a Player House's walls a portal still counts as in it, in meters - a portal on a wall stands a
+		/// little out from it
+		/// </summary>
+		internal const float PortalPadding = 2f;
+
+		/// <summary>
+		/// Lists the Player Houses of every city in the world, from the cities' anchors and plans - on the server, which
+		/// has every ZDO, so quests' roads leave out the portals in them (see TravelPlanner.UsablePortals)
+		/// </summary>
+		/// <returns>Their footprints</returns>
+		internal static List<VillagePaths.House> AllInWorld()
+		{
+			List<VillagePaths.House> houses = new List<VillagePaths.House>();
+			if (ZDOMan.instance == null)
+			{
+				return(houses);
+			}
+			List<ZDO> anchors = new List<ZDO>();
+			int index = 0;
+			while (!ZDOMan.instance.GetAllZDOsWithPrefabIterative(CityAnchor.PrefabName, anchors, ref index))
+			{
+			}
+			foreach (ZDO anchor in anchors)
+			{
+				CityPlan plan = CityBuilder.PlanOf(anchor);
+				if (plan == null)
+				{
+					continue;
+				}
+				Vector3 at = anchor.GetPosition();
+				float level = anchor.GetFloat(CityAnchor.LevelKey, at.y);
+				foreach (CityPlan.Building building in plan.Buildings)
+				{
+					string file = ((building.Design.File != null) ? System.IO.Path.GetFileNameWithoutExtension(building.Design.File) : building.Design.Name);
+					if (IsDesign(file))
+					{
+						Vector2 half = building.Design.Half;
+						houses.Add(new VillagePaths.House { Center = at + new Vector3(building.Placed.Center.x, level - at.y, building.Placed.Center.y), HalfSize = half.magnitude, Half = half, Yaw = building.Placed.Yaw });
+					}
+				}
+			}
+			return(houses);
+		}
+
+		/// <summary>
 		/// Lists the doors and chests of a Player House this client has, by their ZDOs
 		/// </summary>
 		/// <param name="house">The house</param>

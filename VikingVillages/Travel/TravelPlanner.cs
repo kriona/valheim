@@ -210,6 +210,11 @@ namespace VikingVillages
 			/// The spots the road may lead to in place of the villages, for the road to a quest, or null
 			/// </summary>
 			public List<Vector3> Targets;
+
+			/// <summary>
+			/// Whether it's a quest's road, which never goes through a portal in a city's Player House
+			/// </summary>
+			public bool Quest;
 		}
 
 		/// <summary>
@@ -609,7 +614,7 @@ namespace VikingVillages
 			}
 			List<Vector3> targets = search.Candidates.ConvertAll((Candidate candidate) => candidate.Position);
 			int boat = search.Party.Hardest;
-			search.Route = new TravelRoute(search.From, search.Party.Easiest, TravelTime.BoatSpeed(boat), BoatFireproof(boat), search.Party.SwimMeters, targets, Sample, UsablePortals(search.Party));
+			search.Route = new TravelRoute(search.From, search.Party.Easiest, TravelTime.BoatSpeed(boat), BoatFireproof(boat), search.Party.SwimMeters, targets, Sample, UsablePortals(search.Party, search.Quest));
 			search.Route.Cart = search.Party.Cart;
 		}
 
@@ -629,11 +634,12 @@ namespace VikingVillages
 		/// <summary>
 		/// Lists the portals a party may use, one way each - every portal joined to another, none at all in a world with
 		/// portals turned off, and for a party carrying something a portal won't take, only the portals that take
-		/// everything, or every portal in a world that lets them
+		/// everything, or every portal in a world that lets them - and for a quest, none in a city's Player House
 		/// </summary>
 		/// <param name="party">The party</param>
+		/// <param name="quest">Whether it's for a quest's road</param>
 		/// <returns>The portals</returns>
-		public static List<TravelRoute.Portal> UsablePortals(TravelParty party)
+		public static List<TravelRoute.Portal> UsablePortals(TravelParty party, bool quest = false)
 		{
 			List<TravelRoute.Portal> usable = new List<TravelRoute.Portal>();
 			if (ZDOMan.instance == null || ZoneSystem.instance == null || ZoneSystem.instance.GetGlobalKey(GlobalKeys.NoPortals))
@@ -641,11 +647,16 @@ namespace VikingVillages
 				return(usable);
 			}
 			bool takesAll = ZoneSystem.instance.GetGlobalKey(GlobalKeys.TeleportAll);
+			List<VillagePaths.House> playerHouses = (quest ? CityPlayerHouse.AllInWorld() : new List<VillagePaths.House>());
 			foreach (ZDO portal in ZDOMan.instance.GetPortalList())
 			{
 				ZDOID joined = portal.GetConnectionZDOID(ZDOExtraData.ConnectionType.Portal);
 				ZDO other = (joined.IsNone() ? null : ZDOMan.instance.GetZDO(joined));
 				if (other == null)
+				{
+					continue;
+				}
+				if (playerHouses.Exists((VillagePaths.House house) => Village.InHouse(house, portal.GetPosition(), CityPlayerHouse.PortalPadding)))
 				{
 					continue;
 				}
@@ -906,7 +917,7 @@ namespace VikingVillages
 				return;
 			}
 			string label = "a quest " + kind + " from the village";
-			Search there = new Search { From = from, Party = TravelParty.Of(biome), Targets = targets, Label = label };
+			Search there = new Search { From = from, Party = TravelParty.Of(biome), Targets = targets, Label = label, Quest = true };
 			there.Local = (Answer outward) =>
 			{
 				Vector3 target = (outward.Found ? outward.Destination : targets[0]);
@@ -923,7 +934,7 @@ namespace VikingVillages
 					ZRoutedRpc.instance.InvokeRoutedRPC(sender, QuestRoutedRpc, id, seconds, seconds, reached, RoutePackage(sea, portal));
 					return;
 				}
-				Search back = new Search { From = target, Party = home, Targets = new List<Vector3> { from }, Label = label + " coming home with " + item };
+				Search back = new Search { From = target, Party = home, Targets = new List<Vector3> { from }, Label = label + " coming home with " + item, Quest = true };
 				back.Local = (Answer homeward) =>
 				{
 					float returning = (homeward.Found ? homeward.Seconds : TravelTime.Seconds(Utils.DistanceXZ(from, target)));

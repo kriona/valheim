@@ -324,7 +324,7 @@ Large walled towns in the Plains, each home to 62 Vikings. [CITIES.md](CITIES.md
 
 ### The Player House
 
-- A city's Player House (see [Player House](CITIES.md#player-house)) is no Viking's home. Its doors start closed to the Vikings, so they never go in, and its chests are never the city's, before it's sold or after: the Vikings never put anything in them or take anything out, and the K key does nothing on them. A portal you build in it is never one their quests leave through (see [Coming Home](QUESTS.md#coming-home) in QUESTS.md)
+- A city's Player House (see [Player House](CITIES.md#player-house)) is no Viking's home. Its doors start closed to the Vikings, so they never go in, and its chests are never the city's, before it's sold or after: the Vikings never put anything in them or take anything out, and the K key does nothing on them. A quest's road never goes through a portal you build in it, any city's Player House being left out of the roads the server plans for quests (see [Coming Home](QUESTS.md#coming-home) in QUESTS.md)
 - Talking to the Jarl while it's for sale, they offer it now and then for 5,000 coins. To buy it, use coins on the Jarl from your hotbar, with 5,000 on you. Only a player who has introduced themselves to every Viking living in the city can buy it - one who hasn't is told to meet everyone first, naming one or two they haven't met. The coins go into the city's treasury, the Shop's coin chests, and the house's doors and chests become yours, as if you had built them: its private chests open only for you, and K opens its doors to the Vikings if you want them in
 
 ## PC Vikings
