@@ -54,7 +54,7 @@ namespace VikingVillages
 				}
 				return(FindWork() ?? new MindShopJob(this, house, false));
 			}
-			return(CitySchedule.MindsShopNow(zdo) ? new MindShopJob(this, house, false) : null);
+			return(CitySchedule.MindsShopNow(zdo, CityCelebration.Preparing(village)) ? new MindShopJob(this, house, false) : null);
 		}
 
 		/// <summary>

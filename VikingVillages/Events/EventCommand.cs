@@ -138,6 +138,19 @@ namespace VikingVillages
 				from = " from " + Traveler.HomeName(origin);
 				starter = (Village at) => MerchantEvent.Send(at, origin);
 			}
+			// A city's celebration starts at once, whatever the wait, food and coins its roll would want
+			if (happening == HarvestEvent.Event)
+			{
+				if (!village.IsCity() || CityCelebration.Noted(village).Stage != CityCelebration.Stage.None)
+				{
+					args.Context.AddString("Only a city with no celebration on or waiting can prepare for a Harvest Festival");
+					return;
+				}
+				CityCelebration.PrepareHarvest(village);
+				village.Zdo.Set(happening.LastDayKey, (long)EnvMan.instance.GetDay());
+				args.Context.AddString(happening.Name + " started at " + VillageNames.Get(village));
+				return;
+			}
 			VillageEvents.Force(village, happening, starter);
 			args.Context.AddString(happening.Name + from + " starts at " + VillageNames.Get(village) + " as soon as it can");
 		}

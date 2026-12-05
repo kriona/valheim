@@ -190,3 +190,29 @@ A [city](CITIES.md#dvergr-envoy-city-edition) has its own edition of the event:
 - A Wandering Trader in the Merchant's shop goes out to the plaza while the mages are there, and back once they've gone
 - The rogues stroll the city, inside the walls, and the Dvergr Vikings the city and its farms. Now and then they go into one of the shops - the Baker's, the Chef's, the Brewer's, the Smith's or the Weaver's, never the Merchant's - and talk with whoever's there, and they talk with the city's Vikings they pass
 - They keep to their spots through a raid, as in a village, the mages in the Merchant's shop and the Jarl's house
+
+### Harvest Festival
+
+Only a [city](CITIES.md#prepare-for-harvest-festival) has it. The city prepares for a day, holds the festival once every Viking is home, and cleans up the day after.
+
+| Chance a day | Cooldown | Starts |
+| --- | --- | --- |
+| 10% | 6 days | Between just after dawn (0.27) and noon (0.5) |
+
+**Prepare for Harvest Festival**
+
+- A new city waits 14 days for its first, counted from the first day its events are rolled
+- It's only rolled when the city has the food for every Viking to skip a day's chores - anything above very low, which leaves it 2 days of meals (see [The People](LOGIC.md#the-people)) - and the coins for its fireworks: 10 at most 60 coins each, or 5 when it's low on food. It's never rolled while another celebration is on or waiting
+- While it prepares, quests only set out when they'll be home before nightfall - hunting, foraging and chopping trees with daylight enough for them. A quest planned before then waits until the festival is over
+- The Brewer, the Baker and the Chef stay in their shops all their free time after work, rather than leaving after a while
+- 2 or more of the city's Vikings dying calls it off, and the Clean Up Celebration comes the next day
+
+**Harvest Festival**
+
+- It comes the day after the preparations began, once every Viking is home from every quest - by noon, or it waits for the next day, still preparing
+- Quests only set out when they'll be home before nightfall, as while preparing
+- 2 or more of the city's Vikings dying calls it off, and the Clean Up Celebration comes the next day
+
+**Clean Up Celebration**
+
+- It comes the day after the festival, and lasts the day

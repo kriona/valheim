@@ -27,6 +27,11 @@ namespace VikingVillages
 		public readonly int HardestBiome;
 
 		/// <summary>
+		/// The biome given as the easiest and hardest of an event only cities have, which no village is in
+		/// </summary>
+		internal const int NoBiome = -1;
+
+		/// <summary>
 		/// The time of day its window opens and closes, from 0 at midnight to 1 - it starts at a time between them, and
 		/// is missed when the window closes before it can start
 		/// </summary>

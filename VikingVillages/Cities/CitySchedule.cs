@@ -395,11 +395,24 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a city's shopkeeper minds its shop now in its free time (see MindsShopInFreeTime)
+		/// Checks whether a shopkeeper stays in its shop all its free time after work while its city prepares for a
+		/// celebration - the Brewer, the Baker and the Chef, who make what it eats and drinks
+		/// </summary>
+		/// <param name="profession">Its profession</param>
+		/// <returns>True when it does</returns>
+		internal static bool StaysToPrepare(CityProfessions.Profession profession)
+		{
+			return(profession == CityProfessions.Profession.Brewer || profession == CityProfessions.Profession.Baker || profession == CityProfessions.Profession.Chef);
+		}
+
+		/// <summary>
+		/// Checks whether a city's shopkeeper minds its shop now in its free time (see MindsShopInFreeTime) - all of it
+		/// after work, for one that stays to prepare (see StaysToPrepare)
 		/// </summary>
 		/// <param name="zdo">The viking's ZDO</param>
+		/// <param name="preparing">Whether its city prepares for a celebration today</param>
 		/// <returns>True when it does</returns>
-		internal static bool MindsShopNow(ZDO zdo)
+		internal static bool MindsShopNow(ZDO zdo, bool preparing)
 		{
 			CityProfessions.Profession profession = CityProfessions.Of(zdo);
 			if (!CityProfessions.KeepsShop(profession) || EnvMan.instance == null)
@@ -408,7 +421,8 @@ namespace VikingVillages
 			}
 			int seed = zdo.m_uid.GetHashCode();
 			int day = EnvMan.instance.GetDay();
-			return(MindsShopInFreeTime(profession, CityProfessions.ShiftOf(zdo), EnvMan.instance.GetDayFraction() * 24f, Late(seed, day, LateMostOf(profession)), MindShopTime(seed, day)));
+			float mindFor = ((preparing && StaysToPrepare(profession)) ? 24f : MindShopTime(seed, day));
+			return(MindsShopInFreeTime(profession, CityProfessions.ShiftOf(zdo), EnvMan.instance.GetDayFraction() * 24f, Late(seed, day, LateMostOf(profession)), mindFor));
 		}
 	}
 }

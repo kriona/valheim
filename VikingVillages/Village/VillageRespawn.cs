@@ -629,6 +629,7 @@ namespace VikingVillages
 				}
 				generator.SetOwner(ZDOMan.GetSessionID());
 			}
+			CityCelebration.OnDeath(generator);
 			List<Death> deaths = ReadDeaths(generator);
 			Death death = new Death();
 			death.Time = time;

@@ -537,6 +537,11 @@ namespace VikingVillages
 			{
 				return(false);
 			}
+			// A quest planned before a city began to celebrate waits until it's over, unless it's home before night
+			if (village.IsCity() && CityCelebration.HomeByNightOnly(village) && !BackBeforeNight(village, record.Kind, record.Item))
+			{
+				return(false);
+			}
 			if (!QuestRules.HomeByNight(record.Kind))
 			{
 				return(true);
@@ -550,6 +555,26 @@ namespace VikingVillages
 				return(true);
 			}
 			return(QuestRules.WorkBeforeNight(QuestRules.SecondsToNight(dayFraction, dayLength), there, back) >= QuestRules.LeastWork(record.Kind));
+		}
+
+		/// <summary>
+		/// Checks whether a quest is home before night on any day it sets out as the vikings wake - one of the everyday
+		/// quests (see QuestRules.HomeByNight) whose road leaves daylight enough for it (see QuestRules.BoundByNight)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="kind">The quest</param>
+		/// <param name="item">What it's for</param>
+		/// <returns>True when it is</returns>
+		private static bool BackBeforeNight(Village village, QuestKind kind, string item)
+		{
+			if (!QuestRules.HomeByNight(kind))
+			{
+				return(false);
+			}
+			float there = RouteSeconds(village, kind, item, out float back);
+			there = ((there >= 0f) ? there : QuestRules.DefaultTravel);
+			back = ((back >= 0f) ? back : there);
+			return(QuestRules.BoundByNight(kind, there, back, EnvMan.instance.m_dayLengthSec));
 		}
 
 		/// <summary>
@@ -1395,6 +1420,11 @@ namespace VikingVillages
 				why = "the quest has no rule";
 				return(null);
 			}
+			if (village.IsCity() && CityCelebration.HomeByNightOnly(village) && !BackBeforeNight(village, kind, (item ?? "")))
+			{
+				why = "the city only sends out quests home before night while it celebrates";
+				return(null);
+			}
 			// A city with several quests out has each out for something else, and no viking on two
 			List<QuestRecord> others = ReadAll(village);
 			if (others.Exists((QuestRecord other) => other.Kind == kind && other.Item == (item ?? "")))
@@ -2087,6 +2117,16 @@ namespace VikingVillages
 				}
 			}
 			return(away);
+		}
+
+		/// <summary>
+		/// Checks whether any of a village's quests is out - setting out, or away and not yet home
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>True when one is</returns>
+		public static bool AnyOut(Village village)
+		{
+			return(ReadAll(village).Exists((QuestRecord record) => record.Phase == QuestPhase.Leaving || record.Phase == QuestPhase.Away));
 		}
 
 		/// <summary>

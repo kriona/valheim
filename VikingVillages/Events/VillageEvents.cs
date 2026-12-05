@@ -22,7 +22,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Every event a village can have, in the order they're rolled for
 		/// </summary>
-		public static readonly List<VillageEvent> All = new List<VillageEvent> { TravelerEvent.Event, MerchantEvent.Event, EnvoyEvent.Event };
+		public static readonly List<VillageEvent> All = new List<VillageEvent> { TravelerEvent.Event, MerchantEvent.Event, EnvoyEvent.Event, HarvestEvent.Event };
 
 		/// <summary>
 		/// How often the villages this client runs are checked, in seconds
@@ -125,6 +125,10 @@ namespace VikingVillages
 		/// <param name="now">The time of day, from 0 at midnight to 1</param>
 		private static void Run(Village village, long today, float now)
 		{
+			if (village.IsCity())
+			{
+				CityCelebration.Update(village, today, now);
+			}
 			if (!plans.TryGetValue(village.Farm, out Plan plan) || plan.Day != today)
 			{
 				if (!CanHost(village))
@@ -313,14 +317,19 @@ namespace VikingVillages
 			foreach (VillageEvent happening in All)
 			{
 				long last = happening.LastDay(village);
-				if (!EventRules.OffCooldown(last, happening.CooldownDays, today))
+				int cooldown = happening.CooldownAt(village);
+				if (!EventRules.OffCooldown(last, cooldown, today))
 				{
-					cooling.Add(happening.Name + " until day " + (last + happening.CooldownDays) + ", started day " + last);
+					cooling.Add(happening.Name + " until day " + (last + cooldown) + ", started day " + last);
 				}
 			}
 			if (cooling.Count > 0)
 			{
 				text.Append("Event cooldowns: " + string.Join(", ", cooling) + " - today is day " + today + "\n");
+			}
+			if (village.IsCity())
+			{
+				text.Append(CityCelebration.DescribeFor(village));
 			}
 			Traveler.Visit visit = Traveler.VisitOf(village);
 			if (visit != null)
