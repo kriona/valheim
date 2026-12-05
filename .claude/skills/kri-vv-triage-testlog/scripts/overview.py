@@ -321,7 +321,8 @@ def printRun(path, header, entries, ended):
 		if entry.text.startswith('Test run'):
 			print(entry.when() + ': ' + entry.text)
 	folder = os.path.dirname(path)
-	others = sorted(file for file in os.listdir(folder) if file.lower().endswith('.log') and os.path.join(folder, file) != path)
+	own = os.path.normcase(os.path.abspath(path))
+	others = sorted(file for file in os.listdir(folder) if file.lower().endswith('.log') and os.path.normcase(os.path.abspath(os.path.join(folder, file))) != own)
 	if others:
 		print('Other runs in the folder: ' + ', '.join(file + ' (' + datetime.datetime.fromtimestamp(os.path.getmtime(os.path.join(folder, file))).strftime('%Y-%m-%d') + ')' for file in others))
 	print()
