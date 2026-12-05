@@ -266,7 +266,7 @@ Each profession is audited in detail in the debug log, to catch problems - a Bak
 
 In debug mode, pointing at one of the city's chests shows what it's for - the items it holds and how many it's stocked to.
 
-"1 chest" of something means one reinforced chest's worth of slots, 24, wherever they are - a player may move things around. The Vikings keep like things together, and move them into and out of their own chests. Each chest keeps only what belongs in it: what a player puts in the wrong chest - a stack of stone in the wood chest, say - the Maintenance Worker moves to the chest it belongs in, sorting across as many chests as it takes (see [Maintenance Worker](#maintenance-worker)).
+"1 chest" of something means one reinforced chest's worth of slots, 24, wherever they are - a player may move things around. A chest of another size says so where it's listed, like the Farmhouse's 5x2 chests. The Vikings keep like things together, and move them into and out of their own chests. Each chest keeps only what belongs in it: what a player puts in the wrong chest - a stack of stone in the wood chest, say - the Maintenance Worker moves to the chest it belongs in, sorting across as many chests as it takes (see [Maintenance Worker](#maintenance-worker)).
 
 ### Jarl
 
@@ -439,11 +439,11 @@ NPC. Stays in the city and farm, can be married, sleeps in a tavern or their spo
 - Pets the lox
 - Slaughters lox, only while the city still needs lox meat
 - At the end of the shift, takes what the livestock drops other than meat (pelts, trophies) to the Storage Hall
-- Farmhouse chests:
-  - 1 chest of onions - starts with 2 stacks
-  - 1 chest of onion seeds - starts with 2 stacks
-  - 1 chest of barley - starts with 2 stacks
-  - 1 chest of flax - starts with 1 stack
+- Farmhouse chests (the 5x2 chests):
+  - 2 chests of onions - starts with 2 stacks
+  - 2 chests of onion seeds - starts with 2 stacks
+  - 2 chests of barley - starts with 2 stacks
+  - 2 chests of flax - starts with 1 stack
   - 1 chest of tools and things passing through: a butcher knife, a cultivator, a scythe, lox meat, pelts and trophies
 
 ### Maintenance Worker
@@ -460,8 +460,8 @@ NPC. Stays in the city and farm, can be married, sleeps in a tavern or their spo
   - 1 chest of stone - full means no more stone is needed - starts with 4 stacks
   - 1 chest of feathers - full means no more feathers are needed - starts with 2 stacks
   - 1 chest of resin - full means no more resin is needed - starts with 2 stacks
-  - 1 chest of fine wood
-  - 1 chest of core wood
+  - 1 chest of fine wood - full means no more fine wood is needed - starts with 2 stacks
+  - 1 chest of core wood - full means no more core wood is needed - starts with 2 stacks
   - 1 chest of trophies - those not needed can be sold to the Wandering Trader
   - 1 chest of loot from frost caves, sunken crypts and burial chambers: obsidian, crystals, wolf fangs, red jute, leather scraps, ancient bark, entrails, ooze, chains, withered bones, flinthead arrows (which can be used for archery training), bone fragments and ectoplasm
   - 2 chests of resources beyond what their own chests hold, sold to the Wandering Trader
