@@ -182,7 +182,8 @@ namespace VikingVillages
 		/// indoors, between two rooms, gets none, since the floor under them leaves no room
 		/// </summary>
 		/// <param name="grid">The village's ground, with its buildings and paths marked</param>
-		/// <param name="core">The houses of the village's core</param>
+		/// <param name="core">The houses of the village's core whose doors get torches - not those built from blueprints,
+		/// which have the lights they were designed with</param>
 		/// <param name="blockers">The objects around the village, its doors among them</param>
 		/// <param name="legs">The village's paths, each as its points</param>
 		/// <returns>Where they go</returns>
@@ -557,7 +558,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds a spot for a torch by the door of a house of a village's core that no light stands near - beside the
-		/// doorway, on whichever side has room (see DoorSides and HasRoom), off the lines its paths run along
+		/// doorway, on whichever side has room (see DoorSides and HasRoom), off the lines its paths run along - leaving
+		/// out the houses built from blueprints
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="lit">Where its lights stand</param>
@@ -568,7 +570,8 @@ namespace VikingVillages
 			List<List<Vector3>> legs = lines.ConvertAll((KeyValuePair<Vector3, Vector3> line) => new List<Vector3> { line.Key, line.Value });
 			foreach (VillagePaths.House house in village.Houses)
 			{
-				if (!InCore(village, house.Center))
+				// A house built from a blueprint has the lights it was designed with
+				if (!InCore(village, house.Center) || VillageBlueprints.IsBlueprintHouse(village, house))
 				{
 					continue;
 				}

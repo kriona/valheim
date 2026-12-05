@@ -768,7 +768,7 @@ namespace VikingVillages
 			{
 				List<House> core = Village.Core(farmhouses, houses);
 				Village.Reach(core, farm, out Vector3 coreMiddle, out float coreRadius);
-				torches = VillageLighting.FindAtDoors(grid, core, blockers, legs);
+				torches = VillageLighting.FindAtDoors(grid, core.FindAll((House house) => !VillageBlueprints.IsBlueprintHouse(zdo, house)), blockers, legs);
 				torches.AddRange(VillageLighting.Find(grid, legs, (hasFire ? standingFire : fireSpot), coreMiddle, coreRadius, torches));
 			}
 			Reshape(grid, min, max, blockers);
