@@ -12,19 +12,20 @@ namespace VikingVillages.Tests
 		/// <summary>
 		/// Checks that only the vikings of the taverns and barracks fetch theirs while the city prepares, that everyone
 		/// takes theirs on the day - the Jarl the Horn of Celebration at the Harvest Festival - and that the wedding party
-		/// takes none
+		/// takes none, but the couple a Midsummer Crown each on the day
 		/// </summary>
 		[Fact]
 		public void WantsGearByStage()
 		{
-			Assert.Equal(new[] { CityCrafts.Cap, CityCrafts.Tankard }, CityFestiveGear.Wanted(Stage.PrepareHarvest, true, false, false));
-			Assert.Empty(CityFestiveGear.Wanted(Stage.PrepareHarvest, false, false, false));
-			Assert.Equal(new[] { CityCrafts.Cap, CityCrafts.Tankard }, CityFestiveGear.Wanted(Stage.Harvest, false, false, false));
-			Assert.Equal(new[] { CityCrafts.Cap, CityCrafts.Horn }, CityFestiveGear.Wanted(Stage.Harvest, false, true, false));
-			Assert.Empty(CityFestiveGear.Wanted(Stage.PrepareWedding, true, false, true));
-			Assert.Empty(CityFestiveGear.Wanted(Stage.Wedding, false, true, true));
-			Assert.Equal(new[] { CityCrafts.Cap, CityCrafts.Tankard }, CityFestiveGear.Wanted(Stage.Wedding, false, false, false));
-			Assert.Empty(CityFestiveGear.Wanted(Stage.CleanUp, true, false, false));
+			Assert.Equal(new[] { CityCrafts.Cap, CityCrafts.Tankard }, CityFestiveGear.Wanted(Stage.PrepareHarvest, true, false, false, false));
+			Assert.Empty(CityFestiveGear.Wanted(Stage.PrepareHarvest, false, false, false, false));
+			Assert.Equal(new[] { CityCrafts.Cap, CityCrafts.Tankard }, CityFestiveGear.Wanted(Stage.Harvest, false, false, false, false));
+			Assert.Equal(new[] { CityCrafts.Cap, CityCrafts.Horn }, CityFestiveGear.Wanted(Stage.Harvest, false, true, false, false));
+			Assert.Empty(CityFestiveGear.Wanted(Stage.PrepareWedding, true, false, true, true));
+			Assert.Empty(CityFestiveGear.Wanted(Stage.Wedding, false, true, true, false));
+			Assert.Equal(new[] { CityCrafts.Crown }, CityFestiveGear.Wanted(Stage.Wedding, true, false, true, true));
+			Assert.Equal(new[] { CityCrafts.Cap, CityCrafts.Tankard }, CityFestiveGear.Wanted(Stage.Wedding, false, false, false, false));
+			Assert.Empty(CityFestiveGear.Wanted(Stage.CleanUp, true, false, false, false));
 		}
 
 		/// <summary>

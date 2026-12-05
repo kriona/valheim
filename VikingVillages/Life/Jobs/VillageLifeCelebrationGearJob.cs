@@ -45,10 +45,11 @@ namespace VikingVillages
 			ZDO zdo = nview.GetZDO();
 			CityCelebration.Stage stage = CityCelebration.Of(village);
 			bool jarl = (CityProfessions.Of(zdo) == CityProfessions.Profession.Jarl);
-			wanted = CityFestiveGear.Wanted(stage, CityFestiveGear.LivesShared(village, zdo), jarl, CityCelebration.InWeddingParty(village, zdo));
+			bool partyMember = CityCelebration.InWeddingParty(village, zdo);
+			wanted = CityFestiveGear.Wanted(stage, CityFestiveGear.LivesShared(village, zdo), jarl, partyMember, partyMember && !jarl);
 			Inventory inventory = humanoid.GetInventory();
 			bool lacking = System.Array.Exists(wanted, (string item) => CityFestiveGear.Own(inventory, item) == null);
-			bool holding = (CityFestiveGear.Own(inventory, null) != null);
+			bool holding = (CityFestiveGear.Own(inventory, null, !jarl) != null);
 			CityFestiveGear.Errand errand = CityFestiveGear.ErrandFor(stage, lacking, holding);
 			if (!CityFestiveGear.RunsAt(errand, activity.Value))
 			{
@@ -123,7 +124,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds a city viking's errand for its celebration gear (see CityFestiveGear) - the first item it lacks of what
 		/// it wants, from the chest that holds one nearest it, or the first it holds, to the chest with room for it nearest
-		/// it - looking every CelebrationGearLook seconds
+		/// it - looking every CelebrationGearLook seconds. One of a wedding's couple takes its Midsummer Crown from a chest
+		/// of its own home, where the Jarl leaves it (see FindWeddingCrownsWork), and takes it back to the chest the city
+		/// keeps them in
 		/// </summary>
 		/// <returns>The job, or null when it has none</returns>
 		private Job FindCelebrationGearWork()
@@ -145,10 +148,12 @@ namespace VikingVillages
 			}
 			List<Container> chests = UsableChests();
 			Inventory inventory = humanoid.GetInventory();
+			bool jarl = (CityProfessions.Of(nview.GetZDO()) == CityProfessions.Profession.Jarl);
 			if (errand == CityFestiveGear.Errand.Return)
 			{
-				ItemDrop.ItemData held = CityFestiveGear.Own(inventory, null);
-				Container store = Nearest(CityFestiveGear.SourcesOf(chests, held.m_dropPrefab.name, house).FindAll((Container chest) => CityChests.KeepsOf(chest) != null && CityChests.RoomIn(CityChests.KeepsOf(chest), chest, held) > 0));
+				ItemDrop.ItemData held = CityFestiveGear.Own(inventory, null, !jarl);
+				bool crown = (held.m_dropPrefab.name == CityCrafts.Crown);
+				Container store = Nearest(CityFestiveGear.SourcesOf(chests, held.m_dropPrefab.name, (crown ? null : house)).FindAll((Container chest) => CityChests.KeepsOf(chest) != null && CityChests.RoomIn(CityChests.KeepsOf(chest), chest, held) > 0));
 				return((store != null) ? new CelebrationGearJob(this, store, held.m_dropPrefab.name, false) : null);
 			}
 			foreach (string item in wanted)
@@ -157,7 +162,16 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				Container source = Nearest(CityFestiveGear.SourcesOf(chests, item, house).FindAll((Container chest) => CityChests.Held(chest, item) > 0));
+				VillagePaths.House? from = house;
+				if (item == CityCrafts.Crown)
+				{
+					from = (Home(out VillagePaths.House own) ? own : (VillagePaths.House?)null);
+					if (!from.HasValue)
+					{
+						continue;
+					}
+				}
+				Container source = Nearest(CityFestiveGear.SourcesOf(chests, item, from).FindAll((Container chest) => CityChests.Held(chest, item) > 0));
 				if (source != null)
 				{
 					return(new CelebrationGearJob(this, source, item, true));

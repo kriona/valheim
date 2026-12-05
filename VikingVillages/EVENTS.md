@@ -247,6 +247,7 @@ Only a [city](CITIES.md#prepare-for-wedding) has it. Two of its Vikings engaged 
 
 - It comes the day after the preparations began, once every Viking is home from every quest - by noon, or it waits for the next day, still preparing
 - The Vikings with houses, but the wedding party, take a Celebratory Cap and a Tankard from their house's chests as they get up, and everyone but the wedding party wears their Tankard at their belt all day, until they head for bed
+- In the morning the Jarl leaves a Midsummer Crown in a chest of each of the couple's homes - from their wardrobe, or made when it holds too few - and the couple each take theirs as they get up and wear it by day (see [Leave the Wedding Crowns](JOBS.md#leave-the-wedding-crowns) in JOBS.md)
 - Everyone works a normal day. At 17:00 everyone up then goes to the plaza - the Tavernkeepers and the city's guests too - and puts on their Celebratory Cap. Both patrols and one of each gate's two Vikings on watch leave their posts to join in until 18:20 (see [Celebrate in the Plaza](JOBS.md#celebrate-in-the-plaza) in JOBS.md)
 - The Jarl stands before the plaza's maypole, facing out, and the couple before the Jarl, facing each other. Everyone else stands about the plaza, keeping 4 meters from the couple, and from 17:30 keeps still, facing the couple
 - The ceremony runs a line every 5 game minutes from 17:30 (see [Weddings](DIALOG.md#weddings) in DIALOG.md): the Jarl's speech in three lines, the couple's vows - everyone but the wedding party holding up their Tankard from then on - and the Jarl naming them wed, when the couple kiss, the crowd cheers and the couple are married
@@ -254,4 +255,4 @@ Only a [city](CITIES.md#prepare-for-wedding) has it. Two of its Vikings engaged 
 - Everyone mingles until 18:20, when the Watch go back to their posts and everyone else, the couple too, goes to the taverns early, gathering there until bed
 - No Dvergr envoy comes that day, and no raid comes for a player in or near the city
 - 2 or more of the city's Vikings dying, or one of the couple dying, calls it off until the next day
-- The couple are married at the ceremony, or as the day ends when it didn't get that far, and the Clean Up Celebration comes the next day
+- The couple are married at the ceremony, or as the day ends when it didn't get that far, and the Clean Up Celebration comes the next day, when the Vikings take back their caps and Tankards as after the festival, and the couple their crowns to the Jarl's wardrobe

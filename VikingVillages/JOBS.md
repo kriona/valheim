@@ -34,6 +34,7 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Mind the shop](#mind-the-shop) | A city's shopkeepers and Tavernkeepers when their schedule has them there, next | Stand at their own spot in their shop or tavern | Yes - and only NPC Vikings do it, since every shopkeeper and Tavernkeeper is one |
 | [Fetch celebration gear](#fetch-celebration-gear) | A city's Vikings while it prepares for, holds or cleans up after a celebration, next | Fetch a Celebratory Cap and a Tankard, and take them back after | Yes |
 | [Fetch and put back the fireworks](#fetch-and-put-back-the-fireworks) | A city's Jarl in their work or free time on a celebration's day, and after it, next | Fetch the fireworks for the show, and put back any left | Yes |
+| [Leave the wedding crowns](#leave-the-wedding-crowns) | A city's Jarl in their work or free time on a wedding's morning, and after it, next | Leave a Midsummer Crown in each of the couple's homes, and put back any left | Yes |
 | [Wake up](#wake-up) | A city's Vikings getting up, next | Eat, fill their quiver, restock food and mead in the barracks, then stand about at home | Yes |
 | [See to a fire that's out](#see-to-a-fire-thats-out) | Day or night, awake, ahead of all other work | Build back the village's fire when it's destroyed, or stack it when it has burnt out | Yes |
 | [Keep watch](#keep-watch) | Night | Patrol the village with a torch and wake it to danger | No |
@@ -538,13 +539,19 @@ On a city's [wedding](EVENTS.md#wedding) day the same goes from 17:00 to 18:20, 
 
 On the day of a city's celebration, a city's Jarl up and about with no fireworks fetches every firework from the nearest chest holding any - the Merchant's shop, where they're kept - carrying them for the show (see [Celebrate in the Plaza](#celebrate-in-the-plaza)). Once the day is over, in their work or free time, they put back any they still carry in the nearest chest that keeps fireworks with room for them. They look every 20 seconds.
 
+### Leave the Wedding Crowns
+
+On a city's [wedding](EVENTS.md#wedding) day, from when they're up until the city gathers at 17:00, a city's Jarl in their work or free time leaves a Midsummer Crown for each of the couple. They fetch as many as are wanted from their wardrobe, where the city keeps 2, and when it holds none they have the rest made, so the couple get one anyway. Then they walk to each of the couple's homes and leave a crown in a chest there - one keeping nothing in particular first - for the couple to take (see [Fetch Celebration Gear](#fetch-celebration-gear)). One of the couple who already holds a crown, or whose home's chests already hold one, is skipped. Once every crown is left, or after 17:00, they put back any they still carry in their wardrobe. They look every 20 seconds.
+
 ### Fetch Celebration Gear
 
 While a [city](CITIES.md#prepare-for-harvest-festival) prepares for a [Harvest Festival](EVENTS.md#harvest-festival), its Vikings who live in the taverns and the barracks each fetch a Celebratory Cap from the Weaver Shop's chests and a Tankard from a tavern's, whichever holds one nearest them, in their free time and the tavern's gathering - leaving the gathering a while for it. So they don't all go at once, each first looks at a random time in the first 4 minutes of their free time that day, then every 20 seconds.
 
 On the festival's day, the rest - the Vikings with houses of their own - take a cap and a Tankard from their own house's chests as soon as they're up, work or not, and the Jarl the Horn of Celebration from their wardrobe in place of a Tankard. A Viking of the taverns or barracks who still has none fetches them then too.
 
-During the Clean Up Celebration, in their free time and spread out the same way, each takes back what they used: a Viking with a house to their own house's chests, and the rest caps to the Weaver Shop and Tankards to a tavern, to the nearest chest with room for them. Any still held after it are taken back the same way.
+A wedding goes the same way, with the Jarl taking a Tankard. The couple take no cap or Tankard: as soon as they're up on the day, each takes a Midsummer Crown from their own home's chests once the Jarl has left it there (see [Leave the Wedding Crowns](#leave-the-wedding-crowns)), and wears it in place of their helmet by day.
+
+During the Clean Up Celebration, in their free time and spread out the same way, each takes back what they used: a Viking with a house to their own house's chests, and the rest caps to the Weaver Shop and Tankards to a tavern, to the nearest chest with room for them. The couple take their crowns back to the Jarl's wardrobe. Any still held after it are taken back the same way.
 
 The Weaver and Tavernkeepers count the caps and Tankards held by the Vikings of the taverns and barracks with their chests, so they don't craft more while they're out.
 

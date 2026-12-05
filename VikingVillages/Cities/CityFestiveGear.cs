@@ -8,7 +8,8 @@ namespace VikingVillages
 	/// The Celebratory Caps, Tankards and the Horn of Celebration a city's vikings take for its celebrations (see
 	/// CITIES.md's Events) - those living in the taverns and barracks fetching a cap from the Weaver Shop and a Tankard
 	/// from a tavern while the city prepares, the rest taking theirs from their own house's chests on the day, the Jarl
-	/// the Horn of Celebration in place of a Tankard, and each taking back what it used during the Clean Up Celebration
+	/// the Horn of Celebration in place of a Tankard, a wedding's couple a Midsummer Crown each from their home, and each
+	/// taking back what it used during the Clean Up Celebration
 	/// </summary>
 	internal static class CityFestiveGear
 	{
@@ -31,19 +32,21 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lists the items a viking wants for a celebration's stage - a cap and a Tankard, or for the Jarl the Horn of
-		/// Celebration, while preparing only for one living in the taverns and barracks, and none for the wedding party
+		/// Celebration, while preparing only for one living in the taverns and barracks - and for the wedding party none,
+		/// but a Midsummer Crown for each of the couple on the wedding's day, which the Jarl leaves in their house's chest
 		/// </summary>
 		/// <param name="stage">The city's celebration's stage today</param>
 		/// <param name="shared">Whether the viking lives in a tavern or the barracks</param>
 		/// <param name="jarl">Whether it's the Jarl</param>
 		/// <param name="weddingParty">Whether it's the Jarl or one of the couple marrying, for a wedding</param>
+		/// <param name="couple">Whether it's one of the couple marrying</param>
 		/// <returns>The items' prefab names</returns>
-		internal static string[] Wanted(CityCelebration.Stage stage, bool shared, bool jarl, bool weddingParty)
+		internal static string[] Wanted(CityCelebration.Stage stage, bool shared, bool jarl, bool weddingParty, bool couple)
 		{
 			bool wedding = (stage == CityCelebration.Stage.PrepareWedding || stage == CityCelebration.Stage.Wedding);
 			if (wedding && weddingParty)
 			{
-				return(new string[0]);
+				return((couple && stage == CityCelebration.Stage.Wedding) ? new[] { CityCrafts.Crown } : new string[0]);
 			}
 			string drink = ((jarl && stage == CityCelebration.Stage.Harvest) ? CityCrafts.Horn : CityCrafts.Tankard);
 			switch (stage)
@@ -142,10 +145,12 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="inventory">The viking's inventory</param>
 		/// <param name="prefab">The item's prefab name, or null for any of Items</param>
+		/// <param name="crown">Whether a Midsummer Crown counts among any of Items - for one of a wedding's couple, but
+		/// never the Jarl, whose crown is their own</param>
 		/// <returns>The item, or null when it has none</returns>
-		internal static ItemDrop.ItemData Own(Inventory inventory, string prefab)
+		internal static ItemDrop.ItemData Own(Inventory inventory, string prefab, bool crown = false)
 		{
-			return(inventory.GetAllItems().Find((ItemDrop.ItemData item) => !VikingItems.IsCarried(item) && !VikingItems.IsProp(item) && item.m_dropPrefab != null && ((prefab != null) ? item.m_dropPrefab.name == prefab : IsGear(item.m_dropPrefab.name))));
+			return(inventory.GetAllItems().Find((ItemDrop.ItemData item) => !VikingItems.IsCarried(item) && !VikingItems.IsProp(item) && item.m_dropPrefab != null && ((prefab != null) ? item.m_dropPrefab.name == prefab : (IsGear(item.m_dropPrefab.name) || (crown && item.m_dropPrefab.name == CityCrafts.Crown)))));
 		}
 
 		/// <summary>

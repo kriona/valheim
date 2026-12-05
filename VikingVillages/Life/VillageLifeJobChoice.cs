@@ -126,6 +126,12 @@ namespace VikingVillages
 			{
 				return(fireworks);
 			}
+			// A city's Jarl leaves the Midsummer Crowns for a wedding's couple, and puts back any left after
+			Job crowns = FindWeddingCrownsWork();
+			if (crowns != null)
+			{
+				return(crowns);
+			}
 			// A city viking getting up does its wake-up jobs, and stays home until its work starts
 			if (CityActivity() == CitySchedule.Activity.WakeUp)
 			{
