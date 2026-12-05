@@ -187,13 +187,13 @@ namespace VikingVillages
 						continue;
 					}
 					picked[kind]++;
-					// In a village built from blueprints, each farmhouse is built from its design instead, falling back on
-					// the game's farmhouse when the design finds no room
+					// In a village built from blueprints, each farmhouse is built from its design instead, or from a tier A
+					// house when the design finds no room, falling back on the game's farmhouse when none does
 					if (kind == FarmhouseKind && plan != null)
 					{
 						VillageBlueprints.Design design = ((farmhouseIndex < plan.Count) ? plan[farmhouseIndex] : null);
 						farmhouseIndex++;
-						if (design != null && BuildBlueprint(generator, design, middle, far, mode, biomeIndex))
+						if ((design != null && BuildBlueprint(generator, design, middle, far, mode, biomeIndex)) || BuildFallback(generator, design, middle, far, mode, biomeIndex))
 						{
 							blueprintsBuilt++;
 							continue;
@@ -482,13 +482,42 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Builds a farmhouse whose design found no room from one of its biome's tier A houses instead, trying each in
+		/// turn, smallest first
+		/// </summary>
+		/// <param name="generator">The farm's generator</param>
+		/// <param name="failed">The design that found no room, which isn't tried again, or null</param>
+		/// <param name="middle">The farm's middle</param>
+		/// <param name="far">How far from the middle a farmhouse can stand, in meters</param>
+		/// <param name="mode">How the farm is being placed</param>
+		/// <param name="biome">The village's biome's index into VikingGear.Biomes</param>
+		/// <returns>True when one found room and was built</returns>
+		private static bool BuildFallback(DungeonGenerator generator, VillageBlueprints.Design failed, Vector3 middle, float far, ZoneSystem.SpawnMode mode, int biome)
+		{
+			if (!VillageBlueprints.ForBiome(VillageCooking.GameBiomeAt(generator.transform.position), out List<List<VillageBlueprints.Design>> _, out List<VillageBlueprints.Design> houses))
+			{
+				return(false);
+			}
+			List<VillageBlueprints.Design> tierA = houses.FindAll((VillageBlueprints.Design design) => design.Tier == 'A' && design != failed);
+			tierA.Sort((VillageBlueprints.Design a, VillageBlueprints.Design b) => (a.Half.x * a.Half.y).CompareTo(b.Half.x * b.Half.y));
+			foreach (VillageBlueprints.Design design in tierA)
+			{
+				if (BuildBlueprint(generator, design, middle, far, mode, biome))
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
 		/// Finds the height a house's lowest floor stands at over its footprint - the average of the ground under its
 		/// middle and corners - when the ground is even enough for it
 		/// </summary>
 		/// <param name="footprint">The house's footprint</param>
 		/// <param name="ground">The height</param>
 		/// <returns>False when the ground rises and falls too much under it</returns>
-		private static bool GroundUnder(Footprint footprint, out float ground)
+		internal static bool GroundUnder(Footprint footprint, out float ground)
 		{
 			float low = float.MaxValue;
 			float high = float.MinValue;

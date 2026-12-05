@@ -78,7 +78,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Adds the empty houses within reach of a farm, which its PC vikings have taken in, to a village's houses -
-		/// found on the server, or from the server's answer on a client
+		/// found on the server, or from the server's answer on a client - each rebuilt from a blueprint at its size as
+		/// rebuilt (see AbandonedHouses)
 		/// </summary>
 		/// <param name="generator">The farm's generator</param>
 		/// <param name="farm">Where the generator stands</param>
@@ -88,13 +89,20 @@ namespace VikingVillages
 		{
 			if (ZNet.instance.IsServer())
 			{
-				return(FarmSpawns.FindOutposts(farm, houses));
+				if (!FarmSpawns.FindOutposts(farm, houses))
+				{
+					return(false);
+				}
 			}
-			if (!Known(generator, farm, out Answer answer) || !answer.OutpostsPlaced)
+			else
 			{
-				return(false);
+				if (!Known(generator, farm, out Answer answer) || !answer.OutpostsPlaced)
+				{
+					return(false);
+				}
+				houses.AddRange(answer.Outposts);
 			}
-			houses.AddRange(answer.Outposts);
+			AbandonedHouses.Resize(generator, houses);
 			return(true);
 		}
 

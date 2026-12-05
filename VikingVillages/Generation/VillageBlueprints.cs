@@ -694,7 +694,17 @@ namespace VikingVillages
 		/// <param name="upgrades">The upgrades, as the pieces they'd be</param>
 		public static void RecordLeftOut(DungeonGenerator generator, List<PieceRecord> upgrades)
 		{
-			ZDO zdo = ((generator.m_nview != null) ? generator.m_nview.GetZDO() : null);
+			RecordLeftOut((generator.m_nview != null) ? generator.m_nview.GetZDO() : null, upgrades);
+		}
+
+		/// <summary>
+		/// Notes in a farm generator's ZDO the station upgrades left out of its blueprint buildings that its vikings build
+		/// later, adding them to those noted already
+		/// </summary>
+		/// <param name="zdo">The farm generator's ZDO, or null</param>
+		/// <param name="upgrades">The upgrades, as the pieces they'd be</param>
+		public static void RecordLeftOut(ZDO zdo, List<PieceRecord> upgrades)
+		{
 			if (zdo == null || upgrades.Count == 0)
 			{
 				return;
@@ -793,7 +803,16 @@ namespace VikingVillages
 		/// <param name="center">Where the house's middle stands</param>
 		public static void RecordHouse(DungeonGenerator generator, Vector3 center)
 		{
-			ZDO zdo = ((generator.m_nview != null) ? generator.m_nview.GetZDO() : null);
+			RecordHouse((generator.m_nview != null) ? generator.m_nview.GetZDO() : null, center);
+		}
+
+		/// <summary>
+		/// Notes in a farm generator's ZDO that a blueprint house stands at a spot
+		/// </summary>
+		/// <param name="zdo">The farm generator's ZDO, or null</param>
+		/// <param name="center">Where the house's middle stands</param>
+		public static void RecordHouse(ZDO zdo, Vector3 center)
+		{
 			if (zdo == null)
 			{
 				return;

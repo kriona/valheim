@@ -620,6 +620,12 @@ namespace VikingVillages
 			}
 			int wilds = ClearWilds(farm, clearRadius);
 			int creatures = ClearCreatures(farm, clearRadius);
+			// The abandoned houses taken in are rebuilt from blueprints before anything is found around them, so the
+			// ground, doors and paths go by the new houses
+			if (AbandonedHouses.Rebuild(zdo, farm, farmhouses, houses) > 0)
+			{
+				Village.RecordHouses(zdo, houses);
+			}
 			List<Hollow> tar = ClearTar(farm, clearRadius);
 			Grid grid = new Grid(min, max, farm);
 			List<Blocker> blockers = FindBlockers(min, max);

@@ -29,6 +29,12 @@ namespace VikingVillages
 		private const float ClearAbove = 2f;
 
 		/// <summary>
+		/// How far past a ground floor's edge the world's trees, logs, bushes and pickables are cleared from around it,
+		/// leaving its rocks and the grass, in meters
+		/// </summary>
+		private const float BrushMargin = 2f;
+
+		/// <summary>
 		/// Sets a village's blueprint buildings on the ground - clearing the trees, rocks, pickables and the rest of the
 		/// world's growth under their ground floors, and any building piece there that's neither the village's nor a
 		/// player's, then leveling the ground under each to just inside its underside, the way a level operation does
@@ -132,7 +138,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Takes away what stands under the ground floors - the world's trees, rocks, logs, bushes and pickables, but for
 		/// the oaks the village is built around, and building pieces that are neither the village's own (see
-		/// VillageRecords.MarkBuilt) nor a player's - leaving creatures and dropped items
+		/// VillageRecords.MarkBuilt) nor a player's - and the world's trees, logs, bushes and pickables within
+		/// BrushMargin of them, leaving creatures and dropped items
 		/// </summary>
 		/// <param name="floors">The floors' spaces</param>
 		private static void ClearUnderFloors(List<Bounds> floors)
@@ -141,8 +148,16 @@ namespace VikingVillages
 			List<ZNetView> cleared = new List<ZNetView>();
 			foreach (ZNetView view in ZNetScene.instance.m_instances.Values)
 			{
-				if (view == null || !view.IsValid() || !UnderFloor(floors, view.transform.position, ClearMargin, ClearBelow, ClearAbove))
+				if (view == null || !view.IsValid() || !UnderFloor(floors, view.transform.position, BrushMargin, ClearBelow, ClearAbove))
 				{
+					continue;
+				}
+				if (!UnderFloor(floors, view.transform.position, ClearMargin, ClearBelow, ClearAbove))
+				{
+					if (wilds.Contains(view.GetZDO().GetPrefab()) && !VillageOaks.IsOak(view.GetZDO().GetPrefab()) && IsBrush(view.gameObject))
+					{
+						cleared.Add(view);
+					}
 					continue;
 				}
 				GameObject target = view.gameObject;
@@ -167,6 +182,26 @@ namespace VikingVillages
 			{
 				Plugin.Log.LogInfo("Cleared " + cleared.Count + " things from under the ground floors of the village's blueprint buildings");
 			}
+		}
+
+		/// <summary>
+		/// Checks whether something the world grew is a tree, log, bush or pickable, rather than a rock - a rock can't
+		/// be chopped
+		/// </summary>
+		/// <param name="target">The object</param>
+		/// <returns>True when it is</returns>
+		private static bool IsBrush(GameObject target)
+		{
+			if (target.GetComponent<MineRock>() != null || target.GetComponent<MineRock5>() != null)
+			{
+				return(false);
+			}
+			if (target.GetComponent<Pickable>() != null || target.GetComponent<PickableItem>() != null || target.GetComponent<TreeBase>() != null || target.GetComponent<TreeLog>() != null)
+			{
+				return(true);
+			}
+			Destructible destructible = target.GetComponent<Destructible>();
+			return(destructible != null && destructible.m_damages.m_chop != HitData.DamageModifier.Immune);
 		}
 
 		/// <summary>

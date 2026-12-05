@@ -1,0 +1,291 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// Rebuilds the abandoned houses a farm's village takes in as tier A houses of its biome's blueprints, rather than
+	/// fixing them up and furnishing them - torn down and built again where they stood, their doors toward the farm's
+	/// middle, where its bonfire stands
+	/// </summary>
+	internal static class AbandonedHouses
+	{
+		/// <summary>
+		/// The farm generator's ZDO key for the abandoned houses rebuilt from blueprints - where each stands, half its
+		/// width and depth and which way it's turned, so the village's houses are noted at their new size (see Resize)
+		/// </summary>
+		public static readonly int RebuiltKey = "kriona.VikingVillages.villageRebuiltHouses".GetStableHashCode();
+
+		/// <summary>
+		/// The tier of the designs abandoned houses are rebuilt from
+		/// </summary>
+		private const char Tier = 'A';
+
+		/// <summary>
+		/// How far from an abandoned house's middle its pieces are torn down when its location isn't found, in meters -
+		/// the reach of most of the game's abandoned houses
+		/// </summary>
+		private const float DefaultReach = 8f;
+
+		/// <summary>
+		/// How close a location's middle has to be to a house's to be the house's own, in meters
+		/// </summary>
+		private const float LocationMatch = 1f;
+
+		/// <summary>
+		/// How far a rebuilt house keeps from an oak's trunk, in meters
+		/// </summary>
+		private const float OakClearance = 1f;
+
+		/// <summary>
+		/// Rebuilds a village's abandoned houses - those it took in, not its farm's own farmhouses - as tier A houses of
+		/// its biome's blueprints, each design used once before any is used again. A house whose design would crowd
+		/// another house or an oak, or stand on ground too uneven for it, is left as it is, to be furnished. A village
+		/// whose biome has no tier A house leaves them all
+		/// </summary>
+		/// <param name="zdo">The farm generator's ZDO, owned by this client</param>
+		/// <param name="farm">Where the farm's generator stands, the middle its farmhouses face</param>
+		/// <param name="farmhouses">The farm's own farmhouses</param>
+		/// <param name="houses">The village's houses, each rebuilt one changed to its new size</param>
+		/// <returns>How many were rebuilt</returns>
+		public static int Rebuild(ZDO zdo, Vector3 farm, List<VillagePaths.House> farmhouses, List<VillagePaths.House> houses)
+		{
+			if (!VillageBlueprints.ForBiome(VillageCooking.GameBiomeAt(farm), out List<List<VillageBlueprints.Design>> _, out List<VillageBlueprints.Design> designs))
+			{
+				return(0);
+			}
+			List<VillageBlueprints.Design> tierA = designs.FindAll((VillageBlueprints.Design design) => design.Tier == Tier);
+			if (tierA.Count == 0)
+			{
+				return(0);
+			}
+			int biome = VillageCooking.BiomeAt(farm);
+			List<VillageBlueprints.Design> unused = new List<VillageBlueprints.Design>();
+			int rebuilt = 0;
+			for (int i = 0; i < houses.Count; i++)
+			{
+				VillagePaths.House house = houses[i];
+				if (farmhouses.Exists((VillagePaths.House own) => Utils.DistanceXZ(own.Center, house.Center) <= LocationMatch) || VillageBlueprints.IsBlueprintHouse(zdo, house))
+				{
+					continue;
+				}
+				if (unused.Count == 0)
+				{
+					unused.AddRange(tierA);
+				}
+				VillageBlueprints.Design design = unused[Random.Range(0, unused.Count)];
+				if (!Fit(design, house.Center, farm, houses, i, out Vector3 point, out Quaternion rotation))
+				{
+					Plugin.Log.LogInfo("Left the abandoned house at " + house.Center.ToString("F0") + " as it stands, since the house blueprint " + design.Name + " doesn't fit there");
+					continue;
+				}
+				unused.Remove(design);
+				int torn = TearDown(house.Center, new FarmLayout.Footprint { Center = point, Rotation = rotation, Half = design.Half }, houses, i);
+				VillageBlueprints.RecordLeftOut(zdo, VillageBlueprints.Build(design, point, rotation, ZoneSystem.SpawnMode.Full, biome));
+				VillageBlueprints.RecordHouse(zdo, point);
+				house.Center = point;
+				house.Half = design.Half;
+				house.HalfSize = Mathf.Max(design.Half.x, design.Half.y);
+				house.Yaw = rotation.eulerAngles.y;
+				house.Doors = null;
+				houses[i] = house;
+				Record(zdo, house);
+				rebuilt++;
+				Plugin.Log.LogInfo("Rebuilt the abandoned house at " + point.ToString("F0") + " from the house blueprint " + design.Name + ", tearing down its " + torn + " pieces");
+			}
+			return(rebuilt);
+		}
+
+		/// <summary>
+		/// Works out where a design stands in place of an abandoned house - at the house's middle, its lowest floor at
+		/// the ground's average height under it, its doors turned toward the farm's middle - when the ground is even
+		/// enough and it keeps clear of the village's other houses and its oaks
+		/// </summary>
+		/// <param name="design">The design</param>
+		/// <param name="center">The abandoned house's middle</param>
+		/// <param name="farm">The farm's middle</param>
+		/// <param name="houses">The village's houses</param>
+		/// <param name="index">The abandoned house's place among them</param>
+		/// <param name="point">Set to where the design's middle stands</param>
+		/// <param name="rotation">Set to which way it's turned</param>
+		/// <returns>False when it doesn't fit</returns>
+		private static bool Fit(VillageBlueprints.Design design, Vector3 center, Vector3 farm, List<VillagePaths.House> houses, int index, out Vector3 point, out Quaternion rotation)
+		{
+			point = center;
+			Vector3 toMiddle = farm - center;
+			toMiddle.y = 0f;
+			rotation = Quaternion.Euler(0f, Vector3.SignedAngle(design.DoorDirection, toMiddle, Vector3.up), 0f);
+			FarmLayout.Footprint footprint = new FarmLayout.Footprint { Center = center, Rotation = rotation, Half = design.Half };
+			for (int i = 0; i < houses.Count; i++)
+			{
+				if (i != index && FarmLayout.Overlaps(footprint, HouseFootprint(houses[i])))
+				{
+					return(false);
+				}
+			}
+			FarmLayout.Footprint padded = new FarmLayout.Footprint { Center = center, Rotation = rotation, Half = design.Half + new Vector2(OakClearance, OakClearance) };
+			foreach (ZNetView view in ZNetScene.instance.m_instances.Values)
+			{
+				if (VillageOaks.IsOak(view) && FarmLayout.Overlaps(padded, new FarmLayout.Footprint { Center = view.transform.position, Rotation = Quaternion.identity, Half = Vector2.zero }))
+				{
+					return(false);
+				}
+			}
+			if (!FarmLayout.GroundUnder(footprint, out float ground))
+			{
+				return(false);
+			}
+			point.y = ground;
+			return(true);
+		}
+
+		/// <summary>
+		/// Gets the footprint of one of a village's houses
+		/// </summary>
+		/// <param name="house">The house</param>
+		/// <returns>Its footprint</returns>
+		private static FarmLayout.Footprint HouseFootprint(VillagePaths.House house)
+		{
+			return(new FarmLayout.Footprint { Center = house.Center, Rotation = Quaternion.Euler(0f, house.Yaw, 0f), Half = Village.HouseHalf(house) });
+		}
+
+		/// <summary>
+		/// Tears down an abandoned house - the building pieces its location stands within reach of its middle, built by
+		/// no player and not the village's own - along with the village's own pieces in the way of the house it's rebuilt
+		/// as, like the beehive put up outside it, leaving any piece in another of the village's houses
+		/// </summary>
+		/// <param name="center">The house's middle</param>
+		/// <param name="rebuilt">The footprint of the house it's rebuilt as</param>
+		/// <param name="houses">The village's houses</param>
+		/// <param name="index">The house's place among them</param>
+		/// <returns>How many pieces were torn down</returns>
+		private static int TearDown(Vector3 center, FarmLayout.Footprint rebuilt, List<VillagePaths.House> houses, int index)
+		{
+			float reach = DefaultReach;
+			foreach (Location location in Location.s_allLocations)
+			{
+				if (location != null && Utils.DistanceXZ(location.transform.position, center) <= LocationMatch)
+				{
+					reach = location.m_exteriorRadius;
+					break;
+				}
+			}
+			List<ZNetView> torn = new List<ZNetView>();
+			foreach (ZNetView view in ZNetScene.instance.m_instances.Values)
+			{
+				if (view == null || !view.IsValid() || view.GetComponent<Piece>() == null || (Utils.DistanceXZ(view.transform.position, center) > reach && !Inside(rebuilt, view.transform.position)))
+				{
+					continue;
+				}
+				ZDO zdo = view.GetZDO();
+				if (zdo.GetLong(ZDOVars.s_creator, 0L) != 0L || (zdo.GetBool(VillageRecords.BuiltKey) && !Inside(rebuilt, view.transform.position)))
+				{
+					continue;
+				}
+				bool other = false;
+				for (int i = 0; i < houses.Count; i++)
+				{
+					if (i != index && Village.InHouse(houses[i], view.transform.position, 0.5f))
+					{
+						other = true;
+						break;
+					}
+				}
+				if (!other)
+				{
+					torn.Add(view);
+				}
+			}
+			foreach (ZNetView view in torn)
+			{
+				view.ClaimOwnership();
+				ZNetScene.instance.Destroy(view.gameObject);
+			}
+			return(torn.Count);
+		}
+
+		/// <summary>
+		/// Checks whether a spot lies within a footprint, seen from above
+		/// </summary>
+		/// <param name="footprint">The footprint</param>
+		/// <param name="point">The spot</param>
+		/// <returns>True when it does</returns>
+		private static bool Inside(FarmLayout.Footprint footprint, Vector3 point)
+		{
+			Vector3 local = Quaternion.Inverse(footprint.Rotation) * (point - footprint.Center);
+			return(Mathf.Abs(local.x) <= footprint.Half.x && Mathf.Abs(local.z) <= footprint.Half.y);
+		}
+
+		/// <summary>
+		/// Notes an abandoned house rebuilt from a blueprint in its farm's generator
+		/// </summary>
+		/// <param name="zdo">The generator's ZDO</param>
+		/// <param name="house">The house as rebuilt</param>
+		private static void Record(ZDO zdo, VillagePaths.House house)
+		{
+			List<VillagePaths.House> rebuilt = Read(zdo);
+			rebuilt.Add(house);
+			ZPackage pkg = new ZPackage();
+			pkg.Write(rebuilt.Count);
+			foreach (VillagePaths.House each in rebuilt)
+			{
+				pkg.Write(each.Center);
+				pkg.Write(each.Half.x);
+				pkg.Write(each.Half.y);
+				pkg.Write(each.Yaw);
+			}
+			zdo.Set(RebuiltKey, pkg.GetArray());
+		}
+
+		/// <summary>
+		/// Reads the abandoned houses rebuilt from blueprints noted in a farm's generator
+		/// </summary>
+		/// <param name="zdo">The generator's ZDO</param>
+		/// <returns>The houses as rebuilt</returns>
+		private static List<VillagePaths.House> Read(ZDO zdo)
+		{
+			List<VillagePaths.House> rebuilt = new List<VillagePaths.House>();
+			byte[] bytes = ((zdo != null) ? zdo.GetByteArray(RebuiltKey) : null);
+			if (bytes == null)
+			{
+				return(rebuilt);
+			}
+			ZPackage pkg = new ZPackage(bytes);
+			int count = pkg.ReadInt();
+			for (int i = 0; i < count; i++)
+			{
+				VillagePaths.House house = new VillagePaths.House();
+				house.Center = pkg.ReadVector3();
+				house.Half = new Vector2(pkg.ReadSingle(), pkg.ReadSingle());
+				house.HalfSize = Mathf.Max(house.Half.x, house.Half.y);
+				house.Yaw = pkg.ReadSingle();
+				rebuilt.Add(house);
+			}
+			return(rebuilt);
+		}
+
+		/// <summary>
+		/// Gives each abandoned house of a village that was rebuilt from a blueprint its size and turn as rebuilt, in
+		/// place of the size the game's abandoned houses are found at
+		/// </summary>
+		/// <param name="zdo">The farm generator's ZDO</param>
+		/// <param name="houses">The village's houses, changed in place</param>
+		public static void Resize(ZDO zdo, List<VillagePaths.House> houses)
+		{
+			List<VillagePaths.House> rebuilt = Read(zdo);
+			if (rebuilt.Count == 0)
+			{
+				return;
+			}
+			for (int i = 0; i < houses.Count; i++)
+			{
+				VillagePaths.House found = houses[i];
+				int match = rebuilt.FindIndex((VillagePaths.House house) => Utils.DistanceXZ(house.Center, found.Center) <= LocationMatch);
+				if (match >= 0)
+				{
+					houses[i] = rebuilt[match];
+				}
+			}
+		}
+	}
+}
