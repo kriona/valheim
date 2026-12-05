@@ -47,6 +47,27 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a house is the building of a profession's own - a shopkeeper's shop, or a tavern for a
+		/// Tavernkeeper - rather than one it was put up in until the city has its own
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="house">The house</param>
+		/// <param name="profession">The profession</param>
+		/// <returns>True when it is</returns>
+		internal static bool IsOwnBuilding(Village village, VillagePaths.House house, CityProfessions.Profession profession)
+		{
+			string design = DesignFor(profession, true);
+			foreach (Place place in Places(village))
+			{
+				if (Utils.DistanceXZ(place.House.Center, house.Center) <= Match)
+				{
+					return(CityDesigns.Is(place.Design, design));
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
 		/// The file names of the Smith's and Weaver's buildings, and of the Player House, which is no viking's home
 		/// </summary>
 		internal const string SmithName = "Smith";

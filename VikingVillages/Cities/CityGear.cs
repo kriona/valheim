@@ -24,7 +24,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The Jarl's crown, worn by day
 		/// </summary>
-		internal const string CrownPrefab = "HelmetMidsummerCrown";
+		internal const string CrownPrefab = VikingGear.CrownPrefab;
 
 		/// <summary>
 		/// Works out the light a viking carries - its city profession's, or what was rolled for it when it has none
@@ -94,6 +94,46 @@ namespace VikingVillages
 			}
 			int picked = allowed[UnityEngine.Mathf.Min((int)(roll * allowed.Count), allowed.Count - 1)];
 			return((picked + 0.5f) / chests.Length);
+		}
+
+		/// <summary>
+		/// Dresses a new city viking in a linen cape of its city's colors (see CityColors.CapeStyle), in place of any cape
+		/// it was rolled - nothing for a viking that isn't a city's
+		/// </summary>
+		/// <param name="gear">Its inventory</param>
+		/// <param name="profession">Its profession</param>
+		/// <param name="farm">Its village's farm</param>
+		/// <param name="seed">A number of its own</param>
+		internal static void AddCape(Inventory gear, CityProfessions.Profession profession, UnityEngine.Vector3 farm, int seed)
+		{
+			Village city = ((profession != CityProfessions.Profession.None) ? Village.ForFarm(farm) : null);
+			if (city == null || !city.IsCity())
+			{
+				return;
+			}
+			foreach (ItemDrop.ItemData item in new List<ItemDrop.ItemData>(gear.GetAllItems()))
+			{
+				if (item.m_shared.m_itemType == ItemDrop.ItemData.ItemType.Shoulder)
+				{
+					gear.RemoveItem(item);
+				}
+			}
+			ItemDrop.ItemData cape = gear.AddItem(CityColors.CapePrefab, 1, 1, CityColors.CapeStyle(CityColors.Of(city.Zdo), seed), 0L, "", false);
+			if (cape != null)
+			{
+				cape.m_equipped = true;
+			}
+		}
+
+		/// <summary>
+		/// Checks whether a city viking keeps the cape it wears in its city's colors, rather than taking up another
+		/// </summary>
+		/// <param name="profession">Its profession</param>
+		/// <param name="worn">The cape it wears, or null</param>
+		/// <returns>True when it keeps it</returns>
+		internal static bool KeepsCape(CityProfessions.Profession profession, ItemDrop.ItemData worn)
+		{
+			return(profession != CityProfessions.Profession.None && worn != null && worn.m_dropPrefab != null && worn.m_dropPrefab.name == CityColors.CapePrefab);
 		}
 
 		/// <summary>

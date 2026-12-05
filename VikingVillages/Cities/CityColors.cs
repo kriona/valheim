@@ -5,7 +5,8 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// The cities' color schemes - each city gets one no other city in the world has, at random, until all are taken -
-	/// and what each colors: the city's banners, and with Light Color installed, the glow of its wards and portals
+	/// and what each colors: the city's banners, its vikings' linen capes, and with Light Color installed, the glow of
+	/// its wards and portals
 	/// </summary>
 	/// <remarks>
 	/// Light Color reads the color to show from text kept on the piece (see ColorKey), which the city sets as it's built,
@@ -15,8 +16,9 @@ namespace VikingVillages
 	internal static class CityColors
 	{
 		/// <summary>
-		/// One of the color schemes - its name, the banner its banners are swapped for or null to keep them, and the
-		/// colors its portals and wards glow, as Light Color reads them, or "" to leave them their own
+		/// One of the color schemes - its name, the banner its banners are swapped for or null to keep them, the colors
+		/// its portals and wards glow, as Light Color reads them, or "" to leave them their own, and the styles of linen
+		/// cape its vikings wear, shared out among them (see CapeStyle)
 		/// </summary>
 		internal struct Scheme
 		{
@@ -24,6 +26,32 @@ namespace VikingVillages
 			public string Banner;
 			public string Portal;
 			public string Ward;
+			public int[] Capes;
+		}
+
+		/// <summary>
+		/// The linen cape every city viking wears, and its styles in the game's order
+		/// </summary>
+		internal const string CapePrefab = "CapeLinen";
+		internal const int CapeRed = 0;
+		internal const int CapeBlue = 1;
+		internal const int CapeGreen = 2;
+		internal const int CapeYellow = 3;
+
+		/// <summary>
+		/// Picks the style of linen cape a city's viking wears - one of its scheme's, by a number of the viking's own, so
+		/// a scheme of two colors dresses half its vikings in each
+		/// </summary>
+		/// <param name="scheme">The city's scheme</param>
+		/// <param name="seed">A number of the viking's own</param>
+		/// <returns>The style</returns>
+		internal static int CapeStyle(Scheme scheme, int seed)
+		{
+			if (scheme.Capes == null || scheme.Capes.Length == 0)
+			{
+				return(0);
+			}
+			return(scheme.Capes[(int)((uint)seed % (uint)scheme.Capes.Length)]);
 		}
 
 		/// <summary>
@@ -31,12 +59,12 @@ namespace VikingVillages
 		/// </summary>
 		internal static readonly Scheme[] Schemes =
 		{
-			new Scheme { Name = "red", Banner = "piece_banner04", Portal = "#300", Ward = "#B00" },
-			new Scheme { Name = "blue", Banner = "piece_banner07", Portal = "#003", Ward = "#008" },
-			new Scheme { Name = "green", Banner = null, Portal = "#030", Ward = "green" },
-			new Scheme { Name = "yellow", Banner = "piece_banner08", Portal = "#660", Ward = "#660" },
-			new Scheme { Name = "orange", Banner = "piece_banner10", Portal = "", Ward = "orange" },
-			new Scheme { Name = "purple", Banner = "piece_banner09", Portal = "#306", Ward = "#306" }
+			new Scheme { Name = "red", Banner = "piece_banner04", Portal = "#300", Ward = "#B00", Capes = new[] { CapeRed } },
+			new Scheme { Name = "blue", Banner = "piece_banner07", Portal = "#003", Ward = "#008", Capes = new[] { CapeBlue } },
+			new Scheme { Name = "green", Banner = null, Portal = "#030", Ward = "green", Capes = new[] { CapeGreen } },
+			new Scheme { Name = "yellow", Banner = "piece_banner08", Portal = "#660", Ward = "#660", Capes = new[] { CapeYellow } },
+			new Scheme { Name = "orange", Banner = "piece_banner10", Portal = "", Ward = "orange", Capes = new[] { CapeYellow } },
+			new Scheme { Name = "purple", Banner = "piece_banner09", Portal = "#306", Ward = "#306", Capes = new[] { CapeRed, CapeBlue } }
 		};
 
 		/// <summary>

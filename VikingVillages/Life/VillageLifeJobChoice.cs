@@ -18,7 +18,8 @@ namespace VikingVillages
 		/// foods won't last until dawn - and by day working whenever there's work, or else talking, petting,
 		/// gathering wood or foraging food for a chest with room for it, getting rested again by the fire before late in
 		/// the day, hunting, strolling or standing about - in the rain leaving out strolling, petting and getting rested
-		/// again, and standing about inside its house
+		/// again, and standing about inside its house. A city viking keeps to its schedule first: its watch, minding its
+		/// shop or tavern (see FindShopWork) and its wake-up jobs (see FindWakeUpWork)
 		/// </summary>
 		/// <returns>The job</returns>
 		private Job ChooseJob()
@@ -70,6 +71,17 @@ namespace VikingVillages
 			if (watchPost != null)
 			{
 				return(watchPost);
+			}
+			// A city's shopkeeper minds its shop and a Tavernkeeper its tavern when its schedule has it there
+			Job shop = FindShopWork();
+			if (shop != null)
+			{
+				return(shop);
+			}
+			// A city viking getting up does its wake-up jobs, and stays home until its work starts
+			if (CityActivity() == CitySchedule.Activity.WakeUp)
+			{
+				return(FindWakeUpWork());
 			}
 			if (IsNight())
 			{
@@ -238,6 +250,30 @@ namespace VikingVillages
 				return(new StrollJob(this));
 			}
 			return(new IdleJob(this, Random.Range(IdleTimeMin, IdleTimeMax)));
+		}
+
+		/// <summary>
+		/// Picks a city viking's wake-up job (see CITIES.md's Jobs) - eating its first meal while there's food enough to
+		/// go around (see FoodToSpare), and a PC viking filling its quiver - or else standing about at home until its
+		/// work starts
+		/// </summary>
+		/// <returns>The job</returns>
+		private Job FindWakeUpWork()
+		{
+			if (Time.time >= eatAgainAt && (Wounded() || FoodToSpare()))
+			{
+				Container pantry = FindFoodChest(!Wounded());
+				if (pantry != null)
+				{
+					return(new EatJob(this, pantry, !Wounded()));
+				}
+			}
+			Container quiver = (Peaceful() ? null : FindArrowChest());
+			if (quiver != null)
+			{
+				return(new AmmoJob(this, quiver));
+			}
+			return(new IdleJob(this, Random.Range(IdleTimeMin, IdleTimeMax), true));
 		}
 
 		/// <summary>

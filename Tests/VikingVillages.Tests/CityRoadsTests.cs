@@ -1,0 +1,120 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace VikingVillages.Tests
+{
+	/// <summary>
+	/// Tests the city's road network its vikings walk along, and where each profession's jobs may take it
+	/// </summary>
+	public class CityRoadsTests
+	{
+		/// <summary>
+		/// How far apart the points along a walk are checked to be on a road, in meters
+		/// </summary>
+		private const float SampleStep = 0.5f;
+
+		/// <summary>
+		/// Lists the middles of a city's buildings that have a path from their doors out to a road
+		/// </summary>
+		/// <param name="plan">The city's plan</param>
+		/// <returns>The middles</returns>
+		private static List<Vector2> BuildingsWithPaths(CityPlan plan)
+		{
+			List<Vector2> middles = new List<Vector2>();
+			foreach (CityPlan.Building building in plan.Buildings)
+			{
+				CityLayout.Box box = building.Placed.Box.Grow(CityRoads.BuildingPadding);
+				if (plan.DoorPaths.Exists((KeyValuePair<Vector2, Vector2> path) => box.Contains(path.Key)))
+				{
+					middles.Add(building.Placed.Center);
+				}
+			}
+			return(middles);
+		}
+
+		/// <summary>
+		/// Checks that a walk between any two buildings leaves by a door, keeps to the roads and the paths to the doors
+		/// all the way, and ends where it was going
+		/// </summary>
+		/// <param name="seed">The city's seed</param>
+		[Theory]
+		[InlineData(1)]
+		[InlineData(2)]
+		[InlineData(3)]
+		public void WalksTheRoads(int seed)
+		{
+			CityPlan plan = CityPlanTests.Make(seed);
+			CityRoads roads = CityRoads.Of(plan);
+			List<Vector2> middles = BuildingsWithPaths(plan);
+			Assert.True(middles.Count >= 2);
+			foreach (Vector2 from in middles)
+			{
+				foreach (Vector2 to in middles)
+				{
+					if (from == to)
+					{
+						continue;
+					}
+					List<Vector2> route = roads.Route(from, to);
+					Assert.NotNull(route);
+					Assert.True(route.Count >= 3);
+					Assert.Equal(to, route[route.Count - 1]);
+					// From its own door to the other building's door it keeps to the stone
+					for (int i = 1; i < route.Count - 1; i++)
+					{
+						Vector2 a = route[i - 1];
+						Vector2 b = route[i];
+						int steps = Mathf.Max(1, Mathf.CeilToInt(Vector2.Distance(a, b) / SampleStep));
+						for (int step = 0; step <= steps; step++)
+						{
+							Vector2 point = Vector2.Lerp(a, b, (float)step / steps);
+							Assert.True(plan.OnRoad(point), "Seed " + seed + ": " + point + " between " + a + " and " + b + " is off the roads");
+						}
+					}
+				}
+			}
+		}
+
+		/// <summary>
+		/// Checks that a walk from a farm into the city comes in by its gate, and that there's no way along the roads
+		/// between two spots outside the walls
+		/// </summary>
+		/// <param name="seed">The city's seed</param>
+		[Theory]
+		[InlineData(1)]
+		[InlineData(2)]
+		public void ComesInByTheGate(int seed)
+		{
+			CityPlan plan = CityPlanTests.Make(seed);
+			CityRoads roads = CityRoads.Of(plan);
+			Vector2 building = BuildingsWithPaths(plan)[0];
+			foreach (CityFarms.Farm farm in plan.Farms)
+			{
+				List<Vector2> route = roads.Route(farm.Box.Center, building);
+				Assert.NotNull(route);
+				Assert.Contains(route, (Vector2 point) => Vector2.Distance(point, farm.Gate) < 1f);
+				Assert.Null(roads.Route(farm.Box.Center, farm.Box.Center + farm.Out * 5f));
+			}
+		}
+
+		/// <summary>
+		/// Checks where a city's vikings' jobs may take them - inside the walls for all, the farms only for those that go
+		/// out to them, and anywhere for the Hunters
+		/// </summary>
+		[Fact]
+		public void KeepsJobsInRange()
+		{
+			CityPlan plan = CityPlanTests.Make(1);
+			Vector2 far = plan.Walls.Line.Max + new Vector2(80f, 80f);
+			foreach (CityFarms.Farm farm in plan.Farms)
+			{
+				Assert.True(CityRange.Allows(plan, CityRange.Range.City, Vector2.zero));
+				Assert.False(CityRange.Allows(plan, CityRange.Range.City, farm.Box.Center));
+				Assert.True(CityRange.Allows(plan, CityRange.Range.CityAndFarm, farm.Box.Center));
+				Assert.True(CityRange.Allows(plan, CityRange.Range.CityAndFarm, CityRoads.FarmPathEnd(farm)));
+				Assert.False(CityRange.Allows(plan, CityRange.Range.CityAndFarm, far));
+				Assert.True(CityRange.Allows(plan, CityRange.Range.Anywhere, far));
+			}
+		}
+	}
+}

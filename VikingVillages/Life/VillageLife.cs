@@ -2301,6 +2301,7 @@ namespace VikingVillages
 				}
 				SetDulled(false);
 				returning = false;
+				cityReturning = false;
 				if (UpdateChase(dt, target))
 				{
 					return(true);
@@ -2372,6 +2373,11 @@ namespace VikingVillages
 					}
 					return(true);
 				}
+			}
+			// A city viking outside where its profession keeps it walks back
+			if (UpdateCityReturn(dt))
+			{
+				return(true);
 			}
 			lastTarget = null;
 			SetDulled(job != null && job.Resting());
@@ -2716,12 +2722,14 @@ namespace VikingVillages
 					work = FindLootWork(true);
 				}
 				// A city viking standing about or gathered when its schedule says it's time for bed goes, by day or night
-				if (work == null && (job is IdleJob || job is StrollJob || job is PetJob || job is LookoutJob || job is GatherJob) && CityActivity() == CitySchedule.Activity.Sleep)
+				if (work == null && (job is IdleJob || job is StrollJob || job is PetJob || job is LookoutJob || job is GatherJob || job is MindShopJob) && CityActivity() == CitySchedule.Activity.Sleep)
 				{
 					nextWorkCheck = Time.time + WorkCheckInterval;
 					work = new RestJob(this);
 				}
-				if (work == null && (job is IdleJob || job is StrollJob || job is PetJob || job is LookoutJob) && !IsNight() && !IsDusk())
+				// A city viking getting up stays home until its work starts, and a shopkeeper minding its shop in its work
+				// time takes up any work that comes along
+				if (work == null && (job is IdleJob || job is StrollJob || job is PetJob || job is LookoutJob || (job is MindShopJob minding && !minding.Tavern && CityActivity() == CitySchedule.Activity.Work)) && !IsNight() && !IsDusk() && CityActivity() != CitySchedule.Activity.WakeUp)
 				{
 					nextWorkCheck = Time.time + WorkCheckInterval;
 					work = FindWork();
@@ -2750,7 +2758,17 @@ namespace VikingVillages
 			UpdateJobPower();
 			bool firstTick = (job != tickedJob);
 			tickedJob = job;
-			if (job.Tick(dt))
+			tickingJob = true;
+			bool done;
+			try
+			{
+				done = job.Tick(dt);
+			}
+			finally
+			{
+				tickingJob = false;
+			}
+			if (done)
 			{
 				string kind = JobName(job);
 				string ended = job.Describe();
@@ -3103,13 +3121,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether the viking may leave the village for wood, food or loot - always in a village of
-		/// HomeGuardFrom vikings or fewer, and otherwise only while another viking is at home, in the village and not
-		/// heading out, on any client
+		/// Checks whether the viking may leave the village for wood, food or loot - never a city viking whose profession
+		/// keeps it in the city or the city and its farms (see KeptToCity), always in a village of HomeGuardFrom vikings
+		/// or fewer, and otherwise only while another viking is at home, in the village and not heading out, on any
+		/// client
 		/// </summary>
 		/// <returns>True when it may</returns>
 		private bool MayLeave()
 		{
+			if (KeptToCity())
+			{
+				return(false);
+			}
 			List<Character> vikings = village.Vikings();
 			if (vikings.Count <= HomeGuardFrom)
 			{

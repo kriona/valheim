@@ -28,6 +28,8 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Pick up kill loot](#pick-up-kill-loot) | Day or night, next | Pick up what an enemy they fought dropped | Yes |
 | [Put away what a quest brought home](#put-away-what-a-quest-brought-home) | Day or night, next | Store what a quest brought back | Yes |
 | [Keep the city's watch](#keep-the-citys-watch) | A city's Watch on shift, day or night, next | Stand by a tower or gate, or walk the walls or the plaza | Yes |
+| [Mind the shop](#mind-the-shop) | A city's shopkeepers and Tavernkeepers when their schedule has them there, next | Stand at their own spot in their shop or tavern | Yes - and only NPC Vikings do it, since every shopkeeper and Tavernkeeper is one |
+| [Wake up](#wake-up) | A city's Vikings getting up, next | Eat, fill their quiver, then stand about at home | Yes |
 | [See to a fire that's out](#see-to-a-fire-thats-out) | Day or night, awake, ahead of all other work | Build back the village's fire when it's destroyed, or stack it when it has burnt out | Yes |
 | [Keep watch](#keep-watch) | Night | Patrol the village with a torch and wake it to danger | No |
 | [Sleep](#sleep) | Night | Go to bed, a chair or their house's floor | Yes - but a raid or the night watch's alarm wakes them (see [Shelter](#shelter)) |
@@ -99,6 +101,8 @@ A Viking does one job at a time, and picks the next once it's done. What they pi
 
 On top of all of this come the things they do [whatever their job](#whatever-their-job) - running out of flames, fighting, running home and the like - which drop the job they're on. Once a fight is over, they pick a job again from the top.
 
+A [city](CITIES.md#schedules)'s Vikings keep to their schedule first: right after putting away what a quest brought home, they go to bed by day when it says, [keep the city's watch](#keep-the-citys-watch) on their shift, [mind the shop](#mind-the-shop) when it has them there, and while getting up do their [wake-up jobs](#wake-up) and nothing else.
+
 They look again while they're at a job:
 
 - Every 2 seconds, for a body of the village's to [mourn](#mourn-the-dead)
@@ -130,6 +134,8 @@ A cooking station, cauldron, workbench, forge, smelter or fire being stacked is 
 ### Leaving the Village
 
 In a village of more than 2 Vikings, a Viking only goes out of the village for wood, loot, trees, prey or forage while another Viking is at home - inside the village and not heading out. Otherwise they look for it inside the village only.
+
+A city's Viking whose profession keeps them in the city, or the city and its farms, never goes out of the village for any of these, and gives up a walk at any job to a spot past where their profession goes - all but leaving on or coming home from a quest, coming to a player, keeping guard, mourning and picking up loot (see [The People](LOGIC.md#the-people) in LOGIC.md). Inside the city every Viking at a job walks along the roads to anywhere over 12 meters away, rather than between the buildings.
 
 Out of the village, a Viking after wood, loot or forage who finds an enemy within 50 meters drops it and [runs home](#run-home). A single greyling with nothing else near doesn't count - they fight it.
 
@@ -270,6 +276,8 @@ Standing in water at two checks 3 seconds apart, having moved less than a meter,
 
 More than 75 meters past the village's edge with nothing to fight, they run back to the rally point, stopping as soon as they're inside the village.
 
+A city's Viking past where their profession goes - outside the walls, or past the farms for those who go out to them - walks back to their home's doorstep once nothing keeps them out there, checking every 2 seconds, and stops as soon as they're back within it.
+
 ### Mourn the Dead
 
 Every 2 seconds, a Viking with nothing to fight looks for the body of a Viking of their village that stays dead, within 25 meters, with no hostile creature within 20 meters of it. Not while keeping watch, asleep, hunting, cooking, lightening their load or during a raid, and only once for each body.
@@ -377,6 +385,14 @@ A city's Watch Viking on shift picks it right after [putting away what a quest b
 - Every 60 seconds they look at their jobs again, so anything more pressing takes over, and they stop once their shift's watch is over
 
 For now the lookouts stand on the ground inside the towers and gates rather than up on them.
+
+### Mind the Shop
+
+A city's Baker, Brewer, Chef, Merchant, Smith and Weaver mind their shop in their work time when there's no [day work](#day-work) for them, and for 0-2 hours of their free time after work, a different length each day (see [Free Time](CITIES.md#free-time)). The Tavernkeepers mind their tavern all through their work, 17:00-2:00, in place of gathering. They walk to a spot of their own on its floor - kept each time, and picked again when another Viking minding it stands within 1.25 meters of it - and stand there 60-120 seconds, looking around every 3-6 seconds, then pick their next job. A shopkeeper minding their shop in their work time drops it for any work that comes up, looking every 5 seconds. Only their own shop or tavern is minded, never a building they were put up in until the city had theirs.
+
+### Wake Up
+
+A city's Viking getting up (see [Schedules](CITIES.md#schedules)) [eats](#keep-their-foods-up) while the chests hold food enough to go around - or [eats](#eat) when hurt - and a PC Viking [fills their quiver](#fill-their-quiver). With that done they [stand about](#stand-about) inside their home until their work starts, never looking for other work.
 
 ### Sleep
 

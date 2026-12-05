@@ -163,6 +163,8 @@ namespace Kriona.Vikings
 			// It starts with a torch of its own for the night, or a dverger circlet, more often the harder its biome - a
 			// city's always with a circlet, and its Jarl with the Midsummer Crown too
 			CityGear.AddLight(gear, CityGear.LightFor(profession, false, VikingGear.PCCirclet(index, Random.value)), profession, TorchPrefab);
+			// A city's wears a linen cape in its colors
+			CityGear.AddCape(gear, profession, VillageFarm(), nview.GetZDO().m_uid.GetHashCode());
 			// A viking of the Mistlands wears a wisp light against the mist
 			if (VikingGear.PCWisp(index))
 			{
@@ -244,6 +246,21 @@ namespace Kriona.Vikings
 			}
 			ZDO generator = VillageRespawn.FindGenerator(transform.position);
 			return((generator != null) ? generator.GetPosition() : transform.position);
+		}
+
+		/// <summary>
+		/// Has a city viking keep its linen cape in its city's colors rather than take up a better cape (see
+		/// CityGear.KeepsCape)
+		/// </summary>
+		/// <param name="type">The slot's item type</param>
+		/// <param name="worn">What it wears there, or null</param>
+		/// <param name="keeps">Set to true to keep it</param>
+		partial void KeepsWorn(ItemDrop.ItemData.ItemType type, ItemDrop.ItemData worn, ref bool keeps)
+		{
+			if (type == ItemDrop.ItemData.ItemType.Shoulder && nview != null && nview.IsValid() && CityGear.KeepsCape(CityProfessions.Of(nview.GetZDO()), worn))
+			{
+				keeps = true;
+			}
 		}
 
 		/// <summary>

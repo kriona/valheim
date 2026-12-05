@@ -119,7 +119,7 @@ namespace Kriona.Vikings
 		/// <summary>
 		/// Checks whether the viking hangs on to an item of its own when it lightens its load - what it wears or has on
 		/// its back, its shield, its best melee weapon and bow, the ammo its bow shoots, its torch, and its dverger
-		/// circlet and the helmet it wears when the circlet is off
+		/// circlet, crown and the helmet it wears when they're off
 		/// </summary>
 		/// <param name="item">The item</param>
 		/// <returns>True when it does</returns>
@@ -130,7 +130,7 @@ namespace Kriona.Vikings
 				return(true);
 			}
 			ItemDrop.ItemData.ItemType type = item.m_shared.m_itemType;
-			if (type == ItemDrop.ItemData.ItemType.Torch || IsCirclet(item) || (IsCirclet(humanoid.m_helmetItem) && item == OwnHelmet(null)))
+			if (type == ItemDrop.ItemData.ItemType.Torch || InPlaceOfHelmet(item) || (InPlaceOfHelmet(humanoid.m_helmetItem) && item == OwnHelmet(null)))
 			{
 				return(true);
 			}

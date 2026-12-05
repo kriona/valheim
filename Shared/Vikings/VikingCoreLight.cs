@@ -3,7 +3,8 @@ using UnityEngine;
 namespace Kriona.Vikings
 {
 	/// <summary>
-	/// Lighting a viking's way - the torch it burns and the circlet it swaps its helmet for in the dark
+	/// Lighting a viking's way - the torch it burns and the circlet it swaps its helmet for in the dark - and the crown
+	/// it wears by day in place of its helmet
 	/// </summary>
 	internal partial class VikingCore
 	{
@@ -18,7 +19,8 @@ namespace Kriona.Vikings
 		/// hands, and keeps it beside a one-handed weapon with no shield - so a viking woken to fight pulls one out
 		/// beside a one-handed weapon too. It's a torch of its own, which burns down while it's held (see BurnTorch) - a
 		/// viking with none goes without, and crafts another (see VillageLife.FindTorchWork). A viking with a dverger
-		/// circlet of its own wears that in place of its helmet instead, and never pulls out a torch (see WearCirclet)
+		/// circlet of its own wears that in place of its helmet instead, and never pulls out a torch (see WearCirclet),
+		/// and one with a Midsummer Crown wears it in place of its helmet while the circlet is off (see UpdateCrown)
 		/// </remarks>
 		public void UpdateTorch()
 		{
@@ -40,8 +42,10 @@ namespace Kriona.Vikings
 					}
 				}
 				WearCirclet(circlet, night && !InDanger());
+				UpdateCrown();
 				return;
 			}
+			UpdateCrown();
 			bool fighting = (ai.IsAlerted() || ai.GetTargetCreature() != null);
 			ItemDrop.ItemData right = humanoid.m_rightItem;
 			bool handFree = (right != null && right.m_shared.m_itemType == ItemDrop.ItemData.ItemType.OneHandedWeapon && humanoid.m_leftItem == null);
@@ -114,8 +118,83 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
-		/// Finds the helmet of its own with the most armor that the viking wears when its dverger circlet is off - not one
-		/// it carries for a chest
+		/// Checks whether an item is a Midsummer Crown, which a viking that has one wears in place of its helmet by day
+		/// (see UpdateCrown)
+		/// </summary>
+		/// <param name="item">The item, or null</param>
+		/// <returns>True when it is</returns>
+		public static bool IsCrown(ItemDrop.ItemData item)
+		{
+			return(item != null && item.m_dropPrefab != null && item.m_dropPrefab.name == VikingGear.CrownPrefab);
+		}
+
+		/// <summary>
+		/// Checks whether an item is worn on the head in place of the viking's helmet - its dverger circlet or its crown
+		/// </summary>
+		/// <param name="item">The item, or null</param>
+		/// <returns>True when it is</returns>
+		private static bool InPlaceOfHelmet(ItemDrop.ItemData item)
+		{
+			return(IsCirclet(item) || IsCrown(item));
+		}
+
+		/// <summary>
+		/// Finds the viking's own Midsummer Crown - not one it carries for a chest
+		/// </summary>
+		/// <returns>The crown, or null when it has none</returns>
+		private ItemDrop.ItemData FindCrown()
+		{
+			if (IsCrown(humanoid.m_helmetItem))
+			{
+				return(humanoid.m_helmetItem);
+			}
+			return(humanoid.GetInventory().GetAllItems().Find((ItemDrop.ItemData item) => IsCrown(item) && !VikingItems.IsCarried(item) && !VikingItems.IsProp(item)));
+		}
+
+		/// <summary>
+		/// Checks whether a viking with a crown wears its helmet in its place now - a PC viking in danger, since an NPC
+		/// viking never fights
+		/// </summary>
+		/// <returns>True when it does</returns>
+		private bool HelmetOverCrown()
+		{
+			return(!IsNPCViking(humanoid) && InDanger());
+		}
+
+		/// <summary>
+		/// Has a viking with a Midsummer Crown of its own wear it in place of its helmet while its dverger circlet is off -
+		/// by day, out of danger - and its helmet in a fight, a PC viking's (see HelmetOverCrown)
+		/// </summary>
+		private void UpdateCrown()
+		{
+			ItemDrop.ItemData crown = FindCrown();
+			if (crown == null || IsCirclet(humanoid.m_helmetItem))
+			{
+				return;
+			}
+			if (!HelmetOverCrown())
+			{
+				if (!humanoid.IsItemEquiped(crown))
+				{
+					humanoid.EquipItem(crown, false);
+				}
+				return;
+			}
+			if (!humanoid.IsItemEquiped(crown))
+			{
+				return;
+			}
+			humanoid.UnequipItem(crown, false);
+			ItemDrop.ItemData helmet = OwnHelmet(null);
+			if (helmet != null)
+			{
+				humanoid.EquipItem(helmet, false);
+			}
+		}
+
+		/// <summary>
+		/// Finds the helmet of its own with the most armor that the viking wears when its dverger circlet and crown are
+		/// off - not one it carries for a chest
 		/// </summary>
 		/// <param name="except">A helmet to leave out, like one being weighed against it, or null</param>
 		/// <returns>The helmet, or null when it has none</returns>
@@ -124,7 +203,7 @@ namespace Kriona.Vikings
 			ItemDrop.ItemData best = null;
 			foreach (ItemDrop.ItemData item in humanoid.GetInventory().GetAllItems())
 			{
-				if (item == except || item.m_shared.m_itemType != ItemDrop.ItemData.ItemType.Helmet || IsCirclet(item) || VikingItems.IsCarried(item) || VikingItems.IsProp(item))
+				if (item == except || item.m_shared.m_itemType != ItemDrop.ItemData.ItemType.Helmet || InPlaceOfHelmet(item) || VikingItems.IsCarried(item) || VikingItems.IsProp(item))
 				{
 					continue;
 				}
@@ -137,8 +216,9 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
-		/// Checks whether the viking puts an item on and takes it off as it needs light, rather than wearing whatever is
-		/// best - its dverger circlet, and any helmet while the circlet is on in its place (see WearCirclet)
+		/// Checks whether the viking puts an item on and takes it off as it needs light or a fight comes, rather than
+		/// wearing whatever is best - its dverger circlet and crown, and any helmet while either is on in its place (see
+		/// WearCirclet and UpdateCrown)
 		/// </summary>
 		/// <param name="item">The item</param>
 		/// <returns>True when it does</returns>
@@ -148,12 +228,13 @@ namespace Kriona.Vikings
 			{
 				return(false);
 			}
-			return(IsCirclet(item) || (item.m_shared.m_itemType == ItemDrop.ItemData.ItemType.Helmet && IsCirclet(humanoid.m_helmetItem)));
+			return(InPlaceOfHelmet(item) || (item.m_shared.m_itemType == ItemDrop.ItemData.ItemType.Helmet && InPlaceOfHelmet(humanoid.m_helmetItem)));
 		}
 
 		/// <summary>
 		/// Puts the viking's dverger circlet on in place of its helmet while it wants light, or takes it off and puts its
-		/// helmet back on (see OwnHelmet)
+		/// helmet back on (see OwnHelmet) - or its crown, when it has one and isn't wearing its helmet for a fight (see
+		/// UpdateCrown)
 		/// </summary>
 		/// <param name="circlet">The circlet</param>
 		/// <param name="lit">True to wear the circlet</param>
@@ -172,7 +253,8 @@ namespace Kriona.Vikings
 				return;
 			}
 			humanoid.UnequipItem(circlet, false);
-			ItemDrop.ItemData helmet = OwnHelmet(null);
+			ItemDrop.ItemData crown = FindCrown();
+			ItemDrop.ItemData helmet = ((crown != null && !HelmetOverCrown()) ? crown : OwnHelmet(null));
 			if (helmet != null)
 			{
 				humanoid.EquipItem(helmet, false);
@@ -180,16 +262,20 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
-		/// Has a PC or dvergr viking wearing its dverger circlet put its helmet back on as soon as it's in danger,
-		/// rather than at its next UpdateTorch
+		/// Has a PC or dvergr viking wearing its dverger circlet or crown put its helmet back on as soon as it's in
+		/// danger, rather than at its next UpdateTorch
 		/// </summary>
 		private void UpdateCircletDanger()
 		{
-			if (!IsCirclet(humanoid.m_helmetItem) || !IsLivingViking(humanoid) || ai == null || GearHeld() || !InDanger())
+			if (!InPlaceOfHelmet(humanoid.m_helmetItem) || !IsLivingViking(humanoid) || ai == null || GearHeld() || !InDanger())
 			{
 				return;
 			}
-			WearCirclet(humanoid.m_helmetItem, false);
+			if (IsCirclet(humanoid.m_helmetItem))
+			{
+				WearCirclet(humanoid.m_helmetItem, false);
+			}
+			UpdateCrown();
 		}
 
 		/// <summary>

@@ -13,8 +13,9 @@ namespace VikingVillages
 	internal partial class VillageLife
 	{
 		/// <summary>
-		/// Picks the tavern a city viking gathers in for its schedule's evening at the tavern - the one it lives in, or
-		/// else the one the fewest of the city's loaded vikings are gathering in, the nearest of those
+		/// Picks the tavern a city viking gathers in for its schedule's evening at the tavern - the one it lives in, the
+		/// one its spouse is gathering in, or else the one the fewest of the city's loaded vikings are gathering in, the
+		/// nearest of those
 		/// </summary>
 		/// <param name="tavern">The tavern</param>
 		/// <returns>False when it isn't the viking's evening at the tavern, or the city has no tavern</returns>
@@ -31,6 +32,20 @@ namespace VikingVillages
 				return(false);
 			}
 			Vector3 home = nview.GetZDO().GetVec3(Village.HomeKey, Vector3.zero);
+			ZDOID spouseId = nview.GetZDO().GetZDOID(CityMarriage.SpouseKey);
+			GameObject found = ((spouseId != ZDOID.None && ZNetScene.instance != null) ? ZNetScene.instance.FindInstance(spouseId) : null);
+			VillageLife spouse = ((found != null) ? found.GetComponent<VillageLife>() : null);
+			if (spouse != null && spouse.job is GatherJob together)
+			{
+				foreach (CityHomes.Place place in taverns)
+				{
+					if (together.InTavern(place.House))
+					{
+						tavern = place.House;
+						return(true);
+					}
+				}
+			}
 			int fewest = int.MaxValue;
 			float nearest = float.MaxValue;
 			foreach (CityHomes.Place place in taverns)
@@ -198,6 +213,203 @@ namespace VikingVillages
 			}
 			CityGates.Open(village);
 			return(string.Format(LineMemory.ChooseFor(humanoid, CityGates.OpenAnswers), player));
+		}
+
+		/// <summary>
+		/// Whether the viking is carrying on its job right now, so its walks keep to the city's rules (see Go) - a fight,
+		/// running from one or walking back home doesn't
+		/// </summary>
+		private bool tickingJob;
+
+		/// <summary>
+		/// How near a point along the roads the viking gets before walking on to the next, how far away a spot has to be
+		/// for it to walk there by the roads, and how far a spot it walks to can move before it works out its way again,
+		/// in meters
+		/// </summary>
+		private const float RoadWayReach = 1.5f;
+		private const float RoadMin = 12f;
+		private const float RouteKeep = 2f;
+
+		/// <summary>
+		/// The points along the roads the viking walks through to the spot it's walking to, none when it walks straight
+		/// there, and the next of them it walks to
+		/// </summary>
+		private List<Vector3> roadRoute;
+		private Vector3 roadTarget;
+		private int roadStep;
+
+		/// <summary>
+		/// Each city's road network, by its plan, worked out the first time one of its vikings walks along it
+		/// </summary>
+		private static readonly Dictionary<CityPlan, CityRoads> roadNetworks = new Dictionary<CityPlan, CityRoads>();
+
+		/// <summary>
+		/// Checks whether the viking is on the road to another village, where its city's rules don't hold
+		/// </summary>
+		/// <returns>True when it is</returns>
+		private bool Travelling()
+		{
+			return(road == Road.Travelling || road == Road.Waiting);
+		}
+
+		/// <summary>
+		/// Checks whether a job takes a city viking wherever it goes, past where its profession keeps it - leaving on or
+		/// coming home from a quest, coming to a player who waved it over, keeping guard in a raid, mourning the dead or
+		/// picking up loot, like what an enemy it killed dropped
+		/// </summary>
+		/// <param name="work">The job</param>
+		/// <returns>True when it does</returns>
+		private static bool CityFreeJob(Job work)
+		{
+			return(work is LeaveJob || work is PartyLeaveJob || work is PartyArriveJob || work is ComeJob || work is GuardJob || work is MournJob || work is PartnerMournJob || work is LootJob);
+		}
+
+		/// <summary>
+		/// Checks whether a city viking's profession keeps its jobs inside the walls, or to the city and its farms (see
+		/// CityRange)
+		/// </summary>
+		/// <returns>True when it does</returns>
+		private bool KeptToCity()
+		{
+			return(village != null && village.IsCity() && !Travelling() && CityRange.Of(CityProfessions.Of(nview.GetZDO())) != CityRange.Range.Anywhere);
+		}
+
+		/// <summary>
+		/// Checks whether a city viking's job is walking it to a spot its profession keeps it from (see CityRange) - never
+		/// for a job that takes it anywhere (see CityFreeJob)
+		/// </summary>
+		/// <param name="target">The spot</param>
+		/// <returns>True when it may not go there</returns>
+		private bool CityRefuses(Vector3 target)
+		{
+			return(job != null && !CityFreeJob(job) && KeptToCity() && !CityRange.Allows(village, CityProfessions.Of(nview.GetZDO()), target));
+		}
+
+		/// <summary>
+		/// Whether a city viking found outside where its profession keeps it is walking back, and when it next looks
+		/// </summary>
+		private bool cityReturning;
+		private float nextCityRangeCheck;
+		private const float CityRangeCheckInterval = 2f;
+
+		/// <summary>
+		/// Walks a city viking back home once it finds itself outside where its profession keeps it - after a fight, or
+		/// coming home from a quest - unless it's at a job that takes it anywhere (see CityFreeJob)
+		/// </summary>
+		/// <param name="dt">Seconds since the AI's last update</param>
+		/// <returns>True while it walks back, so nothing else is done</returns>
+		private bool UpdateCityReturn(float dt)
+		{
+			if (!cityReturning)
+			{
+				if (Time.time < nextCityRangeCheck || !KeptToCity() || (job != null && CityFreeJob(job)))
+				{
+					return(false);
+				}
+				nextCityRangeCheck = Time.time + CityRangeCheckInterval;
+				if (CityRange.Allows(village, CityProfessions.Of(nview.GetZDO()), transform.position))
+				{
+					return(false);
+				}
+				Interrupt("outside where its profession keeps it");
+				cityReturning = true;
+			}
+			if (!KeptToCity() || CityRange.Allows(village, CityProfessions.Of(nview.GetZDO()), transform.position))
+			{
+				cityReturning = false;
+				return(false);
+			}
+			Vector3 back = village.RallyPoint();
+			if (Home(out VillagePaths.House house))
+			{
+				List<Vector3> steps = Village.Doorsteps(house);
+				back = ((steps.Count > 0) ? steps[0] : house.Center);
+			}
+			GoStraight(dt, back, 1f, false);
+			if (moveFailed)
+			{
+				moveFailed = false;
+				cityReturning = false;
+			}
+			return(true);
+		}
+
+		/// <summary>
+		/// Picks the next point along the city's roads the viking walks to on its way to a spot, working the way out again
+		/// when the spot moves (see CityRoads.Route) - none when the spot is near, or neither it nor the viking is inside
+		/// the walls
+		/// </summary>
+		/// <param name="target">The spot</param>
+		/// <param name="way">The next point</param>
+		/// <returns>False once it walks straight to the spot</returns>
+		private bool CityRoadStep(Vector3 target, out Vector3 way)
+		{
+			way = target;
+			if (roadRoute == null || Utils.DistanceXZ(roadTarget, target) > RouteKeep)
+			{
+				roadTarget = target;
+				roadStep = 0;
+				roadRoute = PlanRoute(target);
+			}
+			while (roadStep < roadRoute.Count && Utils.DistanceXZ(transform.position, roadRoute[roadStep]) <= RoadWayReach)
+			{
+				roadStep++;
+			}
+			if (roadStep >= roadRoute.Count)
+			{
+				return(false);
+			}
+			way = roadRoute[roadStep];
+			return(true);
+		}
+
+		/// <summary>
+		/// Has the viking walk straight to a spot from here on, once it finds no way along a stretch of road
+		/// </summary>
+		/// <param name="target">The spot</param>
+		private void DropRoute(Vector3 target)
+		{
+			roadTarget = target;
+			roadStep = 0;
+			roadRoute = new List<Vector3>();
+			TestLog.Count("City road walks given up, by job", LogJobName());
+		}
+
+		/// <summary>
+		/// Works out the points along the city's roads the viking walks through on its way to a spot, leaving out the spot
+		/// itself, which it walks straight to from the last of them
+		/// </summary>
+		/// <param name="target">The spot</param>
+		/// <returns>The points, none when it walks straight there</returns>
+		private List<Vector3> PlanRoute(Vector3 target)
+		{
+			List<Vector3> points = new List<Vector3>();
+			CityPlan plan = CityBuilder.PlanOf(village.Zdo);
+			if (plan == null || Utils.DistanceXZ(transform.position, target) < RoadMin)
+			{
+				return(points);
+			}
+			if (!roadNetworks.TryGetValue(plan, out CityRoads roads))
+			{
+				roads = CityRoads.Of(plan);
+				roadNetworks[plan] = roads;
+			}
+			Vector3 anchor = village.Zdo.GetPosition();
+			List<Vector2> route = roads.Route(new Vector2(transform.position.x - anchor.x, transform.position.z - anchor.z), new Vector2(target.x - anchor.x, target.z - anchor.z));
+			if (route == null)
+			{
+				return(points);
+			}
+			for (int i = 0; i < route.Count - 1; i++)
+			{
+				Vector3 point = new Vector3(anchor.x + route[i].x, transform.position.y, anchor.z + route[i].y);
+				if (ZoneSystem.instance != null)
+				{
+					point.y = ZoneSystem.instance.GetGroundHeight(point);
+				}
+				points.Add(point);
+			}
+			return(points);
 		}
 	}
 }

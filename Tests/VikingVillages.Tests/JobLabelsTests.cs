@@ -46,6 +46,9 @@ namespace VikingVillages.Tests
 			Assert.Equal("sit by fire", JobLabels.For("GatherJob", "Sit by fire, standing", false));
 			Assert.Equal("gather at fire", JobLabels.For("GatherJob", "Gather by fire, on the way", false));
 			Assert.Equal("gather indoors", JobLabels.For("GatherJob", "Gather inside, sitting", false));
+			Assert.Equal("gather at tavern", JobLabels.For("GatherJob", "Gather inside the tavern, standing", false));
+			Assert.Equal("mind shop", JobLabels.For("MindShopJob", "Mind the Shop", false));
+			Assert.Equal("mind tavern", JobLabels.For("MindShopJob", "Mind the Tavern, on the way", false));
 			Assert.Equal("rest by fire", JobLabels.For("GatherJob", "Rest the night by fire, on a seat", false));
 			Assert.Equal("slaughter", JobLabels.For("HuntJob", "Slaughter (food)", false));
 			Assert.Equal("hunt", JobLabels.For("HuntJob", "Group hunt (DeerHide)", false));

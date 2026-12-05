@@ -146,6 +146,97 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking that got up late runs for the first half hour of its work, by its own late clock, and
+		/// one on time never does
+		/// </summary>
+		[Fact]
+		public void RunsToWorkWhenLate()
+		{
+			Assert.False(CitySchedule.RunsLate(Profession.Hunter, Shift.Morning, 7.2f, 0.3f));
+			Assert.True(CitySchedule.RunsLate(Profession.Hunter, Shift.Morning, 7.4f, 0.3f));
+			Assert.True(CitySchedule.RunsLate(Profession.Hunter, Shift.Morning, 7.75f, 0.3f));
+			Assert.False(CitySchedule.RunsLate(Profession.Hunter, Shift.Morning, 7.85f, 0.3f));
+			Assert.False(CitySchedule.RunsLate(Profession.Hunter, Shift.Morning, 7.1f, 0f));
+			Assert.True(CitySchedule.RunsLate(Profession.Watch, Shift.Day, 6.15f, 0.1f));
+			Assert.False(CitySchedule.RunsLate(Profession.Watch, Shift.Day, 7f, 0.1f));
+		}
+
+		/// <summary>
+		/// Checks how long ago the part of a day began, across midnight too, and what came before it
+		/// </summary>
+		[Fact]
+		public void FindsPartStarts()
+		{
+			Assert.Equal(1.5f, CitySchedule.SincePartStart(Profession.Hunter, Shift.Morning, 18.5f), 3);
+			Assert.Equal(Activity.Work, CitySchedule.PartBefore(Profession.Hunter, Shift.Morning, 18.5f));
+			Assert.Equal(3f, CitySchedule.SincePartStart(Profession.Hunter, Shift.Morning, 1f), 3);
+			Assert.Equal(Activity.Tavern, CitySchedule.PartBefore(Profession.Hunter, Shift.Morning, 1f));
+			Assert.Equal(8f, CitySchedule.SincePartStart(Profession.Tavernkeeper, Shift.Morning, 1f), 3);
+			Assert.Equal(Activity.Free, CitySchedule.PartBefore(Profession.Tavernkeeper, Shift.Morning, 1f));
+		}
+
+		/// <summary>
+		/// Checks that a shopkeeper minds its shop for the first stretch of its free time after work and no longer, and
+		/// that no one else does
+		/// </summary>
+		[Fact]
+		public void MindsShopAfterWork()
+		{
+			Assert.True(CitySchedule.MindsShopInFreeTime(Profession.Baker, Shift.Morning, 17.5f, 0f, 1f));
+			Assert.False(CitySchedule.MindsShopInFreeTime(Profession.Baker, Shift.Morning, 18.5f, 0f, 1f));
+			Assert.False(CitySchedule.MindsShopInFreeTime(Profession.Baker, Shift.Morning, 12f, 0f, 1f));
+			Assert.False(CitySchedule.MindsShopInFreeTime(Profession.Hunter, Shift.Morning, 17.5f, 0f, 1f));
+			Assert.False(CitySchedule.MindsShopInFreeTime(Profession.Tavernkeeper, Shift.Morning, 12f, 0f, 2f));
+			for (int day = 0; day < 50; day++)
+			{
+				float time = CitySchedule.MindShopTime(12345, day);
+				Assert.InRange(time, 0f, CitySchedule.MindShopMost);
+			}
+		}
+
+		/// <summary>
+		/// Checks where each profession's jobs may take it
+		/// </summary>
+		/// <param name="profession">The profession</param>
+		/// <param name="expected">Where</param>
+		[Theory]
+		[InlineData(Profession.Watch, CityRange.Range.City)]
+		[InlineData(Profession.Adventurer, CityRange.Range.City)]
+		[InlineData(Profession.Merchant, CityRange.Range.City)]
+		[InlineData(Profession.Tavernkeeper, CityRange.Range.City)]
+		[InlineData(Profession.Jarl, CityRange.Range.CityAndFarm)]
+		[InlineData(Profession.Farmer, CityRange.Range.CityAndFarm)]
+		[InlineData(Profession.FarmGuard, CityRange.Range.CityAndFarm)]
+		[InlineData(Profession.MaintenanceWorker, CityRange.Range.CityAndFarm)]
+		[InlineData(Profession.Hunter, CityRange.Range.Anywhere)]
+		[InlineData(Profession.Forager, CityRange.Range.Anywhere)]
+		[InlineData(Profession.Woodcutter, CityRange.Range.Anywhere)]
+		[InlineData(Profession.None, CityRange.Range.Anywhere)]
+		public void KeepsToRange(object profession, object expected)
+		{
+			Assert.Equal((CityRange.Range)expected, CityRange.Of((Profession)profession));
+		}
+
+		/// <summary>
+		/// Checks that each color scheme dresses its vikings in its own cape colors, a scheme of two colors half in each
+		/// </summary>
+		[Fact]
+		public void DressesInCityColors()
+		{
+			foreach (CityColors.Scheme scheme in CityColors.Schemes)
+			{
+				Assert.NotEmpty(scheme.Capes);
+				HashSet<int> worn = new HashSet<int>();
+				for (int seed = 0; seed < 20; seed++)
+				{
+					worn.Add(CityColors.CapeStyle(scheme, seed));
+				}
+				Assert.Equal(new HashSet<int>(scheme.Capes), worn);
+			}
+			Assert.Equal(CityColors.CapeRed, CityColors.CapeStyle(CityColors.Schemes[0], -7));
+		}
+
+		/// <summary>
 		/// Checks each profession's gear - circlets for every PC viking and the Jarl and no light for the other NPC
 		/// vikings, belts for the Merchant and Smith, wider pockets for the Merchant, and the dice left alone for a viking
 		/// with no profession

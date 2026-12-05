@@ -376,6 +376,12 @@ namespace Kriona.Vikings
 		public const string CircletPrefab = "HelmetDverger";
 
 		/// <summary>
+		/// The Midsummer Crown, which a viking that has one wears in place of its helmet by day, with its dverger circlet
+		/// on at night (see VikingCore.UpdateCrown)
+		/// </summary>
+		public const string CrownPrefab = "HelmetMidsummerCrown";
+
+		/// <summary>
 		/// The chance that a PC viking of a biome before the Mistlands starts with a dverger circlet rather than a
 		/// torch - a biome not listed, like the Meadows, never has one, and from the Mistlands on every one has
 		/// </summary>

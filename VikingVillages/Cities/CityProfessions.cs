@@ -236,6 +236,28 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a profession keeps a shop it minds when there's no work for it - the Baker, Brewer, Chef,
+		/// Merchant, Smith and Weaver - rather than the tavern the Tavernkeepers mind
+		/// </summary>
+		/// <param name="profession">The profession</param>
+		/// <returns>True when it does</returns>
+		internal static bool KeepsShop(Profession profession)
+		{
+			switch (profession)
+			{
+				case Profession.Baker:
+				case Profession.Brewer:
+				case Profession.Chef:
+				case Profession.Merchant:
+				case Profession.Smith:
+				case Profession.Weaver:
+					return(true);
+				default:
+					return(false);
+			}
+		}
+
+		/// <summary>
 		/// Names a profession for the log and the debug hover
 		/// </summary>
 		/// <param name="profession">The profession</param>

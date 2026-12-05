@@ -1,0 +1,105 @@
+using UnityEngine;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// How far a city viking's jobs take it, by its profession (see CITIES.md's Schedules) - most stay inside the walls,
+	/// some go out to the farms but no farther, and the Hunters, Foragers and Woodcutters, whose work lies out in the
+	/// wilds, go wherever their jobs take them. It holds for jobs, never for a quest, a fight or running from one
+	/// </summary>
+	internal static class CityRange
+	{
+		/// <summary>
+		/// Where a city viking's jobs may take it
+		/// </summary>
+		internal enum Range
+		{
+			City,
+			CityAndFarm,
+			Anywhere
+		}
+
+		/// <summary>
+		/// How far past a farm's own ground and its path out from the gate still counts as the farm, in meters
+		/// </summary>
+		internal const float FarmReach = 4f;
+		internal const float FarmPathReach = 1.5f;
+
+		/// <summary>
+		/// Works out where a profession's jobs may take a viking
+		/// </summary>
+		/// <param name="profession">The profession</param>
+		/// <returns>Where</returns>
+		internal static Range Of(CityProfessions.Profession profession)
+		{
+			switch (profession)
+			{
+				case CityProfessions.Profession.None:
+				case CityProfessions.Profession.Hunter:
+				case CityProfessions.Profession.Forager:
+				case CityProfessions.Profession.Woodcutter:
+					return(Range.Anywhere);
+				case CityProfessions.Profession.Jarl:
+				case CityProfessions.Profession.Baker:
+				case CityProfessions.Profession.Chef:
+				case CityProfessions.Profession.Farmer:
+				case CityProfessions.Profession.FarmGuard:
+				case CityProfessions.Profession.MaintenanceWorker:
+					return(Range.CityAndFarm);
+				default:
+					return(Range.City);
+			}
+		}
+
+		/// <summary>
+		/// Checks whether a range lets a viking's jobs take it to a point - inside the walls, or on a farm or its path out
+		/// from the gate for one that goes out to the farms
+		/// </summary>
+		/// <param name="plan">The city's plan</param>
+		/// <param name="range">The viking's range</param>
+		/// <param name="point">The point, in the city's coordinates</param>
+		/// <returns>True when it does</returns>
+		internal static bool Allows(CityPlan plan, Range range, Vector2 point)
+		{
+			if (range == Range.Anywhere || plan.Walls.Line.Contains(point))
+			{
+				return(true);
+			}
+			if (range == Range.City)
+			{
+				return(false);
+			}
+			foreach (CityFarms.Farm farm in plan.Farms)
+			{
+				if (farm.Box.Grow(FarmReach).Contains(point) || farm.Path.Grow(FarmPathReach).Contains(point))
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Checks whether a city viking's jobs may take it to a spot in the world
+		/// </summary>
+		/// <param name="village">Its city</param>
+		/// <param name="profession">Its profession</param>
+		/// <param name="point">The spot</param>
+		/// <returns>True when they may, or when the city's plan can't be made</returns>
+		public static bool Allows(Village village, CityProfessions.Profession profession, Vector3 point)
+		{
+			Range range = Of(profession);
+			if (range == Range.Anywhere || village == null || !village.IsCity())
+			{
+				return(true);
+			}
+			CityPlan plan = CityBuilder.PlanOf(village.Zdo);
+			if (plan == null)
+			{
+				return(true);
+			}
+			Vector3 anchor = village.Zdo.GetPosition();
+			return(Allows(plan, range, new Vector2(point.x - anchor.x, point.z - anchor.z)));
+		}
+	}
+}

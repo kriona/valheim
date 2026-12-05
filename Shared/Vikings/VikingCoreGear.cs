@@ -360,9 +360,10 @@ namespace Kriona.Vikings
 		/// prefers when it doesn't wear it (see WantsTrinket), or a
 		/// weapon better than its best of the same kind. In a biome whose
 		/// weather freezes, armor that resists frost comes first while nothing else it wears does, whatever its armor. A
-		/// dverger circlet it would take up only when it has none, for its light. An NPC viking keeps to the clothes it
-		/// was rolled with (see Viking Villages' NPCVikings.Outfit), taking up only a circlet, a utility item like a
-		/// strength belt, or a better knife than its own
+		/// dverger circlet it would take up only when it has none, for its light, and a crown never. An NPC viking keeps
+		/// to the clothes it was rolled with (see Viking Villages' NPCVikings.Outfit), taking up only a circlet, a
+		/// utility item like a strength belt, or a better knife than its own. A mod can have a viking keep what it wears
+		/// in a slot whatever comes along (see KeepsWorn)
 		/// </summary>
 		/// <param name="item">The item, in its inventory or not</param>
 		/// <returns>True when it would</returns>
@@ -382,13 +383,19 @@ namespace Kriona.Vikings
 				return(FindCirclet(item) == null);
 			}
 			ItemDrop.ItemData.ItemType type = item.m_shared.m_itemType;
-			if (IsNPCViking(humanoid) && type != ItemDrop.ItemData.ItemType.Utility && !IsKnife(item))
+			if (IsCrown(item) || (IsNPCViking(humanoid) && type != ItemDrop.ItemData.ItemType.Utility && !IsKnife(item)))
 			{
 				return(false);
 			}
 			ItemDrop.ItemData worn = WornIn(type, out bool armor, item);
 			if (armor)
 			{
+				bool keeps = false;
+				KeepsWorn(type, worn, ref keeps);
+				if (keeps)
+				{
+					return(false);
+				}
 				bool warm = VikingGear.KeepsOffFrost(item);
 				bool wornWarm = VikingGear.KeepsOffFrost(worn);
 				// Whether it freezes and what else keeps the frost off only matter between pieces that differ in it
@@ -508,8 +515,17 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
+		/// Lets a mod have a viking keep the armor it wears in a slot rather than take up anything better - like a city
+		/// viking's cape in its city's colors
+		/// </summary>
+		/// <param name="type">The slot's item type</param>
+		/// <param name="worn">What it wears there, or null</param>
+		/// <param name="keeps">Set to true to keep it</param>
+		partial void KeepsWorn(ItemDrop.ItemData.ItemType type, ItemDrop.ItemData worn, ref bool keeps);
+
+		/// <summary>
 		/// Finds the armor the viking wears in the slot an item of a type goes in - for the head, the helmet it wears
-		/// when its dverger circlet is off, while the circlet is on in its place (see OwnHelmet)
+		/// when its dverger circlet and crown are off, while either is on in its place (see OwnHelmet)
 		/// </summary>
 		/// <param name="type">The item's type</param>
 		/// <param name="armor">Set to whether the type is armor</param>
@@ -520,7 +536,7 @@ namespace Kriona.Vikings
 			armor = true;
 			if (type == ItemDrop.ItemData.ItemType.Helmet)
 			{
-				return(IsCirclet(humanoid.m_helmetItem) ? OwnHelmet(except) : humanoid.m_helmetItem);
+				return(InPlaceOfHelmet(humanoid.m_helmetItem) ? OwnHelmet(except) : humanoid.m_helmetItem);
 			}
 			if (type == ItemDrop.ItemData.ItemType.Chest)
 			{

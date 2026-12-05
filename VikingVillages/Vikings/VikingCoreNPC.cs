@@ -80,6 +80,7 @@ namespace Kriona.Vikings
 				rolled.WeaponSlot = knife.m_gridPos;
 			}
 			CityGear.AddLight(gear, CityGear.LightFor(profession, true, VikingGear.PCCirclet(index, Random.value)), profession, TorchPrefab);
+			CityGear.AddCape(gear, profession, VillageFarm(), nview.GetZDO().m_uid.GetHashCode());
 			if (VikingGear.PCWisp(index))
 			{
 				VikingGear.AddWisp(gear);

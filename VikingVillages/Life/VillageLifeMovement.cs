@@ -724,8 +724,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Walks the viking toward a spot, through the doors in its way - running when it asks to, when it's away from
-		/// home or on a trip to another village (see AwayFromHome), or when it's climbing a slope
+		/// Walks the viking toward a spot (see GoStraight) - a city viking at a job keeping to where its profession takes
+		/// it, giving up on a spot outside it (see CityRefuses), walking along the city's roads (see CityRoadStep), and
+		/// running when it got up late (see CitySchedule.RunsLate)
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="target">The spot</param>
@@ -733,6 +734,49 @@ namespace VikingVillages
 		/// <param name="run">True to run</param>
 		/// <returns>True once it's there, or when it gave up, which sets moveFailed</returns>
 		private bool Go(float dt, Vector3 target, float reach, bool run)
+		{
+			if (!tickingJob || village == null || !village.IsCity())
+			{
+				return(GoStraight(dt, target, reach, run));
+			}
+			if (CityRefuses(target))
+			{
+				ai.StopMoving();
+				moveFailed = true;
+				TestLog.Count("Walks kept inside the city, by job", LogJobName());
+				return(true);
+			}
+			run = (run || CitySchedule.RunsLateNow(nview.GetZDO()));
+			if (CityRoadStep(target, out Vector3 way))
+			{
+				if (GoStraight(dt, way, RoadWayReach, run))
+				{
+					// A stretch it finds no way along is given up on, and it walks straight to the spot from there
+					if (moveFailed)
+					{
+						moveFailed = false;
+						DropRoute(target);
+					}
+					else
+					{
+						roadStep++;
+					}
+				}
+				return(false);
+			}
+			return(GoStraight(dt, target, reach, run));
+		}
+
+		/// <summary>
+		/// Walks the viking straight toward a spot, through the doors in its way - running when it asks to, when it's
+		/// away from home or on a trip to another village (see AwayFromHome), or when it's climbing a slope
+		/// </summary>
+		/// <param name="dt">Seconds since the AI's last update</param>
+		/// <param name="target">The spot</param>
+		/// <param name="reach">How near it has to get</param>
+		/// <param name="run">True to run</param>
+		/// <returns>True once it's there, or when it gave up, which sets moveFailed</returns>
+		private bool GoStraight(float dt, Vector3 target, float reach, bool run)
 		{
 			if (WaitForPoison(target, out bool poisonGaveUp))
 			{
