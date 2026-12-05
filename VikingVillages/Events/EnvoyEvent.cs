@@ -43,13 +43,14 @@ namespace VikingVillages
 		};
 
 		/// <summary>
-		/// Checks whether an envoy can come to a village now - not while a raid is on it
+		/// Checks whether an envoy can come to a village now - not while a raid is on it, nor on a day a city celebrates
+		/// (see CityCelebration.Holiday)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>True when it can</returns>
 		private static bool CanStart(Village village)
 		{
-			return(!VillageRaids.On(village));
+			return(!VillageRaids.On(village) && !CityCelebration.Holiday(CityCelebration.Of(village)));
 		}
 
 		/// <summary>

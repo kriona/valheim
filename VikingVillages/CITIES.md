@@ -751,7 +751,7 @@ See [Harvest Festival](EVENTS.md#harvest-festival) in EVENTS.md.
 
 - ✅Only comes from Prepare for Harvest Festival, once every Viking is home from every quest
 - ✅2 or more Vikings dying calls it off, and Clean Up Celebration comes the next day
-- No Dvergr envoy and no raid that day
+- ✅No Dvergr envoy and no raid that day
 - ✅Vikings in houses take a Celebratory Cap and a Tankard from their house's chest as they wake
 - ✅Everyone wears a Celebratory Cap - PC Vikings switch to helmets in a fight and circlets at night - and wears a Tankard sheathed on their belt. The Jarl has the Horn of Celebration. They take up their weapons in a fight, and sheathe their Tankard again after
 - They gather in the taverns at 20:00 as on any evening, and stay gathered there
@@ -779,7 +779,7 @@ See [Harvest Festival](EVENTS.md#harvest-festival) in EVENTS.md.
 
 - Only comes from Prepare for Wedding, once every Viking is home from every quest
 - 2 or more Vikings dying calls it off, until tomorrow
-- No Dvergr envoy and no raid that day
+- ✅No Dvergr envoy and no raid that day
 - Vikings in houses, other than the wedding party, take a Celebratory Cap and a Tankard from their house's chest as they wake
 - In the morning, the Jarl goes to the couple's house and gives them each a Midsummer Crown - from the Jarl's chest, or with too few there, they get one anyway. The couple wear their crowns all day
 - Everyone but the wedding party wears a Tankard sheathed on their belt, and everyone works a normal day

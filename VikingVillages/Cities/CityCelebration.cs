@@ -243,6 +243,32 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a stage is a day of celebrating - the Harvest Festival or a wedding - when no Dvergr envoy comes
+		/// and no raid reaches the city
+		/// </summary>
+		/// <param name="stage">The stage</param>
+		/// <returns>True when it is</returns>
+		internal static bool Holiday(Stage stage)
+		{
+			return(stage == Stage.Harvest || stage == Stage.Wedding);
+		}
+
+		/// <summary>
+		/// Checks whether a city celebrates today, by its anchor, loaded or not (see Holiday)
+		/// </summary>
+		/// <param name="anchor">The city's anchor</param>
+		/// <returns>True when it does</returns>
+		internal static bool HolidayAt(ZDO anchor)
+		{
+			if (anchor == null || EnvMan.instance == null)
+			{
+				return(false);
+			}
+			Stage stage = Current((Stage)anchor.GetInt(StageKey, (int)Stage.None), anchor.GetLong(DayKey, 0L), EnvMan.instance.GetDay());
+			return(Holiday(stage));
+		}
+
+		/// <summary>
 		/// Checks whether a city is preparing for a Harvest Festival or a wedding today
 		/// </summary>
 		/// <param name="village">The village</param>

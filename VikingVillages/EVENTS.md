@@ -185,6 +185,7 @@ A [city](CITIES.md#dvergr-envoy-city-edition) has its own edition of the event:
 | 10% | 6 days | As in a village, at least half a game hour after the last guest of the day | In the afternoon, as in a village, at least half a game hour apart from the city's other guests |
 
 - The envoy comes from the Mistlands: two Dvergr rogues, four Dvergr mages, each of a kind picked for them, and one or two Dvergr Vikings
+- They don't come on the day of a [Harvest Festival](#harvest-festival) or a wedding
 - That morning, the Jarl waits inside the city's first gate for them, saying the Dvergr are expected (see [Host the Dvergr Envoy](JOBS.md#host-the-dvergr-envoy) in JOBS.md)
 - Two of the mages keep with the Merchant in their shop, and two - one of them at 2 stars - with the Jarl in their house, standing there and talking with them (see [Dvergr Envoys in a City](DIALOG.md#dvergr-envoys-in-a-city)). The Merchant and the Jarl keep to their houses while they're there, taking up no other work and going on no quest, and the Jarl welcomes no traveler
 - A Wandering Trader in the Merchant's shop goes out to the plaza while the mages are there, and back once they've gone
@@ -215,6 +216,7 @@ Only a [city](CITIES.md#prepare-for-harvest-festival) has it. The city prepares 
 - The Vikings with houses take a Celebratory Cap and a Tankard from their house's chests as they get up - the Jarl the Horn of Celebration in place of a Tankard
 - All day, until they head for bed, everyone wears their cap in place of their helmet or the Jarl's crown, and their Tankard hanging at their belt in place of the weapon on their back. A PC Viking puts their helmet on in a fight and their circlet at night, as on any day, and takes up their weapons in a fight, hanging their Tankard back at their belt after
 - Quests only set out when they'll be home before nightfall, as while preparing
+- No Dvergr envoy comes that day, and no raid comes for a player in or near the city - within a raid's reach of its walls
 - 2 or more of the city's Vikings dying calls it off, and the Clean Up Celebration comes the next day
 
 **Clean Up Celebration**
