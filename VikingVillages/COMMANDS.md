@@ -23,6 +23,7 @@ Every console command Viking Villages adds, mostly for trying things out and tes
   - A piece you placed comes down the way the hammer takes it down, dropping what it's built of. One that's already gone is skipped, and one too far away to be loaded waits for you to come nearer
   - A piece you took down is built back where it stood, as it was - its damage, a chest's contents, a sign's text, an item stand's item - first taking back what taking it down dropped: what's still lying there, the same items lying within 4 meters, then your inventory. When some of it is gone, it says what's missing and builds nothing. It's built back even if something new now stands in its spot
   - In debug mode with no build cost, as building is free, a piece you placed drops nothing as it comes down, and one you took down takes nothing from your inventory, only clearing away what it dropped still lying there
+- `kri_vv_repairbuild [meters]` - needs `devcommands`. Repairs every damaged building piece loaded around you to full health, the way the hammer repairs one, costing nothing - yours, a village's, the world's ruins, boats and carts alike - or only those within that many meters of you, like `kri_vv_repairbuild 50`. Pieces too far away to be loaded aren't repaired. It says how many it repaired of how many it found. Works on a dedicated server too
 
 ## Events
 
