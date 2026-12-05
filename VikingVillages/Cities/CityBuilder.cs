@@ -185,6 +185,10 @@ namespace VikingVillages
 				timer.Lap("leveling and painting");
 				zdo.Set(CityAnchor.StageKey, (int)Stage.Ground);
 				zdo.Set(CityAnchor.BuiltCountKey, 0);
+				if (EnvMan.instance != null)
+				{
+					zdo.Set(CityFields.PlantedDayKey, EnvMan.instance.GetDay());
+				}
 				leveledAt[zdo.m_uid] = Time.time;
 				Plugin.Log.LogInfo("City: leveled the ground of the city at " + anchor.ToString("F0") + " to " + level.ToString("F1") + " and dug its moat, shaping the ground of " + zones + " zones");
 				Plugin.Log.LogInfo("City: " + DescribeGates(plan));
@@ -740,7 +744,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Plants one of a field's spots with its crop's sapling, or its seed sapling for a spot that grows seeds, turned
 		/// at random, the way a village's fields are planted (see FarmFields.Plant) but without the cultivator's effect,
-		/// since a city plants thousands at once
+		/// since a city plants thousands at once - planted as long ago as its quarter's stage of the rotation (see
+		/// CityFields.StartAge)
 		/// </summary>
 		/// <param name="item">The plant</param>
 		/// <param name="position">Where it grows, on the ground</param>
@@ -748,9 +753,17 @@ namespace VikingVillages
 		{
 			Crops.Crop crop = Crops.Find(item.Prefab);
 			GameObject prefab = ((crop != null) ? ZNetScene.instance.GetPrefab((item.Seed && crop.SeedSapling != null) ? crop.SeedSapling : crop.Sapling) : null);
-			if (prefab != null)
+			if (prefab == null)
 			{
-				Object.Instantiate(prefab, position, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
+				return;
+			}
+			GameObject instance = Object.Instantiate(prefab, position, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
+			// Planted as long ago as its quarter's stage of the fields' rotation (see CityFields)
+			ZNetView view = instance.GetComponent<ZNetView>();
+			if (view != null && view.IsValid() && ZNet.instance != null)
+			{
+				long age = (long)(CityFields.StartAge(item.Quarter) * System.TimeSpan.TicksPerSecond);
+				view.GetZDO().Set(ZDOVars.s_plantTime, ZNet.instance.GetTime().Ticks - age);
 			}
 		}
 

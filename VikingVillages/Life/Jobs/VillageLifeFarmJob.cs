@@ -81,7 +81,8 @@ namespace VikingVillages
 						look.Held.TryGetValue(cost, out int held);
 						look.Held[cost] = held + amount;
 					}
-					if (loaded && (!FarmFields.Growing(spot) || !FarmFields.Tilled(spot.Position)))
+					// A city plants only the quarter of its fields that's ready today (see CityFields)
+					if (loaded && (!FarmFields.Growing(spot) || !FarmFields.Tilled(spot.Position)) && !CityFields.LeftToday(village, spot.Position, false, false))
 					{
 						look.Empty.Add(spot);
 					}
@@ -231,12 +232,20 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds the nearest thing grown in the village's fields to harvest - a crop ready to pick, or berries on a
-		/// vine - that no other viking is after and the viking has room to carry, with a chest that has room for it
+		/// vine - that no other viking is after and the viking has room to carry, with a chest that has room for it. In a
+		/// city, only a Farmer harvests, and only today's quarter of the fields (see CityFields)
 		/// </summary>
 		/// <param name="plots">The village's plots</param>
 		/// <returns>The pickable, or null when there's none</returns>
 		private Pickable FindHarvest(List<FarmPlots.Plot> plots)
 		{
+			// A city's Farm Guards leave the harvest, which takes the Farming skill, to its Farmers
+			bool city = village.IsCity();
+			if (city && CityProfessions.Of(nview.GetZDO()) == CityProfessions.Profession.FarmGuard)
+			{
+				return(null);
+			}
+			bool foodLow = (city && FoodLow(village));
 			List<Container> chests = UsableChests();
 			Pickable nearest = null;
 			float nearestDistance = float.MaxValue;
@@ -244,6 +253,12 @@ namespace VikingVillages
 			{
 				ZNetView view = ((pickable != null) ? pickable.m_nview : null);
 				if (view == null || !view.IsValid() || pickable.m_itemPrefab == null || !pickable.CanBePicked() || FarmFields.PlotAt(plots, view.transform.position) == null)
+				{
+					continue;
+				}
+				// A city harvests only the quarter of its fields that's ready today, and while it's low on food, the
+				// barley beside it (see CityFields)
+				if (city && CityFields.LeftToday(village, view.transform.position, true, foodLow))
 				{
 					continue;
 				}

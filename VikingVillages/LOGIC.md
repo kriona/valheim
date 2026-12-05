@@ -279,6 +279,8 @@ Large walled towns in the Plains, each home to 62 Vikings. [CITIES.md](CITIES.md
 
 - A farm lies outside each of the first two gates, with a stone path running straight out from the gate's road and dirt paths from it to each field, pen and building. Each has a farmhouse nearest the gate with its chests, 4 fields of onions (19x19, 19x20, 20x20 and 20x20 plants), a field of barley (18x19) and one of flax (5x10), all stone-fenced, planted and with their ground tilled, a lox pen, a windmill on a stone base, a Viking ward, 2 carts and a signpost
 
+- The fields run on a 4-day rotation: each field is split into 4 quarters by its rows, and a new city's crops are planted a quarter at each stage - the first just planted, the second and third 30 and 60 minutes older, and the last ready to harvest - so one quarter is ready each day, the last on the day the city was built and each before it in turn (see [Tend the Fields](JOBS.md#tend-the-fields) in JOBS.md)
+
 ### The Portal Hub
 
 - The hub's 4 portals each lead to a village of its own biome - the Meadows, the Black Forest, the Swamp and the Mountains - found or made the way an Ashlands village's portal home is (see [Portals Home](#portals-home)). Each portal is named after the village it leads to, with a sign on the hub's portal naming the village on its other side, and one on the village's naming the city. A biome with nowhere for a village leaves its portal unjoined

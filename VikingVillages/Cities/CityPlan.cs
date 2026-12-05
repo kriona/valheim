@@ -95,8 +95,8 @@ namespace VikingVillages
 		/// <summary>
 		/// One thing to build - a design's piece, a tree a design marks, a stake, a farm's single piece or a field's
 		/// plant - where it stands and which way it's turned, the building it's part of (an index into Buildings, or -1),
-		/// for a tree which kind, for a farm's piece its prefab, for a plant its crop's key and whether it grows the
-		/// crop's seeds, and for a chest what it starts with (see CityStock), or null
+		/// for a tree which kind, for a farm's piece its prefab, for a plant its crop's key, whether it grows the crop's
+		/// seeds and its field's quarter (see CityFields), and for a chest what it starts with (see CityStock), or null
 		/// </summary>
 		public struct Item
 		{
@@ -108,6 +108,7 @@ namespace VikingVillages
 			public string Tree;
 			public string Prefab;
 			public bool Seed;
+			public int Quarter;
 			public CityStock.Chest Stock;
 		}
 
@@ -390,7 +391,7 @@ namespace VikingVillages
 				for (int column = 0; column < field.Field.Columns; column++)
 				{
 					Vector3 local = new Vector3(startX + column * field.Spacing, 0f, startZ + row * field.Spacing);
-					Items.Add(new Item { Kind = ItemKind.Plant, Prefab = field.Field.Crop, Position = Place(local, field.Center, field.Yaw, 0f), Rotation = Quaternion.identity, Building = -1, Seed = seeds && Crops.IsSeedSpot(column, row) });
+					Items.Add(new Item { Kind = ItemKind.Plant, Prefab = field.Field.Crop, Position = Place(local, field.Center, field.Yaw, 0f), Rotation = Quaternion.identity, Building = -1, Seed = seeds && Crops.IsSeedSpot(column, row), Quarter = CityFields.QuarterOfRow(row, field.Field.Rows) });
 				}
 			}
 		}
