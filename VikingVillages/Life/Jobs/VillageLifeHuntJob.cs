@@ -434,8 +434,9 @@ namespace VikingVillages
 				}
 				kill = prey.transform.position;
 				NamePrey(prey);
-				// Prey that runs off too far, or onto ground harder than the hunter's own biome, is let go
-				if (life.village.DistanceOutside(kill) > HuntReach + HuntChase || (!livestock && life.TooHardToHunt(kill)))
+				// Prey that runs off too far, onto ground harder than the hunter's own biome, or out into deep water it would
+				// have to swim after it in, is let go
+				if (life.village.DistanceOutside(kill) > HuntReach + HuntChase || (!livestock && (life.TooHardToHunt(kill) || life.PreyOutInWater(prey))))
 				{
 					LetGo();
 					return(false);

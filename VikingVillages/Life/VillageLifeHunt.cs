@@ -33,6 +33,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether prey is out in deep water where the viking would have to swim after it - always for one
+		/// without a bow, and for an archer once it's swimming itself rather than shooting from the shore (see
+		/// WaterOutOfReach)
+		/// </summary>
+		/// <param name="prey">The prey</param>
+		/// <returns>True when it is</returns>
+		public bool PreyOutInWater(Character prey)
+		{
+			return(WaterOutOfReach(InDeepWater(prey), HasBow(humanoid), humanoid.IsSwimming(), 0f));
+		}
+
+		/// <summary>
 		/// Checks whether the viking may hunt - an archer always, or anyone when none of its village's vikings is one
 		/// </summary>
 		/// <param name="archer">Set to whether it's an archer, which also hunts the prey only archers hunt (see
@@ -197,7 +209,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds the nearest prey within HuntReach of the village that no other viking is after and with no enemy near it
 		/// but what a hunter doesn't mind (see IgnoredByHunter), so dangerous prey is only hunted alone - only in the
-		/// village while the viking may not leave it (see MayLeave)
+		/// village while the viking may not leave it (see MayLeave), and out in deep water only for an archer
 		/// </summary>
 		/// <param name="archer">Whether the viking is an archer, which also hunts the prey only archers hunt (see
 		/// HuntPrey)</param>
@@ -227,6 +239,11 @@ namespace VikingVillages
 				}
 				// Wild prey is only hunted on ground no harder than the hunter's own biome
 				if (!livestock && TooHardToHunt(creature.transform.position))
+				{
+					continue;
+				}
+				// Prey out in deep water is only for an archer, who shoots it from the shore
+				if (!livestock && !archer && InDeepWater(creature))
 				{
 					continue;
 				}

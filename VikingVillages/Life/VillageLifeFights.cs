@@ -176,9 +176,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether an enemy is out of the viking's reach, so it stays on dry land rather than swim after it - out
-		/// in water too deep to fight it in hand to hand (swimming, or below the water level where the ground is more
-		/// than WadeDepth under it), which an archer still shoots at from the shore while it's within bowshot, or the
-		/// enemy the viking swam ashore from, until it comes within WaterHeldReach, or bowshot for an archer
+		/// in water too deep to fight it in hand to hand (see WaterOutOfReach), or the enemy the viking swam ashore from,
+		/// until it comes within WaterHeldReach, or bowshot for an archer
 		/// </summary>
 		/// <param name="enemy">The enemy</param>
 		/// <returns>True when it is</returns>
@@ -190,11 +189,29 @@ namespace VikingVillages
 			}
 			bool archer = HasBow(humanoid);
 			float distance = Vector3.Distance(transform.position, enemy.transform.position);
-			if (InDeepWater(enemy) && (!archer || distance > VikingCore.RangedAttackRange))
+			// One in the water that can't use its gear there swims ashore from the fight instead (see UpdateSwimAshore),
+			// which needs the enemy kept to hold it off
+			bool swimming = (humanoid.IsSwimming() && WaterTools.MayUseGear(humanoid));
+			if (WaterOutOfReach(InDeepWater(enemy), archer, swimming, distance))
 			{
 				return(true);
 			}
 			return(enemy == waterHeld && Time.time < waterHeldUntil && distance > (archer ? VikingCore.RangedAttackRange : WaterHeldReach));
+		}
+
+		/// <summary>
+		/// Checks whether an enemy out in deep water is out of a viking's reach - always for one without a bow, which
+		/// would have to swim after it, and for an archer once it's swimming itself or the enemy is past bowshot, since
+		/// an archer only shoots it from the shore
+		/// </summary>
+		/// <param name="enemyInDeepWater">Whether the enemy is out in deep water (see InDeepWater)</param>
+		/// <param name="archer">Whether the viking has a bow</param>
+		/// <param name="swimming">Whether the viking is swimming</param>
+		/// <param name="distance">How far the enemy is from the viking, in meters</param>
+		/// <returns>True when it is</returns>
+		internal static bool WaterOutOfReach(bool enemyInDeepWater, bool archer, bool swimming, float distance)
+		{
+			return(enemyInDeepWater && (!archer || swimming || distance > VikingCore.RangedAttackRange));
 		}
 
 		/// <summary>
