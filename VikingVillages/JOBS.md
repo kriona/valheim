@@ -61,6 +61,7 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Stack the fire](#stack-the-fire) | Day 22 | Put wood on the fire | First |
 | [Fuel the lights](#fuel-the-lights) | Day 23 | Put resin in the village's torches as they burn down | First |
 | [Add lighting](#add-lighting) | Day 24 | Build a torch by a door or along a path that has none | First |
+| [Sort the chests](#sort-the-chests) | In a city, after adding lighting - a shop's wood nearly out ahead of repairing | Carry what's in the wrong chest to its own, and wood to the shops | Only a city's Maintenance Worker |
 | [Get resin for the lights](#get-resin-for-the-lights) | Day 25 | Out of resin, hunt greylings or greydwarfs near the village for it | No |
 | [Craft arrows](#craft-arrows) | Day 26 | Make the best arrows the village can | No |
 | [Craft a torch](#craft-a-torch) | Day 27 | Make a torch when theirs is missing or worn | Yes |
@@ -101,7 +102,7 @@ A Viking does one job at a time, and picks the next once it's done. What they pi
 
 On top of all of this come the things they do [whatever their job](#whatever-their-job) - running out of flames, fighting, running home and the like - which drop the job they're on. Once a fight is over, they pick a job again from the top.
 
-A [city](CITIES.md#schedules)'s Vikings keep to their schedule first: right after putting away what a quest brought home, they go to bed by day when it says, [keep the city's watch](#keep-the-citys-watch) on their shift, [mind the shop](#mind-the-shop) when it has them there, and while getting up do their [wake-up jobs](#wake-up) and nothing else.
+A [city](CITIES.md#schedules)'s Vikings keep to their schedule first: right after putting away what a quest brought home, they go to bed by day when it says, [keep the city's watch](#keep-the-citys-watch) on their shift, [mind the shop](#mind-the-shop) when it has them there, and while getting up do their [wake-up jobs](#wake-up) and nothing else. Of the village's chores, each takes on only their own profession's, in their work time (see [The People](LOGIC.md#the-people) in LOGIC.md), and the Maintenance Worker also [sorts the chests](#sort-the-chests).
 
 They look again while they're at a job:
 
@@ -597,6 +598,15 @@ The village's lights (see [Lighting](LOGIC.md#lighting) in LOGIC.md) burn day an
 ### Add Lighting
 
 Every 30 seconds the village looks first for a door of a house in its core, not built from a blueprint, with no light within 3 meters - its fire, gathering fires, torches and wisp torches, and the torches still to be built back after they were destroyed - and then along the lines its paths run between its houses for a stretch in its core more than 10 meters from every light. That's a new house or path, like one added for a player's bed. One Viking at a time takes the torch's resin, and the iron of an iron torch, from the village's chests and gets its wood, then builds the village's torch (see [Lighting](LOGIC.md#lighting)) with one swing - by a door, 1 meter out from the wall and 1.8 meters to the side of the doorway, on whichever side has room, off the lines its paths run along, the way the torches by its doors go up as it's laid out, or along a path, on open, level ground 1.5-2.5 meters beside the path's paint, off the path, out of the houses and the water. A spot with no room for a torch is left for 10 minutes. The torch is one of the village's own pieces from then on, built back when it's destroyed.
+
+### Sort the Chests
+
+Only a [city](CITIES.md#maintenance-worker)'s Maintenance Worker does this, in their work time, once the repairs, the fire and the lights are seen to. Each of the city's chests keeps only its own things (see [Chests](LOGIC.md#chests) in LOGIC.md):
+
+1. A shop's wood chest - the Bakery's, Cookhouse's and Brewery's up to 200 wood, the Smith's up to 400 - below what it keeps is stocked from the Storage Hall's wood chests, the emptiest first, carrying as much as it's short of and they can carry. One below 20 wood is stocked ahead of the repairs
+2. Then something in a chest that doesn't keep it - a stack of stone in a shop's chest, say - or that only passes through, like the lox pelts and trophies in the Farmhouse's last chest, is carried to the nearest chest that keeps it with room for it, as much as that chest takes and they can carry. Something whose chest is full stays where it is until there's room
+
+What they carry is carried like loot, so a trip cut short still ends with it put away in a chest that keeps it. Only the chests a city was built with are sorted - never a chest you built.
 
 ### Get Resin for the Lights
 

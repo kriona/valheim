@@ -304,9 +304,10 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				// A city's overflow chest only takes what its main chests have no room for
+				// A city's overflow chest, or one an item only passes through, only takes what its main chests have no
+				// room for
 				CityChests.Kept[] keeps = CityChests.KeepsOf(chest);
-				if (keeps != null && CityChests.Overflows(keeps, item))
+				if (keeps != null && CityChests.RanksLast(keeps, item))
 				{
 					rank += OverflowRank;
 				}
@@ -367,8 +368,9 @@ namespace VikingVillages
 		/// <returns>The chest, or null when there's none</returns>
 		private Container NearestStacking(List<Container> fits, ItemDrop.ItemData item, int amount)
 		{
-			// A city's overflow chests only take what its main chests have no room for
-			List<Container> main = fits.FindAll((Container chest) => !(CityChests.KeepsOf(chest) is CityChests.Kept[] keeps && CityChests.Overflows(keeps, item)));
+			// A city's overflow chests, and those an item only passes through, only take what its main chests have no
+			// room for
+			List<Container> main = fits.FindAll((Container chest) => !(CityChests.KeepsOf(chest) is CityChests.Kept[] keeps && CityChests.RanksLast(keeps, item)));
 			if (main.Count > 0)
 			{
 				fits = main;

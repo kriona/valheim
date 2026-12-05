@@ -122,6 +122,40 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks what the Maintenance Worker sorts out of a chest - what it doesn't keep, and what only passes through
+		/// the Farmhouse
+		/// </summary>
+		[Fact]
+		public void FindsMisplaced()
+		{
+			Assert.True(CityChests.Misplaced(CityChests.RoleFrom("Bakery:0"), Item("Stone")));
+			Assert.False(CityChests.Misplaced(CityChests.RoleFrom("Bakery:0"), Item("Cloudberry")));
+			CityChests.Kept[] passing = CityChests.RoleFrom(CityDesigns.FarmhouseName + ":9");
+			Assert.True(CityChests.Misplaced(passing, Item("LoxPelt")));
+			Assert.True(CityChests.Misplaced(passing, Item("TrophyLox")));
+			Assert.False(CityChests.Misplaced(CityChests.RoleFrom(CityHomes.SmithName + ":4"), Item("LoxPelt")));
+		}
+
+		/// <summary>
+		/// Checks how much wood a shop's chest is short of, urgently below 20, and that the Storage Hall's wood chest is
+		/// where it's fetched from
+		/// </summary>
+		[Fact]
+		public void StocksShopWood()
+		{
+			CityChests.Kept[] bakery = CityChests.RoleFrom("Bakery:4");
+			Assert.Equal(150, CityChests.WoodShort(bakery, 50, out bool urgent));
+			Assert.False(urgent);
+			Assert.Equal(190, CityChests.WoodShort(bakery, 10, out urgent));
+			Assert.True(urgent);
+			Assert.Equal(0, CityChests.WoodShort(bakery, 200, out urgent));
+			Assert.Equal(300, CityChests.WoodShort(CityChests.RoleFrom(CityHomes.SmithName + ":3"), 100, out urgent));
+			Assert.Equal(0, CityChests.WoodShort(CityChests.RoleFrom("Storage_Hall:0"), 0, out urgent));
+			Assert.True(CityChests.WoodStore(CityChests.RoleFrom("Storage_Hall:0")));
+			Assert.False(CityChests.WoodStore(bakery));
+		}
+
+		/// <summary>
 		/// Checks that the overflow chests keep the resources only as overflow, and a bad role name has no role
 		/// </summary>
 		[Fact]

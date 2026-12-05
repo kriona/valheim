@@ -512,6 +512,12 @@ namespace VikingVillages
 					return(paths);
 				}
 			}
+			// A city's shop nearly out of wood is stocked ahead of the repairs (see FindSortWork)
+			Job shopWood = (CityLets(CityChores.Chore.Sort) ? FindSortWork(true) : null);
+			if (shopWood != null)
+			{
+				return(shopWood);
+			}
 			Job repair = (CityLets(CityChores.Chore.Repair) ? FindRepairWork(true) : null);
 			if (repair != null)
 			{
@@ -611,6 +617,12 @@ namespace VikingVillages
 			if (lights != null)
 			{
 				return(lights);
+			}
+			// Once the fires, lights and repairs are seen to, a city's chests are sorted and its shops stocked with wood
+			Job sort = (CityLets(CityChores.Chore.Sort) ? FindSortWork(false) : null);
+			if (sort != null)
+			{
+				return(sort);
 			}
 			Job lightSupplies = ((peaceful || !CityLets(CityChores.Chore.LightSupplies)) ? null : FindLightSupplyWork());
 			if (lightSupplies != null)

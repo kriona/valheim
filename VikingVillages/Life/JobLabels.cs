@@ -48,6 +48,7 @@ namespace VikingVillages
 			{ "MealJob", "cook meal" },
 			{ "MerchantTradeJob", "trade with merchant" },
 			{ "MindShopJob", "mind shop" },
+			{ "SortChestsJob", "sort chests" },
 			{ "MournJob", "mourn" },
 			{ "PartnerMournJob", "mourn" },
 			{ "PartyArriveJob", "arrive" },
@@ -121,6 +122,10 @@ namespace VikingVillages
 			if (job == "MindShopJob" && description.StartsWith("Mind the Tavern"))
 			{
 				return("mind tavern");
+			}
+			if (job == "SortChestsJob")
+			{
+				return((description.StartsWith("Stocking") ? "stock shop wood" : "sort chests"));
 			}
 			if (job == "HuntJob" && description.StartsWith("Slaughter"))
 			{

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Vikings;
 using UnityEngine;
 
 namespace VikingVillages
@@ -36,6 +37,7 @@ namespace VikingVillages
 			public int Count;
 			public int Slots;
 			public bool Overflow;
+			public bool Passing;
 		}
 
 		/// <summary>
@@ -109,6 +111,16 @@ namespace VikingVillages
 		private static Kept O(string item)
 		{
 			return(new Kept { Item = item, Overflow = true });
+		}
+
+		/// <summary>
+		/// Keeps an item only on its way to the chest it belongs in, which the Maintenance Worker carries it to
+		/// </summary>
+		/// <param name="item">The item's prefab, or the start of it followed by "*"</param>
+		/// <returns>What's kept</returns>
+		private static Kept P(string item)
+		{
+			return(new Kept { Item = item, Passing = true });
 		}
 
 		/// <summary>
@@ -188,7 +200,7 @@ namespace VikingVillages
 					All("Flax"),
 					All("Flax"),
 					new[] { N("KnifeButcher", 2), N("Cultivator", 2), N("Scythe", 2) },
-					new[] { K("LoxMeat"), K("LoxPelt"), K("Trophy*") }
+					new[] { P("LoxMeat"), P("LoxPelt"), P("Trophy*") }
 				}
 			},
 			{
@@ -451,6 +463,55 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether an item in a chest belongs somewhere else - it isn't kept there, or only on its way
+		/// </summary>
+		/// <param name="keeps">The chest's role</param>
+		/// <param name="item">The item</param>
+		/// <returns>True when it does</returns>
+		internal static bool Misplaced(Kept[] keeps, Facts item)
+		{
+			Kept kept = KeptBy(keeps, item);
+			return(kept == null || kept.Passing);
+		}
+
+		/// <summary>
+		/// The wood a shop's wood chest holds below which stocking it comes ahead of the Maintenance Worker's repairs
+		/// </summary>
+		internal const int WoodUrgent = 20;
+
+		/// <summary>
+		/// Works out how much wood a chest keeping a set count of it, like a shop's 200, is short of
+		/// </summary>
+		/// <param name="keeps">The chest's role</param>
+		/// <param name="held">How much wood it holds</param>
+		/// <param name="urgent">Set to whether it holds less than WoodUrgent</param>
+		/// <returns>How much more it keeps, or 0 for a chest that's full or doesn't keep a count of wood</returns>
+		internal static int WoodShort(Kept[] keeps, int held, out bool urgent)
+		{
+			urgent = false;
+			foreach (Kept kept in keeps)
+			{
+				if (kept.Item == "Wood" && kept.Count > 0)
+				{
+					urgent = (held < WoodUrgent);
+					return(Mathf.Max(0, kept.Count - held));
+				}
+			}
+			return(0);
+		}
+
+		/// <summary>
+		/// Checks whether a chest is one the shops' wood is fetched from - keeping wood by its share, like the Storage
+		/// Hall's
+		/// </summary>
+		/// <param name="keeps">The chest's role</param>
+		/// <returns>True when it is</returns>
+		internal static bool WoodStore(Kept[] keeps)
+		{
+			return(System.Array.Exists(keeps, (Kept kept) => kept.Item == "Wood" && kept.Count == 0));
+		}
+
+		/// <summary>
 		/// Names a chest's role for its ZDO
 		/// </summary>
 		/// <param name="building">The building's design name, as Roles has it</param>
@@ -556,15 +617,35 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a chest with a role keeps an item only as overflow, past what its main chests take
+		/// Counts how many of an item a chest holds, by its prefab, leaving out what's carried for something
+		/// </summary>
+		/// <param name="chest">The chest</param>
+		/// <param name="prefab">The item's prefab</param>
+		/// <returns>How many</returns>
+		internal static int Held(Container chest, string prefab)
+		{
+			int count = 0;
+			foreach (ItemDrop.ItemData stored in chest.GetInventory().GetAllItems())
+			{
+				if (stored.m_dropPrefab != null && stored.m_dropPrefab.name == prefab && !VikingItems.IsCarried(stored))
+				{
+					count += stored.m_stack;
+				}
+			}
+			return(count);
+		}
+
+		/// <summary>
+		/// Checks whether a chest with a role keeps an item only once its main chests are full - as overflow, or only on
+		/// its way to the chest it belongs in
 		/// </summary>
 		/// <param name="keeps">The chest's role</param>
 		/// <param name="item">The item</param>
 		/// <returns>True when it does</returns>
-		internal static bool Overflows(Kept[] keeps, ItemDrop.ItemData item)
+		internal static bool RanksLast(Kept[] keeps, ItemDrop.ItemData item)
 		{
 			Kept kept = KeptBy(keeps, FactsOf(item));
-			return(kept != null && kept.Overflow);
+			return(kept != null && (kept.Overflow || kept.Passing));
 		}
 
 		/// <summary>

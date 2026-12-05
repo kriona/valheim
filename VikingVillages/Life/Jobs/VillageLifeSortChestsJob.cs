@@ -1,0 +1,260 @@
+using System.Collections.Generic;
+using Kriona.Vikings;
+using UnityEngine;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// The Maintenance Worker's Sort the Chests and stocking the shops' wood (see SortChestsJob)
+	/// </summary>
+	internal partial class VillageLife
+	{
+		/// <summary>
+		/// Finds a city chest for the Maintenance Worker to carry something out of - wood for a shop's wood chest below
+		/// the most it keeps, fetched from the Storage Hall, or something in a chest it doesn't belong in, or only passes
+		/// through, carried to the nearest chest that keeps it with room for it (see CityChests). Something whose chest is
+		/// full stays where it is until there's room
+		/// </summary>
+		/// <param name="urgentOnly">True to find only wood for a shop's chest below CityChests.WoodUrgent</param>
+		/// <returns>The job, or null when every chest holds only its own things and the shops have their wood</returns>
+		private Job FindSortWork(bool urgentOnly)
+		{
+			if (village == null || !village.IsCity())
+			{
+				return(null);
+			}
+			List<KeyValuePair<Container, CityChests.Kept[]>> roled = new List<KeyValuePair<Container, CityChests.Kept[]>>();
+			foreach (Container chest in UsableChests())
+			{
+				CityChests.Kept[] keeps = CityChests.KeepsOf(chest);
+				if (keeps != null && !Avoided(chest.m_nview.GetZDO().m_uid))
+				{
+					roled.Add(new KeyValuePair<Container, CityChests.Kept[]>(chest, keeps));
+				}
+			}
+			Job wood = FindShopWoodWork(roled, urgentOnly);
+			if (wood != null || urgentOnly)
+			{
+				return(wood);
+			}
+			foreach (KeyValuePair<Container, CityChests.Kept[]> source in roled)
+			{
+				foreach (ItemDrop.ItemData item in source.Key.GetInventory().GetAllItems())
+				{
+					if (VikingItems.IsCarried(item) || !CityChests.Misplaced(source.Value, CityChests.FactsOf(item)))
+					{
+						continue;
+					}
+					Container to = SortTarget(roled, source.Key, item, out int room);
+					if (to != null && ClaimWork(source.Key.m_nview.GetZDO().m_uid))
+					{
+						return(new SortChestsJob(this, source.Key, to, item.m_dropPrefab.name, Mathf.Min(item.m_stack, room), false));
+					}
+				}
+			}
+			return(null);
+		}
+
+		/// <summary>
+		/// Finds wood for a shop's wood chest short of what it keeps, the emptiest first, from a chest the shops' wood is
+		/// fetched from that holds some
+		/// </summary>
+		/// <param name="roled">The city's chests with roles the viking may use</param>
+		/// <param name="urgentOnly">True to stock only a chest below CityChests.WoodUrgent</param>
+		/// <returns>The job, or null</returns>
+		private Job FindShopWoodWork(List<KeyValuePair<Container, CityChests.Kept[]>> roled, bool urgentOnly)
+		{
+			Container emptiest = null;
+			int emptiestHeld = int.MaxValue;
+			int wanted = 0;
+			foreach (KeyValuePair<Container, CityChests.Kept[]> shop in roled)
+			{
+				int held = CityChests.Held(shop.Key, "Wood");
+				int shortBy = CityChests.WoodShort(shop.Value, held, out bool urgent);
+				if (shortBy > 0 && (urgent || !urgentOnly) && held < emptiestHeld && !ClaimedByOther(shop.Key.m_nview.GetZDO().m_uid))
+				{
+					emptiest = shop.Key;
+					emptiestHeld = held;
+					wanted = shortBy;
+				}
+			}
+			if (emptiest == null)
+			{
+				return(null);
+			}
+			Container store = Nearest(roled.FindAll((KeyValuePair<Container, CityChests.Kept[]> chest) => CityChests.WoodStore(chest.Value) && CityChests.Held(chest.Key, "Wood") > 0).ConvertAll((KeyValuePair<Container, CityChests.Kept[]> chest) => chest.Key));
+			if (store == null || !ClaimWork(emptiest.m_nview.GetZDO().m_uid))
+			{
+				return(null);
+			}
+			return(new SortChestsJob(this, store, emptiest, "Wood", wanted, true));
+		}
+
+		/// <summary>
+		/// Finds the chest a misplaced item goes to - the nearest other chest with a role that keeps it for good, rather
+		/// than only on its way, and has room for some of it
+		/// </summary>
+		/// <param name="roled">The city's chests with roles the viking may use</param>
+		/// <param name="from">The chest it's in</param>
+		/// <param name="item">The item</param>
+		/// <param name="room">Set to how many of it the chest takes</param>
+		/// <returns>The chest, or null when none has room</returns>
+		private Container SortTarget(List<KeyValuePair<Container, CityChests.Kept[]>> roled, Container from, ItemDrop.ItemData item, out int room)
+		{
+			room = 0;
+			Container best = null;
+			float bestDistance = float.MaxValue;
+			CityChests.Facts facts = CityChests.FactsOf(item);
+			foreach (KeyValuePair<Container, CityChests.Kept[]> chest in roled)
+			{
+				if (chest.Key == from || CityChests.Misplaced(chest.Value, facts))
+				{
+					continue;
+				}
+				int fits = CityChests.RoomIn(chest.Value, chest.Key, item);
+				float distance = Vector3.Distance(chest.Key.transform.position, from.transform.position);
+				if (fits > 0 && distance < bestDistance)
+				{
+					best = chest.Key;
+					bestDistance = distance;
+					room = fits;
+				}
+			}
+			return(best);
+		}
+
+		/// <summary>
+		/// Carrying something from one of a city's chests to another - walking to the first and taking as much of it as
+		/// the other has room for and the viking can carry, then walking to the other and putting it in. What it carries
+		/// is carried as loot, so when the job ends early it's still put away in a chest that keeps it
+		/// </summary>
+		private class SortChestsJob : Job
+		{
+			private readonly Container from;
+			private readonly Container to;
+			private readonly string prefab;
+			private readonly int wanted;
+			private readonly bool wood;
+			private bool taken;
+			private int moved;
+			private float actAt = -1f;
+
+			/// <summary>
+			/// Makes the job, with the chest it takes from, or for wood the shop's chest, already claimed
+			/// </summary>
+			/// <param name="owner">The viking's life</param>
+			/// <param name="source">The chest it takes from</param>
+			/// <param name="target">The chest it puts in</param>
+			/// <param name="item">The item's prefab</param>
+			/// <param name="count">How many to carry</param>
+			/// <param name="shopWood">Whether it's stocking a shop's wood</param>
+			public SortChestsJob(VillageLife owner, Container source, Container target, string item, int count, bool shopWood) : base(owner)
+			{
+				from = source;
+				to = target;
+				prefab = item;
+				wanted = count;
+				wood = shopWood;
+			}
+
+			/// <summary>
+			/// Describes the job for the debug hover text
+			/// </summary>
+			/// <returns>Its name and what it carries</returns>
+			public override string Describe()
+			{
+				return((wood ? "Stocking a shop's wood" : "Sorting the chests") + " (" + (taken ? moved + " " : wanted + " ") + prefab + ")");
+			}
+
+			/// <summary>
+			/// Takes the items from the first chest, then puts them in the other
+			/// </summary>
+			/// <param name="dt">Seconds since the AI's last update</param>
+			/// <returns>True once they're put in, or the chests can't be reached or used</returns>
+			public override bool Tick(float dt)
+			{
+				Container chest = (taken ? to : from);
+				if (chest == null || !life.Usable(chest))
+				{
+					return(true);
+				}
+				if (!life.AtChest(chest))
+				{
+					life.GoToChest(dt, chest);
+					if (life.moveFailed)
+					{
+						life.moveFailed = false;
+						life.Avoid(chest.m_nview);
+						return(true);
+					}
+					return(false);
+				}
+				if (actAt < 0f)
+				{
+					life.Face(chest.transform.position);
+					VikingPoses.Interact(life.humanoid);
+					life.ShowChestOpen(chest);
+					actAt = Time.time + ReachTime;
+					return(false);
+				}
+				if (Time.time < actAt)
+				{
+					return(false);
+				}
+				actAt = -1f;
+				if (!taken)
+				{
+					moved = life.TakeAsLoot(from, prefab, wanted);
+					taken = true;
+					return(moved <= 0);
+				}
+				foreach (ItemDrop.ItemData loot in life.humanoid.GetInventory().m_inventory.FindAll((ItemDrop.ItemData carried) => IsCarriedFor(carried, CarryLoot) && carried.m_dropPrefab != null && carried.m_dropPrefab.name == prefab))
+				{
+					life.PutLoot(to, loot);
+				}
+				TestLog.Count(wood ? "Stocked a shop's wood" : "Sorted into its chest", prefab, moved);
+				return(true);
+			}
+
+			/// <summary>
+			/// Lets go of the chest it claimed
+			/// </summary>
+			public override void End()
+			{
+				life.ReleaseWork();
+			}
+		}
+
+		/// <summary>
+		/// Takes an item out of a chest the viking has reached, as many as it wants and can carry, to carry as loot
+		/// </summary>
+		/// <param name="chest">The chest</param>
+		/// <param name="name">The item's prefab name</param>
+		/// <param name="wanted">How many it wants</param>
+		/// <returns>How many it took</returns>
+		private int TakeAsLoot(Container chest, string name, int wanted)
+		{
+			if (wanted <= 0 || !OpenChest(chest))
+			{
+				return(0);
+			}
+			Inventory store = chest.GetInventory();
+			int taken = 0;
+			foreach (ItemDrop.ItemData item in store.m_inventory.FindAll((ItemDrop.ItemData stored) => stored.m_dropPrefab != null && stored.m_dropPrefab.name == name && !VikingItems.IsCarried(stored)))
+			{
+				if (taken >= wanted)
+				{
+					break;
+				}
+				int took = Carry(item, Mathf.Min(wanted - taken, item.m_stack), CarryLoot);
+				if (took <= 0)
+				{
+					break;
+				}
+				store.RemoveItem(item, took);
+				taken += took;
+			}
+			return(taken);
+		}
+	}
+}
