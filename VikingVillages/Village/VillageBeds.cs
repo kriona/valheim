@@ -58,6 +58,13 @@ namespace VikingVillages
 		private static readonly Dictionary<int, bool> propBeds = new Dictionary<int, bool>();
 
 		/// <summary>
+		/// The houses each village had, as the bytes read from its generator (see HousesBytes), when TryMakeReal last
+		/// looked through them and found no prop beds, by its generator's ZDO - no player builds a prop bed, so there's
+		/// none to find again until the village's houses change
+		/// </summary>
+		private static readonly Dictionary<ZDOID, byte[]> noPropsIn = new Dictionary<ZDOID, byte[]>();
+
+		/// <summary>
 		/// The bed a prop bed is swapped for when the game has no bed of its own kind, like a prop_bed02's piece_bed02
 		/// </summary>
 		private const string PlainBed = "bed";
@@ -166,7 +173,8 @@ namespace VikingVillages
 		/// "bed" in its name and no bed in it, which no player built - for the game's bed of the same kind where it stands, or else its
 		/// plain wood bed, noted among the village's pieces in the prop's place. A prop left standing by a bed put up in
 		/// its place is taken away instead, and the props are taken out of the village's noted pieces, so its vikings
-		/// never build them back
+		/// never build them back. Once a look through the village's houses finds no prop beds, they're only looked
+		/// through again when the houses change
 		/// </summary>
 		/// <param name="village">The village, whose generator this client owns, with everything across it loaded</param>
 		public static void TryMakeReal(Village village)
@@ -176,6 +184,15 @@ namespace VikingVillages
 				return;
 			}
 			int unnoted = VillageRecords.RemoveAll(village, IsPropBed);
+			if (unnoted > 0)
+			{
+				Plugin.Log.LogInfo("Took " + unnoted + " prop beds out of the noted pieces of the village at " + village.Farm.ToString("F0"));
+			}
+			byte[] houses = HousesBytes(village);
+			if (noPropsIn.TryGetValue(village.Zdo.m_uid, out byte[] swept) && ReferenceEquals(swept, houses))
+			{
+				return;
+			}
 			List<ZNetView> props = new List<ZNetView>();
 			List<Vector3> beds = new List<Vector3>();
 			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
@@ -194,10 +211,12 @@ namespace VikingVillages
 					props.Add(instance.Value);
 				}
 			}
-			if (unnoted > 0)
+			if (props.Count == 0)
 			{
-				Plugin.Log.LogInfo("Took " + unnoted + " prop beds out of the noted pieces of the village at " + village.Farm.ToString("F0"));
+				noPropsIn[village.Zdo.m_uid] = houses;
+				return;
 			}
+			noPropsIn.Remove(village.Zdo.m_uid);
 			foreach (ZNetView prop in props)
 			{
 				string name = Utils.GetPrefabName(prop.gameObject);
@@ -224,6 +243,17 @@ namespace VikingVillages
 				VillageRecords.Swap(village, from, position, new PieceRecord { Prefab = hash, Position = position, Rotation = rotation, Wood = VillageRecords.WoodCost(hash) });
 				Plugin.Log.LogInfo("Swapped the prop bed " + name + " at " + position.ToString("F1") + " for a " + real.name + " in the village at " + village.Farm.ToString("F0"));
 			}
+		}
+
+		/// <summary>
+		/// Gets the bytes a village's houses are read from in its generator, the way Village reads them - the same array
+		/// for as long as they haven't changed
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>The bytes, or null when it has no houses noted</returns>
+		private static byte[] HousesBytes(Village village)
+		{
+			return(village.Zdo.GetByteArray(Village.AllHousesKey) ?? village.Zdo.GetByteArray(VillagePaths.HousesKey));
 		}
 
 		/// <summary>
