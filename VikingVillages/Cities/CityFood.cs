@@ -143,8 +143,22 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out the food level a city keeps between counts, and while none of its vikings are loaded to count
+		/// against its food
+		/// </summary>
+		/// <param name="known">Whether its level has been worked out before</param>
+		/// <param name="was">Its level when it was last worked out</param>
+		/// <returns>That level, or enough when it has none</returns>
+		internal static Level KeptLevel(bool known, Level was)
+		{
+			return((known ? was : Level.Enough));
+		}
+
+		/// <summary>
 		/// Works out a city's food level, counting the city's meals in its chests against what its vikings eat in a day,
-		/// at most every CountInterval seconds, and writing a change to the log
+		/// at most every CountInterval seconds, and writing a change to the log. With none of its vikings loaded, it
+		/// keeps the level it last worked out (see KeptLevel) and writes nothing, so the first line written is for a
+		/// city with vikings in it
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <param name="chests">Its chests the vikings use</param>
@@ -153,9 +167,9 @@ namespace VikingVillages
 		{
 			ZDOID id = village.Zdo.m_uid;
 			bool known = levels.TryGetValue(id, out Level was);
-			if (known && countedAt.TryGetValue(id, out float at) && Time.time - at < CountInterval)
+			if (countedAt.TryGetValue(id, out float at) && Time.time - at < CountInterval)
 			{
-				return(was);
+				return(KeptLevel(known, was));
 			}
 			countedAt[id] = Time.time;
 			int food = 0;
@@ -188,8 +202,12 @@ namespace VikingVillages
 					pcs++;
 				}
 			}
+			if (pcs + npcs == 0)
+			{
+				return(KeptLevel(known, was));
+			}
 			float days = Days(food, pcs * pcMeals + npcs * npcMeals);
-			Level level = LevelFor(days, (known ? was : Level.Enough));
+			Level level = LevelFor(days, KeptLevel(known, was));
 			levels[id] = level;
 			if (!known || level != was)
 			{

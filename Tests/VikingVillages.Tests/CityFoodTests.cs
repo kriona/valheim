@@ -36,6 +36,18 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a city keeps the food level it last worked out between counts and while none of its vikings are
+		/// loaded, and has enough before its first
+		/// </summary>
+		[Fact]
+		public void KeepsLevelWithoutVikings()
+		{
+			Assert.Equal(CityFood.Level.VeryLow, CityFood.KeptLevel(true, CityFood.Level.VeryLow));
+			Assert.Equal(CityFood.Level.Low, CityFood.KeptLevel(true, CityFood.Level.Low));
+			Assert.Equal(CityFood.Level.Enough, CityFood.KeptLevel(false, CityFood.Level.VeryLow));
+		}
+
+		/// <summary>
 		/// Checks each diet, and that an NPC viking leaves the onion soup to the PC vikings while the city is low, and
 		/// every food once the PC vikings' is gone
 		/// </summary>
