@@ -100,28 +100,63 @@ namespace VikingVillages.Tests
 		/// <summary>
 		/// Checks that the lowest layer of a design's 2x2 wood floors is taken out as its ground markers, setting the
 		/// design on the ground at their height, even where its poles and stone walls reach below them, and that its
-		/// higher floors stay
+		/// higher floors stay, and that the 1x1 wood floors in that layer are taken out as its dirt markers
 		/// </summary>
 		/// <param name="name">The design's file name</param>
 		/// <param name="markers">How many ground markers it has</param>
+		/// <param name="dirt">How many dirt markers it has</param>
 		[Theory]
-		[InlineData("Bakery", 15)]
-		[InlineData("Jarl", 8)]
-		[InlineData("Plaza", 144)]
-		[InlineData("Wall_Segment", 6)]
-		[InlineData("Gate", 19)]
-		[InlineData("Tower", 5)]
-		public void TakesGroundMarkers(string name, int markers)
+		[InlineData("Bakery", 15, 0)]
+		[InlineData("Jarl", 8, 0)]
+		[InlineData("Plaza", 41, 260)]
+		[InlineData("Portal_Hub", 16, 55)]
+		[InlineData("Wall_Segment", 6, 0)]
+		[InlineData("Gate", 19, 0)]
+		[InlineData("Tower", 5, 0)]
+		public void TakesGroundMarkers(string name, int markers, int dirt)
 		{
 			VillageBlueprints.Design design = CityLayoutTests.Design(name);
 			int floors = design.Parts.FindAll((VillageBlueprints.Part part) => part.Prefab == CityDesigns.GroundMarker).Count;
-			Assert.Equal(markers, CityDesigns.TakeGroundMarkers(design));
+			int smallFloors = design.Parts.FindAll((VillageBlueprints.Part part) => part.Prefab == CityDesigns.DirtMarker).Count;
+			Assert.Equal(markers + dirt, CityDesigns.TakeGroundMarkers(design));
+			Assert.Equal(dirt, design.DirtMarkers.Count);
 			Assert.Equal(floors - markers, design.Parts.FindAll((VillageBlueprints.Part part) => part.Prefab == CityDesigns.GroundMarker).Count);
+			Assert.Equal(smallFloors - dirt, design.Parts.FindAll((VillageBlueprints.Part part) => part.Prefab == CityDesigns.DirtMarker).Count);
 			Assert.Equal(0, CityDesigns.TakeGroundMarkers(design));
 			if (markers > 0)
 			{
 				Assert.All(design.Parts.FindAll((VillageBlueprints.Part part) => part.Prefab == CityDesigns.GroundMarker), (VillageBlueprints.Part part) => Assert.True(part.Position.y > 0.05f));
 			}
+		}
+
+		/// <summary>
+		/// Checks that the 1x1 wood floors in a design's ground marker layer are taken out as dirt markers and the higher
+		/// ones stay, and that once laid out turned, the squares they mark are painted dirt where they land and nowhere
+		/// else
+		/// </summary>
+		[Fact]
+		public void TakesDirtMarkers()
+		{
+			VillageBlueprints.Design design = new VillageBlueprints.Design { Name = "Test" };
+			design.Parts.Add(new VillageBlueprints.Part { Prefab = CityDesigns.GroundMarker, Position = new Vector3(0f, 1f, 0f), Rotation = Quaternion.identity });
+			design.Parts.Add(new VillageBlueprints.Part { Prefab = CityDesigns.DirtMarker, Position = new Vector3(1.5f, 1f, 0.5f), Rotation = Quaternion.identity });
+			design.Parts.Add(new VillageBlueprints.Part { Prefab = CityDesigns.DirtMarker, Position = new Vector3(2.5f, 1.02f, 0.5f), Rotation = Quaternion.identity });
+			design.Parts.Add(new VillageBlueprints.Part { Prefab = CityDesigns.DirtMarker, Position = new Vector3(0f, 3f, 0f), Rotation = Quaternion.identity });
+			Assert.Equal(3, CityDesigns.TakeGroundMarkers(design));
+			Assert.Equal(2, design.DirtMarkers.Count);
+			VillageBlueprints.Part upper = Assert.Single(design.Parts);
+			Assert.Equal(2f, upper.Position.y, 3);
+			Assert.All(design.DirtMarkers, (VillageBlueprints.Part part) => Assert.True(Mathf.Abs(part.Position.y) < 0.05f));
+			CityPlan plan = new CityPlan();
+			plan.AddDesign(design, new Vector2(10f, 20f), 90f, 0f, -1, null);
+			Assert.Equal(2, plan.DirtSquares.Count);
+			// Turned 90 degrees, the design's east is the city's south
+			Assert.True(plan.OnDirtSquare(new Vector2(10.5f, 18.5f)));
+			Assert.True(plan.OnDirtSquare(new Vector2(10.9f, 17.1f)));
+			Assert.True(plan.OnDirtSquare(new Vector2(10.5f, 17.5f)));
+			Assert.False(plan.OnDirtSquare(new Vector2(10.5f, 16.8f)));
+			Assert.False(plan.OnDirtSquare(new Vector2(11.2f, 18.5f)));
+			Assert.False(plan.OnDirtSquare(new Vector2(10f, 20f)));
 		}
 
 		/// <summary>

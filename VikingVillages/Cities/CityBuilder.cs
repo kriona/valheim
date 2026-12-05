@@ -362,8 +362,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Levels a city's ground to its height, digs its moat and banks the ground beyond back to the world's own (see
-		/// CityPlan.GroundAt), paints its roads and paths with stone and its farms' paths with dirt, and tills its farms'
-		/// fields, leaving the rest grass
+		/// CityPlan.GroundAt), paints its roads and paths with stone and its farms' paths and the ground its designs mark
+		/// with dirt, and tills its farms' fields, leaving the rest grass
 		/// </summary>
 		/// <param name="anchor">Where the city's anchor stands</param>
 		/// <param name="level">The height its ground is leveled to</param>
@@ -411,9 +411,11 @@ namespace VikingVillages
 						}
 						Vector3 cell = map.transform.position + new Vector3(LevelGroundRules.MaskCellOffset(j, paintHalf, map.m_scale), 0f, LevelGroundRules.MaskCellOffset(i, paintHalf, map.m_scale));
 						Vector2 spot = new Vector2(cell.x - anchor.x, cell.z - anchor.z);
+						// Ground a design marks dirt stays dirt where a road or a path to a door runs over it
 						bool field = plan.InField(spot);
-						bool road = (!field && plan.OnRoad(spot));
-						if (field || road || plan.OnFarmPath(spot))
+						bool marked = (!field && plan.OnDirtSquare(spot));
+						bool road = (!field && !marked && plan.OnRoad(spot));
+						if (field || marked || road || plan.OnFarmPath(spot))
 						{
 							Color color = (field ? tilled : (road ? paved : dirt));
 							Color paint = terrain.m_paintMask[index];

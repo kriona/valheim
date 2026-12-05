@@ -24,10 +24,10 @@ namespace VikingVillages
 
 		/// <summary>
 		/// How far from its plaza a city's ground reaches - its walls, moat and farms - and how far its walls reach, in
-		/// meters
+		/// meters. Its ground reaches 77.5 meters past its walls, and the largest of the layouts reach 176.5 and 99
 		/// </summary>
-		internal const float SiteReach = 170f;
-		internal const float WalledReach = 95f;
+		internal const float SiteReach = 180f;
+		internal const float WalledReach = 102.5f;
 
 		/// <summary>
 		/// The most the ground can rise and fall across where a city's walls go and across the whole of its ground, in

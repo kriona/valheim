@@ -170,6 +170,12 @@ namespace VikingVillages
 			/// For a city's design, whether its ground markers have been taken out (see CityDesigns.TakeGroundMarkers)
 			/// </summary>
 			public bool GroundMarked;
+
+			/// <summary>
+			/// For a city's design, the 1x1 wood floors taken out of its ground marker layer, each marking a square of
+			/// ground painted dirt (see CityDesigns.TakeGroundMarkers)
+			/// </summary>
+			public List<Part> DirtMarkers = new List<Part>();
 		}
 
 		/// <summary>

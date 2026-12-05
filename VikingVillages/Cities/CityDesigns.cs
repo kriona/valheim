@@ -9,7 +9,8 @@ namespace VikingVillages
 	/// they are by their file names - the plaza, the gate, the tower, the wall piece and the farmhouse, and every other
 	/// design one of the city's buildings, the taverns and barracks among them. A building with no design yet is left
 	/// out of the city until there is one. A design marks where the ground meets it with a layer of 2x2 wood floors at
-	/// its lowest, which isn't built (see TakeGroundMarkers)
+	/// its lowest, and the ground to paint dirt with 1x1 wood floors in that layer, neither of which is built (see
+	/// TakeGroundMarkers)
 	/// </summary>
 	internal class CityDesigns
 	{
@@ -34,6 +35,12 @@ namespace VikingVillages
 		/// poles and stone walls sunk below the ground of the walls, gate and tower
 		/// </summary>
 		internal const string GroundMarker = "wood_floor";
+
+		/// <summary>
+		/// The floor a design marks a square of ground to paint dirt with - one in the layer of ground markers, the same
+		/// floor higher up being built as it is
+		/// </summary>
+		internal const string DirtMarker = "wood_floor_1x1";
 
 		/// <summary>
 		/// How far apart in height the floors of the marking layer can lie, in meters
@@ -147,11 +154,12 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Takes a design's ground markers out of it - the lowest layer of its 2x2 wood floors, which marks where the
-		/// ground meets it rather than being built - and sets it on the ground at their height, noting again which of its
+		/// ground meets it rather than being built, and the 1x1 wood floors in that layer, which mark ground to paint
+		/// dirt and are kept in its DirtMarkers - and sets it on the ground at their height, noting again which of its
 		/// fires stand on a floor once they're gone. A design with no 2x2 wood floors is left as it is
 		/// </summary>
 		/// <param name="design">The design, read, taken out only the first time</param>
-		/// <returns>How many floors were taken out</returns>
+		/// <returns>How many floors were taken out, of both sizes</returns>
 		internal static int TakeGroundMarkers(VillageBlueprints.Design design)
 		{
 			if (design.Parts.Count == 0 || design.GroundMarked)
@@ -171,8 +179,14 @@ namespace VikingVillages
 			{
 				return(0);
 			}
+			design.DirtMarkers = design.Parts.FindAll((VillageBlueprints.Part part) => part.Prefab == DirtMarker && Mathf.Abs(part.Position.y - markers) <= MarkerLayer);
 			int taken = design.Parts.RemoveAll((VillageBlueprints.Part part) => part.Prefab == GroundMarker && part.Position.y - markers <= MarkerLayer);
+			taken += design.Parts.RemoveAll((VillageBlueprints.Part part) => design.DirtMarkers.Contains(part));
 			foreach (VillageBlueprints.Part part in design.Parts)
+			{
+				part.Position.y -= markers;
+			}
+			foreach (VillageBlueprints.Part part in design.DirtMarkers)
 			{
 				part.Position.y -= markers;
 			}

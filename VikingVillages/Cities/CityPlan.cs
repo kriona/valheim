@@ -152,6 +152,22 @@ namespace VikingVillages
 		public List<KeyValuePair<Vector2, Vector2>> DoorPaths = new List<KeyValuePair<Vector2, Vector2>>();
 
 		/// <summary>
+		/// A square of ground a design marks to be painted dirt (see CityDesigns.DirtMarker) - its middle and the
+		/// directions of its sides, in the city's coordinates
+		/// </summary>
+		public struct DirtSquare
+		{
+			public Vector2 Center;
+			public Vector2 Right;
+			public Vector2 Forward;
+		}
+
+		/// <summary>
+		/// The squares of ground the city's designs mark to be painted dirt
+		/// </summary>
+		public List<DirtSquare> DirtSquares = new List<DirtSquare>();
+
+		/// <summary>
 		/// Works a city out from its designs and seed
 		/// </summary>
 		/// <param name="designs">The city's designs, measured</param>
@@ -400,7 +416,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Adds a design's pieces to the items, turning a tree's marker into the tree, leaving out a piece another design
-		/// already put in the same spot when they share their pieces, and setting a fire on no floor on the ground
+		/// already put in the same spot when they share their pieces, and setting a fire on no floor on the ground, and
+		/// adds the squares of ground it marks to be painted dirt
 		/// </summary>
 		/// <param name="design">The design</param>
 		/// <param name="at">Where its middle stands on the ground</param>
@@ -422,6 +439,13 @@ namespace VikingVillages
 				spot.y = 0f;
 				Items.Add(new Item { Kind = ItemKind.Tree, Position = spot, Rotation = Quaternion.identity, Building = building, Tree = tree.Value });
 				added++;
+			}
+			foreach (VillageBlueprints.Part marker in design.DirtMarkers)
+			{
+				Vector3 center = Place(marker.Position, at, yaw, 0f);
+				Vector3 right = marker.Rotation * Vector3.right;
+				Vector3 forward = marker.Rotation * Vector3.forward;
+				DirtSquares.Add(new DirtSquare { Center = new Vector2(center.x, center.z), Right = CityLayout.Turn(new Vector2(right.x, right.z), yaw), Forward = CityLayout.Turn(new Vector2(forward.x, forward.z), yaw) });
 			}
 			foreach (VillageBlueprints.Part part in design.Parts)
 			{
@@ -689,6 +713,27 @@ namespace VikingVillages
 				}
 			}
 			return(Farms.Exists((CityFarms.Farm farm) => farm.Path.Contains(point)));
+		}
+
+		/// <summary>
+		/// Checks whether a point is on one of the squares of ground the city's designs mark to be painted dirt
+		/// </summary>
+		/// <param name="point">The point, in the city's coordinates</param>
+		/// <returns>True when it is</returns>
+		public bool OnDirtSquare(Vector2 point)
+		{
+			float half = BlueprintPlan.FloorHalf(CityDesigns.DirtMarker);
+			// Past the square's corners, it's off it whichever way it's turned
+			float corner = half * half * 2f;
+			foreach (DirtSquare square in DirtSquares)
+			{
+				Vector2 offset = point - square.Center;
+				if (offset.sqrMagnitude <= corner && Mathf.Abs(Vector2.Dot(offset, square.Right)) <= half && Mathf.Abs(Vector2.Dot(offset, square.Forward)) <= half)
+				{
+					return(true);
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>
