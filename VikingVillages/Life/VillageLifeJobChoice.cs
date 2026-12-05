@@ -608,9 +608,10 @@ namespace VikingVillages
 			// still taken off before it burns, by a viking at loot work too (see Idle), and raw meat picked up as loot goes
 			// straight to a cooking station
 			// The village's chores are left to an NPC viking with nothing better to do (see NPCFirst) - but loot a PC
-			// viking already carries it puts away itself
+			// viking already carries it puts away itself. Loot isn't a profession's chore, so it isn't looked for while
+			// trying one for the day (see FindDayWork), which would find it as far as that profession goes
 			bool carrying = (CarriedLoot() != null);
-			Job lootWork = FindLootWork(false);
+			Job lootWork = ((dayWorkTrial == CityProfessions.Profession.None) ? FindLootWork(false) : null);
 			if (!carrying)
 			{
 				lootWork = NPCFirst(lootWork, "Loot");
