@@ -718,11 +718,10 @@ namespace VikingVillages
 			else if (hopRefused == HopRefusedHigh && hopRefusedThing != null)
 			{
 				// The fence's top, found from well above just inside its face
-				EnsureHopMask();
 				Vector3 probe = hopRefusedPoint + hopRefusedDirection * 0.1f;
 				probe.y = hopRefusedFeet.y + HopHeight + 3f;
-				bool found = Physics.Raycast(probe, Vector3.down, out RaycastHit top, HopHeight + 4f, hopMask, QueryTriggerInteraction.Ignore);
-				detail = " - the " + ColliderName(hopRefusedThing) + " at " + hopRefusedPoint.ToString("F1") + (found ? ", its top " + (top.point.y - hopRefusedFeet.y).ToString("F2") + "m above its feet" : ", something more than " + HopHeight.ToString("F1") + "m above its feet in its way");
+				bool found = PieceTop(hopRefusedThing, probe, HopHeight + 4f, out float top);
+				detail = " - the " + ColliderName(hopRefusedThing) + " at " + hopRefusedPoint.ToString("F1") + (found ? ", its top " + (top - hopRefusedFeet.y).ToString("F2") + "m above its feet" : ", something more than " + HopHeight.ToString("F1") + "m above its feet in its way");
 			}
 			else if (hopRefused == HopRefusedPath)
 			{
@@ -730,6 +729,38 @@ namespace VikingVillages
 			}
 			string held = (heldUp ? ", held up for " + (Time.time - stuckSince).ToString("F0") + "s" : "");
 			Plugin.Log.LogInfo("Hop: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") doesn't jump toward " + toward.ToString("F1") + held + " - " + hopRefused + detail + (heldUp ? InFrontNote(toward) : ""));
+		}
+
+		/// <summary>
+		/// Finds the top of what a viking ran into, for the log - the highest point straight down from above it where a
+		/// line meets one of the colliders of the building piece it's part of, or the collider alone when it's part of
+		/// none - so a roof over a doorway, or anything else above it, isn't taken for its top
+		/// </summary>
+		/// <param name="thing">The collider it ran into</param>
+		/// <param name="probe">The point above it the line starts from</param>
+		/// <param name="reach">How far down the line runs, in meters</param>
+		/// <param name="top">Given the height of the top, or the probe's when none is found</param>
+		/// <returns>True when the line meets it</returns>
+		private static bool PieceTop(Collider thing, Vector3 probe, float reach, out float top)
+		{
+			top = probe.y;
+			WearNTear piece = thing.GetComponentInParent<WearNTear>();
+			Collider[] colliders = ((piece != null) ? piece.GetComponentsInChildren<Collider>() : new Collider[] { thing });
+			Ray down = new Ray(probe, Vector3.down);
+			bool found = false;
+			foreach (Collider collider in colliders)
+			{
+				if (collider == null || !collider.enabled || collider.isTrigger)
+				{
+					continue;
+				}
+				if (collider.Raycast(down, out RaycastHit hit, reach) && (!found || hit.point.y > top))
+				{
+					top = hit.point.y;
+					found = true;
+				}
+			}
+			return(found);
 		}
 
 		/// <summary>
