@@ -96,7 +96,8 @@ namespace VikingVillages
 		/// One thing to build - a design's piece, a tree a design marks, a stake, a farm's single piece or a field's
 		/// plant - where it stands and which way it's turned, the building it's part of (an index into Buildings, or -1),
 		/// for a tree which kind, for a farm's piece its prefab, for a plant its crop's key, whether it grows the crop's
-		/// seeds and its field's quarter (see CityFields), and for a chest what it starts with (see CityStock), or null
+		/// seeds and its field's quarter (see CityFields), for a chest what it starts with (see CityStock), or null, and
+		/// for one of the Brewery's fermenters its place among them, from 1, or 0 (see CityBrewing)
 		/// </summary>
 		public struct Item
 		{
@@ -110,6 +111,7 @@ namespace VikingVillages
 			public bool Seed;
 			public int Quarter;
 			public CityStock.Chest Stock;
+			public int Fermenter;
 		}
 
 		/// <summary>
@@ -459,6 +461,7 @@ namespace VikingVillages
 			Quaternion turn = Yaw(yaw);
 			HashSet<VillageBlueprints.Part> markers = TreeMarkers(design.Parts, out List<KeyValuePair<VillageBlueprints.Part, string>> trees);
 			Dictionary<VillageBlueprints.Part, CityStock.Chest> chests = CityStock.ChestsOf(design);
+			Dictionary<VillageBlueprints.Part, int> fermenters = CityBrewing.FermentersOf(design);
 			int added = 0;
 			foreach (KeyValuePair<VillageBlueprints.Part, string> tree in trees)
 			{
@@ -491,7 +494,8 @@ namespace VikingVillages
 					continue;
 				}
 				chests.TryGetValue(part, out CityStock.Chest stock);
-				Items.Add(new Item { Kind = ItemKind.Piece, Part = part, Position = position, Rotation = rotation, Building = building, Stock = stock });
+				int fermenter = (fermenters.TryGetValue(part, out int place) ? place + 1 : 0);
+				Items.Add(new Item { Kind = ItemKind.Piece, Part = part, Position = position, Rotation = rotation, Building = building, Stock = stock, Fermenter = fermenter });
 				added++;
 			}
 			return(added);

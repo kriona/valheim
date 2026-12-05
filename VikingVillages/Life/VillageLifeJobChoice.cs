@@ -552,6 +552,12 @@ namespace VikingVillages
 			{
 				return(meal);
 			}
+			// A city's Brewer keeps the Brewery's fermenters on their rotation, tapping the ready ones and setting the empty
+			Job brew = (CityLets(CityChores.Chore.Brew) ? FindBrewWork() : null);
+			if (brew != null)
+			{
+				return(brew);
+			}
 			// A city's Chef fetches what the Cookhouse cooks with from the farm, until its chests of it are full
 			Job fetch = (CityLets(CityChores.Chore.Fetch) ? FindFetchWork() : null);
 			if (fetch != null)
@@ -577,7 +583,7 @@ namespace VikingVillages
 			}
 			// Short of food, getting more comes ahead of the village's upkeep, so a village always being attacked and
 			// repaired still gets meat. A city's Farmers and Farm Guards slaughter its lox while it needs lox meat
-			Job food =(CityLets(CityChores.Chore.Food) ? FindFoodWork() : null) ?? (CityLets(CityChores.Chore.Butcher) ? FindCitySlaughterWork() : null);
+			Job food = (CityLets(CityChores.Chore.Food) ? FindFoodWork() : null) ?? (CityLets(CityChores.Chore.Butcher) ? FindCitySlaughterWork() : null);
 			if (food != null)
 			{
 				return(food);

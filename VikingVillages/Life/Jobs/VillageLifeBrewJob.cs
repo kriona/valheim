@@ -1,0 +1,329 @@
+using System.Collections.Generic;
+using Kriona.Vikings;
+using UnityEngine;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// A city's Brewer keeping the Brewery's fermenters on their 2-day rotation (see CityBrewing and BrewJob)
+	/// </summary>
+	internal partial class VillageLife
+	{
+		/// <summary>
+		/// How near a fermenter the Brewer stands to use it, in meters, how far from its spout the meads it taps are
+		/// picked up, and how long it waits for them, in seconds
+		/// </summary>
+		private const float FermenterReach = 1.5f;
+		private const float TapPickReach = 2.5f;
+		private const float TapWaitMax = 8f;
+
+		/// <summary>
+		/// Finds work at the Brewery's fermenters for a city's Brewer - tapping one whose mead is ready, or setting an
+		/// empty one on a day it's set on (see CityBrewing.SetsOn) with the mead base whose mead has the most room left in
+		/// its chest, counting what's already fermenting, from a chest holding one. With every mead's chest full once
+		/// that's counted, nothing is set
+		/// </summary>
+		/// <returns>The job, or null when there's nothing to tap or set</returns>
+		private Job FindBrewWork()
+		{
+			if (village == null || !village.IsCity() || EnvMan.instance == null)
+			{
+				return(null);
+			}
+			List<Fermenter> fermenters = CityBrewing.Fermenters(village);
+			Fermenter ready = Nearest(fermenters.FindAll((Fermenter fermenter) => CityBrewing.Ready(fermenter) && !Avoided(fermenter.m_nview.GetZDO().m_uid) && !ClaimedByOther(fermenter.m_nview.GetZDO().m_uid)));
+			if (ready != null && ClaimWork(ready.m_nview.GetZDO().m_uid))
+			{
+				return(new BrewJob(this, ready, null, null));
+			}
+			int day = EnvMan.instance.GetDay();
+			Fermenter empty = Nearest(fermenters.FindAll((Fermenter fermenter) => fermenter.GetContent() == 0 && CityBrewing.SetsOn(fermenter.m_nview.GetZDO().GetInt(CityBrewing.DaysKey), day) && !Avoided(fermenter.m_nview.GetZDO().m_uid) && !ClaimedByOther(fermenter.m_nview.GetZDO().m_uid)));
+			if (empty == null)
+			{
+				return(null);
+			}
+			List<Container> chests = UsableChests();
+			int[] room = new int[CityBrewing.Meads.Length];
+			int[] fermenting = new int[CityBrewing.Meads.Length];
+			for (int i = 0; i < CityBrewing.Meads.Length; i++)
+			{
+				room[i] = SourceRoom(CityBrewing.Meads[i], chests);
+			}
+			foreach (Fermenter fermenter in fermenters)
+			{
+				int making = CityBrewing.Making(fermenter);
+				if (making >= 0)
+				{
+					fermenting[making] += CityBrewing.Makes(fermenter, CityBrewing.Bases[making]);
+				}
+			}
+			int brew = CityBrewing.BrewNext(room, fermenting);
+			if (brew < 0)
+			{
+				return(null);
+			}
+			string mead = CityBrewing.Bases[brew];
+			Container store = Nearest(chests.FindAll((Container chest) => CityChests.Held(chest, mead) > 0 && !Avoided(chest.m_nview.GetZDO().m_uid)));
+			if (store == null || !ClaimWork(empty.m_nview.GetZDO().m_uid))
+			{
+				return(null);
+			}
+			return(new BrewJob(this, empty, store, mead));
+		}
+
+		/// <summary>
+		/// Finds the nearest of some fermenters to the viking
+		/// </summary>
+		/// <param name="fermenters">The fermenters</param>
+		/// <returns>The nearest, or null when there are none</returns>
+		private Fermenter Nearest(List<Fermenter> fermenters)
+		{
+			Fermenter nearest = null;
+			float nearestDistance = float.MaxValue;
+			foreach (Fermenter fermenter in fermenters)
+			{
+				float distance = Vector3.Distance(fermenter.transform.position, transform.position);
+				if (distance < nearestDistance)
+				{
+					nearest = fermenter;
+					nearestDistance = distance;
+				}
+			}
+			return(nearest);
+		}
+
+		/// <summary>
+		/// A city's Brewer at one of the Brewery's fermenters - tapping it the way a player does, then picking up the meads
+		/// that pour out and putting them in the chest they're delivered from (see CityDeliveries.Sources), or taking a
+		/// mead base from a chest and setting the fermenter fermenting it
+		/// </summary>
+		private class BrewJob : Job
+		{
+			private readonly Fermenter fermenter;
+			private readonly Container store;
+			private readonly string mead;
+			private bool taken;
+			private bool tapped;
+			private bool collected;
+			private float actAt = -1f;
+			private float waitUntil;
+			private string doing = "walking to a fermenter";
+
+			/// <summary>
+			/// Makes the job, with the fermenter already claimed
+			/// </summary>
+			/// <param name="owner">The viking's life</param>
+			/// <param name="barrel">The fermenter</param>
+			/// <param name="baseChest">The chest holding the mead base to set it with, or null to tap it</param>
+			/// <param name="meadBase">The mead base's prefab name, or null to tap it</param>
+			public BrewJob(VillageLife owner, Fermenter barrel, Container baseChest, string meadBase) : base(owner)
+			{
+				fermenter = barrel;
+				store = baseChest;
+				mead = meadBase;
+			}
+
+			/// <summary>
+			/// Describes the job for the debug hover text
+			/// </summary>
+			/// <returns>What it's doing</returns>
+			public override string Describe()
+			{
+				return(((mead == null) ? "Brew, tapping a fermenter" : "Brew, setting a fermenter with " + mead) + ", " + doing);
+			}
+
+			/// <summary>
+			/// Taps or sets the fermenter - leaving one it can't get to alone for a while
+			/// </summary>
+			/// <param name="dt">Seconds since the AI's last update</param>
+			/// <returns>True once it's done, or it can't go on</returns>
+			public override bool Tick(float dt)
+			{
+				if (fermenter == null || fermenter.m_nview == null || !fermenter.m_nview.IsValid())
+				{
+					return(true);
+				}
+				if (mead != null && !taken)
+				{
+					return(TakeBase(dt));
+				}
+				if (tapped)
+				{
+					return(Collect(dt));
+				}
+				if (!Reach(dt, fermenter.transform.position))
+				{
+					return(life.moveFailed ? GiveUp(fermenter.m_nview) : false);
+				}
+				if (actAt < 0f)
+				{
+					life.ai.StopMoving();
+					life.Face(fermenter.transform.position);
+					VikingPoses.Interact(life.humanoid);
+					actAt = Time.time + ReachTime;
+					return(false);
+				}
+				if (Time.time < actAt)
+				{
+					return(false);
+				}
+				actAt = -1f;
+				Worked();
+				if (mead == null)
+				{
+					if (!CityBrewing.Ready(fermenter))
+					{
+						return(true);
+					}
+					fermenter.m_nview.InvokeRPC("RPC_Tap");
+					TestLog.Count("Fermenters tapped", CityBrewing.BreweryName);
+					tapped = true;
+					waitUntil = Time.time + fermenter.m_tapDelay + DropSettle + TapWaitMax;
+					doing = "picking up the meads";
+					return(false);
+				}
+				ItemDrop.ItemData carried = life.humanoid.GetInventory().m_inventory.Find((ItemDrop.ItemData item) => IsCarriedFor(item, CarryLoot) && item.m_dropPrefab != null && item.m_dropPrefab.name == mead);
+				if (carried != null && fermenter.GetContent() == 0 && fermenter.AddItem(life.humanoid, carried))
+				{
+					Plugin.Log.LogInfo("City: " + life.LogName() + " set a fermenter fermenting " + mead + " on day " + EnvMan.instance.GetDay());
+					TestLog.Count("Fermenters set", mead);
+				}
+				return(true);
+			}
+
+			/// <summary>
+			/// Walks to the chest holding the mead base and takes one
+			/// </summary>
+			/// <param name="dt">Seconds since the AI's last update</param>
+			/// <returns>True when it can't go on</returns>
+			private bool TakeBase(float dt)
+			{
+				if (store == null || !life.Usable(store))
+				{
+					return(true);
+				}
+				doing = "fetching a mead base";
+				if (!life.AtChest(store))
+				{
+					life.GoToChest(dt, store);
+					return(life.moveFailed ? GiveUp(store.m_nview) : false);
+				}
+				if (actAt < 0f)
+				{
+					life.Face(store.transform.position);
+					VikingPoses.Interact(life.humanoid);
+					life.ShowChestOpen(store);
+					actAt = Time.time + ReachTime;
+					return(false);
+				}
+				if (Time.time < actAt)
+				{
+					return(false);
+				}
+				actAt = -1f;
+				taken = true;
+				doing = "walking to a fermenter";
+				return(life.TakeAsLoot(store, mead, 1) <= 0);
+			}
+
+			/// <summary>
+			/// Picks up the meads the tapped fermenter poured out, then puts them in their chest
+			/// </summary>
+			/// <param name="dt">Seconds since the AI's last update</param>
+			/// <returns>True once they're put away, or there's nowhere to put them</returns>
+			private bool Collect(float dt)
+			{
+				if (!collected)
+				{
+					Vector3 spout = ((fermenter.m_outputPoint != null) ? fermenter.m_outputPoint.position : fermenter.transform.position);
+					bool waiting = false;
+					foreach (ItemDrop drop in ItemDrop.s_instances.ToArray())
+					{
+						if (drop == null || drop.m_nview == null || !drop.m_nview.IsValid() || System.Array.IndexOf(CityBrewing.Meads, Utils.GetPrefabName(drop.gameObject)) < 0 || Vector3.Distance(drop.transform.position, spout) > TapPickReach)
+						{
+							continue;
+						}
+						if (!life.PickUpLoot(drop.m_nview))
+						{
+							waiting = true;
+						}
+					}
+					if (waiting && Time.time < waitUntil)
+					{
+						return(false);
+					}
+					collected = true;
+				}
+				ItemDrop.ItemData meads = life.humanoid.GetInventory().m_inventory.Find((ItemDrop.ItemData item) => IsCarriedFor(item, CarryLoot) && item.m_dropPrefab != null && System.Array.IndexOf(CityBrewing.Meads, item.m_dropPrefab.name) >= 0);
+				if (meads == null)
+				{
+					return(true);
+				}
+				Container chest = ((CityDeliveries.Sources.TryGetValue(meads.m_dropPrefab.name, out string role)) ? life.UsableChests().Find((Container found) => CityChests.RoleNameOf(found) == role) : null);
+				if (chest == null || !life.Usable(chest))
+				{
+					return(true);
+				}
+				doing = "putting the meads away";
+				if (!life.AtChest(chest))
+				{
+					life.GoToChest(dt, chest);
+					return(life.moveFailed ? GiveUp(chest.m_nview) : false);
+				}
+				if (actAt < 0f)
+				{
+					life.Face(chest.transform.position);
+					VikingPoses.Interact(life.humanoid);
+					life.ShowChestOpen(chest);
+					actAt = Time.time + ReachTime;
+					return(false);
+				}
+				if (Time.time < actAt)
+				{
+					return(false);
+				}
+				actAt = -1f;
+				foreach (ItemDrop.ItemData loot in life.humanoid.GetInventory().m_inventory.FindAll((ItemDrop.ItemData item) => IsCarriedFor(item, CarryLoot) && item.m_dropPrefab != null && System.Array.IndexOf(CityBrewing.Meads, item.m_dropPrefab.name) >= 0))
+				{
+					life.PutLoot(chest, loot);
+				}
+				return(true);
+			}
+
+			/// <summary>
+			/// Walks to within FermenterReach of a spot
+			/// </summary>
+			/// <param name="dt">Seconds since the AI's last update</param>
+			/// <param name="spot">The spot</param>
+			/// <returns>True once it's there</returns>
+			private bool Reach(float dt, Vector3 spot)
+			{
+				if (Utils.DistanceXZ(spot, life.transform.position) <= FermenterReach + 0.3f)
+				{
+					return(true);
+				}
+				return(life.Go(dt, spot, FermenterReach, false) && !life.moveFailed);
+			}
+
+			/// <summary>
+			/// Leaves something it couldn't get to alone for a while
+			/// </summary>
+			/// <param name="view">What it couldn't get to</param>
+			/// <returns>True, ending the job</returns>
+			private bool GiveUp(ZNetView view)
+			{
+				life.moveFailed = false;
+				life.Avoid(view);
+				return(true);
+			}
+
+			/// <summary>
+			/// Lets go of the fermenter it claimed
+			/// </summary>
+			public override void End()
+			{
+				life.ReleaseWork();
+			}
+		}
+	}
+}

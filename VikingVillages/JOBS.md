@@ -45,6 +45,7 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Pick up loot](#pick-up-loot) | Day 6 | Gather items lying around the village | First |
 | [Trade with the merchant](#trade-with-the-merchant) | Day 7 | While a wandering merchant is there, sell them treasure, surplus and the dump pile, and buy what the village needs | First |
 | [Deliver food and mead](#deliver-food-and-mead) | In a city, ahead of cooking, in the last 1.5 hours of their work | Carry food and mead to the barracks, taverns and houses | Only a city's Chef, Baker and Brewer |
+| [Brew](#brew) | In a city, after cooking a meal | Tap the Brewery's ready fermenters and set the empty ones on their days | Only a city's Brewer |
 | [Fetch from the farm](#deliver-food-and-mead) | In a city, after cooking a meal | Carry onions and lox meat from the Farmhouse to the Cookhouse | Only a city's Chef |
 | [Cook](#cook) | Day 8 | Cook raw meat at the cooking stations | First |
 | [Cook a meal](#cook-a-meal) | Day 9 | Make a meal at the cauldron or food preparation table | First |
@@ -616,6 +617,15 @@ Only a [city](CITIES.md#jobs)'s Chef, Baker and Brewer do this, in the last hour
 The Chef also fetches what the Cookhouse cooks with from the farm, after their cooking and meals: onions from the Farmhouse's onion chests and lox meat from its chest of things passing through, as much as the Cookhouse's chest of it has room for and they can carry, until that chest is full.
 
 A city's Vikings eat from their own home's chests first, where their food is delivered, and only when those hold nothing they eat now from the city's other chests.
+
+### Brew
+
+Only a [city](CITIES.md#brewer)'s Brewer does this, in their work time, ahead of the farm fetching and the rest of the chores. The Brewery's 4 fermenters run on a 2-day rotation (see [Chests](LOGIC.md#chests) in LOGIC.md): mead takes 1.33 days to ferment, so each fermenter is set one day and tapped the next, 2 each day.
+
+1. A fermenter whose mead is ready is tapped the way you tap it, and the Brewer picks up the meads that pour out and puts them in the Brewery's mead chest
+2. An empty fermenter is set only on its own days - every other day - so the pairs stay a day apart. A fermenter tapped early waits for its day. It's set with the mead base whose mead has the most room left in the mead chest, once what's already fermenting is counted, taken from a chest holding one. With both meads' share of the chest full that way, nothing is set, and the Brewer's work time is free time, minding their shop
+
+The taverns' fermenters are left alone.
 
 ### Sort the Chests
 

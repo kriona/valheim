@@ -731,6 +731,10 @@ namespace VikingVillages
 					zdo.Set(CityPlayerHouse.TreasuryKey, true);
 				}
 			}
+			if (item.Fermenter > 0)
+			{
+				CityBrewing.Start(zdo, item.Fermenter - 1);
+			}
 			if (item.Building >= 0 && CityPlayerHouse.IsDesign(System.IO.Path.GetFileNameWithoutExtension(plan.Buildings[item.Building].Design.File ?? "")))
 			{
 				CityPlayerHouse.Mark(instance, zdo);

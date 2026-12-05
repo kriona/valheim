@@ -296,6 +296,7 @@ Large walled towns in the Plains, each home to 62 Vikings. [CITIES.md](CITIES.md
 - An item with a chest of its own goes nowhere else. One with none goes to the chest for its kind - weapons, shields and trinkets to the barracks' chest of extra weapons, worn gear to the Weaver Shop's chest of spare clothes - and anything else, like a drop no one planned for, to the Storage Hall's 2 chests for everything with no home. The Storage Hall's 2 chests of resources only take the wood, stone, feathers, resin, fine wood and core wood its own chests for them have no room for
 - The rest of what a city is built with - the houses' private chests and the barrels - takes nothing that has a chest of its own, and a chest you build in a city is used as a village's
 - Fitted to the blueprints' chests: the barracks keeps its delivered food and mead in one chest, the Shop's misc chest keeps the fireworks and its first two the treasure, the Farmhouse's ninth chest keeps the tools and its tenth what passes through (lox meat, lox pelts and trophies), and the Jarl's wardrobe keeps the delivered food beside the crowns, the Horn of Celebration, Celebratory Caps and Tankards
+- The Brewery's 4 fermenters, numbered in the order its chests are, start fermenting in 2 pairs a day apart, each pair a medium healing and a medium stamina mead base: the first pair just set, the second set a day before. Each keeps the days it's set on - even or odd - so the Brewer keeps the pairs alternating (see [Brew](JOBS.md#brew) in JOBS.md)
 
 ### The People
 

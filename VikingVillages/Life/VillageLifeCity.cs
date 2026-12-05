@@ -318,21 +318,32 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			if (!CityDeliveries.Sources.TryGetValue(food, out string role))
+			return(SourceRoom(food, chests) > 0);
+		}
+
+		/// <summary>
+		/// Works out how many more of a food or mead the chest it's delivered from takes (see CityDeliveries.Sources)
+		/// </summary>
+		/// <param name="item">The item's prefab name</param>
+		/// <param name="chests">The village's chests the viking may use</param>
+		/// <returns>How many, or int.MaxValue when it has no such chest, or the chest isn't loaded</returns>
+		private static int SourceRoom(string item, List<Container> chests)
+		{
+			if (!CityDeliveries.Sources.TryGetValue(item, out string role))
 			{
-				return(true);
+				return(int.MaxValue);
 			}
 			Container store = chests.Find((Container chest) => CityChests.RoleNameOf(chest) == role);
-			GameObject prefab = ((store != null && ObjectDB.instance != null) ? ObjectDB.instance.GetItemPrefab(food) : null);
+			GameObject prefab = ((store != null && ObjectDB.instance != null) ? ObjectDB.instance.GetItemPrefab(item) : null);
 			ItemDrop drop = ((prefab != null) ? prefab.GetComponent<ItemDrop>() : null);
 			if (drop == null)
 			{
-				return(true);
+				return(int.MaxValue);
 			}
 			// A prefab's own item data has no drop prefab set, which the chest's rules go by
 			ItemDrop.ItemData sample = drop.m_itemData.Clone();
 			sample.m_dropPrefab = prefab;
-			return(CityChests.RoomIn(CityChests.KeepsOf(store), store, sample) > 0);
+			return(CityChests.RoomIn(CityChests.KeepsOf(store), store, sample));
 		}
 
 		/// <summary>

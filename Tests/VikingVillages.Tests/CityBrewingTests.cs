@@ -1,0 +1,66 @@
+using System.Linq;
+using Xunit;
+
+namespace VikingVillages.Tests
+{
+	/// <summary>
+	/// Tests the 2-day rotation of a city's Brewery fermenters (see CityBrewing)
+	/// </summary>
+	public class CityBrewingTests
+	{
+		/// <summary>
+		/// Checks that a new city's fermenters start in 2 pairs a day apart, each with a healing and a stamina mead base
+		/// </summary>
+		[Fact]
+		public void StartsPairsADayApart()
+		{
+			Assert.Equal("MeadBaseHealthMedium", CityBrewing.StartBase(0));
+			Assert.Equal("MeadBaseStaminaMedium", CityBrewing.StartBase(1));
+			Assert.Equal("MeadBaseHealthMedium", CityBrewing.StartBase(2));
+			Assert.Equal(0f, CityBrewing.StartAge(0));
+			Assert.Equal(0f, CityBrewing.StartAge(1));
+			Assert.Equal(CityBrewing.DayLength, CityBrewing.StartAge(2));
+			Assert.Equal(CityBrewing.DayLength, CityBrewing.StartAge(3));
+		}
+
+		/// <summary>
+		/// Checks that each pair is set on alternate days - the first on the day the city is built, the second the day
+		/// before - so 2 are set each day
+		/// </summary>
+		[Fact]
+		public void AlternatesDays()
+		{
+			int first = CityBrewing.DaysFor(0, 7);
+			int second = CityBrewing.DaysFor(2, 7);
+			Assert.NotEqual(first, second);
+			Assert.True(CityBrewing.SetsOn(first, 7));
+			Assert.False(CityBrewing.SetsOn(first, 8));
+			Assert.True(CityBrewing.SetsOn(first, 9));
+			Assert.True(CityBrewing.SetsOn(second, 8));
+			Assert.False(CityBrewing.SetsOn(second, 7));
+			Assert.True(CityBrewing.SetsOn(0, 7));
+		}
+
+		/// <summary>
+		/// Checks that the Brewery's blueprint numbers its 4 fermenters for the rotation, and the Tavern's none
+		/// </summary>
+		[Fact]
+		public void NumbersBreweryFermenters()
+		{
+			Assert.Equal(new[] { 0, 1, 2, 3 }, CityBrewing.FermentersOf(CityLayoutTests.Design("Brewery")).Values.OrderBy((int place) => place).ToArray());
+			Assert.Empty(CityBrewing.FermentersOf(CityLayoutTests.Design("Tavern")));
+		}
+
+		/// <summary>
+		/// Checks that the next mead base is the one whose mead has the most room left once what's fermenting is counted,
+		/// and none when both are full
+		/// </summary>
+		[Fact]
+		public void BrewsMeadWithMostRoom()
+		{
+			Assert.Equal(0, CityBrewing.BrewNext(new[] { 60, 40 }, new[] { 0, 0 }));
+			Assert.Equal(1, CityBrewing.BrewNext(new[] { 60, 40 }, new[] { 30, 0 }));
+			Assert.Equal(-1, CityBrewing.BrewNext(new[] { 6, 6 }, new[] { 6, 6 }));
+		}
+	}
+}

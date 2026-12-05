@@ -50,6 +50,7 @@ namespace VikingVillages
 			{ "MindShopJob", "mind shop" },
 			{ "SortChestsJob", "sort chests" },
 			{ "RestockJob", "restock" },
+			{ "BrewJob", "brew" },
 			{ "MournJob", "mourn" },
 			{ "PartnerMournJob", "mourn" },
 			{ "PartyArriveJob", "arrive" },
