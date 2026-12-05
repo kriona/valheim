@@ -90,17 +90,46 @@ namespace VikingVillages
 		internal const int PerShift = 6;
 
 		/// <summary>
+		/// Works out how badly a city misses a profession when it's short of one, for replacing its dead - the
+		/// shopkeepers first, then the Farmers, Hunters and Watch, then the rest
+		/// </summary>
+		/// <param name="profession">The profession</param>
+		/// <returns>Its tier, lowest first</returns>
+		internal static int NeedTier(Profession profession)
+		{
+			switch (profession)
+			{
+				case Profession.Baker:
+				case Profession.Brewer:
+				case Profession.Chef:
+				case Profession.Merchant:
+				case Profession.Smith:
+				case Profession.Weaver:
+					return(0);
+				case Profession.Farmer:
+				case Profession.Hunter:
+				case Profession.Watch:
+					return(1);
+				default:
+					return(2);
+			}
+		}
+
+		/// <summary>
 		/// Picks the profession of a city's next new viking besides its Jarl - of its kind, the one furthest short of its
-		/// count, by the share of it filled, ties going to the first in Slots. With every one of its kind filled, the
-		/// first of its kind is taken again
+		/// count, by the share of it filled, ties going to the first in Slots, or when it's replacing one who died, the
+		/// most needed of those short first (see NeedTier). With every one of its kind filled, the first of its kind is
+		/// taken again
 		/// </summary>
 		/// <param name="npc">Whether it's an NPC viking</param>
 		/// <param name="taken">The professions the city's other vikings of its kind have, the Jarl left out</param>
+		/// <param name="replacing">Whether it's replacing one who died, rather than one of the city's first</param>
 		/// <returns>The profession</returns>
-		internal static Profession Pick(bool npc, List<Profession> taken)
+		internal static Profession Pick(bool npc, List<Profession> taken, bool replacing = false)
 		{
 			Profession best = Profession.None;
 			float bestShare = 1f;
+			int bestTier = int.MaxValue;
 			Profession first = Profession.None;
 			foreach (Slot slot in Slots)
 			{
@@ -114,10 +143,12 @@ namespace VikingVillages
 				}
 				int have = taken.FindAll((Profession profession) => profession == slot.Profession).Count;
 				float share = (float)have / slot.Count;
-				if (share < bestShare)
+				int tier = (replacing ? NeedTier(slot.Profession) : 0);
+				if (share < 1f && (tier < bestTier || (tier == bestTier && share < bestShare)))
 				{
 					best = slot.Profession;
 					bestShare = share;
+					bestTier = tier;
 				}
 			}
 			return((best != Profession.None) ? best : first);
@@ -151,8 +182,9 @@ namespace VikingVillages
 		/// <param name="zdo">The new viking's ZDO</param>
 		/// <param name="jarl">Whether it's the Jarl</param>
 		/// <param name="vikings">The city's other vikings' ZDOs</param>
+		/// <param name="replacing">Whether it's replacing one who died, rather than one of the city's first</param>
 		/// <returns>The profession</returns>
-		public static Profession Assign(ZDO zdo, bool jarl, List<ZDO> vikings)
+		public static Profession Assign(ZDO zdo, bool jarl, List<ZDO> vikings, bool replacing)
 		{
 			Profession profession = Profession.Jarl;
 			if (!jarl)
@@ -173,7 +205,7 @@ namespace VikingVillages
 						shifts.Add(ShiftOf(other));
 					}
 				}
-				profession = Pick(npc, taken);
+				profession = Pick(npc, taken, replacing);
 				if (profession == Profession.Watch)
 				{
 					zdo.Set(ShiftKey, (int)PickShift(shifts));

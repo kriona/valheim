@@ -1030,7 +1030,7 @@ namespace VikingVillages
 		/// a spot out of every player's sight - a new viking that calls the house the fewest vikings call home its home.
 		/// Once enemies have held the village past EnemyPatience, the vikings due come back together instead, as soon as
 		/// they and those at home outnumber the enemies or every viking waiting is due (see GroupNeeded), so none is sent
-		/// in alone against more than it can take
+		/// in alone against more than it can take. A city's come by its own clock instead (see CityRespawns)
 		/// </summary>
 		/// <param name="village">The village, whose generator this client owns</param>
 		/// <param name="vikings">Its PC vikings' ZDOs</param>
@@ -1053,7 +1053,10 @@ namespace VikingVillages
 			}
 			long now = NetTime.Now();
 			int waiting = Mathf.Min(deaths.Count, room);
-			int due = DueCount(village.Zdo.GetLong(LastRespawnKey, 0L), deaths, EnvMan.instance.m_dayLengthSec, now, waiting);
+			// A city's new vikings come at 6:00 or 16:00 after the deaths, by day and a few a day (see CityRespawns)
+			bool city = village.IsCity();
+			int today = EnvMan.instance.GetDay();
+			int due = (city ? CityRespawns.DueCount(deaths.ConvertAll((Death death) => CityRespawns.Seconds(death.Time)), EnvMan.instance.m_dayLengthSec, CityRespawns.Seconds(now), waiting, CityRespawns.ArrivedOn(village.Zdo, today)) : DueCount(village.Zdo.GetLong(LastRespawnKey, 0L), deaths, EnvMan.instance.m_dayLengthSec, now, waiting));
 			if (due == 0)
 			{
 				dueWaits.Remove(id);
@@ -1094,6 +1097,10 @@ namespace VikingVillages
 			deaths.RemoveRange(0, came);
 			WriteDeaths(village.Zdo, deaths);
 			village.Zdo.Set(LastRespawnKey, now);
+			if (city)
+			{
+				CityRespawns.NoteArrived(village.Zdo, today, came);
+			}
 			if (enemies == 0)
 			{
 				return;
@@ -1443,7 +1450,7 @@ namespace VikingVillages
 			bool returned = VillageDeparted.TakeReturning(village, zdo);
 			if (village.IsCity())
 			{
-				CityFolk.Mark(zdo, jarl, vikings);
+				CityFolk.Mark(zdo, jarl, vikings, village.Zdo.GetBool(PopulatedKey));
 			}
 			if (!returned && kind == VikingCore.PCPrefabHash && !vikings.Exists((ZDO other) => VikingCore.IsArcher(other)))
 			{

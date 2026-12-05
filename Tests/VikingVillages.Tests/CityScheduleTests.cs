@@ -250,6 +250,48 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks when a city's dead are replaced - a death by day at 6:00 the next morning, one in the evening at 16:00
+		/// the next day and one before dawn at 16:00 that day - and that none come at night, or past the day's 5
+		/// </summary>
+		[Fact]
+		public void ReplacesTheDead()
+		{
+			const double Day = 1800.0;
+			double noonDay2 = 2.0 * Day + 0.5 * Day;
+			Assert.Equal(3.0 * Day + CityRespawns.Dawn * Day, CityRespawns.DueAt(noonDay2, Day), 3);
+			Assert.Equal(3.0 * Day + CityRespawns.Afternoon * Day, CityRespawns.DueAt(2.0 * Day + 0.9 * Day, Day), 3);
+			Assert.Equal(2.0 * Day + CityRespawns.Afternoon * Day, CityRespawns.DueAt(2.0 * Day + 0.05 * Day, Day), 3);
+			List<double> deaths = new List<double> { noonDay2, noonDay2 + 1.0, noonDay2 + 2.0, noonDay2 + 3.0, noonDay2 + 4.0, noonDay2 + 5.0 };
+			double morning = 3.0 * Day + 0.2 * Day;
+			Assert.Equal(5, CityRespawns.DueCount(deaths, Day, morning, 10, 0));
+			Assert.Equal(2, CityRespawns.DueCount(deaths, Day, morning, 10, 3));
+			Assert.Equal(0, CityRespawns.DueCount(deaths, Day, 3.0 * Day + 0.9 * Day, 10, 0));
+			Assert.Equal(0, CityRespawns.DueCount(deaths, Day, 2.0 * Day + 0.6 * Day, 10, 0));
+			Assert.Equal(16.0, (CityRespawns.Afternoon - 0.15) / 0.7 * 12.0 + 6.0, 3);
+		}
+
+		/// <summary>
+		/// Checks that a viking replacing one who died takes the most needed profession the city is short of, while one of
+		/// the city's first takes the one furthest short
+		/// </summary>
+		[Fact]
+		public void ReplacesMostNeededFirst()
+		{
+			List<Profession> npcs = new List<Profession> { Profession.Farmer, Profession.Farmer, Profession.Baker, Profession.Chef, Profession.Forager, Profession.Brewer, Profession.Smith, Profession.Merchant, Profession.Weaver, Profession.MaintenanceWorker, Profession.Tavernkeeper };
+			Assert.Equal(Profession.Forager, CityProfessions.Pick(true, npcs, true));
+			npcs.Remove(Profession.Baker);
+			Assert.Equal(Profession.Baker, CityProfessions.Pick(true, npcs, true));
+			List<Profession> pcs = new List<Profession>();
+			for (int i = 0; i < 47; i++)
+			{
+				pcs.Add(CityProfessions.Pick(false, pcs));
+			}
+			pcs.Remove(Profession.Woodcutter);
+			pcs.Remove(Profession.Hunter);
+			Assert.Equal(Profession.Hunter, CityProfessions.Pick(false, pcs, true));
+		}
+
+		/// <summary>
 		/// Checks that how late a viking gets up stays within its profession's most, is the same all day, and changes from
 		/// day to day
 		/// </summary>
