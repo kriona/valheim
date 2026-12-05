@@ -181,17 +181,23 @@ namespace VikingVillages
 					return(new GatherJob(this, true));
 				}
 			}
+			// A city's vikings hold the gate or go up on the walls rather than gathering around the plaza's fire
+			Job cityPost = CityRaidPost();
+			if (cityPost != null)
+			{
+				return(cityPost);
+			}
 			return(new GuardJob(this));
 		}
 
 		/// <summary>
-		/// Checks whether the viking's job is one it keeps at through a raid - keeping guard or watch, eating or resting
-		/// by the fire while it's wounded, or lightening its load
+		/// Checks whether the viking's job is one it keeps at through a raid - keeping guard, defending a city or keeping
+		/// watch, eating or resting by the fire while it's wounded, or lightening its load
 		/// </summary>
 		/// <returns>True when it is</returns>
 		private bool RaidCritical()
 		{
-			return(job is GuardJob || job is WatchJob || job is EatJob || job is UnburdenJob || (job is GatherJob gather && gather.Heals()));
+			return(job is GuardJob || job is CityRaidJob || job is WatchJob || job is EatJob || job is UnburdenJob || (job is GatherJob gather && gather.Heals()));
 		}
 
 		/// <summary>

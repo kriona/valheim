@@ -18,11 +18,12 @@ namespace VikingVillages
 		private const float PatrolPause = 4f;
 
 		/// <summary>
-		/// How far below a spot up on the walls a Watch viking has to be, within WatchReach times 4 of it seen from above,
-		/// to climb toward it rather than walk (see ClimbToward), and how near a corner of its path it has to be to take
-		/// it as passed, in meters
+		/// How far below a spot up on the walls a viking has to be, within ClimbNear of it seen from above, to climb toward
+		/// it rather than walk (see ClimbToward), and how near a corner of its path it has to be to take it as passed, in
+		/// meters
 		/// </summary>
 		private const float ClimbHeight = 2f;
+		private const float ClimbNear = 6f;
 		private const float ClimbCornerReach = 0.5f;
 
 		/// <summary>
@@ -134,6 +135,31 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Walks the viking toward a spot that may be up on a city's walls (see Go) - near it seen from above but still
+		/// ClimbHeight or more below it, it climbs up its path (see ClimbToward) rather than stopping under it
+		/// </summary>
+		/// <param name="dt">Seconds since the AI's last update</param>
+		/// <param name="spot">The spot</param>
+		/// <param name="reach">How near it has to get</param>
+		/// <param name="run">True to run</param>
+		/// <returns>True once it's there, or when it gave up, which sets moveFailed</returns>
+		private bool GoUp(float dt, Vector3 spot, float reach, bool run)
+		{
+			if (spot.y - transform.position.y > ClimbHeight && Utils.DistanceXZ(transform.position, spot) <= ClimbNear)
+			{
+				if (!ClimbToward(spot, run))
+				{
+					TestLog.Count("City", "Found no way up onto the walls, " + LogJobName());
+					ai.StopMoving();
+					moveFailed = true;
+					return(true);
+				}
+				return(false);
+			}
+			return(Go(dt, spot, reach, run));
+		}
+
+		/// <summary>
 		/// Walks the viking along its path toward a spot above it that it stands near seen from above, which Go would
 		/// take as reached already - to the first of the path's corners it isn't at yet, such as the foot of the stairs
 		/// </summary>
@@ -220,17 +246,7 @@ namespace VikingVillages
 				}
 				Vector3 spot = spots[next];
 				bool far = Utils.DistanceXZ(life.transform.position, spot) > WatchReach * 4f;
-				// Near a spot up on the walls but still down below it, it climbs up its path rather than stopping under it
-				if (!far && spot.y - life.transform.position.y > ClimbHeight)
-				{
-					if (!life.ClimbToward(spot, spots.Count == 1))
-					{
-						TestLog.Count("City", "Watch found no way up to its post, " + role.Kind);
-						return(true);
-					}
-					return(false);
-				}
-				if (life.Go(dt, spot, WatchReach, far && spots.Count == 1))
+				if (life.GoUp(dt, spot, WatchReach, far && spots.Count == 1))
 				{
 					if (life.moveFailed)
 					{

@@ -316,7 +316,7 @@ Until the raid is over, a Viking only:
 - Lightens their load
 - Keeps watch, at night, for the watch
 - Eats, when below three quarters of their health with food they can eat in a chest - or else rests by the fire, by day
-- Keeps guard - everyone else, the wounded too at dusk and night
+- Keeps guard - everyone else, the wounded too at dusk and night, or in a city [defends it](#defend-the-city)
 
 No loot is picked up, nothing put away, no one taught a power, no quest leaves, and no one mourns.
 
@@ -331,6 +331,13 @@ They stand around the fire they gather at, weapon drawn, facing out and looking 
 Each Viking keeps to a side of the fire of their own, give or take 10°, trying up to 12 spots fanned out from it - out of the water, houses and pens. With no fire, or no spot found, they stand anywhere open in the core. Every 20-40 seconds they move to a new spot.
 
 They fight the raid together. A Viking keeping guard goes to any fight one of the village's Vikings is in, and answers any call for help, anywhere in the village or within 20 meters past its edge - seen or not, and however far off.
+
+### Defend the City
+
+In a city, the PC Vikings take their places at the walls rather than around the plaza's fire (see [Raids](CITIES.md#raids) in CITIES.md), weapon drawn, facing out away from the city's middle and looking around 60° either way every 2-4 seconds, and picking their place again every 20-40 seconds as the raid moves. The cold never pulls them off it.
+
+- **Holding the gate:** the Watch whose role today is at a gate, the first 3 of the city's Adventurers, and anyone with no bow and arrows stand 5 meters inside the gate nearest the raid, spread 8 meters along it
+- **Up on the walls:** every other archer goes up the gates' stairs onto the walkway of the side facing the raid, spread over 30 meters around the point across from its middle and keeping 8 meters from the towers, and shoots down at it - with no way to an enemy outside, they pick their bow (see [Weapons](LOGIC.md#weapons)). An archer with no way up found holds the gate instead
 
 ## Night and Dusk
 

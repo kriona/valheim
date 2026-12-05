@@ -97,6 +97,19 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds where the raid on a village is centered
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="middle">The raid's middle</param>
+		/// <returns>False when no raid is on at the village</returns>
+		public static bool Where(Village village, out Vector3 middle)
+		{
+			RandomEvent raid = Current();
+			middle = ((raid != null) ? raid.m_pos : Vector3.zero);
+			return(On(village));
+		}
+
+		/// <summary>
 		/// Finds the raid the world is running
 		/// </summary>
 		/// <returns>The raid, or null when there's none</returns>

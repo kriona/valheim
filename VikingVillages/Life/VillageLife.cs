@@ -2926,12 +2926,12 @@ namespace VikingVillages
 		/// Checks whether the viking is freezing by day at a job that leaves it out in the cold - anything but gathering
 		/// at or resting by a fire, keeping warm, getting up from bed, keeping watch, lightening its load or eating,
 		/// which don't keep it out long, or keeping guard through a raid, which keeps within the fire's warmth (see
-		/// GuardJob)
+		/// GuardJob), or defending a city, which can't wait (see CityRaidJob)
 		/// </summary>
 		/// <returns>True when it should drop its job to warm up</returns>
 		private bool FreezesAtWork()
 		{
-			if (IsNight() || IsDusk() || job is GatherJob || job is RestJob || job is WatchJob || job is UnburdenJob || job is EatJob || job is GuardJob)
+			if (IsNight() || IsDusk() || job is GatherJob || job is RestJob || job is WatchJob || job is UnburdenJob || job is EatJob || job is GuardJob || job is CityRaidJob)
 			{
 				return(false);
 			}
