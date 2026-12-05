@@ -257,6 +257,10 @@ Large walled towns in the Plains, each home to 62 Vikings. [CITIES.md](CITIES.md
 - Every building, the plaza, the walls, the gates and the towers are built from the PlanBuild blueprints in `Blueprints\Cities\Plains`, embedded in the mod (see [the Blueprints README](Blueprints/README.md#how-a-city-is-built)). A blueprint marks its ground level with a layer of wood floors (2x2) at its lowest, which aren't built, and a tree with a sign naming it - Birch, Oak, Beech, Pine, Fir or Timberwood - on a wood pole: the mod grows one of that tree's grown trees there instead, turned at random and scaled between its sizes. A building whose blueprint doesn't exist yet is left out, and the city is laid out without it
 - The pieces go up lowest first, about a hundred a frame, so a city stands within a few seconds, and the ground under every piece that touches it is painted dirt, so no grass grows through the floors
 
+### Gates
+
+- A city's gates open and its drawbridges lower at 6:00, and they close at night once none of its Vikings is still outside the walls (see [Gates](CITIES.md#gates)). They're only moved as that changes, so a gate you open or close in between stays as you left it until the next time
+
 ### Colors
 
 - Each city picks a color scheme no other city has, until all 6 are taken: red, blue, green, yellow, orange or purple. Its banners are swapped for the scheme's - green has no banner of its own in the game, so a green city keeps its blueprints' banners - and its portals and wards glow in its color with Light Color, which comes with the mod

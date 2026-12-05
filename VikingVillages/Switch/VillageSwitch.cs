@@ -83,6 +83,7 @@ namespace VikingVillages
 			CitySites.Forget();
 			CityBuilder.Forget();
 			CityHub.Forget();
+			CityGates.Forget();
 		}
 
 		/// <summary>

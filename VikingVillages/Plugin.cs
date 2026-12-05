@@ -68,7 +68,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Reads the config file again once it has been saved and shares or puts back the server's settings after a
 		/// change, and while the mod is on, lays the paths of villages as they load, picks where the world's cities go and
-		/// builds them as they load and joins their hubs' portals (see CitySites, CityBuilder and CityHub), keeps track of the villages this client looks after -
+		/// builds them as they load, joins their hubs' portals and opens and closes their gates (see CitySites, CityBuilder, CityHub and CityGates), keeps track of the villages this client looks after -
 		/// their night watch, their records, the vikings they're missing, the gear they're working toward (see
 		/// VillageLife.UpdateGoals), their quests (see VillageQuests), their events (see VillageEvents) and their carts (see VillageCarts) - moves a player who spawned a village out of
 		/// anything built on them as it goes up (see VillageSpawnCommand), starts a quest from the console once the
@@ -96,6 +96,7 @@ namespace VikingVillages
 			CitySites.Update();
 			CityBuilder.Update();
 			CityHub.Update();
+			CityGates.Update();
 			VillagePortals.Update();
 			VillageWatch.Update();
 			VillageRespawn.Update();
