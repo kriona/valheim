@@ -375,7 +375,8 @@ namespace TweakStats
 
 		/// <summary>
 		/// Puts back the game's own values and, while the mod is on, applies every section that applies in the current
-		/// world, then updates the creatures, pieces and equipment already in the world
+		/// world, then updates the creatures, pieces and equipment already in the world, and the player's known recipes
+		/// while a world is running
 		/// </summary>
 		public static void Apply()
 		{
@@ -394,8 +395,10 @@ namespace TweakStats
 			}
 			Instances.Sync();
 			Instances.RefreshEquipmentEffects();
+			// Once the world is being left, ZNet is already gone, and the prefabs in the player's piece tables may be
+			// destroyed before the player is, so the game's recipe check would throw on them
 			Player player = Player.m_localPlayer;
-			if (player != null)
+			if (player != null && ZNet.instance != null)
 			{
 				player.GetInventory().Changed();
 			}
