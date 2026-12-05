@@ -32,8 +32,9 @@ modFolders = ('VikingVillages', 'Shared')
 # When the run started, from its header
 startedPattern = re.compile(r'^Started: (\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)')
 
-# A line the plugin wrote while the run was going, like "[Warning] [07:25:27 day 37 12:55] Stuck: ..."
-entryPattern = re.compile(r'^\[(\w+)\] \[(\d\d):(\d\d):(\d\d) day (\d+) (\d\d:\d\d)\] (.*)$')
+# A line the plugin wrote while the run was going, like "[Warning] [07:25:27 day 37 12:55] Stuck: ...", or with
+# "unknown" for the game time when written outside a world, like the run's last lines as the game closes
+entryPattern = re.compile(r'^\[(\w+)\] \[(\d\d):(\d\d):(\d\d) (?:day (\d+) (\d\d:\d\d)|unknown)\] (.*)$')
 
 # A kind of line named before its first colon, like "Stuck" or "Given up"
 kindPattern = re.compile(r'^([A-Z][A-Za-z ]{0,30}):')
@@ -119,8 +120,8 @@ class Entry:
 		@param lineNumber Its line in the file, from 1
 		@param level Its log level, like Warning
 		@param elapsed Seconds since midnight on the day the run started
-		@param day The game's day
-		@param clock The game's time of day, like 08:31
+		@param day The game's day, or None for a line written outside a world
+		@param clock The game's time of day, like 08:31, or None for a line written outside a world
 		@param text The line after its level and time
 		"""
 		self.lineNumber = lineNumber
@@ -132,13 +133,22 @@ class Entry:
 		self.kind = ''
 		self.more = []
 
+	def gameTime(self):
+		"""
+		Writes the game time the entry was written at
+
+		@return Like "day 37 12:55", or "outside a world" for a line stamped "unknown", like the ones written as the game
+			closes
+		"""
+		return(('day ' + str(self.day) + ' ' + self.clock) if self.day is not None else 'outside a world')
+
 	def when(self):
 		"""
 		Writes when the entry was written, for the overview
 
 		@return Like "line 530 (07:25:27, day 37 12:55)"
 		"""
-		return('line ' + str(self.lineNumber) + ' (' + realClock(self.elapsed) + ', day ' + str(self.day) + ' ' + self.clock + ')')
+		return('line ' + str(self.lineNumber) + ' (' + realClock(self.elapsed) + ', ' + self.gameTime() + ')')
 
 
 def kindOf(text, names):
@@ -283,7 +293,7 @@ def readRun(path):
 				dayOffset += 86400
 				elapsed += 86400
 			last = elapsed
-			entries.append(Entry(lineNumber, level, elapsed, int(day), clock, text))
+			entries.append(Entry(lineNumber, level, elapsed, (int(day) if day is not None else None), clock, text))
 	assignKinds(entries)
 	return(header, entries, ended)
 
@@ -305,7 +315,8 @@ def printRun(path, header, entries, ended):
 	if entries:
 		first = entries[0]
 		lastEntry = entries[-1]
-		print('Entries from ' + first.when() + ' to ' + lastEntry.when() + ' - ' + str(round((lastEntry.elapsed - first.elapsed) / 60)) + ' minutes, game days ' + str(first.day) + ' to ' + str(lastEntry.day) + ', ' + str(len(entries)) + ' entries')
+		days = [entry.day for entry in entries if entry.day is not None]
+		print('Entries from ' + first.when() + ' to ' + lastEntry.when() + ' - ' + str(round((lastEntry.elapsed - first.elapsed) / 60)) + ' minutes, ' + (('game days ' + str(days[0]) + ' to ' + str(days[-1])) if days else 'no game days') + ', ' + str(len(entries)) + ' entries')
 	for entry in entries:
 		if entry.text.startswith('Test run'):
 			print(entry.when() + ': ' + entry.text)
@@ -494,12 +505,12 @@ def printSnapshots(entries):
 	for entry in entries:
 		match = snapshotPattern.match(entry.text)
 		if match is not None:
-			print(str(entry.lineNumber) + ' | ' + realClock(entry.elapsed) + ' | day ' + str(entry.day) + ' ' + entry.clock + ' | ' + ' | '.join(match.groups()))
+			print(str(entry.lineNumber) + ' | ' + realClock(entry.elapsed) + ' | ' + entry.gameTime() + ' | ' + ' | '.join(match.groups()))
 	hitches = []
 	for entry in entries:
 		match = hitchPattern.match(entry.text)
 		if match is not None:
-			hitches.append('day ' + str(entry.day) + ' ' + entry.clock + ' ' + match.group(1) + 'ms')
+			hitches.append(entry.gameTime() + ' ' + match.group(1) + 'ms')
 	print('Hitches written, at game times: ' + (', '.join(hitches) if hitches else 'none'))
 	print()
 
@@ -668,7 +679,7 @@ def printTotalsOverTime(entries):
 			if category not in categories:
 				categories.append(category)
 	print('# Totals, at ' + str(samplesShown) + ' points through the run')
-	print('total | ' + ' | '.join('day ' + str(entry.day) + ' ' + entry.clock + ' (' + realClock(entry.elapsed) + ')' for entry, _ in picked))
+	print('total | ' + ' | '.join(entry.gameTime() + ' (' + realClock(entry.elapsed) + ')' for entry, _ in picked))
 	for category in categories:
 		print(category + ' | ' + ' | '.join(counts.get(category, '-') for _, counts in picked))
 	print()
