@@ -17,7 +17,7 @@ namespace VikingVillages
 	/// (see EnvoyIdlePatch). A talk with one of the village's
 	/// vikings only goes on while this client runs them both (see EnvoyTalk)
 	/// </remarks>
-	internal class EnvoyLife : MonoBehaviour
+	internal partial class EnvoyLife : MonoBehaviour
 	{
 		/// <summary>
 		/// What it's doing
@@ -560,7 +560,7 @@ namespace VikingVillages
 		/// Picks what it does next - leaving once another of the envoy died or the afternoon comes and no raid is on,
 		/// the giver handing the gift over first and the rest waiting for it, walking in until it has come to its spot,
 		/// keeping to its spot through a raid, and by day talking, petting the village's animals, going back to its spot,
-		/// strolling or idling
+		/// strolling or idling - or in a city, its city day (see ChooseInCity)
 		/// </summary>
 		private void Choose()
 		{
@@ -581,6 +581,11 @@ namespace VikingVillages
 			{
 				until = Time.time + Random.Range(IdleTimeMin, IdleTimeMax);
 				SetDoing(Doing.Spot);
+				return;
+			}
+			if (village.IsCity())
+			{
+				ChooseInCity();
 				return;
 			}
 			VillageLife partner = FindVillager(false);
@@ -811,11 +816,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets its spot by the village's fire (see Envoy.RingSpot), on ground it can stand on when there's some near
+		/// Gets its spot by the village's fire (see Envoy.RingSpot), on ground it can stand on when there's some near - or
+		/// in a city, for one keeping with the Merchant or the Jarl, in their house (see CitySpot)
 		/// </summary>
 		/// <returns>The spot</returns>
 		private Vector3 Spot()
 		{
+			if (CitySpot(out Vector3 inHouse))
+			{
+				return(inHouse);
+			}
 			Fireplace fire = village.Fire();
 			Vector3 center = ((fire != null) ? fire.transform.position : village.Middle);
 			ZDO zdo = nview.GetZDO();

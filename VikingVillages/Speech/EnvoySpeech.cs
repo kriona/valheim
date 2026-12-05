@@ -182,6 +182,36 @@ namespace VikingVillages
 		};
 
 		/// <summary>
+		/// The talks a city's envoy's mages start with the Jarl in the Jarl's house, and with the Merchant in their shop, a
+		/// line each in turn
+		/// </summary>
+		internal static readonly string[][] JarlTalks =
+		{
+			new[] { "Jarl. Your walls. Good stone.", "We built them to last.", "Hm. Dvergr build longer." },
+			new[] { "The mist grows. Seekers more.", "Then our gates are open to you, if you need them.", "Hm. Good." },
+			new[] { "Your mead. Strong.", "The finest in the land.", "Second finest." },
+			new[] { "Trade. More copper. Less talk.", "We'll send what we can spare.", "Good." },
+			new[] { "Your city. Big now.", "And growing, with friends like the Dvergr.", "Hm. Friends." }
+		};
+		internal static readonly string[][] MerchantTalks =
+		{
+			new[] { "Prices. Too high.", "For the Dvergr, a fair price. Always.", "Hm. Better." },
+			new[] { "Copper. Tin. How much?", "As much as you can carry.", "We carry much." },
+			new[] { "Black metal. You buy?", "Gladly, at a good price.", "Hm. We see." },
+			new[] { "Your scales. Honest?", "Weighed true, every one.", "Hm. We check." }
+		};
+
+		/// <summary>
+		/// What a city's Jarl says waiting at the gate on the morning a Dvergr envoy is expected
+		/// </summary>
+		internal static readonly string[] JarlAwaits =
+		{
+			"The Dvergr are expected today. I'll greet them myself.",
+			"An envoy from the Dvergr comes this morning. Keep the gate clear.",
+			"The Dvergr should be here soon. Best not keep them waiting."
+		};
+
+		/// <summary>
 		/// The talks one of the village's vikings starts with one of the envoy's Dvergr, a line each in turn
 		/// </summary>
 		internal static readonly string[][] VillagerDvergrTalks =

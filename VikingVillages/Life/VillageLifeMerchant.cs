@@ -71,6 +71,14 @@ namespace VikingVillages
 		private float guardStayUntil;
 
 		/// <summary>
+		/// At a city, the party's spot in the Merchant's shop, whether it has looked for it, and whether it found one (see
+		/// CityShopSpot)
+		/// </summary>
+		private Vector3 partyShopSpot;
+		private bool partyShopLooked;
+		private bool hasPartyShopSpot;
+
+		/// <summary>
 		/// The merchants' parties this viking of the village has greeted, by ZDO
 		/// </summary>
 		private readonly HashSet<ZDOID> greetedVisitors = new HashSet<ZDOID>();
@@ -377,14 +385,24 @@ namespace VikingVillages
 		/// <summary>
 		/// Gets the merchant's spot by the fire - StallFromFire from the village's gathering fire, toward where the cart was
 		/// set down, on ground a viking can stand on - or else the village's middle. For the guard, the spot beside the
-		/// merchant's
+		/// merchant's. At a city, the party's spot in the Merchant's shop, but the one by the plaza's fire while a Dvergr
+		/// envoy's mages keep with the Merchant
 		/// </summary>
 		/// <returns>The spot</returns>
 		private Vector3 StallSpot()
 		{
-			if (!hasStall && village.IsCity() && CityShopSpot(out stallSpot))
+			// At a city, the party keeps to the Merchant's shop, but to the plaza while the Dvergr envoy's mages are there
+			if (village.IsCity() && !EnvoyLife.Keeping(village, Envoy.CityMerchant))
 			{
-				hasStall = true;
+				if (!partyShopLooked)
+				{
+					partyShopLooked = true;
+					hasPartyShopSpot = CityShopSpot(out partyShopSpot);
+				}
+				if (hasPartyShopSpot)
+				{
+					return(partyShopSpot);
+				}
 			}
 			if (!hasStall)
 			{

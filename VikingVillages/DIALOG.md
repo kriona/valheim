@@ -1194,6 +1194,19 @@ Their talks, under the health bar for 6 s a line, each speaking in turn:
 | Two of the village's Vikings, while the envoy is there - 40% of their talks, after a merchant's | Mistlands:<br>"The Dvergr have come to {village}!"<br>"I saw. An envoy, all the way from the mist."<br><br>Ashlands:<br>"The Dvergr have come to {village}!"<br>"I saw. An envoy, all the way from their tower."<br><br>"{envoy} came with the Dvergr!"<br>"I saw. Looks well, too."<br><br>"What do you think the Dvergr want?"<br>"Mead, by the look of them."<br><br>"Keep your voice down - the Dvergr don't like noise."<br>"In our own village?" | PC, NPC |
 | Two of the village's Vikings, in the 2 game days after the envoy left - 40% of their talks, as above | "It's quiet without the Dvergr."<br>"Quiet is how they'd like it."<br><br>"I miss {envoy} already."<br>"Maybe next time the Dvergr come."<br><br>"Do you think the Dvergr liked {village}?"<br>"They said "hm". I think that's good." | PC, NPC |
 
+### Dvergr Envoys in a City
+
+A Dvergr envoy in a [city](CITIES.md#dvergr-envoy-city-edition) (see [In a City](EVENTS.md#in-a-city-2) in EVENTS.md) says the lines above, and these besides:
+
+| When | Seen within | Lines | Who |
+|---|---|---|---|
+| The Jarl comes to wait inside the gate on a morning the envoy is expected, once that morning | 20 m, 6 s | "The Dvergr are expected today. I'll greet them myself."<br>"An envoy from the Dvergr comes this morning. Keep the gate clear."<br>"The Dvergr should be here soon. Best not keep them waiting." | PC, NPC |
+
+| Who starts it | Talks, in turn | Who |
+|---|---|---|
+| One of the two mages keeping with the Jarl, in the Jarl's house | "Jarl. Your walls. Good stone."<br>"We built them to last."<br>"Hm. Dvergr build longer."<br><br>"The mist grows. Seekers more."<br>"Then our gates are open to you, if you need them."<br>"Hm. Good."<br><br>"Your mead. Strong."<br>"The finest in the land."<br>"Second finest."<br><br>"Trade. More copper. Less talk."<br>"We'll send what we can spare."<br>"Good."<br><br>"Your city. Big now."<br>"And growing, with friends like the Dvergr."<br>"Hm. Friends." | The Dvergr mages, with the PC or NPC Jarl answering |
+| One of the two mages keeping with the Merchant, in their shop | "Prices. Too high."<br>"For the Dvergr, a fair price. Always."<br>"Hm. Better."<br><br>"Copper. Tin. How much?"<br>"As much as you can carry."<br>"We carry much."<br><br>"Black metal. You buy?"<br>"Gladly, at a good price."<br>"Hm. We see."<br><br>"Your scales. Honest?"<br>"Weighed true, every one."<br>"Hm. We check." | The Dvergr mages, with the NPC Merchant answering |
+
 ## Trading With NPC Vikings
 
 When you press T at an NPC Viking to trade with them for their village (see [Trading With NPC Vikings](LOGIC.md#trading-with-npc-vikings)), they say a word as the trade opens, or tell you why they won't trade. A stranger greets you as a stranger in place of the word. In a fight, swimming or asleep, they answer the way they do when you talk to them, and at a story by the fire they hush you.

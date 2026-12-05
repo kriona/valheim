@@ -37,6 +37,8 @@ namespace VikingVillages
 			{ "GuardJob", "guard" },
 			{ "CityRaidJob", "defend the city" },
 			{ "GreetGuestJob", "welcome a traveler" },
+			{ "HostEnvoyJob", "host the Dvergr envoy" },
+			{ "AwaitEnvoyJob", "wait for the Dvergr envoy" },
 			{ "HiveJob", "build beehive" },
 			{ "HuntJob", "hunt" },
 			{ "IdleJob", "" },

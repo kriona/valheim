@@ -175,3 +175,18 @@ The Dvergr send an envoy to a Mistlands village - two Dvergr rogues, a Dvergr ma
 **When you leave**
 
 They wait where they are while no player is near, like the village's own Vikings. Come back before they were due to leave and the visit goes on. Come back after it, and they're gone a few seconds after the village loads, having handed their gift to one of the village's Vikings.
+
+#### In a City
+
+A [city](CITIES.md#dvergr-envoy-city-edition) has its own edition of the event:
+
+| Chance a day | Cooldown | Arrives | Leaves |
+| --- | --- | --- | --- |
+| 10% | 6 days | As in a village, at least half a game hour after the last guest of the day | In the afternoon, as in a village, at least half a game hour apart from the city's other guests |
+
+- The envoy comes from the Mistlands: two Dvergr rogues, four Dvergr mages, each of a kind picked for them, and one or two Dvergr Vikings
+- That morning, the Jarl waits inside the city's first gate for them, saying the Dvergr are expected (see [Host the Dvergr Envoy](JOBS.md#host-the-dvergr-envoy) in JOBS.md)
+- Two of the mages keep with the Merchant in their shop, and two - one of them at 2 stars - with the Jarl in their house, standing there and talking with them (see [Dvergr Envoys in a City](DIALOG.md#dvergr-envoys-in-a-city)). The Merchant and the Jarl keep to their houses while they're there, taking up no other work and going on no quest, and the Jarl welcomes no traveler
+- A Wandering Trader in the Merchant's shop goes out to the plaza while the mages are there, and back once they've gone
+- The rogues stroll the city, inside the walls, and the Dvergr Vikings the city and its farms. Now and then they go into one of the shops - the Baker's, the Chef's, the Brewer's, the Smith's or the Weaver's, never the Merchant's - and talk with whoever's there, and they talk with the city's Vikings they pass
+- They keep to their spots through a raid, as in a village, the mages in the Merchant's shop and the Jarl's house

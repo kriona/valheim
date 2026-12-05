@@ -85,6 +85,30 @@ namespace VikingVillages
 		internal const int VikingsMax = 2;
 
 		/// <summary>
+		/// How many Dvergr mages and rogues come to a city
+		/// </summary>
+		internal const int CityMages = 4;
+		internal const int CityRogues = 2;
+
+		/// <summary>
+		/// What one of an envoy does in a city: strolls the city and visits its shops, or keeps with the Merchant in their
+		/// shop, or with the Jarl in their house
+		/// </summary>
+		internal const int CityStroll = 0;
+		internal const int CityMerchant = 1;
+		internal const int CityJarl = 2;
+
+		/// <summary>
+		/// On one of an envoy in a city, what it does there (see CityStroll, CityMerchant and CityJarl)
+		/// </summary>
+		public static readonly int CityTaskKey = "kriona.VikingVillages.envoyCityTask".GetStableHashCode();
+
+		/// <summary>
+		/// The level of the envoy's 2-star mage, who keeps with the Jarl
+		/// </summary>
+		internal const int TwoStarLevel = 3;
+
+		/// <summary>
 		/// The time of day the envoy sets off again, and how many game hours it stays at least, for one sent late in the
 		/// day from the console
 		/// </summary>
@@ -264,6 +288,58 @@ namespace VikingVillages
 				roles.Add(RogueRole);
 			}
 			return(roles);
+		}
+
+		/// <summary>
+		/// Lists what an envoy coming to a city is made of, in its order - the Dvergr vikings first, then CityMages mages,
+		/// then CityRogues rogues
+		/// </summary>
+		/// <param name="vikings">How many Dvergr vikings come</param>
+		/// <returns>Each one's role</returns>
+		internal static List<int> CityRoles(int vikings)
+		{
+			List<int> roles = new List<int>();
+			for (int i = 0; i < vikings; i++)
+			{
+				roles.Add(VikingRole);
+			}
+			for (int i = 0; i < CityMages; i++)
+			{
+				roles.Add(MageRole);
+			}
+			for (int i = 0; i < CityRogues; i++)
+			{
+				roles.Add(RogueRole);
+			}
+			return(roles);
+		}
+
+		/// <summary>
+		/// Works out what one of an envoy does in a city - the first two mages keep with the Merchant, the other two with
+		/// the Jarl, and the rogues and Dvergr vikings stroll the city
+		/// </summary>
+		/// <param name="roles">Each one's role, in the envoy's order</param>
+		/// <param name="index">Its place in the envoy</param>
+		/// <returns>What it does (see CityStroll, CityMerchant and CityJarl)</returns>
+		internal static int CityTaskOf(List<int> roles, int index)
+		{
+			if (roles[index] != MageRole)
+			{
+				return(CityStroll);
+			}
+			int mage = roles.GetRange(0, index).FindAll((int role) => role == MageRole).Count;
+			return((mage < CityMages / 2) ? CityMerchant : CityJarl);
+		}
+
+		/// <summary>
+		/// Checks whether one of an envoy in a city is its 2-star mage - the first of the two keeping with the Jarl
+		/// </summary>
+		/// <param name="roles">Each one's role, in the envoy's order</param>
+		/// <param name="index">Its place in the envoy</param>
+		/// <returns>True when it is</returns>
+		internal static bool CityTwoStar(List<int> roles, int index)
+		{
+			return(CityTaskOf(roles, index) == CityJarl && (index == 0 || CityTaskOf(roles, index - 1) != CityJarl));
 		}
 
 		/// <summary>

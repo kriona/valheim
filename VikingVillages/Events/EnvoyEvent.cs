@@ -37,7 +37,10 @@ namespace VikingVillages
 		/// <summary>
 		/// The event, for Mistlands and Ashlands villages
 		/// </summary>
-		public static readonly VillageEvent Event = new VillageEvent(Id, "Dvergr Envoy", Chance, CooldownDays, VikingGear.IndexOf(Heightmap.Biome.Mistlands), VikingGear.IndexOf(Heightmap.Biome.AshLands), ArriveFrom, ArriveUntil, CanStart, Send);
+		public static readonly VillageEvent Event = new VillageEvent(Id, "Dvergr Envoy", Chance, CooldownDays, VikingGear.IndexOf(Heightmap.Biome.Mistlands), VikingGear.IndexOf(Heightmap.Biome.AshLands), ArriveFrom, ArriveUntil, CanStart, Send)
+		{
+			City = new VillageEvent.CityEdition { Chance = Chance, CooldownDays = CooldownDays }
+		};
 
 		/// <summary>
 		/// Checks whether an envoy can come to a village now - not while a raid is on it
@@ -53,7 +56,9 @@ namespace VikingVillages
 		/// Sends an envoy to a village - its Dvergr vikings, mage and rogues, or the Ashlands' rogues without a mage to an
 		/// Ashlands village (see Envoy.HomeIndex), spawned together outside the farm's fence out of every player's sight,
 		/// the way a newcomer comes (see VillageRespawn.ReadyToArrive), each marked as one of the envoy visiting the
-		/// village, leaving in the afternoon (see Envoy.LeaveAt)
+		/// village, leaving in the afternoon (see Envoy.LeaveAt). A city gets Envoy.CityRoles - each mage of a kind picked
+		/// for it, the Jarl's first one at 2 stars - each marked with what it does there (see Envoy.CityTaskOf), leaving
+		/// apart from the city's other guests (see Traveler.StaggeredLeave)
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
 		/// <returns>False when none could come yet - with an enemy near or no spot to come from</returns>
@@ -85,12 +90,24 @@ namespace VikingVillages
 			inward.y = 0f;
 			inward = ((inward.sqrMagnitude > 0.01f) ? inward.normalized : Vector3.forward);
 			Quaternion facing = Quaternion.LookRotation(inward);
-			long leaveAt = (long)(Envoy.LeaveAt(ZNet.instance.GetTimeSeconds(), EnvMan.instance.m_dayLengthSec) * System.TimeSpan.TicksPerSecond);
-			List<int> roles = Envoy.Roles(Envoy.VikingCount(Random.value), ashlands);
+			// A city's envoy leaves apart from its other guests, as they arrive
+			long leaveAt = Traveler.StaggeredLeave(village, (long)(Envoy.LeaveAt(ZNet.instance.GetTimeSeconds(), EnvMan.instance.m_dayLengthSec) * System.TimeSpan.TicksPerSecond));
+			bool city = village.IsCity();
+			List<int> roles = (city ? Envoy.CityRoles(Envoy.VikingCount(Random.value)) : Envoy.Roles(Envoy.VikingCount(Random.value), ashlands));
 			for (int i = 0; i < roles.Count; i++)
 			{
-				GameObject prefab = ((roles[i] == Envoy.VikingRole) ? vikingPrefab : ((roles[i] == Envoy.MageRole) ? magePrefab : roguePrefab));
-				Spawn(prefab, Near(spot, i, roles.Count), facing, village, roles[i], i, leaveAt, spot, home);
+				// A city's mages are each of a kind picked for them
+				GameObject mage = ((city && roles[i] == Envoy.MageRole) ? ZNetScene.instance.GetPrefab(Envoy.MagePrefabs[Envoy.PickIndex(Envoy.MagePrefabs.Length, Random.value)]) : magePrefab);
+				GameObject prefab = ((roles[i] == Envoy.VikingRole) ? vikingPrefab : ((roles[i] == Envoy.MageRole) ? (mage ?? magePrefab) : roguePrefab));
+				Character member = Spawn(prefab, Near(spot, i, roles.Count), facing, village, roles[i], i, leaveAt, spot, home);
+				if (city && member != null)
+				{
+					member.m_nview.GetZDO().Set(Envoy.CityTaskKey, Envoy.CityTaskOf(roles, i));
+					if (Envoy.CityTwoStar(roles, i))
+					{
+						member.SetLevel(Envoy.TwoStarLevel);
+					}
+				}
 			}
 			Envoy.NoteVisit(village, leaveAt);
 			TestLog.Count("Events", "Dvergr Envoy");
@@ -131,14 +148,15 @@ namespace VikingVillages
 		/// <param name="leaveAt">When the envoy leaves, in ZNet time ticks</param>
 		/// <param name="from">Where the envoy came in from</param>
 		/// <param name="home">The index of the biome it comes from (see Envoy.HomeIndex)</param>
-		private static void Spawn(GameObject prefab, Vector3 at, Quaternion facing, Village village, int role, int index, long leaveAt, Vector3 from, int home)
+		/// <returns>The creature, or null when it couldn't be marked</returns>
+		private static Character Spawn(GameObject prefab, Vector3 at, Quaternion facing, Village village, int role, int index, long leaveAt, Vector3 from, int home)
 		{
 			GameObject instance = Object.Instantiate(prefab, at, facing);
 			ZNetView nview = instance.GetComponent<ZNetView>();
 			ZDO zdo = ((nview != null) ? nview.GetZDO() : null);
 			if (zdo == null)
 			{
-				return;
+				return(null);
 			}
 			zdo.Set(Envoy.HostKey, village.Farm);
 			zdo.Set(Envoy.RoleKey, role);
@@ -156,6 +174,7 @@ namespace VikingVillages
 				ai.SetPatrolPoint(village.Middle);
 			}
 			EnvoyLife.Attach(instance);
+			return(instance.GetComponent<Character>());
 		}
 	}
 }

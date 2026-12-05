@@ -46,6 +46,34 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a city's envoy is its Dvergr vikings, four mages and two rogues, the first two mages keeping with
+		/// the Merchant and the other two with the Jarl, the first of those at 2 stars, and the rest strolling the city
+		/// </summary>
+		[Fact]
+		public void ACitysEnvoyKeepsWithTheMerchantAndTheJarl()
+		{
+			List<int> roles = Envoy.CityRoles(2);
+			Assert.Equal(new List<int> { Envoy.VikingRole, Envoy.VikingRole, Envoy.MageRole, Envoy.MageRole, Envoy.MageRole, Envoy.MageRole, Envoy.RogueRole, Envoy.RogueRole }, roles);
+			int[] tasks = new int[roles.Count];
+			for (int i = 0; i < roles.Count; i++)
+			{
+				tasks[i] = Envoy.CityTaskOf(roles, i);
+			}
+			Assert.Equal(new[] { Envoy.CityStroll, Envoy.CityStroll, Envoy.CityMerchant, Envoy.CityMerchant, Envoy.CityJarl, Envoy.CityJarl, Envoy.CityStroll, Envoy.CityStroll }, tasks);
+			List<int> twoStars = new List<int>();
+			for (int i = 0; i < roles.Count; i++)
+			{
+				if (Envoy.CityTwoStar(roles, i))
+				{
+					twoStars.Add(i);
+				}
+			}
+			Assert.Equal(new List<int> { 4 }, twoStars);
+			Assert.Equal(Envoy.CityJarl, Envoy.CityTaskOf(Envoy.CityRoles(1), 3));
+			Assert.True(Envoy.CityTwoStar(Envoy.CityRoles(1), 3));
+		}
+
+		/// <summary>
 		/// Checks that an Ashlands village has an envoy from the Ashlands, and any other village one from the Mistlands
 		/// </summary>
 		[Fact]
@@ -188,7 +216,8 @@ namespace VikingVillages.Tests
 			lines.AddRange(EnvoySpeech.LostLines);
 			lines.AddRange(EnvoySpeech.VisitingAnswers);
 			lines.AddRange(EnvoySpeech.VisitedAnswers);
-			List<string[][]> talks = new List<string[][]> { EnvoySpeech.DvergrTalks, EnvoySpeech.VillagerDvergrTalks, EnvoySpeech.VikingGiftTalks, EnvoySpeech.DvergrGiftTalks, EnvoySpeech.VisitingTalks, EnvoySpeech.VisitedTalks };
+			lines.AddRange(EnvoySpeech.JarlAwaits);
+			List<string[][]> talks = new List<string[][]> { EnvoySpeech.DvergrTalks, EnvoySpeech.VillagerDvergrTalks, EnvoySpeech.VikingGiftTalks, EnvoySpeech.DvergrGiftTalks, EnvoySpeech.VisitingTalks, EnvoySpeech.VisitedTalks, EnvoySpeech.JarlTalks, EnvoySpeech.MerchantTalks };
 			talks.AddRange(EnvoySpeech.VikingTalks);
 			talks.AddRange(EnvoySpeech.VillagerVikingTalks);
 			foreach (string[][] list in talks)

@@ -140,8 +140,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists when each loaded guest of a village leaves - its travelers and any merchant's party - for a new guest to
-		/// leave apart from them (see EventRules.StaggerLeave)
+		/// Lists when each loaded guest of a village leaves - its travelers, any merchant's party and any Dvergr envoy -
+		/// for a new guest to leave apart from them (see EventRules.StaggerLeave)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>When they leave, in ZNet time ticks</returns>
@@ -150,9 +150,17 @@ namespace VikingVillages
 			List<long> times = new List<long>();
 			foreach (Character character in Character.GetAllCharacters())
 			{
-				if (character != null && !character.IsDead() && Is(character) && Utils.DistanceXZ(HostOf(character.m_nview.GetZDO()), village.Farm) < 0.5f)
+				if (character == null || character.IsDead())
+				{
+					continue;
+				}
+				if (Is(character) && Utils.DistanceXZ(HostOf(character.m_nview.GetZDO()), village.Farm) < 0.5f)
 				{
 					times.Add(character.m_nview.GetZDO().GetLong(LeaveAtKey, 0L));
+				}
+				else if (Envoy.Is(character) && Utils.DistanceXZ(Envoy.HostOf(character.m_nview.GetZDO()), village.Farm) < 0.5f)
+				{
+					times.Add(character.m_nview.GetZDO().GetLong(Envoy.LeaveAtKey, 0L));
 				}
 			}
 			return(times);

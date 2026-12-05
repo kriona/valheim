@@ -48,7 +48,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="house">The house</param>
 		/// <returns>The spot</returns>
-		private static Vector3 FloorSpot(VillagePaths.House house)
+		internal static Vector3 FloorSpot(VillagePaths.House house)
 		{
 			return(FloorSpot(house, out bool _));
 		}

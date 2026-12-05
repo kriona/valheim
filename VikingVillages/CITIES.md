@@ -36,7 +36,7 @@ Each project ends with something that runs in game and can be tested, and each b
 4. ✅**Quests through portals** ([Coming Home](QUESTS.md#coming-home) and [Selling a City's Excess](QUESTS.md#selling-a-citys-excess) in QUESTS.md) - every village's quests leaving and coming home through a portal inside its borders (the city's portal hub, an Ashlands or Deep North village's portal home, or one you built), several quests at once, Adventurer and Merchant quests, the treasury, swapping linen capes for wolf capes, the Jarl's trip for pockets, and selling the excess
 5. ◐**Watch, gates and defense** ([Gates](LOGIC.md#gates) and [The Watch](LOGIC.md#the-watch) in LOGIC.md, [Keep the City's Watch](JOBS.md#keep-the-citys-watch) in JOBS.md; done: the four shifts and their roles, posts at the towers and gates on the ground, patrols, the gates opening at 6:00 and closing at night and for raids, the pieces moving together, waving and talking to a guard, no spawns inside the walls, the raid alarm at any hour, the player on the drawbridge, relieving the watch, the "too few fighting" alarm, the moat barrier, keeping clear of stakes (see [Hazards](LOGIC.md#hazards)), lookouts up on the towers and walls, shooting from the walls, the PC Vikings' raid positions and Elsa on the walls, running out of arrows, raids with fliers and the NPC Vikings carrying on inside (see [Defend the City](JOBS.md#defend-the-city)), the Dvergr mages' spells (see [Gates](LOGIC.md#gates)); still to come, with Project 7's events: the raid places of the Dvergr, the traveling Vikings and the Wandering Trader's guard and the Dvergr answering the "too few fighting" call) - the four watch shifts and roles, relieving the watch, opening and closing the gates and drawbridge, waving to be let in, talking to a guard to have the gates opened, the moat barrier, keeping clear of stakes, shooting from the walls, the "too few fighting" alarm, raids (gate and wall positions, running out of arrows, fliers), and the Dvergr spells (Mistiles, the Fireball that doesn't explode)
 6. ✅**Marriage and deaths** ([The People](LOGIC.md#the-people) in LOGIC.md) - marriages at generation, engagements, replacements (up to 5 a day, most needed first, at 6:00 or 16:00), promotions into a dead Viking's profession, the Jarl's succession, remembering a dead spouse, and couples kissing at bedtime and as they leave for work
-7. ◐**Events** ([In a City](EVENTS.md#in-a-city) for travelers and [In a City](EVENTS.md#in-a-city-1) for the Wandering Trader in EVENTS.md, [Travelers in a City](DIALOG.md#travelers-in-a-city) and [Wandering Merchants in a City](DIALOG.md#wandering-merchants-in-a-city) in DIALOG.md, [In a City](TRADER.md#in-a-city) in TRADER.md; done: the Traveling Viking's rolls, travelers from every other biome and through the portal hub, staggered arrivals, their days and nights in the taverns, the Jarl welcoming them and their animals, and the Wandering Trader's city edition but for the Dvergr; still to come: everything else) - the city editions of the Traveling Viking (with travelers from the easier biomes coming through the portal hub), Wandering Trader (twice the food, what easier biomes' traders sell, and the Merchant buying what the city is low on) and Dvergr Envoy, guests claiming tavern beds, staggered arrivals, and the new Prepare for Harvest Festival, Harvest Festival, Prepare for Wedding, Wedding and Clean Up Celebration events, with fireworks and the kiss
+7. ◐**Events** ([In a City](EVENTS.md#in-a-city) for travelers, [In a City](EVENTS.md#in-a-city-1) for the Wandering Trader and [In a City](EVENTS.md#in-a-city-2) for the Dvergr envoy in EVENTS.md, [Travelers in a City](DIALOG.md#travelers-in-a-city), [Wandering Merchants in a City](DIALOG.md#wandering-merchants-in-a-city) and [Dvergr Envoys in a City](DIALOG.md#dvergr-envoys-in-a-city) in DIALOG.md, [In a City](TRADER.md#in-a-city) in TRADER.md, [Host the Dvergr Envoy](JOBS.md#host-the-dvergr-envoy) in JOBS.md; done: the city editions of the Traveling Viking, Wandering Trader and Dvergr Envoy, staggered arrivals and tavern beds, but for the envoy's mages trading with the Merchant and sitting with the Jarl, and the envoy's fighting; still to come: the festival and wedding events) - the city editions of the Traveling Viking (with travelers from the easier biomes coming through the portal hub), Wandering Trader (twice the food, what easier biomes' traders sell, and the Merchant buying what the city is low on) and Dvergr Envoy, guests claiming tavern beds, staggered arrivals, and the new Prepare for Harvest Festival, Harvest Festival, Prepare for Wedding, Wedding and Clean Up Celebration events, with fireworks and the kiss
 8. ✅**Player house** ([The Player House](LOGIC.md#the-player-house) in LOGIC.md) - buying the Player House from the Jarl for 5,000 coins, once you've met every Viking of the city, and keeping its chests and portals out of the city's use
 
 Projects 2 and 3 are the biggest, and could each split again by profession: the food chain (Farmer, Farm Guard, Baker, Chef, Hunter, Forager) first, then the Brewer, Smith, Weaver, Tavernkeeper and Maintenance Worker.
@@ -692,9 +692,9 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 
 ## Events
 
-◐(done for the traveling Vikings and the Wandering Trader; the envoy comes with its city edition) Arrivals and departures are staggered, so 2 traveling Vikings, a Wandering Trader and a Dvergr envoy never all arrive at once.
+✅Arrivals and departures are staggered, so 2 traveling Vikings, a Wandering Trader and a Dvergr envoy never all arrive at once.
 
-◐(done for the traveling Vikings and the Wandering Trader; the envoy comes with its city edition) Guests staying the night claim tavern beds once the tavern gathering ends - larger groups first, so a trader and guard claim theirs before a lone traveling Viking - and give them up as they wake. With no beds left, they stay seated downstairs in the tavern.
+✅Guests staying the night claim tavern beds once the tavern gathering ends - larger groups first, so a trader and guard claim theirs before a lone traveling Viking - and give them up as they wake. With no beds left, they stay seated downstairs in the tavern.
 
 ### Traveling Viking
 
@@ -704,7 +704,7 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 - ✅Traveling Vikings can come from the easier biomes too, the Meadows through the Mountains. These arrive through the portal hub's portal from their biome and leave through it, and talk about visiting the city and its Vikings and about their village on the other side of the portal, rather than about traveling from one city to the next
 - ✅A valkyrie lands outside the city, and perches on its buildings and walls. A wolf stays on a farm, outside the walls at night, even with its Viking come through a portal
 - ✅The traveling Viking stays in the city and farm and sleeps in a tavern
-- ◐(done but for the Dvergr envoy, which comes with its city edition) The Jarl comes to find them and say hello, unless busy with a Dvergr envoy
+- ✅The Jarl comes to find them and say hello, unless busy with a Dvergr envoy
 
 ### Wandering Trader
 
@@ -714,21 +714,23 @@ See [In a City](EVENTS.md#in-a-city-1) in EVENTS.md, [In a City](TRADER.md#in-a-
 - ✅A Wandering Trader coming to a city sells twice as much food as one coming to a Plains village - twice the bread, cooked lox meat, cloudberries and barley - so the city can stock up
 - ✅It also sells the other things the city keeps that a Wandering Trader of an easier biome sells, as much of each as that biome's trader starts with - raspberries, dandelions, honey and deer hides from the Meadows, copper and tin from the Black Forest, and onions, onion seeds and silver from the Mountains. It sells only the Plains' food, never an easier biome's, like the Mountains' onion soup - raspberries and onions count as ingredients, not food. Its own Plains list already has the needles. What no Wandering Trader sells, like bloodbags, it doesn't
 - ✅The Merchant buys what the city is low on from it (see [Merchant](#merchant) and [Trade With the Merchant](JOBS.md#trade-with-the-merchant) in JOBS.md)
-- ◐(done but for the Dvergr, who come with the envoy's city edition) The cart is left on a farm, and the trader idles in the Merchant's shop, talking with the Merchant. When Dvergr are in the shop, or arrive to talk with the Merchant, the trader leaves and idles in the plaza
+- ✅The cart is left on a farm, and the trader idles in the Merchant's shop, talking with the Merchant. When Dvergr are in the shop, or arrive to talk with the Merchant, the trader leaves and idles in the plaza
 - ✅The trader and guard spend the night in the same tavern, the plaza's when they can, and leave in the morning
 - ✅The guard stays in the city and farm; the trader stays in the city
-- ◐(done but for the envoy, which comes with its city edition) The Jarl comes to find them and say hello, unless busy with a Dvergr envoy
+- ✅The Jarl comes to find them and say hello, unless busy with a Dvergr envoy
 
 ### Dvergr Envoy (City Edition)
 
-- 10% chance a day, 6 day cooldown
-- Arrives in the morning, leaves in the afternoon. That morning, the Jarl waits at the gate, saying the Dvergr are expected today
-- 2 Dvergr rogues, 4 Dvergr mages (one of them 2-star) and 1-2 Dvergr Vikings
-- The envoy fights by the Vikings' rules - it can't be attacked with PvP off, rather than by the Dvergr's usual faction rules - and only joins a fight on the "too few fighting" call or in a raid
-- The Dvergr Vikings stroll, stay in the city and farm, talk with many Vikings, and go into the shops - not the Merchant's - to talk with the shopkeepers
-- 2 rogues stroll and stay in the city, going into the shops - not the Merchant's - to talk with the shopkeepers
-- 2 mages talk and trade with the Merchant. No jobs or quests involve the Merchant while they're there
-- 2 mages, the 2-star among them, sit and talk with the Jarl in the Jarl's house. No jobs or quests involve the Jarl while they're there
+See [In a City](EVENTS.md#in-a-city-2) in EVENTS.md, [Host the Dvergr Envoy](JOBS.md#host-the-dvergr-envoy) in JOBS.md and [Dvergr Envoys in a City](DIALOG.md#dvergr-envoys-in-a-city) in DIALOG.md.
+
+- ✅10% chance a day, 6 day cooldown
+- ✅Arrives in the morning, leaves in the afternoon. That morning, the Jarl waits at the gate, saying the Dvergr are expected today
+- ✅2 Dvergr rogues, 4 Dvergr mages (one of them 2-star) and 1-2 Dvergr Vikings
+- ◐(done but for joining a fight only on the "too few fighting" call or in a raid, which comes with the Dvergr's raid places) The envoy fights by the Vikings' rules - it can't be attacked with PvP off, rather than by the Dvergr's usual faction rules - and only joins a fight on the "too few fighting" call or in a raid
+- ✅The Dvergr Vikings stroll, stay in the city and farm, talk with many Vikings, and go into the shops - not the Merchant's - to talk with the shopkeepers
+- ✅2 rogues stroll and stay in the city, going into the shops - not the Merchant's - to talk with the shopkeepers
+- ◐(done but for the trading) 2 mages talk and trade with the Merchant. No jobs or quests involve the Merchant while they're there
+- ◐(done, standing rather than sitting) 2 mages, the 2-star among them, sit and talk with the Jarl in the Jarl's house. No jobs or quests involve the Jarl while they're there
 
 ### Prepare for Harvest Festival
 

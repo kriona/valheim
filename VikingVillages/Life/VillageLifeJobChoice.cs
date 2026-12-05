@@ -89,6 +89,13 @@ namespace VikingVillages
 			{
 				return(watchPost);
 			}
+			// A city's Jarl and Merchant keep to their houses with a Dvergr envoy's mages, and the Jarl waits at the gate
+			// for an envoy expected today
+			Job envoyHost = FindEnvoyHostWork();
+			if (envoyHost != null)
+			{
+				return(envoyHost);
+			}
 			// A city's Jarl goes to welcome a traveler new to the city
 			Job greet = FindGuestToGreet();
 			if (greet != null)
