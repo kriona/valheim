@@ -96,6 +96,33 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a dirt path leads from each farmhouse, field, pen and windmill to its farm's stone path, ending on it,
+		/// and that the dirt stops at a field's and pen's fence
+		/// </summary>
+		[Fact]
+		public void LaysFarmPaths()
+		{
+			CityPlan plan = CityPlanTests.Make(42);
+			int wanted = 0;
+			foreach (CityFarms.Farm farm in plan.Farms)
+			{
+				wanted += farm.Things.FindAll((CityFarms.Thing thing) => thing.Kind == CityFarms.Kind.Farmhouse || thing.Kind == CityFarms.Kind.Field || thing.Kind == CityFarms.Kind.Pen || thing.Kind == CityFarms.Kind.Windmill).Count;
+				foreach (CityFarms.Thing thing in farm.Things)
+				{
+					if (thing.Kind == CityFarms.Kind.Field)
+					{
+						Assert.False(plan.OnFarmPath(thing.Center));
+					}
+				}
+			}
+			Assert.Equal(wanted, plan.FarmPaths.Count);
+			foreach (KeyValuePair<Vector2, Vector2> path in plan.FarmPaths)
+			{
+				Assert.True(plan.Farms.Exists((CityFarms.Farm farm) => farm.Path.Grow(0.01f).Contains(path.Value)));
+			}
+		}
+
+		/// <summary>
 		/// Checks that the fields noted on a city's anchor read back as written
 		/// </summary>
 		[Fact]

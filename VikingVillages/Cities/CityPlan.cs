@@ -215,8 +215,75 @@ namespace VikingVillages
 			foreach (CityFarms.Farm farm in plan.Farms)
 			{
 				plan.AddFarm(farm, farmhouse);
+				plan.AddFarmPaths(farm);
 			}
 			return(plan);
+		}
+
+		/// <summary>
+		/// The kinds of a farm's things a dirt path leads to from its stone path out
+		/// </summary>
+		private static readonly CityFarms.Kind[] FarmPathKinds = { CityFarms.Kind.Farmhouse, CityFarms.Kind.Field, CityFarms.Kind.Pen, CityFarms.Kind.Windmill };
+
+		/// <summary>
+		/// How far each side of its line a farm's dirt path reaches, in meters - wide enough to take in a field's or pen's
+		/// gate, which stands GateAlong off the middle of the side facing the path
+		/// </summary>
+		internal const float FarmPathReach = 1.5f;
+
+		/// <summary>
+		/// The farms' dirt paths, each from the middle of a thing to the nearest point of its farm's stone path
+		/// </summary>
+		public List<KeyValuePair<Vector2, Vector2>> FarmPaths = new List<KeyValuePair<Vector2, Vector2>>();
+
+		/// <summary>
+		/// Lays a dirt path from each of a farm's farmhouse, fields, pen and windmill straight to its stone path out
+		/// </summary>
+		/// <param name="farm">The farm</param>
+		private void AddFarmPaths(CityFarms.Farm farm)
+		{
+			foreach (CityFarms.Thing thing in farm.Things)
+			{
+				if (System.Array.IndexOf(FarmPathKinds, thing.Kind) < 0)
+				{
+					continue;
+				}
+				Vector2 end = new Vector2(Mathf.Clamp(thing.Center.x, farm.Path.Min.x, farm.Path.Max.x), Mathf.Clamp(thing.Center.y, farm.Path.Min.y, farm.Path.Max.y));
+				FarmPaths.Add(new KeyValuePair<Vector2, Vector2>(thing.Center, end));
+			}
+		}
+
+		/// <summary>
+		/// Checks whether a point is on one of the farms' dirt paths, outside the fields and pens they lead to
+		/// </summary>
+		/// <param name="point">The point, in the city's coordinates</param>
+		/// <returns>True when it is</returns>
+		public bool OnFarmPath(Vector2 point)
+		{
+			bool near = false;
+			foreach (KeyValuePair<Vector2, Vector2> path in FarmPaths)
+			{
+				if (NearSegment(point, path.Key, path.Value, FarmPathReach))
+				{
+					near = true;
+					break;
+				}
+			}
+			if (!near)
+			{
+				return(false);
+			}
+			foreach (CityFarms.Farm farm in Farms)
+			{
+				foreach (CityFarms.Thing thing in farm.Things)
+				{
+					if ((thing.Kind == CityFarms.Kind.Field || thing.Kind == CityFarms.Kind.Pen) && thing.Box.Grow(-FarmPlots.FenceReach * 2f).Contains(point))
+					{
+						return(false);
+					}
+				}
+			}
+			return(true);
 		}
 
 		/// <summary>

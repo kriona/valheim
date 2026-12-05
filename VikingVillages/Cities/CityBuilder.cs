@@ -332,7 +332,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Levels a city's ground to its height, digs its moat and banks the ground beyond back to the world's own (see
-		/// CityPlan.GroundAt), paints its roads and paths with stone and tills its farms' fields, leaving the rest grass
+		/// CityPlan.GroundAt), paints its roads and paths with stone and its farms' paths with dirt, and tills its farms'
+		/// fields, leaving the rest grass
 		/// </summary>
 		/// <param name="anchor">Where the city's anchor stands</param>
 		/// <param name="level">The height its ground is leveled to</param>
@@ -345,6 +346,7 @@ namespace VikingVillages
 			Heightmap.FindHeightmap(middle, radius, maps);
 			Color paved = Heightmap.m_paintMaskPaved;
 			Color tilled = Heightmap.m_paintMaskCultivated;
+			Color dirt = Heightmap.m_paintMaskDirt;
 			int heights = 0;
 			int painted = 0;
 			foreach (Heightmap map in maps)
@@ -380,9 +382,10 @@ namespace VikingVillages
 						Vector3 cell = map.transform.position + new Vector3(LevelGroundRules.MaskCellOffset(j, paintHalf, map.m_scale), 0f, LevelGroundRules.MaskCellOffset(i, paintHalf, map.m_scale));
 						Vector2 spot = new Vector2(cell.x - anchor.x, cell.z - anchor.z);
 						bool field = plan.InField(spot);
-						if (field || plan.OnRoad(spot))
+						bool road = (!field && plan.OnRoad(spot));
+						if (field || road || plan.OnFarmPath(spot))
 						{
-							Color color = (field ? tilled : paved);
+							Color color = (field ? tilled : (road ? paved : dirt));
 							Color paint = terrain.m_paintMask[index];
 							paint.r = color.r;
 							paint.g = color.g;
