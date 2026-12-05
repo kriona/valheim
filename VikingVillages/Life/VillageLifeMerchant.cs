@@ -340,6 +340,12 @@ namespace VikingVillages
 			}
 			if (merchant)
 			{
+				// At a city low on food on its Harvest Festival's day, it leaves a gift of food first
+				Job gift = FindFestivalGiftWork();
+				if (gift != null)
+				{
+					return(gift);
+				}
 				if (Utils.DistanceXZ(transform.position, StallSpot()) > StallReach + 1f)
 				{
 					return(new KeepByJob(this, 0f));

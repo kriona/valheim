@@ -537,12 +537,18 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Picks what a traveler says when a player it knows talks to it - about where it came from and goes, the vikings
-		/// it knows there, its own biome and the sea
+		/// it knows there, its own biome and the sea, and now and then about a city's Harvest Festival on its day (see
+		/// FestivalGuestAnswer)
 		/// </summary>
 		/// <param name="player">The player</param>
 		/// <returns>The line</returns>
 		private string TravelerAnswer(Player player)
 		{
+			string festival = FestivalGuestAnswer(player);
+			if (festival != null)
+			{
+				return(festival);
+			}
 			if (InMerchantParty())
 			{
 				return(MerchantAnswer(player));
@@ -577,8 +583,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Picks a talk with or about a traveler - one a traveler starts about its travels, one a viking of the village
-		/// starts with a traveler, or now and then one two of the village's vikings have about a Dvergr envoy (see
-		/// EnvoyVillageTalk) or the traveler visiting, or that visited lately (see TravelerSpeech.VillageTalkChance)
+		/// starts with a traveler, or now and then one two of the village's vikings have about a city's Harvest Festival
+		/// (see FestivalTalk), a Dvergr envoy (see EnvoyVillageTalk) or the traveler visiting, or that visited lately (see TravelerSpeech.VillageTalkChance)
 		/// </summary>
 		/// <param name="leader">The viking that started the talk</param>
 		/// <param name="partner">The viking it talks to</param>
@@ -608,6 +614,11 @@ namespace VikingVillages
 			if (partner.IsTraveler())
 			{
 				return(TravelerSpeech.PickTalk(partner.TravelerLines().VillagerTalks, partner.TravelerValues("")));
+			}
+			string[] festivalTalk = FestivalTalk(leader);
+			if (festivalTalk != null)
+			{
+				return(festivalTalk);
 			}
 			string[] envoyTalk = EnvoyVillageTalk(leader);
 			if (envoyTalk != null)

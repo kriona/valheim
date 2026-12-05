@@ -220,6 +220,8 @@ Only a [city](CITIES.md#prepare-for-harvest-festival) has it. The city prepares 
 - At 21:00 everyone up then goes to the plaza - the Tavernkeepers and the city's guests too - standing about the plaza's fire and mingling, moving to another spot every 10-20 seconds, until they head for bed at 22:00. The Watch of the day shift, due in bed at 21:30, stay up until then (see [Celebrate in the Plaza](JOBS.md#celebrate-in-the-plaza) in JOBS.md)
 - From 21:05 to 21:25 the Jarl gives a speech from beside the fire, a line every 5 game minutes (see [Harvest Festival](DIALOG.md#harvest-festival) in DIALOG.md). Through it everyone stays put, facing the Jarl and holding up their Tankard - the Jarl their Horn of Celebration - and at its last line, the toast, they all drink to it, some calling out. After it they hang their Tankards back at their belts
 - That morning the Jarl fetches the fireworks from the chests they're kept in. At 21:30 they walk up to the plaza's fire and set them off in it, one every 2 seconds, the way you throw one in - and put back any left the next day
+- A Wandering Trader in the city that day, with the city low on food, leaves it a gift before trading: a stack of bread and a stack of cooked lox meat, each in the nearest chest with room for it, saying it isn't much
+- The city's Vikings, travelers and Wandering Traders talk about it while it prepares and on the day (see [Harvest Festival](DIALOG.md#harvest-festival) in DIALOG.md)
 - Quests only set out when they'll be home before nightfall, as while preparing
 - No Dvergr envoy comes that day, and no raid comes for a player in or near the city - within a raid's reach of its walls
 - 2 or more of the city's Vikings dying calls it off, and the Clean Up Celebration comes the next day

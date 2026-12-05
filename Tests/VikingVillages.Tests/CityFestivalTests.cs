@@ -58,6 +58,28 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a city viking talks about its work for the festival only when its profession has lines for it,
+		/// and otherwise about the festival and the city's stores
+		/// </summary>
+		[Fact]
+		public void PicksWhatToSayAboutTheFestival()
+		{
+			Assert.Same(FestivalSpeech.PrepareWork[Profession.Brewer], FestivalSpeech.AnswersFor(true, false, Profession.Brewer, true));
+			Assert.Same(FestivalSpeech.FestivalLow, FestivalSpeech.AnswersFor(false, true, Profession.Brewer, true));
+			Assert.Same(FestivalSpeech.FestivalWork[Profession.Hunter], FestivalSpeech.AnswersFor(false, true, Profession.Hunter, true));
+			Assert.Same(FestivalSpeech.FestivalStocked, FestivalSpeech.AnswersFor(false, false, Profession.Hunter, false));
+			string[] preparing = FestivalSpeech.AnswersFor(true, true, Profession.Watch, true);
+			Assert.Contains(FestivalSpeech.PrepareExcited[0], preparing);
+			Assert.Contains(FestivalSpeech.PrepareLow[0], preparing);
+			Assert.DoesNotContain(FestivalSpeech.PrepareStocked[0], preparing);
+			Assert.Same(FestivalSpeech.TraderLow, FestivalSpeech.GuestAnswersFor(true, true));
+			Assert.Same(FestivalSpeech.TravelerStocked, FestivalSpeech.GuestAnswersFor(false, false));
+			Assert.Same(FestivalSpeech.PrepareTalks, FestivalSpeech.TalksFor(true, true));
+			Assert.Same(FestivalSpeech.FestivalLowTalks, FestivalSpeech.TalksFor(false, true));
+			Assert.Equal("Hello, Astrid!", FestivalSpeech.Fill("Hello, {player}!", "Astrid"));
+		}
+
+		/// <summary>
 		/// Checks that the Watch leaving their posts join the tavern at 20:00 and the plaza at 21:00, and go back to their
 		/// posts at 22:00
 		/// </summary>
