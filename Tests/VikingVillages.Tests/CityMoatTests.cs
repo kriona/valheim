@@ -18,6 +18,8 @@ namespace VikingVillages.Tests
 		private static readonly Vector2[] Gates = { new Vector2(0f, 40f) };
 		private const float From = 4f;
 		private const float To = 8.5f;
+		private static readonly CityLayout.Box Near = Line.Grow(From);
+		private static readonly CityLayout.Box Far = Line.Grow(To);
 
 		/// <summary>
 		/// Checks that the moat runs between its banks all around, corners too, apart from the gate's drawbridge
@@ -33,7 +35,7 @@ namespace VikingVillages.Tests
 		[InlineData(0f, 0f, false)]
 		public void FindsTheMoat(float x, float z, bool inMoat)
 		{
-			Assert.Equal(inMoat, CityMoat.InMoat(Line, Gates, From, To, new Vector2(x, z)));
+			Assert.Equal(inMoat, CityMoat.InMoat(Line, Gates, Near, Far, new Vector2(x, z)));
 		}
 
 		/// <summary>
@@ -42,15 +44,80 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void PutsBackOnTheNearerBank()
 		{
-			Vector2 near = CityMoat.BankOf(Line, From, To, new Vector2(10f, 45f), 0.05f);
+			Vector2 near = CityMoat.BankOf(Near, Far, new Vector2(10f, 45f), 0.05f);
 			Assert.Equal(10f, near.x, 3);
 			Assert.Equal(43.95f, near.y, 3);
-			Vector2 far = CityMoat.BankOf(Line, From, To, new Vector2(10f, 48f), 0.05f);
+			Vector2 far = CityMoat.BankOf(Near, Far, new Vector2(10f, 48f), 0.05f);
 			Assert.Equal(10f, far.x, 3);
 			Assert.Equal(48.55f, far.y, 3);
-			Vector2 west = CityMoat.BankOf(Line, From, To, new Vector2(-55f, 0f), 0.05f);
+			Vector2 west = CityMoat.BankOf(Near, Far, new Vector2(-55f, 0f), 0.05f);
 			Assert.Equal(-53.95f, west.x, 3);
-			Assert.False(CityMoat.InMoat(Line, Gates, From, To, west));
+			Assert.False(CityMoat.InMoat(Line, Gates, Near, Far, west));
+		}
+
+		/// <summary>
+		/// Checks that with the city's coordinates starting between heightmap points, the banks move to where the
+		/// heightmap's ground starts to drop - the near bank in to its outermost whole meter on the flat ground, the far
+		/// bank out to its last whole meter before the moat
+		/// </summary>
+		[Fact]
+		public void MovesTheBanksToTheHeightmap()
+		{
+			Vector2 origin = new Vector2(3357.35f, -425.8f);
+			CityLayout.Box near = CityMoat.GroundNear(Near, origin);
+			CityLayout.Box far = CityMoat.GroundFar(Far, origin);
+			// The plan's near bank on the west is at 3303.35 in the world and its far bank at 3298.85
+			Assert.Equal(3304f, near.Min.x + origin.x, 3);
+			Assert.Equal(3298f, far.Min.x + origin.x, 3);
+			// East: near bank at 3411.35 and far bank at 3415.85
+			Assert.Equal(3411f, near.Max.x + origin.x, 3);
+			Assert.Equal(3416f, far.Max.x + origin.x, 3);
+			// North: near bank at -381.8 and far bank at -377.3
+			Assert.Equal(-382f, near.Max.y + origin.y, 3);
+			Assert.Equal(-377f, far.Max.y + origin.y, 3);
+			// South: near bank at -469.8 and far bank at -474.3
+			Assert.Equal(-469f, near.Min.y + origin.y, 3);
+			Assert.Equal(-475f, far.Min.y + origin.y, 3);
+		}
+
+		/// <summary>
+		/// Checks that a bank whose edge falls right on a heightmap point, which rounding could put on either side of
+		/// it, leaves the barrier the wider cell - the far bank's ground drops a meter before the point, the moat's own,
+		/// and the near bank keeps the barrier a meter in from it
+		/// </summary>
+		[Fact]
+		public void TakesAnEdgeOnAPointAsTheMoats()
+		{
+			CityLayout.Box near = CityMoat.GroundNear(Near, Vector2.zero);
+			CityLayout.Box far = CityMoat.GroundFar(Far, new Vector2(0.5f, 0f));
+			Assert.Equal(-53f, near.Min.x, 3);
+			Assert.Equal(53f, near.Max.x, 3);
+			Assert.Equal(-59.5f, far.Min.x, 3);
+			Assert.Equal(59.5f, far.Max.x, 3);
+		}
+
+		/// <summary>
+		/// Checks that the slope of the moat's side, between the plan's bank and the heightmap's, is in the moat for the
+		/// barrier, and that one put back from it lands on the bank's flat top
+		/// </summary>
+		[Fact]
+		public void BarsTheSlopeOfASide()
+		{
+			Vector2 origin = new Vector2(3357.35f, -425.8f);
+			CityLayout.Box near = CityMoat.GroundNear(Near, origin);
+			CityLayout.Box far = CityMoat.GroundFar(Far, origin);
+			// On the far bank's slope west of the city, 0.5m out from its last whole meter in the world
+			Vector2 slope = new Vector2(3298.5f - origin.x, 0f);
+			Assert.False(CityMoat.InMoat(Line, Gates, Near, Far, slope));
+			Assert.True(CityMoat.InMoat(Line, Gates, near, far, slope));
+			Vector2 back = CityMoat.BankOf(near, far, slope, 0.05f);
+			Assert.Equal(3297.95f, back.x + origin.x, 3);
+			Assert.False(CityMoat.InMoat(Line, Gates, near, far, back));
+			// On the near bank's slope, between its last whole meter and the plan's bank
+			Vector2 inner = new Vector2(3303.6f - origin.x, 0f);
+			Assert.False(CityMoat.InMoat(Line, Gates, Near, Far, inner));
+			Assert.True(CityMoat.InMoat(Line, Gates, near, far, inner));
+			Assert.Equal(3304.05f, CityMoat.BankOf(near, far, inner, 0.05f).x + origin.x, 3);
 		}
 
 		/// <summary>
@@ -79,7 +146,7 @@ namespace VikingVillages.Tests
 				{
 					Vector2 point = new Vector2(x, z);
 					bool covered = strips.Exists((CityLayout.Box strip) => strip.Contains(point));
-					Assert.Equal(CityMoat.InMoat(Line, Gates, From, To, point), covered);
+					Assert.Equal(CityMoat.InMoat(Line, Gates, Near, Far, point), covered);
 				}
 			}
 		}

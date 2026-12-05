@@ -13,7 +13,8 @@ namespace VikingVillages
 	/// </summary>
 	/// <remarks>
 	/// The barrier covers the moat from bank to bank all around the walls, apart from each gate's drawbridge, and
-	/// reaches from MoatBelow under the moat's floor to MoatAbove over the city's ground. A creature already down at the
+	/// reaches from MoatBelow under the moat's floor to MoatAbove over the city's ground. Its banks are where the
+	/// heightmap's ground starts to drop, so it takes in the slope of each side too. A creature already down at the
 	/// moat's floor is left where it is, rather than pinned against its sides
 	/// </remarks>
 	internal static class CityMoat
@@ -50,13 +51,21 @@ namespace VikingVillages
 		private const float RefreshInterval = 5f;
 
 		/// <summary>
-		/// A city's moat - where its plan's coordinates start in the world, at the height its ground is leveled to, and
-		/// its plan
+		/// The spacing of the heightmap's points, in meters - the moat is dug a point at a time, so each of its sheer
+		/// sides is a slope across the one cell between the bank's last point and the moat's first
+		/// </summary>
+		internal const float GroundCell = 1f;
+
+		/// <summary>
+		/// A city's moat - where its plan's coordinates start in the world, at the height its ground is leveled to, its
+		/// plan, and its near and far banks where the ground starts to drop into it (see GroundNear and GroundFar)
 		/// </summary>
 		internal struct Site
 		{
 			public Vector3 Origin;
 			public CityPlan Plan;
+			public CityLayout.Box Near;
+			public CityLayout.Box Far;
 		}
 
 		/// <summary>
@@ -95,7 +104,10 @@ namespace VikingVillages
 					continue;
 				}
 				Vector3 at = anchor.GetPosition();
-				sites.Add(new Site { Origin = new Vector3(at.x, anchor.GetFloat(CityAnchor.LevelKey, at.y), at.z), Plan = plan });
+				Vector2 origin = new Vector2(at.x, at.z);
+				CityLayout.Box near = GroundNear(plan.Walls.Line.Grow(plan.MoatFrom), origin);
+				CityLayout.Box far = GroundFar(plan.Walls.Line.Grow(plan.MoatTo), origin);
+				sites.Add(new Site { Origin = new Vector3(at.x, anchor.GetFloat(CityAnchor.LevelKey, at.y), at.z), Plan = plan, Near = near, Far = far });
 			}
 			return(sites);
 		}
@@ -116,10 +128,11 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds where a creature over a city's moat is put back on a bank
+		/// Finds where a creature over a city's moat, or on the slope of one of its sides, is put back on a bank - on
+		/// top of the bank's ground, or at its own height when that's higher
 		/// </summary>
 		/// <param name="position">Where the creature stands</param>
-		/// <param name="bank">Where it's put back, at the same height</param>
+		/// <param name="bank">Where it's put back</param>
 		/// <returns>False when it isn't over a moat, or is down at its floor</returns>
 		internal static bool Barred(Vector3 position, out Vector3 bank)
 		{
@@ -132,12 +145,17 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				if (!InMoat(plan.Walls.Line, plan.Walls.Gates, plan.MoatFrom, plan.MoatTo, point))
+				if (!InMoat(plan.Walls.Line, plan.Walls.Gates, site.Near, site.Far, point))
 				{
 					continue;
 				}
-				Vector2 back = BankOf(plan.Walls.Line, plan.MoatFrom, plan.MoatTo, point, BankSlack);
+				Vector2 back = BankOf(site.Near, site.Far, point, BankSlack);
 				bank = new Vector3(back.x + site.Origin.x, position.y, back.y + site.Origin.z);
+				// One that has slid down the side would be put back inside the bank's ground, and fall through it
+				if (ZoneSystem.instance != null && ZoneSystem.instance.GetGroundHeight(bank, out float ground) && ground > bank.y)
+				{
+					bank.y = ground;
+				}
 				return(true);
 			}
 			return(false);
@@ -153,7 +171,7 @@ namespace VikingVillages
 			foreach (Site site in Sites())
 			{
 				CityPlan plan = site.Plan;
-				if (InMoat(plan.Walls.Line, plan.Walls.Gates, plan.MoatFrom, plan.MoatTo, new Vector2(position.x - site.Origin.x, position.z - site.Origin.z)))
+				if (InMoat(plan.Walls.Line, plan.Walls.Gates, plan.Walls.Line.Grow(plan.MoatFrom), plan.Walls.Line.Grow(plan.MoatTo), new Vector2(position.x - site.Origin.x, position.z - site.Origin.z)))
 				{
 					return(true);
 				}
@@ -162,18 +180,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a point in a city's coordinates is over its moat - between its banks, MoatFrom and MoatTo out
-		/// from the walls' line, and not on a gate's drawbridge
+		/// Checks whether a point in a city's coordinates is over its moat - inside its far bank, outside its near bank,
+		/// and not on a gate's drawbridge
 		/// </summary>
 		/// <param name="line">The walls' line</param>
 		/// <param name="gates">Where each gate stands on the line</param>
-		/// <param name="moatFrom">How far out from the line the moat's near bank is, in meters</param>
-		/// <param name="moatTo">How far out from the line its far bank is, in meters</param>
+		/// <param name="near">The ground inside the moat's near bank</param>
+		/// <param name="far">The ground inside its far bank</param>
 		/// <param name="point">The point</param>
 		/// <returns>True when it is</returns>
-		internal static bool InMoat(CityLayout.Box line, Vector2[] gates, float moatFrom, float moatTo, Vector2 point)
+		internal static bool InMoat(CityLayout.Box line, Vector2[] gates, CityLayout.Box near, CityLayout.Box far, Vector2 point)
 		{
-			if (!line.Grow(moatTo).Contains(point) || line.Grow(moatFrom).Contains(point))
+			if (!far.Contains(point) || near.Contains(point))
 			{
 				return(false);
 			}
@@ -197,16 +215,13 @@ namespace VikingVillages
 		/// Works out the bank nearer a point over the moat, and where on it the point is put back - straight in to the
 		/// near bank, or straight out across the far bank's nearest side
 		/// </summary>
-		/// <param name="line">The walls' line</param>
-		/// <param name="moatFrom">How far out from the line the moat's near bank is, in meters</param>
-		/// <param name="moatTo">How far out from the line its far bank is, in meters</param>
+		/// <param name="near">The ground inside the moat's near bank</param>
+		/// <param name="far">The ground inside its far bank</param>
 		/// <param name="point">The point, in the city's coordinates</param>
 		/// <param name="slack">How far onto the bank it's put, in meters</param>
 		/// <returns>Where it's put back</returns>
-		internal static Vector2 BankOf(CityLayout.Box line, float moatFrom, float moatTo, Vector2 point, float slack)
+		internal static Vector2 BankOf(CityLayout.Box near, CityLayout.Box far, Vector2 point, float slack)
 		{
-			CityLayout.Box near = line.Grow(moatFrom);
-			CityLayout.Box far = line.Grow(moatTo);
 			float toNear = CityPlan.DistanceOutside(near, point);
 			float[] toFar = { far.Max.y - point.y, far.Max.x - point.x, point.y - far.Min.y, point.x - far.Min.x };
 			int nearest = 0;
@@ -224,6 +239,40 @@ namespace VikingVillages
 				return((inward.sqrMagnitude > 0f) ? onBank + inward.normalized * slack : onBank);
 			}
 			return(point + CityLayout.Sides[nearest] * (toFar[nearest] + slack));
+		}
+
+		/// <summary>
+		/// How near a heightmap point a bank's edge has to fall to be taken as maybe on either side of it, in meters -
+		/// an edge that close is taken to leave the barrier the wider cell
+		/// </summary>
+		private const float GroundEdgeSlack = 0.01f;
+
+		/// <summary>
+		/// Works out the ground inside a moat's near bank as the heightmap has it - out to its outermost heightmap
+		/// points on the plan's flat ground, past which it slopes down into the moat
+		/// </summary>
+		/// <param name="near">The ground inside the near bank by the plan, in the city's coordinates</param>
+		/// <param name="origin">Where the city's coordinates start in the world, seen from above</param>
+		/// <returns>The ground, in the city's coordinates</returns>
+		internal static CityLayout.Box GroundNear(CityLayout.Box near, Vector2 origin)
+		{
+			Vector2 min = new Vector2(Mathf.Ceil((origin.x + near.Min.x + GroundEdgeSlack) / GroundCell), Mathf.Ceil((origin.y + near.Min.y + GroundEdgeSlack) / GroundCell)) * GroundCell;
+			Vector2 max = new Vector2(Mathf.Floor((origin.x + near.Max.x - GroundEdgeSlack) / GroundCell), Mathf.Floor((origin.y + near.Max.y - GroundEdgeSlack) / GroundCell)) * GroundCell;
+			return(CityLayout.Box.Of(min - origin, max - origin));
+		}
+
+		/// <summary>
+		/// Works out the ground inside a moat's far bank as the heightmap has it - out to the far bank's last heightmap
+		/// points before the moat's, from which it slopes down into the moat
+		/// </summary>
+		/// <param name="far">The ground inside the far bank by the plan, in the city's coordinates</param>
+		/// <param name="origin">Where the city's coordinates start in the world, seen from above</param>
+		/// <returns>The ground, in the city's coordinates</returns>
+		internal static CityLayout.Box GroundFar(CityLayout.Box far, Vector2 origin)
+		{
+			Vector2 min = new Vector2(Mathf.Ceil((origin.x + far.Min.x - GroundEdgeSlack) / GroundCell) - 1f, Mathf.Ceil((origin.y + far.Min.y - GroundEdgeSlack) / GroundCell) - 1f) * GroundCell;
+			Vector2 max = new Vector2(Mathf.Floor((origin.x + far.Max.x + GroundEdgeSlack) / GroundCell) + 1f, Mathf.Floor((origin.y + far.Max.y + GroundEdgeSlack) / GroundCell) + 1f) * GroundCell;
+			return(CityLayout.Box.Of(min - origin, max - origin));
 		}
 
 		/// <summary>

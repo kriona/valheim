@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Kriona.Ground;
 using UnityEngine;
+using UnityEngine.AI;
 
 namespace VikingVillages
 {
@@ -436,8 +437,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Bends the way the viking's AI is about to move around the creatures and players in its way rather than into
-		/// them - to the side of each one ahead of it, harder the nearer it is. The enemy it's after and who or what its
-		/// job is about are left out, so it still walks right up to them
+		/// them - to the side of each one ahead of it, harder the nearer it is, but never off the navmesh's edge. The enemy
+		/// it's after and who or what its job is about are left out, so it still walks right up to them
 		/// </summary>
 		/// <remarks>
 		/// The navmesh only knows the ground and what's built on it, not creatures, so the AI's way runs straight
@@ -509,8 +510,42 @@ namespace VikingVillages
 			{
 				return(dir);
 			}
+			// A bend that would take it off the ground it can walk on, like over the lip of a city's moat, passes on
+			// the other side instead, or not at all
 			Vector3 bent = (heading + steer).normalized;
+			if (!StaysOnNavmesh(bent))
+			{
+				bent = (heading - steer).normalized;
+				if (!StaysOnNavmesh(bent))
+				{
+					return(dir);
+				}
+			}
 			return(new Vector3(bent.x, dir.y, bent.z));
+		}
+
+		/// <summary>
+		/// How far along a bent move the navmesh has to reach for the viking to take the bend, in meters
+		/// </summary>
+		private const float SteerEdgeLook = 1f;
+
+		/// <summary>
+		/// Checks whether moving the viking SteerEdgeLook along a way keeps it on the navmesh it walks on, off the
+		/// areas its paths always leave out - the lava, the boiling sea, a city's moat and the ground stakes hit
+		/// </summary>
+		/// <param name="way">The way, flat and normalized</param>
+		/// <returns>True when it does, or when there's no navmesh to check against</returns>
+		private bool StaysOnNavmesh(Vector3 way)
+		{
+			if (ai == null || Pathfinding.instance == null)
+			{
+				return(true);
+			}
+			NavMeshQueryFilter filter = new NavMeshQueryFilter();
+			filter.agentTypeID = Pathfinding.instance.GetAgentID(ai.m_pathAgentType);
+			filter.areaMask = NavMesh.AllAreas & ~(DangerousGround.AreaMask | (1 << CityMoat.MoatArea) | (1 << StakeSafety.StakeArea));
+			Vector3 from = transform.position;
+			return(!NavMesh.Raycast(from, from + way * SteerEdgeLook, out NavMeshHit _, filter));
 		}
 
 		/// <summary>

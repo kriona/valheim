@@ -4,15 +4,15 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Puts a creature the barrier over a city's moat keeps out back on the nearer bank once its own movement or a
-	/// push takes it over the moat (see CityMoat)
+	/// Puts a creature the barrier over a city's moat keeps out back on top of the nearer bank once its own movement or
+	/// a push takes it over the moat or onto the slope of its side (see CityMoat)
 	/// </summary>
 	[HarmonyPatch(typeof(Character), nameof(Character.CustomFixedUpdate))]
 	public static class CityMoatBarrierPatch
 	{
 		/// <summary>
-		/// Moves the creature back on the bank, stopping it moving any farther toward the moat, on the client that owns
-		/// it
+		/// Moves the creature back on top of the bank, stopping it moving any farther toward the moat or falling, on the
+		/// client that owns it
 		/// </summary>
 		/// <param name="__instance">The creature</param>
 		private static void Postfix(Character __instance)
@@ -34,8 +34,14 @@ namespace VikingVillages
 			float toward = Vector3.Dot(velocity, back.normalized);
 			if (toward < 0f)
 			{
-				__instance.m_body.linearVelocity = velocity - back.normalized * toward;
+				velocity -= back.normalized * toward;
 			}
+			// One lifted back up onto the bank lands on it rather than keeping the speed it fell at
+			if (bank.y > position.y && velocity.y < 0f)
+			{
+				velocity.y = 0f;
+			}
+			__instance.m_body.linearVelocity = velocity;
 		}
 	}
 }
