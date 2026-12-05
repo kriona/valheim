@@ -38,13 +38,12 @@ namespace VikingVillages
 		private const int MostSteps = 120;
 
 		/// <summary>
-		/// How many gates a city has, the most it can have, and how many sides not running into the water it needs for
-		/// the most - which it then has one time in ThirdGateOdds
+		/// How many gates a city has, the most it can have, and the odds of each gate past GateCount, one time in
+		/// ExtraGateOdds, on open ground
 		/// </summary>
 		internal const int GateCount = 2;
-		internal const int MostGates = 3;
-		internal const int DrySidesForMost = 3;
-		internal const int ThirdGateOdds = 2;
+		internal const int MostGates = 4;
+		internal const int ExtraGateOdds = 2;
 
 		/// <summary>
 		/// The four sides, by their index - north, east, south and west, as the directions out from the plaza
@@ -242,8 +241,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Picks the gates' sides - the best rated first (see CityGateSides), at random among sides rated the same, so with
 		/// every side rated the same any pair is as likely as the others, and either of the pair can be the first. A city
-		/// has GateCount gates, or MostGates one time in ThirdGateOdds when at least DrySidesForMost of its sides don't run
-		/// into the water
+		/// has GateCount gates, and then a gate on each next side whose ground is open, one time in ExtraGateOdds each,
+		/// stopping at the first it doesn't get - so with all four sides open, 2 gates half the time, 3 a quarter of the
+		/// time and 4 a quarter
 		/// </summary>
 		/// <param name="pick">Picks a number from 0 up to but not including the one given</param>
 		/// <param name="ratings">Each side's rating, by its index into Sides, or null to rate them all the same</param>
@@ -257,7 +257,6 @@ namespace VikingVillages
 			}
 			Shuffle(shuffled, pick);
 			List<int> sides = new List<int>();
-			int dry = 0;
 			for (int rating = CityGateSides.Open; rating >= CityGateSides.Water; rating--)
 			{
 				foreach (int side in shuffled)
@@ -265,11 +264,14 @@ namespace VikingVillages
 					if (RatingOf(ratings, side) == rating)
 					{
 						sides.Add(side);
-						dry += ((rating != CityGateSides.Water) ? 1 : 0);
 					}
 				}
 			}
-			int count = ((dry >= DrySidesForMost && pick(ThirdGateOdds) == 0) ? MostGates : GateCount);
+			int count = GateCount;
+			while (count < MostGates && RatingOf(ratings, sides[count]) == CityGateSides.Open && pick(ExtraGateOdds) == 0)
+			{
+				count++;
+			}
 			return(sides.GetRange(0, count));
 		}
 

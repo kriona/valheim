@@ -257,8 +257,7 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a city by the water on two sides has its 2 gates and both farms on the dry sides, and that a
-		/// city with 3 gates still has 2 farms, on its first two gates
+		/// Checks that a city by the water on two sides has its 2 gates and both farms on the dry sides
 		/// </summary>
 		/// <param name="seed">The city's seed</param>
 		[Theory]
@@ -273,19 +272,35 @@ namespace VikingVillages.Tests
 			Assert.Equal(2, plan.Farms.Count);
 			Assert.Equal(1, plan.Farms[0].Side);
 			Assert.Equal(2, plan.Farms[1].Side);
-			for (int tries = 0; tries < 20; tries++)
+		}
+
+		/// <summary>
+		/// Checks that a city with 3 or 4 gates has a gate in its walls for each, solid walls, every building placed, and
+		/// still 2 farms, on its first two gates
+		/// </summary>
+		/// <param name="count">How many gates</param>
+		[Theory]
+		[InlineData(3)]
+		[InlineData(4)]
+		public void ExtraGatesKeepTwoFarms(int count)
+		{
+			for (int seed = 1; seed < 200; seed++)
 			{
-				CityPlan open = Make(seed + tries * 1000);
-				if (open.Layout.Gates.Count == CityLayout.MostGates)
+				CityPlan plan = Make(seed);
+				if (plan.Layout.Gates.Count != count)
 				{
-					Assert.Equal(CityFarms.FarmCount, open.Farms.Count);
-					Assert.Equal(open.Layout.Gates[0], open.Farms[0].Side);
-					Assert.Equal(open.Layout.Gates[1], open.Farms[1].Side);
-					Assert.Equal(CityLayout.MostGates, open.Walls.Gates.Length);
-					return;
+					continue;
 				}
+				Assert.Equal(count, plan.Walls.Gates.Length);
+				Assert.Equal(count, plan.Walls.Pieces.FindAll((CityWalls.Placed placed) => placed.Kind == CityWalls.Kind.Gate).Count);
+				Assert.False(plan.Walls.Overlapped);
+				Assert.Empty(plan.Layout.Unplaced);
+				Assert.Equal(CityFarms.FarmCount, plan.Farms.Count);
+				Assert.Equal(plan.Layout.Gates[0], plan.Farms[0].Side);
+				Assert.Equal(plan.Layout.Gates[1], plan.Farms[1].Side);
+				return;
 			}
-			Assert.Fail("no city came out with 3 gates");
+			Assert.Fail("no city came out with " + count + " gates");
 		}
 
 		/// <summary>

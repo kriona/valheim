@@ -63,7 +63,7 @@ What the design takes for granted unless you say otherwise:
 - ✅Vikings on quests are still the city's, as in villages, and come home through the portal they left by
 - ✅A Viking who joins a city from the road, or one you spawn, only takes the place of a dead Viking it's waiting to replace, taking that profession - otherwise it moves on to another village
 - A bed you build in a city brings no new Viking, since the city's population is fixed - ✅this is correct for now and may change after testing
-- ✅All the gates open and close together, and the gate guards at each of the first two handle their own gate - a third gate has no guards for now
+- ✅All the gates open and close together, and the gate guards at each of the first two handle their own gate - a third or fourth gate has no guards for now
 - ✅The gates go on the sides the ground suits best (see [Layout](#layout)), picked at random among sides that suit it as well
 - ✅A village's borders, for quests through its portals, are its rings, and any portal joined to another counts - yours, the city's hub or an Ashlands or Deep North village's portal home - but not one inside a Player House (see [Player House](#player-house))
 - ✅Staying downstairs holds for houses. The taverns' and barracks' upstairs, where their shared beds are, are open to whoever sleeps there
@@ -104,7 +104,7 @@ What the design takes for granted unless you say otherwise:
 - A stone path leads from the road to each building's door
 - With a boat moored by the city, a stone path leads from the nearest gate's road down to the dock
 - The fields, pens and farmhouses are outside the gate
-- The city has 2 gates, or sometimes 3, each with a pair of Darkwood Gates and a Timber Drawbridge, which close at night, and a farm outside the first two
+- The city has 2 gates, or up to 4 where the ground is open, each with a pair of Darkwood Gates and a Timber Drawbridge, which close at night, and a farm outside the first two
 - Every building, the walls and the gate are built from your PlanBuild blueprints, placed by the mod. Each blueprint comes with its size in meters
 - The city is laid out on north/east/south/west grid lines, built in this order:
   1. **The plaza**, with stone roads around it in a rectangle
@@ -113,7 +113,7 @@ What the design takes for granted unless you say otherwise:
      - Rough: cutting into the mountains, or rising or falling more than 12 meters from the city's ground
      - By the water: any of it under the water, the worst
 
-     The gates take the best sides, at random among sides rated the same, and the first two get the farms. A city with at least 3 sides not by the water has a third gate half the time, on the next best side.
+     The gates take the best sides, at random among sides rated the same, and the first two get the farms. Past the first two, each next side whose ground is open gets a gate half the time, stopping at the first that doesn't - so a city open all around has 2 gates half the time, 3 a quarter of the time and 4 a quarter. A rough side or one by the water never gets more than the first two.
 
      The road from each gate to the plaza is wider (6 meters to start, to be tested in play), and the smaller roads between buildings (about 4 meters) run from the plaza toward the walls with no gate
   3. **The buildings** - one tavern by the plaza, the other tavern by the first gate and the barracks by the second, then the rest filling the space closest to the plaza first, so the city comes out as a rectangle or square. Each building takes the first free spot of these, in order:
@@ -607,7 +607,7 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 
 ## Gates
 
-"Open the gates" means lowering the Timber Drawbridge and opening the 2 Darkwood Gates; "close the gates" means closing the 2 Darkwood Gates and raising the drawbridge. The city has 2 gates, or sometimes 3, and they all open and close together.
+"Open the gates" means lowering the Timber Drawbridge and opening the 2 Darkwood Gates; "close the gates" means closing the 2 Darkwood Gates and raising the drawbridge. The city has 2 to 4 gates, and they all open and close together.
 
 - Opening any piece of a gate - either Darkwood Gate or the drawbridge - opens all of them, and closing one closes all of them, whoever does it
 - No hotkey opens or closes the gates, by day or night: a player who wants them opened talks to a gate guard
