@@ -572,8 +572,8 @@ namespace VikingVillages
 		private const float DebugLootMargin = 20f;
 
 		/// <summary>
-		/// How often a viking strolling, standing about or petting an animal looks for work it could be doing instead, in
-		/// seconds
+		/// How often a viking at a job looks for work that comes ahead of it - work for one strolling, standing about or
+		/// petting an animal, done food, loot after a fight and its city's schedule - in seconds
 		/// </summary>
 		private const float WorkCheckInterval = 5f;
 
@@ -1521,7 +1521,7 @@ namespace VikingVillages
 		private float warmInsideUntil;
 
 		/// <summary>
-		/// When a viking strolling, standing about or petting an animal next looks for work it could be doing instead
+		/// When the viking next looks for work that comes ahead of its job, or whether it's freezing at it
 		/// </summary>
 		private float nextWorkCheck;
 
@@ -2782,73 +2782,59 @@ namespace VikingVillages
 			}
 			if (!traveler && Time.time >= nextWorkCheck)
 			{
+				// Looked at every WorkCheckInterval, whatever the job
+				nextWorkCheck = Time.time + WorkCheckInterval;
 				long checkStart = PerfLog.Start();
 				Job work = null;
 				// Done food burns before long, so it's taken off ahead of loot, even partway through putting loot away - and
 				// by a viking at most other work, which only takes it off and goes back to its work
 				if ((job is LootJob || job is IdleJob || job is StrollJob || job is PetJob || job is LookoutJob) && !IsNight())
 				{
-					nextWorkCheck = Time.time + WorkCheckInterval;
 					work = FindTendWork(true);
 				}
 				else if (TakesOffDoneFood())
 				{
-					nextWorkCheck = Time.time + WorkCheckInterval;
 					work = FindTendWork(true, true);
 				}
 				// What an enemy it killed dropped is picked up first, wherever it lies
 				if (work == null && PicksUpKillLoot())
 				{
-					nextWorkCheck = Time.time + WorkCheckInterval;
 					work = FindKillLoot();
 				}
 				if (work == null && AfterFight() && YieldsToLoot())
 				{
-					nextWorkCheck = Time.time + WorkCheckInterval;
 					work = FindLootWork(true);
 				}
 				// A city's Jarl and Merchant drop what they're doing to host a Dvergr envoy, and the Jarl to wait for one
 				if (work == null && (job is IdleJob || job is StrollJob || job is PetJob || job is LookoutJob || job is MindShopJob))
 				{
 					work = FindEnvoyHostWork();
-					if (work != null)
-					{
-						nextWorkCheck = Time.time + WorkCheckInterval;
-					}
 				}
 				// A city's Jarl drops what it's doing to welcome a traveler new to the city
 				if (work == null && (job is IdleJob || job is StrollJob || job is PetJob || job is LookoutJob || job is MindShopJob))
 				{
 					work = FindGuestToGreet();
-					if (work != null)
-					{
-						nextWorkCheck = Time.time + WorkCheckInterval;
-					}
 				}
 				// A city viking standing about, gathered or minding its shop when its schedule has it celebrating goes to the
 				// plaza
 				if (work == null && (job is IdleJob || job is StrollJob || job is PetJob || job is LookoutJob || job is GatherJob || job is MindShopJob) && CityActivity() == CitySchedule.Activity.Celebrate)
 				{
-					nextWorkCheck = Time.time + WorkCheckInterval;
 					work = FindCelebrateWork();
 				}
 				// A city viking standing about or gathered when its schedule says it's time for bed goes, by day or night
 				if (work == null && (job is IdleJob || job is StrollJob || job is PetJob || job is LookoutJob || job is GatherJob || job is MindShopJob) && CityActivity() == CitySchedule.Activity.Sleep)
 				{
-					nextWorkCheck = Time.time + WorkCheckInterval;
 					work = new RestJob(this);
 				}
 				// A city viking getting up stays home until its work starts, and a shopkeeper minding its shop in its work
 				// time takes up any work that comes along
 				if (work == null && (job is IdleJob || job is StrollJob || job is PetJob || job is LookoutJob || (job is MindShopJob minding && !minding.Tavern && CityActivity() == CitySchedule.Activity.Work)) && !IsNight() && !IsDusk() && CityActivity() != CitySchedule.Activity.WakeUp)
 				{
-					nextWorkCheck = Time.time + WorkCheckInterval;
 					work = FindWork();
 				}
 				// Gathered at the fire at dusk, it gets up to teach a forsaken power to one of the village who lacks it
 				if (work == null && job is GatherJob gathering && gathering.Evening() && IsDusk())
 				{
-					nextWorkCheck = Time.time + WorkCheckInterval;
 					work = FindTeachWork();
 				}
 				if (work != null)
