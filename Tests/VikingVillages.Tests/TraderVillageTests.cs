@@ -52,6 +52,26 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the wants of one round are bought a set of each in turn, so the coins go across them all, and that a
+		/// later round only gets what the earlier one left
+		/// </summary>
+		[Fact]
+		public void BuysARoundASetOfEachInTurn()
+		{
+			List<TraderVillage.Want> wants = new List<TraderVillage.Want>
+			{
+				new TraderVillage.Want { Prefab = "Wood", Set = 50, Price = 50, Weight = 25f, Sets = 5, Round = 2 },
+				new TraderVillage.Want { Prefab = "Stone", Set = 50, Price = 50, Weight = 50f, Sets = 1, Round = 2 },
+				new TraderVillage.Want { Prefab = "Resin", Set = 50, Price = 100, Weight = 15f, Sets = 2, Round = 2 },
+				new TraderVillage.Want { Prefab = "Honey", Set = 50, Price = 150, Weight = 5f, Sets = 2, Round = 3 }
+			};
+			List<KeyValuePair<string, int>> bought = TraderVillage.Shop(wants, 300, 1000f);
+			Assert.Equal(new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>("Wood", 3), new KeyValuePair<string, int>("Stone", 1), new KeyValuePair<string, int>("Resin", 1) }, bought);
+			bought = TraderVillage.Shop(wants, 700, 1000f);
+			Assert.Equal(new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>("Wood", 5), new KeyValuePair<string, int>("Stone", 1), new KeyValuePair<string, int>("Resin", 2), new KeyValuePair<string, int>("Honey", 1) }, bought);
+		}
+
+		/// <summary>
 		/// Checks that a village buys no more than its viking can carry without being slowed
 		/// </summary>
 		[Fact]

@@ -1133,6 +1133,33 @@ Their talks, under the health bar for 6 s a line, each speaking in turn:
 | Two of the village's Vikings, while a merchant is there - 40% of their talks | "A merchant has come to {village}!"<br>"I saw. {merchant}, from {home}."<br><br>"Have you seen {merchant}'s wares?"<br>"I have. Fair prices, too."<br><br>"{guard} watches that cart like a dragon over its gold."<br>"Best not get too close, then."<br><br>"Did you sell anything to {merchant}?"<br>"Some old trophies. Got good coins for them." | PC, NPC |
 | Two of the village's Vikings, in the 2 game days after a merchant left - 40% of their talks | "I wonder where {merchant} went next."<br>"Wherever there's coin to be made."<br><br>"We could use another visit from {merchant}."<br>"I spent all my coins last time." | PC, NPC |
 
+### Wandering Merchants in a City
+
+A merchant's party in a [city](CITIES.md#wandering-trader) stays the night and trades from the Merchant's shop (see [In a City](EVENTS.md#in-a-city-1) in EVENTS.md), so these lines are left out there, along with any talk holding one:
+
+- "We'll be off by the afternoon. A merchant waits for no one."
+- "Quiet village you have here, {name}."
+- "Thank you! I'm here until the afternoon."
+- "A merchant's here, {player} - {merchant}, in the middle of the village."
+- "{merchant} left in the afternoon, {player}. You just missed them."
+- "That's all for today! Safe roads, {village}!"
+
+In their place, besides the rest of the lines above:
+
+| When | Seen within | Lines | Who |
+|---|---|---|---|
+| You talk to the merchant | 20 m, 6 s | "A city's a merchant's dream, {player}. More mouths, more coins."<br>"I brought twice the bread for {village}. Cities eat like trolls." | NPC |
+| You talk to the guard | 20 m, 6 s | "We'll be off in the morning. A tavern bed beats sleeping under the cart."<br>"Walls all around, and I'm still on guard. Old habits." | PC |
+| The merchant sets off | 20 m, 6 s | "A good night's rest and a good day's trade. Safe roads, {village}!" | NPC |
+| You talk to one of the city's Vikings while a merchant is there - 30% of the time | 20 m, 6 s | "A merchant's here, {player} - {merchant}, in the Merchant's shop." | PC, NPC |
+| You talk to one of the city's Vikings in the 2 game days after a merchant left - 30% of the time | 20 m, 6 s | "{merchant} left this morning, {player}. You just missed them." | PC, NPC |
+
+| Who starts it | Talks, in turn | Who |
+|---|---|---|
+| The guard, with one of the city's Vikings | "Busy city you have here, {name}."<br>"Busy, and safe behind those walls."<br>"Then I'll sleep well tonight." | PC, with PC and NPC Vikings answering |
+| One of the city's Vikings, with the merchant | "Welcome to {village}, {name}!"<br>"Thank you! I'm here until tomorrow morning."<br><br>"Staying the night, {name}?"<br>"In your tavern, and gladly. The road can wait." | PC, NPC, with the merchant answering |
+| The Jarl, welcoming the merchant once they're in the Merchant's shop (see [Welcome a Traveler](JOBS.md#welcome-a-traveler)) | "Welcome to {village}, {name}. I'm the Jarl here."<br>"An honor, Jarl. I've brought wares fit for a city."<br>"Our Merchant will be glad of them."<br><br>"A merchant from {home}! Welcome, {name}."<br>"Thank you, Jarl. I hear your city pays in good coin."<br>"And feeds its guests well. Stay the night."<br><br>"Welcome, {name}. Set up in our Merchant's shop."<br>"Generous, Jarl. I'll open my wares there." | PC, NPC, with the merchant answering |
+
 ## Dvergr Envoys
 
 A Dvergr envoy (see [EVENTS.md](EVENTS.md#dvergr-envoy)) has lines of its own - its Dvergr Vikings when they greet you, when you talk to them and in their talks with the village's Vikings, its Dvergr rogues and mage - an Ashlands envoy has no mage - in short gruff words, the gift they hand over and their goodbyes - and the village talks about it while it's there and for 2 game days after it was due to leave, but not once one of it has died. Each Dvergr Viking of the envoy is one of three, and what they say goes by it: one of the village's own who left to work for the Dvergr, an old friend who comes along whenever the Dvergr visit, or one back among Vikings after years in the mist.

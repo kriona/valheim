@@ -216,6 +216,124 @@ namespace VikingVillages
 		};
 
 		/// <summary>
+		/// The lines above only said at a village - of leaving in the afternoon, or the village's middle - which a merchant's
+		/// party at a city, staying the night and trading from the Merchant's shop, says the city's lines below in place of
+		/// (see ForCity). A talk with one of them is left out whole
+		/// </summary>
+		internal static readonly HashSet<string> VillageOnly = new HashSet<string>
+		{
+			"We'll be off by the afternoon. A merchant waits for no one.",
+			"Quiet village you have here, {name}.",
+			"Thank you! I'm here until the afternoon.",
+			"A merchant's here, {player} - {merchant}, in the middle of the village.",
+			"{merchant} left in the afternoon, {player}. You just missed them.",
+			"That's all for today! Safe roads, {village}!"
+		};
+
+		/// <summary>
+		/// What the merchant and the guard say to a player they know talking to them at a city, besides their other answers
+		/// </summary>
+		internal static readonly string[] CityMerchantAnswers =
+		{
+			"A city's a merchant's dream, {player}. More mouths, more coins.",
+			"I brought twice the bread for {village}. Cities eat like trolls."
+		};
+		internal static readonly string[] CityGuardAnswers =
+		{
+			"We'll be off in the morning. A tavern bed beats sleeping under the cart.",
+			"Walls all around, and I'm still on guard. Old habits."
+		};
+
+		/// <summary>
+		/// The talks the guard starts with one of a city's vikings, and one of a city's vikings starts with the merchant,
+		/// besides their other talks, a line each in turn
+		/// </summary>
+		internal static readonly string[][] CityGuardTalks =
+		{
+			new[] { "Busy city you have here, {name}.", "Busy, and safe behind those walls.", "Then I'll sleep well tonight." }
+		};
+		internal static readonly string[][] CityVillagerMerchantTalks =
+		{
+			new[] { "Welcome to {village}, {name}!", "Thank you! I'm here until tomorrow morning." },
+			new[] { "Staying the night, {name}?", "In your tavern, and gladly. The road can wait." }
+		};
+
+		/// <summary>
+		/// What one of a city's vikings says to a player talking to it about the merchant while it's there, and once it has
+		/// left, besides their other answers
+		/// </summary>
+		internal static readonly string[] CityVisitingAnswers =
+		{
+			"A merchant's here, {player} - {merchant}, in the Merchant's shop."
+		};
+		internal static readonly string[] CityVisitedAnswers =
+		{
+			"{merchant} left this morning, {player}. You just missed them."
+		};
+
+		/// <summary>
+		/// What the merchant says as it sets off from a city, besides its other farewells
+		/// </summary>
+		internal static readonly string[] CityMerchantFarewells =
+		{
+			"A good night's rest and a good day's trade. Safe roads, {village}!"
+		};
+
+		/// <summary>
+		/// The talks a city's Jarl welcomes a merchant new to the city with, the Jarl first and the merchant answering
+		/// </summary>
+		internal static readonly string[][] JarlWelcomes =
+		{
+			new[] { "Welcome to {village}, {name}. I'm the Jarl here.", "An honor, Jarl. I've brought wares fit for a city.", "Our Merchant will be glad of them." },
+			new[] { "A merchant from {home}! Welcome, {name}.", "Thank you, Jarl. I hear your city pays in good coin.", "And feeds its guests well. Stay the night." },
+			new[] { "Welcome, {name}. Set up in our Merchant's shop.", "Generous, Jarl. I'll open my wares there." }
+		};
+
+		/// <summary>
+		/// Picks the lines a merchant's party says, or is talked about with - at a village, its own, and at a city, those
+		/// but the VillageOnly, with the city's added
+		/// </summary>
+		/// <param name="lines">The village's lines</param>
+		/// <param name="cityLines">The city's lines, or null for none</param>
+		/// <param name="city">Whether the party is at a city</param>
+		/// <returns>The lines</returns>
+		internal static string[] ForCity(string[] lines, string[] cityLines, bool city)
+		{
+			if (!city)
+			{
+				return(lines);
+			}
+			List<string> kept = new List<string>(lines).FindAll((string line) => !VillageOnly.Contains(line));
+			if (cityLines != null)
+			{
+				kept.AddRange(cityLines);
+			}
+			return(kept.ToArray());
+		}
+
+		/// <summary>
+		/// Picks the talks a merchant's party has, or is talked about in - at a village, its own, and at a city, those with
+		/// none of the VillageOnly, with the city's added
+		/// </summary>
+		/// <param name="talks">The village's talks</param>
+		/// <param name="cityTalks">The city's talks, or null for none</param>
+		/// <param name="city">Whether the party is at a city</param>
+		/// <returns>The talks</returns>
+		internal static string[][] ForCity(string[][] talks, string[][] cityTalks, bool city)
+		{
+			if (!city)
+			{
+				return(talks);
+			}
+			List<string[]> kept = new List<string[]>(talks).FindAll((string[] talk) => !System.Array.Exists(talk, (string line) => VillageOnly.Contains(line)));
+			if (cityTalks != null)
+			{
+				kept.AddRange(cityTalks);
+			}
+			return(kept.ToArray());
+		}
+
+		/// <summary>
 		/// What the merchant says mourning its guard, and the guard mourning its merchant
 		/// </summary>
 		internal static readonly string[] MerchantMourning =

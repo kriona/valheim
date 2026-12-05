@@ -36,16 +36,27 @@ namespace VikingVillages
 		/// <summary>
 		/// The event, for villages of every biome
 		/// </summary>
-		public static readonly VillageEvent Event = new VillageEvent(Id, "Wandering Merchant", Chance, CooldownDays, VikingGear.IndexOf(Heightmap.Biome.Meadows), VikingGear.IndexOf(Heightmap.Biome.DeepNorth), ArriveFrom, ArriveUntil, CanStart, Start);
+		public static readonly VillageEvent Event = new VillageEvent(Id, "Wandering Merchant", Chance, CooldownDays, VikingGear.IndexOf(Heightmap.Biome.Meadows), VikingGear.IndexOf(Heightmap.Biome.DeepNorth), ArriveFrom, ArriveUntil, CanStart, Start)
+		{
+			City = new VillageEvent.CityEdition { Chance = CityChance, CooldownDays = CityCooldownDays }
+		};
 
 		/// <summary>
-		/// Checks whether a merchant can come to a village now - not while a raid is on it
+		/// The city edition's chance a day, and its cooldown - the next day a new one can come, once the last has left (see
+		/// CanStart)
+		/// </summary>
+		internal const float CityChance = 0.66f;
+		internal const int CityCooldownDays = 1;
+
+		/// <summary>
+		/// Checks whether a merchant can come to a village now - not while a raid is on it, nor while another merchant is
+		/// at the city
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>True when it can</returns>
 		private static bool CanStart(Village village)
 		{
-			return(!VillageRaids.On(village));
+			return(!VillageRaids.On(village) && (!village.IsCity() || !VillageLife.MerchantIn(village)));
 		}
 
 		/// <summary>
@@ -63,7 +74,9 @@ namespace VikingVillages
 		/// player's sight the way a newcomer comes (see VillageRespawn.ReadyToArrive), pulling a cart set down behind it,
 		/// and its merchant, an NPC viking, beside it, both marked as travelers visiting the village with their roles - of
 		/// the biome given, or one picked for the village. The merchant gets its wares by the village's biome (see
-		/// Merchant.Stock), and they leave in the afternoon (see Merchant.LeaveAt)
+		/// Merchant.Stock), and they leave in the afternoon (see Merchant.LeaveAt) - or at a city, stocked for the city,
+		/// they stay the night and leave the next morning, apart from the city's other guests (see
+		/// Traveler.StaggeredLeave)
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
 		/// <param name="origin">The biome they come from, by its index in VikingGear's tables, or -1 to pick one</param>
@@ -97,7 +110,9 @@ namespace VikingVillages
 			inward.y = 0f;
 			inward = ((inward.sqrMagnitude > 0.01f) ? inward.normalized : Vector3.forward);
 			Quaternion facing = Quaternion.LookRotation(inward);
-			long leaveAt = (long)(Merchant.LeaveAt(ZNet.instance.GetTimeSeconds(), EnvMan.instance.m_dayLengthSec) * System.TimeSpan.TicksPerSecond);
+			// A city's merchant stays the night, leaving the next morning as a traveler does, apart from its other guests
+			double leaveSeconds = (village.IsCity() ? Traveler.LeaveAt(ZNet.instance.GetTimeSeconds(), EnvMan.instance.m_dayLengthSec, Random.Range(Traveler.StayMinHours, Traveler.StayMaxHours)) : Merchant.LeaveAt(ZNet.instance.GetTimeSeconds(), EnvMan.instance.m_dayLengthSec));
+			long leaveAt = Traveler.StaggeredLeave(village, (long)(leaveSeconds * System.TimeSpan.TicksPerSecond));
 			Vector3 beside = spot + Vector3.Cross(Vector3.up, inward) * MerchantBeside;
 			if (Pathfinding.instance != null && NavmeshPoints.FindValidPoint(out Vector3 valid, beside, 2f, Pathfinding.AgentType.Humanoid))
 			{
@@ -107,7 +122,7 @@ namespace VikingVillages
 			ZDO guard = Spawn(guardPrefab, spot, facing, village, origin, Merchant.GuardRole, leaveAt);
 			Merchant.PartnerLink.Set(merchant, guard);
 			Merchant.PartnerLink.Set(guard, merchant);
-			Merchant.Stock(merchant, biome);
+			Merchant.Stock(merchant, biome, village.IsCity());
 			Vagon cart = VillageCarts.SpawnFree(spot - inward * 2.5f, facing);
 			if (cart != null)
 			{

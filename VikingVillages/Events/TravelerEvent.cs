@@ -145,12 +145,8 @@ namespace VikingVillages
 			}
 			ZDO zdo = instance.GetComponent<ZNetView>().GetZDO();
 			double leaveAt = Traveler.LeaveAt(ZNet.instance.GetTimeSeconds(), EnvMan.instance.m_dayLengthSec, Random.Range(Traveler.StayMinHours, Traveler.StayMaxHours));
-			long leaveTicks = (long)(leaveAt * System.TimeSpan.TicksPerSecond);
 			// A city's guests leave apart, as they arrive
-			if (visiting.Count > 0)
-			{
-				leaveTicks = EventRules.StaggerLeave(leaveTicks, visiting.ConvertAll((ZDO other) => other.GetLong(Traveler.LeaveAtKey, 0L)), NetTime.Ticks(EventRules.ArrivalGap * EnvMan.instance.m_dayLengthSec));
-			}
+			long leaveTicks = Traveler.StaggeredLeave(village, (long)(leaveAt * System.TimeSpan.TicksPerSecond));
 			string fromName;
 			string toName;
 			if (byPortal)

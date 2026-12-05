@@ -254,14 +254,36 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists what a merchant trades at a village of a biome, leaving out anything the game doesn't have
+		/// Lists what a merchant trades, by the wares it was stocked with (see Merchant.Stock)
+		/// </summary>
+		/// <param name="merchant">The merchant's ZDO</param>
+		/// <returns>The wares</returns>
+		public static List<Ware> WaresOf(ZDO merchant)
+		{
+			return(Wares(merchant.GetInt(Merchant.WaresBiomeKey, 0), merchant.GetBool(Merchant.CityWaresKey)));
+		}
+
+		/// <summary>
+		/// Finds one of a merchant's wares by its item, by the wares it was stocked with
+		/// </summary>
+		/// <param name="merchant">The merchant's ZDO</param>
+		/// <param name="prefab">The item's prefab</param>
+		/// <returns>The ware, or null when the merchant doesn't trade it</returns>
+		public static Ware WareOf(ZDO merchant, string prefab)
+		{
+			return(WaresOf(merchant).Find((Ware ware) => ware.Prefab == prefab));
+		}
+
+		/// <summary>
+		/// Lists what a merchant trades at a village of a biome, or at a city, leaving out anything the game doesn't have
 		/// </summary>
 		/// <param name="biome">The village's biome</param>
+		/// <param name="city">Whether it's at a city (see TraderStock.CityLinesFor)</param>
 		/// <returns>The wares</returns>
-		public static List<Ware> Wares(int biome)
+		public static List<Ware> Wares(int biome, bool city = false)
 		{
 			List<Ware> wares = new List<Ware>();
-			foreach (TraderStock.Line line in TraderStock.LinesFor(biome, ZombieLink.Active()))
+			foreach (TraderStock.Line line in TraderStock.LinesFor(biome, ZombieLink.Active(), city))
 			{
 				ItemDrop.ItemData item = Merchant.ItemData(line.Prefab);
 				if (item == null)
@@ -273,17 +295,6 @@ namespace VikingVillages
 				wares.Add(new Ware { Prefab = line.Prefab, Item = item, Set = set, Price = TraderStock.SetPrice(line, set), BuyOnly = line.BuyOnly });
 			}
 			return(wares);
-		}
-
-		/// <summary>
-		/// Finds one of a merchant's wares by its item
-		/// </summary>
-		/// <param name="biome">The village's biome</param>
-		/// <param name="prefab">The item's prefab</param>
-		/// <returns>The ware, or null when the merchant doesn't trade it</returns>
-		public static Ware WareOf(int biome, string prefab)
-		{
-			return(Wares(biome).Find((Ware ware) => ware.Prefab == prefab));
 		}
 	}
 }

@@ -315,6 +315,67 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// The foods a merchant coming to a city sells twice as much of as one coming to a Plains village, so the city can
+		/// stock up - cloudberries, which a Plains merchant only buys, it sells 2 stacks of
+		/// </summary>
+		internal static readonly string[] CityFood = { "Bread", "CookedLoxMeat", "Cloudberry", "Barley" };
+
+		/// <summary>
+		/// What else a city keeps that a merchant of an easier biome sells, which one coming to a city sells as much of as
+		/// that biome's merchant starts with - none of the easier biomes' foods, as raspberries and onions count as
+		/// ingredients
+		/// </summary>
+		internal static readonly string[] CityExtras = { "Raspberry", "Dandelion", "Honey", "DeerHide", "Copper", "Tin", "Onion", "OnionSeeds", "Silver" };
+
+		/// <summary>
+		/// Gathers what a merchant trades - at a city or at a village of a biome
+		/// </summary>
+		/// <param name="biome">The village's biome</param>
+		/// <param name="zombies">Whether Zombie Apocalypse runs in the world (see ZombieLink.Active)</param>
+		/// <param name="city">Whether it's at a city (see CityLinesFor)</param>
+		/// <returns>The lines</returns>
+		internal static List<Line> LinesFor(int biome, bool zombies, bool city)
+		{
+			return(city ? CityLinesFor(zombies) : LinesFor(biome, zombies));
+		}
+
+		/// <summary>
+		/// Gathers what a merchant coming to a city trades - a Plains merchant's lines, with twice the CityFood, and the
+		/// CityExtras sold rather than only bought
+		/// </summary>
+		/// <param name="zombies">Whether Zombie Apocalypse runs in the world</param>
+		/// <returns>The lines</returns>
+		internal static List<Line> CityLinesFor(bool zombies)
+		{
+			List<Line> lines = LinesFor(Plains, zombies);
+			foreach (Line line in lines)
+			{
+				if (System.Array.IndexOf(CityFood, line.Prefab) >= 0)
+				{
+					if (line.BuyOnly || (line.Stacks <= 0 && line.Count <= 0))
+					{
+						line.Stacks = 2;
+						line.Count = 0;
+					}
+					else if (line.Stacks > 0)
+					{
+						line.Stacks *= 2;
+					}
+					else
+					{
+						line.Count *= 2;
+					}
+					line.BuyOnly = false;
+				}
+				else if (System.Array.IndexOf(CityExtras, line.Prefab) >= 0)
+				{
+					line.BuyOnly = false;
+				}
+			}
+			return(lines);
+		}
+
+		/// <summary>
 		/// Gathers what a merchant at a village of a biome trades from every list for it - an item on more than one keeps
 		/// the most the merchant starts with, and is sold whenever any of them sells it - leaving out what's only traded
 		/// while Zombie Apocalypse runs when it doesn't

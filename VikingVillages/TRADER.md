@@ -405,3 +405,18 @@ A merchant buys the protection and battle idols of their village's biome's tier 
 | Black Marble Protection Idol, Black Marble Battle Idol | Mistlands and harder | 120 |
 | Flametal Protection Idol, Flametal Battle Idol | Ashlands and harder | 140 |
 | Bloodgold Protection Idol, Bloodgold Battle Idol | Deep North | 160 |
+
+### In a City
+
+A merchant coming to a [city](CITIES.md#wandering-trader) trades what a Plains merchant does, with these changes so the city can stock up, at the same prices and in the same sets:
+
+| Item | Starts with |
+| --- | --- |
+| Bread, Cooked Lox Meat | 2 stacks, twice a Plains merchant's |
+| Barley | 20, twice a Plains merchant's |
+| Cloudberries | 2 stacks, sold rather than only bought |
+| Raspberries, Dandelion, Honey, Deer Hide | As a Meadows merchant starts with, sold rather than only bought |
+| Copper, Tin | As a Black Forest merchant starts with, sold rather than only bought |
+| Onion, Onion Seeds, Silver | As a Mountains merchant starts with, sold rather than only bought |
+
+The rest of what easier biomes' merchants sell, like the Mountains' onion soup, they still only buy.

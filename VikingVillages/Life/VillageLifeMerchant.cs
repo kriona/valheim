@@ -314,6 +314,16 @@ namespace VikingVillages
 			{
 				return(new PartyArriveJob(this));
 			}
+			// At a city, the party keeps the city's evening - in the plaza's tavern from 20:00, and a tavern bed at 22:00
+			CitySchedule.Activity? guest = CityActivity();
+			if (guest == CitySchedule.Activity.Tavern)
+			{
+				return(new GatherJob(this, false));
+			}
+			if (guest == CitySchedule.Activity.Sleep)
+			{
+				return(new RestJob(this));
+			}
 			if (merchant)
 			{
 				if (Utils.DistanceXZ(transform.position, StallSpot()) > StallReach + 1f)
@@ -372,6 +382,10 @@ namespace VikingVillages
 		/// <returns>The spot</returns>
 		private Vector3 StallSpot()
 		{
+			if (!hasStall && village.IsCity() && CityShopSpot(out stallSpot))
+			{
+				hasStall = true;
+			}
 			if (!hasStall)
 			{
 				Fireplace fire = village.Fire();
@@ -393,6 +407,58 @@ namespace VikingVillages
 				hasStall = true;
 			}
 			return(stallSpot);
+		}
+
+		/// <summary>
+		/// Finds a party's spot at a city - in the city's Merchant's shop, on its floor, for the merchant to idle and trade
+		/// in, and the guard to stand beside it
+		/// </summary>
+		/// <param name="spot">Set to the spot</param>
+		/// <returns>False when the city has no Merchant's shop</returns>
+		private bool CityShopSpot(out Vector3 spot)
+		{
+			spot = Vector3.zero;
+			string shop = CityHomes.DesignFor(CityProfessions.Profession.Merchant, true);
+			CityHomes.Place place = CityHomes.Places(village).Find((CityHomes.Place candidate) => CityDesigns.Is(candidate.Design, shop));
+			if (place.Design == null)
+			{
+				return(false);
+			}
+			spot = FloorSpot(place.House);
+			return(true);
+		}
+
+		/// <summary>
+		/// Finds where a party's guard sets its cart down at a city - the middle of the city's farm nearest where they came
+		/// in from, on the navmesh
+		/// </summary>
+		/// <param name="from">Where they came in from</param>
+		/// <param name="spot">Set to the spot</param>
+		/// <returns>False when the city's plan has no farm</returns>
+		private bool CityCartSpot(Vector3 from, out Vector3 spot)
+		{
+			spot = Vector3.zero;
+			CityPlan plan = CityBuilder.PlanOf(village.Zdo);
+			if (plan == null || plan.Farms.Count == 0)
+			{
+				return(false);
+			}
+			Vector3 anchor = village.Zdo.GetPosition();
+			Vector2 near = new Vector2(from.x - anchor.x, from.z - anchor.z);
+			Vector2 best = plan.Farms[0].Box.Center;
+			foreach (CityFarms.Farm farm in plan.Farms)
+			{
+				if (Vector2.Distance(farm.Box.Center, near) < Vector2.Distance(best, near))
+				{
+					best = farm.Box.Center;
+				}
+			}
+			spot = new Vector3(anchor.x + best.x, village.Zdo.GetFloat(CityAnchor.LevelKey, anchor.y), anchor.z + best.y);
+			if (Pathfinding.instance != null && NavmeshPoints.FindValidPoint(out Vector3 valid, spot, 5f, Pathfinding.AgentType.Humanoid))
+			{
+				spot = valid;
+			}
+			return(true);
 		}
 
 		/// <summary>
@@ -527,7 +593,8 @@ namespace VikingVillages
 			{
 				return(MerchantSpeech.Pick(MerchantSpeech.MerchantDangerAnswers, MerchantValues(player.GetPlayerName())) ?? VikingSpeech.Answer(player, IsNight(), ""));
 			}
-			return(VikingClothesSpeech.Chat(player, true) ?? MerchantSpeech.Pick(IsMerchant() ? MerchantSpeech.MerchantAnswers : MerchantSpeech.GuardAnswers, MerchantValues(player.GetPlayerName())) ?? VikingSpeech.Answer(player, IsNight(), ""));
+			string[] answers = (IsMerchant() ? MerchantSpeech.ForCity(MerchantSpeech.MerchantAnswers, MerchantSpeech.CityMerchantAnswers, village.IsCity()) : MerchantSpeech.ForCity(MerchantSpeech.GuardAnswers, MerchantSpeech.CityGuardAnswers, village.IsCity()));
+			return(VikingClothesSpeech.Chat(player, true) ?? MerchantSpeech.Pick(answers, MerchantValues(player.GetPlayerName())) ?? VikingSpeech.Answer(player, IsNight(), ""));
 		}
 
 		/// <summary>
@@ -544,7 +611,8 @@ namespace VikingVillages
 				return(null);
 			}
 			Dictionary<string, string> values = MerchantSpeech.Values(player.GetPlayerName(), VillageNames.Get(village), visit.Name, visit.Guard, "", visit.Home);
-			return(MerchantSpeech.Pick(visit.Here ? MerchantSpeech.VisitingAnswers : MerchantSpeech.VisitedAnswers, values));
+			string[] answers = (visit.Here ? MerchantSpeech.ForCity(MerchantSpeech.VisitingAnswers, MerchantSpeech.CityVisitingAnswers, village.IsCity()) : MerchantSpeech.ForCity(MerchantSpeech.VisitedAnswers, MerchantSpeech.CityVisitedAnswers, village.IsCity()));
+			return(MerchantSpeech.Pick(answers, values));
 		}
 
 		/// <summary>
@@ -563,13 +631,14 @@ namespace VikingVillages
 			{
 				return(MerchantSpeech.PickTalk(leader.IsMerchant() ? MerchantSpeech.MerchantPartyTalks : MerchantSpeech.GuardPartyTalks, leader.MerchantValues("")));
 			}
+			bool city = (leader.village != null && leader.village.IsCity());
 			if (leader.InMerchantParty())
 			{
-				return(MerchantSpeech.PickTalk(leader.IsMerchant() ? MerchantSpeech.MerchantTalks : MerchantSpeech.GuardTalks, leader.MerchantValues("")));
+				return(MerchantSpeech.PickTalk(leader.IsMerchant() ? MerchantSpeech.MerchantTalks : MerchantSpeech.ForCity(MerchantSpeech.GuardTalks, MerchantSpeech.CityGuardTalks, city), leader.MerchantValues("")));
 			}
 			if (partner.InMerchantParty())
 			{
-				return(MerchantSpeech.PickTalk(partner.IsMerchant() ? MerchantSpeech.VillagerMerchantTalks : MerchantSpeech.VillagerGuardTalks, partner.MerchantValues("")));
+				return(MerchantSpeech.PickTalk(partner.IsMerchant() ? MerchantSpeech.ForCity(MerchantSpeech.VillagerMerchantTalks, MerchantSpeech.CityVillagerMerchantTalks, city) : MerchantSpeech.VillagerGuardTalks, partner.MerchantValues("")));
 			}
 			Merchant.Visit visit = ((Random.value < MerchantSpeech.VillageTalkChance) ? Merchant.VisitOf(leader.village) : null);
 			if (visit == null)
@@ -671,10 +740,14 @@ namespace VikingVillages
 				}
 				if (!hasEdge)
 				{
-					edge = Merchant.EdgeSpot(life.village.Middle, life.village.Radius, life.transform.position, CartInside);
-					if (Pathfinding.instance != null && NavmeshPoints.FindValidPoint(out Vector3 valid, edge, 4f, Pathfinding.AgentType.Humanoid))
+					// A city's cart is left on its farm nearest the way they came, outside the walls
+					if (!life.village.IsCity() || !life.CityCartSpot(life.transform.position, out edge))
 					{
-						edge = valid;
+						edge = Merchant.EdgeSpot(life.village.Middle, life.village.Radius, life.transform.position, CartInside);
+						if (Pathfinding.instance != null && NavmeshPoints.FindValidPoint(out Vector3 valid, edge, 4f, Pathfinding.AgentType.Humanoid))
+						{
+							edge = valid;
+						}
 					}
 					hasEdge = true;
 					pull = new CartPull(life, cart);
@@ -919,7 +992,7 @@ namespace VikingVillages
 			/// </summary>
 			public override void Begin()
 			{
-				string line = MerchantSpeech.Pick(life.IsMerchant() ? MerchantSpeech.MerchantFarewells : MerchantSpeech.GuardFarewells, life.MerchantValues(""));
+				string line = MerchantSpeech.Pick(life.IsMerchant() ? MerchantSpeech.ForCity(MerchantSpeech.MerchantFarewells, MerchantSpeech.CityMerchantFarewells, life.village.IsCity()) : MerchantSpeech.GuardFarewells, life.MerchantValues(""));
 				if (!string.IsNullOrEmpty(line))
 				{
 					VikingSpeech.Say(life.humanoid, line, VikingSpeech.TalkTime, VikingSpeech.TalkCull);

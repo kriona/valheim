@@ -313,13 +313,25 @@ namespace VikingVillages
 		private static readonly Part[] Guest = { new Part(0f, Activity.Sleep), new Part(6f, Activity.WakeUp), new Part(7f, Activity.Free), new Part(20f, Activity.Tavern), new Part(22f, Activity.Sleep) };
 
 		/// <summary>
-		/// Works out what a city's guest does at an hour (see Guest)
+		/// How long after a group of guests a guest alone leaves the tavern's gathering for bed, in game hours, so a group,
+		/// like a merchant and their guard, claims its tavern beds first
+		/// </summary>
+		internal const float AloneBedLater = 0.25f;
+
+		/// <summary>
+		/// Works out what a city's guest does at an hour (see Guest) - a guest alone staying at the tavern's gathering
+		/// AloneBedLater longer
 		/// </summary>
 		/// <param name="hour">The hour of the day, 0 to 24</param>
+		/// <param name="alone">Whether it's a guest alone rather than one of a group</param>
 		/// <returns>What it does</returns>
-		internal static Activity GuestAt(float hour)
+		internal static Activity GuestAt(float hour, bool alone = false)
 		{
 			hour = Mathf.Repeat(hour, 24f);
+			if (alone && hour >= 22f && hour < 22f + AloneBedLater)
+			{
+				return(Activity.Tavern);
+			}
 			Activity activity = Guest[0].Activity;
 			foreach (Part part in Guest)
 			{

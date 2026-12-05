@@ -79,9 +79,8 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			int biome = merchant.nview.GetZDO().GetInt(Merchant.WaresBiomeKey, 0);
 			Dictionary<string, TraderTrade.Ware> wares = new Dictionary<string, TraderTrade.Ware>();
-			foreach (TraderTrade.Ware ware in TraderTrade.Wares(biome))
+			foreach (TraderTrade.Ware ware in TraderTrade.WaresOf(merchant.nview.GetZDO()))
 			{
 				wares[ware.Prefab] = ware;
 			}
@@ -310,7 +309,7 @@ namespace VikingVillages
 		/// next step is after (see CurrentGoalStep), what the trinkets its PC vikings without one prefer take (see
 		/// TrinketWants), arrows while the chests hold fewer than TraderVillage.ArrowsLow and a viking has a bow, food
 		/// while it's short (see FoodLow), then a Dverger circlet and a strength belt for each of its vikings who lacks
-		/// one (see VillageQuests.Lacks), which it hands out once it's back
+		/// one (see VillageQuests.Lacks), which it hands out once it's back - or a city's own wants (see CityTradeWants)
 		/// </summary>
 		/// <param name="chests">The village's chests the viking may use</param>
 		/// <param name="wares">What the merchant trades, by prefab</param>
@@ -319,6 +318,10 @@ namespace VikingVillages
 		/// <returns>The wants</returns>
 		private List<TraderVillage.Want> TradeWants(List<Container> chests, Dictionary<string, TraderTrade.Ware> wares, Dictionary<string, int> stock)
 		{
+			if (village.IsCity())
+			{
+				return(CityTradeWants(chests, wares, stock));
+			}
 			List<TraderVillage.Want> wants = new List<TraderVillage.Want>();
 			PlanStep step = CurrentGoalStep(village);
 			if (step != null && (step.Kind == StepKind.Gather || step.Kind == StepKind.Smelt || step.Kind == StepKind.Quest) && !string.IsNullOrEmpty(step.Item))
@@ -363,6 +366,70 @@ namespace VikingVillages
 				if (lacking > 0)
 				{
 					AddWant(wants, wares, stock, ResourceBook.Bought(kind), lacking);
+				}
+			}
+			return(wants);
+		}
+
+		/// <summary>
+		/// Lists what a city's Merchant buys from the merchant, round by round (see CityBuying) - bread and cooked lox
+		/// meat while the city is low on food, as much as the merchant has, then what its chests keep by name that's
+		/// running very low, then what's running low, each up to half of what its chests keep. Never the food its Chef,
+		/// Baker and Brewer deliver past the first round, nor treasure or coins
+		/// </summary>
+		/// <param name="chests">The city's chests the viking may use</param>
+		/// <param name="wares">What the merchant trades, by prefab</param>
+		/// <param name="stock">What the merchant has, by prefab, or null to want as much as the city needs</param>
+		/// <returns>The wants</returns>
+		private List<TraderVillage.Want> CityTradeWants(List<Container> chests, Dictionary<string, TraderTrade.Ware> wares, Dictionary<string, int> stock)
+		{
+			List<TraderVillage.Want> wants = new List<TraderVillage.Want>();
+			if (FoodLow(village))
+			{
+				foreach (string food in CityBuying.Foods)
+				{
+					if (!wares.TryGetValue(food, out TraderTrade.Ware ware))
+					{
+						continue;
+					}
+					// As much as the merchant has, or with no merchant's stock to go by, a village's sets of food
+					int count = ((stock != null) ? (stock.TryGetValue(food, out int held) ? held : 0) : TraderVillage.FoodSets * ware.Set);
+					AddWant(wants, wares, stock, food, count, CityBuying.FoodRound);
+				}
+			}
+			Dictionary<string, int> heldBy = new Dictionary<string, int>();
+			Dictionary<string, int> capacities = new Dictionary<string, int>();
+			foreach (Container chest in chests)
+			{
+				CityChests.Kept[] keeps = CityChests.KeepsOf(chest);
+				if (keeps == null)
+				{
+					continue;
+				}
+				int slots = chest.GetInventory().GetWidth() * chest.GetInventory().GetHeight();
+				foreach (CityChests.Kept kept in keeps)
+				{
+					if (kept.Item == null || kept.Item.EndsWith("*") || kept.Overflow || kept.Passing || !wares.TryGetValue(kept.Item, out TraderTrade.Ware ware))
+					{
+						continue;
+					}
+					if (ware.Prefab == TraderTrade.CoinPrefab || TraderStock.Treasure.ContainsKey(ware.Prefab) || System.Array.IndexOf(CityChests.DeliveredFood, ware.Prefab) >= 0)
+					{
+						continue;
+					}
+					capacities[kept.Item] = (capacities.TryGetValue(kept.Item, out int had) ? had : 0) + CityChests.Limit(keeps, kept, slots, ware.Item.m_shared.m_maxStackSize);
+					heldBy[kept.Item] = (heldBy.TryGetValue(kept.Item, out int holding) ? holding : 0) + CityChests.Held(chest, kept.Item);
+				}
+			}
+			foreach (int round in new[] { CityBuying.ShortRound, CityBuying.LowRound })
+			{
+				foreach (KeyValuePair<string, int> capacity in capacities)
+				{
+					int held = heldBy[capacity.Key];
+					if (CityBuying.RoundOf(held, capacity.Value, wares[capacity.Key].Item.m_shared.m_maxStackSize) == round)
+					{
+						AddWant(wants, wares, stock, capacity.Key, CityBuying.Wanted(held, capacity.Value), round);
+					}
 				}
 			}
 			return(wants);
@@ -457,8 +524,9 @@ namespace VikingVillages
 		/// <param name="stock">What the merchant has, by prefab, or null for as many sets as it takes</param>
 		/// <param name="prefab">The item's prefab</param>
 		/// <param name="count">How many of it the village wants</param>
+		/// <param name="round">The round it's bought in (see TraderVillage.Want.Round)</param>
 		/// <returns>True when it was added</returns>
-		private static bool AddWant(List<TraderVillage.Want> wants, Dictionary<string, TraderTrade.Ware> wares, Dictionary<string, int> stock, string prefab, int count)
+		private static bool AddWant(List<TraderVillage.Want> wants, Dictionary<string, TraderTrade.Ware> wares, Dictionary<string, int> stock, string prefab, int count, int round = 0)
 		{
 			if (!wares.TryGetValue(prefab, out TraderTrade.Ware ware) || wants.Exists((TraderVillage.Want want) => want.Prefab == prefab))
 			{
@@ -474,7 +542,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			wants.Add(new TraderVillage.Want { Prefab = prefab, Set = ware.Set, Price = ware.Price, Weight = ware.Set * ware.Item.m_shared.m_weight, Sets = sets });
+			wants.Add(new TraderVillage.Want { Prefab = prefab, Set = ware.Set, Price = ware.Price, Weight = ware.Set * ware.Item.m_shared.m_weight, Sets = sets, Round = round });
 			return(true);
 		}
 
@@ -568,14 +636,13 @@ namespace VikingVillages
 		private void TradeWith(VillageLife merchant, List<KeyValuePair<string, int>> buys)
 		{
 			ZDO merchantZdo = merchant.nview.GetZDO();
-			int biome = merchantZdo.GetInt(Merchant.WaresBiomeKey, 0);
 			Inventory inventory = humanoid.GetInventory();
 			int earned = 0;
 			int sold = 0;
 			foreach (ItemDrop.ItemData item in inventory.GetAllItems().FindAll((ItemDrop.ItemData carried) => IsCarriedFor(carried, CarryTrade) && carried.m_dropPrefab != null && carried.m_dropPrefab.name != TraderTrade.CoinPrefab))
 			{
 				string prefab = item.m_dropPrefab.name;
-				TraderTrade.Ware ware = TraderTrade.WareOf(biome, prefab);
+				TraderTrade.Ware ware = TraderTrade.WareOf(merchantZdo, prefab);
 				int count = ((ware != null) ? (item.m_stack / ware.Set) * ware.Set : 0);
 				if (count <= 0)
 				{
@@ -601,7 +668,7 @@ namespace VikingVillages
 			{
 				foreach (KeyValuePair<string, int> buy in buys)
 				{
-					TraderTrade.Ware ware = TraderTrade.WareOf(biome, buy.Key);
+					TraderTrade.Ware ware = TraderTrade.WareOf(merchantZdo, buy.Key);
 					if (ware == null)
 					{
 						continue;

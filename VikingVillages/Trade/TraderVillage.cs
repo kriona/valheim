@@ -27,8 +27,9 @@ namespace VikingVillages
 		internal const int FoodSets = 2;
 
 		/// <summary>
-		/// Something the village wants to buy - its item, the set it's sold in, what a set costs and weighs, and how many
-		/// sets it wants
+		/// Something the village wants to buy - its item, the set it's sold in, what a set costs and weighs, how many sets
+		/// it wants, and the round it's bought in: 0 to buy all of it before the next, or else bought a set at a time in
+		/// turn with the wants beside it of the same round (see Shop)
 		/// </summary>
 		internal class Want
 		{
@@ -37,6 +38,7 @@ namespace VikingVillages
 			public int Price;
 			public float Weight;
 			public int Sets;
+			public int Round;
 		}
 
 		/// <summary>
@@ -70,7 +72,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out what a village buys - as many sets of each thing it wants, in turn, as the coins pay for and its
-		/// viking can carry
+		/// viking can carry, except that the wants side by side of the same round past 0 are bought a set of each in
+		/// turn, so the coins are spread across them all
 		/// </summary>
 		/// <param name="wants">What it wants, most wanted first</param>
 		/// <param name="coins">The coins it has</param>
@@ -78,27 +81,57 @@ namespace VikingVillages
 		/// <returns>How many sets of each it buys, by prefab, in the order it wants them, leaving out what it buys none of</returns>
 		internal static List<KeyValuePair<string, int>> Shop(IList<Want> wants, int coins, float weightRoom)
 		{
-			List<KeyValuePair<string, int>> bought = new List<KeyValuePair<string, int>>();
-			foreach (Want want in wants)
+			int[] sets = new int[wants.Count];
+			int start = 0;
+			while (start < wants.Count)
 			{
-				int sets = want.Sets;
-				if (want.Price > 0)
+				int round = wants[start].Round;
+				int end = start + 1;
+				while (round > 0 && end < wants.Count && wants[end].Round == round)
 				{
-					sets = Mathf.Min(sets, coins / want.Price);
+					end++;
 				}
-				if (want.Weight > 0f)
+				bool bought = true;
+				while (bought)
 				{
-					sets = Mathf.Min(sets, Mathf.FloorToInt(weightRoom / want.Weight));
+					bought = false;
+					for (int i = start; i < end; i++)
+					{
+						Want want = wants[i];
+						int take = want.Sets - sets[i];
+						if (round > 0)
+						{
+							take = Mathf.Min(take, 1);
+						}
+						if (want.Price > 0)
+						{
+							take = Mathf.Min(take, coins / want.Price);
+						}
+						if (want.Weight > 0f)
+						{
+							take = Mathf.Min(take, Mathf.FloorToInt(weightRoom / want.Weight));
+						}
+						if (take <= 0)
+						{
+							continue;
+						}
+						sets[i] += take;
+						coins -= take * want.Price;
+						weightRoom -= take * want.Weight;
+						bought = (round > 0);
+					}
 				}
-				if (sets <= 0)
-				{
-					continue;
-				}
-				coins -= sets * want.Price;
-				weightRoom -= sets * want.Weight;
-				bought.Add(new KeyValuePair<string, int>(want.Prefab, sets));
+				start = end;
 			}
-			return(bought);
+			List<KeyValuePair<string, int>> shopped = new List<KeyValuePair<string, int>>();
+			for (int i = 0; i < wants.Count; i++)
+			{
+				if (sets[i] > 0)
+				{
+					shopped.Add(new KeyValuePair<string, int>(wants[i].Prefab, sets[i]));
+				}
+			}
+			return(shopped);
 		}
 	}
 }

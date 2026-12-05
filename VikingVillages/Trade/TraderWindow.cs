@@ -569,7 +569,7 @@ namespace VikingVillages
 		private void BuildRows()
 		{
 			ClearRows();
-			foreach (TraderTrade.Ware ware in TraderTrade.Wares(biome))
+			foreach (TraderTrade.Ware ware in TraderTrade.WaresOf(merchantZdo))
 			{
 				string name = Localization.instance.Localize(ware.Item.m_shared.m_name) + ((ware.Set > 1) ? " x" + ware.Set : "");
 				rows.Add(new Row { Ware = ware, Name = name });

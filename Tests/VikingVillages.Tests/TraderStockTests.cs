@@ -336,5 +336,32 @@ namespace VikingVillages.Tests
 			Assert.Equal(stock, read);
 			Assert.Single(TraderStock.Read("Wood=5\nbad line\n=3\nResin=x\n"));
 		}
+
+		/// <summary>
+		/// Checks that a merchant coming to a city has twice the Plains food, sells the easier biomes' goods the city keeps
+		/// as their own merchants start with, and still only buys the easier biomes' food
+		/// </summary>
+		[Fact]
+		public void CityMerchantsStockTheCity()
+		{
+			List<TraderStock.Line> city = TraderStock.CityLinesFor(false);
+			TraderStock.Line bread = city.Find((TraderStock.Line line) => line.Prefab == "Bread");
+			Assert.Equal(2 * Find(TraderStock.Plains, "Bread").Stacks, bread.Stacks);
+			Assert.Equal(2 * Find(TraderStock.Plains, "Barley").Count, city.Find((TraderStock.Line line) => line.Prefab == "Barley").Count);
+			TraderStock.Line cloudberries = city.Find((TraderStock.Line line) => line.Prefab == "Cloudberry");
+			Assert.False(cloudberries.BuyOnly);
+			Assert.Equal(2, cloudberries.Stacks);
+			foreach (string extra in TraderStock.CityExtras)
+			{
+				TraderStock.Line line = city.Find((TraderStock.Line found) => found.Prefab == extra);
+				Assert.NotNull(line);
+				Assert.False(line.BuyOnly);
+				Assert.True(TraderStock.StartCount(line, 50) > 0);
+			}
+			Assert.Equal(20, TraderStock.StartCount(city.Find((TraderStock.Line line) => line.Prefab == "DeerHide"), 50));
+			Assert.True(city.Find((TraderStock.Line line) => line.Prefab == "OnionSoup").BuyOnly);
+			Assert.True(Find(TraderStock.Plains, "Raspberry").BuyOnly);
+			Assert.Equal(1, Find(TraderStock.Plains, "Bread").Stacks);
+		}
 	}
 }

@@ -580,6 +580,12 @@ namespace VikingVillages
 		/// <returns>The talk's lines, or null for a talk about anything else</returns>
 		private static string[] TravelerTalk(VillageLife leader, VillageLife partner)
 		{
+			// A city's Jarl welcomes a traveler or merchant new to the city first
+			string[] welcome = WelcomeTalk(leader, partner);
+			if (welcome != null)
+			{
+				return(welcome);
+			}
 			// A talk with a merchant's party, or about one, is its own (see MerchantTalk)
 			if (leader.InMerchantParty() || partner.InMerchantParty())
 			{
@@ -589,12 +595,6 @@ namespace VikingVillages
 			if (merchantTalk != null)
 			{
 				return(merchantTalk);
-			}
-			// A city's Jarl welcomes a traveler new to the city first
-			string[] welcome = WelcomeTalk(leader, partner);
-			if (welcome != null)
-			{
-				return(welcome);
 			}
 			if (leader.IsTraveler())
 			{

@@ -140,6 +140,41 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Lists when each loaded guest of a village leaves - its travelers and any merchant's party - for a new guest to
+		/// leave apart from them (see EventRules.StaggerLeave)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>When they leave, in ZNet time ticks</returns>
+		internal static List<long> GuestLeaveTimes(Village village)
+		{
+			List<long> times = new List<long>();
+			foreach (Character character in Character.GetAllCharacters())
+			{
+				if (character != null && !character.IsDead() && Is(character) && Utils.DistanceXZ(HostOf(character.m_nview.GetZDO()), village.Farm) < 0.5f)
+				{
+					times.Add(character.m_nview.GetZDO().GetLong(LeaveAtKey, 0L));
+				}
+			}
+			return(times);
+		}
+
+		/// <summary>
+		/// Works out when a city's new guest leaves - apart from its other guests by EventRules.ArrivalGap - or as given at a
+		/// village
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="leaveAt">When it would leave, in ZNet time ticks</param>
+		/// <returns>When it leaves, in ZNet time ticks</returns>
+		internal static long StaggeredLeave(Village village, long leaveAt)
+		{
+			if (!village.IsCity() || EnvMan.instance == null)
+			{
+				return(leaveAt);
+			}
+			return(EventRules.StaggerLeave(leaveAt, GuestLeaveTimes(village), NetTime.Ticks(EventRules.ArrivalGap * EnvMan.instance.m_dayLengthSec)));
+		}
+
+		/// <summary>
 		/// Checks whether a traveler came through a city's portal hub, and leaves through it
 		/// </summary>
 		/// <param name="zdo">The traveler's ZDO</param>

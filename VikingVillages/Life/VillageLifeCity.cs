@@ -15,7 +15,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Picks the tavern a city viking gathers in for its schedule's evening at the tavern - the one it lives in, the
 		/// one its spouse is gathering in, or else the one the fewest of the city's loaded vikings are gathering in, the
-		/// nearest of those
+		/// nearest of those. A merchant's party gathers in the tavern it sleeps in (see GuestTavern)
 		/// </summary>
 		/// <param name="tavern">The tavern</param>
 		/// <returns>False when it isn't the viking's evening at the tavern, or the city has no tavern</returns>
@@ -25,6 +25,10 @@ namespace VikingVillages
 			if (CityActivity() != CitySchedule.Activity.Tavern)
 			{
 				return(false);
+			}
+			if (InMerchantParty())
+			{
+				return(GuestTavern(out tavern));
 			}
 			List<CityHomes.Place> taverns = CityHomes.Places(village).FindAll((CityHomes.Place place) => CityDesigns.Is(place.Design, CityDesigns.TavernName));
 			if (taverns.Count == 0)
@@ -68,7 +72,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the tavern a city's guest spends the night in - the nearest
+		/// Finds the tavern a city's guest spends the night in - the nearest, or for a merchant's party, which keeps
+		/// together, the plaza's - the nearest the city's middle
 		/// </summary>
 		/// <param name="tavern">The tavern</param>
 		/// <returns>False for a viking that isn't a guest of a city, or a city with no tavern</returns>
@@ -79,11 +84,12 @@ namespace VikingVillages
 			{
 				return(false);
 			}
+			Vector3 from = (InMerchantParty() ? village.Zdo.GetPosition() : transform.position);
 			float nearest = float.MaxValue;
 			bool found = false;
 			foreach (CityHomes.Place place in CityHomes.Places(village))
 			{
-				float distance = Utils.DistanceXZ(transform.position, place.House.Center);
+				float distance = Utils.DistanceXZ(from, place.House.Center);
 				if (CityDesigns.Is(place.Design, CityDesigns.TavernName) && distance < nearest)
 				{
 					tavern = place.House;
@@ -157,7 +163,7 @@ namespace VikingVillages
 			CitySchedule.Activity activity;
 			if (IsTraveler())
 			{
-				activity = CitySchedule.GuestAt(EnvMan.instance.GetDayFraction() * 24f);
+				activity = CitySchedule.GuestAt(EnvMan.instance.GetDayFraction() * 24f, !InMerchantParty());
 			}
 			else if (CitySchedule.Now(nview.GetZDO(), out activity))
 			{
@@ -441,11 +447,16 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out where a city viking's jobs may take it - by its profession and the one it works at today (see
-		/// RangeProfession), or the city and its farms for a city's guest
+		/// RangeProfession), or the city and its farms for a city's guest - but the city alone for a wandering merchant,
+		/// which trades from the Merchant's shop
 		/// </summary>
 		/// <returns>The range</returns>
 		private CityRange.Range CityRangeNow()
 		{
+			if (IsMerchant())
+			{
+				return(CityRange.Range.City);
+			}
 			return(IsTraveler() ? CityRange.Range.CityAndFarm : CityRange.Of(RangeProfession()));
 		}
 

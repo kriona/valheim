@@ -27,14 +27,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a traveler is still to be welcomed by its city's Jarl - visiting a city, not of a merchant's
-		/// party, and not welcomed yet
+		/// Checks whether a traveler is still to be welcomed by its city's Jarl - visiting a city and not welcomed yet, and
+		/// of a merchant's party only the merchant, once it has come to its spot in the Merchant's shop
 		/// </summary>
 		/// <param name="guest">The traveler's life</param>
 		/// <returns>True when it is</returns>
 		private static bool AwaitsWelcome(VillageLife guest)
 		{
-			return(guest != null && guest.CityGuest() && !guest.InMerchantParty() && !guest.nview.GetZDO().GetBool(Traveler.GreetedKey));
+			if (guest == null || !guest.CityGuest() || guest.nview.GetZDO().GetBool(Traveler.GreetedKey))
+			{
+				return(false);
+			}
+			return(!guest.InMerchantParty() || (guest.IsMerchant() && guest.nview.GetZDO().GetBool(Merchant.ArrivedKey)));
 		}
 
 		/// <summary>
@@ -84,7 +88,7 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			string[] talk = TravelerSpeech.PickTalk(TravelerSpeech.JarlWelcomes(Traveler.ByPortal(partner.nview.GetZDO())), partner.TravelerValues(""));
+			string[] talk = (partner.IsMerchant() ? MerchantSpeech.PickTalk(MerchantSpeech.JarlWelcomes, partner.MerchantValues("")) : TravelerSpeech.PickTalk(TravelerSpeech.JarlWelcomes(Traveler.ByPortal(partner.nview.GetZDO())), partner.TravelerValues("")));
 			if (talk != null)
 			{
 				partner.nview.GetZDO().Set(Traveler.GreetedKey, true);

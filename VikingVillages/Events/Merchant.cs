@@ -44,6 +44,11 @@ namespace VikingVillages
 		public static readonly int WaresBiomeKey = "kriona.VikingVillages.merchantWaresBiome".GetStableHashCode();
 
 		/// <summary>
+		/// On a merchant, whether it's stocked for a city (see TraderStock.CityLinesFor)
+		/// </summary>
+		public static readonly int CityWaresKey = "kriona.VikingVillages.merchantCityWares".GetStableHashCode();
+
+		/// <summary>
 		/// On either, whether it has come to the village's middle and introduced itself, where the other died, or zero
 		/// while it lives, and whether it has mourned it
 		/// </summary>
@@ -192,10 +197,13 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="zdo">The merchant's ZDO</param>
 		/// <param name="biome">The village's biome</param>
-		public static void Stock(ZDO zdo, int biome)
+		/// <param name="city">Whether it's coming to a city, which it's stocked for instead (see
+		/// TraderStock.CityLinesFor)</param>
+		public static void Stock(ZDO zdo, int biome, bool city)
 		{
 			Dictionary<string, int> stock = new Dictionary<string, int>();
-			foreach (TraderStock.Line line in TraderStock.LinesFor(biome, ZombieLink.Active()))
+			zdo.Set(CityWaresKey, city);
+			foreach (TraderStock.Line line in TraderStock.LinesFor(biome, ZombieLink.Active(), city))
 			{
 				ItemDrop.ItemData item = ItemData(line.Prefab);
 				if (item == null)

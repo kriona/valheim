@@ -581,5 +581,17 @@ namespace VikingVillages.Tests
 			Assert.Equal(CitySchedule.Activity.Tavern, CitySchedule.GuestAt(21f));
 			Assert.Equal(CitySchedule.Activity.Sleep, CitySchedule.GuestAt(23f));
 		}
+
+		/// <summary>
+		/// Checks that a group of guests goes to bed at 22:00, before a guest alone, so the group claims its beds first
+		/// </summary>
+		[Fact]
+		public void GroupsGoToBedFirst()
+		{
+			Assert.Equal(CitySchedule.Activity.Sleep, CitySchedule.GuestAt(22.1f));
+			Assert.Equal(CitySchedule.Activity.Tavern, CitySchedule.GuestAt(22.1f, true));
+			Assert.Equal(CitySchedule.Activity.Sleep, CitySchedule.GuestAt(22f + CitySchedule.AloneBedLater, true));
+			Assert.Equal(CitySchedule.Activity.Sleep, CitySchedule.GuestAt(3f, true));
+		}
 	}
 }
