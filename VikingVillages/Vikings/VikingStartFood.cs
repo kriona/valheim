@@ -1,12 +1,13 @@
 using System.Collections.Generic;
+using Kriona.Vikings;
 using UnityEngine;
 
 namespace VikingVillages
 {
 	/// <summary>
 	/// The food a viking starts out with as it's rolled up - a PC or NPC viking having eaten EatenCount of its biome's
-	/// Foods and carrying CarriedMin-CarriedMax more of them, or a traveler Traveler.FoodMin-FoodMax, and a dvergr
-	/// viking carrying DvergrMin-DvergrMax of the Mistlands', which it never eats
+	/// Foods, or a city's viking its own diet's, and carrying CarriedMin-CarriedMax more of them, or a traveler
+	/// Traveler.FoodMin-FoodMax, and a dvergr viking carrying DvergrMin-DvergrMax of the Mistlands', which it never eats
 	/// </summary>
 	internal static class VikingStartFood
 	{
@@ -78,14 +79,30 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks the foods a viking carries, each one of its biome's foods at random
+		/// Gets the foods a PC or NPC viking starts out with - a city's viking its own diet (see CityFood), which is all
+		/// it keeps its foods up with in the city, and any other viking its biome's
 		/// </summary>
 		/// <param name="biome">The biome's index in VikingGear's tables</param>
-		/// <param name="rolls">A random number from 0 to 1 for each food it carries</param>
-		/// <returns>How many of each food it carries, by prefab name, in the order of its biome's foods</returns>
-		internal static List<KeyValuePair<string, int>> Carried(int biome, IList<float> rolls)
+		/// <param name="townsfolk">Whether the viking is one of a city's (see CityFolk.IsTownsfolk)</param>
+		/// <param name="npc">Whether it's an NPC viking</param>
+		/// <returns>The foods' prefab names</returns>
+		internal static string[] StartFoods(int biome, bool townsfolk, bool npc)
 		{
-			string[] foods = FoodsFor(biome);
+			if (townsfolk)
+			{
+				return((npc ? CityFood.NPCDiet : CityFood.PCDiet));
+			}
+			return(FoodsFor(biome));
+		}
+
+		/// <summary>
+		/// Picks the foods a viking carries, each one of its foods at random
+		/// </summary>
+		/// <param name="foods">The foods it starts out with (see FoodsFor and StartFoods)</param>
+		/// <param name="rolls">A random number from 0 to 1 for each food it carries</param>
+		/// <returns>How many of each food it carries, by prefab name, in the order of its foods</returns>
+		internal static List<KeyValuePair<string, int>> Carried(string[] foods, IList<float> rolls)
+		{
 			int[] counts = new int[foods.Length];
 			foreach (float roll in rolls)
 			{
@@ -104,13 +121,13 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Puts the foods a viking starts out carrying in its inventory - between the fewest and most given, each one of
-		/// its biome's foods at random
+		/// its foods at random
 		/// </summary>
 		/// <param name="gear">The viking's inventory, being rolled</param>
-		/// <param name="biome">The biome's index in VikingGear's tables</param>
+		/// <param name="foods">The foods it starts out with (see FoodsFor and StartFoods)</param>
 		/// <param name="min">The fewest it carries</param>
 		/// <param name="max">The most it carries</param>
-		internal static void Pack(Inventory gear, int biome, int min, int max)
+		internal static void Pack(Inventory gear, string[] foods, int min, int max)
 		{
 			int count = CountFor(Random.value, min, max);
 			List<float> rolls = new List<float>();
@@ -118,32 +135,32 @@ namespace VikingVillages
 			{
 				rolls.Add(Random.value);
 			}
-			foreach (KeyValuePair<string, int> food in Carried(biome, rolls))
+			foreach (KeyValuePair<string, int> food in Carried(foods, rolls))
 			{
 				gear.AddItem(food.Key, food.Value, 1, 0, 0L, "", false);
 			}
 		}
 
 		/// <summary>
-		/// Starts a PC or NPC viking being rolled up out fed - having eaten each of its biome's foods, each with
+		/// Starts a PC or NPC viking being rolled up out fed - having eaten each of its foods (see StartFoods), each with
 		/// LeftMin-LeftMax of its burn time left (see VikingFood.StartFed), and carrying more - CarriedMin-CarriedMax, or
 		/// for a traveler, Traveler.FoodMin-FoodMax
 		/// </summary>
-		/// <param name="zdo">The viking's ZDO, owned by this client</param>
+		/// <param name="zdo">The viking's ZDO, owned by this client, already marked when it's one of a city's</param>
 		/// <param name="gear">Its inventory, being rolled</param>
 		/// <param name="biome">The biome's index in VikingGear's tables</param>
 		/// <param name="carriedMin">The fewest foods it carries</param>
 		/// <param name="carriedMax">The most foods it carries</param>
 		internal static void Give(ZDO zdo, Inventory gear, int biome, int carriedMin, int carriedMax)
 		{
-			string[] foods = FoodsFor(biome);
+			string[] foods = StartFoods(biome, CityFolk.IsTownsfolk(zdo), zdo.GetPrefab() == VikingCore.NPCPrefabHash);
 			List<KeyValuePair<string, float>> eaten = new List<KeyValuePair<string, float>>();
 			for (int i = 0; i < foods.Length && i < EatenCount; i++)
 			{
 				eaten.Add(new KeyValuePair<string, float>(foods[i], Random.Range(LeftMin, LeftMax)));
 			}
 			VikingFood.StartFed(zdo, eaten);
-			Pack(gear, biome, carriedMin, carriedMax);
+			Pack(gear, foods, carriedMin, carriedMax);
 		}
 	}
 }

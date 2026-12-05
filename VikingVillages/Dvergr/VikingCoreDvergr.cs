@@ -91,7 +91,7 @@ namespace Kriona.Vikings
 				VikingGear.AddWisp(gear);
 			}
 			// A little of the biome's food, which it never eats
-			VikingStartFood.Pack(gear, index, VikingStartFood.DvergrMin, VikingStartFood.DvergrMax);
+			VikingStartFood.Pack(gear, VikingStartFood.FoodsFor(index), VikingStartFood.DvergrMin, VikingStartFood.DvergrMax);
 			ZDO zdo = nview.GetZDO();
 			VikingNames.GiveName(zdo, rolled, false);
 			StyleAfterName(zdo, rolled);

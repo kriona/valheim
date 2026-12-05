@@ -62,7 +62,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void CarriedCountsEachFoodRolled()
 		{
-			List<KeyValuePair<string, int>> carried = VikingStartFood.Carried(0, new List<float> { 0.9f, 0f, 0.1f, 0.95f, 0.2f });
+			List<KeyValuePair<string, int>> carried = VikingStartFood.Carried(VikingStartFood.FoodsFor(0), new List<float> { 0.9f, 0f, 0.1f, 0.95f, 0.2f });
 			Assert.Equal(2, carried.Count);
 			Assert.Equal(new KeyValuePair<string, int>("CookedMeat", 3), carried[0]);
 			Assert.Equal(new KeyValuePair<string, int>("NeckTailGrilled", 2), carried[1]);
@@ -74,7 +74,26 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void CarriedIsEmptyWithNoRolls()
 		{
-			Assert.Empty(VikingStartFood.Carried(3, new List<float>()));
+			Assert.Empty(VikingStartFood.Carried(VikingStartFood.FoodsFor(3), new List<float>()));
+		}
+
+		/// <summary>
+		/// Checks that a city's PC and NPC vikings start out with their own diet's foods, whatever their biome, and every
+		/// other viking with its biome's
+		/// </summary>
+		[Fact]
+		public void CityVikingsStartWithTheirDiet()
+		{
+			Assert.Same(CityFood.PCDiet, VikingStartFood.StartFoods(4, true, false));
+			Assert.Same(CityFood.NPCDiet, VikingStartFood.StartFoods(4, true, true));
+			Assert.Same(VikingStartFood.FoodsFor(4), VikingStartFood.StartFoods(4, false, false));
+			Assert.Same(VikingStartFood.FoodsFor(4), VikingStartFood.StartFoods(4, false, true));
+			// An NPC viking of a city carries only onion soup and bread
+			List<KeyValuePair<string, int>> carried = VikingStartFood.Carried(VikingStartFood.StartFoods(4, true, true), new List<float> { 0f, 0.9f, 0.4f, 0.6f, 1f });
+			Assert.Equal(new KeyValuePair<string, int>("OnionSoup", 2), carried[0]);
+			Assert.Equal(new KeyValuePair<string, int>("Bread", 3), carried[1]);
+			Assert.Equal(2, carried.Count);
+			Assert.True(VikingStartFood.EatenCount >= CityFood.PCDiet.Length);
 		}
 	}
 }

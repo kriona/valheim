@@ -605,7 +605,7 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 - NPC Vikings eat 2 - onion soup and bread - the same way
 - In a raid, a Viking low on a food eats it straight away
 - When the city is low on food, NPC Vikings whose profession keeps them in the city put the PC Vikings first: they leave the onion soup for them, and go without bread when the barley flour is needed for lox meat pies. With no food left for the PC Vikings, they skip their meals, and give the food they carry to the PC Vikings
-- Each Viking starts with 3 days of meals
+- Each Viking starts out having just eaten their own diet's foods - a PC Viking onion soup, cooked lox meat and lox meat pie, an NPC Viking onion soup and bread - and carrying 5-6 more of them, in place of the Plains Vikings' starting food (see [Starting Food](PROGRESSION.md#starting-food) in PROGRESSION.md)
 - The barracks' food chest starts with as much onion soup, cooked lox meat and lox meat pie as it keeps - 4 stacks of each, short of 3 days for the Vikings living there - and a stack of bread, each tavern's with a stack of bread and 2 of onion soup, and each house's misc chest with 3 days of food for its 2 Vikings. With the Cookhouse's and Bakery's chests of them starting full, a new city starts with about 4 days of meals, enough food
 
 ## Gates
