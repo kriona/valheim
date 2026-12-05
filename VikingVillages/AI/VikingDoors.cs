@@ -1435,7 +1435,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether two points stand together the way FindRoute sees them - in one of the same rooms, or in sight
-		/// of each other past building pieces - rather than with a wall between them
+		/// of each other past building pieces other than chests (see InSight) - rather than with a wall between them
 		/// </summary>
 		/// <param name="from">One point, like a spot to stand at</param>
 		/// <param name="to">The other, like the chest used from there</param>
@@ -1554,7 +1554,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether two points on the floor can see each other at one of the SightHeights, past building pieces
-		/// other than a door's own
+		/// other than a door's own and chests (see FirstBlock)
 		/// </summary>
 		/// <param name="from">One point</param>
 		/// <param name="to">The other</param>
@@ -1573,7 +1573,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a line runs clear of building pieces other than a door's own
+		/// Checks whether a line runs clear of building pieces other than a door's own and chests (see FirstBlock)
 		/// </summary>
 		/// <param name="from">The start of the line</param>
 		/// <param name="to">The end of the line</param>
@@ -1585,7 +1585,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the nearest building piece other than a door's own across a line
+		/// Finds the nearest building piece across a line other than a door's own or a chest - a chest is furniture,
+		/// never a wall, and the lines toward one stacked on another, or under a shelf of them, end inside or behind
+		/// the chests around it
 		/// </summary>
 		/// <param name="from">The start of the line</param>
 		/// <param name="to">The end of the line</param>
@@ -1606,12 +1608,14 @@ namespace VikingVillages
 			float best = float.MaxValue;
 			for (int i = 0; i < count; i++)
 			{
-				if ((door == null || !hits[i].collider.transform.IsChildOf(door.transform)) && hits[i].distance < best)
+				Collider collider = hits[i].collider;
+				if (hits[i].distance >= best || (door != null && collider.transform.IsChildOf(door.transform)) || collider.GetComponentInParent<Container>() != null)
 				{
-					block = hits[i].collider;
-					best = hits[i].distance;
-					point = hits[i].point;
+					continue;
 				}
+				block = collider;
+				best = hits[i].distance;
+				point = hits[i].point;
 			}
 			return(block);
 		}
