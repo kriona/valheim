@@ -142,10 +142,12 @@ namespace VikingVillages
 
 		/// <summary>
 		/// How high above a fenced-in spot a roof is looked for from, and how far up, in meters - a spot with a roof is in
-		/// a house rather than a pen
+		/// a house rather than a pen. The reach clears the highest roof over the ground floor of any village or city
+		/// blueprint, like the raised middle of Meadows Workbench 1C and House 1C, about 10 meters up, and the Jarl's
+		/// hall, about 20 meters up
 		/// </summary>
-		private const float EnclosureRoofFrom = 1f;
-		private const float EnclosureRoofReach = 8f;
+		internal const float EnclosureRoofFrom = 1f;
+		internal const float EnclosureRoofReach = 24f;
 
 		/// <summary>
 		/// How far out from a door its doorstep is, and how far past a house's walls its doors can stand, in meters
