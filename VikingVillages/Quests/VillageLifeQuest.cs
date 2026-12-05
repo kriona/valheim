@@ -637,27 +637,22 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets the village's quest that's out now, when it's worth talking about and the viking isn't on it
+		/// Gets the first of the village's quests that's out now, worth talking about and not one the viking is on
 		/// </summary>
 		/// <returns>The quest, or null</returns>
 		private QuestRecord QuestOut()
 		{
-			QuestRecord record = VillageQuests.Read(village);
-			if (record == null || record.Phase != QuestPhase.Away || !QuestRules.WorthTalkingAbout(record.Kind))
-			{
-				return(null);
-			}
-			return(record.Members.Contains(VikingIdentity.Get(nview.GetZDO())) ? null : record);
+			string me = VikingIdentity.Get(nview.GetZDO());
+			return(VillageQuests.ReadAll(village).Find((QuestRecord record) => record.Phase == QuestPhase.Away && QuestRules.WorthTalkingAbout(record.Kind) && !record.Members.Contains(me)));
 		}
 
 		/// <summary>
-		/// Gets the village's quest waiting to set out in the morning, when it's worth talking about
+		/// Gets the first of the village's quests waiting to set out in the morning that's worth talking about
 		/// </summary>
 		/// <returns>The quest, or null</returns>
 		private QuestRecord QuestSoon()
 		{
-			QuestRecord record = VillageQuests.Read(village);
-			return((record != null && record.Phase == QuestPhase.Waiting && QuestRules.WorthTalkingAbout(record.Kind)) ? record : null);
+			return(VillageQuests.ReadAll(village).Find((QuestRecord record) => record.Phase == QuestPhase.Waiting && QuestRules.WorthTalkingAbout(record.Kind)));
 		}
 
 		/// <summary>
@@ -844,13 +839,9 @@ namespace VikingVillages
 		/// <returns>The job, or null when it isn't on one setting out</returns>
 		private Job FindQuestWork()
 		{
-			QuestRecord record = VillageQuests.Read(village);
-			if (record == null || record.Phase != QuestPhase.Leaving)
-			{
-				return(null);
-			}
 			string me = VikingIdentity.Get(nview.GetZDO());
-			if (me.Length == 0 || !record.Members.Contains(me))
+			QuestRecord record = VillageQuests.ReadFor(village, me);
+			if (record == null || record.Phase != QuestPhase.Leaving)
 			{
 				return(null);
 			}
@@ -1339,8 +1330,8 @@ namespace VikingVillages
 			/// <returns>True once it has left, or the quest is no longer setting out</returns>
 			public override bool Tick(float dt)
 			{
-				QuestRecord record = VillageQuests.Read(life.village);
-				if (record == null || record.Id != questId || record.Phase == QuestPhase.Waiting)
+				QuestRecord record = VillageQuests.Read(life.village, questId);
+				if (record == null || record.Phase == QuestPhase.Waiting)
 				{
 					return(true);
 				}
@@ -1419,7 +1410,7 @@ namespace VikingVillages
 					wantsCart = false;
 					return(false);
 				}
-				QuestRecord record = VillageQuests.Read(life.village);
+				QuestRecord record = VillageQuests.Read(life.village, questId);
 				cartPull = null;
 				if (record != null)
 				{

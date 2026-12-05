@@ -44,6 +44,21 @@ namespace VikingVillages
 		public const float RestBetween = 0.25f;
 
 		/// <summary>
+		/// How many quests a city can have out at once, each for something else, with no viking on two
+		/// </summary>
+		public const int CityAtOnce = 3;
+
+		/// <summary>
+		/// Gets how many quests a village can have out at once - one, or for a city CityAtOnce
+		/// </summary>
+		/// <param name="city">Whether the village is a city</param>
+		/// <returns>How many</returns>
+		public static int MostAtOnce(bool city)
+		{
+			return(city ? CityAtOnce : 1);
+		}
+
+		/// <summary>
 		/// How long the trip to a quest takes each way when the server can't work it out, in seconds
 		/// </summary>
 		public const float DefaultTravel = 300f;

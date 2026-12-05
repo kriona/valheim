@@ -510,8 +510,8 @@ namespace VikingVillages
 		/// <param name="zdo">Its ZDO</param>
 		private void SailOffOnQuest(ZDO zdo)
 		{
-			QuestRecord record = VillageQuests.Read(village);
 			string me = VikingIdentity.Get(zdo);
+			QuestRecord record = VillageQuests.ReadFor(village, me);
 			StopDefending(false);
 			GetOffBoard();
 			if (record == null || record.Phase != QuestPhase.Leaving || !record.Members.Contains(me))

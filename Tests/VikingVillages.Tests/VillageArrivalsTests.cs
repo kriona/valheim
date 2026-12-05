@@ -123,7 +123,7 @@ namespace VikingVillages.Tests
 		{
 			List<VillageArrivals.Arrival> arrivals = new List<VillageArrivals.Arrival> { Group(2, "q1", 10L), Group(1, "", 200L), Group(3, "q2", 50L) };
 			StringBuilder text = new StringBuilder();
-			VillageArrivals.Describe(arrivals, "q1", Now, text);
+			VillageArrivals.Describe(arrivals, new List<string> { "q1" }, Now, text);
 			string[] lines = text.ToString().TrimEnd('\n').Split('\n');
 			Assert.Equal(3, lines.Length);
 			Assert.Equal("On the road here: 4 vikings in 2 groups", lines[0]);
@@ -132,10 +132,10 @@ namespace VikingVillages.Tests
 		}
 
 		[Fact]
-		public void NothingIsListedWithNoGroupButTheVillagesOwnQuest()
+		public void NothingIsListedWithNoGroupButTheVillagesOwnQuests()
 		{
 			StringBuilder text = new StringBuilder();
-			VillageArrivals.Describe(new List<VillageArrivals.Arrival> { Group(2, "q1", 10L) }, "q1", Now, text);
+			VillageArrivals.Describe(new List<VillageArrivals.Arrival> { Group(2, "q1", 10L), Group(3, "q2", 20L) }, new List<string> { "q1", "q2" }, Now, text);
 			Assert.Equal("", text.ToString());
 		}
 
@@ -143,7 +143,7 @@ namespace VikingVillages.Tests
 		public void VillageWithNoQuestListsEveryGroup()
 		{
 			StringBuilder text = new StringBuilder();
-			VillageArrivals.Describe(new List<VillageArrivals.Arrival> { Group(2, "q1", 10L) }, "", Now, text);
+			VillageArrivals.Describe(new List<VillageArrivals.Arrival> { Group(2, "q1", 10L) }, new List<string>(), Now, text);
 			Assert.Equal("On the road here: 2 vikings\n  2 vikings out on Hunt, due in 10s\n", text.ToString());
 		}
 
@@ -151,7 +151,7 @@ namespace VikingVillages.Tests
 		public void ClientWaitingForTheServerSaysSo()
 		{
 			StringBuilder text = new StringBuilder();
-			VillageArrivals.Describe(null, "", Now, text);
+			VillageArrivals.Describe(null, new List<string>(), Now, text);
 			Assert.Equal("On the road here: asking the server\n", text.ToString());
 		}
 

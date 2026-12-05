@@ -329,23 +329,68 @@ namespace VikingVillages
 		private static readonly Dictionary<ZDOID, Exit> exits = new Dictionary<ZDOID, Exit>();
 
 		/// <summary>
-		/// Reads a village's quest
+		/// Reads a village's quests, in the order they were picked - a city can have several out at once (see
+		/// QuestRules.MostAtOnce)
 		/// </summary>
 		/// <param name="village">The village</param>
-		/// <returns>The quest, or null when it has none</returns>
-		public static QuestRecord Read(Village village)
+		/// <returns>The quests, empty when it has none</returns>
+		public static List<QuestRecord> ReadAll(Village village)
 		{
-			return((village != null && village.Zdo != null) ? QuestRecord.Decode(village.Zdo.GetByteArray(QuestKey)) : null);
+			return((village != null && village.Zdo != null) ? QuestRecord.DecodeAll(village.Zdo.GetByteArray(QuestKey)) : new List<QuestRecord>());
 		}
 
 		/// <summary>
-		/// Notes a village's quest, or that it has none
+		/// Reads one of a village's quests
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="id">The quest's ID</param>
+		/// <returns>The quest, or null when it has none by that ID</returns>
+		public static QuestRecord Read(Village village, string id)
+		{
+			return(ReadAll(village).Find((QuestRecord record) => record.Id == id));
+		}
+
+		/// <summary>
+		/// Reads the quest of a village a viking is on, or picked for
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="member">The viking's GUID (see VikingIdentity)</param>
+		/// <returns>The quest, or null when it's on none</returns>
+		public static QuestRecord ReadFor(Village village, string member)
+		{
+			return((member.Length > 0) ? ReadAll(village).Find((QuestRecord record) => record.Members.Contains(member)) : null);
+		}
+
+		/// <summary>
+		/// Notes one of a village's quests, in place of the one with its ID, or after the rest when it's new
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
-		/// <param name="record">The quest, or null</param>
+		/// <param name="record">The quest</param>
 		private static void Write(Village village, QuestRecord record)
 		{
-			village.Zdo.Set(QuestKey, ((record != null) ? record.Encode() : new byte[0]));
+			List<QuestRecord> records = ReadAll(village);
+			int index = records.FindIndex((QuestRecord other) => other.Id == record.Id);
+			if (index >= 0)
+			{
+				records[index] = record;
+			}
+			else
+			{
+				records.Add(record);
+			}
+			village.Zdo.Set(QuestKey, QuestRecord.EncodeAll(records));
+		}
+
+		/// <summary>
+		/// Drops one of a village's quests
+		/// </summary>
+		/// <param name="village">The village, run by this client</param>
+		/// <param name="id">The quest's ID</param>
+		private static void Remove(Village village, string id)
+		{
+			List<QuestRecord> records = ReadAll(village);
+			records.RemoveAll((QuestRecord record) => record.Id == id);
+			village.Zdo.Set(QuestKey, QuestRecord.EncodeAll(records));
 		}
 
 		/// <summary>
@@ -394,22 +439,35 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Counts how long the village's chests have been short of food (see VillageLife.CountFoodShort) and moves its
-		/// quest along - setting out one waiting for the morning, noting it gone once its vikings have all left, giving up
-		/// on one long overdue (see QuestRules.GiveUpOnQuest) - or picks one when it has none
+		/// Counts how long the village's chests have been short of food (see VillageLife.CountFoodShort) and moves each of
+		/// its quests along (see LookAt) - then picks another while it has fewer out than it can (see
+		/// QuestRules.MostAtOnce)
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
 		/// <param name="runFor">How long this client has run the village without a break, in seconds</param>
 		private static void Look(Village village, float runFor)
 		{
 			VillageLife.CountFoodShort(village);
-			QuestRecord record = Read(village);
-			long now = NetTime.Now();
-			if (record == null)
+			foreach (QuestRecord record in ReadAll(village))
+			{
+				LookAt(village, record, runFor);
+			}
+			if (ReadAll(village).Count < QuestRules.MostAtOnce(village.IsCity()))
 			{
 				Pick(village);
-				return;
 			}
+		}
+
+		/// <summary>
+		/// Moves one of a village's quests along - setting it out when it's waiting for the morning, noting it gone once
+		/// its vikings have all left, or giving up on it when it's long overdue (see QuestRules.GiveUpOnQuest)
+		/// </summary>
+		/// <param name="village">The village, run by this client</param>
+		/// <param name="record">The quest</param>
+		/// <param name="runFor">How long this client has run the village without a break, in seconds</param>
+		private static void LookAt(Village village, QuestRecord record, float runFor)
+		{
+			long now = NetTime.Now();
 			switch (record.Phase)
 			{
 				case QuestPhase.Waiting:
@@ -431,12 +489,12 @@ namespace VikingVillages
 					{
 						Plugin.Log.LogWarning("Quest: " + record.Kind + " from the village at " + village.Farm.ToString("F0") + " never came back, so the village no longer waits for it");
 						TestLog.Count("Quests", record.Kind + " never came back");
-						Write(village, null);
+						Remove(village, record.Id);
 						village.Zdo.Set(LastQuestKey, now);
 					}
 					break;
 				default:
-					Write(village, null);
+					Remove(village, record.Id);
 					break;
 			}
 		}
@@ -1220,7 +1278,19 @@ namespace VikingVillages
 				why = "the quest has no rule";
 				return(null);
 			}
-			List<Character> vikings = village.Vikings().FindAll((Character viking) => viking != null && !viking.IsDead());
+			// A city with several quests out has each out for something else, and no viking on two
+			List<QuestRecord> others = ReadAll(village);
+			if (others.Exists((QuestRecord other) => other.Kind == kind && other.Item == (item ?? "")))
+			{
+				why = "it's already out on that quest";
+				return(null);
+			}
+			HashSet<string> taken = new HashSet<string>();
+			foreach (QuestRecord other in others)
+			{
+				taken.UnionWith(other.Members);
+			}
+			List<Character> vikings = village.Vikings().FindAll((Character viking) => viking != null && !viking.IsDead() && viking.m_nview != null && viking.m_nview.IsValid() && !taken.Contains(VikingIdentity.Get(viking.m_nview.GetZDO())));
 			int biome = VillageCooking.VillageBiome(village);
 			int questBiome = QuestGame.QuestBiomeOf(kind, (item ?? ""), biome, RouteBiome(village, kind, (item ?? "")), Mathf.Max(rule.MinBiome, source.MinBiome));
 			List<Humanoid> fit = new List<Humanoid>();
@@ -1413,13 +1483,14 @@ namespace VikingVillages
 			travel = ((travel >= 0f) ? travel : QuestRules.DefaultTravel);
 			back = ((back >= 0f) ? back : travel);
 			ResourceSource source = QuestGame.SourceFor(ResourceBookGame.Get(), record.Kind, record.Item);
-			// A quest that sails from the village leaves the cart at home
-			bool cart = (!byPortal && VillageCarts.AtHome(village) && (exit.Trapped || SeaOf(village, record.Kind, record.Item).Count < 2));
+			// A quest that sails from the village leaves the cart at home, as does one setting out while another has it
+			bool cartTaken = ReadAll(village).Exists((QuestRecord other) => other.Id != record.Id && other.Members.Exists((string member) => other.PlanOf(member).CartLoot.Count > 0));
+			bool cart = (!byPortal && !cartTaken && VillageCarts.AtHome(village) && (exit.Trapped || SeaOf(village, record.Kind, record.Item).Count < 2));
 			if (!QuestGame.Prepare(village, record, source, travel, back, RouteBiome(village, record.Kind, record.Item), cart, out string why))
 			{
 				Plugin.Log.LogInfo("Quest: " + record.Kind + " from the village at " + village.Farm.ToString("F0") + " was given up on, as " + why);
 				TestLog.Count("Quests", record.Kind + " given up on");
-				Write(village, null);
+				Remove(village, record.Id);
 				// A quest that isn't needed counts as the last, so the village rests before picking one again rather than
 				// picking it again at once
 				if (why == QuestGame.NothingWanted)
@@ -1583,8 +1654,8 @@ namespace VikingVillages
 		/// <returns>True when they sail home, and false when they come home the usual way</returns>
 		internal static bool SailHome(Village village, List<ZDO> vikings, TravelEntry entry, List<byte[]> living)
 		{
-			QuestRecord record = Read(village);
-			if (record == null || record.Id != entry.QuestId || !record.BySea || living.Count == 0 || ZNetScene.instance == null)
+			QuestRecord record = Read(village, entry.QuestId);
+			if (record == null || !record.BySea || living.Count == 0 || ZNetScene.instance == null)
 			{
 				return(false);
 			}
@@ -1654,8 +1725,8 @@ namespace VikingVillages
 		/// <param name="living">The snapshots of those of them still living</param>
 		internal static void MoorQuestBoats(Village village, TravelEntry entry, List<byte[]> living)
 		{
-			QuestRecord record = Read(village);
-			if (record == null || record.Id != entry.QuestId || !record.BySea)
+			QuestRecord record = Read(village, entry.QuestId);
+			if (record == null || !record.BySea)
 			{
 				return;
 			}
@@ -1862,25 +1933,28 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Counts a village's vikings out on its quest - those on it that aren't among the vikings it has - so it doesn't
-		/// bring in others in their place
+		/// Counts a village's vikings out on its quests - those on them that aren't among the vikings it has - so it
+		/// doesn't bring in others in their place
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="vikings">Its PC vikings' ZDOs</param>
 		/// <returns>How many are away</returns>
 		public static int AwayCount(Village village, List<ZDO> vikings)
 		{
-			QuestRecord record = Read(village);
-			if (record == null || (record.Phase != QuestPhase.Leaving && record.Phase != QuestPhase.Away))
-			{
-				return(0);
-			}
 			HashSet<string> here = new HashSet<string>();
 			foreach (ZDO zdo in vikings)
 			{
 				here.Add(VikingIdentity.Get(zdo));
 			}
-			return(record.Members.FindAll((string member) => !here.Contains(member)).Count);
+			int away = 0;
+			foreach (QuestRecord record in ReadAll(village))
+			{
+				if (record.Phase == QuestPhase.Leaving || record.Phase == QuestPhase.Away)
+				{
+					away += record.Members.FindAll((string member) => !here.Contains(member)).Count;
+				}
+			}
+			return(away);
 		}
 
 		/// <summary>
@@ -1970,12 +2044,12 @@ namespace VikingVillages
 		/// <param name="questId">The quest's ID</param>
 		public static void Returned(Village village, string questId)
 		{
-			QuestRecord record = Read(village);
-			if (record == null || record.Id != questId)
+			QuestRecord record = Read(village, questId);
+			if (record == null)
 			{
 				return;
 			}
-			Write(village, null);
+			Remove(village, questId);
 			village.Zdo.Set(LastQuestKey, NetTime.Now());
 			if (QuestRules.WorthTalkingAbout(record.Kind))
 			{
@@ -2000,8 +2074,8 @@ namespace VikingVillages
 			{
 				return;
 			}
-			QuestRecord record = Read(village);
-			if (record == null || record.Id != questId || record.Due == due)
+			QuestRecord record = Read(village, questId);
+			if (record == null || record.Due == due)
 			{
 				return;
 			}
@@ -2025,14 +2099,14 @@ namespace VikingVillages
 			PlanStep step = VillageLife.CurrentGoalStep(village);
 			lines.Add("Village at " + village.Farm.ToString("F0") + (village.IsOwner() ? ", run by this client" : ", run by another client"));
 			lines.Add("Goal: " + ((goal.Length > 0) ? goal + " at quality " + village.Zdo.GetInt(VillageLife.GoalQualityKey, 1) : "none") + " - next step: " + ((step != null) ? step.Describe() : "none"));
-			QuestRecord record = Read(village);
-			if (record == null)
+			List<QuestRecord> records = ReadAll(village);
+			if (records.Count == 0)
 			{
 				lines.Add("Quest: none");
 			}
-			else
+			foreach (QuestRecord record in records)
 			{
-				lines.Add(Headline(record, NetTime.Now(), DuePhrase(record)) + " - " + string.Join(", ", record.Names) + ", " + record.Amount + " wanted, " + record.ActiveSeconds.ToString("F0") + "s of work, quest biome " + record.QuestBiome + ", " + record.Wanted + " vikings wanted, leaving from " + record.Exit.ToString("F0"));
+				lines.Add(Headline(record, NetTime.Now(), DuePhrase(record)) + " - " + string.Join(", ", record.Names) + ", " + record.Amount + " wanted, " + record.ActiveSeconds.ToString("F0") + "s of work, quest biome " + record.QuestBiome + ", " + record.Wanted + " vikings wanted, leaving from " + record.Exit.ToString("F0") + (record.ByPortal ? " through a portal" : ""));
 				for (int i = 0; i < record.Members.Count; i++)
 				{
 					lines.Add("  " + MemberLine(record, i));
@@ -2105,9 +2179,9 @@ namespace VikingVillages
 			{
 				return("Only the client running the village can start its quests, once the game has loaded");
 			}
-			if (Read(village) != null)
+			if (ReadAll(village).Count >= QuestRules.MostAtOnce(village.IsCity()))
 			{
-				return("The village is already on a quest - kri_vv_quest due brings it home");
+				return("The village is already on as many quests as it can be - kri_vv_quest due brings them home");
 			}
 			List<string> routeItems = RouteItems(book, kind);
 			if (item.Length > 0)
@@ -2148,20 +2222,20 @@ namespace VikingVillages
 				return("The village can't spare the vikings for " + kind + ", or has no tool for it");
 			}
 			SetOut(village, record);
-			record = Read(village);
+			record = Read(village, record.Id);
 			return((record != null) ? "Started " + kind + ((choice.Item.Length > 0) ? " for " + choice.Item : "") + " with " + string.Join(", ", record.Names) + ", due back " + DuePhrase(record) : "The quest's vikings aren't all loaded, so it was given up on");
 		}
 
 		/// <summary>
-		/// Brings a village's quest home now, for the kri_vv_quest command - on the server, which keeps its vikings, or
+		/// Brings a village's quests home now, for the kri_vv_quest command - on the server, which keeps its vikings, or
 		/// for an admin of a server, by asking it to (see QuestCommand.AskDue)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>What happened</returns>
 		public static string DueNow(Village village)
 		{
-			QuestRecord record = Read(village);
-			if (record == null)
+			List<QuestRecord> records = ReadAll(village);
+			if (records.Count == 0)
 			{
 				return("The village isn't on a quest");
 			}
@@ -2169,16 +2243,24 @@ namespace VikingVillages
 			{
 				return("Load a world first");
 			}
-			if (!ZNet.instance.IsServer())
+			if (!ZNet.instance.IsServer() && !ZNet.instance.LocalPlayerIsAdminOrHost())
 			{
-				if (!ZNet.instance.LocalPlayerIsAdminOrHost())
-				{
-					return("Only the server keeps the vikings out on quests - run this as the host or as an admin of the server");
-				}
-				QuestCommand.AskDue(village.Farm, record.Id);
-				return("Asked the server to bring the vikings on " + record.Kind + " home now");
+				return("Only the server keeps the vikings out on quests - run this as the host or as an admin of the server");
 			}
-			return(MarkDue(village, record.Id, VillageTravel.DueNow(record.Id)));
+			List<string> done = new List<string>();
+			foreach (QuestRecord record in records)
+			{
+				if (!ZNet.instance.IsServer())
+				{
+					QuestCommand.AskDue(village.Farm, record.Id);
+					done.Add("Asked the server to bring the vikings on " + record.Kind + " home now");
+				}
+				else
+				{
+					done.Add(MarkDue(village, record.Id, VillageTravel.DueNow(record.Id)));
+				}
+			}
+			return(string.Join("\n", done));
 		}
 
 		/// <summary>
@@ -2191,8 +2273,8 @@ namespace VikingVillages
 		/// <returns>What happened</returns>
 		internal static string MarkDue(Village village, string questId, int count)
 		{
-			QuestRecord record = ((village != null) ? Read(village) : null);
-			bool same = (record != null && record.Id == questId);
+			QuestRecord record = ((village != null) ? Read(village, questId) : null);
+			bool same = (record != null);
 			if (same && village.IsOwner())
 			{
 				record.Due = NetTime.Now();
@@ -2214,31 +2296,35 @@ namespace VikingVillages
 		/// <returns>The lines, ending in a line break</returns>
 		public static string Describe(Village village, List<VillageArrivals.Arrival> arrivals, long now)
 		{
-			QuestRecord record = Read(village);
-			if (record == null)
+			List<QuestRecord> records = ReadAll(village);
+			if (records.Count == 0)
 			{
 				return("Quest: none - " + Resting(village, now) + "\n");
 			}
-			StringBuilder text = new StringBuilder(Headline(record, now, DuePhrase(record)) + "\n");
-			if (record.Phase != QuestPhase.Waiting)
+			StringBuilder text = new StringBuilder();
+			foreach (QuestRecord record in records)
 			{
-				VillageArrivals.Arrival group = ((arrivals != null) ? arrivals.Find((VillageArrivals.Arrival arrival) => arrival.QuestId == record.Id) : null);
-				if (arrivals == null)
+				text.Append(Headline(record, now, DuePhrase(record)) + "\n");
+				if (record.Phase != QuestPhase.Waiting)
 				{
-					text.Append("  Where they are: asking the server\n");
+					VillageArrivals.Arrival group = ((arrivals != null) ? arrivals.Find((VillageArrivals.Arrival arrival) => arrival.QuestId == record.Id) : null);
+					if (arrivals == null)
+					{
+						text.Append("  Where they are: asking the server\n");
+					}
+					else if (group != null)
+					{
+						text.Append("  " + group.Count + " of " + record.Members.Count + " left the village, " + group.Where + "\n");
+					}
+					else
+					{
+						text.Append("  " + ((record.Phase == QuestPhase.Leaving) ? "None of them has left the village yet" : "None of them is on the road") + "\n");
+					}
 				}
-				else if (group != null)
+				for (int i = 0; i < record.Members.Count; i++)
 				{
-					text.Append("  " + group.Count + " of " + record.Members.Count + " left the village, " + group.Where + "\n");
+					text.Append("  " + MemberLine(record, i) + "\n");
 				}
-				else
-				{
-					text.Append("  " + ((record.Phase == QuestPhase.Leaving) ? "None of them has left the village yet" : "None of them is on the road") + "\n");
-				}
-			}
-			for (int i = 0; i < record.Members.Count; i++)
-			{
-				text.Append("  " + MemberLine(record, i) + "\n");
 			}
 			return(text.ToString());
 		}

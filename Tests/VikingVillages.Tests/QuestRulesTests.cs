@@ -279,6 +279,38 @@ namespace VikingVillages.Tests
 			Assert.True(read.ByPortal);
 		}
 
+		/// <summary>
+		/// Checks that a city's several quests are written and read back in order, and that none reads as an empty list
+		/// </summary>
+		[Fact]
+		public void SeveralQuestsSurviveBeingWrittenAndRead()
+		{
+			QuestRecord first = FullRecord();
+			QuestRecord second = FullRecord();
+			second.Id = "second";
+			second.Kind = QuestKind.Forage;
+			second.Item = "";
+			List<QuestRecord> read = QuestRecord.DecodeAll(QuestRecord.EncodeAll(new List<QuestRecord> { first, second }));
+			Assert.Equal(2, read.Count);
+			Assert.Equal(first.Id, read[0].Id);
+			Assert.Equal(first.Item, read[0].Item);
+			Assert.Equal("second", read[1].Id);
+			Assert.Equal(QuestKind.Forage, read[1].Kind);
+			Assert.Empty(QuestRecord.DecodeAll(QuestRecord.EncodeAll(new List<QuestRecord>())));
+			Assert.Empty(QuestRecord.DecodeAll(null));
+		}
+
+		/// <summary>
+		/// Checks that a village has one quest out at a time and a city several
+		/// </summary>
+		[Fact]
+		public void CitiesHaveSeveralQuestsOutAtOnce()
+		{
+			Assert.Equal(1, QuestRules.MostAtOnce(false));
+			Assert.Equal(QuestRules.CityAtOnce, QuestRules.MostAtOnce(true));
+			Assert.True(QuestRules.CityAtOnce > 1);
+		}
+
 		[Fact]
 		public void AQuestsSeaAndBoatsSurviveBeingWrittenAndRead()
 		{

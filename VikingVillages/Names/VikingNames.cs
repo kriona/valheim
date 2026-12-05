@@ -672,8 +672,7 @@ namespace VikingVillages
 					taken.Add(name.ToLowerInvariant());
 				}
 			}
-			QuestRecord record = VillageQuests.Read(village);
-			if (record != null)
+			foreach (QuestRecord record in VillageQuests.ReadAll(village))
 			{
 				AddQuestNames(taken, record.Members, record.Names, VikingIdentity.Get(viking));
 			}

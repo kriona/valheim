@@ -423,6 +423,57 @@ namespace VikingVillages
 				return(null);
 			}
 		}
+
+		/// <summary>
+		/// Writes a village's quests as bytes, each as Encode writes it
+		/// </summary>
+		/// <param name="records">The quests</param>
+		/// <returns>The bytes, empty when there are none</returns>
+		public static byte[] EncodeAll(List<QuestRecord> records)
+		{
+			if (records.Count == 0)
+			{
+				return(new byte[0]);
+			}
+			ZPackage pkg = new ZPackage();
+			pkg.Write(records.Count);
+			foreach (QuestRecord record in records)
+			{
+				pkg.Write(record.Encode());
+			}
+			return(pkg.GetArray());
+		}
+
+		/// <summary>
+		/// Reads a village's quests from bytes EncodeAll wrote, leaving out any that can't be read
+		/// </summary>
+		/// <param name="bytes">The bytes, or null</param>
+		/// <returns>The quests, empty when there are none or they can't be read</returns>
+		public static List<QuestRecord> DecodeAll(byte[] bytes)
+		{
+			List<QuestRecord> records = new List<QuestRecord>();
+			if (bytes == null || bytes.Length == 0)
+			{
+				return(records);
+			}
+			try
+			{
+				ZPackage pkg = new ZPackage(bytes);
+				int count = pkg.ReadInt();
+				for (int i = 0; i < count; i++)
+				{
+					QuestRecord record = Decode(pkg.ReadByteArray());
+					if (record != null)
+					{
+						records.Add(record);
+					}
+				}
+			}
+			catch (System.Exception)
+			{
+			}
+			return(records);
+		}
 	}
 
 	/// <summary>

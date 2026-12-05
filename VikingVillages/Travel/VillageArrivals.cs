@@ -322,21 +322,21 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Writes the groups on their way to a village for its debug summary, a line each, soonest due first - leaving out
-		/// the group out on the village's own quest, which its quest's lines cover (see VillageQuests.Describe), and
+		/// the groups out on the village's own quests, which its quests' lines cover (see VillageQuests.Describe), and
 		/// writing nothing when there are no others
 		/// </summary>
 		/// <param name="arrivals">The groups (see Of), or null while the server hasn't answered</param>
-		/// <param name="questId">The ID of the village's quest, or "" when it has none</param>
+		/// <param name="questIds">The IDs of the village's quests</param>
 		/// <param name="now">The time now, in ZNet time ticks</param>
 		/// <param name="text">The summary, written to</param>
-		public static void Describe(List<Arrival> arrivals, string questId, long now, StringBuilder text)
+		public static void Describe(List<Arrival> arrivals, List<string> questIds, long now, StringBuilder text)
 		{
 			if (arrivals == null)
 			{
 				text.Append("On the road here: asking the server\n");
 				return;
 			}
-			List<Arrival> others = arrivals.FindAll((Arrival arrival) => arrival.QuestId.Length == 0 || arrival.QuestId != questId);
+			List<Arrival> others = arrivals.FindAll((Arrival arrival) => arrival.QuestId.Length == 0 || !questIds.Contains(arrival.QuestId));
 			if (others.Count == 0)
 			{
 				return;

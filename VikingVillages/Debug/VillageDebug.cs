@@ -138,8 +138,7 @@ namespace VikingVillages
 			long now = NetTime.Now();
 			List<VillageArrivals.Arrival> arrivals = VillageArrivals.Of(village);
 			text.Append(VillageQuests.Describe(village, arrivals, now));
-			QuestRecord quest = VillageQuests.Read(village);
-			VillageArrivals.Describe(arrivals, ((quest != null) ? quest.Id : ""), now, text);
+			VillageArrivals.Describe(arrivals, VillageQuests.ReadAll(village).ConvertAll((QuestRecord quest) => quest.Id), now, text);
 			List<Character> enemies = village.FindEnemies(VillageRespawn.EnemyReach);
 			if (enemies.Count > 0)
 			{
