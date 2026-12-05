@@ -422,6 +422,18 @@ namespace VikingVillages
 				return;
 			}
 			unsettledLogged[id] = Time.time;
+			Plugin.Log.LogInfo("Unsettled: the village at " + village.Farm.ToString("F0") + " gets the vikings it starts with once all of it has loaded - " + DescribeUnsettled(village));
+		}
+
+		/// <summary>
+		/// Describes how much of a village has settled for the log - how many of its zones have, and the first that
+		/// hasn't, whether it's loaded and how far it is from the player
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>Like "20 of its 22 zones have settled, and the zone at (3520, 0, -448) isn't loaded, 165m from the
+		/// player"</returns>
+		internal static string DescribeUnsettled(Village village)
+		{
 			List<Vector2s> zones = Zones(village);
 			int settled = 0;
 			Vector2s? first = null;
@@ -443,7 +455,7 @@ namespace VikingVillages
 				string state = (ZoneSystem.instance.IsZoneLoaded(first.Value) ? "has been loaded " + (zoneLoadedSince.TryGetValue(first.Value, out float since) ? (Time.time - since).ToString("F0") : "0") + "s of the " + SettleTime.ToString("F0") + " it takes" : "isn't loaded");
 				reason = ", and the zone at " + at.ToString("F0") + " " + state + ", " + Utils.DistanceXZ(at, ZNet.instance.GetReferencePosition()).ToString("F0") + "m from the player";
 			}
-			Plugin.Log.LogInfo("Unsettled: the village at " + village.Farm.ToString("F0") + " gets the vikings it starts with once all of it has loaded - " + settled + " of its " + zones.Count + " zones have settled" + reason);
+			return(settled + " of its " + zones.Count + " zones have settled" + reason);
 		}
 
 		/// <summary>

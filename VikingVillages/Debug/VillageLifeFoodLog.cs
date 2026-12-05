@@ -12,14 +12,15 @@ namespace VikingVillages
 	internal partial class VillageLife
 	{
 		/// <summary>
-		/// A village whose food is low - since when, when it was last checked, and the minutes its vikings have spent on
-		/// each job since
+		/// A village whose food is low - since when, when it was last checked, the minutes its vikings have spent on each
+		/// job since, and whether it was last found not all loaded, so its food couldn't be counted
 		/// </summary>
 		private class FoodLowSpell
 		{
 			public float Since;
 			public float CheckedAt;
 			public readonly Dictionary<string, float> Minutes = new Dictionary<string, float>();
+			public bool Unsettled;
 		}
 
 		/// <summary>
@@ -40,7 +41,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks each loaded village's food every FoodLowInterval seconds - writing it running low (see FoodLow), with
 		/// what each of its vikings is doing, counting the minutes its vikings spend on each job while it's low, and
-		/// writing it stocked again with those minutes
+		/// writing it stocked again with those minutes. A village that isn't all loaded (see VillageRespawn.Settled)
+		/// can't have its food counted, so it's passed over, and a spell of low food it's in carries on past it with a
+		/// line saying which of its zones it's waiting on
 		/// </summary>
 		internal static void CheckFoodLow()
 		{
@@ -54,19 +57,31 @@ namespace VikingVillages
 			{
 				Vector2Int key = new Vector2Int(Mathf.RoundToInt(village.Farm.x), Mathf.RoundToInt(village.Farm.z));
 				seen.Add(key);
-				bool low = FoodLow(village);
 				bool was = foodLow.TryGetValue(key, out FoodLowSpell spell);
 				string label = "the village at " + village.Farm.ToString("F0");
+				if (!VillageRespawn.Settled(village))
+				{
+					if (was)
+					{
+						if (!spell.Unsettled)
+						{
+							Plugin.Log.LogInfo("Food low: " + label + " can't have its food counted until all of it has loaded - " + VillageRespawn.DescribeUnsettled(village));
+						}
+						spell.Unsettled = true;
+						spell.CheckedAt = Time.time;
+					}
+					continue;
+				}
+				bool low = FoodLow(village);
 				if (low && !was)
 				{
 					foodLow[key] = new FoodLowSpell { Since = Time.time, CheckedAt = Time.time };
-					int food = ChestFoodWithinReach(village, out int outOfReach);
-					int vikings = village.Vikings().Count;
 					TestLog.Count("Troubles", "village food low");
-					Plugin.Log.LogWarning("Food low: " + label + " has " + food + " food in the chests within reach" + ((outOfReach > 0) ? " (" + outOfReach + " more out of reach)" : "") + " for " + vikings + " vikings, wanting " + Mathf.Max(1, vikings) * SpareMeals + " - " + DescribeVikingsDoing(village));
+					Plugin.Log.LogWarning("Food low: " + DescribeFoodLow(village, label) + " - " + DescribeVikingsDoing(village));
 				}
 				else if (low)
 				{
+					spell.Unsettled = false;
 					float minutes = (Time.time - spell.CheckedAt) / 60f;
 					spell.CheckedAt = Time.time;
 					foreach (VillageLife life in All)
@@ -84,7 +99,8 @@ namespace VikingVillages
 				{
 					foodLow.Remove(key);
 					TestLog.Count("Minutes", "village food low", (Time.time - spell.Since) / 60f);
-					Plugin.Log.LogInfo("Food low: " + label + " has enough food again after " + (Time.time - spell.Since).ToString("F0") + "s - minutes its vikings spent meanwhile, by job: " + DescribeMinutes(spell.Minutes));
+					string meals = ((village.IsCity() && CityFood.LastCount(village, out CityFood.Level _, out CityFood.Count count)) ? ", with " + CityFood.DescribeMeals(count) : "");
+					Plugin.Log.LogInfo("Food low: " + label + " has enough food again after " + (Time.time - spell.Since).ToString("F0") + "s" + meals + " - minutes its vikings spent meanwhile, by job: " + DescribeMinutes(spell.Minutes));
 				}
 			}
 			List<Vector2Int> gone = new List<Vector2Int>(foodLow.Keys);
@@ -93,6 +109,25 @@ namespace VikingVillages
 			{
 				foodLow.Remove(key);
 			}
+		}
+
+		/// <summary>
+		/// Describes a village's food for the line about it running low - for a city, its level and meals against the
+		/// days of them it needs for enough food (see CityFood), and for another village, the food in its chests within
+		/// reach against what its vikings want (see FoodShort)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="label">How the village is named in the log</param>
+		/// <returns>The description, starting with what it describes, like "the village at (10, 30, 20) has ..."</returns>
+		private static string DescribeFoodLow(Village village, string label)
+		{
+			if (village.IsCity() && CityFood.LastCount(village, out CityFood.Level level, out CityFood.Count count))
+			{
+				return("the food of the city at " + village.Farm.ToString("F0") + " is " + CityFood.DescribeCount(level, count) + ", wanting " + CityFood.LowDays.ToString("F1") + " days");
+			}
+			int food = ChestFoodWithinReach(village, out int outOfReach);
+			int vikings = village.Vikings().Count;
+			return(label + " has " + food + " food in the chests within reach" + ((outOfReach > 0) ? " (" + outOfReach + " more out of reach)" : "") + " for " + vikings + " vikings, wanting " + Mathf.Max(1, vikings) * SpareMeals);
 		}
 
 		/// <summary>

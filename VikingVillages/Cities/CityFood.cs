@@ -54,6 +54,58 @@ namespace VikingVillages
 		private static readonly Dictionary<ZDOID, bool> pcFoodLeft = new Dictionary<ZDOID, bool>();
 
 		/// <summary>
+		/// What a city's food came to when it was counted against its vikings - its meals, the days they last, and the
+		/// PC and NPC vikings eating them
+		/// </summary>
+		internal struct Count
+		{
+			public int Food;
+			public float Days;
+			public int PCs;
+			public int NPCs;
+		}
+
+		/// <summary>
+		/// Each city's food when it was last counted against its vikings, by its anchor's ZDO, for the log
+		/// </summary>
+		private static readonly Dictionary<ZDOID, Count> counts = new Dictionary<ZDOID, Count>();
+
+		/// <summary>
+		/// Gets a city's food level and count from when its food was last counted against its vikings (see Of)
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="level">Given its level</param>
+		/// <param name="count">Given its count</param>
+		/// <returns>True when it has been counted</returns>
+		internal static bool LastCount(Village village, out Level level, out Count count)
+		{
+			ZDOID id = village.Zdo.m_uid;
+			level = Level.Enough;
+			return(counts.TryGetValue(id, out count) && levels.TryGetValue(id, out level));
+		}
+
+		/// <summary>
+		/// Describes a city's food level and count for the log
+		/// </summary>
+		/// <param name="level">Its level</param>
+		/// <param name="count">Its count</param>
+		/// <returns>Like "very low - 220 meals, 0.6 days for its 48 PC and 14 NPC Vikings"</returns>
+		internal static string DescribeCount(Level level, Count count)
+		{
+			return(Describe(level) + " - " + DescribeMeals(count));
+		}
+
+		/// <summary>
+		/// Describes a city's meals and the days they last its vikings for the log
+		/// </summary>
+		/// <param name="count">Its count</param>
+		/// <returns>Like "220 meals, 0.6 days for its 48 PC and 14 NPC Vikings"</returns>
+		internal static string DescribeMeals(Count count)
+		{
+			return(count.Food + " meals, " + count.Days.ToString("F1") + " days for its " + count.PCs + " PC and " + count.NPCs + " NPC Vikings");
+		}
+
+		/// <summary>
 		/// Checks whether a city's chests held any of the PC vikings' food when they were last counted (see Of)
 		/// </summary>
 		/// <param name="village">The city</param>
@@ -209,9 +261,11 @@ namespace VikingVillages
 			float days = Days(food, pcs * pcMeals + npcs * npcMeals);
 			Level level = LevelFor(days, KeptLevel(known, was));
 			levels[id] = level;
+			Count count = new Count { Food = food, Days = days, PCs = pcs, NPCs = npcs };
+			counts[id] = count;
 			if (!known || level != was)
 			{
-				Plugin.Log.LogInfo("City: the food of the city at " + village.Farm.ToString("F0") + " is " + Describe(level) + " - " + food + " meals, " + days.ToString("F1") + " days for its " + pcs + " PC and " + npcs + " NPC Vikings");
+				Plugin.Log.LogInfo("City: the food of the city at " + village.Farm.ToString("F0") + " is " + DescribeCount(level, count));
 			}
 			return(level);
 		}
@@ -329,6 +383,7 @@ namespace VikingVillages
 			levels.Clear();
 			countedAt.Clear();
 			pcFoodLeft.Clear();
+			counts.Clear();
 		}
 	}
 }

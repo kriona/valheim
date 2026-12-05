@@ -384,7 +384,7 @@ NPC. Stays in the city and farm, is married, sleeps in the Bakery's house.
 - Bakery chests:
   - 1 chest of cloudberries, from the Foragers - starts with 2 stacks
   - 1 chest of barley flour (from barley) - starts with 2 stacks
-  - 1 chest of lox meat pies (lox meat, cloudberries, barley flour) - starts with 2 stacks
+  - 1 chest of lox meat pies (lox meat, cloudberries, barley flour) - starts full
   - 1 chest of bread (barley flour) - starts with 2 stacks
   - 1 chest with up to 200 wood - starts with 50
   - 1 chest for misc: 2 Celebratory Caps, 2 Tankards, delivered food
@@ -427,9 +427,9 @@ NPC. Stays in the city and farm, is married, sleeps in the Cookhouse's house.
 - A full chest of a food means its ingredients aren't gathered - with enough food that takes lox meat, the Hunters needn't hunt
 - Cookhouse chests:
   - 1 chest of onions, from the Farmers - starts with 2 stacks
-  - 1 chest of onion soup - starts with 2 stacks
+  - 1 chest of onion soup - starts full
   - 1 chest of lox meat, from the Hunters - starts with 2 stacks
-  - 1 chest of cooked lox meat - starts with 2 stacks
+  - 1 chest of cooked lox meat - starts full
   - 1 chest with up to 200 wood - starts with 50
   - 1 chest for misc: 2 Celebratory Caps, 2 Tankards, delivered food
 
@@ -606,7 +606,7 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 - In a raid, a Viking low on a food eats it straight away
 - When the city is low on food, NPC Vikings whose profession keeps them in the city put the PC Vikings first: they leave the onion soup for them, and go without bread when the barley flour is needed for lox meat pies. With no food left for the PC Vikings, they skip their meals, and give the food they carry to the PC Vikings
 - Each Viking starts with 3 days of meals
-- The barracks starts with 3 days of food for every Viking living there, a tavern for every Viking living there, and each house for its 2 Vikings
+- The barracks' food chest starts with as much onion soup, cooked lox meat and lox meat pie as it keeps - 4 stacks of each, short of 3 days for the Vikings living there - and a stack of bread, each tavern's with a stack of bread and 2 of onion soup, and each house's misc chest with 3 days of food for its 2 Vikings. With the Cookhouse's and Bakery's chests of them starting full, a new city starts with about 4 days of meals, enough food
 
 ## Gates
 
