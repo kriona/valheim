@@ -33,6 +33,7 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Welcome a traveler](#welcome-a-traveler) | A city's Jarl in their work or free time, next | Go to a traveler new to the city and welcome them | Yes |
 | [Mind the shop](#mind-the-shop) | A city's shopkeepers and Tavernkeepers when their schedule has them there, next | Stand at their own spot in their shop or tavern | Yes - and only NPC Vikings do it, since every shopkeeper and Tavernkeeper is one |
 | [Fetch celebration gear](#fetch-celebration-gear) | A city's Vikings while it prepares for, holds or cleans up after a celebration, next | Fetch a Celebratory Cap and a Tankard, and take them back after | Yes |
+| [Fetch and put back the fireworks](#fetch-and-put-back-the-fireworks) | A city's Jarl in their work or free time on a celebration's day, and after it, next | Fetch the fireworks for the show, and put back any left | Yes |
 | [Wake up](#wake-up) | A city's Vikings getting up, next | Eat, fill their quiver, restock food and mead in the barracks, then stand about at home | Yes |
 | [See to a fire that's out](#see-to-a-fire-thats-out) | Day or night, awake, ahead of all other work | Build back the village's fire when it's destroyed, or stack it when it has burnt out | Yes |
 | [Keep watch](#keep-watch) | Night | Patrol the village with a torch and wake it to danger | No |
@@ -525,7 +526,15 @@ Whatever their job, a Viking also grabs loot they go by - within 2 meters of the
 
 ### Celebrate in the Plaza
 
-On the evening of a city's [Harvest Festival](EVENTS.md#harvest-festival), from 21:00 to 22:00, everyone up then - the Tavernkeepers, the city's guests and the Watch who leave their posts for it too - walks to the plaza, dropping standing about, the tavern's gathering or minding their shop for it. Each picks a spot on the plaza or the road around it, at least 5 meters from the fire, and stands there facing the fire, moving on to another spot every 40-90 seconds. At 22:00 they head for bed, and the Watch back to their posts.
+On the evening of a city's [Harvest Festival](EVENTS.md#harvest-festival), from 21:00 to 22:00, everyone up then - the Tavernkeepers, the city's guests and the Watch who leave their posts for it too - walks to the plaza, dropping standing about, the tavern's gathering or minding their shop for it. Each picks a spot on the plaza or the road around it, at least 5 meters from the fire, and stands there facing the fire, moving on to another spot every 10-20 seconds - a game hour being 75 seconds. Nobody pulls out a torch there, as the fire lights the plaza. At 22:00 they head for bed, and the Watch back to their posts.
+
+The Jarl stands 4 meters from the fire, facing out, and gives a speech there from 21:05 to 21:25, a line every 5 game minutes. Through it everyone stays put, facing the Jarl - when the Jarl is within 12 meters of the fire - and holding up their Tankard, and at its last line, the toast, they drink to it with the toast emote, 30% of them calling out. After it they hang their Tankards back at their belts.
+
+At 21:30 the Jarl walks up to within 3 meters of the fire and, while it burns, sets off the fireworks they carry in it one every 2 seconds, the way a player throwing one in does, calling out as the first goes up. They keep to their spot by the fire until then, and mingle with the rest after.
+
+### Fetch and Put Back the Fireworks
+
+On the day of a city's celebration, a city's Jarl up and about with no fireworks fetches every firework from the nearest chest holding any - the Merchant's shop, where they're kept - carrying them for the show (see [Celebrate in the Plaza](#celebrate-in-the-plaza)). Once the day is over, in their work or free time, they put back any they still carry in the nearest chest that keeps fireworks with room for them. They look every 20 seconds.
 
 ### Fetch Celebration Gear
 

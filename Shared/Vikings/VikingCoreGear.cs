@@ -125,9 +125,10 @@ namespace Kriona.Vikings
 			bool shieldWorks = (shield != null && (!shield.m_shared.m_useDurability || shield.m_durability > 0f) && humanoid.GetInventory().ContainsItem(shield));
 			ItemDrop.ItemData backRight = (leftHanded ? null : weapon);
 			ItemDrop.ItemData backLeft = (leftHanded ? weapon : ((oneHanded && shieldWorks) ? shield : null));
-			// While it celebrates, its Tankard hangs at its belt in place of the weapon on its back
+			// While it celebrates, its Tankard hangs at its belt in place of the weapon on its back - unless it's holding
+			// it up
 			ItemDrop.ItemData tankard = ((life != null && life.IsActive() && life.WearsTankard()) ? OwnTankard() : null);
-			if (tankard != null)
+			if (tankard != null && !humanoid.IsItemEquiped(tankard))
 			{
 				backRight = tankard;
 			}

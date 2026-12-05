@@ -120,6 +120,12 @@ namespace VikingVillages
 			{
 				return(festive);
 			}
+			// A city's Jarl fetches the fireworks for a celebration, and puts back any left after
+			Job fireworks = FindFireworksWork();
+			if (fireworks != null)
+			{
+				return(fireworks);
+			}
 			// A city viking getting up does its wake-up jobs, and stays home until its work starts
 			if (CityActivity() == CitySchedule.Activity.WakeUp)
 			{

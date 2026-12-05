@@ -54,6 +54,7 @@ namespace VikingVillages
 			{ "CapeJob", "swap capes" },
 			{ "CelebrationGearJob", "fetch or take back celebration gear" },
 			{ "CelebrateJob", "celebrate in the plaza" },
+			{ "FireworksJob", "fetch or put back the fireworks" },
 			{ "LootJob", "put away loot" },
 			{ "MealJob", "cook meal" },
 			{ "MerchantTradeJob", "trade with merchant" },

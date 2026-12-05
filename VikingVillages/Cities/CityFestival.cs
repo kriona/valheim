@@ -19,6 +19,52 @@ namespace VikingVillages
 		internal const float EndHour = 22f;
 
 		/// <summary>
+		/// The hour the Jarl's speech starts, how many lines it has, and how long each takes, in hours - by the game's
+		/// clock, so every client agrees on where it's got to
+		/// </summary>
+		internal const float SpeechHour = PlazaHour + 5f / 60f;
+		internal const int SpeechLines = 4;
+		internal const float SpeechLineHours = 5f / 60f;
+		internal const float SpeechEndHour = SpeechHour + SpeechLines * SpeechLineHours;
+
+		/// <summary>
+		/// Works out which line of the Jarl's speech is due at an hour - the last of them the toast
+		/// </summary>
+		/// <param name="hour">The hour of the day, 0 to 24</param>
+		/// <returns>The line's index, or -1 outside the speech</returns>
+		internal static int SpeechLineAt(float hour)
+		{
+			hour = Mathf.Repeat(hour, 24f);
+			if (hour < SpeechHour)
+			{
+				return(-1);
+			}
+			int line = Mathf.FloorToInt((hour - SpeechHour) / SpeechLineHours);
+			return((line < SpeechLines) ? line : -1);
+		}
+
+		/// <summary>
+		/// Checks whether the Jarl's speech has reached its toast, its last line
+		/// </summary>
+		/// <param name="hour">The hour of the day, 0 to 24</param>
+		/// <returns>True while it has</returns>
+		internal static bool Toasting(float hour)
+		{
+			return(SpeechLineAt(hour) == SpeechLines - 1);
+		}
+
+		/// <summary>
+		/// Checks whether the fireworks are due - from FireworksHour until EndHour
+		/// </summary>
+		/// <param name="hour">The hour of the day, 0 to 24</param>
+		/// <returns>True when they are</returns>
+		internal static bool FireworksDue(float hour)
+		{
+			hour = Mathf.Repeat(hour, 24f);
+			return(hour >= FireworksHour && hour < EndHour);
+		}
+
+		/// <summary>
 		/// Checks whether a Watch viking's role leaves its post to celebrate - both patrols, and the first of each gate's
 		/// two places, while the towers' lookouts and the gates' others keep watch
 		/// </summary>

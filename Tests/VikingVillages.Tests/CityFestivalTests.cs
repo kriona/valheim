@@ -38,6 +38,26 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the Jarl's speech runs from 21:05 to 21:25, a line every 5 minutes ending with the toast, and that
+		/// the fireworks are due from 21:30 until bed
+		/// </summary>
+		[Fact]
+		public void TimesTheSpeechAndFireworks()
+		{
+			Assert.Equal(-1, CityFestival.SpeechLineAt(21f));
+			Assert.Equal(0, CityFestival.SpeechLineAt(21f + 6f / 60f));
+			Assert.Equal(1, CityFestival.SpeechLineAt(21f + 11f / 60f));
+			Assert.Equal(3, CityFestival.SpeechLineAt(21f + 24f / 60f));
+			Assert.Equal(-1, CityFestival.SpeechLineAt(21f + 26f / 60f));
+			Assert.True(CityFestival.Toasting(21f + 21f / 60f));
+			Assert.False(CityFestival.Toasting(21f + 16f / 60f));
+			Assert.False(CityFestival.FireworksDue(21.4f));
+			Assert.True(CityFestival.FireworksDue(21.5f));
+			Assert.False(CityFestival.FireworksDue(22f));
+			Assert.True(CityFestival.SpeechEndHour <= CityFestival.FireworksHour);
+		}
+
+		/// <summary>
 		/// Checks that the Watch leaving their posts join the tavern at 20:00 and the plaza at 21:00, and go back to their
 		/// posts at 22:00
 		/// </summary>

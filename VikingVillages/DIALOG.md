@@ -1217,6 +1217,21 @@ A Dvergr envoy in a [city](CITIES.md#dvergr-envoy-city-edition) (see [In a City]
 | One of the two mages keeping with the Jarl, in the Jarl's house | "Jarl. Your walls. Good stone."<br>"We built them to last."<br>"Hm. Dvergr build longer."<br><br>"The mist grows. Seekers more."<br>"Then our gates are open to you, if you need them."<br>"Hm. Good."<br><br>"Your mead. Strong."<br>"The finest in the land."<br>"Second finest."<br><br>"Trade. More copper. Less talk."<br>"We'll send what we can spare."<br>"Good."<br><br>"Your city. Big now."<br>"And growing, with friends like the Dvergr."<br>"Hm. Friends." | The Dvergr mages, with the PC or NPC Jarl answering |
 | One of the two mages keeping with the Merchant, in their shop | "Prices. Too high."<br>"For the Dvergr, a fair price. Always."<br>"Hm. Better."<br><br>"Copper. Tin. How much?"<br>"As much as you can carry."<br>"We carry much."<br><br>"Black metal. You buy?"<br>"Gladly, at a good price."<br>"Hm. We see."<br><br>"Your scales. Honest?"<br>"Weighed true, every one."<br>"Hm. We check." | The Dvergr mages, with the NPC Merchant answering |
 
+## Harvest Festival
+
+On the evening of a [city's](CITIES.md#harvest-festival) Harvest Festival (see [Harvest Festival](EVENTS.md#harvest-festival) in EVENTS.md), the Jarl gives a speech in the plaza, a line every 5 game minutes from 21:05, and sets off the fireworks at 21:30. The second and third lines go by the city's food - its stores full, or low.
+
+| When | Seen within | Lines | Who |
+|---|---|---|---|
+| The speech's first line, at 21:05 | 40 m, 6 s | "Friends! Gather close, all of you."<br>"Everyone, listen! Come closer to the fire."<br>"People of the city! A few words, then the mead." | The Jarl - PC, NPC |
+| The second line, the stores full | 40 m, 6 s | "The fields were kind to us this year. Our stores are full, and no one here will go hungry."<br>"What a harvest! The barley stands tall, the lox are fat, and the larders are bursting."<br>"Every chest in the city is full of bread and meat. That's the work of your hands." | The Jarl - PC, NPC |
+| The second line, the stores low | 40 m, 6 s | "It's been a lean season, I won't pretend otherwise. But we're still here, and still together."<br>"The stores are thinner than I'd like. Next season's harvest will be better, I promise you that."<br>"We've had leaner years than this, and we came through them. We'll come through this one too." | The Jarl - PC, NPC |
+| The third line, the stores full | 40 m, 6 s | "Thanks to our farmers, our hunters, our bakers and brewers - and to the gods, who smiled on our fields."<br>"Freyr gave us sun and rain in their seasons, and you did the rest. I'm proud of every one of you."<br>"We owe this to the gods, and to every one of you who worked from dawn to dusk." | The Jarl - PC, NPC |
+| The third line, the stores low | 40 m, 6 s | "Freyr, hear us tonight. Bless our fields, and send us a better harvest."<br>"We ask the gods for sun and rain, and full fields when the barley comes in."<br>"Let the gods see us gathered here, and grant us plenty in the season to come." | The Jarl - PC, NPC |
+| The toast, the speech's last line | 40 m, 6 s | "Raise your tankards! To the harvest, and to the city! Skål!"<br>"Drink with me! To our fields, our hearths and our people! Skål!"<br>"Tankards up! To the harvest - and to the next one! Skål!" | The Jarl - PC, NPC |
+| Drinking to the toast, 30% of the crowd | 20 m, 6 s | "Skål!"<br>"To the harvest!"<br>"To the city!"<br>"Skål! Skål!" | PC, NPC, Dvergr |
+| Setting off the first of the fireworks | 40 m, 6 s | "Now, watch the sky!"<br>"And now, the fireworks!"<br>"Eyes up, everyone!" | The Jarl - PC, NPC |
+
 ## Trading With NPC Vikings
 
 When you press T at an NPC Viking to trade with them for their village (see [Trading With NPC Vikings](LOGIC.md#trading-with-npc-vikings)), they say a word as the trade opens, or tell you why they won't trade. A stranger greets you as a stranger in place of the word. In a fight, swimming or asleep, they answer the way they do when you talk to them, and at a story by the fire they hush you.

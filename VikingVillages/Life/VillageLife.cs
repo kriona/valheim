@@ -2973,7 +2973,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether the viking wants a torch out - from just before sunset until dawn while it isn't near one of
-		/// the village's gathering fires, always then while it's on watch, never while it rests, and never by day
+		/// the village's gathering fires or celebrating in a city's plaza, always then while it's on watch, never while it
+		/// rests, and never by day
 		/// </summary>
 		/// <returns>True when it does</returns>
 		public bool WantsTorch()
@@ -2989,6 +2990,11 @@ namespace VikingVillages
 			if (IsWatch())
 			{
 				return(true);
+			}
+			// The plaza is lit by its fire, and the hand a torch takes holds up its Tankard there
+			if (job is CelebrateJob)
+			{
+				return(false);
 			}
 			List<Fireplace> fires = ((village != null) ? village.GatherFires() : new List<Fireplace>());
 			return(!fires.Exists((Fireplace fire) => fire != null && Utils.DistanceXZ(fire.transform.position, transform.position) <= TorchFireRange));
