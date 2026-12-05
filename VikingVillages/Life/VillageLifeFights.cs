@@ -309,8 +309,13 @@ namespace VikingVillages
 			{
 				return;
 			}
-			// An NPC viking never comes to help in a fight
+			// An NPC viking never comes to help in a fight, and a city's sleeping vikings sleep through it until they're
+			// called up (see CityAlarm)
 			if (attacker == humanoid || Peaceful() || !Hears(where) || !BaseAI.IsEnemy(humanoid, attacker))
+			{
+				return;
+			}
+			if (village != null && village.IsCity() && (inBed || dulled))
 			{
 				return;
 			}
@@ -359,8 +364,14 @@ namespace VikingVillages
 				WakeForDanger("an alarm");
 				return;
 			}
+			bool woken = (inBed || dulled);
 			Interrupt("an alarm");
 			SetDulled(false);
+			// A city's woken vikings shout to wake the others (see CityAlarm)
+			if (woken && village.IsCity() && Random.value < CityAlarm.WokenShoutChance)
+			{
+				VikingSpeech.SayFirst(humanoid, CityAlarm.WokenLines[Random.Range(0, CityAlarm.WokenLines.Length)], VikingSpeech.AlarmTime, VikingSpeech.AlarmCull);
+			}
 			Character enemy = NearestEnemy(AlarmRange);
 			if (enemy != null)
 			{

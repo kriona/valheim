@@ -1,0 +1,51 @@
+namespace VikingVillages
+{
+	/// <summary>
+	/// A city's "too few fighting" call (see CITIES.md's Combat) - its sleeping vikings sleep through a fight until 5
+	/// or fewer of its PC vikings are awake and in it, when one of those shouts and wakes everyone, and the woken shout
+	/// to wake the others
+	/// </summary>
+	internal static class CityAlarm
+	{
+		/// <summary>
+		/// The most PC vikings awake and fighting before they call the rest up, the least time between two calls a city's
+		/// vikings on one client make, and how often a fighting viking counts, in seconds
+		/// </summary>
+		internal const int TooFew = 5;
+		internal const float CallInterval = 60f;
+		internal const float CheckInterval = 2f;
+
+		/// <summary>
+		/// How likely a PC viking woken by an alarm in a city is to shout to wake the others
+		/// </summary>
+		internal const float WokenShoutChance = 0.3f;
+
+		/// <summary>
+		/// What a PC viking calls out when too few are fighting, and what a woken one shouts
+		/// </summary>
+		internal static readonly string[] CallLines =
+		{
+			"There are too few of us! Everyone up!",
+			"We need more swords! Wake up!",
+			"We can't hold them alone! Wake the city!"
+		};
+		internal static readonly string[] WokenLines =
+		{
+			"Up! There's fighting!",
+			"Wake up! They need us!",
+			"Everyone up! To arms!"
+		};
+
+		/// <summary>
+		/// Checks whether a city's PC vikings call the rest up - some are fighting, no more than TooFew, and some are
+		/// asleep
+		/// </summary>
+		/// <param name="fighting">How many of its PC vikings are awake and fighting</param>
+		/// <param name="asleep">How many of its PC vikings are asleep</param>
+		/// <returns>True when they do</returns>
+		internal static bool Calls(int fighting, int asleep)
+		{
+			return(fighting > 0 && fighting <= TooFew && asleep > 0);
+		}
+	}
+}

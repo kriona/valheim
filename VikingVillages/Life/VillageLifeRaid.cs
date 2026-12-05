@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -93,6 +94,56 @@ namespace VikingVillages
 			{
 				Interrupt("a raid");
 			}
+		}
+
+		/// <summary>
+		/// When a city's vikings on this client last called the rest up for too few fighting, by its anchor's ZDO, and when
+		/// the viking next counts who's fighting
+		/// </summary>
+		private static readonly Dictionary<ZDOID, float> lastTooFewCall = new Dictionary<ZDOID, float>();
+		private float nextTooFewCheck;
+
+		/// <summary>
+		/// Has a city's PC viking fighting, outside a raid, call the city up once too few of its PC vikings are awake and
+		/// fighting while others sleep (see CityAlarm), waking them all
+		/// </summary>
+		private void UpdateTooFewFighting()
+		{
+			if (village == null || !village.IsCity() || Time.time < nextTooFewCheck || ai.m_targetCreature == null || Peaceful() || inBed || dulled || VillageRaids.On(village))
+			{
+				return;
+			}
+			nextTooFewCheck = Time.time + CityAlarm.CheckInterval;
+			if (lastTooFewCall.TryGetValue(village.Zdo.m_uid, out float last) && Time.time - last < CityAlarm.CallInterval)
+			{
+				return;
+			}
+			int fighting = 0;
+			int asleep = 0;
+			foreach (VillageLife other in All)
+			{
+				if (other.village != village || !other.active || other.Peaceful())
+				{
+					continue;
+				}
+				if (other.inBed || other.dulled)
+				{
+					asleep++;
+				}
+				else if (other.ai.m_targetCreature != null)
+				{
+					fighting++;
+				}
+			}
+			if (!CityAlarm.Calls(fighting, asleep))
+			{
+				return;
+			}
+			lastTooFewCall[village.Zdo.m_uid] = Time.time;
+			lastAlarm = Time.time;
+			Plugin.Log.LogInfo("City: " + LogName() + " calls the city up, with " + fighting + " fighting and " + asleep + " asleep");
+			VikingSpeech.SayFirst(humanoid, CityAlarm.CallLines[Random.Range(0, CityAlarm.CallLines.Length)], VikingSpeech.AlarmTime, VikingSpeech.AlarmCull);
+			VillageSignals.SendAlarm(village);
 		}
 
 		/// <summary>

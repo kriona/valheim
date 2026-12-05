@@ -2230,6 +2230,7 @@ namespace VikingVillages
 				return(false);
 			}
 			UpdateRaid();
+			UpdateTooFewFighting();
 			VikingDoors.Update(humanoid);
 			if (UpdateHop())
 			{
