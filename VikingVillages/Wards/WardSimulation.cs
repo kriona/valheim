@@ -692,6 +692,7 @@ namespace VikingVillages
 		{
 			return(!WardVillages.InAny(local.Excluded, point) && InGameArea(ZoneSystem.GetZone(center), point));
 		}
+
 		/// <summary>
 		/// On the server, counts the wards it found in the world the last time it looked through it
 		/// </summary>
