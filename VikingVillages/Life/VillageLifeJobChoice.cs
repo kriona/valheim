@@ -547,6 +547,12 @@ namespace VikingVillages
 			{
 				return(lootWork);
 			}
+			// Home from a quest to a freezing biome, a city viking swaps the wolf cape back for its own
+			Job capeBack = FindCapeBackWork();
+			if (capeBack != null)
+			{
+				return(capeBack);
+			}
 			// A merchant is only in the village until the afternoon, so trading with them comes before the other chores
 			Job trade = (CityLets(CityChores.Chore.Trade) ? NPCFirst(FindMerchantTradeWork(), "Trade") : null);
 			if (trade != null)

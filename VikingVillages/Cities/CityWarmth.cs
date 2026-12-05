@@ -16,6 +16,17 @@ namespace VikingVillages
 		internal const string FrostMead = "MeadFrostResist";
 
 		/// <summary>
+		/// Checks whether a quest goes to a freezing biome - the Mountains or the Deep North - so a city's Vikings going
+		/// on it swap their linen capes for wolf capes at the Weaver Shop
+		/// </summary>
+		/// <param name="questBiome">The quest's biome, by VikingGear's order</param>
+		/// <returns>True when it does</returns>
+		internal static bool FreezingQuest(int questBiome)
+		{
+			return(questBiome == ResourceBook.Mountain || questBiome == ResourceBook.DeepNorth);
+		}
+
+		/// <summary>
 		/// Checks whether a frost damage modifier keeps the cold off, the way the game works it out for a player (see
 		/// Player.UpdateEnvStatusEffects) - slightly resistant, resistant or very resistant
 		/// </summary>

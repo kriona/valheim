@@ -845,7 +845,7 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			return(new QuestLeaveJob(this, record, me));
+			return(FindCapeForQuest(record) ?? new QuestLeaveJob(this, record, me));
 		}
 
 		/// <summary>

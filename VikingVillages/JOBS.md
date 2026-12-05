@@ -44,6 +44,7 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Orders for the Smith](#orders-for-the-smith) | In a city, before putting away loot | The Smith crafts a missing weapon, or crafts, upgrades or lines gear, for the Viking who asks, and brings it back | Only a city's Smith, and the PC Viking who asks |
 | [Put away loot](#put-away-loot) | Day 5 | Put what they carry in the chests | Yes |
 | [Pick up loot](#pick-up-loot) | Day 6 | Gather items lying around the village | First |
+| [Swap capes](#swap-capes) | In a city, after loot, and as a quest to a freezing biome sets out | Take a wolf cape from the Weaver Shop for the quest, leaving their own cape, and swap back once home | Yes |
 | [Trade with the merchant](#trade-with-the-merchant) | Day 7 | While a wandering merchant is there, sell them treasure, surplus and the dump pile, and buy what the village needs | First |
 | [Deliver food and mead](#deliver-food-and-mead) | In a city, ahead of cooking, in the last 1.5 hours of their work | Carry food and mead to the barracks, taverns and houses | Only a city's Chef, Baker and Brewer |
 | [Brew](#brew) | In a city, after cooking a meal | Tap the Brewery's ready fermenters, set the empty ones on their days, and make mead bases - and frost resistance mead in a tavern's fermenter while the city has nothing to keep warm | Only a city's Brewer |
@@ -497,6 +498,10 @@ When they can't get any nearer to an item they're after - up on a roof, behind a
 For 2 minutes after a fight, picking up loot also comes before standing about, strolling, petting an animal, talking, gathering at the fire and resting for the night - and before repairing, rebuilding, stacking the fire, stocking wood, crafting arrows and repairing gear, which the Viking drops for it - going on through dusk and night. Not for a Viking below three quarters of their health or keeping watch.
 
 Whatever their job, a Viking also grabs loot they go by - within 2 meters of them, the reach of your own autopickup, lying within 10 meters past the village's edge, that they'd pick up and have room for and no other Viking is after - looking every half second. It goes in their pack at once, and they put it away later, the way they put away any loot they carry. Not while there's danger near, they're seated, in bed or swimming, or they're lightening their load.
+
+### Swap Capes
+
+In a [city](CITIES.md#quests), a Viking setting out on a quest to the Mountains or the Deep North first walks to the Weaver Shop's clothes chest, once a quest, and swaps the cape they wear for a wolf cape, leaving their own in the chest - unless they already have a wolf cape, or the chest holds none, when they go as they are. Back home, after putting away their loot, they swap it back for a linen cape from the same chest, looking every 30 seconds while the chest has none.
 
 ### Trade With the Merchant
 

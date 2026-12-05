@@ -34,5 +34,18 @@ namespace VikingVillages.Tests
 			Assert.True(CityWarmth.Protects(frost));
 			Assert.False(CityWarmth.Protects((List<HitData.DamageModPair>)null));
 		}
+
+		/// <summary>
+		/// Checks that only quests to the Mountains and the Deep North take wolf capes
+		/// </summary>
+		[Fact]
+		public void FreezingQuestsAreTheMountainsAndDeepNorth()
+		{
+			Assert.True(CityWarmth.FreezingQuest(ResourceBook.Mountain));
+			Assert.True(CityWarmth.FreezingQuest(ResourceBook.DeepNorth));
+			Assert.False(CityWarmth.FreezingQuest(ResourceBook.Meadows));
+			Assert.False(CityWarmth.FreezingQuest(ResourceBook.Plains));
+			Assert.False(CityWarmth.FreezingQuest(-1));
+		}
 	}
 }
