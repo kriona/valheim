@@ -44,6 +44,7 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Put away loot](#put-away-loot) | Day 5 | Put what they carry in the chests | Yes |
 | [Pick up loot](#pick-up-loot) | Day 6 | Gather items lying around the village | First |
 | [Trade with the merchant](#trade-with-the-merchant) | Day 7 | While a wandering merchant is there, sell them treasure, surplus and the dump pile, and buy what the village needs | First |
+| [Deliver food and mead](#deliver-food-and-mead) | In a city, ahead of cooking, in the last 1.5 hours of their work | Carry food and mead to the barracks, taverns and houses | Only a city's Chef, Baker and Brewer |
 | [Cook](#cook) | Day 8 | Cook raw meat at the cooking stations | First |
 | [Cook a meal](#cook-a-meal) | Day 9 | Make a meal at the cauldron or food preparation table | First |
 | [Take up better gear](#take-up-better-gear) | Day 10 | Put on better gear from the chests | Only a circlet or strength belt no PC Viking wants |
@@ -600,6 +601,12 @@ The village's lights (see [Lighting](LOGIC.md#lighting) in LOGIC.md) burn day an
 ### Add Lighting
 
 Every 30 seconds the village looks first for a door of a house in its core, not built from a blueprint, with no light within 3 meters - its fire, gathering fires, torches and wisp torches, and the torches still to be built back after they were destroyed - and then along the lines its paths run between its houses for a stretch in its core more than 10 meters from every light. That's a new house or path, like one added for a player's bed. One Viking at a time takes the torch's resin, and the iron of an iron torch, from the village's chests and gets its wood, then builds the village's torch (see [Lighting](LOGIC.md#lighting)) with one swing - by a door, 1 meter out from the wall and 1.8 meters to the side of the doorway, on whichever side has room, off the lines its paths run along, the way the torches by its doors go up as it's laid out, or along a path, on open, level ground 1.5-2.5 meters beside the path's paint, off the path, out of the houses and the water. A spot with no room for a torch is left for 10 minutes. The torch is one of the village's own pieces from then on, built back when it's destroyed.
+
+### Deliver Food and Mead
+
+Only a [city](CITIES.md#jobs)'s Chef, Baker and Brewer do this, in the last hour and a half of their work, ahead of their cooking: the Chef delivers onion soup and cooked lox meat from the Cookhouse's chests, the Baker bread and lox meat pies from the Bakery's, and the Brewer medium stamina and healing meads from the Brewery's. Each goes to the barracks' and taverns' food chests and every house's misc chest - the Chef and Baker leaving out their own house, where their food is kept already - until it holds 3 days of it for the Vikings who live there: each food for those whose diet has it, eaten again once it's 60% worn off, and a mead of each kind a day for everyone. They carry as much as a place is short of, the chest it comes from holds and they can carry, a place at a time.
+
+A city's Vikings eat from their own home's chests first, where their food is delivered, and only when those hold nothing they eat now from the city's other chests.
 
 ### Sort the Chests
 

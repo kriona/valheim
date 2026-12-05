@@ -176,6 +176,18 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks how long until the part of a day ends, across midnight too
+		/// </summary>
+		[Fact]
+		public void FindsPartEnds()
+		{
+			Assert.Equal(1f, CitySchedule.UntilPartEnd(Profession.Hunter, Shift.Morning, 16f), 3);
+			Assert.Equal(1.5f, CitySchedule.UntilPartEnd(Profession.Hunter, Shift.Morning, 18.5f), 3);
+			Assert.Equal(1f, CitySchedule.UntilPartEnd(Profession.Tavernkeeper, Shift.Morning, 1f), 3);
+			Assert.Equal(3f, CitySchedule.UntilPartEnd(Profession.Tavernkeeper, Shift.Morning, 23f), 3);
+		}
+
+		/// <summary>
 		/// Checks that a shopkeeper minds its shop for the first stretch of its free time after work and no longer, and
 		/// that no one else does
 		/// </summary>

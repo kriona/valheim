@@ -48,7 +48,7 @@ namespace VikingVillages
 					Container to = SortTarget(roled, source.Key, item, out int room);
 					if (to != null && ClaimWork(source.Key.m_nview.GetZDO().m_uid))
 					{
-						return(new SortChestsJob(this, source.Key, to, item.m_dropPrefab.name, Mathf.Min(item.m_stack, room), false));
+						return(new SortChestsJob(this, source.Key, to, item.m_dropPrefab.name, Mathf.Min(item.m_stack, room), ChestRun.Sort));
 					}
 				}
 			}
@@ -87,7 +87,7 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			return(new SortChestsJob(this, store, emptiest, "Wood", wanted, true));
+			return(new SortChestsJob(this, store, emptiest, "Wood", wanted, ChestRun.ShopWood));
 		}
 
 		/// <summary>
@@ -124,6 +124,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Why a viking carries something from one of a city's chests to another
+		/// </summary>
+		internal enum ChestRun
+		{
+			Sort,
+			ShopWood,
+			Deliver
+		}
+
+		/// <summary>
 		/// Carrying something from one of a city's chests to another - walking to the first and taking as much of it as
 		/// the other has room for and the viking can carry, then walking to the other and putting it in. What it carries
 		/// is carried as loot, so when the job ends early it's still put away in a chest that keeps it
@@ -134,7 +144,7 @@ namespace VikingVillages
 			private readonly Container to;
 			private readonly string prefab;
 			private readonly int wanted;
-			private readonly bool wood;
+			private readonly ChestRun run;
 			private bool taken;
 			private int moved;
 			private float actAt = -1f;
@@ -147,14 +157,14 @@ namespace VikingVillages
 			/// <param name="target">The chest it puts in</param>
 			/// <param name="item">The item's prefab</param>
 			/// <param name="count">How many to carry</param>
-			/// <param name="shopWood">Whether it's stocking a shop's wood</param>
-			public SortChestsJob(VillageLife owner, Container source, Container target, string item, int count, bool shopWood) : base(owner)
+			/// <param name="why">Why it carries it</param>
+			public SortChestsJob(VillageLife owner, Container source, Container target, string item, int count, ChestRun why) : base(owner)
 			{
 				from = source;
 				to = target;
 				prefab = item;
 				wanted = count;
-				wood = shopWood;
+				run = why;
 			}
 
 			/// <summary>
@@ -163,7 +173,7 @@ namespace VikingVillages
 			/// <returns>Its name and what it carries</returns>
 			public override string Describe()
 			{
-				return((wood ? "Stocking a shop's wood" : "Sorting the chests") + " (" + (taken ? moved + " " : wanted + " ") + prefab + ")");
+				return(RunName(run) + " (" + (taken ? moved + " " : wanted + " ") + prefab + ")");
 			}
 
 			/// <summary>
@@ -212,7 +222,7 @@ namespace VikingVillages
 				{
 					life.PutLoot(to, loot);
 				}
-				TestLog.Count(wood ? "Stocked a shop's wood" : "Sorted into its chest", prefab, moved);
+				TestLog.Count(RunName(run), prefab, moved);
 				return(true);
 			}
 
@@ -223,6 +233,23 @@ namespace VikingVillages
 			{
 				life.ReleaseWork();
 			}
+		}
+
+		/// <summary>
+		/// Names why a viking carries something between a city's chests, for the debug hover and the test log's totals
+		/// </summary>
+		/// <param name="run">Why</param>
+		/// <returns>The name</returns>
+		internal static string RunName(ChestRun run)
+		{
+			switch (run)
+			{
+				case ChestRun.ShopWood:
+					return("Stocking a shop's wood");
+				case ChestRun.Deliver:
+					return("Delivering");
+			}
+			return("Sorting the chests");
 		}
 
 		/// <summary>

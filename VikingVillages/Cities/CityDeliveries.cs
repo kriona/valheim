@@ -1,0 +1,114 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// What a city's Chef, Baker and Brewer deliver at the end of their work (see CITIES.md's Jobs) - the Chef the onion
+	/// soup and cooked lox meat, the Baker the bread and lox meat pies and the Brewer the medium stamina and healing meads
+	/// - from their own building's chests to the barracks' and taverns' food chests and every house's misc chest, 3 days
+	/// of it for those who live there. The Chef and Baker leave out their own house, where their food is already kept
+	/// </summary>
+	internal static class CityDeliveries
+	{
+		/// <summary>
+		/// How many days of food and mead each place is stocked with
+		/// </summary>
+		internal const float Days = 3f;
+
+		/// <summary>
+		/// How many of each mead a viking is stocked with for a day
+		/// </summary>
+		internal const int MeadPerDay = 1;
+
+		/// <summary>
+		/// How long before the end of its work a deliverer delivers, in hours
+		/// </summary>
+		internal const float Window = 1.5f;
+
+		/// <summary>
+		/// Each delivered food's chest it's delivered from, by its role's name (see CityChests.RoleName)
+		/// </summary>
+		internal static readonly Dictionary<string, string> Sources = new Dictionary<string, string>
+		{
+			{ "OnionSoup", "Cookhouse:1" },
+			{ "CookedLoxMeat", "Cookhouse:3" },
+			{ "LoxPie", "Bakery:2" },
+			{ "Bread", "Bakery:3" },
+			{ "MeadStaminaMedium", "Brewery:3" },
+			{ "MeadHealthMedium", "Brewery:3" }
+		};
+
+		/// <summary>
+		/// The chests food and mead are delivered to, by their roles' names
+		/// </summary>
+		internal static readonly string[] Destinations =
+		{
+			CityDesigns.BarracksName + ":3",
+			CityDesigns.TavernName + ":0",
+			"Jarl:0",
+			"Bakery:5",
+			"Cookhouse:5",
+			"Brewery:5",
+			CityHomes.SmithName + ":5",
+			"Shop:4",
+			CityHomes.WeaverName + ":5"
+		};
+
+		/// <summary>
+		/// Lists what a profession delivers
+		/// </summary>
+		/// <param name="profession">The profession</param>
+		/// <returns>The items' prefabs, none for a profession that delivers nothing</returns>
+		internal static string[] Delivers(CityProfessions.Profession profession)
+		{
+			switch (profession)
+			{
+				case CityProfessions.Profession.Chef:
+					return(new[] { "OnionSoup", "CookedLoxMeat" });
+				case CityProfessions.Profession.Baker:
+					return(new[] { "LoxPie", "Bread" });
+				case CityProfessions.Profession.Brewer:
+					return(new[] { "MeadStaminaMedium", "MeadHealthMedium" });
+			}
+			return(new string[0]);
+		}
+
+		/// <summary>
+		/// Checks whether a profession delivers to a chest - one of the destinations, but for the Chef's and Baker's own
+		/// house's
+		/// </summary>
+		/// <param name="profession">The profession</param>
+		/// <param name="role">The chest's role's name</param>
+		/// <returns>True when it does</returns>
+		internal static bool DeliversTo(CityProfessions.Profession profession, string role)
+		{
+			if (System.Array.IndexOf(Destinations, role) < 0)
+			{
+				return(false);
+			}
+			string own = CityHomes.DesignFor(profession, true);
+			return(profession == CityProfessions.Profession.Brewer || !role.StartsWith(own + ":", System.StringComparison.OrdinalIgnoreCase));
+		}
+
+		/// <summary>
+		/// Works out how many of an item a place is stocked with for those who live there - 3 days of a food for those
+		/// whose diet has it, each eating it again once it's 60% worn off, or 3 days of a mead for everyone
+		/// </summary>
+		/// <param name="item">The item's prefab</param>
+		/// <param name="pcs">How many PC vikings live there</param>
+		/// <param name="npcs">How many NPC vikings live there</param>
+		/// <param name="dayLength">How long a day lasts, in seconds</param>
+		/// <param name="burnTime">How long the food lasts, in seconds, or 0 for a mead</param>
+		/// <returns>How many</returns>
+		internal static int Target(string item, int pcs, int npcs, float dayLength, float burnTime)
+		{
+			if (!CityFood.CityMeal(item))
+			{
+				return(Mathf.CeilToInt(Days * MeadPerDay * (pcs + npcs)));
+			}
+			int eaters = (CityFood.InDiet(item, false) ? pcs : 0) + (CityFood.InDiet(item, true) ? npcs : 0);
+			return(Mathf.CeilToInt(Days * eaters * CityFood.MealsPerDay(dayLength, new[] { burnTime })));
+		}
+	}
+}

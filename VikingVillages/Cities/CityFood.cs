@@ -135,7 +135,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="prefab">The food's prefab</param>
 		/// <returns>Its burn time, in seconds, or 0 when there's no such item</returns>
-		private static float BurnTime(string prefab)
+		internal static float BurnTime(string prefab)
 		{
 			GameObject item = ((ObjectDB.instance != null) ? ObjectDB.instance.GetItemPrefab(prefab) : null);
 			ItemDrop drop = ((item != null) ? item.GetComponent<ItemDrop>() : null);

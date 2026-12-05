@@ -16,6 +16,7 @@ namespace VikingVillages
 		{
 			PenFence,
 			Trade,
+			Deliver,
 			Cook,
 			Meal,
 			Food,
@@ -52,6 +53,7 @@ namespace VikingVillages
 		{
 			{ Chore.PenFence, new[] { CityProfessions.Profession.MaintenanceWorker, CityProfessions.Profession.FarmGuard } },
 			{ Chore.Trade, new[] { CityProfessions.Profession.Merchant } },
+			{ Chore.Deliver, new[] { CityProfessions.Profession.Chef, CityProfessions.Profession.Baker, CityProfessions.Profession.Brewer } },
 			{ Chore.Cook, new[] { CityProfessions.Profession.Chef, CityProfessions.Profession.Baker } },
 			{ Chore.Meal, new[] { CityProfessions.Profession.Chef, CityProfessions.Profession.Baker } },
 			{ Chore.Food, new[] { CityProfessions.Profession.Hunter, CityProfessions.Profession.FarmGuard } },

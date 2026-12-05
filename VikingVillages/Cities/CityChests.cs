@@ -549,6 +549,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Reads the name of a city chest's role (see RoleName)
+		/// </summary>
+		/// <param name="chest">The chest</param>
+		/// <returns>Its role's name, or "" for none</returns>
+		internal static string RoleNameOf(Container chest)
+		{
+			ZNetView view = chest.m_nview;
+			return((view != null && view.IsValid()) ? view.GetZDO().GetString(RoleKey) : "");
+		}
+
+		/// <summary>
 		/// Checks whether a chest is one a city was built with
 		/// </summary>
 		/// <param name="chest">The chest</param>

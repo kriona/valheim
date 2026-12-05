@@ -473,6 +473,12 @@ namespace VikingVillages
 			{
 				return(trade);
 			}
+			// A city's food and mead go out at the end of the deliverers' work (see FindDeliveryWork)
+			Job deliver = (CityLets(CityChores.Chore.Deliver) ? FindDeliveryWork() : null);
+			if (deliver != null)
+			{
+				return(deliver);
+			}
 			Job cook = (CityLets(CityChores.Chore.Cook) ? NPCFirst(FindCookWork(), "Cook") : null);
 			if (cook != null)
 			{

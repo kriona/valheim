@@ -229,6 +229,33 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out how long until the part of a profession's day it's in at an hour ends, on time - when the next part
+		/// doing something else starts
+		/// </summary>
+		/// <param name="profession">The profession</param>
+		/// <param name="shift">The Watch's shift</param>
+		/// <param name="hour">The hour of the day, 0 to 24</param>
+		/// <returns>How long, in hours, or 24 for a day of one part</returns>
+		internal static float UntilPartEnd(CityProfessions.Profession profession, CityProfessions.Shift shift, float hour)
+		{
+			Part[] day = DayOf(profession, shift);
+			hour = Mathf.Repeat(hour, 24f);
+			Activity now = OnTime(profession, shift, hour);
+			for (int pass = 0; pass < 2; pass++)
+			{
+				foreach (Part part in day)
+				{
+					float from = part.From + 24f * pass;
+					if (from > hour && part.Activity != now)
+					{
+						return(from - hour);
+					}
+				}
+			}
+			return(24f);
+		}
+
+		/// <summary>
 		/// Works out what a profession did just before the part of its day it's in at an hour started, on time
 		/// </summary>
 		/// <param name="profession">The profession</param>
@@ -297,6 +324,21 @@ namespace VikingVillages
 			float late = Late(zdo.m_uid.GetHashCode(), EnvMan.instance.GetDay(), LateMostOf(profession));
 			activity = At(profession, CityProfessions.ShiftOf(zdo), hour, late);
 			return(true);
+		}
+
+		/// <summary>
+		/// Works out how long until the part of a city viking's day it's in now ends, on time (see UntilPartEnd)
+		/// </summary>
+		/// <param name="zdo">The viking's ZDO</param>
+		/// <returns>How long, in hours, or 24 for a viking with no profession or before the game's clock is there</returns>
+		internal static float UntilPartEndNow(ZDO zdo)
+		{
+			CityProfessions.Profession profession = CityProfessions.Of(zdo);
+			if (profession == CityProfessions.Profession.None || EnvMan.instance == null)
+			{
+				return(24f);
+			}
+			return(UntilPartEnd(profession, CityProfessions.ShiftOf(zdo), EnvMan.instance.GetDayFraction() * 24f));
 		}
 
 		/// <summary>

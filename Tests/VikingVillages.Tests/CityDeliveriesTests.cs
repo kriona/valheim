@@ -1,0 +1,59 @@
+using Xunit;
+
+namespace VikingVillages.Tests
+{
+	/// <summary>
+	/// Tests what a city's Chef, Baker and Brewer deliver, where and how much (see CityDeliveries)
+	/// </summary>
+	public class CityDeliveriesTests
+	{
+		/// <summary>
+		/// Checks that every delivered item has a chest it's kept in that keeps it, and every destination keeps it too
+		/// </summary>
+		[Fact]
+		public void DeliversBetweenChestsThatKeepIt()
+		{
+			foreach (CityProfessions.Profession profession in new[] { CityProfessions.Profession.Chef, CityProfessions.Profession.Baker, CityProfessions.Profession.Brewer })
+			{
+				foreach (string item in CityDeliveries.Delivers(profession))
+				{
+					CityChests.Facts facts = new CityChests.Facts { Prefab = item, MaxStack = 10 };
+					Assert.NotNull(CityChests.KeptBy(CityChests.RoleFrom(CityDeliveries.Sources[item]), facts));
+					foreach (string role in CityDeliveries.Destinations)
+					{
+						Assert.True(CityChests.KeptBy(CityChests.RoleFrom(role), facts) != null, role + " doesn't keep " + item);
+					}
+				}
+			}
+			Assert.Empty(CityDeliveries.Delivers(CityProfessions.Profession.Watch));
+		}
+
+		/// <summary>
+		/// Checks that the Chef and Baker leave out their own house, while the Brewer delivers mead to theirs too
+		/// </summary>
+		[Fact]
+		public void LeavesOwnHouseOut()
+		{
+			Assert.False(CityDeliveries.DeliversTo(CityProfessions.Profession.Chef, "Cookhouse:5"));
+			Assert.True(CityDeliveries.DeliversTo(CityProfessions.Profession.Chef, "Bakery:5"));
+			Assert.False(CityDeliveries.DeliversTo(CityProfessions.Profession.Baker, "Bakery:5"));
+			Assert.True(CityDeliveries.DeliversTo(CityProfessions.Profession.Brewer, "Brewery:5"));
+			Assert.True(CityDeliveries.DeliversTo(CityProfessions.Profession.Chef, CityDesigns.BarracksName + ":3"));
+			Assert.False(CityDeliveries.DeliversTo(CityProfessions.Profession.Chef, "Cookhouse:1"));
+		}
+
+		/// <summary>
+		/// Checks how much of a food or mead a place is stocked with - 3 days for those whose diet has it
+		/// </summary>
+		[Fact]
+		public void StocksThreeDays()
+		{
+			// Eaten every 600 seconds of a 1800-second day - 3 a day each
+			Assert.Equal(3 * 3 * 4, CityDeliveries.Target("CookedLoxMeat", 4, 2, 1800f, 1000f));
+			Assert.Equal(3 * 3 * 6, CityDeliveries.Target("OnionSoup", 4, 2, 1800f, 1000f));
+			Assert.Equal(3 * 3 * 2, CityDeliveries.Target("Bread", 4, 2, 1800f, 1000f));
+			Assert.Equal(3 * 6, CityDeliveries.Target("MeadHealthMedium", 4, 2, 1800f, 0f));
+			Assert.Equal(0, CityDeliveries.Target("LoxPie", 0, 2, 1800f, 1000f));
+		}
+	}
+}

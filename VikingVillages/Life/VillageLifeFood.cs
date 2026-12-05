@@ -501,13 +501,23 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds the chest the viking eats from - wounded, the nearest of the village's chests it may use with food in it
 		/// it can eat now, and keeping its foods up, the one holding the food it eats first of all of them (see FoodIn),
-		/// the nearest of those alike, or for an NPC viking the nearest with stamina food it eats (see StaminaFoodIn)
+		/// the nearest of those alike, or for an NPC viking the nearest with stamina food it eats (see StaminaFoodIn) - a
+		/// city viking looking in its home's chests first
 		/// </summary>
 		/// <param name="topUp">True when it's keeping its foods up rather than eating for its wounds</param>
 		/// <returns>The chest, or null when there's none</returns>
 		private Container FindFoodChest(bool topUp)
 		{
 			List<Container> pantries = UsableChests().FindAll((Container chest) => FoodIn(chest, topUp) != null);
+			// A city viking eats from its home's chests, where its food is delivered, while they hold food it eats now
+			if (village.IsCity() && pantries.Count > 0 && Home(out VillagePaths.House home))
+			{
+				List<Container> atHome = pantries.FindAll((Container chest) => Village.InHouse(home, chest.transform.position, DeliveryHousePadding));
+				if (atHome.Count > 0)
+				{
+					pantries = atHome;
+				}
+			}
 			if (!topUp || pantries.Count == 0)
 			{
 				return(Nearest(pantries));
