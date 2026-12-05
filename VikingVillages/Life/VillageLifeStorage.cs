@@ -729,15 +729,27 @@ namespace VikingVillages
 		private const float ChestStandBelow = 3.5f;
 
 		/// <summary>
-		/// Checks whether the viking is near enough a chest to use it - within ChestReach of it, at the spot to stand at
-		/// to use it (see ChestStand), or within ChestCrowdReach of it in its room or in sight of it while someone else
-		/// stands at that spot (see InChestReach)
+		/// How far above a chest a viking's feet can be for it to reach down to the chest, as from a step or a slope
+		/// beside it, in meters - less than a floor over the chest stands above it
+		/// </summary>
+		private const float ChestReachAbove = 1.5f;
+
+		/// <summary>
+		/// Checks whether the viking is near enough a chest to use it - level with it (see ReachesChestHeight), and
+		/// within ChestReach of it, at the spot to stand at to use it (see ChestStand and AtStandHeight), or within
+		/// ChestCrowdReach of it in its room or in sight of it while someone else stands at that spot (see
+		/// InChestReach) - so a viking on a floor over the chest never uses it through the floor
 		/// </summary>
 		/// <param name="chest">The chest</param>
 		/// <returns>True when it is</returns>
 		internal bool AtChest(Container chest)
 		{
-			float toChest = Utils.DistanceXZ(chest.transform.position, transform.position);
+			Vector3 feet = transform.position;
+			if (!ReachesChestHeight(feet.y, chest.transform.position.y))
+			{
+				return(false);
+			}
+			float toChest = Utils.DistanceXZ(chest.transform.position, feet);
 			if (toChest <= ChestReach)
 			{
 				return(true);
@@ -746,7 +758,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			float toStand = Utils.DistanceXZ(stand, transform.position);
+			float toStand = (AtStandHeight(feet.y, stand.y) ? Utils.DistanceXZ(stand, feet) : float.MaxValue);
 			// Who stands at the spot and whether the chest is in the viking's room are only worked out when it's near
 			// enough to reach past them
 			bool crowded = (toChest <= ChestCrowdReach && toStand > ArriveReach && StandTaken(stand));
@@ -767,6 +779,31 @@ namespace VikingVillages
 		internal static bool InChestReach(float toChest, float toStand, bool standTaken, bool together)
 		{
 			return(InReach(toChest, toStand, ChestReach) || (standTaken && together && toChest <= ChestCrowdReach));
+		}
+
+		/// <summary>
+		/// Checks whether a viking's feet are at a height it can use a chest from - no more than ChestReachAbove above
+		/// it, so not on a floor over it, and no more than ChestStandBelow below it, as under a chest on the top shelf
+		/// </summary>
+		/// <param name="feet">The height of the viking's feet</param>
+		/// <param name="chest">The chest's height</param>
+		/// <returns>True when they are</returns>
+		internal static bool ReachesChestHeight(float feet, float chest)
+		{
+			float rise = feet - chest;
+			return(rise <= ChestReachAbove && rise >= -ChestStandBelow);
+		}
+
+		/// <summary>
+		/// Checks whether a viking's feet are level with the spot to stand at to use a chest - within ChestStandHeight
+		/// above or below it, as for someone counted as standing there (see StandTaken)
+		/// </summary>
+		/// <param name="feet">The height of the viking's feet</param>
+		/// <param name="stand">The spot's height</param>
+		/// <returns>True when they are</returns>
+		internal static bool AtStandHeight(float feet, float stand)
+		{
+			return(Mathf.Abs(feet - stand) <= ChestStandHeight);
 		}
 
 		/// <summary>

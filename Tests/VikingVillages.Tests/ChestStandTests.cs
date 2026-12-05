@@ -3,8 +3,8 @@ using UnityEngine;
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests which spots a viking can stand at to use a chest stacked on others or on a shelf, and where it looks at
-	/// the chest from there
+	/// Tests which spots a viking can stand at to use a chest stacked on others or on a shelf, where it looks at the
+	/// chest from there, and how high above or below a chest a viking can use it from
 	/// </summary>
 	public class ChestStandTests
 	{
@@ -40,6 +40,44 @@ namespace VikingVillages.Tests
 			Assert.Equal(3402.5f, at.x, 4);
 			Assert.Equal(41.2f, at.y, 4);
 			Assert.Equal(-433.3f, at.z, 4);
+		}
+
+		/// <summary>
+		/// Checks that a viking on the chest's floor, a step or slope above it, or on the floor under a chest high on a
+		/// shelf reaches it, and one on a floor over it doesn't - as on the Smith's upper floor at 45.3, over its chests
+		/// at 41.1, 42.2 and 43.2
+		/// </summary>
+		/// <param name="feet">The height of the viking's feet</param>
+		/// <param name="chest">The chest's height</param>
+		/// <param name="expected">Whether it reaches the chest</param>
+		[Theory]
+		[InlineData(41.2f, 41.1f, true)]
+		[InlineData(42.4f, 41.1f, true)]
+		[InlineData(41.2f, 43.2f, true)]
+		[InlineData(45.3f, 43.2f, false)]
+		[InlineData(45.3f, 42.2f, false)]
+		[InlineData(45.3f, 41.1f, false)]
+		[InlineData(37f, 41.1f, false)]
+		public void ReachesChestsOnItsOwnFloor(float feet, float chest, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.ReachesChestHeight(feet, chest));
+		}
+
+		/// <summary>
+		/// Checks that a viking counts as at the spot to stand at only when level with it, not on a floor over or under it
+		/// </summary>
+		/// <param name="feet">The height of the viking's feet</param>
+		/// <param name="stand">The spot's height</param>
+		/// <param name="expected">Whether it's level with the spot</param>
+		[Theory]
+		[InlineData(41.2f, 41.2f, true)]
+		[InlineData(42.5f, 41.2f, true)]
+		[InlineData(40f, 41.2f, true)]
+		[InlineData(45.3f, 41.2f, false)]
+		[InlineData(37f, 41.2f, false)]
+		public void AtTheStandOnlyLevelWithIt(float feet, float stand, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.AtStandHeight(feet, stand));
 		}
 	}
 }
