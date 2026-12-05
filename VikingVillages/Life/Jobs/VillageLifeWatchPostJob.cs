@@ -28,6 +28,23 @@ namespace VikingVillages
 		private const float ClimbCornerReach = 0.5f;
 
 		/// <summary>
+		/// How long a viking's climbing path (see ClimbToward) is kept before it's searched again, in seconds, and how far
+		/// the spot can move before it's searched again sooner, in meters
+		/// </summary>
+		private const float ClimbSearchInterval = 1f;
+		private const float ClimbSearchMove = 1f;
+
+		/// <summary>
+		/// The viking's climbing path, searched for itself rather than through its AI's own path, which its AI keeps for
+		/// whatever it walked to last - when that search was made, in Time.time seconds, the spot it was for, and whether
+		/// it found a way, whole or not
+		/// </summary>
+		private readonly List<Vector3> climbPath = new List<Vector3>();
+		private float climbSearchedAt = float.NegativeInfinity;
+		private Vector3 climbSearchedFor;
+		private bool climbFound;
+
+		/// <summary>
 		/// How long a Watch viking that found no way up to its spot, or gave up its walk there, keeps watch on the ground
 		/// instead before trying up top again, in seconds
 		/// </summary>
@@ -206,32 +223,72 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Walks the viking along its path toward a spot above it that it stands near seen from above, which Go would
-		/// take as reached already - to the first of the path's corners it isn't at yet, such as the foot of the stairs
+		/// take as reached already - to the first of the path's corners it isn't at yet, such as the foot of the stairs.
+		/// The path is searched for the spot itself, and searched again every ClimbSearchInterval seconds or once the
+		/// spot moves ClimbSearchMove
 		/// </summary>
 		/// <param name="spot">The spot</param>
 		/// <param name="run">True to run</param>
 		/// <returns>False when it finds no way up</returns>
 		private bool ClimbToward(Vector3 spot, bool run)
 		{
-			if (!ai.FindPath(spot) || ai.m_path.Count == 0)
+			if (!ClimbPathFresh(climbSearchedAt, climbSearchedFor, Time.time, spot))
+			{
+				climbSearchedAt = Time.time;
+				climbSearchedFor = spot;
+				climbPath.Clear();
+				climbFound = (Pathfinding.instance != null && Pathfinding.instance.GetPath(transform.position, spot, climbPath, ai.m_pathAgentType));
+			}
+			if (!climbFound)
 			{
 				return(false);
 			}
-			foreach (Vector3 corner in ai.m_path)
+			int corner = FirstCornerPast(climbPath, transform.position, ClimbCornerReach);
+			if (corner < 0)
 			{
-				if (Utils.DistanceXZ(corner, transform.position) >= ClimbCornerReach)
+				return(false);
+			}
+			ai.MoveTowards(climbPath[corner] - transform.position, run);
+			return(true);
+		}
+
+		/// <summary>
+		/// Checks whether a climbing path searched for a spot can still be gone by - searched under ClimbSearchInterval
+		/// seconds ago, for a spot within ClimbSearchMove of this one
+		/// </summary>
+		/// <param name="searchedAt">When it was searched for, in Time.time seconds</param>
+		/// <param name="searchedFor">The spot it was searched for</param>
+		/// <param name="now">The time now, in Time.time seconds</param>
+		/// <param name="spot">The spot the viking climbs toward now</param>
+		/// <returns>True when it can</returns>
+		internal static bool ClimbPathFresh(float searchedAt, Vector3 searchedFor, float now, Vector3 spot)
+		{
+			return(now - searchedAt < ClimbSearchInterval && Vector3.Distance(searchedFor, spot) < ClimbSearchMove);
+		}
+
+		/// <summary>
+		/// Finds the first of a path's corners that a viking isn't within reach of yet, seen from above
+		/// </summary>
+		/// <param name="corners">The path's corners</param>
+		/// <param name="from">Where the viking stands</param>
+		/// <param name="reach">How near a corner it has to be to take it as passed, in meters</param>
+		/// <returns>The corner's index, or -1 when it's within reach of them all</returns>
+		internal static int FirstCornerPast(List<Vector3> corners, Vector3 from, float reach)
+		{
+			for (int i = 0; i < corners.Count; i++)
+			{
+				if (new Vector2(corners[i].x - from.x, corners[i].z - from.z).magnitude >= reach)
 				{
-					ai.MoveTowards(corner - transform.position, run);
-					return(true);
+					return(i);
 				}
 			}
-			return(false);
+			return(-1);
 		}
 
 		/// <summary>
 		/// Writes to the log, in test or debug mode, why a Watch viking found no way up to its spot (see ClimbToward), at
-		/// most every NoWayUpLogInterval seconds for each viking - what its path search gave and whether it searched just
-		/// then or kept an earlier search's path, that path's corners, whether a whole path leads there with the areas
+		/// most every NoWayUpLogInterval seconds for each viking - what its climbing path's search gave and how long ago it
+		/// was made, that path's corners, whether a whole path leads there with the areas
 		/// it leaves out left out and with the roofs walked too, how far the spot's own patch of navmesh reaches toward
 		/// it and how near a navmesh tile's edge that ends, and the tiles of the viking and the spot - counting each why
 		/// (see CityWallTops.WhyNoWayUp) every time
@@ -249,31 +306,29 @@ namespace VikingVillages
 				return;
 			}
 			Vector3 from = transform.position;
-			float age = Time.time - ai.m_lastFindPathTime;
-			float targetOff = Vector3.Distance(ai.m_lastFindPathTarget, spot);
-			bool stale = (age > 0f && targetOff >= 1f);
-			bool found = ai.m_lastFindPathResult;
+			float age = Time.time - climbSearchedAt;
+			bool found = climbFound;
 			int agent = settings.m_build.agentTypeID;
 			NavMeshPathStatus masked = PathStatus(from, spot, new NavMeshQueryFilter { agentTypeID = agent, areaMask = settings.m_areaMask }, out _);
 			NavMeshPathStatus roofs = PathStatus(from, spot, new NavMeshQueryFilter { agentTypeID = agent, areaMask = settings.m_areaMask | (1 << NavmeshRoofs.RoofArea) }, out _);
 			NavMeshPathStatus patch = PathStatus(spot, from, new NavMeshQueryFilter { agentTypeID = agent, areaMask = NavMesh.AllAreas }, out Vector3 reach);
 			float tile = Pathfinding.instance.m_tileSize;
 			float edge = CityWallTops.TileEdgeDistance(reach, tile);
-			string why = CityWallTops.WhyNoWayUp(stale, found, masked == NavMeshPathStatus.PathComplete, roofs == NavMeshPathStatus.PathComplete, edge);
+			string why = CityWallTops.WhyNoWayUp(found, masked == NavMeshPathStatus.PathComplete, roofs == NavMeshPathStatus.PathComplete, edge);
 			TestLog.Count("Way up not found, by why", why);
 			if (Time.time < nextNoWayUpLog)
 			{
 				return;
 			}
 			nextNoWayUpLog = Time.time + NoWayUpLogInterval;
-			string search = ((age <= 0f) ? "searched just then" : "kept from " + age.ToString("F1") + "s ago, for a target " + targetOff.ToString("F1") + "m from the spot");
+			string search = ((age <= 0f) ? "searched just then" : "searched " + age.ToString("F1") + "s ago");
 			string corners = "no corners";
-			if (ai.m_path.Count > 0)
+			if (climbPath.Count > 0)
 			{
-				Vector3 last = ai.m_path[ai.m_path.Count - 1];
-				corners = ai.m_path.Count + " corners from " + ai.m_path[0].ToString("F1") + " to " + last.ToString("F1") + ", ending " + Utils.DistanceXZ(last, spot).ToString("F1") + "m off the spot and " + (spot.y - last.y).ToString("F1") + "m below it";
+				Vector3 last = climbPath[climbPath.Count - 1];
+				corners = climbPath.Count + " corners from " + climbPath[0].ToString("F1") + " to " + last.ToString("F1") + ", ending " + Utils.DistanceXZ(last, spot).ToString("F1") + "m off the spot and " + (spot.y - last.y).ToString("F1") + "m below it";
 			}
-			Plugin.Log.LogInfo("Way up: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") finds no way up to " + spot.ToString("F1") + ", " + Utils.DistanceXZ(from, spot).ToString("F1") + "m off and " + (spot.y - from.y).ToString("F1") + "m above it - " + why + "; its path search " + (found ? "found a way" : "found none") + ", " + search + ", " + corners + "; a path there with the areas it leaves out " + StatusName(masked) + ", walking the roofs too " + StatusName(roofs) + "; the spot's own navmesh reaches " + reach.ToString("F1") + " toward it (" + StatusName(patch) + "), " + edge.ToString("F1") + "m from a tile edge; the viking in tile " + CityWallTops.TileOf(from, tile) + " and the spot in tile " + CityWallTops.TileOf(spot, tile));
+			Plugin.Log.LogInfo("Way up: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") finds no way up to " + spot.ToString("F1") + ", " + Utils.DistanceXZ(from, spot).ToString("F1") + "m off and " + (spot.y - from.y).ToString("F1") + "m above it - " + why + "; its climbing path's search " + (found ? "found a way" : "found none") + ", " + search + ", " + corners + "; a path there with the areas it leaves out " + StatusName(masked) + ", walking the roofs too " + StatusName(roofs) + "; the spot's own navmesh reaches " + reach.ToString("F1") + " toward it (" + StatusName(patch) + "), " + edge.ToString("F1") + "m from a tile edge; the viking in tile " + CityWallTops.TileOf(from, tile) + " and the spot in tile " + CityWallTops.TileOf(spot, tile));
 		}
 
 		/// <summary>

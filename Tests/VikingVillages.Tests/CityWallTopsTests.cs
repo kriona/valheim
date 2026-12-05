@@ -97,18 +97,44 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks why a way up is said to be missing - a kept path first, then none found, a whole path within reach, roofs
-		/// cutting it, and a patch ending at a tile edge or elsewhere
+		/// Checks why a way up is said to be missing - none found first, then a whole path within reach, roofs cutting it,
+		/// and a patch ending at a tile edge or elsewhere
 		/// </summary>
 		[Fact]
 		public void NamesWhyThereIsNoWayUp()
 		{
-			Assert.Equal("a path kept from another search", CityWallTops.WhyNoWayUp(true, false, false, false, 0f));
-			Assert.Equal("no path", CityWallTops.WhyNoWayUp(false, false, false, false, 0f));
-			Assert.Equal("a whole path, every corner within reach", CityWallTops.WhyNoWayUp(false, true, true, true, 0f));
-			Assert.Equal("partial, roofs cut it", CityWallTops.WhyNoWayUp(false, true, false, true, 0f));
-			Assert.Equal("partial, the spot's patch ends at a tile edge", CityWallTops.WhyNoWayUp(false, true, false, false, CityWallTops.TileEdgeReach));
-			Assert.Equal("partial, the spot's patch ends elsewhere", CityWallTops.WhyNoWayUp(false, true, false, false, 3f));
+			Assert.Equal("no path", CityWallTops.WhyNoWayUp(false, true, true, 0f));
+			Assert.Equal("a whole path, every corner within reach", CityWallTops.WhyNoWayUp(true, true, true, 0f));
+			Assert.Equal("partial, roofs cut it", CityWallTops.WhyNoWayUp(true, false, true, 0f));
+			Assert.Equal("partial, the spot's patch ends at a tile edge", CityWallTops.WhyNoWayUp(true, false, false, CityWallTops.TileEdgeReach));
+			Assert.Equal("partial, the spot's patch ends elsewhere", CityWallTops.WhyNoWayUp(true, false, false, 3f));
+		}
+
+		/// <summary>
+		/// Checks that a Watch viking's climbing path is searched again once it's a second old or the spot has moved a
+		/// meter, and kept otherwise
+		/// </summary>
+		[Fact]
+		public void KeepsClimbPathsBriefly()
+		{
+			Vector3 spot = new Vector3(10f, 45f, 20f);
+			Assert.True(VillageLife.ClimbPathFresh(5f, spot, 5.9f, spot + new Vector3(0.5f, 0f, 0f)));
+			Assert.False(VillageLife.ClimbPathFresh(5f, spot, 6f, spot));
+			Assert.False(VillageLife.ClimbPathFresh(5f, spot, 5.1f, spot + new Vector3(0f, 1f, 0f)));
+		}
+
+		/// <summary>
+		/// Checks that a Watch viking climbs toward the first corner of its path it isn't within reach of, seen from
+		/// above, and finds none when it stands within reach of them all
+		/// </summary>
+		[Fact]
+		public void PicksTheFirstCornerPastReach()
+		{
+			Vector3 from = new Vector3(0f, 40f, 0f);
+			List<Vector3> corners = new List<Vector3> { new Vector3(0.1f, 40f, 0f), new Vector3(0f, 45f, 0.3f), new Vector3(0f, 41f, 2f), new Vector3(0f, 45f, 9f) };
+			Assert.Equal(2, VillageLife.FirstCornerPast(corners, from, 0.5f));
+			Assert.Equal(-1, VillageLife.FirstCornerPast(corners.GetRange(0, 2), from, 0.5f));
+			Assert.Equal(-1, VillageLife.FirstCornerPast(new List<Vector3>(), from, 0.5f));
 		}
 	}
 }

@@ -148,24 +148,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Names why a Watch viking found no way up to its spot, for the log and its count - its path was one kept from a
-		/// search for somewhere else, it found none, it found a whole path but stood within reach of every corner, roofs
-		/// cut its way and it would have one walking them, or the spot's own patch of navmesh ends at a tile's edge or
-		/// somewhere else
+		/// Names why a Watch viking found no way up to its spot, for the log and its count - it found no path, it found a
+		/// whole path but stood within reach of every corner, roofs cut its way and it would have one walking them, or
+		/// the spot's own patch of navmesh ends at a tile's edge or somewhere else
 		/// </summary>
-		/// <param name="stale">True when the path it went by was kept from a search for somewhere else</param>
 		/// <param name="found">True when its path search found a way, whole or not</param>
 		/// <param name="whole">True when a whole path leads there with the areas it leaves out left out</param>
 		/// <param name="wholeWithRoofs">True when a whole path leads there walking the roofs too</param>
 		/// <param name="edgeDistance">How far the end of the spot's own patch of navmesh lies from a tile's edge, in
 		/// meters</param>
 		/// <returns>The why</returns>
-		internal static string WhyNoWayUp(bool stale, bool found, bool whole, bool wholeWithRoofs, float edgeDistance)
+		internal static string WhyNoWayUp(bool found, bool whole, bool wholeWithRoofs, float edgeDistance)
 		{
-			if (stale)
-			{
-				return("a path kept from another search");
-			}
 			if (!found)
 			{
 				return("no path");
