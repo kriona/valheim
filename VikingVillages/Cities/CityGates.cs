@@ -15,7 +15,24 @@ namespace VikingVillages
 		/// <summary>
 		/// The gate's doors and its drawbridge
 		/// </summary>
-		internal static readonly string[] GatePrefabs = { "darkwood_gate", "piece_drawbridge" };
+		internal static readonly string[] GatePrefabs = { "darkwood_gate", DrawbridgePrefab };
+		internal const string DrawbridgePrefab = "piece_drawbridge";
+
+		/// <summary>
+		/// How far below a lowered drawbridge's deck and above it a player still stands on it, in meters
+		/// </summary>
+		private const float BridgeBelow = 0.5f;
+		private const float BridgeAbove = 2f;
+
+		/// <summary>
+		/// What a guard shouts at a player standing on the drawbridge while the gates should open or close, at most every
+		/// GrumbleAgain seconds, and what the next guard remarks a RemarkDelay later, RemarkChance of the time
+		/// </summary>
+		internal const string MakeUpYourMind = "In or out, make up your mind!";
+		internal static readonly string[] SameThing = { "My cat does the same thing.", "My dog does the same thing." };
+		private const float GrumbleAgain = 15f;
+		private const float RemarkDelay = 3f;
+		private const float RemarkChance = 0.5f;
 
 		/// <summary>
 		/// The RPC asking the client that owns a city's anchor to hold its gates open
@@ -61,11 +78,14 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Whether each city's gates were last set open, and until when they're held open for a player, by its anchor,
-		/// when each city's guards last called out to the local player, and when the gates are next looked at
+		/// when each city's guards last called out to the local player and to a player on a drawbridge, the guards'
+		/// remarks waiting to be said and when, and when the gates are next looked at
 		/// </summary>
 		private static readonly Dictionary<ZDOID, bool> setOpen = new Dictionary<ZDOID, bool>();
 		private static readonly Dictionary<ZDOID, float> heldUntil = new Dictionary<ZDOID, float>();
 		private static readonly Dictionary<ZDOID, float> greetedAt = new Dictionary<ZDOID, float>();
+		private static readonly Dictionary<ZDOID, float> grumbledAt = new Dictionary<ZDOID, float>();
+		private static readonly List<KeyValuePair<Character, float>> remarks = new List<KeyValuePair<Character, float>>();
 		private static float nextCheck;
 
 		/// <summary>
@@ -88,6 +108,8 @@ namespace VikingVillages
 			setOpen.Clear();
 			heldUntil.Clear();
 			greetedAt.Clear();
+			grumbledAt.Clear();
+			remarks.Clear();
 		}
 
 		/// <summary>
@@ -111,6 +133,7 @@ namespace VikingVillages
 		/// </summary>
 		public static void Update()
 		{
+			SayRemarks();
 			if (Time.time < nextCheck || ZNetScene.instance == null || EnvMan.instance == null)
 			{
 				return;
@@ -161,11 +184,102 @@ namespace VikingVillages
 				// Not all loaded yet - tried again next time
 				return;
 			}
+			// With a player standing on a lowered drawbridge, the gates stay as they are until they step off
+			Door blocked = doors.Find(OnBridge);
+			if (blocked != null)
+			{
+				Grumble(zdo.m_uid, blocked.transform.position);
+				return;
+			}
 			int moved = SetAll(doors, open);
 			setOpen[zdo.m_uid] = open;
 			if (moved > 0)
 			{
 				Plugin.Log.LogInfo("City: " + (open ? "opened" : "closed") + " the gates of the city at " + anchor.ToString("F0") + (raid ? " for a raid" : "") + (held ? " for a player" : ""));
+			}
+		}
+
+		/// <summary>
+		/// Checks whether a player stands on a gate's piece while it's a lowered drawbridge - within its bounds, from a
+		/// little below its deck to a player's height above it
+		/// </summary>
+		/// <param name="door">The gate's piece</param>
+		/// <returns>True when one does</returns>
+		private static bool OnBridge(Door door)
+		{
+			if (Utils.GetPrefabName(door.gameObject) != DrawbridgePrefab || door.m_nview.GetZDO().GetInt(ZDOVars.s_state) == 0)
+			{
+				return(false);
+			}
+			Bounds? deck = null;
+			foreach (Collider collider in door.GetComponentsInChildren<Collider>())
+			{
+				if (collider.enabled && !collider.isTrigger)
+				{
+					Bounds bounds = collider.bounds;
+					if (deck.HasValue)
+					{
+						bounds.Encapsulate(deck.Value);
+					}
+					deck = bounds;
+				}
+			}
+			if (!deck.HasValue)
+			{
+				return(false);
+			}
+			foreach (Player player in Player.GetAllPlayers())
+			{
+				Vector3 at = player.transform.position;
+				if (!player.IsDead() && at.x >= deck.Value.min.x && at.x <= deck.Value.max.x && at.z >= deck.Value.min.z && at.z <= deck.Value.max.z && at.y >= deck.Value.min.y - BridgeBelow && at.y <= deck.Value.max.y + BridgeAbove)
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Has the guard nearest a drawbridge a player stands on shout at them, at most every GrumbleAgain for each city -
+		/// and now and then the next guard remark on it a moment later
+		/// </summary>
+		/// <param name="anchor">The city's anchor</param>
+		/// <param name="bridge">Where the drawbridge stands</param>
+		private static void Grumble(ZDOID anchor, Vector3 bridge)
+		{
+			if (grumbledAt.TryGetValue(anchor, out float at) && Time.time - at < GrumbleAgain)
+			{
+				return;
+			}
+			List<Character> guards = Guards(bridge);
+			if (guards.Count == 0)
+			{
+				return;
+			}
+			grumbledAt[anchor] = Time.time;
+			VikingSpeech.Say(guards[0], MakeUpYourMind, VikingSpeech.TalkTime, VikingSpeech.TalkCull);
+			if (guards.Count > 1 && Random.value < RemarkChance)
+			{
+				remarks.Add(new KeyValuePair<Character, float>(guards[1], Time.time + RemarkDelay));
+			}
+		}
+
+		/// <summary>
+		/// Has the guards say the remarks waiting to be said once their time comes (see Grumble)
+		/// </summary>
+		private static void SayRemarks()
+		{
+			for (int i = remarks.Count - 1; i >= 0; i--)
+			{
+				if (Time.time < remarks[i].Value)
+				{
+					continue;
+				}
+				if (remarks[i].Key != null && !remarks[i].Key.IsDead())
+				{
+					VikingSpeech.Say(remarks[i].Key, SameThing[Random.Range(0, SameThing.Length)], VikingSpeech.TalkTime, VikingSpeech.TalkCull);
+				}
+				remarks.RemoveAt(i);
 			}
 		}
 

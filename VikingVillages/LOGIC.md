@@ -263,6 +263,7 @@ Large walled towns in the Plains, each home to 62 Vikings. [CITIES.md](CITIES.md
 - A city's gates open and its drawbridges lower at 6:00, and they close at night once none of its Vikings is still outside the walls (see [Gates](CITIES.md#gates)). They're only moved as that changes, so a gate you open or close in between stays as you left it until the next time
 - When a raid comes, the gates close once every Viking of the city is inside, by day too, and open again once it's over. The first PC Viking awake to notice it roars the night watch's raid alarm at any hour, waking the whole city - the Night shift sleeps by day - at most every 5 minutes
 - Opening or closing a Darkwood Gate or the drawbridge of any gate opens or closes every piece of all the gates
+- While a player stands on a lowered drawbridge, the gates neither open nor close when they should - they move once the player steps off - and the Watch Viking nearest shouts at them every 15 seconds, half the time with the next one remarking on it
 - At night, coming within 20 meters of a closed gate from outside has the Watch Viking nearest it call out to you, at most every 5 minutes. Waving within 30 meters has them call to the next guard to open the gates, and the gates stay open 20 seconds before closing again. Inside, talking to a Watch Viking posted at a gate while the gates are closed opens them the same way, whether they know you or not
 - No monster spawns inside a city's walls, by the world's spawns or a raid's
 
