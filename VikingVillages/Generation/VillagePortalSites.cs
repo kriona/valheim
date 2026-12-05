@@ -53,9 +53,10 @@ namespace VikingVillages
 			ZDO link = FindLink(request.Farm, request.Biome);
 			if (link == null)
 			{
-				if (!Pick(request.Biome, out Vector3 destination, out string how))
+				if (!Pick(request.Biome, out Vector3 destination, out string how, out string why))
 				{
-					Plugin.Log.LogInfo("Found no village for the portal of the village at " + request.Farm.ToString("F0") + " to lead to, so it has none");
+					string where = ((request.Biome == Heightmap.Biome.None) ? "in any biome" : ("in the " + request.Biome));
+					Plugin.Log.LogInfo("Found no village " + where + " for the portal of the village at " + request.Farm.ToString("F0") + " to lead to, so it has none - " + why);
 					return(true);
 				}
 				link = PutUp(destination, request);
@@ -189,11 +190,14 @@ namespace VikingVillages
 		/// <param name="biome">The biome it has to be in, or none for any a portal can lead to</param>
 		/// <param name="destination">Where the farm stands</param>
 		/// <param name="how">Which of those it is, for the log</param>
+		/// <param name="why">When there's nowhere, why each planned farm and spot looked at was turned down, for the log</param>
 		/// <returns>False when there's nowhere</returns>
-		private static bool Pick(Heightmap.Biome biome, out Vector3 destination, out string how)
+		private static bool Pick(Heightmap.Biome biome, out Vector3 destination, out string how, out string why)
 		{
 			how = "";
-			if (PickUndiscovered(biome, out destination))
+			why = "";
+			PortalSiteTally farms = new PortalSiteTally();
+			if (PickUndiscovered(biome, farms, out destination))
 			{
 				how = "a farm no one has found yet";
 				return(true);
@@ -201,19 +205,23 @@ namespace VikingVillages
 			ZoneSystem.ZoneLocation location = RandomFarm();
 			if (location == null)
 			{
+				why = farms.Describe("planned farms") + "; the game has no farms to place";
 				return(false);
 			}
-			if (PickSite(location, biome, false, out destination))
+			PortalSiteTally unexplored = new PortalSiteTally();
+			if (PickSite(location, biome, false, unexplored, out destination))
 			{
 				ZoneSystem.instance.RegisterLocation(location, destination, false);
 				how = "a new farm where no one has been";
 				return(true);
 			}
-			if (PickSite(location, biome, true, out destination))
+			PortalSiteTally open = new PortalSiteTally();
+			if (PickSite(location, biome, true, open, out destination))
 			{
 				how = "a new farm on open ground";
 				return(true);
 			}
+			why = farms.Describe("planned farms") + "; " + unexplored.Describe("spots where no one has been") + "; " + open.Describe("spots on open ground");
 			return(false);
 		}
 
@@ -222,24 +230,49 @@ namespace VikingVillages
 		/// generated and with no portal leading to it already
 		/// </summary>
 		/// <param name="biome">The biome it has to be in, or none for any a portal can lead to</param>
+		/// <param name="tally">Counts the planned farms looked at and why each was turned down</param>
 		/// <param name="farm">The farm's planned spot</param>
 		/// <returns>False when there's none</returns>
-		private static bool PickUndiscovered(Heightmap.Biome biome, out Vector3 farm)
+		private static bool PickUndiscovered(Heightmap.Biome biome, PortalSiteTally tally, out Vector3 farm)
 		{
 			farm = Vector3.zero;
 			List<Vector3> portals = PortalFarms();
 			List<Vector3> found = new List<Vector3>();
 			foreach (ZoneSystem.LocationInstance instance in ZoneSystem.instance.m_locationInstances.Values)
 			{
-				Vector3 spot = instance.m_position;
-				if (instance.m_placed || !FarmSpawns.IsVillageFarm(instance) || ZoneSystem.instance.IsZoneGenerated(ZoneSystem.GetZone(spot)) || !InBiome(spot, biome))
+				if (!FarmSpawns.IsFarm(instance.m_location))
 				{
 					continue;
 				}
-				if (!portals.Exists((Vector3 portal) => Utils.DistanceXZ(portal, spot) <= VillagePortals.FarmMatch))
+				tally.Tried++;
+				Vector3 spot = instance.m_position;
+				PortalSiteTally.Reason reason = PortalSiteTally.Reason.None;
+				if (!FarmSpawns.IsVillageFarm(instance))
 				{
-					found.Add(spot);
+					reason = PortalSiteTally.Reason.LeftAbandoned;
 				}
+				else if (instance.m_placed)
+				{
+					reason = PortalSiteTally.Reason.Placed;
+				}
+				else if (ZoneSystem.instance.IsZoneGenerated(ZoneSystem.GetZone(spot)))
+				{
+					reason = PortalSiteTally.Reason.ZoneGenerated;
+				}
+				else if (!InBiome(spot, biome))
+				{
+					reason = PortalSiteTally.Reason.Biome;
+				}
+				else if (portals.Exists((Vector3 portal) => Utils.DistanceXZ(portal, spot) <= VillagePortals.FarmMatch))
+				{
+					reason = PortalSiteTally.Reason.BehindPortal;
+				}
+				if (reason != PortalSiteTally.Reason.None)
+				{
+					tally.Add(reason);
+					continue;
+				}
+				found.Add(spot);
 			}
 			if (found.Count == 0)
 			{
@@ -256,23 +289,44 @@ namespace VikingVillages
 		/// <param name="location">The farm's location</param>
 		/// <param name="biome">The biome it has to be in, or none for any a portal can lead to</param>
 		/// <param name="generated">True for a zone already generated</param>
+		/// <param name="tally">Counts the spots looked at and why each was turned down</param>
 		/// <param name="spot">The spot, on the ground</param>
 		/// <returns>False when none of SiteTries spots will do</returns>
-		private static bool PickSite(ZoneSystem.ZoneLocation location, Heightmap.Biome biome, bool generated, out Vector3 spot)
+		private static bool PickSite(ZoneSystem.ZoneLocation location, Heightmap.Biome biome, bool generated, PortalSiteTally tally, out Vector3 spot)
 		{
 			float radius = Mathf.Max(location.m_exteriorRadius, location.m_interiorRadius);
 			for (int i = 0; i < SiteTries; i++)
 			{
+				tally.Tried++;
 				Vector2 point = Random.insideUnitCircle * WorldReach;
 				Vector2s zone = ZoneSystem.GetZone(new Vector3(point.x, 0f, point.y));
-				if (ZoneSystem.instance.IsZoneGenerated(zone) != generated || ZoneSystem.instance.m_locationInstances.ContainsKey(zone))
+				if (ZoneSystem.instance.IsZoneGenerated(zone) != generated)
 				{
+					tally.Add(generated ? PortalSiteTally.Reason.ZoneNotGenerated : PortalSiteTally.Reason.ZoneGenerated);
+					continue;
+				}
+				if (ZoneSystem.instance.m_locationInstances.ContainsKey(zone))
+				{
+					tally.Add(PortalSiteTally.Reason.ZoneHasLocation);
 					continue;
 				}
 				spot = ZoneSystem.GetRandomPointInZone(zone, radius);
-				if (FitsFarm(location, biome, ref spot) && (!generated || IsClear(spot)))
+				PortalSiteTally.Reason reason = FitsFarm(location, biome, ref spot, out float delta);
+				if (reason == PortalSiteTally.Reason.None && generated && !IsClear(spot))
+				{
+					reason = PortalSiteTally.Reason.NotClear;
+				}
+				if (reason == PortalSiteTally.Reason.None)
 				{
 					return(true);
+				}
+				if (reason == PortalSiteTally.Reason.TerrainDelta)
+				{
+					tally.AddUneven(delta, location.m_maxTerrainDelta);
+				}
+				else
+				{
+					tally.Add(reason);
 				}
 			}
 			spot = Vector3.zero;
@@ -284,30 +338,45 @@ namespace VikingVillages
 		/// location - its biome area, height above the water, how much the ground rises and falls across it and how far
 		/// it is from the farms near it - for a village of the Plains or an easier biome (see VillageCooking.BiomeAt)
 		/// rather than the farm's own, and away from the
-		/// world's start location (see StartClearance)
+		/// world's start location (see StartClearance) - giving the first check it fails, for the log
 		/// </summary>
 		/// <param name="location">The farm's location</param>
 		/// <param name="biome">The biome it has to be in, or none for any a portal can lead to</param>
 		/// <param name="spot">The spot, put at the ground's height</param>
-		/// <returns>True when it can</returns>
-		private static bool FitsFarm(ZoneSystem.ZoneLocation location, Heightmap.Biome biome, ref Vector3 spot)
+		/// <param name="delta">How much the ground rises and falls across it, in meters, or 0 when it was turned down
+		/// before that was looked at</param>
+		/// <returns>The check it failed, or None when it can</returns>
+		private static PortalSiteTally.Reason FitsFarm(ZoneSystem.ZoneLocation location, Heightmap.Biome biome, ref Vector3 spot, out float delta)
 		{
-			if (!InBiome(spot, biome) || (location.m_biomeArea & WorldGenerator.instance.GetBiomeArea(spot)) == 0 || StartClearance.NearStart(spot))
+			delta = 0f;
+			if (!InBiome(spot, biome))
 			{
-				return(false);
+				return(PortalSiteTally.Reason.Biome);
+			}
+			if ((location.m_biomeArea & WorldGenerator.instance.GetBiomeArea(spot)) == 0)
+			{
+				return(PortalSiteTally.Reason.BiomeArea);
+			}
+			if (StartClearance.NearStart(spot))
+			{
+				return(PortalSiteTally.Reason.NearStart);
 			}
 			spot.y = WorldGenerator.instance.GetHeight(spot.x, spot.z);
 			float altitude = spot.y - ZoneSystem.instance.m_waterLevel;
 			if (altitude < location.m_minAltitude || altitude > location.m_maxAltitude)
 			{
-				return(false);
+				return(PortalSiteTally.Reason.Altitude);
 			}
-			WorldGenerator.instance.GetTerrainDelta(spot, location.m_exteriorRadius, out float delta, out Vector3 _);
+			WorldGenerator.instance.GetTerrainDelta(spot, location.m_exteriorRadius, out delta, out Vector3 _);
 			if (delta > location.m_maxTerrainDelta || delta < location.m_minTerrainDelta)
 			{
-				return(false);
+				return(PortalSiteTally.Reason.TerrainDelta);
 			}
-			return(location.m_minDistanceFromSimilar <= 0f || !ZoneSystem.instance.HaveLocationInRange(location.m_prefab.m_assetID, location.m_group, spot, location.m_minDistanceFromSimilar));
+			if (location.m_minDistanceFromSimilar > 0f && ZoneSystem.instance.HaveLocationInRange(location.m_prefab.m_assetID, location.m_group, spot, location.m_minDistanceFromSimilar))
+			{
+				return(PortalSiteTally.Reason.NearSimilar);
+			}
+			return(PortalSiteTally.Reason.None);
 		}
 
 		/// <summary>
