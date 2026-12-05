@@ -157,7 +157,9 @@ namespace VikingVillages
 		{
 			if (Peaceful())
 			{
-				return(ShelterRaidJob());
+				// An Elsa in a city goes up on the walls to cast Icebolt at the raid rather than sheltering
+				Job wall = (body.CastsIce() ? CityRaidPost() : null);
+				return(wall ?? ShelterRaidJob());
 			}
 			if (IsNight() && IsWatch())
 			{

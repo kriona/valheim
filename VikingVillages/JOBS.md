@@ -338,6 +338,7 @@ In a city, the PC Vikings take their places at the walls rather than around the 
 
 - **Holding the gate:** the Watch whose role today is at a gate, the first 3 of the city's Adventurers, and anyone with no bow and arrows stand 5 meters inside the gate nearest the raid, spread 8 meters along it
 - **Up on the walls:** every other archer goes up the gates' stairs onto the walkway of the side facing the raid, spread over 30 meters around the point across from its middle and keeping 8 meters from the towers, and shoots down at it - with no way to an enemy outside, they pick their bow (see [Weapons](LOGIC.md#weapons)). An archer with no way up found holds the gate instead
+- **Elsa:** an NPC Viking named Elsa goes up on the walls too, rather than [sheltering](#shelter-from-a-raid), and casts Icebolt down at the nearest enemy within 50 meters past the city's edge whenever her spell is ready and the bolt would hit (see [Names](LOGIC.md#names) in LOGIC.md). With no way up found, she shelters
 
 ## Night and Dusk
 

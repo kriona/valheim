@@ -10,9 +10,15 @@ namespace VikingVillages
 	internal partial class VillageLife
 	{
 		/// <summary>
-		/// Finds a city viking's place through a raid on its city
+		/// How far past the city's edge an NPC Elsa up on the walls looks for an enemy to cast Icebolt at, in meters
 		/// </summary>
-		/// <returns>The job, or null outside a city, or when its plan or the raid can't be found</returns>
+		private const float WallCastReach = 50f;
+
+		/// <summary>
+		/// Finds a city viking's place through a raid on its city - for an NPC Elsa, up on the walls to cast at it
+		/// </summary>
+		/// <returns>The job, or null outside a city, when its plan or the raid can't be found, or for an NPC Elsa with no
+		/// way up</returns>
 		private Job CityRaidPost()
 		{
 			if (village == null || !village.IsCity() || !VillageRaids.Where(village, out Vector3 raid))
@@ -28,14 +34,20 @@ namespace VikingVillages
 			float level = village.Zdo.GetFloat(CityAnchor.LevelKey, anchor.y);
 			Vector2 toward = new Vector2(raid.x - anchor.x, raid.z - anchor.z);
 			int hash = nview.GetZDO().m_uid.GetHashCode();
-			if (!CityHoldsGate())
+			bool caster = Peaceful();
+			if (caster || !CityHoldsGate())
 			{
 				Vector2 point = CityRaid.WallPoint(plan.Walls.Line, toward, CityRaid.Shift(hash, CityRaid.WallSpread));
 				if (CityWallTops.Find(new Vector3(anchor.x + point.x, level, anchor.z + point.y), level, ai.m_pathAgentType, out Vector3 top))
 				{
 					return(new CityRaidJob(this, top, true));
 				}
-				TestLog.Count("City", "Raid archer kept at the gate, no way up found");
+				TestLog.Count("City", (caster ? "Raid caster kept sheltering" : "Raid archer kept at the gate") + ", no way up found");
+			}
+			// An NPC Elsa with no way up shelters rather than holding the gate
+			if (caster)
+			{
+				return(null);
 			}
 			int gate = CityRaid.NearestGate(plan.Walls.Gates, toward);
 			if (gate < 0)
@@ -145,6 +157,11 @@ namespace VikingVillages
 					return(false);
 				}
 				life.ai.StopMoving();
+				// An NPC Elsa, who picks no fights, casts Icebolt down at the nearest enemy herself
+				if (life.Peaceful() && life.UpdateIceSpells(life.NearestEnemy(WallCastReach)))
+				{
+					return(false);
+				}
 				if (Time.time >= nextLook)
 				{
 					nextLook = Time.time + Random.Range(2f, 4f);
