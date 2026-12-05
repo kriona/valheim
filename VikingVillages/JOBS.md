@@ -394,6 +394,18 @@ For now the lookouts stand on the ground inside the towers and gates rather than
 
 A city's Baker, Brewer, Chef, Merchant, Smith and Weaver mind their shop in their work time when there's no [day work](#day-work) for them, and for 0-2 hours of their free time after work, a different length each day (see [Free Time](CITIES.md#free-time)). The Tavernkeepers mind their tavern all through their work, 17:00-2:00, in place of gathering. They walk to a spot of their own on its floor - kept each time, and picked again when another Viking minding it stands within 1.25 meters of it - and stand there 60-120 seconds, looking around every 3-6 seconds, then pick their next job. A shopkeeper minding their shop in their work time drops it for any work that comes up, looking every 5 seconds. Only their own shop or tavern is minded, never a building they were put up in until the city had theirs.
 
+The Weaver and Tavernkeepers craft what the city keeps, in their work time ahead of minding the shop or tavern, looking every 15 seconds - the first thing their profession makes that the city holds fewer of, counting what they carry, and that its stations and chests can make, going out for nothing it's short of:
+
+| Who | Crafts, in order | Kept in | How many |
+| --- | --- | --- | --- |
+| Weaver | Wolf capes | The Weaver Shop's chest of spare clothes | One for each Adventurer, 7 |
+| Weaver | Midsummer Crowns - 10 dandelions at a workbench, though the game has turned their recipe off | The Jarl's wardrobe | 2 |
+| Weaver | Celebratory Caps | The Weaver Shop's 3 chests of caps | One for every Viking sleeping in the taverns and barracks |
+| Tavernkeeper | The Horn of Celebration, from its recipe though the game has turned it off | The Jarl's wardrobe | 1 |
+| Tavernkeeper | Tankards | Every tavern's 3 chests of Tankards | One for every Viking sleeping in the taverns and barracks, across the taverns |
+
+They craft one at a time, the way [arrows](#craft-arrows) are crafted, and carry each as loot, which they put away in its chest. See [Weaver](CITIES.md#weaver) and [Tavernkeeper](CITIES.md#tavernkeeper).
+
 ### Wake Up
 
 A city's Viking getting up (see [Schedules](CITIES.md#schedules)) [eats](#keep-their-foods-up) while the chests hold food enough to go around - or [eats](#eat) when hurt - and a PC Viking [fills their quiver](#fill-their-quiver). One living in the barracks then restocks from its chest of delivered food and mead (see [Wake Up](CITIES.md#jobs) in CITIES.md), taking enough to have 2 of each food of their own diet and 2 medium healing meads of their own - an NPC Viking leaving the PC Vikings' food while the city is low on food. They eat that food through the day and night before going to a chest for more, and drink the meads in a fight when badly hurt. With that done they [stand about](#stand-about) inside their home until their work starts, never looking for other work.

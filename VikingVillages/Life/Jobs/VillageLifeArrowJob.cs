@@ -491,7 +491,8 @@ namespace VikingVillages
 		/// walking to the station and working at it with the player's crafting animation and the station's sounds, then
 		/// trading what it carries for the arrows, a batch at a time until its quiver is nearly full - the game's
 		/// crafting isn't run. Once it's done, what it carries for crafting goes back to a chest. Wooden arrows to train
-		/// with (see TrainingArrowPlan) are crafted the same way, until the viking has TrainArrows of them
+		/// with (see TrainingArrowPlan) are crafted the same way, until the viking has TrainArrows of them, and so is what
+		/// a city's Smith, Weaver or Tavernkeeper crafts for its chests (see ArrowPlan.ForCity), carried as loot for them
 		/// </summary>
 		private class ArrowJob : Job
 		{
@@ -556,7 +557,7 @@ namespace VikingVillages
 						int made = plan.Batch + life.CraftBonus(bench);
 						if (plan.ForCity)
 						{
-							life.CarryCityArrows(plan.Prefab, made);
+							life.CarryCityCraft(plan.Prefab, made);
 						}
 						else
 						{
@@ -570,6 +571,11 @@ namespace VikingVillages
 					{
 						return(life.TrainingArrows() >= TrainArrows);
 					}
+					// What a city's Weaver or Tavernkeeper crafts is crafted one at a time, each found again
+					if (plan.CityWanted != null)
+					{
+						return(true);
+					}
 					// The next batch is the best the village can make now, at this station
 					ArrowPlan next = (plan.ForCity ? life.PlanCityArrows() : (plan.Silver ? life.PlanSilverArrows() : life.PlanArrows()));
 					if (next == null || next.Station != bench)
@@ -579,7 +585,7 @@ namespace VikingVillages
 					plan = next;
 					return(false);
 				}
-				if (plan.ForCity ? !life.CityArrowsWanted(plan.Prefab, plan.Batch) : (plan.Training ? life.TrainingArrows() >= TrainArrows : !(plan.Silver ? life.MissingSilverArrows(plan.Batch) : life.MissingArrows(plan.Batch, plan.Wood))))
+				if (plan.ForCity ? !((plan.CityWanted != null) ? plan.CityWanted() : life.CityArrowsWanted(plan.Prefab, plan.Batch)) :(plan.Training ? life.TrainingArrows() >= TrainArrows : !(plan.Silver ? life.MissingSilverArrows(plan.Batch) : life.MissingArrows(plan.Batch, plan.Wood))))
 				{
 					return(true);
 				}

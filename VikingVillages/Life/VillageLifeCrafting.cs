@@ -108,12 +108,13 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="prefab">The item's prefab name</param>
 		/// <param name="missing">Set to the first ingredient the village is short of, or null</param>
+		/// <param name="turnedOff">True to use the game's recipe even when the game has turned it off</param>
 		/// <returns>The item, or null when the game has no recipe for it, the village has no station for it, or it's
 		/// short of an ingredient</returns>
-		private ArrowPlan PlanCraft(string prefab, out string missing)
+		private ArrowPlan PlanCraft(string prefab, out string missing, bool turnedOff = false)
 		{
 			missing = null;
-			Recipe recipe = ((ObjectDB.instance != null) ? ObjectDB.instance.m_recipes.Find((Recipe candidate) => Crafts(candidate) && candidate.m_item.gameObject.name == prefab) : null);
+			Recipe recipe = ((ObjectDB.instance != null) ? ObjectDB.instance.m_recipes.Find((Recipe candidate) => (turnedOff ? (candidate != null && candidate.m_item != null) : Crafts(candidate)) && candidate.m_item.gameObject.name == prefab) : null);
 			if (recipe == null)
 			{
 				return(null);
@@ -184,13 +185,15 @@ namespace VikingVillages
 		/// Arrows, a torch or a hoe a viking can craft, or a piece of its gear it can upgrade - what it crafts, how many a
 		/// craft makes, the wood it takes, what else it takes and how much, the station it's crafted at, or null for one
 		/// crafted anywhere, how much an arrow deals, whether they're silver arrows (see FindSilverArrowWork) or wooden
-		/// arrows to train with (see TrainingArrowPlan) or arrows a city's Smith makes for the barracks (see
-		/// FindCityArrowWork), and for an upgrade, the piece and the quality it's raised to, or for a weapon lined with
+		/// arrows to train with (see TrainingArrowPlan), what a city's Smith, Weaver or Tavernkeeper crafts for its chests
+		/// (see FindCityArrowWork and FindCityCraftWork) with whether the city still wants it, null for the Smith's arrows,
+		/// and for an upgrade, the piece and the quality it's raised to, or for a weapon lined with
 		/// silver (see FindLiningWork), the weapon at its own quality
 		/// </summary>
 		private class ArrowPlan
 		{
 			public bool ForCity;
+			public System.Func<bool> CityWanted;
 			public string Prefab;
 			public int Batch;
 			public int Wood;

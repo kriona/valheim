@@ -728,6 +728,12 @@ namespace VikingVillages
 			{
 				return(cityArrows);
 			}
+			// A city's Weaver crafts the wolf capes, Midsummer Crowns and Celebratory Caps the city keeps
+			Job cityCraft = (CityLets(CityChores.Chore.Craft) ? FindCityCraftWork() : null);
+			if (cityCraft != null)
+			{
+				return(cityCraft);
+			}
 			Job torch = (CityLets(CityChores.Chore.Torch) ? FindTorchWork() : null);
 			if (torch != null)
 			{
