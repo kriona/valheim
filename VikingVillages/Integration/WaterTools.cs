@@ -77,7 +77,7 @@ namespace VikingVillages
 			{
 				installed = true;
 			}
-			Plugin.Log.LogInfo((installed ? "Vikings use their gear in water while players can" : "Vikings don't attack or use tools while swimming, like players") + " - Water Tools " + ((info != null) ? "found" : "not found") + ((waterToolsSwitch != null) ? ", its switch read" : ""));
+			Plugin.Log.LogInfo((installed ? "Vikings use their gear in water while players can" : "Vikings don't attack or use tools while swimming, like players") + " - Water Tools " + ((info != null) ? "found" : "not found") + ((waterToolsSwitch != null) ? ", its switch read, " + ((waterToolsSwitch.GetValue(null) is bool on && on) ? "on" : "off") : ""));
 		}
 	}
 }
