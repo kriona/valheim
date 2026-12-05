@@ -1234,14 +1234,20 @@ namespace VikingVillages
 		private float nextTwitchLog;
 
 		/// <summary>
+		/// The ways the viking faced over the last TwitchWindow seconds, gathered from moveSamples to count its turn-backs
+		/// </summary>
+		private readonly List<float> twitchYaws = new List<float>();
+
+		/// <summary>
 		/// How twitching is told - over the last TwitchWindow seconds, starting to move after standing still at least
-		/// TwitchStarts times, or turning back the other way at least TwitchReversals times after turning at least
-		/// TwitchTurn degrees - and the fewest seconds between its reports in the log
+		/// TwitchStarts times, or turning back the other way at least TwitchReversals times, each after turning at least
+		/// TwitchTurn degrees one way and then as far back (see CountTurnBacks) - and the fewest seconds between its
+		/// reports in the log. A viking weaving a little as it steers around the others turns less than TwitchTurn
 		/// </summary>
 		private const float TwitchWindow = 3f;
 		private const int TwitchStarts = 6;
 		private const int TwitchReversals = 8;
-		private const float TwitchTurn = 3f;
+		private const float TwitchTurn = 15f;
 		private const float TwitchLogInterval = 10f;
 
 		/// <summary>

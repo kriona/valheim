@@ -2009,5 +2009,51 @@ namespace VikingVillages.Tests
 			Assert.Equal(0f, VillageLife.DurabilityShare(0f, 200f), 4);
 			Assert.Equal(1f, VillageLife.DurabilityShare(0f, 0f), 4);
 		}
+
+		/// <summary>
+		/// Checks that weaving a few degrees either side of the way it's going, as a viking steering around the others
+		/// does, counts as no turning back
+		/// </summary>
+		[Fact]
+		public void TurnBacksLeaveOutASmallWeave()
+		{
+			List<float> yaws = new List<float> { 0f, 5f, 0f, 355f, 0f, 5f, 0f, 355f, 0f, 5f, 0f, 355f, 0f, 4f, 359f, 1f, 356f };
+			Assert.Equal(0, VillageLife.CountTurnBacks(yaws, 15f));
+		}
+
+		/// <summary>
+		/// Checks that turning round and round the same way counts as no turning back
+		/// </summary>
+		[Fact]
+		public void TurnBacksLeaveOutTurningOneWay()
+		{
+			List<float> yaws = new List<float>();
+			for (int i = 0; i < 40; i++)
+			{
+				yaws.Add((i * 20f) % 360f);
+			}
+			Assert.Equal(0, VillageLife.CountTurnBacks(yaws, 15f));
+		}
+
+		/// <summary>
+		/// Checks that each swing back of at least the angle counts once, however many updates it takes
+		/// </summary>
+		[Fact]
+		public void TurnBacksCountEachSwingBack()
+		{
+			List<float> yaws = new List<float> { 0f, 10f, 20f, 30f, 20f, 10f, 0f, 10f, 20f, 30f, 20f, 10f, 0f };
+			Assert.Equal(3, VillageLife.CountTurnBacks(yaws, 15f));
+		}
+
+		/// <summary>
+		/// Checks that swinging back and forth across north, where the heading wraps from 359 to 0 degrees, counts each
+		/// swing back
+		/// </summary>
+		[Fact]
+		public void TurnBacksCountAcrossNorth()
+		{
+			List<float> yaws = new List<float> { 350f, 10f, 350f, 10f };
+			Assert.Equal(2, VillageLife.CountTurnBacks(yaws, 15f));
+		}
 	}
 }

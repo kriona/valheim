@@ -624,40 +624,71 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Counts the times in the last TwitchWindow seconds the viking started moving after standing still, and turned
-		/// back the other way after turning one way
+		/// back the other way after turning one way (see CountTurnBacks)
 		/// </summary>
 		/// <param name="starts">How many times it started moving</param>
 		/// <param name="reversals">How many times it turned back</param>
 		private void CountTwitches(out int starts, out int reversals)
 		{
 			starts = 0;
-			reversals = 0;
 			bool first = true;
 			bool wasMoving = false;
-			float lastYaw = 0f;
-			float lastTurn = 0f;
+			twitchYaws.Clear();
 			foreach (MoveSample sample in moveSamples)
 			{
-				if (!first)
+				if (!first && sample.Moving && !wasMoving)
 				{
-					if (sample.Moving && !wasMoving)
-					{
-						starts++;
-					}
-					float turn = Mathf.DeltaAngle(lastYaw, sample.Yaw);
-					if (Mathf.Abs(turn) >= TwitchTurn)
-					{
-						if (lastTurn != 0f && Mathf.Sign(turn) != Mathf.Sign(lastTurn))
-						{
-							reversals++;
-						}
-						lastTurn = turn;
-					}
+					starts++;
 				}
 				first = false;
 				wasMoving = sample.Moving;
-				lastYaw = sample.Yaw;
+				twitchYaws.Add(sample.Yaw);
 			}
+			reversals = CountTurnBacks(twitchYaws, TwitchTurn);
+		}
+
+		/// <summary>
+		/// Counts the times a run of headings turns back - each a swing of at least the given angle one way from the
+		/// farthest it had turned the other way - so a small weave either side of the way it's going counts for nothing,
+		/// and neither does turning on round and round the same way
+		/// </summary>
+		/// <param name="yaws">The headings, oldest first, in degrees</param>
+		/// <param name="least">The least a swing turns to count, in degrees</param>
+		/// <returns>How many times it turned back</returns>
+		internal static int CountTurnBacks(List<float> yaws, float least)
+		{
+			int turnBacks = 0;
+			// The way it's turning - 1 or -1, 0 before it has turned the least either way - and how far it has turned
+			// from the first heading, with the farthest it has reached each way on its latest swing
+			int way = 0;
+			float heading = 0f;
+			float high = 0f;
+			float low = 0f;
+			for (int i = 1; i < yaws.Count; i++)
+			{
+				heading += Mathf.DeltaAngle(yaws[i - 1], yaws[i]);
+				high = Mathf.Max(high, heading);
+				low = Mathf.Min(low, heading);
+				if (way >= 0 && heading <= high - least)
+				{
+					if (way > 0)
+					{
+						turnBacks++;
+					}
+					way = -1;
+					low = heading;
+				}
+				else if (way <= 0 && heading >= low + least)
+				{
+					if (way < 0)
+					{
+						turnBacks++;
+					}
+					way = 1;
+					high = heading;
+				}
+			}
+			return(turnBacks);
 		}
 
 		/// <summary>
