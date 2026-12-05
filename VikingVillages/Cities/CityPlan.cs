@@ -80,8 +80,8 @@ namespace VikingVillages
 		/// <summary>
 		/// One thing to build - a design's piece, a tree a design marks, a stake, a farm's single piece or a field's
 		/// plant - where it stands and which way it's turned, the building it's part of (an index into Buildings, or -1),
-		/// for a tree which kind, for a farm's piece its prefab, and for a plant its crop's key and whether it grows the
-		/// crop's seeds
+		/// for a tree which kind, for a farm's piece its prefab, for a plant its crop's key and whether it grows the
+		/// crop's seeds, and for a chest what it starts with (see CityStock), or null
 		/// </summary>
 		public struct Item
 		{
@@ -93,6 +93,7 @@ namespace VikingVillages
 			public string Tree;
 			public string Prefab;
 			public bool Seed;
+			public CityStock.Chest Stock;
 		}
 
 		/// <summary>
@@ -340,6 +341,7 @@ namespace VikingVillages
 		{
 			Quaternion turn = Yaw(yaw);
 			HashSet<VillageBlueprints.Part> markers = TreeMarkers(design.Parts, out List<KeyValuePair<VillageBlueprints.Part, string>> trees);
+			Dictionary<VillageBlueprints.Part, CityStock.Chest> chests = CityStock.ChestsOf(design);
 			int added = 0;
 			foreach (KeyValuePair<VillageBlueprints.Part, string> tree in trees)
 			{
@@ -364,7 +366,8 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				Items.Add(new Item { Kind = ItemKind.Piece, Part = part, Position = position, Rotation = rotation, Building = building });
+				chests.TryGetValue(part, out CityStock.Chest stock);
+				Items.Add(new Item { Kind = ItemKind.Piece, Part = part, Position = position, Rotation = rotation, Building = building, Stock = stock });
 				added++;
 			}
 			return(added);

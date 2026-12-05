@@ -590,6 +590,11 @@ namespace VikingVillages
 			{
 				zdo.Set(ZDOVars.s_text, item.Part.Text);
 			}
+			Container container = instance.GetComponent<Container>();
+			if (item.Stock != null && container != null)
+			{
+				CityStock.Fill(container, item.Stock);
+			}
 			if (item.Part != null && item.Part.IsFire && item.Building < 0 && Utils.DistanceXZ(item.Position, plan.Fire) < 0.1f)
 			{
 				zdo.Set(VillagePaths.BonfireKey, true);

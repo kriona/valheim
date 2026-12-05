@@ -216,6 +216,51 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that each building's chests are given what they start with in the order they stand, bottom up, and
+		/// that the chests of a design with no roles, and those past its roles, start empty
+		/// </summary>
+		/// <param name="name">The design's file name</param>
+		/// <param name="stocked">How many of its chests start with something</param>
+		/// <param name="first">What its first chest starts with</param>
+		[Theory]
+		[InlineData("Bakery", 6, "Cloudberry")]
+		[InlineData("Cookhouse", 6, "Onion")]
+		[InlineData("Farmhouse", 8, "Onion")]
+		[InlineData("Storage_Hall", 6, "Wood")]
+		[InlineData("Jarl", 1, "HelmetMidsummerCrown")]
+		[InlineData("Plaza", 0, "")]
+		public void StocksChests(string name, int stocked, string first)
+		{
+			VillageBlueprints.Design design = CityLayoutTests.Design(name);
+			Dictionary<VillageBlueprints.Part, CityStock.Chest> chests = CityStock.ChestsOf(design);
+			Assert.Equal(stocked, chests.Count);
+			if (stocked == 0)
+			{
+				return;
+			}
+			List<VillageBlueprints.Part> parts = design.Parts.FindAll(CityStock.IsChest);
+			parts.Sort(CityStock.Compare);
+			Assert.Equal(first, chests[parts[0]].Entries[0].Item);
+			for (int i = 1; i < parts.Count; i++)
+			{
+				Assert.True(parts[i - 1].Position.y <= parts[i].Position.y + 0.1f);
+			}
+		}
+
+		/// <summary>
+		/// Checks that the plan's chests carry what they start with, once for each building that has them
+		/// </summary>
+		[Fact]
+		public void PlansChestStock()
+		{
+			CityPlan plan = Make(5);
+			int bakery = plan.Items.FindAll((CityPlan.Item item) => item.Stock != null && item.Stock.Entries.Exists((CityStock.Entry entry) => entry.Item == "Cloudberry")).Count;
+			Assert.Equal(1, bakery);
+			int farmTools = plan.Items.FindAll((CityPlan.Item item) => item.Stock != null && item.Stock.Entries.Exists((CityStock.Entry entry) => entry.Item == "Scythe")).Count;
+			Assert.Equal(plan.Farms.Count, farmTools);
+		}
+
+		/// <summary>
 		/// Checks that each new city gets a color scheme no other has until all are taken, and that only banners are
 		/// swapped for the scheme's, and not by a scheme with none
 		/// </summary>
