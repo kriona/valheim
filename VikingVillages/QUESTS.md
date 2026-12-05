@@ -9,7 +9,7 @@ A village looks at its quest every 10 seconds, on the client that runs it, and s
 It picks the first of these that it can go on:
 
 1. Hunting or foraging, taking turns, when the chests hold less than one food for each Viking - ahead of the goal, so the wounded have something to heal on
-2. The next step of the village's goal, when that step is a quest - ore for bronze or iron, tin for a new butcher knife from the Mountains on, core wood, an antler from Eikthyr, with Zombie Apocalypse ectoplasm for lining a weapon with silver, and what gear takes from the creatures and places a quest fights and loots - like ooze and chains from sunken crypts, carapace from seekers, Morgen sinew from putrid holes, flametal ore from charred fortresses, or leather straps and armor molds from the Krigen - and so on
+2. The next step of the village's goal, when that step is a quest - ore for bronze or iron, tin for a new butcher knife from the Mountains on, core wood, an antler from Eikthyr, with Zombie Apocalypse ectoplasm for lining a weapon with silver, and what gear takes from the creatures and places a quest fights and loots - like ooze and chains from sunken crypts, carapace from seekers, Morgen sinew from putrid holes, flametal ore from charred fortresses, or leather straps and armor molds from the Krigen - and quests that go only for what the gear takes, like hunting bears for their hides, buying Ymir flesh from Haldor, sailing out after Bonemaw serpents for their teeth or raiding the Deep North's ruins for weapon molds - and so on
 3. Hunting or foraging, taking turns, when the chests hold fewer than three foods for each Viking - leaving out the food in chests out of reach (see [JOBS.md](JOBS.md#get-food)) - and no food's been found around the village for half a day - no food or honey picked, and no prey gone for that drops meat or food, so hunting greylings for resin or picking flint doesn't count - or the chests have been short for half a day in all since the village's last quest for food, even while its Vikings find food around it to keep up with what they eat, that time counting again from each hunt or forage for food or trip to trade for food, and once the chests have stayed stocked for a whole day - or as soon as it runs low when the village can't be left. Once a hunt or forage has set out and the food is still short, the next turn goes to trading for food at another village (see [Trading for Food](#trading-for-food)), when the village can pay for some and can be left
 4. Chopping trees whenever its chests hold less than its goal of 50 wood - a full stack, as it starts with - for as much as it's short of. Stranded with no axe in its chests or on its Vikings and less wood in its chests than a stone axe takes (5), it goes foraging instead, which brings home the wood and stone for one (see [Foraging](#foraging)) - unless it's a Meadows village with wood lying within 60 meters past its edge, whose Vikings stock the chests with it (see [Stock the Chests With Wood](JOBS.md#stock-the-chests-with-wood) in JOBS.md)
 5. Mining stone when it's out of stone - fewer than 10 in its chests and none lying loose within 60 meters of it, the way its Vikings gather stone - or as soon as it runs low when the village can't be left
@@ -24,7 +24,7 @@ It picks the first of these that it can go on:
 
 A village can only go on a quest when its biome isn't easier than the quest's or the item's, it has the stations the quest needs, and it can spare the Vikings with 2 left at home - and for a quest that takes a tool, like chopping trees, one of the Vikings fit to go carries one or the chests hold one. A quest it can't go on now is passed over for the next in the list, so chopping trees with no axe in the village doesn't hold up getting resin, barrel hoops or anything after it. The healthiest go, those with the quest's tool first - and on a quest that fights, the strongest before them, those of the hardest biome by the gear they came with, so a Viking from a harder biome than the village's goes before the rest.
 
-NPC Vikings only go foraging, finding bees, selling treasure, buying from Haldor and trading for food - every other quest fights or takes a weapon to the work, so they stay home from it, and those who can go count among those the village can spare. They go foraging and finding bees before the PC Vikings, and a trip to a trader takes one PC Viking and NPC Vikings in every other place while there are any - a trip to a trader, selling or buying, never goes with NPC Vikings alone, and waits for a PC Viking fit to go. On a trip for circlets and belts or barrel hoops, an NPC Viking goes first when one can, carrying the purse, and hands out or puts away what it bought once it's home - one each to the Vikings who lack them, PC Vikings first, so those who lack them needn't go. Pockets are sewn into the buyer's own clothes, so on a trip for them every Viking it buys them for goes - PC Vikings first, with more going than the quest's usual 2 when more need them, as long as 2 stay home - and a PC Viking beside them when none of them is one.
+NPC Vikings only go foraging, finding bees, selling treasure, buying from Haldor and trading for food - every other quest fights or takes a weapon to the work, so they stay home from it, and those who can go count among those the village can spare. They go foraging and finding bees before the PC Vikings, and a trip to a trader takes one PC Viking and NPC Vikings in every other place while there are any - a trip to a trader, selling or buying, never goes with NPC Vikings alone, and waits for a PC Viking fit to go. On a trip for circlets and belts, barrel hoops or Ymir flesh, an NPC Viking goes first when one can, carrying the purse, and hands out or puts away what it bought once it's home - one each to the Vikings who lack them, PC Vikings first, so those who lack them needn't go. Pockets are sewn into the buyer's own clothes, so on a trip for them every Viking it buys them for goes - PC Vikings first, with more going than the quest's usual 2 when more need them, as long as 2 stay home - and a PC Viking beside them when none of them is one.
 
 ### Going for Coins
 
@@ -52,11 +52,12 @@ Vikings is how many go - the second number from the Plains on - and up to how ma
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Hunt | Meadows | 1-3 PC, 3-5 PC from the Plains - the extras only when the village can spare them | Daylight for 3 prey each, home before night - or gone overnight when the road is too long for that on any day | Ground of the biome they hunt in - see [Hunting](#hunting) - at least 150 m away when it's the village's own | 90 s a prey, for the hunter with the most | 1 h 12 min a prey | 20% | 3-10 prey each, and more by the hunters' average bow skill - see [Hunting](#hunting) |
 | Forage | Meadows | 1, 2 from the Plains - NPC first, then PC | Daylight for 4 plants each, home before night - or gone overnight when the road is too long for that on any day | Ground of the biome they forage in - see [Foraging](#foraging) - at least 150 m away when it's the village's own | 75 s a plant, up to 15 min | 1 h a plant, up to 12 h | 10% | 4-12 plants each - see [Foraging](#foraging) |
-| Chop trees | Meadows | 1 PC, 2 PC from the Plains, up to 3 | An axe that cuts the tree, and daylight for finding the trees and a minute of chopping, home before night - or gone overnight when the road is too long for that on any day | Ground of the village's own biome when trees there give the wood, going by where the game grows its trees - or else the hardest easier biome whose trees do, like the Black Forest's pines for core wood from the Swamp. Should the game's trees not be known yet, the Meadows' birches for fine wood, the Black Forest's pines for core wood, the Swamp's ancient trees for ancient bark, the Mistlands' Yggdrasil shoots for Yggdrasil wood, and the village's own biome for wood | 2 min, and as long as their axes take | 1 h 36 min, and as long as their axes take | 10% | See [Chopping trees](#chopping-trees) |
+| Chop trees | Meadows | 1 PC, 2 PC from the Plains, up to 3 | An axe that cuts the tree, and daylight for finding the trees and a minute of chopping, home before night - or gone overnight when the road is too long for that on any day | Ground of the village's own biome when trees there give the wood, going by where the game grows its trees - or else the hardest easier biome whose trees do, like the Black Forest's pines for core wood from the Swamp. Should the game's trees not be known yet, the Meadows' birches for fine wood, the Black Forest's pines for core wood, the Swamp's ancient trees for ancient bark, the Mistlands' Yggdrasil shoots for Yggdrasil wood, the Ashlands' trees for ashwood, the Deep North's snowy pines for timberwood, and the village's own biome for wood | 2 min, and as long as their axes take | 1 h 36 min, and as long as their axes take | 10% | See [Chopping trees](#chopping-trees) |
 | Mine stone | Meadows | 1 PC, 2 PC from the Plains, up to 3 | A pickaxe | Ground of the village's own biome, where boulders stand nearly everywhere - but the Black Forest for a Swamp village, which has few, and the Mistlands for an Ashlands village, whose rocks break into grausten - at least 150 m away when it's the village's own | 2 min, and as long as their pickaxes take | 1 h 36 min, and as long as their pickaxes take | 10% | See [Mining](#mining) |
 | Mine copper | Black Forest | 2 PC, up to 4 | A pickaxe that breaks copper, a smelter and a kiln | Ground of the Black Forest | 3 min, and as long as their pickaxes take | 2 h 24 min, and as long as their pickaxes take | 20% | See [Mining](#mining) |
 | Mine tin | Black Forest | 2 PC, up to 4 | A pickaxe that breaks tin, a smelter and a kiln | Ground of the Black Forest | 3 min, and as long as their pickaxes take | 2 h 24 min, and as long as their pickaxes take | 15% | See [Mining](#mining) |
 | Mine silver | Mountains | 3 PC, up to 5 | A pickaxe that breaks silver, a smelter and a kiln | Ground of the Mountains | 10 min, and as long as their pickaxes take | 8 h, and as long as their pickaxes take | 50% | See [Mining](#mining) |
+| Mine soft tissue | Mistlands | 3 PC, up to 5 | A pickaxe that breaks giant brains - black metal - and an eitr refinery | Ground of the Mistlands | 10 min, and as long as their pickaxes take | 8 h, and as long as their pickaxes take | 50% | See [Mining](#mining) |
 | Raid sunken crypts | Swamp | 3 PC, up to 5 | A pickaxe that breaks muddy scrap piles, a torch or circlet, a smelter and a kiln | The nearest sunken crypts | 30 min, and as long as their pickaxes take | 24 h, and as long as their pickaxes take | A fight - see [Fights](#fights) | See [Sunken crypts](#sunken-crypts) |
 | Raid burial chambers | Black Forest | 2 PC | A torch or circlet | The nearest burial chambers | 15 min | 12 h | A fight - see [Fights](#fights) | See [Burial chambers](#burial-chambers) |
 | Hunt ghosts | Black Forest | 2 PC | A torch or circlet, and Zombie Apocalypse, whose silver-lining takes ectoplasm | The nearest burial chambers | 15 min | 12 h | A fight - see [Fights](#fights) | See [Ghosts](#ghosts) |
@@ -76,6 +77,15 @@ Vikings is how many go - the second number from the Plains on - and up to how ma
 | Raid infested mines | Mistlands | 3 PC, up to 4 | A torch or circlet | The nearest infested mines | 20 min | 16 h | A fight - see [Fights](#fights) | See [Infested mines](#infested-mines) |
 | Raid charred fortresses | Ashlands | 4 PC | | The nearest charred fortresses | 20 min | 16 h | A fight - see [Fights](#fights) | See [Charred fortresses](#charred-fortresses) |
 | Raid Mörkhalla | Deep North | 3 PC, up to 4 | A torch or circlet | The nearest Mörkhalla | 20 min | 16 h | A fight - see [Fights](#fights) | See [Mörkhalla](#mörkhalla) |
+| Hunt bears | Black Forest | 3 PC | | Ground of the Black Forest, at least 150 m away when it's the village's own | 15 min | 12 h | A fight - see [Fights](#fights) | See [Bears](#bears) |
+| Hunt viles | Plains | 3 PC, up to 4 | | Ground of the Plains, at least 150 m away when it's the village's own | 15 min | 12 h | A fight - see [Fights](#fights) | See [Viles](#viles) |
+| Hunt abominations | Swamp | 3 PC | | Ground of the Swamp, at least 150 m away when it's the village's own | 15 min | 12 h | A fight - see [Fights](#fights) | See [Abominations](#abominations) |
+| Hunt writhans | Swamp | 2 PC, 3 PC from the Plains | | Ground of the Swamp, at least 150 m away when it's the village's own | 10 min | 8 h | A fight - see [Fights](#fights) | See [Writhans](#writhans) |
+| Hunt gjall | Mistlands | 3 PC, up to 4 | | Ground of the Mistlands, at least 150 m away when it's the village's own | 15 min | 12 h | A fight - see [Fights](#fights) | See [Gjall](#gjall) |
+| Hunt the Elaking | Deep North | 3 PC, up to 4 | | Ground of the Deep North, at least 150 m away when it's the village's own | 15 min | 12 h | A fight - see [Fights](#fights) | See [Elaking](#elaking) |
+| Hunt Barka | Deep North | 3 PC, up to 4 | | Ground of the Deep North, at least 150 m away when it's the village's own | 15 min | 12 h | A fight - see [Fights](#fights) | See [Barka](#barka) |
+| Hunt Bonemaw serpents | Ashlands | 4 PC | | The nearest deep water of the Ashlands sea, sailed out to in the village's boat (see [Sailing From the Village](#sailing-from-the-village)) | 20 min | 16 h | A fight - see [Fights](#fights) | See [Bonemaw serpents](#bonemaw-serpents) |
+| Raid the Deep North's ruins | Deep North | 3 PC, up to 4 | | Whichever they get to soonest of the nearest memorial places, the Hole and the winding tunnels | 20 min | 16 h | A fight - see [Fights](#fights) | See [The Deep North's ruins](#the-deep-norths-ruins) |
 | Kill Eikthyr | Meadows | 2 PC | 2 deer trophies, which they leave on his altar to summon him - hunted for first when the village has fewer | Eikthyr's altar | 5 min, or as long as the fight takes when that's longer | 4 h | A fight - see [Fights](#fights) | See [Eikthyr](#eikthyr) |
 | Find bees | Meadows | 1 - NPC first, then PC | Fewer than 6 beehives in the village | Ground of the Meadows | 10 min | 8 h | 15% | See [Bees](#bees) |
 | Sell treasure | Meadows | 2 - 1 PC and 1 NPC, or 2 PC when the village has no NPC to spare, and never 2 NPC | | Whichever trader they get to soonest of those the village can sell to - Hildir from the Meadows on, Haldor from the Black Forest on and the Bog Witch from the Swamp on | 2 min | 1 h 36 min | 5% | See [Traders](#traders) |
@@ -83,6 +93,7 @@ Vikings is how many go - the second number from the Plains on - and up to how ma
 | Buy wider pockets | Mountains | 2, or every Viking it buys them for while 2 stay home - PCs first, and a PC beside them when they're all NPCs, never only NPCs | Coins and treasure enough | Haldor | 2 min | 1 h 36 min | 5% | See [Traders](#traders) |
 | Buy deeper pockets | Mistlands | As for wider pockets | Coins and treasure enough | Haldor | 2 min | 1 h 36 min | 5% | See [Traders](#traders) |
 | Buy barrel hoops | Black Forest | 2 - an NPC carrying the purse and a PC, or 2 PC when there's no NPC to spare, and never 2 NPC | Destroyed barrels, and coins and treasure enough for 3 hoops | Haldor | 2 min | 1 h 36 min | 5% | See [Traders](#traders) |
+| Buy Ymir flesh | Black Forest | 2 - an NPC carrying the purse and a PC, or 2 PC when there's no NPC to spare, and never 2 NPC | The village's goal short of Ymir flesh, and coins and treasure enough for one | Haldor | 2 min | 1 h 36 min | 5% | See [Traders](#traders) |
 | Go for coins | Black Forest | As for the quest it goes on | Too few coins and treasure for barrel hoops, a circlet, a belt or pockets it wants | Whatever the quest goes to - raiding Mörkhalla, charred fortresses, infested mines, putrid holes, burial chambers, sunken crypts or frost caves, hunting trolls or hunting goblins, whichever brings home the coins and treasure worth the most that it can go on - see [Going for Coins](#going-for-coins) | As for the quest | As for the quest | A fight - see [Fights](#fights) | The quest's coins and everything else it finds |
 | Trade for food | Meadows | 2 - 1 PC and 1 NPC, or 2 PC when the village has no NPC to spare, and never 2 NPC | Short of food after a hunt or forage, and coins, treasure or goods to spare enough for some | The nearest village of the same biome with fields or pens - or one made up | 2 min | 1 h 36 min | 5% | See [Trading for Food](#trading-for-food) |
 
@@ -230,19 +241,20 @@ Yellow mushrooms don't grow in the open - a village gets them raiding [burial ch
 
 ### Chopping Trees
 
-As much of the wood they went for as they can carry, or as they cut in time to be home before night when they're home by night, unless their axes wear out first. A Viking carries about 300 less their gear, food and potions and their axe - room for about 120 wood, fine wood, core wood, ancient bark or Yggdrasil wood each, all of them weighing 2 - and 150 more with a strength belt, which a Mistlands Viking, who wears a wisp light in its slot at home, puts on for any quest outside the Mistlands. They bring home everything else the trees they fell drop too - from the standing tree as it falls and every log it breaks into, like resin, feathers and seeds - for as many trees as it takes to give the wood they cut, as much as they have room for once that wood is packed. The trees are those of the biome they cut in - the commonest there that drops the wood and that their axes cut, by where the game grows its trees - so plain wood cut in the Black Forest comes with a fir's resin and fir cones, and in the Meadows with a beech's seeds. Yggdrasil shoots take a black metal axe or Jotun Bane, and drop about as much plain wood as Yggdrasil wood.
+As much of the wood they went for as they can carry, or as they cut in time to be home before night when they're home by night, unless their axes wear out first. A Viking carries about 300 less their gear, food and potions and their axe - room for about 120 wood, fine wood, core wood, ancient bark, Yggdrasil wood, ashwood or timberwood each, all of them weighing 2 - and 150 more with a strength belt, which a Mistlands Viking, who wears a wisp light in its slot at home, puts on for any quest outside the Mistlands. They bring home everything else the trees they fell drop too - from the standing tree as it falls and every log it breaks into, like resin, feathers and seeds - for as many trees as it takes to give the wood they cut, as much as they have room for once that wood is packed. The trees are those of the biome they cut in - the commonest there that drops the wood and that their axes cut, by where the game grows its trees - so plain wood cut in the Black Forest comes with a fir's resin and fir cones, and in the Meadows with a beech's seeds. Yggdrasil shoots take a black metal axe or Jotun Bane, and drop about as much plain wood as Yggdrasil wood.
 
-- Wood, fine wood, core wood, ancient bark or Yggdrasil wood - about 120 each
+- Wood, fine wood, core wood, ancient bark, Yggdrasil wood, ashwood or timberwood - about 120 each
 - Everything else the trees drop, for that many trees
 
 ### Mining
 
-As much stone or ore as they can carry, unless their pickaxes wear out first - about 245 weight's worth each, once their gear, food and potions and pickaxe are counted. Stone comes from the boulders standing about, broken into pieces the way your pickaxe breaks them.
+As much stone or ore as they can carry, unless their pickaxes wear out first - about 245 weight's worth each, once their gear, food and potions and pickaxe are counted. Stone comes from the boulders standing about, broken into pieces the way your pickaxe breaks them. Soft tissue comes from the giant brains in the Mistlands' ground.
 
 - Stone - about 120 each, weighing 2
 - Copper ore - about 24 each, weighing 10
 - Tin ore - about 30 each, weighing 8
 - Silver ore - about 17 each, weighing 14
+- Soft tissue - about 240 each, weighing 1
 
 ### Sunken Crypts
 
@@ -303,12 +315,13 @@ What 2 ghosts, 3 skeletons and a rancid remains for each of them drop, at least 
 
 ### Frost Caves
 
-What 1 frost cave chest, 1 crystal formation, 3 ulvs, a cultist and 2 bats for each of them drop - every creature fought (see [Fights](#fights)). The numbers are for the 3 Vikings it takes, with 3 chests, 3 crystal formations, 9 ulvs, 3 cultists and 6 bats.
+What 1 frost cave chest, 1 crystal formation, 3 ulvs, a cultist and 2 bats for each of them drop - every creature fought (see [Fights](#fights)) - and the 5 strands of Fenris hair hanging in the cave's shrine. The numbers are for the 3 Vikings it takes, with 3 chests, 3 crystal formations, 5 strands, 9 ulvs, 3 cultists and 6 bats.
 
 - Coins - 66
 - Obsidian - 20
 - Wolf fangs - 6.7
 - Red jute - 6
+- Fenris hair - 5
 - Rubies - 3.1
 - Leather scraps - 3
 - Crystals - 3
@@ -374,11 +387,12 @@ A wild hive for each of them. The numbers are for the 1 Viking it takes.
 
 ### Traders
 
-Selling treasure, the first of them takes along the village's amber, amber pearls, rubies, silver necklaces, ancient coins and ancient gems and comes home with what the trader pays for them - every trader pays what it's worth, as they do you. They go to whichever trader's camp they get to soonest of those the village can sell to: Hildir's camp in the Meadows for any village, Haldor in the Black Forest from the Black Forest on, and the Bog Witch's camp in the Swamp from the Swamp on - so a Meadows village only ever sells to Hildir. Those who went name the trader when they talk about it. Buying something, they always go to Haldor, who sells it, paying what he asks you - 620 coins for a circlet, 950 for a strength belt, 1000 for wider pockets, 2000 for deeper pockets and 100 for 3 barrel hoops, read from his own price list - with coins and treasure alike, which he takes at what it's worth. Unlike you, they don't need to have beaten Moder before he sells them wider pockets, or the Queen before deeper ones.
+Selling treasure, the first of them takes along the village's amber, amber pearls, rubies, silver necklaces, ancient coins and ancient gems and comes home with what the trader pays for them - every trader pays what it's worth, as they do you. They go to whichever trader's camp they get to soonest of those the village can sell to: Hildir's camp in the Meadows for any village, Haldor in the Black Forest from the Black Forest on, and the Bog Witch's camp in the Swamp from the Swamp on - so a Meadows village only ever sells to Hildir. Those who went name the trader when they talk about it. Buying something, they always go to Haldor, who sells it, paying what he asks you - 620 coins for a circlet, 950 for a strength belt, 1000 for wider pockets, 2000 for deeper pockets, 100 for 3 barrel hoops and 120 for each Ymir flesh, read from his own price list - with coins and treasure alike, which he takes at what it's worth. Unlike you, they don't need to have beaten the Elder before he sells them Ymir flesh, Moder before wider pockets, or the Queen before deeper ones.
 
 - Selling treasure - coins for the treasure, at least 100 worth, since that's when they go
 - Buying circlets and belts - the first of them, an NPC Viking when one went, takes along every coin and piece of treasure in the chests and buys as many as it pays for of what the trip is for, circlets first, then belts. Home again, they hand them out - one each to the Vikings of the village who lack them, PC Vikings first, themselves among them when they lack one too - and bring home the coins left over. One with no one to give it to goes in a chest, where a Viking who lacks it takes it up. A Viking who gets a circlet wears it in place of a torch, and one who gets a belt puts it on, or carries it in their pack in the Mistlands, where their wisp light takes its slot
 - Buying barrel hoops - the first of them, an NPC Viking when one went, takes along every coin and piece of treasure in the chests and buys as many hoops as the trip is for that it pays for, 3 a purchase, then brings them home with the coins left over and puts them away in the chests, where the Vikings take them to build their barrels back
+- Buying Ymir flesh - the first of them, an NPC Viking when one went, takes along every coin and piece of treasure in the chests and buys as much Ymir flesh as the village's goal wants that it pays for, one a purchase, then brings it home with the coins left over and puts it away in the chests for the gear the goal makes
 - Buying wider or deeper pockets - each Viking it buys them for takes along a share of the coins and treasure in the chests that pays for theirs - coins first, with treasure making up what's short, a piece never split - and comes home with a row more in their inventory, wider pockets the 5th row and deeper pockets the 6th, and the coins left over. Deeper pockets only go on top of wider ones, so a Viking without wider pockets gets those first
 
 ### Trading for Food
@@ -525,6 +539,88 @@ What 2 eyeless ones for each of them drop - every one fought (see [Fights](#figh
 - Mold keys - 2
 - Eyeless one trophy - 0.4
 
+### Bears
+
+What a bear for each of them drops - every one fought (see [Fights](#fights)). The numbers are for 3 Vikings, with 3 bears.
+
+- Bear hide - 13.5
+- Bear meat - 7.5
+- Bear paws - 3
+- Bear trophy - 0.3
+
+### Viles
+
+What a vile for each of them drops - every one fought (see [Fights](#fights)). The numbers are for 3 Vikings, with 3 viles.
+
+- Bear meat - 7.5
+- Vile ribcages - 6
+- Bear hide - 4.5
+- Rotten meat - 3.6
+- Vile trophy - 0.3
+
+### Abominations
+
+What a third of an abomination for each of them drops, at least 1 - every one fought (see [Fights](#fights)). The numbers are for 3 Vikings, with 1 abomination.
+
+- Roots - 5
+- Guck - 4
+- Abomination trophy - 0.5
+
+### Writhans
+
+What 2 writhans for each of them drop - every one fought (see [Fights](#fights)). The numbers are for 2 Vikings, with 4 writhans.
+
+- Writhan roots - 6
+- Writhan trophy - 0.4
+
+### Gjall
+
+What a third of a gjall for each of them drops, at least 1 - every one fought (see [Fights](#fights)). The numbers are for 3 Vikings, with 1 gjall.
+
+- Bilebags - 1
+- Gjall trophy - 0.3
+
+### Elaking
+
+What an Elaking and half a lantern-bearing Elaking for each of them drop, at least 1 of each - every one fought (see [Fights](#fights)). The numbers are for 3 Vikings, with 3 Elaking and 2 lantern bearers.
+
+- Elaking hair bundles - 7.5
+- Mold keys - 1
+- Elaking trophy - 0.5
+
+### Barka
+
+What half a Barka for each of them drops, at least 1 - every one fought (see [Fights](#fights)). The numbers are for 3 Vikings, with 2 Barka.
+
+- Frozen branches - 2
+- Barka trophy - 0.2
+
+### Bonemaw Serpents
+
+They sail out on the Ashlands sea in the village's boat to where its water runs deep, and fight what a quarter of a Bonemaw serpent for each of them drops, at least 1 - every one fought (see [Fights](#fights)). The numbers are for 4 Vikings, with 1 serpent.
+
+- Bonemaw teeth - 9
+- Bonemaw meat - 7
+- Bonemaw trophy - 0.3
+
+### The Deep North's Ruins
+
+They go to whichever they get to soonest of the Deep North's memorial places, the Hole the Elaking crawl out of and the winding tunnels, and work through what 2 buried memorial chests, 1 hole and 1 pile of rubble for each of them, and half a timber hall chest, at least 1, give - fighting an Elaking for each of them (see [Fights](#fights)). The numbers are for 3 Vikings, with 6 memorial chests, 3 holes, 3 piles, 2 timber hall chests and 3 Elaking.
+
+- Molds of Nord weapons and shields - 10 in all, about 0.7 of each of the 15
+- Timberwood - 7
+- Elaking hair bundles - 4.5
+- Tasty mead - 3
+- Molds of Nord staffs - 1.9
+- Mold keys - 1.3
+- Bear meat - 2
+- Onions - 2
+- Bread - 1.5
+- Silver necklaces - 1
+- Iron scrap - 0.7
+- Elaking trophy - 0.3
+- And now and then a flametal protection or battle idol
+
 ## How Hurt They Come Home
 
 The quests that kill creatures are worked out as fights, by the Vikings' own gear - see [Fights](#fights). Each of the other tables goes by the biome a Viking's gear comes from - the quest's own biome and the two after it - and for the fewest and the most of them that go, like "2:" and "3:", gives the harm a Viking takes, how much of their health is still missing when they get home ("hurt after"), and their chance of dying out there. A Viking's harm doubles for each biome the quest is harder than their gear and halves for each easier, and goes down with more of them along - rounded down to a whole percent, so far easier quests do none. The harm is a share of a Viking's own max health on the quest - what their food gives them out there (see [LOGIC.md](LOGIC.md#eating)) - so it's the same share however well they're fed, while a better-fed Viking has more health to lose it from and heals faster on the way home. In a fight it's worked out at the health shown. Their harm is spread over their time at the work, and their food heals them through it and on the way home the way it does at home - its healing every 10 seconds, while they're below their max health - so a Viking with good food comes home with little of it left and one who went hungry with all of it. The "hurt after" columns are for a Viking who heals 70% of it on the way home. One who falls below half their health drinks a healing mead if they took one - the weakest that heals all they're missing, or else the strongest - and another only once the last one's effect is over, 2 minutes for the minor, medium and major meads, as for you. Harm past what they have leaves them at 10% of their health. The hunts are for a full day's hunting - 8 prey's time - and go by the biome they hunt in, for the fewest and most hunters a village of that biome sends.
@@ -533,9 +629,9 @@ A Viking can die on a quest, though it's rare: 7.5% for the square of the share 
 
 ### Fights
 
-A quest that kills creatures - raiding sunken crypts, burial chambers, frost caves, greydwarf nests, putrid holes, infested mines, charred fortresses and Mörkhalla, hunting ghosts, trolls, fulings, greylings, greydwarfs, fenrings, stone golems, seekers, lava blobs, the jotnar and eyeless ones, and killing Eikthyr - works out the fight as it sets out. They fight every creature they bring home the drops of, as many as [What They Bring Back](#what-they-bring-back) lists for each of them - like 3 draugr, half a draugr elite and a blob each in a sunken crypt. The fight goes by each creature's own health, resistances and attacks and each Viking's weapons, skills, armor, shield and health:
+A quest that kills creatures - raiding sunken crypts, burial chambers, frost caves, greydwarf nests, putrid holes, infested mines, charred fortresses, Mörkhalla and the Deep North's ruins, hunting ghosts, trolls, fulings, greylings, greydwarfs, fenrings, stone golems, seekers, lava blobs, the jotnar, eyeless ones, bears, viles, abominations, writhans, gjall, the Elaking, Barka and Bonemaw serpents, and killing Eikthyr - works out the fight as it sets out. They fight every creature they bring home the drops of, as many as [What They Bring Back](#what-they-bring-back) lists for each of them - like 3 draugr, half a draugr elite and a blob each in a sunken crypt. The fight goes by each creature's own health, resistances and attacks and each Viking's weapons, skills, armor, shield and health:
 
-- The creatures come at them a few at a time, one of each kind in turn: the dead of a crypt or burial chamber, greylings, lava blobs, the jotnar, eyeless ones and Mörkhalla's captive fulings, jotnar and shapeless pulps in twos, a frost cave's beasts and cultists, fulings, greydwarfs, at their nests too, seekers, an infested mine's seekers and ticks and a charred fortress's Charred in threes, and trolls, fenrings, stone golems, Morgen and Eikthyr alone. The Vikings bring down one at a time while the rest keep attacking
+- The creatures come at them a few at a time, one of each kind in turn: the dead of a crypt or burial chamber, greylings, lava blobs, the jotnar, eyeless ones, Mörkhalla's captive fulings, jotnar and shapeless pulps, writhans and the Elaking of the Deep North's ruins in twos, a frost cave's beasts and cultists, fulings, greydwarfs, at their nests too, seekers, an infested mine's seekers and ticks, a charred fortress's Charred and the Elaking in threes, and trolls, fenrings, stone golems, Morgen, bears, viles, abominations, gjall, Barka, Bonemaw serpents and Eikthyr alone. The Vikings bring down one at a time while the rest keep attacking
 - Each Viking swings every 1.6 seconds with whatever hits the creature hardest through its resistances - their best melee weapon, their bow at 60% of its damage since it shoots more slowly, or their fists when they have neither - scaled by their skill with it the way yours is, as hard as yours would hit, and 75% of their swings land
 - A Viking named Elsa casts her spells between her swings (see [Ice Spells](PROGRESSION.md#ice-spells) in PROGRESSION.md), as hard as they'd hit in the quest's biome, at the middle of what her Elemental Magic rolls, and 75% of them land too. She casts Icebolt half the times it's ready, every 8 seconds, since the other half her enemy is too close for it, and Nova every 15 seconds while 2 or more of the creatures coming at once are still up, catching every one of them - so in threes, two thirds of the time, catching 2.5 on average. She swings only in the time she isn't casting: 1.5 seconds for each Icebolt and 1.7 for each Nova, with the rest before she takes up her weapon again. Neither spell counts against a creature immune or very resistant to frost
 - Each creature uses each of its attacks as often as its own interval between them lets it, never more than once every 2 seconds, and 60% of them land. A creature that spawns with one of a few weapons, like a draugr's axe or bow, is weighed by the chance it has each. An attack that strikes all around, like Eikthyr's stomp or a blob's, hits every Viking, and the rest go to the strongest more - each Viking draws them by the square of how many of its hits they could take, their health over what a hit deals them through their shield and armor, so the strongest steps in front, losing a bigger share of their health to spare the rest: a Viking who could take twice as many hits draws 4 times as many, so one from a harder biome than the village's keeps the others on the quest safer. Alike Vikings share them evenly, and one a hit can't hurt at all draws every one of them. Poison, fire and spirit damage harm over time, and a new dose only takes the place of the last, so each attack's lands once at most
@@ -734,7 +830,7 @@ The quest command, which needs `devcommands` - every other command is in [COMMAN
 
 - `kri_vv_quest` - standing in a village, shows everything behind its quests - its goal and the next thing it does toward it, the quest it's on, what each Viking on it takes, works with and brings home, whether its food and wood are running out, its treasure, whether it's trapped, the roads to quests it knows and when its last quest came back
 - `kri_vv_quest <kind> [item]` - starts a quest of that kind at once, whatever the village wants, however long since its last and whatever the time of day - as long as its biome isn't too easy for the quest, it has the stations and coins the quest needs and it can spare the Vikings. Only the player whose game runs the village can start its quests - in single player, always you
-  - The kinds are `Hunt`, `Forage`, `ChopTrees`, `MineStone`, `MineCopper`, `MineTin`, `MineSilver`, `RaidCrypts`, `RaidBurialChambers`, `RaidFrostCaves`, `RaidGreydwarfNests`, `RaidPutridHoles`, `RaidInfestedMines`, `RaidCharredFortresses`, `RaidMorkhalla`, `HuntGhosts`, `HuntTrolls`, `HuntGoblins`, `HuntGreylings`, `HuntGreydwarfs`, `HuntFenrings`, `HuntGolems`, `HuntSeekers`, `HuntLavaBlobs`, `HuntJotnar`, `HuntMoles`, `KillEikthyr`, `FindBees`, `SellTreasure`, `BuyCirclet`, `BuyBelt`, `BuyWiderPockets`, `BuyDeeperPockets`, `BuyBarrelHoops` and `TradeFood`, in any case - and a kind that isn't one lists them
+  - The kinds are `Hunt`, `Forage`, `ChopTrees`, `MineStone`, `MineCopper`, `MineTin`, `MineSilver`, `MineSoftTissue`, `RaidCrypts`, `RaidBurialChambers`, `RaidFrostCaves`, `RaidGreydwarfNests`, `RaidPutridHoles`, `RaidInfestedMines`, `RaidCharredFortresses`, `RaidMorkhalla`, `RaidDeepNorthRuins`, `HuntGhosts`, `HuntTrolls`, `HuntGoblins`, `HuntGreylings`, `HuntGreydwarfs`, `HuntFenrings`, `HuntGolems`, `HuntSeekers`, `HuntLavaBlobs`, `HuntJotnar`, `HuntMoles`, `HuntBears`, `HuntViles`, `HuntAbominations`, `HuntWrithans`, `HuntGjall`, `HuntElaking`, `HuntBarka`, `HuntSerpents`, `KillEikthyr`, `FindBees`, `SellTreasure`, `BuyCirclet`, `BuyBelt`, `BuyWiderPockets`, `BuyDeeperPockets`, `BuyBarrelHoops`, `BuyYmirFlesh` and `TradeFood`, in any case - and a kind that isn't one lists them
   - `item` is what it's for, by its prefab name in any case, and the quest is after 20 of it - `kri_vv_quest ChopTrees FineWood` or `kri_vv_quest Hunt DeerHide`, say. With none, it goes for the first thing the quest brings back that the village can go for. An item the quest doesn't bring back lists the ones it does
   - The first time for a quest, the village asks the server for the road, and the quest starts on its own as soon as the server answers, saying so in the console and at the top left of the screen - or is given up on after 30 seconds
 - `kri_vv_quest due` - brings the village's quest home now, once its Vikings have left - only in single player or for the host, whose game keeps them

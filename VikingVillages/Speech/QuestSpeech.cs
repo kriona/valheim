@@ -79,6 +79,17 @@ namespace VikingVillages
 			{ QuestKind.RaidInfestedMines, new[] { new[] { "{with} and I go down an infested mine in the morning.", "Where the seekers nest? Take a light.", "And a sharp blade." } } },
 			{ QuestKind.RaidCharredFortresses, new[] { new[] { "{with} and I go to storm a charred fortress in the morning.", "Past the ballistas?", "Past them, and over the walls." } } },
 			{ QuestKind.RaidMorkhalla, new[] { new[] { "{with} and I go into Mörkhalla in the morning.", "The jotnar's great hall?", "And its treasure." } } },
+			{ QuestKind.HuntBears, new[] { new[] { "{with} and I go after a bear in the morning.", "Mind its claws. And its other claws." } } },
+			{ QuestKind.HuntViles, new[] { new[] { "{with} and I go after the viles in the morning.", "The dead bears? Out on the plains?", "The very same." } } },
+			{ QuestKind.HuntAbominations, new[] { new[] { "{with} and I go after an abomination in the morning.", "The walking roots of the swamp? You'll need more than an axe.", "We'll bring two." } } },
+			{ QuestKind.HuntWrithans, new[] { new[] { "{with} and I go after writhans in the morning.", "In the swamp? Watch your step." } } },
+			{ QuestKind.HuntGjall, new[] { new[] { "{with} and I go after a gjall in the morning.", "The flying thing that spits fire? Bring your bow." } } },
+			{ QuestKind.HuntElaking, new[] { new[] { "{with} and I go after the Elaking in the morning.", "The ones that crawl out of the holes?", "Those." } } },
+			{ QuestKind.HuntBarka, new[] { new[] { "{with} and I go after a Barka in the morning.", "The walking tree of the north? It'll whip you flat." } } },
+			{ QuestKind.MineSoftTissue, new[] { new[] { "{with} and I dig soft tissue out of the mist in the morning.", "Out of those giant brains? Bring a strong stomach." } } },
+			{ QuestKind.BuyYmirFlesh, new[] { new[] { "{with} and I go to Haldor for Ymir flesh in the morning.", "Flesh of the first giant. What a thing to sell." } } },
+			{ QuestKind.HuntSerpents, new[] { new[] { "{with} and I sail out after a bonemaw in the morning.", "On that boiling sea? Keep the boat off the lava." } } },
+			{ QuestKind.RaidDeepNorthRuins, new[] { new[] { "{with} and I go digging in the old ruins in the morning.", "The memorials and the holes? What's there?", "Molds for the forge, if we're lucky." } } },
 			{ QuestKind.None, new[] { new[] { "{with} and I set out at first light.", "Then get some sleep while you can." }, new[] { "I'm off in the morning, {name}.", "Mind you come back in one piece." } } }
 		};
 
@@ -119,6 +130,17 @@ namespace VikingVillages
 			{ QuestKind.RaidInfestedMines, new[] { new[] { "The infested mine tomorrow, {name}. Ticks on the walls, seekers in the halls.", "And Dvergr coins in the treasure rooms." } } },
 			{ QuestKind.RaidCharredFortresses, new[] { new[] { "A charred fortress tomorrow, {name}. Archers on every wall.", "Then keep your shield up." } } },
 			{ QuestKind.RaidMorkhalla, new[] { new[] { "Mörkhalla tomorrow, {name}. Gemstones lying on the floor, they say.", "And jotnar standing over them." } } },
+			{ QuestKind.HuntBears, new[] { new[] { "Bears tomorrow, {name}. Ever wrestled one?", "Once. Only once." } } },
+			{ QuestKind.HuntViles, new[] { new[] { "Viles tomorrow, {name}. Bears that won't stay dead.", "Then we'll make them." } } },
+			{ QuestKind.HuntAbominations, new[] { new[] { "An abomination tomorrow, {name}. Watch for a tree that moves.", "In the swamp, they all look like they might." } } },
+			{ QuestKind.HuntWrithans, new[] { new[] { "Writhans tomorrow, {name}. They hide in the roots.", "Then we'll look twice at every root." } } },
+			{ QuestKind.HuntGjall, new[] { new[] { "A gjall tomorrow, {name}. Keep your shield over your head.", "And my bow ready." } } },
+			{ QuestKind.HuntElaking, new[] { new[] { "The Elaking tomorrow, {name}. Their hair is worth the trouble.", "If we keep our heads." } } },
+			{ QuestKind.HuntBarka, new[] { new[] { "A Barka tomorrow, {name}. Stay out of reach of its branches.", "They reach farther than you'd think." } } },
+			{ QuestKind.MineSoftTissue, new[] { new[] { "Soft tissue tomorrow, {name}. Hold your nose.", "I'll hold my breath too." } } },
+			{ QuestKind.BuyYmirFlesh, new[] { new[] { "Ymir flesh tomorrow, {name}.", "Haldor will want a good price for it." } } },
+			{ QuestKind.HuntSerpents, new[] { new[] { "A bonemaw tomorrow, {name}. Its teeth are as long as my arm.", "Then don't put your arm near them." } } },
+			{ QuestKind.RaidDeepNorthRuins, new[] { new[] { "The ruins tomorrow, {name}. Bring a shovel.", "And a sword for whatever lives in them." } } },
 			{ QuestKind.None, new[] { new[] { "Ready for the morning, {name}?", "As ready as I'll ever be." }, new[] { "Have you packed for the morning, {name}?", "Food, a torch and a sharp edge.", "That'll do." } } }
 		};
 
@@ -159,6 +181,17 @@ namespace VikingVillages
 			{ QuestKind.RaidInfestedMines, new[] { new[] { "Down an infested mine in the morning, {name}?", "The Dvergr left their coins behind. Someone should have them." } } },
 			{ QuestKind.RaidCharredFortresses, new[] { new[] { "A charred fortress in the morning, {name}?", "Its chests are full of coins. The Charred won't miss them." } } },
 			{ QuestKind.RaidMorkhalla, new[] { new[] { "Into Mörkhalla in the morning, {name}?", "The jotnar keep more treasure in that hall than we'll ever see." } } },
+			{ QuestKind.HuntBears, new[] { new[] { "Bear hunting in the morning, {name}?", "Their hides make the warmest cloaks." } } },
+			{ QuestKind.HuntViles, new[] { new[] { "Hunting viles in the morning, {name}?", "Their ribs make good gear, strange as it sounds." } } },
+			{ QuestKind.HuntAbominations, new[] { new[] { "An abomination in the morning, {name}?", "Its roots are tough, and we need them." } } },
+			{ QuestKind.HuntWrithans, new[] { new[] { "Writhans in the morning, {name}?", "Their roots make good gear, if we can catch them." } } },
+			{ QuestKind.HuntGjall, new[] { new[] { "A gjall in the morning, {name}?", "Its bile is worth the burns." } } },
+			{ QuestKind.HuntElaking, new[] { new[] { "Hunting the Elaking in the morning, {name}?", "We need their hair for our gear." } } },
+			{ QuestKind.HuntBarka, new[] { new[] { "A Barka in the morning, {name}?", "Its branches are frozen hard, and we need them." } } },
+			{ QuestKind.MineSoftTissue, new[] { new[] { "Digging soft tissue in the morning, {name}?", "We need it for the eitr refinery." } } },
+			{ QuestKind.BuyYmirFlesh, new[] { new[] { "All the way to Haldor for Ymir flesh, {name}?", "There's nowhere else to get it." } } },
+			{ QuestKind.HuntSerpents, new[] { new[] { "Sailing after a bonemaw in the morning, {name}?", "We need its teeth." } } },
+			{ QuestKind.RaidDeepNorthRuins, new[] { new[] { "Off to the ruins in the morning, {name}?", "The old ones buried their molds there." } } },
 			{ QuestKind.None, new[] { new[] { "Off at first light, {name}?", "At first light." }, new[] { "Come back to us, {name}.", "I mean to." } } }
 		};
 
@@ -199,6 +232,17 @@ namespace VikingVillages
 			{ QuestKind.RaidInfestedMines, new[] { new[] { "{away} will go down an infested mine come morning.", "Into the Dvergr's old halls? Better them than me." } } },
 			{ QuestKind.RaidCharredFortresses, new[] { new[] { "{away} will storm a charred fortress come morning.", "The Charred won't give up their coins easily." } } },
 			{ QuestKind.RaidMorkhalla, new[] { new[] { "{away} will go into Mörkhalla come morning.", "Into the jotnar's hall? Brave or foolish, I can't tell." } } },
+			{ QuestKind.HuntBears, new[] { new[] { "{away} will hunt bears come morning.", "Let's hope the bears don't hunt them first." } } },
+			{ QuestKind.HuntViles, new[] { new[] { "{away} will hunt viles come morning.", "A bear was bad enough alive." } } },
+			{ QuestKind.HuntAbominations, new[] { new[] { "{away} will hunt an abomination come morning.", "A tree that walks and hits back. Rather them than me." } } },
+			{ QuestKind.HuntWrithans, new[] { new[] { "{away} will hunt writhans come morning.", "Those twisting things? I'd rather wade the swamp blind." } } },
+			{ QuestKind.HuntGjall, new[] { new[] { "{away} will hunt a gjall come morning.", "I've seen one burn a whole hillside." } } },
+			{ QuestKind.HuntElaking, new[] { new[] { "{away} will hunt the Elaking come morning.", "I've heard them howl in the dark. I'm staying here." } } },
+			{ QuestKind.HuntBarka, new[] { new[] { "{away} will hunt a Barka come morning.", "Chopping a tree that fights back. Only in the north." } } },
+			{ QuestKind.MineSoftTissue, new[] { new[] { "{away} will dig soft tissue come morning.", "From a giant's brain. I'm not sure I want to know." } } },
+			{ QuestKind.BuyYmirFlesh, new[] { new[] { "{away} will go to Haldor for Ymir flesh come morning.", "I hope it doesn't smell like it sounds." } } },
+			{ QuestKind.HuntSerpents, new[] { new[] { "{away} will sail after a bonemaw come morning.", "Out on the burning sea. I'd stay ashore." } } },
+			{ QuestKind.RaidDeepNorthRuins, new[] { new[] { "{away} will raid the old ruins come morning.", "Digging up the ancestors. I hope they don't mind." } } },
 			{ QuestKind.None, new[] { new[] { "{away} will be off at first light.", "Then we'll have their work to do as well." }, new[] { "Come morning, {away} will be gone, {name}.", "Let's give them a good meal tonight." } } }
 		};
 
@@ -239,6 +283,17 @@ namespace VikingVillages
 			{ QuestKind.RaidInfestedMines, new[] { "I'm going down an infested mine for the Dvergr's coins at first light, {player}." } },
 			{ QuestKind.RaidCharredFortresses, new[] { "I'm off to storm a charred fortress at first light, {player}. Its chests are full of coins." } },
 			{ QuestKind.RaidMorkhalla, new[] { "I'm going into Mörkhalla for its treasure at first light, {player}." } },
+			{ QuestKind.HuntBears, new[] { "I'm off to hunt bears for their hides at first light, {player}." } },
+			{ QuestKind.HuntViles, new[] { "I'm off to hunt viles on the plains at first light, {player}." } },
+			{ QuestKind.HuntAbominations, new[] { "I'm off into the swamp after an abomination at first light, {player}." } },
+			{ QuestKind.HuntWrithans, new[] { "I'm off into the swamp after writhans at first light, {player}." } },
+			{ QuestKind.HuntGjall, new[] { "I'm off into the mist after a gjall at first light, {player}." } },
+			{ QuestKind.HuntElaking, new[] { "I'm off to hunt the Elaking at first light, {player}." } },
+			{ QuestKind.HuntBarka, new[] { "I'm off to hunt a Barka for its frozen branches at first light, {player}." } },
+			{ QuestKind.MineSoftTissue, new[] { "I'm off into the mist to dig soft tissue at first light, {player}." } },
+			{ QuestKind.BuyYmirFlesh, new[] { "I'm going to Haldor for Ymir flesh in the morning, {player}. Our forge needs it." } },
+			{ QuestKind.HuntSerpents, new[] { "I'm sailing out after a bonemaw at first light, {player}." } },
+			{ QuestKind.RaidDeepNorthRuins, new[] { "I'm off to raid the old ruins for molds at first light, {player}." } },
 			{ QuestKind.None, new[] { "I'm off at first light, {player}.", "{with} and I set out in the morning, {player}." } }
 		};
 
@@ -279,6 +334,17 @@ namespace VikingVillages
 			{ QuestKind.RaidInfestedMines, new[] { "{away} will go down an infested mine in the morning, {player}." } },
 			{ QuestKind.RaidCharredFortresses, new[] { "{away} will storm a charred fortress in the morning, {player}." } },
 			{ QuestKind.RaidMorkhalla, new[] { "{away} will go into Mörkhalla in the morning, {player}." } },
+			{ QuestKind.HuntBears, new[] { "{away} will hunt bears in the morning, {player}." } },
+			{ QuestKind.HuntViles, new[] { "{away} will hunt viles in the morning, {player}." } },
+			{ QuestKind.HuntAbominations, new[] { "{away} will hunt an abomination in the morning, {player}." } },
+			{ QuestKind.HuntWrithans, new[] { "{away} will hunt writhans in the morning, {player}." } },
+			{ QuestKind.HuntGjall, new[] { "{away} will hunt a gjall in the morning, {player}." } },
+			{ QuestKind.HuntElaking, new[] { "{away} will hunt the Elaking in the morning, {player}." } },
+			{ QuestKind.HuntBarka, new[] { "{away} will hunt a Barka in the morning, {player}." } },
+			{ QuestKind.MineSoftTissue, new[] { "{away} will dig soft tissue in the morning, {player}." } },
+			{ QuestKind.BuyYmirFlesh, new[] { "{away} will go to Haldor for Ymir flesh in the morning, {player}." } },
+			{ QuestKind.HuntSerpents, new[] { "{away} will sail out after a bonemaw in the morning, {player}." } },
+			{ QuestKind.RaidDeepNorthRuins, new[] { "{away} will raid the old ruins in the morning, {player}." } },
 			{ QuestKind.None, new[] { "{away} will be off at first light, {player}.", "{away} will be away on a quest come morning, {player}." } }
 		};
 
@@ -331,6 +397,17 @@ namespace VikingVillages
 			{ QuestKind.RaidInfestedMines, new[] { new[] { "{away} went down an infested mine.", "Where the seekers breed?", "For the Dvergr's coins, they said." }, new[] { "I keep thinking of those ticks, {name}.", "Then stop. {away} can look after themselves." } } },
 			{ QuestKind.RaidCharredFortresses, new[] { new[] { "{away} went to storm a charred fortress.", "With its ballistas on the walls?", "And its mages behind them." }, new[] { "A fortress full of Charred, {name}.", "And {away} went anyway. For its coins." } } },
 			{ QuestKind.RaidMorkhalla, new[] { new[] { "{away} went into Mörkhalla.", "The jotnar's hall?", "For its gemstones, they said." }, new[] { "Do you think the jotnar count their treasure, {name}?", "I hope not, for {away}'s sake." } } },
+			{ QuestKind.HuntBears, new[] { new[] { "{away} went after the bears.", "For their hides, they said." }, new[] { "Have you ever seen a bear stand up, {name}?", "Taller than a door. {away} had better be quick." } } },
+			{ QuestKind.HuntViles, new[] { new[] { "{away} went out after the viles.", "Dead bears, walking the plains. I'll never get used to it." }, new[] { "What does a vile want, {name}?", "Nothing good. Ask {away} when they're back." } } },
+			{ QuestKind.HuntAbominations, new[] { new[] { "{away} went after an abomination.", "For its roots and guck, they said." }, new[] { "Can you even kill something made of roots, {name}?", "{away} will find out." } } },
+			{ QuestKind.HuntWrithans, new[] { new[] { "{away} went after the writhans.", "For their roots, they said." }, new[] { "Have you seen a writhan move, {name}?", "Once. It's like watching a knot untie itself." } } },
+			{ QuestKind.HuntGjall, new[] { new[] { "{away} went after a gjall.", "For its bile, they said." }, new[] { "Can you hear a gjall from here, {name}?", "No. And I hope {away} can't either." } } },
+			{ QuestKind.HuntElaking, new[] { new[] { "{away} went after the Elaking.", "For their hair, they said." }, new[] { "Do the Elaking ever sleep, {name}?", "Not when someone's hunting them." } } },
+			{ QuestKind.HuntBarka, new[] { new[] { "{away} went after a Barka.", "For its frozen branches, they said." }, new[] { "How do you fell a tree that walks, {name}?", "Ask {away} when they're back." } } },
+			{ QuestKind.MineSoftTissue, new[] { new[] { "{away} went into the mist for soft tissue.", "The giants' brains still fizz, they say." }, new[] { "Do you think the giants remember anything, {name}?", "If they do, I hope it isn't {away}." } } },
+			{ QuestKind.BuyYmirFlesh, new[] { new[] { "{away} went to Haldor for Ymir flesh.", "For the forge, they said." }, new[] { "Coins for a giant's flesh, {name}?", "Better than hunting the giant." } } },
+			{ QuestKind.HuntSerpents, new[] { new[] { "{away} sailed out after a bonemaw.", "For its teeth, they said." }, new[] { "How big is a bonemaw, {name}?", "Bigger than the boat {away} took, I'd guess." } } },
+			{ QuestKind.RaidDeepNorthRuins, new[] { new[] { "{away} went digging in the old ruins.", "For molds, they said." }, new[] { "Who do you think buried those chests, {name}?", "Whoever it was, {away} is digging them up now." } } },
 			{ QuestKind.None, new[] { new[] { "Any word from {away}?", "Not yet. They'll be back {when}." }, new[] { "It's quiet without {away}, {name}.", "Too quiet. I'll be glad when they're back." } } }
 		};
 
@@ -371,6 +448,17 @@ namespace VikingVillages
 			{ QuestKind.RaidInfestedMines, new[] { "{away} went down an infested mine for coins, {player}." } },
 			{ QuestKind.RaidCharredFortresses, new[] { "{away} went to storm a charred fortress, {player}. For the coins in its chests." } },
 			{ QuestKind.RaidMorkhalla, new[] { "{away} went into Mörkhalla, {player}. For the treasure the jotnar keep." } },
+			{ QuestKind.HuntBears, new[] { "{away} went hunting bears in the forest, {player}. For their hides and paws." } },
+			{ QuestKind.HuntViles, new[] { "{away} went hunting viles on the plains, {player}. For their hides and ribs." } },
+			{ QuestKind.HuntAbominations, new[] { "{away} went into the swamp after an abomination, {player}. For its roots." } },
+			{ QuestKind.HuntWrithans, new[] { "{away} went into the swamp hunting writhans, {player}. For their roots." } },
+			{ QuestKind.HuntGjall, new[] { "{away} went into the mist hunting a gjall, {player}. For its bilebag." } },
+			{ QuestKind.HuntElaking, new[] { "{away} went hunting the Elaking, {player}. For their hair." } },
+			{ QuestKind.HuntBarka, new[] { "{away} went hunting a Barka, {player}. For its frozen branches." } },
+			{ QuestKind.MineSoftTissue, new[] { "{away} went into the mist to dig soft tissue, {player}. For the eitr refinery." } },
+			{ QuestKind.BuyYmirFlesh, new[] { "{away} went to Haldor for Ymir flesh, {player}. Our forge needs it." } },
+			{ QuestKind.HuntSerpents, new[] { "{away} sailed out on the Ashlands sea after a bonemaw, {player}. For its teeth." } },
+			{ QuestKind.RaidDeepNorthRuins, new[] { "{away} went to raid the old ruins of the north, {player}. For molds for the forge." } },
 			{ QuestKind.None, new[] { "{away} went out on a quest, {player}. Back {when}, they said.", "We're short-handed until {away} gets back, {player}." } }
 		};
 
@@ -411,6 +499,17 @@ namespace VikingVillages
 			{ QuestKind.RaidInfestedMines, new[] { new[] { "We went down an infested mine, {name}. {with} held off a seeker soldier.", "And the treasure?", "Dvergr coins, heaps of them." }, new[] { "A tick got me on the neck, {name}.", "Let me look.", "Leave it. It's gone now." } } },
 			{ QuestKind.RaidCharredFortresses, new[] { new[] { "We stormed a charred fortress, {name}. {with} took down a mage.", "And the chests?", "Heavy with coins." }, new[] { "I still hear those ballistas, {name}.", "You're home now. Nothing's shooting at you." } } },
 			{ QuestKind.RaidMorkhalla, new[] { new[] { "We went into Mörkhalla, {name}. {with} stood up to a Krigen.", "And the treasure?", "Gemstones and ancient coins, all we could carry." }, new[] { "Mörkhalla's halls go on forever, {name}.", "But you found your way out." } } },
+			{ QuestKind.HuntBears, new[] { new[] { "The bear stood up taller than a door, {name}. {with} didn't flinch.", "And the hide?", "Warm enough for the whole winter." }, new[] { "My arms still ache from that bear, {name}.", "Better your arms than your neck." } } },
+			{ QuestKind.HuntViles, new[] { new[] { "The viles stank worse than the swamp, {name}. {with} could hardly breathe.", "And you?", "I just held my breath." }, new[] { "We brought back a vile's ribs, {name}.", "I won't ask what they're for." } } },
+			{ QuestKind.HuntAbominations, new[] { new[] { "The abomination rose right out of the bog, {name}. {with} hacked at it till it fell.", "And the roots?", "We dragged them all the way home." }, new[] { "I'll be picking guck out of my hair for a week, {name}.", "Wash it in the river. Twice." } } },
+			{ QuestKind.HuntWrithans, new[] { new[] { "The writhans came out of the roots all at once, {name}. {with} was ready for them.", "And their roots?", "A good bundle." }, new[] { "My boots will never be dry again, {name}.", "That's the swamp for you." } } },
+			{ QuestKind.HuntGjall, new[] { new[] { "The gjall spat fire at us all day, {name}. {with} brought it down.", "And the bilebag?", "Whole. We carried it like an egg." }, new[] { "I smell of smoke and bile, {name}.", "I noticed." } } },
+			{ QuestKind.HuntElaking, new[] { new[] { "The Elaking came at us out of the snow, {name}. {with} stood firm.", "And their hair?", "Bundles of it." }, new[] { "Their eyes glow in the dark, {name}.", "Then I'm glad you're back in the light." } } },
+			{ QuestKind.HuntBarka, new[] { new[] { "The Barka swung its branches like whips, {name}. {with} got under them.", "And brought it down?", "Like any other tree, in the end." }, new[] { "My shield has bark stuck in it, {name}.", "Better your shield than you." } } },
+			{ QuestKind.MineSoftTissue, new[] { new[] { "The giant's brain still fizzed when we dug into it, {name}. {with} wouldn't touch it bare-handed.", "Who would?", "Me, it turns out." }, new[] { "I'll smell the mist on me for days, {name}.", "Better the mist than a seeker's bite." } } },
+			{ QuestKind.BuyYmirFlesh, new[] { new[] { "Ymir flesh from Haldor, {name}. Now for the forge.", "I'll stoke the fire." }, new[] { "Haldor's prices don't get any lower, {name}.", "Neither does the flesh of a giant." } } },
+			{ QuestKind.HuntSerpents, new[] { new[] { "The bonemaw came up right under the boat, {name}. {with} held the tiller.", "And its teeth?", "A whole sack of them." }, new[] { "I can still feel the sea rocking, {name}.", "You're on dry land now." } } },
+			{ QuestKind.RaidDeepNorthRuins, new[] { new[] { "We dug up the old memorials, {name}. {with} found a mold in nearly every chest.", "And the Elaking?", "We left fewer of them than we found." }, new[] { "The holes go down further than you'd think, {name}.", "Then I'm glad you came back up." } } },
 			{ QuestKind.None, new[] { new[] { "We made it back, {name}.", "In one piece?", "Mostly." }, new[] { "{with} and I are home.", "And not empty-handed, I see." } } }
 		};
 
@@ -451,6 +550,17 @@ namespace VikingVillages
 			{ QuestKind.RaidInfestedMines, new[] { "We raided an infested mine, {player}. {with} and I brought back the Dvergr's coins." } },
 			{ QuestKind.RaidCharredFortresses, new[] { "We stormed a charred fortress, {player}! {with} and I brought back its coins." } },
 			{ QuestKind.RaidMorkhalla, new[] { "We raided Mörkhalla, {player}! {with} and I brought back gemstones and ancient coins." } },
+			{ QuestKind.HuntBears, new[] { "We hunted bears, {player}. {with} and I brought back their hides and paws." } },
+			{ QuestKind.HuntViles, new[] { "We hunted viles, {player}. {with} and I brought back their hides and ribs." } },
+			{ QuestKind.HuntAbominations, new[] { "We felled an abomination, {player}. {with} and I brought back its roots and guck." } },
+			{ QuestKind.HuntWrithans, new[] { "We hunted writhans, {player}. {with} and I brought back their roots." } },
+			{ QuestKind.HuntGjall, new[] { "We brought down a gjall, {player}. {with} and I carried home its bilebag." } },
+			{ QuestKind.HuntElaking, new[] { "We hunted the Elaking, {player}. {with} and I brought back their hair." } },
+			{ QuestKind.HuntBarka, new[] { "We felled a Barka, {player}. {with} and I brought back its frozen branches." } },
+			{ QuestKind.MineSoftTissue, new[] { "We dug soft tissue out of the mist, {player}. {with} and I brought back all we could carry." } },
+			{ QuestKind.BuyYmirFlesh, new[] { "We bought Ymir flesh from Haldor, {player}. The forge will be busy." } },
+			{ QuestKind.HuntSerpents, new[] { "We hunted a bonemaw on the Ashlands sea, {player}. {with} and I brought back its teeth." } },
+			{ QuestKind.RaidDeepNorthRuins, new[] { "We raided the old ruins, {player}. {with} and I brought back molds for the forge." } },
 			{ QuestKind.None, new[] { "We're back, {player}! {with} and I didn't come home empty-handed.", "Home again, {player}. It was a long trip." } }
 		};
 

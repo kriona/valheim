@@ -42,7 +42,18 @@ namespace VikingVillages
 		MineStone,
 		RaidInfestedMines,
 		RaidCharredFortresses,
-		RaidMorkhalla
+		RaidMorkhalla,
+		HuntBears,
+		HuntViles,
+		HuntAbominations,
+		HuntWrithans,
+		HuntGjall,
+		HuntElaking,
+		HuntBarka,
+		MineSoftTissue,
+		BuyYmirFlesh,
+		HuntSerpents,
+		RaidDeepNorthRuins
 	}
 
 	/// <summary>
@@ -211,6 +222,7 @@ namespace VikingVillages
 		public const string Smelter = "smelter";
 		public const string Kiln = "charcoal_kiln";
 		public const string BlastFurnace = "blastfurnace";
+		public const string EitrRefinery = "eitrrefinery";
 		public const string Torch = "Torch";
 		public const string Circlet = "HelmetDverger";
 		public const string Coins = "Coins";
@@ -230,9 +242,14 @@ namespace VikingVillages
 		public const string BarrelHoops = "BarrelRings";
 
 		/// <summary>
+		/// The Ymir flesh the vikings' gear takes, which Haldor sells
+		/// </summary>
+		public const string YmirFlesh = "YmirRemains";
+
+		/// <summary>
 		/// The quests that buy something from Haldor
 		/// </summary>
-		public static readonly QuestKind[] Purchases = { QuestKind.BuyCirclet, QuestKind.BuyBelt, QuestKind.BuyWiderPockets, QuestKind.BuyDeeperPockets, QuestKind.BuyBarrelHoops };
+		public static readonly QuestKind[] Purchases = { QuestKind.BuyCirclet, QuestKind.BuyBelt, QuestKind.BuyWiderPockets, QuestKind.BuyDeeperPockets, QuestKind.BuyBarrelHoops, QuestKind.BuyYmirFlesh };
 
 		/// <summary>
 		/// The quests that bring coins home, those whose coins and treasure are worth the most on average first (see
@@ -261,6 +278,8 @@ namespace VikingVillages
 					return(DeeperPockets);
 				case QuestKind.BuyBarrelHoops:
 					return(BarrelHoops);
+				case QuestKind.BuyYmirFlesh:
+					return(YmirFlesh);
 				default:
 					return(null);
 			}
@@ -343,6 +362,12 @@ namespace VikingVillages
 		/// armor - which hunting the jotnar and raiding Mörkhalla bring home
 		/// </summary>
 		public static readonly string[] KrigenDrops = { "Leatherstraps", "MoldArmormediumChest", "MoldArmorMediumLegs", "MoldArmorMediumHelmet", "MoldArmorGoldChest", "MoldArmorGoldLegs", "MoldArmorGoldHelmet" };
+
+		/// <summary>
+		/// The molds of the Deep North's weapons and shields, which raiding its ruins brings home - from the buried chests
+		/// of its memorial places, the holes the Elaking crawl out of, their trash piles and the timber halls' chests
+		/// </summary>
+		public static readonly string[] RuinMolds = { "MoldAtgeir", "MoldAxe", "MoldAxe2H", "MoldBow", "MoldCrossbow", "MoldFistweapon", "MoldKnife", "MoldMace", "MoldMace2H", "MoldShieldBuckler", "MoldShieldRound", "MoldShieldTower", "MoldSpear", "MoldSword", "MoldSword2H" };
 
 		/// <summary>
 		/// The ways to get each item, by its prefab name, in the order they're tried
@@ -462,6 +487,20 @@ namespace VikingVillages
 			Rule(QuestKind.RaidInfestedMines, Mistlands, 3, 3, 4, true, new string[0]);
 			Rule(QuestKind.RaidCharredFortresses, AshLands, 4, 4, 4, false, new string[0]);
 			Rule(QuestKind.RaidMorkhalla, DeepNorth, 3, 3, 4, true, new string[0]);
+			// Getting what the vikings' gear takes that nothing else brings home - the hides, roots and parts of each
+			// biome's monsters, soft tissue mined for the eitr refinery, Ymir flesh from Haldor,
+			// the Ashlands sea's serpents, sailed out to in the village's boat, and the molds in the Deep North's ruins
+			Rule(QuestKind.HuntBears, BlackForest, 3, 3, 3, false, new string[0]);
+			Rule(QuestKind.HuntViles, Plains, 3, 3, 4, false, new string[0]);
+			Rule(QuestKind.HuntAbominations, Swamp, 3, 3, 3, false, new string[0]);
+			Rule(QuestKind.HuntWrithans, Swamp, 2, 3, 3, false, new string[0]);
+			Rule(QuestKind.HuntGjall, Mistlands, 3, 3, 4, false, new string[0]);
+			Rule(QuestKind.HuntElaking, DeepNorth, 3, 3, 4, false, new string[0]);
+			Rule(QuestKind.HuntBarka, DeepNorth, 3, 3, 4, false, new string[0]);
+			Rule(QuestKind.MineSoftTissue, Mistlands, 3, 3, 5, false, new[] { EitrRefinery });
+			Rule(QuestKind.BuyYmirFlesh, BlackForest, 2, 2, 2, false, new string[0]);
+			Rule(QuestKind.HuntSerpents, AshLands, 4, 4, 4, false, new string[0]);
+			Rule(QuestKind.RaidDeepNorthRuins, DeepNorth, 3, 3, 4, false, new string[0]);
 			Brings("RawMeat", QuestKind.Hunt, Meadows);
 			Brings("LeatherScraps", QuestKind.Hunt, Meadows);
 			Brings("DeerHide", QuestKind.Hunt, Meadows);
@@ -481,12 +520,15 @@ namespace VikingVillages
 			Chops("RoundLog", BlackForest, "Pinetree_01");
 			Chops("ElderBark", Swamp, "SwampTree1");
 			Chops("YggdrasilWood", Mistlands, "YggaShoot1");
+			Chops("Blackwood", AshLands, "AshlandsTree1");
+			Chops("Frostwood", DeepNorth, "Pinetree_Snow");
 			// The boulders standing about the Meadows and the Black Forest, broken into the pieces a pickaxe mines stone from
 			Mines("Stone", QuestKind.MineStone, Meadows, "Rock_3_frac");
 			Mines("CopperOre", QuestKind.MineCopper, BlackForest, "rock4_copper");
 			Mines("TinOre", QuestKind.MineTin, BlackForest, "MineRock_Tin");
 			Mines("SilverOre", QuestKind.MineSilver, Mountain, "silvervein");
 			Mines("IronScrap", QuestKind.RaidCrypts, Swamp, "mudpile2");
+			Mines("Softtissue", QuestKind.MineSoftTissue, Mistlands, "giant_brain");
 			Brings("WitheredBone", QuestKind.RaidCrypts, Swamp);
 			Brings("MushroomYellow", QuestKind.RaidCrypts, Swamp);
 			Brings("SurtlingCore", QuestKind.RaidBurialChambers, BlackForest);
@@ -563,6 +605,32 @@ namespace VikingVillages
 			{
 				Brings(krigen, QuestKind.HuntJotnar, DeepNorth);
 				Brings(krigen, QuestKind.RaidMorkhalla, DeepNorth);
+			}
+			Brings("GemstoneRed", QuestKind.RaidCharredFortresses, AshLands);
+			Brings("WolfHairBundle", QuestKind.RaidFrostCaves, Mountain);
+			Brings("BjornHide", QuestKind.HuntBears, BlackForest);
+			Brings("BjornPaw", QuestKind.HuntBears, BlackForest);
+			Brings("TrophyBjorn", QuestKind.HuntBears, BlackForest);
+			Brings("BjornHide", QuestKind.HuntViles, Plains);
+			Brings("UndeadBjornRibcage", QuestKind.HuntViles, Plains);
+			Brings("TrophyBjornUndead", QuestKind.HuntViles, Plains);
+			Brings("Root", QuestKind.HuntAbominations, Swamp);
+			Brings("Guck", QuestKind.HuntAbominations, Swamp);
+			Brings("TrophyAbomination", QuestKind.HuntAbominations, Swamp);
+			Brings("WrithanRoots", QuestKind.HuntWrithans, Swamp);
+			Brings("TrophyWrithan", QuestKind.HuntWrithans, Swamp);
+			Brings("Bilebag", QuestKind.HuntGjall, Mistlands);
+			Brings("TrophyGjall", QuestKind.HuntGjall, Mistlands);
+			Brings("ElakingHairBundle", QuestKind.HuntElaking, DeepNorth);
+			Brings("TrophyElaking", QuestKind.HuntElaking, DeepNorth);
+			Brings("BarkaBranch", QuestKind.HuntBarka, DeepNorth);
+			Brings("TrophyBarka", QuestKind.HuntBarka, DeepNorth);
+			Brings(YmirFlesh, QuestKind.BuyYmirFlesh, BlackForest);
+			Brings("BonemawSerpentTooth", QuestKind.HuntSerpents, AshLands);
+			Brings("TrophyBonemawSerpent", QuestKind.HuntSerpents, AshLands);
+			foreach (string mold in RuinMolds)
+			{
+				Brings(mold, QuestKind.RaidDeepNorthRuins, DeepNorth);
 			}
 			Add("Honey", new ResourceSource { Kind = SourceKind.Gather });
 		}

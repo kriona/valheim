@@ -192,6 +192,8 @@ namespace VikingVillages
 				case QuestKind.RaidInfestedMines:
 				case QuestKind.RaidCharredFortresses:
 				case QuestKind.RaidMorkhalla:
+				case QuestKind.MineSoftTissue:
+				case QuestKind.RaidDeepNorthRuins:
 					return(true);
 				default:
 					return(false);

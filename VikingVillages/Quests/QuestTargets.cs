@@ -41,6 +41,12 @@ namespace VikingVillages
 		internal static readonly int[] TraderBiomes = { ResourceBook.Meadows, ResourceBook.BlackForest, ResourceBook.Swamp };
 
 		/// <summary>
+		/// The Deep North's ruins a raid on them goes to, as part of their locations' lowercase names - the memorial places
+		/// with their buried chests, the darkest holes the Elaking crawl out of, and the holes with timber halls
+		/// </summary>
+		internal static readonly string[] RuinSites = { "northmemorialplace", "thedarkesthole", "thehole" };
+
+		/// <summary>
 		/// Lists the camps of the traders a village can sell its treasure to - those whose biome is no harder than its own
 		/// </summary>
 		/// <param name="villageBiome">The village's biome, by VikingGear's order</param>
@@ -109,6 +115,25 @@ namespace VikingVillages
 					return(camps);
 				}
 			}
+			if (kind == QuestKind.RaidDeepNorthRuins)
+			{
+				// Every kind of ruin, for the road search to pick the one it gets to soonest
+				List<Vector3> ruins = new List<Vector3>();
+				foreach (string site in RuinSites)
+				{
+					ruins.AddRange(NearestLocations(site, from));
+				}
+				if (ruins.Count > 0)
+				{
+					ruins.Sort((Vector3 a, Vector3 b) => Utils.DistanceXZ(from, a).CompareTo(Utils.DistanceXZ(from, b)));
+					return(ruins);
+				}
+			}
+			if (kind == QuestKind.HuntSerpents)
+			{
+				// The serpents swim the Ashlands' deep water, which the village's boat sails out on
+				return(NearestBiome(Heightmap.Biome.AshLands, from, 0f, (Vector3 spot) => TravelPlanner.Sample(spot.x, spot.z).Sea));
+			}
 			string location = LocationOf(kind);
 			if (location != null)
 			{
@@ -167,6 +192,7 @@ namespace VikingVillages
 				case QuestKind.BuyWiderPockets:
 				case QuestKind.BuyDeeperPockets:
 				case QuestKind.BuyBarrelHoops:
+				case QuestKind.BuyYmirFlesh:
 					return("vendor_blackforest");
 				case QuestKind.KillEikthyr:
 					return("eikthyrnir");
@@ -199,6 +225,8 @@ namespace VikingVillages
 				case QuestKind.BuyWiderPockets:
 				case QuestKind.BuyDeeperPockets:
 				case QuestKind.BuyBarrelHoops:
+				case QuestKind.BuyYmirFlesh:
+				case QuestKind.HuntBears:
 					return(ResourceBook.BlackForest);
 				case QuestKind.SellTreasure:
 					// The hardest biome with a trader the village can sell to, when the world has none of their camps
@@ -210,18 +238,27 @@ namespace VikingVillages
 					return(ResourceBook.Mountain);
 				case QuestKind.HuntSeekers:
 				case QuestKind.RaidInfestedMines:
+				case QuestKind.HuntGjall:
+				case QuestKind.MineSoftTissue:
 					return(ResourceBook.Mistlands);
 				case QuestKind.RaidPutridHoles:
 				case QuestKind.HuntLavaBlobs:
 				case QuestKind.RaidCharredFortresses:
+				case QuestKind.HuntSerpents:
 					return(ResourceBook.AshLands);
 				case QuestKind.HuntJotnar:
 				case QuestKind.HuntMoles:
 				case QuestKind.RaidMorkhalla:
+				case QuestKind.HuntElaking:
+				case QuestKind.HuntBarka:
+				case QuestKind.RaidDeepNorthRuins:
 					return(ResourceBook.DeepNorth);
 				case QuestKind.RaidCrypts:
+				case QuestKind.HuntAbominations:
+				case QuestKind.HuntWrithans:
 					return(ResourceBook.Swamp);
 				case QuestKind.HuntGoblins:
+				case QuestKind.HuntViles:
 					return(ResourceBook.Plains);
 				case QuestKind.KillEikthyr:
 				case QuestKind.FindBees:
@@ -319,6 +356,10 @@ namespace VikingVillages
 					return(ResourceBook.Swamp);
 				case "YggdrasilWood":
 					return(ResourceBook.Mistlands);
+				case "Blackwood":
+					return(ResourceBook.AshLands);
+				case "Frostwood":
+					return(ResourceBook.DeepNorth);
 				default:
 					return(villageBiome);
 			}
@@ -394,14 +435,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the nearest ground of a biome each of BiomeSectors ways out from a spot, in rings out from it - stopping
-		/// once the rings are BiomeFarther times as far out as the nearest found
+		/// Finds the nearest spot of a biome each of BiomeSectors ways out from a spot, in rings out from it - any of its
+		/// ground or water, or only those a check accepts, like the Ashlands' deep water - stopping once the rings are
+		/// BiomeFarther times as far out as the nearest found
 		/// </summary>
 		/// <param name="biome">The biome</param>
 		/// <param name="from">Where to look from</param>
 		/// <param name="min">How far out to start looking, in meters</param>
+		/// <param name="accepts">Checks whether a spot of the biome will do, or null when any will</param>
 		/// <returns>The spots, nearest first, or none within SearchMax</returns>
-		private static List<Vector3> NearestBiome(Heightmap.Biome biome, Vector3 from, float min)
+		private static List<Vector3> NearestBiome(Heightmap.Biome biome, Vector3 from, float min, System.Func<Vector3, bool> accepts = null)
 		{
 			List<Vector3> found = new List<Vector3>();
 			if (WorldGenerator.instance == null)
@@ -422,7 +465,7 @@ namespace VikingVillages
 					}
 					float angle = 2f * Mathf.PI * i / spots;
 					Vector3 spot = from + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * radius;
-					if (WorldGenerator.instance.GetBiome(spot.x, spot.z) != biome)
+					if (WorldGenerator.instance.GetBiome(spot.x, spot.z) != biome || (accepts != null && !accepts(spot)))
 					{
 						continue;
 					}

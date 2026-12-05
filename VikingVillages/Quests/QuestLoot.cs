@@ -217,7 +217,7 @@ namespace VikingVillages
 				case QuestKind.RaidBurialChambers:
 					return(new List<LootSource> { new LootSource("TreasureChest_forestcrypt", 2f, 2, false), new LootSource("Skeleton", 4f, 4, true), new LootSource("Skeleton_Poison", 1f, 1, true), new LootSource("Ghost", 0.5f, 1, true), new LootSource("Pickable_SurtlingCoreStand", 1f, 1, false), new LootSource(YellowMushroom, 10f, 10, false) });
 				case QuestKind.RaidFrostCaves:
-					return(new List<LootSource> { new LootSource("TreasureChest_mountaincave", 1f, 1, false), new LootSource("Pickable_MountainCaveCrystal", 1f, 1, false), new LootSource("Ulv", 3f, 3, true), new LootSource("Fenring_Cultist", 1f, 1, true), new LootSource("Bat", 2f, 2, true) });
+					return(new List<LootSource> { new LootSource("TreasureChest_mountaincave", 1f, 1, false), new LootSource("Pickable_MountainCaveCrystal", 1f, 1, false), new LootSource("hanging_hairstrands", 1.67f, 5, false), new LootSource("Ulv", 3f, 3, true), new LootSource("Fenring_Cultist", 1f, 1, true), new LootSource("Bat", 2f, 2, true) });
 				case QuestKind.HuntTrolls:
 					return(new List<LootSource> { new LootSource("Troll", 0.5f, 1, true) });
 				case QuestKind.HuntGoblins:
@@ -252,6 +252,24 @@ namespace VikingVillages
 					return(new List<LootSource> { new LootSource("JotunWitch", 1f, 1, true), new LootSource("JotunWarrior", 0.5f, 1, true) });
 				case QuestKind.HuntMoles:
 					return(new List<LootSource> { new LootSource("ElakingMole", 2f, 2, true) });
+				case QuestKind.HuntBears:
+					return(new List<LootSource> { new LootSource("Bjorn", 1f, 1, true) });
+				case QuestKind.HuntViles:
+					return(new List<LootSource> { new LootSource("Unbjorn", 1f, 1, true) });
+				case QuestKind.HuntAbominations:
+					return(new List<LootSource> { new LootSource("Abomination", 0.34f, 1, true) });
+				case QuestKind.HuntWrithans:
+					return(new List<LootSource> { new LootSource("Writhan", 2f, 2, true) });
+				case QuestKind.HuntGjall:
+					return(new List<LootSource> { new LootSource("Gjall", 0.34f, 1, true) });
+				case QuestKind.HuntElaking:
+					return(new List<LootSource> { new LootSource("Elaking", 1f, 1, true), new LootSource("ElakingLantern", 0.5f, 1, true) });
+				case QuestKind.HuntBarka:
+					return(new List<LootSource> { new LootSource("Barka", 0.5f, 1, true) });
+				case QuestKind.HuntSerpents:
+					return(new List<LootSource> { new LootSource("BonemawSerpent", 0.25f, 1, true) });
+				case QuestKind.RaidDeepNorthRuins:
+					return(new List<LootSource> { new LootSource("TreasureChest_memorial_buried", 2f, 2, false), new LootSource("Spawner_Hole", 1f, 1, false), new LootSource("elaking_trashpile", 1f, 1, false), new LootSource("loot_deepNorth_TimberHall", 0.5f, 1, false), new LootSource("Elaking", 1f, 1, true) });
 				default:
 					return(new List<LootSource>());
 			}

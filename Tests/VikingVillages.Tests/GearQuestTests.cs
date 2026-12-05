@@ -3,8 +3,8 @@ using Xunit;
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests that the quests already fighting or looting what drops the materials the vikings' gear takes are listed as
-	/// bringing them home, so a village's goal can go on them for those materials
+	/// Tests that a quest brings home each material the vikings' gear takes - those fighting or looting what drops it,
+	/// mining or chopping it, or buying it from Haldor - so a village's goal can go on them for those materials
 	/// </summary>
 	public class GearQuestTests
 	{
@@ -76,6 +76,92 @@ namespace VikingVillages.Tests
 				AssertBrings(book, item, QuestKind.RaidMorkhalla, ResourceBook.DeepNorth);
 				Assert.Equal(QuestKind.HuntJotnar, book.SourcesOf(item)[0].Quest);
 			}
+		}
+
+		/// <summary>
+		/// Checks that the quests going for what nothing else brings home - each biome's monsters, Haldor's Ymir flesh and
+		/// the Ashlands sea's serpents - bring it home, and that each one fighting has creatures to fight
+		/// </summary>
+		[Fact]
+		public void NewQuestsBringGearMaterials()
+		{
+			ResourceBook book = new ResourceBook();
+			book.AddQuests();
+			AssertBrings(book, "BjornHide", QuestKind.HuntBears, ResourceBook.BlackForest);
+			AssertBrings(book, "BjornPaw", QuestKind.HuntBears, ResourceBook.BlackForest);
+			AssertBrings(book, "BjornHide", QuestKind.HuntViles, ResourceBook.Plains);
+			AssertBrings(book, "UndeadBjornRibcage", QuestKind.HuntViles, ResourceBook.Plains);
+			AssertBrings(book, "Root", QuestKind.HuntAbominations, ResourceBook.Swamp);
+			AssertBrings(book, "Guck", QuestKind.HuntAbominations, ResourceBook.Swamp);
+			AssertBrings(book, "WrithanRoots", QuestKind.HuntWrithans, ResourceBook.Swamp);
+			AssertBrings(book, "Bilebag", QuestKind.HuntGjall, ResourceBook.Mistlands);
+			AssertBrings(book, "ElakingHairBundle", QuestKind.HuntElaking, ResourceBook.DeepNorth);
+			AssertBrings(book, "BarkaBranch", QuestKind.HuntBarka, ResourceBook.DeepNorth);
+			AssertBrings(book, "BonemawSerpentTooth", QuestKind.HuntSerpents, ResourceBook.AshLands);
+			AssertBrings(book, "WolfHairBundle", QuestKind.RaidFrostCaves, ResourceBook.Mountain);
+			AssertBrings(book, "GemstoneRed", QuestKind.RaidCharredFortresses, ResourceBook.AshLands);
+			AssertBrings(book, ResourceBook.YmirFlesh, QuestKind.BuyYmirFlesh, ResourceBook.BlackForest);
+			// The bear hunt goes before the vile hunt, which a village of the Plains on could go on for the same hides
+			Assert.Equal(QuestKind.HuntBears, book.SourcesOf("BjornHide")[0].Quest);
+			Assert.True(ResourceBook.IsPurchase(QuestKind.BuyYmirFlesh));
+			Assert.Equal(QuestKind.BuyYmirFlesh, ResourceBook.PurchaseOf(ResourceBook.YmirFlesh));
+			foreach (QuestKind kind in new[] { QuestKind.HuntBears, QuestKind.HuntViles, QuestKind.HuntAbominations, QuestKind.HuntWrithans, QuestKind.HuntGjall, QuestKind.HuntElaking, QuestKind.HuntBarka, QuestKind.HuntSerpents, QuestKind.RaidDeepNorthRuins })
+			{
+				Assert.Contains(QuestLoot.Sources(kind), (QuestLoot.LootSource source) => source.Kill);
+			}
+		}
+
+		/// <summary>
+		/// Checks that soft tissue is mined from giant brains with a pickaxe, and ashwood and timberwood chopped, each in
+		/// its own biome
+		/// </summary>
+		[Fact]
+		public void MinesAndChopsGearMaterials()
+		{
+			ResourceBook book = new ResourceBook();
+			book.AddQuests();
+			Assert.Contains(book.SourcesOf("Softtissue"), (ResourceSource source) => source.Quest == QuestKind.MineSoftTissue && source.Tool == ToolKind.Pickaxe && source.ToolTarget == "giant_brain" && source.MinBiome == ResourceBook.Mistlands);
+			Assert.Contains(book.SourcesOf("Blackwood"), (ResourceSource source) => source.Quest == QuestKind.ChopTrees && source.Tool == ToolKind.Axe && source.MinBiome == ResourceBook.AshLands);
+			Assert.Contains(book.SourcesOf("Frostwood"), (ResourceSource source) => source.Quest == QuestKind.ChopTrees && source.Tool == ToolKind.Axe && source.MinBiome == ResourceBook.DeepNorth);
+			Assert.Contains(ResourceBook.EitrRefinery, book.RuleOf(QuestKind.MineSoftTissue).Stations);
+			Assert.Equal(ResourceBook.AshLands, QuestTargets.UsualTreeBiome("Blackwood", ResourceBook.Meadows));
+			Assert.Equal(ResourceBook.DeepNorth, QuestTargets.UsualTreeBiome("Frostwood", ResourceBook.Meadows));
+		}
+
+		/// <summary>
+		/// Checks that raiding the Deep North's ruins brings home every mold of its weapons and shields, and goes to each
+		/// kind of ruin by its location's name, the holes with timber halls apart from the darkest holes
+		/// </summary>
+		[Fact]
+		public void RuinRaidBringsWeaponMolds()
+		{
+			ResourceBook book = new ResourceBook();
+			book.AddQuests();
+			Assert.Equal(15, ResourceBook.RuinMolds.Length);
+			foreach (string mold in ResourceBook.RuinMolds)
+			{
+				AssertBrings(book, mold, QuestKind.RaidDeepNorthRuins, ResourceBook.DeepNorth);
+			}
+			Assert.True(QuestTargets.Matches("northmemorialplace", QuestTargets.RuinSites[0]));
+			Assert.True(QuestTargets.Matches("thedarkesthole", QuestTargets.RuinSites[1]));
+			Assert.True(QuestTargets.Matches("thehole01", QuestTargets.RuinSites[2]));
+			Assert.False(QuestTargets.Matches("thedarkesthole", QuestTargets.RuinSites[2]));
+		}
+
+		/// <summary>
+		/// Checks that a trip to Haldor for what a goal takes buys enough stacks for it, no more than the coins pay for,
+		/// and at least one
+		/// </summary>
+		[Fact]
+		public void GoalPurchasesBuyEnoughStacks()
+		{
+			Assert.Equal(1, VillageQuests.GoalPurchases(1, 10, 1000, 100));
+			Assert.Equal(1, VillageQuests.GoalPurchases(10, 10, 1000, 100));
+			Assert.Equal(2, VillageQuests.GoalPurchases(11, 10, 1000, 100));
+			Assert.Equal(3, VillageQuests.GoalPurchases(30, 10, 350, 100));
+			Assert.Equal(3, VillageQuests.GoalPurchases(40, 10, 350, 100));
+			Assert.Equal(1, VillageQuests.GoalPurchases(40, 10, 50, 100));
+			Assert.Equal(4, VillageQuests.GoalPurchases(4, 0, 1000, 0));
 		}
 	}
 }

@@ -99,6 +99,7 @@ namespace VikingVillages
 				case QuestKind.BuyWiderPockets:
 				case QuestKind.BuyDeeperPockets:
 				case QuestKind.BuyBarrelHoops:
+				case QuestKind.BuyYmirFlesh:
 					return((roadBiome >= 0) ? roadBiome : QuestTargets.BiomeOf(kind, item, villageBiome));
 				default:
 					return(ruleBiome);

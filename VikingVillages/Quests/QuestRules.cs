@@ -273,7 +273,18 @@ namespace VikingVillages
 			{ QuestKind.RaidInfestedMines, 1200f },
 			{ QuestKind.RaidCharredFortresses, 1200f },
 			{ QuestKind.RaidMorkhalla, 1200f },
-			{ QuestKind.BuyBarrelHoops, 120f }
+			{ QuestKind.BuyBarrelHoops, 120f },
+			{ QuestKind.HuntBears, 900f },
+			{ QuestKind.HuntViles, 900f },
+			{ QuestKind.HuntAbominations, 900f },
+			{ QuestKind.HuntWrithans, 600f },
+			{ QuestKind.HuntGjall, 900f },
+			{ QuestKind.HuntElaking, 900f },
+			{ QuestKind.HuntBarka, 900f },
+			{ QuestKind.MineSoftTissue, 600f },
+			{ QuestKind.BuyYmirFlesh, 120f },
+			{ QuestKind.HuntSerpents, 1200f },
+			{ QuestKind.RaidDeepNorthRuins, 1200f }
 		};
 
 		/// <summary>

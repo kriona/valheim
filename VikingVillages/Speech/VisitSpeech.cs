@@ -22,6 +22,7 @@ namespace VikingVillages
 			{ QuestKind.BuyWiderPockets, new[] { "We've come about pockets, Haldor. Wider ones.", "Haldor! We need more room in our packs." } },
 			{ QuestKind.BuyDeeperPockets, new[] { "We've come about pockets again, Haldor. Deeper this time.", "Haldor! Our packs could be deeper still." } },
 			{ QuestKind.BuyBarrelHoops, new[] { "We've come for barrel hoops, Haldor.", "Haldor! Our barrels need hoops." } },
+			{ QuestKind.BuyYmirFlesh, new[] { "We've come for Ymir flesh, Haldor.", "Haldor! We have coins for Ymir flesh." } },
 			{ QuestKind.TradeFood, new[] { "Hail, {trader}! We've come to trade for food.", "We've goods to trade for food, {trader}, if you have any to spare." } }
 		};
 
@@ -36,6 +37,7 @@ namespace VikingVillages
 			{ QuestKind.BuyWiderPockets, new[] { "How do pockets cost so much?", "No more leaving loot behind." } },
 			{ QuestKind.BuyDeeperPockets, new[] { "Deeper pockets. What will he sell us next?", "Our packs will never be full again." } },
 			{ QuestKind.BuyBarrelHoops, new[] { "Three hoops for a barrel. That's how it goes.", "Mind they're not bent." } },
+			{ QuestKind.BuyYmirFlesh, new[] { "Is it really from the first giant?", "Wrap it well. It's a long way home." } },
 			{ QuestKind.TradeFood, new[] { "Their fields are bigger than ours.", "That's good bread. Let's take some.", "Don't give away all the iron." } }
 		};
 

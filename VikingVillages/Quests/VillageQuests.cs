@@ -774,7 +774,16 @@ namespace VikingVillages
 			PlanStep step = VillageLife.CurrentGoalStep(village);
 			if (step != null && step.Kind == StepKind.Quest && step.Source != null)
 			{
-				Choice goal = Spared(village, new Choice { Kind = step.Quest, Item = (step.Item ?? ""), Amount = step.Amount, Source = step.Source });
+				Choice goal = new Choice { Kind = step.Quest, Item = (step.Item ?? ""), Amount = step.Amount, Source = step.Source };
+				// A trip to Haldor for what the goal takes, like Ymir flesh, buys as much of it as the goal wants that the
+				// village's coins and treasure pay for
+				QuestRule bought = book.RuleOf(step.Quest);
+				if (ResourceBook.IsPurchase(step.Quest) && !ResourceBook.BuysPockets(step.Quest) && bought != null)
+				{
+					int paid = GoalPurchases(step.Amount, bought.Stack, holdings.Coins, bought.Coins);
+					goal.Buys = new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>(ResourceBook.Bought(step.Quest), paid) };
+				}
+				goal = Spared(village, goal);
 				if (goal != null)
 				{
 					return(goal);
@@ -874,6 +883,24 @@ namespace VikingVillages
 				return(CoinChoice(village, book, holdings));
 			}
 			return(null);
+		}
+
+		/// <summary>
+		/// Works out how many times a trip to Haldor for what a village's goal takes buys it - enough stacks for what the
+		/// goal wants, as many as the coins and treasure pay for, and at least one, which the goal's step only comes to
+		/// when they pay for (see ResourcePlanner.TryQuest)
+		/// </summary>
+		/// <param name="wanted">How many of it the goal wants</param>
+		/// <param name="stack">How many each purchase brings</param>
+		/// <param name="coins">The coins the village's coins and treasure come to</param>
+		/// <param name="price">What each purchase costs, in coins</param>
+		/// <returns>How many purchases</returns>
+		internal static int GoalPurchases(int wanted, int stack, int coins, int price)
+		{
+			int each = Mathf.Max(1, stack);
+			int needed = Mathf.Max(1, (wanted + each - 1) / each);
+			int affordable = ((price > 0) ? coins / price : needed);
+			return(Mathf.Max(1, Mathf.Min(needed, affordable)));
 		}
 
 		/// <summary>
