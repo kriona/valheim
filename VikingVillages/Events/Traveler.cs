@@ -64,6 +64,11 @@ namespace VikingVillages
 		public static readonly int PortalKey = "kriona.VikingVillages.travelerPortal".GetStableHashCode();
 
 		/// <summary>
+		/// On a traveler visiting a city, whether the city's Jarl has welcomed it (see VillageLife.WelcomeTalk)
+		/// </summary>
+		public static readonly int GreetedKey = "kriona.VikingVillages.travelerGreeted".GetStableHashCode();
+
+		/// <summary>
 		/// How many biomes harder than the village's a traveler's own biome is, at least
 		/// </summary>
 		internal const int BiomeGap = 3;

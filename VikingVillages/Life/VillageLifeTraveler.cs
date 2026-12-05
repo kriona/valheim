@@ -590,6 +590,12 @@ namespace VikingVillages
 			{
 				return(merchantTalk);
 			}
+			// A city's Jarl welcomes a traveler new to the city first
+			string[] welcome = WelcomeTalk(leader, partner);
+			if (welcome != null)
+			{
+				return(welcome);
+			}
 			if (leader.IsTraveler())
 			{
 				return(TravelerSpeech.PickTalk(leader.TravelerLines().TravelerTalks, leader.TravelerValues("")));

@@ -36,6 +36,7 @@ namespace VikingVillages
 			{ "GearUpgradeJob", "upgrade gear" },
 			{ "GuardJob", "guard" },
 			{ "CityRaidJob", "defend the city" },
+			{ "GreetGuestJob", "welcome a traveler" },
 			{ "HiveJob", "build beehive" },
 			{ "HuntJob", "hunt" },
 			{ "IdleJob", "" },

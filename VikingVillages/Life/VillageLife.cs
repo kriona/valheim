@@ -2751,6 +2751,15 @@ namespace VikingVillages
 					nextWorkCheck = Time.time + WorkCheckInterval;
 					work = FindLootWork(true);
 				}
+				// A city's Jarl drops what it's doing to welcome a traveler new to the city
+				if (work == null && (job is IdleJob || job is StrollJob || job is PetJob || job is LookoutJob || job is MindShopJob))
+				{
+					work = FindGuestToGreet();
+					if (work != null)
+					{
+						nextWorkCheck = Time.time + WorkCheckInterval;
+					}
+				}
 				// A city viking standing about or gathered when its schedule says it's time for bed goes, by day or night
 				if (work == null && (job is IdleJob || job is StrollJob || job is PetJob || job is LookoutJob || job is GatherJob || job is MindShopJob) && CityActivity() == CitySchedule.Activity.Sleep)
 				{

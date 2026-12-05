@@ -31,6 +31,14 @@ namespace VikingVillages.Tests
 		{
 			List<string> lines = new List<string>();
 			lines.AddRange(TravelerSpeech.TradeLines);
+			foreach (string[] talk in TravelerSpeech.JarlRoadWelcomes)
+			{
+				lines.AddRange(talk);
+			}
+			foreach (string[] talk in TravelerSpeech.JarlPortalWelcomes)
+			{
+				lines.AddRange(talk);
+			}
 			foreach (TravelerSpeech.LineSet set in Sets)
 			{
 				lines.AddRange(set.DayFirstGreetings);
@@ -176,6 +184,8 @@ namespace VikingVillages.Tests
 		{
 			Dictionary<string, string> values = TravelerSpeech.Values("", "", "", "", "", "", "", "");
 			Assert.NotEmpty(TravelerSpeech.FittingLines(TravelerSpeech.TradeLines, values));
+			Assert.NotEmpty(TravelerSpeech.Fitting(TravelerSpeech.JarlWelcomes(false), values));
+			Assert.NotEmpty(TravelerSpeech.Fitting(TravelerSpeech.JarlWelcomes(true), values));
 			foreach (TravelerSpeech.LineSet set in Sets)
 			{
 				Assert.NotEmpty(TravelerSpeech.FittingLines(set.DayFirstGreetings, values));

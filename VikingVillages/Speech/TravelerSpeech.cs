@@ -393,6 +393,36 @@ namespace VikingVillages
 		};
 
 		/// <summary>
+		/// The talks a city's Jarl welcomes a traveler with, the Jarl first - one that came by the road or sea, and one
+		/// that came through the portal hub
+		/// </summary>
+		internal static readonly string[][] JarlRoadWelcomes =
+		{
+			new[] { "Welcome to {village}, {name}. I'm the Jarl here.", "An honor. I've heard much of {village}.", "Then stay the night and see it for yourself." },
+			new[] { "A traveler from {home}! Welcome, {name}.", "Thank you, Jarl. Your city is a marvel.", "Eat well. Our tavern has a bed for you." },
+			new[] { "Welcome, {name}. Where are you bound?", "For {to}, Jarl.", "Then rest here first. The road will wait." },
+			new[] { "Hail, {name}! Any news from {from}?", "Nothing that would trouble a city like this.", "Good. Welcome all the same." },
+			new[] { "Welcome, {name}. Make yourself at home.", "Thank you, Jarl." }
+		};
+		internal static readonly string[][] JarlPortalWelcomes =
+		{
+			new[] { "Welcome through the portal, {name}. I'm the Jarl here.", "Thank you. {from} sends its greetings.", "Send ours back when you go home." },
+			new[] { "A guest from {from}! Welcome to {village}, {name}.", "It's even grander than they said, Jarl." },
+			new[] { "Welcome, {name}. How is {from} faring?", "Well enough, Jarl. We'll never have walls like these, though.", "With us so near, you won't need them." },
+			new[] { "Welcome, {name}. Make yourself at home.", "Thank you, Jarl." }
+		};
+
+		/// <summary>
+		/// Picks the talks a city's Jarl welcomes a traveler with
+		/// </summary>
+		/// <param name="portal">Whether it came through the city's portal hub</param>
+		/// <returns>The talks</returns>
+		internal static string[][] JarlWelcomes(bool portal)
+		{
+			return(portal ? JarlPortalWelcomes : JarlRoadWelcomes);
+		}
+
+		/// <summary>
 		/// Picks the lines a traveler says and is talked about with
 		/// </summary>
 		/// <param name="city">Whether it's visiting a city</param>

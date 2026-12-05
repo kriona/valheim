@@ -89,6 +89,12 @@ namespace VikingVillages
 			{
 				return(watchPost);
 			}
+			// A city's Jarl goes to welcome a traveler new to the city
+			Job greet = FindGuestToGreet();
+			if (greet != null)
+			{
+				return(greet);
+			}
 			// A city's shopkeeper minds its shop and a Tavernkeeper its tavern when its schedule has it there
 			Job shop = FindShopWork();
 			if (shop != null)

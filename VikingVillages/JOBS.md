@@ -28,6 +28,7 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Pick up kill loot](#pick-up-kill-loot) | Day or night, next | Pick up what an enemy they fought dropped | Yes |
 | [Put away what a quest brought home](#put-away-what-a-quest-brought-home) | Day or night, next | Store what a quest brought back | Yes |
 | [Keep the city's watch](#keep-the-citys-watch) | A city's Watch on shift, day or night, next | Stand by a tower or gate, or walk the walls or the plaza | Yes |
+| [Welcome a traveler](#welcome-a-traveler) | A city's Jarl in their work or free time, next | Go to a traveler new to the city and welcome them | Yes |
 | [Mind the shop](#mind-the-shop) | A city's shopkeepers and Tavernkeepers when their schedule has them there, next | Stand at their own spot in their shop or tavern | Yes - and only NPC Vikings do it, since every shopkeeper and Tavernkeeper is one |
 | [Wake up](#wake-up) | A city's Vikings getting up, next | Eat, fill their quiver, restock food and mead in the barracks, then stand about at home | Yes |
 | [See to a fire that's out](#see-to-a-fire-thats-out) | Day or night, awake, ahead of all other work | Build back the village's fire when it's destroyed, or stack it when it has burnt out | Yes |
@@ -403,6 +404,10 @@ A city's Watch Viking on shift picks it right after [putting away what a quest b
 - **Going out with a Farmer working late:** at night, the 2 guards of whichever of the first two gates is nearest a Farmer [working late](#tend-the-fields) outside the walls go out to them - one each when both Farmers are out there - keeping 4 meters to their side with weapons drawn, running to catch up when over 12 meters behind, and looking out away from them every 3-6 seconds. Once the Farmer is back inside, done, or it's day, they go back to their posts. The gates stay open while a Farmer works late
 - Every 60 seconds they look at their jobs again, so anything more pressing takes over
 - **Relieving the watch:** once their shift's watch is over, they stay where they stand, looking out, until the Viking of the shift taking over who has their role comes within 6 meters - the Afternoon shift relieving the Morning shift and the Morning the Afternoon, the Night the Day and the Day the Night - and hand the watch over with a word (see [DIALOG.md](DIALOG.md)), or leave after 90 seconds when no one comes
+### Welcome a Traveler
+
+A city's Jarl, up and about in their work or free time, goes to find each [traveler](EVENTS.md#in-a-city) new to the city - the nearest first - dropping standing about, strolling, petting, looking out or minding their house to do it. Once within 4 meters and the traveler is strolling or standing about, they talk, the Jarl welcoming them (see [Travelers in a City](DIALOG.md#travelers-in-a-city)). A Jarl who can't get to them, or hasn't caught them free within 2 minutes, tries again later. A traveler is welcomed once.
+
 ### Mind the Shop
 
 A city's Baker, Brewer, Chef, Merchant, Smith and Weaver mind their shop in their work time when there's no [day work](#day-work) for them, and for 0-2 hours of their free time after work, a different length each day (see [Free Time](CITIES.md#free-time)). The Tavernkeepers mind their tavern all through their work, 17:00-2:00, in place of gathering. They walk to a spot of their own on its floor - kept each time, and picked again when another Viking minding it stands within 1.25 meters of it - and stand there 60-120 seconds, looking around every 3-6 seconds, then pick their next job. A shopkeeper minding their shop in their work time drops it for any work that comes up, looking every 5 seconds. Only their own shop or tavern is minded, never a building they were put up in until the city had theirs.
