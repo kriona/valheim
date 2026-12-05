@@ -152,8 +152,17 @@ What the design takes for granted unless you say otherwise:
 - A city named Arendelle has Elsa as its NPC Jarl, married to Honeymaren, and Anna and Kristoff married to each other. Anna and Kristoff can have any professions, as long as one of them has a profession with a house of its own, which they share
 - Each city gets a color scheme no other city in the world has, at random, until all 6 are taken: red, blue, green, yellow, orange (yellow capes) or purple (half red and half blue capes)
 - Its banners are that color, and every Viking wears a linen cape in it
-- With Light Color installed, its wards and portals glow in it. Light Color is bundled with Viking Villages through `bundled-mods.txt`, as Flight of the Valkyrie is
 - NPC Vikings show "(Townsfolk)" after their name in place of "(Villager)"
+- With Light Color installed, its wards and portals glow in it. Light Color is bundled with Viking Villages through `bundled-mods.txt`, as Flight of the Valkyrie is
+
+| Color | Portal | Ward |
+| --- | --- | --- |
+| Red | #300 | #B00 |
+| Blue | #003 | #008 |
+| Green | #030 | green |
+| Yellow | #660 | #660 |
+| Orange | none | orange |
+| Purple | #306 | #306 |
 
 ### Kept From Villages
 
