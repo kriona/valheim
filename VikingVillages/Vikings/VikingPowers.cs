@@ -53,6 +53,12 @@ namespace VikingVillages
 		private static readonly int ReadyKey = "kriona.VikingVillages.vikingPowerReady".GetStableHashCode();
 
 		/// <summary>
+		/// On a viking that comes back into the world with Moder's power on it from out of every player's reach, when the
+		/// power runs out, in ZNet time ticks, for it to be given the power again for the time left (see NoteUsed)
+		/// </summary>
+		private static readonly int FeltUntilKey = "kriona.VikingVillages.vikingModerUntil".GetStableHashCode();
+
+		/// <summary>
 		/// On a PC viking, the power it's in the act of using, as its index in Names plus one, or 0, and until when it
 		/// is, in ZNet time ticks
 		/// </summary>
@@ -254,6 +260,68 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gets the powers a viking knows from its ZDO, for one out of every player's reach - as Known does for one in the
+		/// world
+		/// </summary>
+		/// <param name="zdo">The viking's ZDO</param>
+		/// <returns>The powers, one bit for each in the order of Names</returns>
+		internal static int KnownIn(ZDO zdo)
+		{
+			VikingData data = ((zdo != null) ? VikingData.FromBytes(zdo.GetByteArray(VikingCore.DataKey)) : null);
+			if (data == null || zdo.GetPrefab() == VikingCore.NPCPrefabHash || Traveler.Is(zdo))
+			{
+				return(0);
+			}
+			int biome = ((data.Biome >= 0) ? data.Biome : 0);
+			return(zdo.GetInt(LearnedKey) | BiomeMask(biome));
+		}
+
+		/// <summary>
+		/// Gets one of a group out of every player's reach as it is for working out the powers the group uses (see
+		/// PowerTimeline) - the powers it knows and when its cooldown ends
+		/// </summary>
+		/// <param name="zdo">The viking's ZDO</param>
+		/// <param name="start">The time the timeline counts from, in ZNet time ticks</param>
+		/// <returns>The user</returns>
+		internal static PowerTimeline.User UserOf(ZDO zdo, long start)
+		{
+			float ready = (zdo.GetLong(ReadyKey) - start) / (float)NetTime.Ticks(1f);
+			return(new PowerTimeline.User { Known = KnownIn(zdo), Ready = ready });
+		}
+
+		/// <summary>
+		/// Notes in a viking's ZDO what the powers a group out of every player's reach used did to it - its cooldown,
+		/// when it used one, the powers it was under learned, as being given one teaches it (see Received), and any power
+		/// still on it as it comes back into the world, which it's given again for the time it has left (see Update)
+		/// </summary>
+		/// <param name="zdo">The viking's ZDO, owned by this client</param>
+		/// <param name="ready">When its cooldown ends, in ZNet time ticks, or 0 when it used none</param>
+		/// <param name="felt">The powers it was under, one bit for each in the order of Names</param>
+		/// <param name="moderUntil">When Moder's power runs out on it, in ZNet time ticks, or 0 when it isn't on it</param>
+		internal static void NoteUsed(ZDO zdo, long ready, int felt, long moderUntil)
+		{
+			if (ready > zdo.GetLong(ReadyKey))
+			{
+				zdo.Set(ReadyKey, ready);
+			}
+			int learned = zdo.GetInt(LearnedKey);
+			int learnable = felt & ~KnownIn(zdo);
+			if (learnable != 0 && zdo.GetPrefab() != VikingCore.NPCPrefabHash && !Traveler.Is(zdo) && VikingData.FromBytes(zdo.GetByteArray(VikingCore.DataKey)) != null)
+			{
+				zdo.Set(LearnedKey, learned | learnable);
+				TestLog.Count("Powers", "learned out of reach");
+				if (TestLog.On || Player.m_debugMode)
+				{
+					Plugin.Log.LogInfo("Power learned: " + TestLog.Name(zdo) + " learned " + Describe(learnable) + " out of every player's reach, and now knows " + Describe(KnownIn(zdo)));
+				}
+			}
+			if (moderUntil > zdo.GetLong(FeltUntilKey))
+			{
+				zdo.Set(FeltUntilKey, moderUntil);
+			}
+		}
+
+		/// <summary>
 		/// Notes that the viking has been given a status effect - learning it, unless it's an NPC viking or a traveler,
 		/// and noting it's under it, when it's a forsaken power - on its owner
 		/// </summary>
@@ -353,6 +421,7 @@ namespace VikingVillages
 			}
 			nextUnderCheck = Time.time + CheckInterval;
 			SEMan seman = viking.GetSEMan();
+			FeelCarried(zdo, seman);
 			int under = 0;
 			for (int i = 0; i < Hashes.Length; i++)
 			{
@@ -365,6 +434,37 @@ namespace VikingVillages
 			{
 				zdo.Set(UnderKey, under);
 			}
+		}
+
+		/// <summary>
+		/// Gives the viking Moder's power again for the time it has left, when it came back into the world with the power
+		/// on it from out of every player's reach (see NoteUsed)
+		/// </summary>
+		/// <param name="zdo">Its ZDO, owned by this client</param>
+		/// <param name="seman">Its status effects, or null</param>
+		private void FeelCarried(ZDO zdo, SEMan seman)
+		{
+			long until = zdo.GetLong(FeltUntilKey);
+			if (until == 0L || seman == null)
+			{
+				return;
+			}
+			zdo.Set(FeltUntilKey, 0L);
+			float left = (until - NetTime.Now()) / (float)NetTime.Ticks(1f);
+			if (left <= 0f || seman.HaveStatusEffect(Hashes[Moder]))
+			{
+				return;
+			}
+			StatusEffect effect = seman.AddStatusEffect(Hashes[Moder], true);
+			if (effect != null && effect.m_ttl > 0f)
+			{
+				effect.m_time = Mathf.Max(0f, effect.m_ttl - left);
+			}
+			if (TestLog.On || Player.m_debugMode)
+			{
+				Plugin.Log.LogInfo("Power: " + TestLog.Name(viking) + " comes back still under Moder's power, for " + left.ToString("F0") + "s more");
+			}
+			TestLog.Count("Powers", "came back under Moder's power");
 		}
 
 		/// <summary>
@@ -432,6 +532,16 @@ namespace VikingVillages
 		public bool UseForWind()
 		{
 			return(Knows(Moder) && Use(Moder, null, true));
+		}
+
+		/// <summary>
+		/// Uses Moder's power on a long walk, to get the viking and those near it there faster, when it knows the power
+		/// and may use it (see Use)
+		/// </summary>
+		/// <returns>True when it uses it</returns>
+		public bool UseForWalk()
+		{
+			return(Knows(Moder) && Use(Moder));
 		}
 
 		/// <summary>
@@ -684,7 +794,27 @@ namespace VikingVillages
 			{
 				return(other.GetData() != null && other.BiomeIndex() == 0);
 			}
-			return(MeadowsCreatures.Contains(Utils.GetPrefabName(creature.gameObject)));
+			return(MeadowsCreature(Utils.GetPrefabName(creature.gameObject)));
+		}
+
+		/// <summary>
+		/// Checks whether a creature's prefab is one of the Meadows' - a greyling, boar, neck or deer
+		/// </summary>
+		/// <param name="prefab">The prefab's name</param>
+		/// <returns>True when it is</returns>
+		internal static bool MeadowsCreature(string prefab)
+		{
+			return(MeadowsCreatures.Contains(prefab));
+		}
+
+		/// <summary>
+		/// Gets the game's status effect for a power, with its numbers
+		/// </summary>
+		/// <param name="power">The power's index in Names</param>
+		/// <returns>The effect, or null when ObjectDB isn't loaded or it isn't one of stats</returns>
+		internal static SE_Stats Stats(int power)
+		{
+			return((ObjectDB.instance != null) ? ObjectDB.instance.GetStatusEffect(Hashes[power]) as SE_Stats : null);
 		}
 
 		/// <summary>
@@ -699,7 +829,16 @@ namespace VikingVillages
 			{
 				return(ItemElements(humanoid.GetCurrentWeapon()) | ItemElements(humanoid.m_ammoItem));
 			}
-			string name = Utils.GetPrefabName(creature.gameObject);
+			return(PrefabElements(Utils.GetPrefabName(creature.gameObject)));
+		}
+
+		/// <summary>
+		/// Works out the kinds of damage a creature's attacks deal by its prefab, worked out once for each
+		/// </summary>
+		/// <param name="name">The prefab's name</param>
+		/// <returns>The kinds of damage</returns>
+		internal static Elements PrefabElements(string name)
+		{
 			if (creatureElements.TryGetValue(name, out Elements known))
 			{
 				return(known);

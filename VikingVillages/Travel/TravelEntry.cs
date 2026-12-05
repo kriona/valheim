@@ -91,6 +91,13 @@ namespace VikingVillages
 		public float QuestActive;
 
 		/// <summary>
+		/// For a group out on a quest, the share of the road's time the road there and the road back take it with Moder's
+		/// power, as the village worked out (see QuestGame.Prepare and TravelJourney.Stage.Pace)
+		/// </summary>
+		public float QuestPaceThere = 1f;
+		public float QuestPaceBack = 1f;
+
+		/// <summary>
 		/// The rest of the trip as it was when Unloaded, or null when it isn't known - an entry kept before trips were, or
 		/// one whose road couldn't be planned - which tells where the group is and when it's due (see VillageTravel)
 		/// </summary>
@@ -118,7 +125,7 @@ namespace VikingVillages
 		/// The version of how an entry is written, which a reader skips entries written another way by, and the earliest
 		/// version it still reads, which has no quest
 		/// </summary>
-		private const int FormatVersion = 7;
+		private const int FormatVersion = 8;
 		private const int OldestVersion = 2;
 
 		/// <summary>
@@ -252,6 +259,8 @@ namespace VikingVillages
 			pkg.Write((Journey != null) ? Journey.Encode() : new byte[0]);
 			pkg.Write(Foraged);
 			pkg.Write(Events);
+			pkg.Write(QuestPaceThere);
+			pkg.Write(QuestPaceBack);
 		}
 
 		/// <summary>
@@ -314,6 +323,11 @@ namespace VikingVillages
 			if (version >= 7)
 			{
 				entry.Events = pkg.ReadInt();
+			}
+			if (version >= 8)
+			{
+				entry.QuestPaceThere = pkg.ReadSingle();
+				entry.QuestPaceBack = pkg.ReadSingle();
 			}
 			return(entry);
 		}

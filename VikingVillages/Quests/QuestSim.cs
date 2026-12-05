@@ -779,6 +779,28 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a time falls in one of some stretches
+		/// </summary>
+		/// <param name="windows">The stretches, each its start and end, or null for none</param>
+		/// <param name="at">The time</param>
+		/// <returns>True when it does</returns>
+		internal static bool Within(List<KeyValuePair<float, float>> windows, float at)
+		{
+			if (windows == null)
+			{
+				return(false);
+			}
+			foreach (KeyValuePair<float, float> window in windows)
+			{
+				if (at > window.Key && at <= window.Value)
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
 		/// Works out a viking's health through a quest or trip, a TickSeconds at a time - from its health as it set out,
 		/// its foods healing it each TickSeconds while it's below its max health, which follows its food and its health
 		/// with it (see VikingFood.Update), its harm spread evenly over the time it's at its work, drinking a healing
@@ -799,8 +821,35 @@ namespace VikingVillages
 		/// <returns>Its health as it gets there</returns>
 		public static float Health(QuestMeals meals, float start, float harm, float harmFrom, float harmTo, float seconds, int potions, float potionHeal, float potionCooldown, out int drunk, out float healed)
 		{
+			return(Health(meals, start, harm, harmFrom, harmTo, seconds, potions, potionHeal, potionCooldown, null, 1f, out drunk, out healed, out float _));
+		}
+
+		/// <summary>
+		/// Works out a viking's health through a quest or trip as the other Health does, its foods healing it faster
+		/// through some stretches of it, as the Elder's power has them (see SE_Stats.ModifyHealthRegen)
+		/// </summary>
+		/// <param name="meals">What it eats (see Eat)</param>
+		/// <param name="start">Its health as it set out</param>
+		/// <param name="harm">The harm it takes, in health</param>
+		/// <param name="harmFrom">When its work starts, in seconds from when it set out</param>
+		/// <param name="harmTo">When its work ends, in seconds from when it set out</param>
+		/// <param name="seconds">How long it's gone, in seconds</param>
+		/// <param name="potions">How many healing meads it carries</param>
+		/// <param name="potionHeal">How much one heals</param>
+		/// <param name="potionCooldown">How long after drinking one it waits to drink another, in seconds</param>
+		/// <param name="faster">The stretches its foods heal it faster, each its start and end in seconds from when it
+		/// set out, or null for none</param>
+		/// <param name="regenBoost">How many times as fast they heal it then</param>
+		/// <param name="drunk">Set to how many it drinks</param>
+		/// <param name="healed">Set to the health they heal it by, up to its max health</param>
+		/// <param name="boosted">Set to the health the faster healing heals it by more than its foods would have while
+		/// it's harmed, which counts against the harm the way the meads' healing does</param>
+		/// <returns>Its health as it gets there</returns>
+		public static float Health(QuestMeals meals, float start, float harm, float harmFrom, float harmTo, float seconds, int potions, float potionHeal, float potionCooldown, List<KeyValuePair<float, float>> faster, float regenBoost, out int drunk, out float healed, out float boosted)
+		{
 			drunk = 0;
 			healed = 0f;
+			boosted = 0f;
 			float ready = 0f;
 			float length = System.Math.Max(0f, seconds);
 			float health = System.Math.Min(start, MaxHealthAt(meals.Bites, 0f));
@@ -841,7 +890,14 @@ namespace VikingVillages
 				// Its food heals it only at a whole tick, the way it does at home
 				if (at - prev >= TickSeconds && health < max)
 				{
-					health = System.Math.Min(max, health + RegenAt(meals.Bites, at));
+					float regen = RegenAt(meals.Bites, at);
+					float extra = (Within(faster, at) ? regen * (System.Math.Max(1f, regenBoost) - 1f) : 0f);
+					float before = health;
+					health = System.Math.Min(max, health + regen + extra);
+					if (extra > 0f && at > from && prev < to)
+					{
+						boosted += System.Math.Max(0f, System.Math.Min(extra, health - before - regen));
+					}
 				}
 				if (at >= length)
 				{

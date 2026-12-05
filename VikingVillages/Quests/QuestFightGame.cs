@@ -85,6 +85,22 @@ namespace VikingVillages
 		/// <returns>How it goes, or null when the quest kills nothing or a creature's prefab can't be read</returns>
 		public static FightResult Fight(QuestKind kind, int questBiome, List<Humanoid> members, Village village)
 		{
+			return(Fight(kind, questBiome, members, village, null));
+		}
+
+		/// <summary>
+		/// Works out a quest's fight for the vikings that go as the other Fight does, with forsaken powers on them for
+		/// shares of it (see AddPowers)
+		/// </summary>
+		/// <param name="kind">The quest</param>
+		/// <param name="questBiome">The quest's biome, by VikingGear's order</param>
+		/// <param name="members">The vikings</param>
+		/// <param name="village">Their village, whose chests they take meads from, or null</param>
+		/// <param name="powers">The share of the fight each power is on them, by index in VikingPowers.Names, or null
+		/// for none</param>
+		/// <returns>How it goes, or null when the quest kills nothing or a creature's prefab can't be read</returns>
+		public static FightResult Fight(QuestKind kind, int questBiome, List<Humanoid> members, Village village, Dictionary<int, float> powers)
+		{
 			List<Foe> foes = new List<Foe>();
 			List<int> counts = new List<int>();
 			foreach (KeyValuePair<string, int> fought in Fought(kind, members.Count))
@@ -106,6 +122,7 @@ namespace VikingVillages
 			foreach (Humanoid humanoid in members)
 			{
 				Fighter fighter = FighterOf(humanoid, foes, questBiome);
+				AddPowers(fighter, humanoid, foes, powers);
 				AddMeads(fighter, humanoid, spare);
 				fighters.Add(fighter);
 			}
@@ -226,20 +243,118 @@ namespace VikingVillages
 				fighter.Swings.Add(WorldScaled((core != null) ? core.SwingDamage(foe.Resistances) : 0f));
 				fighter.Bolts.Add(WorldScaled(SpellHit(IceSpells.Spell.Bolt, spellScale, foe.Resistances)));
 				fighter.Novas.Add(WorldScaled(SpellHit(IceSpells.Spell.Nova, spellScale, foe.Resistances)));
-				List<Blow> blows = new List<Blow>();
-				for (int i = 0; i < foe.Damages.Count; i++)
-				{
-					HitData hit = new HitData();
-					hit.m_damage = foe.Damages[i];
-					hit.ApplyResistance(resistances, out HitData.DamageModifier _);
-					float total = MonsterThreat.SwingHit(hit.m_damage, foe.Multipliers[i]) * Game.m_enemyDamageRate;
-					float overTime = (hit.m_damage.m_poison + hit.m_damage.m_fire + hit.m_damage.m_spirit) * foe.Multipliers[i] * Game.m_enemyDamageRate;
-					blows.Add(new Blow { Direct = total - overTime, OverTime = overTime });
-				}
-				fighter.Blows.Add(blows);
+				fighter.Blows.Add(BlowsOf(foe, resistances));
 			}
 			AddTrinket(fighter, humanoid, core);
 			return(fighter);
+		}
+
+		/// <summary>
+		/// Works out what each of a creature's attacks deals a viking through its resistances and the world's enemy
+		/// damage rate - at once, and over time for poison, fire and spirit
+		/// </summary>
+		/// <param name="foe">The creature</param>
+		/// <param name="resistances">The viking's resistances</param>
+		/// <returns>The blows, in the order of the creature's attacks</returns>
+		private static List<Blow> BlowsOf(Foe foe, HitData.DamageModifiers resistances)
+		{
+			List<Blow> blows = new List<Blow>();
+			for (int i = 0; i < foe.Damages.Count; i++)
+			{
+				HitData hit = new HitData();
+				hit.m_damage = foe.Damages[i];
+				hit.ApplyResistance(resistances, out HitData.DamageModifier _);
+				float total = MonsterThreat.SwingHit(hit.m_damage, foe.Multipliers[i]) * Game.m_enemyDamageRate;
+				float overTime = (hit.m_damage.m_poison + hit.m_damage.m_fire + hit.m_damage.m_spirit) * foe.Multipliers[i] * Game.m_enemyDamageRate;
+				blows.Add(new Blow { Direct = total - overTime, OverTime = overTime });
+			}
+			return(blows);
+		}
+
+		/// <summary>
+		/// Adds what forsaken powers do for a viking in a quest's fight, each for the share of the fight it's on them -
+		/// the resistances it gives, through the game's own merging of them with the viking's (see
+		/// SE_Stats.ModifyDamageMods), weakening the enemies' blows, and the more damage it deals (see
+		/// SE_Stats.ModifyAttack), strengthening its swings and an Elsa's spells. The Elder's faster healing is the quest's
+		/// health's (see QuestSim.Health)
+		/// </summary>
+		/// <param name="fighter">The viking's side of the fight, changed here</param>
+		/// <param name="humanoid">The viking</param>
+		/// <param name="foes">The kinds of enemy</param>
+		/// <param name="powers">The share of the fight each power is on them, by index in VikingPowers.Names, or null</param>
+		private static void AddPowers(Fighter fighter, Humanoid humanoid, List<Foe> foes, Dictionary<int, float> powers)
+		{
+			if (powers == null)
+			{
+				return;
+			}
+			HitData.DamageModifiers own = humanoid.GetDamageModifiers();
+			foreach (KeyValuePair<int, float> power in powers)
+			{
+				SE_Stats stats = VikingPowers.Stats(power.Key);
+				float share = Mathf.Clamp01(power.Value);
+				if (stats == null || share <= 0f)
+				{
+					continue;
+				}
+				HitData.DamageModifiers powered = own;
+				stats.ModifyDamageMods(ref powered);
+				for (int k = 0; k < foes.Count && k < fighter.Blows.Count; k++)
+				{
+					List<Blow> blows = BlowsOf(foes[k], own);
+					List<Blow> under = BlowsOf(foes[k], powered);
+					for (int i = 0; i < fighter.Blows[k].Count && i < blows.Count; i++)
+					{
+						fighter.Blows[k][i].Direct *= Mathf.Lerp(1f, Ratio(under[i].Direct, blows[i].Direct), share);
+						fighter.Blows[k][i].OverTime *= Mathf.Lerp(1f, Ratio(under[i].OverTime, blows[i].OverTime), share);
+					}
+				}
+				HitData.DamageTypes more = stats.m_percentigeDamageModifiers;
+				float swing = 1f + share * (more.m_blunt + more.m_slash + more.m_pierce) / 3f;
+				float frost = 1f + share * more.m_frost;
+				for (int k = 0; k < fighter.Swings.Count; k++)
+				{
+					fighter.Swings[k] *= swing;
+					fighter.Bolts[k] *= frost;
+					fighter.Novas[k] *= frost;
+				}
+			}
+		}
+
+		/// <summary>
+		/// Works out how much a power changes a blow
+		/// </summary>
+		/// <param name="under">The blow under the power</param>
+		/// <param name="without">The blow without it</param>
+		/// <returns>The one over the other, or 1 when the blow deals nothing</returns>
+		private static float Ratio(float under, float without)
+		{
+			return((without > 0f) ? under / without : 1f);
+		}
+
+		/// <summary>
+		/// Picks the forsaken powers a quest's fight calls for, the way a viking in the world picks them for the enemies
+		/// near it (see VikingPowers.FightPowers) - by how many come at once (see QuestPowers.FightEnemies), whether
+		/// they're all the Meadows' creatures, the kinds of damage they deal, and whether the fight without powers hurts
+		/// the vikings (see QuestPowers.Hurts)
+		/// </summary>
+		/// <param name="kind">The quest</param>
+		/// <param name="vikings">How many go</param>
+		/// <param name="plain">How the fight goes without powers</param>
+		/// <returns>The powers, by index in VikingPowers.Names, most wanted first</returns>
+		public static List<int> PowersFor(QuestKind kind, int vikings, FightResult plain)
+		{
+			int total = 0;
+			bool meadowsOnly = true;
+			VikingPowers.Elements elements = VikingPowers.Elements.None;
+			foreach (KeyValuePair<string, int> fought in Fought(kind, vikings))
+			{
+				total += fought.Value;
+				meadowsOnly = meadowsOnly && VikingPowers.MeadowsCreature(fought.Key);
+				elements |= VikingPowers.PrefabElements(fought.Key);
+			}
+			bool hurt = (plain != null && QuestPowers.Hurts(plain.HarmShares));
+			return(VikingPowers.FightPowers(QuestPowers.FightEnemies(PackOf(kind), total), meadowsOnly, elements, hurt));
 		}
 
 		/// <summary>

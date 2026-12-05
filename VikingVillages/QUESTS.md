@@ -657,6 +657,33 @@ They go to whichever they get to soonest of the Deep North's memorial places, th
 - Elaking trophy - 0.3
 - And now and then a flametal protection or battle idol
 
+## Forsaken Powers
+
+PC Vikings on a quest use the forsaken powers they know out there, the way they do in the world (see [Forsaken Powers](LOGIC.md#forsaken-powers) in LOGIC.md): each use reaches everyone on the quest and lasts 5 minutes, and the one who used it can't use another power for 20 minutes. They don't use one in the village as they leave. Out there they use:
+
+- In a fight, the powers a Viking in the world would pick for it, counting the creatures that come at them at once, and at least 2 when they fight more than one, since the rest keep coming: none against a single creature or only the Meadows' creatures, and otherwise the Queen's against poison, Fader's against fire, Moder's against frost, then Yagluth's, Bonemass's and the Elder's against 3 or more at once, and the Elder's when the fight without powers would harm any of them by a tenth of their health or more after their healing meads - like raiding burial chambers, where the rancid remains' poison calls for the Queen's and the harm for the Elder's
+- Mining or cutting trees, the Elder's, which has pickaxes and axes hit 60% harder
+- Foraging or finding bees, Yagluth's, which raises Farming by 25 levels, so they find more
+- Each as soon as one who knows it is ready, those who know it taking turns through work or a fight longer than 5 minutes. When two know a power, the one who knows fewer of the others wanted uses it, keeping the other free for theirs
+
+What the powers do out there:
+
+- In a fight, each counts for the share of it the power is on them: Bonemass's resistance to blunt, slash and pierce, Moder's to frost, the Queen's to poison, Fader's to fire and Yagluth's to lightning go into their resistances the way the game merges a power's with your armor's, and Yagluth's 10% more damage into their swings and an Elsa's spells
+- The Elder's heals them 30% faster while it's on them, and what it heals more while the fight or the work harms them counts against their chance of dying, the way a healing mead's healing does
+- At work, the Elder's and Yagluth's count for the share of the work they're on them - mining or chopping going 60% faster while the Elder's is, which takes less time and wears their tools less
+
+And on the road:
+
+- A quest that calls for none of these powers, or whose Vikings know none of those it calls for, uses Moder's both ways, those who know it taking turns as soon as each is ready again, getting them along 10% faster while it's on them
+- A quest that keeps its powers for the work never uses Moder's on the way there. Once the work and the fight are done, those still ready use it on the way home, and a Moder's used in the fight that hasn't worn off - against a frost cave's cold, say - speeds them home for the time it has left
+- They're due back as much sooner, and the server's own plan of their road, where they really go, runs as much faster
+
+Coming home:
+
+- One who used a power out there still can't use another until 20 minutes after they last used one, so one who used Moder's on the way home has the rest of their cooldown left
+- Everyone on the quest learns the powers they were under, the same as one given a power in the world
+- One still under Moder's as they come home has it for the time it has left
+
 ## How Hurt They Come Home
 
 The quests that kill creatures are worked out as fights, by the Vikings' own gear - see [Fights](#fights). Each of the other tables goes by the biome a Viking's gear comes from - the quest's own biome and the two after it - and for the fewest and the most of them that go, like "2:" and "3:", gives the harm a Viking takes, how much of their health is still missing when they get home ("hurt after"), and their chance of dying out there. A Viking's harm doubles for each biome the quest is harder than their gear and halves for each easier, and goes down with more of them along - rounded down to a whole percent, so far easier quests do none. The harm is a share of a Viking's own max health on the quest - what their food gives them out there (see [LOGIC.md](LOGIC.md#eating)) - so it's the same share however well they're fed, while a better-fed Viking has more health to lose it from and heals faster on the way home. In a fight it's worked out at the health shown. Their harm is spread over their time at the work, and their food heals them through it and on the way home the way it does at home - its healing every 10 seconds, while they're below their max health - so a Viking with good food comes home with little of it left and one who went hungry with all of it. The "hurt after" columns are for a Viking who heals 70% of it on the way home. One who falls below half their health drinks a healing mead if they took one - the weakest that heals all they're missing, or else the strongest - and another only once the last one's effect is over, 2 minutes for the minor, medium and major meads, as for you. Harm past what they have leaves them at 10% of their health. The hunts are for a full day's hunting - 8 prey's time - and go by the biome they hunt in, for the fewest and most hunters a village of that biome sends.
@@ -674,9 +701,10 @@ A quest that kills creatures - raiding sunken crypts, burial chambers, frost cav
 - A Viking with a shield blocks half the hits that land, which go through its block power first, the way a block does for you - and every hit then goes through their armor, the way yours does. The world's player and enemy damage rates scale both sides' hits, and every creature counts as one with no stars
 - A Viking's trinket counts for the share of the fight its effect would be running, filling at about one adrenaline a second - a hit landed or blocked each second - so Iron Brooch, with 30 seconds of effect for 65 adrenaline, runs about a third of it: its 50 heal counts once, as 50 more health, and its 20 armor, a resistance's share of damage taken off and a damage or skill bonus for the weapon they fight with count for that share (see [Trinkets and Adrenaline](LOGIC.md#trinkets-and-adrenaline))
 - A Viking drinks the healing meads they'd take along as the fight wears them down - the ones they carry for a quest already, then the chests', up to 2 - each time it leaves them below half their health and the last one's effect is over, the best of them healing as much as it heals, up to their full health. The fight's harm is spread evenly over it for this, and a mead's healing over 10 seconds counts at once. It's what's left after the meads that keeps a Viking home when they'd be expected to lose all their health
+- The forsaken powers they use in the fight count for the share of it they're on them (see [Forsaken Powers](#forsaken-powers))
 - The work there takes as long as the fight when that's longer than the quest's own, and a fight that would never end stops at half an hour. What it harms them by comes home the same as any quest's harm, the meads they really took along healing them through it, and their chance of dying out there goes by it the same way - as a share of their max health on the quest, from the food they eat out there, less what those meads heal
 
-The numbers below are for Vikings alike, at the middle of their biome's skills - 10 in the Meadows, 19 in the Black Forest, 31 in the Swamp, 44 in the Mountains and 56 in the Plains - blocking at the same skill. Fight is how long it takes in all.
+The numbers below are for Vikings alike, at the middle of their biome's skills - 10 in the Meadows, 19 in the Black Forest, 31 in the Swamp, 44 in the Mountains and 56 in the Plains - blocking at the same skill, using the forsaken powers Vikings of their gear's biome know (see [Forsaken Powers](#forsaken-powers)): Bonemass's in a frost cave and against goblins, as 3 come at once, and Yagluth's there too for Plains Vikings. The Elder's, which they also use in every fight here that harms them by a tenth of their health or more, heals them faster rather than taking any harm off, so it changes none of these numbers - and a quest that harms them less, or fights a single enemy like Eikthyr, uses no power in its fight. Fight is how long it takes in all.
 
 ### Kill Eikthyr
 
@@ -735,9 +763,9 @@ The Mountains, always 3 of them - 3 ulvs, a cultist and 2 bats each. Ulvs have 5
 
 | Viking's gear | 3: fight | 3: harm | 3: hurt after | 3: died |
 | --- | --- | --- | --- | --- |
-| Mountains fenris armor, wolf fang spear and silver shield, 175 health | 10 s | 12% | 3.6% | - |
-| Mountains fenris armor and draugr fang bow, 175 health | 23 s | 59% | 17.7% | 2.6% |
-| Plains lox armor, black metal sword and black metal shield, 195 health | 10 s | 7% | 2.1% | - |
+| Mountains fenris armor, wolf fang spear and silver shield, 175 health | 10 s | 9% | 2.7% | - |
+| Mountains fenris armor and draugr fang bow, 175 health | 23 s | 43% | 12.9% | 1.4% |
+| Plains lox armor, black metal sword and black metal shield, 195 health | 9 s | 4% | 1.2% | - |
 
 ### Hunt Goblins
 
@@ -745,8 +773,8 @@ The Plains - 2 fulings, a fuling archer and a third of a berserker each. Fulings
 
 | Viking's gear | 3: fight | 3: harm | 3: hurt after | 3: died | 5: fight | 5: harm | 5: hurt after | 5: died |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Plains lox armor, black metal sword and black metal shield, 195 health | 19 s | 39% | 11.7% | 1.1% | 21 s | 26% | 7.8% | - |
-| Plains padded armor, black metal sword and black metal shield, 195 health | 19 s | 25% | 7.5% | - | 21 s | 17% | 5.1% | - |
+| Plains lox armor, black metal sword and black metal shield, 195 health | 18 s | 20% | 6% | - | 19 s | 13% | 3.9% | - |
+| Plains padded armor, black metal sword and black metal shield, 195 health | 18 s | 13% | 3.9% | - | 19 s | 8% | 2.4% | - |
 
 ### Hunt Greylings and Greydwarfs
 

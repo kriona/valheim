@@ -12,7 +12,8 @@ namespace VikingVillages
 	{
 		/// <summary>
 		/// A stage of the trip - a road, or a stay of a number of seconds where the road before it ended, whether a portal
-		/// on its road has to take what they carry by then, and whether they're on their way home from a quest
+		/// on its road has to take what they carry by then, whether they're on their way home from a quest, and the share
+		/// of its road's time the road takes them, less than 1 when Moder's power speeds them along it (see ModerTravel)
 		/// </summary>
 		internal class Stage
 		{
@@ -20,6 +21,7 @@ namespace VikingVillages
 			public float Stay;
 			public bool Unteleportable;
 			public bool Homeward;
+			public float Pace = 1f;
 		}
 
 		/// <summary>
@@ -43,7 +45,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The version of how a trip is written, which a reader turns down a trip written another way by
 		/// </summary>
-		private const int FormatVersion = 1;
+		private const int FormatVersion = 2;
 
 		/// <summary>
 		/// Makes a trip along one road
@@ -65,9 +67,10 @@ namespace VikingVillages
 		/// <param name="road">The road</param>
 		/// <param name="unteleportable">Whether they carry something a portal won't take on it</param>
 		/// <param name="homeward">Whether it's the way home from a quest</param>
-		public void AddRoad(TravelRoad road, bool unteleportable, bool homeward)
+		/// <param name="pace">The share of the road's time it takes them (see Stage.Pace)</param>
+		public void AddRoad(TravelRoad road, bool unteleportable, bool homeward, float pace = 1f)
 		{
-			Stages.Add(new Stage { Road = road, Unteleportable = unteleportable, Homeward = homeward });
+			Stages.Add(new Stage { Road = road, Unteleportable = unteleportable, Homeward = homeward, Pace = pace });
 		}
 
 		/// <summary>
@@ -87,7 +90,7 @@ namespace VikingVillages
 		public float StageSeconds(int index)
 		{
 			Stage stage = Stages[index];
-			return((stage.Road != null) ? stage.Road.TotalSeconds(BoatSpeed) : stage.Stay);
+			return((stage.Road != null) ? stage.Road.TotalSeconds(BoatSpeed) * stage.Pace : stage.Stay);
 		}
 
 		/// <summary>
@@ -177,7 +180,7 @@ namespace VikingVillages
 				for (int w = 1; w < road.Count; w++)
 				{
 					TravelLeg leg = road.LegTo(w);
-					float seconds = road.LegSeconds(w, BoatSpeed);
+					float seconds = road.LegSeconds(w, BoatSpeed) * Stages[i].Pace;
 					if (left < seconds)
 					{
 						Vector3 position = ((leg == TravelLeg.Portal) ? road.Points[w - 1] : Vector3.Lerp(road.Points[w - 1], road.Points[w], (seconds > 0f) ? left / seconds : 1f));
@@ -223,7 +226,7 @@ namespace VikingVillages
 				{
 					road.Add(now.Road.Points[w], now.Road.LegTo(w));
 				}
-				rest.Stages.Add(new Stage { Road = road, Unteleportable = now.Unteleportable, Homeward = now.Homeward });
+				rest.Stages.Add(new Stage { Road = road, Unteleportable = now.Unteleportable, Homeward = now.Homeward, Pace = now.Pace });
 			}
 			for (int i = place.Stage + 1; i < Stages.Count; i++)
 			{
@@ -251,7 +254,7 @@ namespace VikingVillages
 				{
 					if (road.LegTo(w) == TravelLeg.Foot)
 					{
-						add(Vector3.Lerp(road.Points[w - 1], road.Points[w], 0.5f), road.LegSeconds(w, BoatSpeed));
+						add(Vector3.Lerp(road.Points[w - 1], road.Points[w], 0.5f), road.LegSeconds(w, BoatSpeed) * Stages[i].Pace);
 					}
 				}
 			}
@@ -284,6 +287,7 @@ namespace VikingVillages
 				pkg.Write(stage.Stay);
 				pkg.Write(stage.Unteleportable);
 				pkg.Write(stage.Homeward);
+				pkg.Write(stage.Pace);
 			}
 			return(pkg.GetArray());
 		}
@@ -318,6 +322,7 @@ namespace VikingVillages
 					stage.Stay = pkg.ReadSingle();
 					stage.Unteleportable = pkg.ReadBool();
 					stage.Homeward = pkg.ReadBool();
+					stage.Pace = pkg.ReadSingle();
 					journey.Stages.Add(stage);
 				}
 				return(journey);

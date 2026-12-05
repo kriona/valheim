@@ -39,7 +39,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - Skills of 13-25, and at least 115 max health - 155 fully fed
 - Has just eaten cooked deer meat, blueberries and carrot soup, and carries 5-6 more of them
 - Melee weapons and fists hit as hard as yours
-- Knows Eikthyr's and the Elder's powers
+- Knows Eikthyr's and the Elder's powers, using the Elder's on quests in fights that hurt, mining and chopping
 - A third carry only a bow, a third only a melee weapon and a third both - the village's archer has only the bow half the time
 - 50% a helmet, 50% a cape, 40% a shield
 - 10% a Dverger circlet in place of a torch
@@ -53,7 +53,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - Skills of 26-37, and at least 155 max health - 175 fully fed
 - Has just eaten deer stew, cooked fish and turnip stew, and carries 5-6 more of them
 - Melee weapons and fists hit as hard as yours
-- Knows every power up to Bonemass's
+- Knows every power up to Bonemass's, using Bonemass's on quests against 3 or more creatures at once
 - A fifth carry only a bow, a fifth only a melee weapon and the rest both - the village's archer has only the bow a quarter of the time
 - 50% a helmet, 50% a cape, 60% a shield
 - 30% a Dverger circlet in place of a torch
@@ -67,7 +67,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - Skills of 38-50, and at least 175 max health - 195 fully fed
 - Has just eaten sausages, onion soup and wolf jerky, and carries 5-6 more of them
 - Melee weapons and fists hit as hard as yours
-- Knows every power up to Moder's
+- Knows every power up to Moder's, using Moder's on long walks and on the roads of quests - both ways for one with no other power to keep for the work, and home from any - to go 10% faster, about 11% at sea
 - Always both a melee weapon and a bow, always their set's helmet and a cape that resists frost, and 80% a shield
 - 50% a Dverger circlet in place of a torch
 - 60% a strength belt
@@ -82,7 +82,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - Skills of 50-62, and at least 195 max health - 235 fully fed
 - Has just eaten cooked lox meat, bread and lox meat pie, and carries 5-6 more of them
 - Melee weapons and fists hit as hard as yours
-- Knows every power up to Yagluth's
+- Knows every power up to Yagluth's, using Yagluth's on quests against 3 or more creatures at once and foraging or finding bees
 - Always both a melee weapon and a bow - the Mountains' Draugr Fang, since the Plains have none - always their set's helmet and a cape, and always a shield
 - 70% a Dverger circlet in place of a torch
 - 80% a strength belt
@@ -97,7 +97,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - Skills of 63-75, and at least 235 max health - 270 fully fed
 - Has just eaten cooked hare meat, cooked seeker meat and a meat platter, and carries 5-6 more of them
 - Melee weapons and fists hit as hard as yours
-- Knows every power up to the Queen's
+- Knows every power up to the Queen's, using the Queen's on quests against poison
 - Always both a melee weapon and a bow or crossbow, always their set's helmet and a cape, and always a shield
 - Always a Dverger circlet, and a wisp light worn on their belt against the mist
 - Always a strength belt, carried in their pack, since the wisp light takes its slot - worn for a quest outside the Mistlands
@@ -112,7 +112,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - Skills of 76-87, and at least 270 max health - 325 fully fed
 - Has just eaten cooked asksvin tail, cooked volture meat and fiery svinstew, and carries 5-6 more of them
 - Melee weapons and fists hit as hard as yours
-- Knows every power, up to Fader's
+- Knows every power, up to Fader's, using Fader's on quests against fire
 - Always both a melee weapon and a bow or crossbow, always their set's helmet and a cape, and always a shield
 - Always a Dverger circlet
 - Always a strength belt, worn
@@ -238,16 +238,18 @@ A Viking named Elsa casts the Dvergr ice mage's Icebolt and Nova (see [Names](LO
 
 A PC Viking knows the power of their own biome's boss and every biome's before it, and learns any other they're given (see [Forsaken Powers](LOGIC.md#forsaken-powers)). An NPC Viking of any biome knows none and never learns one, though a power used beside them gives them its effect. With Zombie Apocalypse, a zombie Viking of the world has a chance of using their biome's boss's power - the last one in the list - the first time they spot an enemy.
 
-| Biome | A PC Viking knows | A zombie Viking uses |
-| --- | --- | --- |
-| Meadows | Eikthyr's | Eikthyr's |
-| Black Forest | Eikthyr's and the Elder's | The Elder's |
-| Swamp | Up to Bonemass's | Bonemass's |
-| Mountains | Up to Moder's | Moder's |
-| Plains | Up to Yagluth's | Yagluth's |
-| Mistlands | Up to the Queen's | The Queen's |
-| Ashlands | Every power, up to Fader's | Fader's |
-| Deep North | Every power - Kall Fimbulbringer has none to give | Fader's |
+PC Vikings use the powers they know on quests and out of every player's reach on the road too (see [Forsaken Powers](QUESTS.md#forsaken-powers) in QUESTS.md), so what a village's quests gain by them goes by its biome.
+
+| Biome | A PC Viking knows | On quests and the road, adds | A zombie Viking uses |
+| --- | --- | --- | --- |
+| Meadows | Eikthyr's | Nothing - quests don't use Eikthyr's | Eikthyr's |
+| Black Forest | Eikthyr's and the Elder's | The Elder's in fights that hurt, mining and chopping | The Elder's |
+| Swamp | Up to Bonemass's | Bonemass's against 3 or more at once | Bonemass's |
+| Mountains | Up to Moder's | Moder's against frost, and on every road with no other power to keep for the work, and home from any | Moder's |
+| Plains | Up to Yagluth's | Yagluth's against 3 or more at once, foraging and finding bees | Yagluth's |
+| Mistlands | Up to the Queen's | The Queen's against poison | The Queen's |
+| Ashlands | Every power, up to Fader's | Fader's against fire | Fader's |
+| Deep North | Every power - Kall Fimbulbringer has none to give | Nothing more | Fader's |
 
 ### Gear
 

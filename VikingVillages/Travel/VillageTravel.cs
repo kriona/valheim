@@ -921,8 +921,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Packs a group taken off the road into an entry - due at its village once the farthest behind of them has
-		/// covered the rest of its road, on foot, by sea in the boat of the group's hardest biome and through portals, and
-		/// arriving from the way the road comes in
+		/// covered the rest of its road, on foot, by sea in the boat of the group's hardest biome and through portals,
+		/// faster under Moder's power (see UseModer), and arriving from the way the road comes in
 		/// </summary>
 		/// <param name="members">The group's vikings</param>
 		/// <returns>The entry</returns>
@@ -974,12 +974,12 @@ namespace VikingVillages
 				}
 				// A cart it takes along goes off the road with it, what it holds kept on the viking
 				RoadCarts.Stow(zdo);
-				entry.Vikings.Add(VillageDeparted.SnapshotOf(zdo));
 			}
 			entry.Spent = Mathf.Max(0f, total - entry.Remaining);
 			if (behind != null && behind.Count > 1)
 			{
 				entry.Journey = TravelJourney.Along(behind, boat, entry.Unteleportable);
+				UseModer(entry, members, behind, boat);
 				entry.Remaining = entry.Journey.TotalSeconds();
 				// The group goes as fast as its heaviest cart lets it on land - by boat, the carts are taken down
 				float load = 0f;
@@ -995,10 +995,46 @@ namespace VikingVillages
 					Plugin.Log.LogInfo("Travel: a cart holding " + load.ToString("F0") + " weight slows the group by " + extra.ToString("F0") + "s");
 				}
 			}
+			// Each is kept as it is once what its powers did on the road is noted on it
+			foreach (ZDO zdo in members)
+			{
+				entry.Vikings.Add(VillageDeparted.SnapshotOf(zdo));
+			}
 			entry.Due = entry.Unloaded + NetTime.Ticks(entry.Remaining);
 			Plugin.Log.LogInfo("Travel: " + members.Count + " vikings (" + party.Describe() + ") " + how + " on their way to the village at " + entry.Destination.ToString("F0") + ", " + entry.Spent.ToString("F0") + "s into the road, due there in " + entry.Remaining.ToString("F0") + "s");
 			TestLog.Count("Travel", "groups taken off the road, " + counted);
 			return(entry);
+		}
+
+		/// <summary>
+		/// Has a group taken off the road use Moder's power along the rest of it, those who know it taking turns as soon
+		/// as each is ready (see ModerTravel.Road), which speeds its trip up, and notes on each of them what that did -
+		/// its cooldown, the power learned and any of it left as it comes back into the world (see VikingPowers.NoteUsed)
+		/// </summary>
+		/// <param name="entry">The group, its trip along the road made</param>
+		/// <param name="members">Its vikings</param>
+		/// <param name="road">The rest of its road</param>
+		/// <param name="boat">How fast its boat goes, in meters a second</param>
+		private static void UseModer(TravelEntry entry, List<ZDO> members, TravelRoad road, float boat)
+		{
+			List<PowerTimeline.User> users = members.ConvertAll((ZDO zdo) => VikingPowers.UserOf(zdo, entry.Unloaded));
+			PowerTimeline timeline = new PowerTimeline(users);
+			float plain = road.TotalSeconds(boat);
+			float taken = ModerTravel.Road(timeline, 0f, road, boat);
+			if (timeline.Uses.Count == 0 || plain <= 0f)
+			{
+				return;
+			}
+			entry.Journey.Stages[0].Pace = taken / plain;
+			long moderUntil = entry.Unloaded + NetTime.Ticks(timeline.Until(VikingPowers.Moder));
+			for (int i = 0; i < members.Count; i++)
+			{
+				int user = i;
+				bool used = timeline.Uses.Exists((PowerTimeline.Use use) => use.User == user);
+				VikingPowers.NoteUsed(members[i], (used ? entry.Unloaded + NetTime.Ticks(users[i].Ready) : 0L), timeline.Felt(), moderUntil);
+			}
+			Plugin.Log.LogInfo("Travel: " + members.Count + " vikings off the road use Moder's power " + timeline.Uses.Count + " times on the rest of it, " + taken.ToString("F0") + "s for " + plain.ToString("F0") + "s of road");
+			TestLog.Count("Travel", "groups off the road using Moder's power");
 		}
 
 		/// <summary>
@@ -1070,7 +1106,7 @@ namespace VikingVillages
 					replaced.Add(from, TravelLeg.Foot);
 					replaced.Add(to, TravelLeg.Foot);
 				}
-				current.Stages[at] = new TravelJourney.Stage { Road = replaced, Unteleportable = current.Stages[at].Unteleportable, Homeward = current.Stages[at].Homeward };
+				current.Stages[at] = new TravelJourney.Stage { Road = replaced, Unteleportable = current.Stages[at].Unteleportable, Homeward = current.Stages[at].Homeward, Pace = current.Stages[at].Pace };
 				entry.Events |= TravelEntry.ReroutedEvent;
 				entry.Restart(current, now, ticksPerSecond, entry.OnQuest);
 				Plugin.Log.LogInfo("Travel: " + label + " at " + from.ToString("F0") + " take " + (answer.Found ? "another road, by " + TravelPlanner.DescribeRoad(replaced) : "the long way straight there, finding no road") + " to " + to.ToString("F0") + " - " + entry.Remaining.ToString("F0") + "s left, " + (entry.Remaining - before).ToString("+0;-0") + "s from before");
@@ -1408,9 +1444,10 @@ namespace VikingVillages
 						return;
 					}
 					TravelJourney journey = new TravelJourney { BoatSpeed = TravelTime.BoatSpeed(entry.BoatBiome) };
-					journey.AddRoad(there.Road, outward.Unteleportable, false);
+					// Moder's power gets them along the roads as much faster as the village worked out
+					journey.AddRoad(there.Road, outward.Unteleportable, false, entry.QuestPaceThere);
 					journey.AddStay(entry.QuestActive);
-					journey.AddRoad(back.Road, homeward.Unteleportable, true);
+					journey.AddRoad(back.Road, homeward.Unteleportable, true, entry.QuestPaceBack);
 					long guessed = entry.Due;
 					entry.Restart(journey, entry.Unloaded, NetTime.Ticks(1f), true);
 					Plugin.Log.LogInfo("Travel: " + label + " goes to " + there.Destination.ToString("F0") + ", " + there.Seconds.ToString("F0") + "s there by " + TravelPlanner.DescribeRoad(there.Road) + ", " + entry.QuestActive.ToString("F0") + "s of work and " + back.Seconds.ToString("F0") + "s back by " + TravelPlanner.DescribeRoad(back.Road) + " - due " + ((entry.Due - guessed) / (float)NetTime.Ticks(1f)).ToString("+0;-0") + "s from the village's guess");

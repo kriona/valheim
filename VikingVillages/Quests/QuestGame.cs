@@ -207,6 +207,15 @@ namespace VikingVillages
 				record.Plans.Add(new MemberPlan());
 				spaces.Add(SpaceOf(members[i], ToolItem(record.Tools[i]), record.QuestBiome));
 			}
+			// The powers it uses out there (see QuestPowers) - kept for the work when its vikings know one it calls for, and
+			// Moder's used on the way there when they don't
+			PowerTimeline powers = TimelineOf(members, record.SetOutAt);
+			FightResult plain = QuestFightGame.Fight(record.Kind, record.QuestBiome, members, village);
+			List<int> fightPowers = ((plain != null) ? QuestFightGame.PowersFor(record.Kind, members.Count, plain) : new List<int>());
+			bool farmingFinds = (QuestLoot.FindSkill(record.Kind) == Skills.SkillType.Farming);
+			List<int> wanted = QuestPowers.Wanted(fightPowers, source.Tool != ToolKind.None && record.Item.Length > 0, farmingFinds);
+			bool keepPowers = QuestPowers.CanUse(wanted, powers.Users);
+			float thereTaken = (keepPowers ? there : powers.Stretch(VikingPowers.Moder, 0f, there, ModerTravel.TripBoost));
 			int cartSlots = (cartAllowed ? VillageCarts.Slots() : 0);
 			List<CarrySpace> roomy = ((cartSlots > 0 && members.Count > 0) ? CartRules.Pooled(spaces, cartSlots) : spaces);
 			Dictionary<string, int> found = new Dictionary<string, int>();
@@ -218,7 +227,7 @@ namespace VikingVillages
 			if (source.Tool != ToolKind.None && record.Item.Length > 0)
 			{
 				// Chopping trees stops in time to be home before night
-				active += Gather(village, record, source, members, roomy, found, (byNight ? Mathf.Max(QuestRules.TreesLeastSeconds, work - active) : float.MaxValue));
+				active += Gather(village, record, source, members, roomy, found, (byNight ? Mathf.Max(QuestRules.TreesLeastSeconds, work - active) : float.MaxValue), (keepPowers && wanted.Contains(VikingPowers.Elder)) ? powers : null, thereTaken);
 			}
 			int offered = rule.OfferingCount;
 			if (record.Kind == QuestKind.BlastGold)
@@ -234,7 +243,15 @@ namespace VikingVillages
 			{
 				most = Mathf.Max(QuestRules.ForagePicksLeast, (byNight ? QuestRules.ForagePicksBeforeNight(toNight, there, back) : QuestRules.ForagePicksMost));
 			}
-			int taken = QuestLoot.Roll(village, record, members, roomy, most, found, roadBiome);
+			// Yagluth's power raises the Farming that what foraging finds goes by, for the share of the work it's on them
+			float farmingLevels = 0f;
+			if (keepPowers && farmingFinds && wanted.Contains(VikingPowers.Yagluth))
+			{
+				float window = ((record.Kind == QuestKind.Forage) ? most * QuestRules.ForagePickSeconds : QuestRules.ActiveSeconds(record.Kind));
+				float share = powers.UseThrough(new List<int> { VikingPowers.Yagluth }, thereTaken, thereTaken + window)[0];
+				farmingLevels = share * SkillLevelsOf(VikingPowers.Yagluth, Skills.SkillType.Farming);
+			}
+			int taken = QuestLoot.Roll(village, record, members, roomy, most, found, roadBiome, farmingLevels);
 			LeaveUnwanted(village, record, found);
 			// A quest that would bring home nothing the village wants isn't needed - but for a trade, worked out from what
 			// its vikings take along
@@ -283,7 +300,17 @@ namespace VikingVillages
 			{
 				record.Plans[0].Loot.AddRange(bossDrops);
 			}
-			FightResult fight = QuestFightGame.Fight(record.Kind, record.QuestBiome, members, village);
+			FightResult fight = plain;
+			if (plain != null && keepPowers && fightPowers.Count > 0)
+			{
+				float[] covered = powers.UseThrough(fightPowers, thereTaken, thereTaken + plain.Seconds);
+				Dictionary<int, float> on = new Dictionary<int, float>();
+				for (int i = 0; i < fightPowers.Count; i++)
+				{
+					on[fightPowers[i]] = covered[i];
+				}
+				fight = (QuestFightGame.Fight(record.Kind, record.QuestBiome, members, village, on) ?? plain);
+			}
 			if (fight != null)
 			{
 				// The work there takes as long as the fight, when that's longer than the quest's usual work
@@ -295,13 +322,112 @@ namespace VikingVillages
 				LogFight(record, members, fight, active);
 			}
 			record.ActiveSeconds = active;
-			float seconds = QuestRules.Duration(there, back, active, Random.Range(-1f, 1f));
+			// Once the work is done, those still ready use Moder's power to get home sooner
+			float backTaken = powers.Stretch(VikingPowers.Moder, thereTaken + active, back, ModerTravel.TripBoost);
+			NotePowers(record, members, powers, there, thereTaken, active, back, backTaken);
+			float seconds = QuestRules.Duration(thereTaken, backTaken, active, Random.Range(-1f, 1f));
 			if (byNight && seconds > toNight)
 			{
-				seconds = Mathf.Max(there + back + active, toNight);
+				seconds = Mathf.Max(thereTaken + backTaken + active, toNight);
 			}
 			record.Due = record.SetOutAt + NetTime.Ticks(seconds);
 			return(true);
+		}
+
+		/// <summary>
+		/// Makes the timeline of the forsaken powers a quest's vikings use out there (see PowerTimeline), from when it
+		/// sets out
+		/// </summary>
+		/// <param name="members">The vikings</param>
+		/// <param name="setOutAt">When it sets out, in ZNet time ticks</param>
+		/// <returns>The timeline</returns>
+		private static PowerTimeline TimelineOf(List<Humanoid> members, long setOutAt)
+		{
+			List<PowerTimeline.User> users = new List<PowerTimeline.User>();
+			foreach (Humanoid member in members)
+			{
+				ZDO zdo = ((member.m_nview != null && member.m_nview.IsValid()) ? member.m_nview.GetZDO() : null);
+				users.Add((zdo != null) ? VikingPowers.UserOf(zdo, setOutAt) : new PowerTimeline.User());
+			}
+			return(new PowerTimeline(users));
+		}
+
+		/// <summary>
+		/// Works out how many levels a power adds to a skill, by the game's own effect (see SE_Stats.ModifySkillLevel)
+		/// </summary>
+		/// <param name="power">The power, by index in VikingPowers.Names</param>
+		/// <param name="skill">The skill</param>
+		/// <returns>The levels, 0 when ObjectDB isn't loaded</returns>
+		private static float SkillLevelsOf(int power, Skills.SkillType skill)
+		{
+			SE_Stats stats = VikingPowers.Stats(power);
+			float levels = 0f;
+			if (stats != null)
+			{
+				stats.ModifySkillLevel(skill, ref levels);
+			}
+			return(levels);
+		}
+
+		/// <summary>
+		/// Works out how much harder a power has a tool hit (see SE_Stats.ModifyAttack)
+		/// </summary>
+		/// <param name="power">The power, by index in VikingPowers.Names</param>
+		/// <param name="tool">The kind of tool</param>
+		/// <returns>The share more, 0 when ObjectDB isn't loaded</returns>
+		private static float ToolBoostOf(int power, ToolKind tool)
+		{
+			SE_Stats stats = VikingPowers.Stats(power);
+			if (stats == null)
+			{
+				return(0f);
+			}
+			return((tool == ToolKind.Pickaxe) ? stats.m_percentigeDamageModifiers.m_pickaxe : stats.m_percentigeDamageModifiers.m_chop);
+		}
+
+		/// <summary>
+		/// Notes on a quest what the forsaken powers its vikings use out there do - when each one's cooldown ends after
+		/// using one, every power on them, how long Moder's power has left on them as they're back, the stretches the
+		/// Elder's power heals them faster and how much faster Moder's power gets them along the roads there and back -
+		/// and logs the powers used
+		/// </summary>
+		/// <param name="record">The quest, its plans made</param>
+		/// <param name="members">Its vikings</param>
+		/// <param name="powers">The powers they use</param>
+		/// <param name="there">How long the road there takes without Moder's power, in seconds</param>
+		/// <param name="thereTaken">How long it takes them</param>
+		/// <param name="active">How long the work there takes, in seconds</param>
+		/// <param name="back">How long the road back takes without Moder's power, in seconds</param>
+		/// <param name="backTaken">How long it takes them</param>
+		private static void NotePowers(QuestRecord record, List<Humanoid> members, PowerTimeline powers, float there, float thereTaken, float active, float back, float backTaken)
+		{
+			float end = thereTaken + active + backTaken;
+			record.PowersFelt = powers.Felt();
+			record.ModerLeft = Mathf.Max(0f, powers.Until(VikingPowers.Moder) - end);
+			record.ElderWindows.Clear();
+			foreach (KeyValuePair<float, float> window in powers.Windows(VikingPowers.Elder, thereTaken, thereTaken + active))
+			{
+				record.ElderWindows.Add(new KeyValuePair<float, float>(window.Key - thereTaken, window.Value - thereTaken));
+			}
+			record.PaceThere = ((there > 0f) ? thereTaken / there : 1f);
+			record.PaceBack = ((back > 0f) ? backTaken / back : 1f);
+			List<string> uses = new List<string>();
+			for (int i = 0; i < members.Count && i < record.Plans.Count; i++)
+			{
+				int user = i;
+				record.Plans[i].UsedPower = powers.Uses.Exists((PowerTimeline.Use use) => use.User == user);
+				record.Plans[i].PowerReady = powers.Users[i].Ready - end;
+			}
+			if (powers.Uses.Count == 0)
+			{
+				return;
+			}
+			foreach (PowerTimeline.Use use in powers.Uses)
+			{
+				uses.Add(VikingNames.Get(members[use.User]) + " " + VikingPowers.PowerName(use.Power) + "'s at " + use.At.ToString("F0") + "s");
+			}
+			TestLog.Count("Quests", "powers used out there", powers.Uses.Count);
+			Plugin.Log.LogInfo("Quest powers: " + record.Kind + " uses " + string.Join(", ", uses) + " - " + thereTaken.ToString("F0") + "s there for " + there.ToString("F0") + "s of road, " + active.ToString("F0") + "s of work, " + backTaken.ToString("F0") + "s back for " + back.ToString("F0") + "s of road" + ((record.ModerLeft > 0f) ? ", coming home with " + record.ModerLeft.ToString("F0") + "s of Moder's power left" : ""));
 		}
 
 		/// <summary>
@@ -343,8 +469,11 @@ namespace VikingVillages
 		/// <param name="spaces">Each viking's room</param>
 		/// <param name="found">What they bring back, added to</param>
 		/// <param name="most">The most time they have for it, in seconds</param>
+		/// <param name="powers">The powers they use out there, when they use the Elder's for the work, which has their
+		/// tools hit harder while it's on them (see ToolBoostOf), or null</param>
+		/// <param name="from">When the work starts on the powers' timeline</param>
 		/// <returns>How long the work takes, in seconds</returns>
-		private static float Gather(Village village, QuestRecord record, ResourceSource source, List<Humanoid> members, List<CarrySpace> spaces, Dictionary<string, int> found, float most)
+		private static float Gather(Village village, QuestRecord record, ResourceSource source, List<Humanoid> members, List<CarrySpace> spaces, Dictionary<string, int> found, float most, PowerTimeline powers, float from)
 		{
 			List<QuestTool> tools = new List<QuestTool>();
 			List<int> owners = new List<int>();
@@ -365,6 +494,21 @@ namespace VikingVillages
 			string target = TargetOf(record, source);
 			float unitHealth = HealthPerUnit(target, record.Item);
 			GatherResult result = QuestSim.Gather(units, unitHealth, tools, QuestSim.SwingSeconds, Game.m_durabilityRate);
+			float boost = ((powers != null) ? ToolBoostOf(VikingPowers.Elder, source.Tool) : 0f);
+			if (boost > 0f && result.Seconds > 0f)
+			{
+				// Under the Elder's power their tools hit harder, as much quicker on the whole as the stretches under it
+				// make the work
+				float taken = powers.Stretch(VikingPowers.Elder, from, result.Seconds, 1f + boost);
+				float faster = ((taken > 0f) ? result.Seconds / taken : 1f);
+				for (int i = 0; i < tools.Count; i++)
+				{
+					QuestTool tool = tools[i];
+					tool.Damage *= faster;
+					tools[i] = tool;
+				}
+				result = QuestSim.Gather(units, unitHealth, tools, QuestSim.SwingSeconds, Game.m_durabilityRate);
+			}
 			if (result.Seconds > most && result.Units > 1)
 			{
 				// Too long for the time they have, so they break off only as much as it gives time for
@@ -806,10 +950,11 @@ namespace VikingVillages
 		/// Works out how a quest goes for one of its vikings as it leaves - what it brings home and its tool's wear from
 		/// the quest's plan, the foods it eats of what it took along (see QuestSim.Eat), whose health sets its max health
 		/// while it's out and as it comes home, then the harm it takes - the fight's on a quest that kills creatures (see
-		/// QuestFight), and otherwise the quest's danger for its gear - its health through it as its foods heal it and the
-		/// healing meads it drinks (see QuestSim.Health), whether it dies of the harm the meads leave (see
-		/// QuestSim.DeathChance), how long it holds
-		/// a torch out (see TorchSeconds), how its skills rise, and what it spends
+		/// QuestFight), and otherwise the quest's danger for its gear - its health through it as its foods heal it, faster
+		/// under the Elder's power, and the healing meads it drinks (see QuestSim.Health), whether it dies of the harm the
+		/// meads and the Elder's power leave (see QuestSim.DeathChance), how long it holds a torch out (see TorchSeconds),
+		/// how its skills rise, what it spends, and the forsaken powers it used and was under out there (see
+		/// NotePowers)
 		/// </summary>
 		/// <param name="humanoid">The viking</param>
 		/// <param name="core">Its core</param>
@@ -863,7 +1008,16 @@ namespace VikingVillages
 			float harm = ((plan.FightHarm >= 0f) ? plan.FightHarm : QuestSim.Harm(record.Kind, record.QuestBiome, gearBiome, record.Members.Count, record.Wanted, record.ActiveSeconds, max));
 			// The work is between the road there and back, taken as alike
 			float workFrom = Mathf.Max(0f, (seconds - record.ActiveSeconds) / 2f);
-			float health = QuestSim.Health(meals, humanoid.GetHealth(), harm, workFrom, workFrom + record.ActiveSeconds, seconds, potionCount, heal, cooldown, out int drunk, out float healed);
+			// The Elder's power heals it faster while it's on them out there
+			List<KeyValuePair<float, float>> elder = record.ElderWindows.ConvertAll((KeyValuePair<float, float> window) => new KeyValuePair<float, float>(window.Key + workFrom, window.Value + workFrom));
+			SE_Stats elderStats = VikingPowers.Stats(VikingPowers.Elder);
+			float regenBoost = ((elderStats != null) ? Mathf.Max(1f, elderStats.m_healthRegenMultiplier) : 1f);
+			float health = QuestSim.Health(meals, humanoid.GetHealth(), harm, workFrom, workFrom + record.ActiveSeconds, seconds, potionCount, heal, cooldown, elder, regenBoost, out int drunk, out float mead, out float boosted);
+			float healed = mead + boosted;
+			outcome.UsedPower = plan.UsedPower;
+			outcome.PowerReady = plan.PowerReady;
+			outcome.PowersFelt = record.PowersFelt;
+			outcome.ModerLeft = record.ModerLeft;
 			UseUp(potions, drunk, outcome.Used);
 			// A viking with a circlet of its own wears that for light instead (see VikingCore.UpdateTorch)
 			outcome.TorchSeconds = ((core != null && core.HasCirclet()) ? 0f : TorchSeconds(record));

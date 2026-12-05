@@ -239,7 +239,7 @@ namespace VikingVillages.Tests
 		/// </summary>
 		/// <param name="seconds">How long it's gone, in seconds</param>
 		/// <returns>What it eats</returns>
-		private static QuestMeals FullSet(float seconds)
+		internal static QuestMeals FullSet(float seconds)
 		{
 			List<QuestFood> carried = new List<QuestFood> { Food("A", 60f, 3000f, 1, 2f), Food("B", 60f, 3000f, 1, 2f), Food("C", 60f, 3000f, 1, 2f) };
 			return(QuestSim.Eat(new List<QuestMeal>(), carried, seconds));

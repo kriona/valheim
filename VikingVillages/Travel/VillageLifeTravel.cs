@@ -738,7 +738,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Runs the viking along its road, a waypoint at a time - eating and picking food on the way, waiting for its group
+		/// Runs the viking along its road, a waypoint at a time - eating and picking food on the way, using Moder's power
+		/// on a long walk (see UseRoadModer), waiting for its group
 		/// when they fall behind, and planning its road again when it can't get through, or when it's past the end of
 		/// its road far from the village it's going to
 		/// </summary>
@@ -807,6 +808,7 @@ namespace VikingVillages
 				return(true);
 			}
 			SayOnRoad(() => VikingRoadSpeech.Travelling(VillageTravel.DestinationName(zdo)));
+			UseRoadModer();
 			if (!RoadGo(dt, travelRoad.Points[roadLeg], WaypointReach))
 			{
 				mover = "on the road";
@@ -831,6 +833,40 @@ namespace VikingVillages
 			zdo.Set(VillageTravel.LegKey, roadLeg);
 			NoteBiome(zdo);
 			return(true);
+		}
+
+		/// <summary>
+		/// How long the rest of a road has to take, in seconds, for a viking walking it to use Moder's power, which gets
+		/// it and those near it along faster - as long as the power lasts
+		/// </summary>
+		private const float LongWalkSeconds = PowerTimeline.Lasts;
+
+		/// <summary>
+		/// How often a viking on a road looks at using Moder's power, in seconds
+		/// </summary>
+		private const float RoadPowerInterval = 5f;
+
+		/// <summary>
+		/// When the viking next looks at using Moder's power on its road
+		/// </summary>
+		private float nextRoadPower;
+
+		/// <summary>
+		/// Has the viking use Moder's power on a long walk, every RoadPowerInterval seconds, when the rest of its road
+		/// takes LongWalkSeconds or more (see VikingPowers.UseForWalk)
+		/// </summary>
+		private void UseRoadModer()
+		{
+			if (Time.time < nextRoadPower || body == null || body.Powers == null)
+			{
+				return;
+			}
+			nextRoadPower = Time.time + RoadPowerInterval;
+			float left = travelRoad.Seconds(roadLeg, transform.position, TravelTime.BoatSpeed(viking.BiomeIndex()));
+			if (left >= LongWalkSeconds && body.Powers.UseForWalk())
+			{
+				TestLog.Count("Powers", "Moder used on a long walk");
+			}
 		}
 
 		/// <summary>

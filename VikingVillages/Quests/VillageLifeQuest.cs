@@ -914,6 +914,8 @@ namespace VikingVillages
 			entry.QuestId = record.Id;
 			entry.QuestItem = record.Item;
 			entry.QuestActive = record.ActiveSeconds;
+			entry.QuestPaceThere = record.PaceThere;
+			entry.QuestPaceBack = record.PaceBack;
 			entry.QuestKind = (int)record.Kind;
 			entry.QuestDue = record.Due;
 			entry.QuestMembers = record.Members.Count;
@@ -927,7 +929,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Plays out how a quest went for a viking that just came back from it (see QuestOutcome) - using up the food,
 		/// potions and whatever it spent of what it carried, wearing its tool, burning its torches down, giving it what it found, its health as it
-		/// comes home and the skills it raised - and has it put away what it brought home, the tools it took too, before
+		/// comes home, the skills it raised and the forsaken powers it used and was under (see VikingPowers.NoteUsed) - and has it put away what it brought home, the tools it took too, before
 		/// anything else, even at night. What happened is kept on it to talk about (see VillageQuests.StoryKey). One that
 		/// died on the quest is noted as fallen and taken out of the world instead
 		/// </summary>
@@ -960,6 +962,12 @@ namespace VikingVillages
 			}
 			if (outcome != null)
 			{
+				// Its cooldown runs from the power it used out there, it learns the powers it was under, and one still on
+				// it as it's back stays on it for the time it has left
+				long now = NetTime.Now();
+				long ready = (outcome.UsedPower ? now + NetTime.Ticks(outcome.PowerReady) : 0L);
+				long moderUntil = ((outcome.ModerLeft > 0f) ? now + NetTime.Ticks(outcome.ModerLeft) : 0L);
+				VikingPowers.NoteUsed(zdo, ready, outcome.PowersFelt, moderUntil);
 				PlayOut(outcome);
 				HandOutBought();
 				zdo.Set(VillageQuests.StoryKey, outcome.Encode());

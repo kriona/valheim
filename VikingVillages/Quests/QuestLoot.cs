@@ -675,9 +675,11 @@ namespace VikingVillages
 		/// picks - as many as there's daylight for</param>
 		/// <param name="found">What it brings back, added to</param>
 		/// <param name="roadBiome">The biome its road went to, by VikingGear's order, or -1 when it isn't known</param>
+		/// <param name="extraLevels">The levels a forsaken power adds to the skill its finds go by, on the whole (see
+		/// QuestPowers), or 0</param>
 		/// <returns>For a hunt, the most prey's time any hunter spent (see EffortOf), which the hunt takes as long as, or
 		/// else 0</returns>
-		public static int Roll(Village village, QuestRecord record, List<Humanoid> members, List<CarrySpace> spaces, int most, Dictionary<string, int> found, int roadBiome)
+		public static int Roll(Village village, QuestRecord record, List<Humanoid> members, List<CarrySpace> spaces, int most, Dictionary<string, int> found, int roadBiome, float extraLevels)
 		{
 			if (ResourceBook.IsTrade(record.Kind))
 			{
@@ -707,7 +709,7 @@ namespace VikingVillages
 				}
 				else
 				{
-					RollForage(PlantsFor(biome, record.Item), AlongWith(biome, record.Item), members, skill, most, rng, rolled);
+					RollForage(PlantsFor(biome, record.Item), AlongWith(biome, record.Item), members, skill, extraLevels, most, rng, rolled);
 					AddAll(PickedUpBy(members.Count), rolled);
 				}
 			}
@@ -717,7 +719,7 @@ namespace VikingVillages
 				{
 					Dictionary<string, int> hive = new Dictionary<string, int>();
 					QuestSim.Roll(WildHive, rng, hive);
-					QuestSim.ApplyBonus(hive, BonusOf(members, i, skill));
+					QuestSim.ApplyBonus(hive, BonusOf(members, i, skill, extraLevels));
 					AddAll(hive, rolled);
 				}
 			}
@@ -809,7 +811,7 @@ namespace VikingVillages
 			}
 			for (int i = 0; i < spaces.Count; i++)
 			{
-				float bonus = BonusOf(members, i, skill);
+				float bonus = BonusOf(members, i, skill, 0f);
 				Dictionary<string, int> haul = new Dictionary<string, int>();
 				float carried = 0f;
 				int taken = 0;
@@ -861,15 +863,16 @@ namespace VikingVillages
 		/// <param name="along">What they bring home besides for every plant picked (see AlongWith)</param>
 		/// <param name="members">The foragers</param>
 		/// <param name="skill">The skill that raises what they pick</param>
+		/// <param name="extraLevels">The levels a forsaken power adds to the skill, on the whole, or 0</param>
 		/// <param name="picks">How many plants each picks</param>
 		/// <param name="rng">The random numbers</param>
 		/// <param name="rolled">What's found, added to</param>
-		private static void RollForage(List<string> plants, Dictionary<string, float> along, List<Humanoid> members, Skills.SkillType skill, int picks, System.Random rng, Dictionary<string, int> rolled)
+		private static void RollForage(List<string> plants, Dictionary<string, float> along, List<Humanoid> members, Skills.SkillType skill, float extraLevels, int picks, System.Random rng, Dictionary<string, int> rolled)
 		{
 			for (int i = 0; i < members.Count; i++)
 			{
 				Dictionary<string, int> haul = ForageHaul(plants, along, picks, rng);
-				QuestSim.ApplyBonus(haul, BonusOf(members, i, skill));
+				QuestSim.ApplyBonus(haul, BonusOf(members, i, skill, extraLevels));
 				AddAll(haul, rolled);
 			}
 		}
@@ -947,11 +950,12 @@ namespace VikingVillages
 		/// <param name="members">The quest's vikings</param>
 		/// <param name="index">Which of them</param>
 		/// <param name="skill">The skill, or None</param>
+		/// <param name="extraLevels">The levels a forsaken power adds to the skill, on the whole, or 0</param>
 		/// <returns>The share more</returns>
-		private static float BonusOf(List<Humanoid> members, int index, Skills.SkillType skill)
+		private static float BonusOf(List<Humanoid> members, int index, Skills.SkillType skill, float extraLevels)
 		{
 			bool skilled = (skill != Skills.SkillType.None && index < members.Count && members[index] != null);
-			return(skilled ? QuestSim.SkillBonus(members[index].GetSkillFactor(skill) * 100f) : 0f);
+			return(skilled ? QuestSim.SkillBonus(members[index].GetSkillFactor(skill) * 100f + extraLevels) : 0f);
 		}
 
 		/// <summary>

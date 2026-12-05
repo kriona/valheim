@@ -20,7 +20,9 @@ namespace VikingVillages
 	/// the tool it works with and the durability that tool has left after, how many times it swings it, the enemies it
 	/// kills, what it takes along to spend there, like treasure to sell, on a quest that kills creatures, the health
 	/// the fight harms it by (see QuestFight), or -1 on one whose danger harms it (see QuestSim.Harm), and for the viking
-	/// who pulls the village's cart along, what the cart brings home (see CartRules.ShareWithCart)
+	/// who pulls the village's cart along, what the cart brings home (see CartRules.ShareWithCart), and whether it uses a
+	/// forsaken power out there, and when its cooldown ends if it does, in seconds from when the quest is back (see
+	/// QuestPowers)
 	/// </summary>
 	internal class MemberPlan
 	{
@@ -32,6 +34,8 @@ namespace VikingVillages
 		public List<KeyValuePair<string, int>> Spend = new List<KeyValuePair<string, int>>();
 		public float FightHarm = -1f;
 		public List<KeyValuePair<string, int>> CartLoot = new List<KeyValuePair<string, int>>();
+		public bool UsedPower;
+		public float PowerReady;
 
 		/// <summary>
 		/// Writes the plan to a package
@@ -47,6 +51,8 @@ namespace VikingVillages
 			QuestRecord.WriteItems(pkg, Spend);
 			pkg.Write(FightHarm);
 			QuestRecord.WriteItems(pkg, CartLoot);
+			pkg.Write(UsedPower);
+			pkg.Write(PowerReady);
 		}
 
 		/// <summary>
@@ -65,6 +71,8 @@ namespace VikingVillages
 			plan.Spend = QuestRecord.ReadItems(pkg);
 			plan.FightHarm = pkg.ReadSingle();
 			plan.CartLoot = QuestRecord.ReadItems(pkg);
+			plan.UsedPower = pkg.ReadBool();
+			plan.PowerReady = pkg.ReadSingle();
 			return(plan);
 		}
 	}
@@ -161,6 +169,19 @@ namespace VikingVillages
 		public List<QuestBoat> Boats = new List<QuestBoat>();
 
 		/// <summary>
+		/// The forsaken powers its vikings use out there (see QuestPowers) - every power they're under, one bit for each
+		/// in the order of VikingPowers.Names, how long Moder's power has left on them as they're back, in seconds, 0 or
+		/// less when it has run out, the stretches the Elder's power heals them faster, each its start and end in seconds
+		/// from when their work there starts, and the share of the road's time the road there and the road back take them
+		/// with Moder's power (see TravelJourney.Stage.Pace)
+		/// </summary>
+		public int PowersFelt;
+		public float ModerLeft;
+		public List<KeyValuePair<float, float>> ElderWindows = new List<KeyValuePair<float, float>>();
+		public float PaceThere = 1f;
+		public float PaceBack = 1f;
+
+		/// <summary>
 		/// The group the quest's boats sail in, which each boat and the viking on it are noted by (see VikingBoat.GroupKey)
 		/// </summary>
 		public string BoatGroup
@@ -195,7 +216,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The version of how a record is written, which a reader skips a record written another way by
 		/// </summary>
-		private const int FormatVersion = 6;
+		private const int FormatVersion = 7;
 
 		/// <summary>
 		/// Gets the tool a viking on the quest takes from a chest
@@ -318,6 +339,16 @@ namespace VikingVillages
 			{
 				boat.Write(pkg);
 			}
+			pkg.Write(PowersFelt);
+			pkg.Write(ModerLeft);
+			pkg.Write(ElderWindows.Count);
+			foreach (KeyValuePair<float, float> window in ElderWindows)
+			{
+				pkg.Write(window.Key);
+				pkg.Write(window.Value);
+			}
+			pkg.Write(PaceThere);
+			pkg.Write(PaceBack);
 			return(pkg.GetArray());
 		}
 
@@ -371,6 +402,16 @@ namespace VikingVillages
 				{
 					record.Boats.Add(QuestBoat.Read(pkg));
 				}
+				record.PowersFelt = pkg.ReadInt();
+				record.ModerLeft = pkg.ReadSingle();
+				int windows = pkg.ReadInt();
+				for (int i = 0; i < windows; i++)
+				{
+					float start = pkg.ReadSingle();
+					record.ElderWindows.Add(new KeyValuePair<float, float>(start, pkg.ReadSingle()));
+				}
+				record.PaceThere = pkg.ReadSingle();
+				record.PaceBack = pkg.ReadSingle();
 				return(record);
 			}
 			catch (System.Exception)
@@ -423,9 +464,20 @@ namespace VikingVillages
 		public string Village = "";
 
 		/// <summary>
+		/// The forsaken powers on the quest (see QuestPowers) - whether the viking used one, and when its cooldown ends if
+		/// it did, in seconds from when it's back, every power it was under, one bit for each in the order of
+		/// VikingPowers.Names, and how long Moder's power has left on it as it's back, in seconds, 0 or less when it has
+		/// run out
+		/// </summary>
+		public bool UsedPower;
+		public float PowerReady;
+		public int PowersFelt;
+		public float ModerLeft;
+
+		/// <summary>
 		/// The version of how an outcome is written, which a reader skips one written another way by
 		/// </summary>
-		private const int FormatVersion = 3;
+		private const int FormatVersion = 4;
 
 		/// <summary>
 		/// Writes the outcome as bytes
@@ -458,6 +510,10 @@ namespace VikingVillages
 			pkg.Write(SetOutAt);
 			pkg.Write(Village);
 			QuestRecord.WriteItems(pkg, CartLoot);
+			pkg.Write(UsedPower);
+			pkg.Write(PowerReady);
+			pkg.Write(PowersFelt);
+			pkg.Write(ModerLeft);
 			return(pkg.GetArray());
 		}
 
@@ -503,6 +559,10 @@ namespace VikingVillages
 				outcome.SetOutAt = pkg.ReadLong();
 				outcome.Village = pkg.ReadString();
 				outcome.CartLoot = QuestRecord.ReadItems(pkg);
+				outcome.UsedPower = pkg.ReadBool();
+				outcome.PowerReady = pkg.ReadSingle();
+				outcome.PowersFelt = pkg.ReadInt();
+				outcome.ModerLeft = pkg.ReadSingle();
 				return(outcome);
 			}
 			catch (System.Exception)

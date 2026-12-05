@@ -2819,7 +2819,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Looks at using a forsaken power for the viking's job every JobPowerInterval seconds - Yagluth's in the first
 		/// JobPowerWindow seconds of foraging, which raises its Farming skill, and Eikthyr's in the first JobPowerWindow
-		/// seconds after its job takes it out of the village - or for being hurt (see VikingPowers.UpdateWork)
+		/// seconds after its job takes it out of the village, but for leaving on a quest - or for being hurt (see
+		/// VikingPowers.UpdateWork)
 		/// </summary>
 		private void UpdateJobPower()
 		{
@@ -2834,7 +2835,9 @@ namespace VikingVillages
 				return;
 			}
 			nextJobPowerCheck = Time.time + JobPowerInterval;
-			if (job != null && powerOutingAt < 0f && job.Outing())
+			// Leaving on a quest isn't an outing for a power, as the quest works out the powers its vikings use out there
+			// (see QuestPowers)
+			if (job != null && powerOutingAt < 0f && job.Outing() && !(job is QuestLeaveJob))
 			{
 				powerOutingAt = Time.time;
 			}
