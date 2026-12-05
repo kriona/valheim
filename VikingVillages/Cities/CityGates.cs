@@ -92,12 +92,12 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out whether a city's gates should be open - by day, from 6:00 until night falls, unless a raid is on,
-		/// while any of its vikings is still outside the walls when they'd be closed, and while they're held open for a
-		/// player
+		/// while any of its vikings is still outside the walls when they'd be closed or a Farmer is working late (see
+		/// CityLateWork), and while they're held open for a player
 		/// </summary>
 		/// <param name="day">Whether it's day</param>
 		/// <param name="raid">Whether a raid is on the city</param>
-		/// <param name="anyoneOut">Whether any of its vikings is outside the walls</param>
+		/// <param name="anyoneOut">Whether any of its vikings is outside the walls, or a Farmer is working late</param>
 		/// <param name="held">Whether they're held open for a player</param>
 		/// <returns>True when they should</returns>
 		internal static bool ShouldBeOpen(bool day, bool raid, bool anyoneOut, bool held)
@@ -146,7 +146,8 @@ namespace VikingVillages
 			{
 				List<ZDO> zdos = new List<ZDO>();
 				VillageRespawn.ZdosNear(anchor, village.Radius + VillagePortals.FarmMatch, zdos);
-				anyoneOut = zdos.Exists((ZDO other) => CityFolk.IsTownsfolk(other) && !plan.Walls.Line.Contains(new Vector2(other.GetPosition().x - anchor.x, other.GetPosition().z - anchor.z)));
+				// A Farmer working late goes in and out with the harvest, so the gate guards keep the gates open for them
+				anyoneOut = zdos.Exists((ZDO other) => CityFolk.IsTownsfolk(other) && ((!raid && other.GetBool(CityLateWork.WorkingLateKey)) || !plan.Walls.Line.Contains(new Vector2(other.GetPosition().x - anchor.x, other.GetPosition().z - anchor.z))));
 			}
 			bool held = (heldUntil.TryGetValue(zdo.m_uid, out float until) && Time.time < until);
 			bool open = ShouldBeOpen(day, raid, anyoneOut, held);

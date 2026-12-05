@@ -118,7 +118,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds work for the viking in the village's fields by day, a few vikings of the village at a time - something
+		/// Finds work for the viking in the village's fields by day - or at any hour for a city's Farmer working late (see
+		/// workingLate) - a few vikings of the village at a time - something
 		/// grown to harvest, or a spot with nothing growing to plant when the village has a cultivator it can plant with
 		/// (see CultivatorReady) and what the spot is planted with. Short of what a spot is planted with, it goes out for
 		/// it instead, foraging the wild plants that give it (see GatherFor)
@@ -126,25 +127,40 @@ namespace VikingVillages
 		/// <returns>The job, or null when there's nothing it can do in the fields</returns>
 		private Job FindFarmWork()
 		{
-			if (Time.time < nextFarmCheck || IsNight() || IsDusk() || OtherDoing(FarmingKey))
+			if (Time.time < nextFarmCheck || ((IsNight() || IsDusk()) && !workingLate) || OtherDoing(FarmingKey))
 			{
 				return(null);
 			}
 			nextFarmCheck = Time.time + FarmCheckInterval;
-			FieldLook look = LookAtFields(village);
-			if (look.Plots.Count == 0)
-			{
-				return(null);
-			}
-			if (FindHarvest(look.Plots) != null)
+			if (FarmWorkHere(out string missing))
 			{
 				return(new FarmJob(this));
 			}
+			return(GatherFor(missing));
+		}
+
+		/// <summary>
+		/// Checks whether the viking has work in the village's fields - something grown to harvest, or a spot with nothing
+		/// growing to plant when the village has a cultivator it can plant with and what the spot is planted with
+		/// </summary>
+		/// <param name="missing">Set to the first thing a spot is planted with that the village is short of, or null</param>
+		/// <returns>True when it has</returns>
+		private bool FarmWorkHere(out string missing)
+		{
+			missing = null;
+			FieldLook look = LookAtFields(village);
+			if (look.Plots.Count == 0)
+			{
+				return(false);
+			}
+			if (FindHarvest(look.Plots) != null)
+			{
+				return(true);
+			}
 			if (look.Empty.Count == 0 || !CultivatorReady(out bool _))
 			{
-				return(null);
+				return(false);
 			}
-			string missing = null;
 			foreach (FarmPlots.Spot spot in look.Empty)
 			{
 				string cost = PlantCost(spot, out int _);
@@ -155,11 +171,11 @@ namespace VikingVillages
 				// A plant on ground that isn't tilled only needs its ground tilled again
 				if (FarmFields.Growing(spot) || CarriedCraft(cost) > 0 || ChestWithCraft(cost) != null)
 				{
-					return(new FarmJob(this));
+					return(true);
 				}
 				missing = (missing ?? cost);
 			}
-			return(GatherFor(missing));
+			return(false);
 		}
 
 		/// <summary>
@@ -366,10 +382,12 @@ namespace VikingVillages
 			/// there's nothing left to do or it's dusk - then repairs the cultivator at the forge when it's worn
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
-			/// <returns>True once it's done and the cultivator repaired, the cultivator can't be repaired, or it's night</returns>
+			/// <returns>True once it's done and the cultivator repaired, the cultivator can't be repaired, or it's night -
+			/// though a city's Farmer working late (see workingLate) carries on through dusk and night</returns>
 			public override bool Tick(float dt)
 			{
-				if (IsNight())
+				bool late = life.workingLate;
+				if (IsNight() && !late)
 				{
 					Stop("night", "night fell");
 					return(true);
@@ -384,9 +402,9 @@ namespace VikingVillages
 					}
 					repair.Renew();
 				}
-				if (!finishing && (IsDusk() || done >= FarmLoad || (harvest == null && planting == null && !PickNext())))
+				if (!finishing && ((IsDusk() && !late) || done >= FarmLoad || (harvest == null && planting == null && !PickNext())))
 				{
-					if (IsDusk())
+					if (IsDusk() && !late)
 					{
 						Stop("dusk", "dusk came");
 					}

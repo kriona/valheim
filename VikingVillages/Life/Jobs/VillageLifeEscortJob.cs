@@ -1,0 +1,149 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// A city's gate guards going out at night with a Farmer working late (see CityLateWork) - the 2 guards of the
+	/// gate nearest the Farmer keep guard by them, weapons drawn, until they're back in or done
+	/// </summary>
+	internal partial class VillageLife
+	{
+		/// <summary>
+		/// How far from the Farmer a gate guard keeps guard, how near that spot it has to get, and how far off it runs
+		/// to catch up, in meters
+		/// </summary>
+		private const float EscortReach = 4f;
+		private const float EscortSpotReach = 1.5f;
+		private const float EscortRunFrom = 12f;
+
+		/// <summary>
+		/// Finds a Farmer working late outside the walls at night for a gate guard on watch to go out with - one nearest
+		/// its own gate of the gates with guards, each of the gate's 2 guards taking a Farmer of their own when there
+		/// are 2
+		/// </summary>
+		/// <param name="plan">The city's plan</param>
+		/// <param name="role">The guard's role on watch</param>
+		/// <returns>The Farmer, or null when there's none for it</returns>
+		private Character LateFarmerFor(CityPlan plan, CityWatch.Role role)
+		{
+			if (role.Kind != CityWatch.Kind.Gate || !IsNight())
+			{
+				return(null);
+			}
+			Vector3 anchor = village.Zdo.GetPosition();
+			int own = CityLateWork.GateOf(role.Index);
+			List<Vector3> gates = new List<Vector3>();
+			for (int gate = 0; gate < CityLateWork.GuardedGates && gate < plan.Walls.Gates.Length; gate++)
+			{
+				gates.Add(new Vector3(anchor.x + plan.Walls.Gates[gate].x, anchor.y, anchor.z + plan.Walls.Gates[gate].y));
+			}
+			if (own >= gates.Count)
+			{
+				return(null);
+			}
+			List<Character> farmers = village.Vikings().FindAll((Character other) =>
+			{
+				ZDO zdo = ((other != null && other.m_nview != null && other.m_nview.IsValid()) ? other.m_nview.GetZDO() : null);
+				if (zdo == null || other.IsDead() || !zdo.GetBool(CityLateWork.WorkingLateKey))
+				{
+					return(false);
+				}
+				Vector3 at = other.transform.position;
+				if (plan.Walls.Line.Contains(new Vector2(at.x - anchor.x, at.z - anchor.z)))
+				{
+					return(false);
+				}
+				int nearest = 0;
+				for (int i = 1; i < gates.Count; i++)
+				{
+					if (Utils.DistanceXZ(at, gates[i]) < Utils.DistanceXZ(at, gates[nearest]))
+					{
+						nearest = i;
+					}
+				}
+				return(nearest == own);
+			});
+			if (farmers.Count == 0)
+			{
+				return(null);
+			}
+			farmers.Sort((Character a, Character b) => a.m_nview.GetZDO().m_uid.CompareTo(b.m_nview.GetZDO().m_uid));
+			return(farmers[(role.Index % 2) % farmers.Count]);
+		}
+
+		/// <summary>
+		/// Keeping guard by a Farmer working late outside the walls at night
+		/// </summary>
+		private class EscortJob : Job
+		{
+			private readonly Character farmer;
+			private readonly float side;
+			private float nextLook;
+
+			/// <summary>
+			/// Makes the job
+			/// </summary>
+			/// <param name="owner">The viking's life</param>
+			/// <param name="watched">The Farmer</param>
+			/// <param name="place">The guard's place at its gate, 0 or 1, which side of the Farmer it keeps to</param>
+			public EscortJob(VillageLife owner, Character watched, int place) : base(owner)
+			{
+				farmer = watched;
+				side = ((place == 0) ? 90f : -90f);
+			}
+
+			/// <summary>
+			/// Describes the job for the debug hover text
+			/// </summary>
+			/// <returns>Who it guards and how far off they are</returns>
+			public override string Describe()
+			{
+				string who = ((farmer != null) ? farmer.GetHoverName() : "nobody");
+				float off = ((farmer != null) ? Utils.DistanceXZ(life.transform.position, farmer.transform.position) : 0f);
+				return("Watch, guarding " + who + " working late, " + off.ToString("F1") + "m off");
+			}
+
+			/// <summary>
+			/// Keeps to its side of the Farmer, running to catch up when they're far off, and looks out away from them -
+			/// until day comes, its watch or stint is over, or the Farmer is back in or done
+			/// </summary>
+			/// <param name="dt">Seconds since the AI's last update</param>
+			/// <returns>True once it's done</returns>
+			public override bool Tick(float dt)
+			{
+				ZDO zdo = ((farmer != null && farmer.m_nview != null && farmer.m_nview.IsValid()) ? farmer.m_nview.GetZDO() : null);
+				if (zdo == null || farmer.IsDead() || !zdo.GetBool(CityLateWork.WorkingLateKey) || !IsNight() || life.CityActivity() != CitySchedule.Activity.Work || Time.time - StartedAt >= WatchStint)
+				{
+					return(true);
+				}
+				Vector3 facing = farmer.transform.forward;
+				facing.y = 0f;
+				if (facing.sqrMagnitude < 0.01f)
+				{
+					facing = Vector3.forward;
+				}
+				Vector3 spot = farmer.transform.position + Quaternion.Euler(0f, side, 0f) * facing.normalized * EscortReach;
+				bool far = Utils.DistanceXZ(life.transform.position, spot) > EscortRunFrom;
+				if (Utils.DistanceXZ(life.transform.position, spot) > EscortSpotReach * 2f)
+				{
+					life.Go(dt, spot, EscortSpotReach, far);
+					return(life.moveFailed);
+				}
+				life.ai.StopMoving();
+				if (Time.time >= nextLook)
+				{
+					nextLook = Time.time + Random.Range(3f, 6f);
+					Vector3 outward = life.transform.position - farmer.transform.position;
+					outward.y = 0f;
+					if (outward.sqrMagnitude < 0.01f)
+					{
+						outward = facing;
+					}
+					life.ai.LookTowards(Quaternion.Euler(0f, Random.Range(-70f, 70f), 0f) * outward.normalized);
+				}
+				return(false);
+			}
+		}
+	}
+}

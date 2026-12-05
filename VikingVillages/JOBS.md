@@ -386,6 +386,7 @@ A city's Watch Viking on shift picks it right after [putting away what a quest b
 
 - **Lookouts** walk to their post - 7 meters in from a tower's corner, or 6 meters in from a gate, 4 meters from the other one there - running when they're over 6 meters away, and stand there looking out away from the city's middle, turning up to 60° every 4-8 seconds
 - **Rounds** walk the corners of their loop in turn, standing 4 seconds at each and looking out
+- **Going out with a Farmer working late:** at night, the 2 guards of whichever of the first two gates is nearest a Farmer [working late](#tend-the-fields) outside the walls go out to them - one each when both Farmers are out there - keeping 4 meters to their side with weapons drawn, running to catch up when over 12 meters behind, and looking out away from them every 3-6 seconds. Once the Farmer is back inside, done, or it's day, they go back to their posts. The gates stay open while a Farmer works late
 - Every 60 seconds they look at their jobs again, so anything more pressing takes over, and they stop once their shift's watch is over
 
 For now the lookouts stand on the ground inside the towers and gates rather than up on them.
@@ -746,6 +747,8 @@ They stop after 40 harvests and plantings, at dusk, or when there's nothing left
 What the fields are planted with is held back in the chests: no Viking eats, or cooks a meal with, the last of a crop the fields' spots are planted with - as many as those spots take, like the carrots of a carrot bed's seed plants.
 
 A [city's](CITIES.md#farmer) fields run on a 4-day rotation (see [Farms](LOGIC.md#farms) in LOGIC.md): its Farmers and Farm Guards only work the quarter of each field that's ready today, harvesting it and planting it again, and leave the other three growing. Only the Farmers harvest, since it takes the Farming skill - both plant. While the city is low on food, the Farmers also harvest barley that's ready in the quarters on either side of today's, planting those again on their own day.
+
+A city's Farmer whose work time ends at 17:00 with today's quarter still to harvest or plant works late: they skip free time, the tavern and sleep, carrying on through dusk and night, and take on nothing but the fields and the farm's pelts and trophies, looking every 30 seconds at whether the plots are done. Once they are - or at 5:00, when they wake for the next day - they go back to their schedule. The gates stay open for them, and at night 2 gate guards go out with them (see [Keep the City's Watch](#keep-the-citys-watch)).
 
 ### Feed the Hens
 

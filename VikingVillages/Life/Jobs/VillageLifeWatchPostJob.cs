@@ -18,7 +18,8 @@ namespace VikingVillages
 		private const float PatrolPause = 4f;
 
 		/// <summary>
-		/// Finds a city Watch viking's watch job while its schedule has it on watch
+		/// Finds a city Watch viking's watch job while its schedule has it on watch - going out with a Farmer working late
+		/// at night for a gate guard (see LateFarmerFor), or else keeping its post or round
 		/// </summary>
 		/// <returns>The job, or null when it isn't on watch</returns>
 		private Job FindWatchPost()
@@ -28,6 +29,12 @@ namespace VikingVillages
 				return(null);
 			}
 			CityPlan plan = CityBuilder.PlanOf(village.Zdo);
+			// At night, a gate's guards go out with a Farmer working late outside the walls
+			Character farmer = ((plan != null) ? LateFarmerFor(plan, role) : null);
+			if (farmer != null)
+			{
+				return(new EscortJob(this, farmer, role.Index % 2));
+			}
 			List<Vector2> points = ((plan != null) ? CityWatch.PointsFor(plan, role) : new List<Vector2>());
 			if (points.Count == 0)
 			{

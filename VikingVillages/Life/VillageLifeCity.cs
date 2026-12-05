@@ -107,8 +107,8 @@ namespace VikingVillages
 		private bool wakeUpOwed;
 
 		/// <summary>
-		/// Works out what the viking's schedule has it doing now, when it's one of a city's with a profession, writing a
-		/// change to the log
+		/// Works out what the viking's schedule has it doing now, when it's one of a city's with a profession - at work
+		/// while it's working late (see LateActivity) - writing a change to the log
 		/// </summary>
 		/// <returns>What it's doing, or null for a viking not on a city's schedule</returns>
 		private CitySchedule.Activity? CityActivity()
@@ -117,6 +117,7 @@ namespace VikingVillages
 			{
 				return(null);
 			}
+			activity = LateActivity(activity);
 			if (lastCityActivity != activity)
 			{
 				if (lastCityActivity.HasValue)
@@ -275,19 +276,20 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a job takes a city viking wherever it goes, past where its profession keeps it - leaving on or
-		/// coming home from a quest, coming to a player who waved it over, keeping guard in a raid, mourning the dead or
-		/// picking up loot, like what an enemy it killed dropped
+		/// coming home from a quest, coming to a player who waved it over, keeping guard in a raid, mourning the dead,
+		/// picking up loot, like what an enemy it killed dropped, or going out with a Farmer working late (see EscortJob)
 		/// </summary>
 		/// <param name="work">The job</param>
 		/// <returns>True when it does</returns>
 		private static bool CityFreeJob(Job work)
 		{
-			return(work is LeaveJob || work is PartyLeaveJob || work is PartyArriveJob || work is ComeJob || work is GuardJob || work is MournJob || work is PartnerMournJob || work is LootJob);
+			return(work is LeaveJob || work is PartyLeaveJob || work is PartyArriveJob || work is ComeJob || work is GuardJob || work is MournJob || work is PartnerMournJob || work is LootJob || work is EscortJob);
 		}
 
 		/// <summary>
 		/// Checks whether the viking takes on a village chore - any outside a city, and in a city only its profession's,
-		/// or the one it works at today (see DayProfession), in its work time (see CityChores)
+		/// or the one it works at today (see DayProfession), in its work time (see CityChores) - and only the fields
+		/// while it's working late (see CityLateWork.LateChore)
 		/// </summary>
 		/// <param name="chore">The chore</param>
 		/// <returns>True when it does</returns>
@@ -298,7 +300,7 @@ namespace VikingVillages
 				return(true);
 			}
 			CitySchedule.Activity? activity = CityActivity();
-			if (!activity.HasValue)
+			if (!activity.HasValue || (workingLate && !CityLateWork.LateChore(chore)))
 			{
 				return(false);
 			}
