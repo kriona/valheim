@@ -27,6 +27,7 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Lighten the load](#lighten-the-load) | Day or night, first | Put away or drop what they can't carry | Yes |
 | [Pick up kill loot](#pick-up-kill-loot) | Day or night, next | Pick up what an enemy they fought dropped | Yes |
 | [Put away what a quest brought home](#put-away-what-a-quest-brought-home) | Day or night, next | Store what a quest brought back | Yes |
+| [Keep the city's watch](#keep-the-citys-watch) | A city's Watch on shift, day or night, next | Stand by a tower or gate, or walk the walls or the plaza | Yes |
 | [See to a fire that's out](#see-to-a-fire-thats-out) | Day or night, awake, ahead of all other work | Build back the village's fire when it's destroyed, or stack it when it has burnt out | Yes |
 | [Keep watch](#keep-watch) | Night | Patrol the village with a torch and wake it to danger | No |
 | [Sleep](#sleep) | Night | Go to bed, a chair or their house's floor | Yes - but a raid or the night watch's alarm wakes them (see [Shelter](#shelter)) |
@@ -362,6 +363,18 @@ The watch gathers at the fire like everyone else and starts their round as they'
 - **A watch who dies:** before nightfall, another is picked in their place. At night, only a Viking who sees it happen - awake, not keeping watch already that night, within 30 meters - takes the watch, saying so. A watch who dies before waking the next leaves them sleeping
 
 The watch ends at dawn.
+
+A [city](CITIES.md#watch) keeps none of this night watch - its Watch keep watch by their shifts instead (see [Keep the City's Watch](#keep-the-citys-watch)).
+
+### Keep the City's Watch
+
+A city's Watch Viking on shift picks it right after [putting away what a quest brought home](#put-away-what-a-quest-brought-home), ahead of everything below it, by day or night. The 12 on watch at any hour - 2 shifts - hold a lookout by each of the 4 towers, 2 at each gate, 2 walking the ring road under the walls and 2 walking around the plaza, the two of each round going opposite ways. Each shift's 6 roles are dealt out at random each day, the same on every client, and kept all shift - the Night shift's from the evening it starts.
+
+- **Lookouts** walk to their post - 7 meters in from a tower's corner, or 6 meters in from a gate, 4 meters from the other one there - running when they're over 6 meters away, and stand there looking out away from the city's middle, turning up to 60° every 4-8 seconds
+- **Rounds** walk the corners of their loop in turn, standing 4 seconds at each and looking out
+- Every 60 seconds they look at their jobs again, so anything more pressing takes over, and they stop once their shift's watch is over
+
+For now the lookouts stand on the ground inside the towers and gates rather than up on them.
 
 ### Sleep
 

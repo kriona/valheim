@@ -43,6 +43,7 @@ namespace VikingVillages
 			{ "LightBuildJob", "add lighting" },
 			{ "LightFuelJob", "fuel lights" },
 			{ "LookoutJob", "keep lookout" },
+			{ "WatchPostJob", "keep watch" },
 			{ "LootJob", "put away loot" },
 			{ "MealJob", "cook meal" },
 			{ "MerchantTradeJob", "trade with merchant" },
