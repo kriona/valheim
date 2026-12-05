@@ -735,11 +735,35 @@ namespace VikingVillages
 		/// <returns>True once it's there, or when it gave up, which sets moveFailed</returns>
 		private bool Go(float dt, Vector3 target, float reach, bool run)
 		{
+			long start = PerfLog.Start();
+			try
+			{
+				return(Walk(dt, target, reach, run));
+			}
+			finally
+			{
+				PerfLog.End(PerfLog.LifeGroup, "walk", start);
+			}
+		}
+
+		/// <summary>
+		/// Walks the viking toward a spot for Go, which times it for the test log's PerfLog
+		/// </summary>
+		/// <param name="dt">Seconds since the AI's last update</param>
+		/// <param name="target">The spot</param>
+		/// <param name="reach">How near it has to get</param>
+		/// <param name="run">True to run</param>
+		/// <returns>True once it's there, or when it gave up, which sets moveFailed</returns>
+		private bool Walk(float dt, Vector3 target, float reach, bool run)
+		{
 			if (!tickingJob || village == null || !village.IsCity())
 			{
 				return(GoStraight(dt, target, reach, run));
 			}
-			if (CityRefuses(target))
+			long rangeStart = PerfLog.Start();
+			bool refused = CityRefuses(target);
+			PerfLog.End(PerfLog.LifeGroup, "city range check", rangeStart);
+			if (refused)
 			{
 				ai.StopMoving();
 				moveFailed = true;
@@ -747,7 +771,10 @@ namespace VikingVillages
 				return(true);
 			}
 			run = (run || CitySchedule.RunsLateNow(nview.GetZDO()));
-			if (CityRoadStep(target, out Vector3 way))
+			long roadStart = PerfLog.Start();
+			bool onRoad = CityRoadStep(target, out Vector3 way);
+			PerfLog.End(PerfLog.LifeGroup, "city road step", roadStart);
+			if (onRoad)
 			{
 				if (GoStraight(dt, way, RoadWayReach, run))
 				{

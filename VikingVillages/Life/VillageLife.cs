@@ -2640,6 +2640,24 @@ namespace VikingVillages
 		/// <returns>True when its life handled it, so the wandering is skipped</returns>
 		public bool Idle(float dt)
 		{
+			long start = PerfLog.Start();
+			try
+			{
+				return(Live(dt));
+			}
+			finally
+			{
+				PerfLog.End(PerfLog.LifeGroup, "village life", start);
+			}
+		}
+
+		/// <summary>
+		/// Runs the viking's village life in place of the AI's wandering, timed by Idle for the test log's PerfLog
+		/// </summary>
+		/// <param name="dt">Seconds since the AI's last update</param>
+		/// <returns>True when its life handled it, so the wandering is skipped</returns>
+		private bool Live(float dt)
+		{
 			if (!active)
 			{
 				return(RoadIdle(dt));
@@ -2681,7 +2699,9 @@ namespace VikingVillages
 				}
 			}
 			// The village's fire gone or burnt out comes before anything else but a fight
+			long fireStart = PerfLog.Start();
 			Job fireOut = (traveler ? null : FindFireOutWork());
+			PerfLog.End(PerfLog.LifeGroup, "check the fire", fireStart);
 			if (fireOut != null)
 			{
 				job = fireOut;
@@ -2697,6 +2717,7 @@ namespace VikingVillages
 			}
 			if (!traveler && Time.time >= nextWorkCheck)
 			{
+				long checkStart = PerfLog.Start();
 				Job work = null;
 				// Done food burns before long, so it's taken off ahead of loot, even partway through putting loot away - and
 				// by a viking at most other work, which only takes it off and goes back to its work
@@ -2746,11 +2767,14 @@ namespace VikingVillages
 					job = work;
 					job.Begin();
 				}
+				PerfLog.End(PerfLog.LifeGroup, "check for work", checkStart);
 			}
 			if (job == null)
 			{
+				long choiceStart = PerfLog.Start();
 				job = (traveler ? ChooseTravelerJob() : (PointedRepair() ?? ChooseJob()));
 				job.Begin();
+				PerfLog.EndOf(PerfLog.ChoiceGroup, job, choiceStart);
 			}
 			RefuseJob();
 			UpdateFree();
@@ -2760,6 +2784,8 @@ namespace VikingVillages
 			tickedJob = job;
 			tickingJob = true;
 			bool done;
+			Job ticking = job;
+			long tickStart = PerfLog.Start();
 			try
 			{
 				done = job.Tick(dt);
@@ -2767,6 +2793,7 @@ namespace VikingVillages
 			finally
 			{
 				tickingJob = false;
+				PerfLog.EndOf(PerfLog.TickGroup, ticking, tickStart);
 			}
 			if (done)
 			{

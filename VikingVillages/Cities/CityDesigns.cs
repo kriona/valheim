@@ -82,7 +82,12 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			loaded = Read(VillageBlueprints.All(VillageBlueprints.CitiesFolder));
+			StepTimer timer = new StepTimer();
+			List<VillageBlueprints.Design> all = VillageBlueprints.All(VillageBlueprints.CitiesFolder);
+			timer.Lap("reading the blueprints");
+			loaded = Read(all);
+			timer.Lap("measuring them");
+			Plugin.Log.LogInfo("City timing: the " + all.Count + " city designs took " + timer.Describe());
 			if (loaded.Missing != null)
 			{
 				Plugin.Log.LogWarning("Cities can't be built: " + loaded.Missing);

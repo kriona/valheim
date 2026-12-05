@@ -349,7 +349,9 @@ namespace VikingVillages
 			{
 				roadTarget = target;
 				roadStep = 0;
+				long routeStart = PerfLog.Start();
 				roadRoute = PlanRoute(target);
+				PerfLog.End(PerfLog.LifeGroup, "city road routing", routeStart);
 			}
 			while (roadStep < roadRoute.Count && Utils.DistanceXZ(transform.position, roadRoute[roadStep]) <= RoadWayReach)
 			{

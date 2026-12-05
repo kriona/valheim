@@ -68,6 +68,13 @@ namespace VikingVillages
 		private static readonly List<Vector3> picked = new List<Vector3>();
 
 		/// <summary>
+		/// The Stopwatch time the search has taken - in all and in its slowest frame - and how many frames it has run
+		/// </summary>
+		private static long searchTicks;
+		private static long searchWorst;
+		private static int searchFrames;
+
+		/// <summary>
 		/// Forgets this world's cities as the world is left
 		/// </summary>
 		public static void Forget()
@@ -75,6 +82,9 @@ namespace VikingVillages
 			done = false;
 			tried = 0;
 			picked.Clear();
+			searchTicks = 0L;
+			searchWorst = 0L;
+			searchFrames = 0;
 		}
 
 		/// <summary>
@@ -97,6 +107,7 @@ namespace VikingVillages
 					return;
 				}
 			}
+			long start = System.Diagnostics.Stopwatch.GetTimestamp();
 			for (int i = 0; i < TriesPerFrame && tried < Tries && picked.Count < CityCount; i++)
 			{
 				tried++;
@@ -110,10 +121,15 @@ namespace VikingVillages
 					Plugin.Log.LogInfo("Picked the spot at " + spot.ToString("F0") + " for a city, after " + tried + " tries" + ((anchor == null) ? ", but couldn't save its anchor" : ""));
 				}
 			}
+			long ticks = System.Diagnostics.Stopwatch.GetTimestamp() - start;
+			searchTicks += ticks;
+			searchWorst = System.Math.Max(searchWorst, ticks);
+			searchFrames++;
 			if (tried >= Tries || picked.Count >= CityCount)
 			{
 				done = true;
-				Plugin.Log.LogInfo("Picked " + picked.Count + " spots for cities in " + tried + " tries");
+				double frequency = System.Diagnostics.Stopwatch.Frequency;
+				Plugin.Log.LogInfo("Picked " + picked.Count + " spots for cities in " + tried + " tries, taking " + StepTimer.Format(searchTicks * 1000.0 / frequency) + " over " + searchFrames + " frames, the slowest " + StepTimer.Format(searchWorst * 1000.0 / frequency));
 			}
 		}
 

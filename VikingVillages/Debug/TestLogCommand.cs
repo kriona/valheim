@@ -4,8 +4,8 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// The kri_vv_testlog console command, which starts a test run of the village the player is in (see TestLog) - or
-	/// spawns a village where they stand for the run to take up, with kri_vv_spawnvillage - stops it and saves its
-	/// totals, or says how the run is going
+	/// spawns a village or a city where they stand for the run to take up, with kri_vv_spawnvillage or
+	/// kri_vv_spawncity - stops it and saves its totals, or says how the run is going
 	/// </summary>
 	internal static class TestLogCommand
 	{
@@ -15,9 +15,10 @@ namespace VikingVillages
 		private const string Command = "kri_vv_testlog";
 
 		/// <summary>
-		/// What follows start to spawn a village for the run
+		/// What follows start to spawn a village or a city for the run
 		/// </summary>
-		private const string SpawnOption = "spawn";
+		private const string VillageOption = "village";
+		private const string CityOption = "city";
 
 		/// <summary>
 		/// Adds the command to the console
@@ -25,7 +26,7 @@ namespace VikingVillages
 		public static void Register()
 		{
 			// The parameters are written one to a bracket, the way Server Devcommands reads them to count what's given
-			new Terminal.ConsoleCommand(Command, "[start/stop] [spawn] [name] - starts a test run of the village you're in, or of the next one set up near you, or stops it - start spawn also spawns a village where you stand for the run, called the name given (devcommands, single player or host) - each run is saved to a file named after its biome", Run, optionsFetcher: () => new List<string> { "start", "stop" });
+			new Terminal.ConsoleCommand(Command, "[start/stop] [village/city] [name/seed] [confirm] - starts a test run of the village you're in, or of the next one set up near you, or stops it - start village also spawns a village where you stand for the run, called the name given, and start city a city, with the seed given and confirm to build it on ground a city wouldn't go on (devcommands, single player or host) - each run is saved to a file named after its biome", Run, optionsFetcher: () => new List<string> { "start", "stop", VillageOption, CityOption, CitySpawnCommand.ConfirmOption });
 		}
 
 		/// <summary>
@@ -39,13 +40,14 @@ namespace VikingVillages
 			{
 				args.Context.AddString(TestLog.Status());
 			}
-			else if (action == "start" && args.Length > 2 && !string.Equals(args[2], SpawnOption, System.StringComparison.OrdinalIgnoreCase))
+			else if (action == "start" && args.Length > 2 && !string.Equals(args[2], VillageOption, System.StringComparison.OrdinalIgnoreCase) && !string.Equals(args[2], CityOption, System.StringComparison.OrdinalIgnoreCase))
 			{
-				args.Context.AddString("Use " + Command + " start, or " + Command + " start " + SpawnOption + " [name] to spawn a village for the run");
+				args.Context.AddString("Use " + Command + " start, " + Command + " start " + VillageOption + " [name] to spawn a village for the run, or " + Command + " start " + CityOption + " [seed] [" + CitySpawnCommand.ConfirmOption + "] to spawn a city");
 			}
 			else if (action == "start")
 			{
-				Start(args.Context, (args.Length > 2), ((args.Length > 3) ? string.Join(" ", args.Args, 3, args.Length - 3) : ""));
+				Spawn spawn = ((args.Length <= 2) ? Spawn.None : (string.Equals(args[2], CityOption, System.StringComparison.OrdinalIgnoreCase) ? Spawn.City : Spawn.Village));
+				Start(args.Context, spawn, ((args.Length > 3) ? string.Join(" ", args.Args, 3, args.Length - 3) : ""));
 			}
 			else if (action == "stop")
 			{
@@ -64,14 +66,25 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// What a run spawns for itself to take up - nothing, a village or a city
+		/// </summary>
+		private enum Spawn
+		{
+			None,
+			Village,
+			City
+		}
+
+		/// <summary>
 		/// Starts a run of the village the player is in or near, or with none near, of the first one set up near them -
-		/// and when asked, spawns a village where they stand for it to take up, once the run has started so the village's
+		/// and when asked, spawns a village or a city where they stand for it to take up, once the run has started so its
 		/// generation and setup are in its file
 		/// </summary>
 		/// <param name="context">The console</param>
-		/// <param name="spawn">Whether to spawn a village for the run</param>
-		/// <param name="name">What to call the village spawned, or "" to have it named the usual way</param>
-		private static void Start(Terminal context, bool spawn, string name)
+		/// <param name="spawn">What to spawn for the run</param>
+		/// <param name="options">What follows the village or city option - the village's name, or "" to have it named
+		/// the usual way, or the city's seed and confirm</param>
+		private static void Start(Terminal context, Spawn spawn, string options)
 		{
 			Player player = Player.m_localPlayer;
 			if (player == null || ZNet.instance == null)
@@ -85,9 +98,9 @@ namespace VikingVillages
 				return;
 			}
 			Village village = Village.Find(player.transform.position);
-			if (spawn)
+			if (spawn != Spawn.None)
 			{
-				string trouble = SpawnTrouble(context, village, player.transform.position, name);
+				string trouble = ((spawn == Spawn.City) ? CitySpawnTrouble(context, village, player.transform.position, options) : SpawnTrouble(context, village, player.transform.position, options));
 				if (trouble != null)
 				{
 					context.AddString(trouble);
@@ -97,7 +110,7 @@ namespace VikingVillages
 			try
 			{
 				string file = TestLog.BeginRun(village, player.transform.position);
-				context.AddString("Test run started" + ((village == null && !spawn) ? " with no village near - it takes up the first one set up near you" : "") + ", saving to " + file);
+				context.AddString("Test run started" + ((village == null && spawn == Spawn.None) ? " with no village near - it takes up the first one set up near you" : "") + ", saving to " + file);
 			}
 			catch (System.Exception exception)
 			{
@@ -105,9 +118,10 @@ namespace VikingVillages
 				context.AddString("Couldn't start the test run: " + exception.Message);
 				return;
 			}
-			if (spawn)
+			if (spawn != Spawn.None)
 			{
-				context.TryRunCommand(VillageSpawnCommand.Command + ((name.Length > 0) ? " " + name : ""));
+				string command = ((spawn == Spawn.City) ? CitySpawnCommand.Command : VillageSpawnCommand.Command);
+				context.TryRunCommand(command + ((options.Length > 0) ? " " + options : ""));
 			}
 		}
 
@@ -140,6 +154,53 @@ namespace VikingVillages
 				return("Found no farm location to spawn");
 			}
 			return((name.Length > 0) ? VillageNames.NameTrouble(name, out string _) : null);
+		}
+
+		/// <summary>
+		/// Checks whether a city can be spawned where the player stands for a run, before the run starts - with
+		/// devcommands on, with no village near for the run to take up in its place, with the city's designs, and only a
+		/// seed and confirm given, on ground a city would go on unless confirm is given (see CitySites.GroundProblem)
+		/// </summary>
+		/// <param name="context">The console</param>
+		/// <param name="village">The village the player is in or near, or null</param>
+		/// <param name="position">Where the player stands</param>
+		/// <param name="options">The city's seed and confirm, as typed, or ""</param>
+		/// <returns>Why it can't be, or null when it can</returns>
+		private static string CitySpawnTrouble(Terminal context, Village village, UnityEngine.Vector3 position, string options)
+		{
+			if (!context.IsCheatsEnabled())
+			{
+				return("Spawning a city needs devcommands, in single player, as the host or as an admin of the server");
+			}
+			if (village != null)
+			{
+				return("There's a village here already, which the run would take up - use " + Command + " start, or move away from it");
+			}
+			CityDesigns designs = CityDesigns.Get();
+			if (designs == null || designs.Missing != null)
+			{
+				return("A city can't be built: " + ((designs == null) ? "the game's prefabs aren't loaded" : designs.Missing));
+			}
+			bool confirmed = false;
+			foreach (string option in options.Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries))
+			{
+				if (string.Equals(option, CitySpawnCommand.ConfirmOption, System.StringComparison.OrdinalIgnoreCase))
+				{
+					confirmed = true;
+				}
+				else if (!int.TryParse(option, out int _))
+				{
+					return("A city for a run takes only a seed, a whole number, and " + CitySpawnCommand.ConfirmOption);
+				}
+			}
+			if (confirmed || ZoneSystem.instance == null || WorldGenerator.instance == null)
+			{
+				return(null);
+			}
+			UnityEngine.Vector3 spot = position;
+			spot.y = ZoneSystem.instance.GetGroundHeight(spot);
+			string problem = CitySites.GroundProblem(spot);
+			return((problem != null) ? "A city wouldn't go here: " + problem + ". Add " + CitySpawnCommand.ConfirmOption + " to build it anyway" : null);
 		}
 	}
 }

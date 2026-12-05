@@ -13,7 +13,7 @@ namespace VikingVillages
 	/// the hits it took before, a snapshot of every village and viking every SnapshotInterval seconds, raids starting and
 	/// ending, vikings leaving the village, ending up under the ground, in the water, badly hurt, hungry with no food or
 	/// with broken gear, creatures killed around the village, loot that despawned before a viking put it away, each kind
-	/// of exception once, and frames that hitch, the groups of vikings the server keeps on the road with each snapshot,
+	/// of exception once, and frames that hitch, where the time goes with each snapshot (see PerfLog), the groups of vikings the server keeps on the road with each snapshot,
 	/// every village's resources each game day (see ResourceLedger) - and totals of what the vikings did and what
 	/// happened to them, written with each snapshot and as the run ends
 	/// </summary>
@@ -204,6 +204,7 @@ namespace VikingVillages
 			worstFrame = 0f;
 			hitches = 0;
 			hitchesUnlogged = 0;
+			PerfLog.Clear();
 			exceptionRepeats.Clear();
 			raids.Clear();
 			zombiesSeen.Clear();
@@ -233,6 +234,7 @@ namespace VikingVillages
 		{
 			if (running)
 			{
+				PerfLog.Report();
 				WriteTotals("as the run ended " + how);
 				Plugin.Log.LogInfo("Test run ended " + how + ", saved to " + runFile);
 			}
@@ -786,11 +788,12 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Times the frame for the snapshot, and writes a hitch, at most once every HitchQuiet seconds, with how much of it
-		/// the game spent updating its pieces' wear and support (see TestLogWearPatch)
+		/// the game spent updating its pieces' wear and support (see TestLogWearPatch) and the vikings' AI (see PerfLog)
 		/// </summary>
 		private static void TimeFrame()
 		{
 			double wear = TestLogSlow.TakeWearTime();
+			double vikings = PerfLog.EndFrame();
 			float frame = Time.unscaledDeltaTime;
 			frames++;
 			frameTime += frame;
@@ -808,7 +811,7 @@ namespace VikingVillages
 				return;
 			}
 			string more = ((hitchesUnlogged > 0) ? ", with " + hitchesUnlogged + " more since the last line" : "");
-			Plugin.Log.LogWarning("Hitch: a frame took " + (frame * 1000f).ToString("F0") + "ms" + more + " - " + VillageLife.All.Count + " vikings and " + ((ZNetScene.instance != null) ? ZNetScene.instance.m_instances.Count : 0) + " objects loaded, " + (wear * 1000.0).ToString("F0") + "ms of it updating the pieces' wear and support");
+			Plugin.Log.LogWarning("Hitch: a frame took " + (frame * 1000f).ToString("F0") + "ms" + more + " - " + VillageLife.All.Count + " vikings and " + ((ZNetScene.instance != null) ? ZNetScene.instance.m_instances.Count : 0) + " objects loaded, " + (wear * 1000.0).ToString("F0") + "ms of it updating the pieces' wear and support and " + (vikings * 1000.0).ToString("F0") + "ms the vikings' AI");
 			hitchLoggedAt = Time.unscaledTime;
 			hitchesUnlogged = 0;
 		}
@@ -926,6 +929,7 @@ namespace VikingVillages
 			frameTime = 0f;
 			worstFrame = 0f;
 			hitches = 0;
+			PerfLog.Report();
 			foreach (KeyValuePair<string, int> entry in exceptionRepeats)
 			{
 				if (entry.Value > 0)

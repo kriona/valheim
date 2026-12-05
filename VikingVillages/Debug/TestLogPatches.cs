@@ -206,6 +206,31 @@ namespace VikingVillages
 	}
 
 	/// <summary>
+	/// Times every creature's navmesh paths for the test log's PerfLog, whoever asked for them
+	/// </summary>
+	[HarmonyPatch(typeof(Pathfinding), nameof(Pathfinding.GetPath))]
+	public static class TestLogPathPatch
+	{
+		/// <summary>
+		/// Notes when the path starts
+		/// </summary>
+		/// <param name="__state">Set to the start, or 0 when no run is going</param>
+		private static void Prefix(out long __state)
+		{
+			__state = PerfLog.Start();
+		}
+
+		/// <summary>
+		/// Adds the time the path took
+		/// </summary>
+		/// <param name="__state">When it started</param>
+		private static void Postfix(long __state)
+		{
+			PerfLog.End(PerfLog.GameGroup, "navmesh paths", __state);
+		}
+	}
+
+	/// <summary>
 	/// Notes the hits PC vikings take for the test log, so a viking's death line lists its last ones (see TestLog)
 	/// </summary>
 	[HarmonyPatch(typeof(Character), nameof(Character.ApplyDamage))]

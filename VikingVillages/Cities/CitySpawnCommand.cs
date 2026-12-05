@@ -14,9 +14,9 @@ namespace VikingVillages
 		/// The command's name, the option that builds only the city's layout, and the one that builds it on ground a
 		/// city wouldn't go on
 		/// </summary>
-		private const string Command = "kri_vv_spawncity";
-		private const string LayoutOption = "layout";
-		private const string ConfirmOption = "confirm";
+		internal const string Command = "kri_vv_spawncity";
+		internal const string LayoutOption = "layout";
+		internal const string ConfirmOption = "confirm";
 
 		/// <summary>
 		/// Adds the command to the console

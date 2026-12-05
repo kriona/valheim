@@ -85,6 +85,14 @@ namespace VikingVillages
 		private static float nextCheck;
 
 		/// <summary>
+		/// The Stopwatch time the city being built has taken building its batches - in all and in its slowest - and how
+		/// many batches it has built
+		/// </summary>
+		private static long batchTicks;
+		private static long batchWorst;
+		private static int batches;
+
+		/// <summary>
 		/// Checks whether a city has been built and set up as a village
 		/// </summary>
 		/// <param name="anchor">Its anchor's ZDO</param>
@@ -164,17 +172,23 @@ namespace VikingVillages
 				{
 					return(false);
 				}
+				StepTimer timer = new StepTimer();
 				Clear(anchor, plan);
+				timer.Lap("clearing");
 				float level = Level(anchor, plan);
 				zdo.Set(CityAnchor.LevelKey, level);
+				timer.Lap("finding the level");
 				// The markers go first, so the ground is shaped as LevelGround has its heightmaps built again
 				int zones = CityGround.Place(anchor, zdo.GetInt(CityAnchor.SeedKey), level, plan);
+				timer.Lap("placing the ground markers");
 				LevelGround(anchor, plan);
+				timer.Lap("leveling and painting");
 				zdo.Set(CityAnchor.StageKey, (int)Stage.Ground);
 				zdo.Set(CityAnchor.BuiltCountKey, 0);
 				leveledAt[zdo.m_uid] = Time.time;
 				Plugin.Log.LogInfo("City: leveled the ground of the city at " + anchor.ToString("F0") + " to " + level.ToString("F1") + " and dug its moat, shaping the ground of " + zones + " zones");
 				Plugin.Log.LogInfo("City: " + DescribeGates(plan));
+				Plugin.Log.LogInfo("City timing: the ground of the city at " + anchor.ToString("F0") + " took " + timer.Describe() + ", in one frame");
 				return(true);
 			}
 			if (stage == Stage.Ground)
@@ -188,14 +202,22 @@ namespace VikingVillages
 					return(false);
 				}
 				building = view;
+				batchTicks = 0L;
+				batchWorst = 0L;
+				batches = 0;
 				return(true);
 			}
 			if (stage == Stage.Pieces)
 			{
+				StepTimer timer = new StepTimer();
 				float level = zdo.GetFloat(CityAnchor.LevelKey, anchor.y);
 				BuildFarms(zdo, anchor, level, plan);
+				timer.Lap("building the farms");
 				ClearUnderPieces(anchor, level, plan);
+				timer.Lap("clearing the grass under the pieces");
 				Record(view, plan);
+				timer.Lap("setting it up as a village");
+				Plugin.Log.LogInfo("City timing: finishing the city at " + anchor.ToString("F0") + " took " + timer.Describe() + ", in one frame");
 				return(true);
 			}
 			return(false);
@@ -241,8 +263,13 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			plan = CityPlan.Make(designs, seed, CityDesigns.IsDoor, CropSpacing, CityGateSides.Rate(anchor));
+			StepTimer timer = new StepTimer();
+			int[] ratings = CityGateSides.Rate(anchor);
+			timer.Lap("rating the gate sides");
+			plan = CityPlan.Make(designs, seed, CityDesigns.IsDoor, CropSpacing, ratings);
+			timer.Lap("laying it out");
 			byPlace[(seed, anchor)] = plan;
+			Plugin.Log.LogInfo("City timing: the plan of the city at " + anchor.ToString("F0") + " took " + timer.Describe() + ", with " + plan.Items.Count + " items");
 			return(plan);
 		}
 
@@ -598,10 +625,15 @@ namespace VikingVillages
 			int built = zdo.GetInt(CityAnchor.BuiltCountKey);
 			int end = Mathf.Min(order.Count, built + PiecesPerFrame);
 			CityColors.Scheme scheme = CityColors.Of(zdo);
+			long start = System.Diagnostics.Stopwatch.GetTimestamp();
 			for (int i = built; i < end; i++)
 			{
 				Build(plan, plan.Items[order[i]], anchor, level, scheme);
 			}
+			long ticks = System.Diagnostics.Stopwatch.GetTimestamp() - start;
+			batchTicks += ticks;
+			batchWorst = System.Math.Max(batchWorst, ticks);
+			batches++;
 			zdo.Set(CityAnchor.BuiltCountKey, end);
 			if (end < order.Count)
 			{
@@ -609,6 +641,10 @@ namespace VikingVillages
 			}
 			zdo.Set(CityAnchor.StageKey, (int)Stage.Pieces);
 			Plugin.Log.LogInfo("City: built the " + order.Count + " pieces, trees and stakes of the city at " + anchor.ToString("F0"));
+			double frequency = System.Diagnostics.Stopwatch.Frequency;
+			// A build cut short and carried on only timed the batches since
+			bool whole = (batches >= (order.Count + PiecesPerFrame - 1) / PiecesPerFrame);
+			Plugin.Log.LogInfo("City timing: building the pieces took " + StepTimer.Format(batchTicks * 1000.0 / frequency) + " over " + batches + " frames of " + PiecesPerFrame + " pieces, the slowest " + StepTimer.Format(batchWorst * 1000.0 / frequency) + (whole ? "" : " - carried on from a build cut short"));
 			nextCheck = 0f;
 			return(false);
 		}

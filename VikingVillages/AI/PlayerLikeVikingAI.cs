@@ -79,7 +79,15 @@ namespace VikingVillages
 		protected override bool TakeOver(float dt)
 		{
 			VillageLife own = Life();
-			return(own != null && own.BeforeAI(dt));
+			long start = PerfLog.Start();
+			try
+			{
+				return(own != null && own.BeforeAI(dt));
+			}
+			finally
+			{
+				PerfLog.End(PerfLog.LifeGroup, "before the AI", start);
+			}
 		}
 
 		/// <summary>
@@ -89,11 +97,13 @@ namespace VikingVillages
 		protected override void AfterUpdate()
 		{
 			VillageLife own = Life();
+			long start = PerfLog.Start();
 			if (own != null)
 			{
 				own.AfterAI();
 			}
 			VikingCalm.Update(this);
+			PerfLog.End(PerfLog.LifeGroup, "after the AI", start);
 		}
 
 		/// <summary>

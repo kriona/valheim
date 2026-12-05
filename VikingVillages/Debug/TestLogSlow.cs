@@ -5,15 +5,30 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// Times the lists of objects the game updates (see MonoUpdatersExtra) while a test run is going, and each AI and
-	/// fixed update in them, writing any that takes SlowTime or longer, so a long frame names where it went (see
-	/// TestLogAIListPatch and the patches beside it)
+	/// fixed update in them, adding each to the run's PerfLog and writing any that takes SlowListTime or SlowObjectTime
+	/// or longer, so a long frame names where it went (see TestLogAIListPatch and the patches beside it)
 	/// </summary>
 	internal static class TestLogSlow
 	{
 		/// <summary>
-		/// How long a list or a single object's update takes to be written, in seconds
+		/// How long a list and a single object's update take to be written, in seconds
 		/// </summary>
-		public const double SlowTime = 1.0;
+		public const double SlowListTime = 0.05;
+		public const double SlowObjectTime = 0.01;
+
+		/// <summary>
+		/// How long after writing a slow list or object no other is written, counting them for the next line instead, in
+		/// seconds
+		/// </summary>
+		private const float SlowQuiet = 10f;
+
+		/// <summary>
+		/// When a slow list and a slow object were last written, by Time.unscaledTime, and how many since went unwritten
+		/// </summary>
+		private static float listLoggedAt = float.MinValue;
+		private static float objectLoggedAt = float.MinValue;
+		private static int listsUnlogged;
+		private static int objectsUnlogged;
 
 		/// <summary>
 		/// The Stopwatch time the game's updates of its pieces' wear and support took since TakeWearTime last took it (see
@@ -29,7 +44,9 @@ namespace VikingVillages
 		{
 			if (start > 0L)
 			{
-				wearTicks += Stopwatch.GetTimestamp() - start;
+				long ticks = Stopwatch.GetTimestamp() - start;
+				wearTicks += ticks;
+				PerfLog.Add(PerfLog.GameGroup, "piece wear and support", ticks);
 			}
 		}
 
@@ -55,38 +72,53 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out whether something timed from a timestamp took SlowTime or longer
+		/// Works out whether something timed from a timestamp took a time or longer
 		/// </summary>
 		/// <param name="start">When it started, as a Stopwatch timestamp, or 0 when it wasn't timed</param>
 		/// <param name="end">When it ended, as a Stopwatch timestamp</param>
 		/// <param name="frequency">Stopwatch timestamps a second</param>
+		/// <param name="limit">The time, in seconds - SlowListTime or SlowObjectTime</param>
 		/// <param name="seconds">How long it took, in seconds</param>
-		/// <returns>True when it was timed and took SlowTime or longer</returns>
-		internal static bool IsSlow(long start, long end, long frequency, out double seconds)
+		/// <returns>True when it was timed and took the time or longer</returns>
+		internal static bool IsSlow(long start, long end, long frequency, double limit, out double seconds)
 		{
 			seconds = ((start > 0L && frequency > 0L) ? (double)(end - start) / frequency : 0.0);
-			return(seconds >= SlowTime);
+			return(start > 0L && seconds >= limit);
 		}
 
 		/// <summary>
-		/// Writes a list of objects the game updates that took SlowTime or longer
+		/// Adds a list of objects the game updates to the run's PerfLog, and writes it when it took SlowListTime or longer,
+		/// at most once every SlowQuiet seconds
 		/// </summary>
 		/// <param name="scope">The list's profile scope, like "MonoUpdaters.FixedUpdate.Character"</param>
 		/// <param name="count">How many objects the list had</param>
 		/// <param name="start">When the list started, from Start</param>
 		public static void EndList(string scope, int count, long start)
 		{
-			if (!IsSlow(start, Stopwatch.GetTimestamp(), Stopwatch.Frequency, out double seconds))
+			long end = Stopwatch.GetTimestamp();
+			if (start > 0L)
+			{
+				PerfLog.Add(PerfLog.ListGroup, scope, end - start);
+			}
+			if (!IsSlow(start, end, Stopwatch.Frequency, SlowListTime, out double seconds))
 			{
 				return;
 			}
 			TestLog.Count("Slow updates", scope);
-			Plugin.Log.LogWarning("Slow: " + scope + " took " + (seconds * 1000.0).ToString("F0") + "ms for " + count + " objects");
+			if (Time.unscaledTime - listLoggedAt < SlowQuiet)
+			{
+				listsUnlogged++;
+				return;
+			}
+			string more = ((listsUnlogged > 0) ? ", with " + listsUnlogged + " more slow lists since the last line" : "");
+			Plugin.Log.LogWarning("Slow: " + scope + " took " + (seconds * 1000.0).ToString("F0") + "ms for " + count + " objects" + more);
+			listLoggedAt = Time.unscaledTime;
+			listsUnlogged = 0;
 		}
 
 		/// <summary>
-		/// Runs an AI's update in place of the game's call in MonoUpdatersExtra.UpdateAI, writing it when it takes SlowTime
-		/// or longer
+		/// Runs an AI's update in place of the game's call in MonoUpdatersExtra.UpdateAI, adding it to the run's PerfLog
+		/// by its kind and writing it when it takes SlowObjectTime or longer
 		/// </summary>
 		/// <param name="item">The AI</param>
 		/// <param name="deltaTime">Seconds since the AIs' last update</param>
@@ -100,13 +132,17 @@ namespace VikingVillages
 			}
 			finally
 			{
-				EndObject("AI update", item, start);
+				long end = EndObject("AI update", item, start);
+				if (start > 0L)
+				{
+					PerfLog.AddAI(item, end - start);
+				}
 			}
 		}
 
 		/// <summary>
-		/// Runs an object's fixed update in place of the game's call in MonoUpdatersExtra.CustomFixedUpdate, writing it
-		/// when it takes SlowTime or longer
+		/// Runs an object's fixed update in place of the game's call in MonoUpdatersExtra.CustomFixedUpdate, adding it to
+		/// the run's PerfLog by its kind and writing it when it takes SlowObjectTime or longer
 		/// </summary>
 		/// <param name="item">The object</param>
 		/// <param name="deltaTime">Seconds since the last fixed update</param>
@@ -119,24 +155,40 @@ namespace VikingVillages
 			}
 			finally
 			{
-				EndObject("fixed update", item, start);
+				long end = EndObject("fixed update", item, start);
+				if (start > 0L)
+				{
+					PerfLog.Add(PerfLog.FixedGroup, ((item != null) ? item.GetType().Name : "destroyed"), end - start);
+				}
 			}
 		}
 
 		/// <summary>
-		/// Writes a single object's update that took SlowTime or longer, naming the object
+		/// Writes a single object's update that took SlowObjectTime or longer, naming the object, at most once every
+		/// SlowQuiet seconds
 		/// </summary>
 		/// <param name="update">Which update it was, like "AI update"</param>
 		/// <param name="item">The object updated</param>
 		/// <param name="start">When its update started, from Start</param>
-		private static void EndObject(string update, object item, long start)
+		/// <returns>When it ended, as a Stopwatch timestamp</returns>
+		private static long EndObject(string update, object item, long start)
 		{
-			if (start == 0L || !IsSlow(start, Stopwatch.GetTimestamp(), Stopwatch.Frequency, out double seconds))
+			long end = Stopwatch.GetTimestamp();
+			if (!IsSlow(start, end, Stopwatch.Frequency, SlowObjectTime, out double seconds))
 			{
-				return;
+				return(end);
 			}
 			TestLog.Count("Slow updates", "single " + update + "s");
-			Plugin.Log.LogWarning("Slow: the " + update + " of " + Describe(item) + " took " + (seconds * 1000.0).ToString("F0") + "ms");
+			if (Time.unscaledTime - objectLoggedAt < SlowQuiet)
+			{
+				objectsUnlogged++;
+				return(end);
+			}
+			string more = ((objectsUnlogged > 0) ? ", with " + objectsUnlogged + " more slow updates since the last line" : "");
+			Plugin.Log.LogWarning("Slow: the " + update + " of " + Describe(item) + " took " + (seconds * 1000.0).ToString("F1") + "ms" + more);
+			objectLoggedAt = Time.unscaledTime;
+			objectsUnlogged = 0;
+			return(end);
 		}
 
 		/// <summary>
