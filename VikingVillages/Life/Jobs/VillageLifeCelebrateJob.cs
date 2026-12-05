@@ -1,11 +1,15 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace VikingVillages
 {
 	/// <summary>
-	/// A city's vikings in the plaza on the evening of the Harvest Festival (see CityFestival) - each standing at a spot
-	/// of its own about the plaza's fire and mingling, the Jarl giving a speech beside the fire while everyone holds up
-	/// their Tankard and drinks to its toast, then setting off the fireworks in the fire (see CelebrateJob)
+	/// A city's vikings in the plaza for a celebration (see CelebrateJob) - on the evening of the Harvest Festival (see
+	/// CityFestival) each standing at a spot of its own about the plaza's fire and mingling, the Jarl giving a speech
+	/// beside the fire while everyone holds up their Tankard and drinks to its toast, then setting off the fireworks in the
+	/// fire; and on a wedding's day (see CityWedding) the Jarl at the maypole and the couple before them, facing each
+	/// other, for the ceremony - the speech, the vows with everyone else's Tankards up, the Jarl naming them wed and their
+	/// kiss - then the fireworks
 	/// </summary>
 	internal partial class VillageLife
 	{
@@ -18,7 +22,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// How near its spot a viking stands, in meters, and the least and most it stays at a spot before mingling on,
-		/// in seconds - a game hour, the whole evening in the plaza, being 75 seconds
+		/// in seconds - a game hour being 75 seconds
 		/// </summary>
 		private const float CelebrateReach = 1f;
 		private const float MingleMin = 10f;
@@ -30,28 +34,54 @@ namespace VikingVillages
 		private const int CelebrateSpotTries = 12;
 
 		/// <summary>
-		/// How far from the fire the Jarl gives the speech, and how near it they stand to set off the fireworks, in meters
+		/// How far from the fire the Jarl gives the festival's speech, and how near it they stand to set off the
+		/// fireworks, in meters
 		/// </summary>
 		private const float SpeechFromFire = 4f;
 		private const float FireworksReach = 3f;
 
 		/// <summary>
-		/// How near the plaza's fire the Jarl has to be for the crowd to face them and hold up their Tankards through the
-		/// speech, in meters
+		/// At a wedding, how far out from the maypole the Jarl stands, how far past the Jarl the couple stand, how far
+		/// apart they stand, and how far from the couple the crowd keeps, in meters
+		/// </summary>
+		private const float JarlFromMaypole = 1.5f;
+		private const float CoupleFromJarl = 2f;
+		private const float CoupleApart = 1.4f;
+		private const float CeremonyClear = 4f;
+
+		/// <summary>
+		/// How near the spot the Jarl speaks from they have to be for the crowd to face them and hold up their Tankards,
+		/// in meters
 		/// </summary>
 		private const float PlazaJarlReach = 12f;
 
 		/// <summary>
 		/// The seconds between the fireworks the Jarl sets off, and how likely one of the crowd is to call out as it
-		/// drinks to the toast
+		/// drinks to the toast or cheers the kiss
 		/// </summary>
 		private const float FireworkGap = 2f;
 		private const float CrowdToastChance = 0.3f;
 
 		/// <summary>
-		/// The emote a viking drinks to the toast with
+		/// The emotes a viking drinks to the toast with, and cheers a wedding's kiss with
 		/// </summary>
 		private const string ToastEmote = "toast";
+		private const string CheerEmote = "cheer";
+
+		/// <summary>
+		/// The maypole's prefab, which a wedding is held before
+		/// </summary>
+		private const string MaypolePrefab = "piece_maypole";
+
+		/// <summary>
+		/// What a viking does at a celebration in the plaza
+		/// </summary>
+		private enum CelebrateRole
+		{
+			Crowd,
+			Jarl,
+			Couple
+		}
 
 		/// <summary>
 		/// Finds a city viking's place in the plaza while its schedule has it celebrating
@@ -67,16 +97,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the viking's city's Jarl in the plaza, loaded on this client whichever client runs them - within
-		/// PlazaJarlReach of the plaza's fire
+		/// Finds the viking's city's Jarl near a spot, loaded on this client whichever client runs them - within
+		/// PlazaJarlReach of it
 		/// </summary>
-		/// <param name="fire">Where the plaza's fire burns</param>
+		/// <param name="at">The spot the Jarl speaks from</param>
 		/// <returns>The Jarl's life, or null when they aren't there</returns>
-		private VillageLife PlazaJarl(Vector3 fire)
+		private VillageLife PlazaJarl(Vector3 at)
 		{
 			foreach (VillageLife other in All)
 			{
-				if (other != null && other != this && other.nview != null && other.nview.IsValid() && !other.humanoid.IsDead() && CityProfessions.Of(other.nview.GetZDO()) == CityProfessions.Profession.Jarl && Utils.DistanceXZ(other.transform.position, fire) <= PlazaJarlReach)
+				if (other != null && other != this && other.nview != null && other.nview.IsValid() && !other.humanoid.IsDead() && CityProfessions.Of(other.nview.GetZDO()) == CityProfessions.Profession.Jarl && Utils.DistanceXZ(other.transform.position, at) <= PlazaJarlReach)
 				{
 					return(other);
 				}
@@ -95,16 +125,74 @@ namespace VikingVillages
 			{
 				return(fire.transform.position);
 			}
+			return(PlazaMiddle());
+		}
+
+		/// <summary>
+		/// Finds the plaza's middle, on the city's level ground
+		/// </summary>
+		/// <returns>The spot</returns>
+		private Vector3 PlazaMiddle()
+		{
 			Vector3 anchor = village.Zdo.GetPosition();
 			return(new Vector3(anchor.x, village.Zdo.GetFloat(CityAnchor.LevelKey, anchor.y), anchor.z));
 		}
 
 		/// <summary>
-		/// Picks a spot in the plaza to celebrate at - anywhere on it or the road around it, CelebrateFireClear from the
-		/// fire
+		/// Finds the plaza's maypole, loaded on this client - or else the plaza's fire, which a wedding is held before in
+		/// its place
 		/// </summary>
+		/// <returns>Where it stands</returns>
+		private Vector3 MaypoleSpot()
+		{
+			CityPlan plan = CityBuilder.PlanOf(village.Zdo);
+			Vector3 anchor = village.Zdo.GetPosition();
+			CityLayout.Box plaza = plan.Layout.Plaza.Grow(CelebratePastPlaza);
+			int prefab = MaypolePrefab.GetStableHashCode();
+			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
+			{
+				if (instance.Key == null || instance.Key.GetPrefab() != prefab || instance.Value == null)
+				{
+					continue;
+				}
+				Vector3 at = instance.Value.transform.position;
+				if (plaza.Contains(new Vector2(at.x - anchor.x, at.z - anchor.z)))
+				{
+					return(at);
+				}
+			}
+			return(PlazaFireSpot());
+		}
+
+		/// <summary>
+		/// Works out where the wedding party stand - the Jarl out from the maypole toward the plaza's middle, or past the
+		/// fire when the maypole stands there, and the couple's middle further out, the way they stand apart across it
+		/// </summary>
+		/// <param name="jarl">Where the Jarl stands</param>
+		/// <param name="couple">The couple's middle</param>
+		/// <param name="across">The way the couple stand apart, flat</param>
+		private void CeremonySpots(out Vector3 jarl, out Vector3 couple, out Vector3 across)
+		{
+			Vector3 maypole = MaypoleSpot();
+			Vector3 outward = PlazaMiddle() - maypole;
+			outward.y = 0f;
+			if (outward.sqrMagnitude < 1f)
+			{
+				outward = Vector3.forward;
+			}
+			outward.Normalize();
+			jarl = maypole + outward * JarlFromMaypole;
+			couple = jarl + outward * CoupleFromJarl;
+			across = new Vector3(-outward.z, 0f, outward.x);
+		}
+
+		/// <summary>
+		/// Picks a spot in the plaza to celebrate at - anywhere on it or the road around it, CelebrateFireClear from the
+		/// fire, and at a wedding CeremonyClear from the couple
+		/// </summary>
+		/// <param name="clearOf">The couple's middle to keep clear of, or null</param>
 		/// <returns>The spot</returns>
-		private Vector3 CelebrateSpot()
+		private Vector3 CelebrateSpot(Vector3? clearOf)
 		{
 			CityPlan plan = CityBuilder.PlanOf(village.Zdo);
 			Vector3 anchor = village.Zdo.GetPosition();
@@ -115,7 +203,7 @@ namespace VikingVillages
 			{
 				Vector2 local = new Vector2(Random.Range(plaza.Min.x, plaza.Max.x), Random.Range(plaza.Min.y, plaza.Max.y));
 				Vector3 spot = new Vector3(anchor.x + local.x, level, anchor.z + local.y);
-				if (Utils.DistanceXZ(spot, fire) >= CelebrateFireClear)
+				if (Utils.DistanceXZ(spot, fire) >= CelebrateFireClear && (!clearOf.HasValue || Utils.DistanceXZ(spot, clearOf.Value) >= CeremonyClear))
 				{
 					return(spot);
 				}
@@ -160,7 +248,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks the Jarl's line of the speech - the opening, the harvest, thanks or a prayer, and the toast
+		/// Picks the Jarl's line of the festival's speech - the opening, the harvest, thanks or a prayer, and the toast
 		/// </summary>
 		/// <param name="line">The line's index (see CityFestival.SpeechLineAt)</param>
 		/// <param name="lowOnFood">Whether the city is low on food</param>
@@ -181,21 +269,31 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Celebrating in the plaza - walking to a spot about the fire, standing there facing it, and mingling on to
-		/// another spot after a while, until its schedule has it doing something else. Through the Jarl's speech everyone
-		/// stays put holding up their Tankard, facing the Jarl, and drinks to the toast; the Jarl gives it from a spot
-		/// beside the fire and keeps to it, then at FireworksHour walks up to the fire and sets off the fireworks they
-		/// carry one at a time, mingling after
+		/// Celebrating in the plaza - walking to its spot, standing there and mingling on to another spot after a while,
+		/// until its schedule has it doing something else. At the Harvest Festival the Jarl gives the speech from beside
+		/// the fire and keeps to it, everyone else facing them and holding up their Tankard through it, and all drinking
+		/// to its toast. At a wedding the Jarl and the couple keep to their spots before the maypole, the couple facing
+		/// each other and everyone else them, and the crowd keeps still through the ceremony, holding up their Tankards
+		/// through the vows and cheering the kiss. At the fireworks' hour the Jarl walks up to the fire and sets off the
+		/// fireworks they carry one at a time, and the wedding party mingle after
 		/// </summary>
 		private class CelebrateJob : Job
 		{
-			private bool jarl;
+			private CityCelebration.Stage stage;
+			private CelebrateRole role;
+			private bool inCouple;
+			private bool firstOfCouple;
+			private string firstName = "";
+			private string secondName = "";
 			private bool lowOnFood;
 			private Vector3 spot;
+			private Vector3 faceAt;
+			private Vector3 ceremonyMiddle;
+			private Vector3 jarlSpot;
 			private bool settled;
 			private float mingleAt;
 			private int saidLine = -1;
-			private bool toasted;
+			private bool cheered;
 			private bool fireworksCalled;
 			private bool fireworksRefused;
 			private float nextFirework;
@@ -209,23 +307,94 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Picks its first spot - for the Jarl before the speech is over, the spot to give it from
+			/// Gets the hour of the game's day
+			/// </summary>
+			/// <returns>The hour, 0 to 24</returns>
+			private static float Hour()
+			{
+				return(EnvMan.instance.GetDayFraction() * 24f);
+			}
+
+			/// <summary>
+			/// Checks whether this is a wedding rather than the Harvest Festival
+			/// </summary>
+			/// <returns>True when it is</returns>
+			private bool Wedding()
+			{
+				return(stage == CityCelebration.Stage.Wedding);
+			}
+
+			/// <summary>
+			/// Gets the hour the fireworks go up
+			/// </summary>
+			/// <returns>The hour</returns>
+			private float FireworksHour()
+			{
+				return(Wedding() ? CityWedding.FireworksHour : CityFestival.FireworksHour);
+			}
+
+			/// <summary>
+			/// Works out which line of the speech or ceremony is due
+			/// </summary>
+			/// <param name="hour">The hour of the day</param>
+			/// <returns>The line's index, or -1 outside them</returns>
+			private int LineAt(float hour)
+			{
+				return(Wedding() ? CityWedding.LineAt(hour) : CityFestival.SpeechLineAt(hour));
+			}
+
+			/// <summary>
+			/// Picks its role and its first spot - for the Jarl, and the couple at a wedding, the spot they keep to until
+			/// the fireworks
 			/// </summary>
 			public override void Begin()
 			{
-				jarl = life.IsCityJarl();
-				if (jarl && Hour() < CityFestival.SpeechEndHour)
+				stage = CityCelebration.Of(life.village);
+				ZDO zdo = life.nview.GetZDO();
+				ZDOID first = life.village.Zdo.GetZDOID(CityCelebration.CoupleFirstKey);
+				ZDOID second = life.village.Zdo.GetZDOID(CityCelebration.CoupleSecondKey);
+				inCouple = (Wedding() && (zdo.m_uid == first || zdo.m_uid == second));
+				firstOfCouple = (zdo.m_uid == first);
+				role = (life.IsCityJarl() ? CelebrateRole.Jarl : (inCouple ? CelebrateRole.Couple : CelebrateRole.Crowd));
+				Vector3 fire = life.PlazaFireSpot();
+				faceAt = fire;
+				// The festival's speech is given from beside the fire
+				jarlSpot = fire;
+				float hour = Hour();
+				if (Wedding())
 				{
-					Vector3 fire = life.PlazaFireSpot();
+					CityCelebration.CoupleOf(life.village, out ZDO firstZdo, out ZDO secondZdo);
+					firstName = ((firstZdo != null) ? VikingNames.Get(firstZdo) : "");
+					secondName = ((secondZdo != null) ? VikingNames.Get(secondZdo) : "");
+					life.CeremonySpots(out jarlSpot, out ceremonyMiddle, out Vector3 across);
+					faceAt = ceremonyMiddle;
+					if (role == CelebrateRole.Jarl && hour < FireworksHour())
+					{
+						spot = jarlSpot;
+					}
+					else if (role == CelebrateRole.Couple && hour < FireworksHour())
+					{
+						spot = ceremonyMiddle + across * (CoupleApart * (firstOfCouple ? 0.5f : -0.5f));
+						faceAt = ceremonyMiddle - across * (CoupleApart * (firstOfCouple ? 0.5f : -0.5f));
+					}
+					else
+					{
+						spot = life.CelebrateSpot(ceremonyMiddle);
+					}
+				}
+				else if (role == CelebrateRole.Jarl && hour < FireworksHour())
+				{
 					spot = fire + life.AwayFromFire(fire) * SpeechFromFire;
-					lowOnFood = (CityFood.Of(life.village, VillageChests(life.village)) != CityFood.Level.Enough);
+					jarlSpot = spot;
+					faceAt = spot + (spot - fire);
+					lowOnFood = life.CityLowOnFood();
 				}
 				else
 				{
-					spot = life.CelebrateSpot();
+					spot = life.CelebrateSpot(null);
 				}
-				Plugin.Log.LogInfo("City: " + life.LogName() + " goes to the plaza to celebrate");
-				TestLog.Count("City celebrations", "went to the plaza");
+				Plugin.Log.LogInfo("City: " + life.LogName() + " goes to the plaza to celebrate, as " + role + " at the " + CityCelebration.Describe(stage));
+				TestLog.Count("City celebrations", "went to the plaza for the " + CityCelebration.Describe(stage));
 			}
 
 			/// <summary>
@@ -237,17 +406,8 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Gets the hour of the game's day
-			/// </summary>
-			/// <returns>The hour, 0 to 24</returns>
-			private static float Hour()
-			{
-				return(EnvMan.instance.GetDayFraction() * 24f);
-			}
-
-			/// <summary>
-			/// Walks to its spot, then stands there - through the speech holding up its Tankard, and otherwise facing the
-			/// fire until it's time to mingle on - with the Jarl giving the speech and setting off the fireworks
+			/// Walks to its spot, then stands there - keeping still through the speech or ceremony, saying its lines and
+			/// holding up its Tankard, and otherwise mingling on now and then - with the Jarl setting off the fireworks
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once its schedule has it doing something else</returns>
@@ -258,7 +418,8 @@ namespace VikingVillages
 					return(true);
 				}
 				float hour = Hour();
-				if (jarl && !fireworksRefused && CityFestival.FireworksDue(hour) && life.HeldFireworks().Count > 0)
+				bool fireworksDue = (Wedding() ? CityWedding.FireworksDue(hour) : CityFestival.FireworksDue(hour));
+				if (role == CelebrateRole.Jarl && !fireworksRefused && fireworksDue && life.HeldFireworks().Count > 0)
 				{
 					SetOffFireworks(dt);
 					return(false);
@@ -279,50 +440,149 @@ namespace VikingVillages
 					mingleAt = Time.time + Random.Range(MingleMin, MingleMax);
 				}
 				life.ai.StopMoving();
-				int line = CityFestival.SpeechLineAt(hour);
-				Vector3 fire = life.PlazaFireSpot();
-				VillageLife speaker = (jarl ? life : ((line >= 0) ? life.PlazaJarl(fire) : null));
-				if (speaker == null)
+				int line = LineAt(hour);
+				// The crowd only keeps to the ceremony while the Jarl is there to hold it
+				if (line >= 0 && role != CelebrateRole.Jarl && life.PlazaJarl(jarlSpot) == null && !Wedding())
 				{
 					line = -1;
 				}
-				if (jarl)
+				Face(line);
+				Hold(line);
+				Speak(line);
+				Cheer(line);
+				bool keeps = ((role == CelebrateRole.Crowd) ? KeepsStill(hour, line) : hour < FireworksHour());
+				if (!keeps && Time.time >= mingleAt)
 				{
-					life.Face(life.transform.position + life.AwayFromFire(fire));
+					spot = life.CelebrateSpot(Wedding() ? (Vector3?)ceremonyMiddle : null);
+					settled = false;
+				}
+				return(false);
+			}
+
+			/// <summary>
+			/// Checks whether the crowd keeps still for the speech or ceremony - through the festival's speech, and from
+			/// the wedding's ceremony to its fireworks
+			/// </summary>
+			/// <param name="hour">The hour of the day</param>
+			/// <param name="line">The line due (see LineAt)</param>
+			/// <returns>True while it does</returns>
+			private bool KeepsStill(float hour, int line)
+			{
+				if (Wedding())
+				{
+					return(hour >= CityWedding.CeremonyHour && hour < CityWedding.FireworksHour);
+				}
+				return(line >= 0);
+			}
+
+			/// <summary>
+			/// Turns to what it watches - the Jarl away from the fire for the festival's speech, the couple at a wedding,
+			/// each of the couple to the other, and the crowd the Jarl through the festival's speech, the couple through
+			/// the wedding, and the fire otherwise
+			/// </summary>
+			/// <param name="line">The line due (see LineAt)</param>
+			private void Face(int line)
+			{
+				if (role != CelebrateRole.Crowd || Wedding())
+				{
+					life.Face(faceAt);
+					return;
+				}
+				VillageLife jarl = ((line >= 0) ? life.PlazaJarl(jarlSpot) : null);
+				life.Face((jarl != null) ? jarl.transform.position : life.PlazaFireSpot());
+			}
+
+			/// <summary>
+			/// Holds up its Tankard through the festival's speech, and the crowd's through a wedding's vows, and puts it
+			/// back otherwise
+			/// </summary>
+			/// <param name="line">The line due (see LineAt)</param>
+			private void Hold(int line)
+			{
+				bool up = (Wedding() ? (role == CelebrateRole.Crowd && line >= 0 && CityWedding.RaisesTankards(line)) : line >= 0);
+				if (up)
+				{
+					life.RaiseTankard();
 				}
 				else
 				{
-					life.Face((line >= 0) ? speaker.transform.position : fire);
-				}
-				if (line < 0)
-				{
 					life.LowerTankard();
-					// The Jarl keeps to their spot beside the fire until the fireworks
-					if ((!jarl || hour >= CityFestival.FireworksHour) && Time.time >= mingleAt)
-					{
-						spot = life.CelebrateSpot();
-						settled = false;
-					}
-					return(false);
 				}
-				life.RaiseTankard();
-				if (jarl && line != saidLine)
+			}
+
+			/// <summary>
+			/// Says its line once as it comes due - the Jarl the festival's speech, or the wedding's speech and naming the
+			/// couple wed, and each of the couple their vow
+			/// </summary>
+			/// <param name="line">The line due (see LineAt)</param>
+			private void Speak(int line)
+			{
+				if (line < 0 || line == saidLine)
 				{
-					saidLine = line;
-					VikingSpeech.SayFirst(life.humanoid, life.SpeechLine(line, lowOnFood), VikingSpeech.TalkTime, VikingSpeech.CallCull);
-					Plugin.Log.LogInfo("City: " + life.LogName() + " gives line " + (line + 1) + " of the festival's speech");
-					TestLog.Count("City celebrations", "speech lines");
+					return;
 				}
-				if (CityFestival.Toasting(hour) && !toasted)
+				string said = null;
+				if (!Wedding())
 				{
-					toasted = true;
+					said = ((role == CelebrateRole.Jarl) ? life.SpeechLine(line, lowOnFood) : null);
+				}
+				else if (inCouple && line == (firstOfCouple ? CityWedding.FirstVow : CityWedding.SecondVow))
+				{
+					said = WeddingSpeech.Fill(LineMemory.ChooseFor(life.humanoid, WeddingSpeech.Vows), firstName, secondName, (firstOfCouple ? secondName : firstName));
+				}
+				else if (role == CelebrateRole.Jarl && WeddingSpeech.JarlLines(line) != null)
+				{
+					said = WeddingSpeech.Fill(LineMemory.ChooseFor(life.humanoid, WeddingSpeech.JarlLines(line)), firstName, secondName, "");
+				}
+				if (said == null)
+				{
+					return;
+				}
+				saidLine = line;
+				VikingSpeech.SayFirst(life.humanoid, said, VikingSpeech.TalkTime, VikingSpeech.CallCull);
+				Plugin.Log.LogInfo("City: " + life.LogName() + " says line " + (line + 1) + " at the " + CityCelebration.Describe(stage));
+				TestLog.Count("City celebrations", "lines at the " + CityCelebration.Describe(stage));
+			}
+
+			/// <summary>
+			/// Drinks to the festival's toast, or at a wedding as the Jarl names the couple wed, has the couple kiss and
+			/// the crowd cheer - the Jarl marrying them - once
+			/// </summary>
+			/// <param name="line">The line due (see LineAt)</param>
+			private void Cheer(int line)
+			{
+				bool due = (Wedding() ? line == CityWedding.Pronounce : line == CityFestival.SpeechLines - 1);
+				if (!due || cheered)
+				{
+					return;
+				}
+				cheered = true;
+				if (!Wedding())
+				{
 					VikingPoses.Emote(life.humanoid, ToastEmote);
-					if (!jarl && Random.value < CrowdToastChance)
+					if (role == CelebrateRole.Crowd && Random.value < CrowdToastChance)
 					{
 						VikingSpeech.Say(life.humanoid, LineMemory.ChooseFor(life.humanoid, FestivalSpeech.CrowdToast), VikingSpeech.TalkTime, VikingSpeech.TalkCull);
 					}
+					return;
 				}
-				return(false);
+				if (inCouple)
+				{
+					life.Kiss(faceAt);
+					Plugin.Log.LogInfo("City: " + life.LogName() + " kisses their spouse at their wedding");
+				}
+				if (role == CelebrateRole.Jarl)
+				{
+					CityCelebration.Marry(life.village);
+				}
+				if (role == CelebrateRole.Crowd)
+				{
+					VikingPoses.Emote(life.humanoid, CheerEmote);
+					if (Random.value < CrowdToastChance)
+					{
+						VikingSpeech.Say(life.humanoid, WeddingSpeech.Fill(LineMemory.ChooseFor(life.humanoid, WeddingSpeech.CrowdCheer), firstName, secondName, ""), VikingSpeech.TalkTime, VikingSpeech.TalkCull);
+					}
+				}
 			}
 
 			/// <summary>
@@ -362,7 +622,7 @@ namespace VikingVillages
 				VikingPoses.Interact(life.humanoid);
 				if (!life.SetOffFirework(fire))
 				{
-					// The rest are put back after the festival
+					// The rest are put back after the celebration
 					fireworksRefused = true;
 					Plugin.Log.LogInfo("City: " + life.LogName() + " has no fireworks the plaza's fire takes");
 				}
@@ -374,7 +634,7 @@ namespace VikingVillages
 			/// <returns>What it's doing</returns>
 			public override string Describe()
 			{
-				return("Celebrate in the plaza" + (settled ? "" : ", on the way"));
+				return("Celebrate in the plaza" + (Wedding() ? " for the wedding" : "") + (settled ? "" : ", on the way"));
 			}
 		}
 	}

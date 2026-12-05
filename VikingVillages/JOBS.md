@@ -27,7 +27,7 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Lighten the load](#lighten-the-load) | Day or night, first | Put away or drop what they can't carry | Yes |
 | [Pick up kill loot](#pick-up-kill-loot) | Day or night, next | Pick up what an enemy they fought dropped | Yes |
 | [Put away what a quest brought home](#put-away-what-a-quest-brought-home) | Day or night, next | Store what a quest brought back | Yes |
-| [Celebrate in the plaza](#celebrate-in-the-plaza) | A city's Vikings and guests on the Harvest Festival's evening, from 21:00 to 22:00, next | Stand about the plaza's fire and mingle | Yes |
+| [Celebrate in the plaza](#celebrate-in-the-plaza) | A city's Vikings and guests on the Harvest Festival's evening, from 21:00 to 22:00, and on a wedding's day from 17:00 to 18:20, next | Stand about the plaza's fire and mingle, and see the speech or ceremony and the fireworks | Yes |
 | [Keep the city's watch](#keep-the-citys-watch) | A city's Watch on shift, day or night, next | Stand by a tower or gate, or walk the walls or the plaza | Yes |
 | [Host the Dvergr envoy](#host-the-dvergr-envoy) | A city's Jarl and Merchant while a Dvergr envoy's mages keep with them, and the Jarl in their work or free time while one is expected, next | Keep to their house with the mages, or wait inside the gate | Yes |
 | [Welcome a traveler](#welcome-a-traveler) | A city's Jarl in their work or free time, next | Go to a traveler new to the city and welcome them | Yes |
@@ -531,6 +531,8 @@ On the evening of a city's [Harvest Festival](EVENTS.md#harvest-festival), from 
 The Jarl stands 4 meters from the fire, facing out, and gives a speech there from 21:05 to 21:25, a line every 5 game minutes. Through it everyone stays put, facing the Jarl - when the Jarl is within 12 meters of the fire - and holding up their Tankard, and at its last line, the toast, they drink to it with the toast emote, 30% of them calling out. After it they hang their Tankards back at their belts.
 
 At 21:30 the Jarl walks up to within 3 meters of the fire and, while it burns, sets off the fireworks they carry in it one every 2 seconds, the way a player throwing one in does, calling out as the first goes up. They keep to their spot by the fire until then, and mingle with the rest after.
+
+On a city's [wedding](EVENTS.md#wedding) day the same goes from 17:00 to 18:20, with the ceremony in place of the speech. The Jarl stands 1.5 meters out from the plaza's maypole toward the plaza's middle - or from the fire when no maypole is loaded - and the couple 2 meters further out, 1.4 meters apart, facing each other, the Jarl facing them; the crowd picks spots at least 4 meters from the couple. From 17:30 to 18:00 the crowd keeps still facing the couple, holding up their Tankards from the vows on, and the wedding party keep to their spots until 18:00. As the Jarl names the couple wed, the couple kiss, the crowd cheers - 30% of them calling out - and the Jarl marries them. At 18:00 the Jarl sets off the fireworks, then the wedding party mingle with the rest.
 
 ### Fetch and Put Back the Fireworks
 

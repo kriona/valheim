@@ -323,7 +323,7 @@ namespace VikingVillages
 				return(new PartyArriveJob(this));
 			}
 			// At a city, the party keeps the city's evening - in the plaza's tavern from 20:00, and a tavern bed at 22:00,
-			// with the plaza from 21:00 on the Harvest Festival's evening
+			// with the plaza from 21:00 on the Harvest Festival's evening and from 17:00 for a wedding
 			CitySchedule.Activity? guest = CityActivity();
 			if (guest == CitySchedule.Activity.Tavern)
 			{

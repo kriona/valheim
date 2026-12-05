@@ -151,8 +151,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out what the viking's schedule has it doing now, when it's one of a city's with a profession - at work
 		/// while it's working late (see LateActivity) - or a traveler visiting a city, which keeps a guest's day (see
-		/// CitySchedule.GuestAt) - and on its city's Harvest Festival day what the festival has it doing (see
-		/// FestivalActivity), writing a change to the log
+		/// CitySchedule.GuestAt) - and on its city's Harvest Festival or wedding day what the celebration has it doing
+		/// (see FestivalActivity), writing a change to the log
 		/// </summary>
 		/// <returns>What it's doing, or null for a viking not on a city's schedule</returns>
 		private CitySchedule.Activity? CityActivity()
@@ -207,24 +207,30 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out what the viking does on its city's Harvest Festival day in place of what its schedule says (see
-		/// CityFestival.ActivityAt)
+		/// Works out what the viking does on its city's Harvest Festival or wedding day in place of what its schedule says
+		/// (see CityFestival.ActivityAt and CityWedding.ActivityAt)
 		/// </summary>
 		/// <param name="scheduled">What its schedule has it doing</param>
 		/// <returns>What it does</returns>
 		private CitySchedule.Activity FestivalActivity(CitySchedule.Activity scheduled)
 		{
-			if (CityCelebration.Of(village) != CityCelebration.Stage.Harvest)
+			CityCelebration.Stage stage = CityCelebration.Of(village);
+			if (!CityCelebration.Holiday(stage))
 			{
 				return(scheduled);
 			}
+			bool harvest = (stage == CityCelebration.Stage.Harvest);
 			ZDO zdo = nview.GetZDO();
 			float hour = EnvMan.instance.GetDayFraction() * 24f;
 			CityProfessions.Profession profession = (IsTraveler() ? CityProfessions.Profession.None : CityProfessions.Of(zdo));
-			// The Watch's roles are only looked up through the evening, as it takes a look through the city's vikings
-			bool leavesPost = (profession == CityProfessions.Profession.Watch && scheduled == CitySchedule.Activity.Work && CityFestival.OffPost(hour) && CityWatch.RoleOf(village, zdo, out CityWatch.Role role) && CityFestival.LeavesPost(role));
-			CitySchedule.Activity atPlaza = (IsTraveler() ? CitySchedule.GuestAt(CityFestival.PlazaHour, !InMerchantParty()) : CitySchedule.OnTime(profession, CityProfessions.ShiftOf(zdo), CityFestival.PlazaHour));
-			return(CityFestival.ActivityAt(profession, scheduled, hour, leavesPost, atPlaza != CitySchedule.Activity.Sleep));
+			// The Watch's roles are only looked up while some leave their posts, as it takes a look through the city's
+			// vikings
+			bool offPost = (harvest ? CityFestival.OffPost(hour) : CityWedding.OffPost(hour));
+			bool leavesPost = (profession == CityProfessions.Profession.Watch && scheduled == CitySchedule.Activity.Work && offPost && CityWatch.RoleOf(village, zdo, out CityWatch.Role role) && CityFestival.LeavesPost(role));
+			float gathers = (harvest ? CityFestival.PlazaHour : CityWedding.GatherHour);
+			CitySchedule.Activity atGathering = (IsTraveler() ? CitySchedule.GuestAt(gathers, !InMerchantParty()) : CitySchedule.OnTime(profession, CityProfessions.ShiftOf(zdo), gathers));
+			bool up = (atGathering != CitySchedule.Activity.Sleep);
+			return(harvest ? CityFestival.ActivityAt(profession, scheduled, hour, leavesPost, up) : CityWedding.ActivityAt(profession, scheduled, hour, leavesPost, up));
 		}
 
 		/// <summary>

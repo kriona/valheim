@@ -83,7 +83,7 @@ namespace VikingVillages
 			{
 				return(owed);
 			}
-			// A city viking goes to the plaza on the Harvest Festival's evening
+			// A city viking goes to the plaza on the Harvest Festival's evening and for a wedding
 			Job celebrate = FindCelebrateWork();
 			if (celebrate != null)
 			{

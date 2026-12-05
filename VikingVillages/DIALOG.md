@@ -1255,6 +1255,20 @@ On the evening, the Jarl gives a speech in the plaza, a line every 5 game minute
 | Drinking to the toast, 30% of the crowd | 20 m, 6 s | "Skål!"<br>"To the harvest!"<br>"To the city!"<br>"Skål! Skål!" | PC, NPC, Dvergr |
 | Setting off the first of the fireworks | 40 m, 6 s | "Now, watch the sky!"<br>"And now, the fireworks!"<br>"Eyes up, everyone!" | The Jarl - PC, NPC |
 
+## Weddings
+
+At a [city's](CITIES.md#wedding) wedding (see [Wedding](EVENTS.md#wedding) in EVENTS.md), the ceremony runs a line every 5 game minutes from 17:30. {first} and {second} are the couple, and {partner} the one of them a vow is made to.
+
+| When | Seen within | Lines | Who |
+|---|---|---|---|
+| The Jarl's speech, its first line, at 17:30 | 40 m, 6 s | "Friends, we're gathered here to see {first} and {second} wed!"<br>"Gather round, everyone! Today two of our own become one family."<br>"Quiet now, all of you. We've a wedding to see to." | The Jarl - PC, NPC |
+| The speech's second line, on the couple | 40 m, 6 s | "{first} and {second} have stood by this city through good days and hard ones. Now they'll stand by each other."<br>"I've known {first} and {second} a long while. I can't think of two who deserve this more."<br>"Not every day brings a wedding. {first}, {second} - this one's yours." | The Jarl - PC, NPC |
+| The speech's third line, on marriage | 40 m, 6 s | "A marriage is a roof over two. Keep it mended, and it'll keep out any storm."<br>"May your hearth stay warm, your larder full, and your quarrels short."<br>"The gods see what's done here today. Keep your word to each other, always." | The Jarl - PC, NPC |
+| Each of the couple's vow, one at 17:45 and the other at 17:50 | 40 m, 6 s | "{partner}, I'll stand by you, at the hearth and on the road, for all my days."<br>"{partner}, my home is yours, my bread is yours, and my heart is yours."<br>"Before the gods and all of you, {partner}, I take you as mine, and give myself as yours." | PC, NPC |
+| Naming the couple wed, at 17:55, before their kiss | 40 m, 6 s | "Then by the gods and before this city, I name you wed! Kiss, you two!"<br>"It's done - you're wed! Go on, kiss!"<br>"Let it be known: {first} and {second} are wed! Now kiss!" | The Jarl - PC, NPC |
+| Cheering the kiss, 30% of the crowd | 20 m, 6 s | "Hooray!"<br>"To the couple!"<br>"Skål to {first} and {second}!"<br>"Finally!" | PC, NPC, Dvergr |
+| Setting off the first of the fireworks, at 18:00 | 40 m, 6 s | As at the [Harvest Festival](#harvest-festival) | The Jarl - PC, NPC |
+
 ## Trading With NPC Vikings
 
 When you press T at an NPC Viking to trade with them for their village (see [Trading With NPC Vikings](LOGIC.md#trading-with-npc-vikings)), they say a word as the trade opens, or tell you why they won't trade. A stranger greets you as a stranger in place of the word. In a fight, swimming or asleep, they answer the way they do when you talk to them, and at a story by the fire they hush you.
