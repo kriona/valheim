@@ -133,21 +133,25 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Walks to the loot and picks it up, while a chest still has room for it - checked every RoomCheckInterval
-			/// on the way and again once it's there - then goes for the next lying near it. When its walk there gets
-			/// stuck within GrabRange of it, it pulls it in instead (see Pull)
+			/// on the way and again once it's there - then goes for the next lying near it, as it does when the loot is
+			/// gone before it got there, grabbed going by or taken by another. When its walk there gets stuck within
+			/// GrabRange of it, it pulls it in instead (see Pull)
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
-			/// <returns>True when it's gone, there's no room for it, or there's no way to it, and it carries nothing to
-			/// put away</returns>
+			/// <returns>True when it's gone with no more lying near it, there's no room for it, or there's no way to it,
+			/// and it carries nothing to put away</returns>
 			private bool PickUp(float dt)
 			{
-				// Loot being pulled in is on the move, so it isn't at rest the way loot lying about is (see IsLoot)
+				// Loot being pulled in is on the move, so it isn't at rest the way loot lying about is (see IsLoot). With the
+				// loot gone - often grabbed by the viking itself as it came near (see UpdateGrab) - it goes for the next lying
+				// near it
 				if (loot == null || (pulling ? !IsKillDrop(loot) : !IsLoot(loot)))
 				{
 					Release();
 					loot = null;
 					pulling = false;
-					return(life.CarriedLoot() == null);
+					PickNext();
+					return(loot == null && life.CarriedLoot() == null);
 				}
 				if (actAt >= 0f)
 				{
