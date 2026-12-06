@@ -177,6 +177,45 @@ namespace VikingVillages
 		public List<KeyValuePair<Vector2, Vector2>> DoorPaths = new List<KeyValuePair<Vector2, Vector2>>();
 
 		/// <summary>
+		/// A stone path from a floor or stair at a design's edge out to the road past it (see AddEdgePaths) - where it
+		/// starts, at the piece, where it ends, EdgePathInto onto the road, and how far each side of its line it reaches,
+		/// as wide as the piece
+		/// </summary>
+		public struct EdgePath
+		{
+			public Vector2 From;
+			public Vector2 To;
+			public float Half;
+		}
+
+		/// <summary>
+		/// The stone paths from the floors and stairs at the designs' edges out to the roads past them
+		/// </summary>
+		public List<EdgePath> EdgePaths = new List<EdgePath>();
+
+		/// <summary>
+		/// The pieces a stone path joins to a road past the edge of their design, by prefab, with half their width in
+		/// meters - the 1x1 wooden floor, a meter across, and the stone and wooden stairs, two
+		/// </summary>
+		private static readonly Dictionary<string, float> EdgePieces = new Dictionary<string, float>(System.StringComparer.OrdinalIgnoreCase)
+		{
+			{ "wood_floor_1x1", 0.5f },
+			{ "stone_stair", 1f },
+			{ "wood_stair", 1f }
+		};
+
+		/// <summary>
+		/// How far in from the outermost of a design's pieces' spots on a side a piece's own spot can be and still be at
+		/// that edge, how near its design's ground its spot has to be, how far apart the spots looked at out from it for
+		/// a road are, the farthest out that's looked, and how far onto the road its path goes, in meters
+		/// </summary>
+		internal const float EdgeReach = 0.6f;
+		internal const float EdgeGround = 0.5f;
+		private const float EdgePathStep = 0.25f;
+		internal const float EdgePathFarthest = 4.5f;
+		private const float EdgePathInto = 0.5f;
+
+		/// <summary>
 		/// A square of ground a design marks to be painted dirt (see CityDesigns.DirtMarker) - its middle and the
 		/// directions of its sides, in the city's coordinates
 		/// </summary>
@@ -512,7 +551,100 @@ namespace VikingVillages
 				Items.Add(new Item { Kind = ItemKind.Piece, Part = part, Position = position, Rotation = rotation, Building = building, Stock = stock, Fermenter = fermenter });
 				added++;
 			}
+			AddEdgePaths(design, at, yaw);
 			return(added);
+		}
+
+		/// <summary>
+		/// Adds a stone path from each 1x1 wooden floor and stone or wooden stair on a design's ground at one of its edges
+		/// (see AtEdge) straight out to a road past that edge, when there's one within EdgePathFarthest, so the road and
+		/// the piece meet - as wide as the piece, and only once where designs share their pieces. The 1x1 floors include
+		/// those marking ground to paint dirt (see CityDesigns.DirtMarker), which aren't built. A plan not laid out yet,
+		/// with no roads, gets none
+		/// </summary>
+		/// <param name="design">The design</param>
+		/// <param name="at">Where its middle stands on the ground</param>
+		/// <param name="yaw">How it's turned, in degrees</param>
+		private void AddEdgePaths(VillageBlueprints.Design design, Vector2 at, float yaw)
+		{
+			if (Layout == null || Walls == null)
+			{
+				return;
+			}
+			List<VillageBlueprints.Part> parts = new List<VillageBlueprints.Part>(design.Parts);
+			parts.AddRange(design.DirtMarkers);
+			foreach (VillageBlueprints.Part part in parts)
+			{
+				float half = EdgeHalf(part.Prefab);
+				if (half <= 0f)
+				{
+					continue;
+				}
+				Vector3 placed = Place(part.Position, at, yaw, 0f);
+				Vector2 start = new Vector2(placed.x, placed.z);
+				foreach (Vector2 side in CityLayout.Sides)
+				{
+					if (!AtEdge(part.Position, design.Half, side) || !RoadPast(start, CityLayout.Turn(side, yaw), out Vector2 end))
+					{
+						continue;
+					}
+					if (!EdgePaths.Exists((EdgePath path) => Vector2.Distance(path.From, start) <= SameSpot && Vector2.Distance(path.To, end) <= SameSpot))
+					{
+						EdgePaths.Add(new EdgePath { From = start, To = end, Half = half });
+					}
+				}
+			}
+		}
+
+		/// <summary>
+		/// Gets half the width of a piece a stone path joins to a road past its design's edge (see EdgePieces)
+		/// </summary>
+		/// <param name="prefab">The piece's prefab name</param>
+		/// <returns>Half its width, in meters, or 0 for a piece no path joins</returns>
+		internal static float EdgeHalf(string prefab)
+		{
+			return(EdgePieces.TryGetValue(prefab, out float half) ? half : 0f);
+		}
+
+		/// <summary>
+		/// Checks whether a design's piece stands on its ground at one of its edges - its spot within EdgeGround of the
+		/// design's ground, and within EdgeReach of the outermost of the design's pieces' spots on that side, which its
+		/// footprint reaches VillageBlueprints.FootprintMargin past
+		/// </summary>
+		/// <param name="local">Where the piece stands in the design</param>
+		/// <param name="half">Half the design's footprint across (x) and deep (z)</param>
+		/// <param name="side">The side, as a direction in the design (see CityLayout.Sides)</param>
+		/// <returns>True when it does</returns>
+		internal static bool AtEdge(Vector3 local, Vector2 half, Vector2 side)
+		{
+			float outer = Mathf.Abs(Vector2.Dot(half, side)) - VillageBlueprints.FootprintMargin;
+			return(Mathf.Abs(local.y) <= EdgeGround && Vector2.Dot(new Vector2(local.x, local.z), side) >= outer - EdgeReach);
+		}
+
+		/// <summary>
+		/// Looks straight out from a piece for a road, up to EdgePathFarthest, stopping at another building's ground
+		/// </summary>
+		/// <param name="start">Where the piece stands</param>
+		/// <param name="outward">The way out from it</param>
+		/// <param name="end">Set to EdgePathInto onto the road, where its path ends</param>
+		/// <returns>False when there's no road that near</returns>
+		private bool RoadPast(Vector2 start, Vector2 outward, out Vector2 end)
+		{
+			end = start;
+			for (float along = EdgePathStep; along <= EdgePathFarthest; along += EdgePathStep)
+			{
+				Vector2 point = start + outward * along;
+				if (Layout.Buildings.Exists((CityLayout.Placed placed) => placed.Box.Contains(point) && !placed.Box.Contains(start)))
+				{
+					return(false);
+				}
+				if (OnStoneRoad(point))
+				{
+					end = point + outward * EdgePathInto;
+					return(true);
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>
@@ -831,12 +963,42 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a point is on one of the city's stone roads or paths - the road around the plaza, the roads from
-		/// it toward the walls, the ring road inside the walls, a path to a door, or a farm's path out from its gate
+		/// Checks whether a point is on one of the city's stone roads or paths - its roads (see OnStoneRoad), a path to a
+		/// door, or a path from a floor or stair at a design's edge (see EdgePaths)
 		/// </summary>
 		/// <param name="point">The point, in the city's coordinates</param>
 		/// <returns>True when it is</returns>
 		public bool OnRoad(Vector2 point)
+		{
+			if (OnStoneRoad(point))
+			{
+				return(true);
+			}
+			foreach (KeyValuePair<Vector2, Vector2> path in DoorPaths)
+			{
+				if (NearSegment(point, path.Key, path.Value, 1f))
+				{
+					return(true);
+				}
+			}
+			foreach (EdgePath path in EdgePaths)
+			{
+				if (NearSegment(point, path.From, path.To, path.Half))
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Checks whether a point is on one of the city's stone roads - the road around the plaza, the roads from it toward
+		/// the walls, the ring road inside the walls, or a farm's path out from its gate - leaving out the paths to its
+		/// doors and from the designs' edges
+		/// </summary>
+		/// <param name="point">The point, in the city's coordinates</param>
+		/// <returns>True when it is</returns>
+		public bool OnStoneRoad(Vector2 point)
 		{
 			if (Layout.PlazaRoad.Contains(point) && !Layout.Plaza.Contains(point))
 			{
@@ -849,13 +1011,6 @@ namespace VikingVillages
 			foreach (CityLayout.Road road in Walls.Roads)
 			{
 				if (road.Side >= 0 && road.Box.Contains(point))
-				{
-					return(true);
-				}
-			}
-			foreach (KeyValuePair<Vector2, Vector2> path in DoorPaths)
-			{
-				if (NearSegment(point, path.Key, path.Value, 1f))
 				{
 					return(true);
 				}

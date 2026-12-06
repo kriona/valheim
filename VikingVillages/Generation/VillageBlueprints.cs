@@ -82,7 +82,7 @@ namespace VikingVillages
 		/// How far past the pieces' own spots a design's footprint reaches, in meters, since a piece's spot is its middle
 		/// or its foot rather than its edge
 		/// </summary>
-		private const float FootprintMargin = 1f;
+		internal const float FootprintMargin = 1f;
 
 		/// <summary>
 		/// How near a house has to stand to where a blueprint house was built to be that house, in meters

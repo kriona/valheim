@@ -721,5 +721,63 @@ namespace VikingVillages.Tests
 			Assert.Equal(wanted, npcs);
 			Assert.True(longestRun <= total / wanted + 1);
 		}
+
+		/// <summary>
+		/// Checks which of a design's pieces stand at one of its edges - on its ground, at or just inside the outermost
+		/// spot on that side, not a row in or up a floor
+		/// </summary>
+		[Fact]
+		public void TellsAPieceAtTheEdge()
+		{
+			// Pieces spread 10 meters either side across, so the footprint reaches 11
+			Vector2 half = new Vector2(10f + VillageBlueprints.FootprintMargin, 6f + VillageBlueprints.FootprintMargin);
+			Vector2 east = new Vector2(1f, 0f);
+			Vector2 south = new Vector2(0f, -1f);
+			Assert.True(CityPlan.AtEdge(new Vector3(10f, 0f, 2f), half, east));
+			Assert.True(CityPlan.AtEdge(new Vector3(9.5f, 0.11f, 2f), half, east));
+			Assert.False(CityPlan.AtEdge(new Vector3(8.5f, 0f, 2f), half, east));
+			Assert.False(CityPlan.AtEdge(new Vector3(10f, 2f, 2f), half, east));
+			Assert.False(CityPlan.AtEdge(new Vector3(-10f, 0f, 2f), half, east));
+			Assert.True(CityPlan.AtEdge(new Vector3(0f, 0f, -6f), half, south));
+			Assert.Equal(0.5f, CityPlan.EdgeHalf("wood_floor_1x1"));
+			Assert.Equal(1f, CityPlan.EdgeHalf("stone_stair"));
+			Assert.Equal(1f, CityPlan.EdgeHalf("wood_stair"));
+			Assert.Equal(0f, CityPlan.EdgeHalf("wood_floor"));
+		}
+
+		/// <summary>
+		/// Checks that every path from a floor or stair at a design's edge starts at one of those pieces, ends just onto
+		/// a road, and crosses no other building's ground on the way, and that the plaza's floors at its edges have them
+		/// </summary>
+		/// <param name="seed">The city's seed</param>
+		[Theory]
+		[InlineData(1)]
+		[InlineData(2)]
+		[InlineData(3)]
+		public void EdgePathsMeetTheRoads(int seed)
+		{
+			CityPlan plan = Make(seed);
+			Assert.NotEmpty(plan.EdgePaths);
+			Assert.Contains(plan.EdgePaths, (CityPlan.EdgePath path) => plan.Layout.PlazaRoad.Contains(path.From));
+			foreach (CityPlan.EdgePath path in plan.EdgePaths)
+			{
+				bool piece = plan.Items.Exists((CityPlan.Item item) => item.Kind == CityPlan.ItemKind.Piece && CityPlan.EdgeHalf(item.Part.Prefab) == path.Half && Vector2.Distance(new Vector2(item.Position.x, item.Position.z), path.From) < 0.01f);
+				bool dirt = plan.DirtSquares.Exists((CityPlan.DirtSquare square) => Vector2.Distance(square.Center, path.From) < 0.01f);
+				Assert.True(piece || dirt, "Seed " + seed + ": no floor or stair at " + path.From);
+				Assert.True(Vector2.Distance(path.From, path.To) <= CityPlan.EdgePathFarthest + 1f);
+				Assert.True(plan.OnStoneRoad(Vector2.MoveTowards(path.To, path.From, 0.5f)), "Seed " + seed + ": the path from " + path.From + " ends off the roads at " + path.To);
+				foreach (CityLayout.Placed placed in plan.Layout.Buildings)
+				{
+					if (placed.Box.Contains(path.From))
+					{
+						continue;
+					}
+					for (float t = 0f; t <= 1f; t += 0.05f)
+					{
+						Assert.False(placed.Box.Contains(Vector2.Lerp(path.From, path.To, t)), "Seed " + seed + ": the path from " + path.From + " crosses the building at " + placed.Center);
+					}
+				}
+			}
+		}
 	}
 }

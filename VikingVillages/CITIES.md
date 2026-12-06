@@ -103,6 +103,7 @@ What the design takes for granted unless you say otherwise:
 - PlanBuild doesn't record saplings or trees, so a blueprint marks where a tree goes with a Wood Pole 1 m (`wood_pole`) with a sign on it, the sign's text naming the tree: Birch, Oak, Beech, Pine, Fir or Timberwood. Neither the pole nor the sign is built: the mod grows that tree there instead, as the game grows a sapling of it - one of the sapling's grown trees at random, turned at random and scaled between its sizes, whatever the biome, since nothing has to grow. Any other sign, on a pole or not, is built as an ordinary sign
 - Stone paths run inside the city along the grid lines, and the Vikings walk the roads rather than cutting through alleys - strolling included
 - A stone path leads from the road to each building's door
+- A 1x1 wood floor, stone stair or wood stair on the ground at the edge of a blueprint, with a road past that edge, gets a stone path out to the road as wide as the piece, so the two meet (see [Cities](LOGIC.md#cities))
 - With a boat moored by the city, a stone path leads from the nearest gate's road down to the dock
 - The fields, pens and farmhouses are outside the gate
 - The city has 2 gates, or up to 4 where the ground is open, each with a pair of Darkwood Gates and a Timber Drawbridge, which close at night, and a farm outside the first two

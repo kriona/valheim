@@ -496,7 +496,7 @@ namespace VikingVillages
 				ClutterSystem.instance.ResetGrass(middle, radius);
 			}
 			timer.Lap("saving and rebuilding " + changedMaps.Count + " heightmaps");
-			Plugin.Log.LogInfo("City: took what was dug and raised off " + heights + " ground points and paved " + painted + " across " + zones + " zones, with " + plan.DirtSquares.Count + " dirt squares, " + plan.DoorPaths.Count + " door paths and " + plan.FarmPaths.Count + " farm paths");
+			Plugin.Log.LogInfo("City: took what was dug and raised off " + heights + " ground points and paved " + painted + " across " + zones + " zones, with " + plan.DirtSquares.Count + " dirt squares, " + plan.DoorPaths.Count + " door paths, " + plan.EdgePaths.Count + " paths from floors and stairs at the buildings' edges and " + plan.FarmPaths.Count + " farm paths");
 		}
 
 		/// <summary>
