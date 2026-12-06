@@ -571,6 +571,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gets the doors that have woken in the world, which can still hold doors that are gone
+		/// </summary>
+		/// <returns>The doors</returns>
+		internal static IReadOnlyList<Door> Loaded()
+		{
+			return(doors);
+		}
+
+		/// <summary>
 		/// Forgets what's noted about a door that's gone
 		/// </summary>
 		/// <param name="door">The door</param>

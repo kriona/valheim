@@ -514,9 +514,11 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Whether a city viking found outside where its profession keeps it is walking back, and when it next looks
+		/// Whether a city viking found outside where its profession keeps it is walking back, where to, and when it next
+		/// looks
 		/// </summary>
 		private bool cityReturning;
+		private Vector3 cityReturnTo;
 		private float nextCityRangeCheck;
 		private const float CityRangeCheckInterval = 2f;
 
@@ -541,25 +543,35 @@ namespace VikingVillages
 				}
 				Interrupt("outside where its profession keeps it");
 				cityReturning = true;
+				cityReturnTo = CityReturnSpot();
 			}
 			if (!KeptToCity() || CityRange.Allows(village, CityRangeNow(), transform.position))
 			{
 				cityReturning = false;
 				return(false);
 			}
-			Vector3 back = village.RallyPoint();
-			if (Home(out VillagePaths.House house))
-			{
-				List<Vector3> steps = Village.Doorsteps(house);
-				back = ((steps.Count > 0) ? steps[0] : house.Center);
-			}
-			GoStraight(dt, back, 1f, false);
+			GoStraight(dt, cityReturnTo, 1f, false);
 			if (moveFailed)
 			{
 				moveFailed = false;
 				cityReturning = false;
 			}
 			return(true);
+		}
+
+		/// <summary>
+		/// Picks where a city viking walking back into its range heads - a doorstep of its home, or the middle of its
+		/// home when it has no doors loaded, or the village's rally point when it has no home standing
+		/// </summary>
+		/// <returns>The spot</returns>
+		private Vector3 CityReturnSpot()
+		{
+			if (!Home(out VillagePaths.House house))
+			{
+				return(village.RallyPoint());
+			}
+			List<Vector3> steps = Village.Doorsteps(house);
+			return((steps.Count > 0) ? steps[0] : house.Center);
 		}
 
 		/// <summary>

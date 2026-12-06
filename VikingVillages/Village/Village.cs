@@ -1738,12 +1738,15 @@ namespace VikingVillages
 		internal static List<ZNetView> DoorPieces(VillagePaths.House house)
 		{
 			List<ZNetView> doors = new List<ZNetView>();
-			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
+			foreach (Door door in VikingDoors.Loaded())
 			{
-				ZNetView view = instance.Value;
-				if (view != null && Utils.DistanceXZ(view.transform.position, house.Center) <= house.HalfSize + DoorReach && view.GetComponent<Door>() != null)
+				if (!door || door.m_nview == null || !door.m_nview.IsValid())
 				{
-					doors.Add(view);
+					continue;
+				}
+				if (Utils.DistanceXZ(door.transform.position, house.Center) <= house.HalfSize + DoorReach)
+				{
+					doors.Add(door.m_nview);
 				}
 			}
 			return(doors);
