@@ -510,7 +510,18 @@ namespace VikingVillages
 		/// <returns>True when it may not go there</returns>
 		private bool CityRefuses(Vector3 target)
 		{
-			return(job != null && !CityFreeJob(job) && KeptToCity() && !CityRange.Allows(village, CityRangeNow(), target));
+			return(job != null && !CityFreeJob(job) && !CityReaches(target));
+		}
+
+		/// <summary>
+		/// Checks whether a viking's jobs may take it to a spot - always outside a city, on the road, or for a profession
+		/// that goes anywhere, and otherwise only within where its profession keeps it (see CityRange)
+		/// </summary>
+		/// <param name="target">The spot</param>
+		/// <returns>True when they may</returns>
+		private bool CityReaches(Vector3 target)
+		{
+			return(!KeptToCity() || CityRange.Allows(village, CityRangeNow(), target));
 		}
 
 		/// <summary>

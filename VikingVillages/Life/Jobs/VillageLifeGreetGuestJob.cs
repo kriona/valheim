@@ -43,7 +43,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds a traveler for the city's Jarl to welcome - one this client runs that's still to be welcomed (see
-		/// AwaitsWelcome), the nearest - while the Jarl is up and about in its work or free time
+		/// AwaitsWelcome), the nearest of those where the Jarl's work may take it (see CityReaches) - while the Jarl is up
+		/// and about in its work or free time, so it gets on with its day until a traveler outside comes in
 		/// </summary>
 		/// <returns>The job, or null for any other viking, or with no traveler to welcome</returns>
 		private Job FindGuestToGreet()
@@ -66,7 +67,7 @@ namespace VikingVillages
 					continue;
 				}
 				float distance = Vector3.Distance(other.transform.position, transform.position);
-				if (distance < best)
+				if (distance < best && CityReaches(other.transform.position))
 				{
 					nearest = other;
 					best = distance;

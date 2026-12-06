@@ -418,7 +418,7 @@ On a morning a Dvergr envoy is expected, the Jarl, up and about in their work or
 
 ### Welcome a Traveler
 
-A city's Jarl, up and about in their work or free time, goes to find each [traveler](EVENTS.md#in-a-city) new to the city - the nearest first - dropping standing about, strolling, petting, looking out or minding their house to do it. Once within 4 meters and the traveler is strolling or standing about, they talk, the Jarl welcoming them (see [Travelers in a City](DIALOG.md#travelers-in-a-city)). A Jarl who can't get to them, or hasn't caught them free within 2 minutes, tries again later. A traveler is welcomed once. Of a [wandering merchant's](EVENTS.md#in-a-city-1) party, the Jarl welcomes only the merchant, once they've come to the Merchant's shop (see [Wandering Merchants in a City](DIALOG.md#wandering-merchants-in-a-city)).
+A city's Jarl, up and about in their work or free time, goes to find each [traveler](EVENTS.md#in-a-city) new to the city once they're inside the walls or on one of its farms, where the Jarl's work takes them - the nearest first - dropping standing about, strolling, petting, looking out or minding their house to do it. Once within 4 meters and the traveler is strolling or standing about, they talk, the Jarl welcoming them (see [Travelers in a City](DIALOG.md#travelers-in-a-city)). A Jarl who can't get to them, or hasn't caught them free within 2 minutes, tries again later. A traveler is welcomed once. Of a [wandering merchant's](EVENTS.md#in-a-city-1) party, the Jarl welcomes only the merchant, once they've come to the Merchant's shop (see [Wandering Merchants in a City](DIALOG.md#wandering-merchants-in-a-city)).
 
 ### Mind the Shop
 
