@@ -12,8 +12,11 @@ namespace VikingVillages
 	/// </summary>
 	/// <remarks>
 	/// How far it has got is kept on the anchor (see CityAnchor.StageKey), so a build cut short, by the player leaving or
-	/// the game closing, carries on where it stopped. The pieces go up in under a second or two, well inside the time a
-	/// new piece has before it needs support, so each finds what holds it up standing once it's checked
+	/// the game closing, carries on where it stopped. Its ground is leveled a few rows of ground points at a time and its
+	/// pieces built a batch at a time, each frame's share kept within a few milliseconds while no player is near (see
+	/// Budget), so a city built in the background (see CitySetupQueue) doesn't hold up the game. The pieces still go up
+	/// well inside the time a new piece has before it needs support, so each finds what holds it up standing once it's
+	/// checked
 	/// </remarks>
 	internal static class CityBuilder
 	{
@@ -29,9 +32,22 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// How many of a city's pieces are built each frame
+		/// The most of a city's pieces built in a frame
 		/// </summary>
 		private const int PiecesPerFrame = 100;
+
+		/// <summary>
+		/// How long a city's build may take each frame, in milliseconds - while a player is within NearReach of it, and
+		/// while none is, when it's built in the background
+		/// </summary>
+		internal const double NearBudget = 30.0;
+		internal const double BackgroundBudget = 3.0;
+
+		/// <summary>
+		/// How near a city's anchor a player has to be for its build to take NearBudget a frame, in meters - past its
+		/// ground by the game's area around a player
+		/// </summary>
+		private const float NearReach = CitySites.SiteReach + 150f;
 
 		/// <summary>
 		/// How long after its ground is leveled a city's pieces start going up, so the ground under them is solid first,
@@ -79,18 +95,46 @@ namespace VikingVillages
 		private static readonly Dictionary<ZDOID, float> leveledAt = new Dictionary<ZDOID, float>();
 
 		/// <summary>
-		/// The city being built a batch a frame, and when to look for the loaded anchors again
+		/// The city being worked on a share a frame - its ground being leveled (see Leveling) or its pieces built - and
+		/// when to look for the loaded anchors again
 		/// </summary>
 		private static ZNetView building;
+		private static Leveling leveling;
 		private static float nextCheck;
 
 		/// <summary>
+		/// A city's ground being leveled a share a frame (see LevelBatch) - its heightmaps, the one being worked on and
+		/// how far down it, its terrain and the cells its designs mark, and the counts and time for the log
+		/// </summary>
+		private class Leveling
+		{
+			public Vector3 Anchor;
+			public CityPlan Plan;
+			public List<Heightmap> Maps;
+			public int Map;
+			public int Row;
+			public TerrainComp Terrain;
+			public bool[] DirtCells;
+			public bool[] PavedCells;
+			public bool[] FarmPathCells;
+			public bool Changed;
+			public int Heights;
+			public int Painted;
+			public int Zones;
+			public int Saved;
+			public int Frames;
+			public long Ticks;
+			public long Worst;
+		}
+
+		/// <summary>
 		/// The Stopwatch time the city being built has taken building its batches - in all and in its slowest - and how
-		/// many batches it has built
+		/// many batches and pieces it has built
 		/// </summary>
 		private static long batchTicks;
 		private static long batchWorst;
 		private static int batches;
+		private static int batchPieces;
 
 		/// <summary>
 		/// Checks whether a city has been built and set up as a village
@@ -112,11 +156,12 @@ namespace VikingVillages
 			byPlace.Clear();
 			leveledAt.Clear();
 			building = null;
+			leveling = null;
 		}
 
 		/// <summary>
-		/// Builds a batch of the city going up, or looks for a loaded city this client owns that's ready for its next
-		/// stage - call it from the plugin's Update
+		/// Levels a share of the ground of the city being worked on or builds a batch of its pieces, or looks for a loaded
+		/// city this client owns that's ready for its next stage - call it from the plugin's Update
 		/// </summary>
 		public static void Update()
 		{
@@ -126,9 +171,11 @@ namespace VikingVillages
 			}
 			if (building != null)
 			{
-				if (!building.IsValid() || !building.IsOwner() || !BuildBatch(building))
+				bool more = (building.IsValid() && building.IsOwner() && ((leveling != null) ? LevelBatch(building) : BuildBatch(building)));
+				if (!more)
 				{
 					building = null;
+					leveling = null;
 				}
 				return;
 			}
@@ -172,26 +219,30 @@ namespace VikingVillages
 				{
 					return(false);
 				}
-				StepTimer timer = new StepTimer();
-				float level = Level(anchor, plan);
-				zdo.Set(CityAnchor.LevelKey, level);
-				timer.Lap("finding the level");
-				CityClearing.Clear(anchor, plan, level);
-				timer.Lap("clearing");
-				// The markers go first, so the ground is shaped as LevelGround has its heightmaps built again
-				int zones = CityGround.Place(anchor, zdo.GetInt(CityAnchor.SeedKey), level, plan);
-				timer.Lap("placing the ground markers");
-				LevelGround(anchor, plan, timer);
-				zdo.Set(CityAnchor.StageKey, (int)Stage.Ground);
-				zdo.Set(CityAnchor.BuiltCountKey, 0);
-				if (EnvMan.instance != null)
+				// Clearing and the markers happen once, while the leveling after them may be cut short and start over
+				if (!zdo.GetBool(CityAnchor.MarkedKey))
 				{
-					zdo.Set(CityFields.PlantedDayKey, EnvMan.instance.GetDay());
+					StepTimer timer = new StepTimer();
+					float level = Level(anchor, plan);
+					zdo.Set(CityAnchor.LevelKey, level);
+					timer.Lap("finding the level");
+					CityClearing.Clear(anchor, plan, level);
+					timer.Lap("clearing");
+					// The markers go first, so the ground is shaped as LevelBatch has its heightmaps built again
+					int zones = CityGround.Place(anchor, zdo.GetInt(CityAnchor.SeedKey), level, plan);
+					timer.Lap("placing the ground markers");
+					zdo.Set(CityAnchor.MarkedKey, true);
+					if (EnvMan.instance != null)
+					{
+						zdo.Set(CityFields.PlantedDayKey, EnvMan.instance.GetDay());
+					}
+					Plugin.Log.LogInfo("City: cleared the ground of the city at " + anchor.ToString("F0") + " and left the markers that shape the ground of " + zones + " zones, to level it to " + level.ToString("F1"));
+					Plugin.Log.LogInfo("City: " + DescribeGates(plan));
+					Plugin.Log.LogInfo("City timing: clearing the ground of the city at " + anchor.ToString("F0") + " took " + timer.Describe() + ", in one frame");
+					return(true);
 				}
-				leveledAt[zdo.m_uid] = Time.time;
-				Plugin.Log.LogInfo("City: leveled the ground of the city at " + anchor.ToString("F0") + " to " + level.ToString("F1") + " and dug its moat, shaping the ground of " + zones + " zones");
-				Plugin.Log.LogInfo("City: " + DescribeGates(plan));
-				Plugin.Log.LogInfo("City timing: the ground of the city at " + anchor.ToString("F0") + " took " + timer.Describe() + ", in one frame");
+				leveling = StartLeveling(anchor, plan);
+				building = view;
 				return(true);
 			}
 			if (stage == Stage.Ground)
@@ -208,14 +259,23 @@ namespace VikingVillages
 				batchTicks = 0L;
 				batchWorst = 0L;
 				batches = 0;
+				batchPieces = 0;
 				return(true);
 			}
 			if (stage == Stage.Pieces)
 			{
 				StepTimer timer = new StepTimer();
 				float level = zdo.GetFloat(CityAnchor.LevelKey, anchor.y);
-				BuildFarms(zdo, anchor, level, plan);
-				timer.Lap("building the farms");
+				// The farms and the rest of the finishing go in frames of their own, the farms noted so they're built once
+				if (!zdo.GetBool(CityAnchor.FarmsBuiltKey))
+				{
+					BuildFarms(zdo, anchor, level, plan);
+					zdo.Set(CityAnchor.FarmsBuiltKey, true);
+					timer.Lap("building the farms");
+					Plugin.Log.LogInfo("City timing: building the farms of the city at " + anchor.ToString("F0") + " took " + timer.Describe() + ", in one frame");
+					nextCheck = 0f;
+					return(true);
+				}
 				ClearUnderPieces(anchor, level, plan, timer);
 				Record(view, plan);
 				timer.Lap("setting it up as a village");
@@ -223,6 +283,38 @@ namespace VikingVillages
 				return(true);
 			}
 			return(false);
+		}
+
+		/// <summary>
+		/// Gets how long a city's build may take this frame - NearBudget while the local player is within NearReach of
+		/// it, and BackgroundBudget while they aren't, as when it's built in the background (see CitySetupQueue)
+		/// </summary>
+		/// <param name="anchor">Where the city's anchor stands</param>
+		/// <returns>The time, in milliseconds</returns>
+		private static double Budget(Vector3 anchor)
+		{
+			Player player = Player.m_localPlayer;
+			return(BudgetAt((player != null) ? Utils.DistanceXZ(player.transform.position, anchor) : float.MaxValue));
+		}
+
+		/// <summary>
+		/// Gets how long a city's build may take a frame with the local player a distance from its anchor (see Budget)
+		/// </summary>
+		/// <param name="distance">How far the player is from its anchor, seen from above, in meters</param>
+		/// <returns>The time, in milliseconds</returns>
+		internal static double BudgetAt(float distance)
+		{
+			return((distance <= NearReach) ? NearBudget : BackgroundBudget);
+		}
+
+		/// <summary>
+		/// Converts a Stopwatch time to milliseconds
+		/// </summary>
+		/// <param name="ticks">The time, in Stopwatch ticks</param>
+		/// <returns>The time, in milliseconds</returns>
+		private static double Milliseconds(long ticks)
+		{
+			return(ticks * 1000.0 / System.Diagnostics.Stopwatch.Frequency);
 		}
 
 		/// <summary>
@@ -396,104 +488,209 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Takes away what was dug and raised across a city's ground, so it lies the way its markers shape it - leveled
-		/// to its height, its farms' terraces and banking back to the world's own (see CityGround) - digs its moat as
-		/// deep as the game lets the ground be dug, so no one can dig it deeper (see CityPlan.InMoat), paints its roads,
-		/// paths and the ground its designs mark paved with stone and its farms' paths and the ground its designs mark
-		/// dirt with dirt, and tills its farms' fields,
-		/// leaving the rest grass. Only the heightmaps reaching into one of its Areas are touched, so no other zone gets
-		/// a terrain compiler
+		/// Starts leveling a city's ground (see LevelBatch) - finding the heightmaps reaching into one of its Areas, so no
+		/// other zone gets a terrain compiler
 		/// </summary>
 		/// <param name="anchor">Where the city's anchor stands</param>
 		/// <param name="plan">The city's plan</param>
-		/// <param name="timer">Times the ground points' pass apart from saving and rebuilding the heightmaps</param>
-		private static void LevelGround(Vector3 anchor, CityPlan plan, StepTimer timer)
+		/// <returns>The leveling, at its first heightmap</returns>
+		private static Leveling StartLeveling(Vector3 anchor, CityPlan plan)
 		{
-			Vector3 middle = anchor + new Vector3((plan.Site.Min.x + plan.Site.Max.x) / 2f, 0f, (plan.Site.Min.y + plan.Site.Max.y) / 2f);
-			float radius = Mathf.Max(plan.Site.Max.x - plan.Site.Min.x, plan.Site.Max.y - plan.Site.Min.y) * 0.75f;
-			List<Heightmap> maps = new List<Heightmap>();
-			Heightmap.FindHeightmap(middle, radius, maps);
+			List<Heightmap> found = new List<Heightmap>();
+			Heightmap.FindHeightmap(SiteMiddle(anchor, plan), SiteRadius(plan), found);
+			List<Heightmap> maps = found.FindAll((Heightmap map) =>
+			{
+				CityLayout.Box ground = GroundOf(map, anchor);
+				return(plan.Areas.Exists((CityLayout.Box area) => area.Overlaps(ground)));
+			});
+			return(new Leveling { Anchor = anchor, Plan = plan, Maps = maps });
+		}
+
+		/// <summary>
+		/// Gets the middle of a city's ground
+		/// </summary>
+		/// <param name="anchor">Where the city's anchor stands</param>
+		/// <param name="plan">The city's plan</param>
+		/// <returns>The middle</returns>
+		private static Vector3 SiteMiddle(Vector3 anchor, CityPlan plan)
+		{
+			return(anchor + new Vector3((plan.Site.Min.x + plan.Site.Max.x) / 2f, 0f, (plan.Site.Min.y + plan.Site.Max.y) / 2f));
+		}
+
+		/// <summary>
+		/// Gets how far around its middle a city's heightmaps are looked for
+		/// </summary>
+		/// <param name="plan">The city's plan</param>
+		/// <returns>The radius, in meters</returns>
+		private static float SiteRadius(CityPlan plan)
+		{
+			return(Mathf.Max(plan.Site.Max.x - plan.Site.Min.x, plan.Site.Max.y - plan.Site.Min.y) * 0.75f);
+		}
+
+		/// <summary>
+		/// Levels a share of a city's ground, a row of ground points after another until the frame's Budget is spent -
+		/// taking away what was dug and raised, so it lies the way its markers shape it - leveled to its height, its farms'
+		/// terraces and banking back to the world's own (see CityGround) - digging its moat as deep as the game lets the
+		/// ground be dug, so no one can dig it deeper (see CityPlan.InMoat), painting its roads, paths and the ground its
+		/// designs mark paved with stone and its farms' paths and the ground its designs mark dirt with dirt, and tilling
+		/// its farms' fields, leaving the rest grass. Each heightmap is saved and built again once its rows are done, and
+		/// once they all are, the ground is noted as leveled
+		/// </summary>
+		/// <param name="view">The city's anchor, owned by this client</param>
+		/// <returns>True while there's more to level, false once it's done or a heightmap unloaded, which starts it over
+		/// the next time the city's ground has loaded</returns>
+		private static bool LevelBatch(ZNetView view)
+		{
+			Leveling work = leveling;
+			long start = System.Diagnostics.Stopwatch.GetTimestamp();
+			double budget = Budget(work.Anchor);
+			while (work.Map < work.Maps.Count)
+			{
+				Heightmap map = work.Maps[work.Map];
+				if (map == null || (work.Row > 0 && work.Terrain == null))
+				{
+					Plugin.Log.LogInfo("City: the ground of the city at " + work.Anchor.ToString("F0") + " unloaded while it was being leveled, so it starts over once it's loaded again");
+					return(false);
+				}
+				if (work.Row == 0 && !StartMap(work, map))
+				{
+					work.Map++;
+					continue;
+				}
+				int size = work.Terrain.m_width + 1;
+				while (work.Row < size)
+				{
+					LevelRow(work, map, work.Row);
+					work.Row++;
+					if (Milliseconds(System.Diagnostics.Stopwatch.GetTimestamp() - start) >= budget)
+					{
+						break;
+					}
+				}
+				if (work.Row >= size)
+				{
+					if (work.Changed)
+					{
+						work.Terrain.Save();
+						map.Poke(0, false);
+						work.Saved++;
+					}
+					work.Map++;
+					work.Row = 0;
+				}
+				if (Milliseconds(System.Diagnostics.Stopwatch.GetTimestamp() - start) >= budget)
+				{
+					break;
+				}
+			}
+			long ticks = System.Diagnostics.Stopwatch.GetTimestamp() - start;
+			work.Ticks += ticks;
+			work.Worst = System.Math.Max(work.Worst, ticks);
+			work.Frames++;
+			if (work.Map < work.Maps.Count)
+			{
+				return(true);
+			}
+			FinishLeveling(view.GetZDO(), work);
+			return(false);
+		}
+
+		/// <summary>
+		/// Starts on a heightmap of a city's ground being leveled - its terrain compiler, owned by this client, and the
+		/// cells its designs mark
+		/// </summary>
+		/// <param name="work">The leveling</param>
+		/// <param name="map">The heightmap</param>
+		/// <returns>False when it has no terrain compiler ready, so it's passed over</returns>
+		private static bool StartMap(Leveling work, Heightmap map)
+		{
+			TerrainComp terrain = map.GetAndCreateTerrainCompiler();
+			if (terrain == null || !terrain.m_initialized || terrain.m_nview == null || !terrain.m_nview.IsValid())
+			{
+				return(false);
+			}
+			work.Zones++;
+			terrain.m_nview.ClaimOwnership();
+			int size = terrain.m_width + 1;
+			int paintHalf = (map.m_width + 1) / 2;
+			work.Terrain = terrain;
+			work.Changed = false;
+			work.DirtCells = work.Plan.MarkDirtSquares(map.transform.position, work.Anchor, paintHalf, map.m_scale, size);
+			work.PavedCells = work.Plan.MarkPavedSquares(map.transform.position, work.Anchor, paintHalf, map.m_scale, size);
+			work.FarmPathCells = work.Plan.MarkFarmPaths(map.transform.position, work.Anchor, paintHalf, map.m_scale, size);
+			return(true);
+		}
+
+		/// <summary>
+		/// Levels and paints one row of a heightmap's ground points (see LevelBatch)
+		/// </summary>
+		/// <param name="work">The leveling, on the heightmap</param>
+		/// <param name="map">The heightmap</param>
+		/// <param name="i">The row</param>
+		private static void LevelRow(Leveling work, Heightmap map, int i)
+		{
+			CityPlan plan = work.Plan;
+			TerrainComp terrain = work.Terrain;
+			Vector3 anchor = work.Anchor;
+			int size = terrain.m_width + 1;
+			int half = map.m_width / 2;
+			int paintHalf = (map.m_width + 1) / 2;
 			Color paved = Heightmap.m_paintMaskPaved;
 			Color tilled = Heightmap.m_paintMaskCultivated;
 			Color dirt = Heightmap.m_paintMaskDirt;
-			int heights = 0;
-			int painted = 0;
-			int zones = 0;
-			List<KeyValuePair<Heightmap, TerrainComp>> changedMaps = new List<KeyValuePair<Heightmap, TerrainComp>>();
-			foreach (Heightmap map in maps)
+			for (int j = 0; j < size; j++)
 			{
-				CityLayout.Box ground = GroundOf(map, anchor);
-				if (!plan.Areas.Exists((CityLayout.Box area) => area.Overlaps(ground)))
+				int index = i * size + j;
+				Vector3 vertex = map.transform.position + new Vector3((j - half) * map.m_scale, 0f, (i - half) * map.m_scale);
+				Vector2 point = new Vector2(vertex.x - anchor.x, vertex.z - anchor.z);
+				if (plan.InSite(point))
 				{
-					continue;
+					bool moat = plan.InMoat(point);
+					terrain.m_levelDelta[index] = (moat ? -CityPlan.MoatDepth : 0f);
+					terrain.m_smoothDelta[index] = 0f;
+					terrain.m_modifiedHeight[index] = moat;
+					work.Heights++;
+					work.Changed = true;
 				}
-				TerrainComp terrain = map.GetAndCreateTerrainCompiler();
-				if (terrain == null || !terrain.m_initialized || terrain.m_nview == null || !terrain.m_nview.IsValid())
+				Vector2 spot = CityPlan.CellSpot(map.transform.position, anchor, paintHalf, map.m_scale, i, j);
+				// Ground a design marks dirt stays dirt where a road or a path to a door runs over it
+				bool field = plan.InField(spot);
+				bool marked = (!field && work.DirtCells != null && work.DirtCells[index]);
+				bool road = (!field && !marked && ((work.PavedCells != null && work.PavedCells[index]) || plan.OnRoad(spot)));
+				bool farmPath = (!field && !marked && !road && work.FarmPathCells != null && work.FarmPathCells[index] && plan.OffFieldsAndPens(spot));
+				if (field || marked || road || farmPath)
 				{
-					continue;
-				}
-				zones++;
-				terrain.m_nview.ClaimOwnership();
-				int size = terrain.m_width + 1;
-				int half = map.m_width / 2;
-				int paintHalf = (map.m_width + 1) / 2;
-				bool[] dirtCells = plan.MarkDirtSquares(map.transform.position, anchor, paintHalf, map.m_scale, size);
-				bool[] pavedCells = plan.MarkPavedSquares(map.transform.position, anchor, paintHalf, map.m_scale, size);
-				bool[] farmPathCells = plan.MarkFarmPaths(map.transform.position, anchor, paintHalf, map.m_scale, size);
-				bool changed = false;
-				for (int i = 0; i < size; i++)
-				{
-					for (int j = 0; j < size; j++)
-					{
-						int index = i * size + j;
-						Vector3 vertex = map.transform.position + new Vector3((j - half) * map.m_scale, 0f, (i - half) * map.m_scale);
-						Vector2 point = new Vector2(vertex.x - anchor.x, vertex.z - anchor.z);
-						if (plan.InSite(point))
-						{
-							bool moat = plan.InMoat(point);
-							terrain.m_levelDelta[index] = (moat ? -CityPlan.MoatDepth : 0f);
-							terrain.m_smoothDelta[index] = 0f;
-							terrain.m_modifiedHeight[index] = moat;
-							heights++;
-							changed = true;
-						}
-						Vector2 spot = CityPlan.CellSpot(map.transform.position, anchor, paintHalf, map.m_scale, i, j);
-						// Ground a design marks dirt stays dirt where a road or a path to a door runs over it
-						bool field = plan.InField(spot);
-						bool marked = (!field && dirtCells != null && dirtCells[index]);
-						bool road = (!field && !marked && ((pavedCells != null && pavedCells[index]) || plan.OnRoad(spot)));
-						bool farmPath = (!field && !marked && !road && farmPathCells != null && farmPathCells[index] && plan.OffFieldsAndPens(spot));
-						if (field || marked || road || farmPath)
-						{
-							Color color = (field ? tilled : (road ? paved : dirt));
-							Color paint = terrain.m_paintMask[index];
-							paint.r = color.r;
-							paint.g = color.g;
-							paint.b = color.b;
-							terrain.m_paintMask[index] = paint;
-							terrain.m_modifiedPaint[index] = true;
-							painted++;
-							changed = true;
-						}
-					}
-				}
-				if (changed)
-				{
-					changedMaps.Add(new KeyValuePair<Heightmap, TerrainComp>(map, terrain));
+					Color color = (field ? tilled : (road ? paved : dirt));
+					Color paint = terrain.m_paintMask[index];
+					paint.r = color.r;
+					paint.g = color.g;
+					paint.b = color.b;
+					terrain.m_paintMask[index] = paint;
+					terrain.m_modifiedPaint[index] = true;
+					work.Painted++;
+					work.Changed = true;
 				}
 			}
-			timer.Lap("leveling and painting the ground points");
-			foreach (KeyValuePair<Heightmap, TerrainComp> changed in changedMaps)
-			{
-				changed.Value.Save();
-				changed.Key.Poke(0, false);
-			}
+		}
+
+		/// <summary>
+		/// Notes a city's ground as leveled, once its last heightmap is done, so its pieces go up once it has settled
+		/// </summary>
+		/// <param name="zdo">The city's anchor's ZDO</param>
+		/// <param name="work">The leveling, done</param>
+		private static void FinishLeveling(ZDO zdo, Leveling work)
+		{
+			CityPlan plan = work.Plan;
 			if (ClutterSystem.instance != null)
 			{
-				ClutterSystem.instance.ResetGrass(middle, radius);
+				ClutterSystem.instance.ResetGrass(SiteMiddle(work.Anchor, plan), SiteRadius(plan));
 			}
-			timer.Lap("saving and rebuilding " + changedMaps.Count + " heightmaps");
-			Plugin.Log.LogInfo("City: took what was dug and raised off " + heights + " ground points and paved " + painted + " across " + zones + " zones, with " + plan.DirtSquares.Count + " dirt squares, " + plan.PavedSquares.Count + " paved squares, " + plan.DoorPaths.Count + " door paths, " + plan.EdgePaths.Count + " paths from floors and stairs at the buildings' edges and " + plan.FarmPaths.Count + " farm paths");
+			zdo.Set(CityAnchor.StageKey, (int)Stage.Ground);
+			zdo.Set(CityAnchor.BuiltCountKey, 0);
+			leveledAt[zdo.m_uid] = Time.time;
+			nextCheck = 0f;
+			Plugin.Log.LogInfo("City: leveled the ground of the city at " + work.Anchor.ToString("F0") + " to " + zdo.GetFloat(CityAnchor.LevelKey, work.Anchor.y).ToString("F1") + " and dug its moat, taking what was dug and raised off " + work.Heights + " ground points and paving " + work.Painted + " across " + work.Zones + " zones, with " + plan.DirtSquares.Count + " dirt squares, " + plan.PavedSquares.Count + " paved squares, " + plan.DoorPaths.Count + " door paths, " + plan.EdgePaths.Count + " paths from floors and stairs at the buildings' edges and " + plan.FarmPaths.Count + " farm paths");
+			Plugin.Log.LogInfo("City timing: leveling the ground of the city at " + work.Anchor.ToString("F0") + " and saving and rebuilding " + work.Saved + " heightmaps took " + StepTimer.Format(Milliseconds(work.Ticks)) + " over " + work.Frames + " frames, the slowest " + StepTimer.Format(Milliseconds(work.Worst)));
 		}
 
 		/// <summary>
@@ -643,7 +840,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Builds the next batch of a city's items, noting how far it has got on its anchor
+		/// Builds the next batch of a city's items - up to PiecesPerFrame, stopping once the frame's Budget is spent -
+		/// noting how far it has got on its anchor
 		/// </summary>
 		/// <param name="view">The city's anchor, owned by this client</param>
 		/// <returns>True while there's more to build</returns>
@@ -658,17 +856,25 @@ namespace VikingVillages
 			Vector3 anchor = zdo.GetPosition();
 			float level = zdo.GetFloat(CityAnchor.LevelKey, anchor.y);
 			int built = zdo.GetInt(CityAnchor.BuiltCountKey);
-			int end = Mathf.Min(order.Count, built + PiecesPerFrame);
+			int most = Mathf.Min(order.Count, built + PiecesPerFrame);
+			double budget = Budget(anchor);
 			CityColors.Scheme scheme = CityColors.Of(zdo);
 			long start = System.Diagnostics.Stopwatch.GetTimestamp();
-			for (int i = built; i < end; i++)
+			int end = built;
+			while (end < most)
 			{
-				Build(plan, plan.Items[order[i]], zdo, anchor, level, scheme);
+				Build(plan, plan.Items[order[end]], zdo, anchor, level, scheme);
+				end++;
+				if (Milliseconds(System.Diagnostics.Stopwatch.GetTimestamp() - start) >= budget)
+				{
+					break;
+				}
 			}
 			long ticks = System.Diagnostics.Stopwatch.GetTimestamp() - start;
 			batchTicks += ticks;
 			batchWorst = System.Math.Max(batchWorst, ticks);
 			batches++;
+			batchPieces += end - built;
 			zdo.Set(CityAnchor.BuiltCountKey, end);
 			if (end < order.Count)
 			{
@@ -676,10 +882,9 @@ namespace VikingVillages
 			}
 			zdo.Set(CityAnchor.StageKey, (int)Stage.Pieces);
 			Plugin.Log.LogInfo("City: built the " + order.Count + " pieces, trees and stakes of the city at " + anchor.ToString("F0"));
-			double frequency = System.Diagnostics.Stopwatch.Frequency;
 			// A build cut short and carried on only timed the batches since
-			bool whole = (batches >= (order.Count + PiecesPerFrame - 1) / PiecesPerFrame);
-			Plugin.Log.LogInfo("City timing: building the pieces took " + StepTimer.Format(batchTicks * 1000.0 / frequency) + " over " + batches + " frames of " + PiecesPerFrame + " pieces, the slowest " + StepTimer.Format(batchWorst * 1000.0 / frequency) + (whole ? "" : " - carried on from a build cut short"));
+			bool whole = (batchPieces >= order.Count);
+			Plugin.Log.LogInfo("City timing: building the pieces took " + StepTimer.Format(Milliseconds(batchTicks)) + " over " + batches + " frames of up to " + PiecesPerFrame + " pieces, the slowest " + StepTimer.Format(Milliseconds(batchWorst)) + (whole ? "" : " - carried on from a build cut short"));
 			nextCheck = 0f;
 			return(false);
 		}

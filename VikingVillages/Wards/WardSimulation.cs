@@ -320,7 +320,8 @@ namespace VikingVillages
 		/// player or a ward already reached, with all the wards of a city and the points a city not built yet loads
 		/// around once one of them is, or once the game's area around the player or a ward reached comes within a zone of
 		/// the city's circle (see WardVillages.NearCities) - so a city is never run only in part - the cities they run
-		/// whole (see WardVillages.WholeCities), the village a portal waits on being set up in their game, if any (see
+		/// whole (see WardVillages.WholeCities), the city being built in the background in their game, if any, wherever it
+		/// is (see CitySetupQueue.RunningFor), the village a portal waits on being set up in their game, if any (see
 		/// PortalVillageQueue.RunningFor), and the villages their areas would run only part of, even with those
 		/// cities, the game's own area around the player and the village the player is in (see VillageSimulation.Covers)
 		/// </summary>
@@ -332,8 +333,9 @@ namespace VikingVillages
 		{
 			Vector2s zone = ZoneSystem.GetZone(reference);
 			HashSet<int> groupsReached = new HashSet<int>();
-			HashSet<int> nearCities = new HashSet<int>();
-			List<Vector3> centers = AreaChain.Reached(reference, wards, MostReach, (Vector3 from, Vector3 point) => AreaRunner.InGameArea(ZoneSystem.GetZone(from), point), wardGroups, groupsReached);
+			// A city being built in the background runs whole in this player's game until it's built, wherever they are
+			HashSet<int> nearCities = CityGroups(CitySetupQueue.RunningFor(session));
+			List<Vector3> centers = AreaChain.Reached(reference, wards, MostReach, (Vector3 from, Vector3 point) => AreaRunner.InGameArea(ZoneSystem.GetZone(from), point), wardGroups, groupsReached, ((nearCities.Count > 0) ? nearCities : null));
 			// A city is run whole as soon as any of the areas comes within a zone of its circle, which reaches its wards
 			// and so may bring more areas near another
 			List<KeyValuePair<Vector3, float>> allCities = WardVillages.WholeCities(AllGroups(), cityCircles, circles);
@@ -372,6 +374,24 @@ namespace VikingVillages
 				excluded = WardVillages.PartlyRun(near, (Vector3 point) => AreaRunner.InAnyArea(centers, point) || AreaCircles.InAny(cities, point), (Vector3 point) => AreaRunner.InGameArea(zone, point) || VillageSimulation.Covers(point, reference, session));
 			}
 			return(AreaRunner.Build(centers, cities, excluded));
+		}
+
+		/// <summary>
+		/// Gets the groups of the cities whose anchors stand at some places - each city's index in cityCircles
+		/// </summary>
+		/// <param name="anchors">Where the cities' anchors stand</param>
+		/// <returns>The groups, leaving out any city not found yet</returns>
+		private static HashSet<int> CityGroups(List<Vector3> anchors)
+		{
+			HashSet<int> groups = new HashSet<int>();
+			for (int i = 0; i < cityCircles.Count; i++)
+			{
+				if (anchors.Exists((Vector3 anchor) => Utils.DistanceXZ(anchor, cityCircles[i].Key) <= 1f))
+				{
+					groups.Add(i);
+				}
+			}
+			return(groups);
 		}
 
 		/// <summary>

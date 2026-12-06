@@ -45,6 +45,19 @@ namespace VikingVillages
 		public static readonly int LevelKey = "kriona.VikingVillages.cityLevel".GetStableHashCode();
 
 		/// <summary>
+		/// On the anchor, that its ground has been cleared and its ground markers left, so its ground is leveled from
+		/// there on however many frames that takes (see CityBuilder), and that its farms have been built
+		/// </summary>
+		public static readonly int MarkedKey = "kriona.VikingVillages.cityMarked".GetStableHashCode();
+		public static readonly int FarmsBuiltKey = "kriona.VikingVillages.cityFarmsBuilt".GetStableHashCode();
+
+		/// <summary>
+		/// On the anchor, that a player bought its map, so it's built in the background before anyone gets there (see
+		/// CitySetupQueue)
+		/// </summary>
+		public static readonly int WantedKey = "kriona.VikingVillages.cityWanted".GetStableHashCode();
+
+		/// <summary>
 		/// On the anchor, the city's color scheme, an index into CityColors.Schemes, picked as the anchor is saved
 		/// </summary>
 		public static readonly int ColorKey = "kriona.VikingVillages.cityColor".GetStableHashCode();

@@ -82,6 +82,7 @@ namespace VikingVillages
 			WardSimulation.Forget();
 			CitySites.Forget();
 			CityBuilder.Forget();
+			CitySetupQueue.Forget();
 			CityHub.Forget();
 			CityGates.Forget();
 			LadderLinks.RemoveAll();

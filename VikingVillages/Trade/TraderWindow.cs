@@ -917,13 +917,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Marks a bought map's places on the player's map, tells them and takes it off sale for them
+		/// Marks a bought map's places on the player's map, tells them and takes it off sale for them - and for a city's
+		/// map, has the city built in the background before they get there (see CitySetupQueue)
 		/// </summary>
 		/// <param name="map">The map</param>
 		/// <param name="places">The places it marks</param>
 		private static void BoughtMap(TraderMaps.Offer map, List<Vector3> places)
 		{
 			TraderMapSearch.Pin(map, places);
+			if (map.Kind == TraderMaps.Kind.City)
+			{
+				CitySetupQueue.Want(places);
+			}
 			Notice("Bought " + TraderMaps.TitleFor(map, TraderMapSearch.PlaceName(places)));
 			if (IsOpen())
 			{

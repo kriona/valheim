@@ -71,6 +71,7 @@ What the design takes for granted unless you say otherwise:
 - ✅The city's goal works like a village's (the weakest PC Viking's gear first, then trinkets, the butcher knife ahead of both), but through the Smith: the goal picks who asks the Smith next and for what, the Smith crafts or upgrades it, and when the Smith is short of something, the goal's quests (ore, coins and the rest) go out for it
 - ✅Rocks inside the walls are cleared along with the trees and pickables, so the flattened ground is open
 - ✅Tar, and buildings no player built, like a fuling village, are cleared from the city's ground, and a location reaching into it is taken away whole (see [How a City Is Built](LOGIC.md#how-a-city-is-built) in LOGIC.md)
+- ✅Buying a city's map from a Wandering Merchant has the city built in the background, a few milliseconds a frame, so it's ready when you get there (see [Where Cities Stand](LOGIC.md#where-cities-stand) in LOGIC.md)
 - ✅The trees inside the walls aren't chopped by the Woodcutters, and one that's cut down is planted again as a sapling where it stood, growing back as a tree does
 - ✅The city is "low on food" when its chests hold less than 3 days of meals for every Viking, counting the cooked food in every chest
 - ✅Food is "very low" below 2 days of meals for every Viking, and stays very low until the chests hold 3 days' worth again, so the city stockpiles more before the Adventurers go back to their quests, and they don't switch back and forth from one day to the next

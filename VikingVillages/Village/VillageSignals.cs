@@ -100,6 +100,7 @@ namespace VikingVillages
 			VillagePlannedNames.Register();
 			TravelerPlaces.Register();
 			TraderMapSearch.Register();
+			CitySetupQueue.Register();
 			VillageArea.Register();
 			VillageChestUse.Register();
 			IntroduceCommand.RegisterRpc();
