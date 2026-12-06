@@ -240,6 +240,27 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks when a viking's way leaves the room it's in - only from a room, and not when its target is in a room it
+		/// stands over upstairs, or in a room whose door it walks to without leaving its house, like a bedroom upstairs
+		/// </summary>
+		/// <param name="inRoom">Whether the viking is in a room</param>
+		/// <param name="targetInRoom">Whether the target is in a room</param>
+		/// <param name="targetOver">Whether the target stands over the viking's room</param>
+		/// <param name="doorInHouse">Whether the target's room's door is walked to without leaving the house</param>
+		/// <param name="expected">Whether it leaves</param>
+		[Theory]
+		[InlineData(false, true, false, true, false)]
+		[InlineData(true, false, false, false, true)]
+		[InlineData(true, true, false, false, true)]
+		[InlineData(true, true, true, false, false)]
+		[InlineData(true, true, false, true, false)]
+		[InlineData(true, false, false, true, true)]
+		public void LeavesTheRoomUnlessTheTargetsRoomIsInTheHouse(bool inRoom, bool targetInRoom, bool targetOver, bool doorInHouse, bool expected)
+		{
+			Assert.Equal(expected, DoorGeometry.Leaves(inRoom, targetInRoom, targetOver, doorInHouse));
+		}
+
+		/// <summary>
 		/// Checks when a viking coming from behind a door is ready to walk straight through it - within 1.5 meters
 		/// height of its floor, no more than 0.3 meters past its plane, and within 1.5 meters of the point before it or
 		/// in the doorway, within 1.5 meters out and 0.9 meters to the side

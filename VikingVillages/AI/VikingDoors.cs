@@ -519,6 +519,7 @@ namespace VikingVillages
 		private static readonly List<Door> nearby = new List<Door>();
 		private static readonly List<Room> vikingRooms = new List<Room>();
 		private static readonly List<Room> targetRooms = new List<Room>();
+		private static readonly List<Room> houseRooms = new List<Room>();
 		private static readonly RaycastHit[] hits = new RaycastHit[32];
 		private static readonly RaycastHit[] clearHits = new RaycastHit[32];
 
@@ -1384,7 +1385,10 @@ namespace VikingVillages
 		/// into a room the target is only in sight from, whose walk from inside the door leads back out through its
 		/// doorway (see PathBackOut), as for a bush under the eaves behind a house, which it walks to around the house
 		/// instead, or into a room over which the target stands on an upper floor its floor has no way up to, as for the
-		/// top of a city's tower, which it walks to up the gates' stairs and along the walls
+		/// top of a city's tower, which it walks to up the gates' stairs and along the walls. A room with its own door
+		/// inside a house, like a bedroom upstairs, is walked to through its door by a viking in the same house rather
+		/// than out of the house (see DoorInHouse), and by a viking outside through the house's outer door first
+		/// while the house's floors are cut off from the ground outside (see FindHouseRooms)
 		/// </summary>
 		/// <param name="state">The viking's state, given the door and the side it comes from, or no door</param>
 		/// <param name="position">Where the viking stands</param>
@@ -1413,7 +1417,7 @@ namespace VikingVillages
 			{
 				return;
 			}
-			bool leaving = (vikingRooms.Count > 0 && !(targetRooms.Count > 0 && StandsOverAny(target, vikingRooms)));
+			bool leaving = DoorGeometry.Leaves(vikingRooms.Count > 0, targetRooms.Count > 0, targetRooms.Count > 0 && StandsOverAny(target, vikingRooms), vikingRooms.Count > 0 && targetRooms.Count > 0 && DoorInHouse(position, targetRooms));
 			List<Room> rooms = (leaving ? vikingRooms : targetRooms);
 			if (state.SkipGate != null && Time.time < state.SkipUntil && Vector3.Distance(target, state.SkipTarget) <= LoopTargetMove)
 			{
@@ -1425,11 +1429,60 @@ namespace VikingVillages
 				rooms.RemoveAll((Room room) => !room.Info.Gate && PathBackOut(room, target));
 			}
 			int pick = DoorGeometry.PickRoute(rooms, position, target, leaving, out int routeSide);
-			if (pick >= 0)
+			if (pick < 0)
 			{
-				state.RouteDoor = rooms[pick].Door;
-				state.RouteSide = routeSide;
+				return;
 			}
+			state.RouteDoor = rooms[pick].Door;
+			state.RouteSide = routeSide;
+			if (leaving || vikingRooms.Count > 0)
+			{
+				return;
+			}
+			// The point before a door inside a house with its doors shut is only walked to from inside the house, so a
+			// viking outside goes in through the house's outer door first
+			Door inner = rooms[pick].Door;
+			Vector3 before = DoorGeometry.SidePoint(rooms[pick].Info, routeSide);
+			houseRooms.Clear();
+			FindHouseRooms(before, houseRooms);
+			houseRooms.RemoveAll((Room room) => room.Door == inner);
+			int outer = DoorGeometry.PickRoute(houseRooms, position, before, false, out int outerSide);
+			if (outer >= 0)
+			{
+				state.RouteDoor = houseRooms[outer].Door;
+				state.RouteSide = outerSide;
+			}
+		}
+
+		/// <summary>
+		/// Checks whether a viking in a house can walk to the door of one of its target's rooms without leaving the house
+		/// - the point before the door on the side it comes from is inside the same village house as the viking, under a
+		/// roof and not on one, with a whole navmesh path to it (see WholeWay), as for a bedroom upstairs with its own
+		/// door
+		/// </summary>
+		/// <param name="position">Where the viking stands</param>
+		/// <param name="rooms">The target's rooms</param>
+		/// <returns>True when it can</returns>
+		private static bool DoorInHouse(Vector3 position, List<Room> rooms)
+		{
+			Village village = Village.Find(position);
+			if (village == null || !village.NearestHouse(position, out VillagePaths.House house) || !Village.InHouse(house, position, 0f))
+			{
+				return(false);
+			}
+			foreach (Room room in rooms)
+			{
+				Vector3 before = DoorGeometry.SidePoint(room.Info, -room.Side);
+				if (!Village.InHouse(house, before, 0f) || NavmeshRoofs.OnRoof(before) || !VikingWeather.UnderRoof(before + Vector3.up * UpperRoofHeight))
+				{
+					continue;
+				}
+				if (WholeWay(position, before))
+				{
+					return(true);
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>
@@ -2953,6 +3006,22 @@ namespace VikingVillages
 			}
 			Vector3 through = info.Facing * ((along >= 0f) ? -1f : 1f);
 			return(Vector3.Dot(heading, through) >= VikingDoors.HeadingCosine);
+		}
+
+		/// <summary>
+		/// Checks whether a viking's way to its target leaves the room it's in, rather than going into the target's room
+		/// - it's in a room, and the target is in none, or in rooms it neither stands over nor has a door the viking walks
+		/// to without leaving its house
+		/// </summary>
+		/// <param name="inRoom">Whether the viking is in a room</param>
+		/// <param name="targetInRoom">Whether the target is in a room</param>
+		/// <param name="targetOver">Whether the target stands over one of the viking's rooms on an upper floor</param>
+		/// <param name="doorInHouse">Whether the door of one of the target's rooms is walked to from where the viking
+		/// stands without leaving its house</param>
+		/// <returns>True when it leaves</returns>
+		internal static bool Leaves(bool inRoom, bool targetInRoom, bool targetOver, bool doorInHouse)
+		{
+			return(inRoom && !(targetInRoom && (targetOver || doorInHouse)));
 		}
 
 		/// <summary>
