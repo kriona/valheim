@@ -612,7 +612,7 @@ namespace VikingVillages
 		/// <param name="portalPrefab">The portal's prefab</param>
 		/// <param name="text">The village's name</param>
 		/// <param name="placed">Where the sign stands</param>
-		/// <param name="back">Whether it hangs on the frame's other face, turned round (see PlaceSign)</param>
+		/// <param name="back">Whether it's turned round where it hangs, to be read from the other side (see PlaceSign)</param>
 		/// <returns>False when no sign was put up</returns>
 		internal static bool PutSign(GameObject portal, string portalPrefab, string text, out Vector3 placed, bool back = false)
 		{
@@ -633,15 +633,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out where a portal's sign hangs and which way it faces, from SignPlaces - or on the frame's other face,
-		/// the same post and height, turned round to be read from the other side
+		/// Works out where a portal's sign hangs and which way it faces, from SignPlaces - turned round where it hangs,
+		/// to be read from the other side, when asked
 		/// </summary>
 		/// <param name="portalPrefab">The portal's prefab</param>
 		/// <param name="at">Where the portal stands</param>
 		/// <param name="rotation">Which way the portal faces</param>
 		/// <param name="signAt">Where the sign hangs</param>
 		/// <param name="signRotation">Which way the sign faces</param>
-		/// <param name="back">Whether it hangs on the frame's other face</param>
+		/// <param name="back">Whether it's turned round where it hangs</param>
 		/// <returns>False for a portal with no place for a sign</returns>
 		internal static bool PlaceSign(string portalPrefab, Vector3 at, Quaternion rotation, out Vector3 signAt, out Quaternion signRotation, bool back = false)
 		{
@@ -651,9 +651,8 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			Vector3 offset = (back ? new Vector3(place.Offset.x, place.Offset.y, -place.Offset.z) : place.Offset);
 			float turn = (back ? place.Turn + 180f : place.Turn);
-			signAt = at + rotation * offset;
+			signAt = at + rotation * place.Offset;
 			// A turn about the up axis, built by hand since Quaternion.AngleAxis calls into the engine
 			float half = turn * Mathf.Deg2Rad * 0.5f;
 			signRotation = rotation * new Quaternion(0f, Mathf.Sin(half), 0f, Mathf.Cos(half));

@@ -171,7 +171,7 @@ namespace VikingVillages
 				{
 					portal.ClaimOwnership();
 					portal.GetZDO().Set(ZDOVars.s_tag, answer.Tag);
-					// The hub's portals face its middle, so each sign hangs on the face of the frame turned toward it
+					// The hub's portals face its middle, where each sign hangs, so it's turned round to be read from there
 					VillagePortals.PutSign(portal.gameObject, HubPortal, answer.DestinationName, out Vector3 _, true);
 					Plugin.Log.LogInfo("City: the portal " + answer.Tag + " of the city at " + anchor.ToString("F0") + " leads to " + answer.DestinationName + " in the " + Biomes[next] + " at " + answer.Destination.ToString("F0"));
 				}
