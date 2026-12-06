@@ -1,0 +1,271 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// Works out the runs of ladders a viking climbs in one go - a ladder on its own, or ladders that carry on from each
+	/// other up the same slope, stacked end to end or overlapping - where the way up each starts and ends on the floors
+	/// at its foot and head, and how a path over one is kept whole (see LadderLinks)
+	/// </summary>
+	internal static class LadderRuns
+	{
+		/// <summary>
+		/// A ladder, or a run of them - where its foot rests and where its head reaches, in the middle of its width. A
+		/// link over one has its foot at the floor below and its head at the floor above
+		/// </summary>
+		internal struct Ladder
+		{
+			public Vector3 Foot;
+			public Vector3 Head;
+		}
+
+		/// <summary>
+		/// How alike two ladders' headings have to be to carry on from each other, as the cosine of the angle between
+		/// them
+		/// </summary>
+		internal const float SameHeading = 0.95f;
+
+		/// <summary>
+		/// How far off one ladder's line, sideways or in height, another's foot can be and still carry on from it, and
+		/// how far past its ends, in meters
+		/// </summary>
+		internal const float LineReach = 0.3f;
+
+		/// <summary>
+		/// How far out from a run's foot the way up it starts, and past its head it ends, in meters - clear of the
+		/// ladder's own planks and of the edge the navmesh keeps back from them
+		/// </summary>
+		internal const float FootClear = 0.6f;
+		internal const float HeadClear = 0.6f;
+
+		/// <summary>
+		/// How far a corner of a path can be from the end of a link and still be that end, in meters
+		/// </summary>
+		internal const float LinkEndReach = 0.5f;
+
+		/// <summary>
+		/// How far to the side of a run's middle, and above or below its slope, a viking can be and still be on it, and
+		/// how far above its foot it has to be to have left the floor, in meters
+		/// </summary>
+		internal const float OnRunSide = 0.6f;
+		internal const float OnRunSlope = 0.6f;
+		internal const float OnRunLift = 0.3f;
+
+		/// <summary>
+		/// Gets the way a ladder climbs, seen from above
+		/// </summary>
+		/// <param name="ladder">The ladder</param>
+		/// <returns>The way from its foot toward its head, flat and normalized, or zero for one straight up</returns>
+		internal static Vector3 Heading(Ladder ladder)
+		{
+			Vector3 flat = ladder.Head - ladder.Foot;
+			flat.y = 0f;
+			return((flat.sqrMagnitude < 0.0001f) ? Vector3.zero : flat.normalized);
+		}
+
+		/// <summary>
+		/// Gets how far a ladder reaches, seen from above
+		/// </summary>
+		/// <param name="ladder">The ladder</param>
+		/// <returns>The flat distance from its foot to its head, in meters</returns>
+		internal static float Length(Ladder ladder)
+		{
+			Vector3 flat = ladder.Head - ladder.Foot;
+			flat.y = 0f;
+			return(flat.magnitude);
+		}
+
+		/// <summary>
+		/// Gets how much a ladder rises for each meter it reaches
+		/// </summary>
+		/// <param name="ladder">The ladder</param>
+		/// <returns>Its rise over its reach, or 0 for one that reaches nowhere</returns>
+		internal static float Slope(Ladder ladder)
+		{
+			float length = Length(ladder);
+			return((length < 0.01f) ? 0f : (ladder.Head.y - ladder.Foot.y) / length);
+		}
+
+		/// <summary>
+		/// Gets how far along a ladder's heading a point lies from its foot, and how far to the side of its line, seen
+		/// from above
+		/// </summary>
+		/// <param name="ladder">The ladder</param>
+		/// <param name="point">The point</param>
+		/// <param name="side">Set to how far to the side it lies, in meters</param>
+		/// <returns>How far along it lies, in meters, below zero when it's behind the foot</returns>
+		internal static float Along(Ladder ladder, Vector3 point, out float side)
+		{
+			Vector3 heading = Heading(ladder);
+			Vector3 flat = point - ladder.Foot;
+			flat.y = 0f;
+			float along = Vector3.Dot(flat, heading);
+			side = (flat - heading * along).magnitude;
+			return(along);
+		}
+
+		/// <summary>
+		/// Checks whether one ladder carries on from another - both climbing the same way, the second's foot on the first's
+		/// line, sideways and in height, and the two meeting or overlapping along it
+		/// </summary>
+		/// <param name="first">One ladder</param>
+		/// <param name="second">The other</param>
+		/// <returns>True when they make one run</returns>
+		internal static bool CarriesOn(Ladder first, Ladder second)
+		{
+			if (Length(first) < 0.01f || Length(second) < 0.01f || Vector3.Dot(Heading(first), Heading(second)) < SameHeading)
+			{
+				return(false);
+			}
+			float along = Along(first, second.Foot, out float side);
+			float height = second.Foot.y - (first.Foot.y + along * Slope(first));
+			return(side <= LineReach && Mathf.Abs(height) <= LineReach && along >= -Length(second) - LineReach && along <= Length(first) + LineReach);
+		}
+
+		/// <summary>
+		/// Joins ladders into the runs a viking climbs in one go - those that carry on from each other, directly or
+		/// through others, from the lowest foot among them to the highest head
+		/// </summary>
+		/// <param name="ladders">The ladders</param>
+		/// <returns>The runs</returns>
+		internal static List<Ladder> Join(List<Ladder> ladders)
+		{
+			int[] group = new int[ladders.Count];
+			for (int i = 0; i < group.Length; i++)
+			{
+				group[i] = i;
+			}
+			for (int i = 0; i < ladders.Count; i++)
+			{
+				for (int j = i + 1; j < ladders.Count; j++)
+				{
+					if (CarriesOn(ladders[i], ladders[j]) || CarriesOn(ladders[j], ladders[i]))
+					{
+						int a = Root(group, i);
+						int b = Root(group, j);
+						if (a != b)
+						{
+							group[b] = a;
+						}
+					}
+				}
+			}
+			Dictionary<int, Ladder> runs = new Dictionary<int, Ladder>();
+			List<int> order = new List<int>();
+			for (int i = 0; i < ladders.Count; i++)
+			{
+				int root = Root(group, i);
+				if (!runs.TryGetValue(root, out Ladder run))
+				{
+					runs[root] = ladders[i];
+					order.Add(root);
+					continue;
+				}
+				Ladder reference = ladders[root];
+				if (Along(reference, ladders[i].Foot, out _) < Along(reference, run.Foot, out _))
+				{
+					run.Foot = ladders[i].Foot;
+				}
+				if (Along(reference, ladders[i].Head, out _) > Along(reference, run.Head, out _))
+				{
+					run.Head = ladders[i].Head;
+				}
+				runs[root] = run;
+			}
+			return(order.ConvertAll((int root) => runs[root]));
+		}
+
+		/// <summary>
+		/// Finds the first ladder of the group a ladder was joined into
+		/// </summary>
+		/// <param name="group">Each ladder's group, by another ladder in it</param>
+		/// <param name="index">The ladder</param>
+		/// <returns>The group's first ladder</returns>
+		private static int Root(int[] group, int index)
+		{
+			while (group[index] != index)
+			{
+				index = group[index];
+			}
+			return(index);
+		}
+
+		/// <summary>
+		/// Gets where the way up a run starts, out from its foot - before it's set down on the floor there
+		/// </summary>
+		/// <param name="run">The run</param>
+		/// <returns>The point</returns>
+		internal static Vector3 Below(Ladder run)
+		{
+			return(run.Foot - Heading(run) * FootClear);
+		}
+
+		/// <summary>
+		/// Gets where the way up a run ends, past its head - before it's set down on the floor there
+		/// </summary>
+		/// <param name="run">The run</param>
+		/// <returns>The point</returns>
+		internal static Vector3 Above(Ladder run)
+		{
+			return(run.Head + Heading(run) * HeadClear);
+		}
+
+		/// <summary>
+		/// Checks whether a point is on a run, off the floor at its foot - over it, seen from above, and near its slope
+		/// </summary>
+		/// <param name="run">The run</param>
+		/// <param name="point">Where a viking stands</param>
+		/// <returns>True when it's on the run</returns>
+		internal static bool OnRun(Ladder run, Vector3 point)
+		{
+			float along = Along(run, point, out float side);
+			if (along < 0f || along > Length(run) || side > OnRunSide)
+			{
+				return(false);
+			}
+			float slope = run.Foot.y + along * Slope(run);
+			return(Mathf.Abs(point.y - slope) <= OnRunSlope && point.y - run.Foot.y >= OnRunLift);
+		}
+
+		/// <summary>
+		/// Checks whether two corners of a path, one after the other, are the two ends of a link, either way
+		/// </summary>
+		/// <param name="link">The link, its foot at the floor below and its head at the floor above</param>
+		/// <param name="from">The first corner</param>
+		/// <param name="to">The next</param>
+		/// <returns>True when they are</returns>
+		internal static bool IsLink(Ladder link, Vector3 from, Vector3 to)
+		{
+			bool up = (Vector3.Distance(from, link.Foot) <= LinkEndReach && Vector3.Distance(to, link.Head) <= LinkEndReach);
+			bool down = (Vector3.Distance(from, link.Head) <= LinkEndReach && Vector3.Distance(to, link.Foot) <= LinkEndReach);
+			return(up || down);
+		}
+
+		/// <summary>
+		/// Keeps the ends of a link in a path the game is cleaning up, which leaves out the corners it can see past on
+		/// the navmesh - and can see past a link's foot along the floor under the floor its head is on. Of the corners
+		/// from the one it starts at to the one it picked as the next to keep, the first link's foot is kept instead, or
+		/// its head when the link starts at the corner it starts at
+		/// </summary>
+		/// <param name="path">The path's corners</param>
+		/// <param name="start">The corner it starts at</param>
+		/// <param name="next">The corner it picked as the next to keep</param>
+		/// <param name="links">The links, each with its foot at the floor below and its head at the floor above</param>
+		/// <returns>The next corner to keep</returns>
+		internal static int KeepLinks(List<Vector3> path, int start, int next, List<Ladder> links)
+		{
+			for (int i = start; i < next && i + 1 < path.Count; i++)
+			{
+				foreach (Ladder link in links)
+				{
+					if (IsLink(link, path[i], path[i + 1]))
+					{
+						return((i == start) ? i + 1 : i);
+					}
+				}
+			}
+			return(next);
+		}
+	}
+}

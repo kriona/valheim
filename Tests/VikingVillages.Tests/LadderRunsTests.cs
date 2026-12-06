@@ -1,0 +1,119 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace VikingVillages.Tests
+{
+	/// <summary>
+	/// Tests the runs of ladders the vikings climb, where the way up each starts and ends, and how a path over one is
+	/// kept whole
+	/// </summary>
+	public class LadderRunsTests
+	{
+		/// <summary>
+		/// Makes a wooden stepladder standing at a spot, not turned - its foot a meter toward the north of the spot and
+		/// its head 2 meters up, a meter to the south
+		/// </summary>
+		/// <param name="x">Where it stands, east</param>
+		/// <param name="y">Where it stands, up</param>
+		/// <param name="z">Where it stands, north</param>
+		/// <returns>The ladder</returns>
+		private static LadderRuns.Ladder Stepladder(float x, float y, float z)
+		{
+			return(new LadderRuns.Ladder { Foot = new Vector3(x, y, z + 1f), Head = new Vector3(x, y + 2f, z - 1f) });
+		}
+
+		/// <summary>
+		/// Checks that two vectors are within a centimeter of each other
+		/// </summary>
+		/// <param name="expected">The vector expected</param>
+		/// <param name="actual">The vector got</param>
+		private static void Near(Vector3 expected, Vector3 actual)
+		{
+			Assert.True(Vector3.Distance(expected, actual) < 0.01f, "Expected " + expected + ", got " + actual);
+		}
+
+		/// <summary>
+		/// Checks that the city tower's ladders, two side by side, each overlapping the one above it a meter up and a
+		/// meter on, make a run on each side, from the lower one's foot to the upper one's head
+		/// </summary>
+		[Fact]
+		public void JoinsOverlappingLadders()
+		{
+			List<LadderRuns.Ladder> ladders = new List<LadderRuns.Ladder> { Stepladder(3.5f, 4f, 7f), Stepladder(3.5f, 3f, 8f), Stepladder(4.5f, 3f, 8f), Stepladder(4.5f, 4f, 7f) };
+			List<LadderRuns.Ladder> runs = LadderRuns.Join(ladders);
+			Assert.Equal(2, runs.Count);
+			LadderRuns.Ladder west = runs.Find((LadderRuns.Ladder run) => run.Foot.x < 4f);
+			Near(new Vector3(3.5f, 3f, 9f), west.Foot);
+			Near(new Vector3(3.5f, 6f, 6f), west.Head);
+			LadderRuns.Ladder east = runs.Find((LadderRuns.Ladder run) => run.Foot.x > 4f);
+			Near(new Vector3(4.5f, 3f, 9f), east.Foot);
+			Near(new Vector3(4.5f, 6f, 6f), east.Head);
+		}
+
+		/// <summary>
+		/// Checks that a ladder whose foot rests on another's head makes one run with it, while one straight above
+		/// another, one turned another way and one off to the side make runs of their own
+		/// </summary>
+		[Fact]
+		public void JoinsOnlyLaddersOnOneLine()
+		{
+			List<LadderRuns.Ladder> runs = LadderRuns.Join(new List<LadderRuns.Ladder> { Stepladder(0f, 0f, 0f), Stepladder(0f, 2f, -2f) });
+			LadderRuns.Ladder run = Assert.Single(runs);
+			Near(new Vector3(0f, 0f, 1f), run.Foot);
+			Near(new Vector3(0f, 4f, -3f), run.Head);
+			Assert.Equal(2, LadderRuns.Join(new List<LadderRuns.Ladder> { Stepladder(0f, 0f, 0f), Stepladder(0f, 2f, 0f) }).Count);
+			LadderRuns.Ladder turned = new LadderRuns.Ladder { Foot = new Vector3(1f, 2f, -2f), Head = new Vector3(-1f, 4f, -2f) };
+			Assert.Equal(2, LadderRuns.Join(new List<LadderRuns.Ladder> { Stepladder(0f, 0f, 0f), turned }).Count);
+			Assert.Equal(2, LadderRuns.Join(new List<LadderRuns.Ladder> { Stepladder(0f, 0f, 0f), Stepladder(1f, 2f, -2f) }).Count);
+			Assert.Equal(2, LadderRuns.Join(new List<LadderRuns.Ladder> { Stepladder(0f, 0f, 0f), Stepladder(0f, 3f, -3f) }).Count);
+		}
+
+		/// <summary>
+		/// Checks that the way up a run starts out from its foot and ends past its head, along its heading
+		/// </summary>
+		[Fact]
+		public void FindsTheWayUp()
+		{
+			LadderRuns.Ladder ladder = Stepladder(0f, 0f, 0f);
+			Near(new Vector3(0f, 0f, 1f + LadderRuns.FootClear), LadderRuns.Below(ladder));
+			Near(new Vector3(0f, 2f, -1f - LadderRuns.HeadClear), LadderRuns.Above(ladder));
+		}
+
+		/// <summary>
+		/// Checks that a viking part way up a ladder is on it, and one on the floor at its foot, beside it or past its
+		/// head isn't
+		/// </summary>
+		[Fact]
+		public void TellsAVikingOnALadder()
+		{
+			LadderRuns.Ladder ladder = Stepladder(0f, 0f, 0f);
+			Assert.True(LadderRuns.OnRun(ladder, new Vector3(0f, 1f, 0f)));
+			Assert.True(LadderRuns.OnRun(ladder, new Vector3(0.3f, 1.4f, -0.5f)));
+			Assert.False(LadderRuns.OnRun(ladder, new Vector3(0f, 0f, 0.5f)));
+			Assert.False(LadderRuns.OnRun(ladder, new Vector3(1f, 1f, 0f)));
+			Assert.False(LadderRuns.OnRun(ladder, new Vector3(0f, 2f, -1.5f)));
+			Assert.False(LadderRuns.OnRun(ladder, new Vector3(0f, 3f, 0f)));
+		}
+
+		/// <summary>
+		/// Checks that cleaning up a path up a ladder and on, or down it, keeps both ends of the ladder's link, whatever
+		/// the game would have left out
+		/// </summary>
+		[Fact]
+		public void KeepsTheLinksEnds()
+		{
+			LadderRuns.Ladder link = new LadderRuns.Ladder { Foot = new Vector3(0f, 0f, 1.6f), Head = new Vector3(0f, 2f, -1.6f) };
+			List<LadderRuns.Ladder> links = new List<LadderRuns.Ladder> { link };
+			List<Vector3> up = new List<Vector3> { new Vector3(5f, 0f, 5f), new Vector3(0f, 0.1f, 1.6f), new Vector3(0.1f, 2f, -1.6f), new Vector3(0f, 2f, -5f) };
+			Assert.Equal(1, LadderRuns.KeepLinks(up, 0, 3, links));
+			Assert.Equal(2, LadderRuns.KeepLinks(up, 1, 3, links));
+			Assert.Equal(3, LadderRuns.KeepLinks(up, 2, 3, links));
+			Assert.Equal(1, LadderRuns.KeepLinks(up, 0, 1, links));
+			List<Vector3> down = new List<Vector3> { new Vector3(0f, 2f, -5f), new Vector3(0f, 2f, -1.6f), new Vector3(0f, 0f, 1.6f), new Vector3(5f, 0f, 5f) };
+			Assert.Equal(1, LadderRuns.KeepLinks(down, 0, 3, links));
+			Assert.Equal(2, LadderRuns.KeepLinks(down, 1, 3, links));
+			List<Vector3> elsewhere = new List<Vector3> { new Vector3(5f, 0f, 5f), new Vector3(9f, 0f, 9f), new Vector3(12f, 0f, 5f) };
+			Assert.Equal(2, LadderRuns.KeepLinks(elsewhere, 0, 2, links));
+		}
+	}
+}

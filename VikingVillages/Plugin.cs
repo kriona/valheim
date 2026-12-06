@@ -80,7 +80,7 @@ namespace VikingVillages
 		/// the player is in (see VillageSimulation), works out on the server the Viking wards each player's game runs the
 		/// areas around (see WardSimulation), moves a dedicated server's own area to the village it runs (see
 		/// ServerVillageRun), keeps the news the vikings tell and watches for more (see VikingNewsStore and
-		/// VikingNewsWatch) and the news the villages hear of each other (see NeighborNews), has the dvergr's outposts hire their vikings (see DvergrVikingSpawns), shows the
+		/// VikingNewsWatch) and the news the villages hear of each other (see NeighborNews), has the dvergr's outposts hire their vikings (see DvergrVikingSpawns), links the ladders for the vikings to climb (see LadderLinks), shows the
 		/// name of the village the player is in at the top of the screen (see VillageNameHud) and its debug summary
 		/// in the sidebar when it's turned on (see VillageDebugPanel), copies a bonfire's or viking's debug summary (see
 		/// DebugCopy), runs the test log's checks (see TestLog) and loads PlanBuild's blueprints again as their files
@@ -145,6 +145,7 @@ namespace VikingVillages
 			VikingNewsWatch.Update();
 			NeighborNews.Update();
 			DvergrVikingSpawns.Update();
+			LadderLinks.Update();
 			VillageNameHud.Update();
 			VillageDebugPanel.Update();
 			DebugCopy.Update();

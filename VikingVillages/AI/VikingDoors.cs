@@ -1489,7 +1489,7 @@ namespace VikingVillages
 		/// Checks whether a room's door is left out of the way to a target - the navmesh path from just inside the door
 		/// leads back out through the doorway (see DoorGeometry.LeadsBackOut), for a target in sight from inside the room
 		/// that can only be walked to from outside it, or the target stands on an upper floor that the room's floor has
-		/// no way up to (see NoWayUp), like the top of a city's tower, whose stepladders the navmesh doesn't climb -
+		/// no way up to (see NoWayUp), like a loft reached only by a ladder with no floor out from its foot -
 		/// keeping what it found for the door and target for BackPathLife, or NoBackPathLife when it isn't left out, and
 		/// writing to the log and counting it when it is. The way back out is only looked at while the door stands open,
 		/// since a shut door can cut the ground the vikings walk on off at the doorway, which would hide a path back out

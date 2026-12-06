@@ -103,11 +103,11 @@ namespace VikingVillages
 		private static bool fireCostSet;
 
 		/// <summary>
-		/// The agents a PC viking walks as (see VikingCore.UpdatePathing), and their area masks while areas are
+		/// The agents a viking walks as (see VikingCore.UpdatePathing), and their area masks while areas are
 		/// left out of them, to put back after
 		/// </summary>
-		private static readonly Pathfinding.AgentType[] vikingAgents = new[] { Pathfinding.AgentType.Humanoid, Pathfinding.AgentType.HumanoidAvoidWater };
-		private static readonly int[] savedMasks = new int[vikingAgents.Length];
+		internal static readonly Pathfinding.AgentType[] VikingAgents = new[] { Pathfinding.AgentType.Humanoid, Pathfinding.AgentType.HumanoidAvoidWater };
+		private static readonly int[] savedMasks = new int[VikingAgents.Length];
 		private static bool avoiding;
 
 		/// <summary>
@@ -126,28 +126,30 @@ namespace VikingVillages
 		private static int groundMask;
 
 		/// <summary>
-		/// Leaves navmesh areas out of the paths, valid spots and path checks of every humanoid walking as a PC
-		/// viking does until StopAvoiding - for a PC viking's AI update, so it keeps off the lava and the boiling sea
-		/// (see DangerousGround) and, while it's out of a fight, off roofs, rather than only preferring to
+		/// Leaves navmesh areas out of the paths, valid spots and path checks of every humanoid walking as a viking does,
+		/// and lets others in, until StopAvoiding - for a viking's AI update, so it keeps off the lava and the boiling sea
+		/// (see DangerousGround) and, while it's out of a fight, off roofs, rather than only preferring to, and climbs the
+		/// ladders no other humanoid does (see LadderLinks)
 		/// </summary>
 		/// <remarks>
 		/// The game keeps one area mask for each kind of agent, so it's changed just while the viking's AI runs and put
 		/// back after, the same way a viking's ranged weapon is tuned for its AI
 		/// </remarks>
 		/// <param name="areas">The areas left out, as a navmesh area mask</param>
-		public static void StartAvoiding(int areas)
+		/// <param name="added">The areas let in, as a navmesh area mask</param>
+		public static void StartAvoiding(int areas, int added)
 		{
 			if (avoiding || Pathfinding.instance == null)
 			{
 				return;
 			}
-			for (int i = 0; i < vikingAgents.Length; i++)
+			for (int i = 0; i < VikingAgents.Length; i++)
 			{
-				Pathfinding.AgentSettings settings = Pathfinding.instance.GetSettings(vikingAgents[i]);
+				Pathfinding.AgentSettings settings = Pathfinding.instance.GetSettings(VikingAgents[i]);
 				if (settings != null)
 				{
 					savedMasks[i] = settings.m_areaMask;
-					settings.m_areaMask = savedMasks[i] & ~areas;
+					settings.m_areaMask = (savedMasks[i] | added) & ~areas;
 				}
 			}
 			avoiding = true;
@@ -194,9 +196,9 @@ namespace VikingVillages
 			{
 				return;
 			}
-			for (int i = 0; i < vikingAgents.Length; i++)
+			for (int i = 0; i < VikingAgents.Length; i++)
 			{
-				Pathfinding.AgentSettings settings = Pathfinding.instance.GetSettings(vikingAgents[i]);
+				Pathfinding.AgentSettings settings = Pathfinding.instance.GetSettings(VikingAgents[i]);
 				if (settings != null)
 				{
 					settings.m_areaMask = savedMasks[i];

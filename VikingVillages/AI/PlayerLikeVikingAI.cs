@@ -48,15 +48,11 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Keeps the viking's paths off the navmesh areas it avoids (see VikingCore.AvoidedAreas) and out of the water
-		/// while it needs to be (see VikingCore.UpdatePathing)
+		/// while it needs to be (see VikingCore.UpdatePathing), and lets them up and down ladders (see LadderLinks)
 		/// </summary>
 		protected override void StartPathing()
 		{
-			int avoided = viking.AvoidedAreas();
-			if (avoided != 0)
-			{
-				NavmeshRoofs.StartAvoiding(avoided);
-			}
+			NavmeshRoofs.StartAvoiding(viking.AvoidedAreas(), LadderLinks.AreaMask);
 			viking.UpdatePathing();
 		}
 
