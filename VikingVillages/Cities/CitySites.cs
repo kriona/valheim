@@ -33,10 +33,10 @@ namespace VikingVillages
 		/// The most the ground can rise and fall across where a city's walls go and across the whole of its ground, in
 		/// meters, how far above the water all of its ground has to be, and how far apart the ground is checked
 		/// </summary>
-		private const float WalledRise = 6f;
-		private const float SiteRise = 10f;
-		private const float AboveWater = 1f;
-		private const float SampleStep = 10f;
+		internal const float WalledRise = 6f;
+		internal const float SiteRise = 10f;
+		internal const float AboveWater = 1f;
+		internal const float SampleStep = 10f;
 
 		/// <summary>
 		/// How far a city keeps from the world's start, every other location and another city, past its own ground, in
@@ -44,7 +44,7 @@ namespace VikingVillages
 		/// </summary>
 		private const float StartGap = 300f;
 		private const float LocationGap = 30f;
-		private const float CityGap = 1500f;
+		internal const float CityGap = 1500f;
 
 		/// <summary>
 		/// How many spots are tried in all, and each frame, and how many of them have to be on ground never generated
@@ -57,7 +57,7 @@ namespace VikingVillages
 		/// <summary>
 		/// How far from the world's middle a city can go, in meters - short of the world's edge
 		/// </summary>
-		private const float WorldReach = WorldGenerator.worldSize - 500f;
+		internal const float WorldReach = WorldGenerator.worldSize - 500f;
 
 		/// <summary>
 		/// Whether this server has looked at this world's cities yet, how many spots it has tried, and the spots picked
@@ -324,7 +324,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="spot">Where the city's plaza would stand</param>
 		/// <returns>True when it does</returns>
-		private static bool AwayFromLocations(Vector3 spot)
+		internal static bool AwayFromLocations(Vector3 spot)
 		{
 			if (StartClearance.NearStart(spot))
 			{

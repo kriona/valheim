@@ -24,6 +24,7 @@ namespace VikingVillages
 			VillageBlueprints.RegisterCommand();
 			VillageSpawnCommand.Register();
 			CitySpawnCommand.Register();
+			CitySiteScan.Register();
 			TestLogCommand.Register();
 			QuestCommand.Register();
 			ServerVillageRun.RegisterCommand();

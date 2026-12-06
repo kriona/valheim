@@ -104,6 +104,7 @@ namespace VikingVillages
 			}
 			VillagePaths.Update();
 			CitySites.Update();
+			CitySiteScan.Update();
 			CityBuilder.Update();
 			CityHub.Update();
 			CityGates.Update();
