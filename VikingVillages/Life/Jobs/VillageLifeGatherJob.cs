@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Kriona.Ground;
 using UnityEngine;
+using UnityEngine.AI;
 
 namespace VikingVillages
 {
@@ -55,11 +56,12 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Picks a spot on a house's floor, on the navmesh at least a meter inside its bounds, within FloorSpotHeight of
-		/// the floor's height, not on the roof, indoors (see Indoors) and DoorClearance from its doors, so the viking isn't
-		/// in the way of anyone coming in or out - or, when it finds none in twice RestFloorSamples tries, the first
-		/// indoor spot it found however near a door, or else the middle of the house when that's indoors. A house's bounds
-		/// can reach well past its walls, so a spot outside them is only taken when nothing in the house is indoors - like
-		/// a house whose doors don't close off a room - first one clear of the doors, then one near them, then the middle
+		/// the floor's height, not on the roof, indoors (see Indoors), DoorClearance from its doors, so the viking isn't
+		/// in the way of anyone coming in or out, and FloorEdgeRoom from the navmesh's edge (see RoomAround), so it isn't
+		/// standing against a table or a post - or, when it finds none in twice RestFloorSamples tries, the first of the
+		/// others it found in the order FloorSpotRank gives them, taking the middle of the house when that's indoors
+		/// before any spot outdoors. A house's bounds can reach well past its walls, so a spot outside them is only taken
+		/// when nothing in the house is indoors - like a house whose doors don't close off a room
 		/// </summary>
 		/// <param name="house">The house</param>
 		/// <param name="indoors">Given whether the spot is indoors</param>
@@ -68,12 +70,8 @@ namespace VikingVillages
 		{
 			List<Vector3> doors = Village.Doors(house);
 			bool hasDoors = (doors.Count > 0);
-			Vector3 indoorNearDoor = house.Center;
-			bool hasIndoorNearDoor = false;
-			Vector3 outdoorClear = house.Center;
-			bool hasOutdoorClear = false;
-			Vector3 nearDoor = house.Center;
-			bool hasNearDoor = false;
+			Vector3 best = house.Center;
+			int bestRank = int.MaxValue;
 			for (int i = 0; i < RestFloorSamples * 2; i++)
 			{
 				Vector2 offset = Random.insideUnitCircle * Mathf.Max(0.5f, house.HalfSize - 1.5f);
@@ -85,31 +83,22 @@ namespace VikingVillages
 				}
 				bool inside = Indoors(valid, hasDoors);
 				bool clear = !doors.Exists((Vector3 door) => Utils.DistanceXZ(door, valid) < DoorClearance);
-				if (inside && clear)
+				int rank = FloorSpotRank(inside, clear, (inside && clear && RoomAround(valid)));
+				if (rank == 0)
 				{
 					indoors = true;
 					return(valid);
 				}
-				if (inside && !hasIndoorNearDoor)
+				if (rank < bestRank)
 				{
-					indoorNearDoor = valid;
-					hasIndoorNearDoor = true;
-				}
-				else if (!inside && clear && !hasOutdoorClear)
-				{
-					outdoorClear = valid;
-					hasOutdoorClear = true;
-				}
-				else if (!inside && !hasNearDoor)
-				{
-					nearDoor = valid;
-					hasNearDoor = true;
+					best = valid;
+					bestRank = rank;
 				}
 			}
-			if (hasIndoorNearDoor)
+			if (bestRank < FloorSpotIndoorRanks)
 			{
 				indoors = true;
-				return(indoorNearDoor);
+				return(best);
 			}
 			if (Indoors(house.Center, hasDoors))
 			{
@@ -117,7 +106,60 @@ namespace VikingVillages
 				return(house.Center);
 			}
 			indoors = false;
-			return(hasOutdoorClear ? outdoorClear : nearDoor);
+			return(best);
+		}
+
+		/// <summary>
+		/// How many of FloorSpotRank's ranks, from the first, are spots indoors
+		/// </summary>
+		internal const int FloorSpotIndoorRanks = 3;
+
+		/// <summary>
+		/// Ranks a spot on a house's floor for FloorSpot, the lowest taken first - indoors, clear of the doors and with
+		/// room around it; then indoors and clear of the doors by the navmesh's edge, like beside a table; then indoors near
+		/// a door; then outdoors clear of the doors; then outdoors near them
+		/// </summary>
+		/// <param name="inside">Whether the spot is indoors</param>
+		/// <param name="clear">Whether it's DoorClearance from the house's doors</param>
+		/// <param name="roomy">Whether it's FloorEdgeRoom from the navmesh's edge, which only counts for a spot indoors
+		/// and clear of the doors</param>
+		/// <returns>The rank, from 0</returns>
+		internal static int FloorSpotRank(bool inside, bool clear, bool roomy)
+		{
+			if (inside)
+			{
+				if (clear)
+				{
+					return(roomy ? 0 : 1);
+				}
+				return(2);
+			}
+			return(clear ? 3 : 4);
+		}
+
+		/// <summary>
+		/// Checks whether a spot on the navmesh stands FloorEdgeRoom or more from its edge, the way the navmesh runs round
+		/// a table, a post or a wall - or when there's no navmesh to check against
+		/// </summary>
+		/// <param name="point">The spot</param>
+		/// <returns>True when it does</returns>
+		private static bool RoomAround(Vector3 point)
+		{
+			if (Pathfinding.instance == null)
+			{
+				return(true);
+			}
+			Pathfinding.AgentSettings settings = Pathfinding.instance.GetSettings(Pathfinding.AgentType.Humanoid);
+			if (settings == null)
+			{
+				return(true);
+			}
+			NavMeshQueryFilter filter = new NavMeshQueryFilter { agentTypeID = settings.m_build.agentTypeID, areaMask = settings.m_areaMask };
+			if (!NavMesh.FindClosestEdge(point, out NavMeshHit edge, filter))
+			{
+				return(true);
+			}
+			return(edge.distance >= FloorEdgeRoom);
 		}
 
 		/// <summary>

@@ -360,6 +360,12 @@ namespace VikingVillages
 		private const float FloorSpotHeight = 1f;
 
 		/// <summary>
+		/// How far a spot on a house's floor picked first keeps from the navmesh's edge, in meters (see FloorSpot) - so
+		/// a viking doesn't stand against a table, a post or a wall, which the navmesh's edge runs round within a step
+		/// </summary>
+		private const float FloorEdgeRoom = 0.6f;
+
+		/// <summary>
 		/// Where a spot on a house's upper floor is looked for - at least UpstairsRise above its ground floor, up to
 		/// UpstairsReach, and within UpstairsProbe of each point tried, in meters (see UpstairsSpot)
 		/// </summary>
