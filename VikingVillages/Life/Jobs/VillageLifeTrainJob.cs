@@ -334,7 +334,7 @@ namespace VikingVillages
 		///   TrainBowStand in front of the dummy and shoots only wooden arrows at it, every TrainShotInterval, until the
 		///   time's up or they run out. Those left over it puts away for the next archer, unless it has no better arrows
 		/// Each hit raises the weapon's skill and each block its Blocking. Knocked from its spot, it walks back in front of
-		/// the dummy, which never turns, or as near as it gets in TrainCloseIn (see Approach). One viking trains at a time, by day, stopping at dusk, once it's wounded or when
+		/// the dummy, which never turns, or as near as it gets in TrainCloseIn (see Approach). One viking trains at a time, by day, stopping at dusk - except in a city, which is lit through the night (see DayOver) - once it's wounded or when
 		/// the dummy is gone
 		/// </summary>
 		private class TrainJob : Job
@@ -411,7 +411,7 @@ namespace VikingVillages
 				{
 					return(Stop("the dummy is gone"));
 				}
-				if (IsNight() || IsDusk())
+				if (life.DayOver())
 				{
 					return(Stop("it's dusk"));
 				}

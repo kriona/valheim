@@ -362,7 +362,7 @@ They go to the gathering fire nearest their home with room - the village's own f
 
 In a thunderstorm, they gather inside their house instead, standing on its floor until bedtime. Light rain doesn't send them in.
 
-A city's Vikings gather at the plaza's fire until their schedule's evening at the tavern begins at 20:00, then go inside a tavern and stand on its floor until bedtime - those who live in a tavern in their own, the others in whichever the fewest are gathered in (see [The People](LOGIC.md#the-people) in LOGIC.md and [Schedules](CITIES.md#schedules)). A city with no tavern keeps gathering at the plaza's fire.
+A city's Vikings don't gather at dusk - their free time goes on into the dark until their schedule's evening at the tavern begins at 20:00 - then go inside a tavern and stand on its floor until bedtime - those who live in a tavern in their own, the others in whichever the fewest are gathered in (see [The People](LOGIC.md#the-people) in LOGIC.md and [Schedules](CITIES.md#schedules)). A city with no tavern keeps gathering at the plaza's fire.
 
 ### Tell a Story
 

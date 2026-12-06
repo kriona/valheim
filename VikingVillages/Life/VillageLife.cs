@@ -2884,8 +2884,9 @@ namespace VikingVillages
 					work = new RestJob(this);
 				}
 				// A city viking getting up stays home until its work starts, and a shopkeeper minding its shop in its work
-				// time takes up any work that comes along
-				if (work == null && (job is IdleJob || job is StrollJob || job is PetJob || job is LookoutJob || (job is MindShopJob minding && !minding.Tavern && CityActivity() == CitySchedule.Activity.Work)) && !IsNight() && !IsDusk() && CityActivity() != CitySchedule.Activity.WakeUp)
+				// time takes up any work that comes along - and a city viking in its free time does after dark too, since the
+				// city is lit
+				if (work == null && (job is IdleJob || job is StrollJob || job is PetJob || job is LookoutJob || (job is MindShopJob minding && !minding.Tavern && CityActivity() == CitySchedule.Activity.Work)) && ((!IsNight() && !IsDusk()) || CityFreeTime()) && CityActivity() != CitySchedule.Activity.WakeUp)
 				{
 					work = FindWork();
 				}
@@ -3505,6 +3506,17 @@ namespace VikingVillages
 		internal static bool IsDusk()
 		{
 			return(EnvMan.instance != null && !EnvMan.IsNight() && EnvMan.instance.GetDayFraction() >= DuskStart);
+		}
+
+		/// <summary>
+		/// Checks whether the day's over for the viking's work and pastimes - at dusk and night in a village, and never in
+		/// a city, which is lit through the night, so its vikings keep on with what they're doing until their schedule
+		/// says otherwise
+		/// </summary>
+		/// <returns>True when it is</returns>
+		private bool DayOver()
+		{
+			return((IsNight() || IsDusk()) && (village == null || !village.IsCity()));
 		}
 
 		/// <summary>

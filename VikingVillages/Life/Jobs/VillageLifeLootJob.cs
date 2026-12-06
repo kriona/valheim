@@ -99,10 +99,11 @@ namespace VikingVillages
 			/// where it stands what no chest has room for anymore
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
-			/// <returns>True once it's all put away, gone, or it's dusk, unless it's clearing up after a fight</returns>
+			/// <returns>True once it's all put away, gone, or the day's over (see DayOver), unless it's clearing up after a
+			/// fight</returns>
 			public override bool Tick(float dt)
 			{
-				if (!afterFight && (IsNight() || IsDusk()))
+				if (!afterFight && life.DayOver())
 				{
 					return(true);
 				}

@@ -286,6 +286,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a city viking's schedule has it free now, between its work and its evening at the tavern - when
+		/// dusk and the dark don't send it to gather, since a city is lit through the night and gathers only in its
+		/// taverns
+		/// </summary>
+		/// <returns>True when it does</returns>
+		private bool CityFreeTime()
+		{
+			return(CityActivity() == CitySchedule.Activity.Free);
+		}
+
+		/// <summary>
 		/// Checks whether a city viking's schedule has it asleep now while a village's viking would be up - asleep by
 		/// day, like the Watch between shifts
 		/// </summary>

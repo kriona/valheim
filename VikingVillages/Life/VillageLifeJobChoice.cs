@@ -62,7 +62,8 @@ namespace VikingVillages
 		/// the day, hunting, strolling or standing about - in the rain leaving out strolling, petting and getting rested
 		/// again, and standing about inside its house. A city viking keeps to its schedule first: its watch, minding its
 		/// shop or tavern (see FindShopWork) and its wake-up jobs (see FindWakeUpWork) - and takes on only its profession's
-		/// chores, in its work time (see CityChores)
+		/// chores, in its work time (see CityChores). A city is lit through the night, so its free time goes on into the
+		/// dark rather than gathering at a fire (see CityFreeTime)
 		/// </summary>
 		/// <returns>The job</returns>
 		private Job ChooseJob()
@@ -186,6 +187,9 @@ namespace VikingVillages
 			{
 				return(FindWakeUpWork());
 			}
+			// A city is lit through the night and has no fire to gather at, so a city viking's free time goes on into the
+			// dark until its evening at the tavern (see CityFreeTime)
+			bool freeEvening = CityFreeTime();
 			if (IsNight())
 			{
 				// Food left cooking into the night is taken off once it's done, by the next viking up and about
@@ -217,11 +221,22 @@ namespace VikingVillages
 				{
 					return(new WatchJob(this));
 				}
-				// One that isn't ready for bed yet stays by the fire a while - a city viking until its schedule's bedtime
-				return(NightBedtime() ? (Job)new RestJob(this) : new GatherJob(this, false));
+				// One that isn't ready for bed yet stays by the fire a while - a city viking until its schedule's bedtime, in
+				// the tavern, and in its free time before that, out and about
+				if (NightBedtime())
+				{
+					return(new RestJob(this));
+				}
+				if (!freeEvening)
+				{
+					return(new GatherJob(this, false));
+				}
 			}
-			// Tonight's bedtime is picked again when the night comes
-			bedAt = -1f;
+			else
+			{
+				// Tonight's bedtime is picked again when the night comes
+				bedAt = -1f;
+			}
 			if (IsDusk())
 			{
 				// Food left on a station is taken off before the village gathers, so it doesn't burn in the night, and food
@@ -229,7 +244,11 @@ namespace VikingVillages
 				// whose torches won't see it through the dark crafts one, and one with a forsaken power another of the
 				// village doesn't know teaches it to them
 				Job tend = FindTendWork();
-				return(tend ?? FindCarriedFoodWork() ?? FindNightEatWork() ?? FindNightTorchWork() ?? FindTeachWork() ?? new GatherJob(this, false));
+				Job dusk = (tend ?? FindCarriedFoodWork() ?? FindNightEatWork() ?? FindNightTorchWork() ?? FindTeachWork());
+				if (dusk != null || !freeEvening)
+				{
+					return(dusk ?? new GatherJob(this, false));
+				}
 			}
 			Job work = FindWork();
 			if (work != null)
