@@ -12,7 +12,8 @@ namespace VikingVillages
 	/// kri_vv_testlog command (see TestLogCommand) - the time and the game's day on every line, why each viking died and
 	/// the hits it took before, a snapshot of every village and viking every SnapshotInterval seconds, raids starting and
 	/// ending, vikings leaving the village, ending up under the ground, in the water, badly hurt, hungry with no food or
-	/// with broken gear, creatures killed around the village, loot that despawned before a viking put it away, each kind
+	/// with broken gear, creatures killed around the village, beehives not making honey (see HiveWatch), loot that
+	/// despawned before a viking put it away, each kind
 	/// of exception once, and frames that hitch, where the time goes with each snapshot (see PerfLog), the groups of vikings the server keeps on the road with each snapshot,
 	/// every village's resources each game day (see ResourceLedger) - and totals of what the vikings did and what
 	/// happened to them, written with each snapshot and as the run ends
@@ -215,6 +216,7 @@ namespace VikingVillages
 			raids.Clear();
 			zombiesSeen.Clear();
 			PenWatch.Clear();
+			HiveWatch.Clear();
 			FoodLedger.Clear();
 			ResourceLedger.Clear();
 			VillageLife.ForgetFoodLow();
@@ -324,11 +326,11 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Names a village for the run's file and status
+		/// Names a village for the run's file, its status and its lines
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>Its name and where its farm stands</returns>
-		private static string VillageLabel(Village village)
+		internal static string VillageLabel(Village village)
 		{
 			string name = VillageNames.Get(village);
 			return(((name.Length > 0) ? name + " at " : "the village at ") + village.Farm.ToString("F0"));
@@ -479,8 +481,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Times the frame, ends the run as the world is left, and every TickInterval takes up a village for a run that
 		/// has none yet and checks on the raids, the zombie vikings coming near villages, the livestock getting out of
-		/// their pens (see PenWatch), the villages due their day's food and resource lines (see FoodLedger and
-		/// ResourceLedger) and the vikings this client runs, and every SnapshotInterval writes a snapshot
+		/// their pens (see PenWatch), the beehives not making honey (see HiveWatch), the villages due their day's food
+		/// and resource lines (see FoodLedger and ResourceLedger) and the vikings this client runs, and every
+		/// SnapshotInterval writes a snapshot
 		/// </summary>
 		public static void Update()
 		{
@@ -506,6 +509,7 @@ namespace VikingVillages
 			CheckRaids();
 			CheckZombies();
 			PenWatch.Check();
+			HiveWatch.Check();
 			VillageLife.CheckFoodLow();
 			FoodLedger.CheckDay();
 			ResourceLedger.CheckDay();
