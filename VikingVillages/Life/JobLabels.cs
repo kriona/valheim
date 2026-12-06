@@ -40,6 +40,7 @@ namespace VikingVillages
 			{ "HostEnvoyJob", "host the Dvergr envoy" },
 			{ "AwaitEnvoyJob", "wait for the Dvergr envoy" },
 			{ "HiveJob", "build beehive" },
+			{ "WildHiveJob", "wild beehive" },
 			{ "HuntJob", "hunt" },
 			{ "IdleJob", "" },
 			{ "KeepByJob", "guard merchant" },

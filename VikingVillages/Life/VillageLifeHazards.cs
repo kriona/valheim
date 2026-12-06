@@ -338,5 +338,48 @@ namespace VikingVillages
 			ai.MoveTowards(away.normalized, true);
 			return(true);
 		}
+
+		/// <summary>
+		/// How far past a wild beehive's bees' reach a viking keeps, in meters
+		/// </summary>
+		private const float StingMargin = 1f;
+
+		/// <summary>
+		/// Whether the viking is stepping out of a wild beehive's bees' reach
+		/// </summary>
+		private bool steppingFromStings;
+
+		/// <summary>
+		/// Has the viking step out of a wild beehive's bees' reach when it's within StingMargin of it, running straight
+		/// away from the hive, even in a fight - unless it's taking the hive out (see WildHiveJob). It keeps its job,
+		/// picking it up again once it's clear, unless it's sitting, lying or on a seat, which it has to get up from
+		/// </summary>
+		/// <returns>True while it's stepping away, so the AI's own update is skipped</returns>
+		private bool UpdateStings()
+		{
+			if (job is WildHiveJob || !WildHives.Stinging(humanoid.GetCenterPoint(), StingMargin, out WearNTear hive))
+			{
+				steppingFromStings = false;
+				return(false);
+			}
+			Vector3 away = transform.position - hive.transform.position;
+			away.y = 0f;
+			if (away.sqrMagnitude < 0.01f)
+			{
+				away = -transform.forward;
+			}
+			if (attachPoint != null || VikingPoses.SettledDown(humanoid, out bool _))
+			{
+				Interrupt("stings");
+			}
+			if (!steppingFromStings)
+			{
+				steppingFromStings = true;
+				TestLog.Count("Stepped away from a wild beehive, by job", ((job != null) ? LogJobName() : "none"));
+			}
+			mover = "stepping away from a wild beehive";
+			ai.MoveTowards(away.normalized, true);
+			return(true);
+		}
 	}
 }

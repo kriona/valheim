@@ -12,13 +12,13 @@ namespace VikingVillages
 	{
 		/// <summary>
 		/// Checks whether the viking is waiting for a corpse to rise, aiming at a bird or prey, ready for a raid on its
-		/// village, sparring with a training dummy or guarding a Farmer working late (see EscortJob), which keeps its
-		/// weapon drawn
+		/// village, sparring with a training dummy, guarding a Farmer working late (see EscortJob) or taking out a wild
+		/// beehive (see WildHiveJob), which keeps its weapon drawn
 		/// </summary>
 		/// <returns>True while it is</returns>
 		public bool IsWary()
 		{
-			return(waitingFor != ZDOID.None || aimingBow || RaidReady() || sparring != null || job is EscortJob);
+			return(waitingFor != ZDOID.None || aimingBow || RaidReady() || sparring != null || job is EscortJob || job is WildHiveJob);
 		}
 
 		/// <summary>

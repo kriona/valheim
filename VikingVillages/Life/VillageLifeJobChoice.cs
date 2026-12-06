@@ -126,6 +126,15 @@ namespace VikingVillages
 			{
 				return(new RestJob(this));
 			}
+			// A PC viking that sees a wild beehive near home by day takes it out before anything else
+			if (!IsNight() && !IsDusk())
+			{
+				Job wildHive = FindWildHiveWork();
+				if (wildHive != null)
+				{
+					return(wildHive);
+				}
+			}
 			// A city viking whose wake-up was cut short by a fight or an alarm does its wake-up jobs first, eating straight
 			// away
 			Job owed = FindOwedWakeUpWork();

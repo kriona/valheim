@@ -2326,8 +2326,8 @@ namespace VikingVillages
 			{
 				return(true);
 			}
-			bool escaping = (UpdateFlames(dt) || UpdatePoison() || UpdateRoots());
-			partStart = PerfLog.Next(PerfLog.LifeGroup, "flames, poison and roots", partStart);
+			bool escaping = (UpdateFlames(dt) || UpdatePoison() || UpdateStings() || UpdateRoots());
+			partStart = PerfLog.Next(PerfLog.LifeGroup, "flames, poison, stings and roots", partStart);
 			if (escaping)
 			{
 				return(true);
@@ -2857,6 +2857,11 @@ namespace VikingVillages
 				if (work == null && PicksUpKillLoot())
 				{
 					work = FindKillLoot();
+				}
+				// A PC viking that sees a wild beehive near home by day takes it out, dropping what it would drop for loot
+				if (work == null && !IsNight() && !IsDusk() && (job == null || job is ForageJob || YieldsToLoot()))
+				{
+					work = FindWildHiveWork();
 				}
 				if (work == null && AfterFight() && YieldsToLoot())
 				{
