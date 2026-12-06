@@ -126,6 +126,25 @@ namespace CreatureMarker
 		private readonly List<Marker> markers = new List<Marker>();
 
 		/// <summary>
+		/// The creature whose marker each grouped creature shared last frame, its own when it was first of its group or
+		/// on its own, so it stays with that group (see CreatureGroups)
+		/// </summary>
+		private readonly Dictionary<Object, Object> groupedWith = new Dictionary<Object, Object>();
+
+		/// <summary>
+		/// Reused while grouping each frame - the creatures that can be grouped, by their places in the marked list,
+		/// where their arrows land, their kinds and where in these lists the first of their last group is, each one's
+		/// place in these lists by its creature, each group's target by its first creature, and the targets shown
+		/// </summary>
+		private readonly List<int> groupCandidates = new List<int>();
+		private readonly List<Vector2> groupPoints = new List<Vector2>();
+		private readonly List<int> groupKinds = new List<int>();
+		private readonly List<int> groupPrevious = new List<int>();
+		private readonly Dictionary<Object, int> candidateOf = new Dictionary<Object, int>();
+		private readonly Dictionary<Object, Target> groupTargets = new Dictionary<Object, Target>();
+		private readonly List<Target> shownTargets = new List<Target>();
+
+		/// <summary>
 		/// The mask cutting the markers seen through each portal to its opening, by portal
 		/// </summary>
 		private readonly Dictionary<Object, OpeningMask> masks = new Dictionary<Object, OpeningMask>();
@@ -240,7 +259,7 @@ namespace CreatureMarker
 				float farDistanceSquared = CreatureConfig.FarDistance * CreatureConfig.FarDistance;
 				Vector3 farScale = Vector3.one * CreatureConfig.FarScale;
 				Vector3 playerPosition = player.transform.position;
-				foreach (Target target in marked)
+				foreach (Target target in GroupCreatures(marked, enemyHud, camera, playerPosition))
 				{
 					Marker marker = GetMarker(used, enemyHud);
 					used++;
@@ -352,6 +371,105 @@ namespace CreatureMarker
 				SetActive(markers[i].alarm.gameObject, false);
 			}
 			HideUnusedMasks();
+		}
+
+		/// <summary>
+		/// Lists the targets to show on screen, with the creatures past Creature Group Distance whose arrows land close
+		/// together - of the same kind, color and either on screen or pinned to its edge - sharing one marker at their
+		/// middle, named after their kind with how many there are, like Viking (x5) (see CreatureGroups). Players, ping
+		/// and shout texts, what's seen through a portal, and creatures that are provoked, talking or have the game's own
+		/// name showing above them keep markers of their own. Each target keeps its place in the list, a group taking its
+		/// first creature's
+		/// </summary>
+		/// <param name="marked">The marked targets</param>
+		/// <param name="enemyHud">The enemy HUD, for whether the game shows a creature's name</param>
+		/// <param name="camera">The main camera</param>
+		/// <param name="playerPosition">Where the local player is</param>
+		/// <returns>The targets to show, marked itself when creatures aren't grouped</returns>
+		private List<Target> GroupCreatures(List<Target> marked, EnemyHud enemyHud, Camera camera, Vector3 playerPosition)
+		{
+			float beyond = CreatureConfig.CreatureGroupDistance;
+			if (beyond <= 0f)
+			{
+				groupedWith.Clear();
+				return(marked);
+			}
+			float beyondSquared = beyond * beyond;
+			Vector2 screenSize = new Vector2(Screen.width, Screen.height);
+			groupCandidates.Clear();
+			groupPoints.Clear();
+			groupKinds.Clear();
+			groupPrevious.Clear();
+			candidateOf.Clear();
+			for (int i = 0; i < marked.Count; i++)
+			{
+				Target target = marked[i];
+				Character character = target.source as Character;
+				if (character == null || character is Player || target.provoked || target.throughPortal || target.chatText || Vector3.SqrMagnitude(target.position - playerPosition) <= beyondSquared)
+				{
+					continue;
+				}
+				if (GetDialogRect(target.source).HasValue || GetGameHudHeight(enemyHud, target.source) >= 0f)
+				{
+					continue;
+				}
+				Vector3 screen = camera.WorldToScreenPointScaled(target.top);
+				bool onScreen = ScreenEdge.OnScreen(screen, screenSize);
+				Vector2 point = (onScreen ? (Vector2)screen : ScreenEdge.Pin(screen, screenSize, EdgeMargin, target.position.y > playerPosition.y + HigherMargin, out Vector2 _));
+				int prefab = ((character.m_nview != null && character.m_nview.IsValid()) ? character.m_nview.GetZDO().GetPrefab() : character.m_name.GetStableHashCode());
+				candidateOf[target.source] = groupCandidates.Count;
+				groupCandidates.Add(i);
+				groupPoints.Add(point);
+				groupKinds.Add(((prefab * 31) + target.color.GetHashCode()) * 2 + (onScreen ? 1 : 0));
+			}
+			foreach (int i in groupCandidates)
+			{
+				int previous = -1;
+				if (groupedWith.TryGetValue(marked[i].source, out Object first) && first != null && candidateOf.TryGetValue(first, out int place))
+				{
+					previous = place;
+				}
+				groupPrevious.Add(previous);
+			}
+			float scale = Screen.height / CreatureGroups.ReferenceHeight;
+			List<List<int>> groups = CreatureGroups.Group(groupPoints, groupKinds, groupPrevious, CreatureGroups.JoinReach * scale, CreatureGroups.LeaveReach * scale);
+			groupedWith.Clear();
+			groupTargets.Clear();
+			foreach (List<int> group in groups)
+			{
+				Target first = marked[groupCandidates[group[0]]];
+				Vector3 position = Vector3.zero;
+				Vector3 top = Vector3.zero;
+				foreach (int member in group)
+				{
+					Target target = marked[groupCandidates[member]];
+					groupedWith[target.source] = first.source;
+					position += target.position;
+					top += target.top;
+				}
+				if (group.Count > 1)
+				{
+					first.position = position / group.Count;
+					first.top = top / group.Count;
+					first.nameToken = ((Character)first.source).m_name;
+					first.level = 1;
+					first.grouped = group.Count;
+				}
+				groupTargets[first.source] = first;
+			}
+			shownTargets.Clear();
+			for (int i = 0; i < marked.Count; i++)
+			{
+				if (!candidateOf.ContainsKey(marked[i].source))
+				{
+					shownTargets.Add(marked[i]);
+				}
+				else if (groupTargets.TryGetValue(marked[i].source, out Target group))
+				{
+					shownTargets.Add(group);
+				}
+			}
+			return(shownTargets);
 		}
 
 		/// <summary>

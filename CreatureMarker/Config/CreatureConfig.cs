@@ -39,6 +39,7 @@ namespace CreatureMarker
 		private const string MaxDistanceKey = "Max Distance";
 		private const string FarDistanceKey = "Far Distance";
 		private const string FarScaleKey = "Far Scale";
+		private const string CreatureGroupDistanceKey = "Creature Group Distance";
 		private const string BobHeightKey = "Bob Height";
 		private const string ShowNameKey = "Show Name";
 		private const string ShowDistanceKey = "Show Distance";
@@ -85,6 +86,7 @@ namespace CreatureMarker
 		private const float DefaultFarDistance = 50f;
 		private const float DefaultFarScale = 0.66f;
 		private const float MinFarScale = 0.2f;
+		private const float DefaultCreatureGroupDistance = 20f;
 		private const float DefaultBobHeight = 0f;
 		private const float MaxBobHeight = 30f;
 		private const float DefaultItemGroupDistance = 15f;
@@ -164,6 +166,7 @@ namespace CreatureMarker
 		private static readonly string maxDistanceNote = "Meters, for every switch whose own Max Distance is 0, from " + MinMaxDistance + " to " + MaxMaxDistance + ", default " + DefaultMaxDistance;
 		private static readonly string farDistanceNote = "Meters beyond which a marker is drawn at Far Scale, from " + MinMaxDistance + " to " + MaxMaxDistance + ", default " + DefaultFarDistance;
 		private static readonly string farScaleNote = "Size of a marker beyond Far Distance, from " + MinFarScale.ToString(CultureInfo.InvariantCulture) + " to 1 (no shrinking), default " + DefaultFarScale.ToString(CultureInfo.InvariantCulture);
+		private static readonly string creatureGroupDistanceNote = "Meters beyond which creatures of the same kind and color whose markers sit close together on screen share one marker, like Viking (x5), from 0 (never grouped) to " + MaxMaxDistance + ", default " + DefaultCreatureGroupDistance;
 		private static readonly string itemGroupDistanceNote = "Meters beyond which items of the same kind lying within " + ItemGroups.Reach.ToString(CultureInfo.InvariantCulture) + " meters of each other share one marker, like Wood (x5), from 0 (never grouped) to " + MaxMaxDistance + ", default " + DefaultItemGroupDistance;
 		private static readonly string bobHeightNote ="Pixels an on-screen arrow bobs up and down, from 0 (disables bobbing) to " + MaxBobHeight + ", default " + DefaultBobHeight;
 		private static readonly string passiveColorNote = "Creatures that won't attack you, including birds, default " + DefaultPassiveColor;
@@ -202,6 +205,7 @@ namespace CreatureMarker
 		private static ConfigEntry<float> maxDistanceEntry;
 		private static ConfigEntry<float> farDistanceEntry;
 		private static ConfigEntry<float> farScaleEntry;
+		private static ConfigEntry<float> creatureGroupDistanceEntry;
 		private static ConfigEntry<float> bobHeightEntry;
 		private static ConfigEntry<Color> passiveColorEntry;
 		private static ConfigEntry<Color> hostileColorEntry;
@@ -289,6 +293,12 @@ namespace CreatureMarker
 		/// Size of the arrow and label of a target beyond Far Distance, as a fraction of their full size
 		/// </summary>
 		public static float FarScale { get; private set; } = DefaultFarScale;
+
+		/// <summary>
+		/// Distance from the player, in meters, beyond which creatures of the same kind and color whose markers sit close
+		/// together on screen share one marker, 0 for never (see CreatureGroups)
+		/// </summary>
+		public static float CreatureGroupDistance { get; private set; } = DefaultCreatureGroupDistance;
 
 		/// <summary>
 		/// How far, in pixels, an on-screen arrow bobs up and down, 0 disables bobbing
@@ -724,6 +734,7 @@ namespace CreatureMarker
 			maxDistanceEntry = BindSetting(MarkersSection, MaxDistanceKey, DefaultMaxDistance, maxDistanceNote, new AcceptableValueRange<float>(MinMaxDistance, MaxMaxDistance), order--);
 			farDistanceEntry = BindSetting(MarkersSection, FarDistanceKey, DefaultFarDistance, farDistanceNote, new AcceptableValueRange<float>(MinMaxDistance, MaxMaxDistance), order--);
 			farScaleEntry = BindSetting(MarkersSection, FarScaleKey, DefaultFarScale, farScaleNote, new AcceptableValueRange<float>(MinFarScale, 1f), order--);
+			creatureGroupDistanceEntry = BindSetting(MarkersSection, CreatureGroupDistanceKey, DefaultCreatureGroupDistance, creatureGroupDistanceNote, new AcceptableValueRange<float>(0f, MaxMaxDistance), order--);
 			bobHeightEntry = BindSetting(MarkersSection, BobHeightKey, DefaultBobHeight, bobHeightNote, new AcceptableValueRange<float>(0f, MaxBobHeight), order--);
 			passiveColorEntry = BindSetting(ColorsSection, PassiveColorKey, ParseColor(DefaultPassiveColor, Color.green), passiveColorNote, null, order--);
 			hostileColorEntry = BindSetting(ColorsSection, HostileColorKey, ParseColor(DefaultHostileColor, Color.yellow), hostileColorNote, null, order--);
@@ -797,6 +808,7 @@ namespace CreatureMarker
 				maxDistanceEntry.Value = MaxDistance;
 				farDistanceEntry.Value = FarDistance;
 				farScaleEntry.Value = FarScale;
+				creatureGroupDistanceEntry.Value = CreatureGroupDistance;
 				bobHeightEntry.Value = BobHeight;
 				passiveColorEntry.Value = passiveColor;
 				hostileColorEntry.Value = hostileColor;
@@ -853,6 +865,7 @@ namespace CreatureMarker
 			MaxDistance = maxDistanceEntry.Value;
 			FarDistance = farDistanceEntry.Value;
 			FarScale = farScaleEntry.Value;
+			CreatureGroupDistance = creatureGroupDistanceEntry.Value;
 			BobHeight = bobHeightEntry.Value;
 			passiveColorText = TakeEntryColor(passiveColorEntry, passiveColorText, ref passiveColor);
 			hostileColorText = TakeEntryColor(hostileColorEntry, hostileColorText, ref hostileColor);
@@ -1749,6 +1762,7 @@ namespace CreatureMarker
 			MaxDistance =TakeFloat(values, MaxDistanceKey, DefaultMaxDistance, MinMaxDistance, MaxMaxDistance);
 			FarDistance = TakeFloat(values, FarDistanceKey, DefaultFarDistance, MinMaxDistance, MaxMaxDistance);
 			FarScale = TakeFloat(values, FarScaleKey, DefaultFarScale, MinFarScale, 1f);
+			CreatureGroupDistance = TakeFloat(values, CreatureGroupDistanceKey, DefaultCreatureGroupDistance, 0f, MaxMaxDistance);
 			BobHeight = TakeFloat(values, BobHeightKey, DefaultBobHeight, 0f, MaxBobHeight);
 			passiveColorText = TakeColor(values, PassiveColorKey, DefaultPassiveColor, out passiveColor);
 			hostileColorText = TakeColor(values, HostileColorKey, DefaultHostileColor, out hostileColor);
@@ -2035,6 +2049,7 @@ namespace CreatureMarker
 			AppendLine(builder, MaxDistanceKey, MaxDistance.ToString(CultureInfo.InvariantCulture), maxDistanceNote);
 			AppendLine(builder, FarDistanceKey, FarDistance.ToString(CultureInfo.InvariantCulture), farDistanceNote);
 			AppendLine(builder, FarScaleKey, FarScale.ToString(CultureInfo.InvariantCulture), farScaleNote);
+			AppendLine(builder, CreatureGroupDistanceKey, CreatureGroupDistance.ToString(CultureInfo.InvariantCulture), creatureGroupDistanceNote);
 			builder.Append("\r\n");
 			AppendLine(builder, BobHeightKey, BobHeight.ToString(CultureInfo.InvariantCulture), bobHeightNote);
 			AppendLine(builder, PassiveColorKey, passiveColorText, passiveColorNote);

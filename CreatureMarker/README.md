@@ -10,6 +10,7 @@ Note: this mod can help a lot if you have anxiety while playing the game, as mon
 - Marks leviathans and lava leviathans, so they're easy to find when you want their chitin or flametal ore
 - Marks other players who are sharing their position on the map, unless they're sneaking
 - Marks the spawners that keep bringing out monsters, like greydwarf nests, body piles and bone piles, along with the hostile creatures, so you can find them and destroy them
+- Farther off, creatures of the same kind whose markers sit close together on screen share one marker, like "Viking (x5)", so a crowd doesn't fill the screen
 - Can mark every item lying on the ground, so dropped loot is easy to spot, with items of the same kind lying together farther off sharing one marker, like "Wood (x5)"
 - Can mark every portal, labeled with its tag, so you can find your way back to the one you came through
 - Marks tombstones, labeled with whose they are, so you can find your way back to your things after dying
@@ -74,6 +75,7 @@ These are the settings I have changed from the defaults when I play:
 | Max Distance | 50 | How far away, in meters, a creature can be and still get a marker (5 - 500), unless its switch has a Max Distance of its own |
 | Far Distance | 50 | How far away, in meters, a creature has to be for its marker to be drawn at Far Scale (5 - 500) |
 | Far Scale | 0.66 | Size of the arrow and label of a creature beyond Far Distance (0.2 - 1). 1 keeps every marker full size |
+| Creature Group Distance | 20 | How far away, in meters, creatures have to be for those of the same kind and color whose markers sit within about 60 pixels of each other on a 1080p screen to share one marker at their middle, named with how many there are, like "Viking (x5)" (0 - 500). A creature that's provoked, talking or has the game's own name showing keeps its own marker, and the map still shows a dot for each. 0 never groups them |
 | Bob Height | 0 | How far, in pixels, an on-screen arrow bobs up and down (0 - 30). 0 disables bobbing |
 | Show Name | false | Shows the creature's name with its marker |
 | Show Distance | false | Shows the creature's distance with its marker |
