@@ -573,6 +573,12 @@ namespace VikingVillages
 		private const float LootBatchReach = 15f;
 
 		/// <summary>
+		/// How near the loot another viking is going for an item has to lie to be left to that viking, which picks it up
+		/// along with the rest of the pile, rather than another viking setting out for each item, in meters
+		/// </summary>
+		internal const float LootClusterReach = 6f;
+
+		/// <summary>
 		/// How far past where the vikings pick up loot the debug hover text counts what's lying around, in meters
 		/// </summary>
 		private const float DebugLootMargin = 20f;

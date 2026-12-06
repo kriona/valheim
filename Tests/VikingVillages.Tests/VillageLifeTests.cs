@@ -1629,6 +1629,22 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that loot near what another viking is going for, seen from above, is left to that viking, and loot
+		/// farther off, or with no one going for anything, isn't
+		/// </summary>
+		[Fact]
+		public void LeavesAPileToTheVikingGoingForIt()
+		{
+			List<Vector3> gathering = new List<Vector3> { new Vector3(10f, 0f, 10f), new Vector3(-40f, 5f, 0f) };
+			Assert.True(VillageLife.InCluster(new Vector3(12f, 3f, 11f), gathering));
+			Assert.True(VillageLife.InCluster(new Vector3(10f + VillageLife.LootClusterReach, 0f, 10f), gathering));
+			Assert.True(VillageLife.InCluster(new Vector3(-38f, 0f, 2f), gathering));
+			Assert.False(VillageLife.InCluster(new Vector3(10f, 0f, 10.1f + VillageLife.LootClusterReach), gathering));
+			Assert.False(VillageLife.InCluster(new Vector3(0f, 0f, 0f), gathering));
+			Assert.False(VillageLife.InCluster(new Vector3(10f, 0f, 10f), new List<Vector3>()));
+		}
+
+		/// <summary>
 		/// Checks that a viking only gets food as day work while food is low and it may hunt, hunting wild prey that drops
 		/// food when it can, and slaughtering livestock only with no such prey about for any of the village's hunters
 		/// </summary>

@@ -261,6 +261,7 @@ namespace VikingVillages
 			}
 			ZNetView best = null;
 			float bestDistance = float.MaxValue;
+			List<Vector3> gathering = OthersGathering();
 			foreach (ItemDrop drop in LoadedDrops())
 			{
 				ZNetView view = ((drop != null) ? drop.m_nview : null);
@@ -269,7 +270,7 @@ namespace VikingVillages
 					continue;
 				}
 				ZDOID id = view.GetZDO().m_uid;
-				if (Avoided(id) || (workClaims.TryGetValue(id, out VillageLife holder) && holder != this && holder != null && holder.job != null))
+				if (Avoided(id) || (workClaims.TryGetValue(id, out VillageLife holder) && holder != this && holder != null && holder.job != null) || InCluster(view.transform.position, gathering))
 				{
 					continue;
 				}
@@ -349,6 +350,7 @@ namespace VikingVillages
 			bool city = (village.IsCity() && !Travelling());
 			CityRange.Range range = (city ? LootRange(CityRangeNow(), Peaceful()) : CityRange.Range.Anywhere);
 			List<KeyValuePair<float, ZNetView>> found = new List<KeyValuePair<float, ZNetView>>();
+			List<Vector3> gathering = OthersGathering();
 			foreach (ItemDrop drop in LoadedDrops())
 			{
 				ZNetView view = ((drop != null) ? drop.m_nview : null);
@@ -366,6 +368,11 @@ namespace VikingVillages
 					continue;
 				}
 				if (workClaims.TryGetValue(id, out VillageLife holder) && holder != this && holder != null && holder.job != null)
+				{
+					continue;
+				}
+				// The pile another viking is going for is left to it, which gathers the rest as it picks that up
+				if (InCluster(view.transform.position, gathering))
 				{
 					continue;
 				}
@@ -405,6 +412,50 @@ namespace VikingVillages
 				}
 			}
 			return(null);
+		}
+
+		/// <summary>
+		/// Finds where the loot the other vikings of this client are going for lies, so the loot near it is left to them
+		/// to gather with it (see InCluster)
+		/// </summary>
+		/// <returns>Where each one's loot lies</returns>
+		private List<Vector3> OthersGathering()
+		{
+			List<Vector3> spots = new List<Vector3>();
+			HashSet<VillageLife> seen = new HashSet<VillageLife>();
+			foreach (VillageLife holder in workClaims.Values)
+			{
+				if (holder == null || holder == this || !seen.Add(holder))
+				{
+					continue;
+				}
+				if (holder.job is LootJob looting && looting.Gathering(out Vector3 at))
+				{
+					spots.Add(at);
+				}
+			}
+			return(spots);
+		}
+
+		/// <summary>
+		/// Checks whether loot lies within LootClusterReach of loot another viking is going for, seen from above, which
+		/// leaves it to that viking to pick up along with the rest of the pile
+		/// </summary>
+		/// <param name="point">Where the loot lies</param>
+		/// <param name="gathering">Where the loot the other vikings are going for lies (see OthersGathering)</param>
+		/// <returns>True when it's left to another viking</returns>
+		internal static bool InCluster(Vector3 point, List<Vector3> gathering)
+		{
+			foreach (Vector3 spot in gathering)
+			{
+				float x = point.x - spot.x;
+				float z = point.z - spot.z;
+				if (x * x + z * z <= LootClusterReach * LootClusterReach)
+				{
+					return(true);
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>

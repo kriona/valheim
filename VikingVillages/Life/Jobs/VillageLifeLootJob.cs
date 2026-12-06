@@ -141,6 +141,18 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Gets where the loot the viking is going for lies, which the loot lying near it is left to the viking for
+			/// (see OthersGathering)
+			/// </summary>
+			/// <param name="at">Set to where it lies</param>
+			/// <returns>False when it isn't going for any</returns>
+			public bool Gathering(out Vector3 at)
+			{
+				at = ((loot != null) ? loot.transform.position : Vector3.zero);
+				return(loot != null);
+			}
+
+			/// <summary>
 			/// Goes for more loot lying near the viking after it picked some up, while it can carry more without being
 			/// held back by its load (see FindLoot)
 			/// </summary>
