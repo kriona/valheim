@@ -663,7 +663,7 @@ namespace VikingVillages
 			long start = System.Diagnostics.Stopwatch.GetTimestamp();
 			for (int i = built; i < end; i++)
 			{
-				Build(plan, plan.Items[order[i]], anchor, level, scheme);
+				Build(plan, plan.Items[order[i]], zdo, anchor, level, scheme);
 			}
 			long ticks = System.Diagnostics.Stopwatch.GetTimestamp() - start;
 			batchTicks += ticks;
@@ -690,14 +690,16 @@ namespace VikingVillages
 		/// noted as the treasury's when it's one of the Shop's coin chests, and marked as the Player House's when it's one
 		/// of its pieces (see CityPlayerHouse), marked as a piece of the gates when it's one (see CityGates.GateKey), a
 		/// tree grown the way its sapling grows, a wild plant a design marks, a training dummy, noted as the city's (see
-		/// VillageTraining.VillageKey), or a sharp stake
+		/// VillageTraining.VillageKey), a hub portal, named after the city until it's joined (see CityHub.NameBuilt), or a
+		/// sharp stake
 		/// </summary>
 		/// <param name="plan">The city's plan</param>
 		/// <param name="item">The item</param>
+		/// <param name="city">The city's anchor's ZDO</param>
 		/// <param name="anchor">Where the city's anchor stands</param>
 		/// <param name="level">The height its ground is leveled to</param>
 		/// <param name="scheme">The city's color scheme</param>
-		private static void Build(CityPlan plan, CityPlan.Item item, Vector3 anchor, float level, CityColors.Scheme scheme)
+		private static void Build(CityPlan plan, CityPlan.Item item, ZDO city, Vector3 anchor, float level, CityColors.Scheme scheme)
 		{
 			Vector3 position = anchor + new Vector3(item.Position.x, 0f, item.Position.z);
 			position.y = level + item.Position.y;
@@ -747,6 +749,7 @@ namespace VikingVillages
 				zdo.Set(ZDOVars.s_preSnow, true);
 			}
 			CityColors.Tint(instance, zdo, scheme);
+			CityHub.NameBuilt(city, plan, item, view);
 			if (item.Part != null && item.Part.Text.Length > 0 && instance.GetComponent<Sign>() != null)
 			{
 				zdo.Set(ZDOVars.s_text, item.Part.Text);

@@ -320,7 +320,8 @@ namespace VikingVillages
 		/// player or a ward already reached, with all the wards of a city and the points a city not built yet loads
 		/// around once one of them is, or once the game's area around the player or a ward reached comes within a zone of
 		/// the city's circle (see WardVillages.NearCities) - so a city is never run only in part - the cities they run
-		/// whole (see WardVillages.WholeCities), and the villages their areas would run only part of, even with those
+		/// whole (see WardVillages.WholeCities), the village a city's hub portal waits on being set up in their game, if
+		/// any (see CityHub.RunningFor), and the villages their areas would run only part of, even with those
 		/// cities, the game's own area around the player and the village the player is in (see VillageSimulation.Covers)
 		/// </summary>
 		/// <param name="reference">The player's reference position</param>
@@ -355,6 +356,14 @@ namespace VikingVillages
 				}
 				groupsReached.Clear();
 				centers = AreaChain.Reached(reference, wards, MostReach, (Vector3 from, Vector3 point) => AreaRunner.InGameArea(ZoneSystem.GetZone(from), point), wardGroups, groupsReached, nearCities);
+			}
+			// A village a city's hub portal waits on runs in this player's game until it's set up, as if they stood at its
+			// farm
+			List<Vector3> hubVillages = CityHub.RunningFor(session);
+			if (hubVillages.Count > 0)
+			{
+				centers = new List<Vector3>(centers);
+				centers.AddRange(hubVillages);
 			}
 			List<KeyValuePair<Vector3, float>> cities = WardVillages.WholeCities(groupsReached, cityCircles, circles);
 			List<KeyValuePair<Vector3, float>> excluded = new List<KeyValuePair<Vector3, float>>();

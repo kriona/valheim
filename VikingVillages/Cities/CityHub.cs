@@ -13,8 +13,14 @@ namespace VikingVillages
 	/// a sign on its frame naming the village on its other side
 	/// </summary>
 	/// <remarks>
-	/// The hub's portals are taken in the order of where they stand in its design, so each city's are joined the same
-	/// way. A biome the server finds no village for leaves its portal unjoined
+	/// Until it's joined, each hub portal goes by the city's name and its number, like "Ravensholm #1" (see
+	/// WaitingTag), which no other portal has, so it leads nowhere. The hub's portals are taken in the order of where
+	/// they stand in its design, so each city's are joined the same way, one at a time, and the server works on one
+	/// portal of all the cities' at a time. A client only asks about a portal while its game is quiet (see Quiet), and
+	/// the server starts on it only then. Once the village's farm is made, the server runs the area around it in that
+	/// client's game, the way it runs the area around a ward (see WardSimulation), until the village's paths are laid,
+	/// its pieces put right and its vikings come - and only then answers, so the portal opens on a village that's ready.
+	/// A biome the server finds no village for leaves its portal unjoined
 	/// </remarks>
 	internal static class CityHub
 	{
@@ -53,16 +59,70 @@ namespace VikingVillages
 		private const float PortalMatch = 0.5f;
 
 		/// <summary>
+		/// On a hub portal not yet joined, the city name its waiting name was made from (see KeepWaiting)
+		/// </summary>
+		private static readonly int WaitingNameKey = "kriona.VikingVillages.cityHubWaitingName".GetStableHashCode();
+
+		/// <summary>
+		/// The name a hub portal's waiting name is made from while its city has none yet
+		/// </summary>
+		private const string FallbackName = "City";
+
+		/// <summary>
+		/// How long the frame rate is measured over for this client's game to count as quiet, in seconds, the fewest
+		/// frames a second it has to average over that time, and the longest any one of them can take, in seconds
+		/// </summary>
+		private const float QuietWindow = 10f;
+		private const float QuietFps = 30f;
+		private const float QuietFrameMax = 0.2f;
+
+		/// <summary>
+		/// How long after a client last asked about a portal the server still starts on it, since a client asks only while
+		/// its game is quiet, and the most seconds the server runs a village's area waiting for it to be set up before it
+		/// answers anyway, in seconds
+		/// </summary>
+		private const float QuietAskAge = AskInterval * 2f + CheckInterval;
+		private const float ReadyMax = 600f;
+
+		/// <summary>
 		/// The server's answers about each city's portals, by the anchor and biome, and when this client last asked
 		/// </summary>
 		private static readonly Dictionary<string, VillagePortals.Answer> answers = new Dictionary<string, VillagePortals.Answer>();
 		private static readonly Dictionary<string, float> askedAt = new Dictionary<string, float>();
 
 		/// <summary>
-		/// The questions the server is working on, by the anchor and biome
+		/// A question the server has about one of a city's portals - the question, when its client last asked it, whether
+		/// the server has started on it, and whether the village on its other side has been found and its farm made, with
+		/// the answer and when its area started running
 		/// </summary>
-		private static readonly Dictionary<string, VillagePortals.Request> requests = new Dictionary<string, VillagePortals.Request>();
+		private class Job
+		{
+			public VillagePortals.Request Request;
+			public float AskedAt;
+			public bool Started;
+			public bool Found;
+			public VillagePortals.Answer Answer;
+			public float RunSince;
+		}
+
+		/// <summary>
+		/// The questions the server has, by the anchor and biome, in the order they were first asked, and the one it's
+		/// working on, or null
+		/// </summary>
+		private static readonly Dictionary<string, Job> jobs = new Dictionary<string, Job>();
+		private static readonly List<string> jobOrder = new List<string>();
+		private static string current;
 		private static float nextCheck;
+
+		/// <summary>
+		/// This client's frame rate - the frames and seconds of the time being measured and its longest frame, and the
+		/// average frames a second and longest frame of the last QuietWindow measured, or 0 and -1 before one has been
+		/// </summary>
+		private static int windowFrames;
+		private static float windowTime;
+		private static float windowWorst;
+		private static float lastFps;
+		private static float lastWorst = -1f;
 
 		/// <summary>
 		/// Registers the RPCs with a world's routed RPC, starting the world with no questions
@@ -75,7 +135,7 @@ namespace VikingVillages
 			}
 			ZRoutedRpc.instance.Register<ZDOID, Vector3, string, int>(AskRpc, OnAsk);
 			ZRoutedRpc.instance.Register<ZDOID, int, ZPackage>(AnswerRpc, OnAnswer);
-			requests.Clear();
+			ForgetJobs();
 		}
 
 		/// <summary>
@@ -85,7 +145,17 @@ namespace VikingVillages
 		{
 			answers.Clear();
 			askedAt.Clear();
-			requests.Clear();
+			ForgetJobs();
+		}
+
+		/// <summary>
+		/// Forgets the questions the server has
+		/// </summary>
+		private static void ForgetJobs()
+		{
+			jobs.Clear();
+			jobOrder.Clear();
+			current = null;
 		}
 
 		/// <summary>
@@ -105,6 +175,7 @@ namespace VikingVillages
 		/// </summary>
 		public static void Update()
 		{
+			MeasureFrame(Time.unscaledDeltaTime);
 			if (Time.time < nextCheck || ZNet.instance == null || ZNetScene.instance == null || ZDOMan.instance == null || ZRoutedRpc.instance == null)
 			{
 				return;
@@ -115,27 +186,89 @@ namespace VikingVillages
 				Answer();
 			}
 			List<ZDO> anchors = new List<ZDO>();
+			bool building = false;
 			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
 			{
-				if (instance.Value != null && CityAnchor.IsAnchor(instance.Key.GetPrefab()) && instance.Value.IsOwner() && CityBuilder.IsBuilt(instance.Key))
+				int prefab = instance.Key.GetPrefab();
+				if (instance.Value == null || !instance.Value.IsOwner() || !(CityAnchor.IsAnchor(prefab) || CityAnchor.IsLayout(prefab)))
+				{
+					continue;
+				}
+				if (!CityBuilder.IsBuilt(instance.Key))
+				{
+					building = true;
+				}
+				else if (CityAnchor.IsAnchor(prefab))
 				{
 					anchors.Add(instance.Key);
 				}
 			}
+			bool quiet = (!building && Quiet());
 			// Joining a portal hangs a sign on it, which adds to the scene's instances
 			foreach (ZDO anchor in anchors)
 			{
-				Join(anchor);
+				Join(anchor, quiet);
 			}
 		}
 
 		/// <summary>
-		/// Joins the next of a city's hub portals not yet joined - asking the server where it leads, and once it has
-		/// answered, naming the portal and hanging its sign - once the city is named, since the sign on each village's
-		/// portal names it
+		/// Adds a frame to this client's measure of its frame rate, noting the average and longest frame of each
+		/// QuietWindow as it ends
+		/// </summary>
+		/// <param name="seconds">How long the frame took</param>
+		private static void MeasureFrame(float seconds)
+		{
+			windowFrames++;
+			windowTime += seconds;
+			windowWorst = Mathf.Max(windowWorst, seconds);
+			if (windowTime < QuietWindow)
+			{
+				return;
+			}
+			lastFps = windowFrames / windowTime;
+			lastWorst = windowWorst;
+			windowFrames = 0;
+			windowTime = 0f;
+			windowWorst = 0f;
+		}
+
+		/// <summary>
+		/// Checks whether this client's game is quiet enough to start on a hub portal's village - its player in the world
+		/// and not teleporting, the ground around them loaded, and its frame rate steady over the last QuietWindow (see
+		/// QuietFrames), which a village laying its paths or anything else that holds up a frame breaks
+		/// </summary>
+		/// <returns>True when it is</returns>
+		private static bool Quiet()
+		{
+			Player player = Player.m_localPlayer;
+			if (player == null || player.IsTeleporting() || ZoneSystem.instance == null || !ZoneSystem.instance.IsActiveAreaLoaded())
+			{
+				return(false);
+			}
+			return(QuietFrames(lastFps, lastWorst));
+		}
+
+		/// <summary>
+		/// Checks whether a game's frame rate is steady enough to start on a hub portal's village - averaging at least
+		/// QuietFps frames a second, with none taking longer than QuietFrameMax
+		/// </summary>
+		/// <param name="fps">The average frames a second, 0 when none has been measured</param>
+		/// <param name="worst">The longest frame, in seconds, or -1 when none has been measured</param>
+		/// <returns>True when it is</returns>
+		internal static bool QuietFrames(float fps, float worst)
+		{
+			return(worst >= 0f && fps >= QuietFps && worst <= QuietFrameMax);
+		}
+
+		/// <summary>
+		/// Joins the next of a city's hub portals not yet joined - asking the server where it leads while this client's
+		/// game is quiet, and once it has answered, naming the portal and hanging its sign - once the city is named, since
+		/// the sign on each village's portal names it. Until then each portal not yet joined keeps its waiting name (see
+		/// KeepWaiting)
 		/// </summary>
 		/// <param name="zdo">The city's anchor's ZDO, owned by this client</param>
-		private static void Join(ZDO zdo)
+		/// <param name="quiet">Whether this client's game is quiet enough to ask</param>
+		private static void Join(ZDO zdo, bool quiet)
 		{
 			int done = zdo.GetInt(DoneKey);
 			int next = 0;
@@ -154,6 +287,18 @@ namespace VikingVillages
 			}
 			Vector3 anchor = zdo.GetPosition();
 			List<Vector3> spots = PortalSpots(plan);
+			VillageNames.TryAutoName(zdo, anchor);
+			string name = (VillageNames.At(zdo, out string named, out string _) ? named : "");
+			if (name.Length > 0)
+			{
+				for (int i = next; i < Mathf.Min(Biomes.Length, spots.Count); i++)
+				{
+					if ((done & (1 << i)) == 0)
+					{
+						KeepWaiting(FindPortal(anchor + spots[i]), name, i);
+					}
+				}
+			}
 			if (next >= spots.Count)
 			{
 				zdo.Set(DoneKey, done | (1 << next));
@@ -182,8 +327,7 @@ namespace VikingVillages
 				zdo.Set(DoneKey, done | (1 << next));
 				return;
 			}
-			VillageNames.TryAutoName(zdo, anchor);
-			if (!VillageNames.At(zdo, out string name, out string _) || name.Length == 0)
+			if (name.Length == 0 || !quiet)
 			{
 				return;
 			}
@@ -192,6 +336,79 @@ namespace VikingVillages
 				askedAt[key] = Time.time;
 				ZRoutedRpc.instance.InvokeRoutedRPC(AskRpc, zdo.m_uid, anchor, name, next);
 			}
+		}
+
+		/// <summary>
+		/// Gives a hub portal just built the name it goes by until it's joined (see KeepWaiting) - after the city's name,
+		/// naming the city first when it can be, or FallbackName until it is
+		/// </summary>
+		/// <param name="city">The city's anchor's ZDO, owned by this client</param>
+		/// <param name="plan">The city's plan</param>
+		/// <param name="item">The item just built</param>
+		/// <param name="portal">What was built for it</param>
+		internal static void NameBuilt(ZDO city, CityPlan plan, CityPlan.Item item, ZNetView portal)
+		{
+			if (item.Part == null || item.Part.Prefab != HubPortal || portal == null)
+			{
+				return;
+			}
+			Vector3 at = new Vector3(item.Position.x, 0f, item.Position.z);
+			int index = PortalSpots(plan).FindIndex((Vector3 spot) => Utils.DistanceXZ(spot, at) <= PortalMatch);
+			if (index < 0 || index >= Biomes.Length)
+			{
+				return;
+			}
+			VillageNames.TryAutoName(city, city.GetPosition());
+			KeepWaiting(portal, (VillageNames.At(city, out string name, out string _) && name.Length > 0) ? name : FallbackName, index);
+		}
+
+		/// <summary>
+		/// Names a hub portal not yet joined after its city and its number (see WaitingTag), so the game joins it to no
+		/// other portal, unless it already goes by one made from that name
+		/// </summary>
+		/// <param name="portal">The portal, or null when it isn't loaded</param>
+		/// <param name="city">The city's name</param>
+		/// <param name="index">The portal's index into Biomes</param>
+		private static void KeepWaiting(ZNetView portal, string city, int index)
+		{
+			ZDO zdo = ((portal != null && portal.IsValid()) ? portal.GetZDO() : null);
+			if (zdo == null || (zdo.GetString(WaitingNameKey) == city && zdo.GetString(ZDOVars.s_tag).Length > 0))
+			{
+				return;
+			}
+			List<string> taken = new List<string>();
+			foreach (ZDO other in ZDOMan.instance.GetPortalList())
+			{
+				if (other != zdo)
+				{
+					taken.Add(other.GetString(ZDOVars.s_tag));
+				}
+			}
+			string tag = WaitingTag(city, index, taken);
+			portal.ClaimOwnership();
+			zdo.Set(ZDOVars.s_tag, tag);
+			zdo.Set(WaitingNameKey, city);
+			Plugin.Log.LogInfo("City: named the hub portal to the " + Biomes[index] + " at " + zdo.GetPosition().ToString("F0") + " " + tag + " until it's joined");
+		}
+
+		/// <summary>
+		/// Makes the name a hub portal goes by until it's joined - its city's name and its number, counting from 1, cut
+		/// short to fit a portal's name (see VillagePortals.FitTag) - or, when another portal has that name, the city's
+		/// name with the first number past the hub's portals no portal has
+		/// </summary>
+		/// <param name="city">The city's name</param>
+		/// <param name="index">The portal's index into Biomes</param>
+		/// <param name="taken">The names of the world's other portals</param>
+		/// <returns>The name</returns>
+		internal static string WaitingTag(string city, int index, ICollection<string> taken)
+		{
+			HashSet<string> used = new HashSet<string>(taken, System.StringComparer.OrdinalIgnoreCase);
+			string tag = VillagePortals.FitTag(city, " #" + (index + 1));
+			for (int number = Biomes.Length + 1; used.Contains(tag); number++)
+			{
+				tag = VillagePortals.FitTag(city, " #" + number);
+			}
+			return(tag);
 		}
 
 		/// <summary>
@@ -386,52 +603,170 @@ namespace VikingVillages
 				return;
 			}
 			string key = Key(anchor, biome);
-			if (requests.TryGetValue(key, out VillagePortals.Request request))
+			if (jobs.TryGetValue(key, out Job job))
 			{
-				request.Sender = sender;
-				request.Name = name;
+				job.Request.Sender = sender;
+				job.Request.Name = name;
+				job.AskedAt = Time.time;
 				return;
 			}
-			requests[key] = new VillagePortals.Request { Sender = sender, Generator = anchor, Farm = spot, Name = name, Since = Time.time, Biome = Biomes[biome], City = true };
+			jobs[key] = new Job { Request = new VillagePortals.Request { Sender = sender, Generator = anchor, Farm = spot, Name = name, Since = Time.time, Biome = Biomes[biome], City = true }, AskedAt = Time.time };
+			jobOrder.Add(key);
 		}
 
 		/// <summary>
-		/// Works on the questions about the cities' portals on the server, answering each once the village on the other
-		/// side has been found, generated and named, or none can be found
+		/// Works on the questions about the cities' portals on the server, one at a time - starting on the first asked
+		/// whose client asked again within QuietAskAge, so its game is quiet, finding, generating and naming the village
+		/// on the other side, then running the area around it in that client's game (see RunningFor) until it's set up
+		/// (see IsSetUp), or for ReadyMax seconds at most, and answering. A question its client stopped asking before it
+		/// was started on, or whose client left while it was, is dropped, and asked again by the client that owns the city
+		/// next
 		/// </summary>
 		private static void Answer()
 		{
-			if (requests.Count == 0 || ZoneSystem.instance == null || WorldGenerator.instance == null || Game.instance == null)
+			if (jobs.Count == 0 || ZoneSystem.instance == null || WorldGenerator.instance == null || Game.instance == null)
 			{
 				return;
 			}
-			foreach (KeyValuePair<string, VillagePortals.Request> entry in new List<KeyValuePair<string, VillagePortals.Request>>(requests))
+			foreach (string key in new List<string>(jobOrder))
 			{
-				VillagePortals.Request request = entry.Value;
-				VillagePortals.Answer answer;
+				Job waiting = jobs[key];
+				if (!waiting.Started && Time.time - waiting.AskedAt > QuietAskAge * 2f)
+				{
+					Drop(key);
+				}
+			}
+			if (current == null)
+			{
+				current = jobOrder.Find((string key) => Time.time - jobs[key].AskedAt <= QuietAskAge);
+				if (current == null)
+				{
+					return;
+				}
+				Job starting = jobs[current];
+				starting.Started = true;
+				starting.Request.Since = Time.time;
+				Plugin.Log.LogInfo("City: started finding the village in the " + starting.Request.Biome + " for the hub portal of the city at " + starting.Request.Farm.ToString("F0") + " to lead to, with its player's game quiet");
+			}
+			Job job = jobs[current];
+			VillagePortals.Request request = job.Request;
+			if (!Connected(request.Sender))
+			{
+				Plugin.Log.LogInfo("City: the player whose game was setting up the village for the " + request.Biome + " hub portal of the city at " + request.Farm.ToString("F0") + " left, so it waits to be asked again");
+				Drop(current);
+				return;
+			}
+			if (!job.Found)
+			{
+				VillagePortals.Answer found;
 				bool done;
 				try
 				{
-					done = VillagePortalSites.Advance(request, out answer);
+					done = VillagePortalSites.Advance(request, out found);
 				}
 				catch (System.Exception exception)
 				{
 					Plugin.Log.LogWarning("Couldn't find where the " + request.Biome + " portal of the city at " + request.Farm.ToString("F0") + " leads: " + exception);
-					answer = new VillagePortals.Answer();
+					found = new VillagePortals.Answer();
 					done = true;
 				}
 				if (!done)
 				{
-					continue;
+					return;
 				}
-				requests.Remove(entry.Key);
-				ZPackage pkg = new ZPackage();
-				pkg.Write(answer.Found);
-				pkg.Write(answer.Tag ?? "");
-				pkg.Write(answer.Destination);
-				pkg.Write(answer.DestinationName ?? "");
-				ZRoutedRpc.instance.InvokeRoutedRPC(request.Sender, AnswerRpc, request.Generator, System.Array.IndexOf(Biomes, request.Biome), pkg);
+				if (!found.Found)
+				{
+					Send(request, found);
+					Drop(current);
+					return;
+				}
+				job.Found = true;
+				job.Answer = found;
+				job.RunSince = Time.time;
+				Plugin.Log.LogInfo("City: running the area around the village " + found.DestinationName + " at " + found.Destination.ToString("F0") + " in the game of the player who owns the city at " + request.Farm.ToString("F0") + " until it's set up, for its " + request.Biome + " hub portal");
 			}
+			ZDO generator = VillageRespawn.FindGenerator(job.Answer.Destination);
+			bool ready = IsSetUp(generator);
+			if (!ready && Time.time - job.RunSince < ReadyMax)
+			{
+				return;
+			}
+			if (ready)
+			{
+				Plugin.Log.LogInfo("City: the village " + job.Answer.DestinationName + " at " + job.Answer.Destination.ToString("F0") + " is set up, " + (Time.time - job.RunSince).ToString("F0") + "s after its area started running, so the city at " + request.Farm.ToString("F0") + "'s " + request.Biome + " hub portal is joined to it");
+			}
+			else
+			{
+				Plugin.Log.LogWarning("City: the village " + job.Answer.DestinationName + " at " + job.Answer.Destination.ToString("F0") + " wasn't set up after " + ReadyMax.ToString("F0") + "s of running its area, so the city at " + request.Farm.ToString("F0") + "'s " + request.Biome + " hub portal is joined to it as it is");
+			}
+			Send(request, job.Answer);
+			Drop(current);
+		}
+
+		/// <summary>
+		/// Checks whether a village a hub portal leads to is set up - its paths laid, its pieces put right and every
+		/// viking it starts with come
+		/// </summary>
+		/// <param name="generator">Its farm's generator, or null when it isn't found</param>
+		/// <returns>True when it is</returns>
+		private static bool IsSetUp(ZDO generator)
+		{
+			return(generator != null && VillagePaths.Laid(generator) && FarmSupport.Done(generator) && generator.GetBool(VillageRespawn.PopulatedKey));
+		}
+
+		/// <summary>
+		/// Checks whether a player is in the world on the server - the host's own game or a peer connected
+		/// </summary>
+		/// <param name="session">The player's session</param>
+		/// <returns>True when they are</returns>
+		private static bool Connected(long session)
+		{
+			return((!ZNet.instance.IsDedicated() && session == ZDOMan.GetSessionID()) || ZNet.instance.GetPeer(session) != null);
+		}
+
+		/// <summary>
+		/// Forgets one of the server's questions, and that it was working on it
+		/// </summary>
+		/// <param name="key">The question's key</param>
+		private static void Drop(string key)
+		{
+			jobs.Remove(key);
+			jobOrder.Remove(key);
+			if (current == key)
+			{
+				current = null;
+			}
+		}
+
+		/// <summary>
+		/// Sends a client the server's answer about one of a city's portals
+		/// </summary>
+		/// <param name="request">The client's question</param>
+		/// <param name="answer">What the server found</param>
+		private static void Send(VillagePortals.Request request, VillagePortals.Answer answer)
+		{
+			ZPackage pkg = new ZPackage();
+			pkg.Write(answer.Found);
+			pkg.Write(answer.Tag ?? "");
+			pkg.Write(answer.Destination);
+			pkg.Write(answer.DestinationName ?? "");
+			ZRoutedRpc.instance.InvokeRoutedRPC(request.Sender, AnswerRpc, request.Generator, System.Array.IndexOf(Biomes, request.Biome), pkg);
+		}
+
+		/// <summary>
+		/// Lists the villages a player's game runs the area around on the server's behalf, for a hub portal waiting on
+		/// them to be set up (see WardSimulation)
+		/// </summary>
+		/// <param name="session">The player's session</param>
+		/// <returns>Where their farms stand, none when the player runs none</returns>
+		internal static List<Vector3> RunningFor(long session)
+		{
+			List<Vector3> farms = new List<Vector3>();
+			if (current != null && jobs.TryGetValue(current, out Job job) && job.Found && job.Request.Sender == session)
+			{
+				farms.Add(job.Answer.Destination);
+			}
+			return(farms);
 		}
 
 		/// <summary>
