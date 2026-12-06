@@ -22,8 +22,9 @@ Press U while looking at a chest to make it a fuel chest. Every 10 seconds, the 
 | Range | 0 | How far from a fuel chest, in meters, the fires it fills can be (0 - 1000). 0 fills every fire the game has loaded around you |
 | Fill Messages | true | `true` shows a message in the top left each time a fire is filled from a fuel chest |
 | Fill Effects | true | `true` plays the sound and flare of fuel going into a fire at each fire filled from a fuel chest. In multiplayer, a fire another player's game runs still plays them, since the fuel goes in through their game |
+| Refill Candles | false | `true` lets you refill resin candles with resin, which the game doesn't allow - from your hotbar, by holding the use key, or with the use key once it's burned out - and fuel chests fill them like any other fire. Pressing the use key on a lit candle still puts it out |
 
-Every kind of fire that takes fuel also gets its own line at the end of the file, `Prefab = true/false ## Name`, so `fire_pit = false` stops fuel chests filling campfires. Every kind starts as `true`.
+Every kind of fire that takes fuel also gets its own line at the end of the file, `Prefab = true/false ## Name`, so `fire_pit = false` stops fuel chests filling campfires. Every kind starts as `true`. The resin candle has a line too, which only matters while Refill Candles is on.
 
 ## Multiplayer
 

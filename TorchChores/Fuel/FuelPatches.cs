@@ -1,5 +1,6 @@
 using HarmonyLib;
 using Kriona.Shared;
+using UnityEngine;
 
 namespace TorchChores.Fuel
 {
@@ -118,6 +119,36 @@ namespace TorchChores.Fuel
 			{
 				ChestHandoff.Release(__instance);
 			}
+		}
+	}
+
+	/// <summary>
+	/// Shows a lit candle that can be refilled (see Candles) as both - the game's hover text for a refillable fire only
+	/// offers its fuel, while pressing the use key still puts a lit candle out
+	/// </summary>
+	[HarmonyPatch(typeof(Fireplace), nameof(Fireplace.GetHoverText))]
+	public static class CandleHoverTextPatch
+	{
+		/// <summary>
+		/// Replaces the game's text for a lit candle that can be refilled with its fuel, putting it out on the use key and
+		/// adding fuel from the hotbar - before any other mod adds to it
+		/// </summary>
+		/// <param name="__instance">The fire looked at</param>
+		/// <param name="__result">The hover text</param>
+		[HarmonyPriority(Priority.First)]
+		private static void Postfix(Fireplace __instance, ref string __result)
+		{
+			if (!Candles.IsRefillable(__instance))
+			{
+				return;
+			}
+			float fuel = __instance.m_nview.GetZDO().GetFloat(ZDOVars.s_fuel);
+			if (fuel <= 0f)
+			{
+				return;
+			}
+			string text = __instance.m_name + "\n( $piece_fire_fuel " + Mathf.Ceil(fuel) + "/" + (int)__instance.m_maxFuel + " )\n[<color=yellow><b>$KEY_Use</b></color>] $piece_use\n[<color=yellow><b>$KEY_HotbarUse</b></color>] $piece_useitem";
+			__result = Localization.instance.Localize(text);
 		}
 	}
 }

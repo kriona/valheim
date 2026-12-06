@@ -120,7 +120,7 @@ namespace TorchChores.Tests
 				{ "fire_pit", false },
 				{ "modded_fire", true },
 			};
-			string contents = FuelConfig.Build(false, "LeftControl + U", 12.5f, 0f, false, true, names, lines);
+			string contents = FuelConfig.Build(false, "LeftControl + U", 12.5f, 0f, false, true, true, names, lines);
 			Assert.DoesNotContain("\n", contents.Replace("\r\n", ""));
 			Dictionary<string, string> values = Read(contents.Split(new[] { "\r\n" }, System.StringSplitOptions.None), out Dictionary<string, string> notes);
 			Assert.Equal("false", values["Enabled"]);
@@ -130,11 +130,12 @@ namespace TorchChores.Tests
 			Assert.Equal("0", values["Range"]);
 			Assert.Equal("false", values["Fill Messages"]);
 			Assert.Equal("true", values["Fill Effects"]);
+			Assert.Equal("true", values["Refill Candles"]);
 			Assert.Equal("false", values["fire_pit"]);
 			Assert.Equal("Campfire", notes["fire_pit"]);
 			Assert.Equal("true", values["modded_fire"]);
 			Assert.False(notes.ContainsKey("modded_fire"));
-			Assert.True(contents.IndexOf("Fill Effects =") < contents.IndexOf("fire_pit ="));
+			Assert.True(contents.IndexOf("Refill Candles =") < contents.IndexOf("fire_pit ="));
 			Assert.True(contents.IndexOf("fire_pit =") < contents.IndexOf("piece_groundtorch_wood ="));
 		}
 

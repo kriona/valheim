@@ -38,11 +38,13 @@ namespace TorchChores
 		}
 
 		/// <summary>
-		/// Drops the chests waiting to be handed over when the mod is turned off, so none is changed once it's back on
+		/// Lets the candles be refilled or stops them as the mod turns on or off, and drops the chests waiting to be handed
+		/// over when it's turned off, so none is changed once it's back on
 		/// </summary>
 		/// <param name="on">Whether the mod is on</param>
 		private static void OnSwitched(bool on)
 		{
+			Candles.Apply();
 			if (!on)
 			{
 				ChestHandoff.Stop();
