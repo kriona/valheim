@@ -171,6 +171,23 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a sign hung on the frame's other face stands on the same post at the same height, as far behind
+		/// the portal as the front one is in front of it, turned round
+		/// </summary>
+		[Fact]
+		public void HangsTheSignOnTheBack()
+		{
+			Quaternion portal = Yaw(90f);
+			Assert.True(VillagePortals.PlaceSign(VillagePortals.WoodPortal, Vector3.zero, portal, out Vector3 front, out Quaternion frontRotation));
+			Assert.True(VillagePortals.PlaceSign(VillagePortals.WoodPortal, Vector3.zero, portal, out Vector3 back, out Quaternion backRotation, true));
+			// The portal faces east, so its own x runs south and its z east
+			Assert.Equal(front.z, back.z, 3);
+			Assert.Equal(front.y, back.y, 3);
+			Assert.Equal(-front.x, back.x, 3);
+			Assert.Equal(1f, Mathf.Abs(Quaternion.Dot(frontRotation * Yaw(180f), backRotation)), 4);
+		}
+
+		/// <summary>
 		/// Checks that a portal of a kind with no place for a sign gets none
 		/// </summary>
 		[Fact]
