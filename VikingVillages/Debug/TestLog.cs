@@ -230,6 +230,7 @@ namespace VikingVillages
 				}
 			}
 			Plugin.Log.LogInfo("Test run started in " + runVillage + ", in the " + runBiome + ", saving to " + runFile);
+			PerfLog.ReportCollector();
 			Snapshot();
 			return(runFile);
 		}
@@ -813,7 +814,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Times the frame for the snapshot, from the last call to this one, and writes a hitch, at most once every
 		/// HitchQuiet seconds, with how much of it the game spent updating its pieces' wear and support (see
-		/// TestLogWearPatch) and the vikings' AI (see PerfLog) - both added up over the same window
+		/// TestLogWearPatch) and the vikings' AI (see PerfLog) - both added up over the same window - the garbage
+		/// collections that fell in it and the managed heap
 		/// </summary>
 		private static void TimeFrame()
 		{
@@ -832,13 +834,18 @@ namespace VikingVillages
 			}
 			hitches++;
 			Count("Game", "hitches");
+			int collections = PerfLog.FrameCollections;
+			if (collections > 0)
+			{
+				Count("Game", "hitches with a garbage collection in them");
+			}
 			if (Time.unscaledTime - hitchLoggedAt < HitchQuiet)
 			{
 				hitchesUnlogged++;
 				return;
 			}
 			string more = ((hitchesUnlogged > 0) ? ", with " + hitchesUnlogged + " more since the last line" : "");
-			Plugin.Log.LogWarning("Hitch: a frame took " + (frame * 1000f).ToString("F0") + "ms" + more + " - " + VillageLife.All.Count + " vikings and " + ((ZNetScene.instance != null) ? ZNetScene.instance.m_instances.Count : 0) + " objects loaded, " + (wear * 1000.0).ToString("F0") + "ms of it updating the pieces' wear and support and " + (vikings * 1000.0).ToString("F0") + "ms the vikings' AI");
+			Plugin.Log.LogWarning("Hitch: a frame took " + (frame * 1000f).ToString("F0") + "ms" + more + " - " + VillageLife.All.Count + " vikings and " + ((ZNetScene.instance != null) ? ZNetScene.instance.m_instances.Count : 0) + " objects loaded, " + (wear * 1000.0).ToString("F0") + "ms of it updating the pieces' wear and support and " + (vikings * 1000.0).ToString("F0") + "ms the vikings' AI" + TestLogSlow.CollectionNote(collections) + " - " + PerfLog.HeapNow());
 			hitchLoggedAt = Time.unscaledTime;
 			hitchesUnlogged = 0;
 		}

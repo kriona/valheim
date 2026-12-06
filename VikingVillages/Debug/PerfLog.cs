@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using System.Diagnostics;
 using Kriona.Vikings;
+using UnityEngine.Profiling;
+using UnityEngine.Scripting;
 
 namespace VikingVillages
 {
@@ -10,8 +12,9 @@ namespace VikingVillages
 	/// (before and after the game's AI and their parts, its village life and its parts, checking the fire and for work,
 	/// picking a job and each job's tick by job, walking, and the city's range checks, roads and road routing), the
 	/// finders a job is picked by and what they work out, like the village's missing and damaged pieces - and writes it
-	/// with each snapshot as a table, the costliest first, along with how much of each frame went on the vikings' AI
-	/// (see TestLog.Snapshot and TestLog.TimeFrame)
+	/// with each snapshot as a table, the costliest first, along with how much of each frame went on the vikings' AI,
+	/// how many garbage collections there were and how much the managed heap grew (see TestLog.Snapshot and
+	/// TestLog.TimeFrame)
 	/// </summary>
 	/// <remarks>
 	/// A section can sit inside another - a job's tick inside the viking's village life, inside its AI update, inside the
@@ -62,6 +65,27 @@ namespace VikingVillages
 		/// When the sections started adding up, as a Stopwatch timestamp
 		/// </summary>
 		private static long since;
+
+		/// <summary>
+		/// The garbage collections counted when the last frame ended and when the sections started adding up, and how
+		/// many fell in the last frame
+		/// </summary>
+		private static int collectionsAtFrame;
+		private static int collectionsSince;
+		private static int frameCollections;
+
+		/// <summary>
+		/// The managed heap in use when the last frame ended, and how much it grew over the frames since the sections
+		/// started adding up, leaving out the frames it shrank in, in bytes - about what was allocated in that time, short
+		/// of what was allocated in the frames a garbage collection fell in
+		/// </summary>
+		private static long heapUsedAt;
+		private static long heapGrowth;
+
+		/// <summary>
+		/// How many garbage collections fell in the last frame EndFrame ended
+		/// </summary>
+		internal static int FrameCollections => frameCollections;
 
 		/// <summary>
 		/// Gets the time to start timing a section from, or 0 when no run is going, so nothing is timed
@@ -151,11 +175,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Ends the frame's viking AI, adding it to the snapshot's
+		/// Ends the frame's viking AI, adding it to the snapshot's, and notes the garbage collections that fell in the
+		/// frame and how much the managed heap grew in it
 		/// </summary>
 		/// <returns>How long the vikings' AI updates took this frame, in seconds</returns>
 		public static double EndFrame()
 		{
+			int collections = System.GC.CollectionCount(0);
+			frameCollections = collections - collectionsAtFrame;
+			collectionsAtFrame = collections;
+			long used = Profiler.GetMonoUsedSizeLong();
+			heapGrowth += HeapGrowth(heapUsedAt, used);
+			heapUsedAt = used;
 			long ticks = vikingFrameTicks;
 			vikingFrameTicks = 0L;
 			vikingTicks += ticks;
@@ -178,6 +209,100 @@ namespace VikingVillages
 			vikingWorstFrame = 0L;
 			vikingFrames = 0;
 			since = Stopwatch.GetTimestamp();
+			collectionsSince = System.GC.CollectionCount(0);
+			collectionsAtFrame = collectionsSince;
+			frameCollections = 0;
+			heapUsedAt = Profiler.GetMonoUsedSizeLong();
+			heapGrowth = 0L;
+		}
+
+		/// <summary>
+		/// Writes how the game collects garbage, once as a run starts - incrementally, a slice of time a frame, or all at
+		/// once, stopping the game while it does
+		/// </summary>
+		public static void ReportCollector()
+		{
+			Plugin.Log.LogInfo("Perf: " + CollectorLine(GarbageCollector.isIncremental, GarbageCollector.incrementalTimeSliceNanoseconds));
+		}
+
+		/// <summary>
+		/// Describes how the game collects garbage
+		/// </summary>
+		/// <param name="incremental">Whether it collects incrementally</param>
+		/// <param name="sliceNanoseconds">The longest it collects for in a frame when it does, in nanoseconds</param>
+		/// <returns>The description</returns>
+		internal static string CollectorLine(bool incremental, ulong sliceNanoseconds)
+		{
+			if (!incremental)
+			{
+				return("the game collects garbage all at once, stopping the game while it does");
+			}
+			return("the game collects garbage incrementally, in slices of up to " + Milliseconds(sliceNanoseconds / 1000000000.0) + "ms a frame");
+		}
+
+		/// <summary>
+		/// Describes the garbage collections since the sections started adding up and how the managed heap grew in that
+		/// time
+		/// </summary>
+		/// <param name="collections">How many garbage collections there were</param>
+		/// <param name="seconds">How long they were counted over, in seconds</param>
+		/// <param name="growth">How much the managed heap grew over the frames it didn't shrink in, in bytes</param>
+		/// <param name="used">The managed heap in use now, in bytes</param>
+		/// <param name="heap">The managed heap's size now, in bytes</param>
+		/// <returns>The description</returns>
+		internal static string CollectionsLine(int collections, double seconds, long growth, long used, long heap)
+		{
+			string count = ((collections == 1) ? "1 garbage collection" : collections + " garbage collections");
+			string every = ((collections > 0 && seconds > 0.0) ? ", one every " + (seconds / collections).ToString("F1", System.Globalization.CultureInfo.InvariantCulture) + "s" : "");
+			double perSecond = ((seconds > 0.0) ? growth / seconds : 0.0);
+			return(count + every + " - the managed heap grew by " + Megabytes(growth) + "MB in all, " + (perSecond / Megabyte).ToString("F2", System.Globalization.CultureInfo.InvariantCulture) + "MB a second, and stands at " + Megabytes(used) + "MB in use of " + Megabytes(heap) + "MB");
+		}
+
+		/// <summary>
+		/// Describes the managed heap - how much of it is in use, of its size
+		/// </summary>
+		/// <param name="used">The managed heap in use, in bytes</param>
+		/// <param name="heap">The managed heap's size, in bytes</param>
+		/// <returns>The description</returns>
+		internal static string HeapNote(long used, long heap)
+		{
+			return("the managed heap at " + Megabytes(used) + "MB in use of " + Megabytes(heap) + "MB");
+		}
+
+		/// <summary>
+		/// Describes the managed heap as it is now (see HeapNote)
+		/// </summary>
+		/// <returns>The description</returns>
+		public static string HeapNow()
+		{
+			return(HeapNote(Profiler.GetMonoUsedSizeLong(), Profiler.GetMonoHeapSizeLong()));
+		}
+
+		/// <summary>
+		/// Works out how much the managed heap grew from one frame to the next, leaving out a frame it shrank in, as a
+		/// garbage collection fell in it, and the first frame, with nothing before it
+		/// </summary>
+		/// <param name="before">The heap in use when the last frame ended, in bytes, or 0 before the first</param>
+		/// <param name="after">The heap in use now, in bytes</param>
+		/// <returns>How much it grew, in bytes, or 0</returns>
+		internal static long HeapGrowth(long before, long after)
+		{
+			return((before > 0L && after > before) ? after - before : 0L);
+		}
+
+		/// <summary>
+		/// Bytes in a megabyte
+		/// </summary>
+		private const double Megabyte = 1024.0 * 1024.0;
+
+		/// <summary>
+		/// Writes a number of bytes as whole megabytes
+		/// </summary>
+		/// <param name="bytes">The bytes</param>
+		/// <returns>The megabytes</returns>
+		internal static string Megabytes(long bytes)
+		{
+			return((bytes / Megabyte).ToString("F0", System.Globalization.CultureInfo.InvariantCulture));
 		}
 
 		/// <summary>
@@ -191,6 +316,7 @@ namespace VikingVillages
 			double frequency = Stopwatch.Frequency;
 			double average = ((vikingFrames > 0) ? vikingTicks / frequency / vikingFrames : 0.0);
 			Plugin.Log.LogInfo("Perf: the vikings' AI took " + Milliseconds(average) + "ms a frame on average and " + Milliseconds(vikingWorstFrame / frequency) + "ms at most, over " + vikingFrames + " frames");
+			Plugin.Log.LogInfo("Perf: " + CollectionsLine(System.GC.CollectionCount(0) - collectionsSince, seconds, heapGrowth, Profiler.GetMonoUsedSizeLong(), Profiler.GetMonoHeapSizeLong()));
 			foreach (string line in Lines(sections, seconds, Stopwatch.Frequency, ReportMost))
 			{
 				Plugin.Log.LogInfo("Perf: " + line);

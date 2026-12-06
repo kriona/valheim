@@ -505,6 +505,12 @@ namespace VikingVillages
 		private static readonly Dictionary<Door, DoorInfo> infos = new Dictionary<Door, DoorInfo>();
 
 		/// <summary>
+		/// How many times what's either side of a door has been worked out, for FindDoors to tell how many it worked out
+		/// again in one look for the test log's PerfLog
+		/// </summary>
+		private static int infoRefreshes;
+
+		/// <summary>
 		/// When each door asked to open or close can be asked again, in Time.time seconds
 		/// </summary>
 		private static readonly Dictionary<Door, float> waits = new Dictionary<Door, float>();
@@ -772,7 +778,9 @@ namespace VikingVillages
 			}
 			if (Time.time >= state.RouteUntil || Vector3.Distance(target, state.RouteTarget) > RouteTargetMove)
 			{
+				long routeStart = PerfLog.Start();
 				FindRoute(state, position, target);
+				PerfLog.End(PerfLog.LifeGroup, "doors: find route", routeStart);
 				state.RouteTarget = target;
 				state.RouteUntil = Time.time + RouteRefresh;
 			}
@@ -1515,7 +1523,8 @@ namespace VikingVillages
 		/// keeping what it found for the door and target for BackPathLife, or NoBackPathLife when it isn't left out, and
 		/// writing to the log and counting it when it is. The way back out is only looked at while the door stands open,
 		/// since a shut door can cut the ground the vikings walk on off at the doorway, which would hide a path back out
-		/// through it, while the way up from the floor inside is looked at either way
+		/// through it, while the way up from the floor inside is looked at either way. Working it out is timed for the test
+		/// log's PerfLog
 		/// </summary>
 		/// <param name="room">The room</param>
 		/// <param name="target">Where the viking is heading</param>
@@ -1537,6 +1546,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
+			long start = PerfLog.Start();
 			backPaths.RemoveAll((BackPath each) => each.Door == null || Time.time >= each.Until);
 			bool back = false;
 			Vector3 inside = DoorGeometry.SidePoint(room.Info, room.Side);
@@ -1566,6 +1576,7 @@ namespace VikingVillages
 				}
 			}
 			backPaths.Add(new BackPath { Door = room.Door, Target = target, Back = back, Until = Time.time + (back ? BackPathLife : NoBackPathLife) });
+			PerfLog.End(PerfLog.LifeGroup, "doors: path back out", start);
 			return(back);
 		}
 
@@ -2534,12 +2545,15 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds the doors near a point into the nearby list, dropping doors that are gone from the doors looked through -
-		/// a double door once, by its first wing
+		/// a double door once, by its first wing. A look that works out what's either side of any door again is timed
+		/// for the test log's PerfLog, by how many doors it worked out (see RefreshSection)
 		/// </summary>
 		/// <param name="point">The point</param>
 		/// <param name="range">How far from the point a door can stand, in meters</param>
 		private static void FindDoors(Vector3 point, float range)
 		{
+			long start = PerfLog.Start();
+			int refreshesBefore = infoRefreshes;
 			nearby.Clear();
 			for (int i = doors.Count - 1; i >= 0; i--)
 			{
@@ -2575,6 +2589,34 @@ namespace VikingVillages
 					nearby.Add(door);
 				}
 			}
+			int refreshed = infoRefreshes - refreshesBefore;
+			if (refreshed > 0)
+			{
+				PerfLog.End(PerfLog.LifeGroup, RefreshSection(refreshed), start);
+			}
+		}
+
+		/// <summary>
+		/// Names the PerfLog section a look for doors is timed in when it worked out what's either side of doors again,
+		/// by how many it worked out
+		/// </summary>
+		/// <param name="refreshed">How many doors it worked out, at least one</param>
+		/// <returns>The section's name</returns>
+		internal static string RefreshSection(int refreshed)
+		{
+			if (refreshed <= 1)
+			{
+				return("doors: finding doors, working out 1 door");
+			}
+			if (refreshed < 10)
+			{
+				return("doors: finding doors, working out 2-9 doors");
+			}
+			if (refreshed < 50)
+			{
+				return("doors: finding doors, working out 10-49 doors");
+			}
+			return("doors: finding doors, working out 50 or more doors");
 		}
 
 		/// <summary>
@@ -2654,7 +2696,7 @@ namespace VikingVillages
 		/// <summary>
 		/// What's either side of a door, worked out again once it's DoorRefresh old - for a double door, one for both
 		/// wings, worked out from its first wing, the one with the lower instance ID, with the doorway's middle between
-		/// the wings
+		/// the wings. Working it out is timed for the test log's PerfLog and counted for FindDoors
 		/// </summary>
 		/// <param name="door">The door, or either wing of a double door</param>
 		/// <returns>The door's floor, facing and rooms</returns>
@@ -2665,6 +2707,7 @@ namespace VikingVillages
 			{
 				return(info);
 			}
+			long start = PerfLog.Start();
 			Door partner = FindPartner(door);
 			if (partner != null && partner.GetInstanceID() < door.GetInstanceID())
 			{
@@ -2719,6 +2762,8 @@ namespace VikingVillages
 					info.BackRoom |= backPen;
 				}
 			}
+			infoRefreshes++;
+			PerfLog.End(PerfLog.LifeGroup, "doors: door info", start);
 			return(info);
 		}
 

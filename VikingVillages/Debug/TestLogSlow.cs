@@ -37,6 +37,12 @@ namespace VikingVillages
 		private static long wearTicks;
 
 		/// <summary>
+		/// The garbage collections counted when the list being timed started (see StartList) - the game runs its lists
+		/// one after another, never one inside another
+		/// </summary>
+		private static int listCollectionsAt;
+
+		/// <summary>
 		/// Adds the time an update of the pieces' wear and support took to what's taken for the frame
 		/// </summary>
 		/// <param name="start">When it started, from Start, or 0 when it wasn't timed</param>
@@ -72,6 +78,35 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gets the time to start timing a list of objects the game updates from, or 0 when no run is going, noting the
+		/// garbage collections so far so EndList can tell whether one fell in the list
+		/// </summary>
+		/// <returns>The Stopwatch timestamp, or 0</returns>
+		public static long StartList()
+		{
+			long start = Start();
+			if (start > 0L)
+			{
+				listCollectionsAt = System.GC.CollectionCount(0);
+			}
+			return(start);
+		}
+
+		/// <summary>
+		/// Notes the garbage collections that fell in something slow, for the end of its line - none, one or how many
+		/// </summary>
+		/// <param name="collections">How many fell in it</param>
+		/// <returns>The note, or nothing when none did</returns>
+		internal static string CollectionNote(int collections)
+		{
+			if (collections <= 0)
+			{
+				return("");
+			}
+			return(" (" + ((collections == 1) ? "a garbage collection" : collections + " garbage collections") + " in that time)");
+		}
+
+		/// <summary>
 		/// Works out whether something timed from a timestamp took a time or longer
 		/// </summary>
 		/// <param name="start">When it started, as a Stopwatch timestamp, or 0 when it wasn't timed</param>
@@ -88,11 +123,11 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Adds a list of objects the game updates to the run's PerfLog, and writes it when it took SlowListTime or longer,
-		/// at most once every SlowQuiet seconds
+		/// at most once every SlowQuiet seconds, noting a garbage collection that fell in it
 		/// </summary>
 		/// <param name="scope">The list's profile scope, like "MonoUpdaters.FixedUpdate.Character"</param>
 		/// <param name="count">How many objects the list had</param>
-		/// <param name="start">When the list started, from Start</param>
+		/// <param name="start">When the list started, from StartList</param>
 		public static void EndList(string scope, int count, long start)
 		{
 			long end = Stopwatch.GetTimestamp();
@@ -104,14 +139,19 @@ namespace VikingVillages
 			{
 				return;
 			}
+			int collections = System.GC.CollectionCount(0) - listCollectionsAt;
 			TestLog.Count("Slow updates", scope);
+			if (collections > 0)
+			{
+				TestLog.Count("Slow updates with a garbage collection in them", scope);
+			}
 			if (Time.unscaledTime - listLoggedAt < SlowQuiet)
 			{
 				listsUnlogged++;
 				return;
 			}
 			string more = ((listsUnlogged > 0) ? ", with " + listsUnlogged + " more slow lists since the last line" : "");
-			Plugin.Log.LogWarning("Slow: " + scope + " took " + (seconds * 1000.0).ToString("F0") + "ms for " + count + " objects" + more);
+			Plugin.Log.LogWarning("Slow: " + scope + " took " + (seconds * 1000.0).ToString("F0") + "ms for " + count + " objects" + CollectionNote(collections) + more);
 			listLoggedAt = Time.unscaledTime;
 			listsUnlogged = 0;
 		}
@@ -126,13 +166,14 @@ namespace VikingVillages
 		public static bool UpdateAI(IUpdateAI item, float deltaTime)
 		{
 			long start = Start();
+			int collections = ((start > 0L) ? System.GC.CollectionCount(0) : 0);
 			try
 			{
 				return(item.UpdateAI(deltaTime));
 			}
 			finally
 			{
-				long end = EndObject("AI update", item, start);
+				long end = EndObject("AI update", item, start, collections);
 				if (start > 0L)
 				{
 					PerfLog.AddAI(item, end - start);
@@ -149,13 +190,14 @@ namespace VikingVillages
 		public static void FixedUpdate(IMonoUpdater item, float deltaTime)
 		{
 			long start = Start();
+			int collections = ((start > 0L) ? System.GC.CollectionCount(0) : 0);
 			try
 			{
 				item.CustomFixedUpdate(deltaTime);
 			}
 			finally
 			{
-				long end = EndObject("fixed update", item, start);
+				long end = EndObject("fixed update", item, start, collections);
 				if (start > 0L)
 				{
 					PerfLog.Add(PerfLog.FixedGroup, ((item != null) ? item.GetType().Name : "destroyed"), end - start);
@@ -165,27 +207,33 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Writes a single object's update that took SlowObjectTime or longer, naming the object, at most once every
-		/// SlowQuiet seconds
+		/// SlowQuiet seconds, noting a garbage collection that fell in it
 		/// </summary>
 		/// <param name="update">Which update it was, like "AI update"</param>
 		/// <param name="item">The object updated</param>
 		/// <param name="start">When its update started, from Start</param>
+		/// <param name="collectionsAt">The garbage collections counted when its update started</param>
 		/// <returns>When it ended, as a Stopwatch timestamp</returns>
-		private static long EndObject(string update, object item, long start)
+		private static long EndObject(string update, object item, long start, int collectionsAt)
 		{
 			long end = Stopwatch.GetTimestamp();
 			if (!IsSlow(start, end, Stopwatch.Frequency, SlowObjectTime, out double seconds))
 			{
 				return(end);
 			}
+			int collections = System.GC.CollectionCount(0) - collectionsAt;
 			TestLog.Count("Slow updates", "single " + update + "s");
+			if (collections > 0)
+			{
+				TestLog.Count("Slow updates with a garbage collection in them", "single " + update + "s");
+			}
 			if (Time.unscaledTime - objectLoggedAt < SlowQuiet)
 			{
 				objectsUnlogged++;
 				return(end);
 			}
 			string more = ((objectsUnlogged > 0) ? ", with " + objectsUnlogged + " more slow updates since the last line" : "");
-			Plugin.Log.LogWarning("Slow: the " + update + " of " + Describe(item) + " took " + (seconds * 1000.0).ToString("F1") + "ms" + more);
+			Plugin.Log.LogWarning("Slow: the " + update + " of " + Describe(item) + " took " + (seconds * 1000.0).ToString("F1") + "ms" + CollectionNote(collections) + more);
 			objectLoggedAt = Time.unscaledTime;
 			objectsUnlogged = 0;
 			return(end);

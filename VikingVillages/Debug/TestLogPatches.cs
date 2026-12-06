@@ -17,12 +17,12 @@ namespace VikingVillages
 	public static class TestLogAIListPatch
 	{
 		/// <summary>
-		/// Notes when the list starts
+		/// Notes when the list starts, and the garbage collections so far
 		/// </summary>
 		/// <param name="__state">Set to the start, or 0 when no run is going</param>
 		private static void Prefix(out long __state)
 		{
-			__state = TestLogSlow.Start();
+			__state = TestLogSlow.StartList();
 		}
 
 		/// <summary>
@@ -85,12 +85,12 @@ namespace VikingVillages
 	public static class TestLogFixedListPatch
 	{
 		/// <summary>
-		/// Notes when the list starts
+		/// Notes when the list starts, and the garbage collections so far
 		/// </summary>
 		/// <param name="__state">Set to the start, or 0 when no run is going</param>
 		private static void Prefix(out long __state)
 		{
-			__state = TestLogSlow.Start();
+			__state = TestLogSlow.StartList();
 		}
 
 		/// <summary>
@@ -125,12 +125,12 @@ namespace VikingVillages
 	public static class TestLogUpdateListPatch
 	{
 		/// <summary>
-		/// Notes when the list starts
+		/// Notes when the list starts, and the garbage collections so far
 		/// </summary>
 		/// <param name="__state">Set to the start, or 0 when no run is going</param>
 		private static void Prefix(out long __state)
 		{
-			__state = TestLogSlow.Start();
+			__state = TestLogSlow.StartList();
 		}
 
 		/// <summary>
@@ -155,12 +155,12 @@ namespace VikingVillages
 	public static class TestLogLateListPatch
 	{
 		/// <summary>
-		/// Notes when the list starts
+		/// Notes when the list starts, and the garbage collections so far
 		/// </summary>
 		/// <param name="__state">Set to the start, or 0 when no run is going</param>
 		private static void Prefix(out long __state)
 		{
-			__state = TestLogSlow.Start();
+			__state = TestLogSlow.StartList();
 		}
 
 		/// <summary>

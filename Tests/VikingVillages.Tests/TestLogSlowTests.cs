@@ -4,8 +4,9 @@ using Xunit;
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests how the test log tells a slow update from a quick one, how it adds up where the time goes (see PerfLog)
-	/// and how it times the steps of a city's build (see StepTimer)
+	/// Tests how the test log tells a slow update from a quick one, how it adds up where the time goes (see PerfLog),
+	/// how it notes the garbage collections and the managed heap, and how it times the steps of a city's build (see
+	/// StepTimer)
 	/// </summary>
 	public class TestLogSlowTests
 	{
@@ -60,6 +61,76 @@ namespace VikingVillages.Tests
 			Assert.Equal("1 more sections, each under 200.00ms a second", lines[2]);
 			Assert.Equal(3, PerfLog.Lines(PerfLog.Sections, 2.0, 1000L, 10).Count);
 			PerfLog.Sections.Clear();
+		}
+
+		/// <summary>
+		/// Checks that a slow line notes no garbage collection when none fell in it, and one or how many when they did
+		/// </summary>
+		[Fact]
+		public void NotesCollections()
+		{
+			Assert.Equal("", TestLogSlow.CollectionNote(0));
+			Assert.Equal("", TestLogSlow.CollectionNote(-1));
+			Assert.Equal(" (a garbage collection in that time)", TestLogSlow.CollectionNote(1));
+			Assert.Equal(" (3 garbage collections in that time)", TestLogSlow.CollectionNote(3));
+		}
+
+		/// <summary>
+		/// Checks that the heap's growth leaves out a frame it shrank in and the first frame, and counts the rest
+		/// </summary>
+		[Fact]
+		public void HeapGrowsOnlyUpward()
+		{
+			Assert.Equal(0L, PerfLog.HeapGrowth(0L, 5000L));
+			Assert.Equal(2000L, PerfLog.HeapGrowth(3000L, 5000L));
+			Assert.Equal(0L, PerfLog.HeapGrowth(5000L, 1000L));
+			Assert.Equal(0L, PerfLog.HeapGrowth(5000L, 5000L));
+		}
+
+		/// <summary>
+		/// Checks that the garbage collections are described with how often they came and how the heap grew, in
+		/// megabytes, and with none, without how often
+		/// </summary>
+		[Fact]
+		public void DescribesCollections()
+		{
+			long megabyte = 1024L * 1024L;
+			Assert.Equal("4 garbage collections, one every 25.0s - the managed heap grew by 500MB in all, 5.00MB a second, and stands at 1800MB in use of 2400MB", PerfLog.CollectionsLine(4, 100.0, 500L * megabyte, 1800L * megabyte, 2400L * megabyte));
+			Assert.Equal("1 garbage collection, one every 10.0s - the managed heap grew by 0MB in all, 0.00MB a second, and stands at 1MB in use of 2MB", PerfLog.CollectionsLine(1, 10.0, 0L, megabyte, 2L * megabyte));
+			Assert.Equal("0 garbage collections - the managed heap grew by 0MB in all, 0.00MB a second, and stands at 0MB in use of 0MB", PerfLog.CollectionsLine(0, 0.0, 0L, 0L, 0L));
+		}
+
+		/// <summary>
+		/// Checks that how the game collects garbage is described, with its slice in milliseconds when it's incremental
+		/// </summary>
+		[Fact]
+		public void DescribesCollector()
+		{
+			Assert.Equal("the game collects garbage incrementally, in slices of up to 3.00ms a frame", PerfLog.CollectorLine(true, 3000000UL));
+			Assert.Equal("the game collects garbage all at once, stopping the game while it does", PerfLog.CollectorLine(false, 3000000UL));
+		}
+
+		/// <summary>
+		/// Checks that the managed heap is described in whole megabytes, in use of its size
+		/// </summary>
+		[Fact]
+		public void DescribesHeap()
+		{
+			long megabyte = 1024L * 1024L;
+			Assert.Equal("the managed heap at 1834MB in use of 2400MB", PerfLog.HeapNote(1834L * megabyte, 2400L * megabyte));
+		}
+
+		/// <summary>
+		/// Checks that a look for doors that worked doors out again is timed in a section by how many it worked out
+		/// </summary>
+		[Fact]
+		public void NamesDoorRefreshSections()
+		{
+			Assert.Equal("doors: finding doors, working out 1 door", VikingDoors.RefreshSection(1));
+			Assert.Equal("doors: finding doors, working out 2-9 doors", VikingDoors.RefreshSection(2));
+			Assert.Equal("doors: finding doors, working out 2-9 doors", VikingDoors.RefreshSection(9));
+			Assert.Equal("doors: finding doors, working out 10-49 doors", VikingDoors.RefreshSection(10));
+			Assert.Equal("doors: finding doors, working out 50 or more doors", VikingDoors.RefreshSection(50));
 		}
 
 		/// <summary>
