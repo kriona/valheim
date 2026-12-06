@@ -1337,7 +1337,9 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="chest">The chest</param>
 		/// <param name="counted">Whether the miss leaves the chest's food out of the village's</param>
-		private void LogChestMiss(Container chest, bool counted)
+		/// <param name="notCounted">Why the miss says nothing about the chest (see TryNotCounted), or null when it
+		/// does</param>
+		private void LogChestMiss(Container chest, bool counted, string notCounted)
 		{
 			if (chest == null || !(TestLog.On || Player.m_debugMode) || AtChest(chest))
 			{
@@ -1356,7 +1358,7 @@ namespace VikingVillages
 			Vector3 spot = (hasStand ? stand : target);
 			string detail = DescribeMiss(spot, target, out string trouble);
 			TestLog.Count("Chests out of reach, by what's wrong", (hasStand ? trouble : (pastWall ? "no spot to stand but past a wall" : "no spot to stand")));
-			string forVillage = (counted ?"counted for the village's food" : (OffItsNavmesh() ? "not counted for the village's food - the viking off its navmesh" : "not counted for the village's food - its " + chestMissesInRow + " misses in a row without opening a chest"));
+			string forVillage = (counted ?"counted for the village's food" : ((notCounted != null) ? "not counted for the village's food - " + notCounted : "not counted for the village's food - its " + chestMissesInRow + " misses in a row without opening a chest"));
 			// With no spot to stand at, the spot is the chest itself, so the rooms are described from the nearest navmesh
 			string rooms = (pastWall ? "the nearest navmesh and the chest " + VikingDoors.DescribeRooms(nearest, ChestAtStand(target, nearest)) : "the spot and the chest " + VikingDoors.DescribeRooms(spot, (hasStand ? ChestAtStand(target, stand) : target)));
 			Plugin.Log.LogInfo("Chest: " + TestLog.Name(humanoid, "F1") + " (" + LogJobName() + ") couldn't get to " + Utils.GetPrefabName(chest.gameObject) + " at " + target.ToString("F1") + " - it " + standing + "; the spot is " + detail + "; " + rooms + "; " + forVillage);
@@ -1452,30 +1454,6 @@ namespace VikingVillages
 				edge = ", and the bed's nearest edge " + Utils.DistanceXZ(nearest, feet).ToString("F1") + "m from the viking, which lies down within " + BedEdgeReach.ToString("F1") + "m of it";
 			}
 			return(" - it walked to " + spot.ToString("F1") + ", " + Utils.DistanceXZ(spot, bed.transform.position).ToString("F1") + "m from the bed, which is " + detail + edge);
-		}
-
-		/// <summary>
-		/// How far outside a house's walls a viking can be held up and still be held up at that house, as at its door,
-		/// in meters (see HeldUpAtOtherHouse)
-		/// </summary>
-		private const float HeldUpHouseReach = 2f;
-
-		/// <summary>
-		/// Checks whether the viking stands in or at another house than the one a thing it couldn't get to stands in -
-		/// within HeldUpHouseReach of the walls of the house nearest it, with the thing outside that house's walls - as
-		/// when it's held up on its way out of its own house, so the thing itself isn't what kept it away
-		/// </summary>
-		/// <param name="thing">Where the thing stands</param>
-		/// <param name="held">Given the house it stands in or at</param>
-		/// <returns>True when it does</returns>
-		private bool HeldUpAtOtherHouse(Vector3 thing, out VillagePaths.House held)
-		{
-			held = new VillagePaths.House();
-			if (village == null || !village.NearestHouse(transform.position, out held))
-			{
-				return(false);
-			}
-			return(Village.InHouse(held, transform.position, HeldUpHouseReach) && !Village.InHouse(held, thing, 0f));
 		}
 
 		/// <summary>

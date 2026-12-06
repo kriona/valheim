@@ -96,14 +96,17 @@ namespace VikingVillages
 			}
 			// A chest is never given up on by the whole village - without it the vikings would have nowhere to put away
 			// what they find or eat from - only by the viking that couldn't get to it, for a while
+			// A try that says nothing about the thing counts toward neither its village giving up on it nor its food being
+			// out of reach
+			string notCounted = TryNotCounted(view.transform.position);
 			if (chest)
 			{
 				Container store = view.GetComponent<Container>();
-				// A chest it got to but found nothing in is still within reach, and a viking off its navmesh fails to get to
-				// everything, so neither leaves the chest's food out of the village's (see ChestFoodWithinReach) - nor does a
-				// viking that missed the chests before it too, which says more about the viking than the chest
+				// A chest it got to but found nothing in is still within reach, and a miss that says nothing about the chest
+				// doesn't count either, so neither leaves the chest's food out of the village's (see ChestFoodWithinReach) -
+				// nor does a viking that missed the chests before it too, which says more about the viking than the chest
 				bool counted = false;
-				if (!AtChest(store) && !OffItsNavmesh())
+				if (!AtChest(store) && notCounted == null)
 				{
 					if (Time.time - lastChestMissAt >= ChestMissMemory)
 					{
@@ -121,7 +124,7 @@ namespace VikingVillages
 					chestMissesInRow++;
 					lastChestMissAt = Time.time;
 				}
-				LogChestMiss(store, counted);
+				LogChestMiss(store, counted, notCounted);
 				return;
 			}
 			// Nor is a cooking station - the village's fire's stations are all it cooks at, so a few vikings that can't get
@@ -130,11 +133,10 @@ namespace VikingVillages
 			{
 				return;
 			}
-			// A viking stranded where it can't walk from - up on a roof, or anywhere else off its navmesh - fails to get
-			// to everything, so its try says nothing about the thing and only it leaves it alone
-			if (OffItsNavmesh())
+			// Only the viking leaves it alone, for a while
+			if (notCounted != null)
 			{
-				TestLog.Count("Tries not counted for the village, the viking off the navmesh", name);
+				TestLog.Count("Tries not counted for the village, " + notCounted, name);
 				return;
 			}
 			ownGiveUps.Prune(Time.time);
@@ -212,6 +214,52 @@ namespace VikingVillages
 				return(true);
 			}
 			return(Pathfinding.instance != null && !NavmeshPoints.FindValidPoint(out Vector3 _, transform.position, OwnNavmeshReach, Pathfinding.AgentType.Humanoid));
+		}
+
+		/// <summary>
+		/// Works out why a viking's failed try at a thing says nothing about the thing (see Avoid), the first of these
+		/// that holds - the viking stranded where it can't walk from, up on a roof or anywhere else off its navmesh, where
+		/// it fails to get to everything, or held up in or at another house than the thing's (see HeldUpAtOtherHouse),
+		/// as on its way out of its own, with the thing further than HeldUpHouseReach outside that house's walls, so
+		/// something lying right by them, which it may be held up trying to reach, still counts
+		/// </summary>
+		/// <param name="thing">Where the thing stands</param>
+		/// <returns>Why, for the log and the totals, or null when the try counts</returns>
+		private string TryNotCounted(Vector3 thing)
+		{
+			if (OffItsNavmesh())
+			{
+				return("the viking off its navmesh");
+			}
+			if (HeldUpAtOtherHouse(thing, out VillagePaths.House held) && !Village.InHouse(held, thing, HeldUpHouseReach))
+			{
+				return("the viking held up at another house");
+			}
+			return(null);
+		}
+
+		/// <summary>
+		/// How far outside a house's walls a viking can be held up and still be held up at that house, as at its door,
+		/// in meters (see HeldUpAtOtherHouse)
+		/// </summary>
+		private const float HeldUpHouseReach = 2f;
+
+		/// <summary>
+		/// Checks whether the viking stands in or at another house than the one a thing it couldn't get to stands in -
+		/// within HeldUpHouseReach of the walls of the house nearest it, with the thing outside that house's walls - as
+		/// when it's held up on its way out of its own house, so the thing itself isn't what kept it away
+		/// </summary>
+		/// <param name="thing">Where the thing stands</param>
+		/// <param name="held">Given the house it stands in or at</param>
+		/// <returns>True when it does</returns>
+		private bool HeldUpAtOtherHouse(Vector3 thing, out VillagePaths.House held)
+		{
+			held = new VillagePaths.House();
+			if (village == null || !village.NearestHouse(transform.position, out held))
+			{
+				return(false);
+			}
+			return(Village.InHouse(held, transform.position, HeldUpHouseReach) && !Village.InHouse(held, thing, 0f));
 		}
 
 		/// <summary>
