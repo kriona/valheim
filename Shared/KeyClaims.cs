@@ -16,8 +16,11 @@ namespace Kriona.Shared
 	/// frame, and reads its keys through Down and Pressed. While a claim's check says it acts, every other read of the
 	/// key and of any game button bound to it finds it not pressed (see KeyClaimsPatches). Whether the mod acts is
 	/// worked out the first time the key is read in a frame and kept for the rest of it, so the game misses the press
-	/// whether it reads the key before the mod acts on it or after. Each mod keeps its own claims, and another mod's
-	/// read of a claimed key only finds it not pressed when both act on the same press
+	/// whether it reads the key before the mod acts on it or after. A game button bound to the key is kept for the frame
+	/// after too (see HoldsPress), since the game works out a button's press once a frame, in Game.Update, while the
+	/// key's own press can end before that - when the input is read again in a FixedUpdate first - so the button can still
+	/// be pressed a frame after the key isn't. Each mod keeps its own claims, and another mod's read of a claimed key
+	/// only finds it not pressed when both act on the same press
 	/// </remarks>
 	internal static class KeyClaims
 	{
@@ -41,6 +44,11 @@ namespace Kriona.Shared
 		/// The frame the answers are for
 		/// </summary>
 		private static int answersFrame = -1;
+
+		/// <summary>
+		/// The last frame the mod acted on each key
+		/// </summary>
+		private static readonly Dictionary<KeyCode, int> actedFrames = new Dictionary<KeyCode, int>();
 
 		/// <summary>
 		/// Above 0 while the mod reads one of its keys, which it always finds as it is
@@ -156,7 +164,7 @@ namespace Kriona.Shared
 
 		/// <summary>
 		/// Checks whether a read of a game button that was just pressed finds it not pressed - one bound to a key the mod
-		/// acts on this frame
+		/// acts on this frame, or acted on the frame before (see HoldsPress)
 		/// </summary>
 		/// <param name="name">The button's name</param>
 		/// <returns>True when it does</returns>
@@ -175,12 +183,25 @@ namespace Kriona.Shared
 			foreach (Claim claim in claims)
 			{
 				KeyCode key = claim.Key();
-				if (key != KeyCode.None && string.Equals(PathOf(key), path, StringComparison.OrdinalIgnoreCase) && Acts(key))
+				if (key != KeyCode.None && string.Equals(PathOf(key), path, StringComparison.OrdinalIgnoreCase) && (Acts(key) || (actedFrames.TryGetValue(key, out int acted) && HoldsPress(acted, Time.frameCount))))
 				{
 					return(true);
 				}
 			}
 			return(false);
+		}
+
+		/// <summary>
+		/// Checks whether a game button's press still belongs to the key press the mod acted on - in the frame it acted
+		/// or the one after, the most a button's press lags behind its key's (see the remarks). A new press of the key
+		/// can't come that soon, since it has to be let go first
+		/// </summary>
+		/// <param name="acted">The frame the mod acted on the key</param>
+		/// <param name="frame">The frame now</param>
+		/// <returns>True when it does</returns>
+		internal static bool HoldsPress(int acted, int frame)
+		{
+			return(frame >= acted && frame - acted <= 1);
 		}
 
 		/// <summary>
@@ -217,6 +238,10 @@ namespace Kriona.Shared
 				checking = false;
 			}
 			answers[key] = acts;
+			if (acts)
+			{
+				actedFrames[key] = Time.frameCount;
+			}
 			return(acts);
 		}
 
