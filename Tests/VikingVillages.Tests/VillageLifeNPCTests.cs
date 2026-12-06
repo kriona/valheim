@@ -1,8 +1,8 @@
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests the rules an NPC viking's village life goes by - how long a PC viking leaves a chore to an NPC viking, and
-	/// when an NPC viking running from an enemy is caught
+	/// Tests the rules an NPC viking's village life goes by - how long a PC viking leaves a chore to an NPC viking,
+	/// when an NPC viking running from an enemy is caught, and what keeps one woken by danger up
 	/// </summary>
 	public class VillageLifeNPCTests
 	{
@@ -56,6 +56,25 @@ namespace VikingVillages.Tests
 		public void KnowsWhenCaught(bool hit, bool stuck, float gained, float trying, bool expected)
 		{
 			Assert.Equal(expected, VillageLife.IsCaught(hit, stuck, gained, trying));
+		}
+
+		/// <summary>
+		/// Checks which creature near the village keeps an NPC viking woken by danger up - in a city only one inside its
+		/// walls, even a threat outside them, and elsewhere only a threat
+		/// </summary>
+		/// <param name="city">Whether the village is a city</param>
+		/// <param name="insideWalls">Whether the creature is inside the city's walls</param>
+		/// <param name="threat">Whether the creature is a threat</param>
+		/// <param name="expected">True when it keeps the viking up</param>
+		[Theory]
+		[InlineData(true, true, false, true)]
+		[InlineData(true, false, true, false)]
+		[InlineData(true, false, false, false)]
+		[InlineData(false, false, true, true)]
+		[InlineData(false, false, false, false)]
+		public void KeepsUpOnlyForDanger(bool city, bool insideWalls, bool threat, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.KeepsUp(city, insideWalls, threat));
 		}
 	}
 }

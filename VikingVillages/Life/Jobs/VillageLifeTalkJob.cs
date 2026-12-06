@@ -31,7 +31,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lists the other vikings of the village this client owns that are free to talk - strolling or standing about,
-		/// within TalkSearch
+		/// within TalkSearch, leaving out an NPC viking staying up inside or sheltering from danger (see StayingUp)
 		/// </summary>
 		/// <returns>The vikings</returns>
 		private List<VillageLife> FreePartners()
@@ -39,7 +39,7 @@ namespace VikingVillages
 			List<VillageLife> free = new List<VillageLife>();
 			foreach (VillageLife other in All)
 			{
-				if (other == this || !other.active || other.village != village || other.ai.m_targetCreature != null)
+				if (other == this || !other.active || other.village != village || other.ai.m_targetCreature != null || other.StayingUp())
 				{
 					continue;
 				}

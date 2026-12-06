@@ -45,6 +45,12 @@ namespace VikingVillages
 		private float stillRestedAt;
 
 		/// <summary>
+		/// When the viking last did a piece of any job's work where it stands (see Job.WorkedAt), so the job after one it
+		/// stood still for on purpose counts its stillness only from when that ended (see LogIfStuck)
+		/// </summary>
+		private float stillWorkedAt = -1f;
+
+		/// <summary>
 		/// Whether the viking tried to walk somewhere this AI update (see Go), and for how many seconds it has tried
 		/// without getting anywhere (see GotAnywhere), for FreeIfTrapped
 		/// </summary>
@@ -102,9 +108,10 @@ namespace VikingVillages
 		/// Writes to the log when the viking has stood still for StuckLogTime at a job that shouldn't keep it still that
 		/// long - anything but resting, sitting, lying, in bed or sitting on something, or gathering at a fire, counting
 		/// only from when it last stopped doing those, so a night in bed isn't taken for being stuck the morning after,
-		/// and from the job's last piece of work done where it stands (see Job.WorkedAt), so a cook putting food on and
-		/// taking it off batch after batch isn't either, nor a lookout, gate guard or shopkeeper standing at its post
-		/// job after job - with what the job says it's doing and what moved the viking
+		/// and from the last piece of work done where it stands at this job or the one before (see Job.WorkedAt), so a
+		/// cook putting food on and taking it off batch after batch isn't either, nor a lookout, gate guard or shopkeeper
+		/// standing at its post job after job, nor an NPC viking standing inside out of danger, or the job it takes up
+		/// after - with what the job says it's doing and what moved the viking
 		/// last, once for each job, so a job that never finishes can be found
 		/// </summary>
 		private void LogIfStuck()
@@ -118,7 +125,8 @@ namespace VikingVillages
 				stillRestedAt = Time.time;
 				return;
 			}
-			float still = Time.time - Mathf.Max(Mathf.Max(stillSince, stillRestedAt), job.WorkedAt);
+			stillWorkedAt = Mathf.Max(stillWorkedAt, job.WorkedAt);
+			float still = Time.time - Mathf.Max(Mathf.Max(stillSince, stillRestedAt), stillWorkedAt);
 			if (job == loggedStuck || still < StuckLogTime)
 			{
 				return;

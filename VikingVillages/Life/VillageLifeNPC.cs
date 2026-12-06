@@ -112,9 +112,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Notes on an NPC viking whether it's free to take on a chore - by day, at home in its village and not wounded,
-		/// standing about, strolling, petting an animal, keeping a lookout or talking - renewed every FreeRenew seconds while it
-		/// is, on its owner
+		/// Notes on an NPC viking whether it's free to take on a chore - by day, at home in its village, not wounded nor
+		/// staying up inside or sheltering from danger (see StayingUp), standing about, strolling, petting an animal,
+		/// keeping a lookout or talking - renewed every FreeRenew seconds while it is, on its owner
 		/// </summary>
 		private void UpdateFree()
 		{
@@ -123,7 +123,7 @@ namespace VikingVillages
 				return;
 			}
 			bool idle = (job is IdleJob || job is StrollJob || job is PetJob || job is LookoutJob || job is TalkJob);
-			bool free = (idle && !IsNight() && !IsDusk() && village != null && village.Contains(transform.position) && !Wounded() && !sheltering);
+			bool free = (idle && !IsNight() && !IsDusk() && village != null && village.Contains(transform.position) && !Wounded() && !StayingUp());
 			if (free == notedFree && (!free || Time.time < nextFreeNote))
 			{
 				return;
@@ -229,7 +229,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether an NPC viking woken by danger stays up - until WokenLinger seconds after the raid is over and no
-		/// enemy is within WokenReach of the village
+		/// creature within WokenReach of the village keeps it up (see FindWokenThreat)
 		/// </summary>
 		/// <returns>True while it does</returns>
 		private bool StaysUp()
@@ -243,13 +243,58 @@ namespace VikingVillages
 				wokenUntil = Time.time + WokenLinger;
 				return(true);
 			}
-			Character enemy = village.FindEnemy(WokenReach);
+			Character enemy = FindWokenThreat();
 			if (enemy != null)
 			{
 				wokenUntil = Time.time + WokenLinger;
 				NoteKeptUp(enemy);
 			}
 			return(true);
+		}
+
+		/// <summary>
+		/// Checks whether an NPC viking is staying up inside after being woken by danger (see StaysUp), or sheltering from
+		/// it, so it isn't free to talk or take on a chore
+		/// </summary>
+		/// <returns>True while it is</returns>
+		private bool StayingUp()
+		{
+			return(Peaceful() && (sheltering || Time.time < wokenUntil));
+		}
+
+		/// <summary>
+		/// Finds a hostile creature within WokenReach of the village that keeps an NPC viking woken by danger up (see
+		/// KeepsUp) - in a city one inside its walls, and elsewhere one that's a threat the way it is for a PC viking (see
+		/// IsThreat)
+		/// </summary>
+		/// <returns>The creature, or null when there's none</returns>
+		private Character FindWokenThreat()
+		{
+			bool city = village.IsCity();
+			foreach (Character enemy in village.FindEnemies(WokenReach))
+			{
+				bool insideWalls = (city && CityBounds.Inside(village, enemy.transform.position));
+				bool threat = (!city && IsThreat(enemy));
+				if (KeepsUp(city, insideWalls, threat))
+				{
+					return(enemy);
+				}
+			}
+			return(null);
+		}
+
+		/// <summary>
+		/// Works out whether a hostile creature near the village keeps an NPC viking woken by danger up - in a city only
+		/// one inside its walls, as through a raid a city's NPC vikings carry on with their work until an enemy is inside
+		/// them, and elsewhere one that's a threat
+		/// </summary>
+		/// <param name="city">Whether the village is a city</param>
+		/// <param name="insideWalls">Whether the creature is inside the city's walls</param>
+		/// <param name="threat">Whether the creature is a threat (see IsThreat)</param>
+		/// <returns>True when it keeps the viking up</returns>
+		internal static bool KeepsUp(bool city, bool insideWalls, bool threat)
+		{
+			return(city ? insideWalls : threat);
 		}
 
 		/// <summary>

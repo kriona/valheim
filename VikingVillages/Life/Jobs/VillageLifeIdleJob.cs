@@ -60,8 +60,8 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Walks inside first when it stands about out of the rain, then stands still, turning to look somewhere else
-			/// every few seconds
+			/// Walks inside first when it stands about out of the rain or danger, then stands still, turning to look
+			/// somewhere else every few seconds
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once it has stood long enough</returns>
@@ -81,6 +81,12 @@ namespace VikingVillages
 					until = Time.time + duration;
 				}
 				life.ai.StopMoving();
+				// Standing inside is the job's work, so a viking kept in out of the rain or danger job after job isn't taken
+				// for being stuck
+				if (shelter)
+				{
+					Worked();
+				}
 				if (Time.time >= nextLook)
 				{
 					nextLook = Time.time + Random.Range(3f, 6f);
