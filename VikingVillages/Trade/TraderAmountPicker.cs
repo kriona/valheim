@@ -9,8 +9,8 @@ namespace VikingVillages
 	/// <summary>
 	/// Picks how many of an item to buy from or sell to a wandering merchant, on a copy of the game's Split Stack dialog
 	/// in the middle of the screen - the item's name at the top, its icon in the middle with what one costs and what the
-	/// count picked comes to on its left and the player's coins on its right, and the game's count, slider, Cancel and
-	/// OK below (see TraderWindow)
+	/// count picked comes to, labeled, centered on its left, the player's coins under "Your Money:" centered on its
+	/// right, and the game's count, slider, Cancel and OK below (see TraderWindow)
 	/// </summary>
 	/// <remarks>
 	/// Like the game's own, it takes typed numbers, the arrow keys, Enter for OK, and Escape or the gamepad's back
@@ -20,12 +20,14 @@ namespace VikingVillages
 	internal class TraderAmountPicker
 	{
 		/// <summary>
-		/// How much wider the dialog is than the game's, how wide each side of the icon is and how far from it, how tall a
-		/// line of it is, how big its coins and text are, and how far apart a line's parts are
+		/// How much wider the dialog is than the game's, how narrow each side of the icon can be, how far from the icon
+		/// and from the dialog's edge a side keeps, how tall a line of it is, how big its coins and text are, and how far
+		/// apart a line's parts are
 		/// </summary>
 		private const float ExtraWidth = 112f;
 		private const float SideWidth = 170f;
 		private const float SideGap = 12f;
+		private const float EdgeGap = 28f;
 		private const float LineHeight = 30f;
 		private const float CoinSize = 22f;
 		private const float FontSize = 22f;
@@ -39,6 +41,7 @@ namespace VikingVillages
 		private TMP_Text title;
 		private TMP_Text each;
 		private TMP_Text total;
+		private TMP_Text totalLabel;
 		private TMP_Text coins;
 
 		/// <summary>
@@ -112,19 +115,24 @@ namespace VikingVillages
 			}
 			RectTransform icon = (RectTransform)dialog.m_splitIcon.transform.parent;
 			TMP_Text template = dialog.m_splitAmount;
-			RectTransform left = Side(icon, true);
-			each = Line(left, template, coinSprite, LineHeight / 2f, TextAnchor.MiddleRight, " per");
-			total = Line(left, template, coinSprite, -LineHeight / 2f, TextAnchor.MiddleRight, null);
-			coins = Line(Side(icon, false), template, coinSprite, 0f, TextAnchor.MiddleLeft, null);
+			// The icon stands in the middle of the dialog, so each side reaches from it out to near the dialog's edge
+			float width = Mathf.Max(SideWidth, dialog.m_panel.sizeDelta.x / 2f - icon.rect.width / 2f - SideGap - EdgeGap);
+			RectTransform left = Side(icon, true, width);
+			each = Line(left, template, coinSprite, LineHeight / 2f, null, " per", out TMP_Text _);
+			total = Line(left, template, coinSprite, -LineHeight / 2f, "", null, out totalLabel);
+			RectTransform right = Side(icon, false, width);
+			Label(right, template, LineHeight / 2f, "Your Money:");
+			coins = Line(right, template, coinSprite, -LineHeight / 2f, null, null, out TMP_Text _);
 		}
 
 		/// <summary>
-		/// Makes one side of the icon, as tall as it and SideWidth wide, SideGap from it
+		/// Makes one side of the icon, as tall as it, SideGap from it
 		/// </summary>
 		/// <param name="icon">The icon's background</param>
 		/// <param name="left">Whether it's the left side</param>
+		/// <param name="width">How wide it is</param>
 		/// <returns>The side</returns>
-		private static RectTransform Side(RectTransform icon, bool left)
+		private static RectTransform Side(RectTransform icon, bool left, float width)
 		{
 			GameObject part = new GameObject(left ? "Price" : "Coins", typeof(RectTransform));
 			part.transform.SetParent(icon, false);
@@ -133,21 +141,61 @@ namespace VikingVillages
 			rect.anchorMax = rect.anchorMin;
 			rect.pivot = new Vector2((left ? 1f : 0f), 0.5f);
 			rect.anchoredPosition = new Vector2((left ? -SideGap : SideGap), 0f);
-			rect.sizeDelta = new Vector2(SideWidth, icon.sizeDelta.y);
+			rect.sizeDelta = new Vector2(width, icon.sizeDelta.y);
 			return(rect);
 		}
 
 		/// <summary>
-		/// Makes a line of a side - a number, a coin and maybe a word after it, lined up against the icon
+		/// Makes a line of a side, centered across it - maybe a word before, a number, a coin and maybe a word after
 		/// </summary>
 		/// <param name="side">The side</param>
 		/// <param name="template">The dialog's text the line's look like</param>
 		/// <param name="coinSprite">The coin's icon</param>
 		/// <param name="y">How far above the side's middle the line's middle is</param>
-		/// <param name="alignment">Which way it's lined up</param>
+		/// <param name="before">The word before the number, or null</param>
 		/// <param name="after">The word after the coin, or null</param>
+		/// <param name="label">Set to the word before the number, or null with none</param>
 		/// <returns>The line's number</returns>
-		private static TMP_Text Line(RectTransform side, TMP_Text template, Sprite coinSprite, float y, TextAnchor alignment, string after)
+		private static TMP_Text Line(RectTransform side, TMP_Text template, Sprite coinSprite, float y, string before, string after, out TMP_Text label)
+		{
+			Transform line = Row(side, y);
+			label = ((before != null) ? Word(line, template, before) : null);
+			TMP_Text number = Word(line, template, "");
+			GameObject coinPart = new GameObject("Coin", typeof(RectTransform));
+			coinPart.transform.SetParent(line, false);
+			Image coin = coinPart.AddComponent<Image>();
+			coin.sprite = coinSprite;
+			coin.preserveAspect = true;
+			coin.raycastTarget = false;
+			LayoutElement size = coinPart.AddComponent<LayoutElement>();
+			size.preferredWidth = CoinSize;
+			size.preferredHeight = CoinSize;
+			if (after != null)
+			{
+				Word(line, template, after);
+			}
+			return(number);
+		}
+
+		/// <summary>
+		/// Makes a line of a side with only a word on it, centered across it
+		/// </summary>
+		/// <param name="side">The side</param>
+		/// <param name="template">The dialog's text the line's look like</param>
+		/// <param name="y">How far above the side's middle the line's middle is</param>
+		/// <param name="text">What it says</param>
+		private static void Label(RectTransform side, TMP_Text template, float y, string text)
+		{
+			Word(Row(side, y), template, text);
+		}
+
+		/// <summary>
+		/// Makes a line across a side, its parts side by side and centered
+		/// </summary>
+		/// <param name="side">The side</param>
+		/// <param name="y">How far above the side's middle the line's middle is</param>
+		/// <returns>The line</returns>
+		private static Transform Row(RectTransform side, float y)
 		{
 			GameObject line = new GameObject("Line", typeof(RectTransform));
 			line.transform.SetParent(side, false);
@@ -158,27 +206,13 @@ namespace VikingVillages
 			rect.anchoredPosition = new Vector2(0f, y);
 			rect.sizeDelta = new Vector2(0f, LineHeight);
 			HorizontalLayoutGroup layout = line.AddComponent<HorizontalLayoutGroup>();
-			layout.childAlignment = alignment;
+			layout.childAlignment = TextAnchor.MiddleCenter;
 			layout.spacing = PartGap;
 			layout.childControlWidth = true;
 			layout.childControlHeight = true;
 			layout.childForceExpandWidth = false;
 			layout.childForceExpandHeight = false;
-			TMP_Text number = Word(line.transform, template, "");
-			GameObject coinPart = new GameObject("Coin", typeof(RectTransform));
-			coinPart.transform.SetParent(line.transform, false);
-			Image coin = coinPart.AddComponent<Image>();
-			coin.sprite = coinSprite;
-			coin.preserveAspect = true;
-			coin.raycastTarget = false;
-			LayoutElement size = coinPart.AddComponent<LayoutElement>();
-			size.preferredWidth = CoinSize;
-			size.preferredHeight = CoinSize;
-			if (after != null)
-			{
-				Word(line.transform, template, after);
-			}
-			return(number);
+			return(line.transform);
 		}
 
 		/// <summary>
@@ -226,10 +260,11 @@ namespace VikingVillages
 		/// <param name="most">The most that can be picked</param>
 		/// <param name="start">How many are picked when it opens</param>
 		/// <param name="price">What one costs, as it's shown</param>
+		/// <param name="totalName">What the count's coins are, before them - like "Cost:" for buying</param>
 		/// <param name="total">What a count comes to, in coins</param>
 		/// <param name="held">The coins the player has</param>
 		/// <param name="done">What's done with the count once it's picked</param>
-		internal void Open(string name, Sprite icon, int least, int most, int start, string price, System.Func<int, int> total, int held, System.Action<int> done)
+		internal void Open(string name, Sprite icon, int least, int most, int start, string price, string totalName, System.Func<int, int> total, int held, System.Action<int> done)
 		{
 			totalOf = total;
 			accepted = done;
@@ -240,6 +275,7 @@ namespace VikingVillages
 				title.text = name;
 			}
 			each.text = price;
+			totalLabel.text = totalName;
 			coins.text = held.ToString();
 			root.transform.SetAsLastSibling();
 			root.SetActive(true);

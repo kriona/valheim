@@ -847,7 +847,7 @@ namespace VikingVillages
 			TraderTrade.Ware ware = row.Ware;
 			string name = Localization.instance.Localize(ware.Item.m_shared.m_name);
 			int coins = TraderTrade.Coins(inventory);
-			picker.Open(name, ware.Item.GetIcon(), 1, most, ware.Set, TraderAmounts.Each(ware.Set, ware.Price), (int count) => TraderAmounts.BuyCost(ware.Set, ware.Price, count), coins, (int count) => BuyCount(row, count));
+			picker.Open(name, ware.Item.GetIcon(), 1, most, ware.Set, TraderAmounts.Each(ware.Set, ware.Price), "Cost:", (int count) => TraderAmounts.BuyCost(ware.Set, ware.Price, count), coins, (int count) => BuyCount(row, count));
 		}
 
 		/// <summary>
@@ -1088,7 +1088,7 @@ namespace VikingVillages
 			}
 			string name = Localization.instance.Localize(ware.Item.m_shared.m_name);
 			int start = Mathf.Clamp(ware.Set, least, held);
-			picker.Open(name, ware.Item.GetIcon(), least, held, start, TraderAmounts.Each(ware.Set, ware.Price), (int count) => TraderAmounts.SalePay(ware.Set, ware.Price, count), TraderTrade.Coins(inventory), (int count) => SellCount(row, count));
+			picker.Open(name, ware.Item.GetIcon(), least, held, start, TraderAmounts.Each(ware.Set, ware.Price), "You Get:", (int count) => TraderAmounts.SalePay(ware.Set, ware.Price, count), TraderTrade.Coins(inventory), (int count) => SellCount(row, count));
 		}
 
 		/// <summary>
