@@ -50,9 +50,16 @@ namespace VikingVillages
 			{
 				return(defend);
 			}
-			// An NPC viking woken by danger stays up inside until it has passed, rather than going back to bed
+			// An NPC viking woken by danger stays up inside until it has passed, rather than going back to bed - putting the
+			// village's butcher knife it was carrying back from a slaughter in a chest first, so the next viking to
+			// slaughter has it
 			if (Peaceful() && !raidReady && StaysUp())
 			{
+				if (CarriedButcherKnife() != null && Time.time >= dumpAgainAt)
+				{
+					TestLog.Count("NPC vikings", "put the butcher knife away while staying up");
+					return(new LootJob(this, null, false, false, false));
+				}
 				return(StayUpJob());
 			}
 			// What an enemy it killed dropped, or the gear of one of its village it has just mourned, is picked up before

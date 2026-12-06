@@ -933,7 +933,7 @@ In a [city](CITIES.md#farmer), only the Farmers and Farm Guards slaughter, and b
 
 A Viking's every blow on their own village's livestock is a critical hit, doing double damage, whatever they strike it with.
 
-A village from the Mountains on keeps a butcher knife in its chests, which only hurts tame animals. A PC or NPC Viking about to slaughter takes it out of the nearest chest holding it, or picks it back up when they're already carrying it to a chest, and strikes the animal with it, then puts it back in a chest. With the knife below three quarters of its durability and a forge that can repair it, they keep it until they've [repaired it](#repair-their-gear) instead. With no chest holding the knife - another Viking has it, or it's lost - they slaughter with their own weapon, an NPC Viking's being their knife. A village that loses its butcher knife makes a new one as its [goal](#work-toward-the-goal).
+A village from the Mountains on keeps a butcher knife in its chests, which only hurts tame animals. A PC or NPC Viking about to slaughter takes it out of the nearest chest holding it, or picks it back up when they're already carrying it to a chest, and strikes the animal with it, then puts it back in a chest - an NPC Viking kept up inside by danger still puts it back before standing inside their house. With the knife below three quarters of its durability and a forge that can repair it, they keep it until they've [repaired it](#repair-their-gear) instead. With no chest holding the knife - another Viking has it, or it's lost - they slaughter with their own weapon, an NPC Viking's being their knife. A village that loses its butcher knife makes a new one as its [goal](#work-toward-the-goal).
 
 ### Get Rested Again
 
@@ -978,7 +978,7 @@ An NPC Viking with an enemy after them or near - one that's a threat the way it 
 
 They're caught when they've been hit while trying to get away for 3 seconds without getting 1 meter farther from the enemy, or when they can't get away with the enemy within 4 meters. Caught, they cry out and fight back with their knife - or their fists, without one - until 3 seconds after they were last hit, then run again.
 
-They never come to help in a fight, join one or stand ready by a corpse about to rise. The night watch's alarm gets them up from their bed or seat, and they stay up, standing inside their house clear of its doors, until 20 seconds after the raid is over and no enemy is within 10 meters of the village - then they go back to what they'd do, at night to bed.
+They never come to help in a fight, join one or stand ready by a corpse about to rise. The night watch's alarm gets them up from their bed or seat, and they stay up, standing inside their house clear of its doors, until 20 seconds after the raid is over and no enemy is within 10 meters of the village - then they go back to what they'd do, at night to bed. One carrying the village's butcher knife back from a slaughter puts it in a chest first.
 
 ### Shelter From a Raid
 

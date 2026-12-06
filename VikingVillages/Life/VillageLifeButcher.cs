@@ -76,6 +76,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds the butcher knife the viking is carrying back to a chest (see PutButcherKnifeAway)
+		/// </summary>
+		/// <returns>The knife, or null when it carries none</returns>
+		private ItemDrop.ItemData CarriedButcherKnife()
+		{
+			return(humanoid.GetInventory().GetAllItems().Find((ItemDrop.ItemData item) => IsButcherKnife(item) && IsCarriedFor(item, CarryLoot)));
+		}
+
+		/// <summary>
 		/// Gets the village's butcher knife for the viking to slaughter with - one it carries for a chest becomes its
 		/// own again, and otherwise it takes one from the nearest chest holding one
 		/// </summary>
@@ -86,7 +95,7 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			ItemDrop.ItemData carried = humanoid.GetInventory().GetAllItems().Find((ItemDrop.ItemData item) => IsButcherKnife(item) && IsCarriedFor(item, CarryLoot));
+			ItemDrop.ItemData carried = CarriedButcherKnife();
 			if (carried != null)
 			{
 				carried.m_customData.Remove(VikingItems.CarryKey);
