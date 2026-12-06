@@ -6,7 +6,7 @@ namespace VikingVillages
 	/// <summary>
 	/// The cities' color schemes - each city gets one no other city in the world has, at random, until all are taken -
 	/// and what each colors: the city's banners, its vikings' linen capes, and with Light Color installed, the glow of
-	/// its wards and portals
+	/// its wards and portals - and with Light Color, the city's Dvergr pole lanterns shining twice as bright
 	/// </summary>
 	/// <remarks>
 	/// Light Color reads the color to show from text kept on the piece (see ColorKey), which the city sets as it's built,
@@ -80,6 +80,13 @@ namespace VikingVillages
 		internal const string WardPrefab = VikingWard.PrefabName;
 
 		/// <summary>
+		/// The Dvergr pole lantern, and how bright the city's are, as Light Color reads it - twice their own brightness,
+		/// in their own color
+		/// </summary>
+		internal const string PoleLanternPrefab = "piece_dvergr_lantern_pole";
+		internal const string PoleLanternLight = "200%";
+
+		/// <summary>
 		/// Picks a color scheme no other city has, at random, or any at random once all are taken
 		/// </summary>
 		/// <param name="taken">The schemes the other cities have</param>
@@ -143,7 +150,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Sets the glow of a city's ward or portal just built to its scheme's, for Light Color to show
+		/// Sets the glow of a city's ward or portal just built to its scheme's, and a Dvergr pole lantern's to
+		/// PoleLanternLight, for Light Color to show
 		/// </summary>
 		/// <param name="instance">The piece</param>
 		/// <param name="zdo">Its ZDO</param>
@@ -151,13 +159,18 @@ namespace VikingVillages
 		public static void Tint(GameObject instance, ZDO zdo, Scheme scheme)
 		{
 			string color = "";
+			string prefab = Utils.GetPrefabName(instance);
 			if (instance.GetComponent<TeleportWorld>() != null)
 			{
 				color = scheme.Portal;
 			}
-			else if (Utils.GetPrefabName(instance) == WardPrefab)
+			else if (prefab == WardPrefab)
 			{
 				color = scheme.Ward;
+			}
+			else if (prefab == PoleLanternPrefab)
+			{
+				color = PoleLanternLight;
 			}
 			if (color.Length > 0)
 			{

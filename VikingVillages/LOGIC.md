@@ -285,7 +285,7 @@ Large walled towns in the Plains, each home to 62 Vikings. [CITIES.md](CITIES.md
 
 ### Colors
 
-- Each city picks a color scheme no other city has, until all 6 are taken: red, blue, green, yellow, orange or purple. Its banners are swapped for the scheme's - green has no banner of its own in the game, so a green city keeps its blueprints' banners - its Vikings wear linen capes in it (see [The People](#the-people)), and its portals and wards glow in its color with Light Color, which comes with the mod
+- Each city picks a color scheme no other city has, until all 6 are taken: red, blue, green, yellow, orange or purple. Its banners are swapped for the scheme's - green has no banner of its own in the game, so a green city keeps its blueprints' banners - its Vikings wear linen capes in it (see [The People](#the-people)), and its portals and wards glow in its color with Light Color, which comes with the mod. With Light Color, the Dvergr pole lanterns in the city shine twice as bright, at 200%
 
 ### Farms
 
