@@ -263,7 +263,8 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks how the gate meets the walls' line - its opening between its doors, its inside away from its
-		/// drawbridge, and its walls running 6 meters one way and 18 the other
+		/// drawbridge, its walls running 6 meters one way and 18 the other, and its drawbridge 1.25 meters out past the
+		/// line
 		/// </summary>
 		[Fact]
 		public void MeasuresGate()
@@ -274,6 +275,7 @@ namespace VikingVillages.Tests
 			Assert.Equal(1f, piece.Inside.x, 2);
 			Assert.Equal(24f, piece.SpanMax - piece.SpanMin, 2);
 			Assert.Equal(6f, Mathf.Min(-piece.SpanMin, piece.SpanMax), 2);
+			Assert.Equal(1.25f, piece.BridgeReach, 2);
 		}
 
 		/// <summary>
@@ -333,12 +335,13 @@ namespace VikingVillages.Tests
 				Assert.True(Mathf.Abs(Mathf.Abs(corner.x - walls.Line.Center.x) * 2f - (walls.Line.Max.x - walls.Line.Min.x)) < 0.01f);
 				Assert.True(Mathf.Abs(Mathf.Abs(corner.y - walls.Line.Center.y) * 2f - (walls.Line.Max.y - walls.Line.Min.y)) < 0.01f);
 			}
-			// The roads run on to the ring road
+			// The roads run on to the ring road, and those to a gate through it to its drawbridge
 			foreach (CityLayout.Road road in walls.Roads)
 			{
 				if (road.Side >= 0)
 				{
-					Assert.Equal(CityLayout.Reach(walls.RingInner, road.Side), CityLayout.Reach(road.Box, road.Side), 2);
+					float expected = (road.Gate ? CityLayout.Reach(walls.Line, road.Side) + gate.BridgeReach : CityLayout.Reach(walls.RingInner, road.Side));
+					Assert.Equal(expected, CityLayout.Reach(road.Box, road.Side), 2);
 				}
 			}
 		}

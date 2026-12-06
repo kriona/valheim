@@ -25,8 +25,9 @@ namespace VikingVillages
 		/// How the design of a wall piece, gate or tower meets the walls' line, in its own flat coordinates before it's
 		/// turned - the point on the line (the middle of a wall piece's walls, a gate's opening, a tower's corner), the way
 		/// along the line and the way into the city, how far its walls run along the line either side of that point, and
-		/// how far it reaches into the city past the line. A tower has two arms instead, one along each side of its
-		/// corner, each running Arm meters along its side
+		/// how far it reaches into the city past the line, and for a gate, how far out past the line its drawbridge
+		/// stands. A tower has two arms instead, one along each side of its corner, each running Arm meters along its
+		/// side
 		/// </summary>
 		public class Piece
 		{
@@ -36,6 +37,7 @@ namespace VikingVillages
 			public float SpanMin;
 			public float SpanMax;
 			public float InsideReach;
+			public float BridgeReach;
 			public Vector2 ArmA;
 			public Vector2 ArmB;
 			public float Arm;
@@ -71,7 +73,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// A city's walls laid out - their line, every piece, where each gate's opening stands on the line and the way
-		/// out of it, the ring road's outer and inner edges, and the roads from the plaza run on to the ring road
+		/// out of it, the ring road's outer and inner edges, and the roads from the plaza run on to the ring road, or to a
+		/// gate's drawbridge
 		/// </summary>
 		public class Plan
 		{
@@ -138,14 +141,28 @@ namespace VikingVillages
 					plan.Roads.Add(road);
 					continue;
 				}
-				// Each road from the plaza runs on to the ring road
+				// Each road from the plaza runs on to the ring road, and one to a gate on across the ground inside the walls
+				// and through the gate to its drawbridge, so no grass cuts across the way out
 				Vector2 direction = CityLayout.Sides[road.Side];
 				Vector2 across = new Vector2(Mathf.Abs(direction.y), Mathf.Abs(direction.x)) * (road.Width / 2f);
 				Vector2 start = direction * CityLayout.Reach(layout.PlazaRoad, road.Side);
-				Vector2 end = direction * CityLayout.Reach(plan.RingInner, road.Side);
+				Vector2 end = direction * (road.Gate ? GateRoadReach(plan.Line, road.Side, gate.BridgeReach) : CityLayout.Reach(plan.RingInner, road.Side));
 				plan.Roads.Add(new CityLayout.Road { Box = CityLayout.Box.Of(start - across, end + across), Width = road.Width, Side = road.Side, Gate = road.Gate });
 			}
 			return(plan);
+		}
+
+		/// <summary>
+		/// Works out how far from the city's middle a road to a gate runs - out to the walls' line on its side, and on past
+		/// it as far as the gate's drawbridge stands
+		/// </summary>
+		/// <param name="line">The walls' line</param>
+		/// <param name="side">The road's side, an index into CityLayout.Sides</param>
+		/// <param name="bridgeReach">How far past the line the gate's drawbridge stands, in meters</param>
+		/// <returns>How far, in meters</returns>
+		internal static float GateRoadReach(CityLayout.Box line, int side, float bridgeReach)
+		{
+			return(CityLayout.Reach(line, side) + bridgeReach);
 		}
 
 		/// <summary>

@@ -183,7 +183,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out how a gate meets the line - its opening the middle of its doors, the line its pairs lie on, its walls
-		/// running along it either side of the opening, and its outside the side its drawbridge is on
+		/// running along it either side of the opening, its outside the side its drawbridge is on, and how far out past
+		/// the line its drawbridge stands
 		/// </summary>
 		/// <param name="parts">The design's pieces</param>
 		/// <param name="isDoor">Checks whether a piece is a door</param>
@@ -214,6 +215,7 @@ namespace VikingVillages
 			float outward = ((bridge != null) ? Vector2.Dot(Flat(bridge.Position) - piece.Anchor, side) : -1f);
 			piece.Inside = ((outward <= 0f) ? side : -side);
 			piece.InsideReach = Reach(parts, piece.Anchor, piece.Inside);
+			piece.BridgeReach = ((bridge != null) ? Mathf.Abs(outward) : 0f);
 			return(true);
 		}
 
