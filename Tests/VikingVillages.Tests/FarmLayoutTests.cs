@@ -289,5 +289,35 @@ namespace VikingVillages.Tests
 			Assert.True(FarmLayout.LeavesOutWoodpiles(VikingGear.IndexOf(Heightmap.Biome.Plains)));
 			Assert.True(FarmLayout.LeavesOutWoodpiles(VikingGear.IndexOf(Heightmap.Biome.AshLands)));
 		}
+
+		/// <summary>
+		/// Checks that a house is turned only in the steps a player builds in, its doors facing the farm's middle within
+		/// half a step, whichever way they face in the design and wherever the house stands around the middle
+		/// </summary>
+		/// <param name="doorX">Which way the design's doors face, across</param>
+		/// <param name="doorZ">Which way they face, deep</param>
+		[Theory]
+		[InlineData(0f, 1f)]
+		[InlineData(1f, 0f)]
+		[InlineData(-0.6f, -0.8f)]
+		public void HousesTurnInBuildSteps(float doorX, float doorZ)
+		{
+			Vector3 doors = new Vector3(doorX, 0f, doorZ);
+			Vector3 middle = new Vector3(100f, 30f, -40f);
+			for (int i = 0; i < 360; i += 7)
+			{
+				Vector3 at = middle + new Vector3(Mathf.Sin(i * Mathf.Deg2Rad), 0f, Mathf.Cos(i * Mathf.Deg2Rad)) * 20f + Vector3.up * 3f;
+				float yaw = FarmLayout.FacingYaw(doors, at, middle);
+				float steps = yaw / FarmLayout.BuildStep;
+				Assert.Equal(Mathf.Round(steps), steps, 4);
+				Assert.InRange(yaw, -180f + FarmLayout.BuildStep / 2f, 180f);
+				// Turned by the yaw the way Quaternion.Euler(0, yaw, 0) turns, the doors face the middle within half a step
+				float radians = yaw * Mathf.Deg2Rad;
+				Vector3 turned = new Vector3(doors.x * Mathf.Cos(radians) + doors.z * Mathf.Sin(radians), 0f, -doors.x * Mathf.Sin(radians) + doors.z * Mathf.Cos(radians));
+				Vector3 toMiddle = middle - at;
+				toMiddle.y = 0f;
+				Assert.True(Vector3.Angle(turned, toMiddle) <= FarmLayout.BuildStep / 2f + 0.01f);
+			}
+		}
 	}
 }

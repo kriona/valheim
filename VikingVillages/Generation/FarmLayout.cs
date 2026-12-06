@@ -42,6 +42,12 @@ namespace VikingVillages
 		private const float PlazaRadius = 7f;
 
 		/// <summary>
+		/// The steps a player turns a piece in as they build, in degrees, as Player.m_placeRotationDegrees has them - a
+		/// house is turned only in these, so what a player builds beside it can line up with it
+		/// </summary>
+		internal const float BuildStep = 22.5f;
+
+		/// <summary>
 		/// The order the kinds of room are placed in, and their names in the log
 		/// </summary>
 		private const int FarmhouseKind = 0;
@@ -436,10 +442,27 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out how a house design is turned so its doors face a point - the turn a player can build at nearest
+		/// facing it straight, a multiple of BuildStep, so its doors face within half a step of it
+		/// </summary>
+		/// <param name="doors">Which way the design's doors face, unturned</param>
+		/// <param name="at">Where the house stands</param>
+		/// <param name="toward">The point its doors face</param>
+		/// <returns>The turn, in degrees about the vertical, from -180 to 180</returns>
+		internal static float FacingYaw(Vector3 doors, Vector3 at, Vector3 toward)
+		{
+			Vector3 way = toward - at;
+			way.y = 0f;
+			doors.y = 0f;
+			float yaw = Mathf.Round(Vector3.SignedAngle(doors, way, Vector3.up) / BuildStep) * BuildStep;
+			return((yaw <= -180f) ? yaw + 360f : yaw);
+		}
+
+		/// <summary>
 		/// Builds a house from a design in the farm's house band, on ground even enough for it, clear of the rooms placed,
 		/// the farm's middle, the branches of the oaks around and the game's locations standing there (see
-		/// FarmNearbyLocations), with its doors facing the middle - built mirrored half the time (see BlueprintMirror) -
-		/// and noting it as a farmhouse for vikings to live in
+		/// FarmNearbyLocations), with its doors facing the middle as near as a player could turn it (see FacingYaw) -
+		/// built mirrored half the time (see BlueprintMirror) - and noting it as a farmhouse for vikings to live in
 		/// </summary>
 		/// <param name="generator">The farm's generator</param>
 		/// <param name="design">The design</param>
@@ -458,9 +481,7 @@ namespace VikingVillages
 			for (int tries = 0; tries < TriesPerRoom; tries++)
 			{
 				Vector3 point = middle + Quaternion.Euler(0f, Random.Range(0, 360), 0f) * Vector3.forward * Random.Range(near, Mathf.Max(near, far));
-				Vector3 toMiddle = middle - point;
-				toMiddle.y = 0f;
-				Quaternion rotation = Quaternion.Euler(0f, Vector3.SignedAngle(design.DoorDirection, toMiddle, Vector3.up), 0f);
+				Quaternion rotation = Quaternion.Euler(0f, FacingYaw(design.DoorDirection, point, middle), 0f);
 				Footprint footprint = new Footprint { Center = point, Rotation = rotation, Half = design.Half };
 				if (CoversPlaza(footprint, middle) || blueprintHouses.Exists((Footprint house) => Overlaps(footprint, house)) || VillageOaks.CrowdsHouse(footprint) || FarmNearbyLocations.Crowds(footprint))
 				{

@@ -100,8 +100,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out where a design stands in place of an abandoned house - at the house's middle, its lowest floor at
-		/// the ground's average height under it, its doors turned toward the farm's middle - when the ground is even
-		/// enough and it keeps clear of the village's other houses and its oaks
+		/// the ground's average height under it, its doors turned toward the farm's middle as near as a player could turn
+		/// it (see FarmLayout.FacingYaw) - when the ground is even enough and it keeps clear of the village's other houses
+		/// and its oaks
 		/// </summary>
 		/// <param name="design">The design</param>
 		/// <param name="center">The abandoned house's middle</param>
@@ -114,9 +115,7 @@ namespace VikingVillages
 		private static bool Fit(VillageBlueprints.Design design, Vector3 center, Vector3 farm, List<VillagePaths.House> houses, int index, out Vector3 point, out Quaternion rotation)
 		{
 			point = center;
-			Vector3 toMiddle = farm - center;
-			toMiddle.y = 0f;
-			rotation = Quaternion.Euler(0f, Vector3.SignedAngle(design.DoorDirection, toMiddle, Vector3.up), 0f);
+			rotation = Quaternion.Euler(0f, FarmLayout.FacingYaw(design.DoorDirection, center, farm), 0f);
 			FarmLayout.Footprint footprint = new FarmLayout.Footprint { Center = center, Rotation = rotation, Half = design.Half };
 			for (int i = 0; i < houses.Count; i++)
 			{

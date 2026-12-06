@@ -61,8 +61,8 @@ A biome with no folder builds the game's own farmhouses, furnished by the mod.
 
 ## How a Village Is Built
 
-- Every farmhouse is built from a design of the village's biome - its station buildings first, one from each station folder, then houses. A design that finds no room is swapped for a tier A house, and only when none finds room is it built as the game's own farmhouse, furnished by the mod
-- Each abandoned house the village takes in is torn down and built again where it stood as a tier A house, its doors toward the farm's middle - unless the design would crowd another house or an oak, or the ground is too uneven, when it's left standing and furnished
+- Every farmhouse is built from a design of the village's biome - its station buildings first, one from each station folder, then houses - its doors turned toward the farm's middle as near as the game's 22.5-degree building steps allow, so what's built beside it lines up with it. A design that finds no room is swapped for a tier A house, and only when none finds room is it built as the game's own farmhouse, furnished by the mod
+- Each abandoned house the village takes in is torn down and built again where it stood as a tier A house, its doors toward the farm's middle the same way - unless the design would crowd another house or an oak, or the ground is too uneven, when it's left standing and furnished
 - The tiers it uses go by its number of farmhouses, station buildings included:
   - up to 3 - tier A
   - 4 - tiers A and B, with at least one B
