@@ -62,6 +62,14 @@ namespace VikingVillages
 			watcher = new ConfigWatcher(Config, Logger, PluginName);
 			// Each player's keys, what they see and what their log gets are their own, so a server's don't replace them
 			ConfigSync.Init(Config, AltKey.SettingName, LockKey.SettingName, ChairStand.SettingName, VikingSkillBars.SettingName, StampedLog.SettingName, PlanBuildReload.SettingName);
+			KeyClaims.Add(VillageArea.AreaKey, VillageArea.KeyTaken);
+			KeyClaims.Add(VillageNames.NameKey, VillageArea.NameKeyTaken);
+			KeyClaims.Add(VillageStock.StockKey, VillageStock.KeyTaken);
+			KeyClaims.Add(VikingInventory.InventoryKey, VikingInventory.KeyTaken);
+			KeyClaims.Add(VillageTradeWindow.TradeKey, VillageTradeWindow.TakesKey);
+			KeyClaims.Add(LockKey.MainKey, LockKey.KeyTaken);
+			KeyClaims.Add(VillageDebugPanel.PanelKey, VillageDebugPanel.KeyTaken);
+			KeyClaims.Add(DebugCopy.CopyKey, DebugCopy.KeyTaken);
 			ModSwitch.Start(PluginGuid, VillageSwitch.OnSwitched);
 			Logger.LogInfo(PluginName + " " + PluginVersion + " loaded");
 		}

@@ -24,7 +24,7 @@ namespace VikingVillages
 	{
 		/// <summary>
 		/// The key that opens the trade - the game's emote key too, which it takes over while the player looks at a viking
-		/// they can trade with (see VillageTradeEmotePatch)
+		/// they can trade with (see KeyClaims)
 		/// </summary>
 		public const KeyCode TradeKey = KeyCode.T;
 
@@ -189,13 +189,13 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether TradeKey was pressed this frame to trade with the viking the local player looks at, so the game
-		/// leaves the press alone (see VillageTradeEmotePatch)
+		/// leaves the press alone (see KeyClaims)
 		/// </summary>
 		/// <returns>True when it was</returns>
 		public static bool TakesKey()
 		{
 			Player player = Player.m_localPlayer;
-			return(player != null && ZInput.GetKeyDown(TradeKey, false) && !IsVisible() && Hovered(player) != null);
+			return(player != null && KeyClaims.Down(TradeKey) && !IsVisible() && Hovered(player) != null);
 		}
 
 		/// <summary>
@@ -219,7 +219,7 @@ namespace VikingVillages
 		public static void UpdateKey()
 		{
 			Player player = Player.m_localPlayer;
-			if (player == null || !ZInput.GetKeyDown(TradeKey, false) || !player.TakeInput() || IsVisible() || InventoryGui.IsVisible())
+			if (player == null || !KeyClaims.Down(TradeKey) || !player.TakeInput() || IsVisible() || InventoryGui.IsVisible())
 			{
 				return;
 			}

@@ -107,18 +107,41 @@ namespace VikingVillages
 				UpdateOpen();
 				return;
 			}
-			Player player = Player.m_localPlayer;
-			if (player == null || !ZInput.GetKeyDown(StockKey, false) || !player.TakeInput() || InventoryGui.instance == null || InventoryGui.IsVisible())
-			{
-				return;
-			}
-			GameObject hover = player.GetHoverObject();
-			Fireplace fire = ((hover != null) ? hover.GetComponentInParent<Fireplace>() : null);
-			Village target = ((fire != null) ? VillageDebug.Of(fire) : null);
-			if (target != null)
+			if (KeyTarget(out Village target, out Fireplace fire))
 			{
 				Open(target, fire);
 			}
+		}
+
+		/// <summary>
+		/// Checks whether the key opens a village's stock this frame, so the game leaves the press alone (see KeyClaims)
+		/// </summary>
+		/// <returns>True when it does</returns>
+		public static bool KeyTaken()
+		{
+			return(KeyTarget(out Village _, out Fireplace _));
+		}
+
+		/// <summary>
+		/// Finds the village whose stock the key opens this frame - none unless it was just pressed while the player takes
+		/// input, the inventory window is shut and they look at a village's own fire
+		/// </summary>
+		/// <param name="target">The village, or null</param>
+		/// <param name="fire">The fire looked at, or null</param>
+		/// <returns>True when there's one</returns>
+		private static bool KeyTarget(out Village target, out Fireplace fire)
+		{
+			target = null;
+			fire = null;
+			Player player = Player.m_localPlayer;
+			if (player == null || !KeyClaims.Down(StockKey) || !player.TakeInput() || InventoryGui.instance == null || InventoryGui.IsVisible())
+			{
+				return(false);
+			}
+			GameObject hover = player.GetHoverObject();
+			fire = ((hover != null) ? hover.GetComponentInParent<Fireplace>() : null);
+			target = ((fire != null) ? VillageDebug.Of(fire) : null);
+			return(target != null);
 		}
 
 		/// <summary>
@@ -345,7 +368,7 @@ namespace VikingVillages
 		{
 			InventoryGui gui = InventoryGui.instance;
 			bool showing = (gui != null && InventoryGui.IsVisible() && gui.m_currentContainer == proxy);
-			if (showing && ZInput.GetKeyDown(StockKey, false))
+			if (showing && KeyClaims.Down(StockKey))
 			{
 				gui.Hide();
 				showing = false;

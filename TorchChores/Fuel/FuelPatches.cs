@@ -120,27 +120,4 @@ namespace TorchChores.Fuel
 			}
 		}
 	}
-
-	/// <summary>
-	/// Pressing the fuel chest key on a chest doesn't use the Forsaken Power when the two are on the same key
-	/// </summary>
-	[HarmonyPatch(typeof(Player), nameof(Player.StartGuardianPower))]
-	public static class GuardianPowerPatch
-	{
-		/// <summary>
-		/// Skips the power when the local player pressed the fuel chest key while looking at a chest
-		/// </summary>
-		/// <param name="__instance">The player using the power</param>
-		/// <param name="__result">Set to false when the power is skipped</param>
-		/// <returns>False to skip the power</returns>
-		private static bool Prefix(Player __instance, ref bool __result)
-		{
-			if (__instance != Player.m_localPlayer || !Plugin.IsFuelChestKeyDown() || FuelChest.GetHovered(__instance) == null)
-			{
-				return(true);
-			}
-			__result = false;
-			return(false);
-		}
-	}
 }

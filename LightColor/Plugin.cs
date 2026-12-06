@@ -82,6 +82,7 @@ namespace LightColor
 			else
 			{
 				portalPreviewHarmony = new Harmony(PluginGuid + ".portalpreview");
+				KeyClaims.Add(() => ColorKey.Value.MainKey, KeyTaken);
 				ModSwitch.Start(PluginGuid, OnSwitched);
 				if (ModSwitch.IsOn)
 				{
@@ -128,22 +129,7 @@ namespace LightColor
 				return;
 			}
 			StoreHelmetSettings();
-			if (!IsColorKeyDown())
-			{
-				return;
-			}
-			Player player = Player.m_localPlayer;
-			if (player == null || !player.TakeInput())
-			{
-				return;
-			}
-			GameObject hover = player.GetHoverObject();
-			if (hover == null)
-			{
-				return;
-			}
-			LightTint tint = hover.GetComponentInParent<LightTint>();
-			if (tint == null || !tint.HasEffects)
+			if (!KeyTarget(out Player player, out LightTint tint))
 			{
 				return;
 			}
@@ -213,24 +199,33 @@ namespace LightColor
 		}
 
 		/// <summary>
-		/// Whether the color key was pressed this frame with all of its modifiers held
+		/// Checks whether the color key opens a light's color input this frame, or says why it can't, so the game leaves
+		/// the press alone (see KeyClaims)
 		/// </summary>
-		/// <returns>True when the shortcut was pressed</returns>
-		private static bool IsColorKeyDown()
+		/// <returns>True when it does</returns>
+		private static bool KeyTaken()
 		{
-			KeyboardShortcut shortcut = ColorKey.Value;
-			if (shortcut.MainKey == KeyCode.None || !ZInput.GetKeyDown(shortcut.MainKey, false))
+			return(KeyTarget(out Player _, out LightTint _));
+		}
+
+		/// <summary>
+		/// Finds the light the color key opens the color input for this frame - none unless it was just pressed, with all
+		/// of its modifiers held, while the player takes input and looks at a light with effects to color
+		/// </summary>
+		/// <param name="player">The local player, or null</param>
+		/// <param name="tint">The light's tint, or null</param>
+		/// <returns>True when there's one</returns>
+		private static bool KeyTarget(out Player player, out LightTint tint)
+		{
+			player = Player.m_localPlayer;
+			tint = null;
+			if (!KeyClaims.Pressed(ColorKey.Value) || player == null || !player.TakeInput())
 			{
 				return(false);
 			}
-			foreach (KeyCode modifier in shortcut.Modifiers)
-			{
-				if (!ZInput.GetKey(modifier, false))
-				{
-					return(false);
-				}
-			}
-			return(true);
+			GameObject hover = player.GetHoverObject();
+			tint = ((hover != null) ? hover.GetComponentInParent<LightTint>() : null);
+			return(tint != null && tint.HasEffects);
 		}
 
 		/// <summary>

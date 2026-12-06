@@ -25,6 +25,7 @@ namespace LockSigns
 			ModSwitch.Bind(Config);
 			LockKey = Config.Bind("General", "LockKey", new KeyboardShortcut(KeyCode.K), "Key to press while looking at a sign to lock or unlock it - a Unity KeyCode name, optionally with modifiers, e.g. K or LeftControl + K, and None turns the key off while keeping locked signs locked");
 			watcher = new ConfigWatcher(Config, Logger, PluginName);
+			KeyClaims.Add(() => LockKey.Value.MainKey, KeyTaken);
 			ModSwitch.Start(PluginGuid, null);
 			Logger.LogInfo(PluginName + " " + PluginVersion + " loaded");
 		}
@@ -36,46 +37,40 @@ namespace LockSigns
 		private void Update()
 		{
 			watcher.Update();
-			if (!ModSwitch.IsOn || !IsLockKeyDown())
-			{
-				return;
-			}
-			Player player = Player.m_localPlayer;
-			if (player == null || !player.TakeInput())
-			{
-				return;
-			}
-			GameObject hover = player.GetHoverObject();
-			if (hover == null)
-			{
-				return;
-			}
-			Sign sign = hover.GetComponentInParent<Sign>();
-			if (sign != null)
+			if (ModSwitch.IsOn && KeyTarget(out Player player, out Sign sign))
 			{
 				SignLock.Toggle(sign, player);
 			}
 		}
 
 		/// <summary>
-		/// Whether the lock key was pressed this frame with all of its modifiers held
+		/// Checks whether the lock key locks or unlocks a sign this frame, so the game leaves the press alone (see
+		/// KeyClaims)
 		/// </summary>
-		/// <returns>True when the shortcut was pressed</returns>
-		private static bool IsLockKeyDown()
+		/// <returns>True when it does</returns>
+		private static bool KeyTaken()
 		{
-			KeyboardShortcut shortcut = LockKey.Value;
-			if (shortcut.MainKey == KeyCode.None || !ZInput.GetKeyDown(shortcut.MainKey, false))
+			return(KeyTarget(out Player _, out Sign _));
+		}
+
+		/// <summary>
+		/// Finds the sign the lock key locks or unlocks this frame - none unless it was just pressed, with all of its
+		/// modifiers held, while the player takes input and looks at a sign
+		/// </summary>
+		/// <param name="player">The local player, or null</param>
+		/// <param name="sign">The sign, or null</param>
+		/// <returns>True when there's one</returns>
+		private static bool KeyTarget(out Player player, out Sign sign)
+		{
+			player = Player.m_localPlayer;
+			sign = null;
+			if (!KeyClaims.Pressed(LockKey.Value) || player == null || !player.TakeInput())
 			{
 				return(false);
 			}
-			foreach (KeyCode modifier in shortcut.Modifiers)
-			{
-				if (!ZInput.GetKey(modifier, false))
-				{
-					return(false);
-				}
-			}
-			return(true);
+			GameObject hover = player.GetHoverObject();
+			sign = ((hover != null) ? hover.GetComponentInParent<Sign>() : null);
+			return(sign != null);
 		}
 
 		/// <summary>

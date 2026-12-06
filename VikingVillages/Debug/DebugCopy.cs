@@ -1,3 +1,4 @@
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -23,7 +24,7 @@ namespace VikingVillages
 		public static void Update()
 		{
 			Player player = Player.m_localPlayer;
-			if (!Player.m_debugMode || player == null || !ZInput.GetKeyDown(CopyKey, false) || !player.TakeInput())
+			if (!KeyPressed(player))
 			{
 				return;
 			}
@@ -34,6 +35,27 @@ namespace VikingVillages
 			}
 			GUIUtility.systemCopyBuffer = text;
 			player.Message(MessageHud.MessageType.TopLeft, "Copied the debug info of " + what);
+		}
+
+		/// <summary>
+		/// Checks whether the key copies what debug mode shows this frame, so the game leaves the press alone (see
+		/// KeyClaims)
+		/// </summary>
+		/// <returns>True when it does</returns>
+		public static bool KeyTaken()
+		{
+			Player player = Player.m_localPlayer;
+			return(KeyPressed(player) && Describe(player, out string _) != null);
+		}
+
+		/// <summary>
+		/// Checks whether the key was just pressed while debug mode is on and the player takes input
+		/// </summary>
+		/// <param name="player">The local player, or null</param>
+		/// <returns>True when it was</returns>
+		private static bool KeyPressed(Player player)
+		{
+			return(Player.m_debugMode && player != null && KeyClaims.Down(CopyKey) && player.TakeInput());
 		}
 
 		/// <summary>

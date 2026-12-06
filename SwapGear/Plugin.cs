@@ -29,6 +29,7 @@ namespace SwapGear
 			PickupTimeout = Config.Bind("General", "PickupTimeout", 10f, "Seconds to wait for the armor stand's items to be picked up before giving up on equipping them");
 			InstantEquip = Config.Bind("General", "InstantEquip", false, "Unequip and equip gear instantly instead of taking as long as it does from the inventory");
 			watcher = new ConfigWatcher(Config, Logger, PluginName);
+			KeyClaims.Add(() => SwapKey.Value.MainKey, KeyTaken);
 			ModSwitch.Start(PluginGuid, null);
 			Logger.LogInfo(PluginName + " " + PluginVersion + " loaded");
 		}
@@ -40,41 +41,39 @@ namespace SwapGear
 		private void Update()
 		{
 			watcher.Update();
-			if (!ModSwitch.IsOn || Swap.Running || !IsSwapKeyDown())
-			{
-				return;
-			}
-			Player player = Player.m_localPlayer;
-			if (player == null || !player.TakeInput())
-			{
-				return;
-			}
-			ArmorStand stand = Swap.GetHoveredStand(player);
-			if (stand != null)
+			if (ModSwitch.IsOn && KeyTarget(out Player player, out ArmorStand stand))
 			{
 				swap = StartCoroutine(Swap.Run(player, stand));
 			}
 		}
 
 		/// <summary>
-		/// Whether the swap key was pressed this frame with all of its modifiers held
+		/// Checks whether the swap key starts a swap this frame, so the game leaves the press alone (see KeyClaims)
 		/// </summary>
-		/// <returns>True when the shortcut was pressed</returns>
-		private static bool IsSwapKeyDown()
+		/// <returns>True when it does</returns>
+		private static bool KeyTaken()
 		{
-			KeyboardShortcut shortcut = SwapKey.Value;
-			if (shortcut.MainKey == KeyCode.None || !ZInput.GetKeyDown(shortcut.MainKey, false))
+			return(KeyTarget(out Player _, out ArmorStand _));
+		}
+
+		/// <summary>
+		/// Finds the armor stand the swap key swaps gear with this frame - none unless no swap is running and it was just
+		/// pressed, with all of its modifiers held, while the player takes input and looks at an armor stand with items on
+		/// it
+		/// </summary>
+		/// <param name="player">The local player, or null</param>
+		/// <param name="stand">The armor stand, or null</param>
+		/// <returns>True when there's one</returns>
+		private static bool KeyTarget(out Player player, out ArmorStand stand)
+		{
+			player = Player.m_localPlayer;
+			stand = null;
+			if (Swap.Running || !KeyClaims.Pressed(SwapKey.Value) || player == null || !player.TakeInput())
 			{
 				return(false);
 			}
-			foreach (KeyCode modifier in shortcut.Modifiers)
-			{
-				if (!ZInput.GetKey(modifier, false))
-				{
-					return(false);
-				}
-			}
-			return(true);
+			stand = Swap.GetHoveredStand(player);
+			return(stand != null);
 		}
 
 		/// <summary>

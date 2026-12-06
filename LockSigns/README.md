@@ -1,6 +1,6 @@
 # Lock Signs
 
-Press K while looking at a sign to lock it, so pressing the use key (E) on it no longer opens its text for editing. Press K again to unlock it.
+Press K while looking at a sign to lock it, so pressing the use key (E) on it no longer opens its text for editing. Press K again to unlock it. Pressed at a sign, the key doesn't also do what the game does with it - with cheats on in debug mode, K doesn't kill the enemies around.
 
 - Handy for signs on chests, doors and stations, where E on the wrong spot opens the sign instead
 - The hover text shows the lock key, and a locked sign's hover text leaves out the use key

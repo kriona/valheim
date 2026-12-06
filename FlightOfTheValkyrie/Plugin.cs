@@ -31,6 +31,7 @@ namespace FlightOfTheValkyrie
 			ModSwitch.Bind(Config, true);
 			watcher = new ConfigWatcher(Config, Logger, PluginName);
 			ConfigSync.Init(Config);
+			KeyClaims.Add(ValkyriePackWindow.InventoryKey, ValkyriePackWindow.KeyTaken);
 			ModSwitch.Start(PluginGuid, ValkyrieSwitch.Changed);
 			Logger.LogInfo(PluginName + " " + PluginVersion + " loaded");
 		}

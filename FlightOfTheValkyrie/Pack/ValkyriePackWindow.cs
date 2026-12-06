@@ -1,3 +1,4 @@
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -39,10 +40,34 @@ namespace FlightOfTheValkyrie
 				UpdateOpen();
 				return;
 			}
-			Player player = Player.m_localPlayer;
-			if (player == null || !ZInput.GetKeyDown(InventoryKey, false) || !player.TakeInput() || InventoryGui.instance == null || InventoryGui.IsVisible())
+			if (KeyTarget(out Character target))
 			{
-				return;
+				Open(target);
+			}
+		}
+
+		/// <summary>
+		/// Checks whether the key opens a valkyrie's pack this frame, so the game leaves the press alone (see KeyClaims)
+		/// </summary>
+		/// <returns>True when it does</returns>
+		public static bool KeyTaken()
+		{
+			return(KeyTarget(out Character _));
+		}
+
+		/// <summary>
+		/// Finds the valkyrie whose pack the key opens this frame - none unless it was just pressed while the player takes
+		/// input, the inventory window is shut and they look at a valkyrie whose pack they may open
+		/// </summary>
+		/// <param name="target">The valkyrie, or null</param>
+		/// <returns>True when there's one</returns>
+		private static bool KeyTarget(out Character target)
+		{
+			target = null;
+			Player player = Player.m_localPlayer;
+			if (player == null || !KeyClaims.Down(InventoryKey) || !player.TakeInput() || InventoryGui.instance == null || InventoryGui.IsVisible())
+			{
+				return(false);
 			}
 			Character hovered = player.GetHoverCreature();
 			// Behind her, what's looked at may be her seat rather than her body
@@ -52,8 +77,9 @@ namespace FlightOfTheValkyrie
 			}
 			if (MayOpen(hovered, player))
 			{
-				Open(hovered);
+				target = hovered;
 			}
+			return(target != null);
 		}
 
 		/// <summary>
@@ -142,7 +168,7 @@ namespace FlightOfTheValkyrie
 			InventoryGui gui = InventoryGui.instance;
 			bool showing = (gui != null && InventoryGui.IsVisible() && gui.m_currentContainer == proxy);
 			bool valid = (valkyrie != null && valkyrie.m_nview != null && valkyrie.m_nview.IsValid() && valkyrie.m_nview.IsOwner() && MayOpen(valkyrie, Player.m_localPlayer));
-			if (showing && ZInput.GetKeyDown(InventoryKey, false))
+			if (showing && KeyClaims.Down(InventoryKey))
 			{
 				gui.Hide();
 				showing = false;

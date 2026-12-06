@@ -1,3 +1,4 @@
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -65,17 +66,42 @@ namespace VikingVillages
 			{
 				RestoreLayout();
 			}
-			Player player = Player.m_localPlayer;
-			if (player == null || !ZInput.GetKeyDown(InventoryKey, false) || !player.TakeInput() || InventoryGui.instance == null || InventoryGui.IsVisible())
-			{
-				return;
-			}
-			Character hovered = player.GetHoverCreature();
-			if (hovered is Humanoid humanoid && MayOpen(humanoid, player))
+			if (KeyTarget(out Humanoid target))
 			{
 				RestoreLayout();
-				Open(humanoid, hovered.GetComponent<VillageLife>());
+				Open(target, target.GetComponent<VillageLife>());
 			}
+		}
+
+		/// <summary>
+		/// Checks whether the key opens a viking's inventory this frame, so the game leaves the press alone (see
+		/// KeyClaims)
+		/// </summary>
+		/// <returns>True when it does</returns>
+		public static bool KeyTaken()
+		{
+			return(KeyTarget(out Humanoid _));
+		}
+
+		/// <summary>
+		/// Finds the viking whose inventory the key opens this frame - none unless it was just pressed while the player
+		/// takes input, the inventory window is shut and they look at a viking whose inventory they may open
+		/// </summary>
+		/// <param name="target">The viking, or null</param>
+		/// <returns>True when there's one</returns>
+		private static bool KeyTarget(out Humanoid target)
+		{
+			target = null;
+			Player player = Player.m_localPlayer;
+			if (player == null || !KeyClaims.Down(InventoryKey) || !player.TakeInput() || InventoryGui.instance == null || InventoryGui.IsVisible())
+			{
+				return(false);
+			}
+			if (player.GetHoverCreature() is Humanoid humanoid && MayOpen(humanoid, player))
+			{
+				target = humanoid;
+			}
+			return(target != null);
 		}
 
 		/// <summary>
@@ -314,7 +340,7 @@ namespace VikingVillages
 			bool showing = (gui != null && InventoryGui.IsVisible() && gui.m_currentContainer == proxy);
 			bool valid = (viking != null && !viking.IsDead() && viking.m_nview != null && viking.m_nview.IsValid() && viking.m_nview.IsOwner());
 			// The key closes the window again
-			if (showing && ZInput.GetKeyDown(InventoryKey, false))
+			if (showing && KeyClaims.Down(InventoryKey))
 			{
 				gui.Hide();
 				showing = false;

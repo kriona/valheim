@@ -64,12 +64,23 @@ namespace VikingVillages
 		/// <returns>True when the use was taken for it, false for a chest out of any village, which opens as usual</returns>
 		public static bool AltUse(Player player, Container chest)
 		{
-			if (player == null || chest == null || !InVillage(chest) || !PlayerBuilt(chest.m_nview) || CityPlayerHouse.IsPiece(chest.m_nview.GetZDO()))
+			if (player == null || !AltUses(chest))
 			{
 				return(false);
 			}
 			Toggle(player, chest);
 			return(true);
+		}
+
+		/// <summary>
+		/// Checks whether a chest's alternate use keeps the vikings out of it or lets them back in - one a player built in
+		/// a village whose vikings use it, outside a city's Player House
+		/// </summary>
+		/// <param name="chest">The chest, or null</param>
+		/// <returns>True when it does</returns>
+		public static bool AltUses(Container chest)
+		{
+			return(chest != null && InVillage(chest) && PlayerBuilt(chest.m_nview) && !CityPlayerHouse.IsPiece(chest.m_nview.GetZDO()));
 		}
 
 		/// <summary>

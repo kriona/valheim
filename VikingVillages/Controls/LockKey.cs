@@ -1,4 +1,5 @@
 using BepInEx.Configuration;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -29,34 +30,70 @@ namespace VikingVillages
 		/// </summary>
 		public static void Update()
 		{
-			if (!Pressed())
+			if (!KeyTarget(out Player player, out Door door, out Container chest))
 			{
 				return;
 			}
-			Player player = Player.m_localPlayer;
-			if (player == null || !player.TakeInput())
-			{
-				return;
-			}
-			GameObject hover = player.GetHoverObject();
-			if (hover == null)
-			{
-				return;
-			}
-			Door door = hover.GetComponentInParent<Door>();
 			if (door != null)
 			{
-				if (ServerCheck.Active && VikingDoors.CanCloseToVikings(door) && door.CanInteract() && (!door.m_checkGuardStone || PrivateArea.CheckAccess(door.transform.position)))
+				if (!door.m_checkGuardStone || PrivateArea.CheckAccess(door.transform.position))
 				{
 					VikingDoors.ToggleVikings(door, player);
 				}
 				return;
 			}
-			Container chest = hover.GetComponentInParent<Container>();
-			if (chest != null)
+			VillageChestUse.AltUse(player, chest);
+		}
+
+		/// <summary>
+		/// Checks whether the key closes a door or chest to the vikings, or opens it again, this frame, so the game leaves
+		/// the press alone (see KeyClaims) - a door a ward keeps the player out of counts, since the key flashes the ward
+		/// </summary>
+		/// <returns>True when it does</returns>
+		public static bool KeyTaken()
+		{
+			return(KeyTarget(out Player _, out Door _, out Container _));
+		}
+
+		/// <summary>
+		/// Gets the key set, KeyCode.None when it's left to the alt key with the use key
+		/// </summary>
+		/// <returns>The key</returns>
+		public static KeyCode MainKey()
+		{
+			return(Setting().MainKey);
+		}
+
+		/// <summary>
+		/// Finds the door or chest the key closes to the vikings or opens again this frame - none unless it was just
+		/// pressed while the player takes input and looks at a door that can be closed to them or a chest in a village they
+		/// can be kept out of
+		/// </summary>
+		/// <param name="player">The local player, or null</param>
+		/// <param name="door">The door, or null</param>
+		/// <param name="chest">The chest, or null</param>
+		/// <returns>True when there's one</returns>
+		private static bool KeyTarget(out Player player, out Door door, out Container chest)
+		{
+			player = Player.m_localPlayer;
+			door = null;
+			chest = null;
+			if (!Pressed() || player == null || !player.TakeInput())
 			{
-				VillageChestUse.AltUse(player, chest);
+				return(false);
 			}
+			GameObject hover = player.GetHoverObject();
+			if (hover == null)
+			{
+				return(false);
+			}
+			door = hover.GetComponentInParent<Door>();
+			if (door != null)
+			{
+				return(ServerCheck.Active && VikingDoors.CanCloseToVikings(door) && door.CanInteract());
+			}
+			chest = hover.GetComponentInParent<Container>();
+			return(VillageChestUse.AltUses(chest));
 		}
 
 		/// <summary>
@@ -97,19 +134,7 @@ namespace VikingVillages
 		/// <returns>True when it was</returns>
 		private static bool Pressed()
 		{
-			KeyboardShortcut key = Setting();
-			if (ZInput.IsGamepadActive() || key.MainKey == KeyCode.None || !ZInput.GetKeyDown(key.MainKey, false))
-			{
-				return(false);
-			}
-			foreach (KeyCode modifier in key.Modifiers)
-			{
-				if (!ZInput.GetKey(modifier, false))
-				{
-					return(false);
-				}
-			}
-			return(true);
+			return(!ZInput.IsGamepadActive() && KeyClaims.Pressed(Setting()));
 		}
 
 		/// <summary>

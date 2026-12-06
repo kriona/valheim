@@ -71,27 +71,6 @@ namespace VikingVillages
 	}
 
 	/// <summary>
-	/// Keeps the game from toggling auto-pickup when the village area key is pressed at a fire it does something at - the
-	/// key is auto-pickup's by default (see VillageArea.KeyTaken)
-	/// </summary>
-	[HarmonyPatch(typeof(ZInput), nameof(ZInput.GetButtonDown))]
-	public static class VillageAreaKeyPatch
-	{
-		/// <summary>
-		/// Reports auto-pickup's button as not pressed while the key is taken
-		/// </summary>
-		/// <param name="name">The button</param>
-		/// <param name="__result">Whether it was just pressed</param>
-		private static void Postfix(string name, ref bool __result)
-		{
-			if (__result && name == "AutoPickup" && VillageArea.KeyTaken())
-			{
-				__result = false;
-			}
-		}
-	}
-
-	/// <summary>
 	/// Adds the village's name and keys to the hover text of its fire, or the key for making another fire in it a
 	/// gathering fire (see VillageArea) - above the fire's own name and keys, like its use wood key, and ahead of the
 	/// debug summary

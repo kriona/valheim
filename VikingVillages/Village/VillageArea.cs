@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Kriona.Ground;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -145,7 +146,7 @@ namespace VikingVillages
 		{
 			fire = null;
 			village = null;
-			if (player == null || !ZInput.GetKeyDown(VillageNames.NameKey, false) || !player.TakeInput())
+			if (player == null || !KeyClaims.Down(VillageNames.NameKey) || !player.TakeInput())
 			{
 				return(false);
 			}
@@ -158,13 +159,22 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether the key does something this frame - it was just pressed while the player takes input and looks
 		/// at a village's fire, at another fire in a village that could be a gathering fire, or at a bonfire a village
-		/// could be started at - so the game's own use of the key, toggling auto-pickup, is left out (see
-		/// VillageAreaKeyPatch)
+		/// could be started at - so the game's own use of the key, toggling auto-pickup, is left out (see KeyClaims)
 		/// </summary>
 		/// <returns>True when it does</returns>
 		public static bool KeyTaken()
 		{
 			return(KeyTarget(Player.m_localPlayer, out Fireplace _, out Village _, out Village _));
+		}
+
+		/// <summary>
+		/// Checks whether the naming key opens the box to name a village this frame, so the game leaves the press alone
+		/// (see KeyClaims)
+		/// </summary>
+		/// <returns>True when it does</returns>
+		public static bool NameKeyTaken()
+		{
+			return(NameTarget(Player.m_localPlayer, out Fireplace _, out Village _));
 		}
 
 		/// <summary>
@@ -182,7 +192,7 @@ namespace VikingVillages
 			fire = null;
 			village = null;
 			around = null;
-			if (player == null || !ZInput.GetKeyDown(AreaKey, false) || !player.TakeInput())
+			if (player == null || !KeyClaims.Down(AreaKey) || !player.TakeInput())
 			{
 				return(false);
 			}

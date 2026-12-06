@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -150,6 +151,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the key shows or hides the sidebar this frame, so the game leaves the press alone (see
+		/// KeyClaims)
+		/// </summary>
+		/// <returns>True when it does</returns>
+		public static bool KeyTaken()
+		{
+			return(KeyPressed(Player.m_localPlayer));
+		}
+
+		/// <summary>
 		/// Checks whether the key was just pressed while debug mode is on and the player takes input and looks at a
 		/// village's own fire
 		/// </summary>
@@ -157,7 +168,7 @@ namespace VikingVillages
 		/// <returns>True when it was</returns>
 		private static bool KeyPressed(Player player)
 		{
-			if (!Player.m_debugMode || player == null || !ZInput.GetKeyDown(PanelKey, false) || !player.TakeInput())
+			if (!Player.m_debugMode || player == null || !KeyClaims.Down(PanelKey) || !player.TakeInput())
 			{
 				return(false);
 			}

@@ -32,6 +32,7 @@ namespace TorchChores
 			Log = Logger;
 			FuelConfig.Init(Config);
 			Watcher = new ConfigWatcher(FuelConfig.FilePath, FuelConfig.Reload, Logger, PluginName);
+			KeyClaims.Add(() => FuelConfig.FuelChestMainKey, KeyTaken);
 			ModSwitch.Start(PluginGuid, OnSwitched);
 			Logger.LogInfo(PluginName + " " + PluginVersion + " loaded");
 		}
@@ -59,17 +60,9 @@ namespace TorchChores
 			{
 				return;
 			}
-			if (IsFuelChestKeyDown())
+			if (KeyTarget(out Player player, out Container chest))
 			{
-				Player player = Player.m_localPlayer;
-				if (player != null && player.TakeInput())
-				{
-					Container chest = FuelChest.GetHovered(player);
-					if (chest != null)
-					{
-						FuelChest.Toggle(chest, player);
-					}
-				}
+				FuelChest.Toggle(chest, player);
 			}
 			ChestHandoff.Update();
 			FireClaims.Update();
@@ -77,24 +70,32 @@ namespace TorchChores
 		}
 
 		/// <summary>
-		/// Whether the fuel chest key was pressed this frame with all of its modifiers held
+		/// Checks whether the fuel chest key makes a chest a fuel chest or stops it being one this frame, so the game
+		/// leaves the press alone - the Forsaken Power when the two are on the same key (see KeyClaims)
 		/// </summary>
-		/// <returns>True when the shortcut was pressed</returns>
-		internal static bool IsFuelChestKeyDown()
+		/// <returns>True when it does</returns>
+		private static bool KeyTaken()
 		{
-			KeyCode mainKey = FuelConfig.FuelChestMainKey;
-			if (mainKey == KeyCode.None || !ZInput.GetKeyDown(mainKey, false))
+			return(KeyTarget(out Player _, out Container _));
+		}
+
+		/// <summary>
+		/// Finds the chest the fuel chest key makes a fuel chest or stops being one this frame - none unless it was just
+		/// pressed, with all of its modifiers held, while the player takes input and looks at a chest
+		/// </summary>
+		/// <param name="player">The local player, or null</param>
+		/// <param name="chest">The chest, or null</param>
+		/// <returns>True when there's one</returns>
+		private static bool KeyTarget(out Player player, out Container chest)
+		{
+			player = Player.m_localPlayer;
+			chest = null;
+			if (!KeyClaims.Pressed(FuelConfig.FuelChestMainKey, FuelConfig.FuelChestModifiers) || player == null || !player.TakeInput())
 			{
 				return(false);
 			}
-			foreach (KeyCode modifier in FuelConfig.FuelChestModifiers)
-			{
-				if (!ZInput.GetKey(modifier, false))
-				{
-					return(false);
-				}
-			}
-			return(true);
+			chest = FuelChest.GetHovered(player);
+			return(chest != null);
 		}
 
 		/// <summary>
