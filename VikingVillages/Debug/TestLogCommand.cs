@@ -159,7 +159,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether a city can be spawned where the player stands for a run, before the run starts - with
 		/// devcommands on, with no village near for the run to take up in its place, with the city's designs, and only a
-		/// seed and confirm given, on ground a city would go on unless confirm is given (see CitySites.GroundProblem)
+		/// seed and confirm given, on ground a city would go on unless confirm is given (see CitySites.GroundProblem), and
+		/// never near one of Hildir's locations (see CitySpawnCommand.NearHildir)
 		/// </summary>
 		/// <param name="context">The console</param>
 		/// <param name="village">The village the player is in or near, or null</param>
@@ -192,6 +193,11 @@ namespace VikingVillages
 				{
 					return("A city for a run takes only a seed, a whole number, and " + CitySpawnCommand.ConfirmOption);
 				}
+			}
+			string hildir = CitySpawnCommand.NearHildir(position);
+			if (hildir != null)
+			{
+				return(hildir);
 			}
 			if (confirmed || ZoneSystem.instance == null || WorldGenerator.instance == null)
 			{
