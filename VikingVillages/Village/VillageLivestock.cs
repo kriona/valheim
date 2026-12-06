@@ -5,8 +5,9 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Tames the animals an abandoned farm's pens spawned that came out wild, while the farm's village has vikings to
-	/// keep them or is still waiting for the ones it starts with
+	/// Tames the animals a village's pens spawned that came out wild - an abandoned farm's or a city's (see
+	/// Livestock.KeepsLivestock) - while the village has vikings to keep them or is still waiting for the ones it
+	/// starts with
 	/// </summary>
 	/// <remarks>
 	/// A pen's animal is tamed as it spawns when its village has vikings, or hasn't had its first vikings yet (see
@@ -14,7 +15,7 @@ namespace VikingVillages
 	/// vikings have loaded, or before its farm's generator is known, so each farm's spawners are looked through every
 	/// CheckInterval seconds as well, and a new village's pens again right before its first vikings are spawned (see
 	/// VillageRespawn.Populated), so they never see the animals as wild ones to fight. The animal each one spawned is tamed by the client that owns it, so it's the vikings'
-	/// livestock like the rest. Only what a farm's spawners spawned is tamed, not wild animals that wander in.
+	/// livestock like the rest. Only what a village's pens' spawners spawned is tamed, not wild animals that wander in.
 	///
 	/// The livestock fights off the enemies that come near its pen, the way the vikings do (see Guard). A boar's own AI
 	/// runs from an enemy more than its alert range off rather than fighting it, lets go of it near a fire, and, once
@@ -147,7 +148,7 @@ namespace VikingVillages
 					continue;
 				}
 				CreatureSpawner spawner = view.GetComponent<CreatureSpawner>();
-				if (spawner != null && FarmSpawns.InFarm(spawner.transform.position))
+				if (spawner != null && Livestock.KeepsLivestock(spawner))
 				{
 					Tame(instance.Key.GetConnectionZDOID(ZDOExtraData.ConnectionType.Spawned));
 				}
@@ -231,7 +232,7 @@ namespace VikingVillages
 			}
 			foreach (CreatureSpawner spawner in Object.FindObjectsByType<CreatureSpawner>(FindObjectsSortMode.None))
 			{
-				if (!FarmSpawns.InFarm(spawner.transform.position))
+				if (!Livestock.KeepsLivestock(spawner))
 				{
 					continue;
 				}

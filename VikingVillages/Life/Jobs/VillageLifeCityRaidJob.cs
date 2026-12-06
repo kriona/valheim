@@ -79,7 +79,9 @@ namespace VikingVillages
 				return(null);
 			}
 			Vector2 spot = CityRaid.GatePoint(plan.Walls.Line, plan.Walls.Gates[gate], CityRaid.Shift(nview.GetZDO().m_uid.GetHashCode(), CityRaid.GateSpread));
-			Plugin.Log.LogInfo("City: " + LogName() + " joins the gate guards against " + enemy.GetHoverName());
+			BaseAI enemyAI = enemy.GetBaseAI();
+			Character target = ((enemyAI != null) ? enemyAI.GetTargetCreature() : null);
+			Plugin.Log.LogInfo("City: " + LogName() + " joins the gate guards against " + TestLog.Name(enemy) + ", " + village.DistanceOutside(enemy.transform.position).ToString("F0") + "m past the city's edge, " + ((enemyAI != null && enemyAI.IsAlerted()) ? "alerted" : "not alerted") + ", " + ((target != null) ? "its target " + TestLog.Name(target) : "no target"));
 			return(new CityRaidJob(this, new Vector3(anchor.x + spot.x, level, anchor.z + spot.y), false, "with the gate guards against " + enemy.GetHoverName(), false));
 		}
 

@@ -167,6 +167,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a spawner fills one of a village's pens, so what it spawns is the village's livestock - a pen's
+		/// spawner the mod built, which names its animal (see FarmPens.Build), a city's included, or any spawner inside an
+		/// abandoned farm
+		/// </summary>
+		/// <param name="spawner">The spawner</param>
+		/// <returns>True when it does</returns>
+		public static bool KeepsLivestock(CreatureSpawner spawner)
+		{
+			ZNetView view = spawner.GetComponent<ZNetView>();
+			if (view != null && view.GetZDO() != null && !string.IsNullOrEmpty(view.GetZDO().GetString(KindKey)))
+			{
+				return(true);
+			}
+			return(FarmSpawns.InFarm(spawner.transform.position));
+		}
+
+		/// <summary>
 		/// Checks whether livestock lays eggs rather than having young - the village's hens
 		/// </summary>
 		/// <param name="breeding">The animal's Procreation</param>

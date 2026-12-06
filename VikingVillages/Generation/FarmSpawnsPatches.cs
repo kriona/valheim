@@ -6,9 +6,10 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Tames the animals an abandoned farm's pens spawn, as the vikings' livestock, while a viking is still there to
-	/// keep them - one near the pen, or any in the village the pen stands in - or the village is still waiting for the
-	/// vikings it starts with, so a new village's livestock is never wild
+	/// Tames the animals a village's pens spawn - an abandoned farm's or a city's (see Livestock.KeepsLivestock) - as
+	/// the vikings' livestock, while a viking is still there to keep them - one near the pen, or any in the village the
+	/// pen stands in - or the village is still waiting for the vikings it starts with, so a new village's livestock is
+	/// never wild
 	/// </summary>
 	/// <remarks>
 	/// A tamed animal and a PC viking leave each other alone unless the viking has been provoked, and a tamed
@@ -18,14 +19,14 @@ namespace VikingVillages
 	public static class VikingFarmAnimalsPatch
 	{
 		/// <summary>
-		/// Tames an animal spawned inside an abandoned farm
+		/// Tames an animal spawned in a village's pen
 		/// </summary>
 		/// <param name="__instance">The spawner</param>
 		/// <param name="__result">The creature spawned, or null</param>
 		private static void Postfix(CreatureSpawner __instance, ZNetView __result)
 		{
 			Vector3 position = __instance.transform.position;
-			if (__result == null || !FarmSpawns.InFarm(position) || (!FarmSpawns.PCVikingNear(position) && !VillageLivestock.InKeptVillage(position) && !VillageLivestock.AwaitsVikings(position)))
+			if (__result == null || !Livestock.KeepsLivestock(__instance) || (!FarmSpawns.PCVikingNear(position) && !VillageLivestock.InKeptVillage(position) && !VillageLivestock.AwaitsVikings(position)))
 			{
 				return;
 			}
@@ -41,22 +42,22 @@ namespace VikingVillages
 	}
 
 	/// <summary>
-	/// Keeps an abandoned farm's animal spawners refilling their pens, so the livestock the vikings slaughter comes back
-	/// (see VillageLife.GatherFor) - letting them spawn inside the village's player base areas, its fire's and its
-	/// beds', which the game keeps spawners out of, and giving one that only ever spawns once a respawn time of
-	/// LivestockRespawnMinutes - and has a spawner of a pen the village built spawn the animal it keeps (see
-	/// Livestock.ApplyKind)
+	/// Keeps a village's animal spawners - an abandoned farm's or a city's pens' - refilling their pens, so the
+	/// livestock the vikings slaughter comes back (see VillageLife.GatherFor) - letting them spawn inside the village's
+	/// player base areas, its fire's and its beds', which the game keeps spawners out of, and giving one that only ever
+	/// spawns once a respawn time of LivestockRespawnMinutes - and has a spawner of a pen the village built spawn the
+	/// animal it keeps (see Livestock.ApplyKind)
 	/// </summary>
 	[HarmonyPatch(typeof(CreatureSpawner), nameof(CreatureSpawner.UpdateSpawner))]
 	public static class VikingFarmRespawnPatch
 	{
 		/// <summary>
-		/// The respawn time given to a farm's animal spawner that has none, in minutes, the game's own default
+		/// The respawn time given to a village's animal spawner that has none, in minutes, the game's own default
 		/// </summary>
 		private const float LivestockRespawnMinutes = 20f;
 
 		/// <summary>
-		/// Lets a farm's animal spawner spawn inside a player base area and respawn its animal
+		/// Lets a village's animal spawner spawn inside a player base area and respawn its animal
 		/// </summary>
 		/// <param name="__instance">The spawner</param>
 		private static void Prefix(CreatureSpawner __instance)
@@ -66,7 +67,7 @@ namespace VikingVillages
 			{
 				return;
 			}
-			if (FarmSpawns.InFarm(__instance.transform.position))
+			if (Livestock.KeepsLivestock(__instance))
 			{
 				__instance.m_spawnInPlayerBase = true;
 				if (__instance.m_respawnTimeMinuts <= 0f)

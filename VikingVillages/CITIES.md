@@ -143,7 +143,7 @@ What the design takes for granted unless you say otherwise:
   - Onions: fields of 19x19, 19x20, 20x20 and 20x20 plants - 1,541 plants, beating the 1,512 a farm needs (3,024 in all)
   - Barley: an 18x19 field - 342 plants, beating the 336 a farm needs (672 in all)
   - Flax: a 5x10 field for now, to be tuned in play
-  - A lox pen, if there's still room after the fields (no hens)
+  - A lox pen, if there's still room after the fields (no hens) - its lox are the city's livestock, tamed as they spawn like a farm's (see [Farms](LOGIC.md#farms-1) and [Livestock](LOGIC.md#livestock) in LOGIC.md)
   - A windmill
   - A ward
   - A farmhouse closer to the gate, not in the way of the road out, with its chests (see [Farmer](#farmer))
