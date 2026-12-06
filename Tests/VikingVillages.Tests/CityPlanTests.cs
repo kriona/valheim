@@ -293,11 +293,55 @@ namespace VikingVillages.Tests
 		public void FindsTreeMarkers()
 		{
 			VillageBlueprints.Design plaza = CityLayoutTests.Design("Plaza");
-			HashSet<VillageBlueprints.Part> markers = CityPlan.TreeMarkers(plaza.Parts, out List<KeyValuePair<VillageBlueprints.Part, string>> trees);
-			Assert.Equal(3, trees.Count);
-			Assert.All(trees, (KeyValuePair<VillageBlueprints.Part, string> tree) => Assert.Equal("Birch", tree.Value));
-			Assert.Equal(6, markers.Count);
-			Assert.All(trees, (KeyValuePair<VillageBlueprints.Part, string> tree) => Assert.StartsWith(CityPlan.PolePrefab, tree.Key.Prefab));
+			HashSet<VillageBlueprints.Part> markers = CityPlan.GrowthMarkers(plaza.Parts, out List<KeyValuePair<VillageBlueprints.Part, string>> trees);
+			List<KeyValuePair<VillageBlueprints.Part, string>> birches = trees.FindAll((KeyValuePair<VillageBlueprints.Part, string> tree) => tree.Value == "Birch");
+			Assert.Equal(3, birches.Count);
+			Assert.All(birches, (KeyValuePair<VillageBlueprints.Part, string> tree) => Assert.StartsWith(CityPlan.PolePrefab, tree.Key.Prefab));
+			Assert.True(markers.Count >= 6);
+		}
+
+		/// <summary>
+		/// Checks that a sign on a pole naming a wild plant marks it the way one naming a tree does - whatever its case
+		/// and spacing - neither built, and that it's grown from the pole's spot as the plant's prefab, while a sign
+		/// naming nothing that grows is built
+		/// </summary>
+		[Fact]
+		public void FindsWildPlantMarkers()
+		{
+			VillageBlueprints.Design design = new VillageBlueprints.Design { Name = "Test" };
+			VillageBlueprints.Part pole = new VillageBlueprints.Part { Prefab = "wood_pole2", Position = new Vector3(2f, 1f, 3f), Rotation = Quaternion.identity, Text = "" };
+			VillageBlueprints.Part sign = new VillageBlueprints.Part { Prefab = CityPlan.SignPrefab, Position = new Vector3(2.2f, 1.8f, 3f), Rotation = Quaternion.identity, Text = " yellow   MUSHROOM " };
+			VillageBlueprints.Part other = new VillageBlueprints.Part { Prefab = CityPlan.SignPrefab, Position = new Vector3(-4f, 1.8f, 0f), Rotation = Quaternion.identity, Text = "Welcome" };
+			design.Parts.Add(pole);
+			design.Parts.Add(sign);
+			design.Parts.Add(other);
+			Assert.Equal("Yellow Mushroom", CityPlan.WildPlantName(sign));
+			Assert.Null(CityPlan.TreeKind(sign));
+			Assert.Null(CityPlan.WildPlantName(other));
+			Assert.Null(CityPlan.WildPlantName(pole));
+			HashSet<VillageBlueprints.Part> markers = CityPlan.GrowthMarkers(design.Parts, out List<KeyValuePair<VillageBlueprints.Part, string>> grown);
+			KeyValuePair<VillageBlueprints.Part, string> plant = Assert.Single(grown);
+			Assert.Same(pole, plant.Key);
+			Assert.Equal(2, markers.Count);
+			Assert.DoesNotContain(other, markers);
+			CityPlan plan = new CityPlan();
+			plan.AddDesign(design, new Vector2(10f, 20f), 0f, 0f, -1, null);
+			CityPlan.Item wild = Assert.Single(plan.Items, (CityPlan.Item item) => item.Kind == CityPlan.ItemKind.Wild);
+			Assert.Equal("Pickable_Mushroom_yellow", wild.Prefab);
+			Assert.Equal(new Vector3(12f, 0f, 23f), wild.Position);
+			Assert.Single(plan.Items, (CityPlan.Item item) => item.Kind == CityPlan.ItemKind.Piece && item.Part == other);
+		}
+
+		/// <summary>
+		/// Checks that every wild plant a design can name grows from a prefab the game has, by its name
+		/// </summary>
+		[Fact]
+		public void WildPlantsAreTheGames()
+		{
+			Assert.Contains("Cloudberry", CityPlan.WildPlants.Keys);
+			Assert.Contains("Thistle", CityPlan.WildPlants.Keys);
+			Assert.Contains("Dandelion", CityPlan.WildPlants.Keys);
+			Assert.All(CityPlan.WildPlants.Values, (string prefab) => Assert.True(prefab.StartsWith("Pickable_") || prefab.EndsWith("Bush"), prefab));
 		}
 
 		/// <summary>

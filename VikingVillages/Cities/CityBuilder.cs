@@ -692,7 +692,7 @@ namespace VikingVillages
 		/// it's the plaza's, in the city's colors when it's a banner, ward or portal (see CityColors), a chest stocked and
 		/// noted as the treasury's when it's one of the Shop's coin chests, and marked as the Player House's when it's one
 		/// of its pieces (see CityPlayerHouse), marked as a piece of the gates when it's one (see CityGates.GateKey), a
-		/// tree grown the way its sapling grows, or a sharp stake
+		/// tree grown the way its sapling grows, a wild plant a design marks, or a sharp stake
 		/// </summary>
 		/// <param name="plan">The city's plan</param>
 		/// <param name="item">The item</param>
@@ -706,6 +706,11 @@ namespace VikingVillages
 			if (item.Kind == CityPlan.ItemKind.Tree)
 			{
 				GrowTree(item.Tree, position);
+				return;
+			}
+			if (item.Kind == CityPlan.ItemKind.Wild)
+			{
+				GrowWild(item.Prefab, position);
 				return;
 			}
 			if (item.Kind == CityPlan.ItemKind.Plant)
@@ -870,6 +875,23 @@ namespace VikingVillages
 				float scale = Random.Range(sapling.m_minScale, sapling.m_maxScale);
 				view.SetLocalScale(new Vector3(scale, scale, scale));
 			}
+		}
+
+		/// <summary>
+		/// Grows a wild plant a design marks (see CityPlan.WildPlants) where its marker stood, turned at random, ready to
+		/// pick the way one the world spawned is
+		/// </summary>
+		/// <param name="prefab">The plant's prefab</param>
+		/// <param name="position">Where it grows</param>
+		private static void GrowWild(string prefab, Vector3 position)
+		{
+			GameObject found = ZNetScene.instance.GetPrefab(prefab);
+			if (found == null)
+			{
+				Plugin.Log.LogWarning("City: found no " + prefab + " to grow at " + position.ToString("F1"));
+				return;
+			}
+			Object.Instantiate(found, position, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
 		}
 
 		/// <summary>

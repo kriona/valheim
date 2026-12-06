@@ -10,8 +10,9 @@ namespace VikingVillages
 	/// the height its ground is leveled to
 	/// </summary>
 	/// <remarks>
-	/// PlanBuild doesn't save trees, so a design marks where one goes with a sign naming it on a wooden pole (see
-	/// TreeKinds). Neither is built - a tree grows there instead. Every other sign is built with its text. Pieces the wall
+	/// PlanBuild doesn't save trees or wild plants, so a design marks where one goes with a sign naming it on a wooden
+	/// pole (see TreeKinds and WildPlants). Neither is built - the tree or plant grows there instead. Every other sign is
+	/// built with its text. Pieces the wall
 	/// pieces, gates and towers share where they meet, like the poles at their ends, are built once
 	/// </remarks>
 	internal class CityPlan
@@ -73,6 +74,34 @@ namespace VikingVillages
 		internal const string PolePrefab = "wood_pole";
 
 		/// <summary>
+		/// The wild plants a design can mark by the text of a sign on a pole, the way it marks a tree - each name, as the
+		/// game calls the plant or what's picked from it, with the prefab grown there
+		/// </summary>
+		internal static readonly Dictionary<string, string> WildPlants = new Dictionary<string, string>(System.StringComparer.OrdinalIgnoreCase)
+		{
+			{ "Raspberry", "RaspberryBush" },
+			{ "Raspberries", "RaspberryBush" },
+			{ "Blueberry", "BlueberryBush" },
+			{ "Blueberries", "BlueberryBush" },
+			{ "Cloudberry", "CloudberryBush" },
+			{ "Cloudberries", "CloudberryBush" },
+			{ "Mushroom", "Pickable_Mushroom" },
+			{ "Yellow Mushroom", "Pickable_Mushroom_yellow" },
+			{ "Blue Mushroom", "Pickable_Mushroom_blue" },
+			{ "Jotun Puffs", "Pickable_Mushroom_JotunPuffs" },
+			{ "Magecap", "Pickable_Mushroom_Magecap" },
+			{ "Dandelion", "Pickable_Dandelion" },
+			{ "Thistle", "Pickable_Thistle" },
+			{ "Fiddlehead", "Pickable_Fiddlehead" },
+			{ "Smoke Puff", "Pickable_SmokePuff" },
+			{ "Flax", "Pickable_Flax_Wild" },
+			{ "Barley", "Pickable_Barley_Wild" },
+			{ "Carrot Seeds", "Pickable_SeedCarrot" },
+			{ "Turnip Seeds", "Pickable_SeedTurnip" },
+			{ "Onion Seeds", "Pickable_SeedOnion" }
+		};
+
+		/// <summary>
 		/// What's built for an item
 		/// </summary>
 		public enum ItemKind
@@ -81,7 +110,8 @@ namespace VikingVillages
 			Tree,
 			Stake,
 			Prefab,
-			Plant
+			Plant,
+			Wild
 		}
 
 		/// <summary>
@@ -93,11 +123,12 @@ namespace VikingVillages
 		internal const string SignpostPrefab = "sign_notext";
 
 		/// <summary>
-		/// One thing to build - a design's piece, a tree a design marks, a stake, a farm's single piece or a field's
-		/// plant - where it stands and which way it's turned, the building it's part of (an index into Buildings, or -1),
-		/// for a tree which kind, for a farm's piece its prefab, for a plant its crop's key, whether it grows the crop's
-		/// seeds and its field's quarter (see CityFields), for a chest what it starts with (see CityStock), or null, and
-		/// for one of the Brewery's fermenters its place among them, from 1, or 0 (see CityBrewing)
+		/// One thing to build - a design's piece, a tree or wild plant a design marks, a stake, a farm's single piece or a
+		/// field's plant - where it stands and which way it's turned, the building it's part of (an index into Buildings,
+		/// or -1), for a tree which kind, for a wild plant or a farm's piece its prefab, for a plant its crop's key,
+		/// whether it grows the crop's seeds and its field's quarter (see CityFields), for a chest what it starts with (see
+		/// CityStock), or null, and for one of the Brewery's fermenters its place among them, from 1, or 0 (see
+		/// CityBrewing)
 		/// </summary>
 		public struct Item
 		{
@@ -497,9 +528,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Adds a design's pieces to the items, turning a tree's marker into the tree, leaving out a piece another design
-		/// already put in the same spot when they share their pieces, and setting a fire on no floor on the ground, and
-		/// adds the squares of ground it marks to be painted dirt
+		/// Adds a design's pieces to the items, turning a tree's or wild plant's marker into it, leaving out a piece
+		/// another design already put in the same spot when they share their pieces, and setting a fire on no floor on the
+		/// ground, and adds the squares of ground it marks to be painted dirt
 		/// </summary>
 		/// <param name="design">The design</param>
 		/// <param name="at">Where its middle stands on the ground</param>
@@ -512,15 +543,22 @@ namespace VikingVillages
 		internal int AddDesign(VillageBlueprints.Design design, Vector2 at, float yaw, float up, int building, Dictionary<string, List<Item>> shared)
 		{
 			Quaternion turn = Yaw(yaw);
-			HashSet<VillageBlueprints.Part> markers = TreeMarkers(design.Parts, out List<KeyValuePair<VillageBlueprints.Part, string>> trees);
+			HashSet<VillageBlueprints.Part> markers = GrowthMarkers(design.Parts, out List<KeyValuePair<VillageBlueprints.Part, string>> grown);
 			Dictionary<VillageBlueprints.Part, CityStock.Chest> chests = CityStock.ChestsOf(design);
 			Dictionary<VillageBlueprints.Part, int> fermenters = CityBrewing.FermentersOf(design);
 			int added = 0;
-			foreach (KeyValuePair<VillageBlueprints.Part, string> tree in trees)
+			foreach (KeyValuePair<VillageBlueprints.Part, string> growth in grown)
 			{
-				Vector3 spot = Place(tree.Key.Position, at, yaw, 0f);
+				Vector3 spot = Place(growth.Key.Position, at, yaw, 0f);
 				spot.y = 0f;
-				Items.Add(new Item { Kind = ItemKind.Tree, Position = spot, Rotation = Quaternion.identity, Building = building, Tree = tree.Value });
+				if (WildPlants.TryGetValue(growth.Value, out string wild))
+				{
+					Items.Add(new Item { Kind = ItemKind.Wild, Position = spot, Rotation = Quaternion.identity, Building = building, Prefab = wild });
+				}
+				else
+				{
+					Items.Add(new Item { Kind = ItemKind.Tree, Position = spot, Rotation = Quaternion.identity, Building = building, Tree = growth.Value });
+				}
 				added++;
 			}
 			foreach (VillageBlueprints.Part marker in design.DirtMarkers)
@@ -675,19 +713,20 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the trees a design marks - each sign naming a tree, and the wooden pole it stands on, under it
+		/// Finds the trees and wild plants a design marks - each sign naming a tree or wild plant, and the wooden pole it
+		/// stands on, under it
 		/// </summary>
 		/// <param name="parts">The design's pieces</param>
-		/// <param name="trees">Set to the pole each tree grows from, or the sign when it has no pole, and the tree's
-		/// kind</param>
-		/// <returns>The signs and poles that mark trees, which aren't built</returns>
-		internal static HashSet<VillageBlueprints.Part> TreeMarkers(List<VillageBlueprints.Part> parts, out List<KeyValuePair<VillageBlueprints.Part, string>> trees)
+		/// <param name="trees">Set to the pole each tree or plant grows from, or the sign when it has no pole, and what
+		/// grows there - a tree's kind from TreeKinds, or a wild plant's name from WildPlants</param>
+		/// <returns>The signs and poles that mark trees and plants, which aren't built</returns>
+		internal static HashSet<VillageBlueprints.Part> GrowthMarkers(List<VillageBlueprints.Part> parts, out List<KeyValuePair<VillageBlueprints.Part, string>> trees)
 		{
 			HashSet<VillageBlueprints.Part> markers = new HashSet<VillageBlueprints.Part>();
 			trees = new List<KeyValuePair<VillageBlueprints.Part, string>>();
 			foreach (VillageBlueprints.Part sign in parts)
 			{
-				string kind = TreeKind(sign);
+				string kind = TreeKind(sign) ?? WildPlantName(sign);
 				if (kind == null)
 				{
 					continue;
@@ -732,6 +771,29 @@ namespace VikingVillages
 				if (string.Equals(text, kind, System.StringComparison.OrdinalIgnoreCase))
 				{
 					return(kind);
+				}
+			}
+			return(null);
+		}
+
+		/// <summary>
+		/// Gets the wild plant a piece marks - a sign whose text names one in WildPlants, its words separated by any run
+		/// of spaces
+		/// </summary>
+		/// <param name="part">The piece</param>
+		/// <returns>The plant's name, as WildPlants has it, or null when it marks none</returns>
+		internal static string WildPlantName(VillageBlueprints.Part part)
+		{
+			if (!string.Equals(part.Prefab, SignPrefab, System.StringComparison.OrdinalIgnoreCase))
+			{
+				return(null);
+			}
+			string text = string.Join(" ", part.Text.Split(new[] { ' ', '\t' }, System.StringSplitOptions.RemoveEmptyEntries));
+			foreach (string name in WildPlants.Keys)
+			{
+				if (string.Equals(text, name, System.StringComparison.OrdinalIgnoreCase))
+				{
+					return(name);
 				}
 			}
 			return(null);
