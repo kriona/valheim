@@ -339,7 +339,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists the loaded lights in a village's core, kept for LightsInterval seconds
+		/// Lists the loaded lights in a village's core, kept for LightsInterval seconds - leaving out a city's Player
+		/// House's, which are the player's to keep lit (see CityPlayerHouse)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>The lights</returns>
@@ -354,7 +355,7 @@ namespace VikingVillages
 			List<ZNetView> found = new List<ZNetView>();
 			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
 			{
-				if (LightHashes.Contains(instance.Key.GetPrefab()) && instance.Value != null && instance.Value.IsValid() && InCore(village, instance.Key.GetPosition()))
+				if (LightHashes.Contains(instance.Key.GetPrefab()) && instance.Value != null && instance.Value.IsValid() && !CityPlayerHouse.IsPiece(instance.Key) && InCore(village, instance.Key.GetPosition()))
 				{
 					found.Add(instance.Value);
 				}

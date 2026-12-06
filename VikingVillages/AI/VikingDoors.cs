@@ -2441,14 +2441,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a door can be closed to the vikings - one a player built, never one a village had generated (see
-		/// VillageChestUse.PlayerBuilt)
+		/// Checks whether a door can be closed to the vikings - one a player built, never one a village had generated, and
+		/// in a city only one of its Player House's (see VillageChestUse.Closable)
 		/// </summary>
 		/// <param name="door">The door</param>
 		/// <returns>True when it can</returns>
 		public static bool CanCloseToVikings(Door door)
 		{
-			return(door != null && VillageChestUse.PlayerBuilt(door.m_nview));
+			return(door != null && VillageChestUse.Closable(door.m_nview));
 		}
 
 		/// <summary>

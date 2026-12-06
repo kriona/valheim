@@ -74,13 +74,33 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a chest's alternate use keeps the vikings out of it or lets them back in - one a player built in
-		/// a village whose vikings use it, outside a city's Player House
+		/// a village whose vikings use it, never in a city, whose Player House's chests the vikings are always kept out of
 		/// </summary>
 		/// <param name="chest">The chest, or null</param>
 		/// <returns>True when it does</returns>
 		public static bool AltUses(Container chest)
 		{
-			return(chest != null && InVillage(chest) && PlayerBuilt(chest.m_nview) && !CityPlayerHouse.IsPiece(chest.m_nview.GetZDO()));
+			return(chest != null && InVillage(chest) && Closable(chest.m_nview) && !CityPlayerHouse.IsPiece(chest.m_nview.GetZDO()));
+		}
+
+		/// <summary>
+		/// Checks whether a player can close a door or chest to the vikings, or open it to them again - one a player built,
+		/// and in a city only one of its Player House's (see CityPlayerHouse)
+		/// </summary>
+		/// <param name="view">The piece</param>
+		/// <returns>True when they can</returns>
+		public static bool Closable(ZNetView view)
+		{
+			if (!PlayerBuilt(view))
+			{
+				return(false);
+			}
+			if (CityPlayerHouse.IsPiece(view.GetZDO()))
+			{
+				return(true);
+			}
+			Village village = Village.Find(view.transform.position);
+			return(village == null || !village.IsCity());
 		}
 
 		/// <summary>
@@ -123,14 +143,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The line a chest in a village adds to its hover text for the lock key (see LockKey) - a chest a player built
-		/// (see PlayerBuilt), but not a Player House's, which the vikings are always kept out of
+		/// The line a chest in a village adds to its hover text for the lock key (see LockKey) - one the key keeps the
+		/// vikings out of (see AltUses)
 		/// </summary>
 		/// <param name="chest">The chest</param>
 		/// <returns>The line, or null when the key does nothing there</returns>
 		public static string HoverLine(Container chest)
 		{
-			if (chest == null || !InVillage(chest) || !PlayerBuilt(chest.m_nview) || CityPlayerHouse.IsPiece(chest.m_nview.GetZDO()))
+			if (!AltUses(chest))
 			{
 				return(null);
 			}

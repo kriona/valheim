@@ -9,7 +9,9 @@ namespace VikingVillages
 	/// but no viking's home: its doors start closed to the vikings and its chests are never theirs, before it's sold or
 	/// after. A player buys it from the Jarl by using 5,000 coins on them, once they've introduced themselves to every
 	/// viking living in the city, and the coins go into the Shop's coin chests, the city's treasury. Its doors and chests
-	/// then become the player's, as if they had built them, so they can open its doors to the vikings
+	/// then become the player's, as if they had built them, so they can open its doors to the vikings. Until it's sold, no
+	/// player can use its chests, beds, fires and lights, portals or workstations (see CityPlayerHousePatches), and its
+	/// fires and lights stand empty until the sale fills them from the city's chests
 	/// </summary>
 	/// <remarks>
 	/// Who owns it is kept on its pieces rather than the city's anchor, which another client may own - a house whose
@@ -28,9 +30,21 @@ namespace VikingVillages
 		private static readonly int OwnerNameKey = "kriona.VikingVillages.playerHouseOwner".GetStableHashCode();
 
 		/// <summary>
+		/// On each door, chest and piece a player can't use until the house is sold (see Locked) of a sold Player House,
+		/// that it's sold
+		/// </summary>
+		private static readonly int SoldKey = "kriona.VikingVillages.playerHouseSold".GetStableHashCode();
+
+		/// <summary>
 		/// On each of the Shop's coin chests, that it's the city's treasury, which the Player House's price is paid into
 		/// </summary>
 		public static readonly int TreasuryKey = "kriona.VikingVillages.cityTreasury".GetStableHashCode();
+
+		/// <summary>
+		/// What a player is told, on the hover text and on using it, about a piece of the house they can't use until it's
+		/// sold
+		/// </summary>
+		internal const string LockedNote = "Buy the house from the Jarl to use this";
 
 		/// <summary>
 		/// What the house costs, and the coins it's paid in
@@ -111,7 +125,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Marks a piece just built in a Player House as its piece - and a door as closed to the vikings
+		/// Marks a piece just built in a Player House as its piece - a door as closed to the vikings, and a fire or light
+		/// as empty, to be filled when the house is sold (see StockFires)
 		/// </summary>
 		/// <param name="instance">The piece</param>
 		/// <param name="zdo">Its ZDO</param>
@@ -122,6 +137,47 @@ namespace VikingVillages
 			{
 				VikingDoors.MarkClosed(zdo);
 			}
+			Fireplace fire = instance.GetComponent<Fireplace>();
+			if (fire != null && !fire.m_infiniteFuel)
+			{
+				zdo.Set(ZDOVars.s_fuel, 0f);
+			}
+		}
+
+		/// <summary>
+		/// Checks whether a player can't use something until its Player House is sold - its chests, beds, fires and
+		/// lights, portals and workstations, while the house is for sale
+		/// </summary>
+		/// <param name="target">What the player looks at or uses, or null</param>
+		/// <returns>True when they can't</returns>
+		public static bool Locked(GameObject target)
+		{
+			ZNetView view = ((target != null) ? target.GetComponentInParent<ZNetView>() : null);
+			if (view == null || !view.IsValid() || !IsPiece(view.GetZDO()) || view.GetZDO().GetBool(SoldKey))
+			{
+				return(false);
+			}
+			return(Lockable(view.gameObject));
+		}
+
+		/// <summary>
+		/// Checks whether a piece is one a player can't use until its Player House is sold - a chest, bed, fire or light,
+		/// portal or workstation
+		/// </summary>
+		/// <param name="piece">The piece or its prefab</param>
+		/// <returns>True when it is</returns>
+		private static bool Lockable(GameObject piece)
+		{
+			return(piece != null && (piece.GetComponent<Container>() != null || piece.GetComponent<Bed>() != null || piece.GetComponent<Fireplace>() != null || piece.GetComponent<TeleportWorld>() != null || piece.GetComponent<CraftingStation>() != null || piece.GetComponent<CookingStation>() != null || piece.GetComponent<Smelter>() != null || piece.GetComponent<Fermenter>() != null));
+		}
+
+		/// <summary>
+		/// Tells a player they can't use a piece of a Player House until it's sold
+		/// </summary>
+		/// <param name="player">The player</param>
+		public static void Refuse(Player player)
+		{
+			player.Message(MessageHud.MessageType.Center, LockedNote);
 		}
 
 		/// <summary>
@@ -193,8 +249,9 @@ namespace VikingVillages
 			inventory.RemoveItem(item.m_shared.m_name, Price);
 			Pay(treasury, Price);
 			int handed = HandOver(house, player.GetPlayerID(), name);
+			string stocked = StockFires(village, house);
 			Say(viking, Sold, name, "");
-			Plugin.Log.LogInfo("City: " + name + " bought the Player House at " + house.Center.ToString("F0") + " in " + VillageNames.Get(village) + " for " + Price + " coins, taking " + handed + " of its doors and chests");
+			Plugin.Log.LogInfo("City: " + name + " bought the Player House at " + house.Center.ToString("F0") + " in " + VillageNames.Get(village) + " for " + Price + " coins, taking " + handed + " of its pieces, " + stocked);
 			return(true);
 		}
 
@@ -275,7 +332,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists the doors and chests of a Player House this client has, by their ZDOs
+		/// Lists the pieces of a Player House this client has, by their ZDOs, that the sale changes - its doors and chests,
+		/// which become the buyer's, and the pieces no one can use until it's sold (see Lockable)
 		/// </summary>
 		/// <param name="house">The house</param>
 		/// <returns>Their ZDOs</returns>
@@ -283,11 +341,22 @@ namespace VikingVillages
 		{
 			List<ZDO> zdos = new List<ZDO>();
 			VillageRespawn.ZdosNear(house.Center, house.HalfSize + 2f, zdos);
-			return(zdos.FindAll((ZDO zdo) => IsPiece(zdo) && Handed(zdo.GetPrefab())));
+			return(zdos.FindAll((ZDO zdo) => IsPiece(zdo) && (Handed(zdo.GetPrefab()) || Lockable(PrefabOf(zdo)))));
 		}
 
 		/// <summary>
-		/// Checks whether a piece of a Player House is handed to the player who buys it - a door or a chest
+		/// Gets a piece's prefab
+		/// </summary>
+		/// <param name="zdo">The piece's ZDO</param>
+		/// <returns>The prefab, or null when the game has none by its hash</returns>
+		private static GameObject PrefabOf(ZDO zdo)
+		{
+			return((ZNetScene.instance != null) ? ZNetScene.instance.GetPrefab(zdo.GetPrefab()) : null);
+		}
+
+		/// <summary>
+		/// Checks whether a piece of a Player House is handed to the player who buys it, as if they had built it - a door
+		/// or a chest
 		/// </summary>
 		/// <param name="prefab">The piece's prefab hash</param>
 		/// <returns>True when it is</returns>
@@ -443,28 +512,26 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Makes a Player House's doors and chests a player's, as if they had built them, noting the player's name on them
+		/// Makes a Player House's doors and chests a player's, as if they had built them, noting the player's name on them,
+		/// and lets players use the pieces they couldn't while it was for sale (see Locked)
 		/// </summary>
 		/// <param name="house">The house</param>
 		/// <param name="playerId">The player's ID</param>
 		/// <param name="name">The player's name</param>
-		/// <returns>How many were handed over</returns>
+		/// <returns>How many pieces were handed over or let be used</returns>
 		private static int HandOver(VillagePaths.House house, long playerId, string name)
 		{
 			List<ZDO> pieces = Pieces(house);
 			foreach (ZDO zdo in pieces)
 			{
-				ZNetView view = ZNetScene.instance.FindInstance(zdo);
-				if (view != null && view.IsValid())
+				ZNetView view = TakeOver(zdo);
+				zdo.Set(SoldKey, true);
+				zdo.Set(OwnerNameKey, name);
+				if (!Handed(zdo.GetPrefab()))
 				{
-					view.ClaimOwnership();
-				}
-				else
-				{
-					zdo.SetOwner(ZDOMan.GetSessionID());
+					continue;
 				}
 				zdo.Set(ZDOVars.s_creator, playerId);
-				zdo.Set(OwnerNameKey, name);
 				Piece piece = ((view != null) ? view.GetComponent<Piece>() : null);
 				if (piece != null)
 				{
@@ -472,6 +539,99 @@ namespace VikingVillages
 				}
 			}
 			return(pieces.Count);
+		}
+
+		/// <summary>
+		/// Makes this client the owner of a piece, so what it sets on the piece sticks
+		/// </summary>
+		/// <param name="zdo">The piece's ZDO</param>
+		/// <returns>The piece, or null when it isn't loaded</returns>
+		private static ZNetView TakeOver(ZDO zdo)
+		{
+			ZNetView view = ZNetScene.instance.FindInstance(zdo);
+			if (view != null && view.IsValid())
+			{
+				view.ClaimOwnership();
+				return(view);
+			}
+			zdo.SetOwner(ZDOMan.GetSessionID());
+			return(null);
+		}
+
+		/// <summary>
+		/// Fills a sold Player House's fires and lights, which it was built with empty, with as much of their fuel as the
+		/// city's chests hold, up to all each holds - the fuel taken out of the chests no one has open, the way the
+		/// vikings take it (not their own carried items)
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="house">The house</param>
+		/// <returns>What it filled, for the log</returns>
+		private static string StockFires(Village village, VillagePaths.House house)
+		{
+			List<Container> chests = VillageLife.VillageChests(village).FindAll((Container chest) => chest.GetInventory() != null && !chest.IsInUse());
+			List<ZDO> zdos = new List<ZDO>();
+			VillageRespawn.ZdosNear(house.Center, house.HalfSize + 2f, zdos);
+			int fires = 0;
+			int filled = 0;
+			int fuel = 0;
+			foreach (ZDO zdo in zdos)
+			{
+				GameObject prefab = (IsPiece(zdo) ? PrefabOf(zdo) : null);
+				Fireplace fire = ((prefab != null) ? prefab.GetComponent<Fireplace>() : null);
+				if (fire == null || fire.m_infiniteFuel || fire.m_fuelItem == null)
+				{
+					continue;
+				}
+				fires++;
+				float held = Mathf.Max(0f, zdo.GetFloat(ZDOVars.s_fuel));
+				int taken = TakeFuel(chests, fire.m_fuelItem.gameObject.name, Mathf.FloorToInt(fire.m_maxFuel - held));
+				if (taken <= 0)
+				{
+					continue;
+				}
+				TakeOver(zdo);
+				zdo.Set(ZDOVars.s_fuel, held + taken);
+				filled++;
+				fuel += taken;
+			}
+			return("filling " + filled + " of its " + fires + " fires and lights with " + fuel + " fuel from the city's chests");
+		}
+
+		/// <summary>
+		/// Takes fuel out of chests, taking each over to change what it holds, and leaving the vikings' own carried items
+		/// </summary>
+		/// <param name="chests">The chests</param>
+		/// <param name="fuel">The fuel's prefab name</param>
+		/// <param name="wanted">How many to take</param>
+		/// <returns>How many it took</returns>
+		private static int TakeFuel(List<Container> chests, string fuel, int wanted)
+		{
+			int taken = 0;
+			foreach (Container chest in chests)
+			{
+				if (taken >= wanted)
+				{
+					break;
+				}
+				Inventory store = chest.GetInventory();
+				List<ItemDrop.ItemData> found = store.m_inventory.FindAll((ItemDrop.ItemData stored) => stored.m_dropPrefab != null && stored.m_dropPrefab.name == fuel && !VikingItems.IsCarried(stored));
+				if (found.Count == 0)
+				{
+					continue;
+				}
+				chest.m_nview.ClaimOwnership();
+				foreach (ItemDrop.ItemData item in found)
+				{
+					if (taken >= wanted)
+					{
+						break;
+					}
+					int took = Mathf.Min(wanted - taken, item.m_stack);
+					store.RemoveItem(item, took);
+					taken += took;
+				}
+			}
+			return(taken);
 		}
 
 		/// <summary>

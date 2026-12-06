@@ -51,7 +51,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists the loaded fires and lights within the village that burn fuel (see Burns)
+		/// Lists the loaded fires and lights within the village that burn fuel (see Burns), but for a city's Player House's
 		/// </summary>
 		/// <returns>The fires</returns>
 		private List<Fireplace> VillageFires()
@@ -64,7 +64,7 @@ namespace VikingVillages
 			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
 			{
 				ZNetView view = instance.Value;
-				if (view == null || !view.IsValid() || !InVillage(instance.Key.GetPosition()))
+				if (view == null || !view.IsValid() || CityPlayerHouse.IsPiece(instance.Key) || !InVillage(instance.Key.GetPosition()))
 				{
 					continue;
 				}
