@@ -2479,10 +2479,9 @@ namespace VikingVillages
 			{
 				return("Load a world first");
 			}
-			if (!ZNet.instance.IsServer() && !ZNet.instance.LocalPlayerIsAdminOrHost())
-			{
-				return("Only the server keeps the vikings out on quests - run this as the host or as an admin of the server");
-			}
+			// Whether a client may is left to the server (see QuestCommand.OnDueAsked), which matches its admin list the way
+			// the game does, taking a Steam ID with or without "Steam_" in front - the game's check on the client, against
+			// the list it's sent, only takes one with it
 			List<string> done = new List<string>();
 			foreach (QuestRecord record in records)
 			{

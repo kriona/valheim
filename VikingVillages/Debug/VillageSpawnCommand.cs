@@ -291,12 +291,10 @@ namespace VikingVillages
 				args.Context.AddString("Load a world first");
 				return;
 			}
+			// Whether a client may is left to the server (see SpawnAskedTrouble), which matches its admin list the way the
+			// game does, taking a Steam ID with or without "Steam_" in front - the game's check on the client, against the
+			// list it's sent, only takes one with it
 			bool server = ZNet.instance.IsServer();
-			if (!server && !ZNet.instance.LocalPlayerIsAdminOrHost())
-			{
-				args.Context.AddString("Only the server or an admin of it can place a village - use it in single player, as the host or as an admin");
-				return;
-			}
 			if (!server && !ServerCheck.Active)
 			{
 				args.Context.AddString("The server doesn't run " + Plugin.PluginName);
