@@ -154,15 +154,31 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Has a Watch viking that found no way up to its spot, or gave up its walk there, keep watch on the ground below
-		/// for NoWayUpTime seconds, saying so in the log and counting it
+		/// for NoWayUpTime seconds, saying so in the log and counting it - which of the two it was, given up up on the
+		/// walls already or on its way, and for a walk given up, what moved it and the door its way went through
 		/// </summary>
 		/// <param name="role">Its role on watch</param>
 		/// <param name="spot">The spot up top it was going to</param>
-		private void KeepWatchBelow(CityWatch.Role role, Vector3 spot)
+		/// <param name="level">The height the city's ground is leveled to</param>
+		private void KeepWatchBelow(CityWatch.Role role, Vector3 spot, float level)
 		{
 			noWayUpUntil = Time.time + NoWayUpTime;
 			TestLog.Count("City", "Watch moved down to the ground, " + role.Kind);
-			Plugin.Log.LogInfo("City: " + LogName() + " finds no way up to its post at " + role.Kind + " " + role.Index + ", " + spot.ToString("F1") + ", so it keeps watch on the ground below for " + (NoWayUpTime / 60f).ToString("F0") + " minutes");
+			Vector3 position = transform.position;
+			// GoUp climbs rather than walks under the same condition, so there it found no way up
+			bool climbing = (spot.y - position.y > ClimbHeight && Utils.DistanceXZ(position, spot) <= ClimbNear);
+			bool upTop = CityWallTops.IsUpTop(position.y, level);
+			TestLog.Count("Watch kept on the ground, by why", (climbing ? "no way up found" : (upTop ? "walk given up up on the walls" : "walk given up on the way")));
+			string post = "its post at " + role.Kind + " " + role.Index + ", " + spot.ToString("F1");
+			string below = ", so it keeps watch on the ground below for " + (NoWayUpTime / 60f).ToString("F0") + " minutes";
+			if (climbing)
+			{
+				Plugin.Log.LogInfo("City: " + LogName() + " finds no way up to " + post + below);
+				return;
+			}
+			string door = VikingDoors.DebugLine(humanoid).Trim();
+			string where = (upTop ? "up on the walls already" : "on its way there");
+			Plugin.Log.LogInfo("City: " + LogName() + " gives up its walk to " + post + ", " + where + " - moved by " + mover + ", " + ((door.Length > 0) ? door : "no door on its way") + below);
 		}
 
 		/// <summary>
@@ -449,7 +465,7 @@ namespace VikingVillages
 						{
 							return(true);
 						}
-						life.KeepWatchBelow(role, spot);
+						life.KeepWatchBelow(role, spot, ground[0].y);
 						life.moveFailed = false;
 						spots = ground;
 						next %= spots.Count;

@@ -433,6 +433,13 @@ namespace VikingVillages
 		private const float NoBackPathLife = 2f;
 
 		/// <summary>
+		/// Whether the floor just inside a room's door has no way up to where a viking stands over the room on an upper
+		/// floor (see NoWayDown), worked out for a door and the viking's spot, the spot kept in BackPath.Target, and kept
+		/// for BackPathLife when it hasn't, or NoBackPathLife when it has
+		/// </summary>
+		private static readonly List<BackPath> downPaths = new List<BackPath>();
+
+		/// <summary>
 		/// How far from the point just inside a door and from a target on an upper floor the navmesh is looked for when
 		/// checking whether the room's floor has a way up to the target, in meters - less than UpperFloorRise, so the
 		/// target isn't moved down onto the floor below it
@@ -1394,7 +1401,9 @@ namespace VikingVillages
 		/// into a room the target is only in sight from, whose walk from inside the door leads back out through its
 		/// doorway (see PathBackOut), as for a bush under the eaves behind a house, which it walks to around the house
 		/// instead, or into a room over which the target stands on an upper floor its floor has no way up to, as for the
-		/// top of a city's tower, which it walks to up the gates' stairs and along the walls. A room with its own door
+		/// top of a city's tower, which it walks to up the gates' stairs and along the walls - and the same way, out of a
+		/// room it stands over on an upper floor that the room's floor has no way up to (see NoWayDown), as for a viking
+		/// on a tower's top, which walks off it along the walls the way its path goes. A room with its own door
 		/// inside a house, like a bedroom upstairs, is walked to through its door by a viking in the same house rather
 		/// than out of the house (see DoorInHouse), and by a viking outside through the house's outer door first
 		/// while the house's floors are cut off from the ground outside (see FindHouseRooms)
@@ -1433,7 +1442,11 @@ namespace VikingVillages
 				Door skip = state.SkipGate;
 				rooms.RemoveAll((Room room) => room.Door == skip);
 			}
-			if (!leaving)
+			if (leaving)
+			{
+				rooms.RemoveAll((Room room) => !room.Info.Gate && NoWayDown(room, position));
+			}
+			else
 			{
 				rooms.RemoveAll((Room room) => !room.Info.Gate && PathBackOut(room, target));
 			}
@@ -1554,6 +1567,42 @@ namespace VikingVillages
 			}
 			backPaths.Add(new BackPath { Door = room.Door, Target = target, Back = back, Until = Time.time + (back ? BackPathLife : NoBackPathLife) });
 			return(back);
+		}
+
+		/// <summary>
+		/// Checks whether a room a viking stands over on an upper floor is left out of its way out - the floor just inside
+		/// the room's door has no way up to where it stands (see NoWayUp), as on top of a city's tower, whose doors below
+		/// it can't get down to, so it walks off the way its path goes - keeping what it found for the door and the
+		/// viking's spot for BackPathLife, or NoBackPathLife when it isn't left out, and writing to the log and counting
+		/// it when it is
+		/// </summary>
+		/// <param name="room">The room</param>
+		/// <param name="position">Where the viking stands</param>
+		/// <returns>True when it's left out</returns>
+		private static bool NoWayDown(Room room, Vector3 position)
+		{
+			if (position.y - room.Info.Floor.y <= UpperFloorRise)
+			{
+				return(false);
+			}
+			BackPath known = downPaths.Find((BackPath each) => each.Door == room.Door && Time.time < each.Until && Vector3.Distance(each.Target, position) <= LoopTargetMove);
+			if (known != null)
+			{
+				return(known.Back);
+			}
+			downPaths.RemoveAll((BackPath each) => each.Door == null || Time.time >= each.Until);
+			Vector3 inside = DoorGeometry.SidePoint(room.Info, room.Side);
+			bool cut = NoWayUp(inside, position, out Vector3 reach);
+			if (cut)
+			{
+				TestLog.Count("Doors left out of the way, by why", "no way down to the floor inside");
+				if (Player.m_debugMode)
+				{
+					Plugin.Log.LogInfo("Door: the way out from " + position.ToString("F1") + " leaves out " + DoorName(room.Door) + " - the floor inside it below has no way up to there, the path from " + inside.ToString("F1") + " ending at " + reach.ToString("F1") + ", " + (position.y - reach.y).ToString("F1") + "m below it, so the vikings walk off the way their path goes");
+				}
+			}
+			downPaths.Add(new BackPath { Door = room.Door, Target = position, Back = cut, Until = Time.time + (cut ? BackPathLife : NoBackPathLife) });
+			return(cut);
 		}
 
 		/// <summary>
