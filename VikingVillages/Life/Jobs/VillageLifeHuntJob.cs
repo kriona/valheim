@@ -499,8 +499,9 @@ namespace VikingVillages
 			/// <summary>
 			/// Hunts with the party (see HuntParty) - gathering by the leader, following it out while it stalks the prey,
 			/// then going for the prey along with the rest once the leader is within PartyEngage of it, which the AI takes
-			/// from there. Once the prey is down the leader gathers what dropped and the rest go back to their day. A party
-			/// that's lost too many before the fight starts, or whose prey got away or out of reach, breaks up
+			/// from there. Once the prey is down the leader gathers what dropped and the rest go back to their day. A member
+			/// who can't get to the leader drops out, and a party that's lost too many before the fight starts, or whose prey
+			/// got away or out of reach, breaks up
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <param name="position">Where the viking stands</param>
@@ -560,6 +561,11 @@ namespace VikingVillages
 					{
 						life.mover = "joining the hunt";
 						life.Go(dt, leader.transform.position, PartyGatherRange / 2f, true);
+						if (life.moveFailed)
+						{
+							life.moveFailed = false;
+							return(true);
+						}
 						return(false);
 					}
 					else
@@ -592,6 +598,11 @@ namespace VikingVillages
 				if (behind > PartyFollow)
 				{
 					life.Go(dt, leader.transform.position, PartyFollow / 2f, behind > PartyGatherRange * 2f);
+					if (life.moveFailed)
+					{
+						life.moveFailed = false;
+						return(true);
+					}
 				}
 				else
 				{

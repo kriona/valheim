@@ -95,7 +95,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lists the other vikings of the village this client owns that are free to join a hunting party - strolling
-		/// or standing about, with nothing to fight and not hurt, within PartyRecruitRange - nearest first
+		/// or standing about, with nothing to fight and not hurt, within PartyRecruitRange - nearest first. In a city
+		/// only those whose profession takes them anywhere (see KeptToCity), since the party follows its leader out past
+		/// the walls
 		/// </summary>
 		/// <returns>The vikings</returns>
 		private List<VillageLife> FreeHunters()
@@ -109,6 +111,10 @@ namespace VikingVillages
 					continue;
 				}
 				if (other.job != null && !(other.job is StrollJob) && !(other.job is IdleJob))
+				{
+					continue;
+				}
+				if (other.KeptToCity())
 				{
 					continue;
 				}

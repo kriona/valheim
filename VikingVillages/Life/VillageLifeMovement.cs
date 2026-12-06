@@ -823,6 +823,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How many of the viking's walks in a row were kept inside where its profession keeps it (see CityRefuses), and
+		/// after how many it's written to the log (see LogCityRefusals)
+		/// </summary>
+		private int cityRefusals;
+		private const int CityRefusalsNoteAfter = 20;
+
+		/// <summary>
 		/// Walks the viking toward a spot for Go, which times it for the test log's PerfLog
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
@@ -844,8 +851,14 @@ namespace VikingVillages
 				ai.StopMoving();
 				moveFailed = true;
 				TestLog.Count("Walks kept inside the city, by job", LogJobName());
+				cityRefusals++;
+				if (cityRefusals == CityRefusalsNoteAfter)
+				{
+					LogCityRefusals(target);
+				}
 				return(true);
 			}
+			cityRefusals = 0;
 			run = (run || CitySchedule.RunsLateNow(nview.GetZDO()));
 			long roadStart = PerfLog.Start();
 			bool onRoad = CityRoadStep(target, out Vector3 way);

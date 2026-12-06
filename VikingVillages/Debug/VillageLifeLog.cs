@@ -446,6 +446,22 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Writes a city viking whose job has asked CityRefusalsNoteAfter times in a row to walk somewhere its profession
+		/// keeps it from (see CityRefuses) - its job, where it stands, the spot and its range - and counts it among the
+		/// troubles, by job
+		/// </summary>
+		/// <param name="target">The spot it last asked to walk to</param>
+		private void LogCityRefusals(Vector3 target)
+		{
+			if (!(TestLog.On || Player.m_debugMode))
+			{
+				return;
+			}
+			TestLog.Count("Troubles", "walks kept inside the city " + CityRefusalsNoteAfter + " times in a row, " + LogJobName());
+			Plugin.Log.LogInfo("City range: " + TestLog.Name(humanoid, "F1") + " (" + LogJob() + ", moved by " + mover + ") was kept from " + CityRefusalsNoteAfter + " walks in a row, to " + target.ToString("F1") + ", " + Utils.DistanceXZ(transform.position, target).ToString("F1") + "m away, outside where its profession keeps it (" + CityRangeNow() + ")");
+		}
+
+		/// <summary>
 		/// Describes the vikings standing in the viking's way ahead, toward where it's walking next (see InWayAhead), for
 		/// the log
 		/// </summary>

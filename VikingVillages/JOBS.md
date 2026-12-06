@@ -940,14 +940,14 @@ Prey out in deep water is only for archers. Prey that gets more than 80 meters p
 
 #### Hunting Parties
 
-From the Plains on, prey that isn't only for archers - the earlier biomes' too - is hunted by a party, archers or not, alone only the prey that is. A Viking with 2 or more fellows within 30 meters strolling or standing about, above three quarters of their health, leads up to 4:
+From the Plains on, prey that isn't only for archers - the earlier biomes' too - is hunted by a party, archers or not, alone only the prey that is. A Viking with 2 or more fellows within 30 meters strolling or standing about, above three quarters of their health, leads up to 4. In a [city](CITIES.md#hunter), only the fellows whose profession takes them wherever their work goes - the Hunters, Foragers and Woodcutters - go with them, since the party follows its leader out past the walls (see [The People](LOGIC.md#the-people) in LOGIC.md):
 
 1. They gather within 6 meters of the leader, for up to 30 seconds
 2. The leader stalks the prey to 20 meters, the rest following within 5
 3. They all attack at once. The one the prey goes after keeps just out of its reach while the rest fight it
 4. Only the leader picks up the drops, the others going back to their day
 
-The party breaks up below 3 before the fight, or when the prey gets away, and with the leader gone, another leads.
+One who can't get to the leader drops out. The party breaks up below 3 before the fight, or when the prey gets away, and with the leader gone, another leads.
 
 ### Slaughter
 
