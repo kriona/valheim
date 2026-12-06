@@ -663,7 +663,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Builds a village's missing piece back where it stood, as a piece no player built, with its place effect - a
-		/// sign with a name on it, and the village's portal and its sign as they were (see VillagePortals.Restore). A fence
+		/// sign with a name on it, the village's portal and its sign as they were (see VillagePortals.Restore), and a
+		/// piece of a city's gates marked as one again (see CityGates.Restore). A fence
 		/// section or beehive nothing holds up where it stood is lowered onto the ground the way a farm's are as it's put
 		/// right (see FarmSupport.SettlesOnGround and FarmSupport.SettleBuiltBack), and one over ground more than
 		/// FenceDropMax down isn't built back. Nor is a piece that would stand wholly under the ground, where nothing holds
@@ -721,7 +722,7 @@ namespace VikingVillages
 			{
 				piece.m_placeEffect.Create(instance.transform.position, record.Rotation, instance.transform);
 			}
-			if (!VillagePortals.Restore(instance, village))
+			if (!VillagePortals.Restore(instance, village) && !CityGates.Restore(instance, village))
 			{
 				VillageSigns.Name(instance, village);
 			}
