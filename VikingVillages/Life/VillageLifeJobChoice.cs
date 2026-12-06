@@ -244,7 +244,7 @@ namespace VikingVillages
 			// Short of food with no wild prey about that drops any for the village's hunters, it slaughters one of the
 			// village's livestock, which its pen brings back - a city's Farmers and Farm Guards slaughter by its need for
 			// lox meat instead (see FindCitySlaughterWork)
-			bool slaughter = (foodLow && mayHunt && !village.IsCity() &&!WildFoodNear() && FindPrey(HasBow(humanoid), null, true, false, true) != null && !LeavesToNPC("Slaughter"));
+			bool slaughter = (foodLow && mayHunt && !village.IsCity() && !OtherDoing(SlaughteringKey) && !WildFoodNear() && FindPrey(HasBow(humanoid), null, true, false, true) != null && !LeavesToNPC("Slaughter"));
 			float butcher = (slaughter ? HuntWeight * need : 0f);
 			start = PerfLog.Next(PerfLog.FindGroup, "rolled: livestock to slaughter", start);
 			// A PC viking trains on the village's dummy now and then, while it has one standing
@@ -435,7 +435,7 @@ namespace VikingVillages
 			// An NPC viking never hunts wild prey, so it only ever slaughters livestock for food
 			bool preyNear = (mayHunt && !Peaceful() && MayHunt(out archer) && FindPrey(archer, null, false, false, true) != null);
 			bool wildFood = (mayHunt && !preyNear && WildFoodNear());
-			bool livestock = (mayHunt && !preyNear && !wildFood && FindPrey(HasBow(humanoid), null, true, false, true) != null);
+			bool livestock = (mayHunt && !preyNear && !wildFood && !OtherDoing(SlaughteringKey) && FindPrey(HasBow(humanoid), null, true, false, true) != null);
 			FoodWork work = PickFoodWork(foodLow, mayHunt, preyNear, wildFood, livestock);
 			if (work == FoodWork.Hunt)
 			{
@@ -455,7 +455,7 @@ namespace VikingVillages
 		/// <returns>The job, or null outside a city, when it has lox meat enough, or with no lox to slaughter</returns>
 		private Job FindCitySlaughterWork()
 		{
-			if (village == null || !village.IsCity() || Wounded() || OtherDoing(HuntingKey) || LeavesToNPC("Slaughter") || !CityFood.LoxMeatNeeded(VillageChests(village)))
+			if (village == null || !village.IsCity() || Wounded() || OtherDoing(HuntingKey) || OtherDoing(SlaughteringKey) || LeavesToNPC("Slaughter") || !CityFood.LoxMeatNeeded(VillageChests(village)))
 			{
 				return(null);
 			}

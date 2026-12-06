@@ -236,8 +236,9 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Notes that the viking is hunting, so no other viking of the village starts to, and has a viking about to
-			/// slaughter get the village's butcher knife first (see ButcherKnifeRun)
+			/// Notes that the viking is hunting, so no other viking of the village starts to - or slaughtering, so no other
+			/// starts to slaughter - and has a viking about to slaughter get the village's butcher knife first (see
+			/// ButcherKnifeRun)
 			/// </summary>
 			public override void Begin()
 			{
@@ -248,6 +249,7 @@ namespace VikingVillages
 				carriedAtStart = life.LogFoodCarried();
 				if (livestock)
 				{
+					life.SetDoing(SlaughteringKey, true);
 					knifeRun = life.ButcherKnifeRun();
 				}
 			}
@@ -363,6 +365,10 @@ namespace VikingVillages
 				if (Time.time >= nextRenew)
 				{
 					life.SetDoing(HuntingKey, true);
+					if (livestock)
+					{
+						life.SetDoing(SlaughteringKey, true);
+					}
 					nextRenew = Time.time + ClaimRenew;
 				}
 				if (knifeRun != null)
@@ -1023,9 +1029,9 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Stops hunting - letting go of its prey and what it was gathering or had claimed, standing up from stalking, putting the
-			/// village's butcher knife away (see PutButcherKnifeAway), and noting it's no longer hunting - counting how the
-			/// hunt ended for the test log when it began (see LogFoodRun)
+			/// Stops hunting - letting go of its prey and what it was gathering or had claimed, standing up from stalking,
+			/// putting the village's butcher knife away (see PutButcherKnifeAway), and noting it's no longer hunting or
+			/// slaughtering - counting how the hunt ended for the test log when it began (see LogFoodRun)
 			/// </summary>
 			public override void End()
 			{
@@ -1050,6 +1056,7 @@ namespace VikingVillages
 				if (livestock)
 				{
 					life.PutButcherKnifeAway();
+					life.SetDoing(SlaughteringKey, false);
 				}
 				life.SetDoing(HuntingKey, false);
 			}

@@ -106,11 +106,12 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Has a city's PC viking fighting, outside a raid, call the city up once too few of its PC vikings are awake and
-		/// fighting while others sleep (see CityAlarm), waking them all
+		/// fighting while others sleep (see CityAlarm), waking them all - slaughtering livestock isn't fighting (see
+		/// AfterFoe)
 		/// </summary>
 		private void UpdateTooFewFighting()
 		{
-			if (village == null || !village.IsCity() || Time.time < nextTooFewCheck || ai.m_targetCreature == null || Peaceful() || inBed || dulled || VillageRaids.On(village))
+			if (village == null || !village.IsCity() || Time.time < nextTooFewCheck || !AfterFoe() || Peaceful() || inBed || dulled || VillageRaids.On(village))
 			{
 				return;
 			}
@@ -131,7 +132,7 @@ namespace VikingVillages
 				{
 					asleep++;
 				}
-				else if (other.ai.m_targetCreature != null)
+				else if (other.AfterFoe())
 				{
 					fighting++;
 				}

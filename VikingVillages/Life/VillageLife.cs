@@ -101,6 +101,12 @@ namespace VikingVillages
 		internal static readonly int StockingKey = "kriona.VikingVillages.vikingStocking".GetStableHashCode();
 		private static readonly int ForagingKey = "kriona.VikingVillages.vikingForaging".GetStableHashCode();
 		private static readonly int HuntingKey = "kriona.VikingVillages.vikingHunting".GetStableHashCode();
+
+		/// <summary>
+		/// On a PC viking, until when in ZNet time ticks it's slaughtering the village's livestock, renewed as it goes
+		/// along with its hunting mark, so only one viking of the village slaughters at a time
+		/// </summary>
+		private static readonly int SlaughteringKey = "kriona.VikingVillages.vikingSlaughtering".GetStableHashCode();
 		private static readonly int PettingKey = "kriona.VikingVillages.vikingPetting".GetStableHashCode();
 		private static readonly int HiveKey = "kriona.VikingVillages.vikingBuildingHive".GetStableHashCode();
 		private static readonly int PathingKey = "kriona.VikingVillages.vikingMakingPaths".GetStableHashCode();
@@ -153,7 +159,9 @@ namespace VikingVillages
 					{ LightFuelKey, int.MaxValue },
 					{ LightBuildKey, int.MaxValue },
 					{ AutoFillKey, int.MaxValue },
-					{ LookoutKey, int.MaxValue }
+					{ LookoutKey, int.MaxValue },
+					// One slaughters the livestock at a time, whoever else hunts
+					{ SlaughteringKey, int.MaxValue }
 				};
 			}
 			return(vikingsPerJob);

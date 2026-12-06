@@ -847,7 +847,7 @@ With no work, a Viking picks one of these at random, by weight among those they 
 | Forage | 15, or 60 while the chests hold fewer than three foods for each Viking | A beehive has honey, or there's something to forage, and fewer are foraging than one for every 4 Vikings |
 | Get rested again | 15 | Not rested, before 0.6 of the day, no rain at all, and the village has a gathering fire |
 | Hunt | 15, or 60 while the chests hold fewer than three foods for each Viking | Not below three quarters of their health, prey to hunt, and fewer hunting than one for every 5 Vikings |
-| [Slaughter](#slaughter) | 60 | The chests hold fewer than three foods for each Viking, no wild prey about that drops food for the village's hunters, livestock that does, not below three quarters of their health, and fewer hunting than one for every 5 Vikings |
+| [Slaughter](#slaughter) | 60 | The chests hold fewer than three foods for each Viking, no wild prey about that drops food for the village's hunters, livestock that does, not below three quarters of their health, fewer hunting than one for every 5 Vikings, and no other Viking slaughtering |
 | Train | 15 | A PC Viking of the village, not a visitor, with a melee weapon or a bow, the village's training dummy standing, it isn't raining, not below three quarters of their health, they haven't trained in the last 10 minutes, and no other Viking is training |
 | Keep a lookout | 10 | The village's farm has a lookout tower standing, with its stepladders, it isn't raining, no other Viking is up it, and they haven't kept a lookout in the last 10 minutes |
 | Stroll | 40 | It isn't raining |
@@ -927,7 +927,7 @@ The party breaks up below 3 before the fight, or when the prey gets away, and wi
 
 ### Slaughter
 
-Short of food, with no wild prey about that drops any - counting the prey only archers hunt when the village has an archer - they slaughter one of the village's livestock, the nearest, the way they hunt it, and cook its meat. It's part of [getting food](#get-food), ahead of the village's upkeep, and among the rolled jobs for a Viking with no work. Its pen brings another back once its spawner's wait is up (see [LOGIC.md](LOGIC.md#livestock)), so a farm with pens always has some meat.
+Short of food, with no wild prey about that drops any - counting the prey only archers hunt when the village has an archer - they slaughter one of the village's livestock, the nearest, the way they hunt it, and cook its meat. Only one Viking of the village slaughters at a time, however many hunt. It's part of [getting food](#get-food), ahead of the village's upkeep, and among the rolled jobs for a Viking with no work. Its pen brings another back once its spawner's wait is up (see [LOGIC.md](LOGIC.md#livestock)), so a farm with pens always has some meat.
 
 In a [city](CITIES.md#farmer), only the Farmers and Farm Guards slaughter, and by its need for lox meat rather than how much food it has: while all its chests together hold less lox meat than fills the Cookhouse's chest of it, they slaughter its lox in their work time, ahead of the rest of their chores. The Hunters hunt for food while it's low, but never slaughter.
 

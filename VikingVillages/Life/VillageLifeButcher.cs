@@ -57,6 +57,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the viking is after a creature it fights - any it targets but the livestock it's slaughtering
+		/// </summary>
+		/// <returns>True when it is</returns>
+		private bool AfterFoe()
+		{
+			return(ai.m_targetCreature != null && !Slaughtering(ai.m_targetCreature));
+		}
+
+		/// <summary>
 		/// Finds the butcher knife the viking holds as its own - not carried for a chest or held for show
 		/// </summary>
 		/// <param name="working">True to leave out one with no durability left</param>
