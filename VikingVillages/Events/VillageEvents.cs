@@ -100,7 +100,7 @@ namespace VikingVillages
 			nextCheck = Time.time + CheckInterval;
 			ForgetOtherWorlds();
 			long today = EnvMan.instance.GetDay();
-			float now = EnvMan.instance.GetDayFraction();
+			float now = DayClock.Now();
 			foreach (Village village in Village.Loaded())
 			{
 				if (village.IsOwner())
@@ -291,7 +291,7 @@ namespace VikingVillages
 			if (happening != null)
 			{
 				plan.Entries.RemoveAll((Entry entry) => entry.Event == happening);
-				plan.Entries.Add(new Entry { Event = happening, At = EnvMan.instance.GetDayFraction(), State = State.Waiting, Forced = true, Starter = starter, WindowEnd = happening.WindowEndAt(village) });
+				plan.Entries.Add(new Entry { Event = happening, At = DayClock.Now(), State = State.Waiting, Forced = true, Starter = starter, WindowEnd = happening.WindowEndAt(village) });
 			}
 			nextCheck = 0f;
 		}

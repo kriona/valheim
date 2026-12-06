@@ -358,7 +358,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			float hour = EnvMan.instance.GetDayFraction() * 24f;
+			float hour = DayClock.Now() * 24f;
 			float late = Late(zdo.m_uid.GetHashCode(), EnvMan.instance.GetDay(), LateMostOf(profession));
 			activity = At(profession, CityProfessions.ShiftOf(zdo), hour, late);
 			return(true);
@@ -376,7 +376,7 @@ namespace VikingVillages
 			{
 				return(24f);
 			}
-			return(UntilPartEnd(profession, CityProfessions.ShiftOf(zdo), EnvMan.instance.GetDayFraction() * 24f));
+			return(UntilPartEnd(profession, CityProfessions.ShiftOf(zdo), DayClock.Now() * 24f));
 		}
 
 		/// <summary>
@@ -392,7 +392,7 @@ namespace VikingVillages
 				return(false);
 			}
 			float late = Late(zdo.m_uid.GetHashCode(), EnvMan.instance.GetDay(), LateMostOf(profession));
-			return(RunsLate(profession, CityProfessions.ShiftOf(zdo), EnvMan.instance.GetDayFraction() * 24f, late));
+			return(RunsLate(profession, CityProfessions.ShiftOf(zdo), DayClock.Now() * 24f, late));
 		}
 
 		/// <summary>
@@ -423,7 +423,7 @@ namespace VikingVillages
 			int seed = zdo.m_uid.GetHashCode();
 			int day = EnvMan.instance.GetDay();
 			float mindFor = ((preparing && StaysToPrepare(profession)) ? 24f : MindShopTime(seed, day));
-			return(MindsShopInFreeTime(profession, CityProfessions.ShiftOf(zdo), EnvMan.instance.GetDayFraction() * 24f, Late(seed, day, LateMostOf(profession)), mindFor));
+			return(MindsShopInFreeTime(profession, CityProfessions.ShiftOf(zdo), DayClock.Now() * 24f, Late(seed, day, LateMostOf(profession)), mindFor));
 		}
 	}
 }

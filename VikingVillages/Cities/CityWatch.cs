@@ -256,7 +256,7 @@ namespace VikingVillages
 			}
 			mates.Sort((ZDOID a, ZDOID b) => (a.UserID != b.UserID) ? a.UserID.CompareTo(b.UserID) : a.ID.CompareTo(b.ID));
 			int index = Mathf.Max(0, mates.IndexOf(zdo.m_uid));
-			role = RoleFor(shift, index, ShiftDay(shift, EnvMan.instance.GetDay(), EnvMan.instance.GetDayFraction()));
+			role = RoleFor(shift, index, ShiftDay(shift, EnvMan.instance.GetDay(), DayClock.Now()));
 			return(true);
 		}
 

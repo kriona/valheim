@@ -475,7 +475,7 @@ namespace VikingVillages
 			{
 				return("unknown");
 			}
-			return("day " + EnvMan.instance.GetDay() + " " + Clock(EnvMan.instance.GetDayFraction()));
+			return("day " + EnvMan.instance.GetDay() + " " + Clock(DayClock.Now()));
 		}
 
 		/// <summary>

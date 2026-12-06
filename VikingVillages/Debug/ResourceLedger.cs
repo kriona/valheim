@@ -51,7 +51,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				string when = "day " + today + " " + TestLog.Clock(EnvMan.instance.GetDayFraction());
+				string when = "day " + today + " " + TestLog.Clock(DayClock.Now());
 				Plugin.Log.LogInfo("Resources: " + tally.Label + " on " + tally.Count(Resources(village), when, today));
 			}
 		}
