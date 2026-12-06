@@ -146,14 +146,51 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			ZDO zdo = chest.m_nview.GetZDO();
-			if (Avoided(zdo.m_uid) || HeldByPlayer(chest))
+			return(!Avoided(chest.m_nview.GetZDO().m_uid) && !OpenByOther(chest));
+		}
+
+		/// <summary>
+		/// Checks whether another viking or a player has a chest open - marked in use by anyone but this viking, or held
+		/// by a player standing at it (see HeldByPlayer)
+		/// </summary>
+		/// <param name="chest">The chest</param>
+		/// <returns>True when they have</returns>
+		private bool OpenByOther(Container chest)
+		{
+			if (HeldByPlayer(chest))
 			{
-				return(false);
+				return(true);
 			}
 			// The chest this viking has open for itself is in use only by it
-			bool inUse = (zdo.GetInt(ZDOVars.s_inUse) != 0 || chest.IsInUse());
-			return(!inUse || chest == openChest);
+			bool inUse = (chest.m_nview.GetZDO().GetInt(ZDOVars.s_inUse) != 0 || chest.IsInUse());
+			return(inUse && chest != openChest);
+		}
+
+		/// <summary>
+		/// Finds the nearest of the village's chests with room for an item that the viking would use but for another
+		/// viking or a player having it open (see OpenByOther) - not one it's leaving alone after it couldn't get to it
+		/// </summary>
+		/// <param name="item">The item</param>
+		/// <returns>The chest, or null when there's none</returns>
+		private Container BusyChestFor(ItemDrop.ItemData item)
+		{
+			List<Container> usable = UsableChests();
+			Container best = null;
+			float bestDistance = float.MaxValue;
+			foreach (Container chest in VillageChests(village))
+			{
+				if (Avoided(chest.m_nview.GetZDO().m_uid) || !OpenByOther(chest) || ChestRoom(chest, item, usable) <= 0)
+				{
+					continue;
+				}
+				float distance = Vector3.Distance(chest.transform.position, transform.position);
+				if (distance < bestDistance)
+				{
+					best = chest;
+					bestDistance = distance;
+				}
+			}
+			return(best);
 		}
 
 		/// <summary>

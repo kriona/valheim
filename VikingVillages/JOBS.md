@@ -520,7 +520,7 @@ In a [city](CITIES.md#smith), no Viking [crafts a second weapon](#craft-a-second
 
 ### Put Away Loot
 
-Loot they carry goes to the chest that takes it best - one whose part-stacks take all of it, then one with a part-stack, then one that has some, then the nearest. With no chest taking all of it, as much as fits goes in the chest that takes part of it best, the same way - topping up a part-stack first - and the rest goes on to the next. With no chest with room for any more of it:
+Loot they carry goes to the chest that takes it best - one whose part-stacks take all of it, then one with a part-stack, then one that has some, then the nearest. With no chest taking all of it, as much as fits goes in the chest that takes part of it best, the same way - topping up a part-stack first - and the rest goes on to the next. A chest with room for it that another Viking or you have open, they walk up to and wait by until it's free - up to 20 seconds in all, since a city keeps each item in only a chest or two. With no chest with room for any more of it:
 
 - Wood or food is put down where they stand
 - Something a destroyed piece of the village takes to build back besides its plain wood - a barrel's hoop, say, or a pyre's stone - they keep, and build the piece back with it themselves (see [Rebuild the Village](#rebuild-the-village))

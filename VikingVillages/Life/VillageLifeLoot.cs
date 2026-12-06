@@ -752,7 +752,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Has an archer ready its best arrows once it has taken spare ammo, and logs it
+		/// Has an archer ready its best arrows once it has taken spare ammo, and logs it - in a city with the chests that
+		/// keep the ammo (see DescribeKeepers)
 		/// </summary>
 		/// <param name="archer">The archer</param>
 		/// <param name="ammo">The ammo</param>
@@ -761,7 +762,7 @@ namespace VikingVillages
 		{
 			archer.ReadyBestArrows();
 			TestLog.Count("Spare ammo carried", TestLog.ItemName(ammo), count);
-			Plugin.Log.LogInfo(archer.LogName() + " carries " + count + " " + Localization.instance.Localize(ammo.m_shared.m_name) + " as spares" + ((archer != this) ? ", from " + LogName() : "") + " - no chest has room for them");
+			Plugin.Log.LogInfo(archer.LogName() + " carries " + count + " " + Localization.instance.Localize(ammo.m_shared.m_name) + " as spares" + ((archer != this) ? ", from " + LogName() : "") + " - no chest has room for them" + DescribeKeepers(ammo));
 		}
 
 		/// <summary>

@@ -54,6 +54,20 @@ namespace VikingVillages
 			private string dumpDetail;
 
 			/// <summary>
+			/// The chest with room for what the viking carries that another viking or a player has open, which it waits by
+			/// rather than give up on it (see WaitForBusyChest), when it started waiting, in Time.time seconds, or -1 while
+			/// it isn't, and whether it has given up waiting in this job
+			/// </summary>
+			private Container busyChest;
+			private float busySince = -1f;
+			private bool busyGivenUp;
+
+			/// <summary>
+			/// How long the viking waits for chests another viking or a player has open, in all, in seconds
+			/// </summary>
+			private const float BusyWaitTime = 20f;
+
+			/// <summary>
 			/// Whether the viking pulls in the loot it couldn't walk up to, the way a player's autopickup does (see Pull)
 			/// </summary>
 			private bool pulling;
@@ -318,7 +332,9 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Walks to the best chest for what it carries (see FindChestFor), opens it and puts in as much as it takes,
-			/// going on to the next chest with the rest - leaving a chest it can't get to alone and trying another. Once no
+			/// going on to the next chest with the rest - leaving a chest it can't get to alone and trying another. With no
+			/// chest it may use taking any of it, it waits by one with room that another viking or a player has open, for
+			/// up to BusyWaitTime seconds (see WaitForBusyChest), as a city keeps each item in only a chest or two. Once no
 			/// chest takes any more of it, what a missing piece takes to build back, like a destroyed barrel's hoop, it keeps
 			/// to build the piece back (see KeepForRebuild), and ammo goes to the village's archers whose bows shoot it, as
 			/// spares (see GiveSpareAmmo). Something the vikings don't use that no chest takes - because the chests hold enough of
@@ -336,6 +352,12 @@ namespace VikingVillages
 				{
 					return(Dump(dt));
 				}
+				// Waiting by a chest another has open, it looks for a chest again every RoomCheckInterval
+				if (busyChest != null && Time.time < nextRoomCheck)
+				{
+					WaitByBusyChest(dt);
+					return(false);
+				}
 				if (chest == null || !life.Usable(chest) || Time.time >= nextRoomCheck)
 				{
 					nextRoomCheck = Time.time + RoomCheckInterval;
@@ -351,6 +373,10 @@ namespace VikingVillages
 					}
 					if (chest == null)
 					{
+						if (WaitForBusyChest(dt, carried))
+						{
+							return(false);
+						}
 						life.ai.StopMoving();
 						// What a missing piece takes to build back, like a destroyed barrel's hoop, it keeps to build it
 						if (life.KeepForRebuild(carried))
@@ -359,7 +385,7 @@ namespace VikingVillages
 						}
 						if (KindOf(carried) != StoreKind.Other)
 						{
-							life.PutDownLoot(false, "no chest has room for it");
+							life.PutDownLoot(false, "no chest has room for it", life.DescribeKeepers(carried));
 							return(life.CarriedLoot() == null);
 						}
 						// Ammo the village's archers shoot they carry as spares, and only what's past that is thrown away
@@ -386,6 +412,7 @@ namespace VikingVillages
 						life.UpdateOuting(true);
 						return(false);
 					}
+					EndBusyWait("a chest was free");
 				}
 				if (actAt >= 0f)
 				{
@@ -420,6 +447,85 @@ namespace VikingVillages
 				life.ShowChestOpen(chest);
 				actAt = Time.time + ReachTime;
 				return(false);
+			}
+
+			/// <summary>
+			/// Waits by the nearest chest with room for what the viking carries that another viking or a player has open
+			/// (see BusyChestFor), walking up to it first - for up to BusyWaitTime seconds in all in the job, after which it
+			/// doesn't wait again
+			/// </summary>
+			/// <param name="dt">Seconds since the AI's last update</param>
+			/// <param name="carried">The loot it carries</param>
+			/// <returns>True while it waits, false once there's no such chest or it has waited long enough</returns>
+			private bool WaitForBusyChest(float dt, ItemDrop.ItemData carried)
+			{
+				if (busyGivenUp)
+				{
+					return(false);
+				}
+				Container busy = life.BusyChestFor(carried);
+				if (busy == null)
+				{
+					EndBusyWait("no chest another had open had room for it any more");
+					return(false);
+				}
+				if (busySince < 0f)
+				{
+					busySince = Time.time;
+					if (TestLog.On || Player.m_debugMode)
+					{
+						Plugin.Log.LogInfo("Busy chest: " + TestLog.Name(life.humanoid, "F1") + " (" + Describe() + ") waits by " + Utils.GetPrefabName(busy.gameObject) + " at " + busy.transform.position.ToString("F1") + ", " + Utils.DistanceXZ(busy.transform.position, life.transform.position).ToString("F1") + "m off, which another viking or a player has open, to put away " + carried.m_stack + " " + TestLog.ItemName(carried) + " - no chest it may use takes any of it" + life.DescribeKeepers(carried));
+					}
+				}
+				else if (Time.time - busySince >= BusyWaitTime)
+				{
+					EndBusyWait("gave up after " + BusyWaitTime.ToString("F0") + "s");
+					busyGivenUp = true;
+					return(false);
+				}
+				busyChest = busy;
+				WaitByBusyChest(dt);
+				return(true);
+			}
+
+			/// <summary>
+			/// Walks up to the chest the viking waits for and stands by it, leaving it alone for a while, like any chest,
+			/// when it can't get to it
+			/// </summary>
+			/// <param name="dt">Seconds since the AI's last update</param>
+			private void WaitByBusyChest(float dt)
+			{
+				if (busyChest == null)
+				{
+					return;
+				}
+				if (!life.AtChest(busyChest))
+				{
+					life.GoToChest(dt, busyChest);
+					if (life.moveFailed)
+					{
+						life.moveFailed = false;
+						life.Avoid(busyChest.m_nview);
+						busyChest = null;
+					}
+					return;
+				}
+				life.ai.StopMoving();
+				life.Face(busyChest.transform.position);
+			}
+
+			/// <summary>
+			/// Stops waiting for a chest another viking or a player has open, counting how the wait ended when there was one
+			/// </summary>
+			/// <param name="how">How it ended, for the totals</param>
+			private void EndBusyWait(string how)
+			{
+				if (busySince >= 0f)
+				{
+					TestLog.Count("Waits by a chest another had open, by how they ended", how);
+				}
+				busySince = -1f;
+				busyChest = null;
 			}
 
 			/// <summary>
@@ -471,6 +577,7 @@ namespace VikingVillages
 			public override void End()
 			{
 				Release();
+				EndBusyWait("the job ended");
 			}
 		}
 	}
