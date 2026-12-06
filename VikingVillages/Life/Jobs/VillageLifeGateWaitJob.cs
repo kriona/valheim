@@ -1,0 +1,220 @@
+using System.Collections.Generic;
+using Kriona.Vikings;
+using UnityEngine;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// A city's Farmer waiting at a gate for it to open in the morning (see CityGateWait and GateWaitJob)
+	/// </summary>
+	internal partial class VillageLife
+	{
+		/// <summary>
+		/// How near its spot a Farmer waits, how near a gate guard has to be to chat with, how long after it gets there it
+		/// first looks for one and how often after that, and how long a guard who answered one Farmer waits before
+		/// answering another, in meters and seconds
+		/// </summary>
+		private const float GateWaitReach = 1f;
+		private const float GateChatReach = 15f;
+		private const float GateChatDelayMin = 1f;
+		private const float GateChatDelayMax = 4f;
+		private const float GateChatRetry = 3f;
+		private const float GateGuardRest = 15f;
+
+		/// <summary>
+		/// How long after the Farmer speaks the guard answers, in seconds
+		/// </summary>
+		private const float GateAnswerDelay = 3f;
+
+		/// <summary>
+		/// When each gate guard last answered a Farmer, in Time.time seconds, by its ZDO
+		/// </summary>
+		private static readonly Dictionary<ZDOID, float> gateGuardAnsweredAt = new Dictionary<ZDOID, float>();
+
+		/// <summary>
+		/// Finds a city Farmer's wait at a gate, once its wake-up jobs are done and it's time to set out to reach the gate
+		/// by 5:55 (see CityGateWait.LeaveHour) - the nearest gate with a farm outside it
+		/// </summary>
+		/// <returns>The job, or null for any other viking, before it's time, or in a city with no plan</returns>
+		private Job FindGateWaitWork()
+		{
+			if (village == null || !village.IsCity() || IsTraveler() || !CityGateWait.Waits(CityProfessions.Of(nview.GetZDO())) || CityActivity() != CitySchedule.Activity.WakeUp || EnvMan.instance == null)
+			{
+				return(null);
+			}
+			CityPlan plan = CityBuilder.PlanOf(village.Zdo);
+			if (plan == null)
+			{
+				return(null);
+			}
+			Vector3 anchor = village.Zdo.GetPosition();
+			float level = village.Zdo.GetFloat(CityAnchor.LevelKey, anchor.y);
+			Vector2 here = new Vector2(transform.position.x - anchor.x, transform.position.z - anchor.z);
+			int gate = CityGateWait.GateFor(plan.Walls.Gates, plan.Farms.Count, here);
+			if (gate < 0)
+			{
+				return(null);
+			}
+			Vector2 at = plan.Walls.Gates[gate];
+			Vector2 point = CityGateWait.Spot(at, CityWatch.Inward(plan.Walls.Line, at), nview.GetZDO().m_uid.GetHashCode());
+			Vector3 spot = new Vector3(anchor.x + point.x, level, anchor.z + point.y);
+			float leave = CityGateWait.LeaveHour(Utils.DistanceXZ(transform.position, spot), humanoid.m_walkSpeed, EnvMan.instance.m_dayLengthSec);
+			if (!CityGateWait.Due(EnvMan.instance.GetDayFraction() * 24f, leave))
+			{
+				return(null);
+			}
+			return(new GateWaitJob(this, spot, new Vector3(anchor.x + at.x, level, anchor.z + at.y), gate));
+		}
+
+		/// <summary>
+		/// Finds a guard of a gate on watch near the viking that's free to chat - one that hasn't answered another Farmer
+		/// in the last GateGuardRest seconds
+		/// </summary>
+		/// <param name="gate">The gate's index</param>
+		/// <returns>The guard, or null</returns>
+		private Character FreeGateGuard(int gate)
+		{
+			foreach (Character character in Character.GetAllCharacters())
+			{
+				ZNetView view = character.m_nview;
+				ZDO zdo = ((view != null && view.IsValid()) ? view.GetZDO() : null);
+				if (zdo == null || character.IsDead() || CityProfessions.Of(zdo) != CityProfessions.Profession.Watch || Vector3.Distance(character.transform.position, transform.position) > GateChatReach)
+				{
+					continue;
+				}
+				if (!CityWatch.RoleOf(village, zdo, out CityWatch.Role role) || role.Kind != CityWatch.Kind.Gate || role.Index / 2 != gate)
+				{
+					continue;
+				}
+				if (!CitySchedule.Now(zdo, out CitySchedule.Activity activity) || activity != CitySchedule.Activity.Work)
+				{
+					continue;
+				}
+				if (gateGuardAnsweredAt.TryGetValue(zdo.m_uid, out float answered) && Time.time - answered < GateGuardRest)
+				{
+					continue;
+				}
+				return(character);
+			}
+			return(null);
+		}
+
+		/// <summary>
+		/// Has the viking chat with a gate guard - saying a line about starting the day or the city's food stores, and the
+		/// guard answering in kind a moment later
+		/// </summary>
+		/// <param name="guard">The guard</param>
+		private void ChatAtGate(Character guard)
+		{
+			gateGuardAnsweredAt[guard.m_nview.GetZDO().m_uid] = Time.time;
+			bool food = (Random.value < GateWaitSpeech.FoodChance);
+			if (!CityFood.LastCount(village, out CityFood.Level level, out CityFood.Count _))
+			{
+				level = CityFood.Level.Enough;
+			}
+			string guardName = VikingNames.Get(guard);
+			string farmerName = VikingNames.Get(humanoid);
+			VikingSpeech.Say(humanoid, GateWaitSpeech.Fill(LineMemory.ChooseFor(humanoid, GateWaitSpeech.FarmerLines(food, level)), guardName), VikingSpeech.TalkTime, VikingSpeech.TalkCull);
+			Later(GateAnswerDelay, () =>
+			{
+				if (guard != null && !guard.IsDead())
+				{
+					VikingSpeech.Say(guard, GateWaitSpeech.Fill(LineMemory.ChooseFor(guard, GateWaitSpeech.GuardLines(food, level)), farmerName), VikingSpeech.TalkTime, VikingSpeech.TalkCull);
+				}
+			});
+			Plugin.Log.LogInfo("City: " + LogName() + " chats with " + TestLog.Name(guard, "F1") + " at the gate about " + (food ? "the food stores, " + CityFood.Describe(level) : "starting the day"));
+			TestLog.Count("City", "Farmer chatted with a gate guard");
+		}
+
+		/// <summary>
+		/// A city's Farmer waiting at a gate for it to open - walking to its spot inside the gate, then standing there
+		/// facing out until its work starts, chatting once with a guard of the gate when one is near and free
+		/// </summary>
+		private class GateWaitJob : Job
+		{
+			private readonly Vector3 spot;
+			private readonly Vector3 gateAt;
+			private readonly int gate;
+			private bool arrived;
+			private bool chatted;
+			private float chatAt;
+			private Character guard;
+
+			/// <summary>
+			/// Makes the job
+			/// </summary>
+			/// <param name="owner">The Farmer's life</param>
+			/// <param name="waitAt">Where it waits</param>
+			/// <param name="gateSpot">Where the gate stands</param>
+			/// <param name="gateIndex">The gate's index</param>
+			public GateWaitJob(VillageLife owner, Vector3 waitAt, Vector3 gateSpot, int gateIndex) : base(owner)
+			{
+				spot = waitAt;
+				gateAt = gateSpot;
+				gate = gateIndex;
+			}
+
+			/// <summary>
+			/// Writes where it goes to the log
+			/// </summary>
+			public override void Begin()
+			{
+				Plugin.Log.LogInfo("City: " + life.LogName() + " sets out for gate " + gate + " at " + (EnvMan.instance.GetDayFraction() * 24f).ToString("F2") + ", to wait for it to open");
+			}
+
+			/// <summary>
+			/// Describes the job for the debug hover text
+			/// </summary>
+			/// <returns>What it's doing</returns>
+			public override string Describe()
+			{
+				return("Wait at the gate for it to open" + (arrived ? "" : ", on the way"));
+			}
+
+			/// <summary>
+			/// Walks to its spot, then waits there facing the gate, or the guard it chats with, until its work starts
+			/// </summary>
+			/// <param name="dt">Seconds since the AI's last update</param>
+			/// <returns>True once its schedule has it doing something else</returns>
+			public override bool Tick(float dt)
+			{
+				if (life.CityActivity() != CitySchedule.Activity.WakeUp)
+				{
+					return(true);
+				}
+				if (!arrived)
+				{
+					if (Utils.DistanceXZ(life.transform.position, spot) > GateWaitReach)
+					{
+						life.Go(dt, spot, GateWaitReach * 0.8f, false);
+						if (!life.moveFailed)
+						{
+							return(false);
+						}
+						// It waits where it got to
+						life.moveFailed = false;
+					}
+					arrived = true;
+					chatAt = Time.time + Random.Range(GateChatDelayMin, GateChatDelayMax);
+					Plugin.Log.LogInfo("City: " + life.LogName() + " waits at gate " + gate + " from " + (EnvMan.instance.GetDayFraction() * 24f).ToString("F2"));
+				}
+				life.ai.StopMoving();
+				if (!chatted && Time.time >= chatAt)
+				{
+					guard = life.FreeGateGuard(gate);
+					if (guard != null)
+					{
+						chatted = true;
+						life.ChatAtGate(guard);
+					}
+					else
+					{
+						chatAt = Time.time + GateChatRetry;
+					}
+				}
+				life.Face((guard != null && !guard.IsDead()) ? guard.transform.position : gateAt);
+				return(false);
+			}
+		}
+	}
+}

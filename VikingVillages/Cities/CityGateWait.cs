@@ -1,0 +1,114 @@
+using UnityEngine;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// A city's Farmers waiting at a gate for it to open in the morning (see CITIES.md's Schedules) - setting out once
+	/// their wake-up is done to reach it at ReachHour, so they're out as the gates open at dawn, and standing inside it
+	/// until then, chatting with its guards
+	/// </summary>
+	internal static class CityGateWait
+	{
+		/// <summary>
+		/// The hour a Farmer aims to reach the gate, 5:55, and the hour the gates open, at dawn
+		/// </summary>
+		internal const float ReachHour = 5f + 55f / 60f;
+		internal const float OpenHour = 6f;
+
+		/// <summary>
+		/// How much farther than a straight line a walk through the city's roads is taken to be
+		/// </summary>
+		internal const float RoadDetour = 1.4f;
+
+		/// <summary>
+		/// How far in from the gate the Farmers wait, past its guards on the ground, and how far apart they stand across
+		/// the road, in meters
+		/// </summary>
+		internal const float WaitIn = 9f;
+		internal const float WaitApart = 1.6f;
+
+		/// <summary>
+		/// How many places across the road the Farmers wait at
+		/// </summary>
+		internal const int Places = 4;
+
+		/// <summary>
+		/// Checks whether a profession waits at a gate for it to open - the Farmers, whose work starts outside the walls
+		/// as the gates open
+		/// </summary>
+		/// <param name="profession">The profession</param>
+		/// <returns>True when it does</returns>
+		internal static bool Waits(CityProfessions.Profession profession)
+		{
+			return(profession == CityProfessions.Profession.Farmer);
+		}
+
+		/// <summary>
+		/// Works out the hour a viking sets out for the gate, to reach it at ReachHour walking a distance through the
+		/// roads (see RoadDetour)
+		/// </summary>
+		/// <param name="distance">How far the gate is, in a straight line, in meters</param>
+		/// <param name="speed">How fast the viking walks, in meters a second</param>
+		/// <param name="dayLength">How long the game's day is, in seconds</param>
+		/// <returns>The hour</returns>
+		internal static float LeaveHour(float distance, float speed, float dayLength)
+		{
+			if (speed <= 0f || dayLength <= 0f)
+			{
+				return(ReachHour);
+			}
+			float seconds = distance * RoadDetour / speed;
+			return(ReachHour - seconds / (dayLength / 24f));
+		}
+
+		/// <summary>
+		/// Checks whether it's time for a viking to wait at the gate - from when it sets out until the gates open
+		/// </summary>
+		/// <param name="hour">The hour of the day, 0 to 24</param>
+		/// <param name="leaveHour">The hour it sets out (see LeaveHour)</param>
+		/// <returns>True when it is</returns>
+		internal static bool Due(float hour, float leaveHour)
+		{
+			return(hour >= leaveHour && hour < OpenHour);
+		}
+
+		/// <summary>
+		/// Works out where a viking waits at a gate, in the city's coordinates - WaitIn in from it, at one of Places
+		/// spread across the road
+		/// </summary>
+		/// <param name="gate">Where the gate stands</param>
+		/// <param name="inward">Which way is in from it, of length 1</param>
+		/// <param name="place">The viking's place, any number</param>
+		/// <returns>The spot</returns>
+		internal static Vector2 Spot(Vector2 gate, Vector2 inward, int place)
+		{
+			int slot = ((place % Places) + Places) % Places;
+			float across = (slot - (Places - 1) / 2f) * WaitApart;
+			Vector2 aside = new Vector2(-inward.y, inward.x);
+			return(gate + inward * WaitIn + aside * across);
+		}
+
+		/// <summary>
+		/// Picks the gate a viking waits at - the nearest of those with a farm outside
+		/// </summary>
+		/// <param name="gates">Where the city's gates stand</param>
+		/// <param name="farms">How many of them, from the first, have a farm outside</param>
+		/// <param name="from">Where the viking is</param>
+		/// <returns>The gate's index, or -1 with none</returns>
+		internal static int GateFor(Vector2[] gates, int farms, Vector2 from)
+		{
+			int best = -1;
+			float bestDistance = float.MaxValue;
+			for (int i = 0; i < gates.Length && i < farms; i++)
+			{
+				float distance = (gates[i] - from).sqrMagnitude;
+				if (distance < bestDistance)
+				{
+					best = i;
+					bestDistance = distance;
+				}
+			}
+			return(best);
+		}
+	}
+}

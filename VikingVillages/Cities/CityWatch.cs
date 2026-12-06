@@ -194,7 +194,7 @@ namespace VikingVillages
 		/// <param name="line">The walls' line</param>
 		/// <param name="gate">Where the gate stands on the line</param>
 		/// <returns>The way in</returns>
-		private static Vector2 Inward(CityLayout.Box line, Vector2 gate)
+		internal static Vector2 Inward(CityLayout.Box line, Vector2 gate)
 		{
 			int side = CityMoat.SideOf(line, gate);
 			return((side >= 0) ? -CityLayout.Sides[side] : (line.Center - gate).normalized);

@@ -191,7 +191,8 @@ namespace VikingVillages
 			{
 				return(crowns);
 			}
-			// A city viking getting up does its wake-up jobs, and stays home until its work starts
+			// A city viking getting up does its wake-up jobs, and stays home until its work starts - a Farmer until it's time
+			// to wait at the gate
 			if (CityActivity() == CitySchedule.Activity.WakeUp)
 			{
 				return(FindWakeUpWork());
@@ -402,17 +403,20 @@ namespace VikingVillages
 		/// <summary>
 		/// Picks a city viking's wake-up job (see CITIES.md's Jobs) - eating its first meal while there's food enough to
 		/// go around (see FoodToSpare), a PC viking filling its quiver, and one living in the barracks restocking its own
-		/// food and healing meads from its chest (see CityRestock) - or else standing about at home until its work starts
+		/// food and healing meads from its chest (see CityRestock) - or else standing about at home until its work starts,
+		/// a Farmer setting out in time to wait at a gate for it to open (see FindGateWaitWork)
 		/// </summary>
 		/// <returns>The job</returns>
 		private Job FindWakeUpWork()
 		{
 			Job wakeUp = WakeUpJob();
-			if (wakeUp == null)
+			if (wakeUp != null)
 			{
-				wakeUpDone = true;
+				return(wakeUp);
 			}
-			return(wakeUp ?? new IdleJob(this, Random.Range(IdleTimeMin, IdleTimeMax), true));
+			wakeUpDone = true;
+			// A Farmer sets out to wait at the gate for it to open
+			return(FindGateWaitWork() ?? new IdleJob(this, Random.Range(IdleTimeMin, IdleTimeMax), true));
 		}
 
 		/// <summary>

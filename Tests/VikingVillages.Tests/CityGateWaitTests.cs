@@ -1,0 +1,64 @@
+using UnityEngine;
+using Xunit;
+
+namespace VikingVillages.Tests
+{
+	/// <summary>
+	/// Tests a city's Farmers waiting at a gate for it to open in the morning (see CityGateWait and GateWaitSpeech)
+	/// </summary>
+	public class CityGateWaitTests
+	{
+		/// <summary>
+		/// Checks that a Farmer sets out early enough to walk the roads to the gate by 5:55, and waits until 6:00
+		/// </summary>
+		[Fact]
+		public void SetsOutToReachTheGateBy555()
+		{
+			// 1800 seconds a day makes a game hour 75 seconds - 50 m at 2 m/s, through roads 1.4 times as long, is 35
+			// seconds, or 28 game minutes
+			float leave = CityGateWait.LeaveHour(50f, 2f, 1800f);
+			Assert.Equal(CityGateWait.ReachHour - 35f / 75f, leave, 4);
+			Assert.False(CityGateWait.Due(leave - 0.01f, leave));
+			Assert.True(CityGateWait.Due(leave, leave));
+			Assert.True(CityGateWait.Due(5.99f, leave));
+			Assert.False(CityGateWait.Due(6f, leave));
+			Assert.Equal(CityGateWait.ReachHour, CityGateWait.LeaveHour(50f, 0f, 1800f));
+			Assert.True(CityGateWait.Waits(CityProfessions.Profession.Farmer));
+			Assert.False(CityGateWait.Waits(CityProfessions.Profession.Weaver));
+		}
+
+		/// <summary>
+		/// Checks that the Farmers wait inside the nearest gate with a farm, spread across its road
+		/// </summary>
+		[Fact]
+		public void WaitsInsideTheNearestFarmGate()
+		{
+			Vector2[] gates = { new Vector2(0f, 40f), new Vector2(50f, 0f), new Vector2(0f, -40f) };
+			Assert.Equal(1, CityGateWait.GateFor(gates, 2, new Vector2(30f, 0f)));
+			Assert.Equal(0, CityGateWait.GateFor(gates, 2, new Vector2(-10f, 20f)));
+			// The third gate is nearer, but has no farm
+			Assert.Equal(1, CityGateWait.GateFor(gates, 2, new Vector2(0f, -35f)));
+			Assert.Equal(-1, CityGateWait.GateFor(gates, 0, Vector2.zero));
+			Vector2 inward = new Vector2(0f, -1f);
+			Vector2 first = CityGateWait.Spot(gates[0], inward, 0);
+			Vector2 last = CityGateWait.Spot(gates[0], inward, CityGateWait.Places - 1);
+			Assert.Equal(40f - CityGateWait.WaitIn, first.y, 3);
+			Assert.Equal(CityGateWait.WaitApart * (CityGateWait.Places - 1), Mathf.Abs(last.x - first.x), 3);
+			Assert.Equal(CityGateWait.Spot(gates[0], inward, -1), CityGateWait.Spot(gates[0], inward, CityGateWait.Places - 1));
+		}
+
+		/// <summary>
+		/// Checks that the guard answers what the Farmer talked about, by the city's food stores
+		/// </summary>
+		[Fact]
+		public void AnswersInKind()
+		{
+			Assert.Same(GateWaitSpeech.FarmerDay, GateWaitSpeech.FarmerLines(false, CityFood.Level.VeryLow));
+			Assert.Same(GateWaitSpeech.GuardDay, GateWaitSpeech.GuardLines(false, CityFood.Level.VeryLow));
+			Assert.Same(GateWaitSpeech.FarmerFoodLow, GateWaitSpeech.FarmerLines(true, CityFood.Level.Low));
+			Assert.Same(GateWaitSpeech.GuardFoodVeryLow, GateWaitSpeech.GuardLines(true, CityFood.Level.VeryLow));
+			Assert.Same(GateWaitSpeech.GuardFoodEnough, GateWaitSpeech.GuardLines(true, CityFood.Level.Enough));
+			Assert.Equal("Quiet night, Astrid?", GateWaitSpeech.Fill("Quiet night, {0}?", "Astrid"));
+		}
+	}
+}

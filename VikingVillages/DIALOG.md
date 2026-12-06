@@ -1279,6 +1279,21 @@ At the wedding, the ceremony runs a line every 5 game minutes from 17:30, and {p
 | Cheering the kiss, 30% of the crowd | 20 m, 6 s | "Hooray!"<br>"To the couple!"<br>"Skål to {first} and {second}!"<br>"Finally!" | PC, NPC, Dvergr |
 | Setting off the first of the fireworks, at 18:00 | 40 m, 6 s | As at the [Harvest Festival](#harvest-festival) | The Jarl - PC, NPC |
 
+## Farmers at the Gate
+
+A [city's](CITIES.md#schedules) Farmers wait at a gate for it to open at 6:00, and each chats once with a guard of the gate on watch (see [Wait at the Gate](JOBS.md#wait-at-the-gate) in JOBS.md) - about starting the day, or half the time the city's food stores - and the guard answers in kind 3 seconds later. {name} is the other's name.
+
+| When | Seen within | Lines | Who |
+|---|---|---|---|
+| A Farmer, about starting the day | 20 m, 6 s | "Morning, {name}. Is it six yet?"<br>"Quiet night, {name}?"<br>"Let us out when it's light, {name}. The onions won't pull themselves."<br>"Another day in the fields, {name}. Open up when you can." | NPC |
+| A Farmer, about the food stores while the city has enough | 20 m, 6 s | "The stores are full, {name}. We'll eat well this week."<br>"Plenty in the chests, {name}. The fields have been good to us." | NPC |
+| A Farmer, about the food stores while the city is low on food | 20 m, 6 s | "The stores are getting thin, {name}. We need a good harvest."<br>"We're low on food, {name}. Every plant counts today." | NPC |
+| A Farmer, about the food stores while the city is very low on food | 20 m, 6 s | "The chests are nearly empty, {name}. Pray for a good harvest."<br>"We're almost out of food, {name}. No time to lose today." | NPC |
+| The guard, answering about starting the day | 20 m, 6 s | "Quiet enough, {name}. The gates open at six."<br>"Not long now, {name}."<br>"Morning, {name}. Keep an eye out for deathsquitos in the fields."<br>"A few more minutes, {name}. Then they're all yours." | PC |
+| The guard, answering about the food stores while the city has enough | 20 m, 6 s | "Good. A full belly makes for a sharp watch, {name}."<br>"Glad to hear it, {name}. Save me some bread." | PC |
+| The guard, answering about the food stores while the city is low on food | 20 m, 6 s | "Then we'll keep the boars off your crops, {name}."<br>"We'll watch your backs, {name}. Bring in all you can." | PC |
+| The guard, answering about the food stores while the city is very low on food | 20 m, 6 s | "Then don't waste a moment out there, {name}. We'll keep you safe."<br>"The whole city's counting on you, {name}. Go well." | PC |
+
 ## Trading With NPC Vikings
 
 When you press T at an NPC Viking to trade with them for their village (see [Trading With NPC Vikings](LOGIC.md#trading-with-npc-vikings)), they say a word as the trade opens, or tell you why they won't trade. A stranger greets you as a stranger in place of the word. In a fight, swimming or asleep, they answer the way they do when you talk to them, and at a story by the fire they hush you.
