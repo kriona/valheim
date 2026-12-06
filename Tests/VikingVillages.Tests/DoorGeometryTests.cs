@@ -218,6 +218,28 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks which side of a door is its house when it's a house's outer door - the one side that's a room, unless
+		/// that side is a pen - and that a door with rooms on both sides or neither, or a pen's gate, is no outer door
+		/// </summary>
+		/// <param name="frontRoom">Whether the side the door faces is a room</param>
+		/// <param name="backRoom">Whether the side behind it is a room</param>
+		/// <param name="frontPen">Whether the side it faces is a pen</param>
+		/// <param name="backPen">Whether the side behind it is a pen</param>
+		/// <param name="expected">The side its house is on, or 0</param>
+		[Theory]
+		[InlineData(true, false, false, false, 1)]
+		[InlineData(false, true, false, false, -1)]
+		[InlineData(true, true, false, false, 0)]
+		[InlineData(false, false, false, false, 0)]
+		[InlineData(true, false, true, false, 0)]
+		[InlineData(false, true, false, true, 0)]
+		[InlineData(true, false, false, true, 1)]
+		public void OuterRoomSideIsTheOneRoomThatIsNoPen(bool frontRoom, bool backRoom, bool frontPen, bool backPen, int expected)
+		{
+			Assert.Equal(expected, DoorGeometry.OuterRoomSide(frontRoom, backRoom, frontPen, backPen));
+		}
+
+		/// <summary>
 		/// Checks when a viking coming from behind a door is ready to walk straight through it - within 1.5 meters
 		/// height of its floor, no more than 0.3 meters past its plane, and within 1.5 meters of the point before it or
 		/// in the doorway, within 1.5 meters out and 0.9 meters to the side
