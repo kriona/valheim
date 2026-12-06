@@ -31,6 +31,13 @@ namespace VikingVillages
 		private static readonly HashSet<int> LightHashes = Hashes(LightPrefabs);
 
 		/// <summary>
+		/// The candles a village keeps lit, refilling them with resin though a player can't - like the lights, but lit
+		/// indoors, so they never count as lighting its paths
+		/// </summary>
+		private static readonly string[] CandlePrefabs = { "Candle_resin" };
+		private static readonly HashSet<int> CandleHashes = Hashes(CandlePrefabs);
+
+		/// <summary>
 		/// How far along a path runs from every light before it gets a torch, and how often along it that's looked at,
 		/// in meters - the same as the wisp torches
 		/// </summary>
@@ -339,8 +346,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists the loaded lights in a village's core, kept for LightsInterval seconds - leaving out a city's Player
-		/// House's, which are the player's to keep lit (see CityPlayerHouse)
+		/// Lists the loaded lights and candles in a village's core, kept for LightsInterval seconds - leaving out a city's
+		/// Player House's, which are the player's to keep lit (see CityPlayerHouse)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>The lights</returns>
@@ -355,7 +362,8 @@ namespace VikingVillages
 			List<ZNetView> found = new List<ZNetView>();
 			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
 			{
-				if (LightHashes.Contains(instance.Key.GetPrefab()) && instance.Value != null && instance.Value.IsValid() && !CityPlayerHouse.IsPiece(instance.Key) && InCore(village, instance.Key.GetPosition()))
+				int prefab = instance.Key.GetPrefab();
+				if ((LightHashes.Contains(prefab) || CandleHashes.Contains(prefab)) && instance.Value != null && instance.Value.IsValid() && !CityPlayerHouse.IsPiece(instance.Key) && InCore(village, instance.Key.GetPosition()))
 				{
 					found.Add(instance.Value);
 				}
@@ -518,7 +526,10 @@ namespace VikingVillages
 			List<Vector3> lit = new List<Vector3>();
 			foreach (ZNetView view in Lights(village))
 			{
-				lit.Add(view.transform.position);
+				if (!CandleHashes.Contains(view.GetZDO().GetPrefab()))
+				{
+					lit.Add(view.transform.position);
+				}
 			}
 			foreach (Fireplace fire in village.GatherFires())
 			{

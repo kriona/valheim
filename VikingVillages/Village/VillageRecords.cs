@@ -789,7 +789,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Fills a piece the mod just placed or built back with as much fuel as it holds - a fire or light that burns
-		/// out, a smelter or kiln that burns fuel, or a cooking station with a fire of its own, like the oven
+		/// out, a smelter or kiln that burns fuel, or a cooking station with a fire of its own, like the oven - and lights
+		/// a light that can be put out, like a resin candle
 		/// </summary>
 		/// <param name="instance">The piece</param>
 		/// <param name="zdo">Its ZDO</param>
@@ -799,6 +800,11 @@ namespace VikingVillages
 			if (most > 0f)
 			{
 				zdo.Set(ZDOVars.s_fuel, most);
+			}
+			Fireplace fire = instance.GetComponent<Fireplace>();
+			if (fire != null && fire.m_canTurnOff)
+			{
+				zdo.Set(ZDOVars.s_state, 1);
 			}
 		}
 
