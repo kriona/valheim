@@ -1981,6 +1981,23 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks how a spot in a house that a viking couldn't get to is counted against the house's outer doors - a
+		/// house with none before anything, then whether any of them has a whole path to the spot
+		/// </summary>
+		/// <param name="outer">How many outer doors the house has</param>
+		/// <param name="whole">Whether the path from inside any of them is whole</param>
+		/// <param name="expected">What's counted</param>
+		[Theory]
+		[InlineData(0, false, "no outer door")]
+		[InlineData(0, true, "no outer door")]
+		[InlineData(1, false, "no whole path from any outer door")]
+		[InlineData(2, true, "a whole path from an outer door")]
+		public void CountsTheWayToAHouseSpotFromItsOuterDoors(int outer, bool whole, string expected)
+		{
+			Assert.Equal(expected, VillageLife.HouseWayTrouble(outer, whole));
+		}
+
+		/// <summary>
 		/// Checks what's counted as keeping a viking from something to forage - a missing path or no spot to stand at,
 		/// each told apart by whether the navmesh tiles it needed were built
 		/// </summary>

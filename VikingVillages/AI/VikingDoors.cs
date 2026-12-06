@@ -1728,6 +1728,120 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Describes for the log how a spot inside a house stands toward the house's doors - each door found around the
+		/// house's middle the way FindHouseRooms looks for them, open or shut, and whether it's counted as one of the
+		/// house's outer doors or why not, with the path from just inside each outer door to the spot (see SnappedPath),
+		/// whole or ending short and where - and the door nearest the spot, open or shut, how far its doorway stands from
+		/// the spot against RoomReach, and whether the spot is in its room by sight (see FindRooms), or what blocks the
+		/// sight lines from inside it
+		/// </summary>
+		/// <param name="spot">The spot</param>
+		/// <param name="house">The house it's inside</param>
+		/// <param name="outer">Set to how many of the house's outer doors were found</param>
+		/// <param name="whole">Set to whether the path from inside any of them to the spot is whole</param>
+		/// <returns>The description, like "the house's doors: ...; the nearest door to the spot: ..."</returns>
+		internal static string DescribeHouseDoors(Vector3 spot, VillagePaths.House house, out int outer, out bool whole)
+		{
+			outer = 0;
+			whole = false;
+			FindDoors(house.Center, house.HalfSize + HouseDoorReach);
+			List<string> parts = new List<string>();
+			foreach (Door door in nearby)
+			{
+				string name = DoorName(door) + ", " + (AnyWingOpen(door) ? "open" : "shut");
+				if (!IsUsable(door))
+				{
+					parts.Add(name + ", not one the vikings use");
+					continue;
+				}
+				DoorInfo info = GetInfo(door);
+				string notOuter = DoorGeometry.NotOuterWhy(info.FrontRoom, info.BackRoom, info.FrontPen, info.BackPen);
+				if (notOuter != null)
+				{
+					parts.Add(name + ", not an outer door - " + notOuter);
+					continue;
+				}
+				if (!Village.InHouse(house, info.Floor, HouseDoorPadding))
+				{
+					parts.Add(name + ", not one of the house's - its doorway more than " + HouseDoorPadding.ToString("F0") + "m outside the house's bounds");
+					continue;
+				}
+				Vector3 inside = DoorGeometry.SidePoint(info, DoorGeometry.OuterRoomSide(info.FrontRoom, info.BackRoom, info.FrontPen, info.BackPen));
+				outer++;
+				parts.Add(name + ", an outer door, " + DescribeWayFrom(inside, spot, out bool fromHere));
+				whole = (whole || fromHere);
+			}
+			string doors = ((parts.Count > 0) ? string.Join(" | ", parts) : "none found");
+			return("the house's doors: " + doors + "; the nearest door to the spot: " + DescribeNearestDoor(spot));
+		}
+
+		/// <summary>
+		/// Describes for the log the path from just inside a door to a spot (see SnappedPath) - whole, or ending short of
+		/// it and where, or with no navmesh near one of the two
+		/// </summary>
+		/// <param name="inside">The point just inside the door</param>
+		/// <param name="spot">The spot</param>
+		/// <param name="whole">Set to whether the path is whole</param>
+		/// <returns>The description, like "the path from (...) to the spot whole"</returns>
+		private static string DescribeWayFrom(Vector3 inside, Vector3 spot, out bool whole)
+		{
+			whole = false;
+			string from = "the path from " + inside.ToString("F1") + " to the spot ";
+			if (!SnappedPath(inside, spot, out NavMeshPathStatus status, out Vector3 reach))
+			{
+				return(from + "not found, with no navmesh within " + UpstairsSnap.ToString("F1") + "m of one of them or no path at all");
+			}
+			if (status == NavMeshPathStatus.PathComplete)
+			{
+				whole = true;
+				return(from + "whole");
+			}
+			return(from + "ending at " + reach.ToString("F1") + ", " + Utils.DistanceXZ(reach, spot).ToString("F1") + "m off it and " + (spot.y - reach.y).ToString("F1") + "m below it");
+		}
+
+		/// <summary>
+		/// Describes for the log the door nearest a spot (see DescribeHouseDoors) - open or shut, how far its doorway
+		/// stands from the spot against RoomReach, and for each side that's a room and that the spot is on, whether the spot
+		/// is in sight from just inside it, or what blocks the sight lines (see DescribeSight)
+		/// </summary>
+		/// <param name="spot">The spot</param>
+		/// <returns>The description, or "none found"</returns>
+		private static string DescribeNearestDoor(Vector3 spot)
+		{
+			FindDoors(spot, DoorRange);
+			Door nearest = null;
+			float best = float.MaxValue;
+			foreach (Door door in nearby)
+			{
+				float distance = Vector3.Distance(door.transform.position, spot);
+				if (distance < best)
+				{
+					best = distance;
+					nearest = door;
+				}
+			}
+			if (nearest == null)
+			{
+				return("none found");
+			}
+			DoorInfo info = GetInfo(nearest);
+			float reach = Utils.DistanceXZ(spot, info.Floor);
+			string text = DoorName(nearest) + ", " + (AnyWingOpen(nearest) ? "open" : "shut") + (IsUsable(nearest) ? "" : ", not one the vikings use") + ", its doorway " + reach.ToString("F1") + "m from the spot" + ((reach > RoomReach) ? ", past" : ", within") + " the " + RoomReach.ToString("F0") + "m a room reaches";
+			List<string> sides = new List<string>();
+			for (int side = -1; side <= 1; side += 2)
+			{
+				bool room = ((side > 0) ? info.FrontRoom : info.BackRoom);
+				if (!room || DoorGeometry.Along(info, side, spot) <= 0.3f)
+				{
+					continue;
+				}
+				Vector3 inside = DoorGeometry.SidePoint(info, side);
+				sides.Add((InSight(inside, spot, nearest) ? "in its room on side " + side + " by sight" : "on its room's side " + side + " but out of sight (" + DescribeSight(inside, spot) + ")"));
+			}
+			return(text + ", the spot " + ((sides.Count > 0) ? string.Join(", ", sides) : "on no side of it that's a room"));
+		}
+
+		/// <summary>
 		/// Describes for the log the sight lines between two points on the floor the way InSight looks along them - at
 		/// each of the SightHeights, whether it's clear, or the piece in the way and where the line meets it
 		/// </summary>
@@ -3014,6 +3128,31 @@ namespace VikingVillages
 				return(frontPen ? 0 : 1);
 			}
 			return(backPen ? 0 : -1);
+		}
+
+		/// <summary>
+		/// Names, for the log, why a door isn't a house's outer door (see OuterRoomSide)
+		/// </summary>
+		/// <param name="frontRoom">Whether the side the door faces is a room</param>
+		/// <param name="backRoom">Whether the side behind it is a room</param>
+		/// <param name="frontPen">Whether the side it faces is a pen</param>
+		/// <param name="backPen">Whether the side behind it is a pen</param>
+		/// <returns>Why it isn't, or null when it is one</returns>
+		internal static string NotOuterWhy(bool frontRoom, bool backRoom, bool frontPen, bool backPen)
+		{
+			if (frontRoom && backRoom)
+			{
+				return("a room on both sides");
+			}
+			if (!frontRoom && !backRoom)
+			{
+				return("a room on neither side");
+			}
+			if ((frontRoom && frontPen) || (backRoom && backPen))
+			{
+				return("a pen's gate");
+			}
+			return(null);
 		}
 
 		/// <summary>

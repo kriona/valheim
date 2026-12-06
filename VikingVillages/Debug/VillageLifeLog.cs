@@ -1742,8 +1742,10 @@ namespace VikingVillages
 		/// to it and to the village's open ground, whether the spot has one to the open ground and, when it hasn't, how
 		/// long ago its navmesh tile was built (see NavmeshPoints.DescribeTiles), whether the viking stands off its
 		/// navmesh, what moved it last, the door its way goes through, how the viking and the spot stand toward the
-		/// houses' rooms (see VikingDoors.DescribeRooms), the other house it was held up at, when it was (see
-		/// HeldUpAtOtherHouse), and what stands in front of it (see InFrontNote)
+		/// houses' rooms (see VikingDoors.DescribeRooms), for a spot inside the house, how it stands toward the house's
+		/// doors and the door nearest it (see VikingDoors.DescribeHouseDoors), counting whether any outer door has a whole
+		/// path to it, the other house it was held up at, when it was (see HeldUpAtOtherHouse), and what stands in front
+		/// of it (see InFrontNote)
 		/// </summary>
 		/// <param name="spot">The spot it walked to</param>
 		/// <param name="thing">Where the thing it was after stands</param>
@@ -1768,7 +1770,29 @@ namespace VikingVillages
 			string heldAt = (elsewhere ? ", the viking held up at another house, the one at " + held.Center.ToString("F0") : "");
 			string door = VikingDoors.DebugLine(humanoid).Trim();
 			trouble = MissTrouble(offMesh, elsewhere, toOpen, hasHouse && !spotInside, toSpot, VikingDoors.InOneRoom(position, spot));
-			return(Utils.DistanceXZ(position, spot).ToString("F1") + "m from the viking, " + where + ", with " + (toSpot ? "a" : "no") + " whole path from the viking to it and " + (toOpen ? "a" : "no") + " whole path from the viking to the open ground, " + spotOpen + ", the viking " + (offMesh ? "off" : "on") + " its navmesh, moved by " + mover + ", " + ((door.Length > 0) ? door : "no door on its way") + ", the viking and the spot " + VikingDoors.DescribeRooms(position, spot) + heldAt + InFrontNote(spot));
+			string houseDoors = "";
+			if (spotInside)
+			{
+				houseDoors = ", " + VikingDoors.DescribeHouseDoors(spot, house, out int outer, out bool wholeFromDoor);
+				TestLog.Count("Spots in a house out of reach, by the way from its outer doors", HouseWayTrouble(outer, wholeFromDoor));
+			}
+			return(Utils.DistanceXZ(position, spot).ToString("F1") + "m from the viking, " + where + ", with " + (toSpot ? "a" : "no") + " whole path from the viking to it and " + (toOpen ? "a" : "no") + " whole path from the viking to the open ground, " + spotOpen + ", the viking " + (offMesh ? "off" : "on") + " its navmesh, moved by " + mover + ", " + ((door.Length > 0) ? door : "no door on its way") + ", the viking and the spot " + VikingDoors.DescribeRooms(position, spot) + houseDoors + heldAt + InFrontNote(spot));
+		}
+
+		/// <summary>
+		/// Names, for the totals, how a spot inside a house that a viking couldn't get to stands toward the house's outer
+		/// doors (see VikingDoors.DescribeHouseDoors)
+		/// </summary>
+		/// <param name="outer">How many outer doors the house has</param>
+		/// <param name="whole">Whether the path from inside any of them to the spot is whole</param>
+		/// <returns>"no outer door", "a whole path from an outer door" or "no whole path from any outer door"</returns>
+		internal static string HouseWayTrouble(int outer, bool whole)
+		{
+			if (outer == 0)
+			{
+				return("no outer door");
+			}
+			return((whole ? "a whole path from an outer door" : "no whole path from any outer door"));
 		}
 
 		/// <summary>

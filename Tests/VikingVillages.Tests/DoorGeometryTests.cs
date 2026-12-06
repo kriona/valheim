@@ -240,6 +240,29 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks why a door is named as no outer door - rooms on both sides or neither, or a pen's gate - and that a
+		/// house's outer door, which OuterRoomSide gives a side for, gets no why
+		/// </summary>
+		/// <param name="frontRoom">Whether the side the door faces is a room</param>
+		/// <param name="backRoom">Whether the side behind it is a room</param>
+		/// <param name="frontPen">Whether the side it faces is a pen</param>
+		/// <param name="backPen">Whether the side behind it is a pen</param>
+		/// <param name="expected">The why, or null for an outer door</param>
+		[Theory]
+		[InlineData(true, false, false, false, null)]
+		[InlineData(false, true, false, false, null)]
+		[InlineData(true, false, false, true, null)]
+		[InlineData(true, true, false, false, "a room on both sides")]
+		[InlineData(false, false, false, false, "a room on neither side")]
+		[InlineData(true, false, true, false, "a pen's gate")]
+		[InlineData(false, true, false, true, "a pen's gate")]
+		public void NamesWhyADoorIsNoOuterDoor(bool frontRoom, bool backRoom, bool frontPen, bool backPen, string expected)
+		{
+			Assert.Equal(expected, DoorGeometry.NotOuterWhy(frontRoom, backRoom, frontPen, backPen));
+			Assert.Equal(expected == null, DoorGeometry.OuterRoomSide(frontRoom, backRoom, frontPen, backPen) != 0);
+		}
+
+		/// <summary>
 		/// Checks when a viking's way leaves the room it's in - only from a room, and not when its target is in a room it
 		/// stands over upstairs, or in a room whose door it walks to without leaving its house, like a bedroom upstairs
 		/// </summary>
