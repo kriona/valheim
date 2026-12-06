@@ -43,7 +43,39 @@ namespace VikingVillages.Tests
 		[InlineData(3)]
 		public void WalksTheRoads(int seed)
 		{
-			CityPlan plan = CityPlanTests.Make(seed);
+			AssertWalksTheRoads(CityPlanTests.Make(seed), seed);
+		}
+
+		/// <summary>
+		/// Checks that a city with more houses than the rows by its roads hold has lanes, and that walks between its
+		/// buildings keep to them and the roads
+		/// </summary>
+		/// <param name="seed">The city's seed</param>
+		[Theory]
+		[InlineData(1)]
+		[InlineData(2)]
+		public void WalksTheLanes(int seed)
+		{
+			CityDesigns designs = CityPlanTests.Designs();
+			VillageBlueprints.Design house = designs.Buildings.Find((VillageBlueprints.Design design) => design.File.EndsWith("Player_House.blueprint"));
+			Assert.NotNull(house);
+			for (int i = 0; i < 16; i++)
+			{
+				designs.Buildings.Add(house);
+			}
+			CityPlan plan = CityPlan.Make(designs, seed, CityPlanTests.IsDoor, (string crop) => 1f);
+			Assert.Contains(plan.Walls.Roads, (CityLayout.Road road) => road.Lane);
+			AssertWalksTheRoads(plan, seed);
+		}
+
+		/// <summary>
+		/// Checks that a walk between any two of a city's buildings leaves by a door, keeps to the roads and the paths to
+		/// the doors all the way, and ends where it was going
+		/// </summary>
+		/// <param name="plan">The city's plan</param>
+		/// <param name="seed">The city's seed, for the message</param>
+		private static void AssertWalksTheRoads(CityPlan plan, int seed)
+		{
 			CityRoads roads = CityRoads.Of(plan);
 			List<Vector2> middles = BuildingsWithPaths(plan);
 			Assert.True(middles.Count >= 2);

@@ -67,16 +67,44 @@ namespace VikingVillages
 			CityLayout.Box ring = plan.Walls.RingInner.Grow(CityWalls.RingRoadWidth / 2f);
 			Vector2[] plazaJoins = new Vector2[4];
 			Vector2[] ringJoins = new Vector2[4];
+			List<Vector2>[] ringSides = new List<Vector2>[4];
+			List<Vector2>[] roadPoints = new List<Vector2>[4];
 			for (int side = 0; side < 4; side++)
 			{
 				plazaJoins[side] = CityLayout.Sides[side] * CityLayout.Reach(plaza, side);
 				ringJoins[side] = CityLayout.Sides[side] * CityLayout.Reach(ring, side);
+				ringSides[side] = new List<Vector2> { ringJoins[side] };
+				roadPoints[side] = new List<Vector2> { plazaJoins[side], ringJoins[side] };
 			}
-			roads.AddLoop(plaza, plazaJoins);
-			roads.AddLoop(ring, ringJoins);
+			// Each lane runs from the ring road on one side to the ring road on the other, crossing the road out toward
+			// the side it's on along the way
+			foreach (CityLayout.Road lane in plan.Walls.Roads)
+			{
+				if (!lane.Lane)
+				{
+					continue;
+				}
+				Vector2 middle = lane.Box.Center;
+				bool northSouth = (lane.Box.Max.y - lane.Box.Min.y > lane.Box.Max.x - lane.Box.Min.x);
+				int toward = (northSouth ? 0 : 1);
+				int crossed = (northSouth ? ((middle.x >= 0f) ? 1 : 3) : ((middle.y >= 0f) ? 0 : 2));
+				Vector2 crossing = CityLayout.Sides[crossed] * Mathf.Abs(Vector2.Dot(middle, CityLayout.Sides[crossed]));
+				List<Vector2> points = new List<Vector2>();
+				foreach (int end in new[] { toward, toward + 2 })
+				{
+					Vector2 at = crossing + CityLayout.Sides[end] * CityLayout.Reach(ring, end);
+					ringSides[end].Add(at);
+					points.Add(at);
+				}
+				roadPoints[crossed].Add(crossing);
+				roads.AddEdge(roads.Node(points[0]), roads.Node(crossing), false);
+				roads.AddEdge(roads.Node(crossing), roads.Node(points[1]), false);
+			}
+			roads.AddLoop(plaza, System.Array.ConvertAll(plazaJoins, (Vector2 join) => new List<Vector2> { join }));
+			roads.AddLoop(ring, ringSides);
 			for (int side = 0; side < 4; side++)
 			{
-				roads.AddEdge(roads.Node(plazaJoins[side]), roads.Node(ringJoins[side]), false);
+				roads.AddChain(roadPoints[side], CityLayout.Sides[side]);
 			}
 			foreach (int side in plan.Layout.Gates)
 			{
@@ -123,22 +151,33 @@ namespace VikingVillages
 		/// Adds the road around a box's edge, joined at its corners and at the given points on its sides
 		/// </summary>
 		/// <param name="box">The box</param>
-		/// <param name="joins">A point on each side, by its index into CityLayout.Sides</param>
-		private void AddLoop(CityLayout.Box box, Vector2[] joins)
+		/// <param name="joins">The points on each side, by its index into CityLayout.Sides</param>
+		private void AddLoop(CityLayout.Box box, List<Vector2>[] joins)
 		{
 			for (int side = 0; side < 4; side++)
 			{
 				Vector2 axis = CityWalls.AxisOf(side);
 				Vector2 across = CityLayout.Sides[side] * CityLayout.Reach(box, side);
-				// The side's two corners, from the low end of its axis to the high end, with the join between
-				Vector2 low = across + axis * Vector2.Dot(box.Min, axis);
-				Vector2 high = across + axis * Vector2.Dot(box.Max, axis);
-				List<Vector2> points = new List<Vector2> { low, joins[side], high };
-				points.Sort((Vector2 a, Vector2 b) => Vector2.Dot(a, axis).CompareTo(Vector2.Dot(b, axis)));
-				for (int i = 1; i < points.Count; i++)
-				{
-					AddEdge(Node(points[i - 1]), Node(points[i]), false);
-				}
+				// The side's two corners, from the low end of its axis to the high end, with the joins between
+				List<Vector2> points = new List<Vector2>(joins[side]);
+				points.Add(across + axis * Vector2.Dot(box.Min, axis));
+				points.Add(across + axis * Vector2.Dot(box.Max, axis));
+				AddChain(points, axis);
+			}
+		}
+
+		/// <summary>
+		/// Adds a straight road through points, each joined to the next along a direction
+		/// </summary>
+		/// <param name="points">The points, in any order</param>
+		/// <param name="along">The way the road runs</param>
+		private void AddChain(List<Vector2> points, Vector2 along)
+		{
+			List<Vector2> sorted = new List<Vector2>(points);
+			sorted.Sort((Vector2 a, Vector2 b) => Vector2.Dot(a, along).CompareTo(Vector2.Dot(b, along)));
+			for (int i = 1; i < sorted.Count; i++)
+			{
+				AddEdge(Node(sorted[i - 1]), Node(sorted[i]), false);
 			}
 		}
 

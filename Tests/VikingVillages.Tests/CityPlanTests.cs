@@ -19,7 +19,7 @@ namespace VikingVillages.Tests
 		/// </summary>
 		/// <param name="part">The piece</param>
 		/// <returns>True when it is</returns>
-		private static bool IsDoor(VillageBlueprints.Part part)
+		internal static bool IsDoor(VillageBlueprints.Part part)
 		{
 			return(part.Prefab.Contains("door") || part.Prefab == "darkwood_gate");
 		}

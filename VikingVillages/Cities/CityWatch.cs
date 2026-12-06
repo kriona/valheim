@@ -116,7 +116,7 @@ namespace VikingVillages
 							break;
 						}
 						Vector2 at = plan.Walls.Gates[gate];
-						Vector2 inward = (plan.Walls.Line.Center - at).normalized;
+						Vector2 inward = Inward(plan.Walls.Line, at);
 						Vector2 aside = new Vector2(-inward.y, inward.x) * (((role.Index % 2) == 0) ? GateApart / 2f : -GateApart / 2f);
 						points.Add(at + inward * GateIn + aside);
 						break;
@@ -176,7 +176,7 @@ namespace VikingVillages
 							break;
 						}
 						Vector2 at = plan.Walls.Gates[gate];
-						Vector2 inward = (line.Center - at).normalized;
+						Vector2 inward = Inward(line, at);
 						points.Add(at + new Vector2(-inward.y, inward.x) * (GateApart / 2f));
 						break;
 					}
@@ -185,6 +185,19 @@ namespace VikingVillages
 					break;
 			}
 			return(points);
+		}
+
+		/// <summary>
+		/// Works out the way into the city from a gate - straight in from the side of the walls it's on, wherever along
+		/// that side it stands
+		/// </summary>
+		/// <param name="line">The walls' line</param>
+		/// <param name="gate">Where the gate stands on the line</param>
+		/// <returns>The way in</returns>
+		private static Vector2 Inward(CityLayout.Box line, Vector2 gate)
+		{
+			int side = CityMoat.SideOf(line, gate);
+			return((side >= 0) ? -CityLayout.Sides[side] : (line.Center - gate).normalized);
 		}
 
 		/// <summary>

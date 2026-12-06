@@ -118,13 +118,11 @@ What the design takes for granted unless you say otherwise:
      The gates take the best sides, at random among sides rated the same, and the first two get the farms. Past the first two, each next side whose ground is open gets a gate half the time, stopping at the first that doesn't - so a city open all around has 2 gates half the time, 3 a quarter of the time and 4 a quarter. A rough side or one by the water never gets more than the first two.
 
      The road from each gate to the plaza is wider (6 meters to start, to be tested in play), and the smaller roads between buildings (about 4 meters) run from the plaza toward the walls with no gate
-  3. **The buildings** - one tavern by the plaza, the other tavern by the first gate and the barracks by the second, then the rest filling the space closest to the plaza first, so the city comes out as a rectangle or square. Each building takes the first free spot of these, in order:
-     1. The inside corner where a road meets the plaza's ring road, leaving a 2x2-meter space between the building's corner and the corner of the two roads
-     2. The inside corner where a road meets a gate's road
-     3. A corner of the ring road inside the walls, by a tower
-     4. Along a road, closest to the plaza
+  3. **The buildings** - one tavern by the plaza, then the other tavern on the first gate's road and the barracks on the second's, each as near the plaza as it fits, then the rest filling the space closest to the plaza first, so the city comes out as a rough square. Each building takes the first free spot of these, in order:
+     1. The inside corner where a road meets the plaza's ring road, leaving a 1x1-meter space between the building's corner and the corner of the two roads
+     2. Along a road or lane, closest to the plaza
 
-     A building is turned so its door faces a road, and half the buildings are built mirrored, left to right, for variety
+     Buildings keep 1 meter from the roads and from each other. The corners between the roads fill two rows deep - a row facing each road, and a row behind it, back to back, facing a 4-meter stone lane that runs across the city alongside the roads toward one pair of walls, or the ring road inside the walls where the row is the city's last, which leaves that lane out. A building is turned so its door faces a road, and half the buildings are built mirrored, left to right, for variety. The city is laid out 12 times, with the same buildings, and keeps the layout reaching least far from the plaza, so its ground stays within reach of its middle
   4. **The ring road** - a 4-meter stone road all the way around inside the walls, so the watch can patrol it and reach every stair up onto them. The road to each gate runs on across it and the ground inside the walls, through the gate to its drawbridge
   5. **The walls** - the gates first, each drawbridge (4 meters wide) centered on its road, with a 12-meter stretch of wall with stairs up to the top on either side of it, each climbing away from the gate, and on each side without a gate, one such stretch beside where its gate would stand, on one side or the other at random. Then the 4 towers, one at each corner, then 4-meter wall pieces filling the gaps until the wall is solid. The walled rectangle is rounded up to the next size where every side fills with whole wall pieces, leaving a little extra open ground inside
 

@@ -263,6 +263,12 @@ namespace VikingVillages
 		private const float EdgePathInto = 0.5f;
 
 		/// <summary>
+		/// The farthest past a building's front its door paths look for a road, in meters - as far as the walls' ring road
+		/// can stand from the city's buildings, with the walls' line rounded out to whole pieces
+		/// </summary>
+		private const float DoorPathFarthest = 8f;
+
+		/// <summary>
 		/// A square of ground a design marks to be painted dirt (see CityDesigns.DirtMarker) - its middle and the
 		/// directions of its sides, in the city's coordinates
 		/// </summary>
@@ -348,7 +354,7 @@ namespace VikingVillages
 				stairsHigh[side] = (mirrors.Next(2) == 1);
 			}
 			List<CityLayout.Building> buildings = toLayOut.ConvertAll((KeyValuePair<int, CityLayout.Building> entry) => entry.Value);
-			plan.Layout = CityLayout.Lay(designs.Plaza.Half, buildings, pick, gateRatings);
+			plan.Layout = CityLayout.LaySmallest(designs.Plaza.Half, buildings, pick, gateRatings);
 			plan.Walls = CityWalls.Lay(plan.Layout, designs.WallPiece, designs.GatePiece, designs.TowerPiece, designs.StairsPiece, stairsHigh);
 			plan.StakesFrom = CityParts.WallFace;
 			plan.MoatFrom = plan.StakesFrom + StakeStrip;
@@ -877,7 +883,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Adds the stone paths from a building's doors on the side facing its road out to the road
+		/// Adds the stone paths from a building's doors on the side facing its road out to the road - the nearest stone
+		/// road straight out from its front, up to DoorPathFarthest past it, like the walls' ring road for a building at the
+		/// city's edge, or else Gap past its front
 		/// </summary>
 		/// <param name="building">The building, with its doors</param>
 		private void AddDoorPaths(Building building)
@@ -894,7 +902,16 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				Vector2 end = spot + facing * (front - forward + CityLayout.Gap + 0.5f);
+				Vector2 end = spot + facing * (front - forward + CityLayout.Gap + EdgePathInto);
+				for (float along = EdgePathStep; along <= DoorPathFarthest; along += EdgePathStep)
+				{
+					Vector2 point = spot + facing * (front - forward + along);
+					if (OnStoneRoad(point))
+					{
+						end = point + facing * EdgePathInto;
+						break;
+					}
+				}
 				DoorPaths.Add(new KeyValuePair<Vector2, Vector2>(spot, end));
 			}
 		}
@@ -1225,7 +1242,7 @@ namespace VikingVillages
 			}
 			foreach (CityLayout.Road road in Walls.Roads)
 			{
-				if (road.Side >= 0 && road.Box.Contains(point))
+				if ((road.Side >= 0 || road.Lane) && road.Box.Contains(point))
 				{
 					return(true);
 				}

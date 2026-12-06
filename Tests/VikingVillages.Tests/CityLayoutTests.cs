@@ -247,6 +247,125 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the second tavern and the barracks take a corner by the plaza on the first and second gates'
+		/// roads
+		/// </summary>
+		/// <param name="seed">The random seed</param>
+		[Theory]
+		[InlineData(1)]
+		[InlineData(2)]
+		[InlineData(7)]
+		[InlineData(42)]
+		public void GateBuildingsByThePlaza(int seed)
+		{
+			CityLayout.Plan plan = CityLayout.Lay(new Vector2(14f, 14f), Buildings(), Seeded(seed));
+			// The first tavern is laid out first, then the second and the barracks
+			CityLayout.Placed tavern = plan.Buildings[1];
+			CityLayout.Placed barracks = plan.Buildings[2];
+			Assert.Equal(CityLayout.Kind.Tavern, tavern.Building.Kind);
+			Assert.Equal(CityLayout.Kind.Barracks, barracks.Building.Kind);
+			Assert.True(tavern.AtCorner);
+			Assert.True(barracks.AtCorner);
+			CityLayout.Road roadA = plan.Roads.Find((CityLayout.Road road) => road.Side == plan.GateA);
+			CityLayout.Road roadB = plan.Roads.Find((CityLayout.Road road) => road.Side == plan.GateB);
+			Assert.True(tavern.Box.Overlaps(roadA.Box.Grow(CityLayout.Gap + 0.01f)));
+			Assert.True(barracks.Box.Overlaps(roadB.Box.Grow(CityLayout.Gap + 0.01f)));
+		}
+
+		/// <summary>
+		/// Checks that every building's front faces a way in - a road or lane Gap out from it, or the city's edge, where
+		/// the walls' ring road runs - and that each lane has a building beside it on its far side from the plaza
+		/// </summary>
+		/// <param name="seed">The random seed</param>
+		[Theory]
+		[InlineData(1)]
+		[InlineData(2)]
+		[InlineData(7)]
+		[InlineData(42)]
+		public void EveryFrontFacesAWay(int seed)
+		{
+			AssertFrontsFaceAWay(CityLayout.Lay(new Vector2(14f, 14f), Buildings(), Seeded(seed)));
+		}
+
+		/// <summary>
+		/// Checks that a city with more buildings than its roads' first two rows hold lays lanes, with every building's
+		/// front still facing a way in
+		/// </summary>
+		/// <param name="seed">The random seed</param>
+		[Theory]
+		[InlineData(1)]
+		[InlineData(7)]
+		public void LanesForManyBuildings(int seed)
+		{
+			List<CityLayout.Building> buildings = Buildings();
+			for (int i = 0; i < 40; i++)
+			{
+				buildings.Add(new CityLayout.Building { Name = "House " + i, Half = new Vector2(5f, 5f) });
+			}
+			CityLayout.Plan plan = CityLayout.LaySmallest(new Vector2(14f, 14f), buildings, Seeded(seed));
+			Assert.Empty(plan.Unplaced);
+			Assert.Contains(plan.Roads, (CityLayout.Road road) => road.Lane);
+			AssertFrontsFaceAWay(plan);
+		}
+
+		/// <summary>
+		/// Checks that every building's front faces a way in - a road or lane Gap out from it, or the city's edge, where
+		/// the walls' ring road runs - and that each lane has a building beside it on its far side from the plaza
+		/// </summary>
+		/// <param name="plan">The layout</param>
+		private static void AssertFrontsFaceAWay(CityLayout.Plan plan)
+		{
+			foreach (CityLayout.Placed placed in plan.Buildings)
+			{
+				Vector2 facing = CityLayout.Sides[placed.Facing];
+				Vector2 front = placed.Center + facing * (CityLayout.Reach(CityLayout.Box.Around(Vector2.zero, placed.Box.Max - placed.Center), placed.Facing) + CityLayout.Gap + 0.5f);
+				bool onRoad = plan.Roads.Exists((CityLayout.Road road) => road.Box.Contains(front));
+				Assert.True(onRoad || !plan.Inside.Contains(front), placed.Building.Name + " faces no way in");
+			}
+			foreach (CityLayout.Road lane in plan.Roads.FindAll((CityLayout.Road road) => road.Lane))
+			{
+				Vector2 middle = lane.Box.Center;
+				Vector2 outward = ((lane.Box.Max.y - lane.Box.Min.y > lane.Box.Max.x - lane.Box.Min.x) ? new Vector2(Mathf.Sign(middle.x), 0f) : new Vector2(0f, Mathf.Sign(middle.y)));
+				Assert.Contains(plan.Buildings, (CityLayout.Placed placed) => placed.Box.Overlaps(lane.Box.Grow(CityLayout.Gap + 0.01f)) && Vector2.Dot(placed.Center - middle, outward) > 0f);
+			}
+		}
+
+		/// <summary>
+		/// Checks that the layout kept out of several tries reaches no farther from the plaza than the first try, which
+		/// takes the same picks a single layout does
+		/// </summary>
+		/// <param name="seed">The random seed</param>
+		[Theory]
+		[InlineData(1)]
+		[InlineData(2)]
+		[InlineData(7)]
+		[InlineData(42)]
+		public void KeepsTheSmallest(int seed)
+		{
+			CityLayout.Plan first = CityLayout.Lay(new Vector2(14f, 14f), Buildings(), Seeded(seed));
+			CityLayout.Plan smallest = CityLayout.LaySmallest(new Vector2(14f, 14f), Buildings(), Seeded(seed));
+			Assert.Empty(smallest.Unplaced);
+			Assert.True(CityLayout.Farthest(smallest.Inside) <= CityLayout.Farthest(first.Inside) + 0.001f);
+		}
+
+		/// <summary>
+		/// Checks how deep a row of buildings is, by the deepest from its doors back, and how long the gates' roads'
+		/// buildings are along their road, leaving out the first tavern and the other buildings
+		/// </summary>
+		[Fact]
+		public void MeasuresRows()
+		{
+			List<CityLayout.Building> buildings = new List<CityLayout.Building>();
+			buildings.Add(new CityLayout.Building { Name = "Side door", Half = new Vector2(11f, 3f), Door = new Vector2(1f, 0f) });
+			buildings.Add(new CityLayout.Building { Name = "Front door", Half = new Vector2(10f, 7f), Door = new Vector2(0f, 1f) });
+			buildings.Add(new CityLayout.Building { Name = "Tavern", Half = new Vector2(20f, 4f), Door = new Vector2(0f, 1f), Kind = CityLayout.Kind.Tavern });
+			buildings.Add(new CityLayout.Building { Name = "Tavern", Half = new Vector2(12f, 4f), Door = new Vector2(0f, 1f), Kind = CityLayout.Kind.Tavern });
+			buildings.Add(new CityLayout.Building { Name = "Barracks", Half = new Vector2(4f, 9f), Door = new Vector2(1f, 0f), Kind = CityLayout.Kind.Barracks });
+			Assert.Equal(22f, CityLayout.RowDepth(buildings));
+			Assert.Equal(24f, CityLayout.GateRoadLength(buildings));
+		}
+
+		/// <summary>
 		/// Checks how the wall piece meets the walls' line - 4 meters long, its inside across the line, reaching out as
 		/// far as its walkway
 		/// </summary>

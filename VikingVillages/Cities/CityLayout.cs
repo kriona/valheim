@@ -5,15 +5,20 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// Lays a city out on north/east/south/west grid lines around its plaza - the plaza and the stone road around it,
-	/// the gates' sides, a road from the plaza toward each wall, and the buildings snapped to plots along the roads,
-	/// their doors facing a road - all in the city's own flat coordinates, x east and z north from the plaza's middle
+	/// the gates' sides, a road from the plaza toward each wall, lanes alongside one pair of those roads, and the
+	/// buildings snapped to plots along the roads and lanes, their doors facing one - all in the city's own flat
+	/// coordinates, x east and z north from the plaza's middle
 	/// </summary>
 	/// <remarks>
 	/// Each building takes the free plot nearest the plaza: first the inside corners where a road meets the plaza's
-	/// road, leaving Gap meters between the building's corner and the corner of the two roads, then along the roads,
-	/// closest to the plaza first, so the city comes out as a rectangle or square. One tavern takes a corner by the
-	/// plaza ahead of the rest, and the other tavern and the barracks take plots along the first two gates' roads after
-	/// them, out toward the gates. The walls are laid around what this lays out (see CityWalls)
+	/// road, leaving Gap meters between the building's corner and the corner of the two roads, then along the roads and
+	/// lanes, closest to the plaza first, so the city comes out as a rough square. The lanes run alongside the roads
+	/// toward one pair of opposite sides, as far apart as two rows of the deepest building back to back, so the corners
+	/// between the roads fill with a row facing each road and a row behind it facing the lane. One tavern takes a corner
+	/// by the plaza ahead of the rest, then the other tavern and the barracks take the plots nearest the plaza along the
+	/// first two gates' roads. A lane with buildings only on the plaza's side of it isn't laid, and those buildings face
+	/// the walls' ring road instead. A city is laid out several times, keeping the one reaching least far from the
+	/// plaza (see LaySmallest). The walls are laid around what this lays out (see CityWalls)
 	/// </remarks>
 	internal static class CityLayout
 	{
@@ -26,10 +31,27 @@ namespace VikingVillages
 		public const float SideRoadWidth = 4f;
 
 		/// <summary>
-		/// How far a building keeps from a road and from another building, in meters - the 2x2-meter space between a
+		/// How far a building keeps from a road and from another building, in meters - the 1x1-meter space between a
 		/// building's corner and the corner of two roads
 		/// </summary>
-		public const float Gap = 2f;
+		public const float Gap = 1f;
+
+		/// <summary>
+		/// How wide a lane is, and how many there are on each side of the roads they run alongside, at most
+		/// </summary>
+		public const float LaneWidth = 4f;
+		private const int LanesEachSide = 2;
+
+		/// <summary>
+		/// How far short of the plaza's road's corner the middle of a building's front along it stands at least, in
+		/// meters (see FacesItsRoad)
+		/// </summary>
+		private const float FrontOnRoad = 1f;
+
+		/// <summary>
+		/// How many layouts a city tries, keeping the smallest (see LaySmallest)
+		/// </summary>
+		public const int LayoutTries = 12;
 
 		/// <summary>
 		/// How far apart the plots tried along a road are, and how many are tried along each, in meters
@@ -190,7 +212,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// A road - the ground it takes, its width, which side of the plaza it runs out toward (an index into Sides, or
-		/// -1 for the road around the plaza) and whether it leads to a gate
+		/// -1 for the road around the plaza and the lanes), whether it leads to a gate, and whether it's a lane, which runs
+		/// across the whole city alongside the roads toward one pair of sides
 		/// </summary>
 		public class Road
 		{
@@ -198,6 +221,7 @@ namespace VikingVillages
 			public float Width;
 			public int Side;
 			public bool Gate;
+			public bool Lane;
 		}
 
 		/// <summary>
@@ -218,7 +242,7 @@ namespace VikingVillages
 			public Box Inside;
 
 			/// <summary>
-			/// Gets the first gate's side, which has the second tavern by it, and the second's, which has the barracks
+			/// Gets the first gate's side, which has the second tavern on its road, and the second's, which has the barracks
 			/// </summary>
 			public int GateA => Gates[0];
 			public int GateB => Gates[1];
@@ -237,7 +261,8 @@ namespace VikingVillages
 		/// <summary>
 		/// A straight stretch of road edge buildings can stand along - where it starts, at the corner nearest the plaza,
 		/// the way along it away from the plaza, the way from the road out into the plots, how far along it a plot can
-		/// start, which side the road runs toward (an index into Sides) and whether it's a gate's road
+		/// start, which side the road runs toward (an index into Sides), whether it's a gate's road, whether it runs
+		/// along the plaza's road and whether it's a lane's, starting where the lane crosses a road
 		/// </summary>
 		internal struct Frontage
 		{
@@ -248,6 +273,7 @@ namespace VikingVillages
 			public int Side;
 			public bool Gate;
 			public bool PlazaSide;
+			public bool Lane;
 		}
 
 		/// <summary>
@@ -314,15 +340,24 @@ namespace VikingVillages
 			plan.Plaza = Box.Around(Vector2.zero, Turned(plazaHalf, plan.PlazaYaw));
 			plan.PlazaRoad = plan.Plaza.Grow(PlazaRoadWidth);
 			plan.Gates = PickGates(pick, ratings);
+			// The lanes run alongside the first two gates' roads when those run toward opposite sides, so the long
+			// buildings on them never have a lane crossing their plot
+			int laneSide = (((plan.GateA % 2) == (plan.GateB % 2)) ? plan.GateA % 2 : pick(2));
+			List<Road> lanes = Lanes(plan, laneSide, RowDepth(buildings), GateRoadLength(buildings));
 			List<Frontage> frontages = Frontages(plan);
+			frontages.AddRange(LaneFrontages(plan, lanes, laneSide));
 			List<Box> taken = new List<Box>();
 			taken.Add(plan.PlazaRoad);
 			foreach (Road road in RadialRoads(plan, 1000f))
 			{
 				taken.Add(road.Box.Grow(Gap));
 			}
-			// The first tavern by the plaza, then the rest in a random order, then the second tavern and the barracks by
-			// the gates, once the rest show how far out the city reaches
+			foreach (Road lane in lanes)
+			{
+				taken.Add(lane.Box.Grow(Gap));
+			}
+			// The first tavern by the plaza, then the second tavern and the barracks on the gates' roads, then the rest in
+			// a random order
 			List<Building> first = new List<Building>();
 			List<Building> rest = new List<Building>();
 			List<Building> byGates = new List<Building>();
@@ -346,21 +381,12 @@ namespace VikingVillages
 			Shuffle(rest, pick);
 			foreach (Building building in first)
 			{
-				Place(plan, building, frontages, taken, (Frontage frontage, float offset) => offset == 0f);
+				Place(plan, building, frontages, taken, (Frontage frontage, float offset) => offset == 0f && !frontage.Lane);
 			}
+			PlaceByGates(plan, byGates, frontages, taken);
 			foreach (Building building in rest)
 			{
 				Place(plan, building, frontages, taken, null);
-			}
-			bool tavernPlaced = false;
-			foreach (Building building in byGates)
-			{
-				int side = ((building.Kind == Kind.Tavern && !tavernPlaced) ? plan.GateA : plan.GateB);
-				if (building.Kind == Kind.Tavern)
-				{
-					tavernPlaced = true;
-				}
-				PlaceByGate(plan, building, side, frontages, taken);
 			}
 			plan.Inside = plan.PlazaRoad;
 			foreach (Placed placed in plan.Buildings)
@@ -370,7 +396,259 @@ namespace VikingVillages
 			plan.Inside = plan.Inside.Grow(Gap);
 			plan.Roads.Add(new Road { Box = plan.PlazaRoad, Width = PlazaRoadWidth, Side = -1, Gate = false });
 			plan.Roads.AddRange(RadialRoads(plan, 0f));
+			plan.Roads.AddRange(UsedLanes(plan, lanes, laneSide));
 			return(plan);
+		}
+
+		/// <summary>
+		/// Lays out the second tavern on the first gate's road and the barracks on the second's, each at the free plot
+		/// nearest the plaza - in the order listed, or the other way round when that leaves one of them away from the
+		/// corners by the plaza, since the first laid out can take the corner between the two roads that the other needs
+		/// </summary>
+		/// <param name="plan">The layout, added to</param>
+		/// <param name="byGates">The second tavern and the barracks, in either order</param>
+		/// <param name="frontages">The stretches of road edge</param>
+		/// <param name="taken">The ground the plaza's road, the roads and the lanes take, grown by Gap</param>
+		internal static void PlaceByGates(Plan plan, List<Building> byGates, List<Frontage> frontages, List<Box> taken)
+		{
+			int before = plan.Buildings.Count;
+			if (PlaceInOrder(plan, byGates, frontages, taken))
+			{
+				return;
+			}
+			plan.Buildings.RemoveRange(before, plan.Buildings.Count - before);
+			plan.Unplaced.RemoveAll((Building building) => byGates.Contains(building));
+			List<Building> reversed = new List<Building>(byGates);
+			reversed.Reverse();
+			PlaceInOrder(plan, reversed, frontages, taken);
+		}
+
+		/// <summary>
+		/// Lays out the second tavern on the first gate's road and the barracks on the second's, in the order given, each
+		/// at the free plot nearest the plaza
+		/// </summary>
+		/// <param name="plan">The layout, added to</param>
+		/// <param name="order">The second tavern and the barracks, in the order to lay them out</param>
+		/// <param name="frontages">The stretches of road edge</param>
+		/// <param name="taken">The ground the plaza's road, the roads and the lanes take, grown by Gap</param>
+		/// <returns>True when every one of them is at a corner by the plaza</returns>
+		private static bool PlaceInOrder(Plan plan, List<Building> order, List<Frontage> frontages, List<Box> taken)
+		{
+			bool tavernPlaced = false;
+			bool allAtCorners = true;
+			foreach (Building building in order)
+			{
+				int side = ((building.Kind == Kind.Tavern && !tavernPlaced) ? plan.GateA : plan.GateB);
+				if (building.Kind == Kind.Tavern)
+				{
+					tavernPlaced = true;
+				}
+				if (!Place(plan, building, frontages, taken, (Frontage frontage, float offset) => frontage.Side == side && !frontage.PlazaSide && !frontage.Lane) || !plan.Buildings[plan.Buildings.Count - 1].AtCorner)
+				{
+					allAtCorners = false;
+				}
+			}
+			return(allAtCorners);
+		}
+
+		/// <summary>
+		/// Lays a city out LayoutTries times, each with picks of its own, and keeps the smallest - the one leaving out the
+		/// fewest buildings, then reaching least far from the plaza, since the city's ground has to load from its middle,
+		/// then taking the least ground
+		/// </summary>
+		/// <param name="plazaHalf">Half the plaza's footprint across and deep, before it's turned</param>
+		/// <param name="buildings">The buildings to lay out</param>
+		/// <param name="pick">Picks a number from 0 up to but not including the one given</param>
+		/// <param name="ratings">Each side's rating for a gate (see CityGateSides), or null to rate them all the
+		/// same</param>
+		/// <returns>The layout</returns>
+		public static Plan LaySmallest(Vector2 plazaHalf, List<Building> buildings, System.Func<int, int> pick, int[] ratings = null)
+		{
+			Plan best = null;
+			for (int i = 0; i < LayoutTries; i++)
+			{
+				Plan plan = Lay(plazaHalf, buildings, pick, ratings);
+				if (best == null || Smaller(plan, best))
+				{
+					best = plan;
+				}
+			}
+			return(best);
+		}
+
+		/// <summary>
+		/// Checks whether a layout is smaller than another - leaving out fewer buildings, then reaching less far from the
+		/// plaza, then taking less ground
+		/// </summary>
+		/// <param name="plan">The layout</param>
+		/// <param name="other">The layout it's set against</param>
+		/// <returns>True when it is</returns>
+		internal static bool Smaller(Plan plan, Plan other)
+		{
+			if (plan.Unplaced.Count != other.Unplaced.Count)
+			{
+				return(plan.Unplaced.Count < other.Unplaced.Count);
+			}
+			float reach = Farthest(plan.Inside);
+			float otherReach = Farthest(other.Inside);
+			if (Mathf.Abs(reach - otherReach) > 0.01f)
+			{
+				return(reach < otherReach);
+			}
+			return(Area(plan.Inside) < Area(other.Inside));
+		}
+
+		/// <summary>
+		/// Gets how far a box reaches from the plaza's middle along the grid lines, on its farthest side
+		/// </summary>
+		/// <param name="box">The box</param>
+		/// <returns>The reach, in meters</returns>
+		internal static float Farthest(Box box)
+		{
+			return(Mathf.Max(Mathf.Max(Reach(box, 0), Reach(box, 1)), Mathf.Max(Reach(box, 2), Reach(box, 3))));
+		}
+
+		/// <summary>
+		/// Gets the ground a box takes
+		/// </summary>
+		/// <param name="box">The box</param>
+		/// <returns>Its area, in square meters</returns>
+		private static float Area(Box box)
+		{
+			return((box.Max.x - box.Min.x) * (box.Max.y - box.Min.y));
+		}
+
+		/// <summary>
+		/// Works out how deep a row of buildings is - the deepest of them, measured away from the road its doors face
+		/// </summary>
+		/// <param name="buildings">The buildings</param>
+		/// <returns>The depth, in meters</returns>
+		internal static float RowDepth(List<Building> buildings)
+		{
+			float deepest = 0f;
+			foreach (Building building in buildings)
+			{
+				float deep = ((Mathf.Abs(building.Door.x) > Mathf.Abs(building.Door.y)) ? building.Half.x : building.Half.y) * 2f;
+				deepest = Mathf.Max(deepest, deep);
+			}
+			return(deepest);
+		}
+
+		/// <summary>
+		/// Works out how long the buildings that stand on the first two gates' roads - the second tavern and the barracks
+		/// - are along their road, the longest of them
+		/// </summary>
+		/// <param name="buildings">The buildings</param>
+		/// <returns>The length, in meters, or 0 with none</returns>
+		internal static float GateRoadLength(List<Building> buildings)
+		{
+			float longest = 0f;
+			bool plazaTavern = false;
+			foreach (Building building in buildings)
+			{
+				if (building.Kind == Kind.Building || (building.Kind == Kind.Tavern && !plazaTavern))
+				{
+					plazaTavern |= (building.Kind == Kind.Tavern);
+					continue;
+				}
+				float length = ((Mathf.Abs(building.Door.x) > Mathf.Abs(building.Door.y)) ? building.Half.y : building.Half.x) * 2f;
+				longest = Mathf.Max(longest, length);
+			}
+			return(longest);
+		}
+
+		/// <summary>
+		/// Lays out the lanes - running the whole way alongside the roads toward one pair of opposite sides, LanesEachSide
+		/// on either side of them, each as far out as a row facing the road before it and a row back to back with that
+		/// facing the lane, never through the plaza's road, and the first past the plot nearest the plaza along a gate's
+		/// road it crosses, so the second tavern or the barracks fits there
+		/// </summary>
+		/// <param name="plan">The layout, with its plaza and gates</param>
+		/// <param name="laneSide">The side the lanes run toward, 0 for north and south or 1 for east and west</param>
+		/// <param name="depth">How deep a row of buildings is (see RowDepth)</param>
+		/// <param name="gateRoadLength">How long the buildings on the first two gates' roads are along them (see
+		/// GateRoadLength)</param>
+		/// <returns>The lanes, each running 1000 meters either way</returns>
+		internal static List<Road> Lanes(Plan plan, int laneSide, float depth, float gateRoadLength)
+		{
+			List<Road> lanes = new List<Road>();
+			Vector2 along = Sides[laneSide];
+			float roadHalf = Mathf.Max(RoadWidth(plan, laneSide), RoadWidth(plan, laneSide + 2)) / 2f;
+			foreach (int across in new[] { laneSide + 1, (laneSide + 3) % 4 })
+			{
+				Vector2 outward = Sides[across];
+				float edge = Mathf.Max(roadHalf + 3f * Gap + 2f * depth, Reach(plan.PlazaRoad, across) + Gap);
+				if (plan.Gates.Count >= 2 && (across == plan.GateA || across == plan.GateB))
+				{
+					edge = Mathf.Max(edge, Reach(plan.PlazaRoad, across) + 2f * Gap + gateRoadLength);
+				}
+				for (int i = 0; i < LanesEachSide; i++)
+				{
+					Vector2 middle = outward * (edge + LaneWidth / 2f);
+					Vector2 half = new Vector2(Mathf.Abs(outward.x), Mathf.Abs(outward.y)) * (LaneWidth / 2f) + new Vector2(Mathf.Abs(along.x), Mathf.Abs(along.y)) * 1000f;
+					lanes.Add(new Road { Box = Box.Around(middle, half), Width = LaneWidth, Side = -1, Gate = false, Lane = true });
+					edge += LaneWidth + 3f * Gap + 2f * depth;
+				}
+			}
+			return(lanes);
+		}
+
+		/// <summary>
+		/// Lists the stretches of lane edge buildings can stand along - both edges of each lane, both ways from where it
+		/// crosses the road out toward its side
+		/// </summary>
+		/// <param name="plan">The layout, with its plaza and gates</param>
+		/// <param name="lanes">The lanes (see Lanes)</param>
+		/// <param name="laneSide">The side the lanes run toward, 0 for north and south or 1 for east and west</param>
+		/// <returns>The stretches, each starting where its lane meets the road it crosses</returns>
+		internal static List<Frontage> LaneFrontages(Plan plan, List<Road> lanes, int laneSide)
+		{
+			List<Frontage> frontages = new List<Frontage>();
+			foreach (Road lane in lanes)
+			{
+				Vector2 middle = lane.Box.Center;
+				Vector2 outward = ((Mathf.Abs(Sides[laneSide].x) > 0.5f) ? new Vector2(0f, Mathf.Sign(middle.y)) : new Vector2(Mathf.Sign(middle.x), 0f));
+				int crossed = System.Array.IndexOf(Sides, outward);
+				Vector2 at = outward * Vector2.Dot(middle, outward);
+				foreach (int alongSide in new[] { laneSide, laneSide + 2 })
+				{
+					Vector2 along = Sides[alongSide];
+					Vector2 start = at + along * (RoadWidth(plan, crossed) / 2f);
+					foreach (Vector2 away in new[] { outward, -outward })
+					{
+						frontages.Add(new Frontage { Start = start + away * (LaneWidth / 2f), Along = along, Out = away, Length = MostSteps * Step, Side = alongSide, Gate = false, PlazaSide = false, Lane = true });
+					}
+				}
+			}
+			return(frontages);
+		}
+
+		/// <summary>
+		/// Lays out the lanes with a building beside them farther out, running across the ground the city's buildings
+		/// take - a lane with buildings only on the plaza's side of it would run along the walls' ring road, which the
+		/// buildings face instead
+		/// </summary>
+		/// <param name="plan">The layout, with its buildings and the ground they take</param>
+		/// <param name="lanes">The lanes (see Lanes)</param>
+		/// <param name="laneSide">The side the lanes run toward, 0 for north and south or 1 for east and west</param>
+		/// <returns>The lanes laid out</returns>
+		internal static List<Road> UsedLanes(Plan plan, List<Road> lanes, int laneSide)
+		{
+			List<Road> used = new List<Road>();
+			bool northSouth = (laneSide == 0);
+			foreach (Road lane in lanes)
+			{
+				Box beside = lane.Box.Grow(Gap + 0.01f);
+				Vector2 outward = (northSouth ? new Vector2(Mathf.Sign(lane.Box.Center.x), 0f) : new Vector2(0f, Mathf.Sign(lane.Box.Center.y)));
+				float middle = Vector2.Dot(lane.Box.Center, outward);
+				if (!plan.Buildings.Exists((Placed placed) => placed.Box.Overlaps(beside) && Vector2.Dot(placed.Center, outward) > middle))
+				{
+					continue;
+				}
+				Box box = (northSouth ? new Box { Min = new Vector2(lane.Box.Min.x, plan.Inside.Min.y), Max = new Vector2(lane.Box.Max.x, plan.Inside.Max.y) } : new Box { Min = new Vector2(plan.Inside.Min.x, lane.Box.Min.y), Max = new Vector2(plan.Inside.Max.x, lane.Box.Max.y) });
+				used.Add(new Road { Box = box, Width = LaneWidth, Side = -1, Gate = false, Lane = true });
+			}
+			return(used);
 		}
 
 		/// <summary>
@@ -530,7 +808,27 @@ namespace VikingVillages
 			float deep = Mathf.Abs(frontage.Out.x) * half.x + Mathf.Abs(frontage.Out.y) * half.y;
 			Vector2 center = frontage.Start + frontage.Along * (offset + Gap + along) + frontage.Out * (Gap + deep);
 			int facing = System.Array.IndexOf(Sides, -frontage.Out);
-			return(new Placed { Building = building, Center = center, Yaw = yaw, Box = Box.Around(center, half), Facing = facing, AtCorner = (offset == 0f) });
+			return(new Placed { Building = building, Center = center, Yaw = yaw, Box = Box.Around(center, half), Facing = facing, AtCorner = (offset == 0f && !frontage.Lane) });
+		}
+
+		/// <summary>
+		/// Checks whether a building at a plot along the plaza's road has the middle of its front facing that road, at
+		/// least FrontOnRoad short of the road's corner, so a door in the middle has the road to lead out to - a road or
+		/// lane runs on as far as the buildings along it
+		/// </summary>
+		/// <param name="placed">The building as it would stand</param>
+		/// <param name="frontage">The stretch of road edge</param>
+		/// <param name="offset">How far along the stretch the plot starts, in meters</param>
+		/// <returns>True when it does</returns>
+		internal static bool FacesItsRoad(Placed placed, Frontage frontage, float offset)
+		{
+			if (!frontage.PlazaSide)
+			{
+				return(true);
+			}
+			Vector2 half = (placed.Box.Max - placed.Box.Min) / 2f;
+			float along = Mathf.Abs(frontage.Along.x) * half.x + Mathf.Abs(frontage.Along.y) * half.y;
+			return(offset + along + FrontOnRoad <= frontage.Length);
 		}
 
 		/// <summary>
@@ -586,7 +884,7 @@ namespace VikingVillages
 					Placed placed = At(building, frontage, offset);
 					// A corner by the plaza comes ahead of any plot along a road
 					float cost = (placed.AtCorner ? 0f : 100000f) + placed.Center.magnitude;
-					if (cost >= bestCost || !Fits(placed, taken, plan))
+					if (cost >= bestCost || !FacesItsRoad(placed, frontage, offset) || !Fits(placed, taken, plan))
 					{
 						continue;
 					}
@@ -600,63 +898,6 @@ namespace VikingVillages
 				return(false);
 			}
 			plan.Buildings.Add(best);
-			return(true);
-		}
-
-		/// <summary>
-		/// Lays a building out by a gate - along its road, at the plot farthest out that keeps within how far the rest of
-		/// the city reaches toward it, or else the nearest free plot past that
-		/// </summary>
-		/// <param name="plan">The layout, added to</param>
-		/// <param name="building">The building</param>
-		/// <param name="side">The gate's side, an index into Sides</param>
-		/// <param name="frontages">The stretches of road edge</param>
-		/// <param name="taken">The ground the plaza's road and the roads take, grown by Gap</param>
-		/// <returns>False when there's no room for it, when it's noted as left out</returns>
-		internal static bool PlaceByGate(Plan plan, Building building, int side, List<Frontage> frontages, List<Box> taken)
-		{
-			Box reach = plan.PlazaRoad;
-			foreach (Placed placed in plan.Buildings)
-			{
-				reach = reach.Union(placed.Box);
-			}
-			float limit = Reach(reach, side);
-			Placed inside = null;
-			Placed outside = null;
-			foreach (Frontage frontage in frontages)
-			{
-				if (frontage.Side != side || frontage.PlazaSide)
-				{
-					continue;
-				}
-				for (int step = 0; step <= MostSteps; step++)
-				{
-					Placed placed = At(building, frontage, step * Step);
-					if (!Fits(placed, taken, plan))
-					{
-						continue;
-					}
-					float outward = Reach(placed.Box, side);
-					if (outward <= limit + 0.001f)
-					{
-						if (inside == null || outward > Reach(inside.Box, side))
-						{
-							inside = placed;
-						}
-					}
-					else if (outside == null || outward < Reach(outside.Box, side))
-					{
-						outside = placed;
-					}
-				}
-			}
-			Placed chosen = (inside ?? outside);
-			if (chosen == null)
-			{
-				plan.Unplaced.Add(building);
-				return(false);
-			}
-			plan.Buildings.Add(chosen);
 			return(true);
 		}
 

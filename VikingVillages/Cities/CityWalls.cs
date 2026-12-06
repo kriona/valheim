@@ -150,6 +150,14 @@ namespace VikingVillages
 			}
 			foreach (CityLayout.Road road in layout.Roads)
 			{
+				if (road.Lane)
+				{
+					// A lane runs on both ways to the ring road
+					bool northSouth = (road.Box.Max.y - road.Box.Min.y > road.Box.Max.x - road.Box.Min.x);
+					CityLayout.Box box = (northSouth ? new CityLayout.Box { Min = new Vector2(road.Box.Min.x, plan.RingInner.Min.y), Max = new Vector2(road.Box.Max.x, plan.RingInner.Max.y) } : new CityLayout.Box { Min = new Vector2(plan.RingInner.Min.x, road.Box.Min.y), Max = new Vector2(plan.RingInner.Max.x, road.Box.Max.y) });
+					plan.Roads.Add(new CityLayout.Road { Box = box, Width = road.Width, Side = road.Side, Gate = false, Lane = true });
+					continue;
+				}
 				if (road.Side < 0)
 				{
 					plan.Roads.Add(road);
