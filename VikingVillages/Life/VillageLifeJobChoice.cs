@@ -11,6 +11,48 @@ namespace VikingVillages
 	internal partial class VillageLife
 	{
 		/// <summary>
+		/// The budget the vikings this client runs share for their looks for work, which spreads them over frames
+		/// </summary>
+		private static readonly WorkLookBudget workLooks = new WorkLookBudget(WorkLookFrameMs, WorkLookMaxWait);
+
+		/// <summary>
+		/// When the viking started waiting for a frame to look for work in, in Time.time seconds, or -1 while it isn't
+		/// </summary>
+		private float workLookWaitSince = -1f;
+
+		/// <summary>
+		/// Checks whether the viking may look for work in this frame (see WorkLookBudget), noting when it starts waiting
+		/// for a later one
+		/// </summary>
+		/// <param name="why">What it looks for work for, for the test log's totals</param>
+		/// <returns>True when it may</returns>
+		private bool MayLookForWork(string why)
+		{
+			float waited = ((workLookWaitSince < 0f) ? 0f : Time.time - workLookWaitSince);
+			if (workLooks.Allows(Time.frameCount, waited))
+			{
+				workLookWaitSince = -1f;
+				return(true);
+			}
+			if (workLookWaitSince < 0f)
+			{
+				workLookWaitSince = Time.time;
+				TestLog.Count("Looks for work put off to a later frame", why);
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Adds a look for work that went ahead to this frame's (see WorkLookBudget)
+		/// </summary>
+		/// <param name="start">When it started, from Stopwatch.GetTimestamp</param>
+		private static void SpentLookingForWork(long start)
+		{
+			long ticks = System.Diagnostics.Stopwatch.GetTimestamp() - start;
+			workLooks.Spend(Time.frameCount, ticks * 1000d / System.Diagnostics.Stopwatch.Frequency);
+		}
+
+		/// <summary>
 		/// Picks what the viking does next - lightening its load first when it carries more than it can, then putting
 		/// away what it brought home from a quest, and otherwise by
 		/// the time of day: resting or keeping watch at night, getting up in the morning, gathering at the fire at dusk -

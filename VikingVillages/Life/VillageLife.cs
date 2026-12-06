@@ -603,6 +603,15 @@ namespace VikingVillages
 		private const float FirstJobSpread = 1f;
 
 		/// <summary>
+		/// How long the vikings' looks for work in one frame may take before the rest wait for a later frame, in
+		/// milliseconds, how long a viking waits at most before it looks anyway, in seconds, and how long one with no job
+		/// stands about before trying again, in seconds (see WorkLookBudget)
+		/// </summary>
+		private const double WorkLookFrameMs = 3d;
+		private const float WorkLookMaxWait = 1f;
+		private const float WorkLookRetry = 0.2f;
+
+		/// <summary>
 		/// How often the viking looks at whether to use a forsaken power for its job, and for how long after its job
 		/// starts, or first takes it out of the village, it may use one for it, in seconds
 		/// </summary>
@@ -2826,10 +2835,12 @@ namespace VikingVillages
 				job = new GatherJob(this, false, true);
 				job.Begin();
 			}
-			if (!traveler && Time.time >= nextWorkCheck)
+			// Put off to a later frame while this one's looks for work have run long
+			if (!traveler && Time.time >= nextWorkCheck && MayLookForWork("checking for work"))
 			{
 				// Looked at every WorkCheckInterval, whatever the job
 				nextWorkCheck = Time.time + WorkCheckInterval;
+				long lookStart = System.Diagnostics.Stopwatch.GetTimestamp();
 				long checkStart = PerfLog.Start();
 				Job work = null;
 				// Done food burns before long, so it's taken off ahead of loot, even partway through putting loot away - and
@@ -2890,6 +2901,7 @@ namespace VikingVillages
 					job.Begin();
 				}
 				PerfLog.End(PerfLog.LifeGroup, "check for work", checkStart);
+				SpentLookingForWork(lookStart);
 			}
 			if (!lifeStarted)
 			{
@@ -2901,12 +2913,20 @@ namespace VikingVillages
 					job.Begin();
 				}
 			}
+			if (job == null && !MayLookForWork("picking a job"))
+			{
+				// This frame's looks for work have run long, so it stands about a moment and picks once that's over
+				job = new IdleJob(this, WorkLookRetry);
+				job.Begin();
+			}
 			if (job == null)
 			{
+				long lookStart = System.Diagnostics.Stopwatch.GetTimestamp();
 				long choiceStart = PerfLog.Start();
 				job = (traveler ? ChooseTravelerJob() : (PointedRepair() ?? ChooseJob()));
 				job.Begin();
 				PerfLog.EndOf(PerfLog.ChoiceGroup, job, choiceStart);
+				SpentLookingForWork(lookStart);
 			}
 			partStart = PerfLog.Start();
 			RefuseJob();
