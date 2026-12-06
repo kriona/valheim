@@ -115,6 +115,11 @@ namespace VikingVillages
 			/// The text saved with it, like a sign's, or ""
 			/// </summary>
 			public string Text = "";
+
+			/// <summary>
+			/// For a piece of a mirrored design, the piece it mirrors, or null (see BlueprintMirror)
+			/// </summary>
+			public Part Drawn;
 		}
 
 		/// <summary>
@@ -182,6 +187,11 @@ namespace VikingVillages
 			/// ground painted dirt (see CityDesigns.TakeGroundMarkers)
 			/// </summary>
 			public List<Part> DirtMarkers = new List<Part>();
+
+			/// <summary>
+			/// For a mirrored design, the design it mirrors, or null (see BlueprintMirror)
+			/// </summary>
+			public Design Drawn;
 		}
 
 		/// <summary>

@@ -51,6 +51,7 @@ namespace VikingVillages.Tests
 			designs.Wall = Fires(CityLayoutTests.Design("Wall_Segment"));
 			designs.Gate = Fires(CityLayoutTests.Design("Gate"));
 			designs.Tower = Fires(CityLayoutTests.Design("Tower"));
+			designs.Stairs = Fires(CityLayoutTests.Design("Wall_Stairs"));
 			foreach (string name in BuildingNames)
 			{
 				designs.Buildings.Add(Fires(CityLayoutTests.Design(name)));
@@ -58,6 +59,7 @@ namespace VikingVillages.Tests
 			Assert.True(CityParts.MeasureWall(designs.Wall.Parts, out designs.WallPiece));
 			Assert.True(CityParts.MeasureGate(designs.Gate.Parts, IsDoor, out designs.GatePiece));
 			Assert.True(CityParts.MeasureTower(designs.Tower.Parts, out designs.TowerPiece));
+			Assert.True(CityParts.MeasureStairs(designs.Stairs.Parts, out designs.StairsPiece));
 			return(designs);
 		}
 
@@ -111,8 +113,9 @@ namespace VikingVillages.Tests
 		[InlineData("Plaza", 41, 260)]
 		[InlineData("Portal_Hub", 16, 55)]
 		[InlineData("Wall_Segment", 6, 0)]
-		[InlineData("Gate", 19, 0)]
+		[InlineData("Gate", 6, 16)]
 		[InlineData("Tower", 5, 0)]
+		[InlineData("Wall_Stairs", 6, 0)]
 		public void TakesGroundMarkers(string name, int markers, int dirt)
 		{
 			VillageBlueprints.Design design = CityLayoutTests.Design(name);

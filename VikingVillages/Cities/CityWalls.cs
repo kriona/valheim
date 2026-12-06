@@ -27,7 +27,8 @@ namespace VikingVillages
 		/// along the line and the way into the city, how far its walls run along the line either side of that point, and
 		/// how far it reaches into the city past the line, and for a gate, how far out past the line its drawbridge
 		/// stands. A tower has two arms instead, one along each side of its corner, each running Arm meters along its
-		/// side
+		/// side. A wall piece with stairs up to the walkway climbs them the way Rise says along its line, 1 with Along
+		/// and -1 against it, and every other piece has a Rise of 0
 		/// </summary>
 		public class Piece
 		{
@@ -41,27 +42,40 @@ namespace VikingVillages
 			public Vector2 ArmA;
 			public Vector2 ArmB;
 			public float Arm;
+			public float Rise;
 
 			/// <summary>
 			/// Gets how long a wall piece is along the line, which is how far apart the pieces stand
 			/// </summary>
 			public float Pitch => (SpanMax - SpanMin);
+
+			/// <summary>
+			/// Gets how the piece's design meets the line once it's mirrored (see BlueprintMirror) - every point and way
+			/// mirrored, and its lengths, reaches and Rise the same, as they're measured along its mirrored ways
+			/// </summary>
+			/// <returns>The mirrored piece</returns>
+			public Piece Mirrored()
+			{
+				return(new Piece { Anchor = BlueprintMirror.Flip(Anchor), Along = BlueprintMirror.Flip(Along), Inside = BlueprintMirror.Flip(Inside), SpanMin = SpanMin, SpanMax = SpanMax, InsideReach = InsideReach, BridgeReach = BridgeReach, ArmA = BlueprintMirror.Flip(ArmA), ArmB = BlueprintMirror.Flip(ArmB), Arm = Arm, Rise = Rise });
+			}
 		}
 
 		/// <summary>
-		/// What a piece of the walls is
+		/// What a piece of the walls is - Stairs being a wall piece with stairs up to the walkway
 		/// </summary>
 		public enum Kind
 		{
 			Wall,
 			Gate,
-			Tower
+			Tower,
+			Stairs
 		}
 
 		/// <summary>
 		/// A piece of the walls laid out - what it is, where its design's middle stands, which way it's turned in
-		/// degrees about the vertical, the way Unity measures it, and which side of the city it's on, an index into
-		/// CityLayout.Sides (a tower is on the side it's the first corner of, going clockwise from the north)
+		/// degrees about the vertical, the way Unity measures it, which side of the city it's on, an index into
+		/// CityLayout.Sides (a tower is on the side it's the first corner of, going clockwise from the north), and whether
+		/// its design is built mirrored (see BlueprintMirror)
 		/// </summary>
 		public struct Placed
 		{
@@ -69,6 +83,7 @@ namespace VikingVillages
 			public Vector2 Position;
 			public float Yaw;
 			public int Side;
+			public bool Mirrored;
 		}
 
 		/// <summary>
@@ -98,36 +113,35 @@ namespace VikingVillages
 		/// <param name="wall">How a wall piece meets the line</param>
 		/// <param name="gate">How a gate meets the line</param>
 		/// <param name="tower">How a tower meets the line</param>
+		/// <param name="stairs">How the wall piece with stairs up to the walkway meets the line, or null for walls with
+		/// none</param>
+		/// <param name="stairsHigh">For each side, by its index into CityLayout.Sides, whether a side with no gate has its
+		/// stairs past where its gate would stand along it, rather than before - or null for before on every side</param>
 		/// <returns>The walls</returns>
-		public static Plan Lay(CityLayout.Plan layout, Piece wall, Piece gate, Piece tower)
+		public static Plan Lay(CityLayout.Plan layout, Piece wall, Piece gate, Piece tower, Piece stairs = null, bool[] stairsHigh = null)
 		{
 			Plan plan = new Plan();
 			float reach = Mathf.Max(wall.InsideReach, gate.InsideReach);
-			CityLayout.Box least = layout.Inside.Grow(RingRoadWidth + reach);
-			// Where each gate's walls run along its side, from its road's middle, by side
-			float[] gateLo = new float[4];
-			float[] gateHi = new float[4];
-			float[] gateYaw = new float[4];
-			bool[] hasGate = new bool[4];
-			foreach (int side in layout.Gates)
+			if (stairs != null)
 			{
-				hasGate[side] = true;
-				gateYaw[side] = CityLayout.YawToFace(gate.Inside, -CityLayout.Sides[side]);
-				Vector2 along = CityLayout.Turn(gate.Along, gateYaw[side]);
-				float sign = Vector2.Dot(along, AxisOf(side));
-				gateLo[side] = Mathf.Min(sign * gate.SpanMin, sign * gate.SpanMax);
-				gateHi[side] = Mathf.Max(sign * gate.SpanMin, sign * gate.SpanMax);
+				reach = Mathf.Max(reach, stairs.InsideReach);
+			}
+			CityLayout.Box least = layout.Inside.Grow(RingRoadWidth + reach);
+			Stretch[] stretches = new Stretch[4];
+			for (int side = 0; side < 4; side++)
+			{
+				stretches[side] = Arrange(side, layout.Gates.Contains(side), (stairsHigh != null && stairsHigh[side]), gate, stairs);
 			}
 			// The north and south sides decide how far west and east the walls stand, and the east and west sides how far
 			// south and north
-			Corners(least.Min.x, least.Max.x, 0, 2, hasGate, gateLo, gateHi, wall.Pitch, tower.Arm, out float west, out float east);
-			Corners(least.Min.y, least.Max.y, 1, 3, hasGate, gateLo, gateHi, wall.Pitch, tower.Arm, out float south, out float north);
+			Corners(least.Min.x, least.Max.x, stretches[0], stretches[2], stairs != null, wall.Pitch, tower.Arm, out float west, out float east);
+			Corners(least.Min.y, least.Max.y, stretches[1], stretches[3], stairs != null, wall.Pitch, tower.Arm, out float south, out float north);
 			plan.Line = new CityLayout.Box { Min = new Vector2(west, south), Max = new Vector2(east, north) };
 			plan.RingOuter = plan.Line.Grow(-reach);
 			plan.RingInner = plan.Line.Grow(-reach - RingRoadWidth);
 			for (int side = 0; side < 4; side++)
 			{
-				LaySide(plan, side, hasGate[side], gateLo[side], gateHi[side], gateYaw[side], wall, gate, tower);
+				LaySide(plan, side, stretches[side], wall, gate, tower, stairs);
 			}
 			plan.Gates = new Vector2[layout.Gates.Count];
 			for (int i = 0; i < layout.Gates.Count; i++)
@@ -176,25 +190,116 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// What stands along a side between the wall pieces - its gate when it has one, with stairs on either side of it,
+		/// or with no gate, one stairs where it would have one beside its gate - and the stretch they take up with where
+		/// its gate stands or would stand, each from and to how far along the side from its road's middle
+		/// </summary>
+		internal class Stretch
+		{
+			public bool HasGate;
+			public List<Opening> Openings = new List<Opening>();
+			public float Lo;
+			public float Hi;
+		}
+
+		/// <summary>
+		/// A gate or stairs along a side - what it is, from and to how far along the side it runs, how it's turned and
+		/// whether it's mirrored
+		/// </summary>
+		internal class Opening
+		{
+			public Kind Kind;
+			public float Lo;
+			public float Hi;
+			public float Yaw;
+			public bool Mirrored;
+		}
+
+		/// <summary>
+		/// Works out what stands along a side between its wall pieces - its gate when it has one, the stairs either side
+		/// of it each climbing away from it, or for a side with no gate, one stairs before or after where its gate would
+		/// stand, climbing away from there - each stairs built as drawn or mirrored, whichever climbs its way
+		/// </summary>
+		/// <param name="side">The side, an index into CityLayout.Sides</param>
+		/// <param name="hasGate">Whether it has a gate</param>
+		/// <param name="high">For a side with no gate, whether its stairs stand past where its gate would stand along
+		/// the side, rather than before</param>
+		/// <param name="gate">How a gate meets the line</param>
+		/// <param name="stairs">How the wall piece with stairs meets the line, or null for walls with none</param>
+		/// <returns>The stretch</returns>
+		internal static Stretch Arrange(int side, bool hasGate, bool high, Piece gate, Piece stairs)
+		{
+			Stretch stretch = new Stretch { HasGate = hasGate };
+			float gateYaw = CityLayout.YawToFace(gate.Inside, -CityLayout.Sides[side]);
+			float sign = Vector2.Dot(CityLayout.Turn(gate.Along, gateYaw), AxisOf(side));
+			stretch.Lo = Mathf.Min(sign * gate.SpanMin, sign * gate.SpanMax);
+			stretch.Hi = Mathf.Max(sign * gate.SpanMin, sign * gate.SpanMax);
+			float gateLo = stretch.Lo;
+			float gateHi = stretch.Hi;
+			if (hasGate)
+			{
+				stretch.Openings.Add(new Opening { Kind = Kind.Gate, Lo = gateLo, Hi = gateHi, Yaw = gateYaw });
+			}
+			if (stairs != null)
+			{
+				if (hasGate || !high)
+				{
+					stretch.Openings.Add(StairsAt(side, gateLo - stairs.Pitch, gateLo, -1f, stairs));
+				}
+				if (hasGate || high)
+				{
+					stretch.Openings.Add(StairsAt(side, gateHi, gateHi + stairs.Pitch, 1f, stairs));
+				}
+			}
+			foreach (Opening opening in stretch.Openings)
+			{
+				stretch.Lo = Mathf.Min(stretch.Lo, opening.Lo);
+				stretch.Hi = Mathf.Max(stretch.Hi, opening.Hi);
+			}
+			stretch.Openings.Sort((Opening a, Opening b) => a.Lo.CompareTo(b.Lo));
+			return(stretch);
+		}
+
+		/// <summary>
+		/// Places stairs along a side, facing into the city and climbing one way along it - as drawn when its design
+		/// climbs that way, and otherwise mirrored
+		/// </summary>
+		/// <param name="side">The side, an index into CityLayout.Sides</param>
+		/// <param name="lo">How far along the side it starts, from the road's middle</param>
+		/// <param name="hi">How far along it ends</param>
+		/// <param name="climb">Which way along the side it climbs, 1 with AxisOf and -1 against it</param>
+		/// <param name="stairs">How the wall piece with stairs meets the line, as drawn</param>
+		/// <returns>The stairs</returns>
+		internal static Opening StairsAt(int side, float lo, float hi, float climb, Piece stairs)
+		{
+			float yaw = CityLayout.YawToFace(stairs.Inside, -CityLayout.Sides[side]);
+			bool mirrored = (Vector2.Dot(CityLayout.Turn(stairs.Along, yaw), AxisOf(side)) * stairs.Rise * climb < 0f);
+			if (mirrored)
+			{
+				yaw = CityLayout.YawToFace(stairs.Mirrored().Inside, -CityLayout.Sides[side]);
+			}
+			return(new Opening { Kind = Kind.Stairs, Lo = lo, Hi = hi, Yaw = yaw, Mirrored = mirrored });
+		}
+
+		/// <summary>
 		/// Works out where two opposite sides' corners stand along their walls - at least as far out as the least given,
-		/// each rounded out until the wall from its tower to the gate on either side fills with whole pieces, or with no
-		/// gate on either, until the whole side does
+		/// each rounded out until the wall from its tower to the gate and its stairs on either side fills with whole
+		/// pieces, or with no gate on either, until the whole side does - from where the first side's gate would stand
+		/// when the walls have stairs, which stand by it
 		/// </summary>
 		/// <param name="least">The farthest the low corner can stand, along the axis</param>
 		/// <param name="most">The nearest the high corner can stand</param>
-		/// <param name="sideA">One side running along the axis, an index into CityLayout.Sides</param>
-		/// <param name="sideB">The other</param>
-		/// <param name="hasGate">Whether each side has a gate</param>
-		/// <param name="gateLo">How far along its side each gate's walls start, from its road's middle</param>
-		/// <param name="gateHi">How far along its side each gate's walls end</param>
+		/// <param name="sideA">What stands along one side running along the axis</param>
+		/// <param name="sideB">What stands along the other</param>
+		/// <param name="stairs">Whether the walls have stairs</param>
 		/// <param name="pitch">How long a wall piece is</param>
 		/// <param name="arm">How far each tower's walls run along a side from its corner</param>
 		/// <param name="low">The low corner</param>
 		/// <param name="high">The high corner</param>
-		internal static void Corners(float least, float most, int sideA, int sideB, bool[] hasGate, float[] gateLo, float[] gateHi, float pitch, float arm, out float low, out float high)
+		internal static void Corners(float least, float most, Stretch sideA, Stretch sideB, bool stairs, float pitch, float arm, out float low, out float high)
 		{
-			int gateSide = (hasGate[sideA] ? sideA : (hasGate[sideB] ? sideB : -1));
-			if (gateSide < 0)
+			Stretch from = (sideA.HasGate ? sideA : (sideB.HasGate ? sideB : (stairs ? sideA : null)));
+			if (from == null)
 			{
 				high = most;
 				int pieces = Mathf.Max(0, Mathf.CeilToInt((high - least - 2f * arm) / pitch - 0.001f));
@@ -202,26 +307,24 @@ namespace VikingVillages
 				return;
 			}
 			// Whole pieces from the high tower back to the gate, and from the gate back to the low tower
-			float highStart = gateHi[gateSide] + arm;
+			float highStart = from.Hi + arm;
 			high = highStart + Mathf.Max(0, Mathf.CeilToInt((most - highStart) / pitch - 0.001f)) * pitch;
-			float lowStart = gateLo[gateSide] - arm;
+			float lowStart = from.Lo - arm;
 			low = lowStart - Mathf.Max(0, Mathf.CeilToInt((lowStart - least) / pitch - 0.001f)) * pitch;
 		}
 
 		/// <summary>
-		/// Lays out one side's pieces - the tower at its first corner going clockwise, its gate when it has one, and the
-		/// wall pieces between
+		/// Lays out one side's pieces - the tower at its first corner going clockwise, its gate and stairs, and the wall
+		/// pieces between
 		/// </summary>
 		/// <param name="plan">The walls, with their line, added to</param>
 		/// <param name="side">The side, an index into CityLayout.Sides</param>
-		/// <param name="hasGate">Whether it has a gate</param>
-		/// <param name="gateLo">How far along it the gate's walls start, from its road's middle</param>
-		/// <param name="gateHi">How far along it the gate's walls end</param>
-		/// <param name="gateYaw">How the gate is turned</param>
+		/// <param name="stretch">What stands along it between the wall pieces</param>
 		/// <param name="wall">How a wall piece meets the line</param>
 		/// <param name="gate">How a gate meets the line</param>
 		/// <param name="tower">How a tower meets the line</param>
-		private static void LaySide(Plan plan, int side, bool hasGate, float gateLo, float gateHi, float gateYaw, Piece wall, Piece gate, Piece tower)
+		/// <param name="stairs">How the wall piece with stairs meets the line, or null for walls with none</param>
+		private static void LaySide(Plan plan, int side, Stretch stretch, Piece wall, Piece gate, Piece tower, Piece stairs)
 		{
 			Vector2 outward = CityLayout.Sides[side];
 			Vector2 axis = AxisOf(side);
@@ -234,17 +337,24 @@ namespace VikingVillages
 			Vector2 toOther = CityLayout.Sides[(side + 1) % 4];
 			plan.Pieces.Add(new Placed { Kind = Kind.Tower, Position = TowerSpot(tower, corner, -outward, -toOther, out float towerYaw), Yaw = towerYaw, Side = side });
 			List<KeyValuePair<float, float>> gaps = new List<KeyValuePair<float, float>>();
-			if (hasGate)
+			float from = start + tower.Arm;
+			foreach (Opening opening in stretch.Openings)
 			{
-				Vector2 anchor = outward * line;
-				plan.Pieces.Add(new Placed { Kind = Kind.Gate, Position = anchor - CityLayout.Turn(gate.Anchor, gateYaw), Yaw = gateYaw, Side = side });
-				gaps.Add(new KeyValuePair<float, float>(start + tower.Arm, gateLo));
-				gaps.Add(new KeyValuePair<float, float>(gateHi, end - tower.Arm));
+				if (opening.Kind == Kind.Gate)
+				{
+					plan.Pieces.Add(new Placed { Kind = Kind.Gate, Position = outward * line - CityLayout.Turn(gate.Anchor, opening.Yaw), Yaw = opening.Yaw, Side = side });
+				}
+				else
+				{
+					// A wall piece's middle is its anchor, so the stairs' anchor goes to the middle of its stretch
+					Piece built = (opening.Mirrored ? stairs.Mirrored() : stairs);
+					Vector2 anchor = outward * line + axis * ((opening.Lo + opening.Hi) / 2f);
+					plan.Pieces.Add(new Placed { Kind = Kind.Stairs, Position = anchor - CityLayout.Turn(built.Anchor, opening.Yaw), Yaw = opening.Yaw, Side = side, Mirrored = opening.Mirrored });
+				}
+				gaps.Add(new KeyValuePair<float, float>(from, opening.Lo));
+				from = opening.Hi;
 			}
-			else
-			{
-				gaps.Add(new KeyValuePair<float, float>(start + tower.Arm, end - tower.Arm));
-			}
+			gaps.Add(new KeyValuePair<float, float>(from, end - tower.Arm));
 			float wallYaw = CityLayout.YawToFace(wall.Inside, -outward);
 			Vector2 wallAlong = CityLayout.Turn(wall.Along, wallYaw);
 			// The middle of a wall piece's walls along the line, from its anchor

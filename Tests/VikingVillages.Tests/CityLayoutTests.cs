@@ -263,19 +263,67 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks how the gate meets the walls' line - its opening between its doors, its inside away from its
-		/// drawbridge, its walls running 6 meters one way and 18 the other, and its drawbridge 1.25 meters out past the
-		/// line
+		/// drawbridge, its walls running 6 meters either way, and its drawbridge 1.25 meters out past the line
 		/// </summary>
 		[Fact]
 		public void MeasuresGate()
 		{
 			VillageBlueprints.Design design = Marked("Gate");
 			Assert.True(CityParts.MeasureGate(design.Parts, (VillageBlueprints.Part part) => part.Prefab == "darkwood_gate", out CityWalls.Piece piece));
-			Assert.Equal(1f, Mathf.Abs(piece.Along.y), 2);
-			Assert.Equal(1f, piece.Inside.x, 2);
-			Assert.Equal(24f, piece.SpanMax - piece.SpanMin, 2);
-			Assert.Equal(6f, Mathf.Min(-piece.SpanMin, piece.SpanMax), 2);
+			Assert.Equal(1f, Mathf.Abs(piece.Along.x), 2);
+			Assert.Equal(1f, piece.Inside.y, 2);
+			Assert.Equal(-6f, piece.SpanMin, 2);
+			Assert.Equal(6f, piece.SpanMax, 2);
 			Assert.Equal(1.25f, piece.BridgeReach, 2);
+		}
+
+		/// <summary>
+		/// Checks how the wall piece with stairs meets the walls' line - 12 meters long, its inside the side its stairs
+		/// are on, and its stairs climbing toward the design's east
+		/// </summary>
+		[Fact]
+		public void MeasuresStairs()
+		{
+			VillageBlueprints.Design design = Marked("Wall_Stairs");
+			Assert.True(CityParts.MeasureStairs(design.Parts, out CityWalls.Piece piece));
+			Assert.Equal(12f, piece.Pitch, 2);
+			Assert.Equal(1f, Mathf.Abs(piece.Along.x), 2);
+			Assert.Equal(1f, piece.Inside.y, 2);
+			Assert.Equal(1f, piece.Along.x * piece.Rise, 2);
+			Assert.False(CityParts.MeasureStairs(Marked("Wall_Segment").Parts, out _));
+		}
+
+		/// <summary>
+		/// Checks that mirroring a wall piece with stairs mirrors which way along the walls they climb once it's turned
+		/// to face into the city
+		/// </summary>
+		[Fact]
+		public void MirroredStairsClimbTheOtherWay()
+		{
+			Assert.True(CityParts.MeasureStairs(Marked("Wall_Stairs").Parts, out CityWalls.Piece stairs));
+			for (int side = 0; side < 4; side++)
+			{
+				CityWalls.Opening before = CityWalls.StairsAt(side, -18f, -6f, -1f, stairs);
+				CityWalls.Opening after = CityWalls.StairsAt(side, 6f, 18f, 1f, stairs);
+				Assert.NotEqual(before.Mirrored, after.Mirrored);
+				Assert.Equal(-1f, Climb(before, side, stairs), 2);
+				Assert.Equal(1f, Climb(after, side, stairs), 2);
+			}
+		}
+
+		/// <summary>
+		/// Works out which way along its side stairs laid out there climb
+		/// </summary>
+		/// <param name="opening">The stairs</param>
+		/// <param name="side">The side, an index into CityLayout.Sides</param>
+		/// <param name="stairs">How the wall piece with stairs meets the line, as drawn</param>
+		/// <returns>1 along CityWalls.AxisOf, -1 against it</returns>
+		private static float Climb(CityWalls.Opening opening, int side, CityWalls.Piece stairs)
+		{
+			CityWalls.Piece built = (opening.Mirrored ? stairs.Mirrored() : stairs);
+			Vector2 inside = CityLayout.Turn(built.Inside, opening.Yaw);
+			Assert.True(Vector2.Dot(inside, CityLayout.Sides[side]) < -0.99f);
+			return(Mathf.Sign(Vector2.Dot(CityLayout.Turn(built.Along, opening.Yaw), CityWalls.AxisOf(side)) * built.Rise));
 		}
 
 		/// <summary>
@@ -342,6 +390,57 @@ namespace VikingVillages.Tests
 				{
 					float expected = (road.Gate ? CityLayout.Reach(walls.Line, road.Side) + gate.BridgeReach : CityLayout.Reach(walls.RingInner, road.Side));
 					Assert.Equal(expected, CityLayout.Reach(road.Box, road.Side), 2);
+				}
+			}
+		}
+
+		/// <summary>
+		/// Checks that walls with stairs have stairs on either side of each gate and one beside where the gate would be
+		/// on each side without one, each facing into the city, on the line and climbing away from the gate's spot, with
+		/// the walls still filling with whole pieces
+		/// </summary>
+		/// <param name="seed">The random seed</param>
+		[Theory]
+		[InlineData(1)]
+		[InlineData(2)]
+		[InlineData(7)]
+		[InlineData(42)]
+		[InlineData(99)]
+		public void WallsHaveStairsByEachGate(int seed)
+		{
+			Assert.True(CityParts.MeasureWall(Marked("Wall_Segment").Parts, out CityWalls.Piece wall));
+			Assert.True(CityParts.MeasureGate(Marked("Gate").Parts, (VillageBlueprints.Part part) => part.Prefab == "darkwood_gate", out CityWalls.Piece gate));
+			Assert.True(CityParts.MeasureTower(Marked("Tower").Parts, out CityWalls.Piece tower));
+			Assert.True(CityParts.MeasureStairs(Marked("Wall_Stairs").Parts, out CityWalls.Piece stairs));
+			CityLayout.Plan layout = CityLayout.Lay(new Vector2(14f, 14f), Buildings(), Seeded(seed));
+			System.Random random = new System.Random(seed);
+			bool[] high = new bool[4];
+			for (int side = 0; side < 4; side++)
+			{
+				high[side] = (random.Next(2) == 1);
+			}
+			CityWalls.Plan walls = CityWalls.Lay(layout, wall, gate, tower, stairs, high);
+			Assert.False(walls.Overlapped);
+			Assert.True(walls.RingInner.Contains(layout.Inside));
+			for (int side = 0; side < 4; side++)
+			{
+				List<CityWalls.Placed> flight = walls.Pieces.FindAll((CityWalls.Placed placed) => placed.Kind == CityWalls.Kind.Stairs && placed.Side == side);
+				Assert.Equal(layout.Gates.Contains(side) ? 2 : 1, flight.Count);
+				foreach (CityWalls.Placed placed in flight)
+				{
+					CityWalls.Piece built = (placed.Mirrored ? stairs.Mirrored() : stairs);
+					Vector2 middle = placed.Position + CityLayout.Turn(built.Anchor, placed.Yaw);
+					Vector2 axis = CityWalls.AxisOf(side);
+					float along = Vector2.Dot(middle, axis);
+					Assert.Equal(CityLayout.Reach(walls.Line, side), Vector2.Dot(middle, CityLayout.Sides[side]), 2);
+					Assert.Equal(12f, Mathf.Abs(along), 2);
+					Assert.True(Vector2.Dot(CityLayout.Turn(built.Inside, placed.Yaw), CityLayout.Sides[side]) < -0.99f);
+					float climb = Vector2.Dot(CityLayout.Turn(built.Along, placed.Yaw), axis) * built.Rise;
+					Assert.True(climb * along > 0f);
+					if (!layout.Gates.Contains(side))
+					{
+						Assert.Equal(high[side], along > 0f);
+					}
 				}
 			}
 		}

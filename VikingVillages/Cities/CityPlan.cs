@@ -263,6 +263,41 @@ namespace VikingVillages
 		public List<DirtSquare> DirtSquares = new List<DirtSquare>();
 
 		/// <summary>
+		/// What the city's seed is mixed with for the random that picks which of its buildings are mirrored (see
+		/// BlueprintMirror) and where the stairs up a wall without a gate stand
+		/// </summary>
+		private const int MirrorSalt = 0x4d1a7e05;
+
+		/// <summary>
+		/// Gets the design a piece of the walls is built from, as drawn
+		/// </summary>
+		/// <param name="designs">The city's designs</param>
+		/// <param name="kind">What the piece is</param>
+		/// <returns>The design</returns>
+		internal static VillageBlueprints.Design WallDesign(CityDesigns designs, CityWalls.Kind kind)
+		{
+			switch (kind)
+			{
+				case CityWalls.Kind.Tower:
+				{
+					return(designs.Tower);
+				}
+				case CityWalls.Kind.Gate:
+				{
+					return(designs.Gate);
+				}
+				case CityWalls.Kind.Stairs:
+				{
+					return(designs.Stairs);
+				}
+				default:
+				{
+					return(designs.Wall);
+				}
+			}
+		}
+
+		/// <summary>
 		/// Works a city out from its designs and seed, and the world's ground around it
 		/// </summary>
 		/// <param name="designs">The city's designs, measured</param>
@@ -276,12 +311,29 @@ namespace VikingVillages
 		{
 			System.Random random = new System.Random(seed);
 			System.Func<int, int> pick = (int count) => random.Next(count);
+			// Which buildings are mirrored and which side of a gateless wall's gate spot its stairs stand on, from a
+			// random of their own, so they leave the layout's picks as they are
+			System.Random mirrors = new System.Random(seed ^ MirrorSalt);
 			CityPlan plan = new CityPlan();
 			plan.GateRatings = gateRatings;
 			List<KeyValuePair<int, CityLayout.Building>> toLayOut = designs.ToLayOut();
+			HashSet<CityLayout.Building> mirrored = new HashSet<CityLayout.Building>();
+			foreach (KeyValuePair<int, CityLayout.Building> entry in toLayOut)
+			{
+				if (mirrors.Next(2) == 1)
+				{
+					mirrored.Add(entry.Value);
+					entry.Value.Door = BlueprintMirror.Flip(entry.Value.Door);
+				}
+			}
+			bool[] stairsHigh = new bool[4];
+			for (int side = 0; side < stairsHigh.Length; side++)
+			{
+				stairsHigh[side] = (mirrors.Next(2) == 1);
+			}
 			List<CityLayout.Building> buildings = toLayOut.ConvertAll((KeyValuePair<int, CityLayout.Building> entry) => entry.Value);
 			plan.Layout = CityLayout.Lay(designs.Plaza.Half, buildings, pick, gateRatings);
-			plan.Walls = CityWalls.Lay(plan.Layout, designs.WallPiece, designs.GatePiece, designs.TowerPiece);
+			plan.Walls = CityWalls.Lay(plan.Layout, designs.WallPiece, designs.GatePiece, designs.TowerPiece, designs.StairsPiece, stairsHigh);
 			plan.StakesFrom = CityParts.WallFace;
 			plan.MoatFrom = plan.StakesFrom + StakeStrip;
 			plan.MoatTo = plan.MoatFrom + MoatWidth;
@@ -314,6 +366,10 @@ namespace VikingVillages
 			{
 				int index = toLayOut.FindIndex((KeyValuePair<int, CityLayout.Building> entry) => entry.Value == placed.Building);
 				VillageBlueprints.Design design = designs.Buildings[toLayOut[index].Key];
+				if (mirrored.Contains(placed.Building))
+				{
+					design = BlueprintMirror.Mirrored(design);
+				}
 				Building building = new Building { Design = design, Placed = placed };
 				plan.Buildings.Add(building);
 				plan.AddDesign(design, placed.Center, placed.Yaw, 0f, plan.Buildings.Count - 1, null);
@@ -328,7 +384,11 @@ namespace VikingVillages
 			}
 			foreach (CityWalls.Placed placed in plan.Walls.Pieces)
 			{
-				VillageBlueprints.Design design = ((placed.Kind == CityWalls.Kind.Tower) ? designs.Tower : ((placed.Kind == CityWalls.Kind.Gate) ? designs.Gate : designs.Wall));
+				VillageBlueprints.Design design = WallDesign(designs, placed.Kind);
+				if (placed.Mirrored)
+				{
+					design = BlueprintMirror.Mirrored(design);
+				}
 				// On its ground markers like every design, its lowest stones sunk into the ground below them
 				plan.AddDesign(design, placed.Position, placed.Yaw, 0f, -1, shared);
 			}

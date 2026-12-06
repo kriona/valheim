@@ -438,7 +438,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Builds a house from a design in the farm's house band, on ground even enough for it, clear of the rooms placed,
 		/// the farm's middle, the branches of the oaks around and the game's locations standing there (see
-		/// FarmNearbyLocations), with its doors facing the middle - noting it as a farmhouse for vikings to live in
+		/// FarmNearbyLocations), with its doors facing the middle - built mirrored half the time (see BlueprintMirror) -
+		/// and noting it as a farmhouse for vikings to live in
 		/// </summary>
 		/// <param name="generator">The farm's generator</param>
 		/// <param name="design">The design</param>
@@ -449,6 +450,10 @@ namespace VikingVillages
 		/// <returns>True when it found room and was built</returns>
 		private static bool BuildBlueprint(DungeonGenerator generator, VillageBlueprints.Design design, Vector3 middle, float far, ZoneSystem.SpawnMode mode, int biome)
 		{
+			if (Random.value < BlueprintMirror.Chance)
+			{
+				design = BlueprintMirror.Mirrored(design);
+			}
 			float near = PlazaRadius + Mathf.Min(design.Half.x, design.Half.y);
 			for (int tries = 0; tries < TriesPerRoom; tries++)
 			{

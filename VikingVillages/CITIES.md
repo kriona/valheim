@@ -124,9 +124,9 @@ What the design takes for granted unless you say otherwise:
      3. A corner of the ring road inside the walls, by a tower
      4. Along a road, closest to the plaza
 
-     A building is turned so its door faces a road
+     A building is turned so its door faces a road, and half the buildings are built mirrored, left to right, for variety
   4. **The ring road** - a 4-meter stone road all the way around inside the walls, so the watch can patrol it and reach every stair up onto them. The road to each gate runs on across it and the ground inside the walls, through the gate to its drawbridge
-  5. **The walls** - the gates first, each drawbridge (4 meters wide) centered on its road, then the 4 towers, one at each corner, then 4-meter wall pieces filling the gaps until the wall is solid. The walled rectangle is rounded up to the next size where every side fills with whole wall pieces, leaving a little extra open ground inside
+  5. **The walls** - the gates first, each drawbridge (4 meters wide) centered on its road, with a 12-meter stretch of wall with stairs up to the top on either side of it, each climbing away from the gate, and on each side without a gate, one such stretch beside where its gate would stand, on one side or the other at random. Then the 4 towers, one at each corner, then 4-meter wall pieces filling the gaps until the wall is solid. The walled rectangle is rounded up to the next size where every side fills with whole wall pieces, leaving a little extra open ground inside
 
 ### The Moat
 

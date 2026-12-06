@@ -6,8 +6,9 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// The designs a city is built from, read from Blueprints\Cities\Plains (see VillageBlueprints) and sorted by what
-	/// they are by their file names - the plaza, the gate, the tower, the wall piece and the farmhouse, and every other
-	/// design one of the city's buildings, the taverns and barracks among them. A building with no design yet is left
+	/// they are by their file names - the plaza, the gate, the tower, the wall piece, the wall piece with stairs up to the
+	/// walkway and the farmhouse, and every other design one of the city's buildings, the taverns and barracks among
+	/// them. A building with no design yet is left
 	/// out of the city until there is one. A design marks where the ground meets it with a layer of 2x2 wood floors at
 	/// its lowest, and the ground to paint dirt with 1x1 wood floors in that layer, neither of which is built (see
 	/// TakeGroundMarkers)
@@ -21,6 +22,7 @@ namespace VikingVillages
 		internal const string GateName = "Gate";
 		internal const string TowerName = "Tower";
 		internal const string WallName = "Wall_Segment";
+		internal const string StairsName = "Wall_Stairs";
 		internal const string FarmhouseName = "Farmhouse";
 		internal const string TavernName = "Tavern";
 		internal const string BarracksName = "Barracks";
@@ -51,15 +53,18 @@ namespace VikingVillages
 		public VillageBlueprints.Design Gate;
 		public VillageBlueprints.Design Tower;
 		public VillageBlueprints.Design Wall;
+		public VillageBlueprints.Design Stairs;
 		public VillageBlueprints.Design Farmhouse;
 		public List<VillageBlueprints.Design> Buildings = new List<VillageBlueprints.Design>();
 
 		/// <summary>
-		/// How the wall piece, gate and tower meet the walls' line (see CityParts)
+		/// How the wall piece, gate, tower and wall piece with stairs meet the walls' line (see CityParts) - StairsPiece
+		/// null when there's no stairs design, and the walls are built without stairs
 		/// </summary>
 		public CityWalls.Piece WallPiece;
 		public CityWalls.Piece GatePiece;
 		public CityWalls.Piece TowerPiece;
+		public CityWalls.Piece StairsPiece;
 
 		/// <summary>
 		/// What's missing for a city to be built, or null when nothing is
@@ -127,6 +132,10 @@ namespace VikingVillages
 				{
 					designs.Wall = design;
 				}
+				else if (Is(name, StairsName))
+				{
+					designs.Stairs = design;
+				}
 				else if (Is(name, FarmhouseName))
 				{
 					designs.Farmhouse = design;
@@ -152,6 +161,11 @@ namespace VikingVillages
 			if (designs.Tower == null || !CityParts.MeasureTower(designs.Tower.Parts, out designs.TowerPiece))
 			{
 				missing.Add("no " + TowerName + " design with two double walls meeting at a corner");
+			}
+			if (designs.Stairs != null && !CityParts.MeasureStairs(designs.Stairs.Parts, out designs.StairsPiece))
+			{
+				Plugin.Log.LogWarning("The " + StairsName + " design has no double wall with stairs climbing along it, so cities are built without stairs up to their walls");
+				designs.StairsPiece = null;
 			}
 			designs.Missing = ((missing.Count > 0) ? string.Join(", ", missing) : null);
 			return(designs);

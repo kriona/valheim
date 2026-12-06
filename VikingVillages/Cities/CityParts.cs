@@ -51,6 +51,11 @@ namespace VikingVillages
 		private const string DrawbridgeName = "drawbridge";
 
 		/// <summary>
+		/// The part of the stairs' prefab names, like wood_stair and stone_stair, that marks the stairs up a wall piece
+		/// </summary>
+		private const string StairName = "stair";
+
+		/// <summary>
 		/// Where two stones lie side by side as one double wall - the middle between them, which way the wall runs and
 		/// how high it stands
 		/// </summary>
@@ -177,6 +182,47 @@ namespace VikingVillages
 				}
 			}
 			piece.Inside = ((lean >= 0f) ? side : -side);
+			piece.InsideReach = Reach(parts, piece.Anchor, piece.Inside);
+			return(true);
+		}
+
+		/// <summary>
+		/// Works out how a wall piece with stairs up to its walkway meets the line - as a wall piece (see MeasureWall),
+		/// its inside the side its stairs are on, and its Rise the way along the line they climb, from the lowest stair to
+		/// the highest
+		/// </summary>
+		/// <param name="parts">The design's pieces</param>
+		/// <param name="piece">How it meets the line</param>
+		/// <returns>False when it has no double wall, or no stairs climbing along it</returns>
+		internal static bool MeasureStairs(List<VillageBlueprints.Part> parts, out CityWalls.Piece piece)
+		{
+			if (!MeasureWall(parts, out piece))
+			{
+				return(false);
+			}
+			List<VillageBlueprints.Part> stairs = parts.FindAll((VillageBlueprints.Part part) => part.Prefab.IndexOf(StairName, System.StringComparison.OrdinalIgnoreCase) >= 0);
+			if (stairs.Count < 2)
+			{
+				return(false);
+			}
+			VillageBlueprints.Part lowest = stairs[0];
+			VillageBlueprints.Part highest = stairs[0];
+			Vector2 middle = Vector2.zero;
+			foreach (VillageBlueprints.Part stair in stairs)
+			{
+				lowest = ((stair.Position.y < lowest.Position.y) ? stair : lowest);
+				highest = ((stair.Position.y > highest.Position.y) ? stair : highest);
+				middle += Flat(stair.Position);
+			}
+			middle /= stairs.Count;
+			float climb = Vector2.Dot(Flat(highest.Position) - Flat(lowest.Position), piece.Along);
+			if (Mathf.Abs(climb) < Slack)
+			{
+				return(false);
+			}
+			piece.Rise = Mathf.Sign(climb);
+			Vector2 side = new Vector2(-piece.Along.y, piece.Along.x);
+			piece.Inside = ((Vector2.Dot(middle - piece.Anchor, side) >= 0f) ? side : -side);
 			piece.InsideReach = Reach(parts, piece.Anchor, piece.Inside);
 			return(true);
 		}

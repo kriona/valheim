@@ -316,7 +316,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Orders two chests from the bottom up, then along x and z, taking those within a few centimeters as level
+		/// Orders two chests from the bottom up, then along x and z, taking those within a few centimeters as level - by
+		/// where they stand in the blueprint as drawn, so a mirrored building's chests keep their roles (see
+		/// BlueprintMirror.DrawnOf)
 		/// </summary>
 		/// <param name="a">One chest</param>
 		/// <param name="b">The other</param>
@@ -324,15 +326,17 @@ namespace VikingVillages
 		internal static int Compare(VillageBlueprints.Part a, VillageBlueprints.Part b)
 		{
 			const float Level = 0.1f;
-			if (Mathf.Abs(a.Position.y - b.Position.y) > Level)
+			Vector3 first = BlueprintMirror.DrawnOf(a).Position;
+			Vector3 second = BlueprintMirror.DrawnOf(b).Position;
+			if (Mathf.Abs(first.y - second.y) > Level)
 			{
-				return(a.Position.y.CompareTo(b.Position.y));
+				return(first.y.CompareTo(second.y));
 			}
-			if (Mathf.Abs(a.Position.x - b.Position.x) > Level)
+			if (Mathf.Abs(first.x - second.x) > Level)
 			{
-				return(a.Position.x.CompareTo(b.Position.x));
+				return(first.x.CompareTo(second.x));
 			}
-			return(a.Position.z.CompareTo(b.Position.z));
+			return(first.z.CompareTo(second.z));
 		}
 
 		/// <summary>

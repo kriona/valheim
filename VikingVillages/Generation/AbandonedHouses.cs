@@ -39,7 +39,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Rebuilds a village's abandoned houses - those it took in, not its farm's own farmhouses - as tier A houses of
-		/// its biome's blueprints, each design used once before any is used again. A house whose design would crowd
+		/// its biome's blueprints, each design used once before any is used again and built mirrored half the time (see
+		/// BlueprintMirror). A house whose design would crowd
 		/// another house or an oak, or stand on ground too uneven for it, is left as it is, to be furnished. A village
 		/// whose biome has no tier A house leaves them all
 		/// </summary>
@@ -73,13 +74,14 @@ namespace VikingVillages
 				{
 					unused.AddRange(tierA);
 				}
-				VillageBlueprints.Design design = unused[Random.Range(0, unused.Count)];
+				VillageBlueprints.Design drawn = unused[Random.Range(0, unused.Count)];
+				VillageBlueprints.Design design = ((Random.value < BlueprintMirror.Chance) ? BlueprintMirror.Mirrored(drawn) : drawn);
 				if (!Fit(design, house.Center, farm, houses, i, out Vector3 point, out Quaternion rotation))
 				{
 					Plugin.Log.LogInfo("Left the abandoned house at " + house.Center.ToString("F0") + " as it stands, since the house blueprint " + design.Name + " doesn't fit there");
 					continue;
 				}
-				unused.Remove(design);
+				unused.Remove(drawn);
 				int torn = TearDown(house.Center, new FarmLayout.Footprint { Center = point, Rotation = rotation, Half = design.Half }, houses, i);
 				VillageBlueprints.RecordLeftOut(zdo, VillageBlueprints.Build(design, point, rotation, ZoneSystem.SpawnMode.Full, biome));
 				VillageBlueprints.RecordHouse(zdo, point);
