@@ -299,7 +299,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Rushes the viking to help when someone near it is attacked - through a raid, anywhere in its village (see
-		/// Hears)
+		/// Hears). One already fighting the attacker only holds a grudge against it, keeping its job, since a viking
+		/// hears its own shouts for help too
 		/// </summary>
 		/// <param name="where">Where they were attacked</param>
 		/// <param name="attacker">Who attacked them</param>
@@ -324,9 +325,15 @@ namespace VikingVillages
 			{
 				return;
 			}
-			Interrupt("helping one attacked");
 			grudge = attacker;
 			grudgeUntil = Time.time + GrudgeTime;
+			// Already after the attacker, it has nothing to switch to, and its fight decides whether its job goes on - a
+			// hunter keeps its hunt through the fight with its prey
+			if (current == attacker)
+			{
+				return;
+			}
+			Interrupt("helping one attacked");
 			Engage(attacker);
 		}
 
