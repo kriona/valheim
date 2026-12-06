@@ -1566,6 +1566,67 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Writes to the log a shopkeeper or Tavernkeeper minding its shop or tavern from outside it - one that got to its
+		/// spot, or gave up on the way, standing outside the building's bounds, on its roof or not indoors (see Indoors) -
+		/// with where it stands against its spot and the building's middle, how and when the spot was picked (see
+		/// FloorSpot), whether the city's range refuses it, and how the navmesh tiles over the building have been built,
+		/// and counts what was wrong (see ShopMissTrouble)
+		/// </summary>
+		/// <param name="shop">The shop or tavern</param>
+		/// <param name="spot">The viking's spot in it</param>
+		/// <param name="gaveUp">True when it gave up on the way, false when it got there</param>
+		private void LogShopMiss(VillagePaths.House shop, Vector3 spot, bool gaveUp)
+		{
+			if (!(TestLog.On || Player.m_debugMode))
+			{
+				return;
+			}
+			Vector3 position = transform.position;
+			bool inBounds = Village.InHouse(shop, position, -0.5f);
+			bool onRoof = NavmeshRoofs.OnRoof(position);
+			bool hasDoors = (Village.Doors(shop).Count > 0);
+			bool underRoof = VikingWeather.UnderRoof(position + Vector3.up * IndoorRoofHeight);
+			bool inRoom = (!hasDoors || VikingDoors.InRoom(position));
+			if (inBounds && !onRoof && underRoof && inRoom)
+			{
+				return;
+			}
+			float distance = Utils.DistanceXZ(position, spot);
+			float rise = position.y - spot.y;
+			TestLog.Count("Minding the shop outside, by why", ShopMissTrouble(gaveUp, shopSpotIndoors, !OnHouseFloor(position.y, spot.y), distance > ArriveReach));
+			string standing = (inBounds ? "inside its bounds" : "outside its bounds") + (onRoof ? ", on its roof" : "") + (underRoof ? ", under a roof" : ", not under a roof") + (hasDoors ? (inRoom ? ", in a door's room" : ", not in a door's room") : ", with no doors");
+			string range = (CityReaches(spot) ? "" : "; the city's range refuses the spot");
+			Plugin.Log.LogInfo("Shop: " + TestLog.Name(humanoid, "F1") + " (" + LogJobName() + ", " + CityProfessions.Of(nview.GetZDO()) + ") " + (gaveUp ? "gave up on the way to its spot, by " + mover : "got to its spot") + " and stands " + standing + ", " + distance.ToString("F1") + "m from the spot and " + rise.ToString("F1") + "m above it; the spot is at " + spot.ToString("F1") + ", picked " + (shopSpotIndoors ? "indoors" : "outdoors") + " " + (Time.time - shopSpotPicked).ToString("F0") + "s ago - " + shopSpotHow + "; the building's middle is at " + shop.Center.ToString("F1") + ", " + Utils.DistanceXZ(position, shop.Center).ToString("F1") + "m away" + range + "; over the building, " + NavmeshPoints.DescribeTiles(shop.Center, shop.HalfSize, -1f, Pathfinding.AgentType.Humanoid));
+		}
+
+		/// <summary>
+		/// Works out what had a shopkeeper or Tavernkeeper minding its shop or tavern from outside it, for the totals - it
+		/// gave up on the way, its spot was picked outdoors, or it got to a spot picked indoors but stands off its height,
+		/// short of it, or at it
+		/// </summary>
+		/// <param name="gaveUp">Whether it gave up on the way</param>
+		/// <param name="spotIndoors">Whether its spot was picked indoors</param>
+		/// <param name="offHeight">Whether it stands more than FloorSpotHeight above or below its spot</param>
+		/// <param name="shortOf">Whether it stands farther than ArriveReach from its spot, seen from above</param>
+		/// <returns>What was wrong</returns>
+		internal static string ShopMissTrouble(bool gaveUp, bool spotIndoors, bool offHeight, bool shortOf)
+		{
+			if (gaveUp)
+			{
+				return(spotIndoors ? "gave up on the way to a spot indoors" : "gave up on the way to a spot outdoors");
+			}
+			if (!spotIndoors)
+			{
+				return("its spot picked outdoors");
+			}
+			if (offHeight)
+			{
+				return("by its indoor spot, off its height");
+			}
+			return(shortOf ? "short of its indoor spot" : "at its indoor spot, which isn't indoors");
+		}
+
+		/// <summary>
 		/// Writes to the log why a PC viking of a village that keeps a butcher knife sets about slaughtering without it -
 		/// its knife worn out, another viking holding it, no chest holding one, the chest holding it being avoided or in
 		/// use, or no slot or weight to spare for it - and what it wields instead

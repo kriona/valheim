@@ -68,6 +68,19 @@ namespace VikingVillages
 		/// <returns>The spot</returns>
 		private static Vector3 FloorSpot(VillagePaths.House house, out bool indoors)
 		{
+			return(FloorSpot(house, out indoors, null));
+		}
+
+		/// <summary>
+		/// Picks a spot on a house's floor (see FloorSpot), noting for the log why it passed over the spots it tried and
+		/// which it took
+		/// </summary>
+		/// <param name="house">The house</param>
+		/// <param name="indoors">Given whether the spot is indoors</param>
+		/// <param name="misses">What it notes, or null to note nothing</param>
+		/// <returns>The spot</returns>
+		private static Vector3 FloorSpot(VillagePaths.House house, out bool indoors, FloorSpotMisses misses)
+		{
 			List<Vector3> doors = Village.Doors(house);
 			bool hasDoors = (doors.Count > 0);
 			Vector3 best = house.Center;
@@ -77,15 +90,17 @@ namespace VikingVillages
 				Vector2 offset = Random.insideUnitCircle * Mathf.Max(0.5f, house.HalfSize - 1.5f);
 				Vector3 point = house.Center + new Vector3(offset.x, 0f, offset.y);
 				Vector3 valid = point;
-				if (Pathfinding.instance != null && (!NavmeshPoints.FindValidPoint(out valid, point, house.HalfSize, Pathfinding.AgentType.Humanoid) || !Village.InHouse(house, valid, -1f) || !OnHouseFloor(valid.y, house.Center.y) || NavmeshRoofs.OnRoof(valid)))
+				if (Pathfinding.instance != null && !OnFloorOf(house, point, out valid, misses))
 				{
 					continue;
 				}
 				bool inside = Indoors(valid, hasDoors);
 				bool clear = !doors.Exists((Vector3 door) => Utils.DistanceXZ(door, valid) < DoorClearance);
 				int rank = FloorSpotRank(inside, clear, (inside && clear && RoomAround(valid)));
+				misses?.Rank(rank);
 				if (rank == 0)
 				{
+					misses?.Took("the first spot indoors with room around it");
 					indoors = true;
 					return(valid);
 				}
@@ -97,16 +112,136 @@ namespace VikingVillages
 			}
 			if (bestRank < FloorSpotIndoorRanks)
 			{
+				misses?.Took("the best spot indoors, of rank " + bestRank);
 				indoors = true;
 				return(best);
 			}
 			if (Indoors(house.Center, hasDoors))
 			{
+				misses?.Took("the house's middle, which is indoors");
 				indoors = true;
 				return(house.Center);
 			}
+			misses?.Took((bestRank == int.MaxValue) ? "the house's middle, outdoors, with no spot found on its floor" : "the best spot outdoors, of rank " + bestRank);
 			indoors = false;
 			return(best);
+		}
+
+		/// <summary>
+		/// Finds the navmesh by a spot tried for FloorSpot and checks it's on the house's floor - inside its bounds by a
+		/// meter, within FloorSpotHeight of the floor's height and not on its roof - noting why it isn't
+		/// </summary>
+		/// <param name="house">The house</param>
+		/// <param name="point">The spot tried</param>
+		/// <param name="valid">Given the navmesh's point by it</param>
+		/// <param name="misses">What's noted, or null to note nothing</param>
+		/// <returns>True when it's on the floor</returns>
+		private static bool OnFloorOf(VillagePaths.House house, Vector3 point, out Vector3 valid, FloorSpotMisses misses)
+		{
+			if (!NavmeshPoints.FindValidPoint(out valid, point, house.HalfSize, Pathfinding.AgentType.Humanoid))
+			{
+				misses?.Miss(FloorSpotMisses.Why.OffNavmesh);
+				return(false);
+			}
+			if (!Village.InHouse(house, valid, -1f))
+			{
+				misses?.Miss(FloorSpotMisses.Why.OutsideHouse);
+				return(false);
+			}
+			if (!OnHouseFloor(valid.y, house.Center.y))
+			{
+				misses?.Miss(FloorSpotMisses.Why.OffFloor);
+				return(false);
+			}
+			if (NavmeshRoofs.OnRoof(valid))
+			{
+				misses?.Miss(FloorSpotMisses.Why.OnRoof);
+				return(false);
+			}
+			return(true);
+		}
+
+		/// <summary>
+		/// What FloorSpot noted for the log about a spot it picked - how many of the spots it tried were off the house's
+		/// floor and why, the ranks of those on it (see FloorSpotRank), and which it took
+		/// </summary>
+		internal class FloorSpotMisses
+		{
+			/// <summary>
+			/// Why a spot tried was off the house's floor
+			/// </summary>
+			internal enum Why
+			{
+				OffNavmesh,
+				OutsideHouse,
+				OffFloor,
+				OnRoof
+			}
+
+			private readonly int[] misses = new int[4];
+			private readonly int[] ranks = new int[5];
+			private string took = "";
+
+			/// <summary>
+			/// Notes a spot off the house's floor
+			/// </summary>
+			/// <param name="why">Why it was</param>
+			public void Miss(Why why)
+			{
+				misses[(int)why]++;
+			}
+
+			/// <summary>
+			/// Notes the rank of a spot on the house's floor
+			/// </summary>
+			/// <param name="rank">Its rank (see FloorSpotRank)</param>
+			public void Rank(int rank)
+			{
+				ranks[rank]++;
+			}
+
+			/// <summary>
+			/// Notes which spot was taken
+			/// </summary>
+			/// <param name="what">What it was</param>
+			public void Took(string what)
+			{
+				took = what;
+			}
+
+			/// <summary>
+			/// Describes what was noted, for the log
+			/// </summary>
+			/// <returns>The description</returns>
+			public string Describe()
+			{
+				return(DescribeFloorSpotMisses(misses, ranks, took));
+			}
+		}
+
+		/// <summary>
+		/// Describes for the log the spots FloorSpot tried - how many were off the house's floor and why, how many on it
+		/// were of each rank (see FloorSpotRank), and which it took
+		/// </summary>
+		/// <param name="misses">How many were off the navmesh, outside the house's bounds, off the floor's height and on
+		/// its roof</param>
+		/// <param name="ranks">How many on the floor were of each rank, from 0</param>
+		/// <param name="took">Which it took</param>
+		/// <returns>The description</returns>
+		internal static string DescribeFloorSpotMisses(int[] misses, int[] ranks, string took)
+		{
+			int tried = 0;
+			foreach (int count in misses)
+			{
+				tried += count;
+			}
+			int onFloor = 0;
+			foreach (int count in ranks)
+			{
+				onFloor += count;
+			}
+			tried += onFloor;
+			return(tried + " spots tried: " + misses[0] + " off the navmesh, " + misses[1] + " outside the house's bounds, " + misses[2] + " off its floor's height, " + misses[3] + " on its roof; of the " + onFloor + " on its floor, " + ranks[0] + " indoors with room around, " + ranks[1] + " indoors by the navmesh's edge, " + ranks[2] + " indoors by a door, " + ranks[3] + " outdoors and " + ranks[4] + " outdoors by a door; took " + took);
 		}
 
 		/// <summary>

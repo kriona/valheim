@@ -22,6 +22,13 @@ namespace VikingVillages
 		private Vector3 shopSpotIn;
 
 		/// <summary>
+		/// Whether the viking's spot in its shop is indoors, when it was picked, and for the log, how FloorSpot picked it
+		/// </summary>
+		private bool shopSpotIndoors;
+		private float shopSpotPicked;
+		private string shopSpotHow = "";
+
+		/// <summary>
 		/// Finds a city viking's shop to mind, when its schedule has it there - a Tavernkeeper's tavern all through its
 		/// work, unless there's a Tankard or the Horn of Celebration to craft (see FindCityCraftWork), a shopkeeper's shop in its work time when there's no work for it (see FindWork), and for a while in
 		/// its free time after work (see CitySchedule.MindsShopNow) - only ever in the building of its own profession
@@ -75,8 +82,11 @@ namespace VikingVillages
 			}
 			if (taken || shopSpotIn == Vector3.zero || Utils.DistanceXZ(shopSpotIn, shop.Center) > CityHomes.Match)
 			{
-				shopSpot = FloorSpot(shop);
+				FloorSpotMisses misses = ((TestLog.On || Player.m_debugMode) ? new FloorSpotMisses() : null);
+				shopSpot = FloorSpot(shop, out shopSpotIndoors, misses);
 				shopSpotIn = shop.Center;
+				shopSpotPicked = Time.time;
+				shopSpotHow = ((misses != null) ? misses.Describe() : "");
 			}
 			return(shopSpot);
 		}
@@ -145,9 +155,11 @@ namespace VikingVillages
 					if (life.moveFailed)
 					{
 						life.moveFailed = false;
+						life.LogShopMiss(shop, spot, true);
 						return(true);
 					}
 					there = true;
+					life.LogShopMiss(shop, spot, false);
 					until = Time.time + Random.Range(MindShopTimeMin, MindShopTimeMax);
 				}
 				life.ai.StopMoving();

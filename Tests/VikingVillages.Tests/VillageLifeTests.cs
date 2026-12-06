@@ -1998,6 +1998,38 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks what's counted as having a shopkeeper mind its shop from outside it - giving up on the way, a spot
+		/// picked outdoors, or standing off the height of an indoor spot, short of it or at it
+		/// </summary>
+		/// <param name="gaveUp">Whether it gave up on the way</param>
+		/// <param name="spotIndoors">Whether its spot was picked indoors</param>
+		/// <param name="offHeight">Whether it stands off its spot's height</param>
+		/// <param name="shortOf">Whether it stands short of its spot</param>
+		/// <param name="expected">What's counted</param>
+		[Theory]
+		[InlineData(true, true, true, true, "gave up on the way to a spot indoors")]
+		[InlineData(true, false, false, false, "gave up on the way to a spot outdoors")]
+		[InlineData(false, false, true, true, "its spot picked outdoors")]
+		[InlineData(false, true, true, false, "by its indoor spot, off its height")]
+		[InlineData(false, true, false, true, "short of its indoor spot")]
+		[InlineData(false, true, false, false, "at its indoor spot, which isn't indoors")]
+		public void TellsWhyAShopIsMindedFromOutside(bool gaveUp, bool spotIndoors, bool offHeight, bool shortOf, string expected)
+		{
+			Assert.Equal(expected, VillageLife.ShopMissTrouble(gaveUp, spotIndoors, offHeight, shortOf));
+		}
+
+		/// <summary>
+		/// Checks that the log's account of the spots tried on a house's floor adds up the spots off it and on it, and
+		/// gives each count and what was taken
+		/// </summary>
+		[Fact]
+		public void DescribesTheFloorSpotsTried()
+		{
+			string text = VillageLife.DescribeFloorSpotMisses(new int[] { 3, 1, 2, 0 }, new int[] { 0, 0, 0, 5, 1 }, "the best spot outdoors, of rank 3");
+			Assert.Equal("12 spots tried: 3 off the navmesh, 1 outside the house's bounds, 2 off its floor's height, 0 on its roof; of the 6 on its floor, 0 indoors with room around, 0 indoors by the navmesh's edge, 0 indoors by a door, 5 outdoors and 1 outdoors by a door; took the best spot outdoors, of rank 3", text);
+		}
+
+		/// <summary>
 		/// Checks that a pick gives its bonus the way the game's does - only when picking it raises a skill, as often as
 		/// its chance at full skill scaled by the picker's skill, and never a negative one
 		/// </summary>
