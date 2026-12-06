@@ -221,7 +221,7 @@ namespace VikingVillages
 				for (int i = 0; i < happening.RollsAt(village); i++)
 				{
 					float roll = Random.value;
-					string rolled = happening.Name + " " + roll.ToString("F2") + " of " + (chance * 100f).ToString("F0") + "%";
+					string rolled = EventRules.DescribeRoll(happening.Name, chance, roll);
 					if (EventRules.Happens(chance, roll))
 					{
 						float windowEnd = happening.WindowEndAt(village);

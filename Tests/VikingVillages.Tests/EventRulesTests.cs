@@ -34,6 +34,18 @@ namespace VikingVillages.Tests
 			Assert.False(EventRules.Happens(0f, 0f));
 			Assert.False(EventRules.Happens(-1f, 0f));
 		}
+
+		/// <summary>
+		/// Checks that a roll is worded with the roll and the chance both as percentages, the roll to a tenth so one just
+		/// past the chance doesn't read as the same number
+		/// </summary>
+		[Fact]
+		public void WordsARollInPercent()
+		{
+			Assert.Equal("Traveling Viking 47.0% (needed under 10%)", EventRules.DescribeRoll("Traveling Viking", 0.1f, 0.47f));
+			Assert.Equal("Wandering Merchant 10.5% (needed under 10%)", EventRules.DescribeRoll("Wandering Merchant", 0.1f, 0.105f));
+			Assert.Equal("Traveling Viking 3.2% (needed under 66%)", EventRules.DescribeRoll("Traveling Viking", 0.66f, 0.032f));
+		}
 		/// <summary>
 		/// Checks that an event that never started is off its cooldown, and one that did is off it once its cooldown's
 		/// days have passed since the day it started

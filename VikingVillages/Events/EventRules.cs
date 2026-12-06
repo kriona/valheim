@@ -21,6 +21,19 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Words an event's roll for the debug text and the log - the roll and the chance it had to come in under, both
+		/// as percentages, the roll to a tenth so one just past the chance doesn't read as the same number
+		/// </summary>
+		/// <param name="name">The event's name</param>
+		/// <param name="chance">The event's chance, from 0 to 1</param>
+		/// <param name="roll">The roll, from 0 to 1</param>
+		/// <returns>The words, like "Traveling Viking 47.0% (needed under 10%)"</returns>
+		internal static string DescribeRoll(string name, float chance, float roll)
+		{
+			return(name + " " + (roll * 100f).ToString("F1", System.Globalization.CultureInfo.InvariantCulture) + "% (needed under " + (chance * 100f).ToString("F0", System.Globalization.CultureInfo.InvariantCulture) + "%)");
+		}
+
+		/// <summary>
 		/// Checks whether an event is off its cooldown on a day - it has never started, or its cooldown has run since the
 		/// day it last did
 		/// </summary>
