@@ -344,7 +344,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Sells the house to a player who asks the Jarl - when they've met MetShare of the vikings living in the city,
 		/// have the price on them and the treasury has room for it - paying the coins into the treasury and making its
-		/// doors and chests theirs, with the Jarl saying how it went. Runs on the player's own client
+		/// doors and chests theirs, with the Jarl saying how it went and the trader's buy sound on a sale. Runs on the
+		/// player's own client
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <param name="viking">The viking asked</param>
@@ -394,6 +395,10 @@ namespace VikingVillages
 			int handed = HandOver(house, player.GetPlayerID(), name);
 			string stocked = StockFires(village, house);
 			Say(viking, Sold, name, "");
+			if (StoreGui.instance != null)
+			{
+				StoreGui.instance.m_buyEffects.Create(StoreGui.instance.transform.position, Quaternion.identity);
+			}
 			Plugin.Log.LogInfo("City: " + name + " bought the Player House at " + house.Center.ToString("F0") + " in " + VillageNames.Get(village) + " for " + Price + " coins, taking " + handed + " of its pieces, " + stocked);
 			return(true);
 		}
