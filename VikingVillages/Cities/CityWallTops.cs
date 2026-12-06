@@ -7,7 +7,8 @@ namespace VikingVillages
 	/// <summary>
 	/// Finds where a Viking stands up on a city's walls, towers and gates - the walkway between their parapets, and the
 	/// towers' top floors at the same height - from the navmesh, so a spot is only ever one a Viking can walk to, up the
-	/// gates' stairs
+	/// walls' stairs - those on either side of each gate, and the one on each side without a gate beside where its gate
+	/// would stand (see CityWalls)
 	/// </summary>
 	internal static class CityWallTops
 	{

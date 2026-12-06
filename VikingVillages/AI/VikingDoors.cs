@@ -1409,7 +1409,7 @@ namespace VikingVillages
 		/// into a room the target is only in sight from, whose walk from inside the door leads back out through its
 		/// doorway (see PathBackOut), as for a bush under the eaves behind a house, which it walks to around the house
 		/// instead, or into a room over which the target stands on an upper floor its floor has no way up to, as for the
-		/// top of a city's tower, which it walks to up the gates' stairs and along the walls - and the same way, out of a
+		/// top of a city's tower, which it walks to up the walls' stairs and along the walls - and the same way, out of a
 		/// room it stands over on an upper floor that the room's floor has no way up to (see NoWayDown), as for a viking
 		/// on a tower's top, which walks off it along the walls the way its path goes. A room with its own door
 		/// inside a house, like a bedroom upstairs, is walked to through its door by a viking in the same house rather
