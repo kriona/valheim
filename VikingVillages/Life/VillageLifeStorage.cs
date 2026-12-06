@@ -226,13 +226,35 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists a village's loaded chests, the ones its vikings use (see IsVillageChest)
+		/// Each village's chests as VillageChests last listed them, and the frame they were listed in - a viking looking
+		/// for work asks for them from finder after finder, and many vikings may look in the same frame
+		/// </summary>
+		private static readonly Dictionary<Village, List<Container>> frameChests = new Dictionary<Village, List<Container>>();
+		private static int frameChestsAt = -1;
+
+		/// <summary>
+		/// Lists a village's loaded chests, the ones its vikings use (see IsVillageChest) - worked out once a frame for
+		/// each village, each caller getting a copy of its own without any chest gone since
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>The chests</returns>
 		public static List<Container> VillageChests(Village village)
 		{
-			return(LoadedChests().FindAll((Container chest) => IsVillageChest(village, chest)));
+			if (village == null)
+			{
+				return(new List<Container>());
+			}
+			if (Time.frameCount != frameChestsAt)
+			{
+				frameChests.Clear();
+				frameChestsAt = Time.frameCount;
+			}
+			if (!frameChests.TryGetValue(village, out List<Container> chests))
+			{
+				chests = LoadedChests().FindAll((Container chest) => IsVillageChest(village, chest));
+				frameChests[village] = chests;
+			}
+			return(chests.FindAll((Container chest) => chest != null && chest.m_nview != null && chest.m_nview.IsValid()));
 		}
 
 		/// <summary>
