@@ -428,13 +428,15 @@ namespace VikingVillages
 		/// <summary>
 		/// Gives each of a village's vikings this client owns that has no bed of its own a free one - in a house of its
 		/// core, or one a player put up that brought a viking, that no player has claimed and no other viking holds - in
-		/// its home first, then the nearest, so the village's beds show whose they are before anyone sleeps in them
+		/// its home first, then the nearest, so the village's beds show whose they are before anyone sleeps in them. A
+		/// city's viking is only given a bed in its home that isn't shared (see Assignable)
 		/// </summary>
 		/// <param name="village">The village, whose generator this client owns, with everything across it loaded</param>
 		/// <param name="vikings">Its PC vikings' ZDOs</param>
 		public static void AssignBeds(Village village, List<ZDO> vikings)
 		{
 			List<ZNetView> free = null;
+			List<CityHomes.Place> places = null;
 			foreach (ZDO viking in vikings)
 			{
 				if (!viking.IsOwner() || HasBed(viking, village))
@@ -449,22 +451,53 @@ namespace VikingVillages
 				{
 					return;
 				}
+				if (places == null)
+				{
+					places = CityHomes.Places(village);
+				}
 				Vector3 home = viking.GetVec3(Village.HomeKey, viking.GetPosition());
 				bool hasHouse = village.NearestHouse(home, out VillagePaths.House house);
 				ZNetView best = null;
 				float bestScore = float.MaxValue;
 				foreach (ZNetView bed in free)
 				{
-					float score = Utils.DistanceXZ(bed.transform.position, home) + ((hasHouse && Village.InHouse(house, bed.transform.position, 0.5f)) ? 0f : 1000f);
+					bool inHome = (hasHouse && Village.InHouse(house, bed.transform.position, 0.5f));
+					if (!Assignable(places.Count > 0, CityHomes.DesignAt(places, bed.transform.position, 0.5f), inHome))
+					{
+						continue;
+					}
+					float score = Utils.DistanceXZ(bed.transform.position, home) + (inHome ? 0f : 1000f);
 					if (score < bestScore)
 					{
 						best = bed;
 						bestScore = score;
 					}
 				}
+				if (best == null)
+				{
+					continue;
+				}
 				Hold(viking, best);
 				free.Remove(best);
 			}
+		}
+
+		/// <summary>
+		/// Checks whether a free bed can be given to a viking as its own ahead of the night (see AssignBeds) - any in a
+		/// village, and in a city only one in the building the viking calls home that it may sleep in and that isn't
+		/// shared, as the barracks' beds are, since a city's viking never holds a shared bed as its own (see CityHomes)
+		/// </summary>
+		/// <param name="city">Whether the village is a city</param>
+		/// <param name="design">The design of the city's building the bed is in, or null</param>
+		/// <param name="inHome">Whether the bed is in the viking's home</param>
+		/// <returns>True when it can</returns>
+		internal static bool Assignable(bool city, string design, bool inHome)
+		{
+			if (!city)
+			{
+				return(true);
+			}
+			return(inHome && CityHomes.MaySleepIn(design, inHome) && !CityHomes.SharedBed(design));
 		}
 
 		/// <summary>

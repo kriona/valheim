@@ -551,6 +551,11 @@ namespace VikingVillages
 				{
 					return(where + " is held tonight by another viking");
 				}
+				string design = CityHomes.DesignAt(CityHomes.Places(life.village), position, 0.5f);
+				if (CityHomes.SharedBed(design))
+				{
+					return(where + " is in the " + design + ", whose beds are shared, the nearest free first");
+				}
 				ZDO holder = VillageBeds.Holder(zdo, life.village);
 				if (holder != null && holder != self)
 				{
