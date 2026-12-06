@@ -300,7 +300,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Rushes the viking to help when someone near it is attacked - through a raid, anywhere in its village (see
 		/// Hears). One already fighting the attacker only holds a grudge against it, keeping its job, since a viking
-		/// hears its own shouts for help too
+		/// hears its own shouts for help too, and one whose fellows already after the attacker are enough leaves it to
+		/// them (see LeavesToOthers)
 		/// </summary>
 		/// <param name="where">Where they were attacked</param>
 		/// <param name="attacker">Who attacked them</param>
@@ -325,6 +326,11 @@ namespace VikingVillages
 			{
 				return;
 			}
+			if (LeavesToOthers(attacker))
+			{
+				TestLog.Count("Fights left to others, by how it would have joined", "a call for help");
+				return;
+			}
 			grudge = attacker;
 			grudgeUntil = Time.time + GrudgeTime;
 			// Already after the attacker, it has nothing to switch to, and its fight decides whether its job goes on - a
@@ -335,6 +341,66 @@ namespace VikingVillages
 			}
 			Interrupt("helping one attacked");
 			Engage(attacker);
+		}
+
+		/// <summary>
+		/// How many vikings beyond those it takes to fight an enemy go after it together, and the fewest that do, so a
+		/// viking is never left alone against even the weakest
+		/// </summary>
+		private const int HelpSpare = 1;
+		private const int HelpLeast = 2;
+
+		/// <summary>
+		/// Checks whether the viking leaves an enemy to the fellows this client runs that are already after it - once
+		/// there are as many as HelpWanted gives for the most that the viking or any of them counts on to fight it (see
+		/// VikingCore.FightersNeeded and NeededAgainst), so a lone fuling doesn't draw the whole village. Never an enemy
+		/// that's after the viking itself or one it's already after
+		/// </summary>
+		/// <remarks>
+		/// Only the vikings this client runs are known to be after an enemy, by the enemy their AI is after - those near
+		/// it mostly are, since the clients near a place run what's there
+		/// </remarks>
+		/// <param name="enemy">The enemy</param>
+		/// <returns>True when it leaves it to them</returns>
+		internal bool LeavesToOthers(Character enemy)
+		{
+			if (enemy == null || viking == null || ai == null || ai.m_targetCreature == enemy)
+			{
+				return(false);
+			}
+			BaseAI theirs = enemy.GetBaseAI();
+			if (theirs != null && theirs.GetTargetCreature() == humanoid)
+			{
+				return(false);
+			}
+			int after = 0;
+			int most = 0;
+			foreach (VillageLife other in All)
+			{
+				if (other == this || other == null || !other.active || other.ai == null || other.ai.m_targetCreature != enemy || other.Peaceful() || other.humanoid == null || other.humanoid.IsDead() || other.nview == null || !other.nview.IsOwner())
+				{
+					continue;
+				}
+				after++;
+				most = Mathf.Max(most, other.NeededAgainst(enemy));
+			}
+			// Weighing the enemy up is the costly part, and too few to leave it to need no weighing
+			if (after < HelpLeast)
+			{
+				return(false);
+			}
+			return(after >= HelpWanted(Mathf.Max(most, viking.FightersNeeded(enemy))));
+		}
+
+		/// <summary>
+		/// Works out how many vikings go after one enemy together - as many as it takes to fight it, HelpSpare over, and
+		/// at least HelpLeast
+		/// </summary>
+		/// <param name="needed">How many it takes to fight it (see VikingCore.FightersNeeded)</param>
+		/// <returns>How many vikings</returns>
+		internal static int HelpWanted(int needed)
+		{
+			return(Mathf.Max(HelpLeast, needed + HelpSpare));
 		}
 
 		/// <summary>
@@ -431,8 +497,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds the nearest enemy of the viking within a distance of its village's edge that it would fight - not an
-		/// animal that runs from people, like a deer, or a boar that isn't alerted (see FightsBack), or a leech that
-		/// hasn't hurt anyone (see QuietMonsters)
+		/// animal that runs from people, like a deer, or a boar that isn't alerted (see FightsBack), a leech that hasn't
+		/// hurt anyone (see QuietMonsters), or one enough of its fellows are already after (see LeavesToOthers)
 		/// </summary>
 		/// <param name="reach">How far past the edge to look, in meters</param>
 		/// <returns>The enemy, or null</returns>
@@ -446,7 +512,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				if (village.DistanceOutside(character.transform.position) > reach)
+				if (village.DistanceOutside(character.transform.position) > reach || LeavesToOthers(character))
 				{
 					continue;
 				}
@@ -623,7 +689,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds the nearest enemy the viking's AI can sense that's a threat, the way the AI finds its nearest enemy - for
-		/// an archer, with enemy archers counted a little nearer than they are (see TargetDistance)
+		/// an archer, with enemy archers counted a little nearer than they are (see TargetDistance) - leaving out one
+		/// enough of its fellows are already after (see LeavesToOthers)
 		/// </summary>
 		/// <returns>The enemy, or null when there's none</returns>
 		public Character NearestThreat()
@@ -638,7 +705,7 @@ namespace VikingVillages
 					continue;
 				}
 				BaseAI otherAI = other.GetBaseAI();
-				if ((otherAI != null && otherAI.IsSleeping()) || !ai.CanSenseTarget(other) || !IsThreat(other) || OutOfReach(other))
+				if ((otherAI != null && otherAI.IsSleeping()) || !ai.CanSenseTarget(other) || !IsThreat(other) || OutOfReach(other) || LeavesToOthers(other))
 				{
 					continue;
 				}

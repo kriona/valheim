@@ -778,7 +778,8 @@ namespace VikingVillages
 		/// or badly hurt - every JoinCheckInterval seconds: the nearest enemy within DefendRange of it that a PC viking
 		/// within JoinRange it can see is fighting, the way it comes to a call for help (see OnDistress). Through a raid
 		/// it's ready for, it's the nearest enemy any of its village's vikings is fighting where its fight reaches it (see
-		/// Hears), seen or not. A fellow's prey isn't its enemy, so it leaves a hunt to the hunter
+		/// Hears), seen or not. A fellow's prey isn't its enemy, so it leaves a hunt to the hunter, and an enemy enough of
+		/// its fellows are already after is left to them (see LeavesToOthers)
 		/// </summary>
 		/// <remarks>
 		/// Only the vikings this client runs are known to be fighting, by the enemy their AI is after - those near it
@@ -822,6 +823,11 @@ namespace VikingVillages
 				}
 				float distance = Vector3.Distance(enemy.transform.position, transform.position);
 				bool reaches = (raid ? Hears(other.transform.position) : (distance <= DefendRange && ai.CanSeeTarget(other)));
+				if (reaches && distance < nearest && LeavesToOthers(enemy))
+				{
+					TestLog.Count("Fights left to others, by how it would have joined", "a fellow's fight");
+					continue;
+				}
 				if (reaches && distance < nearest)
 				{
 					joined = enemy;

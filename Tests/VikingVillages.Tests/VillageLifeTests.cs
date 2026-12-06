@@ -1998,6 +1998,22 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks how many vikings go after one enemy together - one spare over as many as it takes, and never fewer than
+		/// two, so a fuling draws two and a group against a tough monster still gathers in full
+		/// </summary>
+		/// <param name="needed">How many it takes to fight it</param>
+		/// <param name="expected">How many go after it</param>
+		[Theory]
+		[InlineData(0, 2)]
+		[InlineData(1, 2)]
+		[InlineData(4, 5)]
+		[InlineData(13, 14)]
+		public void SendsEnoughAfterAnEnemy(int needed, int expected)
+		{
+			Assert.Equal(expected, VillageLife.HelpWanted(needed));
+		}
+
+		/// <summary>
 		/// Checks what's counted as having a shopkeeper mind its shop from outside it - giving up on the way, a spot
 		/// picked outdoors, or standing off the height of an indoor spot, short of it or at it
 		/// </summary>
