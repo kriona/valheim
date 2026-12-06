@@ -217,19 +217,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a viking stands on one of the linked runs, off the floor at its foot
+		/// Checks whether a viking stands on the steps of one of the linked runs, off the floors at its ends (see
+		/// LadderRuns.OnRungs)
 		/// </summary>
 		/// <param name="point">Where it stands</param>
+		/// <param name="link">Set to the run's link, its foot at the floor below and its head at the floor above</param>
 		/// <returns>True when it's climbing one</returns>
-		public static bool OnLadder(Vector3 point)
+		public static bool OnLadder(Vector3 point, out LadderRuns.Ladder link)
 		{
-			foreach (LadderRuns.Ladder link in links)
+			foreach (LadderRuns.Ladder each in links)
 			{
-				if (LadderRuns.OnRun(link, point))
+				if (LadderRuns.OnRungs(each, point))
 				{
+					link = each;
 					return(true);
 				}
 			}
+			link = default(LadderRuns.Ladder);
 			return(false);
 		}
 

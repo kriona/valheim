@@ -46,12 +46,36 @@ namespace VikingVillages
 		/// <returns>False to keep the path it has</returns>
 		private static bool Prefix(BaseAI __instance, ref bool __result)
 		{
-			if (__instance.m_path.Count == 0 || !__instance.m_lastFindPathResult || !VikingCore.IsLivingViking(__instance.m_character) || !LadderLinks.OnLadder(__instance.transform.position))
+			if (__instance.m_path.Count == 0 || !__instance.m_lastFindPathResult || !VikingCore.IsLivingViking(__instance.m_character) || !LadderLinks.OnLadder(__instance.transform.position, out _))
 			{
 				return(true);
 			}
 			__result = true;
 			return(false);
+		}
+	}
+
+	/// <summary>
+	/// Keeps a viking on a ladder's steps moving straight up or down it, never off a side (see LadderRuns.SteerAlong) -
+	/// after the rest of the mod has bent its move around others and away from ledges, so nothing turns it off the
+	/// ladder after
+	/// </summary>
+	[HarmonyPatch(typeof(BaseAI), nameof(BaseAI.MoveTowards))]
+	public static class LadderSteerPatch
+	{
+		/// <summary>
+		/// Turns the move of a viking on a ladder's steps to along the ladder
+		/// </summary>
+		/// <param name="__instance">The AI moving</param>
+		/// <param name="dir">The way it's moving, turned here</param>
+		[HarmonyPriority(Priority.Last)]
+		private static void Prefix(BaseAI __instance, ref Vector3 dir)
+		{
+			if (!VikingCore.IsLivingViking(__instance.m_character) || !LadderLinks.OnLadder(__instance.transform.position, out LadderRuns.Ladder link))
+			{
+				return;
+			}
+			dir = LadderRuns.SteerAlong(link, __instance.transform.position, dir);
 		}
 	}
 }

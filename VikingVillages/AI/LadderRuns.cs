@@ -53,6 +53,12 @@ namespace VikingVillages
 		internal const float OnRunLift = 0.3f;
 
 		/// <summary>
+		/// How hard a viking on a ladder is steered back toward its middle, against the way along it, when it's as far
+		/// to the side as OnRunSide
+		/// </summary>
+		internal const float CenterPull = 0.5f;
+
+		/// <summary>
 		/// Gets the way a ladder climbs, seen from above
 		/// </summary>
 		/// <param name="ladder">The ladder</param>
@@ -212,20 +218,52 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a point is on a run, off the floor at its foot - over it, seen from above, and near its slope
+		/// Checks whether a point is on the steps of a link's ladders, off the floor at their foot - over them, seen from
+		/// above, between where the ladders start, FootClear in from the link's foot, and where they end, HeadClear short
+		/// of its head, and near their slope - leaving out the floors at either end
 		/// </summary>
-		/// <param name="run">The run</param>
+		/// <param name="link">The link, its foot at the floor below and its head at the floor above</param>
 		/// <param name="point">Where a viking stands</param>
-		/// <returns>True when it's on the run</returns>
-		internal static bool OnRun(Ladder run, Vector3 point)
+		/// <returns>True when it's on the steps</returns>
+		internal static bool OnRungs(Ladder link, Vector3 point)
 		{
-			float along = Along(run, point, out float side);
-			if (along < 0f || along > Length(run) || side > OnRunSide)
+			float along = Along(link, point, out float side);
+			float start = FootClear;
+			float end = Length(link) - HeadClear;
+			if (end <= start || along < start || along > end || side > OnRunSide)
 			{
 				return(false);
 			}
-			float slope = run.Foot.y + along * Slope(run);
-			return(Mathf.Abs(point.y - slope) <= OnRunSlope && point.y - run.Foot.y >= OnRunLift);
+			float slope = link.Foot.y + (along - start) / (end - start) * (link.Head.y - link.Foot.y);
+			return(Mathf.Abs(point.y - slope) <= OnRunSlope && point.y - link.Foot.y >= OnRunLift);
+		}
+
+		/// <summary>
+		/// Turns the way a viking on a link's ladders moves to straight along them - up when it was moving at all toward
+		/// their head, and down otherwise, which is the safe way off when it was moving sideways - bent back toward their
+		/// middle by how far to the side it is (see CenterPull), so it never steps off a side. Its speed and how it moves
+		/// up or down are kept
+		/// </summary>
+		/// <param name="link">The link, its foot at the floor below and its head at the floor above</param>
+		/// <param name="point">Where the viking stands</param>
+		/// <param name="dir">The way it moves</param>
+		/// <returns>The way it moves along the ladders</returns>
+		internal static Vector3 SteerAlong(Ladder link, Vector3 point, Vector3 dir)
+		{
+			Vector3 heading = Heading(link);
+			Vector3 flat = new Vector3(dir.x, 0f, dir.z);
+			float speed = flat.magnitude;
+			if (speed < 0.0001f || heading == Vector3.zero)
+			{
+				return(dir);
+			}
+			Vector3 right = new Vector3(heading.z, 0f, -heading.x);
+			Vector3 offset = point - link.Foot;
+			offset.y = 0f;
+			float side = Vector3.Dot(offset, right);
+			float way = ((Vector3.Dot(flat, heading) > 0f) ? 1f : -1f);
+			Vector3 steer = (heading * way - right * Mathf.Clamp(side / OnRunSide, -1f, 1f) * CenterPull).normalized * speed;
+			return(new Vector3(steer.x, dir.y, steer.z));
 		}
 
 		/// <summary>

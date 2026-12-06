@@ -80,19 +80,53 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a viking part way up a ladder is on it, and one on the floor at its foot, beside it or past its
-		/// head isn't
+		/// Makes the link over a ladder - from the floor out from its foot to the floor past its head
+		/// </summary>
+		/// <param name="ladder">The ladder</param>
+		/// <returns>The link</returns>
+		private static LadderRuns.Ladder LinkOver(LadderRuns.Ladder ladder)
+		{
+			return(new LadderRuns.Ladder { Foot = LadderRuns.Below(ladder), Head = LadderRuns.Above(ladder) });
+		}
+
+		/// <summary>
+		/// Checks that a viking part way up a ladder is on its steps, and one on the floor at its foot, beside it, on
+		/// the floor past its head or well above it isn't
 		/// </summary>
 		[Fact]
 		public void TellsAVikingOnALadder()
 		{
-			LadderRuns.Ladder ladder = Stepladder(0f, 0f, 0f);
-			Assert.True(LadderRuns.OnRun(ladder, new Vector3(0f, 1f, 0f)));
-			Assert.True(LadderRuns.OnRun(ladder, new Vector3(0.3f, 1.4f, -0.5f)));
-			Assert.False(LadderRuns.OnRun(ladder, new Vector3(0f, 0f, 0.5f)));
-			Assert.False(LadderRuns.OnRun(ladder, new Vector3(1f, 1f, 0f)));
-			Assert.False(LadderRuns.OnRun(ladder, new Vector3(0f, 2f, -1.5f)));
-			Assert.False(LadderRuns.OnRun(ladder, new Vector3(0f, 3f, 0f)));
+			LadderRuns.Ladder link = LinkOver(Stepladder(0f, 0f, 0f));
+			Assert.True(LadderRuns.OnRungs(link, new Vector3(0f, 1f, 0f)));
+			Assert.True(LadderRuns.OnRungs(link, new Vector3(0.3f, 1.4f, -0.5f)));
+			Assert.True(LadderRuns.OnRungs(link, new Vector3(0f, 1.9f, -0.95f)));
+			Assert.False(LadderRuns.OnRungs(link, new Vector3(0f, 0f, 0.5f)));
+			Assert.False(LadderRuns.OnRungs(link, new Vector3(0f, 0f, 1.3f)));
+			Assert.False(LadderRuns.OnRungs(link, new Vector3(1f, 1f, 0f)));
+			Assert.False(LadderRuns.OnRungs(link, new Vector3(0f, 2f, -1.3f)));
+			Assert.False(LadderRuns.OnRungs(link, new Vector3(0f, 3f, 0f)));
+		}
+
+		/// <summary>
+		/// Checks that a viking on a ladder moves straight along it - up when it was moving toward its head at all, down
+		/// when moving sideways or back - bent back toward its middle when off to one side, at the speed it was moving
+		/// </summary>
+		[Fact]
+		public void SteersAlongTheLadder()
+		{
+			LadderRuns.Ladder link = LinkOver(Stepladder(0f, 0f, 0f));
+			Vector3 middle = new Vector3(0f, 1f, 0f);
+			Near(new Vector3(0f, 0f, -1f), LadderRuns.SteerAlong(link, middle, new Vector3(0f, 0f, -1f)));
+			Near(new Vector3(0f, 0f, -1f), LadderRuns.SteerAlong(link, middle, new Vector3(0.9f, 0f, -0.1f).normalized));
+			Near(new Vector3(0f, 0f, 1f), LadderRuns.SteerAlong(link, middle, new Vector3(1f, 0f, 0f)));
+			Near(new Vector3(0f, 0f, 1f), LadderRuns.SteerAlong(link, middle, new Vector3(-0.5f, 0f, 0.5f).normalized));
+			Near(new Vector3(0f, 0.3f, -2f), LadderRuns.SteerAlong(link, middle, new Vector3(0f, 0.3f, -2f)));
+			Vector3 east = LadderRuns.SteerAlong(link, new Vector3(0.3f, 1f, 0f), new Vector3(1f, 0f, 0f));
+			Assert.True(east.x < 0f && east.z > 0f, "Got " + east);
+			Assert.Equal(1f, new Vector2(east.x, east.z).magnitude, 3);
+			Vector3 west = LadderRuns.SteerAlong(link, new Vector3(-0.3f, 1f, 0f), new Vector3(0f, 0f, -1f));
+			Assert.True(west.x > 0f && west.z < 0f, "Got " + west);
+			Assert.Equal(Vector3.zero, LadderRuns.SteerAlong(link, middle, Vector3.zero));
 		}
 
 		/// <summary>
