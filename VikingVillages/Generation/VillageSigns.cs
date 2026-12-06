@@ -13,8 +13,8 @@ namespace VikingVillages
 	/// back is a sign with a name too, and the blank signposts are never noted, so they're never built back.
 	///
 	/// A blank signpost can stand with a wooden post through it, which would cut through the text, so each sign is
-	/// slid along the way it faces until its text is clear of every building piece - to the side of the post it's
-	/// mostly on, and turned around when that leaves the post in front of the text. The village's signs no player put
+	/// slid along the way it faces until its text is clear of every building piece but the other signs - as little as
+	/// it takes, to either side of the post, and turned around when that leaves the post in front of the text. The village's signs no player put
 	/// up that were swapped before they were slid are slid the same way, once, keeping what's written on them.
 	///
 	/// The sign on top of a village's portal names the village on its other side (see VillagePortals), so it's never
@@ -52,6 +52,12 @@ namespace VikingVillages
 		/// meters - as far as a sign is slid, with some to spare
 		/// </summary>
 		private const float LeftoverReach = SlideMax + 0.5f;
+
+		/// <summary>
+		/// How near each other two signs stand to be boards of the same signpost, in meters - a farm's signpost has its
+		/// boards up to about 1.5 meters apart, once slid clear of its post
+		/// </summary>
+		private const float SamePost = 2f;
 
 		private static int pieceMask;
 
@@ -174,8 +180,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out where a sign stands clear of the building pieces through its text - slid along the way it faces to
-		/// the side of them it's mostly on, and turned around when that leaves them in front of the text
+		/// Works out where a sign stands clear of the building pieces through its text - slid along the way it faces, as
+		/// little as it takes, trying first the side of them it's mostly on and then the other at each distance, and
+		/// turned around when that leaves them in front of the text
 		/// </summary>
 		/// <param name="sign">The sign or signpost standing there, which is left out of what's in the way</param>
 		/// <param name="position">Where it stands, set to where it's clear</param>
@@ -190,12 +197,16 @@ namespace VikingVillages
 				return(false);
 			}
 			Vector3 forward = rotation * Vector3.forward;
-			float side = ((Vector3.Dot(obstacle.bounds.center - position, forward) > 0f) ? -1f : 1f);
+			float first = ((Vector3.Dot(obstacle.bounds.center - position, forward) > 0f) ? -1f : 1f);
 			for (float slide = SlideStep; slide <= SlideMax + 0.001f; slide += SlideStep)
 			{
-				Vector3 moved = position + forward * (side * slide);
-				if (InTheWay(sign, moved, rotation) == null)
+				foreach (float side in new[] { first, -first })
 				{
+					Vector3 moved = position + forward * (side * slide);
+					if (InTheWay(sign, moved, rotation) != null)
+					{
+						continue;
+					}
 					position = moved;
 					// The text is on the board's front, so a board slid behind the post is turned to face away from it
 					if (side < 0f)
@@ -209,7 +220,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds a building piece through a sign's text, other than the sign itself
+		/// Finds a building piece through a sign's text, other than a sign - the boards of a signpost stand close above
+		/// and below each other and cross at the post, so another board at the edge of the text isn't through it
 		/// </summary>
 		/// <param name="sign">The sign</param>
 		/// <param name="position">Where its middle would be</param>
@@ -223,10 +235,17 @@ namespace VikingVillages
 			}
 			foreach (Collider collider in Physics.OverlapBox(position, TextHalf, rotation, pieceMask, QueryTriggerInteraction.Ignore))
 			{
-				if (collider.GetComponentInParent<ZNetView>() != sign && collider.GetComponentInParent<WearNTear>() != null)
+				ZNetView owner = collider.GetComponentInParent<ZNetView>();
+				if (owner == sign || collider.GetComponentInParent<WearNTear>() == null)
 				{
-					return(collider);
+					continue;
 				}
+				ZDO zdo = ((owner != null) ? owner.GetZDO() : null);
+				if (collider.GetComponentInParent<Sign>() != null || (zdo != null && zdo.GetPrefab() == BlankHash))
+				{
+					continue;
+				}
+				return(collider);
 			}
 			return(null);
 		}
@@ -257,7 +276,8 @@ namespace VikingVillages
 		/// Writes a name on a sign just placed, picked from the names a sign can have and the names the world's other
 		/// villages go by - one of those written as by the player who gave it, so it's filtered for their words - though
 		/// only one of a village's signs points to another village, so once one does, the rest pick from the names a
-		/// sign can have. Anything but a sign is left as it is
+		/// sign can have. A name already on another board of its signpost is passed over (see Open). Anything but a sign
+		/// is left as it is
 		/// </summary>
 		/// <param name="instance">The piece just placed</param>
 		/// <param name="village">The village it's in, whose own name it leaves out</param>
@@ -274,7 +294,13 @@ namespace VikingVillages
 			{
 				others.Clear();
 			}
-			int pick = Random.Range(0, names.Length + others.Count);
+			List<string> choices = new List<string>(names);
+			foreach (VillageNameList.Entry entry in others)
+			{
+				choices.Add(entry.Name);
+			}
+			List<int> open = Open(choices, PostNames(view));
+			int pick = open[Random.Range(0, open.Count)];
 			if (pick >= names.Length)
 			{
 				VillageNameList.Entry other = others[pick - names.Length];
@@ -283,6 +309,57 @@ namespace VikingVillages
 			}
 			view.GetZDO().Set(ZDOVars.s_text, names[pick]);
 			sign.UpdateText();
+		}
+
+		/// <summary>
+		/// Picks out the names a sign can be given that no other board on its signpost has - every name, when they all
+		/// have one
+		/// </summary>
+		/// <param name="choices">The names it can be given</param>
+		/// <param name="taken">The names on the other boards of its signpost, any case</param>
+		/// <returns>The indexes of the names it can be given, in choices</returns>
+		internal static List<int> Open(List<string> choices, HashSet<string> taken)
+		{
+			List<int> open = new List<int>();
+			for (int i = 0; i < choices.Count; i++)
+			{
+				if (!taken.Contains(choices[i].Trim()))
+				{
+					open.Add(i);
+				}
+			}
+			if (open.Count == 0)
+			{
+				for (int i = 0; i < choices.Count; i++)
+				{
+					open.Add(i);
+				}
+			}
+			return(open);
+		}
+
+		/// <summary>
+		/// Gets the names on the other boards of a sign's signpost - every other sign within SamePost of it
+		/// </summary>
+		/// <param name="own">The sign</param>
+		/// <returns>The names, trimmed, matched in any case</returns>
+		private static HashSet<string> PostNames(ZNetView own)
+		{
+			HashSet<string> taken = new HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
+			Vector3 at = own.transform.position;
+			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
+			{
+				if (instance.Value == own || instance.Key.GetPrefab() != SignHash || Vector3.Distance(instance.Key.GetPosition(), at) > SamePost)
+				{
+					continue;
+				}
+				string text = instance.Key.GetString(ZDOVars.s_text).Trim();
+				if (text.Length > 0)
+				{
+					taken.Add(text);
+				}
+			}
+			return(taken);
 		}
 
 		/// <summary>
