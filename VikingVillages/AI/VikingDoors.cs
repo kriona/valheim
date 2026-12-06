@@ -1236,8 +1236,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Describes for the log the navmesh path from the point past a door a viking is crossing to its target - whether
-		/// there's one, and whole, how many corners it has, whether it leads back more than 0.3m into the side the viking
-		/// is leaving, and how far from the target it ends
+		/// there's one, and whole, how many corners it has, whether it leads back through the doorway into the side the
+		/// viking is leaving (see DoorGeometry.BackOutCorner), and how far from the target it ends
 		/// </summary>
 		/// <param name="state">The viking's state, with the door it's crossing and the point past it</param>
 		/// <param name="info">What's either side of the door</param>
@@ -1255,15 +1255,7 @@ namespace VikingVillages
 				return("no path from " + state.CrossTo.ToString("F1") + " past the door to the target");
 			}
 			bool whole = Pathfinding.instance.HavePath(state.CrossTo, target, Pathfinding.AgentType.Humanoid);
-			int back = -1;
-			for (int i = 0; i < path.Count; i++)
-			{
-				if (DoorGeometry.Along(info, -state.CrossSide, path[i]) > 0.3f && Mathf.Abs(path[i].y - info.Floor.y) < FloorReach)
-				{
-					back = i;
-					break;
-				}
-			}
+			int back = DoorGeometry.BackOutCorner(info, state.CrossSide, path);
 			Vector3 end = path[path.Count - 1];
 			return((whole ? "a whole" : "only part of a") + " path from " + state.CrossTo.ToString("F1") + " past the door to the target, " + path.Count + " corners, " + ((back >= 0) ? "leading back through the doorway at corner " + (back + 1) + ", " + path[back].ToString("F1") : "not leading back through the doorway") + ", ending " + Utils.DistanceXZ(end, target).ToString("F1") + "m from the target at " + end.ToString("F1"));
 		}
@@ -3058,6 +3050,19 @@ namespace VikingVillages
 		/// <returns>True when it does</returns>
 		internal static bool LeadsBackOut(VikingDoors.DoorInfo info, int roomSide, List<Vector3> path)
 		{
+			return(BackOutCorner(info, roomSide, path) >= 0);
+		}
+
+		/// <summary>
+		/// Finds where a path from one side of a door leads back out through the doorway the way LeadsBackOut tells it -
+		/// the first corner more than 0.3m out the other side, reached through the doorway
+		/// </summary>
+		/// <param name="info">The door</param>
+		/// <param name="roomSide">The side of the door the path starts on</param>
+		/// <param name="path">The path's corners</param>
+		/// <returns>The corner's index, or -1 when the path doesn't lead back out through the doorway</returns>
+		internal static int BackOutCorner(VikingDoors.DoorInfo info, int roomSide, List<Vector3> path)
+		{
 			bool throughDoorway = false;
 			for (int i = 1; i < path.Count; i++)
 			{
@@ -3074,10 +3079,10 @@ namespace VikingVillages
 				}
 				if (throughDoorway && to < -0.3f)
 				{
-					return(true);
+					return(i);
 				}
 			}
-			return(false);
+			return(-1);
 		}
 
 		/// <summary>

@@ -680,6 +680,22 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the corner a path leads back out through the doorway at is the first one more than 0.3 meters
+		/// past the door's plane after going through the doorway, and that a path from past the door that runs along
+		/// the outside of the house and crosses the plane 8 meters to the side has none, though its corners stand on the
+		/// side it left
+		/// </summary>
+		[Fact]
+		public void BackOutCornerIsTheFirstPastTheDoorway()
+		{
+			VikingDoors.DoorInfo door = NorthDoor();
+			Vector3 past = new Vector3(0f, 0f, 1.2f);
+			Assert.Equal(2, DoorGeometry.BackOutCorner(door, 1, new List<Vector3> { past, new Vector3(0.2f, 0f, -0.2f), new Vector3(0.3f, 0f, -2f), new Vector3(1f, 0f, -4f) }));
+			Assert.Equal(-1, DoorGeometry.BackOutCorner(door, 1, new List<Vector3> { past, new Vector3(8f, 0f, 2f), new Vector3(8.6f, 0f, -3f), new Vector3(8.6f, 0f, -11f) }));
+			Assert.Equal(-1, DoorGeometry.BackOutCorner(door, 1, new List<Vector3> { past, new Vector3(3f, 0f, 4f) }));
+		}
+
+		/// <summary>
 		/// Checks that a viking keeping right goes through on its own right - heading south through a north-facing door
 		/// from its front, its right is west, and heading north from behind it, east - on both sides of the door
 		/// </summary>
