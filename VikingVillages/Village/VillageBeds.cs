@@ -145,6 +145,19 @@ namespace VikingVillages
 		private static byte[] unreadable;
 
 		/// <summary>
+		/// The beds that have woken in the world, which can still hold beds that are gone, so the vikings look through
+		/// these rather than everything loaded
+		/// </summary>
+		private static readonly List<Bed> loaded = new List<Bed>();
+
+		/// <summary>
+		/// How many beds the loaded beds hold before the ones that are gone are dropped as the next wakes, on top of twice
+		/// what's left after the last time
+		/// </summary>
+		private const int PruneMin = 64;
+		private static int nextPrune = PruneMin;
+
+		/// <summary>
 		/// Lets go of the vikings of a village's beds that are gone or claimed, taking off the houses added for them,
 		/// keeps the houses added for the rest among the village's houses, and brings a viking for an unclaimed bed -
 		/// one at a time
@@ -522,15 +535,50 @@ namespace VikingVillages
 		/// <returns>The ZDOs</returns>
 		internal static IEnumerable<ZDO> LoadedBeds()
 		{
-			if (ZNetScene.instance == null)
+			foreach (Bed bed in loaded)
 			{
-				yield break;
-			}
-			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
-			{
-				if (instance.Value != null && IsBedPrefab(instance.Key.GetPrefab()))
+				if (bed && bed.m_nview != null && bed.m_nview.IsValid())
 				{
-					yield return(instance.Key);
+					yield return(bed.m_nview.GetZDO());
+				}
+			}
+		}
+
+		/// <summary>
+		/// Gets the beds that have woken in the world, which can still hold beds that are gone
+		/// </summary>
+		/// <returns>The beds</returns>
+		internal static IReadOnlyList<Bed> Loaded()
+		{
+			return(loaded);
+		}
+
+		/// <summary>
+		/// Adds a bed that woke to the loaded beds, dropping the beds that are gone once there are nextPrune
+		/// </summary>
+		/// <param name="bed">The bed</param>
+		public static void Register(Bed bed)
+		{
+			if (loaded.Count >= nextPrune)
+			{
+				loaded.RemoveAll((Bed each) => !each);
+				nextPrune = loaded.Count * 2 + PruneMin;
+			}
+			loaded.Add(bed);
+		}
+
+		/// <summary>
+		/// Adds every bed loaded that isn't among the loaded beds, for when the mod is turned on, so none that woke before
+		/// the beds were tracked is left out
+		/// </summary>
+		public static void RegisterLoaded()
+		{
+			HashSet<Bed> known = new HashSet<Bed>(loaded);
+			foreach (Bed bed in Object.FindObjectsByType<Bed>(FindObjectsSortMode.None))
+			{
+				if (!known.Contains(bed) && bed.m_nview != null && bed.m_nview.GetZDO() != null)
+				{
+					Register(bed);
 				}
 			}
 		}

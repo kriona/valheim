@@ -457,15 +457,19 @@ namespace VikingVillages
 				Bed best = null;
 				bool bestShared = false;
 				float bestScore = float.MaxValue;
-				foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
+				foreach (Bed candidate in VillageBeds.Loaded())
 				{
-					ZNetView view = instance.Value;
-					if (view == null || (!life.village.InCoreHouse(view.transform.position, 0.5f) && !(instance.Key.GetBool(VillageBeds.BroughtKey) && life.village.Contains(view.transform.position))))
+					if (!candidate || candidate.m_nview == null || !candidate.m_nview.IsValid())
 					{
 						continue;
 					}
-					Bed candidate = view.GetComponent<Bed>();
-					if (candidate == null || candidate.m_spawnPoint == null || candidate.GetOwner() != 0L || !life.IsFree(view))
+					ZNetView view = candidate.m_nview;
+					ZDO zdo = view.GetZDO();
+					if (!life.village.InCoreHouse(view.transform.position, 0.5f) && !(zdo.GetBool(VillageBeds.BroughtKey) && life.village.Contains(view.transform.position)))
+					{
+						continue;
+					}
+					if (candidate.m_spawnPoint == null || candidate.GetOwner() != 0L || !life.IsFree(view))
 					{
 						continue;
 					}
@@ -476,7 +480,7 @@ namespace VikingVillages
 						continue;
 					}
 					bool shared = (city && CityHomes.SharedBed(design));
-					ZDO holder = (shared ? null : VillageBeds.Holder(instance.Key, life.village));
+					ZDO holder = (shared ? null : VillageBeds.Holder(zdo, life.village));
 					if (holder != null && holder != self)
 					{
 						continue;

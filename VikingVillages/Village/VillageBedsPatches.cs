@@ -1,8 +1,32 @@
 using System.Collections.Generic;
 using HarmonyLib;
+using Kriona.Shared;
 
 namespace VikingVillages
 {
+	/// <summary>
+	/// Keeps track of the beds in the world, for the vikings to look through when they go to bed - also while the mod is
+	/// turned off, since it only notes what loads
+	/// </summary>
+	[HarmonyPatch(typeof(Bed), nameof(Bed.Awake))]
+	[KeepPatched]
+	public static class VillageBedsLoadPatch
+	{
+		/// <summary>
+		/// Adds the bed that woke, leaving out a bed with no ZDO, such as the ghost of one being placed, which the game
+		/// sets up nothing for either
+		/// </summary>
+		/// <param name="__instance">The bed</param>
+		private static void Postfix(Bed __instance)
+		{
+			if (__instance.m_nview == null || __instance.m_nview.GetZDO() == null)
+			{
+				return;
+			}
+			VillageBeds.Register(__instance);
+		}
+	}
+
 	/// <summary>
 	/// Shows whose a bed is when a PC viking sleeps in it, whether it's sheltered enough to claim, and the key for
 	/// unclaiming a player's own bed (see BedUnclaimPatch)

@@ -842,7 +842,14 @@ namespace VikingVillages
 		/// <returns>True when it's in the core</returns>
 		public bool IsCore(VillagePaths.House house)
 		{
-			return(CoreHouses.Exists((VillagePaths.House inner) => Utils.DistanceXZ(inner.Center, house.Center) <= HouseMatch));
+			foreach (VillagePaths.House inner in CoreHouses)
+			{
+				if (Utils.DistanceXZ(inner.Center, house.Center) <= HouseMatch)
+				{
+					return(true);
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>
@@ -853,7 +860,14 @@ namespace VikingVillages
 		/// <returns>True when it is</returns>
 		public bool InCoreHouse(Vector3 point, float padding)
 		{
-			return(CoreHouses.Exists((VillagePaths.House house) => InHouse(house, point, padding)));
+			foreach (VillagePaths.House house in CoreHouses)
+			{
+				if (InHouse(house, point, padding))
+				{
+					return(true);
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>
