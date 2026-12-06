@@ -193,7 +193,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Gives a merchant its wares for the village's biome - all its lists start with, by the game's stack sizes - and
-		/// one copy of each dungeon map it sells there (see TraderMaps.IsDungeon)
+		/// one copy of each map it sells there that's one copy a visit (see TraderMaps.IsOneCopy)
 		/// </summary>
 		/// <param name="zdo">The merchant's ZDO</param>
 		/// <param name="biome">The village's biome</param>
@@ -214,7 +214,7 @@ namespace VikingVillages
 			}
 			foreach (TraderMaps.Offer map in TraderMaps.For(biome))
 			{
-				if (TraderMaps.IsDungeon(map))
+				if (TraderMaps.IsOneCopy(map))
 				{
 					stock[TraderMaps.StockKey(map)] = 1;
 				}

@@ -39,7 +39,7 @@ namespace VikingVillages.Tests
 				Assert.Equal("Map: City", city.Title);
 				Assert.Equal(1, city.Count);
 				Assert.False(TraderMaps.NearestOnly(city));
-				Assert.False(TraderMaps.IsDungeon(city));
+				Assert.True(TraderMaps.IsOneCopy(city));
 			}
 			Assert.Equal(2, TraderMapSearch.SearchFor(TraderMaps.Kind.City));
 			Assert.Equal(1, TraderMapSearch.SearchFor(TraderMaps.Kind.Leviathan));
@@ -121,21 +121,24 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that the dungeons' maps are the ones a merchant carries one copy of, each kept under its own stock key
-		/// that no item shares, and that other maps aren't
+		/// Checks that a merchant carries one copy of every map but the traders' and bosses' maps, each kept under its own
+		/// stock key that no item shares
 		/// </summary>
 		[Fact]
-		public void DungeonMapsAreOneCopy()
+		public void MapsAreOneCopyButTradersAndBosses()
 		{
-			string[] dungeons = { "burialchambers", "trollcave", "sunkencrypts", "frostcaves", "infestedmine", "putridhole", "morkhalla", "tomb" };
 			HashSet<string> keys = new HashSet<string>();
 			foreach (TraderMaps.Offer offer in TraderMaps.All)
 			{
-				bool dungeon = System.Array.IndexOf(dungeons, offer.Id) >= 0;
-				Assert.Equal(dungeon, TraderMaps.IsDungeon(offer));
+				bool eachPlayer = (offer.Pin == TraderMaps.Pin.Trader || offer.Pin == TraderMaps.Pin.Boss);
+				Assert.Equal(!eachPlayer, TraderMaps.IsOneCopy(offer));
 				Assert.True(keys.Add(TraderMaps.StockKey(offer)));
 				Assert.StartsWith("map:", TraderMaps.StockKey(offer));
 			}
+			Assert.True(TraderMaps.IsOneCopy(TraderMaps.Find(TraderStock.Plains, "fulingvillages")));
+			Assert.True(TraderMaps.IsOneCopy(TraderMaps.Find(TraderStock.Meadows, "nextbiome")));
+			Assert.False(TraderMaps.IsOneCopy(TraderMaps.Find(TraderStock.Plains, "boss.plains")));
+			Assert.False(TraderMaps.IsOneCopy(TraderMaps.Find(TraderStock.Plains, "hildir")));
 		}
 
 		/// <summary>

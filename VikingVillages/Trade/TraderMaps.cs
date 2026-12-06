@@ -75,24 +75,20 @@ namespace VikingVillages
 		internal const string Prefix = "Map: ";
 
 		/// <summary>
-		/// The maps of dungeons, entered into an area of their own, which a merchant carries one copy of a visit - the
-		/// first player to buy it has it, and it's sold out for everyone else
-		/// </summary>
-		private static readonly HashSet<string> Dungeons = new HashSet<string> { "burialchambers", "trollcave", "sunkencrypts", "frostcaves", "infestedmine", "putridhole", "morkhalla", "tomb" };
-
-		/// <summary>
 		/// What a map's copies are kept under in a merchant's stock, beside its wares, which no item's name looks like
 		/// </summary>
 		private const string StockPrefix = "map:";
 
 		/// <summary>
-		/// Checks whether a map is of a dungeon, which a merchant carries one copy of a visit (see Dungeons)
+		/// Checks whether a merchant carries one copy of a map a visit - the first player to buy it has it, and it's sold
+		/// out for everyone else. That's every map but a trader's or a boss's (see NearestOnly), which each player buys
+		/// while the nearest is unmarked on their own map
 		/// </summary>
 		/// <param name="offer">The map</param>
-		/// <returns>True when it is</returns>
-		internal static bool IsDungeon(Offer offer)
+		/// <returns>True when it does</returns>
+		internal static bool IsOneCopy(Offer offer)
 		{
-			return(offer != null && Dungeons.Contains(offer.Id));
+			return(offer != null && !NearestOnly(offer));
 		}
 
 		/// <summary>

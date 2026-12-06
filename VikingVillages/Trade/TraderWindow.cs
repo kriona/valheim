@@ -85,7 +85,8 @@ namespace VikingVillages
 		private static readonly HashSet<string> settling = new HashSet<string>();
 
 		/// <summary>
-		/// The dungeon maps bought and waiting on the merchant's answer, with the places each marks, by the buy's number
+		/// The maps of one copy a visit bought and waiting on the merchant's answer (see TraderMaps.IsOneCopy), with the
+		/// places each marks, by the buy's number
 		/// </summary>
 		private static readonly Dictionary<int, KeyValuePair<TraderMaps.Offer, List<Vector3>>> pendingMaps = new Dictionary<int, KeyValuePair<TraderMaps.Offer, List<Vector3>>>();
 
@@ -743,10 +744,10 @@ namespace VikingVillages
 				{
 					bool canPay = (coins >= row.Map.Price);
 					bool waiting = settling.Contains(row.Map.Id);
-					// A dungeon's map is one copy a visit, sold out once anyone has bought it
-					bool dungeon = TraderMaps.IsDungeon(row.Map);
-					bool soldOut = (dungeon && !waiting && (!stock.TryGetValue(TraderMaps.StockKey(row.Map), out int copies) || copies <= 0));
-					string copy = (dungeon ? (soldOut ? ", sold out" : ", 1 copy") : "");
+					// Most maps are one copy a visit, sold out once anyone has bought it
+					bool oneCopy = TraderMaps.IsOneCopy(row.Map);
+					bool soldOut = (oneCopy && !waiting && (!stock.TryGetValue(TraderMaps.StockKey(row.Map), out int copies) || copies <= 0));
+					string copy = (oneCopy ? (soldOut ? ", sold out" : ", 1 copy") : "");
 					row.Label.text = row.Name + "\n<size=75%><color=" + NoteColor + ">Marks " + row.Places.Count + ((row.Places.Count == 1) ? " place" : " places") + copy + "</color>";
 					bool canBuyMap = (canPay && !waiting && !soldOut);
 					SetButton(row.Buy, row.BuyTip, canBuyMap, (waiting ? "Marking your map" : (soldOut ? "Sold out" : "Not enough coins")));
@@ -832,8 +833,9 @@ namespace VikingVillages
 				{
 					return;
 				}
-				// A dungeon's map is the merchant's one copy, which its owner hands over to the first to ask (see Traded)
-				if (TraderMaps.IsDungeon(row.Map))
+				// A map of one copy a visit is the merchant's one copy, which its owner hands over to the first to ask (see
+				// Traded)
+				if (TraderMaps.IsOneCopy(row.Map))
 				{
 					int asked = nextRequest++;
 					pendingMaps[asked] = new KeyValuePair<TraderMaps.Offer, List<Vector3>>(row.Map, row.Places);
@@ -1003,7 +1005,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Takes the merchant's answer to a dungeon map's buy - marking the map's places when the player got its copy, or
+		/// Takes the merchant's answer to the buy of a map of one copy a visit - marking the map's places when the player got its copy, or
 		/// giving them their coins back when someone else bought it first
 		/// </summary>
 		/// <param name="map">The map</param>
@@ -1031,7 +1033,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Takes the merchant's answer to a buy - giving the player the set, or their coins back when the merchant had run
-		/// out - or to a dungeon map's (see MapTraded)
+		/// out - or to a map of one copy a visit's (see MapTraded)
 		/// </summary>
 		/// <param name="request">The buy's number</param>
 		/// <param name="done">Whether the merchant had the set</param>
