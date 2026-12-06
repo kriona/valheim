@@ -323,13 +323,18 @@ namespace VikingVillages
 		/// Gives a village its cooking stations over its fire, once, when the fire is loaded and lit - as many as it gets
 		/// for its kind of fire, less those already standing over it and cooking. When the village took up another fire
 		/// in place of its destroyed one, the stations it was given over the old one that don't cook over the new one go
-		/// first (see Unhome)
+		/// first (see Unhome). A city's bonfire gets none, since its Cookhouse has its own
 		/// </summary>
 		/// <param name="village">The village, whose generator this client owns, with everything across it loaded</param>
 		public static void TryPlace(Village village)
 		{
 			if (village.Zdo.GetBool(CookingKey) || ZNetScene.instance == null)
 			{
+				return;
+			}
+			if (village.IsCity())
+			{
+				village.Zdo.Set(CookingKey, true);
 				return;
 			}
 			Fireplace fire = village.Fire();
@@ -374,7 +379,8 @@ namespace VikingVillages
 		/// there's room for it in the flames beside the cooking stations, as far out from the fire's middle as it fits -
 		/// with the extensions its biome calls for around it, out of the flames (see CauldronExtensions). It's placed
 		/// once, noted so it isn't placed again, and noted among the village's pieces so its vikings build it back. A
-		/// village with a cauldron already standing over its fire just gets the extensions
+		/// village with a cauldron already standing over its fire just gets the extensions. A city's bonfire gets none,
+		/// since its Cookhouse has its own
 		/// </summary>
 		/// <param name="village">The village, whose generator or anchor this client owns, with everything across it
 		/// loaded</param>
@@ -386,7 +392,7 @@ namespace VikingVillages
 			}
 			int biome = VillageBiome(village);
 			int forest = VikingGear.IndexOf(Heightmap.Biome.BlackForest);
-			if (biome < forest)
+			if (biome < forest || village.IsCity())
 			{
 				village.Zdo.Set(CauldronKey, true);
 				return;
