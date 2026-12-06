@@ -1527,7 +1527,8 @@ namespace VikingVillages
 		private float warmInsideUntil;
 
 		/// <summary>
-		/// When the viking next looks for work that comes ahead of its job, or whether it's freezing at it
+		/// When the viking next looks for work that comes ahead of its job, or whether it's freezing at it - first at a
+		/// random time within WorkCheckInterval of loading, so the vikings' checks fall in different frames
 		/// </summary>
 		private float nextWorkCheck;
 
@@ -1982,6 +1983,8 @@ namespace VikingVillages
 				viewRange = ai.m_viewRange;
 				hearRange = ai.m_hearRange;
 			}
+			// Vikings that load together would otherwise all look for work in the same frame, every WorkCheckInterval
+			nextWorkCheck = Time.time + Random.Range(0f, WorkCheckInterval);
 			if (nview != null && nview.GetZDO() != null)
 			{
 				nview.Register<ZDOID>(TalkRpc, RPC_Talk);
