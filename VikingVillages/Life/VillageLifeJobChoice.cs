@@ -364,7 +364,7 @@ namespace VikingVillages
 			roll -= hunting;
 			if (roll < butcher)
 			{
-				return(new HuntJob(this, HasBow(humanoid), null, true));
+				return((WaitsForButcherKnife() ? null : new HuntJob(this, HasBow(humanoid), null, true)));
 			}
 			roll -= butcher;
 			if (roll < train)
@@ -503,13 +503,14 @@ namespace VikingVillages
 			// An NPC viking never hunts wild prey, so it only ever slaughters livestock for food
 			bool preyNear = (mayHunt && !Peaceful() && MayHunt(out archer) && FindPrey(archer, null, false, false, true) != null);
 			bool wildFood = (mayHunt && !preyNear && WildFoodNear());
-			bool livestock = (mayHunt && !preyNear && !wildFood && !OtherDoing(SlaughteringKey) && FindPrey(HasBow(humanoid), null, true, false, true) != null);
+			// A city's Hunters never slaughter - its Farmers and Farm Guards do (see FindCitySlaughterWork)
+			bool livestock = (mayHunt && !village.IsCity() && !preyNear && !wildFood && !OtherDoing(SlaughteringKey) && FindPrey(HasBow(humanoid), null, true, false, true) != null);
 			FoodWork work = PickFoodWork(foodLow, mayHunt, preyNear, wildFood, livestock);
 			if (work == FoodWork.Hunt)
 			{
 				return(new HuntJob(this, archer, null, false, null, true));
 			}
-			if (work == FoodWork.Slaughter && !LeavesToNPC("Slaughter"))
+			if (work == FoodWork.Slaughter && !LeavesToNPC("Slaughter") && !WaitsForButcherKnife())
 			{
 				return(new HuntJob(this, HasBow(humanoid), null, true));
 			}
@@ -528,7 +529,7 @@ namespace VikingVillages
 				return(null);
 			}
 			bool archer = HasBow(humanoid);
-			return((FindPrey(archer, null, true, false, true) != null) ? new HuntJob(this, archer, null, true) : null);
+			return(((FindPrey(archer, null, true, false, true) != null && !WaitsForButcherKnife()) ? new HuntJob(this, archer, null, true) : null));
 		}
 
 		/// <summary>

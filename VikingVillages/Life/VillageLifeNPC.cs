@@ -184,12 +184,27 @@ namespace VikingVillages
 		/// <returns>True while it still leaves it</returns>
 		internal static bool Defers(ref float first, ref float last, float now)
 		{
-			if (first < 0f || last < 0f || now - last > DeferGap)
+			return(Defers(ref first, ref last, now, DeferLimit, DeferGap));
+		}
+
+		/// <summary>
+		/// Works out whether a viking still holds off from something it found waiting - for a limit from when it first
+		/// found it, starting over once it has gone unseen for a gap
+		/// </summary>
+		/// <param name="first">When it first found it waiting, or below 0 for never, updated here</param>
+		/// <param name="last">When it last found it, or below 0 for never, updated here to now</param>
+		/// <param name="now">The time now, in seconds</param>
+		/// <param name="limit">How long it holds off, in seconds</param>
+		/// <param name="gap">How long it goes unseen before the wait starts over, in seconds</param>
+		/// <returns>True while it still holds off</returns>
+		internal static bool Defers(ref float first, ref float last, float now, float limit, float gap)
+		{
+			if (first < 0f || last < 0f || now - last > gap)
 			{
 				first = now;
 			}
 			last = now;
-			return(now - first < DeferLimit);
+			return(now - first < limit);
 		}
 
 		/// <summary>

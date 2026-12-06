@@ -76,5 +76,22 @@ namespace VikingVillages.Tests
 		{
 			Assert.Equal(expected, VillageLife.KeepsUp(city, insideWalls, threat));
 		}
+
+		/// <summary>
+		/// Checks that a PC viking holds off slaughtering for a busy butcher knife until the wait's limit, found busy
+		/// at checks further apart than the NPC chores' gap, and starts the wait over once it's gone unseen for its gap
+		/// </summary>
+		[Fact]
+		public void WaitsForTheButcherKnifeUpToItsLimit()
+		{
+			float first = -1f;
+			float last = -1f;
+			Assert.True(VillageLife.Defers(ref first, ref last, 100f, VillageLife.KnifeWaitLimit, VillageLife.KnifeWaitGap));
+			Assert.True(VillageLife.Defers(ref first, ref last, 100f + VillageLife.KnifeWaitLimit / 2f, VillageLife.KnifeWaitLimit, VillageLife.KnifeWaitGap));
+			Assert.True(VillageLife.Defers(ref first, ref last, 100f + VillageLife.KnifeWaitLimit - 1f, VillageLife.KnifeWaitLimit, VillageLife.KnifeWaitGap));
+			Assert.False(VillageLife.Defers(ref first, ref last, 100f + VillageLife.KnifeWaitLimit, VillageLife.KnifeWaitLimit, VillageLife.KnifeWaitGap));
+			float later = last + VillageLife.KnifeWaitGap + 1f;
+			Assert.True(VillageLife.Defers(ref first, ref last, later, VillageLife.KnifeWaitLimit, VillageLife.KnifeWaitGap));
+		}
 	}
 }

@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using Kriona.Vikings;
+using UnityEngine;
 
 namespace VikingVillages
 {
@@ -106,6 +108,75 @@ namespace VikingVillages
 			// The chest's knife is all it's after, so with none left there it slaughters with its own knife rather than
 			// crafting one
 			return((chest != null) ? new ItemRun(this, chest, IsButcherKnife, null, null) : null);
+		}
+
+		/// <summary>
+		/// How long a PC viking holds off slaughtering while the village's butcher knife is busy, in seconds, and how
+		/// long it goes without finding the knife busy before that wait starts over (see WaitsForButcherKnife)
+		/// </summary>
+		internal const float KnifeWaitLimit = 90f;
+		internal const float KnifeWaitGap = 60f;
+
+		/// <summary>
+		/// The key the wait for the butcher knife is noted under among the waits for NPC vikings (see LeavesToNPC)
+		/// </summary>
+		private const string KnifeWaitKey = "ButcherKnife";
+
+		/// <summary>
+		/// Checks whether a PC viking holds off slaughtering for the village's butcher knife, rather than slaughtering with
+		/// its own weapon - while the knife is busy (see ButcherKnifeBusy), for up to KnifeWaitLimit seconds from when it
+		/// first found it busy. Once the wait is up, or with no knife in the village at all, it slaughters with its own
+		/// weapon
+		/// </summary>
+		/// <returns>True while it holds off</returns>
+		private bool WaitsForButcherKnife()
+		{
+			if (!ButcherKnifeBusy(out string why))
+			{
+				deferred.Remove(KnifeWaitKey);
+				return(false);
+			}
+			float first = -1f;
+			float last = -1f;
+			if (deferred.TryGetValue(KnifeWaitKey, out KeyValuePair<float, float> seen))
+			{
+				first = seen.Key;
+				last = seen.Value;
+			}
+			bool waits = Defers(ref first, ref last, Time.time, KnifeWaitLimit, KnifeWaitGap);
+			deferred[KnifeWaitKey] = new KeyValuePair<float, float>(first, last);
+			TestLog.Count("Slaughters put off for the butcher knife", (waits ? why : "waited long enough - " + why));
+			return(waits);
+		}
+
+		/// <summary>
+		/// Checks whether the village's butcher knife is there but not free for a PC viking about to slaughter to take -
+		/// another viking holds it, or the chest holding it is in use or one the viking is leaving alone. An NPC viking,
+		/// a village that keeps no knife, and a viking that has one or can take one from a chest never find it busy
+		/// </summary>
+		/// <param name="why">Set to what keeps the knife from it, for the totals</param>
+		/// <returns>True when it's busy</returns>
+		private bool ButcherKnifeBusy(out string why)
+		{
+			why = null;
+			if (Peaceful() || village == null || !KeepsButcherKnife(VillageCooking.BiomeAt(village.Farm)) || OwnButcherKnife(false) != null || CarriedButcherKnife() != null || ChestWithCraft(ButcherKnifePrefab) != null)
+			{
+				return(false);
+			}
+			if (village.Vikings().Exists((Character other) => other != humanoid && other is Humanoid held && held.GetInventory().GetAllItems().Exists(IsButcherKnife)))
+			{
+				why = "another viking holds it";
+				return(true);
+			}
+			foreach (Container chest in LoadedChests())
+			{
+				if (chest != null && IsVillageChest(village, chest) && chest.GetInventory().GetAllItems().Exists((ItemDrop.ItemData item) => IsButcherKnife(item) && !VikingItems.IsCarried(item)))
+				{
+					why = "its chest is in use or left alone";
+					return(true);
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>

@@ -53,7 +53,7 @@ namespace VikingVillages
 			}
 			// With nothing wild about that drops it, it slaughters one of the village's livestock, which its pen brings
 			// back (see VikingFarmRespawnPatch)
-			if (FindPrey(archer, item, true) != null)
+			if (FindPrey(archer, item, true) != null && !WaitsForButcherKnife())
 			{
 				return(new HuntJob(this, archer, item, true));
 			}

@@ -209,7 +209,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds the nearest prey within HuntReach of the village that no other viking is after and with no enemy near it
 		/// but what a hunter doesn't mind (see IgnoredByHunter), so dangerous prey is only hunted alone - only in the
-		/// village while the viking may not leave it (see MayLeave), and out in deep water only for an archer
+		/// village while the viking may not leave it (see MayLeave), wild prey only on a city's own ground, whose Hunters
+		/// go on quests for it (see CityNeeds.HuntWanted), and out in deep water only for an archer
 		/// </summary>
 		/// <param name="archer">Whether the viking is an archer, which also hunts the prey only archers hunt (see
 		/// HuntPrey)</param>
@@ -223,7 +224,7 @@ namespace VikingVillages
 		/// <returns>The prey, or null when there's none</returns>
 		private Character FindPrey(bool archer, string wanted, bool livestock, bool party = false, bool food = false)
 		{
-			float reach = (MayLeave() ? HuntReach : 0f);
+			float reach = ((MayLeave() && (livestock || !village.IsCity())) ? HuntReach : 0f);
 			bool grouped = (!livestock && GroupHunts());
 			List<Character> found = new List<Character>();
 			foreach (Character creature in Character.GetAllCharacters())
@@ -298,13 +299,13 @@ namespace VikingVillages
 		/// Finds the nearest bird within HuntReach of the village for an archer to shoot for its feathers - a seagull,
 		/// crow or the like, landed on the ground, since the vikings never shoot at one in the air - that no other viking
 		/// is after and with no enemy near it but prey that isn't dangerous (see IsHarmlessPrey), only in the village while
-		/// the viking may not leave it (see MayLeave)
+		/// the viking may not leave it (see MayLeave) and always in a city
 		/// </summary>
 		/// <param name="wanted">The prefab name of what the bird has to drop, like feathers, or null for any bird</param>
 		/// <returns>The bird, or null when there's none</returns>
 		private RandomFlyingBird FindBird(string wanted)
 		{
-			float reach = (MayLeave() ? HuntReach : 0f);
+			float reach = ((MayLeave() && !village.IsCity()) ? HuntReach : 0f);
 			List<KeyValuePair<float, RandomFlyingBird>> found = new List<KeyValuePair<float, RandomFlyingBird>>();
 			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
 			{

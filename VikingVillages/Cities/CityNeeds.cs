@@ -54,6 +54,64 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// The plants a city's Foragers go on quests for, in the order they're gone for - the Bakery's cloudberries from
+		/// the Plains, then the Brewery's raspberries and dandelions from the Meadows
+		/// </summary>
+		internal static readonly string[] Foraged = { "Cloudberry", "Raspberry", "Dandelion" };
+
+		/// <summary>
+		/// Lists the plants a city's Foragers go on quests for that the chests keeping them have room for, each with how
+		/// many more they take. A city's vikings pick nothing past its ground, so these quests are all its Foragers' work
+		/// </summary>
+		/// <param name="chests">The city's chests</param>
+		/// <returns>Each plant and how many more its chests take, in the order they're gone for</returns>
+		internal static List<KeyValuePair<string, int>> Forage(List<Container> chests)
+		{
+			List<KeyValuePair<string, int>> wanted = new List<KeyValuePair<string, int>>();
+			foreach (string item in Foraged)
+			{
+				int room = KeptRoom(chests, item);
+				if (room > 0)
+				{
+					wanted.Add(new KeyValuePair<string, int>(item, room));
+				}
+			}
+			return(wanted);
+		}
+
+		/// <summary>
+		/// Works out how many more of an item the chests that keep it by name take, from the most each keeps (see
+		/// CityChests.Limit) less what they hold - leaving out a chest that keeps it only as overflow or on its way
+		/// </summary>
+		/// <param name="chests">The city's chests</param>
+		/// <param name="item">The item's prefab name</param>
+		/// <returns>How many, or 0 when the game has no such item or no chest keeps it</returns>
+		private static int KeptRoom(List<Container> chests, string item)
+		{
+			UnityEngine.GameObject prefab = ((ObjectDB.instance != null) ? ObjectDB.instance.GetItemPrefab(item) : null);
+			ItemDrop drop = ((prefab != null) ? prefab.GetComponent<ItemDrop>() : null);
+			if (drop == null)
+			{
+				return(0);
+			}
+			CityChests.Facts facts = CityChests.FactsOf(drop.m_itemData);
+			facts.Prefab = item;
+			int room = 0;
+			foreach (Container chest in chests)
+			{
+				CityChests.Kept[] keeps = CityChests.KeepsOf(chest);
+				CityChests.Kept kept = ((keeps != null) ? CityChests.KeptBy(keeps, facts) : null);
+				if (kept == null || kept.Item != item || kept.Overflow || kept.Passing)
+				{
+					continue;
+				}
+				Inventory store = chest.GetInventory();
+				room += System.Math.Max(0, CityChests.Limit(keeps, kept, store.m_width * store.m_height, facts.MaxStack) - CityChests.Held(chest, item));
+			}
+			return(room);
+		}
+
+		/// <summary>
 		/// Adds an item to a list of what's wanted when fewer are held than are kept
 		/// </summary>
 		/// <param name="wanted">The list, added to</param>

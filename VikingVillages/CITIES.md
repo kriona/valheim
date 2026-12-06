@@ -348,7 +348,7 @@ PC. Sleeps in the barracks, or their spouse's house.
 PC. Sleeps in the barracks, or their spouse's house.
 
 - With enough lox meat in the city (see [Chef](#chef)), their work time is free time
-- With wild lox within the city's simulated area, 3 Hunters go out to kill them. Once they're all dead, the other Hunters leave on a hunt quest, as long as there's still time to hunt at least one lox
+- They never hunt wild lox, or anything else wild, past the city's ground - while the city needs lox meat, they go on a hunt quest instead (see [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked))
 - A hunt quest goes after lox and comes home after the last kill. A Plains hunt brings home feathers too
 - When the Weaver is short of wolf pelts for wolf capes, they go on a quest to hunt wolves in the Mountains
 - They stock the chests when they're back
@@ -367,6 +367,7 @@ PC. Sleeps in the barracks.
 - The PC Forager goes to the Plains for cloudberries; the NPC Foragers go to the Meadows for dandelions and raspberries
 - When one biome's plants aren't needed, the Foragers can switch to the other's. When nothing is needed, their work time is free time
 - With the Bakery's cloudberry chest full, the PC Forager needn't forage for cloudberries
+- They pick nothing wild past the city's ground - each plant comes from a forage quest, sent while the chests keeping it have room for more (see [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked))
 
 ### Baker
 

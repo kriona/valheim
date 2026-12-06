@@ -1004,6 +1004,38 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds a quest for a city's Hunters or Foragers - a hunt while it needs lox meat (see CityFood.LoxMeatNeeded),
+		/// then a forage for the first plant its chests have room for (see CityNeeds.Forage). These quests are the only
+		/// way they get either, since a city's vikings hunt and pick nothing past its ground. Each goes only with its
+		/// profession (see CityQuests), so neither takes anyone from the city's other quests
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="book">Every way to get each item</param>
+		/// <param name="holdings">What the city has</param>
+		/// <returns>The quest, or null when it needs neither or can't spare the vikings for it</returns>
+		private static Choice CityGatherChoice(Village village, ResourceBook book, VillageHoldings holdings)
+		{
+			List<Container> chests = VillageLife.VillageChests(village);
+			if (CityFood.LoxMeatNeeded(chests))
+			{
+				Choice hunt = Spared(village, Possible(book, holdings, QuestKind.Hunt, "", 0));
+				if (hunt != null)
+				{
+					return(hunt);
+				}
+			}
+			foreach (KeyValuePair<string, int> plant in CityNeeds.Forage(chests))
+			{
+				Choice forage = Spared(village, Possible(book, holdings, QuestKind.Forage, plant.Key, plant.Value));
+				if (forage != null)
+				{
+					return(forage);
+				}
+			}
+			return(null);
+		}
+
+		/// <summary>
 		/// Finds the first quest a village could go on now and spare the vikings for, passing over the rest (see Pick and
 		/// Spared)
 		/// </summary>
@@ -1040,6 +1072,11 @@ namespace VikingVillages
 				if (warm != null)
 				{
 					return(warm);
+				}
+				Choice gather = CityGatherChoice(village, book, holdings);
+				if (gather != null)
+				{
+					return(gather);
 				}
 			}
 			Choice goal = Spared(village, StepChoice(book, holdings, VillageLife.CurrentGoalStep(village)));
