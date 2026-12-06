@@ -578,6 +578,11 @@ namespace VikingVillages
 		private const float WorkCheckInterval = 5f;
 
 		/// <summary>
+		/// Up to how long a newly loaded viking stands about before picking its first job, in seconds
+		/// </summary>
+		private const float FirstJobSpread = 1f;
+
+		/// <summary>
 		/// How often the viking looks at whether to use a forsaken power for its job, and for how long after its job
 		/// starts, or first takes it out of the village, it may use one for it, in seconds
 		/// </summary>
@@ -1533,6 +1538,12 @@ namespace VikingVillages
 		private float nextWorkCheck;
 
 		/// <summary>
+		/// Whether the viking's village life has run since it loaded, having had its first job or stood about for up to
+		/// FirstJobSpread before picking one
+		/// </summary>
+		private bool lifeStarted;
+
+		/// <summary>
 		/// The job the viking last looked at using a forsaken power for, when it started, when the job first took it out
 		/// of the village, or -1 while it hasn't, and when it next looks
 		/// </summary>
@@ -1983,8 +1994,10 @@ namespace VikingVillages
 				viewRange = ai.m_viewRange;
 				hearRange = ai.m_hearRange;
 			}
-			// Vikings that load together would otherwise all look for work in the same frame, every WorkCheckInterval
+			// Vikings that load together would otherwise all look for work and for corpses to mourn in the same frame, every
+			// WorkCheckInterval and MournCheckInterval
 			nextWorkCheck = Time.time + Random.Range(0f, WorkCheckInterval);
+			nextMournCheck = Time.time + Random.Range(0f, MournCheckInterval);
 			if (nview != null && nview.GetZDO() != null)
 			{
 				nview.Register<ZDOID>(TalkRpc, RPC_Talk);
@@ -2853,6 +2866,16 @@ namespace VikingVillages
 					job.Begin();
 				}
 				PerfLog.End(PerfLog.LifeGroup, "check for work", checkStart);
+			}
+			if (!lifeStarted)
+			{
+				lifeStarted = true;
+				if (job == null)
+				{
+					// Vikings that load together would otherwise all pick their first jobs in the same frame
+					job = new IdleJob(this, Random.Range(0f, FirstJobSpread));
+					job.Begin();
+				}
 			}
 			if (job == null)
 			{

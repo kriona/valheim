@@ -100,7 +100,7 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 
 ## How a Job Is Picked
 
-A Viking does one job at a time, and picks the next once it's done. What they pick goes in this order, the first that fits:
+A Viking does one job at a time, and picks the next once it's done. A Viking who has just loaded stands about for up to a second before picking their first, so a village's Vikings don't all pick at once. What they pick goes in this order, the first that fits:
 
 1. [Lighten the load](#lighten-the-load) when they carry more than they can - day or night, before anything else
 2. [Keep guard](#keep-guard) while a raid is on the village
