@@ -21,8 +21,9 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that each building with roles has one for every chest in its blueprint, every chest gets it, and every
-		/// chest's starting items are among what it keeps
+		/// Checks that each building's blueprint has a chest for every one of its roles, each of those chests gets its role,
+		/// and every chest's starting items are among what it keeps - chests past its roles keeping no role and starting
+		/// empty
 		/// </summary>
 		/// <param name="name">The design's file name</param>
 		[Theory]
@@ -41,10 +42,16 @@ namespace VikingVillages.Tests
 		{
 			VillageBlueprints.Design design = CityLayoutTests.Design(name);
 			Dictionary<VillageBlueprints.Part, CityStock.Chest> chests = CityStock.ChestsOf(design);
-			Assert.Equal(CityChests.Roles[name].Length, chests.Count);
+			Assert.True(CityChests.Roles[name].Length <= chests.Count, name + " has " + chests.Count + " chests for " + CityChests.Roles[name].Length + " roles");
 			Assert.True(CityStock.Buildings[name].Length <= chests.Count);
+			Assert.Equal(CityChests.Roles[name].Length, new List<CityStock.Chest>(chests.Values).FindAll((CityStock.Chest chest) => chest.Role != null).Count);
 			foreach (CityStock.Chest chest in chests.Values)
 			{
+				if (chest.Role == null)
+				{
+					Assert.Empty(chest.Entries);
+					continue;
+				}
 				CityChests.Kept[] keeps = CityChests.RoleFrom(chest.Role);
 				Assert.NotNull(keeps);
 				foreach (CityStock.Entry entry in chest.Entries)

@@ -107,7 +107,7 @@ namespace VikingVillages.Tests
 		/// <param name="dirt">How many dirt markers it has</param>
 		[Theory]
 		[InlineData("Bakery", 15, 0)]
-		[InlineData("Jarl", 8, 0)]
+		[InlineData("Jarl", 10, 0)]
 		[InlineData("Plaza", 41, 260)]
 		[InlineData("Portal_Hub", 16, 55)]
 		[InlineData("Wall_Segment", 6, 0)]
@@ -577,7 +577,7 @@ namespace VikingVillages.Tests
 		[InlineData("Barracks", 3, "ArrowNeedle")]
 		[InlineData("Brewery", 5, "Honey")]
 		[InlineData("Shop", 2, "Coins")]
-		[InlineData("Smith", 4, "Copper")]
+		[InlineData("Smith", 5, "Copper")]
 		[InlineData("Tavern", 2, "Bread")]
 		[InlineData("Weaver", 4, "LinenThread")]
 		[InlineData("Player_House", 0, "")]

@@ -8,8 +8,8 @@ wood_floor;BuildingWorkbench;2.00005;0;15;0;0;0;1;"";1;1;1
 wood_floor;BuildingWorkbench;4.00005;0;15;0;0;0;1;"";1;1;1
 stone_floor_2x2;BuildingStonecutter;6.000046;0;2;0;0;0;1;"";1;1;1
 stone_floor_2x2;BuildingStonecutter;6.000046;0;3;0;0;0;1;"";1;1;1
-stone_stair;BuildingStonecutter;6.00005;0;15;0;0;0;1;"";1;1;1
 wood_floor;BuildingWorkbench;6.00005;0;15;0;0;0;1;"";1;1;1
+stone_stair;BuildingStonecutter;6.00005;0;15;0;0;0;1;"";1;1;1
 stone_floor_2x2;BuildingStonecutter;8.000046;0;2;0;0;0;1;"";1;1;1
 stone_floor_2x2;BuildingStonecutter;8.000046;0;3;0;0;0;1;"";1;1;1
 stone_stair;BuildingStonecutter;8.00005;0;15;0;0;0;1;"";1;1;1
@@ -88,12 +88,14 @@ piece_chair03;Furniture;3.993073;0.9929962;12.83798;0;0.7071068;0;-0.7071068;"";
 wood_beam_67;DeepNorth;1.000023;1;10;0;1;0;-4.371139E-08;"";1;1;1
 wood_beam_67;DeepNorth;1.000029;1;6;0;1;0;-4.371139E-08;"";1;1;1
 piece_table_round;Furniture;2.299278;1;12.7818;0;0.7071068;0;0.7071068;"";1;1;1
+darkwood_pole;BuildingWorkbench;4.000034;1;15;0;-8.742278E-08;0;1;"";1;1;1
 wood_beam_26;BuildingWorkbench;4.000046;1;4;0;0.7071068;0;-0.7071068;"";1;1;1
 jute_carpet;Furniture;6.96117;1;5.857941;0;1;0;-4.371139E-08;"";1;1;1
 wood_wall_roof_45;BuildingWorkbench;11.00005;1;9;0;0.7071068;0;0.7071068;"";1;1;1
 piece_preptable;Crafting;11.49997;1;5.945557;0;0.7071068;0;-0.7071068;"";1;1;1
 wood_stepladder;BuildingWorkbench;11.50004;1;9;0;0;0;1;"";1;1;1
 wood_stepladder;BuildingWorkbench;12.50004;1;9;0;0;0;1;"";1;1;1
+darkwood_pole;BuildingWorkbench;10.00004;1.000004;15;0;-8.742278E-08;0;1;"";1;1;1
 piece_cookingstation_iron;Crafting;7.013275;1.082996;2.318863;0;1;0;-4.371139E-08;"";1;1;1
 piece_cauldron;Crafting;7.056931;1.082996;3.255295;0;0.9807853;0;-0.1950903;"";1;1;1
 stone_wall_2x1;BuildingStonecutter;0.5000343;1.5;11;0;0.7071068;0;0.7071068;"";1;1;1
@@ -446,8 +448,8 @@ wood_beam;BuildingWorkbench;10.00002;6;8;0;1;0;-4.371139E-08;"";1;1;1
 darkwood_pole4;BuildingWorkbench;10.00005;6;0;0;1;0;-4.371139E-08;"";1;1;1
 crystal_wall_1x1;BuildingStonecutter;10.50005;6;4;0;1;0;-4.371139E-08;"";1;1;1
 darkwood_decowall;BuildingWorkbench;10.50005;6;4;0;1;0;-4.371139E-08;"";1;1;1
-crystal_wall_1x1;BuildingStonecutter;11.50005;6;4;0;1;0;-4.371139E-08;"";1;1;1
 darkwood_decowall;BuildingWorkbench;11.50005;6;4;0;1;0;-4.371139E-08;"";1;1;1
+crystal_wall_1x1;BuildingStonecutter;11.50005;6;4;0;1;0;-4.371139E-08;"";1;1;1
 darkwood_decowall;BuildingWorkbench;12.50005;6;4;0;1;0;-4.371139E-08;"";1;1;1
 crystal_wall_1x1;BuildingStonecutter;12.50005;6;4;0;1;0;-4.371139E-08;"";1;1;1
 piece_chest_private;Furniture;1.589643;6.097931;9.297882;0;0.7071068;0;0.7071068;"bgAAAAAA";1;1;1
