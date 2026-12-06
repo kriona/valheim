@@ -29,6 +29,57 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How the player's coins sit in a trade window's top right corner - how far in from the corner, the coin pile's
+		/// size, the gap between the count and the pile, and the widest the count gets
+		/// </summary>
+		private static readonly Vector2 CoinsInset = new Vector2(-24f, -14f);
+		private const float CoinPileSize = 40f;
+		private const float CoinGap = 6f;
+		private const float CoinCountWidth = 140f;
+
+		/// <summary>
+		/// Lays out the player's coins, copied from Haldor's store, in a window's top right corner - the coin pile in the
+		/// corner and the count right-aligned to its left, so a long count grows into the window rather than past its
+		/// edge, as the store's own layout of them does
+		/// </summary>
+		/// <param name="coins">The store's coins, with the count as a child named "coins"</param>
+		/// <returns>The count's text, or null when the store has none</returns>
+		internal static TMP_Text PlaceCoins(Transform coins)
+		{
+			RectTransform box = (RectTransform)coins;
+			Place(box, new Vector2(1f, 1f), CoinsInset, new Vector2(CoinPileSize, CoinPileSize));
+			TMP_Text count = null;
+			foreach (Transform child in box)
+			{
+				RectTransform part = child as RectTransform;
+				if (part == null)
+				{
+					continue;
+				}
+				TMP_Text text = child.GetComponent<TMP_Text>();
+				if (text != null)
+				{
+					// Pinned to the box's left edge and reaching left from it, so it stays clear of the pile
+					Place(part, new Vector2(0f, 0.5f), new Vector2(-CoinGap, 0f), new Vector2(CoinCountWidth, CoinPileSize));
+					part.pivot = new Vector2(1f, 0.5f);
+					text.alignment = TextAlignmentOptions.MidlineRight;
+					text.enableWordWrapping = false;
+					text.overflowMode = TextOverflowModes.Overflow;
+					if (child.name == "coins")
+					{
+						count = text;
+					}
+				}
+				else if (child.GetComponent<Image>() != null)
+				{
+					Fill(part, 0f, 0f, 0f, 0f);
+					child.GetComponent<Image>().preserveAspect = true;
+				}
+			}
+			return(count);
+		}
+
+		/// <summary>
 		/// Pins a part to a point of its parent, at an offset and a size
 		/// </summary>
 		/// <param name="rect">The part</param>

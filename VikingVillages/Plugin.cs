@@ -67,6 +67,8 @@ namespace VikingVillages
 			KeyClaims.Add(VillageStock.StockKey, VillageStock.KeyTaken);
 			KeyClaims.Add(VikingInventory.InventoryKey, VikingInventory.KeyTaken);
 			KeyClaims.Add(VillageTradeWindow.TradeKey, VillageTradeWindow.TakesKey);
+			KeyClaims.Add(KeyCode.Return, () => TraderWindow.TakesEnter(KeyCode.Return));
+			KeyClaims.Add(KeyCode.KeypadEnter, () => TraderWindow.TakesEnter(KeyCode.KeypadEnter));
 			KeyClaims.Add(LockKey.MainKey, LockKey.KeyTaken);
 			KeyClaims.Add(VillageDebugPanel.PanelKey, VillageDebugPanel.KeyTaken);
 			KeyClaims.Add(DebugCopy.CopyKey, DebugCopy.KeyTaken);

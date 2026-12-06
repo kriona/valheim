@@ -331,9 +331,7 @@ namespace VikingVillages
 			Transform coins = panel.transform.Find("coins");
 			if (coins != null)
 			{
-				Place((RectTransform)coins, new Vector2(1f, 1f), new Vector2(-24f, -14f), ((RectTransform)coins).sizeDelta);
-				Transform count = coins.Find("coins");
-				coinText = ((count != null) ? count.GetComponent<TMP_Text>() : null);
+				coinText = PlaceCoins(coins);
 			}
 			Transform anchor = panel.transform.Find("TooltipAnchor");
 			tooltipAnchor = ((anchor != null) ? (RectTransform)anchor : null);

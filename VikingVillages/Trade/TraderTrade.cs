@@ -210,6 +210,32 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out how many of an item an inventory has room for, up to a most
+		/// </summary>
+		/// <param name="inventory">The inventory</param>
+		/// <param name="prefab">The item's prefab</param>
+		/// <param name="most">The most asked about</param>
+		/// <returns>How many, from 0 to the most</returns>
+		public static int Room(Inventory inventory, string prefab, int most)
+		{
+			int low = 0;
+			int high = Mathf.Max(0, most);
+			while (low < high)
+			{
+				int middle = low + (high - low + 1) / 2;
+				if (HasRoom(inventory, prefab, middle))
+				{
+					low = middle;
+				}
+				else
+				{
+					high = middle - 1;
+				}
+			}
+			return(low);
+		}
+
+		/// <summary>
 		/// Reads a merchant's stock
 		/// </summary>
 		/// <param name="merchant">The merchant's ZDO</param>

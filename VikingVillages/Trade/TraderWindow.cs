@@ -16,7 +16,8 @@ namespace VikingVillages
 	/// </summary>
 	/// <remarks>
 	/// A row the merchant has none of is dimmed, one the player can't afford shows its price in red, and a button that's
-	/// off says why when pointed at. The game counts the window as Haldor's store being open (see TraderWindowPatches),
+	/// off says why when pointed at. Buy and Sell trade any number of the item, picked on a copy of the game's Split Stack
+	/// dialog when there's more than one to pick from (see TraderAmountPicker). The game counts the window as Haldor's store being open (see TraderWindowPatches),
 	/// so it frees the mouse and keeps the player's keys from moving them while it's up
 	/// </remarks>
 	internal class TraderWindow : MonoBehaviour
@@ -149,6 +150,12 @@ namespace VikingVillages
 		private RectTransform tooltipAnchor;
 
 		/// <summary>
+		/// What picks how many of an item to buy or sell, or null when the game's Split Stack dialog wasn't there to copy
+		/// and a set is traded at a time
+		/// </summary>
+		private TraderAmountPicker picker;
+
+		/// <summary>
 		/// The merchant it trades with, the village's biome its wares go by, the village's middle, its rows, and what its
 		/// maps mark for the player once the server has answered
 		/// </summary>
@@ -197,6 +204,17 @@ namespace VikingVillages
 		public static bool IsVisible()
 		{
 			return(instance != null && hiddenFrames <= 1);
+		}
+
+		/// <summary>
+		/// Checks whether an Enter key was pressed this frame to pick how many to buy or sell, so the game leaves the press
+		/// alone (see KeyClaims)
+		/// </summary>
+		/// <param name="key">The Enter key - the main one or the keypad's</param>
+		/// <returns>True when it was</returns>
+		public static bool TakesEnter(KeyCode key)
+		{
+			return(instance != null && instance.picker != null && instance.picker.TakesEnter(key));
 		}
 
 		/// <summary>
@@ -260,9 +278,7 @@ namespace VikingVillages
 			Transform coins = panel.transform.Find("coins");
 			if (coins != null)
 			{
-				Place((RectTransform)coins, new Vector2(1f, 1f), new Vector2(-24f, -14f), ((RectTransform)coins).sizeDelta);
-				Transform count = coins.Find("coins");
-				coinText = ((count != null) ? count.GetComponent<TMP_Text>() : null);
+				coinText = PlaceCoins(coins);
 			}
 			Transform anchor = panel.transform.Find("TooltipAnchor");
 			tooltipAnchor = ((anchor != null) ? (RectTransform)anchor : null);
@@ -280,6 +296,7 @@ namespace VikingVillages
 			treasure.onClick.AddListener(SellTreasure);
 			treasureTip = treasure.GetComponent<UITooltip>();
 			BuildWares(store);
+			picker = TraderAmountPicker.Make(panel.transform.parent, coinSprite);
 		}
 
 		/// <summary>
@@ -544,6 +561,10 @@ namespace VikingVillages
 		/// </summary>
 		private void Hide()
 		{
+			if (picker != null)
+			{
+				picker.Close();
+			}
 			panel.SetActive(false);
 			merchant = null;
 			waitingSince = -1f;
@@ -677,8 +698,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Updates every row - what the merchant has, whether the player can buy or sell a set and why not, the price in
-		/// red when they can't afford it, a row dimmed when the merchant has none - the player's coins, the Sell Treasure
+		/// Updates every row - what the merchant has, whether the player can buy or sell any and why not, the set's price
+		/// in red when they can't afford it, a row dimmed when the merchant has none - the player's coins, the Sell Treasure
 		/// button, and the rows' width to share the window's columns
 		/// </summary>
 		private void Refresh()
@@ -721,16 +742,18 @@ namespace VikingVillages
 				}
 				TraderTrade.Ware ware = row.Ware;
 				int has = (stock.TryGetValue(ware.Prefab, out int count) ? count : 0);
-				bool inStock = (has >= ware.Set);
-				bool afford = (coins >= ware.Price);
-				bool room = TraderTrade.HasRoom(inventory, ware.Prefab, ware.Set);
+				bool inStock = (has >= 1);
+				bool afford = (coins >= TraderAmounts.BuyCost(ware.Set, ware.Price, 1));
+				bool room = TraderTrade.HasRoom(inventory, ware.Prefab, 1);
 				bool canBuy = (inStock && afford && room);
 				SetButton(row.Buy, row.BuyTip, canBuy, (!inStock ? "Out of stock" : (!afford ? "Not enough coins" : "No room in your inventory")));
 				int held = TraderTrade.Sellable(inventory, ware.Prefab);
-				bool canSell = (held >= ware.Set);
-				SetButton(row.Sell, row.SellTip, canSell, ((held > 0) ? "You have fewer than " + ware.Set + " to sell" : "You have none to sell"));
+				int least = TraderAmounts.LeastSale(ware.Set, ware.Price);
+				bool canSell = (held >= least);
+				SetButton(row.Sell, row.SellTip, canSell, ((held > 0) ? "You have fewer than " + least + " to sell" : "You have none to sell"));
 				row.Label.text = row.Name + "\n<size=75%><color=" + NoteColor + ">" + has + " in stock</color>";
-				row.Price.color = ((afford || !inStock) ? PriceColor() : TooDear);
+				// The price is the set's, red while the player's coins don't pay for a whole set
+				row.Price.color = ((coins >= ware.Price || !inStock) ? PriceColor() : TooDear);
 				bool noTrade = (!canBuy && !canSell);
 				row.Body.alpha = ((inStock || noTrade) ? 1f : OutOfStockAlpha);
 				row.Whole.alpha = (noTrade ? NoTradeAlpha : 1f);
@@ -769,8 +792,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Buys a row's set, or its map - paying for it and, for an item, asking the merchant for it (see Traded), or for a
-		/// map, marking its places on the player's map at once and taking it off sale for them
+		/// Buys a row's item, or its map - for an item, as many as the player picks (see TraderAmountPicker), up to what
+		/// the merchant has, their coins pay for and fits in their inventory, starting at a set, or the one when only one
+		/// can be bought (see BuyCount), and for a map, paying for it, marking its places on the player's map at once and
+		/// taking it off sale for them
 		/// </summary>
 		/// <param name="row">The row</param>
 		private void Buy(Row row)
@@ -809,14 +834,63 @@ namespace VikingVillages
 				BoughtMap(row.Map, row.Places);
 				return;
 			}
+			int most = MostBought(row.Ware);
+			if (most <= 0)
+			{
+				return;
+			}
+			if (most == 1 || picker == null)
+			{
+				BuyCount(row, Mathf.Min(most, row.Ware.Set));
+				return;
+			}
 			TraderTrade.Ware ware = row.Ware;
-			if (!TraderTrade.Pay(inventory, ware.Price))
+			string name = Localization.instance.Localize(ware.Item.m_shared.m_name);
+			int coins = TraderTrade.Coins(inventory);
+			picker.Open(name, ware.Item.GetIcon(), 1, most, ware.Set, TraderAmounts.Each(ware.Set, ware.Price), (int count) => TraderAmounts.BuyCost(ware.Set, ware.Price, count), coins, (int count) => BuyCount(row, count));
+		}
+
+		/// <summary>
+		/// Works out the most of a ware the local player can buy - what the merchant has, their coins pay for and fits in
+		/// their inventory
+		/// </summary>
+		/// <param name="ware">The ware</param>
+		/// <returns>How many</returns>
+		private int MostBought(TraderTrade.Ware ware)
+		{
+			Player player = Player.m_localPlayer;
+			if (player == null || merchantZdo == null || !merchantZdo.IsValid())
+			{
+				return(0);
+			}
+			Inventory inventory = player.GetInventory();
+			int has = (TraderTrade.StockOf(merchantZdo).TryGetValue(ware.Prefab, out int count) ? count : 0);
+			int most = Mathf.Min(has, TraderAmounts.MostAffordable(ware.Set, ware.Price, TraderTrade.Coins(inventory)));
+			return(TraderTrade.Room(inventory, ware.Prefab, most));
+		}
+
+		/// <summary>
+		/// Buys a number of a row's item - paying for them and asking the merchant for them (see Traded) - as long as the
+		/// player can still buy that many
+		/// </summary>
+		/// <param name="row">The row</param>
+		/// <param name="count">How many</param>
+		private void BuyCount(Row row, int count)
+		{
+			Player player = Player.m_localPlayer;
+			if (player == null || merchant == null || count <= 0 || count > MostBought(row.Ware))
+			{
+				return;
+			}
+			TraderTrade.Ware ware = row.Ware;
+			int cost = TraderAmounts.BuyCost(ware.Set, ware.Price, count);
+			if (!TraderTrade.Pay(player.GetInventory(), cost))
 			{
 				return;
 			}
 			int request = nextRequest++;
-			pending[request] = new Pending { Prefab = ware.Prefab, Count = ware.Set, Price = ware.Price };
-			merchant.AskTrade(request, ware.Prefab, -ware.Set);
+			pending[request] = new Pending { Prefab = ware.Prefab, Count = count, Price = cost };
+			merchant.AskTrade(request, ware.Prefab, -count);
 			Refresh();
 		}
 
@@ -987,8 +1061,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Sells a set of a row's item to the merchant - taking it from the player's inventory across their stacks (see
-		/// TraderTrade.Take), paying them and putting it in the merchant's stock
+		/// Sells a row's item to the merchant - as many as the player picks (see TraderAmountPicker), from the fewest that
+		/// pay a coin (see TraderAmounts.LeastSale) to all they can sell, starting at a set, or those when that's all
+		/// they can pick (see SellCount)
 		/// </summary>
 		/// <param name="row">The row</param>
 		private void Sell(Row row)
@@ -1000,15 +1075,48 @@ namespace VikingVillages
 			}
 			Inventory inventory = player.GetInventory();
 			TraderTrade.Ware ware = row.Ware;
-			if (TraderTrade.Take(inventory, ware.Prefab, ware.Set) == 0)
+			int held = TraderTrade.Sellable(inventory, ware.Prefab);
+			int least = TraderAmounts.LeastSale(ware.Set, ware.Price);
+			if (held < least)
 			{
 				return;
 			}
-			TraderTrade.Give(inventory, TraderTrade.CoinPrefab, ware.Price, player.transform.position);
-			merchant.AskTrade(0, ware.Prefab, ware.Set);
+			if (held == least || picker == null)
+			{
+				SellCount(row, ((picker == null) ? Mathf.Min(held, Mathf.Max(least, ware.Set)) : held));
+				return;
+			}
+			string name = Localization.instance.Localize(ware.Item.m_shared.m_name);
+			int start = Mathf.Clamp(ware.Set, least, held);
+			picker.Open(name, ware.Item.GetIcon(), least, held, start, TraderAmounts.Each(ware.Set, ware.Price), (int count) => TraderAmounts.SalePay(ware.Set, ware.Price, count), TraderTrade.Coins(inventory), (int count) => SellCount(row, count));
+		}
+
+		/// <summary>
+		/// Sells a number of a row's item to the merchant - taking them from the player's inventory across their stacks
+		/// (see TraderTrade.Take), paying them and putting them in the merchant's stock - as long as they still have that
+		/// many and they pay a coin
+		/// </summary>
+		/// <param name="row">The row</param>
+		/// <param name="count">How many</param>
+		private void SellCount(Row row, int count)
+		{
+			Player player = Player.m_localPlayer;
+			if (player == null || merchant == null)
+			{
+				return;
+			}
+			Inventory inventory = player.GetInventory();
+			TraderTrade.Ware ware = row.Ware;
+			int paid = TraderAmounts.SalePay(ware.Set, ware.Price, count);
+			if (paid <= 0 || count > TraderTrade.Sellable(inventory, ware.Prefab) || TraderTrade.Take(inventory, ware.Prefab, count) == 0)
+			{
+				return;
+			}
+			TraderTrade.Give(inventory, TraderTrade.CoinPrefab, paid, player.transform.position);
+			merchant.AskTrade(0, ware.Prefab, count);
 			PlaySell();
-			string text = ((ware.Set > 1) ? ware.Set + "x" : "") + ware.Item.m_shared.m_name;
-			player.Message(MessageHud.MessageType.TopLeft, Localization.instance.Localize("$msg_sold", text, ware.Price.ToString()), 0, ware.Item.GetIcon());
+			string text = ((count > 1) ? count + "x" : "") + ware.Item.m_shared.m_name;
+			player.Message(MessageHud.MessageType.TopLeft, Localization.instance.Localize("$msg_sold", text, paid.ToString()), 0, ware.Item.GetIcon());
 			Refresh();
 		}
 
@@ -1101,7 +1209,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// While the mod is on, counts the frames it's been closed, and while it's open, closes it once the player dies, walks away from the
-		/// merchant, opens their inventory or map, or presses Escape, the use key or the gamepad's back button - and
+		/// merchant, opens their inventory or map, or presses Escape, the use key or the gamepad's back button - which
+		/// while the amount picker is open go to it instead (see TraderAmountPicker.Update) - and
 		/// puts the title back after a notice, scrolls the wares by the mouse wheel, plays the coins' sounds selling
 		/// treasure queued, and every RefreshInterval closes it once the merchant's in danger (see VillageLife.InDanger),
 		/// or else tells the merchant the player is still trading, so it holds still (see VillageLife.Browse), and updates
@@ -1131,14 +1240,22 @@ namespace VikingVillages
 				Hide();
 				return;
 			}
-			if ((Chat.instance == null || !Chat.instance.HasFocus()) && !Console.IsVisible() && !Menu.IsVisible() && (ZInput.GetButtonDown("JoyButtonB") || ZInput.GetKeyDown(KeyCode.Escape) || ZInput.GetButtonDown("Use")))
+			bool keys = ((Chat.instance == null || !Chat.instance.HasFocus()) && !Console.IsVisible() && !Menu.IsVisible());
+			if (picker != null && picker.IsOpen())
+			{
+				if (keys)
+				{
+					picker.Update();
+				}
+			}
+			else if (keys && (ZInput.GetButtonDown("JoyButtonB") || ZInput.GetKeyDown(KeyCode.Escape) || ZInput.GetButtonDown("Use")))
 			{
 				ZInput.ResetButtonStatus("JoyButtonB");
 				ZInput.ResetButtonStatus("Use");
 				Hide();
 				return;
 			}
-			if ((Chat.instance == null || !Chat.instance.HasFocus()) && !Console.IsVisible() && !Menu.IsVisible())
+			else if (keys)
 			{
 				Scroll(ZInput.GetMouseScrollWheel());
 			}
