@@ -100,6 +100,11 @@ namespace VikingVillages
 		private static float nextCheck;
 
 		/// <summary>
+		/// The viking each city's gates were last kept open at night for, by its anchor, so it's written to the log once
+		/// </summary>
+		private static readonly Dictionary<ZDOID, ZDOID> keptOpenFor = new Dictionary<ZDOID, ZDOID>();
+
+		/// <summary>
 		/// The colliders found in a drawbridge's crush box, and the layers of the characters it crushes, looked up on first
 		/// use
 		/// </summary>
@@ -129,6 +134,7 @@ namespace VikingVillages
 			grumbledAt.Clear();
 			remarks.Clear();
 			heldBack.Clear();
+			keptOpenFor.Clear();
 		}
 
 		/// <summary>
@@ -146,6 +152,20 @@ namespace VikingVillages
 		internal static bool ShouldBeOpen(bool day, bool raid, bool anyoneOut, bool held, bool sally = false)
 		{
 			return((day && !raid) || anyoneOut || held || (raid && sally));
+		}
+
+		/// <summary>
+		/// Checks whether closing a city's gates would shut one of its vikings out - one past the walls' line, but not one
+		/// up on the walls or a tower jutting out past it (see CityRaid.OnWalls)
+		/// </summary>
+		/// <param name="line">The walls' line</param>
+		/// <param name="moatFrom">How far out from the line the moat's near bank is, in meters</param>
+		/// <param name="point">Where the viking stands, in the city's coordinates</param>
+		/// <param name="rise">How far above the city's ground it stands, in meters</param>
+		/// <returns>True when it would</returns>
+		internal static bool ShutOut(CityLayout.Box line, float moatFrom, Vector2 point, float rise)
+		{
+			return(!line.Contains(point) && !CityRaid.OnWalls(line, moatFrom, 0f, point, rise));
 		}
 
 		/// <summary>
@@ -187,12 +207,15 @@ namespace VikingVillages
 			bool raid = VillageRaids.On(village);
 			bool anyoneOut = false;
 			bool sally = false;
+			ZDO outside = null;
 			if (!day || raid)
 			{
 				List<ZDO> zdos = new List<ZDO>();
 				VillageRespawn.ZdosNear(anchor, village.Radius + VillagePortals.FarmMatch, zdos);
+				float level = zdo.GetFloat(CityAnchor.LevelKey, anchor.y);
 				// A Farmer working late goes in and out with the harvest, so the gate guards keep the gates open for them
-				anyoneOut = zdos.Exists((ZDO other) => CityFolk.IsTownsfolk(other) && ((!raid && other.GetBool(CityLateWork.WorkingLateKey)) || !plan.Walls.Line.Contains(new Vector2(other.GetPosition().x - anchor.x, other.GetPosition().z - anchor.z))));
+				outside = zdos.Find((ZDO other) => CityFolk.IsTownsfolk(other) && ((!raid && other.GetBool(CityLateWork.WorkingLateKey)) || ShutOut(plan.Walls.Line, plan.MoatFrom, new Vector2(other.GetPosition().x - anchor.x, other.GetPosition().z - anchor.z), other.GetPosition().y - level)));
+				anyoneOut = (outside != null);
 				if (raid)
 				{
 					// Once every archer has run out of arrows, the gates open and the city's vikings go out to fight
@@ -200,6 +223,7 @@ namespace VikingVillages
 					sally = CityRaid.AllOutOfArrows(archers.Count, archers.FindAll((ZDO other) => other.GetBool(CityRaid.NoArrowsKey)).Count);
 				}
 			}
+			NoteKeptOpen(zdo.m_uid, anchor, outside, raid);
 			if (zdo.GetBool(CityRaid.SallyKey) != sally)
 			{
 				zdo.Set(CityRaid.SallyKey, sally);
@@ -269,6 +293,30 @@ namespace VikingVillages
 			{
 				Plugin.Log.LogInfo("City: holds the gates of the city at " + anchor.ToString("F0") + " " + why);
 			}
+		}
+
+		/// <summary>
+		/// Writes in the log which of a city's vikings its gates are kept open for at night or through a raid, once each
+		/// time that changes
+		/// </summary>
+		/// <param name="city">The city's anchor</param>
+		/// <param name="anchor">Where its anchor stands</param>
+		/// <param name="outside">The viking outside the walls or working late, or null when there's none</param>
+		/// <param name="raid">Whether a raid is on the city</param>
+		private static void NoteKeptOpen(ZDOID city, Vector3 anchor, ZDO outside, bool raid)
+		{
+			if (outside == null)
+			{
+				keptOpenFor.Remove(city);
+				return;
+			}
+			if (keptOpenFor.TryGetValue(city, out ZDOID kept) && kept == outside.m_uid)
+			{
+				return;
+			}
+			keptOpenFor[city] = outside.m_uid;
+			string why = ((!raid && outside.GetBool(CityLateWork.WorkingLateKey)) ? "working late" : "outside the walls");
+			Plugin.Log.LogInfo("City: keeps the gates of the city at " + anchor.ToString("F0") + " open " + (raid ? "through a raid" : "at night") + " for " + TestLog.Name(outside) + " at " + outside.GetPosition().ToString("F1") + ", " + why);
 		}
 
 		/// <summary>

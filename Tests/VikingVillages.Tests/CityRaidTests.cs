@@ -76,6 +76,21 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the gates are kept open for a Viking on the ground past the walls' line, but not for one up on a
+		/// tower jutting out past it or one inside the walls
+		/// </summary>
+		[Fact]
+		public void KeepsGatesOpenOnlyForThoseShutOut()
+		{
+			Assert.True(CityGates.ShutOut(Line, 3f, new Vector2(52f, 0f), 0f));
+			Assert.True(CityGates.ShutOut(Line, 3f, new Vector2(10f, 60f), 0f));
+			Assert.True(CityGates.ShutOut(Line, 3f, new Vector2(10f, 46f), 4.5f));
+			Assert.False(CityGates.ShutOut(Line, 3f, new Vector2(51.6f, 41.6f), 5.1f));
+			Assert.False(CityGates.ShutOut(Line, 3f, new Vector2(10f, 20f), 0f));
+			Assert.False(CityGates.ShutOut(Line, 3f, new Vector2(10f, 20f), 4.5f));
+		}
+
+		/// <summary>
 		/// Checks that a Viking's place in the spread stays within it
 		/// </summary>
 		[Fact]
