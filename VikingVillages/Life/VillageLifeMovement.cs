@@ -888,11 +888,16 @@ namespace VikingVillages
 			run = (run || AwayFromHome() || RunsInRain() || (viking != null && viking.Climbing()));
 			// Something in a pen with no whole path to it is walked to by a side of its fence low enough to jump, rather
 			// than the nearest spot outside, which on a slope can stand at the foot of a bank below the fence
-			if (Utils.DistanceXZ(transform.position, target) > Mathf.Max(reach, ArriveReach) && PenWayIn(target, out Vector3 wayIn))
+			long partStart = PerfLog.Start();
+			Vector3 wayIn = target;
+			bool intoPen = (Utils.DistanceXZ(transform.position, target) > Mathf.Max(reach, ArriveReach) && PenWayIn(target, out wayIn));
+			partStart = PerfLog.Next(PerfLog.LifeGroup, "walk straight: pens", partStart);
+			if (intoPen)
 			{
 				return(GoIntoPen(dt, target, wayIn, run));
 			}
 			bool viaDoor = VikingDoors.Steer(humanoid, target, out Vector3 waypoint, out bool direct);
+			PerfLog.End(PerfLog.LifeGroup, "walk straight: doors", partStart);
 			mover = (direct ? "straight through a door" : (viaDoor ? "path to a door" : "path")) + " for " + ((job != null) ? job.GetType().Name : "village life");
 			if (direct)
 			{
@@ -900,13 +905,17 @@ namespace VikingVillages
 				straightTo = waypoint;
 				straightAt = Time.time;
 				ai.MoveTowards(waypoint - transform.position, run);
+				long directStuckStart = PerfLog.Start();
 				bool gaveUp = CheckStuck(target);
 				AskWayWhenHeldUp(waypoint, target);
+				PerfLog.End(PerfLog.LifeGroup, "walk straight: stuck checks", directStuckStart);
 				return(gaveUp);
 			}
 			straightAt = -1f;
 			// MoveTo also stops when it finds no way there, which CheckStuck gives up on once no progress is made
+			long moveStart = PerfLog.Start();
 			ai.MoveTo(dt, waypoint, (viaDoor ? 0.5f : reach), run);
+			PerfLog.End(PerfLog.LifeGroup, "walk straight: move", moveStart);
 			if (!viaDoor && Utils.DistanceXZ(transform.position, target) <= Mathf.Max(reach, ArriveReach))
 			{
 				ai.StopMoving();
@@ -926,8 +935,10 @@ namespace VikingVillages
 				}
 				return(false);
 			}
+			long stuckStart = PerfLog.Start();
 			bool stuck = CheckStuck(target);
 			AskWayWhenHeldUp(waypoint, target);
+			PerfLog.End(PerfLog.LifeGroup, "walk straight: stuck checks", stuckStart);
 			return(stuck);
 		}
 

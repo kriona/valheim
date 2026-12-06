@@ -583,7 +583,10 @@ namespace VikingVillages
 				cityReturning = false;
 				return(false);
 			}
+			// Timed apart from the range check around it, which the city return section also holds
+			long walkStart = PerfLog.Start();
 			GoStraight(dt, cityReturnTo, 1f, false);
+			PerfLog.End(PerfLog.LifeGroup, "city return walk", walkStart);
 			if (!cityReturnNoted && Time.time - cityReturnSince >= CityReturnNoteAfter)
 			{
 				cityReturnNoted = true;
