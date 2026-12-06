@@ -5,8 +5,8 @@ namespace VikingVillages
 	/// <summary>
 	/// Adds the key for keeping the vikings out of a chest in their village, or letting them use it again (see
 	/// VillageChestUse), to the chest's hover text, below its own name and keys, and in debug mode what a city's chest is
-	/// for (see CityStock) and why a viking couldn't get to it lately (see ChestMisses) - unless a ward keeps the player
-	/// out of the chest
+	/// for and why a viking couldn't get to it lately, with the key that copies them (see ChestDebug) - unless a ward
+	/// keeps the player out of the chest
 	/// </summary>
 	[HarmonyPatch(typeof(Container), nameof(Container.GetHoverText))]
 	public static class VillageChestUseHoverPatch
@@ -27,22 +27,11 @@ namespace VikingVillages
 			{
 				__result = (string.IsNullOrEmpty(__result) ? line : __result + "\n" + line);
 			}
-			// In debug mode, a city's chest says what it's for
-			ZDO zdo = ((__instance.m_nview != null && __instance.m_nview.IsValid()) ? __instance.m_nview.GetZDO() : null);
-			string role = ((Player.m_debugMode && zdo != null) ? zdo.GetString(CityStock.RoleKey) : "");
-			CityChests.Kept[] keeps = ((role.Length > 0) ? CityChests.KeepsOf(__instance) : null);
-			if (keeps != null)
+			string debug = (Player.m_debugMode ? ChestDebug.Lines(__instance, ChestMisses.HoverWidth) : null);
+			if (debug != null)
 			{
-				role += "\n" + CityChests.Describe(keeps, __instance);
-			}
-			if (role.Length > 0)
-			{
-				__result = (string.IsNullOrEmpty(__result) ? role : __result + "\n" + role);
-			}
-			string missed = (Player.m_debugMode ? ChestMisses.HoverLines(__instance) : null);
-			if (missed != null)
-			{
-				__result = (string.IsNullOrEmpty(__result) ? missed : __result + "\n" + missed);
+				debug += "\n" + DebugCopy.Prompt("Copy debug info");
+				__result = (string.IsNullOrEmpty(__result) ? debug : __result + "\n" + debug);
 			}
 		}
 	}

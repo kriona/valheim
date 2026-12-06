@@ -5,10 +5,10 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Copies what debug mode shows of a Viking ward, a village's bonfire, a field's or pen's fence or a viking the player
-	/// looks at to the clipboard, as plain text, with CopyKey - what the ward runs (see WardDebug), the village's summary
-	/// (see VillageDebug), the field or pen (see FarmDebug), or the viking's name, where it is and its summary (see
-	/// VikingCore.DebugSummary)
+	/// Copies what debug mode shows of a Viking ward, a village's bonfire, a chest, a field's or pen's fence or a viking
+	/// the player looks at to the clipboard, as plain text, with CopyKey - what the ward runs (see WardDebug), the
+	/// village's summary (see VillageDebug), what the chest is for and why a viking couldn't get to it (see ChestDebug),
+	/// the field or pen (see FarmDebug), or the viking's name, where it is and its summary (see VikingCore.DebugSummary)
 	/// </summary>
 	internal static class DebugCopy
 	{
@@ -18,7 +18,7 @@ namespace VikingVillages
 		public const KeyCode CopyKey = KeyCode.P;
 
 		/// <summary>
-		/// Copies what debug mode shows of the bonfire or viking the player looks at when the key is pressed, saying so at
+		/// Copies what debug mode shows of what the player looks at when the key is pressed (see Describe), saying so at
 		/// the top left of the screen - call it from the plugin's Update
 		/// </summary>
 		public static void Update()
@@ -78,8 +78,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Describes the Viking ward the player looks at, or else the village whose bonfire they look at, or else the field
-		/// or pen whose fence they look at, or else the viking they look at
+		/// Describes the Viking ward the player looks at, or else the village whose bonfire they look at, or else the chest
+		/// they look at when debug mode shows anything of it, or else the field or pen whose fence they look at, or else
+		/// the viking they look at
 		/// </summary>
 		/// <param name="player">The player</param>
 		/// <param name="what">What's described, for the message</param>
@@ -102,6 +103,16 @@ namespace VikingVillages
 				string name = VillageNames.Get(village);
 				what = ((name.Length > 0) ? name : "the village");
 				return(((name.Length > 0) ? name + "\n" : "") + VillageDebug.Describe(village).TrimEnd('\n'));
+			}
+			Container chest = ((hover != null) ? hover.GetComponentInParent<Container>() : null);
+			string chestLines = ((chest != null) ? ChestDebug.Lines(chest, int.MaxValue) : null);
+			if (chestLines != null)
+			{
+				what = "the chest";
+				ZNetView chestView = chest.m_nview;
+				string chestId = ((chestView != null && chestView.IsValid()) ? ", " + chestView.GetZDO().m_uid : "");
+				string chestHeader = Localization.instance.Localize(chest.m_name) + " - " + Utils.GetPrefabName(chest.gameObject) + " at " + chest.transform.position.ToString("F1") + chestId;
+				return(chestHeader + "\n" + DebugText.Plain(chestLines).TrimEnd('\n'));
 			}
 			Piece piece = ((hover != null) ? hover.GetComponentInParent<Piece>() : null);
 			string farm = ((piece != null) ? DebugText.Plain(FarmDebug.Describe(piece)) : "");

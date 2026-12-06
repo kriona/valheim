@@ -90,14 +90,15 @@ namespace VikingVillages
 		/// Describes a chest's last miss for its hover in debug mode, in red, a clause a line, wrapped
 		/// </summary>
 		/// <param name="chest">The chest</param>
+		/// <param name="width">How many characters a line runs to before it wraps (see Wrap)</param>
 		/// <returns>The lines, or null when no viking missed it lately</returns>
-		internal static string HoverLines(Container chest)
+		internal static string HoverLines(Container chest, int width)
 		{
 			if (!Missed(chest, out string why, out float ago))
 			{
 				return(null);
 			}
-			return("<color=#FF6060>Out of reach, " + ago.ToString("F0") + "s ago:\n" + Wrap(why, HoverWidth) + "</color>");
+			return("<color=#FF6060>Out of reach, " + ago.ToString("F0") + "s ago:\n" + Wrap(why, width) + "</color>");
 		}
 
 		/// <summary>
