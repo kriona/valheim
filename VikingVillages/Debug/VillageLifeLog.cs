@@ -996,8 +996,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Describes what the viking is doing, for the log - its job, what it's fighting, the bed or seat it's on and
-		/// where it's held there, and whether it's fleeing, taking cover, walking back, in a raid or out at night
+		/// Describes what the viking is doing, for the log - its job, what it's fighting, the animal it rides or the bed or
+		/// seat it's on and where it's held there, and whether it's fleeing, taking cover, walking back, in a raid or out
+		/// at night
 		/// </summary>
 		/// <returns>The description</returns>
 		private string LogDoing()
@@ -1009,7 +1010,11 @@ namespace VikingVillages
 			{
 				text.Append(", fighting " + TestLog.Name(target));
 			}
-			if (attachPoint != null)
+			if (ridden != null)
+			{
+				text.Append(", riding its " + Utils.GetPrefabName(ridden.gameObject) + " at " + ridden.transform.position.ToString("F1"));
+			}
+			else if (attachPoint != null)
 			{
 				Piece seat = attachPoint.GetComponentInParent<Piece>();
 				string what = ((seat != null) ? Utils.GetPrefabName(seat.gameObject) + " at " + seat.transform.position.ToString("F1") : "something");
