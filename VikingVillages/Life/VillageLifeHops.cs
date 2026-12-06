@@ -788,12 +788,13 @@ namespace VikingVillages
 		/// Describes for the log what stands in front of a held-up viking the way its walk goes next - toward the point
 		/// it walks straight at through or up to a doorway (see StraightWaypoint), its path's next corner, or toward
 		/// where it's going when it has none - at its knees and at its body, a creature included, what's touching it (see
-		/// TouchingNote), and the door beside it, when there's one (see VikingDoors.BesideNote)
+		/// TouchingNote), and the door beside it, when there's one (see VikingDoors.BesideNote) - with whether the straight
+		/// way there leaves the navmesh (see PathCorners.WayNote), as it does across a table's corner
 		/// </summary>
 		/// <param name="toward">Where it's going</param>
-		/// <returns>The words, like " - in front of it toward (...): at its knees nothing within 1.5m, at its body Orvar
-		/// at (...), 0.6m off, touching the stone_floor_2x2 at (...) underfoot; beside the door at (...), open toward
-		/// side 1"</returns>
+		/// <returns>The words, like " - in front of it toward (...), its way there on the navmesh: at its knees nothing
+		/// within 1.5m, at its body Orvar at (...), 0.6m off, touching the stone_floor_2x2 at (...) underfoot; beside the
+		/// door at (...), open toward side 1"</returns>
 		private string InFrontNote(Vector3 toward)
 		{
 			Vector3 next = toward;
@@ -817,7 +818,7 @@ namespace VikingVillages
 				return(VikingDoors.BesideNote(humanoid));
 			}
 			way.Normalize();
-			return(" - in front of it toward " + next.ToString("F1") + ": at its knees " + FirstInFront(KneeProbeHeight, way) + ", at its body " + FirstInFront(BodyProbeHeight, way) + ", touching " + TouchingNote() + VikingDoors.BesideNote(humanoid));
+			return(" - in front of it toward " + next.ToString("F1") + PathCorners.WayNote(ai, transform.position, next) + ": at its knees " + FirstInFront(KneeProbeHeight, way) + ", at its body " + FirstInFront(BodyProbeHeight, way) + ", touching " + TouchingNote() + VikingDoors.BesideNote(humanoid));
 		}
 
 		/// <summary>
