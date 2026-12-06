@@ -59,6 +59,30 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that only wall torches are raised out of the ground, whatever the case of their name
+		/// </summary>
+		[Fact]
+		public void WallTorchesRiseOutOfTheGround()
+		{
+			Assert.True(FarmSupport.RisesOutOfGround("piece_walltorch"));
+			Assert.True(FarmSupport.RisesOutOfGround("Piece_WallTorch"));
+			Assert.False(FarmSupport.RisesOutOfGround("piece_groundtorch_wood"));
+			Assert.False(FarmSupport.RisesOutOfGround("wood_fence"));
+		}
+
+		/// <summary>
+		/// Checks that a wall torch is raised until its bottom stands at the ground, and one standing at it or above isn't
+		/// moved
+		/// </summary>
+		[Fact]
+		public void TorchRisesToTheGround()
+		{
+			Assert.Equal(0.8f, FarmSupport.RaiseOnto(34.7f, 35.5f), 4);
+			Assert.Equal(0f, FarmSupport.RaiseOnto(35.5f, 35.5f), 4);
+			Assert.Equal(0f, FarmSupport.RaiseOnto(36.2f, 35.5f), 4);
+		}
+
+		/// <summary>
 		/// Checks that a section is lowered up to 2 meters, and not past that
 		/// </summary>
 		[Fact]

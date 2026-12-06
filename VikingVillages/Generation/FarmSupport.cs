@@ -8,8 +8,9 @@ namespace VikingVillages
 	/// section or beehive left floating is lowered onto the ground, or taken away when the ground falls away too far
 	/// under it,
 	/// a house's floor, wall, stair or pole that reaches neither the ground nor a piece under it gets a column of stone
-	/// under it, down into the ground, and a piece wholly under the ground, which nothing can hold up, is taken away (see
-	/// Buried) - and a piece of the farm's that burns fuel, like a torch in one of its houses,
+	/// under it, down into the ground, a wall torch the ground around its house comes up over is raised out of it (see
+	/// Raise), and a piece wholly under the ground, which nothing can hold up, is taken away (see Buried) - and a piece
+	/// of the farm's that burns fuel, like a torch in one of its houses,
 	/// starts out full of it, the way the mod's own pieces do (see VillageRecords.StartFull)
 	/// </summary>
 	/// <remarks>
@@ -195,6 +196,7 @@ namespace VikingVillages
 			int columned = 0;
 			int unsnowed = 0;
 			int filled = 0;
+			int raised = 0;
 			foreach (WearNTear piece in pieces)
 			{
 				if (piece != null && ClearSnow(piece))
@@ -213,6 +215,14 @@ namespace VikingVillages
 				{
 					continue;
 				}
+				string name = Utils.GetPrefabName(piece.gameObject).ToLowerInvariant();
+				// A wall torch the ground around its house came up over is raised out of it, still on its wall, before it
+				// could count as buried
+				if (RisesOutOfGround(name) && Raise(piece, bounds))
+				{
+					raised++;
+					continue;
+				}
 				// A piece wholly under the ground has nothing to hold it up, so the game would break it at once - a buried
 				// treasure chest stays the world's
 				if (piece.GetComponent<Container>() == null && Buried(piece, bounds))
@@ -226,7 +236,6 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				string name = Utils.GetPrefabName(piece.gameObject).ToLowerInvariant();
 				if (SettlesOnGround(name))
 				{
 					if (Lower(piece, bounds))
@@ -261,7 +270,7 @@ namespace VikingVillages
 			Physics.SyncTransforms();
 			// The stone blocks are noted among the village's pieces with the rest as it's set up, so they're built back too
 			Release(village.Farm);
-			Plugin.Log.LogInfo("Supported the pieces of the village at " + village.Farm.ToString("F0") + ": " + pieces.Count + " looked at, " + lowered + " fence sections and " + hives + " beehives lowered onto the ground, " + removed + " taken away over ground that falls too far, " + buried + " taken away wholly under the ground, " + columns + " stone blocks under " + columned + " house pieces, " + filled + " pieces that burn fuel filled, and the snow cleared off " + unsnowed + " pieces in the Deep North");
+			Plugin.Log.LogInfo("Supported the pieces of the village at " + village.Farm.ToString("F0") + ": " + pieces.Count + " looked at, " + lowered + " fence sections and " + hives + " beehives lowered onto the ground, " + raised + " wall torches raised out of it, " + removed + " taken away over ground that falls too far, " + buried + " taken away wholly under the ground, " + columns + " stone blocks under " + columned + " house pieces, " + filled + " pieces that burn fuel filled, and the snow cleared off " + unsnowed + " pieces in the Deep North");
 		}
 
 		/// <summary>
@@ -624,6 +633,55 @@ namespace VikingVillages
 				}
 			}
 			return(ground);
+		}
+
+		/// <summary>
+		/// The wall torch, raised out of the ground when the ground around its house comes up over it (see Raise)
+		/// </summary>
+		private const string WallTorch = "piece_walltorch";
+
+		/// <summary>
+		/// Checks whether a piece is raised out of the ground when the ground comes up over it - a wall torch
+		/// </summary>
+		/// <param name="name">Its prefab name</param>
+		/// <returns>True when it is</returns>
+		internal static bool RisesOutOfGround(string name)
+		{
+			return(name.ToLowerInvariant() == WallTorch);
+		}
+
+		/// <summary>
+		/// Works out how far a wall torch is raised so its bottom stands at the ground - never lowering one whose bottom
+		/// is above it already
+		/// </summary>
+		/// <param name="bottom">How high its bottom is</param>
+		/// <param name="ground">How high the highest ground under it is</param>
+		/// <returns>How far up it goes, in meters, 0 when its bottom is at the ground or above</returns>
+		internal static float RaiseOnto(float bottom, float ground)
+		{
+			return(Mathf.Max(0f, ground - bottom));
+		}
+
+		/// <summary>
+		/// Raises a wall torch whose bottom is under the ground straight up until it stands at the highest ground under
+		/// it (see RaiseOnto), staying on its wall
+		/// </summary>
+		/// <param name="piece">The wall torch</param>
+		/// <param name="bounds">The space it takes</param>
+		/// <returns>True when it was raised</returns>
+		private static bool Raise(WearNTear piece, Bounds bounds)
+		{
+			float rise = RaiseOnto(bounds.min.y, GroundUnder(piece, bounds));
+			if (rise <= 0f)
+			{
+				return(false);
+			}
+			piece.m_nview.ClaimOwnership();
+			piece.transform.position += new Vector3(0f, rise, 0f);
+			piece.m_nview.GetZDO().SetPosition(piece.transform.position);
+			// It works out what holds it up again from where it stands now
+			piece.m_colliders = null;
+			return(true);
 		}
 
 		/// <summary>
