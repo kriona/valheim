@@ -330,6 +330,39 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the viking is a city's Jarl a player can ask for its Player House (see CityPlayerHouse.Sells)
+		/// </summary>
+		/// <param name="player">The player, or null</param>
+		/// <returns>True when it is</returns>
+		public bool SellsHouse(Player player)
+		{
+			return(active && CanTalkTo(player) && CityPlayerHouse.Sells(village, humanoid));
+		}
+
+		/// <summary>
+		/// Asks the viking, a city's Jarl, to sell a player its Player House (see CityPlayerHouse.Sell)
+		/// </summary>
+		/// <param name="player">The player</param>
+		public void BuyHouse(Player player)
+		{
+			if (SellsHouse(player))
+			{
+				CityPlayerHouse.Sell(village, humanoid, player);
+			}
+		}
+
+		/// <summary>
+		/// Gets the key's line for buying the city's Player House for the hover text of a player who can talk to the viking,
+		/// while it's the Jarl and the house is for sale (see CityPlayerHouse.Prompt)
+		/// </summary>
+		/// <param name="player">The player, or null</param>
+		/// <returns>The line, or ""</returns>
+		public string HousePrompt(Player player)
+		{
+			return((active && CanTalkTo(player)) ? CityPlayerHouse.Prompt(village, humanoid) : "");
+		}
+
+		/// <summary>
 		/// Checks whether a player can talk to the viking - it's a PC or NPC viking, alive, and not their enemy
 		/// </summary>
 		/// <param name="player">The player, or null</param>

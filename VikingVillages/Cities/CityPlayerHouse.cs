@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -7,8 +8,9 @@ namespace VikingVillages
 	/// <summary>
 	/// A city's Player House (see CITIES.md's Player House) - built from its blueprint like the city's other buildings,
 	/// but no viking's home: its doors start closed to the vikings and its chests are never theirs, before it's sold or
-	/// after. A player buys it from the Jarl by using 5,000 coins on them, once they've introduced themselves to every
-	/// viking living in the city, and the coins go into the Shop's coin chests, the city's treasury. Its doors and chests
+	/// after. A player buys it from the Jarl by pressing BuyKey at them, which their hover text shows while it's for sale,
+	/// or by using 5,000 coins on them, once they've introduced themselves to every viking living in the city, and the
+	/// coins go into the Shop's coin chests, the city's treasury. Its doors and chests
 	/// then become the player's, as if they had built them, so they can open its doors to the vikings. Until it's sold, no
 	/// player can use its chests, beds, fires and lights, portals or workstations (see CityPlayerHousePatches), and its
 	/// fires and lights stand empty until the sale fills them from the city's chests
@@ -51,6 +53,33 @@ namespace VikingVillages
 		/// </summary>
 		internal const int Price = 5000;
 		internal const string CoinPrefab = "Coins";
+
+		/// <summary>
+		/// The key that buys the house from the Jarl the player looks at - one the game leaves free, which the village debug
+		/// panel only takes at a village's fire
+		/// </summary>
+		public const KeyCode BuyKey = KeyCode.H;
+
+		/// <summary>
+		/// How often the hover text looks again at whether the house of the Jarl the player looks at is for sale, in
+		/// seconds, since it's asked every frame and finding the house's pieces looks through the ZDOs around it
+		/// </summary>
+		private const float ForSaleRecheck = 1f;
+
+		/// <summary>
+		/// The Jarl whose house's sale was last looked at, when, and whether it was for sale
+		/// </summary>
+		private static ZDOID checkedJarl = ZDOID.None;
+		private static float checkedAt;
+		private static bool checkedForSale;
+
+		/// <summary>
+		/// The Jarl last asked with the key, and when, so holding it or pressing it again doesn't have them answer again
+		/// until AskWait passes
+		/// </summary>
+		private static ZDOID askedJarl = ZDOID.None;
+		private static float askedAt;
+		private const float AskWait = 2f;
 
 		/// <summary>
 		/// How many of the vikings a player hasn't met the Jarl names
@@ -198,9 +227,98 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Sells the house to a player who uses coins on the Jarl - when they've met every viking living in the city, have
-		/// the price on them and the treasury has room for it - paying the coins into the treasury and making its doors and
-		/// chests theirs, with the Jarl saying how it went. Runs on the player's own client
+		/// Gets the key's line for the hover text of a city's Jarl while its house is for sale, looking again at whether it
+		/// is at most every ForSaleRecheck seconds
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="viking">The viking looked at</param>
+		/// <returns>The line, or "" when it isn't the Jarl of a city whose house is for sale</returns>
+		public static string Prompt(Village village, Character viking)
+		{
+			ZDO jarl = ZdoOf(viking);
+			if (!IsJarlOf(village, jarl))
+			{
+				return("");
+			}
+			if (jarl.m_uid != checkedJarl || Time.time - checkedAt >= ForSaleRecheck)
+			{
+				checkedJarl = jarl.m_uid;
+				checkedAt = Time.time;
+				checkedForSale = (Find(village, out VillagePaths.House house) && OwnerOf(village, house) == 0L);
+			}
+			return(checkedForSale ? "[<color=yellow><b>" + BuyKey + "</b></color>] Buy the house (5,000 coins)" : "");
+		}
+
+		/// <summary>
+		/// Checks whether BuyKey was pressed this frame at a city's Jarl, so the game leaves the press alone (see KeyClaims)
+		/// </summary>
+		/// <returns>True when it was</returns>
+		public static bool KeyTaken()
+		{
+			return(HoveredJarl(Player.m_localPlayer) != null);
+		}
+
+		/// <summary>
+		/// Asks the Jarl the player looks at to sell them the house when BuyKey is pressed (see VillageLife.BuyHouse) -
+		/// call it from the plugin's Update
+		/// </summary>
+		public static void UpdateKey()
+		{
+			Player player = Player.m_localPlayer;
+			VillageLife life = HoveredJarl(player);
+			if (life == null || !player.TakeInput() || InventoryGui.IsVisible())
+			{
+				return;
+			}
+			ZDOID jarl = life.GetComponent<ZNetView>().GetZDO().m_uid;
+			if (jarl == askedJarl && Time.time - askedAt < AskWait)
+			{
+				return;
+			}
+			askedJarl = jarl;
+			askedAt = Time.time;
+			life.BuyHouse(player);
+		}
+
+		/// <summary>
+		/// Finds the city's Jarl the player looks at when BuyKey was just pressed and they can talk to them
+		/// </summary>
+		/// <param name="player">The local player, or null</param>
+		/// <returns>The Jarl's life, or null</returns>
+		private static VillageLife HoveredJarl(Player player)
+		{
+			if (player == null || !KeyClaims.Down(BuyKey))
+			{
+				return(null);
+			}
+			Character hovered = player.GetHoverCreature();
+			VillageLife life = ((hovered != null) ? hovered.GetComponent<VillageLife>() : null);
+			return((life != null && life.SellsHouse(player)) ? life : null);
+		}
+
+		/// <summary>
+		/// Gets a viking's ZDO
+		/// </summary>
+		/// <param name="viking">The viking</param>
+		/// <returns>Its ZDO, or null when it has none</returns>
+		private static ZDO ZdoOf(Character viking)
+		{
+			return((viking != null && viking.m_nview != null && viking.m_nview.IsValid()) ? viking.m_nview.GetZDO() : null);
+		}
+
+		/// <summary>
+		/// Checks whether a viking is the Jarl of a city with a Player House, who sells it or answers about it
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="viking">The viking</param>
+		/// <returns>True when it is</returns>
+		public static bool Sells(Village village, Character viking)
+		{
+			return(IsJarlOf(village, ZdoOf(viking)) && Find(village, out VillagePaths.House _));
+		}
+
+		/// <summary>
+		/// Takes coins a player uses on the Jarl as asking to buy the house (see Sell)
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <param name="viking">The viking the coins were used on</param>
@@ -210,11 +328,30 @@ namespace VikingVillages
 		/// more with them</returns>
 		public static bool Buy(Village village, Character viking, Player player, ItemDrop.ItemData item)
 		{
-			ZDO jarl = ((viking.m_nview != null && viking.m_nview.IsValid()) ? viking.m_nview.GetZDO() : null);
-			if (item == null || item.m_dropPrefab == null || item.m_dropPrefab.name != CoinPrefab || !IsJarlOf(village, jarl) || !Find(village, out VillagePaths.House house))
+			if (item == null || item.m_dropPrefab == null || item.m_dropPrefab.name != CoinPrefab)
 			{
 				return(false);
 			}
+			return(Sell(village, viking, player));
+		}
+
+		/// <summary>
+		/// Sells the house to a player who asks the Jarl - when they've met every viking living in the city, have the price
+		/// on them and the treasury has room for it - paying the coins into the treasury and making its doors and chests
+		/// theirs, with the Jarl saying how it went. Runs on the player's own client
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="viking">The viking asked</param>
+		/// <param name="player">The player</param>
+		/// <returns>True when the viking is the Jarl of a city with a Player House, who answered</returns>
+		public static bool Sell(Village village, Character viking, Player player)
+		{
+			ItemDrop.ItemData item = CoinData();
+			if (item == null || !IsJarlOf(village, ZdoOf(viking)) || !Find(village, out VillagePaths.House house))
+			{
+				return(false);
+			}
+			checkedJarl = ZDOID.None;
 			string name = player.GetPlayerName();
 			long owner = OwnerOf(village, house);
 			if (owner == player.GetPlayerID())
@@ -264,6 +401,17 @@ namespace VikingVillages
 		private static bool IsJarlOf(Village village, ZDO zdo)
 		{
 			return(village != null && village.IsCity() && zdo != null && CityProfessions.Of(zdo) == CityProfessions.Profession.Jarl);
+		}
+
+		/// <summary>
+		/// Gets the coins' item, for their name and stack size
+		/// </summary>
+		/// <returns>The item, or null when the game has no coins</returns>
+		private static ItemDrop.ItemData CoinData()
+		{
+			GameObject prefab = ((ObjectDB.instance != null) ? ObjectDB.instance.GetItemPrefab(CoinPrefab) : null);
+			ItemDrop drop = ((prefab != null) ? prefab.GetComponent<ItemDrop>() : null);
+			return((drop != null) ? drop.m_itemData : null);
 		}
 
 		/// <summary>

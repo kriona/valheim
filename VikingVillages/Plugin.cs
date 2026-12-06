@@ -70,6 +70,7 @@ namespace VikingVillages
 			KeyClaims.Add(KeyCode.Return, () => TraderWindow.TakesEnter(KeyCode.Return));
 			KeyClaims.Add(KeyCode.KeypadEnter, () => TraderWindow.TakesEnter(KeyCode.KeypadEnter));
 			KeyClaims.Add(LockKey.MainKey, LockKey.KeyTaken);
+			KeyClaims.Add(CityPlayerHouse.BuyKey, CityPlayerHouse.KeyTaken);
 			KeyClaims.Add(VillageDebugPanel.PanelKey, VillageDebugPanel.KeyTaken);
 			KeyClaims.Add(DebugCopy.CopyKey, DebugCopy.KeyTaken);
 			ModSwitch.Start(PluginGuid, VillageSwitch.OnSwitched);
@@ -85,7 +86,8 @@ namespace VikingVillages
 		/// anything built on them as it goes up (see VillageSpawnCommand), starts a quest from the console once the
 		/// server has planned its road (see QuestCommand), tames the farms' pen animals that came
 		/// out wild, closes the door or chest looked at to the vikings with the lock key (see LockKey), lets the people of
-		/// a village squeeze past each other (see CrowdPassing), shows the villages' areas the player turns on and the pieces
+		/// a village squeeze past each other, buys a city's Player House from the Jarl looked at with its key (see
+		/// CityPlayerHouse.UpdateKey) (see CrowdPassing), shows the villages' areas the player turns on and the pieces
 		/// waiting to be built back while they hold a building tool (see RebuildGhosts), notes the villages' reach for running all of a village
 		/// the player is in (see VillageSimulation), works out on the server the Viking wards each player's game runs the
 		/// areas around (see WardSimulation), moves a dedicated server's own area to the village it runs (see
@@ -136,6 +138,7 @@ namespace VikingVillages
 			PortalArrivals.Update();
 			VikingInventory.Update();
 			VillageTradeWindow.UpdateKey();
+			CityPlayerHouse.UpdateKey();
 			ValkyrieSighting.Update();
 			VikingConcernSpeech.Update();
 			VillageArea.Update();

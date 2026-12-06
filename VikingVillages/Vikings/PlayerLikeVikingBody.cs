@@ -424,7 +424,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Puts the viking's name and the keys to talk to it, name it, trade with it, for an NPC viking (see
-		/// VillageTradeWindow), and open its inventory ahead of the game's hover text, when the local player isn't its
+		/// VillageTradeWindow), buy its city's Player House, for a Jarl while it's for sale (see CityPlayerHouse), and open
+		/// its inventory ahead of the game's hover text, when the local player isn't its
 		/// enemy - only the key to talk to a traveler, which can't be named and keeps its pack to itself. In debug mode, the key to open its inventory shows whatever it thinks of the player
 		/// (see VikingInventory.MayOpen)
 		/// </summary>
@@ -450,6 +451,11 @@ namespace VikingVillages
 				if (trade.Length > 0)
 				{
 					lines += "\n" + trade;
+				}
+				string house = own.HousePrompt(Player.m_localPlayer);
+				if (house.Length > 0)
+				{
+					lines += "\n" + house;
 				}
 			}
 			else if (inventory.Length > 0)

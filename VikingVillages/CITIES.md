@@ -914,7 +914,7 @@ Your notes for the blueprints. The rules in them the code depends on - beds, che
 
 [The Player House](LOGIC.md#the-player-house) in LOGIC.md has the details of what's built so far, and [DIALOG.md](DIALOG.md) the Jarl's lines.
 
-- A player buys it from the Jarl for 5,000 coins, paid into the treasury. Its doors and chests become theirs
+- A player buys it from the Jarl for 5,000 coins, pressing H at them, paid into the treasury. Its doors and chests become theirs
 - Only a player who has introduced themselves to every Viking living in the city can buy it. One who hasn't is told by the Jarl that they should meet everyone first, naming 1 or 2 Vikings they haven't met yet
 - Its chests aren't the city's, before it's sold or after: the Vikings never store anything in them or take anything out, and with Torch Chores they're never used for fuel
 - ✅The Vikings never use a portal inside it for quests
