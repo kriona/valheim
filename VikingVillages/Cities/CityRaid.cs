@@ -94,14 +94,26 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out how far a Viking stands from the middle of its spot's spread, the same for it every time
+		/// Works out where a Viking falls in a spread, the same for it every time - its number scrambled first, since the
+		/// Vikings a client makes together have ZDOs numbered one after another, whose low bits barely differ
+		/// </summary>
+		/// <param name="hash">A number of the Viking's own, from its ZDO</param>
+		/// <returns>Where it falls, from 0 to 1</returns>
+		internal static float Spread(int hash)
+		{
+			return((FarmSpawns.Mix((uint)hash) >> 8) / 16777215f);
+		}
+
+		/// <summary>
+		/// Works out how far a Viking stands from the middle of its spot's spread, the same for it every time (see
+		/// Spread)
 		/// </summary>
 		/// <param name="hash">A number of the Viking's own, from its ZDO</param>
 		/// <param name="width">How wide the spread is, in meters</param>
 		/// <returns>How far along, from minus half the width to half of it, in meters</returns>
 		internal static float Shift(int hash, float width)
 		{
-			return(((hash & 0xFFFF) / 65535f - 0.5f) * width);
+			return((Spread(hash) - 0.5f) * width);
 		}
 
 		/// <summary>

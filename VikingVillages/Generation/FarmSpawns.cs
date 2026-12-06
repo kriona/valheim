@@ -180,7 +180,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="value">The number</param>
 		/// <returns>The scrambled number</returns>
-		private static uint Mix(uint value)
+		internal static uint Mix(uint value)
 		{
 			value ^= value >> 16;
 			value *= 0x85EBCA6Bu;

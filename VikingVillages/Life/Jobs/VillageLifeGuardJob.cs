@@ -97,16 +97,16 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Picks a spot in its ring around the fire, on its own side of it - the side its ZDO picks for it, so it keeps
-			/// to the same one, shifted a little each time, or else turned farther around for a spot inside a house or a
-			/// pen, or in the water
+			/// Picks a spot in its ring around the fire, on its own side of it - the side its ZDO picks for it (see
+			/// CityRaid.Spread), so it keeps to the same one, shifted a little each time, or else turned farther around for
+			/// a spot inside a house or a pen, or in the water
 			/// </summary>
 			/// <param name="inner">The inside of the ring, from the fire's middle, in meters</param>
 			/// <param name="outer">The outside of it, in meters</param>
 			/// <returns>False when none of GuardTries spots would do</returns>
 			private bool RingPost(float inner, float outer)
 			{
-				float side = (life.nview.GetZDO().m_uid.GetHashCode() & 0xFFFF) / 65536f * 360f;
+				float side = CityRaid.Spread(life.nview.GetZDO().m_uid.GetHashCode()) * 360f;
 				for (int i = 0; i < GuardTries; i++)
 				{
 					float turn = Fan(i, GuardStep) + Random.Range(-GuardJitter, GuardJitter);

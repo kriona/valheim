@@ -81,9 +81,41 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void SpreadsWithinTheWidth()
 		{
-			Assert.Equal(-5f, CityRaid.Shift(0, 10f), 3);
-			Assert.Equal(5f, CityRaid.Shift(0xFFFF, 10f), 3);
-			Assert.InRange(CityRaid.Shift(12345678, 10f), -5f, 5f);
+			foreach (int hash in new[] { 0, 1, -1, 0xFFFF, 12345678, int.MinValue, int.MaxValue })
+			{
+				Assert.InRange(CityRaid.Shift(hash, 10f), -5f, 5f);
+				Assert.InRange(CityRaid.Spread(hash), 0f, 1f);
+				Assert.Equal(CityRaid.Shift(hash, 10f), CityRaid.Shift(hash, 10f));
+			}
+		}
+
+		/// <summary>
+		/// Checks that Vikings one client made together, whose ZDOs are numbered one after another under the same user,
+		/// spread across the whole width rather than bunching up at one spot
+		/// </summary>
+		[Fact]
+		public void SpreadsVikingsMadeTogether()
+		{
+			int user = 987654321098L.GetHashCode();
+			int[] quarters = new int[4];
+			float gaps = 0f;
+			float last = 0f;
+			for (uint id = 5000; id < 5100; id++)
+			{
+				// The way ZDOID.GetHashCode mixes its user and number
+				float shift = CityRaid.Shift(user ^ id.GetHashCode(), CityRaid.GateSpread);
+				quarters[Mathf.Min(3, (int)((shift / CityRaid.GateSpread + 0.5f) * 4f))]++;
+				if (id > 5000)
+				{
+					gaps += Mathf.Abs(shift - last);
+				}
+				last = shift;
+			}
+			foreach (int count in quarters)
+			{
+				Assert.InRange(count, 10, 40);
+			}
+			Assert.True(gaps / 99f > 1.5f, "Neighbors stand " + (gaps / 99f).ToString("F2") + "m apart on average");
 		}
 
 		/// <summary>
