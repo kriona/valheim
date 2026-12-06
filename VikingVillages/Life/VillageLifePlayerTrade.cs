@@ -425,7 +425,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out what the viking offers a player for its village, on its owner - selling all the treasure in the
-		/// village's chests and whatever they hold past what the village keeps (see TraderVillage.Kept), in whole sets,
+		/// village's chests and whatever they hold past what the village keeps (see TraderVillage.Kept, and for a city's
+		/// tar CityExcess.TarKept), in whole sets,
 		/// and wanting what the village would buy from a wandering merchant (see TradeWants), as many sets as its coins -
 		/// those the viking carries and those in the chests - pay for and it can carry, leaving out what it can't afford a
 		/// set of. Only what a merchant trades at a village of its biome, at the merchant's prices, and never gear, a
@@ -460,7 +461,8 @@ namespace VikingVillages
 				else
 				{
 					bool trophy = (ware.Item.m_shared.m_itemType == ItemDrop.ItemData.ItemType.Trophy);
-					sets = TraderVillage.SurplusSets(pair.Value, TraderVillage.Kept(pair.Key, trophy, ware.Item.m_shared.m_maxStackSize), ware.Set);
+					int kept = ((village.IsCity() && pair.Key == CityExcess.TarPrefab) ? CityExcess.TarKept : TraderVillage.Kept(pair.Key, trophy, ware.Item.m_shared.m_maxStackSize));
+					sets = TraderVillage.SurplusSets(pair.Value, kept, ware.Set);
 				}
 				if (sets > 0)
 				{

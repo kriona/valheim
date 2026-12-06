@@ -178,5 +178,20 @@ namespace VikingVillages.Tests
 			Assert.Null(CityChests.RoleFrom("Nowhere:0"));
 			Assert.Equal("Bakery:2", CityChests.RoleName("Bakery", 2));
 		}
+
+		/// <summary>
+		/// Checks that the Storage Hall's chest of other materials keeps up to 400 tar, leaving its other items their
+		/// share of its slots
+		/// </summary>
+		[Fact]
+		public void StorageHallKeepsTheTar()
+		{
+			CityChests.Kept[] materials = CityChests.RoleFrom("Storage_Hall:7");
+			CityChests.Kept tar = CityChests.KeptBy(materials, Item("Tar", CityChests.Group.None, 100));
+			Assert.NotNull(tar);
+			Assert.Equal(400, CityChests.Limit(materials, tar, 24, 100));
+			CityChests.Kept obsidian = CityChests.KeptBy(materials, Item("Obsidian"));
+			Assert.Equal(50, CityChests.Limit(materials, obsidian, 24, 50));
+		}
 	}
 }

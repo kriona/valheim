@@ -482,7 +482,7 @@ NPC. Stays in the city and farm, can be married, sleeps in a tavern or their spo
   - 1 chest of fine wood - full means no more fine wood is needed - starts with 2 stacks
   - 1 chest of core wood - full means no more core wood is needed - starts with 2 stacks
   - 1 chest of trophies - those not needed can be sold to the Wandering Trader
-  - 1 chest of loot from frost caves, sunken crypts and burial chambers: obsidian, crystals, wolf fangs, red jute, leather scraps, ancient bark, entrails, ooze, chains, withered bones, flinthead arrows (which can be used for archery training), bone fragments and ectoplasm
+  - 1 chest of loot from frost caves, sunken crypts and burial chambers: obsidian, crystals, wolf fangs, red jute, leather scraps, ancient bark, entrails, ooze, chains, withered bones, flinthead arrows (which can be used for archery training), bone fragments and ectoplasm - and up to 400 tar, which a Plains city gathers when there's nothing else to go on and sells past 200 (see [Selling a City's Excess](QUESTS.md#selling-a-citys-excess) in QUESTS.md)
   - 2 chests of resources beyond what their own chests hold, sold to the Wandering Trader
   - 1 chest for everything with no home of its own (see [Items](#items))
 
@@ -867,6 +867,7 @@ Every line goes in `DIALOG.md` as it's written, with who says it. Lines about th
 | Feathers | Storage Hall | Hunters (Plains hunts), Adventurers (burial chambers) |
 | Trophies | Storage Hall | Hunters, Farmers, Adventurers |
 | Dungeon loot | Storage Hall | Adventurers |
+| Tar, up to 400 | Storage Hall | Adventurers (gather tar, in a Plains city) |
 | Treasure, idols, surtling cores, fuling totems | Shop | Adventurers |
 | Queen bees | Brewery | Adventurers (find bees) |
 | Coins | Shop | Adventurers, Merchant (selling) |

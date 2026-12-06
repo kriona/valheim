@@ -46,5 +46,30 @@ namespace VikingVillages.Tests
 			List<List<KeyValuePair<string, int>>> shares = CityExcess.Share(goods, new Dictionary<string, float> { { "Stone", 2f } }, new List<float> { -20f });
 			Assert.Empty(shares[0]);
 		}
+
+		/// <summary>
+		/// Checks that a city keeps 200 tar and sells the rest to a merchant, but never takes it on a Sell excess quest
+		/// </summary>
+		[Fact]
+		public void SellsTarPastTwoHundred()
+		{
+			Assert.Equal(200, CityExcess.Kept("Tar", 100));
+			Assert.Equal(200, CityExcess.Excess("Tar", 400, 100));
+			Assert.Equal(0, CityExcess.Excess("Tar", 150, 100));
+			Assert.False(CityExcess.IsGood("Tar"));
+		}
+
+		/// <summary>
+		/// Checks that only a Plains city gathers tar, as much as it's short of 400
+		/// </summary>
+		[Fact]
+		public void PlainsCitiesGatherTarUpToFourHundred()
+		{
+			Assert.Equal(400, VillageQuests.TarShort(true, ResourceBook.Plains, 0));
+			Assert.Equal(150, VillageQuests.TarShort(true, ResourceBook.Plains, 250));
+			Assert.Equal(0, VillageQuests.TarShort(true, ResourceBook.Plains, 450));
+			Assert.Equal(0, VillageQuests.TarShort(false, ResourceBook.Plains, 0));
+			Assert.Equal(0, VillageQuests.TarShort(true, ResourceBook.Mistlands, 0));
+		}
 	}
 }

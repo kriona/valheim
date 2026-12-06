@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -213,7 +214,7 @@ namespace VikingVillages
 					All("FineWood"),
 					All("RoundLog"),
 					All("Trophy*"),
-					All("Obsidian", "Crystal", "WolfFang", "JuteRed", "LeatherScraps", "ElderBark", "Entrails", "Ooze", "Chain", "WitheredBone", "ArrowFlint", "BoneFragments", "Ectoplasm"),
+					All("Obsidian", "Crystal", "WolfFang", "JuteRed", "LeatherScraps", "ElderBark", "Entrails", "Ooze", "Chain", "WitheredBone", "ArrowFlint", "BoneFragments", "Ectoplasm").Concat(new[] { N(CityExcess.TarPrefab, CityExcess.TarWanted) }).ToArray(),
 					System.Array.ConvertAll(Resources, O),
 					System.Array.ConvertAll(Resources, O),
 					new[] { G(Group.Anything) },

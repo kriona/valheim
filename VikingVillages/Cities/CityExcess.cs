@@ -21,6 +21,15 @@ namespace VikingVillages
 		internal const int HalfChestStacks = 12;
 
 		/// <summary>
+		/// The tar a Plains city gathers up to, on a quest when there's nothing else to go on (see
+		/// VillageQuests.TarChoice), and how much of it it keeps when a player or a wandering merchant in town buys it -
+		/// it never takes tar to sell on a Sell excess quest
+		/// </summary>
+		internal const string TarPrefab = "Tar";
+		internal const int TarWanted = 400;
+		internal const int TarKept = 200;
+
+		/// <summary>
 		/// How much of their carry weight the Vikings on a Sell excess quest leave free for their food and the rest of
 		/// what they pack
 		/// </summary>
@@ -37,14 +46,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets how many of an item the city keeps before selling the rest - half a chest of each of Goods, and all of
-		/// anything else
+		/// Gets how many of an item the city keeps before selling the rest to a wandering merchant - half a chest of each
+		/// of Goods, TarKept of tar, and all of anything else
 		/// </summary>
 		/// <param name="prefab">The item's prefab name</param>
 		/// <param name="maxStack">How many a stack holds</param>
 		/// <returns>How many</returns>
 		internal static int Kept(string prefab, int maxStack)
 		{
+			if (prefab == TarPrefab)
+			{
+				return(TarKept);
+			}
 			return(IsGood(prefab) ? HalfChestStacks * Mathf.Max(1, maxStack) : int.MaxValue);
 		}
 

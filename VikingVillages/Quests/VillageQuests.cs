@@ -1195,9 +1195,40 @@ namespace VikingVillages
 			}
 			if (ShortOfCoins(village, book, holdings))
 			{
-				return(CoinChoice(village, book, holdings));
+				Choice coins = CoinChoice(village, book, holdings);
+				if (coins != null)
+				{
+					return(coins);
+				}
 			}
-			return(null);
+			return(Spared(village, TarChoice(village, book, holdings)));
+		}
+
+		/// <summary>
+		/// Finds a quest for the tar a Plains city gathers when there's nothing else to go on - as much as it's short of
+		/// CityExcess.TarWanted, which it sells to players and wandering merchants past CityExcess.TarKept
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="book">Every way to get each item</param>
+		/// <param name="holdings">What the village has</param>
+		/// <returns>The quest, or null when it isn't a Plains city, holds all the tar it wants or can't go</returns>
+		private static Choice TarChoice(Village village, ResourceBook book, VillageHoldings holdings)
+		{
+			int missing = TarShort(village.IsCity(), holdings.Biome, holdings.Count(CityExcess.TarPrefab));
+			return((missing > 0) ? Possible(book, holdings, QuestKind.GatherTar, CityExcess.TarPrefab, missing) : null);
+		}
+
+		/// <summary>
+		/// Works out how much tar a village is short of what it gathers - a Plains city, short of CityExcess.TarWanted,
+		/// and any other village none
+		/// </summary>
+		/// <param name="city">Whether it's a city</param>
+		/// <param name="biome">Its biome, as ResourceBook numbers them</param>
+		/// <param name="held">The tar it holds</param>
+		/// <returns>How much</returns>
+		internal static int TarShort(bool city, int biome, int held)
+		{
+			return((city && biome == ResourceBook.Plains) ? Mathf.Max(0, CityExcess.TarWanted - held) : 0);
 		}
 
 		/// <summary>
