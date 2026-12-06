@@ -208,13 +208,14 @@ namespace VikingVillages
 		/// viking doesn't resist and someone near can shoot it (see KitesBlob), or it's tough for the viking (see
 		/// VikingCore.IsTough) or throws vikings far (see Flings) and it can't block it, and it isn't charging it with its
 		/// fellows (see KeepsClear) - holding one off behind its shield counts too (see UpdateHoldOff). A hunting party's
-		/// prey is kited only by the one it's after (see HuntParty)
+		/// prey is kited only by the one it's after (see HuntParty), and one of the village's livestock the viking is
+		/// slaughtering never is, however big or hard it hits, since a tamed animal doesn't fight back (see Tough)
 		/// </summary>
 		/// <param name="monster">The monster</param>
 		/// <returns>True when it does</returns>
 		private bool Kites(Character monster)
 		{
-			if (monster == null || viking == null || MonsterThreat.IsRoot(monster) || monster.IsDead())
+			if (monster == null || viking == null || MonsterThreat.IsRoot(monster) || monster.IsDead() || Slaughtering(monster))
 			{
 				return(false);
 			}
