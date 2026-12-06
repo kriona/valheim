@@ -28,7 +28,7 @@ A village can only go on a quest when its biome isn't easier than the quest's or
 
 ### Who Goes
 
-A [city](CITIES.md#quests)'s quests go with its professions, and only Vikings of the professions a quest goes with are fit to go on it - the rest of the rules for who goes, below, pick among them:
+A [city](CITIES.md#quests)'s quests go with its professions, and only Vikings of the professions a quest goes with are fit to go on it - a Viking who took up another profession for the day going on its quests as well as their own profession's - the rest of the rules for who goes, below, pick among them:
 
 | Quest | Who goes |
 | --- | --- |

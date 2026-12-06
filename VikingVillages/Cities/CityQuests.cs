@@ -4,7 +4,7 @@ namespace VikingVillages
 	/// Who goes on each of a city's quests, by profession (see CITIES.md's Quests) - the Hunters hunt, the Woodcutters
 	/// chop trees, the Foragers forage and find bees, the Merchant trades with an Adventurer along, the Foragers and the
 	/// Jarl buy their own pockets, and the Adventurers go on the rest, every one of them on a quest that takes extra
-	/// Vikings
+	/// Vikings. A Viking who took up another profession for the day goes on its quests too
 	/// </summary>
 	internal static class CityQuests
 	{
@@ -59,6 +59,19 @@ namespace VikingVillages
 		internal static bool Goes(QuestKind kind, CityProfessions.Profession profession)
 		{
 			return(System.Array.IndexOf(Goers(kind), profession) >= 0);
+		}
+
+		/// <summary>
+		/// Checks whether a Viking goes on a city's quest - one of their own profession's, or of the one they took up for
+		/// the day (see CityDayWork)
+		/// </summary>
+		/// <param name="kind">The quest</param>
+		/// <param name="own">Their own profession</param>
+		/// <param name="day">The profession they took up for the day, or None</param>
+		/// <returns>True when they do</returns>
+		internal static bool Goes(QuestKind kind, CityProfessions.Profession own, CityProfessions.Profession day)
+		{
+			return(Goes(kind, own) || (day != CityProfessions.Profession.None && Goes(kind, day)));
 		}
 
 		/// <summary>

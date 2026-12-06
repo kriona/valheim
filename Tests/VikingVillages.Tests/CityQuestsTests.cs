@@ -65,5 +65,19 @@ namespace VikingVillages.Tests
 			Assert.False(CityQuests.ForAdventurers(QuestKind.Hunt));
 			Assert.False(CityQuests.ForAdventurers(QuestKind.BuyDeeperPockets));
 		}
+
+		/// <summary>
+		/// Checks that a Viking who took up a profession for the day goes on its quests as well as their own, and one who
+		/// took none up only on their own
+		/// </summary>
+		[Fact]
+		public void GoesOnTheDayProfessionsQuestsToo()
+		{
+			Assert.True(CityQuests.Goes(QuestKind.Hunt, CityProfessions.Profession.Adventurer, CityProfessions.Profession.Hunter));
+			Assert.True(CityQuests.Goes(QuestKind.Forage, CityProfessions.Profession.Adventurer, CityProfessions.Profession.Forager));
+			Assert.True(CityQuests.Goes(QuestKind.MineSilver, CityProfessions.Profession.Adventurer, CityProfessions.Profession.Hunter));
+			Assert.False(CityQuests.Goes(QuestKind.ChopTrees, CityProfessions.Profession.Adventurer, CityProfessions.Profession.Hunter));
+			Assert.False(CityQuests.Goes(QuestKind.Hunt, CityProfessions.Profession.Adventurer, CityProfessions.Profession.None));
+		}
 	}
 }

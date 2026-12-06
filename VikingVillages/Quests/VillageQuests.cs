@@ -1547,8 +1547,9 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				// A city's quests go with its professions
-				if (village.IsCity() && !CityQuests.Goes(kind, CityProfessions.Of(humanoid.m_nview.GetZDO())))
+				// A city's quests go with its professions - a Viking's own, or the one they took up for the day
+				CityProfessions.Profession dayWork = ((village.IsCity() && EnvMan.instance != null) ? CityDayWork.Of(humanoid.m_nview.GetZDO(), EnvMan.instance.GetDay()) : CityProfessions.Profession.None);
+				if (village.IsCity() && !CityQuests.Goes(kind, CityProfessions.Of(humanoid.m_nview.GetZDO()), dayWork))
 				{
 					continue;
 				}

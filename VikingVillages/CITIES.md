@@ -255,7 +255,7 @@ Unless the profession says otherwise:
 
 - Free time comes in the schedule, and in place of work that isn't needed that day. In it, Vikings idle, stroll and talk
 - "Free time (Mind the Shop)" - the Viking has finished their work for the day and idles in their shop for up to 2 hours, then may leave and walk around town
-- A PC Viking with nothing to do for their profession that day (an Adventurer with no quest, say) may take up a needed profession for the day: Hunter, Forager, Farmer, Woodcutter or Maintenance Worker. When food is very low, Adventurers take up Hunter or Farmer in place of a quest that isn't critical (see [Adventurer](#adventurer))
+- A PC Viking with nothing to do for their profession that day (an Adventurer with no quest, say) may take up a needed profession for the day: Hunter, Forager, Farmer, Woodcutter or Maintenance Worker - going on that profession's quests that day as well as their own. When food is very low, Adventurers take up Hunter or Farmer in place of a quest that isn't critical (see [Adventurer](#adventurer))
 - PC Vikings also train and teach forsaken powers in their free time
 
 ## Gear
