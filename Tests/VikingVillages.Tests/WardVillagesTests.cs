@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Areas;
 using UnityEngine;
 using Xunit;
 
@@ -112,18 +113,18 @@ namespace VikingVillages.Tests
 		public void APointInAnyVillageIsInOne()
 		{
 			List<KeyValuePair<Vector3, float>> circles = new List<KeyValuePair<Vector3, float>> { Circle(0f, 0f, 10f), Circle(100f, 0f, 10f) };
-			Assert.True(WardVillages.InAny(circles, new Vector3(105f, 30f, 0f)));
-			Assert.True(WardVillages.InAny(circles, new Vector3(0f, 0f, 10f)));
-			Assert.False(WardVillages.InAny(circles, new Vector3(50f, 0f, 0f)));
+			Assert.True(AreaCircles.InAny(circles, new Vector3(105f, 30f, 0f)));
+			Assert.True(AreaCircles.InAny(circles, new Vector3(0f, 0f, 10f)));
+			Assert.False(AreaCircles.InAny(circles, new Vector3(50f, 0f, 0f)));
 		}
 
 		[Fact]
 		public void AZoneIsWithinAVillageOnlyWithAllItsCorners()
 		{
 			List<KeyValuePair<Vector3, float>> circles = new List<KeyValuePair<Vector3, float>> { Circle(0f, 0f, 50f) };
-			Assert.True(WardVillages.ZoneWithin(circles, Vector3.zero, 64f));
-			Assert.False(WardVillages.ZoneWithin(circles, new Vector3(20f, 0f, 0f), 64f));
-			Assert.False(WardVillages.ZoneWithin(new List<KeyValuePair<Vector3, float>>(), Vector3.zero, 64f));
+			Assert.True(AreaCircles.ZoneWithin(circles, Vector3.zero, 64f));
+			Assert.False(AreaCircles.ZoneWithin(circles, new Vector3(20f, 0f, 0f), 64f));
+			Assert.False(AreaCircles.ZoneWithin(new List<KeyValuePair<Vector3, float>>(), Vector3.zero, 64f));
 		}
 
 		[Fact]
@@ -180,16 +181,34 @@ namespace VikingVillages.Tests
 			System.Func<Vector3, bool> byWards = (Vector3 point) => west(point) || east(point);
 			Assert.Single(WardVillages.PartlyRun(circles, byWards, Nowhere));
 			List<KeyValuePair<Vector3, float>> cities = WardVillages.WholeCities(new HashSet<int> { 0 }, new List<KeyValuePair<Vector3, float>> { Circle(0f, 0f, 180f) }, circles);
-			Assert.Empty(WardVillages.PartlyRun(circles, (Vector3 point) => byWards(point) || WardVillages.InAny(cities, point), Nowhere));
+			Assert.Empty(WardVillages.PartlyRun(circles, (Vector3 point) => byWards(point) || AreaCircles.InAny(cities, point), Nowhere));
 		}
 
 		[Fact]
 		public void VillagesAreTheSameOnlyInTheSameOrder()
 		{
 			List<KeyValuePair<Vector3, float>> a = new List<KeyValuePair<Vector3, float>> { Circle(0f, 0f, 10f), Circle(5f, 0f, 10f) };
-			Assert.True(WardVillages.Same(a, new List<KeyValuePair<Vector3, float>> { Circle(0f, 0f, 10f), Circle(5f, 0f, 10f) }));
-			Assert.False(WardVillages.Same(a, new List<KeyValuePair<Vector3, float>> { Circle(5f, 0f, 10f), Circle(0f, 0f, 10f) }));
-			Assert.False(WardVillages.Same(a, new List<KeyValuePair<Vector3, float>> { Circle(0f, 0f, 10f), Circle(5f, 0f, 11f) }));
+			Assert.True(AreaCircles.Same(a, new List<KeyValuePair<Vector3, float>> { Circle(0f, 0f, 10f), Circle(5f, 0f, 10f) }));
+			Assert.False(AreaCircles.Same(a, new List<KeyValuePair<Vector3, float>> { Circle(5f, 0f, 10f), Circle(0f, 0f, 10f) }));
+			Assert.False(AreaCircles.Same(a, new List<KeyValuePair<Vector3, float>> { Circle(0f, 0f, 10f), Circle(5f, 0f, 11f) }));
+		}
+
+		/// <summary>
+		/// Checks that a city is found once an area comes within the margin of its circle, by whole zones, and not while
+		/// it's farther, or past the area's reach from the player
+		/// </summary>
+		[Fact]
+		public void FindsTheCitiesAnAreaComesNear()
+		{
+			List<KeyValuePair<Vector3, float>> cities = new List<KeyValuePair<Vector3, float>> { Circle(1000f, 0f, 180f), Circle(-1000f, 0f, 180f) };
+			// The area is every zone whose middle is east of 700 - the city's edge is at 820, its margin at 756
+			System.Func<Vector3, bool> eastOf700 = (Vector3 point) => Mathf.Floor((point.x + 32f) / 64f) * 64f >= 700f;
+			Assert.Equal(new List<int> { 0 }, WardVillages.NearCities(cities, 64f, 64f, Vector3.zero, 2000f, eastOf700));
+			System.Func<Vector3, bool> eastOf900 = (Vector3 point) => Mathf.Floor((point.x + 32f) / 64f) * 64f >= 900f;
+			Assert.Equal(new List<int> { 0 }, WardVillages.NearCities(cities, 64f, 64f, Vector3.zero, 2000f, eastOf900));
+			System.Func<Vector3, bool> eastOf1300 = (Vector3 point) => point.x >= 1300f;
+			Assert.Empty(WardVillages.NearCities(cities, 64f, 64f, Vector3.zero, 2000f, eastOf1300));
+			Assert.Empty(WardVillages.NearCities(cities, 64f, 64f, Vector3.zero, 500f, eastOf700));
 		}
 	}
 }

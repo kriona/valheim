@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Areas;
 using UnityEngine;
 
 namespace VikingVillages.Tests
@@ -296,7 +297,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void ZonesTouchingLeaveOutTheCornersOfACitysSquare()
 		{
-			List<Vector2s> zones = VillageRespawn.ZonesTouching(new Vector3(3169f, 39f, -1843f), 153f, 64f);
+			List<Vector2s> zones = AreaCircles.ZonesTouching(new Vector3(3169f, 39f, -1843f), 153f, 64f);
 			Assert.Equal(29, zones.Count);
 			Assert.DoesNotContain(new Vector2s(47, -31), zones);
 			Assert.DoesNotContain(new Vector2s(52, -31), zones);
@@ -315,8 +316,8 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void ZonesTouchingASmallCircleIsItsOwnZone()
 		{
-			Assert.Equal(new List<Vector2s> { new Vector2s(1, -1) }, VillageRespawn.ZonesTouching(new Vector3(70f, 0f, -60f), 10f, 64f));
-			Assert.Equal(new List<Vector2s> { new Vector2s(0, 0) }, VillageRespawn.ZonesTouching(new Vector3(31f, 0f, -31f), 0f, 64f));
+			Assert.Equal(new List<Vector2s> { new Vector2s(1, -1) }, AreaCircles.ZonesTouching(new Vector3(70f, 0f, -60f), 10f, 64f));
+			Assert.Equal(new List<Vector2s> { new Vector2s(0, 0) }, AreaCircles.ZonesTouching(new Vector3(31f, 0f, -31f), 0f, 64f));
 		}
 
 		/// <summary>
@@ -325,7 +326,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void ZonesTouchingReachPastAnEdge()
 		{
-			List<Vector2s> zones = VillageRespawn.ZonesTouching(new Vector3(28f, 0f, 0f), 6f, 64f);
+			List<Vector2s> zones = AreaCircles.ZonesTouching(new Vector3(28f, 0f, 0f), 6f, 64f);
 			Assert.Equal(new List<Vector2s> { new Vector2s(0, 0), new Vector2s(1, 0) }, zones);
 		}
 

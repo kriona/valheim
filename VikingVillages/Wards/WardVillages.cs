@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Kriona.Areas;
 using UnityEngine;
 
 namespace VikingVillages
@@ -16,6 +17,12 @@ namespace VikingVillages
 		/// </summary>
 		internal const float EdgeStep = 2f;
 		internal const float FillStep = 8f;
+
+		/// <summary>
+		/// How far inside a zone's edge the point checked in it is (see NearCities), so it isn't taken for the next zone's,
+		/// in meters
+		/// </summary>
+		private const float ZoneInset = 0.5f;
 
 		/// <summary>
 		/// Lists the points a village's circle is checked at - its middle, points FillStep apart across it, and points
@@ -89,26 +96,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a point is within any of the villages, seen from above
-		/// </summary>
-		/// <param name="circles">Each village's middle and radius</param>
-		/// <param name="point">The point</param>
-		/// <returns>True when it is</returns>
-		internal static bool InAny(List<KeyValuePair<Vector3, float>> circles, Vector3 point)
-		{
-			foreach (KeyValuePair<Vector3, float> circle in circles)
-			{
-				if (DistanceXZ(circle.Key, point) <= circle.Value)
-				{
-					return(true);
-				}
-			}
-			return(false);
-		}
-
-		/// <summary>
 		/// Picks the city a ward stands in, so it's reached together with the city's other wards and the points its
-		/// ground loads around (see WardChain.Reached) - of the cities whose circles hold it, the one whose middle is
+		/// ground loads around (see AreaChain.Reached) - of the cities whose circles hold it, the one whose middle is
 		/// nearest
 		/// </summary>
 		/// <param name="ward">Where the ward is</param>
@@ -131,11 +120,51 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds the cities an area comes near - those with a point of their circle, widened by a margin, in it - checking
+		/// in each zone the widened circle touches the point of the zone nearest the city's middle, since the game's area
+		/// around a player or a ward is made of whole zones. A city whose widened circle is farther from the player than
+		/// the area reaches is passed over
+		/// </summary>
+		/// <param name="cities">Each city's middle and radius, in the order of their groups</param>
+		/// <param name="margin">How far past a city's circle the area can be and still come near it, in meters</param>
+		/// <param name="zoneSize">How wide a zone is, in meters</param>
+		/// <param name="reference">Where the player is</param>
+		/// <param name="reach">The farthest from the player the area reaches, in meters</param>
+		/// <param name="inArea">Checks whether a point is in the area</param>
+		/// <returns>The cities' indexes, which are their groups</returns>
+		internal static List<int> NearCities(List<KeyValuePair<Vector3, float>> cities, float margin, float zoneSize, Vector3 reference, float reach, Func<Vector3, bool> inArea)
+		{
+			List<int> near = new List<int>();
+			float half = zoneSize / 2f;
+			float inset = Mathf.Min(ZoneInset, half);
+			for (int i = 0; i < cities.Count; i++)
+			{
+				Vector3 middle = cities[i].Key;
+				if (DistanceXZ(reference, middle) > reach + cities[i].Value + margin)
+				{
+					continue;
+				}
+				foreach (Vector2s zone in AreaCircles.ZonesTouching(middle, cities[i].Value + margin, zoneSize))
+				{
+					float x = zone.x * zoneSize;
+					float z = zone.y * zoneSize;
+					Vector3 point = new Vector3(Mathf.Clamp(middle.x, x - half + inset, x + half - inset), middle.y, Mathf.Clamp(middle.z, z - half + inset, z + half - inset));
+					if (inArea(point))
+					{
+						near.Add(i);
+						break;
+					}
+				}
+			}
+			return(near);
+		}
+
+		/// <summary>
 		/// Lists the circles of the cities whose wards a player reaches, which the wards run whole, since a city reaches
 		/// past the areas around its wards - each widened to take in a village whose middle stands in it, so the
 		/// village a city is set up as is run whole with it
 		/// </summary>
-		/// <param name="groupsReached">The groups of the wards reached (see WardChain.Reached)</param>
+		/// <param name="groupsReached">The groups of the wards reached (see AreaChain.Reached)</param>
 		/// <param name="cities">Each city's middle and the radius around all of its ground, in the order of their groups</param>
 		/// <param name="villages">Each village's middle and radius</param>
 		/// <returns>The cities' middles and radii, in the order of their groups</returns>
@@ -163,55 +192,6 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a zone lies wholly within one of the villages, so nothing in it is run through the wards when
-		/// they leave that village out - every corner of its square in the village's circle
-		/// </summary>
-		/// <param name="circles">Each village's middle and radius</param>
-		/// <param name="zoneCenter">The middle of the zone</param>
-		/// <param name="zoneSize">How wide a zone is, in meters</param>
-		/// <returns>True when it does</returns>
-		internal static bool ZoneWithin(List<KeyValuePair<Vector3, float>> circles, Vector3 zoneCenter, float zoneSize)
-		{
-			float half = zoneSize / 2f;
-			foreach (KeyValuePair<Vector3, float> circle in circles)
-			{
-				bool inside = true;
-				for (int corner = 0; corner < 4 && inside; corner++)
-				{
-					Vector3 point = new Vector3(zoneCenter.x + (((corner & 1) == 0) ? -half : half), 0f, zoneCenter.z + (((corner & 2) == 0) ? -half : half));
-					inside = (DistanceXZ(circle.Key, point) <= circle.Value);
-				}
-				if (inside)
-				{
-					return(true);
-				}
-			}
-			return(false);
-		}
-
-		/// <summary>
-		/// Checks whether two lists of villages are the same, in the same order
-		/// </summary>
-		/// <param name="a">One list</param>
-		/// <param name="b">The other</param>
-		/// <returns>True when they are</returns>
-		internal static bool Same(List<KeyValuePair<Vector3, float>> a, List<KeyValuePair<Vector3, float>> b)
-		{
-			if (a.Count != b.Count)
-			{
-				return(false);
-			}
-			for (int i = 0; i < a.Count; i++)
-			{
-				if (a[i].Key != b[i].Key || a[i].Value != b[i].Value)
-				{
-					return(false);
-				}
-			}
-			return(true);
-		}
-
-		/// <summary>
 		/// Measures the distance between two points seen from above
 		/// </summary>
 		/// <param name="a">One point</param>
@@ -219,9 +199,7 @@ namespace VikingVillages
 		/// <returns>The distance, in meters</returns>
 		private static float DistanceXZ(Vector3 a, Vector3 b)
 		{
-			float x = a.x - b.x;
-			float z = a.z - b.z;
-			return(Mathf.Sqrt(x * x + z * z));
+			return(AreaCircles.DistanceXZ(a, b));
 		}
 	}
 }

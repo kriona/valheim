@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Areas;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -767,38 +768,7 @@ namespace VikingVillages
 		/// <returns>The zones</returns>
 		private static List<Vector2s> Zones(Village village)
 		{
-			return(ZonesTouching(village.Middle, village.Radius, ZoneSystem.instance.m_zoneSize));
-		}
-
-		/// <summary>
-		/// Lists the zones a circle touches, numbered the way ZoneSystem.GetZone numbers them - leaving out the corners of
-		/// the square around it, which a circle wider than a zone or two misses
-		/// </summary>
-		/// <param name="middle">The circle's middle</param>
-		/// <param name="radius">Its radius, in meters</param>
-		/// <param name="zoneSize">How wide a zone is, in meters</param>
-		/// <returns>The zones</returns>
-		internal static List<Vector2s> ZonesTouching(Vector3 middle, float radius, float zoneSize)
-		{
-			List<Vector2s> zones = new List<Vector2s>();
-			float half = zoneSize / 2f;
-			int minX = Mathf.FloorToInt((middle.x - radius + half) / zoneSize);
-			int maxX = Mathf.FloorToInt((middle.x + radius + half) / zoneSize);
-			int minY = Mathf.FloorToInt((middle.z - radius + half) / zoneSize);
-			int maxY = Mathf.FloorToInt((middle.z + radius + half) / zoneSize);
-			for (int x = minX; x <= maxX; x++)
-			{
-				for (int y = minY; y <= maxY; y++)
-				{
-					float dx = Mathf.Max(0f, Mathf.Abs(middle.x - x * zoneSize) - half);
-					float dz = Mathf.Max(0f, Mathf.Abs(middle.z - y * zoneSize) - half);
-					if (dx * dx + dz * dz <= radius * radius)
-					{
-						zones.Add(new Vector2s(x, y));
-					}
-				}
-			}
-			return(zones);
+			return(AreaCircles.ZonesTouching(village.Middle, village.Radius, ZoneSystem.instance.m_zoneSize));
 		}
 
 		/// <summary>

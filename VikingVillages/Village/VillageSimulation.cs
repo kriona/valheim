@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Areas;
 using UnityEngine;
 
 namespace VikingVillages
@@ -313,23 +314,11 @@ namespace VikingVillages
 			Vector2s center = ZoneSystem.GetZone(reference);
 			Vector2s zone = ZoneSystem.GetZone(point);
 			SimulationDistance distance = ZNet.instance.GetSyncedSimulationDistance();
-			if (!ZonesWithin(center, zone, distance.NearSimulationDistance))
+			if (!AreaCircles.ZonesWithin(center, zone, distance.NearSimulationDistance))
 			{
 				return(false);
 			}
 			return(distance.IsClassic || ZoneSystem.instance.ZonesWithinRadius(center, zone, distance.NearSimulationDistance));
-		}
-
-		/// <summary>
-		/// Checks whether a zone is within a number of zones of another, either way along the ground
-		/// </summary>
-		/// <param name="center">The zone in the middle</param>
-		/// <param name="zone">The zone</param>
-		/// <param name="zones">How many zones away it can be</param>
-		/// <returns>True when it is</returns>
-		internal static bool ZonesWithin(Vector2s center, Vector2s zone, int zones)
-		{
-			return(Mathf.Abs(zone.x - center.x) <= zones && Mathf.Abs(zone.y - center.y) <= zones);
 		}
 
 		/// <summary>

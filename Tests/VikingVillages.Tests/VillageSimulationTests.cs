@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Areas;
 using UnityEngine;
 using Xunit;
 
@@ -73,11 +74,11 @@ namespace VikingVillages.Tests
 		public void ZonesWithinCountsEitherWay()
 		{
 			Vector2s center = new Vector2s(-5, -8);
-			Assert.True(VillageSimulation.ZonesWithin(center, new Vector2s(-5, -8), 2));
-			Assert.True(VillageSimulation.ZonesWithin(center, new Vector2s(-7, -6), 2));
-			Assert.True(VillageSimulation.ZonesWithin(center, new Vector2s(-3, -10), 2));
-			Assert.False(VillageSimulation.ZonesWithin(center, new Vector2s(-8, -8), 2));
-			Assert.False(VillageSimulation.ZonesWithin(center, new Vector2s(-5, -5), 2));
+			Assert.True(AreaCircles.ZonesWithin(center, new Vector2s(-5, -8), 2));
+			Assert.True(AreaCircles.ZonesWithin(center, new Vector2s(-7, -6), 2));
+			Assert.True(AreaCircles.ZonesWithin(center, new Vector2s(-3, -10), 2));
+			Assert.False(AreaCircles.ZonesWithin(center, new Vector2s(-8, -8), 2));
+			Assert.False(AreaCircles.ZonesWithin(center, new Vector2s(-5, -5), 2));
 		}
 	}
 }
