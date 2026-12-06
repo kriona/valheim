@@ -696,6 +696,7 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 - ✅When the city has nothing that protects from freezing - no wolf capes, nor any other cape or mead that does - the Brewer brews frost resistance mead in a tavern's fermenter, sending out quests for whatever it lacks, like thistle from the Black Forest (see [Brew](JOBS.md#brew) in JOBS.md and [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked) in QUESTS.md)
 - ✅With the mead made, the city's quests go first for enough wolf capes to restock the Weaver Shop - a wolf hunt for the pelts - ahead of other quests, like frost cave raids
 - ✅Until the city can keep warm, the Adventurers raid for coins anywhere but the frost caves
+- ✅Inside the walls, a night that only freezes at night doesn't freeze anyone, you or the city's Vikings - only weather that's freezing all day still does (see [Weather](LOGIC.md#weather) in LOGIC.md). Its farms, outside the walls, still freeze
 
 ## Events
 

@@ -68,7 +68,7 @@ namespace VikingVillages
 			Vector3 position = viking.transform.position;
 			bool sheltered = VikingRested.Sheltered(viking.GetCenterPoint(), out bool underRoof);
 			bool byFire = VikingRested.ByFire(viking);
-			bool freezingWeather = EnvMan.IsFreezing();
+			bool freezingWeather = CityWarmth.FreezingAt(position);
 			bool freezing = (freezingWeather && !byFire && !sheltered);
 			bool cold = ((EnvMan.IsCold() && !byFire) || (freezingWeather && byFire && !sheltered) || (freezingWeather && !byFire && sheltered));
 			if (ResistsFrost(viking) || Cozy(viking))
@@ -263,14 +263,15 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether the weather is freezing for a viking - freezing weather where the local player is, the only
-		/// weather the game works out, which nothing it wears resists - so it freezes unless it's in a fire's warmth or
-		/// sheltered
+		/// weather the game works out, unless the viking is inside a city's walls on a night that only freezes at night
+		/// (see CityWarmth.FreezingAt), and which nothing it wears resists - so it freezes unless it's in a fire's warmth
+		/// or sheltered
 		/// </summary>
 		/// <param name="viking">The viking</param>
 		/// <returns>True when it is</returns>
 		public static bool FreezingFor(Character viking)
 		{
-			return(EnvMan.IsFreezing() && !ResistsFrost(viking));
+			return(CityWarmth.FreezingAt(viking.transform.position) && !ResistsFrost(viking));
 		}
 
 		/// <summary>
