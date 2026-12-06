@@ -1,3 +1,4 @@
+using Kriona.Ground;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -14,6 +15,12 @@ namespace VikingVillages
 		/// </summary>
 		private const float MindShopTimeMin = 60f;
 		private const float MindShopTimeMax = 120f;
+
+		/// <summary>
+		/// How far the navmesh can lie from a kept spot in a shop before the spot counts as off it and is picked again,
+		/// in meters (see ShopSpotLost)
+		/// </summary>
+		private const float ShopSpotDrift = 0.5f;
 
 		/// <summary>
 		/// The viking's own spot in its shop, which it stands at each time it minds it, and the middle of the shop it's in
@@ -65,8 +72,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks the viking's own spot in its shop - kept for each time it minds it, and picked again in another shop or
-		/// once someone else stands on it (see FloorSpot)
+		/// Picks the viking's own spot in its shop - kept for each time it minds it, and picked again in another shop,
+		/// once someone else stands on it, once it's off the navmesh, or after the viking gave up on its way there (see
+		/// FloorSpot and RepickShopSpot)
 		/// </summary>
 		/// <param name="shop">The shop</param>
 		/// <returns>The spot</returns>
@@ -80,7 +88,8 @@ namespace VikingVillages
 					taken = true;
 				}
 			}
-			if (taken || shopSpotIn == Vector3.zero || Utils.DistanceXZ(shopSpotIn, shop.Center) > CityHomes.Match)
+			bool unpicked = (shopSpotIn == Vector3.zero || Utils.DistanceXZ(shopSpotIn, shop.Center) > CityHomes.Match);
+			if (RepickShopSpot(taken, unpicked, (!unpicked && ShopSpotLost(shopSpot))))
 			{
 				FloorSpotMisses misses = ((TestLog.On || Player.m_debugMode) ? new FloorSpotMisses() : null);
 				shopSpot = FloorSpot(shop, out shopSpotIndoors, misses);
@@ -89,6 +98,35 @@ namespace VikingVillages
 				shopSpotHow = ((misses != null) ? misses.Describe() : "");
 			}
 			return(shopSpot);
+		}
+
+		/// <summary>
+		/// Works out whether a viking picks its spot in its shop again - when another viking minding it stands on it, when
+		/// it has none in this shop (never picked, picked in another shop, or let go after it gave up on its way there),
+		/// or when the navmesh it was picked on has since been built again without it
+		/// </summary>
+		/// <param name="taken">Whether another viking minding it stands within GatherClearance of it</param>
+		/// <param name="unpicked">Whether it has no spot in this shop</param>
+		/// <param name="lost">Whether its spot is off the navmesh (see ShopSpotLost)</param>
+		/// <returns>True when it picks again</returns>
+		internal static bool RepickShopSpot(bool taken, bool unpicked, bool lost)
+		{
+			return(taken || unpicked || lost);
+		}
+
+		/// <summary>
+		/// Checks whether a kept spot in a shop is off the navmesh - none within ShopSpotDrift of it - like a spot picked
+		/// from a tile built before the shop's floor and walls stood on it
+		/// </summary>
+		/// <param name="spot">The spot</param>
+		/// <returns>True when it is, false when it's on it or there's no navmesh to check against</returns>
+		private static bool ShopSpotLost(Vector3 spot)
+		{
+			if (Pathfinding.instance == null)
+			{
+				return(false);
+			}
+			return(!NavmeshPoints.FindValidPoint(out Vector3 valid, spot, ShopSpotDrift, Pathfinding.AgentType.Humanoid) || Vector3.Distance(valid, spot) > ShopSpotDrift);
 		}
 
 		/// <summary>
@@ -156,6 +194,8 @@ namespace VikingVillages
 					{
 						life.moveFailed = false;
 						life.LogShopMiss(shop, spot, true);
+						// A spot it couldn't get to is let go, so the next time it minds the shop it picks another
+						life.shopSpotIn = Vector3.zero;
 						return(true);
 					}
 					there = true;

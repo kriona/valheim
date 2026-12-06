@@ -2035,6 +2035,25 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a shopkeeper keeps its spot in its shop only while no one else stands on it, it has one in this
+		/// shop and the spot is still on the navmesh - so a spot it gave up on, or one off the navmesh, is picked again
+		/// </summary>
+		/// <param name="taken">Whether another viking minding the shop stands on it</param>
+		/// <param name="unpicked">Whether it has no spot in this shop</param>
+		/// <param name="lost">Whether its spot is off the navmesh</param>
+		/// <param name="expected">Whether it picks again</param>
+		[Theory]
+		[InlineData(false, false, false, false)]
+		[InlineData(true, false, false, true)]
+		[InlineData(false, true, false, true)]
+		[InlineData(false, false, true, true)]
+		[InlineData(true, true, true, true)]
+		public void PicksAShopSpotAgainOnlyWhenItCantBeKept(bool taken, bool unpicked, bool lost, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.RepickShopSpot(taken, unpicked, lost));
+		}
+
+		/// <summary>
 		/// Checks that the log's account of the spots tried on a house's floor adds up the spots off it and on it, and
 		/// gives each count and what was taken
 		/// </summary>
