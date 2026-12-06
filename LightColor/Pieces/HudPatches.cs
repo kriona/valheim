@@ -39,8 +39,24 @@ namespace LightColor
 				text = ((piece != null) ? piece.m_name : "");
 			}
 			string action = (tint.IsSign ? "Set text glow" : "Set light color");
-			__instance.m_hoverName.text = Localization.instance.Localize(text + "\n[<color=yellow><b>" + shortcut + "</b></color>] " + action);
+			__instance.m_hoverName.text = Localization.instance.Localize(text + "\n[<color=yellow><b>" + shortcut + "</b></color>] " + action) + SettingNote(tint.GetText());
 			__instance.m_crosshair.color = Color.yellow;
+		}
+
+		/// <summary>
+		/// Shows a light's setting after its key, in ()s, as it was typed - shown as plain text, so a "&lt;" in it isn't
+		/// read as formatting, and left out of the localizing, so a "$" in it isn't read as a word to translate
+		/// </summary>
+		/// <param name="setting">The setting, like "blue 150%", or "" when the light has its own</param>
+		/// <returns>The note, starting with a space, or "" when there's no setting</returns>
+		internal static string SettingNote(string setting)
+		{
+			string trimmed = (setting ?? "").Trim();
+			if (trimmed.Length == 0)
+			{
+				return("");
+			}
+			return(" (<noparse>" + trimmed.Replace("</noparse>", "") + "</noparse>)");
 		}
 	}
 }

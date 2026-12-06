@@ -10,7 +10,7 @@ Hover over an object that gives off light (e.g., sconce, campfire, portal) and p
 - Works on signs too - the text glows in the color so it's easy to read, even at night - see [Signs](#signs)
 - Set the `Helmet` setting to color the Dverger circlet you're wearing - see [Configuration](#configuration)
 - Type `default` or blank to go revert to the original color
-- The hover text shows the key on every object it works with
+- The hover text shows the key on every object it works with, followed by the object's setting in ()s when it has one, like `[L] Set light color (blue 150%)`
 - Respects wards - you can't change lights inside a ward you don't have access to
 - Servers can let only their admins change colors - see [Admin Only](#admin-only)
 

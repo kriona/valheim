@@ -4,6 +4,7 @@
 - Colored lights check for color changes from other players 4 times a second instead of every frame, which helps performance in bases with many lights
 - Added an Enabled setting
 - Portals and lights seen through [Portal Preview](https://www.nexusmods.com/valheim/mods/3977)'s portal views show their colors
+- The hover text shows an object's color setting in ()s after the key, like `[L] Set light color (blue 150%)`
 
 ## 1.5.1
 - The longship and drakkar don't show the key in their hover text anymore, since their lamp is never lit
