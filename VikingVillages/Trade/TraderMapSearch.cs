@@ -6,10 +6,10 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// Finds the places a wandering merchant's maps mark for a player - the server lists the nearest of each map's
-	/// locations to the village, or the leviathans that haven't sunk, since only it knows them all, and the player's own
-	/// game keeps those still to be found (see TraderMaps.Pick). The next biome's nearest spot is found on the player's
-	/// own game, from the world's shape. Buying a trader's map has the server place the camp it marks first (see
-	/// PlaceCamp), so it's the one camp of theirs the world keeps
+	/// locations to the village, the leviathans that haven't sunk or the cities, since only it knows them all, and the
+	/// player's own game keeps those still to be found (see TraderMaps.Pick). The next biome's nearest spot is found on
+	/// the player's own game, from the world's shape. Buying a trader's map has the server place the camp it marks first
+	/// (see PlaceCamp), so it's the one camp of theirs the world keeps
 	/// </summary>
 	internal static class TraderMapSearch
 	{
@@ -24,6 +24,14 @@ namespace VikingVillages
 		/// left out
 		/// </summary>
 		private const int PlacesSent = 30;
+
+		/// <summary>
+		/// What the server looks through for a map's places, as a player asks for them - the world's locations, its
+		/// leviathans or its cities
+		/// </summary>
+		private const int SearchLocations = 0;
+		private const int SearchLeviathans = 1;
+		private const int SearchCities = 2;
 
 		/// <summary>
 		/// How near a pin of the player's has to be to a place for it to count as found, in meters
@@ -243,13 +251,27 @@ namespace VikingVillages
 			foreach (TraderMaps.Offer offer in asked)
 			{
 				package.Write(offer.Id);
-				package.Write((offer.Kind == TraderMaps.Kind.Leviathan) ? 1 : 0);
+				package.Write(SearchFor(offer.Kind));
 				package.Write(string.Join(",", offer.Locations));
 			}
 			TraderMaps.Offer next = offers.Find((TraderMaps.Offer offer) => offer.Kind == TraderMaps.Kind.NextBiome);
 			package.Write((next != null) ? next.Id : "");
 			package.Write((next != null) ? next.EasiestBiome : -1);
 			ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.instance.GetServerPeerID(), AskRpc, package);
+		}
+
+		/// <summary>
+		/// Works out what the server looks through for the places of a kind of map
+		/// </summary>
+		/// <param name="kind">The kind of map</param>
+		/// <returns>SearchLocations, SearchLeviathans or SearchCities</returns>
+		internal static int SearchFor(TraderMaps.Kind kind)
+		{
+			if (kind == TraderMaps.Kind.Leviathan)
+			{
+				return(SearchLeviathans);
+			}
+			return((kind == TraderMaps.Kind.City) ? SearchCities : SearchLocations);
 		}
 
 		/// <summary>
@@ -271,9 +293,9 @@ namespace VikingVillages
 			for (int i = 0; i < count; i++)
 			{
 				string offer = package.ReadString();
-				bool leviathan = (package.ReadInt() == 1);
+				int search = package.ReadInt();
 				HashSet<string> names = new HashSet<string>(package.ReadString().Split(','));
-				List<Vector3> places = (leviathan ? Leviathans(names) : Locations(names));
+				List<Vector3> places = ((search == SearchLeviathans) ? Leviathans(names) : ((search == SearchCities) ? Cities() : Locations(names)));
 				places.Sort((Vector3 a, Vector3 b) => Utils.DistanceXZ(a, village).CompareTo(Utils.DistanceXZ(b, village)));
 				if (places.Count > PlacesSent)
 				{
@@ -405,6 +427,16 @@ namespace VikingVillages
 				}
 			}
 			return(places);
+		}
+
+		/// <summary>
+		/// Lists the world's cities, by where their anchors stand in their plazas (see CitySites.All) - every one on the
+		/// server, built yet or not
+		/// </summary>
+		/// <returns>Where they are</returns>
+		private static List<Vector3> Cities()
+		{
+			return(CitySites.All().ConvertAll((ZDO anchor) => anchor.GetPosition()));
 		}
 
 		/// <summary>

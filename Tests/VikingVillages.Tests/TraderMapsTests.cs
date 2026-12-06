@@ -25,6 +25,28 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a city's map is sold from the Plains on, marking the nearest city still to be found, which the
+		/// server looks for among the world's cities
+		/// </summary>
+		[Fact]
+		public void ACitysMapIsSoldFromThePlainsOn()
+		{
+			Assert.Null(TraderMaps.Find(TraderStock.Mountains, "city"));
+			for (int biome = TraderStock.Plains; biome <= TraderStock.DeepNorth; biome++)
+			{
+				TraderMaps.Offer city = TraderMaps.Find(biome, "city");
+				Assert.NotNull(city);
+				Assert.Equal("Map: City", city.Title);
+				Assert.Equal(1, city.Count);
+				Assert.False(TraderMaps.NearestOnly(city));
+				Assert.False(TraderMaps.IsDungeon(city));
+			}
+			Assert.Equal(2, TraderMapSearch.SearchFor(TraderMaps.Kind.City));
+			Assert.Equal(1, TraderMapSearch.SearchFor(TraderMaps.Kind.Leviathan));
+			Assert.Equal(0, TraderMapSearch.SearchFor(TraderMaps.Kind.Places));
+		}
+
+		/// <summary>
 		/// Checks that a map of the next biome is named after it and isn't sold from the Mistlands on
 		/// </summary>
 		[Fact]
