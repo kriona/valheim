@@ -90,7 +90,7 @@ What the design takes for granted unless you say otherwise:
 ### Where Cities Go
 
 - Cities are new locations of the mod's own, added alongside the world's farms rather than taking their place - no farm is removed or replaced, and the villages stay as they are. That includes Plains villages: a farm in the Meadows that becomes a Plains village because the Plains is close by is still allowed
-- The mod places up to 3 cities in a world, spread out, each on fairly level land with Plains under its walls, its moat and both farms - the rest of its ground, its banks out to 160 meters from its middle, only has to be land (see [Cities](LOGIC.md#cities))
+- The mod places up to 3 cities in a world, spread out, each with Plains under its walls, its moat and both farms, the ground around its walls near enough the city's height for the moat's bank to slope back to it gently, and the ground under its farms near enough for their terraces to follow it - the ground inside the walls is leveled however it lies, and the corners between the farms aren't checked (see [Cities](LOGIC.md#cities))
 - Every zone under the walls, the moat and the farms has all four of its corners in the Plains too, since the game gives the ground of a zone the biome of its nearest corner, and the farms' crops only grow in the Plains
 - Placing the world's cities, the `kri_vv_scancities` report and `kri_vv_spawncity` all check a spot's ground the same way
 - A city is never placed within reach of the world's start, a fuling village or another location the ground work would bury
@@ -114,7 +114,8 @@ What the design takes for granted unless you say otherwise:
   2. **The gates' sides** - never two on the same wall. Each side is rated by the ground out past it, where its farm would go, as the world made it:
      - Open: the best
      - Rough: cutting into the mountains, or rising or falling more than 12 meters from the city's ground
-     - By the water: any of it under the water, the worst
+     - By the water: any of it under the water
+     - No farm: any of it out of the Plains or under the water, or standing more than 12 meters from the city's ground, the worst - every city has at least two sides with ground for a farm, which the first two gates take
 
      The gates take the best sides, at random among sides rated the same, and the first two get the farms. Past the first two, each next side whose ground is open gets a gate half the time, stopping at the first that doesn't - so a city open all around has 2 gates half the time, 3 a quarter of the time and 4 a quarter. A rough side or one by the water never gets more than the first two.
 
@@ -129,7 +130,7 @@ What the design takes for granted unless you say otherwise:
 
 ### The Moat
 
-- A trench with the ground lowered 8 meters, which has water in it where its floor ends up below sea level
+- A trench with the ground lowered 8 meters, which has water in it where its floor ends up below sea level - dug as deep as the game lets ground be dug, so players can't dig it any deeper
 - Narrower than the drawbridge's span, and narrow enough that archers on the walls can see down into it to shoot the monsters in it
 - No way out: sheer sides, so a monster that falls in is trapped for the archers, and a player who falls in builds or digs their way out
 - Where the ground outside lies lower than the city, like by the sea, the moat's outer side is only as high as that ground, and where it lies lower than the moat's floor, the moat opens straight out onto it
@@ -139,6 +140,7 @@ What the design takes for granted unless you say otherwise:
 ### The Farms
 
 - 2 farms, one just outside each of the first two gates, each with a stone path running straight out from its gate's road and dirt paths across the rest
+- A farm starts at the city's height by the moat, and where the ground farther out lies higher or lower, it steps up or down in terraces, each its fields and buildings flat across it, with a ramp between them (see [Cities](LOGIC.md#cities))
 - Each farm has:
   - Onions: fields of 19x19, 19x20, 20x20 and 20x20 plants - 1,541 plants, beating the 1,512 a farm needs (3,024 in all)
   - Barley: an 18x19 field - 342 plants, beating the 336 a farm needs (672 in all)

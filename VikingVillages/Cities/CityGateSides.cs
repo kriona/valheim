@@ -6,8 +6,9 @@ namespace VikingVillages
 	/// <summary>
 	/// Rates each side of a city for a gate by the world's ground out past it, where the gate's farm and the way out
 	/// would go - the open sides first, then the rough ones, cut into mountains or rising or falling far from the city's
-	/// height, then those running into the water, and those with ground out of the Plains, where a farm's crops wouldn't
-	/// grow, last (see CityLayout.PickGates). A city's site always has at least two sides with Plains for a farm (see
+	/// height, then those running into the water, and those with no ground for a farm last - out of the Plains, where a
+	/// farm's crops wouldn't grow, in the water, or standing farther from the city's height than CitySites.FarmRise
+	/// (see CityLayout.PickGates). A city's site always has at least two sides with ground for a farm (see
 	/// CitySites.Measure), so the first two gates, which get the farms, never take one without
 	/// </summary>
 	/// <remarks>
@@ -17,7 +18,7 @@ namespace VikingVillages
 	internal static class CityGateSides
 	{
 		/// <summary>
-		/// The ratings, worst first - a side with no Plains for a farm, one running into the water, a rough side and an
+		/// The ratings, worst first - a side with no ground for a farm, one running into the water, a rough side and an
 		/// open one
 		/// </summary>
 		public const int NoFarm = 0;
@@ -58,10 +59,12 @@ namespace VikingVillages
 				return(null);
 			}
 			float water = ((ZoneSystem.instance != null) ? ZoneSystem.instance.m_waterLevel : ZoneSystem.c_WaterLevel);
+			Vector2 spot = new Vector2(anchor.x, anchor.z);
+			float level = CitySites.LevelAt(spot);
 			int[] ratings = new int[CityLayout.Sides.Length];
 			for (int side = 0; side < ratings.Length; side++)
 			{
-				if (!Farmable(new Vector2(anchor.x, anchor.z), side))
+				if (FarmGround(spot, side, level, water) > CitySites.FarmRise)
 				{
 					ratings[side] = NoFarm;
 					continue;
@@ -75,9 +78,39 @@ namespace VikingVillages
 					heights.Add(world.GetHeight(x, z));
 					mountains |= (world.GetBiome(x, z) == Heightmap.Biome.Mountain);
 				}
-				ratings[side] = RateSide(heights, mountains, anchor.y, water);
+				ratings[side] = RateSide(heights, mountains, level, water);
 			}
 			return(ratings);
+		}
+
+		/// <summary>
+		/// Works out how far the ground past a side stands from a city's height for a farm - the farthest any point read
+		/// past it does - or infinite when it has no ground for a farm: out of the Plains (see Farmable) or less than
+		/// CitySites.AboveWater over the water
+		/// </summary>
+		/// <param name="spot">Where the city's plaza stands, seen from above</param>
+		/// <param name="side">The side, an index into CityLayout.Sides</param>
+		/// <param name="level">The city's height</param>
+		/// <param name="water">The water's height</param>
+		/// <returns>How far, in meters</returns>
+		internal static float FarmGround(Vector2 spot, int side, float level, float water)
+		{
+			if (!Farmable(spot, side))
+			{
+				return(float.PositiveInfinity);
+			}
+			WorldGenerator world = WorldGenerator.instance;
+			float most = 0f;
+			foreach (Vector2 offset in SidePoints(side))
+			{
+				float height = world.GetHeight(spot.x + offset.x, spot.y + offset.y);
+				if (height < water + CitySites.AboveWater)
+				{
+					return(float.PositiveInfinity);
+				}
+				most = Mathf.Max(most, Mathf.Abs(height - level));
+			}
+			return(most);
 		}
 
 		/// <summary>

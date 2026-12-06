@@ -49,44 +49,71 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void FitsWithinBothLimits()
 		{
-			CitySites.Survey flat = new CitySites.Survey { WalledRise = 5f, SiteRise = 9f };
+			CitySites.Survey flat = new CitySites.Survey { BankRise = 5f, FarmRise = 9f };
 			Assert.True(CitySites.Fits(flat, 6f, 10f));
 			Assert.False(CitySites.Fits(flat, 4f, 10f));
 			Assert.False(CitySites.Fits(flat, 6f, 8f));
-			Assert.True(CitySites.Fits(new CitySites.Survey { WalledRise = 6f, SiteRise = 10f }, 6f, 10f));
-			Assert.False(CitySites.Fits(new CitySites.Survey { Failed = "its ground reaches into the water" }, 12f, 20f));
+			Assert.True(CitySites.Fits(new CitySites.Survey { BankRise = 6f, FarmRise = 10f }, 6f, 10f));
+			Assert.False(CitySites.Fits(new CitySites.Survey { Failed = "the ground under its walls and moat reaches into the water" }, 12f, 20f));
 		}
 
 		/// <summary>
-		/// Checks that what's wrong with a spot names what turned it down and where, or the limit its ground rises and
-		/// falls past, and nothing for one that fits the limits cities use
+		/// Checks that what's wrong with a spot names what turned it down and where, or the limit its ground stands past,
+		/// and nothing for one that fits the limits cities use
 		/// </summary>
 		[Fact]
 		public void SaysWhatsWrong()
 		{
-			Assert.Equal("its ground reaches into the water at (5, 6)", CitySites.Problem(new CitySites.Survey { Failed = "its ground reaches into the water", At = "(5, 6)" }));
-			Assert.Equal("fewer than 2 of its sides have Plains past them for a farm", CitySites.Problem(new CitySites.Survey { Failed = "fewer than 2 of its sides have Plains past them for a farm" }));
-			Assert.StartsWith("the ground inside its walls rises and falls", CitySites.Problem(new CitySites.Survey { WalledRise = CitySites.WalledRise + 1f, SiteRise = 0f }));
-			Assert.StartsWith("its ground rises and falls", CitySites.Problem(new CitySites.Survey { WalledRise = 0f, SiteRise = CitySites.SiteRise + 1f }));
-			Assert.Null(CitySites.Problem(new CitySites.Survey { WalledRise = CitySites.WalledRise, SiteRise = CitySites.SiteRise }));
+			Assert.Equal("the ground under its walls and moat reaches into the water at (5, 6)", CitySites.Problem(new CitySites.Survey { Failed = "the ground under its walls and moat reaches into the water", At = "(5, 6)" }));
+			Assert.Equal("fewer than 2 of its sides have Plains above the water past them for a farm", CitySites.Problem(new CitySites.Survey { Failed = "fewer than 2 of its sides have Plains above the water past them for a farm" }));
+			Assert.StartsWith("the ground around its walls stands", CitySites.Problem(new CitySites.Survey { BankRise = CitySites.BankRise + 1f, FarmRise = 0f }));
+			Assert.StartsWith("the ground past its farms' sides stands", CitySites.Problem(new CitySites.Survey { BankRise = 0f, FarmRise = CitySites.FarmRise + 1f }));
+			Assert.Null(CitySites.Problem(new CitySites.Survey { BankRise = CitySites.BankRise, FarmRise = CitySites.FarmRise }));
 		}
 
 		/// <summary>
-		/// Checks that spots are ordered the flattest inside the walls first, then the flattest across all of the ground
+		/// Checks that spots are ordered by the farther the ground around the walls or past the farms stands from the
+		/// city's height, then by the two together
 		/// </summary>
 		[Fact]
 		public void OrdersTheFlattestFirst()
 		{
 			List<CitySites.Survey> surveys = new List<CitySites.Survey>
 			{
-				new CitySites.Survey { Spot = new Vector2(1f, 0f), WalledRise = 9f, SiteRise = 10f },
-				new CitySites.Survey { Spot = new Vector2(2f, 0f), WalledRise = 4f, SiteRise = 30f },
-				new CitySites.Survey { Spot = new Vector2(3f, 0f), WalledRise = 4f, SiteRise = 20f }
+				new CitySites.Survey { Spot = new Vector2(1f, 0f), BankRise = 9f, FarmRise = 10f },
+				new CitySites.Survey { Spot = new Vector2(2f, 0f), BankRise = 4f, FarmRise = 8f },
+				new CitySites.Survey { Spot = new Vector2(3f, 0f), BankRise = 8f, FarmRise = 2f },
+				new CitySites.Survey { Spot = new Vector2(4f, 0f), BankRise = 3f, FarmRise = 7f }
 			};
 			surveys.Sort(CitySiteSearch.Flatter);
-			Assert.Equal(3f, surveys[0].Spot.x);
-			Assert.Equal(2f, surveys[1].Spot.x);
-			Assert.Equal(1f, surveys[2].Spot.x);
+			Assert.Equal(4f, surveys[0].Spot.x);
+			Assert.Equal(3f, surveys[1].Spot.x);
+			Assert.Equal(2f, surveys[2].Spot.x);
+			Assert.Equal(1f, surveys[3].Spot.x);
+		}
+
+		/// <summary>
+		/// Checks that the farms' sides are the ones whose ground stands nearest the city's height, the second of them
+		/// setting how far the farms' ground stands, and that too few sides with ground for a farm leave none
+		/// </summary>
+		[Fact]
+		public void TakesTheFarmsBestSides()
+		{
+			float none = float.PositiveInfinity;
+			Assert.Equal(6f, CitySites.FarmRiseOf(new[] { 9f, 6f, none, 3f }));
+			Assert.Equal(none, CitySites.FarmRiseOf(new[] { none, 6f, none, none }));
+		}
+
+		/// <summary>
+		/// Checks that ground stands from a city's height by how far above it it is, or how far below it down to the
+		/// water
+		/// </summary>
+		[Fact]
+		public void MeasuresHowFarGroundStands()
+		{
+			Assert.Equal(5f, CitySites.Stands(45f, 40f, 30f));
+			Assert.Equal(4f, CitySites.Stands(36f, 40f, 30f));
+			Assert.Equal(10f, CitySites.Stands(12f, 40f, 30f));
 		}
 	}
 }

@@ -204,9 +204,45 @@ namespace VikingVillages
 		public List<CityLayout.Box> Areas = new List<CityLayout.Box>();
 
 		/// <summary>
-		/// The farm outside each of the first two gates (see CityFarms), whose ground is leveled to the city's height too
+		/// The farm outside each of the first two gates (see CityFarms), whose ground starts at the city's height by the
+		/// moat and steps up or down in terraces with the world's ground farther out
 		/// </summary>
 		public List<CityFarms.Farm> Farms = new List<CityFarms.Farm>();
+
+		/// <summary>
+		/// The height the city's ground is leveled to, in the world - the middle of the heights the world made inside
+		/// where its moat goes, so as much is raised as dug - or NaN for a plan made without the world's ground
+		/// </summary>
+		public float Level = float.NaN;
+
+		/// <summary>
+		/// How far apart the world's heights are read for the city's height, in meters
+		/// </summary>
+		private const float LevelStep = 4f;
+
+		/// <summary>
+		/// Works out the middle of the world's heights across a stretch of ground, read every LevelStep
+		/// </summary>
+		/// <param name="area">The ground, in the city's coordinates</param>
+		/// <param name="worldHeight">The world's own height at a point in the city's coordinates</param>
+		/// <returns>The height</returns>
+		internal static float MiddleHeight(CityLayout.Box area, System.Func<Vector2, float> worldHeight)
+		{
+			List<float> heights = new List<float>();
+			for (float x = area.Min.x; x <= area.Max.x; x += LevelStep)
+			{
+				for (float z = area.Min.y; z <= area.Max.y; z += LevelStep)
+				{
+					heights.Add(worldHeight(new Vector2(x, z)));
+				}
+			}
+			if (heights.Count == 0)
+			{
+				return(worldHeight(area.Center));
+			}
+			heights.Sort();
+			return(heights[heights.Count / 2]);
+		}
 
 		/// <summary>
 		/// How far past the farms' ground is leveled, so their fences stand on level ground, and how far past that it
@@ -328,8 +364,10 @@ namespace VikingVillages
 		/// <param name="spacing">The spacing of a crop's plants, in meters, by its key</param>
 		/// <param name="gateRatings">Each side's rating for a gate by the world's ground past it (see CityGateSides), or
 		/// null to rate them all the same</param>
+		/// <param name="worldHeight">The world's own height at a point in the city's coordinates, for the city's height
+		/// and its farms' terraces, or null to take the world as flat</param>
 		/// <returns>The plan</returns>
-		public static CityPlan Make(CityDesigns designs, int seed, System.Predicate<VillageBlueprints.Part> isDoor, System.Func<string, float> spacing, int[] gateRatings = null)
+		public static CityPlan Make(CityDesigns designs, int seed, System.Predicate<VillageBlueprints.Part> isDoor, System.Func<string, float> spacing, int[] gateRatings = null, System.Func<Vector2, float> worldHeight = null)
 		{
 			System.Random random = new System.Random(seed);
 			System.Func<int, int> pick = (int count) => random.Next(count);
@@ -360,13 +398,20 @@ namespace VikingVillages
 			plan.MoatFrom = plan.StakesFrom + StakeStrip;
 			plan.MoatTo = plan.MoatFrom + MoatWidth;
 			plan.Flat = plan.Walls.Line.Grow(plan.MoatFrom);
+			System.Func<Vector2, float> fromLevel = null;
+			if (worldHeight != null)
+			{
+				plan.Level = MiddleHeight(plan.Flat, worldHeight);
+				float level = plan.Level;
+				fromLevel = (Vector2 point) => worldHeight(point) - level;
+			}
 			plan.Areas.Add(plan.Walls.Line.Grow(plan.MoatTo + Blend));
 			plan.Areas.AddRange(BankStrips(plan.Walls.Line, plan.MoatTo));
 			plan.Site = plan.Walls.Line.Grow(plan.MoatTo + BankMax);
 			VillageBlueprints.Design farmhouse = designs.Farmhouse;
 			Vector2 farmhouseHalf = ((farmhouse != null) ? farmhouse.Half : Vector2.zero);
 			Vector2 farmhouseDoor = ((farmhouse != null) ? new Vector2(farmhouse.DoorDirection.x, farmhouse.DoorDirection.z) : new Vector2(0f, 1f));
-			plan.Farms = CityFarms.Lay(plan.Walls, plan.MoatTo + CityFarms.StartPastMoat, farmhouseHalf, farmhouseDoor, spacing);
+			plan.Farms = CityFarms.Lay(plan.Walls, plan.MoatTo + CityFarms.StartPastMoat, farmhouseHalf, farmhouseDoor, spacing, fromLevel);
 			foreach (CityFarms.Farm farm in plan.Farms)
 			{
 				CityLayout.Box area = farm.Box.Grow(FarmMargin + FarmBankMax);
@@ -524,7 +569,7 @@ namespace VikingVillages
 					case CityFarms.Kind.Farmhouse:
 						if (farmhouse != null)
 						{
-							AddDesign(farmhouse, thing.Center, thing.Yaw, 0f, -1, null);
+							AddDesign(farmhouse, thing.Center, thing.Yaw, thing.Level, -1, null);
 						}
 						break;
 					case CityFarms.Kind.Ward:
@@ -539,14 +584,15 @@ namespace VikingVillages
 				}
 				if (prefab != null)
 				{
-					Items.Add(new Item { Kind = ItemKind.Prefab, Prefab = prefab, Position = new Vector3(thing.Center.x, 0f, thing.Center.y), Rotation = Yaw(thing.Yaw), Building = -1 });
+					Items.Add(new Item { Kind = ItemKind.Prefab, Prefab = prefab, Position = new Vector3(thing.Center.x, thing.Level, thing.Center.y), Rotation = Yaw(thing.Yaw), Building = -1 });
 				}
 			}
 		}
 
 		/// <summary>
-		/// Adds a field's plants - its columns across and rows along at its crop's spacing, around its middle - one in
-		/// four growing seeds for a crop grown from seeds, the way a village's beds do (see Crops.IsSeedSpot)
+		/// Adds a field's plants - its columns across and rows along at its crop's spacing, around its middle, on its
+		/// terrace - one in four growing seeds for a crop grown from seeds, the way a village's beds do (see
+		/// Crops.IsSeedSpot)
 		/// </summary>
 		/// <param name="field">The field</param>
 		internal void AddPlants(CityFarms.Thing field)
@@ -560,7 +606,7 @@ namespace VikingVillages
 				for (int column = 0; column < field.Field.Columns; column++)
 				{
 					Vector3 local = new Vector3(startX + column * field.Spacing, 0f, startZ + row * field.Spacing);
-					Items.Add(new Item { Kind = ItemKind.Plant, Prefab = field.Field.Crop, Position = Place(local, field.Center, field.Yaw, 0f), Rotation = Quaternion.identity, Building = -1, Seed = seeds && Crops.IsSeedSpot(column, row), Quarter = CityFields.QuarterOfRow(row, field.Field.Rows) });
+					Items.Add(new Item { Kind = ItemKind.Plant, Prefab = field.Field.Crop, Position = Place(local, field.Center, field.Yaw, field.Level), Rotation = Quaternion.identity, Building = -1, Seed = seeds && Crops.IsSeedSpot(column, row), Quarter = CityFields.QuarterOfRow(row, field.Field.Rows) });
 				}
 			}
 		}
@@ -618,7 +664,8 @@ namespace VikingVillages
 		/// <param name="design">The design</param>
 		/// <param name="at">Where its middle stands on the ground</param>
 		/// <param name="yaw">How it's turned, in degrees</param>
-		/// <param name="up">How far it's raised from its own ground</param>
+		/// <param name="up">How far it's raised from the city's height - the height of a farm's terrace for a farm's
+		/// design</param>
 		/// <param name="building">The building it is, an index into Buildings, or -1</param>
 		/// <param name="shared">The pieces already put where designs meet, by prefab and rounded spot, or null when the
 		/// design shares none</param>
@@ -633,7 +680,7 @@ namespace VikingVillages
 			foreach (KeyValuePair<VillageBlueprints.Part, string> growth in grown)
 			{
 				Vector3 spot = Place(growth.Key.Position, at, yaw, 0f);
-				spot.y = 0f;
+				spot.y = up;
 				if (WildPlants.TryGetValue(growth.Value, out string wild))
 				{
 					Items.Add(new Item { Kind = ItemKind.Wild, Position = spot, Rotation = Quaternion.identity, Building = building, Prefab = wild });
@@ -660,7 +707,7 @@ namespace VikingVillages
 				Vector3 position = Place(part.Position, at, yaw, up);
 				if (part.IsFire && !part.OnFloor)
 				{
-					position.y = -FireSink;
+					position.y = up - FireSink;
 				}
 				Quaternion rotation = turn * part.Rotation;
 				if (shared != null && !Share(shared, part, position, rotation))
@@ -1076,20 +1123,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets how high the city's ground is to be at a point, from its own height - level inside the moat and across the
-		/// farms, dug down MoatDepth in the moat, and banking back to the ground as it was over Blend past the moat and
-		/// FarmBlend past the farms
+		/// Gets how high the city's ground is to be at a point, from its own height - level inside the moat, dug down
+		/// MoatDepth in the moat, its farms' terraces across the farms (see CityFarms.Farm.LevelAt), and banking back to
+		/// the ground as it was over Blend past the moat and FarmBlend past the farms
 		/// </summary>
 		/// <remarks>
 		/// The bank past the moat starts at the city's height, or where the world lies lower than that, like toward the
 		/// sea, at the world's height, down to no lower than the moat's floor - so the moat opens out onto lower ground
-		/// rather than being walled off by ground raised only to drop away again. Where the banks past the moat and past
-		/// a farm meet, the ground takes whichever stands nearer the city's height
+		/// rather than being walled off by ground raised only to drop away again. A farm's bank runs from its terraces
+		/// back to the ground the moat's bank leaves, the nearest farm's last, so the ground always meets a farm's edge
+		/// at its terrace's height
 		/// </remarks>
 		/// <param name="point">The point, in the city's coordinates</param>
 		/// <param name="ground">How high the ground there stands as the world made it, from the city's height</param>
+		/// <param name="dug">Whether the moat is dug - false for the heightmap's own ground, which leaves the moat at the
+		/// city's height for the building to dig (see InMoat)</param>
 		/// <returns>How high it's to be, from the city's height</returns>
-		public float GroundAt(Vector2 point, float ground)
+		public float GroundAt(Vector2 point, float ground, bool dug = true)
 		{
 			if (Flat.Contains(point))
 			{
@@ -1097,21 +1147,57 @@ namespace VikingVillages
 			}
 			if (Walls.Line.Grow(MoatTo).Contains(point))
 			{
-				return(-MoatDepth);
+				return(dug ? -MoatDepth : 0f);
+			}
+			foreach (CityFarms.Farm farm in Farms)
+			{
+				if (farm.Box.Grow(FarmMargin).Contains(point))
+				{
+					return(farm.LevelAt(point));
+				}
 			}
 			float start = Mathf.Clamp(ground, -MoatDepth, 0f);
 			float pastMoat = Smooth(DistanceOutside(Walls.Line.Grow(MoatTo), point) / BankWidth(ground - start, Blend, BankMax));
 			float height = Mathf.Lerp(start, ground, pastMoat);
-			foreach (CityFarms.Farm farm in Farms)
+			// The farthest farm's bank first, so the nearest farm's has the last word
+			int banked = 0;
+			for (int round = 0; round < Farms.Count; round++)
 			{
-				float pastFarm = Smooth(DistanceOutside(farm.Box.Grow(FarmMargin), point) / BankWidth(ground, FarmBlend, FarmBankMax));
-				float banked = Mathf.Lerp(0f, ground, pastFarm);
-				if (Mathf.Abs(banked) < Mathf.Abs(height))
+				int farthest = -1;
+				float farthestPast = 0f;
+				float farthestLevel = 0f;
+				for (int i = 0; i < Farms.Count; i++)
 				{
-					height = banked;
+					if ((banked & (1 << i)) != 0)
+					{
+						continue;
+					}
+					CityFarms.Farm farm = Farms[i];
+					float level = farm.LevelAt(point);
+					float past = Smooth(DistanceOutside(farm.Box.Grow(FarmMargin), point) / BankWidth(ground - level, FarmBlend, FarmBankMax));
+					if (farthest < 0 || past > farthestPast)
+					{
+						farthest = i;
+						farthestPast = past;
+						farthestLevel = level;
+					}
 				}
+				banked |= 1 << farthest;
+				height = Mathf.Lerp(farthestLevel, height, farthestPast);
 			}
 			return(height);
+		}
+
+		/// <summary>
+		/// Checks whether a point is in the city's moat, from its near bank to its far bank, drawbridges and all - where
+		/// the building digs the ground MoatDepth down, the most the game lets the ground be dug, so no one can dig it
+		/// deeper
+		/// </summary>
+		/// <param name="point">The point, in the city's coordinates</param>
+		/// <returns>True when it is</returns>
+		public bool InMoat(Vector2 point)
+		{
+			return(!Flat.Contains(point) && Walls.Line.Grow(MoatTo).Contains(point));
 		}
 
 		/// <summary>

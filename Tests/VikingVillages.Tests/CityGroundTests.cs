@@ -64,8 +64,9 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that the city's ground is level at its height inside the walls, dug down in the moat, and the world's
-		/// own beyond its banks and where its ground doesn't reach
+		/// Checks that the city's ground is level at its height inside the walls, dug down in the moat - but left at the
+		/// city's height in the heightmap's own ground, for the building to dig - and the world's own beyond its banks
+		/// and where its ground doesn't reach
 		/// </summary>
 		[Fact]
 		public void ShapesHeights()
@@ -75,7 +76,12 @@ namespace VikingVillages.Tests
 			const float ground = 62f;
 			Assert.Equal(level, CityGround.HeightAt(plan, Vector2.zero, ground, level));
 			Vector2 moat = new Vector2(plan.Walls.Line.Max.x + (plan.MoatFrom + plan.MoatTo) / 2f, 0f);
+			Assert.True(plan.InMoat(moat));
+			Assert.False(plan.InMoat(Vector2.zero));
 			Assert.Equal(level - CityPlan.MoatDepth, CityGround.HeightAt(plan, moat, ground, level));
+			Assert.Equal(level, CityGround.HeightAt(plan, moat, ground, level, false));
+			// The game lets ground be dug 8 meters at most, so a moat that deep can't be dug deeper
+			Assert.Equal(8f, CityPlan.MoatDepth);
 			Assert.Equal(ground, CityGround.HeightAt(plan, plan.Site.Max + Vector2.one, ground, level));
 			Vector2 bank = Bank(plan, CityPlan.Blend / 2f);
 			float banked = CityGround.HeightAt(plan, bank, ground, level);

@@ -8,8 +8,8 @@ namespace VikingVillages
 	/// The kri_vv_scancities console command - measures the whole world on a grid for spots a city's ground fits on the
 	/// way the world's cities are picked (see CitySiteSearch and CitySites.Measure), a few milliseconds a frame, then
 	/// writes to the console and the log what turned the spots down, how many fit, how many would fit with the ground
-	/// allowed to rise and fall less or more, where the world's cities would go, and the flattest spots to go and look
-	/// at
+	/// around the walls and past the farms allowed to stand nearer or farther from the city's height, where the world's
+	/// cities would go, and the flattest spots to go and look at
 	/// </summary>
 	internal static class CitySiteScan
 	{
@@ -25,11 +25,11 @@ namespace VikingVillages
 		private const float LeastStep = 20f;
 
 		/// <summary>
-		/// The limits the report also counts fits for - how much the ground inside a city's walls, and across all of its
-		/// ground, may rise and fall, in meters - less than, as much as and more than cities allow
+		/// The limits the report also counts fits for - how far the ground around a city's walls, and past its farms'
+		/// sides, may stand from its height, in meters - less than, as much as and more than cities allow
 		/// </summary>
-		internal static readonly float[] WalledLimits = { CitySites.WalledRise - 4f, CitySites.WalledRise, CitySites.WalledRise + 4f };
-		internal static readonly float[] SiteLimits = { CitySites.SiteRise - 10f, CitySites.SiteRise, CitySites.SiteRise + 10f };
+		internal static readonly float[] BankLimits = { CitySites.BankRise - 4f, CitySites.BankRise, CitySites.BankRise + 4f };
+		internal static readonly float[] FarmLimits = { CitySites.FarmRise - 4f, CitySites.FarmRise, CitySites.FarmRise + 4f };
 
 		/// <summary>
 		/// How many of the flattest spots the report lists
@@ -49,7 +49,7 @@ namespace VikingVillages
 		/// </summary>
 		public static void Register()
 		{
-			new Terminal.ConsoleCommand(Command, "[step] - looks over the whole world for spots a city fits on, the way the world's cities are picked, every " + DefaultStep + " meters or as far apart as the step says, and says what turned the rest down, how many would fit with the ground allowed to rise and fall less or more, where the world's cities would go and the flattest spots found", Run, isCheat: true);
+			new Terminal.ConsoleCommand(Command, "[step] - looks over the whole world for spots a city fits on, the way the world's cities are picked, every " + DefaultStep + " meters or as far apart as the step says, and says what turned the rest down, how many would fit with the ground around the walls and past the farms allowed to stand nearer or farther from the city's height, where the world's cities would go and the flattest spots found", Run, isCheat: true);
 		}
 
 		/// <summary>
@@ -120,20 +120,20 @@ namespace VikingVillages
 			{
 				Say("  " + reason.Value + " turned down: " + reason.Key);
 			}
-			Say(search.Passed.Count + " spots have Plains under their walls, moat and " + CitySites.FarmSidesNeeded + " farms and all of their ground above the water - how many of them fit, with the ground inside the walls and across all of it allowed to rise and fall as much as this, and how many cities " + CitySites.CityGap + " meters apart they'd make room for (the world gets " + CitySites.CityCount + "), with those clear of the world's locations in brackets:");
-			foreach (float walled in WalledLimits)
+			Say(search.Passed.Count + " spots have Plains above the water under their walls, moat and " + CitySites.FarmSidesNeeded + " farms - how many of them fit, with the ground around the walls and past the farms' sides allowed to stand as far from the city's height as this, and how many cities " + CitySites.CityGap + " meters apart they'd make room for (the world gets " + CitySites.CityCount + "), with those clear of the world's locations in brackets:");
+			foreach (float bank in BankLimits)
 			{
 				List<string> counts = new List<string>();
-				foreach (float site in SiteLimits)
+				foreach (float farm in FarmLimits)
 				{
-					List<Vector2> fits = search.Fitting(walled, site);
+					List<Vector2> fits = search.Fitting(bank, farm);
 					List<Vector2> clear = fits.FindAll((Vector2 spot) => CitySites.AwayFromLocations(new Vector3(spot.x, 0f, spot.y)));
-					bool used = (walled == CitySites.WalledRise && site == CitySites.SiteRise);
-					counts.Add("all " + site + " m" + (used ? " (what cities use)" : "") + ": " + fits.Count + " spots, " + Room(fits) + " cities (" + clear.Count + ", " + Room(clear) + ")");
+					bool used = (bank == CitySites.BankRise && farm == CitySites.FarmRise);
+					counts.Add("farms " + farm + " m" + (used ? " (what cities use)" : "") + ": " + fits.Count + " spots, " + Room(fits) + " cities (" + clear.Count + ", " + Room(clear) + ")");
 				}
-				Say("  walls " + walled + " m - " + string.Join("; ", counts));
+				Say("  around the walls " + bank + " m - " + string.Join("; ", counts));
 			}
-			List<Vector2> cities = CitySites.PickCities(search.Fitting(CitySites.WalledRise, CitySites.SiteRise));
+			List<Vector2> cities = CitySites.PickCities(search.Fitting(CitySites.BankRise, CitySites.FarmRise));
 			Say("Where the world's cities would go, picked as they are for a new world" + ((cities.Count == 0) ? ": nowhere" : " - go and look with: goto x z"));
 			foreach (Vector2 city in cities)
 			{
@@ -144,12 +144,12 @@ namespace VikingVillages
 			{
 				return;
 			}
-			Say("The flattest spots, inside the walls first - go and look with: goto x z");
+			Say("The flattest spots, whether they fit or not, with how far the ground around the walls and past the farms' sides stands from the city's height - go and look with: goto x z");
 			for (int i = 0; i < flattest.Count && i < BestShown; i++)
 			{
 				CitySites.Survey survey = flattest[i];
 				string problem = CitySites.Problem(survey);
-				Say("  " + Mathf.RoundToInt(survey.Spot.x) + " " + Mathf.RoundToInt(survey.Spot.y) + " - walls " + survey.WalledRise.ToString("F1") + " m, all " + survey.SiteRise.ToString("F1") + " m - " + ((problem == null) ? "fits" : problem));
+				Say("  " + Mathf.RoundToInt(survey.Spot.x) + " " + Mathf.RoundToInt(survey.Spot.y) + " - around the walls " + survey.BankRise.ToString("F1") + " m, farms " + survey.FarmRise.ToString("F1") + " m - " + ((problem == null) ? "fits" : "doesn't fit: " + problem));
 			}
 		}
 

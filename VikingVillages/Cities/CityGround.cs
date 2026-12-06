@@ -7,7 +7,9 @@ namespace VikingVillages
 	/// <summary>
 	/// The ground a city is built on, made the ground's own height rather than a change dug or raised into it - so the
 	/// game's limit of 8 meters up or down from the ground's own height (see TerrainComp.ApplyToHeightmap) counts from
-	/// the city's ground, and a city can be leveled and its moat dug however far its site lies from the world's height
+	/// the city's ground, and a city can be leveled however far its site lies from the world's height. Its moat is left
+	/// at the city's height here and dug by the building as a change to the ground, as deep as that limit (see
+	/// CityPlan.InMoat), so no one can dig it deeper
 	/// </summary>
 	/// <remarks>
 	/// A city leaves a marker in each zone its ground reaches into - an object with nothing to see, kept with the world,
@@ -185,22 +187,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets the height of a city's ground at a point - level inside its moat and across its farms, dug down in the
-		/// moat and banking back to the world's height past them (see CityPlan.GroundAt), or the world's height where
-		/// the city's ground doesn't reach
+		/// Gets the height of a city's ground at a point - level inside its moat, its farms' terraces across its farms,
+		/// dug down in the moat and banking back to the world's height past them (see CityPlan.GroundAt), or the world's
+		/// height where the city's ground doesn't reach
 		/// </summary>
 		/// <param name="plan">The city's plan</param>
 		/// <param name="point">The point, in the city's coordinates</param>
 		/// <param name="ground">The world's height there</param>
 		/// <param name="level">The height the city's ground is leveled to</param>
+		/// <param name="dug">Whether the moat is dug - false for the heightmap's own ground</param>
 		/// <returns>The height</returns>
-		internal static float HeightAt(CityPlan plan, Vector2 point, float ground, float level)
+		internal static float HeightAt(CityPlan plan, Vector2 point, float ground, float level, bool dug = true)
 		{
 			if (!plan.InSite(point))
 			{
 				return(ground);
 			}
-			return(level + plan.GroundAt(point, ground - level));
+			return(level + plan.GroundAt(point, ground - level, dug));
 		}
 
 		/// <summary>
@@ -280,7 +283,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Shapes a heightmap to a city's ground
+		/// Shapes a heightmap to a city's ground, its moat left undug
 		/// </summary>
 		/// <param name="map">The heightmap, holding the world's own heights</param>
 		/// <param name="plan">The city's plan</param>
@@ -297,7 +300,7 @@ namespace VikingVillages
 				{
 					Vector2 point = new Vector2(origin.x + (j - half) * map.m_scale - anchor.x, origin.z + (i - half) * map.m_scale - anchor.z);
 					int index = i * size + j;
-					map.m_heights[index] = HeightAt(plan, point, map.m_heights[index] + origin.y, level) - origin.y;
+					map.m_heights[index] = HeightAt(plan, point, map.m_heights[index] + origin.y, level, false) - origin.y;
 				}
 			}
 		}

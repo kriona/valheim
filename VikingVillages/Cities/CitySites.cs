@@ -6,8 +6,9 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// Picks where a world's cities go, on the server, once the world's locations are planned - Plains under the walls,
-	/// the moat and both farms, fairly level land big enough for a city, spread out, away from the world's start and
-	/// every other location - and saves a city's anchor at each, for the city to be built once its ground loads around a
+	/// the moat and both farms, with the ground around the walls and under the farms near the city's height, spread out,
+	/// away from the world's start and every other location - and saves a city's anchor at each, for the city to be
+	/// built once its ground loads around a
 	/// player (see CityBuilder). What a spot's ground has to be is checked in one place (see Measure), the same for
 	/// picking the world's cities, the kri_vv_scancities command (see CitySiteScan) and spawning one with
 	/// kri_vv_spawncity (see GroundProblem)
@@ -36,17 +37,30 @@ namespace VikingVillages
 		internal const float PlainsReach = 90f;
 
 		/// <summary>
-		/// How many of a city's sides need Plains past them for a farm - one past each of the first two gates (see
-		/// CityGateSides.Farmable)
+		/// How far from its plaza the ground around a city's walls is checked, where its moat's bank runs back to the
+		/// world's ground, in meters
+		/// </summary>
+		internal const float BankReach = WalledReach + CityPlan.BankMax;
+
+		/// <summary>
+		/// How many of a city's sides need ground past them for a farm - one past each of the first two gates (see
+		/// CityGateSides.FarmGround)
 		/// </summary>
 		internal const int FarmSidesNeeded = 2;
 
 		/// <summary>
-		/// The most the ground can rise and fall across where a city's walls go and across the whole of its ground, in
-		/// meters, how far above the water all of its ground has to be, and how far apart the ground is checked
+		/// The most the ground around a city's walls can stand from its height, above it or below it down to the water,
+		/// so its moat's bank keeps a gentle slope (see CityPlan.BankWidth), and the most the ground past a side can for
+		/// a farm, which follows it in terraces (see CityFarms), in meters. The ground inside the walls is leveled
+		/// however it lies, and the corners between the farms are left as the world made them, so neither is checked
 		/// </summary>
-		internal const float WalledRise = 14f;
-		internal const float SiteRise = 30f;
+		internal const float BankRise = CityPlan.BankMax / CityPlan.BankRun;
+		internal const float FarmRise = 12f;
+
+		/// <summary>
+		/// How far above the water the ground under a city's walls, moat and farms has to be, and how far apart the
+		/// ground is checked, in meters
+		/// </summary>
 		internal const float AboveWater = 1f;
 		internal const float SampleStep = 10f;
 
@@ -81,18 +95,27 @@ namespace VikingVillages
 			public Vector2 Spot;
 
 			/// <summary>
-			/// Why a city can't go there however much its ground rises and falls - its middle out of the Plains, its ground
-			/// out of the Plains where it has to be or in the water, or too few sides for a farm - and where, or null when
-			/// there's nothing
+			/// Why a city can't go there however its ground lies - its middle out of the Plains, the ground under its walls
+			/// and moat out of the Plains or in the water, or too few sides with Plains above the water for a farm - and
+			/// where, or null when there's nothing
 			/// </summary>
 			public string Failed;
 			public string At;
 
 			/// <summary>
-			/// How much the ground rises and falls inside where its walls go, and across all of its ground, in meters
+			/// The height its ground would be leveled to, about (see LevelAt), how far the ground around its walls stands
+			/// from that at most, and how far the ground past each side stands from it at most, by side, infinite for a
+			/// side with no ground for a farm (see CityGateSides.FarmGround), in meters
 			/// </summary>
-			public float WalledRise;
-			public float SiteRise;
+			public float Level;
+			public float BankRise;
+			public float[] Sides;
+
+			/// <summary>
+			/// How far the ground past the sides its farms would go on stands from its height at most - the
+			/// FarmSidesNeeded sides with the ground nearest it - in meters
+			/// </summary>
+			public float FarmRise;
 		}
 
 		/// <summary>
@@ -136,7 +159,7 @@ namespace VikingVillages
 				return;
 			}
 			done = true;
-			List<Vector2> spots = PickCities(search.Fitting(WalledRise, SiteRise));
+			List<Vector2> spots = PickCities(search.Fitting(BankRise, FarmRise));
 			foreach (Vector2 point in spots)
 			{
 				Vector3 spot = new Vector3(point.x, WorldGenerator.instance.GetHeight(point.x, point.y), point.y);
@@ -217,29 +240,32 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The points a spot's ground is read at, from the spot - the middle and the corners first, so most spots are
-		/// turned down after a few looks, then every SampleStep across the city's ground
+		/// The points the ground under a spot's walls and moat is read at, from the spot - the middle and the corners
+		/// first, so most spots are turned down after a few looks, then every SampleStep out to PlainsReach
 		/// </summary>
 		private static readonly List<Vector2> SamplePoints = MakeSamplePoints();
 
 		/// <summary>
-		/// Lists the points a spot's ground is read at (see SamplePoints)
+		/// The points the ground around a spot's walls is read at, from the spot - every SampleStep past WalledReach out
+		/// to BankReach
+		/// </summary>
+		private static readonly List<Vector2> BankPoints = MakeBankPoints();
+
+		/// <summary>
+		/// Lists the points the ground under a spot's walls and moat is read at (see SamplePoints)
 		/// </summary>
 		/// <returns>The points, from the spot</returns>
 		private static List<Vector2> MakeSamplePoints()
 		{
 			List<Vector2> points = new List<Vector2>();
 			points.Add(Vector2.zero);
-			foreach (float reach in new[] { PlainsReach, SiteReach })
+			foreach (Vector2 corner in new[] { new Vector2(1f, 1f), new Vector2(-1f, 1f), new Vector2(1f, -1f), new Vector2(-1f, -1f) })
 			{
-				foreach (Vector2 corner in new[] { new Vector2(1f, 1f), new Vector2(-1f, 1f), new Vector2(1f, -1f), new Vector2(-1f, -1f) })
-				{
-					points.Add(corner * reach);
-				}
+				points.Add(corner * PlainsReach);
 			}
-			for (float x = -SiteReach; x <= SiteReach; x += SampleStep)
+			for (float x = -PlainsReach; x <= PlainsReach; x += SampleStep)
 			{
-				for (float z = -SiteReach; z <= SiteReach; z += SampleStep)
+				for (float z = -PlainsReach; z <= PlainsReach; z += SampleStep)
 				{
 					points.Add(new Vector2(x, z));
 				}
@@ -248,12 +274,32 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Lists the points the ground around a spot's walls is read at (see BankPoints)
+		/// </summary>
+		/// <returns>The points, from the spot</returns>
+		private static List<Vector2> MakeBankPoints()
+		{
+			List<Vector2> points = new List<Vector2>();
+			for (float x = -BankReach; x <= BankReach + 0.001f; x += SampleStep)
+			{
+				for (float z = -BankReach; z <= BankReach + 0.001f; z += SampleStep)
+				{
+					if (Mathf.Max(Mathf.Abs(x), Mathf.Abs(z)) > WalledReach)
+					{
+						points.Add(new Vector2(x, z));
+					}
+				}
+			}
+			return(points);
+		}
+
+		/// <summary>
 		/// Measures the ground across a city's spot - the one check of it, for picking the world's cities, the scan and
-		/// spawning one. Its middle and all of its ground out to PlainsReach have to be Plains, with every corner of the
-		/// zones under that Plains too, at least FarmSidesNeeded of its sides need Plains past them for a farm (see
-		/// CityGateSides.Farmable), and the rest of its ground only has to be land - all of it at least AboveWater over
-		/// the water. It notes how much the ground rises and falls inside where the walls go and across all of it, for
-		/// the limits to be checked against (see Fits)
+		/// spawning one. Its middle and all of its ground out to PlainsReach, under its walls and moat, have to be Plains
+		/// at least AboveWater over the water, with every corner of the zones under it Plains too, and at least
+		/// FarmSidesNeeded of its sides need Plains above the water past them for a farm (see CityGateSides.FarmGround).
+		/// It notes the height its ground would be leveled to, how far the ground around its walls stands from that, and
+		/// how far the ground past each side does, for the limits to be checked against (see Fits)
 		/// </summary>
 		/// <remarks>
 		/// A zone's heightmap gives everything on it the biome of its nearest corner (see Heightmap.GetBiome), which is
@@ -267,37 +313,22 @@ namespace VikingVillages
 			WorldGenerator world = WorldGenerator.instance;
 			Survey survey = new Survey { Spot = spot };
 			float water = ZoneSystem.instance.m_waterLevel;
-			float walledLow = float.MaxValue;
-			float walledHigh = float.MinValue;
-			float low = float.MaxValue;
-			float high = float.MinValue;
 			foreach (Vector2 offset in SamplePoints)
 			{
 				float x = spot.x + offset.x;
 				float z = spot.y + offset.y;
-				if (Mathf.Abs(offset.x) <= PlainsReach && Mathf.Abs(offset.y) <= PlainsReach)
+				Heightmap.Biome biome = world.GetBiome(x, z);
+				if (biome != Heightmap.Biome.Plains)
 				{
-					Heightmap.Biome biome = world.GetBiome(x, z);
-					if (biome != Heightmap.Biome.Plains)
-					{
-						survey.Failed = ((offset == Vector2.zero) ? "its middle is in the " + biome : "the ground under its walls and moat reaches into the " + biome);
-						survey.At = Where(x, z);
-						return(survey);
-					}
-				}
-				float height = world.GetHeight(x, z);
-				if (height < water + AboveWater)
-				{
-					survey.Failed = "its ground reaches into the water";
+					survey.Failed = ((offset == Vector2.zero) ? "its middle is in the " + biome : "the ground under its walls and moat reaches into the " + biome);
 					survey.At = Where(x, z);
 					return(survey);
 				}
-				low = Mathf.Min(low, height);
-				high = Mathf.Max(high, height);
-				if (Mathf.Abs(offset.x) <= WalledReach && Mathf.Abs(offset.y) <= WalledReach)
+				if (world.GetHeight(x, z) < water + AboveWater)
 				{
-					walledLow = Mathf.Min(walledLow, height);
-					walledHigh = Mathf.Max(walledHigh, height);
+					survey.Failed = "the ground under its walls and moat reaches into the water";
+					survey.At = Where(x, z);
+					return(survey);
 				}
 			}
 			foreach (Vector2 corner in ZoneCorners(spot - Vector2.one * PlainsReach, spot + Vector2.one * PlainsReach))
@@ -310,35 +341,85 @@ namespace VikingVillages
 					return(survey);
 				}
 			}
-			int farmSides = 0;
-			for (int side = 0; side < CityLayout.Sides.Length; side++)
+			survey.Level = LevelAt(spot);
+			survey.Sides = new float[CityLayout.Sides.Length];
+			for (int side = 0; side < survey.Sides.Length; side++)
 			{
-				if (CityGateSides.Farmable(spot, side))
-				{
-					farmSides++;
-				}
+				survey.Sides[side] = CityGateSides.FarmGround(spot, side, survey.Level, water);
 			}
-			if (farmSides < FarmSidesNeeded)
+			survey.FarmRise = FarmRiseOf(survey.Sides);
+			if (float.IsPositiveInfinity(survey.FarmRise))
 			{
-				survey.Failed = "fewer than " + FarmSidesNeeded + " of its sides have Plains past them for a farm";
+				survey.Failed = "fewer than " + FarmSidesNeeded + " of its sides have Plains above the water past them for a farm";
 				return(survey);
 			}
-			survey.WalledRise = walledHigh - walledLow;
-			survey.SiteRise = high - low;
+			foreach (Vector2 offset in BankPoints)
+			{
+				survey.BankRise = Mathf.Max(survey.BankRise, Stands(world.GetHeight(spot.x + offset.x, spot.y + offset.y), survey.Level, water));
+			}
 			return(survey);
 		}
 
 		/// <summary>
-		/// Checks whether what was found at a spot fits a city - nothing that turns it down, and its ground rising and
-		/// falling no more than the limits given
+		/// Works out about the height a city's ground would be leveled to at a spot - the middle of the world's heights
+		/// inside WalledReach, read every SampleStep, the way the city's own is worked out inside its moat (see
+		/// CityPlan.Level)
+		/// </summary>
+		/// <param name="spot">Where the city's plaza would stand, seen from above</param>
+		/// <returns>The height</returns>
+		internal static float LevelAt(Vector2 spot)
+		{
+			WorldGenerator world = WorldGenerator.instance;
+			List<float> heights = new List<float>();
+			for (float x = -WalledReach; x <= WalledReach; x += SampleStep)
+			{
+				for (float z = -WalledReach; z <= WalledReach; z += SampleStep)
+				{
+					heights.Add(world.GetHeight(spot.x + x, spot.y + z));
+				}
+			}
+			heights.Sort();
+			return(heights[heights.Count / 2]);
+		}
+
+		/// <summary>
+		/// Works out how far a height stands from a city's height - above it, or below it down to the water, since a bank
+		/// running out into the water ends at the water's edge
+		/// </summary>
+		/// <param name="height">The height</param>
+		/// <param name="level">The city's height</param>
+		/// <param name="water">The water's height</param>
+		/// <returns>How far, in meters</returns>
+		internal static float Stands(float height, float level, float water)
+		{
+			return((height >= level) ? height - level : level - Mathf.Max(height, water));
+		}
+
+		/// <summary>
+		/// Works out how far the ground past the sides a city's farms would go on stands from its height - the most of
+		/// the FarmSidesNeeded sides whose ground stands nearest it
+		/// </summary>
+		/// <param name="sides">How far the ground past each side stands from the city's height, infinite for a side
+		/// with no ground for a farm</param>
+		/// <returns>How far, infinite with too few sides for the farms</returns>
+		internal static float FarmRiseOf(float[] sides)
+		{
+			List<float> sorted = new List<float>(sides);
+			sorted.Sort();
+			return((sorted.Count >= FarmSidesNeeded) ? sorted[FarmSidesNeeded - 1] : float.PositiveInfinity);
+		}
+
+		/// <summary>
+		/// Checks whether what was found at a spot fits a city - nothing that turns it down, and the ground around its
+		/// walls and past the sides its farms would go on standing no farther from its height than the limits given
 		/// </summary>
 		/// <param name="survey">What was found (see Measure)</param>
-		/// <param name="walled">How much the ground inside its walls may rise and fall</param>
-		/// <param name="site">How much the ground across all of it may</param>
+		/// <param name="bank">How far the ground around its walls may stand from its height</param>
+		/// <param name="farm">How far the ground past its farms' sides may</param>
 		/// <returns>True when it fits</returns>
-		internal static bool Fits(Survey survey, float walled = WalledRise, float site = SiteRise)
+		internal static bool Fits(Survey survey, float bank = BankRise, float farm = FarmRise)
 		{
-			return(survey.Failed == null && survey.WalledRise <= walled && survey.SiteRise <= site);
+			return(survey.Failed == null && survey.BankRise <= bank && survey.FarmRise <= farm);
 		}
 
 		/// <summary>
@@ -362,13 +443,13 @@ namespace VikingVillages
 			{
 				return(survey.Failed + ((survey.At != null) ? " at " + survey.At : ""));
 			}
-			if (survey.WalledRise > WalledRise)
+			if (survey.BankRise > BankRise)
 			{
-				return("the ground inside its walls rises and falls " + survey.WalledRise.ToString("F1") + " meters, more than " + WalledRise);
+				return("the ground around its walls stands " + survey.BankRise.ToString("F1") + " meters from its height, more than " + BankRise);
 			}
-			if (survey.SiteRise > SiteRise)
+			if (survey.FarmRise > FarmRise)
 			{
-				return("its ground rises and falls " + survey.SiteRise.ToString("F1") + " meters, more than " + SiteRise);
+				return("the ground past its farms' sides stands " + survey.FarmRise.ToString("F1") + " meters from its height, more than " + FarmRise);
 			}
 			return(null);
 		}

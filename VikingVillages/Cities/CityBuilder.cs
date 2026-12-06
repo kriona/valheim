@@ -268,7 +268,13 @@ namespace VikingVillages
 			StepTimer timer = new StepTimer();
 			int[] ratings = CityGateSides.Rate(anchor);
 			timer.Lap("rating the gate sides");
-			plan = CityPlan.Make(designs, seed, CityDesigns.IsDoor, CropSpacing, ratings);
+			WorldGenerator world = WorldGenerator.instance;
+			System.Func<Vector2, float> worldHeight = null;
+			if (world != null)
+			{
+				worldHeight = (Vector2 point) => world.GetHeight(anchor.x + point.x, anchor.z + point.y);
+			}
+			plan = CityPlan.Make(designs, seed, CityDesigns.IsDoor, CropSpacing, ratings, worldHeight);
 			timer.Lap("laying it out");
 			byPlace[(seed, anchor)] = plan;
 			Plugin.Log.LogInfo("City timing: the plan of the city at " + anchor.ToString("F0") + " took " + timer.Describe() + ", with " + plan.Items.Count + " items");
@@ -378,33 +384,21 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out the height a city's ground is leveled to - the middle of the heights the world made inside where its
-		/// moat goes, so as much is raised as dug
+		/// Gets the height a city's ground is leveled to, as its plan worked it out from the world's ground (see
+		/// CityPlan.Level), or its anchor's height for a plan made without it
 		/// </summary>
 		/// <param name="anchor">Where the city's anchor stands</param>
 		/// <param name="plan">The city's plan</param>
 		/// <returns>The height</returns>
 		private static float Level(Vector3 anchor, CityPlan plan)
 		{
-			List<float> heights = new List<float>();
-			for (float x = plan.Flat.Min.x; x <= plan.Flat.Max.x; x += 4f)
-			{
-				for (float z = plan.Flat.Min.y; z <= plan.Flat.Max.y; z += 4f)
-				{
-					heights.Add(WorldGenerator.instance.GetHeight(anchor.x + x, anchor.z + z));
-				}
-			}
-			if (heights.Count == 0)
-			{
-				return(anchor.y);
-			}
-			heights.Sort();
-			return(heights[heights.Count / 2]);
+			return(float.IsNaN(plan.Level) ? anchor.y : plan.Level);
 		}
 
 		/// <summary>
 		/// Takes away what was dug and raised across a city's ground, so it lies the way its markers shape it - leveled
-		/// to its height, dug out for its moat and banking back to the world's own (see CityGround) - paints its roads and
+		/// to its height, its farms' terraces and banking back to the world's own (see CityGround) - digs its moat as
+		/// deep as the game lets the ground be dug, so no one can dig it deeper (see CityPlan.InMoat), paints its roads and
 		/// paths with stone and its farms' paths and the ground its designs mark with dirt, and tills its farms' fields,
 		/// leaving the rest grass. Only the heightmaps reaching into one of its Areas are touched, so no other zone gets
 		/// a terrain compiler
@@ -454,9 +448,10 @@ namespace VikingVillages
 						Vector2 point = new Vector2(vertex.x - anchor.x, vertex.z - anchor.z);
 						if (plan.InSite(point))
 						{
-							terrain.m_levelDelta[index] = 0f;
+							bool moat = plan.InMoat(point);
+							terrain.m_levelDelta[index] = (moat ? -CityPlan.MoatDepth : 0f);
 							terrain.m_smoothDelta[index] = 0f;
-							terrain.m_modifiedHeight[index] = false;
+							terrain.m_modifiedHeight[index] = moat;
 							heights++;
 							changed = true;
 						}
@@ -838,7 +833,7 @@ namespace VikingVillages
 			{
 				foreach (CityFarms.Thing thing in farm.Things)
 				{
-					Vector3 center = anchor + new Vector3(thing.Center.x, level - anchor.y, thing.Center.y);
+					Vector3 center = anchor + new Vector3(thing.Center.x, level + thing.Level - anchor.y, thing.Center.y);
 					if (thing.Kind == CityFarms.Kind.Field)
 					{
 						sections += FarmFields.BuildFence(center, thing.Yaw, thing.Half, FarmFields.FencePrefab, 0f, biome);

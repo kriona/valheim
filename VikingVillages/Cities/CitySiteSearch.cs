@@ -98,18 +98,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists the spots that fit a city with the limits given on how much the ground rises and falls, the flattest
-		/// inside the walls first
+		/// Lists the spots that fit a city with the limits given on how far the ground around its walls and past its
+		/// farms' sides stands from its height, the flattest first
 		/// </summary>
-		/// <param name="walled">How much the ground inside the walls may rise and fall</param>
-		/// <param name="site">How much the ground across all of it may</param>
+		/// <param name="bank">How far the ground around the walls may stand from the city's height</param>
+		/// <param name="farm">How far the ground past the farms' sides may</param>
 		/// <returns>The spots, seen from above</returns>
-		internal List<Vector2> Fitting(float walled, float site)
+		internal List<Vector2> Fitting(float bank, float farm)
 		{
 			List<Vector2> fitting = new List<Vector2>();
 			foreach (CitySites.Survey survey in Flattest())
 			{
-				if (CitySites.Fits(survey, walled, site))
+				if (CitySites.Fits(survey, bank, farm))
 				{
 					fitting.Add(survey.Spot);
 				}
@@ -118,8 +118,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists what was found at each spot nothing turned down, the flattest inside the walls first, then the flattest
-		/// across all of its ground
+		/// Lists what was found at each spot nothing turned down, the flattest first (see Flatter)
 		/// </summary>
 		/// <returns>The surveys</returns>
 		internal List<CitySites.Survey> Flattest()
@@ -130,14 +129,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Orders two surveys the flattest inside the walls first, then the flattest across all of the ground
+		/// Orders two surveys the flattest first - by the farther the ground around the walls or past the farms' sides
+		/// stands from the city's height, then by the two together
 		/// </summary>
 		/// <param name="a">One survey</param>
 		/// <param name="b">The other</param>
 		/// <returns>Less than 0 when the first comes first</returns>
 		internal static int Flatter(CitySites.Survey a, CitySites.Survey b)
 		{
-			return((a.WalledRise != b.WalledRise) ? a.WalledRise.CompareTo(b.WalledRise) : a.SiteRise.CompareTo(b.SiteRise));
+			float aMost = Mathf.Max(a.BankRise, a.FarmRise);
+			float bMost = Mathf.Max(b.BankRise, b.FarmRise);
+			return((aMost != bMost) ? aMost.CompareTo(bMost) : (a.BankRise + a.FarmRise).CompareTo(b.BankRise + b.FarmRise));
 		}
 	}
 }

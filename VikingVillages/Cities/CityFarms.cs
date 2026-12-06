@@ -12,7 +12,14 @@ namespace VikingVillages
 	/// <remarks>
 	/// A field is sized by its plants, rows and columns of them at its crop's spacing, and fenced with room to walk
 	/// inside, with its gate on the side toward the path. Nothing is placed on the moat's side of where the farm
-	/// starts, or on the other farm
+	/// starts, or on the other farm.
+	///
+	/// A farm's ground steps up or down with the world's in terraces, each flat across the whole farm, out from the
+	/// walls - the first at the city's height, by the moat. A thing goes on the terrace it lies on; one reaching out past
+	/// the last terrace takes it farther out while the world's ground under it lies within TerraceSlack of its height,
+	/// and otherwise starts a new terrace up to MostStep higher or lower, past a ramp RampRun meters out for each meter
+	/// it climbs or drops, which nothing stands on. A thing that finds no room that way goes on the last terrace
+	/// however the ground under it lies
 	/// </remarks>
 	internal static class CityFarms
 	{
@@ -100,7 +107,7 @@ namespace VikingVillages
 				{
 					if (thing.Kind == Kind.Field)
 					{
-						fields.Add(new FieldRecord { Center = anchor + new Vector3(thing.Center.x, level - anchor.y, thing.Center.y), Yaw = thing.Yaw, Crop = thing.Field.Crop, Columns = thing.Field.Columns, Rows = thing.Field.Rows, Spacing = thing.Spacing, Side = farm.Side });
+						fields.Add(new FieldRecord { Center = anchor + new Vector3(thing.Center.x, level + thing.Level - anchor.y, thing.Center.y), Yaw = thing.Yaw, Crop = thing.Field.Crop, Columns = thing.Field.Columns, Rows = thing.Field.Rows, Spacing = thing.Spacing, Side = farm.Side });
 					}
 				}
 			}
@@ -164,6 +171,20 @@ namespace VikingVillages
 		internal const float Step = 1f;
 
 		/// <summary>
+		/// How far the world's ground under a thing can lie from a terrace's height, on average, for the terrace to reach
+		/// out under it, the most a terrace climbs or drops from the one before it, and how many meters its ramp runs out
+		/// for each meter it climbs or drops - 1 in 2, about 27 degrees, which players and Vikings walk
+		/// </summary>
+		internal const float TerraceSlack = 1.5f;
+		internal const float MostStep = 3f;
+		internal const float RampRun = 2f;
+
+		/// <summary>
+		/// How far apart the world's ground under a farm is read for its terraces, in meters
+		/// </summary>
+		private const float GroundCell = 2f;
+
+		/// <summary>
 		/// Half the ground taken by the windmill's base, the ward, a cart and the signpost, across and along, in meters
 		/// </summary>
 		internal static readonly Vector2 WindmillHalf = new Vector2(3f, 3f);
@@ -173,8 +194,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// One thing on a farm - what it is, for a field its crop, plants and spacing, its half size across and along in
-		/// its own frame (inside the fence for a field or pen), where its middle stands and which way it's turned, and the
-		/// ground it takes, fence and all
+		/// its own frame (inside the fence for a field or pen), where its middle stands and which way it's turned, the
+		/// ground it takes, fence and all, and the height of the terrace it stands on, from the city's
 		/// </summary>
 		internal class Thing
 		{
@@ -185,11 +206,23 @@ namespace VikingVillages
 			public Vector2 Center;
 			public float Yaw;
 			public CityLayout.Box Box;
+			public float Level;
 		}
 
 		/// <summary>
-		/// A farm - the gate's side, where the path leaves the walls and its direction out, the path, its things, and all
-		/// the ground it takes
+		/// One of a farm's terraces - how far out from the city's middle it runs, from and to, along the farm's direction
+		/// out, and its height, from the city's
+		/// </summary>
+		internal class Terrace
+		{
+			public float From;
+			public float To;
+			public float Level;
+		}
+
+		/// <summary>
+		/// A farm - the gate's side, where the path leaves the walls and its direction out, the path, its things, all the
+		/// ground it takes, and its terraces, nearest the walls first
 		/// </summary>
 		internal class Farm
 		{
@@ -199,6 +232,202 @@ namespace VikingVillages
 			public CityLayout.Box Path;
 			public List<Thing> Things = new List<Thing>();
 			public CityLayout.Box Box;
+			public List<Terrace> Terraces = new List<Terrace>();
+
+			/// <summary>
+			/// Gets the height of the farm's ground at a point, from the city's height - its terrace's, or climbing or
+			/// dropping straight across a ramp between two
+			/// </summary>
+			/// <param name="point">The point, in the city's coordinates</param>
+			/// <returns>The height</returns>
+			public float LevelAt(Vector2 point)
+			{
+				return(TerraceLevel(Terraces, Vector2.Dot(point, Out)));
+			}
+		}
+
+		/// <summary>
+		/// Gets the height of a farm's ground a distance out, from the city's height - the first terrace's nearer in than
+		/// it, the last's farther out, a terrace's across it and climbing or dropping straight across a ramp
+		/// </summary>
+		/// <param name="terraces">The farm's terraces, nearest the walls first</param>
+		/// <param name="distance">How far out from the city's middle, along the farm's direction out</param>
+		/// <returns>The height, or 0 with no terraces</returns>
+		internal static float TerraceLevel(List<Terrace> terraces, float distance)
+		{
+			for (int i = 0; i < terraces.Count; i++)
+			{
+				Terrace terrace = terraces[i];
+				if (distance > terrace.To)
+				{
+					continue;
+				}
+				if (i == 0 || distance >= terrace.From)
+				{
+					return(terrace.Level);
+				}
+				Terrace before = terraces[i - 1];
+				return(Mathf.Lerp(before.Level, terrace.Level, (distance - before.To) / (terrace.From - before.To)));
+			}
+			return((terraces.Count > 0) ? terraces[terraces.Count - 1].Level : 0f);
+		}
+
+		/// <summary>
+		/// Where a thing goes among a farm's terraces - onto one already there, its index, reaching out to To, or onto a
+		/// new one, with an index of -1, from From to To at Level
+		/// </summary>
+		internal struct TerraceStep
+		{
+			public int Index;
+			public float From;
+			public float To;
+			public float Level;
+		}
+
+		/// <summary>
+		/// Works out which terrace a thing's ground goes on, if any - one it lies within, the last one reached out under
+		/// it when the world's ground there is near the terrace's height, or a new one past a ramp from the last
+		/// </summary>
+		/// <param name="terraces">The farm's terraces, nearest the walls first, at least one</param>
+		/// <param name="from">How far out from the city's middle the thing's ground starts, with the ground leveled
+		/// around it</param>
+		/// <param name="to">How far out it ends</param>
+		/// <param name="ground">How high the world's ground under it stands on average, from the city's height</param>
+		/// <param name="anyHeight">Whether the last terrace reaches out under it however the ground lies</param>
+		/// <param name="step">Where it goes</param>
+		/// <returns>False when it can't go there - across a ramp, or on a ramp's ground</returns>
+		internal static bool TerraceFor(List<Terrace> terraces, float from, float to, float ground, bool anyHeight, out TerraceStep step)
+		{
+			step = default(TerraceStep);
+			Terrace last = terraces[terraces.Count - 1];
+			if (to <= last.To)
+			{
+				for (int i = 0; i < terraces.Count; i++)
+				{
+					if (terraces[i].From <= from && to <= terraces[i].To)
+					{
+						step = new TerraceStep { Index = i, To = terraces[i].To, Level = terraces[i].Level };
+						return(true);
+					}
+				}
+				return(false);
+			}
+			if (from < last.From)
+			{
+				return(false);
+			}
+			if (anyHeight || Mathf.Abs(ground - last.Level) <= TerraceSlack)
+			{
+				step = new TerraceStep { Index = terraces.Count - 1, To = to, Level = last.Level };
+				return(true);
+			}
+			float level = Mathf.Clamp(ground, last.Level - MostStep, last.Level + MostStep);
+			if (from - last.To < Mathf.Abs(level - last.Level) * RampRun)
+			{
+				return(false);
+			}
+			step = new TerraceStep { Index = -1, From = from, To = to, Level = level };
+			return(true);
+		}
+
+		/// <summary>
+		/// Puts a thing's ground on a farm's terraces as worked out (see TerraceFor)
+		/// </summary>
+		/// <param name="terraces">The farm's terraces</param>
+		/// <param name="step">Where its ground goes</param>
+		/// <returns>The height of its terrace</returns>
+		internal static float TakeTerrace(List<Terrace> terraces, TerraceStep step)
+		{
+			if (step.Index < 0)
+			{
+				terraces.Add(new Terrace { From = step.From, To = step.To, Level = step.Level });
+			}
+			else
+			{
+				terraces[step.Index].To = Mathf.Max(terraces[step.Index].To, step.To);
+			}
+			return(step.Level);
+		}
+
+		/// <summary>
+		/// The world's ground across a farm, from the city's height, read every GroundCell and summed so its average under
+		/// any box is quick to work out
+		/// </summary>
+		internal class GroundTable
+		{
+			/// <summary>
+			/// The corner of the first cell, how many cells there are across and along, and the sums of the heights of
+			/// the cells before each corner, a row longer and a column wider than the cells
+			/// </summary>
+			private readonly Vector2 min;
+			private readonly int columns;
+			private readonly int rows;
+			private readonly double[] sums;
+
+			/// <summary>
+			/// Reads the world's ground across an area
+			/// </summary>
+			/// <param name="area">The area, in the city's coordinates</param>
+			/// <param name="ground">The world's height at a point, from the city's height</param>
+			internal GroundTable(CityLayout.Box area, System.Func<Vector2, float> ground)
+			{
+				min = area.Min;
+				columns = Mathf.Max(1, Mathf.CeilToInt((area.Max.x - area.Min.x) / GroundCell));
+				rows = Mathf.Max(1, Mathf.CeilToInt((area.Max.y - area.Min.y) / GroundCell));
+				sums = new double[(columns + 1) * (rows + 1)];
+				for (int row = 0; row < rows; row++)
+				{
+					for (int column = 0; column < columns; column++)
+					{
+						float height = ground(min + new Vector2((column + 0.5f) * GroundCell, (row + 0.5f) * GroundCell));
+						sums[(row + 1) * (columns + 1) + column + 1] = height + sums[row * (columns + 1) + column + 1] + sums[(row + 1) * (columns + 1) + column] - sums[row * (columns + 1) + column];
+					}
+				}
+			}
+
+			/// <summary>
+			/// Gets the average height of the cells whose middles lie in a box, or of the cell nearest its middle along an
+			/// axis it takes in no middle of
+			/// </summary>
+			/// <param name="box">The box, in the city's coordinates</param>
+			/// <returns>The height, from the city's</returns>
+			internal float Average(CityLayout.Box box)
+			{
+				Vector2 half = new Vector2(0.5f, 0.5f);
+				Vector2Int first = Span((box.Min - min) / GroundCell - half, (box.Max - min) / GroundCell - half, (box.Center - min) / GroundCell - half, out Vector2Int last);
+				int stride = columns + 1;
+				double sum = sums[(last.y + 1) * stride + last.x + 1] - sums[first.y * stride + last.x + 1] - sums[(last.y + 1) * stride + first.x] + sums[first.y * stride + first.x];
+				return((float)(sum / ((last.x - first.x + 1) * (last.y - first.y + 1))));
+			}
+
+			/// <summary>
+			/// Finds the first and last cells whose middles lie in a box along each axis, kept on the table - the cell
+			/// nearest the box's middle along an axis where none does
+			/// </summary>
+			/// <param name="low">The box's corner with the lowest x and z, in cells from the first cell's middle</param>
+			/// <param name="high">Its corner with the highest</param>
+			/// <param name="middle">Its middle</param>
+			/// <param name="last">The last cell's column and row</param>
+			/// <returns>The first cell's column and row</returns>
+			private Vector2Int Span(Vector2 low, Vector2 high, Vector2 middle, out Vector2Int last)
+			{
+				int x0 = Mathf.CeilToInt(low.x);
+				int x1 = Mathf.FloorToInt(high.x);
+				if (x0 > x1)
+				{
+					x0 = Mathf.RoundToInt(middle.x);
+					x1 = x0;
+				}
+				int y0 = Mathf.CeilToInt(low.y);
+				int y1 = Mathf.FloorToInt(high.y);
+				if (y0 > y1)
+				{
+					y0 = Mathf.RoundToInt(middle.y);
+					y1 = y0;
+				}
+				last = new Vector2Int(Mathf.Clamp(x1, 0, columns - 1), Mathf.Clamp(y1, 0, rows - 1));
+				return(new Vector2Int(Mathf.Clamp(x0, 0, columns - 1), Mathf.Clamp(y0, 0, rows - 1)));
+			}
 		}
 
 		/// <summary>
@@ -210,15 +439,17 @@ namespace VikingVillages
 		/// half when there's none</param>
 		/// <param name="farmhouseDoor">Which way the farmhouse's doors face in its design</param>
 		/// <param name="spacing">The spacing of a crop's plants, in meters, by its key</param>
+		/// <param name="ground">The world's height at a point in the city's coordinates, from the city's height, for the
+		/// farms' terraces, or null to lay them on one terrace at the city's height</param>
 		/// <returns>The farms, one for each of those gates</returns>
-		internal static List<Farm> Lay(CityWalls.Plan walls, float start, Vector2 farmhouse, Vector2 farmhouseDoor, System.Func<string, float> spacing)
+		internal static List<Farm> Lay(CityWalls.Plan walls, float start, Vector2 farmhouse, Vector2 farmhouseDoor, System.Func<string, float> spacing, System.Func<Vector2, float> ground = null)
 		{
 			List<Farm> farms = new List<Farm>();
 			List<CityLayout.Box> taken = new List<CityLayout.Box>();
 			for (int i = 0; i < Mathf.Min(walls.Gates.Length, FarmCount); i++)
 			{
 				int side = GateSide(walls, walls.Gates[i]);
-				Farm farm = LayOne(walls, side, walls.Gates[i], start, farmhouse, farmhouseDoor, spacing, taken);
+				Farm farm = LayOne(walls, side, walls.Gates[i], start, farmhouse, farmhouseDoor, spacing, taken, ground);
 				farms.Add(farm);
 				taken.Add(farm.Box.Grow(Gap));
 			}
@@ -249,7 +480,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lays out the farm outside one gate - its path, then its farmhouse, fields, pen, windmill, ward, carts and
-		/// signpost, each on the free spot nearest the gate and the path
+		/// signpost, each on the free spot nearest the gate and the path, and on its terraces
 		/// </summary>
 		/// <param name="walls">The city's walls</param>
 		/// <param name="side">The gate's side</param>
@@ -259,8 +490,9 @@ namespace VikingVillages
 		/// <param name="farmhouseDoor">Which way the farmhouse's doors face in its design</param>
 		/// <param name="spacing">The spacing of a crop's plants, by its key</param>
 		/// <param name="taken">The ground other farms take, kept clear</param>
+		/// <param name="ground">The world's height at a point, from the city's height, or null for flat ground</param>
 		/// <returns>The farm</returns>
-		private static Farm LayOne(CityWalls.Plan walls, int side, Vector2 gate, float start, Vector2 farmhouse, Vector2 farmhouseDoor, System.Func<string, float> spacing, List<CityLayout.Box> taken)
+		private static Farm LayOne(CityWalls.Plan walls, int side, Vector2 gate, float start, Vector2 farmhouse, Vector2 farmhouseDoor, System.Func<string, float> spacing, List<CityLayout.Box> taken, System.Func<Vector2, float> ground)
 		{
 			Vector2 outward = CityLayout.Sides[side];
 			Vector2 along = CityWalls.AxisOf(side);
@@ -286,9 +518,16 @@ namespace VikingVillages
 			float pathStart = lineAt;
 			List<CityLayout.Box> used = new List<CityLayout.Box>(taken);
 			float farthest = lineAt + start;
+			farm.Terraces.Add(new Terrace { From = lineAt, To = lineAt + start, Level = 0f });
+			GroundTable table = null;
+			if (ground != null)
+			{
+				float gateAlong = Vector2.Dot(gate, along);
+				table = new GroundTable(CityLayout.Box.Of(along * (gateAlong - MostAside) + outward * lineAt, along * (gateAlong + MostAside) + outward * (lineAt + start + MostOut)), ground);
+			}
 			foreach (Thing thing in things)
 			{
-				if (!Place(thing, farm, along, lineAt + start, used, farmhouseDoor))
+				if (!Place(thing, farm, along, lineAt + start, used, farmhouseDoor, table, false) && !Place(thing, farm, along, lineAt + start, used, farmhouseDoor, table, true))
 				{
 					continue;
 				}
@@ -340,17 +579,19 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Places one of a farm's things on the free spot nearest the gate and the path - its middle a whole step out
-		/// and to the side, beside the path, clear of what's placed - turned so a field's or pen's gate, or the
-		/// farmhouse's doors, face the path
+		/// and to the side, beside the path, clear of what's placed, and with its ground on one of the farm's terraces
+		/// (see TerraceFor) - turned so a field's or pen's gate, or the farmhouse's doors, face the path
 		/// </summary>
 		/// <param name="thing">The thing</param>
-		/// <param name="farm">Its farm, whose gate and direction are set</param>
+		/// <param name="farm">Its farm, whose gate, direction and first terrace are set</param>
 		/// <param name="along">The direction along the walls</param>
 		/// <param name="startAt">How far out from the city's middle the farm starts, along its direction out</param>
 		/// <param name="used">The ground taken, grown by the gap kept</param>
 		/// <param name="farmhouseDoor">Which way the farmhouse's doors face in its design</param>
+		/// <param name="ground">The world's ground across the farm, or null for flat ground</param>
+		/// <param name="anyHeight">Whether the last terrace reaches out under it however the ground lies</param>
 		/// <returns>False when there's no room for it</returns>
-		private static bool Place(Thing thing, Farm farm, Vector2 along, float startAt, List<CityLayout.Box> used, Vector2 farmhouseDoor)
+		private static bool Place(Thing thing, Farm farm, Vector2 along, float startAt, List<CityLayout.Box> used, Vector2 farmhouseDoor, GroundTable ground, bool anyHeight)
 		{
 			float gateAlong = Vector2.Dot(farm.Gate, along);
 			float pathHalf = PathWidth / 2f + Gap;
@@ -359,6 +600,7 @@ namespace VikingVillages
 			Vector2 bestCenter = Vector2.zero;
 			float bestYaw = 0f;
 			CityLayout.Box bestBox = default(CityLayout.Box);
+			TerraceStep bestStep = default(TerraceStep);
 			foreach (int sign in new[] { 1, -1 })
 			{
 				// Turned so its own x - its gate's side - faces the path, which is across the farm
@@ -382,11 +624,19 @@ namespace VikingVillages
 						{
 							continue;
 						}
+						float from = Mathf.Min(Vector2.Dot(box.Min, farm.Out), Vector2.Dot(box.Max, farm.Out)) - CityPlan.FarmMargin;
+						float to = Mathf.Max(Vector2.Dot(box.Min, farm.Out), Vector2.Dot(box.Max, farm.Out)) + CityPlan.FarmMargin;
+						float under = ((ground != null) ? ground.Average(box) : 0f);
+						if (!TerraceFor(farm.Terraces, from, to, under, anyHeight, out TerraceStep step))
+						{
+							continue;
+						}
 						found = true;
 						bestCost = cost;
 						bestCenter = center;
 						bestYaw = yaw;
 						bestBox = box;
+						bestStep = step;
 						break;
 					}
 				}
@@ -398,6 +648,7 @@ namespace VikingVillages
 			thing.Center = bestCenter;
 			thing.Yaw = bestYaw;
 			thing.Box = bestBox;
+			thing.Level = TakeTerrace(farm.Terraces, bestStep);
 			return(true);
 		}
 
