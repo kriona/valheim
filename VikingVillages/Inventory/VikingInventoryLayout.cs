@@ -609,16 +609,18 @@ namespace VikingVillages
 		/// Grows the viking's inventory panel down by however much its rows - a fifth and sixth with wider and deeper
 		/// pockets - stand taller than the grid shows, the way the game grows the player's for theirs (see
 		/// InventoryGui.SetInventorySize), so they show without scrolling. The grid grows with the panel, and is grown
-		/// along with it when it doesn't
+		/// along with it when it doesn't. The rows' height is worked out from the inventory the way the game sizes the
+		/// grid (see InventoryGrid.UpdateGui), since the grid's content stretches with the panel, and measuring it would
+		/// have the panel grow with every look and the game shrink it back every frame
 		/// </summary>
 		private static void FitRows()
 		{
 			RectTransform view = ((grid != null) ? grid.transform as RectTransform : null);
-			if (container == null || view == null || grid.m_gridRoot == null)
+			if (container == null || view == null || grid.m_gridRoot == null || grid.m_inventory == null)
 			{
 				return;
 			}
-			float rows = grid.m_gridRoot.rect.height;
+			float rows = grid.m_inventory.GetHeight() * grid.m_elementSpace;
 			float growth = Mathf.Max(0f, rows - gridHeight);
 			if (Mathf.Approximately(growth, grownBy))
 			{
