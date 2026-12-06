@@ -117,6 +117,22 @@ namespace VikingVillages
 		private static readonly Dictionary<ZDOID, MissingPieces> missingCache = new Dictionary<ZDOID, MissingPieces>();
 
 		/// <summary>
+		/// Seconds each village's damaged pieces are kept before they're worked out again - every viking looking for work
+		/// asks for them, and working them out goes through every building piece loaded
+		/// </summary>
+		private const float DamagedInterval = 3f;
+
+		/// <summary>
+		/// The share of its most health a piece needs to count as whole rather than damaged
+		/// </summary>
+		private const float FullHealthShare = 0.999f;
+
+		/// <summary>
+		/// Each village's damaged pieces and when they were worked out, by its generator's ZDO
+		/// </summary>
+		private static readonly Dictionary<ZDOID, KeyValuePair<float, List<WearNTear>>> damagedCache = new Dictionary<ZDOID, KeyValuePair<float, List<WearNTear>>>();
+
+		/// <summary>
 		/// A noted piece as it's written - its prefab, where it stood, its angles in degrees and the wood it takes to
 		/// build
 		/// </summary>
@@ -820,23 +836,57 @@ namespace VikingVillages
 			cache.Clear();
 			standingCache.Clear();
 			missingCache.Clear();
+			damagedCache.Clear();
 			reportedMissing.Clear();
 		}
 
 		/// <summary>
 		/// Lists the loaded building pieces in and around a village that are below full health, whoever built them - its
 		/// houses, fences and pens, its fire, and what players have built there - leaving out those inside an active ward
-		/// and those the rain is still wearing down (see RainWorn)
+		/// and those the rain is still wearing down (see RainWorn). The list is worked out once every DamagedInterval
+		/// seconds for each village and shared by its vikings, each getting a copy of its own without the pieces destroyed
+		/// or repaired since
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>The damaged pieces</returns>
 		public static List<WearNTear> Damaged(Village village)
 		{
-			List<WearNTear> damaged = new List<WearNTear>();
-			if (village == null)
+			if (village == null || village.Zdo == null)
 			{
-				return(damaged);
+				return(new List<WearNTear>());
 			}
+			ZDOID id = village.Zdo.m_uid;
+			if (damagedCache.TryGetValue(id, out KeyValuePair<float, List<WearNTear>> kept) && Time.time - kept.Key < DamagedInterval)
+			{
+				return(kept.Value.FindAll(StillDamaged));
+			}
+			List<WearNTear> damaged = FindDamaged(village);
+			damagedCache[id] = new KeyValuePair<float, List<WearNTear>>(Time.time, damaged);
+			return(new List<WearNTear>(damaged));
+		}
+
+		/// <summary>
+		/// Checks whether a piece from a village's kept damaged pieces is still there and still below full health
+		/// </summary>
+		/// <param name="wear">The piece</param>
+		/// <returns>True when it is</returns>
+		private static bool StillDamaged(WearNTear wear)
+		{
+			if (wear == null || wear.m_nview == null || !wear.m_nview.IsValid() || wear.m_health <= 0f)
+			{
+				return(false);
+			}
+			return(wear.m_nview.GetZDO().GetFloat(ZDOVars.s_health, wear.m_health) < wear.m_health * FullHealthShare);
+		}
+
+		/// <summary>
+		/// Works out a village's damaged pieces, going through every building piece loaded (see Damaged)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>The damaged pieces</returns>
+		private static List<WearNTear> FindDamaged(Village village)
+		{
+			List<WearNTear> damaged = new List<WearNTear>();
 			long start = PerfLog.Start();
 			foreach (WearNTear wear in WearNTear.GetAllInstances())
 			{
@@ -856,7 +906,7 @@ namespace VikingVillages
 					continue;
 				}
 				float health = zdo.GetFloat(ZDOVars.s_health, wear.m_health);
-				if (health < wear.m_health * 0.999f && !RainWorn(Wet(wear), health / wear.m_health))
+				if (health < wear.m_health * FullHealthShare && !RainWorn(Wet(wear), health / wear.m_health))
 				{
 					damaged.Add(wear);
 				}
