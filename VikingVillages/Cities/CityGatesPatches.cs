@@ -1,36 +1,50 @@
 using HarmonyLib;
+using Kriona.Vikings;
 
 namespace VikingVillages
 {
 	/// <summary>
-	/// Has the rest of a city's gates follow one of its pieces someone opens or closes (see CityGates.Follow) - on the
-	/// piece's owner, where the use lands
+	/// Keeps players from opening or closing a piece of a city's gates - only the gates' opening and closing moves them
+	/// (see CityGates.IsGatePiece)
 	/// </summary>
-	[HarmonyPatch(typeof(Door), nameof(Door.RPC_UseDoor))]
-	public static class CityGateFollowPatch
+	[HarmonyPatch(typeof(Door), nameof(Door.Interact))]
+	public static class CityGateUsePatch
 	{
 		/// <summary>
-		/// Notes whether the piece was open before the use
+		/// Skips the game's use of a gate piece
 		/// </summary>
-		/// <param name="__instance">The piece</param>
-		/// <param name="__state">Its state before the use</param>
-		private static void Prefix(Door __instance, out int __state)
+		/// <param name="__instance">The door</param>
+		/// <param name="__result">Whether the use was handled</param>
+		/// <returns>False to skip the game's use</returns>
+		private static bool Prefix(Door __instance, ref bool __result)
 		{
-			__state = ((__instance.m_nview != null && __instance.m_nview.IsValid()) ? __instance.m_nview.GetZDO().GetInt(ZDOVars.s_state) : 0);
+			if (!ServerCheck.Active || !CityGates.IsGatePiece(__instance))
+			{
+				return(true);
+			}
+			__result = false;
+			return(false);
 		}
+	}
 
+	/// <summary>
+	/// Shows only a gate piece's name when a player looks at it, without the key that would open or close it
+	/// </summary>
+	[HarmonyPatch(typeof(Door), nameof(Door.GetHoverText))]
+	public static class CityGateHoverPatch
+	{
 		/// <summary>
-		/// Moves the rest of the gates once the piece has moved
+		/// Replaces the hover text with the piece's name
 		/// </summary>
-		/// <param name="__instance">The piece</param>
-		/// <param name="__state">Its state before the use</param>
-		private static void Postfix(Door __instance, int __state)
+		/// <param name="__instance">The door</param>
+		/// <param name="__result">The door's hover text</param>
+		private static void Postfix(Door __instance, ref string __result)
 		{
-			if (__instance.m_nview == null || !__instance.m_nview.IsValid() || __instance.m_nview.GetZDO().GetInt(ZDOVars.s_state) == __state)
+			if (!ServerCheck.Active || !CityGates.IsGatePiece(__instance))
 			{
 				return;
 			}
-			CityGates.Follow(__instance);
+			__result = Localization.instance.Localize(__instance.m_name);
 		}
 	}
 }

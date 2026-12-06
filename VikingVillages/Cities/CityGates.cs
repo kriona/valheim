@@ -7,20 +7,27 @@ namespace VikingVillages
 	/// <summary>
 	/// Opens a city's gates and lowers its drawbridges at 6:00, and closes them at night once the last of its vikings
 	/// is inside the walls, or as a raid comes once they're all in (see CITIES.md's Gates) - on the client that owns the
-	/// city's anchor, and only as what they should be changes, so a player opening or closing a gate between times is left
-	/// to it. Opening or closing any piece of a gate moves all of them, and at night the guards open the gates for a
-	/// player who waves from outside or asks one of them, closing them again once HoldOpen has passed. They're held as
-	/// they are while a player or viking stands on a lowered drawbridge, and shut while one stands where a raised one
-	/// would come down. The vikings never move a gate's piece themselves (see KeptFromVikings)
+	/// city's anchor, and only as what they should be changes. Every piece of every gate moves together, each gate's two
+	/// Darkwood Gates swinging inward side by side, and at night the guards open the gates for a player who waves from
+	/// outside or asks one of them, closing them again once HoldOpen has passed. They're held as they are while a player
+	/// or viking stands on a lowered drawbridge, and shut while one stands where a raised one would come down. Neither
+	/// the vikings (see KeptFromVikings) nor players (see CityGateUsePatch) move a gate's piece themselves
 	/// </summary>
 	internal static class CityGates
 	{
 		/// <summary>
 		/// The gate's doors and its drawbridge
 		/// </summary>
-		internal static readonly string[] GatePrefabs = { "darkwood_gate", DrawbridgePrefab };
+		internal static readonly string[] GatePrefabs = { DarkwoodGatePrefab, DrawbridgePrefab };
+		internal const string DarkwoodGatePrefab = "darkwood_gate";
 		internal const string DrawbridgePrefab = "piece_drawbridge";
+		internal static readonly int DarkwoodGateHash = DarkwoodGatePrefab.GetStableHashCode();
 		internal static readonly int DrawbridgeHash = DrawbridgePrefab.GetStableHashCode();
+
+		/// <summary>
+		/// How far out from a Darkwood Gate the point it's opened away from stands, in meters, so it swings into the city
+		/// </summary>
+		private const float SwingFrom = 2f;
 
 		/// <summary>
 		/// On a door, that it's a piece of a city's gates (see CityBuilder)
@@ -272,7 +279,7 @@ namespace VikingVillages
 				}
 			}
 			heldBack.Remove(zdo.m_uid);
-			int moved = SetAll(doors, open);
+			int moved = SetAll(doors, open, anchor);
 			setOpen[zdo.m_uid] = open;
 			if (moved > 0)
 			{
@@ -510,12 +517,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Opens or closes doors, taking each one's ownership as needed
+		/// Opens or closes a city's gate pieces, taking each one's ownership as needed - a Darkwood Gate swinging into the
+		/// city, so a gate's two swing the same way, side by side - and starts each moving at once rather than when the
+		/// game next looks at it, so they all move together
 		/// </summary>
 		/// <param name="doors">The doors</param>
 		/// <param name="open">True to open them</param>
+		/// <param name="anchor">Where the city's anchor stands</param>
 		/// <returns>How many moved</returns>
-		private static int SetAll(List<Door> doors, bool open)
+		private static int SetAll(List<Door> doors, bool open, Vector3 anchor)
 		{
 			int moved = 0;
 			foreach (Door door in doors)
@@ -530,10 +540,42 @@ namespace VikingVillages
 				{
 					door.m_nview.ClaimOwnership();
 				}
-				doorZdo.Set(ZDOVars.s_state, (open ? 1 : 0));
+				doorZdo.Set(ZDOVars.s_state, (open ? OpenState(door, anchor) : 0));
+				door.UpdateState();
 				moved++;
 			}
 			return(moved);
+		}
+
+		/// <summary>
+		/// Works out the state a gate piece opens to - a Darkwood Gate's away from a point out past it from the city's
+		/// middle, so it swings into the city, and a drawbridge's lowered
+		/// </summary>
+		/// <param name="door">The piece</param>
+		/// <param name="anchor">Where the city's anchor stands</param>
+		/// <returns>The state</returns>
+		private static int OpenState(Door door, Vector3 anchor)
+		{
+			if (door.m_nview.GetZDO().GetPrefab() != DarkwoodGateHash)
+			{
+				return(1);
+			}
+			Vector3 position = door.transform.position;
+			return(SwingInState(door.transform.forward, position, anchor));
+		}
+
+		/// <summary>
+		/// Works out the state that swings a door into a city, the way the game opens it away from someone standing outside
+		/// it (see DoorGeometry.OpenState)
+		/// </summary>
+		/// <param name="forward">The door's forward direction</param>
+		/// <param name="position">The door's position</param>
+		/// <param name="anchor">Where the city's anchor stands</param>
+		/// <returns>1 or -1</returns>
+		internal static int SwingInState(Vector3 forward, Vector3 position, Vector3 anchor)
+		{
+			Vector3 outward = new Vector3(position.x - anchor.x, 0f, position.z - anchor.z).normalized;
+			return(DoorGeometry.OpenState(forward, position, position + outward * SwingFrom));
 		}
 
 		/// <summary>
@@ -559,62 +601,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the loaded city a door is a piece of the gates of
+		/// Checks whether a door is a piece of a city's gates - a Darkwood Gate or drawbridge the city built at a gate,
+		/// which only the gates' opening and closing moves, so players can't open or close it (see CityGateUsePatch)
 		/// </summary>
 		/// <param name="door">The door</param>
-		/// <param name="plan">The city's plan</param>
-		/// <returns>The city, or null when the door isn't a city's gate</returns>
-		private static Village CityOfGate(Door door, out CityPlan plan)
+		/// <returns>True when it is</returns>
+		public static bool IsGatePiece(Door door)
 		{
-			plan = null;
-			if (door == null || door.m_nview == null || !door.m_nview.IsValid() || System.Array.IndexOf(GatePrefabs, Utils.GetPrefabName(door.gameObject)) < 0)
-			{
-				return(null);
-			}
-			Vector3 position = door.transform.position;
-			foreach (Village village in Village.Loaded())
-			{
-				if (!village.IsCity())
-				{
-					continue;
-				}
-				CityPlan cityPlan = CityBuilder.PlanOf(village.Zdo);
-				if (cityPlan == null)
-				{
-					continue;
-				}
-				Vector3 anchor = village.Zdo.GetPosition();
-				foreach (CityPlan.Item item in cityPlan.Items)
-				{
-					if (item.Kind == CityPlan.ItemKind.Piece && item.Building < 0 && System.Array.IndexOf(GatePrefabs, item.Part.Prefab) >= 0 && Utils.DistanceXZ(anchor + new Vector3(item.Position.x, 0f, item.Position.z), position) <= PieceMatch)
-					{
-						plan = cityPlan;
-						return(village);
-					}
-				}
-			}
-			return(null);
-		}
-
-		/// <summary>
-		/// Has the rest of a city's gates follow one of its pieces someone just opened or closed - called on the client
-		/// that owns the piece, once it has moved
-		/// </summary>
-		/// <param name="door">The piece</param>
-		public static void Follow(Door door)
-		{
-			Village city = CityOfGate(door, out CityPlan plan);
-			if (city == null)
-			{
-				return;
-			}
-			List<Door> doors = Doors(plan, city.Zdo.GetPosition());
-			if (doors == null)
-			{
-				return;
-			}
-			doors.Remove(door);
-			SetAll(doors, door.m_nview.GetZDO().GetInt(ZDOVars.s_state) != 0);
+			return(door != null && door.m_nview != null && door.m_nview.IsValid() && door.m_nview.GetZDO().GetBool(GateKey));
 		}
 
 		/// <summary>

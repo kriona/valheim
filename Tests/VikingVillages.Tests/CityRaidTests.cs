@@ -91,6 +91,24 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a gate's two Darkwood Gates, facing opposite ways, take opposite states so both swing into the
+		/// city, the way a single door opened from outside does
+		/// </summary>
+		[Fact]
+		public void SwingsBothGateWingsIn()
+		{
+			Vector3 anchor = Vector3.zero;
+			Vector3 north = new Vector3(0f, 0f, 1f);
+			Vector3 south = new Vector3(0f, 0f, -1f);
+			Vector3 left = new Vector3(-1f, 0f, 40f);
+			Vector3 right = new Vector3(1f, 0f, 40f);
+			Assert.Equal(-1, CityGates.SwingInState(north, left, anchor));
+			Assert.Equal(1, CityGates.SwingInState(south, right, anchor));
+			Assert.Equal(DoorGeometry.OpenState(north, left, left + north * 2f), CityGates.SwingInState(north, left, anchor));
+			Assert.Equal(1, CityGates.SwingInState(north, new Vector3(0f, 0f, -40f), anchor));
+		}
+
+		/// <summary>
 		/// Checks that a Viking's place in the spread stays within it
 		/// </summary>
 		[Fact]
