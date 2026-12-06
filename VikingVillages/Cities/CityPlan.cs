@@ -19,13 +19,27 @@ namespace VikingVillages
 	{
 		/// <summary>
 		/// The ground outside the walls, from the walls' outer face - a strip set with sharp stakes, then the moat, dug
-		/// MoatDepth meters below the city's ground, then ground banking back to the world's own over Blend meters - in
-		/// meters
+		/// MoatDepth meters below the city's ground, then ground banking back to the world's own over Blend meters, or
+		/// farther the farther it has to climb or drop, up to BankMax (see BankWidth) - in meters
 		/// </summary>
 		internal const float StakeStrip = 3f;
 		internal const float MoatWidth = 4.5f;
 		internal const float MoatDepth = 8f;
 		internal const float Blend = 20f;
+		internal const float BankMax = 36f;
+
+		/// <summary>
+		/// How many meters a bank runs out for each meter it climbs or drops, until it reaches its widest - so its
+		/// steepest, at its middle, is half again as steep, 1 in 2 (see Smooth)
+		/// </summary>
+		internal const float BankRun = 3f;
+
+		/// <summary>
+		/// The least distance each way from a point that the ground loads around it before the city is built - the zones
+		/// within two of the point's own - in meters, so every one of the city's Areas lies within it of a load point,
+		/// and every load point within it of the city's middle (see LoadPoints)
+		/// </summary>
+		internal const float LoadReach = 128f;
 
 		/// <summary>
 		/// The sharp stakes' size, from the prefab - how far its frame reaches behind its spot, how far its spikes reach
@@ -181,9 +195,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// The ground leveled to the city's height, the box around all the ground the city's building reaches - its walls,
-		/// moat, farms and the ground banking back past them - and the parts of that box it reaches: the walls out past
-		/// the moat's bank, and each farm with the ground banking back past it, leaving the corners between them as the
-		/// world made them
+		/// moat, farms and the ground banking back past them - and the parts of that box it reaches: the walls out to
+		/// Blend past the moat, a strip along each side out to BankMax past it, for where the bank runs farther, and each
+		/// farm with the ground banking back past it, leaving the corners between them as the world made them
 		/// </summary>
 		public CityLayout.Box Flat;
 		public CityLayout.Box Site;
@@ -196,11 +210,13 @@ namespace VikingVillages
 
 		/// <summary>
 		/// How far past the farms' ground is leveled, so their fences stand on level ground, and how far past that it
-		/// banks back to the world's own, in meters - less far than past the moat, so a farm's ground loads around a
-		/// player standing in its middle
+		/// banks back to the world's own, in meters - FarmBlend, or farther the farther it has to climb or drop, up to
+		/// FarmBankMax (see BankWidth) - less far than past the moat, so a farm's ground loads around a player standing in
+		/// its middle
 		/// </summary>
 		internal const float FarmMargin = 2f;
 		internal const float FarmBlend = 10f;
+		internal const float FarmBankMax = 20f;
 
 		/// <summary>
 		/// The stone paths from the roads to the buildings' doors, each from the door to where it meets the road
@@ -338,15 +354,16 @@ namespace VikingVillages
 			plan.MoatFrom = plan.StakesFrom + StakeStrip;
 			plan.MoatTo = plan.MoatFrom + MoatWidth;
 			plan.Flat = plan.Walls.Line.Grow(plan.MoatFrom);
-			plan.Site = plan.Walls.Line.Grow(plan.MoatTo + Blend);
-			plan.Areas.Add(plan.Site);
+			plan.Areas.Add(plan.Walls.Line.Grow(plan.MoatTo + Blend));
+			plan.Areas.AddRange(BankStrips(plan.Walls.Line, plan.MoatTo));
+			plan.Site = plan.Walls.Line.Grow(plan.MoatTo + BankMax);
 			VillageBlueprints.Design farmhouse = designs.Farmhouse;
 			Vector2 farmhouseHalf = ((farmhouse != null) ? farmhouse.Half : Vector2.zero);
 			Vector2 farmhouseDoor = ((farmhouse != null) ? new Vector2(farmhouse.DoorDirection.x, farmhouse.DoorDirection.z) : new Vector2(0f, 1f));
 			plan.Farms = CityFarms.Lay(plan.Walls, plan.MoatTo + CityFarms.StartPastMoat, farmhouseHalf, farmhouseDoor, spacing);
 			foreach (CityFarms.Farm farm in plan.Farms)
 			{
-				CityLayout.Box area = farm.Box.Grow(FarmMargin + FarmBlend);
+				CityLayout.Box area = farm.Box.Grow(FarmMargin + FarmBankMax);
 				plan.Areas.Add(area);
 				plan.Site = plan.Site.Union(area);
 			}
@@ -1008,8 +1025,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists the points the ground of the city's Areas loads around before it's built, one in the middle of each - the
-		/// city's middle for its walls, since a player arriving goes there, and each farm's middle
+		/// Lists the points the ground of the city's Areas loads around before it's built - the city's middle for its
+		/// walls, since a player arriving goes there, each farm's middle, and the middle of each bank strip that reaches
+		/// past LoadReach of the city's middle, brought in to within LoadReach of it
 		/// </summary>
 		/// <returns>The points, in the city's coordinates</returns>
 		public List<Vector2> LoadPoints()
@@ -1019,7 +1037,25 @@ namespace VikingVillages
 			{
 				points.Add((farm.Box.Min + farm.Box.Max) / 2f);
 			}
+			foreach (CityLayout.Box strip in BankStrips(Walls.Line, MoatTo))
+			{
+				if (!Loads(Vector2.zero, strip))
+				{
+					points.Add(new Vector2(Mathf.Clamp(strip.Center.x, -LoadReach, LoadReach), Mathf.Clamp(strip.Center.y, -LoadReach, LoadReach)));
+				}
+			}
 			return(points);
+		}
+
+		/// <summary>
+		/// Checks whether an area's ground all loads around a point - lying within LoadReach of it each way
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <param name="area">The area</param>
+		/// <returns>True when it does</returns>
+		internal static bool Loads(Vector2 point, CityLayout.Box area)
+		{
+			return(area.Min.x >= point.x - LoadReach && area.Max.x <= point.x + LoadReach && area.Min.y >= point.y - LoadReach && area.Max.y <= point.y + LoadReach);
 		}
 
 		/// <summary>
@@ -1046,11 +1082,12 @@ namespace VikingVillages
 			{
 				return(-MoatDepth);
 			}
-			float pastMoat = Smooth(DistanceOutside(Walls.Line.Grow(MoatTo), point) / Blend);
-			float height = Mathf.Lerp(Mathf.Clamp(ground, -MoatDepth, 0f), ground, pastMoat);
+			float start = Mathf.Clamp(ground, -MoatDepth, 0f);
+			float pastMoat = Smooth(DistanceOutside(Walls.Line.Grow(MoatTo), point) / BankWidth(ground - start, Blend, BankMax));
+			float height = Mathf.Lerp(start, ground, pastMoat);
 			foreach (CityFarms.Farm farm in Farms)
 			{
-				float pastFarm = Smooth(DistanceOutside(farm.Box.Grow(FarmMargin), point) / FarmBlend);
+				float pastFarm = Smooth(DistanceOutside(farm.Box.Grow(FarmMargin), point) / BankWidth(ground, FarmBlend, FarmBankMax));
 				float banked = Mathf.Lerp(0f, ground, pastFarm);
 				if (Mathf.Abs(banked) < Mathf.Abs(height))
 				{
@@ -1058,6 +1095,62 @@ namespace VikingVillages
 				}
 			}
 			return(height);
+		}
+
+		/// <summary>
+		/// How far the ground can move up or down under a tree, rock or plant the world grew on a bank before it's cleared
+		/// away, in meters
+		/// </summary>
+		private const float GrowthShift = 0.3f;
+
+		/// <summary>
+		/// Checks whether what the world grew at a point of the city's ground is left standing as the city is built -
+		/// out past where the banks always reach, Blend past the moat and FarmBlend past the farms, off the roads, where
+		/// the ground hardly moves, so a bank that runs no farther than it has to leaves the land past it as it was
+		/// </summary>
+		/// <param name="point">The point, in the city's coordinates</param>
+		/// <param name="ground">How high the ground there stands as the world made it, from the city's height</param>
+		/// <returns>True when it's left</returns>
+		internal bool KeepsGrowth(Vector2 point, float ground)
+		{
+			if (Walls.Line.Grow(MoatTo + Blend).Contains(point) || Farms.Exists((CityFarms.Farm farm) => farm.Box.Grow(FarmMargin + FarmBlend).Contains(point)) || OnRoad(point))
+			{
+				return(false);
+			}
+			return(Mathf.Abs(GroundAt(point, ground) - ground) <= GrowthShift);
+		}
+
+		/// <summary>
+		/// Works out how far a bank runs out to climb or drop a height - BankRun meters for each meter, no less than its
+		/// least and no more than its most
+		/// </summary>
+		/// <param name="rise">How far it climbs or drops, in meters</param>
+		/// <param name="least">The least it runs out</param>
+		/// <param name="most">The most it runs out</param>
+		/// <returns>How far it runs out, in meters</returns>
+		internal static float BankWidth(float rise, float least, float most)
+		{
+			return(Mathf.Clamp(Mathf.Abs(rise) * BankRun, least, most));
+		}
+
+		/// <summary>
+		/// Lays out the strips along each side of the walls where the bank past the moat runs farther than Blend, out to
+		/// BankMax - each its own area, so it loads around a point of its own (see LoadPoints)
+		/// </summary>
+		/// <param name="line">The walls' line</param>
+		/// <param name="moatTo">How far past the line the moat ends</param>
+		/// <returns>The strips - north, east, south and west, the north and south reaching to the corners</returns>
+		internal static List<CityLayout.Box> BankStrips(CityLayout.Box line, float moatTo)
+		{
+			CityLayout.Box inner = line.Grow(moatTo + Blend);
+			CityLayout.Box outer = line.Grow(moatTo + BankMax);
+			return(new List<CityLayout.Box>
+			{
+				new CityLayout.Box { Min = new Vector2(outer.Min.x, inner.Max.y), Max = outer.Max },
+				new CityLayout.Box { Min = new Vector2(inner.Max.x, inner.Min.y), Max = new Vector2(outer.Max.x, inner.Max.y) },
+				new CityLayout.Box { Min = outer.Min, Max = new Vector2(outer.Max.x, inner.Min.y) },
+				new CityLayout.Box { Min = new Vector2(outer.Min.x, inner.Min.y), Max = new Vector2(inner.Min.x, inner.Max.y) }
+			});
 		}
 
 		/// <summary>

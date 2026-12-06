@@ -173,11 +173,11 @@ namespace VikingVillages
 					return(false);
 				}
 				StepTimer timer = new StepTimer();
-				CityClearing.Clear(anchor, plan);
-				timer.Lap("clearing");
 				float level = Level(anchor, plan);
 				zdo.Set(CityAnchor.LevelKey, level);
 				timer.Lap("finding the level");
+				CityClearing.Clear(anchor, plan, level);
+				timer.Lap("clearing");
 				// The markers go first, so the ground is shaped as LevelGround has its heightmaps built again
 				int zones = CityGround.Place(anchor, zdo.GetInt(CityAnchor.SeedKey), level, plan);
 				timer.Lap("placing the ground markers");

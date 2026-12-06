@@ -109,7 +109,7 @@ namespace VikingVillages.Tests
 		/// <param name="dirt">How many dirt markers it has</param>
 		[Theory]
 		[InlineData("Bakery", 15, 0)]
-		[InlineData("Jarl", 10, 0)]
+		[InlineData("Jarl", 14, 0)]
 		[InlineData("Plaza", 41, 260)]
 		[InlineData("Portal_Hub", 16, 55)]
 		[InlineData("Wall_Segment", 6, 0)]
@@ -439,6 +439,56 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a bank runs out 3 meters for each meter it climbs or drops, between its least and most
+		/// </summary>
+		[Fact]
+		public void BanksWidenWithTheirRise()
+		{
+			Assert.Equal(CityPlan.Blend, CityPlan.BankWidth(2f, CityPlan.Blend, CityPlan.BankMax));
+			Assert.Equal(30f, CityPlan.BankWidth(10f, CityPlan.Blend, CityPlan.BankMax));
+			Assert.Equal(30f, CityPlan.BankWidth(-10f, CityPlan.Blend, CityPlan.BankMax));
+			Assert.Equal(CityPlan.BankMax, CityPlan.BankWidth(40f, CityPlan.Blend, CityPlan.BankMax));
+			Assert.Equal(CityPlan.FarmBankMax, CityPlan.BankWidth(10f, CityPlan.FarmBlend, CityPlan.FarmBankMax));
+		}
+
+		/// <summary>
+		/// Checks that the bank past the moat is never steeper than 1 in 2 up to a hill that rises as far as it can climb
+		/// that gently, and that it meets the hill without a step
+		/// </summary>
+		/// <param name="ground">The world's height past the moat, from the city's</param>
+		[Theory]
+		[InlineData(4f)]
+		[InlineData(10f)]
+		[InlineData(12f)]
+		public void BanksGently(float ground)
+		{
+			CityPlan plan = Make(7);
+			float last = plan.GroundAt(CityGroundTests.Bank(plan, 0.01f), ground);
+			for (float past = 0.5f; past <= CityPlan.BankMax + 2f; past += 0.5f)
+			{
+				float height = plan.GroundAt(CityGroundTests.Bank(plan, past), ground);
+				Assert.True(height - last <= 0.5f * 0.5f + 0.01f, "the bank climbs from " + last + " to " + height + " at " + past + " past the moat");
+				last = height;
+			}
+			Assert.Equal(ground, last, 0.01f);
+		}
+
+		/// <summary>
+		/// Checks that what the world grew on the banks' strips is left where the ground hardly moves, and cleared where
+		/// the bank reshapes it or inside the banks' least reach
+		/// </summary>
+		[Fact]
+		public void KeepsGrowthPastTheBanks()
+		{
+			CityPlan plan = Make(7);
+			Vector2 strip = CityGroundTests.Bank(plan, CityPlan.Blend + 4f);
+			Assert.True(plan.KeepsGrowth(strip, 0.1f));
+			Assert.False(plan.KeepsGrowth(strip, 10f));
+			Assert.False(plan.KeepsGrowth(CityGroundTests.Bank(plan, CityPlan.Blend - 4f), 0.1f));
+			Assert.False(plan.KeepsGrowth(Vector2.zero, 0f));
+		}
+
+		/// <summary>
 		/// Checks that the bank past the moat starts at the city's height where the world lies higher, at the world's
 		/// height where it lies lower, and at the moat's floor where it lies lower still - never raised above the ground
 		/// it drops back down to - and that a farm's ground stays level whatever lies beyond
@@ -453,7 +503,8 @@ namespace VikingVillages.Tests
 		{
 			CityPlan plan = Make(7);
 			Assert.Equal(start, plan.GroundAt(CityGroundTests.Bank(plan, 0.01f), ground), 0.01f);
-			Assert.Equal(ground, plan.GroundAt(CityGroundTests.Bank(plan, CityPlan.Blend + 1f), ground), 0.01f);
+			float width = CityPlan.BankWidth(ground - start, CityPlan.Blend, CityPlan.BankMax);
+			Assert.Equal(ground, plan.GroundAt(CityGroundTests.Bank(plan, width + 1f), ground), 0.01f);
 			foreach (CityFarms.Farm farm in plan.Farms)
 			{
 				Assert.Equal(0f, plan.GroundAt((farm.Box.Min + farm.Box.Max) / 2f, ground));
@@ -464,7 +515,7 @@ namespace VikingVillages.Tests
 		/// The least distance each way from a point that the ground loads around it - the zones within two of the
 		/// point's own, in meters
 		/// </summary>
-		internal const float LoadReach = 128f;
+		internal const float LoadReach = CityPlan.LoadReach;
 
 		/// <summary>
 		/// Asserts that every area of a city's ground loads around one of its load points, and that every load point but

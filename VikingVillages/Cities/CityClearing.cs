@@ -4,7 +4,8 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Clears a city's ground before it's built - what the world grew on it, the wild creatures on it, every location
+	/// Clears a city's ground before it's built - what the world grew on it, but for what grew past its banks' least
+	/// reach where the ground hardly moves (see CityPlan.KeepsGrowth), the wild creatures on it, every location
 	/// reaching into it whole, like a fuling village or a tar pit, and every other building, spawner, chest, pickable and
 	/// pool of tar on it, leaving whatever players built
 	/// </summary>
@@ -52,7 +53,8 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="anchor">Where the city's anchor stands</param>
 		/// <param name="plan">The city's plan</param>
-		public static void Clear(Vector3 anchor, CityPlan plan)
+		/// <param name="level">The height the city's ground is leveled to</param>
+		public static void Clear(Vector3 anchor, CityPlan plan, float level)
 		{
 			HashSet<int> wilds = VillagePaths.WildPrefabs();
 			float reach = Mathf.Max(plan.Site.Max.x - plan.Site.Min.x, plan.Site.Max.y - plan.Site.Min.y) * 0.75f;
@@ -73,7 +75,7 @@ namespace VikingVillages
 				Vector2 local = new Vector2(position.x - anchor.x, position.z - anchor.z);
 				if (wilds.Contains(prefab))
 				{
-					if (plan.InSite(local))
+					if (plan.InSite(local) && !plan.KeepsGrowth(local, WorldGenerator.instance.GetHeight(position.x, position.z) - level))
 					{
 						Remove(zdo);
 						grown++;

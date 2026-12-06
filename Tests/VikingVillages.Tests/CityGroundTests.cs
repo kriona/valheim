@@ -103,7 +103,7 @@ namespace VikingVillages.Tests
 			};
 			foreach (Vector2 point in points)
 			{
-				if (!plan.Farms.Exists((CityFarms.Farm farm) => farm.Box.Grow(CityPlan.FarmMargin + CityPlan.FarmBlend).Contains(point)))
+				if (!plan.Farms.Exists((CityFarms.Farm farm) => farm.Box.Grow(CityPlan.FarmMargin + CityPlan.FarmBankMax).Contains(point)))
 				{
 					return(point);
 				}
