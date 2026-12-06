@@ -47,6 +47,24 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a city's map is sold by the city's name with "(City)" after it and pins it by its name with the
+		/// house, falling back to "City" while it has no name, and that other maps keep their own names
+		/// </summary>
+		[Fact]
+		public void ACitysMapGoesByTheCitysName()
+		{
+			TraderMaps.Offer city = TraderMaps.Find(TraderStock.Plains, "city");
+			Assert.Equal(TraderMaps.Pin.Home, city.Pin);
+			Assert.Equal("Map: Sundby (City)", TraderMaps.TitleFor(city, "Sundby"));
+			Assert.Equal("Sundby", TraderMaps.PinNameFor(city, "Sundby"));
+			Assert.Equal("Map: City", TraderMaps.TitleFor(city, ""));
+			Assert.Equal("City", TraderMaps.PinNameFor(city, null));
+			TraderMaps.Offer pits = TraderMaps.Find(TraderStock.Plains, "tarpits");
+			Assert.Equal("Map: Tar Pits", TraderMaps.TitleFor(pits, "Sundby"));
+			Assert.Equal("Tar Pit", TraderMaps.PinNameFor(pits, "Sundby"));
+		}
+
+		/// <summary>
 		/// Checks that a map of the next biome is named after it and isn't sold from the Mistlands on
 		/// </summary>
 		[Fact]

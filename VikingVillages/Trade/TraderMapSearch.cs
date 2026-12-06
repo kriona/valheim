@@ -88,6 +88,12 @@ namespace VikingVillages
 		private static int nextAsk = 1;
 
 		/// <summary>
+		/// The names of the places the server's answers held that have one - the cities - filtered for whoever gave
+		/// each, by where it stands
+		/// </summary>
+		private static readonly Dictionary<Vector3, string> placeNames = new Dictionary<Vector3, string>();
+
+		/// <summary>
 		/// Registers the RPCs with a world's routed RPC
 		/// </summary>
 		public static void Register()
@@ -99,6 +105,36 @@ namespace VikingVillages
 			waiting.Clear();
 			placing.Clear();
 			waitingPlaced.Clear();
+			placeNames.Clear();
+		}
+
+		/// <summary>
+		/// Gets the name of a place the server sent - a city's
+		/// </summary>
+		/// <param name="place">Where it stands</param>
+		/// <returns>The name, or "" when it has none</returns>
+		public static string PlaceName(Vector3 place)
+		{
+			return(placeNames.TryGetValue(place, out string name) ? name : "");
+		}
+
+		/// <summary>
+		/// Gets the name of the first place of a map that has one, for the name the map is sold as (see
+		/// TraderMaps.TitleFor)
+		/// </summary>
+		/// <param name="places">The places the map marks</param>
+		/// <returns>The name, or "" when none has one</returns>
+		public static string PlaceName(List<Vector3> places)
+		{
+			foreach (Vector3 place in places)
+			{
+				string name = PlaceName(place);
+				if (name.Length > 0)
+				{
+					return(name);
+				}
+			}
+			return("");
 		}
 
 		/// <summary>
@@ -290,12 +326,13 @@ namespace VikingVillages
 			Vector3 village = package.ReadVector3();
 			int count = package.ReadInt();
 			List<KeyValuePair<string, List<Vector3>>> found = new List<KeyValuePair<string, List<Vector3>>>();
+			Dictionary<Vector3, KeyValuePair<string, string>> named = new Dictionary<Vector3, KeyValuePair<string, string>>();
 			for (int i = 0; i < count; i++)
 			{
 				string offer = package.ReadString();
 				int search = package.ReadInt();
 				HashSet<string> names = new HashSet<string>(package.ReadString().Split(','));
-				List<Vector3> places = ((search == SearchLeviathans) ? Leviathans(names) : ((search == SearchCities) ? Cities() : Locations(names)));
+				List<Vector3> places = ((search == SearchLeviathans) ? Leviathans(names) : ((search == SearchCities) ? Cities(named) : Locations(names)));
 				places.Sort((Vector3 a, Vector3 b) => Utils.DistanceXZ(a, village).CompareTo(Utils.DistanceXZ(b, village)));
 				if (places.Count > PlacesSent)
 				{
@@ -307,23 +344,25 @@ namespace VikingVillages
 			int biome = package.ReadInt();
 			if (next.Length == 0)
 			{
-				SendAnswer(sender, id, found);
+				SendAnswer(sender, id, found, named);
 				return;
 			}
 			NextBiomePlace(village, biome, (List<Vector3> place) =>
 			{
 				found.Add(new KeyValuePair<string, List<Vector3>>(next, place));
-				SendAnswer(sender, id, found);
+				SendAnswer(sender, id, found, named);
 			});
 		}
 
 		/// <summary>
-		/// Sends a player the places of the maps they asked for, on the server
+		/// Sends a player the places of the maps they asked for, on the server - each with its name and who gave it, or
+		/// two empty strings for a place with none
 		/// </summary>
 		/// <param name="sender">The player's peer</param>
 		/// <param name="id">The number they asked with</param>
 		/// <param name="found">Each map's places, nearest the village first, by its ID</param>
-		private static void SendAnswer(long sender, int id, List<KeyValuePair<string, List<Vector3>>> found)
+		/// <param name="named">The name of each place that has one and who gave it, by where it stands</param>
+		private static void SendAnswer(long sender, int id, List<KeyValuePair<string, List<Vector3>>> found, Dictionary<Vector3, KeyValuePair<string, string>> named)
 		{
 			ZPackage answer = new ZPackage();
 			answer.Write(id);
@@ -335,6 +374,9 @@ namespace VikingVillages
 				foreach (Vector3 place in map.Value)
 				{
 					answer.Write(place);
+					bool hasName = named.TryGetValue(place, out KeyValuePair<string, string> name);
+					answer.Write(hasName ? name.Key : "");
+					answer.Write(hasName ? name.Value : "");
 				}
 			}
 			ZRoutedRpc.instance.InvokeRoutedRPC(sender, AnswerRpc, answer);
@@ -431,12 +473,29 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lists the world's cities, by where their anchors stand in their plazas (see CitySites.All) - every one on the
-		/// server, built yet or not
+		/// server, built yet or not - noting each one's name, and naming one that has none yet the way it's named once
+		/// it's built, while no player's game runs it
 		/// </summary>
+		/// <param name="named">Each city's name and who gave it, by where it stands, added to</param>
 		/// <returns>Where they are</returns>
-		private static List<Vector3> Cities()
+		private static List<Vector3> Cities(Dictionary<Vector3, KeyValuePair<string, string>> named)
 		{
-			return(CitySites.All().ConvertAll((ZDO anchor) => anchor.GetPosition()));
+			List<Vector3> places = new List<Vector3>();
+			foreach (ZDO anchor in CitySites.All())
+			{
+				if (!VillageNames.EverNamed(anchor) && (!anchor.HasOwner() || anchor.IsOwner()))
+				{
+					anchor.SetOwner(ZDOMan.GetSessionID());
+					VillageNames.TryAutoName(anchor, anchor.GetPosition());
+				}
+				Vector3 place = anchor.GetPosition();
+				if (VillageNames.At(anchor, out string name, out string author))
+				{
+					named[place] = new KeyValuePair<string, string>(name, author);
+				}
+				places.Add(place);
+			}
+			return(places);
 		}
 
 		/// <summary>
@@ -483,7 +542,14 @@ namespace VikingVillages
 				List<Vector3> list = new List<Vector3>();
 				for (int j = 0; j < found; j++)
 				{
-					list.Add(package.ReadVector3());
+					Vector3 place = package.ReadVector3();
+					string name = package.ReadString();
+					string author = package.ReadString();
+					if (name.Length > 0)
+					{
+						placeNames[place] = VikingNames.Filter(name, author).RemoveRichTextTags().Trim();
+					}
+					list.Add(place);
 				}
 				places[offer] = list;
 			}
@@ -549,7 +615,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets the icon a map's pins have - the game's boss pin, the game's icon of the trader's camp, or the small dot
+		/// Gets the icon a map's pins have - the game's boss pin, the game's icon of the trader's camp, the house, or the
+		/// small dot
 		/// </summary>
 		/// <param name="offer">The map</param>
 		/// <returns>The icon, or null without a map</returns>
@@ -568,7 +635,22 @@ namespace VikingVillages
 					return(icon);
 				}
 			}
-			return(map.GetSprite((offer.Pin == TraderMaps.Pin.Boss) ? Minimap.PinType.Boss : Minimap.PinType.Icon3));
+			return(map.GetSprite(PinType(offer)));
+		}
+
+		/// <summary>
+		/// Gets the game's pin type a map's places are pinned with - the boss pin, the house the mod pins villages' names
+		/// with (see VillageMapPins), or the small dot
+		/// </summary>
+		/// <param name="offer">The map</param>
+		/// <returns>The pin type</returns>
+		private static Minimap.PinType PinType(TraderMaps.Offer offer)
+		{
+			if (offer.Pin == TraderMaps.Pin.Boss)
+			{
+				return(Minimap.PinType.Boss);
+			}
+			return((offer.Pin == TraderMaps.Pin.Home) ? Minimap.PinType.Icon1 : Minimap.PinType.Icon3);
 		}
 
 		/// <summary>
@@ -665,10 +747,10 @@ namespace VikingVillages
 				}
 				return;
 			}
-			Minimap.PinType type = ((offer.Pin == TraderMaps.Pin.Boss) ? Minimap.PinType.Boss : Minimap.PinType.Icon3);
+			Minimap.PinType type = PinType(offer);
 			foreach (Vector3 place in places)
 			{
-				Minimap.instance.AddPin(place, type, offer.PinName, true, false, 0L);
+				Minimap.instance.AddPin(place, type, TraderMaps.PinNameFor(offer, PlaceName(place)), true, false, 0L);
 			}
 		}
 	}

@@ -79,7 +79,11 @@ namespace VikingVillages
 				{
 					TakeOff(village.Farm, was);
 				}
-				Minimap.instance.AddPin(village.Farm, Minimap.PinType.Icon1, name, true, false);
+				// A city's map from a merchant pins it the same way, which is kept rather than doubled
+				if (Find(key, hash) == null)
+				{
+					Minimap.instance.AddPin(village.Farm, Minimap.PinType.Icon1, name, true, false);
+				}
 				pinned[key] = hash;
 				changed = true;
 			}

@@ -616,7 +616,7 @@ namespace VikingVillages
 					List<Vector3> places = MapPlaces(offer);
 					if (places.Count > 0)
 					{
-						rows.Add(new Row { Map = offer, Places = places, Name = offer.Title });
+						rows.Add(new Row { Map = offer, Places = places, Name = TraderMaps.TitleFor(offer, TraderMapSearch.PlaceName(places)) });
 					}
 				}
 			}
@@ -684,7 +684,7 @@ namespace VikingVillages
 			tooltip.m_tooltipPrefab = tooltipPrefab;
 			if (row.Map != null)
 			{
-				tooltip.Set(row.Map.Title, "Marks " + row.Places.Count + ((row.Places.Count == 1) ? " place" : " places") + " on your map that you haven't found yet", tooltipAnchor);
+				tooltip.Set(row.Name, "Marks " + row.Places.Count + ((row.Places.Count == 1) ? " place" : " places") + " on your map that you haven't found yet", tooltipAnchor);
 			}
 			else
 			{
@@ -922,7 +922,7 @@ namespace VikingVillages
 		private static void BoughtMap(TraderMaps.Offer map, List<Vector3> places)
 		{
 			TraderMapSearch.Pin(map, places);
-			Notice("Bought " + map.Title);
+			Notice("Bought " + TraderMaps.TitleFor(map, TraderMapSearch.PlaceName(places)));
 			if (IsOpen())
 			{
 				instance.PlayBuy();

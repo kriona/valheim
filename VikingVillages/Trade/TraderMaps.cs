@@ -28,13 +28,15 @@ namespace VikingVillages
 
 		/// <summary>
 		/// The pin a map puts on the buyer's map - the boss's for a boss, the game's own icon of a trader's camp for a
-		/// trader, the small dot for anything else
+		/// trader, the house a village's name is pinned with for a city (see VillageMapPins), the small dot for anything
+		/// else
 		/// </summary>
 		internal enum Pin
 		{
 			Dot,
 			Boss,
-			Trader
+			Trader,
+			Home
 		}
 
 		/// <summary>
@@ -144,7 +146,7 @@ namespace VikingVillages
 			Places("frostcaves", "Frost Caves", "Frost Caves", 2, TraderStock.Mountains, TraderStock.Mountains, Pin.Dot, 80, "MountainCave02"),
 			Places("fulingvillages", "Fuling Villages", "Fuling Village", 2, TraderStock.Plains, TraderStock.Plains, Pin.Dot, 80, "GoblinCamp2"),
 			Places("tarpits", "Tar Pits", "Tar Pit", 2, TraderStock.Plains, TraderStock.Plains, Pin.Dot, 60, "TarPit1", "TarPit2", "TarPit3"),
-			new Offer { Id = "city", Name = "City", PinName = "City", Kind = Kind.City, Count = 1, Locations = new string[0], EasiestBiome = TraderStock.Plains, HardestBiome = TraderStock.DeepNorth, Pin = Pin.Dot, Price = 100 },
+			new Offer { Id = "city", Name = "City", PinName = "City", Kind = Kind.City, Count = 1, Locations = new string[0], EasiestBiome = TraderStock.Plains, HardestBiome = TraderStock.DeepNorth, Pin = Pin.Home, Price = 100 },
 			Places("dvergroutpost", "Dvergr Outpost", "Dvergr Outpost", 1, TraderStock.Mistlands, TraderStock.Mistlands, Pin.Dot, 100, "Mistlands_GuardTower1_new", "Mistlands_GuardTower2_new", "Mistlands_GuardTower3_new", "Mistlands_Lighthouse1_new"),
 			Places("infestedmine", "Infested Mine", "Infested Mine", 1, TraderStock.Mistlands, TraderStock.Mistlands, Pin.Dot, 120, "Mistlands_DvergrTownEntrance1", "Mistlands_DvergrTownEntrance2"),
 			Places("putridhole", "Putrid Hole", "Putrid Hole", 1, TraderStock.Ashlands, TraderStock.Ashlands, Pin.Dot, 120, "MorgenHole1", "MorgenHole2", "MorgenHole3"),
@@ -193,6 +195,34 @@ namespace VikingVillages
 		{
 			int next = Mathf.Clamp(biome + 1, 0, BiomeNames.Length - 1);
 			return(new Offer { Id = "nextbiome", Name = BiomeNames[next], PinName = BiomeNames[next], Kind = Kind.NextBiome, Count = 1, Locations = new string[0], EasiestBiome = biome, HardestBiome = biome, Pin = Pin.Dot, Price = NextBiomePrices[Mathf.Clamp(biome, 0, NextBiomePrices.Length - 1)] });
+		}
+
+		/// <summary>
+		/// Gets the name a map is sold as for the places it marks - a city's map by the city's name, with "(City)" after
+		/// it, or plain "City" while the city has no name
+		/// </summary>
+		/// <param name="offer">The map</param>
+		/// <param name="placeName">The name of the place it marks, or "" or null when it has none</param>
+		/// <returns>The name</returns>
+		internal static string TitleFor(Offer offer, string placeName)
+		{
+			if (offer.Kind != Kind.City || string.IsNullOrEmpty(placeName))
+			{
+				return(offer.Title);
+			}
+			return(Prefix + placeName + " (City)");
+		}
+
+		/// <summary>
+		/// Gets what a place a map marks is called on the buyer's map - a city by its name, or the map's own name for its
+		/// places
+		/// </summary>
+		/// <param name="offer">The map</param>
+		/// <param name="placeName">The name of the place, or "" or null when it has none</param>
+		/// <returns>The pin's name</returns>
+		internal static string PinNameFor(Offer offer, string placeName)
+		{
+			return((offer.Kind == Kind.City && !string.IsNullOrEmpty(placeName)) ? placeName : offer.PinName);
 		}
 
 		/// <summary>

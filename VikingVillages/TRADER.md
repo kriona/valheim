@@ -49,7 +49,7 @@ A map marks places on your own map, and is only for sale while it has something 
 | Map: Frost Caves | Mountains | The 2 nearest you haven't found | 80 |
 | Map: Fuling Villages | Plains | The 2 nearest you haven't found | 80 |
 | Map: Tar Pits | Plains | The 2 nearest you haven't found | 60 |
-| Map: City | Plains and harder | The nearest of the world's 3 [cities](CITIES.md) you haven't found, built yet or not | 100 |
+| Map: *name* (City) | Plains and harder | The nearest of the world's 3 [cities](CITIES.md) you haven't found, built yet or not, sold by its name and pinned with its name and the Home pin, as a village's name is - a city not named yet is named as the map is offered, as it would be once it's built | 100 |
 | Map: Dvergr Outpost | Mistlands | The nearest you haven't found | 100 |
 | Map: Infested Mine | Mistlands | The nearest you haven't found | 120 |
 | Map: Putrid Hole | Ashlands | The nearest you haven't found | 120 |
