@@ -71,5 +71,19 @@ namespace VikingVillages.Tests
 			Assert.Equal(100f, spot.z, 3);
 			Assert.Equal(5f, spot.y, 3);
 		}
+
+		/// <summary>
+		/// Checks that a party comes to a city after the last one, which stayed the night, has left in the morning -
+		/// leaving room for its time to leave to be put off by the city's other guests - and before the city's travelers
+		/// start to come
+		/// </summary>
+		[Fact]
+		public void ComesToACityAfterTheLastHasLeft()
+		{
+			float lastLeaves = Traveler.DawnFraction + Traveler.StayMaxHours / 24f;
+			Assert.True(MerchantEvent.CityArriveFrom + 0.0001f >= lastLeaves + 2f * EventRules.ArrivalGap);
+			Assert.True(MerchantEvent.CityArriveUntil <= TravelerEvent.ArriveFrom);
+			Assert.True(MerchantEvent.CityArriveUntil > MerchantEvent.CityArriveFrom);
+		}
 	}
 }

@@ -50,6 +50,12 @@ namespace VikingVillages
 			public bool Forced;
 
 			/// <summary>
+			/// The time of day the event's window closes at the village, from 0 at midnight to 1 (see
+			/// VillageEvent.WindowEndAt)
+			/// </summary>
+			public float WindowEnd;
+
+			/// <summary>
 			/// What starts the event in place of its own start, as set from the console, or null
 			/// </summary>
 			public System.Func<Village, bool> Starter;
@@ -157,12 +163,12 @@ namespace VikingVillages
 						continue;
 					}
 				}
-				if (!entry.Forced && now >= entry.Event.WindowEnd)
+				if (!entry.Forced && now >= entry.WindowEnd)
 				{
 					entry.State = State.Missed;
 					if (TestLog.On)
 					{
-						Plugin.Log.LogInfo("Event missed at " + VillageNames.Get(village) + ": " + entry.Event.Name + " couldn't start by " + EventRules.Clock(entry.Event.WindowEnd));
+						Plugin.Log.LogInfo("Event missed at " + VillageNames.Get(village) + ": " + entry.Event.Name + " couldn't start by " + EventRules.Clock(entry.WindowEnd));
 					}
 				}
 			}
@@ -218,10 +224,11 @@ namespace VikingVillages
 					string rolled = happening.Name + " " + roll.ToString("F2") + " of " + (chance * 100f).ToString("F0") + "%";
 					if (EventRules.Happens(chance, roll))
 					{
-						float at = EventRules.StartAt(now, happening.WindowStart, happening.WindowEnd, Random.value);
+						float windowEnd = happening.WindowEndAt(village);
+						float at = EventRules.StartAt(now, happening.WindowStartAt(village), windowEnd, Random.value);
 						if (at >= 0f)
 						{
-							plan.Entries.Add(new Entry { Event = happening, At = at, State = State.Waiting });
+							plan.Entries.Add(new Entry { Event = happening, At = at, State = State.Waiting, WindowEnd = windowEnd });
 						}
 						else
 						{
@@ -284,7 +291,7 @@ namespace VikingVillages
 			if (happening != null)
 			{
 				plan.Entries.RemoveAll((Entry entry) => entry.Event == happening);
-				plan.Entries.Add(new Entry { Event = happening, At = EnvMan.instance.GetDayFraction(), State = State.Waiting, Forced = true, Starter = starter });
+				plan.Entries.Add(new Entry { Event = happening, At = EnvMan.instance.GetDayFraction(), State = State.Waiting, Forced = true, Starter = starter, WindowEnd = happening.WindowEndAt(village) });
 			}
 			nextCheck = 0f;
 		}
@@ -392,11 +399,11 @@ namespace VikingVillages
 				}
 				case State.Missed:
 				{
-					return(entry.Event.Name + ", missed - it couldn't start by " + EventRules.Clock(entry.Event.WindowEnd));
+					return(entry.Event.Name + ", missed - it couldn't start by " + EventRules.Clock(entry.WindowEnd));
 				}
 				default:
 				{
-					return(entry.Event.Name + (entry.Forced ? " as soon as it can start" : " at " + EventRules.Clock(entry.At) + ", or as soon after as it can start until " + EventRules.Clock(entry.Event.WindowEnd)));
+					return(entry.Event.Name + (entry.Forced ? " as soon as it can start" : " at " + EventRules.Clock(entry.At) + ", or as soon after as it can start until " + EventRules.Clock(entry.WindowEnd)));
 				}
 			}
 		}

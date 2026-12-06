@@ -38,7 +38,7 @@ namespace VikingVillages
 		/// </summary>
 		public static readonly VillageEvent Event = new VillageEvent(Id, "Wandering Merchant", Chance, CooldownDays, VikingGear.IndexOf(Heightmap.Biome.Meadows), VikingGear.IndexOf(Heightmap.Biome.DeepNorth), ArriveFrom, ArriveUntil, CanStart, Start)
 		{
-			City = new VillageEvent.CityEdition { Chance = CityChance, CooldownDays = CityCooldownDays }
+			City = new VillageEvent.CityEdition { Chance = CityChance, CooldownDays = CityCooldownDays, WindowStart = CityArriveFrom, WindowEnd = CityArriveUntil }
 		};
 
 		/// <summary>
@@ -47,6 +47,13 @@ namespace VikingVillages
 		/// </summary>
 		internal const float CityChance = 0.66f;
 		internal const int CityCooldownDays = 1;
+
+		/// <summary>
+		/// The time of day the party arrives at a city within - from 9 to 11 in the morning, after the last party, which
+		/// stayed the night, has left in the morning (see Traveler.LeaveAt), and before the city's travelers come at noon
+		/// </summary>
+		internal const float CityArriveFrom = 9f / 24f;
+		internal const float CityArriveUntil = 11f / 24f;
 
 		/// <summary>
 		/// Checks whether a merchant can come to a village now - not while a raid is on it, nor while another merchant is

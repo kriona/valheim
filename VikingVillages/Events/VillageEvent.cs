@@ -44,14 +44,17 @@ namespace VikingVillages
 		public readonly int LastDayKey;
 
 		/// <summary>
-		/// A city's edition of an event - its chance a day, its cooldown, and how many times a day a city rolls for it,
-		/// each roll on its own (see CITIES.md's Events)
+		/// A city's edition of an event - its chance a day, its cooldown, how many times a day a city rolls for it, each
+		/// roll on its own, and the time of day its window opens and closes, or -1 for the village's window (see
+		/// CITIES.md's Events)
 		/// </summary>
 		internal class CityEdition
 		{
 			public float Chance;
 			public int CooldownDays;
 			public int Rolls = 1;
+			public float WindowStart = -1f;
+			public float WindowEnd = -1f;
 		}
 
 		/// <summary>
@@ -155,6 +158,28 @@ namespace VikingVillages
 		{
 			CityEdition city = EditionFor(village);
 			return((city != null) ? Mathf.Max(1, city.Rolls) : 1);
+		}
+
+		/// <summary>
+		/// Gets the time of day the event's window opens at a village
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>The time of day, from 0 at midnight to 1</returns>
+		public float WindowStartAt(Village village)
+		{
+			CityEdition city = EditionFor(village);
+			return((city != null && city.WindowStart >= 0f) ? city.WindowStart : WindowStart);
+		}
+
+		/// <summary>
+		/// Gets the time of day the event's window closes at a village
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>The time of day, from 0 at midnight to 1</returns>
+		public float WindowEndAt(Village village)
+		{
+			CityEdition city = EditionFor(village);
+			return((city != null && city.WindowEnd >= 0f) ? city.WindowEnd : WindowEnd);
 		}
 
 		/// <summary>
