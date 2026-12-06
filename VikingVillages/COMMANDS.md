@@ -80,7 +80,7 @@ Each needs `devcommands` and works standing in a village. Only the player whose 
 
 ## Testing
 
-- `kri_vv_dev` - needs `devcommands`. Turns on god mode, ghost mode, debug mode and no build cost, leaving on whichever are on already, heals you to full health, stamina and eitr, and repairs every worn item in your inventory, equipped or not - through the game's own `debugmode`, `god`, `ghost`, `nocost`, `heal` and `repairall`, each saying what it did as it does when typed
+- `kri_vv_dev` - needs `devcommands`. Turns on god mode, ghost mode, debug mode and no build cost, leaving on whichever are on already, heals you to full health, stamina and eitr, repairs every worn item in your inventory, equipped or not, and holds the weather clear until you give the game's `resetenv` - through the game's own `debugmode`, `god`, `ghost`, `nocost`, `heal`, `repairall` and `env Clear`, each saying what it did as it does when typed
 
 ## The Game's Own Commands
 
