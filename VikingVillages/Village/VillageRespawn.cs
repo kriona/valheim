@@ -341,8 +341,8 @@ namespace VikingVillages
 		/// its core, since none are spawned as the farm is generated, when there may be no room for its bonfire and the
 		/// houses close by its farmhouses aren't known yet. They come at once, in the village, on open ground beside its
 		/// core's houses (see Village.SpawnSpot), whether or not a player can see them, rather than waiting their turn
-		/// like a viking that died. The animals its pens spawned are tamed first, so the vikings never see them as wild
-		/// ones to fight
+		/// like a viking that died - a city's then moving to where their schedule has them (see CityStartSpots). The
+		/// animals its pens spawned are tamed first, so the vikings never see them as wild ones to fight
 		/// </summary>
 		/// <param name="village">The village, whose generator this client owns, with everything across it loaded</param>
 		/// <param name="vikings">Its PC vikings' ZDOs, added to as they come</param>
@@ -364,6 +364,7 @@ namespace VikingVillages
 			{
 				VillageLivestock.TamePens(village);
 			}
+			List<ZDO> newcomers = new List<ZDO>();
 			while (vikings.Count < heads)
 			{
 				Village.OpenMisses misses = new Village.OpenMisses();
@@ -379,7 +380,10 @@ namespace VikingVillages
 					return(false);
 				}
 				vikings.Add(spawned);
+				newcomers.Add(spawned);
 			}
+			// Once the whole city has moved in, so each of the Watch has the post its job will give it
+			CityStartSpots.MoveIn(village, newcomers);
 			zdo.Set(PopulatedKey, true);
 			unpopulatedLogged.Remove(zdo.m_uid);
 			return(true);
