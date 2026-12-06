@@ -1,0 +1,143 @@
+using System.Collections.Generic;
+using System.Diagnostics;
+using UnityEngine;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// Measures every spot on a grid across the world for a city (see CitySites.Measure), a few milliseconds at a time -
+	/// how the world's cities are picked and what the kri_vv_scancities command reports on (see CitySites and
+	/// CitySiteScan), so the two always agree
+	/// </summary>
+	internal class CitySiteSearch
+	{
+		/// <summary>
+		/// The spots to measure and the next of them
+		/// </summary>
+		private readonly List<Vector2> spots;
+		private int next;
+
+		/// <summary>
+		/// What was found at each spot nothing turned down, and how many spots were turned down for each reason
+		/// </summary>
+		internal readonly List<CitySites.Survey> Passed = new List<CitySites.Survey>();
+		internal readonly Dictionary<string, int> TurnedDown = new Dictionary<string, int>();
+
+		/// <summary>
+		/// The Stopwatch time the search has taken, in all and in its slowest step, and how many steps it has taken
+		/// </summary>
+		internal long Ticks;
+		internal long Worst;
+		internal int Frames;
+
+		/// <summary>
+		/// Starts a search of the spots on a grid across the world
+		/// </summary>
+		/// <param name="step">How far apart the spots are, in meters</param>
+		internal CitySiteSearch(float step)
+		{
+			spots = Grid(step, CitySites.WorldReach);
+		}
+
+		/// <summary>
+		/// Gets how many spots there are to measure, and how many have been
+		/// </summary>
+		internal int Count => spots.Count;
+		internal int Measured => next;
+
+		/// <summary>
+		/// Lists the spots on a grid across the world, out to a reach from its middle
+		/// </summary>
+		/// <param name="gap">How far apart they are</param>
+		/// <param name="reach">How far from the world's middle they go</param>
+		/// <returns>The spots, seen from above</returns>
+		internal static List<Vector2> Grid(float gap, float reach)
+		{
+			List<Vector2> grid = new List<Vector2>();
+			for (float x = -reach; x <= reach; x += gap)
+			{
+				for (float z = -reach; z <= reach; z += gap)
+				{
+					if (x * x + z * z <= reach * reach)
+					{
+						grid.Add(new Vector2(x, z));
+					}
+				}
+			}
+			return(grid);
+		}
+
+		/// <summary>
+		/// Measures the next spots for as long as it's given
+		/// </summary>
+		/// <param name="budget">How long to take, in milliseconds</param>
+		/// <returns>True once every spot has been measured</returns>
+		internal bool Step(double budget)
+		{
+			long start = Stopwatch.GetTimestamp();
+			long most = (long)(budget * Stopwatch.Frequency / 1000.0);
+			while (next < spots.Count && Stopwatch.GetTimestamp() - start < most)
+			{
+				CitySites.Survey survey = CitySites.Measure(spots[next]);
+				if (survey.Failed == null)
+				{
+					Passed.Add(survey);
+				}
+				else
+				{
+					TurnedDown.TryGetValue(survey.Failed, out int count);
+					TurnedDown[survey.Failed] = count + 1;
+				}
+				next++;
+			}
+			long ticks = Stopwatch.GetTimestamp() - start;
+			Ticks += ticks;
+			Worst = System.Math.Max(Worst, ticks);
+			Frames++;
+			return(next >= spots.Count);
+		}
+
+		/// <summary>
+		/// Lists the spots that fit a city with the limits given on how much the ground rises and falls, the flattest
+		/// inside the walls first
+		/// </summary>
+		/// <param name="walled">How much the ground inside the walls may rise and fall</param>
+		/// <param name="site">How much the ground across all of it may</param>
+		/// <returns>The spots, seen from above</returns>
+		internal List<Vector2> Fitting(float walled, float site)
+		{
+			List<Vector2> fitting = new List<Vector2>();
+			foreach (CitySites.Survey survey in Flattest())
+			{
+				if (CitySites.Fits(survey, walled, site))
+				{
+					fitting.Add(survey.Spot);
+				}
+			}
+			return(fitting);
+		}
+
+		/// <summary>
+		/// Lists what was found at each spot nothing turned down, the flattest inside the walls first, then the flattest
+		/// across all of its ground
+		/// </summary>
+		/// <returns>The surveys</returns>
+		internal List<CitySites.Survey> Flattest()
+		{
+			List<CitySites.Survey> sorted = new List<CitySites.Survey>(Passed);
+			sorted.Sort(Flatter);
+			return(sorted);
+		}
+
+		/// <summary>
+		/// Orders two surveys the flattest inside the walls first, then the flattest across all of the ground
+		/// </summary>
+		/// <param name="a">One survey</param>
+		/// <param name="b">The other</param>
+		/// <returns>Less than 0 when the first comes first</returns>
+		internal static int Flatter(CitySites.Survey a, CitySites.Survey b)
+		{
+			return((a.WalledRise != b.WalledRise) ? a.WalledRise.CompareTo(b.WalledRise) : a.SiteRise.CompareTo(b.SiteRise));
+		}
+	}
+}

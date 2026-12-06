@@ -295,7 +295,7 @@ namespace VikingVillages
 			}
 			Shuffle(shuffled, pick);
 			List<int> sides = new List<int>();
-			for (int rating = CityGateSides.Open; rating >= CityGateSides.Water; rating--)
+			for (int rating = CityGateSides.Open; rating >= CityGateSides.NoFarm; rating--)
 			{
 				foreach (int side in shuffled)
 				{
@@ -321,7 +321,7 @@ namespace VikingVillages
 		/// <returns>The rating, open when there are none</returns>
 		private static int RatingOf(int[] ratings, int side)
 		{
-			return((ratings != null) ? Mathf.Clamp(ratings[side], CityGateSides.Water, CityGateSides.Open) : CityGateSides.Open);
+			return((ratings != null) ? Mathf.Clamp(ratings[side], CityGateSides.NoFarm, CityGateSides.Open) : CityGateSides.Open);
 		}
 
 		/// <summary>

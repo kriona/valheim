@@ -90,8 +90,9 @@ What the design takes for granted unless you say otherwise:
 ### Where Cities Go
 
 - Cities are new locations of the mod's own, added alongside the world's farms rather than taking their place - no farm is removed or replaced, and the villages stay as they are. That includes Plains villages: a farm in the Meadows that becomes a Plains village because the Plains is close by is still allowed
-- The mod places about 3 cities in a world, spread out, each on open, fairly level Plains ground big enough for the city, its moat and both farms (about 200 by 200 meters - the layout will set the exact size)
-- Every zone under a city's ground has all four of its corners in the Plains too, since the game gives the ground of a zone the biome of its nearest corner, and the farms' crops only grow in the Plains
+- The mod places up to 3 cities in a world, spread out, each on fairly level land with Plains under its walls, its moat and both farms - the rest of its ground, its banks out to 160 meters from its middle, only has to be land (see [Cities](LOGIC.md#cities))
+- Every zone under the walls, the moat and the farms has all four of its corners in the Plains too, since the game gives the ground of a zone the biome of its nearest corner, and the farms' crops only grow in the Plains
+- Placing the world's cities, the `kri_vv_scancities` report and `kri_vv_spawncity` all check a spot's ground the same way
 - A city is never placed within reach of the world's start, a fuling village or another location the ground work would bury
 
 ### Layout

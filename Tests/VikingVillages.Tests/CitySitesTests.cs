@@ -9,8 +9,8 @@ namespace VikingVillages.Tests
 	public class CitySitesTests
 	{
 		/// <summary>
-		/// Checks that the zone corners listed for a city's site are every corner of every zone under its ground, each
-		/// once, so no point of its ground can take its biome from a corner left unchecked
+		/// Checks that the zone corners listed for the ground under a city's walls and moat are every corner of every zone
+		/// under it, each once, so no point of that ground can take its biome from a corner left unchecked
 		/// </summary>
 		/// <param name="x">The city's middle's x</param>
 		/// <param name="z">Its z</param>
@@ -21,11 +21,12 @@ namespace VikingVillages.Tests
 		public void ListsEveryZoneCorner(float x, float z)
 		{
 			Vector2 spot = new Vector2(x, z);
-			List<Vector2> corners = CitySites.ZoneCorners(spot);
+			float reach = CitySites.PlainsReach;
+			List<Vector2> corners = CitySites.ZoneCorners(spot - Vector2.one * reach, spot + Vector2.one * reach);
 			Assert.Equal(corners.Count, new HashSet<Vector2>(corners).Count);
-			for (float dx = -CitySites.SiteReach; dx <= CitySites.SiteReach + 0.001f; dx += 5f)
+			for (float dx = -reach; dx <= reach + 0.001f; dx += 5f)
 			{
-				for (float dz = -CitySites.SiteReach; dz <= CitySites.SiteReach + 0.001f; dz += 5f)
+				for (float dz = -reach; dz <= reach + 0.001f; dz += 5f)
 				{
 					Vector2 middle = CityGround.ZoneMiddle(new Vector2Int(CityGround.ZoneOf(x + dx), CityGround.ZoneOf(z + dz)));
 					float half = ZoneSystem.c_ZoneSizeHalf;

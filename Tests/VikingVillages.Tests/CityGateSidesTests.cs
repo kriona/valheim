@@ -49,5 +49,38 @@ namespace VikingVillages.Tests
 				Assert.Equal(CityGateSides.To, farthest, 2);
 			}
 		}
+
+		/// <summary>
+		/// Checks that the strip whose zones a farm's ground is checked by takes in every point read past its side, and
+		/// that it reaches as far as a city's ground
+		/// </summary>
+		[Fact]
+		public void StripTakesInThePointsRead()
+		{
+			for (int side = 0; side < 4; side++)
+			{
+				CityLayout.Box strip = CityGateSides.Strip(side);
+				foreach (Vector2 point in CityGateSides.SidePoints(side))
+				{
+					Assert.True(strip.Grow(0.01f).Contains(point));
+				}
+				Assert.Equal(CitySites.SiteReach, CityLayout.Reach(strip, side), 2);
+			}
+		}
+
+		/// <summary>
+		/// Checks that a side with no Plains for a farm is rated below every other, so the first two gates, which get
+		/// the farms, take sides with Plains whenever two have it
+		/// </summary>
+		[Fact]
+		public void FarmsGoOnPlainsSides()
+		{
+			int[] ratings = { CityGateSides.NoFarm, CityGateSides.Water, CityGateSides.NoFarm, CityGateSides.Rough };
+			for (int seed = 0; seed < 20; seed++)
+			{
+				List<int> gates = CityLayout.PickGates(CityLayoutTests.Seeded(seed), ratings);
+				Assert.Equal(new List<int> { 3, 1 }, gates.GetRange(0, 2));
+			}
+		}
 	}
 }
