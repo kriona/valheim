@@ -7,19 +7,31 @@ namespace VikingVillages
 	/// Whether a city can keep its vikings warm in freezing weather (see CITIES.md's Keeping Warm) - it can while its
 	/// chests hold a cape or mead that protects from freezing, like a wolf cape or frost resistance mead. Until it can,
 	/// the Brewer brews frost resistance mead in a tavern's fermenter, so the Brewery's rotation goes on. Inside a
-	/// city's walls, weather that only freezes at night doesn't freeze anyone, player or viking (see WarmAt)
+	/// city's walls, weather that's only cold or freezing at night doesn't get to anyone, player or viking (see
+	/// KeepsOutFreezing and KeepsOutCold)
 	/// </summary>
 	internal static class CityWarmth
 	{
 		/// <summary>
-		/// Checks whether the weather freezes at a spot - freezing weather (see EnvMan.IsFreezing), unless the spot is
-		/// inside a city's walls and the weather only freezes at night (see WarmAt)
+		/// Checks whether the weather freezes at a spot - freezing weather (see EnvMan.IsFreezing), unless the walls keep
+		/// it out there (see KeepsOutFreezing)
 		/// </summary>
 		/// <param name="point">The spot</param>
 		/// <returns>True when it does</returns>
 		internal static bool FreezingAt(Vector3 point)
 		{
-			return(EnvMan.IsFreezing() && !WarmAt(point));
+			return(EnvMan.IsFreezing() && !KeepsOutFreezing(point));
+		}
+
+		/// <summary>
+		/// Checks whether the weather is cold at a spot - cold weather (see EnvMan.IsCold), unless the walls keep it out
+		/// there (see KeepsOutCold)
+		/// </summary>
+		/// <param name="point">The spot</param>
+		/// <returns>True when it is</returns>
+		internal static bool ColdAt(Vector3 point)
+		{
+			return(EnvMan.IsCold() && !KeepsOutCold(point));
 		}
 
 		/// <summary>
@@ -28,14 +40,31 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="point">The spot</param>
 		/// <returns>True when it is</returns>
-		internal static bool WarmAt(Vector3 point)
+		internal static bool KeepsOutFreezing(Vector3 point)
 		{
-			EnvSetup weather = ((EnvMan.instance != null) ? EnvMan.instance.GetCurrentEnvironment() : null);
-			if (weather == null || weather.m_isFreezing)
-			{
-				return(false);
-			}
-			return(CityBounds.CityAround(point) != null);
+			EnvSetup weather = Weather();
+			return(weather != null && !weather.m_isFreezing && CityBounds.CityAround(point) != null);
+		}
+
+		/// <summary>
+		/// Checks whether a spot is kept from the cold - inside a loaded city's walls, while the weather isn't the kind
+		/// that's cold all day
+		/// </summary>
+		/// <param name="point">The spot</param>
+		/// <returns>True when it is</returns>
+		internal static bool KeepsOutCold(Vector3 point)
+		{
+			EnvSetup weather = Weather();
+			return(weather != null && !weather.m_isCold && CityBounds.CityAround(point) != null);
+		}
+
+		/// <summary>
+		/// Gets the weather where the local player is, the only weather the game works out
+		/// </summary>
+		/// <returns>The weather, or null without one</returns>
+		private static EnvSetup Weather()
+		{
+			return((EnvMan.instance != null) ? EnvMan.instance.GetCurrentEnvironment() : null);
 		}
 		/// <summary>
 		/// The frost resistance mead base the Brewer makes, and the mead it ferments into
