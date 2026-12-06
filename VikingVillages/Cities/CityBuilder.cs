@@ -689,7 +689,8 @@ namespace VikingVillages
 		/// it's the plaza's, in the city's colors when it's a banner, ward or portal (see CityColors), a chest stocked and
 		/// noted as the treasury's when it's one of the Shop's coin chests, and marked as the Player House's when it's one
 		/// of its pieces (see CityPlayerHouse), marked as a piece of the gates when it's one (see CityGates.GateKey), a
-		/// tree grown the way its sapling grows, a wild plant a design marks, or a sharp stake
+		/// tree grown the way its sapling grows, a wild plant a design marks, a training dummy, noted as the city's (see
+		/// VillageTraining.VillageKey), or a sharp stake
 		/// </summary>
 		/// <param name="plan">The city's plan</param>
 		/// <param name="item">The item</param>
@@ -788,6 +789,10 @@ namespace VikingVillages
 			if (item.Part != null && item.Part.IsFire && item.Building < 0 && Utils.DistanceXZ(item.Position, plan.Fire) < 0.1f)
 			{
 				zdo.Set(VillagePaths.BonfireKey, true);
+			}
+			if (item.Kind == CityPlan.ItemKind.Prefab && item.Prefab == VillageTraining.DummyPrefab)
+			{
+				zdo.Set(VillageTraining.VillageKey, anchor);
 			}
 		}
 
@@ -938,8 +943,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Sets a built city up as a village - its buildings as its houses, its paths noted as laid and its houses as
-		/// furnished, since it was built whole, its walls as its fence, and its head count, of which NPCs are NPC vikings.
-		/// A layout is only noted as built
+		/// furnished, since it was built whole, its walls as its fence, its head count, of which NPCs are NPC vikings, and
+		/// its first training dummy as the one its PC vikings train on and build back (see VillageTraining.DummyOf). A
+		/// layout is only noted as built
 		/// </summary>
 		/// <param name="view">The city's anchor, owned by this client</param>
 		/// <param name="plan">The city's plan</param>
@@ -961,6 +967,15 @@ namespace VikingVillages
 				Vector2 half = building.Design.Half;
 				List<Vector3> doors = building.Doors.ConvertAll((Vector3 door) => anchor + new Vector3(door.x, level + door.y, door.z));
 				houses.Add(new VillagePaths.House { Center = anchor + new Vector3(center.x, level - anchor.y, center.y), HalfSize = half.magnitude, Half = half, Yaw = building.Placed.Yaw, Doors = doors });
+			}
+			foreach (CityPlan.Item item in plan.Items)
+			{
+				if (item.Kind == CityPlan.ItemKind.Prefab && item.Prefab == VillageTraining.DummyPrefab)
+				{
+					zdo.Set(VillageTraining.SpotKey, new Vector3(anchor.x + item.Position.x, level + item.Position.y, anchor.z + item.Position.z));
+					zdo.Set(VillageTraining.YawKey, item.Rotation.eulerAngles.y);
+					break;
+				}
 			}
 			VillagePaths.RecordFounded(zdo);
 			zdo.Set(VillagePaths.HousesKey, Village.WriteHouses(houses));

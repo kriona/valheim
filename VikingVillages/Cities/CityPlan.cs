@@ -11,8 +11,9 @@ namespace VikingVillages
 	/// </summary>
 	/// <remarks>
 	/// PlanBuild doesn't save trees or wild plants, so a design marks where one goes with a sign naming it on a wooden
-	/// pole (see TreeKinds and WildPlants). Neither is built - the tree or plant grows there instead. Every other sign is
-	/// built with its text. Pieces the wall
+	/// pole (see TreeKinds and WildPlants). Neither is built - the tree or plant grows there instead. A sign reading
+	/// T.W.I.G. on a pole is the game's training dummy, put up at the pole's foot facing the way the sign does (see
+	/// DummySign). Every other sign is built with its text. Pieces the wall
 	/// pieces, gates and towers share where they meet, like the poles at their ends, are built once
 	/// </remarks>
 	internal class CityPlan
@@ -86,6 +87,22 @@ namespace VikingVillages
 		internal static readonly string[] TreeKinds = { "Birch", "Oak", "Beech", "Pine", "Fir", "Timberwood" };
 		internal const string SignPrefab = "sign";
 		internal const string PolePrefab = "wood_pole";
+
+		/// <summary>
+		/// The text of a sign on a pole that marks where the game's training dummy, T.W.I.G., stands and which way it
+		/// faces - the way the sign's text does
+		/// </summary>
+		internal const string DummySign = "T.W.I.G.";
+
+		/// <summary>
+		/// How tall the poles a T.W.I.G.'s sign can stand on are, from the prefabs, whose middles their positions are -
+		/// so the dummy stands where the pole's foot does, in meters
+		/// </summary>
+		internal static readonly Dictionary<string, float> PoleHeights = new Dictionary<string, float>(System.StringComparer.OrdinalIgnoreCase)
+		{
+			{ "wood_pole", 1f },
+			{ "wood_pole2", 2f }
+		};
 
 		/// <summary>
 		/// The wild plants a design can mark by the text of a sign on a pole, the way it marks a tree - each name, as the
@@ -658,9 +675,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Adds a design's pieces to the items, turning a tree's or wild plant's marker into it, leaving out a piece
-		/// another design already put in the same spot when they share their pieces, and setting a fire on no floor on the
-		/// ground, and adds the squares of ground it marks to be painted dirt
+		/// Adds a design's pieces to the items, turning a tree's, wild plant's or training dummy's marker into it, leaving
+		/// out a piece another design already put in the same spot when they share their pieces, and setting a fire on no
+		/// floor on the ground, and adds the squares of ground it marks to be painted dirt and paved
 		/// </summary>
 		/// <param name="design">The design</param>
 		/// <param name="at">Where its middle stands on the ground</param>
@@ -678,6 +695,11 @@ namespace VikingVillages
 			Dictionary<VillageBlueprints.Part, CityStock.Chest> chests = CityStock.ChestsOf(design);
 			Dictionary<VillageBlueprints.Part, int> fermenters = CityBrewing.FermentersOf(design);
 			int added = 0;
+			foreach (KeyValuePair<Vector3, Quaternion> dummy in DummyMarkers(design.Parts, markers))
+			{
+				Items.Add(new Item { Kind = ItemKind.Prefab, Prefab = VillageTraining.DummyPrefab, Position = Place(dummy.Key, at, yaw, up), Rotation = Yaw(DummyYaw(dummy.Value, yaw)), Building = building });
+				added++;
+			}
 			foreach (KeyValuePair<VillageBlueprints.Part, string> growth in grown)
 			{
 				Vector3 spot = Place(growth.Key.Position, at, yaw, 0f);
@@ -877,26 +899,102 @@ namespace VikingVillages
 					continue;
 				}
 				markers.Add(sign);
-				VillageBlueprints.Part pole = null;
-				foreach (VillageBlueprints.Part part in parts)
-				{
-					if (markers.Contains(part) || !part.Prefab.StartsWith(PolePrefab, System.StringComparison.OrdinalIgnoreCase) || part.Position.y > sign.Position.y)
-					{
-						continue;
-					}
-					float across = new Vector2(part.Position.x - sign.Position.x, part.Position.z - sign.Position.z).magnitude;
-					if (across <= 0.8f && (pole == null || across < new Vector2(pole.Position.x - sign.Position.x, pole.Position.z - sign.Position.z).magnitude))
-					{
-						pole = part;
-					}
-				}
-				if (pole != null)
-				{
-					markers.Add(pole);
-				}
+				VillageBlueprints.Part pole = PoleUnder(parts, sign, markers);
 				trees.Add(new KeyValuePair<VillageBlueprints.Part, string>(pole ?? sign, kind));
 			}
 			return(markers);
+		}
+
+		/// <summary>
+		/// How far across from a sign the middle of the pole it stands on can be, in meters
+		/// </summary>
+		private const float PoleReach = 0.8f;
+
+		/// <summary>
+		/// Finds the wooden pole a marking sign stands on - the one nearest across, under it, not already taken as a
+		/// marker - and takes it as one
+		/// </summary>
+		/// <param name="parts">The design's pieces</param>
+		/// <param name="sign">The sign</param>
+		/// <param name="markers">The signs and poles taken as markers, the pole added to</param>
+		/// <returns>The pole, or null when the sign stands on none</returns>
+		private static VillageBlueprints.Part PoleUnder(List<VillageBlueprints.Part> parts, VillageBlueprints.Part sign, HashSet<VillageBlueprints.Part> markers)
+		{
+			VillageBlueprints.Part pole = null;
+			foreach (VillageBlueprints.Part part in parts)
+			{
+				if (markers.Contains(part) || !part.Prefab.StartsWith(PolePrefab, System.StringComparison.OrdinalIgnoreCase) || part.Position.y > sign.Position.y)
+				{
+					continue;
+				}
+				float across = new Vector2(part.Position.x - sign.Position.x, part.Position.z - sign.Position.z).magnitude;
+				if (across <= PoleReach && (pole == null || across < new Vector2(pole.Position.x - sign.Position.x, pole.Position.z - sign.Position.z).magnitude))
+				{
+					pole = part;
+				}
+			}
+			if (pole != null)
+			{
+				markers.Add(pole);
+			}
+			return(pole);
+		}
+
+		/// <summary>
+		/// Finds the training dummies a design marks - each sign reading T.W.I.G. (see DummySign) and the pole it stands
+		/// on, taken as markers, which aren't built
+		/// </summary>
+		/// <param name="parts">The design's pieces</param>
+		/// <param name="markers">The signs and poles taken as markers, added to</param>
+		/// <returns>Where each dummy stands in the design - at its pole's foot, or on the design's ground under its sign
+		/// when it has no pole or one of a height not in PoleHeights - and its sign's rotation, whose front, where its
+		/// text is, the dummy faces</returns>
+		internal static List<KeyValuePair<Vector3, Quaternion>> DummyMarkers(List<VillageBlueprints.Part> parts, HashSet<VillageBlueprints.Part> markers)
+		{
+			List<KeyValuePair<Vector3, Quaternion>> dummies = new List<KeyValuePair<Vector3, Quaternion>>();
+			foreach (VillageBlueprints.Part sign in parts)
+			{
+				if (markers.Contains(sign) || !MarksDummy(sign))
+				{
+					continue;
+				}
+				markers.Add(sign);
+				VillageBlueprints.Part pole = PoleUnder(parts, sign, markers);
+				Vector3 foot = new Vector3(sign.Position.x, 0f, sign.Position.z);
+				if (pole != null)
+				{
+					foot = new Vector3(pole.Position.x, 0f, pole.Position.z);
+					if (PoleHeights.TryGetValue(pole.Prefab, out float height))
+					{
+						foot.y = pole.Position.y - height / 2f;
+					}
+				}
+				dummies.Add(new KeyValuePair<Vector3, Quaternion>(foot, sign.Rotation));
+			}
+			return(dummies);
+		}
+
+		/// <summary>
+		/// Checks whether a piece marks a training dummy - a sign reading T.W.I.G., ignoring case and the spaces around it
+		/// </summary>
+		/// <param name="part">The piece</param>
+		/// <returns>True when it does</returns>
+		internal static bool MarksDummy(VillageBlueprints.Part part)
+		{
+			return(string.Equals(part.Prefab, SignPrefab, System.StringComparison.OrdinalIgnoreCase) && string.Equals(part.Text.Trim(), DummySign, System.StringComparison.OrdinalIgnoreCase));
+		}
+
+		/// <summary>
+		/// Works out which way a training dummy a design marks faces once the design is placed - the way its sign's
+		/// front, where its text is, faces, kept level
+		/// </summary>
+		/// <param name="sign">The sign's rotation in the design</param>
+		/// <param name="yaw">How the design is turned, in degrees</param>
+		/// <returns>The dummy's yaw, in degrees about the vertical, the way Unity measures it</returns>
+		internal static float DummyYaw(Quaternion sign, float yaw)
+		{
+			Vector3 front = sign * Vector3.forward;
+			return(Mathf.Atan2(front.x, front.z) * Mathf.Rad2Deg + yaw);
 		}
 
 		/// <summary>

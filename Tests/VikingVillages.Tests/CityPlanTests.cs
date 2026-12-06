@@ -363,6 +363,72 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a sign reading T.W.I.G. on a pole marks a training dummy - whatever its case and the spaces around
+		/// it - neither built, standing at the pole's foot and facing the way the sign's text does, turned with the design,
+		/// while one with no pole stands under its sign
+		/// </summary>
+		[Fact]
+		public void FindsDummyMarkers()
+		{
+			VillageBlueprints.Design design = new VillageBlueprints.Design { Name = "Test" };
+			VillageBlueprints.Part pole = new VillageBlueprints.Part { Prefab = "wood_pole2", Position = new Vector3(2f, 5f, 3f), Rotation = Quaternion.identity, Text = "" };
+			// Turned so its front faces west, -x
+			VillageBlueprints.Part sign = new VillageBlueprints.Part { Prefab = CityPlan.SignPrefab, Position = new Vector3(1.75f, 5.7f, 3f), Rotation = CityPlan.Yaw(-90f), Text = " t.w.i.g. " };
+			VillageBlueprints.Part alone = new VillageBlueprints.Part { Prefab = CityPlan.SignPrefab, Position = new Vector3(-6f, 1.5f, 0f), Rotation = Quaternion.identity, Text = "T.W.I.G." };
+			VillageBlueprints.Part other = new VillageBlueprints.Part { Prefab = CityPlan.SignPrefab, Position = new Vector3(-4f, 1.8f, 0f), Rotation = Quaternion.identity, Text = "TWIG" };
+			design.Parts.Add(pole);
+			design.Parts.Add(sign);
+			design.Parts.Add(alone);
+			design.Parts.Add(other);
+			Assert.True(CityPlan.MarksDummy(sign));
+			Assert.False(CityPlan.MarksDummy(other));
+			Assert.False(CityPlan.MarksDummy(pole));
+			HashSet<VillageBlueprints.Part> markers = new HashSet<VillageBlueprints.Part>();
+			List<KeyValuePair<Vector3, Quaternion>> dummies = CityPlan.DummyMarkers(design.Parts, markers);
+			Assert.Equal(2, dummies.Count);
+			Assert.Equal(new Vector3(2f, 4f, 3f), dummies[0].Key);
+			Assert.Equal(new Vector3(-6f, 0f, 0f), dummies[1].Key);
+			Assert.Equal(3, markers.Count);
+			Assert.DoesNotContain(other, markers);
+			CityPlan plan = new CityPlan();
+			plan.AddDesign(design, new Vector2(10f, 20f), 90f, 1f, -1, null);
+			List<CityPlan.Item> built = plan.Items.FindAll((CityPlan.Item item) => item.Kind == CityPlan.ItemKind.Prefab && item.Prefab == VillageTraining.DummyPrefab);
+			Assert.Equal(2, built.Count);
+			// Turned 90 degrees, the design's west faces north
+			Vector3 front = built[0].Rotation * Vector3.forward;
+			Assert.Equal(0f, front.x, 3);
+			Assert.Equal(1f, front.z, 3);
+			Assert.Equal(5f, built[0].Position.y, 3);
+			Assert.Equal(new Vector2(10f, 20f) + CityLayout.Turn(new Vector2(2f, 3f), 90f), new Vector2(built[0].Position.x, built[0].Position.z));
+			Assert.Single(plan.Items, (CityPlan.Item item) => item.Kind == CityPlan.ItemKind.Piece && item.Part == other);
+			Assert.DoesNotContain(plan.Items, (CityPlan.Item item) => item.Part == pole || item.Part == sign || item.Part == alone);
+		}
+
+		/// <summary>
+		/// Checks that the Barracks' four T.W.I.G. signs each mark a dummy standing on the stone floor at its pole's foot,
+		/// facing out from the pole the way its sign does
+		/// </summary>
+		[Fact]
+		public void BarracksMarksItsDummies()
+		{
+			VillageBlueprints.Design barracks = CityLayoutTests.Design("Barracks");
+			HashSet<VillageBlueprints.Part> markers = CityPlan.GrowthMarkers(barracks.Parts, out List<KeyValuePair<VillageBlueprints.Part, string>> _);
+			List<KeyValuePair<Vector3, Quaternion>> dummies = CityPlan.DummyMarkers(barracks.Parts, markers);
+			Assert.Equal(4, dummies.Count);
+			foreach (KeyValuePair<Vector3, Quaternion> dummy in dummies)
+			{
+				// The 1m stone floor it stands on
+				VillageBlueprints.Part floor = barracks.Parts.Find((VillageBlueprints.Part part) => part.Prefab == "stone_floor_2x2" && Mathf.Abs(part.Position.x - dummy.Key.x) <= 1f && Mathf.Abs(part.Position.z - dummy.Key.z) <= 1f);
+				Assert.NotNull(floor);
+				Assert.Equal(floor.Position.y + 0.5f, dummy.Key.y, 2);
+				VillageBlueprints.Part sign = barracks.Parts.Find((VillageBlueprints.Part part) => CityPlan.MarksDummy(part) && Mathf.Abs(part.Position.z - dummy.Key.z) < 0.5f && Mathf.Abs(part.Position.x - dummy.Key.x) < 0.8f);
+				Assert.NotNull(sign);
+				Vector3 outward = new Vector3(sign.Position.x - dummy.Key.x, 0f, sign.Position.z - dummy.Key.z);
+				Assert.True(Vector3.Dot(dummy.Value * Vector3.forward, outward) > 0f);
+			}
+		}
+
+		/// <summary>
 		/// Checks that every wild plant a design can name grows from a prefab the game has, by its name
 		/// </summary>
 		[Fact]
