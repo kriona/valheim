@@ -438,7 +438,7 @@ namespace Kriona.Vikings
 		/// </summary>
 		partial void DropLoot()
 		{
-			DropWorldLoot(Plugin.GearDropChance.Value, Plugin.GearDropMax.Value);
+			DropWorldLoot(Plugin.GearDropChance.Value, Plugin.GearDropMax.Value, true);
 		}
 	}
 }

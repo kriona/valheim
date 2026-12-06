@@ -222,6 +222,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether swimming uses the viking's stamina and drowns it once it has none left, the way it does a
+		/// player (see OnSwimming)
+		/// </summary>
+		/// <returns>True when it does</returns>
+		public virtual bool TiresSwimming()
+		{
+			return(true);
+		}
+
+		/// <summary>
 		/// Keeps the height the viking falls from at where it stands while another client owns it, since the game only
 		/// follows it on the client that owns it - so a viking handed back to this client doesn't land from where it was
 		/// when this client last had it
@@ -326,13 +336,17 @@ namespace VikingVillages
 		/// Uses the viking's stamina as it swims and drowns it once it has none left, the way the game does a player's
 		/// (see Player.OnSwimming) - stamina drains only while it swims somewhere, by its Swim skill and effects at the
 		/// world's stamina rate, and with none left it loses a share of its max health every second (see
-		/// BoatRules.DrownDamage)
+		/// BoatRules.DrownDamage) - unless it never tires swimming (see TiresSwimming)
 		/// </summary>
 		/// <param name="targetVel">Where it's swimming to</param>
 		/// <param name="dt">Seconds since the last physics update</param>
 		public override void OnSwimming(Vector3 targetVel, float dt)
 		{
 			base.OnSwimming(targetVel, dt);
+			if (!TiresSwimming())
+			{
+				return;
+			}
 			if (targetVel.magnitude > 0.1f)
 			{
 				float drain = BoatRules.SwimDrain(GetSkillFactor(Skills.SkillType.Swim));

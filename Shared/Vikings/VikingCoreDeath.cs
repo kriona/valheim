@@ -195,8 +195,8 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
-		/// Drops the coins, remains and maybe some of the gear of a zombie viking of the world or a dvergr viking, the
-		/// way its kind's settings have it (see DropWorldLoot)
+		/// Drops the coins and maybe some of the gear of a zombie viking of the world or a dvergr viking, and a zombie
+		/// viking's remains, the way its kind's settings have it (see DropWorldLoot)
 		/// </summary>
 		partial void DropLoot();
 
@@ -206,19 +206,23 @@ namespace Kriona.Vikings
 		private const int RemainsMax = 2;
 
 		/// <summary>
-		/// Drops a viking of the world's coins and remains, more for each star, and each piece of its gear by a chance,
-		/// up to a most, as it is
+		/// Drops a viking of the world's coins, and its biome's remains when it leaves any, more for each star, and each
+		/// piece of its gear by a chance, up to a most, as it is
 		/// </summary>
 		/// <param name="gearDropChance">The percent chance each piece of its gear drops</param>
 		/// <param name="gearDropMax">The most pieces of gear it drops</param>
-		private void DropWorldLoot(float gearDropChance, int gearDropMax)
+		/// <param name="remains">Whether it drops its biome's remains - a zombie viking does, a living one never</param>
+		private void DropWorldLoot(float gearDropChance, int gearDropMax, bool remains)
 		{
 			Vector3 position = humanoid.GetCenterPoint();
 			BiomeGear gear = VikingGear.Get(BiomeIndex());
 			int level = humanoid.GetLevel();
 			List<KeyValuePair<GameObject, int>> loot = new List<KeyValuePair<GameObject, int>>();
 			AddLoot(loot, "Coins", Random.Range(gear.CoinsMin, gear.CoinsMax + 1) * level);
-			AddLoot(loot, gear.Remains, Random.Range(0, RemainsMax + 1) * level);
+			if (remains)
+			{
+				AddLoot(loot, gear.Remains, Random.Range(0, RemainsMax + 1) * level);
+			}
 			if (loot.Count > 0)
 			{
 				CharacterDrop.DropItems(loot, position, 0.5f, nview.GetZDO().IsCheated());

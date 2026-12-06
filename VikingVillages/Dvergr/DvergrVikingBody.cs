@@ -22,6 +22,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Lets the viking swim as long as it likes without tiring or drowning, the same as the dvergr it lives with
+		/// </summary>
+		/// <returns>False</returns>
+		public override bool TiresSwimming()
+		{
+			return(false);
+		}
+
+		/// <summary>
 		/// Puts the viking's name and the key to talk to it ahead of the game's hover text, when the local player isn't
 		/// its enemy, and in debug mode the key to open its inventory (see VikingInventory.MayOpen)
 		/// </summary>

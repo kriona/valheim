@@ -99,14 +99,15 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
-		/// Drops a dvergr viking's coins and remains, more for each star, and each piece of its gear by the config's
-		/// DvergrGearDropChance, up to its DvergrGearDropMax, as a zombie viking of the world's drop
+		/// Drops a dvergr viking's coins, more for each star, and each piece of its gear by the config's
+		/// DvergrGearDropChance, up to its DvergrGearDropMax, as a zombie viking of the world's drop - but no remains,
+		/// since it's a living viking
 		/// </summary>
 		partial void DropLoot()
 		{
 			if (IsDvergrViking(humanoid))
 			{
-				DropWorldLoot(Plugin.DvergrGearDropChance.Value, Plugin.DvergrGearDropMax.Value);
+				DropWorldLoot(Plugin.DvergrGearDropChance.Value, Plugin.DvergrGearDropMax.Value, false);
 			}
 		}
 	}
