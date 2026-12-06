@@ -1459,8 +1459,8 @@ namespace VikingVillages
 		/// VikingDoors.DescribeSight), how that spot stands toward the chest's house and the viking (see
 		/// DescribeMiss), how the spot - or with none, the nearest navmesh - stands toward the chest's rooms and whether
 		/// it sees the chest past building pieces, like the wall it stands against, and whether the miss leaves the
-		/// chest's food out of the village's (see ChestMissCounts) - and counts what was wrong. A chest it got to and
-		/// found nothing in isn't written
+		/// chest's food out of the village's (see ChestMissCounts) - and counts what was wrong, noting it for the chest's
+		/// hover in debug mode (see ChestMisses). A chest it got to and found nothing in isn't written
 		/// </summary>
 		/// <param name="chest">The chest</param>
 		/// <param name="counted">Whether the miss leaves the chest's food out of the village's</param>
@@ -1488,7 +1488,9 @@ namespace VikingVillages
 			string forVillage = (counted ?"counted for the village's food" : ((notCounted != null) ? "not counted for the village's food - " + notCounted : "not counted for the village's food - its " + chestMissesInRow + " misses in a row without opening a chest"));
 			// With no spot to stand at, the spot is the chest itself, so the rooms are described from the nearest navmesh
 			string rooms = (pastWall ? "the nearest navmesh and the chest " + VikingDoors.DescribeRooms(nearest, ChestAtStand(target, nearest)) : "the spot and the chest " + VikingDoors.DescribeRooms(spot, (hasStand ? ChestAtStand(target, stand) : target)));
-			Plugin.Log.LogInfo("Chest: " + TestLog.Name(humanoid, "F1") + " (" + LogJobName() + ") couldn't get to " + Utils.GetPrefabName(chest.gameObject) + " at " + target.ToString("F1") + " - it " + standing + "; the spot is " + detail + "; " + rooms + "; " + forVillage);
+			string why = "it " + standing + "; the spot is " + detail + "; " + rooms + "; " + forVillage;
+			ChestMisses.Note(chest, TestLog.Name(humanoid, "F1") + " (" + LogJobName() + ") couldn't get to it; " + why);
+			Plugin.Log.LogInfo("Chest: " + TestLog.Name(humanoid, "F1") + " (" + LogJobName() + ") couldn't get to " + Utils.GetPrefabName(chest.gameObject) + " at " + target.ToString("F1") + " - " + why);
 		}
 
 		/// <summary>

@@ -7,7 +7,8 @@ namespace ChestPeek
 {
 	/// <summary>
 	/// Recolors the metal fittings of an empty or completely full chest - the wood chest's rope rings and front circle, and on the
-	/// other chests the parts their metallic mask marks as metal
+	/// other chests the parts their metallic mask marks as metal - and in debug mode, red on a chest Viking Villages'
+	/// vikings couldn't get to lately
 	/// </summary>
 	/// <remarks>
 	/// Each chest material gets a copy whose main texture is tinted where the fittings are, shared by every chest
@@ -81,6 +82,24 @@ namespace ChestPeek
 		/// </summary>
 		private static readonly Dictionary<Material, Material> emptyMaterials = new Dictionary<Material, Material>();
 		private static readonly Dictionary<Material, Material> fullMaterials = new Dictionary<Material, Material>();
+		private static readonly Dictionary<Material, Material> outOfReachMaterials = new Dictionary<Material, Material>();
+
+		/// <summary>
+		/// The color of a chest Viking Villages' vikings couldn't get to lately, in debug mode (see VillageReach)
+		/// </summary>
+		private static readonly Color OutOfReachColor = new Color(1f, 0f, 0f);
+
+		/// <summary>
+		/// How often the chests are checked for whether Viking Villages' vikings couldn't get to them, in seconds
+		/// </summary>
+		private const float ReachInterval = 1f;
+
+		/// <summary>
+		/// The chests Track listens to, and of them those colored as out of reach, and when they're next checked
+		/// </summary>
+		private static readonly HashSet<Container> chests = new HashSet<Container>();
+		private static readonly HashSet<Container> outOfReach = new HashSet<Container>();
+		private static float nextReachCheck;
 
 		/// <summary>
 		/// The original material of each tinted copy
@@ -118,6 +137,7 @@ namespace ChestPeek
 				return;
 			}
 			tracked.Add(container.m_inventory, null);
+			chests.Add(container);
 			container.m_inventory.m_onChanged += () =>
 			{
 				if (ModSwitch.IsOn)
@@ -145,6 +165,7 @@ namespace ChestPeek
 		public static void Stop()
 		{
 			changed.Clear();
+			outOfReach.Clear();
 			foreach (Container container in Object.FindObjectsByType<Container>(FindObjectsInactive.Include, FindObjectsSortMode.None))
 			{
 				Restore(container);
@@ -157,6 +178,7 @@ namespace ChestPeek
 			originals.Clear();
 			emptyMaterials.Clear();
 			fullMaterials.Clear();
+			outOfReachMaterials.Clear();
 		}
 
 		/// <summary>
@@ -201,10 +223,16 @@ namespace ChestPeek
 		}
 
 		/// <summary>
-		/// Recolors the chests whose contents changed since the last call
+		/// Recolors the chests whose contents changed since the last call, and every second those Viking Villages'
+		/// vikings came to be out of reach of or back within it (see CheckReach)
 		/// </summary>
 		public static void Update()
 		{
+			if (Time.time >= nextReachCheck)
+			{
+				nextReachCheck = Time.time + ReachInterval;
+				CheckReach();
+			}
 			if (changed.Count == 0)
 			{
 				return;
@@ -214,6 +242,38 @@ namespace ChestPeek
 				Apply(container);
 			}
 			changed.Clear();
+		}
+
+		/// <summary>
+		/// Notes which chests Viking Villages' vikings couldn't get to lately, while debug mode is on, and recolors those
+		/// that came to be out of reach or back within it - or every one colored as out of reach once debug mode is off -
+		/// forgetting the chests that are gone
+		/// </summary>
+		private static void CheckReach()
+		{
+			bool asking = (Player.m_debugMode && VillageReach.Available());
+			if (!asking && outOfReach.Count == 0)
+			{
+				return;
+			}
+			chests.RemoveWhere((Container container) => container == null);
+			outOfReach.RemoveWhere((Container container) => container == null);
+			foreach (Container container in chests)
+			{
+				bool missed = (asking && VillageReach.Missed(container));
+				if (missed != outOfReach.Contains(container))
+				{
+					if (missed)
+					{
+						outOfReach.Add(container);
+					}
+					else
+					{
+						outOfReach.Remove(container);
+					}
+					changed.Add(container);
+				}
+			}
 		}
 
 		/// <summary>
@@ -227,6 +287,7 @@ namespace ChestPeek
 			List<Material> oldCopies = new List<Material>(originals.Keys);
 			emptyMaterials.Clear();
 			fullMaterials.Clear();
+			outOfReachMaterials.Clear();
 			foreach (Container container in Object.FindObjectsByType<Container>(FindObjectsSortMode.None))
 			{
 				if (container.m_inventory != null && IsChest(container))
@@ -253,7 +314,8 @@ namespace ChestPeek
 		}
 
 		/// <summary>
-		/// Gives a chest's renderers the materials for how full it is
+		/// Gives a chest's renderers the materials for how full it is, or for a chest Viking Villages' vikings couldn't
+		/// get to lately in debug mode, the materials for that whatever it holds
 		/// </summary>
 		/// <param name="container">The chest to recolor</param>
 		private static void Apply(Container container)
@@ -264,6 +326,12 @@ namespace ChestPeek
 			}
 			Fill fill = GetFill(container.m_inventory);
 			Color? color = ((fill == Fill.Empty) ? emptyColor : ((fill == Fill.Full) ? fullColor : null));
+			Dictionary<Material, Material> cache = ((fill == Fill.Empty) ? emptyMaterials : fullMaterials);
+			if (outOfReach.Contains(container))
+			{
+				color = OutOfReachColor;
+				cache = outOfReachMaterials;
+			}
 			foreach (Renderer renderer in container.GetComponentsInChildren<Renderer>(true))
 			{
 				Material[] materials = renderer.sharedMaterials;
@@ -278,7 +346,7 @@ namespace ChestPeek
 					Material wanted = original;
 					if (color.HasValue)
 					{
-						wanted = GetTinted(original, (fill == Fill.Empty) ? emptyMaterials : fullMaterials, color.Value) ?? original;
+						wanted = GetTinted(original, cache, color.Value) ?? original;
 					}
 					if (wanted != materials[i])
 					{

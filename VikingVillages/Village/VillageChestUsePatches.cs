@@ -5,7 +5,8 @@ namespace VikingVillages
 	/// <summary>
 	/// Adds the key for keeping the vikings out of a chest in their village, or letting them use it again (see
 	/// VillageChestUse), to the chest's hover text, below its own name and keys, and in debug mode what a city's chest is
-	/// for (see CityStock) - unless a ward keeps the player out of the chest
+	/// for (see CityStock) and why a viking couldn't get to it lately (see ChestMisses) - unless a ward keeps the player
+	/// out of the chest
 	/// </summary>
 	[HarmonyPatch(typeof(Container), nameof(Container.GetHoverText))]
 	public static class VillageChestUseHoverPatch
@@ -37,6 +38,11 @@ namespace VikingVillages
 			if (role.Length > 0)
 			{
 				__result = (string.IsNullOrEmpty(__result) ? role : __result + "\n" + role);
+			}
+			string missed = (Player.m_debugMode ? ChestMisses.HoverLines(__instance) : null);
+			if (missed != null)
+			{
+				__result = (string.IsNullOrEmpty(__result) ? missed : __result + "\n" + missed);
 			}
 		}
 	}

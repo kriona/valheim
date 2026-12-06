@@ -300,11 +300,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Notes that a viking opened a chest, so its food counts toward its village's food again
+		/// Notes that a viking opened a chest, so its food counts toward its village's food again and its hover no
+		/// longer says it's out of reach (see ChestMisses)
 		/// </summary>
 		/// <param name="chest">The chest</param>
 		private static void NoteChestReached(Container chest)
 		{
+			ChestMisses.Reached(chest);
 			if (chestMissedAt.Count > 0 && chest != null && chest.m_nview != null && chest.m_nview.IsValid())
 			{
 				chestMissedAt.Remove(chest.m_nview.GetZDO().m_uid);

@@ -6,7 +6,7 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// What Viking Villages tells Zombie Apocalypse and Flight of the Valkyrie about the world's villages (see
-	/// VillageLink there)
+	/// VillageLink there), and Chest Peek about the chests its vikings couldn't get to (see VillageReach there)
 	/// </summary>
 	/// <remarks>
 	/// The other mods find these methods by name and parameters, so each is kept for as long as the mod is released -
@@ -70,6 +70,17 @@ namespace VikingVillages
 		{
 			TravelerPet pet = (ModSwitch.IsOn ? TravelerPet.Of(animal) : null);
 			return(pet != null && !pet.Orphaned());
+		}
+
+		/// <summary>
+		/// Checks whether a viking on this client couldn't get to a chest lately, for Chest Peek to color it in debug
+		/// mode - noted only while debug mode or a test run is on (see ChestMisses)
+		/// </summary>
+		/// <param name="chest">The chest</param>
+		/// <returns>True when one couldn't</returns>
+		public static bool ChestMissedLately(Container chest)
+		{
+			return(ModSwitch.IsOn && ChestMisses.Missed(chest, out string _, out float _));
 		}
 	}
 }
