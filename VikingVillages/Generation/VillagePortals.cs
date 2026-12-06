@@ -11,13 +11,16 @@ namespace VikingVillages
 	/// portal has it already, and the game joins the two by their name
 	/// </summary>
 	/// <remarks>
-	/// A portal goes up as its village's paths are laid. Only the server has the world's plan of its locations and every
-	/// portal, so the client laying an Ashlands or Deep North village's paths asks it where the portal leads and waits
-	/// for its answer. The server finds the village on the other side (see VillagePortalSites), generates its farm,
-	/// names it and puts its portal up at the farm's middle, where it waits for the farm's paths to be laid - so the
-	/// portal can be used before anyone has been there - and whoever lays them takes it down and puts it up again on
-	/// open ground of its own (see FindSite) with its path and sign. A village the server finds nowhere for gets no
-	/// portal
+	/// A portal goes up as its village's paths are laid, named after its village with " #1" after the name (see
+	/// WaitingTag), which no other portal has, so it leads nowhere until the village on its other side is set up. Only
+	/// the server has the world's plan of its locations and every portal, so the client that runs an Ashlands or Deep
+	/// North village asks it where the portal leads while its game is quiet, and the server sets up the village on the
+	/// other side in the background, one portal of the world's at a time, the same as a city's hub portals (see
+	/// PortalVillageQueue): it finds the village (see VillagePortalSites), generates its farm, names it and puts its
+	/// portal up at the farm's middle, where it waits for the farm's paths to be laid - and whoever lays them takes it
+	/// down and puts it up again on open ground of its own (see FindSite) with its path and sign. Once that village is
+	/// set up, the client names its own portal the same, joining the two, and hangs its sign (see JoinHome). A village
+	/// the server finds nowhere for keeps its portal leading nowhere
 	/// </remarks>
 	internal static class VillagePortals
 	{
@@ -29,6 +32,12 @@ namespace VikingVillages
 		public static readonly int OtherKey = "kriona.VikingVillages.portalOther".GetStableHashCode();
 		public static readonly int WaitingKey = "kriona.VikingVillages.portalWaiting".GetStableHashCode();
 		public static readonly int SignTextKey = "kriona.VikingVillages.portalSignText".GetStableHashCode();
+
+		/// <summary>
+		/// On an Ashlands or Deep North village's generator, that its portal is up and waits on the server to say where it
+		/// leads
+		/// </summary>
+		private static readonly int PendingKey = "kriona.VikingVillages.villagePortalPending".GetStableHashCode();
 
 		/// <summary>
 		/// On a sign, that it stands on a village's portal
@@ -162,11 +171,11 @@ namespace VikingVillages
 		private const string AnswerRpc = Plugin.PluginGuid + ".VillagePortalAnswer";
 
 		/// <summary>
-		/// Seconds between a client's questions about the same village, and between the server's looks at what it's
-		/// been asked
+		/// Seconds between a client's questions about whether the same village on the other side of a portal is up, and
+		/// between its looks at the villages it runs whose portals wait to be joined
 		/// </summary>
 		private const float AskInterval = 5f;
-		private const float ServerInterval = 1f;
+		private const float CheckInterval = 1f;
 
 		/// <summary>
 		/// What the server found for an Ashlands or Deep North village's portal - whether it leads anywhere, its name,
@@ -198,7 +207,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// The portal a village's paths are laid with - the prefab, its name, where the farm on its other side stands and
-		/// what its sign says, and the portal already waiting at the farm's middle to put up in its place, if any
+		/// what its sign says, the portal already waiting at the farm's middle to put up in its place, if any, and whether
+		/// it goes up leading nowhere, to be joined once the server says where it leads
 		/// </summary>
 		public class Plan
 		{
@@ -207,6 +217,7 @@ namespace VikingVillages
 			public Vector3 Other;
 			public string SignText;
 			public ZDO Waiting;
+			public bool Pending;
 		}
 
 		/// <summary>
@@ -226,12 +237,7 @@ namespace VikingVillages
 		/// </summary>
 		private static readonly Dictionary<ZDOID, Answer> answers = new Dictionary<ZDOID, Answer>();
 		private static readonly Dictionary<ZDOID, float> askedAt = new Dictionary<ZDOID, float>();
-
-		/// <summary>
-		/// The questions the server is working on, by the village's generator, and when it next looks at them
-		/// </summary>
-		private static readonly Dictionary<ZDOID, Request> requests = new Dictionary<ZDOID, Request>();
-		private static float nextServerCheck;
+		private static float nextCheck;
 
 		/// <summary>
 		/// Registers the RPCs with a world's routed RPC, starting the world with no questions
@@ -246,8 +252,7 @@ namespace VikingVillages
 			ZRoutedRpc.instance.Register<ZDOID, ZPackage>(AnswerRpc, OnAnswer);
 			ZRoutedRpc.instance.Register<ZDOID, Vector3>(LinkAskRpc, OnLinkAsk);
 			ZRoutedRpc.instance.Register<ZDOID, ZPackage>(LinkAnswerRpc, OnLinkAnswer);
-			requests.Clear();
-			nextServerCheck = 0f;
+			PortalVillageQueue.Forget();
 		}
 
 		/// <summary>
@@ -257,9 +262,9 @@ namespace VikingVillages
 		{
 			answers.Clear();
 			askedAt.Clear();
-			requests.Clear();
 			links.Clear();
 			linkAskedAt.Clear();
+			PortalVillageQueue.Forget();
 		}
 
 		/// <summary>
@@ -322,6 +327,46 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Makes the name a portal goes by until the village it leads to is set up - its village's or city's name and its
+		/// number, cut short to fit (see FitTag) - or, when another portal has that name, the name with the first number
+		/// from a spare one on that no portal has, so the game joins it to no other portal
+		/// </summary>
+		/// <param name="name">The village's or city's name</param>
+		/// <param name="number">The portal's number</param>
+		/// <param name="spare">The first number tried when that one is taken, past the numbers of the place's other
+		/// portals</param>
+		/// <param name="taken">The names of the world's other portals</param>
+		/// <returns>The name</returns>
+		internal static string WaitingTag(string name, int number, int spare, ICollection<string> taken)
+		{
+			HashSet<string> used = new HashSet<string>(taken, System.StringComparer.OrdinalIgnoreCase);
+			string tag = FitTag(name, " #" + number);
+			for (int next = spare; used.Contains(tag); next++)
+			{
+				tag = FitTag(name, " #" + next);
+			}
+			return(tag);
+		}
+
+		/// <summary>
+		/// Lists the names of the portals this game knows of, leaving one out
+		/// </summary>
+		/// <param name="except">The portal left out, or null</param>
+		/// <returns>The names</returns>
+		internal static List<string> PortalTags(ZDO except)
+		{
+			List<string> tags = new List<string>();
+			foreach (ZDO portal in ZDOMan.instance.GetPortalList())
+			{
+				if (portal != except)
+				{
+					tags.Add(portal.GetString(ZDOVars.s_tag));
+				}
+			}
+			return(tags);
+		}
+
+		/// <summary>
 		/// Cuts a name short so it fits in TagMax characters with an ending after it, leaving no space before the ending
 		/// </summary>
 		/// <param name="name">The name</param>
@@ -381,16 +426,13 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out the portal a village's paths are laid with, on the client laying them - for an Ashlands or Deep
-		/// North village, the one the server found a village on the other side for, asking it every AskInterval seconds
-		/// until it answers, and for a village a portal leads to, the one waiting at its farm's middle
+		/// North village, one leading nowhere until the server says where it leads (see PrepareHome), and for a village a
+		/// portal leads to, the one waiting at its farm's middle
 		/// </summary>
-		/// <remarks>
-		/// An Ashlands or Deep North village is named first, since its portal is named after it
-		/// </remarks>
 		/// <param name="generator">The farm's generator, owned by this client</param>
 		/// <param name="farm">Where the generator stands</param>
 		/// <param name="plan">The portal, or null when the village gets none</param>
-		/// <returns>False while it waits for the village's name or the server's answer</returns>
+		/// <returns>False while it waits for the village's name</returns>
 		public static bool Prepare(ZDO generator, Vector3 farm, out Plan plan)
 		{
 			plan = null;
@@ -400,7 +442,7 @@ namespace VikingVillages
 			}
 			if (GetsPortal(VillageCooking.GameBiomeAt(farm)))
 			{
-				return(Ask(generator, farm, out plan));
+				return(PrepareHome(generator, farm, out plan));
 			}
 			ZDO waiting = FindWaiting(farm);
 			if (waiting != null)
@@ -411,40 +453,160 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds where an Ashlands or Deep North village's portal leads, from the server's answer, asking for one when
-		/// there's none and it wasn't asked within AskInterval seconds
+		/// Works out an Ashlands or Deep North village's portal - named after the village with " #1" after the name, or
+		/// the first number on from 2 no portal has (see WaitingTag), so it leads nowhere until the server says where it
+		/// leads (see JoinHome), with no sign yet
+		/// </summary>
+		/// <remarks>
+		/// The village is named first, since its portal is named after it
+		/// </remarks>
+		/// <param name="generator">The farm's generator, owned by this client</param>
+		/// <param name="farm">Where the generator stands</param>
+		/// <param name="plan">The portal</param>
+		/// <returns>False while it waits for the village's name</returns>
+		private static bool PrepareHome(ZDO generator, Vector3 farm, out Plan plan)
+		{
+			plan = null;
+			if (!HomeName(generator, farm, out string name))
+			{
+				return(false);
+			}
+			plan = new Plan { Prefab = StonePortal, Tag = WaitingTag(name, 1, 2, PortalTags(null)), Other = Nowhere, SignText = "", Pending = true };
+			return(true);
+		}
+
+		/// <summary>
+		/// Gets the name an Ashlands or Deep North village's portal is named after - the village's, naming it first when
+		/// it can be, or FallbackName when every name is taken
 		/// </summary>
 		/// <param name="generator">The farm's generator, owned by this client</param>
 		/// <param name="farm">Where the generator stands</param>
-		/// <param name="plan">The portal, or null when it leads nowhere</param>
-		/// <returns>False while it waits for the village's name or the server's answer</returns>
-		private static bool Ask(ZDO generator, Vector3 farm, out Plan plan)
+		/// <param name="name">Set to the name</param>
+		/// <returns>False while the names aren't known yet</returns>
+		private static bool HomeName(ZDO generator, Vector3 farm, out string name)
 		{
-			plan = null;
 			VillageNames.TryAutoName(generator, farm);
-			if (!VillageNames.At(generator, out string name, out string _))
+			if (VillageNames.At(generator, out name, out string _) && name.Length > 0)
 			{
-				if (!VillagePlannedNames.Ready || !VillageNameList.Ready)
-				{
-					return(false);
-				}
-				name = FallbackName;
-			}
-			ZDOID id = generator.m_uid;
-			if (answers.TryGetValue(id, out Answer answer))
-			{
-				if (answer.Found)
-				{
-					plan = new Plan { Prefab = StonePortal, Tag = answer.Tag, Other = answer.Destination, SignText = answer.DestinationName };
-				}
 				return(true);
 			}
-			if (ZRoutedRpc.instance != null && (!askedAt.TryGetValue(id, out float asked) || Time.time - asked >= AskInterval))
+			name = FallbackName;
+			return(VillagePlannedNames.Ready && VillageNameList.Ready);
+		}
+
+		/// <summary>
+		/// Joins the portals of the Ashlands and Deep North villages this client runs that wait to be joined, every
+		/// CheckInterval seconds (see JoinHome)
+		/// </summary>
+		private static void JoinHomes()
+		{
+			if (Time.time < nextCheck || ZNetScene.instance == null || ZDOMan.instance == null || ZRoutedRpc.instance == null)
+			{
+				return;
+			}
+			nextCheck = Time.time + CheckInterval;
+			List<ZNetView> pending = new List<ZNetView>();
+			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
+			{
+				if (instance.Value != null && instance.Key.GetPrefab() == VillagePaths.GeneratorHash && instance.Value.IsOwner() && instance.Key.GetBool(PendingKey))
+				{
+					pending.Add(instance.Value);
+				}
+			}
+			// Joining a portal hangs a sign on it, which adds to the scene's instances
+			foreach (ZNetView view in pending)
+			{
+				JoinHome(view);
+			}
+		}
+
+		/// <summary>
+		/// Joins an Ashlands or Deep North village's portal once the server has answered where it leads - naming it the
+		/// same as the portal in the village on its other side, noting that village on the generator and the portal, and
+		/// hanging a sign on it naming that village, noted among the village's pieces so its vikings build it back. Until
+		/// then it asks the server every PortalVillageQueue.AskInterval seconds while this client's game is quiet (see
+		/// PortalVillageQueue.Quiet). A portal the server finds nowhere for keeps its name and leads nowhere
+		/// </summary>
+		/// <param name="view">The village's farm's generator, owned by this client</param>
+		private static void JoinHome(ZNetView view)
+		{
+			ZDO zdo = view.GetZDO();
+			if (zdo == null)
+			{
+				return;
+			}
+			Vector3 farm = view.transform.position;
+			ZDOID id = zdo.m_uid;
+			if (answers.TryGetValue(id, out Answer answer))
+			{
+				answers.Remove(id);
+				zdo.Set(PendingKey, false);
+				if (!answer.Found)
+				{
+					Plugin.Log.LogInfo("Portal: found no village for the portal " + zdo.GetString(LinkTagKey) + " of the village at " + farm.ToString("F0") + " to lead to, so it leads nowhere");
+					return;
+				}
+				zdo.Set(LinkTagKey, answer.Tag);
+				zdo.Set(LinkKey, answer.Destination);
+				zdo.Set(LinkSignTextKey, answer.DestinationName ?? "");
+				ZNetView portal = FindHome(farm);
+				if (portal != null)
+				{
+					portal.ClaimOwnership();
+					Name(portal.gameObject, answer.Tag, farm, answer.Destination);
+					NoteSign(zdo, farm, portal.gameObject, answer.DestinationName);
+				}
+				Plugin.Log.LogInfo("Portal: joined the portal of the village at " + farm.ToString("F0") + " to " + answer.DestinationName + " at " + answer.Destination.ToString("F0") + ", naming it " + answer.Tag + ((portal == null) ? " - it's down, so its vikings build it back with that name" : ""));
+				return;
+			}
+			if (!PortalVillageQueue.Quiet || !HomeName(zdo, farm, out string name))
+			{
+				return;
+			}
+			if (!askedAt.TryGetValue(id, out float asked) || Time.time - asked >= PortalVillageQueue.AskInterval)
 			{
 				askedAt[id] = Time.time;
 				ZRoutedRpc.instance.InvokeRoutedRPC(AskRpc, id, farm, name);
 			}
-			return(false);
+		}
+
+		/// <summary>
+		/// Finds the portal of an Ashlands or Deep North village, loaded on this client
+		/// </summary>
+		/// <param name="farm">Where the village's farm's generator stands</param>
+		/// <returns>The portal, or null when it isn't loaded or is down</returns>
+		private static ZNetView FindHome(Vector3 farm)
+		{
+			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
+			{
+				if (instance.Value != null && instance.Value.IsValid() && Game.instance.PortalPrefabHash.Contains(instance.Key.GetPrefab()) && !instance.Key.GetBool(WaitingKey) && Utils.DistanceXZ(instance.Key.GetVec3(VillageKey, Nowhere), farm) <= FarmMatch)
+				{
+					return(instance.Value);
+				}
+			}
+			return(null);
+		}
+
+		/// <summary>
+		/// Hangs the sign on an Ashlands or Deep North village's portal once it's joined, noting where on the generator
+		/// and adding it to the village's pieces, so its vikings build it back
+		/// </summary>
+		/// <param name="generator">The village's farm's generator, owned by this client</param>
+		/// <param name="farm">Where the generator stands</param>
+		/// <param name="portal">The portal</param>
+		/// <param name="text">The name of the village on its other side</param>
+		private static void NoteSign(ZDO generator, Vector3 farm, GameObject portal, string text)
+		{
+			if (!PutSign(portal, StonePortal, text, out Vector3 signAt))
+			{
+				return;
+			}
+			generator.Set(LinkSignAtKey, signAt);
+			Village village = Village.ForFarm(farm);
+			if (village != null && village.Zdo == generator && PlaceSign(StonePortal, portal.transform.position, portal.transform.rotation, out Vector3 _, out Quaternion rotation))
+			{
+				VillageRecords.Add(village, new List<PieceRecord> { new PieceRecord { Prefab = SignHash, Position = signAt, Rotation = rotation, Wood = VillageRecords.WoodCost(SignHash) } });
+			}
 		}
 
 		/// <summary>
@@ -543,8 +705,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Puts a village's portal up where it goes, flattening the ground there first when it needs it, taking down the
-		/// portal waiting at the farm's middle in its place, and hangs a sign on it naming the village on its other side.
-		/// With no site found, a waiting portal stays where it is
+		/// portal waiting at the farm's middle in its place, and hangs a sign on it naming the village on its other side
+		/// - or, for one that leads nowhere until the server says where, notes on the generator that it waits to be joined
+		/// (see JoinHome). With no site found, a waiting portal stays where it is
 		/// </summary>
 		/// <remarks>
 		/// The portal and its sign are the village's own, the same as the pieces it was generated with - they break into
@@ -584,7 +747,11 @@ namespace VikingVillages
 			{
 				generator.Set(LinkSignAtKey, signAt);
 			}
-			Plugin.Log.LogInfo("Put up the portal " + plan.Tag + " at " + site.Spot.ToString("F1") + (site.Flatten ? " on ground flattened for it" : "") + " in the village at " + farm.ToString("F0") + ", leading to the village at " + plan.Other.ToString("F0") + ((site.Leg != null) ? ", with a path to the village's paths" : ""));
+			if (plan.Pending)
+			{
+				generator.Set(PendingKey, true);
+			}
+			Plugin.Log.LogInfo("Put up the portal " + plan.Tag + " at " + site.Spot.ToString("F1") + (site.Flatten ? " on ground flattened for it" : "") + " in the village at " + farm.ToString("F0") + (plan.Pending ? ", leading nowhere until the village on its other side is set up" : ", leading to the village at " + plan.Other.ToString("F0")) + ((site.Leg != null) ? ", with a path to the village's paths" : ""));
 		}
 
 		/// <summary>
@@ -863,8 +1030,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Notes a client's question about an Ashlands or Deep North village's portal on the server, to work on until it
-		/// can answer (see Update)
+		/// Takes a client's question about an Ashlands or Deep North village's portal on the server, putting it in the
+		/// queue (see PortalVillageQueue)
 		/// </summary>
 		/// <param name="sender">The client</param>
 		/// <param name="generator">The village's generator</param>
@@ -876,54 +1043,35 @@ namespace VikingVillages
 			{
 				return;
 			}
-			if (requests.TryGetValue(generator, out Request request))
-			{
-				request.Sender = sender;
-				request.Name = name;
-				return;
-			}
-			requests[generator] = new Request { Sender = sender, Generator = generator, Farm = farm, Name = name, Since = Time.time };
-			nextServerCheck = 0f;
+			PortalVillageQueue.Ask("village/" + generator, new Request { Sender = sender, Generator = generator, Farm = farm, Name = name, Since = Time.time }, Send);
 		}
 
 		/// <summary>
-		/// Works on the questions about portals every ServerInterval seconds on the server, answering each once the
-		/// village on the other side has been found, generated and named, or none can be found - call it from the
-		/// plugin's Update
+		/// Sends a client the server's answer about an Ashlands or Deep North village's portal
+		/// </summary>
+		/// <param name="request">The client's question</param>
+		/// <param name="answer">What the server found</param>
+		private static void Send(Request request, Answer answer)
+		{
+			ZPackage pkg = new ZPackage();
+			pkg.Write(answer.Found);
+			pkg.Write(answer.Tag ?? "");
+			pkg.Write(answer.Destination);
+			pkg.Write(answer.DestinationName ?? "");
+			ZRoutedRpc.instance.InvokeRoutedRPC(request.Sender, AnswerRpc, request.Generator, pkg);
+		}
+
+		/// <summary>
+		/// Joins the portals of the Ashlands and Deep North villages this client runs once the server says where they
+		/// lead (see JoinHomes) - call it from the plugin's Update
 		/// </summary>
 		public static void Update()
 		{
-			if (requests.Count == 0 || Time.time < nextServerCheck || ZNet.instance == null || !ZNet.instance.IsServer() || ZoneSystem.instance == null || ZNetScene.instance == null || ZDOMan.instance == null || WorldGenerator.instance == null || Game.instance == null || ZRoutedRpc.instance == null)
+			if (ZNet.instance == null || Game.instance == null)
 			{
 				return;
 			}
-			nextServerCheck = Time.time + ServerInterval;
-			foreach (Request request in new List<Request>(requests.Values))
-			{
-				Answer answer = new Answer();
-				bool done;
-				try
-				{
-					done = VillagePortalSites.Advance(request, out answer);
-				}
-				catch (System.Exception exception)
-				{
-					Plugin.Log.LogWarning("Couldn't find where the portal of the village at " + request.Farm.ToString("F0") + " leads: " + exception);
-					answer = new Answer();
-					done = true;
-				}
-				if (!done)
-				{
-					continue;
-				}
-				requests.Remove(request.Generator);
-				ZPackage pkg = new ZPackage();
-				pkg.Write(answer.Found);
-				pkg.Write(answer.Tag ?? "");
-				pkg.Write(answer.Destination);
-				pkg.Write(answer.DestinationName ?? "");
-				ZRoutedRpc.instance.InvokeRoutedRPC(request.Sender, AnswerRpc, request.Generator, pkg);
-			}
+			JoinHomes();
 		}
 
 		/// <summary>

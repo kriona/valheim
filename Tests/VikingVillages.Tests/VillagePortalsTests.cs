@@ -195,6 +195,50 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a portal waiting to be joined is named after its place and its number
+		/// </summary>
+		[Fact]
+		public void WaitingNameIsThePlaceAndNumber()
+		{
+			Assert.Equal("Birka #1", VillagePortals.WaitingTag("Birka", 1, 5, new string[0]));
+			Assert.Equal("Birka #4", VillagePortals.WaitingTag("Birka", 4, 5, new string[0]));
+		}
+
+		/// <summary>
+		/// Checks that a long name is cut short so the waiting name fits in a portal's name
+		/// </summary>
+		[Fact]
+		public void LongWaitingNameIsCutShort()
+		{
+			string tag = VillagePortals.WaitingTag("Ravensholm", 2, 5, new string[0]);
+			Assert.Equal("Ravensh #2", tag);
+			Assert.True(tag.Length <= VillagePortals.TagMax);
+		}
+
+		/// <summary>
+		/// Checks that a waiting name another portal has, whatever its case, gives way to the first spare number no portal
+		/// has - past a city hub's four portals, or from 2 for an Ashlands or Deep North village's one
+		/// </summary>
+		[Fact]
+		public void TakenWaitingNameCountsOnFromTheSpare()
+		{
+			Assert.Equal("Ravensh #5", VillagePortals.WaitingTag("Ravensholm", 1, 5, new[] { "RAVENSH #1" }));
+			Assert.Equal("Ravensh #6", VillagePortals.WaitingTag("Ravenshold", 1, 5, new[] { "Ravensh #1", "Ravensh #5" }));
+			Assert.Equal("Askheim #2", VillagePortals.WaitingTag("Askheim", 1, 2, new[] { "Askheim #1" }));
+		}
+
+		/// <summary>
+		/// Checks that a portal waiting to be joined never has the plain name the portal in the village on its other side
+		/// is first given (see UniqueTag), so the two aren't joined before that village is set up
+		/// </summary>
+		[Fact]
+		public void WaitingNameIsNeverThePlainName()
+		{
+			string waiting = VillagePortals.WaitingTag("Askheim", 1, 2, new string[0]);
+			Assert.NotEqual(waiting, VillagePortals.UniqueTag("Askheim", new[] { waiting }));
+		}
+
+		/// <summary>
 		/// Builds a turn about the up axis without calling into the engine
 		/// </summary>
 		/// <param name="degrees">The turn, in degrees</param>

@@ -110,6 +110,7 @@ namespace VikingVillages
 			CitySites.Update();
 			CitySiteScan.Update();
 			CityBuilder.Update();
+			PortalVillageQueue.Update();
 			CityHub.Update();
 			CityGates.Update();
 			VillagePortals.Update();
