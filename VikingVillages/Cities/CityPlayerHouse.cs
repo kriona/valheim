@@ -9,7 +9,7 @@ namespace VikingVillages
 	/// A city's Player House (see CITIES.md's Player House) - built from its blueprint like the city's other buildings,
 	/// but no viking's home: its doors start closed to the vikings and its chests are never theirs, before it's sold or
 	/// after. A player buys it from the Jarl by pressing BuyKey at them, which their hover text shows while it's for sale,
-	/// or by using 5,000 coins on them, once they've introduced themselves to every viking living in the city, and the
+	/// or by using 4,000 coins on them, once they've introduced themselves to half the vikings living in the city, and the
 	/// coins go into the Shop's coin chests, the city's treasury. Its doors and chests
 	/// then become the player's, as if they had built them, so they can open its doors to the vikings. Until it's sold, no
 	/// player can use its chests, beds, fires and lights, portals or workstations (see CityPlayerHousePatches), and its
@@ -51,7 +51,7 @@ namespace VikingVillages
 		/// <summary>
 		/// What the house costs, and the coins it's paid in
 		/// </summary>
-		internal const int Price = 5000;
+		internal const int Price = 4000;
 		internal const string CoinPrefab = "Coins";
 
 		/// <summary>
@@ -87,6 +87,12 @@ namespace VikingVillages
 		private const int UnmetNamed = 2;
 
 		/// <summary>
+		/// The share of the vikings living in the city a player has to have introduced themselves to before the Jarl sells
+		/// them the house
+		/// </summary>
+		internal const float MetShare = 0.5f;
+
+		/// <summary>
 		/// The share of the time the Jarl offers the house to a player talking to them while it's for sale
 		/// </summary>
 		private const float OfferChance = 0.3f;
@@ -99,20 +105,20 @@ namespace VikingVillages
 		/// </summary>
 		internal static readonly string[] Offer =
 		{
-			"The empty house in town is for sale, {0}. Five thousand coins, paid to me, and it's yours.",
-			"We've a house no one lives in, {0}. Bring me five thousand coins and the key is yours.",
-			"A friend of this city should have a roof here, {0}. The empty house is yours for five thousand coins."
+			"The empty house in town is for sale, {0}. Four thousand coins, paid to me, and it's yours.",
+			"We've a house no one lives in, {0}. Bring me four thousand coins and the key is yours.",
+			"A friend of this city should have a roof here, {0}. The empty house is yours for four thousand coins."
 		};
 		internal static readonly string[] MeetFirst =
 		{
 			"I only sell to someone this city knows, {0}. You haven't met {1} yet.",
 			"Get to know our people first, {0}. Start with {1}.",
-			"Not yet, {0}. Introduce yourself to everyone here first - {1}, for one."
+			"Not yet, {0}. Introduce yourself around first - {1}, for one."
 		};
 		internal static readonly string[] TooFew =
 		{
-			"The house is five thousand coins, {0}. You have {1}.",
-			"That's {1} coins, {0}. The price is five thousand."
+			"The house is four thousand coins, {0}. You have {1}.",
+			"That's {1} coins, {0}. The price is four thousand."
 		};
 		internal static readonly string[] TreasuryFull =
 		{
@@ -120,7 +126,7 @@ namespace VikingVillages
 		};
 		internal static readonly string[] Sold =
 		{
-			"Done, {0}! The house is yours. Its doors and chests answer to you now.",
+			"Done, {0}! The house is yours.",
 			"Welcome home, {0}. The house is yours - make it your own."
 		};
 		internal static readonly string[] Owned =
@@ -246,7 +252,7 @@ namespace VikingVillages
 				checkedAt = Time.time;
 				checkedForSale = (Find(village, out VillagePaths.House house) && OwnerOf(village, house) == 0L);
 			}
-			return(checkedForSale ? "[<color=yellow><b>" + BuyKey + "</b></color>] Buy the house (5,000 coins)" : "");
+			return(checkedForSale ? "[<color=yellow><b>" + BuyKey + "</b></color>] Buy the house (4,000 coins)" : "");
 		}
 
 		/// <summary>
@@ -336,9 +342,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Sells the house to a player who asks the Jarl - when they've met every viking living in the city, have the price
-		/// on them and the treasury has room for it - paying the coins into the treasury and making its doors and chests
-		/// theirs, with the Jarl saying how it went. Runs on the player's own client
+		/// Sells the house to a player who asks the Jarl - when they've met MetShare of the vikings living in the city,
+		/// have the price on them and the treasury has room for it - paying the coins into the treasury and making its
+		/// doors and chests theirs, with the Jarl saying how it went. Runs on the player's own client
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <param name="viking">The viking asked</param>
@@ -364,8 +370,8 @@ namespace VikingVillages
 				Say(viking, SoldToOther, name, OwnerName(house));
 				return(true);
 			}
-			List<string> unmet = Unmet(village, player.GetPlayerID());
-			if (unmet.Count > 0)
+			List<string> unmet = Unmet(village, player.GetPlayerID(), out int living);
+			if (!MetEnough(living - unmet.Count, living))
 			{
 				Say(viking, MeetFirst, name, NameList(unmet));
 				return(true);
@@ -556,15 +562,22 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <param name="playerId">The player's ID</param>
-		/// <returns>Their names, those with none left out</returns>
-		private static List<string> Unmet(Village village, long playerId)
+		/// <param name="living">How many vikings live in the city, met or not</param>
+		/// <returns>Their names, "one of the Vikings" for any with none</returns>
+		private static List<string> Unmet(Village village, long playerId, out int living)
 		{
 			List<ZDO> zdos = new List<ZDO>();
 			VillageRespawn.ZdosNear(village.Middle, village.Radius + VillagePortals.FarmMatch, zdos);
 			List<string> names = new List<string>();
+			living = 0;
 			foreach (ZDO zdo in zdos)
 			{
-				if (!VikingCore.IsPlayerLikePrefab(zdo.GetPrefab()) || !CityFolk.IsTownsfolk(zdo) || Utils.DistanceXZ(zdo.GetVec3(Village.VillageKey, Vector3.zero), village.Farm) > VillagePortals.FarmMatch || VikingSpeech.Knows(zdo, playerId))
+				if (!VikingCore.IsPlayerLikePrefab(zdo.GetPrefab()) || !CityFolk.IsTownsfolk(zdo) || Utils.DistanceXZ(zdo.GetVec3(Village.VillageKey, Vector3.zero), village.Farm) > VillagePortals.FarmMatch)
+				{
+					continue;
+				}
+				living++;
+				if (VikingSpeech.Knows(zdo, playerId))
 				{
 					continue;
 				}
@@ -572,6 +585,18 @@ namespace VikingVillages
 				names.Add((name.Length > 0) ? name : "one of the Vikings");
 			}
 			return(names);
+		}
+
+		/// <summary>
+		/// Checks whether a player has met enough of the vikings living in a city to buy its house - MetShare of them,
+		/// rounded up
+		/// </summary>
+		/// <param name="met">How many they've met</param>
+		/// <param name="living">How many live there</param>
+		/// <returns>True when they have</returns>
+		internal static bool MetEnough(int met, int living)
+		{
+			return(met >= Mathf.CeilToInt(living * MetShare));
 		}
 
 		/// <summary>
