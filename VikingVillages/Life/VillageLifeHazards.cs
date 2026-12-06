@@ -133,10 +133,19 @@ namespace VikingVillages
 		private const float FlameRetry = FlameEscape.Retry;
 
 		/// <summary>
+		/// How many spots around a fire a viking blocked in its flames looks at for a path out, and how far past where
+		/// it stops running out of them they stand, in meters (see FlameWayOut)
+		/// </summary>
+		private const int FlameWayOutSides = 12;
+		private const float FlameWayOutPast = 0.5f;
+
+		/// <summary>
 		/// The way a blocked viking runs out of the flames instead of straight out, or zero while it runs straight out,
-		/// when it started running, and where and when it last got anywhere
+		/// the spot it walks a path to when there's no straight way out, like from the back of a hearth set in a wall,
+		/// or zero, when it started running, and where and when it last got anywhere
 		/// </summary>
 		private Vector3 flameHeading;
+		private Vector3 flameWayOut;
 		private float flameEscapeSince;
 		private Vector3 flameMoveFrom;
 		private float flameMoveAt;
@@ -146,8 +155,9 @@ namespace VikingVillages
 		/// fire's middle, even in a fight, until it's FlameClear clear of them - or, when it gets no farther for
 		/// FlameStallTime seconds, deals with being blocked (see StalledInFlames)
 		/// </summary>
+		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <returns>True while it's running out, so the AI's own update is skipped</returns>
-		private bool UpdateFlames()
+		private bool UpdateFlames(float dt)
 		{
 			if (attachPoint != null)
 			{
@@ -177,6 +187,7 @@ namespace VikingVillages
 				LogFlames(middle, reach);
 				escapingFlames = true;
 				flameHeading = Vector3.zero;
+				flameWayOut = Vector3.zero;
 				flameEscapeSince = Time.time;
 				flameMoveFrom = transform.position;
 				flameMoveAt = Time.time;
@@ -186,27 +197,72 @@ namespace VikingVillages
 				flameMoveFrom = transform.position;
 				flameMoveAt = Time.time;
 			}
-			else if (Time.time - flameMoveAt >= FlameStallTime && !StalledInFlames(center, away, middle))
+			else if (Time.time - flameMoveAt >= FlameStallTime && !StalledInFlames(center, away, middle, reach))
 			{
 				return(false);
 			}
 			Interrupt("flames");
 			mover = "running out of the flames";
-			ai.MoveTowards(((flameHeading != Vector3.zero) ? flameHeading : away.normalized), true);
+			if (flameWayOut != Vector3.zero)
+			{
+				ai.MoveTo(dt, flameWayOut, 0.5f, true);
+			}
+			else
+			{
+				ai.MoveTowards(((flameHeading != Vector3.zero) ? flameHeading : away.normalized), true);
+			}
 			return(true);
 		}
 
 		/// <summary>
+		/// Finds where a viking blocked in a fire's flames walks a path to - the nearest of FlameWayOutSides spots in a
+		/// ring around the fire, FlameWayOutPast beyond where it stops running out of the flames, that's on the navmesh,
+		/// clear of the flames and has a path to it from where the viking stands
+		/// </summary>
+		/// <param name="middle">The fire's middle</param>
+		/// <param name="reach">How far the fire's flames reach from its middle, in meters</param>
+		/// <param name="point">Set to the spot</param>
+		/// <returns>False when there's none</returns>
+		private bool FlameWayOut(Vector3 middle, float reach, out Vector3 point)
+		{
+			point = Vector3.zero;
+			float body = FireSafety.Body(humanoid);
+			float radius = reach + body + FlameClear + FlameWayOutPast;
+			float stepRadius = body + FlameStep;
+			Vector3 lift = humanoid.GetCenterPoint() - transform.position;
+			float best = float.MaxValue;
+			for (int i = 0; i < FlameWayOutSides; i++)
+			{
+				float angle = i * 360f / FlameWayOutSides * Mathf.Deg2Rad;
+				Vector3 around = new Vector3(middle.x + Mathf.Sin(angle) * radius, transform.position.y, middle.z + Mathf.Cos(angle) * radius);
+				if (!NavmeshPoints.FindValidPoint(out Vector3 spot, around, FlameTurnStep, Pathfinding.AgentType.Humanoid) || FireSafety.FlamesNear(spot + lift, stepRadius, out Vector3 _, out float _))
+				{
+					continue;
+				}
+				float distance = Utils.DistanceXZ(spot, transform.position);
+				if (distance < best && ai.HavePath(spot))
+				{
+					best = distance;
+					point = spot;
+				}
+			}
+			return(point != Vector3.zero);
+		}
+
+		/// <summary>
 		/// Deals with a viking getting no farther running out of a fire's flames - something solid in its way, like a
-		/// cauldron's extensions. Past FlameStep of them, it stops there. Nearer, it turns along their edge the first time,
-		/// the first way of FireSafety.EscapeHeadings with open ground FlameTurnStep along it that's past FlameStep of
-		/// them, and when that's blocked too, or there's no such way, it gives up for FlameRetry seconds
+		/// cauldron's extensions or the back of a hearth set in a wall. Past FlameStep of them, it stops there. Nearer, it
+		/// turns along their edge the first time, the first way of FireSafety.EscapeHeadings with open ground
+		/// FlameTurnStep along it that's past FlameStep of them. When there's no such way, or it's blocked again, it walks
+		/// a path out of them the first time (see FlameWayOut), and when there's none, or that's blocked too, it gives up
+		/// for FlameRetry seconds
 		/// </summary>
 		/// <param name="center">The viking's middle</param>
 		/// <param name="away">Straight out from the fire's middle, on the ground</param>
 		/// <param name="middle">The fire's middle</param>
-		/// <returns>True when it keeps running, along its edge</returns>
-		private bool StalledInFlames(Vector3 center, Vector3 away, Vector3 middle)
+		/// <param name="reach">How far the fire's flames reach from its middle, in meters</param>
+		/// <returns>True when it keeps running, along their edge or a path out</returns>
+		private bool StalledInFlames(Vector3 center, Vector3 away, Vector3 middle, float reach)
 		{
 			float stepRadius = FireSafety.Body(humanoid) + FlameStep;
 			if (!FireSafety.FlamesNear(center, stepRadius, out Vector3 _, out float _))
@@ -235,6 +291,14 @@ namespace VikingVillages
 					flameMoveAt = Time.time;
 					return(true);
 				}
+			}
+			if (flameWayOut == Vector3.zero && FlameWayOut(middle, reach, out Vector3 wayOut))
+			{
+				LogFlamesStalled(middle, "walked a path out", "so it walks a path out of them to " + wayOut.ToString("F1"));
+				flameWayOut = wayOut;
+				flameMoveFrom = transform.position;
+				flameMoveAt = Time.time;
+				return(true);
 			}
 			escapingFlames = false;
 			nextFlameCheck = Time.time + FlameRetry;

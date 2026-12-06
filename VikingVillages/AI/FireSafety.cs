@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Kriona.Ground
@@ -33,9 +34,27 @@ namespace Kriona.Ground
 		}
 
 		/// <summary>
+		/// How far apart the sides around a fire a viking tries to cook from are, in degrees (see SpotSides)
+		/// </summary>
+		private const float SideStep = 30f;
+
+		/// <summary>
+		/// How high above the spot a viking cooks from the way to it from the fire's middle is looked along for walls, in
+		/// meters - above the hearth and what stands on it, below the top of the walls around it
+		/// </summary>
+		private const float OpenLook = 1f;
+
+		/// <summary>
+		/// The layers of what's solid that walls a fire in, looked up on first use
+		/// </summary>
+		private static int wallMask;
+
+		/// <summary>
 		/// Finds where a viking stands to cook at a cooking station - within reach of it, or when it stands over a fire,
 		/// outside the fire's flames on the station's side, since a station over a fire is out of reach from outside its
-		/// flames
+		/// flames. When something solid stands between the fire and that side, like the back of a hearth set in a wall, it
+		/// stands on the nearest side with nothing in the way (see SpotSides), or on the station's side when every side
+		/// has something
 		/// </summary>
 		/// <param name="station">Where the station stands</param>
 		/// <param name="from">Where the viking stands, the side it goes to when the station is right over the fire's middle</param>
@@ -50,14 +69,24 @@ namespace Kriona.Ground
 			{
 				return;
 			}
-			spot = SpotAround(station, from, middle, flames);
 			within = 0.5f;
+			Vector3 side = StationSide(station, from, middle);
+			spot = SpotOn(side, station, middle, flames);
+			foreach (Vector3 turned in SpotSides(side))
+			{
+				Vector3 candidate = SpotOn(turned, station, middle, flames);
+				if (OpenTo(middle, candidate, flames))
+				{
+					spot = candidate;
+					return;
+				}
+			}
 		}
 
 		/// <summary>
-		/// Works out where a viking stands to cook at a cooking station over a fire - CookMargin past the fire's flames on
-		/// the station's side, or the viking's when the station is right over the fire's middle, or along the world's
-		/// forward axis when the viking is too, at the station's height
+		/// Works out where a viking stands to cook at a cooking station over a fire with nothing in the way -
+		/// CookMargin past the fire's flames on the station's side, or the viking's when the station is right over the
+		/// fire's middle, or along the world's forward axis when the viking is too, at the station's height
 		/// </summary>
 		/// <param name="station">Where the station stands</param>
 		/// <param name="from">Where the viking stands</param>
@@ -65,6 +94,19 @@ namespace Kriona.Ground
 		/// <param name="flames">How far the fire's flames reach from its middle, in meters</param>
 		/// <returns>Where to stand</returns>
 		internal static Vector3 SpotAround(Vector3 station, Vector3 from, Vector3 middle, float flames)
+		{
+			return(SpotOn(StationSide(station, from, middle), station, middle, flames));
+		}
+
+		/// <summary>
+		/// Works out which side of a fire a viking cooks at a station over it from - the station's, or the viking's when
+		/// the station is right over the fire's middle, or along the world's forward axis when the viking is too
+		/// </summary>
+		/// <param name="station">Where the station stands</param>
+		/// <param name="from">Where the viking stands</param>
+		/// <param name="middle">The fire's middle</param>
+		/// <returns>The way out to the side from the fire's middle, flat and a meter long</returns>
+		internal static Vector3 StationSide(Vector3 station, Vector3 from, Vector3 middle)
 		{
 			Vector3 side = station - middle;
 			side.y = 0f;
@@ -77,9 +119,71 @@ namespace Kriona.Ground
 			{
 				side = Vector3.forward;
 			}
-			Vector3 spot = middle + side.normalized * (flames + CookMargin);
+			return(side.normalized);
+		}
+
+		/// <summary>
+		/// Works out where a viking stands to cook at a station over a fire from one side - CookMargin past the fire's
+		/// flames, at the station's height
+		/// </summary>
+		/// <param name="side">The way out to the side from the fire's middle, flat and a meter long</param>
+		/// <param name="station">Where the station stands</param>
+		/// <param name="middle">The fire's middle</param>
+		/// <param name="flames">How far the fire's flames reach from its middle, in meters</param>
+		/// <returns>Where to stand</returns>
+		internal static Vector3 SpotOn(Vector3 side, Vector3 station, Vector3 middle, float flames)
+		{
+			Vector3 spot = middle + side * (flames + CookMargin);
 			spot.y = station.y;
 			return(spot);
+		}
+
+		/// <summary>
+		/// Works out the sides of a fire a viking tries to cook from, in order - the station's first, then turning from
+		/// it SideStep degrees at a time, one way and then the other, around to the side opposite it
+		/// </summary>
+		/// <param name="side">The station's side, flat and a meter long (see StationSide)</param>
+		/// <returns>The sides, flat and a meter long</returns>
+		internal static List<Vector3> SpotSides(Vector3 side)
+		{
+			List<Vector3> sides = new List<Vector3> { side };
+			for (float turn = SideStep; turn <= 180f; turn += SideStep)
+			{
+				foreach (float angle in ((turn < 180f) ? new[] { turn, -turn } : new[] { turn }))
+				{
+					float cos = Mathf.Cos(angle * Mathf.Deg2Rad);
+					float sin = Mathf.Sin(angle * Mathf.Deg2Rad);
+					sides.Add(new Vector3(side.x * cos - side.z * sin, 0f, side.x * sin + side.z * cos));
+				}
+			}
+			return(sides);
+		}
+
+		/// <summary>
+		/// Checks whether nothing solid stands between a fire and a spot to cook from, OpenLook above the spot - leaving
+		/// out what stands in the flames, like a cauldron on a hearth
+		/// </summary>
+		/// <param name="middle">The fire's middle</param>
+		/// <param name="spot">The spot</param>
+		/// <param name="flames">How far the fire's flames reach from its middle, in meters</param>
+		/// <returns>True when nothing does</returns>
+		private static bool OpenTo(Vector3 middle, Vector3 spot, float flames)
+		{
+			if (wallMask == 0)
+			{
+				wallMask = LayerMask.GetMask("Default", "static_solid", "Default_small", "piece");
+			}
+			Vector3 end = spot + Vector3.up * OpenLook;
+			Vector3 start = new Vector3(middle.x, end.y, middle.z);
+			Vector3 way = end - start;
+			foreach (RaycastHit hit in Physics.RaycastAll(start, way, way.magnitude, wallMask, QueryTriggerInteraction.Ignore))
+			{
+				if (Utils.DistanceXZ(hit.point, middle) > flames)
+				{
+					return(false);
+				}
+			}
+			return(true);
 		}
 	}
 }

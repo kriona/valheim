@@ -398,6 +398,45 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the sides a viking tries to cook from start with the station's, then turn from it 30 degrees at a
+		/// time, one way and then the other, around to the side opposite it, each flat and a meter long, with no side twice
+		/// </summary>
+		[Fact]
+		public void CookSidesTurnOutFromTheStationsSide()
+		{
+			Vector3 side = FireSafety.StationSide(new Vector3(10f, 6f, 9.8f), new Vector3(10f, 5f, 20f), new Vector3(10f, 5f, 10f));
+			Assert.Equal(new Vector3(0f, 0f, -1f), side);
+			List<Vector3> sides = FireSafety.SpotSides(side);
+			float[] turns = { 0f, 30f, 30f, 60f, 60f, 90f, 90f, 120f, 120f, 150f, 150f, 180f };
+			Assert.Equal(turns.Length, sides.Count);
+			for (int i = 0; i < sides.Count; i++)
+			{
+				Assert.Equal(0f, sides[i].y);
+				Assert.Equal(1f, sides[i].magnitude, 4);
+				Assert.Equal(turns[i], Vector3.Angle(side, sides[i]), 2);
+				for (int j = 0; j < i; j++)
+				{
+					Assert.True(Vector3.Angle(sides[i], sides[j]) > 1f);
+				}
+			}
+			// The opposite side, where a hearth set in a wall with its station toward the back is open, comes last
+			Assert.Equal(1f, sides[sides.Count - 1].z, 4);
+		}
+
+		/// <summary>
+		/// Checks that a spot on any side stands CookMargin past the flames that way, at the station's height
+		/// </summary>
+		[Fact]
+		public void CookSpotOnASideIsFlamesPlusMarginOut()
+		{
+			Vector3 middle = new Vector3(4f, 2f, -3f);
+			Vector3 spot = FireSafety.SpotOn(new Vector3(0.6f, 0f, 0.8f), new Vector3(4f, 2.6f, -3.2f), middle, 1.44f);
+			Assert.Equal(1.44f + CookMargin, Utils.DistanceXZ(spot, middle), 4);
+			Assert.Equal(2.6f, spot.y, 4);
+			Assert.True(spot.x > middle.x && spot.z > middle.z);
+		}
+
+		/// <summary>
 		/// Checks that a cauldron within a step of the edge of a bonfire's flames, as VillageCooking places it, is worked
 		/// from outside them within the game's use distance
 		/// </summary>

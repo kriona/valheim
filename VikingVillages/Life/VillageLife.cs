@@ -2326,7 +2326,7 @@ namespace VikingVillages
 			{
 				return(true);
 			}
-			bool escaping = (UpdateFlames() || UpdatePoison() || UpdateRoots());
+			bool escaping = (UpdateFlames(dt) || UpdatePoison() || UpdateRoots());
 			partStart = PerfLog.Next(PerfLog.LifeGroup, "flames, poison and roots", partStart);
 			if (escaping)
 			{

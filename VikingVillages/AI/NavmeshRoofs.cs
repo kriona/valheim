@@ -61,8 +61,10 @@ namespace VikingVillages
 
 		/// <summary>
 		/// The navmesh area the ground in a fire's flames is built into, what a meter of it costs to walk compared to a
-		/// meter of open ground, and how far past the flames it reaches, in meters - so paths go around a fire, while a
-		/// viking can still step up to it to feed it or cook
+		/// meter of open ground, how far past the flames it reaches and how far above and below the fire, in meters - so
+		/// other creatures' paths go around a fire, and a viking's leave it out (see VikingCore.AvoidedAreas), even where
+		/// a hearth is set in the floor with its top flush with it. A viking feeds a fire or cooks over it from past it
+		/// (see FireSafety.StandOff)
 		/// </summary>
 		public const int FireArea = 5;
 		private const float FireCost = 500f;
@@ -127,9 +129,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Leaves navmesh areas out of the paths, valid spots and path checks of every humanoid walking as a viking does,
-		/// and lets others in, until StopAvoiding - for a viking's AI update, so it keeps off the lava and the boiling sea
-		/// (see DangerousGround) and, while it's out of a fight, off roofs, rather than only preferring to, and climbs the
-		/// ladders no other humanoid does (see LadderLinks)
+		/// and lets others in, until StopAvoiding - for a viking's AI update, so it keeps off the lava, the boiling sea
+		/// (see DangerousGround) and fires' flames and, while it's out of a fight, off roofs, rather than only preferring
+		/// to, and climbs the ladders no other humanoid does (see LadderLinks)
 		/// </summary>
 		/// <remarks>
 		/// The game keeps one area mask for each kind of agent, so it's changed just while the viking's AI runs and put

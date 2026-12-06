@@ -375,13 +375,14 @@ namespace Kriona.Vikings
 
 		/// <summary>
 		/// Gets the navmesh areas the PC viking's paths leave out - always the lava and the boiling sea (see
-		/// DangerousGround), a city's moat (see CityMoat) and the ground stakes hit (see StakeSafety), unless it stands
-		/// in one of those two already, so it can walk out, and roofs while it keeps off them (see AvoidsRoofs)
+		/// DangerousGround), a city's moat (see CityMoat), the ground stakes hit (see StakeSafety) and the ground in a
+		/// fire's flames (see NavmeshRoofs.FireArea), unless it stands in one of those three already, so it can walk out,
+		/// and roofs while it keeps off them (see AvoidsRoofs)
 		/// </summary>
 		/// <returns>The areas, as a navmesh area mask</returns>
 		public int AvoidedAreas()
 		{
-			int hazards = (1 << CityMoat.MoatArea) | (1 << StakeSafety.StakeArea);
+			int hazards = (1 << CityMoat.MoatArea) | (1 << StakeSafety.StakeArea) | (1 << NavmeshRoofs.FireArea);
 			if (ai != null)
 			{
 				hazards &= ~NavmeshRoofs.AreasUnder(transform.position, ai.m_pathAgentType, hazards);
