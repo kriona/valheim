@@ -22,14 +22,10 @@ namespace VikingVillages
 		private const string StrangerMark = "(?)";
 
 		/// <summary>
-		/// What shows after an NPC viking's name - a city's NPC viking's own - and its color, and what shows after a
-		/// city's Jarl's, PC or NPC, and its color
+		/// What shows after an NPC viking's name that isn't a city's (see CityFolk.NameMark), and its color
 		/// </summary>
 		private const string NPCMark = "(Villager)";
-		private const string TownsfolkMark = "(Townsfolk)";
 		private const string NPCColor = "#33CCFF";
-		private const string JarlMark = "(Jarl)";
-		private const string JarlColor = "#FF66CC";
 
 		/// <summary>
 		/// What shows after a traveler's name once it knows the local player, or always in debug mode, and its color
@@ -482,8 +478,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Gets the viking's name as the local player knows it - the name a player gave it once it knows them, or else
 		/// plain Viking with "(?)" after it while it doesn't, until it greets them or they talk to it - with "(Villager)"
-		/// after an NPC viking's that isn't traveling in NPCColor, "(Townsfolk)" in place of it after a city's, and
-		/// "(Jarl)" after a city's Jarl's, PC or NPC, in JarlColor, "(Traveler)" after a traveler's in TravelerColor, or
+		/// after an NPC viking's that isn't traveling or a city's in NPCColor, a city's viking's mark after its name - the
+		/// Jarl's, its profession once it knows them, or "(Townsfolk)" (see CityFolk.NameMark) - "(Traveler)" after a
+		/// traveler's in TravelerColor, or
 		/// "(Merchant)" after a merchant's and "(Guard)" after its guard's in MerchantColor, once it knows them, and the
 		/// short name of what it's doing on a line under it in JobColor, like "cook", once it knows them (see
 		/// VillageLife.JobLabel). In debug mode, the traveler's or merchant's mark and the short name whether it knows
@@ -498,13 +495,18 @@ namespace VikingVillages
 			bool debug = (Player.m_debugMode && viking != null);
 			bool traveler = Traveler.Is(this);
 			ZDO zdo = ((m_nview != null && m_nview.IsValid()) ? m_nview.GetZDO() : null);
-			if (CityFolk.IsJarl(zdo))
+			bool npc = VikingCore.IsNPCViking(this);
+			if (CityFolk.IsJarl(zdo) || CityFolk.IsTownsfolk(zdo))
 			{
-				name += " <color=" + JarlColor + ">" + JarlMark + "</color>";
+				string mark = CityFolk.NameMark(CityFolk.IsJarl(zdo), CityFolk.IsTownsfolk(zdo), npc, (debug || !Stranger()), CityProfessions.Of(zdo));
+				if (mark.Length > 0)
+				{
+					name += " " + mark;
+				}
 			}
-			else if (VikingCore.IsNPCViking(this) && !traveler)
+			else if (npc && !traveler)
 			{
-				name += " <color=" + NPCColor + ">" + (CityFolk.IsTownsfolk(zdo) ? TownsfolkMark : NPCMark) + "</color>";
+				name += " <color=" + NPCColor + ">" + NPCMark + "</color>";
 			}
 			if (traveler && (debug || !Stranger()))
 			{

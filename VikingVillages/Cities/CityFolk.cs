@@ -6,7 +6,7 @@ namespace VikingVillages
 	/// <summary>
 	/// Who a city's vikings are - its Jarl, the first to come, an NPC viking when the city's anchor notes one more NPC
 	/// viking than its NPCs, and the rest PC and NPC vikings spread evenly, as many NPC vikings as it notes - and the
-	/// marks on them that show "(Townsfolk)" and "(Jarl)" after their names
+	/// marks on them that show "(Jarl)", their profession or "(Townsfolk)" after their names (see NameMark)
 	/// </summary>
 	internal static class CityFolk
 	{
@@ -15,6 +15,52 @@ namespace VikingVillages
 		/// </summary>
 		public static readonly int TownsfolkKey = "kriona.VikingVillages.cityTownsfolk".GetStableHashCode();
 		public static readonly int JarlKey = "kriona.VikingVillages.cityJarl".GetStableHashCode();
+
+		/// <summary>
+		/// The colors of the marks after a city's vikings' names - the Jarl's, the Watch's and everyone else's
+		/// </summary>
+		internal const string JarlColor = "#FF66CC";
+		internal const string WatchColor = "#FFFFFF";
+		internal const string FolkColor = "#33CCFF";
+
+		/// <summary>
+		/// Gets the mark shown after a city's viking's name - "(Jarl)" after the Jarl's in JarlColor, always, and once
+		/// the local player has met it, its profession, like "(Smith)", in WatchColor for the Watch and FolkColor for
+		/// the rest. Before that, "(Townsfolk)" after an NPC viking's in FolkColor, and nothing after a PC viking's
+		/// </summary>
+		/// <param name="jarl">Whether it's the city's Jarl</param>
+		/// <param name="townsfolk">Whether it's one of a city's vikings</param>
+		/// <param name="npc">Whether it's an NPC viking</param>
+		/// <param name="met">Whether the local player has met it, or is in debug mode</param>
+		/// <param name="profession">Its profession</param>
+		/// <returns>The mark, as rich text, or "" for none</returns>
+		internal static string NameMark(bool jarl, bool townsfolk, bool npc, bool met, CityProfessions.Profession profession)
+		{
+			if (jarl)
+			{
+				return(Colored("(Jarl)", JarlColor));
+			}
+			if (!townsfolk)
+			{
+				return("");
+			}
+			if (met && profession != CityProfessions.Profession.None)
+			{
+				return(Colored("(" + CityProfessions.Name(profession) + ")", ((profession == CityProfessions.Profession.Watch) ? WatchColor : FolkColor)));
+			}
+			return(npc ? Colored("(Townsfolk)", FolkColor) : "");
+		}
+
+		/// <summary>
+		/// Wraps a mark in a color
+		/// </summary>
+		/// <param name="mark">The mark</param>
+		/// <param name="color">The color</param>
+		/// <returns>The mark as rich text</returns>
+		private static string Colored(string mark, string color)
+		{
+			return("<color=" + color + ">" + mark + "</color>");
+		}
 
 		/// <summary>
 		/// Picks the kind of a city's next new viking, and whether it's the Jarl
