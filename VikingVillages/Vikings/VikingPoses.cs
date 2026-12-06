@@ -6,7 +6,7 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// A PC viking's everyday body language - a morning stretch, a yawn, the head moving as it speaks or listens, the
+	/// A PC viking's everyday body language - a morning stretch, a yawn, a kiss, the head moving as it speaks or listens, the
 	/// player's conversational emotes and emotes of grief, any of the player's emotes in answer to theirs, sitting on the floor, lying in bed, sitting in a chair, a roar with a shout, a
 	/// hammer swing and the player's short reach to use something
 	/// </summary>
@@ -15,7 +15,7 @@ namespace VikingVillages
 	/// viking's ZDO so every client plays it, including one that loads the viking later. The emotes are driven the way
 	/// the player's are - each client watches an emote counter in the ZDO and sets the emote's trigger or bool on its own
 	/// animator - while the bed and chair poses are the animator bools the player's ZSyncAnimation already syncs. The
-	/// stretch (see StretchPose), the yawn (see YawnPose) and the talking head are bent onto the bones (see PoseBones) on
+	/// stretch (see StretchPose), the yawn (see YawnPose), the kiss (see KissPose) and the talking head are bent onto the bones (see PoseBones) on
 	/// every client once the animator has run, and put back at the end of the frame like ZombieLurch's. A client that becomes the viking's owner starts
 	/// it standing, since its AI starts afresh
 	/// </remarks>
@@ -41,6 +41,19 @@ namespace VikingVillages
 		/// On a PC viking, when its yawn started in ZNet time ticks, or 0
 		/// </summary>
 		private static readonly int YawnKey = "kriona.VikingVillages.vikingYawn".GetStableHashCode();
+
+		/// <summary>
+		/// On a PC viking, when its kiss started in ZNet time ticks, or 0, and who it kisses
+		/// </summary>
+		private static readonly int KissKey = "kriona.VikingVillages.vikingKiss".GetStableHashCode();
+		private static readonly KeyValuePair<int, int> KissPartnerKey = ZDO.GetHashZDOID("kriona.VikingVillages.vikingKissPartner");
+
+		/// <summary>
+		/// The hearts a tamed boar shows when it's petted, without its sound, which a kiss shows one of, and how long
+		/// it's kept before it's removed, in seconds, since it isn't networked
+		/// </summary>
+		private const string HeartEffect = "vfx_boar_love";
+		private const float HeartLifetime = 5f;
 
 		/// <summary>
 		/// On a PC viking, its TalkMode
@@ -251,6 +264,14 @@ namespace VikingVillages
 		private readonly YawnPose yawn = new YawnPose();
 
 		/// <summary>
+		/// The kiss this client is playing, the partner it's with, when this client has them loaded, and whether this
+		/// viking shows the kiss's heart - only one of the two does
+		/// </summary>
+		private readonly KissPose kiss = new KissPose();
+		private Transform kissPartner;
+		private bool kissHeart;
+
+		/// <summary>
 		/// The emote counter this client has played up to, whether it has read it yet, and the looping emote it has on
 		/// </summary>
 		private int emoteId;
@@ -358,6 +379,26 @@ namespace VikingVillages
 			}
 			poses.EndStretch();
 			zdo.Set(YawnKey, NetTime.Now());
+		}
+
+		/// <summary>
+		/// Has the viking kiss its partner, who stands facing it (see KissPose) - leaning in with its hands on their arms -
+		/// ending any yawn or stretch. The partner kisses back only when they're told to as well
+		/// </summary>
+		/// <param name="viking">The PC viking, owned by this client</param>
+		/// <param name="partner">Who it kisses</param>
+		public static void Kiss(Character viking, Character partner)
+		{
+			VikingPoses poses = Owned(viking);
+			if (poses == null || partner == null || partner.m_nview == null || !partner.m_nview.IsValid())
+			{
+				return;
+			}
+			poses.EndStretch();
+			poses.EndYawn();
+			ZDO zdo = poses.nview.GetZDO();
+			zdo.Set(KissPartnerKey, partner.m_nview.GetZDO().m_uid);
+			zdo.Set(KissKey, NetTime.Now());
 		}
 
 		/// <summary>
@@ -824,7 +865,7 @@ namespace VikingVillages
 		/// <summary>
 		/// On the owner, clears what an earlier owner left and stands the viking up when it moves, attacks or is
 		/// staggered, and on every client, plays the emotes, stands the viking up from a lie-down cut short and starts
-		/// the stretches and yawns in the ZDO
+		/// the stretches, yawns and kisses in the ZDO
 		/// </summary>
 		private void Update()
 		{
@@ -846,7 +887,43 @@ namespace VikingVillages
 			UpdateCutLyingDown();
 			stretch.Notice(zdo.GetLong(StretchKey));
 			yawn.Notice(zdo.GetLong(YawnKey));
+			if (kiss.Notice(zdo.GetLong(KissKey)))
+			{
+				FindKissPartner(zdo.GetZDOID(KissPartnerKey));
+			}
 			talkMode = (TalkMode)zdo.GetInt(TalkKey);
+		}
+
+		/// <summary>
+		/// Finds the partner of a kiss that just started, when this client has them loaded, and whether this viking shows
+		/// its heart - the one of the two with the lower ID, so the pair shows one
+		/// </summary>
+		/// <param name="partner">The partner's ZDO's ID</param>
+		private void FindKissPartner(ZDOID partner)
+		{
+			GameObject found = ((partner != ZDOID.None && ZNetScene.instance != null) ? ZNetScene.instance.FindInstance(partner) : null);
+			kissPartner = ((found != null) ? found.transform : null);
+			kissHeart = KissPose.ShowsHeart(nview.GetZDO().m_uid, partner);
+		}
+
+		/// <summary>
+		/// Shows one of a petted animal's hearts rising from a spot, on this client only, since every client plays the kiss
+		/// </summary>
+		/// <param name="at">Where it rises from</param>
+		private void ShowHeart(Vector3 at)
+		{
+			GameObject prefab = GamePrefabs.Find(HeartEffect);
+			if (prefab == null)
+			{
+				return;
+			}
+			GameObject heart = GamePrefabs.SpawnLocal(prefab, at, Quaternion.identity);
+			foreach (ParticleSystem particles in heart.GetComponentsInChildren<ParticleSystem>())
+			{
+				ParticleSystem.MainModule main = particles.main;
+				main.maxParticles = 1;
+			}
+			Destroy(heart, HeartLifetime);
 		}
 
 		/// <summary>
@@ -959,7 +1036,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Ends every pose, emote, talk, stretch and yawn, writing only what isn't already cleared
+		/// Ends every pose, emote, talk, stretch, yawn and kiss, writing only what isn't already cleared
 		/// </summary>
 		private void ClearAll()
 		{
@@ -974,6 +1051,7 @@ namespace VikingVillages
 			}
 			EndYawn();
 			EndStretch();
+			EndKiss();
 			ClearAttachPoses();
 		}
 
@@ -1016,6 +1094,18 @@ namespace VikingVillages
 			if (zdo.GetLong(YawnKey) != 0L)
 			{
 				zdo.Set(YawnKey, 0L);
+			}
+		}
+
+		/// <summary>
+		/// Ends the viking's kiss when it has one
+		/// </summary>
+		private void EndKiss()
+		{
+			ZDO zdo = nview.GetZDO();
+			if (zdo.GetLong(KissKey) != 0L)
+			{
+				zdo.Set(KissKey, 0L);
 			}
 		}
 
@@ -1186,8 +1276,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Bends the stretch, the talking head and the yawn onto the bones, on top of the pose the animator gave them this
-		/// frame - the yawn last, so its hand finds the mouth wherever the head has turned
+		/// Bends the stretch, the talking head, the kiss and the yawn onto the bones, on top of the pose the animator gave
+		/// them this frame - the yawn last, so its hand finds the mouth wherever the head has turned - with the kiss's
+		/// heart rising as the faces meet
 		/// </summary>
 		private void LateUpdate()
 		{
@@ -1203,7 +1294,8 @@ namespace VikingVillages
 			UpdateTalkShape();
 			talkWeight = Mathf.MoveTowards(talkWeight, ((free && talkMode != TalkMode.None) ? 1f : 0f), dt / TalkFadeTime);
 			bool yawning = yawn.Advance(free && !humanoid.IsSwimming() && !animator.GetBool(BedHash), dt);
-			if (!stretching && talkWeight <= 0f && !yawning)
+			bool kissing = kiss.Advance(free && !humanoid.IsSwimming() && !animator.GetBool(BedHash) && animator.GetFloat(ForwardSpeedHash) <= KissPose.MaxSpeed && bones.IsStanding(), dt);
+			if (!stretching && talkWeight <= 0f && !yawning && !kissing)
 			{
 				return;
 			}
@@ -1215,6 +1307,14 @@ namespace VikingVillages
 			if (talkWeight > 0f)
 			{
 				TurnTalkingHead(talkWeight);
+			}
+			if (kissing)
+			{
+				kiss.Bend(bones, kissPartner);
+				if (kiss.TakeHeart() && kissHeart)
+				{
+					ShowHeart(KissPose.HeartSpot(bones, kissPartner));
+				}
 			}
 			if (yawning)
 			{

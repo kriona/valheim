@@ -50,6 +50,13 @@ namespace VikingVillages
 		private const float CeremonyClear = 4f;
 
 		/// <summary>
+		/// How near each other the couple step in to kiss, in meters, and the most seconds they step in for, since their
+		/// bodies may keep them farther apart - the kiss leans them in the rest of the way (see KissPose)
+		/// </summary>
+		private const float KissApart = 0.5f;
+		private const float KissStepTime = 1.5f;
+
+		/// <summary>
 		/// How near the spot the Jarl speaks from they have to be for the crowd to face them and hold up their Tankards,
 		/// in meters
 		/// </summary>
@@ -294,6 +301,13 @@ namespace VikingVillages
 			private float mingleAt;
 			private int saidLine = -1;
 			private bool cheered;
+
+			/// <summary>
+			/// At a wedding, for one of the couple, the other's ZDO's ID, and until when it steps in to kiss them, or a
+			/// negative number when it isn't stepping in
+			/// </summary>
+			private ZDOID partnerId = ZDOID.None;
+			private float kissStepUntil = -1f;
 			private bool fireworksCalled;
 			private bool fireworksRefused;
 			private float nextFirework;
@@ -355,6 +369,7 @@ namespace VikingVillages
 				ZDOID second = life.village.Zdo.GetZDOID(CityCelebration.CoupleSecondKey);
 				inCouple = (Wedding() && (zdo.m_uid == first || zdo.m_uid == second));
 				firstOfCouple = (zdo.m_uid == first);
+				partnerId = (inCouple ? (firstOfCouple ? second : first) : ZDOID.None);
 				role = (life.IsCityJarl() ? CelebrateRole.Jarl : (inCouple ? CelebrateRole.Couple : CelebrateRole.Crowd));
 				Vector3 fire = life.PlazaFireSpot();
 				faceAt = fire;
@@ -438,6 +453,10 @@ namespace VikingVillages
 					}
 					settled = true;
 					mingleAt = Time.time + Random.Range(MingleMin, MingleMax);
+				}
+				if (StepInToKiss())
+				{
+					return(false);
 				}
 				life.ai.StopMoving();
 				int line = LineAt(hour);
@@ -568,8 +587,7 @@ namespace VikingVillages
 				}
 				if (inCouple)
 				{
-					life.Kiss(faceAt);
-					Plugin.Log.LogInfo("City: " + life.LogName() + " kisses their spouse at their wedding");
+					kissStepUntil = Time.time + KissStepTime;
 				}
 				if (role == CelebrateRole.Jarl)
 				{
@@ -583,6 +601,41 @@ namespace VikingVillages
 						VikingSpeech.Say(life.humanoid, WeddingSpeech.Fill(LineMemory.ChooseFor(life.humanoid, WeddingSpeech.CrowdCheer), firstName, secondName, ""), VikingSpeech.TalkTime, VikingSpeech.TalkCull);
 					}
 				}
+			}
+
+			/// <summary>
+			/// Steps one of the couple in toward the other once they're named wed, until they're KissApart from each other
+			/// or KissStepTime has passed, then kisses them (see VikingPoses.Kiss)
+			/// </summary>
+			/// <returns>True while it's stepping in</returns>
+			private bool StepInToKiss()
+			{
+				if (kissStepUntil < 0f)
+				{
+					return(false);
+				}
+				GameObject found = ((partnerId != ZDOID.None && ZNetScene.instance != null) ? ZNetScene.instance.FindInstance(partnerId) : null);
+				Character partner = ((found != null) ? found.GetComponent<Character>() : null);
+				if (partner == null || partner.IsDead())
+				{
+					kissStepUntil = -1f;
+					return(false);
+				}
+				Vector3 toward = partner.transform.position - life.transform.position;
+				toward.y = 0f;
+				if (toward.magnitude > KissApart && Time.time < kissStepUntil)
+				{
+					life.mover = "stepping in to kiss at the wedding";
+					life.walkedThisUpdate = true;
+					life.ai.MoveTowards(toward, false);
+					return(true);
+				}
+				kissStepUntil = -1f;
+				life.ai.StopMoving();
+				life.Face(partner.transform.position);
+				VikingPoses.Kiss(life.humanoid, partner);
+				Plugin.Log.LogInfo("City: " + life.LogName() + " kisses their spouse at their wedding, " + toward.magnitude.ToString("F2") + "m from them");
+				return(false);
 			}
 
 			/// <summary>

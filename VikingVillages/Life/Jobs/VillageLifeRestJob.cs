@@ -338,7 +338,8 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Gets up a while after the night ends (see WakeDelayMin), stretching half the time
+			/// Gets up a while after the night ends (see WakeDelayMin), stretching half the time and otherwise yawning half
+			/// the time
 			/// </summary>
 			/// <returns>True once it's up and done stretching</returns>
 			private bool WakeUp()
@@ -365,6 +366,10 @@ namespace VikingVillages
 					StandUp();
 					if (Random.value >= StretchChance)
 					{
+						if (Random.value < WakeYawnChance)
+						{
+							VikingPoses.Yawn(life.humanoid);
+						}
 						return(true);
 					}
 					VikingPoses.Stretch(life.humanoid);

@@ -462,7 +462,7 @@ They take their own bed first, then a bed in their own house, then the nearest -
 - Pushed more than a meter off their spot on the floor, they go back to it
 - Asleep, they see nothing, only hear within 25 meters, and don't greet, mourn or join fights
 
-They wake 1-61 seconds after dawn - most within about 16 - and half of them stretch. One who slept in a bed wakes rested, for the game's rested time and more for the bed's comfort, and one who slept in a chair or on the floor in a fire's warmth can too. When players sleep through the night, the Vikings wake the same way.
+They wake 1-61 seconds after dawn - most within about 16 - and half of them stretch, and half of the rest yawn as they head off. One who slept in a bed wakes rested, for the game's rested time and more for the bed's comfort, and one who slept in a chair or on the floor in a fire's warmth can too. When players sleep through the night, the Vikings wake the same way.
 
 ## Day Work
 
@@ -544,7 +544,7 @@ The Jarl stands 4 meters from the fire, facing out, and gives a speech there fro
 
 At 21:30 the Jarl walks up to within 3 meters of the fire and, while it burns, sets off the fireworks they carry in it one every 2 seconds, the way a player throwing one in does, calling out as the first goes up. They keep to their spot by the fire until then, and mingle with the rest after.
 
-On a city's [wedding](EVENTS.md#wedding) day the same goes from 17:00 to 18:20, with the ceremony in place of the speech. The Jarl stands 1.5 meters out from the plaza's maypole toward the plaza's middle - or from the fire when no maypole is loaded - and the couple 2 meters further out, 1.4 meters apart, facing each other, the Jarl facing them; the crowd picks spots at least 4 meters from the couple. From 17:30 to 18:00 the crowd keeps still facing the couple, holding up their Tankards from the vows on, and the wedding party keep to their spots until 18:00. As the Jarl names the couple wed, the couple kiss, the crowd cheers - 30% of them calling out - and the Jarl marries them. At 18:00 the Jarl sets off the fireworks, then the wedding party mingle with the rest.
+On a city's [wedding](EVENTS.md#wedding) day the same goes from 17:00 to 18:20, with the ceremony in place of the speech. The Jarl stands 1.5 meters out from the plaza's maypole toward the plaza's middle - or from the fire when no maypole is loaded - and the couple 2 meters further out, 1.4 meters apart, facing each other, the Jarl facing them; the crowd picks spots at least 4 meters from the couple. From 17:30 to 18:00 the crowd keeps still facing the couple, holding up their Tankards from the vows on, and the wedding party keep to their spots until 18:00. As the Jarl names the couple wed, the couple step in to half a meter apart, or as near as they get in 1.5 seconds, and kiss - leaning in until their faces meet, heads tilted, each holding the other's upper arms, for 4 seconds, with one heart rising above them as their faces meet - the crowd cheers - 30% of them calling out - and the Jarl marries them. At 18:00 the Jarl sets off the fireworks, then the wedding party mingle with the rest.
 
 ### Fetch and Put Back the Fireworks
 

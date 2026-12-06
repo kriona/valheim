@@ -890,12 +890,14 @@ namespace VikingVillages
 		/// <summary>
 		/// How long the viking waits after the night ends before it gets up - at least WakeDelayMin seconds, and up to
 		/// SleepSpread seconds more, most of them early, so the village doesn't all get up at once - how likely it
-		/// stretches, and how long it stands still for its stretch - a little longer than the stretch, which waits until
-		/// it's up. Going to bed is spread out over SleepSpread seconds the same way (see Bedtime)
+		/// stretches, how likely one that doesn't yawns, and how long it stands still for its stretch - a little longer
+		/// than the stretch, which waits until it's up. A yawn goes on as it walks off. Going to bed is spread out over
+		/// SleepSpread seconds the same way (see Bedtime)
 		/// </summary>
 		private const float WakeDelayMin = 1f;
 		private const float SleepSpread = 60f;
 		private const float StretchChance = 0.5f;
+		private const float WakeYawnChance = 0.5f;
 		private const float StretchTime = StretchPose.Duration + 0.5f;
 
 		/// <summary>
