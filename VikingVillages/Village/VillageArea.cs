@@ -213,7 +213,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// The line a fire adds to its hover text for the key - showing or hiding the village's area on the village's
-		/// own fire, along with the village's name and its other keys, making another fire in it a gathering fire or an
+		/// own fire, along with the village's name, how many of its vikings the player has met (see
+		/// VillageAcquaintances) and its other keys, making another fire in it a gathering fire or an
 		/// ordinary one, or starting a village at a bonfire a player built
 		/// </summary>
 		/// <param name="fire">The fire</param>
@@ -224,7 +225,8 @@ namespace VikingVillages
 			if (village != null)
 			{
 				string name = VillageNames.Get(village);
-				string lines = ((name.Length > 0) ? "<color=orange>" + name + "</color>\n" : "") + Prompt((IsShown(village) ? "Hide" : "Show") + " village area");
+				string met = VillageAcquaintances.HoverLine(village);
+				string lines = ((name.Length > 0) ? "<color=orange>" + name + "</color>\n" : "") + ((met != null) ? met + "\n" : "") + Prompt((IsShown(village) ? "Hide" : "Show") + " village area");
 				if (VikingNames.CanName())
 				{
 					lines += "\n" + Prompt(VillageNames.NameKey.ToString(), ((name.Length > 0) ? "Rename village" : "Name village"));

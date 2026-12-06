@@ -571,17 +571,11 @@ namespace VikingVillages
 		/// <returns>Their names, "one of the Vikings" for any with none</returns>
 		private static List<string> Unmet(Village village, long playerId, out int living)
 		{
-			List<ZDO> zdos = new List<ZDO>();
-			VillageRespawn.ZdosNear(village.Middle, village.Radius + VillagePortals.FarmMatch, zdos);
+			List<ZDO> residents = VillageAcquaintances.Residents(village);
 			List<string> names = new List<string>();
-			living = 0;
-			foreach (ZDO zdo in zdos)
+			living = residents.Count;
+			foreach (ZDO zdo in residents)
 			{
-				if (!VikingCore.IsPlayerLikePrefab(zdo.GetPrefab()) || !CityFolk.IsTownsfolk(zdo) || Utils.DistanceXZ(zdo.GetVec3(Village.VillageKey, Vector3.zero), village.Farm) > VillagePortals.FarmMatch)
-				{
-					continue;
-				}
-				living++;
 				if (VikingSpeech.Knows(zdo, playerId))
 				{
 					continue;
