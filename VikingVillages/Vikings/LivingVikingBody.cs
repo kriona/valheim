@@ -471,10 +471,10 @@ namespace VikingVillages
 		/// "(Jarl)" after a city's Jarl's, PC or NPC, "(Traveler)" after a traveler's in TravelerColor, or
 		/// "(Merchant)" after a merchant's and "(Guard)" after its guard's in MerchantColor, once it knows them, and the
 		/// short name of what it's doing on a line under it in JobColor, like "cook", once it knows them (see
-		/// VillageLife.JobLabel). In debug mode, the traveler's or merchant's mark whether it knows them or not, and in
-		/// place of the short name, a city viking's profession and what its schedule has it doing, and all of what it's
-		/// doing - wherever its name shows: its hover text, the health bar over
-		/// it (see VikingHudName), and other mods' markers that read its name
+		/// VillageLife.JobLabel). In debug mode, the traveler's or merchant's mark and the short name whether it knows
+		/// them or not, and under the short name, a city viking's profession and what its schedule has it doing, and all
+		/// of what it's doing - wherever its name shows: its hover text, the health bar over it (see VikingHudName), and
+		/// other mods' markers that read its name
 		/// </summary>
 		/// <returns>Its name</returns>
 		public override string GetHoverName()
@@ -497,10 +497,14 @@ namespace VikingVillages
 				string mark = (party ? (Merchant.IsMerchant(this) ? MerchantMark : GuardMark) : TravelerMark);
 				name += " <color=" + (party ? MerchantColor : TravelerColor) + ">" + mark + "</color>";
 			}
+			string label = ((zdo != null && (debug || !Stranger())) ? zdo.GetString(VillageLife.JobLabelKey, "") : "");
+			if (label.Length > 0)
+			{
+				name += "\n<color=" + JobColor + ">" + label + "</color>";
+			}
 			if (!debug)
 			{
-				string label = ((m_nview != null && m_nview.IsValid() && !Stranger()) ? m_nview.GetZDO().GetString(VillageLife.JobLabelKey, "") : "");
-				return((label.Length > 0) ? name + "\n<color=" + JobColor + ">" + label + "</color>" : name);
+				return(name);
 			}
 			string job = viking.DebugJob();
 			CityProfessions.Profession profession = CityProfessions.Of(zdo);
