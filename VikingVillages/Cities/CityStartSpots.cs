@@ -67,7 +67,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Moves a new city's vikings, all moved in together, to where their schedule has them (see PlaceFor) before
-		/// their first update, writing to the log how many went where
+		/// their first update, writing to the log how many went where, and how many start beside the buildings for want
+		/// of a spot where their schedule has them
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <param name="newcomers">The vikings that moved in, all of them spawned this frame</param>
@@ -83,6 +84,7 @@ namespace VikingVillages
 			bool preparing = CityCelebration.Preparing(village);
 			List<Vector3> taken = new List<Vector3>();
 			Dictionary<Place, int> counts = new Dictionary<Place, int>();
+			int missed = 0;
 			foreach (ZDO zdo in newcomers)
 			{
 				if (!CitySchedule.Now(zdo, out CitySchedule.Activity activity))
@@ -93,6 +95,10 @@ namespace VikingVillages
 				Place place = PlaceFor(profession, activity, CitySchedule.MindsShopNow(zdo, preparing));
 				if (place == Place.Arrival || !SpotFor(village, plan, zdo, profession, place, taverns, tavernCounts, taken, out Vector3 spot))
 				{
+					if (place != Place.Arrival)
+					{
+						missed++;
+					}
 					place = Place.Arrival;
 				}
 				else
@@ -102,7 +108,7 @@ namespace VikingVillages
 				}
 				counts[place] = (counts.TryGetValue(place, out int count) ? count : 0) + 1;
 			}
-			Plugin.Log.LogInfo("City: the " + newcomers.Count + " vikings moving into the city at " + village.Farm.ToString("F0") + " start where their schedule has them at " + (EnvMan.instance.GetDayFraction() * 24f).ToString("F1") + " - " + Counted(counts, Place.Post) + " at their watch posts, " + Counted(counts, Place.Shop) + " in their shops and taverns at work, " + Counted(counts, Place.Tavern) + " in a tavern for the evening, " + Counted(counts, Place.Home) + " at home, and " + Counted(counts, Place.Arrival) + " beside the buildings");
+			Plugin.Log.LogInfo("City: the " + newcomers.Count + " vikings moving into the city at " + village.Farm.ToString("F0") + " start where their schedule has them at " + (EnvMan.instance.GetDayFraction() * 24f).ToString("F1") + " - " + Counted(counts, Place.Post) + " at their watch posts, " + Counted(counts, Place.Shop) + " in their shops and taverns at work, " + Counted(counts, Place.Tavern) + " in a tavern for the evening, " + Counted(counts, Place.Home) + " at home, and " + Counted(counts, Place.Arrival) + " beside the buildings, " + missed + " of them with no spot found where their schedule has them");
 		}
 
 		/// <summary>
@@ -189,12 +195,14 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Picks a spot on a building's floor (see VillageLife.FloorSpot) at least Apart from the spots other vikings
-		/// start at, or the last one tried when none is
+		/// start at, or the last one tried when none is - only on the navmesh, within VillageLife.FloorSpotHeight of it.
+		/// With the navmesh not built there yet, VillageLife.FloorSpot gives the building's middle, which stands at the
+		/// ground's height, inside a floor raised above it, where a viking put there can't move
 		/// </summary>
 		/// <param name="house">The building</param>
 		/// <param name="taken">The spots other vikings start at</param>
 		/// <param name="spot">The spot</param>
-		/// <returns>True, a building always having a spot</returns>
+		/// <returns>False when the spot isn't on the navmesh, so the viking starts beside the buildings</returns>
 		private static bool FloorSpot(VillagePaths.House house, List<Vector3> taken, out Vector3 spot)
 		{
 			spot = house.Center;
@@ -207,6 +215,11 @@ namespace VikingVillages
 					break;
 				}
 			}
+			if (!NavmeshPoints.FindValidPoint(out Vector3 valid, spot, VillageLife.FloorSpotHeight, Pathfinding.AgentType.Humanoid))
+			{
+				return(false);
+			}
+			spot = valid;
 			return(true);
 		}
 

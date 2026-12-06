@@ -365,7 +365,7 @@ namespace VikingVillages
 		/// How far above or below a house's middle, which stands on its floor, a spot picked on its floor can be, in
 		/// meters (see FloorSpot)
 		/// </summary>
-		private const float FloorSpotHeight = 1f;
+		internal const float FloorSpotHeight = 1f;
 
 		/// <summary>
 		/// How far a spot on a house's floor picked first keeps from the navmesh's edge, in meters (see FloorSpot) - so
