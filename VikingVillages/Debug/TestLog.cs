@@ -979,6 +979,11 @@ namespace VikingVillages
 					Plugin.Log.LogInfo("Snapshot of " + life.LogName() + ": " + life.LogSnapshot());
 				}
 			}
+			string walksBack = VillageLife.DescribeCityReturns();
+			if (walksBack.Length > 0)
+			{
+				Plugin.Log.LogInfo("Snapshot of walks back: " + walksBack);
+			}
 			foreach (string line in VillageTravel.DescribeQueue())
 			{
 				Plugin.Log.LogInfo("Snapshot of travel: " + line);

@@ -523,6 +523,19 @@ namespace VikingVillages
 		private const float CityRangeCheckInterval = 2f;
 
 		/// <summary>
+		/// When and where the viking set off on its walk back, and whether its walk back has been written to the log as
+		/// a long one (see LogLongCityReturn)
+		/// </summary>
+		private float cityReturnSince;
+		private Vector3 cityReturnFrom;
+		private bool cityReturnNoted;
+
+		/// <summary>
+		/// How long a walk back goes on before it's written to the log, in seconds
+		/// </summary>
+		private const float CityReturnNoteAfter = 30f;
+
+		/// <summary>
 		/// How long a city viking that gave up its walk back waits before it looks again and sets off once more, in
 		/// seconds, so one that can't find its way back gets on with its jobs in the meantime
 		/// </summary>
@@ -550,6 +563,9 @@ namespace VikingVillages
 				Interrupt("outside where its profession keeps it");
 				cityReturning = true;
 				cityReturnTo = CityReturnSpot();
+				cityReturnSince = Time.time;
+				cityReturnFrom = transform.position;
+				cityReturnNoted = false;
 			}
 			if (!KeptToCity() || CityRange.Allows(village, CityRangeNow(), transform.position))
 			{
@@ -557,6 +573,11 @@ namespace VikingVillages
 				return(false);
 			}
 			GoStraight(dt, cityReturnTo, 1f, false);
+			if (!cityReturnNoted && Time.time - cityReturnSince >= CityReturnNoteAfter)
+			{
+				cityReturnNoted = true;
+				LogLongCityReturn();
+			}
 			if (moveFailed)
 			{
 				moveFailed = false;

@@ -422,6 +422,112 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How far from the middle of a city's gateway someone counts as standing in it, for the log, in meters
+		/// </summary>
+		private const float LogGatewayReach = 4f;
+
+		/// <summary>
+		/// Writes a city viking that has been walking back into where its profession keeps it for CityReturnNoteAfter
+		/// seconds - where it set off from and heads, what moves it, how long it has got no nearer, whether it waits at a
+		/// door, the vikings in its way ahead and who stands in the city's gateway nearest it - and counts it among the
+		/// troubles
+		/// </summary>
+		private void LogLongCityReturn()
+		{
+			if (!(TestLog.On || Player.m_debugMode))
+			{
+				return;
+			}
+			TestLog.Count("Troubles", "walking back to where its profession keeps it for " + CityReturnNoteAfter.ToString("F0") + "s");
+			Vector3 position = transform.position;
+			string held = ((stuckSince > 0f) ? ", no nearer for " + (Time.time - stuckSince).ToString("F0") + "s" : "");
+			string door = (VikingDoors.IsWaiting(humanoid) ? ", waiting at a door" : "");
+			Plugin.Log.LogInfo("Walk back: " + TestLog.Name(humanoid, "F1") + " has walked back toward where its profession keeps it for " + (Time.time - cityReturnSince).ToString("F0") + "s, from " + cityReturnFrom.ToString("F1") + " to " + cityReturnTo.ToString("F1") + ", " + Utils.DistanceXZ(position, cityReturnTo).ToString("F1") + "m away, moved by " + mover + held + door + " - " + DescribeInWayAhead(position) + "; " + DescribeGateway(position));
+		}
+
+		/// <summary>
+		/// Describes the vikings standing in the viking's way ahead, toward where it's walking next (see InWayAhead), for
+		/// the log
+		/// </summary>
+		/// <param name="position">Where the viking stands</param>
+		/// <returns>The description, like "in its way Kol at (...) (job: Watch)"</returns>
+		private string DescribeInWayAhead(Vector3 position)
+		{
+			Vector3 heading = walkToward - position;
+			heading.y = 0f;
+			if (heading.sqrMagnitude < 0.01f)
+			{
+				return("no way ahead noted");
+			}
+			heading.Normalize();
+			List<string> ahead = new List<string>();
+			foreach (VillageLife other in All)
+			{
+				if (other != null && other != this && InWayAhead(position, heading, other.transform.position))
+				{
+					ahead.Add(TestLog.Name(other.humanoid, "F1") + " (" + other.LogDoing() + ")");
+				}
+			}
+			return((ahead.Count > 0) ? "in its way " + string.Join(", ", ahead) : "no one in its way");
+		}
+
+		/// <summary>
+		/// Describes who stands in the gateway of the viking's city nearest it, within LogGatewayReach of its middle, for
+		/// the log
+		/// </summary>
+		/// <param name="position">Where the viking stands</param>
+		/// <returns>The description, like "the gate at (...), 12.0m away, has in its gateway Kol at (...)"</returns>
+		private string DescribeGateway(Vector3 position)
+		{
+			if (village == null || !village.IsCity() || !CityGates.NearestGate(village, position, out Vector3 gate))
+			{
+				return("no city gate found");
+			}
+			List<string> standing = new List<string>();
+			foreach (Character character in Character.GetAllCharacters())
+			{
+				if (character != null && character != humanoid && !character.IsDead() && Utils.DistanceXZ(character.transform.position, gate) <= LogGatewayReach)
+				{
+					standing.Add(TestLog.Name(character, "F1"));
+				}
+			}
+			string who = ((standing.Count > 0) ? "in its gateway " + string.Join(", ", standing) : "no one in its gateway");
+			return("the gate at " + gate.ToString("F1") + ", " + Utils.DistanceXZ(position, gate).ToString("F1") + "m away, has " + who);
+		}
+
+		/// <summary>
+		/// Describes the city vikings this client runs that are walking back into where their profession keeps them, for
+		/// the snapshot - how many, and each with how long it has walked back and where it heads
+		/// </summary>
+		/// <returns>The line, or an empty string when no city is loaded</returns>
+		public static string DescribeCityReturns()
+		{
+			bool anyCity = false;
+			foreach (Village village in Village.Loaded())
+			{
+				if (village.IsCity())
+				{
+					anyCity = true;
+					break;
+				}
+			}
+			if (!anyCity)
+			{
+				return("");
+			}
+			List<string> walking = new List<string>();
+			foreach (VillageLife life in All)
+			{
+				if (life != null && life.cityReturning)
+				{
+					walking.Add(TestLog.Name(life.humanoid, "F1") + " for " + (Time.time - life.cityReturnSince).ToString("F0") + "s, from " + life.cityReturnFrom.ToString("F1") + " to " + life.cityReturnTo.ToString("F1") + ", moved by " + life.mover);
+				}
+			}
+			string count = walking.Count + " city vikings walking back into where their profession keeps them";
+			return((walking.Count > 0) ? count + " - " + string.Join("; ", walking) : count);
+		}
+
+		/// <summary>
 		/// Writes the viking getting onto a roof, checked every LogRoofInterval while the test log or debug mode is on -
 		/// once each time it newly stands on one, with its job, what moved it there, its target, whether it's alerted and
 		/// whether it was hurt in the last LogRoofHurtTime seconds - and counts it by whether it was fighting, alerted,
@@ -908,6 +1014,10 @@ namespace VikingVillages
 			if (returning)
 			{
 				text.Append(", walking back to the village");
+			}
+			if (cityReturning)
+			{
+				text.Append(", walking back to where its profession keeps it for " + (Time.time - cityReturnSince).ToString("F0") + "s");
 			}
 			if (VillageRaids.On(village))
 			{

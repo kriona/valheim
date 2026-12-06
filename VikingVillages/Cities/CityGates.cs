@@ -576,7 +576,7 @@ namespace VikingVillages
 		/// <param name="point">The point</param>
 		/// <param name="gate">The gate's opening</param>
 		/// <returns>False when the city's plan can't be made</returns>
-		private static bool NearestGate(Village city, Vector3 point, out Vector3 gate)
+		internal static bool NearestGate(Village city, Vector3 point, out Vector3 gate)
 		{
 			gate = Vector3.zero;
 			CityPlan plan = CityBuilder.PlanOf(city.Zdo);
