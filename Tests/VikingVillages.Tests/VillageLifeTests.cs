@@ -582,6 +582,21 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a flying enemy is out of a viking's reach only while it flies more than 4 meters above its feet -
+		/// the Deathsquito 34 meters up past the city's wall in the Plains-10 test run, but not one diving at it - and
+		/// that an enemy on the ground never is, however high it stands
+		/// </summary>
+		[Fact]
+		public void TellsAFlierOutOfReach()
+		{
+			Assert.True(VillageLife.FlierOutOfReach(true, 34f));
+			Assert.True(VillageLife.FlierOutOfReach(true, 4.5f));
+			Assert.False(VillageLife.FlierOutOfReach(true, 4f));
+			Assert.False(VillageLife.FlierOutOfReach(true, 1f));
+			Assert.False(VillageLife.FlierOutOfReach(false, 34f));
+		}
+
+		/// <summary>
 		/// Checks that a point counts as inside a field's fence as the field is turned, with the slack past the fence
 		/// counted only when it's given - the carrot field of the Plains-5 test run holding its middle but neither the
 		/// hen pen beyond it nor the barrels beside it

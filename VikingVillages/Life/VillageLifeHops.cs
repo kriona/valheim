@@ -12,9 +12,10 @@ namespace VikingVillages
 	{
 		/// <summary>
 		/// Notes how near the viking has got to the enemy it's after, and jumps whatever low thing is between them when
-		/// it hasn't got nearer for HopAfter seconds and there's no way around - so a viking in a pen gets out to fight.
-		/// A viking fighting hand to hand with a pen's fence between it and the enemy goes over the fence for up to
-		/// FenceChaseTime seconds rather than swinging through it (see ChaseOverFence). One slaughtering livestock never
+		/// it hasn't got nearer for HopAfter seconds and there's no way around - so a viking in a pen gets out to fight -
+		/// but never toward an enemy it couldn't get at over there (see ChaseHopReaches). A viking fighting hand to hand
+		/// with a pen's fence between it and the enemy goes over the fence for up to FenceChaseTime seconds rather than
+		/// swinging through it (see ChaseOverFence). One slaughtering livestock never
 		/// strikes it through a fence, with a bow or not - it keeps going over for SlaughterFenceTime seconds, then gives
 		/// the animal up
 		/// </summary>
@@ -54,7 +55,62 @@ namespace VikingVillages
 				return(false);
 			}
 			chaseSince = Time.time;
+			if (!ChaseHopReaches(target))
+			{
+				return(false);
+			}
 			return(TryHop(target.transform.position, false));
+		}
+
+		/// <summary>
+		/// How high above a viking's feet an enemy flying over it can be for its swing to reach it, in meters - about as
+		/// high as a player's swing reaches, with a little to spare
+		/// </summary>
+		private const float FlierReach = 4f;
+
+		/// <summary>
+		/// Checks whether jumping a fence on its way toward an enemy would get the viking to it - not when the enemy flies
+		/// higher overhead than its swing reaches (see FlierOutOfReach), nor when there's no way from where it would land
+		/// to the ground below the enemy, like an enemy past the city's walls - counting each one it doesn't jump for
+		/// </summary>
+		/// <param name="target">The enemy</param>
+		/// <returns>True when it would</returns>
+		private bool ChaseHopReaches(Character target)
+		{
+			Vector3 feet = transform.position;
+			Vector3 spot = target.transform.position;
+			if (FlierOutOfReach(target.IsFlying(), spot.y - feet.y))
+			{
+				TestLog.Count("Fence jumps refused", "an enemy flying out of reach");
+				return(false);
+			}
+			Vector3 direction = spot - feet;
+			direction.y = 0f;
+			if (Pathfinding.instance == null || ZoneSystem.instance == null || direction.sqrMagnitude < 0.01f)
+			{
+				return(true);
+			}
+			// It jumps straight toward the enemy (see TryHop), landing just past the fence
+			Vector3 landing = feet + direction.normalized * (HopReach + HopLanding);
+			landing.y = ZoneSystem.instance.GetSolidHeight(landing);
+			spot.y = ZoneSystem.instance.GetSolidHeight(spot);
+			if (!Pathfinding.instance.HavePath(landing, spot, Pathfinding.AgentType.Humanoid))
+			{
+				TestLog.Count("Fence jumps refused", "no way to the enemy from the other side");
+				return(false);
+			}
+			return(true);
+		}
+
+		/// <summary>
+		/// Checks whether an enemy flies higher above a viking than its swing reaches (see FlierReach)
+		/// </summary>
+		/// <param name="flying">Whether the enemy is flying</param>
+		/// <param name="above">How far above the viking's feet the enemy is, in meters</param>
+		/// <returns>True when it does</returns>
+		internal static bool FlierOutOfReach(bool flying, float above)
+		{
+			return(flying && above > FlierReach);
 		}
 
 		/// <summary>
