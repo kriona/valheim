@@ -151,6 +151,9 @@ namespace VikingVillages
 					until = Time.time + Random.Range(MindShopTimeMin, MindShopTimeMax);
 				}
 				life.ai.StopMoving();
+				// Standing at its spot is the job's work, so a Tavernkeeper minding its tavern job after job isn't taken for
+				// being stuck
+				Worked();
 				if (Time.time >= nextLook)
 				{
 					nextLook = Time.time + Random.Range(3f, 6f);

@@ -394,6 +394,8 @@ namespace VikingVillages
 					return(false);
 				}
 				life.ai.StopMoving();
+				// Holding its place is the job's work, so standing there job after job isn't taken for being stuck
+				Worked();
 				// An NPC Elsa, who picks no fights, casts Icebolt down at the nearest enemy herself
 				if (life.Peaceful() && life.UpdateIceSpells(life.NearestEnemy(WallCastReach)))
 				{

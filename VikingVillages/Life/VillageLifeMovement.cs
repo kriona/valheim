@@ -103,7 +103,8 @@ namespace VikingVillages
 		/// long - anything but resting, sitting, lying, in bed or sitting on something, or gathering at a fire, counting
 		/// only from when it last stopped doing those, so a night in bed isn't taken for being stuck the morning after,
 		/// and from the job's last piece of work done where it stands (see Job.WorkedAt), so a cook putting food on and
-		/// taking it off batch after batch isn't either - with what the job says it's doing and what moved the viking
+		/// taking it off batch after batch isn't either, nor a lookout, gate guard or shopkeeper standing at its post
+		/// job after job - with what the job says it's doing and what moved the viking
 		/// last, once for each job, so a job that never finishes can be found
 		/// </summary>
 		private void LogIfStuck()

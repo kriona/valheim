@@ -494,10 +494,12 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Looks out away from the city's middle now and then
+			/// Looks out away from the city's middle now and then, standing there counting as the job's work (see
+			/// Job.WorkedAt), so a lookout at its post stint after stint isn't taken for being stuck
 			/// </summary>
 			private void LookOut()
 			{
+				Worked();
 				if (Time.time < nextLook)
 				{
 					return;

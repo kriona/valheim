@@ -319,6 +319,8 @@ namespace VikingVillages
 					atPost = true;
 				}
 				life.ai.StopMoving();
+				// Standing at its warm post is the job's work, so a night spent there isn't taken for being stuck
+				Worked();
 				if (Time.time >= nextLook)
 				{
 					nextLook = Time.time + Random.Range(1.5f, 3f);
