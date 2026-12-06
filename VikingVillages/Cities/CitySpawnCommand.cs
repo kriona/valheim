@@ -22,7 +22,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// The start of the names of Hildir's locations - her camp and the dungeons of her quests - and how far a city's
-		/// ground keeps clear of one, past its reach, in meters, as a world's cities keep clear of every location
+		/// ground keeps clear of one, past its reach, in meters, as a world's cities keep clear of the locations they keep
+		/// (see CitySites.KeptLocations)
 		/// </summary>
 		private const string HildirPrefix = "Hildir_";
 		private const float HildirGap = 30f;

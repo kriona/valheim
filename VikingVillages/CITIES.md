@@ -93,7 +93,7 @@ What the design takes for granted unless you say otherwise:
 - The mod places up to 3 cities in a world, spread out, each with Plains under its walls, its moat and both farms, the ground around its walls near enough the city's height for the moat's bank to slope back to it gently, and the ground under its farms near enough for their terraces to follow it - the ground inside the walls is leveled however it lies, and the corners between the farms aren't checked (see [Cities](LOGIC.md#cities))
 - Every zone under the walls, the moat and the farms has all four of its corners in the Plains too, since the game gives the ground of a zone the biome of its nearest corner, and the farms' crops only grow in the Plains
 - Placing the world's cities, the `kri_vv_scancities` report and `kri_vv_spawncity` all check a spot's ground the same way
-- A city is never placed within reach of the world's start, a fuling village or another location the ground work would bury
+- A city is never placed within reach of the world's start, a dungeon's entrance, a boss's altar, a location with a vegvisir, a trader's camp or one of Hildir's locations. It may go over any other location, like a fuling village or a tar pit, which is taken away as the city is built
 
 ### Layout
 

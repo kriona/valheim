@@ -7,9 +7,8 @@ namespace VikingVillages
 	/// <summary>
 	/// Picks where a world's cities go, on the server, once the world's locations are planned - Plains under the walls,
 	/// the moat and both farms, with the ground around the walls and under the farms near the city's height, spread out,
-	/// away from the world's start and every other location - and saves a city's anchor at each, for the city to be
-	/// built once its ground loads around a
-	/// player (see CityBuilder). What a spot's ground has to be is checked in one place (see Measure), the same for
+	/// away from the world's start and the locations a city keeps (see KeptLocations) - and saves a city's anchor at
+	/// each, for the city to be built once its ground loads around a player (see CityBuilder). What a spot's ground has to be is checked in one place (see Measure), the same for
 	/// picking the world's cities, the kri_vv_scancities command (see CitySiteScan) and spawning one with
 	/// kri_vv_spawncity (see GroundProblem)
 	/// </summary>
@@ -65,12 +64,75 @@ namespace VikingVillages
 		internal const float SampleStep = 10f;
 
 		/// <summary>
-		/// How far a city keeps from the world's start, every other location and another city, past its own ground, in
-		/// meters
+		/// How far a city keeps from the world's start, every location it keeps (see KeptLocations) and another city, past
+		/// its own ground, in meters
 		/// </summary>
 		private const float StartGap = 300f;
 		private const float LocationGap = 30f;
 		internal const float CityGap = 1500f;
+
+		/// <summary>
+		/// The locations a city keeps clear of, by prefab - the entrance of every dungeon, every boss's altar, every
+		/// location with a vegvisir, the traders' camps and Hildir's locations, which building the city would take away
+		/// whole (see CityClearing). Any other location, like a fuling village or a tar pit, a city may be placed over,
+		/// and it's taken away as the city is built
+		/// </summary>
+		private static readonly HashSet<string> KeptLocations = new HashSet<string>(System.StringComparer.OrdinalIgnoreCase)
+		{
+			// Dungeon entrances
+			"BearCave",
+			"Crypt2",
+			"Crypt3",
+			"Crypt4",
+			"TrollCave02",
+			"SunkenCrypt4",
+			"MountainCave02",
+			"Mistlands_DvergrTownEntrance1",
+			"Mistlands_DvergrTownEntrance2",
+			"MorgenHole1",
+			"MorgenHole2",
+			"MorgenHole3",
+			"PlaceofMystery3",
+			"MorkBorg",
+			"TheHole01",
+			"TheDarkestHole",
+			// Boss altars
+			"Eikthyrnir",
+			"GDKing",
+			"Bonemass",
+			"Dragonqueen",
+			"GoblinKing",
+			"Mistlands_DvergrBossEntrance1",
+			"FaderLocation",
+			"DN_Bossroom",
+			"NorthMemorialPlace",
+			// Vegvisirs
+			"Ruin2",
+			"StoneTowerRuins03",
+			"StoneTowerRuins04",
+			"SwampRuin1",
+			"SwampRuin2",
+			"StoneHenge1",
+			"StoneHenge3",
+			"StoneHenge4",
+			"StoneHenge5",
+			"StoneTower1",
+			"StoneTower3",
+			"CharredFortress",
+			"CharredRuins1",
+			"CharredRuins2",
+			"CharredRuins3",
+			"CharredRuins4",
+			"PlaceofMystery1",
+			"PlaceofMystery2",
+			// Traders and Hildir
+			"Vendor_BlackForest",
+			"BogWitch_Camp",
+			"Hildir_camp",
+			"Hildir_crypt",
+			"Hildir_cave",
+			"Hildir_plainsfortress"
+		};
 
 		/// <summary>
 		/// How far apart the spots measured for the world's cities are, in meters, and how long the search runs each
@@ -173,7 +235,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Picks the spots for the world's cities from those whose ground fits, the flattest first - each CityGap from
-		/// those picked before it, away from the world's locations, and on ground never generated, then, with too few of
+		/// those picked before it, away from the locations a city keeps, and on ground never generated, then, with too few of
 		/// those, on ground already generated with nothing players built near it
 		/// </summary>
 		/// <param name="fitting">The spots whose ground fits, the flattest first (see CitySiteSearch.Fitting)</param>
@@ -516,8 +578,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a city's ground keeps clear of every location the world planned - the start by StartGap, and
-		/// every other by LocationGap past its own reach
+		/// Checks whether a city's ground keeps clear of the locations the world planned that it keeps - the start by
+		/// StartGap, and the others it keeps (see Keeps) by LocationGap past their own reach
 		/// </summary>
 		/// <param name="spot">Where the city's plaza would stand</param>
 		/// <returns>True when it does</returns>
@@ -533,15 +595,45 @@ namespace VikingVillages
 			foreach (ZoneSystem.LocationInstance instance in ZoneSystem.instance.m_locationInstances.Values)
 			{
 				ZoneSystem.ZoneLocation location = instance.m_location;
-				float locationReach = ((location != null) ? Mathf.Max(location.m_exteriorRadius, location.m_interiorRadius) : 0f);
 				string name = ((location != null) ? location.m_prefabName : "");
-				float gap = (string.Equals(name, start, System.StringComparison.OrdinalIgnoreCase) ? StartGap : LocationGap);
+				bool isStart = string.Equals(name, start, System.StringComparison.OrdinalIgnoreCase);
+				if (!isStart && !Keeps(location))
+				{
+					continue;
+				}
+				float locationReach = ((location != null) ? Mathf.Max(location.m_exteriorRadius, location.m_interiorRadius) : 0f);
+				float gap = (isStart ? StartGap : LocationGap);
 				if (Utils.DistanceXZ(instance.m_position, spot) < siteRadius + locationReach + gap)
 				{
 					return(false);
 				}
 			}
 			return(true);
+		}
+
+		/// <summary>
+		/// Checks whether a city keeps clear of a location (see KeptLocations) - by the name of its prefab, or the name
+		/// the location list gives it, since the Bog Witch's camps note Hildir's camp as their prefab
+		/// </summary>
+		/// <param name="location">The location, or null</param>
+		/// <returns>True when it does</returns>
+		internal static bool Keeps(ZoneSystem.ZoneLocation location)
+		{
+			if (location == null)
+			{
+				return(false);
+			}
+			return(Keeps(location.m_prefabName) || Keeps(location.m_name));
+		}
+
+		/// <summary>
+		/// Checks whether a city keeps clear of a location by its name (see KeptLocations)
+		/// </summary>
+		/// <param name="name">The name of the location or its prefab, or null</param>
+		/// <returns>True when it does</returns>
+		internal static bool Keeps(string name)
+		{
+			return(!string.IsNullOrEmpty(name) && KeptLocations.Contains(name));
 		}
 
 		/// <summary>

@@ -120,7 +120,7 @@ namespace VikingVillages
 			{
 				Say("  " + reason.Value + " turned down: " + reason.Key);
 			}
-			Say(search.Passed.Count + " spots have Plains above the water under their walls, moat and " + CitySites.FarmSidesNeeded + " farms - how many of them fit, with the ground around the walls and past the farms' sides allowed to stand as far from the city's height as this, and how many cities " + CitySites.CityGap + " meters apart they'd make room for (the world gets " + CitySites.CityCount + "), with those clear of the world's locations in brackets:");
+			Say(search.Passed.Count + " spots have Plains above the water under their walls, moat and " + CitySites.FarmSidesNeeded + " farms - how many of them fit, with the ground around the walls and past the farms' sides allowed to stand as far from the city's height as this, and how many cities " + CitySites.CityGap + " meters apart they'd make room for (the world gets " + CitySites.CityCount + "), with those clear of the locations cities keep in brackets:");
 			foreach (float bank in BankLimits)
 			{
 				List<string> counts = new List<string>();

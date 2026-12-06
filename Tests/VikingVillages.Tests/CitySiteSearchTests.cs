@@ -44,6 +44,27 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a city keeps clear of dungeon entrances, boss altars, vegvisirs, traders and Hildir's locations,
+		/// whatever their case, and may go over any other location
+		/// </summary>
+		[Fact]
+		public void KeepsOnlyTheLocationsItMustNotTakeAway()
+		{
+			Assert.True(CitySites.Keeps("Hildir_plainsfortress"));
+			Assert.True(CitySites.Keeps("GoblinKing"));
+			Assert.True(CitySites.Keeps("StoneHenge1"));
+			Assert.True(CitySites.Keeps("Crypt4"));
+			Assert.True(CitySites.Keeps("morkborg"));
+			Assert.True(CitySites.Keeps("Vendor_BlackForest"));
+			Assert.False(CitySites.Keeps("GoblinCamp2"));
+			Assert.False(CitySites.Keeps("TarPit1"));
+			Assert.False(CitySites.Keeps("StoneHenge2"));
+			Assert.False(CitySites.Keeps("Runestone_Plains"));
+			Assert.False(CitySites.Keeps(""));
+			Assert.False(CitySites.Keeps((string)null));
+		}
+
+		/// <summary>
 		/// Checks that a spot fits only within both limits, and never one turned down whatever the limits
 		/// </summary>
 		[Fact]
