@@ -1752,9 +1752,11 @@ namespace VikingVillages
 		private float grudgeUntil;
 
 		/// <summary>
-		/// Whether the viking is walking back into its village from far outside it
+		/// Whether the viking is walking back into its village from far outside it, and whether that walk is its way in
+		/// as it comes to the village rather than back from straying
 		/// </summary>
 		private bool returning;
+		private bool walkingIn;
 
 		/// <summary>
 		/// When the night watch last raised the alarm, and until when it stands roaring
@@ -2444,6 +2446,7 @@ namespace VikingVillages
 				{
 					Interrupt("walking in from outside the village");
 					returning = true;
+					walkingIn = true;
 				}
 			}
 			// A traveler setting off is meant to be outside
@@ -2451,6 +2454,7 @@ namespace VikingVillages
 			{
 				Interrupt("straying out of the village");
 				returning = true;
+				walkingIn = false;
 			}
 			if (returning)
 			{

@@ -752,9 +752,21 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks the viking for what the test log writes as it starts and ends - leaving the village, being under the
-		/// ground, swimming, being badly hurt, its gear left worn, its equipped gear breaking, and having eaten nothing
-		/// with no food in the chests - on the client that runs its life
+		/// Checks whether the viking is coming to its village from outside it - come and yet to start walking in, walking
+		/// in, or riding in on its animal - so the test log doesn't write it as leaving
+		/// </summary>
+		/// <returns>True when it is</returns>
+		private bool LogArriving()
+		{
+			ZDO zdo = nview.GetZDO();
+			return(zdo.GetBool(ArrivingKey) || (returning && walkingIn) || (zdo.GetBool(TravelerPets.RidingKey) && !zdo.GetBool(TravelerPets.LeavingKey)));
+		}
+
+		/// <summary>
+		/// Checks the viking for what the test log writes as it starts and ends - leaving the village, when it isn't
+		/// coming to it from outside (see LogArriving), being under the ground, swimming, being badly hurt, its gear left
+		/// worn, its equipped gear breaking, and having eaten nothing with no food in the chests - on the client that runs
+		/// its life
 		/// </summary>
 		public void LogCheck()
 		{
@@ -775,7 +787,7 @@ namespace VikingVillages
 			logPositioned = true;
 			string farm = village.Farm.ToString("F0");
 			float outside = village.DistanceOutside(position);
-			if (!logOutside && outside > LogLeaveMargin)
+			if (!logOutside && outside > LogLeaveMargin && !LogArriving())
 			{
 				logOutside = true;
 				logOutsideSince = Time.time;
