@@ -37,14 +37,16 @@ namespace VikingVillages
 		/// <summary>
 		/// Leaves a chest, loot or piece the viking couldn't get to alone for a while, and notes the failed try at
 		/// anything but a chest or cooking station for the viking itself and for the village, whose vikings all leave it
-		/// alone for longer once enough of them have failed (see VillageGiveUps) - unless the viking stands off its
-		/// navmesh (see OffItsNavmesh)
+		/// alone for longer once enough of them have failed (see VillageGiveUps) - unless the try says nothing about the
+		/// thing (see TryNotCounted)
 		/// </summary>
 		/// <param name="view">The chest, loot or piece</param>
 		/// <param name="seconds">How long it's left alone</param>
-		private void Avoid(ZNetView view, float seconds = AvoidTime)
+		/// <param name="walkNotCounted">Why the viking's walk there says nothing about the thing, as its caller sees it,
+		/// or null - used when none of TryNotCounted's reasons holds</param>
+		private void Avoid(ZNetView view, float seconds = AvoidTime, string walkNotCounted = null)
 		{
-			Avoid(avoided, view, seconds);
+			Avoid(avoided, view, seconds, walkNotCounted);
 		}
 
 		/// <summary>
@@ -65,7 +67,9 @@ namespace VikingVillages
 		/// <param name="list">The list, by ZDO, with until when each is left alone</param>
 		/// <param name="view">The chest, loot or piece</param>
 		/// <param name="seconds">How long it's left alone</param>
-		private void Avoid(Dictionary<ZDOID, float> list, ZNetView view, float seconds)
+		/// <param name="walkNotCounted">Why the viking's walk there says nothing about the thing, as its caller sees it,
+		/// or null - used when none of TryNotCounted's reasons holds</param>
+		private void Avoid(Dictionary<ZDOID, float> list, ZNetView view, float seconds, string walkNotCounted = null)
 		{
 			if (view == null || !view.IsValid())
 			{
@@ -98,7 +102,7 @@ namespace VikingVillages
 			// what they find or eat from - only by the viking that couldn't get to it, for a while
 			// A try that says nothing about the thing counts toward neither its village giving up on it nor its food being
 			// out of reach
-			string notCounted = TryNotCounted(view.transform.position);
+			string notCounted = (TryNotCounted(view.transform.position) ?? walkNotCounted);
 			if (chest)
 			{
 				Container store = view.GetComponent<Container>();
@@ -221,7 +225,9 @@ namespace VikingVillages
 		/// that holds - the viking stranded where it can't walk from, up on a roof or anywhere else off its navmesh, where
 		/// it fails to get to everything, or held up in or at another house than the thing's (see HeldUpAtOtherHouse),
 		/// as on its way out of its own, with the thing further than HeldUpHouseReach outside that house's walls, so
-		/// something lying right by them, which it may be held up trying to reach, still counts
+		/// something lying right by them, which it may be held up trying to reach, still counts - or shut in somewhere
+		/// else it can't walk out of, like a pen, with the thing out where the village's open ground has a way to it (see
+		/// ShutIn), so a thing shut in with it, like loot in the same pen, still counts
 		/// </summary>
 		/// <param name="thing">Where the thing stands</param>
 		/// <returns>Why, for the log and the totals, or null when the try counts</returns>
@@ -235,7 +241,34 @@ namespace VikingVillages
 			{
 				return("the viking held up at another house");
 			}
+			if (ShutIn() && WayToOpenGround(thing, village.RallyPoint()))
+			{
+				return("the viking shut in away from it");
+			}
 			return(null);
+		}
+
+		/// <summary>
+		/// Whether the viking was shut in, and the frame that was worked out in (see ShutIn)
+		/// </summary>
+		private bool shutIn;
+		private int shutInFrame = -1;
+
+		/// <summary>
+		/// Checks whether the viking stands in its village shut in where it can't walk out of - with no whole path from
+		/// where it stands to the village's open ground (see Village.RallyPoint), as in a pen, or a house cut off by its
+		/// shut door - worked out once a frame, since FindLoot can fail to reach several things in one look
+		/// </summary>
+		/// <returns>True when it does</returns>
+		private bool ShutIn()
+		{
+			if (shutInFrame != Time.frameCount)
+			{
+				shutInFrame = Time.frameCount;
+				Vector3 feet = transform.position;
+				shutIn = (village != null && Pathfinding.instance != null && village.Contains(feet) && !WayToOpenGround(feet, village.RallyPoint()));
+			}
+			return(shutIn);
 		}
 
 		/// <summary>

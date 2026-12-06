@@ -1609,6 +1609,26 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a failed walk to loot counts toward giving up on it only when the viking got somewhere on it - 5
+		/// meters nearer than where it set out, or within 10 meters of the loot - and not when it was held up far off
+		/// </summary>
+		/// <param name="setOut">How far it was from the loot as it set out, in meters</param>
+		/// <param name="ended">How far it was from the loot where its walk failed, in meters</param>
+		/// <param name="expected">Whether the try counts</param>
+		[Theory]
+		[InlineData(80.3f, 80.3f, false)]
+		[InlineData(80f, 76f, false)]
+		[InlineData(80f, 75f, true)]
+		[InlineData(80f, 30f, true)]
+		[InlineData(12f, 10f, true)]
+		[InlineData(8f, 8f, true)]
+		[InlineData(20f, 25f, false)]
+		public void ALootWalkCountsOnlyWhenItGotSomewhere(float setOut, float ended, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.WalkTryCounts(setOut, ended));
+		}
+
+		/// <summary>
 		/// Checks that a viking only gets food as day work while food is low and it may hunt, hunting wild prey that drops
 		/// food when it can, and slaughtering livestock only with no such prey about for any of the village's hunters
 		/// </summary>

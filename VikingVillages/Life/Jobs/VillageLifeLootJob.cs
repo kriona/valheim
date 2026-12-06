@@ -8,6 +8,26 @@ namespace VikingVillages
 	internal partial class VillageLife
 	{
 		/// <summary>
+		/// How much nearer a viking has to have got to loot on a walk there that failed, or how near it has to have
+		/// ended up, for the try to count toward giving up on it, in meters (see WalkTryCounts)
+		/// </summary>
+		private const float WalkTryHeadway = 5f;
+		private const float WalkTryNear = 10f;
+
+		/// <summary>
+		/// Checks whether a failed walk to loot counts toward the viking and its village giving up on it (see Avoid) -
+		/// when the viking got at least WalkTryHeadway nearer than where it set out, or ended up within WalkTryNear of
+		/// it, rather than being held up somewhere along the way, which says nothing about the loot
+		/// </summary>
+		/// <param name="setOut">How far it was from the loot as it set out, in meters</param>
+		/// <param name="ended">How far it is from the loot where its walk failed, in meters</param>
+		/// <returns>True when the try counts</returns>
+		internal static bool WalkTryCounts(float setOut, float ended)
+		{
+			return(ended <= WalkTryNear || setOut - ended >= WalkTryHeadway);
+		}
+
+		/// <summary>
 		/// Putting loot away - by day, or at any hour to clear up after a fight - picking up an item lying around the
 		/// village, when one of its chests has room for it, and carrying it to the nearest chest with room, or putting
 		/// away what it already carries - and carrying what the vikings don't use out of the village when no chest takes
@@ -44,6 +64,11 @@ namespace VikingVillages
 			private float reach;
 
 			/// <summary>
+			/// How far the viking was from the loot as it set out for it, in meters (see WalkTryCounts)
+			/// </summary>
+			private float setOut;
+
+			/// <summary>
 			/// Makes the job, with the loot already claimed
 			/// </summary>
 			/// <param name="owner">The viking's life</param>
@@ -65,6 +90,7 @@ namespace VikingVillages
 				takeOutside = outside;
 				cookFirst = cook;
 				reach = lootReach;
+				setOut = ((target != null) ? Utils.DistanceXZ(target.transform.position, owner.transform.position) : 0f);
 			}
 
 			/// <summary>
@@ -128,6 +154,7 @@ namespace VikingVillages
 				loot = next;
 				lootId = next.GetZDO().m_uid;
 				reach = ReachFromStand(Utils.DistanceXZ(stand, next.transform.position));
+				setOut = Utils.DistanceXZ(next.transform.position, life.transform.position);
 				life.UpdateOuting(Outing());
 			}
 
@@ -208,8 +235,10 @@ namespace VikingVillages
 							}
 							return(false);
 						}
-						life.DebugAvoid(loot, "it got no nearer on its way there, " + Utils.DistanceXZ(loot.transform.position, life.transform.position).ToString("F1") + "m from it");
-						life.Avoid(loot);
+						// A walk that got it nowhere, like one held up where it set out, says nothing about the loot
+						float off = Utils.DistanceXZ(loot.transform.position, life.transform.position);
+						life.DebugAvoid(loot, "it got no nearer on its way there, " + off.ToString("F1") + "m from it, having set out " + setOut.ToString("F1") + "m from it");
+						life.Avoid(loot, AvoidTime, (WalkTryCounts(setOut, off) ? null : "the viking's walk there made no headway"));
 						Release();
 						loot = null;
 						return(life.CarriedLoot() == null);
