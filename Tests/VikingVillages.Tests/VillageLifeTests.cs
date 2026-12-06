@@ -1981,6 +1981,23 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks what's counted as keeping a viking from something to forage - a missing path or no spot to stand at,
+		/// each told apart by whether the navmesh tiles it needed were built
+		/// </summary>
+		/// <param name="noPath">Whether only the whole path was missing</param>
+		/// <param name="tilesNotBuilt">Whether any of the tiles it needed were never built</param>
+		/// <param name="expected">What's counted</param>
+		[Theory]
+		[InlineData(true, true, "no whole path, tiles on the way not built")]
+		[InlineData(true, false, "no whole path, the tiles on the way built")]
+		[InlineData(false, true, "no navmesh by it, its tiles not built")]
+		[InlineData(false, false, "no navmesh within reach of it, its tiles built")]
+		public void TellsWhatKeptAVikingFromForage(bool noPath, bool tilesNotBuilt, string expected)
+		{
+			Assert.Equal(expected, VillageLife.ForageMissTrouble(noPath, tilesNotBuilt));
+		}
+
+		/// <summary>
 		/// Checks that a pick gives its bonus the way the game's does - only when picking it raises a skill, as often as
 		/// its chance at full skill scaled by the picker's skill, and never a negative one
 		/// </summary>

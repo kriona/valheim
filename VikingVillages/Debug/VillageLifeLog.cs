@@ -1492,6 +1492,80 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Writes to the log why the viking couldn't get within reach of something to forage (see CanReach) - how far it
+		/// is from the viking, where it and the viking stand toward the village (see ForageMissWhere), how the navmesh
+		/// tiles by it and over the way there have been built (see NavmeshPoints.DescribeTiles) and how long ago the
+		/// village was generated - and counts what was wrong (see ForageMissTrouble)
+		/// </summary>
+		/// <param name="pickable">What it couldn't reach</param>
+		/// <param name="why">Why CanReach found it couldn't</param>
+		/// <param name="noPath">Whether there was a spot near enough to stand at, and only the whole path there was
+		/// missing</param>
+		private void LogForageMiss(Pickable pickable, string why, bool noPath)
+		{
+			if (pickable == null || !(TestLog.On || Player.m_debugMode))
+			{
+				return;
+			}
+			Vector3 point = pickable.transform.position;
+			Vector3 position = transform.position;
+			float distance = Utils.DistanceXZ(position, point);
+			Vector3 middle = (position + point) * 0.5f;
+			float way = distance * 0.5f + PickReach;
+			int notBuilt = (noPath ? NavmeshPoints.TilesNotBuilt(middle, way, Pathfinding.AgentType.Humanoid) : NavmeshPoints.TilesNotBuilt(point, PickReach, Pathfinding.AgentType.Humanoid));
+			TestLog.Count("Forage out of reach, by what's wrong", ForageMissTrouble(noPath, notBuilt > 0));
+			float since = ((village != null) ? VillagePaths.SinceGenerated(village.Farm) : -1f);
+			string generated = ((since >= 0f) ? "; the village was generated " + since.ToString("F0") + "s ago" : "");
+			Plugin.Log.LogInfo("Forage: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? LogJobName() : "choosing a job") + ") couldn't reach " + Utils.GetPrefabName(pickable.gameObject) + " at " + point.ToString("F1") + " - " + why + "; it's " + distance.ToString("F1") + "m from the viking and " + ForageMissWhere(point) + ", the viking " + ForageMissWhere(position) + "; by it, " + NavmeshPoints.DescribeTiles(point, PickReach, -1f, Pathfinding.AgentType.Humanoid) + "; over the way there, " + NavmeshPoints.DescribeTiles(middle, way, -1f, Pathfinding.AgentType.Humanoid) + generated);
+		}
+
+		/// <summary>
+		/// Describes for the log where a point stands toward the viking's village - inside it or how far outside, and in
+		/// a city, whether it's inside the walls and moat, by a farm, or outside both (see CityRange), whether or not a
+		/// raid keeps the vikings inside the walls
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <returns>The description</returns>
+		private string ForageMissWhere(Vector3 point)
+		{
+			if (village == null)
+			{
+				return("with no village");
+			}
+			float outside = village.DistanceOutside(point);
+			string text = ((outside > 0f) ? outside.ToString("F0") + "m outside the village" : "inside the village");
+			CityPlan plan = (village.IsCity() ? CityBuilder.PlanOf(village.Zdo) : null);
+			if (plan == null)
+			{
+				return(text);
+			}
+			Vector3 anchor = village.Zdo.GetPosition();
+			Vector2 local = new Vector2(point.x - anchor.x, point.z - anchor.z);
+			if (CityRange.Allows(plan, CityRange.Range.City, local))
+			{
+				return(text + ", inside the walls");
+			}
+			return(text + (CityRange.Allows(plan, CityRange.Range.CityAndFarm, local) ? ", by a farm" : ", outside the walls and farms"));
+		}
+
+		/// <summary>
+		/// Works out what kept a viking from something to forage, for the totals - with no spot near enough to stand at
+		/// or with only the whole path there missing, each told apart by whether the navmesh it needed was there to
+		/// look at: the tiles by the thing for a spot to stand at, and the tiles over the way there for the path
+		/// </summary>
+		/// <param name="noPath">Whether only the whole path was missing</param>
+		/// <param name="tilesNotBuilt">Whether any of the tiles it needed were never built</param>
+		/// <returns>What was wrong</returns>
+		internal static string ForageMissTrouble(bool noPath, bool tilesNotBuilt)
+		{
+			if (noPath)
+			{
+				return(tilesNotBuilt ? "no whole path, tiles on the way not built" : "no whole path, the tiles on the way built");
+			}
+			return(tilesNotBuilt ? "no navmesh by it, its tiles not built" : "no navmesh within reach of it, its tiles built");
+		}
+
+		/// <summary>
 		/// Writes to the log why a PC viking of a village that keeps a butcher knife sets about slaughtering without it -
 		/// its knife worn out, another viking holding it, no chest holding one, the chest holding it being avoided or in
 		/// use, or no slot or weight to spare for it - and what it wields instead

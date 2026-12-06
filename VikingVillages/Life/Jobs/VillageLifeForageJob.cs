@@ -202,8 +202,9 @@ namespace VikingVillages
 				// Food it can't get within reach of is left alone for a while - except in a pen, which has no way in but
 				// over its fence, which a forager jumps
 				stand = pickable.transform.position;
-				if (!InPen(pickable.m_nview.GetZDO().m_uid, pickable.transform.position) && !CanReach(pickable.transform.position, out stand))
+				if (!InPen(pickable.m_nview.GetZDO().m_uid, pickable.transform.position) && !CanReach(pickable.transform.position, out stand, out string why, out bool noPath))
 				{
+					LogForageMiss(pickable, why, noPath);
 					Avoid(pickable.m_nview);
 					unreachable++;
 					if (unreachable >= ReachTries)
