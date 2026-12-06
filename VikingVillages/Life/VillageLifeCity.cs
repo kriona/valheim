@@ -523,6 +523,12 @@ namespace VikingVillages
 		private const float CityRangeCheckInterval = 2f;
 
 		/// <summary>
+		/// How long a city viking that gave up its walk back waits before it looks again and sets off once more, in
+		/// seconds, so one that can't find its way back gets on with its jobs in the meantime
+		/// </summary>
+		private const float CityReturnRetryWait = 10f;
+
+		/// <summary>
 		/// Walks a city viking back home once it finds itself outside where its profession keeps it - after a fight, or
 		/// coming home from a quest - unless it's at a job that takes it anywhere (see CityFreeJob)
 		/// </summary>
@@ -555,6 +561,7 @@ namespace VikingVillages
 			{
 				moveFailed = false;
 				cityReturning = false;
+				nextCityRangeCheck = Time.time + CityReturnRetryWait;
 			}
 			return(true);
 		}

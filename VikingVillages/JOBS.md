@@ -288,7 +288,7 @@ Standing in water at two checks 3 seconds apart, having moved less than a meter,
 
 More than 75 meters past the village's edge with nothing to fight, they run back to the rally point, stopping as soon as they're inside the village.
 
-A city's Viking past where their profession goes - outside the walls, or past the farms for those who go out to them - walks back to their home's doorstep once nothing keeps them out there, checking every 2 seconds, and stops as soon as they're back within it.
+A city's Viking past where their profession goes - outside the walls, or past the farms for those who go out to them - walks back to their home's doorstep once nothing keeps them out there, checking every 2 seconds, and stops as soon as they're back within it. One who gives up the walk, finding no way back, goes about their jobs for 10 seconds before looking again.
 
 ### Mourn the Dead
 
