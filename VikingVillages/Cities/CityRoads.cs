@@ -7,12 +7,12 @@ namespace VikingVillages
 	/// A city's roads as a network its vikings walk along rather than cutting between the buildings (see CITIES.md's
 	/// Layout) - the middle of the road around the plaza, of each road from it out to the ring road, of the ring road
 	/// inside the walls, of each gate's stretch from the ring road to the gate and of each farm's path out from it, and
-	/// each building's paths from its doors out to its road
+	/// each building's paths from its doors and from the floors and stairs at its design's edges out to a road
 	/// </summary>
 	/// <remarks>
 	/// Everything is in the city's coordinates, meters east and north of its anchor. A walk from inside a building
-	/// starts out of its door and along its path to the road, and a walk outside the walls joins the network on a
-	/// farm's path, so it leaves and comes in by a gate
+	/// starts out of whichever of its ways in starts nearest and along its path to the road, and a walk outside the
+	/// walls joins the network on a farm's path, so it leaves and comes in by a gate
 	/// </remarks>
 	internal class CityRoads
 	{
@@ -27,7 +27,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// A building's path from one of its doors out to its road, and the building's ground
+		/// A building's way in - its path from one of its doors, or from a floor or stair at its design's edge, out to a
+		/// road - and the building's ground
 		/// </summary>
 		private struct Spur
 		{
@@ -119,17 +120,33 @@ namespace VikingVillages
 			}
 			foreach (KeyValuePair<Vector2, Vector2> path in plan.DoorPaths)
 			{
-				foreach (CityPlan.Building building in plan.Buildings)
-				{
-					CityLayout.Box box = building.Placed.Box.Grow(BuildingPadding);
-					if (box.Contains(path.Key))
-					{
-						roads.spurs.Add(new Spur { Door = path.Key, Road = path.Value, Building = box });
-						break;
-					}
-				}
+				roads.AddSpur(plan, path.Key, path.Value);
+			}
+			foreach (CityPlan.EdgePath path in plan.EdgePaths)
+			{
+				roads.AddSpur(plan, path.From, path.To);
 			}
 			return(roads);
+		}
+
+		/// <summary>
+		/// Adds a building's way in - a path from a door, or from a floor or stair at its design's edge, out to a road -
+		/// when it starts in one of the city's buildings
+		/// </summary>
+		/// <param name="plan">The city's plan</param>
+		/// <param name="door">Where the path starts, at the building</param>
+		/// <param name="road">Where it ends, on the road</param>
+		private void AddSpur(CityPlan plan, Vector2 door, Vector2 road)
+		{
+			foreach (CityPlan.Building building in plan.Buildings)
+			{
+				CityLayout.Box box = building.Placed.Box.Grow(BuildingPadding);
+				if (box.Contains(door))
+				{
+					spurs.Add(new Spur { Door = door, Road = road, Building = box });
+					return;
+				}
+			}
 		}
 
 		/// <summary>

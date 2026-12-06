@@ -398,8 +398,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Takes away what was dug and raised across a city's ground, so it lies the way its markers shape it - leveled
 		/// to its height, its farms' terraces and banking back to the world's own (see CityGround) - digs its moat as
-		/// deep as the game lets the ground be dug, so no one can dig it deeper (see CityPlan.InMoat), paints its roads and
-		/// paths with stone and its farms' paths and the ground its designs mark with dirt, and tills its farms' fields,
+		/// deep as the game lets the ground be dug, so no one can dig it deeper (see CityPlan.InMoat), paints its roads,
+		/// paths and the ground its designs mark paved with stone and its farms' paths and the ground its designs mark
+		/// dirt with dirt, and tills its farms' fields,
 		/// leaving the rest grass. Only the heightmaps reaching into one of its Areas are touched, so no other zone gets
 		/// a terrain compiler
 		/// </summary>
@@ -437,6 +438,7 @@ namespace VikingVillages
 				int half = map.m_width / 2;
 				int paintHalf = (map.m_width + 1) / 2;
 				bool[] dirtCells = plan.MarkDirtSquares(map.transform.position, anchor, paintHalf, map.m_scale, size);
+				bool[] pavedCells = plan.MarkPavedSquares(map.transform.position, anchor, paintHalf, map.m_scale, size);
 				bool[] farmPathCells = plan.MarkFarmPaths(map.transform.position, anchor, paintHalf, map.m_scale, size);
 				bool changed = false;
 				for (int i = 0; i < size; i++)
@@ -459,7 +461,7 @@ namespace VikingVillages
 						// Ground a design marks dirt stays dirt where a road or a path to a door runs over it
 						bool field = plan.InField(spot);
 						bool marked = (!field && dirtCells != null && dirtCells[index]);
-						bool road = (!field && !marked && plan.OnRoad(spot));
+						bool road = (!field && !marked && ((pavedCells != null && pavedCells[index]) || plan.OnRoad(spot)));
 						bool farmPath = (!field && !marked && !road && farmPathCells != null && farmPathCells[index] && plan.OffFieldsAndPens(spot));
 						if (field || marked || road || farmPath)
 						{
@@ -491,7 +493,7 @@ namespace VikingVillages
 				ClutterSystem.instance.ResetGrass(middle, radius);
 			}
 			timer.Lap("saving and rebuilding " + changedMaps.Count + " heightmaps");
-			Plugin.Log.LogInfo("City: took what was dug and raised off " + heights + " ground points and paved " + painted + " across " + zones + " zones, with " + plan.DirtSquares.Count + " dirt squares, " + plan.DoorPaths.Count + " door paths, " + plan.EdgePaths.Count + " paths from floors and stairs at the buildings' edges and " + plan.FarmPaths.Count + " farm paths");
+			Plugin.Log.LogInfo("City: took what was dug and raised off " + heights + " ground points and paved " + painted + " across " + zones + " zones, with " + plan.DirtSquares.Count + " dirt squares, " + plan.PavedSquares.Count + " paved squares, " + plan.DoorPaths.Count + " door paths, " + plan.EdgePaths.Count + " paths from floors and stairs at the buildings' edges and " + plan.FarmPaths.Count + " farm paths");
 		}
 
 		/// <summary>

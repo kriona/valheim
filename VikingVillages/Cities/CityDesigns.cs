@@ -10,8 +10,8 @@ namespace VikingVillages
 	/// walkway and the farmhouse, and every other design one of the city's buildings, the taverns and barracks among
 	/// them. A building with no design yet is left
 	/// out of the city until there is one. A design marks where the ground meets it with a layer of 2x2 wood floors at
-	/// its lowest, and the ground to paint dirt with 1x1 wood floors in that layer, neither of which is built (see
-	/// TakeGroundMarkers)
+	/// its lowest, the ground to paint dirt with 1x1 wood floors in that layer, and the ground to pave with those with a
+	/// 1x1 grausten floor right under them, none of which is built (see TakeGroundMarkers)
 	/// </summary>
 	internal class CityDesigns
 	{
@@ -43,6 +43,18 @@ namespace VikingVillages
 		/// floor higher up being built as it is
 		/// </summary>
 		internal const string DirtMarker = "wood_floor_1x1";
+
+		/// <summary>
+		/// The floor that, right under a dirt marker, makes it mark a square of ground to pave instead - one anywhere else
+		/// being built as it is
+		/// </summary>
+		internal const string PavedMarker = "Piece_grausten_floor_1x1";
+
+		/// <summary>
+		/// How far from a dirt marker's spot, seen from above, the floor under it can be, and how far below it, in meters
+		/// </summary>
+		private const float PavedAcross = 0.25f;
+		private const float PavedBelow = 1f;
 
 		/// <summary>
 		/// How far apart in height the floors of the marking layer can lie, in meters
@@ -174,11 +186,12 @@ namespace VikingVillages
 		/// <summary>
 		/// Takes a design's ground markers out of it - the lowest layer of its 2x2 wood floors, which marks where the
 		/// ground meets it rather than being built, and the 1x1 wood floors in that layer, which mark ground to paint
-		/// dirt and are kept in its DirtMarkers - and sets it on the ground at their height, noting again which of its
-		/// fires stand on a floor once they're gone. A design with no 2x2 wood floors is left as it is
+		/// dirt and are kept in its DirtMarkers, or ground to pave, kept in its PavedMarkers, when a 1x1 grausten floor
+		/// lies right under one, which is taken out too - and sets it on the ground at their height, noting again which
+		/// of its fires stand on a floor once they're gone. A design with no 2x2 wood floors is left as it is
 		/// </summary>
 		/// <param name="design">The design, read, taken out only the first time</param>
-		/// <returns>How many floors were taken out, of both sizes</returns>
+		/// <returns>How many floors were taken out, of every kind</returns>
 		internal static int TakeGroundMarkers(VillageBlueprints.Design design)
 		{
 			if (design.Parts.Count == 0 || design.GroundMarked)
@@ -198,14 +211,28 @@ namespace VikingVillages
 			{
 				return(0);
 			}
-			design.DirtMarkers = design.Parts.FindAll((VillageBlueprints.Part part) => part.Prefab == DirtMarker && Mathf.Abs(part.Position.y - markers) <= MarkerLayer);
+			List<VillageBlueprints.Part> squares = design.Parts.FindAll((VillageBlueprints.Part part) => part.Prefab == DirtMarker && Mathf.Abs(part.Position.y - markers) <= MarkerLayer);
+			List<VillageBlueprints.Part> under = new List<VillageBlueprints.Part>();
+			design.DirtMarkers = new List<VillageBlueprints.Part>();
+			design.PavedMarkers = new List<VillageBlueprints.Part>();
+			foreach (VillageBlueprints.Part square in squares)
+			{
+				VillageBlueprints.Part stone = design.Parts.Find((VillageBlueprints.Part part) => IsUnder(part, square));
+				if (stone == null)
+				{
+					design.DirtMarkers.Add(square);
+					continue;
+				}
+				design.PavedMarkers.Add(square);
+				under.Add(stone);
+			}
 			int taken = design.Parts.RemoveAll((VillageBlueprints.Part part) => part.Prefab == GroundMarker && part.Position.y - markers <= MarkerLayer);
-			taken += design.Parts.RemoveAll((VillageBlueprints.Part part) => design.DirtMarkers.Contains(part));
+			taken += design.Parts.RemoveAll((VillageBlueprints.Part part) => squares.Contains(part) || under.Contains(part));
 			foreach (VillageBlueprints.Part part in design.Parts)
 			{
 				part.Position.y -= markers;
 			}
-			foreach (VillageBlueprints.Part part in design.DirtMarkers)
+			foreach (VillageBlueprints.Part part in squares)
 			{
 				part.Position.y -= markers;
 			}
@@ -218,6 +245,24 @@ namespace VikingVillages
 				}
 			}
 			return(taken);
+		}
+
+		/// <summary>
+		/// Checks whether a piece is a 1x1 grausten floor right under a dirt marker - within PavedAcross of its spot seen
+		/// from above, and at most PavedBelow below it
+		/// </summary>
+		/// <param name="part">The piece</param>
+		/// <param name="square">The dirt marker</param>
+		/// <returns>True when it is</returns>
+		internal static bool IsUnder(VillageBlueprints.Part part, VillageBlueprints.Part square)
+		{
+			if (part.Prefab != PavedMarker)
+			{
+				return(false);
+			}
+			float below = square.Position.y - part.Position.y;
+			Vector2 across = new Vector2(part.Position.x - square.Position.x, part.Position.z - square.Position.z);
+			return(below >= 0f && below <= PavedBelow && across.magnitude <= PavedAcross);
 		}
 
 		/// <summary>

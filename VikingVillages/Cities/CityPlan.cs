@@ -305,10 +305,10 @@ namespace VikingVillages
 		private const float DoorPathFarthest = 8f;
 
 		/// <summary>
-		/// A square of ground a design marks to be painted dirt (see CityDesigns.DirtMarker) - its middle and the
-		/// directions of its sides, in the city's coordinates
+		/// A square of ground a design marks to be painted dirt or paved (see CityDesigns.DirtMarker and PavedMarker) -
+		/// its middle and the directions of its sides, in the city's coordinates
 		/// </summary>
-		public struct DirtSquare
+		public struct GroundSquare
 		{
 			public Vector2 Center;
 			public Vector2 Right;
@@ -316,9 +316,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The squares of ground the city's designs mark to be painted dirt
+		/// The squares of ground the city's designs mark to be painted dirt, and those they mark to be paved
 		/// </summary>
-		public List<DirtSquare> DirtSquares = new List<DirtSquare>();
+		public List<GroundSquare> DirtSquares = new List<GroundSquare>();
+		public List<GroundSquare> PavedSquares = new List<GroundSquare>();
 
 		/// <summary>
 		/// What the city's seed is mixed with for the random that picks which of its buildings are mirrored (see
@@ -691,13 +692,8 @@ namespace VikingVillages
 				}
 				added++;
 			}
-			foreach (VillageBlueprints.Part marker in design.DirtMarkers)
-			{
-				Vector3 center = Place(marker.Position, at, yaw, 0f);
-				Vector3 right = marker.Rotation * Vector3.right;
-				Vector3 forward = marker.Rotation * Vector3.forward;
-				DirtSquares.Add(new DirtSquare { Center = new Vector2(center.x, center.z), Right = CityLayout.Turn(new Vector2(right.x, right.z), yaw), Forward = CityLayout.Turn(new Vector2(forward.x, forward.z), yaw) });
-			}
+			AddSquares(design.DirtMarkers, DirtSquares, at, yaw);
+			AddSquares(design.PavedMarkers, PavedSquares, at, yaw);
 			foreach (VillageBlueprints.Part part in design.Parts)
 			{
 				if (markers.Contains(part))
@@ -724,11 +720,29 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Adds the squares of ground a design's markers mark, placed where the design stands
+		/// </summary>
+		/// <param name="markers">The design's dirt or paved markers (see CityDesigns.TakeGroundMarkers)</param>
+		/// <param name="squares">The city's squares of that kind, added to</param>
+		/// <param name="at">Where the design's middle stands on the ground</param>
+		/// <param name="yaw">How it's turned, in degrees</param>
+		private void AddSquares(List<VillageBlueprints.Part> markers, List<GroundSquare> squares, Vector2 at, float yaw)
+		{
+			foreach (VillageBlueprints.Part marker in markers)
+			{
+				Vector3 center = Place(marker.Position, at, yaw, 0f);
+				Vector3 right = marker.Rotation * Vector3.right;
+				Vector3 forward = marker.Rotation * Vector3.forward;
+				squares.Add(new GroundSquare { Center = new Vector2(center.x, center.z), Right = CityLayout.Turn(new Vector2(right.x, right.z), yaw), Forward = CityLayout.Turn(new Vector2(forward.x, forward.z), yaw) });
+			}
+		}
+
+		/// <summary>
 		/// Adds a stone path from each 1x1 wooden floor and stone or wooden stair on a design's ground at one of its edges
 		/// (see AtEdge) straight out to a road past that edge, when there's one within EdgePathFarthest, so the road and
 		/// the piece meet - as wide as the piece, and only once where designs share their pieces. The 1x1 floors include
-		/// those marking ground to paint dirt (see CityDesigns.DirtMarker), which aren't built. A plan not laid out yet,
-		/// with no roads, gets none
+		/// those marking ground to paint dirt or pave (see CityDesigns.DirtMarker and PavedMarker), which aren't built. A
+		/// plan not laid out yet, with no roads, gets none
 		/// </summary>
 		/// <param name="design">The design</param>
 		/// <param name="at">Where its middle stands on the ground</param>
@@ -741,6 +755,7 @@ namespace VikingVillages
 			}
 			List<VillageBlueprints.Part> parts = new List<VillageBlueprints.Part>(design.Parts);
 			parts.AddRange(design.DirtMarkers);
+			parts.AddRange(design.PavedMarkers);
 			foreach (VillageBlueprints.Part part in parts)
 			{
 				float half = EdgeHalf(part.Prefab);
@@ -1343,10 +1358,31 @@ namespace VikingVillages
 		/// <returns>True when it is</returns>
 		public bool OnDirtSquare(Vector2 point)
 		{
+			return(OnAnySquare(point, DirtSquares));
+		}
+
+		/// <summary>
+		/// Checks whether a point is on one of the squares of ground the city's designs mark to be paved
+		/// </summary>
+		/// <param name="point">The point, in the city's coordinates</param>
+		/// <returns>True when it is</returns>
+		public bool OnPavedSquare(Vector2 point)
+		{
+			return(OnAnySquare(point, PavedSquares));
+		}
+
+		/// <summary>
+		/// Checks whether a point is on one of a list of squares of ground
+		/// </summary>
+		/// <param name="point">The point, in the city's coordinates</param>
+		/// <param name="squares">The squares</param>
+		/// <returns>True when it is</returns>
+		private static bool OnAnySquare(Vector2 point, List<GroundSquare> squares)
+		{
 			float half = BlueprintPlan.FloorHalf(CityDesigns.DirtMarker);
 			// Past the square's corners, it's off it whichever way it's turned
 			float corner = half * half * 2f;
-			foreach (DirtSquare square in DirtSquares)
+			foreach (GroundSquare square in squares)
 			{
 				if (OnSquare(point, square, half, corner))
 				{
@@ -1357,14 +1393,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a point is on a square of ground marked to be painted dirt
+		/// Checks whether a point is on a square of ground marked to be painted dirt or paved
 		/// </summary>
 		/// <param name="point">The point, in the city's coordinates</param>
 		/// <param name="square">The square</param>
 		/// <param name="half">Half its width, in meters</param>
 		/// <param name="corner">How far its corners are from its middle, squared</param>
 		/// <returns>True when it is</returns>
-		private static bool OnSquare(Vector2 point, DirtSquare square, float half, float corner)
+		private static bool OnSquare(Vector2 point, GroundSquare square, float half, float corner)
 		{
 			Vector2 offset = point - square.Center;
 			return(offset.sqrMagnitude <= corner && Mathf.Abs(Vector2.Dot(offset, square.Right)) <= half && Mathf.Abs(Vector2.Dot(offset, square.Forward)) <= half);
@@ -1382,14 +1418,45 @@ namespace VikingVillages
 		/// <returns>Whether each cell is marked, a row at a time, or null when none is</returns>
 		internal bool[] MarkDirtSquares(Vector3 origin, Vector3 anchor, int half, float scale, int size)
 		{
+			return(MarkSquares(DirtSquares, origin, anchor, half, scale, size));
+		}
+
+		/// <summary>
+		/// Marks the paint cells of a zone whose middles are on one of the paved squares (see OnPavedSquare), the way
+		/// MarkDirtSquares marks the dirt squares'
+		/// </summary>
+		/// <param name="origin">The zone's middle</param>
+		/// <param name="anchor">Where the city's anchor stands</param>
+		/// <param name="half">Half the zone's paint width, rounded down (see Heightmap.WorldToVertexMask)</param>
+		/// <param name="scale">The zone's meters a column</param>
+		/// <param name="size">How many columns and rows its paint has</param>
+		/// <returns>Whether each cell is marked, a row at a time, or null when none is</returns>
+		internal bool[] MarkPavedSquares(Vector3 origin, Vector3 anchor, int half, float scale, int size)
+		{
+			return(MarkSquares(PavedSquares, origin, anchor, half, scale, size));
+		}
+
+		/// <summary>
+		/// Marks the paint cells of a zone whose middles are on one of a list of squares of ground, checking only the
+		/// cells around each square rather than every square at every cell
+		/// </summary>
+		/// <param name="squares">The squares</param>
+		/// <param name="origin">The zone's middle</param>
+		/// <param name="anchor">Where the city's anchor stands</param>
+		/// <param name="half">Half the zone's paint width, rounded down (see Heightmap.WorldToVertexMask)</param>
+		/// <param name="scale">The zone's meters a column</param>
+		/// <param name="size">How many columns and rows its paint has</param>
+		/// <returns>Whether each cell is marked, a row at a time, or null when none is</returns>
+		private bool[] MarkSquares(List<GroundSquare> squares, Vector3 origin, Vector3 anchor, int half, float scale, int size)
+		{
 			float squareHalf = BlueprintPlan.FloorHalf(CityDesigns.DirtMarker);
 			float corner = squareHalf * squareHalf * 2f;
 			bool[] marked = null;
-			foreach (DirtSquare square in DirtSquares)
+			foreach (GroundSquare square in squares)
 			{
 				// However it's turned, the square reaches no further along each direction than its sides do together
 				Vector2 reach = new Vector2(squareHalf * (Mathf.Abs(square.Right.x) + Mathf.Abs(square.Forward.x)), squareHalf * (Mathf.Abs(square.Right.y) + Mathf.Abs(square.Forward.y)));
-				DirtSquare on = square;
+				GroundSquare on = square;
 				marked = MarkCells(marked, square.Center - reach, square.Center + reach, origin, anchor, half, scale, size, (Vector2 spot) => OnSquare(spot, on, squareHalf, corner));
 			}
 			return(marked);

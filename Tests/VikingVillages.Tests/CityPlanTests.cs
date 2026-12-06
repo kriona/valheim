@@ -201,6 +201,33 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a dirt marker with a 1x1 grausten floor right under it marks ground to pave, both taken out, while
+		/// a grausten floor anywhere else is built and the dirt marker beside it stays dirt
+		/// </summary>
+		[Fact]
+		public void TakesPavedMarkers()
+		{
+			VillageBlueprints.Design design = new VillageBlueprints.Design { Name = "Test" };
+			design.Parts.Add(new VillageBlueprints.Part { Prefab = CityDesigns.GroundMarker, Position = new Vector3(0f, 1f, 0f), Rotation = Quaternion.identity });
+			design.Parts.Add(new VillageBlueprints.Part { Prefab = CityDesigns.DirtMarker, Position = new Vector3(1.5f, 1f, 0.5f), Rotation = Quaternion.identity });
+			design.Parts.Add(new VillageBlueprints.Part { Prefab = CityDesigns.PavedMarker, Position = new Vector3(1.5f, 0.75f, 0.5f), Rotation = Quaternion.identity });
+			design.Parts.Add(new VillageBlueprints.Part { Prefab = CityDesigns.DirtMarker, Position = new Vector3(2.5f, 1f, 0.5f), Rotation = Quaternion.identity });
+			design.Parts.Add(new VillageBlueprints.Part { Prefab = CityDesigns.PavedMarker, Position = new Vector3(5.5f, 0.75f, 0.5f), Rotation = Quaternion.identity });
+			Assert.Equal(4, CityDesigns.TakeGroundMarkers(design));
+			VillageBlueprints.Part paved = Assert.Single(design.PavedMarkers);
+			Assert.Equal(1.5f, paved.Position.x, 3);
+			Assert.Equal(2.5f, Assert.Single(design.DirtMarkers).Position.x, 3);
+			VillageBlueprints.Part built = Assert.Single(design.Parts);
+			Assert.Equal(CityDesigns.PavedMarker, built.Prefab);
+			CityPlan plan = new CityPlan();
+			plan.AddDesign(design, Vector2.zero, 0f, 0f, -1, null);
+			Assert.True(plan.OnPavedSquare(new Vector2(1.5f, 0.5f)));
+			Assert.False(plan.OnDirtSquare(new Vector2(1.5f, 0.5f)));
+			Assert.True(plan.OnDirtSquare(new Vector2(2.5f, 0.5f)));
+			Assert.False(plan.OnPavedSquare(new Vector2(2.5f, 0.5f)));
+		}
+
+		/// <summary>
 		/// The paint cells a zone has along each side, as Heightmap has them
 		/// </summary>
 		private const int PaintSize = 65;
@@ -279,7 +306,7 @@ namespace VikingVillages.Tests
 		{
 			CityPlan plan = new CityPlan();
 			float diagonal = Mathf.Sqrt(0.5f);
-			plan.DirtSquares.Add(new CityPlan.DirtSquare { Center = new Vector2(1f, 0.5f), Right = new Vector2(diagonal, diagonal), Forward = new Vector2(-diagonal, diagonal) });
+			plan.DirtSquares.Add(new CityPlan.GroundSquare { Center = new Vector2(1f, 0.5f), Right = new Vector2(diagonal, diagonal), Forward = new Vector2(-diagonal, diagonal) });
 			bool[] marked = plan.MarkDirtSquares(Vector3.zero, Vector3.zero, PaintHalf, 1f, PaintSize);
 			Assert.Equal(2, AssertMarksMatch(marked, plan.OnDirtSquare, Vector3.zero, Vector3.zero));
 			// The cells with their middles at (0.5, 0.5) and (1.5, 0.5)
@@ -860,8 +887,8 @@ namespace VikingVillages.Tests
 			foreach (CityPlan.EdgePath path in plan.EdgePaths)
 			{
 				bool piece = plan.Items.Exists((CityPlan.Item item) => item.Kind == CityPlan.ItemKind.Piece && CityPlan.EdgeHalf(item.Part.Prefab) == path.Half && Vector2.Distance(new Vector2(item.Position.x, item.Position.z), path.From) < 0.01f);
-				bool dirt = plan.DirtSquares.Exists((CityPlan.DirtSquare square) => Vector2.Distance(square.Center, path.From) < 0.01f);
-				Assert.True(piece || dirt, "Seed " + seed + ": no floor or stair at " + path.From);
+				bool marked = plan.DirtSquares.Exists((CityPlan.GroundSquare square) => Vector2.Distance(square.Center, path.From) < 0.01f) || plan.PavedSquares.Exists((CityPlan.GroundSquare square) => Vector2.Distance(square.Center, path.From) < 0.01f);
+				Assert.True(piece || marked, "Seed " + seed + ": no floor, stair or marked square at " + path.From);
 				Assert.True(Vector2.Distance(path.From, path.To) <= CityPlan.EdgePathFarthest + 1f);
 				Assert.True(plan.OnStoneRoad(Vector2.MoveTowards(path.To, path.From, 0.5f)), "Seed " + seed + ": the path from " + path.From + " ends off the roads at " + path.To);
 				foreach (CityLayout.Placed placed in plan.Layout.Buildings)

@@ -14,7 +14,8 @@ namespace VikingVillages.Tests
 		private const float SampleStep = 0.5f;
 
 		/// <summary>
-		/// Lists the middles of a city's buildings that have a path from their doors out to a road
+		/// Lists the middles of a city's buildings that have a path from a door, or from a floor or stair at their
+		/// design's edge, out to a road
 		/// </summary>
 		/// <param name="plan">The city's plan</param>
 		/// <returns>The middles</returns>
@@ -24,7 +25,7 @@ namespace VikingVillages.Tests
 			foreach (CityPlan.Building building in plan.Buildings)
 			{
 				CityLayout.Box box = building.Placed.Box.Grow(CityRoads.BuildingPadding);
-				if (plan.DoorPaths.Exists((KeyValuePair<Vector2, Vector2> path) => box.Contains(path.Key)))
+				if (plan.DoorPaths.Exists((KeyValuePair<Vector2, Vector2> path) => box.Contains(path.Key)) || plan.EdgePaths.Exists((CityPlan.EdgePath path) => box.Contains(path.From)))
 				{
 					middles.Add(building.Placed.Center);
 				}
@@ -59,7 +60,7 @@ namespace VikingVillages.Tests
 			CityDesigns designs = CityPlanTests.Designs();
 			VillageBlueprints.Design house = designs.Buildings.Find((VillageBlueprints.Design design) => design.File.EndsWith("Player_House.blueprint"));
 			Assert.NotNull(house);
-			for (int i = 0; i < 16; i++)
+			for (int i = 0; i < 24; i++)
 			{
 				designs.Buildings.Add(house);
 			}

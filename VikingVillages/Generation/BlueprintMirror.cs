@@ -127,6 +127,7 @@ namespace VikingVillages
 			};
 			copy.Parts = design.Parts.ConvertAll(MirrorPart);
 			copy.DirtMarkers = design.DirtMarkers.ConvertAll(MirrorPart);
+			copy.PavedMarkers = design.PavedMarkers.ConvertAll(MirrorPart);
 			return(copy);
 		}
 

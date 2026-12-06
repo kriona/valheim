@@ -189,6 +189,12 @@ namespace VikingVillages
 			public List<Part> DirtMarkers = new List<Part>();
 
 			/// <summary>
+			/// For a city's design, the 1x1 wood floors taken out of its ground marker layer with a 1x1 grausten floor
+			/// under them, each marking a square of ground paved (see CityDesigns.TakeGroundMarkers)
+			/// </summary>
+			public List<Part> PavedMarkers = new List<Part>();
+
+			/// <summary>
 			/// For a mirrored design, the design it mirrors, or null (see BlueprintMirror)
 			/// </summary>
 			public Design Drawn;
