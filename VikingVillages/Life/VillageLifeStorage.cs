@@ -667,8 +667,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out why no chest the viking may use takes all of something the vikings don't use (see NoChestWhyFor),
-		/// and describes the chests for the log - how many of the village's it may use, and how many of their slots are
-		/// free for loot
+		/// and describes the chests for the log - how many of the village's it may use, how many of their slots are free
+		/// for loot, and in a city the chests that keep it (see DescribeKeepers)
 		/// </summary>
 		/// <param name="item">The item</param>
 		/// <param name="detail">Set to the chests' description, starting " - "</param>
@@ -681,8 +681,60 @@ namespace VikingVillages
 			{
 				free += LootSlotsFree(chest);
 			}
-			detail = " - " + usable.Count + " of the village's " + VillageChests(village).Count + " chests usable, " + free + " slots free for loot";
+			detail = " - " + usable.Count + " of the village's " + VillageChests(village).Count + " chests usable, " + free + " slots free for loot" + DescribeKeepers(item);
 			return(NoChestWhyFor(StacksIn(item, usable), KeptStacks(item)));
+		}
+
+		/// <summary>
+		/// Describes for the log each of a city's chests whose role keeps an item, and why it took none of it - out of
+		/// the viking's use and why, or how much of the item it holds of the most it keeps and how many of its slots are
+		/// used
+		/// </summary>
+		/// <param name="item">The item</param>
+		/// <returns>The chests, starting ", " - in a city saying so when none keeps it, and outside one empty</returns>
+		private string DescribeKeepers(ItemDrop.ItemData item)
+		{
+			CityChests.Facts facts = CityChests.FactsOf(item);
+			List<string> notes = new List<string>();
+			foreach (Container chest in VillageChests(village))
+			{
+				CityChests.Kept[] keeps = CityChests.KeepsOf(chest);
+				CityChests.Kept kept = ((keeps != null) ? CityChests.KeptBy(keeps, facts) : null);
+				if (kept == null)
+				{
+					continue;
+				}
+				ZDO zdo = chest.m_nview.GetZDO();
+				string why;
+				if (!IsVillageChest(village, chest))
+				{
+					why = "a player keeps the vikings out of it";
+				}
+				else if (Avoided(zdo.m_uid))
+				{
+					why = "left alone after the viking couldn't get to it";
+				}
+				else if (HeldByPlayer(chest))
+				{
+					why = "a player holds it";
+				}
+				else if ((zdo.GetInt(ZDOVars.s_inUse) != 0 || chest.IsInUse()) && chest != openChest)
+				{
+					why = "in use";
+				}
+				else
+				{
+					Inventory store = chest.GetInventory();
+					int slots = store.m_width * store.m_height;
+					why = "holds " + CityChests.Held(chest, facts.Prefab) + " of the " + CityChests.Limit(keeps, kept, slots, facts.MaxStack) + " it keeps, " + store.m_inventory.Count + " of its " + slots + " slots used, room for " + CityChests.RoomIn(keeps, chest, item);
+				}
+				notes.Add(zdo.GetString(CityStock.RoleKey) + " at " + chest.transform.position.ToString("F0") + ((kept.Overflow || kept.Passing) ? " (overflow)" : "") + " " + why);
+			}
+			if (notes.Count > 0)
+			{
+				return(", the chests keeping " + facts.Prefab + ": " + string.Join(", ", notes));
+			}
+			return((village.IsCity() ? ", no chest keeps " + facts.Prefab : ""));
 		}
 
 		/// <summary>
