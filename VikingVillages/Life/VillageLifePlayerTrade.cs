@@ -363,12 +363,23 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			int count = sets * line.Set;
+			return(SellCountToPlayer(prefab, sets * line.Set, sets * price));
+		}
+
+		/// <summary>
+		/// Sells a number of an item to a player, who paid for them - taking them out of the village's chests and carrying
+		/// the coins paid as loot, dropping at its feet any it can't carry - when the chests still hold them
+		/// </summary>
+		/// <param name="prefab">The item's prefab</param>
+		/// <param name="count">How many</param>
+		/// <param name="paid">What they paid</param>
+		/// <returns>True when it went through</returns>
+		private bool SellCountToPlayer(string prefab, int count, int paid)
+		{
 			if (!TakeFromChests(UsableChests(), prefab, count))
 			{
 				return(false);
 			}
-			int paid = sets * price;
 			KeepCoins(paid);
 			ItemDrop.ItemData item = ItemOf(prefab);
 			if (item != null)
@@ -396,17 +407,29 @@ namespace VikingVillages
 				return(false);
 			}
 			VillageTradeOffer.Line line = VillageTradeOffer.Find(PlayerTradeOffer().Wants, prefab);
+			if (line == null || line.Sets < sets || line.Price != price)
+			{
+				return(false);
+			}
+			return(BuyCountFromPlayer(prefab, sets * line.Set, sets * price));
+		}
+
+		/// <summary>
+		/// Buys a number of an item from a player, who handed them over - paying from the coins the viking carries and
+		/// then the village's chests, and carrying what it bought as loot, dropping at its feet any it can't carry, and
+		/// handing out circlets and belts (see HandOutBought) - when it has the coins for them
+		/// </summary>
+		/// <param name="prefab">The item's prefab</param>
+		/// <param name="count">How many</param>
+		/// <param name="paid">What it pays them</param>
+		/// <returns>True when it went through</returns>
+		private bool BuyCountFromPlayer(string prefab, int count, int paid)
+		{
 			ItemDrop.ItemData template = ItemOf(prefab);
-			if (line == null || line.Sets < sets || line.Price != price || template == null)
+			if (template == null || !TakeCoins(UsableChests(), paid))
 			{
 				return(false);
 			}
-			int paid = sets * price;
-			if (!TakeCoins(UsableChests(), paid))
-			{
-				return(false);
-			}
-			int count = sets * line.Set;
 			int carried = Carry(template, count, CarryLoot);
 			if (carried < count)
 			{

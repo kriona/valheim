@@ -422,3 +422,15 @@ A merchant coming to a [city](CITIES.md#wandering-trader) trades what a Plains m
 | Onion, Onion Seeds, Silver | As a Mountains merchant starts with, sold rather than only bought |
 
 The rest of what easier biomes' merchants sell, like the Mountains' onion soup, they still only buy.
+
+## The City's Merchant
+
+A [city's](CITIES.md#merchant) Merchant keeps a shop of their own, open all the time, in the same window as a wandering merchant's wares:
+
+- Talk to them (E), or press T at them, and they answer you and open the shop - "Trade" in place of "Talk" when you look at them. They won't trade in a fight, swimming, asleep or with danger about, as any NPC Viking won't (see [Trading With NPC Vikings](LOGIC.md#trading-with-npc-vikings) in LOGIC.md), and the shop closes when danger comes
+- It trades what a wandering merchant coming to a city does (see [In a City](#in-a-city)), in the same sets and at the same prices, any number at a time
+- What it sells is the city's excess, straight out of its chests: its treasure, but for the 10 each of rubies, amber, amber pearls and silver necklaces its treasury keeps, and what's past half its chest of wood, stone, feathers and resin, and past 200 tar (see [Selling a City's Excess](QUESTS.md#selling-a-citys-excess) in QUESTS.md). The coins you pay go to the city
+- What it buys is what the city needs - what the Merchant would buy from a wandering merchant: bread and cooked lox meat while the city is low on food, then what its chests are running very low and running low on, up to half its chest (see [Merchant](CITIES.md#merchant) in CITIES.md) - as far as the city's coins go and the Merchant can carry. A row the city only buys shows "Buying" and how many in place of what's in stock, and its Sell button stays off for what the city doesn't need
+- You're paid once the Merchant takes what you sold, which they carry off and put away in the city's chests, and you get it back when the city no longer needs it. The shop keeps up with the city's chests every 3 seconds
+- It has no Sell Treasure button, since the city sells treasure rather than buying it
+- It sells a map of each of the world's other cities you haven't found, for 100 coins each, by the city's name, with no limit to how many players buy them - pinned as a wandering merchant's city maps are, and having the city built in the background, so it's ready when you get there (see [Maps](#maps))

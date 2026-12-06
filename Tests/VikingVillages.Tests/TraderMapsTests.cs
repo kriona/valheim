@@ -154,5 +154,19 @@ namespace VikingVillages.Tests
 				Assert.True(TraderMaps.NearestOnly(offer));
 			}
 		}
+
+		/// <summary>
+		/// Checks that a city's Merchant sells a map of every other city the player hasn't found, and never of their own
+		/// </summary>
+		[Fact]
+		public void ACitysShopSellsTheOtherCitiesNotFound()
+		{
+			List<UnityEngine.Vector3> cities = new List<UnityEngine.Vector3> { new UnityEngine.Vector3(100f, 30f, 100f), new UnityEngine.Vector3(-2000f, 40f, 500f), new UnityEngine.Vector3(3000f, 35f, -900f) };
+			UnityEngine.Vector3 home = new UnityEngine.Vector3(100.5f, 31f, 100f);
+			Assert.Equal(new List<int> { 1, 2 }, TraderMaps.ShopCities(cities, home, new List<bool> { true, true, true }));
+			Assert.Equal(new List<int> { 2 }, TraderMaps.ShopCities(cities, home, new List<bool> { true, false, true }));
+			Assert.Empty(TraderMaps.ShopCities(cities, home, new List<bool> { false, false, false }));
+			Assert.Equal(TraderMaps.Kind.City, TraderMaps.CityMap().Kind);
+		}
 	}
 }

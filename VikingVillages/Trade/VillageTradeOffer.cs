@@ -5,17 +5,19 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// What an NPC viking offers a player for its village (see VillageLife.PlayerTradeOffer) - what it sells and what it
-	/// wants, each in sets at a price, and the coins it has to pay with - written to one string to send between clients
+	/// What an NPC viking offers a player for its village (see VillageLife.PlayerTradeOffer), or a city's Merchant in
+	/// its shop (see VillageLife.ShopOffer) - what it sells and what it wants, each in sets at a price, and the coins it
+	/// has to pay with - written to one string to send between clients
 	/// </summary>
 	/// <remarks>
 	/// The string is the coins on its first line, then what it sells and what it wants on a line each, every item as
-	/// "prefab,set,price,sets" with ";" between them. Prefab names never hold any of these
+	/// "prefab,set,price,sets,count" with ";" between them. Prefab names never hold any of these
 	/// </remarks>
 	internal class VillageTradeOffer
 	{
 		/// <summary>
-		/// One item of the offer - its prefab, how many a set is, what a set costs and how many sets are offered
+		/// One item of the offer - its prefab, how many a set is, what a set costs, how many whole sets are offered and
+		/// how many of the item in all, which a city's shop trades one at a time - or 0 for its whole sets (see Total)
 		/// </summary>
 		internal class Line
 		{
@@ -23,6 +25,18 @@ namespace VikingVillages
 			public int Set;
 			public int Price;
 			public int Sets;
+			public int Count;
+
+			/// <summary>
+			/// How many of the item are offered in all - its count, or its whole sets' worth when it has none
+			/// </summary>
+			public int Total
+			{
+				get
+				{
+					return((Count > 0) ? Count : Sets * Set);
+				}
+			}
 		}
 
 		/// <summary>
@@ -82,7 +96,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Writes a list's items as "prefab,set,price,sets" with ";" between them
+		/// Writes a list's items as "prefab,set,price,sets,count" with ";" between them
 		/// </summary>
 		/// <param name="lines">The list</param>
 		/// <returns>The items written</returns>
@@ -95,7 +109,7 @@ namespace VikingVillages
 				{
 					text.Append(';');
 				}
-				text.Append(line.Prefab).Append(',').Append(line.Set).Append(',').Append(line.Price).Append(',').Append(line.Sets);
+				text.Append(line.Prefab).Append(',').Append(line.Set).Append(',').Append(line.Price).Append(',').Append(line.Sets).Append(',').Append(line.Total);
 			}
 			return(text.ToString());
 		}
@@ -125,7 +139,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Reads a list's items written by WriteLines, leaving out any it can't read or with nothing offered
+		/// Reads a list's items written by WriteLines, leaving out any it can't read or with nothing offered - an item
+		/// without its count offers its whole sets
 		/// </summary>
 		/// <param name="text">The items written</param>
 		/// <param name="lines">The list to add them to</param>
@@ -134,15 +149,24 @@ namespace VikingVillages
 			foreach (string item in text.Split(';'))
 			{
 				string[] fields = item.Split(',');
-				if (fields.Length != 4 || fields[0].Length == 0)
+				if ((fields.Length != 4 && fields.Length != 5) || fields[0].Length == 0)
 				{
 					continue;
 				}
-				if (!int.TryParse(fields[1], out int set) || !int.TryParse(fields[2], out int price) || !int.TryParse(fields[3], out int sets) || set <= 0 || price < 0 || sets <= 0)
+				if (!int.TryParse(fields[1], out int set) || !int.TryParse(fields[2], out int price) || !int.TryParse(fields[3], out int sets) || set <= 0 || price < 0 || sets < 0)
 				{
 					continue;
 				}
-				lines.Add(new Line { Prefab = fields[0], Set = set, Price = price, Sets = sets });
+				int count = sets * set;
+				if (fields.Length == 5 && !int.TryParse(fields[4], out count))
+				{
+					continue;
+				}
+				if (count <= 0)
+				{
+					continue;
+				}
+				lines.Add(new Line { Prefab = fields[0], Set = set, Price = price, Sets = sets, Count = count });
 			}
 		}
 	}

@@ -222,6 +222,41 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gets the map of a city, which a city's Merchant sells of each of the world's other cities (see ShopCities)
+		/// </summary>
+		/// <returns>The map</returns>
+		internal static Offer CityMap()
+		{
+			return(System.Array.Find(All, (Offer offer) => offer.Kind == Kind.City));
+		}
+
+		/// <summary>
+		/// Picks the cities a city's Merchant sells maps of to a player - every one of the world's cities but their own
+		/// that the player hasn't found, each a map of its own, with no limit to how many are sold
+		/// </summary>
+		/// <param name="places">Where the cities' anchors stand</param>
+		/// <param name="home">Where the Merchant's own city's anchor stands</param>
+		/// <param name="hidden">Whether each city is still to be found by the player</param>
+		/// <returns>The indexes of the cities picked</returns>
+		internal static List<int> ShopCities(IList<Vector3> places, Vector3 home, IList<bool> hidden)
+		{
+			List<int> picked = new List<int>();
+			for (int i = 0; i < places.Count; i++)
+			{
+				if (i < hidden.Count && hidden[i] && Utils.DistanceXZ(places[i], home) > HomeMatch)
+				{
+					picked.Add(i);
+				}
+			}
+			return(picked);
+		}
+
+		/// <summary>
+		/// How near a city's anchor stands to the Merchant's own city's to be theirs, in meters
+		/// </summary>
+		private const float HomeMatch = 1f;
+
+		/// <summary>
 		/// Finds a map by its ID among those sold at a village of a biome
 		/// </summary>
 		/// <param name="biome">The village's biome</param>

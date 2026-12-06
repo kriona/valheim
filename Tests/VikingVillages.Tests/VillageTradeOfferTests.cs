@@ -42,6 +42,24 @@ namespace VikingVillages.Tests
 			Assert.Equal(20, ruby.Price);
 			Assert.Equal(3, ruby.Sets);
 			Assert.Equal(100, read.Wants[0].Set);
+			Assert.Equal(100, read.Wants[0].Total);
+		}
+
+		/// <summary>
+		/// Checks that a line's count of the item reads back, even short of a whole set, and that a line without one
+		/// offers its whole sets
+		/// </summary>
+		[Fact]
+		public void ReadsBackItsCount()
+		{
+			VillageTradeOffer offer = new VillageTradeOffer();
+			offer.Sells.Add(new VillageTradeOffer.Line { Prefab = "Wood", Set = 50, Price = 50, Sets = 0, Count = 30 });
+			offer.Sells.Add(new VillageTradeOffer.Line { Prefab = "Stone", Set = 50, Price = 50, Sets = 1, Count = 70 });
+			VillageTradeOffer read = VillageTradeOffer.Read(offer.Write());
+			Assert.Equal(30, VillageTradeOffer.Find(read.Sells, "Wood").Total);
+			Assert.Equal(0, VillageTradeOffer.Find(read.Sells, "Wood").Sets);
+			Assert.Equal(70, VillageTradeOffer.Find(read.Sells, "Stone").Total);
+			Assert.Equal(40, VillageTradeOffer.Read("0\nResin,20,20,2\n").Sells[0].Total);
 		}
 
 		/// <summary>

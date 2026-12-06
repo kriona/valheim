@@ -79,5 +79,20 @@ namespace VikingVillages.Tests
 			Assert.Equal("0.33", TraderAmounts.Each(3, 1));
 			Assert.Equal("620", TraderAmounts.Each(1, 620));
 		}
+
+		/// <summary>
+		/// Checks that a city's shop buys as many as the city wants, its coins pay for and its Merchant can carry,
+		/// whichever is fewest
+		/// </summary>
+		[Fact]
+		public void AShopBuysWhatItWantsAndCanPayFor()
+		{
+			Assert.Equal(120, TraderAmounts.ShopWanted(120, 10000, 50, 50, 1000));
+			Assert.Equal(75, TraderAmounts.ShopWanted(120, 75, 50, 50, 1000));
+			Assert.Equal(40, TraderAmounts.ShopWanted(120, 10000, 50, 50, 40));
+			Assert.Equal(0, TraderAmounts.ShopWanted(120, 0, 50, 50, 1000));
+			Assert.Equal(7, TraderAmounts.ShopWanted(10, 15, 1, 2, 100));
+			Assert.Equal(10, TraderAmounts.ShopWanted(10, 0, 1, 0, 100));
+		}
 	}
 }

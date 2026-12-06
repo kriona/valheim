@@ -214,7 +214,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Asks the viking the player looks at to trade when TradeKey is pressed - once at a time for each viking until it
-		/// answers or AskWait passes - call it from the plugin's Update
+		/// answers or AskWait passes, and for a city's Merchant, to open their shop (see TraderWindow.AskShop) - call it
+		/// from the plugin's Update
 		/// </summary>
 		public static void UpdateKey()
 		{
@@ -224,6 +225,11 @@ namespace VikingVillages
 				return;
 			}
 			VillageLife life = Hovered(player);
+			if (life != null && life.IsCityMerchant())
+			{
+				TraderWindow.AskShop(life);
+				return;
+			}
 			if (life == null || (asking == life && Time.time - askedAt < AskWait))
 			{
 				return;

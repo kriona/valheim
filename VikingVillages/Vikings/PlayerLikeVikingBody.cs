@@ -424,7 +424,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Puts the viking's name and the keys to talk to it, name it, trade with it, for an NPC viking (see
-		/// VillageTradeWindow), buy its city's Player House, for a Jarl while it's for sale (see CityPlayerHouse), and open
+		/// VillageTradeWindow) - a city's Merchant's use key trading in place of talking (see TraderWindow.AskShop) - buy
+		/// its city's Player House, for a Jarl while it's for sale (see CityPlayerHouse), and open
 		/// its inventory ahead of the game's hover text, when the local player isn't its
 		/// enemy - only the key to talk to a traveler, which can't be named and keeps its pack to itself. In debug mode, the key to open its inventory shows whatever it thinks of the player
 		/// (see VikingInventory.MayOpen)
@@ -442,12 +443,13 @@ namespace VikingVillages
 			string lines;
 			if (own.CanTalkTo(Player.m_localPlayer))
 			{
-				lines = GetHoverName() + "\n" + Localization.instance.Localize("[<color=yellow><b>$KEY_Use</b></color>] Talk");
+				bool shop = (own.IsCityMerchant() && own.CanTradeWith(Player.m_localPlayer));
+				lines = GetHoverName() + "\n" + Localization.instance.Localize("[<color=yellow><b>$KEY_Use</b></color>] " + (shop ? "Trade" : "Talk"));
 				if (!own.IsTraveler() && VikingNames.CanName())
 				{
 					lines += "\n" + VillageArea.AltUsePrompt("Name");
 				}
-				string trade = VillageTradeWindow.Prompt(own);
+				string trade = (shop ? "" : VillageTradeWindow.Prompt(own));
 				if (trade.Length > 0)
 				{
 					lines += "\n" + trade;

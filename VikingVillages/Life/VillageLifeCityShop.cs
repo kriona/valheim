@@ -1,0 +1,278 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// A player trading with a city's Merchant in their shop (see TraderWindow) - what the Merchant sells, the city's
+	/// excess, and what they buy, what the city needs, as far as its coins go - and the trades themselves, done on the
+	/// Merchant's owner, which runs the city's chests
+	/// </summary>
+	/// <remarks>
+	/// The shop trades any number of an item, not only whole sets, at a wandering merchant's prices (see TraderAmounts).
+	/// What the player buys is taken from the city's chests at once, and the Merchant carries the coins they pay as loot,
+	/// which they put away in a chest like any other. What the player sells they carry and put away the same way, paying
+	/// with the coins they carry first and then those in the chests. The player pays or hands over their side first, and
+	/// gets it back when the Merchant turns the trade down (see TraderWindow.ShopTraded)
+	/// </remarks>
+	internal partial class VillageLife
+	{
+		/// <summary>
+		/// The RPCs a player asks a city's Merchant's owner what their shop offers by, and is answered by, buys and sells
+		/// by, and is told whether a trade went through by
+		/// </summary>
+		private const string ShopAskRpc = "kri_vv_CityShopAsk";
+		private const string ShopOfferRpc = "kri_vv_CityShopOffer";
+		private const string ShopBuyRpc = "kri_vv_CityShopBuy";
+		private const string ShopSellRpc = "kri_vv_CityShopSell";
+		private const string ShopDoneRpc = "kri_vv_CityShopDone";
+
+		/// <summary>
+		/// Registers the RPCs of a city's Merchant's shop
+		/// </summary>
+		private void RegisterShopRpcs()
+		{
+			nview.Register<ZDOID, bool>(ShopAskRpc, RPC_ShopAsk);
+			nview.Register<bool, string>(ShopOfferRpc, RPC_ShopOffer);
+			nview.Register<int, string, int, int>(ShopBuyRpc, RPC_ShopBuy);
+			nview.Register<int, string, int, int>(ShopSellRpc, RPC_ShopSell);
+			nview.Register<int, bool, string>(ShopDoneRpc, RPC_ShopDone);
+		}
+
+		/// <summary>
+		/// Checks whether the viking is a city's Merchant, whose shop a player trades with, on any client
+		/// </summary>
+		/// <returns>True when it is</returns>
+		public bool IsCityMerchant()
+		{
+			ZDO zdo = ((nview != null && nview.IsValid()) ? nview.GetZDO() : null);
+			return(CityFolk.IsTownsfolk(zdo) && CityProfessions.Of(zdo) == CityProfessions.Profession.Merchant);
+		}
+
+		/// <summary>
+		/// Asks the Merchant's owner what their shop offers the local player - opening it, which they answer with a word,
+		/// or only for the open shop to be brought up to date
+		/// </summary>
+		/// <param name="refresh">Whether the shop is open already, so the Merchant says nothing</param>
+		public void AskShop(bool refresh)
+		{
+			Player player = Player.m_localPlayer;
+			if (player != null && nview != null && nview.IsValid())
+			{
+				nview.InvokeRPC(ShopAskRpc, player.GetZDOID(), refresh);
+			}
+		}
+
+		/// <summary>
+		/// Asks the Merchant's owner to sell the local player a number of an item from the shop, which they've paid for,
+		/// answered by TraderWindow.ShopTraded
+		/// </summary>
+		/// <param name="request">The trade's number, for its answer</param>
+		/// <param name="prefab">The item's prefab</param>
+		/// <param name="count">How many</param>
+		/// <param name="paid">What they paid</param>
+		public void AskShopBuy(int request, string prefab, int count, int paid)
+		{
+			if (nview != null && nview.IsValid())
+			{
+				nview.InvokeRPC(ShopBuyRpc, request, prefab, count, paid);
+			}
+		}
+
+		/// <summary>
+		/// Asks the Merchant's owner to buy a number of an item from the local player, which they've handed over,
+		/// answered by TraderWindow.ShopTraded
+		/// </summary>
+		/// <param name="request">The trade's number, for its answer</param>
+		/// <param name="prefab">The item's prefab</param>
+		/// <param name="count">How many</param>
+		/// <param name="paid">What it pays them</param>
+		public void AskShopSell(int request, string prefab, int count, int paid)
+		{
+			if (nview != null && nview.IsValid())
+			{
+				nview.InvokeRPC(ShopSellRpc, request, prefab, count, paid);
+			}
+		}
+
+		/// <summary>
+		/// Answers a player asking what the shop offers, on the Merchant's owner - turning them down, saying why, when they
+		/// can't trade now (see TradeBlocked), and otherwise greeting a stranger or saying a word as the shop opens, and
+		/// facing them. The shop opens even with nothing to trade, for its maps
+		/// </summary>
+		/// <param name="sender">The client that sent it</param>
+		/// <param name="playerId">The player's ZDO</param>
+		/// <param name="refresh">Whether the shop is open already</param>
+		private void RPC_ShopAsk(long sender, ZDOID playerId, bool refresh)
+		{
+			if (!nview.IsOwner())
+			{
+				return;
+			}
+			// What they say is picked for them, so an NPC viking only says what NPC vikings say (see VikingSpeech.Says)
+			Character speaker = VikingSpeech.Speaker;
+			VikingSpeech.Speaker = humanoid;
+			try
+			{
+				Player player = TradingPlayer(playerId);
+				if (!IsCityMerchant() || !CanTradeWith(player) || TradeBlocked(!refresh))
+				{
+					nview.InvokeRPC(sender, ShopOfferRpc, refresh, "");
+					return;
+				}
+				if (!refresh && !GreetIfStranger(player))
+				{
+					SayToTrader(player, VillageTradeSpeech.Open());
+				}
+				HoldFor(player);
+				nview.InvokeRPC(sender, ShopOfferRpc, refresh, ShopOffer().Write());
+			}
+			finally
+			{
+				VikingSpeech.Speaker = speaker;
+			}
+		}
+
+		/// <summary>
+		/// Takes the owner's answer to what the shop offers, on the player's client
+		/// </summary>
+		/// <param name="sender">The client that sent it</param>
+		/// <param name="refresh">Whether it was only asked to bring the shop up to date</param>
+		/// <param name="offer">What it offers, written by VillageTradeOffer.Write, or "" when the Merchant turned the
+		/// player down</param>
+		private void RPC_ShopOffer(long sender, bool refresh, string offer)
+		{
+			TraderWindow.ShopOffered(this, refresh, offer);
+		}
+
+		/// <summary>
+		/// Sells a player a number of an item from the shop, which they've paid for, on the Merchant's owner, answering
+		/// with whether it went through and what the shop offers now
+		/// </summary>
+		/// <param name="sender">The client that sent it</param>
+		/// <param name="request">The trade's number</param>
+		/// <param name="prefab">The item's prefab</param>
+		/// <param name="count">How many</param>
+		/// <param name="paid">What they paid</param>
+		private void RPC_ShopBuy(long sender, int request, string prefab, int count, int paid)
+		{
+			if (!nview.IsOwner())
+			{
+				return;
+			}
+			bool done = false;
+			if (count > 0 && IsCityMerchant() && !TradeBlocked(false))
+			{
+				VillageTradeOffer.Line line = VillageTradeOffer.Find(ShopOffer().Sells, prefab);
+				done = (line != null && count <= line.Total && paid == TraderAmounts.BuyCost(line.Set, line.Price, count) && SellCountToPlayer(prefab, count, paid));
+			}
+			nview.InvokeRPC(sender, ShopDoneRpc, request, done, ShopAnswer());
+		}
+
+		/// <summary>
+		/// Buys a number of an item for the city from a player, which they've handed over, on the Merchant's owner,
+		/// answering with whether it went through and what the shop offers now
+		/// </summary>
+		/// <param name="sender">The client that sent it</param>
+		/// <param name="request">The trade's number</param>
+		/// <param name="prefab">The item's prefab</param>
+		/// <param name="count">How many</param>
+		/// <param name="paid">What it pays them</param>
+		private void RPC_ShopSell(long sender, int request, string prefab, int count, int paid)
+		{
+			if (!nview.IsOwner())
+			{
+				return;
+			}
+			bool done = false;
+			if (count > 0 && IsCityMerchant() && !TradeBlocked(false))
+			{
+				VillageTradeOffer.Line line = VillageTradeOffer.Find(ShopOffer().Wants, prefab);
+				done = (line != null && count <= line.Total && paid == TraderAmounts.SalePay(line.Set, line.Price, count) && BuyCountFromPlayer(prefab, count, paid));
+			}
+			nview.InvokeRPC(sender, ShopDoneRpc, request, done, ShopAnswer());
+		}
+
+		/// <summary>
+		/// Gets what the shop offers now, for an answer to a trade - "" when the Merchant can't trade
+		/// </summary>
+		/// <returns>The offer, written by VillageTradeOffer.Write</returns>
+		private string ShopAnswer()
+		{
+			return((IsCityMerchant() && village != null && !TradeBlocked(false)) ? ShopOffer().Write() : "");
+		}
+
+		/// <summary>
+		/// Takes the owner's answer to a trade, on the player's client
+		/// </summary>
+		/// <param name="sender">The client that sent it</param>
+		/// <param name="request">The trade's number</param>
+		/// <param name="done">Whether it went through</param>
+		/// <param name="offer">What the shop offers now, or "" when the Merchant can't trade</param>
+		private void RPC_ShopDone(long sender, int request, bool done, string offer)
+		{
+			TraderWindow.ShopTraded(this, request, done, offer);
+		}
+
+		/// <summary>
+		/// Works out what the shop offers, on the Merchant's owner - selling the city's treasure but what its treasury
+		/// keeps (see CityTreasury.ToSell) and its excess (see CityExcess), and buying what it needs (see CityTradeWants),
+		/// as much as its coins - those the Merchant carries and those in the chests - pay for and the Merchant can carry,
+		/// leaving out what they can't pay for one of. Only what a wandering merchant trades in a city, at their prices,
+		/// and never gear, a circlet or belt, or coins for sale (see KeepsAlways)
+		/// </summary>
+		/// <returns>The offer, which has nothing when the Merchant has no city</returns>
+		internal VillageTradeOffer ShopOffer()
+		{
+			VillageTradeOffer offer = new VillageTradeOffer();
+			if (village == null || !village.IsCity())
+			{
+				return(offer);
+			}
+			Dictionary<string, TraderTrade.Ware> wares = new Dictionary<string, TraderTrade.Ware>();
+			foreach (TraderTrade.Ware ware in TraderTrade.Wares(VillageCooking.BiomeAt(village.Farm), true))
+			{
+				wares[ware.Prefab] = ware;
+			}
+			List<Container> chests = UsableChests();
+			foreach (KeyValuePair<string, int> pair in HeldWares(chests, wares))
+			{
+				TraderTrade.Ware ware = wares[pair.Key];
+				int count;
+				if (TraderStock.Treasure.ContainsKey(pair.Key))
+				{
+					count = CityTreasury.ToSell(pair.Key, pair.Value);
+				}
+				else if (KeepsAlways(ware))
+				{
+					continue;
+				}
+				else
+				{
+					count = CityExcess.Excess(pair.Key, pair.Value, ware.Item.m_shared.m_maxStackSize);
+				}
+				if (count > 0)
+				{
+					offer.Sells.Add(new VillageTradeOffer.Line { Prefab = pair.Key, Set = ware.Set, Price = ware.Price, Sets = count / Mathf.Max(1, ware.Set), Count = count });
+				}
+			}
+			offer.Coins = PurseCoins(chests);
+			foreach (TraderVillage.Want want in TradeWants(chests, wares, null))
+			{
+				// What it sells it doesn't buy back
+				if (VillageTradeOffer.Find(offer.Sells, want.Prefab) != null || VillageTradeOffer.Find(offer.Wants, want.Prefab) != null)
+				{
+					continue;
+				}
+				ItemDrop.ItemData template = ItemOf(want.Prefab);
+				int room = ((template != null) ? CarryRoom(template, CarryLoot) : 0);
+				int count = TraderAmounts.ShopWanted(want.Sets * want.Set, offer.Coins, want.Set, want.Price, room);
+				if (count > 0)
+				{
+					offer.Wants.Add(new VillageTradeOffer.Line { Prefab = want.Prefab, Set = want.Set, Price = want.Price, Sets = count / Mathf.Max(1, want.Set), Count = count });
+				}
+			}
+			return(offer);
+		}
+	}
+}

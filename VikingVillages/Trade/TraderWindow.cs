@@ -13,7 +13,8 @@ namespace VikingVillages
 	/// alphabetical order, in columns, each with a Buy button on its left and a Sell button on its right, how many the
 	/// merchant has and what a set costs, the player's coins at the top, a "Sell Treasure" button at the bottom left and,
 	/// when an item the player could buy has no room in their inventory, a note saying so at the bottom in the middle
-	/// (see TRADER.md)
+	/// (see TRADER.md). A city's Merchant's shop opens in it too, selling the city's excess, buying what it needs and
+	/// selling maps of the world's other cities (see VillageLife.ShopOffer)
 	/// </summary>
 	/// <remarks>
 	/// A row the merchant has none of is dimmed, one the player can't afford shows its price in red, and a button that's
@@ -73,10 +74,19 @@ namespace VikingVillages
 		private static int hiddenFrames = 100;
 
 		/// <summary>
-		/// The buys waiting on the merchant's answer, by their number
+		/// The trades waiting on the merchant's answer, by their number
 		/// </summary>
 		private static readonly Dictionary<int, Pending> pending = new Dictionary<int, Pending>();
 		private static int nextRequest = 1;
+
+		/// <summary>
+		/// The city's Merchant whose shop was last asked to open, and when, while their answer hasn't come, how long
+		/// that waits before asking again, and how often the open shop asks what it offers now, in seconds
+		/// </summary>
+		private static VillageLife shopAsking;
+		private static float shopAskedAt;
+		private const float ShopAskWait = 3f;
+		private const float ShopOfferInterval = 3f;
 
 		/// <summary>
 		/// The traders' maps bought and waiting on the server to settle their camp, by ID, which can't be bought again
@@ -91,13 +101,15 @@ namespace VikingVillages
 		private static readonly Dictionary<int, KeyValuePair<TraderMaps.Offer, List<Vector3>>> pendingMaps = new Dictionary<int, KeyValuePair<TraderMaps.Offer, List<Vector3>>>();
 
 		/// <summary>
-		/// A buy waiting on the merchant's answer - what it's for, and what was paid
+		/// A trade waiting on the merchant's answer - what it's for, what was paid or is to be, and whether the player is
+		/// selling to a city's shop, which pays them once the Merchant takes it
 		/// </summary>
 		private class Pending
 		{
 			public string Prefab;
 			public int Count;
 			public int Price;
+			public bool Selling;
 		}
 
 		/// <summary>
@@ -172,6 +184,15 @@ namespace VikingVillages
 		private ZDO merchantZdo;
 		private int biome;
 		private Vector3 middle;
+
+		/// <summary>
+		/// Whether it's a city's Merchant's shop, what the shop offers, as the Merchant's owner last said, where their
+		/// city's anchor stands, and when the shop next asks what it offers, in Time.time seconds
+		/// </summary>
+		private bool shop;
+		private VillageTradeOffer shopOffer;
+		private Vector3 home;
+		private float nextShopAsk;
 		private readonly List<Row> rows = new List<Row>();
 		private Dictionary<string, List<Vector3>> mapPlaces;
 		private int mapAsk;
@@ -232,9 +253,21 @@ namespace VikingVillages
 		/// <param name="life">The merchant's life</param>
 		public static void Open(VillageLife life)
 		{
-			if (StoreGui.instance == null || Player.m_localPlayer == null || life == null)
+			if (MakeWindow() && life != null)
 			{
-				return;
+				instance.Show(life, null);
+			}
+		}
+
+		/// <summary>
+		/// Builds the window the first time it's needed
+		/// </summary>
+		/// <returns>False when there's no store to build it from, or no local player</returns>
+		private static bool MakeWindow()
+		{
+			if (StoreGui.instance == null || Player.m_localPlayer == null)
+			{
+				return(false);
 			}
 			if (instance == null)
 			{
@@ -243,7 +276,99 @@ namespace VikingVillages
 				instance = holder.AddComponent<TraderWindow>();
 				instance.Build();
 			}
-			instance.Show(life);
+			return(true);
+		}
+
+		/// <summary>
+		/// Asks a city's Merchant to open their shop for the local player (see VillageLife.AskShop) - once at a time
+		/// until they answer or ShopAskWait passes. The shop opens with their answer (see ShopOffered)
+		/// </summary>
+		/// <param name="life">The Merchant's life</param>
+		public static void AskShop(VillageLife life)
+		{
+			if (life == null || IsVisible() || (shopAsking == life && Time.time - shopAskedAt < ShopAskWait))
+			{
+				return;
+			}
+			shopAsking = life;
+			shopAskedAt = Time.time;
+			life.AskShop(false);
+		}
+
+		/// <summary>
+		/// Takes a city's Merchant's answer to what their shop offers - opening the shop on it, when the player asked, or
+		/// bringing the open shop up to date, closing it once the Merchant can't trade any more. A shop the player asked
+		/// for that's turned down needs nothing, since the Merchant says why
+		/// </summary>
+		/// <param name="life">The Merchant's life</param>
+		/// <param name="refresh">Whether the open shop asked</param>
+		/// <param name="text">What it offers, written by VillageTradeOffer.Write, or "" when the Merchant turned the
+		/// player down</param>
+		public static void ShopOffered(VillageLife life, bool refresh, string text)
+		{
+			if (refresh)
+			{
+				if (IsOpen() && instance.shop && instance.merchant == life)
+				{
+					instance.SetShopOffer(life, text);
+				}
+				return;
+			}
+			if (shopAsking != life)
+			{
+				return;
+			}
+			shopAsking = null;
+			if (!string.IsNullOrEmpty(text) && MakeWindow())
+			{
+				instance.Show(life, VillageTradeOffer.Read(text));
+			}
+		}
+
+		/// <summary>
+		/// Brings the open shop up to date with what it offers now - its rows again when what it trades changed, and
+		/// otherwise only what they show - closing it once the Merchant can't trade any more
+		/// </summary>
+		/// <param name="life">The Merchant's life</param>
+		/// <param name="text">What it offers, written by VillageTradeOffer.Write, or "" when the Merchant can't trade</param>
+		private void SetShopOffer(VillageLife life, string text)
+		{
+			if (string.IsNullOrEmpty(text))
+			{
+				Hide();
+				Player player = Player.m_localPlayer;
+				if (player != null)
+				{
+					player.Message(MessageHud.MessageType.Center, VikingNames.Get(life.GetComponent<Character>()) + " has stopped trading");
+				}
+				return;
+			}
+			VillageTradeOffer offer = VillageTradeOffer.Read(text);
+			bool same = SameWares(shopOffer, offer);
+			shopOffer = offer;
+			if (same)
+			{
+				Refresh();
+			}
+			else if (waitingSince < 0f)
+			{
+				BuildRows();
+			}
+		}
+
+		/// <summary>
+		/// Checks whether two of a shop's offers trade the same items the same ways, so its rows stay as they are
+		/// </summary>
+		/// <param name="a">One offer, or null</param>
+		/// <param name="b">The other</param>
+		/// <returns>True when they do</returns>
+		private static bool SameWares(VillageTradeOffer a, VillageTradeOffer b)
+		{
+			if (a == null || b == null || a.Sells.Count != b.Sells.Count || a.Wants.Count != b.Wants.Count)
+			{
+				return(false);
+			}
+			return(a.Sells.TrueForAll((VillageTradeOffer.Line line) => VillageTradeOffer.Find(b.Sells, line.Prefab) != null) && a.Wants.TrueForAll((VillageTradeOffer.Line line) => VillageTradeOffer.Find(b.Wants, line.Prefab) != null));
 		}
 
 		/// <summary>
@@ -388,13 +513,22 @@ namespace VikingVillages
 		/// (see Prefetch), or else saying it's loading until the server has answered, for up to OpenWait seconds
 		/// </summary>
 		/// <param name="life">The merchant's life</param>
-		private void Show(VillageLife life)
+		/// <param name="offer">What a city's Merchant's shop offers, or null for a wandering merchant</param>
+		private void Show(VillageLife life, VillageTradeOffer offer)
 		{
 			merchant = life;
 			merchantZdo = life.GetComponent<ZNetView>().GetZDO();
+			shop = (offer != null);
+			shopOffer = offer;
+			nextShopAsk = Time.time + ShopOfferInterval;
 			biome = merchantZdo.GetInt(Merchant.WaresBiomeKey, 0);
-			Village village = Village.ForFarm(Traveler.HostOf(merchantZdo));
+			home = HomeOf(life);
+			Village village = Village.ForFarm(home);
 			middle = ((village != null) ? village.Middle : life.transform.position);
+			if (treasure != null)
+			{
+				treasure.gameObject.SetActive(!shop);
+			}
 			string name = VikingNames.Get(merchantZdo);
 			titleText = ((name.Length > 0) ? name + " - " : "") + "Merchant";
 			noticeUntil = 0f;
@@ -473,8 +607,20 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Asks the server for the places of a merchant's maps for its village (see TraderMapSearch.Ask), keeping the
-		/// answer for PlacesKeep seconds - once at a time for each merchant
+		/// Gets where a merchant's village stands - the village a wandering merchant came to, or a city's Merchant's own
+		/// city, by its anchor
+		/// </summary>
+		/// <param name="life">The merchant's life</param>
+		/// <returns>Where its farm or anchor stands</returns>
+		private static Vector3 HomeOf(VillageLife life)
+		{
+			ZDO zdo = life.GetComponent<ZNetView>().GetZDO();
+			return(life.IsCityMerchant() ? zdo.GetVec3(Village.VillageKey, Vector3.zero) : Traveler.HostOf(zdo));
+		}
+
+		/// <summary>
+		/// Asks the server for the places of a merchant's maps for its village (see TraderMapSearch.Ask) - a city's
+		/// Merchant's, of the world's cities - keeping the answer for PlacesKeep seconds, once at a time for each merchant
 		/// </summary>
 		/// <param name="life">The merchant's life</param>
 		/// <param name="answered">What's done with the places once they're in, or null</param>
@@ -486,10 +632,10 @@ namespace VikingVillages
 			{
 				waiting = new List<System.Action<Dictionary<string, List<Vector3>>>>();
 				placesWaiting[id] = waiting;
-				int biome = zdo.GetInt(Merchant.WaresBiomeKey, 0);
-				Village village = Village.ForFarm(Traveler.HostOf(zdo));
+				Village village = Village.ForFarm(HomeOf(life));
 				Vector3 middle = ((village != null) ? village.Middle : life.transform.position);
-				TraderMapSearch.Ask(middle, TraderMaps.For(biome), (Dictionary<string, List<Vector3>> places) =>
+				List<TraderMaps.Offer> maps = (life.IsCityMerchant() ? new List<TraderMaps.Offer> { TraderMaps.CityMap() } : TraderMaps.For(zdo.GetInt(Merchant.WaresBiomeKey, 0)));
+				TraderMapSearch.Ask(middle, maps, (Dictionary<string, List<Vector3>> places) =>
 				{
 					placesCache[id] = new KeyValuePair<float, Dictionary<string, List<Vector3>>>(Time.time, places);
 					if (placesWaiting.TryGetValue(id, out List<System.Action<Dictionary<string, List<Vector3>>>> callbacks))
@@ -509,8 +655,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Asks ahead for the places of the maps of a merchant trading within PrefetchReach of the local player, so its
-		/// window opens with them in - every PrefetchInterval seconds, call it from the plugin's Update
+		/// Asks ahead for the places of the maps of a merchant trading, or a city's Merchant, within PrefetchReach of the
+		/// local player, so its window opens with them in - every PrefetchInterval seconds, call it from the plugin's Update
 		/// </summary>
 		public static void Prefetch()
 		{
@@ -526,13 +672,17 @@ namespace VikingVillages
 			}
 			foreach (Character character in Character.GetAllCharacters())
 			{
-				if (!Merchant.IsMerchant(character) || character.IsDead() || Vector3.Distance(character.transform.position, player.transform.position) > PrefetchReach)
+				if (character.IsDead() || Vector3.Distance(character.transform.position, player.transform.position) > PrefetchReach)
 				{
 					continue;
 				}
 				VillageLife life = character.GetComponent<VillageLife>();
+				if (life == null || !(life.TradesNow() || life.IsCityMerchant()))
+				{
+					continue;
+				}
 				ZDOID id = character.m_nview.GetZDO().m_uid;
-				if (life != null && life.TradesNow() && !CachedPlaces(id, out Dictionary<string, List<Vector3>> _) && !placesWaiting.ContainsKey(id))
+				if (!CachedPlaces(id, out Dictionary<string, List<Vector3>> _) && !placesWaiting.ContainsKey(id))
 				{
 					AskPlaces(life, null);
 				}
@@ -540,8 +690,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Closes the window and gives the player back the coins of every buy still waiting on an answer, for when the mod
-		/// is turned off and the answers would be dropped - a trader's map whose camp is being settled through
+		/// Closes the window and gives the player back the coins of every buy still waiting on an answer, and what they
+		/// were selling a city's shop, for when the mod is turned off and the answers would be dropped - a trader's map whose camp is being settled through
 		/// TraderMapSearch.CancelWaiting, which answers it
 		/// </summary>
 		public static void TurnOff()
@@ -555,9 +705,16 @@ namespace VikingVillages
 			if (player != null)
 			{
 				int coins = 0;
-				foreach (Pending buy in pending.Values)
+				foreach (Pending trade in pending.Values)
 				{
-					coins += buy.Price;
+					if (trade.Selling)
+					{
+						TraderTrade.Give(player.GetInventory(), trade.Prefab, trade.Count, player.transform.position);
+					}
+					else
+					{
+						coins += trade.Price;
+					}
 				}
 				foreach (KeyValuePair<TraderMaps.Offer, List<Vector3>> map in pendingMaps.Values)
 				{
@@ -569,6 +726,7 @@ namespace VikingVillages
 			pendingMaps.Clear();
 			settling.Clear();
 			placesWaiting.Clear();
+			shopAsking = null;
 		}
 
 		/// <summary>
@@ -582,6 +740,7 @@ namespace VikingVillages
 			}
 			panel.SetActive(false);
 			merchant = null;
+			shopOffer = null;
 			waitingSince = -1f;
 			UITooltip.HideTooltip();
 		}
@@ -599,18 +758,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists the window's rows again - the merchant's wares, and its maps once the server has answered with what
-		/// they'd mark for the player (see TraderMapSearch.Marks) - in alphabetical order, and makes their parts
+		/// Lists the window's rows again - the merchant's wares, or what a city's shop sells and buys, and its maps once
+		/// the server has answered with what they'd mark for the player (see TraderMapSearch.Marks, and for a shop,
+		/// TraderMaps.ShopCities) - in alphabetical order, and makes their parts
 		/// </summary>
 		private void BuildRows()
 		{
 			ClearRows();
-			foreach (TraderTrade.Ware ware in TraderTrade.WaresOf(merchantZdo))
+			foreach (TraderTrade.Ware ware in (shop ? ShopWares() : TraderTrade.WaresOf(merchantZdo)))
 			{
 				string name = Localization.instance.Localize(ware.Item.m_shared.m_name) + ((ware.Set > 1) ? " x" + ware.Set : "");
 				rows.Add(new Row { Ware = ware, Name = name });
 			}
-			if (mapPlaces != null)
+			if (shop)
+			{
+				AddCityMaps();
+			}
+			else if (mapPlaces != null)
 			{
 				foreach (TraderMaps.Offer offer in TraderMaps.For(biome))
 				{
@@ -627,6 +791,50 @@ namespace VikingVillages
 				MakeRow(row);
 			}
 			Refresh();
+		}
+
+		/// <summary>
+		/// Lists what a city's shop trades - what it sells and what it buys, each once, at a wandering merchant's set and
+		/// price
+		/// </summary>
+		/// <returns>The wares</returns>
+		private List<TraderTrade.Ware> ShopWares()
+		{
+			List<TraderTrade.Ware> wares = new List<TraderTrade.Ware>();
+			if (shopOffer == null)
+			{
+				return(wares);
+			}
+			List<VillageTradeOffer.Line> lines = new List<VillageTradeOffer.Line>(shopOffer.Sells);
+			lines.AddRange(shopOffer.Wants);
+			foreach (VillageTradeOffer.Line line in lines)
+			{
+				ItemDrop.ItemData item = Merchant.ItemData(line.Prefab);
+				if (item != null && !wares.Exists((TraderTrade.Ware ware) => ware.Prefab == line.Prefab))
+				{
+					wares.Add(new TraderTrade.Ware { Prefab = line.Prefab, Item = item, Set = line.Set, Price = line.Price });
+				}
+			}
+			return(wares);
+		}
+
+		/// <summary>
+		/// Adds a row for the map of each of the world's other cities a city's shop sells the player (see
+		/// TraderMaps.ShopCities), once the server has answered with where they stand
+		/// </summary>
+		private void AddCityMaps()
+		{
+			TraderMaps.Offer map = TraderMaps.CityMap();
+			if (mapPlaces == null || map == null || !mapPlaces.TryGetValue(map.Id, out List<Vector3> cities))
+			{
+				return;
+			}
+			List<bool> hidden = cities.ConvertAll((Vector3 place) => TraderMapSearch.Hidden(place));
+			foreach (int index in TraderMaps.ShopCities(cities, home, hidden))
+			{
+				List<Vector3> places = new List<Vector3> { cities[index] };
+				rows.Add(new Row { Map = map, Places = places, Name = TraderMaps.TitleFor(map, TraderMapSearch.PlaceName(places)) });
+			}
 		}
 
 		/// <summary>
@@ -713,9 +921,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Updates every row - what the merchant has, whether the player can buy or sell any and why not, the set's price
-		/// in red when they can't afford it, a row dimmed when the merchant has none - the player's coins, the Sell Treasure
-		/// button, and the rows' width to share the window's columns
+		/// Updates every row - what the merchant has, or for a city's shop, what it sells or buys, whether the player can
+		/// buy or sell any and why not, the set's price in red when they can't afford it, a row dimmed when the merchant
+		/// has none - the player's coins, the Sell Treasure button, and the rows' width to share the window's columns
 		/// </summary>
 		private void Refresh()
 		{
@@ -735,7 +943,7 @@ namespace VikingVillages
 			{
 				coinText.text = coins.ToString();
 			}
-			Dictionary<string, int> stock = TraderTrade.StockOf(merchantZdo);
+			Dictionary<string, int> stock = (shop ? new Dictionary<string, int>() : TraderTrade.StockOf(merchantZdo));
 			bool anyTreasure = false;
 			bool roomShort = false;
 			foreach (Row row in rows)
@@ -744,8 +952,8 @@ namespace VikingVillages
 				{
 					bool canPay = (coins >= row.Map.Price);
 					bool waiting = settling.Contains(row.Map.Id);
-					// Most maps are one copy a visit, sold out once anyone has bought it
-					bool oneCopy = TraderMaps.IsOneCopy(row.Map);
+					// Most maps are one copy a visit, sold out once anyone has bought it - but a city's shop has no limit
+					bool oneCopy = (!shop && TraderMaps.IsOneCopy(row.Map));
 					bool soldOut = (oneCopy && !waiting && (!stock.TryGetValue(TraderMaps.StockKey(row.Map), out int copies) || copies <= 0));
 					string copy = (oneCopy ? (soldOut ? ", sold out" : ", 1 copy") : "");
 					row.Label.text = row.Name + "\n<size=75%><color=" + NoteColor + ">Marks " + row.Places.Count + ((row.Places.Count == 1) ? " place" : " places") + copy + "</color>";
@@ -757,7 +965,7 @@ namespace VikingVillages
 					continue;
 				}
 				TraderTrade.Ware ware = row.Ware;
-				int has = (stock.TryGetValue(ware.Prefab, out int count) ? count : 0);
+				int has = (shop ? ShopCount(shopOffer.Sells, ware.Prefab) : (stock.TryGetValue(ware.Prefab, out int count) ? count : 0));
 				bool inStock = (has >= 1);
 				bool afford = (coins >= TraderAmounts.BuyCost(ware.Set, ware.Price, 1));
 				bool room = TraderTrade.HasRoom(inventory, ware.Prefab, 1);
@@ -766,9 +974,12 @@ namespace VikingVillages
 				SetButton(row.Buy, row.BuyTip, canBuy, (!inStock ? "Out of stock" : (!afford ? "Not enough coins" : "No room in your inventory")));
 				int held = TraderTrade.Sellable(inventory, ware.Prefab);
 				int least = TraderAmounts.LeastSale(ware.Set, ware.Price);
-				bool canSell = (held >= least);
-				SetButton(row.Sell, row.SellTip, canSell, ((held > 0) ? "You have fewer than " + least + " to sell" : "You have none to sell"));
-				row.Label.text = row.Name + "\n<size=75%><color=" + NoteColor + ">" + has + " in stock</color>";
+				// A city's shop buys only what the city needs, as far as its coins go
+				int wanted = (shop ? ShopCount(shopOffer.Wants, ware.Prefab) : int.MaxValue);
+				bool canSell = (held >= least && wanted >= least);
+				SetButton(row.Sell, row.SellTip, canSell, ((wanted < least) ? "The city doesn't need any" : ((held > 0) ? "You have fewer than " + least + " to sell" : "You have none to sell")));
+				string note = ((shop && !inStock && wanted > 0) ? "Buying " + wanted : has + " in stock");
+				row.Label.text = row.Name + "\n<size=75%><color=" + NoteColor + ">" + note + "</color>";
 				// The price is the set's, red while the player's coins don't pay for a whole set
 				row.Price.color = ((coins >= ware.Price || !inStock) ? PriceColor() : TooDear);
 				bool noTrade = (!canBuy && !canSell);
@@ -779,11 +990,27 @@ namespace VikingVillages
 					anyTreasure = true;
 				}
 			}
+			if (shop)
+			{
+				anyTreasure = false;
+			}
 			SetButton(treasure, treasureTip, anyTreasure, "You have no treasure");
 			if (noRoom != null && noRoom.gameObject.activeSelf != roomShort)
 			{
 				noRoom.gameObject.SetActive(roomShort);
 			}
+		}
+
+		/// <summary>
+		/// Counts how many of an item a city's shop sells or buys
+		/// </summary>
+		/// <param name="lines">What it sells, or what it buys</param>
+		/// <param name="prefab">The item's prefab</param>
+		/// <returns>How many, or 0 when it doesn't trade it that way</returns>
+		private static int ShopCount(List<VillageTradeOffer.Line> lines, string prefab)
+		{
+			VillageTradeOffer.Line line = VillageTradeOffer.Find(lines, prefab);
+			return((line != null) ? line.Total : 0);
 		}
 
 		/// <summary>
@@ -834,8 +1061,8 @@ namespace VikingVillages
 					return;
 				}
 				// A map of one copy a visit is the merchant's one copy, which its owner hands over to the first to ask (see
-				// Traded)
-				if (TraderMaps.IsOneCopy(row.Map))
+				// Traded) - a city's shop sells as many as are bought
+				if (!shop && TraderMaps.IsOneCopy(row.Map))
 				{
 					int asked = nextRequest++;
 					pendingMaps[asked] = new KeyValuePair<TraderMaps.Offer, List<Vector3>>(row.Map, row.Places);
@@ -873,8 +1100,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out the most of a ware the local player can buy - what the merchant has, their coins pay for and fits in
-		/// their inventory
+		/// Works out the most of a ware the local player can buy - what the merchant has, or a city's shop sells, their
+		/// coins pay for and fits in their inventory
 		/// </summary>
 		/// <param name="ware">The ware</param>
 		/// <returns>How many</returns>
@@ -886,14 +1113,14 @@ namespace VikingVillages
 				return(0);
 			}
 			Inventory inventory = player.GetInventory();
-			int has = (TraderTrade.StockOf(merchantZdo).TryGetValue(ware.Prefab, out int count) ? count : 0);
+			int has = (shop ? ShopCount(shopOffer.Sells, ware.Prefab) : (TraderTrade.StockOf(merchantZdo).TryGetValue(ware.Prefab, out int count) ? count : 0));
 			int most = Mathf.Min(has, TraderAmounts.MostAffordable(ware.Set, ware.Price, TraderTrade.Coins(inventory)));
 			return(TraderTrade.Room(inventory, ware.Prefab, most));
 		}
 
 		/// <summary>
-		/// Buys a number of a row's item - paying for them and asking the merchant for them (see Traded) - as long as the
-		/// player can still buy that many
+		/// Buys a number of a row's item - paying for them and asking the merchant, or a city's Merchant, for them (see
+		/// Traded and ShopTraded) - as long as the player can still buy that many
 		/// </summary>
 		/// <param name="row">The row</param>
 		/// <param name="count">How many</param>
@@ -912,7 +1139,14 @@ namespace VikingVillages
 			}
 			int request = nextRequest++;
 			pending[request] = new Pending { Prefab = ware.Prefab, Count = count, Price = cost };
-			merchant.AskTrade(request, ware.Prefab, -count);
+			if (shop)
+			{
+				merchant.AskShopBuy(request, ware.Prefab, count, cost);
+			}
+			else
+			{
+				merchant.AskTrade(request, ware.Prefab, -count);
+			}
 			Refresh();
 		}
 
@@ -1061,7 +1295,11 @@ namespace VikingVillages
 				return;
 			}
 			Inventory inventory = player.GetInventory();
-			if (!done)
+			if (buy.Selling)
+			{
+				Sold(player, buy, done);
+			}
+			else if (!done)
 			{
 				TraderTrade.Give(inventory, TraderTrade.CoinPrefab, buy.Price, player.transform.position);
 				Notice("Sold out");
@@ -1088,6 +1326,53 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Takes a city's Merchant's answer to a trade in their shop - as Traded does - and brings the shop up to date with
+		/// what it offers now, closing it once the Merchant can't trade any more
+		/// </summary>
+		/// <param name="life">The Merchant's life</param>
+		/// <param name="request">The trade's number</param>
+		/// <param name="done">Whether it went through</param>
+		/// <param name="text">What the shop offers now, written by VillageTradeOffer.Write, or "" when the Merchant can't
+		/// trade</param>
+		public static void ShopTraded(VillageLife life, int request, bool done, string text)
+		{
+			Traded(request, done);
+			if (IsOpen() && instance.shop && instance.merchant == life)
+			{
+				instance.SetShopOffer(life, text);
+			}
+		}
+
+		/// <summary>
+		/// Finishes a sale to a city's shop once the Merchant has answered - paying the player when the Merchant took it,
+		/// and giving back what they sold when the city no longer needed it or couldn't pay
+		/// </summary>
+		/// <param name="player">The local player</param>
+		/// <param name="sale">The sale</param>
+		/// <param name="done">Whether the Merchant took it</param>
+		private static void Sold(Player player, Pending sale, bool done)
+		{
+			Inventory inventory = player.GetInventory();
+			if (!done)
+			{
+				TraderTrade.Give(inventory, sale.Prefab, sale.Count, player.transform.position);
+				Notice("The city no longer needs that");
+				return;
+			}
+			TraderTrade.Give(inventory, TraderTrade.CoinPrefab, sale.Price, player.transform.position);
+			ItemDrop.ItemData item = Merchant.ItemData(sale.Prefab);
+			if (item != null)
+			{
+				string text = ((sale.Count > 1) ? sale.Count + "x" : "") + item.m_shared.m_name;
+				player.Message(MessageHud.MessageType.TopLeft, Localization.instance.Localize("$msg_sold", text, sale.Price.ToString()), 0, item.GetIcon());
+			}
+			if (instance != null)
+			{
+				instance.PlaySell();
+			}
+		}
+
+		/// <summary>
 		/// Sells a row's item to the merchant - as many as the player picks (see TraderAmountPicker), from the fewest that
 		/// pay a coin (see TraderAmounts.LeastSale) to all they can sell, starting at a set, or those when that's all
 		/// they can pick (see SellCount)
@@ -1102,7 +1387,7 @@ namespace VikingVillages
 			}
 			Inventory inventory = player.GetInventory();
 			TraderTrade.Ware ware = row.Ware;
-			int held = TraderTrade.Sellable(inventory, ware.Prefab);
+			int held = SellableNow(inventory, ware);
 			int least = TraderAmounts.LeastSale(ware.Set, ware.Price);
 			if (held < least)
 			{
@@ -1119,9 +1404,22 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out how many of a ware the player can sell now - all they have, or to a city's shop, as many as the city
+		/// buys
+		/// </summary>
+		/// <param name="inventory">The player's inventory</param>
+		/// <param name="ware">The ware</param>
+		/// <returns>How many</returns>
+		private int SellableNow(Inventory inventory, TraderTrade.Ware ware)
+		{
+			int held = TraderTrade.Sellable(inventory, ware.Prefab);
+			return(shop ? Mathf.Min(held, ShopCount(shopOffer.Wants, ware.Prefab)) : held);
+		}
+
+		/// <summary>
 		/// Sells a number of a row's item to the merchant - taking them from the player's inventory across their stacks
 		/// (see TraderTrade.Take), paying them and putting them in the merchant's stock - as long as they still have that
-		/// many and they pay a coin
+		/// many and they pay a coin. To a city's shop, the player is paid once the Merchant takes them (see Sold)
 		/// </summary>
 		/// <param name="row">The row</param>
 		/// <param name="count">How many</param>
@@ -1135,8 +1433,16 @@ namespace VikingVillages
 			Inventory inventory = player.GetInventory();
 			TraderTrade.Ware ware = row.Ware;
 			int paid = TraderAmounts.SalePay(ware.Set, ware.Price, count);
-			if (paid <= 0 || count > TraderTrade.Sellable(inventory, ware.Prefab) || TraderTrade.Take(inventory, ware.Prefab, count) == 0)
+			if (paid <= 0 || count > SellableNow(inventory, ware) || TraderTrade.Take(inventory, ware.Prefab, count) == 0)
 			{
+				return;
+			}
+			if (shop)
+			{
+				int request = nextRequest++;
+				pending[request] = new Pending { Prefab = ware.Prefab, Count = count, Price = paid, Selling = true };
+				merchant.AskShopSell(request, ware.Prefab, count, paid);
+				Refresh();
 				return;
 			}
 			TraderTrade.Give(inventory, TraderTrade.CoinPrefab, paid, player.transform.position);
@@ -1240,8 +1546,9 @@ namespace VikingVillages
 		/// while the amount picker is open go to it instead (see TraderAmountPicker.Update) - and
 		/// puts the title back after a notice, scrolls the wares by the mouse wheel, plays the coins' sounds selling
 		/// treasure queued, and every RefreshInterval closes it once the merchant's in danger (see VillageLife.InDanger),
-		/// or else tells the merchant the player is still trading, so it holds still (see VillageLife.Browse), and updates
-		/// the rows
+		/// or else tells the merchant the player is still trading, so it holds still (see VillageLife.Browse, and for a
+		/// city's Merchant VillageLife.HoldForTrade, also asked every ShopOfferInterval what their shop offers now), and
+		/// updates the rows
 		/// </summary>
 		private void Update()
 		{
@@ -1303,7 +1610,19 @@ namespace VikingVillages
 					player.Message(MessageHud.MessageType.Center, "The merchant won't trade with danger about");
 					return;
 				}
-				merchant.Browse();
+				if (shop)
+				{
+					merchant.HoldForTrade();
+					if (Time.time >= nextShopAsk)
+					{
+						nextShopAsk = Time.time + ShopOfferInterval;
+						merchant.AskShop(true);
+					}
+				}
+				else
+				{
+					merchant.Browse();
+				}
 				Refresh();
 			}
 		}

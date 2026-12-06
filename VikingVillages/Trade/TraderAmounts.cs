@@ -82,5 +82,25 @@ namespace VikingVillages
 			}
 			return(((double)price / each).ToString("0.##", CultureInfo.InvariantCulture));
 		}
+
+		/// <summary>
+		/// Works out how many of an item a city's shop buys - as many as the city wants, its coins pay for at a
+		/// wandering merchant's price for a sale (see SalePay) and its Merchant has room to carry
+		/// </summary>
+		/// <param name="wanted">How many the city wants</param>
+		/// <param name="coins">The coins it has</param>
+		/// <param name="set">How many a set is</param>
+		/// <param name="price">What a set costs</param>
+		/// <param name="room">How many of the item the Merchant has room to carry</param>
+		/// <returns>How many</returns>
+		internal static int ShopWanted(int wanted, int coins, int set, int price, int room)
+		{
+			int count = System.Math.Min(wanted, room);
+			if (price > 0)
+			{
+				count = (int)System.Math.Min(count, System.Math.Max(0, coins) * (long)System.Math.Max(1, set) / price);
+			}
+			return(System.Math.Max(0, count));
+		}
 	}
 }

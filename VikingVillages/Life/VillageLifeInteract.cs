@@ -12,7 +12,8 @@ namespace VikingVillages
 	{
 		/// <summary>
 		/// Has a player talk to the viking, or with the alternate key down name it, when it's a PC viking that isn't
-		/// their enemy - its owner answers. A traveler can't be named
+		/// their enemy - its owner answers. A traveler can't be named, and a city's Merchant opens their shop in place of
+		/// talking (see TraderWindow.AskShop)
 		/// </summary>
 		/// <param name="user">Who's talking to it</param>
 		/// <param name="hold">Whether the key is held</param>
@@ -33,6 +34,11 @@ namespace VikingVillages
 					nextNamingPing = Time.time + NamingPingInterval;
 					nview.InvokeRPC(NamingRpc, user.GetZDOID(), true);
 				}
+				return(false);
+			}
+			if (IsCityMerchant() && user == Player.m_localPlayer && CanTradeWith(Player.m_localPlayer))
+			{
+				TraderWindow.AskShop(this);
 				return(false);
 			}
 			nview.InvokeRPC(TalkRpc, user.GetZDOID());
