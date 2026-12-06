@@ -84,4 +84,5 @@ A biome with no folder builds the game's own farmhouses, furnished by the mod.
 - Pieces the wall pieces, gates and towers share where they meet, like the poles at their ends, are built once
 - A sign on a pole naming a tree - Birch, Oak, Beech, Pine, Fir or Timberwood - marks where a tree grows. Neither is built: the tree is grown there the way its sapling grows
 - A sign on a pole naming a wild plant marks where it grows the same way, ready to pick: Raspberry, Blueberry, Cloudberry, Mushroom, Yellow Mushroom, Blue Mushroom, Jotun Puffs, Magecap, Dandelion, Thistle, Fiddlehead, Smoke Puff, Flax, Barley, Carrot Seeds, Turnip Seeds or Onion Seeds, in any case. Any other sign is built with its text
+- An item stand is built with the item the design shows on it, which PlanBuild saves with the stand, like a trophy on the wall or bread on a shelf
 - Every piece touching the ground has the grass under it cleared, and the roads and the paths to the doors are paved

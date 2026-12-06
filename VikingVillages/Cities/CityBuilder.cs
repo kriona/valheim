@@ -753,6 +753,11 @@ namespace VikingVillages
 			{
 				zdo.Set(ZDOVars.s_text, item.Part.Text);
 			}
+			ItemStand stand = instance.GetComponent<ItemStand>();
+			if (item.Part != null && item.Part.Text.Length > 0 && stand != null)
+			{
+				CityItemStands.Attach(stand, zdo, item.Part.Text);
+			}
 			Container container = instance.GetComponent<Container>();
 			if (container != null)
 			{
