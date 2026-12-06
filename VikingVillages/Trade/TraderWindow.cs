@@ -11,7 +11,8 @@ namespace VikingVillages
 	/// A wandering merchant's wares, opened by talking to them - a window like Haldor's store, built from a copy of it,
 	/// that takes up most of the screen: every item the merchant trades and every map they have for the player in
 	/// alphabetical order, in columns, each with a Buy button on its left and a Sell button on its right, how many the
-	/// merchant has and what a set costs, the player's coins at the top and a "Sell Treasure" button at the bottom left
+	/// merchant has and what a set costs, the player's coins at the top, a "Sell Treasure" button at the bottom left and,
+	/// when an item the player could buy has no room in their inventory, a note saying so at the bottom in the middle
 	/// (see TRADER.md)
 	/// </summary>
 	/// <remarks>
@@ -139,6 +140,13 @@ namespace VikingVillages
 		/// The line in the middle of the window while it's waiting on the server's map places (see Show)
 		/// </summary>
 		private TMP_Text loading;
+
+		/// <summary>
+		/// The note at the bottom of the window while an item the player could buy has no room in their inventory, and its
+		/// width
+		/// </summary>
+		private TMP_Text noRoom;
+		private const float NoRoomWidth = 420f;
 		private Button treasure;
 		private UITooltip treasureTip;
 		private GameObject buttonTemplate;
@@ -295,6 +303,12 @@ namespace VikingVillages
 			Place((RectTransform)treasure.transform, new Vector2(0f, 0f), new Vector2(24f, 18f), new Vector2(220f, 44f));
 			treasure.onClick.AddListener(SellTreasure);
 			treasureTip = treasure.GetComponent<UITooltip>();
+			// On the Sell Treasure button's line, in the middle
+			noRoom = MakeText(panel.transform, nameTemplate, TextAlignmentOptions.Center);
+			Place((RectTransform)noRoom.transform, new Vector2(0.5f, 0f), new Vector2(0f, 18f), new Vector2(NoRoomWidth, 44f));
+			noRoom.color = TooDear;
+			noRoom.text = "No room in your inventory";
+			noRoom.gameObject.SetActive(false);
 			BuildWares(store);
 			picker = TraderAmountPicker.Make(panel.transform.parent, coinSprite);
 		}
@@ -722,6 +736,7 @@ namespace VikingVillages
 			}
 			Dictionary<string, int> stock = TraderTrade.StockOf(merchantZdo);
 			bool anyTreasure = false;
+			bool roomShort = false;
 			foreach (Row row in rows)
 			{
 				if (row.Map != null)
@@ -746,6 +761,7 @@ namespace VikingVillages
 				bool afford = (coins >= TraderAmounts.BuyCost(ware.Set, ware.Price, 1));
 				bool room = TraderTrade.HasRoom(inventory, ware.Prefab, 1);
 				bool canBuy = (inStock && afford && room);
+				roomShort |= (inStock && afford && !room);
 				SetButton(row.Buy, row.BuyTip, canBuy, (!inStock ? "Out of stock" : (!afford ? "Not enough coins" : "No room in your inventory")));
 				int held = TraderTrade.Sellable(inventory, ware.Prefab);
 				int least = TraderAmounts.LeastSale(ware.Set, ware.Price);
@@ -763,6 +779,10 @@ namespace VikingVillages
 				}
 			}
 			SetButton(treasure, treasureTip, anyTreasure, "You have no treasure");
+			if (noRoom != null && noRoom.gameObject.activeSelf != roomShort)
+			{
+				noRoom.gameObject.SetActive(roomShort);
+			}
 		}
 
 		/// <summary>
