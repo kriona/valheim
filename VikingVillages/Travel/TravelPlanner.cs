@@ -854,6 +854,8 @@ namespace VikingVillages
 		/// the answer comes back later, to the action given
 		/// </summary>
 		/// <param name="from">Where the village stands</param>
+		/// <param name="seaReach">How near where it stands the road has to reach the sea for the quest to sail from the
+		/// village, in meters (see BoatRules.QuestSea)</param>
 		/// <param name="biome">The village's biome, by VikingGear's order</param>
 		/// <param name="kind">The quest</param>
 		/// <param name="item">What it's for, or ""</param>
@@ -861,7 +863,7 @@ namespace VikingVillages
 		/// goes to, by VikingGear's order, or -1 when it goes nowhere, the sea it sets out across from the village (see
 		/// BoatRules.QuestSea), with no waypoints when it goes on foot, and the portal it starts through</param>
 		/// <returns>The question's ID, to forget it by (see ForgetQuestRoute), or 0 when there's no server to ask</returns>
-		public static long AskQuestRoute(Vector3 from, int biome, QuestKind kind, string item, System.Action<float, float, int, TravelRoad, QuestPortal> done)
+		public static long AskQuestRoute(Vector3 from, float seaReach, int biome, QuestKind kind, string item, System.Action<float, float, int, TravelRoad, QuestPortal> done)
 		{
 			if (ZRoutedRpc.instance == null)
 			{
@@ -872,6 +874,7 @@ namespace VikingVillages
 			ZPackage pkg = new ZPackage();
 			pkg.Write(id);
 			pkg.Write(from);
+			pkg.Write(seaReach);
 			pkg.Write(biome);
 			pkg.Write((int)kind);
 			pkg.Write(item);
@@ -897,7 +900,8 @@ namespace VikingVillages
 		/// it takes to the sea there (see BoatRules.QuestSea)
 		/// </summary>
 		/// <param name="sender">The client that asked</param>
-		/// <param name="pkg">The question's ID, where the village stands, its biome, the quest and what it's for</param>
+		/// <param name="pkg">The question's ID, where the village stands, how near it the road has to reach the sea to
+		/// sail from it, its biome, the quest and what it's for</param>
 		private static void OnQuestRoute(long sender, ZPackage pkg)
 		{
 			if (ZNet.instance == null || !ZNet.instance.IsServer())
@@ -906,6 +910,7 @@ namespace VikingVillages
 			}
 			long id = pkg.ReadLong();
 			Vector3 from = pkg.ReadVector3();
+			float seaReach = pkg.ReadSingle();
 			int biome = pkg.ReadInt();
 			QuestKind kind = (QuestKind)pkg.ReadInt();
 			string item = pkg.ReadString();
@@ -923,7 +928,7 @@ namespace VikingVillages
 				Vector3 target = (outward.Found ? outward.Destination : targets[0]);
 				float seconds = (outward.Found ? outward.Seconds : TravelTime.Seconds(Utils.DistanceXZ(from, target)));
 				int reached = ((WorldGenerator.instance != null) ? VikingGear.IndexOf(WorldGenerator.instance.GetBiome(target)) : -1);
-				TravelRoad seaOut = (outward.Found ? BoatRules.QuestSea(outward.Road, from) : null);
+				TravelRoad seaOut = (outward.Found ? BoatRules.QuestSea(outward.Road, from, seaReach) : null);
 				byte[] sea = ((seaOut != null) ? seaOut.Encode() : new byte[0]);
 				TravelParty home = TravelParty.Of(biome);
 				home.Unteleportable = !Teleportable(item);

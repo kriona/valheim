@@ -303,7 +303,7 @@ namespace VikingVillages
 			int seaKey = SeaKey(kind, item);
 			int portalKey = PortalKey(kind, item);
 			int homeKey = PortalHomeKey(kind, item);
-			long askId = TravelPlanner.AskQuestRoute(village.Farm, VillageCooking.VillageBiome(village), kind, item, (float answerThere, float answerBack, int answerBiome, TravelRoad answerSea, TravelPlanner.QuestPortal answerPortal) =>
+			long askId = TravelPlanner.AskQuestRoute(village.Farm, CityDock.SeaReach(village), VillageCooking.VillageBiome(village), kind, item, (float answerThere, float answerBack, int answerBiome, TravelRoad answerSea, TravelPlanner.QuestPortal answerPortal) =>
 			{
 				routesAsked.Remove(asked);
 				ZDO zdo = ((ZDOMan.instance != null) ? ZDOMan.instance.GetZDO(id) : null);

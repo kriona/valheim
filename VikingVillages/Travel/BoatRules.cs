@@ -213,14 +213,16 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds the sea a quest's road sets out across from its village - its first sea stretch, when the road reaches
-		/// the sea within QuestSeaReach of the village through no portal and the stretch is QuestSeaMin long at least -
-		/// from the shore it sets sail from, across the sea, to the shore past it
+		/// the sea within a reach of where the village stands through no portal and the stretch is QuestSeaMin long at
+		/// least - from the shore it sets sail from, across the sea, to the shore past it
 		/// </summary>
 		/// <param name="road">The quest's road there</param>
 		/// <param name="from">Where the village stands</param>
+		/// <param name="reach">How far from where the village stands the road has to reach the sea, in meters -
+		/// QuestSeaReach, and past a city's moat for a city (see CityDock.SeaReach)</param>
 		/// <returns>The stretch - the shore, the sea's waypoints and the shore past them - or null when the quest goes on
 		/// foot from the village</returns>
-		internal static TravelRoad QuestSea(TravelRoad road, Vector3 from)
+		internal static TravelRoad QuestSea(TravelRoad road, Vector3 from, float reach)
 		{
 			if (road == null)
 			{
@@ -239,7 +241,7 @@ namespace VikingVillages
 					break;
 				}
 			}
-			if (first < 0 || TravelRoad.Flat(road.Points[first - 1], from) > QuestSeaReach)
+			if (first < 0 || TravelRoad.Flat(road.Points[first - 1], from) > reach)
 			{
 				return(null);
 			}

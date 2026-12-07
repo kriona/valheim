@@ -886,7 +886,7 @@ A quest is gone for the road there, the work and the road back, one after the ot
 
 ## Sailing From the Village
 
-- When a quest's road takes to the sea within 120 meters of the village, through no portal, with at least 200 meters of sea to cross, they set out by boat from the village itself rather than walking out - and setting out takes 90 seconds longer, for them to get on board and sail away
+- When a quest's road takes to the sea within 120 meters of the village - of a [city's](CITIES.md#kept-from-villages) moat, for a city - through no portal, with at least 200 meters of sea to cross, they set out by boat from the village itself rather than walking out - and setting out takes 90 seconds longer, for them to get on board and sail away
 - They take the village's own boats first - those no player built, like its moored boat or one Vikings left there, within 80 meters of its edge with nobody on board, the biggest first, and on the Ashlands' boiling sea only a drakkar - each filled up to its seats, as many as they need. A ship of yours is never taken
 - The rest share out evenly among as many new boats as they take, the best kind the village's biome has, or a drakkar on a sea that boils. Once they've all packed, the first of them walks down to the water's edge where they set sail and builds the new boats with one swing of the hammer, side by side
 - Each walks down to the water and gets on board their boat the way Vikings on the road do, jumping on or climbing the ladder - or, for a boat lying at the village's dock, walks out along the dock and jumps on board from beside it (see [Boats](LOGIC.md#boats)). Once a boat's crew is all on, it sets off along their road across the sea, without waiting for you

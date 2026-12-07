@@ -7,8 +7,8 @@ namespace VikingVillages
 	/// The boat moored by a generated village whose edge comes near water that runs on to the sea - the best boat of
 	/// the village's biome, as its vikings would build (see TravelTime.BoatPrefab), or a drakkar on the Ashlands' boiling
 	/// sea - put there once, the first time the village is set up, where VillageBoatSite finds room for it. A village of
-	/// the Mountains has none. Where the village's paths planned a dock out to it (see VillageDocks), it lies at the
-	/// dock, which is built along with it
+	/// the Mountains has none. Where the village's paths planned a dock out to it (see VillageDocks), or a city planned
+	/// one the first time its boat is looked for (see CityDock), it lies at the dock, which is built along with it
 	/// </summary>
 	/// <remarks>
 	/// It's no player's and not one of the village's pieces, so the vikings don't build it back, and it drops what it's
@@ -72,7 +72,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Puts a generated village's boat and its dock in place once the ground under them has loaded, when its paths
-		/// planned a dock (see VillageDocks) - or else looks for the boat's spot the first time it's called for the
+		/// planned a dock (see VillageDocks), or a city's once the ground from its gate to its dock has loaded too, with
+		/// the stone path between (see CityDock) - or else looks for the boat's spot the first time it's called for the
 		/// village, and again once that spot's zone has loaded, putting the boat there when the spot found then has
 		/// loaded too
 		/// </summary>
@@ -94,9 +95,15 @@ namespace VikingVillages
 				zdo.Set(StateKey, (int)State.Done);
 				return;
 			}
+			// A city lays no paths of its own, so its dock is planned the first time its boat is looked for
+			bool city = village.IsCity();
+			if (city && state == State.Unlooked &&!VillageDocks.Read(zdo, out VillageDocks.Plan _))
+			{
+				CityDock.Prepare(village);
+			}
 			if (VillageDocks.Read(zdo, out VillageDocks.Plan dock))
 			{
-				if (!VillageDocks.Loaded(dock))
+				if (!VillageDocks.Loaded(dock) || (city && !CityDock.Loaded(village, dock)))
 				{
 					return;
 				}
@@ -106,6 +113,10 @@ namespace VikingVillages
 				berth.y = ZoneSystem.instance.m_waterLevel;
 				// Before the dock, which would stand in the boat's way
 				Build(village, dock.Boat, berth, dock.Out, true);
+				if (city)
+				{
+					CityDock.LayPath(village, dock);
+				}
 				VillageDocks.Build(village, dock);
 				return;
 			}

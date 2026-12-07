@@ -83,6 +83,7 @@ Everything Viking Villages does, in full. The [README](README.md) has the short 
 
 - The dock is the village's own, its pieces noted with the rest, so the Vikings build back what's destroyed of it, paying for it as for any piece (see [Repairing and Rebuilding](#repairing-and-rebuilding)) - the darkwood poles' tar gathered at the tar pits of the Plains (see [Tar Pits](QUESTS.md#tar-pits) in QUESTS.md) - and the village reaches out over it
 - A boat its Vikings sail home goes to the dock too, while the boat's own side of it is empty, or its other side when that has deep water enough. Setting out by sea, they walk out along the dock and jump on board from beside the boat, rather than from the shore
+- A [city](CITIES.md#kept-from-villages) by the sea gets its boat and dock the same way once it's built, the dock planned out to the nearest spot one reaches - with a 3-meter stone path from the moat's far bank, where the drawbridge of the gate nearest the dock comes down, to where the dock meets the land. The path steers around what stands in its way, clears the clutter off it, and is left out when the only way runs through water. A city's quests set sail from it when their road reaches the sea within 120 meters of the city's moat, rather than of its middle (see [Sailing From the Village](QUESTS.md#sailing-from-the-village) in QUESTS.md)
 
 ### The Cart
 

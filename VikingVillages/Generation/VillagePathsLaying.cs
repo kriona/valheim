@@ -136,7 +136,7 @@ namespace VikingVillages
 		/// <param name="min">The area's lowest corner</param>
 		/// <param name="max">The area's highest corner</param>
 		/// <returns>The objects</returns>
-		private static List<Blocker> FindBlockers(Vector3 min, Vector3 max)
+		internal static List<Blocker> FindBlockers(Vector3 min, Vector3 max)
 		{
 			List<Blocker> blockers = new List<Blocker>();
 			foreach (ZNetView view in ZNetScene.instance.m_instances.Values)
@@ -691,7 +691,7 @@ namespace VikingVillages
 		/// <param name="blockers">The objects around the village</param>
 		/// <param name="path">Every path's points</param>
 		/// <returns>How many things were cleared</returns>
-		private static int Clear(List<Blocker> blockers, List<Vector3> path)
+		internal static int Clear(List<Blocker> blockers, List<Vector3> path)
 		{
 			int cleared = 0;
 			foreach (Blocker blocker in blockers)

@@ -246,7 +246,7 @@ namespace VikingVillages.Tests
 		public void AQuestSailsWhenItsRoadTakesToTheSeaByTheVillage()
 		{
 			TravelRoad road = RoadOf((0f, false), (50f, false), (110f, true), (300f, true), (450f, false), (500f, false));
-			TravelRoad sea = BoatRules.QuestSea(road, Vector3.zero);
+			TravelRoad sea = BoatRules.QuestSea(road, Vector3.zero, BoatRules.QuestSeaReach);
 			Assert.NotNull(sea);
 			Assert.Equal(new Vector3(50f, 30f, 0f), sea.Points[0]);
 			Assert.Equal(new Vector3(450f, 30f, 0f), sea.Points[sea.Count - 1]);
@@ -259,15 +259,25 @@ namespace VikingVillages.Tests
 		public void AQuestWalksWhenTheSeaIsFarOffShortOrPastAPortal()
 		{
 			// The shore 200 meters off the village
-			Assert.Null(BoatRules.QuestSea(RoadOf((0f, false), (200f, false), (500f, true), (700f, false)), Vector3.zero));
+			Assert.Null(BoatRules.QuestSea(RoadOf((0f, false), (200f, false), (500f, true), (700f, false)), Vector3.zero, BoatRules.QuestSeaReach));
 			// Only 100 meters of sea
-			Assert.Null(BoatRules.QuestSea(RoadOf((0f, false), (50f, false), (150f, true), (200f, false)), Vector3.zero));
+			Assert.Null(BoatRules.QuestSea(RoadOf((0f, false), (50f, false), (150f, true), (200f, false)), Vector3.zero, BoatRules.QuestSeaReach));
 			// No sea at all
-			Assert.Null(BoatRules.QuestSea(RoadOf((0f, false), (500f, false)), Vector3.zero));
+			Assert.Null(BoatRules.QuestSea(RoadOf((0f, false), (500f, false)), Vector3.zero, BoatRules.QuestSeaReach));
 			TravelRoad portal = RoadOf((0f, false), (10f, false));
 			portal.Add(new Vector3(20f, 30f, 0f), TravelLeg.Portal);
 			portal.Add(new Vector3(400f, 30f, 0f), TravelLeg.Sea);
-			Assert.Null(BoatRules.QuestSea(portal, Vector3.zero));
+			Assert.Null(BoatRules.QuestSea(portal, Vector3.zero, BoatRules.QuestSeaReach));
+		}
+
+		[Fact]
+		public void ACitysQuestSailsFromAShorePastItsMoat()
+		{
+			// The shore 200 meters off the city's middle, within 120 meters of a moat 100 meters out
+			TravelRoad road = RoadOf((0f, false), (200f, false), (500f, true), (700f, false));
+			float reach = BoatRules.QuestSeaReach + CityDock.Edge(CityLayout.Box.Of(new Vector2(-80f, -60f), new Vector2(70f, 90f)), 10f);
+			Assert.Equal(220f, reach);
+			Assert.NotNull(BoatRules.QuestSea(road, Vector3.zero, reach));
 		}
 
 		[Fact]
