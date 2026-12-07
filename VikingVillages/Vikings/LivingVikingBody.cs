@@ -38,7 +38,7 @@ namespace VikingVillages
 		/// mode, and their color, and what a merchant that doesn't know the local player yet is called in place of plain
 		/// Viking
 		/// </summary>
-		private const string MerchantMark = "(Merchant)";
+		private const string MerchantMark = "(Trader)";
 		private const string GuardMark = "(Guard)";
 		private const string MerchantColor = "#FFD700";
 		private const string MerchantStranger = "Merchant";
@@ -488,7 +488,7 @@ namespace VikingVillages
 		/// after an NPC viking's that isn't traveling or a city's in NPCColor, a city's viking's mark after its name - the
 		/// Jarl's, its profession once it knows them, or "(Townsfolk)" (see CityFolk.NameMark) - "(Traveler)" after a
 		/// traveler's in TravelerColor, or
-		/// "(Merchant)" after a merchant's and "(Guard)" after its guard's in MerchantColor, once it knows them, and the
+		/// "(Trader)" after a merchant's and "(Guard)" after its guard's in MerchantColor, once it knows them, and the
 		/// short name of what it's doing on a line under it in JobColor, like "cook", once it knows them, while it's within
 		/// JobReach of the local player (see VillageLife.JobLabel). In debug mode, the traveler's or merchant's mark and
 		/// the short name whether it knows them or not, and while it's within JobReach, under the short name, a city

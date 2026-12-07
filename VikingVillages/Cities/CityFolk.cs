@@ -17,16 +17,19 @@ namespace VikingVillages
 		public static readonly int JarlKey = "kriona.VikingVillages.cityJarl".GetStableHashCode();
 
 		/// <summary>
-		/// The colors of the marks after a city's vikings' names - the Jarl's, the Watch's and everyone else's
+		/// The colors of the marks after a city's vikings' names - the Jarl's, the Watch's, the Merchant's, the yellow of
+		/// a wandering merchant's, and everyone else's
 		/// </summary>
 		internal const string JarlColor = "#FF66CC";
 		internal const string WatchColor = "#FFFFFF";
+		internal const string MerchantColor = "#FFD700";
 		internal const string FolkColor = "#33CCFF";
 
 		/// <summary>
 		/// Gets the mark shown after a city's viking's name - "(Jarl)" after the Jarl's in JarlColor, always, and once
-		/// the local player has met it, its profession, like "(Smith)", in WatchColor for the Watch and FolkColor for
-		/// the rest. Before that, "(Townsfolk)" after an NPC viking's in FolkColor, and nothing after a PC viking's
+		/// the local player has met it, its profession, like "(Smith)", in WatchColor for the Watch, MerchantColor for the
+		/// Merchant and FolkColor for the rest. Before that, "(Townsfolk)" after an NPC viking's in FolkColor, and nothing
+		/// after a PC viking's
 		/// </summary>
 		/// <param name="jarl">Whether it's the city's Jarl</param>
 		/// <param name="townsfolk">Whether it's one of a city's vikings</param>
@@ -46,9 +49,28 @@ namespace VikingVillages
 			}
 			if (met && profession != CityProfessions.Profession.None)
 			{
-				return(Colored("(" + CityProfessions.Name(profession) + ")", ((profession == CityProfessions.Profession.Watch) ? WatchColor : FolkColor)));
+				return(Colored("(" + CityProfessions.Name(profession) + ")", ProfessionColor(profession)));
 			}
 			return(npc ? Colored("(Townsfolk)", FolkColor) : "");
+		}
+
+		/// <summary>
+		/// Gets the color of a profession's mark - WatchColor for the Watch, MerchantColor for the Merchant and FolkColor
+		/// for the rest
+		/// </summary>
+		/// <param name="profession">The profession</param>
+		/// <returns>The color</returns>
+		private static string ProfessionColor(CityProfessions.Profession profession)
+		{
+			switch (profession)
+			{
+				case CityProfessions.Profession.Watch:
+					return(WatchColor);
+				case CityProfessions.Profession.Merchant:
+					return(MerchantColor);
+				default:
+					return(FolkColor);
+			}
 		}
 
 		/// <summary>

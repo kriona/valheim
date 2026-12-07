@@ -17,15 +17,18 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a met viking shows its profession, the Watch in white and everyone else in blue, PC or NPC
+		/// Checks that a met viking shows its profession, the Watch in white, the Merchant in yellow and everyone else in
+		/// blue, PC or NPC
 		/// </summary>
 		[Fact]
 		public void AMetVikingShowsItsProfession()
 		{
 			Assert.Equal("<color=" + CityFolk.WatchColor + ">(Watch)</color>", CityFolk.NameMark(false, true, false, true, CityProfessions.Profession.Watch));
+			Assert.Equal("<color=" + CityFolk.MerchantColor + ">(Merchant)</color>", CityFolk.NameMark(false, true, true, true, CityProfessions.Profession.Merchant));
 			Assert.Equal("<color=" + CityFolk.FolkColor + ">(Smith)</color>", CityFolk.NameMark(false, true, true, true, CityProfessions.Profession.Smith));
 			Assert.Equal("<color=" + CityFolk.FolkColor + ">(Farm Guard)</color>", CityFolk.NameMark(false, true, false, true, CityProfessions.Profession.FarmGuard));
 			Assert.NotEqual(CityFolk.WatchColor, CityFolk.FolkColor);
+			Assert.NotEqual(CityFolk.MerchantColor, CityFolk.FolkColor);
 		}
 
 		/// <summary>

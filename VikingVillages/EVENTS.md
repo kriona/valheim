@@ -107,7 +107,7 @@ An NPC Viking merchant comes to trade, with a PC Viking who guards them and pull
 - Each is rolled up as a Viking of that biome, the merchant as an NPC Viking and the guard as a PC Viking, never the archer, with a name no Viking of the village goes by and no byname. They arrive having eaten three of their biome's foods, and carrying 5-6 more
 - They're only visiting, so they're never the village's own - no bed, watch, quests or chores, and they don't count toward its Vikings. One who dies isn't brought back, and with Zombie Apocalypse rises as a zombie like any PC or NPC Viking
 - They never learn, use or teach a forsaken power, and you can't rename them or open their inventory. The merchant's wares are kept apart from their inventory, so they weigh nothing and never drop
-- Until they know you, the merchant shows as Merchant (?) and the guard as Viking (?). Once they do, the merchant has "(Merchant)" after their name and the guard "(Guard)", both in yellow, and with `debugmode` on, always
+- Until they know you, the merchant shows as Merchant (?) and the guard as Viking (?). Once they do, the merchant has "(Trader)" after their name and the guard "(Guard)", both in yellow, and with `debugmode` on, always
 
 **Their visit**
 
