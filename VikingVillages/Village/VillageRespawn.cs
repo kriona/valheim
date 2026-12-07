@@ -1550,49 +1550,80 @@ namespace VikingVillages
 		/// <param name="vikings">Its PC vikings' ZDOs, added to</param>
 		/// <param name="snapshot">The viking's values (see VillageDeparted.SnapshotOf)</param>
 		/// <param name="from">Where it comes from</param>
+		/// <param name="why">Set to why it couldn't come yet, for the log, or "" when it came</param>
 		/// <returns>Its ZDO, or null when it couldn't come yet</returns>
-		public static ZDO SpawnArrival(Village village, List<ZDO> vikings, byte[] snapshot, Vector3 from)
+		public static ZDO SpawnArrival(Village village, List<ZDO> vikings, byte[] snapshot, Vector3 from, out string why)
 		{
-			if (!ArrivalSpotFor(village, snapshot, from, out Vector3 spot, out bool outside))
+			if (!ArrivalSpotFor(village, snapshot, from, out Vector3 spot, out bool outside, out why))
 			{
 				return(null);
 			}
-			return(SpawnArrivalAt(village, vikings, snapshot, spot, outside));
+			ZDO zdo = SpawnArrivalAt(village, vikings, snapshot, spot, outside);
+			why = ((zdo == null) ? "a viking's prefab wasn't found" : "");
+			return(zdo);
 		}
 
 		/// <summary>
 		/// Finds where a viking that was on the road comes into a village - a spot out of every player's sight on the side
 		/// it came from, when no enemy is near (see ReadyToArrive), or for one coming home from a quest of a village that
 		/// was trapped when it left, or that left through a portal of the village and comes home out of it, the spot it
-		/// left from, inside the village
+		/// left from, inside the village, once it's clear there (see ClearToComeInside)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="snapshot">The viking's values (see VillageDeparted.SnapshotOf)</param>
 		/// <param name="from">Where it comes from</param>
 		/// <param name="spot">Set to where it comes in</param>
 		/// <param name="outside">Set to whether that's outside the fence</param>
+		/// <param name="why">Set to why it can't come yet, for the log, or "" when it can</param>
 		/// <returns>False when it can't come yet</returns>
-		public static bool ArrivalSpotFor(Village village, byte[] snapshot, Vector3 from, out Vector3 spot, out bool outside)
+		public static bool ArrivalSpotFor(Village village, byte[] snapshot, Vector3 from, out Vector3 spot, out bool outside, out string why)
 		{
 			spot = Vector3.zero;
 			outside = false;
 			// A village a player started has no house to give one until its beds bring them
 			if (village.Houses.Count == 0)
 			{
+				why = "the village has no house to give them yet";
 				return(false);
 			}
 			if (VillageQuests.ComingHome(snapshot, village) && VillageQuests.TrappedSpot(village, out Vector3 inside))
 			{
 				spot = inside;
-				return(village.FindEnemy(EnemyReach) == null);
+				return(ClearToComeInside(village, spot, out why));
 			}
 			// A quest that left through a portal of the village comes home out of it
 			if (VillageQuests.ComingHome(snapshot, village) && VillageQuests.ComingHomeByPortal(snapshot))
 			{
 				spot = from;
-				return(village.FindEnemy(EnemyReach) == null);
+				return(ClearToComeInside(village, spot, out why));
 			}
-			return(ReadyToArrive(village, from, out spot, out outside, out string _));
+			return(ReadyToArrive(village, from, out spot, out outside, out why));
+		}
+
+		/// <summary>
+		/// Checks whether vikings coming home from a quest can come in at a spot inside their village - the spot they left
+		/// a trapped village from, or the portal they left through - with no raid on and no hostile creature within
+		/// ArrivalClear of the spot, wherever else around the village one is
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="spot">Where they come in</param>
+		/// <param name="why">Set to why they can't come yet, for the log, or "" when they can</param>
+		/// <returns>True when they can</returns>
+		private static bool ClearToComeInside(Village village, Vector3 spot, out string why)
+		{
+			if (VillageRaids.On(village))
+			{
+				why = "a raid on the village";
+				return(false);
+			}
+			Character enemy = Village.FindEnemyNear(spot, ArrivalClear);
+			if (enemy != null)
+			{
+				why = "a hostile " + Utils.GetPrefabName(enemy.gameObject) + " at " + enemy.transform.position.ToString("F0") + ", within " + ArrivalClear.ToString("F0") + "m of where they come in at " + spot.ToString("F0");
+				return(false);
+			}
+			why = "";
+			return(true);
 		}
 
 		/// <summary>

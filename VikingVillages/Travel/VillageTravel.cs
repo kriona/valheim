@@ -169,6 +169,12 @@ namespace VikingVillages
 		private static readonly List<KeyValuePair<TravelEntry, float>> held = new List<KeyValuePair<TravelEntry, float>>();
 
 		/// <summary>
+		/// On a client, why each group handed to it is still waiting to come into its village, for the log and the
+		/// village's snapshot (see NoteWait)
+		/// </summary>
+		private static readonly Dictionary<TravelEntry, string> heldWhy = new Dictionary<TravelEntry, string>();
+
+		/// <summary>
 		/// How many console commands are running right now, so a viking spawned by one is noted as lost (see NoteSpawned)
 		/// </summary>
 		public static int CommandsRunning;
@@ -202,6 +208,7 @@ namespace VikingVillages
 			outSince.Clear();
 			onRoad.Clear();
 			held.Clear();
+			heldWhy.Clear();
 		}
 
 		/// <summary>
@@ -439,15 +446,17 @@ namespace VikingVillages
 					VillageDeparted.AddReturning(village, entry.Vikings);
 					Plugin.Log.LogInfo(entry.Vikings.Count + " vikings that left came back to the village at " + village.Farm.ToString("F0") + "'s beds");
 					held.RemoveAt(i);
+					heldWhy.Remove(entry);
 					continue;
 				}
+				string why = "";
 				if (entry.OnQuest)
 				{
-					ArriveTogether(village, vikings, entry);
+					ArriveTogether(village, vikings, entry, out why);
 				}
 				while (!entry.OnQuest && entry.Vikings.Count > 0)
 				{
-					ZDO zdo = VillageRespawn.SpawnArrival(village, vikings, entry.Vikings[0], entry.From);
+					ZDO zdo = VillageRespawn.SpawnArrival(village, vikings, entry.Vikings[0], entry.From, out why);
 					if (zdo == null)
 					{
 						break;
@@ -457,12 +466,55 @@ namespace VikingVillages
 				if (entry.Vikings.Count == 0)
 				{
 					held.RemoveAt(i);
+					heldWhy.Remove(entry);
 				}
 				else
 				{
 					held[i] = new KeyValuePair<TravelEntry, float>(entry, Time.time);
+					NoteWait(village, entry, why);
 				}
 			}
+		}
+
+		/// <summary>
+		/// Notes why a group handed to this client is still waiting to come into its village, writing it to the log the
+		/// first time and whenever the kind of wait changes (see WaitKind)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="entry">The group, still held</param>
+		/// <param name="why">Why it waits</param>
+		private static void NoteWait(Village village, TravelEntry entry, string why)
+		{
+			bool known = heldWhy.TryGetValue(entry, out string before);
+			heldWhy[entry] = why;
+			if (known && WaitKind(before) == WaitKind(why))
+			{
+				return;
+			}
+			if (!known)
+			{
+				TestLog.Count("Travel", (entry.OnQuest ? "quest groups held back from coming home" : "groups held back from coming into a village"));
+			}
+			if (TestLog.On || Player.m_debugMode)
+			{
+				Plugin.Log.LogInfo("Travel: " + entry.Vikings.Count + " vikings " + (entry.OnQuest ? "home from the quest " + (QuestKind)entry.QuestKind : "from the road") + " wait to come into the village at " + village.Farm.ToString("F0") + ((entry.Name.Length > 0) ? " (" + entry.Name + ")" : "") + " - " + ((why.Length > 0) ? why : "no reason given"));
+			}
+		}
+
+		/// <summary>
+		/// Gets the kind of wait a reason a group waits to come into its village gives - the reason up to where it says
+		/// where a creature or spot is, so a hostile moving about doesn't count as a new reason
+		/// </summary>
+		/// <param name="why">The reason, like "a hostile Deathsquito at (3790, 67, 2795), within 20m of ..."</param>
+		/// <returns>The kind, like "a hostile Deathsquito"</returns>
+		internal static string WaitKind(string why)
+		{
+			if (why == null)
+			{
+				return("");
+			}
+			int at = why.IndexOf(" at (", System.StringComparison.Ordinal);
+			return(((at < 0) ? why : why.Substring(0, at)).TrimEnd(','));
 		}
 
 		/// <summary>
@@ -473,15 +525,17 @@ namespace VikingVillages
 		/// <param name="village">The village, whose generator this client owns</param>
 		/// <param name="vikings">Its PC vikings' ZDOs, added to</param>
 		/// <param name="entry">The group, emptied as they come</param>
-		private static void ArriveTogether(Village village, List<ZDO> vikings, TravelEntry entry)
+		/// <param name="why">Set to why they couldn't all come yet, for the log, or "" when they came</param>
+		private static void ArriveTogether(Village village, List<ZDO> vikings, TravelEntry entry, out string why)
 		{
+			why = "";
 			List<byte[]> fallen = entry.Vikings.FindAll((byte[] snapshot) => VillageQuests.DiedOnQuest(snapshot));
 			List<byte[]> living = entry.Vikings.FindAll((byte[] snapshot) => !fallen.Contains(snapshot));
 			// A quest that sailed from the village sails home where a player can see it, on board its boats
 			bool sailed = VillageQuests.SailHome(village, vikings, entry, living);
 			Vector3 spot = Vector3.zero;
 			bool outside = false;
-			if (!sailed && living.Count > 0 && !VillageRespawn.ArrivalSpotFor(village, living[0], entry.From, out spot, out outside))
+			if (!sailed && living.Count > 0 && !VillageRespawn.ArrivalSpotFor(village, living[0], entry.From, out spot, out outside, out why))
 			{
 				return;
 			}
@@ -493,7 +547,7 @@ namespace VikingVillages
 			{
 				// Any of them not brought in on board come in the usual way, or at the village's middle
 				List<byte[]> left = entry.Vikings.FindAll((byte[] snapshot) => !fallen.Contains(snapshot));
-				if (left.Count > 0 && !VillageRespawn.ArrivalSpotFor(village, left[0], entry.From, out spot, out outside))
+				if (left.Count > 0 && !VillageRespawn.ArrivalSpotFor(village, left[0], entry.From, out spot, out outside, out string _))
 				{
 					spot = village.RallyPoint();
 					outside = false;
@@ -508,6 +562,7 @@ namespace VikingVillages
 			{
 				if (VillageRespawn.SpawnArrivalAt(village, vikings, entry.Vikings[0], spot, outside) == null)
 				{
+					why = "a viking's prefab wasn't found";
 					break;
 				}
 				entry.Vikings.RemoveAt(0);
@@ -564,6 +619,7 @@ namespace VikingVillages
 					continue;
 				}
 				ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.instance.GetServerPeerID(), HandBackRpc, new ZPackage(held[i].Key.Encode()));
+				heldWhy.Remove(held[i].Key);
 				held.RemoveAt(i);
 			}
 		}
@@ -1659,7 +1715,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists the groups the server has handed to this client to bring into a village, which it hasn't brought in yet
+		/// Lists the groups the server has handed to this client to bring into a village, which it hasn't brought in yet,
+		/// each with why it still waits once it has been tried
 		/// </summary>
 		/// <param name="farm">Where the village stands - its farm's planned spot or its anchor</param>
 		/// <returns>The groups</returns>
@@ -1670,7 +1727,12 @@ namespace VikingVillages
 			{
 				if (Utils.DistanceXZ(pair.Key.Destination, farm) <= FarmMatch)
 				{
-					arrivals.Add(VillageArrivals.FromEntry(pair.Key, "handed to this client to bring in"));
+					string where = "handed to this client to bring in";
+					if (heldWhy.TryGetValue(pair.Key, out string why) && why.Length > 0)
+					{
+						where += ", still waiting - " + why;
+					}
+					arrivals.Add(VillageArrivals.FromEntry(pair.Key, where));
 				}
 			}
 			return(arrivals);
