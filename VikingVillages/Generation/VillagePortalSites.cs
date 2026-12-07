@@ -14,7 +14,8 @@ namespace VikingVillages
 	/// The portal goes up as soon as the farm is picked, so a farm is never picked twice, and a server that stops
 	/// before it's done finds the portal and carries on when it's asked again. A new farm goes where the game would put
 	/// one (see FitsFarm), but in any of the biomes a portal leads to, and never where a farm is left abandoned (see
-	/// FarmSpawns.StaysAbandoned), which would get no village. A zone no one has been to is generated the way
+	/// FarmSpawns.StaysAbandoned), which would get no village - or, when no spot is as even as the game puts a farm on,
+	/// on the flattest spot found within LooseTerrainDelta that passed every other check. A zone no one has been to is generated the way
 	/// the game generates the zones just past where players are, without being shown, and a farm on ground already
 	/// generated is placed the same way
 	/// </remarks>
@@ -47,6 +48,19 @@ namespace VikingVillages
 		/// Seconds the server works on a question before giving up on generating the farm, and the portal with it
 		/// </summary>
 		private const float GiveUpTime = 300f;
+
+		/// <summary>
+		/// The most the ground can rise and fall across a new farm's spot, in meters, when no spot looked at is as even as
+		/// the game puts a farm on - about 7 degrees across the farm, well under the 25 its farmhouses can stand on
+		/// </summary>
+		private const float LooseTerrainDelta = 8f;
+
+		/// <summary>
+		/// How many times at most how much the ground rises and falls across a spot is measured, keeping the least - the
+		/// game tries each zone that many times for a location, and a farm, as wide as its zone, always stands at the
+		/// zone's middle, so only the measure, from points picked at random, changes
+		/// </summary>
+		private const int TerrainTries = 6;
 
 		/// <summary>
 		/// Works on a client's question about an Ashlands or Deep North village's portal - finding the village it leads
@@ -197,7 +211,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Picks where the village a portal leads to stands - a farm no one has found yet, or else a new one in a zone
 		/// no one has been to, added to the world's plan of its locations, or else a spot for a new one on ground already
-		/// generated, placed as it's generated (see Generate)
+		/// generated, placed as it's generated (see Generate) - or, when no spot is as even as the game puts a farm on, the
+		/// flattest within LooseTerrainDelta, where no one has been first
 		/// </summary>
 		/// <param name="biome">The biome it has to be in, or none for any a portal can lead to</param>
 		/// <param name="destination">Where the farm stands</param>
@@ -233,8 +248,33 @@ namespace VikingVillages
 				how = "a new farm on open ground";
 				return(true);
 			}
+			if (unexplored.HasFallback)
+			{
+				destination = unexplored.Fallback;
+				ZoneSystem.instance.RegisterLocation(location, destination, false);
+				how = "a new farm where no one has been" + FallbackNote(unexplored, location);
+				return(true);
+			}
+			if (open.HasFallback)
+			{
+				destination = open.Fallback;
+				how = "a new farm on open ground" + FallbackNote(open, location);
+				return(true);
+			}
 			why = farms.Describe("planned farms") + "; " + unexplored.Describe("spots where no one has been") + "; " + open.Describe("spots on open ground");
 			return(false);
+		}
+
+		/// <summary>
+		/// Describes a spot fallen back on for being the flattest found, for the log - like ", on ground rising and falling
+		/// 4.8m, the flattest of 684 spots over the 4.0m the game allows"
+		/// </summary>
+		/// <param name="tally">The tally of the search that kept it</param>
+		/// <param name="location">The farm's location</param>
+		/// <returns>The description</returns>
+		private static string FallbackNote(PortalSiteTally tally, ZoneSystem.ZoneLocation location)
+		{
+			return(", on ground rising and falling " + tally.FallbackDelta.ToString("F1") + "m, the flattest of " + tally.Count(PortalSiteTally.Reason.TerrainDelta) + " spots over the " + location.m_maxTerrainDelta.ToString("F1") + "m the game allows");
 		}
 
 		/// <summary>
@@ -298,12 +338,13 @@ namespace VikingVillages
 		/// Picks a spot for a new farm in a zone picked at random (see DrawZone), with no location planned - one never
 		/// generated, or one already generated with nothing near it (see IsClear) - looking at each zone once. The spot is
 		/// moved a few meters at most to where a farm isn't left abandoned (see FarmSpawns.VillageSpot), so its farm gets
-		/// its village
+		/// its village. The flattest spot turned down only as too uneven, within LooseTerrainDelta, is kept in the tally to
+		/// fall back on
 		/// </summary>
 		/// <param name="location">The farm's location</param>
 		/// <param name="biome">The biome it has to be in, or none for any a portal can lead to</param>
 		/// <param name="generated">True for a zone already generated</param>
-		/// <param name="tally">Counts the spots looked at and why each was turned down</param>
+		/// <param name="tally">Counts the spots looked at and why each was turned down, keeping the spot to fall back on</param>
 		/// <param name="spot">The spot, on the ground</param>
 		/// <returns>False when none of SiteTries spots will do</returns>
 		private static bool PickSite(ZoneSystem.ZoneLocation location, Heightmap.Biome biome, bool generated, PortalSiteTally tally, out Vector3 spot)
@@ -356,6 +397,12 @@ namespace VikingVillages
 				if (reason == PortalSiteTally.Reason.TerrainDelta)
 				{
 					tally.AddUneven(delta, location.m_maxTerrainDelta);
+					// The checks past the ground's evenness are made only for a spot flatter than the one kept, since IsClear
+					// looks through the objects around it
+					if (delta >= location.m_minTerrainDelta && tally.BeatsFallback(delta, LooseTerrainDelta) && FitsPastDelta(location, spot, generated))
+					{
+						tally.Offer(spot, delta, LooseTerrainDelta);
+					}
 				}
 				else
 				{
@@ -364,6 +411,20 @@ namespace VikingVillages
 			}
 			spot = Vector3.zero;
 			return(false);
+		}
+
+		/// <summary>
+		/// Checks whether a farm can stand at a spot turned down only as too uneven - the checks after how much the ground
+		/// rises and falls: away from similar locations (see NearSimilar), not left abandoned (see
+		/// FarmSpawns.StaysAbandoned) and, on ground already generated, with nothing near it (see IsClear)
+		/// </summary>
+		/// <param name="location">The farm's location</param>
+		/// <param name="spot">The spot, on the ground</param>
+		/// <param name="generated">True for a zone already generated</param>
+		/// <returns>True when it can</returns>
+		private static bool FitsPastDelta(ZoneSystem.ZoneLocation location, Vector3 spot, bool generated)
+		{
+			return(!NearSimilar(location, spot) && !FarmSpawns.StaysAbandoned(spot) && (!generated || IsClear(spot)));
 		}
 
 		/// <summary>
@@ -419,10 +480,10 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a farm can stand at a spot, the way ZoneSystem.GenerateLocationsTimeSliced checks a spot for a
-		/// location - its biome area, height above the water, how much the ground rises and falls across it and how far
-		/// it is from the farms near it - for a village of the Plains or an easier biome (see VillageCooking.BiomeAt)
-		/// rather than the farm's own, and away from the
-		/// world's start location (see StartClearance) - giving the first check it fails, for the log
+		/// location - its biome area, height above the water, how much the ground rises and falls across it (see
+		/// TerrainDelta) and how far it is from the farms near it - for a village of the Plains or an easier biome (see
+		/// VillageCooking.BiomeAt) rather than the farm's own, and away from the world's start location (see
+		/// StartClearance) - giving the first check it fails, for the log
 		/// </summary>
 		/// <param name="location">The farm's location</param>
 		/// <param name="biome">The biome it has to be in, or none for any a portal can lead to</param>
@@ -451,16 +512,51 @@ namespace VikingVillages
 			{
 				return(PortalSiteTally.Reason.Altitude);
 			}
-			WorldGenerator.instance.GetTerrainDelta(spot, location.m_exteriorRadius, out delta, out Vector3 _);
+			delta = TerrainDelta(location, spot);
 			if (delta > location.m_maxTerrainDelta || delta < location.m_minTerrainDelta)
 			{
 				return(PortalSiteTally.Reason.TerrainDelta);
 			}
-			if (location.m_minDistanceFromSimilar > 0f && ZoneSystem.instance.HaveLocationInRange(location.m_prefab.m_assetID, location.m_group, spot, location.m_minDistanceFromSimilar))
+			if (NearSimilar(location, spot))
 			{
 				return(PortalSiteTally.Reason.NearSimilar);
 			}
 			return(PortalSiteTally.Reason.None);
+		}
+
+		/// <summary>
+		/// Measures how much the ground rises and falls across a farm's spot the way the game does for a location (see
+		/// WorldGenerator.GetTerrainDelta), from points picked at random - measured again, up to TerrainTries times in all,
+		/// while it's over the most the game allows but within LooseTerrainDelta, keeping the least, the way
+		/// ZoneSystem.GenerateLocationsTimeSliced tries a zone again
+		/// </summary>
+		/// <param name="location">The farm's location</param>
+		/// <param name="spot">The spot, on the ground</param>
+		/// <returns>The least measured, in meters</returns>
+		private static float TerrainDelta(ZoneSystem.ZoneLocation location, Vector3 spot)
+		{
+			float least = float.MaxValue;
+			for (int i = 0; i < TerrainTries; i++)
+			{
+				WorldGenerator.instance.GetTerrainDelta(spot, location.m_exteriorRadius, out float delta, out Vector3 _);
+				least = Mathf.Min(least, delta);
+				if (least <= location.m_maxTerrainDelta || least > LooseTerrainDelta)
+				{
+					break;
+				}
+			}
+			return(least);
+		}
+
+		/// <summary>
+		/// Checks whether a farm's spot is too near a location like it, the way the game checks a spot for a location
+		/// </summary>
+		/// <param name="location">The farm's location</param>
+		/// <param name="spot">The spot</param>
+		/// <returns>True when it is</returns>
+		private static bool NearSimilar(ZoneSystem.ZoneLocation location, Vector3 spot)
+		{
+			return(location.m_minDistanceFromSimilar > 0f && ZoneSystem.instance.HaveLocationInRange(location.m_prefab.m_assetID, location.m_group, spot, location.m_minDistanceFromSimilar));
 		}
 
 		/// <summary>

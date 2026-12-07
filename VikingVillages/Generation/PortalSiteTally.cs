@@ -1,11 +1,13 @@
 using System.Collections.Generic;
 using System.Globalization;
+using UnityEngine;
 
 namespace VikingVillages
 {
 	/// <summary>
 	/// Counts why the planned farms and the spots looked at for the village a portal leads to were turned down, for the
-	/// log when none will do (see VillagePortalSites)
+	/// log when none will do, and keeps the flattest spot turned down only as too uneven to fall back on (see
+	/// VillagePortalSites)
 	/// </summary>
 	internal sealed class PortalSiteTally
 	{
@@ -68,6 +70,74 @@ namespace VikingVillages
 		/// </summary>
 		private float flattest = float.MaxValue;
 		private float allowed;
+
+		/// <summary>
+		/// The flattest spot turned down only as too uneven, within the looser limit it's offered with (see Offer), and
+		/// how much the ground rose and fell across it, in meters - float.MaxValue while there's none
+		/// </summary>
+		private Vector3 fallback;
+		private float fallbackDelta = float.MaxValue;
+
+		/// <summary>
+		/// Whether a spot to fall back on has been kept
+		/// </summary>
+		internal bool HasFallback
+		{
+			get
+			{
+				return(fallbackDelta < float.MaxValue);
+			}
+		}
+
+		/// <summary>
+		/// The spot kept to fall back on
+		/// </summary>
+		internal Vector3 Fallback
+		{
+			get
+			{
+				return(fallback);
+			}
+		}
+
+		/// <summary>
+		/// How much the ground rose and fell across the spot kept to fall back on, in meters
+		/// </summary>
+		internal float FallbackDelta
+		{
+			get
+			{
+				return(fallbackDelta);
+			}
+		}
+
+		/// <summary>
+		/// Checks whether a spot turned down as too uneven would be kept to fall back on, should it pass the rest of the
+		/// checks - within the looser limit and flatter than the one kept already
+		/// </summary>
+		/// <param name="delta">How much the ground rose and fell across it, in meters</param>
+		/// <param name="loosest">The most the ground can rise and fall across a spot fallen back on, in meters</param>
+		/// <returns>True when it would</returns>
+		internal bool BeatsFallback(float delta, float loosest)
+		{
+			return(delta <= loosest && delta < fallbackDelta);
+		}
+
+		/// <summary>
+		/// Keeps a spot turned down only as too uneven to fall back on, when it's within the looser limit and flatter
+		/// than the one kept already (see BeatsFallback)
+		/// </summary>
+		/// <param name="spot">The spot</param>
+		/// <param name="delta">How much the ground rose and fell across it, in meters</param>
+		/// <param name="loosest">The most the ground can rise and fall across a spot fallen back on, in meters</param>
+		internal void Offer(Vector3 spot, float delta, float loosest)
+		{
+			if (BeatsFallback(delta, loosest))
+			{
+				fallback = spot;
+				fallbackDelta = delta;
+			}
+		}
 
 		/// <summary>
 		/// Counts a planned farm or spot turned down

@@ -1,8 +1,10 @@
+using UnityEngine;
+
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests the tally of why the planned farms and spots looked at for a portal's village were turned down, and how the
-	/// log describes it
+	/// Tests the tally of why the planned farms and spots looked at for a portal's village were turned down, how the
+	/// log describes it, and the spot it keeps to fall back on
 	/// </summary>
 	public class PortalSiteTallyTests
 	{
@@ -48,6 +50,51 @@ namespace VikingVillages.Tests
 			tally.Add(PortalSiteTally.Reason.NotClear);
 			Assert.Equal(3, tally.Count(PortalSiteTally.Reason.TerrainDelta));
 			Assert.Equal("of 2000 spots on open ground: 1 in a zone with a location, 3 too uneven (the flattest 5.3m, 4.0m allowed), 1 near something built or another location", tally.Describe("spots on open ground"));
+		}
+
+		/// <summary>
+		/// Checks that a tally with no spot offered has none to fall back on
+		/// </summary>
+		[Fact]
+		public void HasNoFallbackAtFirst()
+		{
+			PortalSiteTally tally = new PortalSiteTally();
+			Assert.False(tally.HasFallback);
+			Assert.True(tally.BeatsFallback(8f, 8f));
+		}
+
+		/// <summary>
+		/// Checks that the flattest spot offered within the looser limit is kept, and one over it never is
+		/// </summary>
+		[Fact]
+		public void KeepsTheFlattestFallbackWithinTheLimit()
+		{
+			PortalSiteTally tally = new PortalSiteTally();
+			tally.Offer(new Vector3(1f, 0f, 1f), 9.2f, 8f);
+			Assert.False(tally.HasFallback);
+			tally.Offer(new Vector3(2f, 0f, 2f), 6.5f, 8f);
+			tally.Offer(new Vector3(3f, 0f, 3f), 4.8f, 8f);
+			tally.Offer(new Vector3(4f, 0f, 4f), 7f, 8f);
+			Assert.True(tally.HasFallback);
+			Assert.Equal(new Vector3(3f, 0f, 3f), tally.Fallback);
+			Assert.Equal(4.8f, tally.FallbackDelta);
+			Assert.False(tally.BeatsFallback(5f, 8f));
+			Assert.True(tally.BeatsFallback(4.5f, 8f));
+		}
+
+		/// <summary>
+		/// Checks that a spot offered to fall back on leaves the counts and the log's words as they are
+		/// </summary>
+		[Fact]
+		public void FallbackLeavesTheDescriptionAlone()
+		{
+			PortalSiteTally tally = new PortalSiteTally();
+			tally.Tried = 2;
+			tally.AddUneven(4.8f, 4f);
+			tally.Offer(new Vector3(3f, 0f, 3f), 4.8f, 8f);
+			tally.AddUneven(9.2f, 4f);
+			Assert.Equal(2, tally.Count(PortalSiteTally.Reason.TerrainDelta));
+			Assert.Equal("of 2 spots: 2 too uneven (the flattest 4.8m, 4.0m allowed)", tally.Describe("spots"));
 		}
 
 		/// <summary>

@@ -17,8 +17,9 @@ namespace VikingVillages
 	/// VillagePortals.WaitingTag), which no other portal has, so it leads nowhere. The client asks about all of the hub's
 	/// portals at once, in the order of where they stand in its design, so each city's are joined the same way, and the
 	/// server finds the village each leads to in the background, one portal of the world's at a time, answering as soon
-	/// as it's found and setting it up after (see PortalVillageQueue). A biome the server finds no village for leaves its
-	/// portal unjoined
+	/// as it's found and setting it up after (see PortalVillageQueue). A portal the server finds no village for is asked
+	/// about again RetryDelay later, each search drawing new spots, up to MaxTries times while the world runs, and again
+	/// each time it's loaded (see AsksAgain)
 	/// </remarks>
 	internal static class CityHub
 	{
@@ -34,7 +35,8 @@ namespace VikingVillages
 		internal const string HubPortal = VillagePortals.WoodPortal;
 
 		/// <summary>
-		/// On a city's anchor, which of its hub's portals are joined or have been given up on, a bit for each of Biomes
+		/// On a city's anchor, which of its hub's portals are joined, or missing from the hub's design, a bit for each of
+		/// Biomes
 		/// </summary>
 		public static readonly int DoneKey = "kriona.VikingVillages.cityHubDone".GetStableHashCode();
 
@@ -73,6 +75,20 @@ namespace VikingVillages
 		private static float nextCheck;
 
 		/// <summary>
+		/// Seconds after the server finds no village for a portal before it's asked about again, and how many times it's
+		/// asked about at most while the world runs
+		/// </summary>
+		internal const float RetryDelay = 600f;
+		internal const int MaxTries = 3;
+
+		/// <summary>
+		/// How many times the server found no village for each city's portal while the world runs, by the anchor and
+		/// biome, and when it's next asked about
+		/// </summary>
+		private static readonly Dictionary<string, int> failures = new Dictionary<string, int>();
+		private static readonly Dictionary<string, float> retryAt = new Dictionary<string, float>();
+
+		/// <summary>
 		/// Registers the RPCs with a world's routed RPC, starting the world with no questions
 		/// </summary>
 		public static void Register()
@@ -86,12 +102,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Forgets the server's answers when leaving a world
+		/// Forgets the server's answers and the portals it found no village for when leaving a world
 		/// </summary>
 		public static void Forget()
 		{
 			answers.Clear();
 			askedAt.Clear();
+			failures.Clear();
+			retryAt.Clear();
 		}
 
 		/// <summary>
@@ -184,12 +202,20 @@ namespace VikingVillages
 					}
 					else
 					{
-						Plugin.Log.LogInfo("City: found no village in the " + Biomes[index] + " for the city at " + anchor.ToString("F0") + "'s portal to lead to");
+						answers.Remove(key);
+						NoVillage(key, anchor, index);
+						continue;
 					}
 					joined |= 1 << index;
 					continue;
 				}
 				if (name.Length == 0 || !PortalVillageQueue.Ready)
+				{
+					continue;
+				}
+				failures.TryGetValue(key, out int failed);
+				retryAt.TryGetValue(key, out float due);
+				if (!AsksAgain(failed, due, Time.time))
 				{
 					continue;
 				}
@@ -206,9 +232,44 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists a city's hub portals not yet joined or given up on, in the order they're joined
+		/// Notes that the server found no village for a city's portal, counting it and putting off asking again by
+		/// RetryDelay - unless it's waiting to ask again already, when the answer is to a question sent before the last
+		/// one came back
 		/// </summary>
-		/// <param name="done">The bits of those joined or given up on (see DoneKey)</param>
+		/// <param name="key">The question's key</param>
+		/// <param name="anchor">Where the city's anchor stands</param>
+		/// <param name="index">The portal's index into Biomes</param>
+		private static void NoVillage(string key, Vector3 anchor, int index)
+		{
+			if (retryAt.TryGetValue(key, out float due) && Time.time < due)
+			{
+				return;
+			}
+			failures.TryGetValue(key, out int failed);
+			failed++;
+			failures[key] = failed;
+			retryAt[key] = Time.time + RetryDelay;
+			string next = ((failed < MaxTries) ? "it's asked about again in " + (RetryDelay / 60f).ToString("F0") + " minutes" : "it's given up on until the world is loaded again");
+			Plugin.Log.LogInfo("City: found no village in the " + Biomes[index] + " for the city at " + anchor.ToString("F0") + "'s portal to lead to, " + failed + " of " + MaxTries + " tries, so " + next);
+		}
+
+		/// <summary>
+		/// Checks whether this client asks the server about a city's portal it found no village for - never asked about
+		/// yet, or asked fewer than MaxTries times and RetryDelay past the last
+		/// </summary>
+		/// <param name="failed">How many times the server found no village for it while the world runs</param>
+		/// <param name="due">When it's next asked about, on Time.time's clock</param>
+		/// <param name="now">The time now, on Time.time's clock</param>
+		/// <returns>True when it asks</returns>
+		internal static bool AsksAgain(int failed, float due, float now)
+		{
+			return(failed == 0 || (failed < MaxTries && now >= due));
+		}
+
+		/// <summary>
+		/// Lists a city's hub portals not yet joined, in the order they're joined
+		/// </summary>
+		/// <param name="done">The bits of those joined (see DoneKey)</param>
 		/// <param name="count">How many portals the hub has</param>
 		/// <returns>Their indexes into Biomes</returns>
 		internal static List<int> Unjoined(int done, int count)
