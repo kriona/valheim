@@ -307,7 +307,7 @@ namespace VikingVillages
 			public override string Describe()
 			{
 				string what = ((ore != null) ? oreAdded + "/" + oreCount + " " + ore : fuelAdded + "/" + fuelCount + " " + fuel);
-				return("Smelting " + what + " at " + Utils.GetPrefabName(smelter.gameObject));
+				return("Smelting " + what + " at " + ((smelter != null) ? Utils.GetPrefabName(smelter.gameObject) : "a smelter no longer loaded"));
 			}
 
 			/// <summary>

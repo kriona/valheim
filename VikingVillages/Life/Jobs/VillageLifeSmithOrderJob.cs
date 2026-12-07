@@ -433,7 +433,7 @@ namespace VikingVillages
 			/// <returns>What it's doing</returns>
 			public override string Describe()
 			{
-				return("Asking the Smith for " + ((smith != null) ? smith.m_nview.GetZDO().GetString(CityOrders.PrefabKey, "") : "an order"));
+				return("Asking the Smith for " + ((smith != null && smith.m_nview != null && smith.m_nview.IsValid()) ? smith.m_nview.GetZDO().GetString(CityOrders.PrefabKey, "") : "an order"));
 			}
 
 			/// <summary>

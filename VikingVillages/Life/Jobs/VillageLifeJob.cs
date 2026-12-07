@@ -103,7 +103,8 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Describes the job for the debug hover text
+			/// Describes the job for the debug hover text. It's also called once Tick has ended the job, when what the
+			/// job was about may already be destroyed or unloaded, so an override checks each Unity object it reads from
 			/// </summary>
 			/// <returns>Its name, and how far along it is for a job that says</returns>
 			public virtual string Describe()
