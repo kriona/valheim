@@ -98,4 +98,22 @@ namespace VikingVillages
 			}
 		}
 	}
+
+	/// <summary>
+	/// Leaves building pieces whole when a village's dummy or a viking training on it hits them (see
+	/// VillageTraining.SparesPieces) - stopped where the hit is sent, on the client the swing, throw or arrow comes from
+	/// </summary>
+	[HarmonyPatch(typeof(WearNTear), nameof(WearNTear.Damage))]
+	public static class TrainingPieceDamagePatch
+	{
+		/// <summary>
+		/// Drops the hit when it comes from someone sparring
+		/// </summary>
+		/// <param name="hit">The hit</param>
+		/// <returns>False to drop the hit, true to let the game send it</returns>
+		private static bool Prefix(HitData hit)
+		{
+			return(hit == null || !VillageTraining.SparesPieces(hit.GetAttacker()));
+		}
+	}
 }

@@ -401,6 +401,26 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether someone's hits leave building pieces whole - a village's dummy swinging or throwing back, and a
+		/// viking training on one, whose swings and arrows that miss it would otherwise wear down the floor it stands on,
+		/// like the stone floor of a city's barracks yard. Asked on the client the hit comes from, which runs the viking
+		/// </summary>
+		/// <param name="attacker">Who hit the piece, or null</param>
+		/// <returns>True when the piece takes no damage</returns>
+		public static bool SparesPieces(Character attacker)
+		{
+			if (attacker == null)
+			{
+				return(false);
+			}
+			if (IsDummy(attacker))
+			{
+				return(true);
+			}
+			return(attacker.TryGetComponent(out VillageLife life) && life.SparringPartner() != null);
+		}
+
+		/// <summary>
 		/// The vikings shooting at a dummy as they train their archery, whose arrows can hit it (see Hittable)
 		/// </summary>
 		private static readonly HashSet<Character> archers = new HashSet<Character>();

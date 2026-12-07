@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Vikings;
 using UnityEngine;
 
 namespace VikingVillages
@@ -503,6 +504,42 @@ namespace VikingVillages
 			{
 				float above = record.Position.y - ZoneSystem.instance.GetGroundHeight(record.Position);
 				Plugin.Log.LogInfo("Missing: the village at " + village.Farm.ToString("F0") + " has lost its " + name + " noted at " + record.Position.ToString("F1") + ", " + above.ToString("F2") + "m above the ground there");
+			}
+		}
+
+		/// <summary>
+		/// Writes to the log, in test or debug mode, a living viking's hit taking health from one of a village's noted
+		/// pieces - who hit it and at what job, the piece, the damage and the health left - counting it by prefab
+		/// </summary>
+		/// <param name="wear">The piece hit</param>
+		/// <param name="attacker">Who hit it, or null</param>
+		/// <param name="before">The piece's health before the hit</param>
+		public static void ReportHit(WearNTear wear, Character attacker, float before)
+		{
+			if (!(TestLog.On || Player.m_debugMode) || wear == null || !VikingCore.IsLivingViking(attacker))
+			{
+				return;
+			}
+			// A piece the hit destroyed has lost its ZDO by now, which leaves it no health
+			ZDO zdo = ((wear.m_nview != null && wear.m_nview.IsValid()) ? wear.m_nview.GetZDO() : null);
+			float after = ((zdo != null) ? zdo.GetFloat(ZDOVars.s_health, wear.m_health) : 0f);
+			if (after >= before)
+			{
+				return;
+			}
+			string name = Utils.GetPrefabName(wear.gameObject);
+			int prefab = name.GetStableHashCode();
+			Vector3 position = wear.transform.position;
+			foreach (Village village in Village.Loaded())
+			{
+				if (village.Zdo == null || !village.OwnsPiece(position) || !IsNotedAt(Read(village.Zdo), prefab, position))
+				{
+					continue;
+				}
+				TestLog.Count("Noted pieces hit by vikings", name);
+				string job = (attacker.TryGetComponent(out VillageLife life) ? life.LogJob() : "not a village's");
+				Plugin.Log.LogInfo("Piece hit: " + TestLog.Name(attacker, "F1") + " (" + job + ") hits the " + name + " at " + position.ToString("F1") + " of the village at " + village.Farm.ToString("F0") + " for " + (before - after).ToString("F0") + ", " + ((after > 0f) ? "leaving it " + after.ToString("F0") + " of " + wear.m_health.ToString("F0") + " health" : "destroying it"));
+				return;
 			}
 		}
 

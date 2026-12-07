@@ -266,6 +266,42 @@ namespace VikingVillages
 	}
 
 	/// <summary>
+	/// Writes a living viking's hits on a village's noted pieces to the test log, on the client that owns the piece (see
+	/// VillageRecords.ReportHit)
+	/// </summary>
+	[HarmonyPatch(typeof(WearNTear), nameof(WearNTear.RPC_Damage))]
+	public static class TestLogPieceHitPatch
+	{
+		/// <summary>
+		/// Keeps the piece's health before the hit, when this client owns it
+		/// </summary>
+		/// <param name="__instance">The piece hit</param>
+		/// <param name="__state">Set to its health, or 0 when the game won't apply the hit here</param>
+		private static void Prefix(WearNTear __instance, out float __state)
+		{
+			__state = 0f;
+			if ((TestLog.On || Player.m_debugMode) && __instance.m_nview != null && __instance.m_nview.IsValid() && __instance.m_nview.IsOwner())
+			{
+				__state = __instance.m_nview.GetZDO().GetFloat(ZDOVars.s_health, __instance.m_health);
+			}
+		}
+
+		/// <summary>
+		/// Writes the hit when it took some of the piece's health
+		/// </summary>
+		/// <param name="__instance">The piece hit</param>
+		/// <param name="hit">The hit</param>
+		/// <param name="__state">Its health before the hit</param>
+		private static void Postfix(WearNTear __instance, HitData hit, float __state)
+		{
+			if (__state > 0f && hit != null)
+			{
+				VillageRecords.ReportHit(__instance, hit.GetAttacker(), __state);
+			}
+		}
+	}
+
+	/// <summary>
 	/// Writes a fire's flames, or anything else dealing fire damage, setting a village viking burning (see
 	/// VillageLife.LogBurn)
 	/// </summary>
