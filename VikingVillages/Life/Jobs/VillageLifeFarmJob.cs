@@ -316,7 +316,7 @@ namespace VikingVillages
 				ItemDrop.ItemData load = gives.Clone();
 				int amount = ForageAmount(pickable);
 				load.m_stack = CarriedLootOf(load) + amount;
-				if (CarryRoom(load, CarryLoot) < amount || !chests.Exists((Container chest) => HasRoom(chest, load, chests)))
+				if (CarryRoom(load, CarryLoot) < amount || !AnyHasRoom(load, chests))
 				{
 					continue;
 				}

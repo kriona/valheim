@@ -315,7 +315,7 @@ namespace VikingVillages
 				}
 				int amount = HoneyIn(hive, honey);
 				honey.m_stack = CarriedLootOf(honey) + amount;
-				if (CarryRoom(honey, CarryLoot) >= amount && chests.Exists((Container chest) => HasRoom(chest, honey, chests)))
+				if (CarryRoom(honey, CarryLoot) >= amount && AnyHasRoom(honey, chests))
 				{
 					nearest = hive;
 					nearestDistance = distance;

@@ -181,9 +181,10 @@ namespace VikingVillages
 			List<Container> usable = UsableChests();
 			Container best = null;
 			float bestDistance = float.MaxValue;
+			int villageStacks = -1;
 			foreach (Container chest in VillageChests(village))
 			{
-				if (Avoided(chest.m_nview.GetZDO().m_uid) || !OpenByOther(chest) || ChestRoom(chest, item, usable) <= 0)
+				if (Avoided(chest.m_nview.GetZDO().m_uid) || !OpenByOther(chest) || ChestRoom(chest, item, usable, ref villageStacks) <= 0)
 				{
 					continue;
 				}
@@ -370,10 +371,11 @@ namespace VikingVillages
 			Container best = null;
 			int bestRank = int.MaxValue;
 			float bestDistance = float.MaxValue;
+			int villageStacks = -1;
 			foreach (Container chest in chests)
 			{
 				bool holdsItem = chest.GetInventory().GetAllItems().Exists((ItemDrop.ItemData stored) => SameStack(stored, item));
-				int rank = ChestRankFor(ChestRoom(chest, item, chests), StackRoom(chest, item), holdsItem, item.m_stack);
+				int rank = ChestRankFor(ChestRoom(chest, item, chests, ref villageStacks), StackRoom(chest, item), holdsItem, item.m_stack);
 				if (rank < 0)
 				{
 					continue;
@@ -517,7 +519,34 @@ namespace VikingVillages
 		/// <returns>True when it wants it</returns>
 		private static bool WantsLoot(ItemDrop.ItemData item, List<Container> chests, bool mayLeave)
 		{
-			return(chests.Exists((Container chest) => ChestRoom(chest, item, chests) > 0) || (mayLeave && KindOf(item) == StoreKind.Other));
+			int villageStacks = -1;
+			foreach (Container chest in chests)
+			{
+				if (ChestRoom(chest, item, chests, ref villageStacks) > 0)
+				{
+					return(true);
+				}
+			}
+			return(mayLeave && KindOf(item) == StoreKind.Other);
+		}
+
+		/// <summary>
+		/// Checks whether any of the village's chests the viking may use has room for all of an item - see ChestRoom
+		/// </summary>
+		/// <param name="item">The item</param>
+		/// <param name="chests">The village's chests the viking may use</param>
+		/// <returns>True when one has</returns>
+		private static bool AnyHasRoom(ItemDrop.ItemData item, List<Container> chests)
+		{
+			int villageStacks = -1;
+			foreach (Container chest in chests)
+			{
+				if (ChestRoom(chest, item, chests, ref villageStacks) >= item.m_stack)
+				{
+					return(true);
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>
@@ -581,6 +610,23 @@ namespace VikingVillages
 		/// <returns>How many fit</returns>
 		private static int ChestRoom(Container chest, ItemDrop.ItemData item, List<Container> chests)
 		{
+			int villageStacks = -1;
+			return(ChestRoom(chest, item, chests, ref villageStacks));
+		}
+
+		/// <summary>
+		/// Works out how many of an item the vikings may put in a chest (see ChestRoom), for one of many chests weighed
+		/// for the same item - the village's stacks of it counted only once, by the first chest that needs them
+		/// </summary>
+		/// <param name="chest">The chest</param>
+		/// <param name="item">The item</param>
+		/// <param name="chests">The village's chests the vikings may use, for counting its stacks of an item they don't
+		/// use, or null for wood and food</param>
+		/// <param name="villageStacks">The village's stacks of the item in the chests, or -1 before they're counted, set
+		/// once they are</param>
+		/// <returns>How many fit</returns>
+		private static int ChestRoom(Container chest, ItemDrop.ItemData item, List<Container> chests, ref int villageStacks)
+		{
 			// A city's chest keeps only its own things (see CityChests), and one it was built with that keeps nothing in
 			// particular, like a house's private chest, takes nothing that has a chest of its own
 			CityChests.Kept[] keeps = CityChests.KeepsOf(chest);
@@ -618,8 +664,11 @@ namespace VikingVillages
 				}
 			}
 			bool counted = (kind == StoreKind.Other && chests != null && (!holdsItem || maxStack == 1));
-			int villageStacks = (counted ? StacksIn(item, chests) : 0);
-			return(ChestRoomFor(kind, slots, store.m_inventory.Count, woodSlots, holdsFood, holdsItem, villageStacks, KeptStacks(item), stackRoom, maxStack));
+			if (counted && villageStacks < 0)
+			{
+				villageStacks = StacksIn(item, chests);
+			}
+			return(ChestRoomFor(kind, slots, store.m_inventory.Count, woodSlots, holdsFood, holdsItem, (counted ? villageStacks : 0), KeptStacks(item), stackRoom, maxStack));
 		}
 
 		/// <summary>
