@@ -25,14 +25,13 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a city's map is sold from the Plains on, marking the nearest city still to be found, which the
-		/// server looks for among the world's cities
+		/// Checks that a city's map is sold in every biome, one copy a visit, marking the nearest city still to be found,
+		/// which the server looks for among the world's cities
 		/// </summary>
 		[Fact]
-		public void ACitysMapIsSoldFromThePlainsOn()
+		public void ACitysMapIsSoldInEveryBiome()
 		{
-			Assert.Null(TraderMaps.Find(TraderStock.Mountains, "city"));
-			for (int biome = TraderStock.Plains; biome <= TraderStock.DeepNorth; biome++)
+			for (int biome = TraderStock.Meadows; biome <= TraderStock.DeepNorth; biome++)
 			{
 				TraderMaps.Offer city = TraderMaps.Find(biome, "city");
 				Assert.NotNull(city);
