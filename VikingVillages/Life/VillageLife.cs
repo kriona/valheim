@@ -2370,8 +2370,9 @@ namespace VikingVillages
 				return(true);
 			}
 			Character target = ai.m_targetCreature;
-			// Held back by its load, it can't run or fight well, so it drops what it can do without first
-			if (body.IsEncumbered() && (target != null || fleeing))
+			// Held back by its load, it can't run or fight well, so it drops what it can do without first - all but a city's
+			// Merchant, who keeps what players traded them rather than leave it on the ground for a player to pick up
+			if (body.IsEncumbered() && (target != null || fleeing) && !IsCityMerchant())
 			{
 				ShedForFight();
 			}
@@ -2843,6 +2844,14 @@ namespace VikingVillages
 				nextWorkCheck = Time.time + WorkCheckInterval;
 				Interrupt("freezing");
 				job = new GatherJob(this, false, true);
+				job.Begin();
+			}
+			if (Time.time >= nextWorkCheck && !(job is UnburdenJob) && LadenMerchant())
+			{
+				// A city's Merchant left laden by players' trades drops what they're doing to take it to the chests
+				nextWorkCheck = Time.time + WorkCheckInterval;
+				Interrupt("laden");
+				job = new UnburdenJob(this);
 				job.Begin();
 			}
 			// Put off to a later frame while this one's looks for work have run long

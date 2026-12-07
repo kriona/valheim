@@ -225,7 +225,7 @@ namespace VikingVillages
 			if (count > 0 && IsCityMerchant() && !TradeBlocked(false))
 			{
 				VillageTradeOffer.Line line = VillageTradeOffer.Find(ShopOffer().Sells, prefab);
-				done = (line != null && count <= line.Total && paid == TraderAmounts.BuyCost(line.Set, line.Price, count) && SellCountToPlayer(prefab, count, paid));
+				done = (line != null && count <= line.Total && paid == TraderAmounts.BuyCost(line.Set, line.Price, count) && ShopRoom(TraderTrade.CoinPrefab, paid) && SellCountToPlayer(prefab, count, paid));
 			}
 			if (done)
 			{
@@ -281,7 +281,7 @@ namespace VikingVillages
 			}
 			bool done = false;
 			ShopReturns sales = ReturnsOf(shopSales, sender);
-			if (count > 0 && IsCityMerchant() && !TradeBlocked(false) && sales.Cost(prefab, count) == paid && TakeBack(prefab, count))
+			if (count > 0 && IsCityMerchant() && !TradeBlocked(false) && sales.Cost(prefab, count) == paid && ShopRoom(TraderTrade.CoinPrefab, paid) && TakeBack(prefab, count))
 			{
 				sales.Take(prefab, count);
 				KeepCoins(paid);
@@ -300,8 +300,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Takes back a number of an item a player bought from the shop with its window open, which they've handed over,
 		/// on the Merchant's owner - paying them from the coins the Merchant carries, then the city's chests, and carrying
-		/// what they handed over as loot, dropping at their feet any they can't carry - answering with whether it went
-		/// through and what the shop offers now
+		/// what they handed over as loot (see KeepTraded), when the Merchant has slots for it - answering with whether it
+		/// went through and what the shop offers now
 		/// </summary>
 		/// <param name="sender">The client that sent it</param>
 		/// <param name="request">The trade's number</param>
@@ -317,14 +317,10 @@ namespace VikingVillages
 			bool done = false;
 			ShopReturns buys = ReturnsOf(shopBuys, sender);
 			ItemDrop.ItemData template = ItemOf(prefab);
-			if (count > 0 && template != null && IsCityMerchant() && !TradeBlocked(false) && buys.Refund(prefab, count) == refund && TakeCoins(UsableChests(), refund))
+			if (count > 0 && template != null && IsCityMerchant() && !TradeBlocked(false) && buys.Refund(prefab, count) == refund && ShopRoom(prefab, count) && TakeCoins(UsableChests(), refund))
 			{
 				buys.TakeRefund(prefab, count);
-				int carried = Carry(template, count, CarryLoot);
-				if (carried < count)
-				{
-					ItemDrop.DropItem(template.Clone(), count - carried, transform.position + transform.forward * 0.6f + Vector3.up * 0.5f, Quaternion.identity);
-				}
+				KeepTraded(template, count);
 				TestLog.Count("Sold back by players", TestLog.ItemName(template), count);
 				FoodLedger.In(village, "sold back by players", template, count);
 				Plugin.Log.LogInfo(LogName() + " took back " + count + " " + prefab + " from the player who bought them from " + VillageNames.Get(village) + ", for " + refund + " coins");
@@ -427,6 +423,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the Merchant has slots for a number of an item a player trades them, however laden they are
+		/// (see KeepTraded)
+		/// </summary>
+		/// <param name="prefab">The item's prefab</param>
+		/// <param name="count">How many</param>
+		/// <returns>True when they do</returns>
+		private bool ShopRoom(string prefab, int count)
+		{
+			if (count <= 0)
+			{
+				return(true);
+			}
+			ItemDrop.ItemData template = ItemOf(prefab);
+			return(template != null && SlotRoom(template, CarryLoot) >= count);
+		}
+
+		/// <summary>
 		/// Gets what the shop offers now, for an answer to a trade - "" when the Merchant can't trade
 		/// </summary>
 		/// <returns>The offer, written by VillageTradeOffer.Write</returns>
@@ -450,8 +463,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out what the shop offers, on the Merchant's owner - selling the city's treasure but what its treasury
 		/// keeps (see CityTreasury.ToSell) and its excess (see CityExcess), and buying what it needs (see CityTradeWants),
-		/// as much as its coins - those the Merchant carries and those in the chests - pay for and the Merchant can carry,
-		/// leaving out what they can't pay for one of. Only what a wandering merchant trades in a city, at their prices,
+		/// as much as its coins - those the Merchant carries and those in the chests - pay for and the Merchant has slots
+		/// for, however laden they are (see KeepTraded), leaving out what they can't pay for one of. Only what a wandering merchant trades in a city, at their prices,
 		/// and never gear, a circlet or belt, or coins for sale (see KeepsAlways)
 		/// </summary>
 		/// <returns>The offer, which has nothing when the Merchant has no city</returns>
@@ -498,7 +511,7 @@ namespace VikingVillages
 					continue;
 				}
 				ItemDrop.ItemData template = ItemOf(want.Prefab);
-				int room = ((template != null) ? CarryRoom(template, CarryLoot) : 0);
+				int room = ((template != null) ? SlotRoom(template, CarryLoot) : 0);
 				int count = TraderAmounts.ShopWanted(want.Sets * want.Set, offer.Coins, want.Set, want.Price, room);
 				if (count > 0)
 				{

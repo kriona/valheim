@@ -210,7 +210,7 @@ On fire and out of the water, they look every 2 seconds for water deep enough to
 
 ### Drop What Slows Them
 
-Carrying more than they can with an enemy to fight or while running away, they drop the heaviest of what they can spare on the spot, only as much as takes them back under what they can carry, for a fellow to carry off later.
+Carrying more than they can with an enemy to fight or while running away, they drop the heaviest of what they can spare on the spot, only as much as takes them back under what they can carry, for a fellow to carry off later. A city's Merchant doesn't, keeping what players traded them until they reach a chest (see [Lighten the Load](#lighten-the-load)).
 
 ### Run Home
 
@@ -637,6 +637,8 @@ Back from a quest, they put away what they found, the food and healing meads the
 ### Lighten the Load
 
 Carrying more than they can, with something to spare, they lighten their load before anything else, day or night - before gathering at the fire, keeping watch or going to bed, and before keeping guard in a raid. What they can spare is anything they carry for the village, or of their own that they don't keep - they always keep the gear they wear, their best melee weapon and bow, the arrows for it, their shield, torches and a Dverger circlet. They put the heaviest of it in the nearest chest with room within 20 meters - only as much as takes them back under what they can carry - or with no chest, drop it where they stand, until they're no longer slowed. In a fight they drop it on the spot - see [Drop What Slows Them](#drop-what-slows-them).
+
+A city's Merchant can be left carrying more than they can by what players trade at their shop, since they take all of it rather than leave any on the ground for a player to pick up (see [The City's Merchant](TRADER.md#the-citys-merchant) in TRADER.md). Every 5 seconds, laden like that, they drop whatever they're doing - minding the shop included - to lighten their load, walking it to the nearest of the city's chests with room, however far, and trying the next when they can't reach one. They only drop it where they stand once no chest in the city has room or can be reached, and never drop it for a fight.
 
 ### Take Up Better Gear
 

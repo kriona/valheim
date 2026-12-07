@@ -106,6 +106,18 @@ namespace VikingVillages
 		/// <returns>How many it has room for</returns>
 		private int CarryRoom(ItemDrop.ItemData template, string purpose)
 		{
+			return(Mathf.Min(SlotRoom(template, purpose), WeightRoom(template)));
+		}
+
+		/// <summary>
+		/// Works out how many of an item the viking's inventory has slots for, carried for a purpose, however laden it
+		/// is - on its carried stacks of the item and in its empty slots, never on its own items
+		/// </summary>
+		/// <param name="template">The item</param>
+		/// <param name="purpose">CarryWood or CarryLoot</param>
+		/// <returns>How many it has slots for</returns>
+		private int SlotRoom(ItemDrop.ItemData template, string purpose)
+		{
 			Inventory inventory = humanoid.GetInventory();
 			int maxStack = Mathf.Max(1, template.m_shared.m_maxStackSize);
 			int room = (inventory.m_width * inventory.m_height - inventory.m_inventory.Count) * maxStack;
@@ -116,7 +128,7 @@ namespace VikingVillages
 					room += Mathf.Max(0, maxStack - item.m_stack);
 				}
 			}
-			return(Mathf.Min(room, WeightRoom(template)));
+			return(room);
 		}
 
 		/// <summary>
@@ -149,8 +161,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Puts items in the viking's inventory as carried for a purpose - onto its carried stacks of the item first,
-		/// then into empty slots, never onto its own items
+		/// Puts items in the viking's inventory as carried for a purpose, as many as it can carry before it's as laden as
+		/// a player can be - onto its carried stacks of the item first, then into empty slots, never onto its own items
 		/// </summary>
 		/// <param name="template">The item, whose stack is ignored</param>
 		/// <param name="amount">How many</param>
@@ -158,13 +170,29 @@ namespace VikingVillages
 		/// <returns>How many it had room for</returns>
 		private int Carry(ItemDrop.ItemData template, int amount, string purpose)
 		{
+			if (template == null)
+			{
+				return(0);
+			}
+			return(CarryLaden(template, Mathf.Min(amount, WeightRoom(template)), purpose));
+		}
+
+		/// <summary>
+		/// Puts items in the viking's inventory as carried for a purpose, as many as it has slots for, however laden that
+		/// leaves it - onto its carried stacks of the item first, then into empty slots, never onto its own items
+		/// </summary>
+		/// <param name="template">The item, whose stack is ignored</param>
+		/// <param name="amount">How many</param>
+		/// <param name="purpose">CarryWood or CarryLoot</param>
+		/// <returns>How many it had room for</returns>
+		private int CarryLaden(ItemDrop.ItemData template, int amount, string purpose)
+		{
 			if (amount <= 0 || template == null || template.m_dropPrefab == null)
 			{
 				return(0);
 			}
 			Inventory inventory = humanoid.GetInventory();
 			int maxStack = Mathf.Max(1, template.m_shared.m_maxStackSize);
-			amount = Mathf.Min(amount, WeightRoom(template));
 			int placed = 0;
 			foreach (ItemDrop.ItemData item in inventory.GetAllItems())
 			{

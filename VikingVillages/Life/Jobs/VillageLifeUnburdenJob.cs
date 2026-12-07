@@ -52,13 +52,26 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the nearest of the village's chests within UnburdenReach of the viking with room for an item
+		/// Finds the nearest of the village's chests with room for an item - within UnburdenReach of the viking, or for a
+		/// city's Merchant, laden with what players traded them (see KeepTraded), anywhere in the city, so they walk it
+		/// there rather than leave it on the ground for a player to pick up
 		/// </summary>
 		/// <param name="item">The item</param>
 		/// <returns>The chest, or null when there's none</returns>
 		private Container UnburdenChest(ItemDrop.ItemData item)
 		{
-			return(Nearest(UsableChests().FindAll((Container chest) => !Avoided(chest.m_nview.GetZDO().m_uid) && Utils.DistanceXZ(chest.transform.position, transform.position) <= UnburdenReach && chest.GetInventory().CanAddItem(item, 1))));
+			bool anywhere = IsCityMerchant();
+			return(Nearest(UsableChests().FindAll((Container chest) => !Avoided(chest.m_nview.GetZDO().m_uid) && (anywhere || Utils.DistanceXZ(chest.transform.position, transform.position) <= UnburdenReach) && chest.GetInventory().CanAddItem(item, 1))));
+		}
+
+		/// <summary>
+		/// Checks whether the viking is a city's Merchant held back by their load with something to put away, who drops
+		/// whatever they're doing to take it to the city's chests (see UnburdenJob)
+		/// </summary>
+		/// <returns>True when they are</returns>
+		private bool LadenMerchant()
+		{
+			return(body.IsEncumbered() && IsCityMerchant() && HeaviestSpare() != null);
 		}
 
 		/// <summary>
@@ -132,8 +145,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lightening its load when it carries more than it can - the heaviest thing it can do without first (see
-		/// HeaviestSpare), put away in the nearest chest with room within UnburdenReach, or else dropped where it stands,
-		/// as many as it has to shed, until it's no longer held back
+		/// HeaviestSpare), put away in the nearest chest with room within UnburdenReach, or anywhere in the city for a
+		/// city's Merchant (see UnburdenChest), or else dropped where it stands, as many as it has to shed, until it's no
+		/// longer held back
 		/// </summary>
 		private class UnburdenJob : Job
 		{
@@ -177,6 +191,13 @@ namespace VikingVillages
 					{
 						return(true);
 					}
+					chest = life.UnburdenChest(item);
+					actAt = -1f;
+				}
+				// A city's Merchant whose chest fell through looks for another, and only drops what's left once no chest in the
+				// city has room or can be reached
+				if ((chest == null || !life.Usable(chest)) && life.IsCityMerchant())
+				{
 					chest = life.UnburdenChest(item);
 					actAt = -1f;
 				}

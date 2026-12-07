@@ -369,7 +369,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Sells a number of an item to a player, who paid for them - taking them out of the village's chests and carrying
-		/// the coins paid as loot, dropping at its feet any it can't carry - when the chests still hold them
+		/// the coins paid as loot (see KeepTraded) - when the chests still hold them
 		/// </summary>
 		/// <param name="prefab">The item's prefab</param>
 		/// <param name="count">How many</param>
@@ -394,8 +394,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Buys sets of what the viking wants - paying from the coins it carries and then the village's chests, and
-		/// carrying what it bought as loot, dropping at its feet any it can't carry, and handing out circlets and belts
-		/// (see HandOutBought) - while it can trade, wants that many at that price and has the coins for them
+		/// carrying what it bought as loot (see KeepTraded), and handing out circlets and belts (see HandOutBought) - while
+		/// it can trade, wants that many at that price and has the coins for them
 		/// </summary>
 		/// <param name="prefab">The item's prefab</param>
 		/// <param name="sets">How many sets</param>
@@ -417,8 +417,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Buys a number of an item from a player, who handed them over - paying from the coins the viking carries and
-		/// then the village's chests, and carrying what it bought as loot, dropping at its feet any it can't carry, and
-		/// handing out circlets and belts (see HandOutBought) - when it has the coins for them
+		/// then the village's chests, and carrying what it bought as loot (see KeepTraded), and handing out circlets and
+		/// belts (see HandOutBought) - when it has the coins for them
 		/// </summary>
 		/// <param name="prefab">The item's prefab</param>
 		/// <param name="count">How many</param>
@@ -431,11 +431,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			int carried = Carry(template, count, CarryLoot);
-			if (carried < count)
-			{
-				ItemDrop.DropItem(template.Clone(), count - carried, transform.position + transform.forward * 0.6f + Vector3.up * 0.5f, Quaternion.identity);
-			}
+			KeepTraded(template, count);
 			if (prefab == VikingGear.CircletPrefab || prefab == VikingUpgrades.BeltPrefab)
 			{
 				HandOutBought();
@@ -597,21 +593,36 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Has the viking carry coins it was paid as loot, so it puts them away in a chest, dropping at its feet any it
-		/// can't carry
+		/// Has the viking carry coins it was paid as loot, so it puts them away in a chest (see KeepTraded)
 		/// </summary>
 		/// <param name="count">How many</param>
 		private void KeepCoins(int count)
 		{
 			ItemDrop.ItemData coin = ItemOf(TraderTrade.CoinPrefab);
-			if (coin == null || count <= 0)
+			if (coin != null)
+			{
+				KeepTraded(coin, count);
+			}
+		}
+
+		/// <summary>
+		/// Has the viking carry what a player traded it as loot, so it puts it away in a chest - a city's Merchant all of
+		/// it, however laden that leaves them, so none lies on the ground for a player to pick up, as their shop only
+		/// trades what they have slots for (see ShopRoom), and any other viking as much as it can carry, dropping the rest
+		/// at its feet
+		/// </summary>
+		/// <param name="template">The item</param>
+		/// <param name="count">How many</param>
+		private void KeepTraded(ItemDrop.ItemData template, int count)
+		{
+			if (count <= 0)
 			{
 				return;
 			}
-			int kept = Carry(coin, count, CarryLoot);
-			if (kept < count)
+			int carried = (IsCityMerchant() ? CarryLaden(template, count, CarryLoot) : Carry(template, count, CarryLoot));
+			if (carried < count)
 			{
-				ItemDrop.DropItem(coin.Clone(), count - kept, transform.position + transform.forward * 0.6f + Vector3.up * 0.5f, Quaternion.identity);
+				ItemDrop.DropItem(template.Clone(), count - carried, transform.position + transform.forward * 0.6f + Vector3.up * 0.5f, Quaternion.identity);
 			}
 		}
 
