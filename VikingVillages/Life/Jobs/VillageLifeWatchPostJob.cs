@@ -36,13 +36,22 @@ namespace VikingVillages
 
 		/// <summary>
 		/// The viking's climbing path, searched for itself rather than through its AI's own path, which its AI keeps for
-		/// whatever it walked to last - when that search was made, in Time.time seconds, the spot it was for, and whether
-		/// it found a way, whole or not
+		/// whatever it walked to last, with the corners it has passed dropped - when that search was made, in Time.time
+		/// seconds, the spot it was for, and whether it found a way, whole or not
 		/// </summary>
 		private readonly List<Vector3> climbPath = new List<Vector3>();
 		private float climbSearchedAt = float.NegativeInfinity;
 		private Vector3 climbSearchedFor;
 		private bool climbFound;
+
+		/// <summary>
+		/// For the log (see ClimbText) - when the viking last climbed rather than walked, in Time.time seconds, whether
+		/// the climbing path's last search found a whole way, looked at only in test or debug mode, and whether it stood
+		/// on a ladder's rungs then, which keeps the path it has
+		/// </summary>
+		private float climbedAt = -1f;
+		private bool climbWhole;
+		private bool climbOnLadder;
 
 		/// <summary>
 		/// How long a Watch viking that found no way up to its spot, or gave up its walk there, keeps watch on the ground
@@ -213,7 +222,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Walks the viking toward a spot that may be up on a city's walls (see Go) - near it seen from above but still
-		/// ClimbHeight or more below it, it climbs up its path (see ClimbToward) rather than stopping under it
+		/// ClimbHeight or more below it, it climbs up its path (see ClimbToward) rather than stopping under it, once it's
+		/// through any doorway it's crossing, which it walks through first (see VikingDoors.Steer). A climb that gets
+		/// nowhere is given up like any walk (see CheckStuck), its height counting toward getting nearer
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="spot">The spot</param>
@@ -222,9 +233,12 @@ namespace VikingVillages
 		/// <returns>True once it's there, or when it gave up, which sets moveFailed</returns>
 		private bool GoUp(float dt, Vector3 spot, float reach, bool run)
 		{
-			if (spot.y - transform.position.y > ClimbHeight && Utils.DistanceXZ(transform.position, spot) <= ClimbNear)
+			if (spot.y - transform.position.y > ClimbHeight && Utils.DistanceXZ(transform.position, spot) <= ClimbNear && !VikingDoors.IsCrossing(humanoid))
 			{
-				if (!ClimbToward(spot, run))
+				mover = MoverFor("climbing path");
+				walkedThisUpdate = true;
+				climbedAt = Time.time;
+				if (!ClimbToward(spot, run, out Vector3 corner))
 				{
 					TestLog.Count("City", "Found no way up onto the walls, " + LogJobName());
 					LogNoWayUp(spot);
@@ -232,39 +246,40 @@ namespace VikingVillages
 					moveFailed = true;
 					return(true);
 				}
-				return(false);
+				return(CheckStuck(spot, corner, true));
 			}
 			return(Go(dt, spot, reach, run));
 		}
 
 		/// <summary>
 		/// Walks the viking along its path toward a spot above it that it stands near seen from above, which Go would
-		/// take as reached already - to the first of the path's corners it isn't at yet, such as the foot of the stairs.
-		/// The path is searched for the spot itself, and searched again every ClimbSearchInterval seconds or once the
-		/// spot moves ClimbSearchMove
+		/// take as reached already - to the first of the path's corners it isn't at yet, such as the foot of the stairs,
+		/// dropping those before it so it never turns back to one it has passed. The path is searched for the spot
+		/// itself, and searched again every ClimbSearchInterval seconds or once the spot moves ClimbSearchMove, but kept
+		/// while the viking is on a ladder's rungs (see ClimbPathKept)
 		/// </summary>
 		/// <param name="spot">The spot</param>
 		/// <param name="run">True to run</param>
+		/// <param name="corner">Set to the corner it walks toward</param>
 		/// <returns>False when it finds no way up</returns>
-		private bool ClimbToward(Vector3 spot, bool run)
+		private bool ClimbToward(Vector3 spot, bool run, out Vector3 corner)
 		{
-			if (!ClimbPathFresh(climbSearchedAt, climbSearchedFor, Time.time, spot))
+			corner = spot;
+			climbOnLadder = LadderLinks.OnLadder(transform.position, out _);
+			if (!ClimbPathKept(climbSearchedAt, climbSearchedFor, Time.time, spot, climbOnLadder, climbFound))
 			{
 				climbSearchedAt = Time.time;
 				climbSearchedFor = spot;
 				climbPath.Clear();
 				climbFound = (Pathfinding.instance != null && Pathfinding.instance.GetPath(transform.position, spot, climbPath, ai.m_pathAgentType));
+				climbWhole = (climbFound && (TestLog.On || Player.m_debugMode) && Pathfinding.instance.HavePath(transform.position, spot, ai.m_pathAgentType));
 			}
-			if (!climbFound)
+			if (!climbFound || !DropPassedCorners(climbPath, transform.position, ClimbCornerReach))
 			{
 				return(false);
 			}
-			int corner = FirstCornerPast(climbPath, transform.position, ClimbCornerReach);
-			if (corner < 0)
-			{
-				return(false);
-			}
-			ai.MoveTowards(climbPath[corner] - transform.position, run);
+			corner = climbPath[0];
+			ai.MoveTowards(corner - transform.position, run);
 			return(true);
 		}
 
@@ -280,6 +295,76 @@ namespace VikingVillages
 		internal static bool ClimbPathFresh(float searchedAt, Vector3 searchedFor, float now, Vector3 spot)
 		{
 			return(now - searchedAt < ClimbSearchInterval && Vector3.Distance(searchedFor, spot) < ClimbSearchMove);
+		}
+
+		/// <summary>
+		/// Checks whether a viking keeps the climbing path it has rather than searching again - while it's fresh (see
+		/// ClimbPathFresh), or, for a path that found a way to a spot within ClimbSearchMove of this one, however old it is
+		/// while the viking is on a ladder's rungs, since a search from part way up starts at the nearest navmesh, often
+		/// the floor at the ladder's foot, and would turn it back down (see LadderClimbPathPatch)
+		/// </summary>
+		/// <param name="searchedAt">When it was searched for, in Time.time seconds</param>
+		/// <param name="searchedFor">The spot it was searched for</param>
+		/// <param name="now">The time now, in Time.time seconds</param>
+		/// <param name="spot">The spot the viking climbs toward now</param>
+		/// <param name="onLadder">Whether the viking stands on a ladder's rungs</param>
+		/// <param name="found">Whether the path's search found a way</param>
+		/// <returns>True when it keeps it</returns>
+		internal static bool ClimbPathKept(float searchedAt, Vector3 searchedFor, float now, Vector3 spot, bool onLadder, bool found)
+		{
+			if (ClimbPathFresh(searchedAt, searchedFor, now, spot))
+			{
+				return(true);
+			}
+			return(onLadder && found && Vector3.Distance(searchedFor, spot) < ClimbSearchMove);
+		}
+
+		/// <summary>
+		/// Drops the corners of a climbing path before the first one a viking isn't within reach of yet (see
+		/// FirstCornerPast), so the path's first corner is the one it walks toward - the corner it searched the path
+		/// from among them, which a viking that walked on from it would otherwise turn back to
+		/// </summary>
+		/// <param name="corners">The path's corners, the passed ones taken out</param>
+		/// <param name="from">Where the viking stands</param>
+		/// <param name="reach">How near a corner it has to be to take it as passed, in meters</param>
+		/// <returns>False when it's within reach of them all, which leaves them as they were</returns>
+		internal static bool DropPassedCorners(List<Vector3> corners, Vector3 from, float reach)
+		{
+			int corner = FirstCornerPast(corners, from, reach);
+			if (corner < 0)
+			{
+				return(false);
+			}
+			corners.RemoveRange(0, corner);
+			return(true);
+		}
+
+		/// <summary>
+		/// Checks whether the viking climbed toward a spot up top lately (see GoUp), within StraightNoteTime, for the log
+		/// </summary>
+		/// <returns>True when it did</returns>
+		private bool ClimbingLately()
+		{
+			return(climbedAt >= 0f && Time.time - climbedAt < StraightNoteTime);
+		}
+
+		/// <summary>
+		/// Describes the viking's climbing path for the log (see GoUp) - the spot, whether its last search found a whole
+		/// way, only part of one or none, how many corners are left, the one it walks toward, how long ago it was searched,
+		/// and whether the viking stands on a ladder's rungs, which keeps the path
+		/// </summary>
+		/// <returns>The words, like "climbing its own path to (...), a whole way, 6 corners left, next 1.2m away and 0.8m
+		/// above at (...), searched 0.4s ago, off the ladders"</returns>
+		private string ClimbText()
+		{
+			string found = (climbFound ? (climbWhole ? "a whole way" : "only part of a way") : "no way found");
+			string next = "no corner left";
+			if (climbFound && climbPath.Count > 0)
+			{
+				Vector3 corner = climbPath[0];
+				next = "next " + Utils.DistanceXZ(corner, transform.position).ToString("F1") + "m away and " + (corner.y - transform.position.y).ToString("F1") + "m above at " + corner.ToString("F1");
+			}
+			return("climbing its own path to " + climbSearchedFor.ToString("F1") + ", " + found + ", " + climbPath.Count + " corners left, " + next + ", searched " + (Time.time - climbSearchedAt).ToString("F1") + "s ago, " + (climbOnLadder ? "on a ladder's rungs, keeping the path until it's off" : "off the ladders"));
 		}
 
 		/// <summary>

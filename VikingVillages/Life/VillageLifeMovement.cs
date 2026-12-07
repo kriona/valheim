@@ -134,7 +134,8 @@ namespace VikingVillages
 		/// cook putting food on and taking it off batch after batch isn't either, nor a lookout, gate guard or shopkeeper
 		/// standing at its post job after job, nor an NPC viking standing inside out of danger, or the job it takes up
 		/// after - with what the job says it's doing and what moved the viking
-		/// last, once for each job, so a job that never finishes can be found
+		/// last, and its climbing path while it climbs toward a spot up top (see ClimbText), once for each job, so a job
+		/// that never finishes can be found
 		/// </summary>
 		private void LogIfStuck()
 		{
@@ -156,7 +157,7 @@ namespace VikingVillages
 			loggedStuck = job;
 			TestLog.Count("Troubles", "stuck at a job");
 			TestLog.Count("Stuck, by job", LogJobName());
-			Plugin.Log.LogWarning("Stuck: " + LogName() + " of the village at " + ((village != null) ? village.Farm.ToString("F0") : "none") + " has stood still for " + still.ToString("F0") + "s at its job: " + job.Describe() + ", for " + (Time.time - job.StartedAt).ToString("F0") + "s, moved by " + mover + (VillageRaids.On(village) ? ", with a raid on" : "") + (IsNight() ? ", at night" : ""));
+			Plugin.Log.LogWarning("Stuck: " + LogName() + " of the village at " + ((village != null) ? village.Farm.ToString("F0") : "none") + " has stood still for " + still.ToString("F0") + "s at its job: " + job.Describe() + ", for " + (Time.time - job.StartedAt).ToString("F0") + "s, moved by " + mover + (ClimbingLately() ? ", " + ClimbText() : "") + (VillageRaids.On(village) ? ", with a raid on" : "") + (IsNight() ? ", at night" : ""));
 		}
 
 		/// <summary>
@@ -765,12 +766,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Describes the path the viking's AI is following, for the log - or the point it walks straight at instead,
-		/// while it does (see StraightWaypoint)
+		/// Describes the path the viking's AI is following, for the log - or the climbing path it searched for itself,
+		/// while it climbs toward a spot up top (see ClimbText), or the point it walks straight at instead, while it does
+		/// (see StraightWaypoint)
 		/// </summary>
-		/// <returns>How many points it has left and where the next is, where it walks straight to, or "none"</returns>
+		/// <returns>How many points it has left and where the next is, its climbing path, where it walks straight to, or
+		/// "none"</returns>
 		private string PathText()
 		{
+			if (ClimbingLately())
+			{
+				return(ClimbText());
+			}
 			if (StraightWaypoint(out Vector3 straight))
 			{
 				return("walking straight to " + straight.ToString("F1") + ", " + Utils.DistanceXZ(straight, transform.position).ToString("F1") + "m away, off its path");
@@ -1298,7 +1305,21 @@ namespace VikingVillages
 		/// <returns>True when it gave up</returns>
 		private bool CheckStuck(Vector3 target, Vector3 hopToward)
 		{
-			float distance = Utils.DistanceXZ(transform.position, target);
+			return(CheckStuck(target, hopToward, false));
+		}
+
+		/// <summary>
+		/// Notes whether the viking is getting anywhere on its way to a spot (see CheckStuck), measuring how near it gets
+		/// and how far it moves across the ground, or for one climbing toward a spot above it, in 3D, so the height it
+		/// gains counts (see WalkDistance)
+		/// </summary>
+		/// <param name="target">Where it's walking</param>
+		/// <param name="hopToward">Where it looks for something to jump, and jumps toward</param>
+		/// <param name="climbing">True for a viking climbing toward a spot above it (see GoUp)</param>
+		/// <returns>True when it gave up</returns>
+		private bool CheckStuck(Vector3 target, Vector3 hopToward, bool climbing)
+		{
+			float distance = WalkDistance(transform.position, target, climbing);
 			if (walkProgress.Note(transform.position, target, distance, Time.time))
 			{
 				TestLog.Count("Troubles", "walk given up pacing about one spot");
@@ -1317,7 +1338,7 @@ namespace VikingVillages
 				hops = 0;
 				hopRefusedLogged = false;
 			}
-			bool moved = (Utils.DistanceXZ(transform.position, stuckFrom) >= StuckMove);
+			bool moved = (WalkDistance(transform.position, stuckFrom, climbing) >= StuckMove);
 			if (Vector3.Distance(target, stuckTarget) > 0.5f || distance < stuckBest - 0.5f || moved)
 			{
 				stuckTarget = target;
@@ -1359,6 +1380,19 @@ namespace VikingVillages
 			TestLog.Count("Walks given up, by job", LogJobName());
 			ResetStuck();
 			return(true);
+		}
+
+		/// <summary>
+		/// Measures how far apart two points are for CheckStuck - across the ground for a walk, whose way can climb and
+		/// drop with the ground, or in 3D for a viking climbing toward a spot above it, which it can stand right under
+		/// </summary>
+		/// <param name="from">One point, like where the viking stands</param>
+		/// <param name="to">The other, like where it's going</param>
+		/// <param name="climbing">True to measure in 3D</param>
+		/// <returns>The distance, in meters</returns>
+		internal static float WalkDistance(Vector3 from, Vector3 to, bool climbing)
+		{
+			return(climbing ? Vector3.Distance(from, to) : Utils.DistanceXZ(from, to));
 		}
 
 		/// <summary>
