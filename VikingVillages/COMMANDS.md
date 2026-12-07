@@ -68,7 +68,7 @@ Each needs `devcommands` and works standing in a village. Only the player whose 
 These work on the game's Dvergr - rogues and mages - within 30 meters of you, not on Dvergr Vikings. Only your game shows the sitting pose.
 
 - `kri_vv_dvergrsit [lift] [back]` - needs `devcommands`. Seats the Dvergr nearest you in the chair nearest you, faking the sitting their animations don't have: their hips on the seat, their legs bent over its edge, their weapon slung on their back and their hands resting on their thighs. `lift` is how many meters above the chair's seat their hips sit, 0.55 if left out, and `back` how far behind it, -0.04 if left out. Run it again with no numbers to stand them up
-- `kri_vv_dvergrsheathe [rules]` - needs `devcommands`. Slings the weapon of the Dvergr nearest you on their back, or draws it when it's slung, holding it that way whatever the rules say. `rules` has them go by the rules again - slung inside a village or city, drawn for a fight (see [The Dvergr](LOGIC.md#the-dvergr))
+- `kri_vv_dvergrsheathe [rules]` - needs `devcommands`. Slings the weapons of every Dvergr within 30 meters of you on their backs, or draws them when they're all slung, holding them that way whatever the rules say. `rules` has them go by the rules again - slung inside a village or city, drawn for a fight (see [The Dvergr](LOGIC.md#the-dvergr))
 
 ## Travel and Boats
 

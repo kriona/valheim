@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Globalization;
 using UnityEngine;
 
@@ -82,6 +83,16 @@ namespace VikingVillages
 				return(number);
 			}
 			return(fallback);
+		}
+
+		/// <summary>
+		/// Finds every living Dvergr within Reach of a point - Dvergr of the game's, rather than Dvergr Vikings
+		/// </summary>
+		/// <param name="at">The point</param>
+		/// <returns>The Dvergr</returns>
+		internal static List<Character> DvergrNear(Vector3 at)
+		{
+			return(Character.GetAllCharacters().FindAll((Character character) => character != null && !character.IsDead() && DvergrSheathe.IsFor(character) && Vector3.Distance(character.transform.position, at) < Reach));
 		}
 
 		/// <summary>

@@ -4,8 +4,8 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// The kri_vv_dvergrsheathe console command, for trying out the Dvergr's sheathing (see DvergrSheathe) - holding the
-	/// weapon of the Dvergr nearest the player slung on its back or drawn, whatever the rules say, or handing it back to
-	/// the rules
+	/// weapons of every Dvergr near the player slung on their backs or drawn, whatever the rules say, or handing them
+	/// back to the rules
 	/// </summary>
 	internal static class DvergrSheatheCommand
 	{
@@ -20,7 +20,7 @@ namespace VikingVillages
 		/// </summary>
 		public static void Register()
 		{
-			new Terminal.ConsoleCommand(Command, "[" + RulesWord + "] - slings the weapon of the Dvergr nearest you on its back, or draws it when it's slung, holding it that way - " + RulesWord + " has it go by the rules again, slung inside a village or city while it isn't fighting", Run, isCheat: true, optionsFetcher: () => new List<string> { RulesWord });
+			new Terminal.ConsoleCommand(Command, "[" + RulesWord + "] - slings the weapons of every Dvergr within " + DvergrSitCommand.Reach.ToString("F0") + " meters on their backs, or draws them when they're all slung, holding them that way - " + RulesWord + " has them go by the rules again, slung inside a village or city while they aren't fighting", Run, isCheat: true, optionsFetcher: () => new List<string> { RulesWord });
 		}
 
 		/// <summary>
@@ -35,27 +35,32 @@ namespace VikingVillages
 				args.Context.AddString("Load a world first");
 				return;
 			}
-			Character dvergr = DvergrSitCommand.NearestDvergr(player.transform.position);
-			if (dvergr == null)
+			List<DvergrSheathe> sheathes = new List<DvergrSheathe>();
+			foreach (Character dvergr in DvergrSitCommand.DvergrNear(player.transform.position))
+			{
+				DvergrSheathe sheathe = DvergrSheathe.Of(dvergr);
+				if (sheathe != null)
+				{
+					sheathes.Add(sheathe);
+				}
+			}
+			if (sheathes.Count == 0)
 			{
 				args.Context.AddString("No Dvergr within " + DvergrSitCommand.Reach.ToString("F0") + " meters");
 				return;
 			}
-			DvergrSheathe sheathe = DvergrSheathe.Of(dvergr);
-			if (sheathe == null)
-			{
-				args.Context.AddString(dvergr.GetHoverName() + " doesn't have a Dvergr's skeleton");
-				return;
-			}
 			string word = ((args.Length > 1) ? args[1].ToLowerInvariant() : "");
+			string count = sheathes.Count + " Dvergr";
 			if (word == RulesWord)
 			{
-				sheathe.Held = DvergrSheathe.Hold.Rules;
-				args.Context.AddString(dvergr.GetHoverName() + " slings and draws their weapon by the rules again - slung inside a village or city, " + DvergrSheatheRules.SheatheDelay.ToString("F0") + " seconds after their last fight");
+				sheathes.ForEach((DvergrSheathe sheathe) => sheathe.Held = DvergrSheathe.Hold.Rules);
+				args.Context.AddString(count + " sling and draw their weapons by the rules again - slung inside a village or city, " + DvergrSheatheRules.SheatheDelay.ToString("F0") + " seconds after their last fight");
 				return;
 			}
-			sheathe.Held = (sheathe.Slung ? DvergrSheathe.Hold.Drawn : DvergrSheathe.Hold.Slung);
-			args.Context.AddString(dvergr.GetHoverName() + ((sheathe.Held == DvergrSheathe.Hold.Slung) ? " slung their weapon on their back" : " drew their weapon") + " - " + Command + " " + RulesWord + " has them go by the rules again");
+			// Any of them still holding their weapon has them all sling it, so a mix ends up alike
+			DvergrSheathe.Hold held = (sheathes.TrueForAll((DvergrSheathe sheathe) => sheathe.Slung) ? DvergrSheathe.Hold.Drawn : DvergrSheathe.Hold.Slung);
+			sheathes.ForEach((DvergrSheathe sheathe) => sheathe.Held = held);
+			args.Context.AddString(count + ((held == DvergrSheathe.Hold.Slung) ? " slung their weapons on their backs" : " drew their weapons") + " - " + Command + " " + RulesWord + " has them go by the rules again");
 		}
 	}
 }
