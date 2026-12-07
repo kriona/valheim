@@ -498,7 +498,7 @@ namespace VikingVillages
 			stack.childControlHeight = true;
 			stack.childForceExpandWidth = true;
 			stack.childForceExpandHeight = false;
-			needsHeader = MakeHeader(content, "Needs", "What you sell here you can buy back until you close the shop");
+			needsHeader = MakeHeader(content, "Needs");
 			needsGrid = MakeGrid(content, "Needs");
 			grid = MakeGrid(content, "Wares");
 			needsHeader.SetActive(false);
@@ -547,13 +547,12 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Makes a header across the scrolling area - its title on the left and a note on the right, on a row's background
+		/// Makes a header across the scrolling area - its title on the left, on a row's background
 		/// </summary>
 		/// <param name="parent">The scrolling area's content</param>
 		/// <param name="text">Its title</param>
-		/// <param name="note">The note</param>
 		/// <returns>The header</returns>
-		private GameObject MakeHeader(Transform parent, string text, string note)
+		private GameObject MakeHeader(Transform parent, string text)
 		{
 			GameObject header = new GameObject(text + "Header", typeof(RectTransform));
 			header.transform.SetParent(parent, false);
@@ -571,9 +570,6 @@ namespace VikingVillages
 			TMP_Text label = MakeText(header.transform, nameTemplate, TextAlignmentOptions.MidlineLeft);
 			Fill((RectTransform)label.transform, 12f, 0f, 12f, 0f);
 			label.text = "<b>" + text + "</b>";
-			TMP_Text aside = MakeText(header.transform, nameTemplate, TextAlignmentOptions.MidlineRight);
-			Fill((RectTransform)aside.transform, 12f, 0f, 12f, 0f);
-			aside.text = "<size=75%><color=" + NoteColor + ">" + note + "</color>";
 			return(header);
 		}
 
