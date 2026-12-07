@@ -93,7 +93,7 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks the second line of a row in the shop's Needs
+		/// Checks the second line of a row of what the shop is looking to purchase
 		/// </summary>
 		[Fact]
 		public void NeedNote()

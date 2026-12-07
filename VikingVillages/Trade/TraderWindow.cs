@@ -14,8 +14,9 @@ namespace VikingVillages
 	/// merchant has and what a set costs, the player's coins at the top, a "Sell Treasure" button at the bottom left and,
 	/// when an item the player could buy has no room in their inventory, a note saying so at the bottom in the middle
 	/// (see TRADER.md). A city's Merchant's shop opens in it too, selling the city's excess, buying what it needs and
-	/// selling maps of the world's other cities (see VillageLife.ShopOffer) - what it needs first, under a Needs header
-	/// across the window, where the player can buy back what they sold it until they close the window (see ShopBuyBacks)
+	/// selling maps of the world's other cities (see VillageLife.ShopOffer) - what it needs first, under a "Looking to
+	/// Purchase" header across the window, where the player can buy back what they sold it until they close the window
+	/// (see ShopBuyBacks), and the rest under "Other Goods"
 	/// </summary>
 	/// <remarks>
 	/// A row the merchant has none of is dimmed, one the player can't afford shows its price in red, and a button that's
@@ -117,7 +118,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// One row of the window - an item of the merchant's or a map, its name, whether it's in a city's shop's Needs,
+		/// One row of the window - an item of the merchant's or a map, its name, whether it's in what a city's shop is looking to purchase,
 		/// and the parts that change
 		/// </summary>
 		private class Row
@@ -139,21 +140,24 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The window's panel and its parts - the scrolling area, what scrolls in it, a city's shop's Needs header and the
-		/// grid of its rows, and the grid of every other row - and what its rows are made from
+		/// The window's panel and its parts - the scrolling area, what scrolls in it, a city's shop's "Looking to
+		/// Purchase" header and the grid of its rows, its "Other Goods" header, and the grid of every other row - and what
+		/// its rows are made from
 		/// </summary>
 		private GameObject panel;
 		private RectTransform wares;
 		private RectTransform content;
-		private GameObject needsHeader;
-		private GridLayoutGroup needsGrid;
+		private GameObject purchaseHeader;
+		private GridLayoutGroup purchaseGrid;
+		private GameObject otherHeader;
 		private GridLayoutGroup grid;
 		private TMP_Text title;
 
 		/// <summary>
-		/// How tall the Needs header is
+		/// How tall a city's shop's headers are, and how much larger their text is than a row's
 		/// </summary>
-		private const float HeaderHeight = 36f;
+		private const float HeaderHeight = 44f;
+		private const float HeaderTextScale = 1.35f;
 
 		/// <summary>
 		/// What the player sold a city's shop since its window opened, which they can buy back until it closes, each
@@ -464,8 +468,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Builds the scrolling area the rows go in - masked, scrolled by the mouse wheel and a copy of the store's
-		/// scrollbar, holding a city's shop's Needs header across the top with the grid of its rows under it, and the
-		/// grid of every other row, each growing with its rows and filling each column top to bottom before the next
+		/// scrollbar, holding a city's shop's "Looking to Purchase" header across the top with the grid of its rows under
+		/// it, then its "Other Goods" header and the grid of every other row, each grid growing with its rows and filling
+		/// each column top to bottom before the next
 		/// </summary>
 		/// <param name="store">Haldor's store</param>
 		private void BuildWares(StoreGui store)
@@ -498,11 +503,13 @@ namespace VikingVillages
 			stack.childControlHeight = true;
 			stack.childForceExpandWidth = true;
 			stack.childForceExpandHeight = false;
-			needsHeader = MakeHeader(content, "Needs");
-			needsGrid = MakeGrid(content, "Needs");
+			purchaseHeader = MakeHeader(content, "Looking to Purchase");
+			purchaseGrid = MakeGrid(content, "Purchase");
+			otherHeader = MakeHeader(content, "Other Goods");
 			grid = MakeGrid(content, "Wares");
-			needsHeader.SetActive(false);
-			needsGrid.gameObject.SetActive(false);
+			purchaseHeader.SetActive(false);
+			purchaseGrid.gameObject.SetActive(false);
+			otherHeader.SetActive(false);
 			ContentSizeFitter fitter = list.AddComponent<ContentSizeFitter>();
 			fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 			scroll.content = content;
@@ -547,7 +554,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Makes a header across the scrolling area - its title on the left, on a row's background
+		/// Makes a header across the scrolling area - its title on the left, larger than a row's name, on a row's
+		/// background
 		/// </summary>
 		/// <param name="parent">The scrolling area's content</param>
 		/// <param name="text">Its title</param>
@@ -569,6 +577,7 @@ namespace VikingVillages
 			background.raycastTarget = false;
 			TMP_Text label = MakeText(header.transform, nameTemplate, TextAlignmentOptions.MidlineLeft);
 			Fill((RectTransform)label.transform, 12f, 0f, 12f, 0f);
+			label.fontSize *= HeaderTextScale;
 			label.text = "<b>" + text + "</b>";
 			return(header);
 		}
@@ -910,7 +919,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Lists the window's rows again - the merchant's wares, or what a city's shop sells and buys, and its maps once
 		/// the server has answered with what they'd mark for the player (see TraderMapSearch.Marks, and for a shop,
-		/// TraderMaps.ShopCities) - in alphabetical order, a shop's Needs first under their header, and makes their parts
+		/// TraderMaps.ShopCities) - in alphabetical order, a shop's under its headers, what it's looking to purchase first
+		/// and its other goods after, and makes their parts
 		/// </summary>
 		private void BuildRows()
 		{
@@ -937,8 +947,9 @@ namespace VikingVillages
 			}
 			rows.Sort((Row a, Row b) => ((a.Need != b.Need) ? (a.Need ? -1 : 1) : string.Compare(a.Name, b.Name, System.StringComparison.CurrentCultureIgnoreCase)));
 			bool needs = rows.Exists((Row row) => row.Need);
-			needsHeader.SetActive(needs);
-			needsGrid.gameObject.SetActive(needs);
+			purchaseHeader.SetActive(needs);
+			purchaseGrid.gameObject.SetActive(needs);
+			otherHeader.SetActive(shop && rows.Exists((Row row) => !row.Need));
 			foreach (Row row in rows)
 			{
 				MakeRow(row);
@@ -947,7 +958,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether an item goes in a city's shop's Needs - the city buys it, or the player sold it some since the
+		/// Checks whether an item goes in what a city's shop is looking to purchase - the city buys it, or the player sold it some since the
 		/// window opened and can buy it back
 		/// </summary>
 		/// <param name="prefab">The item's prefab</param>
@@ -1047,7 +1058,7 @@ namespace VikingVillages
 		private void MakeRow(Row row)
 		{
 			GameObject cell = new GameObject("Ware", typeof(RectTransform));
-			cell.transform.SetParent((row.Need ? needsGrid : grid).transform, false);
+			cell.transform.SetParent((row.Need ? purchaseGrid : grid).transform, false);
 			row.Cell = cell;
 			row.Whole = cell.AddComponent<CanvasGroup>();
 			Image background = cell.AddComponent<Image>();
@@ -1119,7 +1130,7 @@ namespace VikingVillages
 			if (width > 0f)
 			{
 				grid.cellSize = new Vector2(Mathf.Max(200f, (width - 12f - Gap * (Columns - 1)) / Columns), RowHeight);
-				needsGrid.cellSize = grid.cellSize;
+				purchaseGrid.cellSize = grid.cellSize;
 			}
 			Inventory inventory = player.GetInventory();
 			int coins = TraderTrade.Coins(inventory);
@@ -1151,7 +1162,7 @@ namespace VikingVillages
 				TraderTrade.Ware ware = row.Ware;
 				int has = (shop ? ShopCount(shopOffer.Sells, ware.Prefab) : (stock.TryGetValue(ware.Prefab, out int count) ? count : 0));
 				bool inStock = (has >= 1);
-				// What the shop doesn't sell, a row in its Needs buys back from what the player sold it
+				// What the shop doesn't sell, a row of what it's looking to purchase buys back from what the player sold it
 				int back = ((row.Need && !inStock) ? buyBacks.Count(ware.Prefab) : 0);
 				bool buyingBack = (back > 0);
 				bool selling = (buyingBack && SalePending(ware.Prefab));
@@ -1212,8 +1223,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Writes the second line of a row in a city's shop's Needs - how many the city buys, and how many the player can
-		/// buy back
+		/// Writes the second line of a row of what a city's shop is looking to purchase - how many the city buys, and how
+		/// many the player can buy back
 		/// </summary>
 		/// <param name="wanted">How many the city buys</param>
 		/// <param name="back">How many the player can buy back</param>
@@ -1346,8 +1357,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a row's Buy button buys back what the player sold a city's shop - a row in its Needs that the
-		/// shop doesn't sell, with some to buy back
+		/// Checks whether a row's Buy button buys back what the player sold a city's shop - a row of what it's looking to
+		/// purchase that the shop doesn't sell, with some to buy back
 		/// </summary>
 		/// <param name="row">The row</param>
 		/// <returns>True when it does</returns>

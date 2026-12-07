@@ -495,7 +495,7 @@ NPC. Stays in the city, is married, sleeps in the Shop's house.
 
 - Jobs:
   - Mind the Shop
-  - Keep a shop for players, open all the time: selling the city's excess, buying what the city needs as far as its coins go - listed first, under Needs, where you can buy back what you sold until you close the shop - and selling maps of the world's other cities with no limit (see [The City's Merchant](TRADER.md#the-citys-merchant) in TRADER.md)
+  - Keep a shop for players, open all the time: selling the city's excess, buying what the city needs as far as its coins go - listed first, under "Looking to Purchase", where you can buy back what you sold until you close the shop - and selling maps of the world's other cities with no limit (see [The City's Merchant](TRADER.md#the-citys-merchant) in TRADER.md)
   - Trade with the Wandering Trader: sell treasure, trophies that aren't needed and protection and battle idols, and any of the wood, stone, feathers and resin past half its chest. Then buy, as far as the coins go and before anything goes toward the treasury:
     1. Bread and cooked lox meat, when the city is low on food - as much as the trader has
     2. Whatever else the city keeps a chest of that's running very low - less than 2 stacks of it - and the trader sells: wood, stone, feathers, resin, fine wood, core wood, and the rest of [Who Keeps Each Item Stocked](#who-keeps-each-item-stocked), like raspberries, dandelions, honey, onions or barley - up to half its chest
