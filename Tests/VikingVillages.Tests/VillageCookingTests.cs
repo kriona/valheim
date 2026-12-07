@@ -4,7 +4,8 @@ using Xunit;
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests the rings a cauldron's extensions are tried on around it
+	/// Tests the rings a cauldron's extensions are tried on around it, how the food on the stations is described and the
+	/// order the stations are listed in
 	/// </summary>
 	public class VillageCookingTests
 	{
@@ -88,6 +89,23 @@ namespace VikingVillages.Tests
 		public void LoadLeavesOutWhatThereIsNoneOf(int cooking, int done, int burnt, string expected)
 		{
 			Assert.Equal(expected, VillageCooking.DescribeLoad(cooking, done, burnt));
+		}
+
+		/// <summary>
+		/// Checks that putting values in where SortedPlace says keeps them smallest first, an equal one going after
+		/// those already there
+		/// </summary>
+		[Fact]
+		public void StationsGoNearestFirst()
+		{
+			List<float> sorted = new List<float>();
+			foreach (float value in new[] { 9f, 1f, 4f, 4f, 16f, 0f })
+			{
+				sorted.Insert(VillageCooking.SortedPlace(sorted, value), value);
+			}
+			Assert.Equal(new List<float> { 0f, 1f, 4f, 4f, 9f, 16f }, sorted);
+			Assert.Equal(0, VillageCooking.SortedPlace(new List<float>(), 3f));
+			Assert.Equal(3, VillageCooking.SortedPlace(new List<float> { 1f, 2f, 2f, 5f }, 2f));
 		}
 	}
 }

@@ -875,29 +875,118 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists a village's loaded cooking stations and ovens, nearest a point first
+		/// A loaded cooking station or oven and where it stands, as ListStations found it
+		/// </summary>
+		private struct StationSpot
+		{
+			public CookingStation Station;
+			public Vector3 Position;
+		}
+
+		/// <summary>
+		/// How often each village's loaded stations are listed again, in seconds - every viking looking for work asks for
+		/// them, and listing them goes through every object loaded
+		/// </summary>
+		private const float StationListTime = 2f;
+
+		/// <summary>
+		/// Each village's loaded stations as they were last listed, and when the lists were started again, in Time.time
+		/// seconds, or -1 before they have been
+		/// </summary>
+		private static readonly Dictionary<Village, List<StationSpot>> listedStations = new Dictionary<Village, List<StationSpot>>();
+		private static float stationsListedAt = -1f;
+
+		/// <summary>
+		/// The distances of the stations Stations has put in order so far, matching them one for one - kept to be filled
+		/// again on each call
+		/// </summary>
+		private static readonly List<float> sortedDistances = new List<float>();
+
+		/// <summary>
+		/// Lists a village's loaded cooking stations and ovens, nearest a point first - from the village's stations as
+		/// they were listed within the last StationListTime seconds, leaving out any destroyed since
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="near">The point</param>
 		/// <returns>The stations</returns>
 		public static List<CookingStation> Stations(Village village, Vector3 near)
 		{
-			List<CookingStation> stations = new List<CookingStation>();
+			List<StationSpot> spots = ListStations(village);
+			List<CookingStation> stations = new List<CookingStation>(spots.Count);
+			sortedDistances.Clear();
+			foreach (StationSpot spot in spots)
+			{
+				if (spot.Station == null || spot.Station.m_nview == null || !spot.Station.m_nview.IsValid())
+				{
+					continue;
+				}
+				float distance = (spot.Position - near).sqrMagnitude;
+				int at = SortedPlace(sortedDistances, distance);
+				sortedDistances.Insert(at, distance);
+				stations.Insert(at, spot.Station);
+			}
+			return(stations);
+		}
+
+		/// <summary>
+		/// Finds where a value goes among values in order, smallest first - after any equal to it, so those in order
+		/// already keep it
+		/// </summary>
+		/// <param name="sorted">The values, smallest first</param>
+		/// <param name="value">The value</param>
+		/// <returns>The index to put it at</returns>
+		internal static int SortedPlace(List<float> sorted, float value)
+		{
+			int at = sorted.Count;
+			while (at > 0 && sorted[at - 1] > value)
+			{
+				at--;
+			}
+			return(at);
+		}
+
+		/// <summary>
+		/// Gets a village's loaded cooking stations and ovens, listing them in one pass over the scene unless they were
+		/// listed less than StationListTime seconds ago
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>The stations and where they stand, some of which may have been destroyed since</returns>
+		private static List<StationSpot> ListStations(Village village)
+		{
+			if (stationsListedAt < 0f || Time.time - stationsListedAt >= StationListTime || Time.time < stationsListedAt)
+			{
+				listedStations.Clear();
+				stationsListedAt = Time.time;
+			}
+			if (listedStations.TryGetValue(village, out List<StationSpot> spots))
+			{
+				return(spots);
+			}
+			spots = new List<StationSpot>();
+			listedStations[village] = spots;
+			if (ZNetScene.instance == null)
+			{
+				return(spots);
+			}
 			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
 			{
 				int prefab = instance.Key.GetPrefab();
-				if (!(IsStation(prefab) || prefab == OvenHash) || instance.Value == null || !instance.Value.IsValid() || !village.OwnsPiece(instance.Value.transform.position))
+				if (!(IsStation(prefab) || prefab == OvenHash) || instance.Value == null || !instance.Value.IsValid())
+				{
+					continue;
+				}
+				Vector3 position = instance.Value.transform.position;
+				if (!village.OwnsPiece(position))
 				{
 					continue;
 				}
 				CookingStation station = instance.Value.GetComponent<CookingStation>();
 				if (station != null)
 				{
-					stations.Add(station);
+					spots.Add(new StationSpot { Station = station, Position = position });
 				}
 			}
-			stations.Sort((CookingStation a, CookingStation b) => Vector3.Distance(a.transform.position, near).CompareTo(Vector3.Distance(b.transform.position, near)));
-			return(stations);
+			return(spots);
 		}
 
 		/// <summary>
