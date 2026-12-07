@@ -5,8 +5,9 @@ using Xunit;
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests which of a city's Watch keep watch up on the walls and where (see CityWatch.TopPointsFor), and the probes
-	/// that find the walkway around a spot (see CityWallTops)
+	/// Tests which of a city's Watch keep watch up on the walls and where (see CityWatch.TopPointsFor), the probes
+	/// that find the walkway around a spot (see CityWallTops), and how soon one that found none looks again (see
+	/// VillageLife.StintFor)
 	/// </summary>
 	public class CityWallTopsTests
 	{
@@ -163,6 +164,31 @@ namespace VikingVillages.Tests
 			Assert.Equal(2, VillageLife.FirstCornerPast(corners, from, 0.5f));
 			Assert.Equal(-1, VillageLife.FirstCornerPast(corners.GetRange(0, 2), from, 0.5f));
 			Assert.Equal(-1, VillageLife.FirstCornerPast(new List<Vector3>(), from, 0.5f));
+		}
+
+		/// <summary>
+		/// Checks that the walkway is looked for out to the farthest probe and the reach past it
+		/// </summary>
+		[Fact]
+		public void LooksOutToTheLastRing()
+		{
+			float farthest = 0f;
+			foreach (Vector2 probe in CityWallTops.Probes())
+			{
+				farthest = Mathf.Max(farthest, probe.magnitude);
+			}
+			Assert.Equal(farthest + 1f, CityWallTops.LookReach, 4);
+		}
+
+		/// <summary>
+		/// Checks that a Watch viking that found no spot up top because the navmesh there isn't built yet looks again
+		/// within seconds, and one that otherwise keeps a whole stint
+		/// </summary>
+		[Fact]
+		public void LooksAgainSoonWhenTheNavmeshIsNotBuilt()
+		{
+			Assert.Equal(5f, VillageLife.StintFor(true));
+			Assert.Equal(60f, VillageLife.StintFor(false));
 		}
 	}
 }

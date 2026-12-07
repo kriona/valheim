@@ -32,6 +32,18 @@ namespace VikingVillages
 		private const int ProbesAround = 8;
 
 		/// <summary>
+		/// How far from a spot the walkway is looked for at most - the outer ring of probes and the reach past it, in
+		/// meters
+		/// </summary>
+		internal static float LookReach
+		{
+			get
+			{
+				return(Rings[Rings.Length - 1] + ProbeReach);
+			}
+		}
+
+		/// <summary>
 		/// The game's walkable navmesh area, the only one a spot up top is taken from - not a roof's (see NavmeshRoofs)
 		/// </summary>
 		private const int WalkableMask = 1;
