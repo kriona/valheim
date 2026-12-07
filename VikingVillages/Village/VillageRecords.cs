@@ -655,13 +655,23 @@ namespace VikingVillages
 		/// Finds where the building pieces standing across a village are, by prefab and the square of the ground each
 		/// stands over (see StandingPieces)
 		/// </summary>
-		/// <param name="village">The village</param>
-		/// <returns>Where the pieces stand</returns>
+		/// <param name="village">The village, with its generator's ZDO</param>
+		/// <returns>Where the pieces stand, kept for the village and filled again at the next call for it (see
+		/// standingKept)</returns>
 		private static StandingPieces Standing(Village village)
 		{
-			List<ZDO> zdos = new List<ZDO>();
+			List<ZDO> zdos = standingZdos;
+			zdos.Clear();
 			VillageRespawn.ZdosNear(village.Middle, village.Radius + Village.PieceMargin, zdos);
-			StandingPieces standing = new StandingPieces();
+			if (standingKept.TryGetValue(village.Zdo.m_uid, out StandingPieces standing))
+			{
+				standing.Clear();
+			}
+			else
+			{
+				standing = new StandingPieces();
+				standingKept[village.Zdo.m_uid] = standing;
+			}
 			foreach (ZDO zdo in zdos)
 			{
 				int prefab = zdo.GetPrefab();
@@ -670,8 +680,20 @@ namespace VikingVillages
 					standing.Add(prefab, zdo.GetPosition());
 				}
 			}
+			zdos.Clear();
 			return(standing);
 		}
+
+		/// <summary>
+		/// The objects near a village as Standing gathers them, kept to fill again
+		/// </summary>
+		private static readonly List<ZDO> standingZdos = new List<ZDO>();
+
+		/// <summary>
+		/// Each village's pieces as Standing last found them, by its generator's ZDO - filled again each time it's
+		/// called, so what it returns holds only until the next call for the village
+		/// </summary>
+		private static readonly Dictionary<ZDOID, StandingPieces> standingKept = new Dictionary<ZDOID, StandingPieces>();
 
 		/// <summary>
 		/// Marks a village's noted pieces that lie in its houses in ruins - houses with noted pieces, all of them in zones
@@ -945,8 +967,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Forgets the pieces, the houses they lie in, standing houses and missing pieces worked out in the world being
-		/// left, and the missing pieces written to the log
+		/// Forgets the pieces, the houses they lie in, the pieces found standing, standing houses and missing pieces worked
+		/// out in the world being left, and the missing pieces written to the log
 		/// </summary>
 		public static void Forget()
 		{
@@ -955,6 +977,7 @@ namespace VikingVillages
 			missingCache.Clear();
 			houseIndex.Clear();
 			coreHouseIndex.Clear();
+			standingKept.Clear();
 			damagedCache.Clear();
 			reportedMissing.Clear();
 		}

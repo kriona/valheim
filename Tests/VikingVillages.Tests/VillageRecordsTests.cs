@@ -254,6 +254,22 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that once the pieces found are cleared, a noted piece no longer stands, and stands again once a piece of
+		/// its prefab is found there again
+		/// </summary>
+		[Fact]
+		public void ClearedPiecesNoLongerStand()
+		{
+			StandingPieces standing = Standing(111, new Vector3(10f, 2f, 10f));
+			PieceRecord record = new PieceRecord { Prefab = 111, Position = new Vector3(10f, 2f, 10f) };
+			Assert.True(VillageRecords.Stands(standing, record));
+			standing.Clear();
+			Assert.False(VillageRecords.Stands(standing, record));
+			standing.Add(111, new Vector3(10.2f, 2f, 10f));
+			Assert.True(VillageRecords.Stands(standing, record));
+		}
+
+		/// <summary>
 		/// Checks that a noted piece stands when one of its prefab stands across the edge of a square of the ground from
 		/// where it was noted, either way on either axis, level with it or lowered onto the ground, and not when one stands
 		/// just too far off in the next square

@@ -23,6 +23,18 @@ namespace VikingVillages
 		private readonly Dictionary<(int Prefab, int X, int Z), List<Vector3>> cells = new Dictionary<(int Prefab, int X, int Z), List<Vector3>>();
 
 		/// <summary>
+		/// Forgets the pieces noted, keeping each square's list to fill again - a village's pieces are found every few
+		/// seconds and mostly stand over the same squares each time
+		/// </summary>
+		public void Clear()
+		{
+			foreach (List<Vector3> positions in cells.Values)
+			{
+				positions.Clear();
+			}
+		}
+
+		/// <summary>
 		/// Notes a piece standing
 		/// </summary>
 		/// <param name="prefab">Its prefab's hash</param>
