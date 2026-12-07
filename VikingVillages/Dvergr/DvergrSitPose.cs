@@ -7,13 +7,13 @@ namespace VikingVillages
 	/// the chair's seat with its AI paused and its animator kept standing still on the ground, and each frame, after the
 	/// animator has posed it standing, its hips dropped onto the seat, its thighs bent out in front of it and its shins
 	/// hanging down, with its bones put back at the end of the frame. A Dvergr with a weapon in hand - a rogue's
-	/// crossbow or a mage's staff - slings it on its back while it sits, and rests its hands on its thighs
+	/// crossbow or a mage's staff - slings it on its back while it sits (see DvergrSheathe), and rests its hands on its
+	/// thighs
 	/// </summary>
 	/// <remarks>
 	/// The bones are turned toward directions worked out from the Dvergr's own up and forward, so the pose doesn't
-	/// depend on how the Dvergr's skeleton lays out each bone's axes, and the weapon is laid across the back by its
-	/// own length and width, read from its biggest mesh. Only the client that seats it poses it, so for now it's for trying the
-	/// pose out (see DvergrSitCommand)
+	/// depend on how the Dvergr's skeleton lays out each bone's axes. Only the client that seats it poses it, so for now
+	/// it's for trying the pose out (see DvergrSitCommand)
 	/// </remarks>
 	internal class DvergrSitPose : MonoBehaviour
 	{
@@ -48,18 +48,6 @@ namespace VikingVillages
 		private const float FingerDrop = 0.1f;
 
 		/// <summary>
-		/// How far the weapon on the back leans toward the right shoulder from straight up, as a share of the way along,
-		/// and how far behind the upper spine its middle lies, in meters at the Dvergr's own size
-		/// </summary>
-		private const float SlingLean = 0.45f;
-		private const float SlingGap = 0.22f;
-
-		/// <summary>
-		/// The start of the name of what an item hangs on one of the Dvergr's bones, like its weapon on its hand
-		/// </summary>
-		private const string BoneAttachPrefix = "attach_";
-
-		/// <summary>
 		/// The animator's movement and ground parameters, kept still while it sits
 		/// </summary>
 		private static readonly int ForwardSpeedHash = ZSyncAnimation.GetHash("forward_speed");
@@ -84,7 +72,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// The bones it bends - the hips, each leg's thigh, shin, foot and front of the foot, and each arm's upper arm,
-		/// forearm and hand, left then right - and the upper spine the weapon is slung from
+		/// forearm and hand, left then right - and the upper spine the arms hang from
 		/// </summary>
 		private Transform hip;
 		private Transform chest;
@@ -105,12 +93,9 @@ namespace VikingVillages
 		private readonly Transform[] littleFingers = new Transform[2];
 
 		/// <summary>
-		/// The weapon slung on the back while it sits, or null, and where it hung on the hand to put it back
+		/// The Dvergr's sheathing, which slings its weapon on its back while it sits, or null
 		/// </summary>
-		private Transform slung;
-		private Transform slungFrom;
-		private Vector3 slungPosition;
-		private Quaternion slungRotation;
+		private DvergrSheathe sheathe;
 
 		/// <summary>
 		/// Each bent bone's local rotation, and the hips' local position, before they were bent this frame, and whether
@@ -149,9 +134,10 @@ namespace VikingVillages
 				character.m_nview.ClaimOwnership();
 			}
 			pose.Hold();
-			if (pose.slung == null)
+			pose.sheathe = DvergrSheathe.Of(character);
+			if (pose.sheathe != null)
 			{
-				pose.Sling();
+				pose.sheathe.Seated = true;
 			}
 			return(true);
 		}
@@ -224,95 +210,6 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Slings what hangs on the Dvergr's right hand, a rogue's crossbow or a mage's staff, across its back - its length
-		/// leaning from straight up toward the right shoulder and its width flat across the back, its middle SlingGap
-		/// behind the upper spine, which it then moves with
-		/// </summary>
-		private void Sling()
-		{
-			Transform hand = hands[1];
-			Transform held = null;
-			MeshFilter mesh = null;
-			foreach (Transform child in hand)
-			{
-				if (child.name.StartsWith(BoneAttachPrefix))
-				{
-					mesh = BiggestMesh(child);
-					if (mesh != null)
-					{
-						held = child;
-						break;
-					}
-				}
-			}
-			if (held == null)
-			{
-				return;
-			}
-			Bounds bounds = mesh.sharedMesh.bounds;
-			Transform meshAt = mesh.transform;
-			// The mesh's axes in the world, as long as the mesh is along each, longest first
-			Vector3[] axes = { meshAt.TransformVector(new Vector3(bounds.size.x, 0f, 0f)), meshAt.TransformVector(new Vector3(0f, bounds.size.y, 0f)), meshAt.TransformVector(new Vector3(0f, 0f, bounds.size.z)) };
-			System.Array.Sort(axes, (Vector3 a, Vector3 b) => b.sqrMagnitude.CompareTo(a.sqrMagnitude));
-			Transform root = character.transform;
-			Vector3 along = (root.up + root.right * SlingLean).normalized;
-			Vector3 across = Vector3.Cross(root.forward, along).normalized;
-			Quaternion lengthwise = Quaternion.FromToRotation(axes[0], along);
-			Vector3 width = Vector3.ProjectOnPlane(lengthwise * axes[1], along);
-			Quaternion flat = ((width.sqrMagnitude > 0.0001f) ? Quaternion.FromToRotation(width, across) : Quaternion.identity);
-			slung = held;
-			slungFrom = hand;
-			slungPosition = held.localPosition;
-			slungRotation = held.localRotation;
-			held.rotation = flat * lengthwise * held.rotation;
-			Vector3 middle = meshAt.TransformPoint(bounds.center);
-			Vector3 target = chest.position - root.forward * (SlingGap * root.lossyScale.y);
-			held.position += target - middle;
-			held.SetParent(chest, true);
-		}
-
-		/// <summary>
-		/// Finds the biggest shown mesh in what hangs on a bone - the weapon itself, rather than a part beside it like
-		/// the support staff's hull, or a hidden one like the crossbow's cube
-		/// </summary>
-		/// <param name="item">What hangs on the bone</param>
-		/// <returns>The mesh, or null when it has none</returns>
-		private static MeshFilter BiggestMesh(Transform item)
-		{
-			MeshFilter biggest = null;
-			float most = 0f;
-			foreach (MeshFilter mesh in item.GetComponentsInChildren<MeshFilter>())
-			{
-				if (mesh.sharedMesh == null)
-				{
-					continue;
-				}
-				float size = mesh.transform.TransformVector(mesh.sharedMesh.bounds.size).sqrMagnitude;
-				if (size > most)
-				{
-					most = size;
-					biggest = mesh;
-				}
-			}
-			return(biggest);
-		}
-
-		/// <summary>
-		/// Puts what was slung on the back back in the Dvergr's hand, as it hung there
-		/// </summary>
-		private void Unsling()
-		{
-			if (slung == null || slungFrom == null)
-			{
-				return;
-			}
-			slung.SetParent(slungFrom, false);
-			slung.localPosition = slungPosition;
-			slung.localRotation = slungRotation;
-			slung = null;
-		}
-
-		/// <summary>
 		/// Starts putting the bones back at the end of each frame
 		/// </summary>
 		private void Start()
@@ -378,11 +275,11 @@ namespace VikingVillages
 			for (int i = 0; i < 2; i++)
 			{
 				float side = ((i == 0) ? -1f : 1f);
-				Turn(thighs[i], shins[i], (forward - up * ThighDrop + right * (side * KneeSpread)).normalized);
-				Turn(shins[i], feet[i], (-up + forward * ShinReach).normalized);
-				Turn(feet[i], fronts[i], (forward - up * FootDrop).normalized);
+				DvergrSheathe.Turn(thighs[i], shins[i], (forward - up * ThighDrop + right * (side * KneeSpread)).normalized);
+				DvergrSheathe.Turn(shins[i], feet[i], (-up + forward * ShinReach).normalized);
+				DvergrSheathe.Turn(feet[i], fronts[i], (forward - up * FootDrop).normalized);
 				// With nothing in hand, the hands rest on the thighs, now they're bent
-				if (slung != null)
+				if (sheathe != null && sheathe.Slung)
 				{
 					RestHand(i, side, up, forward, right, size);
 				}
@@ -406,14 +303,14 @@ namespace VikingVillages
 			float upper = Vector3.Distance(shoulder, foreArms[i].position);
 			float lower = Vector3.Distance(foreArms[i].position, hands[i].position);
 			Vector3 elbow = ArmPose.Elbow(shoulder, wrist, upper, lower, -forward * ElbowBack + right * (side * ElbowOut));
-			Turn(arms[i], foreArms[i], elbow - shoulder);
-			Turn(foreArms[i], hands[i], wrist - elbow);
+			DvergrSheathe.Turn(arms[i], foreArms[i], elbow - shoulder);
+			DvergrSheathe.Turn(foreArms[i], hands[i], wrist - elbow);
 			if (middleFingers[i] == null || indexFingers[i] == null || littleFingers[i] == null)
 			{
 				return;
 			}
 			Vector3 along = (forward - up * FingerDrop).normalized;
-			Turn(hands[i], middleFingers[i], along);
+			DvergrSheathe.Turn(hands[i], middleFingers[i], along);
 			// The little finger lies outward of the index finger, which turns the palm down
 			Vector3 across = Vector3.ProjectOnPlane(littleFingers[i].position - indexFingers[i].position, along);
 			Vector3 outward = Vector3.ProjectOnPlane(right * side, along);
@@ -421,22 +318,6 @@ namespace VikingVillages
 			{
 				hands[i].rotation = Quaternion.AngleAxis(Vector3.SignedAngle(across, outward, along), along) * hands[i].rotation;
 			}
-		}
-
-		/// <summary>
-		/// Turns a bone so its child lies the given way from it, keeping the rest of how it's turned
-		/// </summary>
-		/// <param name="bone">The bone</param>
-		/// <param name="child">The child it points at</param>
-		/// <param name="direction">The way the child should lie from it, in the world</param>
-		private static void Turn(Transform bone, Transform child, Vector3 direction)
-		{
-			Vector3 now = child.position - bone.position;
-			if (now.sqrMagnitude < 0.0001f)
-			{
-				return;
-			}
-			bone.rotation = Quaternion.FromToRotation(now, direction) * bone.rotation;
 		}
 
 		/// <summary>
@@ -497,12 +378,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Puts the bones and what was slung on the back back, and lets the Dvergr move and think again
+		/// Puts the bones back, lets the Dvergr's sheathing go by its rules again, and lets it move and think again
 		/// </summary>
 		private void OnDestroy()
 		{
 			PutBonesBack();
-			Unsling();
+			if (sheathe != null)
+			{
+				sheathe.Seated = false;
+			}
 			if (ai != null)
 			{
 				ai.enabled = true;

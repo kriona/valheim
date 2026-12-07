@@ -150,7 +150,7 @@ The Dvergr send an envoy to a Mistlands village - two Dvergr rogues, a Dvergr ma
 
 **Who they are**
 
-- The Dvergr are the game's own - the Mistlands' rogues, with a plain, fire, ice or support mage, each as likely, or the Ashlands' rogues, with three times the health. One or two Dvergr Vikings come, each as likely, made the way the outposts' of the envoy's biome are, with its gear
+- The Dvergr are the game's own - the Mistlands' rogues, with a plain, fire, ice or support mage, each as likely, or the Ashlands' rogues, with three times the health. Inside the village they carry their weapons slung on their backs until a fight (see [The Dvergr](LOGIC.md#the-dvergr) in LOGIC.md). One or two Dvergr Vikings come, each as likely, made the way the outposts' of the envoy's biome are, with its gear
 - Each Dvergr Viking is one of three, each as likely - one of the village's own who left to work for the Dvergr, an old friend who has come along with the Dvergr before, or one who has spent years with the Dvergr and is glad to be among Vikings again. What they say goes by it, and by the biome they come from (see [Dvergr Envoys](DIALOG.md#dvergr-envoys))
 - They're only visiting, so they're never the village's own - no beds, watch, quests or chores, and they don't count toward its Vikings
 - You can't hurt any of them without PvP turned on, the same as the village's PC Vikings, in place of the Dvergr's own rules. With PvP on, hurting one angers it and every Dvergr and Viking within 20 meters, as hurting a Viking does. Angry or not, they're never at odds with the Vikings or the village's tamed animals, and the kill commands spare them unless they're angry at you or your PvP is on

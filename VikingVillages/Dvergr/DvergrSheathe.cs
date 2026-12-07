@@ -1,0 +1,459 @@
+using Kriona.Shared;
+using Kriona.Vikings;
+using UnityEngine;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// A Dvergr's weapon - a rogue's crossbow or a mage's staff - slung on its back while it's inside a village or city
+	/// and not fighting, or while it sits (see DvergrSitPose), and drawn again the moment it's alerted or attacks. The
+	/// Dvergr's animations have no sheathing, so what hangs on its right hand is moved onto its upper spine, and while
+	/// it stands its arms are bent to hang at its sides, swinging as it walks, over what the animator gave them
+	/// </summary>
+	/// <remarks>
+	/// Every client works it out for itself from what every client sees - where the Dvergr stands, whether it's alerted
+	/// (kept in its ZDO) and whether it's attacking (its animation) - so it's slung on every client alike. The weapon is
+	/// laid across the back by its own length and width, read from its biggest mesh, and the arms bent toward directions
+	/// worked out from the Dvergr's own up and forward, so neither depends on how the models lay out their axes. A
+	/// Dvergr Viking carries its gear the way PC Vikings do, so it's left alone
+	/// </remarks>
+	internal class DvergrSheathe : MonoBehaviour
+	{
+		/// <summary>
+		/// Holding the weapon one way from the console (see DvergrSheatheCommand) - by the rules, slung or drawn
+		/// </summary>
+		internal enum Hold
+		{
+			Rules,
+			Slung,
+			Drawn
+		}
+
+		/// <summary>
+		/// The start of every Dvergr's prefab name
+		/// </summary>
+		internal const string DvergrPrefix = "Dverger";
+
+		/// <summary>
+		/// How often a Dvergr looks whether it's in a village or city, in seconds
+		/// </summary>
+		private const float PlaceCheck = 1f;
+
+		/// <summary>
+		/// How far the weapon on the back leans toward the right shoulder from straight up, as a share of the way along,
+		/// and how far behind the upper spine its middle lies, in meters at the Dvergr's own size
+		/// </summary>
+		private const float SlingLean = 0.45f;
+		private const float SlingGap = 0.22f;
+
+		/// <summary>
+		/// The start of the name of what an item hangs on one of the Dvergr's bones, like its weapon on its hand
+		/// </summary>
+		private const string BoneAttachPrefix = "attach_";
+
+		/// <summary>
+		/// How the empty arms hang - how far out to the side and forward the upper arms point from straight down, and
+		/// how far forward the forearms do, each as a share of the way along
+		/// </summary>
+		private const float ArmOut = 0.12f;
+		private const float ArmForward = 0.05f;
+		private const float ForeArmForward = 0.3f;
+
+		/// <summary>
+		/// How the arms swing as it walks - how far forward and back at a run, as a share of the way along, and how many
+		/// swings a meter
+		/// </summary>
+		private const float SwingMost = 0.45f;
+		private const float SwingsPerMeter = 0.9f;
+
+		/// <summary>
+		/// The animator's forward speed
+		/// </summary>
+		private static readonly int ForwardSpeedHash = ZSyncAnimation.GetHash("forward_speed");
+
+		/// <summary>
+		/// How the weapon is held from the console, and whether the Dvergr is sitting, which always slings it
+		/// </summary>
+		internal Hold Held = Hold.Rules;
+		internal bool Seated;
+
+		/// <summary>
+		/// The Dvergr, its AI and animator
+		/// </summary>
+		private Humanoid humanoid;
+		private BaseAI ai;
+		private Animator animator;
+
+		/// <summary>
+		/// The bones it bends - each arm's upper arm, forearm and hand, left then right - and the upper spine the weapon
+		/// is slung from, or null when the skeleton isn't a Dvergr's
+		/// </summary>
+		private Transform chest;
+		private readonly Transform[] arms = new Transform[2];
+		private readonly Transform[] foreArms = new Transform[2];
+		private readonly Transform[] hands = new Transform[2];
+
+		/// <summary>
+		/// The weapon slung on the back, or null, and where it hung on the hand to put it back
+		/// </summary>
+		private Transform slung;
+		private Transform slungFrom;
+		private Vector3 slungPosition;
+		private Quaternion slungRotation;
+
+		/// <summary>
+		/// When it last fought, whether it was in a village or city when last looked, and when to look again, in
+		/// Time.time seconds
+		/// </summary>
+		private float lastFight = float.MinValue;
+		private bool inPlace;
+		private float nextPlaceCheck;
+
+		/// <summary>
+		/// How far along its arms' swing it is, in swings
+		/// </summary>
+		private float swing;
+
+		/// <summary>
+		/// Each arm bone's local rotation before it was bent this frame, and whether they were bent and need putting back
+		/// </summary>
+		private Transform[] touched;
+		private Quaternion[] savedRotations;
+		private bool applied;
+
+		/// <summary>
+		/// Gets whether a weapon is slung on the Dvergr's back now
+		/// </summary>
+		internal bool Slung => (slung != null);
+
+		/// <summary>
+		/// Checks whether a character is a Dvergr whose weapon is slung on its back by these rules - a Dvergr of the
+		/// game's, rather than a Dvergr Viking
+		/// </summary>
+		/// <param name="character">The character</param>
+		/// <returns>True when it is</returns>
+		internal static bool IsFor(Character character)
+		{
+			return(character != null && Utils.GetPrefabName(character.gameObject).StartsWith(DvergrPrefix) && !VikingCore.IsDvergrViking(character));
+		}
+
+		/// <summary>
+		/// Gets a Dvergr's sheathing, adding it when it has none
+		/// </summary>
+		/// <param name="character">The Dvergr</param>
+		/// <returns>Its sheathing, or null when its skeleton isn't a Dvergr's</returns>
+		internal static DvergrSheathe Of(Character character)
+		{
+			DvergrSheathe sheathe = character.GetComponent<DvergrSheathe>();
+			if (sheathe == null)
+			{
+				sheathe = character.gameObject.AddComponent<DvergrSheathe>();
+			}
+			return((sheathe.chest != null) ? sheathe : null);
+		}
+
+		/// <summary>
+		/// Finds the Dvergr's arms and upper spine
+		/// </summary>
+		private void Awake()
+		{
+			humanoid = GetComponent<Humanoid>();
+			ai = GetComponent<BaseAI>();
+			animator = GetComponentInChildren<Animator>();
+			Transform hip = ((animator != null) ? Utils.FindChild(animator.transform, "hip") : null);
+			Transform spine = ((hip != null) ? Utils.FindChild(hip, "spine3") : null);
+			if (spine == null)
+			{
+				return;
+			}
+			string[] sides = { "l", "r" };
+			for (int i = 0; i < 2; i++)
+			{
+				Transform shoulder = spine.Find(sides[i] + ".shoulder");
+				arms[i] = ((shoulder != null) ? shoulder.Find(sides[i] + ".upperarm") : null);
+				foreArms[i] = ((arms[i] != null) ? arms[i].Find(sides[i] + ".lowerarm") : null);
+				hands[i] = ((foreArms[i] != null) ? foreArms[i].Find(sides[i] + ".hand") : null);
+				if (hands[i] == null)
+				{
+					return;
+				}
+			}
+			chest = spine;
+			touched = new[] { arms[0], foreArms[0], arms[1], foreArms[1] };
+			savedRotations = new Quaternion[touched.Length];
+		}
+
+		/// <summary>
+		/// Starts putting the arms back at the end of each frame
+		/// </summary>
+		private void Start()
+		{
+			if (chest != null)
+			{
+				StartCoroutine(PutBack());
+			}
+		}
+
+		/// <summary>
+		/// Slings the weapon or draws it, as the Dvergr's place, fights, sitting and the console call for
+		/// </summary>
+		private void Update()
+		{
+			if (chest == null || humanoid == null)
+			{
+				return;
+			}
+			if (humanoid.IsDead())
+			{
+				Unsling();
+				return;
+			}
+			if ((ai != null && ai.IsAlerted()) || humanoid.InAttack())
+			{
+				lastFight = Time.time;
+			}
+			if (Time.time >= nextPlaceCheck)
+			{
+				nextPlaceCheck = Time.time + PlaceCheck;
+				inPlace = InVillage(transform.position);
+			}
+			bool sling = DvergrSheatheRules.Slings(Held, Seated, ModSwitch.IsOn, inPlace, Time.time - lastFight);
+			// A weapon swapped on the hand leaves the slung one destroyed, and the new one is slung in its turn
+			if (sling && slung == null)
+			{
+				Sling();
+			}
+			else if (!sling && slung != null)
+			{
+				Unsling();
+			}
+		}
+
+		/// <summary>
+		/// Checks whether a point is inside any loaded village or city
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <returns>True when it is</returns>
+		private static bool InVillage(Vector3 point)
+		{
+			foreach (Village village in Village.Loaded())
+			{
+				if (village.Contains(point))
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Hangs the empty arms at the Dvergr's sides, swinging as it walks, over what the animator gave them this frame
+		/// - left to the sitting pose while it sits
+		/// </summary>
+		private void LateUpdate()
+		{
+			if (slung == null || Seated || chest == null || humanoid.IsDead())
+			{
+				return;
+			}
+			for (int i = 0; i < touched.Length; i++)
+			{
+				savedRotations[i] = touched[i].localRotation;
+			}
+			applied = true;
+			Transform root = transform;
+			float speed = Mathf.Max(0f, animator.GetFloat(ForwardSpeedHash));
+			swing += speed * Time.deltaTime * SwingsPerMeter;
+			float reach = SwingMost * Mathf.Clamp01(speed / Mathf.Max(humanoid.m_runSpeed, 0.1f)) * Mathf.Sin(swing * Mathf.PI * 2f);
+			for (int i = 0; i < 2; i++)
+			{
+				float side = ((i == 0) ? -1f : 1f);
+				// Each arm swings against the other
+				float forward = ArmForward + reach * side;
+				Turn(arms[i], foreArms[i], (-root.up + root.right * (side * ArmOut) + root.forward * forward).normalized);
+				Turn(foreArms[i], hands[i], (-root.up + root.forward * (ForeArmForward + forward)).normalized);
+			}
+		}
+
+		/// <summary>
+		/// Turns a bone so its child lies the given way from it, keeping the rest of how it's turned
+		/// </summary>
+		/// <param name="bone">The bone</param>
+		/// <param name="child">The child it points at</param>
+		/// <param name="direction">The way the child should lie from it, in the world</param>
+		internal static void Turn(Transform bone, Transform child, Vector3 direction)
+		{
+			Vector3 now = child.position - bone.position;
+			if (now.sqrMagnitude < 0.0001f)
+			{
+				return;
+			}
+			bone.rotation = Quaternion.FromToRotation(now, direction) * bone.rotation;
+		}
+
+		/// <summary>
+		/// Slings what hangs on the Dvergr's right hand across its back - its length leaning from straight up toward the
+		/// right shoulder and its width flat across the back, its middle SlingGap behind the upper spine, which it then
+		/// moves with
+		/// </summary>
+		private void Sling()
+		{
+			Transform hand = hands[1];
+			Transform held = null;
+			MeshFilter mesh = null;
+			foreach (Transform child in hand)
+			{
+				if (child.name.StartsWith(BoneAttachPrefix))
+				{
+					mesh = BiggestMesh(child);
+					if (mesh != null)
+					{
+						held = child;
+						break;
+					}
+				}
+			}
+			if (held == null)
+			{
+				return;
+			}
+			Bounds bounds = mesh.sharedMesh.bounds;
+			Transform meshAt = mesh.transform;
+			// The mesh's axes in the world, as long as the mesh is along each, longest first
+			Vector3[] axes = { meshAt.TransformVector(new Vector3(bounds.size.x, 0f, 0f)), meshAt.TransformVector(new Vector3(0f, bounds.size.y, 0f)), meshAt.TransformVector(new Vector3(0f, 0f, bounds.size.z)) };
+			System.Array.Sort(axes, (Vector3 a, Vector3 b) => b.sqrMagnitude.CompareTo(a.sqrMagnitude));
+			Transform root = transform;
+			Vector3 along = (root.up + root.right * SlingLean).normalized;
+			Vector3 across = Vector3.Cross(root.forward, along).normalized;
+			Quaternion lengthwise = Quaternion.FromToRotation(axes[0], along);
+			Vector3 width = Vector3.ProjectOnPlane(lengthwise * axes[1], along);
+			Quaternion flat = ((width.sqrMagnitude > 0.0001f) ? Quaternion.FromToRotation(width, across) : Quaternion.identity);
+			slung = held;
+			slungFrom = hand;
+			slungPosition = held.localPosition;
+			slungRotation = held.localRotation;
+			held.rotation = flat * lengthwise * held.rotation;
+			Vector3 middle = meshAt.TransformPoint(bounds.center);
+			Vector3 target = chest.position - root.forward * (SlingGap * root.lossyScale.y);
+			held.position += target - middle;
+			held.SetParent(chest, true);
+		}
+
+		/// <summary>
+		/// Finds the biggest shown mesh in what hangs on a bone - the weapon itself, rather than a part beside it like
+		/// the support staff's hull, or a hidden one like the crossbow's cube
+		/// </summary>
+		/// <param name="item">What hangs on the bone</param>
+		/// <returns>The mesh, or null when it has none</returns>
+		private static MeshFilter BiggestMesh(Transform item)
+		{
+			MeshFilter biggest = null;
+			float most = 0f;
+			foreach (MeshFilter mesh in item.GetComponentsInChildren<MeshFilter>())
+			{
+				if (mesh.sharedMesh == null)
+				{
+					continue;
+				}
+				float size = mesh.transform.TransformVector(mesh.sharedMesh.bounds.size).sqrMagnitude;
+				if (size > most)
+				{
+					most = size;
+					biggest = mesh;
+				}
+			}
+			return(biggest);
+		}
+
+		/// <summary>
+		/// Puts the slung weapon back in the Dvergr's hand, as it hung there
+		/// </summary>
+		private void Unsling()
+		{
+			if (slung != null && slungFrom != null)
+			{
+				slung.SetParent(slungFrom, false);
+				slung.localPosition = slungPosition;
+				slung.localRotation = slungRotation;
+			}
+			slung = null;
+		}
+
+		/// <summary>
+		/// Puts the arms bent this frame back at the end of each frame, once it's been drawn, so a frame the animator
+		/// skips doesn't bend them twice
+		/// </summary>
+		/// <returns>The coroutine's steps</returns>
+		private System.Collections.IEnumerator PutBack()
+		{
+			WaitForEndOfFrame wait = new WaitForEndOfFrame();
+			while (true)
+			{
+				yield return wait;
+				PutArmsBack();
+			}
+		}
+
+		/// <summary>
+		/// Puts back the arms bent this frame, when they were
+		/// </summary>
+		private void PutArmsBack()
+		{
+			if (!applied)
+			{
+				return;
+			}
+			applied = false;
+			for (int i = 0; i < touched.Length; i++)
+			{
+				if (touched[i] != null)
+				{
+					touched[i].localRotation = savedRotations[i];
+				}
+			}
+		}
+
+		/// <summary>
+		/// Puts the arms and the weapon back
+		/// </summary>
+		private void OnDestroy()
+		{
+			PutArmsBack();
+			Unsling();
+		}
+	}
+
+	/// <summary>
+	/// When a Dvergr's weapon is slung on its back (see DvergrSheathe)
+	/// </summary>
+	internal static class DvergrSheatheRules
+	{
+		/// <summary>
+		/// How long after its last fight a Dvergr slings its weapon again, in seconds
+		/// </summary>
+		internal const float SheatheDelay = 5f;
+
+		/// <summary>
+		/// Works out whether a Dvergr's weapon is slung - always while it sits, as the console holds it, and otherwise by
+		/// the rules while the mod is on: inside a village or city, SheatheDelay after its last fight
+		/// </summary>
+		/// <param name="held">How the console holds it</param>
+		/// <param name="seated">Whether it's sitting</param>
+		/// <param name="on">Whether the mod is on</param>
+		/// <param name="inVillage">Whether it's inside a village or city</param>
+		/// <param name="sinceFight">How long since it last fought, in seconds</param>
+		/// <returns>True when it's slung</returns>
+		internal static bool Slings(DvergrSheathe.Hold held, bool seated, bool on, bool inVillage, float sinceFight)
+		{
+			if (seated || held == DvergrSheathe.Hold.Slung)
+			{
+				return(true);
+			}
+			if (held == DvergrSheathe.Hold.Drawn)
+			{
+				return(false);
+			}
+			return(on && inVillage && sinceFight >= SheatheDelay);
+		}
+	}
+}

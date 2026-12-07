@@ -17,12 +17,7 @@ namespace VikingVillages
 		/// <summary>
 		/// How far from the player the Dvergr and the chair are looked for, in meters
 		/// </summary>
-		private const float Reach = 30f;
-
-		/// <summary>
-		/// The start of the prefab name of every kind of Dvergr
-		/// </summary>
-		private const string DvergrPrefix = "Dverger";
+		internal const float Reach = 30f;
 
 		/// <summary>
 		/// Adds the command to the console
@@ -90,17 +85,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the living Dvergr nearest a point, within Reach
+		/// Finds the living Dvergr nearest a point, within Reach - a Dvergr of the game's, rather than a Dvergr Viking
 		/// </summary>
 		/// <param name="at">The point</param>
 		/// <returns>The Dvergr, or null when there's none</returns>
-		private static Character NearestDvergr(Vector3 at)
+		internal static Character NearestDvergr(Vector3 at)
 		{
 			Character best = null;
 			float nearest = Reach;
 			foreach (Character character in Character.GetAllCharacters())
 			{
-				if (character == null || character.IsDead() || !Utils.GetPrefabName(character.gameObject).StartsWith(DvergrPrefix))
+				if (character == null || character.IsDead() || !DvergrSheathe.IsFor(character))
 				{
 					continue;
 				}

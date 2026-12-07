@@ -38,6 +38,7 @@ namespace VikingVillages
 			HealCommand.Register();
 			JobCommand.Register();
 			DvergrSitCommand.Register();
+			DvergrSheatheCommand.Register();
 			IntroduceCommand.Register();
 			WardSpawnCommand.Register();
 			WardListCommand.Register();

@@ -1002,6 +1002,10 @@ Word of what you do gets around, and the PC Vikings pass it on - each piece of n
 - The server keeps the news, saved with the world, and every player's game gets it from the server, so the Vikings of every village know it
 - The villages hear from each other too: when a village is disbanded or started, a quest comes home with something worth talking about, a Viking dies or a newcomer arrives, the villages within 3 km hear about it for 3 game days - by rune stick or raven, or from a Viking who came from there, who brought the news themselves. Now and then a Viking tells you, or talks it over with another - a village being disbanded most of all, and a Viking who came from a village most of all about that one
 
+## The Dvergr
+
+- Inside a village or city, the game's Dvergr - a Dvergr envoy's (see [Dvergr Envoy](EVENTS.md#dvergr-envoy) in EVENTS.md), or any that wander in - carry their weapons slung on their backs, a rogue's crossbow or a mage's staff leaning toward the right shoulder, their arms hanging at their sides and swinging as they walk. The moment one is alerted or attacks, the weapon is back in their hand, and they sling it again 5 seconds after their last fight. Outside villages they keep it in hand. Dvergr Vikings carry their gear as PC Vikings do
+
 ## Dvergr Vikings
 
 Some Vikings have taken work with the Dvergr in the Mistlands and the Ashlands. A Dvergr Viking is a Viking in the Dvergr's pay, who keeps to their outposts and patrols and never joins a village. One hired in the Ashlands - at the Dvergr's tower in the ruins there, or with an Ashlands Dvergr patrol - is a Viking of the Ashlands, and one hired anywhere else a Viking of the Mistlands, and they come with the Dvergr envoys to villages of each (see [EVENTS.md](EVENTS.md#dvergr-envoy)).

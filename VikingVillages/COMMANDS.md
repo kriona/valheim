@@ -63,6 +63,13 @@ Each needs `devcommands` and works standing in a village. Only the player whose 
   - A job they'd only take up at its time of day, like `sleep` or `watch`, they take up anyway, and one that ends at dusk or by night ends at once then. A Viking strolling or standing about still drops it for work within 5 seconds, as usual
   - With no job, or one that isn't one of them, it says what the Viking you're looking at is doing now and lists the jobs
 
+## The Dvergr
+
+These work on the game's Dvergr - rogues and mages - within 30 meters of you, not on Dvergr Vikings. Only your game shows the sitting pose.
+
+- `kri_vv_dvergrsit [lift] [back]` - needs `devcommands`. Seats the Dvergr nearest you in the chair nearest you, faking the sitting their animations don't have: their hips on the seat, their legs bent over its edge, their weapon slung on their back and their hands resting on their thighs. `lift` is how many meters above the chair's seat their hips sit, 0.55 if left out, and `back` how far behind it, -0.04 if left out. Run it again with no numbers to stand them up
+- `kri_vv_dvergrsheathe [rules]` - needs `devcommands`. Slings the weapon of the Dvergr nearest you on their back, or draws it when it's slung, holding it that way whatever the rules say. `rules` has them go by the rules again - slung inside a village or city, drawn for a fight (see [The Dvergr](LOGIC.md#the-dvergr))
+
 ## Travel and Boats
 
 - `kri_vv_travel <village name|random> [count] [sim]` - needs `devcommands`. Sends the PC Viking you're looking at, or else `count` Vikings of the village you're in (1 by default, nearest you first), off to the village named - any village whose name holds what you typed, whatever its biome - or one picked at random, as a group. They leave their village and travel the way any group on the road does, in the world while you're near, so you can follow them, or straight off the world with `sim`
