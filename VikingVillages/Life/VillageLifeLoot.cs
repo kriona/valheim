@@ -174,7 +174,7 @@ namespace VikingVillages
 			bool carrying = (CarriedLoot() != null);
 			if (carrying)
 			{
-				if (!IsNight() && !IsDusk() && FindCookStation(true) != null)
+				if (!IsNight() && !IsDusk() && TendsStations() && FindCookStation(true) != null)
 				{
 					Job cook = FindCookWork();
 					if (cook != null)

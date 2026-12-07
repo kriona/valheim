@@ -1156,7 +1156,7 @@ namespace VikingVillages
 				zdo.Set(QuestLootKey, false);
 				return(null);
 			}
-			if (!IsNight() && !IsDusk() && FindCookStation(true) != null)
+			if (!IsNight() && !IsDusk() && TendsStations() && FindCookStation(true) != null)
 			{
 				Job cook = FindCookWork();
 				if (cook != null)

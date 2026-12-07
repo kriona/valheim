@@ -127,7 +127,7 @@ namespace VikingVillages
 				}
 				// Raw meat it picked up goes straight to a cooking station with room by day, and the rest is put away
 				// along with what it cooked (see FindWork)
-				if (cookFirst && !dumping && !IsNight() && !IsDusk() && life.FindCookStation(true) != null)
+				if (cookFirst && !dumping && !IsNight() && !IsDusk() && life.TendsStations() && life.FindCookStation(true) != null)
 				{
 					return(true);
 				}

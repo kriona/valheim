@@ -101,6 +101,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the viking sees to the village's cooking stations - taking done food off them, or cooking raw
+		/// food it carries - which any viking does outside a city, and in a city only one whose profession cooks, the Chef
+		/// and the Baker, in its work time (see CityLets), since they do all of the city's cooking
+		/// </summary>
+		/// <returns>True when it does</returns>
+		private bool TendsStations()
+		{
+			return(CityLets(CityChores.Chore.Cook));
+		}
+
+		/// <summary>
 		/// Finds work tending food already on a cooking station, so it's taken off before it burns
 		/// </summary>
 		/// <param name="doneOnly">True to only tend done food, which burns next</param>
@@ -109,6 +120,10 @@ namespace VikingVillages
 		/// <returns>The job, or null when no station needs tending</returns>
 		private Job FindTendWork(bool doneOnly = false, bool takeOffOnly = false)
 		{
+			if (!TendsStations())
+			{
+				return(null);
+			}
 			CookingStation station = FindTendStation(VillageCooking.Stations(village, transform.position), doneOnly);
 			if (station != null && ClaimObject(station.GetComponent<ZNetView>()))
 			{

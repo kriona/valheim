@@ -123,7 +123,7 @@ A [city](CITIES.md#schedules)'s Vikings keep to their schedule first: right afte
 They look again while they're at a job:
 
 - Every 2 seconds, for a body of the village's to [mourn](#mourn-the-dead)
-- Every 5 seconds, by day, a Viking standing about, strolling, petting an animal or keeping a lookout looks for work, and drops what they're doing for it - a Viking talking isn't pulled away for work. By day, one standing about, strolling, petting, keeping a lookout or picking up loot also drops it to take done food off a cooking station before it burns
+- Every 5 seconds, by day, a Viking standing about, strolling, petting an animal or keeping a lookout looks for work, and drops what they're doing for it - a Viking talking isn't pulled away for work. By day, one standing about, strolling, petting, keeping a lookout or picking up loot also drops it to take done food off a cooking station before it burns - in a [city](CITIES.md#chef), only the Chef and Baker in their work time, who do all of its cooking
 - Every 5 seconds, by day, a Viking who's freezing at any job but eating, resting, keeping watch or lightening their load drops it to [keep warm](#keep-warm)
 - Every 5 seconds, for loot after a fight - see [Pick up kill loot](#pick-up-kill-loot) and [Pick up loot](#pick-up-loot)
 - Every 5 seconds, by day, a PC Viking at a job they'd drop for loot after a fight, or foraging, looks for a wild beehive near home to [take out](#take-out-a-wild-beehive)
@@ -536,7 +536,7 @@ Loot they carry goes to the chest that takes it best - one whose part-stacks tak
 
 Better gear among it is put on at once.
 
-Loot comes ahead of cooking, so it doesn't lie about while the cooks are busy. Done food is still taken off a cooking station before it burns, by a Viking at loot work too. By day, raw meat they carry goes to a lit cooking station with room first, and into a chest when no Viking can cook at one.
+Loot comes ahead of cooking, so it doesn't lie about while the cooks are busy. Done food is still taken off a cooking station before it burns, by a Viking at loot work too. By day, raw meat they carry goes to a lit cooking station with room first, and into a chest when no Viking can cook at one. In a [city](CITIES.md#chef), the stations are left to the Chef and Baker in their work time, so the rest put raw meat in a chest and never take food off a station.
 
 ### Pick Up Loot
 
@@ -607,7 +607,7 @@ At a station over a fire, they stand 1.75 meters past its flames on the station'
 
 From dusk, they finish what's on the stations without fetching more - see [How a Job Is Picked](#how-a-job-is-picked).
 
-In a [city](CITIES.md#chef), only the Chef and Baker cook, and only their own foods while the chest each is delivered from has room: the Chef cooks lox meat until the Cookhouse's cooked lox meat chest is full, and the Baker bakes the bread and lox meat pies in the oven until the Bakery's chests of them are full. They still take done food off the stations. With their chests full, their work time is free time, minding their shop.
+In a [city](CITIES.md#chef), only the Chef and Baker cook, and only their own foods while the chest each is delivered from has room: the Chef cooks lox meat until the Cookhouse's cooked lox meat chest is full, and the Baker bakes the bread and lox meat pies in the oven until the Bakery's chests of them are full. They still take done food off the stations in their work time, and no other Viking of the city looks at the stations at all. With their chests full, their work time is free time, minding their shop.
 
 ### Cook a Meal
 
@@ -632,7 +632,7 @@ By day, a PC Viking who sees a wild beehive within 20 meters of them, and within
 
 ### Put Away What a Quest Brought Home
 
-Back from a quest, they put away what they found, the food and healing meads they didn't use and the tool they took, before anything else - even at night. By day, raw meat goes to a lit cooking station with room first. A Dverger circlet they brought home for themselves, they wear.
+Back from a quest, they put away what they found, the food and healing meads they didn't use and the tool they took, before anything else - even at night. By day, raw meat goes to a lit cooking station with room first - in a city, only for the Chef and Baker in their work time. A Dverger circlet they brought home for themselves, they wear.
 
 ### Lighten the Load
 
