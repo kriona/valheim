@@ -33,12 +33,19 @@ namespace VikingVillages
 		private const float KneeSpread = 0.12f;
 
 		/// <summary>
-		/// How far forward from straight down the upper arms hang to rest the hands on the thighs, how far out to the
-		/// side, and how far down from level the forearms point, each as a share of the way along
+		/// Where a wrist rests on its thigh - how far along it from the hip to the knee, as a share of its length, and how
+		/// far above the thigh bone, in meters at the Dvergr's own size
 		/// </summary>
-		private const float ArmReach = 0.35f;
-		private const float ArmSpread = 0.15f;
-		private const float ForeArmDrop = 0.45f;
+		private const float WristAlong = 0.5f;
+		private const float WristAbove = 0.1f;
+
+		/// <summary>
+		/// Which way the elbows bend, as shares of the Dvergr's back and outward, and how far down from level the fingers
+		/// point along the thigh, as a share of the way along
+		/// </summary>
+		private const float ElbowBack = 1f;
+		private const float ElbowOut = 0.6f;
+		private const float FingerDrop = 0.2f;
 
 		/// <summary>
 		/// How far the crossbow on the back leans toward the right shoulder from straight up, as a share of the way
@@ -93,6 +100,14 @@ namespace VikingVillages
 		private readonly Transform[] arms = new Transform[2];
 		private readonly Transform[] foreArms = new Transform[2];
 		private readonly Transform[] hands = new Transform[2];
+
+		/// <summary>
+		/// Each hand's first bones of its middle, index and little fingers, which tell which way it points and faces, or
+		/// null where the hand has none
+		/// </summary>
+		private readonly Transform[] middleFingers = new Transform[2];
+		private readonly Transform[] indexFingers = new Transform[2];
+		private readonly Transform[] littleFingers = new Transform[2];
 
 		/// <summary>
 		/// The crossbow slung on the back while it sits, or null, and where it hung on the hand to put it back
@@ -192,8 +207,11 @@ namespace VikingVillages
 				{
 					return(false);
 				}
+				middleFingers[i] = hands[i].Find(sides[i] + ".middle1");
+				indexFingers[i] = hands[i].Find(sides[i] + ".index1");
+				littleFingers[i] = hands[i].Find(sides[i] + ".little1");
 			}
-			touched = new[] { thighs[0], shins[0], feet[0], thighs[1], shins[1], feet[1], arms[0], foreArms[0], arms[1], foreArms[1] };
+			touched = new[] { thighs[0], shins[0], feet[0], thighs[1], shins[1], feet[1], arms[0], foreArms[0], hands[0], arms[1], foreArms[1], hands[1] };
 			savedRotations = new Quaternion[touched.Length];
 			ai = dvergr.GetComponent<BaseAI>();
 			if (ai != null)
@@ -342,12 +360,45 @@ namespace VikingVillages
 				Turn(thighs[i], shins[i], (forward - up * ThighDrop + right * (side * KneeSpread)).normalized);
 				Turn(shins[i], feet[i], (-up + forward * ShinReach).normalized);
 				Turn(feet[i], fronts[i], (forward - up * FootDrop).normalized);
-				// With nothing in hand, the hands rest on the thighs
+				// With nothing in hand, the hands rest on the thighs, now they're bent
 				if (slung != null)
 				{
-					Turn(arms[i], foreArms[i], (-up + forward * ArmReach + right * (side * ArmSpread)).normalized);
-					Turn(foreArms[i], hands[i], (forward - up * ForeArmDrop).normalized);
+					RestHand(i, side, up, forward, right, size);
 				}
+			}
+		}
+
+		/// <summary>
+		/// Rests a hand on its thigh - the arm reaching its wrist to a point on top of the thigh, its elbow bending back
+		/// and out, and the hand turned palm down with its fingers along the thigh and its thumb inward
+		/// </summary>
+		/// <param name="i">The side, 0 for the left and 1 for the right</param>
+		/// <param name="side">-1 for the left, 1 for the right</param>
+		/// <param name="up">The Dvergr's up</param>
+		/// <param name="forward">Its forward</param>
+		/// <param name="right">Its right</param>
+		/// <param name="size">Its size</param>
+		private void RestHand(int i, float side, Vector3 up, Vector3 forward, Vector3 right, float size)
+		{
+			Vector3 wrist = Vector3.Lerp(thighs[i].position, shins[i].position, WristAlong) + up * (WristAbove * size);
+			Vector3 shoulder = arms[i].position;
+			float upper = Vector3.Distance(shoulder, foreArms[i].position);
+			float lower = Vector3.Distance(foreArms[i].position, hands[i].position);
+			Vector3 elbow = ArmPose.Elbow(shoulder, wrist, upper, lower, -forward * ElbowBack + right * (side * ElbowOut));
+			Turn(arms[i], foreArms[i], elbow - shoulder);
+			Turn(foreArms[i], hands[i], wrist - elbow);
+			if (middleFingers[i] == null || indexFingers[i] == null || littleFingers[i] == null)
+			{
+				return;
+			}
+			Vector3 along = (forward - up * FingerDrop).normalized;
+			Turn(hands[i], middleFingers[i], along);
+			// The little finger lies outward of the index finger, which turns the palm down
+			Vector3 across = Vector3.ProjectOnPlane(littleFingers[i].position - indexFingers[i].position, along);
+			Vector3 outward = Vector3.ProjectOnPlane(right * side, along);
+			if (across.sqrMagnitude > 0.000001f && outward.sqrMagnitude > 0.000001f)
+			{
+				hands[i].rotation = Quaternion.AngleAxis(Vector3.SignedAngle(across, outward, along), along) * hands[i].rotation;
 			}
 		}
 
