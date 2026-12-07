@@ -12,6 +12,28 @@ namespace VikingVillages
 	internal partial class VillageLife
 	{
 		/// <summary>
+		/// What moves a viking for its job, by how and the job's kind (see MoverFor)
+		/// </summary>
+		private static readonly Dictionary<(string How, System.Type Job), string> moverNames = new Dictionary<(string How, System.Type Job), string>();
+
+		/// <summary>
+		/// Names what moves the viking for its job, like "path for LootJob" - each worked out once for each way and kind
+		/// of job, as it's set on every step and only the log reads it
+		/// </summary>
+		/// <param name="how">How it moves, like "path"</param>
+		/// <returns>The name</returns>
+		private string MoverFor(string how)
+		{
+			System.Type kind = ((job != null) ? job.GetType() : null);
+			if (!moverNames.TryGetValue((how, kind), out string name))
+			{
+				name = how + " for " + ((kind != null) ? kind.Name : "village life");
+				moverNames[(how, kind)] = name;
+			}
+			return(name);
+		}
+
+		/// <summary>
 		/// Where the viking has stood since when, for the debug hover text to tell how long it's been standing still -
 		/// it's still while it keeps within StillReach of there, in meters
 		/// </summary>
@@ -911,7 +933,7 @@ namespace VikingVillages
 			}
 			bool viaDoor = VikingDoors.Steer(humanoid, target, out Vector3 waypoint, out bool direct);
 			PerfLog.End(PerfLog.LifeGroup, "walk straight: doors", partStart);
-			mover = (direct ? "straight through a door" : (viaDoor ? "path to a door" : "path")) + " for " + ((job != null) ? job.GetType().Name : "village life");
+			mover = MoverFor(direct ? "straight through a door" : (viaDoor ? "path to a door" : "path"));
 			if (direct)
 			{
 				walkedThisUpdate = true;
@@ -971,7 +993,7 @@ namespace VikingVillages
 				poisonWaitSince = -1f;
 				return(false);
 			}
-			mover = "waiting for poison to go for " + ((job != null) ? job.GetType().Name : "village life");
+			mover = MoverFor("waiting for poison to go");
 			ai.StopMoving();
 			ResetStuck();
 			// A wait broken off for longer than PoisonWaitBreak - for a fight, or a job that doesn't walk - starts over

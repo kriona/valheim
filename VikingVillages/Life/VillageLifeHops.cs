@@ -665,7 +665,7 @@ namespace VikingVillages
 		/// <returns>False, since it's never there until it's in the pen</returns>
 		private bool GoIntoPen(float dt, Vector3 target, Vector3 wayIn, bool run)
 		{
-			mover = "path to a way into a pen for " + ((job != null) ? job.GetType().Name : "village life");
+			mover = MoverFor("path to a way into a pen");
 			walkedThisUpdate = true;
 			if (Utils.DistanceXZ(transform.position, wayIn) > PenWayArrive)
 			{
