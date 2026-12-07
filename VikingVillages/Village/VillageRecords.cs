@@ -118,6 +118,25 @@ namespace VikingVillages
 		private static readonly Dictionary<ZDOID, MissingPieces> missingCache = new Dictionary<ZDOID, MissingPieces>();
 
 		/// <summary>
+		/// Which of a village's noted pieces lie in each of a list of its houses (see HouseMembers), with the noted pieces'
+		/// bytes and the list of houses it was worked out for
+		/// </summary>
+		private class HouseIndex
+		{
+			public byte[] Noted;
+			public List<VillagePaths.House> Houses;
+			public List<int>[] Members;
+		}
+
+		/// <summary>
+		/// Each village's index of the noted pieces in all its houses and in its core's houses, by its generator's ZDO -
+		/// worked out again only once its noted pieces or its houses are read again, as a house's pieces are looked at
+		/// every few seconds and a city notes thousands of pieces in dozens of houses
+		/// </summary>
+		private static readonly Dictionary<ZDOID, HouseIndex> houseIndex = new Dictionary<ZDOID, HouseIndex>();
+		private static readonly Dictionary<ZDOID, HouseIndex> coreHouseIndex = new Dictionary<ZDOID, HouseIndex>();
+
+		/// <summary>
 		/// Seconds each village's damaged pieces are kept before they're worked out again - every viking looking for work
 		/// asks for them, and working them out goes through every building piece loaded
 		/// </summary>
@@ -424,15 +443,16 @@ namespace VikingVillages
 				return(found);
 			}
 			StandingPieces standing = Standing(village);
-			List<VillagePaths.House> ruins = Ruins(village, records, standing);
-			foreach (PieceRecord record in records)
+			bool[] inRuins = InRuins(village, records, standing);
+			for (int i = 0; i < records.Count; i++)
 			{
+				PieceRecord record = records[i];
 				if (!BuiltBack(record.Prefab))
 				{
 					continue;
 				}
 				// A house in ruins has all of its pieces loaded and none of them standing, so they need no more looking at
-				if (ruins.Exists((VillagePaths.House house) => Village.InHouse(house, record.Position, HousePieceReach)))
+				if (inRuins[i])
 				{
 					found.InRuins.Add(record);
 					continue;
@@ -576,31 +596,29 @@ namespace VikingVillages
 			List<VillagePaths.House> houses = new List<VillagePaths.House>();
 			List<PieceRecord> records = Read(village.Zdo);
 			StandingPieces standing = ((records.Count > 0) ? Standing(village) : null);
-			foreach (VillagePaths.House house in village.CoreHouses)
+			List<VillagePaths.House> core = village.CoreHouses;
+			List<int>[] members = HouseMembers(village, records, core, coreHouseIndex);
+			for (int h = 0; h < core.Count; h++)
 			{
 				int noted = 0;
 				int stands = 0;
 				bool settled = true;
-				foreach (PieceRecord record in records)
+				foreach (int index in members[h])
 				{
-					if (!Village.InHouse(house, record.Position, HousePieceReach))
-					{
-						continue;
-					}
 					noted++;
-					if (!VillageRespawn.ZoneSettled(record.Position))
+					if (!VillageRespawn.ZoneSettled(records[index].Position))
 					{
 						settled = false;
 						break;
 					}
-					if (Stands(standing, record))
+					if (Stands(standing, records[index]))
 					{
 						stands++;
 					}
 				}
 				if (HouseStands(noted, stands, settled))
 				{
-					houses.Add(house);
+					houses.Add(core[h]);
 				}
 			}
 			standingCache[id] = new KeyValuePair<float, List<VillagePaths.House>>(Time.time, houses);
@@ -656,35 +674,31 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists a village's houses that are in ruins - with noted pieces, all of them in zones that have finished
-		/// loading and none of them standing
+		/// Marks a village's noted pieces that lie in its houses in ruins - houses with noted pieces, all of them in zones
+		/// that have finished loading and none of them standing
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="records">Its noted pieces</param>
 		/// <param name="standing">Where the pieces found stand</param>
-		/// <returns>The ruined houses</returns>
-		private static List<VillagePaths.House> Ruins(Village village, List<PieceRecord> records, StandingPieces standing)
+		/// <returns>For each noted piece, by its place among them, whether it lies in a house in ruins</returns>
+		private static bool[] InRuins(Village village, List<PieceRecord> records, StandingPieces standing)
 		{
-			List<VillagePaths.House> ruins = new List<VillagePaths.House>();
-			foreach (VillagePaths.House house in village.Houses)
+			bool[] inRuins = new bool[records.Count];
+			foreach (List<int> inHouse in HouseMembers(village, records, village.Houses, houseIndex))
 			{
 				int noted = 0;
 				int stands = 0;
 				bool settled = true;
 				// One piece standing, or one in a zone still loading, is enough to tell it isn't in ruins
-				foreach (PieceRecord record in records)
+				foreach (int index in inHouse)
 				{
-					if (!Village.InHouse(house, record.Position, HousePieceReach))
-					{
-						continue;
-					}
 					noted++;
-					if (!VillageRespawn.ZoneSettled(record.Position))
+					if (!VillageRespawn.ZoneSettled(records[index].Position))
 					{
 						settled = false;
 						break;
 					}
-					if (Stands(standing, record))
+					if (Stands(standing, records[index]))
 					{
 						stands++;
 						break;
@@ -692,10 +706,69 @@ namespace VikingVillages
 				}
 				if (IsRuin(noted, stands, settled))
 				{
-					ruins.Add(house);
+					foreach (int index in inHouse)
+					{
+						inRuins[index] = true;
+					}
 				}
 			}
-			return(ruins);
+			return(inRuins);
+		}
+
+		/// <summary>
+		/// Gets which of a village's noted pieces lie in each of a list of its houses - kept from the last time it was
+		/// worked out for the same noted pieces and list of houses
+		/// </summary>
+		/// <param name="village">The village, with its generator's ZDO</param>
+		/// <param name="records">Its noted pieces, as Read gives them for its generator</param>
+		/// <param name="houses">The houses, like the village's Houses or CoreHouses</param>
+		/// <param name="kept">The indexes kept for that list of houses, by village</param>
+		/// <returns>For each house, by its place in the list, the places among the noted pieces of those in it, in
+		/// order</returns>
+		private static List<int>[] HouseMembers(Village village, List<PieceRecord> records, List<VillagePaths.House> houses, Dictionary<ZDOID, HouseIndex> kept)
+		{
+			ZDOID id = village.Zdo.m_uid;
+			byte[] noted = village.Zdo.GetByteArray(RecordsKey);
+			if (kept.TryGetValue(id, out HouseIndex index) && ReferenceEquals(index.Noted, noted) && ReferenceEquals(index.Houses, houses) && index.Members.Length == houses.Count)
+			{
+				return(index.Members);
+			}
+			index = new HouseIndex { Noted = noted, Houses = houses, Members = HouseMembers(houses, records, HousePieceReach) };
+			kept[id] = index;
+			return(index.Members);
+		}
+
+		/// <summary>
+		/// Works out which noted pieces lie in each house, within padding past its walls (see Village.InHouse) - a piece
+		/// in two houses counting for both
+		/// </summary>
+		/// <param name="houses">The houses</param>
+		/// <param name="records">The noted pieces</param>
+		/// <param name="padding">How far past a house's walls still counts, in meters</param>
+		/// <returns>For each house, by its place in the list, the places among the noted pieces of those in it, in
+		/// order</returns>
+		internal static List<int>[] HouseMembers(List<VillagePaths.House> houses, List<PieceRecord> records, float padding)
+		{
+			List<int>[] members = new List<int>[houses.Count];
+			for (int h = 0; h < houses.Count; h++)
+			{
+				VillagePaths.House house = houses[h];
+				members[h] = new List<int>();
+				// No point of the house, padding included, is farther from its middle than its corner past the padding
+				float reach = Village.HouseHalf(house).magnitude + padding * 1.5f;
+				float reachSquared = reach * reach;
+				for (int i = 0; i < records.Count; i++)
+				{
+					Vector3 position = records[i].Position;
+					float dx = position.x - house.Center.x;
+					float dz = position.z - house.Center.z;
+					if (dx * dx + dz * dz <= reachSquared && Village.InHouse(house, position, padding))
+					{
+						members[h].Add(i);
+					}
+				}
+			}
+			return(members);
 		}
 
 		/// <summary>
@@ -872,14 +945,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Forgets the pieces, standing houses and missing pieces worked out in the world being left, and the missing pieces
-		/// written to the log
+		/// Forgets the pieces, the houses they lie in, standing houses and missing pieces worked out in the world being
+		/// left, and the missing pieces written to the log
 		/// </summary>
 		public static void Forget()
 		{
 			cache.Clear();
 			standingCache.Clear();
 			missingCache.Clear();
+			houseIndex.Clear();
+			coreHouseIndex.Clear();
 			damagedCache.Clear();
 			reportedMissing.Clear();
 		}

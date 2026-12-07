@@ -428,5 +428,51 @@ namespace VikingVillages.Tests
 			Assert.InRange(Mathf.Abs(Mathf.DeltaAngle(expected.y, actual.y)), 0f, AngleStep);
 			Assert.InRange(Mathf.Abs(Mathf.DeltaAngle(expected.z, actual.z)), 0f, AngleStep);
 		}
+
+		/// <summary>
+		/// Checks that the noted pieces found in each house are exactly those Village.InHouse finds there, in order -
+		/// for a turned house with its own width and depth, a square one, and one overlapping it, where a piece in both
+		/// counts for both
+		/// </summary>
+		[Fact]
+		public void HouseMembersMatchInHouse()
+		{
+			List<VillagePaths.House> houses = new List<VillagePaths.House>
+			{
+				new VillagePaths.House { Center = new Vector3(0f, 0f, 0f), HalfSize = 6f, Half = new Vector2(3f, 6f), Yaw = 35f },
+				new VillagePaths.House { Center = new Vector3(20f, 0f, 5f), HalfSize = 4f },
+				new VillagePaths.House { Center = new Vector3(24f, 0f, 5f), HalfSize = 3f, Half = new Vector2(3f, 2f), Yaw = 90f }
+			};
+			List<PieceRecord> records = new List<PieceRecord>();
+			for (float x = -12f; x <= 32f; x += 0.75f)
+			{
+				for (float z = -12f; z <= 14f; z += 0.75f)
+				{
+					records.Add(new PieceRecord { Position = new Vector3(x, 1f, z) });
+				}
+			}
+			const float padding = 1f;
+			List<int>[] members = VillageRecords.HouseMembers(houses, records, padding);
+			Assert.Equal(houses.Count, members.Length);
+			int shared = 0;
+			for (int h = 0; h < houses.Count; h++)
+			{
+				List<int> expected = new List<int>();
+				for (int i = 0; i < records.Count; i++)
+				{
+					if (Village.InHouse(houses[h], records[i].Position, padding))
+					{
+						expected.Add(i);
+					}
+				}
+				Assert.NotEmpty(expected);
+				Assert.Equal(expected, members[h]);
+			}
+			foreach (int index in members[1])
+			{
+				shared += (members[2].Contains(index) ? 1 : 0);
+			}
+			Assert.True(shared > 0);
+		}
 	}
 }
