@@ -187,6 +187,7 @@ A [city](CITIES.md#dvergr-envoy-city-edition) has its own edition of the event:
 | 10% | 6 days | As in a village, at least half a game hour after the last guest of the day | In the afternoon, as in a village, at least half a game hour apart from the city's other guests |
 
 - The envoy comes from the Mistlands: two Dvergr rogues, four Dvergr mages, each of a kind picked for them, and one or two Dvergr Vikings
+- While they're in the city, each of them shows "(Envoy)" after their name in purple, and the 2-star mage, who keeps with the Jarl, "(Ambassador)" - on their hover text and over their health bar
 - They don't come on the day of a [Harvest Festival](#harvest-festival) or a wedding
 - That morning, the Jarl waits inside the city's first gate for them, saying the Dvergr are expected (see [Host the Dvergr Envoy](JOBS.md#host-the-dvergr-envoy) in JOBS.md)
 - Two of the mages keep with the Merchant in their shop, and two - one of them at 2 stars - with the Jarl in their house, standing there and talking with them (see [Dvergr Envoys in a City](DIALOG.md#dvergr-envoys-in-a-city)) - the mages can't sit, having no sitting in their animations. The Merchant strikes a deal with the mages once a visit, the Dvergr buying the city's excess and the city buying the arrows, food, black marble and Yggdrasil wood they brought (see [Dvergr Envoys in a City](TRADER.md#dvergr-envoys-in-a-city) in TRADER.md). The Merchant and the Jarl keep to their houses while they're there, taking up no other work and going on no quest, and the Jarl welcomes no traveler

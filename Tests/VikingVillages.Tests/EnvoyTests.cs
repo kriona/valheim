@@ -74,6 +74,17 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a city's envoy shows "(Ambassador)" after its 2-star mage's name and "(Envoy)" after the rest's,
+		/// all in the same color
+		/// </summary>
+		[Fact]
+		public void CityEnvoyNamesMarked()
+		{
+			Assert.Equal("<color=#B366FF>(Ambassador)</color>", Envoy.CityNameMark(true));
+			Assert.Equal("<color=#B366FF>(Envoy)</color>", Envoy.CityNameMark(false));
+		}
+
+		/// <summary>
 		/// Checks that an Ashlands village has an envoy from the Ashlands, and any other village one from the Mistlands
 		/// </summary>
 		[Fact]

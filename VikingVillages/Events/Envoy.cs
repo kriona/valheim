@@ -109,6 +109,13 @@ namespace VikingVillages
 		internal const int TwoStarLevel = 3;
 
 		/// <summary>
+		/// The marks after the names of an envoy in a city - its 2-star mage's, the rest's, and their color
+		/// </summary>
+		internal const string AmbassadorMark = "(Ambassador)";
+		internal const string EnvoyMark = "(Envoy)";
+		internal const string CityMarkColor = "#B366FF";
+
+		/// <summary>
 		/// The time of day the envoy sets off again, and how many game hours it stays at least, for one sent late in the
 		/// day from the console
 		/// </summary>
@@ -231,6 +238,38 @@ namespace VikingVillages
 		public static bool Is(Character character)
 		{
 			return(character != null && character.m_nview != null && character.m_nview.IsValid() && Is(character.m_nview.GetZDO()));
+		}
+
+		/// <summary>
+		/// Gets the mark shown after the name of one of an envoy while it's in a city (see CityNameMark by whether it's
+		/// the ambassador) - the ambassador being its 2-star mage, who keeps with the Jarl
+		/// </summary>
+		/// <param name="character">The creature, or null</param>
+		/// <returns>The mark, as rich text, or "" for one that isn't of an envoy visiting a city</returns>
+		public static string CityNameMark(Character character)
+		{
+			if (!Is(character))
+			{
+				return("");
+			}
+			ZDO zdo = character.m_nview.GetZDO();
+			Village village = Village.ForFarm(HostOf(zdo));
+			if (village == null || !village.IsCity())
+			{
+				return("");
+			}
+			return(CityNameMark(zdo.GetInt(RoleKey) == MageRole && character.GetLevel() == TwoStarLevel));
+		}
+
+		/// <summary>
+		/// Gets the mark shown after the name of one of an envoy in a city - AmbassadorMark after its 2-star mage's and
+		/// EnvoyMark after the rest's, in CityMarkColor
+		/// </summary>
+		/// <param name="ambassador">Whether it's the 2-star mage</param>
+		/// <returns>The mark, as rich text</returns>
+		internal static string CityNameMark(bool ambassador)
+		{
+			return("<color=" + CityMarkColor + ">" + (ambassador ? AmbassadorMark : EnvoyMark) + "</color>");
 		}
 
 		/// <summary>

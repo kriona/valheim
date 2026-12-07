@@ -48,6 +48,33 @@ namespace VikingVillages
 	}
 
 	/// <summary>
+	/// Puts "(Envoy)", or "(Ambassador)" for the 2-star mage, after the names of a Dvergr envoy's rogues and mages while
+	/// it's in a city (see Envoy.CityNameMark) - on their hover text and the health bar over them. Its Dvergr vikings
+	/// get theirs from their own names (see LivingVikingBody.GetHoverName)
+	/// </summary>
+	[HarmonyPatch(typeof(Character), nameof(Character.GetHoverName))]
+	public static class EnvoyNamePatch
+	{
+		/// <summary>
+		/// Adds the mark to the name
+		/// </summary>
+		/// <param name="__instance">The creature</param>
+		/// <param name="__result">Its name</param>
+		private static void Postfix(Character __instance, ref string __result)
+		{
+			if (__instance is LivingVikingBody)
+			{
+				return;
+			}
+			string mark = Envoy.CityNameMark(__instance);
+			if (mark.Length > 0)
+			{
+				__result += " " + mark;
+			}
+		}
+	}
+
+	/// <summary>
 	/// Gives one of a Dvergr envoy its life in the village it visits as it loads (see EnvoyLife)
 	/// </summary>
 	[HarmonyPatch(typeof(Character), nameof(Character.Awake))]

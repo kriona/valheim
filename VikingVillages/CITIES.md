@@ -740,6 +740,7 @@ See [In a City](EVENTS.md#in-a-city-2) in EVENTS.md, [Host the Dvergr Envoy](JOB
 - ✅10% chance a day, 6 day cooldown
 - ✅Arrives in the morning, leaves in the afternoon. That morning, the Jarl waits at the gate, saying the Dvergr are expected today
 - ✅2 Dvergr rogues, 4 Dvergr mages (one of them 2-star) and 1-2 Dvergr Vikings
+- ✅Each shows "(Envoy)" after their name in purple, and the 2-star mage "(Ambassador)"
 - ✅The envoy fights by the Vikings' rules - it can't be attacked with PvP off, rather than by the Dvergr's usual faction rules - and only joins a fight on the "too few fighting" call or in a raid
 - ✅The Dvergr Vikings stroll, stay in the city and farm, talk with many Vikings, and go into the shops - not the Merchant's - to talk with the shopkeepers
 - ✅2 rogues stroll and stay in the city, going into the shops - not the Merchant's - to talk with the shopkeepers

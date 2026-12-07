@@ -488,7 +488,8 @@ namespace VikingVillages
 		/// after an NPC viking's that isn't traveling or a city's in NPCColor, a city's viking's mark after its name - the
 		/// Jarl's, its profession once it knows them, or "(Townsfolk)" (see CityFolk.NameMark) - "(Traveler)" after a
 		/// traveler's in TravelerColor, or
-		/// "(Trader)" after a merchant's and "(Guard)" after its guard's in MerchantColor, once it knows them, and the
+		/// "(Trader)" after a merchant's and "(Guard)" after its guard's in MerchantColor, once it knows them, "(Envoy)"
+		/// after a Dvergr envoy's while it's in a city (see Envoy.CityNameMark), and the
 		/// short name of what it's doing on a line under it in JobColor, like "cook", once it knows them, while it's within
 		/// JobReach of the local player (see VillageLife.JobLabel). In debug mode, the traveler's or merchant's mark and
 		/// the short name whether it knows them or not, and while it's within JobReach, under the short name, a city
@@ -522,6 +523,11 @@ namespace VikingVillages
 				bool party = Merchant.InParty(this);
 				string mark = (party ? (Merchant.IsMerchant(this) ? MerchantMark : GuardMark) : TravelerMark);
 				name += " <color=" + (party ? MerchantColor : TravelerColor) + ">" + mark + "</color>";
+			}
+			string envoy = Envoy.CityNameMark(this);
+			if (envoy.Length > 0)
+			{
+				name += " " + envoy;
 			}
 			string label = ((zdo != null && near && (debug || !Stranger())) ? zdo.GetString(VillageLife.JobLabelKey, "") : "");
 			if (label.Length > 0)
