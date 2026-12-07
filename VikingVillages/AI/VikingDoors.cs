@@ -295,9 +295,12 @@ namespace VikingVillages
 			public float LastWaited;
 
 			/// <summary>
-			/// What it last waited for at a door, for the debug hover text, or null, and who and why, for the log
+			/// Who it last waited for at a door and when their crossing ahead runs out, or -1 when they stood in the
+			/// doorway, for the debug hover text (see BlockerText) - null once it goes through - and who and why, for
+			/// the log
 			/// </summary>
-			public string Blocker;
+			public Character Blocker;
+			public float BlockerCrossingUntil;
 			public int BlockerKey;
 
 			/// <summary>
@@ -813,21 +816,22 @@ namespace VikingVillages
 			{
 				// A viking waits beside the door while another going its way hasn't got through it yet, or someone stands
 				// in its way through the doorway
-				if (DoorwayTaken(state.RouteDoor, info, viking, -state.RouteSide, lane, out string blocker, out int blockerKey, out state.Standing) && !WaitedEnough(state))
+				if (DoorwayTaken(state.RouteDoor, info, viking, -state.RouteSide, lane, out Character blocker, out float crossingUntil, out int blockerKey, out state.Standing) && !WaitedEnough(state))
 				{
 					if (Player.m_debugMode && blockerKey != state.BlockerKey)
 					{
-						Plugin.Log.LogInfo("Door: " + DebugName(viking) + " waits at " + DoorName(state.RouteDoor) + " for " + blocker);
+						Plugin.Log.LogInfo("Door: " + DebugName(viking) + " waits at " + DoorName(state.RouteDoor) + " for " + BlockerText(blocker, crossingUntil));
 					}
 					state.Blocker = blocker;
+					state.BlockerCrossingUntil = crossingUntil;
 					state.BlockerKey = blockerKey;
 					state.Waiting = true;
 					waypoint = DoorGeometry.WaitSpot(info, state.RouteSide, position);
 					return(true);
 				}
-				if (Player.m_debugMode && state.Blocker != null)
+				if (Player.m_debugMode && state.BlockerKey != 0)
 				{
-					Plugin.Log.LogInfo("Door: " + DebugName(viking) + " goes through " + DoorName(state.RouteDoor) + ((blocker != null) ? " after waiting " + WaitMax.ToString("F0") + "s for " + blocker : ", now clear"));
+					Plugin.Log.LogInfo("Door: " + DebugName(viking) + " goes through " + DoorName(state.RouteDoor) + ((blocker != null) ? " after waiting " + WaitMax.ToString("F0") + "s for " + BlockerText(blocker, crossingUntil) : ", now clear"));
 				}
 				state.Blocker = null;
 				state.BlockerKey = 0;
@@ -914,19 +918,23 @@ namespace VikingVillages
 		/// <param name="side">The side the viking crosses toward</param>
 		/// <param name="lane">How far to the side of the doorway's middle it goes through (see DoorGeometry.Lateral)
 		/// </param>
-		/// <param name="blocker">What it waits for, for the debug hover text, or null when the doorway is clear</param>
+		/// <param name="blocker">Who it waits for, or null when the doorway is clear</param>
+		/// <param name="crossingUntil">When the crossing ahead it waits for runs out, in Time.time seconds, or -1 when
+		/// the one it waits for stands in the doorway or the doorway is clear (see BlockerText)</param>
 		/// <param name="blockerKey">Who it waits for and why, which changes only when that does, for the log - 0 when the
 		/// doorway is clear</param>
 		/// <param name="standing">Who stands in the doorway, when that's what it waits for, or null</param>
 		/// <returns>True when it has to wait</returns>
-		private static bool DoorwayTaken(Door door, DoorInfo info, Character viking, int side, float lane, out string blocker, out int blockerKey, out Character standing)
+		private static bool DoorwayTaken(Door door, DoorInfo info, Character viking, int side, float lane, out Character blocker, out float crossingUntil, out int blockerKey, out Character standing)
 		{
 			blocker = null;
+			crossingUntil = -1f;
 			blockerKey = 0;
 			standing = null;
 			if (CrossedByOther(door, viking, side, out KeyValuePair<Character, float> crossing) && DoorGeometry.Along(info, side, crossing.Key.transform.position) < DoorwayDepth)
 			{
-				blocker = DebugName(crossing.Key) + " crossing ahead (" + (crossing.Value - Time.time).ToString("F0") + "s left)";
+				blocker = crossing.Key;
+				crossingUntil = crossing.Value;
 				blockerKey = crossing.Key.GetInstanceID() * 2;
 				return(true);
 			}
@@ -939,7 +947,7 @@ namespace VikingVillages
 				Vector3 position = character.transform.position;
 				if (DoorGeometry.InDoorway(info, position) && DoorGeometry.InLane(DoorGeometry.Lateral(info, position), lane) && Mathf.Abs(position.y - info.Floor.y) < 2f)
 				{
-					blocker = DebugName(character) + " standing in the doorway" + (IsCrossing(character) ? ", crossing" : "");
+					blocker = character;
 					blockerKey = character.GetInstanceID() * 2 + 1;
 					standing = character;
 					return(true);
@@ -1031,6 +1039,27 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Describes what a viking waits for at a door, for the debug hover text and the log - worked out only when it's
+		/// shown, as a viking checks the doorway every update while it waits
+		/// </summary>
+		/// <param name="blocker">Who it waits for, or null</param>
+		/// <param name="crossingUntil">When the crossing ahead it waits for runs out, in Time.time seconds, or -1 when the
+		/// one it waits for stands in the doorway</param>
+		/// <returns>The description, or "?" when it waits for no one still there</returns>
+		private static string BlockerText(Character blocker, float crossingUntil)
+		{
+			if (blocker == null)
+			{
+				return("?");
+			}
+			if (crossingUntil >= 0f)
+			{
+				return(DebugName(blocker) + " crossing ahead (" + (crossingUntil - Time.time).ToString("F0") + "s left)");
+			}
+			return(DebugName(blocker) + " standing in the doorway" + (IsCrossing(blocker) ? ", crossing" : ""));
+		}
+
+		/// <summary>
 		/// Describes what a viking is doing at doors, for the debug hover text - the door its route goes through, and
 		/// whether it's walking to it, crossing it - lining up in front of it first, when it is (see Steer) - or waiting
 		/// for it, and what for, and where its way leads
@@ -1054,7 +1083,7 @@ namespace VikingVillages
 			}
 			if (state.Waiting)
 			{
-				return("Door: waiting " + (Time.time - state.WaitSince).ToString("F0") + "/" + WaitMax.ToString("F0") + "s at " + DoorName(state.RouteDoor) + " for " + (state.Blocker ?? "?") + ", on its way to " + state.RouteTarget.ToString("F1") + "\n");
+				return("Door: waiting " + (Time.time - state.WaitSince).ToString("F0") + "/" + WaitMax.ToString("F0") + "s at " + DoorName(state.RouteDoor) + " for " + BlockerText(state.Blocker, state.BlockerCrossingUntil) + ", on its way to " + state.RouteTarget.ToString("F1") + "\n");
 			}
 			return("Door: heading for " + DoorName(state.RouteDoor) + " from side " + state.RouteSide + ", on its way to " + state.RouteTarget.ToString("F1") + "\n");
 		}
