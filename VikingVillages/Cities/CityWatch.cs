@@ -244,20 +244,88 @@ namespace VikingVillages
 				return(false);
 			}
 			CityProfessions.Shift shift = CityProfessions.ShiftOf(zdo);
-			List<ZDO> zdos = new List<ZDO>();
-			VillageRespawn.ZdosNear(village.Middle, village.Radius + VillagePortals.FarmMatch, zdos);
-			List<ZDOID> mates = new List<ZDOID>();
-			foreach (ZDO other in zdos)
-			{
-				if (CityProfessions.Of(other) == CityProfessions.Profession.Watch && CityProfessions.ShiftOf(other) == shift && CityFolk.IsTownsfolk(other))
-				{
-					mates.Add(other.m_uid);
-				}
-			}
-			mates.Sort((ZDOID a, ZDOID b) => (a.UserID != b.UserID) ? a.UserID.CompareTo(b.UserID) : a.ID.CompareTo(b.ID));
+			List<ZDOID> mates = MatesOf(village, shift);
 			int index = Mathf.Max(0, mates.IndexOf(zdo.m_uid));
 			role = RoleFor(shift, index, ShiftDay(shift, EnvMan.instance.GetDay(), DayClock.Now()));
 			return(true);
+		}
+
+		/// <summary>
+		/// Seconds a city's Watch vikings of a shift are kept before they're found again - their roles are asked for
+		/// every update by the Watch and the vikings waiting at the gates, and finding them goes through every object
+		/// across the city
+		/// </summary>
+		private const float MatesInterval = 2f;
+
+		/// <summary>
+		/// A city's Watch vikings of a shift as last found, and when
+		/// </summary>
+		private class Mates
+		{
+			public float At;
+			public readonly List<ZDOID> Ids = new List<ZDOID>();
+		}
+
+		/// <summary>
+		/// Each city's Watch vikings of each shift as last found, by the city's generator's ZDO and the shift
+		/// </summary>
+		private static readonly Dictionary<(ZDOID City, CityProfessions.Shift Shift), Mates> matesKept = new Dictionary<(ZDOID City, CityProfessions.Shift Shift), Mates>();
+
+		/// <summary>
+		/// The objects across a city as MatesOf gathers them, kept to fill again
+		/// </summary>
+		private static readonly List<ZDO> matesZdos = new List<ZDO>();
+
+		/// <summary>
+		/// Puts the Watch vikings in the order their roles are given out by - by their ZDOs' IDs
+		/// </summary>
+		private static readonly System.Comparison<ZDOID> mateOrder = (ZDOID a, ZDOID b) => ((a.UserID != b.UserID) ? a.UserID.CompareTo(b.UserID) : a.ID.CompareTo(b.ID));
+
+		/// <summary>
+		/// Lists a city's Watch vikings of a shift this client has, townsfolk only, in the order their roles are given out
+		/// by - kept for MatesInterval seconds
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="shift">The shift</param>
+		/// <returns>Their ZDOs' IDs, kept for the next callers, so not to be changed</returns>
+		private static List<ZDOID> MatesOf(Village village, CityProfessions.Shift shift)
+		{
+			Mates mates;
+			if (village.Zdo == null)
+			{
+				mates = new Mates();
+			}
+			else if (!matesKept.TryGetValue((village.Zdo.m_uid, shift), out mates))
+			{
+				mates = new Mates();
+				matesKept[(village.Zdo.m_uid, shift)] = mates;
+			}
+			else if (Time.time - mates.At < MatesInterval)
+			{
+				return(mates.Ids);
+			}
+			mates.At = Time.time;
+			mates.Ids.Clear();
+			matesZdos.Clear();
+			VillageRespawn.ZdosNear(village.Middle, village.Radius + VillagePortals.FarmMatch, matesZdos);
+			foreach (ZDO other in matesZdos)
+			{
+				if (CityProfessions.Of(other) == CityProfessions.Profession.Watch && CityProfessions.ShiftOf(other) == shift && CityFolk.IsTownsfolk(other))
+				{
+					mates.Ids.Add(other.m_uid);
+				}
+			}
+			matesZdos.Clear();
+			mates.Ids.Sort(mateOrder);
+			return(mates.Ids);
+		}
+
+		/// <summary>
+		/// Forgets the Watch vikings found in the world being left
+		/// </summary>
+		public static void Forget()
+		{
+			matesKept.Clear();
 		}
 
 		/// <summary>

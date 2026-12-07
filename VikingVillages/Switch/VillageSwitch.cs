@@ -60,7 +60,7 @@ namespace VikingVillages
 		/// about them, which are by the world's ZDOs, the pieces waiting to be built back shown to the player, the training
 		/// dummies and who spars with them, the dvergr outposts
 		/// players were near, how the crops grow and which do the villages good, the Viking wards and which each player
-		/// reaches, the cities' sites and plans, and the ladders linked for the vikings to climb - as the world is left, and as the
+		/// reaches, the cities' sites, plans and Watch vikings, and the ladders linked for the vikings to climb - as the world is left, and as the
 		/// mod is turned off, so it starts again from the villages' ZDOs once it's back on
 		/// </summary>
 		public static void ForgetNoted()
@@ -85,6 +85,7 @@ namespace VikingVillages
 			CitySetupQueue.Forget();
 			CityHub.Forget();
 			CityGates.Forget();
+			CityWatch.Forget();
 			LadderLinks.RemoveAll();
 		}
 
