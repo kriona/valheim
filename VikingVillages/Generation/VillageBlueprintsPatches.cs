@@ -37,6 +37,7 @@ namespace VikingVillages
 			YuleHats.Register();
 			HealCommand.Register();
 			JobCommand.Register();
+			DvergrSitCommand.Register();
 			IntroduceCommand.Register();
 			WardSpawnCommand.Register();
 			WardListCommand.Register();
