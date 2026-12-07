@@ -35,6 +35,7 @@ namespace VikingVillages
 		internal const string ChoiceGroup = "Pick job";
 		internal const string TickGroup = "Job tick";
 		internal const string FindGroup = "Find work";
+		internal const string ModGroup = "Mod update";
 
 		/// <summary>
 		/// How many sections a snapshot writes at most, the costliest
@@ -59,6 +60,17 @@ namespace VikingVillages
 		}
 
 		private static readonly Dictionary<(string Group, string Name), Section> sections = new Dictionary<(string Group, string Name), Section>();
+
+		/// <summary>
+		/// The managed thread the game runs on, as noted when a run starts (see Clear) - the sections are only added up
+		/// there, so code that can also run on another thread, like the plugin's log, checks OnMainThread first
+		/// </summary>
+		private static int mainThread = -1;
+
+		/// <summary>
+		/// Checks whether the calling code runs on the game's own thread, where the sections can be timed
+		/// </summary>
+		public static bool OnMainThread => (System.Threading.Thread.CurrentThread.ManagedThreadId == mainThread);
 
 		/// <summary>
 		/// The managed heap in use when each section timed this frame started, by its Start timestamp, for how much it
@@ -241,10 +253,11 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Starts adding up from nothing, as a run starts
+		/// Starts adding up from nothing, as a run starts on the game's own thread
 		/// </summary>
 		public static void Clear()
 		{
+			mainThread = System.Threading.Thread.CurrentThread.ManagedThreadId;
 			sections.Clear();
 			heapAtStart.Clear();
 			vikingFrameTicks = 0L;

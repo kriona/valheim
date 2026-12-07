@@ -37,6 +37,7 @@ namespace VikingVillages
 		/// <param name="data">The line</param>
 		public void LogInfo(object data)
 		{
+			long start = StartTiming();
 			if (Debug == null || Debug.Value)
 			{
 				source.LogInfo(TestLog.Stamp() + data);
@@ -45,6 +46,7 @@ namespace VikingVillages
 			{
 				TestLog.WriteLine(LogLevel.Info, TestLog.Stamp() + data);
 			}
+			PerfLog.End(PerfLog.ModGroup, TimingName, start);
 		}
 
 		/// <summary>
@@ -53,7 +55,9 @@ namespace VikingVillages
 		/// <param name="data">The line</param>
 		public void LogWarning(object data)
 		{
+			long start = StartTiming();
 			source.LogWarning(TestLog.Stamp() + data);
+			PerfLog.End(PerfLog.ModGroup, TimingName, start);
 		}
 
 		/// <summary>
@@ -62,7 +66,24 @@ namespace VikingVillages
 		/// <param name="data">The line</param>
 		public void LogError(object data)
 		{
+			long start = StartTiming();
 			source.LogError(TestLog.Stamp() + data);
+			PerfLog.End(PerfLog.ModGroup, TimingName, start);
+		}
+
+		/// <summary>
+		/// The section the lines' writing is timed in for the test log - stamping each line and handing it to the BepInEx
+		/// log and the run's file, but not building the line, which its caller does
+		/// </summary>
+		private const string TimingName = "log lines";
+
+		/// <summary>
+		/// Starts timing a line's writing for the test log, on the game's own thread only (see PerfLog.OnMainThread)
+		/// </summary>
+		/// <returns>When it started, or 0 when it isn't timed</returns>
+		private static long StartTiming()
+		{
+			return((TestLog.On && PerfLog.OnMainThread) ? PerfLog.Start() : 0L);
 		}
 	}
 }
