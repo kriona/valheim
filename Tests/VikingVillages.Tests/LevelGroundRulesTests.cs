@@ -115,6 +115,40 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a player standing on the leveled ground, or with their body over the square's edge, is caught
+		/// inside the floors, and that one on top of them, out past the edge or far below isn't
+		/// </summary>
+		/// <param name="x">Where they stand, east of the middle</param>
+		/// <param name="y">Where they stand, above the leveled ground</param>
+		/// <param name="z">Where they stand, north of the middle</param>
+		/// <param name="expected">Whether they're caught inside</param>
+		[Theory]
+		[InlineData(0f, 0f, 0f, true)]
+		[InlineData(2.5f, 0.6f, -1f, true)]
+		[InlineData(4.3f, 0f, 0f, true)]
+		[InlineData(0f, -1f, 0f, true)]
+		[InlineData(0f, 1f, 0f, false)]
+		[InlineData(0f, 1.4f, 0f, false)]
+		[InlineData(4.6f, 0f, 0f, false)]
+		[InlineData(0f, 0f, -5f, false)]
+		[InlineData(0f, -3f, 0f, false)]
+		public void FindsAPlayerInsideTheFloors(float x, float y, float z, bool expected)
+		{
+			Vector3 center = new Vector3(100f, 20f, 200f);
+			Assert.Equal(expected, LevelGroundRules.InsideFloors(center, 4, center + new Vector3(x, y, z)));
+		}
+
+		/// <summary>
+		/// Checks that the floors' top lies a floor's thickness above the leveled ground, with their middles half that
+		/// </summary>
+		[Fact]
+		public void FloorsRestOnTheGround()
+		{
+			Assert.Equal(21f, LevelGroundRules.FloorTop(new Vector3(0f, 20f, 0f)), 3);
+			Assert.Equal(LevelGroundRules.FloorHeight, LevelGroundRules.FloorLift * 2f, 3);
+		}
+
+		/// <summary>
 		/// Checks that each column of a zone's ground paint is placed at the middle of the meter the game reads it for -
 		/// Heightmap.IsCleared reads column floor(x + 32) at x meters east of a 64 meter zone's middle
 		/// </summary>

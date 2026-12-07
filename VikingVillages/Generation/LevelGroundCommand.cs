@@ -154,6 +154,10 @@ namespace VikingVillages
 			Dictionary<string, int> cleared = Clear(center, reach, undo);
 			FlattenAndPath(center, reach, undo, out int changed, out int stopped);
 			int floors = (floor ? LayFloors(player, center, reach, undo) : 0);
+			if (floors > 0)
+			{
+				LiftOntoFloors(player, center, reach);
+			}
 			int total = 0;
 			List<string> kinds = new List<string>();
 			foreach (KeyValuePair<string, int> kind in cleared)
@@ -446,6 +450,22 @@ namespace VikingVillages
 				laid++;
 			}
 			return(laid);
+		}
+
+		/// <summary>
+		/// Moves the player straight up onto the stone floors just laid when they'd be caught inside them (see
+		/// LevelGroundRules.InsideFloors)
+		/// </summary>
+		/// <param name="player">The local player</param>
+		/// <param name="center">The square's middle, at the height it was leveled to</param>
+		/// <param name="reach">How far out it reaches in each direction, in meters</param>
+		private static void LiftOntoFloors(Player player, Vector3 center, int reach)
+		{
+			Vector3 feet = player.transform.position;
+			if (LevelGroundRules.InsideFloors(center, reach, feet))
+			{
+				VillageSpawnCommand.Nudge(player, new Vector3(feet.x, LevelGroundRules.FloorTop(center), feet.z));
+			}
 		}
 	}
 }

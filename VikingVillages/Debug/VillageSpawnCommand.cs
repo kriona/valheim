@@ -251,7 +251,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="player">The player</param>
 		/// <param name="spot">Where they go</param>
-		private static void Nudge(Player player, Vector3 spot)
+		internal static void Nudge(Player player, Vector3 spot)
 		{
 			player.transform.position = spot;
 			if (player.m_body != null)

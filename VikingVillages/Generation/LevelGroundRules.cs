@@ -28,10 +28,18 @@ namespace VikingVillages
 		internal const int FloorHalf = 1;
 
 		/// <summary>
-		/// How far above a stone floor's bottom its middle is, in meters, half its 1 meter thickness - so its bottom rests
-		/// on the leveled ground
+		/// How thick a stone floor is, in meters, and how far above its bottom its middle is - so its bottom rests on the
+		/// leveled ground
 		/// </summary>
-		internal const float FloorLift = 0.5f;
+		internal const float FloorHeight = 1f;
+		internal const float FloorLift = FloorHeight / 2f;
+
+		/// <summary>
+		/// How far a player's body reaches out from where they stand, and how tall they are, in meters - for whether
+		/// they'd be caught inside the floors
+		/// </summary>
+		internal const float PlayerRadius = 0.5f;
+		internal const float PlayerHeight = 1.8f;
 
 		/// <summary>
 		/// The farthest the game lets the ground at a spot be raised or dug from where the world made it, in meters (see
@@ -133,6 +141,30 @@ namespace VikingVillages
 		internal static bool InSquare(Vector3 center, int reach, Vector3 point)
 		{
 			return(Mathf.Abs(point.x - center.x) <= reach + Tolerance && Mathf.Abs(point.z - center.z) <= reach + Tolerance);
+		}
+
+		/// <summary>
+		/// Checks whether a player would be caught inside the stone floors covering the square - their body over it, or
+		/// over its edge, and somewhere between the floors' bottom and their top
+		/// </summary>
+		/// <param name="center">The square's middle, at the height it was leveled to</param>
+		/// <param name="reach">How far out it reaches in each direction, in meters</param>
+		/// <param name="feet">Where the player stands</param>
+		/// <returns>True when they would be</returns>
+		internal static bool InsideFloors(Vector3 center, int reach, Vector3 feet)
+		{
+			bool over = (Mathf.Abs(feet.x - center.x) < reach + PlayerRadius && Mathf.Abs(feet.z - center.z) < reach + PlayerRadius);
+			return(over && feet.y < FloorTop(center) && feet.y + PlayerHeight > center.y);
+		}
+
+		/// <summary>
+		/// Gets the height of the top of the stone floors covering the square
+		/// </summary>
+		/// <param name="center">The square's middle, at the height it was leveled to</param>
+		/// <returns>The height</returns>
+		internal static float FloorTop(Vector3 center)
+		{
+			return(center.y + FloorHeight);
 		}
 
 		/// <summary>
