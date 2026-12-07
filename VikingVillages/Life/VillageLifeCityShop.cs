@@ -14,29 +14,31 @@ namespace VikingVillages
 	/// which they put away in a chest like any other. What the player sells they carry and put away the same way, paying
 	/// with the coins they carry first and then those in the chests. The player pays or hands over their side first, and
 	/// gets it back when the Merchant turns the trade down (see TraderWindow.ShopTraded). While the shop's window is open,
-	/// the player can buy back what they sold for what it paid them (see ShopBuyBacks), which the Merchant's owner keeps
-	/// track of until the window closes
+	/// the player can buy back what they sold and sell back what they bought, for the coins it went for (see
+	/// ShopReturns), which the Merchant's owner keeps track of until the window closes
 	/// </remarks>
 	internal partial class VillageLife
 	{
 		/// <summary>
-		/// The RPCs a player asks a city's Merchant's owner what their shop offers by, and is answered by, buys, sells and
-		/// buys back by, is told whether a trade went through by, and tells it the shop's window closed by
+		/// The RPCs a player asks a city's Merchant's owner what their shop offers by, and is answered by, buys, sells,
+		/// buys back and sells back by, is told whether a trade went through by, and tells it the shop's window closed by
 		/// </summary>
 		private const string ShopAskRpc = "kri_vv_CityShopAsk";
 		private const string ShopOfferRpc = "kri_vv_CityShopOffer";
 		private const string ShopBuyRpc = "kri_vv_CityShopBuy";
 		private const string ShopSellRpc = "kri_vv_CityShopSell";
 		private const string ShopBuyBackRpc = "kri_vv_CityShopBuyBack";
+		private const string ShopSellBackRpc = "kri_vv_CityShopSellBack";
 		private const string ShopDoneRpc = "kri_vv_CityShopDone";
 		private const string ShopClosedRpc = "kri_vv_CityShopClosed";
 
 		/// <summary>
-		/// What each player with the shop's window open sold it, by their client, on the Merchant's owner - and how long
-		/// after a player was last heard from with it open their sales are forgotten, in seconds, for a window that closed
-		/// without saying so
+		/// What each player with the shop's window open sold it and bought from it, by their client, on the Merchant's
+		/// owner - and how long after a player was last heard from with it open their trades are forgotten, in seconds,
+		/// for a window that closed without saying so
 		/// </summary>
-		private readonly Dictionary<long, ShopBuyBacks> shopSales = new Dictionary<long, ShopBuyBacks>();
+		private readonly Dictionary<long, ShopReturns> shopSales = new Dictionary<long, ShopReturns>();
+		private readonly Dictionary<long, ShopReturns> shopBuys = new Dictionary<long, ShopReturns>();
 		private const float ShopSalesKeep = 30f;
 
 		/// <summary>
@@ -49,6 +51,7 @@ namespace VikingVillages
 			nview.Register<int, string, int, int>(ShopBuyRpc, RPC_ShopBuy);
 			nview.Register<int, string, int, int>(ShopSellRpc, RPC_ShopSell);
 			nview.Register<int, string, int, int>(ShopBuyBackRpc, RPC_ShopBuyBack);
+			nview.Register<int, string, int, int>(ShopSellBackRpc, RPC_ShopSellBack);
 			nview.Register<int, bool, string>(ShopDoneRpc, RPC_ShopDone);
 			nview.Register(ShopClosedRpc, RPC_ShopClosed);
 		}
@@ -116,7 +119,7 @@ namespace VikingVillages
 		/// <param name="request">The trade's number, for its answer</param>
 		/// <param name="prefab">The item's prefab</param>
 		/// <param name="count">How many</param>
-		/// <param name="paid">What they paid - their share of what the sales paid them (see ShopBuyBacks.Cost)</param>
+		/// <param name="paid">What they paid - their share of what the sales paid them (see ShopReturns.Cost)</param>
 		public void AskShopBuyBack(int request, string prefab, int count, int paid)
 		{
 			if (nview != null && nview.IsValid())
@@ -126,7 +129,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Tells the Merchant's owner the local player closed the shop's window, so what they sold can't be bought back
+		/// Asks the Merchant's owner to take back a number of an item the local player bought from the shop with its
+		/// window open, which they've handed over, answered by TraderWindow.ShopTraded
+		/// </summary>
+		/// <param name="request">The trade's number, for its answer</param>
+		/// <param name="prefab">The item's prefab</param>
+		/// <param name="count">How many</param>
+		/// <param name="refund">What it pays them - their share of what the buys cost them (see ShopReturns.Refund)</param>
+		public void AskShopSellBack(int request, string prefab, int count, int refund)
+		{
+			if (nview != null && nview.IsValid())
+			{
+				nview.InvokeRPC(ShopSellBackRpc, request, prefab, count, refund);
+			}
+		}
+
+		/// <summary>
+		/// Tells the Merchant's owner the local player closed the shop's window, so what they traded can't be traded back
 		/// </summary>
 		public void TellShopClosed()
 		{
@@ -188,7 +207,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Sells a player a number of an item from the shop, which they've paid for, on the Merchant's owner, answering
-		/// with whether it went through and what the shop offers now
+		/// with whether it went through and what the shop offers now - noting the buy, so they can sell it back while the
+		/// shop's window is open
 		/// </summary>
 		/// <param name="sender">The client that sent it</param>
 		/// <param name="request">The trade's number</param>
@@ -206,6 +226,10 @@ namespace VikingVillages
 			{
 				VillageTradeOffer.Line line = VillageTradeOffer.Find(ShopOffer().Sells, prefab);
 				done = (line != null && count <= line.Total && paid == TraderAmounts.BuyCost(line.Set, line.Price, count) && SellCountToPlayer(prefab, count, paid));
+			}
+			if (done)
+			{
+				ReturnsOf(shopBuys, sender).Add(prefab, count, paid);
 			}
 			nview.InvokeRPC(sender, ShopDoneRpc, request, done, ShopAnswer());
 		}
@@ -234,7 +258,7 @@ namespace VikingVillages
 			}
 			if (done)
 			{
-				SalesOf(sender).Add(prefab, count, paid);
+				ReturnsOf(shopSales, sender).Add(prefab, count, paid);
 			}
 			nview.InvokeRPC(sender, ShopDoneRpc, request, done, ShopAnswer());
 		}
@@ -256,7 +280,7 @@ namespace VikingVillages
 				return;
 			}
 			bool done = false;
-			ShopBuyBacks sales = SalesOf(sender);
+			ShopReturns sales = ReturnsOf(shopSales, sender);
 			if (count > 0 && IsCityMerchant() && !TradeBlocked(false) && sales.Cost(prefab, count) == paid && TakeBack(prefab, count))
 			{
 				sales.Take(prefab, count);
@@ -274,7 +298,43 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Forgets what a player sold the shop once its window closes, on the Merchant's owner
+		/// Takes back a number of an item a player bought from the shop with its window open, which they've handed over,
+		/// on the Merchant's owner - paying them from the coins the Merchant carries, then the city's chests, and carrying
+		/// what they handed over as loot, dropping at their feet any they can't carry - answering with whether it went
+		/// through and what the shop offers now
+		/// </summary>
+		/// <param name="sender">The client that sent it</param>
+		/// <param name="request">The trade's number</param>
+		/// <param name="prefab">The item's prefab</param>
+		/// <param name="count">How many</param>
+		/// <param name="refund">What it pays them</param>
+		private void RPC_ShopSellBack(long sender, int request, string prefab, int count, int refund)
+		{
+			if (!nview.IsOwner())
+			{
+				return;
+			}
+			bool done = false;
+			ShopReturns buys = ReturnsOf(shopBuys, sender);
+			ItemDrop.ItemData template = ItemOf(prefab);
+			if (count > 0 && template != null && IsCityMerchant() && !TradeBlocked(false) && buys.Refund(prefab, count) == refund && TakeCoins(UsableChests(), refund))
+			{
+				buys.TakeRefund(prefab, count);
+				int carried = Carry(template, count, CarryLoot);
+				if (carried < count)
+				{
+					ItemDrop.DropItem(template.Clone(), count - carried, transform.position + transform.forward * 0.6f + Vector3.up * 0.5f, Quaternion.identity);
+				}
+				TestLog.Count("Sold back by players", TestLog.ItemName(template), count);
+				FoodLedger.In(village, "sold back by players", template, count);
+				Plugin.Log.LogInfo(LogName() + " took back " + count + " " + prefab + " from the player who bought them from " + VillageNames.Get(village) + ", for " + refund + " coins");
+				done = true;
+			}
+			nview.InvokeRPC(sender, ShopDoneRpc, request, done, ShopAnswer());
+		}
+
+		/// <summary>
+		/// Forgets what a player traded with the shop once its window closes, on the Merchant's owner
 		/// </summary>
 		/// <param name="sender">The client that sent it</param>
 		private void RPC_ShopClosed(long sender)
@@ -282,19 +342,21 @@ namespace VikingVillages
 			if (nview.IsOwner())
 			{
 				shopSales.Remove(sender);
+				shopBuys.Remove(sender);
 			}
 		}
 
 		/// <summary>
-		/// Gets what a player sold the shop with its window open, noting they were heard from - first forgetting the sales
-		/// of players not heard from for ShopSalesKeep seconds, theirs too
+		/// Gets what a player sold the shop, or bought from it, with its window open, noting they were heard from - first
+		/// forgetting the trades of players not heard from for ShopSalesKeep seconds, theirs too
 		/// </summary>
+		/// <param name="trades">The players' sales, or their buys</param>
 		/// <param name="sender">The player's client</param>
-		/// <returns>Their sales</returns>
-		private ShopBuyBacks SalesOf(long sender)
+		/// <returns>Their trades</returns>
+		private static ShopReturns ReturnsOf(Dictionary<long, ShopReturns> trades, long sender)
 		{
 			List<long> stale = new List<long>();
-			foreach (KeyValuePair<long, ShopBuyBacks> pair in shopSales)
+			foreach (KeyValuePair<long, ShopReturns> pair in trades)
 			{
 				if (Time.time - pair.Value.Touched > ShopSalesKeep)
 				{
@@ -303,26 +365,29 @@ namespace VikingVillages
 			}
 			foreach (long peer in stale)
 			{
-				shopSales.Remove(peer);
+				trades.Remove(peer);
 			}
-			if (!shopSales.TryGetValue(sender, out ShopBuyBacks sales))
+			if (!trades.TryGetValue(sender, out ShopReturns returns))
 			{
-				sales = new ShopBuyBacks();
-				shopSales[sender] = sales;
+				returns = new ShopReturns();
+				trades[sender] = returns;
 			}
-			sales.Touched = Time.time;
-			return(sales);
+			returns.Touched = Time.time;
+			return(returns);
 		}
 
 		/// <summary>
-		/// Notes that a player with the shop's window open was heard from, so what they sold it isn't forgotten
+		/// Notes that a player with the shop's window open was heard from, so what they traded with it isn't forgotten
 		/// </summary>
 		/// <param name="sender">The player's client</param>
 		private void TouchShopSales(long sender)
 		{
-			if (shopSales.TryGetValue(sender, out ShopBuyBacks sales))
+			foreach (Dictionary<long, ShopReturns> trades in new[] { shopSales, shopBuys })
 			{
-				sales.Touched = Time.time;
+				if (trades.TryGetValue(sender, out ShopReturns returns))
+				{
+					returns.Touched = Time.time;
+				}
 			}
 		}
 

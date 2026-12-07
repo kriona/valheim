@@ -3,9 +3,10 @@ using Xunit;
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests buying back what a player sold a city's shop while its window is open (see ShopBuyBacks)
+	/// Tests trading back what a player sold a city's shop, or bought from it, while its window is open (see
+	/// ShopReturns)
 	/// </summary>
-	public class ShopBuyBacksTests
+	public class ShopReturnsTests
 	{
 		/// <summary>
 		/// Checks that buying back everything sold costs exactly what the sales paid
@@ -13,7 +14,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void BuyingAllBackCostsWhatItPaid()
 		{
-			ShopBuyBacks sales = new ShopBuyBacks();
+			ShopReturns sales = new ShopReturns();
 			sales.Add("Wood", 30, 7);
 			sales.Add("Wood", 20, 5);
 			Assert.Equal(50, sales.Count("Wood"));
@@ -28,9 +29,9 @@ namespace VikingVillages.Tests
 		/// them costs exactly what's left
 		/// </summary>
 		[Fact]
-		public void FewAtATimeNeverMakesCoins()
+		public void BuyingBackFewAtATimeNeverMakesCoins()
 		{
-			ShopBuyBacks sales = new ShopBuyBacks();
+			ShopReturns sales = new ShopReturns();
 			sales.Add("Resin", 3, 1);
 			Assert.Equal(1, sales.Take("Resin", 1));
 			Assert.Equal(0, sales.Take("Resin", 1));
@@ -45,15 +46,52 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that no more can be bought back than were sold, nor anything never sold
+		/// Checks that selling back everything bought pays exactly what the buys cost
 		/// </summary>
 		[Fact]
-		public void OnlyWhatWasSold()
+		public void SellingAllBackPaysWhatItCost()
 		{
-			ShopBuyBacks sales = new ShopBuyBacks();
+			ShopReturns buys = new ShopReturns();
+			buys.Add("Stone", 30, 9);
+			buys.Add("Stone", 20, 6);
+			Assert.Equal(15, buys.Refund("Stone", 50));
+			Assert.Equal(15, buys.TakeRefund("Stone", 50));
+			Assert.Empty(buys.Prefabs());
+		}
+
+		/// <summary>
+		/// Checks that selling back a few at a time rounds down, so it never pays more than the buys cost, and the last of
+		/// them pays exactly what's left
+		/// </summary>
+		[Fact]
+		public void SellingBackFewAtATimeNeverMakesCoins()
+		{
+			ShopReturns buys = new ShopReturns();
+			buys.Add("Resin", 3, 1);
+			Assert.Equal(0, buys.TakeRefund("Resin", 1));
+			Assert.Equal(0, buys.TakeRefund("Resin", 1));
+			Assert.Equal(1, buys.TakeRefund("Resin", 1));
+			buys.Add("Coal", 10, 25);
+			int got = 0;
+			for (int i = 0; i < 10; i++)
+			{
+				got += buys.TakeRefund("Coal", 1);
+			}
+			Assert.Equal(25, got);
+		}
+
+		/// <summary>
+		/// Checks that no more can be traded back than were traded, nor anything never traded
+		/// </summary>
+		[Fact]
+		public void OnlyWhatWasTraded()
+		{
+			ShopReturns sales = new ShopReturns();
 			sales.Add("Flax", 5, 10);
 			Assert.Equal(-1, sales.Cost("Flax", 6));
 			Assert.Equal(-1, sales.Take("Flax", 6));
+			Assert.Equal(-1, sales.Refund("Flax", 6));
+			Assert.Equal(-1, sales.TakeRefund("Flax", 6));
 			Assert.Equal(5, sales.Count("Flax"));
 			Assert.Equal(-1, sales.Cost("Barley", 1));
 			Assert.Equal(-1, sales.Cost("Flax", 0));
@@ -68,7 +106,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void MostAffordable()
 		{
-			ShopBuyBacks sales = new ShopBuyBacks();
+			ShopReturns sales = new ShopReturns();
 			sales.Add("Iron", 10, 100);
 			Assert.Equal(10, sales.MostAffordable("Iron", 100));
 			Assert.Equal(5, sales.MostAffordable("Iron", 59));
@@ -77,12 +115,12 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that forgetting an item's sales, or all of them, leaves nothing to buy back
+		/// Checks that forgetting an item's trades, or all of them, leaves nothing to trade back
 		/// </summary>
 		[Fact]
 		public void Forgets()
 		{
-			ShopBuyBacks sales = new ShopBuyBacks();
+			ShopReturns sales = new ShopReturns();
 			sales.Add("Iron", 10, 100);
 			sales.Add("Silver", 10, 150);
 			sales.Remove("Iron");
@@ -102,6 +140,16 @@ namespace VikingVillages.Tests
 			Assert.Equal("Buying 20, 5 to buy back", TraderWindow.NeedNote(20, 5));
 			Assert.Equal("Has enough, 5 to buy back", TraderWindow.NeedNote(0, 5));
 			Assert.Equal("Has enough", TraderWindow.NeedNote(0, 0));
+		}
+
+		/// <summary>
+		/// Checks the second line of a row of a merchant's goods
+		/// </summary>
+		[Fact]
+		public void StockNote()
+		{
+			Assert.Equal("12 in stock", TraderWindow.StockNote(12, 0));
+			Assert.Equal("0 in stock, 5 to sell back", TraderWindow.StockNote(0, 5));
 		}
 	}
 }
