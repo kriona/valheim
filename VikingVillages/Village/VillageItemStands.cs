@@ -3,14 +3,14 @@ using System.Collections.Generic;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The item stands of a village or city that are the Vikings' own - one no player built, standing in a village -
-	/// whose items players can't take off, and on which they can't hang their own, which they couldn't take back (see
-	/// VillageItemStandsPatches)
+	/// The item and armor stands of a village or city that are the Vikings' own - one no player built, standing in a
+	/// village - whose items players can't take off, and on which they can't hang their own, which they couldn't take
+	/// back (see VillageItemStandsPatches and VillageArmorStandsPatches)
 	/// </summary>
 	internal static class VillageItemStands
 	{
 		/// <summary>
-		/// What a player is told on trying to take an item off a Vikings' item stand or hang one on it
+		/// What a player is told on trying to take an item off a Vikings' item or armor stand or hang one on it
 		/// </summary>
 		internal const string Refused = "This belongs to the Vikings";
 
@@ -21,11 +21,31 @@ namespace VikingVillages
 		/// <returns>True when it is</returns>
 		public static bool IsVikings(ItemStand stand)
 		{
-			if (stand == null || stand.m_nview == null || !stand.m_nview.IsValid() || VillageChestUse.PlayerBuilt(stand.m_nview))
+			return(stand != null && IsVikings(stand.m_nview));
+		}
+
+		/// <summary>
+		/// Checks whether an armor stand is the Vikings' own - no player built it, and it stands in a village or city
+		/// </summary>
+		/// <param name="stand">The armor stand</param>
+		/// <returns>True when it is</returns>
+		public static bool IsVikings(ArmorStand stand)
+		{
+			return(stand != null && IsVikings(stand.m_nview));
+		}
+
+		/// <summary>
+		/// Checks whether a stand is the Vikings' own - no player built it, and it stands in a village or city
+		/// </summary>
+		/// <param name="nview">The stand's net view</param>
+		/// <returns>True when it is</returns>
+		private static bool IsVikings(ZNetView nview)
+		{
+			if (nview == null || !nview.IsValid() || VillageChestUse.PlayerBuilt(nview))
 			{
 				return(false);
 			}
-			return(Village.Find(stand.transform.position) != null);
+			return(Village.Find(nview.transform.position) != null);
 		}
 
 		/// <summary>
