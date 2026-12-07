@@ -44,6 +44,56 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that cities are taken from the best tier first, going down a tier only while there are too few, each
+		/// tier's spots keeping its own gap from every city before - those the world has included - and that each new
+		/// city is said to come from its tier
+		/// </summary>
+		[Fact]
+		public void PicksDownTheTiersUntilThereAreEnough()
+		{
+			List<CitySites.Tier> tiers = new List<CitySites.Tier>
+			{
+				new CitySites.Tier { Name = "best", Spots = new List<Vector2> { new Vector2(0f, 0f), new Vector2(800f, 0f) }, Gap = 1500f },
+				new CitySites.Tier { Name = "near", Spots = new List<Vector2> { new Vector2(800f, 0f), new Vector2(1200f, 0f), new Vector2(0f, 600f) }, Gap = 750f },
+				new CitySites.Tier { Name = "close", Spots = new List<Vector2> { new Vector2(0f, 600f), new Vector2(5000f, 0f) }, Gap = 500f }
+			};
+			List<System.Predicate<Vector2>> rules = new List<System.Predicate<Vector2>> { null };
+			List<Vector2> taken = new List<Vector2>();
+			List<string> why = new List<string>();
+			CitySites.PickInTiers(tiers, taken, rules, 3, why);
+			Assert.Equal(new List<Vector2> { new Vector2(0f, 0f), new Vector2(800f, 0f), new Vector2(0f, 600f) }, taken);
+			Assert.Equal(new List<string> { "best", "near", "close" }, why);
+			// A world with a city already only gets the rest, kept apart from it
+			taken = new List<Vector2> { new Vector2(5000f, 0f) };
+			why = new List<string>();
+			CitySites.PickInTiers(tiers, taken, rules, 3, why);
+			Assert.Equal(new List<Vector2> { new Vector2(5000f, 0f), new Vector2(0f, 0f), new Vector2(800f, 0f) }, taken);
+			Assert.Equal(new List<string> { "best", "near" }, why);
+			// The best tier alone is enough when it has room
+			taken = new List<Vector2>();
+			why = new List<string>();
+			CitySites.PickInTiers(tiers, taken, rules, 1, why);
+			Assert.Equal(new List<string> { "best" }, why);
+		}
+
+		/// <summary>
+		/// Checks that a spot keeps the worst of what's wrong with the ground under its walls and moat, that a spot with
+		/// a flaw never fits however flat, and that its flaw is what's said to be wrong with it
+		/// </summary>
+		[Fact]
+		public void KeepsTheWorstFlaw()
+		{
+			CitySites.Survey survey = new CitySites.Survey();
+			CitySites.AddFlaw(ref survey, CitySites.BiomeFlaw, "the ground under its walls and moat reaches into the Mistlands", "(1, 2)");
+			CitySites.AddFlaw(ref survey, CitySites.WaterFlaw, "the ground under its walls and moat reaches into the water", "(3, 4)");
+			CitySites.AddFlaw(ref survey, CitySites.BiomeFlaw, "the ground under its walls and moat reaches into the Meadows", "(5, 6)");
+			Assert.Equal(CitySites.WaterFlaw, survey.FlawRank);
+			Assert.Equal("the ground under its walls and moat reaches into the water at (3, 4)", CitySites.Problem(survey));
+			Assert.False(CitySites.Fits(survey, 100f, 100f));
+			Assert.True(CitySites.Fits(new CitySites.Survey(), 100f, 100f));
+		}
+
+		/// <summary>
 		/// Checks that a city keeps clear of dungeon entrances, boss altars, vegvisirs, traders and Hildir's locations,
 		/// whatever their case, and may go over any other location
 		/// </summary>

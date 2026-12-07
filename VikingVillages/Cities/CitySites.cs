@@ -16,8 +16,9 @@ namespace VikingVillages
 	/// Every spot on a grid SearchStep apart across the world is measured, a few milliseconds a frame so the server
 	/// doesn't stall (see CitySiteSearch), and the cities go on those that fit, the flattest first (see PickCities). A
 	/// spot whose ground has never been generated is taken first; with too few of those, one on ground already
-	/// generated with nothing players built near it. A world that already has a city has its cities, and none are
-	/// added
+	/// generated with nothing players built near it. With too few spots that fit, a world still gets CityCount cities,
+	/// on the best spots it has, each step down taken only once the one before it is used up (see TiersOf). A world
+	/// with fewer cities than that gets the rest, kept apart from those it has
 	/// </remarks>
 	internal static class CitySites
 	{
@@ -70,6 +71,32 @@ namespace VikingVillages
 		private const float StartGap = 300f;
 		private const float LocationGap = 30f;
 		internal const float CityGap = 1500f;
+
+		/// <summary>
+		/// How far apart cities keep when too few spots that far apart can be found (see TiersOf), and at the least -
+		/// past each other's ground, corners and all, with a location's gap between - in meters
+		/// </summary>
+		internal const float NearCityGap = 750f;
+		internal const float LeastCityGap = 500f;
+
+		/// <summary>
+		/// How bad what's wrong with the ground under a spot's walls and moat is, which a city goes on only when the
+		/// world has too few spots without it (see TiersOf) - nothing, another biome than the Plains, or the water
+		/// </summary>
+		internal const int NoFlaw = 0;
+		internal const int BiomeFlaw = 1;
+		internal const int WaterFlaw = 2;
+
+		/// <summary>
+		/// One step of the spots a world's cities are picked from, the best first (see TiersOf) - what's said of a city
+		/// picked from it, its spots, the flattest first, and how far apart its cities keep
+		/// </summary>
+		internal class Tier
+		{
+			public string Name;
+			public List<Vector2> Spots;
+			public float Gap;
+		}
 
 		/// <summary>
 		/// The locations a city keeps clear of, by prefab - the entrance of every dungeon, every boss's altar, every
@@ -157,12 +184,20 @@ namespace VikingVillages
 			public Vector2 Spot;
 
 			/// <summary>
-			/// Why a city can't go there however its ground lies - its middle out of the Plains, the ground under its walls
-			/// and moat out of the Plains or in the water, or too few sides with Plains above the water for a farm - and
-			/// where, or null when there's nothing
+			/// Why a city can't go there however its ground lies - its middle out of the Plains, or too few sides with
+			/// Plains above the water for a farm - and where, or null when there's nothing
 			/// </summary>
 			public string Failed;
 			public string At;
+
+			/// <summary>
+			/// What's wrong with the ground under its walls and moat that a city can still go on when the world has
+			/// nowhere better - another biome or the water - where, and how bad it is (NoFlaw, BiomeFlaw or WaterFlaw), or
+			/// null and NoFlaw when there's nothing
+			/// </summary>
+			public string Flaw;
+			public string FlawAt;
+			public int FlawRank;
 
 			/// <summary>
 			/// The height its ground would be leveled to, about (see LevelAt), how far the ground around its walls stands
@@ -196,8 +231,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks the world's cities, on the server, once its locations are planned - measuring the spots across the world
-		/// a few milliseconds a frame, then saving an anchor at each spot picked - call it from the plugin's Update
+		/// Picks the world's cities, on the server, once its locations are planned - while it has fewer than CityCount,
+		/// measuring the spots across the world a few milliseconds a frame, then saving an anchor at each spot picked -
+		/// call it from the plugin's Update
 		/// </summary>
 		public static void Update()
 		{
@@ -207,11 +243,11 @@ namespace VikingVillages
 			}
 			if (search == null)
 			{
-				List<ZDO> anchors = All();
-				if (anchors.Count > 0)
+				int had = All().Count;
+				if (had >= CityCount)
 				{
 					done = true;
-					Plugin.Log.LogInfo("The world has " + anchors.Count + " cities");
+					Plugin.Log.LogInfo("The world has " + had + " cities");
 					return;
 				}
 				search = new CitySiteSearch(SearchStep);
@@ -221,31 +257,96 @@ namespace VikingVillages
 				return;
 			}
 			done = true;
-			List<Vector2> spots = PickCities(search.Fitting(BankRise, FarmRise));
-			foreach (Vector2 point in spots)
+			List<Vector2> existing = All().ConvertAll((ZDO zdo) => new Vector2(zdo.GetPosition().x, zdo.GetPosition().z));
+			List<string> why = new List<string>();
+			List<Vector2> spots = PickCities(TiersOf(search), existing, why);
+			for (int i = 0; i < spots.Count; i++)
 			{
-				Vector3 spot = new Vector3(point.x, WorldGenerator.instance.GetHeight(point.x, point.y), point.y);
+				Vector3 spot = new Vector3(spots[i].x, WorldGenerator.instance.GetHeight(spots[i].x, spots[i].y), spots[i].y);
 				ZDO anchor = CityAnchor.Save(spot, Random.Range(1, int.MaxValue));
-				Plugin.Log.LogInfo("Picked the spot at " + spot.ToString("F0") + " for a city" + ((anchor == null) ? ", but couldn't save its anchor" : ""));
+				Plugin.Log.LogInfo("Picked the spot at " + spot.ToString("F0") + " for a city, " + why[i] + ((anchor == null) ? ", but couldn't save its anchor" : ""));
+			}
+			if (existing.Count + spots.Count < CityCount)
+			{
+				Plugin.Log.LogWarning("Found room for only " + (existing.Count + spots.Count) + " of the " + CityCount + " cities a world gets - no Plains is left clear of the locations cities keep and of what players built");
 			}
 			double frequency = System.Diagnostics.Stopwatch.Frequency;
-			Plugin.Log.LogInfo("Picked " + spots.Count + " spots for cities of the " + CityCount + " a world gets, from " + search.Measured + " spots " + SearchStep + " meters apart, taking " + StepTimer.Format(search.Ticks * 1000.0 / frequency) + " over " + search.Frames + " frames, the slowest " + StepTimer.Format(search.Worst * 1000.0 / frequency));
+			Plugin.Log.LogInfo("Picked " + spots.Count + " spots for cities, with " + existing.Count + " the world had, of the " + CityCount + " a world gets, from " + search.Measured + " spots " + SearchStep + " meters apart, taking " + StepTimer.Format(search.Ticks * 1000.0 / frequency) + " over " + search.Frames + " frames, the slowest " + StepTimer.Format(search.Worst * 1000.0 / frequency));
 			search = null;
 		}
 
 		/// <summary>
-		/// Picks the spots for the world's cities from those whose ground fits, the flattest first - each CityGap from
-		/// those picked before it, away from the locations a city keeps, and on ground never generated, then, with too few of
-		/// those, on ground already generated with nothing players built near it
+		/// Lists the steps of spots a world's cities are picked from, the best first, each taken only once the ones before
+		/// it have no more room - the spots that fit, CityGap apart; then those whose ground around the walls and past the
+		/// farms' sides stands any distance from the city's height; then those NearCityGap apart; then those with another
+		/// biome under their walls or moat; then those reaching into the water; and last, all of those LeastCityGap apart
 		/// </summary>
-		/// <param name="fitting">The spots whose ground fits, the flattest first (see CitySiteSearch.Fitting)</param>
-		/// <returns>The spots, up to CityCount</returns>
-		internal static List<Vector2> PickCities(List<Vector2> fitting)
+		/// <param name="search">The finished search of the world's spots</param>
+		/// <returns>The steps</returns>
+		internal static List<Tier> TiersOf(CitySiteSearch search)
 		{
-			List<Vector2> taken = new List<Vector2>();
-			Pick(fitting, taken, (Vector2 spot) => AwayFromLocations(At(spot)) && ZonesFit(At(spot), true), CityCount, CityGap);
-			Pick(fitting, taken, (Vector2 spot) => AwayFromLocations(At(spot)) && NothingBuilt(At(spot)), CityCount, CityGap);
-			return(taken);
+			List<Vector2> unflawed = search.Usable(NoFlaw);
+			List<Vector2> anyBiome = search.Usable(BiomeFlaw);
+			List<Vector2> any = search.Usable(WaterFlaw);
+			return(new List<Tier>
+			{
+				new Tier { Name = "on ground that fits", Spots = search.Fitting(BankRise, FarmRise), Gap = CityGap },
+				new Tier { Name = "on ground steeper than a city wants", Spots = unflawed, Gap = CityGap },
+				new Tier { Name = "nearer another city than a city wants", Spots = unflawed, Gap = NearCityGap },
+				new Tier { Name = "with another biome under its walls or moat", Spots = anyBiome, Gap = NearCityGap },
+				new Tier { Name = "with water under its walls or moat", Spots = any, Gap = NearCityGap },
+				new Tier { Name = "close by another city", Spots = any, Gap = LeastCityGap }
+			});
+		}
+
+		/// <summary>
+		/// Picks the spots for the rest of the world's cities, step by step down the tiers, the flattest first in each -
+		/// each its tier's gap from the cities before it, away from the locations a city keeps, and on ground never
+		/// generated, then, with too few of those, on ground already generated with nothing players built near it
+		/// </summary>
+		/// <param name="tiers">The steps of spots to pick from, the best first (see TiersOf)</param>
+		/// <param name="existing">Where the cities the world has stand, seen from above</param>
+		/// <param name="why">What's said of each spot picked, added to in order</param>
+		/// <returns>The new spots, as many as the world needs to have CityCount cities, or as many as it has room for</returns>
+		internal static List<Vector2> PickCities(List<Tier> tiers, List<Vector2> existing, List<string> why)
+		{
+			List<Vector2> taken = new List<Vector2>(existing);
+			List<System.Predicate<Vector2>> rules = new List<System.Predicate<Vector2>>
+			{
+				(Vector2 spot) => AwayFromLocations(At(spot)) && ZonesFit(At(spot), true),
+				(Vector2 spot) => AwayFromLocations(At(spot)) && NothingBuilt(At(spot))
+			};
+			PickInTiers(tiers, taken, rules, CityCount, why);
+			return(taken.GetRange(existing.Count, taken.Count - existing.Count));
+		}
+
+		/// <summary>
+		/// Takes spots tier by tier, the best tier first, until there are enough - in each tier, those each rule allows in
+		/// turn, keeping the tier's gap from all those taken before (see Pick)
+		/// </summary>
+		/// <param name="tiers">The tiers, the best first</param>
+		/// <param name="taken">The spots taken, added to</param>
+		/// <param name="rules">Which spots may be taken, tried in turn in each tier</param>
+		/// <param name="count">How many to have taken at most</param>
+		/// <param name="why">The name of the tier each spot was taken from, added to in order</param>
+		internal static void PickInTiers(List<Tier> tiers, List<Vector2> taken, List<System.Predicate<Vector2>> rules, int count, List<string> why)
+		{
+			foreach (Tier tier in tiers)
+			{
+				foreach (System.Predicate<Vector2> rule in rules)
+				{
+					int before = taken.Count;
+					Pick(tier.Spots, taken, rule, count, tier.Gap);
+					for (int i = before; i < taken.Count; i++)
+					{
+						why.Add(tier.Name);
+					}
+				}
+				if (taken.Count >= count)
+				{
+					return;
+				}
+			}
 		}
 
 		/// <summary>
@@ -357,11 +458,13 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Measures the ground across a city's spot - the one check of it, for picking the world's cities, the scan and
-		/// spawning one. Its middle and all of its ground out to PlainsReach, under its walls and moat, have to be Plains
-		/// at least AboveWater over the water, with every corner of the zones under it Plains too, and at least
-		/// FarmSidesNeeded of its sides need Plains above the water past them for a farm (see CityGateSides.FarmGround).
-		/// It notes the height its ground would be leveled to, how far the ground around its walls stands from that, and
-		/// how far the ground past each side does, for the limits to be checked against (see Fits)
+		/// spawning one. Its middle has to be Plains, and at least FarmSidesNeeded of its sides need Plains above the
+		/// water past them for a farm (see CityGateSides.FarmGround), or it's turned down. All of its ground out to
+		/// PlainsReach, under its walls and moat, should be Plains at least AboveWater over the water, with every corner of
+		/// the zones under it Plains too - ground that isn't is noted as its flaw, the worst found, which a city only goes
+		/// on when the world has nowhere better (see TiersOf). It notes the height its ground would be leveled to, how far
+		/// the ground around its walls stands from that, and how far the ground past each side does, for the limits to be
+		/// checked against (see Fits)
 		/// </summary>
 		/// <remarks>
 		/// A zone's heightmap gives everything on it the biome of its nearest corner (see Heightmap.GetBiome), which is
@@ -382,25 +485,29 @@ namespace VikingVillages
 				Heightmap.Biome biome = world.GetBiome(x, z);
 				if (biome != Heightmap.Biome.Plains)
 				{
-					survey.Failed = ((offset == Vector2.zero) ? "its middle is in the " + biome : "the ground under its walls and moat reaches into the " + biome);
-					survey.At = Where(x, z);
-					return(survey);
+					if (offset == Vector2.zero)
+					{
+						survey.Failed = "its middle is in the " + biome;
+						survey.At = Where(x, z);
+						return(survey);
+					}
+					AddFlaw(ref survey, BiomeFlaw, "the ground under its walls and moat reaches into the " + biome, Where(x, z));
 				}
-				if (world.GetHeight(x, z) < water + AboveWater)
+				else if (world.GetHeight(x, z) < water + AboveWater)
 				{
-					survey.Failed = "the ground under its walls and moat reaches into the water";
-					survey.At = Where(x, z);
-					return(survey);
+					AddFlaw(ref survey, WaterFlaw, "the ground under its walls and moat reaches into the water", Where(x, z));
 				}
 			}
-			foreach (Vector2 corner in ZoneCorners(spot - Vector2.one * PlainsReach, spot + Vector2.one * PlainsReach))
+			if (survey.FlawRank == NoFlaw)
 			{
-				Heightmap.Biome biome = world.GetBiomeSector(corner.x, corner.y).Biome;
-				if (biome != Heightmap.Biome.Plains)
+				foreach (Vector2 corner in ZoneCorners(spot - Vector2.one * PlainsReach, spot + Vector2.one * PlainsReach))
 				{
-					survey.Failed = "a zone under its walls and moat takes in the " + biome + " from a corner";
-					survey.At = Where(corner.x, corner.y);
-					return(survey);
+					Heightmap.Biome biome = world.GetBiomeSector(corner.x, corner.y).Biome;
+					if (biome != Heightmap.Biome.Plains)
+					{
+						AddFlaw(ref survey, BiomeFlaw, "a zone under its walls and moat takes in the " + biome + " from a corner", Where(corner.x, corner.y));
+						break;
+					}
 				}
 			}
 			survey.Level = LevelAt(spot);
@@ -420,6 +527,23 @@ namespace VikingVillages
 				survey.BankRise = Mathf.Max(survey.BankRise, Stands(world.GetHeight(spot.x + offset.x, spot.y + offset.y), survey.Level, water));
 			}
 			return(survey);
+		}
+
+		/// <summary>
+		/// Notes what's wrong with the ground under a spot's walls and moat, when it's worse than what was noted before
+		/// </summary>
+		/// <param name="survey">What was found at the spot</param>
+		/// <param name="rank">How bad it is (BiomeFlaw or WaterFlaw)</param>
+		/// <param name="flaw">What's wrong</param>
+		/// <param name="at">Where</param>
+		internal static void AddFlaw(ref Survey survey, int rank, string flaw, string at)
+		{
+			if (rank > survey.FlawRank)
+			{
+				survey.FlawRank = rank;
+				survey.Flaw = flaw;
+				survey.FlawAt = at;
+			}
 		}
 
 		/// <summary>
@@ -472,8 +596,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether what was found at a spot fits a city - nothing that turns it down, and the ground around its
-		/// walls and past the sides its farms would go on standing no farther from its height than the limits given
+		/// Checks whether what was found at a spot fits a city - nothing that turns it down or is wrong with the ground
+		/// under its walls and moat, and the ground around its walls and past the sides its farms would go on standing no
+		/// farther from its height than the limits given
 		/// </summary>
 		/// <param name="survey">What was found (see Measure)</param>
 		/// <param name="bank">How far the ground around its walls may stand from its height</param>
@@ -481,7 +606,7 @@ namespace VikingVillages
 		/// <returns>True when it fits</returns>
 		internal static bool Fits(Survey survey, float bank = BankRise, float farm = FarmRise)
 		{
-			return(survey.Failed == null && survey.BankRise <= bank && survey.FarmRise <= farm);
+			return(survey.Failed == null && survey.FlawRank == NoFlaw && survey.BankRise <= bank && survey.FarmRise <= farm);
 		}
 
 		/// <summary>
@@ -504,6 +629,10 @@ namespace VikingVillages
 			if (survey.Failed != null)
 			{
 				return(survey.Failed + ((survey.At != null) ? " at " + survey.At : ""));
+			}
+			if (survey.Flaw != null)
+			{
+				return(survey.Flaw + ((survey.FlawAt != null) ? " at " + survey.FlawAt : ""));
 			}
 			if (survey.BankRise > BankRise)
 			{

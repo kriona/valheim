@@ -362,11 +362,10 @@ namespace VikingVillages
 		private const int RestFloorSamples = 6;
 
 		/// <summary>
-		/// How far above or below a house's middle a spot picked on its floor can be, in meters (see FloorSpot) - room
-		/// for a city building's floor, raised a meter above the city's leveled ground its middle stands on, while still
-		/// leaving out an upper floor
+		/// How far above or below a house's floor a spot picked on it can be, in meters (see FloorSpot and
+		/// Village.FloorHeight)
 		/// </summary>
-		internal const float FloorSpotHeight = 1.5f;
+		internal const float FloorSpotHeight = 1f;
 
 		/// <summary>
 		/// How far in from a house's walls the spots tried on its floor are drawn from, in meters (see FloorSampleLocal)

@@ -9,25 +9,21 @@ namespace VikingVillages.Tests
 	public class FloorSpotTests
 	{
 		/// <summary>
-		/// Checks that a spot within a meter and a half above or below the house's middle is on its floor - a city
-		/// building's floor a meter above the leveled ground its middle stands on too - and the water's surface at the
+		/// Checks that a spot within a meter above or below the house's floor is on it, and the water's surface at the
 		/// sea's level under a house standing higher isn't
 		/// </summary>
 		/// <param name="height">The spot's height</param>
-		/// <param name="floor">The house's middle's height</param>
+		/// <param name="floor">The floor's height</param>
 		/// <param name="expected">Whether it's on the floor</param>
 		[Theory]
 		[InlineData(36.2f, 36f, true)]
 		[InlineData(37.3f, 36.5f, true)]
 		[InlineData(35f, 36f, true)]
-		[InlineData(38.2f, 37.2f, true)]
-		[InlineData(46.3f, 45.2f, true)]
-		[InlineData(34.6f, 36f, true)]
-		[InlineData(34.4f, 36f, false)]
-		[InlineData(37.6f, 36f, false)]
+		[InlineData(34.9f, 36f, false)]
+		[InlineData(37.1f, 36f, false)]
 		[InlineData(30f, 36f, false)]
 		[InlineData(30f, 31.8f, false)]
-		public void OnFloorWithinAMeterAndAHalf(float height, float floor, bool expected)
+		public void OnFloorWithinAMeter(float height, float floor, bool expected)
 		{
 			Assert.Equal(expected, VillageLife.OnHouseFloor(height, floor));
 		}

@@ -196,8 +196,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Picks a spot on a building's floor (see VillageLife.FloorSpot) at least Apart from the spots other vikings
 		/// start at, or the last one tried when none is - only on the navmesh, within VillageLife.FloorSpotHeight of it.
-		/// With the navmesh not built there yet, VillageLife.FloorSpot gives the building's middle, which stands at the
-		/// ground's height, inside a floor raised above it, where a viking put there can't move
+		/// With the navmesh not built there yet, VillageLife.FloorSpot gives the building's middle at its floor's height
+		/// (see Village.FloorHeight), which isn't on the navmesh either
 		/// </summary>
 		/// <param name="house">The building</param>
 		/// <param name="taken">The spots other vikings start at</param>

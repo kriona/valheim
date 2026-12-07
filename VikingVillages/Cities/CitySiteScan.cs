@@ -120,7 +120,13 @@ namespace VikingVillages
 			{
 				Say("  " + reason.Value + " turned down: " + reason.Key);
 			}
-			Say(search.Passed.Count + " spots have Plains above the water under their walls, moat and " + CitySites.FarmSidesNeeded + " farms - how many of them fit, with the ground around the walls and past the farms' sides allowed to stand as far from the city's height as this, and how many cities " + CitySites.CityGap + " meters apart they'd make room for (the world gets " + CitySites.CityCount + "), with those clear of the locations cities keep in brackets:");
+			List<KeyValuePair<string, int>> flaws = new List<KeyValuePair<string, int>>(search.Flawed);
+			flaws.Sort((KeyValuePair<string, int> a, KeyValuePair<string, int> b) => b.Value.CompareTo(a.Value));
+			foreach (KeyValuePair<string, int> flaw in flaws)
+			{
+				Say("  " + flaw.Value + " kept only for when the world has too few others: " + flaw.Key);
+			}
+			Say(search.Usable(CitySites.NoFlaw).Count + " spots have Plains above the water under their walls, moat and " + CitySites.FarmSidesNeeded + " farms - how many of them fit, with the ground around the walls and past the farms' sides allowed to stand as far from the city's height as this, and how many cities " + CitySites.CityGap + " meters apart they'd make room for (the world gets " + CitySites.CityCount + "), with those clear of the locations cities keep in brackets:");
 			foreach (float bank in BankLimits)
 			{
 				List<string> counts = new List<string>();
@@ -133,11 +139,12 @@ namespace VikingVillages
 				}
 				Say("  around the walls " + bank + " m - " + string.Join("; ", counts));
 			}
-			List<Vector2> cities = CitySites.PickCities(search.Fitting(CitySites.BankRise, CitySites.FarmRise));
+			List<string> why = new List<string>();
+			List<Vector2> cities = CitySites.PickCities(CitySites.TiersOf(search), new List<Vector2>(), why);
 			Say("Where the world's cities would go, picked as they are for a new world" + ((cities.Count == 0) ? ": nowhere" : " - go and look with: goto x z"));
-			foreach (Vector2 city in cities)
+			for (int i = 0; i < cities.Count; i++)
 			{
-				Say("  " + Mathf.RoundToInt(city.x) + " " + Mathf.RoundToInt(city.y));
+				Say("  " + Mathf.RoundToInt(cities[i].x) + " " + Mathf.RoundToInt(cities[i].y) + " - " + why[i]);
 			}
 			List<CitySites.Survey> flattest = search.Flattest();
 			if (flattest.Count == 0)

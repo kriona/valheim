@@ -285,6 +285,29 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a house's floor stands at its lowest door - a city building's raised a meter above the ground its
+		/// middle stands on, with a door upstairs above it - leaving out a door of the house next to it
+		/// </summary>
+		[Fact]
+		public void FloorStandsAtTheLowestDoor()
+		{
+			VillagePaths.House house = new VillagePaths.House { Center = new Vector3(10f, 37.2f, 5f), HalfSize = 6.7f, Half = new Vector2(3f, 6f), Yaw = 0f };
+			List<Vector3> doors = new List<Vector3> { new Vector3(10f, 42.2f, 10.5f), new Vector3(13.5f, 38.2f, 5f), new Vector3(10f, 36.4f, 16f) };
+			Assert.Equal(38.2f, Village.FloorHeight(house, doors), 3);
+		}
+
+		/// <summary>
+		/// Checks that a house with no door of its own has its floor at its middle's height
+		/// </summary>
+		[Fact]
+		public void FloorWithNoDoorIsAtTheMiddle()
+		{
+			VillagePaths.House house = new VillagePaths.House { Center = new Vector3(10f, 37.2f, 5f), HalfSize = 6.7f, Half = new Vector2(3f, 6f), Yaw = 0f };
+			Assert.Equal(37.2f, Village.FloorHeight(house, new List<Vector3>()), 3);
+			Assert.Equal(37.2f, Village.FloorHeight(house, new List<Vector3> { new Vector3(30f, 30f, 5f) }), 3);
+		}
+
+		/// <summary>
 		/// Checks that a house noted with no width and depth of its own is a square of its half size
 		/// </summary>
 		[Fact]

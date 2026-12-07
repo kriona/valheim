@@ -156,6 +156,12 @@ namespace VikingVillages
 		private const float DoorReach = 3f;
 
 		/// <summary>
+		/// How far outside a house's bounds a door can stand and still count toward its floor's height, in meters (see
+		/// FloorHeight)
+		/// </summary>
+		private const float FloorDoorPadding = 1f;
+
+		/// <summary>
 		/// The layers of what fences a spot in - buildings, fences, trees and rocks
 		/// </summary>
 		private static int enclosureMask;
@@ -1732,6 +1738,27 @@ namespace VikingVillages
 				steps.Add(view.transform.position + outward.normalized * DoorstepDistance);
 			}
 			return(steps);
+		}
+
+		/// <summary>
+		/// Works out the height of a house's ground floor - where the lowest of its doors within FloorDoorPadding of its
+		/// bounds stands, since a door stands on the floor it opens onto, so a floor raised above the ground the house's
+		/// middle stands on, as a city building's is, counts - or the height of its middle when none of them does
+		/// </summary>
+		/// <param name="house">The house</param>
+		/// <param name="doors">Where the doors around it stand (see Doors)</param>
+		/// <returns>The floor's height</returns>
+		internal static float FloorHeight(VillagePaths.House house, List<Vector3> doors)
+		{
+			float floor = float.MaxValue;
+			foreach (Vector3 door in doors)
+			{
+				if (door.y < floor && InHouse(house, door, FloorDoorPadding))
+				{
+					floor = door.y;
+				}
+			}
+			return((floor == float.MaxValue) ? house.Center.y : floor);
 		}
 
 		/// <summary>

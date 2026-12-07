@@ -18,10 +18,12 @@ namespace VikingVillages
 		private int next;
 
 		/// <summary>
-		/// What was found at each spot nothing turned down, and how many spots were turned down for each reason
+		/// What was found at each spot nothing turned down, how many spots were turned down for each reason, and how
+		/// many of those not turned down have each flaw (see CitySites.Survey.Flaw)
 		/// </summary>
 		internal readonly List<CitySites.Survey> Passed = new List<CitySites.Survey>();
 		internal readonly Dictionary<string, int> TurnedDown = new Dictionary<string, int>();
+		internal readonly Dictionary<string, int> Flawed = new Dictionary<string, int>();
 
 		/// <summary>
 		/// The Stopwatch time the search has taken, in all and in its slowest step, and how many steps it has taken
@@ -82,6 +84,11 @@ namespace VikingVillages
 				if (survey.Failed == null)
 				{
 					Passed.Add(survey);
+					if (survey.Flaw != null)
+					{
+						Flawed.TryGetValue(survey.Flaw, out int flawed);
+						Flawed[survey.Flaw] = flawed + 1;
+					}
 				}
 				else
 				{
@@ -115,6 +122,25 @@ namespace VikingVillages
 				}
 			}
 			return(fitting);
+		}
+
+		/// <summary>
+		/// Lists the spots nothing turned down whose flaw is no worse than given, however far their ground stands from
+		/// the city's height, the flattest first
+		/// </summary>
+		/// <param name="worstFlaw">The worst flaw allowed (see CitySites.NoFlaw, BiomeFlaw and WaterFlaw)</param>
+		/// <returns>The spots, seen from above</returns>
+		internal List<Vector2> Usable(int worstFlaw)
+		{
+			List<Vector2> usable = new List<Vector2>();
+			foreach (CitySites.Survey survey in Flattest())
+			{
+				if (survey.FlawRank <= worstFlaw)
+				{
+					usable.Add(survey.Spot);
+				}
+			}
+			return(usable);
 		}
 
 		/// <summary>

@@ -56,12 +56,13 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Picks a spot on a house's floor, on the navmesh at least a meter inside its bounds, within FloorSpotHeight of
-		/// the floor's height, not on the roof, indoors (see Indoors), DoorClearance from its doors, so the viking isn't
-		/// in the way of anyone coming in or out, and FloorEdgeRoom from the navmesh's edge (see RoomAround), so it isn't
-		/// standing against a table or a post - or, when it finds none in twice RestFloorSamples tries, the first of the
-		/// others it found in the order FloorSpotRank gives them, taking the middle of the house when that's indoors
-		/// before any spot outdoors. A house's bounds can reach well past its walls, so a spot outside them is only taken
-		/// when nothing in the house is indoors - like a house whose doors don't close off a room
+		/// the floor's height (see Village.FloorHeight), not on the roof, indoors (see Indoors), DoorClearance from its
+		/// doors, so the viking isn't in the way of anyone coming in or out, and FloorEdgeRoom from the navmesh's edge
+		/// (see RoomAround), so it isn't standing against a table or a post - or, when it finds none in twice
+		/// RestFloorSamples tries, the first of the others it found in the order FloorSpotRank gives them, taking the
+		/// middle of the house, at its floor's height, when that's indoors before any spot outdoors. A house's bounds can
+		/// reach well past its walls, so a spot outside them is only taken when nothing in the house is indoors - like a
+		/// house whose doors don't close off a room
 		/// </summary>
 		/// <param name="house">The house</param>
 		/// <param name="indoors">Given whether the spot is indoors</param>
@@ -83,13 +84,15 @@ namespace VikingVillages
 		{
 			List<Vector3> doors = Village.Doors(house);
 			bool hasDoors = (doors.Count > 0);
-			Vector3 best = house.Center;
+			float floor = Village.FloorHeight(house, doors);
+			Vector3 middle = new Vector3(house.Center.x, floor, house.Center.z);
+			Vector3 best = middle;
 			int bestRank = int.MaxValue;
 			for (int i = 0; i < RestFloorSamples * 2; i++)
 			{
-				Vector3 point = FloorSample(house);
+				Vector3 point = FloorSample(house, floor);
 				Vector3 valid = point;
-				if (Pathfinding.instance != null && !OnFloorOf(house, point, out valid, misses))
+				if (Pathfinding.instance != null && !OnFloorOf(house, floor, point, out valid, misses))
 				{
 					continue;
 				}
@@ -115,11 +118,11 @@ namespace VikingVillages
 				indoors = true;
 				return(best);
 			}
-			if (Indoors(house.Center, hasDoors))
+			if (Indoors(middle, hasDoors))
 			{
 				misses?.Took("the house's middle, which is indoors");
 				indoors = true;
-				return(house.Center);
+				return(middle);
 			}
 			misses?.Took((bestRank == int.MaxValue) ? "the house's middle, outdoors, with no spot found on its floor" : "the best spot outdoors, of rank " + bestRank);
 			indoors = false;
@@ -127,14 +130,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks a point at random within a house's walls, FloorSpotInset in from them, at the height of its middle - to
-		/// try as a spot on its floor (see FloorSampleLocal)
+		/// Picks a point at random within a house's walls, FloorSpotInset in from them, at a height - to try as a spot on
+		/// one of its floors (see FloorSampleLocal)
 		/// </summary>
 		/// <param name="house">The house</param>
+		/// <param name="height">The point's height</param>
 		/// <returns>The point</returns>
-		private static Vector3 FloorSample(VillagePaths.House house)
+		private static Vector3 FloorSample(VillagePaths.House house, float height)
 		{
-			return(VillageBarrels.HouseWorld(house, FloorSampleLocal(Village.HouseHalf(house), Random.Range(-1f, 1f), Random.Range(-1f, 1f))));
+			Vector3 point = VillageBarrels.HouseWorld(house, FloorSampleLocal(Village.HouseHalf(house), Random.Range(-1f, 1f), Random.Range(-1f, 1f)));
+			point.y = height;
+			return(point);
 		}
 
 		/// <summary>
@@ -155,11 +161,12 @@ namespace VikingVillages
 		/// meter, within FloorSpotHeight of the floor's height and not on its roof - noting why it isn't
 		/// </summary>
 		/// <param name="house">The house</param>
+		/// <param name="floor">The floor's height (see Village.FloorHeight)</param>
 		/// <param name="point">The spot tried</param>
 		/// <param name="valid">Given the navmesh's point by it</param>
 		/// <param name="misses">What's noted, or null to note nothing</param>
 		/// <returns>True when it's on the floor</returns>
-		private static bool OnFloorOf(VillagePaths.House house, Vector3 point, out Vector3 valid, FloorSpotMisses misses)
+		private static bool OnFloorOf(VillagePaths.House house, float floor, Vector3 point, out Vector3 valid, FloorSpotMisses misses)
 		{
 			if (!NavmeshPoints.FindValidPoint(out valid, point, house.HalfSize, Pathfinding.AgentType.Humanoid))
 			{
@@ -171,7 +178,7 @@ namespace VikingVillages
 				misses?.Miss(FloorSpotMisses.Why.OutsideHouse);
 				return(false);
 			}
-			if (!OnHouseFloor(valid.y, house.Center.y))
+			if (!OnHouseFloor(valid.y, floor))
 			{
 				misses?.Miss(FloorSpotMisses.Why.OffFloor);
 				return(false);
@@ -322,7 +329,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Picks a spot on an upper floor of a house - on the navmesh, inside its bounds, at least UpstairsRise above its
-		/// ground floor and up to UpstairsReach, under a roof and not on it
+		/// ground floor (see Village.FloorHeight) and up to UpstairsReach, under a roof and not on it
 		/// </summary>
 		/// <param name="house">The house</param>
 		/// <param name="spot">The spot</param>
@@ -334,10 +341,11 @@ namespace VikingVillages
 			{
 				return(false);
 			}
+			float floor = Village.FloorHeight(house, Village.Doors(house));
 			for (int i = 0; i < RestFloorSamples * 2; i++)
 			{
-				Vector3 point = FloorSample(house) + Vector3.up * Random.Range(UpstairsRise, UpstairsReach);
-				if (!NavmeshPoints.FindValidPoint(out Vector3 valid, point, UpstairsProbe, Pathfinding.AgentType.Humanoid) || valid.y < house.Center.y + UpstairsRise || !Village.InHouse(house, valid, -1f) || NavmeshRoofs.OnRoof(valid) || !Indoors(valid, false))
+				Vector3 point = FloorSample(house, floor + Random.Range(UpstairsRise, UpstairsReach));
+				if (!NavmeshPoints.FindValidPoint(out Vector3 valid, point, UpstairsProbe, Pathfinding.AgentType.Humanoid) || valid.y < floor + UpstairsRise || !Village.InHouse(house, valid, -1f) || NavmeshRoofs.OnRoof(valid) || !Indoors(valid, false))
 				{
 					continue;
 				}
