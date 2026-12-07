@@ -87,8 +87,7 @@ namespace VikingVillages
 			int bestRank = int.MaxValue;
 			for (int i = 0; i < RestFloorSamples * 2; i++)
 			{
-				Vector2 offset = Random.insideUnitCircle * Mathf.Max(0.5f, house.HalfSize - 1.5f);
-				Vector3 point = house.Center + new Vector3(offset.x, 0f, offset.y);
+				Vector3 point = FloorSample(house);
 				Vector3 valid = point;
 				if (Pathfinding.instance != null && !OnFloorOf(house, point, out valid, misses))
 				{
@@ -125,6 +124,30 @@ namespace VikingVillages
 			misses?.Took((bestRank == int.MaxValue) ? "the house's middle, outdoors, with no spot found on its floor" : "the best spot outdoors, of rank " + bestRank);
 			indoors = false;
 			return(best);
+		}
+
+		/// <summary>
+		/// Picks a point at random within a house's walls, FloorSpotInset in from them, at the height of its middle - to
+		/// try as a spot on its floor (see FloorSampleLocal)
+		/// </summary>
+		/// <param name="house">The house</param>
+		/// <returns>The point</returns>
+		private static Vector3 FloorSample(VillagePaths.House house)
+		{
+			return(VillageBarrels.HouseWorld(house, FloorSampleLocal(Village.HouseHalf(house), Random.Range(-1f, 1f), Random.Range(-1f, 1f))));
+		}
+
+		/// <summary>
+		/// Works out where a point tried on a house's floor lies across and along it - within its walls, FloorSpotInset in
+		/// from them, at its middle across or along a house too narrow for that
+		/// </summary>
+		/// <param name="half">Half the house's width and depth, in meters (see Village.HouseHalf)</param>
+		/// <param name="across">How far across it, from -1 to 1</param>
+		/// <param name="along">How far along it, from -1 to 1</param>
+		/// <returns>How far the point is across the house (x) and along it (y), in meters</returns>
+		internal static Vector2 FloorSampleLocal(Vector2 half, float across, float along)
+		{
+			return(new Vector2(across * Mathf.Max(0f, half.x - FloorSpotInset), along * Mathf.Max(0f, half.y - FloorSpotInset)));
 		}
 
 		/// <summary>
@@ -313,8 +336,7 @@ namespace VikingVillages
 			}
 			for (int i = 0; i < RestFloorSamples * 2; i++)
 			{
-				Vector2 offset = Random.insideUnitCircle * Mathf.Max(0.5f, house.HalfSize - 1.5f);
-				Vector3 point = house.Center + new Vector3(offset.x, Random.Range(UpstairsRise, UpstairsReach), offset.y);
+				Vector3 point = FloorSample(house) + Vector3.up * Random.Range(UpstairsRise, UpstairsReach);
 				if (!NavmeshPoints.FindValidPoint(out Vector3 valid, point, UpstairsProbe, Pathfinding.AgentType.Humanoid) || valid.y < house.Center.y + UpstairsRise || !Village.InHouse(house, valid, -1f) || NavmeshRoofs.OnRoof(valid) || !Indoors(valid, false))
 				{
 					continue;

@@ -1,3 +1,5 @@
+using UnityEngine;
+
 namespace VikingVillages.Tests
 {
 	/// <summary>
@@ -7,8 +9,9 @@ namespace VikingVillages.Tests
 	public class FloorSpotTests
 	{
 		/// <summary>
-		/// Checks that a spot within a meter above or below the house's middle is on its floor, and the water's surface
-		/// at the sea's level under a house standing higher isn't
+		/// Checks that a spot within a meter and a half above or below the house's middle is on its floor - a city
+		/// building's floor a meter above the leveled ground its middle stands on too - and the water's surface at the
+		/// sea's level under a house standing higher isn't
 		/// </summary>
 		/// <param name="height">The spot's height</param>
 		/// <param name="floor">The house's middle's height</param>
@@ -17,13 +20,33 @@ namespace VikingVillages.Tests
 		[InlineData(36.2f, 36f, true)]
 		[InlineData(37.3f, 36.5f, true)]
 		[InlineData(35f, 36f, true)]
-		[InlineData(34.9f, 36f, false)]
-		[InlineData(37.1f, 36f, false)]
+		[InlineData(38.2f, 37.2f, true)]
+		[InlineData(46.3f, 45.2f, true)]
+		[InlineData(34.6f, 36f, true)]
+		[InlineData(34.4f, 36f, false)]
+		[InlineData(37.6f, 36f, false)]
 		[InlineData(30f, 36f, false)]
 		[InlineData(30f, 31.8f, false)]
-		public void OnFloorWithinAMeter(float height, float floor, bool expected)
+		public void OnFloorWithinAMeterAndAHalf(float height, float floor, bool expected)
 		{
 			Assert.Equal(expected, VillageLife.OnHouseFloor(height, floor));
+		}
+
+		/// <summary>
+		/// Checks that the points tried on a house's floor reach across and along it as far as its walls less the inset
+		/// from them, so a long, narrow house is tried all along it and no point falls outside it
+		/// </summary>
+		[Fact]
+		public void FloorSamplesStayWithinTheWalls()
+		{
+			Vector2 half = new Vector2(3f, 8f);
+			Vector2 corner = VillageLife.FloorSampleLocal(half, 1f, -1f);
+			Assert.Equal(1.5f, corner.x, 3);
+			Assert.Equal(-6.5f, corner.y, 3);
+			Assert.Equal(Vector2.zero, VillageLife.FloorSampleLocal(half, 0f, 0f));
+			Vector2 narrow = VillageLife.FloorSampleLocal(new Vector2(1f, 4f), 1f, 1f);
+			Assert.Equal(0f, narrow.x, 3);
+			Assert.Equal(2.5f, narrow.y, 3);
 		}
 
 		/// <summary>
