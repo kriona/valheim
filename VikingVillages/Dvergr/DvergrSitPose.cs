@@ -37,7 +37,7 @@ namespace VikingVillages
 		/// far above the thigh bone, in meters at the Dvergr's own size
 		/// </summary>
 		private const float WristAlong = 0.5f;
-		private const float WristAbove = 0.1f;
+		private const float WristAbove = 0.18f;
 
 		/// <summary>
 		/// Which way the elbows bend, as shares of the Dvergr's back and outward, and how far down from level the fingers
@@ -45,7 +45,7 @@ namespace VikingVillages
 		/// </summary>
 		private const float ElbowBack = 1f;
 		private const float ElbowOut = 0.6f;
-		private const float FingerDrop = 0.2f;
+		private const float FingerDrop = 0.1f;
 
 		/// <summary>
 		/// How far the crossbow on the back leans toward the right shoulder from straight up, as a share of the way
