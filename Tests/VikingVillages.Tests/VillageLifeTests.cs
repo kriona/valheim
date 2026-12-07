@@ -654,6 +654,20 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking's body reaches out its collider's own radius at its usual scale - 0.49 meters, not the
+		/// 0.85 the game's GetRadius gives a non-player, which left the Vikings in the Plains-13 test run 0.36 meters
+		/// farther from the Tavern's sill than they reckoned - and grows with the wider of its scale across, not its height
+		/// </summary>
+		[Fact]
+		public void MeasuresAVikingsBodyFromItsCollider()
+		{
+			Assert.Equal(0.49f, VillageLife.CapsuleRadius(0.49f, Vector3.one), 4);
+			Assert.Equal(0.49f, VillageLife.CapsuleRadius(0.49f, new Vector3(1f, 2f, 1f)), 4);
+			Assert.Equal(0.98f, VillageLife.CapsuleRadius(0.49f, new Vector3(1f, 1f, 2f)), 4);
+			Assert.Equal(0.735f, VillageLife.CapsuleRadius(0.49f, new Vector3(-1.5f, 1f, 1f)), 4);
+		}
+
+		/// <summary>
 		/// Checks that two vectors are the same to four decimal places
 		/// </summary>
 		/// <param name="expected">The vector expected</param>

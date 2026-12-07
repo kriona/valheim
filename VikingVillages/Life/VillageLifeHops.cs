@@ -392,7 +392,7 @@ namespace VikingVillages
 		/// <returns>How high the top stands</returns>
 		private float PostsTop(Vector3 face, Vector3 direction, float from, float reach, float none)
 		{
-			Vector3 side = Vector3.Cross(Vector3.up, direction) * humanoid.GetRadius();
+			Vector3 side = Vector3.Cross(Vector3.up, direction) * BodyRadius();
 			float highest = float.MinValue;
 			for (int i = -1; i <= 1; i++)
 			{
@@ -1440,7 +1440,35 @@ namespace VikingVillages
 		{
 			Vector3 offset = hopPoint - transform.position;
 			offset.y = 0f;
-			return(Vector3.Dot(offset, hopDirection) - humanoid.GetRadius());
+			return(Vector3.Dot(offset, hopDirection) - BodyRadius());
+		}
+
+		/// <summary>
+		/// Works out how far the viking's body reaches out from its middle, from its own collider (see CapsuleRadius) -
+		/// or from the game's GetRadius when it has none, which for anything but a player scales the collider's radius
+		/// by the length of its scale, about 1.7 times too wide for a viking's own body
+		/// </summary>
+		/// <returns>The radius, in meters</returns>
+		private float BodyRadius()
+		{
+			CapsuleCollider body = humanoid.m_collider;
+			if (body == null)
+			{
+				return(humanoid.GetRadius());
+			}
+			return(CapsuleRadius(body.radius, body.transform.lossyScale));
+		}
+
+		/// <summary>
+		/// Works out how far a capsule standing upright reaches out from its middle, seen from above - its radius scaled
+		/// by the wider of its scale across, as the physics engine scales it
+		/// </summary>
+		/// <param name="radius">The capsule's radius</param>
+		/// <param name="scale">Its scale in the world</param>
+		/// <returns>The radius, in meters</returns>
+		internal static float CapsuleRadius(float radius, Vector3 scale)
+		{
+			return(radius * Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.z)));
 		}
 
 		/// <summary>
@@ -1517,7 +1545,7 @@ namespace VikingVillages
 			Vector3 velocity = humanoid.m_body.linearVelocity;
 			velocity.y = 0f;
 			float speed = Mathf.Max(0f, Vector3.Dot(velocity, hopDirection)) + humanoid.m_jumpForceForward * boost;
-			float past = humanoid.GetRadius() * 2f + HopDepth;
+			float past = BodyRadius() * 2f + HopDepth;
 			return(JumpFrom(up, gravity, height, speed, past));
 		}
 
