@@ -308,6 +308,82 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Makes a door around a house, as Village.PickDoorsteps reads it
+		/// </summary>
+		/// <param name="position">Where it stands</param>
+		/// <param name="facing">The way it faces</param>
+		/// <param name="outer">Whether it's one of a house's outer doors</param>
+		/// <returns>The door</returns>
+		private static Village.DoorSpot DoorAt(Vector3 position, Vector3 facing, bool outer)
+		{
+			return(new Village.DoorSpot { Position = position, Facing = facing, Outer = outer });
+		}
+
+		/// <summary>
+		/// Checks that two points are the same to within a thousandth of a meter
+		/// </summary>
+		/// <param name="expected">The point expected</param>
+		/// <param name="actual">The point found</param>
+		private static void AssertNear(Vector3 expected, Vector3 actual)
+		{
+			Assert.Equal(expected.x, actual.x, 3);
+			Assert.Equal(expected.y, actual.y, 3);
+			Assert.Equal(expected.z, actual.z, 3);
+		}
+
+		/// <summary>
+		/// Checks that a city building's doorstep is out from its outer door on its raised ground floor, turned away from
+		/// its middle, and not from a door between two rooms upstairs listed before it
+		/// </summary>
+		[Fact]
+		public void DoorstepIsAtTheGroundFloorsOuterDoor()
+		{
+			VillagePaths.House house = new VillagePaths.House { Center = new Vector3(10f, 37.2f, 5f), HalfSize = 6.7f, Half = new Vector2(3f, 6f), Yaw = 0f };
+			List<Village.DoorSpot> doors = new List<Village.DoorSpot>
+			{
+				DoorAt(new Vector3(10f, 45.7f, 1f), Vector3.forward, false),
+				DoorAt(new Vector3(13.5f, 38.2f, 5f), Vector3.left, true)
+			};
+			List<Vector3> steps = Village.PickDoorsteps(house, doors);
+			Assert.Single(steps);
+			AssertNear(new Vector3(15.5f, 38.2f, 5f), steps[0]);
+		}
+
+		/// <summary>
+		/// Checks that a house with no outer door found on its ground floor has the doorsteps of the doors there, still
+		/// leaving out the one upstairs
+		/// </summary>
+		[Fact]
+		public void DoorstepsFallBackToTheGroundFloorsDoors()
+		{
+			VillagePaths.House house = new VillagePaths.House { Center = new Vector3(10f, 37.2f, 5f), HalfSize = 6.7f, Half = new Vector2(3f, 6f), Yaw = 0f };
+			List<Village.DoorSpot> doors = new List<Village.DoorSpot>
+			{
+				DoorAt(new Vector3(10f, 45.7f, 1f), Vector3.forward, false),
+				DoorAt(new Vector3(10f, 38.2f, 11.5f), Vector3.forward, false),
+				DoorAt(new Vector3(10f, 38.4f, -1.5f), Vector3.forward, false)
+			};
+			List<Vector3> steps = Village.PickDoorsteps(house, doors);
+			Assert.Equal(2, steps.Count);
+			AssertNear(new Vector3(10f, 38.2f, 13.5f), steps[0]);
+			AssertNear(new Vector3(10f, 38.4f, -3.5f), steps[1]);
+		}
+
+		/// <summary>
+		/// Checks that a house with no door on its ground floor - only one of the house next to it, well below its middle
+		/// - still has that door's doorstep, and one with no doors has none
+		/// </summary>
+		[Fact]
+		public void DoorstepsFallBackToEveryDoor()
+		{
+			VillagePaths.House house = new VillagePaths.House { Center = new Vector3(10f, 37.2f, 5f), HalfSize = 6.7f, Half = new Vector2(3f, 6f), Yaw = 0f };
+			List<Vector3> steps = Village.PickDoorsteps(house, new List<Village.DoorSpot> { DoorAt(new Vector3(18f, 33f, 5f), Vector3.right, true) });
+			Assert.Single(steps);
+			AssertNear(new Vector3(20f, 33f, 5f), steps[0]);
+			Assert.Empty(Village.PickDoorsteps(house, new List<Village.DoorSpot>()));
+		}
+
+		/// <summary>
 		/// Checks that a house noted with no width and depth of its own is a square of its half size
 		/// </summary>
 		[Fact]

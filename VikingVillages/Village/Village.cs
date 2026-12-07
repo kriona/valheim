@@ -162,6 +162,12 @@ namespace VikingVillages
 		private const float FloorDoorPadding = 1f;
 
 		/// <summary>
+		/// How far above or below a house's floor a door can stand and still be on its ground floor, in meters (see
+		/// PickDoorsteps)
+		/// </summary>
+		internal const float GroundDoorHeight = 1f;
+
+		/// <summary>
 		/// The layers of what fences a spot in - buildings, fences, trees and rocks
 		/// </summary>
 		private static int enclosureMask;
@@ -1581,12 +1587,26 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds a spot on the village's open ground every viking walks to - beside its fire, or else the doorstep of a
-		/// house of its core, whichever isn't in a pen - which a spot has to have a way to
+		/// house of its core (see Doorsteps), whichever isn't in a pen - which a spot has to have a way to
 		/// </summary>
 		/// <param name="anchor">The spot</param>
 		/// <returns>False when the village has neither</returns>
 		private bool Anchor(out Vector3 anchor)
 		{
+			return(Anchor(out anchor, false, out string _));
+		}
+
+		/// <summary>
+		/// Finds a spot on the village's open ground every viking walks to (see Anchor), saying where it was found when
+		/// asked to
+		/// </summary>
+		/// <param name="anchor">The spot</param>
+		/// <param name="describe">True to say what the spot is, which is only worked out for the log</param>
+		/// <param name="from">What the spot is, like "beside the fire at (10.0, 30.0, 5.0)", or null when not asked</param>
+		/// <returns>False when the village has neither</returns>
+		private bool Anchor(out Vector3 anchor, bool describe, out string from)
+		{
+			from = null;
 			// A spot in a pen would only lead to more spots in it, so the anchor is somewhere out in the open
 			Fireplace found = Fire();
 			if (found != null)
@@ -1598,6 +1618,10 @@ namespace VikingVillages
 					if (!FencedIn(side))
 					{
 						anchor = side;
+						if (describe)
+						{
+							from = "beside the fire at " + found.transform.position.ToString("F1");
+						}
 						return(true);
 					}
 				}
@@ -1609,11 +1633,19 @@ namespace VikingVillages
 					if (!FencedIn(step))
 					{
 						anchor = step;
+						if (describe)
+						{
+							from = "a doorstep of the house at " + house.Center.ToString("F0") + ((found != null) ? ", the fire fenced in" : ", no fire loaded");
+						}
 						return(true);
 					}
 				}
 			}
 			anchor = CoreMiddle;
+			if (describe)
+			{
+				from = "the core's middle, with no fire or doorstep out of a pen";
+			}
 			return(false);
 		}
 
@@ -1625,6 +1657,18 @@ namespace VikingVillages
 		public Vector3 RallyPoint()
 		{
 			Anchor(out Vector3 rally);
+			return(rally);
+		}
+
+		/// <summary>
+		/// Finds where the village's vikings run to for help and walk back to (see RallyPoint), saying where it was
+		/// found
+		/// </summary>
+		/// <param name="from">What the spot is, for the log</param>
+		/// <returns>The spot</returns>
+		public Vector3 RallyPoint(out string from)
+		{
+			Anchor(out Vector3 rally, true, out from);
 			return(rally);
 		}
 
@@ -1720,22 +1764,60 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the doorsteps of a house's doors - a little outside each door
+		/// A door around a house, as PickDoorsteps reads it - where it stands, the way it faces and whether it's one of a
+		/// house's outer doors (see VikingDoors.IsOuterDoor)
+		/// </summary>
+		internal struct DoorSpot
+		{
+			public Vector3 Position;
+			public Vector3 Facing;
+			public bool Outer;
+		}
+
+		/// <summary>
+		/// Finds the doorsteps of a house's doors - a little outside each of its outer doors on its ground floor (see
+		/// PickDoorsteps)
 		/// </summary>
 		/// <param name="house">The house</param>
 		/// <returns>The doorsteps</returns>
 		public static List<Vector3> Doorsteps(VillagePaths.House house)
 		{
-			List<Vector3> steps = new List<Vector3>();
+			List<DoorSpot> doors = new List<DoorSpot>();
 			foreach (ZNetView view in DoorPieces(house))
 			{
-				Vector3 outward = view.transform.forward;
+				doors.Add(new DoorSpot { Position = view.transform.position, Facing = view.transform.forward, Outer = VikingDoors.IsOuterDoor(view.GetComponent<Door>()) });
+			}
+			return(PickDoorsteps(house, doors));
+		}
+
+		/// <summary>
+		/// Picks a house's doorsteps from the doors around it - DoorstepDistance out from each outer door on its ground
+		/// floor, within GroundDoorHeight of the floor's height (see FloorHeight), away from the house's middle - so a
+		/// door upstairs or between two rooms inside isn't taken for the way in. A house with no outer door found on its
+		/// ground floor has the doorsteps of every door there, and one with no door there those of all its doors
+		/// </summary>
+		/// <param name="house">The house</param>
+		/// <param name="doors">The doors around it</param>
+		/// <returns>The doorsteps</returns>
+		internal static List<Vector3> PickDoorsteps(VillagePaths.House house, List<DoorSpot> doors)
+		{
+			float floor = FloorHeight(house, doors.ConvertAll((DoorSpot door) => door.Position));
+			List<DoorSpot> ground = doors.FindAll((DoorSpot door) => Mathf.Abs(door.Position.y - floor) <= GroundDoorHeight);
+			List<DoorSpot> picked = ground.FindAll((DoorSpot door) => door.Outer);
+			if (picked.Count == 0)
+			{
+				picked = ((ground.Count > 0) ? ground : doors);
+			}
+			List<Vector3> steps = new List<Vector3>();
+			foreach (DoorSpot door in picked)
+			{
+				Vector3 outward = door.Facing;
 				outward.y = 0f;
-				if (Vector3.Dot(outward, view.transform.position - house.Center) < 0f)
+				if (Vector3.Dot(outward, door.Position - house.Center) < 0f)
 				{
 					outward = -outward;
 				}
-				steps.Add(view.transform.position + outward.normalized * DoorstepDistance);
+				steps.Add(door.Position + outward.normalized * DoorstepDistance);
 			}
 			return(steps);
 		}

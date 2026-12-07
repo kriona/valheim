@@ -410,7 +410,9 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="what">What it gets off or out of, like "out of a pen"</param>
 		/// <param name="toward">Where it walks to get there</param>
-		private void LogEscape(string what, Vector3 toward)
+		/// <param name="rallyFrom">For the village's rally point, what it is (see Village.RallyPoint), which adds how it
+		/// stands (see RallyNote), or null for anywhere else</param>
+		private void LogEscape(string what, Vector3 toward, string rallyFrom = null)
 		{
 			if (job == null || !(TestLog.On || Player.m_debugMode) || Time.time < logEscapeAt)
 			{
@@ -418,7 +420,24 @@ namespace VikingVillages
 			}
 			logEscapeAt = Time.time + LogEscapeInterval;
 			float below = transform.position.y - toward.y;
-			Plugin.Log.LogInfo("Escape: " + TestLog.Name(humanoid, "F1") + " drops its job: " + job.Describe() + ", for " + (Time.time - job.StartedAt).ToString("F0") + "s, to get " + what + ", walking to " + toward.ToString("F1") + ", " + Utils.DistanceXZ(transform.position, toward).ToString("F1") + "m away and " + Mathf.Abs(below).ToString("F1") + "m " + ((below >= 0f) ? "lower" : "higher"));
+			string rally = ((rallyFrom != null) ? " - " + RallyNote(toward, rallyFrom) : "");
+			Plugin.Log.LogInfo("Escape: " + TestLog.Name(humanoid, "F1") + " drops its job: " + job.Describe() + ", for " + (Time.time - job.StartedAt).ToString("F0") + "s, to get " + what + ", walking to " + toward.ToString("F1") + ", " + Utils.DistanceXZ(transform.position, toward).ToString("F1") + "m away and " + Mathf.Abs(below).ToString("F1") + "m " + ((below >= 0f) ? "lower" : "higher") + rally);
+		}
+
+		/// <summary>
+		/// Describes the village's rally point for the log - what it is, how far it is from the navmesh, whether this
+		/// game keeps it and the viking's spot loaded (see VillageSimulation.KeptHere) and the navmesh tiles over it
+		/// </summary>
+		/// <param name="rally">The rally point</param>
+		/// <param name="from">What it is (see Village.RallyPoint)</param>
+		/// <returns>The description, like "the rally point beside the fire at ..., on the navmesh 0.1m off, ..."</returns>
+		private string RallyNote(Vector3 rally, string from)
+		{
+			string navmesh = (NavmeshPoints.FindValidPoint(out Vector3 onMesh, rally, FreeStep, Pathfinding.AgentType.Humanoid) ? "on the navmesh " + Vector3.Distance(rally, onMesh).ToString("F1") + "m off" : "with no navmesh within " + FreeStep.ToString("F1") + "m");
+			bool feetKept = VillageSimulation.KeptHere(transform.position);
+			bool rallyKept = VillageSimulation.KeptHere(rally);
+			string kept = ((feetKept && rallyKept) ? "both it and the viking's spot kept loaded" : (feetKept ? "it" : (rallyKept ? "the viking's spot" : "both it and the viking's spot")) + " not kept loaded");
+			return("the rally point " + from + ", " + navmesh + ", " + kept + ", " + NavmeshPoints.DescribeTiles(rally, 0f, -1f, Pathfinding.AgentType.Humanoid));
 		}
 
 		/// <summary>

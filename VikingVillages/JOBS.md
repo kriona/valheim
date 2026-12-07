@@ -227,7 +227,7 @@ Home is the village's core, not its edge. A Viking away from it runs home:
 
 A lone greyling never sends them home: they fight it.
 
-They run without fighting to the village's rally point - 4 meters from the fire, or a house's doorstep when the fire is fenced in - shouting for help every 6 seconds while an enemy that fights back is within 15 meters. One who ran for being alone stops as soon as a PC Viking is within 15 meters; the rest keep running until they're home. At home, with none of the village within 6 meters, they run on to the nearest, and then turn to fight. One who can't get home - stuck for 10 seconds - stands and fights.
+They run without fighting to the village's rally point - 4 meters from the fire, or when the fire is fenced in or gone, the doorstep of an outer door on a house's ground floor - shouting for help every 6 seconds while an enemy that fights back is within 15 meters. One who ran for being alone stops as soon as a PC Viking is within 15 meters; the rest keep running until they're home. At home, with none of the village within 6 meters, they run on to the nearest, and then turn to fight. One who can't get home - stuck for 10 seconds - stands and fights.
 
 ### Fight
 

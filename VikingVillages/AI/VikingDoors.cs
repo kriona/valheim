@@ -2489,6 +2489,22 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a door is one of a house's outer doors - a room on one side of it only, and not a pen's gate (see
+		/// DoorGeometry.OuterRoomSide)
+		/// </summary>
+		/// <param name="door">The door</param>
+		/// <returns>True when it is</returns>
+		internal static bool IsOuterDoor(Door door)
+		{
+			if (!door || door.m_nview == null || !door.m_nview.IsValid())
+			{
+				return(false);
+			}
+			DoorInfo info = GetInfo(door);
+			return(DoorGeometry.OuterRoomSide(info.FrontRoom, info.BackRoom, info.FrontPen, info.BackPen) != 0);
+		}
+
+		/// <summary>
 		/// Checks whether a viking can use a door - one with no key, that can be closed again, that isn't a drawbridge or
 		/// a piece of a city's gates, which only the gates' opening and closing moves (see CityGates.KeptFromVikings), and
 		/// that isn't a door a player built inside an active ward

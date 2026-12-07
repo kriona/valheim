@@ -44,7 +44,8 @@ namespace VikingVillages
 				{
 					return(false);
 				}
-				LogEscape("out of a pen", village.RallyPoint());
+				Vector3 rally = village.RallyPoint(out string rallyFrom);
+				LogEscape("out of a pen", rally, rallyFrom);
 				// A piece it was building back waits a while, rather than sending it straight back into the pen
 				if (job is RebuildJob rebuild)
 				{
@@ -104,7 +105,8 @@ namespace VikingVillages
 		/// Checks whether the viking stands in a pen - in its village, open to the sky and on its navmesh (see
 		/// OffItsNavmesh) with no whole path to the village's open ground (see Village.RallyPoint), which tells a pen too
 		/// big to see as fenced in from its far side as well as a small one, and out of it, fenced in (see
-		/// Village.FencedIn)
+		/// Village.FencedIn). A path says nothing while the ground under the viking or the open ground is being unloaded
+		/// (see VillageSimulation.KeptHere), or when the open ground isn't on the navmesh, so it isn't penned then
 		/// </summary>
 		/// <returns>True when it does</returns>
 		private bool Penned()
@@ -114,7 +116,22 @@ namespace VikingVillages
 			{
 				return(Village.FencedIn(feet));
 			}
-			return(!Village.Roofed(feet) && !OffItsNavmesh() && !WayToOpenGround(feet, village.RallyPoint()));
+			if (Village.Roofed(feet) || OffItsNavmesh())
+			{
+				return(false);
+			}
+			// Ground being unloaded loses its buildings and navmesh while the vikings on it still run, so paths across it fail
+			Vector3 rally = village.RallyPoint();
+			if (!VillageSimulation.KeptHere(feet) || !VillageSimulation.KeptHere(rally))
+			{
+				return(false);
+			}
+			// The game looks for a path's end on the navmesh only within a meter of it, so the open ground is put on it first
+			if (!NavmeshPoints.FindValidPoint(out Vector3 open, rally, FreeStep, Pathfinding.AgentType.Humanoid))
+			{
+				return(false);
+			}
+			return(!WayToOpenGround(feet, open));
 		}
 
 		/// <summary>

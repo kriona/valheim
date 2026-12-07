@@ -182,6 +182,26 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether this game keeps a point loaded - in a zone loaded around its player's reference position, or
+		/// among the zones around the wards it runs (see AreaRunner.Local) - rather than unloading it, when a viking there
+		/// can still be running for a few seconds while the ground, buildings and navmesh around it go
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <returns>True when it does</returns>
+		public static bool KeptHere(Vector3 point)
+		{
+			if (ZNet.instance == null || ZoneSystem.instance == null)
+			{
+				return(true);
+			}
+			if (Loaded(point, ZNet.instance.GetReferencePosition()))
+			{
+				return(true);
+			}
+			return(AreaRunner.Local().Zones.Contains(ZoneSystem.GetZone(point)));
+		}
+
+		/// <summary>
 		/// Checks whether this client's player is in a village, so everything in and around it is run here
 		/// </summary>
 		/// <param name="middle">Set to the village's middle</param>
