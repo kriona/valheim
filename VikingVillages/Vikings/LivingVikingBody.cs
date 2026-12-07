@@ -44,10 +44,11 @@ namespace VikingVillages
 		private const string MerchantStranger = "Merchant";
 
 		/// <summary>
-		/// How near the local player a viking has to be, in meters, for its name to show all of what it's doing in debug
-		/// mode, so the names of a crowd farther off, like a city's, don't fill the screen in other mods' markers
+		/// How near the local player a viking has to be, in meters, for its name to show what it's doing - the short name,
+		/// and in debug mode all of it - so the names of a crowd farther off, like a city's, don't fill the screen in other
+		/// mods' markers
 		/// </summary>
-		private const float DebugReach = 30f;
+		private const float JobReach = 20f;
 
 		/// <summary>
 		/// The forsaken powers the viking knows and uses
@@ -488,11 +489,11 @@ namespace VikingVillages
 		/// Jarl's, its profession once it knows them, or "(Townsfolk)" (see CityFolk.NameMark) - "(Traveler)" after a
 		/// traveler's in TravelerColor, or
 		/// "(Merchant)" after a merchant's and "(Guard)" after its guard's in MerchantColor, once it knows them, and the
-		/// short name of what it's doing on a line under it in JobColor, like "cook", once it knows them (see
-		/// VillageLife.JobLabel). In debug mode, the traveler's or merchant's mark and the short name whether it knows
-		/// them or not, and while it's within DebugReach of the local player, under the short name, a city viking's
-		/// profession and what its schedule has it doing, and all of what it's doing - wherever its name shows: its hover
-		/// text, the health bar over it (see VikingHudName), and other mods' markers that read its name
+		/// short name of what it's doing on a line under it in JobColor, like "cook", once it knows them, while it's within
+		/// JobReach of the local player (see VillageLife.JobLabel). In debug mode, the traveler's or merchant's mark and
+		/// the short name whether it knows them or not, and while it's within JobReach, under the short name, a city
+		/// viking's profession and what its schedule has it doing, and all of what it's doing - wherever its name shows:
+		/// its hover text, the health bar over it (see VikingHudName), and other mods' markers that read its name
 		/// </summary>
 		/// <returns>Its name</returns>
 		public override string GetHoverName()
@@ -500,7 +501,7 @@ namespace VikingVillages
 			string name = KnownName();
 			bool debug = (Player.m_debugMode && viking != null);
 			Player local = Player.m_localPlayer;
-			bool near = (local != null && Vector3.Distance(local.transform.position, transform.position) <= DebugReach);
+			bool near = (local != null && Vector3.Distance(local.transform.position, transform.position) <= JobReach);
 			bool traveler = Traveler.Is(this);
 			ZDO zdo = ((m_nview != null && m_nview.IsValid()) ? m_nview.GetZDO() : null);
 			bool npc = VikingCore.IsNPCViking(this);
@@ -522,7 +523,7 @@ namespace VikingVillages
 				string mark = (party ? (Merchant.IsMerchant(this) ? MerchantMark : GuardMark) : TravelerMark);
 				name += " <color=" + (party ? MerchantColor : TravelerColor) + ">" + mark + "</color>";
 			}
-			string label = ((zdo != null && (debug || !Stranger())) ? zdo.GetString(VillageLife.JobLabelKey, "") : "");
+			string label = ((zdo != null && near && (debug || !Stranger())) ? zdo.GetString(VillageLife.JobLabelKey, "") : "");
 			if (label.Length > 0)
 			{
 				name += "\n<color=" + JobColor + ">" + label + "</color>";
