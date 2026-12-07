@@ -5,7 +5,7 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// Whether a city can keep its vikings warm in freezing weather (see CITIES.md's Keeping Warm) - it can while its
-	/// chests hold a cape or mead that protects from freezing, like a wolf cape or frost resistance mead. Until it can,
+	/// chests hold a cape or mead that protects from freezing, like a lox cape or frost resistance mead. Until it can,
 	/// the Brewer brews frost resistance mead in a tavern's fermenter, so the Brewery's rotation goes on. Inside a
 	/// city's walls, weather that's only cold or freezing at night doesn't get to anyone, player or viking (see
 	/// KeepsOutFreezing and KeepsOutCold)
@@ -74,7 +74,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a quest goes to a freezing biome - the Mountains or the Deep North - so a city's Vikings going
-		/// on it swap their linen capes for wolf capes at the Weaver Shop
+		/// on it swap their linen capes for lox capes at the Weaver Shop
 		/// </summary>
 		/// <param name="questBiome">The quest's biome, by VikingGear's order</param>
 		/// <returns>True when it does</returns>

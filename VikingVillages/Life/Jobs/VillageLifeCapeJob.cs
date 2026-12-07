@@ -5,13 +5,13 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// A city's Vikings swapping their capes at the Weaver Shop (see CapeJob) - a wolf cape for a quest to a freezing
+	/// A city's Vikings swapping their capes at the Weaver Shop (see CapeJob) - a lox cape for a quest to a freezing
 	/// biome, leaving their own cape there, and their own back once they're home
 	/// </summary>
 	internal partial class VillageLife
 	{
 		/// <summary>
-		/// On a city viking, whether it left its own cape at the Weaver Shop for a wolf cape, so it swaps back once home
+		/// On a city viking, whether it left its own cape at the Weaver Shop for a lox cape, so it swaps back once home
 		/// </summary>
 		internal static readonly int CapeSwappedKey = "kriona.VikingVillages.cityCapeSwapped".GetStableHashCode();
 
@@ -28,8 +28,8 @@ namespace VikingVillages
 		private const float CapeLookInterval = 30f;
 
 		/// <summary>
-		/// Finds the job swapping a city viking's own cape for a wolf cape from the Weaver Shop before it sets out on a
-		/// quest to a freezing biome (see CityWarmth.FreezingQuest) - once a quest, when it has no wolf cape and the
+		/// Finds the job swapping a city viking's own cape for a lox cape from the Weaver Shop before it sets out on a
+		/// quest to a freezing biome (see CityWarmth.FreezingQuest) - once a quest, when it has no lox cape and the
 		/// Weaver Shop's chest holds one
 		/// </summary>
 		/// <param name="record">The quest it's setting out on</param>
@@ -41,16 +41,16 @@ namespace VikingVillages
 				return(null);
 			}
 			capeTriedFor = record.Id;
-			if (OwnCape(CityCrafts.WolfCape) != null)
+			if (OwnCape(CityCrafts.LoxCape) != null)
 			{
 				return(null);
 			}
-			Container chest = CapeChest(CityCrafts.WolfCape);
+			Container chest = CapeChest(CityCrafts.LoxCape);
 			return((chest != null) ? new CapeJob(this, chest, true) : null);
 		}
 
 		/// <summary>
-		/// Finds the job swapping a city viking's wolf cape back for its own cape at the Weaver Shop, once it's home from
+		/// Finds the job swapping a city viking's lox cape back for its own cape at the Weaver Shop, once it's home from
 		/// the quest it took it for and the chest holds a cape of its own kind
 		/// </summary>
 		/// <returns>The job, or null when it has nothing to swap back</returns>
@@ -65,7 +65,7 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			if (OwnCape(CityCrafts.WolfCape) == null)
+			if (OwnCape(CityCrafts.LoxCape) == null)
 			{
 				SetCapeSwapped(false);
 				return(null);
@@ -91,7 +91,7 @@ namespace VikingVillages
 		/// <returns>The chest, or null when it isn't loaded or holds none</returns>
 		private Container CapeChest(string prefab)
 		{
-			string[] roles = CityCrafts.Chests(CityCrafts.WolfCape);
+			string[] roles = CityCrafts.Chests(CityCrafts.LoxCape);
 			List<Container> chests = UsableChests();
 			return(chests.Find((Container chest) => System.Array.IndexOf(roles, CityChests.RoleNameOf(chest)) >= 0 && chest.GetInventory().GetAllItems().Exists((ItemDrop.ItemData item) => item.m_dropPrefab != null && item.m_dropPrefab.name == prefab)));
 		}
@@ -109,13 +109,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// A city viking swapping capes at the Weaver Shop's chest - taking a wolf cape and leaving the cape it wears,
+		/// A city viking swapping capes at the Weaver Shop's chest - taking a lox cape and leaving the cape it wears,
 		/// for a quest to a freezing biome, or the other way around once it's home
 		/// </summary>
 		private class CapeJob : Job
 		{
 			private readonly Container chest;
-			private readonly bool toWolf;
+			private readonly bool toLox;
 			private float actAt = -1f;
 
 			/// <summary>
@@ -123,11 +123,11 @@ namespace VikingVillages
 			/// </summary>
 			/// <param name="owner">The viking's life</param>
 			/// <param name="store">The Weaver Shop's chest</param>
-			/// <param name="wolf">True to take a wolf cape, false to take its own kind of cape back</param>
-			public CapeJob(VillageLife owner, Container store, bool wolf) : base(owner)
+			/// <param name="lox">True to take a lox cape, false to take its own kind of cape back</param>
+			public CapeJob(VillageLife owner, Container store, bool lox) : base(owner)
 			{
 				chest = store;
-				toWolf = wolf;
+				toLox = lox;
 			}
 
 			/// <summary>
@@ -136,7 +136,7 @@ namespace VikingVillages
 			/// <returns>What it's doing</returns>
 			public override string Describe()
 			{
-				return(toWolf ? "Taking a wolf cape for a quest" : "Leaving the wolf cape at the Weaver Shop");
+				return(toLox ? "Taking a lox cape for a quest" : "Leaving the lox cape at the Weaver Shop");
 			}
 
 			/// <summary>
@@ -177,7 +177,7 @@ namespace VikingVillages
 			/// </summary>
 			private void Swap()
 			{
-				string wanted = (toWolf ? CityCrafts.WolfCape : CityColors.CapePrefab);
+				string wanted = (toLox ? CityCrafts.LoxCape : CityColors.CapePrefab);
 				if (!life.OpenChest(chest))
 				{
 					return;
@@ -188,7 +188,7 @@ namespace VikingVillages
 				{
 					return;
 				}
-				ItemDrop.ItemData worn = (toWolf ? life.humanoid.m_shoulderItem : life.OwnCape(CityCrafts.WolfCape));
+				ItemDrop.ItemData worn = (toLox ? life.humanoid.m_shoulderItem : life.OwnCape(CityCrafts.LoxCape));
 				store.RemoveItem(taken);
 				if (!life.humanoid.GetInventory().AddItem(taken))
 				{
@@ -205,9 +205,9 @@ namespace VikingVillages
 					}
 				}
 				life.humanoid.EquipItem(taken, false);
-				life.SetCapeSwapped(toWolf);
-				Plugin.Log.LogInfo("City: " + life.LogName() + (toWolf ? " takes a wolf cape from the Weaver Shop for a quest" : " leaves the wolf cape at the Weaver Shop and takes back a cape of its own"));
-				TestLog.Count("City capes", (toWolf ? "wolf capes taken for quests" : "wolf capes left back"));
+				life.SetCapeSwapped(toLox);
+				Plugin.Log.LogInfo("City: " + life.LogName() + (toLox ? " takes a lox cape from the Weaver Shop for a quest" : " leaves the lox cape at the Weaver Shop and takes back a cape of its own"));
+				TestLog.Count("City capes", (toLox ? "lox capes taken for quests" : "lox capes left back"));
 			}
 		}
 	}

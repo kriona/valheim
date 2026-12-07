@@ -32,8 +32,8 @@ Each project ends with something that runs in game and can be tested, and each b
 
 1. ✅**City generation** ([Cities](LOGIC.md#cities) and [Boats](LOGIC.md#boats) in LOGIC.md) - the city location, a new one of the mod's own on Plains ground, the flattened site left grass and cleared of trees and pickables, trees grown at the blueprints' tree markers, the plot grid built from your blueprints (corners first, doors facing a road), stone roads, stone paths to each door and down to a dock, walls with 4 towers, moat, gates and drawbridge, the 2 farms outside with their fields, pens, windmill, farmhouse, carts and signposts, the portal hub with its 4 new villages and their portals' signs, the city's name and color scheme (banners, capes, Light Color on wards and portals, Light Color bundled), starting chest contents, and "(Townsfolk)". The 62 Vikings move in running today's village AI, and a test run measures what 62 Vikings cost before anything else goes on top
 2. ✅**Professions and schedules** ([The People](LOGIC.md#the-people) in LOGIC.md, [Mind the Shop](JOBS.md#mind-the-shop), [Wake Up](JOBS.md#wake-up) and [Wait at the Gate](JOBS.md#wait-at-the-gate) in JOBS.md) - each Viking's profession, homes and beds (houses, barracks' shared beds, taverns), the schedule clock (wake up, work, free time, tavern, sleep), staying in the city or the city and farm, walking the roads rather than alleys, running when late, free time and Mind the Shop, gathering at the taverns, the wake-up jobs, profession gear (circlets by night, helmets by day and in fights, belts, pockets, capes, harvester clothes, no torches), and the profession audit log. Every profession only idles or does today's jobs for now
-3. ✅**The city's economy** ([Chests](LOGIC.md#chests) and [The People](LOGIC.md#the-people) in LOGIC.md, [Brew](JOBS.md#brew) and [Orders for the Smith](JOBS.md#orders-for-the-smith) in JOBS.md, [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked) in QUESTS.md) - each profession's work: fields on a 4-day rotation, the Baker, Chef, Brewer (fermenters on a 2-day rotation), Hunters, Woodcutters, Foragers, Farm Guards, Maintenance Worker, Smith (crafting for others on request), Weaver and Tavernkeepers, deliveries to the barracks, taverns and houses, the designated chests and "1 chest" stock targets, the food rules (eat at 60% worn off), a PC Viking taking up a needed profession for a day with nothing else to do, Adventurers hunting or farming in place of quests that aren't critical when food is very low, the Maintenance Worker sorting the chests, NPC Vikings putting the PC Vikings' food first, Farmers working late to finish their plots, keeping warm (frost resistance mead, then wolf capes), and the debug hover showing what each chest is for
-4. ✅**Quests through portals** ([Coming Home](QUESTS.md#coming-home) and [Selling a City's Excess](QUESTS.md#selling-a-citys-excess) in QUESTS.md) - every village's quests leaving and coming home through a portal inside its borders (the city's portal hub, an Ashlands or Deep North village's portal home, or one you built), several quests at once, Adventurer and Merchant quests, the treasury, swapping linen capes for wolf capes, the Jarl's trip for pockets, and selling the excess
+3. ✅**The city's economy** ([Chests](LOGIC.md#chests) and [The People](LOGIC.md#the-people) in LOGIC.md, [Brew](JOBS.md#brew) and [Orders for the Smith](JOBS.md#orders-for-the-smith) in JOBS.md, [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked) in QUESTS.md) - each profession's work: fields on a 4-day rotation, the Baker, Chef, Brewer (fermenters on a 2-day rotation), Hunters, Woodcutters, Foragers, Farm Guards, Maintenance Worker, Smith (crafting for others on request), Weaver and Tavernkeepers, deliveries to the barracks, taverns and houses, the designated chests and "1 chest" stock targets, the food rules (eat at 60% worn off), a PC Viking taking up a needed profession for a day with nothing else to do, Adventurers hunting or farming in place of quests that aren't critical when food is very low, the Maintenance Worker sorting the chests, NPC Vikings putting the PC Vikings' food first, Farmers working late to finish their plots, keeping warm (frost resistance mead, then lox capes), and the debug hover showing what each chest is for
+4. ✅**Quests through portals** ([Coming Home](QUESTS.md#coming-home) and [Selling a City's Excess](QUESTS.md#selling-a-citys-excess) in QUESTS.md) - every village's quests leaving and coming home through a portal inside its borders (the city's portal hub, an Ashlands or Deep North village's portal home, or one you built), several quests at once, Adventurer and Merchant quests, the treasury, swapping linen capes for lox capes, the Jarl's trip for pockets, and selling the excess
 5. ✅**Watch, gates and defense** ([Gates](LOGIC.md#gates) and [The Watch](LOGIC.md#the-watch) in LOGIC.md, [Keep the City's Watch](JOBS.md#keep-the-citys-watch) and [Defend the City](JOBS.md#defend-the-city) in JOBS.md, [Hazards](LOGIC.md#hazards) in LOGIC.md for keeping clear of stakes, and Project 7's [In a City](EVENTS.md#in-a-city) sections in EVENTS.md for the raid places of the Dvergr envoy, the traveling Vikings and the Wandering Trader's guard and the envoy answering the "too few fighting" call) - the four watch shifts and roles, relieving the watch, opening and closing the gates and drawbridge, waving to be let in, talking to a guard to have the gates opened, the moat barrier, keeping clear of stakes, shooting from the walls, the "too few fighting" alarm, raids (gate and wall positions, running out of arrows, fliers), and the Dvergr spells (Mistiles, the Fireball that doesn't explode)
 6. ✅**Marriage and deaths** ([The People](LOGIC.md#the-people) in LOGIC.md) - marriages at generation, engagements, replacements (up to 5 a day, most needed first, at 6:00 or 16:00), promotions into a dead Viking's profession, the Jarl's succession, remembering a dead spouse, and couples kissing at bedtime and as they leave for work
 7. ◐**Events** ([In a City](EVENTS.md#in-a-city) for travelers, [In a City](EVENTS.md#in-a-city-1) for the Wandering Trader and [In a City](EVENTS.md#in-a-city-2) for the Dvergr envoy and [Harvest Festival](EVENTS.md#harvest-festival) in EVENTS.md, [Travelers in a City](DIALOG.md#travelers-in-a-city), [Wandering Merchants in a City](DIALOG.md#wandering-merchants-in-a-city) and [Dvergr Envoys in a City](DIALOG.md#dvergr-envoys-in-a-city) in DIALOG.md, [In a City](TRADER.md#in-a-city) in TRADER.md, [Host the Dvergr Envoy](JOBS.md#host-the-dvergr-envoy) in JOBS.md; done: the city editions of the Traveling Viking, Wandering Trader and Dvergr Envoy, staggered arrivals and tavern beds, but for the envoy's mages trading with the Merchant and sitting with the Jarl, and the envoy's fighting, and the Harvest Festival's stages, when it's prepared, its quests home before nightfall, the trip to Hildir for fireworks, fetching, wearing and taking back caps and Tankards ([Fetch Celebration Gear](JOBS.md#fetch-celebration-gear) in JOBS.md), the Brewer, Baker and Chef staying in their shops, and the festival's day off, its evening in the plaza with the Jarl's speech and fireworks ([Celebrate in the Plaza](JOBS.md#celebrate-in-the-plaza) in JOBS.md, [Harvest Festival](DIALOG.md#harvest-festival) in DIALOG.md) and no envoy or raid that day, what's said about it and the Wandering Trader's gift of food, and the wedding - its start once a couple has been engaged 3 days, the day's gathering, ceremony, kiss and fireworks ([Wedding](EVENTS.md#wedding) in EVENTS.md, [Weddings](DIALOG.md#weddings) in DIALOG.md); the couple's crowns ([Leave the Wedding Crowns](JOBS.md#leave-the-wedding-crowns) in JOBS.md); what engaged Vikings and the city say of a wedding to players; the guests' and the Dvergr envoy's places through a raid, and the envoy fighting only in a raid or on the city's call ([Defend the City](JOBS.md#defend-the-city) in JOBS.md); [Dvergr Envoys in a City](TRADER.md#dvergr-envoys-in-a-city) in TRADER.md; still to come: the envoy's mages sitting with the Jarl, which their animations can't do) - the city editions of the Traveling Viking (with travelers from the easier biomes coming through the portal hub), Wandering Trader (twice the food, what easier biomes' traders sell, and the Merchant buying what the city is low on) and Dvergr Envoy, guests claiming tavern beds, staggered arrivals, and the new Prepare for Harvest Festival, Harvest Festival, Prepare for Wedding, Wedding and Clean Up Celebration events, with fireworks and the kiss
@@ -55,7 +55,7 @@ What the design takes for granted unless you say otherwise:
 - ✅Every PC Viking spawns with a Dverger circlet, so circlets are only bought to replace one that's lost
 - ✅The Jarl, PC or NPC, has a circlet; an NPC Jarl never fights, so only a PC Jarl switches to a helmet for a fight
 - ✅Honeymaren, Elsa's wife in Arendelle, has a marriage candidate's profession picked at random like any Jarl's spouse
-- ✅The Weaver crafts wolf capes and Midsummer Crowns, and the Tavernkeepers the Horn of Celebration, since they already craft the city's caps and Tankards
+- ✅The Weaver crafts lox capes and Midsummer Crowns, and the Tavernkeepers the Horn of Celebration, since they already craft the city's caps and Tankards
 - ✅Wolf hunts go to the Mountains through the hub's portal, with the Hunters
 - ✅The Woodcutters' trees are the Plains' own when they give the wood the city wants
 - ✅"Wake up" counts as part of a Viking's schedule, and a Viking woken early (by a fight or alarm) has their wake-up jobs done for them, eating straight away
@@ -75,7 +75,7 @@ What the design takes for granted unless you say otherwise:
 - ✅The trees inside the walls aren't chopped by the Woodcutters, and one that's cut down is planted again as a sapling where it stood, growing back as a tree does
 - ✅The city is "low on food" when its chests hold less than 3 days of meals for every Viking, counting the cooked food in every chest
 - ✅Food is "very low" below 2 days of meals for every Viking, and stays very low until the chests hold 3 days' worth again, so the city stockpiles more before the Adventurers go back to their quests, and they don't switch back and forth from one day to the next
-- ✅The critical quests, which still go out when food is very low, are those that bring food home (hunting, foraging and trading for food) and those for what the defense is short of (the Smith's materials for arrows when the barracks is low on arrows). Every other quest - coins, treasure, selling, ore and stone for gear, resin, leeches, bees, wolf pelts, pockets and circlets - waits until food recovers
+- ✅The critical quests, which still go out when food is very low, are those that bring food home (hunting, foraging and trading for food) and those for what the defense is short of (the Smith's materials for arrows when the barracks is low on arrows). Every other quest - coins, treasure, selling, ore and stone for gear, resin, leeches, bees, lox pelts, pockets and circlets - waits until food recovers
 - ✅Running low and running very low cover food too: past the bread and cooked lox meat bought when the city is low on food, the Merchant buys any other food the city keeps a chest of and the trader sells (cloudberries, onions, barley) when its chest is running very low or low, in those steps
 - ✅The Merchant buys what's running very low or running low up to half its chest - where selling the excess starts - so the city never buys and sells the same thing
 - ✅Sort the Chests only sorts the city's own chests - those it was built with - never a chest you built, and never what's in a Viking's own inventory- What's not mentioned here is left out of cities:
@@ -324,7 +324,7 @@ PC. Can be married; sleeps in the barracks or their spouse's house.
   - Hunt fulings for black metal scrap and barley - a high priority quest when the fields have too little barley planted
   - Mine ore
   - Mine stone
-  - Raid frost caves for coins - taking a wolf cape from the Weaver Shop and leaving their linen cape there. With no way to keep warm in the city, they raid for coins elsewhere until there is (see [Keeping Warm](#keeping-warm))
+  - Raid frost caves for coins - taking a lox cape from the Weaver Shop and leaving their linen cape there. With no way to keep warm in the city, they raid for coins elsewhere until there is (see [Keeping Warm](#keeping-warm))
   - Raid sunken crypts for iron scrap
   - Raid burial chambers for yellow mushrooms
   - Buy and sell loot (the Merchant's spouse goes first when they're an Adventurer)
@@ -333,7 +333,7 @@ PC. Can be married; sleeps in the barracks or their spouse's house.
   - Find bees, when a beehive was destroyed and needs building back
   - With no quest, their work time is free time, and they may take up another profession for the day
 - **When food is very low**, the Adventurers put food first: rather than go on a quest that isn't critical, they take up Hunter or Farmer for the day - Hunter when the city is shortest of lox meat, Farmer when it's shortest of onions or barley and the fields have a quarter ready to harvest or plant. Critical quests still go out, and an Adventurer already out on a quest isn't called back
-- Back from a quest: store the loot, repair their gear, swap the wolf cape back for their linen cape at the Weaver Shop, and go on another quest when there's time for one that day (hunting greylings, say) - otherwise the rest of the day is free time
+- Back from a quest: store the loot, repair their gear, swap the lox cape back for their linen cape at the Weaver Shop, and go on another quest when there's time for one that day (hunting greylings, say) - otherwise the rest of the day is free time
 - They gather at the tavern and sleep only when they're back from their quest
 
 ### Farm Guard
@@ -353,7 +353,7 @@ PC. Sleeps in the barracks, or their spouse's house.
 - With enough lox meat in the city (see [Chef](#chef)), their work time is free time
 - They never hunt wild lox, or anything else wild, past the city's ground - while the city needs lox meat, they go on a hunt quest instead (see [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked))
 - A hunt quest goes after lox and comes home after the last kill. A Plains hunt brings home feathers too
-- When the Weaver is short of wolf pelts for wolf capes, they go on a quest to hunt wolves in the Mountains
+- When the Weaver is short of lox pelts for lox capes, they go on a quest to hunt lox in the Plains
 - They stock the chests when they're back
 
 ### Woodcutter
@@ -553,12 +553,12 @@ NPC. Stays in the city, sleeps in their tavern.
 NPC. Stays in the city and farm, is married, sleeps in the Weaver Shop's house.
 
 - Wakes up at 5:00 (fixed), and on a day the flax is ready waits at the gate to harvest it as the gates open
-- Work: Mind the Shop, spin flax (but not grind), harvest the fields' flax, get flax from the Farmhouse's chest, craft Celebratory Caps, craft wolf capes, craft Midsummer Crowns
-- **Craft wolf capes** - when the Weaver Shop has fewer wolf capes than Adventurers. Short of wolf pelts, it sends the Hunters on a quest to hunt wolves
+- Work: Mind the Shop, spin flax (but not grind), harvest the fields' flax, get flax from the Farmhouse's chest, craft Celebratory Caps, craft lox capes, craft Midsummer Crowns
+- **Craft lox capes** - when the Weaver Shop has fewer lox capes than Adventurers. Short of lox pelts, it sends the Hunters on a quest to hunt lox
 - **Craft Midsummer Crowns** - when the Jarl's wardrobe has fewer than 2, or a wedding needs them. The Vikings can craft them though the game has turned off the recipe: 10 dandelions at a workbench, from the Brewery's dandelions
 - Weaver Shop chests:
   - 1 chest of linen thread - starts with 1 stack
-  - 1 chest of spare clothes, and a wolf cape for every Adventurer, for quests to freezing biomes
+  - 1 chest of spare clothes, and a lox cape for every Adventurer, for quests to freezing biomes
   - 3 chests of Celebratory Caps - starting with enough for every Viking living in the taverns and barracks, and only ever stocked up to that many, however empty the chests
   - 1 chest for misc: 2 Celebratory Caps, 2 Tankards, delivered food
 
@@ -684,7 +684,7 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 - ✅When the game won't let ore through a portal, the Vikings walk to mine silver; when it will (a world that lets everything through), they take a portal to the right biome
 - ✅Several quests can be out at once, foraging and hunting especially - as many as the city can spare the Vikings for, each for something else, with no Viking on two (see [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked) in QUESTS.md)
 - ✅Using a portal can cut a quest's time on the road a great deal - a portal to the right biome skips the walk there and back
-- ✅A quest to a freezing biome takes wolf capes from the Weaver, leaving their linen capes there (see [Swap Capes](JOBS.md#swap-capes) in JOBS.md)
+- ✅A quest to a freezing biome takes lox capes from the Weaver, leaving their linen capes there (see [Swap Capes](JOBS.md#swap-capes) in JOBS.md)
 - ✅A quest that takes extra Vikings can take every Adventurer (see [Who Goes](QUESTS.md#who-goes) in QUESTS.md)
 - ✅Each quest goes with a profession (see [Who Goes](QUESTS.md#who-goes) in QUESTS.md) - the Hunters hunt, the Woodcutters chop trees, and the Adventurers go on every quest no other profession does
 - ✅Forage - goes with the Forager profession, in the Plains and every easier biome
@@ -697,8 +697,8 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 
 ### Keeping Warm
 
-- ✅When the city has nothing that protects from freezing - no wolf capes, nor any other cape or mead that does - the Brewer brews frost resistance mead in a tavern's fermenter, sending out quests for whatever it lacks, like thistle from the Black Forest (see [Brew](JOBS.md#brew) in JOBS.md and [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked) in QUESTS.md)
-- ✅With the mead made, the city's quests go first for enough wolf capes to restock the Weaver Shop - a wolf hunt for the pelts - ahead of other quests, like frost cave raids
+- ✅When the city has nothing that protects from freezing - no lox capes, nor any other cape or mead that does - the Brewer brews frost resistance mead in a tavern's fermenter, sending out quests for whatever it lacks, like thistle from the Black Forest (see [Brew](JOBS.md#brew) in JOBS.md and [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked) in QUESTS.md)
+- ✅With the mead made, the city's quests go first for enough lox capes to restock the Weaver Shop - a lox hunt for the pelts - ahead of other quests, like frost cave raids
 - ✅Until the city can keep warm, the Adventurers raid for coins anywhere but the frost caves
 - ✅Inside the walls, weather that's only cold or freezing at night doesn't make anyone cold or freeze them, you or the city's Vikings - only weather that's cold or freezing all day still does (see [Weather](LOGIC.md#weather) in LOGIC.md). Its farms, outside the walls, still get cold and freeze
 
@@ -886,7 +886,7 @@ Every line goes in `DIALOG.md` as it's written, with who says it. Lines about th
 | Tankards | Taverns, every house | Tavernkeepers |
 | Linen capes | Weaver Shop, on the Vikings | Weaver |
 | Harvester clothes | Weaver Shop, on the Farmers | Weaver |
-| Wolf capes | Weaver Shop | Weaver, from wolf pelts the Hunters bring from the Mountains |
+| Lox capes | Weaver Shop | Weaver, from lox pelts the Hunters bring from the Plains |
 | Midsummer Crowns | Jarl's house | Weaver, from 10 dandelions at a workbench, though the game has turned off the recipe. A wedding gives the couple crowns anyway when the Jarl is short |
 | Horn of Celebration | Jarl's house | Tavernkeepers, from its recipe |
 

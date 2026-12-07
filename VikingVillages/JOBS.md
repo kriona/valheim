@@ -54,7 +54,7 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Orders for the Smith](#orders-for-the-smith) | In a city, before putting away loot | The Smith crafts a missing weapon, or crafts, upgrades or lines gear, for the Viking who asks, and brings it back | Only a city's Smith, and the PC Viking who asks |
 | [Put away loot](#put-away-loot) | Day 5 | Put what they carry in the chests | Yes |
 | [Pick up loot](#pick-up-loot) | Day 6 | Gather items lying around the village | First |
-| [Swap capes](#swap-capes) | In a city, after loot, and as a quest to a freezing biome sets out | Take a wolf cape from the Weaver Shop for the quest, leaving their own cape, and swap back once home | Yes |
+| [Swap capes](#swap-capes) | In a city, after loot, and as a quest to a freezing biome sets out | Take a lox cape from the Weaver Shop for the quest, leaving their own cape, and swap back once home | Yes |
 | [Trade with the merchant](#trade-with-the-merchant) | Day 7 | While a wandering merchant is there, sell them treasure, surplus and the dump pile, and buy what the village needs | First |
 | [Deliver food and mead](#deliver-food-and-mead) | In a city, ahead of cooking, in the last 1.5 hours of their work | Carry food and mead to the barracks, taverns and houses | Only a city's Chef, Baker and Brewer |
 | [Brew](#brew) | In a city, after cooking a meal | Tap the Brewery's ready fermenters, set the empty ones on their days, and make mead bases - and frost resistance mead in a tavern's fermenter while the city has nothing to keep warm | Only a city's Brewer |
@@ -444,7 +444,7 @@ The Weaver and Tavernkeepers craft what the city keeps, in their work time ahead
 
 | Who | Crafts, in order | Kept in | How many |
 | --- | --- | --- | --- |
-| Weaver | Wolf capes | The Weaver Shop's chest of spare clothes | One for each Adventurer, 7 |
+| Weaver | Lox capes | The Weaver Shop's chest of spare clothes | One for each Adventurer, 7 |
 | Weaver | Midsummer Crowns - 10 dandelions at a workbench, though the game has turned their recipe off | The Jarl's wardrobe | 2 |
 | Weaver | Celebratory Caps | The Weaver Shop's 3 chests of caps | One for every Viking sleeping in the taverns and barracks |
 | Tavernkeeper | The Horn of Celebration, from its recipe though the game has turned it off | The Jarl's wardrobe | 1 |
@@ -582,7 +582,7 @@ The Weaver and Tavernkeepers count the caps and Tankards held by the Vikings of 
 
 ### Swap Capes
 
-In a [city](CITIES.md#quests), a Viking setting out on a quest to the Mountains or the Deep North first walks to the Weaver Shop's clothes chest, once a quest, and swaps the cape they wear for a wolf cape, leaving their own in the chest - unless they already have a wolf cape, or the chest holds none, when they go as they are. Back home, after putting away their loot, they swap it back for a linen cape from the same chest, looking every 30 seconds while the chest has none.
+In a [city](CITIES.md#quests), a Viking setting out on a quest to the Mountains or the Deep North first walks to the Weaver Shop's clothes chest, once a quest, and swaps the cape they wear for a lox cape, leaving their own in the chest - unless they already have a lox cape, or the chest holds none, when they go as they are. Back home, after putting away their loot, they swap it back for a linen cape from the same chest, looking every 30 seconds while the chest has none.
 
 ### Trade With the Merchant
 
@@ -748,7 +748,7 @@ With no fermenter to tap or set, the Brewer makes mead bases at the Brewery's me
 Before the Brewery's fermenters, every 15 seconds, the Brewer sees to the taverns' (see [Keeping Warm](CITIES.md#keeping-warm)), which run no rotation:
 
 1. A tavern fermenter whose mead is ready is tapped, and the frost resistance mead that pours out is carried as loot to the Brewery's misc chest
-2. While the city's chests hold nothing that protects from freezing - no cape, like a wolf cape, nor mead that makes you slightly resistant to frost or better, the way the game decides you don't freeze - and no tavern fermenter is making frost resistance mead, an empty one is set with a frost resistance mead base from a chest, or with none in the chests, the Brewer makes one at the mead ketill by day, the way the other bases are made
+2. While the city's chests hold nothing that protects from freezing - no cape, like a lox cape, nor mead that makes you slightly resistant to frost or better, the way the game decides you don't freeze - and no tavern fermenter is making frost resistance mead, an empty one is set with a frost resistance mead base from a chest, or with none in the chests, the Brewer makes one at the mead ketill by day, the way the other bases are made
 
 ### Sort the Chests
 

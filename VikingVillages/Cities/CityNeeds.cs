@@ -4,16 +4,16 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// What a city's crafters want that its quests go for (see CITIES.md's Keeping Warm, Weaver and Brewer) - keeping
-	/// warm first, the frost resistance mead base while nothing in the city keeps the cold off and then wolf capes for
+	/// warm first, the frost resistance mead base while nothing in the city keeps the cold off and then lox capes for
 	/// the Adventurers, and after that the rest of what the Weaver, Tavernkeepers and Brewer keep. Each is worked back
-	/// through ResourcePlanner, so a quest goes for the first thing it lacks, like thistle for the mead base or wolf pelts
+	/// through ResourcePlanner, so a quest goes for the first thing it lacks, like thistle for the mead base or lox pelts
 	/// for the capes
 	/// </summary>
 	internal static class CityNeeds
 	{
 		/// <summary>
 		/// Works out what a city wants to keep warm - one frost resistance mead base while nothing in its chests keeps the
-		/// cold off and none is made or fermenting, and once something does, a wolf cape for every Adventurer
+		/// cold off and none is made or fermenting, and once something does, a lox cape for every Adventurer
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <param name="holdings">What it has</param>
@@ -28,13 +28,13 @@ namespace VikingVillages
 				}
 				return(new KeyValuePair<string, int>(CityWarmth.FrostBase, 1));
 			}
-			int capes = CapesWanted(CityCrafts.Target(CityCrafts.WolfCape), CapesOut(VillageQuests.ReadAll(village)));
-			return((holdings.Count(CityCrafts.WolfCape) < capes) ? new KeyValuePair<string, int>(CityCrafts.WolfCape, capes) : (KeyValuePair<string, int>?)null);
+			int capes = CapesWanted(CityCrafts.Target(CityCrafts.LoxCape), CapesOut(VillageQuests.ReadAll(village)));
+			return((holdings.Count(CityCrafts.LoxCape) < capes) ? new KeyValuePair<string, int>(CityCrafts.LoxCape, capes) : (KeyValuePair<string, int>?)null);
 		}
 
 		/// <summary>
 		/// Lists the rest of what a city's crafters keep that it holds fewer of than it keeps, each with how many it wants
-		/// in all - the Weaver's and Tavernkeepers' crafts past the wolf capes (see CityCrafts), and the Brewer's mead
+		/// in all - the Weaver's and Tavernkeepers' crafts past the lox capes (see CityCrafts), and the Brewer's mead
 		/// bases
 		/// </summary>
 		/// <param name="holdings">What it has</param>
@@ -127,7 +127,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Counts the wolf capes out on quests - one for each Viking away on a quest to a freezing biome, who swapped their
+		/// Counts the lox capes out on quests - one for each Viking away on a quest to a freezing biome, who swapped their
 		/// linen cape for one before they left (see CityWarmth.FreezingQuest)
 		/// </summary>
 		/// <param name="records">The city's quests</param>
@@ -146,7 +146,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out how many wolf capes a city wants at home - what it keeps less those out on quests
+		/// Works out how many lox capes a city wants at home - what it keeps less those out on quests
 		/// </summary>
 		/// <param name="kept">How many it keeps</param>
 		/// <param name="away">How many are out on quests</param>

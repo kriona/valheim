@@ -712,7 +712,7 @@ namespace VikingVillages
 			{
 				return(lootWork);
 			}
-			// Home from a quest to a freezing biome, a city viking swaps the wolf cape back for its own
+			// Home from a quest to a freezing biome, a city viking swaps the lox cape back for its own
 			Job capeBack = (own ? FindCapeBackWork() : null);
 			start = PerfLog.Next(PerfLog.FindGroup, "cape back", start);
 			if (capeBack != null)
@@ -945,7 +945,7 @@ namespace VikingVillages
 			{
 				return(cityArrows);
 			}
-			// A city's Weaver crafts the wolf capes, Midsummer Crowns and Celebratory Caps the city keeps
+			// A city's Weaver crafts the lox capes, Midsummer Crowns and Celebratory Caps the city keeps
 			Job cityCraft = (CityLets(CityChores.Chore.Craft) ? FindCityCraftWork() : null);
 			start = PerfLog.Next(PerfLog.FindGroup, "city crafts", start);
 			if (cityCraft != null)

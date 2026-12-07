@@ -9,7 +9,7 @@ namespace VikingVillages.Tests
 	public class CityNeedsTests
 	{
 		/// <summary>
-		/// Checks that only the Vikings away on quests to freezing biomes count as having taken wolf capes
+		/// Checks that only the Vikings away on quests to freezing biomes count as having taken lox capes
 		/// </summary>
 		[Fact]
 		public void CountsCapesAwayInTheCold()

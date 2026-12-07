@@ -36,7 +36,7 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that only quests to the Mountains and the Deep North take wolf capes
+		/// Checks that only quests to the Mountains and the Deep North take lox capes
 		/// </summary>
 		[Fact]
 		public void FreezingQuestsAreTheMountainsAndDeepNorth()
