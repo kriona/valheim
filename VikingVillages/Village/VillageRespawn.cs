@@ -1370,6 +1370,38 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a viking can come to a village now from a spot of its own, in or out of a player's sight - with
+		/// no enemy in the village or within EnemyReach of it, or none for longer than EnemyPatience with no raid on (see
+		/// EnemyHoldsBack), none within ArrivalClear of the spot, and the spot's zone finished loading
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="spot">Where it would come from</param>
+		/// <param name="why">Set to why it can't, for the log, or "" when it can</param>
+		/// <returns>True when it can</returns>
+		internal static bool ReadyToArriveAt(Village village, Vector3 spot, out string why)
+		{
+			Character enemy = village.FindEnemy(EnemyReach);
+			if (EnemyHoldsBack(village, enemy, true))
+			{
+				why = "a hostile " + Utils.GetPrefabName(enemy.gameObject) + " in the village or within " + EnemyReach.ToString("F0") + "m of it, at " + enemy.transform.position.ToString("F0");
+				return(false);
+			}
+			if (!ZoneSettled(spot))
+			{
+				why = "the ground at " + spot.ToString("F0") + " hasn't finished loading";
+				return(false);
+			}
+			Character near = Village.FindEnemyNear(spot, ArrivalClear);
+			if (near != null)
+			{
+				why = "a hostile " + Utils.GetPrefabName(near.gameObject) + " within " + ArrivalClear.ToString("F0") + "m of " + spot.ToString("F0");
+				return(false);
+			}
+			why = "";
+			return(true);
+		}
+
+		/// <summary>
 		/// Checks whether a viking can come to a village now, from the side nearest a point when it can (see
 		/// FindArrivalSpot)
 		/// </summary>

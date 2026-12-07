@@ -58,8 +58,9 @@ namespace VikingVillages
 		/// Ashlands village (see Envoy.HomeIndex), spawned together outside the farm's fence out of every player's sight,
 		/// the way a newcomer comes (see VillageRespawn.ReadyToArrive), each marked as one of the envoy visiting the
 		/// village, leaving in the afternoon (see Envoy.LeaveAt). A city gets Envoy.CityRoles - each mage of a kind picked
-		/// for it, the Jarl's first one at 2 stars - each marked with what it does there (see Envoy.CityTaskOf), leaving
-		/// apart from the city's other guests (see Traveler.StaggeredLeave)
+		/// for it, the Jarl's first one at 2 stars - each marked with what it does there (see Envoy.CityTaskOf), coming
+		/// from the end of the first gate's farm path, in sight or not (see CityGateRoad), and leaving apart from the
+		/// city's other guests (see Traveler.StaggeredLeave)
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
 		/// <returns>False when none could come yet - with an enemy near or no spot to come from</returns>
@@ -69,7 +70,10 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			if (!VillageRespawn.ReadyToArrive(village, out Vector3 spot, out bool _, out string why))
+			Vector3 spot;
+			string why;
+			bool ready = (CityGateRoad(village, out spot) ? VillageRespawn.ReadyToArriveAt(village, spot, out why) : VillageRespawn.ReadyToArrive(village, out spot, out bool _, out why));
+			if (!ready)
 			{
 				if (TestLog.On)
 				{
@@ -113,6 +117,30 @@ namespace VikingVillages
 			Envoy.NoteVisit(village, leaveAt);
 			TestLog.Count("Events", "Dvergr Envoy");
 			Plugin.Log.LogInfo("A Dvergr envoy of " + roles.Count + " (" + roles.FindAll((int role) => role == Envoy.VikingRole).Count + " Dvergr vikings, " + ((magePrefab != null) ? magePrefab.name : "no mage") + ", " + roguePrefab.name + " rogues) came to " + VillageNames.Get(village) + " at " + spot.ToString("F0"));
+			return(true);
+		}
+
+		/// <summary>
+		/// Finds where a city's envoy comes from - the far end of the stone path out through the farm outside the city's
+		/// first gate, where the Jarl waits for it (see VillageLife.EnvoyGateSpot), so it walks in along the road past them
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="spot">The spot, on the farm's ground</param>
+		/// <returns>False when the village isn't a city, or its plan has no farm outside a gate</returns>
+		private static bool CityGateRoad(Village village, out Vector3 spot)
+		{
+			spot = Vector3.zero;
+			CityPlan plan = (village.IsCity() ? CityBuilder.PlanOf(village.Zdo) : null);
+			if (plan == null || plan.Walls.Gates.Length == 0 || plan.Farms.Count == 0)
+			{
+				return(false);
+			}
+			// The farms are laid out one for each of the first gates, in the gates' order
+			CityFarms.Farm farm = plan.Farms[0];
+			Vector2 end = CityRoads.FarmPathEnd(farm);
+			Vector3 anchor = village.Zdo.GetPosition();
+			float level = village.Zdo.GetFloat(CityAnchor.LevelKey, anchor.y);
+			spot = new Vector3(anchor.x + end.x, level + farm.LevelAt(end), anchor.z + end.y);
 			return(true);
 		}
 
