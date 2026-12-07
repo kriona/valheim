@@ -5,7 +5,7 @@ using Xunit;
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests the rules behind the kri_vv_levelground command - reading its words, the square, the wood floors that
+	/// Tests the rules behind the kri_vv_levelground command - reading its words, the square, the stone floors that
 	/// cover it and how far the ground at a spot moves
 	/// </summary>
 	public class LevelGroundRulesTests
@@ -83,7 +83,7 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that the wood floors cover the square edge to edge, reach of them along each side, each 2 meters from
+		/// Checks that the stone floors cover the square edge to edge, reach of them along each side, each 2 meters from
 		/// the next and none past the edge
 		/// </summary>
 		[Fact]

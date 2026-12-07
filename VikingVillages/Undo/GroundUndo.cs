@@ -6,7 +6,7 @@ namespace VikingVillages
 	/// <summary>
 	/// What one kri_vv_levelground run changed, noted as it goes so kri_vv_undo can put it back (see UndoHistory) - the
 	/// ground points it moved and painted, with what they were before, the objects it took away, as their network data
-	/// just before they went, and the wood floors it laid
+	/// just before they went, and the stone floors it laid
 	/// </summary>
 	/// <remarks>
 	/// Only the ground points the leveling changed are put back, so ground changed elsewhere in the same zone since is
@@ -43,7 +43,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// The square that was leveled - its middle, at the height it was leveled to, how far out it reaches in each
-		/// direction in meters, and whether it was covered with wood floors - to level it again on a redo
+		/// direction in meters, and whether it was covered with stone floors - to level it again on a redo
 		/// </summary>
 		public Vector3 Center;
 		public int Reach;
@@ -55,7 +55,7 @@ namespace VikingVillages
 		private readonly Dictionary<ZDOID, ZoneGround> ground = new Dictionary<ZDOID, ZoneGround>();
 
 		/// <summary>
-		/// The objects taken away, and the network objects of the wood floors laid
+		/// The objects taken away, and the network objects of the stone floors laid
 		/// </summary>
 		private readonly List<Removed> removed = new List<Removed>();
 		private readonly List<ZDOID> floors = new List<ZDOID>();
@@ -65,7 +65,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="center">The square's middle, at the height it's leveled to</param>
 		/// <param name="reach">How far out it reaches in each direction, in meters</param>
-		/// <param name="floor">Whether it's covered with wood floors</param>
+		/// <param name="floor">Whether it's covered with stone floors</param>
 		public GroundUndo(Vector3 center, int reach, bool floor)
 		{
 			Center = center;
@@ -129,7 +129,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Notes a wood floor the leveling laid
+		/// Notes a stone floor the leveling laid
 		/// </summary>
 		/// <param name="view">The floor's network view</param>
 		public void NoteFloor(ZNetView view)
@@ -197,7 +197,7 @@ namespace VikingVillages
 				zdo.IncreaseDataRevision();
 				ZNetScene.instance.CreateObject(zdo);
 			}
-			return("Put back the ground leveled at " + Center.ToString("F0") + " - " + points + " ground points, " + removed.Count + " objects built back" + (Floor ? ", " + tornUp + " wood floors taken up" : ""));
+			return("Put back the ground leveled at " + Center.ToString("F0") + " - " + points + " ground points, " + removed.Count + " objects built back" + (Floor ? ", " + tornUp + " stone floors taken up" : ""));
 		}
 
 		/// <summary>

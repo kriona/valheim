@@ -8,7 +8,7 @@ namespace VikingVillages
 	/// The kri_vv_levelground console command, for clearing a building site while testing - leveling the ground in a
 	/// square around the player to the height of the ground under them, painting it as a hoe's path so no grass grows
 	/// there, taking away the trees, logs, stumps, rocks, bushes and pickables standing in it, and the building pieces
-	/// once that's confirmed, and with FloorWord covering it with wood floors (see LevelGroundRules) - noting what it
+	/// once that's confirmed, and with FloorWord covering it with stone floors (see LevelGroundRules) - noting what it
 	/// changes as it goes so kri_vv_undo can put it back (see GroundUndo)
 	/// </summary>
 	/// <remarks>
@@ -20,10 +20,10 @@ namespace VikingVillages
 	internal static class LevelGroundCommand
 	{
 		/// <summary>
-		/// The command's name, and the wood floor's prefab
+		/// The command's name, and the stone floor's prefab
 		/// </summary>
 		private const string Command = "kri_vv_levelground";
-		private const string FloorPrefab = "wood_floor";
+		private const string FloorPrefab = "stone_floor_2x2";
 
 		/// <summary>
 		/// How long a request held back for building pieces in its square can still be confirmed, in seconds, and how
@@ -43,7 +43,7 @@ namespace VikingVillages
 			public Vector3 Center;
 
 			/// <summary>
-			/// How far out it reaches, in meters, and whether to cover it with wood floors
+			/// How far out it reaches, in meters, and whether to cover it with stone floors
 			/// </summary>
 			public int Reach;
 			public bool Floor;
@@ -64,7 +64,7 @@ namespace VikingVillages
 		/// </summary>
 		public static void Register()
 		{
-			new Terminal.ConsoleCommand(Command, "<meters> [" + LevelGroundRules.FloorWord + "] [" + LevelGroundRules.ConfirmWord + "] - levels the ground in a square reaching that many meters out from you in each direction, up to " + LevelGroundRules.MostReach + ", to the height of the ground under you, paints it as a path so no grass grows, and takes away the trees, logs, stumps, rocks, bushes and pickables in it. " + LevelGroundRules.FloorWord + " covers it with wood floors. With building pieces in it, " + Command + " " + LevelGroundRules.ConfirmWord + " destroys them and goes ahead", Run, isCheat: true, optionsFetcher: () => new List<string> { LevelGroundRules.FloorWord, LevelGroundRules.ConfirmWord });
+			new Terminal.ConsoleCommand(Command, "<meters> [" + LevelGroundRules.FloorWord + "] [" + LevelGroundRules.ConfirmWord + "] - levels the ground in a square reaching that many meters out from you in each direction, up to " + LevelGroundRules.MostReach + ", to the height of the ground under you, paints it as a path so no grass grows, and takes away the trees, logs, stumps, rocks, bushes and pickables in it. " + LevelGroundRules.FloorWord + " covers it with stone floors. With building pieces in it, " + Command + " " + LevelGroundRules.ConfirmWord + " destroys them and goes ahead", Run, isCheat: true, optionsFetcher: () => new List<string> { LevelGroundRules.FloorWord, LevelGroundRules.ConfirmWord });
 		}
 
 		/// <summary>
@@ -93,7 +93,7 @@ namespace VikingVillages
 			{
 				if (!request.Confirm)
 				{
-					args.Context.AddString("Give how many meters out from you to level, like " + Command + " 10, or " + Command + " 10 " + LevelGroundRules.FloorWord + " to cover it with wood floors");
+					args.Context.AddString("Give how many meters out from you to level, like " + Command + " 10, or " + Command + " 10 " + LevelGroundRules.FloorWord + " to cover it with stone floors");
 					return;
 				}
 				if (pending == null || Time.time - pending.AskedAt > ConfirmTime)
@@ -130,7 +130,7 @@ namespace VikingVillages
 		/// <param name="player">The local player, who builds the floors</param>
 		/// <param name="center">The square's middle, at the height it's leveled to</param>
 		/// <param name="reach">How far out it reaches in each direction, in meters</param>
-		/// <param name="floor">Whether to cover it with wood floors</param>
+		/// <param name="floor">Whether to cover it with stone floors</param>
 		private static void LevelAndNote(Terminal.ConsoleEventArgs args, Player player, Vector3 center, int reach, bool floor)
 		{
 			args.Context.AddString(Level(player, center, reach, floor, out GroundUndo undo));
@@ -139,13 +139,13 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Levels the square - taking away what stands in it, building pieces included, flattening its ground and
-		/// painting it as a path, and covering it with wood floors when asked - noting what it changes so it can be put
+		/// painting it as a path, and covering it with stone floors when asked - noting what it changes so it can be put
 		/// back
 		/// </summary>
 		/// <param name="player">The local player, who builds the floors</param>
 		/// <param name="center">The square's middle, at the height it's leveled to</param>
 		/// <param name="reach">How far out it reaches in each direction, in meters</param>
-		/// <param name="floor">Whether to cover it with wood floors</param>
+		/// <param name="floor">Whether to cover it with stone floors</param>
 		/// <param name="undo">Set to what it changed, for kri_vv_undo</param>
 		/// <returns>What it did</returns>
 		internal static string Level(Player player, Vector3 center, int reach, bool floor, out GroundUndo undo)
@@ -162,7 +162,7 @@ namespace VikingVillages
 				kinds.Add(kind.Value + " " + kind.Key);
 			}
 			int side = reach * 2;
-			string message = "Leveled " + side + " by " + side + " meters around " + center.ToString("F0") + " to a height of " + center.y.ToString("F1") + " and painted it as a path - " + changed + " ground points moved, " + ((total > 0) ? "took away " + string.Join(", ", kinds) : "nothing to take away") + (floor ? ", " + floors + " wood floors laid" : "");
+			string message = "Leveled " + side + " by " + side + " meters around " + center.ToString("F0") + " to a height of " + center.y.ToString("F1") + " and painted it as a path - " + changed + " ground points moved, " + ((total > 0) ? "took away " + string.Join(", ", kinds) : "nothing to take away") + (floor ? ", " + floors + " stone floors laid" : "");
 			if (stopped > 0)
 			{
 				message += ". " + stopped + " ground points were more than " + LevelGroundRules.MostDelta.ToString("F0") + " meters from the ground the world made, as far as the game lets ground be raised or dug, so they stop there";
@@ -412,7 +412,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Covers the square with wood floors on the leveled ground, built by the player the way the game places a piece
+		/// Covers the square with stone floors on the leveled ground, built by the player the way the game places a piece
 		/// they build (see Player.PlacePiece), so they can take them down with a hammer like their own
 		/// </summary>
 		/// <param name="player">The local player</param>
@@ -431,7 +431,7 @@ namespace VikingVillages
 			int laid = 0;
 			foreach (Vector3 spot in LevelGroundRules.FloorSpots(center, reach))
 			{
-				GameObject floor = Object.Instantiate(prefab, spot, Quaternion.identity);
+				GameObject floor = Object.Instantiate(prefab, spot + Vector3.up * LevelGroundRules.FloorLift, Quaternion.identity);
 				Piece piece = floor.GetComponent<Piece>();
 				if (piece != null)
 				{

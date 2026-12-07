@@ -6,12 +6,12 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// The rules behind the kri_vv_levelground console command (see LevelGroundCommand) - reading its words, the square
-	/// it levels, where the wood floors covering it go and how far the ground at a spot can be moved
+	/// it levels, where the stone floors covering it go and how far the ground at a spot can be moved
 	/// </summary>
 	internal static class LevelGroundRules
 	{
 		/// <summary>
-		/// The word that levels ground with building pieces in it, and the word that covers it with wood floors
+		/// The word that levels ground with building pieces in it, and the word that covers it with stone floors
 		/// </summary>
 		internal const string ConfirmWord = "confirm";
 		internal const string FloorWord = "floor";
@@ -23,9 +23,15 @@ namespace VikingVillages
 		internal const int MostReach = 64;
 
 		/// <summary>
-		/// How far a wood floor reaches out from its middle, in meters, half its 2 meter width
+		/// How far a stone floor reaches out from its middle, in meters, half its 2 meter width
 		/// </summary>
 		internal const int FloorHalf = 1;
+
+		/// <summary>
+		/// How far above a stone floor's bottom its middle is, in meters, half its 1 meter thickness - so its bottom rests
+		/// on the leveled ground
+		/// </summary>
+		internal const float FloorLift = 0.5f;
 
 		/// <summary>
 		/// The farthest the game lets the ground at a spot be raised or dug from where the world made it, in meters (see
@@ -51,7 +57,7 @@ namespace VikingVillages
 			public bool HasReach;
 
 			/// <summary>
-			/// Whether to cover the square with wood floors
+			/// Whether to cover the square with stone floors
 			/// </summary>
 			public bool Floor;
 
@@ -108,7 +114,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Gets the middle of the square around a player, on the nearest whole meter, where the ground's corners and
-		/// the wood floors' edges lie
+		/// the stone floors' edges lie
 		/// </summary>
 		/// <param name="position">Where the player stands</param>
 		/// <returns>The middle, at the player's height</returns>
@@ -181,7 +187,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets the middles of the wood floors that cover the square edge to edge, a row at a time - reach of them along
+		/// Gets the middles of the stone floors that cover the square edge to edge, a row at a time - reach of them along
 		/// each side, since each is 2 meters across
 		/// </summary>
 		/// <param name="center">The square's middle, on a whole meter</param>
