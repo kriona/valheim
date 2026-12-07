@@ -1240,6 +1240,18 @@ namespace VikingVillages
 			private Dictionary<string, int> foodPicks = new Dictionary<string, int>();
 
 			/// <summary>
+			/// The quest as it was last read from the village, and when, in Time.time seconds, or -1 before it has been -
+			/// reading it decodes every quest of the village (see Quest)
+			/// </summary>
+			private QuestRecord quest;
+			private float questReadAt = -1f;
+
+			/// <summary>
+			/// How often the quest is read again from the village while the viking gets ready and heads out, in seconds
+			/// </summary>
+			private const float QuestReadInterval = 1f;
+
+			/// <summary>
 			/// Makes the job, working out what the viking takes along - the foods it would eat for as long as the quest is
 			/// gone, up to QuestGame.FoodMax (see PlanFood), up to QuestGame.PotionMax potions, what it spends there, like
 			/// treasure to sell (see MemberPlan.Spend), less what it already carries for the quest, and the torches it
@@ -1332,7 +1344,7 @@ namespace VikingVillages
 			/// <returns>True once it has left, or the quest is no longer setting out</returns>
 			public override bool Tick(float dt)
 			{
-				QuestRecord record = VillageQuests.Read(life.village, questId);
+				QuestRecord record = Quest(false);
 				if (record == null || record.Phase == QuestPhase.Waiting)
 				{
 					return(true);
@@ -1340,7 +1352,7 @@ namespace VikingVillages
 				if (Time.time >= leaveBy)
 				{
 					StopTorch();
-					life.LeaveOnQuest(record);
+					LeaveNow();
 					return(true);
 				}
 				if (!toolDone && !FetchTool(dt))
@@ -1377,8 +1389,37 @@ namespace VikingVillages
 					}
 					life.moveFailed = false;
 				}
-				life.LeaveOnQuest(record);
+				LeaveNow();
 				return(true);
+			}
+
+			/// <summary>
+			/// Gets the quest - as it was last read, unless that was QuestReadInterval seconds ago or more, or it's wanted
+			/// as it is now
+			/// </summary>
+			/// <param name="fresh">True to read it from the village now</param>
+			/// <returns>The quest, or null when the village no longer has it</returns>
+			private QuestRecord Quest(bool fresh)
+			{
+				if (fresh || questReadAt < 0f || Time.time - questReadAt >= QuestReadInterval)
+				{
+					quest = VillageQuests.Read(life.village, questId);
+					questReadAt = Time.time;
+				}
+				return(quest);
+			}
+
+			/// <summary>
+			/// Takes the viking out of the world on the quest as it is now, unless the village no longer has it or it's
+			/// waiting again
+			/// </summary>
+			private void LeaveNow()
+			{
+				QuestRecord record = Quest(true);
+				if (record != null && record.Phase != QuestPhase.Waiting)
+				{
+					life.LeaveOnQuest(record);
+				}
 			}
 
 			/// <summary>
