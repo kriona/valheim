@@ -289,7 +289,7 @@ namespace VikingVillages
 		private bool RaisesMaxHealth(ItemDrop.ItemData item)
 		{
 			long now = NetTime.Now();
-			int prefab = item.m_dropPrefab.name.GetStableHashCode();
+			int prefab = PrefabNames.HashOf(item.m_dropPrefab);
 			float replaced = 0f;
 			foreach (Meal meal in Read(viking.m_nview.GetZDO()))
 			{
@@ -330,7 +330,7 @@ namespace VikingVillages
 				return(false);
 			}
 			List<Meal> meals = Read(viking.m_nview.GetZDO());
-			int prefab = item.m_dropPrefab.name.GetStableHashCode();
+			int prefab = PrefabNames.HashOf(item.m_dropPrefab);
 			return(HasRoom(meals, prefab, NetTime.Now(), NetTime.Ticks(BurnTime(item) * againShare)));
 		}
 
@@ -404,7 +404,7 @@ namespace VikingVillages
 			}
 			ZDO zdo = viking.m_nview.GetZDO();
 			List<Meal> meals = Read(zdo);
-			int prefab = item.m_dropPrefab.name.GetStableHashCode();
+			int prefab = PrefabNames.HashOf(item.m_dropPrefab);
 			meals.RemoveAll((Meal meal) => meal.Prefab == prefab);
 			meals.Add(new Meal { Prefab = prefab, Until = NetTime.Now() + NetTime.Ticks(BurnTime(item)) });
 			Write(zdo, meals);

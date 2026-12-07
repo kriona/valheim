@@ -641,7 +641,7 @@ namespace VikingVillages
 					group = Group.Clothes;
 					break;
 			}
-			return(new Facts { Prefab = ((item.m_dropPrefab != null) ? item.m_dropPrefab.name : item.m_shared.m_name), Group = group, MaxStack = Mathf.Max(1, item.m_shared.m_maxStackSize) });
+			return(new Facts { Prefab = ((item.m_dropPrefab != null) ? PrefabNames.Of(item.m_dropPrefab) : item.m_shared.m_name), Group = group, MaxStack = Mathf.Max(1, item.m_shared.m_maxStackSize) });
 		}
 
 		/// <summary>
@@ -664,7 +664,7 @@ namespace VikingVillages
 					held += stored.m_stack;
 					stackRoom += Mathf.Max(0, facts.MaxStack - stored.m_stack);
 				}
-				else if (stored.m_dropPrefab != null && item.m_dropPrefab != null && stored.m_dropPrefab.name == item.m_dropPrefab.name)
+				else if (stored.m_dropPrefab != null && item.m_dropPrefab != null && PrefabNames.Of(stored.m_dropPrefab) == PrefabNames.Of(item.m_dropPrefab))
 				{
 					held += stored.m_stack;
 				}
@@ -683,7 +683,7 @@ namespace VikingVillages
 			int count = 0;
 			foreach (ItemDrop.ItemData stored in chest.GetInventory().GetAllItems())
 			{
-				if (stored.m_dropPrefab != null && stored.m_dropPrefab.name == prefab && !VikingItems.IsCarried(stored))
+				if (stored.m_dropPrefab != null && PrefabNames.Of(stored.m_dropPrefab) == prefab && !VikingItems.IsCarried(stored))
 				{
 					count += stored.m_stack;
 				}
@@ -726,7 +726,7 @@ namespace VikingVillages
 				int maxStack = 1;
 				foreach (ItemDrop.ItemData stored in store.GetAllItems())
 				{
-					if (stored.m_dropPrefab != null && Names(kept, stored.m_dropPrefab.name))
+					if (stored.m_dropPrefab != null && Names(kept, PrefabNames.Of(stored.m_dropPrefab)))
 					{
 						held += stored.m_stack;
 						maxStack = Mathf.Max(maxStack, stored.m_shared.m_maxStackSize);

@@ -907,7 +907,7 @@ namespace VikingVillages
 		/// <returns>True when it is</returns>
 		public static bool IsRaw(ItemDrop.ItemData item)
 		{
-			return(item != null && item.m_dropPrefab != null && IsRaw(item.m_dropPrefab.name));
+			return(item != null && item.m_dropPrefab != null && IsRaw(PrefabNames.Of(item.m_dropPrefab)));
 		}
 
 		/// <summary>
@@ -991,7 +991,7 @@ namespace VikingVillages
 		/// <returns>True when it does</returns>
 		public static bool Cooks(CookingStation station, ItemDrop.ItemData item)
 		{
-			return(item != null && item.m_dropPrefab != null && station.IsItemAllowed(item.m_dropPrefab.name));
+			return(item != null && item.m_dropPrefab != null && station.IsItemAllowed(PrefabNames.Of(item.m_dropPrefab)));
 		}
 
 		/// <summary>

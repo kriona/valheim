@@ -230,7 +230,7 @@ namespace VikingVillages
 		private bool PieceNeeding(ItemDrop.ItemData item, out PieceRecord needing)
 		{
 			needing = default(PieceRecord);
-			string name = ((item != null && item.m_dropPrefab != null) ? item.m_dropPrefab.name : null);
+			string name = PrefabNames.Of(item);
 			if (!NeededToRebuild(item))
 			{
 				return(false);
@@ -289,7 +289,7 @@ namespace VikingVillages
 		/// <returns>True when one does</returns>
 		private bool NeededToRebuild(ItemDrop.ItemData item)
 		{
-			string name = ((item != null && item.m_dropPrefab != null) ? item.m_dropPrefab.name : null);
+			string name = PrefabNames.Of(item);
 			if (village == null || village.Zdo == null || !PieceCosts.IsMaterial(name))
 			{
 				return(false);
@@ -484,7 +484,7 @@ namespace VikingVillages
 		/// <returns>True when it is</returns>
 		private static bool IsWoodItem(ItemDrop.ItemData item)
 		{
-			return(item != null && item.m_dropPrefab != null && WoodItems.Contains(item.m_dropPrefab.name));
+			return(item != null && item.m_dropPrefab != null && WoodItems.Contains(PrefabNames.Of(item.m_dropPrefab)));
 		}
 
 		/// <summary>
@@ -621,7 +621,7 @@ namespace VikingVillages
 				return(branch != null && !branch.GetPicked());
 			}
 			ItemDrop drop = view.GetComponent<ItemDrop>();
-			return(drop != null && drop.m_itemData != null && drop.m_itemData.m_dropPrefab != null && WoodItems.Contains(drop.m_itemData.m_dropPrefab.name));
+			return(drop != null && drop.m_itemData != null && drop.m_itemData.m_dropPrefab != null && WoodItems.Contains(PrefabNames.Of(drop.m_itemData.m_dropPrefab)));
 		}
 
 		/// <summary>

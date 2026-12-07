@@ -153,7 +153,7 @@ namespace VikingVillages
 		private ItemDrop.ItemData CarriedRaw(CookingStation station)
 		{
 			List<Container> chests = (village.IsCity() ? UsableChests() : null);
-			return(humanoid.GetInventory().GetAllItems().Find((ItemDrop.ItemData item) => IsCarriedFor(item, CarryLoot) && VillageCooking.Cooks(station, item) && !MealShort(item.m_dropPrefab.name) && CityCooks(station, item, chests)));
+			return(humanoid.GetInventory().GetAllItems().Find((ItemDrop.ItemData item) => IsCarriedFor(item, CarryLoot) && VillageCooking.Cooks(station, item) && !MealShort(PrefabNames.Of(item.m_dropPrefab)) && CityCooks(station, item, chests)));
 		}
 
 		/// <summary>
@@ -170,7 +170,7 @@ namespace VikingVillages
 			{
 				return(true);
 			}
-			CookingStation.ItemConversion conversion = station.GetItemConversion(raw.m_dropPrefab.name);
+			CookingStation.ItemConversion conversion = station.GetItemConversion(PrefabNames.Of(raw.m_dropPrefab));
 			return(conversion != null && conversion.m_to != null && CityMakes(conversion.m_to.gameObject.name, chests));
 		}
 
@@ -185,7 +185,7 @@ namespace VikingVillages
 		private ItemDrop.ItemData RawIn(Container chest, CookingStation station, List<Container> chests)
 		{
 			List<Container> city = (village.IsCity() ? chests : null);
-			return(chest.GetInventory().GetAllItems().Find((ItemDrop.ItemData item) => VillageCooking.Cooks(station, item) && SpareRaw(item.m_dropPrefab.name, chests) > 0 && CityCooks(station, item, city)));
+			return(chest.GetInventory().GetAllItems().Find((ItemDrop.ItemData item) => VillageCooking.Cooks(station, item) && SpareRaw(PrefabNames.Of(item.m_dropPrefab), chests) > 0 && CityCooks(station, item, city)));
 		}
 
 		/// <summary>
@@ -248,7 +248,7 @@ namespace VikingVillages
 				{
 					break;
 				}
-				int spare = SpareRaw(item.m_dropPrefab.name, chests);
+				int spare = SpareRaw(PrefabNames.Of(item.m_dropPrefab), chests);
 				int took = ((spare > 0) ? Carry(item, Mathf.Min(wanted - taken, Mathf.Min(item.m_stack, spare)), CarryLoot) : 0);
 				if (took <= 0)
 				{
@@ -373,7 +373,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				if (item.m_dropPrefab != null && FieldsNeed(item.m_dropPrefab.name))
+				if (item.m_dropPrefab != null && FieldsNeed(PrefabNames.Of(item.m_dropPrefab)))
 				{
 					continue;
 				}
@@ -407,7 +407,7 @@ namespace VikingVillages
 			float lastFor = TopUpFor();
 			foreach (ItemDrop.ItemData item in chest.GetInventory().GetAllItems())
 			{
-				if (!VikingFood.IsStaminaFood(item) || !(topUp ? body.Food.CanTopUpStamina(item, lastFor) : body.Food.CanEat(item)) || FieldsNeed(item.m_dropPrefab.name) || (topUp && CityLeavesFood(item)))
+				if (!VikingFood.IsStaminaFood(item) || !(topUp ? body.Food.CanTopUpStamina(item, lastFor) : body.Food.CanEat(item)) || FieldsNeed(PrefabNames.Of(item.m_dropPrefab)) || (topUp && CityLeavesFood(item)))
 				{
 					continue;
 				}
@@ -432,11 +432,11 @@ namespace VikingVillages
 				return(false);
 			}
 			bool npc = Peaceful();
-			if (!CityFood.InDiet(item.m_dropPrefab.name, npc))
+			if (!CityFood.InDiet(PrefabNames.Of(item.m_dropPrefab), npc))
 			{
 				return(true);
 			}
-			return(npc && CityFood.LeftForPC(item.m_dropPrefab.name, CityFood.Of(village, VillageChests(village)), CityFood.PCFoodLeft(village)));
+			return(npc && CityFood.LeftForPC(PrefabNames.Of(item.m_dropPrefab), CityFood.Of(village, VillageChests(village)), CityFood.PCFoodLeft(village)));
 		}
 
 		/// <summary>
@@ -491,7 +491,7 @@ namespace VikingVillages
 				{
 					if (VikingFood.IsFood(item))
 					{
-						string name = item.m_dropPrefab.name;
+						string name = PrefabNames.Of(item.m_dropPrefab);
 						stored[name] = (stored.TryGetValue(name, out int count) ? count : 0) + item.m_stack;
 					}
 				}
