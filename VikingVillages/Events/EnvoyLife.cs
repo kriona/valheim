@@ -491,6 +491,7 @@ namespace VikingVillages
 			}
 			if (Host() == null)
 			{
+				LeaveSeat();
 				ai.MoveAwayAndDespawn(dt, false);
 				return;
 			}
@@ -500,6 +501,7 @@ namespace VikingVillages
 			}
 			if (ai.m_targetCreature != null || ai.m_targetStatic != null)
 			{
+				LeaveSeat();
 				EndTalk();
 				ReleasePet();
 				if (doing != Doing.Leave)
@@ -507,6 +509,10 @@ namespace VikingVillages
 					SetDoing(Doing.Choose);
 				}
 				return;
+			}
+			if (!KeepsSeat())
+			{
+				LeaveSeat();
 			}
 			switch (doing)
 			{
@@ -877,14 +883,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Walks back to its spot by the fire, then stands there a while
+		/// Walks back to its spot by the fire, then stands there a while - or one keeping with the Jarl, to its chair in
+		/// the Jarl's house (see EnvoySeating), sitting there a while
 		/// </summary>
 		/// <param name="dt">Seconds since the last update</param>
 		private void RunSpot(float dt)
 		{
 			if (until < 0f)
 			{
-				if (!Walk(dt, Spot(), SpotReach))
+				Chair seat = HostSeat();
+				if (seat != null)
+				{
+					if (!Seated() && !SitDown(dt, seat))
+					{
+						return;
+					}
+				}
+				else if (!Walk(dt, Spot(), SpotReach))
 				{
 					return;
 				}
@@ -980,7 +995,8 @@ namespace VikingVillages
 			{
 				if (talk.EnvoyLeads)
 				{
-					if (Walk(dt, other.transform.position, EnvoyTalk.TalkDistance))
+					// Seated with the Jarl, it talks from its chair
+					if (Seated() || Walk(dt, other.transform.position, EnvoyTalk.TalkDistance))
 					{
 						if (walkFailed)
 						{

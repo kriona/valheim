@@ -105,6 +105,13 @@ namespace VikingVillages
 				}
 				return(StayUpJob());
 			}
+			// A city's Jarl and Merchant keep to their houses with a Dvergr envoy's mages, leaving for nothing short of a
+			// fight - eating, owed wake-up jobs included, waits until the envoy has gone
+			Job envoyHost = FindEnvoyHostWork(false);
+			if (envoyHost != null)
+			{
+				return(envoyHost);
+			}
 			// What an enemy it killed dropped, or the gear of one of its village it has just mourned, is picked up before
 			// it takes up anything else
 			if (PicksUpKillLoot())
@@ -154,12 +161,11 @@ namespace VikingVillages
 			{
 				return(watchPost);
 			}
-			// A city's Jarl and Merchant keep to their houses with a Dvergr envoy's mages, and the Jarl waits at the gate
-			// for an envoy expected today
-			Job envoyHost = FindEnvoyHostWork();
-			if (envoyHost != null)
+			// A city's Jarl waits at the gate for a Dvergr envoy expected today
+			Job envoyAwait = FindEnvoyHostWork(true);
+			if (envoyAwait != null)
 			{
-				return(envoyHost);
+				return(envoyAwait);
 			}
 			// A city's Jarl goes to welcome a traveler new to the city
 			Job greet = FindGuestToGreet();

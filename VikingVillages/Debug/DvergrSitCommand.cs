@@ -47,9 +47,17 @@ namespace VikingVillages
 				args.Context.AddString("No Dvergr within " + Reach.ToString("F0") + " meters");
 				return;
 			}
-			bool tuned = (args.Args.Length > 1);
-			if (!tuned && DvergrSitPose.StandUp(dvergr))
+			if (DvergrSheathe.Of(dvergr) == null)
 			{
+				args.Context.AddString(dvergr.GetHoverName() + " doesn't have a Dvergr's skeleton");
+				return;
+			}
+			// Where it sits is written to its ZDO, which only its owner may change
+			dvergr.m_nview.ClaimOwnership();
+			bool tuned = (args.Args.Length > 1);
+			if (!tuned && DvergrSitPose.SeatOf(dvergr) != ZDOID.None)
+			{
+				DvergrSitPose.SetSeat(dvergr, null, DvergrSitPose.DefaultLift, DvergrSitPose.DefaultBack);
 				args.Context.AddString(dvergr.GetHoverName() + " stood up");
 				return;
 			}
@@ -61,9 +69,9 @@ namespace VikingVillages
 				args.Context.AddString("No chair within " + Reach.ToString("F0") + " meters");
 				return;
 			}
-			if (!DvergrSitPose.Sit(dvergr, chair, lift, back))
+			if (!DvergrSitPose.SetSeat(dvergr, chair, lift, back))
 			{
-				args.Context.AddString(dvergr.GetHoverName() + " doesn't have a Dvergr's skeleton");
+				args.Context.AddString("The " + Localization.instance.Localize(chair.m_name) + " isn't saved in the world, so a Dvergr can't be seated in it");
 				return;
 			}
 			args.Context.AddString(dvergr.GetHoverName() + " sat down in the " + Localization.instance.Localize(chair.m_name) + ", hips " + lift.ToString("F2", CultureInfo.InvariantCulture) + " m up and " + back.ToString("F2", CultureInfo.InvariantCulture) + " m back - run it again with no numbers to stand them up");

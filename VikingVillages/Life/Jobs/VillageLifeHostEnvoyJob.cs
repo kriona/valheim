@@ -55,11 +55,12 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds a city's Jarl's or Merchant's work with a Dvergr envoy - keeping to their house while the envoy's mages
-		/// keep with them there, and for the Jarl, up and about, waiting at the gate while the envoy is expected today or
-		/// on its way in
+		/// keep with them there, the Jarl's spouse with them, and for the Jarl, up and about, waiting at the gate while the
+		/// envoy is expected today or on its way in
 		/// </summary>
+		/// <param name="awaiting">Whether the Jarl's waiting at the gate is looked for too, or only the hosting</param>
 		/// <returns>The job, or null for any other viking, or with no envoy</returns>
-		private Job FindEnvoyHostWork()
+		private Job FindEnvoyHostWork(bool awaiting)
 		{
 			if (village == null || !village.IsCity() || ai.m_targetCreature != null)
 			{
@@ -68,11 +69,15 @@ namespace VikingVillages
 			CityProfessions.Profession profession = CityProfessions.Of(nview.GetZDO());
 			if (profession != CityProfessions.Profession.Jarl && profession != CityProfessions.Profession.Merchant)
 			{
-				return(null);
+				return(SpouseHostsEnvoy() ? new HostEnvoyJob(this, CityProfessions.Profession.Jarl, true) : null);
 			}
 			if (EnvoyLife.Hosts(village, profession))
 			{
-				return(new HostEnvoyJob(this, profession));
+				return(new HostEnvoyJob(this, profession, false));
+			}
+			if (!awaiting)
+			{
+				return(null);
 			}
 			CitySchedule.Activity? activity = CityActivity();
 			bool up = (activity == CitySchedule.Activity.Work || activity == CitySchedule.Activity.Free);
@@ -81,6 +86,27 @@ namespace VikingVillages
 				return(new AwaitEnvoyJob(this));
 			}
 			return(null);
+		}
+
+		/// <summary>
+		/// Checks whether the viking sits with the Jarl and an envoy's mages in the Jarl's house - married or engaged to
+		/// the Jarl while the mages keep with them, up and about and not on watch
+		/// </summary>
+		/// <returns>True when it does</returns>
+		private bool SpouseHostsEnvoy()
+		{
+			if (!EnvoyLife.Hosts(village, CityProfessions.Profession.Jarl) || ZDOMan.instance == null)
+			{
+				return(false);
+			}
+			ZDOID id = nview.GetZDO().GetZDOID(CityMarriage.SpouseKey);
+			ZDO spouse = ((id != ZDOID.None) ? ZDOMan.instance.GetZDO(id) : null);
+			if (spouse == null || CityProfessions.Of(spouse) != CityProfessions.Profession.Jarl)
+			{
+				return(false);
+			}
+			CitySchedule.Activity? activity = CityActivity();
+			return((activity == CitySchedule.Activity.Work || activity == CitySchedule.Activity.Free) && !CityWatch.RoleOf(village, nview.GetZDO(), out CityWatch.Role _));
 		}
 
 		/// <summary>
@@ -103,32 +129,100 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The city's Jarl or Merchant keeping to their house while an envoy's mages keep with them there - walking to a
-		/// spot on its floor and standing there, facing the nearest of the mages, for HostStay seconds, talking with them
-		/// when they come to talk (see EnvoyLife.ChooseInCity)
+		/// The city's Jarl or Merchant keeping to their house while an envoy's mages keep with them there, and the Jarl's
+		/// spouse with the Jarl - the Jarl sitting on the throne and the spouse in their chair (see EnvoySeating) until the
+		/// mages go, talking with them from there, and the Merchant, or one with no chair, walking to a spot on the
+		/// house's floor and standing there, facing the nearest of the mages, for HostStay seconds, talking with them when
+		/// they come to talk (see EnvoyLife.ChooseInCity)
 		/// </summary>
 		private class HostEnvoyJob : Job
 		{
 			private readonly CityProfessions.Profession profession;
+			private readonly bool spouse;
 			private Vector3 spot;
 			private bool hasSpot;
 			private float until = -1f;
 
 			/// <summary>
+			/// Its chair, its ZDO, whether it's sitting in it and when it renews its claim on it, in Time.time seconds
+			/// </summary>
+			private Chair chair;
+			private ZNetView chairView;
+			private bool seated;
+			private float nextRenew;
+
+			/// <summary>
+			/// The talk with one of the mages it's having from its chair, and how its head moves in it
+			/// </summary>
+			private EnvoyTalk talk;
+			private VikingPoses.TalkMode mode = VikingPoses.TalkMode.None;
+
+			/// <summary>
 			/// Makes the job
 			/// </summary>
 			/// <param name="owner">The viking's life</param>
-			/// <param name="host">Its profession - the Jarl or the Merchant</param>
-			public HostEnvoyJob(VillageLife owner, CityProfessions.Profession host) : base(owner)
+			/// <param name="host">The profession of the one the mages keep with - the Jarl or the Merchant</param>
+			/// <param name="hostSpouse">Whether the viking is the Jarl's spouse, rather than the Jarl or Merchant</param>
+			public HostEnvoyJob(VillageLife owner, CityProfessions.Profession host, bool hostSpouse) : base(owner)
 			{
 				profession = host;
+				spouse = hostSpouse;
 			}
 
 			/// <summary>
-			/// Picks its spot in its house - the Jarl's or the Merchant's shop
+			/// Checks whether it's sitting in its chair
+			/// </summary>
+			/// <returns>True while it is</returns>
+			public override bool Sitting()
+			{
+				return(seated);
+			}
+
+			/// <summary>
+			/// Finds the mage it's talking with
+			/// </summary>
+			/// <returns>The mage, or null</returns>
+			public override Character Focus()
+			{
+				return((talk != null) ? talk.Envoy : null);
+			}
+
+			/// <summary>
+			/// Takes a talk one of the mages starts with it, when it's sitting, so it talks from its chair
+			/// </summary>
+			/// <param name="session">The talk</param>
+			/// <returns>False when it's not sitting, for the talk to take over from the job</returns>
+			public bool TakeTalk(EnvoyTalk session)
+			{
+				if (!seated)
+				{
+					return(false);
+				}
+				EndTalk();
+				talk = session;
+				return(true);
+			}
+
+			/// <summary>
+			/// Eats the food it has of its own, since it doesn't leave to eat from a chest while the mages are there, and
+			/// picks its chair in the Jarl's house, or else its spot in its house - the Jarl's or the Merchant's shop
 			/// </summary>
 			public override void Begin()
 			{
+				life.EatOwnInCity();
+				if (profession == CityProfessions.Profession.Jarl)
+				{
+					Chair seat = EnvoySeating.SeatOf(life.village, spouse ? EnvoySeating.Guest.Spouse : EnvoySeating.Guest.Jarl);
+					ZNetView view = ((seat != null) ? seat.GetComponentInParent<ZNetView>() : null);
+					if (view != null && life.IsFree(view) && life.ClaimObject(view))
+					{
+						chair = seat;
+						chairView = view;
+						spot = seat.m_attachPoint.position;
+						hasSpot = true;
+						return;
+					}
+				}
 				string design = CityHomes.DesignFor(profession, life.Peaceful());
 				CityHomes.Place place = CityHomes.Places(life.village).Find((CityHomes.Place candidate) => CityDesigns.Is(candidate.Design, design));
 				if (place.Design != null)
@@ -139,10 +233,12 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Walks to its spot, then stands there facing the nearest of the mages
+			/// Walks to its chair and sits in it until the mages go, or to its spot and stands there facing the nearest of
+			/// them
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
-			/// <returns>True once it has stood there HostStay seconds, the mages have gone, or it can't get there</returns>
+			/// <returns>True once the mages have gone, its chair is broken, or standing, it has stood there HostStay
+			/// seconds or can't get there</returns>
 			public override bool Tick(float dt)
 			{
 				if (!EnvoyLife.Hosts(life.village, profession))
@@ -161,8 +257,30 @@ namespace VikingVillages
 						life.moveFailed = false;
 					}
 					until = Time.time + HostStay;
+					if (chair != null && Utils.DistanceXZ(life.transform.position, spot) <= HostReach * 2f)
+					{
+						life.ai.StopMoving();
+						life.Attach(chair.m_attachPoint, chair.gameObject);
+						VikingPoses.SetChair(life.humanoid, true);
+						seated = true;
+						nextRenew = Time.time + ClaimRenew;
+					}
 				}
 				life.ai.StopMoving();
+				if (seated)
+				{
+					if (chair == null)
+					{
+						return(true);
+					}
+					if (Time.time >= nextRenew)
+					{
+						nextRenew = Time.time + ClaimRenew;
+						life.ClaimObject(chairView);
+					}
+					TickTalk();
+					return(false);
+				}
 				List<EnvoyLife> mages = EnvoyLife.KeepingWith(life.village, (profession == CityProfessions.Profession.Merchant) ? Envoy.CityMerchant : Envoy.CityJarl);
 				EnvoyLife nearest = null;
 				foreach (EnvoyLife mage in mages)
@@ -184,12 +302,76 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Speaks or listens in its talk from its chair, once the mage has started it, and lets it go once it's over
+			/// </summary>
+			private void TickTalk()
+			{
+				if (talk == null)
+				{
+					return;
+				}
+				if (talk.Over || talk.Broken() || Time.time > talk.Until)
+				{
+					EndTalk();
+					return;
+				}
+				if (talk.Met)
+				{
+					SetMode((talk.Speaker() == life.humanoid) ? VikingPoses.TalkMode.Speaking : VikingPoses.TalkMode.Listening);
+				}
+			}
+
+			/// <summary>
+			/// Sets how the viking's head moves as it talks, when it has changed
+			/// </summary>
+			/// <param name="next">Speaking, listening or neither</param>
+			private void SetMode(VikingPoses.TalkMode next)
+			{
+				if (next != mode)
+				{
+					mode = next;
+					VikingPoses.SetTalk(life.humanoid, mode);
+				}
+			}
+
+			/// <summary>
+			/// Ends its talk for both, when it's having one
+			/// </summary>
+			private void EndTalk()
+			{
+				if (talk == null)
+				{
+					return;
+				}
+				talk.End();
+				talk = null;
+				SetMode(VikingPoses.TalkMode.None);
+			}
+
+			/// <summary>
+			/// Ends its talk, gets up out of its chair and lets go of it
+			/// </summary>
+			public override void End()
+			{
+				EndTalk();
+				if (seated)
+				{
+					VikingPoses.SetChair(life.humanoid, false);
+				}
+				if (chairView != null)
+				{
+					life.ReleaseObject(chairView);
+				}
+			}
+
+			/// <summary>
 			/// Describes the job for the debug hover text
 			/// </summary>
 			/// <returns>What it's doing</returns>
 			public override string Describe()
 			{
-				return("Host the Dvergr envoy" + ((until < 0f) ? ", on the way" : ""));
+				string who = (spouse ? "Sit with the Jarl and the Dvergr envoy" : "Host the Dvergr envoy");
+				return(who + ((until < 0f) ? ", on the way" : (seated ? ", seated" : "")));
 			}
 		}
 

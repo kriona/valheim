@@ -62,6 +62,11 @@ namespace VikingVillages
 		/// <param name="session">The talk</param>
 		public void JoinEnvoyTalk(EnvoyTalk session)
 		{
+			// The Jarl talks from the throne
+			if (job is HostEnvoyJob host && host.TakeTalk(session))
+			{
+				return;
+			}
 			StopJobFor("one of the Dvergr envoy coming to talk");
 			VikingPoses.StopAll(humanoid);
 			job = new EnvoyTalkJob(this, session);

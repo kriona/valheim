@@ -2889,7 +2889,7 @@ namespace VikingVillages
 				// A city's Jarl and Merchant drop what they're doing to host a Dvergr envoy, and the Jarl to wait for one
 				if (work == null && (job is IdleJob || job is StrollJob || job is PetJob || job is LookoutJob || job is MindShopJob))
 				{
-					work = FindEnvoyHostWork();
+					work = FindEnvoyHostWork(true);
 				}
 				// A city's Jarl drops what it's doing to welcome a traveler new to the city
 				if (work == null && (job is IdleJob || job is StrollJob || job is PetJob || job is LookoutJob || job is MindShopJob))

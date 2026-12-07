@@ -4,7 +4,7 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// A Dvergr sitting in a chair, faked by bending its bones, since the Dvergr's animations have no sitting - held on
-	/// the chair's seat with its AI paused and its animator kept standing still on the ground, and each frame, after the
+	/// the chair's seat with its animator kept standing still on the ground, and each frame, after the
 	/// animator has posed it standing, its hips dropped onto the seat, its thighs bent out in front of it and its shins
 	/// hanging down, with its bones put back at the end of the frame. A Dvergr with a weapon in hand - a rogue's
 	/// crossbow or a mage's staff - slings it on its back while it sits (see DvergrSheathe), and rests its hands on its
@@ -12,8 +12,9 @@ namespace VikingVillages
 	/// </summary>
 	/// <remarks>
 	/// The bones are turned toward directions worked out from the Dvergr's own up and forward, so the pose doesn't
-	/// depend on how the Dvergr's skeleton lays out each bone's axes. Only the client that seats it poses it, so for now
-	/// it's for trying the pose out (see DvergrSitCommand)
+	/// depend on how the Dvergr's skeleton lays out each bone's axes. Where it sits is kept in its ZDO (see SetSeat), and
+	/// every client seats it from there (see DvergrSheathe), so all of them see it sitting. One of a Dvergr envoy keeps
+	/// its AI running while it sits, so it still sees its enemies and its life gets it up for them (see EnvoyLife)
 	/// </remarks>
 	internal class DvergrSitPose : MonoBehaviour
 	{
@@ -22,6 +23,14 @@ namespace VikingVillages
 		/// </summary>
 		internal const float DefaultLift = 0.55f;
 		internal const float DefaultBack = -0.04f;
+
+		/// <summary>
+		/// The Dvergr's ZDO keys for the chair it sits in, ZDOID.None while it stands, and how high above its seat and how
+		/// far back from it its hips sit
+		/// </summary>
+		internal const string SeatKey = "kriona.VikingVillages.dvergrSeat";
+		private static readonly int LiftKey = "kriona.VikingVillages.dvergrSeatLift".GetStableHashCode();
+		private static readonly int BackKey = "kriona.VikingVillages.dvergrSeatBack".GetStableHashCode();
 
 		/// <summary>
 		/// How far the thighs point down from level, the shins forward from straight down and the feet down from level,
@@ -64,10 +73,11 @@ namespace VikingVillages
 		private float back = DefaultBack;
 
 		/// <summary>
-		/// The Dvergr, its AI, paused while it sits, and its body, held still
+		/// The Dvergr, its AI, paused while it sits unless it's one of an envoy, and its body, held still
 		/// </summary>
 		private Character character;
 		private BaseAI ai;
+		private bool aiPaused;
 		private Rigidbody body;
 
 		/// <summary>
@@ -107,14 +117,92 @@ namespace VikingVillages
 		private bool applied;
 
 		/// <summary>
-		/// Seats a Dvergr in a chair, or moves it to another, taking over its ZDO so where it sits is sent to the others
+		/// Sets the chair a Dvergr sits in, in its ZDO, for every client to seat it there - or stands it up - writing only
+		/// what changed. Only the Dvergr's owner writes it
+		/// </summary>
+		/// <param name="character">The Dvergr</param>
+		/// <param name="chair">The chair, or null to stand it up</param>
+		/// <param name="lift">How high above the seat its hips sit, in meters at its own size</param>
+		/// <param name="back">How far back from the seat its hips sit, in meters at its own size</param>
+		/// <returns>False when the Dvergr or the chair has no ZDO, or this client doesn't own the Dvergr</returns>
+		internal static bool SetSeat(Character character, Chair chair, float lift, float back)
+		{
+			ZNetView view = ((character != null) ? character.m_nview : null);
+			if (view == null || !view.IsValid() || !view.IsOwner())
+			{
+				return(false);
+			}
+			ZDOID seat = ZDOID.None;
+			if (chair != null)
+			{
+				ZNetView chairView = chair.GetComponentInParent<ZNetView>();
+				if (chairView == null || !chairView.IsValid())
+				{
+					return(false);
+				}
+				seat = chairView.GetZDO().m_uid;
+			}
+			ZDO zdo = view.GetZDO();
+			if (zdo.GetZDOID(SeatKey) != seat)
+			{
+				zdo.Set(SeatKey, seat);
+			}
+			if (seat != ZDOID.None && (zdo.GetFloat(LiftKey, DefaultLift) != lift || zdo.GetFloat(BackKey, DefaultBack) != back))
+			{
+				zdo.Set(LiftKey, lift);
+				zdo.Set(BackKey, back);
+			}
+			return(true);
+		}
+
+		/// <summary>
+		/// Gets the chair a Dvergr sits in, from its ZDO
+		/// </summary>
+		/// <param name="character">The Dvergr</param>
+		/// <returns>The chair's ZDO, or ZDOID.None while it stands</returns>
+		internal static ZDOID SeatOf(Character character)
+		{
+			ZNetView view = ((character != null) ? character.m_nview : null);
+			return((view != null && view.IsValid()) ? view.GetZDO().GetZDOID(SeatKey) : ZDOID.None);
+		}
+
+		/// <summary>
+		/// Seats a Dvergr in the chair its ZDO says, or moves it there (see SetSeat)
+		/// </summary>
+		/// <param name="character">The Dvergr</param>
+		/// <param name="seat">The chair's ZDO</param>
+		/// <returns>False when the chair isn't loaded or the Dvergr's skeleton isn't a Dvergr's</returns>
+		internal static bool SitFromZDO(Character character, ZDOID seat)
+		{
+			GameObject found = ((ZNetScene.instance != null && seat != ZDOID.None) ? ZNetScene.instance.FindInstance(seat) : null);
+			Chair chair = ((found != null) ? found.GetComponentInChildren<Chair>() : null);
+			if (chair == null)
+			{
+				return(false);
+			}
+			ZDO zdo = character.m_nview.GetZDO();
+			return(Sit(character, chair, zdo.GetFloat(LiftKey, DefaultLift), zdo.GetFloat(BackKey, DefaultBack)));
+		}
+
+		/// <summary>
+		/// Checks whether a Dvergr is posed sitting on this client
+		/// </summary>
+		/// <param name="character">The Dvergr</param>
+		/// <returns>True when it is</returns>
+		internal static bool Sitting(Character character)
+		{
+			return(character != null && character.GetComponent<DvergrSitPose>() != null);
+		}
+
+		/// <summary>
+		/// Poses a Dvergr sitting in a chair, or moves it to another
 		/// </summary>
 		/// <param name="character">The Dvergr</param>
 		/// <param name="chair">The chair</param>
 		/// <param name="lift">How high above the seat its hips sit, in meters at its own size</param>
 		/// <param name="back">How far back from the seat its hips sit, in meters at its own size</param>
 		/// <returns>False when its skeleton isn't a Dvergr's</returns>
-		internal static bool Sit(Character character, Chair chair, float lift, float back)
+		private static bool Sit(Character character, Chair chair, float lift, float back)
 		{
 			DvergrSitPose pose = character.GetComponent<DvergrSitPose>();
 			if (pose == null)
@@ -129,10 +217,6 @@ namespace VikingVillages
 			pose.seat = ((chair.m_attachPoint != null) ? chair.m_attachPoint : chair.transform);
 			pose.lift = lift;
 			pose.back = back;
-			if (character.m_nview != null && character.m_nview.IsValid())
-			{
-				character.m_nview.ClaimOwnership();
-			}
 			pose.Hold();
 			pose.sheathe = DvergrSheathe.Of(character);
 			if (pose.sheathe != null)
@@ -143,7 +227,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Stands a Dvergr up out of its chair
+		/// Stands a Dvergr up out of its chair on this client
 		/// </summary>
 		/// <param name="character">The Dvergr</param>
 		/// <returns>False when it wasn't sitting</returns>
@@ -159,7 +243,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the Dvergr skeleton's hips, legs, upper spine and arms, and pauses its AI
+		/// Finds the Dvergr skeleton's hips, legs, upper spine and arms, and pauses its AI unless it's one of an envoy
 		/// </summary>
 		/// <param name="dvergr">The Dvergr</param>
 		/// <returns>False when the skeleton has no hips, legs or arms by the Dvergr's names</returns>
@@ -198,7 +282,11 @@ namespace VikingVillages
 			if (ai != null)
 			{
 				ai.StopMoving();
-				ai.enabled = false;
+				if (EnvoyLife.Of(ai) == null)
+				{
+					ai.enabled = false;
+					aiPaused = true;
+				}
 			}
 			body = dvergr.GetComponent<Rigidbody>();
 			if (body != null)
@@ -378,16 +466,25 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Puts the bones back, lets the Dvergr's sheathing go by its rules again, and lets it move and think again
+		/// Puts the bones back, stands the Dvergr beside its chair when there's room (see ChairStand), lets its sheathing
+		/// go by its rules again, and lets it move and think again
 		/// </summary>
 		private void OnDestroy()
 		{
 			PutBonesBack();
+			if (seat != null && character != null && !character.IsDead() && ChairStand.FindSpot(seat, character.GetComponent<CapsuleCollider>(), out Vector3 beside))
+			{
+				character.transform.position = beside;
+				if (body != null)
+				{
+					body.position = beside;
+				}
+			}
 			if (sheathe != null)
 			{
 				sheathe.Seated = false;
 			}
-			if (ai != null)
+			if (ai != null && aiPaused)
 			{
 				ai.enabled = true;
 			}

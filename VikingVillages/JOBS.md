@@ -27,12 +27,13 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Mourn the dead](#mourn-the-dead) | Day or night | Grieve by a fallen Viking of their village, then put away their gear | Yes |
 | [Keep guard](#keep-guard) | During a raid | Stand around the fire, facing out, with their weapon drawn | No - they [shelter from the raid](#shelter-from-a-raid) |
 | [Lighten the load](#lighten-the-load) | Day or night, first | Put away or drop what they can't carry | Yes |
+| [Host the Dvergr envoy](#host-the-dvergr-envoy) | A city's Jarl and Merchant while a Dvergr envoy's mages keep with them, and the Jarl's spouse with the Jarl, next | Keep to their house with the mages, the Jarl on the throne | Yes |
 | [Pick up kill loot](#pick-up-kill-loot) | Day or night, next | Pick up what an enemy they fought dropped | Yes |
 | [Put away what a quest brought home](#put-away-what-a-quest-brought-home) | Day or night, next | Store what a quest brought back | Yes |
 | [Take out a wild beehive](#take-out-a-wild-beehive) | Day, next | Shoot or strike a wild beehive they see near home, and bring its queen bee back | No - they [step away](#step-away-from-wild-beehives) from its stings |
 | [Celebrate in the plaza](#celebrate-in-the-plaza) | A city's Vikings and guests on the Harvest Festival's evening, from 21:00 to 22:00, and on a wedding's day from 17:00 to 18:20, next | Stand about the plaza's fire and mingle, and see the speech or ceremony and the fireworks | Yes |
 | [Keep the city's watch](#keep-the-citys-watch) | A city's Watch on shift, day or night, next | Stand by a tower or gate, or walk the walls or the plaza | Yes |
-| [Host the Dvergr envoy](#host-the-dvergr-envoy) | A city's Jarl and Merchant while a Dvergr envoy's mages keep with them, and the Jarl in their work or free time while one is expected, next | Keep to their house with the mages, or wait inside the gate | Yes |
+| [Wait for the Dvergr envoy](#host-the-dvergr-envoy) | A city's Jarl in their work or free time while a Dvergr envoy is expected, next | Wait inside the gate | Yes |
 | [Welcome a traveler](#welcome-a-traveler) | A city's Jarl in their work or free time, next | Go to a traveler new to the city and welcome them | Yes |
 | [Mind the shop](#mind-the-shop) | A city's shopkeepers and Tavernkeepers when their schedule has them there, next | Stand at their own spot in their shop or tavern | Yes - and only NPC Vikings do it, since every shopkeeper and Tavernkeeper is one |
 | [Fetch celebration gear](#fetch-celebration-gear) | A city's Vikings while it prepares for, holds or cleans up after a celebration, next | Fetch a Celebratory Cap and a Tankard, and take them back after | Yes |
@@ -426,7 +427,10 @@ A city's Watch Viking on shift picks it right after [putting away what a quest b
 - **Relieving the watch:** once their shift's watch is over, they stay where they stand, looking out, until the Viking of the shift taking over who has their role comes within 6 meters - the Afternoon shift relieving the Morning shift and the Morning the Afternoon, the Night the Day and the Day the Night - and hand the watch over with a word (see [DIALOG.md](DIALOG.md)), or leave after 90 seconds when no one comes
 ### Host the Dvergr Envoy
 
-While two of a [Dvergr envoy's](EVENTS.md#in-a-city-2) mages keep with a city's Merchant in their shop, and two with the Jarl in their house, the Merchant and the Jarl keep to a spot on their house's floor, facing the nearest of them, and talk with them when they come to talk (see [Dvergr Envoys in a City](DIALOG.md#dvergr-envoys-in-a-city)) - dropping standing about, strolling, petting, looking out or minding their house to do it. They take up nothing else while the mages are there, and go on no quest. Every 30 seconds they look again at what to do.
+While two of a [Dvergr envoy's](EVENTS.md#in-a-city-2) mages keep with a city's Merchant in their shop, and two with the Jarl in their house, the Merchant and the Jarl keep to their houses with them, and talk with them when they come to talk (see [Dvergr Envoys in a City](DIALOG.md#dvergr-envoys-in-a-city)) - dropping standing about, strolling, petting, looking out or minding their house to do it. They take up nothing else while the mages are there - not even eating from the chests, only what food they carry, as they sit down - and go on no quest. Only a fight gets them up.
+
+- **The Jarl** sits on the throne in the Jarl's house, and their spouse - married or engaged, up and about in their work or free time and not on watch - sits with them in the chair directly across from the second mage (see [In a City](EVENTS.md#in-a-city-2) in EVENTS.md for where the mages sit). They stay seated, talking with the mages from there, until the mages go. With no throne, the Jarl takes the chair nearest the middle of the house
+- **The Merchant**, and the Jarl or spouse when their chair isn't free, keep to a spot on their house's floor, facing the nearest of the mages, and look again at what to do every 30 seconds
 
 Once at their spot with a mage within 6 meters, the Merchant strikes their deal with the Dvergr, once a visit (see [Dvergr Envoys in a City](TRADER.md#dvergr-envoys-in-a-city) in TRADER.md).
 

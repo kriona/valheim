@@ -1005,6 +1005,7 @@ Word of what you do gets around, and the PC Vikings pass it on - each piece of n
 
 ## The Dvergr
 
+- A Dvergr envoy's mages keeping with a city's Jarl sit in chairs in the Jarl's house (see [In a City](EVENTS.md#in-a-city-2) in EVENTS.md). The game's Dvergr have no sitting in their animations, so it's posed by bending their bones over the standing animation: their hips on the seat, their legs bent over its edge, their weapon slung on their back and their hands resting on their thighs. The chair they sit in is saved with them, so everyone sees them sitting
 - Inside a village or city, the game's Dvergr - a Dvergr envoy's (see [Dvergr Envoy](EVENTS.md#dvergr-envoy) in EVENTS.md), or any that wander in - carry their weapons slung on their backs, a rogue's crossbow or a mage's staff leaning toward the right shoulder, their arms hanging at their sides and swinging as they walk. The moment one is alerted or attacks, the weapon is back in their hand, and they sling it again 5 seconds after their last fight. Outside villages they keep it in hand. Dvergr Vikings carry their gear as PC Vikings do
 
 ## Dvergr Vikings

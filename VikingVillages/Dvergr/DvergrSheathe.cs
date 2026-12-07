@@ -110,6 +110,13 @@ namespace VikingVillages
 		private float nextPlaceCheck;
 
 		/// <summary>
+		/// The chair it's seated in on this client, ZDOID.None while it stands, and when to look again for a chair its ZDO
+		/// names that isn't loaded, in Time.time seconds (see FollowSeat)
+		/// </summary>
+		private ZDOID seatShown = ZDOID.None;
+		private float nextSeatLook;
+
+		/// <summary>
 		/// How far along its arms' swing it is, in swings
 		/// </summary>
 		private float swing;
@@ -208,6 +215,7 @@ namespace VikingVillages
 				Unsling();
 				return;
 			}
+			FollowSeat();
 			if ((ai != null && ai.IsAlerted()) || humanoid.InAttack())
 			{
 				lastFight = Time.time;
@@ -226,6 +234,33 @@ namespace VikingVillages
 			else if (!sling && slung != null)
 			{
 				Unsling();
+			}
+		}
+
+		/// <summary>
+		/// Seats the Dvergr in the chair its ZDO says, or stands it up when the ZDO has it standing or the mod is off
+		/// (see DvergrSitPose.SetSeat) - looking for a chair that isn't loaded yet once every PlaceCheck seconds
+		/// </summary>
+		private void FollowSeat()
+		{
+			ZDOID seat = (ModSwitch.IsOn ? DvergrSitPose.SeatOf(humanoid) : ZDOID.None);
+			if (seat == ZDOID.None)
+			{
+				if (seatShown != ZDOID.None)
+				{
+					seatShown = ZDOID.None;
+					DvergrSitPose.StandUp(humanoid);
+				}
+				return;
+			}
+			if ((seat == seatShown && DvergrSitPose.Sitting(humanoid)) || Time.time < nextSeatLook)
+			{
+				return;
+			}
+			nextSeatLook = Time.time + PlaceCheck;
+			if (DvergrSitPose.SitFromZDO(humanoid, seat))
+			{
+				seatShown = seat;
 			}
 		}
 
