@@ -23,5 +23,22 @@ namespace VikingVillages.Tests
 		{
 			Assert.Equal(expected, PortalVillageQueue.QuietFrames(fps, worst));
 		}
+
+		/// <summary>
+		/// Checks that a game is settled enough to ask where a portal leads with any frame rate measured, so long as no
+		/// frame took much too long
+		/// </summary>
+		/// <param name="worst">The longest frame, in seconds, -1 for none measured</param>
+		/// <param name="expected">Whether it's ready</param>
+		[Theory]
+		[InlineData(0.03f, true)]
+		[InlineData(0.3f, true)]
+		[InlineData(0.5f, true)]
+		[InlineData(0.6f, false)]
+		[InlineData(-1f, false)]
+		public void ReadyNeedsNoFrameMuchTooLong(float worst, bool expected)
+		{
+			Assert.Equal(expected, PortalVillageQueue.ReadyFrames(worst));
+		}
 	}
 }

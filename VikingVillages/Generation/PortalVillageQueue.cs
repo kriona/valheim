@@ -4,12 +4,16 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Sets up the villages portals lead to - an Ashlands or Deep North village's portal home (see VillagePortals) and
-	/// each of a city's hub portals (see CityHub) - one at a time across the world, in the background, so a portal opens
-	/// on a village that's ready. A client asks about a portal only while its game is quiet (see Quiet), and the server
-	/// starts on it only then: it finds the village on the other side and makes its farm (see VillagePortalSites), then
-	/// runs the area around it in that client's game, the way it runs the area around a ward (see WardSimulation), until
-	/// the village's paths are laid, its pieces put right and its vikings come - and only then answers
+	/// Finds and sets up the villages portals lead to - an Ashlands or Deep North village's portal home (see
+	/// VillagePortals) and each of a city's hub portals (see CityHub) - in the background, in two passes across the
+	/// world. A client asks about a portal while its game is settled (see Ready), and the server takes the questions one
+	/// at a time, finding the village on the other side and making its farm (see VillagePortalSites). A city's hub
+	/// portal is answered as soon as its village is found, so all of a city's hub portals are joined within seconds of
+	/// each other, and its village is set up in the second pass. Once no question waits, the second pass runs the area
+	/// around each village found in turn in the game of a player whose game is quiet (see Quiet), the way it runs the
+	/// area around a ward (see WardSimulation), until the village's paths are laid, its pieces put right and its vikings
+	/// come. An Ashlands or Deep North village's portal home is answered only once its village is set up, so it opens on
+	/// a village that's ready, and the second pass takes those villages first
 	/// </summary>
 	internal static class PortalVillageQueue
 	{
@@ -28,17 +32,31 @@ namespace VikingVillages
 		private const float QuietFrameMax = 0.2f;
 
 		/// <summary>
-		/// How long after a client last asked about a portal the server still starts on it, since a client asks only while
-		/// its game is quiet, and the most seconds the server runs a village's area waiting for it to be set up before it
-		/// answers anyway, in seconds
+		/// The longest any frame of the last QuietWindow can take for this client's game to count as settled enough to
+		/// ask where a portal leads, in seconds - finding a village takes the server a few seconds, with about one long
+		/// frame on a player's own server, so a busy game still asks
 		/// </summary>
-		private const float QuietAskAge = AskInterval * 2f + CheckInterval;
+		private const float ReadyFrameMax = 0.5f;
+
+		/// <summary>
+		/// How long after a client last asked about a portal the server still starts on it, since a client asks only while
+		/// its game is settled, and the most seconds the server runs a village's area waiting for it to be set up, in
+		/// seconds
+		/// </summary>
+		private const float AskAge = AskInterval * 2f + CheckInterval;
 		private const float ReadyMax = 600f;
 
 		/// <summary>
-		/// A question the server has about a portal - the question, how to answer it, when its client last asked it,
-		/// whether the server has started on it, and whether the village on its other side has been found and its farm
-		/// made, with the answer and when its area started running
+		/// The routed RPC a player's game tells the server it's quiet by, the seconds between its telling, and how long
+		/// after a player's game last said it was quiet the server still starts something in it
+		/// </summary>
+		private const string QuietRpc = "kri_vv_CityQuiet";
+		private const float QuietInterval = 5f;
+		private const float QuietAge = QuietInterval * 2f + CheckInterval;
+
+		/// <summary>
+		/// A question the server has about a portal - the question, how to answer it, when its client last asked it, and
+		/// whether the server has started on it
 		/// </summary>
 		private class Job
 		{
@@ -46,9 +64,18 @@ namespace VikingVillages
 			public System.Action<VillagePortals.Request, VillagePortals.Answer> Reply;
 			public float AskedAt;
 			public bool Started;
-			public bool Found;
+		}
+
+		/// <summary>
+		/// A village found for a portal, waiting for the second pass to set it up - the question's key, the question, how
+		/// to answer it once the village is set up, or null for a city's hub portal, answered already, and the answer
+		/// </summary>
+		private class Setup
+		{
+			public string Key;
+			public VillagePortals.Request Request;
+			public System.Action<VillagePortals.Request, VillagePortals.Answer> Reply;
 			public VillagePortals.Answer Answer;
-			public float RunSince;
 		}
 
 		/// <summary>
@@ -61,6 +88,22 @@ namespace VikingVillages
 		private static float nextCheck;
 
 		/// <summary>
+		/// The villages found waiting to be set up, in the order they were found, the one whose area is running, or null,
+		/// whose game runs it, and since when
+		/// </summary>
+		private static readonly List<Setup> setups = new List<Setup>();
+		private static Setup setting;
+		private static long runner;
+		private static float runSince;
+
+		/// <summary>
+		/// On the server, when each player's game last said it was quiet, by their session - and on a player's game,
+		/// when it next says it's quiet
+		/// </summary>
+		private static readonly Dictionary<long, float> quietAt = new Dictionary<long, float>();
+		private static float nextQuiet;
+
+		/// <summary>
 		/// This client's frame rate - the frames and seconds of the time being measured and its longest frame, and the
 		/// average frames a second and longest frame of the last QuietWindow measured, or 0 and -1 before one has been
 		/// </summary>
@@ -71,24 +114,51 @@ namespace VikingVillages
 		private static float lastWorst = -1f;
 
 		/// <summary>
-		/// Whether this client's game was quiet enough to ask about a portal when it last looked (see IsQuiet)
+		/// Whether this client's game was quiet enough to set up a portal's village or build a city in the background when
+		/// it last looked - settled, with a steady frame rate (see QuietFrames)
 		/// </summary>
 		public static bool Quiet { get; private set; }
 
 		/// <summary>
-		/// Forgets the server's questions when a world is joined or left
+		/// Whether this client's game was settled enough to ask where a portal leads when it last looked - settled, with
+		/// no frame much too long (see ReadyFrames)
+		/// </summary>
+		public static bool Ready { get; private set; }
+
+		/// <summary>
+		/// Registers the RPC a player's game tells the server it's quiet by, starting the world with no questions
+		/// </summary>
+		public static void Register()
+		{
+			if (ZRoutedRpc.instance != null)
+			{
+				ZRoutedRpc.instance.Register(QuietRpc, OnQuiet);
+			}
+			Forget();
+		}
+
+		/// <summary>
+		/// Forgets the server's questions, the villages waiting to be set up and the players' quiet games when a world is
+		/// joined or left
 		/// </summary>
 		public static void Forget()
 		{
 			jobs.Clear();
 			jobOrder.Clear();
 			current = null;
+			setups.Clear();
+			setting = null;
+			runner = 0L;
+			quietAt.Clear();
+			nextQuiet = 0f;
 			Quiet = false;
+			Ready = false;
 		}
 
 		/// <summary>
-		/// Measures this client's frame rate, and every CheckInterval seconds looks at whether its game is quiet and, on
-		/// the server, works on the questions - call it from the plugin's Update
+		/// Measures this client's frame rate, and every CheckInterval seconds looks at whether its game is settled and
+		/// quiet, telling the server every QuietInterval seconds while it's quiet, and on the server works on the
+		/// questions and the villages waiting to be set up - call it from the plugin's Update
 		/// </summary>
 		public static void Update()
 		{
@@ -98,11 +168,77 @@ namespace VikingVillages
 				return;
 			}
 			nextCheck = Time.time + CheckInterval;
-			Quiet = IsQuiet();
+			bool settled = Settled(out string why);
+			bool quiet = (settled && QuietFrames(lastFps, lastWorst));
+			if (quiet != Quiet && (TestLog.On || Player.m_debugMode))
+			{
+				string frames = ((lastWorst >= 0f) ? (lastFps.ToString("F0") + " fps over the last " + QuietWindow.ToString("F0") + "s, its slowest frame " + (lastWorst * 1000f).ToString("F0") + "ms") : "no frame rate measured yet");
+				Plugin.Log.LogInfo("Quiet: this game is " + (quiet ? "quiet" : "busy") + " - " + (settled ? frames : why));
+			}
+			Quiet = quiet;
+			Ready = (settled && ReadyFrames(lastWorst));
+			if (Quiet && Time.time >= nextQuiet)
+			{
+				nextQuiet = Time.time + QuietInterval;
+				if (ZNet.instance.IsServer())
+				{
+					quietAt[ZDOMan.GetSessionID()] = Time.time;
+				}
+				else
+				{
+					ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.instance.GetServerPeerID(), QuietRpc);
+				}
+			}
 			if (ZNet.instance.IsServer())
 			{
 				Work();
+				SetUp();
 			}
+		}
+
+		/// <summary>
+		/// Notes that a player's game is quiet, on the server
+		/// </summary>
+		/// <param name="sender">The player's peer</param>
+		private static void OnQuiet(long sender)
+		{
+			if (ZNet.instance != null && ZNet.instance.IsServer())
+			{
+				quietAt[sender] = Time.time;
+			}
+		}
+
+		/// <summary>
+		/// Finds a player whose game said it was quiet within QuietAge and who's still in the world, on the server -
+		/// the one preferred when their game is, or else the first whose game is free for the work
+		/// </summary>
+		/// <param name="preferred">The session of the player preferred, or 0 for none</param>
+		/// <param name="free">Checks whether a player's game is free for the work, by their session</param>
+		/// <returns>Their session, or 0 when there's none</returns>
+		internal static long QuietPlayer(long preferred, System.Predicate<long> free)
+		{
+			if (preferred != 0L && IsQuietPlayer(preferred) && free(preferred))
+			{
+				return(preferred);
+			}
+			foreach (long session in quietAt.Keys)
+			{
+				if (IsQuietPlayer(session) && free(session))
+				{
+					return(session);
+				}
+			}
+			return(0L);
+		}
+
+		/// <summary>
+		/// Checks whether a player's game said it was quiet within QuietAge and they're still in the world, on the server
+		/// </summary>
+		/// <param name="session">The player's session</param>
+		/// <returns>True when it did</returns>
+		private static bool IsQuietPlayer(long session)
+		{
+			return(quietAt.TryGetValue(session, out float at) && Time.time - at <= QuietAge && Connected(session));
 		}
 
 		/// <summary>
@@ -127,17 +263,28 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether this client's game is quiet enough to start on a portal's village - its player in the world and
-		/// not teleporting, the ground around them loaded, no city it runs still being built, and its frame rate steady
-		/// over the last QuietWindow (see QuietFrames), which a village laying its paths or anything else that holds up a
-		/// frame breaks
+		/// Checks whether this client's game is settled - its player in the world and not teleporting, the ground around
+		/// them loaded, and no city it runs still being built
 		/// </summary>
+		/// <param name="why">Set to why it isn't, for the log, or "" when it is</param>
 		/// <returns>True when it is</returns>
-		private static bool IsQuiet()
+		private static bool Settled(out string why)
 		{
+			why = "";
 			Player player = Player.m_localPlayer;
-			if (player == null || player.IsTeleporting() || ZoneSystem.instance == null || !ZoneSystem.instance.IsActiveAreaLoaded() || !QuietFrames(lastFps, lastWorst))
+			if (player == null)
 			{
+				why = "its player isn't in the world";
+				return(false);
+			}
+			if (player.IsTeleporting())
+			{
+				why = "its player is teleporting";
+				return(false);
+			}
+			if (ZoneSystem.instance == null || !ZoneSystem.instance.IsActiveAreaLoaded())
+			{
+				why = "the ground around its player is loading";
 				return(false);
 			}
 			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
@@ -145,6 +292,7 @@ namespace VikingVillages
 				int prefab = instance.Key.GetPrefab();
 				if (instance.Value != null && (CityAnchor.IsAnchor(prefab) || CityAnchor.IsLayout(prefab)) && instance.Value.IsOwner() && !CityBuilder.IsBuilt(instance.Key))
 				{
+					why = "it's building the city at " + instance.Key.GetPosition().ToString("F0");
 					return(false);
 				}
 			}
@@ -152,8 +300,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a game's frame rate is steady enough to start on a portal's village - averaging at least
-		/// QuietFps frames a second, with none taking longer than QuietFrameMax
+		/// Checks whether a game's frame rate is steady enough to set up a portal's village or build a city - averaging at
+		/// least QuietFps frames a second, with none taking longer than QuietFrameMax
 		/// </summary>
 		/// <param name="fps">The average frames a second, 0 when none has been measured</param>
 		/// <param name="worst">The longest frame, in seconds, or -1 when none has been measured</param>
@@ -164,8 +312,20 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Takes a client's question about a portal on the server, noting that its game is quiet - a new one goes to the
-		/// back of the queue, and one asked already has who asked and the name updated
+		/// Checks whether a game's frame rate is steady enough to ask where a portal leads - none of its frames taking
+		/// longer than ReadyFrameMax, however few a second it has
+		/// </summary>
+		/// <param name="worst">The longest frame, in seconds, or -1 when none has been measured</param>
+		/// <returns>True when it is</returns>
+		internal static bool ReadyFrames(float worst)
+		{
+			return(worst >= 0f && worst <= ReadyFrameMax);
+		}
+
+		/// <summary>
+		/// Takes a client's question about a portal on the server, noting that its game is settled - a new one goes to the
+		/// back of the queue, and one asked already has who asked and the name updated. One whose village is waiting to be
+		/// set up has who asked updated, and a city's hub portal's, answered already, is answered again
 		/// </summary>
 		/// <param name="key">What the question is about, the same each time it's asked</param>
 		/// <param name="request">The question</param>
@@ -179,16 +339,27 @@ namespace VikingVillages
 				job.AskedAt = Time.time;
 				return;
 			}
+			Setup setup = setups.Find((Setup waiting) => waiting.Key == key);
+			if (setup != null)
+			{
+				setup.Request.Sender = request.Sender;
+				if (setup.Reply == null)
+				{
+					reply(setup.Request, setup.Answer);
+				}
+				return;
+			}
 			jobs[key] = new Job { Request = request, Reply = reply, AskedAt = Time.time };
 			jobOrder.Add(key);
 		}
 
 		/// <summary>
 		/// Works on the questions on the server, one at a time - starting on the first asked whose client asked again
-		/// within QuietAskAge, so its game is quiet, finding, generating and naming the village on the other side, then
-		/// running the area around it in that client's game (see RunningFor) until it's set up (see IsSetUp), or for
-		/// ReadyMax seconds at most, and answering. A question its client stopped asking before it was started on, or
-		/// whose client left while it was, is dropped, and asked again by the client that runs the portal's village next
+		/// within AskAge, so its game is settled, and finding, generating and naming the village on the other side. A
+		/// city's hub portal is answered then, and an Ashlands or Deep North village's portal home once its village is set
+		/// up, and either way the village waits to be set up (see SetUp). A question its client stopped asking before it
+		/// was started on, or whose client left while it was, is dropped, and asked again by the client that runs the
+		/// portal's village or city next
 		/// </summary>
 		private static void Work()
 		{
@@ -199,14 +370,14 @@ namespace VikingVillages
 			foreach (string key in new List<string>(jobOrder))
 			{
 				Job waiting = jobs[key];
-				if (!waiting.Started && Time.time - waiting.AskedAt > QuietAskAge * 2f)
+				if (!waiting.Started && Time.time - waiting.AskedAt > AskAge * 2f)
 				{
 					Drop(key);
 				}
 			}
 			if (current == null)
 			{
-				current = jobOrder.Find((string key) => Time.time - jobs[key].AskedAt <= QuietAskAge);
+				current = jobOrder.Find((string key) => Time.time - jobs[key].AskedAt <= AskAge);
 				if (current == null)
 				{
 					return;
@@ -214,61 +385,210 @@ namespace VikingVillages
 				Job starting = jobs[current];
 				starting.Started = true;
 				starting.Request.Since = Time.time;
-				Plugin.Log.LogInfo("Portal: started finding the village for " + Describe(starting.Request) + " to lead to, with its player's game quiet");
+				Plugin.Log.LogInfo("Portal: started finding the village for " + Describe(starting.Request) + " to lead to, with its player's game settled");
 			}
-			Job job = jobs[current];
+			string working = current;
+			Job job = jobs[working];
 			VillagePortals.Request request = job.Request;
 			if (!Connected(request.Sender))
 			{
-				Plugin.Log.LogInfo("Portal: the player whose game was setting up the village for " + Describe(request) + " left, so it waits to be asked again");
-				Drop(current);
+				Plugin.Log.LogInfo("Portal: the player who asked where " + Describe(request) + " leads left, so it waits to be asked again");
+				Drop(working);
 				return;
 			}
-			if (!job.Found)
+			VillagePortals.Answer found;
+			bool done;
+			try
 			{
-				VillagePortals.Answer found;
-				bool done;
-				try
-				{
-					done = VillagePortalSites.Advance(request, out found);
-				}
-				catch (System.Exception exception)
-				{
-					Plugin.Log.LogWarning("Couldn't find where " + Describe(request) + " leads: " + exception);
-					found = new VillagePortals.Answer();
-					done = true;
-				}
-				if (!done)
-				{
-					return;
-				}
-				if (!found.Found)
-				{
-					job.Reply(request, found);
-					Drop(current);
-					return;
-				}
-				job.Found = true;
-				job.Answer = found;
-				job.RunSince = Time.time;
-				Plugin.Log.LogInfo("Portal: running the area around the village " + found.DestinationName + " at " + found.Destination.ToString("F0") + " in the game of the player who asked until it's set up, for " + Describe(request));
+				done = VillagePortalSites.Advance(request, out found);
 			}
-			ZDO generator = VillageRespawn.FindGenerator(job.Answer.Destination);
-			bool ready = IsSetUp(generator);
-			if (!ready && Time.time - job.RunSince < ReadyMax)
+			catch (System.Exception exception)
+			{
+				Plugin.Log.LogWarning("Couldn't find where " + Describe(request) + " leads: " + exception);
+				found = new VillagePortals.Answer();
+				done = true;
+			}
+			if (!done)
 			{
 				return;
 			}
-			if (ready)
+			Drop(working);
+			if (!found.Found)
 			{
-				Plugin.Log.LogInfo("Portal: the village " + job.Answer.DestinationName + " at " + job.Answer.Destination.ToString("F0") + " is set up, " + (Time.time - job.RunSince).ToString("F0") + "s after its area started running, so " + Describe(request) + " is joined to it");
+				job.Reply(request, found);
+				return;
+			}
+			if (request.City)
+			{
+				job.Reply(request, found);
+				Plugin.Log.LogInfo("Portal: found the village " + found.DestinationName + " at " + found.Destination.ToString("F0") + " for " + Describe(request) + ", so it's joined to it now, and the village is set up once no portal waits on its village being found");
 			}
 			else
 			{
-				Plugin.Log.LogWarning("Portal: the village " + job.Answer.DestinationName + " at " + job.Answer.Destination.ToString("F0") + " wasn't set up after " + ReadyMax.ToString("F0") + "s of running its area, so " + Describe(request) + " is joined to it as it is");
+				Plugin.Log.LogInfo("Portal: found the village " + found.DestinationName + " at " + found.Destination.ToString("F0") + " for " + Describe(request) + ", which is joined to it once it's set up");
 			}
-			job.Reply(request, job.Answer);
-			Drop(current);
+			Queue(new Setup { Key = working, Request = request, Reply = (request.City ? null : job.Reply), Answer = found });
+		}
+
+		/// <summary>
+		/// Adds a village found for a portal to the villages waiting to be set up, or updates the one already waiting for
+		/// the same question
+		/// </summary>
+		/// <param name="setup">The village</param>
+		private static void Queue(Setup setup)
+		{
+			Setup waiting = setups.Find((Setup other) => other.Key == setup.Key);
+			if (waiting == null)
+			{
+				setups.Add(setup);
+				return;
+			}
+			waiting.Request = setup.Request;
+			waiting.Reply = setup.Reply;
+			waiting.Answer = setup.Answer;
+		}
+
+		/// <summary>
+		/// Works on the villages found waiting to be set up, on the server - keeping the one whose area is running going in
+		/// its player's game (see RunningFor) until it's set up (see IsSetUp), its player leaves or it has run ReadyMax
+		/// seconds, then, once no question waits, starting on the next, an Ashlands or Deep North village's first, in the
+		/// game of a player whose game is quiet and isn't building a city in the background, the player who asked
+		/// preferred. One set up already is done with, and one with no village is dropped with a warning (see NoVillage),
+		/// and either way an Ashlands or Deep North village's portal home is answered
+		/// </summary>
+		private static void SetUp()
+		{
+			if (setting != null)
+			{
+				Setup running = setting;
+				ZDO generator = VillageRespawn.FindGenerator(running.Answer.Destination);
+				string none = NoVillage(generator, running.Answer.Destination);
+				if (IsSetUp(generator))
+				{
+					Plugin.Log.LogInfo("Portal: the village " + Names(running) + " is set up, " + (Time.time - runSince).ToString("F0") + "s after its area started running, " + Joined(running, false));
+					Finish(running);
+				}
+				else if (none.Length > 0)
+				{
+					Plugin.Log.LogWarning("Portal: stopped running the area around the village " + Names(running) + " - " + none + " - " + Joined(running, true));
+					Finish(running);
+				}
+				else if (!Connected(runner))
+				{
+					Plugin.Log.LogInfo("Portal: the player whose game was setting up the village " + Names(running) + " left, so it waits for another quiet game");
+					setting = null;
+					runner = 0L;
+				}
+				else if (Time.time - runSince >= ReadyMax)
+				{
+					Plugin.Log.LogWarning("Portal: the village " + Names(running) + " wasn't set up after " + ReadyMax.ToString("F0") + "s of running its area, so it's left to set itself up when a player gets there - " + Joined(running, true));
+					Finish(running);
+				}
+				return;
+			}
+			if (setups.Count == 0 || jobs.Count > 0)
+			{
+				return;
+			}
+			foreach (Setup waiting in new List<Setup>(setups))
+			{
+				ZDO generator = VillageRespawn.FindGenerator(waiting.Answer.Destination);
+				string none = NoVillage(generator, waiting.Answer.Destination);
+				if (IsSetUp(generator))
+				{
+					Plugin.Log.LogInfo("Portal: the village " + Names(waiting) + " is set up already, " + Joined(waiting, false));
+					Finish(waiting);
+				}
+				else if (none.Length > 0)
+				{
+					Plugin.Log.LogWarning("Portal: dropped the village " + Names(waiting) + " from those waiting to be set up - " + none + " - " + Joined(waiting, true));
+					Finish(waiting);
+				}
+			}
+			Setup next = setups.Find((Setup waiting) => !waiting.Request.City) ?? ((setups.Count > 0) ? setups[0] : null);
+			if (next == null)
+			{
+				return;
+			}
+			long session = QuietPlayer(next.Request.Sender, (long player) => CitySetupQueue.RunningFor(player).Count == 0);
+			if (session == 0L)
+			{
+				return;
+			}
+			setting = next;
+			runner = session;
+			runSince = Time.time;
+			Plugin.Log.LogInfo("Portal: running the area around the village " + Names(next) + " in the game of " + ((session == next.Request.Sender) ? "the player who asked" : "a quiet player") + " until it's set up, for " + Describe(next.Request));
+		}
+
+		/// <summary>
+		/// Finds why a village found for a portal has no village to set up - its farm's generator gone, the farm left
+		/// abandoned as it was generated, with no farmhouses noted for paths, or abandoned later for want of room for its
+		/// bonfire
+		/// </summary>
+		/// <param name="generator">Its farm's generator, or null when it isn't found</param>
+		/// <param name="farm">Where its farm stands</param>
+		/// <returns>Why, for the log, or "" when it has a village</returns>
+		private static string NoVillage(ZDO generator, Vector3 farm)
+		{
+			if (generator == null)
+			{
+				return("its farm's generator is gone");
+			}
+			if (generator.GetBool(VillagePaths.AbandonedKey))
+			{
+				return("it was abandoned for want of room for its bonfire");
+			}
+			if (FarmSpawns.StaysAbandoned(farm) || generator.GetByteArray(VillagePaths.HousesKey) == null)
+			{
+				return("its farm was left abandoned, with no village");
+			}
+			return("");
+		}
+
+		/// <summary>
+		/// Answers the question of a village found for a portal once it's done with, when it's an Ashlands or Deep North
+		/// village's portal home, and drops it from those waiting to be set up
+		/// </summary>
+		/// <param name="setup">The village</param>
+		private static void Finish(Setup setup)
+		{
+			if (setup.Reply != null)
+			{
+				setup.Reply(setup.Request, setup.Answer);
+			}
+			setups.Remove(setup);
+			if (setting == setup)
+			{
+				setting = null;
+				runner = 0L;
+			}
+		}
+
+		/// <summary>
+		/// Words the name and place of a village found for a portal, for the log
+		/// </summary>
+		/// <param name="setup">The village</param>
+		/// <returns>The words</returns>
+		private static string Names(Setup setup)
+		{
+			return(setup.Answer.DestinationName + " at " + setup.Answer.Destination.ToString("F0"));
+		}
+
+		/// <summary>
+		/// Words how a village found for a portal leaves the portal as it's done with, for the log - joined to it now, for
+		/// an Ashlands or Deep North village's portal home, or joined already, for a city's hub portal
+		/// </summary>
+		/// <param name="setup">The village</param>
+		/// <param name="asItIs">Whether the village isn't set up, so the portal is joined to it as it is</param>
+		/// <returns>The words</returns>
+		private static string Joined(Setup setup, bool asItIs)
+		{
+			if (setup.Reply == null)
+			{
+				return(Describe(setup.Request) + " was joined to it already");
+			}
+			return("so " + Describe(setup.Request) + " is joined to it" + (asItIs ? " as it is" : ""));
 		}
 
 		/// <summary>
@@ -317,17 +637,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists the villages a player's game runs the area around on the server's behalf, for a portal waiting on them
-		/// to be set up (see WardSimulation)
+		/// Lists the villages a player's game runs the area around on the server's behalf, to set up a village found for
+		/// a portal (see WardSimulation)
 		/// </summary>
 		/// <param name="session">The player's session</param>
 		/// <returns>Where their farms stand, none when the player runs none</returns>
 		internal static List<Vector3> RunningFor(long session)
 		{
 			List<Vector3> farms = new List<Vector3>();
-			if (current != null && jobs.TryGetValue(current, out Job job) && job.Found && job.Request.Sender == session)
+			if (setting != null && runner == session)
 			{
-				farms.Add(job.Answer.Destination);
+				farms.Add(setting.Answer.Destination);
 			}
 			return(farms);
 		}

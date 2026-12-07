@@ -14,8 +14,8 @@ namespace VikingVillages
 	/// A portal goes up as its village's paths are laid, named after its village with " #1" after the name (see
 	/// WaitingTag), which no other portal has, so it leads nowhere until the village on its other side is set up. Only
 	/// the server has the world's plan of its locations and every portal, so the client that runs an Ashlands or Deep
-	/// North village asks it where the portal leads while its game is quiet, and the server sets up the village on the
-	/// other side in the background, one portal of the world's at a time, the same as a city's hub portals (see
+	/// North village asks it where the portal leads while its game is settled, and the server sets up the village on the
+	/// other side in the background, one portal of the world's at a time, like a city's hub portals' (see
 	/// PortalVillageQueue): it finds the village (see VillagePortalSites), generates its farm, names it and puts its
 	/// portal up at the farm's middle, where it waits for the farm's paths to be laid - and whoever lays them takes it
 	/// down and puts it up again on open ground of its own (see FindSite) with its path and sign. Once that village is
@@ -252,7 +252,7 @@ namespace VikingVillages
 			ZRoutedRpc.instance.Register<ZDOID, ZPackage>(AnswerRpc, OnAnswer);
 			ZRoutedRpc.instance.Register<ZDOID, Vector3>(LinkAskRpc, OnLinkAsk);
 			ZRoutedRpc.instance.Register<ZDOID, ZPackage>(LinkAnswerRpc, OnLinkAnswer);
-			PortalVillageQueue.Forget();
+			PortalVillageQueue.Register();
 		}
 
 		/// <summary>
@@ -524,8 +524,8 @@ namespace VikingVillages
 		/// Joins an Ashlands or Deep North village's portal once the server has answered where it leads - naming it the
 		/// same as the portal in the village on its other side, noting that village on the generator and the portal, and
 		/// hanging a sign on it naming that village, noted among the village's pieces so its vikings build it back. Until
-		/// then it asks the server every PortalVillageQueue.AskInterval seconds while this client's game is quiet (see
-		/// PortalVillageQueue.Quiet). A portal the server finds nowhere for keeps its name and leads nowhere
+		/// then it asks the server every PortalVillageQueue.AskInterval seconds while this client's game is settled (see
+		/// PortalVillageQueue.Ready). A portal the server finds nowhere for keeps its name and leads nowhere
 		/// </summary>
 		/// <param name="view">The village's farm's generator, owned by this client</param>
 		private static void JoinHome(ZNetView view)
@@ -559,7 +559,7 @@ namespace VikingVillages
 				Plugin.Log.LogInfo("Portal: joined the portal of the village at " + farm.ToString("F0") + " to " + answer.DestinationName + " at " + answer.Destination.ToString("F0") + ", naming it " + answer.Tag + ((portal == null) ? " - it's down, so its vikings build it back with that name" : ""));
 				return;
 			}
-			if (!PortalVillageQueue.Quiet || !HomeName(zdo, farm, out string name))
+			if (!PortalVillageQueue.Ready || !HomeName(zdo, farm, out string name))
 			{
 				return;
 			}

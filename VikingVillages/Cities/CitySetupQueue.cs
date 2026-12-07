@@ -14,23 +14,18 @@ namespace VikingVillages
 	internal static class CitySetupQueue
 	{
 		/// <summary>
-		/// The routed RPCs a player tells the server a city's map was bought by, and that their game is quiet by
+		/// The routed RPC a player tells the server a city's map was bought by
 		/// </summary>
 		private const string WantRpc = "kri_vv_CityWanted";
-		private const string QuietRpc = "kri_vv_CityQuiet";
 
 		/// <summary>
-		/// Seconds between a player's games telling the server it's quiet, and between the server's looks at the cities
-		/// wanted
+		/// Seconds between the server's looks at the cities wanted
 		/// </summary>
-		private const float QuietInterval = 5f;
 		private const float CheckInterval = 1f;
 
 		/// <summary>
-		/// How long after a player's game last said it was quiet the server still starts a city in it, and the most
-		/// seconds it runs a city's ground in one player's game before it gives it a rest, in seconds
+		/// The most seconds the server runs a city's ground in one player's game before it gives it a rest
 		/// </summary>
-		private const float QuietAge = QuietInterval * 2f + CheckInterval;
 		private const float RunMax = 1800f;
 
 		/// <summary>
@@ -39,37 +34,31 @@ namespace VikingVillages
 		private const float AnchorMatch = 1f;
 
 		/// <summary>
-		/// On the server, when each player's game last said it was quiet, by their session, the city being built in the
-		/// background, whose game builds it and since when, and when it next looks at the cities wanted - and on a
-		/// player's game, when it next says it's quiet
+		/// On the server, the city being built in the background, whose game builds it and since when, and when it next
+		/// looks at the cities wanted
 		/// </summary>
-		private static readonly Dictionary<long, float> quietAt = new Dictionary<long, float>();
 		private static ZDOID current = ZDOID.None;
 		private static long runner;
 		private static float runSince;
 		private static float nextCheck;
-		private static float nextQuiet;
 
 		/// <summary>
-		/// Registers the RPCs with a world's routed RPC, starting the world with no city being built
+		/// Registers the RPC with a world's routed RPC, starting the world with no city being built
 		/// </summary>
 		public static void Register()
 		{
 			ZRoutedRpc.instance.Register<Vector3>(WantRpc, OnWant);
-			ZRoutedRpc.instance.Register(QuietRpc, OnQuiet);
 			Forget();
 		}
 
 		/// <summary>
-		/// Forgets the city being built and the players' quiet games, as a world is joined or left
+		/// Forgets the city being built, as a world is joined or left
 		/// </summary>
 		public static void Forget()
 		{
-			quietAt.Clear();
 			current = ZDOID.None;
 			runner = 0L;
 			nextCheck = 0f;
-			nextQuiet = 0f;
 		}
 
 		/// <summary>
@@ -118,38 +107,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Notes that a player's game is quiet, on the server
-		/// </summary>
-		/// <param name="sender">The player's peer</param>
-		private static void OnQuiet(long sender)
-		{
-			if (ZNet.instance != null && ZNet.instance.IsServer())
-			{
-				quietAt[sender] = Time.time;
-			}
-		}
-
-		/// <summary>
-		/// Tells the server every QuietInterval seconds while this game is quiet, and on the server, every CheckInterval
-		/// seconds, works on the cities wanted - call it from the plugin's Update
+		/// Works on the cities wanted on the server, every CheckInterval seconds - call it from the plugin's Update
 		/// </summary>
 		public static void Update()
 		{
 			if (ZNet.instance == null || ZDOMan.instance == null || ZRoutedRpc.instance == null)
 			{
 				return;
-			}
-			if (PortalVillageQueue.Quiet && Time.time >= nextQuiet)
-			{
-				nextQuiet = Time.time + QuietInterval;
-				if (ZNet.instance.IsServer())
-				{
-					quietAt[ZDOMan.GetSessionID()] = Time.time;
-				}
-				else
-				{
-					ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.instance.GetServerPeerID(), QuietRpc);
-				}
 			}
 			if (!ZNet.instance.IsServer() || Time.time < nextCheck)
 			{
@@ -162,8 +126,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Works on the cities wanted, on the server - keeping the one being built running in its player's game until
 		/// it's built and its vikings have come (see Done), its player leaves or it has run RunMax seconds, then starting
-		/// on the next one not built that no other player's game runs, in the game of a player whose game said it was
-		/// quiet within QuietAge and isn't setting up a portal's village
+		/// on the next one not built that no other player's game runs, in the game of a player whose game is quiet and
+		/// isn't setting up a portal's village (see PortalVillageQueue.QuietPlayer)
 		/// </summary>
 		private static void Work()
 		{
@@ -198,7 +162,7 @@ namespace VikingVillages
 			{
 				return;
 			}
-			long session = QuietPlayer();
+			long session = PortalVillageQueue.QuietPlayer(0L, (long player) => PortalVillageQueue.RunningFor(player).Count == 0);
 			if (session == 0L)
 			{
 				return;
@@ -207,23 +171,6 @@ namespace VikingVillages
 			runner = session;
 			runSince = Time.time;
 			Plugin.Log.LogInfo("City: started building the city at " + next.GetPosition().ToString("F0") + " in the background, running its ground in the game of a quiet player");
-		}
-
-		/// <summary>
-		/// Finds a player whose game said it was quiet within QuietAge, who's still in the world and isn't setting up a
-		/// portal's village (see PortalVillageQueue.RunningFor)
-		/// </summary>
-		/// <returns>Their session, or 0 when there's none</returns>
-		private static long QuietPlayer()
-		{
-			foreach (KeyValuePair<long, float> quiet in quietAt)
-			{
-				if (Time.time - quiet.Value <= QuietAge && Connected(quiet.Key) && PortalVillageQueue.RunningFor(quiet.Key).Count == 0)
-				{
-					return(quiet.Key);
-				}
-			}
-			return(0L);
 		}
 
 		/// <summary>

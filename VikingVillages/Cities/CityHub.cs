@@ -14,10 +14,11 @@ namespace VikingVillages
 	/// </summary>
 	/// <remarks>
 	/// Until it's joined, each hub portal goes by the city's name and its number, like "Ravensh #1" (see
-	/// VillagePortals.WaitingTag), which no other portal has, so it leads nowhere. The hub's portals are taken in the
-	/// order of where they stand in its design, so each city's are joined the same way, one at a time, and the server
-	/// sets up the village each leads to in the background, one portal of the world's at a time, before it answers (see
-	/// PortalVillageQueue). A biome the server finds no village for leaves its portal unjoined
+	/// VillagePortals.WaitingTag), which no other portal has, so it leads nowhere. The client asks about all of the hub's
+	/// portals at once, in the order of where they stand in its design, so each city's are joined the same way, and the
+	/// server finds the village each leads to in the background, one portal of the world's at a time, answering as soon
+	/// as it's found and setting it up after (see PortalVillageQueue). A biome the server finds no village for leaves its
+	/// portal unjoined
 	/// </remarks>
 	internal static class CityHub
 	{
@@ -130,21 +131,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Joins the next of a city's hub portals not yet joined - asking the server where it leads while this client's
-		/// game is quiet (see PortalVillageQueue.Quiet), and once it has answered, naming the portal and hanging its sign
-		/// - once the city is named, since the sign on each village's portal names it. Until then each portal not yet
+		/// Joins a city's hub portals not yet joined - asking the server where each leads while this client's game is
+		/// settled (see PortalVillageQueue.Ready), and as it answers about each, naming that portal and hanging its sign -
+		/// once the city is named, since the sign on each village's portal names it. Until then each portal not yet
 		/// joined keeps its waiting name (see KeepWaiting)
 		/// </summary>
 		/// <param name="zdo">The city's anchor's ZDO, owned by this client</param>
 		private static void Join(ZDO zdo)
 		{
 			int done = zdo.GetInt(DoneKey);
-			int next = 0;
-			while (next < Biomes.Length && (done & (1 << next)) != 0)
-			{
-				next++;
-			}
-			if (next >= Biomes.Length)
+			List<int> unjoined = Unjoined(done, Biomes.Length);
+			if (unjoined.Count == 0)
 			{
 				return;
 			}
@@ -157,53 +154,74 @@ namespace VikingVillages
 			List<Vector3> spots = PortalSpots(plan);
 			VillageNames.TryAutoName(zdo, anchor);
 			string name = (VillageNames.At(zdo, out string named, out string _) ? named : "");
-			if (name.Length > 0)
+			int joined = done;
+			foreach (int index in unjoined)
 			{
-				for (int i = next; i < Mathf.Min(Biomes.Length, spots.Count); i++)
+				if (index >= spots.Count)
 				{
-					if ((done & (1 << i)) == 0)
+					joined |= 1 << index;
+					continue;
+				}
+				ZNetView portal = FindPortal(anchor + spots[index]);
+				if (name.Length > 0)
+				{
+					KeepWaiting(portal, name, index);
+				}
+				if (portal == null)
+				{
+					continue;
+				}
+				string key = Key(zdo.m_uid, index);
+				if (answers.TryGetValue(key, out VillagePortals.Answer answer))
+				{
+					if (answer.Found)
 					{
-						KeepWaiting(FindPortal(anchor + spots[i]), name, i);
+						portal.ClaimOwnership();
+						portal.GetZDO().Set(ZDOVars.s_tag, answer.Tag);
+						// The hub's portals face its middle, where each sign hangs, so it's turned round to be read from there
+						VillagePortals.PutSign(portal.gameObject, HubPortal, answer.DestinationName, out Vector3 _, true);
+						Plugin.Log.LogInfo("City: the portal " + answer.Tag + " of the city at " + anchor.ToString("F0") + " leads to " + answer.DestinationName + " in the " + Biomes[index] + " at " + answer.Destination.ToString("F0"));
 					}
+					else
+					{
+						Plugin.Log.LogInfo("City: found no village in the " + Biomes[index] + " for the city at " + anchor.ToString("F0") + "'s portal to lead to");
+					}
+					joined |= 1 << index;
+					continue;
 				}
-			}
-			if (next >= spots.Count)
-			{
-				zdo.Set(DoneKey, done | (1 << next));
-				return;
-			}
-			ZNetView portal = FindPortal(anchor + spots[next]);
-			if (portal == null)
-			{
-				return;
-			}
-			string key = Key(zdo.m_uid, next);
-			if (answers.TryGetValue(key, out VillagePortals.Answer answer))
-			{
-				if (answer.Found)
+				if (name.Length == 0 || !PortalVillageQueue.Ready)
 				{
-					portal.ClaimOwnership();
-					portal.GetZDO().Set(ZDOVars.s_tag, answer.Tag);
-					// The hub's portals face its middle, where each sign hangs, so it's turned round to be read from there
-					VillagePortals.PutSign(portal.gameObject, HubPortal, answer.DestinationName, out Vector3 _, true);
-					Plugin.Log.LogInfo("City: the portal " + answer.Tag + " of the city at " + anchor.ToString("F0") + " leads to " + answer.DestinationName + " in the " + Biomes[next] + " at " + answer.Destination.ToString("F0"));
+					continue;
 				}
-				else
+				if (!askedAt.TryGetValue(key, out float asked) || Time.time - asked >= PortalVillageQueue.AskInterval)
 				{
-					Plugin.Log.LogInfo("City: found no village in the " + Biomes[next] + " for the city at " + anchor.ToString("F0") + "'s portal to lead to");
+					askedAt[key] = Time.time;
+					ZRoutedRpc.instance.InvokeRoutedRPC(AskRpc, zdo.m_uid, anchor, name, index);
 				}
-				zdo.Set(DoneKey, done | (1 << next));
-				return;
 			}
-			if (name.Length == 0 || !PortalVillageQueue.Quiet)
+			if (joined != done)
 			{
-				return;
+				zdo.Set(DoneKey, joined);
 			}
-			if (!askedAt.TryGetValue(key, out float asked) || Time.time - asked >= PortalVillageQueue.AskInterval)
+		}
+
+		/// <summary>
+		/// Lists a city's hub portals not yet joined or given up on, in the order they're joined
+		/// </summary>
+		/// <param name="done">The bits of those joined or given up on (see DoneKey)</param>
+		/// <param name="count">How many portals the hub has</param>
+		/// <returns>Their indexes into Biomes</returns>
+		internal static List<int> Unjoined(int done, int count)
+		{
+			List<int> unjoined = new List<int>();
+			for (int i = 0; i < count; i++)
 			{
-				askedAt[key] = Time.time;
-				ZRoutedRpc.instance.InvokeRoutedRPC(AskRpc, zdo.m_uid, anchor, name, next);
+				if ((done & (1 << i)) == 0)
+				{
+					unjoined.Add(i);
+				}
 			}
+			return(unjoined);
 		}
 
 		/// <summary>
