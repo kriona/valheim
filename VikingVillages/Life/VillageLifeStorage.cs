@@ -19,9 +19,13 @@ namespace VikingVillages
 		private List<Container> UsableChests()
 		{
 			List<Container> chests = new List<Container>();
-			foreach (Container chest in LoadedChests())
+			if (village == null)
 			{
-				if (chest != null && Usable(chest))
+				return(chests);
+			}
+			foreach (Container chest in FrameVillageChests(village))
+			{
+				if (chest != null && chest.m_nview != null && chest.m_nview.IsValid() && !Avoided(chest.m_nview.GetZDO().m_uid) && !OpenByOther(chest))
 				{
 					chests.Add(chest);
 				}
@@ -281,6 +285,17 @@ namespace VikingVillages
 			{
 				return(new List<Container>());
 			}
+			return(FrameVillageChests(village).FindAll((Container chest) => chest != null && chest.m_nview != null && chest.m_nview.IsValid()));
+		}
+
+		/// <summary>
+		/// Gets a village's loaded chests as they were listed this frame (see VillageChests), listing them when they
+		/// haven't been - the list kept for the frame itself, which may hold a chest destroyed since and mustn't be changed
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>The chests</returns>
+		private static List<Container> FrameVillageChests(Village village)
+		{
 			if (Time.frameCount != frameChestsAt)
 			{
 				frameChests.Clear();
@@ -291,7 +306,7 @@ namespace VikingVillages
 				chests = LoadedChests().FindAll((Container chest) => IsVillageChest(village, chest));
 				frameChests[village] = chests;
 			}
-			return(chests.FindAll((Container chest) => chest != null && chest.m_nview != null && chest.m_nview.IsValid()));
+			return(chests);
 		}
 
 		/// <summary>
