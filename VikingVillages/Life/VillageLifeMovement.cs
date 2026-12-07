@@ -919,7 +919,7 @@ namespace VikingVillages
 				straightAt = Time.time;
 				ai.MoveTowards(waypoint - transform.position, run);
 				long directStuckStart = PerfLog.Start();
-				bool gaveUp = CheckStuck(target);
+				bool gaveUp = CheckStuck(target, waypoint);
 				AskWayWhenHeldUp(waypoint, target);
 				PerfLog.End(PerfLog.LifeGroup, "walk straight: stuck checks", directStuckStart);
 				return(gaveUp);
@@ -1263,6 +1263,19 @@ namespace VikingVillages
 		/// <returns>True when it gave up</returns>
 		private bool CheckStuck(Vector3 target)
 		{
+			return(CheckStuck(target, target));
+		}
+
+		/// <summary>
+		/// Notes whether the viking is getting anywhere on its way to a spot (see CheckStuck), jumping toward a point of
+		/// its way other than the spot - as through a doorway it's walking straight through, whose sill can stand too high
+		/// to step up, where the spot itself lies off to the side
+		/// </summary>
+		/// <param name="target">Where it's walking</param>
+		/// <param name="hopToward">Where it looks for something to jump, and jumps toward</param>
+		/// <returns>True when it gave up</returns>
+		private bool CheckStuck(Vector3 target, Vector3 hopToward)
+		{
 			float distance = Utils.DistanceXZ(transform.position, target);
 			if (walkProgress.Note(transform.position, target, distance, Time.time))
 			{
@@ -1302,7 +1315,7 @@ namespace VikingVillages
 			}
 			if (Time.time - stuckSince >= HopAfter && hops < HopsMax)
 			{
-				if (TryHop(target, false))
+				if (TryHop(hopToward, false))
 				{
 					hops++;
 					stuckSince = Time.time;
@@ -1312,7 +1325,7 @@ namespace VikingVillages
 				if (!hopRefusedLogged)
 				{
 					hopRefusedLogged = true;
-					LogHopRefused(target, true);
+					LogHopRefused(hopToward, true);
 				}
 			}
 			if (Time.time - stuckSince < StuckTime)
