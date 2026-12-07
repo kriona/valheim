@@ -13,7 +13,8 @@ namespace VikingVillages
 	/// <remarks>
 	/// The portal goes up as soon as the farm is picked, so a farm is never picked twice, and a server that stops
 	/// before it's done finds the portal and carries on when it's asked again. A new farm goes where the game would put
-	/// one (see FitsFarm), but in any of the biomes a portal leads to. A zone no one has been to is generated the way
+	/// one (see FitsFarm), but in any of the biomes a portal leads to, and never where a farm is left abandoned (see
+	/// FarmSpawns.StaysAbandoned), which would get no village. A zone no one has been to is generated the way
 	/// the game generates the zones just past where players are, without being shown, and a farm on ground already
 	/// generated is placed the same way
 	/// </remarks>
@@ -295,7 +296,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Picks a spot for a new farm in a zone picked at random (see DrawZone), with no location planned - one never
-		/// generated, or one already generated with nothing near it (see IsClear) - looking at each zone once
+		/// generated, or one already generated with nothing near it (see IsClear) - looking at each zone once. The spot is
+		/// moved a few meters at most to where a farm isn't left abandoned (see FarmSpawns.VillageSpot), so its farm gets
+		/// its village
 		/// </summary>
 		/// <param name="location">The farm's location</param>
 		/// <param name="biome">The biome it has to be in, or none for any a portal can lead to</param>
@@ -334,8 +337,14 @@ namespace VikingVillages
 					tally.Add(PortalSiteTally.Reason.ZoneHasLocation);
 					continue;
 				}
-				spot = ZoneSystem.GetRandomPointInZone(zone, radius);
+				// Moved before it's checked, so the checks are of where the farm will stand - a few meters at most, which
+				// keeps it in its zone, since the point is drawn the farm's radius in from the zone's edge
+				spot = FarmSpawns.VillageSpot(WorldGenerator.instance.GetSeed(), ZoneSystem.GetRandomPointInZone(zone, radius));
 				PortalSiteTally.Reason reason = FitsFarm(location, biome, ref spot, out float delta);
+				if (reason == PortalSiteTally.Reason.None && FarmSpawns.StaysAbandoned(spot))
+				{
+					reason = PortalSiteTally.Reason.LeftAbandoned;
+				}
 				if (reason == PortalSiteTally.Reason.None && generated && !IsClear(spot))
 				{
 					reason = PortalSiteTally.Reason.NotClear;
