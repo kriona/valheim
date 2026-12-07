@@ -1,0 +1,276 @@
+using System.Collections.Generic;
+using Kriona.Vikings;
+using UnityEngine;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// A city's Merchant striking a deal with the Dvergr envoy's mages keeping with them in their shop, once a visit (see
+	/// CityEnvoyTrade) - what's sold is taken from the city's chests and what's bought put in them, with the coins
+	/// going in and out of its coin chests
+	/// </summary>
+	internal partial class VillageLife
+	{
+		/// <summary>
+		/// The envoy's visit (see EnvoyLife.VisitId) the Merchant last struck a deal with, on its ZDO
+		/// </summary>
+		private static readonly int EnvoyDealKey = "kriona.VikingVillages.cityEnvoyDeal".GetStableHashCode();
+
+		/// <summary>
+		/// How near the Merchant a mage has to be to strike the deal, in meters, and how far apart in seconds the lines of
+		/// their talk come
+		/// </summary>
+		private const float EnvoyDealReach = 6f;
+		private const float EnvoyDealTurn = 3f;
+
+		/// <summary>
+		/// The coins' prefab
+		/// </summary>
+		private const string CoinsPrefab = "Coins";
+
+		/// <summary>
+		/// Has the Merchant strike their deal with a mage keeping with them, when it's near and they haven't struck one
+		/// this visit - the Dvergr buying the city's excess, then the city buying what they brought (see CityEnvoyTrade)
+		/// </summary>
+		/// <param name="mage">The mage</param>
+		private void StrikeEnvoyDeal(EnvoyLife mage)
+		{
+			ZDO zdo = nview.GetZDO();
+			long visit = mage.VisitId();
+			if (visit == 0L || zdo.GetLong(EnvoyDealKey, 0L) == visit || Vector3.Distance(mage.transform.position, transform.position) > EnvoyDealReach)
+			{
+				return;
+			}
+			zdo.Set(EnvoyDealKey, visit);
+			List<Container> chests = VillageChests(village).FindAll((Container chest) => !HeldByPlayer(chest));
+			Dictionary<string, int> held = new Dictionary<string, int>();
+			Dictionary<string, int> capacity = new Dictionary<string, int>();
+			CountForEnvoyDeal(chests, held, capacity);
+			Dictionary<string, int> excess = new Dictionary<string, int>();
+			foreach (CityEnvoyTrade.Ware ware in CityEnvoyTrade.Bought)
+			{
+				int count = (held.TryGetValue(ware.Prefab, out int had) ? had : 0);
+				int spare = CityEnvoyTrade.Excess(ware.Prefab, count, (capacity.TryGetValue(ware.Prefab, out int keeps) ? keeps : 0), StackOf(ware.Prefab));
+				if (spare > 0)
+				{
+					excess[ware.Prefab] = spare;
+				}
+			}
+			int budget = CityEnvoyTrade.Budget(Random.value);
+			List<KeyValuePair<string, int>> sold = new List<KeyValuePair<string, int>>();
+			foreach (KeyValuePair<string, int> sale in CityEnvoyTrade.Sales(excess, budget))
+			{
+				int taken = TakeFromCity(chests, sale.Key, sale.Value);
+				if (taken > 0)
+				{
+					sold.Add(new KeyValuePair<string, int>(sale.Key, taken));
+				}
+			}
+			int earned = CityEnvoyTrade.Worth(sold, CityEnvoyTrade.Bought);
+			int stored = PutInCity(chests, CoinsPrefab, earned);
+			int coins = (held.TryGetValue(CoinsPrefab, out int had2) ? had2 : 0) + stored;
+			Dictionary<string, int> stacks = new Dictionary<string, int>();
+			foreach (CityEnvoyTrade.Ware ware in CityEnvoyTrade.Sold)
+			{
+				stacks[ware.Prefab] = StackOf(ware.Prefab);
+			}
+			List<KeyValuePair<string, int>> bought = new List<KeyValuePair<string, int>>();
+			foreach (KeyValuePair<string, int> purchase in CityEnvoyTrade.Purchases(held, stacks, coins))
+			{
+				int put = PutInCity(chests, purchase.Key, purchase.Value);
+				if (put > 0)
+				{
+					bought.Add(new KeyValuePair<string, int>(purchase.Key, put));
+				}
+			}
+			int paid = CityEnvoyTrade.Worth(bought, CityEnvoyTrade.Sold);
+			TakeFromCity(chests, CoinsPrefab, paid);
+			Plugin.Log.LogInfo("City: " + LogName() + " strikes a deal with the Dvergr envoy, who brought " + budget + " coins - selling " + DescribeDeal(sold) + " for " + earned + " coins" + ((stored < earned) ? " (" + stored + " fit in the chests)" : "") + ", and buying " + DescribeDeal(bought) + " for " + paid + " coins");
+			TestLog.Count("City", "Merchant struck a deal with the Dvergr envoy");
+			SayDeal(mage.Body(), (sold.Count > 0) ? ((bought.Count > 0) ? EnvoySpeech.DealBoth : EnvoySpeech.DealBought) : ((bought.Count > 0) ? EnvoySpeech.DealSold : EnvoySpeech.DealNone));
+		}
+
+		/// <summary>
+		/// Counts what the city's chests hold of each item, leaving out what's carried for something, and of what the
+		/// Dvergr buy, how many the chests that keep it by name keep at most - leaving out overflow and chests it only
+		/// passes through
+		/// </summary>
+		/// <param name="chests">The chests</param>
+		/// <param name="held">Filled with how many of each item they hold, by prefab</param>
+		/// <param name="capacity">Filled with how many of each item they keep at most, by prefab</param>
+		private static void CountForEnvoyDeal(List<Container> chests, Dictionary<string, int> held, Dictionary<string, int> capacity)
+		{
+			HashSet<string> wares = new HashSet<string>();
+			foreach (CityEnvoyTrade.Ware ware in CityEnvoyTrade.Bought)
+			{
+				wares.Add(ware.Prefab);
+			}
+			foreach (Container chest in chests)
+			{
+				Inventory store = chest.GetInventory();
+				foreach (ItemDrop.ItemData item in store.GetAllItems())
+				{
+					if (item.m_dropPrefab != null && !VikingItems.IsCarried(item))
+					{
+						QuestSim.Add(held, item.m_dropPrefab.name, item.m_stack);
+					}
+				}
+				CityChests.Kept[] keeps = CityChests.KeepsOf(chest);
+				if (keeps == null)
+				{
+					continue;
+				}
+				foreach (CityChests.Kept kept in keeps)
+				{
+					if (kept.Item == null || kept.Overflow || kept.Passing || !wares.Contains(kept.Item))
+					{
+						continue;
+					}
+					QuestSim.Add(capacity, kept.Item, CityChests.Limit(keeps, kept, store.m_width * store.m_height, StackOf(kept.Item)));
+				}
+			}
+		}
+
+		/// <summary>
+		/// Gets how many of an item make a stack
+		/// </summary>
+		/// <param name="prefab">The item's prefab name</param>
+		/// <returns>How many, or 1 for an item the game doesn't have</returns>
+		private static int StackOf(string prefab)
+		{
+			GameObject found = ((ObjectDB.instance != null) ? ObjectDB.instance.GetItemPrefab(prefab) : null);
+			ItemDrop drop = ((found != null) ? found.GetComponent<ItemDrop>() : null);
+			return((drop != null) ? Mathf.Max(1, drop.m_itemData.m_shared.m_maxStackSize) : 1);
+		}
+
+		/// <summary>
+		/// Takes some of an item out of the city's chests, taking each over to change what it holds, and leaving what's
+		/// carried for something
+		/// </summary>
+		/// <param name="chests">The chests</param>
+		/// <param name="prefab">The item's prefab name</param>
+		/// <param name="wanted">How many to take</param>
+		/// <returns>How many it took</returns>
+		private static int TakeFromCity(List<Container> chests, string prefab, int wanted)
+		{
+			int taken = 0;
+			foreach (Container chest in chests)
+			{
+				if (taken >= wanted)
+				{
+					break;
+				}
+				Inventory store = chest.GetInventory();
+				List<ItemDrop.ItemData> found = store.m_inventory.FindAll((ItemDrop.ItemData stored) => stored.m_dropPrefab != null && stored.m_dropPrefab.name == prefab && !VikingItems.IsCarried(stored));
+				if (found.Count == 0)
+				{
+					continue;
+				}
+				chest.m_nview.ClaimOwnership();
+				foreach (ItemDrop.ItemData item in found)
+				{
+					if (taken >= wanted)
+					{
+						break;
+					}
+					int took = Mathf.Min(wanted - taken, item.m_stack);
+					store.RemoveItem(item, took);
+					taken += took;
+				}
+			}
+			return(taken);
+		}
+
+		/// <summary>
+		/// Puts some of an item in the city's chests that keep it - those that keep it first, then overflow and those it
+		/// only passes through - taking each over to change what it holds
+		/// </summary>
+		/// <param name="chests">The chests</param>
+		/// <param name="prefab">The item's prefab name</param>
+		/// <param name="count">How many</param>
+		/// <returns>How many it had room for</returns>
+		private static int PutInCity(List<Container> chests, string prefab, int count)
+		{
+			GameObject found = ((ObjectDB.instance != null && count > 0) ? ObjectDB.instance.GetItemPrefab(prefab) : null);
+			ItemDrop drop = ((found != null) ? found.GetComponent<ItemDrop>() : null);
+			if (drop == null)
+			{
+				return(0);
+			}
+			ItemDrop.ItemData template = drop.m_itemData.Clone();
+			template.m_dropPrefab = found;
+			int stack = Mathf.Max(1, template.m_shared.m_maxStackSize);
+			int put = 0;
+			foreach (bool last in new[] { false, true })
+			{
+				foreach (Container chest in chests)
+				{
+					CityChests.Kept[] keeps = CityChests.KeepsOf(chest);
+					if (put >= count || keeps == null || CityChests.RanksLast(keeps, template) != last)
+					{
+						continue;
+					}
+					int room = Mathf.Min(count - put, CityChests.RoomIn(keeps, chest, template));
+					if (room <= 0)
+					{
+						continue;
+					}
+					chest.m_nview.ClaimOwnership();
+					Inventory store = chest.GetInventory();
+					while (room > 0)
+					{
+						int amount = Mathf.Min(room, stack);
+						if (!store.AddItem(found, amount))
+						{
+							room = 0;
+							break;
+						}
+						room -= amount;
+						put += amount;
+					}
+				}
+			}
+			return(put);
+		}
+
+		/// <summary>
+		/// Describes items and how many of each for the log
+		/// </summary>
+		/// <param name="items">The items</param>
+		/// <returns>Like "Wood x200, Resin x50", or "nothing"</returns>
+		private static string DescribeDeal(List<KeyValuePair<string, int>> items)
+		{
+			if (items.Count == 0)
+			{
+				return("nothing");
+			}
+			return(string.Join(", ", items.ConvertAll((KeyValuePair<string, int> item) => item.Key + " x" + item.Value)));
+		}
+
+		/// <summary>
+		/// Has the mage and the Merchant talk over their deal, a line each in turn, the mage first
+		/// </summary>
+		/// <param name="mage">The mage</param>
+		/// <param name="talks">The talks to pick from</param>
+		private void SayDeal(Character mage, string[][] talks)
+		{
+			if (mage == null)
+			{
+				return;
+			}
+			string[] talk = talks[Random.Range(0, talks.Length)];
+			for (int i = 0; i < talk.Length; i++)
+			{
+				Character speaker = ((i % 2 == 0) ? mage : humanoid);
+				string line = talk[i];
+				Later(EnvoyDealTurn * i, () =>
+				{
+					if (speaker != null && !speaker.IsDead())
+					{
+						VikingSpeech.Say(speaker, line, VikingSpeech.TalkTime, VikingSpeech.TalkCull);
+					}
+				});
+			}
+		}
+	}
+}

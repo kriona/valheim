@@ -175,6 +175,10 @@ namespace VikingVillages
 				if (nearest != null)
 				{
 					life.Face(nearest.transform.position);
+					if (profession == CityProfessions.Profession.Merchant)
+					{
+						life.StrikeEnvoyDeal(nearest);
+					}
 				}
 				return(Time.time >= until);
 			}

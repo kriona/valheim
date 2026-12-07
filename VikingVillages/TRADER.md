@@ -434,3 +434,41 @@ A [city's](CITIES.md#merchant) Merchant keeps a shop of their own, open all the 
 - You're paid once the Merchant takes what you sold, which they carry off and put away in the city's chests, and you get it back when the city no longer needs it. The shop keeps up with the city's chests every 3 seconds
 - It has no Sell Treasure button, since the city sells treasure rather than buying it
 - It sells a map of each of the world's other cities you haven't found, for 100 coins each, by the city's name, with no limit to how many players buy them - pinned as a wandering merchant's city maps are, and having the city built in the background, so it's ready when you get there (see [Maps](#maps))
+
+## Dvergr Envoys in a City
+
+A [Dvergr envoy](EVENTS.md#in-a-city-2) visiting a city trades with its Merchant once a visit, as soon as the Merchant is standing in their shop with one of the two mages keeping with them within 6 meters (see [Host the Dvergr Envoy](JOBS.md#host-the-dvergr-envoy) in JOBS.md). The deal is settled through the city's chests - what the Dvergr buy is taken out of them, what the city buys is put in the chests that keep it, and the coins go in and out of the Shop's coin chests - while the mage and the Merchant talk it over (see [Dvergr Envoys in a City](DIALOG.md#dvergr-envoys-in-a-city) in DIALOG.md).
+
+The Dvergr bring 500-1000 coins, a round number of tens picked each visit, and buy what the city has in excess, in this order, as far as those coins go - the wood, stone, feathers and resin past half their chest and the tar past 200 (see [Selling a City's Excess](QUESTS.md#selling-a-citys-excess) in QUESTS.md), and of everything else what the chests hold past half of what the chests keeping it by name keep:
+
+| Item | Price for one |
+| --- | --- |
+| Wood | 1 |
+| Fine Wood | 2 |
+| Core Wood | 2 |
+| Feathers | 2 |
+| Resin | 2 |
+| Stone | 1 |
+| Onion Soup | 18 |
+| Cooked Lox Meat | 20 |
+| Lox Meat Pie | 30 |
+| Barley | 6 |
+| Flax | 6 |
+| Bread | 25 |
+| Medium Healing Mead | 25 |
+| Medium Stamina Mead | 25 |
+| Tar | 3 |
+| Lox Pelt | 8 |
+
+Then the city buys what the Dvergr brought, in this order, with all its coins - those just earned included - up to 2 stacks of each in its chests:
+
+| Item | They bring | Price for one | Where the city keeps it |
+| --- | --- | --- | --- |
+| Carapace Arrow | 100 | 8 | The barracks' chest of good arrows, which its archers take the best from (see [Fill Their Quiver](JOBS.md#fill-their-quiver) in JOBS.md) |
+| Misthare Supreme | 10 | 40 | The taverns', the barracks' and every misc chest, 20 of each at most, outside their shares of the delivered food - PC Vikings eat them ahead of their own diet's foods while there are any (see [Keep Their Foods Up](JOBS.md#keep-their-foods-up) in JOBS.md) |
+| Honey Glazed Chicken | 10 | 45 | As above |
+| Meat Platter | 10 | 45 | As above |
+| Black Marble | 50 | 8 | The Storage Hall's chest of materials, 100 at most, which the city stocks without using |
+| Yggdrasil Wood | 100 | 4 | As above |
+
+What doesn't fit in the chests isn't bought, and only what's taken out of them is sold.

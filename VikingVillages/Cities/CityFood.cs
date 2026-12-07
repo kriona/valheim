@@ -21,6 +21,12 @@ namespace VikingVillages
 		internal static readonly string[] NPCDiet = { "OnionSoup", "Bread" };
 
 		/// <summary>
+		/// The Dvergr foods the Merchant buys from a Dvergr envoy (see CityEnvoyTrade), which PC vikings keep up too,
+		/// eating them ahead of their own while there are any, since they're better
+		/// </summary>
+		internal static readonly string[] DvergrFoods = { "MisthareSupreme", "HoneyGlazedChicken", "MeatPlatter" };
+
+		/// <summary>
 		/// The days of meals below which a city is low on food, and very low
 		/// </summary>
 		internal const float LowDays = 3f;
@@ -122,18 +128,18 @@ namespace VikingVillages
 		/// <returns>True when it is</returns>
 		internal static bool CityMeal(string prefab)
 		{
-			return(System.Array.IndexOf(PCDiet, prefab) >= 0 || System.Array.IndexOf(NPCDiet, prefab) >= 0);
+			return(System.Array.IndexOf(PCDiet, prefab) >= 0 || System.Array.IndexOf(NPCDiet, prefab) >= 0 || System.Array.IndexOf(DvergrFoods, prefab) >= 0);
 		}
 
 		/// <summary>
-		/// Checks whether a food is one a city viking keeps up
+		/// Checks whether a food is one a city viking keeps up - its diet's, and for a PC viking the Dvergr foods
 		/// </summary>
 		/// <param name="prefab">The food's prefab</param>
 		/// <param name="npc">Whether the viking is an NPC viking</param>
 		/// <returns>True when it is</returns>
 		internal static bool InDiet(string prefab, bool npc)
 		{
-			return(System.Array.IndexOf((npc ? NPCDiet : PCDiet), prefab) >= 0);
+			return(System.Array.IndexOf((npc ? NPCDiet : PCDiet), prefab) >= 0 || (!npc && System.Array.IndexOf(DvergrFoods, prefab) >= 0));
 		}
 
 		/// <summary>

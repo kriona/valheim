@@ -202,6 +202,31 @@ namespace VikingVillages
 		};
 
 		/// <summary>
+		/// What a mage keeping with a city's Merchant and the Merchant say as they strike their deal (see
+		/// CityEnvoyTrade), a line each in turn, the mage first - when the Dvergr bought and sold, only bought, only sold,
+		/// and when there was nothing to trade
+		/// </summary>
+		internal static readonly string[][] DealBoth =
+		{
+			new[] { "Your wood. Your food. We buy. You buy ours.", "A trade both ways. I like it.", "Hm. Good deal." },
+			new[] { "We take your goods. You take ours.", "Done. Shake on it?", "Dvergr nod. Same thing." }
+		};
+		internal static readonly string[][] DealBought =
+		{
+			new[] { "You have much. We buy.", "Then let's weigh it out.", "Hm. Fair." },
+			new[] { "Good goods. Coin for you.", "Pleasure doing business.", "Hm. For us too." }
+		};
+		internal static readonly string[][] DealSold =
+		{
+			new[] { "We bring arrows. Food. Marble.", "We'll take all we need.", "Hm. Coin first." },
+			new[] { "Dvergr goods. Best goods.", "And priced like it. Still, I'll take them.", "Hm. Wise." }
+		};
+		internal static readonly string[][] DealNone =
+		{
+			new[] { "Nothing to trade?", "Not today, I'm afraid.", "Hm. Next time." }
+		};
+
+		/// <summary>
 		/// What a city's Jarl says waiting at the gate on the morning a Dvergr envoy is expected
 		/// </summary>
 		internal static readonly string[] JarlAwaits =

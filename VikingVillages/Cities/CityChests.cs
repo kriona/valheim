@@ -62,9 +62,16 @@ namespace VikingVillages
 		public static readonly int BuiltKey = "kriona.VikingVillages.cityChestBuilt".GetStableHashCode();
 
 		/// <summary>
-		/// The food and mead the Chef, Baker and Brewer deliver, which every misc chest, tavern and the barracks keep
+		/// The food and mead the Chef, Baker and Brewer deliver, which every misc chest, tavern and the barracks keep (see
+		/// Served)
 		/// </summary>
 		internal static readonly string[] DeliveredFood = { "Bread", "OnionSoup", "CookedLoxMeat", "LoxPie", "MeadStaminaMedium", "MeadHealthMedium" };
+
+		/// <summary>
+		/// The most of each Dvergr food the Merchant buys from a Dvergr envoy (see CityEnvoyTrade) a misc chest, tavern or
+		/// the barracks keeps - 2 stacks
+		/// </summary>
+		internal const int DvergrFoodKept = 20;
 
 		/// <summary>
 		/// The prefab of the Celebratory Cap and Tankard each house keeps 2 of
@@ -145,14 +152,25 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// A building's misc chest - 2 Celebratory Caps, 2 Tankards, the food delivered to it and anything else given
+		/// What every misc chest, tavern and the barracks keep for those who live there to eat - a share of the chest for
+		/// each delivered food and mead, and up to DvergrFoodKept of each Dvergr food, outside the shares
+		/// </summary>
+		/// <returns>What it keeps</returns>
+		private static Kept[] Served()
+		{
+			return(All(DeliveredFood).Concat(System.Array.ConvertAll(CityFood.DvergrFoods, (string food) => N(food, DvergrFoodKept))).ToArray());
+		}
+
+		/// <summary>
+		/// A building's misc chest - 2 Celebratory Caps, 2 Tankards, the food delivered to it (see Served) and anything
+		/// else given
 		/// </summary>
 		/// <param name="more">What else it keeps</param>
 		/// <returns>What it keeps</returns>
 		private static Kept[] Misc(params Kept[] more)
 		{
 			List<Kept> keeps = new List<Kept> { N(Cap, 2), N(Tankard, 2) };
-			keeps.AddRange(All(DeliveredFood));
+			keeps.AddRange(Served());
 			keeps.AddRange(more);
 			return(keeps.ToArray());
 		}
@@ -214,7 +232,7 @@ namespace VikingVillages
 					All("FineWood"),
 					All("RoundLog"),
 					All("Trophy*"),
-					All("Obsidian", "Crystal", "WolfFang", "JuteRed", "LeatherScraps", "ElderBark", "Entrails", "Ooze", "Chain", "WitheredBone", "ArrowFlint", "BoneFragments", "Ectoplasm").Concat(new[] { N(CityExcess.TarPrefab, CityExcess.TarWanted) }).ToArray(),
+					All("Obsidian", "Crystal", "WolfFang", "JuteRed", "LeatherScraps", "ElderBark", "Entrails", "Ooze", "Chain", "WitheredBone", "ArrowFlint", "BoneFragments", "Ectoplasm").Concat(new[] { N(CityExcess.TarPrefab, CityExcess.TarWanted), N(CityEnvoyTrade.MarblePrefab, CityEnvoyTrade.StockKept), N(CityEnvoyTrade.YggdrasilPrefab, CityEnvoyTrade.StockKept) }).ToArray(),
 					System.Array.ConvertAll(Resources, O),
 					System.Array.ConvertAll(Resources, O),
 					new[] { G(Group.Anything) },
@@ -277,13 +295,13 @@ namespace VikingVillages
 					new[] { G(Group.Weapons) },
 					All("ArrowNeedle", "ArrowPoison", "ArrowObsidian", "ArrowIron", "ArrowSilver", "ArrowFire", "ArrowFrost", "ArrowCarapace", "ArrowCharred"),
 					All("ArrowFlint", "ArrowWood", "ArrowBronze"),
-					All(DeliveredFood)
+					Served()
 				}
 			},
 			{
 				CityDesigns.TavernName, new[]
 				{
-					All(DeliveredFood),
+					Served(),
 					All(Tankard),
 					All(Tankard),
 					All(Tankard)
