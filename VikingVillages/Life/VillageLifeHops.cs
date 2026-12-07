@@ -735,7 +735,7 @@ namespace VikingVillages
 		/// Why a try at a jump wasn't made (see TryHop), for the log and its count - there's a whole path where it's
 		/// going, it's there already, it's off the ground, there's nothing in front of its knees it jumps, what's in front
 		/// of it stands too high, the jump would take it into a pen its job doesn't take it into, or into a field or pen
-		/// where it isn't going
+		/// where it isn't going, or there's no floor on the sill of the doorway it's walking through to step up onto
 		/// </summary>
 		private const string HopRefusedPath = "a whole path there";
 		private const string HopRefusedThere = "already where it's going";
@@ -744,6 +744,7 @@ namespace VikingVillages
 		private const string HopRefusedHigh = "the fence's top too far above its feet";
 		private const string HopRefusedPen = "a pen its job doesn't take it into";
 		private const string HopRefusedOtherPen = "a field or pen it isn't going to";
+		private const string HopRefusedSill = "no floor on the doorway's sill to step up onto";
 
 		/// <summary>
 		/// Writes to the log, in test or debug mode, why the viking's last try at a jump wasn't made (see TryHop) - with
@@ -970,7 +971,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Starts the viking's jump over something low right in front of it on its way to a spot, like a fence, when
 		/// there's no way around it - backing up and running at it, then jumping with its own jump (see UpdateHop) - or
-		/// climbs out of a pen it can't jump out of (see ClimbOutOfPen). One shut in a pen open to the sky that can't
+		/// climbs out of a pen it can't jump out of (see ClimbOutOfPen). One walking through a doorway steps up onto a sill
+		/// there instead of jumping it (see StepOntoSill). One shut in a pen open to the sky that can't
 		/// jump the way it's going looks around it for the lowest side that leads out, at most every
 		/// PenWayOutInterval seconds (see FindPenWayOut), jumping that instead, or climbing it at once when it's too high
 		/// to jump and no more than PenClimbHeight above its feet
@@ -1074,6 +1076,12 @@ namespace VikingVillages
 			{
 				top = Mathf.Clamp(topHit.point.y - feet.y, 0.4f, HopHeight);
 			}
+			// A doorway's opening stands barely taller than a viking over its sill, leaving no room for a jump's arc, so
+			// one walking through it steps up onto the sill instead
+			if (VikingDoors.IsCrossing(humanoid))
+			{
+				return(StepOntoSill(feet, obstacle, direction, top));
+			}
 			hopDirection = direction;
 			hopPoint = obstacle.point;
 			hopTop = top;
@@ -1092,9 +1100,82 @@ namespace VikingVillages
 			hopPhaseUntil = Time.time + (backUp ? BackUpTime : RunUpTime);
 			if (Player.m_debugMode)
 			{
-				Plugin.Log.LogInfo("Hop: " + TestLog.Label(humanoid) + " at " + feet.ToString("F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") takes a run-up to jump " + hopPiece + ", " + top.ToString("F2") + "m high at " + obstacle.point.ToString("F1") + ", toward " + toward.ToString("F1") + ", finding no path there" + (VikingDoors.IsCrossing(humanoid) ? ", while crossing a doorway" : ""));
+				Plugin.Log.LogInfo("Hop: " + TestLog.Label(humanoid) + " at " + feet.ToString("F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") takes a run-up to jump " + hopPiece + ", " + top.ToString("F2") + "m high at " + obstacle.point.ToString("F1") + ", toward " + toward.ToString("F1") + ", finding no path there");
 			}
 			return(true);
+		}
+
+		/// <summary>
+		/// How far past a doorway's sill the viking stepping up onto it is put down, how far around that its spot on the
+		/// navmesh can be, and how far above or below the sill's top the spot can stand, in meters - far enough in for its
+		/// body to clear the door's frame, which stands out a little either side of the wall
+		/// </summary>
+		private const float SillStepIn = 0.8f;
+		private const float SillStepRange = 0.5f;
+		private const float SillHeightSlack = 0.3f;
+
+		/// <summary>
+		/// Steps the viking up onto a sill too high to step up in a doorway it's walking through (see TryHop) - putting it
+		/// down on the floor just past the sill, facing on through the doorway, the way it climbs over a pen's fence (see
+		/// ClimbOver) - and writes it to the log, counting it with the jumps. It doesn't when there's no floor on the navmesh
+		/// there at the sill's top, noting why for the log (see LogHopRefused)
+		/// </summary>
+		/// <param name="feet">Where it stands</param>
+		/// <param name="obstacle">Where its knees met the sill's face</param>
+		/// <param name="direction">The way through the doorway, level and of length 1</param>
+		/// <param name="top">How high the sill's top stands above its feet, in meters</param>
+		/// <returns>True when it stepped up</returns>
+		private bool StepOntoSill(Vector3 feet, RaycastHit obstacle, Vector3 direction, float top)
+		{
+			Vector3 spot = obstacle.point + direction * SillStepIn;
+			spot.y = feet.y + top;
+			if (!NavmeshPoints.FindValidPoint(out Vector3 inside, spot, SillStepRange, Pathfinding.AgentType.Humanoid) || !SillSpot(feet, obstacle.point, direction, top, inside))
+			{
+				hopRefused = HopRefusedSill;
+				return(false);
+			}
+			Vector3 onto = inside + Vector3.up * 0.1f;
+			transform.position = onto;
+			transform.rotation = Quaternion.LookRotation(direction);
+			humanoid.m_body.position = onto;
+			humanoid.m_body.rotation = transform.rotation;
+			humanoid.m_body.linearVelocity = Vector3.zero;
+			ai.StopMoving();
+			string piece = ColliderName(obstacle.collider);
+			TestLog.Count("Fence jumps", "stepped up onto a doorway's sill");
+			if (TestLog.On || Player.m_debugMode)
+			{
+				Plugin.Log.LogInfo("Hop: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") steps up onto the " + piece + ", " + top.ToString("F2") + "m high at " + obstacle.point.ToString("F1") + ", in the doorway it's walking through, from " + feet.ToString("F1") + " to " + onto.ToString("F1"));
+			}
+			return(true);
+		}
+
+		/// <summary>
+		/// Checks whether a spot on the navmesh found for a viking stepping up onto a doorway's sill (see StepOntoSill) is
+		/// up on the sill - past its face the way through the doorway, within SillHeightSlack of its top, and no farther
+		/// from the viking, seen from above, than a jump over it would land (HopReach and HopLanding)
+		/// </summary>
+		/// <param name="feet">Where the viking stands</param>
+		/// <param name="face">Where its knees met the sill's face</param>
+		/// <param name="direction">The way through the doorway, level and of length 1</param>
+		/// <param name="top">How high the sill's top stands above its feet, in meters</param>
+		/// <param name="spot">The spot found</param>
+		/// <returns>True when it is</returns>
+		internal static bool SillSpot(Vector3 feet, Vector3 face, Vector3 direction, float top, Vector3 spot)
+		{
+			Vector3 past = spot - face;
+			past.y = 0f;
+			if (Vector3.Dot(past, direction) <= 0f)
+			{
+				return(false);
+			}
+			if (Mathf.Abs(spot.y - (feet.y + top)) > SillHeightSlack)
+			{
+				return(false);
+			}
+			Vector3 away = spot - feet;
+			away.y = 0f;
+			return(away.magnitude <= HopReach + HopLanding);
 		}
 
 		/// <summary>
@@ -1154,9 +1235,11 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Carries on the viking's jump over a fence (see TryHop) - backing up to RunUpDistance from it, running at it,
-		/// jumping when it's as far from it as it needs to be to clear it (see JumpDistance), and keeping on over it
-		/// until it lands past it or stays down short of it (see HopSettled) - giving up on a step that takes too long
+		/// Carries on the viking's jump over a fence (see TryHop) - backing up to RunUpDistance from it, still facing it,
+		/// running at it, jumping once it faces it (see FacesToJump) and is as far from it as it needs to be to clear it
+		/// (see JumpDistance), and keeping on over it until it lands past it or stays down short of it (see HopSettled) -
+		/// giving up on a step that takes too long. It backs up and runs along the line through where it found the fence
+		/// (see LineWay), so it jumps where it meant to
 		/// </summary>
 		/// <returns>True while it's jumping, so the AI's own update is skipped</returns>
 		private bool UpdateHop()
@@ -1182,19 +1265,25 @@ namespace VikingVillages
 				}
 				else
 				{
-					ai.MoveTowards(-hopDirection, false);
+					// It steps back facing the fence, the way a player does - turning around to walk back and again to run
+					// would carry it off to the side on each turn
+					humanoid.SetLookDir(hopDirection);
+					humanoid.SetMoveDir(LineWay(transform.position, hopPoint, hopDirection, -hopDirection));
+					humanoid.SetRun(false);
 				}
 				return(true);
 			}
 			if (hopPhase == HopPhase.RunUp)
 			{
 				mover = "running at a fence";
-				ai.MoveTowards(hopDirection, true);
-				if (humanoid.IsOnGround() && Ahead() <= JumpDistance())
+				ai.MoveTowards(LineWay(transform.position, hopPoint, hopDirection, hopDirection), true);
+				if (humanoid.IsOnGround() && FacesToJump(transform.forward, hopDirection) && Ahead() <= JumpDistance())
 				{
-					// A creature's jump carries it the way it faces, so it's turned to the fence first
+					// A creature's jump carries it the way it faces and keeps the way it was moving, so it's turned to the
+					// fence first, and what it was moving to the side or away from the fence is dropped
 					transform.rotation = Quaternion.LookRotation(hopDirection);
 					humanoid.m_body.rotation = transform.rotation;
+					humanoid.m_body.linearVelocity = JumpVelocity(humanoid.m_body.linearVelocity, hopDirection);
 					hopTakeoff = transform.position;
 					hopTakeoffAhead = Ahead();
 					hopPeak = hopTakeoff.y;
@@ -1352,6 +1441,65 @@ namespace VikingVillages
 			Vector3 offset = hopPoint - transform.position;
 			offset.y = 0f;
 			return(Vector3.Dot(offset, hopDirection) - humanoid.GetRadius());
+		}
+
+		/// <summary>
+		/// How far a viking jumping a fence can face away from the way it jumps and still take off, in degrees, and how
+		/// hard it's steered back onto the line it jumps along for each meter it's off to the side of it (see LineWay)
+		/// </summary>
+		private const float HopFacingAngle = 15f;
+		private const float HopLineSteer = 2f;
+
+		/// <summary>
+		/// Works out the way a viking backing up for a jump over a fence, or running at it, moves - along the line it jumps
+		/// along, through where it found the fence, bent back toward that line the farther it's off to one side of it, by
+		/// HopLineSteer for each meter up to 45 degrees
+		/// </summary>
+		/// <param name="position">Where it is</param>
+		/// <param name="point">Where it found the fence</param>
+		/// <param name="direction">The way it jumps, level and of length 1</param>
+		/// <param name="way">The way it's going along the line - the way it jumps, or the other way to back up</param>
+		/// <returns>The way to move, level and of length 1</returns>
+		internal static Vector3 LineWay(Vector3 position, Vector3 point, Vector3 direction, Vector3 way)
+		{
+			Vector3 side = Vector3.Cross(Vector3.up, direction);
+			Vector3 offset = position - point;
+			offset.y = 0f;
+			float across = Vector3.Dot(offset, side);
+			Vector3 move = way + side * Mathf.Clamp(-across * HopLineSteer, -1f, 1f);
+			move.y = 0f;
+			return(move.normalized);
+		}
+
+		/// <summary>
+		/// Checks whether a viking running at a fence faces the way it jumps closely enough to take off, within
+		/// HopFacingAngle - so it never jumps while still turning, moving off to the side
+		/// </summary>
+		/// <param name="forward">The way it faces</param>
+		/// <param name="direction">The way it jumps, level and of length 1</param>
+		/// <returns>True when it does</returns>
+		internal static bool FacesToJump(Vector3 forward, Vector3 direction)
+		{
+			forward.y = 0f;
+			if (forward.sqrMagnitude < 0.0001f)
+			{
+				return(false);
+			}
+			return(Vector3.Angle(forward, direction) <= HopFacingAngle);
+		}
+
+		/// <summary>
+		/// Works out how a viking about to jump a fence is moving as it takes off - only what it was moving toward the
+		/// fence and up or down is kept, since its jump keeps the way it was moving and anything to the side or away from
+		/// the fence would carry it off where it aimed
+		/// </summary>
+		/// <param name="velocity">How it's moving</param>
+		/// <param name="direction">The way it jumps, level and of length 1</param>
+		/// <returns>How it moves as it takes off</returns>
+		internal static Vector3 JumpVelocity(Vector3 velocity, Vector3 direction)
+		{
+			float along = Mathf.Max(0f, velocity.x * direction.x + velocity.z * direction.z);
+			return(new Vector3(direction.x * along, velocity.y, direction.z * along));
 		}
 
 		/// <summary>

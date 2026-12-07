@@ -582,6 +582,90 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking backing up for a jump or running at a fence moves straight along the line it jumps along
+		/// while on it, is bent back toward the line from either side, and never more than 45 degrees off it
+		/// </summary>
+		[Fact]
+		public void KeepsAJumpsRunUpOnItsLine()
+		{
+			Vector3 point = new Vector3(10f, 5f, 20f);
+			Vector3 direction = new Vector3(0f, 0f, -1f);
+			// On the line, it runs straight at the fence and backs straight away from it
+			AssertVector(direction, VillageLife.LineWay(new Vector3(10f, 4.3f, 22f), point, direction, direction));
+			AssertVector(-direction, VillageLife.LineWay(new Vector3(10f, 4.3f, 22f), point, direction, -direction));
+			// A quarter meter off to +x, it's bent back toward -x both ways, by half a meter for each meter along
+			AssertVector(new Vector3(-0.5f, 0f, -1f).normalized, VillageLife.LineWay(new Vector3(10.25f, 4.3f, 22f), point, direction, direction));
+			AssertVector(new Vector3(-0.5f, 0f, 1f).normalized, VillageLife.LineWay(new Vector3(10.25f, 4.3f, 22f), point, direction, -direction));
+			// Off to -x, it's bent toward +x
+			Assert.True(VillageLife.LineWay(new Vector3(9.75f, 4.3f, 22f), point, direction, direction).x > 0f);
+			// A meter off, it's bent no more than 45 degrees
+			AssertVector(new Vector3(-1f, 0f, -1f).normalized, VillageLife.LineWay(new Vector3(11f, 4.3f, 22f), point, direction, direction));
+		}
+
+		/// <summary>
+		/// Checks that a viking takes off for a jump only facing within 15 degrees of the way it jumps, not while still
+		/// turning toward it - like the Vikings in the Plains-13 test run who jumped the Tavern's door sill 60 degrees
+		/// into their turn and came down beside the doorway
+		/// </summary>
+		[Fact]
+		public void JumpsOnlyFacingTheFence()
+		{
+			Vector3 direction = new Vector3(0f, 0f, -1f);
+			Assert.True(VillageLife.FacesToJump(direction, direction));
+			Assert.True(VillageLife.FacesToJump(new Vector3(Mathf.Sin(14f * Mathf.Deg2Rad), 0.2f, -Mathf.Cos(14f * Mathf.Deg2Rad)), direction));
+			Assert.False(VillageLife.FacesToJump(new Vector3(Mathf.Sin(16f * Mathf.Deg2Rad), 0f, -Mathf.Cos(16f * Mathf.Deg2Rad)), direction));
+			Assert.False(VillageLife.FacesToJump(new Vector3(Mathf.Sin(60f * Mathf.Deg2Rad), 0f, -Mathf.Cos(60f * Mathf.Deg2Rad)), direction));
+			Assert.False(VillageLife.FacesToJump(-direction, direction));
+			Assert.False(VillageLife.FacesToJump(Vector3.up, direction));
+		}
+
+		/// <summary>
+		/// Checks that a viking taking off for a jump keeps only what it was moving toward the fence and up or down,
+		/// dropping what it was moving to the side or away from the fence
+		/// </summary>
+		[Fact]
+		public void JumpsWithoutDriftingSideways()
+		{
+			Vector3 direction = new Vector3(0f, 0f, -1f);
+			AssertVector(new Vector3(0f, 0.5f, -1f), VillageLife.JumpVelocity(new Vector3(2f, 0.5f, -1f), direction));
+			AssertVector(new Vector3(0f, 0f, 0f), VillageLife.JumpVelocity(new Vector3(-2f, 0f, 3f), direction));
+			AssertVector(new Vector3(0f, -1f, -7f), VillageLife.JumpVelocity(new Vector3(0f, -1f, -7f), direction));
+		}
+
+		/// <summary>
+		/// Checks that a viking steps up onto a doorway's sill only to a spot past the sill's face, at its top, and within
+		/// a jump's reach - the Tavern's 0.7 meter sill in the Plains-13 test run, not the ground in front of it or a
+		/// floor far past it
+		/// </summary>
+		[Fact]
+		public void StepsUpOnlyOntoTheSill()
+		{
+			Vector3 feet = new Vector3(3689f, 46.4f, 2630.7f);
+			Vector3 face = new Vector3(3689f, 46.8f, 2630f);
+			Vector3 direction = new Vector3(0f, 0f, -1f);
+			Assert.True(VillageLife.SillSpot(feet, face, direction, 0.7f, new Vector3(3689f, 47.1f, 2629.2f)));
+			Assert.True(VillageLife.SillSpot(feet, face, direction, 0.7f, new Vector3(3689.4f, 47.3f, 2628.8f)));
+			// Back in front of the sill, or down on the ground beside it
+			Assert.False(VillageLife.SillSpot(feet, face, direction, 0.7f, new Vector3(3689f, 47.1f, 2630.2f)));
+			Assert.False(VillageLife.SillSpot(feet, face, direction, 0.7f, new Vector3(3689f, 46.4f, 2629.2f)));
+			// Up on a floor above the sill, or too far in
+			Assert.False(VillageLife.SillSpot(feet, face, direction, 0.7f, new Vector3(3689f, 47.5f, 2629.2f)));
+			Assert.False(VillageLife.SillSpot(feet, face, direction, 0.7f, new Vector3(3689f, 47.1f, 2627.9f)));
+		}
+
+		/// <summary>
+		/// Checks that two vectors are the same to four decimal places
+		/// </summary>
+		/// <param name="expected">The vector expected</param>
+		/// <param name="actual">The vector found</param>
+		private static void AssertVector(Vector3 expected, Vector3 actual)
+		{
+			Assert.Equal(expected.x, actual.x, 4);
+			Assert.Equal(expected.y, actual.y, 4);
+			Assert.Equal(expected.z, actual.z, 4);
+		}
+
+		/// <summary>
 		/// Checks that a flying enemy is out of a viking's reach only while it flies more than 4 meters above its feet -
 		/// the Deathsquito 34 meters up past the city's wall in the Plains-10 test run, but not one diving at it - and
 		/// that an enemy on the ground never is, however high it stands
