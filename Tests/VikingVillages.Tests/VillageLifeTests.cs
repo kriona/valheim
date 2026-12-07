@@ -2072,13 +2072,14 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks that the log's account of the spots tried on a house's floor adds up the spots off it and on it, and
-		/// gives each count and what was taken
+		/// gives each count, how far off the floor's height those off it stood and what was taken
 		/// </summary>
 		[Fact]
 		public void DescribesTheFloorSpotsTried()
 		{
-			string text = VillageLife.DescribeFloorSpotMisses(new int[] { 3, 1, 2, 0 }, new int[] { 0, 0, 0, 5, 1 }, "the best spot outdoors, of rank 3");
-			Assert.Equal("12 spots tried: 3 off the navmesh, 1 outside the house's bounds, 2 off its floor's height, 0 on its roof; of the 6 on its floor, 0 indoors with room around, 0 indoors by the navmesh's edge, 0 indoors by a door, 5 outdoors and 1 outdoors by a door; took the best spot outdoors, of rank 3", text);
+			string text = VillageLife.DescribeFloorSpotMisses(new int[] { 3, 1, 2, 0 }, new int[] { 0, 0, 0, 5, 1 }, new List<float> { 5.04f, -1.3f }, "the best spot outdoors, of rank 3");
+			Assert.Equal("12 spots tried: 3 off the navmesh, 1 outside the house's bounds, 2 off its floor's height (+5.0m, -1.3m), 0 on its roof; of the 6 on its floor, 0 indoors with room around, 0 indoors by the navmesh's edge, 0 indoors by a door, 5 outdoors and 1 outdoors by a door; took the best spot outdoors, of rank 3", text);
+			Assert.DoesNotContain("(", VillageLife.DescribeFloorSpotMisses(new int[] { 0, 0, 0, 0 }, new int[] { 1, 0, 0, 0, 0 }, new List<float>(), "the first spot indoors with room around it"));
 		}
 
 		/// <summary>

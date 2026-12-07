@@ -85,6 +85,7 @@ namespace VikingVillages
 			List<Vector3> doors = Village.Doors(house);
 			bool hasDoors = (doors.Count > 0);
 			float floor = Village.FloorHeight(house, doors);
+			misses?.Floor(floor, house.Center.y);
 			Vector3 middle = new Vector3(house.Center.x, floor, house.Center.z);
 			Vector3 best = middle;
 			int bestRank = int.MaxValue;
@@ -158,7 +159,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds the navmesh by a spot tried for FloorSpot and checks it's on the house's floor - inside its bounds by a
-		/// meter, within FloorSpotHeight of the floor's height and not on its roof - noting why it isn't
+		/// meter, on its ground floor's height (see OnHouseFloor) and not on its roof - noting why it isn't
 		/// </summary>
 		/// <param name="house">The house</param>
 		/// <param name="floor">The floor's height (see Village.FloorHeight)</param>
@@ -181,6 +182,7 @@ namespace VikingVillages
 			if (!OnHouseFloor(valid.y, floor))
 			{
 				misses?.Miss(FloorSpotMisses.Why.OffFloor);
+				misses?.OffFloor(valid.y - floor);
 				return(false);
 			}
 			if (NavmeshRoofs.OnRoof(valid))
@@ -210,7 +212,9 @@ namespace VikingVillages
 
 			private readonly int[] misses = new int[4];
 			private readonly int[] ranks = new int[5];
+			private readonly List<float> rises = new List<float>();
 			private string took = "";
+			private string floor = "";
 
 			/// <summary>
 			/// Notes a spot off the house's floor
@@ -219,6 +223,25 @@ namespace VikingVillages
 			public void Miss(Why why)
 			{
 				misses[(int)why]++;
+			}
+
+			/// <summary>
+			/// Notes how far above or below the floor's height a spot off it stood
+			/// </summary>
+			/// <param name="rise">How far above it, in meters, below it as a negative</param>
+			public void OffFloor(float rise)
+			{
+				rises.Add(rise);
+			}
+
+			/// <summary>
+			/// Notes the height the floor was taken at, and the height of the house's middle
+			/// </summary>
+			/// <param name="height">The floor's height</param>
+			/// <param name="middle">The height of the house's middle</param>
+			public void Floor(float height, float middle)
+			{
+				floor = "its floor taken at " + height.ToString("F1") + ((Mathf.Abs(height - middle) < 0.05f) ? ", its middle's height" : ", from its lowest door, " + (height - middle).ToString("+0.0;-0.0") + "m from its middle") + "; ";
 			}
 
 			/// <summary>
@@ -245,7 +268,7 @@ namespace VikingVillages
 			/// <returns>The description</returns>
 			public string Describe()
 			{
-				return(DescribeFloorSpotMisses(misses, ranks, took));
+				return(floor + DescribeFloorSpotMisses(misses, ranks, rises, took));
 			}
 		}
 
@@ -256,9 +279,11 @@ namespace VikingVillages
 		/// <param name="misses">How many were off the navmesh, outside the house's bounds, off the floor's height and on
 		/// its roof</param>
 		/// <param name="ranks">How many on the floor were of each rank, from 0</param>
+		/// <param name="rises">How far above the floor's height each spot off it stood, in meters, below it as a
+		/// negative</param>
 		/// <param name="took">Which it took</param>
 		/// <returns>The description</returns>
-		internal static string DescribeFloorSpotMisses(int[] misses, int[] ranks, string took)
+		internal static string DescribeFloorSpotMisses(int[] misses, int[] ranks, List<float> rises, string took)
 		{
 			int tried = 0;
 			foreach (int count in misses)
@@ -271,7 +296,8 @@ namespace VikingVillages
 				onFloor += count;
 			}
 			tried += onFloor;
-			return(tried + " spots tried: " + misses[0] + " off the navmesh, " + misses[1] + " outside the house's bounds, " + misses[2] + " off its floor's height, " + misses[3] + " on its roof; of the " + onFloor + " on its floor, " + ranks[0] + " indoors with room around, " + ranks[1] + " indoors by the navmesh's edge, " + ranks[2] + " indoors by a door, " + ranks[3] + " outdoors and " + ranks[4] + " outdoors by a door; took " + took);
+			string heights = ((rises.Count > 0) ? " (" + string.Join(", ", rises.ConvertAll((float rise) => rise.ToString("+0.0;-0.0") + "m")) + ")" : "");
+			return(tried + " spots tried: " + misses[0] + " off the navmesh, " + misses[1] + " outside the house's bounds, " + misses[2] + " off its floor's height" + heights + ", " + misses[3] + " on its roof; of the " + onFloor + " on its floor, " + ranks[0] + " indoors with room around, " + ranks[1] + " indoors by the navmesh's edge, " + ranks[2] + " indoors by a door, " + ranks[3] + " outdoors and " + ranks[4] + " outdoors by a door; took " + took);
 		}
 
 		/// <summary>
@@ -368,14 +394,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a spot's height is within FloorSpotHeight of a house's floor
+		/// Checks whether a spot's height is on a house's ground floor - from FloorSpotHeight below the floor's height up
+		/// to where its upper floors start, UpstairsRise above it (see UpstairsSpot) - so a floor raised above the ground
+		/// the house's middle stands on, as a city building's often is, counts when the floor is taken at the middle's
+		/// height, with no door to take it from
 		/// </summary>
 		/// <param name="height">The spot's height</param>
-		/// <param name="floor">The floor's height - the house's middle</param>
+		/// <param name="floor">The floor's height (see Village.FloorHeight)</param>
 		/// <returns>True when it is</returns>
 		internal static bool OnHouseFloor(float height, float floor)
 		{
-			return(Mathf.Abs(height - floor) <= FloorSpotHeight);
+			return(height >= floor - FloorSpotHeight && height < floor + UpstairsRise);
 		}
 
 		/// <summary>

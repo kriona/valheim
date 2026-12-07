@@ -362,8 +362,7 @@ namespace VikingVillages
 		private const int RestFloorSamples = 6;
 
 		/// <summary>
-		/// How far above or below a house's floor a spot picked on it can be, in meters (see FloorSpot and
-		/// Village.FloorHeight)
+		/// How far below a house's floor's height a spot picked on its floor can be, in meters (see OnHouseFloor)
 		/// </summary>
 		internal const float FloorSpotHeight = 1f;
 
