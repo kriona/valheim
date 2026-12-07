@@ -395,7 +395,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			foreach (int index in new int[] { 1, 2, 4, 5, 7, 8 })
+			foreach (int index in StampDigits)
 			{
 				if (!char.IsDigit(text[index]))
 				{
@@ -404,6 +404,11 @@ namespace VikingVillages
 			}
 			return(true);
 		}
+
+		/// <summary>
+		/// Where the digits of the time stand in a line that starts with it, like "[14:02:37 " (see IsStamped)
+		/// </summary>
+		private static readonly int[] StampDigits = { 1, 2, 4, 5, 7, 8 };
 
 		/// <summary>
 		/// Writes what's been copied to the run's file out to disk
