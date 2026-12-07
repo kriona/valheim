@@ -6,7 +6,7 @@ namespace VikingVillages.Tests
 {
 	/// <summary>
 	/// Tests how the test log writes the game's time of day, names a run's file, tells one kind of exception from
-	/// another, describes the pieces a village hasn't noted, and times a frame
+	/// another, describes the pieces a village hasn't noted, and times a frame and a snapshot
 	/// </summary>
 	public class TestLogTests
 	{
@@ -197,6 +197,22 @@ namespace VikingVillages.Tests
 			Assert.Equal(1.5f, TestLog.FrameSeconds(1000L, 2500L, 1000L, 0.02f), 4);
 			Assert.Equal(0.02f, TestLog.FrameSeconds(0L, 2500L, 1000L, 0.02f));
 			Assert.Equal(0.02f, TestLog.FrameSeconds(1000L, 2500L, 0L, 0.02f));
+		}
+
+		/// <summary>
+		/// Checks that a snapshot's timing line gives the whole time and then each part's, by name and in order, in whole
+		/// milliseconds
+		/// </summary>
+		[Fact]
+		public void DescribesSnapshotTimeByPart()
+		{
+			long[] parts = new long[TestLog.SnapshotParts.Length];
+			parts[0] = 2L;
+			parts[3] = 2400L;
+			parts[parts.Length - 1] = 130L;
+			string text = TestLog.DescribeSnapshotTime(2532L, parts, 1000L);
+			Assert.StartsWith("2532ms - frames 2ms, perf report 0ms, exceptions 0ms, villages 2400ms, ", text);
+			Assert.EndsWith(", writing out 130ms", text);
 		}
 	}
 }

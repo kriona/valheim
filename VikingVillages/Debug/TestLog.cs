@@ -961,6 +961,7 @@ namespace VikingVillages
 		/// </summary>
 		private static void Snapshot()
 		{
+			long started = System.Diagnostics.Stopwatch.GetTimestamp();
 			float average = ((frames > 0) ? frameTime / frames : 0f);
 			string fps = ((average > 0f) ? (1f / average).ToString("F0") : "?");
 			Plugin.Log.LogInfo("Snapshot: " + fps + " fps on average, slowest frame " + (worstFrame * 1000f).ToString("F0") + "ms, " + hitches + " hitches - " + ZDOMan.instance.NrOfObjects() + " ZDOs, " + ZNetScene.instance.m_instances.Count + " objects loaded, " + ItemDrop.s_instances.Count + " items lying loaded, " + VillageLife.All.Count + " vikings loaded - " + PlayerPlace());
@@ -968,7 +969,12 @@ namespace VikingVillages
 			frameTime = 0f;
 			worstFrame = 0f;
 			hitches = 0;
+			long[] parts = new long[SnapshotParts.Length];
+			int part = 0;
+			long at = System.Diagnostics.Stopwatch.GetTimestamp();
+			parts[part++] = at - started;
 			PerfLog.Report();
+			at = SnapshotPart(parts, ref part, at);
 			foreach (KeyValuePair<string, int> entry in exceptionRepeats)
 			{
 				if (entry.Value > 0)
@@ -980,10 +986,12 @@ namespace VikingVillages
 			{
 				exceptionRepeats[key] = 0;
 			}
+			at = SnapshotPart(parts, ref part, at);
 			foreach (Village village in Village.Loaded())
 			{
 				Plugin.Log.LogInfo("Snapshot of the village at " + village.Farm.ToString("F0") + ": " + DescribeVillage(village));
 			}
+			at = SnapshotPart(parts, ref part, at);
 			foreach (VillageLife life in VillageLife.All)
 			{
 				if (life != null)
@@ -991,22 +999,78 @@ namespace VikingVillages
 					Plugin.Log.LogInfo("Snapshot of " + life.LogName() + ": " + life.LogSnapshot());
 				}
 			}
+			at = SnapshotPart(parts, ref part, at);
 			string walksBack = VillageLife.DescribeCityReturns();
 			if (walksBack.Length > 0)
 			{
 				Plugin.Log.LogInfo("Snapshot of walks back: " + walksBack);
 			}
+			at = SnapshotPart(parts, ref part, at);
 			foreach (string line in VillageTravel.DescribeQueue())
 			{
 				Plugin.Log.LogInfo("Snapshot of travel: " + line);
 			}
+			at = SnapshotPart(parts, ref part, at);
 			string neighbors = NeighborNews.Describe();
 			if (neighbors.Length > 0)
 			{
 				Plugin.Log.LogInfo("Snapshot of neighbor news: " + neighbors);
 			}
+			at = SnapshotPart(parts, ref part, at);
 			WriteTotals("so far");
+			at = SnapshotPart(parts, ref part, at);
 			Flush();
+			at = SnapshotPart(parts, ref part, at);
+			Plugin.Log.LogInfo("Timing: snapshot took " + DescribeSnapshotTime(at - started, parts, System.Diagnostics.Stopwatch.Frequency));
+		}
+
+		/// <summary>
+		/// The parts of a snapshot timed for its timing line, in the order it writes them (see Snapshot)
+		/// </summary>
+		internal static readonly string[] SnapshotParts = { "frames", "perf report", "exceptions", "villages", "vikings", "walks back", "travel", "neighbor news", "totals", "writing out" };
+
+		/// <summary>
+		/// Notes how long a part of the snapshot took, from the end of the last part to now
+		/// </summary>
+		/// <param name="parts">Each part's time, in Stopwatch ticks, by its place in SnapshotParts</param>
+		/// <param name="part">The part's place, moved on to the next part's</param>
+		/// <param name="since">When the part started, as a Stopwatch timestamp</param>
+		/// <returns>Now, as a Stopwatch timestamp, for the next part to start from</returns>
+		private static long SnapshotPart(long[] parts, ref int part, long since)
+		{
+			long now = System.Diagnostics.Stopwatch.GetTimestamp();
+			parts[part++] = now - since;
+			return(now);
+		}
+
+		/// <summary>
+		/// Describes how long a snapshot took and each of its parts, in milliseconds, like "2532ms - frames 0ms, perf
+		/// report 12ms, ..."
+		/// </summary>
+		/// <param name="total">The whole snapshot's time, in Stopwatch ticks</param>
+		/// <param name="parts">Each part's time, in Stopwatch ticks, by its place in SnapshotParts</param>
+		/// <param name="frequency">Stopwatch ticks a second</param>
+		/// <returns>The description</returns>
+		internal static string DescribeSnapshotTime(long total, long[] parts, long frequency)
+		{
+			System.Text.StringBuilder text = new System.Text.StringBuilder();
+			text.Append(SnapshotMilliseconds(total, frequency)).Append("ms -");
+			for (int i = 0; i < parts.Length && i < SnapshotParts.Length; i++)
+			{
+				text.Append((i > 0) ? ", " : " ").Append(SnapshotParts[i]).Append(' ').Append(SnapshotMilliseconds(parts[i], frequency)).Append("ms");
+			}
+			return(text.ToString());
+		}
+
+		/// <summary>
+		/// Turns Stopwatch ticks into whole milliseconds, written the same whatever the culture
+		/// </summary>
+		/// <param name="ticks">The ticks</param>
+		/// <param name="frequency">Stopwatch ticks a second</param>
+		/// <returns>The milliseconds, as text</returns>
+		private static string SnapshotMilliseconds(long ticks, long frequency)
+		{
+			return((ticks * 1000.0 / frequency).ToString("F0", System.Globalization.CultureInfo.InvariantCulture));
 		}
 
 		/// <summary>
