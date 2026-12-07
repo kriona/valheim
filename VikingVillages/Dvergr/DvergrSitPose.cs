@@ -4,22 +4,24 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// A Dvergr sitting in a chair, faked by bending its bones, since the Dvergr's animations have no sitting - held on
-	/// the chair's seat with its AI paused, and each frame, after the animator has posed it standing, its hips dropped
-	/// onto the seat, its thighs bent out in front of it and its shins hanging down, with its bones put back at the end
-	/// of the frame
+	/// the chair's seat with its AI paused and its animator kept standing still on the ground, and each frame, after the
+	/// animator has posed it standing, its hips dropped onto the seat, its thighs bent out in front of it and its shins
+	/// hanging down, with its bones put back at the end of the frame. A Dvergr with a crossbow in hand, like a rogue,
+	/// slings it on its back while it sits, and rests its hands on its thighs
 	/// </summary>
 	/// <remarks>
 	/// The bones are turned toward directions worked out from the Dvergr's own up and forward, so the pose doesn't
-	/// depend on how the Dvergr's skeleton lays out each bone's axes. Only the client that seats it poses it, so for now
-	/// it's for trying the pose out (see DvergrSitCommand)
+	/// depend on how the Dvergr's skeleton lays out each bone's axes, and the crossbow is laid across the back by its
+	/// own length and width, read from its mesh. Only the client that seats it poses it, so for now it's for trying the
+	/// pose out (see DvergrSitCommand)
 	/// </remarks>
 	internal class DvergrSitPose : MonoBehaviour
 	{
 		/// <summary>
 		/// How high above the seat the hips sit, and how far back from it, in meters at the Dvergr's own size
 		/// </summary>
-		internal const float DefaultLift = 0.12f;
-		internal const float DefaultBack = 0.05f;
+		internal const float DefaultLift = 0.55f;
+		internal const float DefaultBack = -0.04f;
 
 		/// <summary>
 		/// How far the thighs point down from level, the shins forward from straight down and the feet down from level,
@@ -29,6 +31,40 @@ namespace VikingVillages
 		private const float ShinReach = 0.12f;
 		private const float FootDrop = 0.25f;
 		private const float KneeSpread = 0.12f;
+
+		/// <summary>
+		/// How far forward from straight down the upper arms hang to rest the hands on the thighs, how far out to the
+		/// side, and how far down from level the forearms point, each as a share of the way along
+		/// </summary>
+		private const float ArmReach = 0.35f;
+		private const float ArmSpread = 0.15f;
+		private const float ForeArmDrop = 0.45f;
+
+		/// <summary>
+		/// How far the crossbow on the back leans toward the right shoulder from straight up, as a share of the way
+		/// along, and how far behind the upper spine its middle lies, in meters at the Dvergr's own size
+		/// </summary>
+		private const float SlingLean = 0.45f;
+		private const float SlingGap = 0.22f;
+
+		/// <summary>
+		/// The prefab names a Dvergr mage starts with, whose staff stays in hand
+		/// </summary>
+		private const string MagePrefix = "DvergerMage";
+
+		/// <summary>
+		/// The start of the name of what an item hangs on one of the Dvergr's bones, like its crossbow on its hand
+		/// </summary>
+		private const string BoneAttachPrefix = "attach_";
+
+		/// <summary>
+		/// The animator's movement and ground parameters, kept still while it sits
+		/// </summary>
+		private static readonly int ForwardSpeedHash = ZSyncAnimation.GetHash("forward_speed");
+		private static readonly int SidewaySpeedHash = ZSyncAnimation.GetHash("sideway_speed");
+		private static readonly int TurnSpeedHash = ZSyncAnimation.GetHash("turn_speed");
+		private static readonly int InWaterHash = ZSyncAnimation.GetHash("inWater");
+		private static readonly int OnGroundHash = ZSyncAnimation.GetHash("onGround");
 
 		/// <summary>
 		/// The chair's seat, and how high above it and how far back from it the hips sit
@@ -45,13 +81,26 @@ namespace VikingVillages
 		private Rigidbody body;
 
 		/// <summary>
-		/// The bones it bends - the hips, and each leg's thigh, shin, foot and front of the foot, left then right
+		/// The bones it bends - the hips, each leg's thigh, shin, foot and front of the foot, and each arm's upper arm,
+		/// forearm and hand, left then right - and the upper spine the crossbow is slung from
 		/// </summary>
 		private Transform hip;
+		private Transform chest;
 		private readonly Transform[] thighs = new Transform[2];
 		private readonly Transform[] shins = new Transform[2];
 		private readonly Transform[] feet = new Transform[2];
 		private readonly Transform[] fronts = new Transform[2];
+		private readonly Transform[] arms = new Transform[2];
+		private readonly Transform[] foreArms = new Transform[2];
+		private readonly Transform[] hands = new Transform[2];
+
+		/// <summary>
+		/// The crossbow slung on the back while it sits, or null, and where it hung on the hand to put it back
+		/// </summary>
+		private Transform slung;
+		private Transform slungFrom;
+		private Vector3 slungPosition;
+		private Quaternion slungRotation;
 
 		/// <summary>
 		/// Each bent bone's local rotation, and the hips' local position, before they were bent this frame, and whether
@@ -89,6 +138,11 @@ namespace VikingVillages
 			{
 				character.m_nview.ClaimOwnership();
 			}
+			pose.Hold();
+			if (pose.slung == null && !Utils.GetPrefabName(character.gameObject).StartsWith(MagePrefix))
+			{
+				pose.Sling();
+			}
 			return(true);
 		}
 
@@ -109,16 +163,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the Dvergr skeleton's hips and legs, and pauses its AI
+		/// Finds the Dvergr skeleton's hips, legs, upper spine and arms, and pauses its AI
 		/// </summary>
 		/// <param name="dvergr">The Dvergr</param>
-		/// <returns>False when the skeleton has no hips or legs by the Dvergr's names</returns>
+		/// <returns>False when the skeleton has no hips, legs or arms by the Dvergr's names</returns>
 		private bool FindBones(Character dvergr)
 		{
 			character = dvergr;
 			Animator animator = dvergr.GetComponentInChildren<Animator>();
 			hip = ((animator != null) ? Utils.FindChild(animator.transform, "hip") : null);
-			if (hip == null)
+			chest = ((hip != null) ? Utils.FindChild(hip, "spine3") : null);
+			if (chest == null)
 			{
 				return(false);
 			}
@@ -129,12 +184,16 @@ namespace VikingVillages
 				shins[i] = ((thighs[i] != null) ? thighs[i].Find(sides[i] + ".lowerleg") : null);
 				feet[i] = ((shins[i] != null) ? shins[i].Find(sides[i] + ".foot") : null);
 				fronts[i] = ((feet[i] != null) ? feet[i].Find(sides[i] + ".footfront") : null);
-				if (fronts[i] == null)
+				Transform shoulder = chest.Find(sides[i] + ".shoulder");
+				arms[i] = ((shoulder != null) ? shoulder.Find(sides[i] + ".upperarm") : null);
+				foreArms[i] = ((arms[i] != null) ? arms[i].Find(sides[i] + ".lowerarm") : null);
+				hands[i] = ((foreArms[i] != null) ? foreArms[i].Find(sides[i] + ".hand") : null);
+				if (fronts[i] == null || hands[i] == null)
 				{
 					return(false);
 				}
 			}
-			touched = new[] { thighs[0], shins[0], feet[0], thighs[1], shins[1], feet[1] };
+			touched = new[] { thighs[0], shins[0], feet[0], thighs[1], shins[1], feet[1], arms[0], foreArms[0], arms[1], foreArms[1] };
 			savedRotations = new Quaternion[touched.Length];
 			ai = dvergr.GetComponent<BaseAI>();
 			if (ai != null)
@@ -152,6 +211,69 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Slings what hangs on the Dvergr's right hand, like a rogue's crossbow, across its back - its length leaning
+		/// from straight up toward the right shoulder and its width flat across the back, its middle SlingGap behind the
+		/// upper spine, which it then moves with
+		/// </summary>
+		private void Sling()
+		{
+			Transform hand = hands[1];
+			Transform held = null;
+			foreach (Transform child in hand)
+			{
+				if (child.name.StartsWith(BoneAttachPrefix) && child.GetComponentInChildren<MeshFilter>() != null)
+				{
+					held = child;
+					break;
+				}
+			}
+			if (held == null)
+			{
+				return;
+			}
+			MeshFilter mesh = held.GetComponentInChildren<MeshFilter>();
+			if (mesh.sharedMesh == null)
+			{
+				return;
+			}
+			Bounds bounds = mesh.sharedMesh.bounds;
+			Transform meshAt = mesh.transform;
+			// The mesh's axes in the world, as long as the mesh is along each, longest first
+			Vector3[] axes = { meshAt.TransformVector(new Vector3(bounds.size.x, 0f, 0f)), meshAt.TransformVector(new Vector3(0f, bounds.size.y, 0f)), meshAt.TransformVector(new Vector3(0f, 0f, bounds.size.z)) };
+			System.Array.Sort(axes, (Vector3 a, Vector3 b) => b.sqrMagnitude.CompareTo(a.sqrMagnitude));
+			Transform root = character.transform;
+			Vector3 along = (root.up + root.right * SlingLean).normalized;
+			Vector3 across = Vector3.Cross(root.forward, along).normalized;
+			Quaternion lengthwise = Quaternion.FromToRotation(axes[0], along);
+			Vector3 width = Vector3.ProjectOnPlane(lengthwise * axes[1], along);
+			Quaternion flat = ((width.sqrMagnitude > 0.0001f) ? Quaternion.FromToRotation(width, across) : Quaternion.identity);
+			slung = held;
+			slungFrom = hand;
+			slungPosition = held.localPosition;
+			slungRotation = held.localRotation;
+			held.rotation = flat * lengthwise * held.rotation;
+			Vector3 middle = meshAt.TransformPoint(bounds.center);
+			Vector3 target = chest.position - root.forward * (SlingGap * root.lossyScale.y);
+			held.position += target - middle;
+			held.SetParent(chest, true);
+		}
+
+		/// <summary>
+		/// Puts what was slung on the back back in the Dvergr's hand, as it hung there
+		/// </summary>
+		private void Unsling()
+		{
+			if (slung == null || slungFrom == null)
+			{
+				return;
+			}
+			slung.SetParent(slungFrom, false);
+			slung.localPosition = slungPosition;
+			slung.localRotation = slungRotation;
+			slung = null;
+		}
+
+		/// <summary>
 		/// Starts putting the bones back at the end of each frame
 		/// </summary>
 		private void Start()
@@ -165,6 +287,29 @@ namespace VikingVillages
 		private void FixedUpdate()
 		{
 			Hold();
+		}
+
+		/// <summary>
+		/// Keeps the Dvergr's animator standing still on the ground, after its physics has set it this frame, so it plays
+		/// no walking, swimming or falling under the sitting pose
+		/// </summary>
+		private void Update()
+		{
+			if (character == null)
+			{
+				return;
+			}
+			character.m_lastGroundTouch = 0f;
+			ZSyncAnimation zanim = character.m_zanim;
+			if (zanim == null)
+			{
+				return;
+			}
+			zanim.SetFloat(ForwardSpeedHash, 0f);
+			zanim.SetFloat(SidewaySpeedHash, 0f);
+			zanim.SetFloat(TurnSpeedHash, 0f);
+			zanim.SetBool(InWaterHash, false);
+			zanim.SetBool(OnGroundHash, true);
 		}
 
 		/// <summary>
@@ -197,6 +342,12 @@ namespace VikingVillages
 				Turn(thighs[i], shins[i], (forward - up * ThighDrop + right * (side * KneeSpread)).normalized);
 				Turn(shins[i], feet[i], (-up + forward * ShinReach).normalized);
 				Turn(feet[i], fronts[i], (forward - up * FootDrop).normalized);
+				// With nothing in hand, the hands rest on the thighs
+				if (slung != null)
+				{
+					Turn(arms[i], foreArms[i], (-up + forward * ArmReach + right * (side * ArmSpread)).normalized);
+					Turn(foreArms[i], hands[i], (forward - up * ForeArmDrop).normalized);
+				}
 			}
 		}
 
@@ -246,38 +397,40 @@ namespace VikingVillages
 			while (true)
 			{
 				yield return wait;
-				if (!applied)
-				{
-					continue;
-				}
-				applied = false;
-				for (int i = 0; i < touched.Length; i++)
+				PutBonesBack();
+			}
+		}
+
+		/// <summary>
+		/// Puts back the bones bent this frame, when they were
+		/// </summary>
+		private void PutBonesBack()
+		{
+			if (!applied || touched == null)
+			{
+				return;
+			}
+			applied = false;
+			for (int i = 0; i < touched.Length; i++)
+			{
+				if (touched[i] != null)
 				{
 					touched[i].localRotation = savedRotations[i];
 				}
+			}
+			if (hip != null)
+			{
 				hip.localPosition = savedHip;
 			}
 		}
 
 		/// <summary>
-		/// Puts the bones back and lets the Dvergr move and think again
+		/// Puts the bones and what was slung on the back back, and lets the Dvergr move and think again
 		/// </summary>
 		private void OnDestroy()
 		{
-			if (applied && touched != null)
-			{
-				for (int i = 0; i < touched.Length; i++)
-				{
-					if (touched[i] != null)
-					{
-						touched[i].localRotation = savedRotations[i];
-					}
-				}
-				if (hip != null)
-				{
-					hip.localPosition = savedHip;
-				}
-			}
+			PutBonesBack();
+			Unsling();
 			if (ai != null)
 			{
 				ai.enabled = true;
