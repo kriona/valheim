@@ -19,6 +19,17 @@ namespace VikingVillages
 			private readonly bool topUp;
 
 			/// <summary>
+			/// How often the viking looks again on its way whether the chest still has food it eats now, in seconds -
+			/// looking goes through everything the chest holds, and EatFrom looks once more as it eats
+			/// </summary>
+			private const float FoodCheckInterval = 1f;
+
+			/// <summary>
+			/// When the viking last looked whether the chest has food it eats now, in Time.time seconds
+			/// </summary>
+			private float foodCheckedAt;
+
+			/// <summary>
 			/// Makes the job
 			/// </summary>
 			/// <param name="owner">The viking's life</param>
@@ -28,6 +39,22 @@ namespace VikingVillages
 			{
 				chest = pantry;
 				this.topUp = topUp;
+				foodCheckedAt = Time.time;
+			}
+
+			/// <summary>
+			/// Checks whether the chest still has food the viking eats now (see FoodIn), looking again at most every
+			/// FoodCheckInterval seconds
+			/// </summary>
+			/// <returns>True when it has, or it was looked at within FoodCheckInterval</returns>
+			private bool StillHasFood()
+			{
+				if (Time.time - foodCheckedAt < FoodCheckInterval)
+				{
+					return(true);
+				}
+				foodCheckedAt = Time.time;
+				return(life.FoodIn(chest, topUp) != null);
 			}
 
 			/// <summary>
@@ -38,9 +65,10 @@ namespace VikingVillages
 			/// <returns>True once it has eaten, or there's no food it can eat</returns>
 			public override bool Tick(float dt)
 			{
-				if (chest == null || !life.Usable(chest) || life.FoodIn(chest, topUp) == null)
+				if (chest == null || !life.Usable(chest) || !StillHasFood())
 				{
 					chest = life.FindFoodChest(topUp);
+					foodCheckedAt = Time.time;
 					eatAt = -1f;
 					if (chest == null)
 					{
