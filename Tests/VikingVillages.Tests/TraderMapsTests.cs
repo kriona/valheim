@@ -168,5 +168,24 @@ namespace VikingVillages.Tests
 			Assert.Empty(TraderMaps.ShopCities(cities, home, new List<bool> { false, false, false }));
 			Assert.Equal(TraderMaps.Kind.City, TraderMaps.CityMap().Kind);
 		}
+
+		/// <summary>
+		/// Checks that two answers of map places count as the same only with the same places for the same maps, in the
+		/// same order
+		/// </summary>
+		[Fact]
+		public void TellsWhenMapPlacesChanged()
+		{
+			UnityEngine.Vector3 home = new UnityEngine.Vector3(100f, 30f, 100f);
+			UnityEngine.Vector3 far = new UnityEngine.Vector3(3700f, 43f, 2650f);
+			Dictionary<string, List<UnityEngine.Vector3>> one = new Dictionary<string, List<UnityEngine.Vector3>> { { "city", new List<UnityEngine.Vector3> { home } } };
+			Dictionary<string, List<UnityEngine.Vector3>> same = new Dictionary<string, List<UnityEngine.Vector3>> { { "city", new List<UnityEngine.Vector3> { home } } };
+			Dictionary<string, List<UnityEngine.Vector3>> more = new Dictionary<string, List<UnityEngine.Vector3>> { { "city", new List<UnityEngine.Vector3> { home, far } } };
+			Assert.True(TraderWindow.SamePlaces(one, same));
+			Assert.False(TraderWindow.SamePlaces(one, more));
+			Assert.False(TraderWindow.SamePlaces(one, new Dictionary<string, List<UnityEngine.Vector3>>()));
+			Assert.False(TraderWindow.SamePlaces(one, null));
+			Assert.True(TraderWindow.SamePlaces(null, null));
+		}
 	}
 }

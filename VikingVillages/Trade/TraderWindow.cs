@@ -542,6 +542,10 @@ namespace VikingVillages
 			if (CachedPlaces(merchantZdo.m_uid, out Dictionary<string, List<Vector3>> cached))
 			{
 				Reveal(cached);
+				if (shop)
+				{
+					Recheck(life);
+				}
 				return;
 			}
 			int ask = ++mapAsk;
@@ -570,6 +574,59 @@ namespace VikingVillages
 					BuildRows();
 				}
 			});
+		}
+
+		/// <summary>
+		/// Asks the server again for the places of a city's shop's maps, opened on places asked for ahead, and lists its
+		/// rows again when they've changed - the world's cities can be added after the places were asked for, as when a
+		/// world with too few has more picked as it loads (see CitySites.Update)
+		/// </summary>
+		/// <param name="life">The Merchant's life</param>
+		private void Recheck(VillageLife life)
+		{
+			int ask = ++mapAsk;
+			AskPlaces(life, (Dictionary<string, List<Vector3>> places) =>
+			{
+				if (ask != mapAsk || merchant != life || !panel.activeSelf || SamePlaces(mapPlaces, places))
+				{
+					return;
+				}
+				mapPlaces = places;
+				BuildRows();
+			});
+		}
+
+		/// <summary>
+		/// Checks whether two answers of map places hold the same places for the same maps
+		/// </summary>
+		/// <param name="a">One answer, or null</param>
+		/// <param name="b">The other, or null</param>
+		/// <returns>True when they do</returns>
+		internal static bool SamePlaces(Dictionary<string, List<Vector3>> a, Dictionary<string, List<Vector3>> b)
+		{
+			if (a == null || b == null)
+			{
+				return(a == b);
+			}
+			if (a.Count != b.Count)
+			{
+				return(false);
+			}
+			foreach (KeyValuePair<string, List<Vector3>> pair in a)
+			{
+				if (!b.TryGetValue(pair.Key, out List<Vector3> other) || other.Count != pair.Value.Count)
+				{
+					return(false);
+				}
+				for (int i = 0; i < other.Count; i++)
+				{
+					if (other[i] != pair.Value[i])
+					{
+						return(false);
+					}
+				}
+			}
+			return(true);
 		}
 
 		/// <summary>
@@ -830,12 +887,24 @@ namespace VikingVillages
 				return;
 			}
 			List<bool> hidden = cities.ConvertAll((Vector3 place) => TraderMapSearch.Hidden(place));
-			foreach (int index in TraderMaps.ShopCities(cities, home, hidden))
+			List<int> sold = TraderMaps.ShopCities(cities, home, hidden);
+			foreach (int index in sold)
 			{
 				List<Vector3> places = new List<Vector3> { cities[index] };
 				rows.Add(new Row { Map = map, Places = places, Name = TraderMaps.TitleFor(map, TraderMapSearch.PlaceName(places)) });
 			}
+			string seen = "City shop: the world has " + cities.Count + " cities, " + (cities.Count - hidden.FindAll((bool unfound) => unfound).Count) + " of them found on your map, and sells maps of " + sold.Count;
+			if (seen != lastCityMaps)
+			{
+				lastCityMaps = seen;
+				Plugin.Log.LogInfo(seen);
+			}
 		}
+
+		/// <summary>
+		/// What was last logged of the cities a shop sells maps of, so it's logged only as it changes
+		/// </summary>
+		private static string lastCityMaps = "";
 
 		/// <summary>
 		/// Works out which places a map marks for the player, from those the server sent - for the next biome's, the spot
