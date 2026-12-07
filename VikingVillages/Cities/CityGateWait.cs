@@ -3,9 +3,9 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// A city's Farmers waiting at a gate for it to open in the morning (see CITIES.md's Schedules) - setting out once
-	/// their wake-up is done to reach it at ReachHour, so they're out as the gates open at dawn, and standing inside it
-	/// until then, chatting with its guards
+	/// A city's Farmers, and its Weaver on a day the flax is ready, waiting at a gate for it to open in the morning (see
+	/// CITIES.md's Schedules) - setting out once their wake-up is done to reach it at ReachHour, so they're out as the
+	/// gates open at dawn, and standing inside it until then, chatting with its guards
 	/// </summary>
 	internal static class CityGateWait
 	{
@@ -33,12 +33,24 @@ namespace VikingVillages
 		internal const int Places = 4;
 
 		/// <summary>
-		/// Checks whether a profession waits at a gate for it to open - the Farmers, whose work starts outside the walls
-		/// as the gates open
+		/// Checks whether a viking waits at a gate for it to open, its work starting outside the walls as the gates open -
+		/// a Farmer, and the Weaver on a day the flax is ready to harvest
 		/// </summary>
-		/// <param name="profession">The profession</param>
+		/// <param name="profession">Its profession</param>
+		/// <param name="flaxReady">Whether there's flax in the fields to harvest today</param>
 		/// <returns>True when it does</returns>
-		internal static bool Waits(CityProfessions.Profession profession)
+		internal static bool Waits(CityProfessions.Profession profession, bool flaxReady)
+		{
+			return(profession == CityProfessions.Profession.Farmer || (profession == CityProfessions.Profession.Weaver && flaxReady));
+		}
+
+		/// <summary>
+		/// Checks whether a viking waiting at the gate may talk about the city's food stores, as well as starting the day
+		/// - a Farmer
+		/// </summary>
+		/// <param name="profession">Its profession</param>
+		/// <returns>True when it may</returns>
+		internal static bool TalksFood(CityProfessions.Profession profession)
 		{
 			return(profession == CityProfessions.Profession.Farmer);
 		}

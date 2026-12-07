@@ -23,8 +23,12 @@ namespace VikingVillages.Tests
 			Assert.True(CityGateWait.Due(5.99f, leave));
 			Assert.False(CityGateWait.Due(6f, leave));
 			Assert.Equal(CityGateWait.ReachHour, CityGateWait.LeaveHour(50f, 0f, 1800f));
-			Assert.True(CityGateWait.Waits(CityProfessions.Profession.Farmer));
-			Assert.False(CityGateWait.Waits(CityProfessions.Profession.Weaver));
+			Assert.True(CityGateWait.Waits(CityProfessions.Profession.Farmer, false));
+			Assert.True(CityGateWait.Waits(CityProfessions.Profession.Weaver, true));
+			Assert.False(CityGateWait.Waits(CityProfessions.Profession.Weaver, false));
+			Assert.False(CityGateWait.Waits(CityProfessions.Profession.Baker, true));
+			Assert.Equal(CitySchedule.Activity.WakeUp, CitySchedule.OnTime(CityProfessions.Profession.Weaver, CityProfessions.Shift.Morning, 5.5f));
+			Assert.Equal(CitySchedule.Activity.Work, CitySchedule.OnTime(CityProfessions.Profession.Weaver, CityProfessions.Shift.Morning, 6f));
 		}
 
 		/// <summary>
@@ -58,6 +62,10 @@ namespace VikingVillages.Tests
 			Assert.Same(GateWaitSpeech.FarmerFoodLow, GateWaitSpeech.FarmerLines(true, CityFood.Level.Low));
 			Assert.Same(GateWaitSpeech.GuardFoodVeryLow, GateWaitSpeech.GuardLines(true, CityFood.Level.VeryLow));
 			Assert.Same(GateWaitSpeech.GuardFoodEnough, GateWaitSpeech.GuardLines(true, CityFood.Level.Enough));
+			Assert.Same(GateWaitSpeech.WeaverDay, GateWaitSpeech.WaiterLines(true, false, CityFood.Level.Enough));
+			Assert.Same(GateWaitSpeech.FarmerFoodLow, GateWaitSpeech.WaiterLines(false, true, CityFood.Level.Low));
+			Assert.False(CityGateWait.TalksFood(CityProfessions.Profession.Weaver));
+			Assert.Equal(CityRange.Range.CityAndFarm, CityRange.Of(CityProfessions.Profession.Weaver));
 			Assert.Equal("Quiet night, Astrid?", GateWaitSpeech.Fill("Quiet night, {0}?", "Astrid"));
 		}
 	}

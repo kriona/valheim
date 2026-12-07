@@ -79,7 +79,7 @@ namespace VikingVillages
 			{ Chore.Sort, new[] { CityProfessions.Profession.MaintenanceWorker } },
 			{ Chore.Goal, new[] { CityProfessions.Profession.Smith } },
 			{ Chore.Mill, new[] { CityProfessions.Profession.Farmer, CityProfessions.Profession.Weaver, CityProfessions.Profession.Baker } },
-			{ Chore.Farm, new[] { CityProfessions.Profession.Farmer, CityProfessions.Profession.FarmGuard } },
+			{ Chore.Farm, new[] { CityProfessions.Profession.Farmer, CityProfessions.Profession.FarmGuard, CityProfessions.Profession.Weaver } },
 			{ Chore.Feed, new[] { CityProfessions.Profession.Farmer } },
 			{ Chore.Hive, new[] { CityProfessions.Profession.Brewer } },
 			{ Chore.Stock, new[] { CityProfessions.Profession.Woodcutter } },

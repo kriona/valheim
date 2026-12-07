@@ -5,13 +5,13 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// A city's Farmer waiting at a gate for it to open in the morning (see CityGateWait and GateWaitJob)
+	/// A city's Farmer or Weaver waiting at a gate for it to open in the morning (see CityGateWait and GateWaitJob)
 	/// </summary>
 	internal partial class VillageLife
 	{
 		/// <summary>
-		/// How near its spot a Farmer waits, how near a gate guard has to be to chat with, how long after it gets there it
-		/// first looks for one and how often after that, and how long a guard who answered one Farmer waits before
+		/// How near its spot a viking waits, how near a gate guard has to be to chat with, how long after it gets there it
+		/// first looks for one and how often after that, and how long a guard who answered one viking waits before
 		/// answering another, in meters and seconds
 		/// </summary>
 		private const float GateWaitReach = 1f;
@@ -22,23 +22,29 @@ namespace VikingVillages
 		private const float GateGuardRest = 15f;
 
 		/// <summary>
-		/// How long after the Farmer speaks the guard answers, in seconds
+		/// How long after the viking waiting speaks the guard answers, in seconds
 		/// </summary>
 		private const float GateAnswerDelay = 3f;
 
 		/// <summary>
-		/// When each gate guard last answered a Farmer, in Time.time seconds, by its ZDO
+		/// When each gate guard last answered a viking waiting, in Time.time seconds, by its ZDO
 		/// </summary>
 		private static readonly Dictionary<ZDOID, float> gateGuardAnsweredAt = new Dictionary<ZDOID, float>();
 
 		/// <summary>
-		/// Finds a city Farmer's wait at a gate, once its wake-up jobs are done and it's time to set out to reach the gate
-		/// by 5:55 (see CityGateWait.LeaveHour) - the nearest gate with a farm outside it
+		/// Finds a city Farmer's wait at a gate, or the Weaver's on a day the flax is ready to harvest (see
+		/// HarvestsFlaxOnly), once its wake-up jobs are done and it's time to set out to reach the gate by 5:55 (see
+		/// CityGateWait.LeaveHour) - the nearest gate with a farm outside it
 		/// </summary>
 		/// <returns>The job, or null for any other viking, before it's time, or in a city with no plan</returns>
 		private Job FindGateWaitWork()
 		{
-			if (village == null || !village.IsCity() || IsTraveler() || !CityGateWait.Waits(CityProfessions.Of(nview.GetZDO())) || CityActivity() != CitySchedule.Activity.WakeUp || EnvMan.instance == null)
+			if (village == null || !village.IsCity() || IsTraveler() || CityActivity() != CitySchedule.Activity.WakeUp || EnvMan.instance == null)
+			{
+				return(null);
+			}
+			CityProfessions.Profession profession = CityProfessions.Of(nview.GetZDO());
+			if (!CityGateWait.Waits(profession, true))
 			{
 				return(null);
 			}
@@ -63,12 +69,18 @@ namespace VikingVillages
 			{
 				return(null);
 			}
+			// Looked at only once it's time, since it looks through every crop in the fields
+			bool flaxReady = (profession == CityProfessions.Profession.Weaver && FindHarvest(LookAtFields(village).Plots) != null);
+			if (!CityGateWait.Waits(profession, flaxReady))
+			{
+				return(null);
+			}
 			return(new GateWaitJob(this, spot, new Vector3(anchor.x + at.x, level, anchor.z + at.y), gate));
 		}
 
 		/// <summary>
-		/// Finds a guard of a gate on watch near the viking that's free to chat - one that hasn't answered another Farmer
-		/// in the last GateGuardRest seconds
+		/// Finds a guard of a gate on watch near the viking that's free to chat - one that hasn't answered another viking
+		/// waiting in the last GateGuardRest seconds
 		/// </summary>
 		/// <param name="gate">The gate's index</param>
 		/// <returns>The guard, or null</returns>
@@ -100,34 +112,36 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Has the viking chat with a gate guard - saying a line about starting the day or the city's food stores, and the
-		/// guard answering in kind a moment later
+		/// Has the viking chat with a gate guard - saying a line about starting the day or the city's food stores, or the
+		/// Weaver about the flax, and the guard answering in kind a moment later
 		/// </summary>
 		/// <param name="guard">The guard</param>
 		private void ChatAtGate(Character guard)
 		{
 			gateGuardAnsweredAt[guard.m_nview.GetZDO().m_uid] = Time.time;
-			bool food = (Random.value < GateWaitSpeech.FoodChance);
+			CityProfessions.Profession profession = CityProfessions.Of(nview.GetZDO());
+			bool food = (CityGateWait.TalksFood(profession) && Random.value < GateWaitSpeech.FoodChance);
 			if (!CityFood.LastCount(village, out CityFood.Level level, out CityFood.Count _))
 			{
 				level = CityFood.Level.Enough;
 			}
 			string guardName = VikingNames.Get(guard);
-			string farmerName = VikingNames.Get(humanoid);
-			VikingSpeech.Say(humanoid, GateWaitSpeech.Fill(LineMemory.ChooseFor(humanoid, GateWaitSpeech.FarmerLines(food, level)), guardName), VikingSpeech.TalkTime, VikingSpeech.TalkCull);
+			string waiterName = VikingNames.Get(humanoid);
+			bool weaver = (profession == CityProfessions.Profession.Weaver);
+			VikingSpeech.Say(humanoid, GateWaitSpeech.Fill(LineMemory.ChooseFor(humanoid, GateWaitSpeech.WaiterLines(weaver, food, level)), guardName), VikingSpeech.TalkTime, VikingSpeech.TalkCull);
 			Later(GateAnswerDelay, () =>
 			{
 				if (guard != null && !guard.IsDead())
 				{
-					VikingSpeech.Say(guard, GateWaitSpeech.Fill(LineMemory.ChooseFor(guard, GateWaitSpeech.GuardLines(food, level)), farmerName), VikingSpeech.TalkTime, VikingSpeech.TalkCull);
+					VikingSpeech.Say(guard, GateWaitSpeech.Fill(LineMemory.ChooseFor(guard, GateWaitSpeech.GuardLines(food, level)), waiterName), VikingSpeech.TalkTime, VikingSpeech.TalkCull);
 				}
 			});
 			Plugin.Log.LogInfo("City: " + LogName() + " chats with " + TestLog.Name(guard, "F1") + " at the gate about " + (food ? "the food stores, " + CityFood.Describe(level) : "starting the day"));
-			TestLog.Count("City", "Farmer chatted with a gate guard");
+			TestLog.Count("City", (weaver ? "Weaver" : "Farmer") + " chatted with a gate guard");
 		}
 
 		/// <summary>
-		/// A city's Farmer waiting at a gate for it to open - walking to its spot inside the gate, then standing there
+		/// A city's Farmer or Weaver waiting at a gate for it to open - walking to its spot inside the gate, then standing there
 		/// facing out until its work starts, chatting once with a guard of the gate when one is near and free
 		/// </summary>
 		private class GateWaitJob : Job
@@ -143,7 +157,7 @@ namespace VikingVillages
 			/// <summary>
 			/// Makes the job
 			/// </summary>
-			/// <param name="owner">The Farmer's life</param>
+			/// <param name="owner">The viking's life</param>
 			/// <param name="waitAt">Where it waits</param>
 			/// <param name="gateSpot">Where the gate stands</param>
 			/// <param name="gateIndex">The gate's index</param>

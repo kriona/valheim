@@ -140,8 +140,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// The flax a city's Weaver harvests from the fields, and only that
+		/// </summary>
+		private const string FlaxPrefab = "Flax";
+
+		/// <summary>
+		/// Checks whether the viking only harvests the flax in the fields, planting nothing - a city's Weaver
+		/// </summary>
+		/// <returns>True when it does</returns>
+		private bool HarvestsFlaxOnly()
+		{
+			return(village != null && village.IsCity() && CityProfessions.Of(nview.GetZDO()) == CityProfessions.Profession.Weaver);
+		}
+
+		/// <summary>
 		/// Checks whether the viking has work in the village's fields - something grown to harvest, or a spot with nothing
-		/// growing to plant when the village has a cultivator it can plant with and what the spot is planted with
+		/// growing to plant when the village has a cultivator it can plant with and what the spot is planted with - only
+		/// flax to harvest for a city's Weaver (see HarvestsFlaxOnly)
 		/// </summary>
 		/// <param name="missing">Set to the first thing a spot is planted with that the village is short of, or null</param>
 		/// <returns>True when it has</returns>
@@ -157,7 +172,7 @@ namespace VikingVillages
 			{
 				return(true);
 			}
-			if (look.Empty.Count == 0 || !CultivatorReady(out bool _))
+			if (HarvestsFlaxOnly() || look.Empty.Count == 0 || !CultivatorReady(out bool _))
 			{
 				return(false);
 			}
@@ -249,7 +264,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds the nearest thing grown in the village's fields to harvest - a crop ready to pick, or berries on a
 		/// vine - that no other viking is after and the viking has room to carry, with a chest that has room for it. In a
-		/// city, only a Farmer harvests, and only today's quarter of the fields (see CityFields)
+		/// city, only a Farmer harvests, and the Weaver its flax, and only today's quarter of the fields (see CityFields)
 		/// </summary>
 		/// <param name="plots">The village's plots</param>
 		/// <returns>The pickable, or null when there's none</returns>
@@ -262,6 +277,7 @@ namespace VikingVillages
 				return(null);
 			}
 			bool foodLow = (city && FoodLow(village));
+			bool flaxOnly = HarvestsFlaxOnly();
 			List<Container> chests = UsableChests();
 			Pickable nearest = null;
 			float nearestDistance = float.MaxValue;
@@ -269,6 +285,10 @@ namespace VikingVillages
 			{
 				ZNetView view = ((pickable != null) ? pickable.m_nview : null);
 				if (view == null || !view.IsValid() || pickable.m_itemPrefab == null || !pickable.CanBePicked() || FarmFields.PlotAt(plots, view.transform.position) == null)
+				{
+					continue;
+				}
+				if (flaxOnly && pickable.m_itemPrefab.name != FlaxPrefab)
 				{
 					continue;
 				}
@@ -467,6 +487,10 @@ namespace VikingVillages
 					life.ClaimWork(harvestId);
 					actAt = -1f;
 					return(true);
+				}
+				if (life.HarvestsFlaxOnly())
+				{
+					return(false);
 				}
 				if (!life.CultivatorReady(out bool broken))
 				{

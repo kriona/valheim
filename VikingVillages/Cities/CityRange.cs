@@ -45,6 +45,7 @@ namespace VikingVillages
 				case CityProfessions.Profession.Farmer:
 				case CityProfessions.Profession.FarmGuard:
 				case CityProfessions.Profession.MaintenanceWorker:
+				case CityProfessions.Profession.Weaver:
 					return(Range.CityAndFarm);
 				default:
 					return(Range.City);

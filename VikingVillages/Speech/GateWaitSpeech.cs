@@ -1,9 +1,9 @@
 namespace VikingVillages
 {
 	/// <summary>
-	/// What a city's Farmer and a gate guard say to each other as the Farmer waits at the gate for it to open in the
-	/// morning (see CityGateWait) - the Farmer about starting the day or the city's food stores, and the guard answering
-	/// in kind
+	/// What a city's Farmer or Weaver and a gate guard say to each other as they wait at the gate for it to open in the
+	/// morning (see CityGateWait) - the Farmer about starting the day or the city's food stores, the Weaver about the
+	/// flax, and the guard answering in kind
 	/// </summary>
 	internal static class GateWaitSpeech
 	{
@@ -44,7 +44,18 @@ namespace VikingVillages
 		};
 
 		/// <summary>
-		/// What the guard answers about starting the day, with "{0}" for the Farmer's name
+		/// What the Weaver says about starting the day, waiting to harvest the flax, with "{0}" for the guard's name
+		/// </summary>
+		internal static readonly string[] WeaverDay =
+		{
+			"Morning, {0}. The flax is ready to pull today.",
+			"Is it six yet, {0}? There's a loom waiting for this flax.",
+			"Open up when you can, {0}. I want the flax in before the sun's high.",
+			"Quiet night, {0}? I've a day of flax ahead of me."
+		};
+
+		/// <summary>
+		/// What the guard answers about starting the day, with "{0}" for the name of the one waiting
 		/// </summary>
 		internal static readonly string[] GuardDay =
 		{
@@ -95,6 +106,18 @@ namespace VikingVillages
 				default:
 					return(FarmerFoodEnough);
 			}
+		}
+
+		/// <summary>
+		/// Picks what a viking waiting at the gate says - the Weaver about the flax, a Farmer as FarmerLines picks
+		/// </summary>
+		/// <param name="weaver">Whether it's the Weaver</param>
+		/// <param name="food">Whether it talks about the food stores</param>
+		/// <param name="level">The city's food level</param>
+		/// <returns>The lines to pick from</returns>
+		internal static string[] WaiterLines(bool weaver, bool food, CityFood.Level level)
+		{
+			return(weaver ? WeaverDay : FarmerLines(food, level));
 		}
 
 		/// <summary>

@@ -250,7 +250,7 @@ Unless the profession says otherwise:
 - A Viking whose wake-up time isn't fixed wakes up a random 0-30 minutes late, which pushes the rest of their day back - but they still gather at the tavern at 20:00, their free time just ending early. The Watch wake up 0-10 minutes late, leaving them 20-30 minutes to get to their shift
 - ✅Waking up, a Viking may yawn or stretch ([Wake Up](JOBS.md#wake-up) in JOBS.md)
 - A Viking late for work, or late to relieve someone on watch, runs rather than walks
-- ✅([Wait at the Gate](JOBS.md#wait-at-the-gate) in JOBS.md, [Farmers at the Gate](DIALOG.md#farmers-at-the-gate) in DIALOG.md; the Weaver's work starts at 7:00, after the gates open, so only the Farmers wait) A Viking whose work starts outside the gates - the Farmers, and the Weaver fetching flax from the Farmhouse's chest (not the fields) - aims to reach the gate at 5:55, so they're out as the gates open at 6:00. While they wait, they chat briefly with the gate guards about starting the day, and the Farmers about the city's food stores too
+- ✅([Wait at the Gate](JOBS.md#wait-at-the-gate) in JOBS.md, [Farmers at the Gate](DIALOG.md#farmers-at-the-gate) in DIALOG.md) A Viking whose work starts outside the gates - the Farmers, and the Weaver on a day the flax is ready to harvest, waking at 5:00 like them - aims to reach the gate at 5:55, so they're out as the gates open at 6:00. While they wait, they chat briefly with the gate guards about starting the day, and the Farmers about the city's food stores too
 - Most Vikings stay inside the walls - their job says "stay in city". Some, like the Jarl, may go out to the farms but no farther - "stay in city + farm". This applies to jobs, not quests
 - PC Vikings out on a farm who are attacked flee back into the city only when NPC Vikings have fled; they stay and fight while an NPC Viking is stuck
 
@@ -550,9 +550,10 @@ NPC. Stays in the city, sleeps in their tavern.
 
 ### Weaver
 
-NPC. Stays in the city, is married, sleeps in the Weaver Shop's house.
+NPC. Stays in the city and farm, is married, sleeps in the Weaver Shop's house.
 
-- Work: Mind the Shop, spin flax (but not grind), get flax from the Farmhouse's chest, craft Celebratory Caps, craft wolf capes, craft Midsummer Crowns
+- Wakes up at 5:00 (fixed), and on a day the flax is ready waits at the gate to harvest it as the gates open
+- Work: Mind the Shop, spin flax (but not grind), harvest the fields' flax, get flax from the Farmhouse's chest, craft Celebratory Caps, craft wolf capes, craft Midsummer Crowns
 - **Craft wolf capes** - when the Weaver Shop has fewer wolf capes than Adventurers. Short of wolf pelts, it sends the Hunters on a quest to hunt wolves
 - **Craft Midsummer Crowns** - when the Jarl's wardrobe has fewer than 2, or a wedding needs them. The Vikings can craft them though the game has turned off the recipe: 10 dandelions at a workbench, from the Brewery's dandelions
 - Weaver Shop chests:

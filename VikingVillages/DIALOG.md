@@ -1281,7 +1281,7 @@ At the wedding, the ceremony runs a line every 5 game minutes from 17:30, and {p
 
 ## Farmers at the Gate
 
-A [city's](CITIES.md#schedules) Farmers wait at a gate for it to open at 6:00, and each chats once with a guard of the gate on watch (see [Wait at the Gate](JOBS.md#wait-at-the-gate) in JOBS.md) - about starting the day, or half the time the city's food stores - and the guard answers in kind 3 seconds later. {name} is the other's name.
+A [city's](CITIES.md#schedules) Farmers, and its Weaver on a day the flax is ready, wait at a gate for it to open at 6:00, and each chats once with a guard of the gate on watch (see [Wait at the Gate](JOBS.md#wait-at-the-gate) in JOBS.md) - a Farmer about starting the day, or half the time the city's food stores, the Weaver about the flax - and the guard answers in kind 3 seconds later. {name} is the other's name.
 
 | When | Seen within | Lines | Who |
 |---|---|---|---|
@@ -1289,7 +1289,8 @@ A [city's](CITIES.md#schedules) Farmers wait at a gate for it to open at 6:00, a
 | A Farmer, about the food stores while the city has enough | 20 m, 6 s | "The stores are full, {name}. We'll eat well this week."<br>"Plenty in the chests, {name}. The fields have been good to us." | NPC |
 | A Farmer, about the food stores while the city is low on food | 20 m, 6 s | "The stores are getting thin, {name}. We need a good harvest."<br>"We're low on food, {name}. Every plant counts today." | NPC |
 | A Farmer, about the food stores while the city is very low on food | 20 m, 6 s | "The chests are nearly empty, {name}. Pray for a good harvest."<br>"We're almost out of food, {name}. No time to lose today." | NPC |
-| The guard, answering about starting the day | 20 m, 6 s | "Quiet enough, {name}. The gates open at six."<br>"Not long now, {name}."<br>"Morning, {name}. Keep an eye out for deathsquitos in the fields."<br>"A few more minutes, {name}. Then they're all yours." | PC |
+| The Weaver, about the flax | 20 m, 6 s | "Morning, {name}. The flax is ready to pull today."<br>"Is it six yet, {name}? There's a loom waiting for this flax."<br>"Open up when you can, {name}. I want the flax in before the sun's high."<br>"Quiet night, {name}? I've a day of flax ahead of me." | NPC |
+| The guard, answering about starting the day or the flax | 20 m, 6 s | "Quiet enough, {name}. The gates open at six."<br>"Not long now, {name}."<br>"Morning, {name}. Keep an eye out for deathsquitos in the fields."<br>"A few more minutes, {name}. Then they're all yours." | PC |
 | The guard, answering about the food stores while the city has enough | 20 m, 6 s | "Good. A full belly makes for a sharp watch, {name}."<br>"Glad to hear it, {name}. Save me some bread." | PC |
 | The guard, answering about the food stores while the city is low on food | 20 m, 6 s | "Then we'll keep the boars off your crops, {name}."<br>"We'll watch your backs, {name}. Bring in all you can." | PC |
 | The guard, answering about the food stores while the city is very low on food | 20 m, 6 s | "Then don't waste a moment out there, {name}. We'll keep you safe."<br>"The whole city's counting on you, {name}. Go well." | PC |

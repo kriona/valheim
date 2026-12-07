@@ -49,7 +49,8 @@ namespace VikingVillages
 		private static readonly Part[] Usual = { new Part(0f, Activity.Sleep), new Part(6f, Activity.WakeUp), new Part(7f, Activity.Work), new Part(17f, Activity.Free), new Part(20f, Activity.Tavern), new Part(22f, Activity.Sleep) };
 
 		/// <summary>
-		/// The day of the Baker, the Chef and the Farmers, who wake at 5:00
+		/// The day of the Baker, the Chef, the Farmers and the Weaver, who wake at 5:00 - the Farmers and the Weaver to be
+		/// out at the fields as the gates open at 6:00 (see CityGateWait)
 		/// </summary>
 		private static readonly Part[] Early = { new Part(0f, Activity.Sleep), new Part(5f, Activity.WakeUp), new Part(6f, Activity.Work), new Part(17f, Activity.Free), new Part(20f, Activity.Tavern), new Part(22f, Activity.Sleep) };
 
@@ -92,6 +93,7 @@ namespace VikingVillages
 				case CityProfessions.Profession.Baker:
 				case CityProfessions.Profession.Chef:
 				case CityProfessions.Profession.Farmer:
+				case CityProfessions.Profession.Weaver:
 					return(Early);
 				default:
 					return(Usual);
@@ -110,6 +112,7 @@ namespace VikingVillages
 				case CityProfessions.Profession.Baker:
 				case CityProfessions.Profession.Chef:
 				case CityProfessions.Profession.Farmer:
+				case CityProfessions.Profession.Weaver:
 					return(0f);
 				case CityProfessions.Profession.Watch:
 					return(WatchLateMost);
