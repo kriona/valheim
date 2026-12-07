@@ -14,7 +14,8 @@ namespace VikingVillages
 	/// merchant has and what a set costs, the player's coins at the top, a "Sell Treasure" button at the bottom left and,
 	/// when an item the player could buy has no room in their inventory, a note saying so at the bottom in the middle
 	/// (see TRADER.md). A city's Merchant's shop opens in it too, selling the city's excess, buying what it needs and
-	/// selling maps of the world's other cities (see VillageLife.ShopOffer)
+	/// selling maps of the world's other cities (see VillageLife.ShopOffer) - what it needs first, under a Needs header
+	/// across the window, where the player can buy back what they sold it until they close the window (see ShopBuyBacks)
 	/// </summary>
 	/// <remarks>
 	/// A row the merchant has none of is dimmed, one the player can't afford shows its price in red, and a button that's
@@ -101,8 +102,9 @@ namespace VikingVillages
 		private static readonly Dictionary<int, KeyValuePair<TraderMaps.Offer, List<Vector3>>> pendingMaps = new Dictionary<int, KeyValuePair<TraderMaps.Offer, List<Vector3>>>();
 
 		/// <summary>
-		/// A trade waiting on the merchant's answer - what it's for, what was paid or is to be, and whether the player is
-		/// selling to a city's shop, which pays them once the Merchant takes it
+		/// A trade waiting on the merchant's answer - what it's for, what was paid or is to be, whether the player is
+		/// selling to a city's shop, which pays them once the Merchant takes it, or buying back what they sold it, and the
+		/// opening of the window it was made in (see visit)
 		/// </summary>
 		private class Pending
 		{
@@ -110,15 +112,19 @@ namespace VikingVillages
 			public int Count;
 			public int Price;
 			public bool Selling;
+			public bool BuyBack;
+			public int Visit;
 		}
 
 		/// <summary>
-		/// One row of the window - an item of the merchant's or a map, its name, and the parts that change
+		/// One row of the window - an item of the merchant's or a map, its name, whether it's in a city's shop's Needs,
+		/// and the parts that change
 		/// </summary>
 		private class Row
 		{
 			public TraderTrade.Ware Ware;
 			public TraderMaps.Offer Map;
+			public bool Need;
 			public List<Vector3> Places;
 			public string Name;
 			public GameObject Cell;
@@ -133,13 +139,30 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The window's panel and its parts, and what its rows are made from
+		/// The window's panel and its parts - the scrolling area, what scrolls in it, a city's shop's Needs header and the
+		/// grid of its rows, and the grid of every other row - and what its rows are made from
 		/// </summary>
 		private GameObject panel;
 		private RectTransform wares;
 		private RectTransform content;
+		private GameObject needsHeader;
+		private GridLayoutGroup needsGrid;
 		private GridLayoutGroup grid;
 		private TMP_Text title;
+
+		/// <summary>
+		/// How tall the Needs header is
+		/// </summary>
+		private const float HeaderHeight = 36f;
+
+		/// <summary>
+		/// What the player sold a city's shop since its window opened, which they can buy back until it closes, each
+		/// item's ware, for a row once the city no longer buys it, and which opening of the window this is, so a sale
+		/// answered after it closed isn't added to the next
+		/// </summary>
+		private readonly ShopBuyBacks buyBacks = new ShopBuyBacks();
+		private readonly Dictionary<string, TraderTrade.Ware> soldWares = new Dictionary<string, TraderTrade.Ware>();
+		private int visit;
 
 		/// <summary>
 		/// The window's title - the merchant's name - and until when a notice shows in its place, or 0 while none does
@@ -441,7 +464,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Builds the scrolling area the rows go in - masked, scrolled by the mouse wheel and a copy of the store's
-		/// scrollbar, with a grid that grows with its rows and fills each column top to bottom before the next
+		/// scrollbar, holding a city's shop's Needs header across the top with the grid of its rows under it, and the
+		/// grid of every other row, each growing with its rows and filling each column top to bottom before the next
 		/// </summary>
 		/// <param name="store">Haldor's store</param>
 		private void BuildWares(StoreGui store)
@@ -467,13 +491,18 @@ namespace VikingVillages
 			content.pivot = new Vector2(0.5f, 1f);
 			content.offsetMin = Vector2.zero;
 			content.offsetMax = Vector2.zero;
-			grid = list.AddComponent<GridLayoutGroup>();
-			grid.spacing = new Vector2(Gap, Gap * 0.75f);
-			grid.padding = new RectOffset(6, 6, 6, 6);
-			grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-			grid.constraintCount = Columns;
-			grid.startAxis = GridLayoutGroup.Axis.Vertical;
-			grid.cellSize = new Vector2(300f, RowHeight);
+			VerticalLayoutGroup stack = list.AddComponent<VerticalLayoutGroup>();
+			stack.padding = new RectOffset(6, 6, 6, 6);
+			stack.spacing = Gap * 0.75f;
+			stack.childControlWidth = true;
+			stack.childControlHeight = true;
+			stack.childForceExpandWidth = true;
+			stack.childForceExpandHeight = false;
+			needsHeader = MakeHeader(content, "Needs", "What you sell here you can buy back until you close the shop");
+			needsGrid = MakeGrid(content, "Needs");
+			grid = MakeGrid(content, "Wares");
+			needsHeader.SetActive(false);
+			needsGrid.gameObject.SetActive(false);
 			ContentSizeFitter fitter = list.AddComponent<ContentSizeFitter>();
 			fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 			scroll.content = content;
@@ -495,6 +524,57 @@ namespace VikingVillages
 			Fill((RectTransform)loading.transform, 24f, 76f, 48f, 60f);
 			loading.text = "Loading inventory...";
 			loading.gameObject.SetActive(false);
+		}
+
+		/// <summary>
+		/// Makes a grid of rows in the scrolling area, as tall as its rows, filling each column top to bottom before the
+		/// next
+		/// </summary>
+		/// <param name="parent">The scrolling area's content</param>
+		/// <param name="name">The grid's name</param>
+		/// <returns>The grid</returns>
+		private static GridLayoutGroup MakeGrid(Transform parent, string name)
+		{
+			GameObject holder = new GameObject(name, typeof(RectTransform));
+			holder.transform.SetParent(parent, false);
+			GridLayoutGroup made = holder.AddComponent<GridLayoutGroup>();
+			made.spacing = new Vector2(Gap, Gap * 0.75f);
+			made.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+			made.constraintCount = Columns;
+			made.startAxis = GridLayoutGroup.Axis.Vertical;
+			made.cellSize = new Vector2(300f, RowHeight);
+			return(made);
+		}
+
+		/// <summary>
+		/// Makes a header across the scrolling area - its title on the left and a note on the right, on a row's background
+		/// </summary>
+		/// <param name="parent">The scrolling area's content</param>
+		/// <param name="text">Its title</param>
+		/// <param name="note">The note</param>
+		/// <returns>The header</returns>
+		private GameObject MakeHeader(Transform parent, string text, string note)
+		{
+			GameObject header = new GameObject(text + "Header", typeof(RectTransform));
+			header.transform.SetParent(parent, false);
+			LayoutElement size = header.AddComponent<LayoutElement>();
+			size.minHeight = HeaderHeight;
+			size.preferredHeight = HeaderHeight;
+			Image background = header.AddComponent<Image>();
+			if (backgroundTemplate != null)
+			{
+				background.sprite = backgroundTemplate.sprite;
+				background.type = backgroundTemplate.type;
+			}
+			background.color = RowColor;
+			background.raycastTarget = false;
+			TMP_Text label = MakeText(header.transform, nameTemplate, TextAlignmentOptions.MidlineLeft);
+			Fill((RectTransform)label.transform, 12f, 0f, 12f, 0f);
+			label.text = "<b>" + text + "</b>";
+			TMP_Text aside = MakeText(header.transform, nameTemplate, TextAlignmentOptions.MidlineRight);
+			Fill((RectTransform)aside.transform, 12f, 0f, 12f, 0f);
+			aside.text = "<size=75%><color=" + NoteColor + ">" + note + "</color>";
+			return(header);
 		}
 
 		/// <summary>
@@ -520,6 +600,7 @@ namespace VikingVillages
 			merchantZdo = life.GetComponent<ZNetView>().GetZDO();
 			shop = (offer != null);
 			shopOffer = offer;
+			ForgetSales();
 			nextShopAsk = Time.time + ShopOfferInterval;
 			biome = merchantZdo.GetInt(Merchant.WaresBiomeKey, 0);
 			home = HomeOf(life);
@@ -787,7 +868,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Closes the window
+		/// Closes the window - and a city's shop's, telling the Merchant, so what the player sold it can't be bought back
 		/// </summary>
 		private void Hide()
 		{
@@ -795,11 +876,27 @@ namespace VikingVillages
 			{
 				picker.Close();
 			}
+			if (shop && merchant != null)
+			{
+				merchant.TellShopClosed();
+			}
+			ForgetSales();
 			panel.SetActive(false);
 			merchant = null;
 			shopOffer = null;
 			waitingSince = -1f;
 			UITooltip.HideTooltip();
+		}
+
+		/// <summary>
+		/// Forgets what the player sold a city's shop, as its window opens or closes, so a sale answered after that isn't
+		/// added to the next opening's
+		/// </summary>
+		private void ForgetSales()
+		{
+			buyBacks.Clear();
+			soldWares.Clear();
+			visit++;
 		}
 
 		/// <summary>
@@ -817,7 +914,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Lists the window's rows again - the merchant's wares, or what a city's shop sells and buys, and its maps once
 		/// the server has answered with what they'd mark for the player (see TraderMapSearch.Marks, and for a shop,
-		/// TraderMaps.ShopCities) - in alphabetical order, and makes their parts
+		/// TraderMaps.ShopCities) - in alphabetical order, a shop's Needs first under their header, and makes their parts
 		/// </summary>
 		private void BuildRows()
 		{
@@ -825,7 +922,7 @@ namespace VikingVillages
 			foreach (TraderTrade.Ware ware in (shop ? ShopWares() : TraderTrade.WaresOf(merchantZdo)))
 			{
 				string name = Localization.instance.Localize(ware.Item.m_shared.m_name) + ((ware.Set > 1) ? " x" + ware.Set : "");
-				rows.Add(new Row { Ware = ware, Name = name });
+				rows.Add(new Row { Ware = ware, Name = name, Need = (shop && IsNeed(ware.Prefab)) });
 			}
 			if (shop)
 			{
@@ -842,7 +939,10 @@ namespace VikingVillages
 					}
 				}
 			}
-			rows.Sort((Row a, Row b) => string.Compare(a.Name, b.Name, System.StringComparison.CurrentCultureIgnoreCase));
+			rows.Sort((Row a, Row b) => ((a.Need != b.Need) ? (a.Need ? -1 : 1) : string.Compare(a.Name, b.Name, System.StringComparison.CurrentCultureIgnoreCase)));
+			bool needs = rows.Exists((Row row) => row.Need);
+			needsHeader.SetActive(needs);
+			needsGrid.gameObject.SetActive(needs);
 			foreach (Row row in rows)
 			{
 				MakeRow(row);
@@ -851,8 +951,19 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether an item goes in a city's shop's Needs - the city buys it, or the player sold it some since the
+		/// window opened and can buy it back
+		/// </summary>
+		/// <param name="prefab">The item's prefab</param>
+		/// <returns>True when it does</returns>
+		private bool IsNeed(string prefab)
+		{
+			return((shopOffer != null && VillageTradeOffer.Find(shopOffer.Wants, prefab) != null) || buyBacks.Count(prefab) > 0);
+		}
+
+		/// <summary>
 		/// Lists what a city's shop trades - what it sells and what it buys, each once, at a wandering merchant's set and
-		/// price
+		/// price - and what the player sold it that they can still buy back, which it may no longer buy
 		/// </summary>
 		/// <returns>The wares</returns>
 		private List<TraderTrade.Ware> ShopWares()
@@ -870,6 +981,13 @@ namespace VikingVillages
 				if (item != null && !wares.Exists((TraderTrade.Ware ware) => ware.Prefab == line.Prefab))
 				{
 					wares.Add(new TraderTrade.Ware { Prefab = line.Prefab, Item = item, Set = line.Set, Price = line.Price });
+				}
+			}
+			foreach (string prefab in buyBacks.Prefabs())
+			{
+				if (soldWares.TryGetValue(prefab, out TraderTrade.Ware sold) && !wares.Exists((TraderTrade.Ware ware) => ware.Prefab == prefab))
+				{
+					wares.Add(sold);
 				}
 			}
 			return(wares);
@@ -933,7 +1051,7 @@ namespace VikingVillages
 		private void MakeRow(Row row)
 		{
 			GameObject cell = new GameObject("Ware", typeof(RectTransform));
-			cell.transform.SetParent(content, false);
+			cell.transform.SetParent((row.Need ? needsGrid : grid).transform, false);
 			row.Cell = cell;
 			row.Whole = cell.AddComponent<CanvasGroup>();
 			Image background = cell.AddComponent<Image>();
@@ -1005,6 +1123,7 @@ namespace VikingVillages
 			if (width > 0f)
 			{
 				grid.cellSize = new Vector2(Mathf.Max(200f, (width - 12f - Gap * (Columns - 1)) / Columns), RowHeight);
+				needsGrid.cellSize = grid.cellSize;
 			}
 			Inventory inventory = player.GetInventory();
 			int coins = TraderTrade.Coins(inventory);
@@ -1036,23 +1155,27 @@ namespace VikingVillages
 				TraderTrade.Ware ware = row.Ware;
 				int has = (shop ? ShopCount(shopOffer.Sells, ware.Prefab) : (stock.TryGetValue(ware.Prefab, out int count) ? count : 0));
 				bool inStock = (has >= 1);
-				bool afford = (coins >= TraderAmounts.BuyCost(ware.Set, ware.Price, 1));
+				// What the shop doesn't sell, a row in its Needs buys back from what the player sold it
+				int back = ((row.Need && !inStock) ? buyBacks.Count(ware.Prefab) : 0);
+				bool buyingBack = (back > 0);
+				bool selling = (buyingBack && SalePending(ware.Prefab));
+				bool afford = (buyingBack ? coins >= buyBacks.Cost(ware.Prefab, 1) : coins >= TraderAmounts.BuyCost(ware.Set, ware.Price, 1));
 				bool room = TraderTrade.HasRoom(inventory, ware.Prefab, 1);
-				bool canBuy = (inStock && afford && room);
-				roomShort |= (inStock && afford && !room);
-				SetButton(row.Buy, row.BuyTip, canBuy, (!inStock ? "Out of stock" : (!afford ? "Not enough coins" : "No room in your inventory")));
+				bool canBuy = ((inStock || buyingBack) && !selling && afford && room);
+				roomShort |= ((inStock || buyingBack) && afford && !room);
+				SetButton(row.Buy, row.BuyTip, canBuy, BuyRefusal(row, inStock, buyingBack, selling, afford));
 				int held = TraderTrade.Sellable(inventory, ware.Prefab);
 				int least = TraderAmounts.LeastSale(ware.Set, ware.Price);
 				// A city's shop buys only what the city needs, as far as its coins go
 				int wanted = (shop ? ShopCount(shopOffer.Wants, ware.Prefab) : int.MaxValue);
 				bool canSell = (held >= least && wanted >= least);
 				SetButton(row.Sell, row.SellTip, canSell, ((wanted < least) ? "The city doesn't need any" : ((held > 0) ? "You have fewer than " + least + " to sell" : "You have none to sell")));
-				string note = ((shop && !inStock && wanted > 0) ? "Buying " + wanted : has + " in stock");
+				string note = (row.Need ? NeedNote(wanted, back) : ((shop && !inStock && wanted > 0) ? "Buying " + wanted : has + " in stock"));
 				row.Label.text = row.Name + "\n<size=75%><color=" + NoteColor + ">" + note + "</color>";
-				// The price is the set's, red while the player's coins don't pay for a whole set
-				row.Price.color = ((coins >= ware.Price || !inStock) ? PriceColor() : TooDear);
+				// The price is the set's, red while the player's coins don't pay for a whole set, or for one bought back
+				row.Price.color = ((buyingBack ? afford : (coins >= ware.Price || !inStock)) ? PriceColor() : TooDear);
 				bool noTrade = (!canBuy && !canSell);
-				row.Body.alpha = ((inStock || noTrade) ? 1f : OutOfStockAlpha);
+				row.Body.alpha = ((inStock || row.Need || noTrade) ? 1f : OutOfStockAlpha);
 				row.Whole.alpha = (noTrade ? NoTradeAlpha : 1f);
 				if (held > 0 && TraderStock.Treasure.ContainsKey(ware.Prefab))
 				{
@@ -1068,6 +1191,59 @@ namespace VikingVillages
 			{
 				noRoom.gameObject.SetActive(roomShort);
 			}
+		}
+
+		/// <summary>
+		/// Says why a row's Buy button is off
+		/// </summary>
+		/// <param name="row">The row</param>
+		/// <param name="inStock">Whether the merchant has any</param>
+		/// <param name="buyingBack">Whether it buys back what the player sold a city's shop</param>
+		/// <param name="selling">Whether a sale of the item to the shop is waiting on the Merchant's answer</param>
+		/// <param name="afford">Whether the player can pay for one</param>
+		/// <returns>Why</returns>
+		private static string BuyRefusal(Row row, bool inStock, bool buyingBack, bool selling, bool afford)
+		{
+			if (!inStock && !buyingBack)
+			{
+				return(row.Need ? "Only what you sold here can be bought back" : "Out of stock");
+			}
+			if (selling)
+			{
+				return("Waiting for the Merchant");
+			}
+			return(!afford ? "Not enough coins" : "No room in your inventory");
+		}
+
+		/// <summary>
+		/// Writes the second line of a row in a city's shop's Needs - how many the city buys, and how many the player can
+		/// buy back
+		/// </summary>
+		/// <param name="wanted">How many the city buys</param>
+		/// <param name="back">How many the player can buy back</param>
+		/// <returns>The line</returns>
+		internal static string NeedNote(int wanted, int back)
+		{
+			string note = ((wanted > 0) ? "Buying " + wanted : "Has enough");
+			return((back > 0) ? note + ", " + back + " to buy back" : note);
+		}
+
+		/// <summary>
+		/// Checks whether a sale of an item to a city's shop is waiting on the Merchant's answer, so it isn't bought back
+		/// until the Merchant has noted it
+		/// </summary>
+		/// <param name="prefab">The item's prefab</param>
+		/// <returns>True when one is</returns>
+		private static bool SalePending(string prefab)
+		{
+			foreach (Pending trade in pending.Values)
+			{
+				if (trade.Selling && trade.Prefab == prefab)
+				{
+					return(true);
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>
@@ -1152,6 +1328,11 @@ namespace VikingVillages
 				BoughtMap(row.Map, row.Places);
 				return;
 			}
+			if (BuysBack(row))
+			{
+				BuyBack(row);
+				return;
+			}
 			int most = MostBought(row.Ware);
 			if (most <= 0)
 			{
@@ -1166,6 +1347,85 @@ namespace VikingVillages
 			string name = Localization.instance.Localize(ware.Item.m_shared.m_name);
 			int coins = TraderTrade.Coins(inventory);
 			picker.Open(name, ware.Item.GetIcon(), 1, most, ware.Set, TraderAmounts.Each(ware.Set, ware.Price), "Cost:", (int count) => TraderAmounts.BuyCost(ware.Set, ware.Price, count), coins, (int count) => BuyCount(row, count));
+		}
+
+		/// <summary>
+		/// Checks whether a row's Buy button buys back what the player sold a city's shop - a row in its Needs that the
+		/// shop doesn't sell, with some to buy back
+		/// </summary>
+		/// <param name="row">The row</param>
+		/// <returns>True when it does</returns>
+		private bool BuysBack(Row row)
+		{
+			return(shop && row.Need && row.Ware != null && ShopCount(shopOffer.Sells, row.Ware.Prefab) <= 0 && buyBacks.Count(row.Ware.Prefab) > 0);
+		}
+
+		/// <summary>
+		/// Buys back what the player sold a city's shop since its window opened - as many as they pick (see
+		/// TraderAmountPicker), up to what they can buy back, their coins pay for and fits in their inventory, starting at
+		/// all of those, or a set at a time without the picker (see BuyBackCount)
+		/// </summary>
+		/// <param name="row">The row</param>
+		private void BuyBack(Row row)
+		{
+			int most = MostBoughtBack(row.Ware);
+			if (most <= 0)
+			{
+				return;
+			}
+			if (most == 1 || picker == null)
+			{
+				BuyBackCount(row, ((picker == null) ? Mathf.Min(most, row.Ware.Set) : most));
+				return;
+			}
+			TraderTrade.Ware ware = row.Ware;
+			string name = Localization.instance.Localize(ware.Item.m_shared.m_name);
+			int coins = TraderTrade.Coins(Player.m_localPlayer.GetInventory());
+			picker.Open(name, ware.Item.GetIcon(), 1, most, most, TraderAmounts.Each(ware.Set, ware.Price), "Cost:", (int count) => buyBacks.Cost(ware.Prefab, count), coins, (int count) => BuyBackCount(row, count));
+		}
+
+		/// <summary>
+		/// Works out the most of what the player sold a city's shop they can buy back - what they sold, their coins pay for
+		/// and fits in their inventory
+		/// </summary>
+		/// <param name="ware">The ware</param>
+		/// <returns>How many</returns>
+		private int MostBoughtBack(TraderTrade.Ware ware)
+		{
+			Player player = Player.m_localPlayer;
+			if (player == null || SalePending(ware.Prefab))
+			{
+				return(0);
+			}
+			Inventory inventory = player.GetInventory();
+			return(TraderTrade.Room(inventory, ware.Prefab, buyBacks.MostAffordable(ware.Prefab, TraderTrade.Coins(inventory))));
+		}
+
+		/// <summary>
+		/// Buys back a number of what the player sold a city's shop - paying their share of what the sales paid (see
+		/// ShopBuyBacks.Cost) and asking the Merchant for them (see Traded and ShopTraded) - as long as they can still buy
+		/// back that many
+		/// </summary>
+		/// <param name="row">The row</param>
+		/// <param name="count">How many</param>
+		private void BuyBackCount(Row row, int count)
+		{
+			Player player = Player.m_localPlayer;
+			if (player == null || merchant == null || count <= 0 || count > MostBoughtBack(row.Ware))
+			{
+				return;
+			}
+			string prefab = row.Ware.Prefab;
+			int cost = buyBacks.Cost(prefab, count);
+			if (cost < 0 || !TraderTrade.Pay(player.GetInventory(), cost))
+			{
+				return;
+			}
+			buyBacks.Take(prefab, count);
+			int request = nextRequest++;
+			pending[request] = new Pending { Prefab = prefab, Count = count, Price = cost, BuyBack = true, Visit = visit };
+			merchant.AskShopBuyBack(request, prefab, count, cost);
+			Refresh();
 		}
 
 		/// <summary>
@@ -1364,9 +1624,20 @@ namespace VikingVillages
 				return;
 			}
 			Inventory inventory = player.GetInventory();
+			bool open = (IsOpen() && instance.visit == buy.Visit);
 			if (buy.Selling)
 			{
 				Sold(player, buy, done);
+			}
+			else if (!done && buy.BuyBack)
+			{
+				// The Merchant's owner no longer has the sale to check it against, as when someone else's game runs them now
+				TraderTrade.Give(inventory, TraderTrade.CoinPrefab, buy.Price, player.transform.position);
+				if (open)
+				{
+					instance.buyBacks.Remove(buy.Prefab);
+				}
+				Notice("That can't be bought back now");
 			}
 			else if (!done)
 			{
@@ -1388,7 +1659,11 @@ namespace VikingVillages
 					instance.PlayBuy();
 				}
 			}
-			if (instance != null && instance.panel.activeSelf)
+			if (open && buy.BuyBack && !instance.IsNeed(buy.Prefab))
+			{
+				instance.BuildRows();
+			}
+			else if (instance != null && instance.panel.activeSelf)
 			{
 				instance.Refresh();
 			}
@@ -1414,7 +1689,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finishes a sale to a city's shop once the Merchant has answered - paying the player when the Merchant took it,
-		/// and giving back what they sold when the city no longer needed it or couldn't pay
+		/// which they can buy back while the window that sold it is open, and giving back what they sold when the city no
+		/// longer needed it or couldn't pay
 		/// </summary>
 		/// <param name="player">The local player</param>
 		/// <param name="sale">The sale</param>
@@ -1429,6 +1705,10 @@ namespace VikingVillages
 				return;
 			}
 			TraderTrade.Give(inventory, TraderTrade.CoinPrefab, sale.Price, player.transform.position);
+			if (IsOpen() && instance.shop && instance.visit == sale.Visit)
+			{
+				instance.buyBacks.Add(sale.Prefab, sale.Count, sale.Price);
+			}
 			ItemDrop.ItemData item = Merchant.ItemData(sale.Prefab);
 			if (item != null)
 			{
@@ -1509,7 +1789,8 @@ namespace VikingVillages
 			if (shop)
 			{
 				int request = nextRequest++;
-				pending[request] = new Pending { Prefab = ware.Prefab, Count = count, Price = paid, Selling = true };
+				pending[request] = new Pending { Prefab = ware.Prefab, Count = count, Price = paid, Selling = true, Visit = visit };
+				soldWares[ware.Prefab] = ware;
 				merchant.AskShopSell(request, ware.Prefab, count, paid);
 				Refresh();
 				return;

@@ -280,6 +280,7 @@ namespace VikingVillages
 			{
 				HoldFor(player);
 			}
+			TouchShopSales(sender);
 		}
 
 		/// <summary>
