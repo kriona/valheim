@@ -12,7 +12,8 @@ namespace VikingVillages
 	/// (before and after the game's AI and their parts, its village life and its parts, checking the fire and for work,
 	/// picking a job and each job's tick by job, walking, and the city's range checks, roads and road routing), the
 	/// finders a job is picked by and what they work out, like the village's missing and damaged pieces - and writes it
-	/// with each snapshot as a table, the costliest first, along with how much of each frame went on the vikings' AI,
+	/// with each snapshot as a table, the costliest first, then the sections that allocated the most on the managed
+	/// heap (see AllocatedSince), along with how much of each frame went on the vikings' AI,
 	/// how many garbage collections there were and how much the managed heap grew (see TestLog.Snapshot and
 	/// TestLog.TimeFrame)
 	/// </summary>
@@ -41,16 +42,30 @@ namespace VikingVillages
 		private const int ReportMost = 30;
 
 		/// <summary>
-		/// The time spent in one section since the last snapshot - in all, in its slowest call, and how many calls
+		/// How many sections a snapshot writes at most in its table of what allocated the most
+		/// </summary>
+		private const int ReportAllocatingMost = 20;
+
+		/// <summary>
+		/// The time spent in one section since the last snapshot - in all, in its slowest call, and how many calls - and
+		/// about how much it allocated on the managed heap, in bytes (see AllocatedSince)
 		/// </summary>
 		internal class Section
 		{
 			public long Ticks;
 			public long Worst;
 			public int Calls;
+			public long Bytes;
 		}
 
 		private static readonly Dictionary<(string Group, string Name), Section> sections = new Dictionary<(string Group, string Name), Section>();
+
+		/// <summary>
+		/// The managed heap in use when each section timed this frame started, by its Start timestamp, for how much it
+		/// allocated (see AllocatedSince) - emptied as each frame ends, since a section that ends early, like the parts of
+		/// a viking's update it returns from partway, never takes its entry out
+		/// </summary>
+		private static readonly Dictionary<long, long> heapAtStart = new Dictionary<long, long>();
 
 		/// <summary>
 		/// The Stopwatch time the vikings' AI updates took this frame, and since the last snapshot - in all, in the frame
@@ -88,16 +103,39 @@ namespace VikingVillages
 		internal static int FrameCollections => frameCollections;
 
 		/// <summary>
-		/// Gets the time to start timing a section from, or 0 when no run is going, so nothing is timed
+		/// Gets the time to start timing a section from, or 0 when no run is going, so nothing is timed - noting the
+		/// managed heap in use then, for how much the section allocates (see AllocatedSince)
 		/// </summary>
 		/// <returns>The Stopwatch timestamp, or 0</returns>
 		public static long Start()
 		{
-			return(TestLog.On ? Stopwatch.GetTimestamp() : 0L);
+			if (!TestLog.On)
+			{
+				return(0L);
+			}
+			long start = Stopwatch.GetTimestamp();
+			heapAtStart[start] = Profiler.GetMonoUsedSizeLong();
+			return(start);
 		}
 
 		/// <summary>
-		/// Adds the time since a start to a section
+		/// Works out about how much was allocated on the managed heap since a section started - how much the heap in use
+		/// grew, which the collector counts a block at a time, so it adds up only over many calls, and which leaves out a
+		/// call a garbage collection fell in, as the heap shrank in it
+		/// </summary>
+		/// <param name="start">When the section started, from Start, or 0 when it wasn't timed</param>
+		/// <returns>The bytes, or 0 when it wasn't timed or started in an earlier frame</returns>
+		public static long AllocatedSince(long start)
+		{
+			if (start == 0L || !heapAtStart.TryGetValue(start, out long before))
+			{
+				return(0L);
+			}
+			return(HeapGrowth(before, Profiler.GetMonoUsedSizeLong()));
+		}
+
+		/// <summary>
+		/// Adds the time since a start to a section, with what it allocated
 		/// </summary>
 		/// <param name="group">The section's group, like TickGroup</param>
 		/// <param name="name">The section's name, like a job's</param>
@@ -106,7 +144,7 @@ namespace VikingVillages
 		{
 			if (start != 0L)
 			{
-				Add(group, name, Stopwatch.GetTimestamp() - start);
+				Add(group, name, Stopwatch.GetTimestamp() - start, AllocatedSince(start));
 			}
 		}
 
@@ -135,17 +173,18 @@ namespace VikingVillages
 		{
 			if (start != 0L)
 			{
-				Add(group, ((named != null) ? named.GetType().Name : "none"), Stopwatch.GetTimestamp() - start);
+				Add(group, ((named != null) ? named.GetType().Name : "none"), Stopwatch.GetTimestamp() - start, AllocatedSince(start));
 			}
 		}
 
 		/// <summary>
-		/// Adds a call's time to a section
+		/// Adds a call's time to a section, with what it allocated
 		/// </summary>
 		/// <param name="group">The section's group</param>
 		/// <param name="name">The section's name</param>
 		/// <param name="ticks">How long the call took, in Stopwatch ticks</param>
-		internal static void Add(string group, string name, long ticks)
+		/// <param name="bytes">About how much it allocated on the managed heap, in bytes (see AllocatedSince)</param>
+		internal static void Add(string group, string name, long ticks, long bytes)
 		{
 			if (!sections.TryGetValue((group, name), out Section section))
 			{
@@ -153,6 +192,7 @@ namespace VikingVillages
 				sections[(group, name)] = section;
 			}
 			section.Ticks += ticks;
+			section.Bytes += bytes;
 			section.Calls++;
 			if (ticks > section.Worst)
 			{
@@ -165,9 +205,10 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="item">The AI</param>
 		/// <param name="ticks">How long its update took, in Stopwatch ticks</param>
-		public static void AddAI(IUpdateAI item, long ticks)
+		/// <param name="bytes">About how much it allocated on the managed heap, in bytes (see AllocatedSince)</param>
+		public static void AddAI(IUpdateAI item, long ticks, long bytes)
 		{
-			Add(AIGroup, ((item != null) ? item.GetType().Name : "destroyed"), ticks);
+			Add(AIGroup, ((item != null) ? item.GetType().Name : "destroyed"), ticks, bytes);
 			if (item is VikingAI)
 			{
 				vikingFrameTicks += ticks;
@@ -187,6 +228,7 @@ namespace VikingVillages
 			long used = Profiler.GetMonoUsedSizeLong();
 			heapGrowth += HeapGrowth(heapUsedAt, used);
 			heapUsedAt = used;
+			heapAtStart.Clear();
 			long ticks = vikingFrameTicks;
 			vikingFrameTicks = 0L;
 			vikingTicks += ticks;
@@ -204,6 +246,7 @@ namespace VikingVillages
 		public static void Clear()
 		{
 			sections.Clear();
+			heapAtStart.Clear();
 			vikingFrameTicks = 0L;
 			vikingTicks = 0L;
 			vikingWorstFrame = 0L;
@@ -321,6 +364,10 @@ namespace VikingVillages
 			{
 				Plugin.Log.LogInfo("Perf: " + line);
 			}
+			foreach (string line in AllocationLines(sections, seconds, ReportAllocatingMost))
+			{
+				Plugin.Log.LogInfo("Perf: allocated by " + line);
+			}
 			Clear();
 			since = now;
 		}
@@ -345,13 +392,57 @@ namespace VikingVillages
 				Section section = sorted[i].Value;
 				double total = (double)section.Ticks / frequency;
 				double average = ((section.Calls > 0) ? total / section.Calls : 0.0);
-				lines.Add(sorted[i].Key.Group + ": " + sorted[i].Key.Name + " - " + Milliseconds(total * perSecond) + "ms a second, " + section.Calls + " calls, " + Milliseconds(average) + "ms on average, " + Milliseconds((double)section.Worst / frequency) + "ms at most");
+				lines.Add(sorted[i].Key.Group + ": " + sorted[i].Key.Name + " - " + Milliseconds(total * perSecond) + "ms a second, " + section.Calls + " calls, " + Milliseconds(average) + "ms on average, " + Milliseconds((double)section.Worst / frequency) + "ms at most, allocating " + MegabytesFine(section.Bytes * perSecond) + "MB a second");
 			}
 			if (most > 0 && sorted.Count > most)
 			{
 				lines.Add((sorted.Count - most) + " more sections, each under " + Milliseconds((double)sorted[most - 1].Value.Ticks / frequency * perSecond) + "ms a second");
 			}
 			return(lines);
+		}
+
+		/// <summary>
+		/// Describes the sections that allocated the most on the managed heap, one a line - how many megabytes a second
+		/// each allocated and how many kilobytes a call on average - leaving out those that allocated nothing
+		/// </summary>
+		/// <param name="all">The sections, by group and name</param>
+		/// <param name="seconds">How long they were added up over, in seconds</param>
+		/// <param name="most">How many sections to describe at most, leaving out the rest with a line counting them</param>
+		/// <returns>The lines, the most allocating first</returns>
+		internal static List<string> AllocationLines(Dictionary<(string Group, string Name), Section> all, double seconds, int most)
+		{
+			List<KeyValuePair<(string Group, string Name), Section>> sorted = new List<KeyValuePair<(string Group, string Name), Section>>();
+			foreach (KeyValuePair<(string Group, string Name), Section> entry in all)
+			{
+				if (entry.Value.Bytes > 0L)
+				{
+					sorted.Add(entry);
+				}
+			}
+			sorted.Sort((KeyValuePair<(string Group, string Name), Section> a, KeyValuePair<(string Group, string Name), Section> b) => b.Value.Bytes.CompareTo(a.Value.Bytes));
+			List<string> lines = new List<string>();
+			double perSecond = ((seconds > 0.0) ? 1.0 / seconds : 0.0);
+			for (int i = 0; i < sorted.Count && i < most; i++)
+			{
+				Section section = sorted[i].Value;
+				double perCall = ((section.Calls > 0) ? (double)section.Bytes / section.Calls / 1024.0 : 0.0);
+				lines.Add(sorted[i].Key.Group + ": " + sorted[i].Key.Name + " - " + MegabytesFine(section.Bytes * perSecond) + "MB a second, " + perCall.ToString("F2", System.Globalization.CultureInfo.InvariantCulture) + "KB a call on average");
+			}
+			if (most > 0 && sorted.Count > most)
+			{
+				lines.Add((sorted.Count - most) + " more sections, each under " + MegabytesFine(sorted[most - 1].Value.Bytes * perSecond) + "MB a second");
+			}
+			return(lines);
+		}
+
+		/// <summary>
+		/// Writes a number of bytes as megabytes, to a hundredth of one
+		/// </summary>
+		/// <param name="bytes">The bytes</param>
+		/// <returns>The megabytes</returns>
+		internal static string MegabytesFine(double bytes)
+		{
+			return((bytes / Megabyte).ToString("F2", System.Globalization.CultureInfo.InvariantCulture));
 		}
 
 		/// <summary>

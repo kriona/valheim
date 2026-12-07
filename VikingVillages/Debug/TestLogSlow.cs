@@ -52,7 +52,7 @@ namespace VikingVillages
 			{
 				long ticks = Stopwatch.GetTimestamp() - start;
 				wearTicks += ticks;
-				PerfLog.Add(PerfLog.GameGroup, "piece wear and support", ticks);
+				PerfLog.Add(PerfLog.GameGroup, "piece wear and support", ticks, PerfLog.AllocatedSince(start));
 			}
 		}
 
@@ -69,12 +69,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets the time to start timing from, or 0 when no run is going, so nothing is timed
+		/// Gets the time to start timing from, or 0 when no run is going, so nothing is timed - noting the managed heap
+		/// in use for what it allocates (see PerfLog.Start)
 		/// </summary>
 		/// <returns>The Stopwatch timestamp, or 0</returns>
 		public static long Start()
 		{
-			return(TestLog.On ? Stopwatch.GetTimestamp() : 0L);
+			return(PerfLog.Start());
 		}
 
 		/// <summary>
@@ -133,7 +134,7 @@ namespace VikingVillages
 			long end = Stopwatch.GetTimestamp();
 			if (start > 0L)
 			{
-				PerfLog.Add(PerfLog.ListGroup, scope, end - start);
+				PerfLog.Add(PerfLog.ListGroup, scope, end - start, PerfLog.AllocatedSince(start));
 			}
 			if (!IsSlow(start, end, Stopwatch.Frequency, SlowListTime, out double seconds))
 			{
@@ -176,7 +177,7 @@ namespace VikingVillages
 				long end = EndObject("AI update", item, start, collections);
 				if (start > 0L)
 				{
-					PerfLog.AddAI(item, end - start);
+					PerfLog.AddAI(item, end - start, PerfLog.AllocatedSince(start));
 				}
 			}
 		}
@@ -200,7 +201,7 @@ namespace VikingVillages
 				long end = EndObject("fixed update", item, start, collections);
 				if (start > 0L)
 				{
-					PerfLog.Add(PerfLog.FixedGroup, ((item != null) ? item.GetType().Name : "destroyed"), end - start);
+					PerfLog.Add(PerfLog.FixedGroup, ((item != null) ? item.GetType().Name : "destroyed"), end - start, PerfLog.AllocatedSince(start));
 				}
 			}
 		}

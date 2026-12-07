@@ -45,21 +45,47 @@ namespace VikingVillages.Tests
 		public void DescribesWhereTimeGoes()
 		{
 			PerfLog.Sections.Clear();
-			PerfLog.Add(PerfLog.TickGroup, "HuntJob", 300L);
-			PerfLog.Add(PerfLog.TickGroup, "HuntJob", 100L);
-			PerfLog.Add(PerfLog.LifeGroup, "walk", 600L);
-			PerfLog.Add(PerfLog.ChoiceGroup, "IdleJob", 50L);
+			long megabyte = 1024L * 1024L;
+			PerfLog.Add(PerfLog.TickGroup, "HuntJob", 300L, 3L * megabyte);
+			PerfLog.Add(PerfLog.TickGroup, "HuntJob", 100L, megabyte);
+			PerfLog.Add(PerfLog.LifeGroup, "walk", 600L, 0L);
+			PerfLog.Add(PerfLog.ChoiceGroup, "IdleJob", 50L, 0L);
 			PerfLog.Section hunt = PerfLog.Sections[(PerfLog.TickGroup, "HuntJob")];
 			Assert.Equal(400L, hunt.Ticks);
 			Assert.Equal(300L, hunt.Worst);
 			Assert.Equal(2, hunt.Calls);
+			Assert.Equal(4L * megabyte, hunt.Bytes);
 			// 1000 ticks a second, added up over 2 seconds
 			List<string> lines = PerfLog.Lines(PerfLog.Sections, 2.0, 1000L, 2);
 			Assert.Equal(3, lines.Count);
-			Assert.Equal(PerfLog.LifeGroup + ": walk - 300.00ms a second, 1 calls, 600.00ms on average, 600.00ms at most", lines[0]);
-			Assert.Equal(PerfLog.TickGroup + ": HuntJob - 200.00ms a second, 2 calls, 200.00ms on average, 300.00ms at most", lines[1]);
+			Assert.Equal(PerfLog.LifeGroup + ": walk - 300.00ms a second, 1 calls, 600.00ms on average, 600.00ms at most, allocating 0.00MB a second", lines[0]);
+			Assert.Equal(PerfLog.TickGroup + ": HuntJob - 200.00ms a second, 2 calls, 200.00ms on average, 300.00ms at most, allocating 2.00MB a second", lines[1]);
 			Assert.Equal("1 more sections, each under 200.00ms a second", lines[2]);
 			Assert.Equal(3, PerfLog.Lines(PerfLog.Sections, 2.0, 1000L, 10).Count);
+			PerfLog.Sections.Clear();
+		}
+
+		/// <summary>
+		/// Checks that the sections that allocated the most are described most first, in megabytes a second and kilobytes
+		/// a call, leaving out those that allocated nothing and counting those past the most described on a line of their
+		/// own
+		/// </summary>
+		[Fact]
+		public void DescribesWhatAllocates()
+		{
+			PerfLog.Sections.Clear();
+			long megabyte = 1024L * 1024L;
+			PerfLog.Add(PerfLog.TickGroup, "LootJob", 10L, 2L * megabyte);
+			PerfLog.Add(PerfLog.TickGroup, "LootJob", 10L, 2L * megabyte);
+			PerfLog.Add(PerfLog.LifeGroup, "walk", 10L, 6L * megabyte);
+			PerfLog.Add(PerfLog.LifeGroup, "doors", 10L, megabyte);
+			PerfLog.Add(PerfLog.ChoiceGroup, "IdleJob", 10L, 0L);
+			List<string> lines = PerfLog.AllocationLines(PerfLog.Sections, 2.0, 2);
+			Assert.Equal(3, lines.Count);
+			Assert.Equal(PerfLog.LifeGroup + ": walk - 3.00MB a second, 6144.00KB a call on average", lines[0]);
+			Assert.Equal(PerfLog.TickGroup + ": LootJob - 2.00MB a second, 2048.00KB a call on average", lines[1]);
+			Assert.Equal("1 more sections, each under 2.00MB a second", lines[2]);
+			Assert.Equal(3, PerfLog.AllocationLines(PerfLog.Sections, 2.0, 10).Count);
 			PerfLog.Sections.Clear();
 		}
 
