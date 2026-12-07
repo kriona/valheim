@@ -1412,6 +1412,15 @@ namespace VikingVillages
 			public int NoWay;
 
 			/// <summary>
+			/// Points that couldn't be judged yet - in a zone that hasn't loaded long enough for everything in it to have
+			/// arrived (see VillageRespawn.ZoneSettled), or off the navmesh where its tile has never been built - and
+			/// points outside the fence whose spot on the navmesh lay back inside it (see ArrivalSpot)
+			/// </summary>
+			public int Unsettled;
+			public int Unbuilt;
+			public int Inside;
+
+			/// <summary>
 			/// The spot on the village's open ground every viking walks to, which a spot has to have a way to, and where
 			/// the points are picked from
 			/// </summary>
@@ -1419,12 +1428,22 @@ namespace VikingVillages
 			public string Core = "";
 
 			/// <summary>
+			/// Checks whether any point tried couldn't be judged yet, as its zone hadn't settled or its navmesh wasn't
+			/// built, so finding no open spot doesn't yet say there's none
+			/// </summary>
+			/// <returns>True when one couldn't</returns>
+			public bool NotKnownYet()
+			{
+				return(Unsettled + Unbuilt > 0);
+			}
+
+			/// <summary>
 			/// Describes why the points tried weren't open
 			/// </summary>
 			/// <returns>The description</returns>
 			public string Describe()
 			{
-				return("points picked " + Core + ": " + InHouse + " in a house, " + Water + " in the water, " + Penned + " fenced in, " + OffNavmesh + " off the navmesh, in a house or on a roof where a viking stands, " + Fire + " by a fire, " + NoWay + " with no way to the anchor at " + Anchor);
+				return("points picked " + Core + ": " + InHouse + " in a house, " + Water + " in the water, " + Penned + " fenced in, " + OffNavmesh + " off the navmesh, in a house or on a roof where a viking stands, " + Fire + " by a fire, " + NoWay + " with no way to the anchor at " + Anchor + ((Unsettled > 0) ? ", " + Unsettled + " in a zone that hasn't settled" : "") + ((Unbuilt > 0) ? ", " + Unbuilt + " where the navmesh was never built" : "") + ((Inside > 0) ? ", " + Inside + " whose spot on the navmesh lay inside the fence" : ""));
 			}
 		}
 
@@ -1465,18 +1484,40 @@ namespace VikingVillages
 		/// of the water, outside any pen, where its zone has finished loading and with a way into the village
 		/// </summary>
 		/// <param name="spot">The spot</param>
+		/// <param name="misses">Why points tried weren't open, added to, or null</param>
 		/// <returns>False when none was found</returns>
-		public bool ArrivalSpot(out Vector3 spot)
+		public bool ArrivalSpot(out Vector3 spot, OpenMisses misses = null)
 		{
 			bool hasAnchor = Anchor(out Vector3 anchor);
 			float fence = (IsFounded() ? Utils.DistanceXZ(Middle, Farm) + Radius : Zdo.GetFloat(VillageFarmhouses.FenceKey, VillageFarmhouses.FenceRadiusMax));
+			if (misses != null)
+			{
+				misses.Anchor = (hasAnchor ? anchor.ToString("F0") : "none");
+				misses.Core = ArrivalMin.ToString("F0") + "-" + ArrivalMax.ToString("F0") + "m past the fence " + fence.ToString("F0") + "m around " + Farm.ToString("F0");
+			}
 			for (int i = 0; i < SpotTries; i++)
 			{
 				Vector3 outward = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Vector3.forward;
 				Vector3 point = Farm + outward * (fence + Random.Range(ArrivalMin, ArrivalMax));
-				if (VillageRespawn.ZoneSettled(point) && OpenSpotAt(point, hasAnchor, anchor, out spot) && Utils.DistanceXZ(spot, Farm) > fence)
+				if (!VillageRespawn.ZoneSettled(point))
+				{
+					if (misses != null)
+					{
+						misses.Unsettled++;
+					}
+					continue;
+				}
+				if (!OpenSpotAt(point, hasAnchor, anchor, out spot, misses))
+				{
+					continue;
+				}
+				if (Utils.DistanceXZ(spot, Farm) > fence)
 				{
 					return(true);
+				}
+				if (misses != null)
+				{
+					misses.Inside++;
 				}
 			}
 			spot = Vector3.zero;
@@ -1586,9 +1627,15 @@ namespace VikingVillages
 				}
 				return(false);
 			}
-			if (Pathfinding.instance == null || !NavmeshPoints.FindValidPoint(out Vector3 valid, point, SpotSnap, Pathfinding.AgentType.Humanoid) || InHouse(valid, houseClearance) || NavmeshRoofs.OnRoof(valid))
+			Vector3 valid = Vector3.zero;
+			bool snapped = (Pathfinding.instance != null && NavmeshPoints.FindValidPoint(out valid, point, SpotSnap, Pathfinding.AgentType.Humanoid));
+			if (!snapped || InHouse(valid, houseClearance) || NavmeshRoofs.OnRoof(valid))
 			{
-				if (misses != null)
+				if (misses != null && !snapped && Pathfinding.instance != null && NavmeshPoints.TilesNotBuilt(point, SpotSnap, Pathfinding.AgentType.Humanoid) > 0)
+				{
+					misses.Unbuilt++;
+				}
+				else if (misses != null)
 				{
 					misses.OffNavmesh++;
 				}

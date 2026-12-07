@@ -340,15 +340,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Whether each village is trapped, the spot its vikings leave from, and when that was worked out, by its ZDO
+		/// Whether each village is trapped, the spot its vikings leave from, and when that was worked out, by its ZDO -
+		/// with whether it's known yet, for a village whose spots outside couldn't all be judged (see ExitOf)
 		/// </summary>
 		private struct Exit
 		{
 			public bool Trapped;
 			public Vector3 Spot;
 			public float At;
+			public bool Known;
 		}
 		private static readonly Dictionary<ZDOID, Exit> exits = new Dictionary<ZDOID, Exit>();
+
+		/// <summary>
+		/// Since when each village whose way out isn't known yet has waited to know it, and when it last looked, by
+		/// Time.time, by its ZDO (see QuestRules.ExitWaitStart)
+		/// </summary>
+		private static readonly Dictionary<ZDOID, KeyValuePair<float, float>> exitUnknown = new Dictionary<ZDOID, KeyValuePair<float, float>>();
 
 		/// <summary>
 		/// Reads a village's quests, in the order they were picked - a city can have several out at once (see
@@ -455,6 +463,7 @@ namespace VikingVillages
 			nextLook.Clear();
 			runSince.Clear();
 			exits.Clear();
+			exitUnknown.Clear();
 			routesAsked.Clear();
 			passedOver.Clear();
 			VillageLife.ForgetFood();
@@ -1754,7 +1763,8 @@ namespace VikingVillages
 		/// QuestGame.Prepare), and for one whose road takes to the sea by the village, the boats it sails in and
 		/// QuestRules.SailOffSeconds more to set out (see PlanBoats) - noting it, and stopping what its vikings on this
 		/// client are doing, so they get ready to go. A quest one of whose vikings isn't here any more is given up on, for
-		/// another to be picked
+		/// another to be picked, and one leaving by the road waits for a later look while the village doesn't know yet
+		/// whether it can be left (see ExitOf)
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
 		/// <param name="record">The quest</param>
@@ -1767,7 +1777,12 @@ namespace VikingVillages
 			bool byPortal = (portal != Vector3.zero);
 			if (byPortal)
 			{
-				exit = new Exit { At = Time.time, Spot = portal, Trapped = false };
+				exit = new Exit { At = Time.time, Spot = portal, Trapped = false, Known = true };
+			}
+			// It sets out on a later look, once the village knows whether it can be left
+			if (!exit.Known)
+			{
+				return;
 			}
 			record.Exit = exit.Spot;
 			record.Trapped = exit.Trapped;
@@ -2092,10 +2107,12 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out whether a village is trapped and the spot its vikings leave from - a spot outside it they can walk to
 		/// from its middle, or when there's none, the spot nearest its edge they can reach - kept for TrappedKeep
-		/// seconds
+		/// seconds. When no spot outside was found while some of those tried couldn't be judged yet, as their zones
+		/// hadn't settled or their navmesh wasn't built, the way out isn't known yet, and nothing is kept, so it's looked
+		/// at again - for up to QuestRules.ExitWait, after which the village counts as trapped
 		/// </summary>
 		/// <param name="village">The village</param>
-		/// <returns>The spot, and whether the village is trapped</returns>
+		/// <returns>The spot, whether the village is trapped, and whether that's known yet</returns>
 		private static Exit ExitOf(Village village)
 		{
 			ZDOID id = village.Zdo.m_uid;
@@ -2103,18 +2120,19 @@ namespace VikingVillages
 			{
 				return(known);
 			}
-			Exit exit = new Exit { At = Time.time, Spot = village.RallyPoint(), Trapped = true };
+			Exit exit = new Exit { At = Time.time, Spot = village.RallyPoint(), Trapped = true, Known = true };
 			Vector3 from = village.RallyPoint();
 			Vector3 lastTried = Vector3.zero;
 			List<Vector3> path = new List<Vector3>();
 			List<string> failed = new List<string>();
 			bool noSpot = false;
+			Village.OpenMisses misses = null;
 			for (int i = 0; i < TrappedTries && Pathfinding.instance != null; i++)
 			{
-				if (!village.ArrivalSpot(out Vector3 spot))
+				misses = new Village.OpenMisses();
+				if (!village.ArrivalSpot(out Vector3 spot, misses))
 				{
 					noSpot = true;
-					TestLog.Count("Trapped villages, by why a way out failed", "no spot outside found");
 					break;
 				}
 				lastTried = spot;
@@ -2125,6 +2143,30 @@ namespace VikingVillages
 					break;
 				}
 				failed.Add(spot.ToString("F0") + ", " + PathFailure(from, spot, path));
+			}
+			if (exit.Trapped && noSpot && misses.NotKnownYet())
+			{
+				bool noted = exitUnknown.TryGetValue(id, out KeyValuePair<float, float> wait);
+				float since = QuestRules.ExitWaitStart(noted, wait.Key, wait.Value, Time.time);
+				exitUnknown[id] = new KeyValuePair<float, float>(since, Time.time);
+				if (QuestRules.WaitForExit(since, Time.time))
+				{
+					if (since == Time.time)
+					{
+						TestLog.Count("Trapped villages, by why a way out failed", "not known yet, looked at again");
+						if (TestLog.On || Player.m_debugMode)
+						{
+							Plugin.Log.LogInfo("Quest: whether the village at " + village.Farm.ToString("F0") + " is trapped isn't known yet, so it's looked at again for up to " + QuestRules.ExitWait.ToString("F0") + "s - no open spot outside it was found, " + misses.Describe());
+						}
+					}
+					exit.Known = false;
+					return(exit);
+				}
+			}
+			exitUnknown.Remove(id);
+			if (noSpot)
+			{
+				TestLog.Count("Trapped villages, by why a way out failed", "no spot outside found");
 			}
 			if (exit.Trapped)
 			{
@@ -2140,7 +2182,7 @@ namespace VikingVillages
 						fallback = "the farthest it gets toward " + toward.ToString("F0") + " is " + Utils.DistanceXZ(exit.Spot, toward).ToString("F1") + "m short of it";
 					}
 				}
-				string why = ((failed.Count > 0) ? failed.Count + " of " + TrappedTries + " spots outside it tried from " + from.ToString("F0") + " had no whole path there - " + string.Join("; ", failed) : "no spot outside it tried from " + from.ToString("F0")) + (noSpot ? ", then no open spot outside it was found" : "");
+				string why = ((failed.Count > 0) ? failed.Count + " of " + TrappedTries + " spots outside it tried from " + from.ToString("F0") + " had no whole path there - " + string.Join("; ", failed) : "no spot outside it tried from " + from.ToString("F0")) + (noSpot ? ", then no open spot outside it was found, " + misses.Describe() : "");
 				Plugin.Log.LogInfo("Quest: the village at " + village.Farm.ToString("F0") + " is trapped, so its vikings leave from " + exit.Spot.ToString("F0") + " - " + why + ", and " + fallback);
 			}
 			exits[id] = exit;
@@ -2207,13 +2249,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a village is trapped - walled in or ringed by water, with no way out its vikings can walk
+		/// Checks whether a village is trapped - walled in or ringed by water, with no way out its vikings can walk - which
+		/// it isn't taken to be while that isn't known yet (see ExitOf)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>True when it is</returns>
 		public static bool IsTrapped(Village village)
 		{
-			return(ExitOf(village).Trapped);
+			Exit exit = ExitOf(village);
+			return(exit.Known && exit.Trapped);
 		}
 
 		/// <summary>

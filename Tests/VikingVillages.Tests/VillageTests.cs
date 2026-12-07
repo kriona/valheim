@@ -455,5 +455,34 @@ namespace VikingVillages.Tests
 			Assert.False(village.Contains(new Vector3(5f, 5042f, 5f)));
 			Assert.Equal(float.MaxValue, village.DistanceOutside(new Vector3(5f, 5042f, 5f)));
 		}
+
+		/// <summary>
+		/// Checks that points tried in a zone that hadn't settled or where the navmesh was never built leave whether there's
+		/// an open spot not known yet, while points that were judged and weren't open don't
+		/// </summary>
+		[Fact]
+		public void UnsettledOrUnbuiltPointsAreNotKnownYet()
+		{
+			Assert.False(new Village.OpenMisses { InHouse = 3, Water = 2, OffNavmesh = 5, NoWay = 20, Inside = 1 }.NotKnownYet());
+			Assert.True(new Village.OpenMisses { NoWay = 29, Unsettled = 1 }.NotKnownYet());
+			Assert.True(new Village.OpenMisses { OffNavmesh = 10, Unbuilt = 4 }.NotKnownYet());
+		}
+
+		/// <summary>
+		/// Checks that the description of points tried names those not judged yet and those lying back inside the fence
+		/// only when there are some, so the usual description reads as it does without them
+		/// </summary>
+		[Fact]
+		public void MissesNameUnjudgedPointsOnlyWhenThereAreSome()
+		{
+			string usual = new Village.OpenMisses { NoWay = 2 }.Describe();
+			Assert.DoesNotContain("settled", usual);
+			Assert.DoesNotContain("never built", usual);
+			Assert.DoesNotContain("inside the fence", usual);
+			string described = new Village.OpenMisses { Unsettled = 7, Unbuilt = 3, Inside = 2 }.Describe();
+			Assert.Contains("7 in a zone that hasn't settled", described);
+			Assert.Contains("3 where the navmesh was never built", described);
+			Assert.Contains("2 whose spot on the navmesh lay inside the fence", described);
+		}
 	}
 }

@@ -151,6 +151,44 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How long a village waits for the ground around it to load and its navmesh to be built before taking finding no
+		/// spot outside it as being trapped, in seconds - longer than a zone takes to settle and the navmesh to catch up
+		/// </summary>
+		public const float ExitWait = 60f;
+
+		/// <summary>
+		/// How long since a village last looked for its way out a wait for it is kept, in seconds - a wait broken off
+		/// longer, by the village unloading, starts over
+		/// </summary>
+		public const float ExitWaitGap = 30f;
+
+		/// <summary>
+		/// Works out since when a village has waited to know its way out - since the wait already noted, when it last
+		/// looked no more than ExitWaitGap ago, or else from now
+		/// </summary>
+		/// <param name="noted">Whether a wait is noted for the village</param>
+		/// <param name="since">When the noted wait started, in seconds</param>
+		/// <param name="lastLook">When it last looked, in seconds</param>
+		/// <param name="now">The time now, in seconds</param>
+		/// <returns>When the wait started, in seconds</returns>
+		public static float ExitWaitStart(bool noted, float since, float lastLook, float now)
+		{
+			return((noted && now - lastLook <= ExitWaitGap) ? since : now);
+		}
+
+		/// <summary>
+		/// Whether a village whose way out isn't known yet, as the spots tried outside it couldn't be judged, waits to
+		/// look again rather than taking itself as trapped - until it has waited ExitWait
+		/// </summary>
+		/// <param name="since">When it started waiting, in seconds</param>
+		/// <param name="now">The time now, in seconds</param>
+		/// <returns>Whether to wait</returns>
+		public static bool WaitForExit(float since, float now)
+		{
+			return(now - since < ExitWait);
+		}
+
+		/// <summary>
 		/// How foraging goes - the fewest and most plants each forager picks and how long each takes, in seconds - and the
 		/// least time chopping trees is worth going for, past finding them, in seconds
 		/// </summary>

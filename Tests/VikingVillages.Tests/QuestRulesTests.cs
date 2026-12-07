@@ -64,6 +64,35 @@ namespace VikingVillages.Tests
 			Assert.Equal(expected, QuestRules.GiveUpOnQuest(pastDue, 1200f, runFor));
 		}
 
+		/// <summary>
+		/// A village whose way out isn't known yet waits to look again until it has waited ExitWait, then counts as
+		/// trapped
+		/// </summary>
+		/// <param name="waited">How long it has waited, in seconds</param>
+		/// <param name="expected">Whether it still waits</param>
+		[Theory]
+		[InlineData(0f, true)]
+		[InlineData(QuestRules.ExitWait - 1f, true)]
+		[InlineData(QuestRules.ExitWait, false)]
+		[InlineData(QuestRules.ExitWait + 100f, false)]
+		public void WaitForExitUntilExitWait(float waited, bool expected)
+		{
+			Assert.Equal(expected, QuestRules.WaitForExit(500f, 500f + waited));
+		}
+
+		/// <summary>
+		/// A wait to know the way out goes on from when it started while the village keeps looking, and starts over when
+		/// none was noted or the last look was more than ExitWaitGap ago
+		/// </summary>
+		[Fact]
+		public void ExitWaitStartsOverOnceBrokenOff()
+		{
+			Assert.Equal(100f, QuestRules.ExitWaitStart(true, 100f, 140f, 150f));
+			Assert.Equal(100f, QuestRules.ExitWaitStart(true, 100f, 150f - QuestRules.ExitWaitGap, 150f));
+			Assert.Equal(150f, QuestRules.ExitWaitStart(true, 100f, 149f - QuestRules.ExitWaitGap, 150f));
+			Assert.Equal(150f, QuestRules.ExitWaitStart(false, 100f, 140f, 150f));
+		}
+
 		[Fact]
 		public void DurationIsThereAndBackAndTheWork()
 		{
