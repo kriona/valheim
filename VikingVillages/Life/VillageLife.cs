@@ -2808,6 +2808,7 @@ namespace VikingVillages
 			{
 				return(true);
 			}
+			UpdateSpouseKiss();
 			if (!traveler)
 			{
 				UpdateGrab();

@@ -234,45 +234,111 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// How near its spouse a city viking has to be to kiss them, in meters, and the emote it kisses with
+		/// How near its spouse a city viking has to be to kiss them as it goes to bed or leaves for work, how long the two
+		/// step in toward each other at most, and how long a kiss waits for the viking's next update to start it before
+		/// it's dropped, in meters and seconds
 		/// </summary>
 		private const float KissReach = 3f;
-		private const string KissEmote = "blowkiss";
+		private const float SpouseKissStepTime = 2.5f;
+		private const float SpouseKissWait = 5f;
 
 		/// <summary>
-		/// Kisses the viking's spouse when they're near - both turning to each other, the spouse too when this client
-		/// runs it
+		/// The spouse the viking is about to kiss, for its next update to start the kiss (see UpdateSpouseKiss), and
+		/// until when, in Time.time seconds
+		/// </summary>
+		private ZDOID spouseKissWith = ZDOID.None;
+		private float spouseKissBy;
+
+		/// <summary>
+		/// Has the viking kiss its spouse when they're near, awake and not fighting - both, when this client runs the
+		/// spouse too, stopping what they're doing to step in and kiss (see SpouseKissJob)
 		/// </summary>
 		private void KissSpouse()
 		{
-			ZDOID id = nview.GetZDO().GetZDOID(CityMarriage.SpouseKey);
-			GameObject found = ((id != ZDOID.None && ZNetScene.instance != null) ? ZNetScene.instance.FindInstance(id) : null);
-			VillageLife spouse = ((found != null) ? found.GetComponent<VillageLife>() : null);
-			if (spouse == null || spouse.humanoid == null || spouse.humanoid.IsDead() || Vector3.Distance(transform.position, spouse.transform.position) > KissReach)
+			if (KissingSpouse() || inBed || ai.IsAlerted())
 			{
 				return;
 			}
-			Kiss(spouse.transform.position);
-			if (spouse.nview != null && spouse.nview.IsOwner())
+			ZDOID id = nview.GetZDO().GetZDOID(CityMarriage.SpouseKey);
+			GameObject found = ((id != ZDOID.None && ZNetScene.instance != null) ? ZNetScene.instance.FindInstance(id) : null);
+			VillageLife spouse = ((found != null) ? found.GetComponent<VillageLife>() : null);
+			if (spouse == null || spouse.humanoid == null || spouse.humanoid.IsDead() || spouse.inBed || spouse.KissingSpouse() || Vector3.Distance(transform.position, spouse.transform.position) > KissReach)
 			{
-				spouse.Kiss(transform.position);
+				return;
 			}
-			Plugin.Log.LogInfo("City: " + LogName() + " kissed " + spouse.LogName());
+			bool both = (spouse.nview != null && spouse.nview.IsOwner());
+			if (both && spouse.ai.IsAlerted())
+			{
+				return;
+			}
+			PlanSpouseKiss(spouse);
+			if (both)
+			{
+				spouse.PlanSpouseKiss(this);
+			}
+			Plugin.Log.LogInfo("City: " + LogName() + " goes to kiss " + spouse.LogName() + (both ? "" : ", who another client runs"));
 		}
 
 		/// <summary>
-		/// Turns to a spot and blows a kiss
+		/// Checks whether the viking is about to kiss its spouse or kissing them
 		/// </summary>
-		/// <param name="toward">Where its spouse stands</param>
-		private void Kiss(Vector3 toward)
+		/// <returns>True when it is</returns>
+		private bool KissingSpouse()
 		{
-			Vector3 look = toward - transform.position;
-			look.y = 0f;
-			if (look.sqrMagnitude > 0.01f)
+			return(spouseKissWith != ZDOID.None || job is SpouseKissJob);
+		}
+
+		/// <summary>
+		/// Sets the viking to kiss its spouse at its next update
+		/// </summary>
+		/// <param name="spouse">Its spouse's life</param>
+		private void PlanSpouseKiss(VillageLife spouse)
+		{
+			spouseKissWith = spouse.nview.GetZDO().m_uid;
+			spouseKissBy = Time.time + SpouseKissWait;
+		}
+
+		/// <summary>
+		/// Starts the kiss the viking is set to give its spouse (see KissSpouse), stopping what it's doing - while it's
+		/// still in time
+		/// </summary>
+		private void UpdateSpouseKiss()
+		{
+			if (spouseKissWith == ZDOID.None)
 			{
-				humanoid.SetLookDir(look.normalized);
+				return;
 			}
-			VikingPoses.Emote(humanoid, KissEmote);
+			ZDOID with = spouseKissWith;
+			spouseKissWith = ZDOID.None;
+			if (Time.time > spouseKissBy)
+			{
+				return;
+			}
+			Interrupt("kissing their spouse");
+			job = new SpouseKissJob(this, with);
+			job.Begin();
+		}
+
+		/// <summary>
+		/// Steps the viking in toward another until it's a distance from them or a time has passed
+		/// </summary>
+		/// <param name="other">The one it steps toward</param>
+		/// <param name="apart">How far from them it stops, in meters</param>
+		/// <param name="until">When it stops anyway, in Time.time seconds</param>
+		/// <param name="why">What it's stepping in for, for the debug hover</param>
+		/// <returns>True while it's stepping in</returns>
+		private bool StepIn(Character other, float apart, float until, string why)
+		{
+			Vector3 toward = other.transform.position - transform.position;
+			toward.y = 0f;
+			if (toward.magnitude <= apart || Time.time >= until)
+			{
+				return(false);
+			}
+			mover = why;
+			walkedThisUpdate = true;
+			ai.MoveTowards(toward, false);
+			return(true);
 		}
 
 		/// <summary>

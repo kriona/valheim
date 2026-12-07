@@ -23,6 +23,7 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Get out of a pen](#get-out-of-a-pen) | Always | Leave a pen they have no work in | Yes |
 | [Get out of the water](#get-out-of-the-water) | Always | Walk to dry ground | Yes |
 | [Walk back](#walk-back) | Always | Return when more than 75 m past the village's edge | Yes |
+| [Kiss their spouse](#kiss-their-spouse) | A city's married couple within 3 m of each other, as either goes to bed or leaves for work | Step in toward each other and kiss | Yes |
 | [Mourn the dead](#mourn-the-dead) | Day or night | Grieve by a fallen Viking of their village, then put away their gear | Yes |
 | [Keep guard](#keep-guard) | During a raid | Stand around the fire, facing out, with their weapon drawn | No - they [shelter from the raid](#shelter-from-a-raid) |
 | [Lighten the load](#lighten-the-load) | Day or night, first | Put away or drop what they can't carry | Yes |
@@ -298,6 +299,10 @@ Standing in water at two checks 3 seconds apart, having moved less than a meter,
 More than 75 meters past the village's edge with nothing to fight, they run back to the rally point, stopping as soon as they're inside the village.
 
 A city's Viking past where their profession goes - outside the walls, or past the farms for those who go out to them - walks back to their home's doorstep once nothing keeps them out there, checking every 2 seconds, and stops as soon as they're back within it. One who gives up the walk, finding no way back, goes about their jobs for 10 seconds before looking again.
+
+### Kiss Their Spouse
+
+A city's married couple kiss as either goes to bed, and as either leaves for work in the morning, when they're within 3 meters of each other, both awake and neither fighting (see [Marriage](CITIES.md#marriage) in CITIES.md). Both stop what they're doing, step in toward each other for up to 2.5 seconds until they're half a meter apart, and kiss with the wedding's kiss (see [Wedding](EVENTS.md#wedding) in EVENTS.md), one heart rising over them. They stand facing each other for the 4 seconds it lasts, then carry on - to bed, or to work.
 
 ### Mourn the Dead
 

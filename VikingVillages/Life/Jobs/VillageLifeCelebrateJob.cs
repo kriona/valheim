@@ -621,20 +621,15 @@ namespace VikingVillages
 					kissStepUntil = -1f;
 					return(false);
 				}
-				Vector3 toward = partner.transform.position - life.transform.position;
-				toward.y = 0f;
-				if (toward.magnitude > KissApart && Time.time < kissStepUntil)
+				if (life.StepIn(partner, KissApart, kissStepUntil, "stepping in to kiss at the wedding"))
 				{
-					life.mover = "stepping in to kiss at the wedding";
-					life.walkedThisUpdate = true;
-					life.ai.MoveTowards(toward, false);
 					return(true);
 				}
 				kissStepUntil = -1f;
 				life.ai.StopMoving();
 				life.Face(partner.transform.position);
 				VikingPoses.Kiss(life.humanoid, partner);
-				Plugin.Log.LogInfo("City: " + life.LogName() + " kisses their spouse at their wedding, " + toward.magnitude.ToString("F2") + "m from them");
+				Plugin.Log.LogInfo("City: " + life.LogName() + " kisses their spouse at their wedding, " + Utils.DistanceXZ(partner.transform.position, life.transform.position).ToString("F2") + "m from them");
 				return(false);
 			}
 
