@@ -1170,16 +1170,39 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out what tells one kind of exception from another - its message and the first place in its stack trace
+		/// outside UnityEngine, or the first place when every one is UnityEngine's. An exception from a destroyed Unity
+		/// object is thrown from UnityEngine's own helpers wherever the code that touched it is, so the place after them
+		/// tells those apart
 		/// </summary>
 		/// <param name="condition">The exception's message</param>
 		/// <param name="stackTrace">Where it was thrown</param>
 		/// <returns>The key</returns>
 		internal static string ExceptionKey(string condition, string stackTrace)
 		{
-			string trace = (stackTrace ?? "").Trim();
-			int end = trace.IndexOf('\n');
-			string first = ((end < 0) ? trace : trace.Substring(0, end)).Trim();
-			return((condition ?? "").Trim() + ((first.Length > 0) ? " @ " + first : ""));
+			string first = "";
+			string place = "";
+			foreach (string line in (stackTrace ?? "").Split('\n'))
+			{
+				string trimmed = line.Trim();
+				if (trimmed.Length == 0)
+				{
+					continue;
+				}
+				if (first.Length == 0)
+				{
+					first = trimmed;
+				}
+				if (!trimmed.StartsWith("UnityEngine."))
+				{
+					place = trimmed;
+					break;
+				}
+			}
+			if (place.Length == 0)
+			{
+				place = first;
+			}
+			return((condition ?? "").Trim() + ((place.Length > 0) ? " @ " + place : ""));
 		}
 	}
 }

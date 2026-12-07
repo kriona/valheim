@@ -55,6 +55,31 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that an exception thrown from UnityEngine's helpers, as one from a destroyed Unity object is, is keyed
+		/// by the first place after them
+		/// </summary>
+		[Fact]
+		public void ExceptionKeySkipsUnityFrames()
+		{
+			string trace = "UnityEngine.Bindings.ThrowHelper.ThrowNullReferenceException (System.Object obj) (at <f3cb>:0)\nUnityEngine.Component.get_gameObject () (at <f3cb>:0)\nVikingVillages.VillageLife+SmeltJob.Describe () (at <761a>:0)\nVikingVillages.VillageLife.Live (System.Single dt) (at <761a>:0)\n";
+			string key = TestLog.ExceptionKey("NullReferenceException: Object reference not set to an instance of an object.", trace);
+			Assert.Equal("NullReferenceException: Object reference not set to an instance of an object. @ VikingVillages.VillageLife+SmeltJob.Describe () (at <761a>:0)", key);
+		}
+
+		/// <summary>
+		/// Checks that two exceptions thrown from the same UnityEngine helper, from different places in the mod, count as
+		/// two kinds, and that a trace of nothing but UnityEngine's places is keyed by its first
+		/// </summary>
+		[Fact]
+		public void ExceptionKeyTellsPlacesApartPastUnityFrames()
+		{
+			string first = TestLog.ExceptionKey("Boom", "UnityEngine.Bindings.ThrowHelper.Throw ()\nUnityEngine.Component.get_gameObject ()\nA.Run ()");
+			string second = TestLog.ExceptionKey("Boom", "UnityEngine.Bindings.ThrowHelper.Throw ()\nUnityEngine.Component.get_gameObject ()\nC.Run ()");
+			Assert.NotEqual(first, second);
+			Assert.Equal("Boom @ UnityEngine.Bindings.ThrowHelper.Throw ()", TestLog.ExceptionKey("Boom", "UnityEngine.Bindings.ThrowHelper.Throw ()\nUnityEngine.Component.get_gameObject ()\n"));
+		}
+
+		/// <summary>
 		/// Checks that a run's file is named after its biome, and numbered from 2 when that name is taken, skipping every
 		/// number already taken
 		/// </summary>
