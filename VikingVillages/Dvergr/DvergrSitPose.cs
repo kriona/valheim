@@ -6,13 +6,13 @@ namespace VikingVillages
 	/// A Dvergr sitting in a chair, faked by bending its bones, since the Dvergr's animations have no sitting - held on
 	/// the chair's seat with its AI paused and its animator kept standing still on the ground, and each frame, after the
 	/// animator has posed it standing, its hips dropped onto the seat, its thighs bent out in front of it and its shins
-	/// hanging down, with its bones put back at the end of the frame. A Dvergr with a crossbow in hand, like a rogue,
-	/// slings it on its back while it sits, and rests its hands on its thighs
+	/// hanging down, with its bones put back at the end of the frame. A Dvergr with a weapon in hand - a rogue's
+	/// crossbow or a mage's staff - slings it on its back while it sits, and rests its hands on its thighs
 	/// </summary>
 	/// <remarks>
 	/// The bones are turned toward directions worked out from the Dvergr's own up and forward, so the pose doesn't
-	/// depend on how the Dvergr's skeleton lays out each bone's axes, and the crossbow is laid across the back by its
-	/// own length and width, read from its mesh. Only the client that seats it poses it, so for now it's for trying the
+	/// depend on how the Dvergr's skeleton lays out each bone's axes, and the weapon is laid across the back by its
+	/// own length and width, read from its biggest mesh. Only the client that seats it poses it, so for now it's for trying the
 	/// pose out (see DvergrSitCommand)
 	/// </remarks>
 	internal class DvergrSitPose : MonoBehaviour
@@ -48,19 +48,14 @@ namespace VikingVillages
 		private const float FingerDrop = 0.1f;
 
 		/// <summary>
-		/// How far the crossbow on the back leans toward the right shoulder from straight up, as a share of the way
-		/// along, and how far behind the upper spine its middle lies, in meters at the Dvergr's own size
+		/// How far the weapon on the back leans toward the right shoulder from straight up, as a share of the way along,
+		/// and how far behind the upper spine its middle lies, in meters at the Dvergr's own size
 		/// </summary>
 		private const float SlingLean = 0.45f;
 		private const float SlingGap = 0.22f;
 
 		/// <summary>
-		/// The prefab names a Dvergr mage starts with, whose staff stays in hand
-		/// </summary>
-		private const string MagePrefix = "DvergerMage";
-
-		/// <summary>
-		/// The start of the name of what an item hangs on one of the Dvergr's bones, like its crossbow on its hand
+		/// The start of the name of what an item hangs on one of the Dvergr's bones, like its weapon on its hand
 		/// </summary>
 		private const string BoneAttachPrefix = "attach_";
 
@@ -89,7 +84,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// The bones it bends - the hips, each leg's thigh, shin, foot and front of the foot, and each arm's upper arm,
-		/// forearm and hand, left then right - and the upper spine the crossbow is slung from
+		/// forearm and hand, left then right - and the upper spine the weapon is slung from
 		/// </summary>
 		private Transform hip;
 		private Transform chest;
@@ -110,7 +105,7 @@ namespace VikingVillages
 		private readonly Transform[] littleFingers = new Transform[2];
 
 		/// <summary>
-		/// The crossbow slung on the back while it sits, or null, and where it hung on the hand to put it back
+		/// The weapon slung on the back while it sits, or null, and where it hung on the hand to put it back
 		/// </summary>
 		private Transform slung;
 		private Transform slungFrom;
@@ -154,7 +149,7 @@ namespace VikingVillages
 				character.m_nview.ClaimOwnership();
 			}
 			pose.Hold();
-			if (pose.slung == null && !Utils.GetPrefabName(character.gameObject).StartsWith(MagePrefix))
+			if (pose.slung == null)
 			{
 				pose.Sling();
 			}
@@ -229,28 +224,28 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Slings what hangs on the Dvergr's right hand, like a rogue's crossbow, across its back - its length leaning
-		/// from straight up toward the right shoulder and its width flat across the back, its middle SlingGap behind the
-		/// upper spine, which it then moves with
+		/// Slings what hangs on the Dvergr's right hand, a rogue's crossbow or a mage's staff, across its back - its length
+		/// leaning from straight up toward the right shoulder and its width flat across the back, its middle SlingGap
+		/// behind the upper spine, which it then moves with
 		/// </summary>
 		private void Sling()
 		{
 			Transform hand = hands[1];
 			Transform held = null;
+			MeshFilter mesh = null;
 			foreach (Transform child in hand)
 			{
-				if (child.name.StartsWith(BoneAttachPrefix) && child.GetComponentInChildren<MeshFilter>() != null)
+				if (child.name.StartsWith(BoneAttachPrefix))
 				{
-					held = child;
-					break;
+					mesh = BiggestMesh(child);
+					if (mesh != null)
+					{
+						held = child;
+						break;
+					}
 				}
 			}
 			if (held == null)
-			{
-				return;
-			}
-			MeshFilter mesh = held.GetComponentInChildren<MeshFilter>();
-			if (mesh.sharedMesh == null)
 			{
 				return;
 			}
@@ -274,6 +269,32 @@ namespace VikingVillages
 			Vector3 target = chest.position - root.forward * (SlingGap * root.lossyScale.y);
 			held.position += target - middle;
 			held.SetParent(chest, true);
+		}
+
+		/// <summary>
+		/// Finds the biggest shown mesh in what hangs on a bone - the weapon itself, rather than a part beside it like
+		/// the support staff's hull, or a hidden one like the crossbow's cube
+		/// </summary>
+		/// <param name="item">What hangs on the bone</param>
+		/// <returns>The mesh, or null when it has none</returns>
+		private static MeshFilter BiggestMesh(Transform item)
+		{
+			MeshFilter biggest = null;
+			float most = 0f;
+			foreach (MeshFilter mesh in item.GetComponentsInChildren<MeshFilter>())
+			{
+				if (mesh.sharedMesh == null)
+				{
+					continue;
+				}
+				float size = mesh.transform.TransformVector(mesh.sharedMesh.bounds.size).sqrMagnitude;
+				if (size > most)
+				{
+					most = size;
+					biggest = mesh;
+				}
+			}
+			return(biggest);
 		}
 
 		/// <summary>
