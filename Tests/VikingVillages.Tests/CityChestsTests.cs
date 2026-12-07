@@ -176,7 +176,21 @@ namespace VikingVillages.Tests
 			Assert.Null(CityChests.RoleFrom("Bakery"));
 			Assert.Null(CityChests.RoleFrom("Bakery:6"));
 			Assert.Null(CityChests.RoleFrom("Nowhere:0"));
+			Assert.Null(CityChests.RoleFrom(""));
 			Assert.Equal("Bakery:2", CityChests.RoleName("Bakery", 2));
+		}
+
+		/// <summary>
+		/// Checks that a role looked up again is the same one found the first time, and a bad name stays without one
+		/// </summary>
+		[Fact]
+		public void FindsRolesAgain()
+		{
+			Assert.Same(CityChests.Roles["Bakery"][0], CityChests.RoleFrom("Bakery:0"));
+			Assert.Same(CityChests.RoleFrom("Bakery:0"), CityChests.RoleFrom("Bakery:0"));
+			Assert.Same(CityChests.Roles["Bakery"][0], CityChests.RoleFrom("bakery:0"));
+			Assert.Null(CityChests.RoleFrom("Bakery:6"));
+			Assert.Null(CityChests.RoleFrom("Bakery:6"));
 		}
 
 		/// <summary>

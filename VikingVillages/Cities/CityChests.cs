@@ -542,11 +542,37 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds a role by its name
+		/// The roles found by their names so far, null for a name that names none - a chest's role is looked up for every
+		/// chest the vikings weigh, many times a second, and Roles never changes. Concurrent, as the unit tests look roles
+		/// up from several threads at once
+		/// </summary>
+		private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, Kept[]> rolesFound = new System.Collections.Concurrent.ConcurrentDictionary<string, Kept[]>();
+
+		/// <summary>
+		/// Finds a role by its name, from those found before when it has been (see ParseRole)
 		/// </summary>
 		/// <param name="role">The role's name (see RoleName)</param>
 		/// <returns>What the chest keeps, or null for no role</returns>
 		internal static Kept[] RoleFrom(string role)
+		{
+			if (string.IsNullOrEmpty(role))
+			{
+				return(null);
+			}
+			if (!rolesFound.TryGetValue(role, out Kept[] keeps))
+			{
+				keeps = ParseRole(role);
+				rolesFound[role] = keeps;
+			}
+			return(keeps);
+		}
+
+		/// <summary>
+		/// Works out a role from its name - the building's design and the chest's place among its chests
+		/// </summary>
+		/// <param name="role">The role's name (see RoleName)</param>
+		/// <returns>What the chest keeps, or null for no role</returns>
+		private static Kept[] ParseRole(string role)
 		{
 			int colon = (string.IsNullOrEmpty(role) ? -1 : role.LastIndexOf(':'));
 			if (colon < 0 || !int.TryParse(role.Substring(colon + 1), out int index) || !Roles.TryGetValue(role.Substring(0, colon), out Kept[][] chests) || index < 0 || index >= chests.Length)
