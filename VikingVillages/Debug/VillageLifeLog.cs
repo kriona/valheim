@@ -1757,14 +1757,16 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Describes for the log a spot the viking couldn't get to on its way to something - how far it is, whether it's
-		/// within the bounds of the house the thing stands in (see Village.InHouse), whether the viking has a whole path
-		/// to it and to the village's open ground, whether the spot has one to the open ground and, when it hasn't, how
-		/// long ago its navmesh tile was built (see NavmeshPoints.DescribeTiles), whether the viking stands off its
-		/// navmesh, what moved it last, the door its way goes through, how the viking and the spot stand toward the
-		/// houses' rooms (see VikingDoors.DescribeRooms), for a spot inside the house, how it stands toward the house's
-		/// doors and the door nearest it (see VikingDoors.DescribeHouseDoors), counting whether any outer door has a whole
-		/// path to it, the other house it was held up at, when it was (see HeldUpAtOtherHouse), and what stands in front
-		/// of it (see InFrontNote)
+		/// within the bounds of the house the thing stands in (see Village.HouseAround), whether the viking has a whole
+		/// path to it and to the village's open ground, whether the spot has one to the open ground and, when it hasn't,
+		/// how long ago its navmesh tile was built (see NavmeshPoints.DescribeTiles), whether the viking stands off its
+		/// navmesh, what moved it last, the door its way goes through, and when it was walking to that door, its way to
+		/// the point before it (see VikingDoors.DescribeApproach) and the game AI's last path search (see
+		/// DescribeGamePath), counting how the way there stood, how the viking and the spot stand toward the houses' rooms
+		/// (see VikingDoors.DescribeRooms), for a spot inside the house, how it stands toward the house's doors and the
+		/// door nearest it (see VikingDoors.DescribeHouseDoors), counting whether the path from any outer door reaches it,
+		/// the other house it was held up at, when it was (see HeldUpAtOtherHouse), and what stands in front of it (see
+		/// InFrontNote)
 		/// </summary>
 		/// <param name="spot">The spot it walked to</param>
 		/// <param name="thing">Where the thing it was after stands</param>
@@ -1782,12 +1784,18 @@ namespace VikingVillages
 			string spotOpen = (spotToOpen ? "a whole path from the spot to the open ground" : "no whole path from the spot to the open ground (" + NavmeshPoints.DescribeTiles(spot, 0f, -1f, Pathfinding.AgentType.Humanoid) + ")");
 			bool offMesh = OffItsNavmesh();
 			VillagePaths.House house = new VillagePaths.House();
-			bool hasHouse = (village != null && village.NearestHouse(thing, out house) && Village.InHouse(house, thing, 0f));
+			bool hasHouse = (village != null && village.HouseAround(thing, 0f, out house));
 			bool spotInside = (hasHouse && Village.InHouse(house, spot, 0f));
 			string where = (hasHouse ? (spotInside ? "within" : "outside") + " the bounds of the house at " + house.Center.ToString("F0") : "where no house is");
 			bool elsewhere = HeldUpAtOtherHouse(thing, out VillagePaths.House held);
 			string heldAt = (elsewhere ? ", the viking held up at another house, the one at " + held.Center.ToString("F0") : "");
 			string door = VikingDoors.DebugLine(humanoid).Trim();
+			string approach = VikingDoors.DescribeApproach(humanoid, out string approachWay);
+			if (approachWay != null)
+			{
+				TestLog.Count("Walks to a door held up, by the way to the point before it", approachWay);
+				approach += ", " + DescribeGamePath();
+			}
 			trouble = MissTrouble(offMesh, elsewhere, toOpen, hasHouse && !spotInside, toSpot, VikingDoors.InOneRoom(position, spot));
 			string houseDoors = "";
 			if (spotInside)
@@ -1795,7 +1803,28 @@ namespace VikingVillages
 				houseDoors = ", " + VikingDoors.DescribeHouseDoors(spot, house, out int outer, out bool wholeFromDoor);
 				TestLog.Count("Spots in a house out of reach, by the way from its outer doors", HouseWayTrouble(outer, wholeFromDoor));
 			}
-			return(Utils.DistanceXZ(position, spot).ToString("F1") + "m from the viking, " + where + ", with " + (toSpot ? "a" : "no") + " whole path from the viking to it and " + (toOpen ? "a" : "no") + " whole path from the viking to the open ground, " + spotOpen + ", the viking " + (offMesh ? "off" : "on") + " its navmesh, moved by " + mover + ", " + ((door.Length > 0) ? door : "no door on its way") + ", the viking and the spot " + VikingDoors.DescribeRooms(position, spot) + houseDoors + heldAt + InFrontNote(spot));
+			return(Utils.DistanceXZ(position, spot).ToString("F1") + "m from the viking, " + where + ", with " + (toSpot ? "a" : "no") + " whole path from the viking to it and " + (toOpen ? "a" : "no") + " whole path from the viking to the open ground, " + spotOpen + ", the viking " + (offMesh ? "off" : "on") + " its navmesh, moved by " + mover + ", " + ((door.Length > 0) ? door : "no door on its way") + approach + ", the viking and the spot " + VikingDoors.DescribeRooms(position, spot) + houseDoors + heldAt + InFrontNote(spot));
+		}
+
+		/// <summary>
+		/// Describes for the log the game AI's last path search, which leaves out the areas the viking keeps off - where
+		/// it was looking for, how long ago, and whether it found a path, with how many corners and where it ends
+		/// </summary>
+		/// <returns>The description, like "the game AI's last search, for (...) 0.4s ago, found a path of 3 corners
+		/// ending at (...), 0.2m from where it was looking for"</returns>
+		private string DescribeGamePath()
+		{
+			string search = "the game AI's last search, for " + ai.m_lastFindPathTarget.ToString("F1") + " " + (Time.time - ai.m_lastFindPathTime).ToString("F1") + "s ago, ";
+			if (!ai.m_lastFindPathResult)
+			{
+				return(search + "found no path");
+			}
+			if (ai.m_path.Count == 0)
+			{
+				return(search + "found a path, all of it walked");
+			}
+			Vector3 end = ai.m_path[ai.m_path.Count - 1];
+			return(search + "found a path of " + ai.m_path.Count + " corners left ending at " + end.ToString("F1") + ", " + Utils.DistanceXZ(end, ai.m_lastFindPathTarget).ToString("F1") + "m from where it was looking for and " + (ai.m_lastFindPathTarget.y - end.y).ToString("F1") + "m below it");
 		}
 
 		/// <summary>
@@ -1803,7 +1832,8 @@ namespace VikingVillages
 		/// doors (see VikingDoors.DescribeHouseDoors)
 		/// </summary>
 		/// <param name="outer">How many outer doors the house has</param>
-		/// <param name="whole">Whether the path from inside any of them to the spot is whole</param>
+		/// <param name="whole">Whether the path from inside any of them reaches the spot (see
+		/// VikingDoors.DescribeHouseDoors)</param>
 		/// <returns>"no outer door", "a whole path from an outer door" or "no whole path from any outer door"</returns>
 		internal static string HouseWayTrouble(int outer, bool whole)
 		{

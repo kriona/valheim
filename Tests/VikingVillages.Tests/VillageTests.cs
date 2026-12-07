@@ -241,6 +241,42 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the house a point is in is the one whose bounds hold it, as a bed in the corner of a city's
+		/// barracks whose middle is farther than a smaller house's beside it - and none when no house holds it, with the
+		/// padding counting
+		/// </summary>
+		[Fact]
+		public void HouseAroundHoldsThePointRatherThanTheNearestMiddle()
+		{
+			VillagePaths.House barracks = new VillagePaths.House { Center = new Vector3(3738f, 46f, 2628f), HalfSize = 19f, Half = new Vector2(19f, 18.25f) };
+			VillagePaths.House neighbor = new VillagePaths.House { Center = new Vector3(3711f, 46f, 2622f), HalfSize = 7f };
+			List<VillagePaths.House> houses = new List<VillagePaths.House> { neighbor, barracks };
+			Assert.True(Village.HouseAround(houses, new Vector3(3725f, 52f, 2617f), 0f, out VillagePaths.House house));
+			Assert.Equal(barracks.Center, house.Center);
+			Assert.True(Village.HouseAround(houses, new Vector3(3708f, 46f, 2622f), 0f, out house));
+			Assert.Equal(neighbor.Center, house.Center);
+			Assert.False(Village.HouseAround(houses, new Vector3(3700f, 46f, 2700f), 0f, out _));
+			Assert.False(Village.HouseAround(houses, new Vector3(3738f, 46f, 2647f), 0f, out _));
+			Assert.True(Village.HouseAround(houses, new Vector3(3738f, 46f, 2647f), 1f, out house));
+			Assert.Equal(barracks.Center, house.Center);
+		}
+
+		/// <summary>
+		/// Checks that where two houses' bounds overlap, the house a point is in is the one it stands deeper inside
+		/// </summary>
+		[Fact]
+		public void HouseAroundTakesTheDeeperOfOverlappingHouses()
+		{
+			VillagePaths.House west = House(0f, 0f, 5f);
+			VillagePaths.House east = House(8f, 0f, 5f);
+			List<VillagePaths.House> houses = new List<VillagePaths.House> { west, east };
+			Assert.True(Village.HouseAround(houses, new Vector3(3.5f, 0f, 0f), 0f, out VillagePaths.House house));
+			Assert.Equal(west.Center, house.Center);
+			Assert.True(Village.HouseAround(houses, new Vector3(4.5f, 0f, 0f), 0f, out house));
+			Assert.Equal(east.Center, house.Center);
+		}
+
+		/// <summary>
 		/// Checks that a long, narrow house lined up with the world holds points only within its own width, not out
 		/// past its long walls as far as its length
 		/// </summary>

@@ -958,6 +958,46 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds the house a point is in - within its bounds or padding past them (see HouseAround)
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <param name="padding">How far past the walls still counts, in meters</param>
+		/// <param name="house">Given the house</param>
+		/// <returns>False when the point is in none of the village's houses</returns>
+		public bool HouseAround(Vector3 point, float padding, out VillagePaths.House house)
+		{
+			return(HouseAround(Houses, point, padding, out house));
+		}
+
+		/// <summary>
+		/// Finds the house a point is in among some houses - the one the point stands deepest inside (see HouseDepth),
+		/// within padding past its walls, rather than the one whose middle is nearest, which beside a big building can be
+		/// a smaller house next to it
+		/// </summary>
+		/// <param name="houses">The houses</param>
+		/// <param name="point">The point</param>
+		/// <param name="padding">How far past the walls still counts, in meters</param>
+		/// <param name="house">Given the house</param>
+		/// <returns>False when the point is in none of them</returns>
+		internal static bool HouseAround(List<VillagePaths.House> houses, Vector3 point, float padding, out VillagePaths.House house)
+		{
+			house = new VillagePaths.House();
+			bool found = false;
+			float deepest = -padding;
+			foreach (VillagePaths.House candidate in houses)
+			{
+				float depth = HouseDepth(candidate, point);
+				if (depth > deepest || (!found && depth == deepest))
+				{
+					house = candidate;
+					deepest = depth;
+					found = true;
+				}
+			}
+			return(found);
+		}
+
+		/// <summary>
 		/// Finds the house whose middle is at a point, or else the house nearest it
 		/// </summary>
 		/// <param name="point">The point</param>

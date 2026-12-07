@@ -279,8 +279,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether the viking stands in or at another house than the one a thing it couldn't get to stands in -
-		/// within HeldUpHouseReach of the walls of the house nearest it, with the thing outside that house's walls - as
-		/// when it's held up on its way out of its own house, so the thing itself isn't what kept it away
+		/// within HeldUpHouseReach of the walls of a house (see Village.HouseAround), with the thing outside that house's
+		/// walls - as when it's held up on its way out of its own house, so the thing itself isn't what kept it away
 		/// </summary>
 		/// <param name="thing">Where the thing stands</param>
 		/// <param name="held">Given the house it stands in or at</param>
@@ -288,11 +288,11 @@ namespace VikingVillages
 		private bool HeldUpAtOtherHouse(Vector3 thing, out VillagePaths.House held)
 		{
 			held = new VillagePaths.House();
-			if (village == null || !village.NearestHouse(transform.position, out held))
+			if (village == null || !village.HouseAround(transform.position, HeldUpHouseReach, out held))
 			{
 				return(false);
 			}
-			return(Village.InHouse(held, transform.position, HeldUpHouseReach) && !Village.InHouse(held, thing, 0f));
+			return(!Village.InHouse(held, thing, 0f));
 		}
 
 		/// <summary>

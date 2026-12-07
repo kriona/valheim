@@ -675,7 +675,7 @@ namespace VikingVillages
 				Stay(farm);
 				return;
 			}
-			if (village.InHouse(owner.transform.position, 0f) && village.NearestHouse(owner.transform.position, out VillagePaths.House house))
+			if (village.HouseAround(owner.transform.position, 0f, out VillagePaths.House house))
 			{
 				Stay(NearestDoorstep(house, owner.transform.position));
 				return;

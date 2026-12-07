@@ -440,6 +440,20 @@ namespace VikingVillages
 		private static readonly List<BackPath> downPaths = new List<BackPath>();
 
 		/// <summary>
+		/// Whether the floor just inside a room's door has no way up to a target standing over the room on an upper floor
+		/// (see NoWayUpInto), worked out for a door and the target, and kept for BackPathLife when it hasn't, or
+		/// NoBackPathLife when it has
+		/// </summary>
+		private static readonly List<BackPath> upPaths = new List<BackPath>();
+
+		/// <summary>
+		/// How far from a point a navmesh path ending short of it can end and still reach it, seen from above, in meters
+		/// - room for a path to a bed, whose spot stands on the bed off the floor the path runs on, to end at its foot
+		/// (see ReachesNear)
+		/// </summary>
+		internal const float SpotReach = 2f;
+
+		/// <summary>
 		/// How far from the point just inside a door and from a target on an upper floor the navmesh is looked for when
 		/// checking whether the room's floor has a way up to the target, in meters - less than UpperFloorRise, so the
 		/// target isn't moved down onto the floor below it
@@ -447,8 +461,8 @@ namespace VikingVillages
 		private const float UpstairsSnap = 1.5f;
 
 		/// <summary>
-		/// Whether the navmesh has a whole path from just inside or just outside one of a house's outer doors to a point
-		/// in the house (see FindHouseRooms), worked out for the two points, and until when it's kept, in Time.time
+		/// Whether the navmesh has a path reaching a point in a house from just inside or just outside one of its outer
+		/// doors (see FindHouseRooms and ReachesNear), worked out for the two points, and until when it's kept, in Time.time
 		/// seconds
 		/// </summary>
 		private class HouseWay
@@ -1046,6 +1060,43 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Describes for the log a viking's walk to the door its way goes through, when it's heading for one rather than
+		/// crossing or waiting at it - the point before the door it walks to (see Steer), how far off it is, and the
+		/// navmesh path from the viking to it over any area (see SnappedPath), whole, ending short of it and where, or
+		/// not found
+		/// </summary>
+		/// <param name="viking">The viking</param>
+		/// <param name="way">Set to how the path there stands, for the totals - "a whole path", "a path ending short" or
+		/// "no path" - or null when it isn't heading for a door</param>
+		/// <returns>The description, starting with ", ", or nothing when it isn't heading for a door</returns>
+		internal static string DescribeApproach(Character viking, out string way)
+		{
+			way = null;
+			if (viking == null || !states.TryGetValue(viking, out VikingState state) || state.CrossDoor != null || state.Waiting || !IsUsable(state.RouteDoor))
+			{
+				return("");
+			}
+			DoorInfo info = GetInfo(state.RouteDoor);
+			float body = ((viking.m_collider != null) ? viking.m_collider.radius : BodyRadius);
+			float lane = (Company(info, viking) ? DoorGeometry.KeepRightLane(state.RouteSide, info.ClearHalf, body) : 0f);
+			Vector3 near = DoorGeometry.LanePoint(info, state.RouteSide, lane);
+			Vector3 position = viking.transform.position;
+			string text = ", the point before the door at " + near.ToString("F1") + ", " + Utils.DistanceXZ(position, near).ToString("F1") + "m off and " + (near.y - position.y).ToString("+0.0;-0.0") + "m up, the path there over any area ";
+			if (!SnappedPath(position, near, out NavMeshPathStatus status, out Vector3 reach))
+			{
+				way = "no path";
+				return(text + "not found, with no navmesh within " + UpstairsSnap.ToString("F1") + "m of one of them or no path at all");
+			}
+			if (status == NavMeshPathStatus.PathComplete)
+			{
+				way = "a whole path";
+				return(text + "whole");
+			}
+			way = "a path ending short";
+			return(text + "ending at " + reach.ToString("F1") + ", " + Utils.DistanceXZ(reach, near).ToString("F1") + "m off it");
+		}
+
+		/// <summary>
 		/// Describes for the log the door a viking's way goes through, when it has one - the one it's crossing, or the one
 		/// it's heading for and the side it comes from, which tells a viking walking to a door from one held up on its way.
 		/// Coming from a house's room, it adds how the viking stands toward each room near it (see DescribeTargetRooms),
@@ -1408,10 +1459,12 @@ namespace VikingVillages
 		/// than a gate it went back and forth through on its way to the same target (see NoteCrossing), or a house's door
 		/// into a room the target is only in sight from, whose walk from inside the door leads back out through its
 		/// doorway (see PathBackOut), as for a bush under the eaves behind a house, which it walks to around the house
-		/// instead, or into a room over which the target stands on an upper floor its floor has no way up to, as for the
-		/// top of a city's tower, which it walks to up the walls' stairs and along the walls - and the same way, out of a
-		/// room it stands over on an upper floor that the room's floor has no way up to (see NoWayDown), as for a viking
-		/// on a tower's top, which walks off it along the walls the way its path goes. A room with its own door
+		/// instead. A target on an upper floor isn't in a room below it that the room's floor has no way up to (see
+		/// NoWayUpInto), as for the top of a city's tower, which it walks to up the walls' stairs and along the walls, or a
+		/// barracks' bed whose stairs stand outside the room under it - so a viking in that room leaves it, and one
+		/// outside doesn't go in. The same way, it leaves out a room it stands over on an upper floor that the room's
+		/// floor has no way up to (see NoWayDown), as for a viking on a tower's top, which walks off it along the walls
+		/// the way its path goes. A room with its own door
 		/// inside a house, like a bedroom upstairs, is walked to through its door by a viking in the same house rather
 		/// than out of the house (see DoorInHouse), and by a viking outside through the house's outer door first
 		/// while the house's floors are cut off from the ground outside (see FindHouseRooms)
@@ -1427,6 +1480,7 @@ namespace VikingVillages
 			FindHouseRooms(position, vikingRooms);
 			FindDoors(target, DoorRange);
 			FindRooms(target, targetRooms);
+			targetRooms.RemoveAll((Room room) => !room.Info.Gate && NoWayUpInto(room, target));
 			FindHouseRooms(target, targetRooms);
 			if (vikingRooms.Count == 0 && targetRooms.Count == 0)
 			{
@@ -1487,7 +1541,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether a viking in a house can walk to the door of one of its target's rooms without leaving the house
 		/// - the point before the door on the side it comes from is inside the same village house as the viking, under a
-		/// roof and not on one, with a whole navmesh path to it (see WholeWay), as for a bedroom upstairs with its own
+		/// roof and not on one, with a navmesh path reaching it (see WholeWay), as for a bedroom upstairs with its own
 		/// door
 		/// </summary>
 		/// <param name="position">Where the viking stands</param>
@@ -1496,7 +1550,7 @@ namespace VikingVillages
 		private static bool DoorInHouse(Vector3 position, List<Room> rooms)
 		{
 			Village village = Village.Find(position);
-			if (village == null || !village.NearestHouse(position, out VillagePaths.House house) || !Village.InHouse(house, position, 0f))
+			if (village == null || !village.HouseAround(position, 0f, out VillagePaths.House house))
 			{
 				return(false);
 			}
@@ -1518,13 +1572,11 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether a room's door is left out of the way to a target - the navmesh path from just inside the door
 		/// leads back out through the doorway (see DoorGeometry.LeadsBackOut), for a target in sight from inside the room
-		/// that can only be walked to from outside it, or the target stands on an upper floor that the room's floor has
-		/// no way up to (see NoWayUp), like a loft reached only by a ladder with no floor out from its foot -
-		/// keeping what it found for the door and target for BackPathLife, or NoBackPathLife when it isn't left out, and
-		/// writing to the log and counting it when it is. The way back out is only looked at while the door stands open,
-		/// since a shut door can cut the ground the vikings walk on off at the doorway, which would hide a path back out
-		/// through it, while the way up from the floor inside is looked at either way. Working it out is timed for the test
-		/// log's PerfLog
+		/// that can only be walked to from outside it - keeping what it found for the door and target for BackPathLife, or
+		/// NoBackPathLife when it isn't left out, and writing to the log and counting it when it is. It's only looked at
+		/// while the door stands open, since a shut door can cut the ground the vikings walk on off at the doorway, which
+		/// would hide a path back out through it. A target on an upper floor the room's floor has no way up to isn't in
+		/// the room at all (see NoWayUpInto). Working it out is timed for the test log's PerfLog
 		/// </summary>
 		/// <param name="room">The room</param>
 		/// <param name="target">Where the viking is heading</param>
@@ -1536,13 +1588,7 @@ namespace VikingVillages
 			{
 				return(known.Back);
 			}
-			if (room.Door.m_nview == null || !room.Door.m_nview.IsValid())
-			{
-				return(false);
-			}
-			bool open = AnyWingOpen(room.Door);
-			bool upstairs = (target.y - room.Info.Floor.y > UpperFloorRise);
-			if (!open && !upstairs)
+			if (room.Door.m_nview == null || !room.Door.m_nview.IsValid() || !AnyWingOpen(room.Door))
 			{
 				return(false);
 			}
@@ -1550,29 +1596,17 @@ namespace VikingVillages
 			backPaths.RemoveAll((BackPath each) => each.Door == null || Time.time >= each.Until);
 			bool back = false;
 			Vector3 inside = DoorGeometry.SidePoint(room.Info, room.Side);
-			if (upstairs && NoWayUp(inside, target, out Vector3 reach))
+			List<Vector3> path = new List<Vector3>();
+			if (Pathfinding.instance != null && Pathfinding.instance.GetPath(inside, target, path, Pathfinding.AgentType.Humanoid))
 			{
-				back = true;
-				TestLog.Count("Doors left out of the way, by why", "no way up from the floor inside");
+				back = DoorGeometry.LeadsBackOut(room.Info, room.Side, path);
+			}
+			if (back)
+			{
+				TestLog.Count("Doors left out of the way, by why", "the path leads back out");
 				if (Player.m_debugMode)
 				{
-					Plugin.Log.LogInfo("Door: the way to " + target.ToString("F1") + " leaves out " + DoorName(room.Door) + " - the floor inside it has no way up to there, the path from " + inside.ToString("F1") + " ending at " + reach.ToString("F1") + ", " + (target.y - reach.y).ToString("F1") + "m below it, so the vikings walk there the way their path goes");
-				}
-			}
-			else if (open)
-			{
-				List<Vector3> path = new List<Vector3>();
-				if (Pathfinding.instance != null && Pathfinding.instance.GetPath(inside, target, path, Pathfinding.AgentType.Humanoid))
-				{
-					back = DoorGeometry.LeadsBackOut(room.Info, room.Side, path);
-				}
-				if (back)
-				{
-					TestLog.Count("Doors left out of the way, by why", "the path leads back out");
-					if (Player.m_debugMode)
-					{
-						Plugin.Log.LogInfo("Door: the way to " + target.ToString("F1") + " leaves out " + DoorName(room.Door) + " - the path from " + inside.ToString("F1") + " inside it to there leads back out through its doorway, " + path.Count + " corners, so the vikings walk there around the outside");
-					}
+					Plugin.Log.LogInfo("Door: the way to " + target.ToString("F1") + " leaves out " + DoorName(room.Door) + " - the path from " + inside.ToString("F1") + " inside it to there leads back out through its doorway, " + path.Count + " corners, so the vikings walk there around the outside");
 				}
 			}
 			backPaths.Add(new BackPath { Door = room.Door, Target = target, Back = back, Until = Time.time + (back ? BackPathLife : NoBackPathLife) });
@@ -1617,9 +1651,46 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a room a target stands over on an upper floor is left out of the target's rooms - the floor just
+		/// inside the room's door has no way up to it (see NoWayUp), as for the top of a city's tower or a barracks' bed
+		/// whose stairs stand outside the room under it - keeping what it found for the door and the target for
+		/// BackPathLife, or NoBackPathLife when it isn't left out, and writing to the log and counting it when it is
+		/// </summary>
+		/// <param name="room">The room</param>
+		/// <param name="target">Where the viking is heading</param>
+		/// <returns>True when it's left out</returns>
+		private static bool NoWayUpInto(Room room, Vector3 target)
+		{
+			if (target.y - room.Info.Floor.y <= UpperFloorRise)
+			{
+				return(false);
+			}
+			BackPath known = upPaths.Find((BackPath each) => each.Door == room.Door && Time.time < each.Until && Vector3.Distance(each.Target, target) <= LoopTargetMove);
+			if (known != null)
+			{
+				return(known.Back);
+			}
+			long start = PerfLog.Start();
+			upPaths.RemoveAll((BackPath each) => each.Door == null || Time.time >= each.Until);
+			Vector3 inside = DoorGeometry.SidePoint(room.Info, room.Side);
+			bool cut = NoWayUp(inside, target, out Vector3 reach);
+			if (cut)
+			{
+				TestLog.Count("Doors left out of the way, by why", "no way up from the floor inside");
+				if (Player.m_debugMode)
+				{
+					Plugin.Log.LogInfo("Door: the way to " + target.ToString("F1") + " leaves out " + DoorName(room.Door) + " - the floor inside it has no way up to there, the path from " + inside.ToString("F1") + " ending at " + reach.ToString("F1") + ", " + (target.y - reach.y).ToString("F1") + "m below it, so the vikings walk there the way their path goes, leaving the room when they're in it");
+				}
+			}
+			upPaths.Add(new BackPath { Door = room.Door, Target = target, Back = cut, Until = Time.time + (cut ? BackPathLife : NoBackPathLife) });
+			PerfLog.End(PerfLog.LifeGroup, "doors: way up into a room", start);
+			return(cut);
+		}
+
+		/// <summary>
 		/// Checks whether the floor just inside a room's door has no way up to a target on an upper floor - the navmesh
-		/// path between them, each moved onto the navmesh within UpstairsSnap first, ends short of the target. A point
-		/// with no navmesh that near, or no path found at all, doesn't count, so a room is never left out on nothing
+		/// path between them doesn't reach the target (see ReachesNear). A point with no navmesh near it, or no path found
+		/// at all, doesn't count, so a room is never left out on nothing
 		/// </summary>
 		/// <param name="inside">The point just inside the door</param>
 		/// <param name="target">The target</param>
@@ -1628,7 +1699,31 @@ namespace VikingVillages
 		/// <returns>True when there's no way up</returns>
 		private static bool NoWayUp(Vector3 inside, Vector3 target, out Vector3 reach)
 		{
-			return(SnappedPath(inside, target, out NavMeshPathStatus status, out reach) && status == NavMeshPathStatus.PathPartial);
+			bool reaches = ReachesNear(inside, target, out NavMeshPathStatus status, out reach);
+			return(status != NavMeshPathStatus.PathInvalid && !reaches);
+		}
+
+		/// <summary>
+		/// Checks whether the navmesh path between two points (see SnappedPath) reaches the second - whole, or ending short
+		/// of it near it on its floor (see DoorGeometry.EndsNear) and in sight of it (see InSight), as a path to a bed
+		/// does, ending on the floor at its foot, since the bed's own spot stands on the bed, off the ground the vikings
+		/// walk on
+		/// </summary>
+		/// <param name="from">Where the path starts, like the point just inside a door</param>
+		/// <param name="to">Where it goes</param>
+		/// <param name="status">Set to whether the path is whole or ends short of the point, or PathInvalid when it
+		/// isn't found (see SnappedPath)</param>
+		/// <param name="reach">Set to where the path ends, or the point it starts from when there's none</param>
+		/// <returns>True when it reaches it</returns>
+		private static bool ReachesNear(Vector3 from, Vector3 to, out NavMeshPathStatus status, out Vector3 reach)
+		{
+			if (!SnappedPath(from, to, out status, out reach))
+			{
+				status = NavMeshPathStatus.PathInvalid;
+				return(false);
+			}
+			bool whole = (status == NavMeshPathStatus.PathComplete);
+			return(DoorGeometry.EndsNear(whole, reach, to) && (whole || InSight(reach, to, null)));
 		}
 
 		/// <summary>
@@ -1741,15 +1836,15 @@ namespace VikingVillages
 		/// <summary>
 		/// Describes for the log how a spot inside a house stands toward the house's doors - each door found around the
 		/// house's middle the way FindHouseRooms looks for them, open or shut, and whether it's counted as one of the
-		/// house's outer doors or why not, with the path from just inside each outer door to the spot (see SnappedPath),
-		/// whole or ending short and where - and the door nearest the spot, open or shut, how far its doorway stands from
-		/// the spot against RoomReach, and whether the spot is in its room by sight (see FindRooms), or what blocks the
-		/// sight lines from inside it
+		/// house's outer doors or why not, with the path from just inside each outer door to the spot (see
+		/// DescribeWayFrom), whole or ending short and where - and the door nearest the spot, open or shut, how far its
+		/// doorway stands from the spot against RoomReach, and whether the spot is in its room by sight (see FindRooms),
+		/// or what blocks the sight lines from inside it
 		/// </summary>
 		/// <param name="spot">The spot</param>
 		/// <param name="house">The house it's inside</param>
 		/// <param name="outer">Set to how many of the house's outer doors were found</param>
-		/// <param name="whole">Set to whether the path from inside any of them to the spot is whole</param>
+		/// <param name="whole">Set to whether the path from inside any of them reaches the spot (see ReachesNear)</param>
 		/// <returns>The description, like "the house's doors: ...; the nearest door to the spot: ..."</returns>
 		internal static string DescribeHouseDoors(Vector3 spot, VillagePaths.House house, out int outer, out bool whole)
 		{
@@ -1788,26 +1883,26 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Describes for the log the path from just inside a door to a spot (see SnappedPath) - whole, or ending short of
-		/// it and where, or with no navmesh near one of the two
+		/// it and where, and whether that's near enough to reach it (see ReachesNear), or with no navmesh near one of the
+		/// two
 		/// </summary>
 		/// <param name="inside">The point just inside the door</param>
 		/// <param name="spot">The spot</param>
-		/// <param name="whole">Set to whether the path is whole</param>
+		/// <param name="whole">Set to whether the path reaches the spot (see ReachesNear)</param>
 		/// <returns>The description, like "the path from (...) to the spot whole"</returns>
 		private static string DescribeWayFrom(Vector3 inside, Vector3 spot, out bool whole)
 		{
-			whole = false;
+			whole = ReachesNear(inside, spot, out NavMeshPathStatus status, out Vector3 reach);
 			string from = "the path from " + inside.ToString("F1") + " to the spot ";
-			if (!SnappedPath(inside, spot, out NavMeshPathStatus status, out Vector3 reach))
+			if (status == NavMeshPathStatus.PathInvalid)
 			{
 				return(from + "not found, with no navmesh within " + UpstairsSnap.ToString("F1") + "m of one of them or no path at all");
 			}
 			if (status == NavMeshPathStatus.PathComplete)
 			{
-				whole = true;
 				return(from + "whole");
 			}
-			return(from + "ending at " + reach.ToString("F1") + ", " + Utils.DistanceXZ(reach, spot).ToString("F1") + "m off it and " + (spot.y - reach.y).ToString("F1") + "m below it");
+			return(from + "ending at " + reach.ToString("F1") + ", " + Utils.DistanceXZ(reach, spot).ToString("F1") + "m off it and " + (spot.y - reach.y).ToString("F1") + "m below it" + (whole ? ", near enough to reach it" : ""));
 		}
 
 		/// <summary>
@@ -1986,12 +2081,13 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds the rooms a point in no room by sight (see FindRooms) is in as part of its house - inside a village
 		/// house's bounds, under a roof and not on one, it's in the room of each of the house's outer doors (see
-		/// DoorGeometry.OuterRoomSide) that has a whole navmesh path to it from just inside and none from just outside.
-		/// That takes in the parts of a house behind a doorway with no door, and its upper floors up stairs on the
-		/// navmesh, which can't be seen from inside its doors, while a house with its doors shut is a navmesh island of
-		/// its own. A point outside its walls, like under its eaves within its bounds, is walked to from outside, and so is
-		/// any point in it once an open door has joined its floors to the ground outside, when the vikings follow their
-		/// path in. The doors are looked for around the house's middle, however far they stand from the point
+		/// DoorGeometry.OuterRoomSide) that has a navmesh path reaching it from just inside and none from just outside (see
+		/// WholeWay). That takes in the parts of a house behind a doorway with no door, and its upper floors up stairs on
+		/// the navmesh, which can't be seen from inside its doors, while a house with its doors shut is a navmesh island
+		/// of its own. A point outside its walls, like under its eaves within its bounds, is walked to from outside, and
+		/// so is any point in it once an open door has joined its floors to the ground outside, when the vikings follow
+		/// their path in. The house is the one whose bounds hold the point (see Village.HouseAround), and its doors are
+		/// looked for around its middle, however far they stand from the point
 		/// </summary>
 		/// <param name="point">The point</param>
 		/// <param name="rooms">The rooms found for it by sight, given the house's rooms when there are none</param>
@@ -2004,7 +2100,7 @@ namespace VikingVillages
 				return(0);
 			}
 			Village village = Village.Find(point);
-			if (village == null || !village.NearestHouse(point, out VillagePaths.House house) || !Village.InHouse(house, point, 0f))
+			if (village == null || !village.HouseAround(point, 0f, out VillagePaths.House house))
 			{
 				return(0);
 			}
@@ -2036,12 +2132,12 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether the navmesh has a whole path between two points (see SnappedPath), keeping the answer for
-		/// HouseWayLife
+		/// Checks whether the navmesh has a path between two points that reaches the second (see ReachesNear), keeping the
+		/// answer for HouseWayLife
 		/// </summary>
 		/// <param name="from">Where the path starts, like the point just inside a door</param>
 		/// <param name="to">Where it goes</param>
-		/// <returns>True when it's whole</returns>
+		/// <returns>True when it reaches it</returns>
 		private static bool WholeWay(Vector3 from, Vector3 to)
 		{
 			HouseWay known = houseWays.Find((HouseWay each) => Time.time < each.Until && Vector3.Distance(each.From, from) <= HouseWayMove && Vector3.Distance(each.To, to) <= HouseWayMove);
@@ -2050,7 +2146,7 @@ namespace VikingVillages
 				return(known.Whole);
 			}
 			houseWays.RemoveAll((HouseWay each) => Time.time >= each.Until);
-			bool whole = (SnappedPath(from, to, out NavMeshPathStatus status, out _) && status == NavMeshPathStatus.PathComplete);
+			bool whole = ReachesNear(from, to, out _, out _);
 			houseWays.Add(new HouseWay { From = from, To = to, Whole = whole, Until = Time.time + HouseWayLife });
 			return(whole);
 		}
@@ -2962,6 +3058,24 @@ namespace VikingVillages
 		internal static Vector3 SidePoint(VikingDoors.DoorInfo info, int side)
 		{
 			return(info.Floor + info.Facing * (side * VikingDoors.StepOut));
+		}
+
+		/// <summary>
+		/// Checks whether a navmesh path ends near enough to the point it goes to to reach it - whole, or ending within
+		/// VikingDoors.SpotReach of it seen from above and less than VikingDoors.UpperFloorRise above or below it, on its
+		/// floor rather than the one under or over it
+		/// </summary>
+		/// <param name="whole">Whether the path is whole</param>
+		/// <param name="end">Where the path ends</param>
+		/// <param name="point">The point it goes to</param>
+		/// <returns>True when it does</returns>
+		internal static bool EndsNear(bool whole, Vector3 end, Vector3 point)
+		{
+			if (whole)
+			{
+				return(true);
+			}
+			return(Utils.DistanceXZ(end, point) <= VikingDoors.SpotReach && Mathf.Abs(point.y - end.y) < VikingDoors.UpperFloorRise);
 		}
 
 		/// <summary>

@@ -928,5 +928,24 @@ namespace VikingVillages.Tests
 			Assert.True(DoorGeometry.ReadyToCross(pair, -1, position, DoorGeometry.SidePoint(pair, -1)));
 			Assert.False(DoorGeometry.ReadyToCross(single, -1, position, DoorGeometry.SidePoint(single, -1)));
 		}
+
+		/// <summary>
+		/// Checks that a whole path always reaches its point, and one ending short only on the point's own floor within
+		/// a bed's length of it - as from inside a tavern's door to the foot of a bed upstairs, whose spot stands on the
+		/// bed - and not under it on the floor below, or out of reach on its floor
+		/// </summary>
+		[Fact]
+		public void PathEndsNearOnlyOnTheSpotsFloor()
+		{
+			Vector3 bed = new Vector3(-2074.0f, 50.5f, 5232.0f);
+			Assert.True(DoorGeometry.EndsNear(true, new Vector3(-2093.8f, 45.9f, 5227.0f), bed));
+			Assert.True(DoorGeometry.EndsNear(false, new Vector3(-2074.2f, 50.1f, 5230.2f), bed));
+			Assert.False(DoorGeometry.EndsNear(false, new Vector3(-2074.0f, 45.3f, 5234.7f), bed));
+			Vector3 barracksBed = new Vector3(3726.0f, 52.0f, 2624.8f);
+			Assert.False(DoorGeometry.EndsNear(false, new Vector3(3726.0f, 47.5f, 2624.8f), barracksBed));
+			Vector3 bedroomBed = new Vector3(3678.0f, 51.7f, 2627.6f);
+			Assert.False(DoorGeometry.EndsNear(false, new Vector3(3678.0f, 51.3f, 2624.4f), bedroomBed));
+			Assert.True(DoorGeometry.EndsNear(false, bed + new Vector3(VikingDoors.SpotReach, 0f, 0f), bed));
+		}
 	}
 }
