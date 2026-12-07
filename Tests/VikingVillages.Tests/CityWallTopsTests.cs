@@ -98,16 +98,44 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks why a way up is said to be missing - none found first, then a whole path within reach, roofs cutting it,
-		/// and a patch ending at a tile edge or elsewhere
+		/// another area it leaves out cutting it, and a patch ending at a tile edge or elsewhere
 		/// </summary>
 		[Fact]
 		public void NamesWhyThereIsNoWayUp()
 		{
-			Assert.Equal("no path", CityWallTops.WhyNoWayUp(false, true, true, 0f));
-			Assert.Equal("a whole path, every corner within reach", CityWallTops.WhyNoWayUp(true, true, true, 0f));
-			Assert.Equal("partial, roofs cut it", CityWallTops.WhyNoWayUp(true, false, true, 0f));
-			Assert.Equal("partial, the spot's patch ends at a tile edge", CityWallTops.WhyNoWayUp(true, false, false, CityWallTops.TileEdgeReach));
-			Assert.Equal("partial, the spot's patch ends elsewhere", CityWallTops.WhyNoWayUp(true, false, false, 3f));
+			Assert.Equal("no path", CityWallTops.WhyNoWayUp(false, true, true, true, 0f));
+			Assert.Equal("a whole path, every corner within reach", CityWallTops.WhyNoWayUp(true, true, true, true, 0f));
+			Assert.Equal("partial, roofs cut it", CityWallTops.WhyNoWayUp(true, false, true, true, 0f));
+			Assert.Equal("partial, an area it leaves out cuts it", CityWallTops.WhyNoWayUp(true, false, false, true, 3f));
+			Assert.Equal("partial, the spot's patch ends at a tile edge", CityWallTops.WhyNoWayUp(true, false, false, false, CityWallTops.TileEdgeReach));
+			Assert.Equal("partial, the spot's patch ends elsewhere", CityWallTops.WhyNoWayUp(true, false, false, false, 3f));
+		}
+
+		/// <summary>
+		/// Checks that the mod's navmesh areas are named by what they hold, and any other by its number
+		/// </summary>
+		[Fact]
+		public void NamesAreas()
+		{
+			Assert.Equal("fire", CityWallTops.AreaName(NavmeshRoofs.FireArea));
+			Assert.Equal("roof", CityWallTops.AreaName(NavmeshRoofs.RoofArea));
+			Assert.Equal("moat", CityWallTops.AreaName(CityMoat.MoatArea));
+			Assert.Equal("stakes", CityWallTops.AreaName(StakeSafety.StakeArea));
+			Assert.Equal("area 2", CityWallTops.AreaName(2));
+		}
+
+		/// <summary>
+		/// Checks that the first area a point is in that a viking's paths leave out is found, lowest first, and none when
+		/// it's only in areas they walk
+		/// </summary>
+		[Fact]
+		public void FindsTheAreaLeftOut()
+		{
+			int walked = ~((1 << NavmeshRoofs.FireArea) | (1 << CityMoat.MoatArea));
+			Assert.Equal(NavmeshRoofs.FireArea, CityWallTops.LeftOutArea(1 << NavmeshRoofs.FireArea, walked));
+			Assert.Equal(NavmeshRoofs.FireArea, CityWallTops.LeftOutArea((1 << NavmeshRoofs.FireArea) | (1 << CityMoat.MoatArea), walked));
+			Assert.Equal(-1, CityWallTops.LeftOutArea(1, walked));
+			Assert.Equal(-1, CityWallTops.LeftOutArea(0, walked));
 		}
 
 		/// <summary>

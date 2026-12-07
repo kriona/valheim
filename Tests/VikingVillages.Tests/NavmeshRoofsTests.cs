@@ -5,7 +5,7 @@ namespace VikingVillages.Tests
 {
 	/// <summary>
 	/// Tests the box that builds the ground around the low edge of a roof that comes down to the ground into the roof
-	/// area - when a piece gets one, and how far it reaches
+	/// area - when a piece gets one, and how far it reaches - and the box around a fire's flames
 	/// </summary>
 	public class NavmeshRoofsTests
 	{
@@ -154,6 +154,19 @@ namespace VikingVillages.Tests
 			Assert.Equal(size.x, turnedSize.z, Tolerance);
 			Assert.Equal(size.y, turnedSize.y, Tolerance);
 			Assert.Equal(size.z, turnedSize.x, Tolerance);
+		}
+
+		/// <summary>
+		/// Checks that a fire with no flames that burn, like a wall torch, gets no fire area, and one with flames gets
+		/// an area reaching the margin past them
+		/// </summary>
+		[Fact]
+		public void BoxesOnlyFlamesThatBurn()
+		{
+			Assert.False(NavmeshRoofs.FlameBox(0f, out float none));
+			Assert.Equal(0f, none, Tolerance);
+			Assert.True(NavmeshRoofs.FlameBox(0.6f, out float half));
+			Assert.Equal(0.6f + NavmeshRoofs.FireMargin, half, Tolerance);
 		}
 	}
 }

@@ -306,8 +306,9 @@ namespace VikingVillages
 		/// most every NoWayUpLogInterval seconds for each viking - what its climbing path's search gave and how long ago it
 		/// was made, that path's corners, whether a whole path leads there with the areas
 		/// it leaves out left out and with the roofs walked too, how far the spot's own patch of navmesh reaches toward
-		/// it and how near a navmesh tile's edge that ends, and the tiles of the viking and the spot - counting each why
-		/// (see CityWallTops.WhyNoWayUp) every time
+		/// it and how near a navmesh tile's edge that ends, where a path walking every area first enters an area the
+		/// viking's paths leave out when only such a path leads there (see DescribeCut), and the tiles of the viking and
+		/// the spot - counting each why (see CityWallTops.WhyNoWayUp) every time
 		/// </summary>
 		/// <param name="spot">The spot up top</param>
 		private void LogNoWayUp(Vector3 spot)
@@ -330,7 +331,7 @@ namespace VikingVillages
 			NavMeshPathStatus patch = PathStatus(spot, from, new NavMeshQueryFilter { agentTypeID = agent, areaMask = NavMesh.AllAreas }, out Vector3 reach);
 			float tile = Pathfinding.instance.m_tileSize;
 			float edge = CityWallTops.TileEdgeDistance(reach, tile);
-			string why = CityWallTops.WhyNoWayUp(found, masked == NavMeshPathStatus.PathComplete, roofs == NavMeshPathStatus.PathComplete, edge);
+			string why = CityWallTops.WhyNoWayUp(found, masked == NavMeshPathStatus.PathComplete, roofs == NavMeshPathStatus.PathComplete, patch == NavMeshPathStatus.PathComplete, edge);
 			TestLog.Count("Way up not found, by why", why);
 			if (Time.time < nextNoWayUpLog)
 			{
@@ -344,7 +345,95 @@ namespace VikingVillages
 				Vector3 last = climbPath[climbPath.Count - 1];
 				corners = climbPath.Count + " corners from " + climbPath[0].ToString("F1") + " to " + last.ToString("F1") + ", ending " + Utils.DistanceXZ(last, spot).ToString("F1") + "m off the spot and " + (spot.y - last.y).ToString("F1") + "m below it";
 			}
-			Plugin.Log.LogInfo("Way up: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") finds no way up to " + spot.ToString("F1") + ", " + Utils.DistanceXZ(from, spot).ToString("F1") + "m off and " + (spot.y - from.y).ToString("F1") + "m above it - " + why + "; its climbing path's search " + (found ? "found a way" : "found none") + ", " + search + ", " + corners + "; a path there with the areas it leaves out " + StatusName(masked) + ", walking the roofs too " + StatusName(roofs) + "; the spot's own navmesh reaches " + reach.ToString("F1") + " toward it (" + StatusName(patch) + "), " + edge.ToString("F1") + "m from a tile edge; the viking in tile " + CityWallTops.TileOf(from, tile) + " and the spot in tile " + CityWallTops.TileOf(spot, tile));
+			string cut = "";
+			if (patch == NavMeshPathStatus.PathComplete && masked != NavMeshPathStatus.PathComplete)
+			{
+				cut = "; " + DescribeCut(from, spot, agent, settings.m_areaMask);
+			}
+			Plugin.Log.LogInfo("Way up: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") finds no way up to " + spot.ToString("F1") + ", " + Utils.DistanceXZ(from, spot).ToString("F1") + "m off and " + (spot.y - from.y).ToString("F1") + "m above it - " + why + "; its climbing path's search " + (found ? "found a way" : "found none") + ", " + search + ", " + corners + "; a path there with the areas it leaves out " + StatusName(masked) + ", walking the roofs too " + StatusName(roofs) + "; the spot's own navmesh reaches " + reach.ToString("F1") + " toward it (" + StatusName(patch) + "), " + edge.ToString("F1") + "m from a tile edge" + cut + "; the viking in tile " + CityWallTops.TileOf(from, tile) + " and the spot in tile " + CityWallTops.TileOf(spot, tile));
+		}
+
+		/// <summary>
+		/// How far apart the points along a path walking every area are looked at for an area a viking's paths leave out,
+		/// and how far from each the navmesh under it is looked for, in meters (see DescribeCut)
+		/// </summary>
+		private const float CutStep = 0.25f;
+		private const float CutSnap = 0.3f;
+
+		/// <summary>
+		/// How far from where a path is cut by the fire area the fire that put it there is looked for, in meters
+		/// </summary>
+		private const float CutFireReach = 3f;
+
+		/// <summary>
+		/// Describes, for the "Way up:" line, where the path from a viking to its spot walking every area first enters an
+		/// area the viking's paths leave out - the area, where, and for the fire area the fire nearest there - counting
+		/// each area named
+		/// </summary>
+		/// <param name="from">Where the viking stands</param>
+		/// <param name="spot">The spot up top</param>
+		/// <param name="agent">The agent's type ID</param>
+		/// <param name="walked">The areas the viking's paths walk, as a navmesh area mask</param>
+		/// <returns>The description</returns>
+		private static string DescribeCut(Vector3 from, Vector3 spot, int agent, int walked)
+		{
+			NavMeshQueryFilter all = new NavMeshQueryFilter { agentTypeID = agent, areaMask = NavMesh.AllAreas };
+			NavMeshPath path = new NavMeshPath();
+			if (!NavMesh.SamplePosition(from, out NavMeshHit start, NoWayUpSnap, all) || !NavMesh.SamplePosition(spot, out NavMeshHit goal, NoWayUpSnap, all) || !NavMesh.CalculatePath(start.position, goal.position, all, path) || path.corners.Length == 0)
+			{
+				return("no path walking every area to find what cuts it");
+			}
+			Vector3[] corners = path.corners;
+			for (int i = 0; i < corners.Length; i++)
+			{
+				Vector3 a = corners[i];
+				Vector3 b = ((i + 1 < corners.Length) ? corners[i + 1] : a);
+				int steps = Mathf.Max(1, Mathf.CeilToInt(Vector3.Distance(a, b) / CutStep));
+				for (int step = 0; step <= steps; step++)
+				{
+					Vector3 point = Vector3.Lerp(a, b, (float)step / steps);
+					if (!NavMesh.SamplePosition(point, out NavMeshHit hit, CutSnap, all))
+					{
+						continue;
+					}
+					int area = CityWallTops.LeftOutArea(hit.mask, walked);
+					if (area < 0)
+					{
+						continue;
+					}
+					string name = CityWallTops.AreaName(area);
+					TestLog.Count("Way up cut, by area", name);
+					string fire = ((area == NavmeshRoofs.FireArea) ? ", " + NearestFire(hit.position) : "");
+					return("the path walking every area first enters the " + name + " area it leaves out at " + hit.position.ToString("F1") + ", " + (hit.position.y - from.y).ToString("F1") + "m above the viking" + fire);
+				}
+			}
+			return("the path walking every area enters no area it leaves out");
+		}
+
+		/// <summary>
+		/// Names the fire nearest a point for the "Way up:" line, within CutFireReach of it across the ground
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <returns>The fire's prefab, where it stands and how far above the point, or that there's none near</returns>
+		private static string NearestFire(Vector3 point)
+		{
+			Fireplace nearest = null;
+			float best = CutFireReach;
+			foreach (Fireplace fire in Object.FindObjectsByType<Fireplace>(FindObjectsSortMode.None))
+			{
+				float distance = Utils.DistanceXZ(fire.transform.position, point);
+				if (distance <= best)
+				{
+					best = distance;
+					nearest = fire;
+				}
+			}
+			if (nearest == null)
+			{
+				return("no fire within " + CutFireReach.ToString("F0") + "m");
+			}
+			Vector3 at = nearest.transform.position;
+			return("put there by the " + Utils.GetPrefabName(nearest.gameObject) + " at " + at.ToString("F1") + ", " + best.ToString("F1") + "m off and " + (at.y - point.y).ToString("F1") + "m above it");
 		}
 
 		/// <summary>

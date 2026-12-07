@@ -64,17 +64,13 @@ namespace VikingVillages
 		/// meter of open ground, how far past the flames it reaches and how far above and below the fire, in meters - so
 		/// other creatures' paths go around a fire, and a viking's leave it out (see VikingCore.AvoidedAreas), even where
 		/// a hearth is set in the floor with its top flush with it. A viking feeds a fire or cooks over it from past it
-		/// (see FireSafety.StandOff)
+		/// (see FireSafety.StandOff). Only a fire whose flames burn is built in - a wall torch or standing torch hurts
+		/// no one, and the floor or stairs it's mounted over stay open
 		/// </summary>
 		public const int FireArea = 5;
 		private const float FireCost = 500f;
-		private const float FireMargin = 0.5f;
+		internal const float FireMargin = 0.5f;
 		private const float FireHeight = 4f;
-
-		/// <summary>
-		/// How far a fire's flames reach from its middle when it has none to measure, in meters
-		/// </summary>
-		private const float FlamesFallback = 1f;
 
 		/// <summary>
 		/// The area the game builds walkable sources into
@@ -292,8 +288,28 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out how far the fire area around a fire reaches from its middle, across the ground - FireMargin past its
+		/// flames
+		/// </summary>
+		/// <param name="flames">How far the fire's burning flames reach from its middle, in meters, or 0 when it has
+		/// none</param>
+		/// <param name="half">Set to how far the area reaches, in meters, or 0 when it gets none</param>
+		/// <returns>False for a fire with no flames that burn, which gets no area</returns>
+		internal static bool FlameBox(float flames, out float half)
+		{
+			half = 0f;
+			if (flames <= 0f)
+			{
+				return(false);
+			}
+			half = flames + FireMargin;
+			return(true);
+		}
+
+		/// <summary>
 		/// Puts the ground in the flames of each fire in a tile into the fire area, setting the area's cost the first
-		/// time - leaving out the tiles of a creature that can't walk, which have no walkable sources
+		/// time - leaving out the tiles of a creature that can't walk, which have no walkable sources, and the fires
+		/// whose flames burn no one (see FlameBox)
 		/// </summary>
 		/// <param name="sources">The tile's sources</param>
 		/// <param name="bounds">The tile's bounds, in the world</param>
@@ -321,8 +337,10 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				float flames = FireSafety.AreaReach(fire, EffectArea.Type.Burning);
-				float size = ((flames > 0f) ? flames : FlamesFallback) + FireMargin;
+				if (!FlameBox(FireSafety.AreaReach(fire, EffectArea.Type.Burning), out float size))
+				{
+					continue;
+				}
 				NavMeshBuildSource box = new NavMeshBuildSource();
 				box.shape = NavMeshBuildSourceShape.ModifierBox;
 				box.transform = Matrix4x4.TRS(fire.transform.position, Quaternion.identity, Vector3.one);

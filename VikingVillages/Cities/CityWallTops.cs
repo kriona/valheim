@@ -150,16 +150,19 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Names why a Watch viking found no way up to its spot, for the log and its count - it found no path, it found a
-		/// whole path but stood within reach of every corner, roofs cut its way and it would have one walking them, or
-		/// the spot's own patch of navmesh ends at a tile's edge or somewhere else
+		/// whole path but stood within reach of every corner, roofs cut its way and it would have one walking them, an
+		/// area it leaves out other than roofs cuts its way and the spot's own patch of navmesh reaches it walking every
+		/// area, or the spot's own patch ends at a tile's edge or somewhere else
 		/// </summary>
 		/// <param name="found">True when its path search found a way, whole or not</param>
 		/// <param name="whole">True when a whole path leads there with the areas it leaves out left out</param>
 		/// <param name="wholeWithRoofs">True when a whole path leads there walking the roofs too</param>
+		/// <param name="patchWhole">True when the spot's own patch of navmesh reaches the viking, walking every
+		/// area</param>
 		/// <param name="edgeDistance">How far the end of the spot's own patch of navmesh lies from a tile's edge, in
 		/// meters</param>
 		/// <returns>The why</returns>
-		internal static string WhyNoWayUp(bool found, bool whole, bool wholeWithRoofs, float edgeDistance)
+		internal static string WhyNoWayUp(bool found, bool whole, bool wholeWithRoofs, bool patchWhole, float edgeDistance)
 		{
 			if (!found)
 			{
@@ -173,11 +176,63 @@ namespace VikingVillages
 			{
 				return("partial, roofs cut it");
 			}
+			if (patchWhole)
+			{
+				return("partial, an area it leaves out cuts it");
+			}
 			if (edgeDistance <= TileEdgeReach)
 			{
 				return("partial, the spot's patch ends at a tile edge");
 			}
 			return("partial, the spot's patch ends elsewhere");
+		}
+
+		/// <summary>
+		/// Names a navmesh area for the "Way up:" line - the mod's own areas by what they hold, and any other by its
+		/// number
+		/// </summary>
+		/// <param name="area">The area's number</param>
+		/// <returns>Its name</returns>
+		internal static string AreaName(int area)
+		{
+			switch (area)
+			{
+				case NavmeshRoofs.RoofArea:
+					return("roof");
+				case NavmeshRoofs.FireArea:
+					return("fire");
+				case DangerousGround.LavaArea:
+					return("lava");
+				case DangerousGround.SeaArea:
+					return("boiling sea");
+				case CityMoat.MoatArea:
+					return("moat");
+				case StakeSafety.StakeArea:
+					return("stakes");
+				case LadderLinks.LadderArea:
+					return("ladder");
+				default:
+					return("area " + area);
+			}
+		}
+
+		/// <summary>
+		/// Finds the first navmesh area among a point's areas that a viking's paths leave out
+		/// </summary>
+		/// <param name="areas">The point's areas, as a navmesh area mask</param>
+		/// <param name="walked">The areas the viking's paths walk, as a navmesh area mask</param>
+		/// <returns>The area's number, or -1 when the point is in none left out</returns>
+		internal static int LeftOutArea(int areas, int walked)
+		{
+			int left = areas & ~walked;
+			for (int area = 0; area < 32; area++)
+			{
+				if ((left & (1 << area)) != 0)
+				{
+					return(area);
+				}
+			}
+			return(-1);
 		}
 	}
 }
