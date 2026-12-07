@@ -9,17 +9,23 @@ namespace VikingVillages
 	internal partial class VillageLife
 	{
 		/// <summary>
-		/// Finds another viking of the village this client owns that's free to talk - strolling or standing about. In the
-		/// rain it's one under a roof when there is one, or else one to bring inside its own house to talk (see
-		/// TalkSession), and none when it has no house to talk in
+		/// Finds another viking of the village this client owns that's free to talk - strolling or standing about, and
+		/// out of the rain CoupleSpeech.PickChance of the time the one a city viking is married or engaged to when they're
+		/// one of them. In the rain it's one under a roof when there is one, or else one to bring inside its own house to
+		/// talk (see TalkSession), and none when it has no house to talk in
 		/// </summary>
 		/// <returns>The viking, or null</returns>
 		private VillageLife FindPartner()
 		{
 			List<VillageLife> free = FreePartners();
-			if (free.Count == 0 || !VikingWeather.KeepsIndoors(transform.position))
+			if (free.Count == 0)
 			{
-				return((free.Count > 0) ? free[Random.Range(0, free.Count)] : null);
+				return(null);
+			}
+			if (!VikingWeather.KeepsIndoors(transform.position))
+			{
+				VillageLife couple = free.Find((VillageLife other) => CoupleOf(other));
+				return((couple != null && Random.value < CoupleSpeech.PickChance) ? couple : free[Random.Range(0, free.Count)]);
 			}
 			List<VillageLife> sheltered = free.FindAll((VillageLife other) => VikingWeather.UnderRoof(other.humanoid.GetCenterPoint()));
 			if (sheltered.Count > 0)
@@ -152,6 +158,11 @@ namespace VikingVillages
 			public bool Started;
 
 			/// <summary>
+			/// Whether it's a couple's last chat before going to bed, which they end with a kiss (see KissAfterChat)
+			/// </summary>
+			public bool KissAfter;
+
+			/// <summary>
 			/// Starts a talk, with the viking that started it speaking first, about what's going on around it - or with or
 			/// about a traveler (see TravelerTalk), or now and then about one of the village's dead whose name one of them
 			/// goes by without having known them, before anything else (see VillageFallen.Namesake), one of the village's
@@ -159,15 +170,16 @@ namespace VikingVillages
 			/// it just came back from, that's out or that's waiting for the morning (see QuestTalk), the fight the one who
 			/// started it had in the night (see NightFightSpeech), the village going by the name of either of them (see
 			/// VillageNamesakeSpeech), or one of the puns of the village's joker, when it's the one who started it (see
-			/// VillageJoker). In the rain, when the partner isn't under
-			/// a roof and isn't staying in its seat, they talk inside the leader's house, clear of its doors (see FloorSpot),
-			/// with TalkWalkTime more to get there
+			/// VillageJoker). A city's married or engaged couple have a couple's chat instead (see CoupleSpeech). In the rain,
+			/// when the partner isn't under a roof and isn't staying in its seat, they talk inside the leader's house, clear
+			/// of its doors (see FloorSpot), with TalkWalkTime more to get there
 			/// </summary>
 			/// <param name="leader">The viking that started it</param>
 			/// <param name="partner">The viking it talks to</param>
 			/// <param name="duration">How long they talk, in seconds</param>
 			/// <param name="seated">Whether the partner stays sitting by the fire through it</param>
-			public TalkSession(VillageLife leader, VillageLife partner, float duration, bool seated = false)
+			/// <param name="lines">What they say, or null to pick it</param>
+			public TalkSession(VillageLife leader, VillageLife partner, float duration, bool seated = false, string[] lines = null)
 			{
 				Leader = leader;
 				Partner = partner;
@@ -202,6 +214,17 @@ namespace VikingVillages
 					LinkedName = linked;
 					LinkedBiome = VillagePortalSpeech.BiomeName(biome);
 					linkedTalks = VillagePortalSpeech.Talks(biome);
+				}
+				if (lines == null && leader.CoupleOf(partner))
+				{
+					lines = leader.CoupleLines(CoupleSpeech.OccasionOf(leader.CityActivity()));
+				}
+				if (lines != null)
+				{
+					Lines = lines;
+					NewcomerName = "";
+					NewcomerFrom = "";
+					return;
 				}
 				// The talk is picked for both of them, so one with an NPC viking leaves out what only PC vikings talk about
 				Character listener = VikingSpeech.Listener;
@@ -391,6 +414,10 @@ namespace VikingVillages
 				VillageLife other = session.Other(life);
 				if (session.Over || other == null || !other.active || Time.time >= session.Until)
 				{
+					if (session.KissAfter && !session.Over && session.Leader == life && Time.time >= session.Until)
+					{
+						life.KissAfterChat(other);
+					}
 					return(true);
 				}
 				if (session.Seated ? !other.SitsFor(session) : (other.job == null || !(other.job is TalkJob)))
@@ -504,6 +531,15 @@ namespace VikingVillages
 			public bool Met()
 			{
 				return(met);
+			}
+
+			/// <summary>
+			/// Checks whether it's a couple's last chat before going to bed, which they end with a kiss
+			/// </summary>
+			/// <returns>True when it is</returns>
+			public bool KissesAfter()
+			{
+				return(session.KissAfter);
 			}
 
 			/// <summary>

@@ -181,10 +181,10 @@ namespace VikingVillages
 				{
 					CityProfessions.Profession profession = CityProfessions.Of(nview.GetZDO());
 					Plugin.Log.LogInfo("City: " + LogName() + ", " + CityProfessions.Name(profession) + ", goes from " + lastCityActivity.Value + " to " + activity + " at " + (EnvMan.instance.GetDayFraction() * 24f).ToString("F2"));
-					// Going to bed, and leaving for work, a married couple kiss when they're together
+					// Going to bed, a couple have a last chat and kiss when they're together, and leaving for work they kiss
 					if (activity == CitySchedule.Activity.Sleep || (lastCityActivity.Value == CitySchedule.Activity.WakeUp && activity == CitySchedule.Activity.Work))
 					{
-						KissSpouse();
+						KissSpouse(activity == CitySchedule.Activity.Sleep);
 					}
 					if (lastCityActivity.Value == CitySchedule.Activity.WakeUp && !wakeUpDone && activity != CitySchedule.Activity.Sleep)
 					{
@@ -231,92 +231,6 @@ namespace VikingVillages
 			CitySchedule.Activity atGathering = (IsTraveler() ? CitySchedule.GuestAt(gathers, !InMerchantParty()) : CitySchedule.OnTime(profession, CityProfessions.ShiftOf(zdo), gathers));
 			bool up = (atGathering != CitySchedule.Activity.Sleep);
 			return(harvest ? CityFestival.ActivityAt(profession, scheduled, hour, leavesPost, up) : CityWedding.ActivityAt(profession, scheduled, hour, leavesPost, up));
-		}
-
-		/// <summary>
-		/// How near its spouse a city viking has to be to kiss them as it goes to bed or leaves for work, how long the two
-		/// step in toward each other at most, and how long a kiss waits for the viking's next update to start it before
-		/// it's dropped, in meters and seconds
-		/// </summary>
-		private const float KissReach = 3f;
-		private const float SpouseKissStepTime = 2.5f;
-		private const float SpouseKissWait = 5f;
-
-		/// <summary>
-		/// The spouse the viking is about to kiss, for its next update to start the kiss (see UpdateSpouseKiss), and
-		/// until when, in Time.time seconds
-		/// </summary>
-		private ZDOID spouseKissWith = ZDOID.None;
-		private float spouseKissBy;
-
-		/// <summary>
-		/// Has the viking kiss its spouse when they're near, awake and not fighting - both, when this client runs the
-		/// spouse too, stopping what they're doing to step in and kiss (see SpouseKissJob)
-		/// </summary>
-		private void KissSpouse()
-		{
-			if (KissingSpouse() || inBed || ai.IsAlerted())
-			{
-				return;
-			}
-			ZDOID id = nview.GetZDO().GetZDOID(CityMarriage.SpouseKey);
-			GameObject found = ((id != ZDOID.None && ZNetScene.instance != null) ? ZNetScene.instance.FindInstance(id) : null);
-			VillageLife spouse = ((found != null) ? found.GetComponent<VillageLife>() : null);
-			if (spouse == null || spouse.humanoid == null || spouse.humanoid.IsDead() || spouse.inBed || spouse.KissingSpouse() || Vector3.Distance(transform.position, spouse.transform.position) > KissReach)
-			{
-				return;
-			}
-			bool both = (spouse.nview != null && spouse.nview.IsOwner());
-			if (both && spouse.ai.IsAlerted())
-			{
-				return;
-			}
-			PlanSpouseKiss(spouse);
-			if (both)
-			{
-				spouse.PlanSpouseKiss(this);
-			}
-			Plugin.Log.LogInfo("City: " + LogName() + " goes to kiss " + spouse.LogName() + (both ? "" : ", who another client runs"));
-		}
-
-		/// <summary>
-		/// Checks whether the viking is about to kiss its spouse or kissing them
-		/// </summary>
-		/// <returns>True when it is</returns>
-		private bool KissingSpouse()
-		{
-			return(spouseKissWith != ZDOID.None || job is SpouseKissJob);
-		}
-
-		/// <summary>
-		/// Sets the viking to kiss its spouse at its next update
-		/// </summary>
-		/// <param name="spouse">Its spouse's life</param>
-		private void PlanSpouseKiss(VillageLife spouse)
-		{
-			spouseKissWith = spouse.nview.GetZDO().m_uid;
-			spouseKissBy = Time.time + SpouseKissWait;
-		}
-
-		/// <summary>
-		/// Starts the kiss the viking is set to give its spouse (see KissSpouse), stopping what it's doing - while it's
-		/// still in time
-		/// </summary>
-		private void UpdateSpouseKiss()
-		{
-			if (spouseKissWith == ZDOID.None)
-			{
-				return;
-			}
-			ZDOID with = spouseKissWith;
-			spouseKissWith = ZDOID.None;
-			if (Time.time > spouseKissBy)
-			{
-				return;
-			}
-			Interrupt("kissing their spouse");
-			job = new SpouseKissJob(this, with);
-			job.Begin();
 		}
 
 		/// <summary>

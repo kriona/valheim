@@ -404,7 +404,8 @@ namespace VikingVillages
 		/// Picks a city viking's wake-up job (see CITIES.md's Jobs) - eating its first meal while there's food enough to
 		/// go around (see FoodToSpare), a PC viking filling its quiver, and one living in the barracks restocking its own
 		/// food and healing meads from its chest (see CityRestock) - or else standing about at home until its work starts,
-		/// a Farmer setting out in time to wait at a gate for it to open (see FindGateWaitWork)
+		/// a Farmer or the Weaver setting out in time to wait at a gate for it to open (see FindGateWaitWork), and a
+		/// married or engaged couple having a morning chat once both are up (see FindCoupleChat)
 		/// </summary>
 		/// <returns>The job</returns>
 		private Job FindWakeUpWork()
@@ -415,8 +416,7 @@ namespace VikingVillages
 				return(wakeUp);
 			}
 			wakeUpDone = true;
-			// A Farmer sets out to wait at the gate for it to open
-			return(FindGateWaitWork() ?? new IdleJob(this, Random.Range(IdleTimeMin, IdleTimeMax), true));
+			return(FindGateWaitWork() ?? FindCoupleChat(CoupleSpeech.Occasion.Morning) ?? new IdleJob(this, Random.Range(IdleTimeMin, IdleTimeMax), true));
 		}
 
 		/// <summary>

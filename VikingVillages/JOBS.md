@@ -23,7 +23,7 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Get out of a pen](#get-out-of-a-pen) | Always | Leave a pen they have no work in | Yes |
 | [Get out of the water](#get-out-of-the-water) | Always | Walk to dry ground | Yes |
 | [Walk back](#walk-back) | Always | Return when more than 75 m past the village's edge | Yes |
-| [Kiss their spouse](#kiss-their-spouse) | A city's married couple within 3 m of each other, as either goes to bed or leaves for work | Step in toward each other and kiss | Yes |
+| [Kiss their spouse](#kiss-their-spouse) | A city's married couple within 3 m of each other, as either goes to bed or leaves for work | Step in toward each other and kiss - going to bed, after a last chat | Yes |
 | [Mourn the dead](#mourn-the-dead) | Day or night | Grieve by a fallen Viking of their village, then put away their gear | Yes |
 | [Keep guard](#keep-guard) | During a raid | Stand around the fire, facing out, with their weapon drawn | No - they [shelter from the raid](#shelter-from-a-raid) |
 | [Lighten the load](#lighten-the-load) | Day or night, first | Put away or drop what they can't carry | Yes |
@@ -302,7 +302,7 @@ A city's Viking past where their profession goes - outside the walls, or past th
 
 ### Kiss Their Spouse
 
-A city's married couple kiss as either goes to bed, and as either leaves for work in the morning, when they're within 3 meters of each other, both awake and neither fighting (see [Marriage](CITIES.md#marriage) in CITIES.md). Both stop what they're doing, step in toward each other for up to 2.5 seconds until they're half a meter apart, and kiss with the wedding's kiss (see [Wedding](EVENTS.md#wedding) in EVENTS.md), one heart rising over them. They stand facing each other for the 4 seconds it lasts, then carry on - to bed, or to work.
+A city's married couple kiss as either goes to bed - after a last chat when they can have one (see [A Couple's Chat](#a-couples-chat)) - and as either leaves for work in the morning, when they're within 3 meters of each other, both awake and neither fighting (see [Marriage](CITIES.md#marriage) in CITIES.md). Both stop what they're doing, step in toward each other for up to 2.5 seconds until they're half a meter apart, and kiss with the wedding's kiss (see [Wedding](EVENTS.md#wedding) in EVENTS.md), one heart rising over them. They stand facing each other for the 4 seconds it lasts, then carry on - to bed, or to work.
 
 ### Mourn the Dead
 
@@ -895,6 +895,14 @@ They pick a Viking at random within 30 meters who's strolling or standing about,
 Each village has one joker, picked at random from its Vikings by the client running the village - never one named Elsa or Anna. Half the talks the joker starts, when they aren't about a newcomer, a quest, a fight in the night or the village sharing a name with one of them, are one of their bad puns (see [Puns](DIALOG.md#puns) in DIALOG.md). The joker stays the joker through world loads, renames and trips away, and the village picks another once they die or join another village.
 
 In the rain, they look for one standing under a roof first, or else take the other inside their own house to talk, clear of its doors, with 30 seconds to get there. With no house, they don't talk in the rain.
+
+#### A Couple's Chat
+
+A city's married or engaged couple have a couple's chat whenever the two of them talk (see [Marriage](CITIES.md#marriage) in CITIES.md, and [Couples](DIALOG.md#couples) in DIALOG.md for what they say) - the married couple warmly, the engaged couple about the wedding to come. Out of the rain, half the time a city Viking picks someone to talk to, they pick their spouse, or the one they're to wed, when they're among those free to talk. Besides that, when this client runs both of them, they have a chat once a day on each of these, for 10-30 seconds:
+
+- **The morning:** once both are up, with their [wake-up](#wake-up) done and standing about at home
+- **The tavern:** gathered at the same tavern in the evening (see [Free Time](CITIES.md#free-time) in CITIES.md), one getting up 1 time in 10 at each 5-second look for work while the other is there
+- **Before bed:** as either goes to bed, with the other within 30 meters, awake, not fighting, and standing about, strolling, gathered or heading to bed - a last chat of 8-12 seconds, then a [kiss](#kiss-their-spouse) when they're still within 3 meters, before they go to sleep. With the other farther or busy, they kiss only when they're within 3 meters
 
 ### Pet Animals
 

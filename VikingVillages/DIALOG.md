@@ -1279,6 +1279,37 @@ At the wedding, the ceremony runs a line every 5 game minutes from 17:30, and {p
 | Cheering the kiss, 30% of the crowd | 20 m, 6 s | "Hooray!"<br>"To the couple!"<br>"Skål to {first} and {second}!"<br>"Finally!" | PC, NPC, Dvergr |
 | Setting off the first of the fireworks, at 18:00 | 40 m, 6 s | As at the [Harvest Festival](#harvest-festival) | The Jarl - PC, NPC |
 
+## Couples
+
+A [city's](CITIES.md#marriage) married or engaged couple have a couple's chat whenever the two of them talk, and once a day in the morning, at the tavern and before going to bed (see [A Couple's Chat](JOBS.md#a-couples-chat) in JOBS.md) - shown under the speaker's health bar, as [Talks](#talks) are. They take turns, the one who started it first, and {name} is the one spoken to.
+
+| When | Lines, in turn | Who |
+|---|---|---|
+| A married couple, through the day | "There you are, {name}. I was hoping I'd see you."<br>"Couldn't keep away, could I?" | PC, NPC |
+| | "How's your day going, {name}?"<br>"Better now. And yours?"<br>"The same, {name}." | PC, NPC |
+| | "I saved you something from the Cookhouse, {name}."<br>"You always know what I like." | PC, NPC |
+| | "Don't work too hard, {name}."<br>"Says you. I'll see you tonight." | PC, NPC |
+| A married couple, in the morning | "Sleep well, {name}?"<br>"Like a stone. You were snoring again, {name}."<br>"I was not!" | PC, NPC |
+| | "Morning, {name}. What's your day looking like?"<br>"Busy. I'll see you tonight, {name}." | PC, NPC |
+| | "Eat something before you go, {name}."<br>"I will. You too, {name}." | PC, NPC |
+| | "Look at that sky, {name}. It'll be a fine day."<br>"Then let's make the most of it." | PC, NPC |
+| A married couple, at the tavern | "Long day, {name}?"<br>"Long enough. Better now you're here, {name}." | PC, NPC |
+| | "Remember the first time we sat together in here, {name}?"<br>"How could I forget? You spilled mead all over me."<br>"And you married me anyway." | PC, NPC |
+| | "Another round, {name}?"<br>"Just the one. We've an early start." | PC, NPC |
+| | "You look tired, {name}."<br>"I am. But it's a good tired." | PC, NPC |
+| A married couple, before going to bed, just before they kiss | "Time for bed, {name}."<br>"Already? Fine. Goodnight, {name}." | PC, NPC |
+| | "Sleep well, {name}."<br>"You too. Don't take all the furs this time." | PC, NPC |
+| | "Another day done, {name}."<br>"And another tomorrow. Goodnight." | PC, NPC |
+| An engaged couple, through the day | "Have you thought about your vows, {name}?"<br>"Every day. Have you?"<br>"I've practiced mine on the hens twice already." | PC, NPC |
+| | "Just think, {name} - soon we'll be wed."<br>"I think of nothing else." | PC, NPC |
+| | "Everyone keeps asking about the wedding, {name}."<br>"Let them ask. I can't stop talking about it either." | PC, NPC |
+| An engaged couple, in the morning | "Did you sleep, {name}? I hardly did."<br>"Not a wink. I kept thinking about the wedding." | PC, NPC |
+| | "Morning, {name}. One day closer to the wedding."<br>"I've been counting them too." | PC, NPC |
+| An engaged couple, at the tavern | "Will you dance with me at the wedding, {name}?"<br>"Every dance, {name}." | PC, NPC |
+| | "Soon we'll share a roof, {name}."<br>"And a hearth. I can hardly wait." | PC, NPC |
+| An engaged couple, before going to bed, just before they kiss | "Goodnight, {name}. One night closer to the wedding."<br>"Goodnight. Dream of the maypole." | PC, NPC |
+| | "I wish you didn't have to go, {name}."<br>"Not long now, and I won't have to." | PC, NPC |
+
 ## Farmers at the Gate
 
 A [city's](CITIES.md#schedules) Farmers, and its Weaver on a day the flax is ready, wait at a gate for it to open at 6:00, and each chats once with a guard of the gate on watch (see [Wait at the Gate](JOBS.md#wait-at-the-gate) in JOBS.md) - a Farmer about starting the day, or half the time the city's food stores, the Weaver about the flax - and the guard answers in kind 3 seconds later. {name} is the other's name.

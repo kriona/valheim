@@ -2908,6 +2908,12 @@ namespace VikingVillages
 				{
 					work = FindTeachWork();
 				}
+				// At the tavern in the evening, a city viking now and then gets up for a chat with its spouse, or the one
+				// it's to wed, when they're there too
+				if (work == null && job is GatherJob && Random.value < CoupleSpeech.TavernChance && CityActivity() == CitySchedule.Activity.Tavern)
+				{
+					work = FindCoupleChat(CoupleSpeech.Occasion.Evening);
+				}
 				if (work != null)
 				{
 					StopJobFor("work that comes first, " + JobName(work));
