@@ -401,14 +401,14 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds the PC viking a bed is held by - one that notes the bed as its own, as the bed notes it, and still
-		/// belongs to a village - as this client knows of it
+		/// belongs to a village - as this client knows of it. None holds a bed of a city's Player House
 		/// </summary>
 		/// <param name="bed">The bed's ZDO</param>
 		/// <param name="village">The village the viking has to belong to, or null for any</param>
 		/// <returns>The viking's ZDO, or null when no viking holds it</returns>
 		public static ZDO Holder(ZDO bed, Village village)
 		{
-			if (!VikingLink.IsSet(bed))
+			if (!VikingLink.IsSet(bed) || CityPlayerHouse.IsPiece(bed))
 			{
 				return(null);
 			}
@@ -429,7 +429,8 @@ namespace VikingVillages
 		/// Gives each of a village's vikings this client owns that has no bed of its own a free one - in a house of its
 		/// core, or one a player put up that brought a viking, that no player has claimed and no other viking holds - in
 		/// its home first, then the nearest, so the village's beds show whose they are before anyone sleeps in them. A
-		/// city's viking is only given a bed in its home that isn't shared (see Assignable)
+		/// city's viking is only given a bed in its home that isn't shared (see Assignable), and never one in the Player
+		/// House
 		/// </summary>
 		/// <param name="village">The village, whose generator this client owns, with everything across it loaded</param>
 		/// <param name="vikings">Its PC vikings' ZDOs</param>
@@ -462,7 +463,7 @@ namespace VikingVillages
 				foreach (ZNetView bed in free)
 				{
 					bool inHome = (hasHouse && Village.InHouse(house, bed.transform.position, 0.5f));
-					if (!Assignable(places.Count > 0, CityHomes.DesignAt(places, bed.transform.position, 0.5f), inHome))
+					if (CityPlayerHouse.HasBed(places, bed.GetZDO()) || !Assignable(places.Count > 0, CityHomes.DesignAt(places, bed.transform.position, 0.5f), inHome))
 					{
 						continue;
 					}
@@ -551,7 +552,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a PC viking has a bed of its own in its village - one that notes it back, that no player
-		/// has claimed
+		/// has claimed, outside a city's Player House
 		/// </summary>
 		/// <param name="viking">The viking's ZDO</param>
 		/// <param name="village">Its village</param>
@@ -559,7 +560,7 @@ namespace VikingVillages
 		private static bool HasBed(ZDO viking, Village village)
 		{
 			ZDO bed = BedLink.Find(viking, LoadedBeds());
-			return(bed != null && VikingLink.Points(bed, viking) && bed.GetLong(ZDOVars.s_owner, 0L) == 0L && village.Contains(bed.GetPosition()));
+			return(bed != null && VikingLink.Points(bed, viking) && bed.GetLong(ZDOVars.s_owner, 0L) == 0L && !CityPlayerHouse.IsPiece(bed) && village.Contains(bed.GetPosition()));
 		}
 
 		/// <summary>

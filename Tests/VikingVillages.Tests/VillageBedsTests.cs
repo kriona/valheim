@@ -51,6 +51,20 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a player may claim any bed but one a city was built with for its vikings - a village's beds, one
+		/// a player built in a city and the Player House's are theirs to claim
+		/// </summary>
+		[Fact]
+		public void CityVikingBedsNotClaimable()
+		{
+			Assert.True(CityHomes.PlayerMayClaim(false, true, false));
+			Assert.True(CityHomes.PlayerMayClaim(false, false, false));
+			Assert.True(CityHomes.PlayerMayClaim(true, false, false));
+			Assert.True(CityHomes.PlayerMayClaim(true, true, true));
+			Assert.False(CityHomes.PlayerMayClaim(true, true, false));
+		}
+
+		/// <summary>
 		/// Checks that beds written the first way - their count, then each one's ZDO and where it stands - read back
 		/// with no house added for them
 		/// </summary>

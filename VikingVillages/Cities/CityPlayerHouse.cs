@@ -150,6 +150,30 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a bed is in a city's Player House, which no viking sleeps in or calls its own - one of the
+		/// house's own beds, or one standing inside its walls, like a bed a player built there
+		/// </summary>
+		/// <param name="places">The city's buildings (see CityHomes.Places)</param>
+		/// <param name="bed">The bed's ZDO</param>
+		/// <returns>True when it is</returns>
+		internal static bool HasBed(List<CityHomes.Place> places, ZDO bed)
+		{
+			if (IsPiece(bed))
+			{
+				return(true);
+			}
+			Vector3 position = bed.GetPosition();
+			foreach (CityHomes.Place place in places)
+			{
+				if (IsDesign(place.Design) && Village.InHouse(place.House, position, 0.5f))
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
 		/// Checks whether a design is the Player House's
 		/// </summary>
 		/// <param name="file">The design's file name</param>

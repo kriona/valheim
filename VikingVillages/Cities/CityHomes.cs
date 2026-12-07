@@ -161,6 +161,32 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a bed is one of a city's vikings' beds, which no player can claim (see PlayerMayClaim)
+		/// </summary>
+		/// <param name="bed">The bed's ZDO</param>
+		/// <param name="village">The village the bed belongs to (see Village.Find), or null</param>
+		/// <param name="position">Where the bed stands</param>
+		/// <returns>True when it is</returns>
+		internal static bool IsVikingBed(ZDO bed, Village village, Vector3 position)
+		{
+			bool city = (village != null && village.IsCity() && village.Contains(position));
+			return(!PlayerMayClaim(city, bed.GetLong(ZDOVars.s_creator, 0L) == 0L, CityPlayerHouse.IsPiece(bed)));
+		}
+
+		/// <summary>
+		/// Checks whether a player may claim a bed - any but one a city was built with for its vikings, which leaves a
+		/// village's beds, one a player built in a city and the Player House's beds to them
+		/// </summary>
+		/// <param name="city">Whether the bed is in a city</param>
+		/// <param name="cityBuilt">Whether no player built it</param>
+		/// <param name="playerHouse">Whether it's one of the Player House's pieces</param>
+		/// <returns>True when they may</returns>
+		internal static bool PlayerMayClaim(bool city, bool cityBuilt, bool playerHouse)
+		{
+			return(!city || !cityBuilt || playerHouse);
+		}
+
+		/// <summary>
 		/// Finds the house a city's viking calls home by its profession - of a city with two taverns, the one the fewest
 		/// vikings call home
 		/// </summary>

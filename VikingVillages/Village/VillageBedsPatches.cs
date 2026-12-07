@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using HarmonyLib;
 using Kriona.Shared;
+using UnityEngine;
 
 namespace VikingVillages
 {
@@ -47,8 +48,10 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Names an unclaimed bed after the viking that sleeps in it - "Ella's Bed", or "Viking Bed" for one with no
-		/// name or one that hasn't met the local player yet, as its own hover name doesn't show its name until then -
-		/// marks one that isn't sheltered, and adds the unclaim key to the player's own
+		/// name or one that hasn't met the local player yet, as its own hover name doesn't show its name until then, or
+		/// for one of a city's vikings' beds that none holds - marks one that isn't sheltered, and adds the unclaim key
+		/// to the player's own. A city's vikings' bed shows only its name, since no player can claim it (see
+		/// CityBedClaimPatch)
 		/// </summary>
 		/// <param name="__instance">The bed looked at</param>
 		/// <param name="__result">Its hover text</param>
@@ -61,9 +64,12 @@ namespace VikingVillages
 			}
 			ZDO zdo = view.GetZDO();
 			string[] lines = __result.Split('\n');
+			bool vikings = false;
 			if (zdo.GetLong(ZDOVars.s_owner, 0L) == 0L)
 			{
-				ZDO holder = VillageBeds.Holder(zdo, Village.Find(__instance.transform.position));
+				Village village = Village.Find(__instance.transform.position);
+				vikings = CityHomes.IsVikingBed(zdo, village, __instance.transform.position);
+				ZDO holder = VillageBeds.Holder(zdo, village);
 				if (holder != null)
 				{
 					Player player = Player.m_localPlayer;
@@ -71,6 +77,15 @@ namespace VikingVillages
 					string name = (stranger ? "" : VikingNames.Get(holder));
 					lines[0] = ((name.Length > 0) ? name + "'s " : "Viking ") + Localization.instance.Localize("$piece_bed");
 				}
+				else if (vikings)
+				{
+					lines[0] = "Viking " + Localization.instance.Localize("$piece_bed");
+				}
+			}
+			if (vikings)
+			{
+				__result = lines[0];
+				return;
 			}
 			if (!Sheltered(__instance, zdo.m_uid))
 			{
@@ -104,6 +119,44 @@ namespace VikingVillages
 			bool sheltered = VillageBeds.Sheltered(bed);
 			shelter[id] = new KeyValuePair<float, bool>(now, sheltered);
 			return(sheltered);
+		}
+	}
+
+	/// <summary>
+	/// Keeps a player from claiming one of a city's vikings' beds - one the city was built with, outside its Player
+	/// House (see CityHomes.IsVikingBed) - while a village's beds stay theirs to claim
+	/// </summary>
+	[HarmonyPatch(typeof(Bed), nameof(Bed.Interact))]
+	public static class CityBedClaimPatch
+	{
+		/// <summary>
+		/// What a player is told on trying to claim one
+		/// </summary>
+		private const string Refusal = "This bed is for the Vikings";
+
+		/// <summary>
+		/// Says why instead of claiming the bed
+		/// </summary>
+		/// <param name="__instance">The bed</param>
+		/// <param name="human">Who's using it</param>
+		/// <param name="repeat">Whether the key is held down</param>
+		/// <param name="__result">Whether it was used</param>
+		/// <returns>False when it can't be claimed, skipping the game's own use</returns>
+		private static bool Prefix(Bed __instance, Humanoid human, bool repeat, ref bool __result)
+		{
+			ZNetView view = __instance.m_nview;
+			if (repeat || view == null || !view.IsValid() || __instance.GetOwner() != 0L)
+			{
+				return(true);
+			}
+			Vector3 position = __instance.transform.position;
+			if (!CityHomes.IsVikingBed(view.GetZDO(), Village.Find(position), position))
+			{
+				return(true);
+			}
+			human.Message(MessageHud.MessageType.Center, Refusal);
+			__result = false;
+			return(false);
 		}
 	}
 

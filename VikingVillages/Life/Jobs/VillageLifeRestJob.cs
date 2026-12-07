@@ -443,7 +443,7 @@ namespace VikingVillages
 			/// one no player has claimed, no other viking holds tonight and no other viking of the village calls its own
 			/// - its own bed first, then one in its home, then the nearest, and notes it as the viking's own. The
 			/// outposts are left out otherwise, so no one sleeps out there. A city's viking only sleeps in its home or a
-			/// tavern, and a bed in the barracks is shared, never noted as anyone's (see CityHomes), nor one a city's guest
+			/// tavern, never the Player House, and a bed in the barracks is shared, never noted as anyone's (see CityHomes), nor one a city's guest
 			/// sleeps in. Passing over the bed it calls its own is logged, with why
 			/// </summary>
 			/// <returns>The bed, or null</returns>
@@ -475,7 +475,7 @@ namespace VikingVillages
 					}
 					bool inHome = Village.InHouse(home, view.transform.position, 0.5f);
 					string design = (city ? CityHomes.DesignAt(places, view.transform.position, 0.5f) : null);
-					if (city && !CityHomes.MaySleepIn(design, inHome))
+					if (city && (CityPlayerHouse.HasBed(places, zdo) || !CityHomes.MaySleepIn(design, inHome)))
 					{
 						continue;
 					}
@@ -551,7 +551,12 @@ namespace VikingVillages
 				{
 					return(where + " is held tonight by another viking");
 				}
-				string design = CityHomes.DesignAt(CityHomes.Places(life.village), position, 0.5f);
+				List<CityHomes.Place> places = CityHomes.Places(life.village);
+				if (CityPlayerHouse.HasBed(places, zdo))
+				{
+					return(where + " is in the Player House");
+				}
+				string design = CityHomes.DesignAt(places, position, 0.5f);
 				if (CityHomes.SharedBed(design))
 				{
 					return(where + " is in the " + design + ", whose beds are shared, the nearest free first");
