@@ -13,11 +13,14 @@ namespace VikingVillages
 	/// </summary>
 	/// <remarks>
 	/// A city leaves a marker in each zone its ground reaches into - an object with nothing to see, kept with the world,
-	/// holding where the city's anchor stands, its seed and the height its ground is leveled to. While a marker is
-	/// loaded, its zone's heightmap is shaped to the city's ground (see CityPlan.GroundAt) before the game's terrain
+	/// holding where the city's anchor stands, its seed and the height its ground is leveled to. While a marker is in
+	/// the world, its zone's heightmap is shaped to the city's ground (see CityPlan.GroundAt) before the game's terrain
 	/// modifiers and the ground players dig and raise are put on it, the way the terrain modifiers of the game's
 	/// locations shape the ground under them (see Heightmap.ApplyModifiers). Since each zone has its own marker, its
-	/// ground is shaped whenever it's loaded, however far it lies from the city's anchor
+	/// ground is shaped whenever it's loaded, however far it lies from the city's anchor. A zone's heightmap finds its
+	/// markers from the ZDOs in the zone, whether their objects are loaded or not, since the game loads and unloads a
+	/// zone's objects over several frames - a viking made before its zone's marker, or still standing there after the
+	/// marker unloaded, would otherwise find the world's own ground over its head and fall through it
 	/// </remarks>
 	internal static class CityGround
 	{
@@ -49,7 +52,7 @@ namespace VikingVillages
 		private static GameObject prefabHolder;
 
 		/// <summary>
-		/// The markers loaded now
+		/// The markers loaded now, which shape the distant ground too
 		/// </summary>
 		private static readonly List<CityGroundMarker> loaded = new List<CityGroundMarker>();
 
@@ -57,6 +60,11 @@ namespace VikingVillages
 		/// The anchors of the cities a heightmap has been shaped to so far, as it's shaped
 		/// </summary>
 		private static readonly List<Vector3> shaped = new List<Vector3>();
+
+		/// <summary>
+		/// The ZDOs of the markers that may stand on a heightmap, as it's shaped
+		/// </summary>
+		private static readonly List<ZDO> candidates = new List<ZDO>();
 
 		/// <summary>
 		/// Adds the marker's prefab to a world's prefabs, building it the first time, with its markers kept out of the
@@ -217,15 +225,32 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Forgets a marker and has its zone's heightmap shaped again without it
+		/// Forgets a marker as it's unloaded or taken out of the world, having its zone's heightmap shaped again without
+		/// it once it's out of the world or the mod is off - a marker only unloaded still shapes its zone through its ZDO
+		/// (see Shape)
 		/// </summary>
 		/// <param name="marker">The marker, as it's destroyed</param>
 		public static void Remove(CityGroundMarker marker)
 		{
-			if (loaded.Remove(marker))
+			if (loaded.Remove(marker) && (!ModSwitch.IsOn || Gone(marker.Id)))
 			{
 				Poke(marker.transform.position);
 			}
+		}
+
+		/// <summary>
+		/// Checks whether a marker's ZDO is out of the world - gone, or being destroyed by this game, which drops it
+		/// from its ZDOs a frame later, before the heightmap is built again
+		/// </summary>
+		/// <param name="id">The ID of the marker's ZDO, or ZDOID.None when it's unknown</param>
+		/// <returns>True when it is, or when it can't be told</returns>
+		private static bool Gone(ZDOID id)
+		{
+			if (id == ZDOID.None || ZDOMan.instance == null)
+			{
+				return(true);
+			}
+			return(ZDOMan.instance.GetZDO(id) == null || ZDOMan.instance.m_destroySendList.Contains(id));
 		}
 
 		/// <summary>
@@ -248,23 +273,37 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Shapes a heightmap being built to the ground of the cities whose markers stand on it, while it still holds the
-		/// world's own heights, so the game's terrain modifiers and the ground players dig and raise go on top of it
+		/// world's own heights, so the game's terrain modifiers and the ground players dig and raise go on top of it - a
+		/// zone's heightmap from the markers whose ZDOs are in its zone, loaded or not, and the distant ground from the
+		/// markers loaded
 		/// </summary>
 		/// <param name="map">The heightmap</param>
 		public static void Shape(Heightmap map)
 		{
-			if (loaded.Count == 0)
+			candidates.Clear();
+			foreach (CityGroundMarker marker in loaded)
+			{
+				ZDO zdo = marker.Zdo;
+				if (zdo != null)
+				{
+					candidates.Add(zdo);
+				}
+			}
+			if (!map.IsDistantLod)
+			{
+				AddZoneMarkers(ZoneSystem.GetZone(map.transform.position));
+			}
+			if (candidates.Count == 0)
 			{
 				return;
 			}
 			Vector3 center = map.transform.position;
 			float reach = map.m_width * map.m_scale / 2f;
 			shaped.Clear();
-			foreach (CityGroundMarker marker in loaded)
+			foreach (ZDO zdo in candidates)
 			{
-				ZDO zdo = marker.Zdo;
-				Vector3 position = marker.transform.position;
-				if (zdo == null || Mathf.Abs(position.x - center.x) > reach || Mathf.Abs(position.z - center.z) > reach)
+				Vector3 position = zdo.GetPosition();
+				if (Mathf.Abs(position.x - center.x) > reach || Mathf.Abs(position.z - center.z) > reach)
 				{
 					continue;
 				}
@@ -278,6 +317,30 @@ namespace VikingVillages
 				if (plan != null)
 				{
 					ShapeCity(map, plan, anchor, zdo.GetFloat(CityAnchor.LevelKey, anchor.y));
+				}
+			}
+		}
+
+		/// <summary>
+		/// Adds the ZDOs of the markers in a zone to the candidates, whether their objects are loaded or not
+		/// </summary>
+		/// <param name="zone">The zone</param>
+		private static void AddZoneMarkers(Vector2s zone)
+		{
+			if (ZDOMan.instance == null || ZDOMan.instance.m_objectsBySector == null)
+			{
+				return;
+			}
+			List<ZDO> inZone = ZDOMan.instance.m_objectsBySector[ZoneSystem.SectorToIndex(zone).Sector];
+			if (inZone == null)
+			{
+				return;
+			}
+			foreach (ZDO zdo in inZone)
+			{
+				if (zdo.GetPrefab() == PrefabHash && !candidates.Contains(zdo))
+				{
+					candidates.Add(zdo);
 				}
 			}
 		}

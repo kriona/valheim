@@ -2049,10 +2049,12 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Stops what the viking is doing and forgets it as it unloads
+		/// Stops what the viking is doing and forgets it as it unloads, writing it to the test log when it unloads under
+		/// the ground (see LogUnloaded)
 		/// </summary>
 		private void OnDestroy()
 		{
+			LogUnloaded();
 			All.Remove(this);
 			StopJob();
 			ReleaseWork();

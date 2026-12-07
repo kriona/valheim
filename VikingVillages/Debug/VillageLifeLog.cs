@@ -798,6 +798,24 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Writes the viking unloading while the test log has it under the ground, as it's unloaded, since it stays
+		/// where it was, under the ground, until it's loaded again
+		/// </summary>
+		public void LogUnloaded()
+		{
+			if (!logUnder || humanoid == null)
+			{
+				return;
+			}
+			logUnder = false;
+			if (TestLog.On || Player.m_debugMode)
+			{
+				TestLog.Count("Troubles", "unloaded under the ground");
+				Plugin.Log.LogWarning("Under: " + LogName() + " is unloaded while still under the ground, staying there until it's loaded again");
+			}
+		}
+
+		/// <summary>
 		/// Checks the viking for what the test log writes as it starts and ends - leaving the village, when it isn't
 		/// coming to it from outside (see LogArriving), being under the ground, swimming, being badly hurt, its gear left
 		/// worn, its equipped gear breaking, and having eaten nothing with no food in the chests - on the client that runs
