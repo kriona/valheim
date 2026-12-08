@@ -410,12 +410,18 @@ namespace VikingVillages.Tests
 			Assert.Equal(Profession.Forager, CityProfessions.Pick(true, npcs, true));
 			npcs.Remove(Profession.Baker);
 			Assert.Equal(Profession.Baker, CityProfessions.Pick(true, npcs, true));
+			npcs.Remove(Profession.Merchant);
+			Assert.Equal(Profession.Merchant, CityProfessions.Pick(true, npcs, true));
+			npcs.Remove(Profession.Farmer);
+			Assert.Equal(Profession.Farmer, CityProfessions.Pick(true, npcs, true));
 			List<Profession> pcs = new List<Profession>();
 			for (int i = 0; i < 47; i++)
 			{
 				pcs.Add(CityProfessions.Pick(false, pcs));
 			}
 			pcs.Remove(Profession.Woodcutter);
+			pcs.Remove(Profession.Watch);
+			Assert.Equal(Profession.Watch, CityProfessions.Pick(false, pcs, true));
 			pcs.Remove(Profession.Hunter);
 			Assert.Equal(Profession.Hunter, CityProfessions.Pick(false, pcs, true));
 		}

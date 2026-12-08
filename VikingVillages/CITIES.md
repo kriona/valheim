@@ -667,7 +667,7 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 ## Deaths
 
 - Dead Vikings are replaced quickly: a Viking who dies by day is replaced at 6:00 the next morning, as the gates open, and one who dies overnight at 16:00. New Vikings only arrive by day
-- At most 5 arrive a day, the most needed first - the shopkeepers' professions, then Farmers, Hunters and Watch, then the rest. The others come on the following days
+- At most 5 arrive a day, the most needed first - Hunters, then Farmers, Watch and the Merchant, then the rest. The others come on the following days
 - A newly arrived Viking never becomes Jarl - the Jarl is always someone who already lives in the city - unless every Viking of the city is dead
 - When a Baker, Brewer, Chef, Merchant, Smith or Weaver dies, an NPC Forager, Farmer or Maintenance Worker takes up the profession and moves into the house. The two are engaged rather than married. A new Viking comes in for the job of the one who changed
 - When the spouse of the Jarl or of one of those professions dies, the widow or widower marries a marriage candidate - an Adventurer, NPC Forager, Farmer or Maintenance Worker - who moves in. A new Viking comes in for the job of the one who died

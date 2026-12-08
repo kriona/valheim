@@ -90,8 +90,8 @@ namespace VikingVillages
 		internal const int PerShift = 6;
 
 		/// <summary>
-		/// Works out how badly a city misses a profession when it's short of one, for replacing its dead - the
-		/// shopkeepers first, then the Farmers, Hunters and Watch, then the rest
+		/// Works out how badly a city misses a profession when it's short of one, for replacing its dead - the Hunters
+		/// first, then the Farmers, the Watch and the Merchant, then the rest
 		/// </summary>
 		/// <param name="profession">The profession</param>
 		/// <returns>Its tier, lowest first</returns>
@@ -99,19 +99,16 @@ namespace VikingVillages
 		{
 			switch (profession)
 			{
-				case Profession.Baker:
-				case Profession.Brewer:
-				case Profession.Chef:
-				case Profession.Merchant:
-				case Profession.Smith:
-				case Profession.Weaver:
+				case Profession.Hunter:
 					return(0);
 				case Profession.Farmer:
-				case Profession.Hunter:
-				case Profession.Watch:
 					return(1);
-				default:
+				case Profession.Watch:
 					return(2);
+				case Profession.Merchant:
+					return(3);
+				default:
+					return(4);
 			}
 		}
 
