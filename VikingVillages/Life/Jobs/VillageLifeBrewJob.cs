@@ -145,79 +145,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// How often the Brewer looks at whether the city can keep warm, in seconds, since it looks through every chest
-		/// </summary>
-		private const float FrostMeadCheckInterval = 15f;
-
-		/// <summary>
-		/// When the viking next looks at whether the city can keep warm, by Time.time
-		/// </summary>
-		private float nextFrostMeadCheck;
-
-		/// <summary>
-		/// Finds work for a city's Brewer at the taverns' fermenters (see CityWarmth) - tapping one whose mead is ready,
-		/// and while the city's chests hold nothing that protects from freezing and no tavern fermenter is making frost
-		/// resistance mead, setting an empty one with a frost resistance mead base from a chest, or making the base at
-		/// its station when no chest holds one. The frost resistance mead is carried as loot, which is put away in the
-		/// chest that keeps it
-		/// </summary>
-		/// <returns>The job, or null when there's nothing to do at the taverns' fermenters</returns>
-		private Job FindFrostMeadWork()
-		{
-			if (village == null || !village.IsCity() || Time.time < nextFrostMeadCheck)
-			{
-				return(null);
-			}
-			nextFrostMeadCheck = Time.time + FrostMeadCheckInterval;
-			List<Fermenter> fermenters = CityBrewing.TavernFermenters(village);
-			Fermenter ready = Nearest(fermenters.FindAll((Fermenter fermenter) => CityBrewing.Ready(fermenter) && !Avoided(fermenter.m_nview.GetZDO().m_uid) && !ClaimedByOther(fermenter.m_nview.GetZDO().m_uid)));
-			if (ready != null && ClaimWork(ready.m_nview.GetZDO().m_uid))
-			{
-				return(new BrewJob(this, ready, null, null));
-			}
-			int frostBase = CityWarmth.FrostBase.GetStableHashCode();
-			if (fermenters.Count == 0 || fermenters.Exists((Fermenter fermenter) => fermenter.GetContent() == frostBase))
-			{
-				return(null);
-			}
-			List<Container> chests = UsableChests();
-			if (CityKeepsWarm(chests))
-			{
-				return(null);
-			}
-			Container store = Nearest(chests.FindAll((Container chest) => CityChests.Held(chest, CityWarmth.FrostBase) > 0 && !Avoided(chest.m_nview.GetZDO().m_uid)));
-			if (store != null)
-			{
-				Fermenter empty = Nearest(fermenters.FindAll((Fermenter fermenter) => fermenter.GetContent() == 0 && !Avoided(fermenter.m_nview.GetZDO().m_uid) && !ClaimedByOther(fermenter.m_nview.GetZDO().m_uid)));
-				if (empty == null || !ClaimWork(empty.m_nview.GetZDO().m_uid))
-				{
-					return(null);
-				}
-				return(new BrewJob(this, empty, store, CityWarmth.FrostBase));
-			}
-			if (IsNight() || IsDusk())
-			{
-				return(null);
-			}
-			ArrowPlan plan = PlanCraft(CityWarmth.FrostBase, out string missing);
-			if (plan == null)
-			{
-				if (missing != null)
-				{
-					TestLog.Count("Mead bases not made, by what they lacked", CityWarmth.FrostBase + " (no " + missing + ")");
-				}
-				return(null);
-			}
-			if (plan.Station != null && plan.Wood <= 0 && ClaimObject(plan.Station.GetComponent<ZNetView>()))
-			{
-				return(new MealJob(this, plan));
-			}
-			return(null);
-		}
-
-		/// <summary>
-		/// Checks whether a city's chests hold anything that protects from freezing (see CityWarmth.Protects) - a mead
-		/// base doesn't, though its mead would
+		/// Checks whether a city's chests hold anything that protects from freezing (see CityWarmth.Protects), like a lox
+		/// cape - a mead base doesn't, though its mead would
 		/// </summary>
 		/// <param name="chests">The city's chests the viking may use</param>
 		/// <returns>True when they do</returns>
@@ -256,7 +185,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// A city's Brewer at one of the Brewery's fermenters, or a tavern's for frost resistance mead - tapping it the way a player does, then picking up the meads
+		/// A city's Brewer at one of the Brewery's fermenters - tapping it the way a player does, then picking up the meads
 		/// that pour out and putting them in the chest they're delivered from (see CityDeliveries.Sources), or taking a
 		/// mead base from a chest and setting the fermenter fermenting it
 		/// </summary>
@@ -390,8 +319,7 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Picks up the meads the tapped fermenter poured out, then puts them in their chest - frost resistance mead,
-			/// which isn't delivered, is left carried as loot for the chest that keeps it
+			/// Picks up the meads the tapped fermenter poured out, then puts them in their chest
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once they're put away, or there's nowhere to put them</returns>
@@ -403,7 +331,7 @@ namespace VikingVillages
 					bool waiting = false;
 					foreach (ItemDrop drop in ItemDrop.s_instances.ToArray())
 					{
-						if (drop == null || drop.m_nview == null || !drop.m_nview.IsValid() || (System.Array.IndexOf(CityBrewing.Meads, Utils.GetPrefabName(drop.gameObject)) < 0 && Utils.GetPrefabName(drop.gameObject) != CityWarmth.FrostMead) || Vector3.Distance(drop.transform.position, spout) > TapPickReach)
+						if (drop == null || drop.m_nview == null || !drop.m_nview.IsValid() || System.Array.IndexOf(CityBrewing.Meads, Utils.GetPrefabName(drop.gameObject)) < 0 || Vector3.Distance(drop.transform.position, spout) > TapPickReach)
 						{
 							continue;
 						}

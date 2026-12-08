@@ -4,30 +4,21 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// What a city's crafters want that its quests go for (see CITIES.md's Keeping Warm, Weaver and Brewer) - keeping
-	/// warm first, the frost resistance mead base while nothing in the city keeps the cold off and then lox capes for
-	/// the Adventurers, and after that the rest of what the Weaver, Tavernkeepers and Brewer keep. Each is worked back
-	/// through ResourcePlanner, so a quest goes for the first thing it lacks, like thistle for the mead base or lox pelts
-	/// for the capes
+	/// warm first, with lox capes for the Adventurers, and after that the rest of what the Weaver, Tavernkeepers and
+	/// Brewer keep. Each is worked back through ResourcePlanner, so a quest goes for the first thing it lacks, like lox
+	/// pelts for the capes, which the Hunters hunt
 	/// </summary>
 	internal static class CityNeeds
 	{
 		/// <summary>
-		/// Works out what a city wants to keep warm - one frost resistance mead base while nothing in its chests keeps the
-		/// cold off and none is made or fermenting, and once something does, a lox cape for every Adventurer
+		/// Works out what a city wants to keep warm - a lox cape for every Adventurer, which the Weaver makes, so while
+		/// nothing in its chests keeps the cold off its quests go for what the capes lack, like lox pelts from a hunt
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <param name="holdings">What it has</param>
 		/// <returns>The item and how many it wants in all, or null when it wants nothing</returns>
 		internal static KeyValuePair<string, int>? Warmth(Village village, VillageHoldings holdings)
 		{
-			if (!VillageLife.CityKeepsWarm(VillageLife.VillageChests(village)))
-			{
-				if (holdings.Count(CityWarmth.FrostBase) > 0 || CityBrewing.TavernFermenters(village).Exists((Fermenter fermenter) => fermenter.GetContent() == CityWarmth.FrostBase.GetStableHashCode()))
-				{
-					return(null);
-				}
-				return(new KeyValuePair<string, int>(CityWarmth.FrostBase, 1));
-			}
 			int capes = CapesWanted(CityCrafts.Target(CityCrafts.LoxCape), CapesOut(VillageQuests.ReadAll(village)));
 			return((holdings.Count(CityCrafts.LoxCape) < capes) ? new KeyValuePair<string, int>(CityCrafts.LoxCape, capes) : (KeyValuePair<string, int>?)null);
 		}

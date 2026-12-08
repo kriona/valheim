@@ -6,7 +6,7 @@ namespace VikingVillages
 	/// <summary>
 	/// Whether a city can keep its vikings warm in freezing weather (see CITIES.md's Keeping Warm) - it can while its
 	/// chests hold a cape or mead that protects from freezing, like a lox cape or frost resistance mead. Until it can,
-	/// the Brewer brews frost resistance mead in a tavern's fermenter, so the Brewery's rotation goes on. Inside a
+	/// its quests go for what the Weaver's lox capes lack, like lox pelts from a hunt (see CityNeeds.Warmth). Inside a
 	/// city's walls, weather that's only cold or freezing at night doesn't get to anyone, player or viking (see
 	/// KeepsOutFreezing and KeepsOutCold)
 	/// </summary>
@@ -67,9 +67,8 @@ namespace VikingVillages
 			return((EnvMan.instance != null) ? EnvMan.instance.GetCurrentEnvironment() : null);
 		}
 		/// <summary>
-		/// The frost resistance mead base the Brewer makes, and the mead it ferments into
+		/// The frost resistance mead, which the Brewery keeps when the city comes by any
 		/// </summary>
-		internal const string FrostBase = "MeadBaseFrostResist";
 		internal const string FrostMead = "MeadFrostResist";
 
 		/// <summary>

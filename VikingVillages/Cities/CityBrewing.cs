@@ -209,32 +209,11 @@ namespace VikingVillages
 		/// <returns>The fermenters</returns>
 		internal static List<Fermenter> Fermenters(Village village)
 		{
-			return(FermentersWhere(village, true));
-		}
-
-		/// <summary>
-		/// Lists a city's other fermenters that are loaded - the taverns', which run no rotation
-		/// </summary>
-		/// <param name="village">The city</param>
-		/// <returns>The fermenters</returns>
-		internal static List<Fermenter> TavernFermenters(Village village)
-		{
-			return(FermentersWhere(village, false));
-		}
-
-		/// <summary>
-		/// Lists a city's loaded fermenters, the Brewery's or the rest
-		/// </summary>
-		/// <param name="village">The city</param>
-		/// <param name="brewery">True for the Brewery's, which run the rotation (see DaysKey), false for the rest</param>
-		/// <returns>The fermenters</returns>
-		private static List<Fermenter> FermentersWhere(Village village, bool brewery)
-		{
 			List<Fermenter> found = new List<Fermenter>();
 			int hash = FermenterPrefab.GetStableHashCode();
 			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
 			{
-				if (instance.Key.GetPrefab() != hash || instance.Value == null || !instance.Value.IsValid() || (instance.Key.GetInt(DaysKey) > 0) != brewery || !village.OwnsPiece(instance.Value.transform.position))
+				if (instance.Key.GetPrefab() != hash || instance.Value == null || !instance.Value.IsValid() || instance.Key.GetInt(DaysKey) <= 0 || !village.OwnsPiece(instance.Value.transform.position))
 				{
 					continue;
 				}

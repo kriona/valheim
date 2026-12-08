@@ -1067,7 +1067,7 @@ namespace VikingVillages
 					return(scarce);
 				}
 			}
-			// A city keeps warm ahead of its goal - the frost resistance mead base, then lox capes (see CityNeeds) - and
+			// A city keeps warm ahead of its goal - the lox capes the Weaver makes (see CityNeeds) - and
 			// buys the fireworks for a celebration ahead of both
 			if (village.IsCity())
 			{
