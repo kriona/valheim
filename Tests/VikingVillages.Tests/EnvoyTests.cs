@@ -21,18 +21,6 @@ namespace VikingVillages.Tests
 		private static readonly HashSet<string> KnownTokens = new HashSet<string> { "{village}", "{player}", "{other}", "{envoy}", "{name}", "{mistlands}", "{ashlands}" };
 
 		/// <summary>
-		/// Checks that one or two Dvergr vikings come, each as likely
-		/// </summary>
-		[Fact]
-		public void OneOrTwoDvergrVikingsCome()
-		{
-			Assert.Equal(1, Envoy.VikingCount(0f));
-			Assert.Equal(1, Envoy.VikingCount(0.49f));
-			Assert.Equal(2, Envoy.VikingCount(0.5f));
-			Assert.Equal(2, Envoy.VikingCount(1f));
-		}
-
-		/// <summary>
 		/// Checks that an envoy from the Mistlands is its Dvergr vikings, a mage and two rogues, and one from the Ashlands,
 		/// which have no mage, its Dvergr vikings and three rogues
 		/// </summary>

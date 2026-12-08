@@ -76,13 +76,11 @@ namespace VikingVillages
 		internal static readonly string[] MagePrefabs = { "DvergerMage", "DvergerMageFire", "DvergerMageIce", "DvergerMageSupport" };
 
 		/// <summary>
-		/// How many Dvergr rogues come with a mage, and in its place from the Ashlands, and how many Dvergr vikings at
-		/// least and at most
+		/// How many Dvergr rogues come with a mage, and in its place from the Ashlands, and how many Dvergr vikings
 		/// </summary>
 		internal const int Rogues = 2;
 		internal const int AshlandsRogues = 3;
-		internal const int VikingsMin = 1;
-		internal const int VikingsMax = 2;
+		internal const int Vikings = 2;
 
 		/// <summary>
 		/// How many Dvergr mages and rogues come to a city
@@ -280,16 +278,6 @@ namespace VikingVillages
 		public static Vector3 HostOf(ZDO zdo)
 		{
 			return(zdo.GetVec3(HostKey, Vector3.zero));
-		}
-
-		/// <summary>
-		/// Works out how many Dvergr vikings come, each number from VikingsMin to VikingsMax as likely
-		/// </summary>
-		/// <param name="roll">A random number from 0 to 1</param>
-		/// <returns>How many</returns>
-		internal static int VikingCount(float roll)
-		{
-			return(Mathf.Clamp(VikingsMin + Mathf.FloorToInt(roll * (VikingsMax - VikingsMin + 1)), VikingsMin, VikingsMax));
 		}
 
 		/// <summary>

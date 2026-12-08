@@ -146,11 +146,11 @@ A [city](CITIES.md#wandering-trader) has its own edition of the event:
 | --- | --- | --- | --- | --- |
 | 10% | 6 days | The Mistlands and the Ashlands | Between just after dawn (0.27) and about 8 in the morning (0.33) | In the afternoon (0.65), or 3 game hours after arriving when that's later |
 
-The Dvergr send an envoy to a Mistlands village - two Dvergr rogues, a Dvergr mage and one or two Dvergr Vikings - or to an Ashlands village, from the Ashlands' Dvergr - three of their rogues and one or two Dvergr Vikings, since the Ashlands' Dvergr have no mage (see [Dvergr Vikings](LOGIC.md#dvergr-vikings)). They don't come while a raid is on the village or an enemy holds back its newcomers, and come together from outside the fence, out of your sight, walking in the way a newcomer does.
+The Dvergr send an envoy to a Mistlands village - two Dvergr rogues, a Dvergr mage and two Dvergr Vikings - or to an Ashlands village, from the Ashlands' Dvergr - three of their rogues and two Dvergr Vikings, since the Ashlands' Dvergr have no mage (see [Dvergr Vikings](LOGIC.md#dvergr-vikings)). They don't come while a raid is on the village or an enemy holds back its newcomers, and come together from outside the fence, out of your sight, walking in the way a newcomer does.
 
 **Who they are**
 
-- The Dvergr are the game's own - the Mistlands' rogues, with a plain, fire, ice or support mage, each as likely, or the Ashlands' rogues, with three times the health. Inside the village they carry their weapons slung on their backs until a fight (see [The Dvergr](LOGIC.md#the-dvergr) in LOGIC.md). One or two Dvergr Vikings come, each as likely, made the way the outposts' of the envoy's biome are, with its gear
+- The Dvergr are the game's own - the Mistlands' rogues, with a plain, fire, ice or support mage, each as likely, or the Ashlands' rogues, with three times the health. Inside the village they carry their weapons slung on their backs until a fight (see [The Dvergr](LOGIC.md#the-dvergr) in LOGIC.md). Two Dvergr Vikings come, made the way the outposts' of the envoy's biome are, with its gear
 - Each Dvergr Viking is one of three, each as likely - one of the village's own who left to work for the Dvergr, an old friend who has come along with the Dvergr before, or one who has spent years with the Dvergr and is glad to be among Vikings again. What they say goes by it, and by the biome they come from (see [Dvergr Envoys](DIALOG.md#dvergr-envoys))
 - They're only visiting, so they're never the village's own - no beds, watch, quests or chores, and they don't count toward its Vikings
 - You can't hurt any of them without PvP turned on, the same as the village's PC Vikings, in place of the Dvergr's own rules. With PvP on, hurting one angers it and every Dvergr and Viking within 20 meters, as hurting a Viking does. Angry or not, they're never at odds with the Vikings or the village's tamed animals, and the kill commands spare them unless they're angry at you or your PvP is on
@@ -186,7 +186,7 @@ A [city](CITIES.md#dvergr-envoy-city-edition) has its own edition of the event:
 | --- | --- | --- | --- |
 | 10% | 6 days | As in a village, at least half a game hour after the last guest of the day | In the afternoon, as in a village, at least half a game hour apart from the city's other guests |
 
-- The envoy comes from the Mistlands: two Dvergr rogues, four Dvergr mages, each of a kind picked for them, and one or two Dvergr Vikings
+- The envoy comes from the Mistlands: two Dvergr rogues, four Dvergr mages, each of a kind picked for them, and two Dvergr Vikings
 - While they're in the city, each of them shows "(Envoy)" after their name in purple, and the 2-star mage, who keeps with the Jarl, "(Ambassador)" - on their hover text and over their health bar
 - They don't come on the day of a [Harvest Festival](#harvest-festival) or a wedding
 - They come together from the far end of the stone path out through the first gate's farm, in your sight or not, and walk in along it through the gate where the Jarl waits for them - not while an enemy holds back the city's newcomers, or is within 20 meters of the path's end. From the start of the day they're expected until they've all come to their spots in the city, no monster spawns within 60 meters of that path or the gate - the world's own, an event's or a raid's

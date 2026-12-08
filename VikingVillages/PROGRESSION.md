@@ -704,8 +704,8 @@ The events a village can have by its biome (see [EVENTS.md](EVENTS.md)).
 | Biome | Events |
 | --- | --- |
 | Meadows to the Plains | Traveling Viking - 10% a day, then not again for 6 days, from a biome 3 or more harder than the village's<br>Wandering Merchant - 10% a day, then not again for 6 days, from the village's biome or 1-2 harder |
-| Mistlands | Wandering Merchant - 10% a day, then not again for 6 days, from the village's biome or 1-2 harder<br>Dvergr Envoy - 10% a day, then not again for 6 days, two Dvergr rogues, a Dvergr mage and 1-2 Dvergr Vikings of the Mistlands |
-| Ashlands | Wandering Merchant - 10% a day, then not again for 6 days, from the village's biome or 1-2 harder, but no harder than the Deep North<br>Dvergr Envoy - 10% a day, then not again for 6 days, three of the Ashlands' Dvergr rogues and 1-2 Dvergr Vikings of the Ashlands |
+| Mistlands | Wandering Merchant - 10% a day, then not again for 6 days, from the village's biome or 1-2 harder<br>Dvergr Envoy - 10% a day, then not again for 6 days, two Dvergr rogues, a Dvergr mage and 2 Dvergr Vikings of the Mistlands |
+| Ashlands | Wandering Merchant - 10% a day, then not again for 6 days, from the village's biome or 1-2 harder, but no harder than the Deep North<br>Dvergr Envoy - 10% a day, then not again for 6 days, three of the Ashlands' Dvergr rogues and 2 Dvergr Vikings of the Ashlands |
 | Deep North | Wandering Merchant - 10% a day, then not again for 6 days, from the village's biome or 1-2 harder, but no harder than the Deep North |
 
 What a merchant trades goes by the village's biome - see [TRADER.md](TRADER.md) for each biome's lists.

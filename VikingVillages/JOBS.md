@@ -1061,7 +1061,7 @@ The village's Vikings come up to greet them, one at a time, in the 10 minutes af
 
 ## Dvergr Envoys
 
-A Dvergr envoy (see [EVENTS.md](EVENTS.md#dvergr-envoy)) - two Dvergr rogues, a Dvergr mage and one or two Dvergr Vikings, or in the Ashlands three Dvergr rogues and one or two Dvergr Vikings - does none of the village's work, and fights with the game's own AI. With nothing to fight, each has a day of their own, the first of these that fits:
+A Dvergr envoy (see [EVENTS.md](EVENTS.md#dvergr-envoy)) - two Dvergr rogues, a Dvergr mage and two Dvergr Vikings, or in the Ashlands three Dvergr rogues and two Dvergr Vikings - does none of the village's work, and fights with the game's own AI. With nothing to fight, each has a day of their own, the first of these that fits:
 
 1. **Leave**, once another of the envoy has died, or it's the afternoon and no raid is on: the first of the Dvergr Vikings, or else the mage, or else a rogue, first hands the village its gift, walking up to one of the village's Vikings within 30 meters - one standing or strolling about if there is one, or else any up and about in the village and not resting or sitting - and talking with them, the gift going to the nearest of the village's Vikings after a minute with no one to hand it to. The rest of the envoy go on with their day until it's given, or for 2 minutes at most. Then they say goodbye, walk 25 meters past the village's edge on the side they came in from, and head off out of your sight, gone once no player is within 40 meters. When one of them has died, the rest leave at once without the gift
 2. **Arrive**, until they've come to their spot 6 meters from the gathering fire, spread out around it

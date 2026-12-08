@@ -98,7 +98,7 @@ namespace VikingVillages
 			// A city's envoy leaves apart from its other guests, as they arrive
 			long leaveAt = Traveler.StaggeredLeave(village, (long)(Envoy.LeaveAt(ZNet.instance.GetTimeSeconds(), EnvMan.instance.m_dayLengthSec) * System.TimeSpan.TicksPerSecond));
 			bool city = village.IsCity();
-			List<int> roles = (city ? Envoy.CityRoles(Envoy.VikingCount(Random.value)) : Envoy.Roles(Envoy.VikingCount(Random.value), ashlands));
+			List<int> roles = (city ? Envoy.CityRoles(Envoy.Vikings) : Envoy.Roles(Envoy.Vikings, ashlands));
 			for (int i = 0; i < roles.Count; i++)
 			{
 				// A city's mages are each of a kind picked for them
