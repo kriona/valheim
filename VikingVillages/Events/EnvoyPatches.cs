@@ -1,5 +1,6 @@
 using HarmonyLib;
 using Kriona.Vikings;
+using UnityEngine;
 
 namespace VikingVillages
 {
@@ -70,6 +71,27 @@ namespace VikingVillages
 			if (mark.Length > 0)
 			{
 				__result += " " + mark;
+			}
+		}
+	}
+
+	/// <summary>
+	/// Keeps monsters from spawning near the road a city's Dvergr envoy walks in along while it's awaited (see
+	/// EnvoyRoad) - the world's own spawns, its events' and a raid's, since all pick their spots through the spawn system
+	/// </summary>
+	[HarmonyPatch(typeof(SpawnSystem), nameof(SpawnSystem.IsSpawnPointGood))]
+	public static class EnvoyRoadSpawnPatch
+	{
+		/// <summary>
+		/// Turns down a spot near the road
+		/// </summary>
+		/// <param name="spawnPoint">The spot</param>
+		/// <param name="__result">Whether the spot will do</param>
+		private static void Postfix(ref Vector3 spawnPoint, ref bool __result)
+		{
+			if (__result && EnvoyRoad.Blocks(spawnPoint))
+			{
+				__result = false;
 			}
 		}
 	}

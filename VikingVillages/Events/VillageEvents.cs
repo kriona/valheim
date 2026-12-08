@@ -88,8 +88,8 @@ namespace VikingVillages
 		private static float nextCheck;
 
 		/// <summary>
-		/// Rolls for the day's events of each village this client runs and starts each when it's due - call it from the
-		/// plugin's Update
+		/// Rolls for the day's events of each village this client runs and starts each when it's due, noting on each city
+		/// whether its envoy is awaited (see EnvoyRoad) - call it from the plugin's Update
 		/// </summary>
 		public static void Update()
 		{
@@ -106,6 +106,10 @@ namespace VikingVillages
 				if (village.IsOwner())
 				{
 					Run(village, today, now);
+					if (village.IsCity())
+					{
+						EnvoyRoad.Note(village);
+					}
 				}
 			}
 		}

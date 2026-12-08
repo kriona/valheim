@@ -74,6 +74,22 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a point counts as near the envoy's road by its distance from the nearest point along it, ends
+		/// included, rather than from the line running on past them
+		/// </summary>
+		[Fact]
+		public void RoadNearnessStopsAtItsEnds()
+		{
+			Vector2 start = new Vector2(0f, 100f);
+			Vector2 gate = new Vector2(0f, 20f);
+			Assert.True(EnvoyRoad.Near(new Vector2(59f, 60f), start, gate, EnvoyRoad.SpawnClear));
+			Assert.False(EnvoyRoad.Near(new Vector2(61f, 60f), start, gate, EnvoyRoad.SpawnClear));
+			Assert.True(EnvoyRoad.Near(new Vector2(0f, 159f), start, gate, EnvoyRoad.SpawnClear));
+			Assert.False(EnvoyRoad.Near(new Vector2(0f, 161f), start, gate, EnvoyRoad.SpawnClear));
+			Assert.False(EnvoyRoad.Near(new Vector2(45f, -25f), start, gate, EnvoyRoad.SpawnClear));
+		}
+
+		/// <summary>
 		/// Checks that a city's envoy shows "(Ambassador)" after its 2-star mage's name and "(Envoy)" after the rest's,
 		/// all in the same color
 		/// </summary>
