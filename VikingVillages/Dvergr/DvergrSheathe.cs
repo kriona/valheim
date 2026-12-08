@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
@@ -67,6 +68,22 @@ namespace VikingVillages
 		private const float SwingsPerMeter = 0.9f;
 
 		/// <summary>
+		/// How a hanging hand's fingers curl toward its palm at their first and second joints, and how far its thumb
+		/// points forward and in toward the palm, each as a share of the way along
+		/// </summary>
+		private const float FingerCurl = 0.25f;
+		private const float FingerTipCurl = 0.6f;
+		private const float ThumbForward = 0.6f;
+		private const float ThumbIn = 0.3f;
+
+		/// <summary>
+		/// The hand's fingers by their bones' names - the four fingers, then the thumb - each with 3 joints
+		/// </summary>
+		private static readonly string[] FingerNames = { "index", "middle", "ring", "little", "thumb" };
+		private const int Joints = 3;
+		private const int Thumb = 4;
+
+		/// <summary>
 		/// The animator's forward speed
 		/// </summary>
 		private static readonly int ForwardSpeedHash = ZSyncAnimation.GetHash("forward_speed");
@@ -92,6 +109,16 @@ namespace VikingVillages
 		private readonly Transform[] arms = new Transform[2];
 		private readonly Transform[] foreArms = new Transform[2];
 		private readonly Transform[] hands = new Transform[2];
+
+		/// <summary>
+		/// Each hand's finger joints, Joints to a finger in FingerNames' order, or null where the hand has none
+		/// </summary>
+		private readonly Transform[][] fingers = new Transform[2][];
+
+		/// <summary>
+		/// Whether the rules have the weapon slung this frame, which hangs the arms at the sides
+		/// </summary>
+		private bool sheathed;
 
 		/// <summary>
 		/// The weapon slung on the back, or null, and where it hung on the hand to put it back
@@ -122,7 +149,8 @@ namespace VikingVillages
 		private float swing;
 
 		/// <summary>
-		/// Each arm bone's local rotation before it was bent this frame, and whether they were bent and need putting back
+		/// The arm, hand and finger bones it bends, each one's local rotation before it was bent this frame, and whether
+		/// they were bent and need putting back
 		/// </summary>
 		private Transform[] touched;
 		private Quaternion[] savedRotations;
@@ -186,7 +214,29 @@ namespace VikingVillages
 				}
 			}
 			chest = spine;
-			touched = new[] { arms[0], foreArms[0], arms[1], foreArms[1] };
+			List<Transform> bent = new List<Transform>();
+			for (int i = 0; i < 2; i++)
+			{
+				bent.Add(arms[i]);
+				bent.Add(foreArms[i]);
+				bent.Add(hands[i]);
+				fingers[i] = new Transform[FingerNames.Length * Joints];
+				for (int f = 0; f < FingerNames.Length; f++)
+				{
+					Transform joint = hands[i];
+					for (int j = 0; j < Joints; j++)
+					{
+						joint = ((joint != null) ? joint.Find(sides[i] + "." + FingerNames[f] + (j + 1)) : null);
+						fingers[i][f * Joints + j] = joint;
+						// The last joint has no bone past it to point, so it keeps its bend from the one before
+						if (joint != null && j < Joints - 1)
+						{
+							bent.Add(joint);
+						}
+					}
+				}
+			}
+			touched = bent.ToArray();
 			savedRotations = new Quaternion[touched.Length];
 		}
 
@@ -212,6 +262,7 @@ namespace VikingVillages
 			}
 			if (humanoid.IsDead())
 			{
+				sheathed = false;
 				Unsling();
 				return;
 			}
@@ -226,6 +277,7 @@ namespace VikingVillages
 				inPlace = InVillage(transform.position);
 			}
 			bool sling = DvergrSheatheRules.Slings(Held, Seated, ModSwitch.IsOn, inPlace, Time.time - lastFight);
+			sheathed = sling;
 			// A weapon swapped on the hand leaves the slung one destroyed, and the new one is slung in its turn
 			if (sling && slung == null)
 			{
@@ -282,12 +334,12 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Hangs the empty arms at the Dvergr's sides, swinging as it walks, over what the animator gave them this frame
-		/// - left to the sitting pose while it sits
+		/// Hangs the empty arms at the Dvergr's sides while its weapon is slung, swinging as it walks, over what the
+		/// animator gave them this frame - left to the sitting pose while it sits
 		/// </summary>
 		private void LateUpdate()
 		{
-			if (slung == null || Seated || chest == null || humanoid.IsDead())
+			if (!sheathed || Seated || chest == null || humanoid.IsDead())
 			{
 				return;
 			}
@@ -307,6 +359,51 @@ namespace VikingVillages
 				float forward = ArmForward + reach * side;
 				Turn(arms[i], foreArms[i], (-root.up + root.right * (side * ArmOut) + root.forward * forward).normalized);
 				Turn(foreArms[i], hands[i], (-root.up + root.forward * (ForeArmForward + forward)).normalized);
+				HangHand(i, side, root);
+			}
+		}
+
+		/// <summary>
+		/// Hangs a hand on from its forearm, its palm toward the thigh and its thumb forward, its fingers loosely curled
+		/// rather than gripping a weapon
+		/// </summary>
+		/// <param name="i">The side, 0 for the left and 1 for the right</param>
+		/// <param name="side">-1 for the left, 1 for the right</param>
+		/// <param name="root">The Dvergr</param>
+		private void HangHand(int i, float side, Transform root)
+		{
+			Transform[] joints = fingers[i];
+			Transform index = joints[0];
+			Transform middle = joints[Joints];
+			Transform little = joints[3 * Joints];
+			if (index == null || middle == null || little == null)
+			{
+				return;
+			}
+			Vector3 along = (hands[i].position - foreArms[i].position).normalized;
+			Vector3 palm = Vector3.ProjectOnPlane(root.right * -side, along).normalized;
+			Turn(hands[i], middle, along);
+			// The little finger lies behind the index finger, which turns the palm in toward the thigh
+			Vector3 across = Vector3.ProjectOnPlane(little.position - index.position, along);
+			Vector3 back = Vector3.ProjectOnPlane(-root.forward, along);
+			if (across.sqrMagnitude > 0.000001f && back.sqrMagnitude > 0.000001f)
+			{
+				hands[i].rotation = Quaternion.AngleAxis(Vector3.SignedAngle(across, back, along), along) * hands[i].rotation;
+			}
+			Vector3 ahead = Vector3.ProjectOnPlane(root.forward, along).normalized;
+			for (int f = 0; f < FingerNames.Length; f++)
+			{
+				for (int j = 0; j < Joints - 1; j++)
+				{
+					Transform joint = joints[f * Joints + j];
+					Transform next = joints[f * Joints + j + 1];
+					if (joint == null || next == null)
+					{
+						continue;
+					}
+					Vector3 way = ((f == Thumb) ? along + ahead * (ThumbForward / (j + 1)) + palm * ThumbIn : along + palm * ((j == 0) ? FingerCurl : FingerTipCurl));
+					Turn(joint, next, way.normalized);
+				}
 			}
 		}
 
