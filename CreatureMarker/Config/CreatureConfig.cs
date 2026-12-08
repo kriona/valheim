@@ -647,7 +647,10 @@ namespace CreatureMarker
 				}
 				if (prefab.GetComponent<SpawnArea>() != null)
 				{
-					names[prefab.name] = GetDisplayName(GetSpawnerNameToken(prefab));
+					if (!SpawnerList.IsHidden(prefab.name))
+					{
+						names[prefab.name] = GetDisplayName(GetSpawnerNameToken(prefab));
+					}
 					continue;
 				}
 				Pickable pickable = prefab.GetComponent<Pickable>();
@@ -671,7 +674,7 @@ namespace CreatureMarker
 			}
 			foreach (string key in values.Keys)
 			{
-				if (!names.ContainsKey(key))
+				if (!names.ContainsKey(key) && !SpawnerList.IsHidden(key))
 				{
 					names[key] = (notes.TryGetValue(key, out string note) ? note : "");
 				}

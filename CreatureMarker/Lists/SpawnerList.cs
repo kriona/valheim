@@ -59,6 +59,22 @@ namespace CreatureMarker
 		private static readonly List<WorldSpawner> spawners = new List<WorldSpawner>();
 
 		/// <summary>
+		/// The spawners never marked and given no line in the config file, by prefab name - the Kvastur's, which has
+		/// nothing to see, only the spawn area itself
+		/// </summary>
+		private static readonly HashSet<string> hidden = new HashSet<string>(System.StringComparer.OrdinalIgnoreCase) { "Spawner_Kvastur" };
+
+		/// <summary>
+		/// Checks whether a spawner is never marked and gets no line in the config file
+		/// </summary>
+		/// <param name="prefabName">The spawner's prefab name</param>
+		/// <returns>True when it's hidden</returns>
+		public static bool IsHidden(string prefabName)
+		{
+			return(hidden.Contains(prefabName));
+		}
+
+		/// <summary>
 		/// The spawners that still exist
 		/// </summary>
 		/// <returns>The list, with destroyed spawners removed</returns>
@@ -77,13 +93,17 @@ namespace CreatureMarker
 		}
 
 		/// <summary>
-		/// Adds a spawner, removing the destroyed ones so the list stays as long as the spawners loaded even while
-		/// spawners aren't marked
+		/// Adds a spawner, unless it's hidden (see IsHidden), removing the destroyed ones so the list stays as long as the
+		/// spawners loaded even while spawners aren't marked
 		/// </summary>
 		/// <param name="source">The spawner that was just created</param>
 		public static void Add(SpawnArea source)
 		{
 			spawners.RemoveAll((WorldSpawner entry) => (entry.source == null));
+			if (IsHidden(Utils.GetPrefabName(source.gameObject)))
+			{
+				return;
+			}
 			foreach (WorldSpawner existing in spawners)
 			{
 				if (existing.source == source)
