@@ -5,7 +5,8 @@ using VikingVillages;
 namespace Kriona.Vikings
 {
 	/// <summary>
-	/// What only a dvergr viking's core does - its prefab, how it's rolled up and the loot it drops
+	/// What only a dvergr viking's core does - its prefab, how it's rolled up, where it sheathes its weapon and the loot
+	/// it drops
 	/// </summary>
 	/// <remarks>
 	/// A dvergr viking is a viking the dvergr have hired, with a PC viking's body and gear but no village -
@@ -20,9 +21,21 @@ namespace Kriona.Vikings
 		private const string DvergrSourcePrefab = "Dverger";
 
 		/// <summary>
+		/// How often a dvergr viking looks whether it's inside a city's walls with no raid on, in seconds
+		/// </summary>
+		private const float DvergrCityCheck = 1f;
+
+		/// <summary>
 		/// The dvergr viking's prefab, once it's built
 		/// </summary>
 		private static GameObject dvergrPrefab;
+
+		/// <summary>
+		/// Whether the dvergr viking was inside a city's walls with no raid on when it last looked, and when it looks
+		/// again, in Time.time seconds
+		/// </summary>
+		private bool dvergrInCalmCity;
+		private float nextDvergrCityCheck;
 
 		/// <summary>
 		/// Adds the dvergr viking's prefab to a world's prefabs, building it the first time, with its vikings kept out of
@@ -96,6 +109,23 @@ namespace Kriona.Vikings
 			VikingNames.GiveName(zdo, rolled, false);
 			StyleAfterName(zdo, rolled);
 			SaveGenerated(rolled, gear);
+		}
+
+		/// <summary>
+		/// Has a dvergr viking with no danger near sheathe its weapon and shield inside a city's walls while no raid is on
+		/// there, the way the city's PC vikings do, and keep them drawn anywhere else - looking every DvergrCityCheck
+		/// seconds
+		/// </summary>
+		/// <param name="sheathes">Whether it sheathes them</param>
+		partial void DvergrSheathes(ref bool sheathes)
+		{
+			if (Time.time >= nextDvergrCityCheck)
+			{
+				nextDvergrCityCheck = Time.time + DvergrCityCheck;
+				Village city = CityBounds.CityAround(transform.position);
+				dvergrInCalmCity = (city != null && !VillageRaids.On(city));
+			}
+			sheathes = dvergrInCalmCity;
 		}
 
 		/// <summary>

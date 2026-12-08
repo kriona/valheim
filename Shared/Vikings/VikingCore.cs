@@ -260,7 +260,7 @@ namespace Kriona.Vikings
 		private float ownerAnsweredAt = float.NegativeInfinity;
 
 		/// <summary>
-		/// Whether a PC viking has its weapon and shield sheathed on its back
+		/// Whether a PC, NPC or dvergr viking has its weapon and shield sheathed on its back
 		/// </summary>
 		private bool sheathed;
 
@@ -656,8 +656,8 @@ namespace Kriona.Vikings
 					humanoid.EquipItem(item, false);
 				}
 			}
-			// A PC viking's shield is saved on its back rather than in its hand while its weapon is sheathed
-			if (shield == null && IsPCViking(humanoid))
+			// A PC or dvergr viking's shield is saved on its back rather than in its hand while its weapon is sheathed
+			if (shield == null && (IsPCViking(humanoid) || IsDvergrViking(humanoid)))
 			{
 				shield = BestShield();
 			}

@@ -122,7 +122,7 @@ namespace Kriona.Vikings
 				{
 					flags.Add("asleep");
 				}
-				if (IsPlayerLikeViking(humanoid))
+				if (IsLivingViking(humanoid))
 				{
 					flags.Add((InDanger() ? "in danger" : "calm") + ", " + (sheathed ? "sheathed" : "drawn"));
 				}
