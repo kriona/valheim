@@ -891,7 +891,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Builds one of a city's items - a design's piece, with its text when it's a sign, marked as the city's fire when
-		/// it's the plaza's, in the city's colors when it's a banner, ward or portal (see CityColors), a chest stocked and
+		/// it's the plaza's, in the city's colors when it's a banner, ward or portal (see CityColors), an item or armor
+		/// stand with what its design shows on it, an armor stand's linen cape in the city's colors, a chest stocked and
 		/// noted as the treasury's when it's one of the Shop's coin chests, and marked as the Player House's when it's one
 		/// of its pieces (see CityPlayerHouse), marked as a piece of the gates when it's one (see CityGates.GateKey), a
 		/// tree grown the way its sapling grows, a wild plant a design marks, a training dummy, noted as the city's (see
@@ -963,6 +964,11 @@ namespace VikingVillages
 			if (item.Part != null && item.Part.Text.Length > 0 && stand != null)
 			{
 				CityItemStands.Attach(stand, zdo, item.Part.Text);
+			}
+			ArmorStand armorStand = instance.GetComponent<ArmorStand>();
+			if (item.Part != null && item.Part.Text.Length > 0 && armorStand != null)
+			{
+				CityArmorStands.Dress(armorStand, zdo, item.Part.Text, scheme);
 			}
 			Container container = instance.GetComponent<Container>();
 			if (container != null)

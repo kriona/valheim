@@ -42,13 +42,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Reads a whole number from one of the fields
+		/// Reads a whole number from one of the fields of a stand's blueprint text
 		/// </summary>
 		/// <param name="fields">The fields</param>
 		/// <param name="index">Which field</param>
 		/// <param name="fallback">The number when it's missing or can't be read</param>
 		/// <returns>The number</returns>
-		private static int Number(string[] fields, int index, int fallback)
+		internal static int Number(string[] fields, int index, int fallback)
 		{
 			return(((fields.Length > index && int.TryParse(fields[index].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int value)) ? value : fallback));
 		}

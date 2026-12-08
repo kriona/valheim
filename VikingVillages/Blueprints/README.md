@@ -90,4 +90,5 @@ A biome with no folder builds the game's own farmhouses, furnished by the mod.
 - A sign on a pole reading T.W.I.G. marks where the game's training dummy, T.W.I.G., stands - at the pole's foot, facing the way the sign's text does. Neither is built. The first in a city is the one its PC Vikings train on, the way a village's training circle has its dummy
 - Any other sign is built with its text
 - An item stand is built with the item the design shows on it, which PlanBuild saves with the stand, like a trophy on the wall or bread on a shelf
+- An armor stand is built with the gear and pose the design shows on it, which PlanBuild saves the same way, any linen cape on it swapped for the city's colors
 - Every piece touching the ground has the grass under it cleared, and the roads and the paths to the doors are paved
