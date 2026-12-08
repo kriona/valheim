@@ -679,7 +679,6 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 ## Quests
 
 - ✅Every village with a portal inside its borders, not only a city, uses it for quests: a quest whose road starts through that portal runs to it, stands in front of it, and is gone on the quest, with no time on the road before it, and comes home out of it. In a city that's the portal hub - finding bees goes through the Meadows portal. Coming home with what the portal won't take, like ore, they come by the road planned without it (see [Coming Home](QUESTS.md#coming-home) in QUESTS.md)
-- ✅When the game won't let ore through a portal, the Vikings walk to mine silver; when it will (a world that lets everything through), they take a portal to the right biome
 - ✅Several quests can be out at once, foraging and hunting especially - as many as the city can spare the Vikings for, each for something else, with no Viking on two (see [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked) in QUESTS.md)
 - ✅Using a portal can cut a quest's time on the road a great deal - a portal to the right biome skips the walk there and back
 - ✅A quest to a freezing biome takes lox capes from the Weaver, leaving their linen capes there (see [Swap Capes](JOBS.md#swap-capes) in JOBS.md)
