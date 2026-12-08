@@ -32,6 +32,7 @@ namespace VikingVillages
 			BoatSpawnCommand.Register();
 			BoatDestroyCommand.Register();
 			VikingSpawnCommand.Register();
+			KillVikingsCommand.Register();
 			CartCommand.Register();
 			EventCommand.Register();
 			YuleHats.Register();

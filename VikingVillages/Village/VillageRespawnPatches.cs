@@ -69,12 +69,7 @@ namespace VikingVillages
 		/// <param name="__instance">The creature dying</param>
 		private static void Prefix(Character __instance)
 		{
-			VillageRespawn.OnVikingDeath(__instance);
-			VillageWatch.OnVikingDeath(__instance);
-			VillageFallen.OnVikingDeath(__instance);
-			VillageJoker.OnVikingDeath(__instance);
-			Traveler.OnDeath(__instance);
-			Envoy.OnDeath(__instance);
+			VikingDeaths.Note(__instance);
 		}
 	}
 }
