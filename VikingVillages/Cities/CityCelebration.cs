@@ -53,7 +53,7 @@ namespace VikingVillages
 		/// How many days a new city waits before its first Harvest Festival can be prepared, and how many days two of its
 		/// vikings are engaged before their wedding can be
 		/// </summary>
-		internal const int NewCityDays = 14;
+		internal const int NewCityDays = 6;
 		internal const int EngagedDays = 3;
 
 		/// <summary>

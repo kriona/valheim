@@ -63,15 +63,15 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a city prepares for a Harvest Festival only once it has waited 14 days, with no celebration on, food
+		/// Checks that a city prepares for a Harvest Festival only once it has waited 6 days, with no celebration on, food
 		/// above very low and the coins for its show - fewer when it's low on food
 		/// </summary>
 		[Fact]
 		public void PreparesWhenReady()
 		{
 			Assert.False(CityCelebration.Settled(-1, 30));
-			Assert.False(CityCelebration.Settled(10, 23));
-			Assert.True(CityCelebration.Settled(10, 24));
+			Assert.False(CityCelebration.Settled(10, 15));
+			Assert.True(CityCelebration.Settled(10, 16));
 			Assert.True(CityCelebration.CanPrepareHarvest(Stage.None, true, CityFood.Level.Enough, 600));
 			Assert.False(CityCelebration.CanPrepareHarvest(Stage.None, true, CityFood.Level.Enough, 599));
 			Assert.True(CityCelebration.CanPrepareHarvest(Stage.None, true, CityFood.Level.Low, 300));
