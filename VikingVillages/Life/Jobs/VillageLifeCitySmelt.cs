@@ -11,7 +11,7 @@ namespace VikingVillages
 		/// The Smith's chests of metals and of coal, by their roles' names
 		/// </summary>
 		private static readonly string MetalChest = CityHomes.SmithName + ":1";
-		private static readonly string CoalChest = CityHomes.SmithName + ":2";
+		private static readonly string CoalChest = CityHomes.SmithName + ":0";
 
 		/// <summary>
 		/// Finds smelting for a city's Smith beyond the city's goal - each metal the Smith's metal chest keeps that's

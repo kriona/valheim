@@ -12,7 +12,7 @@ namespace VikingVillages.Tests
 		/// <summary>
 		/// The city's building designs with a file now
 		/// </summary>
-		private static readonly string[] BuildingNames = { "Bakery", "Barracks", "Brewery", "Cookhouse", "Jarl", "Player_House", "Portal_Hub", "Shop", "Smith", "Storage_Hall", "Tavern", "Weaver" };
+		private static readonly string[] BuildingNames = { "Bakery", "Barracks", "Brewery", "Cookhouse", "Jarl", "Player_House", "Portal_Hub", "Shop", "Smithy", "Storage_Hall", "Tavern", "Weaver" };
 
 		/// <summary>
 		/// Checks whether a design's piece is a door, by its prefab's name, since the tests have no prefabs
@@ -108,8 +108,8 @@ namespace VikingVillages.Tests
 		/// <param name="markers">How many ground markers it has</param>
 		/// <param name="dirt">How many dirt markers it has</param>
 		[Theory]
-		[InlineData("Bakery", 15, 0)]
-		[InlineData("Jarl", 14, 0)]
+		[InlineData("Bakery", 14, 0)]
+		[InlineData("Jarl", 15, 0)]
 		[InlineData("Plaza", 41, 260)]
 		[InlineData("Portal_Hub", 16, 55)]
 		[InlineData("Wall_Segment", 6, 0)]
@@ -768,7 +768,7 @@ namespace VikingVillages.Tests
 		[InlineData("Barracks", 3, "ArrowNeedle")]
 		[InlineData("Brewery", 5, "Honey")]
 		[InlineData("Shop", 2, "Coins")]
-		[InlineData("Smith", 5, "Copper")]
+		[InlineData("Smithy", 5, "Coal")]
 		[InlineData("Tavern", 2, "Bread")]
 		[InlineData("Weaver", 4, "LinenThread")]
 		[InlineData("Player_House", 0, "")]

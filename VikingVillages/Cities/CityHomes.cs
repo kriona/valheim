@@ -70,7 +70,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The file names of the Smith's and Weaver's buildings, and of the Player House, which is no viking's home
 		/// </summary>
-		internal const string SmithName = "Smith";
+		internal const string SmithName = "Smithy";
 		internal const string WeaverName = "Weaver";
 		internal const string PlayerHouseName = "Player_House";
 

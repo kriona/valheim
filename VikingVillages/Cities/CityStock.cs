@@ -18,7 +18,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The chests that take a role
 		/// </summary>
-		internal static readonly string[] ChestPrefabs = { "piece_chest", "piece_chest_wood", "piece_chest_warderobe" };
+		internal static readonly string[] ChestPrefabs = { "piece_chest", "piece_chest_wood", "piece_chest_warderobe", "piece_chest_blackmetal" };
 
 		/// <summary>
 		/// What a chest starts with - so many of an item, so many full stacks of it, or for a house's food, the days of it
@@ -205,12 +205,10 @@ namespace VikingVillages
 			{
 				CityHomes.SmithName, new[]
 				{
-					new Entry[0],
+					new[] { S("Coal", 4) },
 					new[] { S("Copper", 1), S("Tin", 1), S("Bronze", 1), S("Iron", 1), S("Silver", 1), S("BlackMetal", 1) },
-					new[] { S("Coal", 5) },
-					new[] { S("Needle", 2) },
 					new[] { N("Wood", 100) },
-					new Entry[0],
+					new[] { S("Needle", 2) },
 					WithHouseFood(N("Hammer", 2), N("Hoe", 2), N("AxeBlackMetal", 2), N("PickaxeIron", 4), N(CapPrefab, 2), N(TankardPrefab, 2))
 				}
 			},

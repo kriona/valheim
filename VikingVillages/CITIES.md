@@ -523,12 +523,10 @@ NPC. Stays in the city, is married, sleeps in the Blacksmith's house.
   - Craft a second weapon, craft better gear, upgrade gear and line a weapon with silver, for the Vikings who ask
   - End of shift: deliver arrows to the barracks
 - Blacksmith chests:
-  - 1 chest of ore
-  - 1 chest of metal - starts with 1 stack each of copper, tin, bronze, iron, silver and black metal
-  - 1 chest of coal - starts with 5 stacks
-  - 1 chest of needles - starts with 2 stacks
+  - 1 black metal chest (32 slots) of ore and coal - 4 slots each of copper ore, tin ore, iron scrap, iron ore, silver ore, black metal scrap, copper scrap and coal, starting with 4 stacks of coal
+  - 1 black metal chest (32 slots) of metal - starts with 1 stack each of copper, tin, bronze, iron, silver and black metal
   - 1 chest with up to 400 wood, 100 fine wood and 100 core wood - starts with 100 wood
-  - 1 chest of pelts: deer hides, leather scraps (from boars), troll hides, wolf pelts and lox pelts - none taking more than a fifth of its slots (4 of 24)
+  - 1 chest of pelts and needles: deer hides, leather scraps (from boars), troll hides, wolf pelts, lox pelts and needles, 4 slots of each - starts with 2 stacks of needles
   - 1 chest of tools and misc: 2 hammers, 2 hoes, 2 black metal axes, 4 iron pickaxes, 2 Celebratory Caps, 2 Tankards, delivered food
 
 ### Tavernkeeper

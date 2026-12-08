@@ -50,7 +50,7 @@ namespace VikingVillages
 			"Bakery:5",
 			"Cookhouse:5",
 			"Brewery:5",
-			CityHomes.SmithName + ":6",
+			CityHomes.SmithName + ":4",
 			"Shop:4",
 			CityHomes.WeaverName + ":5"
 		};

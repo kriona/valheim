@@ -259,12 +259,10 @@ namespace VikingVillages
 			{
 				CityHomes.SmithName, new[]
 				{
-					All("CopperOre", "TinOre", "IronScrap", "IronOre", "SilverOre", "BlackMetalScrap", "CopperScrap"),
+					All("CopperOre", "TinOre", "IronScrap", "IronOre", "SilverOre", "BlackMetalScrap", "CopperScrap", "Coal"),
 					All("Copper", "Tin", "Bronze", "Iron", "Silver", "BlackMetal"),
-					All("Coal"),
-					All("Needle"),
 					new[] { N("Wood", 400), N("FineWood", 100), N("RoundLog", 100) },
-					new[] { S("DeerHide", 4), S("LeatherScraps", 4), S("TrollHide", 4), S("WolfPelt", 4), S("LoxPelt", 4) },
+					new[] { S("DeerHide", 4), S("LeatherScraps", 4), S("TrollHide", 4), S("WolfPelt", 4), S("LoxPelt", 4), S("Needle", 4) },
 					Misc(N("Hammer", 2), N("Hoe", 2), N("AxeBlackMetal", 2), N("PickaxeIron", 4), N("KnifeButcher", 1), N("Cultivator", 1), N("Scythe", 1))
 				}
 			},

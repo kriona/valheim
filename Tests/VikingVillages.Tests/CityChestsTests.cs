@@ -35,7 +35,7 @@ namespace VikingVillages.Tests
 		[InlineData("Barracks")]
 		[InlineData("Brewery")]
 		[InlineData("Shop")]
-		[InlineData("Smith")]
+		[InlineData("Smithy")]
 		[InlineData("Tavern")]
 		[InlineData("Weaver")]
 		public void FitsRolesToBlueprints(string name)
@@ -107,7 +107,7 @@ namespace VikingVillages.Tests
 			Assert.Equal(12 * 50, CityChests.Limit(honey, CityChests.KeptBy(honey, Item("Honey")), 24, 50));
 			CityChests.Kept[] wood = CityChests.RoleFrom("Bakery:4");
 			Assert.Equal(200, CityChests.Limit(wood, CityChests.KeptBy(wood, Item("Wood")), 24, 50));
-			CityChests.Kept[] pelts = CityChests.RoleFrom(CityHomes.SmithName + ":5");
+			CityChests.Kept[] pelts = CityChests.RoleFrom(CityHomes.SmithName + ":3");
 			Assert.Equal(4 * 50, CityChests.Limit(pelts, CityChests.KeptBy(pelts, Item("WolfPelt")), 24, 50));
 			CityChests.Kept[] weapons = CityChests.RoleFrom(CityDesigns.BarracksName + ":0");
 			Assert.Equal(24, CityChests.Limit(weapons, CityChests.KeptBy(weapons, Item("SwordIron", CityChests.Group.Weapons, 1)), 24, 1));
@@ -140,7 +140,7 @@ namespace VikingVillages.Tests
 			CityChests.Kept[] passing = CityChests.RoleFrom(CityDesigns.FarmhouseName + ":9");
 			Assert.True(CityChests.Misplaced(passing, Item("LoxPelt")));
 			Assert.True(CityChests.Misplaced(passing, Item("TrophyLox")));
-			Assert.False(CityChests.Misplaced(CityChests.RoleFrom(CityHomes.SmithName + ":5"), Item("LoxPelt")));
+			Assert.False(CityChests.Misplaced(CityChests.RoleFrom(CityHomes.SmithName + ":3"), Item("LoxPelt")));
 			Assert.False(CityChests.Misplaced(CityChests.RoleFrom("Shop:4"), Item("FireworksRocket_White")));
 		}
 
@@ -157,7 +157,7 @@ namespace VikingVillages.Tests
 			Assert.Equal(190, CityChests.WoodShort(bakery, 10, out urgent));
 			Assert.True(urgent);
 			Assert.Equal(0, CityChests.WoodShort(bakery, 200, out urgent));
-			Assert.Equal(300, CityChests.WoodShort(CityChests.RoleFrom(CityHomes.SmithName + ":4"), 100, out urgent));
+			Assert.Equal(300, CityChests.WoodShort(CityChests.RoleFrom(CityHomes.SmithName + ":2"), 100, out urgent));
 			Assert.Equal(0, CityChests.WoodShort(CityChests.RoleFrom("Storage_Hall:0"), 0, out urgent));
 			Assert.True(CityChests.WoodStore(CityChests.RoleFrom("Storage_Hall:0")));
 			Assert.False(CityChests.WoodStore(bakery));

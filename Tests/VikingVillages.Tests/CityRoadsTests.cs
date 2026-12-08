@@ -60,7 +60,7 @@ namespace VikingVillages.Tests
 			CityDesigns designs = CityPlanTests.Designs();
 			VillageBlueprints.Design house = designs.Buildings.Find((VillageBlueprints.Design design) => design.File.EndsWith("Player_House.blueprint"));
 			Assert.NotNull(house);
-			for (int i = 0; i < 24; i++)
+			for (int i = 0; i < 32; i++)
 			{
 				designs.Buildings.Add(house);
 			}
