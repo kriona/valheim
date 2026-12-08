@@ -721,8 +721,8 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 
 See [In a City](EVENTS.md#in-a-city-1) in EVENTS.md, [In a City](TRADER.md#in-a-city) in TRADER.md and [Wandering Merchants in a City](DIALOG.md#wandering-merchants-in-a-city) in DIALOG.md.
 
-- ✅66% chance a day, 1 day cooldown
-- ✅Arrives between 9 and 11 in the morning, after the last day's trader has left, so one can come day after day
+- ✅66% chance a day, 2 day cooldown, so one comes at most every other day
+- ✅Arrives between 9 and 11 in the morning
 - ✅A Wandering Trader coming to a city sells twice as much food as one coming to a Plains village - twice the bread, cooked lox meat, cloudberries and barley - so the city can stock up
 - ✅It also sells the other things the city keeps that a Wandering Trader of an easier biome sells, as much of each as that biome's trader starts with - raspberries, dandelions, honey and deer hides from the Meadows, copper and tin from the Black Forest, and onions, onion seeds and silver from the Mountains. It sells only the Plains' food, never an easier biome's, like the Mountains' onion soup - raspberries and onions count as ingredients, not food. Its own Plains list already has the needles. What no Wandering Trader sells, like bloodbags, it doesn't
 - ✅The Merchant buys what the city is low on from it (see [Merchant](#merchant) and [Trade With the Merchant](JOBS.md#trade-with-the-merchant) in JOBS.md)

@@ -129,7 +129,7 @@ A [city](CITIES.md#wandering-trader) has its own edition of the event:
 
 | Chance a day | Cooldown | Arrives | Leaves |
 | --- | --- | --- | --- |
-| 66% | 1 day, and never while another merchant is still in the city | Between 9 and 11 in the morning (0.375 to 0.458), after the last day's merchant has left, at least half a game hour after the last guest of the day | The next morning, as a traveler does, at least half a game hour apart from the city's other guests |
+| 66% | 2 days, so one comes at most every other day, and never while another merchant is still in the city | Between 9 and 11 in the morning (0.375 to 0.458), at least half a game hour after the last guest of the day | The next morning, as a traveler does, at least half a game hour apart from the city's other guests |
 
 - The merchant comes stocked for the city: a Plains merchant's wares with twice the bread, cooked lox meat and barley and 2 stacks of cloudberries, and the raspberries, dandelions, honey, deer hides, copper, tin, onions, onion seeds and silver the city keeps, as much of each as an easier biome's merchant starts with (see [TRADER.md](TRADER.md#in-a-city))
 - The guard sets the cart down in the middle of the city's farm nearest where they came in, outside the walls, and pulls it away from there the next morning
