@@ -129,6 +129,11 @@ namespace VikingVillages
 		private Quaternion slungRotation;
 
 		/// <summary>
+		/// The haze around a mage's staff, hidden while the staff is slung
+		/// </summary>
+		private readonly DvergrStaffHaze haze = new DvergrStaffHaze();
+
+		/// <summary>
 		/// When it last fought, whether it was in a village or city when last looked, and when to look again, in
 		/// Time.time seconds
 		/// </summary>
@@ -426,7 +431,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Slings what hangs on the Dvergr's right hand across its back - its length leaning from straight up toward the
 		/// right shoulder and its width flat across the back, its middle SlingGap behind the upper spine, which it then
-		/// moves with
+		/// moves with - hiding the haze around a mage's staff (see DvergrStaffHaze)
 		/// </summary>
 		private void Sling()
 		{
@@ -469,6 +474,7 @@ namespace VikingVillages
 			Vector3 target = chest.position - root.forward * (SlingGap * root.lossyScale.y);
 			held.position += target - middle;
 			held.SetParent(chest, true);
+			haze.Hide(GetComponent<VisEquipment>());
 		}
 
 		/// <summary>
@@ -498,10 +504,11 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Puts the slung weapon back in the Dvergr's hand, as it hung there
+		/// Puts the slung weapon back in the Dvergr's hand, as it hung there, with the haze around a mage's staff
 		/// </summary>
 		private void Unsling()
 		{
+			haze.Show();
 			if (slung != null && slungFrom != null)
 			{
 				slung.SetParent(slungFrom, false);
