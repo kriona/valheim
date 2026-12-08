@@ -8,7 +8,7 @@ namespace VikingVillages
 	/// The day of one of a Dvergr envoy in a city (see CITIES.md's Dvergr Envoy) - two of its mages keeping with the
 	/// Merchant in their shop and two with the Jarl in their house, talking with them, and its rogues and Dvergr vikings
 	/// strolling the city - the Dvergr vikings its farms too - and going into its shops, but the Merchant's, to talk with
-	/// the shopkeepers
+	/// the shopkeepers, and its Dvergr vikings sitting a while in its taverns (see EnvoyLifeTavern)
 	/// </summary>
 	internal partial class EnvoyLife
 	{
@@ -169,7 +169,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Picks what it does by day in a city - one keeping with the Merchant or the Jarl talking with them or standing
 		/// at its spot in their house, and one strolling the city going into a shop, talking with the shopkeeper once it's
-		/// in one, strolling, talking with whoever's near or standing about
+		/// in one, strolling, talking with whoever's near or standing about - and a Dvergr viking sitting a while in a
+		/// tavern too, when one has a free chair (see PickTavernSeat)
 		/// </summary>
 		private void ChooseInCity()
 		{
@@ -206,7 +207,18 @@ namespace VikingVillages
 			}
 			VillageLife partner = FindVillager(false);
 			float talkWeight = ((partner != null) ? CityTalkWeight : 0f);
-			float roll = Random.value * (ShopVisitWeight + CityStrollWeight + talkWeight + CityIdleWeight);
+			float tavernWeight = ((Role() == Envoy.VikingRole) ? TavernWeight : 0f);
+			float roll = Random.value * (tavernWeight + ShopVisitWeight + CityStrollWeight + talkWeight + CityIdleWeight);
+			if (roll < tavernWeight)
+			{
+				if (PickTavernSeat())
+				{
+					SetDoing(Doing.TavernSit);
+					return;
+				}
+				roll = tavernWeight + Random.value * (ShopVisitWeight + CityStrollWeight + talkWeight + CityIdleWeight);
+			}
+			roll -= tavernWeight;
 			if (roll < ShopVisitWeight)
 			{
 				CityProfessions.Profession shop = VisitedShops[Random.Range(0, VisitedShops.Length)];

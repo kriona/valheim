@@ -17,21 +17,26 @@ namespace VikingVillages
 		/// <returns>False when another viking holds it</returns>
 		private bool ClaimObject(ZNetView view)
 		{
-			if (view == null || !view.IsValid())
+			return(ClaimFor(view, nview.GetZDO().m_uid));
+		}
+
+		/// <summary>
+		/// Claims a bed, chair or fire for a creature in the object's ZDO, so no viking takes it - renewing a claim it
+		/// already holds. A Dvergr envoy claims the tavern chairs it sits in this way too (see EnvoyLife)
+		/// </summary>
+		/// <param name="view">The object</param>
+		/// <param name="claimant">The ZDO of the creature claiming it</param>
+		/// <returns>False when another holds it</returns>
+		internal static bool ClaimFor(ZNetView view, ZDOID claimant)
+		{
+			if (!FreeFor(view, claimant))
 			{
 				return(false);
 			}
 			ZDO zdo = view.GetZDO();
-			ZDOID me = nview.GetZDO().m_uid;
-			ZDOID holder = zdo.GetZDOID(ClaimKey);
-			long now = NetTime.Now();
-			if (!ClaimFree(holder, me, zdo.GetLong(ClaimUntilKey), now, ClaimantAlive(holder)))
-			{
-				return(false);
-			}
 			view.ClaimOwnership();
-			zdo.Set(ClaimKey, me);
-			zdo.Set(ClaimUntilKey, now + NetTime.Ticks(ClaimTime));
+			zdo.Set(ClaimKey, claimant);
+			zdo.Set(ClaimUntilKey, NetTime.Now() + NetTime.Ticks(ClaimTime));
 			return(true);
 		}
 
@@ -42,13 +47,24 @@ namespace VikingVillages
 		/// <returns>True when it's free</returns>
 		private bool IsFree(ZNetView view)
 		{
+			return(FreeFor(view, nview.GetZDO().m_uid));
+		}
+
+		/// <summary>
+		/// Checks whether no one but a creature holds a bed, chair or fire
+		/// </summary>
+		/// <param name="view">The object</param>
+		/// <param name="claimant">The ZDO of the creature that would take it</param>
+		/// <returns>True when it's free for it</returns>
+		internal static bool FreeFor(ZNetView view, ZDOID claimant)
+		{
 			if (view == null || !view.IsValid())
 			{
 				return(false);
 			}
 			ZDO zdo = view.GetZDO();
 			ZDOID holder = zdo.GetZDOID(ClaimKey);
-			return(ClaimFree(holder, nview.GetZDO().m_uid, zdo.GetLong(ClaimUntilKey), NetTime.Now(), ClaimantAlive(holder)));
+			return(ClaimFree(holder, claimant, zdo.GetLong(ClaimUntilKey), NetTime.Now(), ClaimantAlive(holder)));
 		}
 
 		/// <summary>
@@ -72,12 +88,25 @@ namespace VikingVillages
 		/// <param name="view">The object</param>
 		private void ReleaseObject(ZNetView view)
 		{
-			if (view == null || !view.IsValid() || nview == null || !nview.IsValid())
+			if (nview != null && nview.IsValid())
+			{
+				ReleaseFor(view, nview.GetZDO().m_uid);
+			}
+		}
+
+		/// <summary>
+		/// Lets go of a creature's claim on a bed, chair or fire
+		/// </summary>
+		/// <param name="view">The object</param>
+		/// <param name="claimant">The ZDO of the creature holding it</param>
+		internal static void ReleaseFor(ZNetView view, ZDOID claimant)
+		{
+			if (view == null || !view.IsValid())
 			{
 				return;
 			}
 			ZDO zdo = view.GetZDO();
-			if (zdo.GetZDOID(ClaimKey) == nview.GetZDO().m_uid)
+			if (zdo.GetZDOID(ClaimKey) == claimant)
 			{
 				view.ClaimOwnership();
 				zdo.Set(ClaimKey, ZDOID.None);

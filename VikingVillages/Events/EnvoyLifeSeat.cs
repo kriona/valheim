@@ -46,22 +46,22 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether it's sitting in a chair
+		/// Checks whether it's sitting in a chair - in the Jarl's house or a tavern
 		/// </summary>
 		/// <returns>True when it is</returns>
 		private bool Seated()
 		{
-			return(DvergrSitPose.SeatOf(character) != ZDOID.None);
+			return(DvergrSitPose.SeatOf(character) != ZDOID.None || inTavernChair);
 		}
 
 		/// <summary>
 		/// Checks whether it stays in its chair through what it's doing - keeping with the Jarl, at its spot, talking or
-		/// picking what to do next
+		/// picking what to do next, or sitting in a tavern or talking from its chair there
 		/// </summary>
 		/// <returns>True when it does</returns>
 		private bool KeepsSeat()
 		{
-			return(CityTask() == Envoy.CityJarl && (doing == Doing.Spot || doing == Doing.Talk || doing == Doing.Choose));
+			return((CityTask() == Envoy.CityJarl && (doing == Doing.Spot || doing == Doing.Talk || doing == Doing.Choose)) || doing == Doing.TavernSit || (inTavernChair && doing == Doing.Talk));
 		}
 
 		/// <summary>
@@ -86,13 +86,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets up out of its chair, when it's sitting
+		/// Gets up out of its chair, when it's sitting, and lets go of a tavern chair it claimed
 		/// </summary>
 		private void LeaveSeat()
 		{
-			if (Seated())
+			if (DvergrSitPose.SeatOf(character) != ZDOID.None)
 			{
 				DvergrSitPose.SetSeat(character, null, DvergrSitPose.DefaultLift, DvergrSitPose.DefaultBack);
+			}
+			if (inTavernChair || tavernSeatView != null)
+			{
+				LeaveTavernSeat();
 			}
 		}
 	}

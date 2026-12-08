@@ -74,6 +74,32 @@ namespace VikingVillages
 		private bool handsFree;
 
 		/// <summary>
+		/// Whether the viking lies on a bed or sits on a chair
+		/// </summary>
+		private bool seated;
+
+		/// <summary>
+		/// Notes whether the viking lies on a bed or sits on a chair, which the game counts as attached the way it does a
+		/// player sitting down - so its collider isn't pushed around by what's near it, its body doesn't bend to look
+		/// around and its model doesn't tilt to the slope under it
+		/// </summary>
+		/// <param name="value">Whether it's seated</param>
+		public void SetSeated(bool value)
+		{
+			seated = value;
+		}
+
+		/// <summary>
+		/// Counts the viking lying on a bed or sitting on a chair as attached, the way the game counts a player sitting
+		/// down, so the game holds it still the same way
+		/// </summary>
+		/// <returns>True while it's attached</returns>
+		public override bool IsAttached()
+		{
+			return(base.IsAttached() || seated);
+		}
+
+		/// <summary>
 		/// Starts the viking's forsaken powers as the body wakes, and notes it as lost when a console command just made it
 		/// (see VillageTravel.NoteSpawned)
 		/// </summary>

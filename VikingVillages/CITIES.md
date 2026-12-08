@@ -742,6 +742,7 @@ See [In a City](EVENTS.md#in-a-city-2) in EVENTS.md, [Host the Dvergr Envoy](JOB
 - ✅Each shows "(Envoy)" after their name in purple, and the 2-star mage "(Ambassador)"
 - ✅The envoy fights by the Vikings' rules - it can't be attacked with PvP off, rather than by the Dvergr's usual faction rules - and only joins a fight on the "too few fighting" call or in a raid
 - ✅The Dvergr Vikings stroll, stay in the city and farm, talk with many Vikings, and go into the shops - not the Merchant's - to talk with the shopkeepers
+- ✅The Dvergr Vikings sit in the taverns now and then
 - ✅Inside the walls the Dvergr Vikings carry their weapons sheathed on their backs, drawing them in a fight or a raid (see [Dvergr Vikings](LOGIC.md#dvergr-vikings) in LOGIC.md), and the mages' staves lose their smoke and glow while slung (see [The Dvergr](LOGIC.md#the-dvergr) in LOGIC.md)
 - ✅2 rogues stroll and stay in the city, going into the shops - not the Merchant's - to talk with the shopkeepers
 - ✅([Dvergr Envoys in a City](TRADER.md#dvergr-envoys-in-a-city) in TRADER.md) 2 mages talk and trade with the Merchant - the Dvergr buying the city's excess with 500-1000 coins, the city buying their carapace arrows, Misthare Supreme, Honey Glazed Chicken and Meat Platters, which the PC Vikings eat, and black marble and Yggdrasil wood, which it stocks 2 stacks of without using. No jobs or quests involve the Merchant while they're there
@@ -802,7 +803,7 @@ See [Wedding](EVENTS.md#wedding) in EVENTS.md.
 - ✅Everyone but the wedding party wears a Tankard sheathed on their belt, and everyone works a normal day
 - ✅At 17:00 they gather in the plaza, and the ceremony starts at 17:30. All 4 Vikings on patrol and 1 from each gate leave their posts to join
   - ✅The wedding party wears their crowns, everyone else a Celebratory Cap
-  - ✅The Jarl stands in front of the maypole, the couple in front of the Jarl, facing each other
+  - ✅The Jarl stands in front of the maypole facing the center of plaza, the couple in front of the Jarl, facing each other
   - ✅The Jarl gives a short speech
   - ✅Vows: everyone but the wedding party raises their Tankard, the couple say their vows, the Jarl pronounces them married, and the couple kiss - a new pose, holding each other's arms with their faces together - while everyone else cheers
   - ✅The Jarl sets off the fireworks in the plaza's bonfire - the wedding's only show

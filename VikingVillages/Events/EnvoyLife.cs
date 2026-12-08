@@ -29,6 +29,7 @@ namespace VikingVillages
 			Idle,
 			Spot,
 			Stroll,
+			TavernSit,
 			Pet,
 			Talk,
 			Gift,
@@ -215,12 +216,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Ends its talk and takes it off the lists
+		/// Ends its talk, lets go of a tavern chair it claimed and takes it off the lists
 		/// </summary>
 		private void OnDestroy()
 		{
 			EndTalk();
 			ReleasePet();
+			if (tavernSeatView != null && nview != null && nview.IsValid())
+			{
+				VillageLife.ReleaseFor(tavernSeatView, nview.GetZDO().m_uid);
+			}
 			All.Remove(this);
 			if (ai != null)
 			{
@@ -375,7 +380,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			return(doing == Doing.Idle || doing == Doing.Spot || doing == Doing.Stroll || doing == Doing.Choose);
+			return(doing == Doing.Idle || doing == Doing.Spot || doing == Doing.Stroll || doing == Doing.Choose || (doing == Doing.TavernSit && inTavernChair));
 		}
 
 		/// <summary>
@@ -527,6 +532,9 @@ namespace VikingVillages
 					break;
 				case Doing.Stroll:
 					RunStroll(dt);
+					break;
+				case Doing.TavernSit:
+					RunTavernSit(dt);
 					break;
 				case Doing.Pet:
 					RunPet(dt);
