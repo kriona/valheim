@@ -71,8 +71,8 @@ namespace VikingVillages
 		/// How a hanging hand's fingers curl toward its palm at their first and second joints, and how far its thumb
 		/// points forward and in toward the palm, each as a share of the way along
 		/// </summary>
-		private const float FingerCurl = 0.25f;
-		private const float FingerTipCurl = 0.6f;
+		private const float FingerCurl = 0.45f;
+		private const float FingerTipCurl = 1f;
 		private const float ThumbForward = 0.6f;
 		private const float ThumbIn = 0.3f;
 
