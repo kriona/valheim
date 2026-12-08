@@ -6,7 +6,8 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// What Viking Villages tells Zombie Apocalypse and Flight of the Valkyrie about the world's villages (see
-	/// VillageLink there), and Chest Peek about the chests its vikings couldn't get to (see VillageReach there)
+	/// VillageLink there), Chest Peek about the chests its vikings couldn't get to (see VillageReach there), and Creature
+	/// Marker about its vikings and cities (see CityVikings there)
 	/// </summary>
 	/// <remarks>
 	/// The other mods find these methods by name and parameters, so each is kept for as long as the mod is released -
@@ -58,6 +59,28 @@ namespace VikingVillages
 		public static bool IsViking(Character character)
 		{
 			return(ModSwitch.IsOn && VikingCore.IsLivingViking(character));
+		}
+
+		/// <summary>
+		/// Checks whether a point is inside the walls of one of the cities loaded here, out to the moat's near bank (see
+		/// CityRange), for Creature Marker's distance for the vikings in a city
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <returns>True when it is</returns>
+		public static bool InCity(Vector3 point)
+		{
+			Village village = (ModSwitch.IsOn ? Village.Find(point) : null);
+			if (village == null || !village.IsCity() || village.Zdo == null)
+			{
+				return(false);
+			}
+			CityPlan plan = CityBuilder.PlanOf(village.Zdo);
+			if (plan == null)
+			{
+				return(village.Contains(point));
+			}
+			Vector3 anchor = village.Zdo.GetPosition();
+			return(CityRange.Allows(plan, CityRange.Range.City, new Vector2(point.x - anchor.x, point.z - anchor.z)));
 		}
 
 		/// <summary>

@@ -429,10 +429,20 @@ namespace CreatureMarker
 			/// </summary>
 			/// <param name="key">The setting's key</param>
 			/// <param name="covers">What the switch marks, like "creatures that won't attack you"</param>
-			public SwitchDistance(string key, string covers)
+			public SwitchDistance(string key, string covers) : this(key, covers, "uses Max Distance")
+			{
+			}
+
+			/// <summary>
+			/// Sets up a distance that does something of its own at 0, following that until the file gives it one
+			/// </summary>
+			/// <param name="key">The setting's key</param>
+			/// <param name="covers">What it marks, like "creatures that won't attack you"</param>
+			/// <param name="atZero">What 0 does, like "uses Max Distance"</param>
+			public SwitchDistance(string key, string covers, string atZero)
 			{
 				this.key = key;
-				note = "Meters away " + covers + " can be and still get a marker, from 0 (uses Max Distance) to " + MaxMaxDistance + ", default 0";
+				note = "Meters away " + covers + " can be and still get a marker, from 0 (" + atZero + ") to " + MaxMaxDistance + ", default 0";
 			}
 
 			/// <summary>
@@ -459,6 +469,12 @@ namespace CreatureMarker
 		private static readonly SwitchDistance pickableDistance = new SwitchDistance("Pickable Max Distance", "things you can pick");
 
 		/// <summary>
+		/// How far away a Viking Villages Viking inside a city's walls can be and still get a marker, or 0 to use the
+		/// distance it has anywhere else - Passive or Hostile Max Distance (see CityVikings)
+		/// </summary>
+		private static readonly SwitchDistance cityVikingDistance = new SwitchDistance("City Viking Max Distance", "Viking Villages' Vikings inside a city's walls", "uses Passive or Hostile Max Distance, as anywhere else");
+
+		/// <summary>
 		/// Every switch's distance, for reading, writing and syncing them all alike
 		/// </summary>
 		private static readonly SwitchDistance[] switchDistances =
@@ -474,6 +490,7 @@ namespace CreatureMarker
 			tombstoneDistance,
 			dungeonDistance,
 			pickableDistance,
+			cityVikingDistance,
 		};
 
 		/// <summary>
@@ -933,7 +950,8 @@ namespace CreatureMarker
 		/// that haven't started diving, the marked spawners, the items lying on the ground when Items On Ground is on, the
 		/// portals when All Portals is on, the tombstones when All Tombstones is on, the dungeon entrances and exits when
 		/// All Dungeons is on and the marked pickables that can be picked, each within its switch's Max Distance of the
-		/// player, and the map pings and shouts the game shows in the world
+		/// player - or a Viking Villages Viking inside a city's walls within City Viking Max Distance, when it isn't 0 -
+		/// and the map pings and shouts the game shows in the world
 		/// </summary>
 		/// <param name="player">The local player</param>
 		/// <param name="marked">The list to fill, cleared first</param>
@@ -944,8 +962,9 @@ namespace CreatureMarker
 			float passiveSquared = passiveDistance.GetSquared();
 			float hostileSquared = hostileDistance.GetSquared();
 			float playerSquared = playerDistance.GetSquared();
+			float cityVikingSquared = cityVikingDistance.value * cityVikingDistance.value;
 			// Rules out the characters too far away for any of their distances before working out which applies
-			float characterSquared = Mathf.Max(passiveSquared, Mathf.Max(hostileSquared, playerSquared));
+			float characterSquared = Mathf.Max(Mathf.Max(passiveSquared, cityVikingSquared), Mathf.Max(hostileSquared, playerSquared));
 			foreach (Character character in Character.GetAllCharacters())
 			{
 				Vector3 position = character.transform.position;
@@ -980,7 +999,12 @@ namespace CreatureMarker
 					continue;
 				}
 				bool hostile = IsHostile(character, player);
-				if (distanceSquared > (hostile ? hostileSquared : passiveSquared))
+				float reachSquared = (hostile ? hostileSquared : passiveSquared);
+				if (cityVikingSquared > 0f && CityVikings.InCity(character))
+				{
+					reachSquared = cityVikingSquared;
+				}
+				if (distanceSquared > reachSquared)
 				{
 					continue;
 				}
