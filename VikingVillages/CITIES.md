@@ -343,7 +343,7 @@ PC. Sleeps in the barracks, or their spouse's house.
 
 - Keeps the Farmers' schedule
 - Leaves the work that uses the Farming skill (harvesting) to the Farmers, and does the work that doesn't (planting, slaughtering)
-- Uses Yagluth's power when a Farmer asks (see [Farmer](#farmer))
+- Uses Yagluth's power for a Farmer beside them in the fields whose power from the gate guards has worn off (see [Farmer](#farmer))
 - Looks after the farms' carts
 - Fights - retreating into the city from monsters too dangerous for them
 
@@ -446,7 +446,7 @@ NPC. Stays in the city and farm, can be married, sleeps in a tavern or their spo
 - With enough food in the city (see the Chef, Baker and Brewer), their work time is free time
 - A full chest of a food means its ingredients aren't harvested - with enough food that takes barley flour, they needn't harvest barley, and with enough that takes onions, they needn't harvest onions, though they still harvest the other
 - A Farmer who hasn't finished the day's plots skips free time, the tavern and sleep until they're done. At night, 2 gate guards lower the drawbridge, open the gates and go out with them, guarding them while they work, and come back in with them
-- Before any work that uses the Farming skill, asks a Farm Guard to use Yagluth's power
+- Waiting at the gate for it to open at 6:00, gets Yagluth's power from a gate guard on watch within its reach, so they set out under it. Once it wears off with work in the fields that uses the Farming skill still to do, a Farm Guard beside them uses it again
 - Does the work that takes the Farming skill (harvesting) first, and with nothing left to harvest, helps the Farm Guards with the planting while there's still some to do
 - Grinds barley (but doesn't spin)
 - Tends the fields of onions, barley and flax:

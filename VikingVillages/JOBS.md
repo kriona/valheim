@@ -470,6 +470,8 @@ A city's Farmers work outside the walls from 6:00, as the gates open (see [Sched
 
 1-4 seconds after getting there, each chats with a guard of that gate on watch within 15 meters - the Night shift's, up on the gate at that hour - a Farmer about starting the day or, half the time, the city's food stores, the Weaver about the flax, and the guard answers in kind 3 seconds later (see [Farmers at the Gate](DIALOG.md#farmers-at-the-gate) in DIALOG.md). A guard answers one at a time, 15 seconds apart, so one with no guard free looks again every 3 seconds. Each chats once a morning, facing the guard after, and goes out to the fields as their work starts.
 
+A gate guard on watch within 10 meters of a Farmer waiting there who isn't under Yagluth's power uses it for them, so they set out for the fields under it (see [Forsaken Powers](LOGIC.md#forsaken-powers) in LOGIC.md) - a Farm Guard uses it again once it wears off out in the fields.
+
 A Farmer inside the walls in their work time - or working late - with work left in the fields waits at the same place while an enemy is within 30 meters of the city's ground, rather than going back out to it: after running in from the farms (see [Combat](CITIES.md#combat) in CITIES.md), say, or through a raid once they're inside. They don't chat with the guards, look every 2 seconds whether the enemy has gone, and go back out to the fields once it has, or stop waiting as their work ends.
 
 ### Sleep

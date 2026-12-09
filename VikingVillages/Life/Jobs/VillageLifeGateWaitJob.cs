@@ -218,6 +218,17 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Whether it waits for the gate to open in the morning, rather than for an enemy near the city to go
+			/// </summary>
+			public bool ForOpening
+			{
+				get
+				{
+					return(!untilSafe);
+				}
+			}
+
+			/// <summary>
 			/// Writes where it goes to the log
 			/// </summary>
 			public override void Begin()

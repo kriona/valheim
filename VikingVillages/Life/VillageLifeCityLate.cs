@@ -3,8 +3,8 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// A city's Farmer working late to finish the day's plots (see CityLateWork), and the Farm Guards using Yagluth's
-	/// power for the Farmers tending the fields
+	/// A city's Farmer working late to finish the day's plots (see CityLateWork), and the gate guards and Farm Guards
+	/// using Yagluth's power for the Farmers
 	/// </summary>
 	internal partial class VillageLife
 	{
@@ -57,13 +57,20 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a city's Farm Guard has a Farmer within its power's reach (see VikingPowers.Reach) tending the
-		/// fields - work that raises their Farming skill - without Yagluth's power, so the Farm Guard uses it for them
+		/// Checks whether a city viking has a Farmer within its power's reach (see VikingPowers.Reach) without Yagluth's
+		/// power who wants it for work that raises their Farming skill, so the viking uses it for them - a gate guard on
+		/// watch for one waiting at a gate for it to open in the morning, so they set out under it, and a Farm Guard for
+		/// one tending the fields, whose power has worn off before their work is done
 		/// </summary>
 		/// <returns>True when it has</returns>
 		private bool FarmerWantsPower()
 		{
-			if (village == null || !village.IsCity() || CityProfessions.Of(nview.GetZDO()) != CityProfessions.Profession.FarmGuard)
+			if (village == null || !village.IsCity())
+			{
+				return(false);
+			}
+			bool farmGuard = (CityProfessions.Of(nview.GetZDO()) == CityProfessions.Profession.FarmGuard);
+			if (!farmGuard && !IsGateGuard())
 			{
 				return(false);
 			}
@@ -74,7 +81,11 @@ namespace VikingVillages
 					continue;
 				}
 				VillageLife farmer = other.GetComponent<VillageLife>();
-				if (farmer != null && farmer.job is FarmJob && CityProfessions.Of(other.m_nview.GetZDO()) == CityProfessions.Profession.Farmer && !VikingPowers.Under(other, VikingPowers.Yagluth))
+				if (farmer == null || CityProfessions.Of(other.m_nview.GetZDO()) != CityProfessions.Profession.Farmer || VikingPowers.Under(other, VikingPowers.Yagluth))
+				{
+					continue;
+				}
+				if (farmGuard ? (farmer.job is FarmJob) : (farmer.job is GateWaitJob wait && wait.ForOpening))
 				{
 					return(true);
 				}
