@@ -124,9 +124,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds a city viking's errand for its celebration gear (see CityFestiveGear) - the first item it lacks of what
 		/// it wants, from the chest that holds one nearest it, or the first it holds, to the chest with room for it nearest
-		/// it - looking every CelebrationGearLook seconds. One of a wedding's couple takes its Midsummer Crown from a chest
-		/// of its own home, where the Jarl leaves it (see FindWeddingCrownsWork), and takes it back to the chest the city
-		/// keeps them in
+		/// it - looking every CelebrationGearLook seconds. One of a wedding's couple the Jarl couldn't hand its Midsummer
+		/// Crown to takes it from a chest of its own home, where the Jarl leaves it (see FindWeddingCrownsWork), and takes
+		/// it back to the chest the city keeps them in
 		/// </summary>
 		/// <returns>The job, or null when it has none</returns>
 		private Job FindCelebrationGearWork()

@@ -165,6 +165,48 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out when a viking gets up from its night's sleep - where the first part of its day after sleep starts,
+		/// pushed back by how late it gets up - when that's before an hour of the day
+		/// </summary>
+		/// <param name="profession">Its profession</param>
+		/// <param name="shift">The Watch's shift</param>
+		/// <param name="late">How late it gets up today, in hours</param>
+		/// <param name="before">The hour it has to be up before</param>
+		/// <returns>The hour, or -1 for a viking that doesn't get up from sleep between midnight and before</returns>
+		internal static float WakeHour(CityProfessions.Profession profession, CityProfessions.Shift shift, float late, float before)
+		{
+			Part[] day = DayOf(profession, shift);
+			for (int i = 0; i < day.Length; i++)
+			{
+				Activity previous = day[(i + day.Length - 1) % day.Length].Activity;
+				float wake = day[i].From + Mathf.Max(0f, late);
+				if (previous == Activity.Sleep && day[i].Activity != Activity.Sleep && wake < before)
+				{
+					return(wake);
+				}
+			}
+			return(-1f);
+		}
+
+		/// <summary>
+		/// Works out when a city viking gets up from its night's sleep today (see WakeHour)
+		/// </summary>
+		/// <param name="zdo">The viking's ZDO</param>
+		/// <param name="before">The hour it has to be up before</param>
+		/// <returns>The hour, or -1 for a viking with no profession, one that doesn't get up before then, or before the
+		/// game's clock is there</returns>
+		internal static float WakeHourOf(ZDO zdo, float before)
+		{
+			CityProfessions.Profession profession = ((zdo != null) ? CityProfessions.Of(zdo) : CityProfessions.Profession.None);
+			if (profession == CityProfessions.Profession.None || EnvMan.instance == null)
+			{
+				return(-1f);
+			}
+			float late = Late(zdo.m_uid.GetHashCode(), EnvMan.instance.GetDay(), LateMostOf(profession));
+			return(WakeHour(profession, CityProfessions.ShiftOf(zdo), late, before));
+		}
+
+		/// <summary>
 		/// How long a viking that got up late runs for once its work starts, making up the time, in hours
 		/// </summary>
 		internal const float RunLateFor = 0.5f;

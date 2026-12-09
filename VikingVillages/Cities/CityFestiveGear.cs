@@ -8,7 +8,7 @@ namespace VikingVillages
 	/// The Celebratory Caps, Tankards and the Horn of Celebration a city's vikings take for its celebrations (see
 	/// CITIES.md's Events) - those living in the taverns and barracks fetching a cap from the Weaver Shop and a Tankard
 	/// from a tavern while the city prepares, the rest taking theirs from their own house's chests on the day, the Jarl
-	/// the Horn of Celebration in place of a Tankard, a wedding's couple a Midsummer Crown each from their home, and each
+	/// the Horn of Celebration in place of a Tankard, a wedding's couple a Midsummer Crown each from the Jarl, and each
 	/// taking back what it used during the Clean Up Celebration
 	/// </summary>
 	internal static class CityFestiveGear
@@ -33,7 +33,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Lists the items a viking wants for a celebration's stage - a cap and a Tankard, or for the Jarl the Horn of
 		/// Celebration, while preparing only for one living in the taverns and barracks - and for the wedding party none,
-		/// but a Midsummer Crown for each of the couple on the wedding's day, which the Jarl leaves in their house's chest
+		/// but a Midsummer Crown for each of the couple on the wedding's day, which the Jarl hands them, or leaves in their
+		/// house's chest when it can't
 		/// </summary>
 		/// <param name="stage">The city's celebration's stage today</param>
 		/// <param name="shared">Whether the viking lives in a tavern or the barracks</param>

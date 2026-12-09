@@ -6,8 +6,10 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// A city's Jarl and the Midsummer Crowns for a wedding's couple (see CityWedding) - on the morning of the wedding,
-	/// fetching them from the chest the city keeps them in, with one made for each the chest is short of, and leaving one
-	/// in a chest of each of the couple's homes for them to put on, then putting back any left (see WeddingCrownsJob)
+	/// up ahead of the couple (see CityWedding.JarlWake), fetching them from the chest the city keeps them in, with one
+	/// made for each the chest is short of, and handing one to each of the couple once they're up (see HandCrownJob), or
+	/// leaving it in a chest of their home for them to put on when the Jarl can't reach them, then putting back any left
+	/// (see WeddingCrownsJob)
 	/// </summary>
 	internal partial class VillageLife
 	{
@@ -20,6 +22,13 @@ namespace VikingVillages
 		/// How often the Jarl looks for an errand with the crowns, in seconds
 		/// </summary>
 		private const float CrownsLook = 20f;
+
+		/// <summary>
+		/// How near one of the couple the Jarl walks to hand them their crown, in meters, and how long it follows them
+		/// before giving up for now, in seconds
+		/// </summary>
+		private const float CrownHandReach = 2f;
+		private const float CrownHandGiveUp = 90f;
 
 		/// <summary>
 		/// The day the Jarl last left the couple's crowns, kept on the Jarl's ZDO so it doesn't leave them again
@@ -87,53 +96,64 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds the life of a viking loaded on this client
+		/// </summary>
+		/// <param name="zdo">Its ZDO</param>
+		/// <returns>Its life, or null when it isn't loaded here</returns>
+		private static VillageLife LoadedLife(ZDO zdo)
+		{
+			foreach (VillageLife other in All)
+			{
+				if (other != null && other.nview != null && other.nview.IsValid() && other.nview.GetZDO() == zdo)
+				{
+					return(other);
+				}
+			}
+			return(null);
+		}
+
+		/// <summary>
 		/// Checks whether one of the couple loaded on this client holds a Midsummer Crown of its own
 		/// </summary>
 		/// <param name="zdo">Its ZDO</param>
 		/// <returns>True when it does</returns>
 		private static bool HoldsCrown(ZDO zdo)
 		{
-			foreach (VillageLife other in All)
-			{
-				if (other != null && other.nview != null && other.nview.IsValid() && other.nview.GetZDO() == zdo)
-				{
-					return(CityFestiveGear.Own(other.humanoid.GetInventory(), CityCrafts.Crown) != null);
-				}
-			}
-			return(false);
+			VillageLife member = LoadedLife(zdo);
+			return(member != null && CityFestiveGear.Own(member.humanoid.GetInventory(), CityCrafts.Crown) != null);
 		}
 
 		/// <summary>
-		/// Lists the homes of the wedding's couple still waiting on a crown, a home once for each of them - leaving out one
-		/// who holds a crown, and a home for each crown already in its chests
+		/// Lists the wedding's couple still waiting on a crown - leaving out one who holds a crown, and one for each crown
+		/// already in a chest of their home
 		/// </summary>
 		/// <param name="chests">The chests the Jarl may use</param>
-		/// <returns>The homes</returns>
-		private List<VillagePaths.House> CrownHomes(List<Container> chests)
+		/// <returns>Their ZDOs</returns>
+		private List<ZDO> CrownsWaiting(List<Container> chests)
 		{
-			List<VillagePaths.House> homes = new List<VillagePaths.House>();
+			List<ZDO> waiting = new List<ZDO>();
 			CityCelebration.CoupleOf(village, out ZDO first, out ZDO second);
 			foreach (ZDO member in new[] { first, second })
 			{
-				if (member != null && !HoldsCrown(member) && HomeOf(member, out VillagePaths.House house))
+				if (member != null && !HoldsCrown(member))
 				{
-					homes.Add(house);
+					waiting.Add(member);
 				}
 			}
 			foreach (Container chest in chests)
 			{
-				int waiting = CityChests.Held(chest, CityCrafts.Crown);
-				for (int i = 0; i < waiting; i++)
+				int left = CityChests.Held(chest, CityCrafts.Crown);
+				for (int i = 0; i < left; i++)
 				{
-					int found = homes.FindIndex((VillagePaths.House house) => Village.InHouse(house, chest.transform.position, 0.5f));
+					int found = waiting.FindIndex((ZDO member) => HomeOf(member, out VillagePaths.House house) && Village.InHouse(house, chest.transform.position, 0.5f));
 					if (found < 0)
 					{
 						break;
 					}
-					homes.RemoveAt(found);
+					waiting.RemoveAt(found);
 				}
 			}
-			return(homes);
+			return(waiting);
 		}
 
 		/// <summary>
@@ -150,11 +170,12 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds a city's Jarl's errand with the Midsummer Crowns while it's up and about - on a wedding's day before the
-		/// city gathers, fetching one for each of the couple's homes waiting on one (see CrownHomes) from the chest the
-		/// city keeps them in, with one made for each that chest is short of, then leaving one in a chest of each home;
-		/// and putting back the crowns it still carries once that's done, in the chest the city keeps them in - looking
-		/// every CrownsLook seconds
+		/// Finds a city's Jarl's errand with the Midsummer Crowns while it's up - on a wedding's day before the city
+		/// gathers, as soon as it gets up, fetching one for each of the couple waiting on one (see CrownsWaiting) from the
+		/// chest the city keeps them in, with one made for each that chest is short of, then handing one to each of the
+		/// couple this client runs once they're up and the Jarl may go where they are (see CityReaches) with room for it,
+		/// and otherwise leaving it in a chest of their home; and putting back the crowns it still carries once that's
+		/// done, in the chest the city keeps them in, in its work or free time - looking every CrownsLook seconds
 		/// </summary>
 		/// <returns>The job, or null when it has none</returns>
 		private Job FindWeddingCrownsWork()
@@ -164,7 +185,8 @@ namespace VikingVillages
 				return(null);
 			}
 			CitySchedule.Activity? activity = CityActivity();
-			if (activity != CitySchedule.Activity.Work && activity != CitySchedule.Activity.Free)
+			bool up = (activity == CitySchedule.Activity.Work || activity == CitySchedule.Activity.Free);
+			if (!up && activity != CitySchedule.Activity.WakeUp)
 			{
 				return(null);
 			}
@@ -177,37 +199,157 @@ namespace VikingVillages
 			int held = HeldCrownCount();
 			if (!due)
 			{
-				Container store = ((held > 0) ? Nearest(kept.FindAll((Container chest) => chest.GetInventory().HaveEmptySlot())) : null);
+				Container store = ((held > 0 && up) ? Nearest(kept.FindAll((Container chest) => chest.GetInventory().HaveEmptySlot())) : null);
 				return((store != null) ? new WeddingCrownsJob(this, store, CrownsErrand.PutBack, 0) : null);
 			}
-			List<VillagePaths.House> homes = CrownHomes(chests);
-			if (homes.Count == 0)
+			List<ZDO> waiting = CrownsWaiting(chests);
+			if (waiting.Count == 0)
 			{
 				zdo.Set(CrownsDayKey, today);
-				Plugin.Log.LogInfo("City: " + LogName() + " has left the couple's crowns for their wedding");
+				Plugin.Log.LogInfo("City: " + LogName() + " has given the couple their crowns for their wedding");
 				return(null);
 			}
-			if (held < homes.Count)
+			if (held < waiting.Count)
 			{
 				Container source = Nearest(kept.FindAll((Container chest) => CityChests.Held(chest, CityCrafts.Crown) > 0));
 				if (source != null)
 				{
-					return(new WeddingCrownsJob(this, source, CrownsErrand.Fetch, homes.Count - held));
+					return(new WeddingCrownsJob(this, source, CrownsErrand.Fetch, waiting.Count - held));
 				}
 				// With too few kept, the couple get one anyway
-				int made = Carry(ItemOf(CityCrafts.Crown), homes.Count - held, CarryCrowns);
+				int made = Carry(ItemOf(CityCrafts.Crown), waiting.Count - held, CarryCrowns);
 				Plugin.Log.LogInfo("City: " + LogName() + " has " + made + " Midsummer Crowns made for the wedding, the city keeping too few");
 				TestLog.Count("City celebrations", "wedding crowns made");
 			}
-			foreach (VillagePaths.House house in homes)
+			foreach (ZDO member in waiting)
 			{
-				Container chest = CrownChestIn(chests, house);
+				VillageLife taker = LoadedLife(member);
+				bool runs = (taker != null && taker.active && taker.nview.IsOwner() && !taker.humanoid.IsDead());
+				// One still asleep is handed its crown once it's up
+				if (runs && taker.Asleep())
+				{
+					continue;
+				}
+				if (runs && CityReaches(taker.transform.position) && taker.humanoid.GetInventory().HaveEmptySlot())
+				{
+					return(new HandCrownJob(this, taker));
+				}
+				Container chest = (HomeOf(member, out VillagePaths.House house) ? CrownChestIn(chests, house) : null);
 				if (chest != null)
 				{
 					return(new WeddingCrownsJob(this, chest, CrownsErrand.Leave, 1));
 				}
 			}
 			return(null);
+		}
+
+		/// <summary>
+		/// A city's Jarl handing one of a wedding's couple their Midsummer Crown - walking up to them until within
+		/// CrownHandReach and holding it out to them, giving up after CrownHandGiveUp seconds or when they fall asleep
+		/// </summary>
+		private class HandCrownJob : Job
+		{
+			private readonly VillageLife taker;
+			private float giveUpAt;
+			private float actAt = -1f;
+
+			/// <summary>
+			/// Makes the job
+			/// </summary>
+			/// <param name="owner">The Jarl's life</param>
+			/// <param name="member">The life of the one of the couple it hands the crown to</param>
+			public HandCrownJob(VillageLife owner, VillageLife member) : base(owner)
+			{
+				taker = member;
+			}
+
+			/// <summary>
+			/// Notes when it gives up
+			/// </summary>
+			public override void Begin()
+			{
+				giveUpAt = Time.time + CrownHandGiveUp;
+			}
+
+			/// <summary>
+			/// Finds the one of the couple it hands the crown to
+			/// </summary>
+			/// <returns>Them</returns>
+			public override Character Focus()
+			{
+				return((taker != null) ? taker.humanoid : null);
+			}
+
+			/// <summary>
+			/// Describes the job for the debug hover text
+			/// </summary>
+			/// <returns>What it's doing</returns>
+			public override string Describe()
+			{
+				return("Handing " + ((taker != null) ? taker.LogName() : "the couple") + " a Midsummer Crown for the wedding");
+			}
+
+			/// <summary>
+			/// Walks up to the one of the couple and holds the crown out to them, handing it over once it has reached out
+			/// </summary>
+			/// <param name="dt">Seconds since the AI's last update</param>
+			/// <returns>True once it has handed it over, or it can't</returns>
+			public override bool Tick(float dt)
+			{
+				if (taker == null || !taker.active || taker.humanoid.IsDead() || !taker.nview.IsOwner() || taker.Asleep() || Time.time >= giveUpAt)
+				{
+					return(true);
+				}
+				if (actAt >= 0f)
+				{
+					if (Time.time < actAt)
+					{
+						return(false);
+					}
+					Act();
+					return(true);
+				}
+				if (Vector3.Distance(taker.transform.position, life.transform.position) > CrownHandReach)
+				{
+					life.Go(dt, taker.transform.position, CrownHandReach - 0.5f, false);
+					if (life.moveFailed)
+					{
+						life.moveFailed = false;
+						return(true);
+					}
+					return(false);
+				}
+				life.ai.StopMoving();
+				life.Face(taker.transform.position);
+				taker.Face(life.transform.position);
+				VikingPoses.Interact(life.humanoid);
+				actAt = Time.time + ReachTime;
+				return(false);
+			}
+
+			/// <summary>
+			/// Hands one of the crowns the Jarl carries to the one of the couple as their own
+			/// </summary>
+			private void Act()
+			{
+				ItemDrop.ItemData crown = life.HeldCrowns().Find((ItemDrop.ItemData item) => item.m_stack > 0);
+				Inventory inventory = taker.humanoid.GetInventory();
+				if (crown == null || !inventory.HaveEmptySlot())
+				{
+					return;
+				}
+				ItemDrop.ItemData given = crown.Clone();
+				given.m_stack = 1;
+				given.m_equipped = false;
+				given.m_customData.Remove(VikingItems.CarryKey);
+				if (!inventory.AddItem(given))
+				{
+					return;
+				}
+				life.humanoid.GetInventory().RemoveItem(crown, 1);
+				Plugin.Log.LogInfo("City: " + life.LogName() + " hands " + taker.LogName() + " a Midsummer Crown for their wedding");
+				TestLog.Count("City celebrations", "wedding crowns handed");
+			}
 		}
 
 		/// <summary>

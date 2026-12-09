@@ -31,6 +31,41 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks when a city viking gets up from its night's sleep, pushed back by how late it gets up - and that the night
+		/// and evening Watch shifts, up at midnight or after the wedding gathers, don't get up that morning
+		/// </summary>
+		[Fact]
+		public void FindsWhenTheCoupleGetsUp()
+		{
+			Assert.Equal(6.25f, CitySchedule.WakeHour(Profession.Hunter, CityProfessions.Shift.Morning, 0.25f, CityWedding.GatherHour), 3);
+			Assert.Equal(5f, CitySchedule.WakeHour(Profession.Farmer, CityProfessions.Shift.Morning, 0f, CityWedding.GatherHour), 3);
+			Assert.Equal(10f, CitySchedule.WakeHour(Profession.Tavernkeeper, CityProfessions.Shift.Morning, 0f, CityWedding.GatherHour), 3);
+			Assert.Equal(5.5f, CitySchedule.WakeHour(Profession.Watch, CityProfessions.Shift.Day, 0f, CityWedding.GatherHour), 3);
+			Assert.Equal(8f, CitySchedule.WakeHour(Profession.Watch, CityProfessions.Shift.Afternoon, 0f, CityWedding.GatherHour), 3);
+			Assert.Equal(-1f, CitySchedule.WakeHour(Profession.Watch, CityProfessions.Shift.Morning, 0f, CityWedding.GatherHour));
+			Assert.Equal(-1f, CitySchedule.WakeHour(Profession.Watch, CityProfessions.Shift.Night, 0f, CityWedding.GatherHour));
+		}
+
+		/// <summary>
+		/// Checks that the Jarl gets up half an hour before the first of the couple on the wedding's day, or at its own
+		/// time when that's earlier, and is up from then until its schedule has it up anyway
+		/// </summary>
+		[Fact]
+		public void WakesTheJarlAheadOfTheCouple()
+		{
+			Assert.Equal(5.75f, CityWedding.JarlWake(6.4f, 6.25f, 6.5f), 3);
+			Assert.Equal(4.5f, CityWedding.JarlWake(6.4f, 5f, 6.1f), 3);
+			Assert.Equal(6.4f, CityWedding.JarlWake(6.4f, 10f, -1f), 3);
+			Assert.Equal(6.4f, CityWedding.JarlWake(6.4f, -1f, -1f), 3);
+			Assert.Equal(Activity.Sleep, CityWedding.JarlMorning(Activity.Sleep, 4.4f, 4.5f));
+			Assert.Equal(Activity.WakeUp, CityWedding.JarlMorning(Activity.Sleep, 4.5f, 4.5f));
+			Assert.Equal(Activity.WakeUp, CityWedding.JarlMorning(Activity.Sleep, 6f, 4.5f));
+			Assert.Equal(Activity.Work, CityWedding.JarlMorning(Activity.Work, 8f, 4.5f));
+			Assert.Equal(Activity.Sleep, CityWedding.JarlMorning(Activity.Sleep, 22f, 4.5f));
+			Assert.Equal(Activity.Sleep, CityWedding.JarlMorning(Activity.Sleep, 5f, -1f));
+		}
+
+		/// <summary>
 		/// Checks that the ceremony runs a line every 5 minutes from 17:30 - the speech, the vows and the Jarl naming the
 		/// couple wed - with Tankards up through the vows, and the fireworks from 18:00
 		/// </summary>

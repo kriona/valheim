@@ -80,6 +80,51 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How long before the first of the couple gets up the Jarl does on the wedding's day, in hours, so it's at their
+		/// house with the crowns before they leave for work
+		/// </summary>
+		internal const float JarlAhead = 0.5f;
+
+		/// <summary>
+		/// Works out when the Jarl gets up on a wedding's day - JarlAhead before the first of the couple gets up, or at its
+		/// own time when that's earlier
+		/// </summary>
+		/// <param name="own">When its schedule has it get up (see CitySchedule.WakeHour), or -1 for never</param>
+		/// <param name="first">When one of the couple gets up, or -1 for one that doesn't get up that morning</param>
+		/// <param name="second">When the other gets up, or -1 likewise</param>
+		/// <returns>The hour, or -1 when neither the Jarl nor the couple get up that morning</returns>
+		internal static float JarlWake(float own, float first, float second)
+		{
+			float wake = own;
+			foreach (float couple in new[] { first, second })
+			{
+				if (couple >= 0f && (wake < 0f || couple - JarlAhead < wake))
+				{
+					wake = Mathf.Max(0f, couple - JarlAhead);
+				}
+			}
+			return(wake);
+		}
+
+		/// <summary>
+		/// Works out what the Jarl does at an hour on a wedding's morning - getting up from when it wakes for the couple
+		/// (see JarlWake) through what's left of its sleep, and otherwise what its schedule says
+		/// </summary>
+		/// <param name="scheduled">What its schedule has it doing</param>
+		/// <param name="hour">The hour of the day, 0 to 24</param>
+		/// <param name="wake">When it gets up today, or -1 for its own time</param>
+		/// <returns>What it does</returns>
+		internal static CitySchedule.Activity JarlMorning(CitySchedule.Activity scheduled, float hour, float wake)
+		{
+			hour = Mathf.Repeat(hour, 24f);
+			if (scheduled == CitySchedule.Activity.Sleep && wake >= 0f && hour >= wake && hour < GatherHour)
+			{
+				return(CitySchedule.Activity.WakeUp);
+			}
+			return(scheduled);
+		}
+
+		/// <summary>
 		/// Works out what a city viking does at an hour on a wedding's day, from what its schedule says - in the plaza
 		/// from GatherHour to EndHour when it's up at GatherHour, unless it's of the Watch on a post kept through it, and
 		/// after that the couple to bed, and everyone else at the tavern for what's left of its free time and the

@@ -208,7 +208,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out what the viking does on its city's Harvest Festival or wedding day in place of what its schedule says
-		/// (see CityFestival.ActivityAt and CityWedding.ActivityAt)
+		/// (see CityFestival.ActivityAt and CityWedding.ActivityAt), the Jarl getting up ahead of a wedding's couple (see
+		/// CityWedding.JarlMorning)
 		/// </summary>
 		/// <param name="scheduled">What its schedule has it doing</param>
 		/// <returns>What it does</returns>
@@ -235,7 +236,22 @@ namespace VikingVillages
 				return(CityFestival.ActivityAt(profession, scheduled, hour, leavesPost, up));
 			}
 			bool couple = (zdo.m_uid == village.Zdo.GetZDOID(CityCelebration.CoupleFirstKey) || zdo.m_uid == village.Zdo.GetZDOID(CityCelebration.CoupleSecondKey));
+			if (profession == CityProfessions.Profession.Jarl && scheduled == CitySchedule.Activity.Sleep)
+			{
+				scheduled = CityWedding.JarlMorning(scheduled, hour, JarlWeddingWake());
+			}
 			return(CityWedding.ActivityAt(profession, scheduled, hour, leavesPost, up, couple));
+		}
+
+		/// <summary>
+		/// Works out when the city's Jarl gets up on a wedding's day, ahead of the couple (see CityWedding.JarlWake)
+		/// </summary>
+		/// <returns>The hour, or -1 when neither it nor the couple get up that morning</returns>
+		private float JarlWeddingWake()
+		{
+			CityCelebration.CoupleOf(village, out ZDO first, out ZDO second);
+			float before = CityWedding.GatherHour;
+			return(CityWedding.JarlWake(CitySchedule.WakeHourOf(nview.GetZDO(), before), CitySchedule.WakeHourOf(first, before), CitySchedule.WakeHourOf(second, before)));
 		}
 
 		/// <summary>

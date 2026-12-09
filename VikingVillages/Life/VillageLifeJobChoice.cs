@@ -191,7 +191,7 @@ namespace VikingVillages
 			{
 				return(fireworks);
 			}
-			// A city's Jarl leaves the Midsummer Crowns for a wedding's couple, and puts back any left after
+			// A city's Jarl hands a wedding's couple their Midsummer Crowns, as soon as it's up, and puts back any left after
 			Job crowns = FindWeddingCrownsWork();
 			if (crowns != null)
 			{
