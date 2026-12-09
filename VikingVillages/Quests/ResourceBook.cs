@@ -639,6 +639,8 @@ namespace VikingVillages
 			Brings(Coins, QuestKind.RaidCharredFortresses, AshLands);
 			Brings(Coins, QuestKind.RaidMorkhalla, DeepNorth);
 			Brings("MushroomYellow", QuestKind.RaidBurialChambers, BlackForest);
+			Brings("MushroomYellow", QuestKind.HuntTrolls, BlackForest);
+			Brings("Ruby", QuestKind.HuntTrolls, BlackForest);
 			Brings("TrollHide", QuestKind.HuntTrolls, BlackForest);
 			Brings("Resin", QuestKind.HuntGreylings, Meadows);
 			Brings("Resin", QuestKind.HuntGreydwarfs, BlackForest);

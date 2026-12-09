@@ -886,7 +886,7 @@ What they can't get at home, they go out on a quest for, out of your sight - whe
 | Raid burial chambers | Black Forest | 2 | A torch or circlet | What the chambers' chests, skeletons, rancid remains and ghosts drop, their surtling cores, and the yellow mushrooms growing there, 10 for each Viking, each raising the Farming skill of whoever picks it |
 | Hunt ghosts | Black Forest | 2 | A torch or circlet, and Zombie Apocalypse, for lining weapons with silver | Ectoplasm, and what the chambers' skeletons and rancid remains drop |
 | Raid frost caves | Mountains | 3 | A torch or circlet | Red jute, crystals, obsidian, wolf fangs, Fenris hair from the strands hanging in the cave's shrine, and what the caves' chests, ulvs, cultists and bats drop |
-| Hunt trolls | Black Forest | 3 | A torch or circlet | Troll hide and coins |
+| Hunt trolls | Black Forest | 3 | A torch or circlet | Troll hide and coins, what the troll caves' chests hold, and the yellow mushrooms growing there, 4 for each Viking, each raising the Farming skill of the Viking who picks it |
 | Hunt goblins | Plains | 3, up to 5 | A blast furnace and a kiln | Black metal scrap and what else fulings drop, a fuling totem from their totem pole, and 2 barley from the wild barley growing there, raising the Farming skill of whoever picks it |
 | Kill Eikthyr | Meadows | 2 | 2 deer trophies, left on his altar to summon him - hunted for first when the village has fewer | Hard antlers, but never his trophy - no boss's trophy comes home from a quest - and never counts as you having killed him |
 | Find bees | Meadows | 1 | Fewer than 6 beehives in the village | Queen bees and honey |

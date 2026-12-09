@@ -189,7 +189,8 @@ namespace VikingVillages
 		internal static readonly string[] BossTrophies = { "TrophyEikthyr", "TrophyTheElder", "TrophyBonemass", "TrophyDragonQueen", "TrophyGoblinKing", "TrophySeekerQueen", "TrophyFader" };
 
 		/// <summary>
-		/// The yellow mushroom growing in burial chambers and sunken crypts, which a raid on either picks
+		/// The yellow mushroom growing in burial chambers, sunken crypts and troll caves, which a raid on either or a hunt
+		/// for trolls picks
 		/// </summary>
 		private const string YellowMushroom = "Pickable_Mushroom_yellow";
 
@@ -238,9 +239,9 @@ namespace VikingVillages
 				case QuestKind.RaidBurialChambers:
 					return(new List<LootSource> { new LootSource("TreasureChest_forestcrypt", 2f, 2, false), new LootSource("Skeleton", 4f, 4, true), new LootSource("Skeleton_Poison", 1f, 1, true), new LootSource("Ghost", 0.5f, 1, true), new LootSource("Pickable_SurtlingCoreStand", 1f, 1, false), new LootSource(YellowMushroom, 10f, 10, false) });
 				case QuestKind.RaidFrostCaves:
-					return(new List<LootSource> { new LootSource("TreasureChest_mountaincave", 1f, 1, false), new LootSource("Pickable_MountainCaveCrystal", 1f, 1, false), new LootSource("hanging_hairstrands", 1.67f, 5, false), new LootSource("Ulv", 3f, 3, true), new LootSource("Fenring_Cultist", 1f, 1, true), new LootSource("Bat", 2f, 2, true) });
+					return(new List<LootSource> { new LootSource("TreasureChest_mountaincave", 1f, 1, false), new LootSource("Pickable_MountainCaveCrystal", 6.67f, 20, false), new LootSource("hanging_hairstrands", 1.67f, 5, false), new LootSource("Ulv", 3f, 3, true), new LootSource("Fenring_Cultist", 1f, 1, true), new LootSource("Bat", 2f, 2, true) });
 				case QuestKind.HuntTrolls:
-					return(new List<LootSource> { new LootSource("Troll", 0.5f, 1, true) });
+					return(new List<LootSource> { new LootSource("Troll", 0.5f, 1, true), new LootSource("TreasureChest_trollcave", 0.67f, 2, false), new LootSource(YellowMushroom, 4f, 12, false) });
 				case QuestKind.HuntGoblins:
 					return(new List<LootSource> { new LootSource("Goblin", 2f, 2, true), new LootSource("GoblinArcher", 1f, 1, true), new LootSource("GoblinBrute", 0.34f, 1, true), new LootSource(WildBarley, 0f, 1, false), new LootSource(TotemPole, 0f, 1, false) });
 				case QuestKind.KillEikthyr:

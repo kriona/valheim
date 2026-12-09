@@ -277,7 +277,7 @@ What one forager brings home from a full day's foraging, 12 plants, in each biom
 
 Foraging for food never goes to the Swamp or the Mountains, as nothing that grows wild there is food - a Swamp or Mountains village forages for food in the Black Forest, and goes to its own biome only for the seeds.
 
-Yellow mushrooms don't grow in the open - a village gets them raiding [burial chambers](#burial-chambers) or [sunken crypts](#sunken-crypts).
+Yellow mushrooms don't grow in the open - a village gets them raiding [burial chambers](#burial-chambers) or [sunken crypts](#sunken-crypts), or hunting [trolls](#trolls) in their caves.
 
 ### Chopping Trees
 
@@ -361,16 +361,16 @@ What 2 ghosts, 3 skeletons and a rancid remains for each of them drop, at least 
 
 ### Frost Caves
 
-What 1 frost cave chest, 1 crystal formation, 3 ulvs, a cultist and 2 bats for each of them drop - every creature fought (see [Fights](#fights)) - and the 5 strands of Fenris hair hanging in the cave's shrine. The numbers are for the 3 Vikings it takes, with 3 chests, 3 crystal formations, 5 strands, 9 ulvs, 3 cultists and 6 bats.
+What 1 frost cave chest, 3 ulvs, a cultist and 2 bats for each of them drop - every creature fought (see [Fights](#fights)) - and the 20 crystal formations and 5 strands of Fenris hair in the cave. The numbers are for the 3 Vikings it takes, with 3 chests, 20 crystal formations, 5 strands, 9 ulvs, 3 cultists and 6 bats.
 
 - Coins - 66
+- Crystals - 20
 - Obsidian - 20
 - Wolf fangs - 6.7
 - Red jute - 6
 - Fenris hair - 5
 - Rubies - 3.1
 - Leather scraps - 3
-- Crystals - 3
 - Silver protection idol - 1.8
 - Ulv trophy - 0.9
 - Silver necklaces - 0.6
@@ -380,11 +380,23 @@ What 1 frost cave chest, 1 crystal formation, 3 ulvs, a cultist and 2 bats for e
 
 ### Trolls
 
-What half a troll for each of them drops, at least 1 troll. The numbers are for 3 Vikings, with 2 trolls.
+What half a troll and two thirds of a troll cave chest for each of them drop, at least 1 troll and 2 chests - every troll fought (see [Fights](#fights)) - and the 4 yellow mushrooms each picks in the cave, at least 12. The numbers are for 3 Vikings, with 2 trolls, 2 chests and 12 yellow mushrooms.
 
-- Coins - 50
+- Coins - 92
+- Bone fragments - 15
+- Stone - 15
+- Wood - 15
+- Yellow mushrooms - 12
 - Troll hide - 10
+- Leather scraps - 4.8
+- Deer hide - 3.6
+- Rubies - 1.8
 - Troll trophy - 1
+- Silver necklaces - 0.3
+- Wooden protection idol - 1 in 12
+- Wooden battle idol - 1 in 23
+- Bronze protection idol - 1 in 58
+- Bronze battle idol - 1 in 58
 
 ### Greylings
 

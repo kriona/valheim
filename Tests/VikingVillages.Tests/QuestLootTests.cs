@@ -205,12 +205,24 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a troll hunt's 3 vikings pick the troll cave's 12 yellow mushrooms between them
+		/// </summary>
+		[Fact]
+		public void TrollHuntPicksYellowMushrooms()
+		{
+			for (int i = 0; i < 3; i++)
+			{
+				Assert.Equal(4, QuestLoot.PlantsPicked(QuestKind.HuntTrolls, 3, i));
+			}
+		}
+
+		/// <summary>
 		/// Checks that a quest with no plants to pick besides foraging, or a viking who isn't on the quest, picks none
 		/// </summary>
 		[Fact]
 		public void PicksNoneWithoutPlantsOrAPlace()
 		{
-			Assert.Equal(0, QuestLoot.PlantsPicked(QuestKind.HuntTrolls, 3, 0));
+			Assert.Equal(0, QuestLoot.PlantsPicked(QuestKind.HuntGhosts, 3, 0));
 			Assert.Equal(0, QuestLoot.PlantsPicked(QuestKind.Forage, 2, 0));
 			Assert.Equal(0, QuestLoot.PlantsPicked(QuestKind.RaidBurialChambers, 2, -1));
 			Assert.Equal(0, QuestLoot.PlantsPicked(QuestKind.RaidBurialChambers, 0, 0));
