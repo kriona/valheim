@@ -259,7 +259,7 @@ Unless the profession says otherwise:
 
 - Free time comes in the schedule, and in place of work that isn't needed that day. In it, Vikings idle, stroll and talk
 - "Free time (Mind the Shop)" - the Viking has finished their work for the day and idles in their shop for up to 2 hours, then may leave and walk around town
-- A PC Viking with nothing to do for their profession that day (an Adventurer with no quest, say) may take up a needed profession for the day: Hunter, Forager, Farmer, Woodcutter or Maintenance Worker - going on that profession's quests that day as well as their own. When food is very low, Adventurers take up Hunter or Farmer in place of a quest that isn't critical (see [Adventurer](#adventurer))
+- An Adventurer, Hunter, Woodcutter or the PC Forager with nothing to do for their profession that day (an Adventurer with no quest, a Hunter with enough lox meat in the city, a Woodcutter with enough wood, say) takes up a needed profession for the day: Hunter, Forager, Farmer, Woodcutter or Maintenance Worker, other than their own. They try them in an order of their own each day and keep the first with work for them until the day ends, going on that profession's quests that day as well as their own. Only with nothing needed in any of them is their work time free time. The Watch and the Farm Guards, whose work doesn't come and go, never take one up. When food is very low, Adventurers take up Hunter or Farmer in place of a quest that isn't critical (see [Adventurer](#adventurer))
 - PC Vikings also train and teach forsaken powers in their free time
 
 ## Gear
@@ -349,7 +349,7 @@ PC. Sleeps in the barracks, or their spouse's house.
 
 PC. Sleeps in the barracks, or their spouse's house.
 
-- With enough lox meat in the city (see [Chef](#chef)), their work time is free time
+- With enough lox meat in the city (see [Chef](#chef)), they take up another needed profession for the day - Forager, Farmer, Woodcutter or Maintenance Worker - and only with none needed is their work time free time (see [Free Time](#free-time))
 - They never hunt wild lox, or anything else wild, past the city's ground - while the city needs lox meat, they go on a hunt quest instead (see [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked))
 - A hunt quest goes after lox and comes home after the last kill. A Plains hunt brings home feathers too
 - When the Weaver is short of lox pelts for lox capes, hunters go on a quest to hunt lox in the Plains
@@ -359,7 +359,7 @@ PC. Sleeps in the barracks, or their spouse's house.
 
 PC. Sleeps in the barracks.
 
-- With enough wood in the city (see [Storage Hall](#maintenance-worker)), their work time is free time
+- With enough wood in the city (see [Storage Hall](#maintenance-worker)), they take up another needed profession for the day - Hunter, Forager, Farmer or Maintenance Worker - and only with none needed is their work time free time (see [Free Time](#free-time))
 - Short of wood, they go on a chop trees quest, and stock the chests when they're back
 
 ### Forager
@@ -367,7 +367,7 @@ PC. Sleeps in the barracks.
 2 NPC Foragers, who can be married and sleep in a tavern or their spouse's house, and 1 PC Forager, who sleeps in the barracks.
 
 - The PC Forager goes to the Plains for cloudberries; the NPC Foragers go to the Meadows for dandelions and raspberries
-- When one biome's plants aren't needed, the Foragers can switch to the other's. When nothing is needed, their work time is free time
+- When one biome's plants aren't needed, the Foragers can switch to the other's. When nothing is needed, the PC Forager takes up another needed profession for the day (see [Free Time](#free-time)), and the NPC Foragers' work time is free time
 - With the Bakery's cloudberry chest full, the PC Forager needn't forage for cloudberries
 - They pick nothing wild past the city's ground - each plant comes from a forage quest, sent while the chests keeping it have room for more (see [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked))
 
