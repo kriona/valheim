@@ -261,4 +261,4 @@ Only a [city](CITIES.md#prepare-for-wedding) has it. Two of its Vikings engaged 
 - Everyone mingles until 18:20, when the Watch go back to their posts, the couple go straight to bed, and everyone else goes to the taverns early, gathering there until bed
 - No Dvergr envoy comes that day, and no raid comes for a player in or near the city
 - 2 or more of the city's Vikings dying, or one of the couple dying, calls it off until the next day
-- The couple are married at the ceremony, or as the day ends when it didn't get that far, and the Clean Up Celebration comes the next day, when the Vikings take back their caps and Tankards as after the festival, and the couple their crowns to the Jarl's wardrobe
+- The couple are married at the ceremony, or as the day ends when it didn't get that far, and the Clean Up Celebration comes the next day, when the Vikings take back their caps and Tankards as after the festival, and the couple give their crowns back to the Jarl, who puts them away in their wardrobe

@@ -232,7 +232,7 @@ namespace VikingVillages
 				}
 				if (runs && CityReaches(taker.transform.position) && taker.humanoid.GetInventory().HaveEmptySlot())
 				{
-					return(new HandCrownJob(this, taker));
+					return(new HandCrownJob(this, taker, false));
 				}
 				Container chest = (HomeOf(member, out VillagePaths.House house) ? CrownChestIn(chests, house) : null);
 				if (chest != null)
@@ -244,23 +244,50 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// A city's Jarl handing one of a wedding's couple their Midsummer Crown - walking up to them until within
-		/// CrownHandReach and holding it out to them, giving up after CrownHandGiveUp seconds or when they fall asleep
+		/// Finds the city's Jarl for one of a wedding's couple to give their Midsummer Crown back to - one this client
+		/// runs, up, somewhere the viking may go (see CityReaches), and with room for it
+		/// </summary>
+		/// <returns>The Jarl's life, or null when there's none to give it to now</returns>
+		private VillageLife CrownJarl()
+		{
+			foreach (VillageLife other in All)
+			{
+				if (other == this || other == null || !other.active || other.village != village || !other.nview.IsOwner() || !other.IsCityJarl() || other.IsTraveler())
+				{
+					continue;
+				}
+				if (!other.humanoid.IsDead() && !other.Asleep() && CityReaches(other.transform.position) && other.humanoid.GetInventory().HaveEmptySlot())
+				{
+					return(other);
+				}
+			}
+			return(null);
+		}
+
+		/// <summary>
+		/// A city's Jarl handing one of a wedding's couple their Midsummer Crown, or one of the couple giving theirs back
+		/// to the Jarl after the wedding - walking up to the other until within CrownHandReach and holding it out to them,
+		/// giving up after CrownHandGiveUp seconds or when the other falls asleep. The Jarl carries a crown given back
+		/// to put back in their wardrobe (see FindWeddingCrownsWork)
 		/// </summary>
 		private class HandCrownJob : Job
 		{
 			private readonly VillageLife taker;
+			private readonly bool back;
 			private float giveUpAt;
 			private float actAt = -1f;
 
 			/// <summary>
 			/// Makes the job
 			/// </summary>
-			/// <param name="owner">The Jarl's life</param>
-			/// <param name="member">The life of the one of the couple it hands the crown to</param>
-			public HandCrownJob(VillageLife owner, VillageLife member) : base(owner)
+			/// <param name="owner">The life of the viking handing the crown over</param>
+			/// <param name="to">The life of the viking it hands the crown to</param>
+			/// <param name="giveBack">True for one of the couple giving their crown back to the Jarl, false for the Jarl
+			/// handing one of the couple theirs</param>
+			public HandCrownJob(VillageLife owner, VillageLife to, bool giveBack) : base(owner)
 			{
-				taker = member;
+				taker = to;
+				back = giveBack;
 			}
 
 			/// <summary>
@@ -272,7 +299,7 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Finds the one of the couple it hands the crown to
+			/// Finds the viking it hands the crown to
 			/// </summary>
 			/// <returns>Them</returns>
 			public override Character Focus()
@@ -286,11 +313,16 @@ namespace VikingVillages
 			/// <returns>What it's doing</returns>
 			public override string Describe()
 			{
+				if (back)
+				{
+					return("Giving " + ((taker != null) ? taker.LogName() : "the Jarl") + " back the Midsummer Crown");
+				}
 				return("Handing " + ((taker != null) ? taker.LogName() : "the couple") + " a Midsummer Crown for the wedding");
 			}
 
 			/// <summary>
-			/// Walks up to the one of the couple and holds the crown out to them, handing it over once it has reached out
+			/// Walks up to the viking it hands the crown to and holds it out to them, handing it over once it has reached
+			/// out
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once it has handed it over, or it can't</returns>
@@ -328,12 +360,30 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Hands one of the crowns the Jarl carries to the one of the couple as their own
+			/// Hands one of the crowns the Jarl carries to the one of the couple as their own, or the crown one of the
+			/// couple holds back to the Jarl, carried to put away
 			/// </summary>
 			private void Act()
 			{
-				ItemDrop.ItemData crown = life.HeldCrowns().Find((ItemDrop.ItemData item) => item.m_stack > 0);
 				Inventory inventory = taker.humanoid.GetInventory();
+				if (back)
+				{
+					ItemDrop.ItemData own = CityFestiveGear.Own(life.humanoid.GetInventory(), CityCrafts.Crown);
+					if (own == null || !inventory.HaveEmptySlot())
+					{
+						return;
+					}
+					life.humanoid.UnequipItem(own, false);
+					if (taker.CarryLaden(own, 1, CarryCrowns) < 1)
+					{
+						return;
+					}
+					life.humanoid.GetInventory().RemoveItem(own, 1);
+					Plugin.Log.LogInfo("City: " + life.LogName() + " gives " + taker.LogName() + " back the Midsummer Crown from their wedding");
+					TestLog.Count("City celebrations", "wedding crowns given back");
+					return;
+				}
+				ItemDrop.ItemData crown = life.HeldCrowns().Find((ItemDrop.ItemData item) => item.m_stack > 0);
 				if (crown == null || !inventory.HaveEmptySlot())
 				{
 					return;

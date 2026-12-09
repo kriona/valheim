@@ -777,7 +777,7 @@ See [Harvest Festival](EVENTS.md#harvest-festival) in EVENTS.md.
 ### Clean Up Celebration
 
 - ✅Can only be triggered by another event
-- ✅In their free time, spread out, the Vikings living in the taverns and barracks take back what they used: Celebratory Caps to the Weaver Shop, Tankards to the taverns, and Midsummer Crowns to the Jarl, who puts them away at night - the couple take their crowns to the Jarl's wardrobe themselves
+- ✅In their free time, spread out, the Vikings living in the taverns and barracks take back what they used: Celebratory Caps to the Weaver Shop, Tankards to the taverns, and Midsummer Crowns to the Jarl, who puts them away - the couple find the Jarl wherever they are and give their crowns back to them, rather than going up to the Jarl's wardrobe
 
 ### Prepare for Wedding
 

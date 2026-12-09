@@ -125,8 +125,8 @@ namespace VikingVillages
 		/// Finds a city viking's errand for its celebration gear (see CityFestiveGear) - the first item it lacks of what
 		/// it wants, from the chest that holds one nearest it, or the first it holds, to the chest with room for it nearest
 		/// it - looking every CelebrationGearLook seconds. One of a wedding's couple the Jarl couldn't hand its Midsummer
-		/// Crown to takes it from a chest of its own home, where the Jarl leaves it (see FindWeddingCrownsWork), and takes
-		/// it back to the chest the city keeps them in
+		/// Crown to takes it from a chest of its own home, where the Jarl leaves it (see FindWeddingCrownsWork), and after
+		/// the wedding gives it back to the Jarl (see CrownJarl), who puts it away
 		/// </summary>
 		/// <returns>The job, or null when it has none</returns>
 		private Job FindCelebrationGearWork()
@@ -152,8 +152,13 @@ namespace VikingVillages
 			if (errand == CityFestiveGear.Errand.Return)
 			{
 				ItemDrop.ItemData held = CityFestiveGear.Own(inventory, null, !jarl);
-				bool crown = (held.m_dropPrefab.name == CityCrafts.Crown);
-				Container store = Nearest(CityFestiveGear.SourcesOf(chests, held.m_dropPrefab.name, (crown ? null : house)).FindAll((Container chest) => CityChests.KeepsOf(chest) != null && CityChests.RoomIn(CityChests.KeepsOf(chest), chest, held) > 0));
+				// A crown from a wedding goes back to the Jarl, wherever they are, rather than up to their wardrobe
+				if (held.m_dropPrefab.name == CityCrafts.Crown)
+				{
+					VillageLife crownJarl = CrownJarl();
+					return((crownJarl != null) ? new HandCrownJob(this, crownJarl, true) : null);
+				}
+				Container store = Nearest(CityFestiveGear.SourcesOf(chests, held.m_dropPrefab.name, house).FindAll((Container chest) => CityChests.KeepsOf(chest) != null && CityChests.RoomIn(CityChests.KeepsOf(chest), chest, held) > 0));
 				return((store != null) ? new CelebrationGearJob(this, store, held.m_dropPrefab.name, false) : null);
 			}
 			foreach (string item in wanted)
