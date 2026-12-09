@@ -448,7 +448,6 @@ NPC. Stays in the city and farm, can be married, sleeps in a tavern or their spo
 - A Farmer who hasn't finished the day's plots skips free time, the tavern and sleep until they're done. At night, 2 gate guards lower the drawbridge, open the gates and go out with them, guarding them while they work, and come back in with them
 - Before any work that uses the Farming skill, asks a Farm Guard to use Yagluth's power
 - Does the work that takes the Farming skill, leaving the rest to the Farm Guards
-- Starts the longest work first - tending the fields before harvesting honey, say
 - Grinds barley (but doesn't spin)
 - Tends the fields of onions, barley and flax:
   - Crops grow on a rotation: barley, onions and flax take 2.78 days to grow, so each field runs a 4-day cycle - growing days 1-3, harvested day 4
