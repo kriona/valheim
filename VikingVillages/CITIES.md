@@ -283,8 +283,6 @@ Unless the profession says otherwise:
 
 City Vikings do different jobs from village Vikings. Each Viking has a profession, which decides their jobs and schedule.
 
-Each profession is audited in detail in the debug log, to catch problems - a Baker short of flour, Hunters not bringing home enough meat, a Chef without the time to restock the others' chests and the like.
-
 In debug mode, pointing at one of the city's chests shows what it's for - the items it holds and how many it's stocked to.
 
 "1 chest" of something means one reinforced chest's worth of slots, 24, wherever they are - a player may move things around. A chest of another size says so where it's listed, like the Farmhouse's 5x2 chests. The Vikings keep like things together, and move them into and out of their own chests. Each chest keeps only what belongs in it: what a player puts in the wrong chest - a stack of stone in the wood chest, say - the Maintenance Worker moves to the chest it belongs in, sorting across as many chests as it takes (see [Maintenance Worker](#maintenance-worker)).
