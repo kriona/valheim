@@ -44,7 +44,7 @@ namespace VikingVillages
 				return(null);
 			}
 			nextDayWorkLook = Time.time + DayWorkInterval;
-			bool veryLow = (CityFood.Of(village, VillageChests(village)) == CityFood.Level.VeryLow);
+			bool veryLow = (CityFood.Of(village) == CityFood.Level.VeryLow);
 			foreach (CityProfessions.Profession profession in CityDayWork.Candidates(CityProfessions.Of(zdo), Peaceful(), veryLow, zdo.m_uid.GetHashCode(), day))
 			{
 				dayWorkTrial = profession;

@@ -236,7 +236,7 @@ namespace VikingVillages
 			// A city counts its food in days of its own meals (see CityFood)
 			if (village.IsCity())
 			{
-				return(VillageRespawn.Settled(village) && CityFood.Of(village, VillageChests(village)) != CityFood.Level.Enough);
+				return(VillageRespawn.Settled(village) && CityFood.Of(village) != CityFood.Level.Enough);
 			}
 			return(FoodShort(ChestFoodWithinReach(village, out int _), village.Vikings().Count, VillageRespawn.Settled(village)));
 		}

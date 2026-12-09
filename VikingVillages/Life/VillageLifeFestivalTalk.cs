@@ -26,7 +26,7 @@ namespace VikingVillages
 		/// <returns>True when it is</returns>
 		private bool CityLowOnFood()
 		{
-			return(CityFood.Of(village, VillageChests(village)) != CityFood.Level.Enough);
+			return(CityFood.Of(village) != CityFood.Level.Enough);
 		}
 
 		/// <summary>

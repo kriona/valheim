@@ -505,7 +505,7 @@ namespace VikingVillages
 			long today = EnvMan.instance.GetDay();
 			Step noted = Noted(village);
 			bool settled = Settled(village.Zdo.GetLong(FirstDayKey, -1L), today);
-			CityFood.Level food = CityFood.Of(village, VillageLife.VillageChests(village));
+			CityFood.Level food = CityFood.Of(village);
 			return(CanPrepareHarvest(noted.Stage, settled, food, CoinsOf(village)));
 		}
 
@@ -516,7 +516,7 @@ namespace VikingVillages
 		/// <returns>True, as it always starts</returns>
 		internal static bool PrepareHarvest(Village village)
 		{
-			bool low = (CityFood.Of(village, VillageLife.VillageChests(village)) != CityFood.Level.Enough);
+			bool low = (CityFood.Of(village) != CityFood.Level.Enough);
 			village.Zdo.Set(FireworksKey, ShowSize(low));
 			Set(village, new Step(Stage.PrepareHarvest, EnvMan.instance.GetDay()));
 			return(true);

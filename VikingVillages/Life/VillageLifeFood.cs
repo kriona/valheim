@@ -436,7 +436,7 @@ namespace VikingVillages
 			{
 				return(true);
 			}
-			return(npc && CityFood.LeftForPC(PrefabNames.Of(item.m_dropPrefab), CityFood.Of(village, VillageChests(village)), CityFood.PCFoodLeft(village)));
+			return(npc && CityFood.LeftForPC(PrefabNames.Of(item.m_dropPrefab), CityFood.Of(village), CityFood.PCFoodLeft(village)));
 		}
 
 		/// <summary>

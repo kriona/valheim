@@ -217,12 +217,12 @@ namespace VikingVillages
 		/// day's food each restocked (see CityRestock) - against what its vikings eat in a day,
 		/// at most every CountInterval seconds, and writing a change to the log. With none of its vikings loaded, it
 		/// keeps the level it last worked out (see KeptLevel) and writes nothing, so the first line written is for a
-		/// city with vikings in it
+		/// city with vikings in it. Its chests the vikings use are listed only when they're counted, since a viking
+		/// checks the level for each food it looks at
 		/// </summary>
 		/// <param name="village">The city</param>
-		/// <param name="chests">Its chests the vikings use</param>
 		/// <returns>Its level</returns>
-		internal static Level Of(Village village, List<Container> chests)
+		internal static Level Of(Village village)
 		{
 			ZDOID id = village.Zdo.m_uid;
 			bool known = levels.TryGetValue(id, out Level was);
@@ -231,16 +231,18 @@ namespace VikingVillages
 				return(KeptLevel(known, was));
 			}
 			countedAt[id] = Time.time;
+			List<Container> chests = VillageLife.VillageChests(village);
 			int food = 0;
 			int pcFood = 0;
 			foreach (Container chest in chests)
 			{
 				foreach (ItemDrop.ItemData item in chest.GetInventory().GetAllItems())
 				{
-					if (item.m_dropPrefab != null && CityMeal(item.m_dropPrefab.name))
+					string name = PrefabNames.Of(item.m_dropPrefab);
+					if (name != null && CityMeal(name))
 					{
 						food += item.m_stack;
-						pcFood += (InDiet(item.m_dropPrefab.name, false) ? item.m_stack : 0);
+						pcFood += (InDiet(name, false) ? item.m_stack : 0);
 					}
 				}
 			}
@@ -268,7 +270,7 @@ namespace VikingVillages
 				}
 				foreach (ItemDrop.ItemData item in carried.GetAllItems())
 				{
-					if (item.m_dropPrefab != null && CityMeal(item.m_dropPrefab.name))
+					if (item.m_dropPrefab != null && CityMeal(PrefabNames.Of(item.m_dropPrefab)))
 					{
 						food += item.m_stack;
 					}
