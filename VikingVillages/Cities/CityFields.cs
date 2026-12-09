@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Vikings;
 using UnityEngine;
 
 namespace VikingVillages
@@ -6,10 +7,12 @@ namespace VikingVillages
 	/// <summary>
 	/// The 4-day rotation of a city's fields (see CITIES.md's Farmer) - each field split into 4 quarters by its rows,
 	/// and each day one quarter ready to harvest and plant again, the others growing. A new city's crops are planted a
-	/// quarter at each stage, so the rotation runs from its first day: the last quarter ready, the third planted
-	/// RotationStep seconds before the second, the second RotationStep before the first, and the first just planted.
-	/// The Farmers and Farm Guards only work the quarter that's ready - the Farmers harvesting, both planting - and
-	/// while the city is low on food the Farmers also harvest barley that's ready in the quarters beside it
+	/// quarter at each stage, so the rotation runs from its first day: the last quarter grown already, the third
+	/// planted RotationStep seconds before the second, the second RotationStep before the first, and the first just
+	/// planted - the third no earlier than the start of the game's clock, so on a world still in its first day it
+	/// ripens later on the second. The Farmers and Farm Guards only work the quarter that's ready - the Farmers
+	/// harvesting, both planting - and while the city is low on food the Farmers also harvest barley that's ready in
+	/// the quarters beside it
 	/// </summary>
 	internal static class CityFields
 	{
@@ -19,11 +22,9 @@ namespace VikingVillages
 		internal const int Quarters = 4;
 
 		/// <summary>
-		/// How far apart in age a new city's quarters are planted, in seconds, and how old the ready quarter's crops are
-		/// made, past any crop's growing time
+		/// How far apart in age a new city's growing quarters are planted, in seconds
 		/// </summary>
 		internal const float RotationStep = 1800f;
-		internal const float ReadyAge = 20000f;
 
 		/// <summary>
 		/// The crop the Farmers harvest from the quarters beside the ready one while the city is low on food
@@ -47,13 +48,36 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out how old a new city's crops in a quarter are made as they're planted
+		/// Checks whether a new city's crops in a quarter start grown, ready to harvest on the day the city is built,
+		/// rather than planted
+		/// </summary>
+		/// <param name="quarter">The quarter</param>
+		/// <returns>True for the last quarter</returns>
+		internal static bool GrownAtStart(int quarter)
+		{
+			return(quarter >= Quarters - 1);
+		}
+
+		/// <summary>
+		/// Works out how old a new city's crops in a growing quarter are made as they're planted
 		/// </summary>
 		/// <param name="quarter">The quarter</param>
 		/// <returns>Their age, in seconds</returns>
 		internal static float StartAge(int quarter)
 		{
-			return((quarter >= Quarters - 1) ? ReadyAge : quarter * RotationStep);
+			return(quarter * RotationStep);
+		}
+
+		/// <summary>
+		/// Works out when a new city's crops in a growing quarter were planted, as long ago as their age (see StartAge)
+		/// but no earlier than the start of the game's clock (see NetTime.Before)
+		/// </summary>
+		/// <param name="now">The game's time, in ticks</param>
+		/// <param name="quarter">The quarter</param>
+		/// <returns>The time they were planted, in ticks</returns>
+		internal static long PlantedAt(long now, int quarter)
+		{
+			return(NetTime.Before(now, StartAge(quarter)));
 		}
 
 		/// <summary>

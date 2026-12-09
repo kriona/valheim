@@ -1,4 +1,5 @@
 using System.Linq;
+using Kriona.Vikings;
 using Xunit;
 
 namespace VikingVillages.Tests
@@ -21,6 +22,21 @@ namespace VikingVillages.Tests
 			Assert.Equal(0f, CityBrewing.StartAge(1));
 			Assert.Equal(CityBrewing.DayLength, CityBrewing.StartAge(2));
 			Assert.Equal(CityBrewing.DayLength, CityBrewing.StartAge(3));
+		}
+
+		/// <summary>
+		/// Checks that a fermenter is set as long ago as its age, but never before the start of the game's clock, where
+		/// the game would throw turning the time into a DateTime, nor at 0, which it reads as empty
+		/// </summary>
+		[Fact]
+		public void SetsNoEarlierThanTheClock()
+		{
+			long early = NetTime.Ticks(1000f);
+			Assert.Equal(early, CityBrewing.StartedAt(early, 0));
+			Assert.Equal(1L, CityBrewing.StartedAt(early, 2));
+			// A new world's clock starts at 2040 seconds
+			long start = NetTime.Ticks(2040f);
+			Assert.Equal(start - NetTime.Ticks(CityBrewing.DayLength), CityBrewing.StartedAt(start, 2));
 		}
 
 		/// <summary>

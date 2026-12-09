@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Vikings;
 using UnityEngine;
 
 namespace VikingVillages
@@ -54,6 +55,18 @@ namespace VikingVillages
 		internal static float StartAge(int index)
 		{
 			return(((index / 2) % 2 == 1) ? DayLength : 0f);
+		}
+
+		/// <summary>
+		/// Works out when a new city's fermenter was set, as long ago as its age (see StartAge) but no earlier than the
+		/// start of the game's clock (see NetTime.Before)
+		/// </summary>
+		/// <param name="now">The game's time, in ticks</param>
+		/// <param name="index">The fermenter's place among the Brewery's, from 0</param>
+		/// <returns>The time it was set, in ticks</returns>
+		internal static long StartedAt(long now, int index)
+		{
+			return(NetTime.Before(now, StartAge(index)));
 		}
 
 		/// <summary>
@@ -156,9 +169,8 @@ namespace VikingVillages
 			{
 				return;
 			}
-			long age = (long)(StartAge(index) * System.TimeSpan.TicksPerSecond);
 			zdo.Set(ZDOVars.s_content, StartBase(index).GetStableHashCode());
-			zdo.Set(ZDOVars.s_startTime, ZNet.instance.GetTime().Ticks - age);
+			zdo.Set(ZDOVars.s_startTime, StartedAt(ZNet.instance.GetTime().Ticks, index));
 			zdo.Set(DaysKey, DaysFor(index, EnvMan.instance.GetDay()));
 		}
 

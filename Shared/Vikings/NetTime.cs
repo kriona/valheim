@@ -25,5 +25,18 @@ namespace Kriona.Vikings
 		{
 			return((long)(seconds * TimeSpan.TicksPerSecond));
 		}
+
+		/// <summary>
+		/// Works out a time some seconds before another, kept at 1 tick or later - the game turns the times it saves in
+		/// ZDOs into a DateTime, which throws on a time before 0, and Plant and Fermenter read a time of 0 as unset, so
+		/// when the clock hasn't run that long it comes out at the clock's start
+		/// </summary>
+		/// <param name="now">The time to count back from, in ticks</param>
+		/// <param name="seconds">How many seconds before it</param>
+		/// <returns>The time in ticks, at least 1</returns>
+		public static long Before(long now, float seconds)
+		{
+			return(Math.Max(1L, now - Ticks(seconds)));
+		}
 	}
 }

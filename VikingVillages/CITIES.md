@@ -449,7 +449,7 @@ NPC. Stays in the city and farm, can be married, sleeps in a tavern or their spo
 - Grinds barley (but doesn't spin)
 - Tends the fields of onions, barley and flax:
   - Crops grow on a rotation: barley, onions and flax take 2.78 days to grow, so each field runs a 4-day cycle - growing days 1-3, harvested day 4
-  - A new city's crops are planted a quarter at each stage: 0 seconds, 1,800 seconds, 3,600 seconds and ready to harvest
+  - A new city's crops are planted a quarter at each stage: 0 seconds, 1,800 seconds, 3,600 seconds and grown already, ready to harvest. A city built on a world's first day plants the 3,600-second quarter as the world's clock started, so it ripens later on the second day
   - The Farmers only work the quarter that's ready - harvesting it, then planting it again - one quarter a day
   - When the city is low on food, they also harvest barley that's ready in the quarters beside the one they're working that day. Once food isn't low, they leave ready barley in other quarters for its own day again
   - Each quarter of onions is planted with enough onions left to seed that the field keeps itself going

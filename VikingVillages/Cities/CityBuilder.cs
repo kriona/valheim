@@ -1038,7 +1038,8 @@ namespace VikingVillages
 		/// Plants one of a field's spots with its crop's sapling, or its seed sapling for a spot that grows seeds, turned
 		/// at random, the way a village's fields are planted (see FarmFields.Plant) but without the cultivator's effect,
 		/// since a city plants thousands at once - planted as long ago as its quarter's stage of the rotation (see
-		/// CityFields.StartAge)
+		/// CityFields.PlantedAt), or for the quarter ready on the city's first day, grown already the way the game grows
+		/// the sapling (see Plant.Grow) - one of its grown crops at random, scaled between its sizes
 		/// </summary>
 		/// <param name="item">The plant</param>
 		/// <param name="position">Where it grows, on the ground</param>
@@ -1050,13 +1051,25 @@ namespace VikingVillages
 			{
 				return;
 			}
-			GameObject instance = Object.Instantiate(prefab, position, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
-			// Planted as long ago as its quarter's stage of the fields' rotation (see CityFields)
+			Quaternion rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
+			Plant sapling = prefab.GetComponent<Plant>();
+			// A vine grows against a piece it finds as it grows, so it's left to grow as a sapling
+			if (CityFields.GrownAtStart(item.Quarter) && sapling != null && sapling.m_grownPrefabs.Length > 0 && sapling.m_attachDistance <= 0f)
+			{
+				GameObject grown = Object.Instantiate(sapling.m_grownPrefabs[Random.Range(0, sapling.m_grownPrefabs.Length)], position, rotation);
+				ZNetView grownView = grown.GetComponent<ZNetView>();
+				if (grownView != null && grownView.GetZDO() != null)
+				{
+					float scale = Random.Range(sapling.m_minScale, sapling.m_maxScale);
+					grownView.SetLocalScale(new Vector3(scale, scale, scale));
+				}
+				return;
+			}
+			GameObject instance = Object.Instantiate(prefab, position, rotation);
 			ZNetView view = instance.GetComponent<ZNetView>();
 			if (view != null && view.IsValid() && ZNet.instance != null)
 			{
-				long age = (long)(CityFields.StartAge(item.Quarter) * System.TimeSpan.TicksPerSecond);
-				view.GetZDO().Set(ZDOVars.s_plantTime, ZNet.instance.GetTime().Ticks - age);
+				view.GetZDO().Set(ZDOVars.s_plantTime, CityFields.PlantedAt(ZNet.instance.GetTime().Ticks, item.Quarter));
 			}
 		}
 

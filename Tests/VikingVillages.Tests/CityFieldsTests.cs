@@ -1,3 +1,4 @@
+using Kriona.Vikings;
 using UnityEngine;
 using Xunit;
 
@@ -24,7 +25,7 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks that the last quarter is ready the day the crops are planted and each before it on the days after,
-		/// and that each quarter's crops start as old as its turn needs
+		/// and that each quarter's crops start as old as its turn needs, the last grown already
 		/// </summary>
 		[Fact]
 		public void RotatesQuarters()
@@ -36,7 +37,26 @@ namespace VikingVillages.Tests
 			Assert.Equal(3, CityFields.ReadyQuarter(14, 10));
 			Assert.Equal(0f, CityFields.StartAge(0));
 			Assert.Equal(CityFields.RotationStep * 2f, CityFields.StartAge(2));
-			Assert.Equal(CityFields.ReadyAge, CityFields.StartAge(3));
+			Assert.False(CityFields.GrownAtStart(0));
+			Assert.False(CityFields.GrownAtStart(2));
+			Assert.True(CityFields.GrownAtStart(3));
+		}
+
+		/// <summary>
+		/// Checks that a quarter's crops are planted as long ago as its age on an old world, and never before the start of
+		/// the game's clock on a young one, where the game would throw turning the time into a DateTime
+		/// </summary>
+		[Fact]
+		public void PlantsNoEarlierThanTheClock()
+		{
+			// Day 1 07:19, as a new world's city is built
+			long young = NetTime.Ticks(2349f);
+			Assert.Equal(young, CityFields.PlantedAt(young, 0));
+			Assert.Equal(young - NetTime.Ticks(CityFields.RotationStep), CityFields.PlantedAt(young, 1));
+			Assert.Equal(1L, CityFields.PlantedAt(young, 2));
+			// Day 20
+			long old = NetTime.Ticks(20f * 1800f);
+			Assert.Equal(old - NetTime.Ticks(CityFields.RotationStep * 2f), CityFields.PlantedAt(old, 2));
 		}
 
 		/// <summary>
