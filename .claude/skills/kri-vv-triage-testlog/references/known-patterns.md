@@ -55,3 +55,9 @@ What test runs show that's been looked into and isn't a bug. Triage leaves these
 - **Looks like:** `Training:` lines ending "stops sparring because it's wounded, after 14 swings of 14 tried", often with a heavy weapon like the Stagbreaker, and `piece_TrainingDummy` near the top of the totals' `Damage taken by vikings` - about 200 in a long run
 - **Why it's fine:** the dummy hits back for about 1 damage a blow, about 7 a session, whatever the weapon. A viking with no food in them is at the base 25 max health, so about seven blows take them below the three quarters that counts as wounded (`Wounded`), and they stop and eat or rest as meant
 - **An issue when:** a session costs much more than about 7 health, a `Hurt:` warning (written only when health itself falls) names the dummy as a hit seconds before, or a viking with food in them stops wounded after a few swings
+
+## Most of a city's vikings calling the Barracks home
+
+- **Looks like:** 40-odd of a city's 62 `came to the village ... calling the house at ... home` lines naming the same house, and the move-in line's `calling home` part giving the Barracks most of them
+- **Why it's fine:** every unmarried PC Viking of a city lives in the Barracks (`CityHomes.DesignFor`), and the user chose to keep it that way. The arrival line reads the home after the wedding, so a viking who married into a spouse's house is logged with that house
+- **An issue when:** a married viking still calls the Barracks home, a house other than the Barracks or a tavern holds more than 2, or vikings crowding its doors pile up `Stuck:` or `Twitching:` lines there
