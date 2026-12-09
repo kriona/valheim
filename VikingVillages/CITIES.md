@@ -625,7 +625,6 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 - At night, one of each gate's 2 guards stays by the gate and the other stands on the wall above it, watching for anyone outside who needs letting in. When someone outside waves, the one on the wall calls down "[Name], open the gates!", naming the guard below
 - ✅With a player or a Viking standing on the drawbridge, the gates neither open nor close, and while one stands where the raised drawbridge would come down, they stay shut. At a player on the drawbridge, a guard shouts "In or out, make up your mind!" every so often, and the other guard now and then remarks "My cat does the same thing." or "My dog does the same thing."
 - A quest coming home in the night shouts and waves from outside, and the night watch opens the gates; the last of them in has them closed again
-- A player leaving at night talks to the guard by the gate, or opens a gate themselves. The guard opens the gates, and closes them once the player has gone out, or after 10 seconds
 - A player coming to the gate from outside at night hears the guard on the wall shout "Greetings, traveler! Wave if you want us to let you enter the city." - or, from a guard who knows them, "Welcome back, [name]! Wave if you want us to let you enter again." The player has to use the wave emote
 
 ## Defense
