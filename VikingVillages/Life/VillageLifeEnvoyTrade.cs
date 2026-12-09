@@ -30,7 +30,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Has the Merchant strike their deal with a mage keeping with them, when it's near and they haven't struck one
-		/// this visit - the Dvergr buying the city's excess, then the city buying what they brought (see CityEnvoyTrade)
+		/// this visit - the Dvergr buying the city's excess, then the city buying what they brought (see CityEnvoyTrade) -
+		/// shaking the mage's hand on it once they've talked it over (see ShakeHandsWith)
 		/// </summary>
 		/// <param name="mage">The mage</param>
 		private void StrikeEnvoyDeal(EnvoyLife mage)
@@ -87,7 +88,9 @@ namespace VikingVillages
 			TakeFromCity(chests, CoinsPrefab, paid);
 			Plugin.Log.LogInfo("City: " + LogName() + " strikes a deal with the Dvergr envoy, who brought " + budget + " coins - selling " + DescribeDeal(sold) + " for " + earned + " coins" + ((stored < earned) ? " (" + stored + " fit in the chests)" : "") + ", and buying " + DescribeDeal(bought) + " for " + paid + " coins");
 			TestLog.Count("City", "Merchant struck a deal with the Dvergr envoy");
-			SayDeal(mage.Body(), (sold.Count > 0) ? ((bought.Count > 0) ? EnvoySpeech.DealBoth : EnvoySpeech.DealBought) : ((bought.Count > 0) ? EnvoySpeech.DealSold : EnvoySpeech.DealNone));
+			Character body = mage.Body();
+			float talking = SayDeal(body, (sold.Count > 0) ? ((bought.Count > 0) ? EnvoySpeech.DealBoth : EnvoySpeech.DealBought) : ((bought.Count > 0) ? EnvoySpeech.DealSold : EnvoySpeech.DealNone));
+			Later(talking, () => ShakeHandsWith(body, "on the deal with the Dvergr envoy"));
 		}
 
 		/// <summary>
@@ -252,11 +255,12 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="mage">The mage</param>
 		/// <param name="talks">The talks to pick from</param>
-		private void SayDeal(Character mage, string[][] talks)
+		/// <returns>How long the talk takes, in seconds, 0 without the mage</returns>
+		private float SayDeal(Character mage, string[][] talks)
 		{
 			if (mage == null)
 			{
-				return;
+				return(0f);
 			}
 			string[] talk = talks[Random.Range(0, talks.Length)];
 			for (int i = 0; i < talk.Length; i++)
@@ -271,6 +275,7 @@ namespace VikingVillages
 					}
 				});
 			}
+			return(EnvoyDealTurn * talk.Length);
 		}
 	}
 }

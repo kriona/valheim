@@ -163,6 +163,12 @@ namespace VikingVillages
 			public bool KissAfter;
 
 			/// <summary>
+			/// Whether the one who started it steps in and shakes the other's hand as it starts, as a city's Jarl welcoming
+			/// a traveler does (see GreetGuestJob)
+			/// </summary>
+			public bool ShakeFirst;
+
+			/// <summary>
 			/// Starts a talk, with the viking that started it speaking first, about what's going on around it - or with or
 			/// about a traveler (see TravelerTalk), or now and then about one of the village's dead whose name one of them
 			/// goes by without having known them, before anything else (see VillageFallen.Namesake), one of the village's
@@ -378,6 +384,12 @@ namespace VikingVillages
 			private bool met;
 
 			/// <summary>
+			/// When it stops stepping in to shake hands, for a talk that starts with a handshake, in Time.time seconds, or -1
+			/// before it starts to
+			/// </summary>
+			private float shakeStepUntil = -1f;
+
+			/// <summary>
 			/// How the head of a partner staying in its seat moves as it talks, which this job sets for it
 			/// </summary>
 			private VikingPoses.TalkMode partnerMode = VikingPoses.TalkMode.None;
@@ -405,7 +417,9 @@ namespace VikingVillages
 			/// <summary>
 			/// Walks to the other viking, then faces it and speaks or listens in turn - in the rain, when they talk inside
 			/// (see TalkSession), the leader walks to the spot in its house and waits there, and the other follows it in.
-			/// A partner staying in its seat speaks its turns from there, and the talk ends once it gets up
+			/// A partner staying in its seat speaks its turns from there, and the talk ends once it gets up. The leader of a
+			/// talk that starts with a handshake steps in and shakes the other's hand once both have met (see
+			/// StepInToShake)
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once the talk is over</returns>
@@ -481,6 +495,10 @@ namespace VikingVillages
 					SetMode(VikingPoses.TalkMode.None);
 					return(false);
 				}
+				if (session.Leader == life && !session.Started && session.ShakeFirst && StepInToShake(other))
+				{
+					return(false);
+				}
 				if (session.Leader == life && !session.Started)
 				{
 					session.Started = true;
@@ -506,6 +524,31 @@ namespace VikingVillages
 				if (session.Seated)
 				{
 					SetPartnerMode(other, (session.Speaker == other) ? VikingPoses.TalkMode.Speaking : VikingPoses.TalkMode.Listening);
+				}
+				return(false);
+			}
+
+			/// <summary>
+			/// Steps in toward the other, to ShakeApart or for ShakeStepTime, then shakes their hand (see HandshakePose),
+			/// for a talk that starts with a handshake
+			/// </summary>
+			/// <param name="other">The other viking</param>
+			/// <returns>True while it's still stepping in</returns>
+			private bool StepInToShake(VillageLife other)
+			{
+				if (shakeStepUntil < 0f)
+				{
+					shakeStepUntil = Time.time + ShakeStepTime;
+				}
+				if (life.StepIn(other.humanoid, ShakeApart, shakeStepUntil, "stepping in to shake hands"))
+				{
+					return(true);
+				}
+				life.Face(other.transform.position);
+				if (HandshakePose.Shake(life.humanoid, other.humanoid))
+				{
+					Plugin.Log.LogInfo("City: " + life.LogName() + " shakes hands with " + other.LogName() + " in welcome, " + Utils.DistanceXZ(other.transform.position, life.transform.position).ToString("F2") + "m from them");
+					TestLog.Count("City", "Handshakes");
 				}
 				return(false);
 			}

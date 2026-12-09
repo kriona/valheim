@@ -734,7 +734,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// A trip to the merchant - fetching what to sell or pay with from the village's chests or its dump pile, walking up
-		/// to the merchant and trading (see TradeWith)
+		/// to the merchant and trading (see TradeWith), and for a city's Merchant, shaking their hand after (see
+		/// ShakeHandsWith)
 		/// </summary>
 		private class MerchantTradeJob : Job
 		{
@@ -800,6 +801,12 @@ namespace VikingVillages
 					return(false);
 				}
 				life.TradeWith(merchant, buys);
+				// A city's Merchant shakes on it, once this trip's job is over
+				if (life.IsCityMerchant())
+				{
+					Character trader = merchant.humanoid;
+					life.Later(0f, () => life.ShakeHandsWith(trader, "after trading with the wandering merchant"));
+				}
 				return(true);
 			}
 

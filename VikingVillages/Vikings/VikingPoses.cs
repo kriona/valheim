@@ -315,6 +315,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Gets a PC viking's prefab ready for the poses, making sure its ZSyncAnimation syncs the bed and chair
 		/// bools and the crafting int, and adds them, with the station use the crafting int drives (see VikingStationUse)
+		/// and its handshake (see HandshakePose)
 		/// </summary>
 		/// <param name="prefab">The PC viking's prefab, before its parts wake</param>
 		public static void AddTo(GameObject prefab)
@@ -342,6 +343,10 @@ namespace VikingVillages
 			if (prefab.GetComponent<VikingStationUse>() == null)
 			{
 				prefab.AddComponent<VikingStationUse>();
+			}
+			if (prefab.GetComponent<HandshakePose>() == null)
+			{
+				prefab.AddComponent<HandshakePose>();
 			}
 		}
 
@@ -1036,10 +1041,11 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Ends every pose, emote, talk, stretch, yawn and kiss, writing only what isn't already cleared
+		/// Ends every pose, emote, talk, stretch, yawn, kiss and handshake, writing only what isn't already cleared
 		/// </summary>
 		private void ClearAll()
 		{
+			HandshakePose.End(humanoid);
 			ZDO zdo = nview.GetZDO();
 			if (zdo.GetString(EmoteKey) != "")
 			{

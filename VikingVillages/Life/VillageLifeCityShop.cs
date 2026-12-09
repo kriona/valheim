@@ -330,16 +330,52 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Forgets what a player traded with the shop once its window closes, on the Merchant's owner
+		/// Forgets what a player traded with the shop once its window closes, on the Merchant's owner - shaking their hand
+		/// when they traded something with it and kept it (see ShakeHandsWith)
 		/// </summary>
 		/// <param name="sender">The client that sent it</param>
 		private void RPC_ShopClosed(long sender)
 		{
-			if (nview.IsOwner())
+			if (!nview.IsOwner())
 			{
-				shopSales.Remove(sender);
-				shopBuys.Remove(sender);
+				return;
 			}
+			bool traded = (Kept(shopSales, sender) || Kept(shopBuys, sender));
+			shopSales.Remove(sender);
+			shopBuys.Remove(sender);
+			Player player = (traded ? PlayerOf(sender) : null);
+			if (player != null && IsCityMerchant())
+			{
+				ShakeHandsWith(player, "after trading with " + player.GetPlayerName());
+			}
+		}
+
+		/// <summary>
+		/// Checks whether a player sold the shop something, or bought something from it, that they haven't traded back
+		/// </summary>
+		/// <param name="trades">The players' sales, or their buys</param>
+		/// <param name="sender">The player's client</param>
+		/// <returns>True when they did</returns>
+		private static bool Kept(Dictionary<long, ShopReturns> trades, long sender)
+		{
+			return(trades.TryGetValue(sender, out ShopReturns returns) && returns.Prefabs().Count > 0);
+		}
+
+		/// <summary>
+		/// Finds the player a client plays, when it's loaded here
+		/// </summary>
+		/// <param name="client">The client</param>
+		/// <returns>The player, or null</returns>
+		private static Player PlayerOf(long client)
+		{
+			foreach (Player player in Player.GetAllPlayers())
+			{
+				if (player != null && player.m_nview != null && player.m_nview.IsValid() && player.m_nview.GetZDO().GetOwner() == client)
+				{
+					return(player);
+				}
+			}
+			return(null);
 		}
 
 		/// <summary>

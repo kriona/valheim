@@ -2581,11 +2581,16 @@ namespace VikingVillages
 		/// this client for GreetAwayTime seconds - so only the first viking to see them greets them (see Greet). A
 		/// viking resting at night doesn't, nor one swimming, which still notes the players near it, so it doesn't greet
 		/// them once it's out of the water either. Turns it to the player it greeted for GreetFaceTime seconds, or was
-		/// talked to by for TalkFaceTime
+		/// talked to by for TalkFaceTime - and first of all, holds it still facing one shaking its hand (see UpdateShaken)
 		/// </summary>
-		/// <returns>True while it stands facing the player it greeted, so the AI's own update is skipped</returns>
+		/// <returns>True while it stands facing the player it greeted or the one shaking its hand, so the AI's own update
+		/// is skipped</returns>
 		private bool UpdateGreeting()
 		{
+			if (UpdateShaken())
+			{
+				return(true);
+			}
 			bool swimming = humanoid.IsSwimming();
 			// It looks where a player pointed for a moment (see LookWherePointed)
 			if (Time.time < pointLookUntil && !swimming)
@@ -2846,9 +2851,10 @@ namespace VikingVillages
 				job = new GatherJob(this, false, true);
 				job.Begin();
 			}
-			if (Time.time >= nextWorkCheck && !(job is UnburdenJob) && LadenMerchant())
+			if (Time.time >= nextWorkCheck && !(job is UnburdenJob) && !(job is ShakeHandsJob) && LadenMerchant())
 			{
-				// A city's Merchant left laden by players' trades drops what they're doing to take it to the chests
+				// A city's Merchant left laden by players' trades drops what they're doing to take it to the chests, once
+				// they've shaken on the last of them
 				nextWorkCheck = Time.time + WorkCheckInterval;
 				Interrupt("laden");
 				job = new UnburdenJob(this);

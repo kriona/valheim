@@ -3,7 +3,7 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// A city's Jarl going to find a traveler new to the city and welcoming them (see GreetGuestJob)
+	/// A city's Jarl going to find a traveler new to the city, shaking their hand and welcoming them (see GreetGuestJob)
 	/// </summary>
 	internal partial class VillageLife
 	{
@@ -100,8 +100,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// The city's Jarl going to find a traveler new to the city - walking to them until within GreetReach, then
-		/// talking with them once they're strolling or standing about (see WelcomeTalk) - giving up after GreetGiveUp
-		/// seconds
+		/// talking with them once they're strolling or standing about (see WelcomeTalk), stepping in and shaking their hand
+		/// as the welcome starts (see TalkSession.ShakeFirst) - giving up after GreetGiveUp seconds
 		/// </summary>
 		private class GreetGuestJob : Job
 		{
@@ -173,6 +173,7 @@ namespace VikingVillages
 					return(false);
 				}
 				TalkSession session = new TalkSession(life, guest, Random.Range(TalkTimeMin, TalkTimeMax));
+				session.ShakeFirst = true;
 				guest.JoinTalk(session);
 				life.job = new TalkJob(life, session);
 				life.job.Begin();

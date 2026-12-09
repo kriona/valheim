@@ -470,7 +470,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Runs its day (see AfterAI) - once it has loaded a few seconds, it's gone at once when the envoy left while no
-		/// player was near, its giver handing the gift over to one of the village's vikings as it goes
+		/// player was near, its giver handing the gift over to one of the village's vikings as it goes - holding still out
+		/// of a fight for a viking shaking its hand (see UpdateShaken)
 		/// </summary>
 		/// <param name="dt">Seconds since the last update</param>
 		private void Run(float dt)
@@ -514,6 +515,10 @@ namespace VikingVillages
 				{
 					SetDoing(Doing.Choose);
 				}
+				return;
+			}
+			if (UpdateShaken())
+			{
 				return;
 			}
 			if (!KeepsSeat())

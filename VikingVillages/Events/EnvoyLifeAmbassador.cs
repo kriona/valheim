@@ -4,9 +4,10 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// A city's Dvergr envoy's Ambassador, its 2-star mage, keeping with the city's Jarl through the whole visit (see
-	/// CITIES.md's Dvergr Envoy) - meeting the Jarl inside the first gate and walking in to the Jarl's house with them,
-	/// sitting with them there, keeping by them through a raid and out of the city's calls to fight unless the Jarl is
-	/// fighting, and walking out to the gate with them as the envoy leaves, saying goodbye there. With no Jarl this
+	/// CITIES.md's Dvergr Envoy) - meeting the Jarl inside the first gate, shaking their hand and walking in to the Jarl's
+	/// house with them, sitting with them there, keeping by them through a raid and out of the city's calls to fight
+	/// unless the Jarl is fighting, and walking out to the gate with them as the envoy leaves, shaking their hand and
+	/// saying goodbye there. With no Jarl this
 	/// client runs, it goes about the visit on its own
 	/// </summary>
 	internal partial class EnvoyLife
@@ -175,7 +176,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Comes in with the Jarl, when it's the Ambassador and this client runs the Jarl - walking to the spot inside the
 		/// gate where the Jarl waits, and waiting there for them up to JarlWaitMax, until it comes within JarlMeetReach of
-		/// them, then walking after them to their house
+		/// them, then shaking their hand (see VillageLife.ShakeHandsWith) and walking after them to their house
 		/// </summary>
 		/// <param name="dt">Seconds since the last update</param>
 		/// <returns>True while it's coming in with the Jarl, false once it walks on to its spot alone or in the Jarl's
@@ -199,6 +200,7 @@ namespace VikingVillages
 					zdo.Set(MetJarlKey, true);
 					Face(jarl.transform.position);
 					Plugin.Log.LogInfo(LogName() + ", the Ambassador, meets " + jarl.LogName() + " to walk in to " + VillageNames.Get(village));
+					jarl.ShakeHandsWith(character, "as the Dvergr Ambassador arrives");
 					return(true);
 				}
 				if (!VillageLife.EnvoyGateSpot(village, out Vector3 gate) || walkFailed)
@@ -238,7 +240,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Walks out to the gate with the Jarl as the envoy leaves, when it's the Ambassador, none of the envoy has died
 		/// and this client runs the Jarl - waiting for them whenever it gets more than JarlLeadGap ahead, up to JarlWaitMax
-		/// in all - then parts from them there
+		/// in all - then shakes their hand there (see ShakeAtGate) and parts from them
 		/// </summary>
 		/// <param name="dt">Seconds since the last update</param>
 		/// <returns>True while it's walking out with the Jarl, false once it has parted from them</returns>
@@ -262,7 +264,13 @@ namespace VikingVillages
 				jarlWaitSince = Time.time;
 				Plugin.Log.LogInfo(LogName() + ", the Ambassador, walks out to the gate with " + jarl.LogName());
 			}
-			if (Utils.DistanceXZ(transform.position, gate) <= SpotReach * 2f || Time.time - jarlWaitSince > JarlWaitMax)
+			bool atGate = (Utils.DistanceXZ(transform.position, gate) <= SpotReach * 2f);
+			if (atGate && ShakeAtGate(jarl))
+			{
+				Face(jarl.transform.position);
+				return(true);
+			}
+			if (atGate || Time.time - jarlWaitSince > JarlWaitMax)
 			{
 				PartFromJarl(zdo, true);
 				return(false);
