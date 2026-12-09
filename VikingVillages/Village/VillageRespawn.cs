@@ -208,6 +208,12 @@ namespace VikingVillages
 		private static readonly Dictionary<ZDOID, float> unsettledLogged = new Dictionary<ZDOID, float>();
 
 		/// <summary>
+		/// The loaded villages Update looks after, copied before it goes through them, since what it does to one can
+		/// load or forget another
+		/// </summary>
+		private static readonly List<Village> checking = new List<Village>();
+
+		/// <summary>
 		/// Notes which zones around the loaded villages are loaded every ZoneInterval seconds, and looks after the
 		/// villages this client owns every CheckInterval seconds, or SetupInterval while one is still being set up or
 		/// moved into - noting their houses, records and head counts, putting
@@ -231,7 +237,9 @@ namespace VikingVillages
 			// While a village is still being set up, it's looked after every SetupInterval, so each step follows the last
 			// without waiting out CheckInterval
 			bool settingUp = false;
-			foreach (Village village in new List<Village>(Village.Loaded()))
+			checking.Clear();
+			checking.AddRange(Village.Loaded());
+			foreach (Village village in checking)
 			{
 				if (!village.IsOwner())
 				{
@@ -759,6 +767,7 @@ namespace VikingVillages
 			CityFood.Forget();
 			CityFields.Forget();
 			mismatches.Clear();
+			checking.Clear();
 		}
 
 		/// <summary>
