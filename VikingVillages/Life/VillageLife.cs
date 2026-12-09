@@ -1338,6 +1338,12 @@ namespace VikingVillages
 		private const float MournSpeakChance = 0.5f;
 
 		/// <summary>
+		/// How far around a corpse a viking turns its spot at a time, in degrees, looking for one clear of a fire (see
+		/// MournOffsets)
+		/// </summary>
+		private const float MournTurnStep = 30f;
+
+		/// <summary>
 		/// How often a viking looks for a corpse to mourn, in seconds
 		/// </summary>
 		private const float MournCheckInterval = 2f;

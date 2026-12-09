@@ -48,9 +48,21 @@ namespace Kriona.Ground
 		/// <returns>True when it is</returns>
 		public static bool ByFire(Vector3 point)
 		{
+			return(ByFire(point, CookMargin));
+		}
+
+		/// <summary>
+		/// Checks whether a spot is within some distance past the flames of a fire loaded on this client, lit or not,
+		/// seen from above, with the fire within ByFireHeight above or below
+		/// </summary>
+		/// <param name="point">The spot</param>
+		/// <param name="margin">How far past the flames, in meters</param>
+		/// <returns>True when it is</returns>
+		public static bool ByFire(Vector3 point, float margin)
+		{
 			foreach (KeyValuePair<Fireplace, float> entry in fires)
 			{
-				if (entry.Key != null && WithinStandOff(point, entry.Key.transform.position, entry.Value))
+				if (entry.Key != null && WithinFlames(point, entry.Key.transform.position, entry.Value, margin))
 				{
 					return(true);
 				}
@@ -68,12 +80,26 @@ namespace Kriona.Ground
 		/// <returns>True when it is</returns>
 		internal static bool WithinStandOff(Vector3 point, Vector3 middle, float flames)
 		{
+			return(WithinFlames(point, middle, flames, CookMargin));
+		}
+
+		/// <summary>
+		/// Checks whether a spot is nearer a fire's middle than some distance past its flames, seen from above, with the
+		/// fire within ByFireHeight above or below it
+		/// </summary>
+		/// <param name="point">The spot</param>
+		/// <param name="middle">The fire's middle</param>
+		/// <param name="flames">How far the fire's flames reach from its middle, in meters</param>
+		/// <param name="margin">How far past the flames, in meters</param>
+		/// <returns>True when it is</returns>
+		internal static bool WithinFlames(Vector3 point, Vector3 middle, float flames, float margin)
+		{
 			if (Mathf.Abs(point.y - middle.y) >= ByFireHeight)
 			{
 				return(false);
 			}
 			Vector2 across = new Vector2(point.x - middle.x, point.z - middle.z);
-			return(across.magnitude < flames + CookMargin);
+			return(across.magnitude < flames + margin);
 		}
 
 		/// <summary>

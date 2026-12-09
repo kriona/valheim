@@ -550,5 +550,21 @@ namespace VikingVillages.Tests
 			Vector3 point = middle + new Vector3(0.6f * distance, rise, 0.8f * distance);
 			Assert.Equal(expected, FireSafety.WithinStandOff(point, middle, hearthFlames));
 		}
+
+		/// <summary>
+		/// Checks that loot counts as by a fire within half a meter past its flames - like the gear of a viking who died
+		/// behind a city's hearth, 1.6 meters from its middle - and not past that
+		/// </summary>
+		[Theory]
+		[InlineData(1.6f, true)]
+		[InlineData(1.85f, true)]
+		[InlineData(1.95f, false)]
+		public void LootByAFireIsWithinHalfAMeterOfItsFlames(float distance, bool expected)
+		{
+			const float hearthFlames = 1.4f;
+			Vector3 middle = new Vector3(-3004.5f, 55.9f, 4061f);
+			Vector3 point = middle + new Vector3(0.6f * distance, 0.6f, 0.8f * distance);
+			Assert.Equal(expected, FireSafety.WithinFlames(point, middle, hearthFlames, FlameEscape.Step));
+		}
 	}
 }

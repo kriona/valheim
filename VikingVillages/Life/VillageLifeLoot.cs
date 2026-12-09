@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Ground;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -249,7 +250,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds what an enemy the viking fought dropped - the nearest loot within KillLootRadius of where it died, however
-		/// far from the village, once there's no danger there - to pick up and put away with the loot near it
+		/// far from the village, once there's no danger there, and not lying in a fire's flames or FlameStep past them,
+		/// lit or not - to pick up and put away with the loot near it
 		/// </summary>
 		/// <returns>The job, or null when there's none, or danger near</returns>
 		private Job FindKillLoot()
@@ -265,7 +267,7 @@ namespace VikingVillages
 			foreach (ItemDrop drop in LoadedDrops())
 			{
 				ZNetView view = ((drop != null) ? drop.m_nview : null);
-				if (view == null || !IsLoot(view) || Utils.DistanceXZ(view.transform.position, killSpot) > KillLootRadius)
+				if (view == null || !IsLoot(view) || Utils.DistanceXZ(view.transform.position, killSpot) > KillLootRadius || FireSafety.ByFire(view.transform.position, FlameStep))
 				{
 					continue;
 				}
@@ -332,7 +334,8 @@ namespace VikingVillages
 		/// Finds the nearest loot lying around the village that no other viking is after and that the viking wants -
 		/// one of the village's chests has room for it, it's something the vikings don't use to drop outside the village
 		/// (see WantsLoot), or a missing piece takes it to build back (see NeededToRebuild) - only in the village while
-		/// the viking may not leave it (see MayLeave), and in a city only where loot may take it (see LootRange)
+		/// the viking may not leave it (see MayLeave), in a city only where loot may take it (see LootRange), and never
+		/// lying in a fire's flames or FlameStep past them, lit or not, where the vikings' paths don't go
 		/// </summary>
 		/// <param name="stand">Given where the viking can stand to reach the loot - its own spot for loot in a pen</param>
 		/// <returns>The loot, or null when there's none</returns>
@@ -354,7 +357,7 @@ namespace VikingVillages
 			foreach (ItemDrop drop in LoadedDrops())
 			{
 				ZNetView view = ((drop != null) ? drop.m_nview : null);
-				if (view == null || !IsLoot(view) || village.DistanceOutside(view.transform.position) > reach)
+				if (view == null || !IsLoot(view) || village.DistanceOutside(view.transform.position) > reach || FireSafety.ByFire(view.transform.position, FlameStep))
 				{
 					continue;
 				}

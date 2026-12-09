@@ -2307,5 +2307,32 @@ namespace VikingVillages.Tests
 			List<float> yaws = new List<float> { 350f, 10f, 350f, 10f };
 			Assert.Equal(2, VillageLife.CountTurnBacks(yaws, 15f));
 		}
+
+		/// <summary>
+		/// Checks that the spots a viking tries to mourn a corpse from start 1.8 meters off on the side it comes from,
+		/// turn 30 degrees at a time one way and then the other round to the far side, then go on to rings 3.6 and 5.4
+		/// meters out and last one 6 meters out
+		/// </summary>
+		[Fact]
+		public void MournOffsetsTurnAroundTheCorpseThenGoFartherOut()
+		{
+			List<Vector2> offsets = VillageLife.MournOffsets(90f, 1.8f, 6f, 30f);
+			Assert.Equal(48, offsets.Count);
+			Assert.Equal(1.8f, offsets[0].x, 4);
+			Assert.Equal(0f, offsets[0].y, 4);
+			float[] turns = { 0f, -30f, 30f, -60f, 60f, -90f, 90f, -120f, 120f, -150f, 150f, -180f };
+			float[] rings = { 1.8f, 3.6f, 5.4f, 6f };
+			for (int ring = 0; ring < rings.Length; ring++)
+			{
+				for (int i = 0; i < turns.Length; i++)
+				{
+					Vector2 offset = offsets[ring * turns.Length + i];
+					float angle = (90f + turns[i]) * Mathf.Deg2Rad;
+					Assert.Equal(rings[ring], offset.magnitude, 3);
+					Assert.Equal(Mathf.Sin(angle) * rings[ring], offset.x, 3);
+					Assert.Equal(Mathf.Cos(angle) * rings[ring], offset.y, 3);
+				}
+			}
+		}
 	}
 }

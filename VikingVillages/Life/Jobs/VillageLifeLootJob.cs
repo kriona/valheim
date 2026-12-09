@@ -1,3 +1,4 @@
+using Kriona.Ground;
 using UnityEngine;
 
 namespace VikingVillages
@@ -186,8 +187,9 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Walks to the loot and picks it up, while a chest still has room for it - checked every RoomCheckInterval
-			/// on the way and again once it's there - then goes for the next lying near it, as it does when the loot is
+			/// Walks to the loot and picks it up, while a chest still has room for it and it isn't lying in a fire's flames
+			/// or FlameStep past them - checked every RoomCheckInterval on the way, and the room again once it's there -
+			/// then goes for the next lying near it, as it does when the loot is
 			/// gone before it got there, grabbed going by or taken by another. When its walk there gets stuck within
 			/// GrabRange of it, it pulls it in instead (see Pull)
 			/// </summary>
@@ -233,7 +235,8 @@ namespace VikingVillages
 				{
 					nextRoomCheck = Time.time + RoomCheckInterval;
 					ItemDrop.ItemData item = loot.GetComponent<ItemDrop>().m_itemData;
-					if (life.CarryRoom(item, CarryLoot) <= 0 || (!WantsLoot(item, life.UsableChests(), takeOutside || life.MayLeave()) && !life.NeededToRebuild(item)))
+					// Loot that has come to rest in a fire's flames since it was picked is left there, where paths don't go
+					if (life.CarryRoom(item, CarryLoot) <= 0 || (!WantsLoot(item, life.UsableChests(), takeOutside || life.MayLeave()) && !life.NeededToRebuild(item)) || (!reached && !pulling && FireSafety.ByFire(loot.transform.position, FlameStep)))
 					{
 						Release();
 						loot = null;

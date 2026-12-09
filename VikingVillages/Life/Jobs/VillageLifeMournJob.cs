@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using Kriona.Ground;
 using UnityEngine;
 
 namespace VikingVillages
@@ -60,6 +62,37 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out the spots around a corpse a viking tries to mourn it from, in order, as offsets from the corpse on
+		/// the ground - near from it at the angle it comes from, then turned around it a step at a time, one way and then
+		/// the other, to the far side, then the same on rings farther out, near apart, and last on a ring far from it
+		/// </summary>
+		/// <param name="angle">The angle it comes from, in degrees clockwise from the world's forward axis</param>
+		/// <param name="near">How far from the corpse it stands first, in meters</param>
+		/// <param name="far">How far from the corpse it stands at most, in meters</param>
+		/// <param name="step">How far around the corpse it turns at a time, in degrees</param>
+		/// <returns>The offsets, across (x) and along the world's forward axis (y), in meters</returns>
+		internal static List<Vector2> MournOffsets(float angle, float near, float far, float step)
+		{
+			List<float> rings = new List<float>();
+			for (float ring = near; ring < far; ring += near)
+			{
+				rings.Add(ring);
+			}
+			rings.Add(far);
+			int turns = Mathf.Max(1, Mathf.RoundToInt(360f / step));
+			List<Vector2> offsets = new List<Vector2>();
+			foreach (float ring in rings)
+			{
+				for (int i = 0; i < turns; i++)
+				{
+					float turned = (angle + Fan(i, step)) * Mathf.Deg2Rad;
+					offsets.Add(new Vector2(Mathf.Sin(turned) * ring, Mathf.Cos(turned) * ring));
+				}
+			}
+			return(offsets);
+		}
+
+		/// <summary>
 		/// Walking over to the corpse of one of the village's vikings and mourning it - standing by it, facing it, with
 		/// the player's emotes of grief now and then, and maybe a word of farewell
 		/// </summary>
@@ -107,7 +140,10 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Notes the corpse as mourned, so the viking doesn't come back to it, and picks where it stands - MournDistance
-			/// from the corpse, on the side it comes from, turned farther around it for each viking already mourning it
+			/// from the corpse, on the side it comes from, turned farther around it for each viking already mourning it.
+			/// When that's by a fire (see FireSafety.ByFire), as it is for a corpse lying on a hearth, it takes the first
+			/// spot of MournOffsets that isn't, out to WaitFar from the corpse, or WaitFar from it on the side it comes from
+			/// when none is clear
 			/// </summary>
 			public override void Begin()
 			{
@@ -122,12 +158,37 @@ namespace VikingVillages
 				float angle = ((from.sqrMagnitude < 0.01f) ? Random.Range(0f, 360f) : Mathf.Atan2(from.x, from.z) * Mathf.Rad2Deg);
 				int index = Mathf.Max(0, Mourners(Corpse) - 1);
 				angle += Fan(index, 360f / MournersMax);
-				spot = body + Quaternion.Euler(0f, angle, 0f) * Vector3.forward * MournDistance;
+				List<Vector2> offsets = MournOffsets(angle, MournDistance, WaitFar, MournTurnStep);
+				spot = body + new Vector3(offsets[0].x, 0f, offsets[0].y);
+				if (!FireSafety.ByFire(spot))
+				{
+					return;
+				}
+				bool moved = false;
+				string how = "none clear of it, so it mourns from " + WaitFar.ToString("F0") + "m off on the side it comes from";
+				spot = body + Quaternion.Euler(0f, angle, 0f) * Vector3.forward * WaitFar;
+				for (int i = 1; i < offsets.Count; i++)
+				{
+					Vector3 tried = body + new Vector3(offsets[i].x, 0f, offsets[i].y);
+					if (!FireSafety.ByFire(tried))
+					{
+						spot = tried;
+						moved = true;
+						how = "so it mourns from " + tried.ToString("F1") + ", " + offsets[i].magnitude.ToString("F1") + "m from the corpse";
+						break;
+					}
+				}
+				TestLog.Count("Mourning spots moved off a fire", (moved ? "moved" : "none clear"));
+				if (TestLog.On || Player.m_debugMode)
+				{
+					Plugin.Log.LogInfo("Mourn: " + TestLog.Name(life.humanoid, "F1") + " finds its spot by the corpse of " + VikingNames.Get(Corpse.m_nview.GetZDO()) + " at " + body.ToString("F1") + " by a fire, " + how);
+				}
 			}
 
 			/// <summary>
-			/// Walks to its spot by the corpse - or mourns from where it got to when it can't get there but is within
-			/// WaitFar of the corpse - then faces the corpse, grieving every so often and saying its farewell once. Once
+			/// Walks to its spot by the corpse, stopping short once it's MournDistance from the corpse unless that's by a
+			/// fire - or mourns from where it got to when it can't get there but is within WaitFar of the corpse - then faces
+			/// the corpse, grieving every so often and saying its farewell once. Once
 			/// it has mourned, it goes on to pick up the gear the dead dropped, the way it does what an enemy it killed
 			/// dropped (see FindKillLoot)
 			/// </summary>
@@ -147,7 +208,7 @@ namespace VikingVillages
 				lay = body;
 				if (until < 0f)
 				{
-					if (Utils.DistanceXZ(life.transform.position, spot) > 0.5f && Utils.DistanceXZ(life.transform.position, body) > MournDistance + 0.5f)
+					if (Utils.DistanceXZ(life.transform.position, spot) > 0.5f && (Utils.DistanceXZ(life.transform.position, body) > MournDistance + 0.5f || FireSafety.ByFire(life.transform.position)))
 					{
 						life.Go(dt, spot, 0.5f, false);
 						if (!life.moveFailed)
