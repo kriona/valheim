@@ -60,22 +60,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The prefab names of the forage that grows back, by the biome it grows in, by VikingGear's order
+		/// The prefab names of the forage that grows back, by the biome it grows in, by VikingGear's order - the Swamp's
+		/// turnip seeds and the Mountains' onion seeds being no food, so only foraging for them goes there
 		/// </summary>
 		private static readonly string[][] Forage =
 		{
 			new[] { "Raspberry", "Mushroom", "Dandelion" },
 			new[] { "Blueberries", "Thistle" },
-			new string[0],
-			new string[0],
+			new[] { "TurnipSeeds" },
+			new[] { "OnionSeeds" },
 			new[] { "Cloudberry" }
 		};
 
 		/// <summary>
 		/// The forage that's no food - foraging for food in the Black Forest still picks thistle as often as blueberries,
-		/// but the vikings never talk of either as food
+		/// but the vikings never talk of either as food, and the seeds make foraging for food pass over their biomes
 		/// </summary>
-		private static readonly string[] NotFood = { "Dandelion", "Thistle" };
+		private static readonly string[] NotFood = { "Dandelion", "Thistle", "TurnipSeeds", "OnionSeeds" };
 
 		/// <summary>
 		/// What foraging for food brings home besides the plants it picks, by the biome, by VikingGear's order, as how many
@@ -89,14 +90,28 @@ namespace VikingVillages
 		};
 
 		/// <summary>
-		/// What each forager picks up on the way and brings home whatever the foraging is for, by prefab name - the wood
-		/// and stone a stone axe takes, so a village left with no axe and no wood can make one again (see
-		/// VillageLife.Stranded)
+		/// What each forager picks up on the way and brings home whatever the foraging is for, by the biome it forages in,
+		/// by VikingGear's order, by prefab name - in the Meadows, the Black Forest and the Plains, where foraging for food
+		/// goes, the wood and stone a stone axe takes, so a village left with no axe and no wood can make one again (see
+		/// VillageLife.Stranded), in the Swamp wood and thistle, and in the Mountains stone and bone fragments
 		/// </summary>
-		private static readonly Dictionary<string, int> ForagerPicksUp = new Dictionary<string, int>
+		private static readonly Dictionary<int, Dictionary<string, int>> ForagerPicksUp = new Dictionary<int, Dictionary<string, int>>
 		{
-			{ "Wood", 5 },
-			{ "Stone", 4 }
+			{ ResourceBook.Meadows, new Dictionary<string, int> { { "Wood", 5 }, { "Stone", 4 } } },
+			{ ResourceBook.BlackForest, new Dictionary<string, int> { { "Wood", 5 }, { "Stone", 4 } } },
+			{ ResourceBook.Swamp, new Dictionary<string, int> { { "Wood", 5 }, { "Thistle", 4 } } },
+			{ ResourceBook.Mountain, new Dictionary<string, int> { { "Stone", 4 }, { "BoneFragments", 4 } } },
+			{ ResourceBook.Plains, new Dictionary<string, int> { { "Wood", 5 }, { "Stone", 4 } } }
+		};
+
+		/// <summary>
+		/// The treasure chest each forager opens on the way, by the biome it forages in, by VikingGear's order - in the
+		/// Mountains, one of those in the abandoned cabins, towers and ruins, with its coins, amber, rubies, obsidian,
+		/// frost arrows and onion seeds
+		/// </summary>
+		private static readonly Dictionary<int, string> ForagerOpens = new Dictionary<int, string>
+		{
+			{ ResourceBook.Mountain, "TreasureChest_mountains" }
 		};
 
 		/// <summary>
@@ -398,7 +413,7 @@ namespace VikingVillages
 			{
 				return(TargetBiome(item, villageBiome, (int biome, string wanted) => PreyFor(biome, wanted).Count > 0));
 			}
-			return(TargetBiome(item, villageBiome, (int biome, string wanted) => PlantsFor(biome, wanted).Count > 0));
+			return(TargetBiome(item, villageBiome, ForageGives));
 		}
 
 		/// <summary>
@@ -440,7 +455,20 @@ namespace VikingVillages
 			{
 				return(TargetBiomes(item, villageBiome, (int biome, string wanted) => PreyFor(biome, wanted).Count > 0));
 			}
-			return(TargetBiomes(item, villageBiome, (int biome, string wanted) => PlantsFor(biome, wanted).Count > 0));
+			return(TargetBiomes(item, villageBiome, ForageGives));
+		}
+
+		/// <summary>
+		/// Checks whether foraging in a biome gives an item - a plant there that's it, or for food, a plant foraging for
+		/// food picks there that's food, so the Swamp's and the Mountains' seeds never draw foraging for food
+		/// </summary>
+		/// <param name="biome">The biome, by VikingGear's order</param>
+		/// <param name="item">The item's prefab name, or "" for food</param>
+		/// <returns>True when it does</returns>
+		internal static bool ForageGives(int biome, string item)
+		{
+			List<string> plants = PlantsFor(biome, item);
+			return((item.Length > 0) ? (plants.Count > 0) : plants.Exists(IsFoodPlant));
 		}
 
 		/// <summary>
@@ -710,7 +738,16 @@ namespace VikingVillages
 				else
 				{
 					RollForage(PlantsFor(biome, record.Item), AlongWith(biome, record.Item), members, skill, extraLevels, most, rng, rolled);
-					AddAll(PickedUpBy(members.Count), rolled);
+					AddAll(PickedUpBy(biome, members.Count), rolled);
+					string chest = ForagerChest(biome);
+					if (chest != null)
+					{
+						LootTable opened = TableOf(chest);
+						for (int i = 0; i < members.Count; i++)
+						{
+							QuestSim.Roll(opened, rng, rolled);
+						}
+					}
 				}
 			}
 			else if (record.Kind == QuestKind.FindBees)
@@ -878,21 +915,33 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out the wood and stone a forage's vikings pick up on the way (see ForagerPicksUp)
+		/// Works out what a forage's vikings pick up on the way in the biome they forage in (see ForagerPicksUp)
 		/// </summary>
+		/// <param name="biome">The biome, by VikingGear's order</param>
 		/// <param name="foragers">How many went</param>
 		/// <returns>How many of each, by prefab name</returns>
-		internal static Dictionary<string, int> PickedUpBy(int foragers)
+		internal static Dictionary<string, int> PickedUpBy(int biome, int foragers)
 		{
 			Dictionary<string, int> picked = new Dictionary<string, int>();
-			foreach (KeyValuePair<string, int> entry in ForagerPicksUp)
+			if (foragers <= 0 || !ForagerPicksUp.TryGetValue(biome, out Dictionary<string, int> each))
 			{
-				if (foragers > 0)
-				{
-					picked[entry.Key] = entry.Value * foragers;
-				}
+				return(picked);
+			}
+			foreach (KeyValuePair<string, int> entry in each)
+			{
+				picked[entry.Key] = entry.Value * foragers;
 			}
 			return(picked);
+		}
+
+		/// <summary>
+		/// Gets the treasure chest each forager opens on the way in the biome they forage in (see ForagerOpens)
+		/// </summary>
+		/// <param name="biome">The biome, by VikingGear's order</param>
+		/// <returns>The chest's prefab name, or null for none</returns>
+		internal static string ForagerChest(int biome)
+		{
+			return(ForagerOpens.TryGetValue(biome, out string chest) ? chest : null);
 		}
 
 		/// <summary>

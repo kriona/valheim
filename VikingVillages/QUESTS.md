@@ -245,29 +245,37 @@ What the trinkets their Vikings wear take (see [Trinkets and Adrenaline](LOGIC.m
 
 ### Foraging
 
-Foraging goes after what the village wants, in the biome it grows in, and picks only that. Foraging for food, it goes to the hardest biome no harder than the village's where food grows, and picks what grows wild there - in the Black Forest, thistle as often as blueberries - with what grows along with it: a dandelion for every plant picked in the Meadows, and carrot seeds now and then in the Black Forest, one in a full day. Each forager picks 4-12 plants - as many as they're home before night for, or 12 when gone overnight - 1-2 of its fruit each, or a patch of 15-18 cloudberries, which grow so thickly across the Plains, each plant raising their farming skill as picking one raises yours. Whatever they forage for, each forager also picks up 5 wood and 4 stone on the way - what a stone axe takes, so a village left with no axe and no wood can make one again. The numbers are for one forager picking 12 plants, a full day's foraging.
+Foraging goes after what the village wants, in the biome it grows in, and picks only that. Foraging for food, it goes to the hardest biome no harder than the village's where food grows, and picks what grows wild there - in the Black Forest, thistle as often as blueberries - with what grows along with it: a dandelion for every plant picked in the Meadows, and carrot seeds now and then in the Black Forest, one in a full day. Each forager picks 4-12 plants - as many as they're home before night for, or 12 when gone overnight - 1-2 of its fruit each, or a patch of 15-18 cloudberries, which grow so thickly across the Plains, each plant raising their farming skill as picking one raises yours. Whatever they forage for, each forager also picks up what lies about the biome on the way - in the Meadows, the Black Forest and the Plains, the 5 wood and 4 stone a stone axe takes, so a village left with no axe and no wood can make one again.
 
-For food:
+What one forager brings home from a full day's foraging, 12 plants, in each biome - foraging for food there, or for the seeds in the Swamp and the Mountains. Foraging for one plant the village wants - raspberries, mushrooms or dandelions in the Meadows, blueberries or thistle in the Black Forest, cloudberries in the Plains - picks only that, 18 of it, or 198 cloudberries, in place of the biome's plants and what grows along with them:
 
-- Meadows village - in the Meadows
+- Meadows - foraging for food from a Meadows village
   - Dandelions - 12
   - Raspberries - 9
   - Mushrooms - 9
-- Black Forest, Swamp or Mountains village - in the Black Forest
+  - Wood - 5
+  - Stone - 4
+- Black Forest - foraging for food from a Black Forest, Swamp or Mountains village
   - Blueberries - 9
   - Thistle - 9
   - Carrot seeds - 1
-- Plains village or harder - in the Plains
+  - Wood - 5
+  - Stone - 4
+- Swamp - foraging for turnip seeds
+  - Turnip seeds - 18
+  - Wood - 5
+  - Thistle - 4
+- Mountains - foraging for onion seeds
+  - Onion seeds - 18
+  - Stone - 4
+  - Bone fragments - 4
+  - Treasure - what one of the chests in the Mountains' abandoned cabins, towers and ruins holds, rolled the way the game fills it: coins, amber, amber pearls, rubies, obsidian, frost arrows and onion seeds
+- Plains - foraging for food from a Plains village or harder
   - Cloudberries - 198
+  - Wood - 5
+  - Stone - 4
 
-For what the village wants - raspberries, mushrooms or dandelions in the Meadows, blueberries or thistle in the Black Forest, cloudberries in the Plains - picking only that:
-
-- What they went for - 18, or 198 cloudberries
-
-Whatever they forage for:
-
-- Wood - 5
-- Stone - 4
+Foraging for food never goes to the Swamp or the Mountains, as nothing that grows wild there is food - a Swamp or Mountains village forages for food in the Black Forest, and goes to its own biome only for the seeds.
 
 Yellow mushrooms don't grow in the open - a village gets them raiding [burial chambers](#burial-chambers) or [sunken crypts](#sunken-crypts).
 

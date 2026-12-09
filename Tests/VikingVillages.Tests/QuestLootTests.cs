@@ -323,7 +323,25 @@ namespace VikingVillages.Tests
 		{
 			Assert.Equal(new List<string> { "Thistle" }, QuestLoot.PlantsFor(ResourceBook.BlackForest, "Thistle"));
 			Assert.Empty(QuestLoot.PlantsFor(ResourceBook.Meadows, "Thistle"));
-			Assert.Empty(QuestLoot.PlantsFor(ResourceBook.Swamp, ""));
+			Assert.Equal(new List<string> { "TurnipSeeds" }, QuestLoot.PlantsFor(ResourceBook.Swamp, "TurnipSeeds"));
+			Assert.Equal(new List<string> { "OnionSeeds" }, QuestLoot.PlantsFor(ResourceBook.Mountain, "OnionSeeds"));
+		}
+
+		/// <summary>
+		/// Checks that foraging for food passes over the Swamp's and the Mountains' seeds, going to the Black Forest from
+		/// either, while foraging for the seeds goes to their own biomes
+		/// </summary>
+		[Fact]
+		public void ForagingForSeedsGoesToTheirBiomes()
+		{
+			Assert.False(QuestLoot.ForageGives(ResourceBook.Swamp, ""));
+			Assert.False(QuestLoot.ForageGives(ResourceBook.Mountain, ""));
+			Assert.True(QuestLoot.ForageGives(ResourceBook.Swamp, "TurnipSeeds"));
+			Assert.Equal(ResourceBook.BlackForest, QuestLoot.TargetBiome("", ResourceBook.Swamp, QuestLoot.ForageGives));
+			Assert.Equal(ResourceBook.BlackForest, QuestLoot.TargetBiome("", ResourceBook.Mountain, QuestLoot.ForageGives));
+			Assert.Equal(ResourceBook.Swamp, QuestLoot.TargetBiome("TurnipSeeds", ResourceBook.Plains, QuestLoot.ForageGives));
+			Assert.Equal(ResourceBook.Mountain, QuestLoot.TargetBiome("OnionSeeds", ResourceBook.Plains, QuestLoot.ForageGives));
+			Assert.Equal(ResourceBook.BlackForest, QuestLoot.TargetBiome("Thistle", ResourceBook.Mountain, QuestLoot.ForageGives));
 		}
 
 		/// <summary>
@@ -353,18 +371,40 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that each forager picks up the wood and stone a stone axe takes, and no forager none
+		/// Checks that each forager picks up the wood and stone a stone axe takes wherever foraging for food goes, and no
+		/// forager none
 		/// </summary>
-		[Fact]
-		public void ForagersPickUpWhatAStoneAxeTakes()
+		/// <param name="biome">A biome foraging for food goes to, by VikingGear's order</param>
+		[Theory]
+		[InlineData(ResourceBook.Meadows)]
+		[InlineData(ResourceBook.BlackForest)]
+		[InlineData(ResourceBook.Plains)]
+		public void ForagersPickUpWhatAStoneAxeTakes(int biome)
 		{
-			Dictionary<string, int> one = QuestLoot.PickedUpBy(1);
+			Dictionary<string, int> one = QuestLoot.PickedUpBy(biome, 1);
 			Assert.Equal(5, one["Wood"]);
 			Assert.Equal(4, one["Stone"]);
-			Dictionary<string, int> two = QuestLoot.PickedUpBy(2);
+			Dictionary<string, int> two = QuestLoot.PickedUpBy(biome, 2);
 			Assert.Equal(10, two["Wood"]);
 			Assert.Equal(8, two["Stone"]);
-			Assert.Empty(QuestLoot.PickedUpBy(0));
+			Assert.Empty(QuestLoot.PickedUpBy(biome, 0));
+			Assert.Null(QuestLoot.ForagerChest(biome));
+		}
+
+		/// <summary>
+		/// Checks what each forager picks up in the Swamp - wood and thistle - and in the Mountains - stone, bone fragments
+		/// and a treasure chest's loot
+		/// </summary>
+		[Fact]
+		public void SwampAndMountainForagersPickUpTheirBiomesFinds()
+		{
+			Dictionary<string, int> swamp = QuestLoot.PickedUpBy(ResourceBook.Swamp, 1);
+			Assert.Equal(new Dictionary<string, int> { { "Wood", 5 }, { "Thistle", 4 } }, swamp);
+			Assert.Null(QuestLoot.ForagerChest(ResourceBook.Swamp));
+			Dictionary<string, int> mountains = QuestLoot.PickedUpBy(ResourceBook.Mountain, 2);
+			Assert.Equal(new Dictionary<string, int> { { "Stone", 8 }, { "BoneFragments", 8 } }, mountains);
+			Assert.Equal("TreasureChest_mountains", QuestLoot.ForagerChest(ResourceBook.Mountain));
+			Assert.Empty(QuestLoot.PickedUpBy(ResourceBook.Mistlands, 1));
 		}
 
 		/// <summary>

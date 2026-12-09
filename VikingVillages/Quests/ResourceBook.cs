@@ -605,6 +605,8 @@ namespace VikingVillages
 			Brings("Dandelion", QuestKind.Forage, Meadows);
 			Brings("Blueberries", QuestKind.Forage, BlackForest);
 			Brings("Thistle", QuestKind.Forage, BlackForest);
+			Brings("TurnipSeeds", QuestKind.Forage, Swamp);
+			Brings("OnionSeeds", QuestKind.Forage, Mountain);
 			Brings("Cloudberry", QuestKind.Forage, Plains);
 			Chops("Wood", Meadows, "Beech1");
 			Chops("FineWood", Meadows, "Birch1");

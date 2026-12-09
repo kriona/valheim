@@ -474,6 +474,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Keeps 4 pickaxes and an axe that cuts fine wood
 - Its ground is raised out of the swamp water
 - Mines its stone in the Black Forest, as few boulders stand in the Swamp
+- Forages for food in the Black Forest, and in the Swamp only for turnip seeds, bringing home thistle and wood with them (see [Foraging](QUESTS.md#foraging))
 - Lit with standing wood torches by its doors and along its paths, fueled with resin
 - No beehives, as bees don't live in the Swamp
 - A karve by the water, at a dock of wood floors and core wood poles
@@ -490,6 +491,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Half the time, a training circle with a training dummy
 - Iron cooking stations, a cauldron with 2 extensions, and a cart
 - Keeps 4 pickaxes, an axe that cuts fine wood and a butcher knife
+- Forages for food in the Black Forest, and in the Mountains only for onion seeds, bringing home stone, bone fragments and a treasure chest's loot with them (see [Foraging](QUESTS.md#foraging))
 - Lit with standing wood torches by its doors and along its paths, fueled with resin
 - No beehives, as bees don't live in the Mountains
 - No boat and no dock
@@ -735,8 +737,8 @@ A village goes on a quest only from the quest's biome on, by the village's biome
 | --- | --- |
 | Meadows | Hunt, forage, chop trees, mine stone in their own biome, sell treasure, trade for food at a village of the same biome, kill Eikthyr, find bees, hunt greylings for resin |
 | Black Forest | Forage for the wood and stone of a stone axe when stranded with no axe and too little wood for one, where a Meadows village stocks its chests with the wood lying about unless there's none, mine copper and tin, raid burial chambers, hunt ghosts, hunt trolls, hunt greydwarfs for resin in place of greylings, raid greydwarf nests, hunt bears for their hides and paws, buy a Dverger circlet, buy a strength belt, buy barrel hoops, buy Ymir flesh, go for coins when short of them for something from Haldor, kill the Elder for a piece that takes his swamp key |
-| Swamp | Raid sunken crypts, for iron scrap or the ooze, chains and draugr elite trophies the gear takes, hunt leeches for their trophy, hunt abominations for their roots and guck, hunt writhans for their roots, kill Bonemass for a piece that takes his wishbone - and a Swamp village mines its stone in the Black Forest, as few boulders stand in the Swamp |
-| Mountains | Mine silver, raid frost caves, for Fenris hair among the rest, hunt fenrings, hunt stone golems, hunt in the Mountains - wolves, for food, their pelts, their fangs and their trophy, and drake hatchlings for their freeze glands - buy wider pockets, kill Moder for a piece that takes her tear |
+| Swamp | Forage in the Swamp for turnip seeds, bringing home thistle and wood too, raid sunken crypts, for iron scrap or the ooze, chains and draugr elite trophies the gear takes, hunt leeches for their trophy, hunt abominations for their roots and guck, hunt writhans for their roots, kill Bonemass for a piece that takes his wishbone - and a Swamp village mines its stone in the Black Forest, as few boulders stand in the Swamp |
+| Mountains | Forage in the Mountains for onion seeds, bringing home stone, bone fragments and a treasure chest's loot too, mine silver, raid frost caves, for Fenris hair among the rest, hunt fenrings, hunt stone golems, hunt in the Mountains - wolves, for food, their pelts, their fangs and their trophy, and drake hatchlings for their freeze glands - buy wider pockets, kill Moder for a piece that takes her tear |
 | Plains | Hunt goblins, bringing home barley and fuling totems too, kill Yagluth with the totems for a piece that takes his torn spirit, like a Mistlands village's wisp fountain, and hunt in the Plains - lox, for food, their pelts and their trophy, with the needles of the deathsquitos that come at the hunters, or deathsquitos for their needles - hunt viles for their ribcages and hides, gather tar at the tar pits for darkwood poles |
 | Mistlands | Chop Yggdrasil shoots for Yggdrasil wood, hunt seekers, for their mandibles, trophies and carapace, hunt in the Mistlands - hares, for food and their scale hide - buy deeper pockets, raid infested mines for coins or carapace, hunt gjall for their bilebags, mine giant brains for soft tissue with an eitr refinery, kill the Queen with a sealbreaker for a piece that takes her carapace |
 | Ashlands | Raid putrid holes, for their molten cores, the coins in their chests, or the Morgen sinew, Morgen hearts and charred bones the gear takes, hunt lava blobs, raid charred fortresses for coins, charred bones, flametal ore or the bloodstone Dyrnwyn's upgrades take, hunt asksvin for their hide, chop ashwood, sail the Ashlands sea to hunt Bonemaw serpents for their teeth, kill Fader with 3 bells for a piece that takes his kindled ribs, like a Deep North village's Eternal Pyre - and an Ashlands village mines its stone in the Mistlands, as its own rocks break into grausten |
