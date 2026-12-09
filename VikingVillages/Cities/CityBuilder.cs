@@ -691,6 +691,30 @@ namespace VikingVillages
 			nextCheck = 0f;
 			Plugin.Log.LogInfo("City: leveled the ground of the city at " + work.Anchor.ToString("F0") + " to " + zdo.GetFloat(CityAnchor.LevelKey, work.Anchor.y).ToString("F1") + " and dug its moat, taking what was dug and raised off " + work.Heights + " ground points and paving " + work.Painted + " across " + work.Zones + " zones, with " + plan.DirtSquares.Count + " dirt squares, " + plan.PavedSquares.Count + " paved squares, " + plan.DoorPaths.Count + " door paths, " + plan.EdgePaths.Count + " paths from floors and stairs at the buildings' edges and " + plan.FarmPaths.Count + " farm paths");
 			Plugin.Log.LogInfo("City timing: leveling the ground of the city at " + work.Anchor.ToString("F0") + " and saving and rebuilding " + work.Saved + " heightmaps took " + StepTimer.Format(Milliseconds(work.Ticks)) + " over " + work.Frames + " frames, the slowest " + StepTimer.Format(Milliseconds(work.Worst)));
+			WarnGroundModifiers(work.Anchor, plan);
+		}
+
+		/// <summary>
+		/// Warns of each terrain modifier of the world's, rather than a player's, still shaping a city's ground once it's
+		/// leveled - one the clearing left, which pulls the ground it reaches back to its own height over the city's
+		/// </summary>
+		/// <param name="anchor">Where the city's anchor stands</param>
+		/// <param name="plan">The city's plan</param>
+		private static void WarnGroundModifiers(Vector3 anchor, CityPlan plan)
+		{
+			foreach (TerrainModifier modifier in TerrainModifier.GetAllInstances())
+			{
+				if (modifier == null || !modifier.enabled || modifier.m_playerModifiction)
+				{
+					continue;
+				}
+				Vector3 position = modifier.transform.position;
+				if (!plan.InSite(new Vector2(position.x - anchor.x, position.z - anchor.z)))
+				{
+					continue;
+				}
+				Plugin.Log.LogWarning("City: a terrain modifier of " + modifier.transform.root.name + " at " + position.ToString("F1") + " still shapes the ground of the city at " + anchor.ToString("F0") + ", reaching " + modifier.GetRadius().ToString("F1") + "m around");
+			}
 		}
 
 		/// <summary>

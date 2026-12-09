@@ -11,20 +11,24 @@ namespace VikingVillages
 	/// </summary>
 	/// <remarks>
 	/// A location's own parts that have no ZDO, like a tar pit's hollow or a ruin's stones, go with its proxy, and the
-	/// ground it shaped goes back to the world's own
+	/// ground it shaped goes back to the world's own. A part with a ZDO of its own that shapes the ground, like the
+	/// generator a fuling village's huts and tents are built from again each time it loads, along with the terrain
+	/// modifiers they carry, is taken away with it too, or the ground it shapes would be pulled back over the city's
 	/// </remarks>
 	internal static class CityClearing
 	{
 		/// <summary>
 		/// What a prefab is, for clearing it - kept, built (a building piece, spawner, chest, pickable, rock or a farm's
-		/// generator), a pool of tar, or a location's proxy
+		/// generator), a pool of tar, a location's proxy, or a part of a location that shapes the ground (a dungeon's
+		/// generator, or anything carrying a terrain modifier of the world's), taken away only with its location
 		/// </summary>
 		private enum Kind
 		{
 			Keep,
 			Built,
 			Tar,
-			Proxy
+			Proxy,
+			LocationPart
 		}
 
 		/// <summary>
@@ -64,6 +68,7 @@ namespace VikingVillages
 			int grown = 0;
 			int built = 0;
 			int tar = 0;
+			List<string> parts = new List<string>();
 			foreach (ZDO zdo in zdos)
 			{
 				if (!zdo.IsValid())
@@ -87,7 +92,19 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				if (!plan.Reaches(local, kind.Value) && !locations.Exists((Footprint location) => Utils.DistanceXZ(location.Center, position) <= location.Radius))
+				bool inLocation = locations.Exists((Footprint location) => Utils.DistanceXZ(location.Center, position) <= location.Radius);
+				// A part that shapes the ground goes only with its location, so a dungeon's generator high over an
+				// entrance the city keeps clear of is left alone
+				if (kind.Key == Kind.LocationPart)
+				{
+					if (inLocation)
+					{
+						Remove(zdo);
+						parts.Add(ZNetScene.instance.GetPrefab(prefab).name + " at " + position.ToString("F0"));
+					}
+					continue;
+				}
+				if (!plan.Reaches(local, kind.Value) && !inLocation)
 				{
 					continue;
 				}
@@ -105,12 +122,14 @@ namespace VikingVillages
 			Plugin.Log.LogInfo("City: cleared " + grown + " trees, rocks and plants, " + built + " pieces, spawners and chests, " + tar + " pools of tar and " + creatures + " creatures from the city's ground at " + anchor.ToString("F0"));
 			if (locations.Count > 0)
 			{
-				Plugin.Log.LogInfo("City: took away the " + locations.Count + " locations reaching into the city's ground at " + anchor.ToString("F0") + ": " + string.Join(", ", locations.ConvertAll((Footprint location) => location.Name + " at " + location.Center.ToString("F0") + ", " + location.Radius.ToString("F0") + "m around")));
+				Plugin.Log.LogInfo("City: took away the " + locations.Count + " locations reaching into the city's ground at " + anchor.ToString("F0") + ": " + string.Join(", ", locations.ConvertAll((Footprint location) => location.Name + " at " + location.Center.ToString("F0") + ", " + location.Radius.ToString("F0") + "m around")) + ((parts.Count > 0) ? ", with the " + parts.Count + " of their parts that shape the ground: " + string.Join(", ", parts) : ""));
 			}
 		}
 
 		/// <summary>
-		/// Takes away the proxy of every location reaching into a city's ground, which takes its parts with no ZDO with it
+		/// Takes away the proxy of every location reaching into a city's ground, which takes its parts with no ZDO with it -
+		/// its parts with ZDOs of their own, like its buildings and a dungeon's generator, are cleared from its footprint
+		/// after (see Clear)
 		/// </summary>
 		/// <param name="anchor">Where the city's anchor stands</param>
 		/// <param name="plan">The city's plan</param>
@@ -172,8 +191,35 @@ namespace VikingVillages
 			{
 				kind = new KeyValuePair<Kind, float>(Kind.Built, 0f);
 			}
+			else if (ShapesGround(made))
+			{
+				kind = new KeyValuePair<Kind, float>(Kind.LocationPart, 0f);
+			}
 			kinds[prefab] = kind;
 			return(kind);
+		}
+
+		/// <summary>
+		/// Checks whether a prefab is a part of a location that shapes the ground - a dungeon's generator, whose rooms are
+		/// built again each time it loads with the terrain modifiers they carry, like a fuling village's huts and tents,
+		/// or anything carrying a terrain modifier of the world's rather than a player's
+		/// </summary>
+		/// <param name="prefab">The prefab</param>
+		/// <returns>True when it is</returns>
+		private static bool ShapesGround(GameObject prefab)
+		{
+			if (prefab.GetComponent<DungeonGenerator>() != null)
+			{
+				return(true);
+			}
+			foreach (TerrainModifier modifier in prefab.GetComponentsInChildren<TerrainModifier>(true))
+			{
+				if (!modifier.m_playerModifiction)
+				{
+					return(true);
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>
