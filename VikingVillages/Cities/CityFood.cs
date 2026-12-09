@@ -213,7 +213,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out a city's food level, counting the city's meals in its chests against what its vikings eat in a day,
+		/// Works out a city's food level, counting the city's meals in its chests and carried by its loaded vikings - the
+		/// day's food each restocked (see CityRestock) - against what its vikings eat in a day,
 		/// at most every CountInterval seconds, and writing a change to the log. With none of its vikings loaded, it
 		/// keeps the level it last worked out (see KeptLevel) and writes nothing, so the first line written is for a
 		/// city with vikings in it
@@ -258,6 +259,19 @@ namespace VikingVillages
 				else
 				{
 					pcs++;
+				}
+				// The day's food each carries is the city's too (see CityRestock)
+				Inventory carried = ((viking is Humanoid humanoid) ? humanoid.GetInventory() : null);
+				if (carried == null)
+				{
+					continue;
+				}
+				foreach (ItemDrop.ItemData item in carried.GetAllItems())
+				{
+					if (item.m_dropPrefab != null && CityMeal(item.m_dropPrefab.name))
+					{
+						food += item.m_stack;
+					}
 				}
 			}
 			if (pcs + npcs == 0)

@@ -408,8 +408,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Picks a city viking's wake-up job (see CITIES.md's Jobs) - eating its first meal while there's food enough to
-		/// go around (see FoodToSpare), a PC viking filling its quiver, and one living in the barracks restocking its own
-		/// food and healing meads from its chest (see CityRestock) - or else standing about at home until its work starts,
+		/// go around (see FoodToSpare), a PC viking filling its quiver, and restocking the day's food and its healing
+		/// meads from its home's food chests (see CityRestock) - or else standing about at home until its work starts,
 		/// a Farmer or the Weaver setting out in time to wait at a gate for it to open (see FindGateWaitWork), and a
 		/// married or engaged couple having a morning chat once both are up (see FindCoupleChat)
 		/// </summary>
@@ -427,7 +427,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Picks the next of a city viking's wake-up jobs - eating the food it has of its own, then from a chest, filling
-		/// its quiver and restocking from the barracks (see FindWakeUpWork)
+		/// its quiver and restocking from its home's food chests (see FindWakeUpWork)
 		/// </summary>
 		/// <returns>The job, or null once there's none left to do</returns>
 		private Job WakeUpJob()
@@ -656,7 +656,7 @@ namespace VikingVillages
 			}
 			if (own)
 			{
-				// A city viking eats the food it restocked from the barracks before going to a chest for more
+				// A city viking eats the day's food it restocked from home before going to a chest for more
 				EatOwnInCity();
 				if (Wounded())
 				{

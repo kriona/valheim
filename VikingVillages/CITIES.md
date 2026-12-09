@@ -73,7 +73,7 @@ What the design takes for granted unless you say otherwise:
 - ✅Tar, and buildings no player built, like a fuling village, are cleared from the city's ground, and a location reaching into it is taken away whole (see [How a City Is Built](LOGIC.md#how-a-city-is-built) in LOGIC.md)
 - ✅Buying a city's map from a Wandering Merchant has the city built in the background, a few milliseconds a frame, so it's ready when you get there (see [Where Cities Stand](LOGIC.md#where-cities-stand) in LOGIC.md)
 - ✅The trees inside the walls aren't chopped by the Woodcutters, and one that's cut down is planted again as a sapling where it stood, growing back as a tree does
-- ✅The city is "low on food" when its chests hold less than 3 days of meals for every Viking, counting the cooked food in every chest
+- ✅The city is "low on food" when it holds less than 3 days of meals for every Viking, counting the cooked food in every chest and the day's food its Vikings carry
 - ✅Food is "very low" below 2 days of meals for every Viking, and stays very low until the chests hold 3 days' worth again, so the city stockpiles more before the Adventurers go back to their quests, and they don't switch back and forth from one day to the next
 - ✅The critical quests, which still go out when food is very low, are those that bring food home (hunting, foraging and trading for food) and those for what the defense is short of (the Smith's materials for arrows when the barracks is low on arrows). Every other quest - coins, treasure, selling, ore and stone for gear, resin, leeches, bees, lox pelts, pockets and circlets - waits until food recovers
 - ✅Running low and running very low cover food too: past the bread and cooked lox meat bought when the city is low on food, the Merchant buys any other food the city keeps a chest of and the trader sells (cloudberries, onions, barley) when its chest is running very low or low, in those steps
@@ -599,7 +599,7 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 - **Wake up** - each wake-up has a time to be done in: an hour for most professions, 30 minutes for the Watch, with every part done in that time:
   - Stretch or yawn
   - PC Vikings of every profession: restock arrows from the barracks chest, and eat their first meal
-  - Vikings living in the barracks: restock food and mead from its chests
+  - ✅Every Viking: restock the day's food and their healing meads from their home's food chests, so they don't go back to a chest to eat through the day (see [Wake Up](JOBS.md#wake-up) in JOBS.md)
   - A wake-up that's interrupted has them eat straight away
 
 ## Food

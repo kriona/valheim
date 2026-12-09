@@ -3,22 +3,24 @@ using Xunit;
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests what a city's Vikings living in the barracks take from its chest on waking (see CityRestock)
+	/// Tests what a city's Vikings take from their home's food chests on waking (see CityRestock)
 	/// </summary>
 	public class CityRestockTests
 	{
 		/// <summary>
-		/// Checks that a viking keeps its own diet's foods and the healing mead, and nothing else
+		/// Checks that a viking keeps a day's worth of each of its own diet's foods and the healing mead, and nothing else
 		/// </summary>
 		[Fact]
-		public void KeepsOwnDietAndMead()
+		public void KeepsTheDaysFoodAndMead()
 		{
-			Assert.Equal(CityRestock.FoodKept, CityRestock.Kept("CookedLoxMeat", false));
-			Assert.Equal(0, CityRestock.Kept("CookedLoxMeat", true));
-			Assert.Equal(CityRestock.FoodKept, CityRestock.Kept("Bread", true));
-			Assert.Equal(0, CityRestock.Kept("Bread", false));
-			Assert.Equal(CityRestock.MeadKept, CityRestock.Kept(CityRestock.Mead, true));
-			Assert.Equal(0, CityRestock.Kept("MeadStaminaMedium", false));
+			// A day of 1800 seconds and a food lasting 1200, eaten again once 60% worn off, is 2.5 meals, so 3
+			Assert.Equal(3, CityRestock.Kept("CookedLoxMeat", false, 1800f, 1200f));
+			Assert.Equal(1, CityRestock.Kept("LoxPie", false, 1800f, 3000f));
+			Assert.Equal(0, CityRestock.Kept("CookedLoxMeat", true, 1800f, 1200f));
+			Assert.Equal(3, CityRestock.Kept("Bread", true, 1800f, 1200f));
+			Assert.Equal(0, CityRestock.Kept("Bread", false, 1800f, 1200f));
+			Assert.Equal(CityRestock.MeadKept, CityRestock.Kept(CityRestock.Mead, true, 1800f, 0f));
+			Assert.Equal(0, CityRestock.Kept("MeadStaminaMedium", false, 1800f, 0f));
 		}
 
 		/// <summary>
@@ -27,19 +29,35 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void TakesWhatItsShortOf()
 		{
-			Assert.Equal(2, CityRestock.Wanted(CityRestock.Mead, false, 0, 10));
-			Assert.Equal(1, CityRestock.Wanted(CityRestock.Mead, false, 1, 10));
-			Assert.Equal(0, CityRestock.Wanted(CityRestock.Mead, false, 3, 10));
-			Assert.Equal(1, CityRestock.Wanted("OnionSoup", false, 0, 1));
+			Assert.Equal(2, CityRestock.Wanted(CityRestock.Mead, false, 1800f, 0f, 0, 10));
+			Assert.Equal(1, CityRestock.Wanted(CityRestock.Mead, false, 1800f, 0f, 1, 10));
+			Assert.Equal(0, CityRestock.Wanted(CityRestock.Mead, false, 1800f, 0f, 3, 10));
+			Assert.Equal(2, CityRestock.Wanted("OnionSoup", false, 1800f, 1200f, 1, 10));
+			Assert.Equal(1, CityRestock.Wanted("OnionSoup", false, 1800f, 1200f, 0, 1));
 		}
 
 		/// <summary>
-		/// Checks that the chest restocked from keeps the healing mead and every food of both diets
+		/// Checks that a viking restocks from the chests food is delivered to and from, wherever it lives, and no other
 		/// </summary>
 		[Fact]
-		public void ChestKeepsWhatsRestocked()
+		public void RestocksFromItsHomesFoodChests()
 		{
-			CityChests.Kept[] keeps = CityChests.RoleFrom(CityRestock.ChestRole);
+			Assert.True(CityRestock.RestocksFrom(CityDesigns.BarracksName + ":3"));
+			Assert.True(CityRestock.RestocksFrom(CityDesigns.TavernName + ":0"));
+			Assert.True(CityRestock.RestocksFrom("Jarl:0"));
+			Assert.True(CityRestock.RestocksFrom("Cookhouse:1"));
+			Assert.True(CityRestock.RestocksFrom("Brewery:3"));
+			Assert.False(CityRestock.RestocksFrom("Cookhouse:0"));
+			Assert.False(CityRestock.RestocksFrom(null));
+		}
+
+		/// <summary>
+		/// Checks that the barracks' chest restocked from keeps the healing mead and every food of both diets
+		/// </summary>
+		[Fact]
+		public void BarracksChestKeepsWhatsRestocked()
+		{
+			CityChests.Kept[] keeps = CityChests.RoleFrom(CityDesigns.BarracksName + ":3");
 			Assert.NotNull(CityChests.KeptBy(keeps, new CityChests.Facts { Prefab = CityRestock.Mead, MaxStack = 10 }));
 			foreach (string food in new[] { "Bread", "OnionSoup", "CookedLoxMeat", "LoxPie" })
 			{

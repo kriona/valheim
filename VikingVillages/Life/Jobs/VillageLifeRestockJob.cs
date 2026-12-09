@@ -4,37 +4,40 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// A city viking living in the barracks restocking its own food and healing meads from the barracks' chest of
-	/// delivered food on waking (see CityRestock)
+	/// A city viking restocking its own food for the day and healing meads from its home's food chests on waking (see
+	/// CityRestock)
 	/// </summary>
 	internal partial class VillageLife
 	{
 		/// <summary>
-		/// Finds the chest of delivered food in the viking's own home it restocks from - in a city, the barracks' chest
-		/// (see CityRestock.ChestRole), while it holds something the viking is short of
+		/// Finds a food chest in the viking's own home it restocks from - in a city, the nearest one food and mead are
+		/// delivered to or from (see CityRestock.RestocksFrom) that holds something the viking is short of
 		/// </summary>
-		/// <returns>The chest, or null when the viking doesn't live in the barracks or is short of nothing the chest
-		/// holds</returns>
+		/// <returns>The chest, or null when the viking isn't a city's or is short of nothing its home's food chests
+		/// hold</returns>
 		private Container FindRestockChest()
 		{
 			if (village == null || !village.IsCity() || !Home(out VillagePaths.House home))
 			{
 				return(null);
 			}
-			Container chest = UsableChests().Find((Container found) => CityChests.RoleNameOf(found) == CityRestock.ChestRole && Village.InHouse(home, found.transform.position, DeliveryHousePadding));
-			if (chest == null || Avoided(chest.m_nview.GetZDO().m_uid))
-			{
-				return(null);
-			}
 			bool npc = Peaceful();
-			foreach (ItemDrop.ItemData item in chest.GetInventory().GetAllItems())
+			Container nearest = null;
+			float nearestDistance = float.MaxValue;
+			foreach (Container chest in UsableChests())
 			{
-				if (RestockWanted(item, npc, chest) > 0)
+				if (!CityRestock.RestocksFrom(CityChests.RoleNameOf(chest)) || !Village.InHouse(home, chest.transform.position, DeliveryHousePadding) || Avoided(chest.m_nview.GetZDO().m_uid))
 				{
-					return(chest);
+					continue;
+				}
+				float distance = Vector3.Distance(chest.transform.position, transform.position);
+				if (distance < nearestDistance && chest.GetInventory().GetAllItems().Exists((ItemDrop.ItemData item) => RestockWanted(item, npc, chest) > 0))
+				{
+					nearest = chest;
+					nearestDistance = distance;
 				}
 			}
-			return(null);
+			return(nearest);
 		}
 
 		/// <summary>
@@ -52,7 +55,8 @@ namespace VikingVillages
 				return(0);
 			}
 			string prefab = item.m_dropPrefab.name;
-			return(CityRestock.Wanted(prefab, npc, OwnCount(prefab), chest.GetInventory().CountItems(item.m_shared.m_name)));
+			float dayLength = ((EnvMan.instance != null) ? EnvMan.instance.m_dayLengthSec : 1800f);
+			return(CityRestock.Wanted(prefab, npc, dayLength, item.m_shared.m_foodBurnTime, OwnCount(prefab), chest.GetInventory().CountItems(item.m_shared.m_name)));
 		}
 
 		/// <summary>
@@ -104,9 +108,9 @@ namespace VikingVillages
 					changed = true;
 					if (VikingFood.IsFood(taken))
 					{
-						FoodLedger.Out(village, "restocked from the barracks", taken, wanted);
+						FoodLedger.Out(village, "restocked from home", taken, wanted);
 					}
-					TestLog.Count("Restocked from the barracks", TestLog.ItemName(taken), wanted);
+					TestLog.Count("Restocked from home", TestLog.ItemName(taken), wanted);
 				}
 			}
 			if (changed)
@@ -118,7 +122,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Has a city viking eat the food it has of its own when it eats now (see EatCarried), rather than going to a
-		/// chest - the food it restocked from the barracks
+		/// chest - the day's food it restocked from home
 		/// </summary>
 		/// <returns>True when it ate</returns>
 		private bool EatOwnInCity()
@@ -127,7 +131,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// A viking walking to the barracks' chest of delivered food and taking its own food and healing meads from it
+		/// A viking walking to one of its home's food chests and taking its own food and healing meads from it
 		/// </summary>
 		private class RestockJob : Job
 		{
