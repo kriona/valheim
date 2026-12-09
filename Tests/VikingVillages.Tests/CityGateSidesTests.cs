@@ -51,6 +51,19 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the points kept for each side are the same list each time and match the points worked out fresh
+		/// </summary>
+		[Fact]
+		public void KeepsEachSidesPoints()
+		{
+			for (int side = 0; side < 4; side++)
+			{
+				Assert.Same(CityGateSides.SidePoints(side), CityGateSides.SidePoints(side));
+				Assert.Equal(CityGateSides.MakeSidePoints(side), CityGateSides.SidePoints(side));
+			}
+		}
+
+		/// <summary>
 		/// Checks that the strip whose zones a farm's ground is checked by takes in every point read past its side, and
 		/// that it reaches as far as a city's ground
 		/// </summary>

@@ -185,18 +185,18 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Why a city can't go there however its ground lies - its middle out of the Plains, or too few sides with
-			/// Plains above the water for a farm - and where, or null when there's nothing
+			/// Plains above the water for a farm - and where, seen from above, or null when there's nothing
 			/// </summary>
 			public string Failed;
-			public string At;
+			public Vector2? At;
 
 			/// <summary>
 			/// What's wrong with the ground under its walls and moat that a city can still go on when the world has
-			/// nowhere better - another biome or the water - where, and how bad it is (NoFlaw, BiomeFlaw or WaterFlaw), or
-			/// null and NoFlaw when there's nothing
+			/// nowhere better - another biome or the water - where, seen from above, and how bad it is (NoFlaw, BiomeFlaw or
+			/// WaterFlaw), or null and NoFlaw when there's nothing
 			/// </summary>
 			public string Flaw;
-			public string FlawAt;
+			public Vector2? FlawAt;
 			public int FlawRank;
 
 			/// <summary>
@@ -478,8 +478,11 @@ namespace VikingVillages
 			WorldGenerator world = WorldGenerator.instance;
 			Survey survey = new Survey { Spot = spot };
 			float water = ZoneSystem.instance.m_waterLevel;
-			foreach (Vector2 offset in SamplePoints)
+			// Only a flaw worse than the one noted is kept, so nothing is worked out for the rest, and once the worst is
+			// noted no other point can change what was found
+			for (int i = 0; i < SamplePoints.Count && survey.FlawRank < WaterFlaw; i++)
 			{
+				Vector2 offset = SamplePoints[i];
 				float x = spot.x + offset.x;
 				float z = spot.y + offset.y;
 				Heightmap.Biome biome = world.GetBiome(x, z);
@@ -487,25 +490,31 @@ namespace VikingVillages
 				{
 					if (offset == Vector2.zero)
 					{
-						survey.Failed = "its middle is in the " + biome;
-						survey.At = Where(x, z);
+						survey.Failed = BiomeWords(MiddleWords, "its middle is in the ", biome, "");
+						survey.At = new Vector2(x, z);
 						return(survey);
 					}
-					AddFlaw(ref survey, BiomeFlaw, "the ground under its walls and moat reaches into the " + biome, Where(x, z));
+					if (survey.FlawRank < BiomeFlaw)
+					{
+						AddFlaw(ref survey, BiomeFlaw, BiomeWords(GroundWords, "the ground under its walls and moat reaches into the ", biome, ""), new Vector2(x, z));
+					}
 				}
 				else if (world.GetHeight(x, z) < water + AboveWater)
 				{
-					AddFlaw(ref survey, WaterFlaw, "the ground under its walls and moat reaches into the water", Where(x, z));
+					AddFlaw(ref survey, WaterFlaw, "the ground under its walls and moat reaches into the water", new Vector2(x, z));
 				}
 			}
 			if (survey.FlawRank == NoFlaw)
 			{
-				foreach (Vector2 corner in ZoneCorners(spot - Vector2.one * PlainsReach, spot + Vector2.one * PlainsReach))
+				List<Vector2> corners = ScratchCorners();
+				ZoneCorners(spot - Vector2.one * PlainsReach, spot + Vector2.one * PlainsReach, corners);
+				for (int i = 0; i < corners.Count; i++)
 				{
+					Vector2 corner = corners[i];
 					Heightmap.Biome biome = world.GetBiomeSector(corner.x, corner.y).Biome;
 					if (biome != Heightmap.Biome.Plains)
 					{
-						AddFlaw(ref survey, BiomeFlaw, "a zone under its walls and moat takes in the " + biome + " from a corner", Where(corner.x, corner.y));
+						AddFlaw(ref survey, BiomeFlaw, BiomeWords(CornerWords, "a zone under its walls and moat takes in the ", biome, " from a corner"), corner);
 						break;
 					}
 				}
@@ -535,8 +544,8 @@ namespace VikingVillages
 		/// <param name="survey">What was found at the spot</param>
 		/// <param name="rank">How bad it is (BiomeFlaw or WaterFlaw)</param>
 		/// <param name="flaw">What's wrong</param>
-		/// <param name="at">Where</param>
-		internal static void AddFlaw(ref Survey survey, int rank, string flaw, string at)
+		/// <param name="at">Where, seen from above</param>
+		internal static void AddFlaw(ref Survey survey, int rank, string flaw, Vector2 at)
 		{
 			if (rank > survey.FlawRank)
 			{
@@ -556,7 +565,12 @@ namespace VikingVillages
 		internal static float LevelAt(Vector2 spot)
 		{
 			WorldGenerator world = WorldGenerator.instance;
-			List<float> heights = new List<float>();
+			if (levelHeights == null)
+			{
+				levelHeights = new List<float>();
+			}
+			List<float> heights = levelHeights;
+			heights.Clear();
 			for (float x = -WalledReach; x <= WalledReach; x += SampleStep)
 			{
 				for (float z = -WalledReach; z <= WalledReach; z += SampleStep)
@@ -590,9 +604,28 @@ namespace VikingVillages
 		/// <returns>How far, infinite with too few sides for the farms</returns>
 		internal static float FarmRiseOf(float[] sides)
 		{
-			List<float> sorted = new List<float>(sides);
-			sorted.Sort();
-			return((sorted.Count >= FarmSidesNeeded) ? sorted[FarmSidesNeeded - 1] : float.PositiveInfinity);
+			// The FarmSidesNeeded-th nearest is the one with fewer than that nearer than it, counting those as near too
+			for (int i = 0; i < sides.Length; i++)
+			{
+				int nearer = 0;
+				int asNear = 0;
+				for (int j = 0; j < sides.Length; j++)
+				{
+					if (sides[j] < sides[i])
+					{
+						nearer++;
+					}
+					if (sides[j] <= sides[i])
+					{
+						asNear++;
+					}
+				}
+				if (nearer < FarmSidesNeeded && FarmSidesNeeded <= asNear)
+				{
+					return(sides[i]);
+				}
+			}
+			return(float.PositiveInfinity);
 		}
 
 		/// <summary>
@@ -628,11 +661,11 @@ namespace VikingVillages
 		{
 			if (survey.Failed != null)
 			{
-				return(survey.Failed + ((survey.At != null) ? " at " + survey.At : ""));
+				return(survey.Failed + (survey.At.HasValue ? " at " + Where(survey.At.Value) : ""));
 			}
 			if (survey.Flaw != null)
 			{
-				return(survey.Flaw + ((survey.FlawAt != null) ? " at " + survey.FlawAt : ""));
+				return(survey.Flaw + (survey.FlawAt.HasValue ? " at " + Where(survey.FlawAt.Value) : ""));
 			}
 			if (survey.BankRise > BankRise)
 			{
@@ -655,6 +688,20 @@ namespace VikingVillages
 		internal static List<Vector2> ZoneCorners(Vector2 min, Vector2 max)
 		{
 			List<Vector2> corners = new List<Vector2>();
+			ZoneCorners(min, max, corners);
+			return(corners);
+		}
+
+		/// <summary>
+		/// Fills a list with the corners of the zones a stretch of ground reaches into, seen from above (see ZoneCorners),
+		/// emptying it first
+		/// </summary>
+		/// <param name="min">The stretch's corner with the lowest x and z</param>
+		/// <param name="max">Its corner with the highest</param>
+		/// <param name="corners">The list to fill</param>
+		internal static void ZoneCorners(Vector2 min, Vector2 max, List<Vector2> corners)
+		{
+			corners.Clear();
 			int west = CityGround.ZoneOf(min.x);
 			int east = CityGround.ZoneOf(max.x);
 			int south = CityGround.ZoneOf(min.y);
@@ -666,18 +713,82 @@ namespace VikingVillages
 					corners.Add(new Vector2(x * ZoneSystem.c_ZoneSize - ZoneSystem.c_ZoneSizeHalf, z * ZoneSystem.c_ZoneSize - ZoneSystem.c_ZoneSizeHalf));
 				}
 			}
-			return(corners);
+		}
+
+		/// <summary>
+		/// The lists Measure and CityGateSides.Farmable read zone corners into, kept for each thread so measuring a spot
+		/// makes none, and the heights LevelAt reads
+		/// </summary>
+		[System.ThreadStatic]
+		private static List<Vector2> measureCorners;
+		[System.ThreadStatic]
+		private static List<Vector2> farmCorners;
+		[System.ThreadStatic]
+		private static List<float> levelHeights;
+
+		/// <summary>
+		/// What's wrong with a spot's ground, by the biome it names - its middle in it, the ground under its walls and
+		/// moat reaching into it, and a zone under them taking it in from a corner - worked out once for each biome
+		/// </summary>
+		private static readonly Dictionary<int, string> MiddleWords = new Dictionary<int, string>();
+		private static readonly Dictionary<int, string> GroundWords = new Dictionary<int, string>();
+		private static readonly Dictionary<int, string> CornerWords = new Dictionary<int, string>();
+
+		/// <summary>
+		/// Gets the list Measure reads a spot's zone corners into
+		/// </summary>
+		/// <returns>The list</returns>
+		private static List<Vector2> ScratchCorners()
+		{
+			if (measureCorners == null)
+			{
+				measureCorners = new List<Vector2>();
+			}
+			return(measureCorners);
+		}
+
+		/// <summary>
+		/// Gets the list CityGateSides.Farmable reads a side's zone corners into
+		/// </summary>
+		/// <returns>The list</returns>
+		internal static List<Vector2> ScratchFarmCorners()
+		{
+			if (farmCorners == null)
+			{
+				farmCorners = new List<Vector2>();
+			}
+			return(farmCorners);
+		}
+
+		/// <summary>
+		/// Gets the words for what's wrong with a spot's ground naming a biome, putting them together the first time
+		/// </summary>
+		/// <param name="known">The words already put together for this kind, by biome</param>
+		/// <param name="before">The words before the biome</param>
+		/// <param name="biome">The biome</param>
+		/// <param name="after">The words after it</param>
+		/// <returns>The words</returns>
+		internal static string BiomeWords(Dictionary<int, string> known, string before, Heightmap.Biome biome, string after)
+		{
+			lock (known)
+			{
+				if (!known.TryGetValue((int)biome, out string words))
+				{
+					words = before + biome + after;
+					known[(int)biome] = words;
+				}
+				return(words);
+			}
 		}
 
 		/// <summary>
 		/// Writes a spot seen from above for a message
 		/// </summary>
-		/// <param name="x">The spot's x</param>
-		/// <param name="z">Its z</param>
+		/// <param name="spot">The spot</param>
 		/// <returns>The words</returns>
-		private static string Where(float x, float z)
+		private static string Where(Vector2 spot)
 		{
-			return("(" + Mathf.RoundToInt(x) + ", " + Mathf.RoundToInt(z) + ")");
+			return("(" + Mathf.RoundToInt(spot.x) + ", " + Mathf.RoundToInt(spot.y) + ")");
 		}
 
 		/// <summary>

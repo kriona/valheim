@@ -36,6 +36,10 @@ namespace VikingVillages.Tests
 					}
 				}
 			}
+			// Filling a list used before empties it first
+			List<Vector2> filled = new List<Vector2> { new Vector2(1f, 1f) };
+			CitySites.ZoneCorners(spot - Vector2.one * reach, spot + Vector2.one * reach, filled);
+			Assert.Equal(corners, filled);
 		}
 	}
 }

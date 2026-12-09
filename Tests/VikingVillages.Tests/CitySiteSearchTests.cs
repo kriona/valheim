@@ -84,9 +84,9 @@ namespace VikingVillages.Tests
 		public void KeepsTheWorstFlaw()
 		{
 			CitySites.Survey survey = new CitySites.Survey();
-			CitySites.AddFlaw(ref survey, CitySites.BiomeFlaw, "the ground under its walls and moat reaches into the Mistlands", "(1, 2)");
-			CitySites.AddFlaw(ref survey, CitySites.WaterFlaw, "the ground under its walls and moat reaches into the water", "(3, 4)");
-			CitySites.AddFlaw(ref survey, CitySites.BiomeFlaw, "the ground under its walls and moat reaches into the Meadows", "(5, 6)");
+			CitySites.AddFlaw(ref survey, CitySites.BiomeFlaw, "the ground under its walls and moat reaches into the Mistlands", new Vector2(1f, 2f));
+			CitySites.AddFlaw(ref survey, CitySites.WaterFlaw, "the ground under its walls and moat reaches into the water", new Vector2(3.2f, 3.6f));
+			CitySites.AddFlaw(ref survey, CitySites.BiomeFlaw, "the ground under its walls and moat reaches into the Meadows", new Vector2(5f, 6f));
 			Assert.Equal(CitySites.WaterFlaw, survey.FlawRank);
 			Assert.Equal("the ground under its walls and moat reaches into the water at (3, 4)", CitySites.Problem(survey));
 			Assert.False(CitySites.Fits(survey, 100f, 100f));
@@ -135,7 +135,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void SaysWhatsWrong()
 		{
-			Assert.Equal("the ground under its walls and moat reaches into the water at (5, 6)", CitySites.Problem(new CitySites.Survey { Failed = "the ground under its walls and moat reaches into the water", At = "(5, 6)" }));
+			Assert.Equal("the ground under its walls and moat reaches into the water at (5, 6)", CitySites.Problem(new CitySites.Survey { Failed = "the ground under its walls and moat reaches into the water", At = new Vector2(5f, 6f) }));
 			Assert.Equal("fewer than 2 of its sides have Plains above the water past them for a farm", CitySites.Problem(new CitySites.Survey { Failed = "fewer than 2 of its sides have Plains above the water past them for a farm" }));
 			Assert.StartsWith("the ground around its walls stands", CitySites.Problem(new CitySites.Survey { BankRise = CitySites.BankRise + 1f, FarmRise = 0f }));
 			Assert.StartsWith("the ground past its farms' sides stands", CitySites.Problem(new CitySites.Survey { BankRise = 0f, FarmRise = CitySites.FarmRise + 1f }));
@@ -173,6 +173,45 @@ namespace VikingVillages.Tests
 			float none = float.PositiveInfinity;
 			Assert.Equal(6f, CitySites.FarmRiseOf(new[] { 9f, 6f, none, 3f }));
 			Assert.Equal(none, CitySites.FarmRiseOf(new[] { none, 6f, none, none }));
+			Assert.Equal(4f, CitySites.FarmRiseOf(new[] { 4f, 9f, 4f, 1f }));
+			Assert.Equal(4f, CitySites.FarmRiseOf(new[] { 4f, 4f, 4f, 4f }));
+			Assert.Equal(none, CitySites.FarmRiseOf(new[] { 2f }));
+			Assert.Equal(none, CitySites.FarmRiseOf(new float[0]));
+		}
+
+		/// <summary>
+		/// Checks that the farms' sides are worked out the same as taking the FarmSidesNeeded-th of the sides sorted
+		/// nearest first, for every mix of a few heights
+		/// </summary>
+		[Fact]
+		public void TakesTheFarmsSidesAsSortingWould()
+		{
+			float[] heights = { 0f, 2.5f, 7f, float.PositiveInfinity };
+			for (int code = 0; code < 256; code++)
+			{
+				float[] sides = new float[4];
+				for (int i = 0; i < sides.Length; i++)
+				{
+					sides[i] = heights[(code >> (i * 2)) & 3];
+				}
+				List<float> sorted = new List<float>(sides);
+				sorted.Sort();
+				Assert.Equal(sorted[CitySites.FarmSidesNeeded - 1], CitySites.FarmRiseOf(sides));
+			}
+		}
+
+		/// <summary>
+		/// Checks that a biome's words are put together once and given back the same after, each kind of words kept
+		/// apart
+		/// </summary>
+		[Fact]
+		public void PutsTheBiomeWordsTogetherOnce()
+		{
+			Dictionary<int, string> known = new Dictionary<int, string>();
+			string first = CitySites.BiomeWords(known, "its middle is in the ", Heightmap.Biome.Meadows, "");
+			Assert.Equal("its middle is in the Meadows", first);
+			Assert.Same(first, CitySites.BiomeWords(known, "its middle is in the ", Heightmap.Biome.Meadows, ""));
+			Assert.Equal("a zone takes in the Swamp from a corner", CitySites.BiomeWords(known, "a zone takes in the ", Heightmap.Biome.Swamp, " from a corner"));
 		}
 
 		/// <summary>

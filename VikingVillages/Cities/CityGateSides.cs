@@ -101,9 +101,10 @@ namespace VikingVillages
 			}
 			WorldGenerator world = WorldGenerator.instance;
 			float most = 0f;
-			foreach (Vector2 offset in SidePoints(side))
+			IReadOnlyList<Vector2> points = SidePoints(side);
+			for (int i = 0; i < points.Count; i++)
 			{
-				float height = world.GetHeight(spot.x + offset.x, spot.y + offset.y);
+				float height = world.GetHeight(spot.x + points[i].x, spot.y + points[i].y);
 				if (height < water + CitySites.AboveWater)
 				{
 					return(float.PositiveInfinity);
@@ -124,17 +125,20 @@ namespace VikingVillages
 		internal static bool Farmable(Vector2 spot, int side)
 		{
 			WorldGenerator world = WorldGenerator.instance;
-			foreach (Vector2 offset in SidePoints(side))
+			IReadOnlyList<Vector2> points = SidePoints(side);
+			for (int i = 0; i < points.Count; i++)
 			{
-				if (world.GetBiome(spot.x + offset.x, spot.y + offset.y) != Heightmap.Biome.Plains)
+				if (world.GetBiome(spot.x + points[i].x, spot.y + points[i].y) != Heightmap.Biome.Plains)
 				{
 					return(false);
 				}
 			}
 			CityLayout.Box strip = Strip(side);
-			foreach (Vector2 corner in CitySites.ZoneCorners(spot + strip.Min, spot + strip.Max))
+			List<Vector2> corners = CitySites.ScratchFarmCorners();
+			CitySites.ZoneCorners(spot + strip.Min, spot + strip.Max, corners);
+			for (int i = 0; i < corners.Count; i++)
 			{
-				if (world.GetBiomeSector(corner.x, corner.y).Biome != Heightmap.Biome.Plains)
+				if (world.GetBiomeSector(corners[i].x, corners[i].y).Biome != Heightmap.Biome.Plains)
 				{
 					return(false);
 				}
@@ -155,11 +159,41 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Where the ground past each side is read, by side (see MakeSidePoints)
+		/// </summary>
+		private static readonly List<Vector2>[] SidePointLists = MakeAllSidePoints();
+
+		/// <summary>
+		/// Lists where the ground past each side is read
+		/// </summary>
+		/// <returns>The points, by side</returns>
+		private static List<Vector2>[] MakeAllSidePoints()
+		{
+			List<Vector2>[] all = new List<Vector2>[CityLayout.Sides.Length];
+			for (int side = 0; side < all.Length; side++)
+			{
+				all[side] = MakeSidePoints(side);
+			}
+			return(all);
+		}
+
+		/// <summary>
+		/// Gets where the ground past a side is read, out from the city's middle - the same list each time, which
+		/// mustn't be changed
+		/// </summary>
+		/// <param name="side">The side, an index into CityLayout.Sides</param>
+		/// <returns>The points, from the city's middle</returns>
+		internal static IReadOnlyList<Vector2> SidePoints(int side)
+		{
+			return(SidePointLists[side]);
+		}
+
+		/// <summary>
 		/// Lists where the ground past a side is read, out from the city's middle
 		/// </summary>
 		/// <param name="side">The side, an index into CityLayout.Sides</param>
 		/// <returns>The points, from the city's middle</returns>
-		internal static List<Vector2> SidePoints(int side)
+		internal static List<Vector2> MakeSidePoints(int side)
 		{
 			List<Vector2> points = new List<Vector2>();
 			Vector2 outward = CityLayout.Sides[side];
