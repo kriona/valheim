@@ -354,7 +354,7 @@ PC. Sleeps in the barracks, or their spouse's house.
 - With enough lox meat in the city (see [Chef](#chef)), their work time is free time
 - They never hunt wild lox, or anything else wild, past the city's ground - while the city needs lox meat, they go on a hunt quest instead (see [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked))
 - A hunt quest goes after lox and comes home after the last kill. A Plains hunt brings home feathers too
-- When the Weaver is short of lox pelts for lox capes, they go on a quest to hunt lox in the Plains
+- When the Weaver is short of lox pelts for lox capes, hunters go on a quest to hunt lox in the Plains
 - They stock the chests when they're back
 
 ### Woodcutter
