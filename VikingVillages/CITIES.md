@@ -893,7 +893,7 @@ Every line goes in `DIALOG.md` as it's written, with who says it. Lines about th
 
 Everything the city's work brings home now has a chest of its own. Wood and stone from foraging trips go to their Storage Hall chests, and the barley from fuling raids to the Farmhouse. Anything new, like a drop no one planned for, goes in the Storage Hall's chest for everything else.
 
-The healing potions a quest takes along are the Brewer's medium healing meads, kept in the Brewery's mead chest and delivered to the barracks, taverns and houses, so they need no chest of their own.
+The healing potions a quest takes along are the Brewer's medium healing meads, delivered to the barracks, taverns and houses and kept in the Brewery's mead chest, which stores them once every place they're delivered to is full, so they need no chest of their own.
 
 ## Buildings
 
