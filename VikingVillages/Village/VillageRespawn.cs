@@ -1631,7 +1631,9 @@ namespace VikingVillages
 			}
 			ForgetEnemyWait(village.Zdo.m_uid);
 			TestLog.Count("Vikings", (returned ? "came back to a village" : "came to a village"));
-			Plugin.Log.LogInfo(TestLog.Name(zdo) + (returned ? " came back" : " came") + " to the village at " + village.Farm.ToString("F0") + ", calling the house at " + home.Center.ToString("F0") + " home");
+			// Read back after the wedding, which can move it into its spouse's house
+			Vector3 homeCenter = zdo.GetVec3(Village.HomeKey, home.Center);
+			Plugin.Log.LogInfo(TestLog.Name(zdo) + (returned ? " came back" : " came") + " to the village at " + village.Farm.ToString("F0") + ", calling the house at " + homeCenter.ToString("F0") + " home");
 			return(zdo);
 		}
 

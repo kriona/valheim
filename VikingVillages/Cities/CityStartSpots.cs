@@ -67,8 +67,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Moves a new city's vikings, all moved in together, to where their schedule has them (see PlaceFor) before
-		/// their first update, writing to the log how many went where, and how many start beside the buildings for want
-		/// of a spot where their schedule has them
+		/// their first update, writing to the log how many went where, how many start beside the buildings for want of a
+		/// spot where their schedule has them, and how many call each building home
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <param name="newcomers">The vikings that moved in, all of them spawned this frame</param>
@@ -79,7 +79,8 @@ namespace VikingVillages
 				return;
 			}
 			CityPlan plan = CityBuilder.PlanOf(village.Zdo);
-			List<CityHomes.Place> taverns = CityHomes.Places(village).FindAll((CityHomes.Place place) => CityDesigns.Is(place.Design, CityDesigns.TavernName));
+			List<CityHomes.Place> places = CityHomes.Places(village);
+			List<CityHomes.Place> taverns = places.FindAll((CityHomes.Place place) => CityDesigns.Is(place.Design, CityDesigns.TavernName));
 			int[] tavernCounts = new int[taverns.Count];
 			bool preparing = CityCelebration.Preparing(village);
 			List<Vector3> taken = new List<Vector3>();
@@ -108,7 +109,61 @@ namespace VikingVillages
 				}
 				counts[place] = (counts.TryGetValue(place, out int count) ? count : 0) + 1;
 			}
-			Plugin.Log.LogInfo("City: the " + newcomers.Count + " vikings moving into the city at " + village.Farm.ToString("F0") + " start where their schedule has them at " + (EnvMan.instance.GetDayFraction() * 24f).ToString("F1") + " - " + Counted(counts, Place.Post) + " at their watch posts, " + Counted(counts, Place.Shop) + " in their shops and taverns at work, " + Counted(counts, Place.Tavern) + " in a tavern for the evening, " + Counted(counts, Place.Home) + " at home, and " + Counted(counts, Place.Arrival) + " beside the buildings, " + missed + " of them with no spot found where their schedule has them");
+			Plugin.Log.LogInfo("City: the " + newcomers.Count + " vikings moving into the city at " + village.Farm.ToString("F0") + " start where their schedule has them at " + (EnvMan.instance.GetDayFraction() * 24f).ToString("F1") + " - " + Counted(counts, Place.Post) + " at their watch posts, " + Counted(counts, Place.Shop) + " in their shops and taverns at work, " + Counted(counts, Place.Tavern) + " in a tavern for the evening, " + Counted(counts, Place.Home) + " at home, and " + Counted(counts, Place.Arrival) + " beside the buildings, " + missed + " of them with no spot found where their schedule has them - calling home " + DescribeHomes(places, newcomers));
+		}
+
+		/// <summary>
+		/// Describes for the log how many of a new city's vikings call each of its buildings home, like "the Barracks at
+		/// (...) 42, the Tavern at (...) 4", leaving out the buildings no one does, and how many call another house home
+		/// </summary>
+		/// <param name="places">The city's buildings (see CityHomes.Places)</param>
+		/// <param name="newcomers">The vikings that moved in</param>
+		/// <returns>The description</returns>
+		private static string DescribeHomes(List<CityHomes.Place> places, List<ZDO> newcomers)
+		{
+			List<Vector3> centers = places.ConvertAll((CityHomes.Place place) => place.House.Center);
+			List<Vector3> homes = newcomers.ConvertAll((ZDO zdo) => zdo.GetVec3(Village.HomeKey, Vector3.zero));
+			int[] counts = HomeCounts(centers, homes, out int elsewhere);
+			List<string> parts = new List<string>();
+			for (int i = 0; i < places.Count; i++)
+			{
+				if (counts[i] > 0)
+				{
+					parts.Add("the " + places[i].Design + " at " + places[i].House.Center.ToString("F0") + " " + counts[i]);
+				}
+			}
+			if (elsewhere > 0)
+			{
+				parts.Add(elsewhere + " another house");
+			}
+			return((parts.Count > 0) ? string.Join(", ", parts) : "no building");
+		}
+
+		/// <summary>
+		/// Counts how many homes are each of a city's buildings - a home within CityHomes.Match of a building's middle,
+		/// seen from above, is that building
+		/// </summary>
+		/// <param name="centers">The middles of the city's buildings</param>
+		/// <param name="homes">The middles of the houses the vikings call home</param>
+		/// <param name="elsewhere">Set to how many homes are none of the buildings</param>
+		/// <returns>How many homes are each building, in the order of centers</returns>
+		internal static int[] HomeCounts(List<Vector3> centers, List<Vector3> homes, out int elsewhere)
+		{
+			int[] counts = new int[centers.Count];
+			elsewhere = 0;
+			foreach (Vector3 home in homes)
+			{
+				int found = centers.FindIndex((Vector3 center) => Utils.DistanceXZ(home, center) <= CityHomes.Match);
+				if (found >= 0)
+				{
+					counts[found]++;
+				}
+				else
+				{
+					elsewhere++;
+				}
+			}
+			return(counts);
 		}
 
 		/// <summary>

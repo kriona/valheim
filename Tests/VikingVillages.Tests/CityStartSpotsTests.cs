@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using UnityEngine;
 using Profession = VikingVillages.CityProfessions.Profession;
 using Shift = VikingVillages.CityProfessions.Shift;
 using Activity = VikingVillages.CitySchedule.Activity;
@@ -64,6 +66,20 @@ namespace VikingVillages.Tests
 			Assert.Equal(Place.Arrival, At(Profession.Hunter, Shift.Morning, 10f));
 			Assert.Equal(Place.Arrival, At(Profession.Adventurer, Shift.Morning, 18f));
 			Assert.Equal(Place.Arrival, CityStartSpots.PlaceFor(Profession.Hunter, Activity.Celebrate, false));
+		}
+
+		/// <summary>
+		/// Checks that the vikings' homes are counted by the building within a meter of them, seen from above, and those
+		/// near none as elsewhere
+		/// </summary>
+		[Fact]
+		public void CountsHomesByBuilding()
+		{
+			List<Vector3> centers = new List<Vector3> { new Vector3(-3028f, 55f, 4088f), new Vector3(-3020f, 55f, 4034f), new Vector3(-3086f, 55f, 4039f) };
+			List<Vector3> homes = new List<Vector3> { new Vector3(-3028f, 55f, 4088f), new Vector3(-3028.5f, 58f, 4088.5f), new Vector3(-3020f, 55f, 4034f), new Vector3(-3000f, 55f, 4061f), new Vector3(-3028f, 55f, 4090f) };
+			int[] counts = CityStartSpots.HomeCounts(centers, homes, out int elsewhere);
+			Assert.Equal(new int[] { 2, 1, 0 }, counts);
+			Assert.Equal(2, elsewhere);
 		}
 	}
 }

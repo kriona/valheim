@@ -129,7 +129,7 @@ namespace VikingVillages
 			{
 				village.Adopt(mover, house.Value);
 			}
-			Plugin.Log.LogInfo("City: " + TestLog.Name(mover) + ", a " + CityProfessions.Name(CityProfessions.Of(mover)) + ", married " + TestLog.Name(keeper) + ", the " + CityProfessions.Name(CityProfessions.Of(keeper)) + (house.HasValue ? ", and moved into their house" : ""));
+			Plugin.Log.LogInfo("City: " + TestLog.Name(mover) + ", a " + CityProfessions.Name(CityProfessions.Of(mover)) + ", married " + TestLog.Name(keeper) + ", the " + CityProfessions.Name(CityProfessions.Of(keeper)) + (house.HasValue ? ", and moved into their house at " + house.Value.Center.ToString("F0") : ""));
 		}
 
 		/// <summary>
