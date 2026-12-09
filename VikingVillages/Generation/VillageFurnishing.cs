@@ -1947,15 +1947,16 @@ namespace VikingVillages
 		/// Layout.BestStationSpot), spreading them across different houses while there are enough, and lays out its
 		/// upgrades as soon as it's in (see Layout.PlaceStationAt) - the station whose upgrades have to stand nearest
 		/// it first, so it gets the pick of the houses (see StationUpgrades.LayOutOrder) - writing to the log, when
-		/// asked to, why each house tried had no room for a station none had room for, and in a test run or debug
-		/// mode, each such house's floor
+		/// asked to, each station put in a house built from a blueprint and why each house tried had no room for a
+		/// station none had room for, and in a test run or debug mode, each such house's floor
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="biome">The village's biome's index into VikingGear.Biomes (see VillageCooking.VillageBiome)</param>
 		/// <param name="core">The indexes of the village's core houses</param>
 		/// <param name="layouts">Each house's layout, or null</param>
 		/// <param name="missing">The stations' prefabs, with each placed one taken out</param>
-		/// <param name="log">True to write why a station found no room to the log</param>
+		/// <param name="log">True to write to the log each station put in a house built from a blueprint and why a
+		/// station found no room</param>
 		private static void PlaceAnywhere(Village village, int biome, List<int> core, List<Layout> layouts, List<string> missing, bool log)
 		{
 			HashSet<int> used = new HashSet<int>();
@@ -1999,7 +2000,8 @@ namespace VikingVillages
 					}
 				}
 				// The upgrades go in with the station, before the chests and the other beds take up the walls around it
-				if (bestHouse >= 0 && layouts[bestHouse].PlaceStationAt(station, bestSpot, upgrades, village))
+				bool placed = (bestHouse >= 0 && layouts[bestHouse].PlaceStationAt(station, bestSpot, upgrades, village));
+				if (placed)
 				{
 					missing.Remove(station);
 					used.Add(bestHouse);
@@ -2010,9 +2012,14 @@ namespace VikingVillages
 				{
 					continue;
 				}
+				if (placed && VillageBlueprints.IsBlueprintHouse(village, village.Houses[bestHouse]))
+				{
+					Plugin.Log.LogInfo("Station room: put the " + station + " in the house at " + village.Houses[bestHouse].Center.ToString("F0") + ", built from a blueprint, with no room for it in a furnished house of the village at " + village.Farm.ToString("F0"));
+				}
 				if (core.Count == 0)
 				{
-					misses.Add("the village, which has no core houses");
+					int designed = village.Houses.FindAll((VillagePaths.House house) => village.IsCore(house) && VillageBlueprints.IsBlueprintHouse(village, house)).Count;
+					misses.Add((designed > 0) ? "a furnished house of the village, whose " + designed + " core houses are all built from blueprints, tried after" : "the village, which has no core houses");
 					missed.Add(null);
 				}
 				for (int m = 0; m < misses.Count; m++)

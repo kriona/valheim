@@ -14,8 +14,9 @@ namespace VikingVillages
 	/// rooms, at a random spot inside the fence on ground that isn't too steep or low, facing the way the room asks,
 	/// clear of the rooms already placed, the oaks around (see VillageOaks) and the game's locations standing there (see
 	/// FarmNearbyLocations), then the fence around them - except that
-	/// the farmhouses are placed first, within HouseShare of the fence's radius from the middle, then the fields and the
-	/// rest, then the pens, beyond
+	/// the farmhouses are placed first, within HouseShare of the fence's radius from the middle - or one built from a
+	/// blueprint too deep for that, as far past it as keeps its front clear of the plaza (see BlueprintBand) - then
+	/// the fields and the rest, then the pens, beyond
 	/// PenShare of it, and no room covers the open ground within PlazaRadius of the middle, where the bonfire goes. A pen
 	/// is a room with an animal spawner in it. It runs with the generator's random numbers seeded, so a farm comes out
 	/// the same each time
@@ -86,6 +87,13 @@ namespace VikingVillages
 		/// up (see VillagePaths.LevelBlueprintFloors)
 		/// </summary>
 		private const float MaxUnevenness = 2f;
+
+		/// <summary>
+		/// How far out past the nearest it can stand a house built from a blueprint can stand at the least, however far
+		/// out the farmhouses' band ends, in meters - room for a deep design to be placed, and for its turn to be off by
+		/// up to half a building step, which brings a corner of its front nearer the plaza
+		/// </summary>
+		private const float BandSlack = 3f;
 
 		/// <summary>
 		/// The ground a room or house takes up, seen from above - where its middle is, which way it faces, and half its
@@ -199,7 +207,7 @@ namespace VikingVillages
 					{
 						VillageBlueprints.Design design = ((farmhouseIndex < plan.Count) ? plan[farmhouseIndex] : null);
 						farmhouseIndex++;
-						if ((design != null && BuildBlueprint(generator, design, middle, far, mode, biomeIndex)) || BuildFallback(generator, design, middle, far, mode, biomeIndex))
+						if ((design != null && BuildBlueprint(generator, design, middle, far, reach, mode, biomeIndex)) || BuildFallback(generator, design, middle, far, reach, mode, biomeIndex))
 						{
 							blueprintsBuilt++;
 							continue;
@@ -349,6 +357,29 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out how far from a farm's middle a house built from a design can stand, turned with its doors toward the
+		/// middle - no nearer than keeps its front, the side its doors face from, clear of the plaza, and out to the
+		/// farmhouses' band or BandSlack past that nearest, whichever is farther, but no farther than keeps its back within
+		/// the farm's reach
+		/// </summary>
+		/// <param name="half">Half the design's size across and deep, before it's turned</param>
+		/// <param name="doors">Which way its doors face, unturned, level and of length 1</param>
+		/// <param name="far">How far from the middle a farmhouse can stand (see HouseReach), in meters</param>
+		/// <param name="reach">How far from the middle the farm's rooms can stand, in meters</param>
+		/// <param name="near">Set to the least distance its middle can stand from the farm's middle, in meters</param>
+		/// <param name="farthest">Set to the most, in meters</param>
+		/// <returns>False when it's too deep for the farm, with its back past the farm's reach wherever its front is clear
+		/// of the plaza</returns>
+		internal static bool BlueprintBand(Vector2 half, Vector3 doors, float far, float reach, out float near, out float farthest)
+		{
+			// How far the footprint reaches from its middle along the way its doors face, which is turned toward the middle
+			float depth = Mathf.Abs(doors.x) * half.x + Mathf.Abs(doors.z) * half.y;
+			near = PlazaRadius + depth;
+			farthest = Mathf.Min(Mathf.Max(far, near + BandSlack), reach - depth);
+			return(farthest >= near);
+		}
+
+		/// <summary>
 		/// Finds the ground at a spot and how it slopes, the way the generator does - from the terrain where it's loaded,
 		/// and from the world's own heights where it isn't (see GroundHeight)
 		/// </summary>
@@ -459,40 +490,81 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Builds a house from a design in the farm's house band, on ground even enough for it, clear of the rooms placed,
-		/// the farm's middle, the branches of the oaks around and the game's locations standing there (see
-		/// FarmNearbyLocations), with its doors facing the middle as near as a player could turn it (see FacingYaw) -
-		/// built mirrored half the time (see BlueprintMirror) - and noting it as a farmhouse for vikings to live in
+		/// Builds a house from a design in the farm's house band - or as far past it as keeps the design's front clear of
+		/// the plaza (see BlueprintBand) - on ground even enough for it, clear of the rooms placed, the farm's middle, the
+		/// branches of the oaks around and the game's locations standing there (see FarmNearbyLocations), with its doors
+		/// facing the middle as near as a player could turn it (see FacingYaw) - built mirrored half the time (see
+		/// BlueprintMirror) - and noting it as a farmhouse for vikings to live in. With the test log on, it writes why a
+		/// design found no room
 		/// </summary>
 		/// <param name="generator">The farm's generator</param>
 		/// <param name="design">The design</param>
 		/// <param name="middle">The farm's middle</param>
 		/// <param name="far">How far from the middle a farmhouse can stand, in meters</param>
+		/// <param name="reach">How far from the middle the farm's rooms can stand, in meters</param>
 		/// <param name="mode">How the farm is being placed</param>
 		/// <param name="biome">The village's biome's index into VikingGear.Biomes</param>
 		/// <returns>True when it found room and was built</returns>
-		private static bool BuildBlueprint(DungeonGenerator generator, VillageBlueprints.Design design, Vector3 middle, float far, ZoneSystem.SpawnMode mode, int biome)
+		private static bool BuildBlueprint(DungeonGenerator generator, VillageBlueprints.Design design, Vector3 middle, float far, float reach, ZoneSystem.SpawnMode mode, int biome)
 		{
 			if (Random.value < BlueprintMirror.Chance)
 			{
 				design = BlueprintMirror.Mirrored(design);
 			}
-			float near = PlazaRadius + Mathf.Min(design.Half.x, design.Half.y);
+			bool logging = (TestLog.On || Player.m_debugMode);
+			if (!BlueprintBand(design.Half, design.DoorDirection, far, reach, out float near, out float farthest))
+			{
+				if (logging)
+				{
+					Plugin.Log.LogInfo("Blueprint room: no room for the house blueprint " + design.Name + " in the farm at " + middle.ToString("F0") + " - it's " + (near - PlazaRadius).ToString("F1") + "m deep from its middle to its doors' side, so its middle stands at least " + near.ToString("F1") + "m out, and its back would pass the farm's reach of " + reach.ToString("F0") + "m");
+				}
+				return(false);
+			}
+			int plaza = 0;
+			int houses = 0;
+			int oaks = 0;
+			int locations = 0;
+			int rooms = 0;
+			int uneven = 0;
+			int low = 0;
 			for (int tries = 0; tries < TriesPerRoom; tries++)
 			{
-				Vector3 point = middle + Quaternion.Euler(0f, Random.Range(0, 360), 0f) * Vector3.forward * Random.Range(near, Mathf.Max(near, far));
+				Vector3 point = middle + Quaternion.Euler(0f, Random.Range(0, 360), 0f) * Vector3.forward * Random.Range(near, farthest);
 				Quaternion rotation = Quaternion.Euler(0f, FacingYaw(design.DoorDirection, point, middle), 0f);
 				Footprint footprint = new Footprint { Center = point, Rotation = rotation, Half = design.Half };
-				if (CoversPlaza(footprint, middle) || blueprintHouses.Exists((Footprint house) => Overlaps(footprint, house)) || VillageOaks.CrowdsHouse(footprint) || FarmNearbyLocations.Crowds(footprint))
+				if (CoversPlaza(footprint, middle))
 				{
+					plaza++;
+					continue;
+				}
+				if (blueprintHouses.Exists((Footprint house) => Overlaps(footprint, house)))
+				{
+					houses++;
+					continue;
+				}
+				if (VillageOaks.CrowdsHouse(footprint))
+				{
+					oaks++;
+					continue;
+				}
+				if (FarmNearbyLocations.Crowds(footprint))
+				{
+					locations++;
 					continue;
 				}
 				if (DungeonGenerator.m_placedRooms.Exists((Room placed) => placed != null && Overlaps(footprint, RoomFootprint(placed, placed.transform.position, placed.transform.rotation))))
 				{
+					rooms++;
 					continue;
 				}
-				if (!GroundUnder(footprint, out float ground) || ground - AltitudeOffset < generator.m_minAltitude)
+				if (!GroundUnder(footprint, out float ground))
 				{
+					uneven++;
+					continue;
+				}
+				if (ground - AltitudeOffset < generator.m_minAltitude)
+				{
+					low++;
 					continue;
 				}
 				point.y = ground;
@@ -503,6 +575,10 @@ namespace VikingVillages
 				blueprintHouses.Add(footprint);
 				Plugin.Log.LogInfo("Built the house blueprint " + design.Name + " at " + point.ToString("F0"));
 				return(true);
+			}
+			if (logging)
+			{
+				Plugin.Log.LogInfo("Blueprint room: no room for the house blueprint " + design.Name + " in the farm at " + middle.ToString("F0") + " in " + TriesPerRoom + " spots " + near.ToString("F1") + "-" + farthest.ToString("F1") + "m out - " + plaza + " over the plaza, " + houses + " crowding a house, " + oaks + " an oak, " + locations + " a location, " + rooms + " a room, " + uneven + " on uneven ground, " + low + " too low");
 			}
 			return(false);
 		}
@@ -515,10 +591,11 @@ namespace VikingVillages
 		/// <param name="failed">The design that found no room, which isn't tried again, or null</param>
 		/// <param name="middle">The farm's middle</param>
 		/// <param name="far">How far from the middle a farmhouse can stand, in meters</param>
+		/// <param name="reach">How far from the middle the farm's rooms can stand, in meters</param>
 		/// <param name="mode">How the farm is being placed</param>
 		/// <param name="biome">The village's biome's index into VikingGear.Biomes</param>
 		/// <returns>True when one found room and was built</returns>
-		private static bool BuildFallback(DungeonGenerator generator, VillageBlueprints.Design failed, Vector3 middle, float far, ZoneSystem.SpawnMode mode, int biome)
+		private static bool BuildFallback(DungeonGenerator generator, VillageBlueprints.Design failed, Vector3 middle, float far, float reach, ZoneSystem.SpawnMode mode, int biome)
 		{
 			if (!VillageBlueprints.ForBiome(VillageCooking.GameBiomeAt(generator.transform.position), out List<List<VillageBlueprints.Design>> _, out List<VillageBlueprints.Design> houses))
 			{
@@ -528,7 +605,7 @@ namespace VikingVillages
 			tierA.Sort((VillageBlueprints.Design a, VillageBlueprints.Design b) => (a.Half.x * a.Half.y).CompareTo(b.Half.x * b.Half.y));
 			foreach (VillageBlueprints.Design design in tierA)
 			{
-				if (BuildBlueprint(generator, design, middle, far, mode, biome))
+				if (BuildBlueprint(generator, design, middle, far, reach, mode, biome))
 				{
 					return(true);
 				}

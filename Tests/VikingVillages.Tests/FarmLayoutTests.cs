@@ -319,5 +319,76 @@ namespace VikingVillages.Tests
 				Assert.True(Vector3.Angle(turned, toMiddle) <= FarmLayout.BuildStep / 2f + 0.01f);
 			}
 		}
+
+		/// <summary>
+		/// Checks how far out a house built from a design can stand in a farm whose farmhouses' band ends 15 meters out
+		/// and whose rooms reach 31 - a deep design, with its doors on a long side or a corner, standing past the band so
+		/// its front keeps clear of the plaza, a shallow one keeping to the band, and its back kept within the reach
+		/// </summary>
+		/// <param name="halfX">Half the design's size across</param>
+		/// <param name="halfZ">Half its size deep</param>
+		/// <param name="doorX">Which way its doors face, across</param>
+		/// <param name="doorZ">Which way they face, deep</param>
+		/// <param name="near">The least distance its middle can stand out</param>
+		/// <param name="farthest">The most</param>
+		[Theory]
+		[InlineData(9f, 7f, 1f, 0f, 16f, 19f)]
+		[InlineData(7f, 9f, 0f, 1f, 16f, 19f)]
+		[InlineData(7.34f, 5f, -1f, 0f, 14.34f, 17.34f)]
+		[InlineData(8.07f, 8.07f, 0.70710678f, 0.70710678f, 18.4127f, 19.5873f)]
+		[InlineData(4f, 3f, 0f, 1f, 10f, 15f)]
+		public void DeepDesignsStandPastTheBand(float halfX, float halfZ, float doorX, float doorZ, float near, float farthest)
+		{
+			Assert.True(FarmLayout.BlueprintBand(new Vector2(halfX, halfZ), new Vector3(doorX, 0f, doorZ), 15f, 31f, out float nearFound, out float farthestFound));
+			Assert.Equal(near, nearFound, 3);
+			Assert.Equal(farthest, farthestFound, 3);
+		}
+
+		/// <summary>
+		/// Checks that a design too deep to keep its front clear of the plaza and its back within the farm's reach finds
+		/// no band, and finds one in a farm that reaches farther
+		/// </summary>
+		[Fact]
+		public void TooDeepForTheFarmHasNoBand()
+		{
+			Vector2 half = new Vector2(9.76f, 9.22f);
+			Vector3 doors = new Vector3(0.382f, 0f, -0.924f).normalized;
+			Assert.False(FarmLayout.BlueprintBand(half, doors, 15f, 31f, out float _, out float _));
+			Assert.True(FarmLayout.BlueprintBand(half, doors, 15f, 34f, out float near, out float farthest));
+			Assert.True(farthest >= near);
+		}
+
+		/// <summary>
+		/// Checks that a design with its doors on a long side, turned toward the middle the way it's built, covers the
+		/// plaza wherever it stands 15 meters out, the end of a small farm's farmhouses' band, and keeps clear of it
+		/// at the farthest its band allows, however far off its turn is from facing the middle straight
+		/// </summary>
+		[Fact]
+		public void DeepDesignClearsThePlazaOnlyPastTheBand()
+		{
+			Vector2 half = new Vector2(9f, 7f);
+			Vector3 doors = new Vector3(1f, 0f, 0f);
+			Assert.True(FarmLayout.BlueprintBand(half, doors, 15f, 31f, out float _, out float farthest));
+			for (int i = 0; i < 360; i += 7)
+			{
+				Vector3 way = new Vector3(Mathf.Sin(i * Mathf.Deg2Rad), 0f, Mathf.Cos(i * Mathf.Deg2Rad));
+				Assert.True(CoversPlazaFacingMiddle(half, doors, way * 15f));
+				Assert.False(CoversPlazaFacingMiddle(half, doors, way * farthest));
+			}
+		}
+
+		/// <summary>
+		/// Checks whether a design standing at a spot, turned with its doors toward the farm's middle at the origin as it
+		/// is when built, covers the plaza
+		/// </summary>
+		/// <param name="half">Half the design's size across and deep</param>
+		/// <param name="doors">Which way its doors face, unturned</param>
+		/// <param name="at">Where its middle stands</param>
+		/// <returns>True when it does</returns>
+		private static bool CoversPlazaFacingMiddle(Vector2 half, Vector3 doors, Vector3 at)
+		{
+			float yaw = FarmLayout.FacingYaw(doors, at, Vector3.zero);
+			return(FarmLayout.CoversPlaza(Footprint(at.x, at.z, half.x * 2f, half.y * 2f, yaw), Vector3.zero));
+		}
 	}
 }
