@@ -457,6 +457,33 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Lays out the landing past each gate after the first FarmCount, which have no farm - ground as wide as the
+		/// gate's road, from the walls' line out to where a farm would start, held at the city's height on one terrace
+		/// like a farm with nothing on it, so its drawbridge comes down on level ground (see CityPlan.GroundAt)
+		/// </summary>
+		/// <param name="walls">The city's walls</param>
+		/// <param name="start">How far out from the walls' line a farm would start, past the moat</param>
+		/// <returns>The landings, one for each of those gates</returns>
+		internal static List<Farm> Landings(CityWalls.Plan walls, float start)
+		{
+			List<Farm> landings = new List<Farm>();
+			for (int i = FarmCount; i < walls.Gates.Length; i++)
+			{
+				Vector2 gate = walls.Gates[i];
+				int side = GateSide(walls, gate);
+				Vector2 outward = CityLayout.Sides[side];
+				float lineAt = CityLayout.Reach(walls.Line, side);
+				Farm landing = new Farm { Side = side, Gate = gate, Out = outward };
+				Vector2 middle = gate + outward * (lineAt + start / 2f - Vector2.Dot(gate, outward));
+				landing.Path = CityLayout.Box.Around(middle, Turned(new Vector2(CityLayout.GateRoadWidth / 2f, start / 2f), side));
+				landing.Box = landing.Path;
+				landing.Terraces.Add(new Terrace { From = lineAt, To = lineAt + start, Level = 0f });
+				landings.Add(landing);
+			}
+			return(landings);
+		}
+
+		/// <summary>
 		/// Finds which side of the walls a gate is on
 		/// </summary>
 		/// <param name="walls">The city's walls</param>

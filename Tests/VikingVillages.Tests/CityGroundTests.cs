@@ -89,8 +89,8 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Finds a point on the city's bank, a distance out past its moat, away from its farms - in the middle of the
-		/// first side of its walls with no farm there
+		/// Finds a point on the city's bank, a distance out past its moat, away from its farms and landings - in the
+		/// middle of the first side of its walls with no farm or landing banking over it
 		/// </summary>
 		/// <param name="plan">The city's plan</param>
 		/// <param name="past">How far past the moat's outer edge, in meters</param>
@@ -109,12 +109,13 @@ namespace VikingVillages.Tests
 			};
 			foreach (Vector2 point in points)
 			{
-				if (!plan.Farms.Exists((CityFarms.Farm farm) => farm.Box.Grow(CityPlan.FarmMargin + CityPlan.FarmBankMax).Contains(point)))
+				System.Predicate<CityFarms.Farm> banksOver = (CityFarms.Farm farm) => farm.Box.Grow(CityPlan.FarmMargin + CityPlan.FarmBankMax).Contains(point);
+				if (!plan.Farms.Exists(banksOver) && !plan.Landings.Exists(banksOver))
 				{
 					return(point);
 				}
 			}
-			Assert.Fail("every side of the walls has a farm");
+			Assert.Fail("every side of the walls has a farm or a landing");
 			return(Vector2.zero);
 		}
 

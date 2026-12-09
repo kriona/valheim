@@ -605,6 +605,53 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that past each gate with no farm, its landing holds the ground at the city's height across its
+		/// drawbridge's width out to where a farm would start, though the world lies lower, and that the ground banks down
+		/// from it to the world's own no steeper than 1 in 2
+		/// </summary>
+		/// <param name="ground">The world's height, from the city's</param>
+		[Theory]
+		[InlineData(-4f)]
+		[InlineData(-6.5f)]
+		public void LandsGatesWithoutFarms(float ground)
+		{
+			for (int seed = 1; seed < 200; seed++)
+			{
+				CityPlan plan = Make(seed);
+				if (plan.Landings.Count == 0)
+				{
+					continue;
+				}
+				Assert.Equal(plan.Walls.Gates.Length - CityFarms.FarmCount, plan.Landings.Count);
+				foreach (CityFarms.Farm landing in plan.Landings)
+				{
+					Vector2 along = CityWalls.AxisOf(landing.Side);
+					float gateAlong = Vector2.Dot(landing.Gate, along);
+					float line = CityLayout.Reach(plan.Walls.Line, landing.Side);
+					float end = line + plan.MoatTo + CityFarms.StartPastMoat;
+					for (float aside = -CityPlan.DrawbridgeHalf; aside <= CityPlan.DrawbridgeHalf + 0.01f; aside += 0.5f)
+					{
+						for (float outAt = line + plan.MoatTo + 0.01f; outAt <= end; outAt += 0.5f)
+						{
+							Vector2 point = along * (gateAlong + aside) + landing.Out * outAt;
+							Assert.Equal(0f, plan.GroundAt(point, ground));
+						}
+					}
+					float last = 0f;
+					for (float outAt = end; outAt <= end + CityPlan.FarmMargin + CityPlan.FarmBankMax + 2f; outAt += 0.5f)
+					{
+						float height = plan.GroundAt(along * gateAlong + landing.Out * outAt, ground);
+						Assert.True(last - height <= 0.5f * 0.5f + 0.01f, "the landing's bank drops from " + last + " to " + height + " at " + (outAt - end) + " past the landing");
+						last = height;
+					}
+					Assert.Equal(ground, last, 0.01f);
+				}
+				return;
+			}
+			Assert.Fail("no city came out with a gate without a farm");
+		}
+
+		/// <summary>
 		/// The least distance each way from a point that the ground loads around it - the zones within two of the
 		/// point's own, in meters
 		/// </summary>

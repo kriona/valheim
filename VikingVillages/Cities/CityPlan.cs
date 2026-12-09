@@ -227,6 +227,12 @@ namespace VikingVillages
 		public List<CityFarms.Farm> Farms = new List<CityFarms.Farm>();
 
 		/// <summary>
+		/// The landing past each gate after the first two, which have no farm - ground as wide as the gate's road held at
+		/// the city's height out past the moat, where its drawbridge comes down (see CityFarms.Landings)
+		/// </summary>
+		public List<CityFarms.Farm> Landings = new List<CityFarms.Farm>();
+
+		/// <summary>
 		/// The height the city's ground is leveled to, in the world - the middle of the heights the world made inside
 		/// where its moat goes, so as much is raised as dug - or NaN for a plan made without the world's ground
 		/// </summary>
@@ -430,6 +436,8 @@ namespace VikingVillages
 			Vector2 farmhouseHalf = ((farmhouse != null) ? farmhouse.Half : Vector2.zero);
 			Vector2 farmhouseDoor = ((farmhouse != null) ? new Vector2(farmhouse.DoorDirection.x, farmhouse.DoorDirection.z) : new Vector2(0f, 1f));
 			plan.Farms = CityFarms.Lay(plan.Walls, plan.MoatTo + CityFarms.StartPastMoat, farmhouseHalf, farmhouseDoor, spacing, fromLevel);
+			// Inside the ground the walls' Areas already take in, so they add none of their own
+			plan.Landings = CityFarms.Landings(plan.Walls, plan.MoatTo + CityFarms.StartPastMoat);
 			foreach (CityFarms.Farm farm in plan.Farms)
 			{
 				CityLayout.Box area = farm.Box.Grow(FarmMargin + FarmBankMax);
@@ -1237,15 +1245,17 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Gets how high the city's ground is to be at a point, from its own height - level inside the moat, dug down
-		/// MoatDepth in the moat, its farms' terraces across the farms (see CityFarms.Farm.LevelAt), and banking back to
-		/// the ground as it was over Blend past the moat and FarmBlend past the farms
+		/// MoatDepth in the moat, its farms' terraces across the farms (see CityFarms.Farm.LevelAt), level across the
+		/// landing past each gate without a farm, and banking back to the ground as it was over Blend past the moat and
+		/// FarmBlend past the farms and landings
 		/// </summary>
 		/// <remarks>
 		/// The bank past the moat starts at the city's height, or where the world lies lower than that, like toward the
 		/// sea, at the world's height, down to no lower than the moat's floor - so the moat opens out onto lower ground
-		/// rather than being walled off by ground raised only to drop away again. A farm's bank runs from its terraces
-		/// back to the ground the moat's bank leaves, the nearest farm's last, so the ground always meets a farm's edge
-		/// at its terrace's height
+		/// rather than being walled off by ground raised only to drop away again. A farm's or landing's bank runs from
+		/// its terraces back to the ground the moat's bank leaves, the nearest one's last, so the ground always meets a
+		/// farm's or landing's edge at its terrace's height, and every drawbridge comes down on ground at the city's
+		/// height
 		/// </remarks>
 		/// <param name="point">The point, in the city's coordinates</param>
 		/// <param name="ground">How high the ground there stands as the world made it, from the city's height</param>
@@ -1262,8 +1272,10 @@ namespace VikingVillages
 			{
 				return(dug ? -MoatDepth : 0f);
 			}
-			foreach (CityFarms.Farm farm in Farms)
+			int count = Farms.Count + Landings.Count;
+			for (int i = 0; i < count; i++)
 			{
+				CityFarms.Farm farm = LeveledGround(i);
 				if (farm.Box.Grow(FarmMargin).Contains(point))
 				{
 					return(farm.LevelAt(point));
@@ -1272,20 +1284,20 @@ namespace VikingVillages
 			float start = Mathf.Clamp(ground, -MoatDepth, 0f);
 			float pastMoat = Smooth(DistanceOutside(Walls.Line.Grow(MoatTo), point) / BankWidth(ground - start, Blend, BankMax));
 			float height = Mathf.Lerp(start, ground, pastMoat);
-			// The farthest farm's bank first, so the nearest farm's has the last word
+			// The farthest farm's or landing's bank first, so the nearest one's has the last word
 			int banked = 0;
-			for (int round = 0; round < Farms.Count; round++)
+			for (int round = 0; round < count; round++)
 			{
 				int farthest = -1;
 				float farthestPast = 0f;
 				float farthestLevel = 0f;
-				for (int i = 0; i < Farms.Count; i++)
+				for (int i = 0; i < count; i++)
 				{
 					if ((banked & (1 << i)) != 0)
 					{
 						continue;
 					}
-					CityFarms.Farm farm = Farms[i];
+					CityFarms.Farm farm = LeveledGround(i);
 					float level = farm.LevelAt(point);
 					float past = Smooth(DistanceOutside(farm.Box.Grow(FarmMargin), point) / BankWidth(ground - level, FarmBlend, FarmBankMax));
 					if (farthest < 0 || past > farthestPast)
@@ -1299,6 +1311,16 @@ namespace VikingVillages
 				height = Mathf.Lerp(farthestLevel, height, farthestPast);
 			}
 			return(height);
+		}
+
+		/// <summary>
+		/// Gets one of the stretches of ground outside the moat held to terraces - the farms first, then the landings
+		/// </summary>
+		/// <param name="index">Its index, counting the farms then the landings</param>
+		/// <returns>The farm or landing</returns>
+		private CityFarms.Farm LeveledGround(int index)
+		{
+			return((index < Farms.Count) ? Farms[index] : Landings[index - Farms.Count]);
 		}
 
 		/// <summary>
