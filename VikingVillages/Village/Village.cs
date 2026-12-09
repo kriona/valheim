@@ -1023,12 +1023,20 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a building piece at a point belongs to the village, when no player built it - a piece of its
-		/// houses, or of the fences, pens and the rest of the village around them
+		/// houses, or of the fences, pens and the rest of the village around them. A city's are those on the ground it
+		/// cleared and built on (see CityPlan.InSite) - inside its walls out past the moat, and its farms and the banks
+		/// around them - since its zones reach out to a circle around its farthest corner, over the wild ground beside its
+		/// walls and past its farms, where the world's own pieces still stand
 		/// </summary>
 		/// <param name="point">Where the piece stands</param>
 		/// <returns>True when it does</returns>
 		public bool OwnsPiece(Vector3 point)
 		{
+			CityPlan plan = (IsCity() ? CityBuilder.PlanOf(Zdo) : null);
+			if (plan != null)
+			{
+				return(plan.InSite(new Vector2(point.x - Farm.x, point.z - Farm.z)) || InHouse(point, 1f));
+			}
 			return(DistanceOutside(point) <= PieceMargin || InHouse(point, 1f));
 		}
 

@@ -984,10 +984,11 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lists the loaded building pieces in and around a village that are below full health, whoever built them - its
-		/// houses, fences and pens, its fire, and what players have built there - leaving out those inside an active ward
-		/// and those the rain is still wearing down (see RainWorn). The list is worked out once every DamagedInterval
-		/// seconds for each village and shared by its vikings, each getting a copy of its own without the pieces destroyed
-		/// or repaired since
+		/// houses, fences and pens, its fire, and what players have built there (see Village.OwnsPiece, which keeps a
+		/// city's to the ground it built on), and those the mod built near it, like a city's dock - leaving out those
+		/// inside an active ward and those the rain is still wearing down (see RainWorn). The list is worked out once
+		/// every DamagedInterval seconds for each village and shared by its vikings, each getting a copy of its own
+		/// without the pieces destroyed or repaired since
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>The damaged pieces</returns>
@@ -1037,7 +1038,7 @@ namespace VikingVillages
 					continue;
 				}
 				ZDO zdo = wear.m_nview.GetZDO();
-				if (!village.OwnsPiece(wear.transform.position) && !zdo.GetBool(VillagePaths.BonfireKey))
+				if (!village.OwnsPiece(wear.transform.position) && !zdo.GetBool(VillagePaths.BonfireKey) && !BuiltNear(village, zdo, wear.transform.position))
 				{
 					continue;
 				}
@@ -1055,6 +1056,19 @@ namespace VikingVillages
 			}
 			PerfLog.End(PerfLog.FindGroup, "damaged pieces", start);
 			return(damaged);
+		}
+
+		/// <summary>
+		/// Checks whether a piece the mod placed or built back (see MarkBuilt) stands within PieceMargin of a village's
+		/// zones - like a city's dock, which runs out past the ground it owns pieces on (see Village.OwnsPiece)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="zdo">The piece's ZDO</param>
+		/// <param name="position">Where the piece stands</param>
+		/// <returns>True when it does</returns>
+		private static bool BuiltNear(Village village, ZDO zdo, Vector3 position)
+		{
+			return(zdo.GetBool(BuiltKey) && village.DistanceOutside(position) <= Village.PieceMargin);
 		}
 
 		/// <summary>

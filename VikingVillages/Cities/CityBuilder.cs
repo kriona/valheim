@@ -1176,7 +1176,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out how far a city reaches from its middle - to the farthest corner of its walls or its farms - which it
-		/// keeps as its fence, so its rings take in all of it
+		/// keeps as its fence, so its rings take in all of it. The circle takes in the wild ground beside its walls and
+		/// past its farms too, so the pieces it owns are told by its plan instead (see Village.OwnsPiece)
 		/// </summary>
 		/// <param name="plan">The city's plan</param>
 		/// <returns>The reach, in meters</returns>
