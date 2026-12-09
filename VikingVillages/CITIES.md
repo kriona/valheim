@@ -457,7 +457,7 @@ NPC. Stays in the city and farm, can be married, sleeps in a tavern or their spo
   - When the city is low on food, they also harvest barley that's ready in the quarters beside the one they're working that day. Once food isn't low, they leave ready barley in other quarters for its own day again
   - Each quarter of onions is planted with enough onions left to seed that the field keeps itself going
   - Harvesting (Farmers) and planting (Farm Guards and Farmers) happen as early in the day as they can
-  - The flax comes last, once their other chores are done
+  - The flax comes last, once their other chores are done - though the [Weaver](#weaver), out at the gate as it opens on a day the flax is ready, usually harvests it at the start of the day, leaving the Farmers only the planting
 - Pets the lox
 - Slaughters lox, only while the city still needs lox meat
 - At the end of the shift, takes what the livestock drops other than meat (pelts, trophies) to the Storage Hall
