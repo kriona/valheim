@@ -52,12 +52,14 @@ namespace VikingVillages
 		/// <summary>
 		/// Leaves a piece the viking couldn't get to to repair or clear snow off to the others for RepairAvoidTime - for
 		/// that work alone (see HammerAvoided), so a chest it gave up on is still one it uses - noting the failed try for
-		/// the village the way Avoid does
+		/// the village the way Avoid does, but for a walk kept inside where its profession keeps it, which says nothing
+		/// about the piece
 		/// </summary>
 		/// <param name="view">The piece</param>
-		private void AvoidHammerWork(ZNetView view)
+		/// <param name="stuck">True when its walk there failed, false when its time ran out</param>
+		private void AvoidHammerWork(ZNetView view, bool stuck)
 		{
-			Avoid(hammerAvoided, view, RepairAvoidTime);
+			Avoid(hammerAvoided, view, RepairAvoidTime, (HammerWalkKeptInside(stuck) ? WalkKeptInside : null));
 		}
 
 		/// <summary>

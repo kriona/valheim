@@ -77,7 +77,7 @@ namespace VikingVillages
 				{
 					life.LogHammerGiveUp("Repair", piece, false, hasAim, aim, stand, standOnMesh);
 					life.ai.StopMoving();
-					life.AvoidHammerWork(piece.m_nview);
+					life.AvoidHammerWork(piece.m_nview, false);
 					return(true);
 				}
 				// A long piece like a fence is worked on from wherever along it is nearest where the viking started, picked
@@ -90,7 +90,7 @@ namespace VikingVillages
 				}
 				if (!work.Tick(dt, aim, stand))
 				{
-					if (life.moveFailed && !work.Started && RepairFromHere("walk got stuck"))
+					if (life.moveFailed && !work.Started && RepairFromHere(life.HammerWalkKeptInside(true) ? "walk was kept inside where its profession keeps it" : "walk got stuck"))
 					{
 						life.moveFailed = false;
 						return(false);
@@ -99,7 +99,7 @@ namespace VikingVillages
 					{
 						// It can't get to this piece, so it leaves it alone for a while rather than trying it again
 						life.LogHammerGiveUp("Repair", piece, true, hasAim, aim, stand, standOnMesh);
-						life.AvoidHammerWork(piece.m_nview);
+						life.AvoidHammerWork(piece.m_nview, true);
 						return(true);
 					}
 					return(false);

@@ -860,6 +860,12 @@ namespace VikingVillages
 		private const int CityRefusalsNoteAfter = 20;
 
 		/// <summary>
+		/// Whether the viking's last walk was kept inside where its profession keeps it (see CityRefuses) - which sets
+		/// moveFailed as a stuck walk does, so a job giving up on its walk can tell the two apart
+		/// </summary>
+		private bool cityRefused;
+
+		/// <summary>
 		/// Walks the viking toward a spot for Go, which times it for the test log's PerfLog
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
@@ -871,11 +877,13 @@ namespace VikingVillages
 		{
 			if (!tickingJob || village == null || !village.IsCity())
 			{
+				cityRefused = false;
 				return(GoStraight(dt, target, reach, run));
 			}
 			long rangeStart = PerfLog.Start();
 			bool refused = CityRefuses(target);
 			PerfLog.End(PerfLog.LifeGroup, "city range check", rangeStart);
+			cityRefused = refused;
 			if (refused)
 			{
 				ai.StopMoving();

@@ -72,7 +72,7 @@ namespace VikingVillages
 				{
 					life.LogHammerGiveUp("Snow", piece, false, hasAim, aim, stand, standOnMesh);
 					life.ai.StopMoving();
-					life.AvoidHammerWork(piece.m_nview);
+					life.AvoidHammerWork(piece.m_nview, false);
 					return(true);
 				}
 				// Picked once and walked to on the ground under it, from outside a pen whose wall it is, the way a piece is
@@ -87,7 +87,7 @@ namespace VikingVillages
 					if (life.moveFailed)
 					{
 						life.LogHammerGiveUp("Snow", piece, true, hasAim, aim, stand, standOnMesh);
-						life.AvoidHammerWork(piece.m_nview);
+						life.AvoidHammerWork(piece.m_nview, true);
 						return(true);
 					}
 					return(false);

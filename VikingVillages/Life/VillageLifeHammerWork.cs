@@ -281,25 +281,47 @@ namespace VikingVillages
 		private const float GiveUpFlameReach = 10f;
 
 		/// <summary>
+		/// Why a try at hammer work whose walk was kept inside where the viking's profession keeps it says nothing about
+		/// the piece, for the log and the totals (see Avoid)
+		/// </summary>
+		private const string WalkKeptInside = "the walk kept inside where its profession keeps it";
+
+		/// <summary>
+		/// Checks whether the walk to hammer work that failed was kept inside where the viking's profession keeps it (see
+		/// CityRefuses), rather than getting stuck
+		/// </summary>
+		/// <param name="stuck">True when its walk there failed, false when its time ran out</param>
+		/// <returns>True when it was</returns>
+		private bool HammerWalkKeptInside(bool stuck)
+		{
+			return(stuck && cityRefused);
+		}
+
+		/// <summary>
 		/// Counts the viking giving up on a piece it was to repair or clear the snow off, and in a test run or debug mode
-		/// logs why - its walk there stuck or its time up - where it aimed and stood to work, how far it is from each,
-		/// how near a fire's flames it is and what moved it last
+		/// logs why - its walk there stuck, its walk kept inside where its profession keeps it, or its time up - where it
+		/// aimed and stood to work, how far it is from each, how near a fire's flames it is and what moved it last
 		/// </summary>
 		/// <param name="work">The kind of work, like "Repair"</param>
 		/// <param name="piece">The piece</param>
-		/// <param name="stuck">True when its walk there got stuck, false when its time ran out</param>
+		/// <param name="stuck">True when its walk there failed, false when its time ran out</param>
 		/// <param name="hasAim">Whether it had picked where to aim and stand</param>
 		/// <param name="aim">The part of the piece it worked on</param>
 		/// <param name="stand">Where it walked to reach it</param>
 		/// <param name="onMesh">Whether that spot was found on the navmesh, rather than being the ground under the aim</param>
 		private void LogHammerGiveUp(string work, WearNTear piece, bool stuck, bool hasAim, Vector3 aim, Vector3 stand, bool onMesh)
 		{
-			TestLog.Count("Hammer work given up", work + ", " + (stuck ? "stuck" : "out of time"));
+			bool keptInside = HammerWalkKeptInside(stuck);
+			TestLog.Count("Hammer work given up", work + ", " + (keptInside ? "kept inside the city" : (stuck ? "stuck" : "out of time")));
 			if ((!TestLog.On && !Player.m_debugMode) || piece == null)
 			{
 				return;
 			}
 			string why = (stuck ? "its walk there got stuck" : "it didn't get within reach in " + RepairGiveUpTime.ToString("F0") + "s");
+			if (keptInside)
+			{
+				why = "its walk there is outside where its profession keeps it";
+			}
 			string spots = "no spot picked to work from";
 			if (hasAim)
 			{
