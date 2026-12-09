@@ -414,8 +414,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Whether a room's door is left out of the way to a target - the path from just inside it leads back out through
-		/// the doorway, or doesn't reach the target on an upper floor at all (see PathBackOut) - worked out for a door and
-		/// a target, and until when it's kept, in Time.time seconds
+		/// the doorway (see PathBackOut), the path from just past it leads back in (see PathBackIn), or the floor inside
+		/// it has no way up or down (see NoWayUpInto and NoWayDown) - worked out for a door and a target, and until when
+		/// it's kept, in Time.time seconds
 		/// </summary>
 		private class BackPath
 		{
@@ -448,6 +449,13 @@ namespace VikingVillages
 		/// NoBackPathLife when it has
 		/// </summary>
 		private static readonly List<BackPath> upPaths = new List<BackPath>();
+
+		/// <summary>
+		/// Whether the path from just past a room's door, out of the room, to a target leads back in through the doorway
+		/// (see PathBackIn), worked out for a door and the target, and kept for BackPathLife when it does, or
+		/// NoBackPathLife when it doesn't
+		/// </summary>
+		private static readonly List<BackPath> inPaths = new List<BackPath>();
 
 		/// <summary>
 		/// How far from a point a navmesh path ending short of it can end and still reach it, seen from above, in meters
@@ -1493,10 +1501,11 @@ namespace VikingVillages
 		/// barracks' bed whose stairs stand outside the room under it - so a viking in that room leaves it, and one
 		/// outside doesn't go in. The same way, it leaves out a room it stands over on an upper floor that the room's
 		/// floor has no way up to (see NoWayDown), as for a viking on a tower's top, which walks off it along the walls
-		/// the way its path goes. A room with its own door
-		/// inside a house, like a bedroom upstairs, is walked to through its door by a viking in the same house rather
-		/// than out of the house (see DoorInHouse), and by a viking outside through the house's outer door first
-		/// while the house's floors are cut off from the ground outside (see FindHouseRooms)
+		/// the way its path goes, and a door out of its room whose walk on from past the door leads back in through its
+		/// doorway (see PathBackIn), so it leaves the room the way its path goes rather than crossing back and forth.
+		/// A room with its own door inside a house, like a bedroom upstairs, is walked to through its door by a viking in
+		/// the same house rather than out of the house (see DoorInHouse), and by a viking outside through the house's
+		/// outer door first while the house's floors are cut off from the ground outside (see FindHouseRooms)
 		/// </summary>
 		/// <param name="state">The viking's state, given the door and the side it comes from, or no door</param>
 		/// <param name="position">Where the viking stands</param>
@@ -1535,7 +1544,7 @@ namespace VikingVillages
 			}
 			if (leaving)
 			{
-				rooms.RemoveAll((Room room) => !room.Info.Gate && NoWayDown(room, position));
+				rooms.RemoveAll((Room room) => !room.Info.Gate && (NoWayDown(room, position) || PathBackIn(room, target)));
 			}
 			else
 			{
@@ -1640,6 +1649,51 @@ namespace VikingVillages
 			}
 			backPaths.Add(new BackPath { Door = room.Door, Target = target, Back = back, Until = Time.time + (back ? BackPathLife : NoBackPathLife) });
 			PerfLog.End(PerfLog.LifeGroup, "doors: path back out", start);
+			return(back);
+		}
+
+		/// <summary>
+		/// Checks whether a room's door is left out of a viking's way out of the room - the navmesh path from just past
+		/// the door, out of the room, to the target leads back in through the doorway (see DoorGeometry.LeadsBackOut), as
+		/// for a door between two parts of a barracks when the way to the target goes out another side of the room - so
+		/// it walks out the way its path goes. Keeps what it found for the door and target for BackPathLife, or
+		/// NoBackPathLife when it isn't left out, and writes to the log and counts it when it is. Like PathBackOut, it's
+		/// only looked at while the door stands open, since a shut door can cut the ground the vikings walk on off at the
+		/// doorway. Working it out is timed for the test log's PerfLog
+		/// </summary>
+		/// <param name="room">The room the viking is in</param>
+		/// <param name="target">Where the viking is heading</param>
+		/// <returns>True when it's left out</returns>
+		private static bool PathBackIn(Room room, Vector3 target)
+		{
+			BackPath known = inPaths.Find((BackPath each) => each.Door == room.Door && Time.time < each.Until && Vector3.Distance(each.Target, target) <= LoopTargetMove);
+			if (known != null)
+			{
+				return(known.Back);
+			}
+			if (room.Door.m_nview == null || !room.Door.m_nview.IsValid() || !AnyWingOpen(room.Door))
+			{
+				return(false);
+			}
+			long start = PerfLog.Start();
+			inPaths.RemoveAll((BackPath each) => each.Door == null || Time.time >= each.Until);
+			bool back = false;
+			Vector3 past = DoorGeometry.SidePoint(room.Info, -room.Side);
+			List<Vector3> path = new List<Vector3>();
+			if (Pathfinding.instance != null && Pathfinding.instance.GetPath(past, target, path, Pathfinding.AgentType.Humanoid))
+			{
+				back = DoorGeometry.LeadsBackOut(room.Info, -room.Side, path);
+			}
+			if (back)
+			{
+				TestLog.Count("Doors left out of the way, by why", "the path past it leads back in");
+				if (Player.m_debugMode)
+				{
+					Plugin.Log.LogInfo("Door: the way out to " + target.ToString("F1") + " leaves out " + DoorName(room.Door) + " - the path from " + past.ToString("F1") + " past it to there leads back in through its doorway, " + path.Count + " corners, so the vikings walk out the way their path goes");
+				}
+			}
+			inPaths.Add(new BackPath { Door = room.Door, Target = target, Back = back, Until = Time.time + (back ? BackPathLife : NoBackPathLife) });
+			PerfLog.End(PerfLog.LifeGroup, "doors: path back in", start);
 			return(back);
 		}
 
