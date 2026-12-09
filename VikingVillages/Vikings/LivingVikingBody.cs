@@ -48,7 +48,7 @@ namespace VikingVillages
 		/// and in debug mode all of it - so the names of a crowd farther off, like a city's, don't fill the screen in other
 		/// mods' markers
 		/// </summary>
-		private const float JobReach = 20f;
+		private const float JobReach = 10f;
 
 		/// <summary>
 		/// The forsaken powers the viking knows and uses
