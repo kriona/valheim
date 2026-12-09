@@ -28,6 +28,46 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the sections timed inside a traced update are noted, added up by section, an update traced inside
+		/// it adding to its own, and nothing once the trace ends - and that the next trace starts again from nothing
+		/// </summary>
+		[Fact]
+		public void TracesTheSectionsInsideAnUpdate()
+		{
+			PerfLog.BeginTrace();
+			PerfLog.Add(PerfLog.TickGroup, "HuntJob", 300L, 0L);
+			PerfLog.BeginTrace();
+			PerfLog.Add(PerfLog.TickGroup, "HuntJob", 100L, 0L);
+			PerfLog.EndTrace();
+			PerfLog.Add(PerfLog.LifeGroup, "walk", 50L, 0L);
+			PerfLog.EndTrace();
+			PerfLog.Add(PerfLog.LifeGroup, "doors", 900L, 0L);
+			Assert.Equal(2, PerfLog.Traced.Count);
+			Assert.Equal((400L, 2), PerfLog.Traced[(PerfLog.TickGroup, "HuntJob")]);
+			Assert.Equal((50L, 1), PerfLog.Traced[(PerfLog.LifeGroup, "walk")]);
+			PerfLog.BeginTrace();
+			Assert.Empty(PerfLog.Traced);
+			PerfLog.EndTrace();
+		}
+
+		/// <summary>
+		/// Checks that a slow update's line names its slowest sections first, with their milliseconds and how many times
+		/// one ran more than once, up to how many it's given, and nothing when none was timed
+		/// </summary>
+		[Fact]
+		public void NamesTheSlowestSections()
+		{
+			Dictionary<(string Group, string Name), (long Ticks, int Calls)> traced = new Dictionary<(string Group, string Name), (long Ticks, int Calls)>
+			{
+				{ (PerfLog.LifeGroup, "walk"), (5L, 1) },
+				{ (PerfLog.TickGroup, "HuntJob"), (18L, 3) },
+				{ (PerfLog.LifeGroup, "doors"), (2L, 1) }
+			};
+			Assert.Equal(" - its slowest parts, which nest: " + PerfLog.TickGroup + ": HuntJob 18.00ms (3 times), " + PerfLog.LifeGroup + ": walk 5.00ms", PerfLog.TraceNote(traced, 1000L, 2));
+			Assert.Equal("", PerfLog.TraceNote(new Dictionary<(string Group, string Name), (long Ticks, int Calls)>(), 1000L, 6));
+		}
+
+		/// <summary>
 		/// Checks that an update that wasn't timed, started at 0 while no run was going, is never slow
 		/// </summary>
 		[Fact]

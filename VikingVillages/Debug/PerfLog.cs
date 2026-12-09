@@ -62,6 +62,72 @@ namespace VikingVillages
 		private static readonly Dictionary<(string Group, string Name), Section> sections = new Dictionary<(string Group, string Name), Section>();
 
 		/// <summary>
+		/// How many sections a slow update's line names at most, the slowest (see TraceNote)
+		/// </summary>
+		internal const int TraceMost = 6;
+
+		/// <summary>
+		/// The time each section took, and how many times it ran, inside the one object's update being traced (see
+		/// BeginTrace), and how many traces are open - an update traced inside another adds to the outer one's
+		/// </summary>
+		private static readonly Dictionary<(string Group, string Name), (long Ticks, int Calls)> traced = new Dictionary<(string Group, string Name), (long Ticks, int Calls)>();
+		private static int traceDepth;
+
+		/// <summary>
+		/// Starts noting the time each section takes inside one object's update, for the line written when it's slow
+		/// (see TraceNote) - forgetting the last update's, unless this one runs inside it
+		/// </summary>
+		public static void BeginTrace()
+		{
+			if (traceDepth == 0)
+			{
+				traced.Clear();
+			}
+			traceDepth++;
+		}
+
+		/// <summary>
+		/// Stops noting the sections' time for the update BeginTrace started
+		/// </summary>
+		public static void EndTrace()
+		{
+			if (traceDepth > 0)
+			{
+				traceDepth--;
+			}
+		}
+
+		/// <summary>
+		/// Gets the sections noted inside the update being traced, by group and name
+		/// </summary>
+		internal static Dictionary<(string Group, string Name), (long Ticks, int Calls)> Traced => traced;
+
+		/// <summary>
+		/// Describes the slowest sections an update took its time in, for its slow line - each with its milliseconds and,
+		/// when it ran more than once, how many times. A section can sit inside another, so their times overlap
+		/// </summary>
+		/// <param name="all">The sections noted inside the update, by group and name</param>
+		/// <param name="frequency">Stopwatch ticks a second</param>
+		/// <param name="most">How many sections to name at most</param>
+		/// <returns>The words, starting with " - ", or nothing when no section was noted</returns>
+		internal static string TraceNote(Dictionary<(string Group, string Name), (long Ticks, int Calls)> all, long frequency, int most)
+		{
+			if (all.Count == 0 || most <= 0)
+			{
+				return("");
+			}
+			List<KeyValuePair<(string Group, string Name), (long Ticks, int Calls)>> sorted = new List<KeyValuePair<(string Group, string Name), (long Ticks, int Calls)>>(all);
+			sorted.Sort((KeyValuePair<(string Group, string Name), (long Ticks, int Calls)> a, KeyValuePair<(string Group, string Name), (long Ticks, int Calls)> b) => b.Value.Ticks.CompareTo(a.Value.Ticks));
+			List<string> parts = new List<string>();
+			for (int i = 0; i < sorted.Count && i < most; i++)
+			{
+				(long ticks, int calls) = sorted[i].Value;
+				parts.Add(sorted[i].Key.Group + ": " + sorted[i].Key.Name + " " + Milliseconds((double)ticks / frequency) + "ms" + ((calls > 1) ? " (" + calls + " times)" : ""));
+			}
+			return(" - its slowest parts, which nest: " + string.Join(", ", parts));
+		}
+
+		/// <summary>
 		/// The managed thread the game runs on, as noted when a run starts (see Clear) - the sections are only added up
 		/// there, so code that can also run on another thread, like the plugin's log, checks OnMainThread first
 		/// </summary>
@@ -210,6 +276,11 @@ namespace VikingVillages
 			{
 				section.Worst = ticks;
 			}
+			if (traceDepth > 0)
+			{
+				traced.TryGetValue((group, name), out (long Ticks, int Calls) had);
+				traced[(group, name)] = (had.Ticks + ticks, had.Calls + 1);
+			}
 		}
 
 		/// <summary>
@@ -260,6 +331,8 @@ namespace VikingVillages
 			mainThread = System.Threading.Thread.CurrentThread.ManagedThreadId;
 			sections.Clear();
 			heapAtStart.Clear();
+			traced.Clear();
+			traceDepth = 0;
 			vikingFrameTicks = 0L;
 			vikingTicks = 0L;
 			vikingWorstFrame = 0L;

@@ -168,6 +168,10 @@ namespace VikingVillages
 		{
 			long start = Start();
 			int collections = ((start > 0L) ? System.GC.CollectionCount(0) : 0);
+			if (start > 0L)
+			{
+				PerfLog.BeginTrace();
+			}
 			try
 			{
 				return(item.UpdateAI(deltaTime));
@@ -177,6 +181,7 @@ namespace VikingVillages
 				long end = EndObject("AI update", item, start, collections);
 				if (start > 0L)
 				{
+					PerfLog.EndTrace();
 					PerfLog.AddAI(item, end - start, PerfLog.AllocatedSince(start));
 				}
 			}
@@ -192,6 +197,10 @@ namespace VikingVillages
 		{
 			long start = Start();
 			int collections = ((start > 0L) ? System.GC.CollectionCount(0) : 0);
+			if (start > 0L)
+			{
+				PerfLog.BeginTrace();
+			}
 			try
 			{
 				item.CustomFixedUpdate(deltaTime);
@@ -201,14 +210,16 @@ namespace VikingVillages
 				long end = EndObject("fixed update", item, start, collections);
 				if (start > 0L)
 				{
+					PerfLog.EndTrace();
 					PerfLog.Add(PerfLog.FixedGroup, ((item != null) ? item.GetType().Name : "destroyed"), end - start, PerfLog.AllocatedSince(start));
 				}
 			}
 		}
 
 		/// <summary>
-		/// Writes a single object's update that took SlowObjectTime or longer, naming the object, at most once every
-		/// SlowQuiet seconds, noting a garbage collection that fell in it
+		/// Writes a single object's update that took SlowObjectTime or longer, naming the object and the slowest timed
+		/// parts of the update (see PerfLog.TraceNote), at most once every SlowQuiet seconds, noting a garbage collection
+		/// that fell in it
 		/// </summary>
 		/// <param name="update">Which update it was, like "AI update"</param>
 		/// <param name="item">The object updated</param>
@@ -234,7 +245,7 @@ namespace VikingVillages
 				return(end);
 			}
 			string more = ((objectsUnlogged > 0) ? ", with " + objectsUnlogged + " more slow updates since the last line" : "");
-			Plugin.Log.LogWarning("Slow: the " + update + " of " + Describe(item) + " took " + (seconds * 1000.0).ToString("F1") + "ms" + CollectionNote(collections) + more);
+			Plugin.Log.LogWarning("Slow: the " + update + " of " + Describe(item) + " took " + (seconds * 1000.0).ToString("F1") + "ms" + CollectionNote(collections) + more + PerfLog.TraceNote(PerfLog.Traced, Stopwatch.Frequency, PerfLog.TraceMost));
 			objectLoggedAt = Time.unscaledTime;
 			objectsUnlogged = 0;
 			return(end);
