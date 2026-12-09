@@ -632,7 +632,7 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 
 ### Combat
 
-- ✅When the city is attacked, the PC Vikings move to defend it. Those on the walls prefer to stay on them, and Adventurers go to the gate guards
+- ✅When the city is attacked outside a raid, each enemy draws only as many PC Vikings as it takes to fight it, while the rest carry on. The gate guards on watch are the first to take on an enemy outside the walls - the tower guards and everyone else leave it to them, joining only when there are too few gate guards near it (see [Picking Fights](LOGIC.md#picking-fights) in LOGIC.md). Those on the walls prefer to stay on them, Adventurers go to the gate guards, and only when 5 or fewer are left fighting is the whole city called up
 - ✅NPC Vikings on the farms run into the city. Inside, they're alert but carry on with their work, and only run and hide once an enemy is inside the walls. A Farmer with work left in the fields waits inside the nearest gate until no enemy is near, then goes back out (see [Wait at the Gate](JOBS.md#wait-at-the-gate) in JOBS.md)
 - ✅Sleeping Vikings stay asleep through a fight - once 5 or fewer PC Vikings are awake and in the fight, they shout and wake everyone, and each Viking woken shouts to wake others
 - The same "too few fighting" call brings any Dvergr and Dvergr Vikings in the city to help

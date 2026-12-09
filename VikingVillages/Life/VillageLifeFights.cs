@@ -353,8 +353,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether the viking leaves an enemy to the fellows this client runs that are already after it - once
 		/// there are as many as HelpWanted gives for the most that the viking or any of them counts on to fight it (see
-		/// VikingCore.FightersNeeded and NeededAgainst), so a lone fuling doesn't draw the whole village. Never an enemy
-		/// that's after the viking itself or one it's already after
+		/// VikingCore.FightersNeeded and NeededAgainst), so a lone fuling doesn't draw the whole village - and in a city,
+		/// one outside the walls enough of its gate guards can take on (see LeavesToGateGuards). Never an enemy that's
+		/// after the viking itself or one it's already after
 		/// </summary>
 		/// <remarks>
 		/// Only the vikings this client runs are known to be after an enemy, by the enemy their AI is after - those near
@@ -373,6 +374,10 @@ namespace VikingVillages
 			{
 				return(false);
 			}
+			if (LeavesToGateGuards(enemy))
+			{
+				return(true);
+			}
 			int after = 0;
 			int most = 0;
 			foreach (VillageLife other in All)
@@ -390,6 +395,67 @@ namespace VikingVillages
 				return(false);
 			}
 			return(after >= HelpWanted(Mathf.Max(most, viking.FightersNeeded(enemy))));
+		}
+
+		/// <summary>
+		/// How near an enemy outside a city's walls its gate guards on watch have to be to take it on ahead of the city's
+		/// other vikings, in meters
+		/// </summary>
+		private const float GateGuardReach = 40f;
+
+		/// <summary>
+		/// Checks whether a city viking leaves an enemy outside the walls to the gate guards on watch, outside a raid -
+		/// every viking but them, the tower guards among them, while enough gate guards to fight it (see HelpWanted),
+		/// each free or already after it, are within GateGuardReach of it. So the gate guards are the first to take on
+		/// what comes at the city, and the others only join once there are too few of them
+		/// </summary>
+		/// <remarks>
+		/// Like LeavesToOthers, it only knows what the gate guards this client runs are after
+		/// </remarks>
+		/// <param name="enemy">The enemy</param>
+		/// <returns>True when it leaves it to them</returns>
+		private bool LeavesToGateGuards(Character enemy)
+		{
+			if (village == null || !village.IsCity() || VillageRaids.On(village) || IsGateGuard())
+			{
+				return(false);
+			}
+			CityPlan plan = CityBuilder.PlanOf(village.Zdo);
+			if (plan == null)
+			{
+				return(false);
+			}
+			Vector3 anchor = village.Zdo.GetPosition();
+			Vector3 at = enemy.transform.position;
+			if (plan.Walls.Line.Contains(new Vector2(at.x - anchor.x, at.z - anchor.z)))
+			{
+				return(false);
+			}
+			int guards = 0;
+			foreach (VillageLife other in All)
+			{
+				if (other == this || other == null || !other.active || other.ai == null || other.humanoid == null || other.humanoid.IsDead() || other.nview == null || !other.nview.IsOwner() || other.inBed || other.village == null || other.village.Zdo != village.Zdo)
+				{
+					continue;
+				}
+				Character target = other.ai.m_targetCreature;
+				if ((target != null && target != enemy) || Vector3.Distance(other.transform.position, at) > GateGuardReach || !other.IsGateGuard())
+				{
+					continue;
+				}
+				guards++;
+			}
+			// Weighing the enemy up is the costly part, and too few guards to leave it to need no weighing
+			return(guards >= HelpLeast && guards >= HelpWanted(viking.FightersNeeded(enemy)));
+		}
+
+		/// <summary>
+		/// Checks whether the viking is one of its city's gate guards on watch
+		/// </summary>
+		/// <returns>True when it is</returns>
+		private bool IsGateGuard()
+		{
+			return(village != null && village.IsCity() && CityActivity() == CitySchedule.Activity.Work && CityWatch.RoleOf(village, nview.GetZDO(), out CityWatch.Role role) && role.Kind == CityWatch.Kind.Gate);
 		}
 
 		/// <summary>
