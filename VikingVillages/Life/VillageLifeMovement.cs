@@ -830,8 +830,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Walks the viking toward a spot (see GoStraight) - a city viking at a job keeping to where its profession takes
-		/// it, giving up on a spot outside it (see CityRefuses), walking along the city's roads (see CityRoadStep), and
-		/// running when it got up late (see CitySchedule.RunsLate)
+		/// it, giving up on a spot outside it (see CityRefuses), calling at the gate when it's shut out at night (see
+		/// CallAtGate), walking along the city's roads (see CityRoadStep), and running when it got up late (see
+		/// CitySchedule.RunsLate)
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="target">The spot</param>
@@ -888,6 +889,13 @@ namespace VikingVillages
 				return(true);
 			}
 			cityRefusals = 0;
+			long gateStart = PerfLog.Start();
+			bool calling = CallAtGate(dt, target);
+			PerfLog.End(PerfLog.LifeGroup, "city gate call", gateStart);
+			if (calling)
+			{
+				return(false);
+			}
 			run = (run || CitySchedule.RunsLateNow(nview.GetZDO()));
 			long roadStart = PerfLog.Start();
 			bool onRoad = CityRoadStep(target, out Vector3 way);

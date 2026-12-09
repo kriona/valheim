@@ -6,10 +6,12 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// Opens a city's gates and lowers its drawbridges at 6:00, and closes them at night once the last of its vikings
-	/// is inside the walls, or as a raid comes once they're all in (see CITIES.md's Gates) - on the client that owns the
-	/// city's anchor, and only as what they should be changes. Every piece of every gate moves together, each gate's two
-	/// Darkwood Gates swinging inward side by side, and at night the guards open the gates for a player who waves from
-	/// outside or asks one of them, closing them again once HoldOpen has passed. They're held as they are while a player
+	/// is inside the walls, or WaitHours after nightfall on any still out, or as a raid comes once they're all in (see
+	/// CITIES.md's Gates) - on the client that owns the city's anchor, and only as what they should be changes. Every
+	/// piece of every gate moves together, each gate's two Darkwood Gates swinging inward side by side, and at night the
+	/// guards open the gates for a player or one of the city's vikings who waves from outside, or a player who asks one
+	/// of them, closing them again once HoldOpen has passed, or once those outside are in or WaitHours more has passed.
+	/// They're held as they are while a player
 	/// or viking stands on a lowered drawbridge, and shut while one stands where a raised one would come down. Neither
 	/// the vikings (see KeptFromVikings) nor players (see CityGateUsePatch) move a gate's piece themselves
 	/// </summary>
@@ -62,6 +64,28 @@ namespace VikingVillages
 		private const float CheckInterval = 5f;
 		private const float PieceMatch = 0.5f;
 		private const float HoldOpen = 20f;
+
+		/// <summary>
+		/// How long the gates stay open at night for the city's vikings still outside the walls - from nightfall, and
+		/// again from when the guards open them for one waving - before they close on any too slow to come in, in game
+		/// hours
+		/// </summary>
+		internal const double WaitHours = 0.5;
+
+		/// <summary>
+		/// How far past the moat's far bank a city's viking shut out at night stands to call up to the guards, in meters
+		/// </summary>
+		internal const float CallPast = 3f;
+
+		/// <summary>
+		/// What a city's viking shut out at night shouts up to the guards as it waves
+		/// </summary>
+		internal static readonly string[] LetMeIn =
+		{
+			"Open the gates!",
+			"Hey, up on the wall! Let me in!",
+			"It's late - open up, will you?"
+		};
 
 		/// <summary>
 		/// Seconds after a city's gates were set before they're set again even when what they should be hasn't changed,
@@ -124,6 +148,13 @@ namespace VikingVillages
 		private static readonly Dictionary<ZDOID, ZDOID> keptOpenFor = new Dictionary<ZDOID, ZDOID>();
 
 		/// <summary>
+		/// When each city's gates started waiting at night for its vikings outside the walls, in game hours (see
+		/// GameHours), by its anchor - kept while any is outside, so they don't wait again until the guards open them for
+		/// one waving
+		/// </summary>
+		private static readonly Dictionary<ZDOID, double> waitingFrom = new Dictionary<ZDOID, double>();
+
+		/// <summary>
 		/// The colliders found in a drawbridge's crush box, and the layers of the characters it crushes, looked up on first
 		/// use
 		/// </summary>
@@ -155,6 +186,43 @@ namespace VikingVillages
 			remarks.Clear();
 			heldBack.Clear();
 			keptOpenFor.Clear();
+			waitingFrom.Clear();
+		}
+
+		/// <summary>
+		/// Gets the game's time in hours since the world began, on the clock the city's schedules go by (see DayClock).
+		/// Needs EnvMan.instance
+		/// </summary>
+		/// <returns>The hours</returns>
+		private static double GameHours()
+		{
+			return(EnvMan.instance.GetDay() * 24.0 + DayClock.Now() * 24.0);
+		}
+
+		/// <summary>
+		/// Checks whether a city's gates still wait at night for its vikings outside the walls (see WaitHours)
+		/// </summary>
+		/// <param name="from">When they started waiting, in game hours</param>
+		/// <param name="now">The time now, in game hours</param>
+		/// <returns>True while they do</returns>
+		internal static bool StillWaiting(double from, double now)
+		{
+			return(now - from < WaitHours);
+		}
+
+		/// <summary>
+		/// Works out where a city's viking shut out at night stands to call up to the guards - straight out of the gate,
+		/// CallPast beyond the moat
+		/// </summary>
+		/// <param name="line">The walls' line</param>
+		/// <param name="gate">Where the gate stands on the line</param>
+		/// <param name="moatTo">How far out from the line the moat's far bank is, in meters</param>
+		/// <returns>The spot, in the city's coordinates</returns>
+		internal static Vector2 CallPoint(CityLayout.Box line, Vector2 gate, float moatTo)
+		{
+			int side = CityMoat.SideOf(line, gate);
+			Vector2 outward = ((side >= 0) ? CityLayout.Sides[side] : (gate - line.Center).normalized);
+			return(gate + outward * (moatTo + CallPast));
 		}
 
 		/// <summary>
@@ -238,6 +306,29 @@ namespace VikingVillages
 				// A Farmer working late goes in and out with the harvest, so the gate guards keep the gates open for them
 				outside = zdos.Find((ZDO other) => CityFolk.IsTownsfolk(other) && ((!raid && other.GetBool(CityLateWork.WorkingLateKey)) || ShutOut(plan.Walls.Line, plan.MoatFrom, new Vector2(other.GetPosition().x - anchor.x, other.GetPosition().z - anchor.z), other.GetPosition().y - level)));
 				anyoneOut = (outside != null);
+				// At night the gates wait a while for those outside, then close on any too slow, who wave to be let in
+				if (!anyoneOut)
+				{
+					waitingFrom.Remove(zdo.m_uid);
+				}
+				else if (!raid)
+				{
+					double now = GameHours();
+					if (!waitingFrom.TryGetValue(zdo.m_uid, out double from))
+					{
+						from = now;
+						waitingFrom[zdo.m_uid] = now;
+					}
+					if (!StillWaiting(from, now))
+					{
+						if (keptOpenFor.ContainsKey(zdo.m_uid))
+						{
+							Plugin.Log.LogInfo("City: stops waiting with the gates of the city at " + anchor.ToString("F0") + " open, " + (WaitHours * 60.0).ToString("F0") + " minutes on, with " + TestLog.Name(outside) + " still out at " + outside.GetPosition().ToString("F1"));
+						}
+						anyoneOut = false;
+						outside = null;
+					}
+				}
 				if (raid)
 				{
 					// Once every archer has run out of arrows, the gates open and the city's vikings go out to fight
@@ -699,7 +790,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="gate">The gate's opening</param>
 		/// <returns>True when they are, false too when no piece is loaded</returns>
-		private static bool Closed(Vector3 gate)
+		internal static bool Closed(Vector3 gate)
 		{
 			Door nearest = null;
 			float best = float.MaxValue;
@@ -808,21 +899,51 @@ namespace VikingVillages
 				return(false);
 			}
 			float distance = Utils.DistanceXZ(gate, player.transform.position);
-			string where = "City: " + player.GetPlayerName() + " waved " + distance.ToString("F0") + "m from the gate at " + gate.ToString("F0") + " of the city at " + city.Zdo.GetPosition().ToString("F0");
-			string why = WaveRefusal(city, gate, player.transform.position, out List<Character> guards);
+			string why = LetIn(city, gate, player.transform.position, player.GetPlayerName());
+			if (why != null && distance <= WaveLogReach)
+			{
+				Plugin.Log.LogInfo("City: " + player.GetPlayerName() + " waved " + distance.ToString("F0") + "m from the gate at " + gate.ToString("F0") + " of the city at " + city.Zdo.GetPosition().ToString("F0") + ", but " + why);
+			}
+			return(why == null);
+		}
+
+		/// <summary>
+		/// Has the guards let in one of a city's vikings shut out at night, waving outside a closed gate the way a player
+		/// does (see Waved)
+		/// </summary>
+		/// <param name="viking">The viking</param>
+		/// <returns>Why the guards didn't open the gates, or null when they did</returns>
+		public static string VikingWaved(Character viking)
+		{
+			if (viking == null || !NearestCityGate(viking.transform.position, out Village city, out Vector3 gate))
+			{
+				return("no city is loaded");
+			}
+			return(LetIn(city, gate, viking.transform.position, TestLog.Name(viking)));
+		}
+
+		/// <summary>
+		/// Has the guards let in someone waving outside a city's closed gate at night - the nearest guard calls to the next
+		/// one to open the gates, or opens them itself with no other there, and they're held open for a while (see
+		/// WaveRefusal)
+		/// </summary>
+		/// <param name="city">The city</param>
+		/// <param name="gate">The gate's opening</param>
+		/// <param name="position">Where the one waving stands</param>
+		/// <param name="who">Who waved, for the log</param>
+		/// <returns>Why the guards didn't open the gates, or null when they did</returns>
+		private static string LetIn(Village city, Vector3 gate, Vector3 position, string who)
+		{
+			string why = WaveRefusal(city, gate, position, out List<Character> guards);
 			if (why != null)
 			{
-				if (distance <= WaveLogReach)
-				{
-					Plugin.Log.LogInfo(where + ", but " + why);
-				}
-				return(false);
+				return(why);
 			}
 			string line = ((guards.Count > 1) ? string.Format(CallDown, guards[1].GetHoverName()) : OpenAlone);
 			VikingSpeech.Say(guards[0], line, VikingSpeech.TalkTime, VikingSpeech.TalkCull);
-			Plugin.Log.LogInfo(where + ", and " + TestLog.Name(guards[0]) + " has the gates opened");
+			Plugin.Log.LogInfo("City: " + who + " waved " + Utils.DistanceXZ(gate, position).ToString("F0") + "m from the gate at " + gate.ToString("F0") + " of the city at " + city.Zdo.GetPosition().ToString("F0") + ", and " + TestLog.Name(guards[0]) + " has the gates opened");
 			Open(city);
-			return(true);
+			return(null);
 		}
 
 		/// <summary>
@@ -933,6 +1054,11 @@ namespace VikingVillages
 				return;
 			}
 			heldUntil[anchor] = Time.time + HoldOpen;
+			// Opened for someone, they wait for those outside again
+			if (EnvMan.instance != null && waitingFrom.ContainsKey(anchor))
+			{
+				waitingFrom[anchor] = GameHours();
+			}
 			// Set again whatever they were last set to, since a piece may not be as it was set
 			setAt.Remove(anchor);
 			Check(zdo);
