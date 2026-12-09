@@ -143,7 +143,7 @@ namespace VikingVillages
 			}
 			watchEndedAt = -1f;
 			CityPlan plan = CityBuilder.PlanOf(village.Zdo);
-			// At night, a gate's guards go out with a Farmer working late outside the walls
+			// At night, a gate guard goes out with each Farmer working late outside the walls
 			Character farmer = ((plan != null) ? LateFarmerFor(plan, role) : null);
 			if (farmer != null)
 			{

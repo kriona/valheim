@@ -445,7 +445,7 @@ NPC. Stays in the city and farm, can be married, sleeps in a tavern or their spo
 - Wakes up at 5:00 (fixed)
 - With enough food in the city (see the Chef, Baker and Brewer), their work time is free time
 - A full chest of a food means its ingredients aren't harvested - with enough food that takes barley flour, they needn't harvest barley, and with enough that takes onions, they needn't harvest onions, though they still harvest the other
-- A Farmer who hasn't finished the day's plots skips free time, the tavern and sleep until they're done. At night, 2 gate guards lower the drawbridge, open the gates and go out with them, guarding them while they work, and come back in with them
+- A Farmer who hasn't finished the day's plots skips free time, the tavern and sleep until they're done. At night, one of the nearest gate's 2 guards goes out with each of them, guarding them while they work, and comes back in with them - with one Farmer out, the other guard stays on watch at the gate
 - Waiting at the gate for it to open at 6:00, gets Yagluth's power from a gate guard on watch within its reach, so they set out under it. Once it wears off with work in the fields that uses the Farming skill still to do, a Farm Guard beside them uses it again
 - Does the work that takes the Farming skill (harvesting) first, and with nothing left to harvest, helps the Farm Guards with the planting while there's still some to do
 - Grinds barley (but doesn't spin)

@@ -4,8 +4,8 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// A city's gate guards going out at night with a Farmer working late (see CityLateWork) - the 2 guards of the
-	/// gate nearest the Farmer keep guard by them, weapons drawn, until they're back in or done
+	/// A city's gate guards going out at night with a Farmer working late (see CityLateWork) - a guard of the gate
+	/// nearest the Farmer keeps guard by them, weapons drawn, until they're back in or done
 	/// </summary>
 	internal partial class VillageLife
 	{
@@ -19,12 +19,12 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds a Farmer working late outside the walls at night for a gate guard on watch to go out with - one nearest
-		/// its own gate of the gates with guards, each of the gate's 2 guards taking a Farmer of their own when there
-		/// are 2
+		/// its own gate of the gates with guards, one guard to a Farmer, so with one Farmer out the gate's first guard
+		/// goes and the other stays on watch at the gate
 		/// </summary>
 		/// <param name="plan">The city's plan</param>
 		/// <param name="role">The guard's role on watch</param>
-		/// <returns>The Farmer, or null when there's none for it</returns>
+		/// <returns>The Farmer, or null when there's none for it - for the gate's second guard, unless 2 are out</returns>
 		private Character LateFarmerFor(CityPlan plan, CityWatch.Role role)
 		{
 			if (role.Kind != CityWatch.Kind.Gate || !IsNight())
@@ -69,7 +69,8 @@ namespace VikingVillages
 				return(null);
 			}
 			farmers.Sort((Character a, Character b) => a.m_nview.GetZDO().m_uid.CompareTo(b.m_nview.GetZDO().m_uid));
-			return(farmers[(role.Index % 2) % farmers.Count]);
+			int place = role.Index % 2;
+			return(((place < farmers.Count) ? farmers[place] : null));
 		}
 
 		/// <summary>
