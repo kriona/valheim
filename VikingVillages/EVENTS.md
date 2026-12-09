@@ -258,7 +258,7 @@ Only a [city](CITIES.md#prepare-for-wedding) has it. Two of its Vikings engaged 
 - The Jarl stands before the plaza's maypole, facing out, and the couple before the Jarl, facing each other. Everyone else stands about the plaza, keeping 4 meters from the couple, and from 17:30 keeps still, facing the couple
 - The ceremony runs a line every 5 game minutes from 17:30 (see [Weddings](DIALOG.md#weddings) in DIALOG.md): the Jarl's speech in three lines, the couple's vows - everyone but the wedding party holding up their Tankard from then on - and the Jarl naming them wed, when the couple step in and kiss - leaning in, their hands on each other's arms and their faces together, with a heart rising above them - the crowd cheers and the couple are married
 - At 18:00 the Jarl sets off the fireworks in the plaza's fire, as at the Harvest Festival, fetching them that day the same way
-- Everyone mingles until 18:20, when the Watch go back to their posts and everyone else, the couple too, goes to the taverns early, gathering there until bed
+- Everyone mingles until 18:20, when the Watch go back to their posts, the couple go straight to bed, and everyone else goes to the taverns early, gathering there until bed
 - No Dvergr envoy comes that day, and no raid comes for a player in or near the city
 - 2 or more of the city's Vikings dying, or one of the couple dying, calls it off until the next day
 - The couple are married at the ceremony, or as the day ends when it didn't get that far, and the Clean Up Celebration comes the next day, when the Vikings take back their caps and Tankards as after the festival, and the couple their crowns to the Jarl's wardrobe

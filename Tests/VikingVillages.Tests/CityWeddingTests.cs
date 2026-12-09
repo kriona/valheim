@@ -10,7 +10,7 @@ namespace VikingVillages.Tests
 	{
 		/// <summary>
 		/// Checks that everyone works a normal day, is in the plaza from 17:00 to 18:20 but the Watch keeping their posts
-		/// and anyone asleep, and goes to the taverns early after
+		/// and anyone asleep, and goes to the taverns early after - but the couple, who go straight to bed
 		/// </summary>
 		[Fact]
 		public void GathersForTheWedding()
@@ -25,6 +25,9 @@ namespace VikingVillages.Tests
 			Assert.Equal(Activity.Tavern, CityWedding.ActivityAt(Profession.None, Activity.Free, 19f, false, true));
 			Assert.Equal(Activity.Work, CityWedding.ActivityAt(Profession.Watch, Activity.Work, 18.5f, true, true));
 			Assert.Equal(Activity.Sleep, CityWedding.ActivityAt(Profession.Baker, Activity.Sleep, 22f, false, true));
+			Assert.Equal(Activity.Celebrate, CityWedding.ActivityAt(Profession.Baker, Activity.Free, 18f, false, true, true));
+			Assert.Equal(Activity.Sleep, CityWedding.ActivityAt(Profession.Baker, Activity.Free, 18.5f, false, true, true));
+			Assert.Equal(Activity.Sleep, CityWedding.ActivityAt(Profession.Hunter, Activity.Tavern, 20f, false, true, true));
 		}
 
 		/// <summary>

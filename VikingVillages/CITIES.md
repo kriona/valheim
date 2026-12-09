@@ -804,7 +804,7 @@ See [Wedding](EVENTS.md#wedding) in EVENTS.md.
   - ✅The Jarl gives a short speech
   - ✅Vows: everyone but the wedding party raises their Tankard, the couple say their vows, the Jarl pronounces them married, and the couple kiss - a new pose, holding each other's arms with their faces together - while everyone else cheers
   - ✅The Jarl sets off the fireworks in the plaza's bonfire - the wedding's only show
-  - ✅Everyone mingles for 10 minutes, then the Watch go back to their shifts and everyone else, the couple included, gathers at the taverns early - 20 game minutes, until 18:20
+  - ✅Everyone mingles for a while, then the Watch go back to their shifts, the couple go straight to bed, and everyone else gathers at the taverns early
 - ✅Clean Up Celebration comes the next day
 
 ## Dialog

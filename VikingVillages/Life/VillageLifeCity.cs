@@ -230,7 +230,12 @@ namespace VikingVillages
 			float gathers = (harvest ? CityFestival.PlazaHour : CityWedding.GatherHour);
 			CitySchedule.Activity atGathering = (IsTraveler() ? CitySchedule.GuestAt(gathers, !InMerchantParty()) : CitySchedule.OnTime(profession, CityProfessions.ShiftOf(zdo), gathers));
 			bool up = (atGathering != CitySchedule.Activity.Sleep);
-			return(harvest ? CityFestival.ActivityAt(profession, scheduled, hour, leavesPost, up) : CityWedding.ActivityAt(profession, scheduled, hour, leavesPost, up));
+			if (harvest)
+			{
+				return(CityFestival.ActivityAt(profession, scheduled, hour, leavesPost, up));
+			}
+			bool couple = (zdo.m_uid == village.Zdo.GetZDOID(CityCelebration.CoupleFirstKey) || zdo.m_uid == village.Zdo.GetZDOID(CityCelebration.CoupleSecondKey));
+			return(CityWedding.ActivityAt(profession, scheduled, hour, leavesPost, up, couple));
 		}
 
 		/// <summary>

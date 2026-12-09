@@ -6,7 +6,7 @@ namespace VikingVillages
 	/// A city's wedding day (see CITIES.md's Wedding) - a normal day's work, then everyone in the plaza from 17:00, the
 	/// patrols and one of each gate's two leaving their posts to join in, for the ceremony at the maypole from 17:30 - the
 	/// Jarl's speech, the couple's vows, the Jarl naming them wed and their kiss - and the fireworks at 18:00, then the
-	/// Watch back to their posts and everyone else to the taverns early
+	/// Watch back to their posts, the couple straight to bed and everyone else to the taverns early
 	/// </summary>
 	internal static class CityWedding
 	{
@@ -82,7 +82,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out what a city viking does at an hour on a wedding's day, from what its schedule says - in the plaza
 		/// from GatherHour to EndHour when it's up at GatherHour, unless it's of the Watch on a post kept through it, and
-		/// after that at the tavern for what's left of its free time and the tavern's evening
+		/// after that the couple to bed, and everyone else at the tavern for what's left of its free time and the
+		/// tavern's evening
 		/// </summary>
 		/// <param name="profession">Its profession, None for a guest</param>
 		/// <param name="scheduled">What its schedule has it doing</param>
@@ -90,14 +91,19 @@ namespace VikingVillages
 		/// <param name="leavesPost">Whether it's of the Watch, on a post it leaves to celebrate (see
 		/// CityFestival.LeavesPost)</param>
 		/// <param name="upAtGather">Whether its schedule has it up at GatherHour</param>
+		/// <param name="couple">Whether it's one of the two marrying</param>
 		/// <returns>What it does</returns>
-		internal static CitySchedule.Activity ActivityAt(CityProfessions.Profession profession, CitySchedule.Activity scheduled, float hour, bool leavesPost, bool upAtGather)
+		internal static CitySchedule.Activity ActivityAt(CityProfessions.Profession profession, CitySchedule.Activity scheduled, float hour, bool leavesPost, bool upAtGather, bool couple = false)
 		{
 			hour = Mathf.Repeat(hour, 24f);
 			bool keepsPost = (profession == CityProfessions.Profession.Watch && scheduled == CitySchedule.Activity.Work && !leavesPost);
 			if (OffPost(hour) && upAtGather && !keepsPost)
 			{
 				return(CitySchedule.Activity.Celebrate);
+			}
+			if (hour >= EndHour && couple)
+			{
+				return(CitySchedule.Activity.Sleep);
 			}
 			if (hour >= EndHour && (scheduled == CitySchedule.Activity.Free || scheduled == CitySchedule.Activity.Tavern))
 			{
