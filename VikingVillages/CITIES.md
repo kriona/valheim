@@ -447,7 +447,7 @@ NPC. Stays in the city and farm, can be married, sleeps in a tavern or their spo
 - A full chest of a food means its ingredients aren't harvested - with enough food that takes barley flour, they needn't harvest barley, and with enough that takes onions, they needn't harvest onions, though they still harvest the other
 - A Farmer who hasn't finished the day's plots skips free time, the tavern and sleep until they're done. At night, 2 gate guards lower the drawbridge, open the gates and go out with them, guarding them while they work, and come back in with them
 - Before any work that uses the Farming skill, asks a Farm Guard to use Yagluth's power
-- Does the work that takes the Farming skill, leaving the rest to the Farm Guards
+- Does the work that takes the Farming skill (harvesting) first, and with nothing left to harvest, helps the Farm Guards with the planting while there's still some to do
 - Grinds barley (but doesn't spin)
 - Tends the fields of onions, barley and flax:
   - Crops grow on a rotation: barley, onions and flax take 2.78 days to grow, so each field runs a 4-day cycle - growing days 1-3, harvested day 4
