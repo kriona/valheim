@@ -41,6 +41,7 @@ namespace VikingVillages
 			{ "SpouseKissJob", "kiss their spouse" },
 			{ "HostEnvoyJob", "host the Dvergr envoy" },
 			{ "AwaitEnvoyJob", "wait for the Dvergr envoy" },
+			{ "SeeOffEnvoyJob", "see the Dvergr envoy out" },
 			{ "HiveJob", "build beehive" },
 			{ "WildHiveJob", "wild beehive" },
 			{ "HuntJob", "hunt" },

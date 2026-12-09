@@ -63,7 +63,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether it may fight now - always in a village, and in a city only through a raid or for a while after
-		/// the city called for more to fight (see OnCallUp)
+		/// the city called for more to fight (see OnCallUp) - the Ambassador, with the Jarl here, only through a raid or
+		/// while the Jarl fights (see AmbassadorMayFight)
 		/// </summary>
 		/// <returns>True when it may</returns>
 		public bool MayFight()
@@ -71,6 +72,10 @@ namespace VikingVillages
 			if (village == null || !village.IsCity())
 			{
 				return(true);
+			}
+			if (AmbassadorMayFight(out bool fights))
+			{
+				return(fights);
 			}
 			return(Time.time < calledUpUntil || VillageRaids.On(village));
 		}

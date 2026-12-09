@@ -34,7 +34,8 @@ namespace VikingVillages
 			Talk,
 			Gift,
 			Leave,
-			Raid
+			Raid,
+			FollowJarl
 		}
 
 		/// <summary>
@@ -549,6 +550,9 @@ namespace VikingVillages
 				case Doing.Raid:
 					RunRaid(dt);
 					break;
+				case Doing.FollowJarl:
+					RunFollowJarl(dt);
+					break;
 				default:
 					Choose();
 					break;
@@ -578,8 +582,8 @@ namespace VikingVillages
 		/// Picks what it does next - leaving once another of the envoy died or the afternoon comes and no raid is on,
 		/// the giver handing the gift over first and the rest waiting for it, walking in until it has come to its spot,
 		/// keeping to its spot through a raid - or in a city taking a place at its walls, gate or houses (see
-		/// PickRaidPost) - and by day talking, petting the village's animals, going back to its spot,
-		/// strolling or idling - or in a city, its city day (see ChooseInCity)
+		/// PickRaidPost), the Ambassador keeping with the Jarl instead - and by day talking, petting the village's
+		/// animals, going back to its spot, strolling or idling - or in a city, its city day (see ChooseInCity)
 		/// </summary>
 		private void Choose()
 		{
@@ -594,6 +598,18 @@ namespace VikingVillages
 			if (!zdo.GetBool(Envoy.ArrivedKey))
 			{
 				SetDoing(Doing.Arrive);
+				return;
+			}
+			// The Ambassador stays sitting with the Jarl while the Jarl does through a raid, and keeps by them once they're up
+			VillageLife jarl = ((raid && village.IsCity()) ? AmbassadorJarl() : null);
+			if (jarl != null)
+			{
+				if (jarl.HostsEnvoyNow())
+				{
+					ChooseInCity();
+					return;
+				}
+				SetDoing(Doing.FollowJarl);
 				return;
 			}
 			if (raid)
@@ -863,11 +879,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Walks in to its spot by the fire, then notes it has come to the village's middle
+		/// Walks in to its spot by the fire, then notes it has come to the village's middle - the Ambassador meeting the
+		/// city's Jarl at the gate and walking in with them first (see ArriveWithJarl)
 		/// </summary>
 		/// <param name="dt">Seconds since the last update</param>
 		private void RunArrive(float dt)
 		{
+			if (ArriveWithJarl(dt))
+			{
+				return;
+			}
 			if (!Walk(dt, Spot(), SpotReach))
 			{
 				return;
@@ -1108,11 +1129,16 @@ namespace VikingVillages
 		/// <summary>
 		/// Leaves - saying goodbye, or for a Dvergr viking when another of the envoy died, why it leaves at once - walking
 		/// out past the village's edge on the side the envoy came in from, then heading off out of every player's sight,
-		/// the way the game's night monsters leave at dawn, until no player is near and it's gone
+		/// the way the game's night monsters leave at dawn, until no player is near and it's gone. The Ambassador walks
+		/// out to the gate with the city's Jarl first, saying goodbye as they part (see LeaveWithJarl)
 		/// </summary>
 		/// <param name="dt">Seconds since the last update</param>
 		private void RunLeave(float dt)
 		{
+			if (LeaveWithJarl(dt))
+			{
+				return;
+			}
 			ZDO zdo = nview.GetZDO();
 			if (!saidGoodbye)
 			{

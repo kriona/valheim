@@ -78,7 +78,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a city viking of a profession has an envoy's mages keeping with them - the Merchant or the Jarl
+		/// Checks whether a city viking of a profession has an envoy's mages keeping with them - the Merchant, or the Jarl
+		/// once the Ambassador has met them at the gate or come in alone, from when the two walk in together (see
+		/// EscortedIn)
 		/// </summary>
 		/// <param name="city">The city</param>
 		/// <param name="profession">The viking's profession</param>
@@ -89,7 +91,11 @@ namespace VikingVillages
 			{
 				return(Keeping(city, Envoy.CityMerchant));
 			}
-			return(profession == CityProfessions.Profession.Jarl && Keeping(city, Envoy.CityJarl));
+			if (profession != CityProfessions.Profession.Jarl)
+			{
+				return(false);
+			}
+			return((Keeping(city, Envoy.CityJarl) && !AmbassadorComing(city)) || EscortedIn(city) != null);
 		}
 
 		/// <summary>

@@ -434,7 +434,9 @@ While two of a [Dvergr envoy's](EVENTS.md#in-a-city-2) mages keep with a city's 
 
 Once at their spot with a mage within 6 meters, the Merchant strikes their deal with the Dvergr, once a visit (see [Dvergr Envoys in a City](TRADER.md#dvergr-envoys-in-a-city) in TRADER.md).
 
-On a morning a Dvergr envoy is expected, the Jarl, up and about in their work or free time, waits inside the city's first gate instead until the envoy has come in, saying once that the Dvergr are expected.
+On a morning a Dvergr envoy is expected, the Jarl, up and about in their work or free time - or still getting up, once the envoy is on its way in - waits inside the city's first gate instead until the Ambassador meets them there, saying once that the Dvergr are expected. Then they walk the Ambassador in to their house, stopping to wait whenever the Ambassador is more than 5 meters behind, and sit down with the mages.
+
+As the envoy leaves, the Jarl gets up and sees the Ambassador out, walking within 2.5 meters of them to the city's first gate, where they part. They give up after 120 seconds. When another of the envoy has died, the Ambassador leaves without them.
 
 ### Welcome a Traveler
 
