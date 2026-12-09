@@ -120,11 +120,10 @@ namespace VikingVillages
 		private const float FlameStallTime = FlameEscape.StallTime;
 
 		/// <summary>
-		/// How far along a way out of the flames a blocked viking looks for open ground, and how far from there the
-		/// navmesh can be, in meters (see FlameEscape)
+		/// How far from a spot around a fire a blocked viking looks for the navmesh, for a path out, in meters (see
+		/// FlameEscape)
 		/// </summary>
 		private const float FlameTurnStep = FlameEscape.TurnStep;
-		private const float FlameTurnSnap = FlameEscape.TurnSnap;
 
 		/// <summary>
 		/// How long a viking that has no way out of the flames goes without looking for them again, in seconds, so its
@@ -217,7 +216,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds where a viking blocked in a fire's flames walks a path to - the nearest of FlameWayOutSides spots in a
 		/// ring around the fire, FlameWayOutPast beyond where it stops running out of the flames, that's on the navmesh,
-		/// clear of the flames and has a path to it from where the viking stands
+		/// clear of the flames and has a path to it from where the viking stands that it can set out on (see
+		/// PathOutOpen)
 		/// </summary>
 		/// <param name="middle">The fire's middle</param>
 		/// <param name="reach">How far the fire's flames reach from its middle, in meters</param>
@@ -240,7 +240,7 @@ namespace VikingVillages
 					continue;
 				}
 				float distance = Utils.DistanceXZ(spot, transform.position);
-				if (distance < best && ai.HavePath(spot))
+				if (distance < best && PathOutOpen(spot, lift, middle, reach))
 				{
 					best = distance;
 					point = spot;
@@ -250,12 +250,43 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// The corners of a path out of a fire's flames, reused so FlameWayOut doesn't make a list for each spot it tries
+		/// </summary>
+		private static readonly List<Vector3> flamePath = new List<Vector3>();
+
+		/// <summary>
+		/// Checks whether a viking blocked in a fire's flames has a whole path out to a spot that it can set out on - with
+		/// nothing solid between where it stands and the path's first corner past FlameStallMove from it, about its
+		/// middle's height. Off the navmesh, as a viking pinned behind a hearth set in a wall can be, the path starts on
+		/// the navmesh nearest it, which can be on the far side of the wall
+		/// </summary>
+		/// <param name="spot">The spot</param>
+		/// <param name="lift">From the viking's feet up to its middle</param>
+		/// <param name="middle">The fire's middle</param>
+		/// <param name="reach">How far the fire's flames reach from its middle, in meters</param>
+		/// <returns>True when it has</returns>
+		private bool PathOutOpen(Vector3 spot, Vector3 lift, Vector3 middle, float reach)
+		{
+			if (Pathfinding.instance == null || !Pathfinding.instance.GetPath(transform.position, spot, flamePath, Pathfinding.AgentType.Humanoid, true))
+			{
+				return(false);
+			}
+			foreach (Vector3 corner in flamePath)
+			{
+				if (Utils.DistanceXZ(corner, transform.position) >= FlameStallMove)
+				{
+					return(!FireSafety.Walled(transform.position, corner, lift.y, middle, reach));
+				}
+			}
+			return(true);
+		}
+
+		/// <summary>
 		/// Deals with a viking getting no farther running out of a fire's flames - something solid in its way, like a
 		/// cauldron's extensions or the back of a hearth set in a wall. Past FlameStep of them, it stops there. Nearer, it
-		/// turns along their edge the first time, the first way of FireSafety.EscapeHeadings with open ground
-		/// FlameTurnStep along it that's past FlameStep of them. When there's no such way, or it's blocked again, it walks
-		/// a path out of them the first time (see FlameWayOut), and when there's none, or that's blocked too, it gives up
-		/// for FlameRetry seconds
+		/// turns along their edge the first time (see FlameEscape.TurnHeading). When there's no such way, or it's blocked
+		/// again, it walks a path out of them the first time (see FlameWayOut), and when there's none, or that's blocked
+		/// too, it gives up for FlameRetry seconds
 		/// </summary>
 		/// <param name="center">The viking's middle</param>
 		/// <param name="away">Straight out from the fire's middle, on the ground</param>
@@ -271,26 +302,13 @@ namespace VikingVillages
 				LogFlamesStalled(middle, "stopped past the half meter", "past half a meter of them, so it stops there");
 				return(false);
 			}
-			if (flameHeading == Vector3.zero)
+			if (flameHeading == Vector3.zero && FlameEscape.TurnHeading(transform.position, center - transform.position, away, middle, reach, FireSafety.Body(humanoid), Pathfinding.AgentType.Humanoid, out Vector3 heading, out Vector3 spot))
 			{
-				Vector3 lift = center - transform.position;
-				foreach (Vector3 heading in FireSafety.EscapeHeadings(away))
-				{
-					if (!NavmeshPoints.FindValidPoint(out Vector3 spot, transform.position + heading * FlameTurnStep, FlameTurnSnap, Pathfinding.AgentType.Humanoid))
-					{
-						continue;
-					}
-					// The navmesh point nearest a spot behind whatever blocks the viking can be right where it stands
-					if (Vector3.Dot(spot - transform.position, heading) < FlameTurnStep / 2f || FireSafety.FlamesNear(spot + lift, stepRadius, out Vector3 _, out float _))
-					{
-						continue;
-					}
-					LogFlamesStalled(middle, "turned along the edge", "so it turns along their edge toward " + spot.ToString("F1"));
-					flameHeading = heading;
-					flameMoveFrom = transform.position;
-					flameMoveAt = Time.time;
-					return(true);
-				}
+				LogFlamesStalled(middle, "turned along the edge", "so it turns along their edge toward " + spot.ToString("F1"));
+				flameHeading = heading;
+				flameMoveFrom = transform.position;
+				flameMoveAt = Time.time;
+				return(true);
 			}
 			if (flameWayOut == Vector3.zero && FlameWayOut(middle, reach, out Vector3 wayOut))
 			{

@@ -504,6 +504,34 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking pinned at the back of a city's hearth, 1.51 meters from its middle with its flames reaching
+		/// 1.4, looks along a way turned 90 degrees from straight out far enough to find ground clear of the flames and
+		/// half a meter past them - 1.5 meters along isn't, and the probes go on a step past where it would be
+		/// </summary>
+		[Fact]
+		public void TurnProbesReachPastAHearthsFlames()
+		{
+			const float hearthFlames = 1.4f;
+			const float body = 0.49f;
+			const float pinned = 1.51f;
+			float stop = hearthFlames + body + FlameEscape.Step;
+			float[] probes = FlameEscape.TurnProbes(hearthFlames, body);
+			Assert.Equal(new float[] { 1.5f, 3f, 4.5f }, probes);
+			Assert.True(new Vector2(pinned, probes[0]).magnitude < stop);
+			Assert.True(new Vector2(pinned, probes[1]).magnitude > stop);
+			Assert.True(probes[probes.Length - 1] >= stop + FlameEscape.TurnStep);
+		}
+
+		/// <summary>
+		/// Checks that a creature beside a fire with no flames to speak of still looks one TurnStep along each way
+		/// </summary>
+		[Fact]
+		public void TurnProbesLookAtLeastOneStep()
+		{
+			Assert.Equal(new float[] { FlameEscape.TurnStep }, FlameEscape.TurnProbes(-5f, 0f));
+		}
+
+		/// <summary>
 		/// Checks that a spot counts as by a fire nearer its middle than CookMargin past its flames, seen from above - like
 		/// a spot on top of a city's hearth or between it and the wall behind - and not past that, nor with the fire a
 		/// story above or below

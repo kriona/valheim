@@ -346,6 +346,43 @@ namespace Kriona.Ground
 		}
 
 		/// <summary>
+		/// The layers of what's solid that walls a fire or a creature in, looked up on first use
+		/// </summary>
+		private static int wallMask;
+
+		/// <summary>
+		/// Checks whether something solid stands between two spots, along the way between them a height above each -
+		/// leaving out what stands in a fire's flames, like a cauldron on a hearth
+		/// </summary>
+		/// <param name="from">The first spot</param>
+		/// <param name="to">The other spot</param>
+		/// <param name="height">How high above each spot the way is looked along, in meters</param>
+		/// <param name="middle">The fire's middle</param>
+		/// <param name="flames">How far the fire's flames reach from its middle, in meters</param>
+		/// <returns>True when something does</returns>
+		public static bool Walled(Vector3 from, Vector3 to, float height, Vector3 middle, float flames)
+		{
+			if (wallMask == 0)
+			{
+				wallMask = LayerMask.GetMask("Default", "static_solid", "Default_small", "piece");
+			}
+			Vector3 start = from + Vector3.up * height;
+			Vector3 way = to - from;
+			if (way.sqrMagnitude < 0.0001f)
+			{
+				return(false);
+			}
+			foreach (RaycastHit hit in Physics.RaycastAll(start, way, way.magnitude, wallMask, QueryTriggerInteraction.Ignore))
+			{
+				if (Utils.DistanceXZ(hit.point, middle) > flames)
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
 		/// Works out the ways a creature blocked running straight out of a fire's flames tries instead - turned 45, 90
 		/// and then 135 degrees from straight out, to either side, on the ground (see FlameEscape)
 		/// </summary>

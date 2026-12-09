@@ -88,11 +88,6 @@ namespace Kriona.Ground
 		private const float OpenLook = 1f;
 
 		/// <summary>
-		/// The layers of what's solid that walls a fire in, looked up on first use
-		/// </summary>
-		private static int wallMask;
-
-		/// <summary>
 		/// Finds where a viking stands to cook at a cooking station - within reach of it, or when it stands over a fire,
 		/// outside the fire's flames on the station's side, since a station over a fire is out of reach from outside its
 		/// flames. When something solid stands between the fire and that side, like the back of a hearth set in a wall, it
@@ -212,21 +207,7 @@ namespace Kriona.Ground
 		/// <returns>True when nothing does</returns>
 		private static bool OpenTo(Vector3 middle, Vector3 spot, float flames)
 		{
-			if (wallMask == 0)
-			{
-				wallMask = LayerMask.GetMask("Default", "static_solid", "Default_small", "piece");
-			}
-			Vector3 end = spot + Vector3.up * OpenLook;
-			Vector3 start = new Vector3(middle.x, end.y, middle.z);
-			Vector3 way = end - start;
-			foreach (RaycastHit hit in Physics.RaycastAll(start, way, way.magnitude, wallMask, QueryTriggerInteraction.Ignore))
-			{
-				if (Utils.DistanceXZ(hit.point, middle) > flames)
-				{
-					return(false);
-				}
-			}
-			return(true);
+			return(!Walled(new Vector3(middle.x, spot.y, middle.z), spot, OpenLook, middle, flames));
 		}
 	}
 }

@@ -148,10 +148,75 @@ namespace Kriona.Ground
 		}
 
 		/// <summary>
+		/// Works out how far along a way out of a fire's flames a blocked creature looks for open ground - TurnStep at a
+		/// time, out past where it stops running out of them, Step past them, by one more TurnStep, so a creature pinned
+		/// between the flames and a wall behind them finds the ground clear of them along the wall
+		/// </summary>
+		/// <param name="reach">How far the fire's flames reach from its middle, in meters</param>
+		/// <param name="body">How far the creature's body reaches out from its middle, in meters (see FireSafety.Body)</param>
+		/// <returns>The distances, nearest first, in meters</returns>
+		internal static float[] TurnProbes(float reach, float body)
+		{
+			int count = Mathf.Max(1, Mathf.CeilToInt((reach + body + Step + TurnStep) / TurnStep));
+			float[] probes = new float[count];
+			for (int i = 0; i < count; i++)
+			{
+				probes[i] = TurnStep * (i + 1);
+			}
+			return(probes);
+		}
+
+		/// <summary>
+		/// Finds the way along a fire's flames' edge a blocked creature turns to - the first way of
+		/// FireSafety.EscapeHeadings with open ground on the navmesh along it (see TurnProbes) that's past Step of the
+		/// flames, with nothing solid in between, since farther along a way that's walled off is behind the wall
+		/// </summary>
+		/// <param name="position">Where the creature stands</param>
+		/// <param name="lift">From its feet up to its middle</param>
+		/// <param name="away">Straight out from the fire's middle, on the ground</param>
+		/// <param name="middle">The fire's middle</param>
+		/// <param name="reach">How far the fire's flames reach from its middle, in meters</param>
+		/// <param name="body">How far the creature's body reaches out from its middle, in meters</param>
+		/// <param name="agentType">The navmesh the creature walks</param>
+		/// <param name="heading">Set to the way, or zero when there's none</param>
+		/// <param name="spot">Set to the open ground along it</param>
+		/// <returns>False when there's none</returns>
+		internal static bool TurnHeading(Vector3 position, Vector3 lift, Vector3 away, Vector3 middle, float reach, float body, Pathfinding.AgentType agentType, out Vector3 heading, out Vector3 spot)
+		{
+			heading = Vector3.zero;
+			spot = position;
+			float stepRadius = body + Step;
+			float[] probes = TurnProbes(reach, body);
+			foreach (Vector3 way in FireSafety.EscapeHeadings(away))
+			{
+				foreach (float distance in probes)
+				{
+					Vector3 target = position + way * distance;
+					if (FireSafety.Walled(position, target, lift.y, middle, reach))
+					{
+						break;
+					}
+					if (!NavmeshPoints.FindValidPoint(out Vector3 found, target, TurnSnap, agentType))
+					{
+						continue;
+					}
+					// The navmesh point nearest a spot behind whatever blocks it can be right where it stands
+					if (Vector3.Dot(found - position, way) < distance - TurnStep / 2f || FireSafety.FlamesNear(found + lift, stepRadius, out Vector3 _, out float _))
+					{
+						continue;
+					}
+					heading = way;
+					spot = found;
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
 		/// Deals with a creature getting no farther running out of a fire's flames - past Step of them, it stops there.
-		/// Nearer, it turns along their edge the first time, the first way of FireSafety.EscapeHeadings with open ground
-		/// TurnStep along it that's past Step of them, and when that's blocked too, or there's no such way, it gives up
-		/// for Retry seconds
+		/// Nearer, it turns along their edge the first time (see TurnHeading), and when that's blocked too, or there's no
+		/// such way, it gives up for Retry seconds
 		/// </summary>
 		/// <param name="ai">The creature's AI</param>
 		/// <param name="escape">How it's running</param>
@@ -172,26 +237,13 @@ namespace Kriona.Ground
 				Logged?.Invoke(character, who, middle, reach, "is past half a meter of the flames it's blocked running from, so it stops there", "stopped past the half meter");
 				return(false);
 			}
-			if (escape.Heading == Vector3.zero)
+			if (escape.Heading == Vector3.zero && TurnHeading(position, center - position, away, middle, reach, FireSafety.Body(character), ai.m_pathAgentType, out Vector3 heading, out Vector3 spot))
 			{
-				Vector3 lift = center - position;
-				foreach (Vector3 heading in FireSafety.EscapeHeadings(away))
-				{
-					if (!NavmeshPoints.FindValidPoint(out Vector3 spot, position + heading * TurnStep, TurnSnap, ai.m_pathAgentType))
-					{
-						continue;
-					}
-					// The navmesh point nearest a spot behind whatever blocks it can be right where it stands
-					if (Vector3.Dot(spot - position, heading) < TurnStep / 2f || FireSafety.FlamesNear(spot + lift, stepRadius, out Vector3 _, out float _))
-					{
-						continue;
-					}
-					escape.Heading = heading;
-					escape.MoveFrom = position;
-					escape.MoveAt = Time.time;
-					Logged?.Invoke(character, who, middle, reach, "is blocked running from the flames, so it turns along their edge toward " + spot.ToString("F1"), "turned along the edge");
-					return(true);
-				}
+				escape.Heading = heading;
+				escape.MoveFrom = position;
+				escape.MoveAt = Time.time;
+				Logged?.Invoke(character, who, middle, reach, "is blocked running from the flames, so it turns along their edge toward " + spot.ToString("F1"), "turned along the edge");
+				return(true);
 			}
 			escape.Running = false;
 			escape.NextCheck = Time.time + Retry;
