@@ -118,23 +118,13 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether the viking sits with the Jarl and an envoy's mages in the Jarl's house - married or engaged to
-		/// the Jarl while the mages keep with them, up and about and not on watch
+		/// the Jarl while the mages keep with them, whatever its schedule has it doing, so it's there for the whole talk
+		/// (see EnvoyLife.IsJarlSpouse)
 		/// </summary>
 		/// <returns>True when it does</returns>
 		private bool SpouseHostsEnvoy()
 		{
-			if (!EnvoyLife.Hosts(village, CityProfessions.Profession.Jarl) || ZDOMan.instance == null)
-			{
-				return(false);
-			}
-			ZDOID id = nview.GetZDO().GetZDOID(CityMarriage.SpouseKey);
-			ZDO spouse = ((id != ZDOID.None) ? ZDOMan.instance.GetZDO(id) : null);
-			if (spouse == null || CityProfessions.Of(spouse) != CityProfessions.Profession.Jarl)
-			{
-				return(false);
-			}
-			CitySchedule.Activity? activity = CityActivity();
-			return((activity == CitySchedule.Activity.Work || activity == CitySchedule.Activity.Free) && !CityWatch.RoleOf(village, nview.GetZDO(), out CityWatch.Role _));
+			return(EnvoyLife.Hosts(village, CityProfessions.Profession.Jarl) && EnvoyLife.IsJarlSpouse(nview.GetZDO()));
 		}
 
 		/// <summary>

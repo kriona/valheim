@@ -1593,8 +1593,9 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				// A city's Jarl and Merchant stay home while a Dvergr envoy's mages keep with them
-				if (village.IsCity() && EnvoyLife.Hosts(village, CityProfessions.Of(humanoid.m_nview.GetZDO())))
+				// A city's Merchant stays home while a Dvergr envoy's mages keep with them, and the Jarl and their spouse
+				// all through its visit
+				if (village.IsCity() && EnvoyLife.KeepsHome(village, humanoid.m_nview.GetZDO()))
 				{
 					continue;
 				}

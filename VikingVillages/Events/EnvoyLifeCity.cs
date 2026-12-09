@@ -99,6 +99,50 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a city viking is married or engaged to the Jarl - the Merchant aside, who keeps with the
+		/// envoy's mages in their own shop
+		/// </summary>
+		/// <param name="zdo">The viking's ZDO</param>
+		/// <returns>True when it is</returns>
+		public static bool IsJarlSpouse(ZDO zdo)
+		{
+			if (zdo == null || ZDOMan.instance == null)
+			{
+				return(false);
+			}
+			CityProfessions.Profession profession = CityProfessions.Of(zdo);
+			if (profession == CityProfessions.Profession.Jarl || profession == CityProfessions.Profession.Merchant)
+			{
+				return(false);
+			}
+			ZDOID id = zdo.GetZDOID(CityMarriage.SpouseKey);
+			ZDO spouse = ((id != ZDOID.None) ? ZDOMan.instance.GetZDO(id) : null);
+			return(spouse != null && CityProfessions.Of(spouse) == CityProfessions.Profession.Jarl);
+		}
+
+		/// <summary>
+		/// Checks whether a city viking stays home for a Dvergr envoy, going on no quest - the Merchant while the envoy's
+		/// mages keep with them, and the Jarl and the Jarl's spouse from the morning the envoy is expected until the Jarl
+		/// has seen its Ambassador out
+		/// </summary>
+		/// <param name="city">The city</param>
+		/// <param name="zdo">The viking's ZDO</param>
+		/// <returns>True when it does</returns>
+		public static bool KeepsHome(Village city, ZDO zdo)
+		{
+			CityProfessions.Profession profession = CityProfessions.Of(zdo);
+			if (profession == CityProfessions.Profession.Merchant)
+			{
+				return(Hosts(city, profession));
+			}
+			if (profession != CityProfessions.Profession.Jarl && !IsJarlSpouse(zdo))
+			{
+				return(false);
+			}
+			return(VillageEvents.Expected(city, EnvoyEvent.Event) || Arriving(city) || Hosts(city, CityProfessions.Profession.Jarl) || SeenOff(city) != null);
+		}
+
+		/// <summary>
 		/// Checks whether an envoy is on its way into a city - some of it there, not yet come to its spots
 		/// </summary>
 		/// <param name="city">The city</param>
