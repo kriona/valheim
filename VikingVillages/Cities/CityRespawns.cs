@@ -4,9 +4,9 @@ using Kriona.Vikings;
 namespace VikingVillages
 {
 	/// <summary>
-	/// When a city's dead vikings are replaced (see CITIES.md's Deaths) - one who died by day at 6:00 the next morning,
-	/// as the gates open, and one who died overnight at the next 16:00, never at night, and at most ArrivalsPerDay a
-	/// game day
+	/// When a city's dead vikings are replaced (see CITIES.md's Deaths) - one who died by day between 6:30 and 7:30 the
+	/// next morning, and one who died overnight between 15:30 and 16:30 the next afternoon, never at night, and at most
+	/// ArrivalsPerDay a game day
 	/// </summary>
 	internal static class CityRespawns
 	{
@@ -22,15 +22,32 @@ namespace VikingVillages
 		internal const int ArrivalsPerDay = 5;
 
 		/// <summary>
-		/// Where 6:00, 16:00 and 18:00 fall in the game's own day, which runs its daylight from 0.15 to 0.85 of a day's
-		/// seconds (see EnvMan.RescaleDayFraction)
+		/// Where 6:00 and 18:00 fall in the game's own day, which runs its daylight from 0.15 to 0.85 of a day's seconds
+		/// (see EnvMan.RescaleDayFraction)
 		/// </summary>
 		internal const double Dawn = 0.15;
-		internal const double Afternoon = 0.15 + (16.0 / 24.0 - 0.25) / 0.5 * 0.7;
 		internal const double Dusk = 0.85;
 
 		/// <summary>
-		/// Works out when a city's new viking is due for a death
+		/// The hours a new viking's hour-long window to arrive in starts at - after a death by day the next morning, and
+		/// after one overnight the next afternoon
+		/// </summary>
+		internal const double MorningHour = 6.5;
+		internal const double AfternoonHour = 15.5;
+
+		/// <summary>
+		/// Works out where an hour of daylight falls in the game's own day
+		/// </summary>
+		/// <param name="hour">The hour, from 6 to 18</param>
+		/// <returns>Its fraction of the day's seconds</returns>
+		internal static double AtHour(double hour)
+		{
+			return(Dawn + (hour / 24.0 - 0.25) / 0.5 * (Dusk - Dawn));
+		}
+
+		/// <summary>
+		/// Works out when a city's new viking is due for a death - at a time in the hour after MorningHour or
+		/// AfternoonHour that the death's own time picks, so each death's stays the same however often it's worked out
 		/// </summary>
 		/// <param name="death">When the viking died, in game seconds</param>
 		/// <param name="dayLength">How long a game day is, in seconds</param>
@@ -39,11 +56,23 @@ namespace VikingVillages
 		{
 			double day = System.Math.Floor(death / dayLength);
 			double fraction = death / dayLength - day;
-			if (fraction >= Dawn && fraction < Dusk)
-			{
-				return((day + 1.0 + Dawn) * dayLength);
-			}
-			return((day + ((fraction < Dawn) ? 0.0 : 1.0) + Afternoon) * dayLength);
+			bool byDay = (fraction >= Dawn && fraction < Dusk);
+			double hour = (byDay ? MorningHour : AfternoonHour) + Spread(death);
+			return((day + ((byDay || fraction >= Dawn) ? 1.0 : 0.0) + AtHour(hour)) * dayLength);
+		}
+
+		/// <summary>
+		/// Turns a death's time into a number from 0 up to 1 that looks random but is always the same for the same time
+		/// </summary>
+		/// <param name="death">When the viking died, in game seconds</param>
+		/// <returns>The number</returns>
+		internal static double Spread(double death)
+		{
+			ulong mixed = (ulong)System.BitConverter.DoubleToInt64Bits(death) + 0x9E3779B97F4A7C15UL;
+			mixed = (mixed ^ (mixed >> 30)) * 0xBF58476D1CE4E5B9UL;
+			mixed = (mixed ^ (mixed >> 27)) * 0x94D049BB133111EBUL;
+			mixed ^= mixed >> 31;
+			return((double)(mixed >> 11) / (1UL << 53));
 		}
 
 		/// <summary>

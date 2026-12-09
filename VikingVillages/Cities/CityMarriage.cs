@@ -6,8 +6,9 @@ namespace VikingVillages
 	/// <summary>
 	/// The marriages of a city's vikings (see CITIES.md's Marriage) - the Jarl, Baker, Brewer, Chef, Merchant, Smith and
 	/// Weaver are married, each to one of the marriage candidates - an Adventurer, NPC Forager, Farmer, Farm Guard,
-	/// Hunter or the Maintenance Worker - who moves into their house. A viking is married as it moves in, to the first
-	/// of the other side waiting for a spouse, picked at random
+	/// Hunter or the Maintenance Worker - who moves into their house. A viking is married as it moves in - to a
+	/// newcomer of the other side arriving with it, when another of the city's dead is waiting to be replaced (see
+	/// VillageRespawn.TryRespawn), or else to one of the other side waiting for a spouse, picked at random
 	/// </summary>
 	internal static class CityMarriage
 	{
@@ -106,9 +107,21 @@ namespace VikingVillages
 			{
 				return;
 			}
-			ZDO spouse = others[index];
+			Marry(village, zdo, others[index]);
+		}
+
+		/// <summary>
+		/// Marries two of a city's vikings, one of a married profession and the other a candidate, and moves the candidate
+		/// into the other's house
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="zdo">One of them</param>
+		/// <param name="spouse">The other</param>
+		public static void Marry(Village village, ZDO zdo, ZDO spouse)
+		{
 			zdo.Set(SpouseKey, spouse.m_uid);
 			spouse.Set(SpouseKey, zdo.m_uid);
+			bool married = IsMarried(CityProfessions.Of(zdo));
 			ZDO keeper = (married ? zdo : spouse);
 			ZDO mover = (married ? spouse : zdo);
 			VillagePaths.House? house = CityHomes.For(village, keeper);
@@ -117,6 +130,27 @@ namespace VikingVillages
 				village.Adopt(mover, house.Value);
 			}
 			Plugin.Log.LogInfo("City: " + TestLog.Name(mover) + ", a " + CityProfessions.Name(CityProfessions.Of(mover)) + ", married " + TestLog.Name(keeper) + ", the " + CityProfessions.Name(CityProfessions.Of(keeper)) + (house.HasValue ? ", and moved into their house" : ""));
+		}
+
+		/// <summary>
+		/// Works out which professions a viking's spouse may have - a candidate's for one of a married profession, and a
+		/// married profession's, the Jarl's left out, for a candidate
+		/// </summary>
+		/// <param name="profession">The viking's profession</param>
+		/// <param name="npc">Whether the viking is an NPC viking</param>
+		/// <param name="spouseNPC">Whether the spouse is an NPC viking, since only NPC Foragers are candidates</param>
+		/// <returns>Which professions the spouse may have, or null when the viking doesn't marry</returns>
+		internal static System.Predicate<CityProfessions.Profession> SpouseSide(CityProfessions.Profession profession, bool npc, bool spouseNPC)
+		{
+			if (IsMarried(profession))
+			{
+				return((CityProfessions.Profession other) => IsCandidate(other, spouseNPC));
+			}
+			if (IsCandidate(profession, npc))
+			{
+				return((CityProfessions.Profession other) => IsMarried(other) && other != CityProfessions.Profession.Jarl);
+			}
+			return(null);
 		}
 
 		/// <summary>

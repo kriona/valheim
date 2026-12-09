@@ -379,24 +379,85 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks when a city's dead are replaced - a death by day at 6:00 the next morning, one in the evening at 16:00
-		/// the next day and one before dawn at 16:00 that day - and that none come at night, or past the day's 5
+		/// Checks when a city's dead are replaced - a death by day between 6:30 and 7:30 the next morning, one in the
+		/// evening between 15:30 and 16:30 the next day and one before dawn between 15:30 and 16:30 that day, each death
+		/// always at the same time - and that none come at night, or past the day's 5
 		/// </summary>
 		[Fact]
 		public void ReplacesTheDead()
 		{
 			const double Day = 1800.0;
 			double noonDay2 = 2.0 * Day + 0.5 * Day;
-			Assert.Equal(3.0 * Day + CityRespawns.Dawn * Day, CityRespawns.DueAt(noonDay2, Day), 3);
-			Assert.Equal(3.0 * Day + CityRespawns.Afternoon * Day, CityRespawns.DueAt(2.0 * Day + 0.9 * Day, Day), 3);
-			Assert.Equal(2.0 * Day + CityRespawns.Afternoon * Day, CityRespawns.DueAt(2.0 * Day + 0.05 * Day, Day), 3);
+			AssertWithin(3.0, 6.5, CityRespawns.DueAt(noonDay2, Day), Day);
+			AssertWithin(3.0, 15.5, CityRespawns.DueAt(2.0 * Day + 0.9 * Day, Day), Day);
+			AssertWithin(2.0, 15.5, CityRespawns.DueAt(2.0 * Day + 0.05 * Day, Day), Day);
+			Assert.Equal(CityRespawns.DueAt(noonDay2, Day), CityRespawns.DueAt(noonDay2, Day));
 			List<double> deaths = new List<double> { noonDay2, noonDay2 + 1.0, noonDay2 + 2.0, noonDay2 + 3.0, noonDay2 + 4.0, noonDay2 + 5.0 };
-			double morning = 3.0 * Day + 0.2 * Day;
+			double morning = 3.0 * Day + CityRespawns.AtHour(8.0) * Day;
 			Assert.Equal(5, CityRespawns.DueCount(deaths, Day, morning, 10, 0));
 			Assert.Equal(2, CityRespawns.DueCount(deaths, Day, morning, 10, 3));
+			Assert.Equal(0, CityRespawns.DueCount(deaths, Day, 3.0 * Day + CityRespawns.AtHour(6.25) * Day, 10, 0));
 			Assert.Equal(0, CityRespawns.DueCount(deaths, Day, 3.0 * Day + 0.9 * Day, 10, 0));
 			Assert.Equal(0, CityRespawns.DueCount(deaths, Day, 2.0 * Day + 0.6 * Day, 10, 0));
-			Assert.Equal(16.0, (CityRespawns.Afternoon - 0.15) / 0.7 * 12.0 + 6.0, 3);
+			Assert.Equal(0.15, CityRespawns.AtHour(6.0), 6);
+			Assert.Equal(0.85, CityRespawns.AtHour(18.0), 6);
+		}
+
+		/// <summary>
+		/// Checks that the times a city's dead are replaced at spread across their hour - never outside it, and not all
+		/// at its start or end
+		/// </summary>
+		[Fact]
+		public void SpreadsArrivalsAcrossTheHour()
+		{
+			double least = 1.0;
+			double most = 0.0;
+			for (int i = 0; i < 200; i++)
+			{
+				double spread = CityRespawns.Spread(1000.0 + i * 7.3);
+				Assert.InRange(spread, 0.0, 0.999999);
+				least = System.Math.Min(least, spread);
+				most = System.Math.Max(most, spread);
+			}
+			Assert.True(least < 0.1);
+			Assert.True(most > 0.9);
+		}
+
+		/// <summary>
+		/// Checks that a new viking's spouse arriving with it takes a profession on the other side of a marriage - a
+		/// candidate for a married profession, a married profession but the Jarl for a candidate - and only when the
+		/// city is short of one
+		/// </summary>
+		[Fact]
+		public void PicksANewcomersSpouse()
+		{
+			System.Predicate<Profession> forBaker = CityMarriage.SpouseSide(Profession.Baker, true, false);
+			Assert.True(forBaker(Profession.Adventurer));
+			Assert.False(forBaker(Profession.Forager));
+			Assert.False(forBaker(Profession.Watch));
+			System.Predicate<Profession> forHunter = CityMarriage.SpouseSide(Profession.Hunter, false, true);
+			Assert.True(forHunter(Profession.Smith));
+			Assert.False(forHunter(Profession.Jarl));
+			Assert.False(forHunter(Profession.Farmer));
+			Assert.Null(CityMarriage.SpouseSide(Profession.Watch, false, true));
+			List<Profession> npcs = new List<Profession> { Profession.Farmer, Profession.Farmer, Profession.Baker, Profession.Chef, Profession.Forager, Profession.Brewer, Profession.Smith, Profession.Merchant, Profession.Weaver, Profession.MaintenanceWorker, Profession.Tavernkeeper };
+			Assert.False(CityProfessions.ShortOf(true, npcs, forHunter));
+			npcs.Remove(Profession.Smith);
+			npcs.Remove(Profession.Farmer);
+			Assert.True(CityProfessions.ShortOf(true, npcs, forHunter));
+			Assert.Equal(Profession.Smith, CityProfessions.Pick(true, npcs, true, forHunter));
+		}
+
+		/// <summary>
+		/// Checks that a replacement is due within the hour after the one given, on the day given
+		/// </summary>
+		/// <param name="day">The game day it's due on</param>
+		/// <param name="hour">The hour its window starts at</param>
+		/// <param name="due">When it's due, in game seconds</param>
+		/// <param name="dayLength">How long a game day is, in seconds</param>
+		private static void AssertWithin(double day, double hour, double due, double dayLength)
+		{
+			Assert.InRange(due, (day + CityRespawns.AtHour(hour)) * dayLength, (day + CityRespawns.AtHour(hour + 1.0)) * dayLength);
 		}
 
 		/// <summary>

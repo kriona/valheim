@@ -121,8 +121,9 @@ namespace VikingVillages
 		/// <param name="npc">Whether it's an NPC viking</param>
 		/// <param name="taken">The professions the city's other vikings of its kind have, the Jarl left out</param>
 		/// <param name="replacing">Whether it's replacing one who died, rather than one of the city's first</param>
+		/// <param name="allowed">Which professions it may take, or null for any</param>
 		/// <returns>The profession</returns>
-		internal static Profession Pick(bool npc, List<Profession> taken, bool replacing = false)
+		internal static Profession Pick(bool npc, List<Profession> taken, bool replacing = false, System.Predicate<Profession> allowed = null)
 		{
 			Profession best = Profession.None;
 			float bestShare = 1f;
@@ -130,7 +131,7 @@ namespace VikingVillages
 			Profession first = Profession.None;
 			foreach (Slot slot in Slots)
 			{
-				if (slot.NPC != npc)
+				if (slot.NPC != npc || (allowed != null && !allowed(slot.Profession)))
 				{
 					continue;
 				}
@@ -174,37 +175,71 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a city is short of any profession among some, for its vikings of a kind
+		/// </summary>
+		/// <param name="npc">Whether it's the NPC vikings' professions</param>
+		/// <param name="taken">The professions the city's vikings of that kind have, the Jarl left out</param>
+		/// <param name="allowed">Which professions to look at</param>
+		/// <returns>True when it's short of one</returns>
+		internal static bool ShortOf(bool npc, List<Profession> taken, System.Predicate<Profession> allowed)
+		{
+			foreach (Slot slot in Slots)
+			{
+				if (slot.NPC == npc && allowed(slot.Profession) && taken.FindAll((Profession profession) => profession == slot.Profession).Count < slot.Count)
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Lists the professions a city's vikings of a kind have, the Jarl left out
+		/// </summary>
+		/// <param name="npc">Whether it's the NPC vikings'</param>
+		/// <param name="vikings">The city's vikings' ZDOs</param>
+		/// <param name="except">A viking to leave out, or null</param>
+		/// <returns>The professions</returns>
+		public static List<Profession> TakenBy(bool npc, List<ZDO> vikings, ZDO except)
+		{
+			List<Profession> taken = new List<Profession>();
+			foreach (ZDO other in vikings)
+			{
+				Profession theirs = Of(other);
+				if (other != except && theirs != Profession.Jarl && (other.GetPrefab() == Kriona.Vikings.VikingCore.NPCPrefabHash) == npc)
+				{
+					taken.Add(theirs);
+				}
+			}
+			return(taken);
+		}
+
+		/// <summary>
 		/// Gives a city's new viking its profession, and a Watch viking its shift
 		/// </summary>
 		/// <param name="zdo">The new viking's ZDO</param>
 		/// <param name="jarl">Whether it's the Jarl</param>
 		/// <param name="vikings">The city's other vikings' ZDOs</param>
 		/// <param name="replacing">Whether it's replacing one who died, rather than one of the city's first</param>
+		/// <param name="allowed">Which professions it may take, or null for any</param>
 		/// <returns>The profession</returns>
-		public static Profession Assign(ZDO zdo, bool jarl, List<ZDO> vikings, bool replacing)
+		public static Profession Assign(ZDO zdo, bool jarl, List<ZDO> vikings, bool replacing, System.Predicate<Profession> allowed = null)
 		{
 			Profession profession = Profession.Jarl;
 			if (!jarl)
 			{
 				bool npc = (zdo.GetPrefab() == Kriona.Vikings.VikingCore.NPCPrefabHash);
-				List<Profession> taken = new List<Profession>();
-				List<Shift> shifts = new List<Shift>();
-				foreach (ZDO other in vikings)
-				{
-					Profession theirs = Of(other);
-					if (other == zdo || theirs == Profession.Jarl || (other.GetPrefab() == Kriona.Vikings.VikingCore.NPCPrefabHash) != npc)
-					{
-						continue;
-					}
-					taken.Add(theirs);
-					if (theirs == Profession.Watch)
-					{
-						shifts.Add(ShiftOf(other));
-					}
-				}
-				profession = Pick(npc, taken, replacing);
+				profession = Pick(npc, TakenBy(npc, vikings, zdo), replacing, allowed);
 				if (profession == Profession.Watch)
 				{
+					List<Shift> shifts = new List<Shift>();
+					foreach (ZDO other in vikings)
+					{
+						if (other != zdo && Of(other) == Profession.Watch)
+						{
+							shifts.Add(ShiftOf(other));
+						}
+					}
 					zdo.Set(ShiftKey, (int)PickShift(shifts));
 				}
 			}

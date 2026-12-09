@@ -127,7 +127,8 @@ namespace VikingVillages
 		/// <param name="jarl">Whether it's the Jarl</param>
 		/// <param name="vikings">The city's other vikings' ZDOs</param>
 		/// <param name="replacing">Whether it's replacing one who died, rather than one of the city's first</param>
-		public static void Mark(ZDO zdo, bool jarl, List<ZDO> vikings, bool replacing)
+		/// <param name="allowed">Which professions it may take, or null for any</param>
+		public static void Mark(ZDO zdo, bool jarl, List<ZDO> vikings, bool replacing, System.Predicate<CityProfessions.Profession> allowed = null)
 		{
 			zdo.Set(TownsfolkKey, true);
 			if (jarl)
@@ -136,7 +137,7 @@ namespace VikingVillages
 			}
 			if (CityProfessions.Of(zdo) == CityProfessions.Profession.None)
 			{
-				CityProfessions.Profession profession = CityProfessions.Assign(zdo, jarl, vikings, replacing);
+				CityProfessions.Profession profession = CityProfessions.Assign(zdo, jarl, vikings, replacing, allowed);
 				Plugin.Log.LogInfo("City: a new " + (zdo.GetPrefab() == VikingCore.NPCPrefabHash ? "NPC" : "PC") + " viking became a " + CityProfessions.Name(profession) + ((profession == CityProfessions.Profession.Watch) ? " on the " + CityProfessions.ShiftOf(zdo) + " shift" : ""));
 			}
 		}

@@ -1092,7 +1092,8 @@ namespace VikingVillages
 		/// a spot out of every player's sight - a new viking that calls the house the fewest vikings call home its home.
 		/// Once enemies have held the village past EnemyPatience, the vikings due come back together instead, as soon as
 		/// they and those at home outnumber the enemies or every viking waiting is due (see GroupNeeded), so none is sent
-		/// in alone against more than it can take. A city's come by its own clock instead (see CityRespawns)
+		/// in alone against more than it can take. A city's come by its own clock instead (see CityRespawns), and a city's
+		/// new viking brings its spouse with it (see BringSpouse)
 		/// </summary>
 		/// <param name="village">The village, whose generator this client owns</param>
 		/// <param name="vikings">Its PC vikings' ZDOs</param>
@@ -1115,7 +1116,8 @@ namespace VikingVillages
 			}
 			long now = NetTime.Now();
 			int waiting = Mathf.Min(deaths.Count, room);
-			// A city's new vikings come at 6:00 or 16:00 after the deaths, by day and a few a day (see CityRespawns)
+			// A city's new vikings come the morning or afternoon after the deaths, by day and a few a day (see
+			// CityRespawns), each spouse arriving with them (see BringSpouse)
 			bool city = village.IsCity();
 			int today = EnvMan.instance.GetDay();
 			int due = (city ? CityRespawns.DueCount(deaths.ConvertAll((Death death) => CityRespawns.Seconds(death.Time)), EnvMan.instance.m_dayLengthSec, CityRespawns.Seconds(now), waiting, CityRespawns.ArrivedOn(village.Zdo, today)) : DueCount(village.Zdo.GetLong(LastRespawnKey, 0L), deaths, EnvMan.instance.m_dayLengthSec, now, waiting));
@@ -1141,9 +1143,9 @@ namespace VikingVillages
 			float heldFor = EnemyWaitedFor(id);
 			int coming = ((enemies > 0) ? due : 1);
 			int came = 0;
-			for (int i = 0; i < coming; i++)
+			for (int i = 0; i < coming && came < waiting; i++)
 			{
-				ZDO spawned = SpawnVillager(village, vikings, ((i == 0) ? spot : GroupSpot(village, spot)), null);
+				ZDO spawned = SpawnVillager(village, vikings, ((came == 0) ? spot : GroupSpot(village, spot)), null, city);
 				if (spawned == null)
 				{
 					break;
@@ -1151,6 +1153,10 @@ namespace VikingVillages
 				spawned.Set(VillageLife.ArrivingKey, outside);
 				vikings.Add(spawned);
 				came++;
+				if (city && BringSpouse(village, vikings, spawned, spot, outside, waiting - came))
+				{
+					came++;
+				}
 			}
 			if (came == 0)
 			{
@@ -1189,6 +1195,53 @@ namespace VikingVillages
 				return(open);
 			}
 			return(spot);
+		}
+
+		/// <summary>
+		/// Brings a city's new viking's spouse in beside it, when another of the city's dead is waiting and the next new
+		/// viking's kind is short of a profession on the other side of a marriage (see CityMarriage.SpouseSide) - the two
+		/// arriving together, married to each other, outside the day's arrivals and whenever the spouse's own death is due.
+		/// Without one, the new viking marries one already in the city waiting for a spouse, if any
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="vikings">Its vikings' ZDOs, the new viking among them</param>
+		/// <param name="zdo">The new viking's ZDO</param>
+		/// <param name="spot">Where the new viking came</param>
+		/// <param name="outside">Whether it came from outside the walls</param>
+		/// <param name="waiting">How many more of the city's dead are waiting to be replaced</param>
+		/// <returns>True when a spouse came</returns>
+		private static bool BringSpouse(Village village, List<ZDO> vikings, ZDO zdo, Vector3 spot, bool outside, int waiting)
+		{
+			ZDO spouse = null;
+			System.Predicate<CityProfessions.Profession> side = null;
+			if (waiting > 0 && zdo.GetZDOID(CityMarriage.SpouseKey) == ZDOID.None)
+			{
+				bool npc = (CityFolk.KindFor(village, vikings, out bool jarl) == VikingCore.NPCPrefabHash);
+				side = CityMarriage.SpouseSide(CityProfessions.Of(zdo), zdo.GetPrefab() == VikingCore.NPCPrefabHash, npc);
+				if (!jarl && side != null && CityProfessions.ShortOf(npc, CityProfessions.TakenBy(npc, vikings, null), side))
+				{
+					spouse = SpawnVillager(village, vikings, GroupSpot(village, spot), null, true, side);
+				}
+			}
+			if (spouse == null)
+			{
+				CityMarriage.Wed(village, zdo, vikings);
+				return(false);
+			}
+			spouse.Set(VillageLife.ArrivingKey, outside);
+			vikings.Add(spouse);
+			// One coming back from leaving the city keeps the profession it had, which may not marry the new viking
+			if (spouse.GetZDOID(CityMarriage.SpouseKey) == ZDOID.None && side(CityProfessions.Of(spouse)))
+			{
+				CityMarriage.Marry(village, zdo, spouse);
+				TestLog.Count("City couples", "arrived together");
+			}
+			else
+			{
+				CityMarriage.Wed(village, zdo, vikings);
+				CityMarriage.Wed(village, spouse, vikings);
+			}
+			return(true);
 		}
 
 		/// <summary>
@@ -1513,8 +1566,10 @@ namespace VikingVillages
 		/// <param name="vikings">Its PC and NPC vikings' ZDOs</param>
 		/// <param name="spot">Where it comes</param>
 		/// <param name="chosen">The house it calls home, or null to pick one</param>
+		/// <param name="holdWedding">Whether a city's new viking is left unmarried, for one arriving with it to marry</param>
+		/// <param name="allowed">Which professions a city's new viking may take, or null for any</param>
 		/// <returns>Its ZDO, or null when it couldn't be spawned</returns>
-		private static ZDO SpawnVillager(Village village, List<ZDO> vikings, Vector3 spot, VillagePaths.House? chosen)
+		private static ZDO SpawnVillager(Village village, List<ZDO> vikings, Vector3 spot, VillagePaths.House? chosen, bool holdWedding = false, System.Predicate<CityProfessions.Profession> allowed = null)
 		{
 			int kind = VillageDeparted.NextReturningPrefab(village);
 			bool jarl = false;
@@ -1544,7 +1599,7 @@ namespace VikingVillages
 			bool returned = VillageDeparted.TakeReturning(village, zdo);
 			if (village.IsCity())
 			{
-				CityFolk.Mark(zdo, jarl, vikings, village.Zdo.GetBool(PopulatedKey));
+				CityFolk.Mark(zdo, jarl, vikings, village.Zdo.GetBool(PopulatedKey), allowed);
 			}
 			if (!returned && kind == VikingCore.PCPrefabHash && !vikings.Exists((ZDO other) => VikingCore.IsArcher(other)))
 			{
@@ -1561,7 +1616,7 @@ namespace VikingVillages
 			VillagePaths.House home = (chosen.HasValue ? chosen.Value : (cityHome.HasValue ? cityHome.Value : FewestClaimed(village, vikings)));
 			village.Adopt(zdo, home);
 			// A city's new viking marries one waiting for a spouse, and the candidate of the two moves in with the other
-			if (village.IsCity())
+			if (village.IsCity() && !holdWedding)
 			{
 				CityMarriage.Wed(village, zdo, vikings);
 			}
