@@ -253,7 +253,7 @@ namespace VikingVillages
 					All("MeadBase*"),
 					All("MeadStaminaMedium", "MeadHealthMedium"),
 					new[] { N("Wood", 200) },
-					Misc(K("QueenBee"), K(CityWarmth.FrostMead))
+					Misc(K("QueenBee"))
 				}
 			},
 			{

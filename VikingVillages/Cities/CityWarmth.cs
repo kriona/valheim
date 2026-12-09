@@ -66,10 +66,6 @@ namespace VikingVillages
 		{
 			return((EnvMan.instance != null) ? EnvMan.instance.GetCurrentEnvironment() : null);
 		}
-		/// <summary>
-		/// The frost resistance mead, which the Brewery keeps when the city comes by any
-		/// </summary>
-		internal const string FrostMead = "MeadFrostResist";
 
 		/// <summary>
 		/// Checks whether a quest goes to a freezing biome - the Mountains or the Deep North - so a city's Vikings going

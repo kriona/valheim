@@ -415,7 +415,7 @@ NPC. Stays in the city, is married, sleeps in the Brewery's house.
   - 1 chest of mead bases
   - 1 chest, half medium stamina mead (honey, cloudberries, yellow mushrooms) and half medium healing mead (honey, bloodbags, raspberries, dandelions) - starts with 1 stack each
   - 1 chest with up to 200 wood - starts with 50
-  - 1 chest for misc: 2 Celebratory Caps, 2 Tankards, delivered food, queen bees, frost resistance mead
+  - 1 chest for misc: 2 Celebratory Caps, 2 Tankards, delivered food, queen bees
 
 ### Chef
 
