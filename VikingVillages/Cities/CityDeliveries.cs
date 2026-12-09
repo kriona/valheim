@@ -40,11 +40,16 @@ namespace VikingVillages
 		};
 
 		/// <summary>
-		/// The chests food and mead are delivered to, by their roles' names
+		/// The chests food and mead are delivered to, by their roles' names - the barracks' 5 food chests holding its 3
+		/// days between them
 		/// </summary>
 		internal static readonly string[] Destinations =
 		{
 			CityDesigns.BarracksName + ":3",
+			CityDesigns.BarracksName + ":4",
+			CityDesigns.BarracksName + ":5",
+			CityDesigns.BarracksName + ":6",
+			CityDesigns.BarracksName + ":7",
 			CityDesigns.TavernName + ":0",
 			"Jarl:0",
 			"Bakery:5",

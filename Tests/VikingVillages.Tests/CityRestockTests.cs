@@ -52,16 +52,22 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that the barracks' chest restocked from keeps the healing mead and every food of both diets
+		/// Checks that the barracks' food chests restocked from keep the healing mead and every PC viking's food between
+		/// them, each chest one the viking restocks from
 		/// </summary>
 		[Fact]
-		public void BarracksChestKeepsWhatsRestocked()
+		public void BarracksChestsKeepWhatsRestocked()
 		{
-			CityChests.Kept[] keeps = CityChests.RoleFrom(CityDesigns.BarracksName + ":3");
-			Assert.NotNull(CityChests.KeptBy(keeps, new CityChests.Facts { Prefab = CityRestock.Mead, MaxStack = 10 }));
-			foreach (string food in new[] { "Bread", "OnionSoup", "CookedLoxMeat", "LoxPie" })
+			foreach (string item in new[] { CityRestock.Mead, "OnionSoup", "CookedLoxMeat", "LoxPie" })
 			{
-				Assert.NotNull(CityChests.KeptBy(keeps, new CityChests.Facts { Prefab = food, MaxStack = 10 }));
+				bool kept = false;
+				for (int i = 3; i <= 7; i++)
+				{
+					string role = CityDesigns.BarracksName + ":" + i;
+					Assert.True(CityRestock.RestocksFrom(role));
+					kept |= (CityChests.KeptBy(CityChests.RoleFrom(role), new CityChests.Facts { Prefab = item, MaxStack = 10 }) != null);
+				}
+				Assert.True(kept, "the barracks keeps no " + item);
 			}
 		}
 	}

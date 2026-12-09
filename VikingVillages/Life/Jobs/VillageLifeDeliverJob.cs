@@ -16,9 +16,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds a delivery for a city's Chef, Baker or Brewer in the last CityDeliveries.Window hours of their work -
-		/// one of what they deliver for a chest it's delivered to that holds less than 3 days of it for those who live
-		/// there, from the chest it's kept in, carrying as much as it's short of, the chest holds and they can carry
-		/// (see CityDeliveries)
+		/// one of what they deliver for a chest it's delivered to whose building's chests of it hold less than 3 days of
+		/// it for those who live there (see HeldInBuilding), from the chest it's kept in, carrying as much as it's short
+		/// of, the chest has room for, the chest it's kept in holds and they can carry (see CityDeliveries)
 		/// </summary>
 		/// <returns>The job, or null when every place has its food and mead, or it isn't time to deliver</returns>
 		private Job FindDeliveryWork()
@@ -47,13 +47,16 @@ namespace VikingVillages
 				foreach (string item in items)
 				{
 					int target = CityDeliveries.Target(item, pcs, npcs, dayLength, (CityFood.CityMeal(item) ? CityFood.BurnTime(item) : 0f));
-					int shortBy = target - CityChests.Held(to, item);
+					int shortBy = target - HeldInBuilding(chests, to, item);
 					if (shortBy <= 0)
 					{
 						continue;
 					}
 					Container from = Nearest(chests.FindAll((Container chest) => CityChests.RoleNameOf(chest) == CityDeliveries.Sources[item] && CityChests.Held(chest, item) > 0));
-					if (from == null || !ClaimWork(to.m_nview.GetZDO().m_uid))
+					ItemDrop.ItemData sample = ((from != null) ? from.GetInventory().GetAllItems().Find((ItemDrop.ItemData stored) => stored.m_dropPrefab != null && stored.m_dropPrefab.name == item) : null);
+					int room = ((sample != null) ? CityChests.RoomIn(CityChests.KeepsOf(to), to, sample) : 0);
+					shortBy = Mathf.Min(shortBy, room);
+					if (shortBy <= 0 || !ClaimWork(to.m_nview.GetZDO().m_uid))
 					{
 						continue;
 					}
@@ -98,6 +101,35 @@ namespace VikingVillages
 				return(new SortChestsJob(this, from, to, fetch.Item, room, ChestRun.Fetch));
 			}
 			return(null);
+		}
+
+		/// <summary>
+		/// Counts how many of an item the chests food and mead are delivered to in a chest's building hold between them -
+		/// the barracks' 5 food chests, say - or the chest alone when it's in none
+		/// </summary>
+		/// <param name="chests">The city's chests the viking may use</param>
+		/// <param name="to">The chest</param>
+		/// <param name="item">The item's prefab</param>
+		/// <returns>How many</returns>
+		private int HeldInBuilding(List<Container> chests, Container to, string item)
+		{
+			foreach (VillagePaths.House house in village.Houses)
+			{
+				if (!Village.InHouse(house, to.transform.position, DeliveryHousePadding))
+				{
+					continue;
+				}
+				int held = 0;
+				foreach (Container chest in chests)
+				{
+					if (System.Array.IndexOf(CityDeliveries.Destinations, CityChests.RoleNameOf(chest)) >= 0 && Village.InHouse(house, chest.transform.position, DeliveryHousePadding))
+					{
+						held += CityChests.Held(chest, item);
+					}
+				}
+				return(held);
+			}
+			return(CityChests.Held(to, item));
 		}
 
 		/// <summary>

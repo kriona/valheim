@@ -388,8 +388,8 @@ NPC. Stays in the city and farm, is married, sleeps in the Bakery's house.
 - Bakery chests:
   - 1 chest of cloudberries, from the Foragers - starts with 2 stacks
   - 1 chest of barley flour (from barley) - starts with 2 stacks
-  - 1 chest of lox meat pies (lox meat, cloudberries, barley flour) - starts full
-  - 1 chest of bread (barley flour) - starts with 2 stacks
+  - 1 chest of lox meat pies (lox meat, cloudberries, barley flour) - starts with 3 days of them for the Vikings outside the barracks
+  - 1 chest of bread (barley flour) - starts with 3 days of it for the Vikings outside the barracks
   - 1 chest with up to 200 wood - starts with 50
   - 1 chest for misc: 2 Celebratory Caps, 2 Tankards, delivered food
 
@@ -430,9 +430,9 @@ NPC. Stays in the city and farm, is married, sleeps in the Cookhouse's house.
 - A full chest of a food means its ingredients aren't gathered - with enough food that takes lox meat, the Hunters needn't hunt
 - Cookhouse chests:
   - 1 chest of onions, from the Farmers - starts with 2 stacks
-  - 1 chest of onion soup - starts full
+  - 1 chest of onion soup - starts with 3 days of it for the Vikings outside the barracks
   - 1 chest of lox meat, from the Hunters - starts with 2 stacks
-  - 1 chest of cooked lox meat - starts full
+  - 1 chest of cooked lox meat - starts with 3 days of it for the Vikings outside the barracks
   - 1 chest with up to 200 wood - starts with 50
   - 1 chest for misc: 2 Celebratory Caps, 2 Tankards, delivered food
 
@@ -540,7 +540,7 @@ NPC. Stays in the city, sleeps in their tavern.
 - They don't gather at the tavern with the others - they're minding it
 - **Craft Horn of Celebration** - when the Jarl's wardrobe has none, from its recipe's ingredients, fetching or sending for whichever are missing
 - Tavern chests:
-  - 1 chest of food, delivered
+  - 1 chest of food, delivered - starts with 3 days of food and mead for the Vikings who sleep there
   - 3 chests of Tankards - starting with enough for every Viking living in the taverns and barracks, and only ever stocked up to that many, however empty the chests
 
 ### Weaver
@@ -609,7 +609,7 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 - In a raid, a Viking low on a food eats it straight away
 - When the city is low on food, NPC Vikings whose profession keeps them in the city put the PC Vikings first: they leave the onion soup for them, and go without bread when the barley flour is needed for lox meat pies. With no food left for the PC Vikings, they skip their meals, and give the food they carry to the PC Vikings
 - Each Viking starts out having just eaten their own diet's foods - a PC Viking onion soup, cooked lox meat and lox meat pie, an NPC Viking onion soup and bread - and carrying 5-6 more of them, in place of the Plains Vikings' starting food (see [Starting Food](PROGRESSION.md#starting-food) in PROGRESSION.md)
-- The barracks' food chest starts with as much onion soup, cooked lox meat and lox meat pie as it keeps - 4 stacks of each, short of 3 days for the Vikings living there - and a stack of bread, each tavern's with a stack of bread and 2 of onion soup, and each house's misc chest with 3 days of food for its 2 Vikings. With the Cookhouse's and Bakery's chests of them starting full, a new city starts with about 4 days of meals, enough food
+- The barracks' 5 food chests, each tavern's food chest and each house's misc chest start with 3 days of food and mead for the Vikings who live there, and the Cookhouse's and Bakery's chests of food with 3 days more for everyone outside the barracks - far short of full, so the Chef and Baker have cooking to do from the start. A new city starts with about 4 days of meals, enough food
 
 ## Gates
 
@@ -902,7 +902,7 @@ Your notes for the blueprints. The rules in them the code depends on - beds, che
 - **Jarl's house** - 2 beds, a meeting area
 - **Farm** - see [The Farms](#the-farms)
 - **Bakery**
-- **Barracks** (2 plots) - by the gate the tavern isn't by. 36 shared beds (see [Homes and Beds](#homes-and-beds)), a T.W.I.G., and chests: extra weapons and trinkets; arrows (poison or better); practice arrows (ironhead or worse); food, delivered; mead, half stamina and half healing
+- **Barracks** (2 plots) - by the gate the tavern isn't by. 36 shared beds (see [Homes and Beds](#homes-and-beds)), a T.W.I.G., and chests: extra weapons and trinkets; arrows (poison or better); practice arrows (ironhead or worse); and 5 of food and mead, delivered, holding 3 days of it for the Vikings living there - onion soup; onion soup and cooked lox meat; lox meat pies; medium stamina and healing meads; and the rest of the meads with the Dvergr foods
 - **Blacksmith** - 2 beds, 2 charcoal kilns, a smelter, a blast furnace, a forge and workbench at the right levels, chests
 - **Brewery / Meadery** - 2 beds, a mead ketill, a hearth, at least 4 fermenters, 4-5 beehives
 - **Cookhouse**

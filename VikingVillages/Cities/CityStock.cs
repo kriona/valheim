@@ -21,8 +21,9 @@ namespace VikingVillages
 		internal static readonly string[] ChestPrefabs = { "piece_chest", "piece_chest_wood", "piece_chest_warderobe", "piece_chest_blackmetal" };
 
 		/// <summary>
-		/// What a chest starts with - so many of an item, so many full stacks of it, or for a house's food, the days of it
-		/// its vikings eat (see HouseFood)
+		/// What a chest starts with - so many of an item, so many full stacks of it, or for food and mead, 3 days of it
+		/// for so many PC and NPC vikings (see CountOf) - past the slots of it the building's chests before it hold, and
+		/// up to the slots this one keeps
 		/// </summary>
 		internal class Entry
 		{
@@ -30,6 +31,10 @@ namespace VikingVillages
 			public int Count;
 			public bool Stacks;
 			public bool Household;
+			public int PCs;
+			public int NPCs;
+			public int SkipSlots;
+			public int Slots;
 		}
 
 		/// <summary>
@@ -99,11 +104,51 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Makes an entry of 3 days of a food or mead for some vikings, as much as is delivered to them (see
+		/// CityDeliveries.Target) - past the slots of it the building's chests before this one hold, and up to the slots
+		/// this one keeps
+		/// </summary>
+		/// <param name="item">The item's prefab</param>
+		/// <param name="pcs">How many PC vikings it's for</param>
+		/// <param name="npcs">How many NPC vikings it's for</param>
+		/// <param name="skipSlots">The slots of it the building's chests before this one hold</param>
+		/// <param name="slots">The most slots of it this chest holds, or 0 for no limit</param>
+		/// <returns>The entry</returns>
+		private static Entry F(string item, int pcs, int npcs, int skipSlots = 0, int slots = 0)
+		{
+			return(new Entry { Item = item, Household = true, PCs = pcs, NPCs = npcs, SkipSlots = skipSlots, Slots = slots });
+		}
+
+		/// <summary>
 		/// How many PC and NPC vikings a house's food is stocked for - its shopkeeper or the Jarl, and a spouse of either
 		/// kind
 		/// </summary>
 		internal const int HousePCs = 1;
 		internal const int HouseNPCs = 1;
+
+		/// <summary>
+		/// How many houses a new city has - the Jarl's and the six shopkeepers'
+		/// </summary>
+		internal const int Houses = 7;
+
+		/// <summary>
+		/// How many PC vikings the barracks' food is stocked for - every PC viking but those married into a house (see
+		/// HousePCs)
+		/// </summary>
+		internal const int BarracksPCs = CityBuilder.Population - CityBuilder.NPCs - 1 - Houses * HousePCs;
+
+		/// <summary>
+		/// How many NPC vikings each tavern's food is stocked for - the unmarried NPC vikings, its Tavernkeeper among them,
+		/// shared between the taverns, rounded up
+		/// </summary>
+		internal const int TavernNPCs = (CityBuilder.NPCs - (Houses - 1) + CityDesigns.Taverns - 1) / CityDesigns.Taverns;
+
+		/// <summary>
+		/// How many PC and NPC vikings outside the barracks the Cookhouse's and Bakery's food starts with 3 days of - those
+		/// in the houses and taverns
+		/// </summary>
+		internal const int OthersPCs = Houses * HousePCs;
+		internal const int OthersNPCs = Houses * HouseNPCs + CityDesigns.Taverns * TavernNPCs;
 
 		/// <summary>
 		/// The food a house's misc chest starts with - 3 days of each of the city's meals for its 2 vikings, as much as
@@ -116,7 +161,7 @@ namespace VikingVillages
 			List<Entry> all = new List<Entry>(entries);
 			foreach (string food in new[] { "OnionSoup", "CookedLoxMeat", "LoxPie", "Bread" })
 			{
-				all.Add(new Entry { Item = food, Household = true });
+				all.Add(F(food, HousePCs, HouseNPCs));
 			}
 			return(all.ToArray());
 		}
@@ -132,9 +177,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Each building's chests' starting items in order, by its design's file name. The Cookhouse's and Bakery's chests
-		/// of the PC vikings' foods start full, and with the barracks', taverns' and houses' food the city starts with
-		/// about 4 days of its meals, past the 3 a city needs for enough food (see CityFood)
+		/// Each building's chests' starting items in order, by its design's file name. The barracks, taverns and houses
+		/// start with 3 days of food and mead for those who live there, and the Cookhouse's and Bakery's chests of food
+		/// with 3 days more for those outside the barracks, far short of full, so the Chef and Baker have cooking to do
+		/// from the start - about 4 days of meals in all, past the 3 a city needs for enough food (see CityFood)
 		/// </summary>
 		internal static readonly Dictionary<string, Entry[][]> Buildings = new Dictionary<string, Entry[][]>(System.StringComparer.OrdinalIgnoreCase)
 		{
@@ -143,8 +189,8 @@ namespace VikingVillages
 				{
 					new[] { S("Cloudberry", 2) },
 					new[] { S("BarleyFlour", 2) },
-					new[] { S("LoxPie", 24) },
-					new[] { S("Bread", 2) },
+					new[] { F("LoxPie", OthersPCs, OthersNPCs) },
+					new[] { F("Bread", OthersPCs, OthersNPCs) },
 					new[] { N("Wood", 50) },
 					Misc()
 				}
@@ -153,9 +199,9 @@ namespace VikingVillages
 				"Cookhouse", new[]
 				{
 					new[] { S("Onion", 2) },
-					new[] { S("OnionSoup", 24) },
+					new[] { F("OnionSoup", OthersPCs, OthersNPCs) },
 					new[] { S("LoxMeat", 2) },
-					new[] { S("CookedLoxMeat", 24) },
+					new[] { F("CookedLoxMeat", OthersPCs, OthersNPCs) },
 					new[] { N("Wood", 50) },
 					Misc()
 				}
@@ -239,19 +285,28 @@ namespace VikingVillages
 					new Entry[0],
 					new[] { S("ArrowNeedle", 2) },
 					new[] { S("ArrowFlint", 2) },
-					new[] { S("OnionSoup", 4), S("CookedLoxMeat", 4), S("LoxPie", 4), S("Bread", 1), S("MeadStaminaMedium", 1), S("MeadHealthMedium", 1) }
+					new[] { F("OnionSoup", BarracksPCs, 0, 0, Slots) },
+					new[] { F("OnionSoup", BarracksPCs, 0, Slots, CityChests.BarracksSoupSlots), F("CookedLoxMeat", BarracksPCs, 0, 0, CityChests.BarracksLoxSlots) },
+					new[] { F("LoxPie", BarracksPCs, 0, 0, Slots) },
+					new[] { F("MeadStaminaMedium", BarracksPCs, 0, 0, CityChests.BarracksMeadSlots), F("MeadHealthMedium", BarracksPCs, 0, 0, CityChests.BarracksMeadSlots) },
+					new[] { F("MeadStaminaMedium", BarracksPCs, 0, CityChests.BarracksMeadSlots, CityChests.BarracksMoreMeadSlots), F("MeadHealthMedium", BarracksPCs, 0, CityChests.BarracksMeadSlots, CityChests.BarracksMoreMeadSlots) }
 				}
 			},
 			{
 				CityDesigns.TavernName, new[]
 				{
-					new[] { S("Bread", 1), S("OnionSoup", 2) },
+					new[] { F("OnionSoup", 0, TavernNPCs), F("Bread", 0, TavernNPCs), F("MeadStaminaMedium", 0, TavernNPCs), F("MeadHealthMedium", 0, TavernNPCs) },
 					new[] { N(TankardPrefab, SharedSleepers / CityDesigns.Taverns) },
 					new Entry[0],
 					new Entry[0]
 				}
 			}
 		};
+
+		/// <summary>
+		/// How many slots a chest has - a reinforced chest's
+		/// </summary>
+		private const int Slots = 24;
 
 		/// <summary>
 		/// The Celebratory Cap and Tankard, which the Weaver Shop and the taverns keep one of for each viking who lives
@@ -338,8 +393,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out how many of an item an entry puts in a chest - its count, its full stacks, or for a house's food,
-		/// 3 days of it for the house's vikings (see CityDeliveries.Target)
+		/// Works out how many of an item an entry puts in a chest - its count, its full stacks, or for food and mead,
+		/// 3 days of it for its vikings (see CityDeliveries.Target), less the slots of it the building's chests before
+		/// this one hold, and up to the slots this one keeps
 		/// </summary>
 		/// <param name="entry">The entry</param>
 		/// <param name="stackSize">How many of the item make a stack</param>
@@ -350,7 +406,9 @@ namespace VikingVillages
 		{
 			if (entry.Household)
 			{
-				return(CityDeliveries.Target(entry.Item, HousePCs, HouseNPCs, dayLength, burnTime));
+				int size = Mathf.Max(1, stackSize);
+				int left = Mathf.Max(0, CityDeliveries.Target(entry.Item, entry.PCs, entry.NPCs, dayLength, burnTime) - entry.SkipSlots * size);
+				return(((entry.Slots > 0) ? Mathf.Min(left, entry.Slots * size) : left));
 			}
 			return((entry.Stacks ? entry.Count * stackSize : entry.Count));
 		}

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Xunit;
 
 namespace VikingVillages.Tests
@@ -8,7 +9,8 @@ namespace VikingVillages.Tests
 	public class CityDeliveriesTests
 	{
 		/// <summary>
-		/// Checks that every delivered item has a chest it's kept in that keeps it, and every destination keeps it too
+		/// Checks that every delivered item has a chest it's kept in that keeps it, and every building delivered to keeps
+		/// it in one of its chests - but for the bread in the barracks, whose PC vikings don't eat it
 		/// </summary>
 		[Fact]
 		public void DeliversBetweenChestsThatKeepIt()
@@ -19,9 +21,15 @@ namespace VikingVillages.Tests
 				{
 					CityChests.Facts facts = new CityChests.Facts { Prefab = item, MaxStack = 10 };
 					Assert.NotNull(CityChests.KeptBy(CityChests.RoleFrom(CityDeliveries.Sources[item]), facts));
+					Dictionary<string, bool> kept = new Dictionary<string, bool>();
 					foreach (string role in CityDeliveries.Destinations)
 					{
-						Assert.True(CityChests.KeptBy(CityChests.RoleFrom(role), facts) != null, role + " doesn't keep " + item);
+						string building = role.Substring(0, role.IndexOf(':'));
+						kept[building] = ((kept.TryGetValue(building, out bool already) && already) || CityChests.KeptBy(CityChests.RoleFrom(role), facts) != null);
+					}
+					foreach (KeyValuePair<string, bool> building in kept)
+					{
+						Assert.True(building.Value || (building.Key == CityDesigns.BarracksName && item == "Bread"), building.Key + " doesn't keep " + item);
 					}
 				}
 			}

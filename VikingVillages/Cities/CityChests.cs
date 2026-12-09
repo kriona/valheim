@@ -62,8 +62,8 @@ namespace VikingVillages
 		public static readonly int BuiltKey = "kriona.VikingVillages.cityChestBuilt".GetStableHashCode();
 
 		/// <summary>
-		/// The food and mead the Chef, Baker and Brewer deliver, which every misc chest, tavern and the barracks keep (see
-		/// Served)
+		/// The food and mead the Chef, Baker and Brewer deliver, which every misc chest and tavern keeps (see Served), and
+		/// the barracks' food chests all but the bread, which its PC vikings don't eat
 		/// </summary>
 		internal static readonly string[] DeliveredFood = { "Bread", "OnionSoup", "CookedLoxMeat", "LoxPie", "MeadStaminaMedium", "MeadHealthMedium" };
 
@@ -152,14 +152,33 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// What every misc chest, tavern and the barracks keep for those who live there to eat - a share of the chest for
-		/// each delivered food and mead, and up to DvergrFoodKept of each Dvergr food, outside the shares
+		/// What every misc chest and tavern keeps for those who live there to eat - a share of the chest for each
+		/// delivered food and mead, and the Dvergr foods outside the shares (see DvergrFood)
 		/// </summary>
 		/// <returns>What it keeps</returns>
 		private static Kept[] Served()
 		{
-			return(All(DeliveredFood).Concat(System.Array.ConvertAll(CityFood.DvergrFoods, (string food) => N(food, DvergrFoodKept))).ToArray());
+			return(All(DeliveredFood).Concat(DvergrFood()).ToArray());
 		}
+
+		/// <summary>
+		/// Up to DvergrFoodKept of each Dvergr food, which a chest the PC vikings eat from keeps
+		/// </summary>
+		/// <returns>What it keeps</returns>
+		private static Kept[] DvergrFood()
+		{
+			return(System.Array.ConvertAll(CityFood.DvergrFoods, (string food) => N(food, DvergrFoodKept)));
+		}
+
+		/// <summary>
+		/// The slots of the barracks' food chests past its first chest of onion soup, its chest of lox meat pies and its
+		/// first chest of meads, holding 3 days of food and mead for its PC vikings between them (see CityStock) - the
+		/// onion soup and cooked lox meat sharing a chest, and each mead's slots in the last food chest
+		/// </summary>
+		internal const int BarracksSoupSlots = 8;
+		internal const int BarracksLoxSlots = 16;
+		internal const int BarracksMeadSlots = 12;
+		internal const int BarracksMoreMeadSlots = 2;
 
 		/// <summary>
 		/// A building's misc chest - 2 Celebratory Caps, 2 Tankards, the food delivered to it (see Served) and anything
@@ -293,7 +312,11 @@ namespace VikingVillages
 					new[] { G(Group.Weapons) },
 					All("ArrowNeedle", "ArrowPoison", "ArrowObsidian", "ArrowIron", "ArrowSilver", "ArrowFire", "ArrowFrost", "ArrowCarapace", "ArrowCharred"),
 					All("ArrowFlint", "ArrowWood", "ArrowBronze"),
-					Served()
+					All("OnionSoup"),
+					new[] { S("OnionSoup", BarracksSoupSlots), S("CookedLoxMeat", BarracksLoxSlots) },
+					All("LoxPie"),
+					new[] { S("MeadStaminaMedium", BarracksMeadSlots), S("MeadHealthMedium", BarracksMeadSlots) },
+					new[] { S("MeadStaminaMedium", BarracksMoreMeadSlots), S("MeadHealthMedium", BarracksMoreMeadSlots) }.Concat(DvergrFood()).ToArray()
 				}
 			},
 			{

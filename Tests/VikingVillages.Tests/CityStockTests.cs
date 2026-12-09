@@ -109,6 +109,57 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Counts how many of an item a building's chests start with between them
+		/// </summary>
+		/// <param name="building">The building's design name</param>
+		/// <param name="item">The item's prefab</param>
+		/// <param name="stackSize">How many of it make a stack</param>
+		/// <param name="burnTime">How long it lasts as food, in seconds, or 0 for a mead</param>
+		/// <returns>How many</returns>
+		private static int Stocked(string building, string item, int stackSize, float burnTime)
+		{
+			int count = 0;
+			foreach (CityStock.Entry[] chest in CityStock.Buildings[building])
+			{
+				foreach (CityStock.Entry entry in chest)
+				{
+					count += ((entry.Item == item) ? CityStock.CountOf(entry, stackSize, DayLength, burnTime) : 0);
+				}
+			}
+			return(count);
+		}
+
+		/// <summary>
+		/// Checks that the barracks and each tavern start with 3 days of food and mead for those who live there, as much
+		/// as is delivered to them, and the Cookhouse and Bakery with 3 days of their food for everyone else - far short
+		/// of their chests' room, so there's cooking to do
+		/// </summary>
+		[Fact]
+		public void StocksThreeDaysByBuilding()
+		{
+			foreach (string food in new[] { "OnionSoup", "CookedLoxMeat", "LoxPie" })
+			{
+				Assert.Equal(CityDeliveries.Target(food, CityStock.BarracksPCs, 0, DayLength, BurnTimes[food]), Stocked(CityDesigns.BarracksName, food, StackSizes[food], BurnTimes[food]));
+			}
+			foreach (string mead in new[] { "MeadStaminaMedium", "MeadHealthMedium" })
+			{
+				Assert.Equal(CityDeliveries.Target(mead, CityStock.BarracksPCs, 0, DayLength, 0f), Stocked(CityDesigns.BarracksName, mead, 10, 0f));
+				Assert.Equal(CityDeliveries.Target(mead, 0, CityStock.TavernNPCs, DayLength, 0f), Stocked(CityDesigns.TavernName, mead, 10, 0f));
+			}
+			Assert.Equal(0, Stocked(CityDesigns.BarracksName, "Bread", StackSizes["Bread"], BurnTimes["Bread"]));
+			foreach (string food in new[] { "OnionSoup", "Bread" })
+			{
+				Assert.Equal(CityDeliveries.Target(food, 0, CityStock.TavernNPCs, DayLength, BurnTimes[food]), Stocked(CityDesigns.TavernName, food, StackSizes[food], BurnTimes[food]));
+			}
+			// 41 PC vikings in the barracks and 4 NPC vikings to a tavern
+			Assert.Equal(41, CityStock.BarracksPCs);
+			Assert.Equal(4, CityStock.TavernNPCs);
+			// 3 days of onion soup for the 7 PC and 15 NPC vikings outside the barracks, of the Cookhouse chest's 240
+			Assert.Equal(165, CityStock.CountOf(CityStock.Buildings["Cookhouse"][1][0], StackSizes["OnionSoup"], DayLength, BurnTimes["OnionSoup"]));
+			Assert.Equal(35, CityStock.CountOf(CityStock.Buildings["Bakery"][2][0], StackSizes["LoxPie"], DayLength, BurnTimes["LoxPie"]));
+		}
+
+		/// <summary>
 		/// Checks that each house's misc chest starts with 3 days of each of the city's meals for its 2 vikings - as much
 		/// as the Chef and Baker deliver to it
 		/// </summary>
@@ -124,13 +175,13 @@ namespace VikingVillages.Tests
 				}
 				foreach (string food in StackSizes.Keys)
 				{
-					CityStock.Entry entry = entries.Find((CityStock.Entry found) => found.Item == food && found.Household);
+					CityStock.Entry entry = entries.Find((CityStock.Entry found) => found.Item == food && found.Household && found.PCs == CityStock.HousePCs && found.NPCs == CityStock.HouseNPCs);
 					Assert.True(entry != null, house + " starts with no " + food);
 					Assert.Equal(CityDeliveries.Target(food, CityStock.HousePCs, CityStock.HouseNPCs, DayLength, BurnTimes[food]), Meals(entry));
 				}
 			}
 			// 3 days of onion soup for both, eaten every 720 seconds of an 1800-second day
-			Assert.Equal(15, CityStock.CountOf(new CityStock.Entry { Item = "OnionSoup", Household = true }, 10, DayLength, 1200f));
+			Assert.Equal(15, CityStock.CountOf(new CityStock.Entry { Item = "OnionSoup", Household = true, PCs = CityStock.HousePCs, NPCs = CityStock.HouseNPCs }, 10, DayLength, 1200f));
 			Assert.Equal(40, CityStock.CountOf(new CityStock.Entry { Item = "OnionSoup", Count = 4, Stacks = true }, 10, DayLength, 1200f));
 			Assert.Equal(4, CityStock.CountOf(new CityStock.Entry { Item = "Tankard", Count = 4 }, 10, DayLength, 0f));
 		}
