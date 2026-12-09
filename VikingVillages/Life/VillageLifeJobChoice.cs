@@ -1024,6 +1024,13 @@ namespace VikingVillages
 			{
 				return(silverArrows);
 			}
+			// A city's Farmer inside the walls waits at a gate while an enemy is near, going back out to the fields once
+			// it's gone
+			Job farmWait = (CityLets(CityChores.Chore.Farm) ? FindFarmGateWait() : null);
+			if (farmWait != null)
+			{
+				return(farmWait);
+			}
 			Job farm = (CityLets(CityChores.Chore.Farm) ? NPCFirst(FindFarmWork(), "Farm") : null);
 			start = PerfLog.Next(PerfLog.FindGroup, "farm", start);
 			if (farm != null)

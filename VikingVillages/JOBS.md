@@ -40,7 +40,7 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Fetch and put back the fireworks](#fetch-and-put-back-the-fireworks) | A city's Jarl in their work or free time on a celebration's day, and after it, next | Fetch the fireworks for the show, and put back any left | Yes |
 | [Leave the wedding crowns](#leave-the-wedding-crowns) | A city's Jarl in their work or free time on a wedding's morning, and after it, next | Leave a Midsummer Crown in each of the couple's homes, and put back any left | Yes |
 | [Wake up](#wake-up) | A city's Vikings getting up, next | Eat, fill their quiver, restock food and mead in the barracks, then stand about at home | Yes |
-| [Wait at the gate](#wait-at-the-gate) | A city's Farmers once their wake-up is done, and its Weaver on a day the flax is ready, next | Be at the nearest gate with a farm outside by 5:55, and wait inside it for their work to start, chatting with a gate guard | Yes |
+| [Wait at the gate](#wait-at-the-gate) | A city's Farmers once their wake-up is done, and its Weaver on a day the flax is ready, next - and a Farmer inside the walls just before tending the fields, while an enemy is near | Be at the nearest gate with a farm outside by 5:55, and wait inside it for their work to start, chatting with a gate guard - or wait inside it until no enemy is near, then go back out to the fields | Yes |
 | [See to a fire that's out](#see-to-a-fire-thats-out) | Day or night, awake, ahead of all other work | Build back the village's fire when it's destroyed, or stack it when it has burnt out | Yes |
 | [Keep watch](#keep-watch) | Night | Patrol the village with a torch and wake it to danger | No |
 | [Sleep](#sleep) | Night | Go to bed, a chair or their house's floor | Yes - but a raid or the night watch's alarm wakes them (see [Shelter](#shelter)) |
@@ -467,6 +467,8 @@ A wake-up cut short - by a fight or an alarm that lasts past its end - leaves th
 A city's Farmers work outside the walls from 6:00, as the gates open (see [Schedules](CITIES.md#schedules) in CITIES.md), and so does its Weaver on a day there's flax in the fields to harvest, so once their wake-up is done, each sets out for the nearest gate with a farm outside it in time to be there by 5:55 - working out the walk from how far the gate is, taking the roads as 1.4 times a straight line. They wait 9 meters in from the gate, past its guards, at one of 4 places 1.6 meters apart across the road, facing the gate.
 
 1-4 seconds after getting there, each chats with a guard of that gate on watch within 15 meters - the Night shift's, up on the gate at that hour - a Farmer about starting the day or, half the time, the city's food stores, the Weaver about the flax, and the guard answers in kind 3 seconds later (see [Farmers at the Gate](DIALOG.md#farmers-at-the-gate) in DIALOG.md). A guard answers one at a time, 15 seconds apart, so one with no guard free looks again every 3 seconds. Each chats once a morning, facing the guard after, and goes out to the fields as their work starts.
+
+A Farmer inside the walls in their work time - or working late - with work left in the fields waits at the same place while an enemy is within 30 meters of the city's ground, rather than going back out to it: after running in from the farms (see [Combat](CITIES.md#combat) in CITIES.md), say, or through a raid once they're inside. They don't chat with the guards, look every 2 seconds whether the enemy has gone, and go back out to the fields once it has, or stop waiting as their work ends.
 
 ### Sleep
 

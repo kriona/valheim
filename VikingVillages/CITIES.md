@@ -633,7 +633,7 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 ### Combat
 
 - ✅When the city is attacked, the PC Vikings move to defend it. Those on the walls prefer to stay on them, and Adventurers go to the gate guards
-- ✅NPC Vikings on the farms run into the city. Inside, they're alert but carry on with their work, and only run and hide once an enemy is inside the walls
+- ✅NPC Vikings on the farms run into the city. Inside, they're alert but carry on with their work, and only run and hide once an enemy is inside the walls. A Farmer with work left in the fields waits inside the nearest gate until no enemy is near, then goes back out (see [Wait at the Gate](JOBS.md#wait-at-the-gate) in JOBS.md)
 - ✅Sleeping Vikings stay asleep through a fight - once 5 or fewer PC Vikings are awake and in the fight, they shout and wake everyone, and each Viking woken shouts to wake others
 - The same "too few fighting" call brings any Dvergr and Dvergr Vikings in the city to help
 - ✅Vikings with bows shoot monsters outside the city wall - never through the walls, never hitting the walls' pieces, and picking off monsters trapped in the moat
