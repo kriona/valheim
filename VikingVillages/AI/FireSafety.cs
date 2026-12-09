@@ -34,6 +34,49 @@ namespace Kriona.Ground
 		}
 
 		/// <summary>
+		/// How far above or below a spot a fire's middle can stand for its flames to count as by the spot, in meters -
+		/// within a story, so a hearth upstairs doesn't count for a spot on the floor below it
+		/// </summary>
+		private const float ByFireHeight = 2f;
+
+		/// <summary>
+		/// Checks whether a spot is by a fire loaded on this client, lit or not - nearer its middle than where a viking
+		/// stands to cook over it (see StandOff), with the fire within ByFireHeight above or below - so a viking standing
+		/// there isn't in the flames when it's lit
+		/// </summary>
+		/// <param name="point">The spot, at its feet</param>
+		/// <returns>True when it is</returns>
+		public static bool ByFire(Vector3 point)
+		{
+			foreach (KeyValuePair<Fireplace, float> entry in fires)
+			{
+				if (entry.Key != null && WithinStandOff(point, entry.Key.transform.position, entry.Value))
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Checks whether a spot is nearer a fire's middle than CookMargin past its flames, seen from above, with the fire
+		/// within ByFireHeight above or below it
+		/// </summary>
+		/// <param name="point">The spot, at its feet</param>
+		/// <param name="middle">The fire's middle</param>
+		/// <param name="flames">How far the fire's flames reach from its middle, in meters</param>
+		/// <returns>True when it is</returns>
+		internal static bool WithinStandOff(Vector3 point, Vector3 middle, float flames)
+		{
+			if (Mathf.Abs(point.y - middle.y) >= ByFireHeight)
+			{
+				return(false);
+			}
+			Vector2 across = new Vector2(point.x - middle.x, point.z - middle.z);
+			return(across.magnitude < flames + CookMargin);
+		}
+
+		/// <summary>
 		/// How far apart the sides around a fire a viking tries to cook from are, in degrees (see SpotSides)
 		/// </summary>
 		private const float SideStep = 30f;

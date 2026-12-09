@@ -502,5 +502,25 @@ namespace VikingVillages.Tests
 		{
 			Assert.Empty(FireSafety.EscapeHeadings(new Vector3(0f, 2f, 0f)));
 		}
+
+		/// <summary>
+		/// Checks that a spot counts as by a fire nearer its middle than CookMargin past its flames, seen from above - like
+		/// a spot on top of a city's hearth or between it and the wall behind - and not past that, nor with the fire a
+		/// story above or below
+		/// </summary>
+		[Theory]
+		[InlineData(0.8f, 0.5f, true)]
+		[InlineData(1.51f, 0.5f, true)]
+		[InlineData(3.1f, 0f, true)]
+		[InlineData(3.2f, 0f, false)]
+		[InlineData(1f, 2.5f, false)]
+		[InlineData(1f, -2.5f, false)]
+		public void SpotByAFireIsWithinItsStandOff(float distance, float rise, bool expected)
+		{
+			const float hearthFlames = 1.4f;
+			Vector3 middle = new Vector3(-3004.5f, 55.9f, 4061f);
+			Vector3 point = middle + new Vector3(0.6f * distance, rise, 0.8f * distance);
+			Assert.Equal(expected, FireSafety.WithinStandOff(point, middle, hearthFlames));
+		}
 	}
 }

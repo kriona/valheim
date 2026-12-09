@@ -56,13 +56,14 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Picks a spot on a house's floor, on the navmesh at least a meter inside its bounds, within FloorSpotHeight of
-		/// the floor's height (see Village.FloorHeight), not on the roof, indoors (see Indoors), DoorClearance from its
-		/// doors, so the viking isn't in the way of anyone coming in or out, and FloorEdgeRoom from the navmesh's edge
+		/// the floor's height (see Village.FloorHeight), not on the roof, clear of any fire, lit or not (see
+		/// FireSafety.ByFire), as a city hearth's top is flush with the floor, indoors (see Indoors), DoorClearance from
+		/// its doors, so the viking isn't in the way of anyone coming in or out, and FloorEdgeRoom from the navmesh's edge
 		/// (see RoomAround), so it isn't standing against a table or a post - or, when it finds none in twice
 		/// RestFloorSamples tries, the first of the others it found in the order FloorSpotRank gives them, taking the
-		/// middle of the house, at its floor's height, when that's indoors before any spot outdoors. A house's bounds can
-		/// reach well past its walls, so a spot outside them is only taken when nothing in the house is indoors - like a
-		/// house whose doors don't close off a room
+		/// middle of the house, at its floor's height, when that's indoors and clear of any fire before any spot outdoors.
+		/// A house's bounds can reach well past its walls, so a spot outside them is only taken when nothing in the house
+		/// is indoors - like a house whose doors don't close off a room
 		/// </summary>
 		/// <param name="house">The house</param>
 		/// <param name="indoors">Given whether the spot is indoors</param>
@@ -97,6 +98,11 @@ namespace VikingVillages
 				{
 					continue;
 				}
+				if (FireSafety.ByFire(valid))
+				{
+					misses?.Miss(FloorSpotMisses.Why.ByFire);
+					continue;
+				}
 				bool inside = Indoors(valid, hasDoors);
 				bool clear = !doors.Exists((Vector3 door) => Utils.DistanceXZ(door, valid) < DoorClearance);
 				int rank = FloorSpotRank(inside, clear, (inside && clear && RoomAround(valid)));
@@ -119,7 +125,7 @@ namespace VikingVillages
 				indoors = true;
 				return(best);
 			}
-			if (Indoors(middle, hasDoors))
+			if (Indoors(middle, hasDoors) && !FireSafety.ByFire(middle))
 			{
 				misses?.Took("the house's middle, which is indoors");
 				indoors = true;
@@ -195,29 +201,30 @@ namespace VikingVillages
 
 		/// <summary>
 		/// What FloorSpot noted for the log about a spot it picked - how many of the spots it tried were off the house's
-		/// floor and why, the ranks of those on it (see FloorSpotRank), and which it took
+		/// floor or by a fire and why, the ranks of the others (see FloorSpotRank), and which it took
 		/// </summary>
 		internal class FloorSpotMisses
 		{
 			/// <summary>
-			/// Why a spot tried was off the house's floor
+			/// Why a spot tried was passed over - off the house's floor, or on it by a fire
 			/// </summary>
 			internal enum Why
 			{
 				OffNavmesh,
 				OutsideHouse,
 				OffFloor,
-				OnRoof
+				OnRoof,
+				ByFire
 			}
 
-			private readonly int[] misses = new int[4];
+			private readonly int[] misses = new int[5];
 			private readonly int[] ranks = new int[5];
 			private readonly List<float> rises = new List<float>();
 			private string took = "";
 			private string floor = "";
 
 			/// <summary>
-			/// Notes a spot off the house's floor
+			/// Notes a spot passed over
 			/// </summary>
 			/// <param name="why">Why it was</param>
 			public void Miss(Why why)
@@ -274,30 +281,31 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Describes for the log the spots FloorSpot tried - how many were off the house's floor and why, how many on it
-		/// were of each rank (see FloorSpotRank), and which it took
+		/// were by a fire, how many of the rest were of each rank (see FloorSpotRank), and which it took
 		/// </summary>
 		/// <param name="misses">How many were off the navmesh, outside the house's bounds, off the floor's height and on
-		/// its roof</param>
-		/// <param name="ranks">How many on the floor were of each rank, from 0</param>
+		/// its roof, and how many on its floor were by a fire</param>
+		/// <param name="ranks">How many on the floor clear of fires were of each rank, from 0</param>
 		/// <param name="rises">How far above the floor's height each spot off it stood, in meters, below it as a
 		/// negative</param>
 		/// <param name="took">Which it took</param>
 		/// <returns>The description</returns>
 		internal static string DescribeFloorSpotMisses(int[] misses, int[] ranks, List<float> rises, string took)
 		{
+			int byFire = (int)FloorSpotMisses.Why.ByFire;
 			int tried = 0;
-			foreach (int count in misses)
+			for (int i = 0; i < byFire; i++)
 			{
-				tried += count;
+				tried += misses[i];
 			}
-			int onFloor = 0;
+			int onFloor = misses[byFire];
 			foreach (int count in ranks)
 			{
 				onFloor += count;
 			}
 			tried += onFloor;
 			string heights = ((rises.Count > 0) ? " (" + string.Join(", ", rises.ConvertAll((float rise) => rise.ToString("+0.0;-0.0") + "m")) + ")" : "");
-			return(tried + " spots tried: " + misses[0] + " off the navmesh, " + misses[1] + " outside the house's bounds, " + misses[2] + " off its floor's height" + heights + ", " + misses[3] + " on its roof; of the " + onFloor + " on its floor, " + ranks[0] + " indoors with room around, " + ranks[1] + " indoors by the navmesh's edge, " + ranks[2] + " indoors by a door, " + ranks[3] + " outdoors and " + ranks[4] + " outdoors by a door; took " + took);
+			return(tried + " spots tried: " + misses[0] + " off the navmesh, " + misses[1] + " outside the house's bounds, " + misses[2] + " off its floor's height" + heights + ", " + misses[3] + " on its roof; of the " + onFloor + " on its floor, " + misses[byFire] + " by a fire, " + ranks[0] + " indoors with room around, " + ranks[1] + " indoors by the navmesh's edge, " + ranks[2] + " indoors by a door, " + ranks[3] + " outdoors and " + ranks[4] + " outdoors by a door; took " + took);
 		}
 
 		/// <summary>

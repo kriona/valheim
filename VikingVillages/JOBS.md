@@ -491,7 +491,7 @@ Every Viking but the watch goes to bed at a bedtime of their own, 0-60 seconds a
 They take their own bed first, then a bed in their own house, then the nearest - any bed in a house of the village's core, or a bed that brought a Viking anywhere in the village, that no player has claimed and no other Viking holds. The bed they take becomes their own. With no bed, they sit on a free chair in their own house, or lie on its floor at least 2 meters from its doors and, where there's room, a step clear of its tables, posts and walls - indoors, under its roof and in the room behind its door, rather than on the ground outside its walls. With no house of the village standing, they sit out by the fire instead, where they got to on the way.
 
 - They lie down from wherever they reach beside the bed - within 1.2 meters of any edge of it, its foot included, with nothing between them - or within 1.5 meters of its middle
-- Held up on the way to a bed, they wait 3 seconds and try again twice, then sleep on the floor, walking to a spot indoors at least 2 meters from its doors and lying down where they are only when they can't get there - or by the fire, with no house standing
+- Held up on the way to a bed, they wait 3 seconds and try again twice, then sleep on the floor, walking to a spot indoors at least 2 meters from its doors and clear of the fire and lying down where they are only when they can't get there - or by the fire, with no house standing
 - A player taking their bed gets them up to find another
 - Pushed more than a meter off their spot on the floor, they go back to it
 - Asleep, they see nothing, only hear within 25 meters, and don't greet, mourn or join fights
@@ -1016,7 +1016,7 @@ They walk to an open spot in the village's core - outside its houses and pens, o
 
 ### Stand About
 
-For 4-12 seconds, looking a new way every 3-6 seconds. In the rain, inside their house, at least 2 meters from its doors.
+For 4-12 seconds, looking a new way every 3-6 seconds. In the rain, inside their house, at least 2 meters from its doors and clear of the fire.
 
 ## NPC Vikings
 

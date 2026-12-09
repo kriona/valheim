@@ -30,8 +30,8 @@ namespace VikingVillages
 		private const float PostReach = 3f;
 
 		/// <summary>
-		/// How many spots on a building's floor are tried for one at least Apart from those already taken, and how far
-		/// apart that is, in meters
+		/// How many spots on a building's floor are tried for one on the navmesh, clear of the fires and at least Apart
+		/// from those already taken, and how far apart that is, in meters
 		/// </summary>
 		private const int FloorTries = 6;
 		private const float Apart = 1f;
@@ -194,33 +194,35 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks a spot on a building's floor (see VillageLife.FloorSpot) at least Apart from the spots other vikings
-		/// start at, or the last one tried when none is - only on the navmesh, within VillageLife.FloorSpotHeight of it.
-		/// With the navmesh not built there yet, VillageLife.FloorSpot gives the building's middle at its floor's height
-		/// (see Village.FloorHeight), which isn't on the navmesh either
+		/// Picks a spot on a building's floor (see VillageLife.FloorSpot) on the navmesh, within
+		/// VillageLife.FloorSpotHeight of it, and clear of any fire, lit or not (see FireSafety.ByFire), at least Apart
+		/// from the spots other vikings start at, or the last such spot tried when none is that far apart. With the
+		/// navmesh not built there yet, VillageLife.FloorSpot gives the building's middle at its floor's height (see
+		/// Village.FloorHeight), which isn't on the navmesh either
 		/// </summary>
 		/// <param name="house">The building</param>
 		/// <param name="taken">The spots other vikings start at</param>
 		/// <param name="spot">The spot</param>
-		/// <returns>False when the spot isn't on the navmesh, so the viking starts beside the buildings</returns>
+		/// <returns>False when no spot tried is on the navmesh and clear of the fires, so the viking starts beside the
+		/// buildings</returns>
 		private static bool FloorSpot(VillagePaths.House house, List<Vector3> taken, out Vector3 spot)
 		{
 			spot = house.Center;
+			bool found = false;
 			for (int i = 0; i < FloorTries; i++)
 			{
-				spot = VillageLife.FloorSpot(house);
-				Vector3 tried = spot;
-				if (!taken.Exists((Vector3 other) => Vector3.Distance(other, tried) < Apart))
+				if (!NavmeshPoints.FindValidPoint(out Vector3 valid, VillageLife.FloorSpot(house), VillageLife.FloorSpotHeight, Pathfinding.AgentType.Humanoid) || FireSafety.ByFire(valid))
+				{
+					continue;
+				}
+				spot = valid;
+				found = true;
+				if (!taken.Exists((Vector3 other) => Vector3.Distance(other, valid) < Apart))
 				{
 					break;
 				}
 			}
-			if (!NavmeshPoints.FindValidPoint(out Vector3 valid, spot, VillageLife.FloorSpotHeight, Pathfinding.AgentType.Humanoid))
-			{
-				return(false);
-			}
-			spot = valid;
-			return(true);
+			return(found);
 		}
 
 		/// <summary>
