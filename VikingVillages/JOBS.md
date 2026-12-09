@@ -758,11 +758,11 @@ With no fermenter to tap or set, the Brewer makes mead bases at the Brewery's me
 Only a [city](CITIES.md#maintenance-worker)'s Maintenance Worker does this, in their work time, once the repairs, the fire and the lights are seen to. Each of the city's chests keeps only its own things (see [Chests](LOGIC.md#chests) in LOGIC.md):
 
 1. A shop's wood chest - the Bakery's, Cookhouse's and Brewery's up to 200 wood, the Smith's up to 400 - below what it keeps is stocked from the Storage Hall's wood chests, the emptiest first, carrying as much as it's short of and they can carry. One below 20 wood is stocked ahead of the repairs
-2. Then something in a chest that doesn't keep it - a stack of stone in a shop's chest, say - or that only passes through, like the lox pelts and trophies in the Farmhouse's last chest, is carried to the nearest chest that keeps it with room for it, as much as that chest takes and they can carry. Something whose chest is full stays where it is until there's room
+2. Then something in a chest that doesn't keep it - a stack of stone in a shop's chest, say - or that only passes through, is carried to the nearest chest that keeps it with room for it, as much as that chest takes and they can carry. Something whose chest is full stays where it is until there's room. The lox pelts and trophies passing through the Farmhouse's chests they leave to the Farmers, below
 
 What they carry is carried like loot, so a trip cut short still ends with it put away in a chest that keeps it. Only the chests a city was built with are sorted - never a chest you built.
 
-The Farmers do part of this themselves (see [Farmer](CITIES.md#farmer)): in the last hour of their shift, ahead of the fields and their other chores, they take the lox pelts and trophies passing through the Farmhouse's chests to the chests that keep them - the trophies to the Storage Hall, the pelts to the Smith - leaving the lox meat for the Chef to fetch.
+The Farmers do that part themselves (see [Farmer](CITIES.md#farmer)): in the last hour of their shift, ahead of the fields and their other chores, they take the lox pelts and trophies passing through the Farmhouse's chests to the chests that keep them - the trophies to the Storage Hall, the pelts to the Smith - leaving the lox meat for the Chef to fetch.
 
 ### Get Resin for the Lights
 

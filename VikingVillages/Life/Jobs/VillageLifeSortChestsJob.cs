@@ -13,8 +13,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds a city chest for the Maintenance Worker to carry something out of - wood for a shop's wood chest below
 		/// the most it keeps, fetched from the Storage Hall, or something in a chest it doesn't belong in, or only passes
-		/// through, carried to the nearest chest that keeps it with room for it (see CityChests). Something whose chest is
-		/// full stays where it is until there's room
+		/// through, carried to the nearest chest that keeps it with room for it (see CityChests), leaving the livestock's
+		/// drops in the Farmhouse's chests to the Farmers (see IsFarmDrop). Something whose chest is full stays where it is
+		/// until there's room
 		/// </summary>
 		/// <param name="urgentOnly">True to find only wood for a shop's chest below CityChests.WoodUrgent</param>
 		/// <returns>The job, or null when every chest holds only its own things and the shops have their wood</returns>
@@ -40,9 +41,10 @@ namespace VikingVillages
 			}
 			foreach (KeyValuePair<Container, CityChests.Kept[]> source in roled)
 			{
+				string role = CityChests.RoleNameOf(source.Key);
 				foreach (ItemDrop.ItemData item in source.Key.GetInventory().GetAllItems())
 				{
-					if (VikingItems.IsCarried(item) || !CityChests.Misplaced(source.Value, CityChests.FactsOf(item)))
+					if (VikingItems.IsCarried(item) || IsFarmDrop(role, item) || !CityChests.Misplaced(source.Value, CityChests.FactsOf(item)))
 					{
 						continue;
 					}
@@ -84,17 +86,16 @@ namespace VikingVillages
 					roled.Add(new KeyValuePair<Container, CityChests.Kept[]>(chest, keeps));
 				}
 			}
-			string farmhouse = CityDesigns.FarmhouseName + ":";
 			foreach (KeyValuePair<Container, CityChests.Kept[]> source in roled)
 			{
 				string role = CityChests.RoleNameOf(source.Key);
-				if (role == null || !role.StartsWith(farmhouse) || ClaimedByOther(source.Key.m_nview.GetZDO().m_uid))
+				if (ClaimedByOther(source.Key.m_nview.GetZDO().m_uid))
 				{
 					continue;
 				}
 				foreach (ItemDrop.ItemData item in source.Key.GetInventory().GetAllItems())
 				{
-					if (VikingItems.IsCarried(item) || item.m_dropPrefab == null || item.m_dropPrefab.name == CityFood.LoxMeat || !CityChests.Misplaced(source.Value, CityChests.FactsOf(item)))
+					if (VikingItems.IsCarried(item) || !IsFarmDrop(role, item) || !CityChests.Misplaced(source.Value, CityChests.FactsOf(item)))
 					{
 						continue;
 					}
@@ -106,6 +107,19 @@ namespace VikingVillages
 				}
 			}
 			return(null);
+		}
+
+		/// <summary>
+		/// Checks whether an item in a chest is what the livestock drops other than meat, left in the Farmhouse's chests
+		/// for the Farmers to take in at the end of their shift (see FindFarmDropsWork) rather than the Maintenance
+		/// Worker sorting it
+		/// </summary>
+		/// <param name="role">The chest's role's name (see CityChests.RoleName), or null for one with no role</param>
+		/// <param name="item">The item</param>
+		/// <returns>True when it is</returns>
+		private static bool IsFarmDrop(string role, ItemDrop.ItemData item)
+		{
+			return(role != null && role.StartsWith(CityDesigns.FarmhouseName + ":") && item.m_dropPrefab != null && item.m_dropPrefab.name != CityFood.LoxMeat);
 		}
 
 		/// <summary>
