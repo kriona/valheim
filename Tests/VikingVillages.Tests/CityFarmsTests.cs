@@ -31,7 +31,6 @@ namespace VikingVillages.Tests
 				Assert.Equal(CityFarms.Fields.Length, farm.Things.FindAll((CityFarms.Thing thing) => thing.Kind == CityFarms.Kind.Field).Count);
 				Assert.Single(farm.Things.FindAll((CityFarms.Thing thing) => thing.Kind == CityFarms.Kind.Pen));
 				Assert.Equal(CityFarms.WindmillCount, farm.Things.FindAll((CityFarms.Thing thing) => thing.Kind == CityFarms.Kind.Windmill).Count);
-				Assert.Single(farm.Things.FindAll((CityFarms.Thing thing) => thing.Kind == CityFarms.Kind.Ward));
 				Assert.Equal(2, farm.Things.FindAll((CityFarms.Thing thing) => thing.Kind == CityFarms.Kind.Cart).Count);
 				Assert.Single(farm.Things.FindAll((CityFarms.Thing thing) => thing.Kind == CityFarms.Kind.Signpost));
 				float start = CityLayout.Reach(plan.Walls.Line, farm.Side) + plan.MoatTo;

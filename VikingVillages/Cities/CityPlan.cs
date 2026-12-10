@@ -171,10 +171,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The prefabs of the farms' things that are a single piece - the ward, a cart, and the blank signpost the
-		/// village names (see VillageSigns)
+		/// The prefabs of the farms' things that are a single piece - a cart, and the blank signpost the village names
+		/// (see VillageSigns)
 		/// </summary>
-		internal const string WardPrefab = VikingWard.PrefabName;
 		internal const string CartPrefab = "Cart";
 		internal const string SignpostPrefab = "sign_notext";
 
@@ -633,7 +632,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Adds the pieces of a farm built along with the city - its farmhouse's design, its ward, its carts, its signpost
+		/// Adds the pieces of a farm built along with the city - its farmhouse's design, its carts, its signpost
 		/// and its fields' plants. Its fields' fences, its pen and its windmill are built once its pieces are up (see
 		/// CityBuilder)
 		/// </summary>
@@ -654,9 +653,6 @@ namespace VikingVillages
 						{
 							AddDesign(farmhouse, thing.Center, thing.Yaw, thing.Level, -1, null);
 						}
-						break;
-					case CityFarms.Kind.Ward:
-						prefab = WardPrefab;
 						break;
 					case CityFarms.Kind.Cart:
 						prefab = CartPrefab;

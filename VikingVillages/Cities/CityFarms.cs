@@ -6,7 +6,7 @@ namespace VikingVillages
 	/// <summary>
 	/// Lays out the farm outside each of a city's first FarmCount gates - a stone path running straight out from the
 	/// gate's road, its farmhouse beside the path closest to the gate, its fields of onions, barley and flax, a lox pen,
-	/// WindmillCount windmills, a ward, two carts and a signpost - each placed on the free ground nearest the gate and
+	/// WindmillCount windmills, two carts and a signpost - each placed on the free ground nearest the gate and
 	/// the path, in the city's coordinates (see CityLayout)
 	/// </summary>
 	/// <remarks>
@@ -39,7 +39,6 @@ namespace VikingVillages
 			Field,
 			Pen,
 			Windmill,
-			Ward,
 			Cart,
 			Signpost
 		}
@@ -192,10 +191,9 @@ namespace VikingVillages
 		private const float GroundCell = 2f;
 
 		/// <summary>
-		/// Half the ground taken by the windmill's base, the ward, a cart and the signpost, across and along, in meters
+		/// Half the ground taken by the windmill's base, a cart and the signpost, across and along, in meters
 		/// </summary>
 		internal static readonly Vector2 WindmillHalf = new Vector2(3f, 3f);
-		internal static readonly Vector2 WardHalf = new Vector2(1f, 1f);
 		internal static readonly Vector2 CartHalf = new Vector2(1.5f, 2.5f);
 		internal static readonly Vector2 SignpostHalf = new Vector2(0.5f, 0.5f);
 
@@ -778,8 +776,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lays out the farm outside one gate - its path, then its farmhouse, fields, pen, windmills, ward, carts and
-		/// signpost, each on the free spot nearest the gate and the path, and on its terraces. The windmills stay within
+		/// Lays out the farm outside one gate - its path, then its farmhouse, fields, pen, windmills, carts and signpost, each on the free spot nearest the gate and the path, and on its terraces. The windmills stay within
 		/// the ground the farmhouse, fields and pen spread across while there's room, so they don't stand far out
 		/// </summary>
 		/// <param name="walls">The city's walls</param>
@@ -811,7 +808,6 @@ namespace VikingVillages
 				things.Add(new Thing { Kind = Kind.Field, Field = field, Spacing = gap, Half = half });
 			}
 			things.Add(new Thing { Kind = Kind.Pen, Half = FarmPens.BigHalf });
-			things.Add(new Thing { Kind = Kind.Ward, Half = WardHalf });
 			things.Add(new Thing { Kind = Kind.Cart, Half = CartHalf });
 			things.Add(new Thing { Kind = Kind.Cart, Half = CartHalf });
 			things.Add(new Thing { Kind = Kind.Signpost, Half = SignpostHalf });
