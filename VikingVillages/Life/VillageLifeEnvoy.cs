@@ -69,7 +69,7 @@ namespace VikingVillages
 			}
 			StopJobFor("one of the Dvergr envoy coming to talk");
 			VikingPoses.StopAll(humanoid);
-			job = new EnvoyTalkJob(this, session);
+			job = new EnvoyTalkJob(this, session, false);
 			job.Begin();
 		}
 
@@ -113,7 +113,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Starts the viking talking with one of the envoy, walking up to it - noting the envoy as greeted when it goes to
-		/// greet it
+		/// greet it, and shaking its hand as it gets there, unless it sits in a chair
 		/// </summary>
 		/// <param name="envoy">The envoy's one</param>
 		/// <param name="greeting">Whether it goes to greet it</param>
@@ -130,7 +130,7 @@ namespace VikingVillages
 				greetedEnvoy = envoy.VisitId();
 			}
 			envoy.JoinTalk(session);
-			return(new EnvoyTalkJob(this, session));
+			return(new EnvoyTalkJob(this, session, greeting && !envoy.Seated()));
 		}
 
 		/// <summary>
@@ -179,7 +179,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Talking with one of a Dvergr envoy (see EnvoyTalk) - walking up to it when the viking started the talk, or
-		/// standing and facing it as it comes up, then speaking or listening in turn, the envoy's side keeping the turns
+		/// standing and facing it as it comes up, then speaking or listening in turn, the envoy's side keeping the turns.
+		/// A viking that came to greet it steps in and shakes its hand as it gets there, the talk starting with it
 		/// </summary>
 		private class EnvoyTalkJob : Job
 		{
@@ -187,13 +188,23 @@ namespace VikingVillages
 			private VikingPoses.TalkMode mode = VikingPoses.TalkMode.None;
 
 			/// <summary>
+			/// Whether it shakes the hand of the envoy's one as it gets there, whether it has, and when it stops stepping in
+			/// to, in Time.time seconds, or -1 before it starts to
+			/// </summary>
+			private readonly bool shakes;
+			private bool shook;
+			private float shakeStepUntil = -1f;
+
+			/// <summary>
 			/// Makes the job
 			/// </summary>
 			/// <param name="owner">The viking's life</param>
 			/// <param name="talk">The talk</param>
-			public EnvoyTalkJob(VillageLife owner, EnvoyTalk talk) : base(owner)
+			/// <param name="shake">Whether it shakes the hand of the envoy's one as it gets there, greeting it</param>
+			public EnvoyTalkJob(VillageLife owner, EnvoyTalk talk, bool shake) : base(owner)
 			{
 				session = talk;
+				shakes = shake;
 			}
 
 			/// <summary>
@@ -206,7 +217,8 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Walks up to the envoy's one, or faces it as it comes up, then faces it and speaks or listens in turn
+			/// Walks up to the envoy's one, or faces it as it comes up - stepping in and shaking its hand once there when it
+			/// came to greet it (see StepInToShake) - then faces it and speaks or listens in turn
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once the talk is over</returns>
@@ -238,6 +250,10 @@ namespace VikingVillages
 						}
 						return(false);
 					}
+					if (shakes && StepInToShake(other))
+					{
+						return(false);
+					}
 					session.Meet();
 				}
 				life.ai.StopMoving();
@@ -260,12 +276,42 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Ends the talk for both
+			/// Steps in toward the envoy's one until they're as far apart as their bodies have them stand (see
+			/// HandshakePose.Apart), or for ShakeStepTime, then shakes its hand (see HandshakePose)
+			/// </summary>
+			/// <param name="other">The envoy's one</param>
+			/// <returns>True while it's still stepping in</returns>
+			private bool StepInToShake(Character other)
+			{
+				if (shakeStepUntil < 0f)
+				{
+					shakeStepUntil = Time.time + ShakeStepTime;
+				}
+				if (life.StepIn(other, HandshakePose.Apart(life.humanoid, other), shakeStepUntil, "stepping in to shake hands", true))
+				{
+					return(true);
+				}
+				life.Face(other.transform.position);
+				if (HandshakePose.Shake(life.humanoid, other))
+				{
+					shook = true;
+					Plugin.Log.LogInfo(life.LogName() + " shakes hands with " + TestLog.Name(other) + " greeting the Dvergr envoy, " + Utils.DistanceXZ(other.transform.position, life.transform.position).ToString("F2") + "m from them");
+					TestLog.Count("Vikings", "Handshakes");
+				}
+				return(false);
+			}
+
+			/// <summary>
+			/// Ends the talk for both, and the handshake it started, fading it away when it's cut short
 			/// </summary>
 			public override void End()
 			{
 				session.End();
 				VikingPoses.SetTalk(life.humanoid, VikingPoses.TalkMode.None);
+				if (shook)
+				{
+					HandshakePose.End(life.humanoid);
+				}
 			}
 
 			/// <summary>

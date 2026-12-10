@@ -79,7 +79,8 @@ namespace VikingVillages
 		private bool hasPartyShopSpot;
 
 		/// <summary>
-		/// The merchants' parties this viking of the village has greeted, by ZDO
+		/// The travelers and the vikings of merchants' parties this viking of the village has greeted, by ZDO (see
+		/// FirstMeeting)
 		/// </summary>
 		private readonly HashSet<ZDOID> greetedVisitors = new HashSet<ZDOID>();
 
@@ -550,7 +551,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds a merchant's party for a viking of the village to greet - one that came to the village's middle within
-		/// GreetWindow, standing or strolling about, that it hasn't greeted yet - noting it as greeted
+		/// GreetWindow, standing or strolling about, that it hasn't greeted yet. Their talk notes it as greeted, starting
+		/// with a handshake (see FirstMeeting)
 		/// </summary>
 		/// <returns>The merchant or guard, or null when there's none to greet</returns>
 		private VillageLife FindVisitorToGreet()
@@ -575,7 +577,6 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				greetedVisitors.Add(id);
 				return(other);
 			}
 			return(null);

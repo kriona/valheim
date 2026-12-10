@@ -640,6 +640,25 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a talk is the first between one of the village's vikings and a traveler or one of a merchant's
+		/// party, whichever of them started it, noting the visitor as greeted by the village's viking - the talk then
+		/// starts with a handshake (see TalkSession.ShakeFirst)
+		/// </summary>
+		/// <param name="leader">The viking that started the talk</param>
+		/// <param name="partner">The viking it talks to</param>
+		/// <returns>True when it's their first</returns>
+		private static bool FirstMeeting(VillageLife leader, VillageLife partner)
+		{
+			VillageLife host = (leader.IsTraveler() ? partner : leader);
+			VillageLife visitor = ((host == leader) ? partner : leader);
+			if (host.IsTraveler() || !visitor.IsTraveler() || visitor.nview == null || !visitor.nview.IsValid())
+			{
+				return(false);
+			}
+			return(host.greetedVisitors.Add(visitor.nview.GetZDO().m_uid));
+		}
+
+		/// <summary>
 		/// Trading some of a traveler's food at a village chest as it leaves (see TradeAt) - walking to the chest, opening
 		/// it and trading there
 		/// </summary>

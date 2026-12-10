@@ -49,7 +49,7 @@ namespace VikingVillages
 		/// Checks whether it's sitting in a chair - in the Jarl's house or a tavern
 		/// </summary>
 		/// <returns>True when it is</returns>
-		private bool Seated()
+		internal bool Seated()
 		{
 			return(DvergrSitPose.SeatOf(character) != ZDOID.None || inTavernChair);
 		}

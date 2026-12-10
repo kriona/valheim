@@ -163,8 +163,9 @@ namespace VikingVillages
 			public bool KissAfter;
 
 			/// <summary>
-			/// Whether the one who started it steps in and shakes the other's hand as it starts, as a city's Jarl welcoming
-			/// a traveler does (see GreetGuestJob)
+			/// Whether the one who started it steps in and shakes the other's hand as it starts - in the first talk between
+			/// one of the village's vikings and a traveler or one of a merchant's party, when the partner isn't staying in
+			/// its seat (see FirstMeeting), and as a city's Jarl welcomes a traveler (see GreetGuestJob)
 			/// </summary>
 			public bool ShakeFirst;
 
@@ -191,6 +192,7 @@ namespace VikingVillages
 				Partner = partner;
 				Duration = duration;
 				Seated = seated;
+				ShakeFirst = (!seated && FirstMeeting(leader, partner));
 				if (!seated && VikingWeather.KeepsIndoors(leader.transform.position) && !VikingWeather.UnderRoof(partner.humanoid.GetCenterPoint()) && leader.Home(out VillagePaths.House house))
 				{
 					Place = FloorSpot(house);
@@ -548,8 +550,9 @@ namespace VikingVillages
 				life.Face(other.transform.position);
 				if (HandshakePose.Shake(life.humanoid, other.humanoid))
 				{
-					Plugin.Log.LogInfo("City: " + life.LogName() + " shakes hands with " + other.LogName() + " in welcome, " + Utils.DistanceXZ(other.transform.position, life.transform.position).ToString("F2") + "m from them");
-					TestLog.Count("City", "Handshakes");
+					bool city = (life.village != null && life.village.IsCity());
+					Plugin.Log.LogInfo((city ? "City: " : "") + life.LogName() + " shakes hands with " + other.LogName() + " in greeting, " + Utils.DistanceXZ(other.transform.position, life.transform.position).ToString("F2") + "m from them");
+					TestLog.Count((city ? "City" : "Vikings"), "Handshakes");
 				}
 				return(false);
 			}
