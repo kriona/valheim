@@ -49,7 +49,7 @@ namespace VikingVillages
 	/// <summary>
 	/// The prey PC vikings hunt in each biome, and which of it a viking takes on - prey of its own biome and the
 	/// biomes before it, by the biome its gear comes from (see VikingCore.BiomeIndex), so a Black Forest viking hunts
-	/// greylings but not the Swamp's leeches and draugr
+	/// greylings but not the Swamp's leeches and draugr. A Meadows viking hunts greylings too, but only for their resin
 	/// </summary>
 	/// <remarks>
 	/// The young of a herd, like a lox calf or a wolf cub, aren't hunted. The Swamp's prey is the leech, which an archer
@@ -62,6 +62,12 @@ namespace VikingVillages
 		/// The monster a hunter fights on the way rather than running from, by prefab name
 		/// </summary>
 		public const string FoughtOnTheWay = "Greyling";
+
+		/// <summary>
+		/// What a Meadows viking hunts greylings for, though they're only a Black Forest viking's prey for anything else -
+		/// the resin its village's lights burn and its torch is made with
+		/// </summary>
+		public const string GreylingDrop = "Resin";
 
 		/// <summary>
 		/// Every kind of prey, in the order of its biomes
@@ -117,18 +123,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a viking hunts a kind of creature - prey within its reach (see InReach), and for prey only an
-		/// archer hunts, one that's an archer
+		/// Checks whether a viking hunts a kind of creature - prey within its reach (see InReach), or a greyling when
+		/// it's after the greyling's resin (see GreylingDrop), and for prey only an archer hunts, one that's an archer
 		/// </summary>
 		/// <param name="prefab">The creature's prefab name</param>
 		/// <param name="archer">Whether the viking is an archer</param>
 		/// <param name="vikingBiome">The index of the biome the viking's gear comes from</param>
+		/// <param name="wanted">The prefab name of what the prey has to drop, or null for any prey</param>
 		/// <returns>True when it does</returns>
-		public static bool Hunts(string prefab, bool archer, int vikingBiome)
+		public static bool Hunts(string prefab, bool archer, int vikingBiome, string wanted = null)
 		{
 			if (!Find(prefab, out PreyKind kind) || (kind.ArcherOnly && !archer))
 			{
 				return(false);
+			}
+			if (prefab == FoughtOnTheWay && wanted == GreylingDrop)
+			{
+				return(true);
 			}
 			return(InReach(VikingGear.IndexOf(kind.Biome), vikingBiome));
 		}

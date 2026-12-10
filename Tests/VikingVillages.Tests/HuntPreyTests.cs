@@ -63,6 +63,20 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a Meadows viking hunts greylings when it's after their resin, but for nothing else, and that
+		/// resin doesn't bring any other prey past its biome into reach
+		/// </summary>
+		[Fact]
+		public void MeadowsHuntersTakeGreylingsForResin()
+		{
+			int meadows = Index(Heightmap.Biome.Meadows);
+			Assert.True(HuntPrey.Hunts("Greyling", false, meadows, "Resin"));
+			Assert.False(HuntPrey.Hunts("Greyling", false, meadows, "LeatherScraps"));
+			Assert.False(HuntPrey.Hunts("Draugr", false, meadows, "Resin"));
+			Assert.True(HuntPrey.Hunts("Greyling", false, Index(Heightmap.Biome.BlackForest), null));
+		}
+
+		/// <summary>
 		/// Checks that a Mountains viking hunts wolves, but not lox from the Plains, while a Plains viking does
 		/// </summary>
 		[Fact]

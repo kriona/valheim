@@ -956,7 +956,7 @@ An archer, or anyone in a village with no archer, hunts - and short of food, the
 
 | Biome | Prey | Only for archers |
 | --- | --- | --- |
-| Meadows | Boar, necks | Deer |
+| Meadows | Boar, necks, and greylings only for their resin | Deer |
 | Black Forest | Greylings | |
 | Swamp | Draugr | Leeches |
 | Mountains | Wolves | Drake hatchlings |

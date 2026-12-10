@@ -32,7 +32,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - A torch - never a Dverger circlet
 - No strength belt, wider pockets or deeper pockets
 - No trinket - none is of the Meadows
-- Hunts boar, necks and deer (archers only), only on Meadows ground
+- Hunts boar, necks, deer (archers only) and greylings for their resin, only on Meadows ground
 - NPC Vikings wear the simple undyed dress or tunic, 50% with the simple red or purple cap or the headband, and no cape, carrying a flint knife
 
 ### Black Forest Viking
@@ -46,7 +46,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - 10% a Dverger circlet in place of a torch
 - 20% a strength belt
 - 20% a trinket - Heart of the Forest, the only one they can prefer
-- Adds greylings to the Meadows' prey, on ground no harder than the Black Forest
+- Hunts greylings for anything they drop, not only their resin, on ground no harder than the Black Forest
 - NPC Vikings wear a plain brown, blue or yellow dress or a plain blue, red or yellow tunic, or a harvest tunic or dress with the straw hat, 50% with the blue tied headscarf or brown fur cap otherwise, and no cape, carrying a copper knife
 
 ### Swamp Viking
@@ -408,8 +408,8 @@ A Viking hunts the prey of their own biome and every biome before it - only on g
 
 | Biome | Adds to their prey | Archers only |
 | --- | --- | --- |
-| Meadows | Boar, necks | Deer |
-| Black Forest | Greylings | |
+| Meadows | Boar, necks, and greylings only for their resin | Deer |
+| Black Forest | Greylings for anything | |
 | Swamp | Draugr | Leeches |
 | Mountains | Wolves | Drakes |
 | Plains | Lox | Deathsquitos |

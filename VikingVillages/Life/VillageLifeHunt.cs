@@ -62,15 +62,16 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="creature">The creature</param>
 		/// <param name="archer">Whether the viking is an archer</param>
+		/// <param name="wanted">The prefab name of what the prey has to drop, or null for any prey</param>
 		/// <returns>True when it is</returns>
-		private bool IsPrey(Character creature, bool archer)
+		private bool IsPrey(Character creature, bool archer, string wanted)
 		{
 			if (creature == null || creature.IsDead() || creature.IsTamed() || FarmSpawns.IsLivestock(creature))
 			{
 				return(false);
 			}
 			int biome = ((viking != null) ? viking.BiomeIndex() : 0);
-			return(HuntPrey.Hunts(Utils.GetPrefabName(creature.gameObject), archer, biome));
+			return(HuntPrey.Hunts(Utils.GetPrefabName(creature.gameObject), archer, biome, wanted));
 		}
 
 		/// <summary>
@@ -235,7 +236,7 @@ namespace VikingVillages
 			List<Character> found = new List<Character>();
 			foreach (Character creature in Character.GetAllCharacters())
 			{
-				bool prey = (livestock ? (creature != null && !creature.IsDead() && FarmSpawns.IsLivestock(creature) && !ZombieState.IsZombie(creature)) : IsPrey(creature, archer));
+				bool prey = (livestock ? (creature != null && !creature.IsDead() && FarmSpawns.IsLivestock(creature) && !ZombieState.IsZombie(creature)) : IsPrey(creature, archer, wanted));
 				if (!prey || (wanted != null && !Drops(creature.gameObject, wanted)) || village.DistanceOutside(creature.transform.position) > reach || hunts.ContainsValue(creature))
 				{
 					continue;

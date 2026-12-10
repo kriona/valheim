@@ -733,7 +733,7 @@ A Viking is of their village's biome (see [Farms](#farms)), which sets their hea
 - No strength belts or pockets
 - The Viking with the bow also carries a melee weapon, and the rest carry one weapon of any kind
 - No Dverger circlets - every Viking lights their way with torches
-- They hunt boar and necks, and an archer deer too - never greylings, the Black Forest's prey, and never out onto the ground of a harder biome (see [Hunting](#hunting))
+- They hunt boar and necks, an archer deer too, and greylings only for their resin - never out onto the ground of a harder biome (see [Hunting](#hunting))
 - A Meadows village never goes mining ore, and goes mining stone only with a pickaxe in the village, and its workbench is level 2
 
 #### Black Forest
@@ -843,7 +843,7 @@ By day the Vikings keep their village going. [JOBS.md](JOBS.md) has every job in
 
   | Biome | Prey | Only for an archer |
   |---|---|---|
-  | Meadows | Boar, necks | Deer |
+  | Meadows | Boar, necks, and greylings only for their resin | Deer |
   | Black Forest | Greylings | |
   | Swamp | Draugr | Leeches |
   | Mountains | Wolves | Drakes |
