@@ -288,3 +288,19 @@ A ship of Vikings sails past a player out at sea on its way to sail off the edge
 - It passes the player out on the water 30-90 meters from them, in water at least 4 meters deep, as far in front of where they look and as near them as it can, and sails from there to the edge of the world
 - Its way keeps to the sea, and a longship keeps out of the Ashlands' boiling water, going around it. A drakkar sails through it
 - With no way from there to the edge - like from a lake the sea fills with no way out - no ship comes, and it waits to try again the next day
+- It sets out 10 meters inside the edge of the ground loaded around the player, where the game runs the world, so it comes in from out of sight. Where it sets out is as near where the player looks as it can be while turning the ship least to head on past them, at least 40 meters from where it passes them, with water at least 4 meters deep all the way there. With nowhere like that, no ship comes, and it waits to try again the next day
+- It comes in under sail, put on the water without the sound of building it. Caught on rocks or land, it makes for the next point of its way
+
+**The ship**
+
+- A longship for Vikings of the Mountains, the Plains or the Mistlands, and a drakkar for those of the Ashlands or the Deep North, with 5-10 PC Vikings of that biome on board - never NPC or Dvergr Vikings. Each is rolled up like any Viking of the biome, with its gear, but belongs to no village
+- At night, up to 4 of them, never more than half, hold torches, and never the one at the helm. The rest have no light, putting away any dverger circlet
+- Halfway through the time it's expected to be within the ground loaded around the player, one of them who isn't at the helm uses Moder's power for the wind, and one does again every 5 minutes after. Every PC Viking of the Mountains and later knows it (see [Forsaken Powers](LOGIC.md#forsaken-powers)). The ship uses no other power for the wind
+- While a player who isn't on it is within 60 meters, one of them who isn't at the helm shouts to them now and then - about the sea serpents they hunt, the leviathans they look for and the edge of the world they sail to (see [DIALOG.md](DIALOG.md#sailing))
+- Once it's past the player and about to sail out of the ground loaded around every player, with no player on board, it leaves the world with its crew - all but any swimming within 60 meters of a player, who go their own way. It goes the same way once it sails over the edge of the world, or once nobody of its crew has been on it for a while
+- A ship left out of every player's reach before it could leave - like when the player it came to goes through a portal or leaves the world - is taken away by the server within 10 seconds
+
+**Seen or not**
+
+- The ship counts as seen once it's on the screen of the player it came to, within 300 meters, with its hull or the top of its mast not hidden behind the ground
+- A ship that leaves without being seen gives the day back, as if it never came, and another comes later - from an hour after it left to the end of the next day

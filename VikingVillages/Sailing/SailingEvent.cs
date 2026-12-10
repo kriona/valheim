@@ -115,7 +115,7 @@ namespace VikingVillages
 		public static void Register()
 		{
 			ZRoutedRpc.instance.Register<int, int, Vector3, long>(SendRpc, SailingLaunch.OnSend);
-			ZRoutedRpc.instance.Register<long, int>(AnswerRpc, OnAnswer);
+			ZRoutedRpc.instance.Register<long, int, ZDOID>(AnswerRpc, OnAnswer);
 			ZRoutedRpc.instance.Register<int>(ForceRpc, OnForce);
 			ZRoutedRpc.instance.Register<int>(CameRpc, OnCame);
 			ZRoutedRpc.instance.Register(AskRpc, OnAsk);
@@ -126,6 +126,8 @@ namespace VikingVillages
 			askedPeer = 0L;
 			forcedPeer = 0L;
 			forcedBiome = -1;
+			nextSweep = 0f;
+			missingSince.Clear();
 			SailingLaunch.Forget();
 		}
 
@@ -153,6 +155,7 @@ namespace VikingVillages
 				}
 				Load();
 			}
+			Sweep();
 			long today = EnvMan.instance.GetDay();
 			if (SailingRules.Rolls(record.GetLong(RolledDayKey, -1L), record.GetLong(LastDayKey, -1L), record.GetBool(PendingKey), today))
 			{
@@ -346,7 +349,8 @@ namespace VikingVillages
 		/// <param name="sender">The game that answered</param>
 		/// <param name="token">The token the server asked with</param>
 		/// <param name="outcome">What became of the ship (see Outcome)</param>
-		private static void OnAnswer(long sender, long token, int outcome)
+		/// <param name="ship">The ship's ZDO when it was sent, or ZDOID.None</param>
+		private static void OnAnswer(long sender, long token, int outcome, ZDOID ship)
 		{
 			if (ZNet.instance == null || !ZNet.instance.IsServer() || EnvMan.instance == null)
 			{
@@ -373,6 +377,12 @@ namespace VikingVillages
 					record.Set(DayBeforeKey, record.GetLong(LastDayKey, -1L));
 					record.Set(LastDayKey, (long)EnvMan.instance.GetDay());
 					record.Set(PendingKey, false);
+					if (ship != ZDOID.None)
+					{
+						List<ZDOID> ships = Ships();
+						ships.Add(ship);
+						SetShips(ships);
+					}
 					Plugin.Log.LogInfo("Sailing: a ship was sent, and the event cools down until day " + (EnvMan.instance.GetDay() + SailingRules.CooldownDays));
 					TestLog.Count("Events", "Sailing ships");
 					break;
@@ -547,9 +557,148 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="token">The token the server asked with</param>
 		/// <param name="outcome">What became of it</param>
-		public static void Answer(long token, Outcome outcome)
+		/// <param name="ship">The ship's ZDO when it was sent, so the server takes it away once it's out of every player's
+		/// reach (see Sweep)</param>
+		public static void Answer(long token, Outcome outcome, ZDOID ship = default(ZDOID))
 		{
-			ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.instance.GetServerPeerID(), AnswerRpc, token, (int)outcome);
+			ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.instance.GetServerPeerID(), AnswerRpc, token, (int)outcome, ship);
+		}
+
+		/// <summary>
+		/// On the record, the ZDOs of the ships sent and not yet gone
+		/// </summary>
+		private static readonly int ShipsKey = "kriona.VikingVillages.sailingShips".GetStableHashCode();
+
+		/// <summary>
+		/// How often the server looks for ships out of every player's reach, and how long a ship's ZDO can be missing,
+		/// before it has reached the server or once it's gone, before it's forgotten, in seconds
+		/// </summary>
+		private const float SweepInterval = 10f;
+		private const float MissingMost = 60f;
+
+		/// <summary>
+		/// When the server next looks for ships out of every player's reach, in Time.time seconds, and since when each
+		/// ship it couldn't find has been missing
+		/// </summary>
+		private static float nextSweep;
+		private static readonly Dictionary<ZDOID, float> missingSince = new Dictionary<ZDOID, float>();
+
+		/// <summary>
+		/// Reads the ships sent and not yet gone from the record
+		/// </summary>
+		/// <returns>Their ZDOs</returns>
+		private static List<ZDOID> Ships()
+		{
+			List<ZDOID> ships = new List<ZDOID>();
+			byte[] bytes = record.GetByteArray(ShipsKey);
+			if (bytes == null)
+			{
+				return(ships);
+			}
+			ZPackage package = new ZPackage(bytes);
+			int count = package.ReadInt();
+			for (int i = 0; i < count; i++)
+			{
+				ships.Add(package.ReadZDOID());
+			}
+			return(ships);
+		}
+
+		/// <summary>
+		/// Writes the ships sent and not yet gone to the record
+		/// </summary>
+		/// <param name="ships">Their ZDOs</param>
+		private static void SetShips(List<ZDOID> ships)
+		{
+			ZPackage package = new ZPackage();
+			package.Write(ships.Count);
+			foreach (ZDOID ship in ships)
+			{
+				package.Write(ship);
+			}
+			record.Set(ShipsKey, package.GetArray());
+		}
+
+		/// <summary>
+		/// Takes away, every SweepInterval seconds, each ship sent that's out of every player's reach - left behind when
+		/// the player it came to went through a portal or left the world, before it could sail out of reach itself (see
+		/// SailingShip.Leave) - with its crew, and comes again later when the player it came to never saw it
+		/// </summary>
+		private static void Sweep()
+		{
+			if (Time.time < nextSweep)
+			{
+				return;
+			}
+			nextSweep = Time.time + SweepInterval;
+			List<ZDOID> ships = Ships();
+			if (ships.Count == 0)
+			{
+				return;
+			}
+			List<Vector3> players = new List<Vector3>(Players(out Dictionary<long, string> _).Values);
+			List<ZDOID> kept = new List<ZDOID>();
+			foreach (ZDOID id in ships)
+			{
+				ZDO ship = ZDOMan.instance.GetZDO(id);
+				if (ship == null)
+				{
+					if (!missingSince.TryGetValue(id, out float since))
+					{
+						missingSince[id] = Time.time;
+						kept.Add(id);
+					}
+					else if (Time.time - since < MissingMost)
+					{
+						kept.Add(id);
+					}
+					else
+					{
+						missingSince.Remove(id);
+					}
+					continue;
+				}
+				missingSince.Remove(id);
+				if (players.Exists((Vector3 at) => ZNetScene.InActiveArea(ship.GetPosition(), at)))
+				{
+					kept.Add(id);
+					continue;
+				}
+				TakeAway(ship);
+			}
+			if (kept.Count != ships.Count)
+			{
+				SetShips(kept);
+			}
+		}
+
+		/// <summary>
+		/// Takes a ship out of every player's reach away with its crew, coming again later when the player it came to never
+		/// saw it
+		/// </summary>
+		/// <param name="ship">The ship's ZDO</param>
+		private static void TakeAway(ZDO ship)
+		{
+			int crew = 0;
+			foreach (ZDOID id in SailingShip.CrewZdos(ship))
+			{
+				ZDO member = ZDOMan.instance.GetZDO(id);
+				if (member != null)
+				{
+					member.SetOwner(ZDOMan.GetSessionID());
+					ZDOMan.instance.DestroyZDO(member);
+					crew++;
+				}
+			}
+			bool seen = ship.GetBool(SailingShip.SeenKey);
+			Plugin.Log.LogInfo("Sailing: the ship at " + ship.GetPosition().ToString("F0") + " was left out of every player's reach, and was taken away with " + crew + " of its crew" + (seen ? "" : ", never seen"));
+			TestLog.Count("Events", "Sailing ships taken away");
+			if (!seen && ship.GetInt(VikingBoat.SailingKey) == (int)Kind.Pass + 1)
+			{
+				OnAnswer(ZNet.GetUID(), ship.GetLong(SailingShip.TokenKey, 0L), (int)Outcome.Unseen, ZDOID.None);
+			}
+			ship.SetOwner(ZDOMan.GetSessionID());
+			ZDOMan.instance.DestroyZDO(ship);
 		}
 	}
 }

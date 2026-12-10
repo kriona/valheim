@@ -57,6 +57,12 @@ namespace VikingVillages
 		public static readonly int KeptKey = "kriona.VikingVillages.boatKept".GetStableHashCode();
 
 		/// <summary>
+		/// On a boat, that it's a Sailing event's ship (see SailingShip) - what it came for, one more than
+		/// SailingEvent.Kind - or 0 for any other
+		/// </summary>
+		public static readonly int SailingKey = "kriona.VikingVillages.boatSailing".GetStableHashCode();
+
+		/// <summary>
 		/// How far past a village's edge the far shore can be for the village to count as on the shore, and the boat to
 		/// be left for it, in meters - as far out as a village's own boat is moored (see VillageBoatSite)
 		/// </summary>
@@ -495,8 +501,9 @@ namespace VikingVillages
 		/// <param name="land">Where it lets its crew off, ashore</param>
 		/// <param name="seaStart">The index of the first sea leg in the vikings' road</param>
 		/// <param name="ashore">The index of the waypoint ashore in the vikings' road</param>
+		/// <param name="sailing">For a Sailing event's ship, what it comes for, one more than SailingEvent.Kind, or 0</param>
 		/// <returns>The boat, or null when it couldn't be built</returns>
-		public static VikingBoat Build(GameObject prefab, Vector3 spot, Vector3 facing, string group, int index, List<string> crew, TravelRoad route, Vector3 land, int seaStart, int ashore)
+		public static VikingBoat Build(GameObject prefab, Vector3 spot, Vector3 facing, string group, int index, List<string> crew, TravelRoad route, Vector3 land, int seaStart, int ashore, int sailing = 0)
 		{
 			facing.y = 0f;
 			Quaternion rotation = ((facing.sqrMagnitude > 0.01f) ? Quaternion.LookRotation(facing) : Quaternion.identity);
@@ -518,13 +525,24 @@ namespace VikingVillages
 			zdo.Set(AshoreKey, ashore);
 			zdo.Set(PhaseKey, (int)Phase.Boarding);
 			zdo.Set(PhaseAtKey, NetTime.Now());
+			VikingBoat boat = instance.GetComponent<VikingBoat>();
+			// A Sailing ship comes in under sail from out of sight, so it's put down without the sound of building it. It
+			// was marked only after it woke, so its part of the event is added here
+			if (sailing > 0)
+			{
+				zdo.Set(SailingKey, sailing);
+				if (boat != null && boat.Sailing == null)
+				{
+					boat.Sailing = instance.AddComponent<SailingShip>();
+				}
+			}
 			Piece piece = instance.GetComponent<Piece>();
-			if (piece != null)
+			if (piece != null && sailing == 0)
 			{
 				piece.m_placeEffect.Create(spot, rotation, instance.transform);
 			}
 			Take(ship);
-			return(instance.GetComponent<VikingBoat>());
+			return(boat);
 		}
 
 		/// <summary>
@@ -588,8 +606,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Sets a boat just built for a quest's vikings coming home under way, its crew already on board, holding still a
-		/// moment for them to load onto it
+		/// Sets a boat just built with its crew already on board under way - a quest's vikings coming home, or a Sailing
+		/// ship - holding still a moment for them to load onto it
 		/// </summary>
 		public void StartHomeward()
 		{
@@ -658,8 +676,17 @@ namespace VikingVillages
 				{
 					settleUntil = Time.time + SettleTime;
 				}
+				if (nview.GetZDO().GetInt(SailingKey) > 0)
+				{
+					Sailing = gameObject.AddComponent<SailingShip>();
+				}
 			}
 		}
+
+		/// <summary>
+		/// For a Sailing event's ship, what it does beyond any other boat (see SailingShip), or null
+		/// </summary>
+		public SailingShip Sailing { get; private set; }
 
 		/// <summary>
 		/// Forgets the boat as it unloads or breaks
@@ -1297,11 +1324,23 @@ namespace VikingVillages
 			{
 				return;
 			}
+			// A Sailing ship can steer itself in place of its way (see SailingShip.Steer)
+			if (Sailing != null && Sailing.Steer(dt))
+			{
+				crewlessSince = -1f;
+				return;
+			}
 			if (CrewAboard() == 0)
 			{
 				crewlessSince = ((crewlessSince < 0f) ? Time.time : crewlessSince);
 				if (Time.time - crewlessSince > CrewlessTime)
 				{
+					// A Sailing ship with nobody left to sail it goes as it came (see SailingShip.Crewless)
+					if (Sailing != null)
+					{
+						Sailing.Crewless();
+						return;
+					}
 					SetPhase(Phase.Landing);
 					return;
 				}
@@ -1320,7 +1359,8 @@ namespace VikingVillages
 				stuckDistance = float.MaxValue;
 				return;
 			}
-			if (leg >= route.Count && distance < LandReach)
+			// A Sailing ship's way ends past the edge of the world, which it goes over rather than landing
+			if (leg >= route.Count && distance < LandReach && Sailing == null)
 			{
 				if (ComeIn(dt, distance, target))
 				{
@@ -1338,6 +1378,16 @@ namespace VikingVillages
 				{
 					stuckTimes++;
 					backUntil = Time.time + BackTime;
+					// A Sailing ship stuck on its way makes for the next point of it, out at sea, rather than letting its
+					// crew off
+					if (stuckTimes >= StuckLimit && Sailing != null && leg < route.Count)
+					{
+						Plugin.Log.LogInfo("Boat: Sailing ship " + Key + " is stuck at " + transform.position.ToString("F0") + ", and makes for the next point of its way");
+						nview.GetZDO().Set(LegKey, leg + 1);
+						stuckTimes = 0;
+						stuckDistance = float.MaxValue;
+						return;
+					}
 					if (stuckTimes >= StuckLimit)
 					{
 						Plugin.Log.LogInfo("Boat: " + Key + " is stuck at " + transform.position.ToString("F0") + ", and lets its crew off there");

@@ -1227,6 +1227,14 @@ A Dvergr envoy in a [city](CITIES.md#dvergr-envoy-city-edition) (see [In a City]
 | As above, when the Dvergr only sold | "We bring arrows. Food. Marble."<br>"We'll take all we need."<br>"Hm. Coin first."<br><br>"Dvergr goods. Best goods."<br>"And priced like it. Still, I'll take them."<br>"Hm. Wise." | The Dvergr mages, with the NPC Merchant answering |
 | As above, when there was nothing to trade | "Nothing to trade?"<br>"Not today, I'm afraid."<br>"Hm. Next time." | The Dvergr mages, with the NPC Merchant answering |
 
+## Sailing
+
+A Sailing ship (see [EVENTS.md](EVENTS.md#sailing)) carries only PC Vikings, so none of these lines are said by NPC or Dvergr Vikings. On board, its Vikings also say what the Vikings of any boat say at sea (see [Speech](#speech)).
+
+| When | Seen within | Lines | Who |
+|---|---|---|---|
+| One of a ship's Vikings but the one at the helm shouts to you while you're within 60 m of it and not on it - 2-5 seconds after you come that near, and every 18-32 seconds while you are | 40 m, 8 s | "Ho there! Seen any sea serpents about? We're hunting one!"<br>"We're after serpents! Have you seen one break the water hereabouts?"<br>"A serpent's scale for every one of us, that's the plan!"<br>"Keep to the shallows, friend - we're baiting serpents out here!"<br>"We're looking for a leviathan! Have you seen one?"<br>"Somewhere out here a leviathan sleeps, and we mean to find it!"<br>"Ever stood on a leviathan's back? We aim to!"<br>"We're sailing to the edge of the world!"<br>"Off to see where the sea falls away! Farewell!"<br>"They say the world ends past the last shore. We're going to see it for ourselves!"<br>"Valhalla waits past the edge of the world, and so do we!"<br>"Hail, friend! Fair winds to you!"<br>"Hail! A fine day to be out on the water!" | PC |
+
 ## Harvest Festival
 
 While a [city](CITIES.md#prepare-for-harvest-festival) prepares for its Harvest Festival and on the day (see [Harvest Festival](EVENTS.md#harvest-festival) in EVENTS.md), its Vikings talk about it - 40% of the time a Viking you know talks to you, after what it says about its training, its watch, your clothes and its quests, and half of those times about their work for it, when their profession has lines for it. 30% of the talks two of them have are about it too. On the day, a traveler or a Wandering Trader you know talks about it 40% of the time. "Low" is the city's food short of Enough (see [Food](CITIES.md#food)).

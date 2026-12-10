@@ -1129,11 +1129,12 @@ namespace VikingVillages
 		/// <summary>
 		/// Uses Moder's power for the boat, every WindPowerInterval seconds, while it sails into a wind the power would turn
 		/// (see VikingBoat.WindAgainst) with nobody on board under it - as it sets off, and again once the last use wears
-		/// off, by whichever of the crew who know the power is first ready (see VikingPowers.UseForWind)
+		/// off, by whichever of the crew who know the power is first ready (see VikingPowers.UseForWind). A Sailing
+		/// ship's crew uses it when its ship says instead (see SailingShip)
 		/// </summary>
 		private void UpdateWindPower()
 		{
-			if (Time.time < nextWindPower)
+			if (myBoat.Sailing != null || Time.time < nextWindPower)
 			{
 				return;
 			}
