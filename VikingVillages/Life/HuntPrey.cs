@@ -85,6 +85,7 @@ namespace VikingVillages
 			new PreyKind("Lox", Heightmap.Biome.Plains, false, true, true),
 			new PreyKind("Deathsquito", Heightmap.Biome.Plains, true, true, true),
 			new PreyKind("Hare", Heightmap.Biome.Mistlands, false, false, false),
+			new PreyKind("Seeker", Heightmap.Biome.Mistlands, false, true, true),
 			new PreyKind("Asksvin", Heightmap.Biome.AshLands, false, true, true),
 			new PreyKind("Volture", Heightmap.Biome.AshLands, true, true, true),
 			new PreyKind("Moose", Heightmap.Biome.DeepNorth, false, true, true),

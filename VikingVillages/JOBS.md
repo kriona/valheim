@@ -961,7 +961,7 @@ An archer, or anyone in a village with no archer, hunts - and short of food, the
 | Swamp | Draugr | Leeches |
 | Mountains | Wolves | Drake hatchlings |
 | Plains | Lox | Deathsquitos |
-| Mistlands | Hares | |
+| Mistlands | Hares, seekers | |
 | Ashlands | Asksvin | Voltures |
 | Deep North | Moose, seals | |
 

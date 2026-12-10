@@ -414,7 +414,7 @@ A Viking hunts the prey of their own biome and every biome before it - only on g
 | Swamp | Draugr | Leeches |
 | Mountains | Wolves | Drakes |
 | Plains | Lox | Deathsquitos |
-| Mistlands | Hares | |
+| Mistlands | Hares, seekers | |
 | Ashlands | Asksvin | Voltures |
 | Deep North | Moose, seals | |
 

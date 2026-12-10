@@ -130,6 +130,22 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a Mistlands viking hunts seekers, with or without a bow, as a party and only with no other seeker
+		/// near, while a Plains viking and a seeker soldier are left out
+		/// </summary>
+		[Fact]
+		public void MistlandsVikingHuntsSeekers()
+		{
+			Assert.True(HuntPrey.Hunts("Seeker", false, Index(Heightmap.Biome.Mistlands)));
+			Assert.True(HuntPrey.Hunts("Seeker", true, Index(Heightmap.Biome.Mistlands)));
+			Assert.False(HuntPrey.Hunts("Seeker", true, Index(Heightmap.Biome.Plains)));
+			Assert.False(HuntPrey.Hunts("SeekerBrute", false, Index(Heightmap.Biome.Mistlands)));
+			Assert.False(HuntPrey.IsHarmless("Seeker"));
+			Assert.False(HuntPrey.Ignores("Seeker", "Seeker"));
+			Assert.True(HuntPrey.ForParty("Seeker"));
+		}
+
+		/// <summary>
 		/// Checks that every kind of prey is listed once, and every biome has some
 		/// </summary>
 		[Fact]
