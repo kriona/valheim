@@ -51,7 +51,7 @@ namespace VikingVillages
 
 	/// <summary>
 	/// Keeps the local player from taking a piece down with the hammer in a city that doesn't welcome them, telling them
-	/// why
+	/// why - but not from repairing it, which asks the same (see CityBuildingRepairPatch)
 	/// </summary>
 	[HarmonyPatch(typeof(Player), nameof(Player.CheckCanRemovePiece))]
 	public static class CityBuildingRemovePatch
@@ -64,7 +64,7 @@ namespace VikingVillages
 		/// <param name="__result">Whether it can be removed</param>
 		private static void Postfix(Player __instance, Piece piece, ref bool __result)
 		{
-			if (!__result || __instance != Player.m_localPlayer || piece == null)
+			if (!__result || __instance != Player.m_localPlayer || piece == null || CityBuilding.Repairing)
 			{
 				return;
 			}
@@ -74,6 +74,31 @@ namespace VikingVillages
 				VillageFavor.Refuse(why);
 				__result = false;
 			}
+		}
+	}
+
+	/// <summary>
+	/// Notes while the local player repairs a piece with the hammer, so CityBuildingRemovePatch lets the repair through
+	/// in a city that doesn't welcome them
+	/// </summary>
+	[HarmonyPatch(typeof(Player), nameof(Player.Repair))]
+	public static class CityBuildingRepairPatch
+	{
+		/// <summary>
+		/// Notes the repair as it starts
+		/// </summary>
+		/// <param name="__instance">The player</param>
+		private static void Prefix(Player __instance)
+		{
+			CityBuilding.Repairing = (__instance == Player.m_localPlayer);
+		}
+
+		/// <summary>
+		/// Clears the note once the repair is done, even when it throws
+		/// </summary>
+		private static void Finalizer()
+		{
+			CityBuilding.Repairing = false;
 		}
 	}
 

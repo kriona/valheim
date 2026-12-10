@@ -16,6 +16,12 @@ namespace VikingVillages
 		private static string ghostRefusal;
 
 		/// <summary>
+		/// Whether the local player is repairing a piece with the hammer - the game asks whether they can take the piece
+		/// down before repairing it, which a city lets them repair whether or not it welcomes them
+		/// </summary>
+		public static bool Repairing;
+
+		/// <summary>
 		/// Says why the local player can't build or take down something at a point - one inside a city that doesn't
 		/// welcome them
 		/// </summary>
