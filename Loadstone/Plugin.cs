@@ -19,6 +19,11 @@ namespace Loadstone
 		/// </summary>
 		public static ConfigEntry<KeyboardShortcut> CycleKey;
 
+		/// <summary>
+		/// Whether a ward you build lets in the players of the wards around it that you can use
+		/// </summary>
+		public static ConfigEntry<bool> ShareAccess;
+
 		internal static ManualLogSource Log;
 
 		private ConfigWatcher watcher;
@@ -31,6 +36,7 @@ namespace Loadstone
 			Log = Logger;
 			ModSwitch.Bind(Config);
 			CycleKey = Config.Bind("General", "CycleKey", new KeyboardShortcut(KeyCode.J), "Key to press while looking at a ward you built to change what it keeps loaded - not kept loaded, loaded when a player is near, or always loaded - a Unity KeyCode name, optionally with modifiers, e.g. J or LeftControl + J, and None turns the key off while keeping what each ward keeps loaded");
+			ShareAccess = Config.Bind("General", "ShareAccess", true, "true has a ward you build let in the players of the wards its circle overlaps that you can use yourself - the player who built each and the players added to it - so they don't have to be online to be added, while false leaves it letting in only you, as the game does");
 			watcher = new ConfigWatcher(Config, Logger, PluginName);
 			KeyClaims.Add(() => CycleKey.Value.MainKey, WardKey.KeyTaken);
 			ModSwitch.Start(PluginGuid, OnSwitched);

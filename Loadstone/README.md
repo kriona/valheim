@@ -15,12 +15,17 @@ The area kept loaded is the one the game loads around a player standing at the w
 
 An always loaded ward costs the server as much as a player standing there would, so keep them to the places that need them.
 
+## Sharing Wards
+
+A ward you build lets in the players of the wards around it - every ward its circle overlaps that you can use yourself, as its builder or a player added to it, with that ward's builder and the players added to it. A base shared by a group grows with each ward any of them builds, without the others having to be online to add themselves while its builder turns it off. You're told how many players it let in, and its hover text lists them. The game doesn't let a ward's builder take a player off it, so turn `ShareAccess` off before building a ward that should let in only you.
+
 ## Configuration
 
 `BepInEx\config\kriona.Loadstone.cfg` is created on first run, and changes take effect as soon as the file is saved. You do not need to restart Valheim or rejoin the world.
 
 - `Enabled` - `false` disables this mod, and the world around the wards unloads as it does when a player leaves. What each ward keeps loaded is kept until the mod is re-enabled (default `true`)
 - `CycleKey` - the key to press while looking at a ward you built, optionally with modifiers, e.g. `J` or `LeftControl + J` - `None` turns the key off while keeping what each ward keeps loaded (default `J`)
+- `ShareAccess` - `true` has a ward you build let in the players of the wards around it that you can use, while `false` leaves it letting in only you, as the game does (default `true`)
 
 ## Installation
 
@@ -31,4 +36,4 @@ By hand:
 1. Install BepInExPack for Valheim from [Thunderstore](https://thunderstore.io/c/valheim/p/denikson/BepInExPack_Valheim/) or [Nexus Mods](https://www.nexusmods.com/valheim/mods/3605)
 2. Extract the zip into your Valheim folder, or copy `Loadstone.dll` into `BepInEx\plugins`
 
-On a server, the server needs it for any ward to be kept loaded, and so does every player who sets wards. A ward kept loaded when a player is near only runs for the players who have it, while one kept always loaded runs on the server for everyone.
+On a server, the server needs it for any ward to be kept loaded, and so does every player who sets wards. A ward lets in the players of the wards around it when the player who builds it has the mod, whether the server or anyone else does. A ward kept loaded when a player is near only runs for the players who have it, while one kept always loaded runs on the server for everyone.

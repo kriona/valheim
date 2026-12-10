@@ -42,6 +42,23 @@ namespace Loadstone.Wards
 	}
 
 	/// <summary>
+	/// Lets a ward the local player builds in the players of the wards around it (see WardAccess.Share) - the game sets
+	/// a ward up only as the player who placed it builds it
+	/// </summary>
+	[HarmonyPatch(typeof(PrivateArea), nameof(PrivateArea.Setup))]
+	public static class WardPlacedPatch
+	{
+		/// <summary>
+		/// Lets them in once the game has named the ward's builder
+		/// </summary>
+		/// <param name="__instance">The ward</param>
+		private static void Postfix(PrivateArea __instance)
+		{
+			WardAccess.Share(__instance);
+		}
+	}
+
+	/// <summary>
 	/// Registers the mod's RPCs in each world - also while the mod is turned off, since an RPC can't be registered
 	/// again once it's back on. While it's off, a ward changed is ignored, and the area the server sends is only kept
 	/// until it's back on
