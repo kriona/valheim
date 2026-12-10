@@ -260,7 +260,7 @@ Unless the profession says otherwise:
 - Free time comes in the schedule, and in place of work that isn't needed that day. In it, Vikings idle, stroll and talk
 - "Free time (Mind the Shop)" - the Viking has finished their work for the day and idles in their shop for up to 2 hours, then may leave and walk around town
 - An Adventurer, Hunter, Woodcutter or the PC Forager with nothing to do for their profession that day (an Adventurer with no quest, a Hunter with enough lox meat in the city, a Woodcutter with enough wood, say) takes up a needed profession for the day: Hunter, Forager, Farmer, Woodcutter or Maintenance Worker, other than their own. They try them in an order of their own each day and keep the first with work for them until the day ends, going on that profession's quests that day as well as their own. Only with nothing needed in any of them is their work time free time. The Watch and the Farm Guards, whose work doesn't come and go, never take one up. When food is very low, Adventurers take up Hunter or Farmer in place of a quest that isn't critical (see [Adventurer](#adventurer))
-- PC Vikings also train and teach forsaken powers in their free time
+- ✅PC Vikings also train on the barracks' T.W.I.G. whenever they have free time, after dark too, since the city is lit ([Train](JOBS.md#train) in JOBS.md), and teach forsaken powers in their free time at dusk ([Teach a Forsaken Power](JOBS.md#teach-a-forsaken-power) in JOBS.md)
 
 ## Gear
 
