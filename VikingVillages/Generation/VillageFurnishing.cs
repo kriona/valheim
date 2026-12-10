@@ -230,6 +230,14 @@ namespace VikingVillages
 		private const float WallRayHeight = 1f;
 
 		/// <summary>
+		/// How far to each side of the ray from a house's middle the two more rays measuring how far a wall is are cast,
+		/// in meters (see WallDistance) - a farm's farmhouse has its middle on the line where two of its 2 meter wall and
+		/// roof pieces meet, and a ray along that line can pass between them, while one this far off it can't be on such
+		/// a line too
+		/// </summary>
+		private const float WallRaySpread = 0.3f;
+
+		/// <summary>
 		/// How high above a point the floor is looked for from - low enough to stay under the roof, since a house's
 		/// middle can be partway up its walls - how far down, and how far a cell's floor can be from the house's and
 		/// still be the same floor, in meters
@@ -2672,7 +2680,9 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Finds how far a wall is from a point along a direction
+			/// Finds how far a wall is from a point along a direction - the nearest wall met by a level ray from the point or
+			/// from WallRaySpread to either side of it, so a ray running along the line where two wall or roof pieces meet
+			/// doesn't leave the wall unfound
 			/// </summary>
 			/// <param name="from">The point</param>
 			/// <param name="direction">The direction</param>
@@ -2685,19 +2695,22 @@ namespace VikingVillages
 				// is something taken away this frame, like a rock cleared off the farm (see Gone)
 				Vector3 across = Vector3.Cross(Vector3.up, direction);
 				float found = float.MaxValue;
-				foreach (RaycastHit wall in Physics.RaycastAll(from, direction, reach, solidMask, QueryTriggerInteraction.Ignore))
+				foreach (float side in new float[] { 0f, -WallRaySpread, WallRaySpread })
 				{
-					if (wall.distance >= found || Gone(wall.collider))
+					foreach (RaycastHit wall in Physics.RaycastAll(from + across * side, direction, reach, solidMask, QueryTriggerInteraction.Ignore))
 					{
-						continue;
-					}
-					Vector3 extent = wall.collider.bounds.size;
-					float width = Mathf.Abs(extent.x * across.x) + Mathf.Abs(extent.z * across.z);
-					Piece piece = wall.collider.GetComponentInParent<Piece>();
-					bool isContainer = (wall.collider.GetComponentInParent<Container>() != null);
-					if (CountsAsWall(piece != null, ((piece != null) ? piece.m_category : Piece.PieceCategory.Misc), isContainer, width))
-					{
-						found = wall.distance;
+						if (wall.distance >= found || Gone(wall.collider))
+						{
+							continue;
+						}
+						Vector3 extent = wall.collider.bounds.size;
+						float width = Mathf.Abs(extent.x * across.x) + Mathf.Abs(extent.z * across.z);
+						Piece piece = wall.collider.GetComponentInParent<Piece>();
+						bool isContainer = (wall.collider.GetComponentInParent<Container>() != null);
+						if (CountsAsWall(piece != null, ((piece != null) ? piece.m_category : Piece.PieceCategory.Misc), isContainer, width))
+						{
+							found = wall.distance;
+						}
 					}
 				}
 				// A door counts as shut, so with it swung open the grid stops at its doorway rather than reaching out of the
