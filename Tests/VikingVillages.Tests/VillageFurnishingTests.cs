@@ -164,6 +164,24 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a village is done putting up its crafting stations only once they've been put up the first time
+		/// and it has every one or has used up its 5 tries again
+		/// </summary>
+		/// <param name="added">Whether its stations have been put up the first time</param>
+		/// <param name="retries">How many more times they've been tried</param>
+		/// <param name="expected">Whether it's done</param>
+		[Theory]
+		[InlineData(false, 0, false)]
+		[InlineData(false, 5, false)]
+		[InlineData(true, 0, false)]
+		[InlineData(true, 4, false)]
+		[InlineData(true, 5, true)]
+		public void StationsSettleOnceAllInOrTriesUsedUp(bool added, int retries, bool expected)
+		{
+			Assert.Equal(expected, VillageFurnishing.StationsSettled(added, retries));
+		}
+
+		/// <summary>
 		/// Checks that a single wall hit gives the way it runs, folded into a quarter turn
 		/// </summary>
 		[Fact]

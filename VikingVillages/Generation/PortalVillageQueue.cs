@@ -12,8 +12,9 @@ namespace VikingVillages
 	/// each other, and its village is set up in the second pass. Once no question waits, the second pass runs the area
 	/// around each village found in turn in the game of a player whose game is quiet (see Quiet), the way it runs the
 	/// area around a ward (see WardSimulation), until the village's paths are laid, its pieces put right and its vikings
-	/// come. An Ashlands or Deep North village's portal home is answered only once its village is set up, so it opens on
-	/// a village that's ready, and the second pass takes those villages first
+	/// come, and then on while it tries again to put up crafting stations that found no room. An Ashlands or Deep North
+	/// village's portal home is answered only once its village is set up, so it opens on a village that's ready, and the
+	/// second pass takes those villages first
 	/// </summary>
 	internal static class PortalVillageQueue
 	{
@@ -40,8 +41,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// How long after a client last asked about a portal the server still starts on it, since a client asks only while
-		/// its game is settled, and the most seconds the server runs a village's area waiting for it to be set up, in
-		/// seconds
+		/// its game is settled, and the most seconds the server runs a village's area waiting for it to be set up and put
+		/// up its crafting stations, in seconds
 		/// </summary>
 		private const float AskAge = AskInterval * 2f + CheckInterval;
 		private const float ReadyMax = 600f;
@@ -97,6 +98,12 @@ namespace VikingVillages
 		private static float runSince;
 
 		/// <summary>
+		/// Whether the village whose area is running is set up, its area kept running only while it puts up crafting
+		/// stations that found no room yet (see VillageFurnishing.StationsSettled)
+		/// </summary>
+		private static bool waitingOnStations;
+
+		/// <summary>
 		/// On the server, when each player's game last said it was quiet, by their session - and on a player's game,
 		/// when it next says it's quiet
 		/// </summary>
@@ -149,6 +156,7 @@ namespace VikingVillages
 			setups.Clear();
 			setting = null;
 			runner = 0L;
+			waitingOnStations = false;
 			quietAt.Clear();
 			nextQuiet = 0f;
 			Quiet = false;
@@ -450,11 +458,13 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works on the villages found waiting to be set up, on the server - keeping the one whose area is running going in
-		/// its player's game (see RunningFor) until it's set up (see IsSetUp), its player leaves or it has run ReadyMax
-		/// seconds, then, once no question waits, starting on the next, an Ashlands or Deep North village's first, in the
-		/// game of a player whose game is quiet and isn't building a city in the background, the player who asked
-		/// preferred. One set up already is done with, and one with no village is dropped with a warning (see NoVillage),
-		/// and either way an Ashlands or Deep North village's portal home is answered
+		/// its player's game (see RunningFor) until it's set up (see IsSetUp) and done putting up its crafting stations
+		/// (see KeepsRunning), its player leaves or it has run ReadyMax seconds, then, once no question waits, starting on
+		/// the next, an Ashlands or Deep North village's first, in the game of a player whose game is quiet and isn't
+		/// building a city in the background, the player who asked preferred. An Ashlands or Deep North village's portal
+		/// home is answered as soon as its village is set up, without waiting on its stations. One set up already is done
+		/// with, and one with no village is dropped with a warning (see NoVillage), and either way an Ashlands or Deep
+		/// North village's portal home is answered
 		/// </summary>
 		private static void SetUp()
 		{
@@ -463,9 +473,23 @@ namespace VikingVillages
 				Setup running = setting;
 				ZDO generator = VillageRespawn.FindGenerator(running.Answer.Destination);
 				string none = NoVillage(generator, running.Answer.Destination);
-				if (IsSetUp(generator))
+				bool setUp = IsSetUp(generator);
+				bool settled = (setUp && VillageFurnishing.StationsSettled(generator));
+				float ran = Time.time - runSince;
+				if (setUp && !KeepsRunning(settled, ran))
 				{
-					Plugin.Log.LogInfo("Portal: the village " + Names(running) + " is set up, " + (Time.time - runSince).ToString("F0") + "s after its area started running, " + Joined(running, false));
+					if (!waitingOnStations)
+					{
+						Plugin.Log.LogInfo("Portal: the village " + Names(running) + " is set up, " + ran.ToString("F0") + "s after its area started running, " + Joined(running, false));
+					}
+					else if (settled)
+					{
+						Plugin.Log.LogInfo("Portal: the village " + Names(running) + " is done putting up its crafting stations, " + ran.ToString("F0") + "s after its area started running, so its area stops running");
+					}
+					else
+					{
+						Plugin.Log.LogWarning("Portal: the village " + Names(running) + " was still trying to put up its crafting stations after " + ReadyMax.ToString("F0") + "s of running its area, so it's left to put them up when a player gets there");
+					}
 					Finish(running);
 				}
 				else if (none.Length > 0)
@@ -478,6 +502,17 @@ namespace VikingVillages
 					Plugin.Log.LogInfo("Portal: the player whose game was setting up the village " + Names(running) + " left, so it waits for another quiet game");
 					setting = null;
 					runner = 0L;
+					waitingOnStations = false;
+				}
+				else if (setUp)
+				{
+					// Its portal opens now, while its area runs on for the stations
+					if (!waitingOnStations)
+					{
+						waitingOnStations = true;
+						Plugin.Log.LogInfo("Portal: the village " + Names(running) + " is set up, " + ran.ToString("F0") + "s after its area started running, " + Joined(running, false) + " - its area keeps running while it tries again to put up the crafting stations that found no room");
+						Answer(running);
+					}
 				}
 				else if (Time.time - runSince >= ReadyMax)
 				{
@@ -494,7 +529,7 @@ namespace VikingVillages
 			{
 				ZDO generator = VillageRespawn.FindGenerator(waiting.Answer.Destination);
 				string none = NoVillage(generator, waiting.Answer.Destination);
-				if (IsSetUp(generator))
+				if (IsSetUp(generator) && VillageFurnishing.StationsSettled(generator))
 				{
 					Plugin.Log.LogInfo("Portal: the village " + Names(waiting) + " is set up already, " + Joined(waiting, false));
 					Finish(waiting);
@@ -518,6 +553,7 @@ namespace VikingVillages
 			setting = next;
 			runner = session;
 			runSince = Time.time;
+			waitingOnStations = false;
 			Plugin.Log.LogInfo("Portal: running the area around the village " + Names(next) + " in the game of " + ((session == next.Request.Sender) ? "the player who asked" : "a quiet player") + " until it's set up, for " + Describe(next.Request));
 		}
 
@@ -553,16 +589,41 @@ namespace VikingVillages
 		/// <param name="setup">The village</param>
 		private static void Finish(Setup setup)
 		{
-			if (setup.Reply != null)
-			{
-				setup.Reply(setup.Request, setup.Answer);
-			}
+			Answer(setup);
 			setups.Remove(setup);
 			if (setting == setup)
 			{
 				setting = null;
 				runner = 0L;
+				waitingOnStations = false;
 			}
+		}
+
+		/// <summary>
+		/// Answers the question of a village found for a portal, when it's an Ashlands or Deep North village's portal home
+		/// not answered yet, so it's answered only once
+		/// </summary>
+		/// <param name="setup">The village</param>
+		private static void Answer(Setup setup)
+		{
+			if (setup.Reply != null)
+			{
+				setup.Reply(setup.Request, setup.Answer);
+				setup.Reply = null;
+			}
+		}
+
+		/// <summary>
+		/// Checks whether the area of a village a portal leads to keeps running once the village is set up - while it's
+		/// still trying again to put up crafting stations that found no room, for no longer than ReadyMax from when its
+		/// area started running
+		/// </summary>
+		/// <param name="stationsSettled">Whether it's done putting up its stations (see VillageFurnishing.StationsSettled)</param>
+		/// <param name="ran">How long its area has run, in seconds</param>
+		/// <returns>True when it does</returns>
+		internal static bool KeepsRunning(bool stationsSettled, float ran)
+		{
+			return(!stationsSettled && ran < ReadyMax);
 		}
 
 		/// <summary>

@@ -40,5 +40,23 @@ namespace VikingVillages.Tests
 		{
 			Assert.Equal(expected, PortalVillageQueue.ReadyFrames(worst));
 		}
+
+		/// <summary>
+		/// Checks that a set-up village's area keeps running only while it's still putting up its crafting stations, and
+		/// no longer than 10 minutes from when it started running
+		/// </summary>
+		/// <param name="stationsSettled">Whether the village is done putting up its stations</param>
+		/// <param name="ran">How long its area has run, in seconds</param>
+		/// <param name="expected">Whether it keeps running</param>
+		[Theory]
+		[InlineData(false, 20f, true)]
+		[InlineData(false, 599f, true)]
+		[InlineData(false, 600f, false)]
+		[InlineData(true, 20f, false)]
+		[InlineData(true, 700f, false)]
+		public void SetUpVillageRunsOnForItsStations(bool stationsSettled, float ran, bool expected)
+		{
+			Assert.Equal(expected, PortalVillageQueue.KeepsRunning(stationsSettled, ran));
+		}
 	}
 }

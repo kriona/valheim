@@ -354,7 +354,11 @@ namespace VikingVillages
 			if (!village.Zdo.GetBool(StationsDoneKey))
 			{
 				village.Zdo.Set(StationsDoneKey, true);
-				AddStations(village);
+				// With every station in, there's nothing to try again
+				if (AddStations(village))
+				{
+					village.Zdo.Set(StationRetriesKey, StationRetriesMax);
+				}
 				stationRetryAt[village.Zdo.m_uid] = Time.time + StationRetryDelay;
 			}
 			else
@@ -759,13 +763,14 @@ namespace VikingVillages
 		/// <param name="village">The village</param>
 		/// <param name="skipped">The indexes of the houses no station goes in, like one whose station the vikings couldn't
 		/// get to (see CheckStationReach), or null</param>
-		private static void AddStations(Village village, List<int> skipped = null)
+		/// <returns>True when the village has every station it should, none finding no room</returns>
+		private static bool AddStations(Village village, List<int> skipped = null)
 		{
 			Prepare();
 			List<string> missing = MissingStations(village);
 			if (missing.Count == 0)
 			{
-				return;
+				return(true);
 			}
 			List<int> core = HiddenFirst(village, ShuffledCore(village));
 			if (skipped != null)
@@ -804,14 +809,17 @@ namespace VikingVillages
 					built.AddRange(layout.Build());
 				}
 			}
+			bool all = true;
 			foreach (string station in missing)
 			{
 				if (!PlaceSheltered(village, station, built))
 				{
+					all = false;
 					Plugin.Log.LogWarning("Found no room for a " + station + " anywhere in the village around " + village.Houses[0].Center.ToString("F0") + ", even under a shelter of its own");
 				}
 			}
 			VillageRecords.Add(village, built);
+			return(all);
 		}
 
 		/// <summary>
@@ -837,7 +845,33 @@ namespace VikingVillages
 			}
 			zdo.Set(StationRetriesKey, tried + 1);
 			Plugin.Log.LogInfo("Trying again to put up the stations the village at " + village.Farm.ToString("F0") + " is missing, try " + (tried + 1) + " of " + StationRetriesMax + ": " + string.Join(", ", MissingStations(village)));
-			AddStations(village);
+			if (AddStations(village))
+			{
+				zdo.Set(StationRetriesKey, StationRetriesMax);
+			}
+		}
+
+		/// <summary>
+		/// Checks whether a village is done putting up its crafting stations - given every one it should have, or with
+		/// its tries again used up (see RetryStations) - so a portal's village can stop running its area once it is (see
+		/// PortalVillageQueue)
+		/// </summary>
+		/// <param name="generator">The village's farm generator</param>
+		/// <returns>True when it is</returns>
+		public static bool StationsSettled(ZDO generator)
+		{
+			return(StationsSettled(generator.GetBool(StationsDoneKey), generator.GetInt(StationRetriesKey)));
+		}
+
+		/// <summary>
+		/// Checks whether a village is done putting up its crafting stations, from what its generator notes
+		/// </summary>
+		/// <param name="added">Whether its stations have been put up the first time</param>
+		/// <param name="retries">How many more times they've been tried, StationRetriesMax once they're all in</param>
+		/// <returns>True when it is</returns>
+		internal static bool StationsSettled(bool added, int retries)
+		{
+			return(added && retries >= StationRetriesMax);
 		}
 
 		/// <summary>

@@ -359,7 +359,8 @@ namespace VikingVillages
 				groupsReached.Clear();
 				centers = AreaChain.Reached(reference, wards, MostReach, (Vector3 from, Vector3 point) => AreaRunner.InGameArea(ZoneSystem.GetZone(from), point), wardGroups, groupsReached, nearCities);
 			}
-			// A village a portal waits on runs in this player's game until it's set up, as if they stood at its farm
+			// A village a portal waits on runs in this player's game until it's set up and has its crafting stations, as if
+			// they stood at its farm
 			List<Vector3> portalVillages = PortalVillageQueue.RunningFor(session);
 			if (portalVillages.Count > 0)
 			{
