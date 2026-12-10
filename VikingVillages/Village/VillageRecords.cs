@@ -1210,7 +1210,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out how much wood a prefab takes to build, as a player pays for it - the rest of what it takes is fetched
 		/// from the village's chests and its hidden store (see PieceCosts). A cart or a ship isn't a building piece, since
-		/// it moves - a village's are kept track of on their own (see VillageCarts and VillageShoreBoat)
+		/// it moves - a village's are kept track of on their own (see VillageCarts and VillageShoreBoat) - and nor is
+		/// something that wears with no Piece to build it from, like a fuling camp's lox ribs, which the world puts there
+		/// and no one can build
 		/// </summary>
 		/// <param name="prefab">The prefab's hash</param>
 		/// <returns>The wood, 0 when it takes none, or -1 when it isn't a building piece</returns>
@@ -1222,7 +1224,7 @@ namespace VikingVillages
 			}
 			GameObject asset = ((ZNetScene.instance != null) ? ZNetScene.instance.GetPrefab(prefab) : null);
 			wood = -1;
-			if (asset != null && asset.GetComponent<WearNTear>() != null && asset.GetComponent<Vagon>() == null && asset.GetComponent<Ship>() == null)
+			if (asset != null && asset.GetComponent<WearNTear>() != null && asset.GetComponent<Piece>() != null && asset.GetComponent<Vagon>() == null && asset.GetComponent<Ship>() == null)
 			{
 				wood = PieceCosts.WoodOf(prefab);
 			}
