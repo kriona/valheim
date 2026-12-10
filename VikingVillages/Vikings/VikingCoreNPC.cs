@@ -39,7 +39,7 @@ namespace Kriona.Vikings
 		/// <summary>
 		/// Rolls a new NPC viking's look, health and skills for its village's biome the way a PC viking's are (see
 		/// Generate) - but with none of the skills it would fight with, a little in its fists and knife and more in
-		/// Farming, Cooking, Crafting and Fishing (see NPCVikings.Skill) - dressed in its biome's clothes and cape (see NPCVikings.Outfit),
+		/// Farming, Cooking, Crafting and Fishing, or a city's in its profession's work (see NPCVikings.Skill) - dressed in its biome's clothes and cape (see NPCVikings.Outfit),
 		/// with its biome's knife (see NPCVikings.KnifeFor) and no other weapon or shield, and with a torch or dverger circlet, a wisp light in the Mistlands, a strength belt and
 		/// pockets by the same odds as a PC viking's - or a city's with its profession's gear (see CityGear) - fed and
 		/// carrying food like a PC viking (see VikingStartFood), and
@@ -58,14 +58,14 @@ namespace Kriona.Vikings
 			{
 				VikingGear.SetModel(rolled, model);
 			}
+			CityProfessions.Profession profession = CityProfessions.Of(nview.GetZDO());
 			float unarmed = Random.Range(NPCVikings.FightSkillMin, NPCVikings.FightSkillMax);
 			float knives = Random.Range(NPCVikings.FightSkillMin, NPCVikings.FightSkillMax);
 			foreach (int skill in new List<int>(rolled.Skills.Keys))
 			{
-				rolled.Skills[skill] = NPCVikings.Skill((Skills.SkillType)skill, rolled.Skills[skill], unarmed, knives);
+				rolled.Skills[skill] = NPCVikings.Skill((Skills.SkillType)skill, rolled.Skills[skill], unarmed, knives, profession);
 			}
 			// A city's NPC viking comes with its profession's gear (see CityGear)
-			CityProfessions.Profession profession = CityProfessions.Of(nview.GetZDO());
 			rolled.Height = CityGear.RowsFor(profession, VikingUpgrades.PCRows(index, Random.value));
 			Inventory gear = new Inventory(ZombiePrefabName, null, rolled.Width, rolled.Height);
 			float chestRoll = CityGear.ChestRoll(NPCVikings.OutfitsFor(index).Chests, profession, Random.value);

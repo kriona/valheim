@@ -28,7 +28,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// The skills an NPC viking is better at than its biome's range, by CraftBonus - the work of a villager rather
-		/// than a fighter
+		/// than a fighter. A city's NPC viking is better only at its profession's work instead (see CityCraftSkills)
 		/// </summary>
 		internal static readonly HashSet<Skills.SkillType> CraftSkills = new HashSet<Skills.SkillType>
 		{
@@ -36,6 +36,25 @@ namespace VikingVillages
 			Skills.SkillType.Cooking,
 			Skills.SkillType.Crafting,
 			Skills.SkillType.Fishing
+		};
+
+		/// <summary>
+		/// The skills a city's NPC viking is better at than its biome's range, by CraftBonus, by its profession - the
+		/// Jarl and the Merchant at none
+		/// </summary>
+		internal static readonly Dictionary<CityProfessions.Profession, HashSet<Skills.SkillType>> CityCraftSkills = new Dictionary<CityProfessions.Profession, HashSet<Skills.SkillType>>()
+		{
+			{ CityProfessions.Profession.Jarl, new HashSet<Skills.SkillType>() },
+			{ CityProfessions.Profession.Farmer, new HashSet<Skills.SkillType> { Skills.SkillType.Farming } },
+			{ CityProfessions.Profession.Forager, new HashSet<Skills.SkillType> { Skills.SkillType.Farming } },
+			{ CityProfessions.Profession.Baker, new HashSet<Skills.SkillType> { Skills.SkillType.Cooking, Skills.SkillType.Crafting } },
+			{ CityProfessions.Profession.Chef, new HashSet<Skills.SkillType> { Skills.SkillType.Cooking, Skills.SkillType.Crafting } },
+			{ CityProfessions.Profession.Brewer, new HashSet<Skills.SkillType> { Skills.SkillType.Cooking, Skills.SkillType.Crafting } },
+			{ CityProfessions.Profession.Merchant, new HashSet<Skills.SkillType>() },
+			{ CityProfessions.Profession.Smith, new HashSet<Skills.SkillType> { Skills.SkillType.Crafting } },
+			{ CityProfessions.Profession.MaintenanceWorker, new HashSet<Skills.SkillType> { Skills.SkillType.Crafting } },
+			{ CityProfessions.Profession.Weaver, new HashSet<Skills.SkillType> { Skills.SkillType.Crafting } },
+			{ CityProfessions.Profession.Tavernkeeper, new HashSet<Skills.SkillType> { Skills.SkillType.Crafting } }
 		};
 
 		/// <summary>
@@ -168,16 +187,29 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds the skills an NPC viking is better at than its biome's range - its city profession's work (see
+		/// CityCraftSkills), or a village's NPC viking's Farming, Cooking, Crafting and Fishing (see CraftSkills)
+		/// </summary>
+		/// <param name="profession">Its city profession, or None for a village's</param>
+		/// <returns>The skills</returns>
+		internal static HashSet<Skills.SkillType> CraftSkillsFor(CityProfessions.Profession profession)
+		{
+			HashSet<Skills.SkillType> skills;
+			return(CityCraftSkills.TryGetValue(profession, out skills) ? skills : CraftSkills);
+		}
+
+		/// <summary>
 		/// Works out an NPC viking's level in a skill from the level its biome rolled for it - none in the skills it would
-		/// fight with, a little in its fists and knife, CraftBonus more in Farming, Cooking, Crafting and Fishing (see
-		/// CraftSkills), and the level rolled for the rest
+		/// fight with, a little in its fists and knife, CraftBonus more in its work's skills (see CraftSkillsFor), and the
+		/// level rolled for the rest
 		/// </summary>
 		/// <param name="skill">The skill</param>
 		/// <param name="rolled">The level its biome rolled for it</param>
 		/// <param name="unarmed">Its Unarmed level, rolled between FightSkillMin and FightSkillMax</param>
 		/// <param name="knives">Its Knives level, rolled the same way</param>
+		/// <param name="profession">Its city profession, or None for a village's</param>
 		/// <returns>Its level, from 0 to 100</returns>
-		internal static float Skill(Skills.SkillType skill, float rolled, float unarmed, float knives)
+		internal static float Skill(Skills.SkillType skill, float rolled, float unarmed, float knives, CityProfessions.Profession profession)
 		{
 			if (skill == Skills.SkillType.Unarmed)
 			{
@@ -191,7 +223,7 @@ namespace VikingVillages
 			{
 				return(0f);
 			}
-			if (CraftSkills.Contains(skill))
+			if (CraftSkillsFor(profession).Contains(skill))
 			{
 				return(Mathf.Min(100f, rolled + CraftBonus));
 			}

@@ -80,7 +80,55 @@ namespace VikingVillages.Tests
 		[InlineData(Skills.SkillType.Sneak, 30f, 30f)]
 		public void RollsPeacefulSkills(Skills.SkillType skill, float rolled, float expected)
 		{
-			Assert.Equal(expected, NPCVikings.Skill(skill, rolled, 3f, 4f), 3);
+			Assert.Equal(expected, NPCVikings.Skill(skill, rolled, 3f, 4f, CityProfessions.Profession.None), 3);
+		}
+
+		/// <summary>
+		/// Checks that a city's NPC viking is better than its biome's range only at its profession's work - the Jarl and
+		/// the Merchant at nothing - and still has none of the skills it would fight with
+		/// </summary>
+		/// <param name="name">Its profession's name</param>
+		/// <param name="farming">Its Farming, from a roll of 40</param>
+		/// <param name="cooking">Its Cooking, from a roll of 40</param>
+		/// <param name="crafting">Its Crafting, from a roll of 40</param>
+		/// <param name="fishing">Its Fishing, from a roll of 40</param>
+		[Theory]
+		[InlineData("Jarl", 40f, 40f, 40f, 40f)]
+		[InlineData("Farmer", 60f, 40f, 40f, 40f)]
+		[InlineData("Forager", 60f, 40f, 40f, 40f)]
+		[InlineData("Baker", 40f, 60f, 60f, 40f)]
+		[InlineData("Chef", 40f, 60f, 60f, 40f)]
+		[InlineData("Brewer", 40f, 60f, 60f, 40f)]
+		[InlineData("Merchant", 40f, 40f, 40f, 40f)]
+		[InlineData("Smith", 40f, 40f, 60f, 40f)]
+		[InlineData("MaintenanceWorker", 40f, 40f, 60f, 40f)]
+		[InlineData("Weaver", 40f, 40f, 60f, 40f)]
+		[InlineData("Tavernkeeper", 40f, 40f, 60f, 40f)]
+		public void RollsCityProfessionSkills(string name, float farming, float cooking, float crafting, float fishing)
+		{
+			CityProfessions.Profession profession = (CityProfessions.Profession)System.Enum.Parse(typeof(CityProfessions.Profession), name);
+			Assert.Equal(farming, NPCVikings.Skill(Skills.SkillType.Farming, 40f, 3f, 4f, profession), 3);
+			Assert.Equal(cooking, NPCVikings.Skill(Skills.SkillType.Cooking, 40f, 3f, 4f, profession), 3);
+			Assert.Equal(crafting, NPCVikings.Skill(Skills.SkillType.Crafting, 40f, 3f, 4f, profession), 3);
+			Assert.Equal(fishing, NPCVikings.Skill(Skills.SkillType.Fishing, 40f, 3f, 4f, profession), 3);
+			Assert.Equal(0f, NPCVikings.Skill(Skills.SkillType.Swords, 40f, 3f, 4f, profession), 3);
+			Assert.Equal(4f, NPCVikings.Skill(Skills.SkillType.Knives, 40f, 3f, 4f, profession), 3);
+		}
+
+		/// <summary>
+		/// Checks that every NPC profession of a city has its own skills listed, so none falls back to a village NPC
+		/// viking's
+		/// </summary>
+		[Fact]
+		public void ListsEveryCityNPCProfession()
+		{
+			foreach (CityProfessions.Slot slot in CityProfessions.Slots)
+			{
+				if (slot.NPC)
+				{
+					Assert.True(NPCVikings.CityCraftSkills.ContainsKey(slot.Profession), slot.Profession.ToString());
+				}
+			}
 		}
 
 		/// <summary>

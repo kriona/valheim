@@ -23,7 +23,7 @@ PC and NPC Vikings live in villages the way you live in the world. PC Vikings fi
 | Killed by the console's kill commands | Only those angry at you, or all with PvP on | Only those angry at you, or all with PvP on | Yes | Yes |
 | Fights | Goes after threats and comes to help those attacked | Never - runs inside a house, only fighting back with their knife when caught | Like the Dvergr | Always |
 | Keeps watch and guard | Yes | No - a raid or the night watch's alarm wakes them, and they stay up inside until the danger has passed | No | No |
-| Health and skills | Rolled from their biome's range | Health and skills rolled from their biome's range, but none in the skills they'd fight with, 1-5 in their fists and knife, and 20 more in Farming, Cooking, Crafting and Fishing | A zombie Viking of their biome's health | Rolled from their biome's range, health multiplied by stars |
+| Health and skills | Rolled from their biome's range | Health and skills rolled from their biome's range, but none in the skills they'd fight with, 1-5 in their fists and knife, and 20 more in Farming, Cooking, Crafting and Fishing - a city's only in their profession's work | A zombie Viking of their biome's health | Rolled from their biome's range, health multiplied by stars |
 | Skills rise as they're used | Yes | Yes | Yes | No |
 | Armor protects them | Fully | Fully | Fully | Half as well |
 | Gear | Always armor and a weapon, fully repaired | Their biome's clothes - a dress, tunic or harvest outfit, maybe a hat, and a cape where it's cold - and their biome's knife, but never another weapon or a shield, fully repaired | Their biome's gear, fully repaired | 65% armor and 85% a weapon, worn to 50-95% |

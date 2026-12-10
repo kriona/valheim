@@ -134,7 +134,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 
 One in every five of a village's Vikings is an NPC Viking - a peaceful villager, rolled like a PC Viking of the village's biome but:
 
-- With none of the skills they'd fight with - every weapon's but the knife's, Blocking, both magics and Dodge - 1-5 in Unarmed and Knives, and 20 more in Farming, Cooking, Crafting and Fishing than their biome's range, up to 100. Every other skill is their biome's
+- With none of the skills they'd fight with - every weapon's but the knife's, Blocking, both magics and Dodge - 1-5 in Unarmed and Knives, and 20 more in Farming, Cooking, Crafting and Fishing than their biome's range, up to 100 - a city's only in their profession's work (see [Skills](#skills)). Every other skill is their biome's
 - Wearing their biome's clothes, or the nearest biome's below it with some (see [Gear](#gear)), with their biome's knife and never another weapon or a shield
 - Knowing no forsaken power, and never learning one
 - With a torch or Dverger circlet, a wisp light in the Mistlands, a strength belt and pockets by their biome's odds, the same as a PC Viking - but a village's PC Vikings have the circlets, belts and pockets first (see [Light](#light))
@@ -166,6 +166,15 @@ Each skill is rolled on its own within the range, and rises with use from there 
 | Mistlands | 63-75 | 83-95 |
 | Ashlands | 76-87 | 96-100 |
 | Deep North | 88-100 | 100 |
+
+A city's NPC Vikings are 20 higher only in their profession's work (see [Professions](CITIES.md#professions)):
+
+| Profession | 20 higher in |
+| --- | --- |
+| Jarl, Merchant | Nothing |
+| Farmer, Forager | Farming |
+| Baker, Brewer, Chef | Cooking and Crafting |
+| Smith, Weaver, Maintenance Worker, Tavernkeeper | Crafting |
 
 ### Health
 
