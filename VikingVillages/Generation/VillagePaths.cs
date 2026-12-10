@@ -618,7 +618,7 @@ namespace VikingVillages
 			{
 				return;
 			}
-			int wilds = ClearWilds(farm, clearRadius);
+			int wilds = ClearWilds(farm, clearRadius, houses);
 			int creatures = ClearCreatures(farm, clearRadius);
 			// An abandoned house taken in after it was generated is fixed up before it's rebuilt, since tearing it down
 			// takes only its pieces and leaves its wild beehive

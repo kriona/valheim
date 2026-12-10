@@ -528,8 +528,10 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Removes the trees, bushes, rocks and logs the world grew within a distance of a farm's middle - in its own
-		/// zone and the zones around it, which its widened fields, pens and houses reach into - leaving what's picked,
-		/// like branches, stones and berries, and the oaks, which the village is built around (see VillageOaks)
+		/// zone and the zones around it, which its widened fields, pens and houses reach into - and within each of the
+		/// village's houses' half size of its middle, for a house standing just outside the fence or off on its own,
+		/// leaving what's picked, like branches, stones and berries, and the oaks, which the village is built around (see
+		/// VillageOaks)
 		/// </summary>
 		/// <remarks>
 		/// A location only clears what grows in its own zone, as it's generated, so this is done once everything around
@@ -539,19 +541,28 @@ namespace VikingVillages
 		/// </remarks>
 		/// <param name="farm">The farm's generator</param>
 		/// <param name="radius">How far from its middle to clear, in meters</param>
+		/// <param name="houses">The village's houses</param>
 		/// <param name="cleared">Each thing cleared, as its prefab and where it stood, added to, or null</param>
 		/// <returns>How many things were cleared</returns>
-		private static int ClearWilds(Vector3 farm, float radius, List<string> cleared = null)
+		private static int ClearWilds(Vector3 farm, float radius, List<House> houses, List<string> cleared = null)
 		{
 			HashSet<int> wilds = WildPrefabs();
 			List<ZDO> zdos = new List<ZDO>();
 			VillageRespawn.ZdosNear(farm, radius, zdos);
+			foreach (House house in houses)
+			{
+				if (Utils.DistanceXZ(house.Center, farm) + house.HalfSize > radius)
+				{
+					VillageRespawn.ZdosNear(house.Center, house.HalfSize, zdos);
+				}
+			}
+			HashSet<ZDO> seen = new HashSet<ZDO>();
 			Dictionary<int, bool> kept = new Dictionary<int, bool>();
 			int count = 0;
 			foreach (ZDO zdo in zdos)
 			{
 				int prefab = zdo.GetPrefab();
-				if (!wilds.Contains(prefab) || Utils.DistanceXZ(zdo.GetPosition(), farm) > radius)
+				if (!wilds.Contains(prefab) || !seen.Add(zdo) || !InClearing(zdo.GetPosition(), farm, radius, houses))
 				{
 					continue;
 				}
@@ -587,15 +598,34 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Clears the trees, bushes, rocks and logs around a village's farm again (see ClearWilds), for what the game
-		/// hadn't brought in yet when its paths were laid - like a ZDO still on its way from the server
+		/// Checks whether a point is on the ground cleared of trees, bushes, rocks and logs around a village (see
+		/// ClearWilds) - within a distance of its farm's middle, or within one of its houses' half size of the house's
+		/// middle, measured level
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <param name="farm">The farm's middle</param>
+		/// <param name="radius">How far from the farm's middle is cleared, in meters</param>
+		/// <param name="houses">The village's houses</param>
+		/// <returns>True when it is</returns>
+		internal static bool InClearing(Vector3 point, Vector3 farm, float radius, List<House> houses)
+		{
+			if (Utils.DistanceXZ(point, farm) <= radius)
+			{
+				return(true);
+			}
+			return(houses.Exists((House house) => Utils.DistanceXZ(point, house.Center) <= house.HalfSize));
+		}
+
+		/// <summary>
+		/// Clears the trees, bushes, rocks and logs around a village's farm and its houses again (see ClearWilds), for
+		/// what the game hadn't brought in yet when its paths were laid - like a ZDO still on its way from the server
 		/// </summary>
 		/// <param name="village">The village, whose generator this client owns, with everything across it loaded</param>
 		/// <returns>Each thing cleared, as its prefab and where it stood</returns>
 		internal static List<string> ClearWildsAgain(Village village)
 		{
 			List<string> cleared = new List<string>();
-			ClearWilds(village.Farm, FarmClearRadius(village.Zdo), cleared);
+			ClearWilds(village.Farm, FarmClearRadius(village.Zdo), village.Houses, cleared);
 			return(cleared);
 		}
 

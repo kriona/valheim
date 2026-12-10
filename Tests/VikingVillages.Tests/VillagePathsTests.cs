@@ -5,7 +5,8 @@ namespace VikingVillages.Tests
 {
 	/// <summary>
 	/// Tests how a village's paths are planned - which houses they join, which of two neighboring villages lays the path
-	/// between them, how its noted houses are read, where along a path it's painted and how many floors its bridges take
+	/// between them, how its noted houses are read, where along a path it's painted, how many floors its bridges take
+	/// and which ground around it is cleared of trees, bushes, rocks and logs
 	/// </summary>
 	public class VillagePathsTests
 	{
@@ -413,6 +414,29 @@ namespace VikingVillages.Tests
 				Assert.True(floors >= last, "Fewer floors at " + length);
 				last = floors;
 			}
+		}
+
+		/// <summary>
+		/// Checks that the ground within the farm's clearing radius of its middle is cleared, measured level
+		/// </summary>
+		[Fact]
+		public void ClearsWithinTheFarmsRadius()
+		{
+			List<VillagePaths.House> houses = Houses();
+			Assert.True(VillagePaths.InClearing(new Vector3(30f, 20f, 40f), Vector3.zero, 50f, houses));
+			Assert.False(VillagePaths.InClearing(new Vector3(30f, 0f, 41f), Vector3.zero, 50f, houses));
+		}
+
+		/// <summary>
+		/// Checks that the ground inside a house standing past the farm's clearing radius, like one just outside its
+		/// fence, is cleared too, out to the house's half size
+		/// </summary>
+		[Fact]
+		public void ClearsInsideAHousePastTheFarmsRadius()
+		{
+			List<VillagePaths.House> houses = Houses(new Vector3(0f, 0f, 53f));
+			Assert.True(VillagePaths.InClearing(new Vector3(2f, 0f, 56f), Vector3.zero, 50f, houses));
+			Assert.False(VillagePaths.InClearing(new Vector3(0f, 0f, 58f), Vector3.zero, 50f, houses));
 		}
 	}
 }
