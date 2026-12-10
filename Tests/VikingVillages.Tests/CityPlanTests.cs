@@ -605,6 +605,32 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that each farm's stone path out from its gate is paved from the walls' outer face to the moat's near
+		/// side and from the moat's far side out, but not on the walls or across the moat's sides and floor
+		/// </summary>
+		/// <param name="seed">The city's seed</param>
+		[Theory]
+		[InlineData(1)]
+		[InlineData(2)]
+		[InlineData(7)]
+		public void PavesFarmPathsOffTheWallsAndMoat(int seed)
+		{
+			CityPlan plan = Make(seed);
+			foreach (CityFarms.Farm farm in plan.Farms)
+			{
+				float line = CityLayout.Reach(plan.Walls.Line, farm.Side);
+				Vector2 gate = farm.Gate - farm.Out * (Vector2.Dot(farm.Gate, farm.Out) - line);
+				Assert.False(plan.OnFarmStonePath(gate + farm.Out * (plan.StakesFrom / 2f)));
+				Assert.True(plan.OnFarmStonePath(gate + farm.Out * ((plan.StakesFrom + plan.MoatFrom) / 2f)));
+				Assert.False(plan.OnFarmStonePath(gate + farm.Out * (plan.MoatFrom + 0.1f)));
+				Assert.False(plan.OnFarmStonePath(gate + farm.Out * ((plan.MoatFrom + plan.MoatTo) / 2f)));
+				Assert.False(plan.OnFarmStonePath(gate + farm.Out * (plan.MoatTo - 0.1f)));
+				Assert.True(plan.OnFarmStonePath(gate + farm.Out * (plan.MoatTo + 0.5f)));
+				Assert.True(plan.OnStoneRoad(gate + farm.Out * (plan.MoatTo + 0.5f)));
+			}
+		}
+
+		/// <summary>
 		/// Checks that past each gate with no farm, its landing holds the ground at the city's height across its
 		/// drawbridge's width out to where a farm would start, though the world lies lower, and that the ground banks down
 		/// from it to the world's own no steeper than 1 in 2

@@ -1446,8 +1446,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a point is on one of the city's stone roads - the road around the plaza, the roads from it toward
-		/// the walls, the ring road inside the walls, or a farm's path out from its gate - leaving out the paths to its
-		/// doors and from the designs' edges
+		/// the walls, the ring road inside the walls, or a farm's path out from its gate where it runs past the walls'
+		/// outer face and off the moat (see OnFarmStonePath) - leaving out the paths to its doors and from the designs'
+		/// edges
 		/// </summary>
 		/// <param name="point">The point, in the city's coordinates</param>
 		/// <returns>True when it is</returns>
@@ -1467,6 +1468,22 @@ namespace VikingVillages
 				{
 					return(true);
 				}
+			}
+			return(OnFarmStonePath(point));
+		}
+
+		/// <summary>
+		/// Checks whether a point is on a farm's stone path out from its gate - its path's box starts at the walls' line,
+		/// but the walls and the moat's sides and floor it crosses aren't paved, leaving the way through the gate to the
+		/// gate's road
+		/// </summary>
+		/// <param name="point">The point, in the city's coordinates</param>
+		/// <returns>True when it is</returns>
+		internal bool OnFarmStonePath(Vector2 point)
+		{
+			if (Walls.Line.Grow(StakesFrom).Contains(point) || InMoat(point))
+			{
+				return(false);
 			}
 			return(Farms.Exists((CityFarms.Farm farm) => farm.Path.Contains(point)));
 		}
