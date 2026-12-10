@@ -4,7 +4,7 @@ using Xunit;
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests a city's gates waiting at night for its Vikings outside, and those shut out calling at a gate (see
+	/// Tests a city's gates staying open at night for its Vikings coming in, and those shut out calling at a gate (see
 	/// CityGates)
 	/// </summary>
 	public class CityGateCallTests
@@ -16,18 +16,30 @@ namespace VikingVillages.Tests
 		private static readonly Vector2[] Gates = { new Vector2(0f, 40f), new Vector2(50f, 0f) };
 
 		/// <summary>
-		/// Checks that the gates wait half an hour for those outside, across midnight too, and no longer
+		/// Checks that a Viking's note that it's coming in counts for ComingFresh seconds and no longer, and never before
+		/// it's noted
 		/// </summary>
 		[Fact]
-		public void WaitsHalfAnHour()
+		public void ComingInLastsAWhile()
 		{
-			double nightfall = 3.0 * 24.0 + 18.0;
-			Assert.True(CityGates.StillWaiting(nightfall, nightfall));
-			Assert.True(CityGates.StillWaiting(nightfall, nightfall + 0.49));
-			Assert.False(CityGates.StillWaiting(nightfall, nightfall + 0.5));
-			double lateWave = 3.0 * 24.0 + 23.8;
-			Assert.True(CityGates.StillWaiting(lateWave, 4.0 * 24.0 + 0.2));
-			Assert.False(CityGates.StillWaiting(lateWave, 4.0 * 24.0 + 0.4));
+			long noted = new System.DateTime(2026, 12, 9, 22, 0, 0).Ticks;
+			long second = System.TimeSpan.TicksPerSecond;
+			Assert.True(CityGates.StillComing(noted, noted));
+			Assert.True(CityGates.StillComing(noted, noted + (long)(CityGates.ComingFresh * second) - 1L));
+			Assert.False(CityGates.StillComing(noted, noted + (long)(CityGates.ComingFresh * second)));
+			Assert.False(CityGates.StillComing(0L, noted));
+		}
+
+		/// <summary>
+		/// Checks that only a Viking within ComingReach of a gate counts as near one, whichever gate it is
+		/// </summary>
+		[Fact]
+		public void NearOnlyWithinReach()
+		{
+			Assert.True(CityGates.NearGate(Gates, new Vector2(0f, 40f + CityGates.ComingReach)));
+			Assert.True(CityGates.NearGate(Gates, new Vector2(50f + 20f, 10f)));
+			Assert.False(CityGates.NearGate(Gates, new Vector2(0f, 40f + CityGates.ComingReach + 1f)));
+			Assert.False(CityGates.NearGate(Gates, new Vector2(-50f - 60f, -40f - 60f)));
 		}
 
 		/// <summary>

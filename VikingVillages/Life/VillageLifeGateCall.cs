@@ -4,8 +4,9 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// A city's viking shut out at night calling up to the guards (see CITIES.md's Gates) - heading somewhere inside the
-	/// walls while the nearest guarded gate is closed, it goes to stand outside the gate, past the moat, and shouts and
+	/// A city's viking outside the walls at night heading somewhere inside them (see CITIES.md's Gates) - while the
+	/// gates are open and it's near one, it notes it's coming in, so they stay open for it (see CityGates.ComingInKey),
+	/// and while the nearest guarded gate is closed, it goes to stand outside the gate, past the moat, and shouts and
 	/// waves until the guards open it (see CityGates.VikingWaved), whatever job took it there
 	/// </summary>
 	internal partial class VillageLife
@@ -46,7 +47,11 @@ namespace VikingVillages
 			if (Time.time >= nextGateLook)
 			{
 				nextGateLook = Time.time + GateLookInterval;
-				gateShut = ShutOutFrom(target);
+				gateShut = ShutOutFrom(target, out bool comingIn);
+				if (comingIn && ZNet.instance != null)
+				{
+					nview.GetZDO().Set(CityGates.ComingInKey, ZNet.instance.GetTime().Ticks);
+				}
 			}
 			if (!gateShut)
 			{
@@ -92,9 +97,12 @@ namespace VikingVillages
 		/// where it calls from (see CityGates.CallPoint)
 		/// </summary>
 		/// <param name="target">The spot it's walking to</param>
+		/// <param name="comingIn">Set to whether it's heading in with that gate open, within CityGates.ComingReach of
+		/// one of the gates, so the gates stay open for it</param>
 		/// <returns>True when it is</returns>
-		private bool ShutOutFrom(Vector3 target)
+		private bool ShutOutFrom(Vector3 target, out bool comingIn)
 		{
+			comingIn = false;
 			if (village == null || !village.IsCity() || !EnvMan.IsNight() || VillageRaids.On(village) || !CityFolk.IsTownsfolk(nview.GetZDO()))
 			{
 				return(false);
@@ -120,6 +128,7 @@ namespace VikingVillages
 			Vector3 at = new Vector3(anchor.x + plan.Walls.Gates[gate].x, level, anchor.z + plan.Walls.Gates[gate].y);
 			if (!CityGates.Closed(at))
 			{
+				comingIn = CityGates.NearGate(plan.Walls.Gates, here);
 				return(false);
 			}
 			Vector2 call = CityGates.CallPoint(plan.Walls.Line, plan.Walls.Gates[gate], plan.MoatTo);

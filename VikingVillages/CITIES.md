@@ -312,7 +312,7 @@ PC. Sleeps in the barracks. Each shift's roles are given out at random as it sta
 
 - 24 Watch, 6 to a shift, so 12 are on watch at any hour
 - Roles, for the 12 on watch: a lookout in each tower (4), 2 lookouts at each of the first two gates (4), 2 patrolling the walls and 2 patrolling the city's streets
-- They close the gates once the last Viking is in at night, and open them at 6:00
+- They open the gates at 6:00 and close them at night, keeping them open only while a Viking near the gates is on their way in. A Viking who gets there later waves, and the guards lower the drawbridge for them
 - Those on watch during the tavern gathering don't go to it
 
 ### Adventurer
@@ -618,10 +618,10 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 - ✅Every piece of all the gates opens and closes together, each gate's 2 Darkwood Gates swinging into the city side by side (see [Gates](LOGIC.md#gates) in LOGIC.md)
 - ✅The gates never open or close on their own - a gate guard walks to their gate and reaches out to it, and every piece of all the gates moves together: at 6:00, at night once everyone's in, for a raid, and at night for someone waving or asking. No other Viking touches the gates, and a closed gate is a wall to them (see [Gates](LOGIC.md#gates) in LOGIC.md and [Keep the City's Watch](JOBS.md#keep-the-citys-watch) in JOBS.md)
 - ✅No hotkey opens or closes the gates, by day or night - a player can't use a Darkwood Gate or drawbridge of the gates, which shows only its name: a player who wants them opened waves or talks to a gate guard
-- The gates open at 6:00. At night they close once the last Viking is inside the walls, or 30 minutes after nightfall on any still out, even a Farmer working late
+- The gates open at 6:00. At night they stay open only while a Viking within 50 meters of a gate is on their way in, or a Farmer is working late, and close once there's none - however many are still out farther away
 - At night, one of each gate's 2 guards stays by the gate and the other stands on the wall above it, watching for anyone outside who needs letting in. When someone outside waves, the one on the wall calls down "[Name], open the gates!", naming the guard below
 - ✅With a player or a Viking standing on the drawbridge, the gates neither open nor close, and while one stands where the raised drawbridge would come down, they stay shut. At a player on the drawbridge, a guard shouts "In or out, make up your mind!" every so often, and the other guard now and then remarks "My cat does the same thing." or "My dog does the same thing."
-- ✅A Viking shut out at night - a quest coming home, or a Farmer who was working late and finishes - stands outside the nearest guarded gate past the moat, shouts and waves, and the night watch opens the gates. They stay open another 30 minutes for those outside, and close if they're too slow, who wave again (see [Gates](LOGIC.md#gates) in LOGIC.md and [Speech](DIALOG.md#speech) in DIALOG.md)
+- ✅A Viking shut out at night - a quest coming home, or a Farmer who was working late and finishes - stands outside the nearest guarded gate past the moat, shouts and waves, and the night watch opens the gates. They close again once no Viking near is on their way in (see [Gates](LOGIC.md#gates) in LOGIC.md and [Speech](DIALOG.md#speech) in DIALOG.md)
 - A player coming to the gate from outside at night hears the guard on the wall shout "Greetings, traveler! Wave if you want us to let you enter the city." - or, from a guard who knows them, "Welcome back, [name]! Wave if you want us to let you enter again." The player has to use the wave emote
 
 ## Defense
