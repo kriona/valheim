@@ -314,23 +314,24 @@ namespace VikingVillages
 		{
 			float reach = ((MayLeave() && !village.IsCity()) ? HuntReach : 0f);
 			List<KeyValuePair<float, RandomFlyingBird>> found = new List<KeyValuePair<float, RandomFlyingBird>>();
-			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
+			foreach (IMonoUpdater updater in RandomFlyingBird.Instances)
 			{
-				ZNetView view = instance.Value;
-				if (view == null || !view.IsValid() || village.DistanceOutside(view.transform.position) > reach || Avoided(instance.Key.m_uid))
+				RandomFlyingBird bird = updater as RandomFlyingBird;
+				ZNetView view = ((bird != null) ? bird.m_nview : null);
+				if (view == null || !view.IsValid() || !Landed(bird) || village.DistanceOutside(view.transform.position) > reach)
 				{
 					continue;
 				}
-				if (wanted != null && !Drops(view.gameObject, wanted))
+				ZDOID id = view.GetZDO().m_uid;
+				if (Avoided(id) || (wanted != null && !Drops(view.gameObject, wanted)))
 				{
 					continue;
 				}
-				RandomFlyingBird bird = view.GetComponent<RandomFlyingBird>();
-				if (bird == null || !Landed(bird) || view.GetComponent<Destructible>() == null || TooHardToHunt(view.transform.position))
+				if (view.GetComponent<Destructible>() == null || TooHardToHunt(view.transform.position))
 				{
 					continue;
 				}
-				if (workClaims.TryGetValue(instance.Key.m_uid, out VillageLife holder) && holder != this && holder != null && holder.job != null)
+				if (workClaims.TryGetValue(id, out VillageLife holder) && holder != this && holder != null && holder.job != null)
 				{
 					continue;
 				}
