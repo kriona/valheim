@@ -210,7 +210,10 @@ namespace VikingVillages
 						farmhouseIndex++;
 						if ((design != null && BuildBlueprint(generator, design, middle, far, reach, mode, biomeIndex)) || BuildFallback(generator, design, middle, far, reach, mode, biomeIndex))
 						{
+							// The house just built is the last noted
 							blueprintsBuilt++;
+							placed[kind]++;
+							nearest[kind] = Mathf.Min(nearest[kind], Utils.DistanceXZ(blueprintHouses[blueprintHouses.Count - 1].Center, middle));
 							continue;
 						}
 					}
@@ -243,7 +246,7 @@ namespace VikingVillages
 			{
 				summary += " " + placed[kind] + "/" + picked[kind] + " " + kindNames[kind] + ((placed[kind] > 0) ? " (nearest " + nearest[kind].ToString("F0") + "m)" : "");
 			}
-			summary += ", and " + blueprintsBuilt + " farmhouses built from " + ((plan != null) ? plan.Count : 0) + " planned blueprints, kept clear of " + VillageOaks.FarmOakCount + " oaks and " + FarmNearbyLocations.FarmSpotCount + " locations";
+			summary += ", " + blueprintsBuilt + " of the farmhouses built from " + ((plan != null) ? plan.Count : 0) + " planned blueprints, kept clear of " + VillageOaks.FarmOakCount + " oaks and " + FarmNearbyLocations.FarmSpotCount + " locations";
 			Plugin.Log.LogInfo(summary);
 		}
 
