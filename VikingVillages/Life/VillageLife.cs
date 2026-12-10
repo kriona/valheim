@@ -2884,6 +2884,11 @@ namespace VikingVillages
 				{
 					work = FindTendWork(true, true);
 				}
+				// A city's gate guard leaves its post, its round or its place in a raid to open or close the gates
+				if (work == null && (job is WatchPostJob || job is CityRaidJob || job is WatchJob || job is IdleJob || job is StrollJob || job is LookoutJob))
+				{
+					work = FindGateWork();
+				}
 				// What an enemy it killed dropped is picked up first, wherever it lies
 				if (work == null && PicksUpKillLoot())
 				{

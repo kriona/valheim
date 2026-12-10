@@ -61,6 +61,12 @@ namespace VikingVillages
 		private const float GateApart = 4f;
 
 		/// <summary>
+		/// How far in from a gate its guard stands to open or close the gates, in meters - just past where its Darkwood
+		/// Gates' ends swing to
+		/// </summary>
+		internal const float GateWorkIn = 3.5f;
+
+		/// <summary>
 		/// Picks a Watch viking's role for a day's shift - the roles of its shift's half shuffled by the day, the shift's
 		/// vikings taking them in order
 		/// </summary>
@@ -115,10 +121,7 @@ namespace VikingVillages
 						{
 							break;
 						}
-						Vector2 at = plan.Walls.Gates[gate];
-						Vector2 inward = Inward(plan.Walls.Line, at);
-						Vector2 aside = new Vector2(-inward.y, inward.x) * (((role.Index % 2) == 0) ? GateApart / 2f : -GateApart / 2f);
-						points.Add(at + inward * GateIn + aside);
+						points.Add(GatePoint(plan.Walls.Line, plan.Walls.Gates[gate], role.Index % 2, GateIn));
 						break;
 					}
 				case Kind.Walls:
@@ -185,6 +188,22 @@ namespace VikingVillages
 					break;
 			}
 			return(points);
+		}
+
+		/// <summary>
+		/// Works out a spot on one side of the way in from a gate, the side a guard's place there keeps to - its post, or
+		/// where it stands to open or close the gates (see GateWorkIn)
+		/// </summary>
+		/// <param name="line">The walls' line</param>
+		/// <param name="gate">Where the gate stands on the line</param>
+		/// <param name="place">The guard's place at the gate, 0 or 1</param>
+		/// <param name="inFrom">How far in from the gate, in meters</param>
+		/// <returns>The spot, in the city's coordinates</returns>
+		internal static Vector2 GatePoint(CityLayout.Box line, Vector2 gate, int place, float inFrom)
+		{
+			Vector2 inward = Inward(line, gate);
+			Vector2 aside = new Vector2(-inward.y, inward.x) * ((place == 0) ? GateApart / 2f : -GateApart / 2f);
+			return(gate + inward * inFrom + aside);
 		}
 
 		/// <summary>

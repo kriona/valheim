@@ -2685,7 +2685,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a viking can use a door - one with no key, that can be closed again, that isn't a drawbridge or
-		/// a piece of a city's gates, which only the gates' opening and closing moves (see CityGates.KeptFromVikings), and
+		/// a piece of a city's gates, which only a gate guard working the gates moves (see CityGates.KeptFromVikings), and
 		/// that isn't a door a player built inside an active ward
 		/// </summary>
 		/// <param name="door">The door</param>

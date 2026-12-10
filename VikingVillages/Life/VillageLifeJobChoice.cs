@@ -79,6 +79,12 @@ namespace VikingVillages
 				// The watch is picked before anyone heads off, so the one picked goes straight to keeping watch
 				VillageWatch.EnsureWatch(village);
 			}
+			// A city's gate guard on watch opens or closes the gates before anything else, through a raid too
+			Job gateWork = FindGateWork();
+			if (gateWork != null)
+			{
+				return(gateWork);
+			}
 			// Through a raid it only keeps watch, eats or rests by the fire while wounded, or keeps guard - but a city's NPC
 			// viking carries on with its work inside the walls
 			bool raidReady = RaidReady();
