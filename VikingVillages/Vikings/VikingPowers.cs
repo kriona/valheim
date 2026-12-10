@@ -113,6 +113,17 @@ namespace VikingVillages
 		public const float PupilClaimTime = 30f;
 
 		/// <summary>
+		/// How long the powers every PC viking of a village knows are kept before they're worked out again, in seconds
+		/// (see SharedBy) - so a power learned is taught on at most this long after
+		/// </summary>
+		private const float SharedLife = 30f;
+
+		/// <summary>
+		/// The powers every PC viking of a village knows, by the village's ZDO, and when they were worked out
+		/// </summary>
+		private static readonly Dictionary<ZDOID, KeyValuePair<int, float>> sharedPowers = new Dictionary<ZDOID, KeyValuePair<int, float>>();
+
+		/// <summary>
 		/// The Meadows' creatures, by prefab name, that a fight against alone isn't worth a power
 		/// </summary>
 		private static readonly HashSet<string> MeadowsCreatures = new HashSet<string> { "Greyling", "Boar", "Boar_piggy", "Neck", "Deer" };
@@ -987,8 +998,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Picks a power the viking knows that one of the other PC vikings of its village doesn't, and the nearest of
-		/// them to teach it to - awake, in the village and with no other viking teaching them - for the village's
-		/// gathering at dusk, once the viking's cooldown is over
+		/// them to teach it to - awake, in the village (inside a city's walls) and with no other viking teaching them -
+		/// once the viking's cooldown is over
 		/// </summary>
 		/// <param name="village">The viking's village</param>
 		/// <param name="power">The power to teach, by index in Names</param>
@@ -1002,19 +1013,31 @@ namespace VikingVillages
 			{
 				return(null);
 			}
+			// Nearly always every viking of the village knows what this one does, and there's no one to look for
+			if (Teachable(known, SharedBy(village)) == 0)
+			{
+				return(null);
+			}
 			List<Character> vikings = village.Vikings();
+			bool city = village.IsCity();
 			Character best = null;
 			float bestDistance = float.MaxValue;
 			foreach (Character other in vikings)
 			{
 				// An NPC viking never learns a power, so there's no teaching it one
-				if (other == viking || VikingCore.IsNPCViking(other) || VikingSpeech.Asleep(other) || !village.Contains(other.transform.position) || Taught(other, vikings))
+				if (other == viking || VikingCore.IsNPCViking(other) || VikingSpeech.Asleep(other))
 				{
 					continue;
 				}
 				int missing = known & ~KnownBy(other);
 				float distance = Vector3.Distance(other.transform.position, viking.transform.position);
-				if (missing != 0 && distance < bestDistance)
+				if (missing == 0 || distance >= bestDistance)
+				{
+					continue;
+				}
+				// A city's vikings are taught at their posts too, but never out on its farms, where few of them may go
+				bool reached = (city ? CityBounds.Inside(village, other.transform.position) : village.Contains(other.transform.position));
+				if (reached && !Taught(other, vikings))
 				{
 					best = other;
 					bestDistance = distance;
@@ -1022,6 +1045,59 @@ namespace VikingVillages
 				}
 			}
 			return(best);
+		}
+
+		/// <summary>
+		/// Gets the powers every loaded PC viking of a village knows, worked out again once they're SharedLife seconds
+		/// old - asleep or away from home they count too, since that changes sooner than this is worked out again
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>The powers, one bit for each in the order of Names</returns>
+		private static int SharedBy(Village village)
+		{
+			ZDOID id = village.Zdo.m_uid;
+			if (sharedPowers.TryGetValue(id, out KeyValuePair<int, float> cached) && Time.time - cached.Value < SharedLife)
+			{
+				return(cached.Key);
+			}
+			List<int> knowns = new List<int>();
+			foreach (Character other in village.Vikings())
+			{
+				if (!VikingCore.IsNPCViking(other))
+				{
+					knowns.Add(KnownBy(other));
+				}
+			}
+			int shared = Shared(knowns);
+			sharedPowers[id] = new KeyValuePair<int, float>(shared, Time.time);
+			return(shared);
+		}
+
+		/// <summary>
+		/// Works out the powers every one of a group of vikings knows - all of them for no vikings, leaving nothing to
+		/// teach
+		/// </summary>
+		/// <param name="knowns">The powers each viking knows, one bit for each in the order of Names</param>
+		/// <returns>The powers they all know</returns>
+		internal static int Shared(List<int> knowns)
+		{
+			int shared = ~0;
+			foreach (int known in knowns)
+			{
+				shared &= known;
+			}
+			return(shared);
+		}
+
+		/// <summary>
+		/// Works out the powers a viking knows that some viking of its village doesn't, so it could teach them
+		/// </summary>
+		/// <param name="known">The powers the viking knows, one bit for each in the order of Names</param>
+		/// <param name="shared">The powers every viking of its village knows (see Shared)</param>
+		/// <returns>The powers it could teach</returns>
+		internal static int Teachable(int known, int shared)
+		{
+			return(known & ~shared);
 		}
 
 		/// <summary>

@@ -173,5 +173,34 @@ namespace VikingVillages.Tests
 			Assert.Equal("Eikthyr", VikingPowers.Describe(1 << VikingPowers.Eikthyr));
 			Assert.Equal("Eikthyr, Elder, Moder", VikingPowers.Describe((1 << VikingPowers.Moder) | (1 << VikingPowers.Eikthyr) | (1 << VikingPowers.Elder)));
 		}
+
+		/// <summary>
+		/// Checks that the powers a village shares are those every one of its vikings knows - a Plains city's own until
+		/// one of them is given the Queen's
+		/// </summary>
+		[Fact]
+		public void SharesOnlyWhatEveryVikingKnows()
+		{
+			int plains = VikingPowers.BiomeMask(4);
+			int queen = plains | (1 << VikingPowers.Queen);
+			Assert.Equal(plains, VikingPowers.Shared(new List<int> { plains, plains, plains }));
+			Assert.Equal(plains, VikingPowers.Shared(new List<int> { plains, queen, plains }));
+			Assert.Equal(queen, VikingPowers.Shared(new List<int> { queen, queen }));
+			Assert.Equal(0, VikingPowers.Shared(new List<int> { plains, 0 }));
+		}
+
+		/// <summary>
+		/// Checks that a viking can teach only what some viking of its village lacks - nothing while they all know what
+		/// it does, and nothing in a village with no other vikings to share with
+		/// </summary>
+		[Fact]
+		public void TeachesOnlyWhatSomeoneLacks()
+		{
+			int plains = VikingPowers.BiomeMask(4);
+			int queen = plains | (1 << VikingPowers.Queen);
+			Assert.Equal(0, VikingPowers.Teachable(plains, VikingPowers.Shared(new List<int> { plains, plains })));
+			Assert.Equal(1 << VikingPowers.Queen, VikingPowers.Teachable(queen, VikingPowers.Shared(new List<int> { queen, plains })));
+			Assert.Equal(0, VikingPowers.Teachable(queen, VikingPowers.Shared(new List<int>())));
+		}
 	}
 }

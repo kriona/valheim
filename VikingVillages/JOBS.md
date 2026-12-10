@@ -46,7 +46,7 @@ Everything a PC Viking does, most important first. What's higher up stops what's
 | [Keep watch](#keep-watch) | Night | Patrol the village with a torch and wake it to danger | No |
 | [Sleep](#sleep) | Night | Go to bed, a chair or their house's floor | Yes - but a raid or the night watch's alarm wakes them (see [Shelter](#shelter)) |
 | [Torches](#torches) | Dusk and night | Hold a torch, and craft one when short | Yes |
-| [Teach a forsaken power](#teach-a-forsaken-power) | Dusk | Use a power beside a Viking who doesn't know it | No - and they're never taught one |
+| [Teach a forsaken power](#teach-a-forsaken-power) | Dusk - in a city, free time | Use a power beside a Viking who doesn't know it | No - and they're never taught one |
 | [Gather at the fire](#gather-at-the-fire) | Dusk | Stand or sit in a ring around the fire | Yes |
 | [Leave on a quest](#leave-on-a-quest) | Day, first | Pack food, healing meads and a tool, then head out | Foraging, finding bees and trading only |
 | [Eat](#eat) | Day 1, and dusk and night while awake | Eat from the chests when hurt | Yes |
@@ -129,7 +129,7 @@ They look again while they're at a job:
 - Every 5 seconds, by day, a Viking who's freezing at any job but eating, resting, keeping watch or lightening their load drops it to [keep warm](#keep-warm)
 - Every 5 seconds, for loot after a fight - see [Pick up kill loot](#pick-up-kill-loot) and [Pick up loot](#pick-up-loot)
 - Every 5 seconds, by day, a PC Viking at a job they'd drop for loot after a fight, or foraging, looks for a wild beehive near home to [take out](#take-out-a-wild-beehive)
-- Every 5 seconds at dusk, a Viking gathered at the fire looks for someone to [teach a forsaken power](#teach-a-forsaken-power)
+- Every 5 seconds at dusk, a Viking gathered at the fire looks for someone to [teach a forsaken power](#teach-a-forsaken-power) - and a city's Vikings with nothing to do in their free time whatever the hour
 
 Dusk ends most of the day's work: hunting, foraging, tending the fields, feeding the hens, stocking wood, picking up loot (but not after a fight, and food they carry for a chest is still put away), crafting weapons and gear, upgrading, smelting, silver-lining, making paths and building beehives stop as dusk comes. Repairing, rebuilding, stacking the fire, cooking, crafting arrows and talking are finished first.
 
@@ -400,6 +400,8 @@ From the first line until the last comment stops showing, the Vikings of the vil
 ### Teach a Forsaken Power
 
 At dusk, a Viking who knows a forsaken power another of the village doesn't - awake, in the village, and not being taught by anyone else - and whose power is ready again, walks to within 3 meters of them and uses it, so everyone within its 10 meters who didn't know it learns it. They teach the power of the latest boss the other doesn't know, stand facing them for 2 seconds, and go back to the gathering. They give up when dusk is over, after a minute, or when they can't get there. Not during a raid.
+
+A city has no gathering at dusk, and its Vikings' shifts differ, so a city's PC Vikings teach in their free time whatever the hour (see [Free Time](CITIES.md#free-time) in CITIES.md). Every 5 seconds, one standing about, strolling, petting an animal, keeping a lookout or minding their shop in their free time - or in work time with nothing to do - looks for someone to teach, the same way, and teaches them wherever they are inside the walls - at work or on watch too, but never out on the farms. They give up when their free and work time is over, as they go to the tavern, to bed or to celebrate, after a minute, or when they can't get there.
 
 ### Torches
 

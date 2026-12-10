@@ -2942,6 +2942,12 @@ namespace VikingVillages
 				{
 					work = FindTeachWork();
 				}
+				// A city viking with nothing to do in its free time goes to teach a forsaken power to one of the city who
+				// lacks it, wherever they are inside the walls
+				if (work == null && CityTeachTime())
+				{
+					work = FindTeachWork();
+				}
 				// At the tavern in the evening, a city viking now and then gets up for a chat with its spouse, or the one
 				// it's to wed, when they're there too
 				if (work == null && job is GatherJob && Random.value < CoupleSpeech.TavernChance && CityActivity() == CitySchedule.Activity.Tavern)
@@ -3118,8 +3124,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds a forsaken power the viking knows to teach at the village's gathering at dusk, and one of the village who
-		/// doesn't know it to teach it to (see VikingPowers.FindPupil) - none through a raid
+		/// Finds a forsaken power the viking knows to teach - at the village's gathering at dusk, or in a city in the
+		/// viking's free time (see CityTeachTime) - and one of the village who doesn't know it to teach it to (see
+		/// VikingPowers.FindPupil) - none through a raid
 		/// </summary>
 		/// <returns>The job, or null when there's no one to teach or the viking can't use a power yet</returns>
 		private Job FindTeachWork()

@@ -3,14 +3,51 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Teaching a forsaken power at the gathering at dusk (see TeachJob)
+	/// Teaching a forsaken power at the gathering at dusk, or in a city in the viking's free time (see TeachJob)
 	/// </summary>
 	internal partial class VillageLife
 	{
 		/// <summary>
-		/// Teaching a forsaken power at the village's gathering at dusk - walking up to one of the village who doesn't
-		/// know a power the viking does and using it beside them, so they learn it, along with everyone else it reaches,
-		/// while no other viking sets out to teach them (see VikingPowers.ClaimPupil)
+		/// Checks whether a city viking has the time to teach a forsaken power - with nothing to do in its free time, or
+		/// in work time it has free, standing about, strolling, petting an animal, keeping a lookout or minding its shop
+		/// in its free time. A city has no gathering at dusk and its vikings' shifts differ, so they teach whatever the
+		/// hour
+		/// </summary>
+		/// <returns>True when it does, false outside a city</returns>
+		private bool CityTeachTime()
+		{
+			CitySchedule.Activity? city = CityActivity();
+			if (!city.HasValue || (city.Value != CitySchedule.Activity.Free && city.Value != CitySchedule.Activity.Work))
+			{
+				return(false);
+			}
+			if (job is MindShopJob minding)
+			{
+				return(!minding.Tavern && city.Value == CitySchedule.Activity.Free);
+			}
+			return(job is IdleJob || job is StrollJob || job is PetJob || job is LookoutJob);
+		}
+
+		/// <summary>
+		/// Checks whether the time for teaching a forsaken power is over - dusk's end in a village, and in a city the end
+		/// of the viking's free and work time, when it goes to the tavern, to bed or to celebrate
+		/// </summary>
+		/// <returns>True when it is</returns>
+		private bool TeachTimeOver()
+		{
+			CitySchedule.Activity? city = CityActivity();
+			if (city.HasValue)
+			{
+				return(city.Value != CitySchedule.Activity.Free && city.Value != CitySchedule.Activity.Work);
+			}
+			return(!IsDusk());
+		}
+
+		/// <summary>
+		/// Teaching a forsaken power - walking up to one of the village who doesn't know a power the viking does and
+		/// using it beside them, so they learn it, along with everyone else it reaches, while no other viking sets out to
+		/// teach them (see VikingPowers.ClaimPupil). A village's vikings teach at its gathering at dusk, a city's in their
+		/// free time (see CityTeachTime)
 		/// </summary>
 		private class TeachJob : Job
 		{
@@ -51,8 +88,8 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Walks up to the viking it teaches and uses the power beside them, waiting while another viking near is in
-			/// the act of using it, then stands by them a moment - giving up once dusk is over, after TeachTimeout
-			/// seconds, or when they've died or learned it meanwhile
+			/// the act of using it, then stands by them a moment - giving up once the time for teaching is over (see
+			/// TeachTimeOver), after TeachTimeout seconds, or when they've died or learned it meanwhile
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once it's done</returns>
@@ -66,7 +103,7 @@ namespace VikingVillages
 					}
 					return(Time.time - usedAt >= TeachLinger);
 				}
-				if (pupil == null || pupil.IsDead() || !IsDusk() || Time.time - StartedAt > TeachTimeout || (VikingPowers.KnownBy(pupil) & (1 << power)) != 0)
+				if (pupil == null || pupil.IsDead() || life.TeachTimeOver() || Time.time - StartedAt > TeachTimeout || (VikingPowers.KnownBy(pupil) & (1 << power)) != 0)
 				{
 					return(true);
 				}
