@@ -151,6 +151,18 @@ namespace VikingVillages
 		internal const int OthersNPCs = Houses * HouseNPCs + CityDesigns.Taverns * TavernNPCs;
 
 		/// <summary>
+		/// How many lox capes the Weaver Shop's chest of spare clothes starts short of one for every Adventurer, so the
+		/// Weaver has capes to craft from the start (see CityCrafts.Target)
+		/// </summary>
+		internal const int CapesShort = 4;
+
+		/// <summary>
+		/// How many lox capes the Weaver Shop's chest of spare clothes starts with - one for every Adventurer, less
+		/// CapesShort. Declared ahead of Buildings, whose initializer reads it
+		/// </summary>
+		internal static readonly int StartingCapes = Mathf.Max(0, CityCrafts.Target(CityCrafts.LoxCape) - CapesShort);
+
+		/// <summary>
 		/// The food a house's misc chest starts with - 3 days of each of the city's meals for its 2 vikings, as much as
 		/// the Chef and Baker deliver to it (see CityDeliveries.Target)
 		/// </summary>
@@ -272,7 +284,7 @@ namespace VikingVillages
 				CityHomes.WeaverName, new[]
 				{
 					new[] { S("LinenThread", 1) },
-					new Entry[0],
+					new[] { N(CityCrafts.LoxCape, StartingCapes) },
 					new[] { N(CapPrefab, SharedSleepers / 2) },
 					new[] { N(CapPrefab, SharedSleepers - SharedSleepers / 2) },
 					new Entry[0],

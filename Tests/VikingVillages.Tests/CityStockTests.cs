@@ -185,5 +185,17 @@ namespace VikingVillages.Tests
 			Assert.Equal(40, CityStock.CountOf(new CityStock.Entry { Item = "OnionSoup", Count = 4, Stacks = true }, 10, DayLength, 1200f));
 			Assert.Equal(4, CityStock.CountOf(new CityStock.Entry { Item = "Tankard", Count = 4 }, 10, DayLength, 0f));
 		}
+
+		/// <summary>
+		/// Checks that the Weaver Shop's chest of spare clothes starts 4 lox capes short of one for every Adventurer, so
+		/// the Weaver has capes to craft
+		/// </summary>
+		[Fact]
+		public void StartsShortOfLoxCapes()
+		{
+			Assert.Equal(3, Stocked(CityHomes.WeaverName, CityCrafts.LoxCape, 1, 0f));
+			Assert.Equal(CityCrafts.Target(CityCrafts.LoxCape) - CityStock.CapesShort, CityStock.Buildings[CityHomes.WeaverName][1][0].Count);
+			Assert.True(CityStock.StartingCapes < CityCrafts.Target(CityCrafts.LoxCape));
+		}
 	}
 }

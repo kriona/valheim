@@ -553,7 +553,7 @@ NPC. Stays in the city and farm, is married, sleeps in the Weaver Shop's house.
 - **Craft Midsummer Crowns** - when the Jarl's wardrobe has fewer than 2, or a wedding needs them. The Vikings can craft them though the game has turned off the recipe: 10 dandelions at a workbench, from the Brewery's dandelions
 - Weaver Shop chests:
   - 1 chest of linen thread - starts with 1 stack
-  - 1 chest of spare clothes, and a lox cape for every Adventurer, for quests to freezing biomes
+  - 1 chest of spare clothes, and a lox cape for every Adventurer, for quests to freezing biomes - starts with 4 fewer lox capes than there are Adventurers, so the Weaver has capes to craft from the start
   - 3 chests of Celebratory Caps - starting with enough for every Viking living in the taverns and barracks, and only ever stocked up to that many, however empty the chests
   - 1 chest for misc: 2 Celebratory Caps, 2 Tankards, delivered food
 
@@ -616,7 +616,7 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 "Open the gates" means lowering the Timber Drawbridge and opening the 2 Darkwood Gates; "close the gates" means closing the 2 Darkwood Gates and raising the drawbridge. The city has 2 to 4 gates, and they all open and close together.
 
 - ✅Every piece of all the gates opens and closes together, each gate's 2 Darkwood Gates swinging into the city side by side (see [Gates](LOGIC.md#gates) in LOGIC.md)
-- ✅The Vikings never open or close a piece of the gates themselves - they're left to the gates' opening and closing (see [Gates](LOGIC.md#gates) in LOGIC.md)
+- ✅No Viking opens or closes a piece of the gates by hand, the gate guards included - the gates move all together, on their own at 6:00, at night once everyone's in and for a raid, or at night when a gate guard has them opened for someone waving or asking. Every other Viking only waits for them, a closed gate a wall to them (see [Gates](LOGIC.md#gates) in LOGIC.md)
 - ✅No hotkey opens or closes the gates, by day or night - a player can't use a Darkwood Gate or drawbridge of the gates, which shows only its name: a player who wants them opened waves or talks to a gate guard
 - The gates open at 6:00. At night they close once the last Viking is inside the walls, or 30 minutes after nightfall on any still out, even a Farmer working late
 - At night, one of each gate's 2 guards stays by the gate and the other stands on the wall above it, watching for anyone outside who needs letting in. When someone outside waves, the one on the wall calls down "[Name], open the gates!", naming the guard below

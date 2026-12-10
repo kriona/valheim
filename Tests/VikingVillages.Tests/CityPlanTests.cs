@@ -817,7 +817,7 @@ namespace VikingVillages.Tests
 		[InlineData("Shop", 2, "Coins")]
 		[InlineData("Smithy", 5, "Coal")]
 		[InlineData("Tavern", 2, "OnionSoup")]
-		[InlineData("Weaver", 4, "LinenThread")]
+		[InlineData("Weaver", 5, "LinenThread")]
 		[InlineData("Player_House", 0, "")]
 		[InlineData("Plaza", 0, "")]
 		public void StocksChests(string name, int stocked, string first)

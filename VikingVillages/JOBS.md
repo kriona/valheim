@@ -460,7 +460,7 @@ The Weaver and Tavernkeepers craft what the city keeps, in their work time ahead
 
 | Who | Crafts, in order | Kept in | How many |
 | --- | --- | --- | --- |
-| Weaver | Lox capes | The Weaver Shop's chest of spare clothes | One for each Adventurer, 7 |
+| Weaver | Lox capes | The Weaver Shop's chest of spare clothes, which a new city starts with 3 in | One for each Adventurer, 7 |
 | Weaver | Midsummer Crowns - 10 dandelions at a workbench, though the game has turned their recipe off | The Jarl's wardrobe | 2 |
 | Weaver | Celebratory Caps | The Weaver Shop's 3 chests of caps | One for every Viking sleeping in the taverns and barracks |
 | Tavernkeeper | The Horn of Celebration, from its recipe though the game has turned it off | The Jarl's wardrobe | 1 |
