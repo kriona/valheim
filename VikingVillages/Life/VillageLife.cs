@@ -2987,7 +2987,10 @@ namespace VikingVillages
 				long lookStart = System.Diagnostics.Stopwatch.GetTimestamp();
 				long choiceStart = PerfLog.Start();
 				job = (traveler ? ChooseTravelerJob() : (PointedRepair() ?? ChooseJob()));
+				// Starting the job is timed on its own too, so a slow pick says whether choosing or starting it was slow
+				long beginStart = PerfLog.Start();
 				job.Begin();
+				PerfLog.EndOf(PerfLog.BeginGroup, job, beginStart);
 				PerfLog.EndOf(PerfLog.ChoiceGroup, job, choiceStart);
 				SpentLookingForWork(lookStart);
 			}

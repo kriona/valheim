@@ -33,6 +33,7 @@ namespace VikingVillages
 		internal const string GameGroup = "Game";
 		internal const string LifeGroup = "Viking";
 		internal const string ChoiceGroup = "Pick job";
+		internal const string BeginGroup = "Begin job";
 		internal const string TickGroup = "Job tick";
 		internal const string FindGroup = "Find work";
 		internal const string ModGroup = "Mod update";

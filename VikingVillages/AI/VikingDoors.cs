@@ -1512,19 +1512,27 @@ namespace VikingVillages
 		/// <param name="target">Where it's heading</param>
 		private static void FindRoute(VikingState state, Vector3 position, Vector3 target)
 		{
+			// Each part is timed for the test log, so a slow route says which part it was
+			long part = PerfLog.Start();
 			state.RouteDoor = null;
 			FindDoors(position, DoorRange);
+			part = PerfLog.Next(PerfLog.LifeGroup, "doors: route: doors by the viking", part);
 			FindRooms(position, vikingRooms);
 			FindHouseRooms(position, vikingRooms);
+			part = PerfLog.Next(PerfLog.LifeGroup, "doors: route: the viking's rooms", part);
 			FindDoors(target, DoorRange);
+			part = PerfLog.Next(PerfLog.LifeGroup, "doors: route: doors by the target", part);
 			FindRooms(target, targetRooms);
 			targetRooms.RemoveAll((Room room) => !room.Info.Gate && NoWayUpInto(room, target));
 			FindHouseRooms(target, targetRooms);
+			part = PerfLog.Next(PerfLog.LifeGroup, "doors: route: the target's rooms", part);
 			if (vikingRooms.Count == 0 && targetRooms.Count == 0)
 			{
 				return;
 			}
-			if (vikingRooms.Count > 0 && targetRooms.Count > 0 && (SharesRoom() || InSight(position, target, null)))
+			bool together = (vikingRooms.Count > 0 && targetRooms.Count > 0 && (SharesRoom() || InSight(position, target, null)));
+			part = PerfLog.Next(PerfLog.LifeGroup, "doors: route: in the same room or sight", part);
+			if (together)
 			{
 				return;
 			}
@@ -1536,6 +1544,7 @@ namespace VikingVillages
 				return;
 			}
 			bool leaving = DoorGeometry.Leaves(vikingRooms.Count > 0, targetRooms.Count > 0, targetRooms.Count > 0 && StandsOverAny(target, vikingRooms), vikingRooms.Count > 0 && targetRooms.Count > 0 && DoorInHouse(position, targetRooms));
+			part = PerfLog.Next(PerfLog.LifeGroup, "doors: route: leaving or going in", part);
 			List<Room> rooms = (leaving ? vikingRooms : targetRooms);
 			if (state.SkipGate != null && Time.time < state.SkipUntil && Vector3.Distance(target, state.SkipTarget) <= LoopTargetMove)
 			{
@@ -1550,7 +1559,9 @@ namespace VikingVillages
 			{
 				rooms.RemoveAll((Room room) => !room.Info.Gate && PathBackOut(room, target));
 			}
+			part = PerfLog.Next(PerfLog.LifeGroup, "doors: route: doors with no way through", part);
 			int pick = DoorGeometry.PickRoute(rooms, position, target, leaving, out int routeSide);
+			part = PerfLog.Next(PerfLog.LifeGroup, "doors: route: picking the door", part);
 			if (pick < 0)
 			{
 				return;
@@ -1569,6 +1580,7 @@ namespace VikingVillages
 			FindHouseRooms(before, houseRooms);
 			houseRooms.RemoveAll((Room room) => room.Door == inner);
 			int outer = DoorGeometry.PickRoute(houseRooms, position, before, false, out int outerSide);
+			PerfLog.End(PerfLog.LifeGroup, "doors: route: the house's outer door", part);
 			if (outer >= 0)
 			{
 				state.RouteDoor = houseRooms[outer].Door;

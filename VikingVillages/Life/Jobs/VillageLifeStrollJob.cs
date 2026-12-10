@@ -28,7 +28,9 @@ namespace VikingVillages
 			/// </summary>
 			public override void Begin()
 			{
+				long start = PerfLog.Start();
 				hasTarget = life.village.RandomOpenSpot(out target);
+				PerfLog.End(PerfLog.FindGroup, "stroll: an open spot", start);
 			}
 
 			/// <summary>
