@@ -91,7 +91,11 @@ namespace VikingVillages
 				return;
 			}
 			rescued = true;
-			SailingLaunch.SendRescue(player, -1);
+			// A Sailing ship near them comes back for them rather than another being sent
+			if (!SailingShip.TurnBack(player))
+			{
+				SailingLaunch.SendRescue(player, -1);
+			}
 		}
 
 		/// <summary>

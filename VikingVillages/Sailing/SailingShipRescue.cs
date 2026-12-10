@@ -47,6 +47,12 @@ namespace VikingVillages
 		private const float DriftReach = 12f;
 
 		/// <summary>
+		/// How far from a player stranded at sea a Sailing ship run by their game turns back to rescue them, rather than
+		/// another being sent, in meters
+		/// </summary>
+		private const float TurnBackReach = 300f;
+
+		/// <summary>
 		/// How many squares of the sea the search for the nearest land the player is safe in looks at each update, and
 		/// how far from the water it stops at that land is looked for, in meters
 		/// </summary>
@@ -83,6 +89,42 @@ namespace VikingVillages
 			ZDO zdo = nview.GetZDO();
 			zdo.Set(RescueForKey, player.GetPlayerID());
 			zdo.Set(RescueKey, (int)Rescue.Coming);
+			zdo.Set(RescueWaitKey, 0L);
+			zdo.Set(RescueCalledKey, false);
+		}
+
+		/// <summary>
+		/// Turns a Sailing ship this game runs back to rescue a player stranded at sea, so no other is sent - the nearest
+		/// within TurnBackReach of them that has nobody on board and isn't rescuing, stopping or near the edge of the world
+		/// </summary>
+		/// <param name="player">The player</param>
+		/// <returns>True when one turned back</returns>
+		public static bool TurnBack(Player player)
+		{
+			SailingShip best = null;
+			float nearest = TurnBackReach;
+			foreach (VikingBoat boat in VikingBoat.All)
+			{
+				SailingShip sailing = ((boat != null) ? boat.Sailing : null);
+				if (sailing == null || !sailing.Valid() || !sailing.nview.IsOwner() || sailing.gone || sailing.RescueNow != Rescue.None || sailing.ship.m_players.Count > 0 || sailing.Celebrating || sailing.nview.GetZDO().GetVec3(StopKey, Vector3.zero) != Vector3.zero)
+				{
+					continue;
+				}
+				float distance = Utils.DistanceXZ(sailing.transform.position, player.transform.position);
+				if (distance < nearest)
+				{
+					nearest = distance;
+					best = sailing;
+				}
+			}
+			if (best == null)
+			{
+				return(false);
+			}
+			best.StartRescue(player);
+			Plugin.Log.LogInfo("Sailing: " + best.boat.Key + " turns back " + nearest.ToString("F0") + "m to rescue " + player.GetPlayerName());
+			TestLog.Count("Events", "Sailing ships turned back to rescue");
+			return(true);
 		}
 
 		/// <summary>
