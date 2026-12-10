@@ -29,6 +29,44 @@ namespace VikingVillages
 		private const float LogUnderDepth = 1f;
 
 		/// <summary>
+		/// How far above a point what's under it is looked for, straight down to as far below it (see DescribeUnder), and
+		/// above the viking's feet the top of a piece it's sunk into (see LogSunk), in meters
+		/// </summary>
+		private const float LogUnderLook = 1.5f;
+
+		/// <summary>
+		/// How far under the top of a piece the viking's feet have to be to be written as sunk into it, in meters, and the
+		/// radius of the ball, that far above its feet, that has to touch the piece too, so a piece only over its head
+		/// doesn't count
+		/// </summary>
+		private const float LogInsideDepth = 0.3f;
+		private const float LogInsideProbe = 0.1f;
+
+		/// <summary>
+		/// The layers what's under a point is looked for on - the ground and the solid pieces and things standing on it,
+		/// with no creatures - set on first use
+		/// </summary>
+		private static int logUnderMask;
+
+		/// <summary>
+		/// Where each viking stood as it last unloaded, by its ZDO's ID, kept while the test log is on, so the next time
+		/// it loads tells where it was left
+		/// </summary>
+		private static readonly Dictionary<ZDOID, Vector3> logUnloadedAt = new Dictionary<ZDOID, Vector3>();
+
+		/// <summary>
+		/// The viking's ZDO's ID, and what the test log noted as it loaded - when, by Time.time, or -1 when the test log
+		/// was off, where it stood, what was under it then (see DescribeUnder) and where it stood as it last unloaded -
+		/// and whether it was written as sunk into a piece at the last check
+		/// </summary>
+		private ZDOID logId = ZDOID.None;
+		private float logLoadedTime = -1f;
+		private Vector3 logLoadedAt;
+		private string logLoadedOn = "";
+		private string logLastUnloaded = "";
+		private bool logInside;
+
+		/// <summary>
 		/// The share of its health the viking has to fall below to be written as badly hurt, and climb back to before it
 		/// counts as recovered
 		/// </summary>
@@ -223,6 +261,7 @@ namespace VikingVillages
 			logFlingHit = null;
 			logOutside = false;
 			logUnder = false;
+			logInside = false;
 			logSwimming = false;
 			logLow = false;
 			logHealth = float.MaxValue;
@@ -798,11 +837,135 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Writes the viking unloading while the test log has it under the ground, as it's unloaded, since it stays
-		/// where it was, under the ground, until it's loaded again
+		/// Notes for the test log, as the viking loads, where it stands, what's under it (see DescribeUnder) and where
+		/// it stood as it last unloaded, for the line about it sunk into a piece (see LogLoad) - or again once it's moved
+		/// to where it starts, for a viking moving into a city (see CityStartSpots.MoveIn)
+		/// </summary>
+		internal void LogLoaded()
+		{
+			if (nview == null || nview.GetZDO() == null)
+			{
+				return;
+			}
+			logId = nview.GetZDO().m_uid;
+			if (!(TestLog.On || Player.m_debugMode))
+			{
+				return;
+			}
+			logLoadedTime = Time.time;
+			logLoadedAt = transform.position;
+			logLoadedOn = DescribeUnder(logLoadedAt);
+			logLastUnloaded = (logUnloadedAt.TryGetValue(logId, out Vector3 left) ? "last unloaded at " + left.ToString("F2") : "not unloaded before in this game");
+		}
+
+		/// <summary>
+		/// Describes for the log how the viking loaded (see LogLoaded)
+		/// </summary>
+		/// <returns>The description, like "loaded 3.0s ago at (...), under it the stone_floor_2x2 at (...)'s top at
+		/// 59.20, +0.00m from its feet, last unloaded at (...)"</returns>
+		private string LogLoad()
+		{
+			if (logLoadedTime < 0f)
+			{
+				return("loaded before the test log started");
+			}
+			return("loaded " + (Time.time - logLoadedTime).ToString("F1") + "s ago at " + logLoadedAt.ToString("F2") + ", " + logLoadedOn + ", " + logLastUnloaded);
+		}
+
+		/// <summary>
+		/// Finds the piece the viking's feet are sunk into - a solid piece whose top, straight above its feet, stands
+		/// more than LogInsideDepth over them, with a ball LogInsideProbe across just above its feet touching it, so a
+		/// piece over its head, like a stair it walks under, doesn't count
+		/// </summary>
+		/// <param name="feet">Where its feet are</param>
+		/// <param name="piece">Given the piece's collider, or null when there's none</param>
+		/// <param name="top">Given the height of the piece's top over its feet</param>
+		/// <returns>True when its feet are sunk into one</returns>
+		private static bool LogSunk(Vector3 feet, out Collider piece, out float top)
+		{
+			piece = null;
+			top = feet.y;
+			if (!Physics.Raycast(feet + Vector3.up * LogUnderLook, Vector3.down, out RaycastHit hit, LogUnderLook, UnderMask(), QueryTriggerInteraction.Ignore))
+			{
+				return(false);
+			}
+			if (hit.point.y - feet.y <= LogInsideDepth || hit.collider.GetComponentInParent<Piece>() == null)
+			{
+				return(false);
+			}
+			foreach (Collider touched in Physics.OverlapSphere(feet + Vector3.up * (LogInsideProbe * 2f), LogInsideProbe, UnderMask(), QueryTriggerInteraction.Ignore))
+			{
+				if (touched == hit.collider)
+				{
+					piece = touched;
+					top = hit.point.y;
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Describes for the log what's under a point - the first solid thing straight down from LogUnderLook above it
+		/// to as far below it, and how far its top is from the point
+		/// </summary>
+		/// <param name="point">The point, like a viking's feet</param>
+		/// <returns>The description, like "under it the stone_floor_2x2 at (...)'s top at 59.20, +0.00m from its
+		/// feet"</returns>
+		internal static string DescribeUnder(Vector3 point)
+		{
+			if (!Physics.Raycast(point + Vector3.up * LogUnderLook, Vector3.down, out RaycastHit hit, LogUnderLook * 2f, UnderMask(), QueryTriggerInteraction.Ignore))
+			{
+				return("nothing under it within " + LogUnderLook.ToString("F1") + "m");
+			}
+			return("under it " + DescribeCollider(hit.collider) + "'s top at " + hit.point.y.ToString("F2") + ", " + (hit.point.y - point.y).ToString("+0.00;-0.00") + "m from its feet");
+		}
+
+		/// <summary>
+		/// Names what a collider belongs to, for the log - a piece or other object by its prefab and where it stands, or
+		/// the ground
+		/// </summary>
+		/// <param name="collider">The collider</param>
+		/// <returns>The name, like "the stone_floor_2x2 at (...)" or "the ground"</returns>
+		private static string DescribeCollider(Collider collider)
+		{
+			if (collider == null)
+			{
+				return("nothing");
+			}
+			if (collider.GetComponentInParent<Heightmap>() != null)
+			{
+				return("the ground");
+			}
+			ZNetView view = collider.GetComponentInParent<ZNetView>();
+			GameObject owner = ((view != null) ? view.gameObject : collider.gameObject);
+			return("the " + Utils.GetPrefabName(owner) + " at " + owner.transform.position.ToString("F1"));
+		}
+
+		/// <summary>
+		/// Gets the layers what's under a point is looked for on (see logUnderMask)
+		/// </summary>
+		/// <returns>The layer mask</returns>
+		private static int UnderMask()
+		{
+			if (logUnderMask == 0)
+			{
+				logUnderMask = LayerMask.GetMask("Default", "static_solid", "Default_small", "piece", "terrain", "vehicle");
+			}
+			return(logUnderMask);
+		}
+
+		/// <summary>
+		/// Notes where the viking stands as it unloads, while the test log is on, for the next time it loads (see
+		/// LogLoaded), and writes it unloading while the test log has it under the ground, since it stays where it was,
+		/// under the ground, until it's loaded again
 		/// </summary>
 		public void LogUnloaded()
 		{
+			if ((TestLog.On || Player.m_debugMode) && logId != ZDOID.None && humanoid != null)
+			{
+				logUnloadedAt[logId] = transform.position;
+			}
 			if (!logUnder || humanoid == null)
 			{
 				return;
@@ -817,7 +980,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks the viking for what the test log writes as it starts and ends - leaving the village, when it isn't
-		/// coming to it from outside (see LogArriving), being under the ground, swimming, being badly hurt, its gear left
+		/// coming to it from outside (see LogArriving), being under the ground, its feet sunk into a piece (see LogSunk),
+		/// when it's held on no bed or seat, swimming, being badly hurt, its gear left
 		/// worn, its equipped gear breaking, and having eaten nothing with no food in the chests - on the client that runs
 		/// its life
 		/// </summary>
@@ -874,6 +1038,23 @@ namespace VikingVillages
 					else
 					{
 						Plugin.Log.LogInfo("Under: " + LogName() + " is back above the ground");
+					}
+				}
+			}
+			if (attachPoint == null && !humanoid.IsAttached())
+			{
+				bool inside = LogSunk(position, out Collider piece, out float top);
+				if (inside != logInside)
+				{
+					logInside = inside;
+					if (inside)
+					{
+						TestLog.Count("Troubles", "sunk into a piece");
+						Plugin.Log.LogWarning("Inside: " + TestLog.Name(humanoid, "F2") + " has its feet " + (top - position.y).ToString("F2") + "m under the top of " + DescribeCollider(piece) + ", at " + top.ToString("F2") + " - " + LogLoad() + " - " + LogDoing() + " - " + LogFooting());
+					}
+					else
+					{
+						Plugin.Log.LogInfo("Inside: " + TestLog.Name(humanoid, "F2") + " is back out of the pieces");
 					}
 				}
 			}

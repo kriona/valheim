@@ -81,7 +81,7 @@ namespace VikingVillages
 		/// <param name="indoors">Given whether the spot is indoors</param>
 		/// <param name="misses">What it notes, or null to note nothing</param>
 		/// <returns>The spot</returns>
-		private static Vector3 FloorSpot(VillagePaths.House house, out bool indoors, FloorSpotMisses misses)
+		internal static Vector3 FloorSpot(VillagePaths.House house, out bool indoors, FloorSpotMisses misses)
 		{
 			List<Vector3> doors = Village.Doors(house);
 			bool hasDoors = (doors.Count > 0);

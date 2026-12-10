@@ -2021,7 +2021,8 @@ namespace VikingVillages
 		private float fenceSince;
 
 		/// <summary>
-		/// Finds the viking's parts and notes it among the loaded vikings
+		/// Finds the viking's parts and notes it among the loaded vikings, and for the test log how it loaded (see
+		/// LogLoaded)
 		/// </summary>
 		private void Awake()
 		{
@@ -2051,12 +2052,13 @@ namespace VikingVillages
 				RegisterPlayerTradeRpcs();
 				RegisterShopRpcs();
 			}
+			LogLoaded();
 			All.Add(this);
 		}
 
 		/// <summary>
-		/// Stops what the viking is doing and forgets it as it unloads, writing it to the test log when it unloads under
-		/// the ground (see LogUnloaded)
+		/// Stops what the viking is doing and forgets it as it unloads, noting for the test log where it was left and
+		/// writing it when it unloads under the ground (see LogUnloaded)
 		/// </summary>
 		private void OnDestroy()
 		{

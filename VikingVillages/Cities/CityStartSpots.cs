@@ -68,7 +68,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Moves a new city's vikings, all moved in together, to where their schedule has them (see PlaceFor) before
 		/// their first update, writing to the log how many went where, how many start beside the buildings for want of a
-		/// spot where their schedule has them, and how many call each building home
+		/// spot where their schedule has them, and how many call each building home - and to the test log the spot each
+		/// one moved starts at, where it came from and what's under it (see VillageLife.DescribeUnder)
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <param name="newcomers">The vikings that moved in, all of them spawned this frame</param>
@@ -94,7 +95,7 @@ namespace VikingVillages
 				}
 				CityProfessions.Profession profession = CityProfessions.Of(zdo);
 				Place place = PlaceFor(profession, activity, CitySchedule.MindsShopNow(zdo, preparing));
-				if (place == Place.Arrival || !SpotFor(village, plan, zdo, profession, place, taverns, tavernCounts, taken, out Vector3 spot))
+				if (place == Place.Arrival || !SpotFor(village, plan, zdo, profession, place, taverns, tavernCounts, taken, out Vector3 spot, out string from))
 				{
 					if (place != Place.Arrival)
 					{
@@ -106,6 +107,10 @@ namespace VikingVillages
 				{
 					Move(zdo, spot);
 					taken.Add(spot);
+					if (TestLog.On || Player.m_debugMode)
+					{
+						Plugin.Log.LogInfo("City start: " + TestLog.Name(zdo) + " starts " + DescribePlace(place) + " at " + spot.ToString("F2") + " - " + from + " - " + VillageLife.DescribeUnder(spot));
+					}
 				}
 				counts[place] = (counts.TryGetValue(place, out int count) ? count : 0) + 1;
 			}
@@ -178,6 +183,28 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Describes where a viking starts, for the log, like "at home" or "in its shop"
+		/// </summary>
+		/// <param name="place">Where it starts</param>
+		/// <returns>The description</returns>
+		private static string DescribePlace(Place place)
+		{
+			switch (place)
+			{
+				case Place.Home:
+					return("at home");
+				case Place.Shop:
+					return("in its shop or tavern at work");
+				case Place.Tavern:
+					return("in a tavern for the evening");
+				case Place.Post:
+					return("at its watch post");
+				default:
+					return("beside the buildings");
+			}
+		}
+
+		/// <summary>
 		/// Finds the spot a viking starts at in its place - a spot on the floor of its home, its own shop or tavern, or a
 		/// tavern for the evening, or the ground of its watch post or the first corner of its round
 		/// </summary>
@@ -190,19 +217,21 @@ namespace VikingVillages
 		/// <param name="tavernCounts">How many vikings start in each tavern, added to</param>
 		/// <param name="taken">The spots other vikings start at</param>
 		/// <param name="spot">The spot</param>
+		/// <param name="from">Given where the spot came from, for the log, or "" when the test log is off</param>
 		/// <returns>False when there's none, like a shopkeeper whose city doesn't have its shop</returns>
-		private static bool SpotFor(Village village, CityPlan plan, ZDO zdo, CityProfessions.Profession profession, Place place, List<CityHomes.Place> taverns, int[] tavernCounts, List<Vector3> taken, out Vector3 spot)
+		private static bool SpotFor(Village village, CityPlan plan, ZDO zdo, CityProfessions.Profession profession, Place place, List<CityHomes.Place> taverns, int[] tavernCounts, List<Vector3> taken, out Vector3 spot, out string from)
 		{
 			spot = Vector3.zero;
+			from = "";
 			Vector3 homeCenter = zdo.GetVec3(Village.HomeKey, Vector3.zero);
 			VillagePaths.House home = default(VillagePaths.House);
 			bool hasHome = (homeCenter != Vector3.zero && village.NearestHouse(homeCenter, out home));
 			switch (place)
 			{
 				case Place.Home:
-					return(hasHome && FloorSpot(home, taken, out spot));
+					return(hasHome && FloorSpot(home, taken, out spot, out from));
 				case Place.Shop:
-					return(hasHome && CityHomes.IsOwnBuilding(village, home, profession) && FloorSpot(home, taken, out spot));
+					return(hasHome && CityHomes.IsOwnBuilding(village, home, profession) && FloorSpot(home, taken, out spot, out from));
 				case Place.Tavern:
 					{
 						int tavern = PickTavern(taverns, tavernCounts, homeCenter);
@@ -211,9 +240,10 @@ namespace VikingVillages
 							return(false);
 						}
 						tavernCounts[tavern]++;
-						return(FloorSpot(taverns[tavern].House, taken, out spot));
+						return(FloorSpot(taverns[tavern].House, taken, out spot, out from));
 					}
 				case Place.Post:
+					from = "the navmesh by the ground of its post";
 					return(PostSpot(village, plan, zdo, out spot));
 				default:
 					return(false);
@@ -258,20 +288,30 @@ namespace VikingVillages
 		/// <param name="house">The building</param>
 		/// <param name="taken">The spots other vikings start at</param>
 		/// <param name="spot">The spot</param>
+		/// <param name="from">Given where the spot came from, for the log - the spot VillageLife.FloorSpot picked, which
+		/// try it was and what that noted (see VillageLife.FloorSpotMisses) - or "" when the test log is off</param>
 		/// <returns>False when no spot tried is on the navmesh and clear of the fires, so the viking starts beside the
 		/// buildings</returns>
-		private static bool FloorSpot(VillagePaths.House house, List<Vector3> taken, out Vector3 spot)
+		private static bool FloorSpot(VillagePaths.House house, List<Vector3> taken, out Vector3 spot, out string from)
 		{
 			spot = house.Center;
+			from = "";
+			bool logging = (TestLog.On || Player.m_debugMode);
 			bool found = false;
 			for (int i = 0; i < FloorTries; i++)
 			{
-				if (!NavmeshPoints.FindValidPoint(out Vector3 valid, VillageLife.FloorSpot(house), VillageLife.FloorSpotHeight, Pathfinding.AgentType.Humanoid) || FireSafety.ByFire(valid))
+				VillageLife.FloorSpotMisses misses = (logging ? new VillageLife.FloorSpotMisses() : null);
+				Vector3 tried = VillageLife.FloorSpot(house, out bool _, misses);
+				if (!NavmeshPoints.FindValidPoint(out Vector3 valid, tried, VillageLife.FloorSpotHeight, Pathfinding.AgentType.Humanoid) || FireSafety.ByFire(valid))
 				{
 					continue;
 				}
 				spot = valid;
 				found = true;
+				if (logging)
+				{
+					from = "the navmesh " + Vector3.Distance(tried, valid).ToString("F2") + "m from " + tried.ToString("F2") + ", picked on the floor of the house at " + house.Center.ToString("F0") + " on try " + (i + 1) + " of " + FloorTries + " - " + misses.Describe();
+				}
 				if (!taken.Exists((Vector3 other) => Vector3.Distance(other, valid) < Apart))
 				{
 					break;
@@ -308,7 +348,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Moves a viking spawned this frame to a spot, with its body, its ZDO and the point its AI keeps to
+		/// Moves a viking spawned this frame to a spot, with its body, its ZDO and the point its AI keeps to, noting the
+		/// spot for the test log as where it loaded (see VillageLife.LogLoaded)
 		/// </summary>
 		/// <param name="zdo">Its ZDO</param>
 		/// <param name="spot">The spot</param>
@@ -330,6 +371,11 @@ namespace VikingVillages
 			if (ai != null)
 			{
 				ai.SetPatrolPoint();
+			}
+			VillageLife life = instance.GetComponent<VillageLife>();
+			if (life != null)
+			{
+				life.LogLoaded();
 			}
 		}
 	}
