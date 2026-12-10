@@ -57,9 +57,10 @@ namespace VikingVillages
 		public static int Count(Village village)
 		{
 			int count = 0;
-			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
+			foreach (Beehive hive in LoadedObjects.Hives.Loaded())
 			{
-				if (instance.Key.GetPrefab() == HiveHash && village.OwnsPiece(instance.Key.GetPosition()))
+				ZDO zdo = hive.m_nview.GetZDO();
+				if (zdo.GetPrefab() == HiveHash && village.OwnsPiece(zdo.GetPosition()))
 				{
 					count++;
 				}

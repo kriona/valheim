@@ -92,4 +92,22 @@ namespace VikingVillages
 			LoadedObjects.Fires.Add(__instance);
 		}
 	}
+
+	/// <summary>
+	/// Notes each smelter as it wakes (see LoadedObjects) - also while the mod is turned off, since it only notes what
+	/// loads
+	/// </summary>
+	[HarmonyPatch(typeof(Smelter), nameof(Smelter.Awake))]
+	[KeepPatched]
+	public static class SmelterLoadPatch
+	{
+		/// <summary>
+		/// Notes the smelter that woke
+		/// </summary>
+		/// <param name="__instance">The smelter</param>
+		private static void Postfix(Smelter __instance)
+		{
+			LoadedObjects.Smelters.Add(__instance);
+		}
+	}
 }

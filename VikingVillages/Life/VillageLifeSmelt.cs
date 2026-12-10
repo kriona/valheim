@@ -220,14 +220,13 @@ namespace VikingVillages
 		{
 			List<Smelter> smelters = new List<Smelter>();
 			int hash = ((prefab != null) ? prefab.GetStableHashCode() : 0);
-			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
+			foreach (Smelter smelter in LoadedObjects.Smelters.Loaded())
 			{
-				if ((prefab != null && instance.Key.GetPrefab() != hash) || instance.Value == null || !village.OwnsPiece(instance.Value.transform.position))
+				if ((prefab != null && smelter.GetComponent<ZNetView>().GetZDO().GetPrefab() != hash) || !village.OwnsPiece(smelter.transform.position))
 				{
 					continue;
 				}
-				Smelter smelter = instance.Value.GetComponent<Smelter>();
-				if (smelter == null || !smelter.m_nview.IsValid() || (smelter.m_requiresRoof && !smelter.m_haveRoof) || smelter.m_blockedSmoke || Warded(smelter.transform.position))
+				if (!smelter.m_nview.IsValid() || (smelter.m_requiresRoof && !smelter.m_haveRoof) || smelter.m_blockedSmoke || Warded(smelter.transform.position))
 				{
 					continue;
 				}

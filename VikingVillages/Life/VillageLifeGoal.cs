@@ -297,7 +297,7 @@ namespace VikingVillages
 			List<Character> vikings = village.Vikings();
 			string prefab = village.Zdo.GetString(GoalKey, "");
 			int quality = village.Zdo.GetInt(GoalQualityKey, 1);
-			VillageHoldings building = HoldingsOf(village);
+			VillageHoldings building = holdings.Copy();
 			AddBossStore(building, village);
 			PlanStep step = RebuildStep(village, book, building, out string piece);
 			if (step != null)
@@ -650,8 +650,35 @@ namespace VikingVillages
 		/// beehives and its coins counting what its treasure sells for
 		/// </summary>
 		/// <param name="village">The village</param>
-		/// <returns>What it has</returns>
+		/// <returns>What it has, a copy of its own to change</returns>
 		public static VillageHoldings HoldingsOf(Village village)
+		{
+			if (Time.frameCount != frameHoldingsAt)
+			{
+				frameHoldings.Clear();
+				frameHoldingsAt = Time.frameCount;
+			}
+			if (!frameHoldings.TryGetValue(village, out VillageHoldings holdings))
+			{
+				holdings = ListHoldings(village);
+				frameHoldings[village] = holdings;
+			}
+			return(holdings.Copy());
+		}
+
+		/// <summary>
+		/// What each village had this frame (see HoldingsOf), kept so it's worked out once a frame however often it's
+		/// asked for, and the frame it's for
+		/// </summary>
+		private static readonly Dictionary<Village, VillageHoldings> frameHoldings = new Dictionary<Village, VillageHoldings>();
+		private static int frameHoldingsAt = -1;
+
+		/// <summary>
+		/// Works out what a village has to work with (see HoldingsOf)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>What it has</returns>
+		private static VillageHoldings ListHoldings(Village village)
 		{
 			VillageHoldings holdings = new VillageHoldings();
 			foreach (Container chest in VillageChests(village))
@@ -679,31 +706,35 @@ namespace VikingVillages
 					}
 				}
 			}
-			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
+			// Each kind is looked for in what the game or the mod keeps of it rather than in everything loaded - a smelter
+			// with a station on it counts as the station, and a wisp spawner with either as that
+			foreach (CraftingStation station in CraftingStation.m_allStations)
 			{
-				if (instance.Value == null || !village.OwnsPiece(instance.Value.transform.position))
+				if (station != null && station.m_nview != null && station.m_nview.IsValid() && village.OwnsPiece(station.transform.position))
 				{
-					continue;
+					holdings.AddStation(Utils.GetPrefabName(station.gameObject), station.GetLevel());
 				}
-				string name = Utils.GetPrefabName(instance.Value.gameObject);
-				CraftingStation station = instance.Value.GetComponent<CraftingStation>();
-				Smelter smelter = instance.Value.GetComponent<Smelter>();
-				ItemDrop drop = instance.Value.GetComponent<ItemDrop>();
-				if (station != null)
+			}
+			foreach (Smelter smelter in LoadedObjects.Smelters.Loaded())
+			{
+				if (village.OwnsPiece(smelter.transform.position) && smelter.GetComponent<CraftingStation>() == null)
 				{
-					holdings.AddStation(name, station.GetLevel());
+					holdings.AddStation(Utils.GetPrefabName(smelter.gameObject), 1);
+					AddSmelting(holdings, smelter, smelter.GetComponent<ZNetView>().GetZDO());
 				}
-				else if (smelter != null)
+			}
+			foreach (WispSpawner spawner in WispSpawner.s_spawners)
+			{
+				// What draws something in to be picked, like the Eternal Pyre's embers, counts as a station
+				ZNetView view = ((spawner != null) ? spawner.GetComponent<ZNetView>() : null);
+				if (view != null && view.IsValid() && village.OwnsPiece(spawner.transform.position) && spawner.GetComponent<CraftingStation>() == null && spawner.GetComponent<Smelter>() == null)
 				{
-					holdings.AddStation(name, 1);
-					AddSmelting(holdings, smelter, instance.Key);
+					holdings.AddStation(Utils.GetPrefabName(spawner.gameObject), 1);
 				}
-				else if (instance.Value.GetComponent<WispSpawner>() != null)
-				{
-					// What draws something in to be picked, like the Eternal Pyre's embers, counts as a station
-					holdings.AddStation(name, 1);
-				}
-				else if (drop != null && drop.m_itemData.m_dropPrefab != null && village.Contains(drop.transform.position))
+			}
+			foreach (ItemDrop drop in ItemDrop.s_instances)
+			{
+				if (drop != null && drop.m_nview != null && drop.m_nview.IsValid() && drop.m_itemData.m_dropPrefab != null && village.OwnsPiece(drop.transform.position) && village.Contains(drop.transform.position))
 				{
 					holdings.Put(drop.m_itemData.m_dropPrefab.name, drop.m_itemData.m_stack);
 				}

@@ -492,6 +492,26 @@ namespace VikingVillages.Tests
 			Assert.Equal(StepKind.Impossible, ResourcePlanner.Next(book, holdings, "YggdrasilWood", 20).Kind);
 		}
 
+		[Fact]
+		public void HoldingsCopyMatchesAndChangesApart()
+		{
+			VillageHoldings holdings = new VillageHoldings { Biome = ResourceBook.Plains, Hives = 2, Coins = 40 };
+			holdings.Put("Wood", 30);
+			holdings.AddStation("forge", 2);
+			VillageHoldings copy = holdings.Copy();
+			Assert.Equal(30, copy.Count("Wood"));
+			Assert.True(copy.HasStation("forge", 2));
+			Assert.Equal(ResourceBook.Plains, copy.Biome);
+			Assert.Equal(2, copy.Hives);
+			Assert.Equal(40, copy.Coins);
+			copy.Put("Wood", 5);
+			copy.AddStation("forge", 3);
+			copy.Put("Stone", 1);
+			Assert.Equal(30, holdings.Count("Wood"));
+			Assert.False(holdings.HasStation("forge", 3));
+			Assert.Equal(0, holdings.Count("Stone"));
+		}
+
 		/// <summary>
 		/// Makes a book whose axes are Jotun Bane, which cuts Yggdrasil shoots, and the bronze axe, which doesn't
 		/// </summary>

@@ -121,6 +121,11 @@ namespace VikingVillages
 		public static readonly LoadedRegistry<Fireplace> Fires = new LoadedRegistry<Fireplace>();
 
 		/// <summary>
+		/// The smelters, kilns and the rest that turn one item into another over time
+		/// </summary>
+		public static readonly LoadedRegistry<Smelter> Smelters = new LoadedRegistry<Smelter>();
+
+		/// <summary>
 		/// Notes every object of each kind loaded that isn't noted yet, for when the mod is turned on
 		/// </summary>
 		public static void AddLoaded()
@@ -130,6 +135,7 @@ namespace VikingVillages
 			Hives.AddLoaded();
 			Pickables.AddLoaded();
 			Fires.AddLoaded();
+			Smelters.AddLoaded();
 		}
 	}
 }

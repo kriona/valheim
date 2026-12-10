@@ -58,6 +58,24 @@ namespace VikingVillages
 		{
 			return(Stations.TryGetValue(prefab, out int known) && known >= level);
 		}
+
+		/// <summary>
+		/// Makes a copy of what the village has, to be changed without changing this
+		/// </summary>
+		/// <returns>The copy</returns>
+		public VillageHoldings Copy()
+		{
+			VillageHoldings copy = new VillageHoldings { Biome = Biome, Hives = Hives, Coins = Coins };
+			foreach (KeyValuePair<string, int> item in Stock)
+			{
+				copy.Stock[item.Key] = item.Value;
+			}
+			foreach (KeyValuePair<string, int> station in Stations)
+			{
+				copy.Stations[station.Key] = station.Value;
+			}
+			return(copy);
+		}
 	}
 
 	/// <summary>
