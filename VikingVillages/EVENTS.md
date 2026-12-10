@@ -290,6 +290,7 @@ A ship of Vikings sails past a player out at sea on its way to sail off the edge
 - With no way from there to the edge - like from a lake the sea fills with no way out - no ship comes, and it waits to try again the next day
 - It sets out 10 meters inside the edge of the ground loaded around the player, where the game runs the world, so it comes in from out of sight. Where it sets out is as near where the player looks as it can be while turning the ship least to head on past them, at least 40 meters from where it passes them, with water at least 4 meters deep all the way there. With nowhere like that, no ship comes, and it waits to try again the next day
 - It comes in under sail, put on the water without the sound of building it. Caught on rocks or land, it makes for the next point of its way
+- Its way is planned from the shape of the world, so it looks ahead every quarter of a second for what's on the water - sea ice, rocks, other ships and the shore - as far as it sails in 5 seconds, 15-45 meters, and never past where it's making for. With something in the way, it turns off it as little as gets it clear, 20, 40, 60, 80 or 110 degrees, trying the side it last turned to first. With something within 15 meters straight ahead, it takes in sail to Slow, and when it can't sail 8 meters any way it looks, it backs off for 3 seconds. It does all this whatever it's doing - sailing its way, coming to a player or stopping to let them off
 
 **The ship**
 

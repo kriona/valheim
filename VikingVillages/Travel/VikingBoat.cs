@@ -684,7 +684,8 @@ namespace VikingVillages
 		public SailingShip Sailing { get; private set; }
 
 		/// <summary>
-		/// Steers the boat toward a point at a speed, in place of its way, on its owner - none of it counted as being stuck
+		/// Steers the boat toward a point at a speed, in place of its way, on its owner - none of it counted as being stuck,
+		/// and a Sailing ship steering around what's in its way (see Helm)
 		/// </summary>
 		/// <param name="dt">Seconds since the last update</param>
 		/// <param name="target">The point</param>
@@ -697,9 +698,7 @@ namespace VikingVillages
 				Hold();
 				return;
 			}
-			float rudder = BoatRules.Rudder(transform.forward, target - transform.position);
-			Ship.m_speed = speed;
-			Ship.m_rudderValue = Mathf.MoveTowards(Ship.m_rudderValue, rudder, Ship.m_rudderSpeed * dt * 2f);
+			Helm(dt, target, speed);
 		}
 
 		/// <summary>
@@ -1521,18 +1520,57 @@ namespace VikingVillages
 				}
 				stuckDistance = distance;
 			}
-			float rudder = BoatRules.Rudder(transform.forward, target - transform.position);
 			if (Time.time < backUntil)
 			{
 				Ship.m_speed = Ship.Speed.Back;
+				float back = -BoatRules.Rudder(transform.forward, target - transform.position);
+				Ship.m_rudderValue = Mathf.MoveTowards(Ship.m_rudderValue, back, Ship.m_rudderSpeed * dt * 2f);
+				return;
+			}
+			// A Sailing ship passing a player on a leviathan slows a little as it goes by them
+			bool slow = ((leg >= route.Count && distance < SlowReach) || (Sailing != null && Sailing.PassingLeviathan));
+			Helm(dt, target, (slow ? Ship.Speed.Half : Ship.Speed.Full));
+		}
+
+		/// <summary>
+		/// How long a Sailing ship boxed in by what's in its way backs off, in seconds (see SailingShip.Avoid)
+		/// </summary>
+		private const float AvoidBackTime = 3f;
+
+		/// <summary>
+		/// Until when a Sailing ship boxed in by what's in its way backs off, in Time.time seconds
+		/// </summary>
+		private float avoidBackUntil;
+
+		/// <summary>
+		/// Sets the sail and turns the rudder toward a point - a Sailing ship steering around what's in its way on the
+		/// water (see SailingShip.Avoid), taking in sail to Slow with it close ahead and backing off for AvoidBackTime
+		/// seconds when it's boxed in
+		/// </summary>
+		/// <param name="dt">Seconds since the last update</param>
+		/// <param name="target">The point</param>
+		/// <param name="speed">The sail</param>
+		private void Helm(float dt, Vector3 target, Ship.Speed speed)
+		{
+			if (Sailing != null && speed > Ship.Speed.Back)
+			{
+				target = Sailing.Avoid(target, out bool close, out bool boxed);
+				if (boxed)
+				{
+					avoidBackUntil = Mathf.Max(avoidBackUntil, Time.time + AvoidBackTime);
+				}
+				if (close && speed > Ship.Speed.Slow)
+				{
+					speed = Ship.Speed.Slow;
+				}
+			}
+			float rudder = BoatRules.Rudder(transform.forward, target - transform.position);
+			if (Time.time < avoidBackUntil)
+			{
+				speed = Ship.Speed.Back;
 				rudder = -rudder;
 			}
-			else
-			{
-				// A Sailing ship passing a player on a leviathan slows a little as it goes by them
-				bool slow = ((leg >= route.Count && distance < SlowReach) || (Sailing != null && Sailing.PassingLeviathan));
-				Ship.m_speed = (slow ? Ship.Speed.Half : Ship.Speed.Full);
-			}
+			Ship.m_speed = speed;
 			Ship.m_rudderValue = Mathf.MoveTowards(Ship.m_rudderValue, rudder, Ship.m_rudderSpeed * dt * 2f);
 		}
 
@@ -1667,9 +1705,7 @@ namespace VikingVillages
 				Hold();
 				return;
 			}
-			float rudder = BoatRules.Rudder(transform.forward, who.transform.position - transform.position);
-			Ship.m_speed = speed;
-			Ship.m_rudderValue = Mathf.MoveTowards(Ship.m_rudderValue, rudder, Ship.m_rudderSpeed * dt * 2f);
+			Helm(dt, who.transform.position, speed);
 		}
 
 		/// <summary>

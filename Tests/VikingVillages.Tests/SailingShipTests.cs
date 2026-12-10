@@ -4,7 +4,8 @@ using System.Linq;
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests which of a Sailing ship's Vikings hold torches at night, and reading them back from the ship
+	/// Tests which of a Sailing ship's Vikings hold torches at night, reading them back from the ship, and how it turns
+	/// around what's in its way
 	/// </summary>
 	public class SailingShipTests
 	{
@@ -64,6 +65,46 @@ namespace VikingVillages.Tests
 			Assert.Equal(seats.ToHashSet(), SailingShip.TorchSeats(string.Join(",", seats)));
 			Assert.Empty(SailingShip.TorchSeats(""));
 			Assert.Equal(new HashSet<int> { 2, 5 }, SailingShip.TorchSeats("2,x,5"));
+		}
+
+		/// <summary>
+		/// Checks that a ship with its way clear sails straight on, without looking around
+		/// </summary>
+		[Fact]
+		public void ClearWaySailsStraight()
+		{
+			int looks = 0;
+			float turn = SailingRules.PickTurn(30f, (float angle) => { looks++; return(0f); }, 30f, 1, out float clear);
+			Assert.Equal(0f, turn);
+			Assert.Equal(30f, clear);
+			Assert.Equal(0, looks);
+		}
+
+		/// <summary>
+		/// Checks that a ship turns as little as gets it clear, trying the side it last turned to first
+		/// </summary>
+		[Fact]
+		public void TurnsAsLittleAsClearsTheWay()
+		{
+			Assert.Equal(20f, SailingRules.PickTurn(5f, (float angle) => 30f, 30f, 1, out _));
+			Assert.Equal(-20f, SailingRules.PickTurn(5f, (float angle) => 30f, 30f, -1, out _));
+			// Only the left is clear past 40 degrees
+			float turn = SailingRules.PickTurn(5f, (float angle) => ((angle <= -40f) ? 30f : 5f), 30f, 1, out float clear);
+			Assert.Equal(-40f, turn);
+			Assert.Equal(30f, clear);
+		}
+
+		/// <summary>
+		/// Checks that a ship with no way clear takes the one it can sail farthest along
+		/// </summary>
+		[Fact]
+		public void BoxedInTakesTheFarthestWay()
+		{
+			float turn = SailingRules.PickTurn(2f, (float angle) => ((angle == 80f) ? 12f : 4f), 30f, -1, out float clear);
+			Assert.Equal(80f, turn);
+			Assert.Equal(12f, clear);
+			Assert.Equal(0f, SailingRules.PickTurn(6f, (float angle) => 3f, 30f, 1, out clear));
+			Assert.Equal(6f, clear);
 		}
 	}
 }

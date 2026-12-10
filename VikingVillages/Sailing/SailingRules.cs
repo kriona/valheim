@@ -324,6 +324,53 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// The turns off the way it wants to go a ship tries, in degrees, to get around something in its way - narrowest
+		/// first, each to the side it last turned to first
+		/// </summary>
+		internal static readonly float[] AvoidTurns = { 20f, 40f, 60f, 80f, 110f };
+
+		/// <summary>
+		/// Picks how far a ship turns off the way it wants to go to get around what's in its way - not at all when the way
+		/// is clear, otherwise the narrowest turn of AvoidTurns that's clear, trying the side given first, and with none
+		/// clear, the turn it can sail farthest along
+		/// </summary>
+		/// <param name="straight">How far it can sail straight along the way it wants to go before it meets something, in
+		/// meters</param>
+		/// <param name="free">How far it can sail at a turn, in degrees, before it meets something, in meters</param>
+		/// <param name="reach">How far a way has to be clear to count as clear, in meters</param>
+		/// <param name="side">Which side it tries first - 1 or -1</param>
+		/// <param name="clear">Set to how far it can sail at the turn picked, in meters</param>
+		/// <returns>The turn, in degrees</returns>
+		internal static float PickTurn(float straight, System.Func<float, float> free, float reach, int side, out float clear)
+		{
+			clear = straight;
+			if (straight >= reach)
+			{
+				return(0f);
+			}
+			float best = 0f;
+			foreach (float turn in AvoidTurns)
+			{
+				for (int i = 0; i < 2; i++)
+				{
+					float angle = turn * ((i == 0) ? side : -side);
+					float at = free(angle);
+					if (at >= reach)
+					{
+						clear = at;
+						return(angle);
+					}
+					if (at > clear)
+					{
+						clear = at;
+						best = angle;
+					}
+				}
+			}
+			return(best);
+		}
+
+		/// <summary>
 		/// Works out where a rescue ship makes for so its ladder comes up beside the player - their spot, less how far the
 		/// ladder is from the ship's middle, all on the flat
 		/// </summary>
