@@ -117,7 +117,7 @@ namespace VikingVillages
 			ZRoutedRpc.instance.Register<int, int, Vector3, long, string>(SendRpc, SailingLaunch.OnSend);
 			ZRoutedRpc.instance.Register<long, int, ZDOID>(AnswerRpc, OnAnswer);
 			ZRoutedRpc.instance.Register<int>(ForceRpc, OnForce);
-			ZRoutedRpc.instance.Register<int>(CameRpc, OnCame);
+			ZRoutedRpc.instance.Register<int, ZDOID>(CameRpc, OnCame);
 			ZRoutedRpc.instance.Register(AskRpc, OnAsk);
 			ZRoutedRpc.instance.Register<string>(ToldRpc, OnTold);
 			record = null;
@@ -129,6 +129,34 @@ namespace VikingVillages
 			nextSweep = 0f;
 			missingSince.Clear();
 			SailingLaunch.Forget();
+			SailingStranded.Forget();
+			citiesHeard = "";
+		}
+
+		/// <summary>
+		/// The names of the world's cities this game last heard from the server, one a line
+		/// </summary>
+		private static string citiesHeard = "";
+
+		/// <summary>
+		/// Notes the names of the world's cities heard from the server with a ship it asked for
+		/// </summary>
+		/// <param name="cities">The names, one a line</param>
+		internal static void HeardCities(string cities)
+		{
+			citiesHeard = (cities ?? "");
+		}
+
+		/// <summary>
+		/// Gets the names of the world's cities, one a line, for a ship this game sends itself - every city's on the
+		/// server, and on a client those it last heard from the server
+		/// </summary>
+		internal static string KnownCities
+		{
+			get
+			{
+				return((ZNet.instance != null && ZNet.instance.IsServer()) ? CityNames() : citiesHeard);
+			}
 		}
 
 		/// <summary>
@@ -138,6 +166,7 @@ namespace VikingVillages
 		public static void Update()
 		{
 			SailingLaunch.Update();
+			SailingStranded.Update();
 			if (ZNet.instance == null || !ZNet.instance.IsServer() || ZDOMan.instance == null || EnvMan.instance == null || WorldGenerator.instance == null || ZRoutedRpc.instance == null || Time.time < nextCheck)
 			{
 				return;
@@ -473,17 +502,21 @@ namespace VikingVillages
 		/// called off, and the cooldown starts
 		/// </summary>
 		/// <param name="kind">What it came for (see Kind)</param>
-		public static void Came(Kind kind)
+		/// <param name="ship">The ship's ZDO, so the server takes it away once it's out of every player's reach (see
+		/// Sweep)</param>
+		public static void Came(Kind kind, ZDOID ship)
 		{
-			ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.instance.GetServerPeerID(), CameRpc, (int)kind);
+			ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.instance.GetServerPeerID(), CameRpc, (int)kind, ship);
 		}
 
 		/// <summary>
-		/// Counts a ship that came for a rescue or a leviathan as the day's ship, on the server
+		/// Counts a ship that came for a rescue or a leviathan as the day's ship, on the server, noting it with the ships
+		/// sent
 		/// </summary>
 		/// <param name="sender">The game that sent it</param>
 		/// <param name="kind">What it came for (see Kind)</param>
-		private static void OnCame(long sender, int kind)
+		/// <param name="ship">The ship's ZDO</param>
+		private static void OnCame(long sender, int kind, ZDOID ship)
 		{
 			if (ZNet.instance == null || !ZNet.instance.IsServer() || EnvMan.instance == null)
 			{
@@ -498,6 +531,13 @@ namespace VikingVillages
 			record.Set(LastDayKey, (long)EnvMan.instance.GetDay());
 			record.Set(PendingKey, false);
 			askedToken = 0L;
+			if (ship != ZDOID.None)
+			{
+				List<ZDOID> ships = Ships();
+				ships.Add(ship);
+				SetShips(ships);
+			}
+			TestLog.Count("Events", (((Kind)kind == Kind.Rescue) ? "Sailing rescues" : "Sailing leviathan ships"));
 			Plugin.Log.LogInfo("Sailing: a ship came for " + (((Kind)kind == Kind.Rescue) ? "a rescue" : "a leviathan") + (waiting ? ", calling off the ship that was waiting," : "") + " and the event cools down until day " + (EnvMan.instance.GetDay() + SailingRules.CooldownDays));
 		}
 

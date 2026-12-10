@@ -314,3 +314,14 @@ A ship of Vikings sails past a player out at sea on its way to sail off the edge
 
 - The ship counts as seen once it's on the screen of the player it came to, within 300 meters, with its hull or the top of its mast not hidden behind the ground
 - A ship that leaves without being seen gives the day back, as if it never came, and another comes later - from an hour after it left to the end of the next day
+
+#### Rescue Ships
+
+A player stranded at sea - swimming with no shore or boat they could reach on the stamina they have left - gets a ship of Vikings to rescue them.
+
+- Every second, a swimming player's game works out how far they can swim on the stamina they have, as the game uses it - by their swim skill, what they wear, their status effects and the world's stamina rate, at their swimming speed, since stamina doesn't come back while swimming. With the nearest ship, or ground by the world's shape shallow enough to stand up in, farther than 80% of that, they're stranded
+- Stranded for 5 seconds, a ship is sent to them like a passing ship - setting out from the edge of the ground loaded around them, with water deep enough near them and a way from there to the edge of the world, and with neither, none comes. Its Vikings are from the Ashlands or the Deep North with that biome's drakkar in their waters, and otherwise from any biome from the Mountains on. A rescue isn't kept out of the Ashlands, the Deep North or the 2,000 meters short of the edge, and isn't held back by the cooldown
+- A rescue counts as the day's ship - a ship waiting is called off, and the cooldown starts. A player gets one rescue a swim, and another only once they've been out of the water
+- One of its Vikings calls out as it comes within 60 meters, and it comes to the player at half sail, slowing within 30 meters and stopping beside them, as a Vikings' boat comes about for someone overboard. One of them asks whether they want rescuing, and again every 30 seconds while it keeps beside them
+- Once they climb aboard, one of them asks after them, and it sails to the nearest land they're safe in by their best piece of armor (see On board above), stops off it and lets them off as a passing ship lets players off at the last land - waiting 2 minutes, or 15 seconds once nobody is left on board - before sailing on to the edge of the world
+- When they don't climb aboard within 2 minutes, one of them wishes them luck and it sails on to the edge of the world. It does too when they get out of the water some other way, die or go out of reach

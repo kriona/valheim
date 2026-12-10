@@ -220,6 +220,90 @@ namespace VikingVillages
 		};
 
 		/// <summary>
+		/// What one of a rescue ship's Vikings calls out as it nears the stranded player, {0} being their name
+		/// </summary>
+		internal static readonly string[] OverboardLines =
+		{
+			"Viking overboard! Hold fast, {0}, we're coming!",
+			"Someone's in the water! Hold fast!",
+			"Hold fast, {0}! Bring her round!",
+			"There, in the waves! Hold on, {0}!"
+		};
+
+		/// <summary>
+		/// What one of them asks the stranded player as the ship stops beside them, and every 30 seconds after, {0} being
+		/// their name
+		/// </summary>
+		internal static readonly string[] AskRescueLines =
+		{
+			"Need a hand out of the water, {0}? Climb aboard!",
+			"Long way to shore, {0}. Do you want rescuing?",
+			"Grab the ladder, {0}, unless you fancy the swim!",
+			"Are you coming aboard, {0}, or do you like it down there?"
+		};
+
+		/// <summary>
+		/// What one of them asks the rescued player as they come aboard, {0} being their name
+		/// </summary>
+		internal static readonly string[] WelfareLines =
+		{
+			"Are you hurt, {0}? Lucky we were in the area!",
+			"Gods, {0}, you're half drowned! Lucky we were in the area.",
+			"You're safe now, {0}. Lucky we were in the area, eh?",
+			"Get your breath back, {0}. Lucky for you we were in the area!"
+		};
+
+		/// <summary>
+		/// What one of them says as the ship gives up waiting for the stranded player to climb aboard, {0} being their name
+		/// </summary>
+		internal static readonly string[] GiveUpLines =
+		{
+			"Suit yourself, {0}! Good luck out there.",
+			"We can't wait forever, {0}. May Njord carry you home!",
+			"Stubborn as a troll! Farewell, {0}."
+		};
+
+		/// <summary>
+		/// Picks what one of a rescue ship's Vikings calls out as it nears the stranded player
+		/// </summary>
+		/// <param name="player">The player's name</param>
+		/// <returns>The line</returns>
+		public static string Overboard(string player)
+		{
+			return(Fill(VikingSpeech.Pick(OverboardLines, ""), player, ""));
+		}
+
+		/// <summary>
+		/// Picks what one of them asks the stranded player beside the ship
+		/// </summary>
+		/// <param name="player">The player's name</param>
+		/// <returns>The line</returns>
+		public static string AskRescue(string player)
+		{
+			return(Fill(VikingSpeech.Pick(AskRescueLines, ""), player, ""));
+		}
+
+		/// <summary>
+		/// Picks what one of them asks the rescued player as they come aboard
+		/// </summary>
+		/// <param name="player">The player's name</param>
+		/// <returns>The line</returns>
+		public static string Welfare(string player)
+		{
+			return(Fill(VikingSpeech.Pick(WelfareLines, ""), player, ""));
+		}
+
+		/// <summary>
+		/// Picks what one of them says as the ship gives up waiting for the stranded player
+		/// </summary>
+		/// <param name="player">The player's name</param>
+		/// <returns>The line</returns>
+		public static string GiveUp(string player)
+		{
+			return(Fill(VikingSpeech.Pick(GiveUpLines, ""), player, ""));
+		}
+
+		/// <summary>
 		/// Picks what one of them calls to a player swimming up to the ship
 		/// </summary>
 		/// <param name="player">The player's name</param>

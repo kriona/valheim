@@ -45,6 +45,7 @@ Each needs `devcommands` and works standing in a village. Only the player whose 
 - `kri_vv_event none` - sets the village to have no events today, clearing those rolled or started from the console
 - `kri_vv_event sailing [biome]` - works anywhere, not only in a village. Sends a [Sailing](EVENTS.md#sailing) ship past you as soon as you're near the sea, whatever its chance and cooldown, anywhere in the world - the Ashlands, the Deep North and near the edge too - and its cooldown counts from the day it comes as usual
   - With a biome, like `kri_vv_event sailing Ashlands`, its Vikings come from that biome - the Mountains, Plains, Mistlands, Ashlands or Deep North
+- `kri_vv_event sailing rescue [biome]` - sends a Sailing ship to [rescue](EVENTS.md#rescue-ships) you at once, stranded or not, wherever there's water deep enough for it near you and a way from there to the edge of the world. Like a rescue of a stranded player, it counts as the day's Sailing ship. With a biome, its Vikings come from that biome, and otherwise from the Ashlands or Deep North in their waters and any from the Mountains on elsewhere
   - `kri_vv_event` with nothing after it also says what the Sailing event has waiting - the day the last ship came, whether the world has rolled today and whether a ship waits to come - anywhere in the world
 
 ## Quests

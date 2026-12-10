@@ -219,6 +219,73 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How much of the distance a player could swim on their stamina counts when weighing whether they can reach a
+		/// shore or a boat - the rest is kept back for swimming a less than straight line, and waves
+		/// </summary>
+		internal const float SwimMargin = 0.8f;
+
+		/// <summary>
+		/// Works out how much stamina a player uses a second swimming, the way the game's Player.OnSwimming does before
+		/// status effects and the world's stamina rate - from the most at no swim skill to the least at its top, raised or
+		/// lowered by what they wear
+		/// </summary>
+		/// <param name="atNoSkill">The use a second at no swim skill</param>
+		/// <param name="atTopSkill">The use a second at the top of the swim skill</param>
+		/// <param name="skill">The swim skill, from 0 to 1</param>
+		/// <param name="equipment">What their equipment adds to it, as a fraction</param>
+		/// <returns>The stamina a second</returns>
+		internal static float SwimDrain(float atNoSkill, float atTopSkill, float skill, float equipment)
+		{
+			float drain = Mathf.Lerp(atNoSkill, atTopSkill, skill);
+			return(drain + drain * equipment);
+		}
+
+		/// <summary>
+		/// Works out how far a player can swim on their stamina, which doesn't come back while they swim - as long as it
+		/// lasts at the stamina they use a second, at their swimming speed
+		/// </summary>
+		/// <param name="stamina">The stamina they have</param>
+		/// <param name="drain">The stamina they use a second swimming</param>
+		/// <param name="speed">How fast they swim, in meters a second</param>
+		/// <returns>The distance, in meters</returns>
+		internal static float SwimReach(float stamina, float drain, float speed)
+		{
+			if (drain <= 0.001f)
+			{
+				return(float.MaxValue);
+			}
+			return(Mathf.Max(0f, stamina) / drain * speed);
+		}
+
+		/// <summary>
+		/// Checks whether a player swimming is stranded - the nearest shore or boat farther than they can swim on their
+		/// stamina, less SwimMargin
+		/// </summary>
+		/// <param name="refuge">How far the nearest shore or boat is, in meters, or float.MaxValue when there's none</param>
+		/// <param name="reach">How far they can swim, in meters</param>
+		/// <returns>True when they are</returns>
+		internal static bool Stranded(float refuge, float reach)
+		{
+			return(refuge > reach * SwimMargin);
+		}
+
+		/// <summary>
+		/// Picks the biome a rescue ship's Vikings come from - those of the Ashlands or the Deep North for a player in
+		/// their waters, with that biome's drakkar, and otherwise any from the Mountains on
+		/// </summary>
+		/// <param name="where">The biome the player is in, by VikingGear's order</param>
+		/// <param name="roll">A random number from 0 to 1</param>
+		/// <returns>The biome, by VikingGear's order</returns>
+		internal static int RescueBiome(int where, float roll)
+		{
+			if (where == AshlandsBiome || where == DeepNorthBiome)
+			{
+				return(where);
+			}
+			return(PickBiome(roll));
+		}
+
+		/// <summary>
 		/// How far from the middle of the world a ship's Vikings start cheering the edge of the world, and call out to see
 		/// everyone in Valhalla, in meters
 		/// </summary>

@@ -82,27 +82,101 @@ namespace VikingVillages
 				SailingEvent.Answer(token, SailingEvent.Outcome.Failed);
 				return;
 			}
+			SailingEvent.HeardCities(cities);
+			Begin((SailingEvent.Kind)kind, ((biome < 0) ? SailingRules.PickBiome(Random.value) : biome), token, player, cities);
+		}
+
+		/// <summary>
+		/// Checks whether a ship is being sent already, so another waits
+		/// </summary>
+		public static bool Busy
+		{
+			get
+			{
+				return(sending != null);
+			}
+		}
+
+		/// <summary>
+		/// Starts sending a ship to rescue this game's player, stranded at sea (see SailingStranded) - its Vikings from the
+		/// Ashlands or the Deep North in their waters, and otherwise from the biome given or any from the Mountains on (see
+		/// SailingRules.RescueBiome)
+		/// </summary>
+		/// <param name="player">The player</param>
+		/// <param name="biome">The biome its Vikings come from, by VikingGear's order, or -1 to pick one</param>
+		public static void SendRescue(Player player, int biome)
+		{
+			if (WorldGenerator.instance == null || ZoneSystem.instance == null)
+			{
+				return;
+			}
 			if (biome < 0)
 			{
-				biome = SailingRules.PickBiome(Random.value);
+				biome = SailingRules.RescueBiome(VikingGear.IndexOf(player.GetCurrentBiome()), Random.value);
 			}
+			Plugin.Log.LogInfo("Sailing: sending a ship to rescue " + player.GetPlayerName() + " at " + player.transform.position.ToString("F0"));
+			TestLog.Count("Events", "Sailing rescues asked for");
+			Begin(SailingEvent.Kind.Rescue, biome, 0L, player, SailingEvent.KnownCities);
+		}
+
+		/// <summary>
+		/// Starts sending a ship to a player - finding where it passes them and starting the search for its way on from
+		/// there to the edge of the world
+		/// </summary>
+		/// <param name="kind">What it comes for</param>
+		/// <param name="biome">The biome its Vikings come from, by VikingGear's order</param>
+		/// <param name="token">The server's token, or 0 for a ship this game sends itself</param>
+		/// <param name="player">The player</param>
+		/// <param name="cities">The names of the world's cities, one a line</param>
+		private static void Begin(SailingEvent.Kind kind, int biome, long token, Player player, string cities)
+		{
 			if (!FindPass(player, out Vector3 pass))
 			{
-				Plugin.Log.LogInfo("Sailing: no water deep enough for a ship near " + player.GetPlayerName() + " at " + player.transform.position.ToString("F0") + ", so it tries again tomorrow");
-				SailingEvent.Answer(token, SailingEvent.Outcome.NoRoute);
+				Plugin.Log.LogInfo("Sailing: no water deep enough for a ship near " + player.GetPlayerName() + " at " + player.transform.position.ToString("F0") + Retry(kind));
+				Finish(kind, token, SailingEvent.Outcome.NoRoute, ZDOID.None);
 				return;
 			}
 			sending = new Sending
 			{
-				Kind = (SailingEvent.Kind)kind,
+				Kind = kind,
 				Biome = biome,
 				Token = token,
 				Player = player,
 				Pass = pass,
 				Cities = cities,
-				Route =SailingRoute.ToEdge(pass, TravelTime.BoatSurvivesAshlands(biome), TravelPlanner.Sample)
+				Route = SailingRoute.ToEdge(pass, TravelTime.BoatSurvivesAshlands(biome), TravelPlanner.Sample)
 			};
 			Plugin.Log.LogInfo("Sailing: a " + TravelTime.BoatName(biome) + " from " + Traveler.HomeName(biome) + " is coming to " + player.GetPlayerName() + ", passing them at " + pass.ToString("F0") + " - planning its way to the edge of the world");
+		}
+
+		/// <summary>
+		/// Says what comes of a ship that couldn't be sent, for the log
+		/// </summary>
+		/// <param name="kind">What it came for</param>
+		/// <returns>The words, starting with a comma</returns>
+		private static string Retry(SailingEvent.Kind kind)
+		{
+			return((kind == SailingEvent.Kind.Pass) ? ", so it tries again tomorrow" : ", so none comes");
+		}
+
+		/// <summary>
+		/// Settles what became of a ship - answering the server about one it asked for, or telling it about one this game
+		/// sent itself that's on the water, which counts as the day's ship (see SailingEvent.Came)
+		/// </summary>
+		/// <param name="kind">What it came for</param>
+		/// <param name="token">The server's token, or 0 for a ship this game sent itself</param>
+		/// <param name="outcome">What became of it</param>
+		/// <param name="ship">The ship's ZDO when it's on the water, or ZDOID.None</param>
+		private static void Finish(SailingEvent.Kind kind, long token, SailingEvent.Outcome outcome, ZDOID ship)
+		{
+			if (kind == SailingEvent.Kind.Pass)
+			{
+				SailingEvent.Answer(token, outcome, ship);
+			}
+			else if (outcome == SailingEvent.Outcome.Sent)
+			{
+				SailingEvent.Came(kind, ship);
+			}
 		}
 
 		/// <summary>
@@ -117,7 +191,7 @@ namespace VikingVillages
 			}
 			if (sending.Player == null || WorldGenerator.instance == null)
 			{
-				SailingEvent.Answer(sending.Token, SailingEvent.Outcome.Failed);
+				Finish(sending.Kind, sending.Token, SailingEvent.Outcome.Failed, ZDOID.None);
 				sending = null;
 				return;
 			}
@@ -129,12 +203,12 @@ namespace VikingVillages
 			sending = null;
 			if (!done.Route.Found)
 			{
-				Plugin.Log.LogInfo("Sailing: no way to the edge of the world from " + done.Pass.ToString("F0") + " after looking at " + done.Route.Looked + " squares of the sea, so the ship tries again tomorrow");
-				SailingEvent.Answer(done.Token, SailingEvent.Outcome.NoRoute);
+				Plugin.Log.LogInfo("Sailing: no way to the edge of the world from " + done.Pass.ToString("F0") + " after looking at " + done.Route.Looked + " squares of the sea" + Retry(done.Kind));
+				Finish(done.Kind, done.Token, SailingEvent.Outcome.NoRoute, ZDOID.None);
 				return;
 			}
 			SailingEvent.Outcome outcome = Launch(done, out ZDOID ship);
-			SailingEvent.Answer(done.Token, outcome, ship);
+			Finish(done.Kind, done.Token, outcome, ship);
 		}
 
 		/// <summary>
@@ -188,7 +262,7 @@ namespace VikingVillages
 			List<Vector3> way = done.Route.Points;
 			if (!FindStart(done.Player, done.Pass, Heading(way), out Vector3 start))
 			{
-				Plugin.Log.LogInfo("Sailing: no open water at the edge of the ground loaded around " + done.Player.GetPlayerName() + " for the ship to come from, so it tries again tomorrow");
+				Plugin.Log.LogInfo("Sailing: no open water at the edge of the ground loaded around " + done.Player.GetPlayerName() + " for the ship to come from" + Retry(done.Kind));
 				return(SailingEvent.Outcome.NoRoute);
 			}
 			TravelRoad road = new TravelRoad();
@@ -226,6 +300,10 @@ namespace VikingVillages
 			zdo.Set(SailingShip.TorchSeatsKey, string.Join(",", TorchSeats(ids.Count, Random.value)));
 			SailingShip.SetCrewZdos(zdo, zdos);
 			ship = zdo.m_uid;
+			if (done.Kind == SailingEvent.Kind.Rescue && boat.Sailing != null)
+			{
+				boat.Sailing.StartRescue(done.Player);
+			}
 			Plugin.Log.LogInfo("Sailing: a " + TravelTime.BoatName(done.Biome) + " with " + ids.Count + " Vikings from " + Traveler.HomeName(done.Biome) + " set out from " + start.ToString("F0") + " to pass " + done.Player.GetPlayerName() + " at " + done.Pass.ToString("F0") + ", " + Vector3.Distance(start, done.Player.transform.position).ToString("F0") + "m from them, and sail " + way.Count + " legs to the edge of the world, in reach for about " + transit.ToString("F0") + "s");
 			TestLog.Count("Events", "Sailing ships sent");
 			return(SailingEvent.Outcome.Sent);

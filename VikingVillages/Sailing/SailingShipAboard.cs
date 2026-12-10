@@ -193,7 +193,11 @@ namespace VikingVillages
 			{
 				if (welcomed.Add(player.GetZDOID()))
 				{
-					Say(SailingSpeech.Welcome(player.GetPlayerName()));
+					// The player the ship came to rescue is asked after instead (see SteerRescue)
+					if (!IsRescued(player))
+					{
+						Say(SailingSpeech.Welcome(player.GetPlayerName()));
+					}
 					nextTalk = Time.time + Random.Range(TalkMin, TalkMax);
 					Plugin.Log.LogInfo("Sailing: " + player.GetPlayerName() + " came aboard " + boat.Key + " at " + transform.position.ToString("F0"));
 					TestLog.Count("Events", "Sailing players aboard");
@@ -236,13 +240,13 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Has one of the crew talk to one of the players on board every TalkMin to TalkMax seconds while it sails - about
-		/// the bosses fallen, the villages and cities they passed through, their hunts and Valhalla - but not as it waits
-		/// to let them off or cheers the edge of the world
+		/// the bosses fallen, the villages and cities they passed through, their hunts and Valhalla - but not through a
+		/// rescue, as it waits to let them off or as it cheers the edge of the world
 		/// </summary>
 		/// <param name="players">The players on board</param>
 		private void UpdateTalk(List<Player> players)
 		{
-			if (Time.time < nextTalk || LettingOff || Celebrating)
+			if (Time.time < nextTalk || LettingOff || Celebrating || RescueNow != Rescue.None)
 			{
 				return;
 			}
@@ -311,7 +315,7 @@ namespace VikingVillages
 		private void UpdateLastLand(List<Player> players)
 		{
 			ZDO zdo = nview.GetZDO();
-			if (zdo.GetBool(DroppedKey) || zdo.GetVec3(StopKey, Vector3.zero) != Vector3.zero || Celebrating)
+			if (zdo.GetBool(DroppedKey) || zdo.GetVec3(StopKey, Vector3.zero) != Vector3.zero || Celebrating || RescueNow != Rescue.None)
 			{
 				return;
 			}
@@ -443,8 +447,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Steers the ship itself in place of its way, on its owner - to where it stops to let players off and holding
-		/// there while it waits, then on its new way from there to the edge of the world, or holding still for a player
-		/// swimming up to it to climb aboard
+		/// there while it waits, then on its new way from there to the edge of the world, through a rescue (see
+		/// SteerRescue), or holding still for a player swimming up to it to climb aboard
 		/// </summary>
 		/// <param name="dt">Seconds since the last update</param>
 		/// <returns>True while it steers</returns>
@@ -458,6 +462,11 @@ namespace VikingVillages
 			if (stop != Vector3.zero)
 			{
 				SteerToStop(dt, stop);
+				return(true);
+			}
+			if (RescueNow != Rescue.None)
+			{
+				SteerRescue(dt);
 				return(true);
 			}
 			return(HoldForSwimmer(dt));

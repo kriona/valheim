@@ -409,12 +409,13 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a player who isn't on the ship is within ShoutReach of it, while no player is on it - those on
-		/// board have the crew's talk instead (see UpdateAboard)
+		/// board have the crew's talk instead (see UpdateAboard) - and it isn't through a rescue, which has calls of its
+		/// own (see SteerRescue)
 		/// </summary>
 		/// <returns>True when one is</returns>
 		private bool PlayerNear()
 		{
-			if (ship.m_players.Count > 0)
+			if (ship.m_players.Count > 0 || RescueNow != Rescue.None)
 			{
 				return(false);
 			}
