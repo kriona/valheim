@@ -357,6 +357,58 @@ namespace Kriona.Vikings.Tests
 		}
 
 		/// <summary>
+		/// Checks how many of 1000 evenly spaced rolls give a PC viking of each biome its armor set's helmet
+		/// </summary>
+		/// <param name="biome">The biome</param>
+		/// <param name="helmets">How many rolls should give a helmet</param>
+		[Theory]
+		[InlineData(Heightmap.Biome.Meadows, 250)]
+		[InlineData(Heightmap.Biome.BlackForest, 500)]
+		[InlineData(Heightmap.Biome.Swamp, 750)]
+		[InlineData(Heightmap.Biome.Mountain, 1000)]
+		[InlineData(Heightmap.Biome.Plains, 1000)]
+		[InlineData(Heightmap.Biome.DeepNorth, 1000)]
+		public void HelmetChanceRisesByBiome(Heightmap.Biome biome, int helmets)
+		{
+			int index = VikingGear.IndexOf(biome);
+			int count = 0;
+			for (int i = 0; i < 1000; i++)
+			{
+				if (VikingGear.PCHelmet(index, (i + 0.5f) / 1000f))
+				{
+					count++;
+				}
+			}
+			Assert.Equal(helmets, count);
+		}
+
+		/// <summary>
+		/// Checks how many of 1000 evenly spaced rolls give a PC viking of each biome its armor set's cape
+		/// </summary>
+		/// <param name="biome">The biome</param>
+		/// <param name="capes">How many rolls should give a cape</param>
+		[Theory]
+		[InlineData(Heightmap.Biome.Meadows, 0)]
+		[InlineData(Heightmap.Biome.BlackForest, 250)]
+		[InlineData(Heightmap.Biome.Swamp, 500)]
+		[InlineData(Heightmap.Biome.Mountain, 1000)]
+		[InlineData(Heightmap.Biome.Plains, 1000)]
+		[InlineData(Heightmap.Biome.DeepNorth, 1000)]
+		public void CapeChanceRisesByBiome(Heightmap.Biome biome, int capes)
+		{
+			int index = VikingGear.IndexOf(biome);
+			int count = 0;
+			for (int i = 0; i < 1000; i++)
+			{
+				if (VikingGear.PCCape(index, (i + 0.5f) / 1000f))
+				{
+					count++;
+				}
+			}
+			Assert.Equal(capes, count);
+		}
+
+		/// <summary>
 		/// Checks that only a PC viking of the Mistlands starts with a wisp light
 		/// </summary>
 		[Fact]

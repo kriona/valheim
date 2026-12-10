@@ -69,21 +69,20 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks the chance each biome's vikings start with a trinket - none in the Meadows, then 20% a biome up to
-		/// every one from the Mistlands on
+		/// Checks the chance each biome's vikings start with a trinket - none in the Meadows, 10% in the Black Forest,
+		/// 40% in the Swamp, 70% in the Mountains and every one from the Plains on
 		/// </summary>
 		[Fact]
 		public void StartChanceRisesWithTheBiome()
 		{
 			Assert.False(AdrenalineTrinkets.StartsWithOne(ResourceBook.Meadows, 0f));
-			Assert.True(AdrenalineTrinkets.StartsWithOne(ResourceBook.BlackForest, 0.19f));
-			Assert.False(AdrenalineTrinkets.StartsWithOne(ResourceBook.BlackForest, 0.21f));
+			Assert.True(AdrenalineTrinkets.StartsWithOne(ResourceBook.BlackForest, 0.09f));
+			Assert.False(AdrenalineTrinkets.StartsWithOne(ResourceBook.BlackForest, 0.11f));
 			Assert.True(AdrenalineTrinkets.StartsWithOne(ResourceBook.Swamp, 0.39f));
 			Assert.False(AdrenalineTrinkets.StartsWithOne(ResourceBook.Swamp, 0.41f));
-			Assert.True(AdrenalineTrinkets.StartsWithOne(ResourceBook.Mountain, 0.59f));
-			Assert.False(AdrenalineTrinkets.StartsWithOne(ResourceBook.Mountain, 0.61f));
-			Assert.True(AdrenalineTrinkets.StartsWithOne(ResourceBook.Plains, 0.79f));
-			Assert.False(AdrenalineTrinkets.StartsWithOne(ResourceBook.Plains, 0.81f));
+			Assert.True(AdrenalineTrinkets.StartsWithOne(ResourceBook.Mountain, 0.69f));
+			Assert.False(AdrenalineTrinkets.StartsWithOne(ResourceBook.Mountain, 0.71f));
+			Assert.True(AdrenalineTrinkets.StartsWithOne(ResourceBook.Plains, 0.99f));
 			Assert.True(AdrenalineTrinkets.StartsWithOne(ResourceBook.Mistlands, 0.99f));
 			Assert.True(AdrenalineTrinkets.StartsWithOne(ResourceBook.DeepNorth, 0.99f));
 		}

@@ -27,7 +27,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - Has just eaten cooked boar meat, raspberries and grilled neck tail, and carries 5-6 more of them
 - Knows Eikthyr's power
 - The village's archer carries a bow and a melee weapon, the rest one weapon of any kind
-- 50% a helmet, 50% a cape, 20% a shield
+- 25% a helmet, no cape, 20% a shield
 - A torch - never a Dverger circlet
 - No strength belt, wider pockets or deeper pockets
 - No trinket - none is of the Meadows
@@ -40,10 +40,10 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - Has just eaten cooked deer meat, blueberries and carrot soup, and carries 5-6 more of them
 - Knows Eikthyr's and the Elder's powers, using the Elder's on quests in fights that hurt, mining and chopping
 - A third carry only a bow, a third only a melee weapon and a third both - the village's archer has only the bow half the time
-- 50% a helmet, 50% a cape, 40% a shield
+- 50% a helmet, 25% a cape, 40% a shield
 - 10% a Dverger circlet in place of a torch
 - 20% a strength belt
-- 20% a trinket - Heart of the Forest, the only one they can prefer
+- 10% a trinket - Heart of the Forest, the only one they can prefer
 - Hunts greylings for anything they drop, not only their resin, on ground no harder than the Black Forest
 - NPC Vikings wear a plain brown, blue or yellow dress or a plain blue, red or yellow tunic, or a harvest tunic or dress with the straw hat, 50% with the blue tied headscarf or brown fur cap otherwise, and no cape, carrying a copper knife
 
@@ -53,7 +53,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - Has just eaten deer stew, cooked fish and turnip stew, and carries 5-6 more of them
 - Knows every power up to Bonemass's, using Bonemass's on quests against 3 or more creatures at once
 - A fifth carry only a bow, a fifth only a melee weapon and the rest both - the village's archer has only the bow a quarter of the time
-- 50% a helmet, 50% a cape, 60% a shield
+- 75% a helmet, 50% a cape, 60% a shield
 - 30% a Dverger circlet in place of a torch
 - 40% a strength belt
 - 40% a trinket - the one they prefer of the Black Forest's and the Swamp's
@@ -68,7 +68,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - Always both a melee weapon and a bow, always their set's helmet and a cape that resists frost, and 80% a shield
 - 50% a Dverger circlet in place of a torch
 - 60% a strength belt
-- 60% a trinket - the one they prefer of those up to the Mountains'
+- 70% a trinket - the one they prefer of those up to the Mountains'
 - 20% wider pockets
 - With Zombie Apocalypse, 25% silver-lined weapons
 - Adds wolves and drakes (archers only) to their prey
@@ -82,7 +82,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - Always both a melee weapon and a bow - the Mountains' Draugr Fang, since the Plains have none - always their set's helmet and a cape, and always a shield
 - 70% a Dverger circlet in place of a torch
 - 80% a strength belt
-- 80% a trinket - the one they prefer of those up to the Plains'
+- Always a trinket - the one they prefer of those up to the Plains'
 - 40% wider pockets
 - With Zombie Apocalypse, 50% silver-lined weapons
 - Adds lox and deathsquitos (archers only) to their prey, and hunts as a party of 3-4 for anything an archer doesn't hunt alone
@@ -287,9 +287,9 @@ Every village starts with a Viking who carries a bow, and when none of its Vikin
 
 | Biome | Helmet | Cape | Shield |
 | --- | --- | --- | --- |
-| Meadows | 50% | 50% | 20% |
-| Black Forest | 50% | 50% | 40% |
-| Swamp | 50% | 50% | 60% |
+| Meadows | 25% | Never | 20% |
+| Black Forest | 50% | 25% | 40% |
+| Swamp | 75% | 50% | 60% |
 | Mountains | Always their set's | Always - their set's, or the biome's own: a wolf fur cape | 80% |
 | Plains on | Always their set's | Always - their set's, or the biome's own: a lox cape in the Plains, a feather cape in the Mistlands, an Asksvin cloak in the Ashlands and a moose hide cape in the Deep North | Always |
 
@@ -334,10 +334,10 @@ A PC Viking of each biome starts with a trinket by these odds, and every Dvergr 
 | Biome | Starts with one | Trinkets of the biome | Their full-adrenaline effect |
 | --- | --- | --- | --- |
 | Meadows | Never | | |
-| Black Forest | 20% | Heart of the Forest | Health regen 25% faster for 60 seconds |
+| Black Forest | 10% | Heart of the Forest | Health regen 25% faster for 60 seconds |
 | Swamp | 40% | Iron Brooch | Heals 50, and 20 armor for 30 seconds |
-| Mountains | 60% | Wolf Sight, Crystal Heart | Bows and Spears 20 higher and pierce damage 10% more for 30 seconds; slightly resistant to blunt, slash and pierce for 50 seconds |
-| Plains | 80% | Bracelets of the Brave, Evasion Mantle | Heals 100, Clubs 20 higher and blunt damage 10% more for 60 seconds; parries half again as strong, blocks taking half the stamina and Dodge 20 higher for 120 seconds |
+| Mountains | 70% | Wolf Sight, Crystal Heart | Bows and Spears 20 higher and pierce damage 10% more for 30 seconds; slightly resistant to blunt, slash and pierce for 50 seconds |
+| Plains | Always | Bracelets of the Brave, Evasion Mantle | Heals 100, Clubs 20 higher and blunt damage 10% more for 60 seconds; parries half again as strong, blocks taking half the stamina and Dodge 20 higher for 120 seconds |
 | Mistlands | Always | Resounding Shackle | 100 stamina, and slash damage 10% more for 60 seconds |
 | Ashlands | Always | Brimstone | Heals 100 and gives 100 stamina |
 | Deep North | Always | Witch Crown, Neckstabber | 50 stamina and eitr, and health, stamina and eitr regen 10% faster for 30 seconds; heals 100, 20 armor, health regen 20% faster, and running and attacks taking 10% less stamina for 30 seconds |

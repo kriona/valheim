@@ -455,6 +455,57 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
+		/// The chance that a PC viking of a biome before the Mountains wears its armor set's helmet - from the
+		/// Mountains on every one does (see AlwaysHelmeted)
+		/// </summary>
+		internal static readonly Dictionary<Heightmap.Biome, float> HelmetChances = new Dictionary<Heightmap.Biome, float>()
+		{
+			{ Heightmap.Biome.Meadows, 0.25f },
+			{ Heightmap.Biome.BlackForest, 0.5f },
+			{ Heightmap.Biome.Swamp, 0.75f }
+		};
+
+		/// <summary>
+		/// Checks whether a PC viking of a biome wears its armor set's helmet, by HelmetChances
+		/// </summary>
+		/// <param name="index">The index of its biome</param>
+		/// <param name="roll">A random number from 0 to 1</param>
+		/// <returns>True for a helmet</returns>
+		internal static bool PCHelmet(int index, float roll)
+		{
+			if (AlwaysHelmeted(index))
+			{
+				return(true);
+			}
+			return(HelmetChances.TryGetValue(Get(index).Biome, out float chance) && roll < chance);
+		}
+
+		/// <summary>
+		/// The chance that a PC viking of a biome before the Mountains wears its armor set's cape - a biome not
+		/// listed, like the Meadows, never does, and from the Mountains on every one does (see AlwaysCaped)
+		/// </summary>
+		internal static readonly Dictionary<Heightmap.Biome, float> CapeChances = new Dictionary<Heightmap.Biome, float>()
+		{
+			{ Heightmap.Biome.BlackForest, 0.25f },
+			{ Heightmap.Biome.Swamp, 0.5f }
+		};
+
+		/// <summary>
+		/// Checks whether a PC viking of a biome wears its armor set's cape, by CapeChances
+		/// </summary>
+		/// <param name="index">The index of its biome</param>
+		/// <param name="roll">A random number from 0 to 1</param>
+		/// <returns>True for a cape</returns>
+		internal static bool PCCape(int index, float roll)
+		{
+			if (AlwaysCaped(index))
+			{
+				return(true);
+			}
+			return(CapeChances.TryGetValue(Get(index).Biome, out float chance) && roll < chance);
+		}
+
+		/// <summary>
 		/// The wisp light a PC viking of the Mistlands wears, which pushes back the mist around it
 		/// </summary>
 		public const string WispPrefab = "Demister";
@@ -498,8 +549,8 @@ namespace Kriona.Vikings
 		/// <param name="level">Its level, where 2 is one star</param>
 		/// <param name="data">Its data, given the slot of its weapon</param>
 		/// <param name="armed">True for a viking that always wears armor and wields a weapon, skipping ZombieArmorChance
-		/// and ZombieWeaponChance - its helmet is still rolled, but for from the Mountains on (see AlwaysHelmeted), and its
-		/// shield by its biome rather than ShieldChance (see PCShield)</param>
+		/// and ZombieWeaponChance - its helmet, cape and shield are rolled by its biome rather than HelmetChance,
+		/// CapeChance and ShieldChance (see PCHelmet, PCCape and PCShield)</param>
 		/// <param name="arms">The weapons it wields - any but Any always gives it one, skipping ZombieWeaponChance, and
 		/// a bow or crossbow comes with its arrows or bolts</param>
 		/// <param name="repaired">True for gear that's fully repaired, like a PC viking's, rather than worn down
@@ -514,9 +565,7 @@ namespace Kriona.Vikings
 			Inventory inventory = new Inventory(VikingCore.ZombiePrefabName, null, data.Width, data.Height);
 			int quality = (VikingSettings.Get(VikingSettings.ZombieStarsUpgradeGear, true) ? level : 1);
 			System.Predicate<string> allowed = IsAllowed;
-			// A PC viking from the Mountains on always wears its set's helmet, which every set there has, and every
-			// viking from there on wears a cape
-			bool helmeted = (armed && AlwaysHelmeted(index));
+			// Every viking from the Mountains on wears a cape
 			bool caped = AlwaysCaped(index);
 			bool capeWorn = false;
 			if (armed || Roll(VikingSettings.ZombieArmorChance))
@@ -525,11 +574,11 @@ namespace Kriona.Vikings
 				ArmorSet set = sets[Random.Range(0, sets.Count)];
 				Wear(inventory, MakeItem(set.Chest, quality, 1), worn);
 				Wear(inventory, MakeItem(set.Legs, quality, 1), worn);
-				if (set.Helmet != null && (helmeted || Roll(VikingSettings.HelmetChance)))
+				if (set.Helmet != null && (armed ? PCHelmet(index, Random.value) : Roll(VikingSettings.HelmetChance)))
 				{
 					Wear(inventory, MakeItem(set.Helmet, quality, 1), worn);
 				}
-				if (set.Cape != null && (caped || Roll(VikingSettings.CapeChance)))
+				if (set.Cape != null && (caped || (armed ? PCCape(index, Random.value) : Roll(VikingSettings.CapeChance))))
 				{
 					Wear(inventory, MakeItem(set.Cape, quality, 1), worn);
 					capeWorn = true;

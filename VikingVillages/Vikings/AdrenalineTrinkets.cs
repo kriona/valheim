@@ -99,14 +99,13 @@ namespace VikingVillages
 
 		/// <summary>
 		/// The chance a PC viking of a biome starts with its preferred trinket - a biome not listed, like the Meadows,
-		/// never does, and from the Mistlands on every one does
+		/// never does, and from the Plains on every one does
 		/// </summary>
 		internal static readonly Dictionary<Heightmap.Biome, float> StartChances = new Dictionary<Heightmap.Biome, float>()
 		{
-			{ Heightmap.Biome.BlackForest, 0.2f },
+			{ Heightmap.Biome.BlackForest, 0.1f },
 			{ Heightmap.Biome.Swamp, 0.4f },
-			{ Heightmap.Biome.Mountain, 0.6f },
-			{ Heightmap.Biome.Plains, 0.8f }
+			{ Heightmap.Biome.Mountain, 0.7f }
 		};
 
 		/// <summary>
@@ -153,7 +152,7 @@ namespace VikingVillages
 		/// <returns>True when it does</returns>
 		internal static bool StartsWithOne(int index, float roll)
 		{
-			if (index >= VikingGear.IndexOf(Heightmap.Biome.Mistlands))
+			if (index >= VikingGear.IndexOf(Heightmap.Biome.Plains))
 			{
 				return(true);
 			}

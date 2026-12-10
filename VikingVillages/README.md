@@ -151,11 +151,6 @@ Display - each player's own, never replaced by the server's:
 
 - `ShowVikingSkillBars` - with Skill Progress ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/SkillProgress/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/4935)) installed and turned on, shows a bar with the skill's icon under the health bar of a Viking you know while they train a skill (default `true`)
 
-Viking Gear:
-
-- `HelmetChance` - percent chance that a PC Viking also wears their armor set's helmet - from the Mountains on, every one wears one (default `50`)
-- `CapeChance` - percent chance that a PC Viking also wears their armor set's cape - from the Mountains on, every one wears one (default `50`)
-
 Livestock:
 
 - `UntameableLivestock` - villages keep deer, hares and seals in their pens too - animals you can't tame, kept calm so they stay put (default `true`)
