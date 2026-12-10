@@ -281,11 +281,12 @@ namespace VikingVillages
 			// own drizzle, which hardly lets up, doesn't keep it in
 			bool raining = VikingWeather.KeepsIndoors(transform.position);
 			long start = PerfLog.Start();
-			// A merchant's party that has just come to the middle is greeted first (see FindVisitorToGreet)
+			// A merchant's party the viking hasn't greeted yet is greeted first, once it's in the village (see
+			// FindVisitorToGreet)
 			VillageLife visitor = FindVisitorToGreet();
 			VillageLife partner = visitor ?? FindPartner();
-			// A Dvergr envoy that has just come to the middle is greeted, and talked with now and then (see
-			// FindEnvoyToTalk)
+			// A Dvergr envoy the viking hasn't greeted yet is greeted once it's in the village, and talked with now and then
+			// (see FindEnvoyToTalk)
 			bool greetEnvoy = false;
 			EnvoyLife envoy = ((visitor == null) ? FindEnvoyToTalk(out greetEnvoy) : null);
 			start = PerfLog.Next(PerfLog.FindGroup, "rolled: someone to talk to", start);

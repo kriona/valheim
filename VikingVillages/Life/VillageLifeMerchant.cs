@@ -56,12 +56,10 @@ namespace VikingVillages
 		private const float FollowReach = 3f;
 
 		/// <summary>
-		/// How likely a viking of the village is to go and greet a merchant's party when it picks what to do by day with
-		/// one to greet, and how long after the party comes to the middle the village's vikings come to greet it, in
-		/// seconds
+		/// How likely a viking of the village is to go and greet a merchant's party or a Dvergr envoy when it picks what
+		/// to do by day with one to greet
 		/// </summary>
 		private const float GreetTalkWeight = 400f;
-		private const float GreetWindow = 600f;
 
 		/// <summary>
 		/// The merchant's spot by the fire, once it's picked, and until when the guard stands by the merchant
@@ -550,9 +548,11 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds a merchant's party for a viking of the village to greet - one that came to the village's middle within
-		/// GreetWindow, standing or strolling about, that it hasn't greeted yet. Their talk notes it as greeted, starting
-		/// with a handshake (see FirstMeeting)
+		/// Finds a merchant's party for a viking of the village to greet while it's in the village - one that came to the
+		/// village's middle, standing or strolling about, that it hasn't greeted yet. A viking out of the village, like
+		/// one out foraging, greets it once it's back. Only a party seen coming to the middle on this client is greeted,
+		/// since who a viking has greeted is kept only while it's loaded. Their talk notes it as greeted, starting with a
+		/// handshake (see FirstMeeting)
 		/// </summary>
 		/// <returns>The merchant or guard, or null when there's none to greet</returns>
 		private VillageLife FindVisitorToGreet()
@@ -562,6 +562,10 @@ namespace VikingVillages
 				return(null);
 			}
 			nextVisitorGreetCheck = Time.time + 10f;
+			if (!InVillage(transform.position))
+			{
+				return(null);
+			}
 			foreach (VillageLife other in All)
 			{
 				if (other == this || other.village != village || !other.InMerchantParty() || other.ai.m_targetCreature != null || !other.nview.GetZDO().GetBool(Merchant.ArrivedKey))
@@ -573,7 +577,7 @@ namespace VikingVillages
 					continue;
 				}
 				ZDOID id = other.nview.GetZDO().m_uid;
-				if (greetedVisitors.Contains(id) || other.arrivedAt < 0f || Time.time - other.arrivedAt > GreetWindow)
+				if (greetedVisitors.Contains(id) || other.arrivedAt < 0f)
 				{
 					continue;
 				}

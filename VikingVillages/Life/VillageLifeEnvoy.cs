@@ -85,8 +85,11 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds one of an envoy visiting the village to talk with - free to talk and within TalkSearch, one that came to
-		/// the middle within GreetWindow when the viking hasn't greeted this envoy yet, or else one at random
+		/// Finds one of an envoy visiting the village to talk with, free to talk - while the viking is in the village and
+		/// hasn't greeted this envoy yet, one anywhere in it that came to the middle, or else one at random within
+		/// TalkSearch. A viking out of the village, like one out foraging, greets the envoy once it's back. Only one seen
+		/// coming to the middle on this client is greeted, since which envoy a viking has greeted is kept only while it's
+		/// loaded
 		/// </summary>
 		/// <param name="greeting">Set to whether the viking goes to greet it</param>
 		/// <returns>The envoy's one, or null when there's none</returns>
@@ -97,16 +100,19 @@ namespace VikingVillages
 			{
 				return(null);
 			}
+			if (InVillage(transform.position))
+			{
+				EnvoyLife fresh = EnvoyLife.All.Find((EnvoyLife envoy) => envoy.Visits(village) && envoy.FreeToTalk() && envoy.VisitId() != greetedEnvoy && envoy.ArrivedAt >= 0f);
+				if (fresh != null)
+				{
+					greeting = true;
+					return(fresh);
+				}
+			}
 			List<EnvoyLife> free = EnvoyLife.All.FindAll((EnvoyLife envoy) => envoy.Visits(village) && envoy.FreeToTalk() && Vector3.Distance(envoy.transform.position, transform.position) <= TalkSearch);
 			if (free.Count == 0)
 			{
 				return(null);
-			}
-			EnvoyLife fresh = free.Find((EnvoyLife envoy) => envoy.VisitId() != greetedEnvoy && envoy.ArrivedAt >= 0f && Time.time - envoy.ArrivedAt <= GreetWindow);
-			if (fresh != null)
-			{
-				greeting = true;
-				return(fresh);
 			}
 			return(free[Random.Range(0, free.Count)]);
 		}

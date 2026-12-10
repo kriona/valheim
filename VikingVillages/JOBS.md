@@ -895,7 +895,7 @@ With no work, a Viking picks one of these at random, by weight among those they 
 | Job | Weight | When |
 | --- | --- | --- |
 | Talk | 25 | Another Viking of the village within 30 meters is strolling or standing about |
-| [Talk with the Dvergr envoy](#dvergr-envoys) | 30, or 400 to greet them | One of a Dvergr envoy within 30 meters is standing or strolling about, and no wandering trader has just come to greet |
+| [Talk with the Dvergr envoy](#dvergr-envoys) | 30, or 400 to greet them | One of a Dvergr envoy within 30 meters is standing or strolling about - or anywhere in the village to greet them, while the Viking is in it - and no wandering trader is left to greet |
 | Pet animals | 10 | The village has livestock, it isn't raining, and fewer are petting than one for every 6 Vikings |
 | Stock the chests with wood | 15 | A chest has room for wood, they've found wood in the last minute, and fewer are stocking than one for every 4 Vikings |
 | Forage | 15, or 60 while the chests hold fewer than three foods for each Viking | A beehive has honey, or there's something to forage, and fewer are foraging than one for every 4 Vikings |
@@ -1074,7 +1074,7 @@ A wandering trader and their guard (see [EVENTS.md](EVENTS.md#wandering-trader))
 4. **Arrive**, until they've come to the village's middle: the guard pulls the cart in to 3 meters inside the village's edge and sets it down, the trader keeping within 3 meters of them, then both walk to the trader's spot 5 meters from the gathering fire and introduce themselves
 5. By day, otherwise - the trader stands at their spot, walking back to it when they've left it, and talks with any of the village's Vikings who come up to them. The guard picks one of these at random, by weight: **talking**, 100, as a traveler does, **going back to the trader** to stand by them for 30-60 seconds, 50, **strolling**, 40, **standing about**, 25, and **petting** the village's animals, 10
 
-The village's Vikings come up to greet them, one at a time, in the 10 minutes after they reach the middle, talking with whichever of the two is standing or strolling about - far more likely than any other talk, once for each Viking - and shaking their hand as the talk starts (see [Shake Hands](#shake-hands)).
+The village's Vikings come up to greet them, one at a time, once they've reached the middle - each while they're in the village, so one out foraging greets them once they're back - talking with whichever of the two is standing or strolling about - far more likely than any other talk, once for each Viking - and shaking their hand as the talk starts (see [Shake Hands](#shake-hands)).
 
 ## Dvergr Envoys
 
@@ -1085,4 +1085,4 @@ A Dvergr envoy (see [EVENTS.md](EVENTS.md#dvergr-envoy)) - two Dvergr rogues, a 
 3. **Keep to their spot** by the fire through a raid
 4. By day, otherwise, one of these at random, by weight: **talking** with one of the village's Vikings within 30 meters who's strolling or standing about, 100 for a Dvergr Viking and 30 for the Dvergr, walking up to them and taking turns of 3-5 seconds with a line each (see [Dvergr Envoys](DIALOG.md#dvergr-envoys)); **going back to their spot** to stand there for 20-40 seconds, 20; **strolling**, 40; **standing about** for 4-12 seconds, 25; and **petting** one of the village's animals no other of the envoy is petting, 10, a Dvergr Viking reaching out as the village's Vikings do
 
-The village's Vikings come up to greet them in the 10 minutes after each reaches their spot - far more likely than any other talk, with one of the envoy for each Viking, stepping in and shaking their hand before they talk (see [Shake Hands](#shake-hands)) - and to talk with them after that, a little more likely than with each other (see [Rolled Jobs](#rolled-jobs)). The one who starts a talk walks up to the other, who stops and turns to face them.
+The village's Vikings come up to greet them once each has reached their spot - from anywhere in the village, so one out foraging greets them once they're back - far more likely than any other talk, with one of the envoy for each Viking, stepping in and shaking their hand before they talk (see [Shake Hands](#shake-hands)) - and to talk with them after that, a little more likely than with each other (see [Rolled Jobs](#rolled-jobs)). The one who starts a talk walks up to the other, who stops and turns to face them.
