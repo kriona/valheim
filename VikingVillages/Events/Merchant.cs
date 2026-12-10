@@ -370,7 +370,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				Plugin.Log.LogInfo("A merchant's cart with no guard left to pull it was taken away at " + cart.transform.position.ToString("F0"));
+				Plugin.Log.LogInfo("A trader's cart with no guard left to pull it was taken away at " + cart.transform.position.ToString("F0"));
 				cart.m_nview.Destroy();
 			}
 		}
@@ -454,7 +454,7 @@ namespace VikingVillages
 					loaded.m_nview.InvokeRPC(PartnerDiedRpc, character.transform.position, VikingNames.Get(zdo));
 				}
 			}
-			Plugin.Log.LogInfo("A " + ((zdo.GetInt(RoleKey, 0) == MerchantRole) ? "merchant" : "merchant's guard") + " died at " + character.transform.position.ToString("F0"));
+			Plugin.Log.LogInfo("A " + ((zdo.GetInt(RoleKey, 0) == MerchantRole) ? "trader" : "trader's guard") + " died at " + character.transform.position.ToString("F0"));
 			if (!IsMerchant(zdo))
 			{
 				return;

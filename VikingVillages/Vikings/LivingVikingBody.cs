@@ -41,7 +41,7 @@ namespace VikingVillages
 		private const string MerchantMark = "(Trader)";
 		private const string GuardMark = "(Guard)";
 		private const string MerchantColor = "#FFD700";
-		private const string MerchantStranger = "Merchant";
+		private const string MerchantStranger = "Trader";
 
 		/// <summary>
 		/// How near the local player a viking has to be, in meters, for its name to show what it's doing - the short name,
@@ -576,7 +576,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Gets the viking's name as the local player knows it - the name a player gave it once it knows them, or else
-		/// plain Viking, or Merchant for a merchant, with "(?)" after it while it doesn't - without what it's doing, which
+		/// plain Viking, or Trader for a merchant, with "(?)" after it while it doesn't - without what it's doing, which
 		/// shows under it in debug mode (see GetHoverName)
 		/// </summary>
 		/// <returns>Its name</returns>

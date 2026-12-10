@@ -618,7 +618,7 @@ namespace VikingVillages
 				treasure.gameObject.SetActive(!shop);
 			}
 			string name = VikingNames.Get(merchantZdo);
-			titleText = ((name.Length > 0) ? name + " - " : "") + "Merchant";
+			titleText = ((name.Length > 0) ? name + " - " : "") + (shop ? "Merchant" : "Trader");
 			noticeUntil = 0f;
 			if (title != null)
 			{
@@ -2129,7 +2129,7 @@ namespace VikingVillages
 				if (merchant.InDanger())
 				{
 					Hide();
-					player.Message(MessageHud.MessageType.Center, "The merchant won't trade with danger about");
+					player.Message(MessageHud.MessageType.Center, (shop ? "The Merchant" : "The trader") + " won't trade with danger about");
 					return;
 				}
 				if (shop)

@@ -17,7 +17,7 @@ PC and NPC Vikings live in villages the way you live in the world. PC Vikings fi
 | Can be talked to (E) | Yes | Yes | Yes | No |
 | Greets you and passes on your news | Yes | Yes | Yes | No |
 | Inventory can be opened (I) | Yes, but not a traveler's | Yes | No | No |
-| Trades with you for their village (T) | No | Yes, but not a traveler or a wandering merchant (see [Trading With NPC Vikings](LOGIC.md#trading-with-npc-vikings)) | No | No |
+| Trades with you for their village (T) | No | Yes, but not a traveler or a wandering trader (see [Trading With NPC Vikings](LOGIC.md#trading-with-npc-vikings)) | No | No |
 | Hostile to you | Only after you hurt one, until they've slept on it | Only after you hurt one, until they've slept on it | Only after you hurt one or a Dvergr, and they stay angry | Always |
 | Can be hurt with PvP off | No | No | Yes | Yes |
 | Killed by the console's kill commands | Only those angry at you, or all with PvP on | Only those angry at you, or all with PvP on | Yes | Yes |

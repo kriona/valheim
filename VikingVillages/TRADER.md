@@ -1,28 +1,28 @@
-# Viking Villages - Wandering Merchants
+# Viking Villages - Wandering Traders
 
-What a wandering merchant trades, and for how much. [EVENTS.md](EVENTS.md#wandering-merchant) has the visit itself, and [JOBS.md](JOBS.md) how the village trades with them.
+What a wandering trader trades, and for how much. [EVENTS.md](EVENTS.md#wandering-trader) has the visit itself, and [JOBS.md](JOBS.md) how the village trades with them.
 
 ## How Trading Works
 
-- Talk to the merchant (E) once they've come to the village's middle, until they set off, and they answer you and open their wares - every item they trade at the village, in alphabetical order down three columns, the first column then the second and third, with a Buy button on its left, a Sell button on its right, how many they have and what a set costs. Point at an item to see what it is. It closes when you press Escape or E again, open your inventory or map, or walk more than 5 meters from the merchant
-- While you have their wares open, the merchant stands still facing you, even once it's time for them to leave - but not through a raid, which they still hide from, nor once their guard has died
-- The merchant doesn't trade while they're in danger - a raid on the village, they're alerted, or an enemy is within 20 meters of them. Talk to them then and they put you off, and their wares close if they're open. The village's Vikings don't trade with them then either
-- Each row shows a set and what it costs: one of anything that doesn't stack, a trophy or treasure, 20 fishing bait, and otherwise a whole stack - or what the merchant starts with, when that's less than a stack
-- Buy and Sell trade any number of the item, down to one. When there's more than one you could trade, they open the game's Split Stack picker, with the item's name at the top and its icon in the middle - what one costs and what the number picked comes to ("Cost:" when buying, "You Get:" when selling) centered on its left, and your coins under "Your Money:" centered on its right. It starts at a set, goes up to as many as the merchant has, your coins pay for and fit in your inventory when buying, or as many as you have when selling, and takes typed numbers, the arrow keys, Enter for OK and Escape to cancel, as the game's own does. When there's only one, Buy and Sell trade it at once
+- Talk to the trader (E) once they've come to the village's middle, until they set off, and they answer you and open their wares - every item they trade at the village, in alphabetical order down three columns, the first column then the second and third, with a Buy button on its left, a Sell button on its right, how many they have and what a set costs. Point at an item to see what it is. It closes when you press Escape or E again, open your inventory or map, or walk more than 5 meters from the trader
+- While you have their wares open, the trader stands still facing you, even once it's time for them to leave - but not through a raid, which they still hide from, nor once their guard has died
+- The trader doesn't trade while they're in danger - a raid on the village, they're alerted, or an enemy is within 20 meters of them. Talk to them then and they put you off, and their wares close if they're open. The village's Vikings don't trade with them then either
+- Each row shows a set and what it costs: one of anything that doesn't stack, a trophy or treasure, 20 fishing bait, and otherwise a whole stack - or what the trader starts with, when that's less than a stack
+- Buy and Sell trade any number of the item, down to one. When there's more than one you could trade, they open the game's Split Stack picker, with the item's name at the top and its icon in the middle - what one costs and what the number picked comes to ("Cost:" when buying, "You Get:" when selling) centered on its left, and your coins under "Your Money:" centered on its right. It starts at a set, goes up to as many as the trader has, your coins pay for and fit in your inventory when buying, or as many as you have when selling, and takes typed numbers, the arrow keys, Enter for OK and Escape to cancel, as the game's own does. When there's only one, Buy and Sell trade it at once
 - What one costs is the set's price shared out, which buying rounds up and selling rounds down - so what costs less than a coin each, like fishing bait at half a coin, sells only as many as pay at least a coin. A whole set costs the same whether you buy or sell it, so you can buy back what you've just sold, or sell back what you've just bought, for what you got for it
 - Selling takes the items from your inventory however they lie, across several stacks, leaving out what you have equipped - only items that haven't been upgraded, the most worn first
-- Buying takes the coins from your inventory, and needs room for what you buy. The merchant never runs out of coins, and keeps no coins in their stock
-- What you bought - like "Bought Coal x50" or "Bought Map: Swamp" - shows for 3 seconds at the top of the window in place of the merchant's name, as does "Sold out" when another player bought the last set first. Once you've closed the window, it shows in the middle of the screen instead
-- What a merchant has in stock is all there is to buy - buying takes it out, and selling puts it in, with no limit to how much they buy. What they only buy starts with none in stock
+- Buying takes the coins from your inventory, and needs room for what you buy. The trader never runs out of coins, and keeps no coins in their stock
+- What you bought - like "Bought Coal x50" or "Bought Map: Swamp" - shows for 3 seconds at the top of the window in place of the trader's name, as does "Sold out" when another player bought the last set first. Once you've closed the window, it shows in the middle of the screen instead
+- What a trader has in stock is all there is to buy - buying takes it out, and selling puts it in, with no limit to how much they buy. What they only buy starts with none in stock
 - Sell Treasure, at the bottom left, sells all of your treasure at once - amber, amber pearls, rubies, silver necklaces, ancient coins and the ancient gems Grimvarn, Solryth, Veydris and Draumyx - at what it's worth, as Haldor pays
 - A row they have none of shows its item half see-through with 0 in stock. One they have but you can't afford shows its price in red, and one you have no room for has its Buy button off - with "No room in your inventory" in red at the bottom of the window, in the middle, while any item they have and you can afford has no room. A row you can neither buy nor sell - a map you can't afford too - shows only a quarter as strong, buttons and all. Pointing at a button that's off says why
-- What a merchant trades goes by the village's biome, not their own. A village gets the list for every biome, its own biome's list, and every "and harder" list of its biome or an easier one
-- A merchant also buys everything a merchant of an easier biome sells that isn't on their own lists - a Swamp merchant buys the Meadows' raspberries and the Black Forest's copper - in the same set and at the same price as the nearest easier biome that sells it, starting with none in stock. These aren't repeated in the lists below
-- A merchant buys the protection and battle idols of their village's biome and every easier one, one at a time (see [Idols](#idols))
+- What a trader trades goes by the village's biome, not their own. A village gets the list for every biome, its own biome's list, and every "and harder" list of its biome or an easier one
+- A trader also buys everything a trader of an easier biome sells that isn't on their own lists - a Swamp trader buys the Meadows' raspberries and the Black Forest's copper - in the same set and at the same price as the nearest easier biome that sells it, starting with none in stock. These aren't repeated in the lists below
+- A trader buys the protection and battle idols of their village's biome and every easier one, one at a time (see [Idols](#idols))
 
 ## Maps
 
-A map marks places on your own map, and is only for sale while it has something you haven't found yet - a place still under your fog, with no pin of yours within 30 meters of it. A trader's or boss's map goes by its marker alone, whether you've been there or not: it's for sale while the nearest has no marker of its kind on your map within 30 meters - the trader's camp icon, which the game shows for everyone once anyone has come near the camp, or the boss pin, as from a Vegvisir. The places are the ones nearest the village. Each player buys their own trader's and boss's maps, and buying one marks it and takes it off sale for you. Every other map - a dungeon's, the Fuling Villages, Tar Pits, a city's, the next biome's and the rest - is different: a merchant carries one copy of each a visit, and once any player has bought it, it's sold out for everyone until the next merchant comes. Two players buying the last copy at once each pay, and the one who was second gets their coins back.
+A map marks places on your own map, and is only for sale while it has something you haven't found yet - a place still under your fog, with no pin of yours within 30 meters of it. A trader's or boss's map goes by its marker alone, whether you've been there or not: it's for sale while the nearest has no marker of its kind on your map within 30 meters - the trader's camp icon, which the game shows for everyone once anyone has come near the camp, or the boss pin, as from a Vegvisir. The places are the ones nearest the village. Each player buys their own trader's and boss's maps, and buying one marks it and takes it off sale for you. Every other map - a dungeon's, the Fuling Villages, Tar Pits, a city's, the next biome's and the rest - is different: a wandering trader carries one copy of each a visit, and once any player has bought it, it's sold out for everyone until the next wandering trader comes. Two players buying the last copy at once each pay, and the one who was second gets their coins back.
 
 | Map | Village biomes | Marks | Price |
 | --- | --- | --- | --- |
@@ -65,7 +65,7 @@ Every other pin is the small dot but a boss's, named after the place, and like a
 
 ## What They Trade
 
-"Starts with" is what a merchant has when they arrive, "Set" how many one trade is for, and "Each" what one costs, which a set's price is worked out from.
+"Starts with" is what a trader has when they arrive, "Set" how many one trade is for, and "Each" what one costs, which a set's price is worked out from.
 
 ### Every Biome
 
@@ -395,7 +395,7 @@ Every other pin is the small dot but a boss's, named after the place, and like a
 
 ### Idols
 
-A merchant buys the protection and battle idols of their village's biome's tier and every easier tier, one at a time, and never sells them. The game gives them no value, so each tier is worth 20 more than the one below.
+A trader buys the protection and battle idols of their village's biome's tier and every easier tier, one at a time, and never sells them. The game gives them no value, so each tier is worth 20 more than the one below.
 
 | Idols | Village biomes | Price each |
 | --- | --- | --- |
@@ -410,33 +410,33 @@ A merchant buys the protection and battle idols of their village's biome's tier 
 
 ### In a City
 
-A merchant coming to a [city](CITIES.md#wandering-trader) trades what a Plains merchant does, with these changes so the city can stock up, at the same prices and in the same sets:
+A trader coming to a [city](CITIES.md#wandering-trader) trades what a Plains trader does, with these changes so the city can stock up, at the same prices and in the same sets:
 
 | Item | Starts with |
 | --- | --- |
-| Bread, Cooked Lox Meat | 2 stacks, twice a Plains merchant's |
-| Barley | 20, twice a Plains merchant's |
+| Bread, Cooked Lox Meat | 2 stacks, twice a Plains trader's |
+| Barley | 20, twice a Plains trader's |
 | Cloudberries | 2 stacks, sold rather than only bought |
-| Raspberries, Dandelion, Honey, Deer Hide | As a Meadows merchant starts with, sold rather than only bought |
-| Copper, Tin | As a Black Forest merchant starts with, sold rather than only bought |
-| Onion, Onion Seeds, Silver | As a Mountains merchant starts with, sold rather than only bought |
+| Raspberries, Dandelion, Honey, Deer Hide | As a Meadows trader starts with, sold rather than only bought |
+| Copper, Tin | As a Black Forest trader starts with, sold rather than only bought |
+| Onion, Onion Seeds, Silver | As a Mountains trader starts with, sold rather than only bought |
 
-The rest of what easier biomes' merchants sell, like the Mountains' onion soup, they still only buy.
+The rest of what easier biomes' traders sell, like the Mountains' onion soup, they still only buy.
 
 ## The City's Merchant
 
-A [city's](CITIES.md#merchant) Merchant keeps a shop of their own, open all the time, in the same window as a wandering merchant's wares:
+A [city's](CITIES.md#merchant) Merchant keeps a shop of their own, open all the time, in the same window as a wandering trader's wares:
 
 - Talk to them (E), or press T at them, and they answer you and open the shop - "Trade" in place of "Talk" when you look at them. They won't trade in a fight, swimming, asleep or with danger about, as any NPC Viking won't (see [Trading With NPC Vikings](LOGIC.md#trading-with-npc-vikings) in LOGIC.md), and the shop closes when danger comes
-- It trades what a wandering merchant coming to a city does (see [In a City](#in-a-city)), in the same sets and at the same prices, any number at a time
+- It trades what a wandering trader coming to a city does (see [In a City](#in-a-city)), in the same sets and at the same prices, any number at a time
 - What it sells is the city's excess, straight out of its chests: its treasure, but for the 10 each of rubies, amber, amber pearls and silver necklaces its treasury keeps, and what's past half its chest of wood, stone, feathers and resin, and past 200 tar (see [Selling a City's Excess](QUESTS.md#selling-a-citys-excess) in QUESTS.md). The coins you pay go to the city
-- What it buys is what the city needs - what the Merchant would buy from a wandering merchant: bread and cooked lox meat while the city is low on food, then what its chests are running very low and running low on, up to half its chest (see [Merchant](CITIES.md#merchant) in CITIES.md) - as far as the city's coins go and the Merchant has inventory slots for it. What it buys comes first, under a "Looking to Purchase" header across the window, and everything else after it, under "Other Goods" - each row of what it buys showing "Buying" and how many in place of what's in stock, and "Has enough" once the city has all it wants. A Sell button stays off for what the city doesn't need
+- What it buys is what the city needs - what the Merchant would buy from a wandering trader: bread and cooked lox meat while the city is low on food, then what its chests are running very low and running low on, up to half its chest (see [Merchant](CITIES.md#merchant) in CITIES.md) - as far as the city's coins go and the Merchant has inventory slots for it. What it buys comes first, under a "Looking to Purchase" header across the window, and everything else after it, under "Other Goods" - each row of what it buys showing "Buying" and how many in place of what's in stock, and "Has enough" once the city has all it wants. A Sell button stays off for what the city doesn't need
 - You're paid once the Merchant takes what you sold, which they carry off and put away in the city's chests, and you get it back when the city no longer needs it. The Merchant carries everything traded with them, what you sell and the coins you pay, however heavy, so none of it is left on the ground. Once they're carrying more than they can, they leave the shop to take it to the city's chests (see [Lighten the Load](JOBS.md#lighten-the-load) in JOBS.md), and a trade only goes through while they have inventory slots for what they'd take. The shop keeps up with the city's chests every 3 seconds
 - Until you close the shop, you can buy back what you sold it with the row's Buy button, as many as you pick, for what it paid you - a few at a time cost their share, rounded up, so the last of them costs what's left. The row stays under "Looking to Purchase" while you have some to buy back, even once the city has enough, showing how many after what it buys. The Merchant hands them back from what they carry, or from the city's chests once they've put them away. Once you close the shop, what you sold is the city's
 - In the same way, until you close the shop you can sell back what you bought from it with the row's Sell button, even though the city doesn't buy it, for what you paid - a few at a time paying their share, rounded down, so the last of them pays what's left. The row stays under "Other Goods" while you have some to sell back, even once the city has none left, showing how many after what's in stock. The Merchant pays from the coins they carry, or from the city's chests, and carries what you handed back off to the chests. Once you close the shop, what you bought is yours
 - Close the shop having bought or sold something you didn't trade back, and the Merchant steps up and shakes your hand on it, clasping forearms (see [Shake Hands](JOBS.md#shake-hands) in JOBS.md)
 - It has no Sell Treasure button, since the city sells treasure rather than buying it
-- It sells a map of each of the world's other cities you haven't found, for 100 coins each, by the city's name, with no limit to how many players buy them - pinned as a wandering merchant's city maps are, and having the city built in the background, so it's ready when you get there (see [Maps](#maps))
+- It sells a map of each of the world's other cities you haven't found, for 100 coins each, by the city's name, with no limit to how many players buy them - pinned as a wandering trader's city maps are, and having the city built in the background, so it's ready when you get there (see [Maps](#maps))
 
 ## Dvergr Envoys in a City
 

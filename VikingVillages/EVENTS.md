@@ -88,36 +88,36 @@ A [city](CITIES.md#traveling-viking) has its own edition of the event:
 - One from the Meadows, Black Forest, Swamp or Mountains comes out of the portal hub's portal to their biome, from the village on its other side, and only while that portal is joined. They talk about that village and about visiting the city (see [Travelers in a City](DIALOG.md#travelers-in-a-city)), and go home through the same portal, walking into it once they've traded their food
 - One from the Mistlands, Ashlands or Deep North comes by the road or sea and leaves the same way, as in a village
 - The city's guests arrive at least half a game hour apart, and a traveler leaves at least half a game hour apart from the city's other travelers
-- They stay in the city and on its farms, and keep the city's evening: free all day, in a tavern with the city's Vikings from 20:00, and from 22:15 - after a [merchant's party](#in-a-city-1), which claims its beds first - in a free tavern bed - never one a Viking calls their own - or, with none free, on a chair in the tavern or its ground floor. They're up at 6:00
+- They stay in the city and on its farms, and keep the city's evening: free all day, in a tavern with the city's Vikings from 20:00, and from 22:15 - after a [trader's party](#in-a-city-1), which claims its beds first - in a free tavern bed - never one a Viking calls their own - or, with none free, on a chair in the tavern or its ground floor. They're up at 6:00
 - The Jarl comes to find each of them and welcome them, shaking their hand (see [Welcome a Traveler](JOBS.md#welcome-a-traveler) in JOBS.md)
 - Through a raid they take places as the city's PC Vikings do, rather than keeping guard - up on the walls with a bow, holding the gate nearest the raid without one, and against fliers guarding a house (see [Defend the City](JOBS.md#defend-the-city) in JOBS.md)
 - Their animals: a wolf, which comes through the portal with its traveler from the Mountains, keeps to one of the city's farms, outside the walls day and night, rather than by its traveler. A valkyrie lands her traveler outside the walls, at her spot past the city's edge, and they walk in through the gate, while she roosts on the city's buildings and walls. A lox, asksvin or moose waits outside the walls where its traveler came in, as at a village's edge
 
-### Wandering Merchant
+### Wandering Trader
 
 | Chance a day | Cooldown | Village biomes | Arrives | Leaves |
 | --- | --- | --- | --- | --- |
 | 10% | 6 days | Every biome | Between just after dawn (0.27) and about 8 in the morning (0.33) | In the afternoon (0.65), or 3 game hours after arriving when that's later |
 
-An NPC Viking merchant comes to trade, with a PC Viking who guards them and pulls their cart of wares. They don't come while a raid is on the village or an enemy holds back its newcomers, and come from outside the fence, out of your sight, walking in the way a newcomer does. What they trade, and for how much, is in [TRADER.md](TRADER.md).
+An NPC Viking trader comes to trade, with a PC Viking who guards them and pulls their cart of wares. They don't come while a raid is on the village or an enemy holds back its newcomers, and come from outside the fence, out of your sight, walking in the way a newcomer does. What they trade, and for how much, is in [TRADER.md](TRADER.md).
 
 **Who they are**
 
 - Both are from the same biome - the village's own half the time, one harder a quarter of the time and two harder a quarter, but never past the Deep North, so an Ashlands village's are from the Ashlands or the Deep North, each as likely, and a Deep North village's always from the Deep North
-- Each is rolled up as a Viking of that biome, the merchant as an NPC Viking and the guard as a PC Viking, never the archer, with a name no Viking of the village goes by and no byname. They arrive having eaten three of their biome's foods, and carrying 5-6 more
+- Each is rolled up as a Viking of that biome, the trader as an NPC Viking and the guard as a PC Viking, never the archer, with a name no Viking of the village goes by and no byname. They arrive having eaten three of their biome's foods, and carrying 5-6 more
 - They're only visiting, so they're never the village's own - no bed, watch, quests or chores, and they don't count toward its Vikings. One who dies isn't brought back, and with Zombie Apocalypse rises as a zombie like any PC or NPC Viking
-- They never learn, use or teach a forsaken power, and you can't rename them or open their inventory. The merchant's wares are kept apart from their inventory, so they weigh nothing and never drop
-- Until they know you, the merchant shows as Merchant (?) and the guard as Viking (?). Once they do, the merchant has "(Trader)" after their name and the guard "(Guard)", both in yellow, and with `debugmode` on, always
+- They never learn, use or teach a forsaken power, and you can't rename them or open their inventory. The trader's wares are kept apart from their inventory, so they weigh nothing and never drop
+- Until they know you, the trader shows as Trader (?) and the guard as Viking (?). Once they do, the trader has "(Trader)" after their name and the guard "(Guard)", both in yellow, and with `debugmode` on, always
 
 **Their visit**
 
-- The guard pulls the cart in toward the middle of the village and sets it down 3 meters inside its edge, on the side they came in from, full of crates, though there's nothing in it. Like the Vikings' own carts, you can open it but can't pull it while they're near (see [Taking the Vikings' Carts and Boats](LOGIC.md#taking-the-vikings-carts-and-boats) in LOGIC.md). The merchant keeps by the guard as they come in
-- Then they walk to the village's middle, the merchant to a spot 5 meters from its gathering fire, on the cart's side, and the guard beside them. Each introduces themselves as they get there - greeting the nearest player within 20 meters and getting to know every player that near - and the village's Vikings come up to greet them, one at a time, in the 10 minutes after they get there
-- The merchant stays at their spot to trade, talking with any of the village's Vikings who come up to them. Talk to them and they open their wares (see [TRADER.md](TRADER.md)), standing still facing you for as long as you have them open, even past their time to leave - but not while they're in danger, with a raid on, alerted or an enemy within 20 meters of them, when they put you off and close their wares. The village's Vikings trade with them too, one at a time - selling their treasure, what they have too much of and what lies on their dump pile, and buying what they need (see [Trade With the Merchant](JOBS.md#trade-with-the-merchant) in JOBS.md). The guard strolls about, stands about, talks with the village's Vikings and pets the village's animals, and every so often goes back to stand by the merchant for 30-60 seconds
-- Through a raid, the merchant hides in the standing house of the village's core nearest them, the way the village's NPC Vikings do, and the guard keeps by them, fighting off anything that comes near. They go back to their day once it's over, and leave only once it's over
-- When one of them dies, the other walks to where they fell, mourns them and leaves at once - the guard pulling the cart away, or the merchant walking out alone. A cart whose guard died is taken away once no player is within 40 meters of it
-- In the afternoon they say goodbye. The guard walks to the cart, hooks it up and pulls it out past the village's edge, 25 meters out on the side they came in from, then heads off out of your sight, and the merchant keeps by them. They're gone, cart and all, once no player is within 40 meters of them
-- The village talks about them while they're there and for 2 game days after they were due to leave, but stops once the merchant dies (see [Wandering Merchants](DIALOG.md#wandering-merchants))
+- The guard pulls the cart in toward the middle of the village and sets it down 3 meters inside its edge, on the side they came in from, full of crates, though there's nothing in it. Like the Vikings' own carts, you can open it but can't pull it while they're near (see [Taking the Vikings' Carts and Boats](LOGIC.md#taking-the-vikings-carts-and-boats) in LOGIC.md). The trader keeps by the guard as they come in
+- Then they walk to the village's middle, the trader to a spot 5 meters from its gathering fire, on the cart's side, and the guard beside them. Each introduces themselves as they get there - greeting the nearest player within 20 meters and getting to know every player that near - and the village's Vikings come up to greet them, one at a time, in the 10 minutes after they get there
+- The trader stays at their spot to trade, talking with any of the village's Vikings who come up to them. Talk to them and they open their wares (see [TRADER.md](TRADER.md)), standing still facing you for as long as you have them open, even past their time to leave - but not while they're in danger, with a raid on, alerted or an enemy within 20 meters of them, when they put you off and close their wares. The village's Vikings trade with them too, one at a time - selling their treasure, what they have too much of and what lies on their dump pile, and buying what they need (see [Trade With the Trader](JOBS.md#trade-with-the-trader) in JOBS.md). The guard strolls about, stands about, talks with the village's Vikings and pets the village's animals, and every so often goes back to stand by the trader for 30-60 seconds
+- Through a raid, the trader hides in the standing house of the village's core nearest them, the way the village's NPC Vikings do, and the guard keeps by them, fighting off anything that comes near. They go back to their day once it's over, and leave only once it's over
+- When one of them dies, the other walks to where they fell, mourns them and leaves at once - the guard pulling the cart away, or the trader walking out alone. A cart whose guard died is taken away once no player is within 40 meters of it
+- In the afternoon they say goodbye. The guard walks to the cart, hooks it up and pulls it out past the village's edge, 25 meters out on the side they came in from, then heads off out of your sight, and the trader keeps by them. They're gone, cart and all, once no player is within 40 meters of them
+- The village talks about them while they're there and for 2 game days after they were due to leave, but stops once the trader dies (see [Wandering Traders](DIALOG.md#wandering-traders))
 
 **When you leave**
 
@@ -129,16 +129,16 @@ A [city](CITIES.md#wandering-trader) has its own edition of the event:
 
 | Chance a day | Cooldown | Arrives | Leaves |
 | --- | --- | --- | --- |
-| 66% | 2 days, so one comes at most every other day, and never while another merchant is still in the city | Between 9 and 11 in the morning (0.375 to 0.458), at least half a game hour after the last guest of the day | The next morning, as a traveler does, at least half a game hour apart from the city's other guests |
+| 66% | 2 days, so one comes at most every other day, and never while another trader is still in the city | Between 9 and 11 in the morning (0.375 to 0.458), at least half a game hour after the last guest of the day | The next morning, as a traveler does, at least half a game hour apart from the city's other guests |
 
-- The merchant comes stocked for the city: a Plains merchant's wares with twice the bread, cooked lox meat and barley and 2 stacks of cloudberries, and the raspberries, dandelions, honey, deer hides, copper, tin, onions, onion seeds and silver the city keeps, as much of each as an easier biome's merchant starts with (see [TRADER.md](TRADER.md#in-a-city))
+- The trader comes stocked for the city: a Plains trader's wares with twice the bread, cooked lox meat and barley and 2 stacks of cloudberries, and the raspberries, dandelions, honey, deer hides, copper, tin, onions, onion seeds and silver the city keeps, as much of each as an easier biome's trader starts with (see [TRADER.md](TRADER.md#in-a-city))
 - The guard sets the cart down in the middle of the city's farm nearest where they came in, outside the walls, and pulls it away from there the next morning
-- The merchant trades from the Merchant's shop rather than by the fire, and the guard stands beside them there. The merchant stays inside the walls, and the guard in the city and on its farms
-- The Jarl comes to find the merchant and welcome them once they're in the shop, shaking their hand (see [Welcome a Traveler](JOBS.md#welcome-a-traveler) in JOBS.md)
-- Through a raid the merchant hides in the nearest house, and the guard takes a place as the city's PC Vikings do rather than keeping by them - up on the walls with a bow, holding the gate nearest the raid without one, and against fliers guarding a house (see [Defend the City](JOBS.md#defend-the-city) in JOBS.md)
+- The trader trades from the Merchant's shop rather than by the fire, and the guard stands beside them there. The trader stays inside the walls, and the guard in the city and on its farms
+- The Jarl comes to find the trader and welcome them once they're in the shop, shaking their hand (see [Welcome a Traveler](JOBS.md#welcome-a-traveler) in JOBS.md)
+- Through a raid the trader hides in the nearest house, and the guard takes a place as the city's PC Vikings do rather than keeping by them - up on the walls with a bow, holding the gate nearest the raid without one, and against fliers guarding a house (see [Defend the City](JOBS.md#defend-the-city) in JOBS.md)
 - They keep the city's evening together: in the tavern nearest the plaza from 20:00, and from 22:00 in a free bed there - never one a Viking calls their own - or, with none free, on a chair or the ground floor. They're up at 6:00
-- The city's Merchant trades with them, buying what the city is low on, and shakes the merchant's hand on each trade (see [Trade With the Merchant](JOBS.md#trade-with-the-merchant) and [Shake Hands](JOBS.md#shake-hands) in JOBS.md)
-- What they say about leaving in the afternoon, or about the middle of the village, they say about staying the night and the Merchant's shop instead (see [Wandering Merchants in a City](DIALOG.md#wandering-merchants-in-a-city))
+- The city's Merchant trades with them, buying what the city is low on, and shakes the trader's hand on each trade (see [Trade With the Trader](JOBS.md#trade-with-the-trader) and [Shake Hands](JOBS.md#shake-hands) in JOBS.md)
+- What they say about leaving in the afternoon, or about the middle of the village, they say about staying the night and the Merchant's shop instead (see [Wandering Traders in a City](DIALOG.md#wandering-traders-in-a-city))
 
 ### Dvergr Envoy
 

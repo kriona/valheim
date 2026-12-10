@@ -11,7 +11,7 @@ namespace VikingVillages
 	/// and to players, while they're there and for a while after (see Merchant)
 	/// </summary>
 	/// <remarks>
-	/// Every line here is listed in the mod's DIALOG.md, which changes along with them. "{merchant}" is the merchant's
+	/// Every line here is listed in the mod's DIALOG.md, which changes along with them. "{trader}" is the merchant's
 	/// name, "{guard}" its guard's, "{partner}" the other of the two, "{home}" the biome they come from, "{village}" the
 	/// village they visit and "{player}" the player spoken to - a line with one of them that has nothing to fill it in
 	/// is left out. "{name}" in a talk is the viking spoken to (see VikingSpeech.Address)
@@ -21,7 +21,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The tokens a line is filled in at
 		/// </summary>
-		internal const string MerchantToken = "{merchant}";
+		internal const string TraderToken = "{trader}";
 		internal const string GuardToken = "{guard}";
 		internal const string PartnerToken = "{partner}";
 		internal const string HomeToken = "{home}";
@@ -41,7 +41,7 @@ namespace VikingVillages
 		internal static readonly string[] MerchantFirstGreetings =
 		{
 			"Hail! Wares from far and wide - come and have a look.",
-			"Well met, stranger! A merchant never forgets a new face.",
+			"Well met, stranger! A trader never forgets a new face.",
 			"Hail, traveler. If you need it, I might just have it.",
 			"Welcome! Coins or treasure, I trade for either."
 		};
@@ -57,9 +57,9 @@ namespace VikingVillages
 		/// </summary>
 		internal static readonly string[] GuardFirstGreetings =
 		{
-			"Hail. I guard the merchant - mind your manners and we'll get along.",
+			"Hail. I guard the trader - mind your manners and we'll get along.",
 			"Well met. The trading's done over there - I only keep the wolves off the wares.",
-			"Hail, stranger. {merchant} does the talking. I do the rest."
+			"Hail, stranger. {trader} does the talking. I do the rest."
 		};
 		internal static readonly string[] GuardGreetings =
 		{
@@ -83,7 +83,7 @@ namespace VikingVillages
 		internal static readonly string[] MerchantAnswers =
 		{
 			"I've come all the way from {home} with that cart. My back remembers every stone of the road.",
-			"A merchant's life is the road, {player}. Every village a new market.",
+			"A trader's life is the road, {player}. Every village a new market.",
 			"Buy low, sell high, and never trade with a troll.",
 			"Everything's priced fair, {player} - I pay what I ask, whichever way it goes.",
 			"Treasure? I'll take it at its worth. No haggling.",
@@ -104,12 +104,12 @@ namespace VikingVillages
 		internal static readonly string[] GuardAnswers =
 		{
 			"I've pulled that cart all the way from {home}. My arms will never be the same.",
-			"{merchant} pays me in coins and stories. Mostly stories.",
+			"{trader} pays me in coins and stories. Mostly stories.",
 			"Bandits, trolls, wolves - I've seen them all off. The cart's still in one piece.",
 			"Keep your hands off the cart, friend. The crates are counted.",
-			"We'll be off by the afternoon. A merchant waits for no one.",
+			"We'll be off by the afternoon. A trader waits for no one.",
 			"Haldor's camp is a good place to rest. Nobody fights near Haldor.",
-			"We stopped at Hildir's camp once. {merchant} bought half her hats.",
+			"We stopped at Hildir's camp once. {trader} bought half her hats.",
 			"The Bog Witch gave me a look I won't forget. Next time I'm guarding from farther off."
 		};
 
@@ -128,7 +128,7 @@ namespace VikingVillages
 		internal static readonly string[][] GuardTalks =
 		{
 			new[] { "Quiet village you have here, {name}.", "Mostly. Until the trolls come.", "Then I'll earn my pay." },
-			new[] { "That cart weighs more than a troll, {name}.", "What's in it?", "Ask {merchant}. I only pull it." },
+			new[] { "That cart weighs more than a troll, {name}.", "What's in it?", "Ask {trader}. I only pull it." },
 			new[] { "Any trouble on the road here, {name}?", "Not that I've heard.", "Good. I'd like one easy day." }
 		};
 
@@ -173,15 +173,15 @@ namespace VikingVillages
 		/// </summary>
 		internal static readonly string[][] VisitingTalks =
 		{
-			new[] { "A merchant has come to {village}!", "I saw. {merchant}, from {home}." },
-			new[] { "Have you seen {merchant}'s wares?", "I have. Fair prices, too." },
+			new[] { "A trader has come to {village}!", "I saw. {trader}, from {home}." },
+			new[] { "Have you seen {trader}'s wares?", "I have. Fair prices, too." },
 			new[] { "{guard} watches that cart like a dragon over its gold.", "Best not get too close, then." },
-			new[] { "Did you sell anything to {merchant}?", "Some old trophies. Got good coins for them." }
+			new[] { "Did you sell anything to {trader}?", "Some old trophies. Got good coins for them." }
 		};
 		internal static readonly string[][] VisitedTalks =
 		{
-			new[] { "I wonder where {merchant} went next.", "Wherever there's coin to be made." },
-			new[] { "We could use another visit from {merchant}.", "I spent all my coins last time." }
+			new[] { "I wonder where {trader} went next.", "Wherever there's coin to be made." },
+			new[] { "We could use another visit from {trader}.", "I spent all my coins last time." }
 		};
 
 		/// <summary>
@@ -190,14 +190,14 @@ namespace VikingVillages
 		/// </summary>
 		internal static readonly string[] VisitingAnswers =
 		{
-			"A merchant's here, {player} - {merchant}, in the middle of the village.",
-			"{merchant} buys and sells, {player}. Go and see.",
-			"Have you met {merchant}, {player}? They came all the way from {home}."
+			"A trader's here, {player} - {trader}, in the middle of the village.",
+			"{trader} buys and sells, {player}. Go and see.",
+			"Have you met {trader}, {player}? They came all the way from {home}."
 		};
 		internal static readonly string[] VisitedAnswers =
 		{
-			"{merchant} left in the afternoon, {player}. You just missed them.",
-			"{merchant} was here a day or two ago, {player}. Good trading."
+			"{trader} left in the afternoon, {player}. You just missed them.",
+			"{trader} was here a day or two ago, {player}. Good trading."
 		};
 
 		/// <summary>
@@ -222,11 +222,11 @@ namespace VikingVillages
 		/// </summary>
 		internal static readonly HashSet<string> VillageOnly = new HashSet<string>
 		{
-			"We'll be off by the afternoon. A merchant waits for no one.",
+			"We'll be off by the afternoon. A trader waits for no one.",
 			"Quiet village you have here, {name}.",
 			"Thank you! I'm here until the afternoon.",
-			"A merchant's here, {player} - {merchant}, in the middle of the village.",
-			"{merchant} left in the afternoon, {player}. You just missed them.",
+			"A trader's here, {player} - {trader}, in the middle of the village.",
+			"{trader} left in the afternoon, {player}. You just missed them.",
 			"That's all for today! Safe roads, {village}!"
 		};
 
@@ -235,7 +235,7 @@ namespace VikingVillages
 		/// </summary>
 		internal static readonly string[] CityMerchantAnswers =
 		{
-			"A city's a merchant's dream, {player}. More mouths, more coins.",
+			"A city's a trader's dream, {player}. More mouths, more coins.",
 			"I brought twice the bread for {village}. Cities eat like trolls."
 		};
 		internal static readonly string[] CityGuardAnswers =
@@ -264,11 +264,11 @@ namespace VikingVillages
 		/// </summary>
 		internal static readonly string[] CityVisitingAnswers =
 		{
-			"A merchant's here, {player} - {merchant}, in the Merchant's shop."
+			"A trader's here, {player} - {trader}, in the Merchant's shop."
 		};
 		internal static readonly string[] CityVisitedAnswers =
 		{
-			"{merchant} left this morning, {player}. You just missed them."
+			"{trader} left this morning, {player}. You just missed them."
 		};
 
 		/// <summary>
@@ -285,7 +285,7 @@ namespace VikingVillages
 		internal static readonly string[][] JarlWelcomes =
 		{
 			new[] { "Welcome to {village}, {name}. I'm the Jarl here.", "An honor, Jarl. I've brought wares fit for a city.", "Our Merchant will be glad of them." },
-			new[] { "A merchant from {home}! Welcome, {name}.", "Thank you, Jarl. I hear your city pays in good coin.", "And feeds its guests well. Stay the night." },
+			new[] { "A trader from {home}! Welcome, {name}.", "Thank you, Jarl. I hear your city pays in good coin.", "And feeds its guests well. Stay the night." },
 			new[] { "Welcome, {name}. Set up in our Merchant's shop.", "Generous, Jarl. I'll open my wares there." }
 		};
 
@@ -350,7 +350,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The tokens a line can have, for finding those it holds
 		/// </summary>
-		private static readonly Regex Tokens = new Regex("\\{(?:merchant|guard|partner|home|village|player)\\}");
+		private static readonly Regex Tokens = new Regex("\\{(?:trader|guard|partner|home|village|player)\\}");
 
 		/// <summary>
 		/// Gathers what the lines are filled in with
@@ -368,7 +368,7 @@ namespace VikingVillages
 			{
 				{ PlayerToken, player ?? "" },
 				{ VillageToken, village ?? "" },
-				{ MerchantToken, merchant ?? "" },
+				{ TraderToken, merchant ?? "" },
 				{ GuardToken, guard ?? "" },
 				{ PartnerToken, partner ?? "" },
 				{ HomeToken, home ?? "" }

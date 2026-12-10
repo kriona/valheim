@@ -27,7 +27,7 @@ namespace VikingVillages
 		{
 			new ForcedJob { Name = "eat", What = "eat from the chests", Find = (VillageLife life) => life.ForcedEat() },
 			new ForcedJob { Name = "loot", What = "put away loot", Find = (VillageLife life) => life.FindLootWork(false) },
-			new ForcedJob { Name = "trade", What = "trade with a wandering merchant", Find = (VillageLife life) => life.FindMerchantTradeWork() },
+			new ForcedJob { Name = "trade", What = "trade with a wandering trader", Find = (VillageLife life) => life.FindMerchantTradeWork() },
 			new ForcedJob { Name = "cook", What = "cook", Find = (VillageLife life) => life.FindCookWork() },
 			new ForcedJob { Name = "meal", What = "make a meal at the cauldron", Find = (VillageLife life) => life.FindMealWork() },
 			new ForcedJob { Name = "food", What = "get food for chests short of it", Find = (VillageLife life) => life.FindFoodWork() },

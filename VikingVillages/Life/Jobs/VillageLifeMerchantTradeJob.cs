@@ -652,8 +652,8 @@ namespace VikingVillages
 				earned += count / ware.Set * ware.Price;
 				sold += count;
 				inventory.RemoveItem(item, count);
-				TestLog.Count("Sold to merchants", TestLog.ItemName(item), count);
-				FoodLedger.Out(village, "sold to merchants", item, count);
+				TestLog.Count("Sold to traders", TestLog.ItemName(item), count);
+				FoodLedger.Out(village, "sold to traders", item, count);
 			}
 			ItemDrop.ItemData coin = ItemOf(TraderTrade.CoinPrefab);
 			int purse = earned;
@@ -690,8 +690,8 @@ namespace VikingVillages
 					int carried = Carry(template, sets * ware.Set, CarryLoot);
 					bought += carried;
 					trinkets = (trinkets || buy.Key == VikingGear.CircletPrefab || buy.Key == VikingUpgrades.BeltPrefab);
-					TestLog.Count("Bought from merchants", TestLog.ItemName(template), carried);
-					FoodLedger.In(village, "bought from merchants", template, carried);
+					TestLog.Count("Bought from traders", TestLog.ItemName(template), carried);
+					FoodLedger.In(village, "bought from traders", template, carried);
 				}
 			}
 			if (purse > 0 && coin != null)
@@ -715,7 +715,7 @@ namespace VikingVillages
 			{
 				(bought > 0 ? StoreGui.instance.m_buyEffects : StoreGui.instance.m_sellEffects).Create(merchant.transform.position, Quaternion.identity);
 			}
-			Plugin.Log.LogInfo(LogName() + " traded with the merchant at " + VillageNames.Get(village) + " - sold " + sold + " for " + earned + " coins, bought " + bought);
+			Plugin.Log.LogInfo(LogName() + " traded with the trader at " + VillageNames.Get(village) + " - sold " + sold + " for " + earned + " coins, bought " + bought);
 		}
 
 		/// <summary>
@@ -805,7 +805,7 @@ namespace VikingVillages
 				if (life.IsCityMerchant())
 				{
 					Character trader = merchant.humanoid;
-					life.Later(0f, () => life.ShakeHandsWith(trader, "after trading with the wandering merchant"));
+					life.Later(0f, () => life.ShakeHandsWith(trader, "after trading with the wandering trader"));
 				}
 				return(true);
 			}
@@ -900,7 +900,7 @@ namespace VikingVillages
 			/// <returns>What it's doing</returns>
 			public override string Describe()
 			{
-				return("Trade with the merchant" + ((buys != null) ? ", buying" : ", selling") + ((next < fetches.Count) ? ", fetching " + (next + 1) + " of " + fetches.Count : ", taking it over"));
+				return("Trade with the trader" + ((buys != null) ? ", buying" : ", selling") + ((next < fetches.Count) ? ", fetching " + (next + 1) + " of " + fetches.Count : ", taking it over"));
 			}
 		}
 	}

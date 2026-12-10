@@ -352,7 +352,7 @@ namespace VikingVillages
 			Merchant.Visit merchant = Merchant.VisitOf(village);
 			if (merchant != null)
 			{
-				text.Append("Merchant: " + merchant.Name + " of " + merchant.Home + ((merchant.Guard.Length > 0) ? ", guarded by " + merchant.Guard : "") + (merchant.Here ? ", trading" : ", left - talked about for a while yet") + "\n");
+				text.Append("Trader: " + merchant.Name + " of " + merchant.Home + ((merchant.Guard.Length > 0) ? ", guarded by " + merchant.Guard : "") + (merchant.Here ? ", trading" : ", left - talked about for a while yet") + "\n");
 			}
 			Envoy.Visit envoy = Envoy.VisitOf(village);
 			if (envoy != null)

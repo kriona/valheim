@@ -444,7 +444,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - A raft by the water, at a dock of wood floors and wood poles
 - Never goes mining ore, and goes mining stone only with a pickaxe in the village, as it starts with none
 - Stranded with no axe and less wood than a stone axe takes, stocks its chests with the wood lying about, going foraging for it only when there's none - a village of any harder biome always forages for it
-- 10% chance a day of a traveling Viking, and 10% of a wandering merchant (see [Events](#events))
+- 10% chance a day of a traveling Viking, and 10% of a wandering trader (see [Events](#events))
 
 ### Black Forest Village
 
@@ -529,7 +529,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Lit with wisp torches and a wisp fountain against the mist - a destroyed fountain built back with Yagluth's torn spirit from the village's hidden store, killing Yagluth for more when it has none
 - No beehives, as bees don't live in the Mistlands
 - A longship by the water, at a dock of wood floors and darkwood poles, whose tar it gathers at the Plains' tar pits
-- 10% chance a day of a wandering merchant, and 10% of a Dvergr envoy (see [Events](#events))
+- 10% chance a day of a wandering trader, and 10% of a Dvergr envoy (see [Events](#events))
 
 ### Ashlands Village
 
@@ -548,7 +548,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - No beehives, as bees don't live in the Ashlands
 - A stone portal home to an easier village
 - A drakkar by the water, at a dock of ashwood floors and ashwood poles
-- 10% chance a day of a wandering merchant, and 10% of a Dvergr envoy (see [Events](#events))
+- 10% chance a day of a wandering trader, and 10% of a Dvergr envoy (see [Events](#events))
 
 ### Deep North Village
 
@@ -568,7 +568,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - A stone portal home to an easier village
 - Its Vikings clear the heavy snow off its pieces and the deep snow off its ground
 - A drakkar by the water, at a dock of wood floors and timberwood poles
-- 10% chance a day of a wandering merchant (see [Events](#events))
+- 10% chance a day of a wandering trader (see [Events](#events))
 
 ## Village Features
 
@@ -705,14 +705,14 @@ The events a village can have by its biome (see [EVENTS.md](EVENTS.md)).
 
 | Biome | Events |
 | --- | --- |
-| Meadows to the Plains | Traveling Viking - 10% a day, then not again for 6 days, from a biome 3 or more harder than the village's<br>Wandering Merchant - 10% a day, then not again for 6 days, from the village's biome or 1-2 harder |
-| Mistlands | Wandering Merchant - 10% a day, then not again for 6 days, from the village's biome or 1-2 harder<br>Dvergr Envoy - 10% a day, then not again for 6 days, two Dvergr rogues, a Dvergr mage and 2 Dvergr Vikings of the Mistlands |
-| Ashlands | Wandering Merchant - 10% a day, then not again for 6 days, from the village's biome or 1-2 harder, but no harder than the Deep North<br>Dvergr Envoy - 10% a day, then not again for 6 days, three of the Ashlands' Dvergr rogues and 2 Dvergr Vikings of the Ashlands |
-| Deep North | Wandering Merchant - 10% a day, then not again for 6 days, from the village's biome or 1-2 harder, but no harder than the Deep North |
+| Meadows to the Plains | Traveling Viking - 10% a day, then not again for 6 days, from a biome 3 or more harder than the village's<br>Wandering Trader - 10% a day, then not again for 6 days, from the village's biome or 1-2 harder |
+| Mistlands | Wandering Trader - 10% a day, then not again for 6 days, from the village's biome or 1-2 harder<br>Dvergr Envoy - 10% a day, then not again for 6 days, two Dvergr rogues, a Dvergr mage and 2 Dvergr Vikings of the Mistlands |
+| Ashlands | Wandering Trader - 10% a day, then not again for 6 days, from the village's biome or 1-2 harder, but no harder than the Deep North<br>Dvergr Envoy - 10% a day, then not again for 6 days, three of the Ashlands' Dvergr rogues and 2 Dvergr Vikings of the Ashlands |
+| Deep North | Wandering Trader - 10% a day, then not again for 6 days, from the village's biome or 1-2 harder, but no harder than the Deep North |
 
-What a merchant trades goes by the village's biome - see [TRADER.md](TRADER.md) for each biome's lists.
+What a trader trades goes by the village's biome - see [TRADER.md](TRADER.md) for each biome's lists.
 
-| Village's biome | Merchant's biome |
+| Village's biome | Trader's biome |
 | --- | --- |
 | Meadows to the Mistlands | The village's own 50%, one harder 25%, two harder 25% |
 | Ashlands | Ashlands 50%, Deep North 50% |

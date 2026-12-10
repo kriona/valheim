@@ -5,7 +5,7 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The Wandering Merchant event - an NPC viking merchant and the PC viking who guards them and pulls their cart come
+	/// The Wandering Trader event - an NPC viking merchant and the PC viking who guards them and pulls their cart come
 	/// to a village in the morning, trade from its middle and leave in the afternoon (see Merchant, EVENTS.md and
 	/// TRADER.md)
 	/// </summary>
@@ -14,7 +14,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The event's ID, for the console
 		/// </summary>
-		internal const string Id = "merchant";
+		internal const string Id = "trader";
 
 		/// <summary>
 		/// The chance it happens on a day, and how many days its cooldown lasts
@@ -36,7 +36,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The event, for villages of every biome
 		/// </summary>
-		public static readonly VillageEvent Event = new VillageEvent(Id, "Wandering Merchant", Chance, CooldownDays, VikingGear.IndexOf(Heightmap.Biome.Meadows), VikingGear.IndexOf(Heightmap.Biome.DeepNorth), ArriveFrom, ArriveUntil, CanStart, Start)
+		public static readonly VillageEvent Event = new VillageEvent(Id, "Wandering Trader", Chance, CooldownDays, VikingGear.IndexOf(Heightmap.Biome.Meadows), VikingGear.IndexOf(Heightmap.Biome.DeepNorth), ArriveFrom, ArriveUntil, CanStart, Start)
 		{
 			City = new VillageEvent.CityEdition { Chance = CityChance, CooldownDays = CityCooldownDays, WindowStart = CityArriveFrom, WindowEnd = CityArriveUntil }
 		};
@@ -103,7 +103,7 @@ namespace VikingVillages
 			{
 				if (TestLog.On)
 				{
-					Plugin.Log.LogInfo("A merchant can't come to " + VillageNames.Get(village) + " yet - " + why);
+					Plugin.Log.LogInfo("A trader can't come to " + VillageNames.Get(village) + " yet - " + why);
 				}
 				return(false);
 			}
@@ -137,8 +137,8 @@ namespace VikingVillages
 				Merchant.CartGuardLink.Set(cartZdo, guard);
 				Merchant.CartLink.Set(guard, cartZdo);
 			}
-			TestLog.Count("Events", "Wandering Merchant");
-			Plugin.Log.LogInfo("A merchant's party from " + Traveler.HomeName(origin) + " came to " + VillageNames.Get(village) + " at " + spot.ToString("F0") + ((cart != null) ? ", pulling a cart" : ""));
+			TestLog.Count("Events", "Wandering Trader");
+			Plugin.Log.LogInfo("A trader's party from " + Traveler.HomeName(origin) + " came to " + VillageNames.Get(village) + " at " + spot.ToString("F0") + ((cart != null) ? ", pulling a cart" : ""));
 			return(true);
 		}
 

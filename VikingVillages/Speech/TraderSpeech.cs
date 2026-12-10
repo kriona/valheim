@@ -18,7 +18,7 @@ namespace VikingVillages
 		{
 			"The old farms are full of Vikings again. Good for business.",
 			"The Vikings in the villages trade me their amber. Where they find it, I don't ask.",
-			"A merchant pulling a cart from village to village? Hmph. Competition.",
+			"A trader pulling a cart from village to village? Hmph. Competition.",
 			"Vikings come all the way from their villages for my circlets. They know quality."
 		};
 		internal static readonly string[] HaldorGreets =

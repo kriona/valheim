@@ -33,7 +33,7 @@ namespace VikingVillages
 			List<string> options = VillageEvents.All.ConvertAll((VillageEvent happening) => happening.Id);
 			options.Add(WeddingWord);
 			options.Add(NoneWord);
-			new Terminal.ConsoleCommand(Command, "[" + string.Join("|", options) + "] [biome] [pet] - says what events the village you're in has today, or starts an event there at once beside them, or sets it to have none today - a traveler or merchant's party from the biome given, or one picked at random, a traveler always bringing their biome's animal with pet", Run, isCheat: true, optionsFetcher: () => options);
+			new Terminal.ConsoleCommand(Command, "[" + string.Join("|", options) + "] [biome] [pet] - says what events the village you're in has today, or starts an event there at once beside them, or sets it to have none today - a traveler or trader's party from the biome given, or one picked at random, a traveler always bringing their biome's animal with pet", Run, isCheat: true, optionsFetcher: () => options);
 		}
 
 		/// <summary>

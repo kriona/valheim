@@ -39,7 +39,7 @@ namespace VikingVillages.Tests
 		public void CitiesSayTheirOwnLines()
 		{
 			string[] city = MerchantSpeech.ForCity(MerchantSpeech.GuardAnswers, MerchantSpeech.CityGuardAnswers, true);
-			Assert.DoesNotContain("We'll be off by the afternoon. A merchant waits for no one.", city);
+			Assert.DoesNotContain("We'll be off by the afternoon. A trader waits for no one.", city);
 			Assert.Contains(MerchantSpeech.CityGuardAnswers[0], city);
 			Assert.Same(MerchantSpeech.GuardAnswers, MerchantSpeech.ForCity(MerchantSpeech.GuardAnswers, MerchantSpeech.CityGuardAnswers, false));
 			string[][] talks = MerchantSpeech.ForCity(MerchantSpeech.VillagerMerchantTalks, MerchantSpeech.CityVillagerMerchantTalks, true);

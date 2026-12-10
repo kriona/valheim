@@ -33,12 +33,12 @@ Every console command Viking Villages adds, mostly for trying things out and tes
 
 Each needs `devcommands` and works standing in a village. Only the player whose game runs the village can see or set its events - in single player, always you (see [EVENTS.md](EVENTS.md)).
 
-- `kri_vv_event` - says what events the village has today, which events are still on their cooldown, the traveler, merchant and Dvergr envoy visiting or that visited lately, and a city's celebration
+- `kri_vv_event` - says what events the village has today, which events are still on their cooldown, the traveler, trader and Dvergr envoy visiting or that visited lately, and a city's celebration
 - `kri_vv_event traveler [biome] [pet]` - starts the Traveling Viking there at once, beside any other events the village has today, whatever its chance, cooldown, biome and time of day - still waiting while a raid is on the village or no spot out of sight is free for them to come from - and its cooldown counts from today as usual
   - With a biome, like `kri_vv_event traveler Mistlands`, the traveler comes from that biome, however easy
   - Ending with `pet`, like `kri_vv_event traveler Mistlands pet`, they always bring their biome's animal rather than half the time - a biome without one is turned down, and with no biome given, they bring one if the biome picked has one
-- `kri_vv_event merchant [biome]` - starts the Wandering Merchant there at once, the same way
-  - With a biome, like `kri_vv_event merchant Ashlands`, the merchant and guard come from it - what the merchant trades still goes by the village's biome
+- `kri_vv_event trader [biome]` - starts the Wandering Trader there at once, the same way
+  - With a biome, like `kri_vv_event trader Ashlands`, the trader and guard come from it - what the trader trades still goes by the village's biome
 - `kri_vv_event envoy` - starts the Dvergr Envoy there at once, the same way, whatever the village's biome - from the Ashlands' Dvergr in an Ashlands village, and from the Mistlands' anywhere else
 - `kri_vv_event harvest` - starts a city preparing for a Harvest Festival at once, whatever its chance, cooldown, the 6 days a new city waits, its food and its coins, unless a celebration is already on or waiting - its cooldown counts from today as usual
 - `kri_vv_event wedding` - starts a city preparing for a wedding at once, whatever the 3 days of engagement and its coins, unless a celebration is already on or waiting - for the couple engaged the longest, or with none engaged, a married couple, to see the ceremony

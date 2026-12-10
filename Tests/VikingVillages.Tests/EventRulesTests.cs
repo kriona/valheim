@@ -43,7 +43,7 @@ namespace VikingVillages.Tests
 		public void WordsARollInPercent()
 		{
 			Assert.Equal("Traveling Viking 47.0% (needed under 10%)", EventRules.DescribeRoll("Traveling Viking", 0.1f, 0.47f));
-			Assert.Equal("Wandering Merchant 10.5% (needed under 10%)", EventRules.DescribeRoll("Wandering Merchant", 0.1f, 0.105f));
+			Assert.Equal("Wandering Trader 10.5% (needed under 10%)", EventRules.DescribeRoll("Wandering Trader", 0.1f, 0.105f));
 			Assert.Equal("Traveling Viking 3.2% (needed under 66%)", EventRules.DescribeRoll("Traveling Viking", 0.66f, 0.032f));
 		}
 		/// <summary>

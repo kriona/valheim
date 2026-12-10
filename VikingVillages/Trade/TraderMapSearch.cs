@@ -206,7 +206,7 @@ namespace VikingVillages
 				placing.RemoveAt(i);
 				if (placed != true)
 				{
-					Plugin.Log.LogWarning("Merchant: " + camp.Name + " at " + camp.Place.ToString("F0") + " couldn't be placed for a bought map" + ((placed == null) ? ", as its zone wasn't laid out in time" : ", as it's no longer in the world's plan"));
+					Plugin.Log.LogWarning("Trader: " + camp.Name + " at " + camp.Place.ToString("F0") + " couldn't be placed for a bought map" + ((placed == null) ? ", as its zone wasn't laid out in time" : ", as it's no longer in the world's plan"));
 				}
 				if (ZRoutedRpc.instance != null)
 				{
@@ -400,7 +400,7 @@ namespace VikingVillages
 				done(spots);
 				return;
 			}
-			string label = "a merchant's map to the " + VikingGear.BiomeName(biome + 1);
+			string label = "a trader's map to the " + VikingGear.BiomeName(biome + 1);
 			TravelPlanner.PlanTo(village, TravelParty.Of(biome), spots, label, (TravelPlanner.Answer answer) =>
 			{
 				done(new List<Vector3> { (answer.Found ? answer.Destination : spots[0]) });

@@ -545,7 +545,7 @@ namespace VikingVillages
 			{
 				Greet(nearest, GreetFaceTime, false);
 			}
-			Plugin.Log.LogInfo(LogName() + " came to the middle of " + VillageNames.Get(village) + (IsMerchant() ? " to trade" : " to guard the merchant"));
+			Plugin.Log.LogInfo(LogName() + " came to the middle of " + VillageNames.Get(village) + (IsMerchant() ? " to trade" : " to guard the trader"));
 		}
 
 		/// <summary>
@@ -771,7 +771,7 @@ namespace VikingVillages
 				Vagon cart = Merchant.CartOf(zdo);
 				if (cart == null)
 				{
-					Plugin.Log.LogWarning(life.LogName() + " comes into " + VillageNames.Get(life.village) + " without the merchant's cart - " + Merchant.NoCartReason(zdo, life.transform.position));
+					Plugin.Log.LogWarning(life.LogName() + " comes into " + VillageNames.Get(life.village) + " without the trader's cart - " + Merchant.NoCartReason(zdo, life.transform.position));
 					zdo.Set(Merchant.CartSpotKey, life.transform.position);
 					return(false);
 				}
@@ -796,7 +796,7 @@ namespace VikingVillages
 				life.moveFailed = false;
 				pull.Release();
 				zdo.Set(Merchant.CartSpotKey, cart.transform.position);
-				Plugin.Log.LogInfo(life.LogName() + " set the merchant's cart down at the edge of " + VillageNames.Get(life.village) + (pull.Failed ? ", where it got to" : ""));
+				Plugin.Log.LogInfo(life.LogName() + " set the trader's cart down at the edge of " + VillageNames.Get(life.village) + (pull.Failed ? ", where it got to" : ""));
 				return(false);
 			}
 
@@ -878,7 +878,7 @@ namespace VikingVillages
 			/// <returns>What it's doing</returns>
 			public override string Describe()
 			{
-				return(life.IsMerchant() ? "Go back to trading" : "Keep by the merchant");
+				return(life.IsMerchant() ? "Go back to trading" : "Keep by the trader");
 			}
 		}
 
@@ -1112,7 +1112,7 @@ namespace VikingVillages
 					pull.Tick(dt, life.transform.position, 100f);
 					return(false);
 				}
-				life.mover = "pulling the merchant's cart away";
+				life.mover = "pulling the trader's cart away";
 				life.ai.MoveAwayAndDespawn(dt, false);
 				return(false);
 			}
