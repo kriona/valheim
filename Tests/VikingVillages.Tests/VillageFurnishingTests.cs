@@ -656,41 +656,61 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that every biome a village can be in but the Meadows has a starter pickaxe, never a worse one than the
-		/// biome before it
+		/// Checks that every biome a village can be in but the Meadows starts with pickaxes, no more than the village
+		/// keeps, its best never worse than the biome before it's
 		/// </summary>
 		[Fact]
-		public void EveryBiomeButMeadowsHasAStarterPickaxe()
+		public void EveryBiomeButMeadowsHasStarterPickaxes()
 		{
 			string[] order = { "PickaxeAntler", "PickaxeBronze", "PickaxeIron", "PickaxeBlackMetal" };
 			Assert.Equal(Kriona.Vikings.VikingGear.Biomes.Length, VillageFurnishing.StarterPickaxes.Length);
-			Assert.Null(VillageFurnishing.StarterPickaxes[0]);
+			Assert.Empty(VillageFurnishing.StarterPickaxes[0]);
 			int last = 0;
 			for (int i = 1; i < VillageFurnishing.StarterPickaxes.Length; i++)
 			{
-				string pickaxe = VillageFurnishing.StarterPickaxes[i];
-				int rank = System.Array.IndexOf(order, pickaxe);
-				Assert.True(rank >= last, pickaxe + " is worse than the biome before it");
-				last = rank;
+				string[] pickaxes = VillageFurnishing.StarterPickaxes[i];
+				Assert.InRange(pickaxes.Length, 1, VillageLife.PickaxesWanted);
+				int best = BestOf(pickaxes, order);
+				Assert.True(best >= last, Kriona.Vikings.VikingGear.Biomes[i].Biome + "'s pickaxes are worse than the biome before it's");
+				last = best;
 			}
 		}
 
 		/// <summary>
-		/// Checks that every biome a village can be in has a starter axe of its starter pickaxe's tier - a stone axe in the
-		/// Meadows, which has none
+		/// Checks that every biome a village can be in starts with axes, no more than the village keeps, its best never
+		/// worse than the biome before it's
 		/// </summary>
 		[Fact]
-		public void EveryBiomeHasAStarterAxeOfItsPickaxesTier()
+		public void EveryBiomeHasStarterAxes()
 		{
-			string[] axes = { "AxeStone", "AxeFlint", "AxeBronze", "AxeIron", "AxeBlackMetal" };
-			string[] pickaxes = { null, "PickaxeAntler", "PickaxeBronze", "PickaxeIron", "PickaxeBlackMetal" };
+			string[] order = { "AxeStone", "AxeFlint", "AxeBronze", "AxeIron", "AxeBlackMetal" };
 			Assert.Equal(Kriona.Vikings.VikingGear.Biomes.Length, VillageFurnishing.StarterAxes.Length);
+			int last = 0;
 			for (int i = 0; i < VillageFurnishing.StarterAxes.Length; i++)
 			{
-				string axe = VillageFurnishing.StarterAxes[i];
-				Assert.Contains(axe, axes);
-				Assert.Equal(System.Array.IndexOf(pickaxes, VillageFurnishing.StarterPickaxes[i]), System.Array.IndexOf(axes, axe));
+				string[] axes = VillageFurnishing.StarterAxes[i];
+				Assert.InRange(axes.Length, 1, VillageLife.AxesWanted);
+				int best = BestOf(axes, order);
+				Assert.True(best >= last, Kriona.Vikings.VikingGear.Biomes[i].Biome + "'s axes are worse than the biome before it's");
+				last = best;
 			}
+		}
+
+		/// <summary>
+		/// Finds the best of some tools by their place in an order, failing when one isn't in it
+		/// </summary>
+		/// <param name="tools">The tools' prefab names</param>
+		/// <param name="order">Every tool of the kind, worst first</param>
+		/// <returns>The best one's place in the order</returns>
+		private static int BestOf(string[] tools, string[] order)
+		{
+			int best = -1;
+			foreach (string tool in tools)
+			{
+				Assert.Contains(tool, order);
+				best = System.Math.Max(best, System.Array.IndexOf(order, tool));
+			}
+			return(best);
 		}
 
 		/// <summary>
