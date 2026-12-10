@@ -11,8 +11,10 @@ namespace VikingVillages
 	/// is taken away or it's disbanded
 	/// </summary>
 	/// <remarks>
-	/// The pins put down are noted in the player's own data for each world, by where the village stands and its name,
-	/// so a pin the player takes off themselves stays off until the village is renamed
+	/// The pins put down, and those of cities whose maps the player bought, are noted in the player's own data for each
+	/// world, by where the village stands and its name. The player can't take a noted pin off themselves (see
+	/// VillageMapPinRemovePatch), so a village disbanded by another player has its pin taken off once the ground where
+	/// it stood has loaded without it (see TakeOffGone)
 	/// </remarks>
 	internal static class VillageMapPins
 	{
@@ -37,7 +39,18 @@ namespace VikingVillages
 		/// </summary>
 		private const float PinMatch = 1f;
 
+		/// <summary>
+		/// Seconds the ground where a pinned village stood has to stay loaded without its anchor before its pin is taken
+		/// off, leaving time for the server to send what's there
+		/// </summary>
+		private const float GoneDelay = 30f;
+
 		private static float nextCheck;
+
+		/// <summary>
+		/// When the ground where each pinned village stood was first seen loaded without its anchor, by its village's key
+		/// </summary>
+		private static readonly Dictionary<string, float> missingSince = new Dictionary<string, float>();
 
 		/// <summary>
 		/// Puts back the pins taken off while the mod was off (see HideAll), then puts down, moves over or takes off the
@@ -87,10 +100,139 @@ namespace VikingVillages
 				pinned[key] = hash;
 				changed = true;
 			}
+			if (TakeOffGone(pinned))
+			{
+				changed = true;
+			}
 			if (changed)
 			{
 				Write(player, pinned);
 			}
+		}
+
+		/// <summary>
+		/// Takes off the pins of villages that are gone - disbanded while this player was away - once the ground where one
+		/// stood has stayed loaded with no anchor there for GoneDelay seconds
+		/// </summary>
+		/// <param name="pinned">The hash of the name each pin was put down with, by its village's key</param>
+		/// <returns>True when any was taken off</returns>
+		private static bool TakeOffGone(Dictionary<string, int> pinned)
+		{
+			if (ZNetScene.instance == null)
+			{
+				return(false);
+			}
+			HashSet<string> anchors = new HashSet<string>();
+			foreach (ZDO zdo in ZNetScene.instance.m_instances.Keys)
+			{
+				if (zdo != null && Village.IsAnchorPrefab(zdo.GetPrefab()))
+				{
+					anchors.Add(Key(zdo.GetPosition()));
+				}
+			}
+			List<string> gone = new List<string>();
+			foreach (KeyValuePair<string, int> entry in pinned)
+			{
+				if (anchors.Contains(entry.Key) || !Spot(entry.Key, out Vector3 spot) || !ZNetScene.instance.IsAreaReady(spot))
+				{
+					missingSince.Remove(entry.Key);
+					continue;
+				}
+				if (!missingSince.TryGetValue(entry.Key, out float since))
+				{
+					missingSince[entry.Key] = Time.time;
+				}
+				else if (Time.time - since >= GoneDelay)
+				{
+					gone.Add(entry.Key);
+				}
+			}
+			foreach (string key in gone)
+			{
+				Minimap.PinData pin = Find(key, pinned[key]);
+				if (pin != null)
+				{
+					Minimap.instance.RemovePin(pin);
+				}
+				pinned.Remove(key);
+				missingSince.Remove(key);
+			}
+			return(gone.Count > 0);
+		}
+
+		/// <summary>
+		/// Notes the pin put down for a city from its map the player bought, so it's kept on their map the way a village's
+		/// is
+		/// </summary>
+		/// <param name="place">Where the city's anchor stands</param>
+		/// <param name="name">The pin's name</param>
+		public static void Note(Vector3 place, string name)
+		{
+			Player player = Player.m_localPlayer;
+			if (player == null || ZNet.instance == null)
+			{
+				return;
+			}
+			Dictionary<string, int> pinned = Read(player);
+			pinned[Key(place)] = name.GetStableHashCode();
+			Write(player, pinned);
+		}
+
+		/// <summary>
+		/// Checks whether a pin on the local player's map is one put down for a village or city, which the player can't
+		/// take off themselves
+		/// </summary>
+		/// <param name="pin">The pin</param>
+		/// <returns>True when it is</returns>
+		public static bool Keeps(Minimap.PinData pin)
+		{
+			Player player = Player.m_localPlayer;
+			if (pin == null || player == null || ZNet.instance == null)
+			{
+				return(false);
+			}
+			return(Keeps(pin, Read(player)));
+		}
+
+		/// <summary>
+		/// Checks whether a pin is one noted as put down for a village or city
+		/// </summary>
+		/// <param name="pin">The pin</param>
+		/// <param name="pinned">The hash of the name each pin was put down with, by its village's key</param>
+		/// <returns>True when it is</returns>
+		private static bool Keeps(Minimap.PinData pin, Dictionary<string, int> pinned)
+		{
+			return(pin.m_type == Minimap.PinType.Icon1 && pinned.TryGetValue(Key(pin.m_pos), out int name) && name == pin.m_name.GetStableHashCode());
+		}
+
+		/// <summary>
+		/// Finds the pin the player would take off at a point leaving out those put down for villages and cities - the
+		/// nearest one shown on the map, the way Minimap.GetClosestPin finds it
+		/// </summary>
+		/// <param name="map">The map</param>
+		/// <param name="pos">The point</param>
+		/// <param name="radius">How far from it the pin can be</param>
+		/// <returns>The pin, or null when there's none</returns>
+		public static Minimap.PinData ClosestRemovable(Minimap map, Vector3 pos, float radius)
+		{
+			Player player = Player.m_localPlayer;
+			Dictionary<string, int> pinned = ((player != null && ZNet.instance != null) ? Read(player) : new Dictionary<string, int>());
+			Minimap.PinData closest = null;
+			float closestDistance = float.MaxValue;
+			foreach (Minimap.PinData pin in map.m_pins)
+			{
+				if (!pin.m_save || pin.m_uiElement == null || !pin.m_uiElement.gameObject.activeInHierarchy || Keeps(pin, pinned))
+				{
+					continue;
+				}
+				float distance = Utils.DistanceXZ(pos, pin.m_pos);
+				if (distance < radius && distance < closestDistance)
+				{
+					closest = pin;
+					closestDistance = distance;
+				}
+			}
+			return(closest);
 		}
 
 		/// <summary>
@@ -244,6 +386,24 @@ namespace VikingVillages
 		internal static string Key(Vector3 farm)
 		{
 			return(Mathf.RoundToInt(farm.x) + "," + Mathf.RoundToInt(farm.z));
+		}
+
+		/// <summary>
+		/// Reads where a village stands back from the key its pin is noted by, to the meter and at height 0
+		/// </summary>
+		/// <param name="key">The key (see Key)</param>
+		/// <param name="spot">Where the village stands</param>
+		/// <returns>True when the key reads</returns>
+		internal static bool Spot(string key, out Vector3 spot)
+		{
+			spot = Vector3.zero;
+			string[] parts = key.Split(',');
+			if (parts.Length != 2 || !int.TryParse(parts[0], out int x) || !int.TryParse(parts[1], out int z))
+			{
+				return(false);
+			}
+			spot = new Vector3(x, 0f, z);
+			return(true);
 		}
 
 		/// <summary>

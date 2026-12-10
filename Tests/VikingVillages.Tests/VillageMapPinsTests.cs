@@ -29,6 +29,38 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a village's key reads back as where it stands, at height 0, and makes the same key again
+		/// </summary>
+		/// <param name="key">The key</param>
+		/// <param name="x">Where it stands east to west</param>
+		/// <param name="z">Where it stands north to south</param>
+		[Theory]
+		[InlineData("0,0", 0f, 0f)]
+		[InlineData("2,-1", 2f, -1f)]
+		[InlineData("-1235,5678", -1235f, 5678f)]
+		public void SpotReadsBackFromTheKey(string key, float x, float z)
+		{
+			Assert.True(VillageMapPins.Spot(key, out Vector3 spot));
+			Assert.Equal(new Vector3(x, 0f, z), spot);
+			Assert.Equal(key, VillageMapPins.Key(spot));
+		}
+
+		/// <summary>
+		/// Checks that a key that isn't two whole numbers split by "," doesn't read
+		/// </summary>
+		/// <param name="key">The key</param>
+		[Theory]
+		[InlineData("")]
+		[InlineData("1")]
+		[InlineData("1,2,3")]
+		[InlineData("a,2")]
+		[InlineData("1.5,2")]
+		public void SpotLeavesOutKeysThatDontRead(string key)
+		{
+			Assert.False(VillageMapPins.Spot(key, out Vector3 _));
+		}
+
+		/// <summary>
 		/// Checks that pins read back as they were written, with negative keys and hashes
 		/// </summary>
 		[Fact]

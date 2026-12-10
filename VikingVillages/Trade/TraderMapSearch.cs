@@ -750,7 +750,12 @@ namespace VikingVillages
 			Minimap.PinType type = PinType(offer);
 			foreach (Vector3 place in places)
 			{
-				Minimap.instance.AddPin(place, type, TraderMaps.PinNameFor(offer, PlaceName(place)), true, false, 0L);
+				string name = TraderMaps.PinNameFor(offer, PlaceName(place));
+				Minimap.instance.AddPin(place, type, name, true, false, 0L);
+				if (offer.Kind == TraderMaps.Kind.City)
+				{
+					VillageMapPins.Note(place, name);
+				}
 			}
 		}
 	}
