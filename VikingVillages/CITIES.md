@@ -503,8 +503,7 @@ NPC. Stays in the city, is married, sleeps in the Shop's house.
   - 1 treasure chest
   - 1 chest of treasure: rubies, amber, amber pearls and silver necklaces (keeping 10 of each, selling the rest), protection and battle idols, surtling cores, and fuling totems, all sold to the Wandering Trader (a Plains trader already buys fuling totems, for 30 coins). Full, with the coin chests full too, no more quests go out only for treasure (burial chamber raids still go for yellow mushrooms). Full with the coin chests not full, the Merchant goes on a Sell quest
   - 2 black metal chests (32 slots) of coins - starting with 1 stack. Once 1 chest is full, about 32,000 coins, no more quests go out to gather coins; once both are full, no more Sell quests go out either
-  - 1 chest for misc: 2 Celebratory Caps, 2 Tankards, delivered food
-  - The fireworks, until they're needed
+  - 1 chest for misc: 2 Celebratory Caps, 2 Tankards, delivered food, and the fireworks until they're needed
 
 ### Smith
 
