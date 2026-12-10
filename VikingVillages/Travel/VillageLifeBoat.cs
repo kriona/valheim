@@ -938,6 +938,11 @@ namespace VikingVillages
 		private bool UpdateBoat(float dt)
 		{
 			ZDO zdo = nview.GetZDO();
+			// Ashore from a wrecked Sailing ship, the one who builds it again does so (see UpdateRebuild)
+			if (UpdateRebuild(dt, zdo))
+			{
+				return(true);
+			}
 			if (crossing == Crossing.None && !Resume(zdo))
 			{
 				return(false);
@@ -989,7 +994,8 @@ namespace VikingVillages
 			if (saved == Crossing.Overboard)
 			{
 				myBoat = VikingBoat.FindFor(CrossingGroup(zdo), VikingIdentity.Get(zdo), out mySeat);
-				if (myBoat != null)
+				// One treading water for its wrecked Sailing ship to be built again goes on treading (see TreadForRebuild)
+				if (myBoat != null || SailingWreck.Treads(zdo))
 				{
 					crossing = Crossing.Overboard;
 					crossingSince = Time.time;
@@ -1073,6 +1079,11 @@ namespace VikingVillages
 				// The helm calls out next, as the boat comes about, and only after that does it call out treading water
 				nextTreadCall = Time.time + VikingSpeech.CallTime + 4f;
 				SetCrossing(zdo, Crossing.Overboard);
+				return(true);
+			}
+			// The crew of a wrecked Sailing ship treads water for it to be built again, but for the one who builds it
+			if (myBoat == null && TreadAfterWreck(zdo))
+			{
 				return(true);
 			}
 			if (myBoat == null)
@@ -1313,6 +1324,10 @@ namespace VikingVillages
 		/// <returns>True, as it takes the update over</returns>
 		private bool SwimBack(ZDO zdo)
 		{
+			if (myBoat == null && TreadForRebuild(zdo))
+			{
+				return(true);
+			}
 			if (myBoat == null)
 			{
 				Plugin.Log.LogInfo(LogName() + " lost its boat while overboard at " + transform.position.ToString("F0") + ", and swims for the shore");
@@ -1621,6 +1636,13 @@ namespace VikingVillages
 					SetCrossing(zdo, Crossing.Breaking);
 					return;
 				}
+				myBoat = null;
+				return;
+			}
+			// The one who builds a wrecked Sailing ship again does so next (see UpdateRebuild)
+			if (wrecked && SailingWreck.Builds(zdo))
+			{
+				Plugin.Log.LogInfo(LogName() + " washed up at " + transform.position.ToString("F0") + ", and builds its wrecked ship again");
 				myBoat = null;
 				return;
 			}

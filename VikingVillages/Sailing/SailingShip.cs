@@ -100,13 +100,14 @@ namespace VikingVillages
 		private bool gone;
 
 		/// <summary>
-		/// Notes the ship's parts as it loads
+		/// Notes the ship's parts as it loads, and watches for it breaking
 		/// </summary>
 		private void Awake()
 		{
 			boat = GetComponent<VikingBoat>();
 			nview = GetComponent<ZNetView>();
 			ship = GetComponent<Ship>();
+			WatchForWreck();
 		}
 
 		/// <summary>

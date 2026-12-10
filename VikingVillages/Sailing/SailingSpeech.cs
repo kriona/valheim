@@ -245,6 +245,26 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// What the Viking who builds a wrecked ship again says as it sets to it, ashore
+		/// </summary>
+		internal static readonly string[] RebuildLines =
+		{
+			"One swing and she floats again! Hold on out there!",
+			"I'll have her back in the water before you can drown!",
+			"Tread water, all of you! I'm building her again!",
+			"The sea took one ship. It won't keep us from the edge!"
+		};
+
+		/// <summary>
+		/// Picks what the Viking who builds a wrecked ship again says as it sets to it
+		/// </summary>
+		/// <returns>The line</returns>
+		public static string Rebuild()
+		{
+			return(VikingSpeech.Pick(RebuildLines, ""));
+		}
+
+		/// <summary>
 		/// What one of a rescue ship's Vikings calls out as it nears the stranded player, {0} being their name
 		/// </summary>
 		internal static readonly string[] OverboardLines =

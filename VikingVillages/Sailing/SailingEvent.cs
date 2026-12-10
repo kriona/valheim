@@ -58,6 +58,7 @@ namespace VikingVillages
 		private const string ForceRpc = Plugin.PluginGuid + ".SailingForce";
 		private const string CameRpc = Plugin.PluginGuid + ".SailingCame";
 		private const string LeviathanRpc = Plugin.PluginGuid + ".SailingLeviathan";
+		private const string TrackRpc = Plugin.PluginGuid + ".SailingTrack";
 		private const string AskRpc = Plugin.PluginGuid + ".SailingAsk";
 		private const string ToldRpc = Plugin.PluginGuid + ".SailingTold";
 
@@ -120,6 +121,7 @@ namespace VikingVillages
 			ZRoutedRpc.instance.Register<int>(ForceRpc, OnForce);
 			ZRoutedRpc.instance.Register<int, ZDOID>(CameRpc, OnCame);
 			ZRoutedRpc.instance.Register<Vector3, int, bool>(LeviathanRpc, OnLeviathan);
+			ZRoutedRpc.instance.Register<ZDOID>(TrackRpc, OnTrack);
 			ZRoutedRpc.instance.Register(AskRpc, OnAsk);
 			ZRoutedRpc.instance.Register<string>(ToldRpc, OnTold);
 			record = null;
@@ -703,6 +705,39 @@ namespace VikingVillages
 		public static void Answer(long token, Outcome outcome, ZDOID ship = default(ZDOID))
 		{
 			ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.instance.GetServerPeerID(), AnswerRpc, token, (int)outcome, ship);
+		}
+
+		/// <summary>
+		/// Tells the server about a ship built again after it was wrecked, so it takes it away once it's out of every
+		/// player's reach (see Sweep)
+		/// </summary>
+		/// <param name="ship">The ship's ZDO</param>
+		public static void Track(ZDOID ship)
+		{
+			ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.instance.GetServerPeerID(), TrackRpc, ship);
+		}
+
+		/// <summary>
+		/// Notes a ship built again with the ships sent, on the server
+		/// </summary>
+		/// <param name="sender">The game that built it</param>
+		/// <param name="ship">The ship's ZDO</param>
+		private static void OnTrack(long sender, ZDOID ship)
+		{
+			if (ZNet.instance == null || !ZNet.instance.IsServer() || ship == ZDOID.None)
+			{
+				return;
+			}
+			if (record == null)
+			{
+				Load();
+			}
+			List<ZDOID> ships = Ships();
+			if (!ships.Contains(ship))
+			{
+				ships.Add(ship);
+				SetShips(ships);
+			}
 		}
 
 		/// <summary>

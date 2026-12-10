@@ -334,3 +334,13 @@ A player stranded at sea - swimming with no shore or boat they could reach on th
 - One of its Vikings calls out as it comes within 60 meters, and it comes to the player at half sail, slowing within 30 meters and stopping beside them, as a Vikings' boat comes about for someone overboard. One of them asks whether they want rescuing, and again every 30 seconds while it keeps beside them
 - Once they climb aboard, one of them asks after them, and it sails to the nearest land they're safe in by their best piece of armor (see On board above), stops off it and lets them off as a passing ship lets players off at the last land - waiting 2 minutes, or 15 seconds once nobody is left on board - before sailing on to the edge of the world
 - When they don't climb aboard within 2 minutes, one of them wishes them luck and it sails on to the edge of the world. It does too when they get out of the water some other way, die or go out of reach
+
+#### Wrecks
+
+A Sailing ship broken at sea is built again by its own crew.
+
+- As it breaks, its Viking at the helm - or the first of the rest of its crew loaded, when that one isn't - swims for the nearest shore like any Viking wrecked at sea, and the rest tread water where it went down, calling out now and then, without tiring. With none of its crew loaded, it's gone with them, and broken going over the edge of the world, it takes them with it
+- Ashore, that Viking finds where a ship goes in the water toward where it went down, says so, walks to the water's edge and builds it again with one swing of the hammer, as a Viking on the road builds a boat. With no water deep enough there, it goes its own way like any Viking wrecked at sea
+- The ship built again is the same ship - its Vikings, what it came for, whether it was seen, its torches, Moder's power and whether it let players off already - with the Viking who built it at their seat. It sails back to where it went down, comes about for each of its crew there and anyone who was on board, as for anyone overboard, then goes on its way to the edge of the world
+- A player who was on board and is in the water near its crew treading water gets no rescue ship, as their own comes back for them
+- Its crew tread water for 10 minutes at most - after that, or when it never comes, they swim for the shore and go their own way like any Viking wrecked at sea

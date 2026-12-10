@@ -68,7 +68,8 @@ namespace VikingVillages
 				}
 				return;
 			}
-			if (rescued)
+			// A player from a wrecked ship waits for it to be built again and come for them with its crew
+			if (rescued || SailingWreck.Awaits(player))
 			{
 				return;
 			}

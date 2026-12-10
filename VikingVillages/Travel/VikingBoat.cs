@@ -741,6 +741,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Notes players as having stood on the boat, so it comes about for them while they swim - those on board a ship
+		/// that went down before it was built again
+		/// </summary>
+		/// <param name="players">The players' ZDOs</param>
+		internal void AddRiders(List<ZDOID> players)
+		{
+			riders.UnionWith(players);
+		}
+
+		/// <summary>
 		/// Forgets every player who stood on the boat and has left it, so it doesn't come about for them - one who got
 		/// off where it let them off
 		/// </summary>
