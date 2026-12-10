@@ -491,6 +491,11 @@ namespace VikingVillages
 		/// </summary>
 		public static void Update()
 		{
+			if (laying != null)
+			{
+				StepLaying();
+				return;
+			}
 			if (Time.time < nextCheck || ZNetScene.instance == null || ZoneSystem.instance == null || !ServerCheck.Active)
 			{
 				return;
@@ -516,21 +521,14 @@ namespace VikingVillages
 			// A farm waiting on its paths or bridges is looked at again every WaitingInterval, so they follow as soon as
 			// what's around it has loaded
 			nextCheck = Time.time + ((waiting.Count + unbridged.Count > 0) ? WaitingInterval : CheckInterval);
+			// One village's paths are laid at a time, a step a frame (see StepLaying) - each waiting village is tried in
+			// turn until one gets past its first step, and the rest wait for the next look
 			foreach (ZNetView view in waiting)
 			{
-				Vector3 farm = view.transform.position;
-				System.Diagnostics.Stopwatch watch = System.Diagnostics.Stopwatch.StartNew();
-				TryLay(view);
-				watch.Stop();
-				bool laid = (view.GetZDO() != null && view.GetZDO().GetBool(PathsLaidKey));
-				if (watch.Elapsed.TotalMilliseconds >= TimingLogMin || laid)
+				StartLaying(view);
+				if (laying != null)
 				{
-					Plugin.Log.LogInfo("Timing: " + (laid ? "laying" : "trying to lay") + " the paths of the village at " + farm.ToString("F0") + " took " + watch.Elapsed.TotalMilliseconds.ToString("F0") + "ms" + ((laid && SinceGenerated(farm) >= 0f) ? ", " + SinceGenerated(farm).ToString("F1") + "s after its farm was generated" : ""));
-				}
-				if (laid)
-				{
-					// Setting the village up follows on the next update
-					VillageRespawn.CheckSoon();
+					break;
 				}
 			}
 			foreach (ZNetView view in unbridged)
@@ -546,11 +544,117 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lays a village's paths when everything around it has loaded
+		/// The laying of a village's paths under way, a step a frame (see Lay), or null - with the farm's generator, where
+		/// the farm stands, the frame of its last step, the step it's on, and how long its steps have taken, in all and at
+		/// most in a frame, in milliseconds
+		/// </summary>
+		private static IEnumerator<bool> laying;
+		private static ZNetView layingView;
+		private static Vector3 layingFarm;
+		private static int layingFrame;
+		private static string layingStep;
+		private static StepTimer layingTimer;
+		private static double layingTotal;
+		private static double layingWorst;
+		private static int layingFrames;
+
+		/// <summary>
+		/// Starts laying a village's paths, its first step this frame
 		/// </summary>
 		/// <param name="view">The farm's generator</param>
-		private static void TryLay(ZNetView view)
+		private static void StartLaying(ZNetView view)
 		{
+			layingView = view;
+			layingFarm = view.transform.position;
+			layingTimer = new StepTimer();
+			layingTotal = 0.0;
+			layingWorst = 0.0;
+			layingFrames = 0;
+			layingStep = "";
+			laying = Lay(view);
+			layingFrame = Time.frameCount - 1;
+			StepLaying();
+		}
+
+		/// <summary>
+		/// Takes the next step of laying a village's paths, timing it, and once it's done or stops short, writes how long
+		/// it took to the log and has the village set up when its paths were laid. A laying that missed a frame, as while
+		/// the mod was off, stops short, and is started again from the top on a later look
+		/// </summary>
+		private static void StepLaying()
+		{
+			bool more = false;
+			System.Diagnostics.Stopwatch watch = System.Diagnostics.Stopwatch.StartNew();
+			if (Time.frameCount == layingFrame + 1 && ZNetScene.instance != null)
+			{
+				try
+				{
+					more = laying.MoveNext();
+				}
+				catch (System.Exception error)
+				{
+					Plugin.Log.LogWarning("Laying the paths of the village at " + layingFarm.ToString("F0") + " stopped short at " + layingStep + ": " + error);
+					more = false;
+				}
+			}
+			watch.Stop();
+			double milliseconds = watch.Elapsed.TotalMilliseconds;
+			layingFrame = Time.frameCount;
+			layingFrames++;
+			layingTotal += milliseconds;
+			layingWorst = System.Math.Max(layingWorst, milliseconds);
+			if (layingStep.Length > 0)
+			{
+				layingTimer.Add(layingStep, milliseconds);
+			}
+			if (more)
+			{
+				return;
+			}
+			laying = null;
+			bool laid = (layingView != null && layingView.GetZDO() != null && layingView.GetZDO().GetBool(PathsLaidKey));
+			if (layingTotal >= TimingLogMin || laid)
+			{
+				Plugin.Log.LogInfo("Timing: " + (laid ? "laying" : "trying to lay") + " the paths of the village at " + layingFarm.ToString("F0") + " took " + layingTotal.ToString("F0") + "ms over " + layingFrames + " frames, the slowest " + StepTimer.Format(layingWorst) + " - " + layingTimer.Describe(layingTotal) + ((laid && SinceGenerated(layingFarm) >= 0f) ? ", " + SinceGenerated(layingFarm).ToString("F1") + "s after its farm was generated" : ""));
+			}
+			layingView = null;
+			if (laid)
+			{
+				// Setting the village up follows on the next update
+				VillageRespawn.CheckSoon();
+			}
+			else
+			{
+				nextCheck = Mathf.Min(nextCheck, Time.time + WaitingInterval);
+			}
+		}
+
+		/// <summary>
+		/// Checks whether a village's paths can still be laid after a step - its generator still loaded and this client's,
+		/// and everything around it still loaded
+		/// </summary>
+		/// <param name="view">The farm's generator</param>
+		/// <param name="min">The area's lowest corner</param>
+		/// <param name="max">The area's highest corner</param>
+		/// <returns>True when they can</returns>
+		private static bool StillLaying(ZNetView view, Vector3 min, Vector3 max)
+		{
+			return(view != null && view.IsValid() && view.IsOwner() && AreaLoaded(min, max));
+		}
+
+		/// <summary>
+		/// Lays a village's paths when everything around it has loaded, a step a frame - clearing around the farm, shaping
+		/// the grid of its ground, finding the paths and fire, finding the sites and lights along them, reshaping the
+		/// ground, and building - each step after the first going on only while the paths can still be laid (see
+		/// StillLaying). Everything is built in the last step, so a laying that stops short builds nothing - what the
+		/// first step clears and rebuilds and the ground the step before the last reshapes stay as they are, and a laying
+		/// started again works from them
+		/// </summary>
+		/// <param name="view">The farm's generator</param>
+		/// <returns>The steps, each naming itself in layingStep</returns>
+		private static IEnumerator<bool> Lay(ZNetView view)
+		{
+			layingStep = "clearing";
 			ZDO zdo = view.GetZDO();
 			Vector3 farm = view.transform.position;
 			List<House> houses = ReadHouses(zdo.GetByteArray(HousesKey));
@@ -558,22 +662,22 @@ namespace VikingVillages
 			Vector3 middle = Middle(houses);
 			if (!VillageLocations.FindOutposts(zdo, farm, houses))
 			{
-				return;
+				yield break;
 			}
 			Village.RecordHouses(zdo, houses);
 			if (houses.Count == 0)
 			{
 				zdo.Set(PathsLaidKey, true);
 				zdo.Set(BridgedKey, true);
-				return;
+				yield break;
 			}
 			if (!VillagePortals.Prepare(zdo, farm, out VillagePortals.Plan portal))
 			{
-				return;
+				yield break;
 			}
 			if (!VillageLocations.FindNearbyFarms(zdo, farm, out Vector3 planned, out List<Vector3> neighbors))
 			{
-				return;
+				yield break;
 			}
 			Vector3 min = houses[0].Center;
 			Vector3 max = houses[0].Center;
@@ -592,7 +696,7 @@ namespace VikingVillages
 				}
 				if (!ZoneSystem.instance.IsZoneLoaded(neighbor))
 				{
-					return;
+					yield break;
 				}
 				House nearest;
 				if (FindNearestFarmhouse(neighbor, middle, out nearest))
@@ -616,7 +720,7 @@ namespace VikingVillages
 			max = Vector3.Max(max, farm + new Vector3(clearRadius, 0f, clearRadius));
 			if (!AreaLoaded(min, max))
 			{
-				return;
+				yield break;
 			}
 			int wilds = ClearWilds(farm, clearRadius, houses);
 			int creatures = ClearCreatures(farm, clearRadius);
@@ -630,6 +734,12 @@ namespace VikingVillages
 				Village.RecordHouses(zdo, houses);
 			}
 			List<Hollow> tar = ClearTar(farm, clearRadius);
+			yield return(true);
+			layingStep = "shaping the ground";
+			if (!StillLaying(view, min, max))
+			{
+				yield break;
+			}
 			Grid grid = new Grid(min, max, farm);
 			List<Blocker> blockers = FindBlockers(min, max);
 			VillagePortals.LeaveOut(blockers, portal);
@@ -680,6 +790,12 @@ namespace VikingVillages
 			FarmPens.Keep(grid, pens);
 			FarmMill.Keep(grid, zdo);
 			grid.MarkBridgeable();
+			yield return(true);
+			layingStep = "finding the paths";
+			if (!StillLaying(view, min, max))
+			{
+				yield break;
+			}
 			// The paths and the bonfire's spot are worked out before the ground is reshaped or anything is built or
 			// painted, so a farm with no room for its bonfire gets none of it
 			List<List<Vector3>> legs = new List<List<Vector3>>();
@@ -728,7 +844,13 @@ namespace VikingVillages
 			if (!hasFire && !FindFireSpot(grid, farm, out fireSpot, out flatten))
 			{
 				Abandon(zdo, farm, min, max);
-				return;
+				yield break;
+			}
+			yield return(true);
+			layingStep = "finding the sites and lights";
+			if (!StillLaying(view, min, max))
+			{
+				yield break;
 			}
 			VillagePortals.Site portalSite = null;
 			if (portal != null)
@@ -783,9 +905,21 @@ namespace VikingVillages
 				torches = VillageLighting.FindAtDoors(grid, core.FindAll((House house) => !VillageBlueprints.IsBlueprintHouse(zdo, house)), blockers, legs);
 				torches.AddRange(VillageLighting.Find(grid, legs, (hasFire ? standingFire : fireSpot), coreMiddle, coreRadius, torches));
 			}
+			yield return(true);
+			layingStep = "reshaping the ground";
+			if (!StillLaying(view, min, max))
+			{
+				yield break;
+			}
 			Reshape(grid, min, max, blockers);
 			// The blueprint buildings' ground floors are set on the ground the reshaping leaves around them
 			LevelBlueprintFloors(groundFloors);
+			yield return(true);
+			layingStep = "building";
+			if (!StillLaying(view, min, max))
+			{
+				yield break;
+			}
 			// Before the paths, so their paint goes on over the cleared ground
 			int snow = ClearSnow(zdo, farm, houses, min, max);
 			foreach (List<Vector3> leg in legs)
