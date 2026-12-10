@@ -43,6 +43,9 @@ Each needs `devcommands` and works standing in a village. Only the player whose 
 - `kri_vv_event harvest` - starts a city preparing for a Harvest Festival at once, whatever its chance, cooldown, the 6 days a new city waits, its food and its coins, unless a celebration is already on or waiting - its cooldown counts from today as usual
 - `kri_vv_event wedding` - starts a city preparing for a wedding at once, whatever the 3 days of engagement and its coins, unless a celebration is already on or waiting - for the couple engaged the longest, or with none engaged, a married couple, to see the ceremony
 - `kri_vv_event none` - sets the village to have no events today, clearing those rolled or started from the console
+- `kri_vv_event sailing [biome]` - works anywhere, not only in a village. Sends a [Sailing](EVENTS.md#sailing) ship past you as soon as you're near the sea, whatever its chance and cooldown, anywhere in the world - the Ashlands, the Deep North and near the edge too - and its cooldown counts from the day it comes as usual
+  - With a biome, like `kri_vv_event sailing Ashlands`, its Vikings come from that biome - the Mountains, Plains, Mistlands, Ashlands or Deep North
+  - `kri_vv_event` with nothing after it also says what the Sailing event has waiting - the day the last ship came, whether the world has rolled today and whether a ship waits to come - anywhere in the world
 
 ## Quests
 

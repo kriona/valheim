@@ -5,7 +5,8 @@ namespace VikingVillages
 	/// <summary>
 	/// The kri_vv_event console command, for testing villages' events - saying what the village the player is in has
 	/// today, or starting one of its events at once beside those it has, a traveler from a biome given or picked at
-	/// random, always bringing its biome's animal when asked, or setting it to have none today
+	/// random, always bringing its biome's animal when asked, or setting it to have none today - and for the Sailing
+	/// world event, saying what it has waiting or sending a ship past the player (see SailingEvent)
 	/// </summary>
 	/// <remarks>
 	/// Only the client that runs a village keeps its roll, so only that client can see or set it
@@ -33,7 +34,30 @@ namespace VikingVillages
 			List<string> options = VillageEvents.All.ConvertAll((VillageEvent happening) => happening.Id);
 			options.Add(WeddingWord);
 			options.Add(NoneWord);
-			new Terminal.ConsoleCommand(Command, "[" + string.Join("|", options) + "] [biome] [pet] - says what events the village you're in has today, or starts an event there at once beside them, or sets it to have none today - a traveler or trader's party from the biome given, or one picked at random, a traveler always bringing their biome's animal with pet", Run, isCheat: true, optionsFetcher: () => options);
+			options.Add(SailingEvent.Id);
+			new Terminal.ConsoleCommand(Command, "[" + string.Join("|", options) + "] [biome] [pet] - says what events the village you're in has today and what the Sailing event has waiting, or starts an event there at once beside them, or sets it to have none today - a traveler or trader's party from the biome given, or one picked at random, a traveler always bringing their biome's animal with pet. " + SailingEvent.Id + " [biome] sends a Sailing ship of Vikings from the biome given, or one picked at random, past you as soon as you're near the sea, anywhere in the world", Run, isCheat: true, optionsFetcher: () => options);
+		}
+
+		/// <summary>
+		/// Runs the command for the Sailing event - sending a ship past the player as soon as they're near the sea, its
+		/// Vikings from the biome given, from the Mountains on, or one picked at random
+		/// </summary>
+		/// <param name="args">The command line</param>
+		private static void RunSailing(Terminal.ConsoleEventArgs args)
+		{
+			int biome = -1;
+			if (args.Length >= 3)
+			{
+				string typed = string.Join(" ", args.Args, 2, args.Args.Length - 2);
+				biome = BiomeNamed(typed);
+				if (biome < SailingRules.FirstBiome)
+				{
+					args.Context.AddString("Sailing ships come from the Mountains, Plains, Mistlands, Ashlands or DeepNorth, not " + typed);
+					return;
+				}
+			}
+			SailingEvent.Force(biome);
+			args.Context.AddString("A Sailing ship" + ((biome >= 0) ? " from " + Traveler.HomeName(biome) : "") + " comes past you as soon as you're near the sea");
 		}
 
 		/// <summary>
@@ -91,10 +115,20 @@ namespace VikingVillages
 				args.Context.AddString("Load a world first");
 				return;
 			}
+			if (args.Length >= 2 && string.Equals(args[1], SailingEvent.Id, System.StringComparison.OrdinalIgnoreCase))
+			{
+				RunSailing(args);
+				return;
+			}
 			Village village = Village.Find(player.transform.position);
+			if (args.Length < 2)
+			{
+				// The server answers with what the Sailing event has waiting, beside the village's events
+				SailingEvent.AskState();
+			}
 			if (village == null)
 			{
-				args.Context.AddString("Stand in a village first");
+				args.Context.AddString((args.Length < 2) ? "Stand in a village to see its events" : "Stand in a village first");
 				return;
 			}
 			if (!village.IsOwner())

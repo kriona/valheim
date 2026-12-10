@@ -1,6 +1,6 @@
 # Viking Villages - Events
 
-Every event a village can have on a day, and how a village rolls for them. [LOGIC.md](LOGIC.md) has everything else the villages do, [PROGRESSION.md](PROGRESSION.md#events) the events of each biome, and [COMMANDS.md](COMMANDS.md#events) the command for trying them out.
+Every event a village can have on a day, and how a village rolls for them, and the events the world itself has (see [World Events](#world-events)). [LOGIC.md](LOGIC.md) has everything else the villages do, [PROGRESSION.md](PROGRESSION.md#events) the events of each biome, and [COMMANDS.md](COMMANDS.md#events) the command for trying them out.
 
 Times of day are shares of the game's day, as the game counts it: 0 is midnight, 0.25 dawn, about 6 in the morning, 0.5 noon and 0.75 nightfall, about 6 in the evening.
 
@@ -263,3 +263,28 @@ Only a [city](CITIES.md#prepare-for-wedding) has it. Two of its Vikings engaged 
 - No Dvergr envoy comes that day, and no raid comes for a player in or near the city
 - 2 or more of the city's Vikings dying, or one of the couple dying, calls it off until the next day
 - The couple are married at the ceremony, or as the day ends when it didn't get that far, and the Clean Up Celebration comes the next day, when the Vikings take back their caps and Tankards as after the festival, and the couple give their crowns back to the Jarl, who puts them away in their wardrobe
+
+## World Events
+
+Events that belong to no village. The server rolls for them and keeps them, so they go on whether or not any village is near.
+
+### Sailing
+
+| Chance a day | Cooldown | Where | Comes |
+| --- | --- | --- | --- |
+| 15% | 1 day between ships | Near the sea, within 8,500 meters of the middle of the world, out of the Ashlands and the Deep North | As soon as a player is there |
+
+A ship of Vikings sails past a player out at sea on its way to sail off the edge of the world.
+
+**How it's rolled**
+
+- The world rolls once a day, the first time the server looks that day, while no ship is waiting and the event is off its cooldown. A day always passes between ships, so a ship that comes on day 10 lets the world roll again on day 12
+- A ship that comes up waits, across days if need be, until a player is out in the world with the sea within 100 meters of them, within 8,500 meters of the middle of the world - 2,000 meters short of where the water ends - and out of the Ashlands and the Deep North. It then comes to the first such player
+- The cooldown counts from the day the ship comes, not the day it was rolled
+- What's waiting is kept by the server, so it carries on after the world is saved and loaded again
+
+**Its way**
+
+- It passes the player out on the water 30-90 meters from them, in water at least 4 meters deep, as far in front of where they look and as near them as it can, and sails from there to the edge of the world
+- Its way keeps to the sea, and a longship keeps out of the Ashlands' boiling water, going around it. A drakkar sails through it
+- With no way from there to the edge - like from a lake the sea fills with no way out - no ship comes, and it waits to try again the next day
