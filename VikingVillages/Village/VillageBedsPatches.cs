@@ -49,9 +49,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Names an unclaimed bed after the viking that sleeps in it - "Ella's Bed", or "Viking Bed" for one with no
 		/// name or one that hasn't met the local player yet, as its own hover name doesn't show its name until then, or
-		/// for one of a city's vikings' beds that none holds - marks one that isn't sheltered, and adds the unclaim key
-		/// to the player's own. A city's vikings' bed shows only its name, since no player can claim it (see
-		/// CityBedClaimPatch)
+		/// for a city's bed that none holds - marks one that isn't sheltered, and adds the unclaim key to the player's
+		/// own. A city's bed shows only its name, since no player can claim it (see CityBedClaimPatch), and for a tavern's
+		/// bed who has rented it and the key to rent it, sleep in it or set it as the spawn point (see CityInn)
 		/// </summary>
 		/// <param name="__instance">The bed looked at</param>
 		/// <param name="__result">Its hover text</param>
@@ -68,7 +68,7 @@ namespace VikingVillages
 			if (zdo.GetLong(ZDOVars.s_owner, 0L) == 0L)
 			{
 				Village village = Village.Find(__instance.transform.position);
-				vikings = CityHomes.IsVikingBed(zdo, village, __instance.transform.position);
+				vikings = CityHomes.Unclaimable(zdo, village, __instance.transform.position);
 				ZDO holder = VillageBeds.Holder(zdo, village);
 				if (holder != null)
 				{
@@ -84,7 +84,7 @@ namespace VikingVillages
 			}
 			if (vikings)
 			{
-				__result = lines[0];
+				__result = lines[0] + (CityInn.Rentable(__instance) ? CityInn.HoverLines(__instance) : "");
 				return;
 			}
 			if (!Sheltered(__instance, zdo.m_uid))
@@ -123,8 +123,9 @@ namespace VikingVillages
 	}
 
 	/// <summary>
-	/// Keeps a player from claiming one of a city's vikings' beds - one the city was built with, outside its Player
-	/// House (see CityHomes.IsVikingBed) - while a village's beds stay theirs to claim
+	/// Keeps a player from claiming a city's beds - any outside its Player House once it's sold (see
+	/// CityHomes.Unclaimable) - while a village's beds stay theirs to claim, and rents them a tavern's bed instead (see
+	/// CityInn)
 	/// </summary>
 	[HarmonyPatch(typeof(Bed), nameof(Bed.Interact))]
 	public static class CityBedClaimPatch
@@ -135,7 +136,8 @@ namespace VikingVillages
 		private const string Refusal = "This bed is for the Vikings";
 
 		/// <summary>
-		/// Says why instead of claiming the bed
+		/// Rents a tavern's bed, sleeps in or sets the spawn point at one rented, or says why the bed can't be claimed,
+		/// instead of claiming it
 		/// </summary>
 		/// <param name="__instance">The bed</param>
 		/// <param name="human">Who's using it</param>
@@ -150,12 +152,17 @@ namespace VikingVillages
 				return(true);
 			}
 			Vector3 position = __instance.transform.position;
-			if (!CityHomes.IsVikingBed(view.GetZDO(), Village.Find(position), position))
+			if (!CityHomes.Unclaimable(view.GetZDO(), Village.Find(position), position))
 			{
 				return(true);
 			}
-			human.Message(MessageHud.MessageType.Center, Refusal);
 			__result = false;
+			if (human is Player player && CityInn.Rentable(__instance))
+			{
+				CityInn.Use(__instance, player);
+				return(false);
+			}
+			human.Message(MessageHud.MessageType.Center, Refusal);
 			return(false);
 		}
 	}

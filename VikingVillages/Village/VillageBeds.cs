@@ -17,7 +17,8 @@ namespace VikingVillages
 	/// nearest it. The village's head count goes up by one, and the bed is noted in the village's generator, so it
 	/// brings no other. Once it's gone or a player claims it, the head count goes back down - the viking stays, but
 	/// isn't brought back when it dies - and a house added for it is taken off again once no bed noted in it is left,
-	/// so the village shrinks back. The vikings sleep in such a bed wherever it is in the village
+	/// so the village shrinks back. The vikings sleep in such a bed wherever it is in the village. A bed built in a city
+	/// brings no viking, since no player can claim it there (see CityHomes.PlayerMayClaim)
 	/// </remarks>
 	internal static class VillageBeds
 	{
@@ -1070,13 +1071,18 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds an unclaimed bed in or near a village that hasn't brought it a viking yet - one not among its noted beds
-		/// (see the remarks)
+		/// (see the remarks) - never for a city, whose beds bring no viking
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="noted">The beds noted in it</param>
 		/// <returns>The bed's view, or null when there's none</returns>
 		private static ZNetView FindInviting(Village village, List<NotedBed> noted)
 		{
+			// A city's beds are never a player's, and its Vikings come only to take a dead one's place
+			if (village.IsCity())
+			{
+				return(null);
+			}
 			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
 			{
 				ZDO zdo = instance.Key;

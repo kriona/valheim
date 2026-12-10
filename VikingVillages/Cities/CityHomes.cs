@@ -204,29 +204,30 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a bed is one of a city's vikings' beds, which no player can claim (see PlayerMayClaim)
+		/// Checks whether a bed is one no player can claim (see PlayerMayClaim) - any in a city but those in its Player
+		/// House once it's sold
 		/// </summary>
 		/// <param name="bed">The bed's ZDO</param>
 		/// <param name="village">The village the bed belongs to (see Village.Find), or null</param>
 		/// <param name="position">Where the bed stands</param>
 		/// <returns>True when it is</returns>
-		internal static bool IsVikingBed(ZDO bed, Village village, Vector3 position)
+		internal static bool Unclaimable(ZDO bed, Village village, Vector3 position)
 		{
 			bool city = (village != null && village.IsCity() && village.Contains(position));
-			return(!PlayerMayClaim(city, bed.GetLong(ZDOVars.s_creator, 0L) == 0L, CityPlayerHouse.IsPiece(bed)));
+			bool soldHouse = (city && CityPlayerHouse.HasBed(Places(village), bed) && CityPlayerHouse.IsSold(village));
+			return(!PlayerMayClaim(city, soldHouse));
 		}
 
 		/// <summary>
-		/// Checks whether a player may claim a bed - any but one a city was built with for its vikings, which leaves a
-		/// village's beds, one a player built in a city and the Player House's beds to them
+		/// Checks whether a player may claim a bed - any outside a city, and in a city only one in its Player House once
+		/// it's sold, whether the city was built with it or a player built it
 		/// </summary>
 		/// <param name="city">Whether the bed is in a city</param>
-		/// <param name="cityBuilt">Whether no player built it</param>
-		/// <param name="playerHouse">Whether it's one of the Player House's pieces</param>
+		/// <param name="soldHouse">Whether it's in the city's Player House, sold to a player</param>
 		/// <returns>True when they may</returns>
-		internal static bool PlayerMayClaim(bool city, bool cityBuilt, bool playerHouse)
+		internal static bool PlayerMayClaim(bool city, bool soldHouse)
 		{
-			return(!city || !cityBuilt || playerHouse);
+			return(!city || soldHouse);
 		}
 
 		/// <summary>

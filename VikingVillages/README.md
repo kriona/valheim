@@ -25,7 +25,7 @@ This mod is BEEFY, so I expect there to be bugs. If you have a GitHub account, p
 - Each village has a Norse name of its own, pinned on your map and shown as you walk in, and you can rename it (see [Village Names](LOGIC.md#village-names))
 - A village counts as a player base - no random spawns inside it, and nothing dropped there despawns - and you can show how far it reaches as rings on the ground (see [Village Rings](LOGIC.md#village-rings))
 - Monsters spawn around the Vikings as they do around you, out at a village's edges and outposts where you aren't - while raids still only come to players (see [Village Rings](LOGIC.md#village-rings))
-- Each world has 3 walled cities in the Plains, home to 62 Vikings and their Jarl - built on a grid around a plaza, behind walls with towers, gates, drawbridges, stakes and a moat, with farms outside its gates, a portal hub to villages in 4 easier biomes, banners, capes and lights in the city's own colors, and a Merchant whose shop sells the city's excess, buys what it needs and sells maps of the other cities (see [Cities](LOGIC.md#cities) and [The City's Merchant](TRADER.md#the-citys-merchant))
+- Each world has 3 walled cities in the Plains, home to 62 Vikings and their Jarl - built on a grid around a plaza, behind walls with towers, gates, drawbridges, stakes and a moat, with farms outside its gates, a portal hub to villages in 4 easier biomes, banners, capes and lights in the city's own colors, a Merchant whose shop sells the city's excess, buys what it needs and sells maps of the other cities, and taverns renting their beds for the night (see [Cities](LOGIC.md#cities) and [The City's Merchant](TRADER.md#the-citys-merchant))
 
 ## PC Vikings (Player Character)
 
@@ -86,6 +86,7 @@ This mod is BEEFY, so I expect there to be bugs. If you have a GitHub account, p
 | I | A PC or NPC Viking | Open their inventory |
 | T | An NPC Viking | Trade with them for their village |
 | E or T | A city's Merchant | Open their shop |
+| E | A city's tavern bed | Rent it for the night for 10 coins, as your spawn point until morning, then sleep in it |
 | I | A village's bonfire or campfire | Show the village's stock |
 | N | A village's bonfire or campfire | Rename the village |
 | V | A village's bonfire or campfire | Show or hide the village's rings |

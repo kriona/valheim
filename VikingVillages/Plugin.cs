@@ -123,6 +123,8 @@ namespace VikingVillages
 			start = PerfLog.Next(PerfLog.ModGroup, "CityHub", start);
 			CityGates.Update();
 			start = PerfLog.Next(PerfLog.ModGroup, "CityGates", start);
+			CityInn.Update();
+			start = PerfLog.Next(PerfLog.ModGroup, "CityInn", start);
 			VillagePortals.Update();
 			start = PerfLog.Next(PerfLog.ModGroup, "VillagePortals", start);
 			VillageWatch.Update();

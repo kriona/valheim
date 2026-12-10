@@ -217,7 +217,8 @@ That's 48 PC Vikings, 13 NPC Vikings and the Jarl. The Jarl always has a surname
 - Unmarried NPC Vikings sleep in a tavern; each tavern has a bed for its Tavernkeeper and 6 for Vikings or guests
 - PC Vikings sleep in the barracks. Its beds are shared, named "Viking Bed", and any PC Viking of the city who isn't living in a house uses whichever is free - shifts sleep at different times, so no one has a bed of their own
 - Adventurers take the barracks' beds last, and with none free sleep in a tavern
-- ✅No player can claim the beds a city is built with, while a village's beds stay theirs to claim. The Vikings never sleep in the Player House or call one of its beds their own
+- ✅No player can claim a bed in a city - one it was built with or one a player built there - but those in the Player House once it's sold, while a village's beds stay theirs to claim. The Vikings never sleep in the Player House or call one of its beds their own
+- ✅A tavern rents its beds to players for 10 coins a night, paid into the treasury - any but the Tavernkeeper's, while no one is sleeping in it. The player can sleep there and it's their spawn point until the next morning, when the spawn point they had before comes back (see [The People](LOGIC.md#the-people) in LOGIC.md)
 - A house's upstairs, with its bedroom, is only for the Vikings who live there. Every other Viking keeps to the ground floor - delivering food and mead, minding a shop or visiting. Only the Maintenance Worker goes up, to fuel the lights there, and in a raid with fliers anyone hiding in a house may hide upstairs too. So a house's chests that others deliver to are on its ground floor
 
 ### How Many Barracks Beds

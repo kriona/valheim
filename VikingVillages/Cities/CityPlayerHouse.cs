@@ -442,7 +442,7 @@ namespace VikingVillages
 		/// Gets the coins' item, for their name and stack size
 		/// </summary>
 		/// <returns>The item, or null when the game has no coins</returns>
-		private static ItemDrop.ItemData CoinData()
+		internal static ItemDrop.ItemData CoinData()
 		{
 			GameObject prefab = ((ObjectDB.instance != null) ? ObjectDB.instance.GetItemPrefab(CoinPrefab) : null);
 			ItemDrop drop = ((prefab != null) ? prefab.GetComponent<ItemDrop>() : null);
@@ -550,6 +550,32 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// The city whose Player House's sale was last looked at for its beds (see IsSold), when, and whether it was sold
+		/// </summary>
+		private static ZDOID soldCity = ZDOID.None;
+		private static float soldCheckedAt;
+		private static bool soldWas;
+
+		/// <summary>
+		/// Checks whether a city's Player House has been sold, so players may claim its beds - from its last check when
+		/// that's within ForSaleRecheck, since a bed's hover text asks every frame and finding the house's pieces looks
+		/// through the ZDOs around it
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <returns>True when it has a Player House that's been sold</returns>
+		internal static bool IsSold(Village village)
+		{
+			if (village.Zdo.m_uid == soldCity && Time.time - soldCheckedAt < ForSaleRecheck)
+			{
+				return(soldWas);
+			}
+			soldWas = (Find(village, out VillagePaths.House house) && OwnerOf(village, house) != 0L);
+			soldCity = village.Zdo.m_uid;
+			soldCheckedAt = Time.time;
+			return(soldWas);
+		}
+
+		/// <summary>
 		/// Finds who owns a city's Player House - the player who built its doors and chests, once it's sold
 		/// </summary>
 		/// <param name="village">The city</param>
@@ -645,7 +671,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <returns>The chests</returns>
-		private static List<Container> Treasury(Village village)
+		internal static List<Container> Treasury(Village village)
 		{
 			List<Container> chests = new List<Container>();
 			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
@@ -669,7 +695,7 @@ namespace VikingVillages
 		/// <param name="chests">Its chests</param>
 		/// <param name="coin">The coins, for their stack size</param>
 		/// <returns>How many</returns>
-		private static int Room(List<Container> chests, ItemDrop.ItemData coin)
+		internal static int Room(List<Container> chests, ItemDrop.ItemData coin)
 		{
 			int room = 0;
 			foreach (Container chest in chests)
@@ -685,7 +711,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="chests">Its chests, with room for them</param>
 		/// <param name="coins">How many</param>
-		private static void Pay(List<Container> chests, int coins)
+		internal static void Pay(List<Container> chests, int coins)
 		{
 			foreach (Container chest in chests)
 			{

@@ -452,7 +452,8 @@ namespace VikingVillages
 			/// outposts are left out otherwise, so no one sleeps out there. A city's viking only sleeps in its home or a
 			/// tavern, never the Player House, and a bed in the barracks is shared, never noted as anyone's (see CityHomes), nor one a city's guest
 			/// sleeps in. A bed a sign marks as the bed of the one who works in its building (see CityMarks.WorkBeds) is
-			/// only ever theirs, and theirs ahead of any other. Passing over the bed it calls its own is logged, with why
+			/// only ever theirs, and theirs ahead of any other. A tavern's bed a player has rented for the night (see CityInn)
+			/// is left to them. Passing over the bed it calls its own is logged, with why
 			/// </summary>
 			/// <returns>The bed, or null</returns>
 			private Bed FindBed()
@@ -478,7 +479,7 @@ namespace VikingVillages
 					{
 						continue;
 					}
-					if (candidate.m_spawnPoint == null || candidate.GetOwner() != 0L || !life.IsFree(view))
+					if (candidate.m_spawnPoint == null || candidate.GetOwner() != 0L || !life.IsFree(view) || CityInn.RenterNow(zdo) != 0L)
 					{
 						continue;
 					}
@@ -566,6 +567,10 @@ namespace VikingVillages
 				if (!life.IsFree(view))
 				{
 					return(where + " is held tonight by another viking");
+				}
+				if (CityInn.RenterNow(zdo) != 0L)
+				{
+					return(where + " is rented to " + zdo.GetString(CityInn.RenterNameKey, "a player") + " for the night");
 				}
 				List<CityHomes.Place> places = CityHomes.Places(life.village);
 				if (CityPlayerHouse.HasBed(places, zdo))
