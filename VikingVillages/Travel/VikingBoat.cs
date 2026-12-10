@@ -525,24 +525,19 @@ namespace VikingVillages
 			zdo.Set(AshoreKey, ashore);
 			zdo.Set(PhaseKey, (int)Phase.Boarding);
 			zdo.Set(PhaseAtKey, NetTime.Now());
-			VikingBoat boat = instance.GetComponent<VikingBoat>();
-			// A Sailing ship comes in under sail from out of sight, so it's put down without the sound of building it. It
-			// was marked only after it woke, so its part of the event is added here
+			// Set before Take, so the boat finds it as it wakes and adds the ship's part of the event (see Awake)
 			if (sailing > 0)
 			{
 				zdo.Set(SailingKey, sailing);
-				if (boat != null && boat.Sailing == null)
-				{
-					boat.Sailing = instance.AddComponent<SailingShip>();
-				}
 			}
+			// A Sailing ship comes in under sail from out of sight, so it's put down without the sound of building it
 			Piece piece = instance.GetComponent<Piece>();
 			if (piece != null && sailing == 0)
 			{
 				piece.m_placeEffect.Create(spot, rotation, instance.transform);
 			}
 			Take(ship);
-			return(boat);
+			return(instance.GetComponent<VikingBoat>());
 		}
 
 		/// <summary>

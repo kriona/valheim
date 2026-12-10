@@ -186,14 +186,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether the ship, past the player it came to and with no player on board, is about to sail out of the
-		/// reach of every player loaded here - the ground loaded around each, where the game runs the world (see
-		/// ZNetScene.InActiveArea)
+		/// Checks whether the ship, past the player it came to, with no player on board and not coming to or waiting for a
+		/// player it rescues, is about to sail out of the reach of every player loaded here - the ground loaded around
+		/// each, where the game runs the world (see ZNetScene.InActiveArea)
 		/// </summary>
 		/// <returns>True when it is</returns>
 		private bool LeavingReach()
 		{
-			if (boat.Leg < 2 || ship.m_players.Count > 0)
+			if (boat.Leg < 2 || ship.m_players.Count > 0 || RescueNow == Rescue.Coming || RescueNow == Rescue.Waiting)
 			{
 				return(false);
 			}

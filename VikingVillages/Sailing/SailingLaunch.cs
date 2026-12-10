@@ -273,7 +273,8 @@ namespace VikingVillages
 				road.Add(new Vector3(point.x, start.y, point.z), TravelLeg.Sea);
 			}
 			Vector3 last = road.Points[road.Count - 1];
-			string group = "sailing" + done.Token;
+			// A ship this game sends itself has no token from the server, so the time it's sent keeps its group its own
+			string group = "sailing" + ((done.Token != 0L) ? done.Token : NetTime.Now());
 			VikingBoat boat = VikingBoat.Build(shipPrefab, start, done.Pass - start, group, 0, new List<string>(), road, last, 0, 0, (int)done.Kind + 1);
 			if (boat == null)
 			{
