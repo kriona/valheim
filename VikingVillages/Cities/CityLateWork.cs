@@ -3,8 +3,9 @@ namespace VikingVillages
 	/// <summary>
 	/// A city's Farmers working late to finish the day's plots (see CITIES.md's Farmer) - one whose work time ends with
 	/// the day's quarter of the fields still to harvest or plant keeps at work, skipping free time, the tavern and sleep,
-	/// until it's done. The gates stay open while they're at it, and at night the 2 guards of the gate nearest the
-	/// Farmer go out and keep guard by them until they're back in
+	/// until it's done. At night the gates open for them only as they pass through, as for any viking (see
+	/// CityGates.PassingKey), and the 2 guards of the gate nearest the Farmer go out and keep guard by them until
+	/// they're back in
 	/// </summary>
 	internal static class CityLateWork
 	{

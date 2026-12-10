@@ -16,29 +16,31 @@ namespace VikingVillages.Tests
 		private static readonly Vector2[] Gates = { new Vector2(0f, 40f), new Vector2(50f, 0f) };
 
 		/// <summary>
-		/// Checks that a Viking's note that it's coming in counts for ComingFresh seconds and no longer, and never before
-		/// it's noted
+		/// Checks that a Viking's note that it's passing through the gates counts for PassFresh seconds and no longer, and
+		/// never before it's noted
 		/// </summary>
 		[Fact]
-		public void ComingInLastsAWhile()
+		public void PassingLastsAWhile()
 		{
 			long noted = new System.DateTime(2026, 12, 9, 22, 0, 0).Ticks;
 			long second = System.TimeSpan.TicksPerSecond;
-			Assert.True(CityGates.StillComing(noted, noted));
-			Assert.True(CityGates.StillComing(noted, noted + (long)(CityGates.ComingFresh * second) - 1L));
-			Assert.False(CityGates.StillComing(noted, noted + (long)(CityGates.ComingFresh * second)));
-			Assert.False(CityGates.StillComing(0L, noted));
+			Assert.True(CityGates.StillPassing(noted, noted));
+			Assert.True(CityGates.StillPassing(noted, noted + (long)(CityGates.PassFresh * second) - 1L));
+			Assert.False(CityGates.StillPassing(noted, noted + (long)(CityGates.PassFresh * second)));
+			Assert.False(CityGates.StillPassing(0L, noted));
 		}
 
 		/// <summary>
-		/// Checks that only a Viking within ComingReach of a gate counts as near one, whichever gate it is
+		/// Checks that only a Viking within PassReach of a gate counts as near one, inside the walls or out, whichever
+		/// gate it is
 		/// </summary>
 		[Fact]
 		public void NearOnlyWithinReach()
 		{
-			Assert.True(CityGates.NearGate(Gates, new Vector2(0f, 40f + CityGates.ComingReach)));
+			Assert.True(CityGates.NearGate(Gates, new Vector2(0f, 40f + CityGates.PassReach)));
+			Assert.True(CityGates.NearGate(Gates, new Vector2(0f, 40f - 30f)));
 			Assert.True(CityGates.NearGate(Gates, new Vector2(50f + 20f, 10f)));
-			Assert.False(CityGates.NearGate(Gates, new Vector2(0f, 40f + CityGates.ComingReach + 1f)));
+			Assert.False(CityGates.NearGate(Gates, new Vector2(0f, 40f + CityGates.PassReach + 1f)));
 			Assert.False(CityGates.NearGate(Gates, new Vector2(-50f - 60f, -40f - 60f)));
 		}
 
