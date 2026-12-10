@@ -116,6 +116,11 @@ namespace VikingVillages
 		public static readonly LoadedRegistry<Pickable> Pickables = new LoadedRegistry<Pickable>();
 
 		/// <summary>
+		/// The fires and lights - hearths, bonfires, torches and the rest
+		/// </summary>
+		public static readonly LoadedRegistry<Fireplace> Fires = new LoadedRegistry<Fireplace>();
+
+		/// <summary>
 		/// Notes every object of each kind loaded that isn't noted yet, for when the mod is turned on
 		/// </summary>
 		public static void AddLoaded()
@@ -124,6 +129,7 @@ namespace VikingVillages
 			Chests.AddLoaded();
 			Hives.AddLoaded();
 			Pickables.AddLoaded();
+			Fires.AddLoaded();
 		}
 	}
 }

@@ -61,15 +61,10 @@ namespace VikingVillages
 			{
 				return(fires);
 			}
-			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
+			foreach (Fireplace fire in LoadedObjects.Fires.Loaded())
 			{
-				ZNetView view = instance.Value;
-				if (view == null || !view.IsValid() || CityPlayerHouse.IsPiece(instance.Key) || !InVillage(instance.Key.GetPosition()))
-				{
-					continue;
-				}
-				Fireplace fire = view.GetComponent<Fireplace>();
-				if (fire != null && Burns(fire, out string _))
+				ZDO zdo = fire.m_nview.GetZDO();
+				if (!CityPlayerHouse.IsPiece(zdo) && InVillage(zdo.GetPosition()) && Burns(fire, out string _))
 				{
 					fires.Add(fire);
 				}

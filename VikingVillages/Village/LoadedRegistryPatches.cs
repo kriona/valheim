@@ -74,4 +74,22 @@ namespace VikingVillages
 			LoadedObjects.Pickables.Add(__instance);
 		}
 	}
+
+	/// <summary>
+	/// Notes each fire and light as it wakes (see LoadedObjects) - also while the mod is turned off, since it only notes
+	/// what loads
+	/// </summary>
+	[HarmonyPatch(typeof(Fireplace), nameof(Fireplace.Awake))]
+	[KeepPatched]
+	public static class FireplaceLoadPatch
+	{
+		/// <summary>
+		/// Notes the fire that woke
+		/// </summary>
+		/// <param name="__instance">The fire</param>
+		private static void Postfix(Fireplace __instance)
+		{
+			LoadedObjects.Fires.Add(__instance);
+		}
+	}
 }
