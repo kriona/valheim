@@ -71,6 +71,15 @@ namespace VikingVillages
 		internal const string StakePrefab = "piece_sharpstakes";
 
 		/// <summary>
+		/// How far out past the moat's far side a farm's roundpole fence along it stands - clear of the cell the moat's
+		/// sheer side slopes across (see CityMoat.GroundCell), on the level ground before the farm starts - and how far
+		/// past a gate's drawbridge it stops either way, so the way in stays open, in meters
+		/// </summary>
+		internal const float MoatFenceOut = 1.2f;
+		internal const float MoatFenceBridgeGap = 0.5f;
+		internal const float MoatFenceClear = DrawbridgeHalf + MoatFenceBridgeGap;
+
+		/// <summary>
 		/// How far a fire standing on no floor is set into the ground, so it touches it, in meters
 		/// </summary>
 		private const float FireSink = 0.1f;
@@ -491,6 +500,7 @@ namespace VikingVillages
 			{
 				plan.AddFarm(farm, farmhouse);
 				plan.AddFarmPaths(farm);
+				plan.AddMoatFence(farm);
 			}
 			return(plan);
 		}
@@ -1157,6 +1167,66 @@ namespace VikingVillages
 			for (int i = 0; i < count; i++)
 			{
 				spots.Add(start + i * StakeSpacing);
+			}
+			return(spots);
+		}
+
+		/// <summary>
+		/// Adds a farm's roundpole fence along the moat's far side, MoatFenceOut past it - out each way from MoatFenceClear
+		/// beside its gate's opening, as far as the farthest of its fields and pens reaches along the walls, and no
+		/// farther than the moat's far corner
+		/// </summary>
+		/// <param name="farm">The farm</param>
+		private void AddMoatFence(CityFarms.Farm farm)
+		{
+			Vector2 along = CityWalls.AxisOf(farm.Side);
+			float low = float.MaxValue;
+			float high = float.MinValue;
+			foreach (CityFarms.Thing thing in farm.Things)
+			{
+				if (thing.Kind != CityFarms.Kind.Field && thing.Kind != CityFarms.Kind.Pen)
+				{
+					continue;
+				}
+				low = Mathf.Min(low, Vector2.Dot(thing.Box.Min, along));
+				high = Mathf.Max(high, Vector2.Dot(thing.Box.Max, along));
+			}
+			if (low > high)
+			{
+				return;
+			}
+			low = Mathf.Max(low, Vector2.Dot(Walls.Line.Min, along) - MoatTo);
+			high = Mathf.Min(high, Vector2.Dot(Walls.Line.Max, along) + MoatTo);
+			float outAt = CityLayout.Reach(Walls.Line, farm.Side) + MoatTo + MoatFenceOut;
+			// The fence runs along its own x
+			Quaternion rotation = Yaw(CityLayout.YawToFace(new Vector2(1f, 0f), along));
+			Vector3 shift = rotation * Vector3.right * FarmPens.WoodFenceShift;
+			foreach (float at in MoatFenceSpots(Vector2.Dot(farm.Gate, along), low, high))
+			{
+				Vector2 spot = along * at + farm.Out * outAt;
+				Items.Add(new Item { Kind = ItemKind.Prefab, Prefab = FarmPens.WoodFencePrefab, Position = new Vector3(spot.x, farm.LevelAt(spot), spot.y) + shift, Rotation = rotation, Building = -1 });
+			}
+		}
+
+		/// <summary>
+		/// Works out where along a side of the walls the sections of a farm's fence along the moat stand - whole sections
+		/// out each way from MoatFenceClear beside its gate's opening, none reaching past the farthest it goes either way
+		/// </summary>
+		/// <param name="gate">Where the gate's opening stands along the side</param>
+		/// <param name="low">The farthest the fence reaches toward the side's low end</param>
+		/// <param name="high">The farthest it reaches toward its high end</param>
+		/// <returns>Where each section's middle stands along the side</returns>
+		internal static List<float> MoatFenceSpots(float gate, float low, float high)
+		{
+			List<float> spots = new List<float>();
+			float length = FarmPlots.SegmentLength;
+			for (float from = gate + MoatFenceClear; from + length <= high + 0.001f; from += length)
+			{
+				spots.Add(from + length / 2f);
+			}
+			for (float from = gate - MoatFenceClear; from - length >= low - 0.001f; from -= length)
+			{
+				spots.Add(from - length / 2f);
 			}
 			return(spots);
 		}

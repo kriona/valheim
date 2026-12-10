@@ -28,7 +28,7 @@ namespace VikingVillages
 		/// The roundpole fence a pen is built with, and how far its middle is off the middle of its length, in meters
 		/// </summary>
 		internal const string WoodFencePrefab = "wood_fence";
-		private const float WoodFenceShift = 0.1f;
+		internal const float WoodFenceShift = 0.1f;
 
 		/// <summary>
 		/// How far out from the farm's middle a pen stands at the least, as a share of how far its rooms reach, the way

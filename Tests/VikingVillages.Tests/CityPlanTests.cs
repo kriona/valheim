@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace VikingVillages.Tests
@@ -776,6 +777,68 @@ namespace VikingVillages.Tests
 			Assert.Equal(0.5f, (open[0] + open[open.Count - 1]) / 2f, 3);
 			Assert.True(open[0] - CityPlan.StakeHalfWidth >= -10.001f);
 			Assert.Empty(CityPlan.StakeSpots(0f, 1f, null));
+		}
+
+		/// <summary>
+		/// Checks where the sections of a farm's fence along the moat stand - whole sections out from MoatFenceClear
+		/// beside the gate, none past the farthest either way, and none on a side the fence doesn't reach past the gap
+		/// </summary>
+		[Fact]
+		public void SpacesMoatFence()
+		{
+			float length = FarmPlots.SegmentLength;
+			List<float> spots = CityPlan.MoatFenceSpots(3f, -20f, 20f);
+			Assert.Contains(3f + CityPlan.MoatFenceClear + length / 2f, spots);
+			Assert.Contains(3f - CityPlan.MoatFenceClear - length / 2f, spots);
+			Assert.All(spots, (float at) => Assert.True(Mathf.Abs(at - 3f) - length / 2f >= CityPlan.MoatFenceClear - 0.001f && at - length / 2f >= -20.001f && at + length / 2f <= 20.001f));
+			Assert.Equal(Mathf.FloorToInt((20f - 3f - CityPlan.MoatFenceClear) / length) + Mathf.FloorToInt((3f + 20f - CityPlan.MoatFenceClear) / length), spots.Count);
+			List<float> oneSide = CityPlan.MoatFenceSpots(0f, -1f, 12f);
+			Assert.NotEmpty(oneSide);
+			Assert.All(oneSide, (float at) => Assert.True(at > 0f));
+			Assert.Empty(CityPlan.MoatFenceSpots(0f, -2f, 2f));
+		}
+
+		/// <summary>
+		/// Checks each farm's roundpole fence along the moat - running along the walls just past the moat's far side, on
+		/// the farm's first terrace, clear of the gate's drawbridge and of the farm's things, and reaching no farther
+		/// along the walls than its fields and pens
+		/// </summary>
+		/// <param name="seed">The city's seed</param>
+		[Theory]
+		[InlineData(1)]
+		[InlineData(7)]
+		[InlineData(42)]
+		public void FencesTheMoatAlongEachFarm(int seed)
+		{
+			CityPlan plan = Make(seed);
+			List<CityPlan.Item> fences = plan.Items.FindAll((CityPlan.Item item) => item.Kind == CityPlan.ItemKind.Prefab && item.Prefab == FarmPens.WoodFencePrefab);
+			Assert.NotEmpty(fences);
+			foreach (CityFarms.Farm farm in plan.Farms)
+			{
+				Vector2 along = CityWalls.AxisOf(farm.Side);
+				float outAt = CityLayout.Reach(plan.Walls.Line, farm.Side) + plan.MoatTo + CityPlan.MoatFenceOut;
+				List<CityFarms.Thing> plots = farm.Things.FindAll((CityFarms.Thing thing) => thing.Kind == CityFarms.Kind.Field || thing.Kind == CityFarms.Kind.Pen);
+				float low = plots.Min((CityFarms.Thing thing) => Vector2.Dot(thing.Box.Min, along));
+				float high = plots.Max((CityFarms.Thing thing) => Vector2.Dot(thing.Box.Max, along));
+				List<CityPlan.Item> own = fences.FindAll((CityPlan.Item item) => Mathf.Abs(Vector2.Dot(new Vector2(item.Position.x, item.Position.z), farm.Out) - outAt) < 0.5f);
+				Assert.NotEmpty(own);
+				foreach (CityPlan.Item fence in own)
+				{
+					Vector3 right = fence.Rotation * Vector3.right;
+					Assert.True(Mathf.Abs(Vector2.Dot(new Vector2(right.x, right.z), along)) > 0.99f);
+					Vector2 spot = new Vector2(fence.Position.x, fence.Position.z);
+					float at = Vector2.Dot(spot, along);
+					// The prefab's middle stands WoodFenceShift off its section's
+					float half = FarmPlots.SegmentLength / 2f;
+					float slack = FarmPens.WoodFenceShift + 0.01f;
+					Assert.True(Mathf.Abs(at - Vector2.Dot(farm.Gate, along)) - half >= CityPlan.MoatFenceClear - slack);
+					Assert.True(at - half >= low - slack && at + half <= high + slack);
+					Assert.False(plan.InMoat(spot));
+					Assert.Equal(0f, fence.Position.y, 3);
+					CityLayout.Box footprint = CityLayout.Box.Around(spot, new Vector2(Mathf.Abs(along.x), Mathf.Abs(along.y)) * FarmPlots.SegmentLength / 2f + new Vector2(Mathf.Abs(along.y), Mathf.Abs(along.x)) * 0.25f);
+					Assert.DoesNotContain(farm.Things, (CityFarms.Thing thing) => thing.Box.Overlaps(footprint));
+				}
+			}
 		}
 
 		/// <summary>
