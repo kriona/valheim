@@ -58,10 +58,10 @@ namespace Kriona.Vikings
 		public ArmorSet[] Armor;
 
 		/// <summary>
-		/// The cape a viking of the biome wears when its armor set has none or it wears no armor, for a biome whose
-		/// vikings always wear one (see VikingGear.AlwaysCaped), or null
+		/// The capes a viking of the biome wears one of, picked at random, when its armor set has none or it wears no
+		/// armor, for a biome whose vikings always wear one (see VikingGear.AlwaysCaped), or null
 		/// </summary>
-		public string Cape;
+		public string[] Capes;
 		public float Health;
 		public float SkillMin;
 		public float SkillMax;
@@ -175,7 +175,7 @@ namespace Kriona.Vikings
 				Ammo = new[] { "ArrowObsidian", "ArrowFrost" },
 				Shields = new[] { "ShieldSilver" },
 				Armor = new[] { new ArmorSet("ArmorFenringChest", "ArmorFenringLegs", "HelmetFenring", null) },
-				Cape = "CapeWolf",
+				Capes = new[] { "CapeWolf" },
 				Health = 300f, SkillMin = 38f, SkillMax = 50f, CoinsMin = 40, CoinsMax = 70, Unarmed = 95f, MeleeScale = 1.75f, Power = "GP_Moder"
 			},
 			new BiomeGear
@@ -185,7 +185,7 @@ namespace Kriona.Vikings
 				Ammo = new[] { "ArrowNeedle" },
 				Shields = new[] { "ShieldBlackmetal" },
 				Armor = new[] { new ArmorSet("ArmorLoxChest", "ArmorLoxLegs", "HelmetLox", "CapeLox"), new ArmorSet("ArmorBerserkerUndeadChest", "ArmorBerserkerUndeadLegs", "HelmetBerserkerUndead", null), new ArmorSet("ArmorPaddedCuirass", "ArmorPaddedGreaves", "HelmetPadded", "CapeLinen") },
-				Cape = "CapeLox",
+				Capes = new[] { "CapeLox", "CapeLinen" },
 				Health = 450f, SkillMin = 50f, SkillMax = 62f, CoinsMin = 70, CoinsMax = 100, Unarmed = 110f, MeleeScale = 1.25f, Power = "GP_Yagluth"
 			},
 			new BiomeGear
@@ -195,7 +195,7 @@ namespace Kriona.Vikings
 				Ammo = new[] { "ArrowCarapace", "BoltBone", "BoltIron" },
 				Shields = new[] { "ShieldCarapace", "ShieldCarapaceBuckler" },
 				Armor = new[] { new ArmorSet("ArmorCarapaceChest", "ArmorCarapaceLegs", "HelmetCarapace", "CapeFeather") },
-				Cape = "CapeFeather",
+				Capes = new[] { "CapeFeather" },
 				Health = 650f, SkillMin = 63f, SkillMax = 75f, CoinsMin = 100, CoinsMax = 140, Unarmed = 125f, Power = "GP_Queen"
 			},
 			new BiomeGear
@@ -205,7 +205,7 @@ namespace Kriona.Vikings
 				Ammo = new[] { "ArrowCharred", "BoltBlackmetal", "BoltCarapace", "BoltCharred" },
 				Shields = new[] { "ShieldFlametal" },
 				Armor = new[] { new ArmorSet("ArmorAshlandsMediumChest", "ArmorAshlandsMediumlegs", "HelmetAshlandsMediumHood", "CapeAsksvin"), new ArmorSet("ArmorFlametalChest", "ArmorFlametalLegs", "HelmetFlametal", "CapeAsh") },
-				Cape = "CapeAsksvin",
+				Capes = new[] { "CapeAsksvin", "CapeAsh" },
 				Health = 900f, SkillMin = 76f, SkillMax = 87f, CoinsMin = 140, CoinsMax = 200, Unarmed = 145f, Power = "GP_Fader"
 			},
 			new BiomeGear
@@ -215,7 +215,7 @@ namespace Kriona.Vikings
 				Ammo = new[] { "ArrowBloodGold", "BoltBloodGold" },
 				Shields = new[] { "ShieldGold", "ShieldGoldBuckler" },
 				Armor = new[] { new ArmorSet("ArmorDeepNorthMediumChest", "ArmorDeepNorthMediumlegs", "HelmetDNMediumHood", "CapeDeepNorth"), new ArmorSet("ArmorDeepNorthHeavyChest", "ArmorDeepNorthHeavylegs", "HelmetDNHeavy", "CapeDeepNorth") },
-				Cape = "CapeDeepNorth",
+				Capes = new[] { "CapeDeepNorth" },
 				Health = 1200f, SkillMin = 88f, SkillMax = 100f, CoinsMin = 200, CoinsMax = 300, Unarmed = 165f, Power = "GP_Fader"
 			}
 		};
@@ -584,9 +584,10 @@ namespace Kriona.Vikings
 					capeWorn = true;
 				}
 			}
-			if (caped && !capeWorn && Get(index).Cape != null)
+			string[] capes = Get(index).Capes;
+			if (caped && !capeWorn && capes != null && capes.Length > 0)
 			{
-				Wear(inventory, MakeItem(Get(index).Cape, quality, 1), worn);
+				Wear(inventory, MakeItem(capes[Random.Range(0, capes.Length)], quality, 1), worn);
 			}
 			ItemDrop.ItemData weapon = null;
 			bool shoots = (arms == Arms.Ranged || arms == Arms.Both);

@@ -265,7 +265,7 @@ Every piece comes from the Viking's own biome, or the nearest biome below with o
 | Mountains | `SpearWolfFang`, `BowDraugrFang` | `ArrowObsidian`, `ArrowFrost` | `ShieldSilver` | Fenring |
 | Plains | `AxeBlackMetal`, `BattleaxeBlackmetal`, `MaceNeedle`, `SwordBlackmetal`, `AtgeirBlackmetal`, `KnifeBlackMetal`, `FistBjornUndeadClaw`, `KnifeSkollAndHati` | `ArrowNeedle` | `ShieldBlackmetal` | Lox (lox cape), undead berserker, padded (linen cape) |
 | Mistlands | `SledgeDemolisher`, `SpearCarapace`, `AtgeirHimminAfl`, `AxeJotunBane`, `BowSpineSnap`, `BattleaxeSkullSplittur`, `CrossbowArbalest` | `ArrowCarapace`, `BoltBone`, `BoltIron` | `ShieldCarapace`, `ShieldCarapaceBuckler` | Carapace (feather cape) |
-| Ashlands | `AxeBerzerkr`, `MaceEldner`, `SwordDyrnwyn`, `SpearSplitner`, `CrossbowRipper` | `ArrowCharred`, `BoltBlackmetal`, `BoltCarapace`, `BoltCharred` | `ShieldFlametal` | Ashlands medium (Asksvin cloak), flametal (ash cape) |
+| Ashlands | `AxeBerzerkr`, `MaceEldner`, `SwordDyrnwyn`, `SpearSplitner`, `CrossbowRipper` | `ArrowCharred`, `BoltBlackmetal`, `BoltCarapace`, `BoltCharred` | `ShieldFlametal` | Ashlands medium (Asksvin cloak), flametal (ashen cape) |
 | Deep North | `AxeGold`, `BattleaxeGold`, `MaceGold`, `SledgeGold`, `AtgeirGold`, `SpearGold`, `SwordGold`, `THSwordGold`, `KnifeGold`, `FistGold`, `BowGold`, `CrossbowGold` | `ArrowBloodGold`, `BoltBloodGold` | `ShieldGold`, `ShieldGoldBuckler` | Deep North medium, Deep North heavy (moose hide cape) |
 
 An NPC Viking carries their biome's knife, or the nearest biome's below it with one, for slaughtering livestock and fighting back when they're caught, and never another weapon or a shield. From the Mountains on, they slaughter with the village's butcher knife instead while a chest holds it (see [Tools and Cart](#tools-and-cart)). They wear a dress, a tunic or a harvest outfit of their biome's clothes, or the nearest biome's below it with some - so the Swamp's wear the Black Forest's, and every biome's from the Mistlands on the Plains' - picked at random, with rag or leather trousers under a tunic, the harvest tunic included. A harvest outfit always comes with the straw hat, and otherwise they wear one of the biome's hats half the time. Where the weather freezes, and from the Plains on, they wear a cape too. Their clothes and knife start fully repaired, and they keep to the clothes, never taking up armor - but take up a better knife they're given or find.
@@ -300,7 +300,7 @@ Every village starts with a Viking who carries a bow, and when none of its Vikin
 | Black Forest | 50% | 25% | 40% |
 | Swamp | 75% | 50% | 60% |
 | Mountains | Always their set's | Always - their set's, or the biome's own: a wolf fur cape | 80% |
-| Plains on | Always their set's | Always - their set's, or the biome's own: a lox cape in the Plains, a feather cape in the Mistlands, an Asksvin cloak in the Ashlands and a moose hide cape in the Deep North | Always |
+| Plains on | Always their set's | Always - their set's, or the biome's own: a lox or linen cape in the Plains, a feather cape in the Mistlands, an Asksvin cloak or ashen cape in the Ashlands and a moose hide cape in the Deep North, 50% each where there are two | Always |
 
 A shield is only given with a one-handed weapon - beside the melee weapon of a Viking who carries a bow too. Every cape of the Mountains and the Deep North resists frost. An NPC Viking wears no helmet or shield, only their biome's hats and capes (see [Gear](#gear)).
 

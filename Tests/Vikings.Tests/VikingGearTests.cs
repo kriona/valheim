@@ -50,7 +50,7 @@ namespace Kriona.Vikings.Tests
 		}
 
 		/// <summary>
-		/// Checks that every biome whose vikings always wear a cape has one of its own, for a viking whose armor set has
+		/// Checks that every biome whose vikings always wear a cape has at least one of its own, for a viking whose armor set has
 		/// none or who wears no armor
 		/// </summary>
 		[Fact]
@@ -60,7 +60,8 @@ namespace Kriona.Vikings.Tests
 			{
 				if (VikingGear.AlwaysCaped(i))
 				{
-					Assert.NotNull(VikingGear.Biomes[i].Cape);
+					Assert.NotNull(VikingGear.Biomes[i].Capes);
+					Assert.NotEmpty(VikingGear.Biomes[i].Capes);
 				}
 			}
 		}
