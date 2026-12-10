@@ -688,7 +688,7 @@ How PC Vikings see, fight, get around and look after themselves. What they do wi
   | Deep North | 350 |
 
   Food better than their own biome's - something you leave in their chests, say - raises them further, for as long as it lasts
-- A new Viking - one of a village's first, a newcomer, or one spawned in the wild - arrives having just eaten their biome's three foods, each with 60-100% of its time left so they don't all wear off at once, and carrying 5-6 more of them (see [Starting Food](PROGRESSION.md#starting-food)) - a city's Viking their own diet's foods in place of their biome's (see [Food](CITIES.md#food) in CITIES.md). A Dvergr Viking carries 0-2 of the Mistlands' foods, but never eats
+- A new Viking - one of a village's first, a newcomer, or one spawned in the wild - arrives having just eaten their biome's three foods, each with 60-100% of its time left so they don't all wear off at once, and carrying 5-6 more of them (see [Starting Food](PROGRESSION.md#starting-food)) - a city's Viking their own diet's foods in place of their biome's (see [Food](CITIES.md#food) in CITIES.md). A Dvergr Viking carries 0-2 of the Mistlands' or the Ashlands' foods, by the biome the Dvergr hired them in, but never eats
 
 ### Dusk and Night
 

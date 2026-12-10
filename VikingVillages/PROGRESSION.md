@@ -19,7 +19,7 @@ Everything that changes with a Viking's or a village's biome, in one place - fir
 
 ## Vikings by Biome
 
-What a PC Viking of each biome starts with, and what an NPC Viking of the biome wears in place of a PC Viking's gear. Odds are rolled once, when they're rolled up, and a Viking who comes back after dying is rolled again. NPC Vikings are rolled like PC Vikings but for their skills, gear and powers (see [NPC Vikings](#npc-vikings)). Dvergr Vikings are always of the Mistlands (see [Dvergr Vikings](#dvergr-vikings)).
+What a PC Viking of each biome starts with, and what an NPC Viking of the biome wears in place of a PC Viking's gear. Odds are rolled once, when they're rolled up, and a Viking who comes back after dying is rolled again. NPC Vikings are rolled like PC Vikings but for their skills, gear and powers (see [NPC Vikings](#npc-vikings)). Dvergr Vikings are of the Ashlands when the Dvergr hired them there, and of the Mistlands anywhere else (see [Dvergr Vikings](#dvergr-vikings)).
 
 ### Meadows Viking
 
