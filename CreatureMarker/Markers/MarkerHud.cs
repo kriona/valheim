@@ -9,7 +9,7 @@ namespace CreatureMarker
 	/// <summary>
 	/// Colored arrows above marked creatures, pinned to the screen edge and pointing at them when they are off-screen,
 	/// with an optional name label behind each arrow, and a red ! after the name of a creature that leaves players alone
-	/// until provoked and has been
+	/// until provoked and has been, or of a friendly one of the Dvergr's and Vikings' faction that's alerted
 	/// </summary>
 	/// <remarks>
 	/// The markers live in a canvas of their own under the enemy HUD root, so they hide along with the health bars,
@@ -57,7 +57,7 @@ namespace CreatureMarker
 		internal static readonly Color OutlineColor = ArrowSprite.OutlineColor;
 
 		/// <summary>
-		/// The red ! after the name of a creature that's been provoked - its text, size, the box it's centered in and how
+		/// The red ! after the name of a creature that's been provoked or alerted - its text, size, the box it's centered in and how
 		/// far it stands from the name, in canvas units, and its color
 		/// </summary>
 		private const string AlarmText = "!";
@@ -79,7 +79,7 @@ namespace CreatureMarker
 
 			/// <summary>
 			/// The red ! after the name, or beside the arrow while the label shows nothing, shown while the creature has
-			/// been provoked
+			/// been provoked, or is friendly, of the Dvergr's and Vikings' faction and alerted
 			/// </summary>
 			public TextMeshProUGUI alarm;
 			public Object source;
@@ -296,7 +296,7 @@ namespace CreatureMarker
 					marker.arrow.rectTransform.localScale = scale;
 					marker.label.rectTransform.localScale = scale;
 					marker.alarm.rectTransform.localScale = scale;
-					SetActive(marker.alarm.gameObject, target.provoked);
+					SetActive(marker.alarm.gameObject, target.provoked || target.alerted);
 					marker.arrow.color = target.color;
 					// While the game's HUD shows the name and level above an on-screen creature, the arrow sits above it and
 					// the label leaves them out - an arrow pinned to the screen edge is away from the HUD, so it keeps them
@@ -377,7 +377,7 @@ namespace CreatureMarker
 		/// Lists the targets to show on screen, with the creatures past Creature Group Distance whose arrows land close
 		/// together - of the same kind, color and either on screen or pinned to its edge - sharing one marker at their
 		/// middle, named after their kind with how many there are, like Viking (x5) (see CreatureGroups). Players, ping
-		/// and shout texts, what's seen through a portal, and creatures that are provoked, talking or have the game's own
+		/// and shout texts, what's seen through a portal, and creatures that have a red !, are talking or have the game's own
 		/// name showing above them keep markers of their own. Each target keeps its place in the list, a group taking its
 		/// first creature's
 		/// </summary>
@@ -405,7 +405,7 @@ namespace CreatureMarker
 			{
 				Target target = marked[i];
 				Character character = target.source as Character;
-				if (character == null || character is Player || target.provoked || target.throughPortal || target.chatText || Vector3.SqrMagnitude(target.position - playerPosition) <= beyondSquared)
+				if (character == null || character is Player || target.provoked || target.alerted || target.throughPortal || target.chatText || Vector3.SqrMagnitude(target.position - playerPosition) <= beyondSquared)
 				{
 					continue;
 				}
@@ -1176,7 +1176,7 @@ namespace CreatureMarker
 		}
 
 		/// <summary>
-		/// Creates the red ! shown beside a provoked creature's arrow in the markers' canvas, hidden, in the health bars'
+		/// Creates the red ! shown beside a provoked or alerted creature's arrow in the markers' canvas, hidden, in the health bars'
 		/// font
 		/// </summary>
 		/// <param name="enemyHud">The enemy HUD whose name text supplies the font</param>

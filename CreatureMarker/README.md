@@ -5,7 +5,7 @@ Puts a colored arrow above nearby creatures, traders, fish, birds, leviathans, o
 Note: this mod can help a lot if you have anxiety while playing the game, as monsters will no longer be able to sneak up on you.
 
 - Separate colors for passive creatures, hostile creatures, creatures that are targeting you, bosses, fish, traders, leviathans and your tamed pets
-- A red ! after the name of a creature that leaves you alone until provoked, or beside its arrow when it has no label, like the Dvergr, once it's been provoked - including other mods' friendly creatures that the game provokes the same way, like Viking Villages' PC Vikings
+- A red ! after the name of a creature that leaves you alone until provoked, or beside its arrow when it has no label, like the Dvergr, once it's been provoked - including other mods' friendly creatures that the game provokes the same way, like Viking Villages' PC Vikings. The Dvergr and Viking Villages' Vikings get one too while they're friendly but alerted, with the game's ! above their heads
 - Marks traders like Haldor, Hildir and the Bog Witch, and their pets like Halstein, including through portals with [PortalPreview](#portalpreview)
 - Marks leviathans and lava leviathans, so they're easy to find when you want their chitin or flametal ore
 - Marks other players who are sharing their position on the map, unless they're sneaking
@@ -75,7 +75,7 @@ These are the settings I have changed from the defaults when I play:
 | Max Distance | 50 | How far away, in meters, a creature can be and still get a marker (5 - 500), unless its switch has a Max Distance of its own |
 | Far Distance | 50 | How far away, in meters, a creature has to be for its marker to be drawn at Far Scale (5 - 500) |
 | Far Scale | 0.66 | Size of the arrow and label of a creature beyond Far Distance (0.2 - 1). 1 keeps every marker full size |
-| Creature Group Distance | 20 | How far away, in meters, creatures have to be for those of the same kind and color whose markers sit within about 60 pixels of each other on a 1080p screen to share one marker at their middle, named with how many there are, like "Viking (x5)" (0 - 500). A creature that's provoked, talking or has the game's own name showing keeps its own marker, and the map still shows a dot for each. 0 never groups them |
+| Creature Group Distance | 20 | How far away, in meters, creatures have to be for those of the same kind and color whose markers sit within about 60 pixels of each other on a 1080p screen to share one marker at their middle, named with how many there are, like "Viking (x5)" (0 - 500). A creature that has a red !, is talking or has the game's own name showing keeps its own marker, and the map still shows a dot for each. 0 never groups them |
 | Bob Height | 0 | How far, in pixels, an on-screen arrow bobs up and down (0 - 30). 0 disables bobbing |
 | Show Name | false | Shows the creature's name with its marker |
 | Show Distance | false | Shows the creature's distance with its marker |

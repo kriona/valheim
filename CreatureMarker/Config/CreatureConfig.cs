@@ -1023,6 +1023,7 @@ namespace CreatureMarker
 				target.level = level;
 				target.color = GetCreatureColor(character, hostile, player);
 				target.provoked = IsProvoked(character);
+				target.alerted = (!hostile && IsAlertedVikingFaction(character));
 				marked.Add(target);
 			}
 			Color merchantColor = (traderColor ?? passiveColor);
@@ -1747,6 +1748,22 @@ namespace CreatureMarker
 		{
 			BaseAI ai = character.GetBaseAI();
 			return(ai != null && ai.IsAggravatable() && ai.IsAggravated());
+		}
+
+		/// <summary>
+		/// Whether a creature of the Dvergr's faction, which Viking Villages' Vikings and visiting Dvergr share, is
+		/// alerted, as the game shows with a ! above its head
+		/// </summary>
+		/// <remarks>
+		/// The game keeps whether a creature is alerted in its ZDO, so this holds on every player's game. Whether it's
+		/// friendly with the player is left to the caller, which already knows
+		/// </remarks>
+		/// <param name="character">The creature</param>
+		/// <returns>True when it's of the faction and alerted</returns>
+		private static bool IsAlertedVikingFaction(Character character)
+		{
+			BaseAI ai = character.GetBaseAI();
+			return(ai != null && character.GetFaction() == Character.Faction.Dverger && ai.IsAlerted());
 		}
 
 		/// <summary>
