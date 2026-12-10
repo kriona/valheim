@@ -35,19 +35,22 @@ namespace VikingVillages
 			options.Add(WeddingWord);
 			options.Add(NoneWord);
 			options.Add(SailingEvent.Id);
-			new Terminal.ConsoleCommand(Command, "[" + string.Join("|", options) + "] [biome] [pet] - says what events the village you're in has today and what the Sailing event has waiting, or starts an event there at once beside them, or sets it to have none today - a traveler or trader's party from the biome given, or one picked at random, a traveler always bringing their biome's animal with pet. " + SailingEvent.Id + " [rescue] [biome] sends a Sailing ship of Vikings from the biome given, or one picked at random, past you as soon as you're near the sea, anywhere in the world, or with rescue, to rescue you at once", Run, isCheat: true, optionsFetcher: () => options);
+			new Terminal.ConsoleCommand(Command, "[" + string.Join("|", options) + "] [biome] [pet] - says what events the village you're in has today and what the Sailing event has waiting, or starts an event there at once beside them, or sets it to have none today - a traveler or trader's party from the biome given, or one picked at random, a traveler always bringing their biome's animal with pet. " + SailingEvent.Id + " [rescue|leviathan] [biome] sends a Sailing ship of Vikings from the biome given, or one picked at random, past you as soon as you're near the sea, anywhere in the world, or with rescue, to rescue you at once, or with leviathan, past you at once as if you stood on a leviathan", Run, isCheat: true, optionsFetcher: () => options);
 		}
 
 		/// <summary>
-		/// Runs the command for the Sailing event - sending a ship past the player as soon as they're near the sea, or with
-		/// "rescue" to rescue them at once, its Vikings from the biome given, from the Mountains on, or one picked at random
+		/// Runs the command for the Sailing event - sending a ship past the player as soon as they're near the sea, with
+		/// "rescue" to rescue them at once, or with "leviathan" past them at once as if they stood on a leviathan, its
+		/// Vikings from the biome given, from the Mountains on, or one picked at random
 		/// </summary>
 		/// <param name="args">The command line</param>
 		private static void RunSailing(Terminal.ConsoleEventArgs args)
 		{
 			int biome = -1;
-			bool rescue = (args.Length >= 3 && args.Args[2].ToLowerInvariant() == "rescue");
-			int first = (rescue ? 3 : 2);
+			string word = ((args.Length >= 3) ? args.Args[2].ToLowerInvariant() : "");
+			bool rescue = (word == "rescue");
+			bool leviathan = (word == "leviathan");
+			int first = ((rescue || leviathan) ? 3 : 2);
 			if (args.Length > first)
 			{
 				string typed = string.Join(" ", args.Args, first, args.Args.Length - first);
@@ -57,6 +60,12 @@ namespace VikingVillages
 					args.Context.AddString("Sailing ships come from the Mountains, Plains, Mistlands, Ashlands or DeepNorth, not " + typed);
 					return;
 				}
+			}
+			if (leviathan)
+			{
+				SailingLeviathan.Force(biome);
+				args.Context.AddString("A Sailing ship" + ((biome >= 0) ? " from " + Traveler.HomeName(biome) : "") + " sails past you as if you stood on a leviathan");
+				return;
 			}
 			if (rescue)
 			{

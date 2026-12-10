@@ -1484,7 +1484,9 @@ namespace VikingVillages
 			}
 			else
 			{
-				Ship.m_speed = ((leg >= route.Count && distance < SlowReach) ? Ship.Speed.Half : Ship.Speed.Full);
+				// A Sailing ship passing a player on a leviathan slows a little as it goes by them
+				bool slow = ((leg >= route.Count && distance < SlowReach) || (Sailing != null && Sailing.PassingLeviathan));
+				Ship.m_speed = (slow ? Ship.Speed.Half : Ship.Speed.Full);
 			}
 			Ship.m_rudderValue = Mathf.MoveTowards(Ship.m_rudderValue, rudder, Ship.m_rudderSpeed * dt * 2f);
 		}

@@ -315,6 +315,15 @@ A ship of Vikings sails past a player out at sea on its way to sail off the edge
 - The ship counts as seen once it's on the screen of the player it came to, within 300 meters, with its hull or the top of its mast not hidden behind the ground
 - A ship that leaves without being seen gives the day back, as if it never came, and another comes later - from an hour after it left to the end of the next day
 
+#### Leviathan Ships
+
+A player who stands on a leviathan gets a ship to sail past them, without the world's roll.
+
+- 10-40 seconds after a player first stands on a leviathan - once for each leviathan in a session - their game asks the server for a ship. The ship comes only while the event is off its cooldown, so none came the day before, out of the Ashlands and the Deep North and within 8,500 meters of the middle of the world, as a ship waiting would, and not while another ship is being sent
+- It comes like a passing ship, setting out from the edge of the ground loaded around the player and passing them out on the water, from wherever they are by then. It counts as the day's ship - a ship waiting is called off, and the cooldown starts. With no water deep enough near them or no way to the edge, none comes and any ship waiting stays waiting
+- While a player who isn't on board is within 60 meters, it slows to half sail as it goes by, its Vikings but the one at the helm stand at their seats and wave, and they shout about the leviathan in place of the passing lines (see [DIALOG.md](DIALOG.md#sailing))
+- After that it's like any passing ship, but for coming again when nobody saw it
+
 #### Rescue Ships
 
 A player stranded at sea - swimming with no shore or boat they could reach on the stamina they have left - gets a ship of Vikings to rescue them.

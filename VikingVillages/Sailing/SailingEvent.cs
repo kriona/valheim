@@ -50,13 +50,14 @@ namespace VikingVillages
 
 		/// <summary>
 		/// The routed RPCs - the server asking a player's game to send a ship, the game's answer, a player's game asking
-		/// for a ship from the console, telling the server a ship came for a rescue or a leviathan, and asking what's
-		/// waiting, with the server's answer
+		/// for a ship from the console, telling the server a ship came for a rescue or a leviathan, asking for a ship
+		/// past a player on a leviathan, and asking what's waiting, with the server's answer
 		/// </summary>
 		internal const string SendRpc = Plugin.PluginGuid + ".SailingSend";
 		private const string AnswerRpc = Plugin.PluginGuid + ".SailingAnswer";
 		private const string ForceRpc = Plugin.PluginGuid + ".SailingForce";
 		private const string CameRpc = Plugin.PluginGuid + ".SailingCame";
+		private const string LeviathanRpc = Plugin.PluginGuid + ".SailingLeviathan";
 		private const string AskRpc = Plugin.PluginGuid + ".SailingAsk";
 		private const string ToldRpc = Plugin.PluginGuid + ".SailingTold";
 
@@ -118,6 +119,7 @@ namespace VikingVillages
 			ZRoutedRpc.instance.Register<long, int, ZDOID>(AnswerRpc, OnAnswer);
 			ZRoutedRpc.instance.Register<int>(ForceRpc, OnForce);
 			ZRoutedRpc.instance.Register<int, ZDOID>(CameRpc, OnCame);
+			ZRoutedRpc.instance.Register<Vector3, int, bool>(LeviathanRpc, OnLeviathan);
 			ZRoutedRpc.instance.Register(AskRpc, OnAsk);
 			ZRoutedRpc.instance.Register<string>(ToldRpc, OnTold);
 			record = null;
@@ -130,6 +132,7 @@ namespace VikingVillages
 			missingSince.Clear();
 			SailingLaunch.Forget();
 			SailingStranded.Forget();
+			SailingLeviathan.Forget();
 			citiesHeard = "";
 		}
 
@@ -167,6 +170,7 @@ namespace VikingVillages
 		{
 			SailingLaunch.Update();
 			SailingStranded.Update();
+			SailingLeviathan.Update();
 			if (ZNet.instance == null || !ZNet.instance.IsServer() || ZDOMan.instance == null || EnvMan.instance == null || WorldGenerator.instance == null || ZRoutedRpc.instance == null || Time.time < nextCheck)
 			{
 				return;
@@ -360,14 +364,86 @@ namespace VikingVillages
 		/// <param name="at">Where they are</param>
 		private static void Ask(long peer, string name, Vector3 at)
 		{
-			askedToken = System.DateTime.UtcNow.Ticks;
-			askedPeer = peer;
-			askedAt = Time.time;
 			int biome = forcedBiome;
 			forcedPeer = 0L;
 			forcedBiome = -1;
-			Plugin.Log.LogInfo("Sailing: asking " + name + "'s game to send a ship to them, near the sea at " + at.ToString("F0"));
-			ZRoutedRpc.instance.InvokeRoutedRPC(peer, SendRpc, (int)Kind.Pass, biome, at, askedToken, CityNames());
+			Ask(peer, name, at, Kind.Pass, biome);
+		}
+
+		/// <summary>
+		/// Asks a player's game to send a ship to them, noting what it asked so the answer settles it
+		/// </summary>
+		/// <param name="peer">The player's game</param>
+		/// <param name="name">The player's name, for the log</param>
+		/// <param name="at">Where they are</param>
+		/// <param name="kind">What it comes for</param>
+		/// <param name="biome">The biome its Vikings come from, by VikingGear's order, or -1 to pick one</param>
+		private static void Ask(long peer, string name, Vector3 at, Kind kind, int biome)
+		{
+			askedToken = System.DateTime.UtcNow.Ticks;
+			askedPeer = peer;
+			askedAt = Time.time;
+			askedKind = kind;
+			Plugin.Log.LogInfo("Sailing: asking " + name + "'s game to send a ship " + ((kind == Kind.Leviathan) ? "past them on a leviathan" : "to them") + ", near the sea at " + at.ToString("F0"));
+			ZRoutedRpc.instance.InvokeRoutedRPC(peer, SendRpc, (int)kind, biome, at, askedToken, CityNames());
+		}
+
+		/// <summary>
+		/// What the server last asked a player's game to send a ship for
+		/// </summary>
+		private static Kind askedKind;
+
+		/// <summary>
+		/// Asks the server for a ship to sail past this game's player, who stood on a leviathan (see SailingLeviathan)
+		/// </summary>
+		/// <param name="at">Where the player is</param>
+		/// <param name="biome">The biome its Vikings come from, by VikingGear's order, or -1 to pick one</param>
+		/// <param name="forced">Whether it was asked for from the console, which comes whatever the cooldown and wherever
+		/// the player is</param>
+		public static void AskLeviathan(Vector3 at, int biome, bool forced)
+		{
+			ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.instance.GetServerPeerID(), LeviathanRpc, at, biome, forced);
+		}
+
+		/// <summary>
+		/// Asks a player's game who stood on a leviathan to send a ship past them, on the server - the world's roll is
+		/// skipped, but the ship comes only while the event is off its cooldown and where a ship may come (see
+		/// SailingRules.AllowedAt), unless it was asked for from the console, and not while another is being sent
+		/// </summary>
+		/// <param name="sender">The player's game</param>
+		/// <param name="at">Where the player is</param>
+		/// <param name="biome">The biome its Vikings come from, by VikingGear's order, or -1 to pick one</param>
+		/// <param name="forced">Whether it was asked for from the console</param>
+		private static void OnLeviathan(long sender, Vector3 at, int biome, bool forced)
+		{
+			if (ZNet.instance == null || !ZNet.instance.IsServer() || EnvMan.instance == null || WorldGenerator.instance == null)
+			{
+				return;
+			}
+			if (record == null)
+			{
+				Load();
+			}
+			string why = "";
+			if (askedToken != 0L && Time.time - askedAt < AnswerWait)
+			{
+				why = "another ship is being sent";
+			}
+			else if (!forced && !OffCooldown())
+			{
+				why = "the event is on its cooldown";
+			}
+			else if (!forced && !SailingRules.AllowedAt(at.x, at.z, WorldGenerator.IsAshlands(at.x, at.z), WorldGenerator.IsDeepnorth(at.x, at.z)))
+			{
+				why = "no ship comes there";
+			}
+			if (why.Length > 0)
+			{
+				Plugin.Log.LogInfo("Sailing: a player stood on a leviathan at " + at.ToString("F0") + ", but no ship comes - " + why);
+				return;
+			}
+			Players(out Dictionary<long, string> names);
+			Ask(sender, (names.TryGetValue(sender, out string name) ? name : "a player"), at, Kind.Leviathan, biome);
 		}
 
 		/// <summary>
@@ -419,6 +495,12 @@ namespace VikingVillages
 			}
 			double now = ZNet.instance.GetTimeSeconds();
 			long dayLength = EnvMan.instance.m_dayLengthSec;
+			// A ship for a leviathan that couldn't be sent is only let go, leaving any ship waiting as it was
+			if (askedKind == Kind.Leviathan && answer != Outcome.Sent && answer != Outcome.Unseen)
+			{
+				Plugin.Log.LogInfo("Sailing: the ship for a leviathan couldn't be sent");
+				return;
+			}
 			switch (answer)
 			{
 				case Outcome.Sent:
@@ -431,8 +513,8 @@ namespace VikingVillages
 						ships.Add(ship);
 						SetShips(ships);
 					}
-					Plugin.Log.LogInfo("Sailing: a ship was sent, and the event cools down until day " + (EnvMan.instance.GetDay() + SailingRules.CooldownDays));
-					TestLog.Count("Events", "Sailing ships");
+					Plugin.Log.LogInfo("Sailing: a ship was sent" + ((askedKind == Kind.Leviathan) ? " past a player on a leviathan" : "") + ", and the event cools down until day " + (EnvMan.instance.GetDay() + SailingRules.CooldownDays));
+					TestLog.Count("Events", ((askedKind == Kind.Leviathan) ? "Sailing leviathan ships" : "Sailing ships"));
 					break;
 				case Outcome.NoRoute:
 					SetPending(TicksAt(SailingRules.Tomorrow(now, dayLength)));

@@ -81,7 +81,7 @@ namespace VikingVillages.Tests
 				SailingSpeech.VillageLines, SailingSpeech.CityLines, SailingSpeech.VoyageLines, SailingSpeech.LastLandLines,
 				SailingSpeech.NoLandLines, SailingSpeech.AshoreLines, SailingSpeech.LuckLines, SailingSpeech.SailOnLines,
 				SailingSpeech.ValhallaLines, SailingSpeech.OverboardLines, SailingSpeech.AskRescueLines,
-				SailingSpeech.WelfareLines, SailingSpeech.GiveUpLines
+				SailingSpeech.WelfareLines, SailingSpeech.GiveUpLines, SailingSpeech.LeviathanLines
 			};
 			foreach (string[] lines in tables)
 			{

@@ -665,18 +665,19 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Has one of the crew cheer the edge of the world now and then, as the ship nears it - on the viking's owner, as
-		/// its life has it stand up from its seat (see VillageLife.RideAlong)
+		/// Has one of the crew standing at their seat cheer the edge of the world now and then as the ship nears it, or
+		/// wave to a player on a leviathan as it passes them - on the viking's owner, as its life has it stand up (see
+		/// Standing and VillageLife.RideAlong)
 		/// </summary>
 		/// <param name="viking">The viking</param>
-		public void Cheer(Character viking)
+		public void Gesture(Character viking)
 		{
 			if (nextCheer.TryGetValue(viking, out float next) && Time.time < next)
 			{
 				return;
 			}
 			nextCheer[viking] = Time.time + Random.Range(CheerMin, CheerMax);
-			VikingPoses.Emote(viking, Cheers[Random.Range(0, Cheers.Length)]);
+			VikingPoses.Emote(viking, (Celebrating ? Cheers[Random.Range(0, Cheers.Length)] : WaveEmote));
 		}
 	}
 }

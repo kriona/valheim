@@ -384,7 +384,8 @@ namespace VikingVillages
 		/// </summary>
 		private void UpdateShouts()
 		{
-			if (!PlayerNear())
+			Player near = PlayerNear();
+			if (near == null)
 			{
 				nextShout = -1f;
 				return;
@@ -402,32 +403,66 @@ namespace VikingVillages
 			Character speaker = Speaker(false);
 			if (speaker != null)
 			{
-				VikingSpeech.Say(speaker, SailingSpeech.Passing(), VikingSpeech.CallTime, VikingSpeech.CallCull);
+				string line = ((Kind == SailingEvent.Kind.Leviathan) ? SailingSpeech.Leviathan(near.GetPlayerName()) : SailingSpeech.Passing());
+				VikingSpeech.Say(speaker, line, VikingSpeech.CallTime, VikingSpeech.CallCull);
 				TestLog.Count("Events", "Sailing shouts");
 			}
 		}
 
 		/// <summary>
-		/// Checks whether a player who isn't on the ship is within ShoutReach of it, while no player is on it - those on
-		/// board have the crew's talk instead (see UpdateAboard) - and it isn't through a rescue, which has calls of its
-		/// own (see SteerRescue)
+		/// Finds a player who isn't on the ship within ShoutReach of it, while no player is on it - those on board have
+		/// the crew's talk instead (see UpdateAboard) - and it isn't through a rescue, which has calls of its own (see
+		/// SteerRescue)
 		/// </summary>
-		/// <returns>True when one is</returns>
-		private bool PlayerNear()
+		/// <returns>The nearest, or null when there's none</returns>
+		private Player PlayerNear()
 		{
-			if (ship.m_players.Count > 0 || RescueNow != Rescue.None)
+			if (!Valid() || ship.m_players.Count > 0 || RescueNow != Rescue.None)
 			{
-				return(false);
+				return(null);
 			}
+			Player nearest = null;
+			float best = ShoutReach;
 			foreach (Player player in Player.GetAllPlayers())
 			{
-				if (player != null && !player.IsDead() && !ship.IsPlayerInBoat(player) && Vector3.Distance(player.transform.position, transform.position) <= ShoutReach)
+				float distance = ((player != null) ? Vector3.Distance(player.transform.position, transform.position) : float.MaxValue);
+				if (player != null && !player.IsDead() && !ship.IsPlayerInBoat(player) && distance <= best)
 				{
-					return(true);
+					best = distance;
+					nearest = player;
 				}
 			}
-			return(false);
+			return(nearest);
 		}
+
+		/// <summary>
+		/// Checks whether the ship sailing past a player on a leviathan is near them - within ShoutReach - where it slows
+		/// to half sail and its Vikings wave to them (see VikingBoat.UpdateSailing and VillageLife.RideAlong)
+		/// </summary>
+		public bool PassingLeviathan
+		{
+			get
+			{
+				return(Kind == SailingEvent.Kind.Leviathan && boat.Leg <= 2 && PlayerNear() != null);
+			}
+		}
+
+		/// <summary>
+		/// Checks whether the ship's Vikings but the one at the helm stand at their seats - to cheer the edge of the world,
+		/// or to wave to a player on a leviathan
+		/// </summary>
+		public bool Standing
+		{
+			get
+			{
+				return(Celebrating || PassingLeviathan);
+			}
+		}
+
+		/// <summary>
+		/// The emote the Vikings wave to a player on a leviathan with
+		/// </summary>
+		private const string WaveEmote = "wave";
 
 		/// <summary>
 		/// Picks one of the crew sitting on board and loaded here to say something, at random

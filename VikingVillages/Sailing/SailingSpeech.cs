@@ -220,6 +220,31 @@ namespace VikingVillages
 		};
 
 		/// <summary>
+		/// What one of the Vikings of a ship sailing past a player on a leviathan shouts to them, in place of the passing
+		/// lines, {0} being their name
+		/// </summary>
+		internal static readonly string[] LeviathanLines =
+		{
+			"A leviathan! And someone's standing on it!",
+			"Ho there, leviathan rider! What's the view like, {0}?",
+			"We've sailed half our lives looking for one of those, and you're standing on it, {0}!",
+			"Is it asleep? Don't wake it, {0}!",
+			"Look at the size of it! Hold on tight, {0}!",
+			"Ha! {0} found the leviathan before we did!",
+			"Does it go anywhere, {0}? Faster than our sail, I bet!"
+		};
+
+		/// <summary>
+		/// Picks what one of the Vikings of a ship sailing past a player on a leviathan shouts to them
+		/// </summary>
+		/// <param name="player">The player's name</param>
+		/// <returns>The line</returns>
+		public static string Leviathan(string player)
+		{
+			return(Fill(VikingSpeech.Pick(LeviathanLines, ""), player, ""));
+		}
+
+		/// <summary>
 		/// What one of a rescue ship's Vikings calls out as it nears the stranded player, {0} being their name
 		/// </summary>
 		internal static readonly string[] OverboardLines =
