@@ -934,7 +934,7 @@ One of the village's livestock - the animals of its farm's pens, so a village yo
 
 They gather up to 20 wood from the ground - branches and wood within 60 meters past the village's edge, never from another chest - as much as the chest has room for, and put it away there. Finding none, they leave it for a minute.
 
-In a Meadows village stranded with no axe - in the chests or on a Viking - and less wood in its chests than a stone axe takes (5), one Viking at a time does this ahead of Day 21 rather than when it's rolled, until the chests hold enough for [Stock Tools](#stock-tools) to make one. With no wood lying about, or in a village of any harder biome, the village goes foraging instead, which brings home what a stone axe takes (see [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked) in QUESTS.md).
+In a Meadows village stranded with no axe - in the chests or on a Viking - and less wood in its chests than a stone axe takes (5), one Viking at a time does this ahead of Day 21 rather than when it's rolled, until the chests hold enough for [Stock Tools](#stock-tools) to make one. With no wood lying about, or in a village of any harder biome, the village goes foraging for wood instead, among the branches of its own biome when they lie there and otherwise of an easier biome, which brings home at least what a stone axe takes (see [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked) in QUESTS.md).
 
 ### Forage
 

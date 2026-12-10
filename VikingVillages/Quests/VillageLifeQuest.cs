@@ -418,14 +418,24 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether a village is stranded without the means to chop trees - no axe in its chests or carried by its
 		/// vikings, and less wood in its chests than a stone axe takes to make one. It stocks its chests with the wood
-		/// lying about the Meadows, and anywhere else goes foraging, which brings home what a stone axe takes (see
-		/// VillageQuests.Choose and QuestLoot.PickedUpBy)
+		/// lying about the Meadows, and anywhere else goes foraging for wood, in its own biome when branches lie there and
+		/// otherwise in an easier one's, which brings home at least what a stone axe takes (see VillageQuests.Choose,
+		/// QuestLoot.BranchWood and QuestLoot.PickedUpBy)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>True when it is</returns>
 		internal static bool Stranded(Village village)
 		{
-			return(ChestWoodOf(village) < Mathf.Max(1, WoodToCraft(StoneAxePrefab)) && !HasAxe(village));
+			return(ChestWoodOf(village) < StoneAxeWood() && !HasAxe(village));
+		}
+
+		/// <summary>
+		/// Gets the wood a stone axe takes to make, by the game's recipe
+		/// </summary>
+		/// <returns>The wood, at least 1</returns>
+		internal static int StoneAxeWood()
+		{
+			return(Mathf.Max(1, WoodToCraft(StoneAxePrefab)));
 		}
 
 		/// <summary>

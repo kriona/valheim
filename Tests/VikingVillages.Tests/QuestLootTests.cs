@@ -323,6 +323,33 @@ namespace VikingVillages.Tests
 			Assert.Equal(new List<int> { ResourceBook.Meadows }, QuestLoot.TargetBiomes("Feathers", ResourceBook.Meadows, BirdsGive));
 		}
 
+		/// <summary>
+		/// Checks where branches lie for a few tests - the Meadows, the Black Forest and the Mistlands
+		/// </summary>
+		/// <param name="biome">The biome, by VikingGear's order</param>
+		/// <param name="item">The item, or "" for food</param>
+		/// <returns>True when the biome's branches give it</returns>
+		private static bool BranchesGive(int biome, string item)
+		{
+			bool branches = (biome == ResourceBook.Meadows || biome == ResourceBook.BlackForest || biome == ResourceBook.Mistlands);
+			return(item == QuestLoot.BranchWood && branches);
+		}
+
+		/// <summary>
+		/// Checks that foraging for wood stays in the village's own biome when branches lie there, and otherwise goes to
+		/// any easier biome with them
+		/// </summary>
+		[Fact]
+		public void ForagingForWoodPrefersTheVillagesOwnBranches()
+		{
+			Assert.Equal(new List<int> { ResourceBook.BlackForest }, QuestLoot.TargetBiomes(QuestLoot.BranchWood, ResourceBook.BlackForest, BranchesGive));
+			Assert.Equal(new List<int> { ResourceBook.Mistlands }, QuestLoot.TargetBiomes(QuestLoot.BranchWood, ResourceBook.Mistlands, BranchesGive));
+			Assert.Equal(ResourceBook.Mistlands, QuestLoot.TargetBiome(QuestLoot.BranchWood, ResourceBook.Mistlands, BranchesGive));
+			Assert.Equal(new List<int> { ResourceBook.Meadows, ResourceBook.BlackForest }, QuestLoot.TargetBiomes(QuestLoot.BranchWood, ResourceBook.Plains, BranchesGive));
+			Assert.Equal(new List<int> { ResourceBook.Meadows, ResourceBook.BlackForest, ResourceBook.Mistlands }, QuestLoot.TargetBiomes(QuestLoot.BranchWood, ResourceBook.AshLands, BranchesGive));
+			Assert.Equal(ResourceBook.Meadows, QuestLoot.TargetBiome(QuestLoot.BranchWood, ResourceBook.Swamp, BranchesGive));
+		}
+
 		[Fact]
 		public void HuntingForFoodHasOneBiome()
 		{

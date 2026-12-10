@@ -697,7 +697,7 @@ namespace VikingVillages
 		/// its vikings, the next step of its goal, hunting or foraging when its chests are low on food and it has found
 		/// none around it for a while, its chests have been short for a while in all (see VillageLife.FoodShortLong) or
 		/// it's trapped, chopping trees when it's short of the wood it wants, foraging for
-		/// what a stone axe takes when it's stranded without one (see VillageLife.Stranded), going for resin when its
+		/// wood when it's stranded without a stone axe (see VillageLife.Stranded), going for resin when its
 		/// torches need it (see ResinChoice), buying barrel hoops for its destroyed barrels or going for the coins to pay
 		/// for them (see HoopsChoice), selling its treasure to Haldor, buying from him, each at most once a week, a
 		/// Dverger circlet for a viking still using torches, a strength belt for one without, or wider or deeper pockets
@@ -1129,11 +1129,12 @@ namespace VikingVillages
 					return(wood);
 				}
 			}
-			// Stranded with no axe and too little wood to make one, it forages for what a stone axe takes - unless it's in
-			// the Meadows with wood lying about, which its vikings stock the chests with instead (see VillageLife.Stranded)
+			// Stranded with no axe and too little wood to make one, it forages for wood, in its own biome when branches lie
+			// there and otherwise in an easier one's (see QuestLoot.BranchWood) - unless it's in the Meadows with wood lying
+			// about, which its vikings stock the chests with instead (see VillageLife.Stranded)
 			if (VillageLife.Stranded(village) && (holdings.Biome != ResourceBook.Meadows || !VillageLife.WoodNear(village)))
 			{
-				Choice forage = Spared(village, Possible(book, holdings, QuestKind.Forage, "", 0));
+				Choice forage = Spared(village, Possible(book, holdings, QuestKind.Forage, QuestLoot.BranchWood, VillageLife.StoneAxeWood()));
 				if (forage != null)
 				{
 					return(forage);

@@ -445,7 +445,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Keeps beehives - one outside each farmhouse that had a wild hive, and up to 6 built with queen bees
 - A raft by the water, at a dock of wood floors and wood poles
 - Never goes mining ore, and goes mining stone only with a pickaxe in the village, as it starts with none
-- Stranded with no axe and less wood than a stone axe takes, stocks its chests with the wood lying about, going foraging for it only when there's none - a village of any harder biome always forages for it
+- Stranded with no axe and less wood than a stone axe takes, stocks its chests with the wood lying about, going foraging for wood among the Meadows' branches only when there's none - a village of any harder biome always forages for it, among its own biome's branches when they lie there and otherwise among an easier biome's
 - 10% chance a day of a traveling Viking, and 10% of a wandering trader (see [Events](#events))
 
 ### Black Forest Village
@@ -462,6 +462,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Lit with standing wood torches by its doors and along its paths, fueled with resin
 - Keeps beehives - one outside each farmhouse that had a wild hive, and up to 6 built with queen bees
 - A karve by the water, at a dock of wood floors and core wood poles
+- Stranded with no axe and less wood than a stone axe takes, forages for wood among the Black Forest's branches
 - 10% chance a day of a traveling Viking, and 10% of a wandering trader (see [Events](#events))
 
 ### Swamp Village
@@ -478,6 +479,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Its ground is raised out of the swamp water
 - Mines its stone in the Black Forest, as few boulders stand in the Swamp
 - Forages for food in the Black Forest, and in the Swamp only for turnip seeds, bringing home thistle and wood with them (see [Foraging](QUESTS.md#foraging))
+- Stranded with no axe and less wood than a stone axe takes, forages for wood among the branches of the Meadows or the Black Forest, whichever its Vikings reach first, as none lie in the Swamp
 - Lit with standing wood torches by its doors and along its paths, fueled with resin
 - No beehives, as bees don't live in the Swamp
 - A karve by the water, at a dock of wood floors and core wood poles
@@ -495,6 +497,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Iron cooking stations, a cauldron with 2 extensions, and a cart
 - Keeps 4 pickaxes, an axe that cuts fine wood and a butcher knife
 - Forages for food in the Black Forest, and in the Mountains only for onion seeds, bringing home stone, bone fragments and a treasure chest's loot with them (see [Foraging](QUESTS.md#foraging))
+- Stranded with no axe and less wood than a stone axe takes, forages for wood among the branches of the Meadows or the Black Forest, whichever its Vikings reach first, as none lie in the Mountains
 - Lit with standing wood torches by its doors and along its paths, fueled with resin
 - No beehives, as bees don't live in the Mountains
 - No boat and no dock
@@ -516,6 +519,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Lit with standing wood torches by its doors and along its paths, fueled with resin
 - Keeps beehives - one outside each farmhouse that had a wild hive, and up to 6 built with queen bees
 - A longship by the water, at a dock of wood floors and darkwood poles, whose tar it gathers at the tar pits
+- Stranded with no axe and less wood than a stone axe takes, forages for wood among the branches of the Meadows or the Black Forest, whichever its Vikings reach first, as none lie in the Plains
 - 10% chance a day of a traveling Viking, and 10% of a wandering trader (see [Events](#events))
 
 ### Mistlands Village
@@ -533,6 +537,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Lit with wisp torches and a wisp fountain against the mist - a destroyed fountain built back with Yagluth's torn spirit from the village's hidden store, killing Yagluth for more when it has none
 - No beehives, as bees don't live in the Mistlands
 - A longship by the water, at a dock of wood floors and darkwood poles, whose tar it gathers at the Plains' tar pits
+- Stranded with no axe and less wood than a stone axe takes, forages for wood among the branches of the Meadows or the Black Forest, whichever its Vikings reach first, as none lie in the Mistlands
 - 10% chance a day of a wandering trader, and 10% of a Dvergr envoy (see [Events](#events))
 
 ### Ashlands Village
@@ -553,6 +558,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - No beehives, as bees don't live in the Ashlands
 - A stone portal home to an easier village
 - A drakkar by the water, at a dock of ashwood floors and ashwood poles
+- Stranded with no axe and less wood than a stone axe takes, forages for wood among the branches of the Meadows or the Black Forest, whichever its Vikings reach first, as none lie in the Ashlands
 - 10% chance a day of a wandering trader, and 10% of a Dvergr envoy (see [Events](#events))
 
 ### Deep North Village
@@ -573,6 +579,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - A stone portal home to an easier village
 - Its Vikings clear the heavy snow off its pieces and the deep snow off its ground
 - A drakkar by the water, at a dock of wood floors and timberwood poles
+- Stranded with no axe and less wood than a stone axe takes, forages for wood among the branches of the Meadows or the Black Forest, whichever its Vikings reach first, as none lie in the Deep North
 - 10% chance a day of a wandering trader (see [Events](#events))
 
 ## Village Features
@@ -756,7 +763,7 @@ A village goes on a quest only from the quest's biome on, by the village's biome
 | Biome from | Quests |
 | --- | --- |
 | Meadows | Hunt, forage, chop trees, mine stone in their own biome, sell treasure, trade for food at a village of the same biome, kill Eikthyr, find bees, hunt greylings for resin |
-| Black Forest | Forage for the wood and stone of a stone axe when stranded with no axe and too little wood for one, where a Meadows village stocks its chests with the wood lying about unless there's none, mine copper and tin, raid burial chambers, hunt ghosts, hunt trolls, hunt greydwarfs for resin in place of greylings, raid greydwarf nests, hunt bears for their hides and paws, buy a Dverger circlet, buy a strength belt, buy barrel hoops, buy Ymir flesh, go for coins when short of them for something from Haldor, kill the Elder for a piece that takes his swamp key |
+| Black Forest | Forage for wood when stranded with no axe and too little wood for a stone axe, where a Meadows village stocks its chests with the wood lying about unless there's none - among its own biome's branches when they lie there, as in the Black Forest, and otherwise among those of the Meadows or the Black Forest, whichever its Vikings reach first - mine copper and tin, raid burial chambers, hunt ghosts, hunt trolls, hunt greydwarfs for resin in place of greylings, raid greydwarf nests, hunt bears for their hides and paws, buy a Dverger circlet, buy a strength belt, buy barrel hoops, buy Ymir flesh, go for coins when short of them for something from Haldor, kill the Elder for a piece that takes his swamp key |
 | Swamp | Forage in the Swamp for turnip seeds, bringing home thistle and wood too, raid sunken crypts, for iron scrap or the ooze, chains and draugr elite trophies the gear takes, hunt leeches for their trophy, hunt abominations for their roots and guck, hunt writhans for their roots, kill Bonemass for a piece that takes his wishbone - and a Swamp village mines its stone in the Black Forest, as few boulders stand in the Swamp |
 | Mountains | Forage in the Mountains for onion seeds, bringing home stone, bone fragments and a treasure chest's loot too, mine silver, raid frost caves, for Fenris hair among the rest, hunt fenrings, hunt stone golems, hunt in the Mountains - wolves, for food, their pelts, their fangs and their trophy, and drake hatchlings for their freeze glands - buy wider pockets, kill Moder for a piece that takes her tear |
 | Plains | Hunt goblins, bringing home barley and fuling totems too, kill Yagluth with the totems for a piece that takes his torn spirit, like a Mistlands village's wisp fountain, and hunt in the Plains - lox, for food, their pelts and their trophy, with the needles of the deathsquitos that come at the hunters, or deathsquitos for their needles - hunt viles for their ribcages and hides, gather tar at the tar pits for darkwood poles |

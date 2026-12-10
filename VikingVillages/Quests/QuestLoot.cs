@@ -174,13 +174,22 @@ namespace VikingVillages
 		private const int PerPickMost = 2;
 
 		/// <summary>
-		/// The forage that gives more than PerPickMost each pick, with how many least and most - cloudberries, growing so
-		/// thickly across the Plains that each pick strips a patch of them, about 200 in a full day's foraging
+		/// The forage that gives other than PerPickLeast to PerPickMost each pick, with how many least and most -
+		/// cloudberries, growing so thickly across the Plains that each pick strips a patch of them, about 200 in a full
+		/// day's foraging, and wood, one from each branch
 		/// </summary>
 		private static readonly Dictionary<string, int[]> PatchPicks = new Dictionary<string, int[]>
 		{
-			{ "Cloudberry", new[] { 15, 18 } }
+			{ "Cloudberry", new[] { 15, 18 } },
+			{ BranchWood, new[] { 1, 1 } }
 		};
+
+		/// <summary>
+		/// What foraging picks up from branches - the item of a forage for wood, which a village stranded with no axe goes
+		/// on (see VillageLife.Stranded), picking up the branches of its own biome when they lie there and otherwise of
+		/// an easier biome's (see BranchGrowth)
+		/// </summary>
+		internal const string BranchWood = "Wood";
 
 		/// <summary>
 		/// The bosses' trophies, which the vikings never bring home from a quest - Eikthyr's, the Elder's, Bonemass's,
@@ -371,8 +380,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Gets the biome a hunt or foraging goes to - going for an item, the easiest biome no harder than the village's
-		/// whose prey or plants give it, and going for food, the hardest no harder than the village's whose prey or plants
-		/// are food - or the village's own when none does
+		/// whose prey or plants give it, but for wood, the village's own when its branches give it (see BranchWood), and
+		/// going for food, the hardest no harder than the village's whose prey or plants are food - or the village's own
+		/// when none does
 		/// </summary>
 		/// <param name="item">What it's for, or "" for food</param>
 		/// <param name="villageBiome">The village's biome, by VikingGear's order</param>
@@ -380,6 +390,10 @@ namespace VikingVillages
 		/// <returns>The biome, by VikingGear's order</returns>
 		internal static int TargetBiome(string item, int villageBiome, System.Func<int, string, bool> gives)
 		{
+			if (item == BranchWood && gives(villageBiome, item))
+			{
+				return(villageBiome);
+			}
 			if (item.Length > 0)
 			{
 				for (int biome = 0; biome <= villageBiome; biome++)
@@ -420,7 +434,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Lists every biome a hunt or foraging could go to - going for an item, each one no harder than the village's
 		/// whose prey or plants give it, like any with birds for feathers, for the road search to pick the one it gets to
-		/// soonest, and going for food, the one TargetBiome picks
+		/// soonest, but for wood only the village's own when its branches give it (see BranchWood), and going for food,
+		/// the one TargetBiome picks
 		/// </summary>
 		/// <param name="item">What it's for, or "" for food</param>
 		/// <param name="villageBiome">The village's biome, by VikingGear's order</param>
@@ -429,6 +444,11 @@ namespace VikingVillages
 		internal static List<int> TargetBiomes(string item, int villageBiome, System.Func<int, string, bool> gives)
 		{
 			List<int> biomes = new List<int>();
+			if (item == BranchWood && gives(villageBiome, item))
+			{
+				biomes.Add(villageBiome);
+				return(biomes);
+			}
 			for (int biome = 0; biome <= villageBiome && item.Length > 0; biome++)
 			{
 				if (gives(biome, item))
@@ -488,8 +508,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists the plants foraging in a biome picks - the one it's for, or going for food, every plant growing there but
-		/// what it brings home along with them (see PickedAlong), thistle among the Black Forest's blueberries
+		/// Lists the plants foraging in a biome picks - the one it's for, wood from the branches lying there (see
+		/// BranchGrowth), or going for food, every plant growing there but what it brings home along with them (see
+		/// PickedAlong), thistle among the Black Forest's blueberries
 		/// </summary>
 		/// <param name="biome">The biome, by VikingGear's order</param>
 		/// <param name="item">What it's for, or "" for food</param>
@@ -497,6 +518,14 @@ namespace VikingVillages
 		internal static List<string> PlantsFor(int biome, string item)
 		{
 			List<string> plants = new List<string>();
+			if (item == BranchWood)
+			{
+				if (biome >= 0 && BranchGrowth.Grows(biome))
+				{
+					plants.Add(BranchWood);
+				}
+				return(plants);
+			}
 			if (biome < 0 || biome >= Forage.Length)
 			{
 				return(plants);
