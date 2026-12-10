@@ -1082,4 +1082,19 @@ Any valkyrie in a village roosts on its roofs rather than standing about on the 
 - She likes to face the village's fire as she roosts: she turns to it as she settles, then looks again every 8-20 seconds - back at the fire 70% of the time, and out some other way otherwise
 - Riding her, you land her where you like - she only roosts on her own, and getting off her in a village leaves her where you got off
 
+### Defending a City
+
+([Raids](CITIES.md#raids) in CITIES.md) A valkyrie at a city - inside its walls or out on its farms - with no rider fights everything from the air, never landing to fight, and keeps out of reach of what doesn't fly:
+
+- An enemy that can't strike at range she fights from over it, 3 meters off to one side and above its reach - its height, its longest attack's reach and 2 meters more - never diving in to swoop or strike with her claws. She looses her feather volley whenever it's ready, and spins whenever her spin's ready and reaches it, which it does from above most creatures no taller than a player, though not a troll - and only where it wouldn't hit a building (see Flight of the Valkyrie's [Fighting](../FlightOfTheValkyrie/README.md#fighting))
+- An enemy that can strike at range, or a player, she keeps 14 meters off and 6 meters up from, loosing her feather volley at it, and spinning should it come within reach of her spin
+- A flier she fights up close, as she does anywhere
+
+Once she's below 30% of her health, she withdraws inside the walls to rest:
+
+- She drops any fight outside the walls and flies in to the nearest roof inside them she can stand on (see [Roosting](#roosting)) - looked for around the city's middle until she's inside, and around her after - or comes down at the city's middle when there's none, and rests there
+- Resting heals her from nothing to full in 5 minutes, on top of the healing she always does - but not while she's befriended and hungry, when she doesn't heal at all
+- Nothing outside the walls draws her back out - neither a call for help nor an enemy that hurts her. An enemy that comes in through the gates she goes after, the nearest within 40 meters, and fights as she would outside them, flying back to her roof once it's dead
+- She goes back to the fight once she's fully healed
+
 Any version of Viking Villages works with any version of Flight of the Valkyrie - what one has that the other doesn't know about yet is left out.

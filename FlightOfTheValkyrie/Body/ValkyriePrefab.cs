@@ -253,6 +253,7 @@ namespace FlightOfTheValkyrie
 			valkyrie.AddComponent<ValkyrieGrab>();
 			valkyrie.AddComponent<ValkyrieBanish>();
 			valkyrie.AddComponent<ValkyrieSkirmish>();
+			valkyrie.AddComponent<ValkyrieDefense>();
 			valkyrie.AddComponent<ValkyrieTalk>();
 			valkyrie.AddComponent<ValkyrieCatch>();
 			valkyrie.AddComponent<ValkyriePassThrough>();

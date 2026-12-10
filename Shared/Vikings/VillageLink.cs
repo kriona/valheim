@@ -44,6 +44,41 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
+		/// Checks whether a point is inside the walls of one of the cities loaded here, out to the moat's near bank
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <returns>True when it is</returns>
+		public static bool InCity(Vector3 point)
+		{
+			Func<Vector3, bool> inCity = link.Get<Func<Vector3, bool>>("InCity");
+			return(inCity != null && inCity(point));
+		}
+
+		/// <summary>
+		/// Checks whether a point is anywhere a city loaded here holds - inside its walls, or out on its farms
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <returns>True when it is</returns>
+		public static bool AtCity(Vector3 point)
+		{
+			Func<Vector3, bool> atCity = link.Get<Func<Vector3, bool>>("AtCity");
+			return(atCity != null && atCity(point));
+		}
+
+		/// <summary>
+		/// Finds the middle of the city a point is at - where its plaza stands, inside its walls
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <param name="middle">The city's middle, or the point when it isn't at a city</param>
+		/// <returns>True when the point is at a city</returns>
+		public static bool CityMiddle(Vector3 point, out Vector3 middle)
+		{
+			Func<Vector3, Vector3> find = link.Get<Func<Vector3, Vector3>>("CityMiddle");
+			middle = ((find != null) ? find(point) : point);
+			return(middle != point);
+		}
+
+		/// <summary>
 		/// Finds the fire of the village a point is in
 		/// </summary>
 		/// <param name="point">The point</param>

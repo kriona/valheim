@@ -84,6 +84,34 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a point is anywhere a city loaded here holds - inside its walls, or out on its farms - for a
+		/// valkyrie defending it
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <returns>True when it is</returns>
+		public static bool AtCity(Vector3 point)
+		{
+			Village village = (ModSwitch.IsOn ? Village.Find(point) : null);
+			return(village != null && village.IsCity() && (village.Contains(point) || InCity(point)));
+		}
+
+		/// <summary>
+		/// Finds the middle of the city a point is at (see AtCity) - its anchor, where its plaza stands - for a valkyrie
+		/// badly hurt defending it to fly in over its walls
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <returns>The city's middle, or the point when it isn't at a city</returns>
+		public static Vector3 CityMiddle(Vector3 point)
+		{
+			if (!AtCity(point))
+			{
+				return(point);
+			}
+			Village village = Village.Find(point);
+			return(((village != null && village.Zdo != null) ? village.Zdo.GetPosition() : point));
+		}
+
+		/// <summary>
 		/// Checks whether a creature is still a traveling viking's animal - its traveler alive and with it - and so not
 		/// yet anyone else's to ride or open (see TravelerPet.Orphaned)
 		/// </summary>

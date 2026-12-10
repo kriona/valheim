@@ -106,18 +106,19 @@ namespace FlightOfTheValkyrie
 
 		/// <summary>
 		/// Checks whether her AI fights a target from the air - one that flies, one she can't walk to, one far off, one
-		/// she fights hit and run since it can't strike at range (see ValkyrieSkirmish), or any while she's taken to the
-		/// air now and then
+		/// she fights hit and run since it can't strike at range (see ValkyrieSkirmish), any while she's taken to the
+		/// air now and then, and every one while she defends a city (see ValkyrieDefense)
 		/// </summary>
 		/// <param name="targetFlies">Whether her target flies</param>
 		/// <param name="unreachable">Whether she can't walk to it</param>
 		/// <param name="distance">How far off its edge is, in meters</param>
 		/// <param name="sortie">Whether she's taken to the air now and then</param>
 		/// <param name="hitAndRun">Whether she fights it hit and run</param>
+		/// <param name="atCity">Whether she's at a city</param>
 		/// <returns>True when she fights it from the air</returns>
-		public static bool FightsInTheAir(bool targetFlies, bool unreachable, float distance, bool sortie, bool hitAndRun)
+		public static bool FightsInTheAir(bool targetFlies, bool unreachable, float distance, bool sortie, bool hitAndRun, bool atCity)
 		{
-			return(targetFlies || unreachable || distance > FarTarget || sortie || hitAndRun);
+			return(targetFlies || unreachable || distance > FarTarget || sortie || hitAndRun || atCity);
 		}
 
 		/// <summary>

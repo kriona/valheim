@@ -6,7 +6,8 @@ namespace FlightOfTheValkyrie
 {
 	/// <summary>
 	/// A valkyrie's hit and run against an enemy that can't strike at range - with no rider, she hovers above its reach
-	/// loosing her feather volley, dives in for a swoop whenever it's ready and climbs straight back out of reach
+	/// loosing her feather volley, dives in for a swoop whenever it's ready and climbs straight back out of reach - and
+	/// defending a city, her fight from out of reach of everything that doesn't fly (see StandOff)
 	/// </summary>
 	/// <remarks>
 	/// Whether a creature can strike at range, and how far its blows reach, are read from its prefab's attacks, so every
@@ -46,6 +47,19 @@ namespace FlightOfTheValkyrie
 		/// she can face it
 		/// </summary>
 		private const float HoverOffset = 6f;
+
+		/// <summary>
+		/// Defending a city, how far to the side of an enemy that can't strike at range she hovers over it, in meters -
+		/// near enough above it that her spin reaches it from out of its reach, when it isn't too tall or long-armed
+		/// </summary>
+		internal const float OverOffset = 3f;
+
+		/// <summary>
+		/// Defending a city, how far off an enemy that can strike at range she keeps, across the ground and above its
+		/// feet, in meters - well inside her volley's range
+		/// </summary>
+		internal const float AwayDistance = 14f;
+		internal const float AwayHeight = 6f;
 
 		/// <summary>
 		/// How near the enemy she swoops, and how near the spot she's flying to counts as there, in meters
@@ -262,13 +276,21 @@ namespace FlightOfTheValkyrie
 
 		/// <summary>
 		/// Fights her target hit and run, on the client that owns her while she flies with no rider, before her AI's
-		/// update - hovering above its reach loosing her volley, diving in for a swoop and climbing back out
+		/// update - hovering above its reach loosing her volley, diving in for a swoop and climbing back out. Defending
+		/// a city, she fights every target that doesn't fly from out of its reach instead (see StandOff)
 		/// </summary>
 		/// <param name="ai">Her AI</param>
+		/// <param name="atCity">Whether she's at a city (see ValkyrieDefense)</param>
 		/// <returns>True when she's fighting this way, so her AI leaves her be this update</returns>
-		public bool Think(MonsterAI ai)
+		public bool Think(MonsterAI ai, bool atCity)
 		{
 			Character target = ai.GetTargetCreature();
+			if (atCity && body.IsFlying() && target != null && !target.IsFlying())
+			{
+				phase = Phase.Hover;
+				StandOff(ai, target);
+				return(true);
+			}
 			if (!body.IsFlying() || !HitAndRun(target))
 			{
 				phase = Phase.Hover;
@@ -328,6 +350,52 @@ namespace FlightOfTheValkyrie
 		}
 
 		/// <summary>
+		/// Fights an enemy that doesn't fly from out of its reach, while she defends a city - one that can't strike at
+		/// range from over it, above its reach, near enough that her spin reaches it when it isn't too tall or
+		/// long-armed, and one that can, or a player, from AwayDistance off. She looses her feather volley whenever it's
+		/// ready, and spins whenever it's ready and reaches, unless it would hit buildings (see ValkyrieSpinGuard) -
+		/// never diving in for a swoop or her claws
+		/// </summary>
+		/// <param name="ai">Her AI</param>
+		/// <param name="target">The enemy</param>
+		private void StandOff(MonsterAI ai, Character target)
+		{
+			KeyValuePair<bool, float> kind = (target.IsPlayer() ? new KeyValuePair<bool, float>(true, DefaultReach) : Kind(target));
+			Vector3 spot = StandOffSpot(target.transform.position, SideOf(target), kind.Key, HeightOf(target), kind.Value);
+			if (!body.InAttack())
+			{
+				ai.LookAt(target.GetCenterPoint());
+				if (!Use(ValkyrieCombat.VolleyName, target))
+				{
+					ItemDrop.ItemData spin = Find(ValkyrieCombat.SpinName);
+					if (spin != null && !ValkyrieSpinGuard.Holds(body, spin))
+					{
+						Use(ValkyrieCombat.SpinName, target);
+					}
+				}
+			}
+			FlyTo(ai, spot);
+		}
+
+		/// <summary>
+		/// Where she keeps while she fights an enemy that doesn't fly defending a city (see StandOff)
+		/// </summary>
+		/// <param name="feet">Where the enemy stands</param>
+		/// <param name="side">Which way across the ground she is from it, of length 1</param>
+		/// <param name="ranged">Whether it can strike at range</param>
+		/// <param name="height">How tall it is, in meters</param>
+		/// <param name="reach">How far its blows reach, in meters</param>
+		/// <returns>The spot</returns>
+		internal static Vector3 StandOffSpot(Vector3 feet, Vector3 side, bool ranged, float height, float reach)
+		{
+			if (ranged)
+			{
+				return(feet + side * AwayDistance + Vector3.up * AwayHeight);
+			}
+			return(feet + side * OverOffset + Vector3.up * SafeHeight(height, reach));
+		}
+
+		/// <summary>
 		/// Where she hovers out of an enemy's reach - over it at the height it can't reach, off to the side she's on
 		/// </summary>
 		/// <param name="target">The enemy</param>
@@ -335,12 +403,30 @@ namespace FlightOfTheValkyrie
 		/// <returns>The spot</returns>
 		private Vector3 HoverPoint(Character target, float reach)
 		{
+			return(target.transform.position + SideOf(target) * HoverOffset + Vector3.up * SafeHeight(HeightOf(target), reach));
+		}
+
+		/// <summary>
+		/// Which way across the ground she is from an enemy - or behind it, when she's right over it
+		/// </summary>
+		/// <param name="target">The enemy</param>
+		/// <returns>The way, of length 1</returns>
+		private Vector3 SideOf(Character target)
+		{
 			Vector3 side = transform.position - target.transform.position;
 			side.y = 0f;
-			side = ((side.sqrMagnitude > 0.01f) ? side.normalized : -target.transform.forward);
+			return(((side.sqrMagnitude > 0.01f) ? side.normalized : -target.transform.forward));
+		}
+
+		/// <summary>
+		/// How tall an enemy is, by its body's capsule
+		/// </summary>
+		/// <param name="target">The enemy</param>
+		/// <returns>Its height, in meters, or 2 when it has no capsule</returns>
+		private static float HeightOf(Character target)
+		{
 			CapsuleCollider capsule = target.GetComponent<CapsuleCollider>();
-			float height = ((capsule != null) ? capsule.height * target.transform.lossyScale.y : 2f);
-			return(target.transform.position + side * HoverOffset + Vector3.up * SafeHeight(height, reach));
+			return(((capsule != null) ? capsule.height * target.transform.lossyScale.y : 2f));
 		}
 
 		/// <summary>

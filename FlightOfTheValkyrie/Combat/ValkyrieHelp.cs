@@ -93,7 +93,8 @@ namespace FlightOfTheValkyrie
 
 		/// <summary>
 		/// Has every valkyrie this client runs near a call for help take up the attacker - when she's free (see
-		/// ValkyrieFlight.Free), has nothing to fight already, and would fight it
+		/// ValkyrieFlight.Free), has nothing to fight already, and would fight it - resting badly hurt in a city, only
+		/// when it's inside the walls (see ValkyrieDefense.Allows)
 		/// </summary>
 		/// <param name="where">Where the call came from</param>
 		/// <param name="attacker">Who it's for help against</param>
@@ -113,6 +114,10 @@ namespace FlightOfTheValkyrie
 				}
 				MonsterAI ai = valkyrie.GetBaseAI() as MonsterAI;
 				if (ai == null || ai.m_targetCreature != null || !BaseAI.IsEnemy(valkyrie, attacker))
+				{
+					continue;
+				}
+				if (valkyrie.TryGetComponent(out ValkyrieDefense defense) && !defense.Allows(attacker))
 				{
 					continue;
 				}

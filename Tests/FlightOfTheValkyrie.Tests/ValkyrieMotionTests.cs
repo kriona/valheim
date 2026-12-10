@@ -101,13 +101,14 @@ namespace FlightOfTheValkyrie.Tests
 		[Fact]
 		public void SheFightsFromTheAirWhatSheCantFightOnTheGround()
 		{
-			Assert.True(ValkyrieMotion.FightsInTheAir(true, false, 5f, false, false));
-			Assert.True(ValkyrieMotion.FightsInTheAir(false, true, 5f, false, false));
-			Assert.True(ValkyrieMotion.FightsInTheAir(false, false, ValkyrieMotion.FarTarget + 1f, false, false));
-			Assert.True(ValkyrieMotion.FightsInTheAir(false, false, 5f, true, false));
-			Assert.True(ValkyrieMotion.FightsInTheAir(false, false, 5f, false, true));
-			Assert.False(ValkyrieMotion.FightsInTheAir(false, false, 5f, false, false));
-			Assert.False(ValkyrieMotion.FightsInTheAir(false, false, ValkyrieMotion.FarTarget, false, false));
+			Assert.True(ValkyrieMotion.FightsInTheAir(true, false, 5f, false, false, false));
+			Assert.True(ValkyrieMotion.FightsInTheAir(false, true, 5f, false, false, false));
+			Assert.True(ValkyrieMotion.FightsInTheAir(false, false, ValkyrieMotion.FarTarget + 1f, false, false, false));
+			Assert.True(ValkyrieMotion.FightsInTheAir(false, false, 5f, true, false, false));
+			Assert.True(ValkyrieMotion.FightsInTheAir(false, false, 5f, false, true, false));
+			Assert.True(ValkyrieMotion.FightsInTheAir(false, false, 1f, false, false, true));
+			Assert.False(ValkyrieMotion.FightsInTheAir(false, false, 5f, false, false, false));
+			Assert.False(ValkyrieMotion.FightsInTheAir(false, false, ValkyrieMotion.FarTarget, false, false, false));
 		}
 
 		[Fact]

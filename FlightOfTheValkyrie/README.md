@@ -119,9 +119,9 @@ She's somewhere between a mount and a monster - a whole creature with her own mi
 - She answers a call for help - when a player is hurt by a monster, and with Viking Villages whenever its Vikings call for help - going after the attacker from as far as 40 meters off, when she has no rider, isn't carrying anyone and has nothing else to fight. Wildlife nobody's fighting she leaves alone
 - She fights with her claws and spin, going straight for an enemy she spots without rearing up and screeching at it first:
   - Her claws deal 100 slash, 50 pierce, 50 chop and 20 spirit damage, and reach 3.5 meters from where she stands, as far as her talons get with her feet planted
-  - Her spin deals 70 blunt, 130 pierce, 100 chop, 100 pickaxe and 40 spirit damage in a whirl of white. It hits everything within 8 meters of her feet, all the way around and up, and her AI spins at an enemy within 8.33 meters
+  - Her spin deals 70 blunt, 130 pierce, 100 chop, 100 pickaxe and 40 spirit damage in a whirl of white. It hits everything within 8 meters of her feet in every direction - around her, above her and below her, in the air too - and her AI spins at an enemy within 8.33 meters, on the ground or in the air
   - Her claws, swoop and spin cut trees and mine rock as well as a bronze axe and pickaxe do - birches and the Swamp's ancient trees too - though not the Mistlands' Yggdrasil shoots, and never a standing oak
-  - Her spin's chop and pickaxe damage tear down buildings, so while she's friendly - befriended, or not angry with you - she never spins where it would reach a building, yours or anyone's, using her other attacks instead. Riding her, your secondary attack doesn't spin her there either: she says "Not here.", "Too close." or "Not near the halls." Angry, she spins wherever she likes
+  - Her spin's chop and pickaxe damage tear down buildings, so while she's friendly - befriended, or not angry with you - she never spins where it would reach a building, yours or anyone's, using her other attacks instead - so flying more than 9 meters above every building, she spins freely over them. Riding her, your secondary attack doesn't spin her there either: she says "Not here.", "Too close." or "Not near the halls." Angry, she spins wherever she likes
 - Striking with her claws on the ground, she keeps her feet planted and rears back only a little
 - She goes after the enemies that can strike her in the air first - the nearest she can see, within her 15 meters, with an attack that throws or shoots, like an archer or a fuling shaman, or a player holding a bow, crossbow, staff or spear - and only then the nearest of the rest. Greydwarves' thrown stones hurt her too little to count
 - She's immune to spirit damage and never staggers, resists lightning, and takes fire and poison like any other damage. Chopping and mining don't hurt her
@@ -137,6 +137,7 @@ With no rider, she takes off to fight from the air:
 - A target more than a few steps past where her claws reach on the ground - 7 meters from its edge - which she flies to rather than waddling
 - A creature that can't strike at range, which she fights hit and run (see [Hit and Run](#hit-and-run))
 - Now and then in any fight on the ground - every 10 seconds there's a 15% chance she takes to the air for 10 to 15 seconds
+- Any target at one of Viking Villages' cities (see [With Viking Villages](#with-viking-villages))
 
 She stays up at least 4 seconds once she takes off, flying at least 3 meters above the ground, and lands once she can fight her target on the ground again, or 3 seconds after her fight's over. Her rider always decides for her instead.
 
@@ -230,7 +231,7 @@ Brynhildr, Sigrún, Sigrdrífa, Göndul, Gunnr, Skuld
 
 ## With Viking Villages
 
-With Viking Villages ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/VikingVillages/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5075)) installed too, travelers from the Mistlands sometimes fly in on a valkyrie, and she roosts on its villages' roofs, answers its Vikings' calls for help, and has them shout as she flies over. Viking Villages' [LOGIC.md](../VikingVillages/LOGIC.md#with-flight-of-the-valkyrie) has the details.
+With Viking Villages ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/VikingVillages/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5075)) installed too, travelers from the Mistlands sometimes fly in on a valkyrie, and she roosts on its villages' roofs, answers its Vikings' calls for help, and has them shout as she flies over. Defending one of its cities, she fights from the air out of her enemies' reach, and badly hurt, rests on a roof inside the walls until she's healed. Viking Villages' [LOGIC.md](../VikingVillages/LOGIC.md#with-flight-of-the-valkyrie) has the details.
 
 Viking Villages comes with Flight of the Valkyrie, so there's no need to install it as well. With both installed anyway, only the newer copy of Flight of the Valkyrie runs, and any version of Flight of the Valkyrie works with any version of Viking Villages - what one has that the other doesn't know about yet is left out.
 

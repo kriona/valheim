@@ -9,7 +9,9 @@ namespace FlightOfTheValkyrie
 	/// </summary>
 	/// <remarks>
 	/// Her AI passes over her spin for another attack while it's held back (see ValkyrieSpinGuardPatch), and her rider's
-	/// secondary attack doesn't spin her (see ValkyrieCombat.RiderAttack)
+	/// secondary attack doesn't spin her (see ValkyrieCombat.RiderAttack), nor does her fight from out of reach defending
+	/// a city (see ValkyrieSkirmish.StandOff). Her spin hits everything within a sphere around her feet (see
+	/// Attack.DoAreaAttack), so flying high enough over buildings, she spins freely
 	/// </remarks>
 	internal static class ValkyrieSpinGuard
 	{

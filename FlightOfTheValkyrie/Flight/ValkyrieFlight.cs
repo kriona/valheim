@@ -119,6 +119,15 @@ namespace FlightOfTheValkyrie
 		private ValkyrieBanish banish;
 		private ValkyrieCatch catcher;
 		private ValkyrieSkirmish skirmish;
+		private ValkyrieDefense defense;
+
+		/// <summary>
+		/// Where she's withdrawing to rest in a city (see Retreat) - the spot, whether it's a roof, and when she next
+		/// looks for one, by the game's time
+		/// </summary>
+		private Vector3 retreatSpot;
+		private bool retreatRoof;
+		private float nextRetreatLook;
 
 		/// <summary>
 		/// Her model's head bone, which sits where her neck meets her skull
@@ -150,6 +159,7 @@ namespace FlightOfTheValkyrie
 			banish = GetComponent<ValkyrieBanish>();
 			catcher = GetComponent<ValkyrieCatch>();
 			skirmish = GetComponent<ValkyrieSkirmish>();
+			defense = GetComponent<ValkyrieDefense>();
 			// The hidden Fallen Valkyrie skeleton has a head bone too, so it's looked for under her own model
 			ValkyrieModel model = GetComponentInChildren<ValkyrieModel>(true);
 			head = ((model != null) ? Utils.FindChild(model.transform, "head") : null);
@@ -215,7 +225,9 @@ namespace FlightOfTheValkyrie
 		/// can (see ValkyrieGrab), takes off to fight a target from the air (see ValkyrieMotion.FightsInTheAir), hit and
 		/// run against one that can't strike at range (see ValkyrieSkirmish), and lands when she's done (see
 		/// ValkyrieMotion.AILands), coming straight down - or in a village, onto a roof (see ValkyrieRoost). On the ground
-		/// in a village after a fight, or asked to (see RoostSoon), she flies up to a roof too
+		/// in a village after a fight, or asked to (see RoostSoon), she flies up to a roof too. Defending a city, she
+		/// fights everything from the air and out of reach of what doesn't fly, and badly hurt, withdraws inside its
+		/// walls to rest (see ValkyrieDefense and Retreat)
 		/// </summary>
 		/// <param name="ai">Her AI</param>
 		/// <returns>True to let her AI move her this update, false when she's banishing, grabbing, carrying or coming
@@ -239,6 +251,16 @@ namespace FlightOfTheValkyrie
 				roostWanted = false;
 				roosting = false;
 				return(true);
+			}
+			bool atCity = (defense != null && defense.AtCity());
+			bool retreating = (atCity && defense.Retreating());
+			if (retreating)
+			{
+				defense.Screen(ai);
+			}
+			else
+			{
+				nextRetreatLook = 0f;
 			}
 			if ((banish != null && banish.Think()) || (grab != null && grab.Think(ai)))
 			{
@@ -271,7 +293,11 @@ namespace FlightOfTheValkyrie
 					}
 				}
 				float distance = Vector3.Distance(transform.position, at) - ((target != null) ? target.GetRadius() : 0f);
-				fightsInTheAir = ValkyrieMotion.FightsInTheAir(target != null && target.IsFlying(), unreachable, distance, now < sortieUntil, ValkyrieSkirmish.HitAndRun(target));
+				fightsInTheAir = ValkyrieMotion.FightsInTheAir(target != null && target.IsFlying(), unreachable, distance, now < sortieUntil, ValkyrieSkirmish.HitAndRun(target), atCity);
+			}
+			else if (retreating)
+			{
+				return(Retreat(now));
 			}
 			if (!character.IsFlying())
 			{
@@ -288,7 +314,7 @@ namespace FlightOfTheValkyrie
 			}
 			if (!ValkyrieMotion.AILands(hasTarget, fightsInTheAir, now - takeoffTime, now - lastTargetTime))
 			{
-				return(skirmish == null || !skirmish.Think(ai));
+				return(skirmish == null || !skirmish.Think(ai, atCity));
 			}
 			sortieUntil = -100f;
 			if (!hasTarget && (roosting || LookForRoost(now)))
@@ -318,7 +344,7 @@ namespace FlightOfTheValkyrie
 				return(false);
 			}
 			nextRoostLook = now + RoostLookInterval;
-			if (!VillageLink.InVillage(transform.position) || !ValkyrieRoost.FindRoof(transform.position, out Vector3 spot))
+			if (!VillageLink.InVillage(transform.position) || !ValkyrieRoost.FindRoof(transform.position, false, out Vector3 spot))
 			{
 				return(false);
 			}
@@ -326,6 +352,36 @@ namespace FlightOfTheValkyrie
 			roosting = true;
 			roostWanted = false;
 			return(true);
+		}
+
+		/// <summary>
+		/// Takes her in over a city's walls to rest once she's badly hurt defending it with nothing inside them to fight
+		/// (see ValkyrieDefense) - onto the nearest roof inside them she can stand on, looked for around her once she's
+		/// inside and around the city's middle until then, or down at its middle when there's none - and has her rest
+		/// there, healing, once she's down inside the walls on a roof or where she was flying to
+		/// </summary>
+		/// <param name="now">The game's time</param>
+		/// <returns>True to let her AI move her this update, false while she flies in</returns>
+		private bool Retreat(float now)
+		{
+			roostWanted = false;
+			roosting = false;
+			Vector3 at = transform.position;
+			bool inside = VillageLink.InCity(at);
+			if (now >= nextRetreatLook)
+			{
+				nextRetreatLook = now + RoostLookInterval;
+				VillageLink.CityMiddle(at, out Vector3 middle);
+				retreatRoof = ValkyrieRoost.FindRoof((inside ? at : middle), true, out Vector3 roof);
+				retreatSpot = (retreatRoof ? roof : middle);
+			}
+			if (!character.IsFlying() && inside && (!retreatRoof || OnRoof() || Utils.DistanceXZ(at, retreatSpot) < ValkyrieMotion.ArriveRadius))
+			{
+				defense.Rest();
+				return(true);
+			}
+			FlyToward(retreatSpot, true);
+			return(false);
 		}
 
 		/// <summary>

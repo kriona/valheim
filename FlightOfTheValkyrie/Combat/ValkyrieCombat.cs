@@ -750,7 +750,7 @@ namespace FlightOfTheValkyrie
 		/// How far her spin reaches from her feet, all the way around and up, and how much farther than that her AI spins
 		/// at an enemy, in meters - the Fallen Valkyrie's reaches 5.67, with 6 for its AI
 		/// </summary>
-		private const float SpinRadius = 8f;
+		internal const float SpinRadius = 8f;
 		private const float SpinAIMargin = 0.33f;
 
 		/// <summary>

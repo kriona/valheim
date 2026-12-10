@@ -71,12 +71,14 @@ namespace FlightOfTheValkyrie
 
 		/// <summary>
 		/// Finds the nearest roof spot to a point that she can roost on - flat enough, high enough above the ground, wide
-		/// enough all around her and clear above - within a village (see VillageLink.InVillage)
+		/// enough all around her and clear above - within a village (see VillageLink.InVillage), or inside a city's walls
+		/// (see VillageLink.InCity)
 		/// </summary>
 		/// <param name="near">The point</param>
+		/// <param name="insideWalls">Whether the roof has to be inside a city's walls</param>
 		/// <param name="spot">The spot on the roof</param>
 		/// <returns>True when there's one</returns>
-		public static bool FindRoof(Vector3 near, out Vector3 spot)
+		public static bool FindRoof(Vector3 near, bool insideWalls, out Vector3 spot)
 		{
 			Masks();
 			spot = near;
@@ -88,7 +90,7 @@ namespace FlightOfTheValkyrie
 				{
 					Vector3 point = near + new Vector3(x * SearchStep, 0f, z * SearchStep);
 					float distance = Utils.DistanceXZ(point, near);
-					if (distance > SearchRange || distance >= best || !VillageLink.InVillage(point))
+					if (distance > SearchRange || distance >= best || !(insideWalls ? VillageLink.InCity(point) : VillageLink.InVillage(point)))
 					{
 						continue;
 					}
