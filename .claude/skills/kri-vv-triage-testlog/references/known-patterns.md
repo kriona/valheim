@@ -61,3 +61,9 @@ What test runs show that's been looked into and isn't a bug. Triage leaves these
 - **Looks like:** 40-odd of a city's 62 `came to the village ... calling the house at ... home` lines naming the same house, and the move-in line's `calling home` part giving the Barracks most of them
 - **Why it's fine:** every unmarried PC Viking of a city lives in the Barracks (`CityHomes.DesignFor`), and the user chose to keep it that way. The arrival line reads the home after the wedding, so a viking who married into a spouse's house is logged with that house
 - **An issue when:** a married viking still calls the Barracks home, a house other than the Barracks or a tavern holds more than 2, or vikings crowding its doors pile up `Stuck:` or `Twitching:` lines there
+
+## Rocks on a city's banks named as still shaping its ground
+
+- **Looks like:** `City: a terrain modifier of rock4_heath(Clone) at ... still shapes the ground of the city at ..., reaching 10.2m around` (or 4.1m), and `HeathRockPillar(Clone) ... reaching 6.0m around`, a dozen or more as the city's ground is leveled, for rocks out on its banks. They often come in pairs about 10m apart, one at 10.2m and one at 4.1m, which are one rock's two modifiers
+- **Why it's fine:** these rocks' terrain modifiers only paint dirt, with no level or smooth, so they never move the ground. `CityClearing` keeps wild growth where the bank barely moves (`CityPlan.KeepsGrowth`), and the warning names every world modifier in the site, giving its paint radius as its reach
+- **An issue when:** the named modifier is on something other than wild rocks or growth, like a location's part or a dungeon's rooms (the fuling camp that pulled a city's ground 6m off its plan), or the ground there sits visibly off the bank's slope in game
