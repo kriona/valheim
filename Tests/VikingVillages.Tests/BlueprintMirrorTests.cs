@@ -67,6 +67,17 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the inverted 67-degree wall, a triangle hanging from its top edge and the same only front and back,
+		/// turns half round on top to mirror, its point landing on its mirrored point - and that the sloped log does too
+		/// </summary>
+		[Fact]
+		public void MirrorsInvertedSteepWall()
+		{
+			AssertMirrors("wood_wall_roof_67_upsidedown", new Vector3[] { new Vector3(1f, 2f, 0.1f), new Vector3(1f, 2f, -0.1f), new Vector3(-1f, 2f, 0.1f), new Vector3(-1f, 2f, -0.1f), new Vector3(1f, -2f, 0.1f), new Vector3(1f, -2f, -0.1f) });
+			Assert.Equal(180f, BlueprintMirror.TurnOf("wood_log_26"));
+		}
+
+		/// <summary>
 		/// Checks that a roof corner, the same across its diagonal, turns a quarter on top to mirror
 		/// </summary>
 		[Fact]
