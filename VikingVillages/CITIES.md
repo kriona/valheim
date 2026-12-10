@@ -291,7 +291,7 @@ In debug mode, pointing at one of the city's chests shows what it's for - the it
 
 PC or NPC, 50% each. Stays in the city and farm, is married, sleeps in the Jarl's house.
 
-- Shows "(Jarl)" after their name, whether PC or NPC, and never "(Townsfolk)" or a profession (see [Name and Colors](#name-and-colors))
+- Shows "(Jarl)" after their name in pink, whether PC or NPC, even before you've met them (see [Name and Colors](#name-and-colors))
 - Talks to the other Vikings more often
 - Only leaves on a quest to buy their own wider pockets - the Merchant buys them a strength belt
 - House chests:
