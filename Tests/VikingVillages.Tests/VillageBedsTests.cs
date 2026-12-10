@@ -51,6 +51,30 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the bed a Bed sign marks goes to the one who works in its building - the Tavernkeeper in either
+		/// tavern, each shopkeeper in their own shop and the Jarl in the Jarl's house - and that no one works in the
+		/// barracks or the Player House, where a Bed sign marks no one's bed
+		/// </summary>
+		[Fact]
+		public void MarkedBedsGoToWhoWorksThere()
+		{
+			Assert.True(CityHomes.WorksIn(CityProfessions.Profession.Tavernkeeper, CityDesigns.TavernName));
+			Assert.True(CityHomes.WorksIn(CityProfessions.Profession.Tavernkeeper, CityDesigns.TavernName + "_2"));
+			Assert.True(CityHomes.WorksIn(CityProfessions.Profession.Baker, "Bakery"));
+			Assert.True(CityHomes.WorksIn(CityProfessions.Profession.Smith, CityHomes.SmithName));
+			Assert.True(CityHomes.WorksIn(CityProfessions.Profession.Jarl, "Jarl"));
+			Assert.False(CityHomes.WorksIn(CityProfessions.Profession.Farmer, CityDesigns.TavernName));
+			Assert.False(CityHomes.WorksIn(CityProfessions.Profession.Baker, "Brewery"));
+			Assert.False(CityHomes.WorksIn(CityProfessions.Profession.Watch, CityDesigns.BarracksName));
+			Assert.False(CityHomes.WorksIn(CityProfessions.Profession.Tavernkeeper, null));
+			Assert.True(CityHomes.HasWorker(CityDesigns.TavernName));
+			Assert.True(CityHomes.HasWorker("Weaver"));
+			Assert.False(CityHomes.HasWorker(CityDesigns.BarracksName));
+			Assert.False(CityHomes.HasWorker(CityHomes.PlayerHouseName));
+			Assert.False(CityHomes.HasWorker(null));
+		}
+
+		/// <summary>
 		/// Checks that a player may claim any bed but one a city was built with for its vikings - a village's beds, one
 		/// a player built in a city and the Player House's are theirs to claim
 		/// </summary>

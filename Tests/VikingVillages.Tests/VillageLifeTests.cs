@@ -2151,21 +2151,43 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks that a shopkeeper keeps its spot in its shop only while no one else stands on it, it has one in this
-		/// shop and the spot is still on the navmesh - so a spot it gave up on, or one off the navmesh, is picked again
+		/// shop, the spot is still on the navmesh and it isn't on the floor while a spot a sign marks is free - so a spot
+		/// it gave up on, one off the navmesh, or one on the floor with a marked spot free, is picked again
 		/// </summary>
 		/// <param name="taken">Whether another viking minding the shop stands on it</param>
 		/// <param name="unpicked">Whether it has no spot in this shop</param>
 		/// <param name="lost">Whether its spot is off the navmesh</param>
+		/// <param name="idleWaits">Whether it's on the floor while a spot a sign marks is free</param>
 		/// <param name="expected">Whether it picks again</param>
 		[Theory]
-		[InlineData(false, false, false, false)]
-		[InlineData(true, false, false, true)]
-		[InlineData(false, true, false, true)]
-		[InlineData(false, false, true, true)]
-		[InlineData(true, true, true, true)]
-		public void PicksAShopSpotAgainOnlyWhenItCantBeKept(bool taken, bool unpicked, bool lost, bool expected)
+		[InlineData(false, false, false, false, false)]
+		[InlineData(true, false, false, false, true)]
+		[InlineData(false, true, false, false, true)]
+		[InlineData(false, false, true, false, true)]
+		[InlineData(false, false, false, true, true)]
+		[InlineData(true, true, true, true, true)]
+		public void PicksAShopSpotAgainOnlyWhenItCantBeKept(bool taken, bool unpicked, bool lost, bool idleWaits, bool expected)
 		{
-			Assert.Equal(expected, VillageLife.RepickShopSpot(taken, unpicked, lost));
+			Assert.Equal(expected, VillageLife.RepickShopSpot(taken, unpicked, lost, idleWaits));
+		}
+
+		/// <summary>
+		/// Checks that a viking minding its shop at a spot a sign marks looks up to 60 degrees either side of the way the
+		/// sign faces, and anywhere at a spot no sign marks
+		/// </summary>
+		[Fact]
+		public void LooksAroundTheWayAnIdleSignFaces()
+		{
+			Vector3 ahead = VillageLife.MindShopLook(90f, 0f, Vector2.zero);
+			Assert.Equal(1f, ahead.x, 3);
+			Assert.Equal(0f, ahead.z, 3);
+			Vector3 side = VillageLife.MindShopLook(0f, 1f, Vector2.zero);
+			Assert.Equal(Mathf.Sin(60f * Mathf.Deg2Rad), side.x, 3);
+			Assert.Equal(Mathf.Cos(60f * Mathf.Deg2Rad), side.z, 3);
+			Vector3 anywhere = VillageLife.MindShopLook(float.NaN, 0.5f, new Vector2(0f, -3f));
+			Assert.Equal(0f, anywhere.x, 3);
+			Assert.Equal(-1f, anywhere.z, 3);
+			Assert.Equal(0f, anywhere.y, 3);
 		}
 
 		/// <summary>

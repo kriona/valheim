@@ -1,0 +1,238 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// The spots a city's designs mark with signs on poles, found in the world (see CityPlan.IdleSpots and BedMarks) -
+	/// where its shopkeepers and Tavernkeepers stand minding their buildings and its lookouts keep watch, and the bed of
+	/// the viking who works in each building
+	/// </summary>
+	internal static class CityMarks
+	{
+		/// <summary>
+		/// How near a spot has to be to another to be the same one, in meters
+		/// </summary>
+		internal const float SameSpot = 0.1f;
+
+		/// <summary>
+		/// A spot to stand idle at - where it is in the world, and which way a viking standing there faces, in degrees
+		/// about the vertical, the way Unity measures it
+		/// </summary>
+		internal struct Spot
+		{
+			public Vector3 Position;
+			public float Yaw;
+		}
+
+		/// <summary>
+		/// A bed a sign marks as the bed of the viking who works in its building, with the building
+		/// </summary>
+		internal struct WorkBed
+		{
+			public Bed Bed;
+			public CityHomes.Place Place;
+		}
+
+		/// <summary>
+		/// Gets a city's plan, when the village is a city
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>The plan, or null</returns>
+		private static CityPlan PlanOf(Village village)
+		{
+			return((village != null && village.IsCity()) ? CityBuilder.PlanOf(village.Zdo) : null);
+		}
+
+		/// <summary>
+		/// Works out where a spot in a city's coordinates stands in the world
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="local">The spot, up from the height its ground is leveled to</param>
+		/// <returns>The spot in the world</returns>
+		private static Vector3 World(Village village, Vector3 local)
+		{
+			Vector3 anchor = village.Zdo.GetPosition();
+			float level = village.Zdo.GetFloat(CityAnchor.LevelKey, anchor.y);
+			return(new Vector3(anchor.x + local.x, level + local.y, anchor.z + local.z));
+		}
+
+		/// <summary>
+		/// Turns a spot a design marks into a spot to stand idle at in the world
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="mark">The spot</param>
+		/// <returns>The spot to stand at</returns>
+		private static Spot ToSpot(Village village, CityPlan.Mark mark)
+		{
+			return(new Spot { Position = World(village, mark.Position), Yaw = mark.Yaw });
+		}
+
+		/// <summary>
+		/// Finds the building of a city's plan a house of the village is
+		/// </summary>
+		/// <param name="plan">The city's plan</param>
+		/// <param name="anchor">Where the city's anchor stands</param>
+		/// <param name="house">The house</param>
+		/// <returns>The building, an index into the plan's Buildings, or -1</returns>
+		private static int BuildingOf(CityPlan plan, Vector3 anchor, VillagePaths.House house)
+		{
+			for (int building = 0; building < plan.Buildings.Count; building++)
+			{
+				Vector2 center = plan.Buildings[building].Placed.Center;
+				if (Utils.DistanceXZ(anchor + new Vector3(center.x, 0f, center.y), house.Center) <= CityHomes.Match)
+				{
+					return(building);
+				}
+			}
+			return(-1);
+		}
+
+		/// <summary>
+		/// Lists the spots a city's building marks for its shopkeeper or Tavernkeeper to stand idle at, minding it
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="house">The building's house</param>
+		/// <returns>The spots, none for a building that marks none or a village that isn't a city</returns>
+		internal static List<Spot> IdleIn(Village village, VillagePaths.House house)
+		{
+			List<Spot> spots = new List<Spot>();
+			CityPlan plan = PlanOf(village);
+			if (plan == null || plan.IdleSpots.Count == 0)
+			{
+				return(spots);
+			}
+			int building = BuildingOf(plan, village.Zdo.GetPosition(), house);
+			foreach (CityPlan.Mark mark in plan.IdleSpots)
+			{
+				if (building >= 0 && mark.Building == building)
+				{
+					spots.Add(ToSpot(village, mark));
+				}
+			}
+			return(spots);
+		}
+
+		/// <summary>
+		/// Lists the spots a lookout's tower or gate marks for it to stand idle at, keeping watch (see
+		/// CityWatch.IdleMarksFor)
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="plan">The city's plan</param>
+		/// <param name="role">The lookout's role</param>
+		/// <returns>The spots, none for a patrol or a tower or gate that marks none</returns>
+		internal static List<Spot> IdleFor(Village village, CityPlan plan, CityWatch.Role role)
+		{
+			return(CityWatch.IdleMarksFor(plan, role).ConvertAll((CityPlan.Mark mark) => ToSpot(village, mark)));
+		}
+
+		/// <summary>
+		/// Finds a spot among others - the first within SameSpot of it
+		/// </summary>
+		/// <param name="spots">The spots</param>
+		/// <param name="position">Where the spot is</param>
+		/// <returns>Its index, or -1 when it isn't among them</returns>
+		internal static int IndexOf(List<Spot> spots, Vector3 position)
+		{
+			return(spots.FindIndex((Spot spot) => Vector3.Distance(spot.Position, position) <= SameSpot));
+		}
+
+		/// <summary>
+		/// Lists the spots no one else stands at - none within a clearance, across, of a spot another viking keeps, or of
+		/// a spot to stay away from
+		/// </summary>
+		/// <param name="spots">The spots</param>
+		/// <param name="taken">The spots other vikings keep</param>
+		/// <param name="avoid">Spots to stay away from, like one the viking couldn't get to</param>
+		/// <param name="clearance">How far from a taken spot or one to avoid a free one has to be, in meters</param>
+		/// <returns>The free spots</returns>
+		internal static List<Spot> Free(List<Spot> spots, List<Vector3> taken, List<Vector3> avoid, float clearance)
+		{
+			return(spots.FindAll((Spot spot) => !taken.Exists((Vector3 other) => Across(other, spot.Position) < clearance) && !avoid.Exists((Vector3 other) => Across(other, spot.Position) < clearance)));
+		}
+
+		/// <summary>
+		/// Works out how far apart two points are across, leaving out the height
+		/// </summary>
+		/// <param name="a">One point</param>
+		/// <param name="b">The other</param>
+		/// <returns>The distance, in meters</returns>
+		private static float Across(Vector3 a, Vector3 b)
+		{
+			return(new Vector2(a.x - b.x, a.z - b.z).magnitude);
+		}
+
+		/// <summary>
+		/// Finds the beds a city's designs mark as the beds of the vikings who work in their buildings (see
+		/// CityPlan.BedSign) - for each sign, the loaded bed nearest its pole's foot in the same building, in a building
+		/// some profession works in (see CityHomes.HasWorker)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>The beds, none for a village that isn't a city</returns>
+		internal static List<WorkBed> WorkBeds(Village village)
+		{
+			List<WorkBed> beds = new List<WorkBed>();
+			CityPlan plan = PlanOf(village);
+			if (plan == null || plan.BedMarks.Count == 0)
+			{
+				return(beds);
+			}
+			List<CityHomes.Place> places = CityHomes.Places(village);
+			Vector3 anchor = village.Zdo.GetPosition();
+			foreach (CityPlan.Mark mark in plan.BedMarks)
+			{
+				if (mark.Building < 0)
+				{
+					continue;
+				}
+				int place = places.FindIndex((CityHomes.Place each) => BuildingOf(plan, anchor, each.House) == mark.Building);
+				if (place < 0 || !CityHomes.HasWorker(places[place].Design))
+				{
+					continue;
+				}
+				Vector3 spot = World(village, mark.Position);
+				Bed nearest = null;
+				float nearestDistance = float.MaxValue;
+				foreach (Bed bed in VillageBeds.Loaded())
+				{
+					if (!bed || bed.m_nview == null || !bed.m_nview.IsValid() || !Village.InHouse(places[place].House, bed.transform.position, 0.5f))
+					{
+						continue;
+					}
+					float distance = Vector3.Distance(bed.transform.position, spot);
+					if (distance < nearestDistance)
+					{
+						nearest = bed;
+						nearestDistance = distance;
+					}
+				}
+				if (nearest != null)
+				{
+					beds.Add(new WorkBed { Bed = nearest, Place = places[place] });
+				}
+			}
+			return(beds);
+		}
+
+		/// <summary>
+		/// Finds whether a bed is one a sign marks as the bed of the viking who works in its building
+		/// </summary>
+		/// <param name="beds">The city's marked beds (see WorkBeds)</param>
+		/// <param name="bed">The bed's ZDO</param>
+		/// <param name="place">Set to its building</param>
+		/// <returns>True when it is</returns>
+		internal static bool IsWorkBed(List<WorkBed> beds, ZDO bed, out CityHomes.Place place)
+		{
+			foreach (WorkBed each in beds)
+			{
+				if (each.Bed && each.Bed.m_nview != null && each.Bed.m_nview.GetZDO() == bed)
+				{
+					place = each.Place;
+					return(true);
+				}
+			}
+			place = default(CityHomes.Place);
+			return(false);
+		}
+	}
+}

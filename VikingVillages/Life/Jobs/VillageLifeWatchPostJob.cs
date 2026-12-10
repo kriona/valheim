@@ -106,6 +106,11 @@ namespace VikingVillages
 		private float watchEndedAt = -1f;
 
 		/// <summary>
+		/// The spot a sign marks that the viking last picked to stand at as a lookout (see WatchIdleSpot)
+		/// </summary>
+		private Vector3 watchIdleSpot;
+
+		/// <summary>
 		/// Finds the Watch viking of the next shift with the same role, come within ReliefReach of the viking
 		/// </summary>
 		/// <param name="role">The viking's role</param>
@@ -132,7 +137,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds a city Watch viking's watch job while its schedule has it on watch - going out with a Farmer working late
 		/// at night for a gate guard (see LateFarmerFor), or else keeping its post or round, on the ground below while
-		/// it lately found no way up (see NoWayUpTime)
+		/// it lately found no way up (see NoWayUpTime). A lookout whose tower or gate marks spots for its role to stand
+		/// idle at keeps watch at one of them (see WatchIdleSpot) rather than its post's own spot
 		/// </summary>
 		/// <returns>The job, or null when it isn't on watch</returns>
 		private Job FindWatchPost()
@@ -159,15 +165,48 @@ namespace VikingVillages
 			List<Vector3> ground = points.ConvertAll((Vector2 point) => new Vector3(anchor.x + point.x, level, anchor.z + point.y));
 			List<Vector3> spots = null;
 			bool unbuilt = false;
-			if (CityWatch.UpTop(role) && Time.time < noWayUpUntil)
+			float facing = float.NaN;
+			CityMarks.Spot? idle = WatchIdleSpot(plan, role);
+			if (idle.HasValue && !CityWatch.UpTop(role))
+			{
+				ground = new List<Vector3> { idle.Value.Position };
+				facing = idle.Value.Yaw;
+			}
+			else if (CityWatch.UpTop(role) && Time.time < noWayUpUntil)
 			{
 				TestLog.Count("City", "Watch kept on the ground after finding no way up, " + role.Kind);
+			}
+			else if (idle.HasValue)
+			{
+				spots = new List<Vector3> { idle.Value.Position };
+				facing = idle.Value.Yaw;
 			}
 			else
 			{
 				spots = TopSpots(plan, role, anchor, level, out unbuilt);
 			}
-			return(new WatchPostJob(this, role, spots ?? ground, ground, StintFor(unbuilt)));
+			return(new WatchPostJob(this, role, spots ?? ground, ground, StintFor(unbuilt), facing));
+		}
+
+		/// <summary>
+		/// Picks the spot a lookout stands at among those its tower or gate marks for its role to stand idle at (see
+		/// CityMarks.IdleFor) - the one it picked last while it's still among them, so it keeps one spot all shift, or
+		/// else one at random
+		/// </summary>
+		/// <param name="plan">The city's plan</param>
+		/// <param name="role">Its role on watch</param>
+		/// <returns>The spot, or null when its tower or gate marks none for its role</returns>
+		private CityMarks.Spot? WatchIdleSpot(CityPlan plan, CityWatch.Role role)
+		{
+			List<CityMarks.Spot> idle = CityMarks.IdleFor(village, plan, role);
+			if (idle.Count == 0)
+			{
+				return(null);
+			}
+			int kept = CityMarks.IndexOf(idle, watchIdleSpot);
+			int pick = ((kept >= 0) ? kept : Random.Range(0, idle.Count));
+			watchIdleSpot = idle[pick].Position;
+			return(idle[pick]);
 		}
 
 		/// <summary>
@@ -619,6 +658,7 @@ namespace VikingVillages
 			private readonly List<Vector3> ground;
 			private readonly float stint;
 			private List<Vector3> spots;
+			private float facing;
 			private int next;
 			private float pauseUntil = -1f;
 			private float nextLook;
@@ -633,12 +673,15 @@ namespace VikingVillages
 			/// ground</param>
 			/// <param name="stint">How long it keeps at the job before looking at its jobs again, in seconds (see
 			/// StintFor)</param>
-			public WatchPostJob(VillageLife owner, CityWatch.Role role, List<Vector3> spots, List<Vector3> ground, float stint) : base(owner)
+			/// <param name="facing">Which way it looks out from a spot a sign marks, in degrees about the vertical - the
+			/// way the sign faces - or NaN to look out away from the city's middle</param>
+			public WatchPostJob(VillageLife owner, CityWatch.Role role, List<Vector3> spots, List<Vector3> ground, float stint, float facing) : base(owner)
 			{
 				this.role = role;
 				this.spots = spots;
 				this.ground = ground;
 				this.stint = stint;
+				this.facing = facing;
 			}
 
 			/// <summary>
@@ -694,6 +737,7 @@ namespace VikingVillages
 						life.KeepWatchBelow(role, spot, ground[0].y);
 						life.moveFailed = false;
 						spots = ground;
+						facing = float.NaN;
 						next %= spots.Count;
 						return(false);
 					}
@@ -736,8 +780,9 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Looks out away from the city's middle now and then, standing there counting as the job's work (see
-			/// Job.WorkedAt), so a lookout at its post stint after stint isn't taken for being stuck
+			/// Looks out now and then - the way the sign marking its spot faces, or else away from the city's middle -
+			/// standing there counting as the job's work (see Job.WorkedAt), so a lookout at its post stint after stint
+			/// isn't taken for being stuck
 			/// </summary>
 			private void LookOut()
 			{
@@ -748,6 +793,10 @@ namespace VikingVillages
 				}
 				nextLook = Time.time + Random.Range(4f, 8f);
 				Vector3 outward = life.transform.position - life.village.Middle;
+				if (!float.IsNaN(facing))
+				{
+					outward = new Vector3(Mathf.Sin(facing * Mathf.Deg2Rad), 0f, Mathf.Cos(facing * Mathf.Deg2Rad));
+				}
 				outward.y = 0f;
 				if (outward.sqrMagnitude < 0.01f)
 				{

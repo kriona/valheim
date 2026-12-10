@@ -430,6 +430,69 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that signs reading Idle and Bed on poles mark spots, in any case - neither built, each at its pole's
+		/// foot, turned and raised with the design, facing the way its sign's text does, noted with the building or wall
+		/// piece the design is
+		/// </summary>
+		[Fact]
+		public void FindsIdleAndBedMarkers()
+		{
+			VillageBlueprints.Design design = new VillageBlueprints.Design { Name = "Test" };
+			VillageBlueprints.Part idlePole = new VillageBlueprints.Part { Prefab = "wood_pole2", Position = new Vector3(2f, 5f, 3f), Rotation = Quaternion.identity, Text = "" };
+			// Turned so its front faces west, -x
+			VillageBlueprints.Part idle = new VillageBlueprints.Part { Prefab = CityPlan.SignPrefab, Position = new Vector3(1.75f, 5.7f, 3f), Rotation = CityPlan.Yaw(-90f), Text = " idle " };
+			VillageBlueprints.Part bedPole = new VillageBlueprints.Part { Prefab = "wood_pole", Position = new Vector3(-4f, 0.5f, 1f), Rotation = Quaternion.identity, Text = "" };
+			VillageBlueprints.Part bed = new VillageBlueprints.Part { Prefab = CityPlan.SignPrefab, Position = new Vector3(-4f, 0.8f, 1.25f), Rotation = Quaternion.identity, Text = "BED" };
+			VillageBlueprints.Part other = new VillageBlueprints.Part { Prefab = CityPlan.SignPrefab, Position = new Vector3(6f, 1.8f, 0f), Rotation = Quaternion.identity, Text = "Idle here" };
+			design.Parts.Add(idlePole);
+			design.Parts.Add(idle);
+			design.Parts.Add(bedPole);
+			design.Parts.Add(bed);
+			design.Parts.Add(other);
+			Assert.True(CityPlan.MarksSign(idle, CityPlan.IdleSign));
+			Assert.True(CityPlan.MarksSign(bed, CityPlan.BedSign));
+			Assert.False(CityPlan.MarksSign(other, CityPlan.IdleSign));
+			CityPlan plan = new CityPlan();
+			plan.AddDesign(design, new Vector2(10f, 20f), 90f, 1f, 3, null);
+			plan.AddDesign(design, Vector2.zero, 0f, 0f, -1, null, 7);
+			Assert.Equal(2, plan.IdleSpots.Count);
+			Assert.Equal(2, plan.BedMarks.Count);
+			CityPlan.Mark turned = plan.IdleSpots[0];
+			Assert.Equal(3, turned.Building);
+			Assert.Equal(-1, turned.Wall);
+			Assert.Equal(5f, turned.Position.y, 3);
+			Assert.Equal(new Vector2(10f, 20f) + CityLayout.Turn(new Vector2(2f, 3f), 90f), new Vector2(turned.Position.x, turned.Position.z));
+			// Turned 90 degrees, the design's west faces north
+			Assert.Equal(0f, Mathf.DeltaAngle(turned.Yaw, 0f), 3);
+			CityPlan.Mark wall = plan.IdleSpots[1];
+			Assert.Equal(-1, wall.Building);
+			Assert.Equal(7, wall.Wall);
+			Assert.Equal(new Vector3(2f, 4f, 3f), wall.Position);
+			Assert.Equal(new Vector3(-4f, 0f, 1f), plan.BedMarks[1].Position);
+			Assert.Single(plan.Items.FindAll((CityPlan.Item item) => item.Kind == CityPlan.ItemKind.Piece && item.Part == other && item.Building == 3));
+			Assert.DoesNotContain(plan.Items, (CityPlan.Item item) => item.Part == idlePole || item.Part == idle || item.Part == bedPole || item.Part == bed);
+		}
+
+		/// <summary>
+		/// Checks that the Tavern marks one spot to stand idle at on its ground floor, and its Tavernkeeper's bed - the
+		/// upstairs bed nearest its Bed sign's pole
+		/// </summary>
+		[Fact]
+		public void TavernMarksItsIdleSpotAndBed()
+		{
+			VillageBlueprints.Design tavern = CityLayoutTests.Design("Tavern");
+			HashSet<VillageBlueprints.Part> markers = CityPlan.GrowthMarkers(tavern.Parts, out List<KeyValuePair<VillageBlueprints.Part, string>> _);
+			CityPlan.DummyMarkers(tavern.Parts, markers);
+			KeyValuePair<Vector3, Quaternion> idle = Assert.Single(CityPlan.SignMarkers(tavern.Parts, markers, CityPlan.IdleSign));
+			Assert.True(idle.Key.y < CityWallTops.MinRise);
+			KeyValuePair<Vector3, Quaternion> bed = Assert.Single(CityPlan.SignMarkers(tavern.Parts, markers, CityPlan.BedSign));
+			List<VillageBlueprints.Part> beds = tavern.Parts.FindAll((VillageBlueprints.Part part) => part.Prefab == "bed" || part.Prefab == "piece_bed02");
+			VillageBlueprints.Part nearest = beds.OrderBy((VillageBlueprints.Part part) => Vector3.Distance(part.Position, bed.Key)).First();
+			Assert.Equal("piece_bed02", nearest.Prefab);
+			Assert.True(Vector3.Distance(nearest.Position, bed.Key) < 3f);
+		}
+
+		/// <summary>
 		/// Checks that every wild plant a design can name grows from a prefab the game has, by its name
 		/// </summary>
 		[Fact]

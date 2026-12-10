@@ -13,7 +13,9 @@ namespace VikingVillages
 	/// PlanBuild doesn't save trees or wild plants, so a design marks where one goes with a sign naming it on a wooden
 	/// pole (see TreeKinds and WildPlants). Neither is built - the tree or plant grows there instead. A sign reading
 	/// T.W.I.G. on a pole is the game's training dummy, put up at the pole's foot facing the way the sign does (see
-	/// DummySign). Every other sign is built with its text. Pieces the wall
+	/// DummySign). A sign reading Idle on a pole marks a spot where a viking stands minding its shop or keeping watch,
+	/// and one reading Bed marks the nearest bed as the bed of the viking who works in the building (see IdleSign and
+	/// BedSign) - neither is built. Every other sign is built with its text. Pieces the wall
 	/// pieces, gates and towers share where they meet, like the poles at their ends, are built once
 	/// </remarks>
 	internal class CityPlan
@@ -102,6 +104,19 @@ namespace VikingVillages
 		/// faces - the way the sign's text does
 		/// </summary>
 		internal const string DummySign = "T.W.I.G.";
+
+		/// <summary>
+		/// The text of a sign on a pole that marks a spot where a viking stands idle at its pole's foot, facing the way
+		/// the sign's text does - a shopkeeper or Tavernkeeper minding its building, or a lookout of the watch in a tower
+		/// or at a gate (see IdleSpots)
+		/// </summary>
+		internal const string IdleSign = "Idle";
+
+		/// <summary>
+		/// The text of a sign on a pole that marks the bed nearest its pole's foot, in the same building, as the bed of
+		/// the viking who works there - the Tavernkeeper in a tavern, the shopkeeper in a shop (see BedMarks)
+		/// </summary>
+		internal const string BedSign = "Bed";
 
 		/// <summary>
 		/// How tall the poles a T.W.I.G.'s sign can stand on are, from the prefabs, whose middles their positions are -
@@ -194,6 +209,26 @@ namespace VikingVillages
 			public CityLayout.Placed Placed;
 			public List<Vector3> Doors = new List<Vector3>();
 		}
+
+		/// <summary>
+		/// A spot a design marks with a sign on a pole (see IdleSign and BedSign) - where the pole's foot stands, which way
+		/// the sign's text faces, in degrees about the vertical, the way Unity measures it, and the building it's in (an
+		/// index into Buildings) or the piece of the walls it's in (an index into Walls.Pieces), each -1 when it's in none
+		/// </summary>
+		public struct Mark
+		{
+			public Vector3 Position;
+			public float Yaw;
+			public int Building;
+			public int Wall;
+		}
+
+		/// <summary>
+		/// The spots the designs mark for vikings to stand idle at (see IdleSign), and those marking a bed as the bed of
+		/// the viking who works in its building (see BedSign)
+		/// </summary>
+		public List<Mark> IdleSpots = new List<Mark>();
+		public List<Mark> BedMarks = new List<Mark>();
 
 		public CityLayout.Plan Layout;
 		public CityWalls.Plan Walls;
@@ -485,15 +520,16 @@ namespace VikingVillages
 				}
 				plan.AddDoorPaths(building);
 			}
-			foreach (CityWalls.Placed placed in plan.Walls.Pieces)
+			for (int wall = 0; wall < plan.Walls.Pieces.Count; wall++)
 			{
+				CityWalls.Placed placed = plan.Walls.Pieces[wall];
 				VillageBlueprints.Design design = WallDesign(designs, placed.Kind);
 				if (placed.Mirrored)
 				{
 					design = BlueprintMirror.Mirrored(design);
 				}
 				// On its ground markers like every design, its lowest stones sunk into the ground below them
-				plan.AddDesign(design, placed.Position, placed.Yaw, 0f, -1, shared);
+				plan.AddDesign(design, placed.Position, placed.Yaw, 0f, -1, shared, wall);
 			}
 			plan.AddStakes();
 			foreach (CityFarms.Farm farm in plan.Farms)
@@ -694,7 +730,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Adds a design's pieces to the items, turning a tree's, wild plant's or training dummy's marker into it, leaving
 		/// out a piece another design already put in the same spot when they share their pieces, and setting a fire on no
-		/// floor on the ground, and adds the squares of ground it marks to be painted dirt and paved
+		/// floor on the ground, adds the squares of ground it marks to be painted dirt and paved, and notes the spots it
+		/// marks to stand idle at and the beds it marks (see IdleSpots and BedMarks)
 		/// </summary>
 		/// <param name="design">The design</param>
 		/// <param name="at">Where its middle stands on the ground</param>
@@ -704,8 +741,9 @@ namespace VikingVillages
 		/// <param name="building">The building it is, an index into Buildings, or -1</param>
 		/// <param name="shared">The pieces already put where designs meet, by prefab and rounded spot, or null when the
 		/// design shares none</param>
+		/// <param name="wall">The piece of the walls it is, an index into Walls.Pieces, or -1</param>
 		/// <returns>How many items it added</returns>
-		internal int AddDesign(VillageBlueprints.Design design, Vector2 at, float yaw, float up, int building, Dictionary<string, List<Item>> shared)
+		internal int AddDesign(VillageBlueprints.Design design, Vector2 at, float yaw, float up, int building, Dictionary<string, List<Item>> shared, int wall = -1)
 		{
 			Quaternion turn = Yaw(yaw);
 			HashSet<VillageBlueprints.Part> markers = GrowthMarkers(design.Parts, out List<KeyValuePair<VillageBlueprints.Part, string>> grown);
@@ -714,8 +752,16 @@ namespace VikingVillages
 			int added = 0;
 			foreach (KeyValuePair<Vector3, Quaternion> dummy in DummyMarkers(design.Parts, markers))
 			{
-				Items.Add(new Item { Kind = ItemKind.Prefab, Prefab = VillageTraining.DummyPrefab, Position = Place(dummy.Key, at, yaw, up), Rotation = Yaw(DummyYaw(dummy.Value, yaw)), Building = building });
+				Items.Add(new Item { Kind = ItemKind.Prefab, Prefab = VillageTraining.DummyPrefab, Position = Place(dummy.Key, at, yaw, up), Rotation = Yaw(SignYaw(dummy.Value, yaw)), Building = building });
 				added++;
+			}
+			foreach (KeyValuePair<Vector3, Quaternion> idle in SignMarkers(design.Parts, markers, IdleSign))
+			{
+				IdleSpots.Add(new Mark { Position = Place(idle.Key, at, yaw, up), Yaw = SignYaw(idle.Value, yaw), Building = building, Wall = wall });
+			}
+			foreach (KeyValuePair<Vector3, Quaternion> bed in SignMarkers(design.Parts, markers, BedSign))
+			{
+				BedMarks.Add(new Mark { Position = Place(bed.Key, at, yaw, up), Yaw = SignYaw(bed.Value, yaw), Building = building, Wall = wall });
 			}
 			foreach (KeyValuePair<VillageBlueprints.Part, string> growth in grown)
 			{
@@ -968,10 +1014,24 @@ namespace VikingVillages
 		/// text is, the dummy faces</returns>
 		internal static List<KeyValuePair<Vector3, Quaternion>> DummyMarkers(List<VillageBlueprints.Part> parts, HashSet<VillageBlueprints.Part> markers)
 		{
-			List<KeyValuePair<Vector3, Quaternion>> dummies = new List<KeyValuePair<Vector3, Quaternion>>();
+			return(SignMarkers(parts, markers, DummySign));
+		}
+
+		/// <summary>
+		/// Finds the spots a design marks with signs reading a text on poles - each sign and the pole it stands on, taken
+		/// as markers, which aren't built
+		/// </summary>
+		/// <param name="parts">The design's pieces</param>
+		/// <param name="markers">The signs and poles taken as markers, added to</param>
+		/// <param name="text">The signs' text (see MarksSign)</param>
+		/// <returns>Each spot in the design - its pole's foot, or the design's ground under its sign when it has no pole or
+		/// one of a height not in PoleHeights - and its sign's rotation, whose front is where its text is</returns>
+		internal static List<KeyValuePair<Vector3, Quaternion>> SignMarkers(List<VillageBlueprints.Part> parts, HashSet<VillageBlueprints.Part> markers, string text)
+		{
+			List<KeyValuePair<Vector3, Quaternion>> spots = new List<KeyValuePair<Vector3, Quaternion>>();
 			foreach (VillageBlueprints.Part sign in parts)
 			{
-				if (markers.Contains(sign) || !MarksDummy(sign))
+				if (markers.Contains(sign) || !MarksSign(sign, text))
 				{
 					continue;
 				}
@@ -986,9 +1046,9 @@ namespace VikingVillages
 						foot.y = pole.Position.y - height / 2f;
 					}
 				}
-				dummies.Add(new KeyValuePair<Vector3, Quaternion>(foot, sign.Rotation));
+				spots.Add(new KeyValuePair<Vector3, Quaternion>(foot, sign.Rotation));
 			}
-			return(dummies);
+			return(spots);
 		}
 
 		/// <summary>
@@ -998,17 +1058,28 @@ namespace VikingVillages
 		/// <returns>True when it does</returns>
 		internal static bool MarksDummy(VillageBlueprints.Part part)
 		{
-			return(string.Equals(part.Prefab, SignPrefab, System.StringComparison.OrdinalIgnoreCase) && string.Equals(part.Text.Trim(), DummySign, System.StringComparison.OrdinalIgnoreCase));
+			return(MarksSign(part, DummySign));
 		}
 
 		/// <summary>
-		/// Works out which way a training dummy a design marks faces once the design is placed - the way its sign's
-		/// front, where its text is, faces, kept level
+		/// Checks whether a piece is a sign reading a text, ignoring case and the spaces around it
+		/// </summary>
+		/// <param name="part">The piece</param>
+		/// <param name="text">The text</param>
+		/// <returns>True when it is</returns>
+		internal static bool MarksSign(VillageBlueprints.Part part, string text)
+		{
+			return(string.Equals(part.Prefab, SignPrefab, System.StringComparison.OrdinalIgnoreCase) && string.Equals(part.Text.Trim(), text, System.StringComparison.OrdinalIgnoreCase));
+		}
+
+		/// <summary>
+		/// Works out which way a sign's front, where its text is, faces once its design is placed, kept level - the way a
+		/// training dummy or a viking idle at a spot a design marks faces
 		/// </summary>
 		/// <param name="sign">The sign's rotation in the design</param>
 		/// <param name="yaw">How the design is turned, in degrees</param>
-		/// <returns>The dummy's yaw, in degrees about the vertical, the way Unity measures it</returns>
-		internal static float DummyYaw(Quaternion sign, float yaw)
+		/// <returns>The yaw, in degrees about the vertical, the way Unity measures it</returns>
+		internal static float SignYaw(Quaternion sign, float yaw)
 		{
 			Vector3 front = sign * Vector3.forward;
 			return(Mathf.Atan2(front.x, front.z) * Mathf.Rad2Deg + yaw);

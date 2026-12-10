@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Kriona.Ground;
 using Kriona.Vikings;
 using UnityEngine;
@@ -29,11 +30,39 @@ namespace VikingVillages
 		private Vector3 shopSpotIn;
 
 		/// <summary>
-		/// Whether the viking's spot in its shop is indoors, when it was picked, and for the log, how FloorSpot picked it
+		/// Whether the viking's spot in its shop is indoors, when it was picked, and for the log, how it was picked
 		/// </summary>
 		private bool shopSpotIndoors;
 		private float shopSpotPicked;
 		private string shopSpotHow = "";
+
+		/// <summary>
+		/// Which way the viking faces at its spot in its shop, in degrees about the vertical - the way the sign marking it
+		/// faces (see CityPlan.IdleSign) - or NaN for a spot on its floor no sign marks
+		/// </summary>
+		private float shopSpotYaw = float.NaN;
+
+		/// <summary>
+		/// The spot a sign marks in its shop that the viking last couldn't get to, and when, which it passes over for
+		/// IdleMissWait seconds
+		/// </summary>
+		private Vector3 idleMissed;
+		private float idleMissedAt = float.NegativeInfinity;
+
+		/// <summary>
+		/// How long a viking passes over a spot a sign marks in its shop after it couldn't get to it, in seconds
+		/// </summary>
+		private const float IdleMissWait = 300f;
+
+		/// <summary>
+		/// How far from a spot a sign marks in a shop the navmesh is looked for, in meters
+		/// </summary>
+		private const float IdleNavmeshReach = 1f;
+
+		/// <summary>
+		/// How far either side of the way a sign marking its spot faces a viking minding its shop looks, in degrees
+		/// </summary>
+		internal const float IdleLookSpread = 60f;
 
 		/// <summary>
 		/// Finds a city viking's shop to mind, when its schedule has it there - a Tavernkeeper's tavern all through its
@@ -75,46 +104,120 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks the viking's own spot in its shop - kept for each time it minds it, and picked again in another shop,
-		/// once someone else stands on it, once it's off the navmesh, or after the viking gave up on its way there (see
-		/// FloorSpot and RepickShopSpot)
+		/// Picks the viking's own spot in its shop - one of the spots signs mark in it that's free, at random (see
+		/// FreeIdleSpots), or else a spot on its floor (see FloorSpot) - kept for each time it minds it, and picked again
+		/// in another shop, once someone else stands on it, once it's off the navmesh, after the viking gave up on its way
+		/// there, or for a spot on the floor once one a sign marks is free (see RepickShopSpot)
 		/// </summary>
 		/// <param name="shop">The shop</param>
 		/// <returns>The spot</returns>
 		private Vector3 ShopSpot(VillagePaths.House shop)
 		{
-			bool taken = false;
+			List<Vector3> others = new List<Vector3>();
 			foreach (VillageLife other in All)
 			{
-				if (other != this && other != null && other.active && other.job is MindShopJob && Utils.DistanceXZ(other.shopSpot, shopSpot) < GatherClearance)
+				if (other != this && other != null && other.active && other.job is MindShopJob)
 				{
-					taken = true;
+					others.Add(other.shopSpot);
 				}
 			}
+			bool taken = others.Exists((Vector3 other) => Utils.DistanceXZ(other, shopSpot) < GatherClearance);
+			List<CityMarks.Spot> idle = FreeIdleSpots(shop, others);
 			bool unpicked = (shopSpotIn == Vector3.zero || Utils.DistanceXZ(shopSpotIn, shop.Center) > CityHomes.Match);
-			if (RepickShopSpot(taken, unpicked, (!unpicked && ShopSpotLost(shopSpot))))
+			bool idleWaits = (float.IsNaN(shopSpotYaw) && idle.Count > 0);
+			if (RepickShopSpot(taken, unpicked, (!unpicked && ShopSpotLost(shopSpot)), idleWaits))
 			{
-				FloorSpotMisses misses = ((TestLog.On || Player.m_debugMode) ? new FloorSpotMisses() : null);
-				shopSpot = FloorSpot(shop, out shopSpotIndoors, misses);
+				if (idle.Count > 0)
+				{
+					CityMarks.Spot pick = idle[Random.Range(0, idle.Count)];
+					shopSpot = pick.Position;
+					shopSpotYaw = pick.Yaw;
+					shopSpotIndoors = true;
+					shopSpotHow = "at one of the " + idle.Count + " free spots its signs mark";
+				}
+				else
+				{
+					FloorSpotMisses misses = ((TestLog.On || Player.m_debugMode) ? new FloorSpotMisses() : null);
+					shopSpot = FloorSpot(shop, out shopSpotIndoors, misses);
+					shopSpotYaw = float.NaN;
+					shopSpotHow = ((misses != null) ? misses.Describe() : "");
+				}
 				shopSpotIn = shop.Center;
 				shopSpotPicked = Time.time;
-				shopSpotHow = ((misses != null) ? misses.Describe() : "");
 			}
 			return(shopSpot);
 		}
 
 		/// <summary>
+		/// Lists the spots signs mark in a shop to stand idle at (see CityMarks.IdleIn) that the viking can take - no other
+		/// viking minding it keeps one within GatherClearance, it isn't the one the viking lately couldn't get to (see
+		/// IdleMissWait), and it's on the navmesh, each moved onto the navmesh
+		/// </summary>
+		/// <param name="shop">The shop</param>
+		/// <param name="others">The spots the other vikings minding their shops keep</param>
+		/// <returns>The spots</returns>
+		private List<CityMarks.Spot> FreeIdleSpots(VillagePaths.House shop, List<Vector3> others)
+		{
+			List<CityMarks.Spot> marked = CityMarks.IdleIn(village, shop);
+			if (marked.Count == 0)
+			{
+				return(marked);
+			}
+			List<Vector3> avoid = new List<Vector3>();
+			if (Time.time - idleMissedAt < IdleMissWait)
+			{
+				avoid.Add(idleMissed);
+			}
+			List<CityMarks.Spot> free = new List<CityMarks.Spot>();
+			foreach (CityMarks.Spot spot in CityMarks.Free(marked, others, avoid, GatherClearance))
+			{
+				CityMarks.Spot onNavmesh = spot;
+				if (Pathfinding.instance != null)
+				{
+					if (!NavmeshPoints.FindValidPoint(out Vector3 valid, spot.Position, IdleNavmeshReach, Pathfinding.AgentType.Humanoid))
+					{
+						continue;
+					}
+					onNavmesh.Position = valid;
+				}
+				free.Add(onNavmesh);
+			}
+			return(free);
+		}
+
+		/// <summary>
 		/// Works out whether a viking picks its spot in its shop again - when another viking minding it stands on it, when
 		/// it has none in this shop (never picked, picked in another shop, or let go after it gave up on its way there),
-		/// or when the navmesh it was picked on has since been built again without it
+		/// when the navmesh it was picked on has since been built again without it, or when it stands on the floor while
+		/// a spot a sign marks is free
 		/// </summary>
 		/// <param name="taken">Whether another viking minding it stands within GatherClearance of it</param>
 		/// <param name="unpicked">Whether it has no spot in this shop</param>
 		/// <param name="lost">Whether its spot is off the navmesh (see ShopSpotLost)</param>
+		/// <param name="idleWaits">Whether its spot is on the floor, no sign marking it, while one a sign marks is free</param>
 		/// <returns>True when it picks again</returns>
-		internal static bool RepickShopSpot(bool taken, bool unpicked, bool lost)
+		internal static bool RepickShopSpot(bool taken, bool unpicked, bool lost, bool idleWaits)
 		{
-			return(taken || unpicked || lost);
+			return(taken || unpicked || lost || idleWaits);
+		}
+
+		/// <summary>
+		/// Works out which way a viking minding its shop looks next - up to IdleLookSpread either side of the way the sign
+		/// marking its spot faces, or anywhere on a spot no sign marks
+		/// </summary>
+		/// <param name="facing">The way the sign faces, in degrees about the vertical, or NaN for no sign</param>
+		/// <param name="spread">How far to the side, from -1 to 1</param>
+		/// <param name="anywhere">A random direction, for a spot no sign marks</param>
+		/// <returns>The direction, level</returns>
+		internal static Vector3 MindShopLook(float facing, float spread, Vector2 anywhere)
+		{
+			if (float.IsNaN(facing))
+			{
+				Vector2 look = ((anywhere.sqrMagnitude > 0.0001f) ? anywhere.normalized : Vector2.up);
+				return(new Vector3(look.x, 0f, look.y));
+			}
+			float yaw = (facing + spread * IdleLookSpread) * Mathf.Deg2Rad;
+			return(new Vector3(Mathf.Sin(yaw), 0f, Mathf.Cos(yaw)));
 		}
 
 		/// <summary>
@@ -147,6 +250,7 @@ namespace VikingVillages
 			public bool Tavern => tavern;
 
 			private Vector3 spot;
+			private float facing = float.NaN;
 			private bool there;
 			private float until = -1f;
 			private float nextLook;
@@ -164,11 +268,12 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Picks the viking's spot in its shop
+			/// Picks the viking's spot in its shop, and which way it faces there
 			/// </summary>
 			public override void Begin()
 			{
 				spot = life.ShopSpot(shop);
+				facing = life.shopSpotYaw;
 			}
 
 			/// <summary>
@@ -199,6 +304,11 @@ namespace VikingVillages
 						life.LogShopMiss(shop, spot, true);
 						// A spot it couldn't get to is let go, so the next time it minds the shop it picks another
 						life.shopSpotIn = Vector3.zero;
+						if (!float.IsNaN(facing))
+						{
+							life.idleMissed = spot;
+							life.idleMissedAt = Time.time;
+						}
 						return(true);
 					}
 					there = true;
@@ -212,8 +322,7 @@ namespace VikingVillages
 				if (Time.time >= nextLook)
 				{
 					nextLook = Time.time + Random.Range(3f, 6f);
-					Vector2 look = Random.insideUnitCircle.normalized;
-					life.ai.LookTowards(new Vector3(look.x, 0f, look.y));
+					life.ai.LookTowards(MindShopLook(facing, Random.Range(-1f, 1f), Random.insideUnitCircle));
 				}
 				return(Time.time >= until);
 			}

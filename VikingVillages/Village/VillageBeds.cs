@@ -430,12 +430,15 @@ namespace VikingVillages
 		/// core, or one a player put up that brought a viking, that no player has claimed and no other viking holds - in
 		/// its home first, then the nearest, so the village's beds show whose they are before anyone sleeps in them. A
 		/// city's viking is only given a bed in its home that isn't shared (see Assignable), and never one in the Player
-		/// House
+		/// House, and a bed a sign marks as the bed of the one who works in its building is only given to them, first
+		/// (see GiveWorkBeds)
 		/// </summary>
 		/// <param name="village">The village, whose generator this client owns, with everything across it loaded</param>
 		/// <param name="vikings">Its PC vikings' ZDOs</param>
 		public static void AssignBeds(Village village, List<ZDO> vikings)
 		{
+			List<CityMarks.WorkBed> workBeds = CityMarks.WorkBeds(village);
+			GiveWorkBeds(vikings, workBeds);
 			List<ZNetView> free = null;
 			List<CityHomes.Place> places = null;
 			foreach (ZDO viking in vikings)
@@ -463,7 +466,7 @@ namespace VikingVillages
 				foreach (ZNetView bed in free)
 				{
 					bool inHome = (hasHouse && Village.InHouse(house, bed.transform.position, 0.5f));
-					if (CityPlayerHouse.HasBed(places, bed.GetZDO()) || !Assignable(places.Count > 0, CityHomes.DesignAt(places, bed.transform.position, 0.5f), inHome))
+					if (CityPlayerHouse.HasBed(places, bed.GetZDO()) || !Assignable(places.Count > 0, CityHomes.DesignAt(places, bed.transform.position, 0.5f), inHome) || CityMarks.IsWorkBed(workBeds, bed.GetZDO(), out CityHomes.Place _))
 					{
 						continue;
 					}
@@ -480,6 +483,37 @@ namespace VikingVillages
 				}
 				Hold(viking, best);
 				free.Remove(best);
+			}
+		}
+
+		/// <summary>
+		/// Gives each bed a sign marks as the bed of the one who works in its building (see CityMarks.WorkBeds) to that
+		/// viking as its own, when this client owns the viking and it doesn't hold the bed yet - taking it from any other
+		/// viking that held it, which is then given another - unless a player has claimed it or it's in the Player House
+		/// </summary>
+		/// <param name="vikings">The village's vikings' ZDOs</param>
+		/// <param name="workBeds">The beds signs mark</param>
+		private static void GiveWorkBeds(List<ZDO> vikings, List<CityMarks.WorkBed> workBeds)
+		{
+			foreach (CityMarks.WorkBed workBed in workBeds)
+			{
+				if (!workBed.Bed || workBed.Bed.m_nview == null || !workBed.Bed.m_nview.IsValid())
+				{
+					continue;
+				}
+				ZNetView view = workBed.Bed.m_nview;
+				ZDO bed = view.GetZDO();
+				if (bed.GetLong(ZDOVars.s_owner, 0L) != 0L || CityPlayerHouse.IsPiece(bed))
+				{
+					continue;
+				}
+				ZDO worker = vikings.Find((ZDO viking) => CityHomes.WorksIn(viking, workBed.Place));
+				if (worker == null || !worker.IsOwner() || (BedLink.Points(worker, bed) && VikingLink.Points(bed, worker)))
+				{
+					continue;
+				}
+				Hold(worker, view);
+				Plugin.Log.LogInfo("Beds: the bed at " + bed.GetPosition().ToString("F0") + " is marked for whoever works in the " + workBed.Place.Design + ", so it's given to the " + CityProfessions.Of(worker) + " who does");
 			}
 		}
 

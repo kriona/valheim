@@ -68,6 +68,49 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a profession is the one that works in a building of a design - the Jarl in the Jarl's house, a
+		/// Tavernkeeper in a tavern and a shopkeeper in its shop - whose bed a sign in the design can mark (see
+		/// CityPlan.BedSign)
+		/// </summary>
+		/// <param name="profession">The profession</param>
+		/// <param name="design">The design's file name, or null</param>
+		/// <returns>True when it is</returns>
+		internal static bool WorksIn(CityProfessions.Profession profession, string design)
+		{
+			bool runs = (profession == CityProfessions.Profession.Jarl || profession == CityProfessions.Profession.Tavernkeeper || CityProfessions.KeepsShop(profession));
+			return(runs && design != null && CityDesigns.Is(design, DesignFor(profession, true)));
+		}
+
+		/// <summary>
+		/// Checks whether a viking is the one who works in one of the city's buildings - of the profession that works
+		/// there (see WorksIn), calling it home
+		/// </summary>
+		/// <param name="viking">The viking's ZDO</param>
+		/// <param name="place">The building</param>
+		/// <returns>True when it is</returns>
+		internal static bool WorksIn(ZDO viking, Place place)
+		{
+			return(WorksIn(CityProfessions.Of(viking), place.Design) && Utils.DistanceXZ(viking.GetVec3(Village.HomeKey, Vector3.zero), place.House.Center) <= Match);
+		}
+
+		/// <summary>
+		/// Checks whether any profession works in a building of a design (see WorksIn)
+		/// </summary>
+		/// <param name="design">The design's file name, or null</param>
+		/// <returns>True when one does</returns>
+		internal static bool HasWorker(string design)
+		{
+			foreach (CityProfessions.Profession profession in System.Enum.GetValues(typeof(CityProfessions.Profession)))
+			{
+				if (WorksIn(profession, design))
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
 		/// The file names of the Smith's and Weaver's buildings, and of the Player House, which is no viking's home
 		/// </summary>
 		internal const string SmithName = "Smithy";

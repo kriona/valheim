@@ -9,6 +9,13 @@ namespace VikingVillages
 	internal partial class VillageLife
 	{
 		/// <summary>
+		/// How far ahead of every other bed a viking puts the bed a sign marks as the bed of the one who works in its
+		/// building, when it's the one (see CityMarks.WorkBeds) - ahead of the bed it holds as its own too, in the score
+		/// FindBed picks by
+		/// </summary>
+		private const float WorkBedFirst = 20000f;
+
+		/// <summary>
 		/// Resting at night - lying in a free bed in the village, or else sitting on a chair or the floor of its house -
 		/// and getting up in the morning, after a moment and maybe with a stretch
 		/// </summary>
@@ -444,7 +451,8 @@ namespace VikingVillages
 			/// - its own bed first, then one in its home, then the nearest, and notes it as the viking's own. The
 			/// outposts are left out otherwise, so no one sleeps out there. A city's viking only sleeps in its home or a
 			/// tavern, never the Player House, and a bed in the barracks is shared, never noted as anyone's (see CityHomes), nor one a city's guest
-			/// sleeps in. Passing over the bed it calls its own is logged, with why
+			/// sleeps in. A bed a sign marks as the bed of the one who works in its building (see CityMarks.WorkBeds) is
+			/// only ever theirs, and theirs ahead of any other. Passing over the bed it calls its own is logged, with why
 			/// </summary>
 			/// <returns>The bed, or null</returns>
 			private Bed FindBed()
@@ -454,6 +462,7 @@ namespace VikingVillages
 				bool hasOwn = VillageBeds.BedLink.IsSet(self);
 				List<CityHomes.Place> places = CityHomes.Places(life.village);
 				bool city = (places.Count > 0);
+				List<CityMarks.WorkBed> workBeds = (city ? CityMarks.WorkBeds(life.village) : new List<CityMarks.WorkBed>());
 				Bed best = null;
 				bool bestShared = false;
 				float bestScore = float.MaxValue;
@@ -480,12 +489,19 @@ namespace VikingVillages
 						continue;
 					}
 					bool shared = (city && CityHomes.SharedBed(design));
-					ZDO holder = (shared ? null : VillageBeds.Holder(zdo, life.village));
+					// A bed a sign marks is only ever the bed of the one who works in its building, who takes it whoever else
+					// holds it
+					bool workBed = CityMarks.IsWorkBed(workBeds, zdo, out CityHomes.Place workPlace);
+					if (workBed && !CityHomes.WorksIn(self, workPlace))
+					{
+						continue;
+					}
+					ZDO holder = ((shared || workBed) ? null : VillageBeds.Holder(zdo, life.village));
 					if (holder != null && holder != self)
 					{
 						continue;
 					}
-					float score = Vector3.Distance(view.transform.position, life.transform.position) + (inHome ? 0f : 1000f) - ((holder == self) ? 10000f : 0f);
+					float score = Vector3.Distance(view.transform.position, life.transform.position) + (inHome ? 0f : 1000f) - ((holder == self) ? 10000f : 0f) - (workBed ? WorkBedFirst : 0f);
 					if (score < bestScore)
 					{
 						best = candidate;
@@ -560,6 +576,10 @@ namespace VikingVillages
 				if (CityHomes.SharedBed(design))
 				{
 					return(where + " is in the " + design + ", whose beds are shared, the nearest free first");
+				}
+				if (CityMarks.IsWorkBed(CityMarks.WorkBeds(life.village), zdo, out CityHomes.Place workPlace) && !CityHomes.WorksIn(self, workPlace))
+				{
+					return(where + " is marked as the bed of whoever works in the " + workPlace.Design);
 				}
 				ZDO holder = VillageBeds.Holder(zdo, life.village);
 				if (holder != null && holder != self)

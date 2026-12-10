@@ -48,6 +48,74 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a tower's lookout keeps watch in the tower at its corner and a gate's in its gate, while the
+		/// patrols have no piece of the walls of their own
+		/// </summary>
+		[Fact]
+		public void FindsEachLookoutsTowerAndGate()
+		{
+			CityPlan plan = CityPlanTests.Make(1);
+			HashSet<int> towers = new HashSet<int>();
+			for (int index = 0; index < 4; index++)
+			{
+				int tower = CityWatch.PieceFor(plan, new CityWatch.Role(CityWatch.Kind.Tower, index));
+				Assert.Equal(CityWalls.Kind.Tower, plan.Walls.Pieces[tower].Kind);
+				towers.Add(tower);
+			}
+			Assert.Equal(4, towers.Count);
+			int gate = CityWatch.PieceFor(plan, new CityWatch.Role(CityWatch.Kind.Gate, 0));
+			Assert.Equal(CityWalls.Kind.Gate, plan.Walls.Pieces[gate].Kind);
+			Assert.Equal(gate, CityWatch.PieceFor(plan, new CityWatch.Role(CityWatch.Kind.Gate, 1)));
+			Assert.NotEqual(gate, CityWatch.PieceFor(plan, new CityWatch.Role(CityWatch.Kind.Gate, 2)));
+			Assert.Equal(-1, CityWatch.PieceFor(plan, new CityWatch.Role(CityWatch.Kind.Walls, 0)));
+			Assert.Equal(-1, CityWatch.PieceFor(plan, new CityWatch.Role(CityWatch.Kind.Streets, 1)));
+			Assert.Equal(-1, CityWatch.PieceFor(plan, new CityWatch.Role(CityWatch.Kind.Gate, plan.Walls.Gates.Length * 2)));
+		}
+
+		/// <summary>
+		/// Checks that a gate's guard by it stands idle only at the spots its gate marks on the ground, and the guard up
+		/// on it only at those up top, while a spot another piece of the walls marks is neither's
+		/// </summary>
+		[Fact]
+		public void SplitsAGatesIdleSpotsByHeight()
+		{
+			CityPlan plan = CityPlanTests.Make(1);
+			plan.IdleSpots.Clear();
+			int gate = CityWatch.PieceFor(plan, new CityWatch.Role(CityWatch.Kind.Gate, 0));
+			CityPlan.Mark ground = new CityPlan.Mark { Position = new Vector3(1f, 0f, 2f), Building = -1, Wall = gate };
+			CityPlan.Mark top = new CityPlan.Mark { Position = new Vector3(1f, CityWallTops.WalkwayRise, 2f), Building = -1, Wall = gate };
+			CityPlan.Mark elsewhere = new CityPlan.Mark { Position = new Vector3(5f, 0f, 2f), Building = -1, Wall = gate + 1 };
+			plan.IdleSpots.Add(ground);
+			plan.IdleSpots.Add(top);
+			plan.IdleSpots.Add(elsewhere);
+			CityPlan.Mark below = Assert.Single(CityWatch.IdleMarksFor(plan, new CityWatch.Role(CityWatch.Kind.Gate, 0)));
+			Assert.Equal(ground.Position, below.Position);
+			CityPlan.Mark above = Assert.Single(CityWatch.IdleMarksFor(plan, new CityWatch.Role(CityWatch.Kind.Gate, 1)));
+			Assert.Equal(top.Position, above.Position);
+			Assert.Empty(CityWatch.IdleMarksFor(plan, new CityWatch.Role(CityWatch.Kind.Walls, 0)));
+		}
+
+		/// <summary>
+		/// Checks that a spot to stand idle at is free only with no other viking's spot, nor one to avoid, within the
+		/// clearance across it, whatever the height, and that a kept spot is found again among them
+		/// </summary>
+		[Fact]
+		public void PicksFreeIdleSpots()
+		{
+			List<CityMarks.Spot> spots = new List<CityMarks.Spot>
+			{
+				new CityMarks.Spot { Position = new Vector3(0f, 0f, 0f) },
+				new CityMarks.Spot { Position = new Vector3(3f, 0f, 0f) },
+				new CityMarks.Spot { Position = new Vector3(6f, 0f, 0f) }
+			};
+			List<CityMarks.Spot> free = CityMarks.Free(spots, new List<Vector3> { new Vector3(0.5f, 2f, 0f) }, new List<Vector3> { new Vector3(6f, 0f, 1f) }, 1.25f);
+			CityMarks.Spot only = Assert.Single(free);
+			Assert.Equal(new Vector3(3f, 0f, 0f), only.Position);
+			Assert.Equal(1, CityMarks.IndexOf(spots, new Vector3(3.05f, 0f, 0f)));
+			Assert.Equal(-1, CityMarks.IndexOf(spots, new Vector3(3.5f, 0f, 0f)));
+		}
+
+		/// <summary>
 		/// Checks that a tower-top post jutting out past the walls stays in a Watch Viking's range, and the moat doesn't
 		/// </summary>
 		[Fact]
