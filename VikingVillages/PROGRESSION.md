@@ -25,7 +25,6 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 
 - Skills of 1-12, and at least 50 max health - 115 fully fed on the Meadows' best food
 - Has just eaten cooked boar meat, raspberries and grilled neck tail, and carries 5-6 more of them
-- Melee weapons and fists hit as hard as yours
 - Knows Eikthyr's power
 - The village's archer carries a bow and a melee weapon, the rest one weapon of any kind
 - 50% a helmet, 50% a cape, 20% a shield
@@ -39,7 +38,6 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 
 - Skills of 13-25, and at least 115 max health - 155 fully fed
 - Has just eaten cooked deer meat, blueberries and carrot soup, and carries 5-6 more of them
-- Melee weapons and fists hit as hard as yours
 - Knows Eikthyr's and the Elder's powers, using the Elder's on quests in fights that hurt, mining and chopping
 - A third carry only a bow, a third only a melee weapon and a third both - the village's archer has only the bow half the time
 - 50% a helmet, 50% a cape, 40% a shield
@@ -53,7 +51,6 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 
 - Skills of 26-37, and at least 155 max health - 175 fully fed
 - Has just eaten deer stew, cooked fish and turnip stew, and carries 5-6 more of them
-- Melee weapons and fists hit as hard as yours
 - Knows every power up to Bonemass's, using Bonemass's on quests against 3 or more creatures at once
 - A fifth carry only a bow, a fifth only a melee weapon and the rest both - the village's archer has only the bow a quarter of the time
 - 50% a helmet, 50% a cape, 60% a shield
@@ -67,7 +64,6 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 
 - Skills of 38-50, and at least 175 max health - 195 fully fed
 - Has just eaten sausages, onion soup and wolf jerky, and carries 5-6 more of them
-- Melee weapons and fists hit as hard as yours
 - Knows every power up to Moder's, using Moder's on long walks and on the roads of quests - both ways for one with no other power to keep for the work, and home from any - to go 10% faster, about 11% at sea
 - Always both a melee weapon and a bow, always their set's helmet and a cape that resists frost, and 80% a shield
 - 50% a Dverger circlet in place of a torch
@@ -82,7 +78,6 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 
 - Skills of 50-62, and at least 195 max health - 235 fully fed
 - Has just eaten cooked lox meat, bread and lox meat pie, and carries 5-6 more of them
-- Melee weapons and fists hit as hard as yours
 - Knows every power up to Yagluth's, using Yagluth's on quests against 3 or more creatures at once and foraging or finding bees
 - Always both a melee weapon and a bow - the Mountains' Draugr Fang, since the Plains have none - always their set's helmet and a cape, and always a shield
 - 70% a Dverger circlet in place of a torch
@@ -97,7 +92,6 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 
 - Skills of 63-75, and at least 235 max health - 270 fully fed
 - Has just eaten cooked hare meat, cooked seeker meat and a meat platter, and carries 5-6 more of them
-- Melee weapons and fists hit as hard as yours
 - Knows every power up to the Queen's, using the Queen's on quests against poison
 - Always both a melee weapon and a bow or crossbow, always their set's helmet and a cape, and always a shield
 - Always a Dverger circlet, and a wisp light worn on their belt against the mist
@@ -112,7 +106,6 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 
 - Skills of 76-87, and at least 270 max health - 325 fully fed
 - Has just eaten cooked asksvin tail, cooked volture meat and fiery svinstew, and carries 5-6 more of them
-- Melee weapons and fists hit as hard as yours
 - Knows every power, up to Fader's, using Fader's on quests against fire
 - Always both a melee weapon and a bow or crossbow, always their set's helmet and a cape, and always a shield
 - Always a Dverger circlet
@@ -127,7 +120,6 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 
 - Skills of 88-100, and at least 325 max health - 350 fully fed
 - Has just eaten cooked moose meat, cooked seal blubber and smoked moose meat, and carries 5-6 more of them
-- Melee weapons and fists hit as hard as yours
 - Knows every power, as in the Ashlands - Kall Fimbulbringer, the Deep North's boss, has no power to give
 - Always both a melee weapon and a bow or crossbow, always their set's helmet and a cape that resists frost, and always a shield
 - Always a Dverger circlet
