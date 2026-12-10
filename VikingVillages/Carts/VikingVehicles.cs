@@ -8,7 +8,8 @@ namespace VikingVillages
 	/// <summary>
 	/// Keeps players from taking the vikings' carts and boats while a viking is near enough to see - a player can reach
 	/// into a vikings' cart any time, but only pulls it or takes a vikings' boat's helm with no PC or NPC viking within
-	/// GuardReach, and then it's theirs, the vikings' no longer (see VillageCarts.Claim and VikingBoat.Claim)
+	/// GuardReach, and in or near a village only once it welcomes them (see VillageFavor), and then it's theirs, the
+	/// vikings' no longer (see VillageCarts.Claim and VikingBoat.Claim)
 	/// </summary>
 	/// <remarks>
 	/// A vikings' boat is one sailing with its crew (see VikingBoat), or any ship no player built, like a village's
@@ -63,6 +64,26 @@ namespace VikingVillages
 			bool near = VikingNear(view.transform.position);
 			looks[id] = new KeyValuePair<float, bool>(Time.time + LookInterval, near);
 			return(near);
+		}
+
+		/// <summary>
+		/// Says why the local player can't take a vikings' cart or boat - a viking near enough to see, or the village it
+		/// stands in or near doesn't welcome them (see VillageFavor)
+		/// </summary>
+		/// <param name="view">The cart's or boat's view</param>
+		/// <param name="seen">What's said when a viking is near, CartRefusal or BoatRefusal</param>
+		/// <returns>Why, or null when they can take it</returns>
+		public static string Refusal(ZNetView view, string seen)
+		{
+			if (Guarded(view))
+			{
+				return(seen);
+			}
+			if (view == null || !view.IsValid())
+			{
+				return(null);
+			}
+			return(VillageFavor.WhyNotLocal(Village.Find(view.transform.position)));
 		}
 
 		/// <summary>

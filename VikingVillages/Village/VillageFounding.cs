@@ -83,6 +83,11 @@ namespace VikingVillages
 		private const string Banner = "A New Village";
 		private const string Reminder = "Build unclaimed beds near the fire, under a roof, for Vikings to move in";
 
+		/// <summary>
+		/// What a player who didn't start a village is told when they try to disband it
+		/// </summary>
+		internal const string NotFounderNote = "Only the player who started this village can disband it";
+
 		private static GameObject prefab;
 		private static GameObject prefabHolder;
 
@@ -179,7 +184,7 @@ namespace VikingVillages
 			{
 				// The bonfire, or what's around it, may have changed while the player made up their mind
 				int returning = 0;
-				if (fire == null || !Offers(fire) || !CanStart(player, fire) || !Start(fire, out returning))
+				if (fire == null || !Offers(fire) || !CanStart(player, fire) || !Start(fire, player.GetPlayerID(), out returning))
 				{
 					return;
 				}
@@ -231,14 +236,14 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Asks a player whether to disband a village they started, and disbands it when they say yes, unless a ward
-		/// keeps them out
+		/// keeps them out - only the player who started it (see VillageFavor.IsFounder)
 		/// </summary>
 		/// <param name="player">The local player</param>
 		/// <param name="village">The village, one a player started (see Village.IsFounded)</param>
 		public static void TryDisband(Player player, Village village)
 		{
 			Fireplace fire = village.Fire();
-			if (!village.IsFounded() || !PrivateArea.CheckAccess((fire != null) ? fire.transform.position : village.Farm))
+			if (!VillageFavor.IsFounder(village, player) || !PrivateArea.CheckAccess((fire != null) ? fire.transform.position : village.Farm))
 			{
 				return;
 			}
@@ -537,12 +542,14 @@ namespace VikingVillages
 		/// <summary>
 		/// Puts a village's anchor down where a bonfire stands, set up with no houses, nothing to lay out or furnish and
 		/// no vikings, and makes the bonfire its fire - a village disbanded at the bonfire getting its name back, and the
-		/// vikings that left it coming back, as its beds bring vikings (see VillageDeparted)
+		/// vikings that left it coming back, as its beds bring vikings (see VillageDeparted) - noting the player who
+		/// started it, whom it always welcomes (see VillageFavor)
 		/// </summary>
 		/// <param name="fire">The bonfire</param>
+		/// <param name="founder">The ID of the player starting it</param>
 		/// <param name="returning">How many vikings are coming back</param>
 		/// <returns>False when the anchor's prefab is missing</returns>
-		private static bool Start(Fireplace fire, out int returning)
+		private static bool Start(Fireplace fire, long founder, out int returning)
 		{
 			returning = 0;
 			GameObject anchorPrefab = ((ZNetScene.instance != null) ? ZNetScene.instance.GetPrefab(AnchorHash) : null);
@@ -556,6 +563,7 @@ namespace VikingVillages
 			ZDO zdo = anchor.GetComponent<ZNetView>().GetZDO();
 			List<VillagePaths.House> none = new List<VillagePaths.House>();
 			VillagePaths.RecordFounded(zdo);
+			VillageFavor.NoteFounder(zdo, founder);
 			Village.RecordHouses(zdo, none);
 			VillageFurnishing.MarkFurnished(zdo);
 			fireView.ClaimOwnership();

@@ -101,7 +101,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Turns a village's ring on or off when the key is pressed while looking at its fire - or with the alt key held (see AltKey),
-		/// disbands a village a player started - makes another fire in a village a gathering fire or an ordinary one, or
+		/// disbands a village the player started, telling another player that only its founder can - makes another fire in a village a gathering fire or an ordinary one, or
 		/// starts a village at a bonfire a player built, opens the box to name a village when the naming key is pressed
 		/// at its fire, and keeps the rings shown around their villages - call it from the plugin's Update
 		/// </summary>
@@ -112,7 +112,14 @@ namespace VikingVillages
 			{
 				if (village != null && AltKey.Held() && village.IsFounded())
 				{
-					VillageFounding.TryDisband(player, village);
+					if (VillageFavor.IsFounder(village, player))
+					{
+						VillageFounding.TryDisband(player, village);
+					}
+					else
+					{
+						player.Message(MessageHud.MessageType.Center, VillageFounding.NotFounderNote);
+					}
 				}
 				else if (village != null)
 				{
@@ -214,7 +221,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The line a fire adds to its hover text for the key - showing or hiding the village's area on the village's
 		/// own fire, along with the village's name, how many of its vikings the player has met (see
-		/// VillageAcquaintances) and its other keys, making another fire in it a gathering fire or an
+		/// VillageAcquaintances), why it doesn't welcome them while it doesn't (see VillageFavor) and its other keys, making another fire in it a gathering fire or an
 		/// ordinary one, or starting a village at a bonfire a player built
 		/// </summary>
 		/// <param name="fire">The fire</param>
@@ -226,8 +233,9 @@ namespace VikingVillages
 			{
 				string name = VillageNames.Get(village);
 				string met = VillageAcquaintances.HoverLine(village);
-				string lines = ((name.Length > 0) ? "<color=orange>" + name + "</color>\n" : "") + ((met != null) ? met + "\n" : "") + Prompt((IsShown(village) ? "Hide" : "Show") + " village area");
-				if (VikingNames.CanName())
+				string unwelcome = VillageFavor.WhyNotLocal(village);
+				string lines = ((name.Length > 0) ? "<color=orange>" + name + "</color>\n" : "") + ((met != null) ? met + "\n" : "") + ((unwelcome != null) ? unwelcome + "\n" : "") + Prompt((IsShown(village) ? "Hide" : "Show") + " village area");
+				if (VikingNames.CanName() && unwelcome == null)
 				{
 					lines += "\n" + Prompt(VillageNames.NameKey.ToString(), ((name.Length > 0) ? "Rename village" : "Name village"));
 				}
@@ -236,7 +244,7 @@ namespace VikingVillages
 				{
 					lines += "\n" + Prompt(VillageDebugPanel.PanelKey.ToString(), (VillageDebugPanel.IsOn() ? "Hide debug sidebar" : "Show debug info in sidebar")) + "  " + DebugCopy.Prompt("Copy debug info");
 				}
-				return(village.IsFounded() ? lines + "\n" + Prompt(DisbandKeys(), "Disband village") : lines);
+				return(VillageFavor.IsFounder(village, Player.m_localPlayer) ? lines + "\n" + Prompt(DisbandKeys(), "Disband village") : lines);
 			}
 			if (GatherVillage(fire, out Village _))
 			{

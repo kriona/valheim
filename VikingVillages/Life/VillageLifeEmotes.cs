@@ -508,13 +508,31 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Comes over to a player who waves it over, when it's free and it isn't night (see ComeJob)
+		/// Says why the viking won't come to a player or go to their help - its village doesn't welcome them (see
+		/// VillageFavor)
+		/// </summary>
+		/// <param name="player">The player</param>
+		/// <returns>Why, or null when it will</returns>
+		private string WontHelp(Player player)
+		{
+			return(VillageFavor.WhyNot(VillageFavor.HomeOf(humanoid), player));
+		}
+
+		/// <summary>
+		/// Comes over to a player who waves it over, when it's free, it isn't night and its village welcomes them (see
+		/// ComeJob) - telling them why not when it doesn't
 		/// </summary>
 		/// <param name="player">The player</param>
 		/// <param name="known">Whether it knows them</param>
 		/// <param name="free">Whether it's free to stop</param>
 		private void ComeHere(Player player, bool known, bool free)
 		{
+			string why = WontHelp(player);
+			if (why != null)
+			{
+				player.Message(MessageHud.MessageType.Center, why);
+				return;
+			}
 			string name = player.GetPlayerName();
 			if (IsNight())
 			{
@@ -980,7 +998,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Goes to a player's help against an enemy they point out or cower from - a viking that fights and has no
 		/// fight already goes after it, the way it answers another viking's distress (see OnDistress), the nearest
-		/// calling out as it goes
+		/// calling out as it goes - unless its village doesn't welcome them, when the nearest tells them why
 		/// </summary>
 		/// <param name="player">The player</param>
 		/// <param name="emote">The emote, point or cower</param>
@@ -995,6 +1013,15 @@ namespace VikingVillages
 			Character enemy = ((found != null) ? found.GetComponent<Character>() : null);
 			if (enemy == null || enemy.IsDead() || !BaseAI.IsEnemy(humanoid, enemy))
 			{
+				return;
+			}
+			string why = WontHelp(player);
+			if (why != null)
+			{
+				if (context.Rank == 0)
+				{
+					player.Message(MessageHud.MessageType.Center, why);
+				}
 				return;
 			}
 			Interrupt("helping a player");

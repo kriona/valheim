@@ -327,7 +327,7 @@ Afterwards, they pick up what the dead Viking dropped, the way they [pick up kil
 
 A Viking in their free time drops it to answer some of your emotes (see [Emotes](LOGIC.md#emotes) in LOGIC.md). Free time means strolling, standing about, petting an animal, keeping a lookout, talking, at the fire without needing its warmth, or already answering one:
 
-- **Come over** when you wave them over by day: they walk, or run from more than 10 meters off, to 1.8 meters from you and stay facing you for 10 seconds. They give up after 20 seconds of trying, or when you get more than 40 meters away. The same happens when you cry or despair, with them comforting you.
+- **Come over** when you wave them over by day, once their village welcomes you (see [Being Welcome](LOGIC.md#being-welcome)): they walk, or run from more than 10 meters off, to 1.8 meters from you and stay facing you for 10 seconds. They give up after 20 seconds of trying, or when you get more than 40 meters away. The same happens when you cry or despair, with them comforting you.
 - **Sit with you** when you sit on the floor: they sit 1.1 meters to the side of you, facing your way. They give up after 20 seconds of trying to get there, sit where they got to when that's within 3 meters, and stay down until you get up, for 5 seconds to 3 minutes.
 - **Sit at the fire** when you rest or relax within 8 meters of a gathering fire: the 2 nearest within 25 meters come, sitting on the ring you're on, a step to either side of you, the same way.
 - **Dance** when you dance, headbang or vibe: they dance on the spot, facing you, until within 1.5 seconds of you stopping, or for 3 minutes at most.

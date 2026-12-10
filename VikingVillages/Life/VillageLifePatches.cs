@@ -80,7 +80,8 @@ namespace VikingVillages
 
 	/// <summary>
 	/// Has right-clicking an item in an open viking's inventory make the viking take it off when it wears it, or put it
-	/// on when it doesn't, rather than the player using it (see VikingInventory.Toggle)
+	/// on when it doesn't, rather than the player using it (see VikingInventory.Toggle) - unless its village doesn't
+	/// welcome the player, when the inventory is only to look at (see ViewOnlyChests)
 	/// </summary>
 	[HarmonyPatch(typeof(InventoryGui), nameof(InventoryGui.OnRightClickItem))]
 	public static class VikingInventoryRightClickPatch
@@ -88,16 +89,20 @@ namespace VikingVillages
 		/// <summary>
 		/// Has the viking take the item off or put it on, and skips the game's use of it, in the viking's inventory
 		/// </summary>
+		/// <param name="__instance">The game's inventory window</param>
 		/// <param name="grid">The grid clicked in</param>
 		/// <param name="item">The item, or null</param>
 		/// <returns>False in a viking's inventory, to skip the game's use</returns>
-		private static bool Prefix(InventoryGrid grid, ItemDrop.ItemData item)
+		private static bool Prefix(InventoryGui __instance, InventoryGrid grid, ItemDrop.ItemData item)
 		{
 			if (grid == null || !VikingInventory.IsVikingInventory(grid.GetInventory()))
 			{
 				return(true);
 			}
-			VikingInventory.Toggle(item);
+			if (!ViewOnlyChests.Showing(__instance))
+			{
+				VikingInventory.Toggle(item);
+			}
 			return(false);
 		}
 	}
@@ -134,16 +139,16 @@ namespace VikingVillages
 	}
 
 	/// <summary>
-	/// Leaves out a chest's take-all and place-stacks buttons while a viking's inventory or the village's stock (see
-	/// VillageStock) is open, and puts them back for a chest
+	/// Leaves out a chest's take-all and place-stacks buttons while a viking's inventory or a chest shown only to look
+	/// at (see ViewOnlyChests) is open, and puts them back for a chest
 	/// </summary>
 	[HarmonyPatch(typeof(InventoryGui), nameof(InventoryGui.UpdateContainer))]
 	public static class VikingInventoryButtonsPatch
 	{
 		/// <summary>
-		/// Hides or shows the buttons as the window shows a viking's inventory or the village's stock or not - leaving
-		/// them as they are while it shows no container, since the game lets go of the container as the window closes
-		/// but keeps its panel showing while it fades out
+		/// Hides or shows the buttons as the window shows a viking's inventory or a chest only to look at or not -
+		/// leaving them as they are while it shows no container, since the game lets go of the container as the window
+		/// closes but keeps its panel showing while it fades out
 		/// </summary>
 		/// <param name="__instance">The game's inventory window</param>
 		private static void Postfix(InventoryGui __instance)
@@ -152,7 +157,7 @@ namespace VikingVillages
 			{
 				return;
 			}
-			bool shown = !(VikingInventory.Showing(__instance) || VillageStock.Showing(__instance));
+			bool shown = !(VikingInventory.Showing(__instance) || ViewOnlyChests.Showing(__instance));
 			Show(__instance.m_takeAllButton, shown);
 			Show(__instance.m_stackAllButton, shown);
 		}
@@ -173,19 +178,30 @@ namespace VikingVillages
 
 	/// <summary>
 	/// Leaves out placing stacks by holding the use key while a viking's inventory or the village's stock is open, the
-	/// way a chest's are placed
+	/// way a chest's are placed, and at a city's chest while the city doesn't welcome the player (see ViewOnlyChests)
 	/// </summary>
 	[HarmonyPatch(typeof(Container), nameof(Container.StackAll))]
 	public static class VikingInventoryStackPatch
 	{
 		/// <summary>
-		/// Skips placing stacks into the viking's inventory or the village's stock
+		/// Skips placing stacks into the viking's inventory, the village's stock or a city's chest only to look at, telling
+		/// the player why for the city's chest
 		/// </summary>
 		/// <param name="__instance">The chest</param>
-		/// <returns>False for either, to skip it</returns>
+		/// <returns>False for any of them, to skip it</returns>
 		private static bool Prefix(Container __instance)
 		{
-			return(!VikingInventory.IsVikingInventory(__instance.m_inventory) && !VillageStock.IsStock(__instance.m_inventory));
+			if (VikingInventory.IsVikingInventory(__instance.m_inventory) || VillageStock.IsStock(__instance.m_inventory))
+			{
+				return(false);
+			}
+			string why = ViewOnlyChests.WhyNot(__instance);
+			if (why == null)
+			{
+				return(true);
+			}
+			VillageFavor.Refuse(why);
+			return(false);
 		}
 	}
 

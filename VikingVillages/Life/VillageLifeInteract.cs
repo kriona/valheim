@@ -12,8 +12,9 @@ namespace VikingVillages
 	{
 		/// <summary>
 		/// Has a player talk to the viking, or with the alternate key down name it, when it's a PC viking that isn't
-		/// their enemy - its owner answers. A traveler can't be named, and a city's Merchant opens their shop in place of
-		/// talking (see TraderWindow.AskShop)
+		/// their enemy - its owner answers. A traveler can't be named, nor a viking whose village doesn't welcome the
+		/// player (see VillageFavor), who's told why, and a city's Merchant opens their shop in place of talking (see
+		/// TraderWindow.AskShop)
 		/// </summary>
 		/// <param name="user">Who's talking to it</param>
 		/// <param name="hold">Whether the key is held</param>
@@ -27,7 +28,12 @@ namespace VikingVillages
 			}
 			if (AltKey.Use(alt))
 			{
-				if (VikingNames.CanName() && TextInput.instance != null && !IsTraveler())
+				string why = VillageFavor.WhyNotLocal(VillageFavor.HomeOf(humanoid));
+				if (why != null)
+				{
+					VillageFavor.Refuse(why);
+				}
+				else if (VikingNames.CanName() && TextInput.instance != null && !IsTraveler())
 				{
 					TextInput.instance.RequestText(this, "$hud_rename", VikingNames.MaxLength);
 					naming = this;

@@ -293,6 +293,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the local player's placement ghost was snapped onto a piece waiting to be built back this frame
+		/// (see Snap)
+		/// </summary>
+		/// <returns>True when it was</returns>
+		public static bool Snapped()
+		{
+			return(snappedTo != null && snappedFrame == Time.frameCount);
+		}
+
+		/// <summary>
 		/// Finds the piece shown, of a prefab, that the player's aim meets first (see RebuildGhostRules.Aimed) - the
 		/// camera's ray against the box around the piece, turned the way the piece faces
 		/// </summary>

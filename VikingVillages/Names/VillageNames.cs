@@ -474,7 +474,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Opens the box to name a village for the local player, unless a ward keeps them out of its fire or they may not
-		/// see names other players type
+		/// see names other players type - or tells them why the village doesn't welcome them, when it doesn't (see
+		/// VillageFavor)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="fire">Its fire, looked at</param>
@@ -482,6 +483,12 @@ namespace VikingVillages
 		{
 			if (TextInput.instance == null || !VikingNames.CanName() || !PrivateArea.CheckAccess(fire.transform.position))
 			{
+				return;
+			}
+			string why = VillageFavor.WhyNotLocal(village);
+			if (why != null)
+			{
+				VillageFavor.Refuse(why);
 				return;
 			}
 			TextInput.instance.RequestText(new NameBox(village), Topic, MaxLength);

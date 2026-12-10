@@ -84,8 +84,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a player can close a door or chest to the vikings, or open it to them again - one a player built,
-		/// and in a city only one of its Player House's (see CityPlayerHouse)
+		/// Checks whether the local player can close a door or chest to the vikings, or open it to them again - one a
+		/// player built, in a city only one of its Player House's (see CityPlayerHouse), and in a village only once it
+		/// welcomes them (see VillageFavor)
 		/// </summary>
 		/// <param name="view">The piece</param>
 		/// <returns>True when they can</returns>
@@ -95,11 +96,16 @@ namespace VikingVillages
 			{
 				return(false);
 			}
+			Vector3 position = view.transform.position;
+			Village village = Village.Find(position);
+			if (village != null && (village.Contains(position) || village.InHouse(position, 1f)) && !VillageFavor.LikesLocal(village))
+			{
+				return(false);
+			}
 			if (CityPlayerHouse.IsPiece(view.GetZDO()))
 			{
 				return(true);
 			}
-			Village village = Village.Find(view.transform.position);
 			return(village == null || !village.IsCity());
 		}
 
