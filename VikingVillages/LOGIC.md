@@ -111,7 +111,7 @@ Everything Viking Villages does, in full. The [README](README.md) has the short 
 ### Taking the Vikings' Carts and Boats
 
 - The Vikings' carts and boats are a village's cart, a trader's cart, a traveling Viking's cart, the boats Vikings sail across the sea, a village's moored boat and any boat Vikings leave for a village - any ship no player built
-- You can open one of their carts and take what's in it any time, but while a PC or NPC Viking is within 100 meters you can't hook it up, and you can't take the helm of one of their boats - "The Vikings would see you take their cart" (or boat). A cart shows only its name then, with no prompt to pull it
+- You can open one of their carts and take what's in it any time - all but a trader's cart, which shows only its name and won't open - but while a PC or NPC Viking is within 100 meters you can't hook it up, and you can't take the helm of one of their boats - "The Vikings would see you take their cart" (or boat). A cart shows only its name then, with no prompt to pull it
 - In or near a village that doesn't welcome you, you can't take them even with no Viking that near, and are told why (see [Being Welcome](#being-welcome))
 - With no Viking that near, it's abandoned, and hooking the cart up or taking the boat's helm makes it yours, as if you'd built it: the Vikings leave it alone from then on, and it drops all of what it's built from when it breaks. A village whose cart you take builds another, and a Viking whose cart you take goes on without it
 - A village notes neither carts nor boats among its building pieces, so its Vikings never build one back where it stood
