@@ -460,7 +460,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Lit with standing wood torches by its doors and along its paths, fueled with resin
 - Keeps beehives - one outside each farmhouse that had a wild hive, and up to 6 built with queen bees
 - A karve by the water, at a dock of wood floors and core wood poles
-- 10% chance a day of a traveling Viking
+- 10% chance a day of a traveling Viking, and 10% of a wandering trader (see [Events](#events))
 
 ### Swamp Village
 
@@ -479,7 +479,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Lit with standing wood torches by its doors and along its paths, fueled with resin
 - No beehives, as bees don't live in the Swamp
 - A karve by the water, at a dock of wood floors and core wood poles
-- 10% chance a day of a traveling Viking
+- 10% chance a day of a traveling Viking, and 10% of a wandering trader (see [Events](#events))
 
 ### Mountains Village
 
@@ -496,7 +496,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Lit with standing wood torches by its doors and along its paths, fueled with resin
 - No beehives, as bees don't live in the Mountains
 - No boat and no dock
-- 10% chance a day of a traveling Viking
+- 10% chance a day of a traveling Viking, and 10% of a wandering trader (see [Events](#events))
 
 ### Plains Village
 
@@ -513,7 +513,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Lit with standing wood torches by its doors and along its paths, fueled with resin
 - Keeps beehives - one outside each farmhouse that had a wild hive, and up to 6 built with queen bees
 - A longship by the water, at a dock of wood floors and darkwood poles, whose tar it gathers at the tar pits
-- 10% chance a day of a traveling Viking
+- 10% chance a day of a traveling Viking, and 10% of a wandering trader (see [Events](#events))
 
 ### Mistlands Village
 
