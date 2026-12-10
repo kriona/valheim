@@ -9,8 +9,8 @@ namespace VikingVillages.Tests
 	public class CityFarmsTests
 	{
 		/// <summary>
-		/// Checks that each gate gets a farm with everything it has - a farmhouse, every field, a pen, a windmill, a ward,
-		/// two carts and a signpost - and that nothing on it overlaps anything else, the path or the other farm, or lies
+		/// Checks that each gate gets a farm with everything it has - a farmhouse, every field, a pen, its windmills, a
+		/// ward, two carts and a signpost - and that nothing on it overlaps anything else, the path or the other farm, or lies
 		/// on the moat's side of where the farm starts
 		/// </summary>
 		/// <param name="seed">The city's seed</param>
@@ -30,7 +30,7 @@ namespace VikingVillages.Tests
 				Assert.Single(farm.Things.FindAll((CityFarms.Thing thing) => thing.Kind == CityFarms.Kind.Farmhouse));
 				Assert.Equal(CityFarms.Fields.Length, farm.Things.FindAll((CityFarms.Thing thing) => thing.Kind == CityFarms.Kind.Field).Count);
 				Assert.Single(farm.Things.FindAll((CityFarms.Thing thing) => thing.Kind == CityFarms.Kind.Pen));
-				Assert.Single(farm.Things.FindAll((CityFarms.Thing thing) => thing.Kind == CityFarms.Kind.Windmill));
+				Assert.Equal(CityFarms.WindmillCount, farm.Things.FindAll((CityFarms.Thing thing) => thing.Kind == CityFarms.Kind.Windmill).Count);
 				Assert.Single(farm.Things.FindAll((CityFarms.Thing thing) => thing.Kind == CityFarms.Kind.Ward));
 				Assert.Equal(2, farm.Things.FindAll((CityFarms.Thing thing) => thing.Kind == CityFarms.Kind.Cart).Count);
 				Assert.Single(farm.Things.FindAll((CityFarms.Thing thing) => thing.Kind == CityFarms.Kind.Signpost));
@@ -232,6 +232,78 @@ namespace VikingVillages.Tests
 				}
 			}
 			Assert.True(stepped, "no farm stepped up the rising ground");
+		}
+
+		/// <summary>
+		/// Checks that a windmill's hub is sheltered only in the directions the game looks in that pass through something
+		/// tall within reach - straight across and climbing toward a tall thing beside it, only straight across toward one
+		/// a little taller than the hub, and not at all by one lower than the hub, past reach or off to the side
+		/// </summary>
+		[Fact]
+		public void ShelterLooksTheGamesWays()
+		{
+			Vector2 hub = Vector2.zero;
+			float height = CityFarms.HubHeight;
+			Assert.Equal(0, CityFarms.Sheltered(hub, height, new List<CityFarms.Tall>()));
+			CityFarms.Tall tower = new CityFarms.Tall { Box = CityLayout.Box.Of(new Vector2(10f, -1f), new Vector2(12f, 1f)), Bottom = 0f, Top = 100f };
+			Assert.Equal(2, CityFarms.Sheltered(hub, height, new List<CityFarms.Tall> { tower }));
+			CityFarms.Tall shed = new CityFarms.Tall { Box = tower.Box, Bottom = 0f, Top = height + 5f };
+			Assert.Equal(1, CityFarms.Sheltered(hub, height, new List<CityFarms.Tall> { shed }));
+			CityFarms.Tall low = new CityFarms.Tall { Box = tower.Box, Bottom = 0f, Top = height - 1f };
+			Assert.Equal(0, CityFarms.Sheltered(hub, height, new List<CityFarms.Tall> { low }));
+			CityFarms.Tall far = new CityFarms.Tall { Box = CityLayout.Box.Of(new Vector2(CityFarms.ShelterReach + 1f, -1f), new Vector2(CityFarms.ShelterReach + 3f, 1f)), Bottom = 0f, Top = 100f };
+			Assert.Equal(0, CityFarms.Sheltered(hub, height, new List<CityFarms.Tall> { far }));
+			CityFarms.Tall between = new CityFarms.Tall { Box = CityLayout.Box.Of(new Vector2(19f, 7f), new Vector2(21f, 9f)), Bottom = 0f, Top = 100f };
+			Assert.Equal(0, CityFarms.Sheltered(hub, height, new List<CityFarms.Tall> { between }));
+			CityFarms.Tall diagonal = new CityFarms.Tall { Box = CityLayout.Box.Of(new Vector2(9f, 9f), new Vector2(11f, 11f)), Bottom = 0f, Top = 100f };
+			Assert.Equal(2, CityFarms.Sheltered(hub, height, new List<CityFarms.Tall> { diagonal }));
+		}
+
+		/// <summary>
+		/// Checks that a design's top is its highest piece's middle and a little more, and that a city's walls stand
+		/// taller than a windmill's hub, so they shelter one beside them
+		/// </summary>
+		[Fact]
+		public void MeasuresHeights()
+		{
+			CityFarms.Heights heights = CityFarms.Measure(CityPlanTests.Designs());
+			Assert.True(heights.Walls > CityFarms.HubHeight);
+			Assert.True(heights.Towers > heights.Walls);
+			Assert.True(heights.TowerHalf > 0f);
+			Assert.True(heights.Farmhouse > 0f);
+			Assert.Equal(0f, CityFarms.DesignTop(null));
+		}
+
+		/// <summary>
+		/// Checks that no farm's windmill shelters another's sails, in either farm, so each one turns as freely as the
+		/// walls and farmhouses around it let it
+		/// </summary>
+		/// <param name="seed">The city's seed</param>
+		[Theory]
+		[InlineData(1)]
+		[InlineData(42)]
+		public void WindmillsLeaveEachOtherClear(int seed)
+		{
+			CityPlan plan = CityPlanTests.Make(seed);
+			CityFarms.Heights heights = CityFarms.Measure(CityPlanTests.Designs());
+			List<CityFarms.Thing> windmills = new List<CityFarms.Thing>();
+			foreach (CityFarms.Farm farm in plan.Farms)
+			{
+				windmills.AddRange(farm.Things.FindAll((CityFarms.Thing thing) => thing.Kind == CityFarms.Kind.Windmill));
+			}
+			Assert.Equal(plan.Farms.Count * CityFarms.WindmillCount, windmills.Count);
+			foreach (CityFarms.Thing windmill in windmills)
+			{
+				List<CityFarms.Tall> others = new List<CityFarms.Tall>();
+				foreach (CityFarms.Thing other in windmills)
+				{
+					if (other != windmill && CityFarms.TallOf(other, heights, out CityFarms.Tall tall))
+					{
+						others.Add(tall);
+					}
+				}
+				Assert.Equal(0, CityFarms.Sheltered(windmill.Center, windmill.Level + CityFarms.HubHeight, others));
+			}
 		}
 
 		/// <summary>

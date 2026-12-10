@@ -444,7 +444,7 @@ namespace VikingVillages
 			VillageBlueprints.Design farmhouse = designs.Farmhouse;
 			Vector2 farmhouseHalf = ((farmhouse != null) ? farmhouse.Half : Vector2.zero);
 			Vector2 farmhouseDoor = ((farmhouse != null) ? new Vector2(farmhouse.DoorDirection.x, farmhouse.DoorDirection.z) : new Vector2(0f, 1f));
-			plan.Farms = CityFarms.Lay(plan.Walls, plan.MoatTo + CityFarms.StartPastMoat, farmhouseHalf, farmhouseDoor, spacing, fromLevel);
+			plan.Farms = CityFarms.Lay(plan.Walls, plan.MoatTo + CityFarms.StartPastMoat, farmhouseHalf, farmhouseDoor, spacing, CityFarms.Measure(designs), fromLevel);
 			// Inside the ground the walls' Areas already take in, so they add none of their own
 			plan.Landings = CityFarms.Landings(plan.Walls, plan.MoatTo + CityFarms.StartPastMoat);
 			foreach (CityFarms.Farm farm in plan.Farms)

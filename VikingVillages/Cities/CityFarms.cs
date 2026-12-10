@@ -6,13 +6,20 @@ namespace VikingVillages
 	/// <summary>
 	/// Lays out the farm outside each of a city's first FarmCount gates - a stone path running straight out from the
 	/// gate's road, its farmhouse beside the path closest to the gate, its fields of onions, barley and flax, a lox pen,
-	/// a windmill, a ward, two carts and a signpost - each placed on the free ground nearest the gate and the path, in
-	/// the city's coordinates (see CityLayout)
+	/// WindmillCount windmills, a ward, two carts and a signpost - each placed on the free ground nearest the gate and
+	/// the path, in the city's coordinates (see CityLayout)
 	/// </summary>
 	/// <remarks>
 	/// A field is sized by its plants, rows and columns of them at its crop's spacing, and fenced with room to walk
 	/// inside, with its gate on the side toward the path. Nothing is placed on the moat's side of where the farm
 	/// starts, or on the other farm.
+	///
+	/// A windmill grinds slower the more of the directions the game looks in from its hub are sheltered within
+	/// ShelterReach (see Windmill.GetPowerOutput), so each is weighed by how many the walls, towers, farmhouses and the
+	/// windmills placed before it shelter, as well as by how far it stands from the gate. The city's coordinates run
+	/// along the world's, like those directions, so windmills standing at an angle between two of them leave each
+	/// other's clear. The windmills are placed last, within the ground the rest of the farm spreads across while
+	/// there's room, so spreading them out never takes them past the farm's fields.
 	///
 	/// A farm's ground steps up or down with the world's in terraces, each flat across the whole farm, out from the
 	/// walls - the first at the city's height, by the moat. A thing goes on the terrace it lies on; one reaching out past
@@ -191,6 +198,77 @@ namespace VikingVillages
 		internal static readonly Vector2 WardHalf = new Vector2(1f, 1f);
 		internal static readonly Vector2 CartHalf = new Vector2(1.5f, 2.5f);
 		internal static readonly Vector2 SignpostHalf = new Vector2(0.5f, 0.5f);
+
+		/// <summary>
+		/// How many windmills each farm has
+		/// </summary>
+		internal const int WindmillCount = 5;
+
+		/// <summary>
+		/// How high above its terrace a windmill's hub stands on its base, where the game looks out from to see how
+		/// sheltered it is, and how far its sails and the shaft they turn on reach from it, in meters
+		/// </summary>
+		internal const float HubHeight = 5.85f;
+		internal const float SailReach = 3.5f;
+
+		/// <summary>
+		/// How far the game looks from a windmill's hub for what shelters it, in meters (see Cover.GetCoverForPoint), and
+		/// how much a direction sheltered weighs against a windmill's spot, as meters farther out from the gate
+		/// </summary>
+		internal const float ShelterReach = 30f;
+		internal const float ShelterCost = 8f;
+
+		/// <summary>
+		/// How far above the middle of a design's highest piece its top is taken to stand, in meters
+		/// </summary>
+		private const float PieceTop = 1f;
+
+		/// <summary>
+		/// The directions the game looks in from a windmill's hub, other than straight up, which nothing around a farm
+		/// stands over (see Cover.CreateCoverRays) - each looks ShelterReach out, however far it climbs
+		/// </summary>
+		private static readonly Vector3[] ShelterRays =
+		{
+			new Vector3(1f, 0f, 0f),
+			new Vector3(-1f, 0f, 0f),
+			new Vector3(0f, 0f, 1f),
+			new Vector3(0f, 0f, -1f),
+			new Vector3(-1f, 0f, -1f),
+			new Vector3(1f, 0f, -1f),
+			new Vector3(-1f, 0f, 1f),
+			new Vector3(1f, 0f, 1f),
+			new Vector3(-1f, 1f, 0f),
+			new Vector3(1f, 1f, 0f),
+			new Vector3(0f, 1f, 1f),
+			new Vector3(0f, 1f, -1f),
+			new Vector3(-1f, 1f, -1f),
+			new Vector3(1f, 1f, -1f),
+			new Vector3(-1f, 1f, 1f),
+			new Vector3(1f, 1f, 1f)
+		};
+
+		/// <summary>
+		/// How tall the city's walls and gates, its towers and its farmhouse stand above the ground they're built on, and
+		/// half the ground a tower takes, in meters
+		/// </summary>
+		internal struct Heights
+		{
+			public float Walls;
+			public float Towers;
+			public float TowerHalf;
+			public float Farmhouse;
+		}
+
+		/// <summary>
+		/// Something standing tall around the farms that can shelter a windmill - the ground it takes, and the heights its
+		/// bottom and top stand at, from the city's
+		/// </summary>
+		internal struct Tall
+		{
+			public CityLayout.Box Box;
+			public float Bottom;
+			public float Top;
+		}
 
 		/// <summary>
 		/// One thing on a farm - what it is, for a field its crop, plants and spacing, its half size across and along in
@@ -439,21 +517,172 @@ namespace VikingVillages
 		/// half when there's none</param>
 		/// <param name="farmhouseDoor">Which way the farmhouse's doors face in its design</param>
 		/// <param name="spacing">The spacing of a crop's plants, in meters, by its key</param>
+		/// <param name="heights">How tall the walls, towers and farmhouse stand, for what shelters the windmills</param>
 		/// <param name="ground">The world's height at a point in the city's coordinates, from the city's height, for the
 		/// farms' terraces, or null to lay them on one terrace at the city's height</param>
 		/// <returns>The farms, one for each of those gates</returns>
-		internal static List<Farm> Lay(CityWalls.Plan walls, float start, Vector2 farmhouse, Vector2 farmhouseDoor, System.Func<string, float> spacing, System.Func<Vector2, float> ground = null)
+		internal static List<Farm> Lay(CityWalls.Plan walls, float start, Vector2 farmhouse, Vector2 farmhouseDoor, System.Func<string, float> spacing, Heights heights, System.Func<Vector2, float> ground = null)
 		{
 			List<Farm> farms = new List<Farm>();
 			List<CityLayout.Box> taken = new List<CityLayout.Box>();
+			List<Tall> talls = WallsTall(walls, heights);
 			for (int i = 0; i < Mathf.Min(walls.Gates.Length, FarmCount); i++)
 			{
 				int side = GateSide(walls, walls.Gates[i]);
-				Farm farm = LayOne(walls, side, walls.Gates[i], start, farmhouse, farmhouseDoor, spacing, taken, ground);
+				Farm farm = LayOne(walls, side, walls.Gates[i], start, farmhouse, farmhouseDoor, spacing, taken, ground, heights, talls);
 				farms.Add(farm);
 				taken.Add(farm.Box.Grow(Gap));
 			}
 			return(farms);
+		}
+
+		/// <summary>
+		/// Measures how tall a city's walls and gates, towers and farmhouse stand, and half the ground a tower takes
+		/// </summary>
+		/// <param name="designs">The city's designs</param>
+		/// <returns>The heights, 0 for a design that's missing</returns>
+		internal static Heights Measure(CityDesigns designs)
+		{
+			Heights heights = new Heights();
+			heights.Walls = Mathf.Max(DesignTop(designs.Wall), DesignTop(designs.Gate));
+			heights.Towers = DesignTop(designs.Tower);
+			heights.TowerHalf = ((designs.Tower != null) ? Mathf.Max(designs.Tower.Half.x, designs.Tower.Half.y) : 0f);
+			heights.Farmhouse = DesignTop(designs.Farmhouse);
+			return(heights);
+		}
+
+		/// <summary>
+		/// Gets how tall a design stands above the ground it's built on - its highest piece's middle, and PieceTop more
+		/// </summary>
+		/// <param name="design">The design, with its ground markers taken out, or null</param>
+		/// <returns>The height, in meters, or 0 for no design or one with no pieces</returns>
+		internal static float DesignTop(VillageBlueprints.Design design)
+		{
+			if (design == null || design.Parts.Count == 0)
+			{
+				return(0f);
+			}
+			float top = float.MinValue;
+			foreach (VillageBlueprints.Part part in design.Parts)
+			{
+				top = Mathf.Max(top, part.Position.y);
+			}
+			return(top + PieceTop);
+		}
+
+		/// <summary>
+		/// Gets what of a city's walls stands tall around its farms - the walls and gates all along the line, out to
+		/// their outer face, standing up from the moat's floor, and each tower over its own ground
+		/// </summary>
+		/// <param name="walls">The city's walls</param>
+		/// <param name="heights">How tall the walls and towers stand</param>
+		/// <returns>The walls' and towers' tall things</returns>
+		internal static List<Tall> WallsTall(CityWalls.Plan walls, Heights heights)
+		{
+			List<Tall> talls = new List<Tall>();
+			talls.Add(new Tall { Box = walls.Line.Grow(CityParts.WallFace), Bottom = float.MinValue, Top = heights.Walls });
+			foreach (CityWalls.Placed piece in walls.Pieces)
+			{
+				if (piece.Kind == CityWalls.Kind.Tower)
+				{
+					talls.Add(new Tall { Box = CityLayout.Box.Around(piece.Position, new Vector2(heights.TowerHalf, heights.TowerHalf)), Bottom = float.MinValue, Top = heights.Towers });
+				}
+			}
+			return(talls);
+		}
+
+		/// <summary>
+		/// Gets what a farm's thing stands tall as, for what shelters the windmills - a farmhouse its own height above its
+		/// terrace, and a windmill its sails' reach around its hub and above it
+		/// </summary>
+		/// <param name="thing">The thing, placed</param>
+		/// <param name="heights">How tall the farmhouse stands</param>
+		/// <param name="tall">Set to what it stands tall as</param>
+		/// <returns>False when it's too low to shelter a windmill</returns>
+		internal static bool TallOf(Thing thing, Heights heights, out Tall tall)
+		{
+			tall = default(Tall);
+			if (thing.Kind == Kind.Farmhouse)
+			{
+				tall = new Tall { Box = thing.Box, Bottom = thing.Level, Top = thing.Level + heights.Farmhouse };
+				return(true);
+			}
+			if (thing.Kind == Kind.Windmill)
+			{
+				tall = new Tall { Box = CityLayout.Box.Around(thing.Center, new Vector2(SailReach, SailReach)), Bottom = thing.Level, Top = thing.Level + HubHeight + SailReach };
+				return(true);
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Counts the directions the game looks in from a windmill's hub, all but straight up, that something tall
+		/// shelters it in within ShelterReach (see Cover.GetCoverForPoint)
+		/// </summary>
+		/// <param name="hub">Where the hub stands, in the city's coordinates</param>
+		/// <param name="height">How high it stands, from the city's height</param>
+		/// <param name="talls">What stands tall around it</param>
+		/// <returns>How many are sheltered, out of ShelterRays' length</returns>
+		internal static int Sheltered(Vector2 hub, float height, List<Tall> talls)
+		{
+			int count = 0;
+			foreach (Vector3 ray in ShelterRays)
+			{
+				Vector2 across = new Vector2(ray.x, ray.z);
+				float flat = across.magnitude;
+				Vector2 direction = across / flat;
+				float climb = ray.y / flat;
+				float reach = ShelterReach * flat / ray.magnitude;
+				foreach (Tall tall in talls)
+				{
+					if (Blocks(tall, hub, height, direction, climb, reach))
+					{
+						count++;
+						break;
+					}
+				}
+			}
+			return(count);
+		}
+
+		/// <summary>
+		/// Checks whether a line looking out from a point passes through something tall
+		/// </summary>
+		/// <param name="tall">The tall thing</param>
+		/// <param name="from">Where the line starts, in the city's coordinates</param>
+		/// <param name="height">How high it starts, from the city's height</param>
+		/// <param name="direction">Which way it runs across the ground</param>
+		/// <param name="climb">How far it climbs for each meter it runs across the ground</param>
+		/// <param name="reach">How far it runs across the ground</param>
+		/// <returns>True when it passes through it</returns>
+		internal static bool Blocks(Tall tall, Vector2 from, float height, Vector2 direction, float climb, float reach)
+		{
+			float enter = 0f;
+			float leave = reach;
+			for (int axis = 0; axis < 2; axis++)
+			{
+				float start = from[axis];
+				float step = direction[axis];
+				float min = tall.Box.Min[axis];
+				float max = tall.Box.Max[axis];
+				if (Mathf.Abs(step) < 0.0001f)
+				{
+					if (start < min || start > max)
+					{
+						return(false);
+					}
+					continue;
+				}
+				float a = (min - start) / step;
+				float b = (max - start) / step;
+				enter = Mathf.Max(enter, Mathf.Min(a, b));
+				leave = Mathf.Min(leave, Mathf.Max(a, b));
+			}
+			if (enter > leave)
+			{
+				return(false);
+			}
+			return(height + climb * enter <= tall.Top && height + climb * leave >= tall.Bottom);
 		}
 
 		/// <summary>
@@ -506,8 +735,29 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lays out the farm outside one gate - its path, then its farmhouse, fields, pen, windmill, ward, carts and
-		/// signpost, each on the free spot nearest the gate and the path, and on its terraces
+		/// Gets the ground a farm's things placed so far spread across, from the corner of one to the far corner of
+		/// another
+		/// </summary>
+		/// <param name="farm">The farm</param>
+		/// <returns>The ground, or null when nothing is placed</returns>
+		internal static CityLayout.Box? Spread(Farm farm)
+		{
+			if (farm.Things.Count == 0)
+			{
+				return(null);
+			}
+			CityLayout.Box spread = farm.Things[0].Box;
+			foreach (Thing thing in farm.Things)
+			{
+				spread = spread.Union(thing.Box);
+			}
+			return(spread);
+		}
+
+		/// <summary>
+		/// Lays out the farm outside one gate - its path, then its farmhouse, fields, pen, windmills, ward, carts and
+		/// signpost, each on the free spot nearest the gate and the path, and on its terraces. The windmills stay within
+		/// the ground the farmhouse, fields and pen spread across while there's room, so they don't stand far out
 		/// </summary>
 		/// <param name="walls">The city's walls</param>
 		/// <param name="side">The gate's side</param>
@@ -518,8 +768,10 @@ namespace VikingVillages
 		/// <param name="spacing">The spacing of a crop's plants, by its key</param>
 		/// <param name="taken">The ground other farms take, kept clear</param>
 		/// <param name="ground">The world's height at a point, from the city's height, or null for flat ground</param>
+		/// <param name="heights">How tall the farmhouse stands</param>
+		/// <param name="talls">What stands tall around the farms, which its farmhouse and windmills are added to</param>
 		/// <returns>The farm</returns>
-		private static Farm LayOne(CityWalls.Plan walls, int side, Vector2 gate, float start, Vector2 farmhouse, Vector2 farmhouseDoor, System.Func<string, float> spacing, List<CityLayout.Box> taken, System.Func<Vector2, float> ground)
+		private static Farm LayOne(CityWalls.Plan walls, int side, Vector2 gate, float start, Vector2 farmhouse, Vector2 farmhouseDoor, System.Func<string, float> spacing, List<CityLayout.Box> taken, System.Func<Vector2, float> ground, Heights heights, List<Tall> talls)
 		{
 			Vector2 outward = CityLayout.Sides[side];
 			Vector2 along = CityWalls.AxisOf(side);
@@ -536,11 +788,14 @@ namespace VikingVillages
 				things.Add(new Thing { Kind = Kind.Field, Field = field, Spacing = gap, Half = half });
 			}
 			things.Add(new Thing { Kind = Kind.Pen, Half = FarmPens.BigHalf });
-			things.Add(new Thing { Kind = Kind.Windmill, Half = WindmillHalf });
 			things.Add(new Thing { Kind = Kind.Ward, Half = WardHalf });
 			things.Add(new Thing { Kind = Kind.Cart, Half = CartHalf });
 			things.Add(new Thing { Kind = Kind.Cart, Half = CartHalf });
 			things.Add(new Thing { Kind = Kind.Signpost, Half = SignpostHalf });
+			for (int i = 0; i < WindmillCount; i++)
+			{
+				things.Add(new Thing { Kind = Kind.Windmill, Half = WindmillHalf });
+			}
 			float lineAt = CityLayout.Reach(walls.Line, side);
 			float pathStart = lineAt;
 			List<CityLayout.Box> used = new List<CityLayout.Box>(taken);
@@ -554,12 +809,24 @@ namespace VikingVillages
 			}
 			foreach (Thing thing in things)
 			{
-				if (!Place(thing, farm, along, lineAt + start, used, farmhouseDoor, table, false) && !Place(thing, farm, along, lineAt + start, used, farmhouseDoor, table, true))
+				List<Tall> shelter = null;
+				CityLayout.Box? within = null;
+				if (thing.Kind == Kind.Windmill)
+				{
+					shelter = talls;
+					within = Spread(farm);
+				}
+				bool placed = (within.HasValue && (Place(thing, farm, along, lineAt + start, used, farmhouseDoor, table, false, shelter, within) || Place(thing, farm, along, lineAt + start, used, farmhouseDoor, table, true, shelter, within)));
+				if (!placed && !Place(thing, farm, along, lineAt + start, used, farmhouseDoor, table, false, shelter, null) && !Place(thing, farm, along, lineAt + start, used, farmhouseDoor, table, true, shelter, null))
 				{
 					continue;
 				}
 				farm.Things.Add(thing);
 				used.Add(thing.Box.Grow(Gap));
+				if (TallOf(thing, heights, out Tall tall))
+				{
+					talls.Add(tall);
+				}
 				farthest = Mathf.Max(farthest, Vector2.Dot(thing.Box.Max, outward), Vector2.Dot(thing.Box.Min, outward));
 			}
 			Vector2 pathMiddle = gate + outward * ((pathStart + farthest) / 2f - Vector2.Dot(gate, outward));
@@ -607,7 +874,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Places one of a farm's things on the free spot nearest the gate and the path - its middle a whole step out
 		/// and to the side, beside the path, clear of what's placed, and with its ground on one of the farm's terraces
-		/// (see TerraceFor) - turned so a field's or pen's gate, or the farmhouse's doors, face the path
+		/// (see TerraceFor) - turned so a field's or pen's gate, or the farmhouse's doors, face the path. A windmill's
+		/// spot is weighed by ShelterCost more for each direction sheltered from its hub as well
 		/// </summary>
 		/// <param name="thing">The thing</param>
 		/// <param name="farm">Its farm, whose gate, direction and first terrace are set</param>
@@ -617,8 +885,10 @@ namespace VikingVillages
 		/// <param name="farmhouseDoor">Which way the farmhouse's doors face in its design</param>
 		/// <param name="ground">The world's ground across the farm, or null for flat ground</param>
 		/// <param name="anyHeight">Whether the last terrace reaches out under it however the ground lies</param>
+		/// <param name="shelter">What stands tall around a windmill, or null for anything else</param>
+		/// <param name="within">The ground it has to stay within, or null for anywhere</param>
 		/// <returns>False when there's no room for it</returns>
-		private static bool Place(Thing thing, Farm farm, Vector2 along, float startAt, List<CityLayout.Box> used, Vector2 farmhouseDoor, GroundTable ground, bool anyHeight)
+		private static bool Place(Thing thing, Farm farm, Vector2 along, float startAt, List<CityLayout.Box> used, Vector2 farmhouseDoor, GroundTable ground, bool anyHeight, List<Tall> shelter, CityLayout.Box? within)
 		{
 			float gateAlong = Vector2.Dot(farm.Gate, along);
 			float pathHalf = PathWidth / 2f + Gap;
@@ -647,7 +917,7 @@ namespace VikingVillages
 						}
 						Vector2 center = along * (gateAlong + sign * aside) + farm.Out * outAt;
 						CityLayout.Box box = CityLayout.Box.Around(center, local);
-						if (used.Exists((CityLayout.Box other) => other.Overlaps(box)))
+						if ((within.HasValue && !within.Value.Contains(box)) || used.Exists((CityLayout.Box other) => other.Overlaps(box)))
 						{
 							continue;
 						}
@@ -658,13 +928,25 @@ namespace VikingVillages
 						{
 							continue;
 						}
+						if (shelter != null)
+						{
+							cost += Sheltered(center, step.Level + HubHeight, shelter) * ShelterCost;
+							if (cost >= bestCost)
+							{
+								continue;
+							}
+						}
 						found = true;
 						bestCost = cost;
 						bestCenter = center;
 						bestYaw = yaw;
 						bestBox = box;
 						bestStep = step;
-						break;
+						// Farther out only costs more, unless it's less sheltered
+						if (shelter == null)
+						{
+							break;
+						}
 					}
 				}
 			}
