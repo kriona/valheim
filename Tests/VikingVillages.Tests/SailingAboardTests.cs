@@ -81,7 +81,9 @@ namespace VikingVillages.Tests
 				SailingSpeech.VillageLines, SailingSpeech.CityLines, SailingSpeech.VoyageLines, SailingSpeech.LastLandLines,
 				SailingSpeech.NoLandLines, SailingSpeech.AshoreLines, SailingSpeech.LuckLines, SailingSpeech.SailOnLines,
 				SailingSpeech.ValhallaLines, SailingSpeech.OverboardLines, SailingSpeech.AskRescueLines,
-				SailingSpeech.WelfareLines, SailingSpeech.GiveUpLines, SailingSpeech.LeviathanLines
+				SailingSpeech.WelfareLines, SailingSpeech.GiveUpLines, SailingSpeech.LeviathanLines,
+				SailingSpeech.KnownGreetings, SailingSpeech.WreckGreetings, SailingSpeech.WreckAnswers,
+				SailingSpeech.StrangerGreetings, SailingSpeech.WreckStrangerGreetings, SailingSpeech.RebuildLines
 			};
 			foreach (string[] lines in tables)
 			{
@@ -90,6 +92,29 @@ namespace VikingVillages.Tests
 				{
 					string filled = SailingSpeech.Fill(line, "Ragna", "Skalavik");
 					Assert.DoesNotContain("{", filled);
+				}
+			}
+		}
+
+		/// <summary>
+		/// Checks that a crew's greetings to a player they know name them, and those to a stranger don't, since they don't
+		/// know it yet
+		/// </summary>
+		[Fact]
+		public void GreetingsNameOnlyKnownPlayers()
+		{
+			foreach (string[] lines in new[] { SailingSpeech.KnownGreetings, SailingSpeech.WreckGreetings, SailingSpeech.WreckAnswers })
+			{
+				foreach (string line in lines)
+				{
+					Assert.Contains("{0}", line);
+				}
+			}
+			foreach (string[] lines in new[] { SailingSpeech.StrangerGreetings, SailingSpeech.WreckStrangerGreetings })
+			{
+				foreach (string line in lines)
+				{
+					Assert.DoesNotContain("{", line);
 				}
 			}
 		}

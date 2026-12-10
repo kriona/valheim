@@ -501,6 +501,12 @@ namespace VikingVillages
 		/// <returns>The line</returns>
 		private string RoadAnswer(Player player)
 		{
+			// One of a Sailing ship's crew talks of their voyage, or their wreck (see SailingAnswer)
+			string sailing = SailingAnswer(player);
+			if (sailing != null)
+			{
+				return(sailing);
+			}
 			ZDO zdo = nview.GetZDO();
 			bool onRoad = VillageTravel.OnRoad(zdo);
 			if (zdo.GetBool(VillageFounding.LeavingKey) && !onRoad)
@@ -549,7 +555,9 @@ namespace VikingVillages
 			// One away from any village greets them the way a traveler does, or a lost one asks where it is, and a traveling
 			// viking greets them as one passing through
 			string passing = (traveler ? TravelerGreeting(player, known) : null);
-			string line = friend ?? passing ?? (active ? VikingSpeech.Greeting(player, IsNight(), known, VikingNames.Get(humanoid), VillageNames.Get(village)) : VikingRoadSpeech.Greeting(player, IsNight(), known, VikingNames.Get(humanoid), road == Road.Confused));
+			// One of a Sailing ship's crew greets them as one bound for the edge of the world (see SailingGreeting)
+			string sailing = (active ? null : SailingGreeting(player, known));
+			string line = friend ?? passing ?? sailing ?? (active ? VikingSpeech.Greeting(player, IsNight(), known, VikingNames.Get(humanoid), VillageNames.Get(village)) : VikingRoadSpeech.Greeting(player, IsNight(), known, VikingNames.Get(humanoid), road == Road.Confused));
 			VikingSpeech.Say(humanoid, news ?? line, VikingSpeech.TalkTime, VikingSpeech.TalkCull);
 			VikingSpeech.Meet(humanoid, playerId);
 			VikingIdentity.Answered(nview, playerId, talked);

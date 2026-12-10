@@ -264,13 +264,24 @@ namespace VikingVillages
 			}
 			nextTalk = Time.time + Random.Range(TalkMin, TalkMax);
 			Player player = players[Random.Range(0, players.Count)];
+			Say(TalkTo(player.GetPlayerName()));
+			TestLog.Count("Events", "Sailing talks aboard");
+		}
+
+		/// <summary>
+		/// Picks what one of the crew says to a player - about a boss fallen in the world, a village they passed through,
+		/// one of the world's cities, or their hunts and Valhalla (see SailingSpeech.Aboard)
+		/// </summary>
+		/// <param name="player">The player's name</param>
+		/// <returns>The line</returns>
+		public string TalkTo(string player)
+		{
 			string boss = FallenBoss();
 			List<string> villages = TravelerPlaces.Candidates("");
 			string village = ((villages.Count > 0) ? villages[Random.Range(0, villages.Count)] : "");
-			List<string> cities = new List<string>(nview.GetZDO().GetString(CitiesKey, "").Split(new[] { '\n' }, System.StringSplitOptions.RemoveEmptyEntries));
+			List<string> cities = new List<string>((Valid() ? nview.GetZDO().GetString(CitiesKey, "") : "").Split(new[] { '\n' }, System.StringSplitOptions.RemoveEmptyEntries));
 			string city = ((cities.Count > 0) ? cities[Random.Range(0, cities.Count)] : "");
-			Say(SailingSpeech.Aboard(player.GetPlayerName(), boss, village, city));
-			TestLog.Count("Events", "Sailing talks aboard");
+			return(SailingSpeech.Aboard(player, boss, village, city));
 		}
 
 		/// <summary>

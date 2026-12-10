@@ -125,6 +125,57 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gets the Sailing ship the Viking is on board, or null
+		/// </summary>
+		/// <returns>The ship</returns>
+		private SailingShip SailingAboard()
+		{
+			return((myBoat != null && crossing == Crossing.Aboard) ? myBoat.Sailing : null);
+		}
+
+		/// <summary>
+		/// Checks whether the Viking is one of a wrecked Sailing ship's crew, treading water for it or building it again
+		/// </summary>
+		/// <param name="zdo">Its ZDO</param>
+		/// <returns>True when it is</returns>
+		private static bool SailingWrecked(ZDO zdo)
+		{
+			return(SailingWreck.Treads(zdo) || SailingWreck.Builds(zdo));
+		}
+
+		/// <summary>
+		/// Picks what one of a Sailing ship's crew says when a player they know talks to them - the talk of the voyage on
+		/// board (see SailingShip.TalkTo), or of their wreck while they wait for the ship to be built again
+		/// </summary>
+		/// <param name="player">The player</param>
+		/// <returns>The line, or null when the Viking isn't one of a Sailing ship's crew</returns>
+		private string SailingAnswer(Player player)
+		{
+			SailingShip aboard = SailingAboard();
+			if (aboard != null)
+			{
+				return(aboard.TalkTo(player.GetPlayerName()));
+			}
+			return(SailingWrecked(nview.GetZDO()) ? SailingSpeech.WreckAnswer(player.GetPlayerName()) : null);
+		}
+
+		/// <summary>
+		/// Picks how one of a Sailing ship's crew greets a player (see SailingSpeech.Greeting)
+		/// </summary>
+		/// <param name="player">The player</param>
+		/// <param name="known">Whether the Viking knows them</param>
+		/// <returns>The line, or null when the Viking isn't one of a Sailing ship's crew</returns>
+		private string SailingGreeting(Player player, bool known)
+		{
+			bool wrecked = SailingWrecked(nview.GetZDO());
+			if (SailingAboard() == null && !wrecked)
+			{
+				return(null);
+			}
+			return(SailingSpeech.Greeting(player.GetPlayerName(), known, VikingNames.Get(humanoid), (wrecked && SailingAboard() == null)));
+		}
+
+		/// <summary>
 		/// Has a Viking of a wrecked Sailing ship, but the one who builds it again, tread water where it went down rather
 		/// than swim for the shore, as it's wrecked
 		/// </summary>

@@ -245,6 +245,77 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How one of a ship's Vikings greets a player they've never met, before saying their name, and one they know, {0}
+		/// being their name
+		/// </summary>
+		internal static readonly string[] StrangerGreetings =
+		{
+			"Hail, stranger! You've found the only ship bound for the edge of the world.",
+			"Ho there! Not many folk come this far out.",
+			"Well met, stranger! Fair winds to you.",
+			"A new face on the open sea! Hail and well met."
+		};
+		internal static readonly string[] KnownGreetings =
+		{
+			"{0}! Fair winds to you!",
+			"Hail, {0}! Still bound for the edge, all of us.",
+			"{0}! Come to see us off?",
+			"Good to see you out here, {0}!"
+		};
+
+		/// <summary>
+		/// How one of a wrecked ship's Vikings treading water for it greets a player they've never met, before saying their
+		/// name, and one they know, {0} being their name, and what they say when a player they know talks to them
+		/// </summary>
+		internal static readonly string[] WreckStrangerGreetings =
+		{
+			"Don't mind us, stranger. Our ship's coming back for us.",
+			"Hail! We lost our ship, not our nerve.",
+			"Ho there! Mind the wreckage."
+		};
+		internal static readonly string[] WreckGreetings =
+		{
+			"{0}! Our ship went down, but she'll be back for us.",
+			"Just treading water, {0}. Our ship's being built again.",
+			"Hail, {0}! A bit wet, but still bound for the edge."
+		};
+		internal static readonly string[] WreckAnswers =
+		{
+			"Our ship's being built again, {0}. We wait here till she comes.",
+			"The sea took our ship, {0}, but it won't keep us from the edge of the world.",
+			"Tread water with us, {0}. She'll be back soon enough.",
+			"One swing of a hammer and she'll float again, {0}. Then on to the edge!"
+		};
+
+		/// <summary>
+		/// Picks how one of a ship's Vikings greets a player - treading water after a wreck or on board, by name for a
+		/// player they know, and with their own name for one they've never met
+		/// </summary>
+		/// <param name="player">The player's name</param>
+		/// <param name="known">Whether they know the player</param>
+		/// <param name="self">Their own name, or ""</param>
+		/// <param name="wrecked">Whether they tread water after a wreck</param>
+		/// <returns>The line</returns>
+		public static string Greeting(string player, bool known, string self, bool wrecked)
+		{
+			if (known)
+			{
+				return(Fill(VikingSpeech.Pick(wrecked ? WreckGreetings : KnownGreetings, ""), player, ""));
+			}
+			return(VikingSpeech.Introduce(VikingSpeech.Pick(wrecked ? WreckStrangerGreetings : StrangerGreetings, ""), self));
+		}
+
+		/// <summary>
+		/// Picks what one of a wrecked ship's Vikings treading water for it says when a player they know talks to them
+		/// </summary>
+		/// <param name="player">The player's name</param>
+		/// <returns>The line</returns>
+		public static string WreckAnswer(string player)
+		{
+			return(Fill(VikingSpeech.Pick(WreckAnswers, ""), player, ""));
+		}
+
+		/// <summary>
 		/// What the Viking who builds a wrecked ship again says as it sets to it, ashore
 		/// </summary>
 		internal static readonly string[] RebuildLines =
