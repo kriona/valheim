@@ -201,8 +201,9 @@ namespace VikingVillages
 						continue;
 					}
 					picked[kind]++;
-					// In a village built from blueprints, each farmhouse is built from its design instead, or from a tier A
-					// house when the design finds no room, falling back on the game's farmhouse when none does
+					// In a village built from blueprints, each farmhouse is built from its design instead, or when the design
+					// finds no room from another of its station folder's for a station building, or else from a tier A
+					// house, falling back on the game's farmhouse when none does
 					if (kind == FarmhouseKind && plan != null)
 					{
 						VillageBlueprints.Design design = ((farmhouseIndex < plan.Count) ? plan[farmhouseIndex] : null);
@@ -584,8 +585,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Builds a farmhouse whose design found no room from one of its biome's tier A houses instead, trying each in
-		/// turn, smallest first
+		/// Builds a farmhouse whose design found no room from another design instead - for a station building, one of
+		/// the other designs of its station folder, and then one of its biome's tier A houses - trying each in turn (see
+		/// BlueprintPlan.Fallbacks)
 		/// </summary>
 		/// <param name="generator">The farm's generator</param>
 		/// <param name="failed">The design that found no room, which isn't tried again, or null</param>
@@ -597,13 +599,11 @@ namespace VikingVillages
 		/// <returns>True when one found room and was built</returns>
 		private static bool BuildFallback(DungeonGenerator generator, VillageBlueprints.Design failed, Vector3 middle, float far, float reach, ZoneSystem.SpawnMode mode, int biome)
 		{
-			if (!VillageBlueprints.ForBiome(VillageCooking.GameBiomeAt(generator.transform.position), out List<List<VillageBlueprints.Design>> _, out List<VillageBlueprints.Design> houses))
+			if (!VillageBlueprints.ForBiome(VillageCooking.GameBiomeAt(generator.transform.position), out List<List<VillageBlueprints.Design>> stationFolders, out List<VillageBlueprints.Design> houses))
 			{
 				return(false);
 			}
-			List<VillageBlueprints.Design> tierA = houses.FindAll((VillageBlueprints.Design design) => design.Tier == 'A' && design != failed);
-			tierA.Sort((VillageBlueprints.Design a, VillageBlueprints.Design b) => (a.Half.x * a.Half.y).CompareTo(b.Half.x * b.Half.y));
-			foreach (VillageBlueprints.Design design in tierA)
+			foreach (VillageBlueprints.Design design in BlueprintPlan.Fallbacks(failed, stationFolders, houses))
 			{
 				if (BuildBlueprint(generator, design, middle, far, reach, mode, biome))
 				{

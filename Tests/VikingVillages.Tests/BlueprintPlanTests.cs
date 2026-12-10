@@ -235,5 +235,59 @@ namespace VikingVillages.Tests
 			Assert.Equal(new List<int> { 0, 1, 3 }, BlueprintPlan.GroundFloors(new List<float> { 10f, 10.4f, 12f, 10f }));
 			Assert.Empty(BlueprintPlan.GroundFloors(new List<float>()));
 		}
+
+		/// <summary>
+		/// Makes a design with a name and tier that takes up some ground
+		/// </summary>
+		/// <param name="name">Its name</param>
+		/// <param name="tier">Its tier</param>
+		/// <param name="halfX">Half its size across</param>
+		/// <param name="halfZ">Half its size deep</param>
+		/// <returns>The design</returns>
+		private static VillageBlueprints.Design Sized(string name, char tier, float halfX, float halfZ)
+		{
+			VillageBlueprints.Design design = Design(name, tier);
+			design.Half = new Vector2(halfX, halfZ);
+			return(design);
+		}
+
+		/// <summary>
+		/// Checks that a station building that found no room tries the other designs of its own station folder first,
+		/// smallest first, then the tier A houses, smallest first - never the design that failed or another station
+		/// folder's
+		/// </summary>
+		[Fact]
+		public void StationBuildingTriesItsFolderFirst()
+		{
+			VillageBlueprints.Design workbenchA = Sized("Workbench 1A", 'A', 7f, 5f);
+			VillageBlueprints.Design workbenchB = Sized("Workbench 1B", 'B', 10f, 9f);
+			VillageBlueprints.Design workbenchC = Sized("Workbench 1C", 'C', 9f, 7f);
+			VillageBlueprints.Design forge = Sized("Forge 1A", 'A', 4f, 4f);
+			VillageBlueprints.Design houseA = Sized("House 1A", 'A', 8f, 8f);
+			VillageBlueprints.Design houseB = Sized("House 1B", 'B', 3f, 3f);
+			VillageBlueprints.Design house2A = Sized("House 2A", 'A', 7f, 5f);
+			List<List<VillageBlueprints.Design>> stationFolders = new List<List<VillageBlueprints.Design>> { new List<VillageBlueprints.Design> { forge }, new List<VillageBlueprints.Design> { workbenchC, workbenchB, workbenchA } };
+			List<VillageBlueprints.Design> houses = new List<VillageBlueprints.Design> { houseA, houseB, house2A };
+			List<VillageBlueprints.Design> order = BlueprintPlan.Fallbacks(workbenchC, stationFolders, houses);
+			Assert.Equal(new List<VillageBlueprints.Design> { workbenchA, workbenchB, house2A, houseA }, order);
+		}
+
+		/// <summary>
+		/// Checks that a house that found no room, or a farmhouse with no design, tries only the tier A houses, smallest
+		/// first, leaving out a tier A house that failed itself
+		/// </summary>
+		[Fact]
+		public void HouseTriesTierAHouses()
+		{
+			VillageBlueprints.Design workbench = Sized("Workbench 1A", 'A', 2f, 2f);
+			VillageBlueprints.Design houseA = Sized("House 1A", 'A', 8f, 8f);
+			VillageBlueprints.Design houseC = Sized("House 1C", 'C', 7f, 9f);
+			VillageBlueprints.Design house2A = Sized("House 2A", 'A', 7f, 5f);
+			List<List<VillageBlueprints.Design>> stationFolders = new List<List<VillageBlueprints.Design>> { new List<VillageBlueprints.Design> { workbench } };
+			List<VillageBlueprints.Design> houses = new List<VillageBlueprints.Design> { houseA, houseC, house2A };
+			Assert.Equal(new List<VillageBlueprints.Design> { house2A, houseA }, BlueprintPlan.Fallbacks(houseC, stationFolders, houses));
+			Assert.Equal(new List<VillageBlueprints.Design> { house2A }, BlueprintPlan.Fallbacks(houseA, stationFolders, houses));
+			Assert.Equal(new List<VillageBlueprints.Design> { house2A, houseA }, BlueprintPlan.Fallbacks(null, stationFolders, houses));
+		}
 	}
 }

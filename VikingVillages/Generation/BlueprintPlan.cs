@@ -233,6 +233,41 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Lists the designs a farmhouse whose design found no room is built from instead, in the order they're tried -
+		/// for a station building, the other designs of its station folder first, so the village keeps the building, and
+		/// then the tier A houses, each list smallest first
+		/// </summary>
+		/// <param name="failed">The design that found no room, which isn't listed, or null</param>
+		/// <param name="stationFolders">The designs of each station folder</param>
+		/// <param name="houseDesigns">The house designs</param>
+		/// <returns>The designs to try</returns>
+		internal static List<VillageBlueprints.Design> Fallbacks(VillageBlueprints.Design failed, List<List<VillageBlueprints.Design>> stationFolders, List<VillageBlueprints.Design> houseDesigns)
+		{
+			List<VillageBlueprints.Design> order = new List<VillageBlueprints.Design>();
+			if (failed != null)
+			{
+				List<VillageBlueprints.Design> folder = stationFolders.Find((List<VillageBlueprints.Design> designs) => designs.Contains(failed));
+				if (folder != null)
+				{
+					order.AddRange(SmallestFirst(folder.FindAll((VillageBlueprints.Design design) => design != failed)));
+				}
+			}
+			order.AddRange(SmallestFirst(houseDesigns.FindAll((VillageBlueprints.Design design) => design.Tier == 'A' && design != failed)));
+			return(order);
+		}
+
+		/// <summary>
+		/// Sorts designs by the ground their footprints take up, smallest first
+		/// </summary>
+		/// <param name="designs">The designs, sorted in place</param>
+		/// <returns>The same list</returns>
+		private static List<VillageBlueprints.Design> SmallestFirst(List<VillageBlueprints.Design> designs)
+		{
+			designs.Sort((VillageBlueprints.Design a, VillageBlueprints.Design b) => (a.Half.x * a.Half.y).CompareTo(b.Half.x * b.Half.y));
+			return(designs);
+		}
+
+		/// <summary>
 		/// Picks which station upgrades left out of a design the village's vikings build later - as many as the station
 		/// is short of its level in the village's biome, counting each upgrade it was built with once, taking the
 		/// station's own upgrades in their order first and then any other left out, each prefab once
