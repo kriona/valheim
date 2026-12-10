@@ -73,6 +73,7 @@ namespace VikingVillages
 		internal const string TooFewCoins = "You need {0} coins to rent this bed";
 		internal const string Occupied = "Someone is sleeping in this bed";
 		internal const string RentedByOther = "Someone else has rented this bed for the night";
+		internal const string AlreadyRenting = "You've already rented a bed for the night";
 		internal const string Rented = "You've rented this bed for the night";
 		internal const string NightOver = "Your night at the tavern is over - your spawn point is back where it was";
 
@@ -195,8 +196,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Uses a tavern's bed - renting it, when no one has it and no one is sleeping in it, for Rent coins paid into the
-		/// city's treasury, or taken when the treasury isn't loaded or has no room, and making it the player's spawn point;
+		/// Uses a tavern's bed - renting it, when no one has it, no one is sleeping in it and the player rents no other
+		/// bed, for Rent coins paid into the city's treasury, or taken when the treasury isn't loaded or has no room, and
+		/// making it the player's spawn point, lying down in it straight away when it's time to sleep;
 		/// sleeping in it, once it's rented to them and is their spawn point, as the game's own bed does; or making it
 		/// their spawn point again. Runs on the player's own client
 		/// </summary>
@@ -225,6 +227,11 @@ namespace VikingVillages
 				{
 					SetSpawn(bed, player, profile);
 				}
+				return;
+			}
+			if (RentsABed(player))
+			{
+				player.Message(MessageHud.MessageType.Center, AlreadyRenting);
 				return;
 			}
 			if (!VillageLife.FreeFor(view, ZDOID.None))
@@ -266,6 +273,27 @@ namespace VikingVillages
 				StoreGui.instance.m_buyEffects.Create(player.transform.position, Quaternion.identity);
 			}
 			Plugin.Log.LogInfo("City: " + player.GetPlayerName() + " rented the tavern bed at " + bed.transform.position.ToString("F0") + " in " + VillageNames.Get(village) + " for " + Rent + " coins until " + until + (paid ? ", paid into the treasury" : ", with the treasury not loaded or full, so the coins went nowhere"));
+			// Renting it at night is going to bed, so the player lies down straight away when they can sleep
+			if (EnvMan.CanSleep())
+			{
+				Sleep(bed, player);
+			}
+		}
+
+		/// <summary>
+		/// Checks whether a player already rents a bed in this world whose rent hasn't run out, as their character notes
+		/// it (see RememberSpawn), since a player rents one bed at a time
+		/// </summary>
+		/// <param name="player">The player</param>
+		/// <returns>True when they do</returns>
+		private static bool RentsABed(Player player)
+		{
+			string key = RestoreKey + ZNet.instance.GetWorldUID();
+			if (!player.m_customData.TryGetValue(key, out string noted) || !ReadRent(noted, out Vector3 _, out long until, out bool _, out Vector3 _))
+			{
+				return(false);
+			}
+			return(ZNet.instance.GetTimeSeconds() < until);
 		}
 
 		/// <summary>
