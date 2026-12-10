@@ -590,12 +590,12 @@ Upgraded far enough to repair the gear of the village's biome and every biome be
 
 | Biome | Workbench | Forge | Black forge | Galdr table |
 | --- | --- | --- | --- | --- |
-| Meadows | 2 | 1 | 1 | 1 |
-| Black Forest | 3 | 1 | 1 | 1 |
-| Swamp | 3 | 2 | 1 | 1 |
-| Mountains | 3 | 3 | 1 | 1 |
-| Plains | 3 | 4 | 1 | 1 |
-| Mistlands | 3 | 4 | 1 | 1 |
+| Meadows | 2 | -- | -- | -- |
+| Black Forest | 3 | 1 | -- | -- |
+| Swamp | 3 | 2 | -- | -- |
+| Mountains | 3 | 3 | -- | -- |
+| Plains | 3 | 4 | -- | -- |
+| Mistlands | 3 | 4 | -- | -- |
 | Ashlands | 3 | 4 | 4 | 2 |
 | Deep North | 3 | 4 | 4 | 4 |
 
@@ -620,7 +620,7 @@ The village's chests start with 10 each of two foods, some pickaxes and axes - n
 
 | Biome | Cooking stations | Cauldron |
 | --- | --- | --- |
-| Meadows | Wooden | None |
+| Meadows | Wooden | -- |
 | Black Forest | Wooden | No extensions |
 | Swamp | Iron | Spice rack |
 | Mountains | Iron | And a butcher's table |
@@ -734,8 +734,8 @@ The events a village can have by its biome (see [EVENTS.md](EVENTS.md)).
 | --- | --- |
 | Meadows to the Plains | Traveling Viking - 10% a day, then not again for 6 days, from a biome 3 or more harder than the village's<br>Wandering Trader - 10% a day, then not again for 6 days, from the village's biome or 1-2 harder |
 | Mistlands | Wandering Trader - 10% a day, then not again for 6 days, from the village's biome or 1-2 harder<br>Dvergr Envoy - 10% a day, then not again for 6 days, two Dvergr rogues, a Dvergr mage and 2 Dvergr Vikings of the Mistlands |
-| Ashlands | Wandering Trader - 10% a day, then not again for 6 days, from the village's biome or 1-2 harder, but no harder than the Deep North<br>Dvergr Envoy - 10% a day, then not again for 6 days, three of the Ashlands' Dvergr rogues and 2 Dvergr Vikings of the Ashlands |
-| Deep North | Wandering Trader - 10% a day, then not again for 6 days, from the village's biome or 1-2 harder, but no harder than the Deep North |
+| Ashlands | Wandering Trader - 10% a day, then not again for 6 days, from the village's biome or 1 harder<br>Dvergr Envoy - 10% a day, then not again for 6 days, three of the Ashlands' Dvergr rogues and 2 Dvergr Vikings of the Ashlands |
+| Deep North | Wandering Trader - 10% a day, then not again for 6 days, from the village's biome |
 
 What a trader trades goes by the village's biome - see [TRADER.md](TRADER.md) for each biome's lists.
 
