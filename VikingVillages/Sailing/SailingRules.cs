@@ -1,11 +1,13 @@
+using System.Collections.Generic;
+using Kriona.Vikings;
 using UnityEngine;
 
 namespace VikingVillages
 {
 	/// <summary>
 	/// The rules the Sailing event goes by, worked out apart from the game so they can be tested - its daily chance and
-	/// cooldown, where in the world a ship comes, how many Vikings sail on one and from which biome, and when an event
-	/// put off tries again (see SailingEvent)
+	/// cooldown, where in the world a ship comes, how many Vikings sail on one and from which biome, when an event put
+	/// off tries again, and which biomes a player on board is safe in (see SailingEvent)
 	/// </summary>
 	internal static class SailingRules
 	{
@@ -156,6 +158,116 @@ namespace VikingVillages
 		internal static double Tomorrow(double now, long dayLength)
 		{
 			return((System.Math.Floor(now / dayLength) + 1.0) * dayLength);
+		}
+
+		/// <summary>
+		/// The armor the Vikings' gear tables leave out, with the biome each belongs to, by VikingGear's order
+		/// </summary>
+		private static readonly Dictionary<string, int> ArmorExtras = new Dictionary<string, int>
+		{
+			{ "CapeWolf", 3 },
+			{ "HelmetDrake", 3 },
+			{ "ArmorWolfChest", 3 },
+			{ "ArmorWolfLegs", 3 },
+			{ "ArmorMageChest", 5 },
+			{ "ArmorMageLegs", 5 },
+			{ "HelmetMage", 5 },
+			{ "ArmorMageChest_Ashlands", 6 },
+			{ "ArmorMageLegs_Ashlands", 6 },
+			{ "HelmetMage_Ashlands", 6 }
+		};
+
+		/// <summary>
+		/// Works out which biome a piece of armor belongs to - the first whose Vikings wear it (see VikingGear), or one of
+		/// ArmorExtras
+		/// </summary>
+		/// <param name="prefab">The piece's prefab name</param>
+		/// <returns>The biome, by VikingGear's order, or -1 for a piece of no biome</returns>
+		internal static int ArmorBiome(string prefab)
+		{
+			if (string.IsNullOrEmpty(prefab))
+			{
+				return(-1);
+			}
+			for (int i = 0; i < VikingGear.Biomes.Length; i++)
+			{
+				foreach (ArmorSet set in VikingGear.Biomes[i].Armor)
+				{
+					if (set.Chest == prefab || set.Legs == prefab || set.Helmet == prefab || set.Cape == prefab)
+					{
+						return(i);
+					}
+				}
+			}
+			return(ArmorExtras.TryGetValue(prefab, out int biome) ? biome : -1);
+		}
+
+		/// <summary>
+		/// Works out the hardest biome a player is safe in by the best piece of armor they wear - the biome of their
+		/// hardest piece, or the Meadows wearing none of any biome
+		/// </summary>
+		/// <param name="worn">The prefab names of the pieces they wear</param>
+		/// <returns>The biome, by VikingGear's order</returns>
+		internal static int SafeBiome(IEnumerable<string> worn)
+		{
+			int best = 0;
+			foreach (string prefab in worn)
+			{
+				best = Mathf.Max(best, ArmorBiome(prefab));
+			}
+			return(best);
+		}
+
+		/// <summary>
+		/// How far from the middle of the world a ship's Vikings start cheering the edge of the world, and call out to see
+		/// everyone in Valhalla, in meters
+		/// </summary>
+		internal const float CheerFrom = EdgeKill - 400f;
+		internal const float ValhallaFrom = EdgeKill - 40f;
+
+		/// <summary>
+		/// How near the last land a player is safe in a ship's way has to pass for it to let them off there, in meters
+		/// </summary>
+		internal const float LastLandReach = 1000f;
+
+		/// <summary>
+		/// Lists points along a way, every step along it, each with how far along the way it is - the way's first point
+		/// first and its last point last
+		/// </summary>
+		/// <param name="way">The way's points</param>
+		/// <param name="step">How far apart the points are, in meters</param>
+		/// <returns>The points, flat, with how far along each is</returns>
+		internal static List<KeyValuePair<float, Vector3>> Along(List<Vector3> way, float step)
+		{
+			List<KeyValuePair<float, Vector3>> points = new List<KeyValuePair<float, Vector3>>();
+			if (way.Count == 0)
+			{
+				return(points);
+			}
+			float travelled = 0f;
+			float next = 0f;
+			for (int i = 1; i < way.Count; i++)
+			{
+				Vector3 from = way[i - 1];
+				Vector3 to = way[i];
+				from.y = 0f;
+				to.y = 0f;
+				float length = Vector3.Distance(from, to);
+				while (next <= travelled + length)
+				{
+					float t = ((length > 0f) ? (next - travelled) / length : 0f);
+					points.Add(new KeyValuePair<float, Vector3>(next, Vector3.Lerp(from, to, t)));
+					next += step;
+				}
+				travelled += length;
+			}
+			Vector3 last = way[way.Count - 1];
+			last.y = 0f;
+			if (points.Count == 0 || points[points.Count - 1].Key < travelled)
+			{
+				points.Add(new KeyValuePair<float, Vector3>(travelled, last));
+			}
+			return(points);
 		}
 	}
 }

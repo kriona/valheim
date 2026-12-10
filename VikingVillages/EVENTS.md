@@ -300,6 +300,16 @@ A ship of Vikings sails past a player out at sea on its way to sail off the edge
 - Once it's past the player and about to sail out of the ground loaded around every player, with no player on board, it leaves the world with its crew - all but any swimming within 60 meters of a player, who go their own way. It goes the same way once it sails over the edge of the world, or once nobody of its crew has been on it for a while
 - A ship left out of every player's reach before it could leave - like when the player it came to goes through a portal or leaves the world - is taken away by the server within 10 seconds
 
+**On board**
+
+- A player can climb aboard. While a player who isn't on board swims within 15 meters of the ship, it holds still for up to 40 seconds for each, and one of its Vikings calls them up the ladder. It doesn't hold for anyone near the edge of the world
+- One of them welcomes each player who comes aboard, and every 25-40 seconds while it sails one of them talks to a player on board - about a boss that has fallen in the world, a village they passed through, one of the world's cities by name, the sea serpents and leviathans they hunt, or Valhalla. While a player is on board, the Vikings don't shout to those outside
+- A player who falls off is come about for, as on any Vikings' boat
+- With players on board, the ship looks along the rest of its way for the last point within 1,000 meters of land every one of them is safe in - land of a biome no harder than that of the best piece of armor each wears, counting the Vikings' own armor of each biome along with the wolf armor and cape and drake helmet of the Mountains and the mage armor of the Mistlands and the Ashlands, and the Meadows for a player wearing none. It looks again whenever what they're safe in changes, until it has let them off once
+- As the ship comes within 100 meters of that point, one of its Vikings tells them it's the last land before the edge, and it turns for the shore and stops in water at least 3 meters deep off it. One of them tells them to get off, and wishes each luck as they do. It waits 2 minutes, or 15 seconds once nobody is left on board, then sails on to the edge of the world from there
+- With no such land on its way, one of them tells the players on board once to swim back while they can
+- Within 400 meters of where the game takes ships and swimmers over the edge of the world, the Vikings but the one at the helm stand at their seats and cheer, headbang and toast, and 40 meters short of it two or three of them call out to see everyone in Valhalla. A player still on board goes over the edge with the ship and dies as the game has them die sailing over it in a ship of their own
+
 **Seen or not**
 
 - The ship counts as seen once it's on the screen of the player it came to, within 300 meters, with its hull or the top of its mast not hidden behind the ground

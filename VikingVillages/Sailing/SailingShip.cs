@@ -16,7 +16,7 @@ namespace VikingVillages
 	/// reach before it could see itself go, like when the player it came to goes through a portal, is taken away by the
 	/// server (see SailingEvent.Sweep)
 	/// </remarks>
-	internal class SailingShip : MonoBehaviour
+	internal partial class SailingShip : MonoBehaviour
 	{
 		/// <summary>
 		/// On the ship, the server's token, the biome its Vikings come from, by VikingGear's order, when it was put on the
@@ -32,6 +32,11 @@ namespace VikingVillages
 		public static readonly int SeenKey = "kriona.VikingVillages.sailingSeen".GetStableHashCode();
 		public static readonly int TorchSeatsKey = "kriona.VikingVillages.sailingTorchSeats".GetStableHashCode();
 		public static readonly int CrewZdosKey = "kriona.VikingVillages.sailingCrewZdos".GetStableHashCode();
+
+		/// <summary>
+		/// On the ship, the names of the world's cities, one a line, for its Vikings to talk about
+		/// </summary>
+		public static readonly int CitiesKey = "kriona.VikingVillages.sailingCities".GetStableHashCode();
 
 		/// <summary>
 		/// On one of a ship's crew, that it has been given its torch, or had its light taken away, for the night (see
@@ -134,29 +139,25 @@ namespace VikingVillages
 			{
 				return;
 			}
+			// Over the edge of the world, a player still on board falls with it, as the game has them fall from a ship of
+			// their own, and it leaves once none is
 			if (OverTheEdge())
 			{
-				Leave("sailed off the edge of the world", true);
+				if (ship.m_players.Count == 0)
+				{
+					Leave("sailed off the edge of the world", true);
+				}
 				return;
 			}
 			UpdateSeen();
 			Outfit();
 			UpdateModer();
 			UpdateShouts();
+			UpdateAboard();
 			if (LeavingReach())
 			{
 				Leave("sailed out of every player's reach", false);
 			}
-		}
-
-		/// <summary>
-		/// Steers the ship itself for a while, in place of its way, on its owner - for nothing yet, so its way goes on
-		/// </summary>
-		/// <param name="dt">Seconds since the last update</param>
-		/// <returns>True while it steers</returns>
-		public bool Steer(float dt)
-		{
-			return(false);
 		}
 
 		/// <summary>
@@ -407,11 +408,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a player who isn't on the ship is within ShoutReach of it
+		/// Checks whether a player who isn't on the ship is within ShoutReach of it, while no player is on it - those on
+		/// board have the crew's talk instead (see UpdateAboard)
 		/// </summary>
 		/// <returns>True when one is</returns>
 		private bool PlayerNear()
 		{
+			if (ship.m_players.Count > 0)
+			{
+				return(false);
+			}
 			foreach (Player player in Player.GetAllPlayers())
 			{
 				if (player != null && !player.IsDead() && !ship.IsPlayerInBoat(player) && Vector3.Distance(player.transform.position, transform.position) <= ShoutReach)

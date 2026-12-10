@@ -1091,7 +1091,17 @@ namespace VikingVillages
 				mover = ((mySeat == 0) ? "at the helm" : "on board");
 				// Anything that moved it, like its AI before it was seated or its gear going on, stands it back up
 				ai.StopMoving();
-				if (!VikingPoses.InShipPose(humanoid, seatPose))
+				// On a Sailing ship nearing the edge of the world, all but the one at the helm stand at their seats to cheer
+				// it (see SailingShip.Cheer)
+				if (myBoat.Sailing != null && mySeat != 0 && myBoat.Sailing.Celebrating && myBoat.CurrentPhase != VikingBoat.Phase.Landing)
+				{
+					if (VikingPoses.InShipPose(humanoid, seatPose))
+					{
+						VikingPoses.SetShipPose(humanoid, seatPose, false);
+					}
+					myBoat.Sailing.Cheer(humanoid);
+				}
+				else if (!VikingPoses.InShipPose(humanoid, seatPose))
 				{
 					VikingPoses.SetShipPose(humanoid, seatPose, true);
 				}

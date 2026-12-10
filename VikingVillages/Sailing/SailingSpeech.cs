@@ -1,3 +1,6 @@
+using System.Collections.Generic;
+using UnityEngine;
+
 namespace VikingVillages
 {
 	/// <summary>
@@ -34,6 +37,264 @@ namespace VikingVillages
 		public static string Passing()
 		{
 			return(VikingSpeech.Pick(PassingLines, ""));
+		}
+
+		/// <summary>
+		/// What one of them calls to a player swimming up to the ship, as it holds still for them, {0} being their name
+		/// </summary>
+		internal static readonly string[] ClimbAboardLines =
+		{
+			"Grab the ladder, {0}! We'll hold for you.",
+			"Climb aboard if you like, {0}!",
+			"Swimming out to us, {0}? Up the ladder with you!"
+		};
+
+		/// <summary>
+		/// What one of them says as a player comes aboard, {0} being their name
+		/// </summary>
+		internal static readonly string[] WelcomeLines =
+		{
+			"Welcome aboard, {0}! Mind the rigging.",
+			"Ha! A stowaway! Welcome aboard, {0}.",
+			"Climbed aboard, did you? Sit anywhere, {0}.",
+			"Welcome, {0}! You know where we're headed, don't you?"
+		};
+
+		/// <summary>
+		/// What one of them says to a player on board about a boss fallen in the world, {0} being the player's name and {1}
+		/// the boss
+		/// </summary>
+		internal static readonly string[] BossLines =
+		{
+			"They say {1} has fallen. The skalds will sing of it for years, {0}.",
+			"Whoever brought down {1} has a seat waiting in Valhalla.",
+			"Was it you who felled {1}, {0}? Don't be modest!",
+			"With {1} gone, the world's a little safer. Not out here, mind."
+		};
+
+		/// <summary>
+		/// What one of them says to a player on board about a village they passed through, {0} being the player's name and
+		/// {1} the village
+		/// </summary>
+		internal static readonly string[] VillageLines =
+		{
+			"We stopped in {1} on our way. Fine mead they brew there, {0}.",
+			"{1} gave us bread and a bed before we set out.",
+			"Ever been to {1}, {0}? Good folk. They thought we were mad.",
+			"We said our farewells in {1}. Half of them cried, the other half laughed."
+		};
+
+		/// <summary>
+		/// What one of them says to a player on board about one of the world's cities, {0} being the player's name and {1}
+		/// the city
+		/// </summary>
+		internal static readonly string[] CityLines =
+		{
+			"Have you been to {1}, {0}? Walls like a mountain.",
+			"We traded in {1} before we set sail. Never seen so many Vikings in one place.",
+			"The Jarl of {1} wished us luck. I think they meant it.",
+			"We drank {1} dry the night before we left, {0}."
+		};
+
+		/// <summary>
+		/// What one of them says to a player on board about their hunts and Valhalla, {0} being the player's name
+		/// </summary>
+		internal static readonly string[] VoyageLines =
+		{
+			"We'll find a serpent out here before long, {0}, mark my words.",
+			"I saw a leviathan surface beside a ship once. Like an island rising out of the sea.",
+			"A serpent's scale for each of us, then on to the edge!",
+			"If we see a leviathan, {0}, we're climbing on it. All of us.",
+			"Past the edge, it's Valhalla's halls for us.",
+			"Oden's ravens will see us sail off the edge of the world.",
+			"My mother fell in battle. I'll see her again, past the edge.",
+			"My father fell in battle. I'll see him again, past the edge.",
+			"Valhalla's mead is the best there is, {0}. We'll save you a cup."
+		};
+
+		/// <summary>
+		/// Picks what one of them says to a player on board - about a boss fallen in the world, a village they passed
+		/// through, one of the world's cities, or their hunts and Valhalla - from what there is to talk about
+		/// </summary>
+		/// <param name="player">The player's name</param>
+		/// <param name="boss">A boss fallen in the world, or ""</param>
+		/// <param name="village">A village of the world, or ""</param>
+		/// <param name="city">A city of the world, or ""</param>
+		/// <returns>The line</returns>
+		public static string Aboard(string player, string boss, string village, string city)
+		{
+			List<KeyValuePair<string[], string>> topics = new List<KeyValuePair<string[], string>> { new KeyValuePair<string[], string>(VoyageLines, "") };
+			if (boss.Length > 0)
+			{
+				topics.Add(new KeyValuePair<string[], string>(BossLines, boss));
+			}
+			if (village.Length > 0)
+			{
+				topics.Add(new KeyValuePair<string[], string>(VillageLines, village));
+			}
+			if (city.Length > 0)
+			{
+				topics.Add(new KeyValuePair<string[], string>(CityLines, city));
+			}
+			KeyValuePair<string[], string> topic = topics[Random.Range(0, topics.Count)];
+			return(Fill(VikingSpeech.Pick(topic.Key, ""), player, topic.Value));
+		}
+
+		/// <summary>
+		/// Fills a line with a player's name at {0} and what else it names at {1}
+		/// </summary>
+		/// <param name="line">The line</param>
+		/// <param name="player">The player's name</param>
+		/// <param name="other">What else it names, or ""</param>
+		/// <returns>The line</returns>
+		internal static string Fill(string line, string player, string other)
+		{
+			if (string.IsNullOrEmpty(line))
+			{
+				return("");
+			}
+			return(string.Format(line, player, other));
+		}
+
+		/// <summary>
+		/// What one of them tells the players on board as the ship turns for the last land on its way they're safe in, {0}
+		/// being a player's name
+		/// </summary>
+		internal static readonly string[] LastLandLines =
+		{
+			"{0}, that's the last land you'll live through before the edge! We'll put you ashore.",
+			"Last shore before the edge, {0}! We'll stop and let you off.",
+			"There's no land past this one you'd last a night on, {0}. We'll drop you here."
+		};
+
+		/// <summary>
+		/// What one of them tells the players on board when there's no land on the ship's way they're safe in, {0} being a
+		/// player's name
+		/// </summary>
+		internal static readonly string[] NoLandLines =
+		{
+			"There's no land between here and the edge you'd live through, {0}. Swim back now, or sail with us to the end!",
+			"Nothing but sea and the edge from here, {0}. Jump while you can!"
+		};
+
+		/// <summary>
+		/// What one of them says as the ship stops to let players off, {0} being a player's name
+		/// </summary>
+		internal static readonly string[] AshoreLines =
+		{
+			"Here's your shore, {0}! We'll wait a little, then we sail on.",
+			"This is as close as we get. Off you go, {0} - we sail on soon.",
+			"Swim for it, {0}! We'll wait a short while."
+		};
+
+		/// <summary>
+		/// What one of them says as a player gets off where the ship lets them off, {0} being their name
+		/// </summary>
+		internal static readonly string[] LuckLines =
+		{
+			"Good luck, {0}! See you in Valhalla, one day.",
+			"Fair winds, {0}! Mind the serpents.",
+			"Farewell, {0}! Tell them you sailed with us.",
+			"Good luck, {0}! Don't follow us too soon."
+		};
+
+		/// <summary>
+		/// What one of them says as the ship sails on from where it let players off
+		/// </summary>
+		internal static readonly string[] SailOnLines =
+		{
+			"That's long enough - we sail on!",
+			"On to the edge of the world!",
+			"Raise the sail! The edge won't wait."
+		};
+
+		/// <summary>
+		/// What two or three of them call out as the ship comes to the edge of the world
+		/// </summary>
+		internal static readonly string[] ValhallaLines =
+		{
+			"See you in Valhalla!",
+			"See you in Valhalla, friends!",
+			"To Valhalla!",
+			"Oden, open your doors!"
+		};
+
+		/// <summary>
+		/// Picks what one of them calls to a player swimming up to the ship
+		/// </summary>
+		/// <param name="player">The player's name</param>
+		/// <returns>The line</returns>
+		public static string ClimbAboard(string player)
+		{
+			return(Fill(VikingSpeech.Pick(ClimbAboardLines, ""), player, ""));
+		}
+
+		/// <summary>
+		/// Picks what one of them says as a player comes aboard
+		/// </summary>
+		/// <param name="player">The player's name</param>
+		/// <returns>The line</returns>
+		public static string Welcome(string player)
+		{
+			return(Fill(VikingSpeech.Pick(WelcomeLines, ""), player, ""));
+		}
+
+		/// <summary>
+		/// Picks what one of them tells the players on board as the ship turns for the last land they're safe in
+		/// </summary>
+		/// <param name="player">A player's name</param>
+		/// <returns>The line</returns>
+		public static string LastLand(string player)
+		{
+			return(Fill(VikingSpeech.Pick(LastLandLines, ""), player, ""));
+		}
+
+		/// <summary>
+		/// Picks what one of them tells the players on board when there's no land on the way they're safe in
+		/// </summary>
+		/// <param name="player">A player's name</param>
+		/// <returns>The line</returns>
+		public static string NoLand(string player)
+		{
+			return(Fill(VikingSpeech.Pick(NoLandLines, ""), player, ""));
+		}
+
+		/// <summary>
+		/// Picks what one of them says as the ship stops to let players off
+		/// </summary>
+		/// <param name="player">A player's name</param>
+		/// <returns>The line</returns>
+		public static string Ashore(string player)
+		{
+			return(Fill(VikingSpeech.Pick(AshoreLines, ""), player, ""));
+		}
+
+		/// <summary>
+		/// Picks what one of them says as a player gets off where the ship lets them off
+		/// </summary>
+		/// <param name="player">The player's name</param>
+		/// <returns>The line</returns>
+		public static string Luck(string player)
+		{
+			return(Fill(VikingSpeech.Pick(LuckLines, ""), player, ""));
+		}
+
+		/// <summary>
+		/// Picks what one of them says as the ship sails on from where it let players off
+		/// </summary>
+		/// <returns>The line</returns>
+		public static string SailOn()
+		{
+			return(VikingSpeech.Pick(SailOnLines, ""));
+		}
+
+		/// <summary>
+		/// Picks what one of them calls out as the ship comes to the edge of the world
+		/// </summary>
+		/// <returns>The line</returns>
+		public static string Valhalla()
+		{
+			return(VikingSpeech.Pick(ValhallaLines, ""));
 		}
 	}
 }

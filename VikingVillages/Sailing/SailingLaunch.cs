@@ -17,7 +17,7 @@ namespace VikingVillages
 		/// <summary>
 		/// How many squares of the map the search for a ship's way looks at each update
 		/// </summary>
-		private const int SearchBudget = 3000;
+		internal const int SearchBudget = 3000;
 
 		/// <summary>
 		/// Where a ship passes a player is looked for - how near and far from them, in what steps, in meters, how many ways
@@ -37,7 +37,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// A ship being sent - what it comes for, the biome its Vikings come from, the server's token, the player it comes
-		/// to, where it passes them and the search for its way from there
+		/// to, where it passes them, the world's cities its Vikings talk about and the search for its way from there
 		/// </summary>
 		private class Sending
 		{
@@ -46,6 +46,7 @@ namespace VikingVillages
 			public long Token;
 			public Player Player;
 			public Vector3 Pass;
+			public string Cities;
 			public SailingRoute Route;
 		}
 
@@ -72,7 +73,8 @@ namespace VikingVillages
 		/// <param name="biome">The biome its Vikings come from, by VikingGear's order, or -1 to pick one</param>
 		/// <param name="at">Where the server last had the player</param>
 		/// <param name="token">The server's token, sent back with the answer</param>
-		public static void OnSend(long sender, int kind, int biome, Vector3 at, long token)
+		/// <param name="cities">The names of the world's cities, one a line, for its Vikings to talk about</param>
+		public static void OnSend(long sender, int kind, int biome, Vector3 at, long token, string cities)
 		{
 			Player player = Player.m_localPlayer;
 			if (player == null || player.IsDead() || WorldGenerator.instance == null || ZoneSystem.instance == null)
@@ -97,7 +99,8 @@ namespace VikingVillages
 				Token = token,
 				Player = player,
 				Pass = pass,
-				Route = SailingRoute.ToEdge(pass, TravelTime.BoatSurvivesAshlands(biome), TravelPlanner.Sample)
+				Cities = cities,
+				Route =SailingRoute.ToEdge(pass, TravelTime.BoatSurvivesAshlands(biome), TravelPlanner.Sample)
 			};
 			Plugin.Log.LogInfo("Sailing: a " + TravelTime.BoatName(biome) + " from " + Traveler.HomeName(biome) + " is coming to " + player.GetPlayerName() + ", passing them at " + pass.ToString("F0") + " - planning its way to the edge of the world");
 		}
@@ -215,6 +218,7 @@ namespace VikingVillages
 			float transit = Transit(road, done.Player.transform.position) / TravelTime.BoatSpeed(done.Biome);
 			long now = NetTime.Now();
 			zdo.Set(SailingShip.TokenKey, done.Token);
+			zdo.Set(SailingShip.CitiesKey, done.Cities ?? "");
 			zdo.Set(SailingShip.BiomeKey, done.Biome);
 			zdo.Set(SailingShip.SpawnedAtKey, now);
 			zdo.Set(SailingShip.TransitKey, transit);

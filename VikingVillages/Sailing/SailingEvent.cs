@@ -114,7 +114,7 @@ namespace VikingVillages
 		/// </summary>
 		public static void Register()
 		{
-			ZRoutedRpc.instance.Register<int, int, Vector3, long>(SendRpc, SailingLaunch.OnSend);
+			ZRoutedRpc.instance.Register<int, int, Vector3, long, string>(SendRpc, SailingLaunch.OnSend);
 			ZRoutedRpc.instance.Register<long, int, ZDOID>(AnswerRpc, OnAnswer);
 			ZRoutedRpc.instance.Register<int>(ForceRpc, OnForce);
 			ZRoutedRpc.instance.Register<int>(CameRpc, OnCame);
@@ -338,7 +338,26 @@ namespace VikingVillages
 			forcedPeer = 0L;
 			forcedBiome = -1;
 			Plugin.Log.LogInfo("Sailing: asking " + name + "'s game to send a ship to them, near the sea at " + at.ToString("F0"));
-			ZRoutedRpc.instance.InvokeRoutedRPC(peer, SendRpc, (int)Kind.Pass, biome, at, askedToken);
+			ZRoutedRpc.instance.InvokeRoutedRPC(peer, SendRpc, (int)Kind.Pass, biome, at, askedToken, CityNames());
+		}
+
+		/// <summary>
+		/// Lists the names of the world's cities that have one, for a ship's Vikings to talk about - only the server knows
+		/// every city
+		/// </summary>
+		/// <returns>The names, one a line</returns>
+		private static string CityNames()
+		{
+			List<string> names = new List<string>();
+			foreach (ZDO anchor in CitySites.All())
+			{
+				string name = VillageNames.AtFire(anchor);
+				if (name.Length > 0 && !names.Contains(name))
+				{
+					names.Add(name);
+				}
+			}
+			return(string.Join("\n", names));
 		}
 
 		/// <summary>

@@ -689,6 +689,80 @@ namespace VikingVillages
 		public SailingShip Sailing { get; private set; }
 
 		/// <summary>
+		/// Steers the boat toward a point at a speed, in place of its way, on its owner - none of it counted as being stuck
+		/// </summary>
+		/// <param name="dt">Seconds since the last update</param>
+		/// <param name="target">The point</param>
+		/// <param name="speed">How fast it sails, where Stop holds it still</param>
+		internal void SteerTo(float dt, Vector3 target, Ship.Speed speed)
+		{
+			ForgetStuck();
+			if (speed == Ship.Speed.Stop)
+			{
+				Hold();
+				return;
+			}
+			float rudder = BoatRules.Rudder(transform.forward, target - transform.position);
+			Ship.m_speed = speed;
+			Ship.m_rudderValue = Mathf.MoveTowards(Ship.m_rudderValue, rudder, Ship.m_rudderSpeed * dt * 2f);
+		}
+
+		/// <summary>
+		/// Starts counting whether the boat is stuck afresh, as it goes back to its way after steering some other way
+		/// </summary>
+		private void ForgetStuck()
+		{
+			stuckLookAt = Time.time + StuckCheck;
+			stuckDistance = float.MaxValue;
+			stuckTimes = 0;
+			backUntil = 0f;
+		}
+
+		/// <summary>
+		/// Gets the boat's way across the sea
+		/// </summary>
+		/// <returns>The way</returns>
+		internal TravelRoad Route()
+		{
+			return(TravelRoad.Decode(nview.GetZDO().GetByteArray(RouteKey)));
+		}
+
+		/// <summary>
+		/// Gives the boat a new way across the sea, on its owner, which it makes for from its first point
+		/// </summary>
+		/// <param name="road">The way, starting where the boat is</param>
+		internal void Reroute(TravelRoad road)
+		{
+			ZDO zdo = nview.GetZDO();
+			zdo.Set(RouteKey, road.Encode());
+			zdo.Set(LegKey, 1);
+			zdo.Set(LandKey, road.Points[road.Count - 1]);
+			ForgetStuck();
+		}
+
+		/// <summary>
+		/// Forgets every player who stood on the boat and has left it, so it doesn't come about for them - one who got
+		/// off where it let them off
+		/// </summary>
+		internal void ForgetRidersOff()
+		{
+			List<ZDOID> off = new List<ZDOID>();
+			foreach (ZDOID id in riders)
+			{
+				Player player = Player.GetAllPlayers().Find((Player found) => found != null && found.GetZDOID() == id);
+				if (player == null || !Ship.IsPlayerInBoat(player))
+				{
+					off.Add(id);
+				}
+			}
+			foreach (ZDOID id in off)
+			{
+				riders.Remove(id);
+				rescues.Remove(id);
+			}
+		}
+
+		/// <summary>
 		/// Forgets the boat as it unloads or breaks
 		/// </summary>
 		private void OnDestroy()
@@ -1313,6 +1387,11 @@ namespace VikingVillages
 				}
 			}
 			LogSerpents();
+			// Players getting off a Sailing ship where it lets them off aren't overboard
+			if (Sailing != null && Sailing.LettingOff)
+			{
+				ForgetRidersOff();
+			}
 			Character overboard = FindOverboard();
 			if (overboard != null)
 			{
