@@ -98,6 +98,19 @@ namespace Kriona.Ground
 		}
 
 		/// <summary>
+		/// Checks whether every navmesh tile over an area has been built and none is being built now, poking each that
+		/// hasn't so the game builds it (see TilesBuiltSince)
+		/// </summary>
+		/// <param name="middle">The area's middle</param>
+		/// <param name="radius">How far it reaches from its middle, in meters</param>
+		/// <param name="agentType">The kind of agent whose navmesh it is</param>
+		/// <returns>True when they all have</returns>
+		public static bool TilesBuilt(Vector3 middle, float radius, Pathfinding.AgentType agentType)
+		{
+			return(TilesBuiltSince(middle, radius, float.MinValue, agentType));
+		}
+
+		/// <summary>
 		/// Counts the navmesh tiles over an area that the game has never built, without poking them, so looking changes
 		/// nothing (see TileStateOf)
 		/// </summary>

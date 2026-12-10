@@ -407,8 +407,8 @@ namespace VikingVillages
 				{
 					return(entry.Value);
 				}
-				DebugAvoid(entry.Value, why);
 				Avoid(entry.Value);
+				DebugAvoid(entry.Value, why);
 				if (++tries >= ReachTries)
 				{
 					break;

@@ -79,7 +79,11 @@ namespace VikingVillages
 			}
 			DropExpired(list);
 			ZDOID thing = view.GetZDO().m_uid;
-			list[thing] = Time.time + seconds;
+			// A try that says nothing about the thing counts toward neither its village giving up on it nor its food being
+			// out of reach - and one where the navmesh by it isn't built yet is made again after NavmeshWait, before the
+			// game drops the tiles it poked
+			string notCounted = (TryNotCounted(view.transform.position) ?? walkNotCounted);
+			list[thing] = Time.time + ((notCounted == NavmeshNotBuilt) ? Mathf.Min(seconds, NavmeshWait) : seconds);
 			string name = Utils.GetPrefabName(view.gameObject);
 			bool chest = (view.GetComponent<Container>() != null);
 			// With no job, it's looking for one - like FindLootWork leaving loot it can't reach for the next nearest
@@ -102,9 +106,6 @@ namespace VikingVillages
 			}
 			// A chest is never given up on by the whole village - without it the vikings would have nowhere to put away
 			// what they find or eat from - only by the viking that couldn't get to it, for a while
-			// A try that says nothing about the thing counts toward neither its village giving up on it nor its food being
-			// out of reach
-			string notCounted = (TryNotCounted(view.transform.position) ?? walkNotCounted);
 			if (chest)
 			{
 				Container store = view.GetComponent<Container>();
@@ -223,18 +224,36 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Why a try at a thing says nothing about it when the navmesh tiles within PickReach of it haven't been built
+		/// yet, as just after a city's vikings move in (see TryNotCounted)
+		/// </summary>
+		private const string NavmeshNotBuilt = "the navmesh by it not built yet";
+
+		/// <summary>
+		/// How long the viking leaves a thing alone when the navmesh by it hasn't been built yet, in seconds - well under
+		/// the 30 seconds the game keeps a tile nobody pokes (Pathfinding.m_tileTimeout), so its next try keeps the
+		/// tiles there until they're built
+		/// </summary>
+		private const float NavmeshWait = 5f;
+
+		/// <summary>
 		/// Works out why a viking's failed try at a thing says nothing about the thing (see Avoid), the first of these
-		/// that holds - the viking stranded where it can't walk from, up on a roof or anywhere else off its navmesh, where
-		/// it fails to get to everything, or held up in or at another house than the thing's (see HeldUpAtOtherHouse),
-		/// as on its way out of its own, with the thing further than HeldUpHouseReach outside that house's walls, so
-		/// something lying right by them, which it may be held up trying to reach, still counts - or shut in somewhere
-		/// else it can't walk out of, like a pen, with the thing out where the village's open ground has a way to it (see
-		/// ShutIn), so a thing shut in with it, like loot in the same pen, still counts
+		/// that holds - the navmesh tiles within PickReach of the thing not built yet, which pokes them so the game
+		/// builds them, or the viking stranded where it can't walk from, up on a roof or anywhere else off its navmesh,
+		/// where it fails to get to everything, or held up in or at another house than the thing's (see
+		/// HeldUpAtOtherHouse), as on its way out of its own, with the thing further than HeldUpHouseReach outside that
+		/// house's walls, so something lying right by them, which it may be held up trying to reach, still counts - or
+		/// shut in somewhere else it can't walk out of, like a pen, with the thing out where the village's open ground
+		/// has a way to it (see ShutIn), so a thing shut in with it, like loot in the same pen, still counts
 		/// </summary>
 		/// <param name="thing">Where the thing stands</param>
 		/// <returns>Why, for the log and the totals, or null when the try counts</returns>
 		private string TryNotCounted(Vector3 thing)
 		{
+			if (Pathfinding.instance != null && !NavmeshPoints.TilesBuilt(thing, PickReach, Pathfinding.AgentType.Humanoid))
+			{
+				return(NavmeshNotBuilt);
+			}
 			if (OffItsNavmesh())
 			{
 				return("the viking off its navmesh");
@@ -335,7 +354,7 @@ namespace VikingVillages
 			}
 			if (!NavmeshPoints.FindValidPoint(out stand, point, PickReach, Pathfinding.AgentType.Humanoid))
 			{
-				why = "no navmesh within " + PickReach.ToString("F1") + "m of it";
+				why = "no navmesh within " + PickReach.ToString("F1") + "m of it" + ((NavmeshPoints.TilesNotBuilt(point, PickReach, Pathfinding.AgentType.Humanoid) > 0) ? ", its tiles not built" : "");
 				return(false);
 			}
 			if (Utils.DistanceXZ(stand, point) > PickReach)
@@ -376,7 +395,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Notes in the log, in debug mode, that the viking leaves loot alone for AvoidTime and why
+		/// Notes in the log, in debug mode, that the viking leaves loot alone and why - for as long as Avoid set, so it's
+		/// called after it
 		/// </summary>
 		/// <param name="view">The loot</param>
 		/// <param name="why">Why</param>
@@ -386,7 +406,8 @@ namespace VikingVillages
 			{
 				return;
 			}
-			Plugin.Log.LogInfo("Loot: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") leaves " + Utils.GetPrefabName(view.gameObject) + " at " + view.transform.position.ToString("F1") + " alone for " + AvoidTime.ToString("F0") + "s - " + why);
+			float seconds = (avoided.TryGetValue(view.GetZDO().m_uid, out float until) ? until - Time.time : AvoidTime);
+			Plugin.Log.LogInfo("Loot: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") leaves " + Utils.GetPrefabName(view.gameObject) + " at " + view.transform.position.ToString("F1") + " alone for " + seconds.ToString("F0") + "s - " + why);
 		}
 
 		/// <summary>

@@ -267,8 +267,8 @@ namespace VikingVillages
 						}
 						// A walk that got it nowhere, like one held up where it set out, says nothing about the loot
 						float off = Utils.DistanceXZ(loot.transform.position, life.transform.position);
-						life.DebugAvoid(loot, "it got no nearer on its way there, " + off.ToString("F1") + "m from it, having set out " + setOut.ToString("F1") + "m from it");
 						life.Avoid(loot, AvoidTime, (WalkTryCounts(setOut, off) ? null : "the viking's walk there made no headway"));
+						life.DebugAvoid(loot, "it got no nearer on its way there, " + off.ToString("F1") + "m from it, having set out " + setOut.ToString("F1") + "m from it");
 						Release();
 						loot = null;
 						return(life.CarriedLoot() == null);
@@ -304,8 +304,8 @@ namespace VikingVillages
 			{
 				if (!InPullRange())
 				{
-					life.DebugAvoid(loot, "it got out of reach as it was pulled in, " + Vector3.Distance(loot.transform.position, life.transform.position + Vector3.up).ToString("F1") + "m from its middle");
 					life.Avoid(loot);
+					life.DebugAvoid(loot, "it got out of reach as it was pulled in, " + Vector3.Distance(loot.transform.position, life.transform.position + Vector3.up).ToString("F1") + "m from its middle");
 					Release();
 					loot = null;
 					pulling = false;
