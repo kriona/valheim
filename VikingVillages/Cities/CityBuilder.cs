@@ -938,8 +938,8 @@ namespace VikingVillages
 		/// noted as the treasury's when it's one of the Shop's coin chests, and marked as the Player House's when it's one
 		/// of its pieces (see CityPlayerHouse), marked as a piece of the gates when it's one (see CityGates.GateKey), a
 		/// tree grown the way its sapling grows, a wild plant a design marks, a training dummy, noted as the city's (see
-		/// VillageTraining.VillageKey), a hub portal, named after the city until it's joined (see CityHub.NameBuilt), or a
-		/// sharp stake
+		/// VillageTraining.VillageKey), a hub portal, named after the city until it's joined (see CityHub.NameBuilt), a
+		/// rock on a farm's bank, or a sharp stake
 		/// </summary>
 		/// <param name="plan">The city's plan</param>
 		/// <param name="item">The item</param>
@@ -959,6 +959,11 @@ namespace VikingVillages
 			if (item.Kind == CityPlan.ItemKind.Wild)
 			{
 				GrowWild(item.Prefab, position);
+				return;
+			}
+			if (item.Kind == CityPlan.ItemKind.Rock)
+			{
+				PlaceRock(item.Prefab, position, item.Scale);
 				return;
 			}
 			if (item.Kind == CityPlan.ItemKind.Plant)
@@ -1168,6 +1173,31 @@ namespace VikingVillages
 				return;
 			}
 			Object.Instantiate(found, position, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
+		}
+
+		/// <summary>
+		/// Places a rock on a farm's bank (see CityBanks.AddRocks) - turned and tipped at random, sunk into the slope by
+		/// CityBanks.RockSink at its prefab's size, and scaled to its share of that size, which the rock keeps when it
+		/// loads again
+		/// </summary>
+		/// <param name="prefab">The rock's prefab</param>
+		/// <param name="position">Where it stands, on the ground</param>
+		/// <param name="scale">Its size, as a share of its prefab's</param>
+		private static void PlaceRock(string prefab, Vector3 position, float scale)
+		{
+			GameObject found = ZNetScene.instance.GetPrefab(prefab);
+			if (found == null)
+			{
+				Plugin.Log.LogWarning("City: found no " + prefab + " to place at " + position.ToString("F1"));
+				return;
+			}
+			Quaternion rotation = Quaternion.Euler(Random.Range(-CityBanks.RockTilt, CityBanks.RockTilt), Random.Range(0f, 360f), Random.Range(-CityBanks.RockTilt, CityBanks.RockTilt));
+			GameObject rock = Object.Instantiate(found, position + Vector3.down * (CityBanks.RockSink * scale), rotation);
+			ZNetView view = rock.GetComponent<ZNetView>();
+			if (view != null && view.GetZDO() != null)
+			{
+				view.SetLocalScale(found.transform.localScale * scale);
+			}
 		}
 
 		/// <summary>

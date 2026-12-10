@@ -191,6 +191,62 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds the piece of the walls a lookout keeps watch in - its tower, the one nearest its corner, or its gate, the
+		/// one nearest its opening
+		/// </summary>
+		/// <param name="plan">The city's plan</param>
+		/// <param name="role">The role</param>
+		/// <returns>The piece, an index into the walls' Pieces, or -1 for a patrol or a gate the city doesn't have</returns>
+		internal static int PieceFor(CityPlan plan, Role role)
+		{
+			CityLayout.Box line = plan.Walls.Line;
+			CityWalls.Kind kind;
+			Vector2 at;
+			if (role.Kind == Kind.Tower)
+			{
+				Vector2[] corners = { line.Min, new Vector2(line.Max.x, line.Min.y), line.Max, new Vector2(line.Min.x, line.Max.y) };
+				kind = CityWalls.Kind.Tower;
+				at = corners[role.Index % corners.Length];
+			}
+			else if (role.Kind == Kind.Gate && role.Index / 2 < plan.Walls.Gates.Length)
+			{
+				kind = CityWalls.Kind.Gate;
+				at = plan.Walls.Gates[role.Index / 2];
+			}
+			else
+			{
+				return(-1);
+			}
+			int nearest = -1;
+			float nearestDistance = float.MaxValue;
+			for (int piece = 0; piece < plan.Walls.Pieces.Count; piece++)
+			{
+				CityWalls.Placed placed = plan.Walls.Pieces[piece];
+				float distance = Vector2.Distance(placed.Position, at);
+				if (placed.Kind == kind && distance < nearestDistance)
+				{
+					nearest = piece;
+					nearestDistance = distance;
+				}
+			}
+			return(nearest);
+		}
+
+		/// <summary>
+		/// Lists the spots a lookout's tower or gate marks to stand idle at (see CityPlan.IdleSign) - those up on the walls
+		/// for a role that keeps watch up top, and those on the ground for one that keeps it there (see UpTop)
+		/// </summary>
+		/// <param name="plan">The city's plan</param>
+		/// <param name="role">The role</param>
+		/// <returns>The spots, none for a patrol</returns>
+		internal static List<CityPlan.Mark> IdleMarksFor(CityPlan plan, Role role)
+		{
+			int piece = PieceFor(plan, role);
+			bool upTop = UpTop(role);
+			return(plan.IdleSpots.FindAll((CityPlan.Mark mark) => piece >= 0 && mark.Wall == piece && CityWallTops.IsUpTop(mark.Position.y, 0f) == upTop));
+		}
+
+		/// <summary>
 		/// Works out a spot on one side of the way in from a gate, the side a guard's place there keeps to - its post, or
 		/// where it stands to open or close the gates (see GateWorkIn)
 		/// </summary>

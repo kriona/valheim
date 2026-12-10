@@ -119,8 +119,8 @@ namespace VikingVillages
 		internal const string BedSign = "Bed";
 
 		/// <summary>
-		/// How tall the poles a T.W.I.G.'s sign can stand on are, from the prefabs, whose middles their positions are -
-		/// so the dummy stands where the pole's foot does, in meters
+		/// How tall the poles a marking sign, like a T.W.I.G.'s, can stand on are, from the prefabs, whose middles their
+		/// positions are - so the dummy stands where the pole's foot does, in meters
 		/// </summary>
 		internal static readonly Dictionary<string, float> PoleHeights = new Dictionary<string, float>(System.StringComparer.OrdinalIgnoreCase)
 		{
@@ -166,7 +166,8 @@ namespace VikingVillages
 			Stake,
 			Prefab,
 			Plant,
-			Wild
+			Wild,
+			Rock
 		}
 
 		/// <summary>
@@ -178,12 +179,12 @@ namespace VikingVillages
 		internal const string SignpostPrefab = "sign_notext";
 
 		/// <summary>
-		/// One thing to build - a design's piece, a tree or wild plant a design marks, a stake, a farm's single piece or a
-		/// field's plant - where it stands and which way it's turned, the building it's part of (an index into Buildings,
-		/// or -1), for a tree which kind, for a wild plant or a farm's piece its prefab, for a plant its crop's key,
-		/// whether it grows the crop's seeds and its field's quarter (see CityFields), for a chest what it starts with (see
-		/// CityStock), or null, and for one of the Brewery's fermenters its place among them, from 1, or 0 (see
-		/// CityBrewing)
+		/// One thing to build - a design's piece, a tree or wild plant a design marks, a stake, a farm's single piece, a
+		/// field's plant or a rock on a farm's bank (see CityBanks) - where it stands and which way it's turned, the
+		/// building it's part of (an index into Buildings, or -1), for a tree which kind, for a wild plant, a farm's piece
+		/// or a rock its prefab, for a plant its crop's key, whether it grows the crop's seeds and its field's quarter (see
+		/// CityFields), for a chest what it starts with (see CityStock), or null, for one of the Brewery's fermenters its
+		/// place among them, from 1, or 0 (see CityBrewing), and for a rock its size, as a share of its prefab's
 		/// </summary>
 		public struct Item
 		{
@@ -198,6 +199,7 @@ namespace VikingVillages
 			public int Quarter;
 			public CityStock.Chest Stock;
 			public int Fermenter;
+			public float Scale;
 		}
 
 		/// <summary>
@@ -281,6 +283,11 @@ namespace VikingVillages
 		/// where its moat goes, so as much is raised as dug - or NaN for a plan made without the world's ground
 		/// </summary>
 		public float Level = float.NaN;
+
+		/// <summary>
+		/// The seed of the bumps across the farms' banks (see CityBanks.Bump), from the city's own
+		/// </summary>
+		public int BumpSeed;
 
 		/// <summary>
 		/// How far apart the world's heights are read for the city's height, in meters
@@ -444,6 +451,7 @@ namespace VikingVillages
 			System.Random mirrors = new System.Random(seed ^ MirrorSalt);
 			CityPlan plan = new CityPlan();
 			plan.GateRatings = gateRatings;
+			plan.BumpSeed = seed ^ CityBanks.BumpSalt;
 			List<KeyValuePair<int, CityLayout.Building>> toLayOut = designs.ToLayOut();
 			HashSet<CityLayout.Building> mirrored = new HashSet<CityLayout.Building>();
 			foreach (KeyValuePair<int, CityLayout.Building> entry in toLayOut)
@@ -537,6 +545,10 @@ namespace VikingVillages
 				plan.AddFarm(farm, farmhouse);
 				plan.AddFarmPaths(farm);
 				plan.AddMoatFence(farm);
+			}
+			if (fromLevel != null)
+			{
+				CityBanks.AddRocks(plan, fromLevel, new System.Random(seed ^ CityBanks.RockSalt));
 			}
 			return(plan);
 		}
@@ -1395,7 +1407,9 @@ namespace VikingVillages
 		/// rather than being walled off by ground raised only to drop away again. A farm's or landing's bank runs from
 		/// its terraces back to the ground the moat's bank leaves, the nearest one's last, so the ground always meets a
 		/// farm's or landing's edge at its terrace's height, and every drawbridge comes down on ground at the city's
-		/// height
+		/// height. A farm's bank is bumped up and down across its slope (see CityBanks.Bumped), so it isn't one smooth
+		/// sheet, while still starting and ending flat and staying between the heights it runs between - a landing's
+		/// stays smooth, so the way in from its gate never climbs steeper than 1 in 2
 		/// </remarks>
 		/// <param name="point">The point, in the city's coordinates</param>
 		/// <param name="ground">How high the ground there stands as the world made it, from the city's height</param>
@@ -1426,6 +1440,7 @@ namespace VikingVillages
 			float start = Mathf.Clamp(ground, -MoatDepth, 0f);
 			float pastMoat = Smooth(DistanceOutside(Walls.Line.Grow(MoatTo), point) / BankWidth(ground - start, Blend, BankMax));
 			float height = Mathf.Lerp(start, ground, pastMoat);
+			float bump = ((Farms.Count > 0) ? CityBanks.Bump(point, BumpSeed) : 0f);
 			// The farthest farm's or landing's bank first, so the nearest one's has the last word
 			int banked = 0;
 			for (int round = 0; round < count; round++)
@@ -1450,7 +1465,7 @@ namespace VikingVillages
 					}
 				}
 				banked |= 1 << farthest;
-				height = Mathf.Lerp(farthestLevel, height, farthestPast);
+				height = Mathf.Lerp(farthestLevel, height, CityBanks.Bumped(farthestPast, ((farthest < Farms.Count) ? bump : 0f)));
 			}
 			return(height);
 		}
