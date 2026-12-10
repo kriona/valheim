@@ -832,18 +832,31 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Takes out the wild beehives hanging in the abandoned houses a farm's village took in that were generated before
-		/// the farm was there to fix them up, like those beside a farm spawned with kri_vv_spawnvillage - and in a biome
-		/// bees live in, puts a beehive piece up outside the house in each one's place, as a house generated near a farm
-		/// gets (see OnRandomized). It goes by the zones' ZDOs, so a hive the game hasn't made an object for yet is found
+		/// What fixing up an abandoned house taken in after it was generated does with one of the objects in it
+		/// </summary>
+		internal enum LateFix
+		{
+			None,
+			TakeOutHive,
+			ClearVines,
+			Repair
+		}
+
+		/// <summary>
+		/// Fixes up the abandoned houses a farm's village took in that were generated before the farm was there to fix
+		/// them up as they were, like those beside a farm spawned with kri_vv_spawnvillage, the way a house generated near
+		/// a farm is (see OnRandomized and OnPieceAwake) - taking out the wild beehive hanging inside, and in a biome bees
+		/// live in putting a beehive piece up outside the house in its place, clearing the vines it's overgrown with and
+		/// repairing the pieces the game damaged as it placed the house. The pieces the game left out as it rolled the
+		/// house can't be put back. It goes by the zones' ZDOs, so what the game hasn't made an object for yet is fixed
 		/// too. A wild beehive has no Piece, so tearing a house down to rebuild it from a blueprint leaves it, and this
 		/// comes first
 		/// </summary>
 		/// <param name="farm">Where the farm's generator stands</param>
 		/// <param name="houses">The village's houses</param>
 		/// <param name="farmhouses">The farm's own farmhouses among them, which were fixed up as they were generated</param>
-		/// <returns>How many wild beehives were taken out</returns>
-		public static int TakeOutWildHives(Vector3 farm, List<VillagePaths.House> houses, List<VillagePaths.House> farmhouses)
+		/// <returns>How many houses had anything to fix</returns>
+		public static int FixUpLateHouses(Vector3 farm, List<VillagePaths.House> houses, List<VillagePaths.House> farmhouses)
 		{
 			List<VillagePaths.House> takenIn = houses.FindAll((VillagePaths.House house) => !farmhouses.Exists((VillagePaths.House own) => Utils.DistanceXZ(own.Center, house.Center) <= AbandonedHouses.LocationMatch));
 			if (takenIn.Count == 0 || ZNetScene.instance == null || ZDOMan.instance == null)
@@ -851,22 +864,43 @@ namespace VikingVillages
 				return(0);
 			}
 			List<float> reaches = takenIn.Select((VillagePaths.House house) => AbandonedHouses.Reach(house.Center)).ToList();
-			int prefab = WildHives.Prefab.GetStableHashCode();
 			HashSet<ZDO> found = new HashSet<ZDO>();
 			for (int i = 0; i < takenIn.Count; i++)
 			{
 				List<ZDO> zdos = new List<ZDO>();
 				VillageRespawn.ZdosNear(takenIn[i].Center, reaches[i], zdos);
-				found.UnionWith(zdos.Where((ZDO zdo) => zdo.GetPrefab() == prefab));
+				found.UnionWith(zdos);
 			}
 			bool bees = VillageHives.AllowedIn(VillageCooking.BiomeAt(farm));
-			int count = 0;
+			int[] hives = new int[takenIn.Count];
+			int[] vines = new int[takenIn.Count];
+			int[] repaired = new int[takenIn.Count];
+			List<string>[] hiveSpots = new List<string>[takenIn.Count];
 			foreach (ZDO zdo in found)
 			{
-				Vector3 hive = zdo.GetPosition();
-				int index = HouseOfHive(hive, takenIn, reaches);
+				GameObject prefab = ZNetScene.instance.GetPrefab(zdo.GetPrefab());
+				if (prefab == null)
+				{
+					continue;
+				}
+				WearNTear wear = prefab.GetComponent<WearNTear>();
+				LateFix fix = LateFixFor(prefab.name, wear != null, zdo.GetLong(ZDOVars.s_creator, 0L) != 0L, zdo.GetBool(VillageRecords.BuiltKey));
+				if (fix == LateFix.None)
+				{
+					continue;
+				}
+				Vector3 position = zdo.GetPosition();
+				int index = HouseOf(position, takenIn, reaches);
 				if (index < 0)
 				{
+					continue;
+				}
+				if (fix == LateFix.Repair)
+				{
+					if (RepairLate(zdo, wear))
+					{
+						repaired[index]++;
+					}
 					continue;
 				}
 				ZNetView view = ZNetScene.instance.FindInstance(zdo);
@@ -880,31 +914,106 @@ namespace VikingVillages
 					zdo.SetOwner(ZDOMan.GetSessionID());
 					ZDOMan.instance.DestroyZDO(zdo);
 				}
-				count++;
+				if (fix == LateFix.ClearVines)
+				{
+					vines[index]++;
+					continue;
+				}
+				hives[index]++;
 				VillagePaths.House house = takenIn[index];
 				List<Farmhouse> outside = new List<Farmhouse> { new Farmhouse { Center = house.Center, HalfSize = house.HalfSize } };
-				Vector3 point = hive;
-				bool placed = (bees && PlaceHive(hive, outside, ZoneSystem.SpawnMode.Full, null, out point));
-				Plugin.Log.LogInfo("Took out the wild beehive at " + hive.ToString("F1") + " in the abandoned house at " + house.Center.ToString("F0") + ", generated before the farm at " + farm.ToString("F0") + " was there" + (placed ? ", putting a beehive up outside it at " + point.ToString("F1") : ""));
+				if (bees && PlaceHive(position, outside, ZoneSystem.SpawnMode.Full, null, out Vector3 point))
+				{
+					if (hiveSpots[index] == null)
+					{
+						hiveSpots[index] = new List<string>();
+					}
+					hiveSpots[index].Add(point.ToString("F1"));
+				}
 			}
-			return(count);
+			int fixedUp = 0;
+			for (int i = 0; i < takenIn.Count; i++)
+			{
+				if (hives[i] + vines[i] + repaired[i] == 0)
+				{
+					continue;
+				}
+				fixedUp++;
+				string beehives = ((hiveSpots[i] != null) ? ", putting up a beehive outside it at " + string.Join(" and ", hiveSpots[i]) : "");
+				Plugin.Log.LogInfo("Fixed up the abandoned house at " + takenIn[i].Center.ToString("F0") + ", generated before the farm at " + farm.ToString("F0") + " was there: took out " + hives[i] + " wild beehives" + beehives + ", cleared " + vines[i] + " vines and repaired " + repaired[i] + " damaged pieces");
+			}
+			return(fixedUp);
 		}
 
 		/// <summary>
-		/// Finds the house a wild beehive hangs in - the one whose middle is nearest it, seen from above, among those
+		/// Works out what fixing up an abandoned house taken in after it was generated does with an object in it - takes
+		/// out a wild beehive, clears vines and repairs anything else that wears, leaving what a player or the village
+		/// built alone
+		/// </summary>
+		/// <param name="prefab">The object's prefab name</param>
+		/// <param name="wears">Whether it wears and can be damaged</param>
+		/// <param name="playerBuilt">Whether a player built it</param>
+		/// <param name="villageBuilt">Whether the village built it</param>
+		/// <returns>What's done with it</returns>
+		internal static LateFix LateFixFor(string prefab, bool wears, bool playerBuilt, bool villageBuilt)
+		{
+			if (prefab == WildHives.Prefab)
+			{
+				return(LateFix.TakeOutHive);
+			}
+			if (playerBuilt || villageBuilt)
+			{
+				return(LateFix.None);
+			}
+			if (prefab.StartsWith(VinesPrefix, System.StringComparison.OrdinalIgnoreCase))
+			{
+				return(LateFix.ClearVines);
+			}
+			return(wears ? LateFix.Repair : LateFix.None);
+		}
+
+		/// <summary>
+		/// Repairs a piece of an abandoned house taken in after it was generated, when the game damaged it as it placed
+		/// the house - through the piece's own repair when it's loaded, or else setting the health its ZDO holds to what
+		/// WearNTear.Awake makes full for the world's level
+		/// </summary>
+		/// <param name="zdo">The piece's ZDO</param>
+		/// <param name="prefab">Its prefab's WearNTear</param>
+		/// <returns>True when it was damaged</returns>
+		private static bool RepairLate(ZDO zdo, WearNTear prefab)
+		{
+			ZNetView view = ZNetScene.instance.FindInstance(zdo);
+			WearNTear wear = ((view != null) ? view.GetComponent<WearNTear>() : null);
+			if (wear != null)
+			{
+				return(wear.GetHealthPercentage() < 1f && wear.Repair());
+			}
+			float stored = zdo.GetFloat(ZDOVars.s_health, -1f);
+			float full = prefab.m_health + ((Game.instance != null) ? Game.m_worldLevel * Game.instance.m_worldLevelPieceHPMultiplier * prefab.m_health : 0f);
+			if (stored < 0f || stored >= full)
+			{
+				return(false);
+			}
+			zdo.SetOwner(ZDOMan.GetSessionID());
+			zdo.Set(ZDOVars.s_health, full);
+			return(true);
+		}
+
+		/// <summary>
+		/// Finds the house an object stands in - the one whose middle is nearest it, seen from above, among those
 		/// reaching it
 		/// </summary>
-		/// <param name="hive">Where the hive is</param>
+		/// <param name="point">Where the object is</param>
 		/// <param name="houses">The houses</param>
 		/// <param name="reaches">How far each house reaches from its middle, in meters, in the same order</param>
-		/// <returns>The house's place among them, or -1 when it hangs in none</returns>
-		internal static int HouseOfHive(Vector3 hive, List<VillagePaths.House> houses, List<float> reaches)
+		/// <returns>The house's place among them, or -1 when it stands in none</returns>
+		internal static int HouseOf(Vector3 point, List<VillagePaths.House> houses, List<float> reaches)
 		{
 			int best = -1;
 			float nearest = float.MaxValue;
 			for (int i = 0; i < houses.Count; i++)
 			{
-				float distance = Utils.DistanceXZ(hive, houses[i].Center);
+				float distance = Utils.DistanceXZ(point, houses[i].Center);
 				if (distance <= reaches[i] && distance < nearest)
 				{
 					best = i;

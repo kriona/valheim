@@ -4,8 +4,8 @@ using UnityEngine;
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests how a farm finds the farms its village is joined to, where a farm's beehive stands, which house a wild
-	/// beehive hangs in, and which farms are left abandoned
+	/// Tests how a farm finds the farms its village is joined to, where a farm's beehive stands, how an abandoned
+	/// house taken in late is fixed up, and which farms are left abandoned
 	/// </summary>
 	public class FarmSpawnsTests
 	{
@@ -276,29 +276,46 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a wild beehive belongs to the nearest house reaching it, seen from above, whatever its height
+		/// Checks that an object belongs to the nearest house reaching it, seen from above, whatever its height
 		/// </summary>
 		[Fact]
-		public void HiveHangsInTheNearestHouseReachingIt()
+		public void ObjectStandsInTheNearestHouseReachingIt()
 		{
 			List<VillagePaths.House> houses = new List<VillagePaths.House> { VillageHouse(0f, 0f), VillageHouse(10f, 0f) };
 			List<float> reaches = new List<float> { 8f, 8f };
-			Assert.Equal(0, FarmSpawns.HouseOfHive(new Vector3(2f, 3f, 1f), houses, reaches));
-			Assert.Equal(1, FarmSpawns.HouseOfHive(new Vector3(6f, 3f, 0f), houses, reaches));
-			Assert.Equal(0, FarmSpawns.HouseOfHive(new Vector3(0f, 40f, 0f), houses, reaches));
+			Assert.Equal(0, FarmSpawns.HouseOf(new Vector3(2f, 3f, 1f), houses, reaches));
+			Assert.Equal(1, FarmSpawns.HouseOf(new Vector3(6f, 3f, 0f), houses, reaches));
+			Assert.Equal(0, FarmSpawns.HouseOf(new Vector3(0f, 40f, 0f), houses, reaches));
 		}
 
 		/// <summary>
-		/// Checks that a wild beehive past every house's reach hangs in none of them, each house going by its own reach
+		/// Checks that an object past every house's reach stands in none of them, each house going by its own reach
 		/// </summary>
 		[Fact]
-		public void HiveOutsideEveryHouseHangsInNone()
+		public void ObjectOutsideEveryHouseStandsInNone()
 		{
 			List<VillagePaths.House> houses = new List<VillagePaths.House> { VillageHouse(0f, 0f), VillageHouse(10f, 0f) };
 			List<float> reaches = new List<float> { 8f, 3f };
-			Assert.Equal(-1, FarmSpawns.HouseOfHive(new Vector3(0f, 0f, 9f), houses, reaches));
-			Assert.Equal(0, FarmSpawns.HouseOfHive(new Vector3(6f, 0f, 0f), houses, reaches));
-			Assert.Equal(-1, FarmSpawns.HouseOfHive(new Vector3(20f, 0f, 0f), new List<VillagePaths.House>(), new List<float>()));
+			Assert.Equal(-1, FarmSpawns.HouseOf(new Vector3(0f, 0f, 9f), houses, reaches));
+			Assert.Equal(0, FarmSpawns.HouseOf(new Vector3(6f, 0f, 0f), houses, reaches));
+			Assert.Equal(-1, FarmSpawns.HouseOf(new Vector3(20f, 0f, 0f), new List<VillagePaths.House>(), new List<float>()));
+		}
+
+		/// <summary>
+		/// Checks that fixing up a house taken in late takes out its wild beehive whoever's it is, clears its vines and
+		/// repairs the rest of what wears, leaving what a player or the village built and what doesn't wear alone
+		/// </summary>
+		[Fact]
+		public void LateHouseFixesHivesVinesAndDamage()
+		{
+			Assert.Equal(FarmSpawns.LateFix.TakeOutHive, FarmSpawns.LateFixFor("Beehive", true, false, false));
+			Assert.Equal(FarmSpawns.LateFix.TakeOutHive, FarmSpawns.LateFixFor("Beehive", true, false, true));
+			Assert.Equal(FarmSpawns.LateFix.ClearVines, FarmSpawns.LateFixFor("vines", true, false, false));
+			Assert.Equal(FarmSpawns.LateFix.ClearVines, FarmSpawns.LateFixFor("Vines2", false, false, false));
+			Assert.Equal(FarmSpawns.LateFix.Repair, FarmSpawns.LateFixFor("wood_wall_half", true, false, false));
+			Assert.Equal(FarmSpawns.LateFix.None, FarmSpawns.LateFixFor("wood_wall_half", true, true, false));
+			Assert.Equal(FarmSpawns.LateFix.None, FarmSpawns.LateFixFor("piece_beehive", true, false, true));
+			Assert.Equal(FarmSpawns.LateFix.None, FarmSpawns.LateFixFor("Pickable_Mushroom", false, false, false));
 		}
 	}
 }
