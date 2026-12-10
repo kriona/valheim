@@ -730,11 +730,11 @@ namespace VikingVillages
 					layouts.Add(null);
 					continue;
 				}
-				Layout layout = Layout.Measure(houses[i]);
+				Layout layout = Layout.Measure(houses[i], out string why);
 				layouts.Add(layout);
 				if (layout == null)
 				{
-					Plugin.Log.LogWarning("Couldn't lay out the house at " + houses[i].Center.ToString("F0") + " to furnish it");
+					Plugin.Log.LogWarning("Couldn't lay out the house at " + houses[i].Center.ToString("F0") + " to furnish it - " + why);
 					continue;
 				}
 				heads[i] = (core.Contains(i) ? VillageRespawn.PlannedHeads(houses[i].Center) : 0);
@@ -1112,10 +1112,10 @@ namespace VikingVillages
 			Layout layout = null;
 			if (houseIndex >= 0)
 			{
-				layout = Layout.Measure(village.Houses[houseIndex]);
+				layout = Layout.Measure(village.Houses[houseIndex], out string why);
 				if (layout == null)
 				{
-					Plugin.Log.LogWarning("Couldn't lay out the house at " + village.Houses[houseIndex].Center.ToString("F0") + " to upgrade its " + stationName);
+					Plugin.Log.LogWarning("Couldn't lay out the house at " + village.Houses[houseIndex].Center.ToString("F0") + " to upgrade its " + stationName + " - " + why);
 					return;
 				}
 				foreach (CraftingStation other in stations)
@@ -2489,22 +2489,53 @@ namespace VikingVillages
 			/// <returns>The layout, or null when the house has no floor or walls to find</returns>
 			public static Layout Measure(VillagePaths.House house)
 			{
+				return(Measure(house, out string _));
+			}
+
+			/// <summary>
+			/// Measures a house - its floor, which way its walls run and how far they are, and what already stands on
+			/// each cell of its floor - saying, when it can't, why not, for the log
+			/// </summary>
+			/// <param name="house">The house</param>
+			/// <param name="why">Why the house couldn't be measured - no floor under its middle, no wall found or walls
+			/// too close together for a grid of 2 by 2 cells, or no cell of its floor free - with its half size and its
+			/// floor's height, or an empty string when it could</param>
+			/// <returns>The layout, or null when the house has no floor or walls to find</returns>
+			public static Layout Measure(VillagePaths.House house, out string why)
+			{
+				why = "";
+				string size = "its half size " + house.HalfSize.ToString("F1") + "m";
 				if (!Floor(house.Center, out Vector3 middle))
 				{
+					why = "no floor under its middle at " + house.Center.ToString("F1") + ", looked for from " + FloorSearchUp.ToString("F1") + "m above it down to " + FloorSearchDown.ToString("F1") + "m below that, " + size;
 					return(null);
 				}
 				Layout layout = new Layout();
 				layout.House = house;
 				layout.origin = middle;
+				string floor = "its floor at height " + middle.y.ToString("F1");
 				// The doors are found first, so an open one's doorway is measured as the wall it stands in
 				layout.FindDoors();
 				if (!layout.FindWalls())
 				{
+					if (layout.grid == null)
+					{
+						why = "no wall found at least " + (house.HalfSize * 0.5f).ToString("F1") + "m out by the " + WallRays + " level rays " + WallRayHeight.ToString("F1") + "m above " + floor + ", " + size;
+					}
+					else
+					{
+						why = "its walls found only " + layout.grid.Columns + "x" + layout.grid.Rows + " cells of " + Cell.ToString("F1") + "m apart, too few for a grid of 2 by 2, by the level rays " + WallRayHeight.ToString("F1") + "m above " + floor + ", " + size;
+					}
 					return(null);
 				}
 				layout.MarkCells();
 				layout.FindSightLines();
-				return((layout.grid.FreeAtStart > 0) ? layout : null);
+				if (layout.grid.FreeAtStart <= 0)
+				{
+					why = "none of its " + layout.grid.Columns + "x" + layout.grid.Rows + " cells free - blocked cells " + DescribeBlocked(layout.grid.CountFloorless(), layout.standingCells) + " - with " + floor + ", " + size;
+					return(null);
+				}
+				return(layout);
 			}
 
 			/// <summary>
