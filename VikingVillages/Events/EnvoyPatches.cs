@@ -6,7 +6,8 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// Runs the day of one of a Dvergr envoy once the game's AI has had its update, so the game's AI still finds and
-	/// fights its enemies while the envoy's life moves it the rest of the time (see EnvoyLife)
+	/// fights its enemies while the envoy's life moves it the rest of the time (see EnvoyLife) - but not while it's
+	/// taken over for a handshake on command (see ForcedShake)
 	/// </summary>
 	[HarmonyPatch(typeof(MonsterAI), nameof(MonsterAI.UpdateAI))]
 	public static class EnvoyAIPatch
@@ -19,7 +20,7 @@ namespace VikingVillages
 		private static void Postfix(MonsterAI __instance, float dt)
 		{
 			EnvoyLife life = EnvoyLife.Of(__instance);
-			if (life != null)
+			if (life != null && !ForcedShake.Has(__instance.m_character))
 			{
 				life.AfterAI(dt);
 			}

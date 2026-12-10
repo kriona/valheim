@@ -529,8 +529,9 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Steps in toward the other, to ShakeApart or for ShakeStepTime, then shakes their hand (see HandshakePose),
-			/// for a talk that starts with a handshake
+			/// Steps in toward the other until they're as far apart as their bodies have them stand (see
+			/// HandshakePose.Apart), or for ShakeStepTime, then shakes their hand (see HandshakePose), for a talk that
+			/// starts with a handshake
 			/// </summary>
 			/// <param name="other">The other viking</param>
 			/// <returns>True while it's still stepping in</returns>
@@ -540,7 +541,7 @@ namespace VikingVillages
 				{
 					shakeStepUntil = Time.time + ShakeStepTime;
 				}
-				if (life.StepIn(other.humanoid, ShakeApart, shakeStepUntil, "stepping in to shake hands"))
+				if (life.StepIn(other.humanoid, HandshakePose.Apart(life.humanoid, other.humanoid), shakeStepUntil, "stepping in to shake hands", true))
 				{
 					return(true);
 				}

@@ -2474,14 +2474,14 @@ namespace VikingVillages
 					walkingIn = true;
 				}
 			}
-			// A traveler setting off is meant to be outside
-			if (!returning && !(job is LeaveJob) && village.DistanceOutside(transform.position) > StrayRange)
+			// A traveler setting off is meant to be outside, and one shaking hands walks back once it's done
+			if (!returning && !(job is LeaveJob) && !Shaking() && village.DistanceOutside(transform.position) > StrayRange)
 			{
 				Interrupt("straying out of the village");
 				returning = true;
 				walkingIn = false;
 			}
-			if (returning)
+			if (returning && !Shaking())
 			{
 				if (village.Contains(transform.position))
 				{

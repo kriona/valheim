@@ -4,9 +4,9 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// One arm a handshake bends (see HandshakePose) - its upper arm, forearm, hand and finger joints, found on the
-	/// player's skeleton, which players and every kind of viking share, or on a Dvergr's - with their local rotations
-	/// saved before the bend so they can be put back at the end of the frame
+	/// One arm a handshake bends (see HandshakePose) - its upper arm, forearm, hand and finger joints, and the spine it
+	/// leans with, found on the player's skeleton, which players and every kind of viking share, or on a Dvergr's - with
+	/// their local rotations saved before the bend so they can be put back at the end of the frame
 	/// </summary>
 	internal class ShakeArm
 	{
@@ -21,6 +21,31 @@ namespace VikingVillages
 		/// </summary>
 		private static readonly string[] PlayerFingers = { "Index", "Middle", "Ring", "Pinky" };
 		private static readonly string[] DvergrFingers = { "index", "middle", "ring", "little" };
+
+		/// <summary>
+		/// The spine's bones on the player's skeleton and on a Dvergr's, from the hips up, each a child of the one before,
+		/// and how much of a lean each takes
+		/// </summary>
+		private static readonly string[] PlayerSpine = { "Spine", "Spine1", "Spine2" };
+		private static readonly string[] DvergrSpine = { "spine1", "spine2", "spine3" };
+		private static readonly float[] LeanShares = { 0.45f, 0.35f, 0.2f };
+
+		/// <summary>
+		/// The spine's bones from the hips up, which a lean bends (see Lean), or empty when the skeleton lacks one
+		/// </summary>
+		private Transform[] spine = new Transform[0];
+
+		/// <summary>
+		/// The neck and head on the player's skeleton, which a kneeling viking holds up (see Straighten), or null, and how
+		/// each of the spine's bones, the neck and the head was turned against the character as it stood before kneeling,
+		/// once that's noted
+		/// </summary>
+		private Transform neck;
+		private Transform head;
+		private Quaternion[] spineStanding = new Quaternion[0];
+		private Quaternion neckStanding;
+		private Quaternion headStanding;
+		private bool standingNoted;
 
 		/// <summary>
 		/// The arm's bones - the upper arm, which starts at the shoulder, the forearm, which starts at the elbow, and the
@@ -78,6 +103,13 @@ namespace VikingVillages
 			ShakeArm arm = Arm(shoulder, side + "Arm", side + "ForeArm", side + "Hand");
 			if (arm != null)
 			{
+				arm.FindSpine(hips, PlayerSpine);
+				arm.neck = chest.Find("Neck");
+				arm.head = ((arm.neck != null) ? arm.neck.Find("Head") : null);
+				if (arm.head == null)
+				{
+					arm.neck = null;
+				}
 				arm.FindFingers(side + "Hand", PlayerFingers);
 			}
 			return(arm);
@@ -98,6 +130,7 @@ namespace VikingVillages
 			ShakeArm arm = Arm(shoulder, side + "upperarm", side + "lowerarm", side + "hand");
 			if (arm != null)
 			{
+				arm.FindSpine(hip, DvergrSpine);
 				arm.FindFingers(side, DvergrFingers);
 			}
 			return(arm);
@@ -124,6 +157,100 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds the spine's bones from the hips up, each under the one before, leaving the spine empty when one is
+		/// missing so it doesn't lean
+		/// </summary>
+		/// <param name="hips">The hips, or null</param>
+		/// <param name="names">The spine's bones' names, from the hips up</param>
+		private void FindSpine(Transform hips, string[] names)
+		{
+			Transform[] found = new Transform[names.Length];
+			Transform parent = hips;
+			for (int i = 0; i < names.Length; i++)
+			{
+				found[i] = ((parent != null) ? parent.Find(names[i]) : null);
+				if (found[i] == null)
+				{
+					return;
+				}
+				parent = found[i];
+			}
+			spine = found;
+		}
+
+		/// <summary>
+		/// Leans the body from the waist toward a way, bending each of the spine's bones its share - the shoulders and
+		/// arms going with it, so the arm is bent after
+		/// </summary>
+		/// <param name="degrees">How far it leans</param>
+		/// <param name="toward">The way it leans, along the ground</param>
+		public void Lean(float degrees, Vector3 toward)
+		{
+			toward.y = 0f;
+			if (spine.Length == 0 || degrees <= 0f || toward.sqrMagnitude < 1e-6f)
+			{
+				return;
+			}
+			// Turning about this axis tips what points up toward the way it leans
+			Vector3 axis = Vector3.Cross(Vector3.up, toward.normalized);
+			for (int i = 0; i < spine.Length; i++)
+			{
+				spine[i].rotation = Quaternion.AngleAxis(degrees * LeanShares[i], axis) * spine[i].rotation;
+			}
+		}
+
+		/// <summary>
+		/// Notes how the spine, neck and head are turned against the character as it stands, before it kneels, so
+		/// Straighten can hold them that way rather than bowed
+		/// </summary>
+		/// <param name="root">The character</param>
+		public void NoteStanding(Transform root)
+		{
+			if (head == null || spine.Length == 0)
+			{
+				return;
+			}
+			Quaternion toCharacter = Quaternion.Inverse(root.rotation);
+			spineStanding = new Quaternion[spine.Length];
+			for (int i = 0; i < spine.Length; i++)
+			{
+				spineStanding[i] = toCharacter * spine[i].rotation;
+			}
+			neckStanding = toCharacter * neck.rotation;
+			headStanding = toCharacter * head.rotation;
+			standingNoted = true;
+		}
+
+		/// <summary>
+		/// Straightens a kneeling character's bowed back and head part of the way to how it held them standing (see
+		/// NoteStanding) - its back upright, facing a point, and its head looking at it - so it kneels upright rather than
+		/// bowing over its knee
+		/// </summary>
+		/// <param name="root">The character</param>
+		/// <param name="at">What it faces and looks at, like the other's eyes</param>
+		/// <param name="weight">How far to straighten it, from 0 to 1</param>
+		public void Straighten(Transform root, Vector3 at, float weight)
+		{
+			if (!standingNoted || weight <= 0f)
+			{
+				return;
+			}
+			// Facing the point stands in for the character's own facing as it stood
+			Vector3 ahead = at - root.position;
+			ahead.y = 0f;
+			Quaternion facing = ((ahead.sqrMagnitude > 1e-4f) ? Quaternion.LookRotation(ahead.normalized, Vector3.up) : root.rotation);
+			// Set from the hips up, since turning a bone turns every bone above it
+			for (int i = 0; i < spine.Length; i++)
+			{
+				spine[i].rotation = Quaternion.Slerp(spine[i].rotation, facing * spineStanding[i], weight);
+			}
+			Vector3 look = at - head.position;
+			Quaternion looking = ((look.sqrMagnitude > 1e-4f) ? Quaternion.LookRotation(look.normalized, Vector3.up) : facing);
+			neck.rotation = Quaternion.Slerp(neck.rotation, looking * neckStanding, weight);
+			head.rotation = Quaternion.Slerp(head.rotation, looking * headStanding, weight);
+		}
+
+		/// <summary>
 		/// Finds the hand's four fingers' joints, each named the prefix, the finger and the joint's number from 1 at the
 		/// knuckle, and lists every bone the arm turns
 		/// </summary>
@@ -131,7 +258,12 @@ namespace VikingVillages
 		/// <param name="names">The fingers' names, index finger first</param>
 		private void FindFingers(string prefix, string[] names)
 		{
-			List<Transform> bones = new List<Transform> { Upper, Fore, Hand };
+			List<Transform> bones = new List<Transform>(spine) { Upper, Fore, Hand };
+			if (head != null)
+			{
+				bones.Add(neck);
+				bones.Add(head);
+			}
 			foreach (string name in names)
 			{
 				Transform[] joints = new Transform[Curls.Length];

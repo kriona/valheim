@@ -255,24 +255,31 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Steps the viking in toward another until it's a distance from them or a time has passed
+		/// Steps the viking in toward another until it's a distance from them or a time has passed - for a handshake,
+		/// slowing as it nears so it doesn't carry on into them (see ClaspShape.StepPace)
 		/// </summary>
 		/// <param name="other">The one it steps toward</param>
 		/// <param name="apart">How far from them it stops, in meters</param>
 		/// <param name="until">When it stops anyway, in Time.time seconds</param>
 		/// <param name="why">What it's stepping in for, for the debug hover</param>
+		/// <param name="shake">True when it steps in to shake hands</param>
 		/// <returns>True while it's stepping in</returns>
-		private bool StepIn(Character other, float apart, float until, string why)
+		private bool StepIn(Character other, float apart, float until, string why, bool shake = false)
 		{
 			Vector3 toward = other.transform.position - transform.position;
 			toward.y = 0f;
-			if (toward.magnitude <= apart || Time.time >= until)
+			float pace = (shake ? ClaspShape.StepPace(toward.magnitude, apart) : ((toward.magnitude > apart) ? 1f : 0f));
+			if (pace <= 0f || Time.time >= until)
 			{
 				return(false);
 			}
 			mover = why;
 			walkedThisUpdate = true;
 			ai.MoveTowards(toward, false);
+			if (pace < 1f)
+			{
+				humanoid.SetMoveDir(humanoid.m_moveDir * pace);
+			}
 			return(true);
 		}
 
@@ -572,6 +579,11 @@ namespace VikingVillages
 		/// <returns>True while it walks back, so nothing else is done</returns>
 		private bool UpdateCityReturn(float dt)
 		{
+			// One shaking hands walks back once it's done
+			if (Shaking())
+			{
+				return(false);
+			}
 			if (!cityReturning)
 			{
 				if (Time.time < nextCityRangeCheck || !KeptToCity() || (job != null && CityFreeJob(job)))

@@ -7,9 +7,10 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// A Dvergr's weapon - a rogue's crossbow or a mage's staff - slung on its back while it's inside a village or city
-	/// and not fighting, or while it sits (see DvergrSitPose), and drawn again the moment it's alerted or attacks. The
-	/// Dvergr's animations have no sheathing, so what hangs on its right hand is moved onto its upper spine, and while
-	/// it stands its arms are bent to hang at its sides, swinging as it walks, over what the animator gave them
+	/// and not fighting, or while it sits (see DvergrSitPose) or shakes hands (see HandshakePose), and drawn again the
+	/// moment it's alerted or attacks, unless it sits or shakes hands. The Dvergr's animations have no sheathing, so what
+	/// hangs on its right hand is moved onto its upper spine, and while it stands its arms are bent to hang at its sides,
+	/// swinging as it walks, over what the animator gave them
 	/// </summary>
 	/// <remarks>
 	/// Every client works it out for itself from what every client sees - where the Dvergr stands, whether it's alerted
@@ -281,7 +282,8 @@ namespace VikingVillages
 				nextPlaceCheck = Time.time + PlaceCheck;
 				inPlace = InVillage(transform.position);
 			}
-			bool sling = DvergrSheatheRules.Slings(Held, Seated, ModSwitch.IsOn, inPlace, Time.time - lastFight);
+			bool shaking = (HandshakePose.Involves(humanoid) || ForcedShake.Has(humanoid));
+			bool sling = DvergrSheatheRules.Slings(Held, Seated, shaking, ModSwitch.IsOn, inPlace, Time.time - lastFight);
 			sheathed = sling;
 			// A weapon swapped on the hand leaves the slung one destroyed, and the new one is slung in its turn
 			if (sling && slung == null)
@@ -543,6 +545,7 @@ namespace VikingVillages
 				return;
 			}
 			applied = false;
+			HandshakePose.PutBackFor(humanoid);
 			for (int i = 0; i < touched.Length; i++)
 			{
 				if (touched[i] != null)
@@ -573,18 +576,19 @@ namespace VikingVillages
 		internal const float SheatheDelay = 5f;
 
 		/// <summary>
-		/// Works out whether a Dvergr's weapon is slung - always while it sits, as the console holds it, and otherwise by
-		/// the rules while the mod is on: inside a village or city, SheatheDelay after its last fight
+		/// Works out whether a Dvergr's weapon is slung - always while it sits or shakes hands, as the console holds it,
+		/// and otherwise by the rules while the mod is on: inside a village or city, SheatheDelay after its last fight
 		/// </summary>
 		/// <param name="held">How the console holds it</param>
 		/// <param name="seated">Whether it's sitting</param>
+		/// <param name="shaking">Whether it's shaking hands, or taken over to (see HandshakePose.Involves)</param>
 		/// <param name="on">Whether the mod is on</param>
 		/// <param name="inVillage">Whether it's inside a village or city</param>
 		/// <param name="sinceFight">How long since it last fought, in seconds</param>
 		/// <returns>True when it's slung</returns>
-		internal static bool Slings(DvergrSheathe.Hold held, bool seated, bool on, bool inVillage, float sinceFight)
+		internal static bool Slings(DvergrSheathe.Hold held, bool seated, bool shaking, bool on, bool inVillage, float sinceFight)
 		{
-			if (seated || held == DvergrSheathe.Hold.Slung)
+			if (seated || shaking || held == DvergrSheathe.Hold.Slung)
 			{
 				return(true);
 			}

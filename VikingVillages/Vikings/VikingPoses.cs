@@ -128,7 +128,7 @@ namespace VikingVillages
 		/// The player's emotes a viking mourns with - kneeling, crying, despairing and bowing its head
 		/// </summary>
 		private static readonly string[] Griefs = new string[] { "kneel", "cry", "despair", "bow" };
-		private const string KneelEmote = "kneel";
+		internal const string KneelEmote = "kneel";
 
 		/// <summary>
 		/// The player's emotes whose animation goes on until it's ended, which a viking keeps up until it moves or the
@@ -1431,6 +1431,7 @@ namespace VikingVillages
 			while (true)
 			{
 				yield return wait;
+				HandshakePose.PutBackFor(humanoid);
 				bones.PutBack();
 			}
 		}

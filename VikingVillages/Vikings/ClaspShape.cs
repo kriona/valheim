@@ -49,6 +49,102 @@ namespace VikingVillages
 		private const int Steps = 24;
 
 		/// <summary>
+		/// How far a player's or viking's body stands out from its middle, and a Dvergr's cloak, and how much room is left
+		/// between the two shaking hands, in meters
+		/// </summary>
+		internal const float BodyHalfWidth = 0.3f;
+		internal const float DvergrHalfWidth = 0.4f;
+		internal const float BodyGap = 0.15f;
+
+		/// <summary>
+		/// How much more room is left between the two when one kneels, for the knee it puts forward, in meters
+		/// </summary>
+		internal const float KneelRoom = 0.15f;
+
+		/// <summary>
+		/// Works out how far apart two stand to shake hands, middle to middle - far enough that their bodies don't meet,
+		/// so the hands show between them, and near enough for their arms to reach
+		/// </summary>
+		/// <param name="firstDvergr">Whether the first is one of the Dvergr</param>
+		/// <param name="secondDvergr">Whether the second is</param>
+		/// <param name="kneels">Whether either kneels to the other</param>
+		/// <returns>How far apart, in meters</returns>
+		internal static float Apart(bool firstDvergr, bool secondDvergr, bool kneels = false)
+		{
+			return((firstDvergr ? DvergrHalfWidth : BodyHalfWidth) + (secondDvergr ? DvergrHalfWidth : BodyHalfWidth) + BodyGap + (kneels ? KneelRoom : 0f));
+		}
+
+		/// <summary>
+		/// How many seconds before the handshake a viking shaking hands with one of the Dvergr starts kneeling - the
+		/// game's kneel taking 0.7 seconds to go down, holding for 2 and standing in 0.83, so the hands shake while it's
+		/// down and it rises as they let go
+		/// </summary>
+		internal const float KneelLead = 0.5f;
+
+		/// <summary>
+		/// Seconds the game's kneel takes to stand back up - which one kneeling starts once the hands have let go, at the
+		/// end of the handshake
+		/// </summary>
+		internal const float StandTime = 0.83f;
+
+		/// <summary>
+		/// Works out how far a kneeling viking's back and head are straightened from the kneel's bow over its knee, to
+		/// kneel upright looking at the one whose hand it shakes - rising as it kneels, all the way up from the start of
+		/// the handshake until the hands have let go, and let go as it stands back up after
+		/// </summary>
+		/// <param name="time">Seconds since the handshake started, negative while it kneels before it</param>
+		/// <returns>From 0 to 1</returns>
+		internal static float Upright(float time)
+		{
+			return(YawnPose.Ease(time, -KneelLead, 0f, Duration, Duration + StandTime));
+		}
+
+		/// <summary>
+		/// How much higher the taller one's shoulder has to be than the shorter one's before the taller one leans toward
+		/// them, and how much higher for it to lean all the way, in meters, and how far all the way is, in degrees - for
+		/// one taller than one of the Dvergr who doesn't kneel to them, like a player, so its hand comes low enough for
+		/// the Dvergr's arm to stay below its head
+		/// </summary>
+		internal const float LeanFrom = 0.08f;
+		internal const float LeanFull = 0.35f;
+		internal const float MostLean = 35f;
+
+		/// <summary>
+		/// Works out how far the taller of two shaking hands leans toward the other from the waist, by how much higher its
+		/// shoulder is
+		/// </summary>
+		/// <param name="higher">How much higher the taller one's shoulder is than the other's, in meters</param>
+		/// <returns>How far it leans, in degrees, from 0 to MostLean</returns>
+		internal static float Lean(float higher)
+		{
+			return(MostLean * Mathf.Clamp01((higher - LeanFrom) / (LeanFull - LeanFrom)));
+		}
+
+		/// <summary>
+		/// How far short of standing right for a handshake one stepping in stops, since it slows to a stop, and within how
+		/// far of it it slows down, in meters, and the slowest it steps, as a share of its walk
+		/// </summary>
+		internal const float StepShort = 0.05f;
+		internal const float SlowWithin = 0.5f;
+		internal const float SlowestStep = 0.25f;
+
+		/// <summary>
+		/// Works out how fast one stepping in to shake hands steps, slowing as it nears where it stands so it doesn't
+		/// carry on into the other
+		/// </summary>
+		/// <param name="distance">How far apart the two are, in meters</param>
+		/// <param name="apart">How far apart they stand to shake hands, in meters (see Apart)</param>
+		/// <returns>The share of its walk, from SlowestStep to 1, or 0 once it's near enough to stop</returns>
+		internal static float StepPace(float distance, float apart)
+		{
+			if (distance <= apart + StepShort)
+			{
+				return(0f);
+			}
+			return(Mathf.Clamp((distance - apart) / SlowWithin, SlowestStep, 1f));
+		}
+
+		/// <summary>
 		/// Picks which hand a handshake is with - the one both have free when only one is, or else either at random
 		/// </summary>
 		/// <param name="rightFree">Whether both have their right hand free</param>

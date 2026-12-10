@@ -40,6 +40,7 @@ namespace VikingVillages
 			JobCommand.Register();
 			DvergrSitCommand.Register();
 			DvergrSheatheCommand.Register();
+			ShakeCommand.Register();
 			WolfLieCommand.Register();
 			IntroduceCommand.Register();
 			WardSpawnCommand.Register();

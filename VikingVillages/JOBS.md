@@ -290,7 +290,7 @@ Out of a fight - with no enemy as their target, not waiting for the dead, not ai
 
 ### Get Out of a Pen
 
-With no danger near, checked every 2 seconds, a Viking in a pen leaves it for the rally point, jumping the fence when there's no other way out - unless they're in it to forage, pet an animal, pick up loot or wood, stack a fire, slaughter, repair a piece they can only reach from inside it, or build back a piece of its fence, wall or gate with the wood for it in hand - one carrying loot to the chests leaves too. In the village, a pen is anywhere open to the sky with no way to the village's open ground, so a big pen's far side counts as well as a small one, and they keep heading out until they're at the rally point, give up, or have a way there, checked every 2 seconds. One who gives up still shut in is put at the nearest spot within 9 meters with a way to the village's open ground.
+With no danger near, checked every 2 seconds, a Viking in a pen leaves it for the rally point, jumping the fence when there's no other way out - unless they're in it to forage, pet an animal, pick up loot or wood, stack a fire, slaughter, repair a piece they can only reach from inside it, build back a piece of its fence, wall or gate with the wood for it in hand, or shake hands with someone in it or have their hand shaken there (see [Shake Hands](#shake-hands)) - one carrying loot to the chests leaves too. In the village, a pen is anywhere open to the sky with no way to the village's open ground, so a big pen's far side counts as well as a small one, and they keep heading out until they're at the rally point, give up, or have a way there, checked every 2 seconds. One who gives up still shut in is put at the nearest spot within 9 meters with a way to the village's open ground.
 
 ### Get Out of the Water
 
@@ -298,7 +298,7 @@ Standing in water at two checks 3 seconds apart, having moved less than a meter,
 
 ### Walk Back
 
-More than 75 meters past the village's edge with nothing to fight, they run back to the rally point, stopping as soon as they're inside the village.
+More than 75 meters past the village's edge with nothing to fight, they run back to the rally point, stopping as soon as they're inside the village. Shaking hands, or having their hand shaken, they finish first (see [Shake Hands](#shake-hands)) - and so does a city's Viking past where their profession goes.
 
 A city's Viking past where their profession goes - outside the walls, or past the farms for those who go out to them - walks back to their home's doorstep once nothing keeps them out there, checking every 2 seconds, and stops as soon as they're back within it. One who gives up the walk, finding no way back, goes about their jobs for 10 seconds before looking again.
 
@@ -313,7 +313,7 @@ A city's Jarl and Merchant shake hands with those they deal with, dropping what 
 - **The Jarl** shakes the hand of the Dvergr envoy's Ambassador as the two meet inside the city's first gate, and again as they part there (see [Host the Dvergr Envoy](#host-the-dvergr-envoy)). The traveler they welcome they shake hands with without leaving the talk, stepping in as the welcome starts (see [Welcome a Traveler](#welcome-a-traveler))
 - **The Merchant** shakes on each trade: with a wandering trader once they've traded with them (see [Trade With the Trader](#trade-with-the-trader)), with the Dvergr mage they strike their deal with once the two have talked it over (see [Host the Dvergr Envoy](#host-the-dvergr-envoy)), and with you once you close their shop, when you bought or sold something there you didn't trade back (see [The City's Merchant](TRADER.md#the-citys-merchant) in TRADER.md)
 
-They walk to within 1.5 meters of whoever they shake hands with - when they're no more than 8 meters off - and step in for up to 2 seconds until they're 0.75 meters apart, then clasp forearms and stand facing them for the 3 seconds it lasts. They give up after 15 seconds of not getting to them, or once they're more than 16 meters off. A Viking or one of the Dvergr they go to stops and stands facing them until they're done.
+They walk to within 1.5 meters of whoever they shake hands with - when they're no more than 8 meters off - and step in for up to 2 seconds until they're 0.75 meters apart - 0.85 with one of the Dvergr, 1 when they kneel to them, and 0.95 between two, whose cloaks stand out wider - slowing to a quarter of their walk over the last half meter so they don't bump into them, then clasp forearms and stand facing them for the 3 seconds it lasts - kneeling to one of the Dvergr half a second before and standing back up after, so it lasts 4.3 (see [LOGIC.md](LOGIC.md)). They give up after 15 seconds of not getting to them, or once they're more than 16 meters off. A Viking or one of the Dvergr they go to stops and stands facing them until they're done.
 
 ### Mourn the Dead
 
@@ -453,7 +453,7 @@ As the envoy leaves, the Jarl gets up and sees the Ambassador out, walking withi
 
 ### Welcome a Traveler
 
-A city's Jarl, up and about in their work or free time, goes to find each [traveler](EVENTS.md#in-a-city) new to the city once they're inside the walls or on one of its farms, where the Jarl's work takes them - the nearest first - dropping standing about, strolling, petting, looking out or minding their house to do it. Once within 4 meters and the traveler is strolling or standing about, they talk, the Jarl welcoming them (see [Travelers in a City](DIALOG.md#travelers-in-a-city)) - stepping in for up to 2 seconds, once the two have met, until they're 0.75 meters apart, and shaking the traveler's hand as the welcome starts (see [Shake Hands](#shake-hands)). A Jarl who can't get to them, or hasn't caught them free within 2 minutes, tries again later. A traveler is welcomed once. Of a [wandering trader's](EVENTS.md#in-a-city-1) party, the Jarl welcomes only the trader, once they've come to the Merchant's shop (see [Wandering Traders in a City](DIALOG.md#wandering-traders-in-a-city)).
+A city's Jarl, up and about in their work or free time, goes to find each [traveler](EVENTS.md#in-a-city) new to the city once they're inside the walls or on one of its farms, where the Jarl's work takes them - the nearest first - dropping standing about, strolling, petting, looking out or minding their house to do it. Once within 4 meters and the traveler is strolling or standing about, they talk, the Jarl welcoming them (see [Travelers in a City](DIALOG.md#travelers-in-a-city)) - stepping in for up to 2 seconds, once the two have met, until they're 0.75 meters apart - or 0.85 with one of the Dvergr - and shaking the traveler's hand as the welcome starts (see [Shake Hands](#shake-hands)). A Jarl who can't get to them, or hasn't caught them free within 2 minutes, tries again later. A traveler is welcomed once. Of a [wandering trader's](EVENTS.md#in-a-city-1) party, the Jarl welcomes only the trader, once they've come to the Merchant's shop (see [Wandering Traders in a City](DIALOG.md#wandering-traders-in-a-city)).
 
 ### Mind the Shop
 

@@ -392,14 +392,14 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether the viking's job takes it into pens - foraging, tending the fields, feeding the hens, petting a
 		/// boar, slaughtering one, picking up loot, feeding a fire that stands in one, getting wood lying in one,
-		/// repairing a piece it can only reach from inside one, or building back a piece of a pen's fence with what it
-		/// takes in hand, the only things it goes into one for. Carrying loot to the chests isn't, since no chest stands in
-		/// a pen
+		/// repairing a piece it can only reach from inside one, building back a piece of a pen's fence with what it takes
+		/// in hand, or shaking hands with someone in one or having its hand shaken there, the only things it goes into or
+		/// stays in one for. Carrying loot to the chests isn't, since no chest stands in a pen
 		/// </summary>
 		/// <returns>True when it does</returns>
 		private bool GoesIntoPens()
 		{
-			return(job is ForageJob || job is FarmJob || job is FeedJob || job is PetJob || (job is LootJob looting && looting.Fetching()) || job is FuelJob || (job is HuntJob hunt && hunt.Slaughters()) || (job is RepairJob repair && repair.InPen) || (job is RebuildJob rebuild && rebuild.IntoPen) || (job != null && inPenForWood));
+			return(job is ForageJob || job is FarmJob || job is FeedJob || job is PetJob || (job is LootJob looting && looting.Fetching()) || job is FuelJob || (job is HuntJob hunt && hunt.Slaughters()) || (job is RepairJob repair && repair.InPen) || (job is RebuildJob rebuild && rebuild.IntoPen) || (job != null && inPenForWood) || Shaking());
 		}
 
 		/// <summary>
