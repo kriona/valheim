@@ -22,15 +22,15 @@ namespace VikingVillages
 		private const char Tier = 'A';
 
 		/// <summary>
-		/// How far from an abandoned house's middle its pieces are torn down when its location isn't found, in meters -
-		/// the reach of most of the game's abandoned houses
+		/// How far from an abandoned house's middle it reaches when its location isn't found, in meters - the reach of
+		/// most of the game's abandoned houses
 		/// </summary>
 		private const float DefaultReach = 8f;
 
 		/// <summary>
 		/// How close a location's middle has to be to a house's to be the house's own, in meters
 		/// </summary>
-		private const float LocationMatch = 1f;
+		internal const float LocationMatch = 1f;
 
 		/// <summary>
 		/// How far a rebuilt house keeps from an oak's trunk, in meters
@@ -197,6 +197,24 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds how far an abandoned house reaches from its middle - its location's exterior radius, or DefaultReach
+		/// when its location isn't loaded
+		/// </summary>
+		/// <param name="center">The house's middle</param>
+		/// <returns>The reach, in meters</returns>
+		internal static float Reach(Vector3 center)
+		{
+			foreach (Location location in Location.s_allLocations)
+			{
+				if (location != null && Utils.DistanceXZ(location.transform.position, center) <= LocationMatch)
+				{
+					return(location.m_exteriorRadius);
+				}
+			}
+			return(DefaultReach);
+		}
+
+		/// <summary>
 		/// Tears down an abandoned house - the building pieces its location stands within reach of its middle, built by
 		/// no player and not the village's own - along with the village's own pieces in the way of the house it's rebuilt
 		/// as, like the beehive put up outside it, leaving any piece in another of the village's houses
@@ -208,15 +226,7 @@ namespace VikingVillages
 		/// <returns>How many pieces were torn down</returns>
 		private static int TearDown(Vector3 center, FarmLayout.Footprint rebuilt, List<VillagePaths.House> houses, int index)
 		{
-			float reach = DefaultReach;
-			foreach (Location location in Location.s_allLocations)
-			{
-				if (location != null && Utils.DistanceXZ(location.transform.position, center) <= LocationMatch)
-				{
-					reach = location.m_exteriorRadius;
-					break;
-				}
-			}
+			float reach = Reach(center);
 			List<ZNetView> torn = new List<ZNetView>();
 			foreach (ZNetView view in ZNetScene.instance.m_instances.Values)
 			{

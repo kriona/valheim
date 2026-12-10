@@ -4,8 +4,8 @@ using UnityEngine;
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests how a farm finds the farms its village is joined to, where a farm's beehive stands, and which farms are
-	/// left abandoned
+	/// Tests how a farm finds the farms its village is joined to, where a farm's beehive stands, which house a wild
+	/// beehive hangs in, and which farms are left abandoned
 	/// </summary>
 	public class FarmSpawnsTests
 	{
@@ -262,6 +262,43 @@ namespace VikingVillages.Tests
 				}
 			}
 			Assert.True(moved > 0, "some of the points were left abandoned and moved");
+		}
+
+		/// <summary>
+		/// Makes one of a village's houses
+		/// </summary>
+		/// <param name="x">Where its middle stands across</param>
+		/// <param name="z">Where its middle stands deep</param>
+		/// <returns>The house</returns>
+		private static VillagePaths.House VillageHouse(float x, float z)
+		{
+			return(new VillagePaths.House { Center = new Vector3(x, 0f, z), HalfSize = 4f });
+		}
+
+		/// <summary>
+		/// Checks that a wild beehive belongs to the nearest house reaching it, seen from above, whatever its height
+		/// </summary>
+		[Fact]
+		public void HiveHangsInTheNearestHouseReachingIt()
+		{
+			List<VillagePaths.House> houses = new List<VillagePaths.House> { VillageHouse(0f, 0f), VillageHouse(10f, 0f) };
+			List<float> reaches = new List<float> { 8f, 8f };
+			Assert.Equal(0, FarmSpawns.HouseOfHive(new Vector3(2f, 3f, 1f), houses, reaches));
+			Assert.Equal(1, FarmSpawns.HouseOfHive(new Vector3(6f, 3f, 0f), houses, reaches));
+			Assert.Equal(0, FarmSpawns.HouseOfHive(new Vector3(0f, 40f, 0f), houses, reaches));
+		}
+
+		/// <summary>
+		/// Checks that a wild beehive past every house's reach hangs in none of them, each house going by its own reach
+		/// </summary>
+		[Fact]
+		public void HiveOutsideEveryHouseHangsInNone()
+		{
+			List<VillagePaths.House> houses = new List<VillagePaths.House> { VillageHouse(0f, 0f), VillageHouse(10f, 0f) };
+			List<float> reaches = new List<float> { 8f, 3f };
+			Assert.Equal(-1, FarmSpawns.HouseOfHive(new Vector3(0f, 0f, 9f), houses, reaches));
+			Assert.Equal(0, FarmSpawns.HouseOfHive(new Vector3(6f, 0f, 0f), houses, reaches));
+			Assert.Equal(-1, FarmSpawns.HouseOfHive(new Vector3(20f, 0f, 0f), new List<VillagePaths.House>(), new List<float>()));
 		}
 	}
 }

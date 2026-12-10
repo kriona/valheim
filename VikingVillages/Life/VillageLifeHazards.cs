@@ -368,6 +368,11 @@ namespace VikingVillages
 		private bool steppingFromStings;
 
 		/// <summary>
+		/// The wild beehives the viking has stepped away from, each written to the log the first time
+		/// </summary>
+		private readonly HashSet<ZDOID> stingsLogged = new HashSet<ZDOID>();
+
+		/// <summary>
 		/// Has the viking step out of a wild beehive's bees' reach when it's within StingMargin of it, running straight
 		/// away from the hive, even in a fight - unless it's taking the hive out (see WildHiveJob). It keeps its job,
 		/// picking it up again once it's clear, unless it's sitting, lying or on a seat, which it has to get up from
@@ -394,10 +399,27 @@ namespace VikingVillages
 			{
 				steppingFromStings = true;
 				TestLog.Count("Stepped away from a wild beehive, by job", ((job != null) ? LogJobName() : "none"));
+				LogStings(hive);
 			}
 			mover = "stepping away from a wild beehive";
 			ai.MoveTowards(away.normalized, true);
 			return(true);
+		}
+
+		/// <summary>
+		/// Writes the first time the viking steps away from a wild beehive to the log, in a test run or debug mode - where
+		/// the hive is, how far its bees reach, whether the viking sees it, and why it isn't taking it out
+		/// </summary>
+		/// <param name="hive">The hive</param>
+		private void LogStings(WearNTear hive)
+		{
+			if ((!TestLog.On && !Player.m_debugMode) || hive.m_nview == null || !hive.m_nview.IsValid() || !stingsLogged.Add(hive.m_nview.GetZDO().m_uid))
+			{
+				return;
+			}
+			Vector3 eye = humanoid.m_eye.position;
+			string why = WildHivePassedOver(hive);
+			Plugin.Log.LogInfo("Stings: " + TestLog.Name(humanoid, "F1") + " steps away from the wild beehive at " + WildHives.Middle(hive).ToString("F1") + ", its bees reaching " + WildHives.Reach(hive).ToString("F1") + "m from " + hive.transform.position.ToString("F1") + ", " + Vector3.Distance(humanoid.GetCenterPoint(), hive.transform.position).ToString("F1") + "m off, " + (WildHives.InSight(eye, hive) ? "in its sight" : "out of its sight") + ", " + ((why != null) ? "not taking it out as " + why : "taking it out at its next look for work") + " - " + LogJob());
 		}
 	}
 }

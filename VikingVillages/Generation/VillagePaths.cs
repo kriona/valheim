@@ -620,6 +620,9 @@ namespace VikingVillages
 			}
 			int wilds = ClearWilds(farm, clearRadius);
 			int creatures = ClearCreatures(farm, clearRadius);
+			// A wild beehive still hanging in an abandoned house taken in is taken out before the house is rebuilt, which
+			// tears down only its pieces
+			FarmSpawns.TakeOutWildHives(farm, houses, farmhouses);
 			// The abandoned houses taken in are rebuilt from blueprints before anything is found around them, so the
 			// ground, doors and paths go by the new houses
 			if (AbandonedHouses.Rebuild(zdo, farm, farmhouses, houses) > 0)

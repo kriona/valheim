@@ -779,7 +779,7 @@ namespace VikingVillages
 			{
 				foreach (Vector3 hive in hiveSpots)
 				{
-					PlaceHive(hive, houses, mode, ghosts);
+					PlaceHive(hive, houses, mode, ghosts, out Vector3 _);
 				}
 			}
 			// No vikings come as the farm is generated - only once its bonfire has been built, which needs everything
@@ -805,14 +805,17 @@ namespace VikingVillages
 		/// <param name="houses">The farm's farmhouses</param>
 		/// <param name="mode">How the farm was placed</param>
 		/// <param name="ghosts">The objects of a ghost placement, which the game saves and removes</param>
-		private static void PlaceHive(Vector3 hive, List<Farmhouse> houses, ZoneSystem.SpawnMode mode, List<GameObject> ghosts)
+		/// <param name="point">Set to where the beehive piece was put</param>
+		/// <returns>False when none was put up</returns>
+		private static bool PlaceHive(Vector3 hive, List<Farmhouse> houses, ZoneSystem.SpawnMode mode, List<GameObject> ghosts, out Vector3 point)
 		{
+			point = hive;
 			GameObject piece = ZNetScene.instance.GetPrefab(HivePiece);
 			if (piece == null || houses.Count == 0)
 			{
-				return;
+				return(false);
 			}
-			Vector3 point = HiveSpot(hive, houses, out Vector3 outward);
+			point = HiveSpot(hive, houses, out Vector3 outward);
 			point.y = ZoneSystem.instance.GetGroundHeight(point);
 			if (mode == ZoneSystem.SpawnMode.Ghost)
 			{
@@ -825,6 +828,90 @@ namespace VikingVillages
 				ghosts.Add(instance);
 				ZNetView.FinishGhostInit();
 			}
+			return(true);
+		}
+
+		/// <summary>
+		/// Takes out the wild beehives hanging in the abandoned houses a farm's village took in that were generated before
+		/// the farm was there to fix them up, like those beside a farm spawned with kri_vv_spawnvillage - and in a biome
+		/// bees live in, puts a beehive piece up outside the house in each one's place, as a house generated near a farm
+		/// gets (see OnRandomized). It goes by the zones' ZDOs, so a hive the game hasn't made an object for yet is found
+		/// too. A wild beehive has no Piece, so tearing a house down to rebuild it from a blueprint leaves it, and this
+		/// comes first
+		/// </summary>
+		/// <param name="farm">Where the farm's generator stands</param>
+		/// <param name="houses">The village's houses</param>
+		/// <param name="farmhouses">The farm's own farmhouses among them, which were fixed up as they were generated</param>
+		/// <returns>How many wild beehives were taken out</returns>
+		public static int TakeOutWildHives(Vector3 farm, List<VillagePaths.House> houses, List<VillagePaths.House> farmhouses)
+		{
+			List<VillagePaths.House> takenIn = houses.FindAll((VillagePaths.House house) => !farmhouses.Exists((VillagePaths.House own) => Utils.DistanceXZ(own.Center, house.Center) <= AbandonedHouses.LocationMatch));
+			if (takenIn.Count == 0 || ZNetScene.instance == null || ZDOMan.instance == null)
+			{
+				return(0);
+			}
+			List<float> reaches = takenIn.Select((VillagePaths.House house) => AbandonedHouses.Reach(house.Center)).ToList();
+			int prefab = WildHives.Prefab.GetStableHashCode();
+			HashSet<ZDO> found = new HashSet<ZDO>();
+			for (int i = 0; i < takenIn.Count; i++)
+			{
+				List<ZDO> zdos = new List<ZDO>();
+				VillageRespawn.ZdosNear(takenIn[i].Center, reaches[i], zdos);
+				found.UnionWith(zdos.Where((ZDO zdo) => zdo.GetPrefab() == prefab));
+			}
+			bool bees = VillageHives.AllowedIn(VillageCooking.BiomeAt(farm));
+			int count = 0;
+			foreach (ZDO zdo in found)
+			{
+				Vector3 hive = zdo.GetPosition();
+				int index = HouseOfHive(hive, takenIn, reaches);
+				if (index < 0)
+				{
+					continue;
+				}
+				ZNetView view = ZNetScene.instance.FindInstance(zdo);
+				if (view != null)
+				{
+					view.ClaimOwnership();
+					ZNetScene.instance.Destroy(view.gameObject);
+				}
+				else
+				{
+					zdo.SetOwner(ZDOMan.GetSessionID());
+					ZDOMan.instance.DestroyZDO(zdo);
+				}
+				count++;
+				VillagePaths.House house = takenIn[index];
+				List<Farmhouse> outside = new List<Farmhouse> { new Farmhouse { Center = house.Center, HalfSize = house.HalfSize } };
+				Vector3 point = hive;
+				bool placed = (bees && PlaceHive(hive, outside, ZoneSystem.SpawnMode.Full, null, out point));
+				Plugin.Log.LogInfo("Took out the wild beehive at " + hive.ToString("F1") + " in the abandoned house at " + house.Center.ToString("F0") + ", generated before the farm at " + farm.ToString("F0") + " was there" + (placed ? ", putting a beehive up outside it at " + point.ToString("F1") : ""));
+			}
+			return(count);
+		}
+
+		/// <summary>
+		/// Finds the house a wild beehive hangs in - the one whose middle is nearest it, seen from above, among those
+		/// reaching it
+		/// </summary>
+		/// <param name="hive">Where the hive is</param>
+		/// <param name="houses">The houses</param>
+		/// <param name="reaches">How far each house reaches from its middle, in meters, in the same order</param>
+		/// <returns>The house's place among them, or -1 when it hangs in none</returns>
+		internal static int HouseOfHive(Vector3 hive, List<VillagePaths.House> houses, List<float> reaches)
+		{
+			int best = -1;
+			float nearest = float.MaxValue;
+			for (int i = 0; i < houses.Count; i++)
+			{
+				float distance = Utils.DistanceXZ(hive, houses[i].Center);
+				if (distance <= reaches[i] && distance < nearest)
+				{
+					best = i;
+					nearest = distance;
+				}
+			}
+			return(best);
 		}
 
 		/// <summary>

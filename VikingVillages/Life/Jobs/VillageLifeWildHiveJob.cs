@@ -65,6 +65,64 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out why the viking isn't taking out a wild beehive, going through what FindWildHiveWork and the look for
+		/// work that calls it check, for the log
+		/// </summary>
+		/// <param name="hive">The hive</param>
+		/// <returns>Why, like "it's out of its sight", or null when it would take it out</returns>
+		private string WildHivePassedOver(WearNTear hive)
+		{
+			if (village == null)
+			{
+				return("it has no village");
+			}
+			if (Peaceful())
+			{
+				return("it's an NPC viking");
+			}
+			if (Traveler.Is(humanoid))
+			{
+				return("it's a traveler");
+			}
+			if (Wounded())
+			{
+				return("it's badly hurt");
+			}
+			if (IsNight() || IsDusk())
+			{
+				return("it's " + (IsNight() ? "night" : "dusk"));
+			}
+			Vector3 eye = humanoid.m_eye.position;
+			Vector3 middle = WildHives.Middle(hive);
+			if (Vector3.Distance(middle, eye) > WildHiveSight)
+			{
+				return("it's more than " + WildHiveSight.ToString("F0") + "m from its eye");
+			}
+			if (village.DistanceOutside(middle) > LeashRange)
+			{
+				return("it's more than " + LeashRange.ToString("F0") + "m past the village's edge");
+			}
+			ZDOID id = hive.m_nview.GetZDO().m_uid;
+			if (Avoided(id))
+			{
+				return("it gave up on it lately");
+			}
+			if (ClaimedByOther(id))
+			{
+				return(TestLog.Name(workClaims[id].humanoid) + " is after it");
+			}
+			if (!WildHives.InSight(eye, hive))
+			{
+				return("it's out of its sight");
+			}
+			if (job != null && !(job is ForageJob) && !YieldsToLoot())
+			{
+				return("it doesn't drop its job for one");
+			}
+			return(null);
+		}
+
+		/// <summary>
 		/// Taking out a wild beehive whose bees sting near home, by day - an archer shooting it from within
 		/// WildHiveShootRange where it can see it, out of the bees' reach, and a viking without a bow, or out of arrows,
 		/// walking under it and hitting it with its weapon. Once it falls, the viking picks up the queen bee it drops
