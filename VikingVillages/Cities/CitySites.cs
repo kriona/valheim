@@ -825,9 +825,42 @@ namespace VikingVillages
 		/// <returns>True when it does</returns>
 		internal static bool AwayFromLocations(Vector3 spot)
 		{
+			return(!NearKeptLocation(spot, out ZoneSystem.LocationInstance _));
+		}
+
+		/// <summary>
+		/// Says which location a city's ground at a spot would come too near, for the scan (see NearKeptLocation)
+		/// </summary>
+		/// <param name="spot">Where the city's plaza would stand</param>
+		/// <returns>The location's name, where it stands and how far from the spot, or null when it keeps clear of them
+		/// all</returns>
+		internal static string KeptLocationWords(Vector3 spot)
+		{
+			if (!NearKeptLocation(spot, out ZoneSystem.LocationInstance near))
+			{
+				return(null);
+			}
+			if (near.m_location == null)
+			{
+				return("the world's start");
+			}
+			Vector2 at = new Vector2(near.m_position.x, near.m_position.z);
+			return(near.m_location.m_prefabName + " at " + Where(at) + ", " + Mathf.RoundToInt(Utils.DistanceXZ(near.m_position, spot)) + " meters away");
+		}
+
+		/// <summary>
+		/// Finds a location the world planned that a city's ground at a spot would come too near - the start within
+		/// StartGap, or another it keeps (see Keeps) within LocationGap past its own reach
+		/// </summary>
+		/// <param name="spot">Where the city's plaza would stand</param>
+		/// <param name="near">The location, with no location of its own when it's the start found by StartClearance</param>
+		/// <returns>True when there is one</returns>
+		internal static bool NearKeptLocation(Vector3 spot, out ZoneSystem.LocationInstance near)
+		{
+			near = default(ZoneSystem.LocationInstance);
 			if (StartClearance.NearStart(spot))
 			{
-				return(false);
+				return(true);
 			}
 			string start = ((Game.instance != null && !string.IsNullOrEmpty(Game.instance.m_StartLocation)) ? Game.instance.m_StartLocation : "StartTemple");
 			// Past the corners of the city's square ground
@@ -845,10 +878,11 @@ namespace VikingVillages
 				float gap = (isStart ? StartGap : LocationGap);
 				if (Utils.DistanceXZ(instance.m_position, spot) < siteRadius + locationReach + gap)
 				{
-					return(false);
+					near = instance;
+					return(true);
 				}
 			}
-			return(true);
+			return(false);
 		}
 
 		/// <summary>

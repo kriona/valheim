@@ -144,7 +144,8 @@ namespace VikingVillages
 			Say("Where the world's cities would go, picked as they are for a new world" + ((cities.Count == 0) ? ": nowhere" : " - go and look with: goto x z"));
 			for (int i = 0; i < cities.Count; i++)
 			{
-				Say("  " + Mathf.RoundToInt(cities[i].x) + " " + Mathf.RoundToInt(cities[i].y) + " - " + why[i]);
+				string rises = (search.Found(cities[i], out CitySites.Survey survey) ? " - around the walls " + survey.BankRise.ToString("F1") + " m, farms " + survey.FarmRise.ToString("F1") + " m" : "");
+				Say("  " + Mathf.RoundToInt(cities[i].x) + " " + Mathf.RoundToInt(cities[i].y) + " - " + why[i] + rises);
 			}
 			List<CitySites.Survey> flattest = search.Flattest();
 			if (flattest.Count == 0)
@@ -156,10 +157,20 @@ namespace VikingVillages
 			{
 				CitySites.Survey survey = flattest[i];
 				string problem = CitySites.Problem(survey);
-				Say("  " + Mathf.RoundToInt(survey.Spot.x) + " " + Mathf.RoundToInt(survey.Spot.y) + " - around the walls " + survey.BankRise.ToString("F1") + " m, farms " + survey.FarmRise.ToString("F1") + " m - " + ((problem == null) ? "fits" : "doesn't fit: " + problem));
+				Say("  " + Mathf.RoundToInt(survey.Spot.x) + " " + Mathf.RoundToInt(survey.Spot.y) + " - around the walls " + survey.BankRise.ToString("F1") + " m, farms " + survey.FarmRise.ToString("F1") + " m - " + ((problem == null) ? "fits" : "doesn't fit: " + problem) + KeptLocationNote(survey.Spot));
 			}
 		}
 
+		/// <summary>
+		/// Says which of the locations cities keep clear of a spot is too near, for the end of its line in a list
+		/// </summary>
+		/// <param name="spot">The spot, seen from above</param>
+		/// <returns>The words, or nothing when it keeps clear of them all</returns>
+		private static string KeptLocationNote(Vector2 spot)
+		{
+			string near = CitySites.KeptLocationWords(new Vector3(spot.x, 0f, spot.y));
+			return((near == null) ? "" : " - too near " + near);
+		}
 		/// <summary>
 		/// Counts how many cities could go on spots at once, each CityGap from the others, taking them in order
 		/// </summary>

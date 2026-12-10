@@ -125,6 +125,26 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds what was found at a spot nothing turned down
+		/// </summary>
+		/// <param name="spot">The spot, seen from above</param>
+		/// <param name="survey">What was found there</param>
+		/// <returns>True when the spot is one nothing turned down</returns>
+		internal bool Found(Vector2 spot, out CitySites.Survey survey)
+		{
+			foreach (CitySites.Survey passed in Passed)
+			{
+				if (passed.Spot == spot)
+				{
+					survey = passed;
+					return(true);
+				}
+			}
+			survey = default(CitySites.Survey);
+			return(false);
+		}
+
+		/// <summary>
 		/// Lists the spots nothing turned down whose flaw is no worse than given, however far their ground stands from
 		/// the city's height, the flattest first
 		/// </summary>

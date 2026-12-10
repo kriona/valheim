@@ -25,6 +25,21 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that what was found at a spot nothing turned down is found again by the spot, and nothing for any other
+		/// </summary>
+		[Fact]
+		public void FindsWhatWasFoundAtASpot()
+		{
+			CitySiteSearch search = new CitySiteSearch(5000f);
+			search.Passed.Add(new CitySites.Survey { Spot = new Vector2(100f, 200f), BankRise = 4f, FarmRise = 9f });
+			search.Passed.Add(new CitySites.Survey { Spot = new Vector2(300f, 200f), BankRise = 7f, FarmRise = 2f });
+			Assert.True(search.Found(new Vector2(300f, 200f), out CitySites.Survey survey));
+			Assert.Equal(7f, survey.BankRise);
+			Assert.Equal(2f, survey.FarmRise);
+			Assert.False(search.Found(new Vector2(200f, 200f), out survey));
+		}
+
+		/// <summary>
 		/// Checks that spots are taken in order, each one that keeps the gap from those taken before it and that the rule
 		/// allows, up to how many are wanted, keeping those taken before
 		/// </summary>
