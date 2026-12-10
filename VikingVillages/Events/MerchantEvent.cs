@@ -42,11 +42,11 @@ namespace VikingVillages
 		};
 
 		/// <summary>
-		/// The city edition's chance a day, and its cooldown - counting the day one comes, so the next can come the day
-		/// after the one it leaves, at most every other day
+		/// The city edition's chance a day, and its cooldown - counting the day one comes, so at most one comes a day, and
+		/// the next can come the day after, once the one before has left that morning
 		/// </summary>
 		internal const float CityChance = 0.66f;
-		internal const int CityCooldownDays = 2;
+		internal const int CityCooldownDays = 1;
 
 		/// <summary>
 		/// The time of day the party arrives at a city within - from 9 to 11 in the morning, after the last party, which
