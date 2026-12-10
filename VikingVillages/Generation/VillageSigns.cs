@@ -18,7 +18,9 @@ namespace VikingVillages
 	/// up that were swapped before they were slid are slid the same way, once, keeping what's written on them.
 	///
 	/// The sign on top of a village's portal names the village on its other side (see VillagePortals), so it's never
-	/// slid, renamed or counted as the sign that points to another village
+	/// slid, renamed or counted as the sign that points to another village - and the village's other signs never name a
+	/// village one of its portals leads to, like those behind a city's hub portals. A portal is often joined after the
+	/// signs are put up, so a sign that names such a village is given another name each time the signs are looked at
 	/// </remarks>
 	internal static class VillageSigns
 	{
@@ -88,8 +90,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Swaps a village's blank signposts for signs with names on them - taking away one left standing by a sign put
-		/// up in its place instead - and slides the signs it already has clear of the posts through them, once. The
-		/// blank signposts are taken out of the village's noted pieces, so its vikings never build them back
+		/// up in its place instead - slides the signs it already has clear of the posts through them, once, and gives
+		/// another name to each of its signs that names a village one of its portals leads to. The blank signposts are
+		/// taken out of the village's noted pieces, so its vikings never build them back
 		/// </summary>
 		/// <param name="village">The village, whose generator this client owns, with everything across it loaded</param>
 		public static void TrySwap(Village village)
@@ -105,7 +108,9 @@ namespace VikingVillages
 			}
 			bool cleared = village.Zdo.GetBool(SignsClearKey);
 			int unnoted = VillageRecords.RemoveAll(village, (int kind) => kind == BlankHash);
+			HashSet<string> linked = PortalNames(village);
 			List<ZNetView> found = new List<ZNetView>();
+			List<ZNetView> pointing = new List<ZNetView>();
 			List<Vector3> signs = new List<Vector3>();
 			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
 			{
@@ -117,6 +122,10 @@ namespace VikingVillages
 				if (kind == SignHash)
 				{
 					signs.Add(instance.Key.GetPosition());
+					if (NamesLinked(instance.Key.GetString(ZDOVars.s_text), instance.Key.GetString(ZDOVars.s_authorDisplayName), linked))
+					{
+						pointing.Add(instance.Value);
+					}
 				}
 				if (kind == BlankHash || !cleared)
 				{
@@ -173,10 +182,64 @@ namespace VikingVillages
 				}
 				VillageRecords.Swap(village, oldPrefab, from, new PieceRecord { Prefab = SignHash, Position = position, Rotation = rotation, Wood = VillageRecords.WoodCost(SignHash) });
 			}
-			if (put > 0 || slid > 0 || leftovers > 0 || unnoted > 0)
+			int renamed = 0;
+			foreach (ZNetView view in pointing)
 			{
-				Plugin.Log.LogInfo("Put up " + put + " signs in the village at " + village.Farm.ToString("F0") + ", sliding " + slid + " clear of the posts through them, taking away " + leftovers + " blank signposts left by signs and " + unnoted + " noted among its pieces");
+				// One slid clear above was put up again in its place, and is looked at again next time
+				if (view == null || !view.IsValid())
+				{
+					continue;
+				}
+				view.ClaimOwnership();
+				ZDO zdo = view.GetZDO();
+				zdo.Set(ZDOVars.s_author, "");
+				Name(view.gameObject, village);
+				renamed++;
 			}
+			if (put > 0 || slid > 0 || leftovers > 0 || unnoted > 0 || renamed > 0)
+			{
+				Plugin.Log.LogInfo("Put up " + put + " signs in the village at " + village.Farm.ToString("F0") + ", sliding " + slid + " clear of the posts through them, taking away " + leftovers + " blank signposts left by signs and " + unnoted + " noted among its pieces, and renaming " + renamed + " that named a village its portals lead to");
+			}
+		}
+
+		/// <summary>
+		/// Gets the names on a village's portal signs - the villages its portals lead to
+		/// </summary>
+		/// <param name="village">The village, or null</param>
+		/// <returns>The names, trimmed, matched in any case</returns>
+		private static HashSet<string> PortalNames(Village village)
+		{
+			HashSet<string> linked = new HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
+			if (village == null)
+			{
+				return(linked);
+			}
+			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
+			{
+				if (instance.Key.GetPrefab() != SignHash || !VillagePortals.IsPortalSign(instance.Key) || !village.OwnsPiece(instance.Key.GetPosition()))
+				{
+					continue;
+				}
+				string text = instance.Key.GetString(ZDOVars.s_text).Trim();
+				if (text.Length > 0)
+				{
+					linked.Add(text);
+				}
+			}
+			return(linked);
+		}
+
+		/// <summary>
+		/// Checks whether a sign names a village one of its village's portals leads to, the way the village's own signs
+		/// write a village's name - with no name shown for who wrote it, which the game gives a sign a player writes on
+		/// </summary>
+		/// <param name="text">What the sign says</param>
+		/// <param name="authorName">The name shown for who wrote it</param>
+		/// <param name="linked">The names of the villages its village's portals lead to (see PortalNames)</param>
+		/// <returns>True when it does</returns>
+		internal static bool NamesLinked(string text, string authorName, HashSet<string> linked)
+		{
+			return(string.IsNullOrEmpty(authorName) && text != null && linked.Contains(text.Trim()));
 		}
 
 		/// <summary>
@@ -274,10 +337,10 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Writes a name on a sign just placed, picked from the names a sign can have and the names the world's other
-		/// villages go by - one of those written as by the player who gave it, so it's filtered for their words - though
-		/// only one of a village's signs points to another village, so once one does, the rest pick from the names a
-		/// sign can have. A name already on another board of its signpost is passed over (see Open). Anything but a sign
-		/// is left as it is
+		/// villages go by but those its village's portals lead to - one of those written as by the player who gave it, so
+		/// it's filtered for their words - though only one of a village's signs points to another village, so once one
+		/// does, the rest pick from the names a sign can have. A name already on another board of its signpost is passed
+		/// over (see Open). Anything but a sign is left as it is
 		/// </summary>
 		/// <param name="instance">The piece just placed</param>
 		/// <param name="village">The village it's in, whose own name it leaves out</param>
@@ -290,6 +353,8 @@ namespace VikingVillages
 				return;
 			}
 			List<VillageNameList.Entry> others = VillageNameList.Others(VillageNames.Typed(village));
+			HashSet<string> linked = PortalNames(village);
+			others.RemoveAll((VillageNameList.Entry entry) => linked.Contains(entry.Name.Trim()));
 			if (village != null && PointsToVillage(village, view, others))
 			{
 				others.Clear();

@@ -152,7 +152,7 @@ What the design takes for granted unless you say otherwise:
   - A ward
   - A farmhouse closer to the gate, not in the way of the road out, with its chests (see [Farmer](#farmer))
   - 2 carts, which the Farm Guards look after
-  - 1 signpost, with a name from the villages' sign list
+  - 1 signpost, with a name from the villages' sign list - never one of the villages the hub's portals lead to
   - A roundpole fence along the moat's far side, from just past the gate's drawbridge out each way as far as its farthest field or pen
 - The field and plot numbers are the least the city's food needs - the plots are made bigger for wiggle room
 

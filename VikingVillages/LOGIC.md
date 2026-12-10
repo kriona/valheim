@@ -117,7 +117,7 @@ Everything Viking Villages does, in full. The [README](README.md) has the short 
 
 ### Signs
 
-- The farm's blank signposts are signs with a name on each, picked at random from these and from the names the world's other villages go by, wherever they are - though only one of a village's signs points to another village, and no two boards of the same signpost have the same name. A sign with a wooden post through it is moved off the post, facing away from it, so its text isn't cut off. You can write your own over it, like any sign, and a sign the Vikings build back gets a new name
+- The farm's blank signposts are signs with a name on each, picked at random from these and from the names the world's other villages go by, wherever they are - though only one of a village's signs points to another village, never one its portals lead to, like those behind a city's hub portals, and no two boards of the same signpost have the same name. A sign that already named a village when a portal to it was joined is given another name. A sign with a wooden post through it is moved off the post, facing away from it, so its text isn't cut off. You can write your own over it, like any sign, and a sign the Vikings build back gets a new name
   - Realms: Valhalla, Asgard, Midgard, Helheim, Jotunheim, Niflheim, Bifrost, Yggdrasil
   - Bosses: Eikthyr, Elder
   - Biomes: Black Forest, Swamp, Plains, Mistlands, Deep North
