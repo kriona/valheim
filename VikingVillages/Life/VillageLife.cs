@@ -379,9 +379,10 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Where a spot on a house's upper floor is looked for - at least UpstairsRise above its ground floor, up to
-		/// UpstairsReach, and within UpstairsProbe of each point tried, in meters (see UpstairsSpot)
+		/// UpstairsReach, and within UpstairsProbe of each point tried, in meters (see UpstairsSpot) - and a door that
+		/// high or more above a house's middle is upstairs (see Village.FloorHeight)
 		/// </summary>
-		private const float UpstairsRise = 2.5f;
+		internal const float UpstairsRise = 2.5f;
 		private const float UpstairsReach = 7f;
 		private const float UpstairsProbe = 1.5f;
 

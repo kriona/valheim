@@ -1920,7 +1920,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out the height of a house's ground floor - where the lowest of its doors within FloorDoorPadding of its
 		/// bounds stands, since a door stands on the floor it opens onto, so a floor raised above the ground the house's
-		/// middle stands on, as a city building's is, counts - or the height of its middle when none of them does
+		/// middle stands on, as a city building's is, counts - or the height of its middle when none of them does. Only
+		/// a door less than VillageLife.UpstairsRise above the middle counts, since one higher is upstairs, as all of a
+		/// city Tavern's are, its ground floor opening through arches with no door
 		/// </summary>
 		/// <param name="house">The house</param>
 		/// <param name="doors">Where the doors around it stand (see Doors)</param>
@@ -1928,9 +1930,10 @@ namespace VikingVillages
 		internal static float FloorHeight(VillagePaths.House house, List<Vector3> doors)
 		{
 			float floor = float.MaxValue;
+			float upstairs = house.Center.y + VillageLife.UpstairsRise;
 			foreach (Vector3 door in doors)
 			{
-				if (door.y < floor && InHouse(house, door, FloorDoorPadding))
+				if (door.y < floor && door.y < upstairs && InHouse(house, door, FloorDoorPadding))
 				{
 					floor = door.y;
 				}

@@ -85,6 +85,7 @@ namespace VikingVillages
 			int[] tavernCounts = new int[taverns.Count];
 			bool preparing = CityCelebration.Preparing(village);
 			List<Vector3> taken = new List<Vector3>();
+			Vector3 open = village.RallyPoint();
 			Dictionary<Place, int> counts = new Dictionary<Place, int>();
 			int missed = 0;
 			foreach (ZDO zdo in newcomers)
@@ -95,7 +96,7 @@ namespace VikingVillages
 				}
 				CityProfessions.Profession profession = CityProfessions.Of(zdo);
 				Place place = PlaceFor(profession, activity, CitySchedule.MindsShopNow(zdo, preparing));
-				if (place == Place.Arrival || !SpotFor(village, plan, zdo, profession, place, taverns, tavernCounts, taken, out Vector3 spot, out string from))
+				if (place == Place.Arrival || !SpotFor(village, plan, zdo, profession, place, taverns, tavernCounts, taken, open, out Vector3 spot, out string from))
 				{
 					if (place != Place.Arrival)
 					{
@@ -216,10 +217,11 @@ namespace VikingVillages
 		/// <param name="taverns">The city's taverns</param>
 		/// <param name="tavernCounts">How many vikings start in each tavern, added to</param>
 		/// <param name="taken">The spots other vikings start at</param>
+		/// <param name="open">The spot on the city's open ground (see Village.RallyPoint)</param>
 		/// <param name="spot">The spot</param>
 		/// <param name="from">Given where the spot came from, for the log, or "" when the test log is off</param>
 		/// <returns>False when there's none, like a shopkeeper whose city doesn't have its shop</returns>
-		private static bool SpotFor(Village village, CityPlan plan, ZDO zdo, CityProfessions.Profession profession, Place place, List<CityHomes.Place> taverns, int[] tavernCounts, List<Vector3> taken, out Vector3 spot, out string from)
+		private static bool SpotFor(Village village, CityPlan plan, ZDO zdo, CityProfessions.Profession profession, Place place, List<CityHomes.Place> taverns, int[] tavernCounts, List<Vector3> taken, Vector3 open, out Vector3 spot, out string from)
 		{
 			spot = Vector3.zero;
 			from = "";
@@ -229,9 +231,9 @@ namespace VikingVillages
 			switch (place)
 			{
 				case Place.Home:
-					return(hasHome && FloorSpot(home, taken, out spot, out from));
+					return(hasHome && FloorSpot(home, taken, open, out spot, out from));
 				case Place.Shop:
-					return(hasHome && CityHomes.IsOwnBuilding(village, home, profession) && FloorSpot(home, taken, out spot, out from));
+					return(hasHome && CityHomes.IsOwnBuilding(village, home, profession) && FloorSpot(home, taken, open, out spot, out from));
 				case Place.Tavern:
 					{
 						int tavern = PickTavern(taverns, tavernCounts, homeCenter);
@@ -240,7 +242,7 @@ namespace VikingVillages
 							return(false);
 						}
 						tavernCounts[tavern]++;
-						return(FloorSpot(taverns[tavern].House, taken, out spot, out from));
+						return(FloorSpot(taverns[tavern].House, taken, open, out spot, out from));
 					}
 				case Place.Post:
 					from = "the navmesh by the ground of its post";
@@ -280,24 +282,28 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Picks a spot on a building's floor (see VillageLife.FloorSpot) on the navmesh, within
-		/// VillageLife.FloorSpotHeight of it, and clear of any fire, lit or not (see FireSafety.ByFire), at least Apart
-		/// from the spots other vikings start at, or the last such spot tried when none is that far apart. With the
-		/// navmesh not built there yet, VillageLife.FloorSpot gives the building's middle at its floor's height (see
-		/// Village.FloorHeight), which isn't on the navmesh either
+		/// VillageLife.FloorSpotHeight of it, clear of any fire, lit or not (see FireSafety.ByFire), and with a whole
+		/// path out to the city's open ground, so a spot on a bed's top or an upper floor the navmesh cuts off isn't
+		/// taken - at least Apart from the spots other vikings start at, or the last such spot tried when none is that
+		/// far apart. With the navmesh not built there yet, VillageLife.FloorSpot gives the building's middle at its
+		/// floor's height (see Village.FloorHeight), which isn't on the navmesh either
 		/// </summary>
 		/// <param name="house">The building</param>
 		/// <param name="taken">The spots other vikings start at</param>
+		/// <param name="open">The spot on the city's open ground (see Village.RallyPoint)</param>
 		/// <param name="spot">The spot</param>
 		/// <param name="from">Given where the spot came from, for the log - the spot VillageLife.FloorSpot picked, which
-		/// try it was and what that noted (see VillageLife.FloorSpotMisses) - or "" when the test log is off</param>
-		/// <returns>False when no spot tried is on the navmesh and clear of the fires, so the viking starts beside the
-		/// buildings</returns>
-		private static bool FloorSpot(VillagePaths.House house, List<Vector3> taken, out Vector3 spot, out string from)
+		/// try it was, how many tries before it had no way out, and what that noted (see VillageLife.FloorSpotMisses) -
+		/// or "" when the test log is off</param>
+		/// <returns>False when no spot tried is on the navmesh, clear of the fires and with a way out, so the viking
+		/// starts beside the buildings</returns>
+		private static bool FloorSpot(VillagePaths.House house, List<Vector3> taken, Vector3 open, out Vector3 spot, out string from)
 		{
 			spot = house.Center;
 			from = "";
 			bool logging = (TestLog.On || Player.m_debugMode);
 			bool found = false;
+			int shutIn = 0;
 			for (int i = 0; i < FloorTries; i++)
 			{
 				VillageLife.FloorSpotMisses misses = (logging ? new VillageLife.FloorSpotMisses() : null);
@@ -306,11 +312,16 @@ namespace VikingVillages
 				{
 					continue;
 				}
+				if (!Pathfinding.instance.HavePath(valid, open, Pathfinding.AgentType.Humanoid))
+				{
+					shutIn++;
+					continue;
+				}
 				spot = valid;
 				found = true;
 				if (logging)
 				{
-					from = "the navmesh " + Vector3.Distance(tried, valid).ToString("F2") + "m from " + tried.ToString("F2") + ", picked on the floor of the house at " + house.Center.ToString("F0") + " on try " + (i + 1) + " of " + FloorTries + " - " + misses.Describe();
+					from = "the navmesh " + Vector3.Distance(tried, valid).ToString("F2") + "m from " + tried.ToString("F2") + ", picked on the floor of the house at " + house.Center.ToString("F0") + " on try " + (i + 1) + " of " + FloorTries + ", " + shutIn + " before it with no whole path to the open ground at " + open.ToString("F1") + " - " + misses.Describe();
 				}
 				if (!taken.Exists((Vector3 other) => Vector3.Distance(other, valid) < Apart))
 				{

@@ -344,6 +344,30 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a house whose doors are all upstairs, like a city Tavern whose ground floor opens through arches,
+		/// has its floor at its middle's height rather than at a door upstairs
+		/// </summary>
+		[Fact]
+		public void FloorWithDoorsOnlyUpstairsIsAtTheMiddle()
+		{
+			VillagePaths.House house = new VillagePaths.House { Center = new Vector3(10f, 58f, 5f), HalfSize = 6.7f, Half = new Vector2(3f, 6f), Yaw = 0f };
+			List<Vector3> doors = new List<Vector3> { new Vector3(8f, 67.2f, 5f), new Vector3(12f, 68.2f, 2f), new Vector3(10f, 67.2f, 9f) };
+			Assert.Equal(58f, Village.FloorHeight(house, doors), 3);
+		}
+
+		/// <summary>
+		/// Checks that a door just under VillageLife.UpstairsRise above a house's middle counts toward its floor, and one
+		/// at that rise doesn't
+		/// </summary>
+		[Fact]
+		public void FloorCountsDoorsUnderTheUpstairsRise()
+		{
+			VillagePaths.House house = new VillagePaths.House { Center = new Vector3(10f, 58f, 5f), HalfSize = 6.7f, Half = new Vector2(3f, 6f), Yaw = 0f };
+			Assert.Equal(60.4f, Village.FloorHeight(house, new List<Vector3> { new Vector3(13.5f, 60.4f, 5f) }), 3);
+			Assert.Equal(58f, Village.FloorHeight(house, new List<Vector3> { new Vector3(13.5f, 58f + VillageLife.UpstairsRise, 5f) }), 3);
+		}
+
+		/// <summary>
 		/// Makes a door around a house, as Village.PickDoorsteps reads it
 		/// </summary>
 		/// <param name="position">Where it stands</param>
