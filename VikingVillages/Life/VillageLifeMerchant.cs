@@ -498,18 +498,29 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets where the party's cart was set down - noted on the guard
+		/// Gets where the party's cart was set down - noted on the guard, and on the merchant once it comes to the middle
+		/// (see PartyArriveJob)
 		/// </summary>
 		/// <returns>The spot, or zero when it hasn't been</returns>
 		private Vector3 PartyCartSpot()
 		{
 			ZDO zdo = nview.GetZDO();
-			if (!IsMerchant())
+			Vector3 own = zdo.GetVec3(Merchant.CartSpotKey, Vector3.zero);
+			if (!IsMerchant() || own != Vector3.zero)
 			{
-				return(zdo.GetVec3(Merchant.CartSpotKey, Vector3.zero));
+				return(own);
 			}
 			ZDO guard = Merchant.PartnerZdoOf(zdo);
 			return((guard != null) ? guard.GetVec3(Merchant.CartSpotKey, Vector3.zero) : Vector3.zero);
+		}
+
+		/// <summary>
+		/// Checks whether the viking pulls the party's cart - the guard, or the merchant once its guard has died
+		/// </summary>
+		/// <returns>True when it does</returns>
+		private bool PullsPartyCart()
+		{
+			return(!IsMerchant() || nview.GetZDO().GetVec3(Merchant.PartnerDiedKey, Vector3.zero) != Vector3.zero);
 		}
 
 		/// <summary>
@@ -748,6 +759,13 @@ namespace VikingVillages
 							life.moveFailed = false;
 						}
 						return(false);
+					}
+					// The merchant notes where the cart was set down too, to find it by when its guard dies and it pulls the
+					// cart away itself
+					Vector3 cartSpot = ((guard != null) ? guard.GetVec3(Merchant.CartSpotKey, Vector3.zero) : Vector3.zero);
+					if (cartSpot != Vector3.zero && zdo.GetVec3(Merchant.CartSpotKey, Vector3.zero) != cartSpot)
+					{
+						zdo.Set(Merchant.CartSpotKey, cartSpot);
 					}
 				}
 				Vector3 spot = life.StallSpot();
@@ -1010,8 +1028,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// The party setting off - saying goodbye, the guard walking to the cart, hooking it up and pulling it out past the
-		/// village's edge, away from the middle, and the merchant keeping by the guard, or walking out alone without one,
-		/// then heading off out of every player's sight, the way the game's night monsters leave at dawn, until no player
+		/// village's edge, away from the middle, and the merchant keeping by the guard, or pulling the cart out itself once
+		/// its guard has died, then heading off out of every player's sight, the way the game's night monsters leave at dawn, until no player
 		/// is within VillageDeparted.GoneReach and it's gone, with its cart
 		/// </summary>
 		private class PartyLeaveJob : Job
@@ -1051,16 +1069,17 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Pulls the cart out, or keeps by the guard, or walks out alone, and is taken away once no player is near
+			/// Pulls the cart out, or keeps by the guard, and is taken away once no player is near
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>False - it goes on until the viking is gone</returns>
 			public override bool Tick(float dt)
 			{
 				ZDO zdo = life.nview.GetZDO();
+				bool pulls = life.PullsPartyCart();
 				if (Player.GetClosestPlayer(life.transform.position, VillageDeparted.GoneReach) == null)
 				{
-					if (!life.IsMerchant())
+					if (pulls)
 					{
 						Merchant.TakeCart(zdo);
 					}
@@ -1068,7 +1087,7 @@ namespace VikingVillages
 					life.ai.StopMoving();
 					return(false);
 				}
-				if (!life.IsMerchant())
+				if (pulls)
 				{
 					return(LeaveWithCart(dt, zdo));
 				}
@@ -1090,7 +1109,7 @@ namespace VikingVillages
 			/// Walks to the cart, hooks it up and pulls it out, or walks out without it once it's gone or can't be got to
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
-			/// <param name="zdo">The guard's ZDO</param>
+			/// <param name="zdo">The ZDO of the guard, or of the merchant once its guard has died</param>
 			/// <returns>False - it goes on until the viking is gone</returns>
 			private bool LeaveWithCart(float dt, ZDO zdo)
 			{

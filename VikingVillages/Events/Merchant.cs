@@ -30,12 +30,13 @@ namespace VikingVillages
 		public static readonly ZdoLink PartnerLink = new ZdoLink("kriona.VikingVillages.merchantPartner");
 
 		/// <summary>
-		/// On the guard, the link to the cart it pulls and where it set the cart down, and on the cart, the link to the
-		/// guard who pulls it
+		/// On the guard and the merchant, the link to the party's cart and where the guard set it down, and on the cart,
+		/// the links to the guard who pulls it and the merchant, who pulls it once the guard has died
 		/// </summary>
 		public static readonly ZdoLink CartLink = new ZdoLink("kriona.VikingVillages.merchantCart");
 		public static readonly int CartSpotKey = "kriona.VikingVillages.merchantCartSpot".GetStableHashCode();
 		public static readonly ZdoLink CartGuardLink = new ZdoLink("kriona.VikingVillages.merchantCartGuard");
+		public static readonly ZdoLink CartMerchantLink = new ZdoLink("kriona.VikingVillages.merchantCartMerchant");
 
 		/// <summary>
 		/// On the merchant, what it has in stock (see TraderStock.Write) and the village's biome, which its wares go by
@@ -86,15 +87,15 @@ namespace VikingVillages
 		internal const float TalkDays = 2f;
 
 		/// <summary>
-		/// How far from players a cart left without its guard has to be before it's taken away, in meters, and how often
-		/// carts are checked, in seconds
+		/// How far from players a cart left without its guard and merchant has to be before it's taken away, in meters,
+		/// and how often carts are checked, in seconds
 		/// </summary>
 		internal const float CartGoneReach = 40f;
 		private const float CartCheckInterval = 2f;
 
 		/// <summary>
-		/// How far from where its guard set it down, or else from the guard, a guard's cart is looked for when the guard
-		/// doesn't know it by its ID, as after the world loads, in meters
+		/// How far from where the guard set it down, or else from the party's viking, a party's cart is looked for when
+		/// the viking doesn't know it by its ID, as after the world loads, in meters
 		/// </summary>
 		private const float CartFindReach = 60f;
 
@@ -259,9 +260,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the cart a guard pulls, when it's loaded and still the vikings' (see VillageCarts.Claim)
+		/// Finds the cart of a party's viking, when it's loaded and still the vikings' (see VillageCarts.Claim)
 		/// </summary>
-		/// <param name="zdo">The guard's ZDO</param>
+		/// <param name="zdo">The guard's or merchant's ZDO</param>
 		/// <returns>The cart, or null</returns>
 		public static Vagon CartOf(ZDO zdo)
 		{
@@ -272,10 +273,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the ZDO of the cart a guard pulls, loaded or not - looking within CartFindReach of where the guard set
-		/// it down, or else of the guard, when the guard doesn't know it by its ID
+		/// Finds the ZDO of the cart of a party's viking, loaded or not - looking within CartFindReach of where the guard
+		/// set it down, or else of the viking, when the viking doesn't know it by its ID
 		/// </summary>
-		/// <param name="zdo">The guard's ZDO</param>
+		/// <param name="zdo">The guard's or merchant's ZDO</param>
 		/// <returns>The cart's ZDO, or null when it has none or it's nowhere near</returns>
 		private static ZDO CartZdoOf(ZDO zdo)
 		{
@@ -284,10 +285,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out why a guard's cart can't be found (see CartOf), for the log
+		/// Works out why the cart of a party's viking can't be found (see CartOf), for the log
 		/// </summary>
-		/// <param name="zdo">The guard's ZDO</param>
-		/// <param name="from">Where the guard stands</param>
+		/// <param name="zdo">The guard's or merchant's ZDO</param>
+		/// <param name="from">Where the viking stands</param>
 		/// <returns>Why</returns>
 		public static string NoCartReason(ZDO zdo, Vector3 from)
 		{
@@ -315,13 +316,18 @@ namespace VikingVillages
 		/// <returns>True when it is</returns>
 		public static bool IsMerchantCart(Vagon cart)
 		{
-			return(cart != null && cart.m_nview != null && cart.m_nview.IsValid() && CartGuardLink.IsSet(cart.m_nview.GetZDO()));
+			if (cart == null || cart.m_nview == null || !cart.m_nview.IsValid())
+			{
+				return(false);
+			}
+			ZDO zdo = cart.m_nview.GetZDO();
+			return(CartGuardLink.IsSet(zdo) || CartMerchantLink.IsSet(zdo));
 		}
 
 		/// <summary>
-		/// Takes a guard's cart away with it, on this client, whether or not the cart is loaded
+		/// Takes the cart of a party's viking away with it, on this client, whether or not the cart is loaded
 		/// </summary>
-		/// <param name="zdo">The guard's ZDO</param>
+		/// <param name="zdo">The guard's or merchant's ZDO</param>
 		public static void TakeCart(ZDO zdo)
 		{
 			if (!CartLink.IsSet(zdo) || ZDOMan.instance == null)
@@ -347,9 +353,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Takes away the merchants' carts this client owns that have lost their guard, once no player is within
-		/// CartGoneReach - a guard is lost when it isn't the one last found by its ID, isn't loaded here and isn't
-		/// within CartGoneReach of the cart, loaded or not. Call it from the plugin's Update
+		/// Takes away the merchants' carts this client owns that have lost both their guard and their merchant, once no
+		/// player is within CartGoneReach - one is lost when it isn't the one last found by its ID, isn't loaded here and
+		/// isn't within CartGoneReach of the cart, loaded or not. A cart whose guard and merchant both died is no longer a
+		/// merchant's (see LeaveCart), so it stays. Call it from the plugin's Update
 		/// </summary>
 		public static void Update()
 		{
@@ -365,14 +372,49 @@ namespace VikingVillages
 					continue;
 				}
 				ZDO cartZdo = cart.m_nview.GetZDO();
-				ZDO guard = CartGuardLink.Find(cartZdo, ZdoLink.LoadedCharacters()) ?? CartGuardLink.FindNear(cartZdo, cart.transform.position, CartGoneReach);
-				if (guard != null)
+				if (PullerOf(cartZdo, CartGuardLink, cart.transform.position) != null || PullerOf(cartZdo, CartMerchantLink, cart.transform.position) != null)
 				{
 					continue;
 				}
-				Plugin.Log.LogInfo("A trader's cart with no guard left to pull it was taken away at " + cart.transform.position.ToString("F0"));
+				Plugin.Log.LogInfo("A trader's cart with no guard or trader left to pull it was taken away at " + cart.transform.position.ToString("F0"));
 				cart.m_nview.Destroy();
 			}
+		}
+
+		/// <summary>
+		/// Finds one of the party a cart links to - the one last found by its ID, or else one within CartGoneReach of the
+		/// cart, loaded or not
+		/// </summary>
+		/// <param name="cartZdo">The cart's ZDO</param>
+		/// <param name="link">The link to the guard or the merchant</param>
+		/// <param name="at">Where the cart is</param>
+		/// <returns>The viking's ZDO, or null when it's lost</returns>
+		private static ZDO PullerOf(ZDO cartZdo, ZdoLink link, Vector3 at)
+		{
+			return(link.Find(cartZdo, ZdoLink.LoadedCharacters()) ?? link.FindNear(cartZdo, at, CartGoneReach));
+		}
+
+		/// <summary>
+		/// Leaves the party's cart where it stands once both of the party have died - an empty cart of the vikings', no
+		/// longer a merchant's, so it opens and is never taken away (see Update). It's done on this client when the cart
+		/// is loaded here, taking it over
+		/// </summary>
+		/// <param name="zdo">The ZDO of the one of the party that died last</param>
+		private static void LeaveCart(ZDO zdo)
+		{
+			Vagon cart = CartOf(zdo);
+			if (cart == null)
+			{
+				return;
+			}
+			if (!cart.m_nview.IsOwner())
+			{
+				cart.m_nview.ClaimOwnership();
+			}
+			ZDO cartZdo = cart.m_nview.GetZDO();
+			CartGuardLink.Clear(cartZdo);
+			CartMerchantLink.Clear(cartZdo);
+			Plugin.Log.LogInfo("A trader's cart was left at " + cart.transform.position.ToString("F0") + " with both of the party dead");
 		}
 
 		/// <summary>
@@ -435,7 +477,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Tells the other of a party that one of them died, on the client that owns it, so it mourns and leaves (see
-		/// VillageLife.ChooseMerchantJob) - and has the village stop talking about a merchant that died
+		/// VillageLife.ChooseMerchantJob) - or leaves the cart behind when the other died already (see LeaveCart) - and
+		/// has the village stop talking about a merchant that died
 		/// </summary>
 		/// <param name="character">The viking that died</param>
 		public static void OnDeath(Character character)
@@ -445,6 +488,10 @@ namespace VikingVillages
 				return;
 			}
 			ZDO zdo = character.m_nview.GetZDO();
+			if (zdo.GetVec3(PartnerDiedKey, Vector3.zero) != Vector3.zero)
+			{
+				LeaveCart(zdo);
+			}
 			ZDO partner = PartnerZdoOf(zdo);
 			if (partner != null)
 			{

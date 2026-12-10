@@ -135,7 +135,9 @@ namespace VikingVillages
 			{
 				ZDO cartZdo = cart.m_nview.GetZDO();
 				Merchant.CartGuardLink.Set(cartZdo, guard);
+				Merchant.CartMerchantLink.Set(cartZdo, merchant);
 				Merchant.CartLink.Set(guard, cartZdo);
+				Merchant.CartLink.Set(merchant, cartZdo);
 			}
 			TestLog.Count("Events", "Wandering Trader");
 			Plugin.Log.LogInfo("A trader's party from " + Traveler.HomeName(origin) + " came to " + VillageNames.Get(village) + " at " + spot.ToString("F0") + ((cart != null) ? ", pulling a cart" : ""));
