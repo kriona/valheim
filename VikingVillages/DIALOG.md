@@ -1229,7 +1229,7 @@ A Dvergr envoy in a [city](CITIES.md#dvergr-envoy-city-edition) (see [In a City]
 
 ## Sailing
 
-A Sailing ship (see [EVENTS.md](EVENTS.md#sailing)) carries only PC Vikings, so none of these lines are said by NPC or Dvergr Vikings. On board, its Vikings also say what the Vikings of any boat say at sea (see [Speech](#speech)).
+A Sailing ship (see [EVENTS.md](EVENTS.md#sailing)) carries only PC Vikings, so none of these lines are said by NPC or Dvergr Vikings. On board, its Vikings also say what the Vikings of any boat say at sea (see [Speech](#speech)). {player} is "traveler" to a Viking who doesn't know you, "Traveler" where it starts a sentence and "a traveler" where it's about you, as in "Ha! A traveler found the leviathan before we did!" - each Viking knows you once they've greeted you.
 
 | When | Seen within | Lines | Who |
 |---|---|---|---|

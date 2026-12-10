@@ -163,7 +163,7 @@ namespace VikingVillages
 			Player player = Rescued();
 			if (player == null || player.IsDead())
 			{
-				EndRescue("lost the player it came for", "");
+				EndRescue("lost the player it came for");
 				return;
 			}
 			string name = player.GetPlayerName();
@@ -174,7 +174,7 @@ namespace VikingVillages
 			long waitFrom = zdo.GetLong(RescueWaitKey, 0L);
 			if (RescueNow != Rescue.Carrying && ship.IsPlayerInBoat(player))
 			{
-				Say(SailingSpeech.Welfare(name));
+				SayTo(player, SailingSpeech.Welfare);
 				zdo.Set(RescueKey, (int)Rescue.Carrying);
 				carryWay = null;
 				Plugin.Log.LogInfo("Sailing: " + name + " climbed aboard " + boat.Key + " to be rescued");
@@ -186,12 +186,13 @@ namespace VikingVillages
 			{
 				if (!player.InWater())
 				{
-					EndRescue("found " + name + " out of the water", "");
+					EndRescue("found " + name + " out of the water");
 					return;
 				}
 				if (NetTime.Now() >= waitFrom + NetTime.Ticks(StopWait))
 				{
-					EndRescue("waited for " + name + " long enough", SailingSpeech.GiveUp(name));
+					SayTo(player, SailingSpeech.GiveUp);
+					EndRescue("waited for " + name + " long enough");
 					return;
 				}
 			}
@@ -201,7 +202,7 @@ namespace VikingVillages
 					if (!zdo.GetBool(RescueCalledKey) && distance <= RescueCallReach)
 					{
 						zdo.Set(RescueCalledKey, true);
-						Say(SailingSpeech.Overboard(name));
+						SayTo(player, SailingSpeech.Overboard);
 					}
 					float speed = boat.FlatSpeed();
 					boat.SteerTo(dt, SailingRules.LadderTarget(at, transform.position, ladder), SailingRules.ArriveSail(distance, speed));
@@ -213,7 +214,7 @@ namespace VikingVillages
 						{
 							zdo.Set(RescueWaitKey, NetTime.Now());
 							nextAsk = Time.time + AskEvery;
-							Say(SailingSpeech.AskRescue(name));
+							SayTo(player, SailingSpeech.AskRescue);
 						}
 						Plugin.Log.LogInfo("Sailing: " + boat.Key + " stopped with its ladder " + distance.ToString("F1") + "m from " + name + " at " + transform.position.ToString("F0") + " to rescue them");
 					}
@@ -222,7 +223,7 @@ namespace VikingVillages
 					if (Time.time >= nextAsk)
 					{
 						nextAsk = Time.time + AskEvery;
-						Say(SailingSpeech.AskRescue(name));
+						SayTo(player, SailingSpeech.AskRescue);
 					}
 					// Drifted off from it, they're come for again
 					if (distance > DriftReach)
@@ -263,7 +264,8 @@ namespace VikingVillages
 			carryWay = null;
 			if (!found.Found)
 			{
-				EndRescue("found no land " + player.GetPlayerName() + " is safe in", SailingSpeech.NoLand(player.GetPlayerName()));
+				SayTo(player, SailingSpeech.NoLand);
+				EndRescue("found no land " + player.GetPlayerName() + " is safe in");
 				return;
 			}
 			nview.GetZDO().Set(RescueKey, (int)Rescue.None);
@@ -304,12 +306,10 @@ namespace VikingVillages
 		/// Ends the ship's rescue, so it keeps to its way to the edge of the world from here
 		/// </summary>
 		/// <param name="why">Why, for the log</param>
-		/// <param name="line">What one of its Vikings says, or ""</param>
-		private void EndRescue(string why, string line)
+		private void EndRescue(string why)
 		{
 			nview.GetZDO().Set(RescueKey, (int)Rescue.None);
 			carryWay = null;
-			Say(line);
 			Plugin.Log.LogInfo("Sailing: " + boat.Key + " " + why + ", and sails on to the edge of the world");
 		}
 

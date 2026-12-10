@@ -117,11 +117,12 @@ namespace VikingVillages
 		/// through, one of the world's cities, or their hunts and Valhalla - from what there is to talk about
 		/// </summary>
 		/// <param name="player">The player's name</param>
+		/// <param name="known">Whether the Viking saying it knows the player</param>
 		/// <param name="boss">A boss fallen in the world, or ""</param>
 		/// <param name="village">A village of the world, or ""</param>
 		/// <param name="city">A city of the world, or ""</param>
 		/// <returns>The line</returns>
-		public static string Aboard(string player, string boss, string village, string city)
+		public static string Aboard(string player, bool known, string boss, string village, string city)
 		{
 			List<KeyValuePair<string[], string>> topics = new List<KeyValuePair<string[], string>> { new KeyValuePair<string[], string>(VoyageLines, "") };
 			if (boss.Length > 0)
@@ -137,23 +138,37 @@ namespace VikingVillages
 				topics.Add(new KeyValuePair<string[], string>(CityLines, city));
 			}
 			KeyValuePair<string[], string> topic = topics[Random.Range(0, topics.Count)];
-			return(Fill(VikingSpeech.Pick(topic.Key, ""), player, topic.Value));
+			return(Fill(VikingSpeech.Pick(topic.Key, ""), player, topic.Value, known));
 		}
 
 		/// <summary>
-		/// Fills a line with a player's name at {0} and what else it names at {1}
+		/// Fills a line with a player's name at {0}, or what a Viking calls a player they don't know (see
+		/// VikingSpeech.WithStranger), and what else it names at {1}
 		/// </summary>
 		/// <param name="line">The line</param>
 		/// <param name="player">The player's name</param>
 		/// <param name="other">What else it names, or ""</param>
+		/// <param name="known">Whether the Viking saying it knows the player</param>
 		/// <returns>The line</returns>
-		internal static string Fill(string line, string player, string other)
+		internal static string Fill(string line, string player, string other, bool known = true)
 		{
 			if (string.IsNullOrEmpty(line))
 			{
 				return("");
 			}
-			return(string.Format(line, player, other));
+			return(string.Format((known ? line : VikingSpeech.WithStranger(line, 0)), player, other));
+		}
+
+		/// <summary>
+		/// Picks a line from a table and fills in a player's name, or what a Viking calls a player they don't know
+		/// </summary>
+		/// <param name="lines">The table</param>
+		/// <param name="player">The player's name</param>
+		/// <param name="known">Whether the Viking saying it knows the player</param>
+		/// <returns>The line</returns>
+		private static string PickFor(string[] lines, string player, bool known)
+		{
+			return(Fill(VikingSpeech.Pick(lines, ""), player, "", known));
 		}
 
 		/// <summary>
@@ -238,10 +253,11 @@ namespace VikingVillages
 		/// Picks what one of the Vikings of a ship sailing past a player on a leviathan shouts to them
 		/// </summary>
 		/// <param name="player">The player's name</param>
+		/// <param name="known">Whether the Viking saying it knows the player</param>
 		/// <returns>The line</returns>
-		public static string Leviathan(string player)
+		public static string Leviathan(string player, bool known)
 		{
-			return(Fill(VikingSpeech.Pick(LeviathanLines, ""), player, ""));
+			return(PickFor(LeviathanLines, player, known));
 		}
 
 		/// <summary>
@@ -309,10 +325,11 @@ namespace VikingVillages
 		/// Picks what one of a wrecked ship's Vikings treading water for it says when a player they know talks to them
 		/// </summary>
 		/// <param name="player">The player's name</param>
+		/// <param name="known">Whether the Viking saying it knows the player</param>
 		/// <returns>The line</returns>
-		public static string WreckAnswer(string player)
+		public static string WreckAnswer(string player, bool known)
 		{
-			return(Fill(VikingSpeech.Pick(WreckAnswers, ""), player, ""));
+			return(PickFor(WreckAnswers, player, known));
 		}
 
 		/// <summary>
@@ -383,100 +400,110 @@ namespace VikingVillages
 		/// Picks what one of a rescue ship's Vikings calls out as it nears the stranded player
 		/// </summary>
 		/// <param name="player">The player's name</param>
+		/// <param name="known">Whether the Viking saying it knows the player</param>
 		/// <returns>The line</returns>
-		public static string Overboard(string player)
+		public static string Overboard(string player, bool known)
 		{
-			return(Fill(VikingSpeech.Pick(OverboardLines, ""), player, ""));
+			return(PickFor(OverboardLines, player, known));
 		}
 
 		/// <summary>
 		/// Picks what one of them asks the stranded player beside the ship
 		/// </summary>
 		/// <param name="player">The player's name</param>
+		/// <param name="known">Whether the Viking saying it knows the player</param>
 		/// <returns>The line</returns>
-		public static string AskRescue(string player)
+		public static string AskRescue(string player, bool known)
 		{
-			return(Fill(VikingSpeech.Pick(AskRescueLines, ""), player, ""));
+			return(PickFor(AskRescueLines, player, known));
 		}
 
 		/// <summary>
 		/// Picks what one of them asks the rescued player as they come aboard
 		/// </summary>
 		/// <param name="player">The player's name</param>
+		/// <param name="known">Whether the Viking saying it knows the player</param>
 		/// <returns>The line</returns>
-		public static string Welfare(string player)
+		public static string Welfare(string player, bool known)
 		{
-			return(Fill(VikingSpeech.Pick(WelfareLines, ""), player, ""));
+			return(PickFor(WelfareLines, player, known));
 		}
 
 		/// <summary>
 		/// Picks what one of them says as the ship gives up waiting for the stranded player
 		/// </summary>
 		/// <param name="player">The player's name</param>
+		/// <param name="known">Whether the Viking saying it knows the player</param>
 		/// <returns>The line</returns>
-		public static string GiveUp(string player)
+		public static string GiveUp(string player, bool known)
 		{
-			return(Fill(VikingSpeech.Pick(GiveUpLines, ""), player, ""));
+			return(PickFor(GiveUpLines, player, known));
 		}
 
 		/// <summary>
 		/// Picks what one of them calls to a player swimming up to the ship
 		/// </summary>
 		/// <param name="player">The player's name</param>
+		/// <param name="known">Whether the Viking saying it knows the player</param>
 		/// <returns>The line</returns>
-		public static string ClimbAboard(string player)
+		public static string ClimbAboard(string player, bool known)
 		{
-			return(Fill(VikingSpeech.Pick(ClimbAboardLines, ""), player, ""));
+			return(PickFor(ClimbAboardLines, player, known));
 		}
 
 		/// <summary>
 		/// Picks what one of them says as a player comes aboard
 		/// </summary>
 		/// <param name="player">The player's name</param>
+		/// <param name="known">Whether the Viking saying it knows the player</param>
 		/// <returns>The line</returns>
-		public static string Welcome(string player)
+		public static string Welcome(string player, bool known)
 		{
-			return(Fill(VikingSpeech.Pick(WelcomeLines, ""), player, ""));
+			return(PickFor(WelcomeLines, player, known));
 		}
 
 		/// <summary>
 		/// Picks what one of them tells the players on board as the ship turns for the last land they're safe in
 		/// </summary>
 		/// <param name="player">A player's name</param>
+		/// <param name="known">Whether the Viking saying it knows the player</param>
 		/// <returns>The line</returns>
-		public static string LastLand(string player)
+		public static string LastLand(string player, bool known)
 		{
-			return(Fill(VikingSpeech.Pick(LastLandLines, ""), player, ""));
+			return(PickFor(LastLandLines, player, known));
 		}
 
 		/// <summary>
 		/// Picks what one of them tells the players on board when there's no land on the way they're safe in
 		/// </summary>
 		/// <param name="player">A player's name</param>
+		/// <param name="known">Whether the Viking saying it knows the player</param>
 		/// <returns>The line</returns>
-		public static string NoLand(string player)
+		public static string NoLand(string player, bool known)
 		{
-			return(Fill(VikingSpeech.Pick(NoLandLines, ""), player, ""));
+			return(PickFor(NoLandLines, player, known));
 		}
 
 		/// <summary>
 		/// Picks what one of them says as the ship stops to let players off
 		/// </summary>
 		/// <param name="player">A player's name</param>
+		/// <param name="known">Whether the Viking saying it knows the player</param>
 		/// <returns>The line</returns>
-		public static string Ashore(string player)
+		public static string Ashore(string player, bool known)
 		{
-			return(Fill(VikingSpeech.Pick(AshoreLines, ""), player, ""));
+			return(PickFor(AshoreLines, player, known));
 		}
 
 		/// <summary>
 		/// Picks what one of them says as a player gets off where the ship lets them off
 		/// </summary>
 		/// <param name="player">The player's name</param>
+		/// <param name="known">Whether the Viking saying it knows the player</param>
 		/// <returns>The line</returns>
-		public static string Luck(string player)
+		public static string Luck(string player, bool known)
 		{
-			return(Fill(VikingSpeech.Pick(LuckLines, ""), player, ""));
+			return(PickFor(LuckLines, player, known));
 		}
 
 		/// <summary>

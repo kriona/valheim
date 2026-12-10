@@ -208,7 +208,7 @@ namespace VikingVillages
 					// The player the ship came to rescue is asked after instead (see SteerRescue)
 					if (!IsRescued(player))
 					{
-						Say(SailingSpeech.Welcome(player.GetPlayerName()));
+						SayTo(player, SailingSpeech.Welcome);
 					}
 					nextTalk = Time.time + Random.Range(TalkMin, TalkMax);
 					Plugin.Log.LogInfo("Sailing: " + player.GetPlayerName() + " came aboard " + boat.Key + " at " + transform.position.ToString("F0"));
@@ -219,7 +219,7 @@ namespace VikingVillages
 			{
 				if (player != null && !now.Contains(player) && LettingOff && !player.IsDead())
 				{
-					Say(SailingSpeech.Luck(player.GetPlayerName()));
+					SayTo(player, SailingSpeech.Luck);
 					Plugin.Log.LogInfo("Sailing: " + player.GetPlayerName() + " got off " + boat.Key + " at " + transform.position.ToString("F0"));
 					TestLog.Count("Events", "Sailing players let off");
 				}
@@ -251,6 +251,26 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Has one of the crew but the one at the helm say a line to a player - by name when they know them, and calling
+		/// them what Vikings call a player they don't know otherwise (see VikingSpeech.WithStranger)
+		/// </summary>
+		/// <param name="player">The player</param>
+		/// <param name="line">Picks the line, from the player's name and whether the one saying it knows them</param>
+		private void SayTo(Player player, System.Func<string, bool, string> line)
+		{
+			Character speaker = Speaker(false);
+			if (speaker == null || player == null)
+			{
+				return;
+			}
+			string said = line(player.GetPlayerName(), VikingSpeech.Knows(speaker, player.GetPlayerID()));
+			if (!string.IsNullOrEmpty(said))
+			{
+				VikingSpeech.SayFirst(speaker, said, VikingSpeech.CallTime, VikingSpeech.CallCull);
+			}
+		}
+
+		/// <summary>
 		/// Has one of the crew talk to one of the players on board every TalkMin to TalkMax seconds while it sails - about
 		/// the bosses fallen, the villages and cities they passed through, their hunts and Valhalla - but not through a
 		/// rescue, as it waits to let them off or as it cheers the edge of the world
@@ -264,7 +284,7 @@ namespace VikingVillages
 			}
 			nextTalk = Time.time + Random.Range(TalkMin, TalkMax);
 			Player player = players[Random.Range(0, players.Count)];
-			Say(TalkTo(player.GetPlayerName()));
+			SayTo(player, TalkTo);
 			TestLog.Count("Events", "Sailing talks aboard");
 		}
 
@@ -273,15 +293,16 @@ namespace VikingVillages
 		/// one of the world's cities, or their hunts and Valhalla (see SailingSpeech.Aboard)
 		/// </summary>
 		/// <param name="player">The player's name</param>
+		/// <param name="known">Whether the one saying it knows the player</param>
 		/// <returns>The line</returns>
-		public string TalkTo(string player)
+		public string TalkTo(string player, bool known)
 		{
 			string boss = FallenBoss();
 			List<string> villages = TravelerPlaces.Candidates("");
 			string village = ((villages.Count > 0) ? villages[Random.Range(0, villages.Count)] : "");
 			List<string> cities = new List<string>((Valid() ? nview.GetZDO().GetString(CitiesKey, "") : "").Split(new[] { '\n' }, System.StringSplitOptions.RemoveEmptyEntries));
 			string city = ((cities.Count > 0) ? cities[Random.Range(0, cities.Count)] : "");
-			return(SailingSpeech.Aboard(player, boss, village, city));
+			return(SailingSpeech.Aboard(player, known, boss, village, city));
 		}
 
 		/// <summary>
@@ -375,7 +396,7 @@ namespace VikingVillages
 				if (!zdo.GetBool(NoLandKey))
 				{
 					zdo.Set(NoLandKey, true);
-					Say(SailingSpeech.NoLand(players[0].GetPlayerName()));
+					SayTo(players[0], SailingSpeech.NoLand);
 				}
 			}
 		}
@@ -473,7 +494,7 @@ namespace VikingVillages
 			}
 			zdo.Set(DivertKey, Vector3.zero);
 			StopAt(zdo.GetVec3(LandStopKey, Vector3.zero));
-			Say(SailingSpeech.LastLand(players[0].GetPlayerName()));
+			SayTo(players[0], SailingSpeech.LastLand);
 		}
 
 		/// <summary>
@@ -543,7 +564,7 @@ namespace VikingVillages
 				{
 					heldFor[id] = Time.time;
 					since = Time.time;
-					Say(SailingSpeech.ClimbAboard(player.GetPlayerName()));
+					SayTo(player, SailingSpeech.ClimbAboard);
 				}
 				holds = (holds || Time.time - since < BoardHoldMost);
 			}
@@ -594,7 +615,7 @@ namespace VikingVillages
 			if (distance <= StopReach && speed <= SailingRules.StoppedSpeed)
 			{
 				zdo.Set(StoppedAtKey, NetTime.Now());
-				Say(SailingSpeech.Ashore(PlayerAboardName()));
+				SayTo(PlayerAboard(), SailingSpeech.Ashore);
 				Plugin.Log.LogInfo("Sailing: " + boat.Key + " stopped at " + transform.position.ToString("F0") + ", " + distance.ToString("F1") + "m from where it stops, to let players off");
 				boat.SteerTo(dt, stop, Ship.Speed.Stop);
 				return;
@@ -664,19 +685,19 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets the name of one of the players on board, for a line to them
+		/// Gets one of the players on board, for a line to them
 		/// </summary>
-		/// <returns>The name, or "friend" when there's none</returns>
-		private string PlayerAboardName()
+		/// <returns>The player, or null when there's none</returns>
+		private Player PlayerAboard()
 		{
 			foreach (Player player in ship.m_players)
 			{
 				if (player != null)
 				{
-					return(player.GetPlayerName());
+					return(player);
 				}
 			}
-			return("friend");
+			return(null);
 		}
 
 		/// <summary>

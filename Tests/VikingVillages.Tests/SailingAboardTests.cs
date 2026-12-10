@@ -97,6 +97,35 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that no line a crew says to a player names them when the one saying it doesn't know them, calling them a
+		/// traveler instead
+		/// </summary>
+		[Fact]
+		public void StrangersAreNotNamed()
+		{
+			string[][] tables =
+			{
+				SailingSpeech.ClimbAboardLines, SailingSpeech.WelcomeLines, SailingSpeech.BossLines, SailingSpeech.VillageLines,
+				SailingSpeech.CityLines, SailingSpeech.VoyageLines, SailingSpeech.LastLandLines, SailingSpeech.NoLandLines,
+				SailingSpeech.AshoreLines, SailingSpeech.LuckLines, SailingSpeech.OverboardLines, SailingSpeech.AskRescueLines,
+				SailingSpeech.WelfareLines, SailingSpeech.GiveUpLines, SailingSpeech.LeviathanLines, SailingSpeech.WreckAnswers
+			};
+			foreach (string[] lines in tables)
+			{
+				foreach (string line in lines)
+				{
+					string filled = SailingSpeech.Fill(line, "Ragna", "Skalavik", false);
+					Assert.DoesNotContain("Ragna", filled);
+					Assert.DoesNotContain("{", filled);
+					if (line.Contains("{0}"))
+					{
+						Assert.Contains(VikingSpeech.Stranger, filled, System.StringComparison.OrdinalIgnoreCase);
+					}
+				}
+			}
+		}
+
+		/// <summary>
 		/// Checks that a crew's greetings to a player they know name them, and those to a stranger don't, since they don't
 		/// know it yet
 		/// </summary>

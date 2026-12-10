@@ -404,7 +404,7 @@ namespace VikingVillages
 			Character speaker = Speaker(false);
 			if (speaker != null)
 			{
-				string line = ((Kind == SailingEvent.Kind.Leviathan) ? SailingSpeech.Leviathan(near.GetPlayerName()) : SailingSpeech.Passing());
+				string line = ((Kind == SailingEvent.Kind.Leviathan) ? SailingSpeech.Leviathan(near.GetPlayerName(), VikingSpeech.Knows(speaker, near.GetPlayerID())) : SailingSpeech.Passing());
 				VikingSpeech.Say(speaker, line, VikingSpeech.CallTime, VikingSpeech.CallCull);
 				TestLog.Count("Events", "Sailing shouts");
 			}

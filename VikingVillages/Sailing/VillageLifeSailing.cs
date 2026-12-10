@@ -151,12 +151,13 @@ namespace VikingVillages
 		/// <returns>The line, or null when the Viking isn't one of a Sailing ship's crew</returns>
 		private string SailingAnswer(Player player)
 		{
+			bool known = VikingSpeech.Knows(humanoid, player.GetPlayerID());
 			SailingShip aboard = SailingAboard();
 			if (aboard != null)
 			{
-				return(aboard.TalkTo(player.GetPlayerName()));
+				return(aboard.TalkTo(player.GetPlayerName(), known));
 			}
-			return(SailingWrecked(nview.GetZDO()) ? SailingSpeech.WreckAnswer(player.GetPlayerName()) : null);
+			return(SailingWrecked(nview.GetZDO()) ? SailingSpeech.WreckAnswer(player.GetPlayerName(), known) : null);
 		}
 
 		/// <summary>
