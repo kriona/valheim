@@ -49,6 +49,11 @@ namespace VikingVillages
 		private float nextMealCheck;
 
 		/// <summary>
+		/// The prefab hashes of the stations a meal is made at - the cauldron and the food preparation table
+		/// </summary>
+		private static readonly int[] MealStationHashes = { VillageCooking.CauldronHash, VillageCooking.PrepTableHash };
+
+		/// <summary>
 		/// Finds a meal for the viking to make by day at one of the village's meal stations - its cauldron (see
 		/// VillageCooking.TryPlaceCauldron), or from the Plains on its food preparation table - the one that feeds best,
 		/// by its health and stamina, among the foods whose recipe the station's level allows - counting the dough or
@@ -66,7 +71,7 @@ namespace VikingVillages
 			}
 			nextMealCheck = Time.time + MealCheckInterval;
 			List<CraftingStation> stations = new List<CraftingStation>();
-			foreach (int hash in new[] { VillageCooking.CauldronHash, VillageCooking.PrepTableHash })
+			foreach (int hash in MealStationHashes)
 			{
 				CraftingStation station = FindStation(hash);
 				ZNetView stationView = ((station != null) ? station.GetComponent<ZNetView>() : null);

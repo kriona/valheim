@@ -154,6 +154,12 @@ namespace VikingVillages
 		private const string TrinketKind = "Trinket";
 
 		/// <summary>
+		/// The best gear of each kind FindGearCraftWork finds the viking can craft, with how much it's worth to it, filled
+		/// again on each call rather than made anew
+		/// </summary>
+		private static readonly Dictionary<string, KeyValuePair<float, ArrowPlan>> gearCraftPicks = new Dictionary<string, KeyValuePair<float, ArrowPlan>>();
+
+		/// <summary>
 		/// Finds a weapon, armor, a shield or a trinket for the viking to craft - any the game has a recipe for that it
 		/// would take up over its own (see VikingCore.WouldTakeUp), a trinket only while it wears none, when the village
 		/// has a station of the recipe's level and its chests hold everything it takes, wood included, so it never goes
@@ -171,7 +177,8 @@ namespace VikingVillages
 				return(null);
 			}
 			nextGearCraftCheck = Time.time + GearCraftCheckInterval;
-			Dictionary<string, KeyValuePair<float, ArrowPlan>> picks = new Dictionary<string, KeyValuePair<float, ArrowPlan>>();
+			Dictionary<string, KeyValuePair<float, ArrowPlan>> picks = gearCraftPicks;
+			picks.Clear();
 			int wood = VillageWood();
 			foreach (Recipe recipe in ObjectDB.instance.m_recipes)
 			{

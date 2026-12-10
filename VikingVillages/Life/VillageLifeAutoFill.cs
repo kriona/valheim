@@ -51,12 +51,26 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// The lists AutoFill and VillageFires fill each time rather than making new ones - the fires, and the chests
+		/// holding a fire's fuel with where that fire stands, which NearerFuelChest sorts them by
+		/// </summary>
+		private static readonly List<Fireplace> autoFillFires = new List<Fireplace>();
+		private static readonly List<Container> fuelChests = new List<Container>();
+		private static Vector3 fuelChestsFor;
+
+		/// <summary>
+		/// Sorts the chests holding a fire's fuel by how near they are to it (see fuelChestsFor)
+		/// </summary>
+		private static readonly System.Comparison<Container> NearerFuelChest = (Container a, Container b) => (a.transform.position - fuelChestsFor).sqrMagnitude.CompareTo((b.transform.position - fuelChestsFor).sqrMagnitude);
+
+		/// <summary>
 		/// Lists the loaded fires and lights within the village that burn fuel (see Burns), but for a city's Player House's
 		/// </summary>
-		/// <returns>The fires</returns>
+		/// <returns>The fires, a list kept to be filled again on the next call</returns>
 		private List<Fireplace> VillageFires()
 		{
-			List<Fireplace> fires = new List<Fireplace>();
+			List<Fireplace> fires = autoFillFires;
+			fires.Clear();
 			if (ZNetScene.instance == null)
 			{
 				return(fires);
@@ -137,9 +151,17 @@ namespace VikingVillages
 			{
 				return;
 			}
-			Vector3 position = fire.transform.position;
-			List<Container> stocked = chests.FindAll((Container chest) => chest != null && StoredFuel(chest, fuel) > 0);
-			stocked.Sort((Container a, Container b) => (a.transform.position - position).sqrMagnitude.CompareTo((b.transform.position - position).sqrMagnitude));
+			List<Container> stocked = fuelChests;
+			stocked.Clear();
+			foreach (Container chest in chests)
+			{
+				if (chest != null && StoredFuel(chest, fuel) > 0)
+				{
+					stocked.Add(chest);
+				}
+			}
+			fuelChestsFor = fire.transform.position;
+			stocked.Sort(NearerFuelChest);
 			int added = 0;
 			foreach (Container chest in stocked)
 			{
