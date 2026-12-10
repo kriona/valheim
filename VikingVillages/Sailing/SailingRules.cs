@@ -270,6 +270,75 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How far a rescue ship's ladder is from the player it came for when it counts as stopped beside them, in meters,
+		/// and how slow it has to be going by then, in meters a second
+		/// </summary>
+		internal const float LadderReach = 4f;
+		internal const float StoppedSpeed = 0.6f;
+
+		/// <summary>
+		/// How near the player a rescue ship's ladder comes to a standstill, in meters, and how fast it may be going for
+		/// each meter farther, in meters a second
+		/// </summary>
+		internal const float ArriveAt = 2f;
+		internal const float ArriveRate = 0.4f;
+
+		/// <summary>
+		/// How far a rescue ship's ladder is from the player when it takes its sail down to Slow, and down altogether to
+		/// glide in, in meters
+		/// </summary>
+		internal const float SlowSailFrom = 60f;
+		internal const float GlideFrom = 25f;
+
+		/// <summary>
+		/// Works out the fastest a rescue ship may go by how far its ladder still is from the player it came for, slowing
+		/// evenly to a standstill ArriveAt from them
+		/// </summary>
+		/// <param name="distance">How far the ladder is from them, in meters</param>
+		/// <returns>The speed, in meters a second</returns>
+		internal static float ArriveSpeed(float distance)
+		{
+			return(Mathf.Max(0f, (distance - ArriveAt) * ArriveRate));
+		}
+
+		/// <summary>
+		/// Picks how much sail a rescue ship carries by how far its ladder is from the player it came for - half sail far
+		/// off, Slow nearer, and none within GlideFrom, where it glides in, but for Slow again when it has lost so much way
+		/// it would stop short of them
+		/// </summary>
+		/// <param name="distance">How far the ladder is from them, in meters</param>
+		/// <param name="speed">How fast the ship goes, in meters a second</param>
+		/// <returns>The sail</returns>
+		internal static Ship.Speed ArriveSail(float distance, float speed)
+		{
+			if (distance > SlowSailFrom)
+			{
+				return(Ship.Speed.Half);
+			}
+			if (distance > GlideFrom)
+			{
+				return(Ship.Speed.Slow);
+			}
+			bool stalling = (distance > LadderReach && speed < ArriveSpeed(distance) * 0.5f);
+			return(stalling ? Ship.Speed.Slow : Ship.Speed.Stop);
+		}
+
+		/// <summary>
+		/// Works out where a rescue ship makes for so its ladder comes up beside the player - their spot, less how far the
+		/// ladder is from the ship's middle, all on the flat
+		/// </summary>
+		/// <param name="player">Where the player is</param>
+		/// <param name="middle">Where the ship's middle is</param>
+		/// <param name="ladder">Where its ladder nearest them is</param>
+		/// <returns>The point</returns>
+		internal static Vector3 LadderTarget(Vector3 player, Vector3 middle, Vector3 ladder)
+		{
+			Vector3 offset = ladder - middle;
+			offset.y = 0f;
+			return(new Vector3(player.x - offset.x, middle.y, player.z - offset.z));
+		}
+
+		/// <summary>
 		/// Picks the biome a rescue ship's Vikings come from - those of the Ashlands or the Deep North for a player in
 		/// their waters, with that biome's drakkar, and otherwise any from the Mountains on
 		/// </summary>

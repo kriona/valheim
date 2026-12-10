@@ -1,8 +1,10 @@
+using UnityEngine;
+
 namespace VikingVillages.Tests
 {
 	/// <summary>
 	/// Tests the rules a Sailing rescue goes by - how much stamina a player uses swimming, how far they can swim on what
-	/// they have, when they're stranded, and where the rescuers come from
+	/// they have, when they're stranded, where the rescuers come from and how their ship comes to a stop beside them
 	/// </summary>
 	public class SailingRescueTests
 	{
@@ -62,6 +64,48 @@ namespace VikingVillages.Tests
 			{
 				Assert.InRange(SailingRules.RescueBiome(0, i / 10f), SailingRules.FirstBiome, SailingRules.LastBiome);
 			}
+		}
+
+		/// <summary>
+		/// Checks that a rescue ship may go slower the nearer its ladder is to the player, down to a standstill beside
+		/// them
+		/// </summary>
+		[Fact]
+		public void ArriveSpeedSlowsToAStandstill()
+		{
+			Assert.Equal(0f, SailingRules.ArriveSpeed(SailingRules.ArriveAt), 3);
+			Assert.Equal(0f, SailingRules.ArriveSpeed(0f), 3);
+			Assert.Equal(8f * SailingRules.ArriveRate, SailingRules.ArriveSpeed(SailingRules.ArriveAt + 8f), 3);
+			Assert.True(SailingRules.ArriveSpeed(20f) > SailingRules.ArriveSpeed(10f));
+		}
+
+		/// <summary>
+		/// Checks that a rescue ship takes in sail as its ladder nears the player, glides in with none, and sets a little
+		/// again only when it would stop short of them
+		/// </summary>
+		[Fact]
+		public void ArriveSailTakesInSail()
+		{
+			Assert.Equal(Ship.Speed.Half, SailingRules.ArriveSail(SailingRules.SlowSailFrom + 1f, 6f));
+			Assert.Equal(Ship.Speed.Slow, SailingRules.ArriveSail(SailingRules.GlideFrom + 1f, 6f));
+			Assert.Equal(Ship.Speed.Stop, SailingRules.ArriveSail(15f, 4f));
+			Assert.Equal(Ship.Speed.Slow, SailingRules.ArriveSail(15f, 0.2f));
+			Assert.Equal(Ship.Speed.Stop, SailingRules.ArriveSail(SailingRules.LadderReach, 0f));
+		}
+
+		/// <summary>
+		/// Checks that a rescue ship makes for the spot that puts its ladder where the player is, on the flat
+		/// </summary>
+		[Fact]
+		public void LadderTargetPutsTheLadderAtThePlayer()
+		{
+			Vector3 middle = new Vector3(100f, 30f, 100f);
+			Vector3 ladder = new Vector3(103f, 31f, 96f);
+			Vector3 player = new Vector3(50f, 28f, 60f);
+			Vector3 target = SailingRules.LadderTarget(player, middle, ladder);
+			Assert.Equal(47f, target.x, 3);
+			Assert.Equal(64f, target.z, 3);
+			Assert.Equal(middle.y, target.y, 3);
 		}
 	}
 }

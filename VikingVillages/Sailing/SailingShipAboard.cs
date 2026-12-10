@@ -60,11 +60,23 @@ namespace VikingVillages
 		private const float StopDepth = 3f;
 
 		/// <summary>
+		/// How far around where the ship stops the water has to be deep enough for its hull, its bow and stern included,
+		/// and how deep there, in meters
+		/// </summary>
+		private const float HullReach = 12f;
+		private const float HullDepth = 1.5f;
+
+		/// <summary>
+		/// How far off where it stops the ship sails under full sail, in meters, before taking it in and braking to a stop
+		/// there (see SailingRules.ArriveSail)
+		/// </summary>
+		private const float FullSailFrom = 120f;
+
+		/// <summary>
 		/// How near the point of its way where it turns for the land the ship has to come to turn, how near where it stops
-		/// it slows and how near it has stopped, in meters, and how near each point of its way there it makes for the next
+		/// it counts as stopped once it's still, in meters, and how near each point of its way there it makes for the next
 		/// </summary>
 		private const float DivertReach = 100f;
-		private const float StopSlow = 60f;
 		private const float StopReach = 15f;
 		private const float StopWaypoint = 20f;
 
@@ -373,9 +385,33 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the ship can stop at a point without its hull touching ground - StopDepth of water there, and
+		/// HullDepth all around it out to HullReach, by the world's shape
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <param name="water">The sea's surface</param>
+		/// <returns>True when it can</returns>
+		private static bool ClearOfShallows(Vector3 point, float water)
+		{
+			if (WorldGenerator.instance.GetHeight(point.x, point.z) > water - StopDepth)
+			{
+				return(false);
+			}
+			for (int i = 0; i < 8; i++)
+			{
+				Vector3 around = point + Quaternion.AngleAxis(45f * i, Vector3.up) * Vector3.forward * HullReach;
+				if (WorldGenerator.instance.GetHeight(around.x, around.z) > water - HullDepth)
+				{
+					return(false);
+				}
+			}
+			return(true);
+		}
+
+		/// <summary>
 		/// Looks around a point of the ship's way for the nearest land of a biome no harder than the one given, in rings
-		/// LandRing apart out to SailingRules.LastLandReach, and for where off it the ship stops - the first water deep
-		/// enough on the way back from the land toward the point
+		/// LandRing apart out to SailingRules.LastLandReach, and for where off it the ship stops - the first water on the
+		/// way back from the land toward the point where it's clear of the shallows (see ClearOfShallows)
 		/// </summary>
 		/// <param name="from">The point</param>
 		/// <param name="safe">The hardest biome, by VikingGear's order</param>
@@ -400,7 +436,7 @@ namespace VikingVillages
 					{
 						Vector3 point = land - way * back;
 						TravelRoute.Cell at = TravelPlanner.Sample(point.x, point.z);
-						if (at.Open && at.Sea && WorldGenerator.instance.GetHeight(point.x, point.z) <= water - StopDepth)
+						if (at.Open && at.Sea && ClearOfShallows(point, water))
 						{
 							stop = new Vector3(point.x, water, point.z);
 							return(true);
@@ -474,7 +510,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Holds the ship still while a player not on it swims within BoardReach of it, for up to BoardHoldMost seconds
-		/// each, so they can climb aboard - the crew calling them up the first time
+		/// each, braking to a stop so they can climb aboard - the crew calling them up the first time
 		/// </summary>
 		/// <param name="dt">Seconds since the last update</param>
 		/// <returns>True while it holds</returns>
@@ -503,12 +539,14 @@ namespace VikingVillages
 			if (holds)
 			{
 				boat.SteerTo(dt, transform.position + transform.forward, Ship.Speed.Stop);
+				boat.Brake(dt, 0f);
 			}
 			return(holds);
 		}
 
 		/// <summary>
-		/// Sails the ship along its way to where it stops, slowing as it closes in, and holds it there StopWait seconds, or
+		/// Sails the ship along its way to where it stops, taking in sail as it closes in and braking to a stop there (see
+		/// SailingRules.ArriveSail), and holds it there StopWait seconds, or
 		/// EmptyWait once nobody is on board, before finding its way on to the edge of the world and taking it. With no
 		/// way there, it gives up stopping and keeps to its way
 		/// </summary>
@@ -541,11 +579,12 @@ namespace VikingVillages
 				return;
 			}
 			float distance = Utils.DistanceXZ(transform.position, stop);
-			if (distance <= StopReach)
+			float speed = boat.FlatSpeed();
+			if (distance <= StopReach && speed <= SailingRules.StoppedSpeed)
 			{
 				zdo.Set(StoppedAtKey, NetTime.Now());
 				Say(SailingSpeech.Ashore(PlayerAboardName()));
-				Plugin.Log.LogInfo("Sailing: " + boat.Key + " stopped at " + transform.position.ToString("F0") + " to let players off");
+				Plugin.Log.LogInfo("Sailing: " + boat.Key + " stopped at " + transform.position.ToString("F0") + ", " + distance.ToString("F1") + "m from where it stops, to let players off");
 				boat.SteerTo(dt, stop, Ship.Speed.Stop);
 				return;
 			}
@@ -555,7 +594,8 @@ namespace VikingVillages
 				stopNext++;
 			}
 			Vector3 target = ((stopNext < points.Count) ? points[stopNext] : stop);
-			boat.SteerTo(dt, target, ((distance <= StopSlow) ? Ship.Speed.Half : Ship.Speed.Full));
+			boat.SteerTo(dt, target, ((distance > FullSailFrom) ? Ship.Speed.Full : SailingRules.ArriveSail(distance, speed)));
+			boat.Brake(dt, SailingRules.ArriveSpeed(distance));
 		}
 
 		/// <summary>
@@ -567,6 +607,7 @@ namespace VikingVillages
 		private void WaitAtStop(float dt, long stoppedAt)
 		{
 			boat.SteerTo(dt, transform.position + transform.forward, Ship.Speed.Stop);
+			boat.Brake(dt, 0f);
 			if (onWay == null)
 			{
 				emptySince = ((ship.m_players.Count > 0) ? -1f : ((emptySince < 0f) ? Time.time : emptySince));

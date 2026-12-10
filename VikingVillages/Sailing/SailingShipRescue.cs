@@ -41,6 +41,12 @@ namespace VikingVillages
 		private const float AskEvery = 30f;
 
 		/// <summary>
+		/// How far the player can drift from the ladder of a ship stopped beside them before it comes for them again, in
+		/// meters
+		/// </summary>
+		private const float DriftReach = 12f;
+
+		/// <summary>
 		/// How many squares of the sea the search for the nearest land the player is safe in looks at each update, and
 		/// how far from the water it stops at that land is looked for, in meters
 		/// </summary>
@@ -104,9 +110,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Steers the ship through its rescue, in place of its way - to the player at half sail, slowing as it closes in
-		/// and stopping beside them, keeping beside them as it waits for them to climb aboard, then holding still while it
-		/// finds its way to the nearest land they're safe in
+		/// Steers the ship through its rescue, in place of its way - bringing its ladder nearest the player up beside them,
+		/// taking in sail as it closes in and braking to a stop there (see SailingRules.ArriveSail), holding still as it
+		/// waits for them to climb aboard and coming again for them if they drift off, then holding still while it finds
+		/// its way to the nearest land they're safe in. The wait counts from when it first stopped beside them
 		/// </summary>
 		/// <param name="dt">Seconds since the last update</param>
 		private void SteerRescue(float dt)
@@ -118,8 +125,34 @@ namespace VikingVillages
 				return;
 			}
 			string name = player.GetPlayerName();
-			float distance = Utils.DistanceXZ(transform.position, player.transform.position);
+			Vector3 at = player.transform.position;
+			Vector3 ladder = boat.Ladder(at);
+			float distance = Utils.DistanceXZ(ladder, at);
 			ZDO zdo = nview.GetZDO();
+			long waitFrom = zdo.GetLong(RescueWaitKey, 0L);
+			if (RescueNow != Rescue.Carrying && ship.IsPlayerInBoat(player))
+			{
+				Say(SailingSpeech.Welfare(name));
+				zdo.Set(RescueKey, (int)Rescue.Carrying);
+				carryWay = null;
+				Plugin.Log.LogInfo("Sailing: " + name + " climbed aboard " + boat.Key + " to be rescued");
+				TestLog.Count("Events", "Sailing players rescued");
+				return;
+			}
+			// Once it has stopped beside them, the wait counts on while it comes back for them after they drift off
+			if (waitFrom != 0L && RescueNow != Rescue.Carrying)
+			{
+				if (!player.InWater())
+				{
+					EndRescue("found " + name + " out of the water", "");
+					return;
+				}
+				if (NetTime.Now() >= waitFrom + NetTime.Ticks(StopWait))
+				{
+					EndRescue("waited for " + name + " long enough", SailingSpeech.GiveUp(name));
+					return;
+				}
+			}
 			switch (RescueNow)
 			{
 				case Rescue.Coming:
@@ -128,43 +161,36 @@ namespace VikingVillages
 						zdo.Set(RescueCalledKey, true);
 						Say(SailingSpeech.Overboard(name));
 					}
-					Ship.Speed speed = BoatRules.RescueSpeed(distance);
-					boat.SteerTo(dt, player.transform.position, speed);
-					if (speed == Ship.Speed.Stop)
+					float speed = boat.FlatSpeed();
+					boat.SteerTo(dt, SailingRules.LadderTarget(at, transform.position, ladder), SailingRules.ArriveSail(distance, speed));
+					boat.Brake(dt, SailingRules.ArriveSpeed(distance));
+					if (distance <= SailingRules.LadderReach && speed <= SailingRules.StoppedSpeed)
 					{
 						zdo.Set(RescueKey, (int)Rescue.Waiting);
-						zdo.Set(RescueWaitKey, NetTime.Now());
-						nextAsk = Time.time + AskEvery;
-						Say(SailingSpeech.AskRescue(name));
-						Plugin.Log.LogInfo("Sailing: " + boat.Key + " stopped beside " + name + " at " + transform.position.ToString("F0") + " to rescue them");
+						if (waitFrom == 0L)
+						{
+							zdo.Set(RescueWaitKey, NetTime.Now());
+							nextAsk = Time.time + AskEvery;
+							Say(SailingSpeech.AskRescue(name));
+						}
+						Plugin.Log.LogInfo("Sailing: " + boat.Key + " stopped with its ladder " + distance.ToString("F1") + "m from " + name + " at " + transform.position.ToString("F0") + " to rescue them");
 					}
 					return;
 				case Rescue.Waiting:
-					if (ship.IsPlayerInBoat(player))
-					{
-						Say(SailingSpeech.Welfare(name));
-						zdo.Set(RescueKey, (int)Rescue.Carrying);
-						carryWay = null;
-						Plugin.Log.LogInfo("Sailing: " + name + " climbed aboard " + boat.Key + " to be rescued");
-						TestLog.Count("Events", "Sailing players rescued");
-						return;
-					}
-					if (!player.InWater())
-					{
-						EndRescue("found " + name + " out of the water", "");
-						return;
-					}
-					if (NetTime.Now() >= zdo.GetLong(RescueWaitKey, 0L) + NetTime.Ticks(StopWait))
-					{
-						EndRescue("waited for " + name + " long enough", SailingSpeech.GiveUp(name));
-						return;
-					}
 					if (Time.time >= nextAsk)
 					{
 						nextAsk = Time.time + AskEvery;
 						Say(SailingSpeech.AskRescue(name));
 					}
-					boat.SteerTo(dt, player.transform.position, BoatRules.RescueSpeed(distance));
+					// Drifted off from it, they're come for again
+					if (distance > DriftReach)
+					{
+						zdo.Set(RescueKey, (int)Rescue.Coming);
+						Plugin.Log.LogInfo("Sailing: " + name + " drifted " + distance.ToString("F0") + "m from " + boat.Key + "'s ladder, and it comes for them again");
+						return;
+					}
+					boat.SteerTo(dt, transform.position + transform.forward, Ship.Speed.Stop);
+					boat.Brake(dt, 0f);
 					return;
 				case Rescue.Carrying:
 					boat.SteerTo(dt, transform.position + transform.forward, Ship.Speed.Stop);
@@ -205,7 +231,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a square of the sea is where the ship can stop off land of a biome no harder than the one given -
-		/// water deep enough for it, with such land within CarryLandReach
+		/// clear of the shallows for its whole hull (see ClearOfShallows), with such land within CarryLandReach
 		/// </summary>
 		/// <param name="point">The square's middle</param>
 		/// <param name="safe">The hardest biome, by VikingGear's order</param>
@@ -213,7 +239,7 @@ namespace VikingVillages
 		/// <returns>True when it is</returns>
 		private static bool SafeShoreAt(Vector3 point, int safe, float water)
 		{
-			if (WorldGenerator.instance.GetHeight(point.x, point.z) > water - StopDepth)
+			if (!ClearOfShallows(point, water))
 			{
 				return(false);
 			}

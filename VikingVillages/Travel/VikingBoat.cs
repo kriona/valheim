@@ -703,6 +703,46 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How fast a boat brakes with its sail down, in meters a second each second - the crew backing water, as a ship
+		/// left to itself barely slows
+		/// </summary>
+		private const float BrakeRate = 3f;
+
+		/// <summary>
+		/// Slows the boat to a speed at most, on its owner, by BrakeRate at the quickest, leaving how it rises and falls on
+		/// the waves alone
+		/// </summary>
+		/// <param name="dt">Seconds since the last update</param>
+		/// <param name="most">The speed, in meters a second</param>
+		internal void Brake(float dt, float most)
+		{
+			Rigidbody body = Ship.m_body;
+			if (body == null)
+			{
+				return;
+			}
+			Vector3 velocity = body.linearVelocity;
+			Vector3 flat = new Vector3(velocity.x, 0f, velocity.z);
+			float speed = flat.magnitude;
+			if (speed <= most || speed < 0.001f)
+			{
+				return;
+			}
+			flat *= Mathf.MoveTowards(speed, most, BrakeRate * dt) / speed;
+			body.linearVelocity = new Vector3(flat.x, velocity.y, flat.z);
+		}
+
+		/// <summary>
+		/// Gets how fast the boat goes across the water, leaving out how it rises and falls
+		/// </summary>
+		/// <returns>The speed, in meters a second</returns>
+		internal float FlatSpeed()
+		{
+			Rigidbody body = Ship.m_body;
+			return((body != null) ? Utils.LengthXZ(body.linearVelocity) : 0f);
+		}
+
+		/// <summary>
 		/// Starts counting whether the boat is stuck afresh, as it goes back to its way after steering some other way
 		/// </summary>
 		private void ForgetStuck()
