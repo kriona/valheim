@@ -1040,7 +1040,13 @@ namespace VikingVillages
 				{
 					continue;
 				}
+				// Whether it's worn is looked at first, since it's the quickest to tell and leaves out most pieces
 				ZDO zdo = wear.m_nview.GetZDO();
+				float health = zdo.GetFloat(ZDOVars.s_health, wear.m_health);
+				if (health >= wear.m_health * FullHealthShare)
+				{
+					continue;
+				}
 				if (!village.OwnsPiece(wear.transform.position) && !zdo.GetBool(VillagePaths.BonfireKey) && !BuiltNear(village, zdo, wear.transform.position))
 				{
 					continue;
@@ -1051,8 +1057,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				float health = zdo.GetFloat(ZDOVars.s_health, wear.m_health);
-				if (health < wear.m_health * FullHealthShare && !RainWorn(Wet(wear), health / wear.m_health))
+				if (!RainWorn(Wet(wear), health / wear.m_health))
 				{
 					damaged.Add(wear);
 				}
