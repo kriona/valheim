@@ -94,7 +94,7 @@ What the design takes for granted unless you say otherwise:
 - The mod places 3 cities in a world, spread out, each with Plains under its walls, its moat and both farms, the ground around its walls near enough the city's height for the moat's bank to slope back to it gently, and the ground under its farms near enough for their terraces to follow it - the ground inside the walls is leveled however it lies, and the corners between the farms aren't checked. With too few spots like that, it still places all 3, on the best ground it has - steeper, nearer each other, or with another biome or the water under the walls and moat - as long as the middle is in the Plains with room for both farms (see [Where Cities Stand](LOGIC.md#where-cities-stand))
 - Every zone under the walls, the moat and the farms has all four of its corners in the Plains too, since the game gives the ground of a zone the biome of its nearest corner, and the farms' crops only grow in the Plains
 - Placing the world's cities, the `kri_vv_scancities` report and `kri_vv_spawncity` all check a spot's ground the same way
-- A city is never placed within reach of the world's start, a dungeon's entrance, a boss's altar, a location with a vegvisir, a trader's camp or one of Hildir's locations. It may go over any other location, like a fuling village or a tar pit, which is taken away as the city is built
+- A city is never placed within reach of the world's start, a dungeon's entrance, a boss's altar, the Ashlands' Charred Fortress and tombs, a trader's camp or one of Hildir's locations. It may go over any other location, like a fuling village, a tar pit or ruins whose only use is their vegvisir, which is taken away as the city is built - a vegvisir shows the way to a boss whose map the wandering traders sell, and the city's Merchant sells Yagluth's
 
 ### Layout
 
@@ -497,7 +497,7 @@ NPC. Stays in the city, is married, sleeps in the Shop's house.
 
 - Jobs:
   - Mind the Shop
-  - Keep a shop for players, open all the time: selling the city's excess, buying what the city needs as far as its coins go - listed first, under "Looking to Purchase" - and selling maps of the world's other cities with no limit. Until you close the shop, you can buy back what you sold and sell back what you bought (see [The City's Merchant](TRADER.md#the-citys-merchant) in TRADER.md)
+  - Keep a shop for players, open all the time: selling the city's excess, buying what the city needs as far as its coins go - listed first, under "Looking to Purchase" - and selling maps of the world's other cities with no limit, and Yagluth's map. Until you close the shop, you can buy back what you sold and sell back what you bought (see [The City's Merchant](TRADER.md#the-citys-merchant) in TRADER.md)
   - Trade with the Wandering Trader: sell treasure, trophies that aren't needed and protection and battle idols, and any of the wood, stone, feathers and resin past half its chest. Then buy, as far as the coins go and before anything goes toward the treasury:
     1. Bread and cooked lox meat, when the city is low on food - as much as the trader has
     2. Whatever else the city keeps a chest of that's running very low - less than 2 stacks of it - and the trader sells: wood, stone, feathers, resin, fine wood, core wood, and the rest of [Who Keeps Each Item Stocked](#who-keeps-each-item-stocked), like raspberries, dandelions, honey, onions or barley - up to half its chest

@@ -109,15 +109,26 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a city keeps clear of dungeon entrances, boss altars, vegvisirs, traders and Hildir's locations,
-		/// whatever their case, and may go over any other location
+		/// Checks that a city keeps clear of dungeon entrances, boss altars, the Ashlands' fortress and tombs, traders and
+		/// Hildir's locations, whatever their case, and may go over any other location - ruins whose only use is their
+		/// vegvisir too
 		/// </summary>
 		[Fact]
 		public void KeepsOnlyTheLocationsItMustNotTakeAway()
 		{
 			Assert.True(CitySites.Keeps("Hildir_plainsfortress"));
 			Assert.True(CitySites.Keeps("GoblinKing"));
-			Assert.True(CitySites.Keeps("StoneHenge1"));
+			Assert.True(CitySites.Keeps("CharredFortress"));
+			Assert.True(CitySites.Keeps("PlaceofMystery1"));
+			Assert.False(CitySites.Keeps("Ruin2"));
+			Assert.False(CitySites.Keeps("StoneTowerRuins03"));
+			Assert.False(CitySites.Keeps("SwampRuin1"));
+			Assert.False(CitySites.Keeps("CharredRuins2"));
+			Assert.False(CitySites.Keeps("StoneHenge1"));
+			Assert.False(CitySites.Keeps("StoneHenge3"));
+			Assert.False(CitySites.Keeps("StoneHenge5"));
+			Assert.False(CitySites.Keeps("StoneTower1"));
+			Assert.False(CitySites.Keeps("StoneTower3"));
 			Assert.True(CitySites.Keeps("Crypt4"));
 			Assert.True(CitySites.Keeps("morkborg"));
 			Assert.True(CitySites.Keeps("Vendor_BlackForest"));

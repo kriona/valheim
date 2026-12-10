@@ -99,10 +99,12 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The locations a city keeps clear of, by prefab - the entrance of every dungeon, every boss's altar, every
-		/// location with a vegvisir, the traders' camps and Hildir's locations, which building the city would take away
-		/// whole (see CityClearing). Any other location, like a fuling village or a tar pit, a city may be placed over,
-		/// and it's taken away as the city is built
+		/// The locations a city keeps clear of, by prefab - the places a player goes into or comes back to: the entrance of
+		/// every dungeon, every boss's altar, the Ashlands' fortress and tombs, the traders' camps and Hildir's locations,
+		/// which building the city would take away whole (see CityClearing). Any other location, like a fuling village, a
+		/// tar pit or ruins whose only use is their vegvisir, a city may be placed over, and it's taken away as the city is
+		/// built. A vegvisir shows the way to a boss whose map the wandering traders sell, and the city's Merchant sells
+		/// Yagluth's, whose vegvisirs stand in the Plains (see TraderMaps.ShopPlaceMaps)
 		/// </summary>
 		private static readonly HashSet<string> KeptLocations = new HashSet<string>(System.StringComparer.OrdinalIgnoreCase)
 		{
@@ -133,23 +135,8 @@ namespace VikingVillages
 			"FaderLocation",
 			"DN_Bossroom",
 			"NorthMemorialPlace",
-			// Vegvisirs
-			"Ruin2",
-			"StoneTowerRuins03",
-			"StoneTowerRuins04",
-			"SwampRuin1",
-			"SwampRuin2",
-			"StoneHenge1",
-			"StoneHenge3",
-			"StoneHenge4",
-			"StoneHenge5",
-			"StoneTower1",
-			"StoneTower3",
+			// The Ashlands' fortress and tombs
 			"CharredFortress",
-			"CharredRuins1",
-			"CharredRuins2",
-			"CharredRuins3",
-			"CharredRuins4",
 			"PlaceofMystery1",
 			"PlaceofMystery2",
 			// Traders and Hildir

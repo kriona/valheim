@@ -25,6 +25,22 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a city's Merchant sells the maps of the world's cities and Yagluth's, the boss map marking the
+		/// nearest altar as a wandering trader's does
+		/// </summary>
+		[Fact]
+		public void ACitysMerchantSellsCityMapsAndYagluths()
+		{
+			List<TraderMaps.Offer> maps = TraderMaps.ShopMaps();
+			Assert.Equal(new List<string> { "city", "boss.plains" }, maps.ConvertAll((TraderMaps.Offer offer) => offer.Id));
+			TraderMaps.Offer yagluth = TraderMaps.ShopPlaceMaps().Find((TraderMaps.Offer offer) => offer.Id == "boss.plains");
+			Assert.Same(TraderMaps.Find(TraderStock.Plains, "boss.plains"), yagluth);
+			Assert.Equal("Map: Yagluth", yagluth.Title);
+			Assert.True(TraderMaps.NearestOnly(yagluth));
+			Assert.DoesNotContain(TraderMaps.ShopPlaceMaps(), (TraderMaps.Offer offer) => offer.Kind == TraderMaps.Kind.City);
+		}
+
+		/// <summary>
 		/// Checks that a city's map is sold in every biome, one copy a visit, marking the nearest city still to be found,
 		/// which the server looks for among the world's cities
 		/// </summary>

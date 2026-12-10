@@ -231,6 +231,43 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// The IDs of the maps a city's Merchant sells besides those of the world's cities - Yagluth's, since a city may
+		/// be built over ruins in the Plains whose vegvisir shows the way to his altar
+		/// </summary>
+		private static readonly string[] ShopPlaceMapIds = { "boss.plains" };
+
+		/// <summary>
+		/// Lists the maps a city's Merchant sells besides those of the world's cities (see ShopPlaceMapIds), sold as a
+		/// wandering trader sells them
+		/// </summary>
+		/// <returns>The maps</returns>
+		internal static List<Offer> ShopPlaceMaps()
+		{
+			List<Offer> maps = new List<Offer>();
+			foreach (string id in ShopPlaceMapIds)
+			{
+				Offer map = System.Array.Find(All, (Offer offer) => offer.Id == id);
+				if (map != null)
+				{
+					maps.Add(map);
+				}
+			}
+			return(maps);
+		}
+
+		/// <summary>
+		/// Lists every map a city's Merchant sells - the map of each of the world's other cities and those of
+		/// ShopPlaceMaps
+		/// </summary>
+		/// <returns>The maps</returns>
+		internal static List<Offer> ShopMaps()
+		{
+			List<Offer> maps = new List<Offer> { CityMap() };
+			maps.AddRange(ShopPlaceMaps());
+			return(maps);
+		}
+
+		/// <summary>
 		/// Picks the cities a city's Merchant sells maps of to a player - every one of the world's cities but their own
 		/// that the player hasn't found, each a map of its own, with no limit to how many are sold
 		/// </summary>

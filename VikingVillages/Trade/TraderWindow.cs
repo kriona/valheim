@@ -14,8 +14,8 @@ namespace VikingVillages
 	/// merchant has and what a set costs, the player's coins at the top, a "Sell Treasure" button at the bottom left and,
 	/// when an item the player could buy has no room in their inventory, a note saying so at the bottom in the middle
 	/// (see TRADER.md). A city's Merchant's shop opens in it too, selling the city's excess, buying what it needs and
-	/// selling maps of the world's other cities (see VillageLife.ShopOffer) - what it needs first, under a "Looking to
-	/// Purchase" header across the window, where the player can buy back what they sold it until they close the window
+	/// selling maps of the world's other cities and Yagluth's (see VillageLife.ShopOffer and TraderMaps.ShopMaps) - what
+	/// it needs first, under a "Looking to Purchase" header across the window, where the player can buy back what they sold it until they close the window
 	/// (see ShopReturns), and the rest under "Other Goods", where they can sell back what they bought until then
 	/// </summary>
 	/// <remarks>
@@ -779,7 +779,7 @@ namespace VikingVillages
 				placesWaiting[id] = waiting;
 				Village village = Village.ForFarm(HomeOf(life));
 				Vector3 middle = ((village != null) ? village.Middle : life.transform.position);
-				List<TraderMaps.Offer> maps = (life.IsCityMerchant() ? new List<TraderMaps.Offer> { TraderMaps.CityMap() } : TraderMaps.For(zdo.GetInt(Merchant.WaresBiomeKey, 0)));
+				List<TraderMaps.Offer> maps = (life.IsCityMerchant() ? TraderMaps.ShopMaps() : TraderMaps.For(zdo.GetInt(Merchant.WaresBiomeKey, 0)));
 				TraderMapSearch.Ask(middle, maps, (Dictionary<string, List<Vector3>> places) =>
 				{
 					placesCache[id] = new KeyValuePair<float, Dictionary<string, List<Vector3>>>(Time.time, places);
@@ -938,9 +938,9 @@ namespace VikingVillages
 			{
 				AddCityMaps();
 			}
-			else if (mapPlaces != null)
+			if (mapPlaces != null)
 			{
-				foreach (TraderMaps.Offer offer in TraderMaps.For(biome))
+				foreach (TraderMaps.Offer offer in (shop ? TraderMaps.ShopPlaceMaps() : TraderMaps.For(biome)))
 				{
 					List<Vector3> places = MapPlaces(offer);
 					if (places.Count > 0)
