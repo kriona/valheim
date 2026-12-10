@@ -1021,6 +1021,37 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that green is never picked while a city named Arendelle holds it - not while other schemes are free, nor
+		/// once they're all taken - and is picked like any other while none does
+		/// </summary>
+		[Fact]
+		public void KeepsGreenForArendelle()
+		{
+			Assert.Equal("green", CityColors.Schemes[CityColors.Green].Name);
+			for (int seed = 0; seed < 20; seed++)
+			{
+				System.Func<int, int> pick = CityLayoutTests.Seeded(seed);
+				Assert.NotEqual(CityColors.Green, CityColors.Pick(new List<int> { CityColors.Green }, pick, true));
+				Assert.NotEqual(CityColors.Green, CityColors.Pick(new List<int> { 0, 1, 2, 3, 4, 5 }, pick, true));
+				Assert.NotEqual(CityColors.Green, CityColors.Pick(new List<int> { 0, 1, 3, 4, 5 }, pick, true));
+			}
+			Assert.Equal(CityColors.Green, CityColors.Pick(new List<int> { 0, 1, 3, 4, 5 }, CityLayoutTests.Seeded(1)));
+		}
+
+		/// <summary>
+		/// Checks that only Arendelle, in any case and with spaces around it, is the city that's always green
+		/// </summary>
+		[Fact]
+		public void FindsTheGreenCity()
+		{
+			Assert.True(CityColors.IsGreenCity("Arendelle"));
+			Assert.True(CityColors.IsGreenCity(" arendelle "));
+			Assert.False(CityColors.IsGreenCity("Arendell"));
+			Assert.False(CityColors.IsGreenCity(""));
+			Assert.False(CityColors.IsGreenCity(null));
+		}
+
+		/// <summary>
 		/// Checks that a city's NPC vikings besides its Jarl come spread through the rest, as many as wanted
 		/// </summary>
 		[Theory]

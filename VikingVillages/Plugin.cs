@@ -111,6 +111,8 @@ namespace VikingVillages
 			start = PerfLog.Next(PerfLog.ModGroup, "CitySites", start);
 			CitySiteScan.Update();
 			start = PerfLog.Next(PerfLog.ModGroup, "CitySiteScan", start);
+			CityNaming.Update();
+			start = PerfLog.Next(PerfLog.ModGroup, "CityNaming", start);
 			CityBuilder.Update();
 			start = PerfLog.Next(PerfLog.ModGroup, "CityBuilder", start);
 			PortalVillageQueue.Update();

@@ -120,7 +120,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Gives the village a farm's generator or a started village's anchor is the record of the name settled for its
-		/// farm, or one no other village goes by, the way TryAutoName(Village) does
+		/// farm, or one no other village goes by, the way TryAutoName(Village) does - a city's settling its colors as it's
+		/// named, and never named Arendelle while another city keeps green (see CityColors)
 		/// </summary>
 		/// <param name="zdo">The generator's or anchor's ZDO, owned by this client</param>
 		/// <param name="farm">Where the village's farm stands</param>
@@ -131,10 +132,21 @@ namespace VikingVillages
 			{
 				return;
 			}
-			string picked = PickName(farm, TakenNames(zdo));
-			if (picked != null)
+			bool city = CityAnchor.IsAnchor(zdo.GetPrefab());
+			HashSet<string> taken = TakenNames(zdo);
+			if (city && !CityColors.GreenFree(zdo))
 			{
-				Give(zdo, farm, picked);
+				taken.Add(CityColors.GreenCity.ToLowerInvariant());
+			}
+			string picked = PickName(farm, taken);
+			if (picked == null)
+			{
+				return;
+			}
+			Give(zdo, farm, picked);
+			if (city)
+			{
+				CityColors.Named(zdo, picked);
 			}
 		}
 

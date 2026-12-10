@@ -11,7 +11,13 @@ namespace VikingVillages
 	/// <remarks>
 	/// Light Color reads the color to show from text kept on the piece (see ColorKey), which the city sets as it's built,
 	/// so it shows once Light Color is installed and needs nothing from it otherwise. The game has no green banner, so a
-	/// green city keeps the banners its designs have
+	/// green city keeps the banners its designs have.
+	///
+	/// A city named Arendelle (see GreenCity) is always green, and while one is, no other city is. A city's scheme is
+	/// picked as its anchor is saved, before it's named, so it's settled again as it's named (see Named) - green for
+	/// Arendelle, taken from a city that has it and hasn't started being built, which gets another. A city isn't named
+	/// Arendelle while green belongs to one that can't give it up (see GreenFree), and every city is named before it
+	/// starts being built (see CityNaming)
 	/// </remarks>
 	internal static class CityColors
 	{
@@ -87,22 +93,46 @@ namespace VikingVillages
 		internal const string PoleLanternLight = "200%";
 
 		/// <summary>
-		/// Picks a color scheme no other city has, at random, or any at random once all are taken
+		/// The green scheme's index in Schemes, and the name of the city that always has it
+		/// </summary>
+		internal const int Green = 2;
+		internal const string GreenCity = "Arendelle";
+
+		/// <summary>
+		/// Checks whether a city's name is the one that's always green, in any case
+		/// </summary>
+		/// <param name="name">The city's name, or null</param>
+		/// <returns>True when it is</returns>
+		internal static bool IsGreenCity(string name)
+		{
+			return(name != null && string.Equals(name.Trim(), GreenCity, System.StringComparison.OrdinalIgnoreCase));
+		}
+
+		/// <summary>
+		/// Picks a color scheme no other city has, at random, or any at random once all are taken - never green while a
+		/// city named GreenCity has it
 		/// </summary>
 		/// <param name="taken">The schemes the other cities have</param>
 		/// <param name="pick">Picks a number from 0 up to but not including the one given</param>
+		/// <param name="greenHeld">Whether a city named GreenCity holds green</param>
 		/// <returns>The scheme's index</returns>
-		internal static int Pick(ICollection<int> taken, System.Func<int, int> pick)
+		internal static int Pick(ICollection<int> taken, System.Func<int, int> pick, bool greenHeld = false)
 		{
+			List<int> open = new List<int>();
 			List<int> free = new List<int>();
 			for (int i = 0; i < Schemes.Length; i++)
 			{
+				if (greenHeld && i == Green)
+				{
+					continue;
+				}
+				open.Add(i);
 				if (!taken.Contains(i))
 				{
 					free.Add(i);
 				}
 			}
-			return((free.Count > 0) ? free[pick(free.Count)] : pick(Schemes.Length));
+			return((free.Count > 0) ? free[pick(free.Count)] : open[pick(open.Count)]);
 		}
 
 		/// <summary>
@@ -111,16 +141,106 @@ namespace VikingVillages
 		/// <returns>The scheme's index</returns>
 		public static int PickNew()
 		{
+			return(PickFor(null, CitySites.All()));
+		}
+
+		/// <summary>
+		/// Picks a color scheme for a city from those the other cities don't have - never green while one named
+		/// GreenCity is
+		/// </summary>
+		/// <param name="own">The city's anchor, left out of the others, or null for a new city</param>
+		/// <param name="anchors">The anchors of the cities this game knows of</param>
+		/// <returns>The scheme's index</returns>
+		private static int PickFor(ZDO own, List<ZDO> anchors)
+		{
 			HashSet<int> taken = new HashSet<int>();
-			foreach (ZDO anchor in CitySites.All())
+			bool greenHeld = false;
+			foreach (ZDO anchor in anchors)
 			{
+				if (anchor == own)
+				{
+					continue;
+				}
 				int color = anchor.GetInt(CityAnchor.ColorKey, -1);
 				if (color >= 0)
 				{
 					taken.Add(color);
 				}
+				greenHeld |= NamedGreen(anchor);
 			}
-			return(Pick(taken, (int count) => Random.Range(0, count)));
+			return(Pick(taken, (int count) => Random.Range(0, count), greenHeld));
+		}
+
+		/// <summary>
+		/// Checks whether a city is named GreenCity
+		/// </summary>
+		/// <param name="anchor">Its anchor's ZDO</param>
+		/// <returns>True when it is</returns>
+		private static bool NamedGreen(ZDO anchor)
+		{
+			return(VillageNames.At(anchor, out string name, out string _) && IsGreenCity(name));
+		}
+
+		/// <summary>
+		/// Checks whether a city's scheme can still be changed - its build not started, since what's built takes the
+		/// scheme's colors, and its anchor this game's to change
+		/// </summary>
+		/// <param name="anchor">Its anchor's ZDO</param>
+		/// <returns>True when it can</returns>
+		private static bool Changeable(ZDO anchor)
+		{
+			return(anchor.GetInt(CityAnchor.StageKey) == (int)CityBuilder.Stage.Waiting && !anchor.GetBool(CityAnchor.MarkedKey) && (!anchor.HasOwner() || anchor.IsOwner()));
+		}
+
+		/// <summary>
+		/// Checks whether a city can be named GreenCity - no other city holds green that can't give it up (see Changeable)
+		/// </summary>
+		/// <param name="own">The city's anchor's ZDO</param>
+		/// <returns>True when it can</returns>
+		internal static bool GreenFree(ZDO own)
+		{
+			return(!CitySites.All().Exists((ZDO other) => other != own && other.GetInt(CityAnchor.ColorKey, -1) == Green && !Changeable(other)));
+		}
+
+		/// <summary>
+		/// Settles a city's scheme as it's named - green for GreenCity, any other city with green that can still change
+		/// given another, and for any other name, another scheme in place of green while a city named GreenCity has it
+		/// </summary>
+		/// <param name="own">The city's anchor's ZDO, owned by this game</param>
+		/// <param name="name">Its name</param>
+		internal static void Named(ZDO own, string name)
+		{
+			List<ZDO> anchors = CitySites.All();
+			if (!anchors.Contains(own))
+			{
+				anchors.Add(own);
+			}
+			if (IsGreenCity(name))
+			{
+				own.Set(CityAnchor.ColorKey, Green);
+				foreach (ZDO other in anchors)
+				{
+					if (other == own || other.GetInt(CityAnchor.ColorKey, -1) != Green || !Changeable(other))
+					{
+						continue;
+					}
+					if (!other.HasOwner())
+					{
+						other.SetOwner(ZDOMan.GetSessionID());
+					}
+					int color = PickFor(other, anchors);
+					other.Set(CityAnchor.ColorKey, color);
+					Plugin.Log.LogInfo("City: the city at " + other.GetPosition().ToString("F0") + " is " + Schemes[color].Name + ", leaving green to " + name);
+				}
+				Plugin.Log.LogInfo("City: the city at " + own.GetPosition().ToString("F0") + " is named " + name + ", so it's green");
+				return;
+			}
+			if (own.GetInt(CityAnchor.ColorKey, -1) == Green && anchors.Exists((ZDO other) => other != own && NamedGreen(other)))
+			{
+				int color = PickFor(own, anchors);
+				own.Set(CityAnchor.ColorKey, color);
+				Plugin.Log.LogInfo("City: the city at " + own.GetPosition().ToString("F0") + " is " + Schemes[color].Name + ", leaving green to " + GreenCity);
+			}
 		}
 
 		/// <summary>

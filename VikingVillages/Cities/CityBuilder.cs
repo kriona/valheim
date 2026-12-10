@@ -215,7 +215,7 @@ namespace VikingVillages
 			Stage stage = (Stage)zdo.GetInt(CityAnchor.StageKey);
 			if (stage == Stage.Waiting)
 			{
-				if (!SiteSettled(anchor, plan))
+				if (!SiteSettled(anchor, plan) || !Named(zdo, anchor))
 				{
 					return(false);
 				}
@@ -283,6 +283,24 @@ namespace VikingVillages
 				return(true);
 			}
 			return(false);
+		}
+
+		/// <summary>
+		/// Checks whether a city has its name before its build starts, since its name can settle its colors (see
+		/// CityColors.Named) - named by the server well before (see CityNaming), or by this game when it still has none,
+		/// as it holds the anchor. A layout's anchor needs none
+		/// </summary>
+		/// <param name="zdo">The city's anchor's ZDO, owned by this client</param>
+		/// <param name="anchor">Where it stands</param>
+		/// <returns>True when it's named</returns>
+		private static bool Named(ZDO zdo, Vector3 anchor)
+		{
+			if (CityAnchor.IsLayout(zdo.GetPrefab()))
+			{
+				return(true);
+			}
+			VillageNames.TryAutoName(zdo, anchor);
+			return(VillageNames.EverNamed(zdo));
 		}
 
 		/// <summary>
