@@ -6,8 +6,8 @@ namespace VikingVillages
 	/// <summary>
 	/// The Dvergr ice mage's spells as a viking named Elsa casts them - Icebolt, a bolt of ice flung at an enemy, and
 	/// Nova, a burst of frost around her - with the ice mage's own bolt, burst and effects, the player's staff casts in
-	/// place of the dvergr's, which a viking's body doesn't have, and their damage scaled to the biome she stands in
-	/// (see IceSpellRules.Scale) and rolled by her Elemental Magic, as a player's staff hit is
+	/// place of the dvergr's, which a viking's body doesn't have, and their damage scaled to her own biome (see
+	/// IceSpellRules.Scale) and rolled by her Elemental Magic, as a player's staff hit is
 	/// </summary>
 	/// <remarks>
 	/// The spells are cast straight from the ice mage's spell items rather than given to her, so they never show in
@@ -151,17 +151,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out how much of the ice mage's damage a spell does where a viking stands (see IceSpellRules.Scale)
+		/// Works out how much of a viking's spells' damage is the ice mage's, by her own biome (see
+		/// VikingCore.BiomeIndex and IceSpellRules.Scale)
 		/// </summary>
-		/// <param name="position">Where she stands</param>
-		/// <returns>The share</returns>
-		public static float DamageScale(Vector3 position)
+		/// <param name="caster">The viking casting them</param>
+		/// <returns>The share, 1 for a viking with no core</returns>
+		public static float DamageScale(Humanoid caster)
 		{
-			if (WorldGenerator.instance == null)
-			{
-				return(1f);
-			}
-			return(BiomeScale(VikingGear.IndexOf(WorldGenerator.instance.GetBiome(position))));
+			VikingCore core = ((caster != null) ? caster.GetComponent<VikingCore>() : null);
+			return((core != null) ? BiomeScale(core.BiomeIndex()) : 1f);
 		}
 
 		/// <summary>
@@ -246,7 +244,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lets Nova go around the viking - the ice mage's burst at her feet, doing its own damage scaled to the biome
+		/// Lets Nova go around the viking - the ice mage's burst at her feet, doing its own damage scaled to her biome
 		/// </summary>
 		/// <param name="caster">The viking casting it</param>
 		/// <returns>The frost damage it does, or 0 when it isn't let go</returns>
@@ -316,8 +314,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Builds a spell's hit the way Attack builds a player's staff's - its damage scaled to the biome the viking
-		/// stands in, rolled by her Elemental Magic the way a player's staff hit is (see
+		/// Builds a spell's hit the way Attack builds a player's staff's - its damage scaled to the viking's own biome
+		/// (see DamageScale), rolled by her Elemental Magic the way a player's staff hit is (see
 		/// VikingBody.GetRandomSkillFactor), with its push rolled the same, and changed by what her status effects do to
 		/// Elemental Magic attacks
 		/// </summary>
@@ -331,7 +329,7 @@ namespace VikingVillages
 			float skill = caster.GetRandomSkillFactor(Skills.SkillType.ElementalMagic);
 			HitData hit = new HitData();
 			hit.m_damage = damage;
-			hit.m_damage.Modify(DamageScale(caster.transform.position) * skill);
+			hit.m_damage.Modify(DamageScale(caster) * skill);
 			hit.m_pushForce = shared.m_attackForce * skill;
 			hit.m_backstabBonus = shared.m_backstabBonus;
 			hit.m_blockable = shared.m_blockable;

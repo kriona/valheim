@@ -451,7 +451,7 @@ namespace VikingVillages
 				int gap = record.QuestBiome - ((core != null) ? core.BiomeIndex() : 0);
 				float danger = QuestSim.HarmShare(QuestSim.Danger(record.Kind), gap, members.Count, record.Wanted, QuestRules.ActiveSeconds(record.Kind));
 				float swing = ((core != null) ? core.StrikeDamage() : 0f);
-				string spells = (QuestFightGame.SpellHits(humanoid, record.QuestBiome, out float bolt, out float nova) ? ", Icebolt " + bolt.ToString("F0") + ", Nova " + nova.ToString("F0") : "");
+				string spells = (QuestFightGame.SpellHits(humanoid, out float bolt, out float nova) ? ", Icebolt " + bolt.ToString("F0") + ", Nova " + nova.ToString("F0") : "");
 				string meads = ((fight.Healed[i] > 0f) ? " after meads heal " + fight.Healed[i].ToString("F0") : "");
 				sides.Add(VikingNames.Get(humanoid) + " (hits for " + swing.ToString("F0") + spells + ", armor " + humanoid.GetBodyArmor().ToString("F0") + ", block " + ((core != null) ? core.BlockPower() : 0f).ToString("F0") + ", health " + humanoid.GetMaxHealth().ToString("F0") + ") harmed by " + (fight.HarmShares[i] * 100f).ToString("F0") + "%" + meads + " - " + (danger * 100f).ToString("F0") + "% by the quest's danger");
 			}

@@ -255,7 +255,7 @@ namespace VikingVillages
 			}
 			if (frost > 0f)
 			{
-				Plugin.Log.LogInfo("Ice: " + LogName() + " casts " + IceSpells.Name(castSpell) + ((castSpell == IceSpells.Spell.Bolt) ? " at " + TestLog.Name(castTarget) : "") + " for " + frost.ToString("F0") + " frost, at " + IceSpells.DamageScale(transform.position).ToString("F2") + " of the ice mage's - " + LogDoing());
+				Plugin.Log.LogInfo("Ice: " + LogName() + " casts " + IceSpells.Name(castSpell) + ((castSpell == IceSpells.Spell.Bolt) ? " at " + TestLog.Name(castTarget) : "") + " for " + frost.ToString("F0") + " frost, at " + IceSpells.DamageScale(humanoid).ToString("F2") + " of the ice mage's - " + LogDoing());
 			}
 		}
 	}

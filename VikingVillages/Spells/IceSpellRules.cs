@@ -66,7 +66,7 @@ namespace VikingVillages
 		/// with the Mistlands', where the ice mage is, going by the punch a viking of the world has in each (see
 		/// BiomeGear.Unarmed), which matches the biome's creatures
 		/// </summary>
-		/// <param name="biomeUnarmed">The punch of the biome the viking stands in</param>
+		/// <param name="biomeUnarmed">The punch of the viking's own biome</param>
 		/// <param name="mistlandsUnarmed">The Mistlands' punch</param>
 		/// <returns>The share, 1 in the Mistlands</returns>
 		internal static float Scale(float biomeUnarmed, float mistlandsUnarmed)

@@ -13,8 +13,8 @@ namespace VikingVillages
 	/// Both sides' hits go through the world's modifiers the way the game's do (see Character.RPC_Damage and
 	/// ApplyDamage): the enemies' by the enemy damage rate, and the vikings' by the player damage rate, since the game
 	/// scales every hit on a creature that isn't a player by it, and in a world past level 0 by the armor that gives
-	/// enemies. Every enemy is taken to be one with no stars. An Elsa's spells hit as hard as they would in the quest's
-	/// biome, where she fights (see IceSpells.BiomeScale)
+	/// enemies. Every enemy is taken to be one with no stars. An Elsa's spells hit as hard as her own biome's, as they
+	/// do in the world (see IceSpells.DamageScale)
 	/// </remarks>
 	internal static class QuestFightGame
 	{
@@ -121,7 +121,7 @@ namespace VikingVillages
 			List<Fighter> fighters = new List<Fighter>();
 			foreach (Humanoid humanoid in members)
 			{
-				Fighter fighter = FighterOf(humanoid, foes, questBiome);
+				Fighter fighter = FighterOf(humanoid, foes);
 				AddPowers(fighter, humanoid, foes, powers);
 				AddMeads(fighter, humanoid, spare);
 				fighters.Add(fighter);
@@ -225,9 +225,8 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="humanoid">The viking</param>
 		/// <param name="foes">The kinds of enemy</param>
-		/// <param name="questBiome">The quest's biome, by VikingGear's order</param>
 		/// <returns>The viking's side of the fight</returns>
-		private static Fighter FighterOf(Humanoid humanoid, List<Foe> foes, int questBiome)
+		private static Fighter FighterOf(Humanoid humanoid, List<Foe> foes)
 		{
 			VikingCore core = humanoid.GetComponent<VikingCore>();
 			Fighter fighter = new Fighter
@@ -237,7 +236,7 @@ namespace VikingVillages
 				BlockPower = ((core != null) ? core.BlockPower() : 0f)
 			};
 			HitData.DamageModifiers resistances = humanoid.GetDamageModifiers();
-			float spellScale = SpellScale(humanoid, core, questBiome);
+			float spellScale = SpellScale(humanoid, core);
 			foreach (Foe foe in foes)
 			{
 				fighter.Swings.Add(WorldScaled((core != null) ? core.SwingDamage(foe.Resistances) : 0f));
@@ -373,15 +372,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out how much of the ice mage's full damage a viking's spells do on a quest - for an Elsa, scaled to the
-		/// quest's biome (see IceSpells.BiomeScale) and by her Elemental Magic, the middle of the range a hit of hers is
+		/// Works out how much of the ice mage's full damage a viking's spells do on a quest - for an Elsa, scaled to her
+		/// own biome (see IceSpells.DamageScale) and by her Elemental Magic, the middle of the range a hit of hers is
 		/// rolled in (see VikingSkillFactors.DamageRange)
 		/// </summary>
 		/// <param name="humanoid">The viking</param>
 		/// <param name="core">Its core, or null</param>
-		/// <param name="questBiome">The quest's biome, by VikingGear's order</param>
 		/// <returns>The share, or 0 for a viking who doesn't cast</returns>
-		private static float SpellScale(Humanoid humanoid, VikingCore core, int questBiome)
+		private static float SpellScale(Humanoid humanoid, VikingCore core)
 		{
 			LivingVikingBody body = humanoid as LivingVikingBody;
 			if (body == null || core == null || !body.CastsIce())
@@ -389,7 +387,7 @@ namespace VikingVillages
 				return(0f);
 			}
 			VikingSkillFactors.DamageRange(Skills.SkillType.ElementalMagic, Mathf.Max(0f, core.SkillLevel(Skills.SkillType.ElementalMagic)), out float min, out float max);
-			return(IceSpells.BiomeScale(questBiome) * (min + max) / 2f);
+			return(IceSpells.BiomeScale(core.BiomeIndex()) * (min + max) / 2f);
 		}
 
 		/// <summary>
@@ -414,13 +412,12 @@ namespace VikingVillages
 		/// Works out what an Elsa's spells hit for on a quest, before any creature's resistances, for the log
 		/// </summary>
 		/// <param name="humanoid">The viking</param>
-		/// <param name="questBiome">The quest's biome, by VikingGear's order</param>
 		/// <param name="bolt">Set to what her Icebolt hits for</param>
 		/// <param name="nova">Set to what her Nova hits for</param>
 		/// <returns>True when she casts</returns>
-		public static bool SpellHits(Humanoid humanoid, int questBiome, out float bolt, out float nova)
+		public static bool SpellHits(Humanoid humanoid, out float bolt, out float nova)
 		{
-			float scale = SpellScale(humanoid, humanoid.GetComponent<VikingCore>(), questBiome);
+			float scale = SpellScale(humanoid, humanoid.GetComponent<VikingCore>());
 			bolt = (IceSpells.FullDamage(IceSpells.Spell.Bolt, out HitData.DamageTypes boltDamage) ? boltDamage.GetTotalDamage() * scale : 0f);
 			nova = (IceSpells.FullDamage(IceSpells.Spell.Nova, out HitData.DamageTypes novaDamage) ? novaDamage.GetTotalDamage() * scale : 0f);
 			return(scale > 0f);
