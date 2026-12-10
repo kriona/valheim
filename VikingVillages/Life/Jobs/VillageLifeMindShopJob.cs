@@ -37,8 +37,11 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds a city viking's shop to mind, when its schedule has it there - a Tavernkeeper's tavern all through its
-		/// work, unless there's a Tankard or the Horn of Celebration to craft (see FindCityCraftWork), a shopkeeper's shop in its work time when there's no work for it (see FindWork), and for a while in
-		/// its free time after work (see CitySchedule.MindsShopNow) - only ever in the building of its own profession
+		/// work, unless there's a Tankard or the Horn of Celebration to craft (see FindCityCraftWork), a shopkeeper's shop
+		/// in its work time when there's no work for it (see FindWork) - the Baker, Brewer and Chef only while their city
+		/// prepares for a celebration, their work time otherwise being free time (see CitySchedule.MindsShopAtWork) - and
+		/// for a while in its free time after work (see CitySchedule.MindsShopNow) - only ever in the building of its own
+		/// profession
 		/// </summary>
 		/// <returns>The job - work found in a shopkeeper's work time, or minding the shop - or null when it doesn't mind
 		/// one now</returns>
@@ -62,7 +65,7 @@ namespace VikingVillages
 				{
 					return(FindCityCraftWork() ?? new MindShopJob(this, house, true));
 				}
-				if (IsNight())
+				if (IsNight() || !CitySchedule.MindsShopAtWork(profession, CityCelebration.Preparing(village)))
 				{
 					return(null);
 				}

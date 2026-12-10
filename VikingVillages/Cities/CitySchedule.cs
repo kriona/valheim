@@ -452,6 +452,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a shopkeeper minds its shop in its work time when there's no work for it - the Merchant, the
+		/// Smith and the Weaver always, and those who stay to prepare (see StaysToPrepare) only while their city prepares
+		/// for a celebration, their work time otherwise being free time
+		/// </summary>
+		/// <param name="profession">Its profession</param>
+		/// <param name="preparing">Whether its city prepares for a celebration today</param>
+		/// <returns>True when it does</returns>
+		internal static bool MindsShopAtWork(CityProfessions.Profession profession, bool preparing)
+		{
+			if (!CityProfessions.KeepsShop(profession))
+			{
+				return(false);
+			}
+			return(preparing || !StaysToPrepare(profession));
+		}
+
+		/// <summary>
 		/// Checks whether a city's shopkeeper minds its shop now in its free time (see MindsShopInFreeTime) - all of it
 		/// after work, for one that stays to prepare (see StaysToPrepare)
 		/// </summary>

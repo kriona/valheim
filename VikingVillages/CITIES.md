@@ -259,6 +259,7 @@ Unless the profession says otherwise:
 
 - Free time comes in the schedule, and in place of work that isn't needed that day. In it, Vikings idle, stroll and talk
 - "Free time (Mind the Shop)" - the Viking has finished their work for the day and idles in their shop for up to 2 hours, then may leave and walk around town
+- The Merchant, Smith, Weaver and Tavernkeepers never have free time in their work time: with nothing to do, they mind their shop or tavern until their shift ends. The Baker, Brewer and Chef do too while the city prepares for a celebration, and otherwise have free time when there's nothing to do
 - An Adventurer, Hunter, Woodcutter or the PC Forager with nothing to do for their profession that day (an Adventurer with no quest, a Hunter with enough lox meat in the city, a Woodcutter with enough wood, say) takes up a needed profession for the day: Hunter, Forager, Farmer, Woodcutter or Maintenance Worker, other than their own. They try them in an order of their own each day and keep the first with work for them until the day ends, going on that profession's quests that day as well as their own. Only with nothing needed in any of them is their work time free time. The Watch and the Farm Guards, whose work doesn't come and go, never take one up. When food is very low, Adventurers take up Hunter or Farmer in place of a quest that isn't critical (see [Adventurer](#adventurer))
 - ✅PC Vikings also train on the barracks' T.W.I.G. whenever they have free time, after dark too, since the city is lit ([Train](JOBS.md#train) in JOBS.md), and teach forsaken powers in their free time at dusk ([Teach a Forsaken Power](JOBS.md#teach-a-forsaken-power) in JOBS.md)
 
@@ -376,7 +377,7 @@ PC. Sleeps in the barracks.
 NPC. Stays in the city and farm, is married, sleeps in the Bakery's house.
 
 - Wakes up at 5:00 (fixed)
-- With enough food in the city - the bread and lox meat pie chests full, and every household's chest holding 3 days of food - or without what it takes (barley, lox meat, cloudberries), their work time is free time (Mind the Shop). The food is still delivered at the end of the shift
+- With enough food in the city - the bread and lox meat pie chests full, and every household's chest holding 3 days of food - or without what it takes (barley, lox meat, cloudberries), their work time is free time (see [Free Time](#free-time)), or minding the shop while the city prepares for a celebration. The food is still delivered at the end of the shift
 - Work:
   - Go to the farm for barley and cloudberries
   - Bake bread
@@ -397,7 +398,7 @@ NPC. Stays in the city and farm, is married, sleeps in the Bakery's house.
 
 NPC. Stays in the city, is married, sleeps in the Brewery's house.
 
-- With enough mead (the barracks' mead chest full), or without what it takes (honey, say), their work time is free time (Mind the Shop)
+- With enough mead (the barracks' mead chest full), or without what it takes (honey, say), their work time is free time (see [Free Time](#free-time)), or minding the shop while the city prepares for a celebration
 - Work:
   - Harvest honey from the Brewery's beehives
   - Get cloudberries from the Bakery - only what the Baker can spare, leaving the cloudberries the Baker will cook with that day
@@ -420,7 +421,7 @@ NPC. Stays in the city, is married, sleeps in the Brewery's house.
 NPC. Stays in the city and farm, is married, sleeps in the Cookhouse's house.
 
 - Wakes up at 5:00 (fixed)
-- With enough food in the city - the onion soup and cooked lox meat chests full, and every household's chest holding 3 days of food - or without what it takes (onions, lox meat), their work time is free time (Mind the Shop). The food is still delivered at the end of the shift
+- With enough food in the city - the onion soup and cooked lox meat chests full, and every household's chest holding 3 days of food - or without what it takes (onions, lox meat), their work time is free time (see [Free Time](#free-time)), or minding the shop while the city prepares for a celebration. The food is still delivered at the end of the shift
 - Work:
   - Cook lox meat
   - Go to the farm for onions and lox meat
@@ -509,7 +510,7 @@ NPC. Stays in the city, is married, sleeps in the Shop's house.
 
 NPC. Stays in the city, is married, sleeps in the Smithy.
 
-- With enough arrows, or without what it takes (metal, stone, wood), their work time is free time (Mind the Shop)
+- With enough arrows, or without what it takes (metal, stone, wood), they mind the Smithy (Mind the Shop) until their shift ends - their work time is never free time
 - Work:
   - Craft arrows
   - Stock tools

@@ -207,6 +207,30 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks which shopkeepers mind their shop in their work time with nothing to do - the Merchant, Smith and Weaver
+		/// always, the Baker, Brewer and Chef only while their city prepares for a celebration, and no one else
+		/// </summary>
+		/// <param name="profession">The profession</param>
+		/// <param name="preparing">Whether the city prepares for a celebration</param>
+		/// <param name="expected">Whether it minds its shop</param>
+		[Theory]
+		[InlineData(Profession.Merchant, false, true)]
+		[InlineData(Profession.Smith, false, true)]
+		[InlineData(Profession.Weaver, false, true)]
+		[InlineData(Profession.Baker, false, false)]
+		[InlineData(Profession.Brewer, false, false)]
+		[InlineData(Profession.Chef, false, false)]
+		[InlineData(Profession.Baker, true, true)]
+		[InlineData(Profession.Brewer, true, true)]
+		[InlineData(Profession.Chef, true, true)]
+		[InlineData(Profession.Tavernkeeper, false, false)]
+		[InlineData(Profession.Hunter, true, false)]
+		public void MindsShopAtWork(object profession, bool preparing, bool expected)
+		{
+			Assert.Equal(expected, CitySchedule.MindsShopAtWork((Profession)profession, preparing));
+		}
+
+		/// <summary>
 		/// Checks where each profession's jobs may take it
 		/// </summary>
 		/// <param name="profession">The profession</param>
