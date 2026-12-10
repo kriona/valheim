@@ -40,8 +40,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Rebuilds a village's abandoned houses - those it took in, not its farm's own farmhouses - as tier A houses of
 		/// its biome's blueprints, each design used once before any is used again and built mirrored half the time (see
-		/// BlueprintMirror). A house whose design would crowd
-		/// another house or an oak, or stand on ground too uneven for it, is left as it is, to be furnished. A village
+		/// BlueprintMirror), trying each design in turn (see TryOrder) when one would crowd another house or an oak, or
+		/// stand on ground too uneven for it. A house none of them fits is left as it is, to be furnished. A village
 		/// whose biome has no tier A house leaves them all
 		/// </summary>
 		/// <param name="zdo">The farm generator's ZDO, owned by this client</param>
@@ -74,26 +74,36 @@ namespace VikingVillages
 				{
 					unused.AddRange(tierA);
 				}
-				VillageBlueprints.Design drawn = unused[Random.Range(0, unused.Count)];
-				VillageBlueprints.Design design = ((Random.value < BlueprintMirror.Chance) ? BlueprintMirror.Mirrored(drawn) : drawn);
-				if (!Fit(design, house.Center, farm, houses, i, out Vector3 point, out Quaternion rotation))
+				List<string> misses = new List<string>();
+				Vector3 abandoned = house.Center;
+				foreach (VillageBlueprints.Design drawn in TryOrder(unused, tierA, Random.Range(0, unused.Count)))
 				{
-					Plugin.Log.LogInfo("Left the abandoned house at " + house.Center.ToString("F0") + " as it stands, since the house blueprint " + design.Name + " doesn't fit there");
-					continue;
+					VillageBlueprints.Design design = ((Random.value < BlueprintMirror.Chance) ? BlueprintMirror.Mirrored(drawn) : drawn);
+					if (!Fit(design, abandoned, farm, houses, i, out Vector3 point, out Quaternion rotation, out string why))
+					{
+						misses.Add(design.Name + " " + why);
+						continue;
+					}
+					unused.Remove(drawn);
+					int torn = TearDown(abandoned, new FarmLayout.Footprint { Center = point, Rotation = rotation, Half = design.Half }, houses, i);
+					VillageBlueprints.RecordLeftOut(zdo, VillageBlueprints.Build(design, point, rotation, ZoneSystem.SpawnMode.Full, biome));
+					VillageBlueprints.RecordHouse(zdo, point);
+					house.Center = point;
+					house.Half = design.Half;
+					house.HalfSize = Mathf.Max(design.Half.x, design.Half.y);
+					house.Yaw = rotation.eulerAngles.y;
+					house.Doors = null;
+					houses[i] = house;
+					Record(zdo, house);
+					rebuilt++;
+					Plugin.Log.LogInfo("Rebuilt the abandoned house at " + point.ToString("F0") + " from the house blueprint " + design.Name + ", tearing down its " + torn + " pieces" + ((misses.Count > 0) ? ", as " + string.Join(" and ", misses) : ""));
+					misses = null;
+					break;
 				}
-				unused.Remove(drawn);
-				int torn = TearDown(house.Center, new FarmLayout.Footprint { Center = point, Rotation = rotation, Half = design.Half }, houses, i);
-				VillageBlueprints.RecordLeftOut(zdo, VillageBlueprints.Build(design, point, rotation, ZoneSystem.SpawnMode.Full, biome));
-				VillageBlueprints.RecordHouse(zdo, point);
-				house.Center = point;
-				house.Half = design.Half;
-				house.HalfSize = Mathf.Max(design.Half.x, design.Half.y);
-				house.Yaw = rotation.eulerAngles.y;
-				house.Doors = null;
-				houses[i] = house;
-				Record(zdo, house);
-				rebuilt++;
-				Plugin.Log.LogInfo("Rebuilt the abandoned house at " + point.ToString("F0") + " from the house blueprint " + design.Name + ", tearing down its " + torn + " pieces");
+				if (misses != null)
+				{
+					Plugin.Log.LogInfo("Left the abandoned house at " + abandoned.ToString("F0") + " as it stands, since none of the " + misses.Count + " tier A house blueprints fits there: " + string.Join(", ", misses));
+				}
 			}
 			return(rebuilt);
 		}
@@ -111,16 +121,19 @@ namespace VikingVillages
 		/// <param name="index">The abandoned house's place among them</param>
 		/// <param name="point">Set to where the design's middle stands</param>
 		/// <param name="rotation">Set to which way it's turned</param>
+		/// <param name="why">Set to why it doesn't fit, for the log, or null when it does</param>
 		/// <returns>False when it doesn't fit</returns>
-		private static bool Fit(VillageBlueprints.Design design, Vector3 center, Vector3 farm, List<VillagePaths.House> houses, int index, out Vector3 point, out Quaternion rotation)
+		private static bool Fit(VillageBlueprints.Design design, Vector3 center, Vector3 farm, List<VillagePaths.House> houses, int index, out Vector3 point, out Quaternion rotation, out string why)
 		{
 			point = center;
+			why = null;
 			rotation = Quaternion.Euler(0f, FarmLayout.FacingYaw(design.DoorDirection, center, farm), 0f);
 			FarmLayout.Footprint footprint = new FarmLayout.Footprint { Center = center, Rotation = rotation, Half = design.Half };
 			for (int i = 0; i < houses.Count; i++)
 			{
 				if (i != index && FarmLayout.Overlaps(footprint, HouseFootprint(houses[i])))
 				{
+					why = "would crowd the house at " + houses[i].Center.ToString("F0");
 					return(false);
 				}
 			}
@@ -129,15 +142,48 @@ namespace VikingVillages
 			{
 				if (VillageOaks.IsOak(view) && FarmLayout.Overlaps(padded, new FarmLayout.Footprint { Center = view.transform.position, Rotation = Quaternion.identity, Half = Vector2.zero }))
 				{
+					why = "would crowd the oak at " + view.transform.position.ToString("F0");
 					return(false);
 				}
 			}
 			if (!FarmLayout.GroundUnder(footprint, out float ground))
 			{
+				why = "would stand on ground too uneven for it";
 				return(false);
 			}
 			point.y = ground;
 			return(true);
+		}
+
+		/// <summary>
+		/// Lists the order the designs are tried in for an abandoned house - the one drawn first, then the rest not yet
+		/// used, in their order, then the ones used already, so each design is used once before any is used again while
+		/// one of them fits
+		/// </summary>
+		/// <typeparam name="T">The kind of design</typeparam>
+		/// <param name="unused">The designs not yet used, never empty</param>
+		/// <param name="all">Every design</param>
+		/// <param name="first">The index in unused of the one drawn first</param>
+		/// <returns>Every design, each once</returns>
+		internal static List<T> TryOrder<T>(List<T> unused, List<T> all, int first)
+		{
+			List<T> order = new List<T>();
+			order.Add(unused[first]);
+			foreach (T design in unused)
+			{
+				if (!order.Contains(design))
+				{
+					order.Add(design);
+				}
+			}
+			foreach (T design in all)
+			{
+				if (!order.Contains(design))
+				{
+					order.Add(design);
+				}
+			}
+			return(order);
 		}
 
 		/// <summary>
