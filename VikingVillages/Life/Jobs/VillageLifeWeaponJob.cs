@@ -111,7 +111,7 @@ namespace VikingVillages
 		/// <returns>The wood, or 0 when the game has no recipe for it</returns>
 		private static int WoodToCraft(string prefab)
 		{
-			Recipe recipe = ((ObjectDB.instance != null) ? ObjectDB.instance.m_recipes.Find((Recipe candidate) => Crafts(candidate) && candidate.m_item.gameObject.name == prefab) : null);
+			Recipe recipe = CraftRecipe(prefab);
 			int wood = 0;
 			if (recipe != null)
 			{

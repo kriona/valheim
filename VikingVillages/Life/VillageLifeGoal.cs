@@ -580,7 +580,7 @@ namespace VikingVillages
 				knife.Needs.Add(new KeyValuePair<string, int>(prefab, 1));
 				return(knife);
 			}
-			Recipe recipe = ((ObjectDB.instance != null) ? ObjectDB.instance.m_recipes.Find((Recipe candidate) => Crafts(candidate) && candidate.m_item.gameObject.name == prefab) : null);
+			Recipe recipe = CraftRecipe(prefab);
 			if (recipe == null)
 			{
 				return(null);

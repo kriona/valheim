@@ -1,0 +1,99 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// The objects of one kind that have woken in the world, noted as each wakes (see LoadedRegistryPatches), so the
+	/// vikings look through these rather than through everything loaded. Only those with their ZNetView on the same game
+	/// object are noted, and those whose ZNetView is gone or no longer valid - destroyed, or the ghost of a piece being
+	/// placed - are dropped as the list is read
+	/// </summary>
+	/// <typeparam name="T">The kind of object</typeparam>
+	internal sealed class LoadedRegistry<T> where T : Component
+	{
+		/// <summary>
+		/// The objects noted, and each one's ZNetView at the same index
+		/// </summary>
+		private readonly List<T> items = new List<T>();
+		private readonly List<ZNetView> views = new List<ZNetView>();
+
+		/// <summary>
+		/// Notes an object that woke, when its game object has a ZNetView
+		/// </summary>
+		/// <param name="item">The object</param>
+		public void Add(T item)
+		{
+			ZNetView view = ((item != null) ? item.GetComponent<ZNetView>() : null);
+			if (view == null)
+			{
+				return;
+			}
+			items.Add(item);
+			views.Add(view);
+		}
+
+		/// <summary>
+		/// Notes every object of the kind loaded that isn't noted yet, for when the mod is turned on, so none that woke
+		/// before the objects were tracked is left out
+		/// </summary>
+		public void AddLoaded()
+		{
+			HashSet<T> known = new HashSet<T>(items);
+			foreach (T item in Object.FindObjectsByType<T>(FindObjectsSortMode.None))
+			{
+				if (!known.Contains(item))
+				{
+					Add(item);
+				}
+			}
+		}
+
+		/// <summary>
+		/// Gets the objects still loaded, dropping those whose ZNetView is gone or no longer valid. Nothing of the kind
+		/// may be made while going through it, since that adds to it
+		/// </summary>
+		/// <returns>The objects, the registry's own list - not to be changed</returns>
+		public List<T> Loaded()
+		{
+			int kept = 0;
+			for (int i = 0; i < items.Count; i++)
+			{
+				T item = items[i];
+				ZNetView view = views[i];
+				if (item == null || view == null || !view.IsValid())
+				{
+					continue;
+				}
+				items[kept] = item;
+				views[kept] = view;
+				kept++;
+			}
+			if (kept < items.Count)
+			{
+				items.RemoveRange(kept, items.Count - kept);
+				views.RemoveRange(kept, views.Count - kept);
+			}
+			return(items);
+		}
+	}
+
+	/// <summary>
+	/// The registries of the kinds of object the vikings look through often (see LoadedRegistry)
+	/// </summary>
+	internal static class LoadedObjects
+	{
+		/// <summary>
+		/// The cooking stations, ovens among them
+		/// </summary>
+		public static readonly LoadedRegistry<CookingStation> CookingStations = new LoadedRegistry<CookingStation>();
+
+		/// <summary>
+		/// Notes every object of each kind loaded that isn't noted yet, for when the mod is turned on
+		/// </summary>
+		public static void AddLoaded()
+		{
+			CookingStations.AddLoaded();
+		}
+	}
+}

@@ -155,7 +155,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds again what loaded while the mod was off and sets it up as its patches would have as it loaded - its parts
 		/// on the game's players, animals, portals, boats and carts, its lines in the traders' and Dvergr's talk and
-		/// Hugin's tips, the fires, doors, beds, corpses and leviathans it keeps track of, and the local player's name,
+		/// Hugin's tips, the fires, doors, beds, objects the vikings look through (see LoadedObjects), corpses and leviathans it
+		/// keeps track of, and the local player's name,
 		/// which no viking takes. The rest comes back through the plugin's Update
 		/// </summary>
 		private static void TurnOn()
@@ -165,6 +166,7 @@ namespace VikingVillages
 			VikingDoors.RegisterLoaded();
 			VillageBeds.RegisterLoaded();
 			VillageHazards.RegisterLoaded();
+			LoadedObjects.AddLoaded();
 			VillageFallen.NoteLoadedCorpses();
 			VikingNewsWatch.AddLoadedLeviathans();
 			VikingBoat.TakeLoaded();

@@ -144,15 +144,11 @@ namespace VikingVillages
 		/// <returns>The oven, or null when it has none loaded</returns>
 		private CookingStation VillageOven()
 		{
-			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
+			foreach (CookingStation oven in LoadedObjects.CookingStations.Loaded())
 			{
-				if (instance.Key.GetPrefab() == VillageCooking.OvenHash && instance.Value != null && instance.Value.IsValid() && village.OwnsPiece(instance.Value.transform.position))
+				if (oven.m_nview.GetZDO().GetPrefab() == VillageCooking.OvenHash && village.OwnsPiece(oven.transform.position))
 				{
-					CookingStation oven = instance.Value.GetComponent<CookingStation>();
-					if (oven != null)
-					{
-						return(oven);
-					}
+					return(oven);
 				}
 			}
 			return(null);

@@ -114,7 +114,7 @@ namespace VikingVillages
 		private ArrowPlan PlanCraft(string prefab, out string missing, bool turnedOff = false)
 		{
 			missing = null;
-			Recipe recipe = ((ObjectDB.instance != null) ? ObjectDB.instance.m_recipes.Find((Recipe candidate) => (turnedOff ? (candidate != null && candidate.m_item != null) : Crafts(candidate)) && candidate.m_item.gameObject.name == prefab) : null);
+			Recipe recipe = CraftRecipe(prefab, turnedOff);
 			if (recipe == null)
 			{
 				return(null);
@@ -163,6 +163,25 @@ namespace VikingVillages
 		private static bool Crafts(Recipe recipe)
 		{
 			return(recipe != null && recipe.m_enabled && recipe.m_item != null && !recipe.m_noCraftOnlyUpgrade);
+		}
+
+		/// <summary>
+		/// Finds the game's first recipe that crafts an item (see Crafts)
+		/// </summary>
+		/// <param name="prefab">The item's prefab name</param>
+		/// <param name="turnedOff">True to take its first recipe even when the game has turned it off or it only
+		/// upgrades</param>
+		/// <returns>The recipe, or null when there's none</returns>
+		private static Recipe CraftRecipe(string prefab, bool turnedOff = false)
+		{
+			foreach (Recipe recipe in RecipeIndex.For(prefab))
+			{
+				if (turnedOff || Crafts(recipe))
+				{
+					return(recipe);
+				}
+			}
+			return(null);
 		}
 
 		/// <summary>
@@ -456,15 +475,16 @@ namespace VikingVillages
 		{
 			CraftingStation nearest = null;
 			float nearestDistance = float.MaxValue;
-			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
+			foreach (CraftingStation bench in CraftingStation.m_allStations)
 			{
-				if (instance.Key.GetPrefab() != prefab || instance.Value == null || !village.OwnsPiece(instance.Value.transform.position) || Avoided(instance.Key.m_uid))
+				ZNetView view = ((bench != null) ? bench.m_nview : null);
+				ZDO zdo = ((view != null && view.IsValid()) ? view.GetZDO() : null);
+				if (zdo == null || zdo.GetPrefab() != prefab || !village.OwnsPiece(bench.transform.position) || Avoided(zdo.m_uid))
 				{
 					continue;
 				}
-				CraftingStation bench = instance.Value.GetComponent<CraftingStation>();
-				float distance = Vector3.Distance(instance.Value.transform.position, transform.position);
-				if (bench != null && distance < nearestDistance && StationUsable(bench, instance.Key.m_uid))
+				float distance = Vector3.Distance(bench.transform.position, transform.position);
+				if (distance < nearestDistance && StationUsable(bench, zdo.m_uid))
 				{
 					nearest = bench;
 					nearestDistance = distance;
