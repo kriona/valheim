@@ -3,7 +3,7 @@ using Xunit;
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests taking the rename line out of a locked portal's hover text
+	/// Tests taking the rename line out of a locked portal's hover text and which portals the game may join
 	/// </summary>
 	public class PortalLockTests
 	{
@@ -41,6 +41,18 @@ namespace VikingVillages.Tests
 		{
 			Assert.Equal("Portal", PortalLock.WithoutRename("Portal", UseLine));
 			Assert.Null(PortalLock.WithoutRename(null, UseLine));
+		}
+
+		/// <summary>
+		/// Checks that a locked portal joins only a locked portal and a player's portal only a player's
+		/// </summary>
+		[Fact]
+		public void JoinsLockedPortalsOnlyToEachOther()
+		{
+			Assert.True(PortalLock.MayJoin(true, true));
+			Assert.True(PortalLock.MayJoin(false, false));
+			Assert.False(PortalLock.MayJoin(true, false));
+			Assert.False(PortalLock.MayJoin(false, true));
 		}
 	}
 }

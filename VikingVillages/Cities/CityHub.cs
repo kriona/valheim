@@ -513,6 +513,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a portal is one of a city's hub portals by its ZDO, which has its waiting name noted from the
+		/// moment it's built (see NameBuilt and KeepWaiting)
+		/// </summary>
+		/// <param name="zdo">The portal's ZDO</param>
+		/// <returns>True when it is</returns>
+		internal static bool IsHubPortal(ZDO zdo)
+		{
+			return(zdo != null && zdo.GetString(WaitingNameKey).Length > 0);
+		}
+
+		/// <summary>
 		/// Finds the built portal standing at a spot
 		/// </summary>
 		/// <param name="spot">The spot, its height ignored</param>

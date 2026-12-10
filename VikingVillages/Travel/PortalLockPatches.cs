@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using HarmonyLib;
 
 namespace VikingVillages
@@ -44,6 +45,52 @@ namespace VikingVillages
 			}
 			__result = false;
 			return(false);
+		}
+	}
+
+	/// <summary>
+	/// Keeps a locked portal's name as it is when it's set some way other than its rename box, like another mod's, on
+	/// whichever game owns the portal (see PortalLock)
+	/// </summary>
+	[HarmonyPatch(typeof(TeleportWorld), nameof(TeleportWorld.RPC_SetTag))]
+	public static class PortalLockSetTagPatch
+	{
+		/// <summary>
+		/// Skips the game's renaming when the portal is locked
+		/// </summary>
+		/// <param name="__instance">The portal</param>
+		/// <returns>False to skip the game's renaming</returns>
+		private static bool Prefix(TeleportWorld __instance)
+		{
+			return(!PortalLock.IsLocked(__instance));
+		}
+	}
+
+	/// <summary>
+	/// Joins a locked portal only to another locked portal, and a player's portal only to another player's, on the
+	/// server, which joins every portal of the same name - so a player's portal named after a village's or hub's portal
+	/// waiting to be joined, or left on its own, never takes the place of the portal on its other side (see PortalLock)
+	/// </summary>
+	[HarmonyPatch(typeof(Game), nameof(Game.FindRandomUnconnectedPortal))]
+	public static class PortalLockJoinPatch
+	{
+		/// <summary>
+		/// Leaves the portals the one being joined may not be joined to out of those the game picks from
+		/// </summary>
+		/// <param name="portals">The world's portals, set to those it may be joined to</param>
+		/// <param name="skip">The portal being joined</param>
+		private static void Prefix(ref List<ZDO> portals, ZDO skip)
+		{
+			bool locked = PortalLock.IsLocked(skip);
+			List<ZDO> allowed = new List<ZDO>(portals.Count);
+			foreach (ZDO portal in portals)
+			{
+				if (PortalLock.MayJoin(locked, PortalLock.IsLocked(portal)))
+				{
+					allowed.Add(portal);
+				}
+			}
+			portals = allowed;
 		}
 	}
 }
