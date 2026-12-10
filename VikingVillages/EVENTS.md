@@ -25,7 +25,7 @@ A PC Viking from a biome at least three harder than the village's stops by for t
 
 **Who they are**
 
-- Rolled up as a Viking of their own biome, with its gear, skills, health and odds, but never as the archer. They have a name no Viking of the village goes by, and no byname
+- Rolled up as a Viking of their own biome, with its gear, skills, health and odds - never given a bow because the village has none. They have a name no Viking of the village goes by, and no byname
 - They arrive having just eaten three of their biome's foods, and carrying 25-30 more (see [Starting Food](PROGRESSION.md#starting-food))
 - They're only visiting, so they're never one of the village's own - they take no bed, keep no watch, go on no quests and don't count toward its Vikings. One who dies isn't mourned or brought back, and with Zombie Apocalypse rises as a zombie like any PC Viking
 - They never learn, use or teach a forsaken power
@@ -104,7 +104,7 @@ An NPC Viking trader comes to trade, with a PC Viking who guards them and pulls 
 **Who they are**
 
 - Both are from the same biome - the village's own half the time, one harder a quarter of the time and two harder a quarter, but never past the Deep North, so an Ashlands village's are from the Ashlands or the Deep North, each as likely, and a Deep North village's always from the Deep North
-- Each is rolled up as a Viking of that biome, the trader as an NPC Viking and the guard as a PC Viking, never the archer, with a name no Viking of the village goes by and no byname. They arrive having eaten three of their biome's foods, and carrying 5-6 more
+- Each is rolled up as a Viking of that biome, the trader as an NPC Viking and the guard as a PC Viking, never given a bow because the village has none, with a name no Viking of the village goes by and no byname. They arrive having eaten three of their biome's foods, and carrying 5-6 more
 - They're only visiting, so they're never the village's own - no bed, watch, quests or chores, and they don't count toward its Vikings. One who dies isn't brought back, and with Zombie Apocalypse rises as a zombie like any PC or NPC Viking
 - They never learn, use or teach a forsaken power, and you can't rename them or open their inventory. The trader's wares are kept apart from their inventory, so they weigh nothing and never drop
 - Until they know you, the trader shows as Trader (?) and the guard as Viking (?). Once they do, the trader has "(Trader)" after their name and the guard "(Guard)", both in yellow, and with `debugmode` on, always

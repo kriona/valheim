@@ -151,9 +151,9 @@ namespace Kriona.Vikings
 			// A city's PC viking comes with its profession's gear (see CityGear)
 			CityProfessions.Profession profession = CityProfessions.Of(nview.GetZDO());
 			rolled.Height = CityGear.RowsFor(profession, VikingUpgrades.PCRows(index, Random.value));
-			// A PC viking has kept its armor and weapon in repair, all of it from its own biome, and its village's
-			// archer has a bow
-			Arms arms = VikingGear.PCArms(index, !traveler && nview.GetZDO().GetBool(ArcherKey), Random.value);
+			// A PC viking has kept its armor and weapon in repair, all of it from its own biome, and one coming to a
+			// village where no viking has a ranged weapon has one
+			Arms arms = VikingGear.PCArms(index, !traveler && nview.GetZDO().GetBool(NeedsRangedKey), Random.value);
 			Inventory gear = VikingGear.RollLoadout(index, humanoid.GetLevel(), rolled, true, arms, true, true);
 			// With Zombie Apocalypse, from the Mountains on, its weapons may be silver-lined and its bow come with silver
 			// arrows
@@ -201,7 +201,7 @@ namespace Kriona.Vikings
 			SaveGenerated(rolled, gear);
 			if (TestLog.On)
 			{
-				Plugin.Log.LogInfo("New viking: " + TestLog.Name(humanoid) + ", rolled up for the " + VikingGear.Biomes[index].Biome + (zdo.GetBool(ArcherKey) ? " as the village's archer" : ""));
+				Plugin.Log.LogInfo("New viking: " + TestLog.Name(humanoid) + ", rolled up for the " + VikingGear.Biomes[index].Biome + (zdo.GetBool(NeedsRangedKey) ? " with a ranged weapon, since the village had none" : ""));
 			}
 		}
 

@@ -330,7 +330,7 @@ namespace Kriona.Vikings
 
 		/// <summary>
 		/// How the PC vikings of the biomes before the Mountains are split between bows, melee weapons and both -
-		/// a biome not listed, like the Meadows, gives its village's archer both and the rest one weapon of any kind
+		/// a biome not listed, like the Meadows, gives each one weapon of any kind
 		/// </summary>
 		internal static readonly Dictionary<Heightmap.Biome, ArmsSplit> ArmsSplits = new Dictionary<Heightmap.Biome, ArmsSplit>()
 		{
@@ -340,15 +340,15 @@ namespace Kriona.Vikings
 
 		/// <summary>
 		/// Picks the weapons a PC viking of a biome starts with. From the Mountains on, every one has a bow or
-		/// crossbow and a melee weapon. A biome in ArmsSplits splits them by its shares - except one marked as its
-		/// village's archer, which has a bow either way, alone or with a melee weapon in the same proportion as the
-		/// rest. Elsewhere one marked as its village's archer has both, and the rest one weapon of any kind
+		/// crossbow and a melee weapon. A biome in ArmsSplits splits them by its shares, and elsewhere each has one
+		/// weapon of any kind. One that needs a ranged weapon, since its village has none, always has one - in a split
+		/// biome alone or with a melee weapon in the same proportion as the rest, and elsewhere with a melee weapon
 		/// </summary>
 		/// <param name="index">The index of its biome</param>
-		/// <param name="marked">Whether it's marked as its village's archer (see VikingCore.ArcherKey)</param>
+		/// <param name="needsRanged">Whether it needs a ranged weapon (see VikingCore.NeedsRangedKey)</param>
 		/// <param name="roll">A random number from 0 to 1</param>
 		/// <returns>Its weapons</returns>
-		internal static Arms PCArms(int index, bool marked, float roll)
+		internal static Arms PCArms(int index, bool needsRanged, float roll)
 		{
 			if (index >= IndexOf(Heightmap.Biome.Mountain))
 			{
@@ -356,7 +356,7 @@ namespace Kriona.Vikings
 			}
 			if (ArmsSplits.TryGetValue(Get(index).Biome, out ArmsSplit split))
 			{
-				if (marked)
+				if (needsRanged)
 				{
 					return((roll * (1f - split.Melee) < split.Ranged) ? Arms.Ranged : Arms.Both);
 				}
@@ -366,7 +366,7 @@ namespace Kriona.Vikings
 				}
 				return((roll < split.Ranged + split.Melee) ? Arms.Melee : Arms.Both);
 			}
-			return(marked ? Arms.Both : Arms.Any);
+			return(needsRanged ? Arms.Both : Arms.Any);
 		}
 
 		/// <summary>

@@ -9,14 +9,14 @@ namespace Kriona.Vikings
 	internal partial class VikingCore
 	{
 		/// <summary>
-		/// Checks whether a PC viking is an archer, from its ZDO - one marked to get a bow, or one whose gear holds a
-		/// bow of its own
+		/// Checks whether a PC viking has a ranged weapon, from its ZDO - one whose gear holds a bow or crossbow of its
+		/// own, or one marked to be rolled with one
 		/// </summary>
 		/// <param name="zdo">The viking's ZDO</param>
-		/// <returns>True when it is</returns>
-		public static bool IsArcher(ZDO zdo)
+		/// <returns>True when it has</returns>
+		public static bool HasRanged(ZDO zdo)
 		{
-			if (zdo.GetBool(ArcherKey))
+			if (zdo.GetBool(NeedsRangedKey))
 			{
 				return(true);
 			}

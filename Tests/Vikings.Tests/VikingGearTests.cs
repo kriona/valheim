@@ -197,7 +197,8 @@ namespace Kriona.Vikings.Tests
 		}
 
 		/// <summary>
-		/// Checks that every PC viking from the Mountains on has both a bow and a melee weapon, marked or not
+		/// Checks that every PC viking from the Mountains on has both a bow and a melee weapon, whether it needs a ranged
+		/// weapon or not
 		/// </summary>
 		[Fact]
 		public void PCVikingsFromTheMountainsOnHaveBoth()
@@ -216,23 +217,23 @@ namespace Kriona.Vikings.Tests
 		/// Counts how many of a spread of evenly spaced rolls give a PC viking of a biome each kind of weapons
 		/// </summary>
 		/// <param name="biome">The biome</param>
-		/// <param name="marked">Whether the viking is marked as its village's archer</param>
+		/// <param name="needsRanged">Whether the viking needs a ranged weapon, since its village has none</param>
 		/// <param name="steps">How many rolls to spread from 0 to 1</param>
 		/// <returns>How many rolls gave each kind</returns>
-		private static Dictionary<Arms, int> CountArms(Heightmap.Biome biome, bool marked, int steps)
+		private static Dictionary<Arms, int> CountArms(Heightmap.Biome biome, bool needsRanged, int steps)
 		{
 			int index = VikingGear.IndexOf(biome);
 			Dictionary<Arms, int> counts = new Dictionary<Arms, int>();
 			for (int i = 0; i < steps; i++)
 			{
-				Arms arms = VikingGear.PCArms(index, marked, (i + 0.5f) / steps);
+				Arms arms = VikingGear.PCArms(index, needsRanged, (i + 0.5f) / steps);
 				counts[arms] = (counts.TryGetValue(arms, out int count) ? count + 1 : 1);
 			}
 			return(counts);
 		}
 
 		/// <summary>
-		/// Checks that an unmarked PC viking of the Black Forest has only a bow, only a melee weapon or both, a third
+		/// Checks that a PC viking of the Black Forest in a village with a ranged weapon has only a bow, only a melee weapon or both, a third
 		/// of the rolls each
 		/// </summary>
 		[Fact]
@@ -246,7 +247,7 @@ namespace Kriona.Vikings.Tests
 		}
 
 		/// <summary>
-		/// Checks that an unmarked PC viking of the Swamp has only a bow a fifth of the rolls, only a melee weapon a
+		/// Checks that a PC viking of the Swamp in a village with a ranged weapon has only a bow a fifth of the rolls, only a melee weapon a
 		/// fifth and both the rest
 		/// </summary>
 		[Fact]
@@ -260,15 +261,16 @@ namespace Kriona.Vikings.Tests
 		}
 
 		/// <summary>
-		/// Checks that a village's marked archer in a split biome always has a bow, alone or with a melee weapon in the
-		/// same proportion as the rest of its biome - half and half in the Black Forest, a quarter alone in the Swamp
+		/// Checks that a PC viking needing a ranged weapon in a split biome always has one, alone or with a melee weapon
+		/// in the same proportion as the rest of its biome - half and half in the Black Forest, a quarter alone in the
+		/// Swamp
 		/// </summary>
 		/// <param name="biome">The biome</param>
 		/// <param name="ranged">How many of 1000 rolls give it only a bow</param>
 		[Theory]
 		[InlineData(Heightmap.Biome.BlackForest, 500)]
 		[InlineData(Heightmap.Biome.Swamp, 250)]
-		public void MarkedArcherAlwaysHasABow(Heightmap.Biome biome, int ranged)
+		public void NeedingRangedAlwaysGivesABow(Heightmap.Biome biome, int ranged)
 		{
 			Dictionary<Arms, int> counts = CountArms(biome, true, 1000);
 			Assert.Equal(2, counts.Count);
@@ -277,10 +279,10 @@ namespace Kriona.Vikings.Tests
 		}
 
 		/// <summary>
-		/// Checks that in the Meadows the marked archer has both and the rest one weapon of any kind
+		/// Checks that in the Meadows one needing a ranged weapon has both and the rest one weapon of any kind
 		/// </summary>
 		[Fact]
-		public void MeadowsKeepsOneArcher()
+		public void MeadowsGivesBothWhenNeedingRanged()
 		{
 			int index = VikingGear.IndexOf(Heightmap.Biome.Meadows);
 			Assert.Equal(Arms.Both, VikingGear.PCArms(index, true, 0.5f));

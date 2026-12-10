@@ -26,7 +26,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - Skills of 1-12, and at least 50 max health - 115 fully fed on the Meadows' best food
 - Has just eaten cooked boar meat, raspberries and grilled neck tail, and carries 5-6 more of them
 - Knows Eikthyr's power
-- The village's archer carries a bow and a melee weapon, the rest one weapon of any kind
+- One weapon of any kind - one who comes to a village where no Viking has a ranged weapon carries a bow and a melee weapon
 - 25% a helmet, no cape, 20% a shield
 - A torch - never a Dverger circlet
 - No strength belt, wider pockets or deeper pockets
@@ -39,7 +39,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - Skills of 13-25, and at least 115 max health - 155 fully fed
 - Has just eaten cooked deer meat, blueberries and carrot soup, and carries 5-6 more of them
 - Knows Eikthyr's and the Elder's powers, using the Elder's on quests in fights that hurt, mining and chopping
-- A third carry only a bow, a third only a melee weapon and a third both - the village's archer has only the bow half the time
+- A third carry only a bow, a third only a melee weapon and a third both - one who comes to a village where no Viking has a ranged weapon carries a bow, alone half the time
 - 50% a helmet, 25% a cape, 40% a shield
 - 10% a Dverger circlet in place of a torch
 - 20% a strength belt
@@ -52,7 +52,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - Skills of 26-37, and at least 155 max health - 175 fully fed
 - Has just eaten deer stew, cooked fish and turnip stew, and carries 5-6 more of them
 - Knows every power up to Bonemass's, using Bonemass's on quests against 3 or more creatures at once
-- A fifth carry only a bow, a fifth only a melee weapon and the rest both - the village's archer has only the bow a quarter of the time
+- A fifth carry only a bow, a fifth only a melee weapon and the rest both - one who comes to a village where no Viking has a ranged weapon carries a bow, alone a quarter of the time
 - 75% a helmet, 50% a cape, 60% a shield
 - 30% a Dverger circlet in place of a torch
 - 40% a strength belt
@@ -283,11 +283,11 @@ An NPC Viking carries their biome's knife, or the nearest biome's below it with 
 
 ### Weapons Carried
 
-Every village starts with a Viking who carries a bow, and when none of its Vikings can shoot, the next to come back brings one (see [Gear](LOGIC.md#gear)).
+Every village has at least one Viking with a ranged weapon: it starts with one, and when none of its Vikings has one, the next new Viking to come brings one (see [Gear](LOGIC.md#gear)).
 
-| Biome | Bow only | Melee only | Both | The village's archer |
+| Biome | Bow only | Melee only | Both | Coming to a village with no ranged weapon |
 | --- | --- | --- | --- | --- |
-| Meadows | - | - | - | Bow and melee - the rest carry one weapon of any kind |
+| Meadows | - | - | - | Both - the others carry one weapon of any kind |
 | Black Forest | 33% | 33% | 33% | Bow only 50%, both 50% |
 | Swamp | 20% | 20% | 60% | Bow only 25%, both 75% |
 | Mountains on | - | - | Always | Both |

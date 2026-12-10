@@ -97,10 +97,10 @@ namespace Kriona.Vikings
 		private const float GuardRange = 3f;
 
 		/// <summary>
-		/// On a PC viking whose gear isn't rolled yet, that it's to be given a bow when its gear is rolled, so every
-		/// village has one who can shoot (see VikingGear.PCArms) - taken off once its gear is rolled (see Load)
+		/// On a PC viking whose gear isn't rolled yet, that it's to be given a ranged weapon when its gear is rolled,
+		/// since no viking of its village has one (see VikingGear.PCArms) - taken off once its gear is rolled (see Load)
 		/// </summary>
-		public static readonly int ArcherKey = "kriona.VikingVillages.vikingArcher".GetStableHashCode();
+		public static readonly int NeedsRangedKey = "kriona.VikingVillages.vikingNeedsRanged".GetStableHashCode();
 
 		/// <summary>
 		/// How far from its home the viking can be with nothing to fight before it walks straight back
@@ -611,12 +611,12 @@ namespace Kriona.Vikings
 				}
 			}
 			ZDO zdo = nview.GetZDO();
-			// The archer mark only gives a bow as the gear is first rolled, and left on it would go on counting the viking
-			// as one with a bow after it's lost it (see IsArcher). It's set to false rather than removed, since a removal
-			// isn't sent to the other clients
-			if (nview.IsOwner() && zdo.GetBool(ArcherKey))
+			// The mark only gives a ranged weapon as the gear is first rolled, and left on it would go on counting the
+			// viking as one with a ranged weapon after it's lost it (see HasRanged). It's set to false rather than
+			// removed, since a removal isn't sent to the other clients
+			if (nview.IsOwner() && zdo.GetBool(NeedsRangedKey))
 			{
-				zdo.Set(ArcherKey, false);
+				zdo.Set(NeedsRangedKey, false);
 			}
 			Inventory inventory = humanoid.GetInventory();
 			humanoid.UnequipAllItems();

@@ -1568,7 +1568,8 @@ namespace VikingVillages
 		/// stands when there's one coming back (see VillageDeparted), the same kind it was, or else a new one, an NPC
 		/// viking when that keeps one in every NPCVikings.NPCEvery of the village's vikings one (see
 		/// NPCVikings.NextIsNPC), or in a city its Jarl first and then its NPC vikings spread through the rest (see
-		/// CityFolk.KindFor), marked as one of the city's, a PC viking marked as an archer when the village has none, and named for its place among
+		/// CityFolk.KindFor), marked as one of the city's, a PC viking marked to be given a ranged weapon when no viking
+		/// of the village has one, and named for its place among
 		/// the village's first vikings when it's one of those it starts with (see VikingNames.FirstVikings)
 		/// </summary>
 		/// <param name="village">The village</param>
@@ -1603,16 +1604,16 @@ namespace VikingVillages
 				ai.SetPatrolPoint();
 			}
 			ZDO zdo = instance.GetComponent<ZNetView>().GetZDO();
-			// The archer mark only gives a viking a bow as its gear is first rolled, and one coming back already has its
-			// gear, so it's left to the next new viking when the village has no one with a bow
+			// The mark only gives a viking a ranged weapon as its gear is first rolled, and one coming back already has
+			// its gear, so it's left to the next new viking when no one in the village has a ranged weapon
 			bool returned = VillageDeparted.TakeReturning(village, zdo);
 			if (village.IsCity())
 			{
 				CityFolk.Mark(zdo, jarl, vikings, village.Zdo.GetBool(PopulatedKey), allowed);
 			}
-			if (!returned && kind == VikingCore.PCPrefabHash && !vikings.Exists((ZDO other) => VikingCore.IsArcher(other)))
+			if (!returned && kind == VikingCore.PCPrefabHash && !vikings.Exists((ZDO other) => VikingCore.HasRanged(other)))
 			{
-				zdo.Set(VikingCore.ArcherKey, true);
+				zdo.Set(VikingCore.NeedsRangedKey, true);
 			}
 			// The vikings a village starts with come in order, and the first of some villages' have names of their own
 			if (!returned && !village.Zdo.GetBool(PopulatedKey))

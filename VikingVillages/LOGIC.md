@@ -416,10 +416,10 @@ Large walled towns in the Plains, each home to 62 Vikings. [CITIES.md](CITIES.md
 - A Viking with a bow or crossbow carries 100 arrows or bolts of their biome, and never carries weapons or ammo that deal spirit damage. Arrows or bolts for their bow that no chest has room for they carry as spares, up to 3 full stacks in all, rather than see them thrown away (see [Put Away Loot](JOBS.md#put-away-loot)). They carry no coins, so a PC Viking who dies for good drops none
 - Their armor protects them as well as yours does you and wears down the same way, taking the edge off poison, fire and spirit damage along with the rest of a hit, and their weapons and shield wear down as they use them
 - Poison works on them the way it works on you, wearing off as slowly, so a blob's or leech's poison hurts them no more each second than it hurts you
-- Every village starts with a Viking who carries a bow and arrows from their biome, and when no Viking in the village can shoot, the next to come back brings a bow too. What else they start with depends on the biome:
-  - In the Meadows, the Viking with the bow also carries a melee weapon, and the rest carry one weapon of any kind
-  - In the Black Forest, a third of the Vikings start with only a bow and arrows, a third with only a melee weapon and a third with both. The Viking with the bow starts with only the bow or with both, half the time each
-  - In the Swamp, a fifth of the Vikings start with only a bow and arrows, a fifth with only a melee weapon and the rest with both. The Viking with the bow starts with only the bow a quarter of the time, and with both otherwise
+- Every village has at least one Viking with a ranged weapon: it starts with one, and whenever no Viking in the village has a bow or crossbow, the next new Viking to come brings a bow and arrows from their biome. What Vikings start with depends on the biome:
+  - In the Meadows, each carries one weapon of any kind - one who brings the village's only bow carries a melee weapon too
+  - In the Black Forest, a third of the Vikings start with only a bow and arrows, a third with only a melee weapon and a third with both. One who brings the village's only bow starts with only the bow or with both, half the time each
+  - In the Swamp, a fifth of the Vikings start with only a bow and arrows, a fifth with only a melee weapon and the rest with both. One who brings the village's only bow starts with only the bow a quarter of the time, and with both otherwise
   - From the Mountains on, every Viking starts with both - a melee weapon and a bow or crossbow with its arrows or bolts, taken from the nearest biome below when theirs has none, like a Plains Viking's Draugr Fang
 - Each PC Viking starts with a torch of their own, which burns down while they hold it, the same as yours - about a night's worth - and is gone once it burns out (see [Torches and Circlets](#torches-and-circlets))
 - Some Vikings start with a Dverger circlet in place of a torch, more of them the harder their biome: none in the Meadows, 10% in the Black Forest, 30% in the Swamp, 50% in the Mountains, 70% in the Plains and every one from the Mistlands on
@@ -852,7 +852,7 @@ By day the Vikings keep their village going. [JOBS.md](JOBS.md) has every job in
 
 ### Hunting
 
-- They hunt. Now and then the village's archer goes out after prey up to 60 meters past the village's edge, fighting greylings along the way - or, when the village has no archer, any Viking goes, after the prey that doesn't take an archer. Each biome has its own prey, and a Viking hunts that of the biome their gear comes from and every biome before it - so a Black Forest Viking hunts greylings but not the Swamp's leeches and draugr - but only on ground no harder than their own biome, so a Meadows Viking never goes out onto the Black Forest's ground or the Plains', and lets go of prey that runs onto it:
+- They hunt. Now and then a Viking with a bow or crossbow goes out after prey up to 60 meters past the village's edge, fighting greylings along the way - or, when no Viking in the village has one, any Viking goes, after the prey that doesn't take an archer. Each biome has its own prey, and a Viking hunts that of the biome their gear comes from and every biome before it - so a Black Forest Viking hunts greylings but not the Swamp's leeches and draugr - but only on ground no harder than their own biome, so a Meadows Viking never goes out onto the Black Forest's ground or the Plains', and lets go of prey that runs onto it:
 
   | Biome | Prey | Only for an archer |
   |---|---|---|
