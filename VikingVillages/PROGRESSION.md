@@ -485,7 +485,7 @@ What a village of each biome is built and stocked with. Every village has a work
 
 - A level 3 workbench and a level 3 forge
 - Starts with 10 sausages, 10 onion soup, 2 iron pickaxes, 3 iron axes and a butcher knife
-- Grows onions in stone-fenced fields, and the easier biomes' crops its meals need, starting with a cultivator and 10 of what each is planted with
+- Grows onions in stone-fenced fields, and the easier biomes' crops its meals need, starting with a cultivator and 10 of what each is planted with - all on the Meadows ground its farm stands on, as nothing grows on Mountains ground
 - Keeps wolves in a roundpole pen, and the easier biomes' animals its meals need
 - No woodpiles on its farm, leaving the room to its fields and pens
 - Barrels outside its houses, holding its wood, stone and resin
@@ -555,7 +555,7 @@ What a village of each biome is built and stocked with. Every village has a work
 
 - A level 3 workbench, a level 4 forge, and any black forge or galdr table its houses came with upgraded to level 4
 - Starts with 10 cooked moose meat, 10 cooked seal blubber, 3 black metal pickaxes, 2 black metal axes and a butcher knife
-- Grows kale, oats and poteitr in stone-fenced fields, and the easier biomes' crops its meals need, starting with a cultivator and 10 of what each is planted with
+- Grows kale, oats and poteitr in stone-fenced fields, and the easier biomes' crops its meals need, starting with a cultivator and 10 of what each is planted with - all on the Meadows ground its farm stands on, as nothing grows on Deep North ground
 - Keeps moose in a big roundpole pen and hens in a roundpole pen, seals in a pen by the water while the `UntameableLivestock` setting is on, and the easier biomes' animals its meals need
 - No woodpiles on its farm, leaving the room to its fields and pens
 - Barrels outside its houses, holding its wood, stone and resin
