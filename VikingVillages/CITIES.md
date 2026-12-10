@@ -160,6 +160,7 @@ What the design takes for granted unless you say otherwise:
 
 - 4 portals, each to a newly generated village in the Meadows, the Black Forest, the Swamp and the Mountains, found or made the way an Ashlands village's portal home finds its village
 - Each portal is named after the city and its number, leading nowhere, until its village is found - all 4 found and joined a few seconds apart once the city is built, then each village set up in turn while the game is quiet, run until its paths, pieces and Vikings are all in and its crafting stations are put up, the same way as an Ashlands or Deep North village's portal home (see [The Portal Hub](LOGIC.md#the-portal-hub) and [Portals Home](LOGIC.md#portals-home) in LOGIC.md)
+- A portal's village goes on your map only once you walk through the portal, or get there any other way - not as it's set up in the background while you're in the city (see [Village Names](LOGIC.md#village-names) in LOGIC.md)
 - The hub's blueprint has no signs on its portals: the mod puts a sign on each portal's frame naming the village on the other side, the way it does for an Ashlands or Deep North village's portal home (see [Portals Home](LOGIC.md#portals-home) in LOGIC.md), and a sign on the village's portal naming the city
 
 ### Name and Colors

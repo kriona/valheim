@@ -8,7 +8,8 @@ namespace VikingVillages
 	/// <summary>
 	/// Puts a Home pin with a village's name on the local player's map, where its farm or anchor stands, once the village
 	/// has a name and is loaded around them - moved over to the new name when it's renamed, and taken off when its name
-	/// is taken away or it's disbanded
+	/// is taken away or it's disbanded. A village run on their game from afar, like one a portal leads to set up in the
+	/// background while they're at the portal's other end, isn't pinned until they go there themselves (see AroundPlayer)
 	/// </summary>
 	/// <remarks>
 	/// The pins put down, and those of cities whose maps the player bought, are noted in the player's own data for each
@@ -67,12 +68,17 @@ namespace VikingVillages
 			nextCheck = Time.time + CheckInterval;
 			PutBack(player);
 			Dictionary<string, int> pinned = Read(player);
+			Vector3 at = player.transform.position;
 			bool changed = false;
 			foreach (Village village in Village.Loaded())
 			{
 				string key = Key(village.Farm);
 				string name = VillageNames.Get(village);
 				bool had = pinned.TryGetValue(key, out int was);
+				if (!had && !AroundPlayer(village, at))
+				{
+					continue;
+				}
 				if (name.Length == 0)
 				{
 					if (had)
@@ -108,6 +114,19 @@ namespace VikingVillages
 			{
 				Write(player, pinned);
 			}
+		}
+
+		/// <summary>
+		/// Checks whether a village is loaded around the player themselves - its farm or anchor in the zones the game keeps
+		/// active around them, or them inside it - rather than run on their game from afar, like a portal's village set up
+		/// in the background while they're at the portal's other end (see PortalVillageQueue)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="at">Where the player stands</param>
+		/// <returns>True when it is</returns>
+		private static bool AroundPlayer(Village village, Vector3 at)
+		{
+			return(ZNetScene.InActiveArea(village.Farm, at) || village.Contains(at));
 		}
 
 		/// <summary>
