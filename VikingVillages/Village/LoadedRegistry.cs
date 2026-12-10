@@ -19,7 +19,14 @@ namespace VikingVillages
 		private readonly List<ZNetView> views = new List<ZNetView>();
 
 		/// <summary>
-		/// Notes an object that woke, when its game object has a ZNetView
+		/// How many objects are noted before those gone are dropped as the next wakes, on top of twice what's left after
+		/// the last time - so the list doesn't grow while nothing reads it, as while the mod is off
+		/// </summary>
+		private const int PruneMin = 256;
+		private int nextPrune = PruneMin;
+
+		/// <summary>
+		/// Notes an object that woke, when its game object has a ZNetView, dropping those gone once there are nextPrune
 		/// </summary>
 		/// <param name="item">The object</param>
 		public void Add(T item)
@@ -28,6 +35,11 @@ namespace VikingVillages
 			if (view == null)
 			{
 				return;
+			}
+			if (items.Count >= nextPrune)
+			{
+				Loaded();
+				nextPrune = items.Count * 2 + PruneMin;
 			}
 			items.Add(item);
 			views.Add(view);
@@ -89,11 +101,29 @@ namespace VikingVillages
 		public static readonly LoadedRegistry<CookingStation> CookingStations = new LoadedRegistry<CookingStation>();
 
 		/// <summary>
+		/// The chests
+		/// </summary>
+		public static readonly LoadedRegistry<Container> Chests = new LoadedRegistry<Container>();
+
+		/// <summary>
+		/// The beehives
+		/// </summary>
+		public static readonly LoadedRegistry<Beehive> Hives = new LoadedRegistry<Beehive>();
+
+		/// <summary>
+		/// The pickables - berry bushes, mushrooms, stones and the rest
+		/// </summary>
+		public static readonly LoadedRegistry<Pickable> Pickables = new LoadedRegistry<Pickable>();
+
+		/// <summary>
 		/// Notes every object of each kind loaded that isn't noted yet, for when the mod is turned on
 		/// </summary>
 		public static void AddLoaded()
 		{
 			CookingStations.AddLoaded();
+			Chests.AddLoaded();
+			Hives.AddLoaded();
+			Pickables.AddLoaded();
 		}
 	}
 }

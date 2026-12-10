@@ -54,9 +54,10 @@ namespace VikingVillages
 		private static float loadedListedAt = -1f;
 
 		/// <summary>
-		/// Lists the loaded chests, items on the ground, beehives and pickables in one pass over the scene, unless they
-		/// were listed less than LoadedListTime seconds ago - so a list doesn't change within a frame, and can be gone
-		/// through while what's called along the way looks at it too
+		/// Lists the loaded chests, items on the ground, beehives and pickables from what's noted as they wake (see
+		/// LoadedObjects) and the game's own list of items on the ground, unless they were listed less than
+		/// LoadedListTime seconds ago - so a list doesn't change within a frame, and can be gone through while what's
+		/// called along the way looks at it too
 		/// </summary>
 		private static void ListLoaded()
 		{
@@ -73,28 +74,14 @@ namespace VikingVillages
 			{
 				return;
 			}
-			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
+			loadedChests.AddRange(LoadedObjects.Chests.Loaded());
+			loadedHives.AddRange(LoadedObjects.Hives.Loaded());
+			loadedPickables.AddRange(LoadedObjects.Pickables.Loaded());
+			foreach (ItemDrop drop in ItemDrop.s_instances)
 			{
-				ZNetView view = instance.Value;
-				if (view == null)
-				{
-					continue;
-				}
-				if (view.TryGetComponent(out Container chest))
-				{
-					loadedChests.Add(chest);
-				}
-				if (view.TryGetComponent(out ItemDrop drop))
+				if (drop != null && drop.m_nview != null && drop.m_nview.IsValid())
 				{
 					loadedDrops.Add(drop);
-				}
-				if (view.TryGetComponent(out Beehive hive))
-				{
-					loadedHives.Add(hive);
-				}
-				if (view.TryGetComponent(out Pickable pickable))
-				{
-					loadedPickables.Add(pickable);
 				}
 			}
 		}

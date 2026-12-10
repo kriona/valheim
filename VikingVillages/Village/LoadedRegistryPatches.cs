@@ -20,4 +20,58 @@ namespace VikingVillages
 			LoadedObjects.CookingStations.Add(__instance);
 		}
 	}
+
+	/// <summary>
+	/// Notes each chest as it wakes (see LoadedObjects) - also while the mod is turned off, since it only notes what
+	/// loads
+	/// </summary>
+	[HarmonyPatch(typeof(Container), nameof(Container.Awake))]
+	[KeepPatched]
+	public static class ContainerLoadPatch
+	{
+		/// <summary>
+		/// Notes the chest that woke
+		/// </summary>
+		/// <param name="__instance">The chest</param>
+		private static void Postfix(Container __instance)
+		{
+			LoadedObjects.Chests.Add(__instance);
+		}
+	}
+
+	/// <summary>
+	/// Notes each beehive as it wakes (see LoadedObjects) - also while the mod is turned off, since it only notes what
+	/// loads
+	/// </summary>
+	[HarmonyPatch(typeof(Beehive), nameof(Beehive.Awake))]
+	[KeepPatched]
+	public static class BeehiveLoadPatch
+	{
+		/// <summary>
+		/// Notes the beehive that woke
+		/// </summary>
+		/// <param name="__instance">The beehive</param>
+		private static void Postfix(Beehive __instance)
+		{
+			LoadedObjects.Hives.Add(__instance);
+		}
+	}
+
+	/// <summary>
+	/// Notes each pickable as it wakes (see LoadedObjects) - also while the mod is turned off, since it only notes what
+	/// loads
+	/// </summary>
+	[HarmonyPatch(typeof(Pickable), nameof(Pickable.Awake))]
+	[KeepPatched]
+	public static class PickableLoadPatch
+	{
+		/// <summary>
+		/// Notes the pickable that woke
+		/// </summary>
+		/// <param name="__instance">The pickable</param>
+		private static void Postfix(Pickable __instance)
+		{
+			LoadedObjects.Pickables.Add(__instance);
+		}
+	}
 }
