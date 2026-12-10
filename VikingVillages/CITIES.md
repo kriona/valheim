@@ -253,7 +253,7 @@ Unless the profession says otherwise:
 - A Viking late for work, or late to relieve someone on watch, runs rather than walks
 - ✅([Wait at the Gate](JOBS.md#wait-at-the-gate) in JOBS.md, [Farmers at the Gate](DIALOG.md#farmers-at-the-gate) in DIALOG.md) A Viking whose work starts outside the gates - the Farmers, and the Weaver on a day the flax is ready to harvest, waking at 5:00 like them - aims to reach the gate at 5:55, so they're out as the gates open at 6:00. While they wait, they chat briefly with the gate guards about starting the day, and the Farmers about the city's food stores too
 - Most Vikings stay inside the walls - their job says "stay in city". Some, like the Jarl, may go out to the farms but no farther - "stay in city + farm". This applies to jobs, not quests
-- PC Vikings out on a farm who are attacked flee back into the city only when NPC Vikings have fled; they stay and fight while an NPC Viking is stuck
+- ✅PC Vikings out on a farm who are attacked stand their ground, unless the monster is too tough for them to bring down alone and there are too few of them near to take it on together ([Tough Monsters and Roots](LOGIC.md#tough-monsters-and-roots) in LOGIC.md). Then they flee back into the city, but only once the NPC Vikings have fled - they stay and fight while an NPC Viking is still out on the farm near them, running in or stuck
 
 ### Free Time
 

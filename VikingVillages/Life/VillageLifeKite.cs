@@ -384,6 +384,11 @@ namespace VikingVillages
 			bool shotAt = (flings || heldOff || (!Charges(needed, gathered, charging) && needed <= fighters && called < needed));
 			bool shooters = (shotAt && (kitable || heldOff) && ShootersNear(monster));
 			string decision = ToughDecision(needed, gathered, called, shooters, kitable, fighters, charging, flings, holder, heldOff);
+			// Only checked when it would take cover, since it goes through all of the village's vikings
+			if (decision == CoverDecision)
+			{
+				decision = FarmDecision(decision, StandsByFarmNPCs());
+			}
 			gathering = (decision == GatherDecision);
 			takingCover = (decision == CoverDecision);
 			holdingOff = (decision == HoldOffDecision);
@@ -395,7 +400,7 @@ namespace VikingVillages
 				string block = (blocks ? ", blocks it with " + TestLog.ItemName(blockShield) : ", can't block it - " + cantBlock);
 				LogTough(monster, needed, own, gathered, called, fighters, shooters, shoots, faster, (flings ? fling : 0f), charging, block, decision);
 			}
-			return(KeepsClear(needed, gathered, called, shooters, kitable, fighters, charging, flings, holder, heldOff));
+			return(KeepsClear(decision));
 		}
 
 		/// <summary>
@@ -740,8 +745,18 @@ namespace VikingVillages
 		/// <returns>True when it keeps clear</returns>
 		internal static bool KeepsClear(int needed, int gathered, int called, bool shooters, bool kitable, int fighters, bool charging, bool flings, bool holder, bool heldOff)
 		{
-			string decision = ToughDecision(needed, gathered, called, shooters, kitable, fighters, charging, flings, holder, heldOff);
-			return(decision != ChargeDecision && decision != FightDecision);
+			return(KeepsClear(ToughDecision(needed, gathered, called, shooters, kitable, fighters, charging, flings, holder, heldOff)));
+		}
+
+		/// <summary>
+		/// Checks whether a viking keeps clear of a tough monster for what it does about it - all but charging it and
+		/// fighting it anyway, on a city's farm too (see FarmDecision)
+		/// </summary>
+		/// <param name="decision">What it does (see ToughDecision and FarmDecision)</param>
+		/// <returns>True when it keeps clear</returns>
+		internal static bool KeepsClear(string decision)
+		{
+			return(decision != ChargeDecision && decision != FightDecision && decision != FarmStandDecision);
 		}
 
 		/// <summary>

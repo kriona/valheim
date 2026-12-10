@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace VikingVillages
@@ -79,6 +80,54 @@ namespace VikingVillages
 				}
 			}
 			return(false);
+		}
+
+		/// <summary>
+		/// Finds which of a city's farms a point is out on - outside the walls and the moat's near bank, on the farm's
+		/// own ground or its path out from the gate, or within a reach of either
+		/// </summary>
+		/// <param name="inside">The walls out to the moat's near bank, in the city's coordinates</param>
+		/// <param name="farms">The city's farms</param>
+		/// <param name="point">The point, in the city's coordinates</param>
+		/// <param name="reach">How far past a farm's ground and its path still counts, in meters</param>
+		/// <returns>The farm's index in the list, or -1 when the point is inside the walls or on no farm</returns>
+		internal static int FarmAt(CityLayout.Box inside, List<CityFarms.Farm> farms, Vector2 point, float reach)
+		{
+			if (inside.Contains(point))
+			{
+				return(-1);
+			}
+			for (int i = 0; i < farms.Count; i++)
+			{
+				if (farms[i].Box.Grow(reach).Contains(point) || farms[i].Path.Grow(reach).Contains(point))
+				{
+					return(i);
+				}
+			}
+			return(-1);
+		}
+
+		/// <summary>
+		/// Finds which of a city's farms a spot in the world is out on (see FarmAt(CityLayout.Box, List, Vector2, float))
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="point">The spot</param>
+		/// <param name="reach">How far past a farm's ground and its path still counts, in meters</param>
+		/// <returns>The farm's index, or -1 when the spot is on none, or the village isn't a city or its plan can't be
+		/// made</returns>
+		internal static int FarmAt(Village village, Vector3 point, float reach)
+		{
+			if (village == null || !village.IsCity())
+			{
+				return(-1);
+			}
+			CityPlan plan = CityBuilder.PlanOf(village.Zdo);
+			if (plan == null)
+			{
+				return(-1);
+			}
+			Vector3 anchor = village.Zdo.GetPosition();
+			return(FarmAt(plan.Walls.Line.Grow(plan.MoatFrom), plan.Farms, new Vector2(point.x - anchor.x, point.z - anchor.z), reach));
 		}
 
 		/// <summary>
