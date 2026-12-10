@@ -492,6 +492,27 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a point is where one of a city's hub portals stands, by the city's plan
+		/// </summary>
+		/// <param name="point">The point, its height ignored</param>
+		/// <returns>True when it is</returns>
+		internal static bool IsHubPortal(Vector3 point)
+		{
+			Village city = Village.Find(point);
+			if (city == null || city.Zdo == null || !city.IsCity() || !city.Contains(point))
+			{
+				return(false);
+			}
+			CityPlan plan = CityBuilder.PlanOf(city.Zdo);
+			if (plan == null)
+			{
+				return(false);
+			}
+			Vector3 anchor = city.Zdo.GetPosition();
+			return(PortalSpots(plan).Exists((Vector3 spot) => Utils.DistanceXZ(anchor + spot, point) <= PortalMatch));
+		}
+
+		/// <summary>
 		/// Finds the built portal standing at a spot
 		/// </summary>
 		/// <param name="spot">The spot, its height ignored</param>
