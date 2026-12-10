@@ -985,10 +985,11 @@ namespace VikingVillages
 		/// <summary>
 		/// Lists the loaded building pieces in and around a village that are below full health, whoever built them - its
 		/// houses, fences and pens, its fire, and what players have built there (see Village.OwnsPiece, which keeps a
-		/// city's to the ground it built on), and those the mod built near it, like a city's dock - leaving out those
-		/// inside an active ward and those the rain is still wearing down (see RainWorn). The list is worked out once
-		/// every DamagedInterval seconds for each village and shared by its vikings, each getting a copy of its own
-		/// without the pieces destroyed or repaired since
+		/// city's to the ground it built on), and those the mod built near it, like a city's dock - leaving out the
+		/// world's own props with no Piece, like a fuling camp's lox ribs (see WoodCost), those inside an active ward and
+		/// those the rain is still wearing down (see RainWorn). The list is worked out once every DamagedInterval seconds
+		/// for each village and shared by its vikings, each getting a copy of its own without the pieces destroyed or
+		/// repaired since
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>The damaged pieces</returns>
@@ -1033,7 +1034,9 @@ namespace VikingVillages
 			long start = PerfLog.Start();
 			foreach (WearNTear wear in WearNTear.GetAllInstances())
 			{
-				if (wear == null || wear.m_nview == null || !wear.m_nview.IsValid() || wear.m_health <= 0f)
+				// Something that wears with no Piece, like a fuling camp's lox ribs, is the world's own, never a building
+				// piece (see WoodCost)
+				if (wear == null || wear.m_nview == null || !wear.m_nview.IsValid() || wear.m_health <= 0f || wear.m_piece == null)
 				{
 					continue;
 				}
