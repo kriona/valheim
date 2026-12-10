@@ -25,19 +25,23 @@ namespace VikingVillages
 
 		/// <summary>
 		/// How far beside the seat the spots are, the nearer first, and how far behind it the last is, in meters - past
-		/// a chair, or the next seat of a bench
+		/// a chair, or past the next seat of a bench, which from the middle seat of a three-seat bench takes the farther
+		/// spot to clear its end with room for a body half a meter wide each way
 		/// </summary>
 		private const float SideNear = 0.9f;
-		private const float SideFar = 1.4f;
+		private const float SideFar = 1.75f;
 		private const float Behind = 0.9f;
 
 		/// <summary>
-		/// How far above the seat the floor is looked for from, and how far below it it can be, in meters - and how far
-		/// below the seat it is at least, so a bench or table top beside it doesn't count as floor
+		/// How far above where the sitter is held the floor is looked for from, and how far above and below that it can
+		/// be, in meters. Every seat holds its sitter at its feet, level with the floor it stands on, and lowers them onto
+		/// the seat with the sitting animation - so the floor beside it is about level with where they're held, while a
+		/// bench seat beside it is half a meter higher and doesn't count. The floor is looked for from above that, so a
+		/// bench seat is found and turned down rather than looked through
 		/// </summary>
 		private const float FloorLookAbove = 0.5f;
-		private const float FloorDeepest = 1.5f;
-		private const float FloorShallowest = 0.1f;
+		private const float FloorHighest = 0.25f;
+		private const float FloorDeepest = 1f;
 
 		/// <summary>
 		/// How far above the floor the room for the body is checked from, so the floor itself doesn't count, and how much
@@ -73,16 +77,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether the floor found under a spot is low enough under the seat to stand on, and not so far down that
-		/// it's off a drop - so a bench or table top beside the seat doesn't count
+		/// Checks whether the floor found under a spot is about level with where the sitter is held - not as high as a
+		/// bench seat beside it, nor so far down that it's off a drop
 		/// </summary>
-		/// <param name="seatHeight">How high the seat's sitter is held</param>
+		/// <param name="heldHeight">How high the seat holds its sitter, at their feet</param>
 		/// <param name="floorHeight">How high the floor is</param>
 		/// <returns>True when it can be stood on</returns>
-		internal static bool FloorFits(float seatHeight, float floorHeight)
+		internal static bool FloorFits(float heldHeight, float floorHeight)
 		{
-			float below = seatHeight - floorHeight;
-			return(below >= FloorShallowest && below <= FloorDeepest);
+			float above = floorHeight - heldHeight;
+			return(above <= FloorHighest && above >= -FloorDeepest);
 		}
 
 		/// <summary>

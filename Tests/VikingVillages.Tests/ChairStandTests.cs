@@ -32,17 +32,20 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that only a floor a little below the seat can be stood on - not a bench or table top level with it or
-		/// above, nor ground off a drop
+		/// Checks that a floor about level with where the sitter is held can be stood on - every seat holds its sitter at
+		/// their feet, a chair's a tenth of a meter above its floor and a bench's level with it - but not the next seat of
+		/// a bench, half a meter up, nor ground off a drop
 		/// </summary>
 		[Fact]
-		public void OnlyAFloorBelowTheSeatFits()
+		public void OnlyAFloorLevelWithTheFeetFits()
 		{
-			Assert.True(ChairStand.FloorFits(1.5f, 1f));
-			Assert.True(ChairStand.FloorFits(1.5f, 0.1f));
-			Assert.False(ChairStand.FloorFits(1.5f, 1.45f));
-			Assert.False(ChairStand.FloorFits(1.5f, 2f));
-			Assert.False(ChairStand.FloorFits(1.5f, -0.5f));
+			Assert.True(ChairStand.FloorFits(1f, 1f));
+			Assert.True(ChairStand.FloorFits(1.1f, 1f));
+			Assert.True(ChairStand.FloorFits(1f, 1.2f));
+			Assert.True(ChairStand.FloorFits(1f, 0.2f));
+			Assert.False(ChairStand.FloorFits(1f, 1.45f));
+			Assert.False(ChairStand.FloorFits(1f, 2f));
+			Assert.False(ChairStand.FloorFits(1f, -0.5f));
 		}
 	}
 }
